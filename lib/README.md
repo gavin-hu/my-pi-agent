@@ -43,7 +43,7 @@ one flat namespace.
 | [`core/markdown.ts`](./core/markdown.ts) | A markdown link: `linksIn`, `resolveDocLink`, `withoutTargets`, `rewrittenTarget`, `anchorsIn` — the rule the doc gate and the landing door read. |
 | [`core/path.ts`](./core/path.ts) | Path arithmetic and containment: `normalizeTarget`, `posixPath`, `isInside`, `realPathOfNearest`, `isInsideReal`, `lastSegment`, `encodePath`. |
 | [`core/pool.ts`](./core/pool.ts) | `mapConcurrent`: one async read per entry, at most `limit` in flight, results in input order. |
-| [`core/shell.ts`](./core/shell.ts) | Shell escape rule shared by the worktree isolation and plan-mode git guards: `isShellEscapable` and `hasShellEscape`. |
+| [`core/shell.ts`](./core/shell.ts) | Shell escape rule the worktree isolation reads: `isShellEscapable`, and `hasShellEscape` for its own suite. |
 | [`core/storage.ts`](./core/storage.ts) | Reserved paths: `RESERVED_PATHS`, `ReservedPath`, `StorageHome`, `StorageOwner`. |
 | [`core/text.ts`](./core/text.ts) | Text, numbers and the page boundary: `formatTokens`, `formatCount`, `formatDuration`, `formatSize`, `formatAge`, `ageWords`, `parseAge`, `formatToolCount`, `plural`, `namesOf`, `listOf`, `clipText`, `boundedTail`, `stripControlChars`, `sanitize`, `sanitizeLine`, `lineOf`, `MAX_OUTPUT_LINE`, `sanitizeUntrustedLine`, `sanitizeUntrustedText`, `pageSource`, `holeIn`, `pathRef`, `shortenPath`. |
 | [`core/timer.ts`](./core/timer.ts), [`core/budget.ts`](./core/budget.ts) | Cancellable timer seams, and one call's own clock: `ArmTimer`, `defaultTimer`, `RepeatTimer`, `defaultInterval`, `abortableSleep`, `createBudget`, `Budget`, `BudgetOptions`, `BudgetExpired`, `withDeadline`, `DeadlineOptions`. |

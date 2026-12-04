@@ -18,18 +18,21 @@
 
 import { basename, resolve } from "node:path";
 import { truncateToWidth } from "@earendil-works/pi-tui";
-import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { sanitizeLine } from "../../lib/core/text.ts";
 import { lazy } from "../../lib/core/lazy.ts";
 import { PLAN_MODE_ENTRY_TYPE } from "../../lib/host/mode-state.ts";
 import { realPathOfNearest } from "../../lib/core/path.ts";
-import type { Policy } from "../../lib/host/policy.ts";
 import { toolResultDetails } from "../../lib/host/tool-result.ts";
 import { GIT_TOOL, PLAN_TOOL as PLAN_TOOL_NAME } from "../../lib/host/tool-names.ts";
 import { createToolSetNarrowings } from "../../lib/host/tool-set.ts";
 import { GLYPHS, STATUS_KEYS } from "../../lib/tui/glyphs.ts";
 import { createPlanStore, type PlanStore } from "./plans.ts";
-import { sameSections, sectionDigests, type SectionDigest } from "./plan-text.ts";
+import { sameSections, sectionDigests, type SectionDigest } from "./doc/digest.ts";
+
+import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
+
+import type { Policy } from "../../lib/host/policy.ts";
+
 import type { PlanDeferred, PlanModeEntry, ReviewBaselineEntry, SeededStepsEntry } from "./types.ts";
 
 /** The one model-facing tool: every planning verb is one of its actions. */

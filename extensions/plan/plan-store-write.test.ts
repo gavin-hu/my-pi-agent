@@ -11,7 +11,7 @@
 import { afterAll, afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { readFileSync, readdirSync, rmSync } from "node:fs";
 import { join } from "node:path";
-import { pageRevision } from "./plan-text.ts";
+import { pageRevision } from "./doc/digest.ts";
 import { createPlanStore, MAX_PLAN_BYTES, PlanMovedError, PlanTooLargeError } from "./plans.ts";
 import { readFeedback, stripFeedback } from "./feedback.ts";
 import { saveOwnerAnnotations } from "./web-write.ts";

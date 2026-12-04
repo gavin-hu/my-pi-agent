@@ -13,8 +13,9 @@
 
 import { claimAuthor, normalizeAuthor, type PlanAnnotation } from "./feedback.ts";
 import { FieldNoteRefused, type FieldNote } from "./field-note.ts";
-import { pageRevision } from "./plan-text.ts";
+import { pageRevision } from "./doc/digest.ts";
 import { PlanMovedError, PlanTooLargeError, type PlanStore, type StoredPlan } from "./plans.ts";
+
 import type { ReviewCaller } from "./types.ts";
 import type { SaveResult } from "./web-router.ts";
 

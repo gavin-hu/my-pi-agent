@@ -39,7 +39,15 @@ control center where extensions, skills, and settings are switched.
 
 The header says what is off, each tab carries its count, and the body lists one
 row per resource: name, checkbox, one verdict word, and the focused row's path
-beside it. `Tab` moves between Extensions, Skills, and Settings; `?` shows every key.
+beside it. The glyph column is for problems only — `!` on a row Pi refused — so an
+enabled row and an off one differ by the box and the word `off`, not by a second
+glyph. The tab row's right edge states the scope a change is written to
+(`scope: Project`), and the note under it names the personal file the rows tagged
+`· Global` live in. When the list scrolls, the range row says which group it is
+showing (`Setup · 4–15 of 15`) instead of a bare ordinal. `Tab` moves between
+Extensions, Skills, and Settings; `?` shows every key, and while it is open the key
+table takes the body's width rather than the fact pane's. The divider beside the
+focused row is accented, so the row and its facts read as one line.
 
 ## Reference
 

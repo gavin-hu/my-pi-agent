@@ -36,19 +36,20 @@ import {
 import { sanitizeLine } from "../../lib/core/text.ts";
 import { clipLine } from "../../lib/tui/fit.ts";
 import { screenHint, viewportRows, type ScreenHint, type ViewportRowsSource } from "../../lib/tui/frame.ts";
-import { editorTheme } from "../../lib/tui/tokens.ts";
+import { editorTheme, paint } from "../../lib/tui/tokens.ts";
 import { isCloseKey, isInterruptKey } from "../../lib/tui/cursor.ts";
 import { ConfirmState } from "../../lib/tui/confirm.ts";
 import { gaugeBar } from "../../lib/tui/gauge.ts";
 import { GLYPHS } from "../../lib/tui/glyphs.ts";
 import { plainRule, titleRule } from "../../lib/tui/rules.ts";
 import { emptyState, checkbox } from "../../lib/tui/rows.ts";
-import { paint } from "../../lib/tui/tokens.ts";
 import { planTitle, type StoredPlan } from "./plans.ts";
-import { changedFlags, planDisplayText, reviewText, taskMarker, type SectionDigest } from "./plan-text.ts";
+import { changedFlags, planDisplayText, reviewText, taskMarker, type SectionDigest } from "./doc/digest.ts";
 import { bands, type BandLine, type PlanComment } from "./record.ts";
-import { gapBands, readPlanDocument } from "./document.ts";
-import { extractSections } from "./headings.ts";
+import { readPlanDocument } from "./doc/projections.ts";
+import { gapBands } from "./doc/contract.ts";
+import { scanDoc } from "./doc/scan.ts";
+
 import type { ApprovalEffects } from "./types.ts";
 
 /** What the user chose from the read/review screen. */
@@ -354,7 +355,7 @@ export class PlanViewComponent implements Component {
 		// marks compare the text the baseline was recorded from. Pairing the two by index is
 		// what keeps a commented section from reading as changed on every review; a parse that
 		// disagreed on the count marks nothing rather than the wrong section.
-		const chunks = extractSections(planDisplayText(this.options.plan.content));
+		const chunks = scanDoc(planDisplayText(this.options.plan.content)).sections;
 		const flags = changedFlags(this.options.baseline, reviewText(this.options.plan.content));
 		const changed = flags.length === chunks.length ? flags : chunks.map(() => false);
 		const lines: string[] = [];

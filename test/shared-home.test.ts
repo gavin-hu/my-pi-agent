@@ -43,14 +43,12 @@ import { extensionsDir, filesIn, libDir, relative, repo, scriptsDir, sourceFiles
 const OWED: Readonly<Record<string, readonly string[]>> = {
 	// Reached only by `extensions/board/view/chrome.test.ts`: board's own test fixture.
 	board: ["lib/web/contrast.ts"],
-	// Reached by nothing at all — no entry, no script, no suite. A deletion, not a move.
-	none: ["lib/diff/index.ts"],
 	// The drain's contract, read by `extensions/pending/drain.ts` and nothing else.
 	pending: ["lib/host/pending.ts"],
 	// The gates' own library: the doc-link arithmetic and the reserved-path registry.
 	test: ["lib/core/markdown.ts", "lib/core/storage.ts"],
-	// `isShellEscapable`, read by `extensions/worktree/shell.ts`. lib/README.md's row says the
-	// plan-mode guard reads it too; no module does, so the row is what is stale, not this verdict.
+	// `isShellEscapable`, read by `extensions/worktree/shell.ts` and nothing else: one owner, so
+	// the module still owes the move into that entry.
 	worktree: ["lib/core/shell.ts"],
 };
 

@@ -30,7 +30,7 @@ import type { PendingWrite } from "../../picker/pending.ts";
 import { pendingTransition } from "../../picker/pending.ts";
 import { sectionLabel, type SummarySegment } from "../format.ts";
 import type { PanelSection } from "../types.ts";
-import { selectableRange, type PanelEntry } from "./entries.ts";
+import { selectableRange, groupAt, type PanelEntry } from "./entries.ts";
 import { composeRows } from "./panes.ts";
 
 /** Body rows when the terminal height is unknown. */
@@ -65,8 +65,9 @@ export function headerLine(theme: Theme, width: number, title: string, right: re
 
 /**
  * The tab row: every section with how many rows it holds, then any filter chips,
- * and the scope a change is written to at the right edge. The active tab takes the
- * accent; the counts stay faint so the names read first.
+ * and, at the right edge, the scope a change is written to — printed as the state it
+ * is (`scope: Project`) rather than as a verb phrase whose subject is the row. The
+ * active tab takes the accent; the counts stay faint so the names read first.
  */
 export function tabsLine(
 	theme: Theme,
@@ -81,13 +82,33 @@ export function tabsLine(
 			paint(theme, section === active ? "accent" : "faint", sectionLabel(section)) +
 			paint(theme, "faint", ` ${counts[section]}`),
 	);
-	const chips = options.chips ?? [];
-	const left = [
-		`  ${tabs.join(separator)}`,
-		...(chips.length > 0 ? [`  ${chips.map((chip) => paint(theme, chip.color, chip.text)).join(separator)}`] : []),
-	].join("");
-	const right = options.scope === undefined ? "" : paint(theme, "meta", `writes ${options.scope}`);
-	return clip(cells([left, right], width, { align: "edges" }), width);
+	// One cell per section and per chip, so a narrow row drops a whole name instead of
+	// clipping one in half; the run is `drop` for the same reason `countsLine` is.
+	const [firstTab, ...otherTabs] = tabs;
+	const run = [
+		`  ${firstTab}`,
+		...otherTabs,
+		...(options.chips ?? []).map((chip) => paint(theme, chip.color, chip.text)),
+	];
+	const right = options.scope === undefined ? "" : paint(theme, "meta", `scope: ${options.scope}`);
+	// The widths here are the plain ones, measured before the paint: a theme's role is not a
+	// column, so the budget is spent on the words the row prints.
+	const plainTabs = (["extensions", "skills", "settings"] as const).map(
+		(section) => `${sectionLabel(section)} ${counts[section]}`,
+	);
+	const tabsWidth = 2 + visibleWidth(plainTabs.join(SEPARATORS.item));
+	const scopeWidth = options.scope === undefined ? 0 : `scope: ${options.scope}`.length;
+	// The scope keeps its edge while every section still fits beside it, which is what
+	// makes it give way after the chips and before a section name: the run below loses
+	// the chips first, because they are the cells after the sections.
+	const room = Math.max(1, width - scopeWidth - 1);
+	const keepScope = right !== "" && room >= tabsWidth;
+	const left = cells(run, keepScope ? room : width, {
+		align: "drop",
+		separator,
+		overflow: paint(theme, "faint", "…"),
+	});
+	return keepScope ? clip(cells([left, right], width, { align: "edges" }), width) : clip(left, width);
 }
 
 /** One section's counts as whole segments, so a narrow screen drops a count and marks it. */
@@ -171,6 +192,13 @@ export interface PanelFrameInput {
 	note?: string;
 	/** The focused row's block, drawn under the list below the pane breakpoint. */
 	detail: string[];
+	/**
+	 * A full-width block that takes the list's place: drawn at the frame's own width,
+	 * without a cursor window, a range row or a side pane. The key table is the case —
+	 * a block that names every key has to be readable at the width it gets, and the fact
+	 * pane's 42–56 columns clip every sentence it holds.
+	 */
+	block?: readonly string[];
 	hint: string;
 	/** The line a section shows in place of its body when it has no entries. */
 	emptyLabel?: string;
@@ -201,7 +229,8 @@ export interface PanelFrameResult {
  * The height comes from one place. With a side pane the body is the whole free
  * height, capped by the tallest section; without one the bottom pane is paid for
  * first and the body gets what is left. Either way `target` is the same for all
- * three sections at a given terminal size.
+ * three sections at a given terminal size. A `block` takes the whole body at the
+ * frame's width, so the height arithmetic still comes from this one place.
  */
 export function panelFrame(input: PanelFrameInput): PanelFrameResult {
 	const { theme, viewportRows, cursor, width, entries, note, hint } = input;
@@ -227,16 +256,35 @@ export function panelFrame(input: PanelFrameInput): PanelFrameResult {
 	const { start, end } = cursor.window(entries.length);
 
 	const body: string[] = [];
-	if (note !== undefined && noteShown) body.push(note);
-	if (entries.length === 0 && input.emptyLabel !== undefined) {
-		body.push(...emptyState(theme, width, { label: input.emptyLabel }));
-	}
-	for (let index = start; index < end; index += 1) {
-		const line = input.draw(entries[index], index);
-		if (line !== undefined) body.push(line);
-	}
-	if (scrolling) {
-		body.push(formatRange(theme, width, selectableRange(entries, { start, end })));
+	// Which body line the focus is on, for the divider accent: a note row above the list is
+	// counted here rather than guessed at by the caller.
+	let focusedBody: number | undefined;
+	if (input.block !== undefined) {
+		body.push(...input.block.slice(0, target));
+	} else {
+		if (note !== undefined && noteShown) body.push(note);
+		if (entries.length === 0 && input.emptyLabel !== undefined) {
+			body.push(...emptyState(theme, width, { label: input.emptyLabel }));
+		}
+		for (let index = start; index < end; index += 1) {
+			const line = input.draw(entries[index], index);
+			if (line !== undefined) {
+				// The body line the focus landed on, so the divider beside it can join it to its facts.
+				if (index === cursor.selected) focusedBody = body.length;
+				body.push(line);
+			}
+		}
+		if (scrolling) {
+			// A scrolled window starts at a row, so the heading above it is off screen: the range
+			// row names the group its first visible row belongs to instead.
+			const group = groupAt(entries, start);
+			body.push(
+				formatRange(theme, width, {
+					...selectableRange(entries, { start, end }),
+					...(group === undefined ? {} : { label: group, separator: SEPARATORS.item }),
+				}),
+			);
+		}
 	}
 	while (body.length < target) body.push("");
 
@@ -246,7 +294,7 @@ export function panelFrame(input: PanelFrameInput): PanelFrameResult {
 		width,
 		header: input.header,
 		summary: input.tabs,
-		body: side === undefined ? body : composeRows(theme, width, body, side),
+		body: side === undefined ? body : composeRows(theme, width, body, side, focusedBody),
 		detail: detail.length > 0 ? detail : undefined,
 		hint,
 	});

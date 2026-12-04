@@ -13,14 +13,14 @@
  */
 
 import { basename } from "node:path";
-import type { ExtensionToolContext } from "@earendil-works/pi-coding-agent";
+import { ExtensionToolContext } from "@earendil-works/pi-coding-agent";
 import { messageOf } from "../../lib/core/errors.ts";
 import { askHuman, dialogLanguage, type InteractionLanguage, isRemoteTurn } from "../../lib/host/interaction.ts";
 import { FULL_SCREEN_OVERLAY } from "../../lib/tui/frame.ts";
 import { feedbackSummary, type PlanAnnotation } from "./feedback.ts";
-import type { PlanStore, StoredPlan } from "./plans.ts";
-import type { SectionDigest } from "./plan-text.ts";
-import type { ApprovalEffects } from "./types.ts";
+import { PlanStore, StoredPlan } from "./plans.ts";
+import { SectionDigest } from "./doc/digest.ts";
+import { ApprovalEffects } from "./types.ts";
 import {
 	planReviewDigest,
 	planReviewOptions,
@@ -29,7 +29,7 @@ import {
 	refinePrompt,
 } from "./review-prompt.ts";
 import { PlanViewComponent, type PlanViewAction } from "./tui.ts";
-import type { PlanReviewResult, PlanReviewSession, PlanStart, PlanWebReview } from "./web.ts";
+import { PlanReviewResult, PlanReviewSession, PlanStart, PlanWebReview } from "./web.ts";
 
 /** A choice from the review screen, with the refinement the screen carried, if any. */
 interface PlanReviewChoice {

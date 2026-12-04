@@ -58,35 +58,6 @@ export function createMailStore(dir: string): MailStore {
 	const inboxDir = paths.inboxOf;
 
 	/**
-	 * Up to `limit` messages from a recipient's inbox, oldest first, from `after` when it is given.
-	 *
-	 * The front is the queue, not a detail: with no cursor a page starts there, and the caller names
-	 * the ids it already has (`known`) to read on past them. An `after` is a cursor instead of a set
-	 * — the id the last page ended on, found in this same walk — so a backlog is reachable one page at
-	 * a time however deep it is. The order is when the mail arrived, not the clock the sender stamped
-	 * it with, so no peer's clock decides where its mail sits. A file name holds the id, so both the
-	 * skip and the cursor cost no read.
-	 *
-	 * A cursor the inbox no longer holds is a fact, not a failure: the mail it named moved out from
-	 * under the caller — a person's `x`, the TTL, or an id naming a copy filed in another session's
-	 * inbox — so the walk tries `resumeFrom` next, which is the row the caller's own last page printed,
-	 * and starts at the front when neither resolves. The answer says which one it used, and the door
-	 * says so in one line: refusing here costs the caller the page it should have had. The `remaining`
-	 * count is the walk's own: the files strictly after the last message the page returned, which is
-	 * what a call carrying this page's cursor reaches and the number the tail prints.
-	 *
-	 * Nothing here deletes: a read keeps every file, so a second read shows them again. A file this
-	 * build cannot validate is named back to the caller instead of being removed: it may be mail a
-	 * newer build can read — a renamed field, a stricter guard — and destroying it on the way past
-	 * is how one build's parser silently eats another's message. The message TTL ends it through its
-	 * mtime, so nothing it cannot read accumulates.
-	 *
-	 * The walk stops at `limit` messages, so the names it reports are the ones it reached: a refusal
-	 * behind a full page is named once the caller pages past the front. Reading every name to find
-	 * one would cost the whole backlog on every poll, which is the read this store exists to page. A
-	 * limit of zero walks nothing: the page is decided before the front is read, not after it.
-	 */
-	/**
 	 * Where a page starts: one past the first cursor the inbox still holds, and which one that was.
 	 *
 	 * The ids are compared against file names, so a candidate costs no read. A cursor nobody holds is
@@ -106,20 +77,70 @@ export function createMailStore(dir: string): MailStore {
 		return { from: 0, cursor: "front" };
 	}
 
+	/**
+	 * Up to `limit` messages from a recipient's inbox, oldest first, from `after` when it is given.
+	 *
+	 * The front is the queue, not a detail: with no cursor a page starts there, and the caller names
+	 * the ids it already has (`known`) to read on past them. An `after` is a cursor instead of a set
+	 * — the id the last page ended on, found in `locate`'s scan — so a backlog is reachable one page
+	 * at a time however deep it is. The order is when the mail arrived, not the clock the sender
+	 * stamped it with, so no peer's clock decides where its mail sits. A file name holds the id, so
+	 * both the skip and the cursor cost no read.
+	 *
+	 * A cursor the inbox no longer holds is a fact, not a failure: the mail it named moved out from
+	 * under the caller — a person's `x`, the TTL, or an id naming a copy filed in another session's
+	 * inbox — so the walk tries `resumeFrom` next, which is the row the caller's own last page
+	 * printed, and starts at the front when neither resolves. The answer says which one it used, and
+	 * the door says so in one line: refusing here costs the caller the page it should have had.
+	 *
+	 * Three questions, one each: where the page starts ({@link locate}), what it holds ({@link walk}),
+	 * and how much is left ({@link count}) — the last being the number the tail prints. Nothing here
+	 * deletes: a read keeps every file, so a second read shows them again.
+	 */
 	async function readMessages(
 		directory: string,
 		names: readonly string[],
 		options: PeekOptions,
 	): Promise<{ messages: BusMessage[]; unreadable: string[]; remaining: number; cursor: CursorSource }> {
 		const { limit, known, after, resumeFrom } = options;
-		const messages: BusMessage[] = [];
-		const unreadable: string[] = [];
 		const { from, cursor } = locate(names, [
 			["after", after],
 			["resume", resumeFrom],
 		]);
-		// The last file the page returned, by position: the files after it are what is left.
-		let last = -1;
+		const { messages, unreadable, last } = await walk(directory, names, from, limit, known);
+		return { messages, unreadable, remaining: count(names, last), cursor };
+	}
+
+	/**
+	 * The page itself: up to `limit` readable messages from `from`, and the names it could not read.
+	 *
+	 * `last` is the position the walk stopped at, and it starts one *before* the first candidate — so a
+	 * page that returned nothing is an ordinary position rather than a sentinel, and {@link count} never
+	 * has to ask where the walk began. In the order it walked: the page a read shows is the front of the
+	 * inbox, and a message's own `at` cannot reorder it after the fact.
+	 *
+	 * The walk stops at `limit` messages, so the names it reports are the ones it reached: a refusal
+	 * behind a full page is named once the caller pages past the front. Reading every name to find
+	 * one would cost the whole backlog on every poll, which is the read this store exists to page. A
+	 * limit of zero walks nothing: the page is decided before the front is read, not after it.
+	 *
+	 * Nothing is removed, and a file this build cannot validate is named back to the caller instead: it
+	 * may be mail a newer build can read — a renamed field, a stricter guard — and destroying it on the
+	 * way past is how one build's parser silently eats another's message. The message TTL ends it
+	 * through its mtime, so nothing it cannot read accumulates.
+	 */
+	async function walk(
+		directory: string,
+		names: readonly string[],
+		from: number,
+		limit: number,
+		known: ReadonlySet<string> | undefined,
+	): Promise<{ messages: BusMessage[]; unreadable: string[]; last: number }> {
+		const messages: BusMessage[] = [];
+		const unreadable: string[] = [];
+		// The last file the page returned, by position: the files after it are what is left. A page that
+		// returned nothing stopped where it began, which `from - 1` says without a sentinel of its own.
+		let last = from - 1;
 		for (let index = from; index < names.length; index += 1) {
 			if (messages.length >= limit) break;
 			const name = names[index] as string;
@@ -135,14 +156,19 @@ export function createMailStore(dir: string): MailStore {
 			messages.push(message);
 			last = index;
 		}
-		// In the order it walked: the page a read shows is the front of the inbox, and a message's own
-		// `at` cannot reorder it after the fact.
-		return {
-			messages,
-			unreadable,
-			remaining: last < 0 ? names.length - from : names.length - 1 - last,
-			cursor,
-		};
+		return { messages, unreadable, last };
+	}
+
+	/**
+	 * The files left after the last one the page reached, in one subtraction on every path.
+	 *
+	 * The walk's {@link walk} `last` is a position and nothing else, which is what lets this be an
+	 * expression rather than a branch: a page that returned nothing has the position `from - 1`, and the
+	 * answer is the same arithmetic as a page that stopped midway. This is where #1316's `known`-aware
+	 * count lands — the number the tail promises and the unread files behind it are one question.
+	 */
+	function count(names: readonly string[], last: number): number {
+		return names.length - 1 - last;
 	}
 
 	/**
