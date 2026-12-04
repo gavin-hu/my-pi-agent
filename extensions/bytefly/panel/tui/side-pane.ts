@@ -27,7 +27,7 @@ import { helpRows } from "./keys.ts";
 import { GLYPHS } from "../../../../lib/tui/glyphs.ts";
 
 /** Pi's personal settings file, named where a setting is stored there. */
-const PI_SETTINGS_FILE = "settings.json";
+export const PI_SETTINGS_FILE = "settings.json";
 
 /** Columns the fact labels take before their value. */
 const FACT_LABEL_WIDTH = 11;

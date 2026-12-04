@@ -64,7 +64,7 @@ describe("PanelComponent rendering", () => {
 		});
 		expect(component.render(96).join("\n")).toContain("Extensions 2");
 		expect(component.render(44).join("\n")).toContain("Extensions 2");
-		expect(component.render(96).join("\n")).toContain("writes Project");
+		expect(component.render(96).join("\n")).toContain("scope: Project");
 		expect(component.render(44).join("\n").includes("Extensions 2")).toBe(true);
 	});
 

@@ -65,8 +65,9 @@ export function headerLine(theme: Theme, width: number, title: string, right: re
 
 /**
  * The tab row: every section with how many rows it holds, then any filter chips,
- * and the scope a change is written to at the right edge. The active tab takes the
- * accent; the counts stay faint so the names read first.
+ * and, at the right edge, the scope a change is written to — printed as the state it
+ * is (`scope: Project`) rather than as a verb phrase whose subject is the row. The
+ * active tab takes the accent; the counts stay faint so the names read first.
  */
 export function tabsLine(
 	theme: Theme,
@@ -86,7 +87,7 @@ export function tabsLine(
 		`  ${tabs.join(separator)}`,
 		...(chips.length > 0 ? [`  ${chips.map((chip) => paint(theme, chip.color, chip.text)).join(separator)}`] : []),
 	].join("");
-	const right = options.scope === undefined ? "" : paint(theme, "meta", `writes ${options.scope}`);
+	const right = options.scope === undefined ? "" : paint(theme, "meta", `scope: ${options.scope}`);
 	return clip(cells([left, right], width, { align: "edges" }), width);
 }
 

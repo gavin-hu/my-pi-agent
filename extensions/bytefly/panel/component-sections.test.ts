@@ -82,13 +82,13 @@ describe("PanelComponent sections", () => {
 	test("keeps the scope switch working in Settings", () => {
 		const { component } = buildPanel({ items: [enabledItem("plan")], section: "settings" });
 
-		expect(component.render(80).join("\n")).toContain("Change marked rows in Global scope.");
+		expect(component.render(80).join("\n")).toContain("Global rows are written to");
 
 		component.handleInput("s");
 
 		const text = component.render(80).join("\n");
-		expect(text).toContain("writes Global");
-		expect(text).not.toContain("Change marked rows in Global scope.");
+		expect(text).toContain("scope: Global");
+		expect(text).not.toContain("Global rows are written to");
 		expect(text).toContain("Startup screen");
 	});
 
@@ -99,7 +99,7 @@ describe("PanelComponent sections", () => {
 		focusPanel(component, "Theme");
 
 		component.handleInput("s");
-		expect(component.render(80).join("\n")).toContain("writes Global");
+		expect(component.render(80).join("\n")).toContain("scope: Global");
 		expect(selectedLine(component)).toContain("Theme");
 	});
 
@@ -110,7 +110,7 @@ describe("PanelComponent sections", () => {
 
 		const refused = component.render(80).join("\n");
 		expect(refused).toContain("Project is not trusted");
-		expect(refused).toContain("writes Global");
+		expect(refused).toContain("scope: Global");
 		expect(refused).toContain("Settings 15");
 		expect(refused).not.toContain("Esc close");
 
