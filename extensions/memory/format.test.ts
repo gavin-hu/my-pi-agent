@@ -5,7 +5,6 @@ import {
 	formatResultText,
 	groupDigits,
 	mutationNotice,
-	noteProblemDetail,
 	noteProblemText,
 } from "./format.ts";
 import { notesOf } from "../../test/helpers/fixtures/memory.ts";
@@ -136,16 +135,6 @@ describe("over-cap notes", () => {
 	test("names the store, the line, the length and the cap in one warning sentence", () => {
 		expect(noteProblemText("project", problem, 500)).toBe(
 			"project line 12 is 1,539 characters; the limit is 500 — /memory edit or /memory forget",
-		);
-	});
-
-	test("gives the doctor a line with the note's opening words", () => {
-		const long = noteProblemDetail(problem);
-		expect(long).toStartWith('line 12 · 1,539 characters · "');
-		// `clip` marks what it shortened, so the length of the quote is the kit's, not a literal's.
-		expect(long).toContain("…");
-		expect(noteProblemDetail({ line: 3, length: 501, note: { text: "tiny hook" } })).toBe(
-			'line 3 · 501 characters · "tiny hook"',
 		);
 	});
 });

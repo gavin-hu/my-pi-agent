@@ -119,7 +119,7 @@ interface PeerEntry {
 	/** Monotonic start time of the running turn, for `runningMs`. */
 	startedAt?: number;
 	session?: ChatTurn;
-	/** When the current session opened, for the doctor's session age. */
+	/** When the current session opened, for the status screen's session age. */
 	sessionSince?: number;
 	opening?: Promise<ChatTurn>;
 	disposeTimer?: () => void;

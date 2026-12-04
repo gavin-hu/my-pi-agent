@@ -68,7 +68,7 @@ export interface PollDeps {
 	startHeartbeat: () => () => void;
 	isRunning: () => boolean;
 	now: () => number;
-	/** Report the last poll attempt, for the doctor/status. */
+	/** Report the last poll attempt, for the status screen. */
 	onPoll?: (result: { at: number; error?: string; holdMs?: number }) => void;
 	pollTimeout: (serverHintMs: number | undefined) => number;
 }

@@ -53,7 +53,7 @@ function width(text: string): number {
 
 /**
  * A deliverer over a client whose text sends fail on demand, with the side effects
- * the notice and the doctor both read recorded instead of applied.
+ * the notice and the status screen both read recorded instead of applied.
  */
 function notifier() {
 	const notes: string[] = [];

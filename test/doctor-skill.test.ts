@@ -10,9 +10,7 @@
  * - a row with no owner link, or one that points at a page that is gone, which is an action with no
  *   page to read afterwards;
  * - a page growing past its measured ceiling, which is how a procedure starts carrying the facts its
- *   reference owns;
- * - the skill naming an extension's own health report as a door, which the review ruled out: the
- *   pack ships one doctor, and `/memory doctor` and `/wechat doctor` are not it.
+ *   reference owns.
  *
  * The caps are measured here, not quoted: a skill is prompt text, and a ceiling that only ever
  * rises is a document nobody edited. The description is the one line paid on every request, so it
@@ -65,9 +63,6 @@ const NEIGHBOURS = ["`next`", "`board-triage`", "`refactor`", "`design`", "`plan
 
 /** The report's marks, which the procedure defines and the table's conditions fill. */
 const MARKS = ["`✓`", "`✕`", "`!`", "`?`"];
-
-/** An extension's own health report, which the review ruled out as a door. */
-const NOT_A_DOOR = ["/memory doctor", "/wechat doctor"];
 
 /** Numbers a suite owns: a size bar is measured, never restated in a shipped skill. */
 const OWNED_NUMBERS = /\b(?:600|400)\b/;
@@ -214,12 +209,6 @@ describe("the doctor skill's procedure", () => {
 
 	test("says it writes nothing, because a checkup is read-only", () => {
 		expect(skill, "the one rule a reader must be able to trust").toContain("writes nothing");
-	});
-
-	test("opens no extension's own health report", () => {
-		const text = `${skill}\n${checks}`;
-		const offenders = NOT_A_DOOR.filter((door) => text.includes(door));
-		expect(offenders, "the pack ships one doctor; those reports are not its doors").toEqual([]);
 	});
 });
 
