@@ -23,30 +23,33 @@ pick.
 /skill:board-triage
 ```
 
-The reply opens with the board's size, lanes and limits, then a table — one row per card,
-with its class, the action proposed and the wave — then the first wave in order with its
-evidence and the verify command each card will name, what was left out and why, and the
-writes it would make. The cards already in flight come first, each with the sign it waits on.
-Nothing is written until you pick a row.
+The reply opens with the board's size, lanes and limits, then the in-flight rows, each with the
+gate it waits on and who owes it, then the folds and the first wave in order with its evidence
+and the verify command each card will name; every other card is one line per tally with its
+ids. Then the writes it would make. Nothing is written until you pick a row.
 
 ## Reference
 
-**Six classes.** A card **in flight** is somebody's — an owner in `plan` or `execute`, or a
-finished card awaiting its review or its approval — so the report names the gate it waits on
-and proposes no write: the slot it holds is what the first wave fits behind. A **duplicate**
-is one root cause, not one file: the survivor keeps the folded notes, the others are dropped.
-**Stale** means a landed commit or a file that no longer matches the card; a bug that may no
-longer reproduce is "read first", not stale. A **decision** is a question for a person; an
-unowned card cannot enter `blocked`, so it is named rather than queued. **Ready** means the
-work can be contracted without another answer. **Later** is real work behind another wave.
+**The census.** The round's tallies are the census, so a card's class is the one it is counted
+in: `ready` is startable now with nobody's signature owed, `unassigned` is pool work nobody has
+taken and that is not startable yet, and `unplanned`,
+`awaiting approval`, `awaiting review`, `requested`, `untouched` and `untold` are in flight,
+each naming the gate a person owes. `blocked` is a decision or a later, `shelved` is out, and
+`done`/`archivable` are finished. Three things no tally holds take one bounded tree read: a
+**duplicate** (one root cause, not one file — the survivor keeps the folded notes), a **stale**
+card (the tree moved; a bug that may no longer reproduce is "read first"), and a **decision**
+(an answer only a person can give, named rather than queued because an unowned card cannot
+enter `blocked`).
 
-**Waves.** The first wave is at most the project's `plan` limit, the board is at most its
-`execute` limit in flight, and a session holds its `perOwner` limit; one execute slot stays
-free. Inside a wave, `priority` orders the rows, high first, as the board already draws them.
-A refactor goes before the bugs whose lines it moves — read from `type`, not the title — and
-`dependsOn` is used only between waves.
+**Waves.** Area groups a wave: cards sharing a directory, one design pass and one worktree.
+Inside an area a refactor goes first when it moves a bug's lines — read from `type`, not the
+title — and `priority` orders the rest, high first. A wave holds at most the project's `plan`
+limit and the board at most its `execute` limit in flight, with one execute slot free as advice
+rather than a rule; each session holds its `perOwner`, so a wave is a queue, and a card waiting
+for a slot is never linked with `dependsOn`, which is between waves.
 
-**The read.** `board read` with the round, then `card show` for the candidates that
+**The read.** `board read` with the round, `board state` for the seat's owed and decide lines,
+then `card show` for the candidates that
 need paths, notes or dependencies, and a tree read where a duplicate's root cause or a stale
 card's fix has to be confirmed — bounded to the two cards and the one symbol, error string or
 test they name. The limits come from `board.wip` in `bytefly.json` (`plan`, `execute`,
@@ -54,9 +57,10 @@ test they name. The limits come from `board.wip` in `bytefly.json` (`plan`, `exe
 are plan 3, execute 5, one card per session. The triage never reads the card store directly
 and never runs the project's full check.
 
-**The handoff.** Nothing is taken, moved, signed or dropped by the triage. When you pick a
-row, the chosen `board` and `card` writes are applied one at a time, with the result of each. Contract
-and approval remain the board's gates.
+**The handoff.** Nothing is taken, advanced, parked, signed or dropped by the triage. When you
+pick a row, the chosen `board` and `card` writes are applied one at a time, with the result of
+each — `card take` into `plan`, `card advance` into `execute` or `done`, `card park` out of the
+lane with its `why`, `card resume` back in. Contract and approval remain the board's gates.
 
 **Pre-approval.** `card release` keeps a contract and its approval, so a wave can be approved in
 `plan`, released, and executed just-in-time. Keep that queue to one wave: the default branch
@@ -66,7 +70,7 @@ moves while it waits.
 
 - It is read-only: it reports and asks, and the writes are a separate step after you pick.
 - It needs the `board` and `card` tools; without them there is no board to read.
-- It does not decide a product question, and it does not sign, move or close a card. An
+- It does not decide a product question, and it does not sign, advance or close a card. An
   approval is the lead's, on a card they do not hold, so the report names who owes a signature.
 - An unowned card waiting on a decision has no board queue; the report names it instead.
 - A pre-approved plan drifts from the default branch; the triage keeps the queue to one wave

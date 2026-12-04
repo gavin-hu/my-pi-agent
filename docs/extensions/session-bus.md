@@ -11,7 +11,7 @@ editing — and the board refuses a write outside the card's `paths` in `execute
 - **Listening is a mode**: mail reported at the next turn, or — with `wake` — one raised turn when
   idle. `w` on the board cycles off, on, and wake; `/team join` wakes a session as it joins it.
 - **Waiting mail**: a listening session's turn starts with the count until a `read` marks it told.
-- **Claims are all-or-nothing per batch**, on a file or a directory prefix, and they expire with the session (`card move <id> lane: "execute"` asks again with what was free, so a card can enter `execute` holding some of its paths).
+- **Claims are all-or-nothing per batch**, on a file or a directory prefix, and they expire with the session (`card advance <id>` asks again with what was free, so a card can enter `execute` holding some of its paths).
 
 ## What you can do
 
@@ -24,7 +24,7 @@ editing — and the board refuses a write outside the card's `paths` in `execute
 | Read your mail | `session read` — one bounded page, marked told; every file stays, and the tail names the `after` that continues it |
 | Clear one message | the board's Inbox or Store tab: `x` on the row, after a y/N; `X` clears the Store tab whole |
 | Answer an ask | `m` on the ask's row — one line, sent back as a reply the asker reads at its next turn |
-| Lock the files a card names | `card move <id> lane: "execute"` — the card's `paths` are claimed as it enters, and released as it leaves: by the move, by the landing that closes it, and at the holder's next turn when a peer landed it |
+| Lock the files a card names | `card advance <id>` — the card's `paths` are claimed as it enters, and released as it leaves: by the move, by the landing that closes it, and at the holder's next turn when a peer landed it |
 | Release a claim | `x` on the board, under your own row |
 | Be woken by mail | `/team join` asks for it; `w` on the board sets how mail reaches you |
 | Choose the listen mode | `w`, on the board — off, on, then wake; it never joins you |
@@ -51,7 +51,7 @@ session's row, and the board opens even when a step was skipped, saying which: `
 **Actions.** `session status` reads without joining; `session send` writes one message per
 recipient — `key` folds a resend into the waiting copy, `replyTo` names the message it answers,
 `about` is what it concerns (a card's `#673`), and `paths` names the files it is about;
-`session read` shows a bounded page of the inbox — `limit` is 1–50, twenty by default, and a page names the `after` that continues it, the last row it printed, in the tail and in `details.after` — and **marks it told without consuming it**: the files stay, so the count falls and a second read shows that page again. Mail is one direction per message and two-way across a pair: a reply is a `send` with `replyTo`, never a mutation of what arrived. Neither membership nor a claim is an action: `/team join` puts this session on the bus, and a path is claimed by the card that names it — `card move <id> lane: "execute"` takes its `paths`, `card release <id> from <owner>` takes them back from a stopped owner.
+`session read` shows a bounded page of the inbox — `limit` is 1–50, twenty by default, and a page names the `after` that continues it, the last row it printed, in the tail and in `details.after` — and **marks it told without consuming it**: the files stay, so the count falls and a second read shows that page again. Mail is one direction per message and two-way across a pair: a reply is a `send` with `replyTo`, never a mutation of what arrived. Neither membership nor a claim is an action: `/team join` puts this session on the bus, and a path is claimed by the card that names it — `card advance <id>` takes its `paths`, `card release <id> from <owner>` takes them back from a stopped owner.
 
 **Message kinds.** `message`, `event`, `ask`, and `handoff`. An `ask` does not
 block the sender, and its own id rides the envelope as the ask's `key`; a `handoff` owes the card it
