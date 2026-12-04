@@ -21,7 +21,7 @@
  * This module owns paths and bytes only; tool wiring lives in `tools.ts`.
  */
 
-import { existsSync, lstatSync, readFileSync, readdirSync, rmdirSync, statSync, unlinkSync } from "node:fs";
+import { existsSync, lstatSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
 import {
 	CONFIG_DIR_NAME,
@@ -197,65 +197,6 @@ export function stamp(date: Date): string {
 	return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}-${pad(date.getHours())}${pad(date.getMinutes())}`;
 }
 
-function uniquePath(dir: string, base: string): string {
-	let candidate = join(dir, `${base}.md`);
-	let suffix = 2;
-	// A migration moves one plan at a time and is not raced by a create; the markdown name
-	// rule keeps the file readable by every reader, and `createAtomic` is what a *new* plan
-	// uses, because two sessions may well be writing one.
-	while (existsSync(candidate)) {
-		candidate = join(dir, `${base}-${suffix}.md`);
-		suffix += 1;
-	}
-	return candidate;
-}
-
-/** How many legacy plans one migration moves, so a pathological directory cannot stall a tool call. */
-const MAX_MIGRATED_PLANS = 200;
-
-/**
- * Move a store written by an older version, under `<repo>/.pi/plans`, into `dir`.
- *
- * Copy-then-unlink when a rename crosses a filesystem boundary, so a store on a
- * different volume still arrives. Nothing here deletes before its plan has
- * landed, a file that cannot move is left where it is, and the old directory
- * goes only when what remains is the ignore file this package used to write.
- */
-async function migrateLegacyStore(dir: string, legacy: string, deferred: PlanDeferred): Promise<number> {
-	if (!existsSync(legacy)) return 0;
-	const { ensurePlanDir, movePlanFile } = await deferred.planFiles.get();
-	let names: string[];
-	try {
-		names = readdirSync(legacy);
-	} catch {
-		return 0;
-	}
-	const plans = names.filter((name) => isPlanFileName(name)).slice(0, MAX_MIGRATED_PLANS);
-	let moved = 0;
-	for (const name of plans) {
-		const from = join(legacy, name);
-		try {
-			if (!statSync(from).isFile()) continue;
-			ensurePlanDir(dir);
-			const to = uniquePath(dir, name.replace(/\.md$/i, ""));
-			movePlanFile(from, to);
-			moved += 1;
-		} catch {
-			// A plan that cannot move stays where it is, and the directory stays with it.
-		}
-	}
-	try {
-		if (readdirSync(legacy).every((name) => name === ".gitignore")) {
-			const ignore = join(legacy, ".gitignore");
-			if (existsSync(ignore) && readFileSync(ignore, "utf-8") === "*\n") unlinkSync(ignore);
-			rmdirSync(legacy);
-		}
-	} catch {
-		// Leave a directory that still holds something.
-	}
-	return moved;
-}
-
 export function createPlanStore(pi: ExtensionAPI, options: { now?: () => Date; deferred: PlanDeferred }): PlanStore {
 	const now = options.now ?? (() => new Date());
 	// The store's own record: `saveFeedback` has an `options` of that call's, so this is held here.
@@ -299,8 +240,10 @@ export function createPlanStore(pi: ExtensionAPI, options: { now?: () => Date; d
 		if (repo.fromGit) {
 			// A second migration, and the one the shared helper cannot express: a store an older
 			// version left in the checkout moves in *file by file*, with a fresh name for a
-			// collision, rather than as one directory renamed into place.
-			const moved = await migrateLegacyStore(dir, join(base, CONFIG_DIR_NAME, "plans"), deferred);
+			// collision, rather than as one directory renamed into place. The move itself lives beside
+			// the two helpers it calls, so it is not one more leaf between the store's types and its writer.
+			const { migrateLegacyStore } = await deferred.planFiles.get();
+			const moved = migrateLegacyStore(dir, join(base, CONFIG_DIR_NAME, "plans"));
 			if (moved > 0) notice = `Moved ${moved} plan${moved === 1 ? "" : "s"} to ${shortenPath(dir)}.`;
 		}
 		return { dir, root: repo.fromGit ? repo.root : undefined };
