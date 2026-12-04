@@ -271,11 +271,13 @@ export function contractApproved(contract: Contract | undefined): boolean {
 }
 
 /**
- * The contract with `changed` applied, and no approval on it.
+ * The contract with `changed` applied, keeping the sign it was handed.
  *
- * A changed line is an unapproved one: the sign names a wording, so keeping it across an
- * edit would let a session approve one contract and execute another. A caller that changed
- * nothing does not call this.
+ * A changed line is not this function's to judge: the sign's evidence is a digest over the
+ * promise and the plan's text, so an edit that changes what the signer read stops speaking by
+ * arithmetic, and one that restores the same words speaks again. The re-record that used to wipe
+ * the approval by construction charged a person a second `/board sign` for a question the record
+ * could answer (#1326).
  */
 export function mergedContract(
 	contract: Contract | undefined,
@@ -289,6 +291,7 @@ export function mergedContract(
 		// A contract that never stated the fourth line keeps it absent rather than gaining an empty
 		// one: the two are one fact to the gate, and only one of them is what the file held.
 		...(verify === undefined || verify === "" ? {} : { verify }),
+		...(contract?.approved === undefined ? {} : { approved: contract.approved }),
 	};
 }
 
