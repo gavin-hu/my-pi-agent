@@ -185,8 +185,7 @@ PI_DISABLED_EXTENSIONS=todo,job pi -e .
 ## 参与贡献
 
 欢迎贡献。请先阅读 [`CONTRIBUTING.md`](./CONTRIBUTING.md)，了解设置、worktree
-分支流程以及改动必须通过的检查。AI 编码智能体应阅读
-[`AGENTS.md`](./AGENTS.md)。
+分支流程以及改动必须通过的检查。
 
 ## 许可证
 

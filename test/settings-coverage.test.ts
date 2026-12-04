@@ -1,7 +1,7 @@
 /**
  * Contract guard between the Settings catalogue and the config loaders it shows.
  *
- * The screen cannot import another extension's normalizer (AGENTS.md), so a row states the
+ * The screen cannot import another extension's normalizer, so a row states the
  * loader's default and its own rule, and only this test proves the two agree: it fails when a
  * loader key is neither a row nor declared JSON-only, when a declaration names a key the loader
  * does not have, or when a row's default or numeric rule disagrees with the loader's clamp. A

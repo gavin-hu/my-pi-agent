@@ -228,9 +228,8 @@ gate is stated in the test.
    test that re-declares or copies a `test/helpers` export, and one test file
    that carries a body another test file already carries, and pins its exception
    maps; `lib-index.test.ts` keeps every `lib/` module in the `lib/README.md`
-   index and holds each row's prose to 40 words; `drift.test.ts` keeps `AGENTS.md`
-   and `CONTRIBUTING.md` inside their word budgets, and counts
-   a path a doc cites once however often it is cited; the module line bar and its
+   index and holds each row's prose to 40 words; `drift.test.ts` keeps
+   `CONTRIBUTING.md` inside its word budget; the module line bar and its
    `LONG_MODULES` heights live in `module-sizes.test.ts`, the fan-out bar and its `FAN_OUT`
    counts beside them, and the suite bar in `suite-sizes.test.ts`.
    `tool-render.test.ts` renders every registered tool's call
@@ -476,7 +475,7 @@ release is its output.
 ## Source conventions (enforced)
 
 `test/conventions.test.ts` scans extension, `lib/`, and `scripts/` **source**
-(`.ts`, not `.test.ts`), so the mechanical half of `AGENTS.md` "Code quality" is a
+(`.ts`, not `.test.ts`), so the mechanical half of the code-quality rules is a
 failing test rather than a review note. The renderer rules further down are
 `test/tui-conventions.test.ts`, and the line bar is `test/module-sizes.test.ts`.
 The capture scripts are unshipped dev tooling, so they are in the banned-pattern

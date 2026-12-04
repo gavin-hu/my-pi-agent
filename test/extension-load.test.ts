@@ -160,7 +160,7 @@ describe("every extension loads through the fake runtime", () => {
 
 /**
  * What a registration has to carry to reach the model on purpose rather than on Pi's
- * restrictive default: the annotations `AGENTS.md` requires, and the snippet it names.
+ * restrictive default: the annotations this package requires, and the snippet it names.
  */
 export interface RegisteredTool {
 	annotations?: { readOnlyHint?: boolean; destructiveHint?: boolean; openWorldHint?: boolean };
@@ -227,7 +227,7 @@ describe("the tool surface", () => {
 });
 
 describe("the host packages", () => {
-	/** A package the Pi host supplies rather than this one shipping: `AGENTS.md`'s peer rule. */
+	/** A package the Pi host supplies rather than this one shipping: the peer rule. */
 	const supplied = (name: string): boolean => name.startsWith("@earendil-works/pi-") || name === "typebox";
 
 	test("the host supplies every peer, so a peer is unbounded and never a runtime dependency", () => {
