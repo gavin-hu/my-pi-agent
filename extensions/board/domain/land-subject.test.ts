@@ -60,6 +60,28 @@ describe("landSubject", () => {
 		// The other direction of one rule: a single file is not the surface, so the same riders still
 		// outvote it — #931's shape, where a stray test beside another extension lost to its paths.
 		expect(landScope(card("extensions/plan/a.ts"))).toBe("docs");
+		// #1330: the directory need not be the extension's own. A hint one level down names every file
+		// under it, so the same riders cannot outvote it — while a file under it stays one vote.
+		expect(landScope(card("extensions/plan/src"))).toBe("plan");
+		expect(landScope(card("extensions/plan/src/a.ts"))).toBe("docs");
+		// #1330's own record: two root ledgers listed first, a directory under `extensions/bytefly/`, and
+		// four `docs/` riders. The count rung saw one vote against four and the area rung answered `test`.
+		expect(
+			landScope(
+				boardCard("1330", {
+					title: "bytefly settings: the panel's own file",
+					paths: [
+						"test/site-docs.test.ts",
+						"test/drift.test.ts",
+						"extensions/bytefly/panel",
+						"docs/design-system.md",
+						"docs/_data/docs.json",
+						"docs/tools-and-commands.md",
+						"docs/extensions/README.md",
+					],
+				}),
+			),
+		).toBe("bytefly");
 	});
 
 	test("keeps the extension only while it is where the card's work is", () => {
