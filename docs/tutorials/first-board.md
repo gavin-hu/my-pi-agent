@@ -8,8 +8,8 @@ You need Pi and this package installed — see [Install](../install.md).
 
 Two kinds of line appear below. What you **type** is a command — `/board`, or
 `/plan` while a change is designed. What you **say** is a sentence, and the model
-turns it into a `board` tool call: the board's actions are the tool's, so none of
-this is a shell command.
+turns it into a tool call: `board` is the list and carries no id, `card` is one of
+its cards and takes one, and neither is a shell command.
 
 ## Open the board
 
@@ -70,7 +70,7 @@ Record the contract for card 1 from the plan we just approved.
 ```
 
 ```text
-board({ action: "contract", card: "1", path: "<the path plan returned>",
+card({ action: "contract", id: "1", path: "<the path plan returned>",
   goal: "A retried delivery is accepted once",
   acceptance: "A duplicate event id returns 200 and writes nothing",
   scopeOut: "No new event types",
@@ -89,8 +89,8 @@ be there when the card moves to `execute`: a plan deleted after it was recorded
 refuses the move.
 
 `plan` and `execute` hold a limited number of cards: three in `plan` and five in
-`execute` by default. A claim past either is refused and says how many are already
-there, and to finish, block, or release one first.
+`execute` by default. A `take` past either is refused and says how many are already
+there; finish, block, or release one first.
 
 ## Pass the two gates
 
@@ -107,21 +107,24 @@ board: #1 contract signed by you · told gavin
 ```
 
 The clause after the sign names the owner the bus reached, or says it could not.
-Then the work itself starts:
+Then the work itself starts — the holder advances the card, and `advance` refuses
+until the contract is approved, naming the one fact missing:
 
 ```text
-board({ action: "move", card: "1", lane: "execute" })
+card({ action: "advance", id: "1" })
 ```
 
 A card that is not ready to execute can be blocked instead. `blocked` waits on a
 person, and the card records the one line it waits on — a decision, a dependency,
-or a contract that is not written yet. Resuming it goes back to `plan`, or
-straight to `execute` when it was already approved before it was blocked.
+or a contract that is not written yet:
+`card({ action: "park", id: "1", why: "<the decision>" })`. Resuming it goes back
+to `plan`, or straight to `execute` when it was already approved before it was
+blocked.
 
 A card nobody is ready to work on is a different thing: it stays in the pool, and
-`board({ action: "shelve", card: "2", note: "waiting on the 2.0 release" })` sets
-it aside with that one line. It is not offered to anybody and stops counting as
-unassigned; `unshelve`, or a claim, puts it back.
+`card({ action: "park", id: "2", why: "waiting on the 2.0 release" })` sets it
+aside with that one line. It is not offered to anybody and stops counting as
+unassigned; `card({ action: "resume", id: "2" })`, or a claim, puts it back.
 
 Notes are how the card explains itself while it is worked:
 
@@ -139,10 +142,11 @@ When the work is done, the person — or the seat that presents it — looks at 
 board: #1 work signed by you
 ```
 
-Then the card moves to `done`. A session never signs a card it holds: it releases
-the card before signing. You can sign your own, because the slash commands above
-write the person's signature, not the session's. Every sign tells the owner over
-the session bus, so the person waiting knows the lane opened.
+Then the holder advances it — `card({ action: "advance", id: "1" })` — and the
+card is `done`; one the seat lands closes itself. A session never signs a card it
+holds: it releases the card before signing. You can sign your own, because the
+slash commands above write the person's signature, not the session's. Every sign
+tells the owner over the session bus, so the person waiting knows the lane opened.
 
 ## Look at it from the page
 
@@ -168,7 +172,7 @@ says which.
 
 ## Where to go next
 
-- [`board`](../extensions/board.md) — the lanes, the actions, and the limits.
-- [`board`](../extensions/board.md) — handing a card to a peer, and the round.
+- [`board`](../extensions/board.md) — the list's four verbs, the lanes, and the limits.
+- [`card`](../extensions/card.md) — one card's fifteen verbs, its contract, and its two gates.
 - [`plan`](../extensions/plan.md) — the plan the contract points at.
 - [`session-bus`](../extensions/session-bus.md) — the bus every sign travels on.
