@@ -349,7 +349,9 @@ Three tiers exist, and each joined the list in `test/layout.test.ts` with the fi
 that assert its invariants) and `test/acceptance/` — `session.test.ts`, which writes the same state
 through a real `SessionManager` and through `openSession` and asserts that both of `lib/`'s folds answer
 the same over both branches. That last one is what keeps this honest: the double is checked against Pi,
-not only against itself. A real session needs no model, no credential and no network —
+not only against itself. Beside them sits the one directory that is not a tier: `test/ledger/` holds a
+module per named suite height — data `suite-sizes.test.ts` reads and `bun test` never collects — so a
+split deletes a file there instead of editing the one table every split card contends on (#1247). A real session needs no model, no credential and no network —
 `SessionManager.create(cwd, sessionDir)` is the whole machine — and `ExtensionRunner` is deliberately
 not used, because it wants a `ModelRegistry` and this question does not need one.
 
@@ -569,6 +571,7 @@ test/
                            #   included, and the loopback port probes that name one
     fixtures/<cap>.ts      # one per capability, never one per extension
     fixtures/files/<name>  # committed binary fixtures (a legacy .doc, etc.)
+  ledger/                  # one module per named suite height, read by suite-sizes.test.ts
   naming.test.ts           # package-level contract
   layout.test.ts           # the test tree's shape, the root-test set, and the suite manifest
   conventions.test.ts      # the line bans: mock.module, real timers, wall clock, TODO, any, local themes

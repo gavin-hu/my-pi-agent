@@ -31,8 +31,12 @@ function layoutTestFiles(): string[] {
  * that library*, which is why it is a directory rather than another helper: the kernel's own suite will
  * sit beside the doubles it checks. A tier joins this list with the first file that lives in it — nothing
  * is admitted in advance, because a directory that holds nothing is a promise rather than a place.
+ *
+ * `ledger/` is the one entry here that is not a tier: it holds data a gate reads — one module per
+ * named suite height, which `suite-sizes.test.ts` reads and `bun test` never collects — and admitting
+ * it to this one list is what keeps the list closed rather than growing a second allowlist (#1247).
  */
-const TIERS: readonly string[] = ["helpers", "kernel", "property", "acceptance"];
+const TIERS: readonly string[] = ["helpers", "kernel", "property", "acceptance", "ledger"];
 
 describe("test layout", () => {
 	test("test/ holds only the tiers and package-level tests", () => {
