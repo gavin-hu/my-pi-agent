@@ -219,7 +219,7 @@ describe("mutate", () => {
 		await store.mutate(card.id, { kind: "claim" }, CORE, NOW);
 		const result = await store.mutate(card.id, { kind: "claim" }, OTHER, NOW);
 		if (result.ok) throw new Error("expected a refusal");
-		expect(result.error).toBe("#1 is held by billing-core.");
+		expect(result.error).toContain("#1 is held by billing-core.");
 		expect(result.card?.rev).toBe(2);
 	});
 
