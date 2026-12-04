@@ -13,6 +13,7 @@ import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createChildSupervisor } from "../../../lib/host/child.ts";
+import { verifyCard } from "../../../test/helpers/fixtures/board.ts";
 import type { SpawnedProcess, SpawnFn } from "../../../lib/host/spawn.ts";
 import type { Card } from "../../../lib/board/card.ts";
 import type { Verification } from "../../../lib/board/contract.ts";
@@ -218,8 +219,8 @@ describe("the size gates before the card's line", () => {
 	 * The card a spot-check reads: `contract.verify` is the only field it uses, so the rest of the
 	 * record is stubbed and the cast names that guarantee rather than implying a whole card.
 	 */
-	const spotCard = (verify: string | undefined): Card =>
-		({ id: "853", contract: { goal: "G", acceptance: "A", scopeOut: "S", verify } }) as unknown as Card;
+	const spotCard = (verify: string | undefined): Card => verifyCard("853", "board: a card's own line", verify);
+	const subject = "merge(board): a card's own line (#853)";
 
 	/** A run that answers by command, recording each call in order. */
 	function byCommand(answers: (command: string) => { exit: number; output: string; killed: boolean }) {
@@ -241,7 +242,9 @@ describe("the size gates before the card's line", () => {
 		const answer = await verifySpotCheck(spotCard(VERIFY), CWD, run, now, undefined, gatesPresent);
 		// The order is the rule: a second process starts only after the first has settled (#804).
 		expect(calls).toEqual([SIZE_GATES, VERIFY]);
-		expect(answer).toEqual({ verified: { cmd: VERIFY, exit: 0, at: 900, root: CWD, sizeGates: { ran: true } } });
+		expect(answer).toEqual({
+			verified: { cmd: VERIFY, exit: 0, at: 900, root: CWD, sizeGates: { ran: true }, subject },
+		});
 	});
 
 	test("refuses on a red gate, naming the gate and its tail, before the card's line runs", async () => {
@@ -287,6 +290,7 @@ describe("the size gates before the card's line", () => {
 				at: 900,
 				root: CWD,
 				sizeGates: { skipped: "no test/module-sizes.test.ts or test/suite-sizes.test.ts in this repo" },
+				subject,
 			},
 		});
 	});
@@ -323,10 +327,7 @@ describe("a tree with no work of its own", () => {
 	const now = () => 900;
 	const VERIFY = "bun run check";
 	const green = { exit: 0, output: "", killed: false };
-	const card = {
-		id: "941",
-		contract: { goal: "G", acceptance: "A", scopeOut: "S", verify: VERIFY },
-	} as unknown as Card;
+	const card = verifyCard("941", "board: a tree with no work of its own", VERIFY);
 	const tree = (carries: boolean) => async () => ({ sha: "1d3a8ce3", branch: "main", carries, base: "main" });
 
 	test("refuses before anything runs, and names each door out of it", async () => {

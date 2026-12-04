@@ -7,11 +7,11 @@
  * layout gate requires a removal to delete its line, so a group can sit on one line as
  * `"web-access": ["fetch/extract", "fetch/schema"],` and a line's first quoted string is the group's
  * key, while reading the diff's prose answers the wrong question in both directions (#905). A line
- * whose suite the merge still carries is a rewritten record, and the landing undoes the merge.
+ * whose suite the merge still carries is a rewritten record, and the landing discards the merge.
  *
  * Split from `land.test.ts` when the wrapped-group cases arrived: this block was the part growing,
  * and the suite that owned it was 16 lines from the 400-line bar. The landing writes no changelog and
- * pushes no ref, so no case here scripts a `CHANGELOG.md` read.
+ * publishes the one ref it names, so no case here scripts a `CHANGELOG.md` read.
  */
 
 import { describe, expect, test } from "bun:test";
@@ -76,12 +76,12 @@ describe("the landing proof's suite-manifest hotspot", () => {
 				files: ["extensions/bytefly/footer/footer.test.ts", "extensions/bytefly/panel/settings-scope.test.ts"],
 			}),
 		);
-		expect(await answer).toMatchObject({ merge: MERGE, owed: "origin main" });
+		expect(await answer).toMatchObject({ merge: MERGE, published: "origin main" });
 		expect(git.argv("reset")).toEqual([]);
-		expect(git.argv("push")).toEqual([]);
+		expect(git.argv("push")).toEqual([["push", "origin", "HEAD:main"]]);
 	});
 
-	test("undoes a dropped declaration whose suite the merge still carries", async () => {
+	test("discards a dropped declaration whose suite the merge still carries", async () => {
 		// The rewrite the hotspot exists for: another card's record dropped while its subject lives.
 		// The refusal names the stem and the file it found, so a reader can see which side is wrong.
 		const { git, answer } = landingWith(
@@ -94,8 +94,8 @@ describe("the landing proof's suite-manifest hotspot", () => {
 		const result = await answer;
 		if (!("error" in result)) throw new Error("expected the landing to be refused");
 		expect(result.error).toContain('"footer/budget" (extensions/bytefly/footer/budget.test.ts)');
-		expect(result.error).toContain("the merge was undone");
-		expect(git.argv("reset").at(0)).toEqual(["reset", "--keep", BASE]);
+		expect(result.error).toContain("the merge was discarded");
+		expect(git.argv("reset")).toEqual([]);
 		expect(git.argv("push")).toEqual([]);
 	});
 
@@ -114,7 +114,7 @@ describe("the landing proof's suite-manifest hotspot", () => {
 		expect(git.argv("reset")).toEqual([]);
 	});
 
-	test("undoes a declaration dropped while its own group's file survives", async () => {
+	test("discards a declaration dropped while its own group's file survives", async () => {
 		// The bias the fix must keep: the stem is gone from `session-bus` and its file is still in the
 		// merge — a rewritten record, whatever another group declares.
 		const { git, answer } = landingWith(
@@ -127,7 +127,7 @@ describe("the landing proof's suite-manifest hotspot", () => {
 		const result = await answer;
 		if (!("error" in result)) throw new Error("expected the landing to be refused");
 		expect(result.error).toContain('"presence" (extensions/session-bus/presence.test.ts)');
-		expect(git.argv("reset").at(0)).toEqual(["reset", "--keep", BASE]);
+		expect(git.argv("reset")).toEqual([]);
 		expect(git.argv("push")).toEqual([]);
 	});
 
@@ -178,7 +178,7 @@ describe("the landing proof's suite-manifest hotspot", () => {
 		expect(declared).toHaveLength(count);
 	});
 
-	test("undoes a landing when the manifest's groups cannot be read", async () => {
+	test("discards a landing when the manifest's groups cannot be read", async () => {
 		// A guard that cannot read the layout must not allow a deletion: this base's object never
 		// closes, so no declaration can be attributed and the landing refuses instead of reading the
 		// file as declaring nothing.
@@ -188,7 +188,7 @@ describe("the landing proof's suite-manifest hotspot", () => {
 		const result = await answer;
 		if (!("error" in result)) throw new Error("expected the landing to be refused");
 		expect(result.error).toContain("could not read the groups test/suite-manifest.ts declares");
-		expect(git.argv("reset").at(0)).toEqual(["reset", "--keep", BASE]);
+		expect(git.argv("reset")).toEqual([]);
 		expect(git.argv("push")).toEqual([]);
 	});
 
@@ -207,7 +207,7 @@ describe("the landing proof's suite-manifest hotspot", () => {
 		expect(git.argv("reset")).toEqual([]);
 	});
 
-	test("undoes a suite dropped from a wrapped group whose file the merge still has", async () => {
+	test("discards a suite dropped from a wrapped group whose file the merge still has", async () => {
 		// The hole the reflow case hides: the same line, one stem lighter, with its file still in
 		// the merge. Reading the line's first quoted string saw the key and missed the removal.
 		const { git, answer } = landingWith(
@@ -220,7 +220,7 @@ describe("the landing proof's suite-manifest hotspot", () => {
 		const result = await answer;
 		if (!("error" in result)) throw new Error("expected the landing to be refused");
 		expect(result.error).toContain('"fetch/schema" (extensions/web-access/fetch/schema.test.ts)');
-		expect(result.error).toContain("the merge was undone");
+		expect(result.error).toContain("the merge was discarded");
 		expect(git.argv("push")).toEqual([]);
 	});
 });

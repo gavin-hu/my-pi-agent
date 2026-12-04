@@ -42,6 +42,9 @@ const namer: SeatNamer = shortId;
 
 const HOLDER = { id: "s-peer", label: shortId("s-peer") };
 
+/** The words the fixture card's review signs, so the door's subject gate passes. */
+const SUBJECT = "merge(board): land is a reviewed card's verb, not a mode exit (#856)";
+
 /**
  * One board this file owns, with its store: no repository, because the landing's git is scripted.
  *
@@ -64,7 +67,15 @@ async function scriptedStore(overrides: Partial<Card>): Promise<{ session: Sessi
 		review: {
 			by: "gavin",
 			at: 10,
-			verified: { cmd: "true", exit: 0, at: 10, root: "/tree", branch: "worktree-one", sha: REVIEWED },
+			verified: {
+				cmd: "true",
+				exit: 0,
+				at: 10,
+				root: "/tree",
+				branch: "worktree-one",
+				sha: REVIEWED,
+				subject: SUBJECT,
+			},
 			evidence: promise,
 		},
 		...overrides,
@@ -119,7 +130,12 @@ describe("the tree a landing was handed, recorded before the merge", () => {
 		expect(answer.kind).toBe("landed");
 		expect(answer.kind === "landed" ? answer.text : "").toContain("close refused");
 		const card = await store.read(CARD.id);
-		expect(card?.landing).toEqual({ sha: REVIEWED, branch: "worktree-one", at: expect.any(Number) });
+		expect(card?.landing).toEqual({
+			sha: REVIEWED,
+			branch: "worktree-one",
+			subject: SUBJECT,
+			at: expect.any(Number),
+		});
 		expect(card?.landed).toBeUndefined();
 	});
 

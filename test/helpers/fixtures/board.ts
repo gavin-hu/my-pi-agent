@@ -38,6 +38,20 @@ export function boardCard(id = "4", overrides: Partial<Card> = {}): Card {
 }
 
 /**
+ * A card whose contract names a command, with a title and a path so a landing's subject derives.
+ *
+ * The spot-check suites read the run rather than the card; what they need is a complete contract
+ * and a record the subject rule can read, so the two facts live here instead of in each suite.
+ */
+export function verifyCard(id: string, title: string, verify: string | undefined): Card {
+	return boardCard(id, {
+		title,
+		paths: ["extensions/board/domain/verify.ts"],
+		contract: { goal: "G", acceptance: "A", scopeOut: "S", ...(verify === undefined ? {} : { verify }) },
+	});
+}
+
+/**
  * The billing card the store, read, and transport suites write: one path, two fixed
  * times. A suite that lists it asks about a card's facts, not about its defaults.
  */

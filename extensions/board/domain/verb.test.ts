@@ -27,8 +27,9 @@ function moduleFor(subject: string) {
 
 describe("the landing verb's files", () => {
 	test("are the files that decide a landing, and every one is on disk", () => {
-		// `land.ts` decides the merge, `suite-declarations.ts` what it may delete, `land-subject.ts`
-		// the words it is given, and `verb.ts` — last, because it spells this list — is the loader.
+		// `land.ts` decides the merge and contains the arena and the push, `suite-declarations.ts` what
+		// it may delete, `land-subject.ts` the words it is given, and `verb.ts` — last, because it
+		// spells this list — is the loader.
 		expect(LANDING_SOURCES.map((path) => lastSegment(path))).toEqual([
 			"land.ts",
 			"suite-declarations.ts",
