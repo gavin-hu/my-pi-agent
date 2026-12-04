@@ -26,7 +26,6 @@ transcript, one context, and one toolset. Only the account's owner is answered.
 | Send a photo or a file to the session | send it in the chat |
 | Ask for a message later | ask the model; it uses `send_wechat` |
 | Read the last messages | `/wechat history [n]` |
-| Diagnose a problem | `/wechat doctor` |
 | Unpair | `/wechat logout` |
 
 ## Try it
@@ -45,7 +44,7 @@ session answers in the chat. A full walkthrough is
 **Commands.** `/wechat` opens the control screen (`s` stop the turn, `c`
 withdraw the waiting prompt, `t` start/stop the bridge, `l` login, `n` new
 session, `o` logout, `r` refresh, `Esc` close). Subcommands: `start`, `stop`,
-`login`, `logout`, `status`, `doctor`, `history [n]`, `cancel`, `new`, `help`.
+`login`, `logout`, `status`, `history [n]`, `cancel`, `new`, `help`.
 
 **A turn.** An inbound message is a turn in the bound session: the text is
 capped at `maxInboundChars`, an image arrives as image content, a file is saved

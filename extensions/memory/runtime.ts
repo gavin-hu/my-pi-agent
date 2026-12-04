@@ -13,7 +13,7 @@ import { fileStamp, sameStamp, type FileStamp } from "../../lib/core/files.ts";
 import { sanitizeLine } from "../../lib/core/text.ts";
 import { DEFAULT_MEMORY_CONFIG, type MemoryConfig } from "./config.ts";
 import { noteProblemText, type MemoryEntries, scopeLabel } from "./format.ts";
-import { findNote, type NoteLine, type NoteProblem, noteProblems, parseNoteLines } from "./record.ts";
+import { type NoteLine, type NoteProblem, noteProblems, parseNoteLines } from "./record.ts";
 import { MAX_ENTRY_CHARS } from "./schema.ts";
 import {
 	type AddInput,
@@ -51,14 +51,6 @@ interface AddResult {
 	superseded?: SupersededNote;
 	note?: MemoryNote;
 }
-
-/** Outcome of a scope move: whether the source lost the note, and a target match. */
-export interface MoveResult {
-	moved: boolean;
-	/** The note the target store already had, when it matched as a near-duplicate. */
-	existing?: string;
-}
-
 /** What a write carries besides the note: the belief it names, and how long a `status` lives. */
 export interface WriteInput {
 	text: string;
@@ -92,22 +84,15 @@ export interface MemoryRuntime {
 	trusted(): boolean;
 	/** Copies of the current notes, refreshed from disk first, safe to hold. */
 	entries(): MemoryEntries;
-	/**
-	 * The notes a write through the tool could not have produced, per store: over the
-	 * per-note character cap, each with the line it sits on and its length.
-	 */
-	problems(): Record<MemoryScope, NoteProblem[]>;
-	/** The label this pane's writes carry, or `undefined` when it mints no trailer at all. */
-	stampLabel(): string | undefined;
 	/** The clock this session reads, so a report's age and a note's expiry agree with a test. */
 	now(): number;
 	/** Re-read any store whose file changed on disk; never throws. */
 	refresh(): MemoryRefreshResult;
 	/** Beliefs a peer reasserted since this session last looked; each one is reported once. */
 	changedBeliefs(): ChangedBelief[];
-	/** Read one store's raw text, for `/memory edit`. */
+	/** Read one store's whole text, as written. */
 	raw(scope: MemoryScope): string;
-	/** Replace one store's raw text, for `/memory edit`. */
+	/** Replace one store's whole text, subject to the store's own ceiling. */
 	write(scope: MemoryScope, content: string): Promise<void>;
 	/** Add a note, or supersede the value a live key already holds. */
 	add(scope: MemoryScope, input: WriteInput): Promise<AddResult>;
@@ -119,19 +104,11 @@ export interface MemoryRuntime {
 	setActor(actor: Promise<string | undefined> | string | undefined): void;
 	update(scope: MemoryScope, from: string, patch: UpdatePatch): Promise<MemoryNote | undefined>;
 	forget(scope: MemoryScope, entry: string): Promise<boolean>;
-	/** Notes in both stores whose `expires` has passed: what `/memory prune` removes. */
+	/** Notes in both stores whose `expires` has passed: kept, but no longer recalled. */
 	expired(): ExpiredNote[];
 	clear(scope: MemoryScope): Promise<boolean>;
-	/** File size of each store in bytes; `undefined` when it was not read. */
-	sizes(): Record<MemoryScope, number | undefined>;
 	/** Merge two notes in `scope` into one, in a single write. */
 	merge(scope: MemoryScope, first: string, second: string, merged: string): Promise<MemoryNote | undefined>;
-	/**
-	 * Move a note from one scope to the other: written to the target first, then
-	 * removed from the source, so a failure between the two leaves a duplicate
-	 * rather than losing the note.
-	 */
-	move(from: MemoryScope, to: MemoryScope, entry: string): Promise<MoveResult>;
 	/** Drop cached state on shutdown. */
 	reset(): void;
 }
@@ -363,14 +340,6 @@ export function createMemoryRuntime(pi: Pick<ExtensionAPI, "exec">, options: Mem
 		},
 		config: () => config,
 		paths: () => paths,
-		sizes: () => {
-			// A store we may not read reports no size, the same way `refresh` refuses
-			// to cache a stamp for it.
-			return {
-				project: trusted ? stampOf("project")?.size : undefined,
-				global: stampOf("global")?.size,
-			};
-		},
 		trusted: () => trusted,
 		now,
 		entries: () => {
@@ -382,8 +351,6 @@ export function createMemoryRuntime(pi: Pick<ExtensionAPI, "exec">, options: Mem
 				global: entries.global.map((note) => ({ ...note })),
 			};
 		},
-		problems: () => ({ project: [...problems.project], global: [...problems.global] }),
-		stampLabel: () => actorLabel,
 		refresh,
 		changedBeliefs: () => {
 			refresh();
@@ -483,30 +450,6 @@ export function createMemoryRuntime(pi: Pick<ExtensionAPI, "exec">, options: Mem
 				}
 			}
 			return found;
-		},
-		async move(from, to, entry) {
-			if (from === to) throw new Error(`The note is already in ${scopeLabel(from)} memory.`);
-			// Refuse before any write: an untrusted target, or a note that is not in the
-			// source, must leave both stores exactly as they were.
-			requireTrusted(to);
-			// `entries()` refreshes both stores from disk first, so the check is against
-			// what is on disk now, not the cache a previous call left behind.
-			const note = findNote(this.entries()[from], entry);
-			if (note === undefined) {
-				throw new Error(`No ${scopeLabel(from)} memory note matches "${entry}".`);
-			}
-			// Target first: the one failure possible across two files then leaves the note
-			// in both scopes, where `/memory doctor` reports it and `m` merges it, instead of
-			// deleting the only copy. The record keeps its key, so the target supersedes the
-			// belief it already held and says which value it replaced.
-			const added = await this.add(to, {
-				text: note.text,
-				...(note.key === undefined ? {} : { key: note.key }),
-				...(note.kind === undefined ? {} : { kind: note.kind }),
-			});
-			const selector = note.id ?? note.key ?? note.text;
-			const moved = await this.forget(from, selector);
-			return added.existing === undefined ? { moved } : { moved, existing: added.existing };
 		},
 		reset: () => {
 			generation += 1;

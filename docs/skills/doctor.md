@@ -54,8 +54,8 @@ structure, `design` decides a shape, `plan` approves a change. `doctor` only rep
 
 ## Limits
 
-- It cannot open another extension's health report: `/memory doctor` and `/wechat doctor` are not its
-  doors. A symptom that needs their numbers is handed to that extension's page by name.
+- It reads no other extension's health report: a symptom that needs those numbers is handed to
+  that extension's page by name.
 - It never runs the project's gate or its tests, and it never fixes anything: `bun run check` is
   named, and you run it.
 - The repo half exists only in this package's checkout; for any other repository it is `next` plus

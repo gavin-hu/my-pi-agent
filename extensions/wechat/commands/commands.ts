@@ -1,5 +1,5 @@
 /**
- * The `/wechat` command: `start`, `login`, `new`, `status`, `stop`, `cancel`, `doctor`,
+ * The `/wechat` command: `start`, `login`, `new`, `status`, `stop`, `cancel`,
  * `history`, `logout`, `help`.
  *
  * The command is the operator's single entry point. `/wechat` (or `/wechat
@@ -26,7 +26,6 @@ import type { WechatConfig } from "../config.ts";
 import type { StatusAction } from "../view/status-screen.ts";
 import type { LoginViewState } from "../view/login-screen.ts";
 import type { LoginOutcome } from "./login.ts";
-import { doctorReport } from "./doctor.ts";
 import { messageOf } from "../../../lib/core/errors.ts";
 import { bridgeRemedy } from "../text/remedy.ts";
 import { peerLabel } from "../text/format.ts";
@@ -81,7 +80,6 @@ export const WECHAT_COMMANDS = [
 		description: "Withdraw the waiting prompt without stopping the turn",
 		run: runCancel,
 	},
-	{ verb: "doctor", description: "Print a health report: token age, last poll, lock, failures", run: runDoctor },
 	{
 		verb: "history",
 		description: "Print this conversation's recent messages: /wechat history [n]",
@@ -136,18 +134,6 @@ function busyWithPeerTurn(ctx: ExtensionContext, deps: CommandDeps, verb: string
 		"warning",
 	);
 	return true;
-}
-
-/** Print the read-only health report, in the TUI, over RPC, or in a script. */
-async function runDoctor(ctx: ExtensionContext, deps: CommandDeps): Promise<void> {
-	ctx.ui.notify(
-		doctorReport({
-			status: deps.getBridge()?.status(),
-			account: deps.storedAccount(),
-			config: deps.loadConfig(ctx.cwd),
-			now: deps.now(),
-		}),
-	);
 }
 
 /** One user-facing outcome: what to say, and how a non-screen caller says it. */
