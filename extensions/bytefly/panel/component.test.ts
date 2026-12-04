@@ -298,3 +298,19 @@ describe("what Enter shows on a resource row", () => {
 		expect(expanded).toContain("docs/extensions/plan.md");
 	});
 });
+
+test("folds in the section the extension owns, and no other", () => {
+	const doc = { board: { notices: false } };
+	const board = buildPanel({ items: [enabledItem("board")], scope: "global", globalDoc: doc });
+	expect(board.component.render(120).join("\n")).not.toContain("── board");
+
+	board.component.handleInput("\r");
+	const grown = board.component.render(120).join("\n");
+	expect(grown).toContain("── board");
+	expect(grown).toContain('"notices": false');
+
+	// A row whose name is no section shows none, even when the document holds another.
+	const plan = buildPanel({ items: [enabledItem("plan")], scope: "global", globalDoc: doc });
+	plan.component.handleInput("\r");
+	expect(plan.component.render(120).join("\n")).not.toContain("── board");
+});
