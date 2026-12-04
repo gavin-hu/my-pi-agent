@@ -22,17 +22,12 @@ import { describe, expect, test } from "bun:test";
 import { existsSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { posixPath } from "./helpers/files.ts";
-import { textOf } from "./helpers/scan.ts";
+import { descriptionOf, positions, skillTextIn } from "./helpers/skill.ts";
 
 const skillDir = posixPath(join(import.meta.dir, "..", "skills", "design"));
 
-/** A file under the skill directory, read through the tree's one text cache. */
-function skillFile(path: string): string {
-	return textOf(join(skillDir, path));
-}
-
-const skill = skillFile("SKILL.md");
-const document = skillFile("references/doc.md");
+const skill = skillTextIn(skillDir, "SKILL.md");
+const document = skillTextIn(skillDir, "references/doc.md");
 
 /** A measured ceiling, which may only fall. */
 interface Cap {
@@ -83,23 +78,9 @@ const KINDS = ["structural", "visual", "interaction", "interface", "data", "cont
 /** The skills this one hands to, and the tool that gates the result where a project has it. */
 const NEIGHBOURS = ["`next`", "`board-triage`", "`refactor`", "`plan`"];
 
-/** The description, without its frontmatter quotes. */
-function descriptionOf(text: string): string {
-	const opener = 'description: "';
-	const start = text.indexOf(opener);
-	if (start < 0) throw new Error("no description in the frontmatter");
-	const from = start + opener.length;
-	return text.slice(from, text.indexOf('"\n', from));
-}
-
-/** Where each needle sits, which is what an ordering assertion reads. */
-function positions(text: string, needles: readonly string[]): number[] {
-	return needles.map((needle) => text.indexOf(needle));
-}
-
 describe("the design skill's ceilings", () => {
 	test("every file stays under its cap", () => {
-		const offenders = CAPS.map((cap) => ({ cap, lines: skillFile(cap.path).split("\n").length }))
+		const offenders = CAPS.map((cap) => ({ cap, lines: skillTextIn(skillDir, cap.path).split("\n").length }))
 			.filter(({ cap, lines }) => lines > cap.lines)
 			.map(({ cap, lines }) => `${cap.path}: ${lines} > ${cap.lines} (${cap.why})`);
 		expect(offenders, "split the file, or move a fact between them; never raise the number").toEqual([]);
@@ -138,7 +119,7 @@ describe("the design skill's process", () => {
 	});
 
 	test("names the kinds it classifies by", () => {
-		const kinds = skillFile("references/kinds.md");
+		const kinds = skillTextIn(skillDir, "references/kinds.md");
 		const missing = KINDS.filter((kind) => !skill.includes(kind) || !kinds.includes(kind));
 		expect(missing, "a kind the process cannot name is one it cannot ask about").toEqual([]);
 	});
@@ -173,7 +154,7 @@ describe("the design skill stays generic", () => {
 	test("names no path, command or config file that only this repository has", () => {
 		const offenders = ["SKILL.md", ...readdirSync(join(skillDir, "references")).map((file) => `references/${file}`)]
 			.filter((path) => path.endsWith(".md"))
-			.filter((path) => THIS_REPOSITORY.some((token) => skillFile(path).includes(token)))
+			.filter((path) => THIS_REPOSITORY.some((token) => skillTextIn(skillDir, path).includes(token)))
 			.map((path) => path);
 		expect(offenders, "a packaged skill must run where these do not exist").toEqual([]);
 	});

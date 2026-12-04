@@ -18,20 +18,15 @@
  * every word in them is one the page still uses.
  */
 
+import { describe, expect, test } from "bun:test";
 import { existsSync, readdirSync } from "node:fs";
 import { join } from "node:path";
-import { describe, expect, test } from "bun:test";
 import { posixPath } from "./helpers/files.ts";
-import { textOf } from "./helpers/scan.ts";
+import { descriptionOf, positions, skillTextIn } from "./helpers/skill.ts";
 
 const skillDir = posixPath(join(import.meta.dir, "..", "skills", "next"));
 
-/** A file under the skill directory, read through the tree's one text cache. */
-function skillFile(path: string): string {
-	return textOf(join(skillDir, path));
-}
-
-const skill = skillFile("SKILL.md");
+const skill = skillTextIn(skillDir, "SKILL.md");
 
 /** A measured ceiling, which may only fall. */
 interface Cap {
@@ -63,23 +58,9 @@ const REPORT = ["**State**", "**The list**", "**Rejected or stale**", "**Next st
 /** Labels retired for ranking by accident: `Do next` was readable as an order word. */
 const RETIRED = ["Do next", "Worth planning"];
 
-/** The description, without its frontmatter quotes. */
-function descriptionOf(text: string): string {
-	const opener = 'description: "';
-	const start = text.indexOf(opener);
-	if (start < 0) throw new Error("no description in the frontmatter");
-	const from = start + opener.length;
-	return text.slice(from, text.indexOf('"\n', from));
-}
-
-/** Where each needle sits, which is what an ordering assertion reads. */
-function positions(text: string, needles: readonly string[]): number[] {
-	return needles.map((needle) => text.indexOf(needle));
-}
-
 describe("the next skill's ceilings", () => {
 	test("every file stays under its cap", () => {
-		const offenders = CAPS.map((cap) => ({ cap, lines: skillFile(cap.path).split("\n").length }))
+		const offenders = CAPS.map((cap) => ({ cap, lines: skillTextIn(skillDir, cap.path).split("\n").length }))
 			.filter(({ cap, lines }) => lines > cap.lines)
 			.map(({ cap, lines }) => `${cap.path}: ${lines} > ${cap.lines} (${cap.why})`);
 		expect(offenders, "split the file, or move a fact between them; never raise the number").toEqual([]);
