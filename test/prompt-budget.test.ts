@@ -162,7 +162,10 @@ const CEILINGS: readonly Ceiling[] = [
 	// field's own sentence about a stopped owner and the lead.
 	// 4,896 → 4,862 for `decide`: the verb, its `why`, and the `move` doc's "still stored" tail — paid by
 	// `hand`, `present`, `shelve` and `from`, each restating the field or the refusal that already says it.
-	{ tool: "card", max: 4_862, guidelines: 316, longest: 127 },
+	// 4,635 is the measurement after `sign` (#1271): the fifteenth verb's doc costs ~180 characters, and
+	// the surface still fits under the old ceiling, so the ceiling falls to what is measured rather than
+	// leaving slack an addition could spend without saying why.
+	{ tool: "card", max: 4_635, guidelines: 316, longest: 127 },
 	// Measured at the commit that added the seat's reader: the description, snippet, two bullets,
 	// and the whole `GitParams` schema. It may only fall.
 	{ tool: "git", max: 2_095, guidelines: 137, longest: 69 },

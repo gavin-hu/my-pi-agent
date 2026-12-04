@@ -20,6 +20,7 @@ import { pageSource } from "../core/text.ts";
 import type { Card } from "./card.ts";
 import type { Actor, Verification } from "./contract.ts";
 import { isTold, isVerification, normalizeInstruction } from "./contract.ts";
+import type { BoardAuthority } from "./settings.ts";
 
 /**
  * The person at the keyboard, as a write is made.
@@ -85,6 +86,33 @@ export function penMark(actor: Actor): Pick<SignRecord, "by" | "person" | "autho
 export function signedAs(sign: SignRecord | undefined, actor: Actor): boolean {
 	if (sign === undefined) return false;
 	return isPerson(actor) ? sign.person === true : sign.by === actor.label && sign.person !== true;
+}
+
+/**
+ * Which hand answers a card's gate on this board: the keyboard, the seat, or a seat nobody here holds.
+ *
+ * One rule for the four sentences that name a signer — a refusal (`workflow/lead.ts`), the move gate's
+ * missing line (`SIGN_WORDS`), `card present`'s next line, and the notice a sign owes. Read apart, a
+ * setting and a seat printed two answers to one question: a `lead` board told a session without the
+ * seat to set `board.authority`, which already said `lead`.
+ *
+ * `person` is the setting's own word and the keyboard's hand, so it answers for a session on a
+ * `person` board *and* for one holding the seat there: the block is the setting, and the remedy is
+ * the keyboard. `unheld` is the one state a session cannot fix by itself, which is why it is a shape
+ * of its own rather than a refusal spelled twice.
+ */
+export type PenHand = "person" | "seat" | "unheld";
+
+/**
+ * The hand that answers this actor's gates, in {@link PenHand}'s three shapes.
+ *
+ * The person at a keyboard always holds the pen; on a `lead` board the seat does, and a session
+ * without it is `unheld` rather than a peer with no pen at all — the seat is one `board` action away.
+ */
+export function penHand(actor: Actor, authority: BoardAuthority): PenHand {
+	if (isPerson(actor)) return "person";
+	if (authority !== "lead") return "person";
+	return actor.seat === undefined ? "unheld" : "seat";
 }
 
 /** The two signs a card carries. */

@@ -95,7 +95,7 @@ stamp of the two documents: a change lands on the board's next call, without a r
 | `wip.perOwner` | integer | `1` | `1`–`20` | Cards one session may hold in flight at once, counting `plan`, `execute` and `blocked`; a claim or an assignment past it names the card the session already holds and the way out. |
 | `wip.plan` | integer | `3` | `1`–`20` | Cards a repository may hold in `plan` at once; a claim that would exceed it is refused with the count, the limit, and the ways out. |
 | `wip.execute` | integer | `5` | `1`–`20` | Cards a repository may hold in `execute` at once, on the same terms. |
-| `authority` | string | `"person"` | `person`, `lead` | Who answers the pen: `person` refuses every sign, land and decision the lead takes on its own authority, `lead` lets a lead that holds the seat run unattended — it signs, lands, stops and decides, and each act records `authority: lead`. An unknown word is `person`, so an older build reads a newer setting as the default rather than as autonomy. |
+| `authority` | string | `"person"` | `person`, `lead` | Who answers the pen: `person` refuses every sign, land and decision the lead takes on its own authority, `lead` lets a lead that holds the seat run unattended — it signs with `card sign`, lands, stops and decides, and each act records `authority: lead`. An unknown word is `person`, so an older build reads a newer setting as the default rather than as autonomy. |
 
 The project document's section is normalized over the global one key by key, so a repository
 can raise its own numbers and keep everything else.
@@ -104,8 +104,8 @@ can raise its own numbers and keep everything else.
 
 Who the footer names, and who a bare join draws from. The section has a default — five names — so a
 repository that says nothing has a name to draw; a file states the team it wants instead, whole, and
-one that states nobody draws no chip. Who signs is the seat, not a name: a session holding the board's
-seat presents a card, and the person at the keyboard writes the signature.
+one that states nobody draws no chip. Who signs is the pen, not a name: a session holding the board's seat presents a card, and the signature
+is the keyboard's — or that seat's, where `board.authority` is `lead`.
 `/bytefly settings` edits the list under `Team`. The section is read at the call that needs it,
 through the same stamp, so a new name is drawn by the next turn.
 

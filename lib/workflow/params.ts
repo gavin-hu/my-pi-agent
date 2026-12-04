@@ -98,7 +98,7 @@ export const CardParams = Type.Object({
 	override: Type.Optional(
 		Type.String({
 			maxLength: MAX_CONTRACT,
-			description: "`move` to `done`: why, when no merge can be named.",
+			description: "`sign`: why the gate was overridden; `move` to `done`: why, when no merge can be named.",
 		}),
 	),
 	landed: Type.Optional(

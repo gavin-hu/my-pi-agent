@@ -30,7 +30,7 @@ import { sanitizeLine } from "../core/text.ts";
 import type { Card, FieldError, Landing } from "./card.ts";
 
 // The ask and the grant are the card's records, so they are the floor's beside the sign they are about
-import { isSign, isSignRequest, type SignKind, type SignRecord, type SignRequest } from "./sign.ts";
+import { isSign, isSignRequest, type SignKind, type PenHand, type SignRecord, type SignRequest } from "./sign.ts";
 
 /**
  * The seat a session holds, when it holds one: absent is a peer.
@@ -436,7 +436,7 @@ export function isContract(value: unknown): value is Contract {
 export interface SignWords {
 	/** What a holder that cannot sign is told: the card is its own, and the pen is somebody else's. */
 	readonly holder: string;
-	/** What the move gate says when nobody has signed: the way out, naming the keyboard. */
+	/** What a move gate says when nobody has signed: the ask, and both hands that can answer it. */
 	readonly missing: (id: string) => string;
 	/** What the card's owner reads when the sign lands: who signed, and the move it unlocked. */
 	readonly signed: (card: Pick<Card, "id" | "title" | "review">, by: string) => string;
@@ -469,15 +469,15 @@ export const SIGN_WORDS: Record<SignKind, SignWords> = {
 	approve: {
 		holder: "Its contract is signed by somebody who does not hold it.",
 		missing: (id) =>
-			`#${id} is in plan; its contract is not approved yet. \`board\` action \`approve\` presents it, and \`/board sign ${id}\` signs it at the keyboard.`,
+			`#${id} is in plan; its contract is not approved yet. \`card\` action \`present\` asks, and the pen signs it: \`/board sign ${id}\`, or \`card sign ${id}\` on a \`lead\` board.`,
 		signed: (card, by) =>
 			`Signature: #${card.id} "${card.title}" — its contract is approved by ${by}.\n` +
-			`Next: \`execute\` is open — board action "move" with lane "execute", while the lane has room. \`done\` still needs a person's \`review\`.`,
+			`Next: \`execute\` is open — \`card\` action \`advance\` while the lane has room. \`done\` still needs a spot-check.`,
 	},
 	review: {
 		holder: "A card is spot-checked by somebody who does not hold it.",
 		missing: (id) =>
-			`#${id} has no spot-check recorded: \`board\` action \`review\` presents the run, and \`/board sign ${id}\` signs it at the keyboard.`,
+			`#${id} has no spot-check recorded: \`card\` action \`present\` presents the run, and the pen signs it: \`/board sign ${id}\`, or \`card sign ${id}\` on a \`lead\` board.`,
 		// Two signs, two announcements: a spot-check opens the last move, while one made by
 		// instruction is already the close, so telling its owner that `done` is open would send it
 		// after a move its card made before the sign existed.
@@ -491,8 +491,24 @@ export const SIGN_WORDS: Record<SignKind, SignWords> = {
 			}
 			return (
 				`Signature: #${card.id} "${card.title}" — spot-checked by ${by}.\n` +
-				`Next: the seat merges the branch and pushes; then \`done\` is open — board action "move" with lane "done", and it records the merge that carried this review.`
+				`Next: the seat merges the branch and pushes; then \`done\` is open — \`card\` action \`advance\`, and it records the merge that carried this review.`
 			);
 		},
 	},
 };
+
+/**
+ * What a presentation's next line says: the hand that signs now, and the call it names.
+ *
+ * `penHand`'s three answers, because a presentation is asked on every board and the answer is not
+ * the same sentence on two of them: a `person` board sends the reader to a keyboard, a `lead` board
+ * to this session's own verb, and a `lead` board whose seat nobody holds to the seat first — naming
+ * `board.authority` there would send a session to a setting that already says `lead`.
+ */
+export function signNext(id: string, hand: PenHand): string {
+	if (hand === "seat") return `the seat signs it: \`card sign ${id}\``;
+	if (hand === "unheld") {
+		return `the seat signs it, and this session holds none: \`board\` action \`seat take\`, or \`/board sign ${id}\` at a keyboard`;
+	}
+	return `a person signs it: \`/board sign ${id}\``;
+}

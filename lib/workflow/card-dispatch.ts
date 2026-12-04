@@ -15,12 +15,14 @@
 
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { cardArg } from "../board/card.ts";
+import { signNext } from "../board/contract.ts";
+import { penHand, signMark, signWord } from "../board/sign.ts";
 import { messageOf } from "../core/errors.ts";
 import { busLoaded } from "../session/client.ts";
 import { textResult } from "../host/tool-result.ts";
 import { CARD_VERBS, type CardAction } from "./actions.ts";
 import { refusal } from "./answer.ts";
-import { type CallResult, type CallSeams, type Opened, openCall } from "./call.ts";
+import { type CallResult, type CallSeams, deliverFor, type Opened, openCall } from "./call.ts";
 import { handCard } from "./hand.ts";
 import type { CardArgs } from "./params.ts";
 import { CLAIM_NEXT } from "./row.ts";
@@ -118,6 +120,8 @@ export async function runCard(input: CardInput): Promise<CallResult> {
 				return await contract(call, args);
 			case "present":
 				return await present(call, raw, args);
+			case "sign":
+				return await signCard(call, raw);
 			case "hand":
 				return await handCard({
 					pi: call.pi,
@@ -374,12 +378,85 @@ async function present(call: CardCall, raw: string, args: CardArgs): Promise<Cal
 			...(artifact === undefined ? {} : { artifact }),
 			...(evidence === undefined ? {} : { verified: evidence.verified }),
 		},
-		// The word that turns the report into a signature, said where the reader is: a person's keystroke
-		// is the only pen, and this call cannot pretend to be one.
-		{ next: `presented${ran} · a person signs it: \`/board sign ${raw}\`` },
+		// The word that turns the report into a signature, said where the reader is: one hand answers it,
+		// and which hand is the board's setting and this session's seat (`penHand`, `board/sign.ts`), never
+		// a sentence's guess — a `lead` board sent a session to a keyboard it did not need.
+		{
+			next: `presented${ran} · ${signNext(raw, penHand(call.me, call.store.config().authority))}`,
+		},
 		at,
 	);
 	// The gate the result names, so the todo nudge can tell a run from a request: `present` is the one verb
 	// whose effect depends on the lane it was asked in.
+	return { ...written, details: { ...written.details, sign } };
+}
+
+/**
+ * `sign`: the session's word, where `/board sign` is the keyboard's.
+ *
+ * `signWord` picks the gate the same way the command does, and `penRefusal` (asked inside the write)
+ * decides whether this session may spend the pen at all — so the two hands answer one rule, and a
+ * refusal names the hand the board and the seat actually give. The run is the one a presentation
+ * already recorded: this call starts no process, which is what keeps a spot-check evidence somebody
+ * produced rather than a claim the signer invented, and what lets a seat sign work it did not run.
+ *
+ * `override` is the spot-check's alone, as it is at the keyboard: a contract is signed as read, so a
+ * reason offered with an approval is refused rather than quietly dropped.
+ */
+async function signCard(call: CardCall, raw: string): Promise<CallResult> {
+	const { args } = call;
+	const card = await call.store.read(raw);
+	if (card === undefined) return refusal(call.action, call.me, `${raw} does not exist.`);
+	const sign = signWord(card);
+	if (sign === "approve" && args.override !== undefined) {
+		return refusal(
+			call.action,
+			call.me,
+			`${raw} owes a contract, which is signed as read — \`override\` is the spot-check's.`,
+			card,
+		);
+	}
+	// An approval covers the plan as well as its wording, so the proof is taken here as `present` takes it.
+	const artifact = sign === "approve" ? (await call.proofOf(raw)).artifact : undefined;
+	const written = await call.write(
+		sign === "approve"
+			? {
+					kind: "approve",
+					...(artifact === undefined ? {} : { artifact }),
+					...(args.note === undefined ? {} : { text: args.note }),
+				}
+			: {
+					kind: "review",
+					...(args.override === undefined ? {} : { override: args.override }),
+					...(args.note === undefined ? {} : { text: args.note }),
+				},
+		// A sign owes its owner the message, by the same body the keyboard's door sends it: a tool that
+		// signed in silence would be a gate nobody heard open.
+		{
+			notice: async (current, result) => {
+				// A sign owes one of the two sign notices and nothing else: the op this verb writes cannot
+				// produce another kind, so a wider answer is this door's mistake rather than a message.
+				if (!result.ok || (result.notice !== "approve" && result.notice !== "review")) return undefined;
+				const { settleNotice } = await import("./notices.ts");
+				const settled = await settleNotice({
+					store: call.store,
+					card: current,
+					kind: result.notice,
+					actor: call.me,
+					ctx: call.ctx,
+					deliver: deliverFor(call.pi, call.deps),
+					at: call.now,
+					by: signMark(call.me).by,
+					audience: {
+						roster: () => call.runtime.roster(call.ctx.cwd),
+						now: () => call.runtime.now(),
+					},
+				});
+				return { ...(settled.card === undefined ? {} : { card: settled.card }), line: settled.line };
+			},
+		},
+	);
+	// The gate this call answered, as `present` reports the one it asked: the todo nudge tells a sign from
+	// an ask, and a lane change from either.
 	return { ...written, details: { ...written.details, sign } };
 }
