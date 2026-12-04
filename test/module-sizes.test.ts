@@ -1,5 +1,5 @@
 /**
- * The module line bar: `AGENTS.md`'s "no module grows".
+ * The module line bar.
  *
  * Past 600 lines a module is named in LONG_MODULES with the one responsibility that keeps it
  * whole and its own height, so staying oversized costs a stated reason and a height that only
@@ -13,7 +13,7 @@ import { dirname, join } from "node:path";
 import { describe, expect, test } from "bun:test";
 import { extensionsDir, libDir, lineCount, relative, repo, scriptsDir, sourceFiles } from "./helpers/scan.ts";
 
-/** The line bar from AGENTS.md "Code quality". */
+/** The line bar: one job per module, and no module past this height without a row. */
 const MAX_MODULE_LINES = 600;
 
 /**

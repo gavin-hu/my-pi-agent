@@ -52,7 +52,7 @@ function topOf(path: string): string | undefined {
 }
 
 /** The documentation a reader keeps beside the code: a card whose subject is one of these is `docs` work. */
-const DOCS_ROOT = new Set(["AGENTS.md", "CONTRIBUTING.md", "README.md", "README.zh-CN.md"]);
+const DOCS_ROOT = new Set(["CONTRIBUTING.md", "README.md", "README.zh-CN.md"]);
 
 /**
  * The area a path names: its top-level directory, unless that is `extensions` — a container, not an

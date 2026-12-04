@@ -9,7 +9,7 @@ read and edit, and they survive `/new`, `/resume`, and `/tree`.
 - **Two scopes**: global, or this project. One file each.
 - **Recall is automatic** — stored notes arrive before each run, without you
   asking.
-- **It is not a second `AGENTS.md`**: one-liners, not long-form guidance.
+- **It is not a second instruction file**: one-liners, not long-form guidance.
 
 ## What you can do
 
@@ -75,7 +75,8 @@ and move are in place, `s`/Tab filters by scope, `r` reloads.
 
 ## Limits
 
-- Short facts only: long-form knowledge belongs in `AGENTS.md`, and a dump of
+- Short facts only: long-form knowledge belongs in the project's own guide, which is
+  reviewed, and a dump of
   prose into memory crowds out the context it is meant to save.
 - The duplicate check folds presentation only — case, runs of whitespace and a trailing
   punctuation mark — so a paraphrase lands as a second fact rather than being refused.

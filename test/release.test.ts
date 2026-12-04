@@ -406,7 +406,6 @@ describe("the publish workflow", () => {
 
 describe("the release guide", () => {
 	const guide = readFileSync(join(repo, "CONTRIBUTING.md"), "utf-8");
-	const agents = readFileSync(join(repo, "AGENTS.md"), "utf-8");
 
 	test("names the workflow and provenance", () => {
 		expect(guide).toContain("publish.yml");
@@ -416,10 +415,6 @@ describe("the release guide", () => {
 	test("no longer offers a local npm publish", () => {
 		// The old step was `npm publish --registry ...` on the maintainer's machine.
 		expect(guide).not.toMatch(/^\s*npm publish /m);
-	});
-
-	test("says the agent publishes through the workflow", () => {
-		expect(agents).toContain("publish.yml");
 	});
 });
 
