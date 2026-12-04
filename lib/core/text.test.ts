@@ -80,6 +80,20 @@ describe("pageSource", () => {
 		const once = pageSource(transpiled(`function f() { return (0, _m.x)(); }`));
 		expect(pageSource(transpiled(once))).toBe(once);
 	});
+
+	test("refuses a body that spells a page's hole, in a string and in a comment", () => {
+		// The board's page refused to bundle over the comment form: `reasonFor` spelled `__AGE_WORDS__`
+		// in a comment, which `bun` strips from `String(fn)` and the host keeps. A body is text that a
+		// host cannot fill, so both forms are refused rather than served as a name the page resolves.
+		expect(() => pageSource(transpiled(`function f() { return "__RUNTIME__"; }`))).toThrow(
+			"a spliced body may not spell `__RUNTIME__`",
+		);
+		expect(() => pageSource(transpiled(`function f() {\n// filled as __RUNTIME__\nreturn 1;\n}`))).toThrow(
+			"a spliced body may not spell `__RUNTIME__`",
+		);
+		// The one spelling that is a property and not a hole: a body may keep its null prototype.
+		expect(pageSource(transpiled(`function f() { return { __proto__: null }; }`))).toContain("__proto__");
+	});
 });
 
 describe("formatTokens", () => {
