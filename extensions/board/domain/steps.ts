@@ -62,7 +62,7 @@ const ANSWERED = { offeredAt: undefined, offeredTo: undefined, waiting: undefine
 export function claim(card: Card, actor: Actor, board: BoardIndex, limits: WipLimits, ownerLabel?: string): Prepared {
 	if (terminal(card.lane)) return { error: `${cardRef(card.id)} is done; it cannot be claimed.` };
 	if (holds(card, actor)) return { changed: false, fields: null };
-	if (card.owner !== undefined) return { error: heldBy(card, ownerLabel) };
+	if (card.owner !== undefined) return { error: `${heldBy(card, ownerLabel)} Read at rev ${card.rev}.` };
 	// The actor's capability, then the card's: a seat may not take work it cannot do.
 	const refused = seatTakes(actor) ?? waitingOn(card, board);
 	if (refused !== undefined) return { error: refused };

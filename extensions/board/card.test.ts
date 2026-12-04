@@ -316,3 +316,52 @@ describe("the details a refusal carries", () => {
 		expect(refused.details.card?.rev).toBe(2);
 	});
 });
+
+/** Two sessions over one board: the state #1323 was reported from, staged down to its ingredients. */
+const twoSessions = async () => {
+	const cwd = temps.track(tempDir("take-cwd-"));
+	const agentDir = temps.track(tempDir("take-agent-"));
+	const open = harness({ cwd, agentDir, sessionId: "s-kate" });
+	const peer = harness({ cwd, agentDir, sessionId: "s-sam" });
+	return { cwd, kate: open, sam: peer, store: await open.runtime.store(cwd) };
+};
+
+describe("a refusal a reader can act on", () => {
+	test("a take names the revision it read, so two panes can tell which read disagreed", async () => {
+		// #1323: `show` and `take` disagreed about one owner, and the refusal named only the holder.
+		// The rev is what makes the next report usable — it says which read the sentence came from.
+		const { kate, sam } = await twoSessions();
+		await kate.call({ action: "add", title: "One" });
+		await kate.callCard({ action: "take", id: "1" });
+		const refused = await sam.callCard({ action: "take", id: "1" });
+		expect(refused.isError).toBe(true);
+		expect(resultText(refused)).toMatch(/#1 is held by s-kate\. Read at rev \d+\./);
+	});
+});
+
+describe("a released card stays takeable", () => {
+	test("carries a live approval, a worktree path and an offer after the release, and the other session takes it", async () => {
+		// The ingredients the three probes against #1323 skipped: a card carrying a contract and an
+		// approval, a `.pi/worktrees` hint, and an offer written *between* the release and the take —
+		// the one order where the delete-list a release writes and the owner a claim reads can part.
+		const { kate, sam, store } = await twoSessions();
+		await kate.call({ action: "add", title: "One", paths: [".pi/worktrees/x"] });
+		await kate.callCard({ action: "take", id: "1" });
+		await kate.callCard({
+			action: "contract",
+			id: "1",
+			path: await writePlan(kate, "one.md"),
+			goal: "g",
+			acceptance: "a",
+			scopeOut: "s",
+			verify: "true",
+		});
+		await kate.callCard({ action: "release", id: "1" });
+		await store.mutate("1", { kind: "offer", to: { id: "s-sam", label: "sam" } }, { id: "s-kate", label: "kate" }, 4);
+		const taken = await sam.callCard({ action: "take", id: "1" });
+		expect(taken.isError, resultText(taken)).toBeFalsy();
+		expect(taken.details.card?.owner?.id).toBe("s-sam");
+		// The contract survives the pool: what a release keeps is the plan, not the holder.
+		expect(taken.details.card?.contract?.goal).toBe("g");
+	});
+});
