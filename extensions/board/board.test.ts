@@ -1,8 +1,8 @@
 /**
- * The `board` tool: the collection's five verbs, every refusal, and the state a refusal leaves behind.
+ * The `board` tool: the collection's four verbs, every refusal, and the state a refusal leaves behind.
  *
  * `board` never names a card: `read` shows the board or its archive, `state` prints the seat's line,
- * `add` makes one, `seat` takes the role that signs, and `archive` folds finished cards away. A case
+ * `add` makes one, and `archive` folds finished cards away. A case
  * that names an id is `card.test.ts`'s, and the gates a signature ends are `card-gates.test.ts`'s.
  */
 

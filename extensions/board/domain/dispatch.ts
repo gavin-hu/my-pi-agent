@@ -2,9 +2,9 @@
  * What one `board` call does: the verb it names, resolved into the store's write, the notice it owes,
  * and the result the transcript prints.
  *
- * Five verbs, and every one of them is about the collection: `read` shows it, `state` prints this
- * session's standing, `add` puts a card in the pool, `seat` takes or hands the role that signs, and
- * `archive` folds finished cards away. A card's own life is `card-dispatch.ts`'s, and the preamble both
+ * Four verbs, and every one of them is about the collection: `read` shows it, `state` prints this
+ * session's standing, `add` puts a card in the pool, and `archive` folds finished cards away. A card's own
+ * life is `card-dispatch.ts`'s, and the preamble both
  * dispatches share — the actor, the store, the writer, the proofs — is `call.ts`'s, so this module is
  * one switch and the bodies only a `board` verb has.
  *
