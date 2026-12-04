@@ -89,6 +89,33 @@ describe("the name a session's row carries", () => {
 	});
 });
 
+describe("the overdue count a session carries", () => {
+	const OVERDUE = { count: 2, age: "2h" };
+
+	test("carries the count and the oldest age, so the page can draw what the terminal prints", () => {
+		// One session, two answers until now: `context.ts` printed `2 overdue (2h)` while the row had
+		// no field to carry it, so the Team tab could never say it (#1221).
+		const view = viewOf([record({ overdue: OVERDUE })]);
+		expect(view.teammates?.map((mate) => mate.overdue)).toEqual([OVERDUE]);
+	});
+
+	test("carries nothing when the record names no asks, rather than a zero", () => {
+		// A zero drawn as a chip would say the session is caught up, which the roster does not claim:
+		// absent is the idiom every other derived fact on a row follows.
+		expect(viewOf([record()]).teammates?.map((mate) => mate.overdue)).toEqual([undefined]);
+	});
+
+	test("a count or an age changing is news, so the frame signs both", () => {
+		// The age rides the chip's title, so a signature carrying only the count would leave a stale
+		// title behind a repaint that something else triggered.
+		const before = viewOf([record({ overdue: OVERDUE })]);
+		const counted = viewOf([record({ overdue: { ...OVERDUE, count: 3 } })]);
+		const aged = viewOf([record({ overdue: { ...OVERDUE, age: "3h" } })]);
+		expect(counted.sig).not.toBe(before.sig);
+		expect(aged.sig).not.toBe(before.sig);
+	});
+});
+
 describe("the clock a session's activity word is read against", () => {
 	const TURN = NOW - 120_000;
 
