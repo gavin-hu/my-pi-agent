@@ -11,14 +11,29 @@
  * and every scan that reads the directory as an index skip it, so a revision is
  * never listed, reviewed, approved, or opened by `plan_path`.
  *
+ * A store an older version left in the checkout is the third job: it arrives plan by
+ * plan, each one copied before the original is unlinked, so nothing is deleted before
+ * its plan has landed.
+ *
  * Value-only, as a store helper must be: the paths and the text are the caller's.
  */
 
-import { linkSync, readdirSync, readFileSync, renameSync, unlinkSync, writeFileSync } from "node:fs";
+import {
+	existsSync,
+	linkSync,
+	readdirSync,
+	readFileSync,
+	renameSync,
+	rmdirSync,
+	statSync,
+	unlinkSync,
+	writeFileSync,
+} from "node:fs";
 import { basename, dirname, join } from "node:path";
 import { tempPathFor } from "../../lib/core/files.ts";
 import { FILE_MODE, ensurePrivateDir } from "../../lib/core/files.ts";
 import { hasErrorCode } from "../../lib/core/errors.ts";
+import { isPlanFileName } from "../../lib/plans/paths.ts";
 
 /**
  * How many replaced revisions a plan keeps, as dotfiles beside it.
@@ -138,6 +153,68 @@ export function movePlanFile(from: string, to: string): void {
 	}
 	writeFileSync(to, readFileSync(from), { flag: "wx", mode: FILE_MODE });
 	unlinkSync(from);
+}
+
+/** How many legacy plans one migration moves, so a pathological directory cannot stall a tool call. */
+const MAX_MIGRATED_PLANS = 200;
+
+/**
+ * A path in `dir` no plan has taken: the name, then `-2`, `-3`, and so on.
+ *
+ * A migration moves one plan at a time and is not raced by a create; the markdown name rule keeps
+ * the file readable by every reader, and `createAtomic` is what a *new* plan uses, because two
+ * sessions may well be writing one.
+ */
+function uniquePath(dir: string, base: string): string {
+	let candidate = join(dir, `${base}.md`);
+	let suffix = 2;
+	while (existsSync(candidate)) {
+		candidate = join(dir, `${base}-${suffix}.md`);
+		suffix += 1;
+	}
+	return candidate;
+}
+
+/**
+ * Move a store an older version kept under the checkout's `.pi/plans` into `dir`, answering how many
+ * plans arrived.
+ *
+ * Copy-then-unlink when a rename crosses a filesystem boundary, so a store on a different volume still
+ * arrives. Nothing here deletes before its plan has landed, a file that cannot move is left where it
+ * is, and the old directory goes only when what remains is the ignore file this package used to write.
+ */
+export function migrateLegacyStore(dir: string, legacy: string): number {
+	if (!existsSync(legacy)) return 0;
+	let names: string[];
+	try {
+		names = readdirSync(legacy);
+	} catch {
+		return 0;
+	}
+	const plans = names.filter((name) => isPlanFileName(name)).slice(0, MAX_MIGRATED_PLANS);
+	let moved = 0;
+	for (const name of plans) {
+		const from = join(legacy, name);
+		try {
+			if (!statSync(from).isFile()) continue;
+			ensurePlanDir(dir);
+			const to = uniquePath(dir, name.replace(/\.md$/i, ""));
+			movePlanFile(from, to);
+			moved += 1;
+		} catch {
+			// A plan that cannot move stays where it is, and the directory stays with it.
+		}
+	}
+	try {
+		if (readdirSync(legacy).every((name) => name === ".gitignore")) {
+			const ignore = join(legacy, ".gitignore");
+			if (existsSync(ignore) && readFileSync(ignore, "utf-8") === "*\n") unlinkSync(ignore);
+			rmdirSync(legacy);
+		}
+	} catch {
+		// Leave a directory that still holds something.
+	}
+	return moved;
 }
 
 /** The prefix a plan's revisions share: `.‹slug›-r`, then the number. */
