@@ -140,11 +140,11 @@ describe("the entry README catalog", () => {
 describe("the agent contract", () => {
 	/**
 	 * `AGENTS.md` is the entry point: the rules and their gates, with the reasoning in the
-	 * guides it links. 978 words today, ceiling 978, and it may only fall: a paragraph
+	 * guides it links. 970 words today, ceiling 970, and it may only fall: a paragraph
 	 * replaces one, and a trim lowers this number in the same commit, so the comment cannot
 	 * go stale while the gate keeps headroom.
 	 */
-	const CEILING = 976;
+	const CEILING = 970;
 
 	const source = readFileSync(join(repo, "AGENTS.md"), "utf-8");
 
