@@ -1,12 +1,13 @@
 /**
- * The board's removals: `x` on a row.
+ * The board's two keys: `x` ends the row, and `Enter` is the row's own door.
  *
  * The table is the subject — what a row offers, what it asks before destroying, what it says when it
  * will not touch a row at all — and the screen is exercised for the one thing a table cannot prove:
  * that a press reaches it, asks in the footer, and shows the line the verb answered.
  *
- * One verb and not a `session` action, because it destroys evidence and only a person in a screen
- * can be asked. The lines here are the ones a person reads, so they are asserted whole.
+ * Both verbs are the board's and not `session` actions, because one destroys evidence and the other
+ * speaks as a person: only a screen can ask. The lines here are the ones a person reads, so they are
+ * asserted whole.
  */
 
 import { describe, expect, test } from "bun:test";
@@ -24,23 +25,28 @@ import { sessionRows } from "../rows.ts";
 import type { BoardSnapshot, BusMessage, SessionStatus } from "../types.ts";
 import { SessionListComponent } from "./session-list.ts";
 import type { VerbPress } from "../../../lib/tui/verbs.ts";
-import { type BoardRow, discardLine, sessionDoor } from "./verbs.ts";
+import { answerRow, type BoardRow, discardLine, sessionDoor } from "./verbs.ts";
 
 function messageRow(): BoardRow {
 	const message = busMessage();
 	return { kind: "message", message, held: true };
 }
 
-/** The same message in an inbox no record holds: the Unaccounted tab's row. */
+/** The same message in an inbox no record holds: the Unheld section's row. */
 function orphanRow(): BoardRow {
 	const message = busMessage();
 	return { kind: "message", message, held: false };
 }
 
-/** An ask this inbox holds, which is the one row `m` is offered on. */
+/** An ask this inbox holds, which is the one row `Enter` answers. */
 function askRow(): BoardRow {
 	const message = busMessage({ kind: "ask", key: "a4f42df", about: "#1198" });
 	return { kind: "message", message, held: true };
+}
+
+/** A section heading: drawn to be read, and never a row a key acts on. */
+function headingRow(): BoardRow {
+	return { kind: "heading", label: "Mail" };
 }
 
 /** This session's own claim, and a peer's, read off one board. */
@@ -89,6 +95,8 @@ describe("the board's verb table", () => {
 		expect(verb("x").hint(sessionRow(true), ctx)).toBeUndefined();
 		// A dead record is nobody's, so it is the one session row the key offers to remove.
 		expect(verb("x").hint(goneRow(), ctx)).toBe("remove");
+		// A heading is not a row: no key is offered for a word drawn to be read.
+		expect(verb("x").hint(headingRow(), ctx)).toBeUndefined();
 		expect(verb("x").hint(undefined, ctx)).toBeUndefined();
 	});
 
@@ -160,36 +168,33 @@ describe("the board's verb table", () => {
 		expect(removed).toEqual(["fedcba654321"]);
 	});
 
-	test("m is offered on an ask this inbox holds, and nowhere a send would refuse it", () => {
+	test("Enter is offered on the one row it answers, and nowhere a send would refuse it", () => {
 		const ctx = context();
-		expect(verb("m").hint(askRow(), ctx)).toBe("reply");
+		expect(verb("Enter").hint(askRow(), ctx)).toBe("reply");
 		// A notice is not answerable, an ask no record holds cannot carry a `replyTo` from here, and
-		// a claim or a session row has nothing to answer at all.
-		expect(verb("m").hint(messageRow(), ctx)).toBeUndefined();
-		expect(verb("m").hint(orphanRow(), ctx)).toBeUndefined();
-		expect(verb("m").hint(claims().own, ctx)).toBeUndefined();
-		expect(verb("m").hint(sessionRow(false), ctx)).toBeUndefined();
-		expect(verb("m").hint(undefined, ctx)).toBeUndefined();
+		// a claim, a session row, or a heading has nothing to answer at all.
+		expect(verb("Enter").hint(messageRow(), ctx)).toBeUndefined();
+		expect(verb("Enter").hint(orphanRow(), ctx)).toBeUndefined();
+		expect(verb("Enter").hint(claims().own, ctx)).toBeUndefined();
+		expect(verb("Enter").hint(sessionRow(false), ctx)).toBeUndefined();
+		expect(verb("Enter").hint(headingRow(), ctx)).toBeUndefined();
+		expect(verb("Enter").hint(undefined, ctx)).toBeUndefined();
+		expect(answerRow(askRow())).toBeDefined();
+		expect(answerRow(messageRow())).toBeUndefined();
 	});
 
-	test("m says what each row it refuses is, rather than looking dead", () => {
-		expect(verb("m").press(messageRow(), context())).toEqual({
-			kind: "say",
-			text: "That is a message: only an ask is answered.",
-		});
-		expect(verb("m").press(orphanRow(), context())).toEqual({
-			kind: "say",
-			text: "No record holds this copy: nothing here can answer it.",
-		});
-		expect(verb("m").press(claims().own, context())).toEqual({
-			kind: "say",
-			text: "Nothing on this row can be answered.",
-		});
+	test("every other row is left to its pane, and the base opens one", () => {
+		// `none` is the verb's way of saying "not mine", which is what lets one key be both the door and
+		// the answer without the screen spelling a second table.
+		for (const row of [messageRow(), orphanRow(), claims().own, sessionRow(false), headingRow()]) {
+			expect(verb("Enter").press(row, context())).toEqual({ kind: "none" });
+		}
+		expect(verb("Enter").press(undefined, context())).toEqual({ kind: "none" });
 	});
 
-	test("m asks in a line, and hands the body to the door with the ask it answers", async () => {
+	test("Enter asks in a line, and hands the body to the door with the ask it answers", async () => {
 		const sent: Array<[string, string]> = [];
-		const pressed = verb("m").press(
+		const pressed = verb("Enter").press(
 			askRow(),
 			context({
 				reply: async (message, text) => {
@@ -221,7 +226,7 @@ describe("a press on the board", () => {
 		return { status: { ...busBoard(), ...overrides }, messages };
 	}
 
-	function screen(initial: BoardSnapshot, recorded: Recorded, scope?: "inbox" | "store"): SessionListComponent {
+	function screen(initial: BoardSnapshot, recorded: Recorded): SessionListComponent {
 		return new SessionListComponent({
 			board: initial,
 			theme: fakeTheme,
@@ -246,13 +251,12 @@ describe("a press on the board", () => {
 				recorded.renders += 1;
 			},
 			now: () => 11_000,
-			...(scope === undefined ? {} : { scope }),
 		});
 	}
 
 	test("x on a message asks first, then discards it and shows the line", async () => {
 		const recorded = events();
-		const view = screen(board({}, [busMessage()]), recorded, "inbox");
+		const view = screen(board({}, [busMessage()]), recorded);
 		view.handleInput("x");
 		expect(view.render(80).join("\n")).toContain("Discard the message from backend? y/N");
 		view.handleInput("y");
@@ -262,11 +266,11 @@ describe("a press on the board", () => {
 		expect(view.render(80).join("\n")).toContain("Discarded the message from backend.");
 	});
 
-	test("m opens the footer's field, and Enter sends what was typed as the reply", async () => {
+	test("Enter opens the footer's field on an ask, and sends what was typed", async () => {
 		const recorded = events();
 		const ask = busMessage({ kind: "ask" });
-		const view = screen(board({}, [ask]), recorded, "inbox");
-		view.handleInput("m");
+		const view = screen(board({}, [ask]), recorded);
+		view.handleInput("\r");
 		expect(view.render(80).join("\n")).toContain("reply to backend:");
 		// The list never sees a key while the field is up: `x` here is a letter, not a discard.
 		view.handleInput("x");
@@ -278,18 +282,18 @@ describe("a press on the board", () => {
 		expect(view.render(80).join("\n")).toContain("Replied to backend.");
 	});
 
-	test("m on a notice says what it is, and opens no field", () => {
+	test("Enter on a notice opens its pane, and sends nothing", () => {
 		const recorded = events();
-		const view = screen(board({}, [busMessage()]), recorded, "inbox");
-		view.handleInput("m");
-		expect(view.render(80).join("\n")).toContain("That is a message: only an ask is answered.");
+		const view = screen(board({}, [busMessage()]), recorded);
+		view.handleInput("\r");
+		expect(view.currentDetailId()).toBe("m:1-a");
 		expect(recorded.replies).toEqual([]);
 	});
 
-	test("x on a dead record in the Store tab asks, then removes it and shows the line", async () => {
+	test("x on a dead record asks, then removes it and shows the line", async () => {
 		const recorded = events();
 		const dead = busSession({ label: "backend", id: "fedcba654321", state: "gone", unread: 0 });
-		const view = screen(board({ sessions: [dead], claims: [] }), recorded, "store");
+		const view = screen(board({ sessions: [dead], claims: [] }), recorded);
 		view.handleInput("x");
 		expect(view.render(80).join("\n")).toContain("Remove backend's record? It holds no unread mail. y/N");
 		view.handleInput("y");
@@ -310,13 +314,15 @@ describe("a press on the board", () => {
 
 	test("a result line stands where the hints were, and the next key brings them back", async () => {
 		const recorded = events();
-		const view = screen(board({}, [busMessage()]), recorded, "inbox");
+		const view = screen(board({}, [busMessage()]), recorded);
 		view.handleInput("x");
 		view.handleInput("y");
 		await Promise.resolve();
 		await Promise.resolve();
 		expect(view.render(80).join("\n")).toContain("Discarded the message from backend.");
+		// Any key dismisses the result line, and the hints stand where it did. `j` leaves the mail row —
+		// the only row before it — so the shared hints are the ones that come back.
 		view.handleInput("j");
-		expect(view.render(80).join("\n")).toContain("x discard");
+		expect(view.render(80).join("\n")).toContain("w watch");
 	});
 });
