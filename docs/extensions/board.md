@@ -82,7 +82,7 @@ record of is offered them the turn after a join lands, and loses them the turn a
 loaded nothing is offered, and nothing else hides a tool: a card's lane is admission, not availability.
 
 **The page.** A lane's width follows its work; five sit side by side and a lane of 24 folds, in the one
-scroll box. `/`, `Ctrl/Cmd+K`, or the bar's own line opens a quick open over the cards — typing narrows the lanes and ranks the matches, `↑`/`↓` walk them, `Enter` opens the card with its lane and its fold opened first, and the query outlives the palette until `×` or a second `Esc` clears it. The Team tab raises what needs the seat — a contract nobody signed, a notice that never landed, a card whose owner is gone — each a two-line row saying its own reason, folded at five; a session's card says how long: `quiet 9m`, `working 6m`, redrawn by the ticker.
+scroll box. `/`, `Ctrl/Cmd+K`, or the bar's own line opens a quick open over the cards — typing narrows the lanes and ranks the matches, `↑`/`↓` walk them, `Enter` opens the card with its lane and its fold opened first, and the query outlives the palette until `×` or a second `Esc` clears it. The Team tab raises what needs the seat — a contract nobody signed, a notice that never landed, a card whose owner is gone — each a two-line row saying its own reason, folded at five; a session's card says how long — `quiet 9m`, `working 6m` — and how far behind: `2 overdue`, redrawn by the ticker.
 
 **The seat.** The lease lives in `<board>/seat.json` and lapses ten minutes after its holder stops
 renewing. It carries no `steal` field — handing a model the word would hand it the pen. The seat and the

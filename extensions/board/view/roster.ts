@@ -98,6 +98,9 @@ __LABEL_KEY__
           turnAt: mate.turnAt,
           lead: mate.lead === true,
           mail: mate.mail,
+          // The count and the age the terminal already prints: restated here because the card draws
+          // what this row carries and nothing else (#1221).
+          overdue: mate.overdue,
           // Carried rather than derived: the row restates every field it draws, so a fact the
           // snapshot adds reaches the card only by a line here.
           refused: mate.refused,
