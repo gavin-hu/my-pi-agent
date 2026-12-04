@@ -67,12 +67,24 @@ export async function heldCards(
 	session: Pick<BoardSession, "store" | "who">,
 	ctx: ExtensionContext,
 ): Promise<Card[] | undefined> {
+	return (await ownedCards(session, ctx))?.filter((card) => card.lane !== "done");
+}
+
+/**
+ * Every card this session holds, finished ones included, in lane order and then by id: the one scan
+ * behind both readers, because a turn start frees a `done` card's claims and `heldCards` never
+ * returns one. The line and the write gate take the same walk, filtered.
+ */
+export async function ownedCards(
+	session: Pick<BoardSession, "store" | "who">,
+	ctx: ExtensionContext,
+): Promise<Card[] | undefined> {
 	try {
 		const me = actorOf(await session.who(ctx, ctx.cwd));
 		const store = await session.store(ctx.cwd);
 		const { cards } = await store.scan();
 		return cards
-			.filter((card) => card.lane !== "done" && holds(card, me))
+			.filter((card) => holds(card, me))
 			.sort(
 				(left, right) => laneFacts(left.lane).order - laneFacts(right.lane).order || Number(left.id) - Number(right.id),
 			);
