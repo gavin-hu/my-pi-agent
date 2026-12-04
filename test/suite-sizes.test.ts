@@ -3,8 +3,8 @@
  *
  * `test/README.md` asks for a suite under roughly 400 lines, split by capability once it
  * grows past that. Nothing read that line, so the suites past it were debt nobody could see.
- * Each one is named here at its exact line count, and the entries are debt rather than
- * blessings: a `LONG_MODULES` entry claims one responsibility keeps a module whole, while an
+ * Each one is named under `test/ledger/` at its exact line count, and the entries are debt rather
+ * than blessings: a `LONG_MODULES` entry claims one responsibility keeps a module whole, while an
  * entry here claims only that the suite has not been split yet.
  *
  * The bar covers the whole tree, not one half of it: a capability suite declared in
@@ -29,8 +29,11 @@
  * worth a second number.
  */
 
+import { join } from "node:path";
+import { pathToFileURL } from "node:url";
 import { describe, expect, test } from "bun:test";
-import { lineCount, textOf } from "./helpers/scan.ts";
+import { asRecord } from "../lib/core/value.ts";
+import { lineCount, relative, sourceFiles, testDir, textOf } from "./helpers/scan.ts";
 import { declaredRootSuites, declaredSuiteFiles } from "./suite-manifest.ts";
 
 /** The bar `test/README.md` states, in lines. */
@@ -63,72 +66,57 @@ interface NamedSuite {
 	setups: number;
 }
 
+/** A ledger module's row, as written: the suite it names, and the two facts recorded about it. */
+interface LedgerRow extends NamedSuite {
+	/** The suite, repo-relative: the key the ledger is read by. */
+	file: string;
+}
+
+/**
+ * The ledger: one module per named height, at the suite's own path under `test/ledger/`.
+ *
+ * Read off the directory rather than listed here, and that absence is the point (#1247): a split
+ * **deletes** a row's module and adds none, so two cards cannot collide on a shared table or import
+ * list — which is how #1241's landing failed on a merge conflict after five splits rewrote one file.
+ */
+const LEDGER_DIR = join(testDir, "ledger");
+
+/**
+ * Every named height the directory holds, keyed by the row's own `file`, and what is wrong with them.
+ *
+ * The row's `file` is the key rather than the module's path, so the file name is no second spelling
+ * to keep in step. A module that exports no `{ file, lines, setups }` row, or one naming a suite
+ * another module already named, is answered as a problem carrying the path that wrote it: a
+ * hand-written row is the one place a typo can reach this gate, and a missing row would otherwise
+ * surface as an unrelated unnamed suite over the bar.
+ */
+async function readLedger(): Promise<{ named: Record<string, NamedSuite>; problems: string[] }> {
+	const named: Record<string, NamedSuite> = {};
+	const problems: string[] = [];
+	for (const path of sourceFiles(LEDGER_DIR)) {
+		// Each module in this directory is written to export one `row`; the shape is checked below,
+		// so the cast names only that, and a module that breaks it is a problem rather than a skip.
+		const module = (await import(pathToFileURL(path).href)) as { row?: unknown };
+		const row: Partial<LedgerRow> | undefined = asRecord(module.row) as Partial<LedgerRow> | undefined;
+		const where = relative(path);
+		const file = row?.file;
+		if (typeof file !== "string" || typeof row?.lines !== "number" || typeof row?.setups !== "number") {
+			problems.push(`${where} exports no { file, lines, setups } row`);
+			continue;
+		}
+		if (named[file] !== undefined) {
+			problems.push(`${where} names ${file}, which another module already names`);
+			continue;
+		}
+		named[file] = { lines: row.lines, setups: row.setups };
+	}
+	return { named, problems };
+}
+
+const ledger = await readLedger();
+
 /** Every declared suite past the bar, at its height and its world count: debt, and both only fall. */
-const LONG_SUITES: Record<string, NamedSuite> = {
-	"extensions/board/card-gates.test.ts": { lines: 413, setups: 3 },
-	"extensions/board/context.test.ts": { lines: 423, setups: 3 },
-	"extensions/board/page.test.ts": { lines: 515, setups: 6 },
-	"extensions/board/view/behaviour.test.ts": { lines: 695, setups: 1 },
-	"extensions/board/view/pages.test.ts": { lines: 610, setups: 3 },
-	"extensions/bytefly/block/block.test.ts": { lines: 561, setups: 8 },
-	"extensions/bytefly/doctor/doctor.test.ts": { lines: 511, setups: 12 },
-	"extensions/bytefly/notify/notify.test.ts": { lines: 424, setups: 10 },
-	"extensions/bytefly/panel/model.test.ts": { lines: 427, setups: 2 },
-	"extensions/bytefly/update/update.test.ts": { lines: 1171, setups: 20 },
-	"extensions/file-browse/files/files.test.ts": { lines: 731, setups: 10 },
-	"extensions/file-browse/transport/router.test.ts": { lines: 850, setups: 8 },
-	"extensions/plan/web-page.test.ts": { lines: 407, setups: 7 },
-	"extensions/file-read/tool.test.ts": { lines: 599, setups: 12 },
-	"extensions/memory/store.test.ts": { lines: 655, setups: 11 },
-	"extensions/memory/view/memory-picker.test.ts": { lines: 406, setups: 6 },
-	"extensions/plan/feedback.test.ts": { lines: 499, setups: 5 },
-	// The plan's steps suite crossed 400 when the formatter expanded the promise fixtures; it
-	// waits on the record suite that will take its parse cases.
-	"extensions/plan/steps.test.ts": { lines: 413, setups: 7 },
-	"extensions/plan/tui.test.ts": { lines: 469, setups: 6 },
-	"extensions/plan/web-behaviour.test.ts": { lines: 412, setups: 1 },
-	"extensions/plan/web-session.test.ts": { lines: 417, setups: 1 },
-	"extensions/question/view/question-screen.test.ts": { lines: 665, setups: 9 },
-	"extensions/rewind/state/runtime.test.ts": { lines: 909, setups: 9 },
-	"extensions/rewind/transport/store.test.ts": { lines: 628, setups: 8 },
-	"extensions/session-bus/runtime.test.ts": { lines: 941, setups: 12 },
-	"extensions/subagent/agents.test.ts": { lines: 421, setups: 11 },
-	"extensions/subagent/extension.test.ts": { lines: 511, setups: 14 },
-	"extensions/subagent/render.test.ts": { lines: 578, setups: 3 },
-	"extensions/subagent/run.test.ts": { lines: 452, setups: 3 },
-	"extensions/web-access/fetch/fetch.test.ts": { lines: 918, setups: 15 },
-	"extensions/web-access/search/search.test.ts": { lines: 840, setups: 16 },
-	"extensions/worktree/flow.test.ts": { lines: 825, setups: 11 },
-	"extensions/worktree/git.test.ts": { lines: 845, setups: 14 },
-	"lib/workflow/rules.test.ts": { lines: 590, setups: 9 },
-	// `session.test.ts` left this ledger by splitting its `who` cases into `who.test.ts` (#915):
-	// the reset gave that question a second row to consider, and one suite asked it twice.
-	"lib/workflow/door.test.ts": { lines: 603, setups: 7 },
-	"lib/workflow/view.test.ts": { lines: 414, setups: 1 },
-	"lib/host/requirements.test.ts": { lines: 680, setups: 15 },
-	// 657 -> 610: the `createRolePolicy` cases left with the role table they proved; the modes
-	// those doors now belong to are proved in `test/effects.test.ts`, record by record.
-	"lib/host/platform.test.ts": { lines: 583, setups: 15 },
-	"lib/tui/layout.test.ts": { lines: 502, setups: 12 },
-	"lib/web/web.test.ts": { lines: 639, setups: 8 },
-	"scripts/screenshots.test.ts": { lines: 683, setups: 13 },
-	"extensions/wechat/commands/commands.test.ts": { lines: 760, setups: 13 },
-	"extensions/wechat/conversation/turn.test.ts": { lines: 529, setups: 1 },
-	"extensions/wechat/transport/client.test.ts": { lines: 691, setups: 15 },
-	// The root contracts, measured from #746 on. Each grew while the bar read only the suites
-	// beside an extension, and `tool-render` reaching 503 is the proof that silence was not safe:
-	// this card split it, which is why there is no entry for it here.
-	// `test/layering.test.ts` is one suite by necessity: the ladder, the surface rule, the public
-	// modules and the request matrix are one question — which edge is allowed — asked four ways.
-	"test/layering.test.ts": { lines: 518, setups: 2 },
-	"test/dependencies.test.ts": { lines: 627, setups: 3 },
-	"test/release.test.ts": { lines: 601, setups: 6 },
-	"test/settings-coverage.test.ts": { lines: 493, setups: 2 },
-	"test/shared-helpers.test.ts": { lines: 624, setups: 1 },
-	"test/site-docs.test.ts": { lines: 808, setups: 10 },
-	"test/theme.test.ts": { lines: 560, setups: 3 },
-	"test/wait-budget.test.ts": { lines: 489, setups: 5 },
-};
+const LONG_SUITES: Readonly<Record<string, NamedSuite>> = ledger.named;
 
 /**
  * The ceiling the named suites' heights must stay under.
@@ -204,6 +192,13 @@ function namedTotal(named: Readonly<Record<string, NamedSuite>>): number {
 }
 
 describe("suite sizes", () => {
+	test("the ledger reads as one well-shaped row per module", () => {
+		expect(
+			ledger.problems,
+			"a ledger module exports one `{ file, lines, setups }` row, and no two name one suite",
+		).toEqual([]);
+	});
+
 	test("a suite past the bar is named at its height", () => {
 		expect(
 			unnamedSuites(allSuites(), lineCount, LONG_SUITES),
