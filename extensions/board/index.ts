@@ -362,13 +362,16 @@ export default function board(pi: ExtensionAPI, deps: BoardDeps = {}): void {
 	/** The held cards and the membership, as the gate reads them: values, not loads. */
 
 	/** The held cards, read at most once per part of a turn; a board that cannot be read gates nothing. */
-	const heldForGate = async (ctx: ExtensionContext): Promise<Card[] | undefined> => {
+	const ownedForGate = async (ctx: ExtensionContext): Promise<Card[] | undefined> => {
 		if (heldNow !== undefined) return heldNow;
 		const context = await deferred.context.get();
-		const cards = await context.heldCards(session, ctx);
+		const cards = await context.ownedCards(session, ctx);
 		if (cards !== undefined) heldNow = cards;
 		return cards;
 	};
+	/** The same read without the finished cards: the gate's and the line's view of what is held. */
+	const heldForGate = async (ctx: ExtensionContext): Promise<Card[] | undefined> =>
+		(await ownedForGate(ctx))?.filter((card) => card.lane !== "done");
 
 	/** Membership, read at most once per part of a turn: the gate's licence, not a set writer. */
 	const memberForGate = async (ctx: ExtensionContext): Promise<boolean> => {
@@ -537,6 +540,15 @@ export default function board(pi: ExtensionAPI, deps: BoardDeps = {}): void {
 		// the one thing a turn with no other news still has to say, and the turn it moved is the turn worth
 		// spending it on (#1172). Once, because the refusal is what a session that keeps working meets next.
 		const stale = staleTold ? undefined : await deferred.staleNote.get().then((note) => note.staleNote(session));
+		// The claims, every turn and before the line is skipped: a resumed pane takes back what it is executing,
+		// and a card that finished stops claiming its paths. Both halves want the finished cards too.
+		const owned = await ownedForGate(ctx);
+		const reconciled =
+			owned === undefined
+				? undefined
+				: await import("../../lib/workflow/claims.ts").then((claims) =>
+						claims.reconcileClaims(deps.claims ?? claims.busClaims(pi), ctx, owned),
+					);
 		if (read && stale === undefined) return undefined;
 		const context = await deferred.context.get();
 		// The sweep writes first, because a card it hands back this turn is one this session holds:
@@ -549,19 +561,8 @@ export default function board(pi: ExtensionAPI, deps: BoardDeps = {}): void {
 		// an empty session, and only an answer is worth remembering.
 		if (held === undefined) return undefined;
 		read = true;
-		// The second write a turn start makes. The bus forgets a session's claims when its process
-		// ends, so a session resumed in a new process takes back the paths of the cards it is already
-		// executing, and says the one thing that did not work — a failure nothing reports is how that
-		// was a no-op. A `/new` keeps them, so this is the resume's write, not the reset's. It takes
-		// the held list, which is why it comes after the read and not beside the sweep.
-		const reclaimed =
-			held.length === 0
-				? undefined
-				: await import("../../lib/workflow/claims.ts").then((claims) =>
-						claims.reclaimHeld(deps.claims ?? claims.busClaims(pi), ctx, held),
-					);
-		// The clause first, then the writes in the order they happened: the sweep, then the re-claim.
-		const notes = [stale, swept, reclaimed].filter((note): note is string => note !== undefined);
+		// The clause first, then the writes in the order they happened: the sweep, the claims, the re-claim.
+		const notes = [stale, swept, reconciled].filter((note): note is string => note !== undefined);
 		const line = context.buildBoardContext(held, notes);
 		const content = [away === undefined ? undefined : `seat: ${away}`, line]
 			.filter((part): part is string => part !== undefined)
