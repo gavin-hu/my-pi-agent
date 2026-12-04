@@ -121,7 +121,7 @@ const SECTIONS: readonly SectionCase[] = [
 		section: "chrome",
 		defaults: DEFAULT_CHROME_CONFIG,
 		normalize: (raw) => normalizeChromeConfig(raw, DEFAULT_CHROME_CONFIG),
-		jsonOnly: { rail: "a cosmetic glyph, set once" },
+		jsonOnly: { rail: "a cosmetic glyph, set once", thinking: "one label, and an empty default draws nothing" },
 	},
 	{
 		section: "serve",
