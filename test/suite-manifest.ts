@@ -379,7 +379,6 @@ export const EXTENSION_SUITES: Record<string, readonly string[]> = {
 		"tools/exit",
 		"tools/exit-render",
 		"tools/exit-review",
-		"tools/steps",
 		"tools/todo-seed",
 		"tool-identity",
 		"tool-registration",

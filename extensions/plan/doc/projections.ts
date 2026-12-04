@@ -271,19 +271,15 @@ export function planStepSummary(plan: string, schema?: StepSchema): PlanStepSumm
 	};
 }
 
-/** One checkbox change: a 1-based step number and the state to set. */
+/**
+ * One checkbox change: a 1-based step number and the state to set.
+ *
+ * A display projection, not a write: the review draws a plan with the rows' progress laid over
+ * it, and the file itself is never touched (the todo list owns progress).
+ */
 export interface StepEdit {
 	step: number;
 	status: PlanStep["status"];
-}
-
-/**
- * A guarded checkbox change: the edit plus the step's text as it was listed at approval. The store
- * refuses the batch when the step at that number no longer carries the text, so a reordered or
- * rewritten plan is caught instead of ticking the wrong step.
- */
-export interface StepUpdate extends StepEdit {
-	expected: string;
 }
 
 /**
@@ -292,11 +288,6 @@ export interface StepUpdate extends StepEdit {
  */
 export function normalizeStepText(text: string): string {
 	return normalizeHeadingText(text).toLowerCase();
-}
-
-/** Whether the step text now at a number still matches what the caller expected. */
-export function matchesStepText(actual: string, expected: string): boolean {
-	return normalizeStepText(actual) === normalizeStepText(expected);
 }
 
 /**

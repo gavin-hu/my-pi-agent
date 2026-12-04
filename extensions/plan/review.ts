@@ -77,6 +77,12 @@ export interface ReviewPlanOptions {
 	 * from a caller with no todo list or goal to offer.
 	 */
 	approval?: ApprovalEffects;
+	/**
+	 * The body the review draws, when it is not the file's own text: the plan's steps with
+	 * their todo rows' progress laid over them. The decision still returns the file, so an
+	 * approval and its baseline never read a projected copy.
+	 */
+	display?: string;
 	/** Aborting the turn closes a browser review and returns the plan unapproved. */
 	signal?: AbortSignal;
 }
@@ -108,6 +114,7 @@ async function askPlanReview(
 	plan: StoredPlan,
 	baseline: SectionDigest[] | undefined,
 	approval: ApprovalEffects | undefined,
+	display: string | undefined,
 ): Promise<PlanReviewChoice> {
 	const language = dialogLanguage(ctx);
 	return askHuman<PlanReviewChoice>(ctx, {
@@ -116,6 +123,7 @@ async function askPlanReview(
 				(tui, theme, _keybindings, done) =>
 					new PlanViewComponent({
 						plan,
+						...(display === undefined ? {} : { display }),
 						baseline,
 						approval,
 						theme,
@@ -142,8 +150,8 @@ async function askPlanReview(
 		// choices, and the digest after it says what is being decided even when the
 		// attachment is never opened.
 		file: { path: plan.path, name: basename(plan.relativePath) },
-		body: plan.content,
-		note: planReviewDigest(plan.content, language, isRemoteTurn(ctx)),
+		body: display ?? plan.content,
+		note: planReviewDigest(display ?? plan.content, language, isRemoteTurn(ctx)),
 		timeoutMs: PLAN_REVIEW_TIMEOUT_MS,
 	});
 }
@@ -224,7 +232,7 @@ export async function reviewPlan(options: ReviewPlanOptions): Promise<ReviewDeci
 		// Read the baseline before the screen and mark it after, so what the next
 		// review compares against is the content this one actually showed.
 		const baseline = baselines.reviewed(plan.path);
-		const choice = await askPlanReview(ctx, plan, baseline, options.approval);
+		const choice = await askPlanReview(ctx, plan, baseline, options.approval, options.display);
 		baselines.markReviewed(plan.path, plan.content);
 
 		if (choice.action === "approve") return { action: "approve", plan, comments: [] };

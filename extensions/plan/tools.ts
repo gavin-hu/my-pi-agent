@@ -35,13 +35,6 @@ import { PLAN_ACTIONS, PLAN_FIELDS, PLAN_TOOL, type PlanAction, type PlanRuntime
 import { callCancel, executeCancel, textCancel } from "./tools/cancel.ts";
 import { callEnter, executeEnter, textEnter } from "./tools/enter.ts";
 import { callExit, executeExit, exitText } from "./tools/exit.ts";
-import {
-	callSteps,
-	executeSteps,
-	type SetPlanStepsArgs as StepUpdateArgs,
-	StepUpdateParams,
-	textSteps,
-} from "./tools/steps.ts";
 import { callWrite, executeWrite, textWrite } from "./tools/write.ts";
 import { createLazyPlanWebReview, NO_SERVER_DEPS } from "./web-lazy.ts";
 
@@ -52,7 +45,7 @@ import type { PlanWebReview } from "./web.ts";
 export const PlanParams = Type.Object({
 	action: StringEnum(PLAN_ACTIONS, {
 		description:
-			"`enter` asks to plan, `write` saves the plan file, `exit` presents it for approval, `steps` ticks its steps, `cancel` leaves without approving.",
+			"`enter` asks to plan, `write` saves the plan file, `exit` presents it for approval, `cancel` leaves without approving.",
 	}),
 	title: Type.Optional(
 		Type.String({
@@ -106,33 +99,22 @@ export const PlanParams = Type.Object({
 	plan_path: Type.Optional(
 		Type.String({
 			description:
-				"The plan file, as `write` returned it. `write`: refine that file instead of creating a new one. " +
-				"`exit` and `steps`: required.",
-		}),
-	),
-	updates: Type.Optional(
-		Type.Array(StepUpdateParams, {
-			minItems: 1,
-			maxItems: MAX_STEPS,
-			description:
-				"`steps`: required. The steps to set; each entry sets one step's checkbox, and the last entry wins for a duplicate step.",
+				"The plan file, as `write` returned it. `write`: refine that file instead of creating a new one. `exit`: required.",
 		}),
 	),
 });
 
 export const DESCRIPTION =
 	"Plan mode and the plan file it is built around, in one tool. `enter` asks the user to enter read-only plan mode; " +
-	"`write` saves the plan you designed; `exit` presents the saved plan for approval; `steps` ticks its steps off in " +
-	"place; `cancel` leaves plan mode without approving. Each action refuses outside its mode, and every field but " +
-	"`action` says which action reads it.\n\n" +
+	"`write` saves the plan you designed; `exit` presents the saved plan for approval; `cancel` leaves plan mode " +
+	"without approving. Each action refuses outside its mode, and every field but `action` says which action reads it.\n\n" +
 	`${contractSentence()} A plan with more than ${MAX_STEPS} top-level steps is refused, so approval never drops steps it cannot track.\n\n` +
-	"`steps` sets the checkboxes of the given top-level steps of an approved plan in one write, and their todo items " +
-	"with them. Each step number matches the order the plan was approved in; a step can be marked completed or reopened. " +
-	"Only the checkboxes change; the step text is left as written. Nothing changes when any step is out of range or an " +
-	"entry's expected text no longer matches it.\n\n" +
+	"Approving seeds the plan's steps into the todo list, and the todo list is the one record of progress: tick a step " +
+	"there, never in the plan file.\n\n" +
 	"`exit` reads the plan back and presents it with approve, keep, refine, and exit choices; on approval plan mode ends, " +
-	"write access returns, and the plan's steps go into the todo list. The plan file stays the source of truth. " +
-	"`cancel` is the escape hatch that needs no plan file: write access returns and nothing is recorded.";
+	"write access returns, and the plan's steps go into the todo list. The plan file stays the source of truth for the " +
+	"words; its steps' progress lives in the todo list. `cancel` is the escape hatch that needs no plan file: write " +
+	"access returns and nothing is recorded.";
 
 /** The verb a call names, or undefined for a transcript recorded before the fold. */
 function planActionOf(raw: unknown): PlanAction | undefined {
@@ -148,14 +130,14 @@ export function registerTools(
 		name: PLAN_TOOL,
 		label: "Plan",
 		description: DESCRIPTION,
-		promptSnippet: "Enter read-only plan mode, save the plan, present it for approval, tick its steps, or leave it.",
+		promptSnippet: "Enter read-only plan mode, save the plan, present it for approval, or leave it.",
 		promptGuidelines: [
 			"Call plan with action enter before a non-trivial implementation task; skip it for small, obvious changes.",
 			"While plan mode is active, write the full plan with action write, then call action exit with the returned plan_path.",
 			"When refining with plan_path, keep every section heading as it was: the review marks changed sections by heading, " +
 				"so a rename reads as an edit.",
-			"After a plan is approved, call action steps as you complete steps, passing each step's text as expected so a " +
-				"reordered plan is refused instead of mis-ticked.",
+			"After a plan is approved, its steps are in the todo list: mark each one completed there as you finish it, never in " +
+				"the plan file.",
 			"Call action cancel when the user asks to leave or abandon planning without approving a plan.",
 		],
 		parameters: PlanParams,
@@ -186,10 +168,6 @@ export function registerTools(
 					return await executeWrite(pi, runtime, params, ctx);
 				case "exit":
 					return await executeExit(pi, runtime, web, params, ctx, signal);
-				case "steps":
-					// The schema's `updates` and the action's own type are the same object written twice;
-					// the host's `TUnsafe` enum widens one of them to `unknown` for TS alone.
-					return await executeSteps(runtime, params as StepUpdateArgs, ctx);
 				case "cancel":
 					return await executeCancel(runtime, ctx);
 			}
@@ -204,8 +182,6 @@ export function registerTools(
 					return callWrite(args, theme, last);
 				case "exit":
 					return callExit(args, theme, last);
-				case "steps":
-					return callSteps(args, theme, last);
 				case "cancel":
 					return callCancel(theme, last);
 				case undefined:
@@ -244,9 +220,6 @@ export function registerTools(
 						block.body === undefined ? undefined : new Text(block.body),
 					);
 				}
-				case "steps":
-					text.setText(textSteps(found, theme));
-					break;
 				case "cancel":
 					text.setText(textCancel(found, theme));
 					break;

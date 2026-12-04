@@ -208,6 +208,30 @@ describe("plan exit", () => {
 		expect(replanned.document.ledger?.revision).toBe(revision + 1);
 	});
 
+	test("reads a step's tick from the todo list, not the file", async () => {
+		const { enter, exit, write, runtime, root } = planToolWorld();
+		await enterPlanThroughTool(enter, runtime, root);
+		const planPath = await savePlanThroughTool(write, planCtx({ cwd: root }).ctx, planStepsFixture("1. One\n2. Two"));
+		const { ctx: review } = planCtx({ select: "approve", cwd: root });
+		await callTool(exit, { plan_path: planPath }, review);
+
+		// Progress is the list's: one row says its step is done, and the file says nothing.
+		const { ctx } = planCtx({
+			confirm: true,
+			branch: planTodoBranch([
+				{ content: "One", status: "completed", planStep: { path: planPath, step: 1 } },
+				{ content: "Two", status: "pending", planStep: { path: planPath, step: 2 } },
+			]),
+			cwd: root,
+		});
+		const closed = await callTool(exit, { plan_path: planPath }, ctx);
+
+		expect(closed.details).toMatchObject({ closed: true, done: 1, total: 2 });
+		// The close writes the ledger's answer; the words a reader approved are untouched, and no
+		// checkbox moved because the tick exists only on the todo row.
+		expect(readFileSync(planPath, "utf-8")).not.toContain("[x]");
+	});
+
 	test("drops the approval when a refinement changes the promise", async () => {
 		const { enter, exit, write, runtime, root } = planToolWorld();
 		await enterPlanThroughTool(enter, runtime, root);

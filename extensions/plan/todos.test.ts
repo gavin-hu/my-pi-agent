@@ -1,6 +1,7 @@
 /**
- * The plan↔todo bridge: what an approval seeds, and how a ticked step reaches the item it
- * seeded.
+ * The plan↔todo bridge: what an approval seeds, and the markers that say where a row came
+ * from. Progress after approval is the todo list's alone — the plan file is never written for
+ * it — so these cases are about the seed and its provenance.
  *
  * The plan numbers one step per item it lists; the todo list holds one item per distinct
  * text, because a checkbox list of one-liners is not the place to read the same sentence
@@ -9,15 +10,10 @@
 
 import { describe, expect, test } from "bun:test";
 import { MAX_TODOS, type TodoItem } from "../../lib/todo/item.ts";
-import { MAX_STEP_LENGTH } from "./doc/projections.ts";
-import { mergeTodos, mirrorStepStatuses } from "./todos.ts";
+import { completedStepNumbers, mergeTodos } from "./todos.ts";
 
-/** The plan every mirror case reads against; an unprovenanced row never consults it. */
+/** The plan path the provenance cases record. */
 const PATH = "/plans/2026-01-01-add-cache.md";
-
-/** The mirror with the plan path bound, so each case states only what it is about. */
-const mirrored = (list: TodoItem[], updates: Parameters<typeof mirrorStepStatuses>[1]) =>
-	mirrorStepStatuses(list, updates, PATH);
 
 describe("plan approval merge", () => {
 	const step = (content: string, status: "pending" | "completed" = "pending") => ({ content, status });
@@ -158,112 +154,6 @@ describe("plan approval merge", () => {
 		expect(merged).toMatchObject({ added: 2, skipped: 0, kept: 0, deferred: 0 });
 	});
 
-	const list: TodoItem[] = [
-		{ content: "One", status: "pending" },
-		{ content: "Two", status: "in_progress", activeForm: "Doing two" },
-	];
-
-	test("mirror ticks the matching item and leaves the rest untouched", () => {
-		const mirror = mirrored(list, [{ step: 1, status: "completed", expected: "One" }]);
-
-		expect(mirror.todos).toEqual([
-			{ content: "One", status: "completed" },
-			{ content: "Two", status: "in_progress", activeForm: "Doing two" },
-		]);
-		expect(mirror).toMatchObject({ updated: 1, unmatched: 0 });
-	});
-
-	test("mirror ticks the item a marked-up step seeded, matched against the plan's line", () => {
-		const mirror = mirrored(
-			[{ content: "Add ageWords to lib/format.ts", status: "pending" }],
-			[{ step: 1, status: "completed", expected: "Add `ageWords` to `lib/format.ts`" }],
-		);
-
-		// The item holds what extraction stripped; the caller holds the plan's own line. One
-		// projection matches them, which is what stops the mirror reporting a step unmatched.
-		expect(mirror.todos).toEqual([{ content: "Add ageWords to lib/format.ts", status: "completed" }]);
-		expect(mirror).toMatchObject({ updated: 1, unmatched: 0 });
-	});
-
-	test("mirror reopens a completed item, matching regardless of case and spacing", () => {
-		const mirror = mirrored(
-			[{ content: "One", status: "completed" }],
-			[{ step: 1, status: "pending", expected: "  one " }],
-		);
-
-		expect(mirror.todos).toEqual([{ content: "One", status: "pending" }]);
-		expect(mirror.updated).toBe(1);
-	});
-
-	test("mirror counts an unmatched step instead of inventing an item", () => {
-		const mirror = mirrored(list, [{ step: 2, status: "completed", expected: "Renamed" }]);
-
-		expect(mirror.todos).toEqual(list);
-		expect(mirror).toMatchObject({ updated: 0, unmatched: 1 });
-	});
-
-	test("mirror does not count an item already in the requested state", () => {
-		const mirror = mirrored(
-			[{ content: "One", status: "completed" }],
-			[{ step: 1, status: "completed", expected: "One" }],
-		);
-
-		expect(mirror).toMatchObject({ updated: 0, unmatched: 0 });
-	});
-
-	test("mirror lets the last update for a step number win", () => {
-		const mirror = mirrored(
-			[{ content: "One", status: "pending" }],
-			[
-				{ step: 1, status: "completed", expected: "One" },
-				{ step: 1, status: "pending", expected: "One" },
-			],
-		);
-
-		expect(mirror.updated).toBe(0);
-		expect(mirror.todos[0]?.status).toBe("pending");
-	});
-
-	test("mirror matches an elided step to the elided text approval seeded", () => {
-		const elided = `${"x".repeat(MAX_STEP_LENGTH - 1)}…`;
-		const mirror = mirrored(
-			[{ content: elided, status: "pending" }],
-			[{ step: 1, status: "completed", expected: elided }],
-		);
-
-		expect(mirror.todos).toEqual([{ content: elided, status: "completed" }]);
-		expect(mirror.updated).toBe(1);
-	});
-
-	test("mirror does not alias the list it was given", () => {
-		const input: TodoItem[] = [{ content: "One", status: "pending" }];
-		const mirror = mirrored(input, [{ step: 1, status: "completed", expected: "One" }]);
-
-		expect(input[0]?.status).toBe("pending");
-		expect(mirror.todos[0]?.status).toBe("completed");
-	});
-
-	test("mirrors two identical steps onto the one row they share", () => {
-		// The plan numbers them 1 and 2 and the todo list holds the text once, so ticking
-		// either step has to land on that row: the repeated step is one task, not two.
-		const merged = mergeTodos([], [step("Add tests"), step("Add tests")], MAX_TODOS);
-		expect(merged).toMatchObject({ added: 1, skipped: 1 });
-		const mirror = mirrored(merged.todos, [{ step: 2, status: "completed", expected: "Add tests" }]);
-		expect(mirror.todos).toEqual([{ content: "Add tests", status: "completed" }]);
-		expect(mirror).toMatchObject({ updated: 1, unmatched: 0 });
-	});
-
-	test("mirrors a step onto the reader's own item that already named it", () => {
-		// Approval skips a step the list already holds, so this item is not one the plan
-		// seeded — and it is still the same task, so ticking the step ticks it. Ownership
-		// decides what a re-approval may remove, not whether the words mean the task.
-		const reader: TodoItem[] = [{ content: "Add the cache", status: "in_progress", activeForm: "Adding the cache" }];
-		const merged = mergeTodos(reader, [step("Add the cache")], MAX_TODOS);
-		expect(merged).toMatchObject({ added: 0, skipped: 1, seeded: [] });
-		const mirror = mirrored(merged.todos, [{ step: 1, status: "completed", expected: "Add `the cache`" }]);
-		expect(mirror.todos).toEqual([{ content: "Add the cache", status: "completed", activeForm: "Adding the cache" }]);
-		expect(mirror).toMatchObject({ updated: 1, unmatched: 0 });
-	});
 });
 
 describe("step provenance", () => {
@@ -276,24 +166,6 @@ describe("step provenance", () => {
 	test("a seeded row records where it came from", () => {
 		const merged = mergeTodos([], [marked("Add the cache", 1)], MAX_TODOS);
 		expect(merged.todos).toEqual([{ content: "Add the cache", status: "pending", planStep: { path: PATH, step: 1 } }]);
-	});
-
-	test("a reworded step still ticks the row it seeded", () => {
-		// The failing case this card exists for: the words moved on and the text rule misses.
-		const seeded: TodoItem[] = [{ content: "Add the cache", status: "pending", planStep: { path: PATH, step: 1 } }];
-		const mirror = mirrored(seeded, [{ step: 1, status: "completed", expected: "Add the cache, keyed" }]);
-		expect(mirror.updated).toBe(1);
-		expect(mirror.unmatched).toBe(0);
-		expect(mirror.todos[0].status).toBe("completed");
-	});
-
-	test("a marker for another plan is not this plan's row", () => {
-		const other: TodoItem[] = [
-			{ content: "Add the cache", status: "pending", planStep: { path: "/plans/other.md", step: 1 } },
-		];
-		const mirror = mirrored(other, [{ step: 1, status: "completed", expected: "Add the cache" }]);
-		// Claimed by another plan, so neither the marker nor the text rule reaches it.
-		expect(mirror).toMatchObject({ updated: 0, unmatched: 1 });
 	});
 
 	test("a fabricated marker cannot make an approval replace the reader's row", () => {
@@ -309,5 +181,24 @@ describe("step provenance", () => {
 		const seeded: TodoItem[] = [{ content: "Add the cache", status: "completed", planStep: { path: PATH, step: 1 } }];
 		const merged = mergeTodos(seeded, [marked("Add the cache, keyed", 1)], MAX_TODOS);
 		expect(merged).toMatchObject({ added: 0, skipped: 1 });
+	});
+});
+
+describe("completed step numbers", () => {
+	test("names this plan's completed steps, in step order", () => {
+		const todos: TodoItem[] = [
+			{ content: "Two", status: "completed", planStep: { path: PATH, step: 2 } },
+			{ content: "One", status: "completed", planStep: { path: PATH, step: 1 } },
+			{ content: "Three", status: "in_progress", planStep: { path: PATH, step: 3 } },
+			{ content: "Elsewhere", status: "completed", planStep: { path: "/plans/other.md", step: 1 } },
+			{ content: "The reader's own", status: "completed" },
+		];
+		expect(completedStepNumbers(PATH, todos)).toEqual([1, 2]);
+	});
+
+	test("is empty when nothing this plan seeded is done", () => {
+		expect(completedStepNumbers(PATH, [{ content: "One", status: "pending", planStep: { path: PATH, step: 1 } }])).toEqual(
+			[],
+		);
 	});
 });

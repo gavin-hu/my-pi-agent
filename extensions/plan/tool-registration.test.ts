@@ -71,7 +71,6 @@ describe("plan tool registration", () => {
 			"not_doing",
 			"alternatives",
 			"plan_path",
-			"updates",
 		]);
 	});
 

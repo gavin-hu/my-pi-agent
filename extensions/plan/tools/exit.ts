@@ -32,11 +32,12 @@ import {
 	MAX_STEPS,
 	planStepSummary,
 	readPlanDocument,
+	setStepStatuses,
 	type PlanDocument,
 } from "../doc/projections.ts";
 import { firstTextLine } from "./nested.ts";
 import { planRefusal } from "./refusal.ts";
-import { seededCount, seedTodos } from "./todo-seed.ts";
+import { completedSteps, seededCount, seedTodos } from "./todo-seed.ts";
 
 import type { ExitPlanModeDetails, PlanDetails } from "../types.ts";
 import type { PlanWebReview } from "../web.ts";
@@ -125,6 +126,10 @@ async function closeApproved(
 ): Promise<AgentToolResult<PlanDetails>> {
 	const checks = document.promise.checks;
 	const total = checks.length;
+	// Progress is the todo list's, so the close reads it rather than the file's boxes: the plan
+	// a person approved no longer carries the run's ticks.
+	const done = await completedSteps(ctx, file.path);
+	const stepsTotal = extractPlanSteps(file.content).length;
 	const all = await ctx.ui.confirm(
 		`Close ${file.relativePath}: all ${total === 1 ? "1 check" : `${total} checks`} proven?`,
 		checks
@@ -169,6 +174,8 @@ async function closeApproved(
 			cancelled: false,
 			closed: true,
 			unproven,
+			done: done.length,
+			total: stepsTotal,
 			plan: file.content,
 			planPath: file.path,
 			relativePath: file.relativePath,
@@ -256,6 +263,16 @@ export async function executeExit(
 	// seeds, not the plan's step count, so a re-approval whose items are already there drops
 	// the clause instead of promising a merge it will not make.
 	const seeded = await seededCount(pi, ctx, file.content, file.path, runtime.seeded(file.path));
+	// The review draws the plan's steps with the todo rows' progress over them; the decision
+	// still returns the file, so the approval, the baseline and the seed never read this copy.
+	const done = await completedSteps(ctx, file.path);
+	const display =
+		done.length === 0
+			? undefined
+			: setStepStatuses(
+					file.content,
+					done.map((step) => ({ step, status: "completed" as const })),
+				);
 	// One decision, however the session is attached; `review.ts` owns the loop,
 	// the baseline, and closing the browser review when the turn is aborted.
 	const { reviewPlan } = await import("../review-lazy.ts");
@@ -266,6 +283,7 @@ export async function executeExit(
 		baselines: runtime,
 		plan: file,
 		approval: { steps: seeded, setsGoal: setsGoal(pi) },
+		...(display === undefined ? {} : { display }),
 		signal,
 	});
 
@@ -445,7 +463,12 @@ export function exitText(details: ExitPlanModeDetails, expanded: boolean, theme:
 	// An approved plan's work is its steps, and the review screen has just drawn the text: the
 	// block states the count the session is now working through, and the plan itself stays one
 	// expand away — so the heading carries the affordance rather than a thirteenth row.
-	const counts = details.approved ? stepCounts(planText) : undefined;
+	const counts =
+		details.approved && details.done !== undefined && details.total !== undefined
+			? { done: details.done, total: details.total }
+			: details.approved
+				? stepCounts(planText)
+				: undefined;
 	const summary =
 		counts === undefined
 			? ""

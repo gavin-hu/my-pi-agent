@@ -75,6 +75,11 @@ interface BodyCache {
 export interface PlanViewOptions {
 	plan: StoredPlan;
 	/**
+	 * The body this screen draws, when it is not the file's own text: the review lays the todo
+	 * rows' progress over the plan's steps, and the marks still compare the file.
+	 */
+	display?: string;
+	/**
 	 * The section digests the previous review of this plan showed, when there was
 	 * one. Used only to mark the sections that changed since then.
 	 */
@@ -351,7 +356,8 @@ export class PlanViewComponent implements Component {
 		// marks compare the text the baseline was recorded from. Pairing the two by index is
 		// what keeps a commented section from reading as changed on every review; a parse that
 		// disagreed on the count marks nothing rather than the wrong section.
-		const chunks = scanDoc(planDisplayText(this.options.plan.content)).sections;
+		const shown = this.options.display ?? this.options.plan.content;
+		const chunks = scanDoc(planDisplayText(shown)).sections;
 		const flags = changedFlags(this.options.baseline, reviewText(this.options.plan.content));
 		const changed = flags.length === chunks.length ? flags : chunks.map(() => false);
 		const lines: string[] = [];
@@ -533,7 +539,9 @@ export class PlanViewComponent implements Component {
 		const title = sanitizeLine(planTitle(basename(plan.path)));
 
 		const previousWidth = this.cache?.width;
-		const built = plan.content.trim() ? this.build(w) : { width: w, lines: [], sections: [], changedCount: 0 };
+		const built = (this.options.display ?? plan.content).trim()
+			? this.build(w)
+			: { width: w, lines: [], sections: [], changedCount: 0 };
 		const body = built.lines;
 		const sections = built.sections;
 		const changedCount = built.changedCount;
