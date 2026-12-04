@@ -5,7 +5,7 @@
 
 import { describe, expect, test } from "bun:test";
 import { visibleWidth } from "@earendil-works/pi-tui";
-import { fakeTheme } from "../../../test/helpers/fakes.ts";
+import { ROLE_SGR, fakeTheme, roleSgrTheme } from "../../../test/helpers/fakes.ts";
 import {
 	clipRows,
 	composeRow,
@@ -59,6 +59,16 @@ describe("composing one line pair", () => {
 
 		expect(visibleWidth(line)).toBeLessThanOrEqual(120);
 		expect(line).toContain("fact");
+	});
+
+	test("accents the divider beside the focused row and no other", () => {
+		const lines = composeRows(roleSgrTheme, 120, ["a", "b", "c"], ["x", "y", "z"], 1);
+
+		expect(lines[1]).toContain(`${ROLE_SGR.accent}╎`);
+		expect(lines[0]).not.toContain(`${ROLE_SGR.accent}╎`);
+		expect(lines[2]).not.toContain(`${ROLE_SGR.accent}╎`);
+		// The accent is a colour, not a column: the arithmetic is the same as every other row.
+		for (const line of lines) expect(visibleWidth(line)).toBeLessThanOrEqual(120);
 	});
 
 	test("pairs a body with a shorter block and keeps one line per body row", () => {

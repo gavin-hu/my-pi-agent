@@ -49,17 +49,26 @@ export function listWidth(width: number): number {
  * Compose one line pair: the list row padded to its column, the divider, and the
  * side row. A pair with no side content still draws the divider, so the pane keeps
  * one edge down the body instead of appearing and disappearing row by row.
+ *
+ * `focused` accents the divider beside the row the list has selected, so the row on
+ * the left and the facts on the right read as one line rather than as two columns.
  */
-export function composeRow(theme: Theme, width: number, list: string, side: string): string {
+export function composeRow(theme: Theme, width: number, list: string, side: string, focused = false): string {
 	const left = padTo(clip(list, listWidth(width)), listWidth(width));
-	const divider = paint(theme, "rule", GLYPHS.divider);
+	const divider = paint(theme, focused ? "accent" : "rule", GLYPHS.divider);
 	const room = Math.max(0, width - listWidth(width) - GAP * 2 - 1);
 	return clip(`${left}${" ".repeat(GAP)}${divider}${" ".repeat(GAP)}${clip(side, room)}`, width);
 }
 
 /** Compose a body of list rows with a side pane, one line pair per row. */
-export function composeRows(theme: Theme, width: number, list: readonly string[], side: readonly string[]): string[] {
-	return list.map((line, index) => composeRow(theme, width, line, side[index] ?? ""));
+export function composeRows(
+	theme: Theme,
+	width: number,
+	list: readonly string[],
+	side: readonly string[],
+	focused?: number,
+): string[] {
+	return list.map((line, index) => composeRow(theme, width, line, side[index] ?? "", index === focused));
 }
 
 /**
