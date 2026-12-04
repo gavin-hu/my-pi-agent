@@ -42,15 +42,15 @@ narrows the reply to that one item with its evidence and starting command.
 
 **Evidence read, never produced.** `git status`, `git diff --stat`, commits since
 the last tag, unmerged branches and worktrees, the changelog's unreleased section,
-the roadmap or issue tracker, the plan files the `plan` tool records under
-`~/.pi/agent/repos/<repo-id>/plans/`, and the session's todo, goal, job, and subagent
-results. The project's check command is quoted with the session's last result, not
-run.
+the roadmap or issue tracker, the board's open cards, the plan files the `plan` tool
+records under `~/.pi/agent/repos/<repo-id>/plans/`, and the session's todo, goal, job,
+and subagent results. The project's check command is quoted with the session's last
+result, not run.
 
 **Ranking.** What it would cost to lose the work, cheapest loss first: loose work,
 then a broken promise, then an unfinished promise, then new reach. Each item carries
-a label — **Do next**, **Worth planning**, or **Later** — and its effort in S, M, or
-L; the priority order decides, not the label.
+a label naming the ceremony it needs — **small fix**, **needs a plan**, or **later** —
+and its effort in S, M, or L; the priority order decides, not the label.
 
 ## Limits
 
@@ -68,7 +68,7 @@ L; the priority order decides, not the label.
 
 - [`refactor`](./refactor.md) — the narrower question of where to refactor; `next`
   hands a scoped request over to it.
-- [`board`](../extensions/board.md) — the shared feature list `next` reads.
+- [`board`](../extensions/board.md) — the shared feature list `next` reads as evidence.
 - [`plan`](../extensions/plan.md) — approved plans and their remaining steps.
 - [`goal`](../extensions/goal.md) and [`todo`](../extensions/todo.md) — the
   session's own record of what it promised.
