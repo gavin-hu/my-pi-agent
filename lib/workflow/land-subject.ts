@@ -37,6 +37,14 @@ function extensionOf(path: string): string | undefined {
 	return EXTENSION_PATH.exec(path)?.[1];
 }
 
+/**
+ * A working directory, never a surface: a card is edited *inside* `.pi/worktrees/<name>`, so that
+ * hint rides its `paths` for the write boundary and not for a reader.
+ */
+function isWorkingDir(path: string): boolean {
+	return path === ".pi" || path.startsWith(".pi/");
+}
+
 /** A path's top-level directory, or `undefined` for a file at the repository root. */
 function topOf(path: string): string | undefined {
 	const [top, ...rest] = path.split("/");
@@ -102,9 +110,14 @@ function namedElsewhere(path: string, name: string): string | undefined {
  * That hint is the surface rather than one vote in the count above: it names every file under it,
  * so no list of riders outvotes it — #1183's `extensions/plan` stood for 34 changed files and lost
  * 1-to-4 to four doc and asset paths, landing `merge(docs)` over a plan feature.
+ *
+ * A path under `.pi/` is dropped before any rung reads it, because it is the worktree a card is
+ * edited in rather than a surface: the write boundary needs the hint in `paths`, and no reader
+ * opens it. #1234 landed `merge(.pi)` because a hint answered the area rung and, counted as an
+ * area other than `lib`, outnumbered the extension's own files.
  */
 export function landScope(card: Pick<Card, "title" | "paths">): string {
-	const paths = card.paths.map(posixPath);
+	const paths = card.paths.map(posixPath).filter((path) => !isWorkingDir(path));
 	const names = paths.map(extensionOf).filter((name): name is string => name !== undefined);
 	const [first] = names;
 	if (first !== undefined && names.every((name) => name === first)) {

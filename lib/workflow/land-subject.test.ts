@@ -8,7 +8,7 @@
 import { describe, expect, test } from "bun:test";
 import { boardCard } from "../../test/helpers/fixtures/board.ts";
 import { CARD } from "../../test/helpers/land-git.ts";
-import { landScope, landSubject } from "./land-subject.ts";
+import { landScope, landScopeProblem, landSubject } from "./land-subject.ts";
 
 describe("landSubject", () => {
 	test("derives the scope from the extension the paths share, and strips a title's own prefix", () => {
@@ -154,5 +154,42 @@ describe("landSubject", () => {
 		expect(landScope(boardCard("2", { paths: ["package.json", "lib/workflow/land.ts"] }))).toBe("lib");
 		expect(landScope(boardCard("3", { paths: ["extensions/plan/a.ts", "extensions/board/b.ts"] }))).toBe("board");
 		expect(landScope(boardCard("4", { paths: [] }))).toBe("board");
+	});
+
+	test("ignores a worktree hint, which is a working directory rather than a surface", () => {
+		// #1234's landing: three source files beside one `.pi/worktrees/…` hint, and the subject came
+		// out `merge(.pi)` — the hint answered the area rung and counted against the extension rung.
+		expect(
+			landScope(
+				boardCard("1234", {
+					paths: [
+						"extensions/plan/a.ts",
+						".pi/worktrees/card-1234-print-mode",
+						".pi/worktrees/card-1234-print-mode-follow-up",
+					],
+				}),
+			),
+		).toBe("plan");
+		// A hint that *is* the extension's own directory still names it: the rule is about `.pi/`, not
+		// about directory hints.
+		expect(landScope(boardCard("2", { paths: [".pi/worktrees/x", "extensions/session-bus"] }))).toBe("session-bus");
+	});
+
+	test("falls through a card whose only paths are working directories", () => {
+		// Nothing a reader opens is named, so the title is the next fact — and `board` when it says
+		// nothing either, never the dot-directory the worktree happens to sit in.
+		expect(landScope(boardCard("1", { title: "plan: a schema over a ledger", paths: [".pi/worktrees/x"] }))).toBe(
+			"plan",
+		);
+		expect(landScope(boardCard("2", { title: "a schema over a ledger", paths: [".pi/worktrees/x"] }))).toBe("board");
+	});
+
+	test("does not let a worktree hint hide a card that names no surface", () => {
+		// The refusal is the door's half of the same rule: with the hint first, `.pi` used to answer the
+		// area rung and `landScopeProblem` returned nothing, so a card whose work is all shared helpers
+		// could land with a scope no reader opens.
+		const card = boardCard("1", { title: "the landing's words", paths: [".pi/worktrees/x", "lib/workflow/b.ts"] });
+		expect(landScope(card)).toBe("lib");
+		expect(landScopeProblem(card)).toContain("names no surface");
 	});
 });
