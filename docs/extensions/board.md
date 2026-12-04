@@ -63,8 +63,7 @@ stopped, `not listening` for a live peer whose mail waits, `not on the bus` for 
 answers — then one blank row, then one line per queue, ids capped at eight with `+N more`, the history
 as one count with one capped dropped-history line, and one line per owner whose record has stopped,
 naming the cards and the verb that takes them back (`card release 1, 2 from kate`), folded at thirteen
-with `… N lines more`. The break is what says where the team stops and the board begins: a member's row
-and a queue's heading are otherwise the same shape of line. No headline — `/team <label>`
+with `… N lines more`. No headline — `/team <label>`
 answers for one member, and the Team tab is that same round as a page: three columns that scroll as one.
 
 **Joining and leaving.** `/team join <label>` names this session; a bare join draws the first free
@@ -95,10 +94,7 @@ is the lead's at all — on a `person` board only a keyboard spends it. Each tur
 MODE]` block of four lines: the **standing**, **OWED** (what the seat alone can finish), **DECIDE** (each
 card parked on a person), and **MORE**.
 
-**The commands.** `/board` prints the board as a screen — one heading per lane in the order the page reads them, a count beside it, then one row per card: its number, who holds it, what it owes, and the title in whatever the row has left, clipped rather than wrapped, because a wrapped row starts at column zero and reads as the next card. A fold at twelve rows counts what it left and names `/board open`, which draws the board whole. `board read` is unchanged — the report a model reads, every card in full — and the screen is that same scan with the same filters, so the two cannot disagree about which cards exist. `/board open`
-serves its page while `/board close` ends it; `/board sign <id>` writes the one signature the card
-owes — its contract in `plan`, its spot-check everywhere else; `hold <id> --why` parks a card no
-session may lift. A word refuses a flag it does not declare, and a word another door owns is answered with that door — `/board lead` with `/lead take`, `/board land` with `card land <id>`, `/board team` with `/team`; a retired flag is simply not there.
+**The commands.** `/board` prints the board as a screen — a lane heading with its count, then a row per card: number, holder, owed, and a title clipped into what is left; a fold at twelve names `/board open` for the rest. `board read` is unchanged — the report a model reads — and `/board open` serves its page while `/board close` ends it; `/board sign <id>` writes the one signature the card owes — its contract in `plan`, its spot-check everywhere else; `hold <id> --why` parks a card no session may lift. A word refuses a flag it does not declare, and a word another door owns is answered with that door — `/board lead` with `/lead take`, `/board land` with `card land <id>`, `/board team` with `/team`; a retired flag is simply not there.
 
 **Who signs.** A signature is the pen's judgement, and the pen has two hands: the keyboard, always, and —
 where `board.authority` is `lead` — the seat (`/board sign <id>`, or `card sign <id>`). The `card` tool **presents**
