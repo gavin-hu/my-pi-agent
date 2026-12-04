@@ -29,7 +29,7 @@ import {
 	refinePrompt,
 } from "./review-prompt.ts";
 import { PlanViewComponent, type PlanViewAction } from "./tui.ts";
-import type { PlanReviewResult, PlanReviewSession, PlanWebReview } from "./web.ts";
+import type { PlanReviewResult, PlanReviewSession, PlanStart, PlanWebReview } from "./web.ts";
 
 /** A choice from the review screen, with the refinement the screen carried, if any. */
 interface PlanReviewChoice {
@@ -184,9 +184,9 @@ export async function runBrowserReview(
 	options: BrowserReviewOptions,
 ): Promise<BrowserReviewRun> {
 	if (options.signal?.aborted) return { kind: "reviewed", result: { status: "cancelled" } };
-	let session: PlanReviewSession;
+	let started: PlanStart;
 	try {
-		session = await web.start(cwd, plan, {
+		started = await web.start(cwd, plan, {
 			canApprove: options.canApprove,
 			baseline: options.baseline,
 			signal: options.signal,
@@ -195,10 +195,12 @@ export async function runBrowserReview(
 			...(options.onOpenFailure === undefined ? {} : { onOpenFailure: options.onOpenFailure }),
 		});
 	} catch (error) {
-		// The seam throws where it once answered `undefined`, so a refusal is one reason rather than
-		// a silence — whether `serve` refused the prefix or a deferred import failed to land.
+		// Only a loader failure reaches here: the lazy seam's import is a throw by nature, and a
+		// failure is not a refusal — `serve` refusing the prefix answers the arm below instead.
 		return { kind: "refused", reason: messageOf(error) };
 	}
+	if (started.kind === "refused") return { kind: "refused", reason: started.reason };
+	const session = started.session;
 	options.onOpened?.(session);
 	try {
 		return { kind: "reviewed", result: await session.done };

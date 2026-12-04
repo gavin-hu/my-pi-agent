@@ -32,11 +32,14 @@ function fakeWeb() {
 			started.push(candidate);
 			starts.push(options ?? {});
 			return {
-				url: "http://127.0.0.1:1234/?token=tok",
-				port: 1234,
-				path: candidate.path,
-				done: Promise.resolve({ status: "cancelled" } as PlanReviewResult),
-				close: async () => {},
+				kind: "open",
+				session: {
+					url: "http://127.0.0.1:1234/?token=tok",
+					port: 1234,
+					path: candidate.path,
+					done: Promise.resolve({ status: "cancelled" } as PlanReviewResult),
+					close: async () => {},
+				},
 			};
 		},
 		current: () => undefined,

@@ -9,6 +9,9 @@
  *
  * The synchronous reads (`current`, `shareState`) answer `undefined` until the
  * module is loaded, which is the truth: no review can be open before a load.
+ *
+ * `start` forwards the answer unchanged — a `refused` arm is the loaded module's reason, and a
+ * load that throws is still a throw, so this proxy neither swallows nor renames either one.
  */
 
 import { lazy } from "../../lib/core/lazy.ts";
