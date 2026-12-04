@@ -365,8 +365,8 @@ nothing else, so it is the suite that proves the branch is the channel). A suite
 boundary instead of a module imports the extension's default export, the names it needs from
 `lib/`, and the kernel, and nothing else from the extension, so a red names a behaviour rather
 than an internal function: `extensions/goal/replay.test.ts` and `extensions/todo/replay.test.ts`
-are the two. `job` is next, and it is where a clock and a child join the kernel — each with the
-extension that reaches one, never before. A session also takes a `cwd`, because a start path
+are the two. `job` is next, and it is where a clock and a child are doubled — at its own port in
+`fixtures/`, never in the kernel. A session also takes a `cwd`, because a start path
 reads config: a suite that leaves it alone reads this repository's own `bytefly.json` and
 tests the developer rather than the code.
 
@@ -377,6 +377,14 @@ same rows. That asymmetry is the assertion worth having: acting on a session tha
 refused, and the end of a session is not the loss of its record. Two consumers prove it is the
 kernel's contract rather than one hook's — `goal` and `todo` both register `session_shutdown`,
 and both funnel suites assert the shape.
+
+The kernel gets no clock, no child and no socket, and that is a decision rather than a gap: a tier
+holds what only the *host* gives a suite — a branch, an event, a mode — because that is the part no
+extension can fake for itself. An extension's time, child process and HTTP are doubled at *its* port
+in `test/helpers/fixtures/`: `job`'s runtime is `fixtures/job-runtime.ts`, over the
+`extensions/job/waiters.ts` seam, and the kernel imports neither. So `test/kernel/clock.ts` is
+recorded here as **not built** — it would have no importer — and the sketch that drew one file for
+each of clock, spawn and http stops at this paragraph (#1238).
 
 ## Determinism and seams
 
