@@ -48,6 +48,15 @@ export interface ViewTeammate {
 	/** Whether it is listening for mail; absent means its record does not say so. */
 	listening?: boolean;
 	/**
+	 * How many of its asks have sat past the bound, and the oldest one's age, when it has any.
+	 *
+	 * Absent rather than zero: a card drawing `0 overdue` would say the session is caught up, which
+	 * the roster never claims — a record that says nothing about its asks is not a promise either way.
+	 * The age is carried beside the count because the column has room for the count and not for the
+	 * age, and both are what the terminal prints, so the two surfaces read one fact (#1221).
+	 */
+	overdue?: { count: number; age: string };
+	/**
 	 * Whether the bus says it is inside a turn right now; absent when it is not.
 	 *
 	 * A stamp is believed only beside a fresh heartbeat: a process that died mid-run left
@@ -112,6 +121,7 @@ export function teammatesOf(
 				...(seatId !== undefined && session.id === seatId ? { lead: true as const } : {}),
 				seen: session.lastSeen,
 				mail: session.mail,
+				...(session.overdue === undefined ? {} : { overdue: session.overdue }),
 				...(session.refused === undefined ? {} : { refused: session.refused }),
 				// A record that does not say is not a promise either way, so the fact is left out
 				// rather than drawn as "not listening".
@@ -135,6 +145,17 @@ export function refusedSuffix(names: readonly string[] | undefined): string {
 }
 
 /**
+ * The overdue pair in a signature, or nothing when the row carries none.
+ *
+ * The count and the age are both signed: a chip whose title names the age goes stale on a repaint
+ * that saw only the count change, and the age moves at a unit boundary rather than every second, so
+ * signing it costs a frame an hour instead of one per tick.
+ */
+function overdueSuffix(overdue: { count: number; age: string } | undefined): string {
+	return overdue === undefined ? "" : `:${overdue.count}:${overdue.age}`;
+}
+
+/**
  * What a frame must know about the roster; `seen` is left out on purpose.
  *
  * A turn's start is signed and its age is not: the start is fixed for the length of the turn, so a
@@ -148,7 +169,7 @@ export function rosterSignature(teammates: readonly ViewTeammate[] | undefined):
 		teammates
 			.map(
 				(teammate) =>
-					`${teammate.id}:${teammate.label}:${teammate.name}:${teammate.state}:${teammate.mail}:${teammate.listening}:${String(teammate.working)}:${teammate.turnAt ?? ""}:${String(teammate.lead)}${refusedSuffix(teammate.refused)}`,
+					`${teammate.id}:${teammate.label}:${teammate.name}:${teammate.state}:${teammate.mail}:${teammate.listening}:${String(teammate.working)}:${teammate.turnAt ?? ""}:${String(teammate.lead)}${overdueSuffix(teammate.overdue)}${refusedSuffix(teammate.refused)}`,
 			)
 			.join(",")
 	);

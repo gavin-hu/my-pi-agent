@@ -172,6 +172,13 @@ const fleetTemplate = String.raw`(function () {
       refused.title = unreadableText(agent.refused);
       chips.appendChild(refused);
     }
+    // How far behind the session is, in the word the terminal prints: the count is what the column
+    // is scanned for, and the age — which the chip row has no width for — is the title.
+    if (agent.overdue !== undefined && agent.overdue.count > 0) {
+      var overdue = el("span", N.agentMail, agent.overdue.count + " overdue");
+      overdue.title = plural(agent.overdue.count, "ask") + " past the bound \u00b7 oldest " + agent.overdue.age;
+      chips.appendChild(overdue);
+    }
     // The lead's own card says how much of the queue is its work, so the scan that starts
     // top-left lands on the reason to look right.
     if (agent.lead && needs > 0) chips.appendChild(chipNode({ label: needs + " needs you", tone: "accent" }));
@@ -285,7 +292,8 @@ const fleetTemplate = String.raw`(function () {
       }
       return [
         agent.label, agent.name, agent.state, agent.turnAt ?? (agent.working ? 1 : 0), agent.lead ? 1 : 0,
-        agent.mail, agent.listening, ids.join("+")
+        agent.mail, agent.listening, agent.overdue === undefined ? "" : agent.overdue.count + ":" + agent.overdue.age,
+        ids.join("+")
       ].join(",");
     }
     for (var i = 0; i < agents.length; i++) sig.push(row(agents[i]));
