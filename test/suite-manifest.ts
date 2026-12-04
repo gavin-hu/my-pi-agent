@@ -116,6 +116,7 @@ export const EXTENSION_SUITES: Record<string, readonly string[]> = {
 		"domain/shelved",
 		"domain/signature",
 		"domain/signs",
+		"domain/plan-text-sign",
 		"domain/skipped",
 		"domain/stale-rule",
 		"domain/standings-legacy",
