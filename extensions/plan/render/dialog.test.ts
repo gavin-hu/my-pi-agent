@@ -1,17 +1,20 @@
 import { describe, expect, test } from "bun:test";
+import { reviewModel } from "../review/model.ts";
 import {
 	parsePlanReviewOption,
 	planReviewDigest,
 	planReviewOptions,
 	planReviewQuestion,
 	refinePrompt,
-} from "./review-prompt.ts";
+} from "./dialog.ts";
 
 const PLAN = ["# Test plan", "", "## Steps", "1. One", "2. Two", "3. Three", "4. Four"].join("\n");
+/** The digest is a projection of the model, so the cases build the model the review would. */
+const MODEL = reviewModel({ content: PLAN });
 
 describe("planReviewDigest", () => {
 	test("renders the English digest from the plan's title and first steps", () => {
-		const digest = planReviewDigest(PLAN, "en", true);
+		const digest = planReviewDigest(MODEL, "en", true);
 		expect(digest).toContain("Plan: Test plan (4 steps)");
 		expect(digest).toContain("1. One");
 		expect(digest).toContain("2. Two");
@@ -24,7 +27,7 @@ describe("planReviewDigest", () => {
 	});
 
 	test("renders the Chinese digest", () => {
-		const digest = planReviewDigest(PLAN, "zh", true);
+		const digest = planReviewDigest(MODEL, "zh", true);
 		expect(digest).toContain("计划：Test plan（4 步）");
 		expect(digest).toContain("… 还有 1 步");
 		expect(digest).toContain("Plan 模式开启，写入已关闭。");
@@ -32,7 +35,7 @@ describe("planReviewDigest", () => {
 	});
 
 	test("drops the attachment line when no file was sent", () => {
-		const digest = planReviewDigest(PLAN, "en", false);
+		const digest = planReviewDigest(MODEL, "en", false);
 		expect(digest).not.toContain("The plan is above.");
 		expect(digest).toContain("Plan mode is on");
 	});

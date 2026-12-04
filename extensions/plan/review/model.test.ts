@@ -1,0 +1,98 @@
+/**
+ * One plan's review facts, read once.
+ *
+ * These cases are the model's whole promise: the sections and their change marks, the gaps, the
+ * promise bands, the title and the counts all come from the file, the display text and the
+ * baseline; nothing here knows a width or a theme, which is what lets one model serve the screen,
+ * the dialog and (in #1301) the page.
+ */
+
+import { describe, expect, test } from "bun:test";
+import { sectionDigests } from "../doc/digest.ts";
+import { composeSchemaTwo } from "../plan-compose.ts";
+import { reviewModel } from "./model.ts";
+
+const BODY = [
+	"# The review model",
+	"",
+	"## Outcome",
+	"The review reads one model.",
+	"",
+	"## Context",
+	"Why one reading is worth it.",
+	"",
+	"## Approach",
+	"1. Read the file",
+	"2. Draw the model",
+	"",
+	"## Verification",
+	"- The gate passes — run: `bun test extensions/plan/`",
+	"",
+	"## Not doing",
+	"- Nothing else",
+].join("\n");
+
+/** A stored plan's content: the body plus the ledger `write` would put on it. */
+function plan(body: string): string {
+	const composed = composeSchemaTwo({ content: body, given: [] });
+	if (!composed.ok) throw new Error(composed.message);
+	return composed.text;
+}
+
+describe("reviewModel", () => {
+	test("names the title, the sections and the counts from the file", () => {
+		const model = reviewModel({ content: plan(BODY) });
+		expect(model.title).toBe("The review model");
+		expect(model.sections.map((section) => section.title)).toEqual([
+			"The review model",
+			"Outcome",
+			"Context",
+			"Approach",
+			"Verification",
+			"Not doing",
+		]);
+		expect(model.counts).toEqual({ steps: 2, done: 0, comments: 0 });
+		expect(model.steps.map((step) => step.content)).toEqual(["Read the file", "Draw the model"]);
+		expect(model.empty).toBe(false);
+	});
+
+	test("names the gaps the document leaves and the promise bands it holds", () => {
+		const model = reviewModel({ content: plan(BODY) });
+		expect(model.gaps.map((row) => row.text)).toContain("no `## Design`: the shape is only visible in the steps");
+		expect(model.promise).toContainEqual({ kind: "outcome", text: "The review reads one model." });
+		expect(model.promise).toContainEqual({ kind: "check", text: "The gate passes", index: 0 });
+	});
+
+	test("marks a section only when the baseline it is compared against says it moved", () => {
+		const content = plan(BODY);
+		const unchanged = reviewModel({ content, baseline: sectionDigests(content) });
+		expect(unchanged.sections.every((section) => !section.changed)).toBe(true);
+
+		const revised = plan(BODY.replace("The review reads one model.", "The review reads one document."));
+		const changed = reviewModel({ content: revised, baseline: sectionDigests(content) });
+		expect(changed.sections.find((section) => section.title === "Outcome")?.changed).toBe(true);
+		expect(changed.sections.find((section) => section.title === "Context")?.changed).toBe(false);
+	});
+
+	test("draws the display body when one is given, and still signs the file's words", () => {
+		const content = plan(BODY.replace("1. Read the file", "1. [ ] Read the file"));
+		const display = plan(BODY.replace("1. Read the file", "1. [x] Read the file"));
+		const model = reviewModel({ content, display });
+		expect(model.body).toBe(display);
+		expect(model.body).toContain("[x] Read the file");
+		expect(model.counts.steps).toBe(2);
+	});
+
+	test("is empty when the plan has no body to draw", () => {
+		const model = reviewModel({ content: "" });
+		expect(model.empty).toBe(true);
+		expect(model.sections).toEqual([]);
+		expect(model.gaps).toEqual([]);
+	});
+
+	test("carries the approval it is handed, and nothing when it is handed none", () => {
+		const approval = { steps: 2, setsGoal: true };
+		expect(reviewModel({ content: plan(BODY), approval }).approval).toEqual(approval);
+		expect(reviewModel({ content: plan(BODY) }).approval).toBeUndefined();
+	});
+});
