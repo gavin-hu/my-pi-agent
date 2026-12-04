@@ -30,7 +30,8 @@ import type { SettingsSurface } from "./settings-runtime.ts";
 import type { PanelModel, PanelRow, PanelSection, SkillInfo } from "./types.ts";
 import { applyEditKey, type EditingState } from "./tui/editing.ts";
 import { entriesOf, entryKey, isSelectable, type PanelEntry } from "./tui/entries.ts";
-import { BODY_START, detailRows, groupLine, headerLine, panelFrame, tabsLine } from "./tui/frame.ts";
+import { detailRows, groupLine, headerLine, panelFrame, tabRanges, tabsLine } from "./tui/frame.ts";
+import { hitTest } from "./tui/hit.ts";
 import { hintRow, keyFor } from "./tui/keys.ts";
 import { resourceRow, verdictColumn } from "./tui/list-view.ts";
 import { clampSelection, moveRows, navigateEntries, retainFocus } from "./tui/nav.ts";
@@ -105,10 +106,14 @@ export class PanelComponent implements Component {
 	private filter: PanelFilter = NO_FILTER;
 	/** The filter editor, while `/` is open. */
 	private filterEditing: EditingState | undefined;
+	/** The filter that was applied when `/` was pressed, so `Esc` can put it back. */
+	private filterBefore: PanelFilter | undefined;
 	/** Whether the key table has taken the focused-row block. */
 	private helpOpen = false;
 	/** Whether the last render kept the project note; the click mapping needs it. */
 	private noteShown = false;
+	/** The width the last render was drawn at, so a click can be read against it. */
+	private width = 0;
 	/** The label column the last Settings render used, in columns. */
 	private labelColumn = 0;
 	/** The Settings section's editor and JSON-pane state. */
@@ -329,8 +334,13 @@ export class PanelComponent implements Component {
 		this.options.requestRender();
 	}
 
-	/** Open the filter editor, seeded with what is already applied. */
+	/**
+	 * Open the filter editor, seeded with what is already applied, and remember that
+	 * query: the editor writes its buffer through to the filter as it is typed, so `Esc`
+	 * has nothing to restore unless the query it started from is kept.
+	 */
 	private openFilter(): void {
+		this.filterBefore = this.filter;
 		this.filterEditing = { id: FILTER_EDIT_ID, buffer: this.filter.query, caret: this.filter.query.length };
 		this.options.requestRender();
 	}
@@ -346,12 +356,15 @@ export class PanelComponent implements Component {
 		const action = applyEditKey(data, editing, FILTER_MAX);
 		if (action.kind === "commit") {
 			this.filterEditing = undefined;
+			this.filterBefore = undefined;
 			this.options.requestRender();
 			return;
 		}
 		if (action.kind === "cancel") {
+			// `Esc` puts back the query `/` was pressed with; `Ctrl+U` is the key that clears.
 			this.filterEditing = undefined;
-			this.filter = { ...this.filter, query: "" };
+			if (this.filterBefore !== undefined) this.filter = this.filterBefore;
+			this.filterBefore = undefined;
 			this.options.requestRender();
 			return;
 		}
@@ -461,18 +474,49 @@ export class PanelComponent implements Component {
 		if (this.helpOpen) return undefined;
 		if ((event.type !== "click" && event.type !== "press") || event.button !== "left") return undefined;
 		const entries = this.activeEntries();
-		if (entries.length === 0) return undefined;
-		const line = event.y - (BODY_START + (this.noteShown ? 1 : 0));
-		const window = this.cursor.window(entries.length);
-		if (line < 0 || line >= window.end - window.start) return undefined;
-		const index = window.start + line;
-		if (!isSelectable(entries[index])) return undefined;
-		this.cursor.set(index, entries.length);
+		if (entries.length === 0 || this.width === 0) return undefined;
+		const section = this.section;
+		const hit = hitTest({
+			x: event.x,
+			y: event.y,
+			width: this.width,
+			noteShown: this.noteShown,
+			window: this.cursor.window(entries.length),
+			tabs: tabRanges(this.width, sectionCounts(this.source()), {
+				chips: chipsFor(this.source(), this.section, this.filterEditing),
+				scope: this.options.runtime.scope() === "global" ? "Global" : "Project",
+			}),
+		});
+		if (hit === undefined) return undefined;
+		if (hit.kind === "scope") {
+			this.switchScope();
+			return { handled: true };
+		}
+		if (hit.kind === "tab") {
+			if (hit.section !== this.section) {
+				this.section = hit.section;
+				this.helpOpen = false;
+				this.settingsSection.reset();
+				this.prime();
+				this.options.requestRender();
+			}
+			return { handled: true };
+		}
+		if (!isSelectable(entries[hit.index])) return undefined;
+		this.cursor.set(hit.index, entries.length);
+		this.options.requestRender();
+		// The box is the one cell of a row that carries a verb of its own; everywhere else
+		// a click only moves the focus.
+		if (hit.checkbox) {
+			if (section === "settings") this.settingsSection.changeSetting();
+			else this.toggle();
+		}
 		return { handled: true };
 	}
 
 	render(width: number): string[] {
 		const w = Math.max(1, width);
+		this.width = w;
 		const section = this.section;
 		const scope = this.options.runtime.scope();
 		const source = this.source();
