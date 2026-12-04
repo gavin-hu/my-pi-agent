@@ -19,6 +19,7 @@ import { MATCH_RANK_JS } from "../../../lib/board/card.ts";
 import { PEN_HAND_JS, SPEAKS_JS } from "../../../lib/board/sign.ts";
 import { HAND_WORDS_JS } from "../../../lib/board/contract.ts";
 import { REASON_FOR_JS } from "../domain/reason.ts";
+import { HELD_SENTENCE_JS } from "../domain/round-text.ts";
 import { DECISION_LABEL_JS, DECISION_RANK_JS, DECISION_TONE_JS, REASON_TONE_JS } from "../domain/tone.ts";
 import { LANES } from "../../../lib/board/lane.ts";
 import { TAB_TITLE_JS } from "../../../lib/page/atoms.ts";
@@ -78,10 +79,10 @@ export const SHIPPED_PERIODS: BoardPeriods = { changeMs: CHANGE_MS, ageTickMs: A
  * start.
  *
  * Eight rules cross the boundary as source — the count's wording, the tab title's
- * shape, what a `query` matches, why a card sits where it does, how an age reads, which
- * owners a round may state once, how that one line reads, and what a session is holding:
- * the browser has no import graph, and a second copy of any of them is exactly what this
- * bundle is not allowed to hold. The renderer's holes and the dialog's take them, and the
+ * shape, what a `query` matches, why a card sits where it does, what a blocked card waits on,
+ * how an age reads, which owners a round may state once, how that one line reads, and what a
+ * session is holding: the browser has no import graph, and a second copy of any of them is
+ * exactly what this bundle is not allowed to hold. The renderer's holes and the dialog's take them, and the
  * kit's runtime and inline renderer are spliced *inside* those two closures, which is what
  * `into` declares: those names belong to one fragment's scope, not to the page.
  */
@@ -111,6 +112,7 @@ export function boardFragments(periods: BoardPeriods = SHIPPED_PERIODS): Fragmen
 			into: { host: "render", at: "__SPEAKS__" },
 		},
 		{ name: "reason", provides: ["reasonFor"], source: REASON_FOR_JS, into: { host: "render", at: "__REASON__" } },
+		{ name: "held", provides: ["heldSentence"], source: HELD_SENTENCE_JS, into: { host: "render", at: "__HELD__" } },
 		{ name: "age", provides: ["formatAge"], source: FORMAT_AGE_JS, into: { host: "render", at: "__AGE__" } },
 		{ name: "ageWords", provides: ["ageWords"], source: AGE_WORDS_JS, into: { host: "render", at: "__AGE_WORDS__" } },
 	];
