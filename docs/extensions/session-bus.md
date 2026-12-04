@@ -4,12 +4,13 @@ Two sessions on one repository can block each other. The bus is the local channe
 that prevents it: each discovers the other, exchanges messages, claims paths before
 editing — and the board refuses a write outside the card's `paths` in `execute`.
 
-<img src="../../assets/screens/session.png" alt="The /sessions Inbox tab: one unread ask from integrator with its paths and age under the row, and the footer's keys — x discard, m reply, Enter open" width="1840" height="476">
+<img src="../../assets/screens/session.png" alt="The /sessions board: one list in three sections — Mail with unread ask from integrator, Here with billing-core's two claims and integrator not listening, Unheld with a handoff no record owns — and the footer's keys: x discard, Enter reply, w watch off" width="1840" height="766">
 
 - **Local and pull-based.** Files under the agent directory — no service, no network.
 - **The tool is not a member.** The bus is the transport under `/team` and the board: the `session` tool reads, sends, and reports, and it is never handed the bus's `register` or `unregister`, so no tool call joins a session. Joining is explicit — the board opens empty, and only `/team join` puts a session on it: `send` and the rest refuse a session that has not been through it.
 - **Listening is a mode**: mail reported at the next turn, or — with `wake` — one raised turn when
-  idle. `w` on the board cycles off, on, and wake; `/team join` wakes a session as it joins it.
+  idle. `w` on the board switches listening off and on; `wake` is what a `/team join` asks for, and
+  the chip reads `you: watch wake` for a session that has it.
 - **Waiting mail**: a listening session's turn starts with the count until a `read` marks it told.
 - **Claims are all-or-nothing per batch**, on a file or a directory prefix, and they expire with the session (`card advance <id>` asks again with what was free, so a card can enter `execute` holding some of its paths).
 
@@ -22,12 +23,12 @@ editing — and the board refuses a write outside the card's `paths` in `execute
 | Message one session | `session send to billing-web text "the API route is free"` |
 | Broadcast an event | `session send to "*" kind "event" text "…"` |
 | Read your mail | `session read` — one bounded page, marked told; every file stays, and the tail names the `after` that continues it; an `after` the inbox cannot use continues your own last page and says so |
-| Clear one message | the board's Inbox or Store tab: `x` on the row, after a y/N; `X` clears the Store tab whole |
-| Answer an ask | `m` on the ask's row — one line, sent back as a reply the asker reads at its next turn |
+| Clear one message | `x` on its row, after a y/N — in your mail, or in `Unheld` where no record can read it again |
+| Answer an ask | `Enter` on the ask's row — one line, sent back as a reply the asker reads at its next turn |
 | Lock the files a card names | `card advance <id>` — the card's `paths` are claimed as it enters, and released as it leaves: by the move, by the landing that closes it, and at the holder's next turn when a peer landed it |
-| Release a claim | `x` on the board, under your own row |
-| Be woken by mail | `/team join` asks for it; `w` on the board sets how mail reaches you |
-| Choose the listen mode | `w`, on the board — off, on, then wake; it never joins you |
+| Release a claim | `x` on the claim's row, under your own session |
+| Be woken by mail | `/team join` asks for it; `w` on the board switches listening off and on |
+| Choose the listen mode | `w`, on the board — off and on; `wake` is `/team join`'s question, and it never joins you |
 
 ## Try it
 
@@ -35,16 +36,11 @@ editing — and the board refuses a write outside the card's `paths` in `execute
 /sessions
 ```
 
-The board lists every session with its word — `working` inside a turn, `gone`, `not listening` — beside the mail it is owed and the answers it owes, plus your own identity; the summary's unread is this session's own mail, the number the Inbox tab draws, and a pane prints the record's facts, claims included.
-`Tab` cycles Sessions, Inbox, Store, and Claims, `Enter` opens the focused row, `w` toggles
-listening (the chip reads `you: watch …` on every scope), and `x` removes what is under the cursor —
-a claim you hold, or a message — after a confirmation. It joins nothing by itself.
+The board is one list in three sections, in the order a reader asks: `Mail` is what is waiting on you, `Here` is every session with its word — `working` inside a turn, `gone`, `not listening` — and its own claims under it, and `Unheld` is mail whose recipient's record is gone, so nothing can read it again. The summary counts the bus once, this session's unread included; opening a row prints the record's facts, and opening an ask is how you answer it.
 
-The board is the bus's whole door, and `/sessions` takes no argument. `x` releases a claim, discards
-a message from this inbox, or clears one no record holds — the copy another session still has is
-refused, with its holder named — and on a session whose process is gone it removes the record. `X`
-clears the Store tab in one ask, any copy a live session kept said back. Neither key touches a live
-session's row, and the board opens even when a step was skipped, saying which: `no host identity`.
+`Enter` is the row's own door — a pane for a session or a message, one line for an ask — `x` ends the row under the cursor (your claim, a message, a gone record) after a y/N, `w` switches listening, and `Esc` closes. It joins nothing by itself.
+
+The board is the bus's whole door, and `/sessions` takes no argument. `x` releases a claim you hold, discards a message from this inbox, or clears one no record holds — the copy another session still has is refused, with its holder named. Neither key touches a live session's row, and the board opens even when a step was skipped, saying which: `no host identity`.
 
 ## Reference
 
@@ -77,11 +73,11 @@ The next turn opens with one line from [`pending`](./pending.md) — `session-bu
 messages — session read` — and a handoff carries its own head, because that is work; a file this build
 cannot parse is named rather than counted, and its TTL is the only thing that ends it. Mail whose
 recipient's record was pruned has no row to hang a number on: `session status` names it under
-`Unaccounted (N)`, and the board's Store tab rows it beside the records nothing owns any more, `x` to
-end one or `X` to end the tab — needing no membership: a copy no record holds has no reader, so no
-peer's mail is taken. A heartbeat ends expired mail in the ones no record holds, and a stopped inbox
-is swept once its record ages out, each file still ending at its own TTL. None of that is a `session`
-action: a message is evidence, and the store refuses another session's mail.
+`Unaccounted (N)`, and the board rows it under `Unheld`, `x` to end one — needing no membership: a
+copy no record holds has no reader, so no peer's mail is taken. A heartbeat ends expired mail in the
+ones no record holds, and a stopped inbox is swept once its record ages out, each file still ending
+at its own TTL. None of that is a `session` action: a message is evidence, and the store refuses
+another session's mail.
 
 **Addresses.** A record's label is the bus's own word for a session: the name a team door put on it (`/team
 join`), else the **tail of its id**, which cannot be forgotten, guessed or shared. No register, command or tool
