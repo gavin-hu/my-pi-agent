@@ -56,6 +56,7 @@ export const EXTENSION_SUITES: Record<string, readonly string[]> = {
 		"panel/skills",
 		"panel/update",
 		"panel/views",
+		"panel/writes",
 		"picker/override",
 		"picker/pending",
 		"picker/picker",
