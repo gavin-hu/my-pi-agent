@@ -40,6 +40,15 @@ A request after `/skill:board-triage` is the scope: a lane (`backlog`), a path o
 board. `card({ action: "show", id: "24" })` is the per-card read; use it for the
 first-wave and duplicate candidates, not for every row.
 
+Every call this skill names is one of the tools' own verbs — `board`: `read`, `state`, `add`,
+`archive`; `card`: `show`, `edit`, `take`, `release`, `advance`, `park`, `resume`, `note`,
+`contract`, `present`, `sign`, `hand`, `archive`, `drop`, `land`. A card changes lane only
+through `card advance <id>` — to `execute` once its contract is approved, to `done` once its
+work is spot-checked — or `card park <id> why: "<question>"`, which `card resume <id>`
+answers. A card's `lane` is something to read, never an argument: `lane`, `blocker` and
+`blockedBy` are not fields any verb takes, and a refused call is the signal to read the tool's
+description rather than invent one.
+
 ## 1. Classify
 
 Read a card in two layers, fields first: `lane`, `owner`, `priority`, `type`, `dependsOn` and
@@ -95,10 +104,10 @@ The reply is a table and a first wave, not a plan file:
 | card | why | action | wave |
 |---|---|---|---|
 | #12 | in `execute`, awaiting its review; holds one of five | leave it; the lead owes the sign | — |
-| #24 | contract complete, unapproved, in the pool | `card take`; a person signs, then `card move` to execute | W1 |
+| #24 | contract complete, unapproved, in the pool | `card take`; a person signs it at `card present`, then `card advance` | W1 |
 | #31 | the same root cause as #24, one file | `card note` #24, `card drop` #31 | now |
 | #40 | refactor moves the lines #44 fixes | execute first, then #44 | W0 |
-| #52 | needs a naming decision | leave for the user, or `blocked` if held | — |
+| #52 | needs a naming decision | leave it for the user; `card park` with the question as `why` if queued | — |
 
 Then:
 
@@ -106,17 +115,20 @@ Then:
   likely name — and the head row this session takes, since `perOwner` is 1 by default; the rest
   wait for their own slot, or for the team;
 - the cards left out and why: in flight, duplicates, stale, decisions, later waves;
-- the exact writes proposed — `card note`, `card drop`, `card edit` (with `dependsOn`), `card take` — one line each;
+- the exact writes proposed — `card note`, `card drop`, `card edit` (with `dependsOn`), `card take`,
+  `card park` (the question as `why`), `card resume`, `card archive` — one line each;
 - one sentence saying nothing has been written.
 
 ## 4. Hand off
 
-The triage is read-only. When the user picks a row, leave this skill and apply the chosen
-actions with `board` and `card`, one at a time, reporting each result. Re-read the card before a write
-that the report may have made stale. Contract and approval stay the board's gates: this
-skill never signs, never moves a card to `execute`, and never closes one. The signature is a
-person's — `card present` then `/board sign <id>` — on a card the signer does not hold, so a row that
-needs one names who owes it instead of folding it into this session's sequence.
+The triage is read-only. When the user picks a row, stop applying this skill and use `board`
+and `card` one call at a time, reporting each result; re-read a card before a write the report
+may have made stale. `card take` puts it in `plan`, `card advance` in `execute` or `done`,
+`card park` out of the lane with its `why`, and `card resume` brings it back. Contract and
+approval stay the board's gates: this skill never signs, never advances a card, and never
+closes one. The signature is a person's — `card present`, then `/board sign <id>` at a
+keyboard — on a card the signer does not hold, so a row that needs one names who owes it
+instead of folding it into this session's sequence.
 
 ## Quality gate
 
@@ -128,7 +140,8 @@ needs one names who owes it instead of folding it into this session's sequence.
   stated.
 - A refactor is one card and sits before the cards whose lines it moves.
 - Decision cards are named, with the reason they cannot be `blocked` while unowned.
-- No card was written, taken, moved, or dropped by the skill.
+- Every `card` call proposed is a real verb, naming only the fields that verb reads.
+- No card was written, taken, advanced, or dropped by the skill.
 - The report says which limits it read, `board.wip` by its numbers, and what it did not read.
 
 ## Stop conditions
