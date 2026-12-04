@@ -15,7 +15,7 @@ import { GLYPHS } from "../../lib/tui/glyphs.ts";
 import { fakeTheme } from "../../test/helpers/fakes.ts";
 import { planReview, renderReview, scrollRow } from "../../test/helpers/plan-view.ts";
 import { formatFeedback } from "./feedback.ts";
-import { taskMarker } from "./plan-text.ts";
+import { taskMarker } from "./doc/digest.ts";
 import { textExit } from "./tools/exit.ts";
 
 /** A plan before and after a refinement touched both of its sections. */

@@ -6,8 +6,8 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import { blockAt, codeBody, contentBlockAt, fenceInfo, planBlocks, type PlanBlockKind } from "./blocks.ts";
-import { sameSections, sanitizePlanText, sectionDigests } from "./plan-text.ts";
+import { blockAt, codeBody, contentBlockAt, fenceInfo, planBlocks, type PlanBlockKind } from "../blocks.ts";
+import { sameSections, sanitizePlanText, sectionDigests } from "./digest.ts";
 
 describe("plan text — sanitizing and review comparison", () => {
 	test("strips control characters but keeps newlines", () => {

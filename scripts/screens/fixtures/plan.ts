@@ -12,8 +12,8 @@
  */
 
 import { renderLedger } from "../../../extensions/plan/ledger.ts";
-import { sectionDigests } from "../../../extensions/plan/plan-text.ts";
-import type { StoredPlan } from "../../../extensions/plan/plans.ts";
+import { sectionDigests } from "../../../extensions/plan/doc/digest.ts";
+import { StoredPlan } from "../../../extensions/plan/plans.ts";
 import { signatureMap } from "../../../extensions/plan/signature.ts";
 
 /** The plan the review screen shows; its `## Approach` section changed on this review. */

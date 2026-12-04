@@ -18,7 +18,7 @@ import { join } from "node:path";
 import { useEnv } from "../../test/helpers/env.ts";
 import { makePlanPi, planCtx, planEnter, planExec } from "../../test/helpers/fixtures/plan.ts";
 import { callTool } from "../../test/helpers/tools.ts";
-import { readPlanDocument } from "./document.ts";
+import { readPlanDocument } from "./doc/projections.ts";
 import { readLedger } from "./ledger.ts";
 import { createPlanPolicy } from "./policy.ts";
 import { RECORD_VERSION } from "./record.ts";

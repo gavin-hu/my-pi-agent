@@ -17,7 +17,7 @@
 
 import { createHash } from "node:crypto";
 import { stripFeedback } from "./feedback.ts";
-import { extractSections, FENCE, type PlanSection, sectionKeys } from "./headings.ts";
+import { FENCE, type PlanSection, sectionKeys, scanDoc } from "./doc/scan.ts";
 import { DIGEST_LENGTH } from "./ledger.ts";
 
 /** A step's completion marker, written by a build that ticked steps in the text. */
@@ -73,7 +73,7 @@ export function sectionSignature(section: PlanSection): string {
 
 /** The sections of a plan body, in document order. */
 export function sectionsOf(body: string): PlanSection[] {
-	return extractSections(body);
+	return scanDoc(body).sections;
 }
 
 /**

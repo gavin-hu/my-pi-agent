@@ -16,8 +16,8 @@
 import { basename } from "node:path";
 import { planBlocks } from "../../extensions/plan/blocks.ts";
 import { formatFeedback, stripFeedback, type PlanAnnotation } from "../../extensions/plan/feedback.ts";
-import { planDigest } from "../../extensions/plan/plan-text.ts";
-import type { PlanStore, StoredPlan } from "../../extensions/plan/plans.ts";
+import { planDigest } from "../../extensions/plan/doc/digest.ts";
+import { PlanStore, StoredPlan } from "../../extensions/plan/plans.ts";
 
 /** The comment a `--post` capture writes, so the frame names what it shows. */
 export const POST_COMMENT = "Posted from this link.";

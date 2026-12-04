@@ -20,7 +20,7 @@ import {
 import { tmpdir } from "node:os";
 import { basename, join } from "node:path";
 import { planTitle, slugify, stamp } from "./plans.ts";
-import { MAX_STEP_LENGTH } from "./steps.ts";
+import { MAX_STEP_LENGTH } from "./doc/projections.ts";
 import { useEnv } from "../../test/helpers/env.ts";
 import { fixedPlanDate, planAgentRoot, planStoreFor, planTempRoot } from "../../test/helpers/fixtures/plan.ts";
 import { symlinkTest } from "../../test/helpers/platform.ts";

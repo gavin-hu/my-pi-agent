@@ -13,9 +13,8 @@ import { basename, join } from "node:path";
 import { callTool } from "../../../test/helpers/tools.ts";
 import { planCtx } from "../../../test/helpers/fixtures/plan.ts";
 import { shortenPath } from "../../../lib/core/text.ts";
-import { readPlanDocument } from "../document.ts";
+import { readPlanDocument, MAX_STEPS } from "../doc/projections.ts";
 import { composeSchemaTwo } from "../plan-compose.ts";
-import { MAX_STEPS } from "../steps.ts";
 import {
 	planAgentScope,
 	planStepsFixture,

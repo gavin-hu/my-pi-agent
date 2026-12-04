@@ -8,7 +8,7 @@ import {
 	planRuntimeSetup as setup,
 	stateEntry,
 } from "../../test/helpers/fixtures/plan.ts";
-import { changedSections, sectionDigests } from "./plan-text.ts";
+import { changedSections, sectionDigests } from "./doc/digest.ts";
 import { createPlanPolicy } from "./policy.ts";
 import { BASELINE_TYPE, createPlanRuntime, PLAN_TOOL, STATE_TYPE } from "./runtime.ts";
 

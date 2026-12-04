@@ -9,7 +9,7 @@
 
 import { describe, expect, test } from "bun:test";
 import { MAX_TODOS, type TodoItem } from "../../lib/todo/item.ts";
-import { MAX_STEP_LENGTH } from "./steps.ts";
+import { MAX_STEP_LENGTH } from "./doc/projections.ts";
 import { mergeTodos, mirrorStepStatuses } from "./todos.ts";
 
 /** The plan every mirror case reads against; an unprovenanced row never consults it. */

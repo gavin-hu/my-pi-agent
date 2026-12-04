@@ -19,12 +19,19 @@ import {
 	readFeedback,
 	type PlanAnnotation,
 } from "./feedback.ts";
-import { planBody, sanitizePlanText } from "./plan-text.ts";
-import { blockChangeMarks, changedSections, pageRevision, type SectionDigest } from "./plan-text.ts";
+import {
+	planBody,
+	sanitizePlanText,
+	blockChangeMarks,
+	changedSections,
+	pageRevision,
+	type SectionDigest,
+} from "./doc/digest.ts";
 import { bands, type BandLine, type PlanComment } from "./record.ts";
-import { gapBands, readPlanDocument } from "./document.ts";
-import { extractPlanSteps } from "./steps.ts";
+import { readPlanDocument, extractPlanSteps } from "./doc/projections.ts";
+import { gapBands } from "./doc/contract.ts";
 import { planTitle } from "./plans.ts";
+
 import type { ReviewCaller, ReviewRole } from "./types.ts";
 import type { ShareState } from "./web-share.ts";
 
