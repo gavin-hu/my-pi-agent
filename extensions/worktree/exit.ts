@@ -28,6 +28,8 @@ import { worktreeLabel } from "./status.ts";
 export interface ExitOptions {
 	remove?: boolean;
 	keepBranch?: boolean;
+	/** Remove even though uncommitted files would be lost, which is the one thing removal destroys. */
+	force?: boolean;
 }
 
 /** What a branch holds relative to the branch a merge would land on. */
@@ -132,9 +134,24 @@ export async function exitWorktree(
 
 	let remove: boolean;
 	let keepBranch = options.keepBranch ?? false;
+	// A caller's `remove` is "take it away if nothing is lost": commits stay in the branch, which is
+	// kept whenever it holds any, but uncommitted and untracked files exist nowhere else. So
+	// discarding them needs `force`, or the standing rule a person wrote in config — one tool call
+	// is not a person agreeing to lose them. A status that could not be read counts as work hidden,
+	// because the count that would have cleared it never came back. A person who answers the prompt
+	// is the other case: they were told what removal deletes, so their answer stands.
+	const discard = options.force === true || config.onExit === "remove";
+	const losesWork = dirty === undefined || dirty.length > 0;
+	let keepBecause = "";
 
 	if (options.remove === true) {
-		remove = true;
+		remove = discard || !losesWork;
+		if (!remove) {
+			keepBecause =
+				dirty === undefined
+					? "its status could not be read, so removal could discard the changes it hides"
+					: `it has ${dirty.length} uncommitted file(s), which removal would discard`;
+		}
 	} else if (options.remove === false) {
 		remove = false;
 	} else if (config.onExit === "remove") {
@@ -162,6 +179,9 @@ export async function exitWorktree(
 	} else {
 		remove = false;
 	}
+
+	// A caller's `remove` is "take it away if nothing is lost", and the gate at the top of the
+	// chain is where that was decided; the rest of the chain is a person's own answer.
 
 	if (state.lockReason) await unlockWorktree(pi, state.repoRoot, state.path);
 
@@ -198,7 +218,10 @@ export async function exitWorktree(
 		} else {
 			removed = true;
 			removeRecord(registryFile, state.path);
-			lines.push(`Removed worktree ${state.path}`);
+			// What the removal took with it, named: a `force` call and a standing `onExit: remove`
+			// both land here, and the transcript is the only place that says what they cost.
+			const discarded = discard && (dirty?.length ?? 0) > 0 ? `, discarding ${dirty?.length} uncommitted file(s)` : "";
+			lines.push(`Removed worktree ${state.path}${discarded}`);
 			if (state.branch) {
 				if (keepBranch) {
 					lines.push(`Kept branch ${state.branch}`);
@@ -212,6 +235,7 @@ export async function exitWorktree(
 		}
 	} else {
 		lines.push(`Kept worktree ${state.path}`);
+		if (keepBecause) lines.push(`  ${keepBecause}. Commit it, or pass \`force\` to discard it.`);
 		if (state.branch) {
 			// Name entry only reaches a managed worktree; a path the user pointed at is
 			// re-entered through the tool.
