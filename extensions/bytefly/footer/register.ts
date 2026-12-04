@@ -63,7 +63,7 @@ async function createRosterReader(pi: ExtensionAPI): Promise<(ctx: ExtensionCont
 	const [{ busDirForCwd }, { readRoster }, { membershipOf }, { teammateOf }, { sessionIdOf }, { readHostIdentity }] =
 		await Promise.all([
 			import("../../../lib/store-paths.ts"),
-			import("../../../lib/session/roster.ts"),
+			import("../../../lib/session/roster-read.ts"),
 			import("../../../lib/session/membership.ts"),
 			import("../../../lib/team/teammate.ts"),
 			import("../../../lib/session/self.ts"),

@@ -9,7 +9,7 @@
  */
 
 import { registerCommands, TEAM_COMMAND } from "../../extensions/board/round/commands.ts";
-import { readRoster } from "../../lib/session/roster.ts";
+import { readRoster } from "../../lib/session/roster-read.ts";
 import { teammateOf } from "../../lib/team/teammate.ts";
 import { type Deliver, type Register, type Registered, type RegisterInput } from "../../lib/session/client.ts";
 import { retireName } from "../../extensions/board/domain/team-retired.ts";

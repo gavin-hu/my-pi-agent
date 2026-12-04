@@ -19,7 +19,7 @@ import { type BoardPeriods, boardClientJs } from "../../extensions/board/view/cl
 import { renderBoardPage } from "../../extensions/board/view/page.ts";
 import type { WaitingMail } from "../../lib/session/ledger.ts";
 import type { RosterSession } from "../../lib/session/roster.ts";
-import { readTeam } from "../../lib/session/roster.ts";
+import { readTeam } from "../../lib/session/roster-read.ts";
 import { BOARD_BASE, type PagePointer, readPointer } from "../../extensions/board/domain/page-pointer.ts";
 import type { BoardSession } from "../../extensions/board/domain/session.ts";
 import { CARDS_DIR_NAME } from "../../lib/board/path.ts";
