@@ -153,7 +153,6 @@ describe("plan approval merge", () => {
 		]);
 		expect(merged).toMatchObject({ added: 2, skipped: 0, kept: 0, deferred: 0 });
 	});
-
 });
 
 describe("step provenance", () => {
@@ -197,8 +196,8 @@ describe("completed step numbers", () => {
 	});
 
 	test("is empty when nothing this plan seeded is done", () => {
-		expect(completedStepNumbers(PATH, [{ content: "One", status: "pending", planStep: { path: PATH, step: 1 } }])).toEqual(
-			[],
-		);
+		expect(
+			completedStepNumbers(PATH, [{ content: "One", status: "pending", planStep: { path: PATH, step: 1 } }]),
+		).toEqual([]);
 	});
 });
