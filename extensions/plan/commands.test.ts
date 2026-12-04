@@ -260,7 +260,7 @@ describe("review gate", () => {
 		expect(seam.marked).toHaveLength(2);
 	});
 
-	test("a server that cannot start re-offers the review screen", async () => {
+	test("a server that cannot start names why and re-offers the review screen", async () => {
 		const { ctx, notifications } = tuiCtx([{ action: "browser" }, { action: "approve" }]);
 		const seam = baselines();
 
@@ -273,7 +273,8 @@ describe("review gate", () => {
 		});
 
 		expect(decision.action).toBe("approve");
-		expect(notifications).toContain("Plan review: could not start the browser review server.");
+		// The refusal is `serve`'s sentence, not a fixed line: `bind failed` is what the seam here threw.
+		expect(notifications).toContain("Plan review: the browser review server did not start (bind failed).");
 		// The screen was shown twice, so the baseline advanced twice.
 		expect(seam.marked).toHaveLength(2);
 	});
@@ -339,9 +340,9 @@ describe("review gate", () => {
 });
 
 describe("runBrowserReview", () => {
-	test("reports a server that cannot start", async () => {
+	test("names why a server cannot start", async () => {
 		const result = await runBrowserReview(webThatFails(), "/repo", storedSamplePlan(), { canApprove: false });
-		expect(result).toBeUndefined();
+		expect(result).toEqual({ kind: "refused", reason: "bind failed" });
 	});
 
 	test("an aborted turn never opens the server", async () => {
@@ -354,7 +355,7 @@ describe("runBrowserReview", () => {
 			signal: controller.signal,
 		});
 
-		expect(result).toEqual({ status: "cancelled" });
+		expect(result).toEqual({ kind: "reviewed", result: { status: "cancelled" } });
 		expect(starts).toEqual([]);
 	});
 
@@ -367,7 +368,7 @@ describe("runBrowserReview", () => {
 			onOpened: (session) => opened.push(session.url),
 		});
 
-		expect(result).toEqual({ status: "cancelled" });
+		expect(result).toEqual({ kind: "reviewed", result: { status: "cancelled" } });
 		expect(opened).toEqual(["http://127.0.0.1:1/?token=t"]);
 		expect(closes).toEqual([1]);
 	});
