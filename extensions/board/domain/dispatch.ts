@@ -33,6 +33,15 @@ export interface ActionInput {
 	/** The read that prints the seat's line unfitted: the surface's module, handed in rather than reached. */
 	readState: (input: { runtime: BoardSession; ctx: ExtensionContext; me: BoardDetails["me"] }) => Promise<CallResult>;
 	args: BoardArgs;
+	/**
+	 * The board's own command asking for the screen body: a read a person scans, not a report a model reads.
+	 *
+	 * It rides the call rather than the arguments because it is not something a caller may ask *for*: a
+	 * `screen` field on `args` would be a verb field the schema does not publish, and `openCall`'s
+	 * `strayField` would refuse it one level before the read that honours it — correctly, since every
+	 * other field on a read is a question about which cards, and this one is about which surface.
+	 */
+	screen?: true;
 }
 
 /** One action, dispatched: the result the transcript prints, or the refusal that wrote nothing. */
@@ -56,6 +65,7 @@ export async function runAction(input: ActionInput): Promise<CallResult> {
 					args,
 					() => call.runtime.roster(call.ctx.cwd),
 					call.runtime.defer,
+					input.screen === true,
 				);
 			}
 			case "add":

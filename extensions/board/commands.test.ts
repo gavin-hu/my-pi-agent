@@ -13,7 +13,7 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import { boardHarness } from "../../test/helpers/board.ts";
+import { boardHarness, boardTool } from "../../test/helpers/board.ts";
 import { fakeBoardPage, fakeBoardSession, runBoard as run } from "../../test/helpers/board-command.ts";
 import type { BoardStore } from "./domain/door.ts";
 import type { BoardPage, StaleDrop } from "./page.ts";
@@ -190,7 +190,7 @@ describe("/board prints the board", () => {
 		return await run("", { session: harness.runtime, cwd: harness.ctx.cwd });
 	}
 
-	test("prints the open cards, and starts no page", async () => {
+	test("prints the board as a lane-grouped screen, and starts no page", async () => {
 		const { calls, notifications } = await bare(async (store) => {
 			const mine = { id: "s-lead", label: "sam" };
 			await store.create({ title: "Billing webhook accepts orders", paths: ["src/billing"] }, mine, NOW);
@@ -198,9 +198,25 @@ describe("/board prints the board", () => {
 		});
 		// The page is untouched: binding a port costs a word (`open`), so the command's own name is a read.
 		expect(calls).toEqual([]);
-		const text = notifications.at(-1) ?? "";
-		expect(text).toContain("#1 backlog · Billing webhook accepts orders");
-		expect(text).toContain("#2 backlog · Round the rollup up");
+		// A heading per lane and one row per card, not the report's one line each: the bare word is the
+		// surface a person scans, so the lane is said once by the heading instead of once per row.
+		expect(notifications.at(-1)).toBe(
+			["Backlog · 2", "  #1 unassigned · Billing webhook accepts orders", "  #2 unassigned · Round the rollup up"].join(
+				"\n",
+			),
+		);
+	});
+
+	test("leaves the tool's read alone, because the model reads the report", async () => {
+		const tools = boardTool({ now: NOW });
+		const store = await tools.board.runtime.store(tools.board.cwd);
+		await store.create({ title: "Billing webhook accepts orders", paths: [] }, { id: "s-lead", label: "sam" }, NOW);
+		const read = await tools.call({ action: "read" });
+		const text = read.content.map((part) => part.text).join("\n");
+		// The screen is the command's, not the verb's: `board read` still names the lane on every card, so
+		// a model deciding from this text loses nothing it had before.
+		expect(text).toContain("#1 backlog · Billing webhook accepts orders · unassigned");
+		expect(text).not.toContain("Backlog · 1");
 	});
 
 	test("prints the listing's own sentence on an empty board", async () => {
