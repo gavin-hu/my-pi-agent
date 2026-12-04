@@ -1,6 +1,6 @@
 /**
- * `PanelComponent`'s frames: the docked screen, its headline and hint rows, and
- * the Extensions and Skills lists.
+ * `PanelComponent`'s frames: the docked screen, its header, tabs, two-line fact block
+ * and hint row, and the Extensions and Skills lists.
  */
 
 import { describe, expect, test } from "bun:test";
@@ -50,11 +50,13 @@ describe("PanelComponent rendering", () => {
 		}
 	});
 
-	test("fits the terminal height, collapsing the detail pane when rows run out", () => {
+	test("fits the terminal height at every size, shedding the facts when rows run out", () => {
 		const items = Array.from({ length: 12 }, (_, index) => enabledItem(`ext-${String(index).padStart(2, "0")}`));
-		for (const rows of [10, 14, 24, 40]) {
+		for (const rows of [8, 10, 14, 24, 40]) {
 			const { component } = buildPanel({ items, rows });
-			expect(component.render(80).length).toBeLessThanOrEqual(rows);
+			const lines = component.render(80);
+			expect({ rows, fits: lines.length <= rows }).toEqual({ rows, fits: true });
+			expect({ rows, hint: lines.some((line) => line.includes("Esc close")) }).toEqual({ rows, hint: true });
 		}
 	});
 
@@ -64,8 +66,8 @@ describe("PanelComponent rendering", () => {
 		});
 		expect(component.render(96).join("\n")).toContain("Extensions 2");
 		expect(component.render(44).join("\n")).toContain("Extensions 2");
-		expect(component.render(96).join("\n")).toContain("scope: Project");
-		expect(component.render(44).join("\n").includes("Extensions 2")).toBe(true);
+		// The scope is a row of the Settings list now, not a chip on this row.
+		expect(component.render(96).join("\n")).not.toContain("scope:");
 	});
 
 	test("narrows the screen to one extension", () => {
@@ -80,21 +82,28 @@ describe("PanelComponent rendering", () => {
 		expect(text).not.toContain("todo");
 	});
 
-	test("flips the Enter hint with the focused row", () => {
+	test("names the six actions in the hint row, and nothing else", () => {
 		const { component } = buildPanel({
 			items: [enabledItem("plan"), enabledItem("todo")],
 		});
+		const hint = component.render(96).at(-2) ?? "";
 
-		expect(component.render(96).join("\n")).toContain("Enter detail");
-		component.handleInput("\r");
-		expect(component.render(96).join("\n")).toContain("Enter collapse");
-		component.handleInput("j");
-		expect(component.render(96).join("\n")).toContain("Enter detail");
+		expect(hint).toContain("Esc close");
+		expect(hint).toContain("Space toggle");
+		expect(hint).toContain("Tab section");
+		expect(hint).toContain("/ filter");
+		expect(hint).not.toContain("Enter");
+		expect(hint).not.toContain("?");
 	});
 
-	test("shows a row's resource path in the detail pane", () => {
+	test("shows a row's path and the write it makes, in two lines", () => {
 		const { component } = buildPanel({ items: [enabledItem("memory")] });
-		expect(component.render(80).join("\n")).toContain("/pkg/extensions/memory/index.ts");
+		const lines = component.render(120);
+		const path = lines.findIndex((line) => line.includes("/pkg/extensions/memory/index.ts"));
+		const write = lines.findIndex((line) => line.includes("Writes"));
+
+		expect(path).toBeGreaterThan(0);
+		expect(write).toBe(path + 1);
 	});
 
 	test("accents the focused row and dims a disabled row", () => {
@@ -134,16 +143,9 @@ describe("PanelComponent skills", () => {
 		expect(lines.join("\n")).toContain("User");
 	});
 
-	test("shows the description, the hidden verdict, and a refusal", () => {
-		const { component } = buildPanel({
-			items: [],
-			skills: [skillItem("pdf")],
-			skillIndex: SKILLS_INDEX,
-			section: "skills",
-		});
-		const text = component.render(120).join("\n");
-		expect(text).toContain("/agent/skills/pdf/SKILL.md");
-		expect(text).toContain("Extract text and tables from PDF files.");
+	test("names the skill's file, its hidden verdict, and why Pi refused one", () => {
+		const pdf = buildPanel({ items: [], skills: [skillItem("pdf")], skillIndex: SKILLS_INDEX, section: "skills" });
+		expect(pdf.component.render(120).join("\n")).toContain("/agent/skills/pdf/SKILL.md");
 
 		const hidden = buildPanel({
 			items: [],
@@ -186,7 +188,7 @@ describe("PanelComponent skills", () => {
 		expect(component.render(80).join("\n")).toContain("off");
 	});
 
-	test("writes a project override, then clears it with x", async () => {
+	test("writes a project override, then clears it with u", async () => {
 		const { component, projectStore } = buildPanel({
 			items: [],
 			skills: [skillItem("pdf")],
@@ -209,7 +211,7 @@ describe("PanelComponent skills", () => {
 		expect(projectStore.calls.setProjectSkillPaths.at(-1)).toEqual([]);
 	});
 
-	test("jumps groups and keeps the focus on a row identity", () => {
+	test("moves to the last and first row with the kit's G and g", () => {
 		const other = makeItem({
 			path: "/other/skills/next/SKILL.md",
 			metadata: { source: "auto", scope: "user", origin: "top-level", baseDir: "/other" },
@@ -223,22 +225,11 @@ describe("PanelComponent skills", () => {
 		component.render(80);
 		expect(selectedLine(component)).toContain("pdf");
 
-		component.handleInput("]");
+		component.handleInput("G");
 		expect(selectedLine(component)).toContain("next");
-	});
 
-	test("names skills in the untrusted-project refusal", () => {
-		const { component } = buildPanel({
-			items: [],
-			skills: [skillItem("pdf")],
-			skillIndex: SKILLS_INDEX,
-			section: "skills",
-			trusted: false,
-		});
-
-		component.handleInput("s");
-
-		expect(component.render(80).join("\n")).toContain("manage skills in Global scope only");
+		component.handleInput("g");
+		expect(selectedLine(component)).toContain("pdf");
 	});
 
 	test("reads the skill index once on first show", () => {
@@ -266,51 +257,23 @@ describe("PanelComponent skills", () => {
 	});
 });
 
-describe("what Enter shows on a resource row", () => {
-	test("names the write in the pane, and the page once the row grows", () => {
+describe("what the fact block says about a resource", () => {
+	test("names the write the key makes, and no page", () => {
 		const { component } = buildPanel({ items: [enabledItem("plan")] });
-		const wide = component.render(120).join("\n");
+		const text = component.render(120).join("\n");
 
-		expect(wide).toContain("Writes");
-		// The fact pane is 50 columns at this terminal, so the pattern is marked cut — the
-		// package, the list, the sign and the pattern's head all survive.
-		expect(wide).toContain("packages[npm:pkg] extensions +plan/i");
-		expect(wide).toContain("Stored in");
-		expect(wide).toContain(".pi/settings.json");
-		expect(wide).not.toContain("docs/extensions/plan.md");
-
-		component.handleInput("\r");
-		const expanded = component.render(120).join("\n");
-		expect(expanded).toContain("Doc");
-		expect(expanded).toContain("docs/extensions/plan.md");
+		expect(text).toContain("Writes");
+		expect(text).toContain("packages[npm:pkg] extensions +plan");
+		expect(text).not.toContain("docs/extensions/plan.md");
 	});
 
-	test("grows the block under the list too, rather than only renaming the hint", () => {
+	test("no key grows it: the block is two lines before and after every key", () => {
 		const { component } = buildPanel({ items: [enabledItem("plan")] });
-		const collapsed = component.render(80).join("\n");
-		expect(collapsed).toContain("packages[npm:pkg] extensions +plan/index.ts");
+		const before = component.render(120).join("\n");
 
 		component.handleInput("\r");
-		const expanded = component.render(80).join("\n");
+		const after = component.render(120).join("\n");
 
-		expect(expanded).not.toBe(collapsed);
-		expect(expanded).toContain("Stored in");
-		expect(expanded).toContain("docs/extensions/plan.md");
+		expect(after).toBe(before);
 	});
-});
-
-test("folds in the section the extension owns, and no other", () => {
-	const doc = { board: { notices: false } };
-	const board = buildPanel({ items: [enabledItem("board")], scope: "global", globalDoc: doc });
-	expect(board.component.render(120).join("\n")).not.toContain("── board");
-
-	board.component.handleInput("\r");
-	const grown = board.component.render(120).join("\n");
-	expect(grown).toContain("── board");
-	expect(grown).toContain('"notices": false');
-
-	// A row whose name is no section shows none, even when the document holds another.
-	const plan = buildPanel({ items: [enabledItem("plan")], scope: "global", globalDoc: doc });
-	plan.component.handleInput("\r");
-	expect(plan.component.render(120).join("\n")).not.toContain("── board");
 });

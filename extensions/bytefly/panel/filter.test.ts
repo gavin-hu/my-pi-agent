@@ -1,6 +1,6 @@
 /**
- * The filter: what a query reaches on a resource row and on a setting, and the chip
- * that says it is on.
+ * The filter: what a query reaches on a resource row and on a setting, and whether
+ * anything is narrowed at all.
  *
  * The query carries the lens the attention key used to be — a row's verdict word and
  * a setting's origin are matched as text — so these are the cases `!` would have had.
@@ -9,7 +9,7 @@
 import { describe, expect, test } from "bun:test";
 import { enabledItem, findRow, textModel } from "../../../test/helpers/fixtures/panel.ts";
 import { settingView, settingsSnapshot } from "../../../test/helpers/fixtures/settings.ts";
-import { filterChips, isFiltering, NO_FILTER, rowMatches, settingMatches, type PanelFilter } from "./filter.ts";
+import { isFiltering, NO_FILTER, rowMatches, settingMatches, type PanelFilter } from "./filter.ts";
 
 const filter = (overrides: Partial<PanelFilter> = {}): PanelFilter => ({ ...NO_FILTER, ...overrides });
 
@@ -80,14 +80,10 @@ describe("filtering settings rows", () => {
 describe("saying that a filter is on", () => {
 	test("reports nothing narrowed for the empty filter", () => {
 		expect(isFiltering(NO_FILTER)).toBe(false);
-		expect(filterChips(NO_FILTER)).toEqual([]);
 		expect(isFiltering(filter({ query: "  " }))).toBe(false);
 	});
 
-	test("names the query", () => {
-		const chips = filterChips(filter({ query: " workt " }));
-
-		expect(chips.map((chip) => chip.text)).toEqual(["/workt"]);
-		expect(chips[0]?.color).toBe("meta");
+	test("reports a query, trimmed or not, as narrowed", () => {
+		expect(isFiltering(filter({ query: " workt " }))).toBe(true);
 	});
 });

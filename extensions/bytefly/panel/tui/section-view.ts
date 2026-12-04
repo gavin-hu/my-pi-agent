@@ -10,7 +10,7 @@
  * Pure: the source is handed in, no host is touched, and nothing is cached.
  */
 
-import { filterChips, isFiltering, rowMatches, type PanelFilter } from "../filter.ts";
+import { isFiltering, rowMatches, type PanelFilter } from "../filter.ts";
 import { attentionSegments, panelCounts, type SummarySegment } from "../format.ts";
 import { buildPanelModel, buildSkillModel, groupedEntryCount, markPending } from "../join.ts";
 import type { PendingWrite } from "../../picker/pending.ts";
@@ -80,15 +80,14 @@ export function sectionCounts(source: ViewSource): Record<PanelSection, number> 
  * change. Counted through `groupedEntryCount`, so measuring Skills never reads a
  * `SKILL.md`.
  *
- * The Project scope's note above the Settings list is a body row of its own, so a
- * body sized from the entries alone would scroll a catalogue that fits.
+ * Settings counts the scope row too: it is a body row like any other, so a body
+ * sized from the catalogue alone would scroll a list that fits.
  */
 export function tallestBody(source: ViewSource): number {
 	const lists = (["extensions", "skills"] as const).map((kind) =>
 		groupedEntryCount(source.items(kind), source.agentDir, kind),
 	);
-	const note = source.scope === "project" ? 1 : 0;
-	const settings = settingEntries(source.settings.views(source.scope)).length + note;
+	const settings = settingEntries(source.settings.views(source.scope)).length + 1;
 	return Math.max(1, ...lists, settings);
 }
 
@@ -97,32 +96,10 @@ export function attentionFor(source: ViewSource): SummarySegment[] {
 	return attentionSegments(panelCounts(modelFor(source, "extensions", () => new Map(), false)), source.pending.length);
 }
 
-/** The chips the tab row shows: the filter editor while open, else what applies. */
-export function chipsFor(
-	source: ViewSource,
-	section: PanelSection,
-	editing: { buffer: string } | undefined,
-): SummarySegment[] {
-	if (editing !== undefined) return [{ text: `/${editing.buffer}▏`, color: "accent" }];
-	const chips = filterChips(source.filter);
-	// The command's own narrowing (`/bytefly plan`) is a filter the reader did not
-	// ask for this time, so the tab row says why the list is short.
-	if (source.commandFilter !== undefined && section === "extensions") {
-		chips.unshift({ text: `${source.commandFilter} only`, color: "meta" });
-	}
-	return chips;
-}
-
 /** The line a section shows in place of its body. */
 export function emptyLabelFor(filter: PanelFilter, section: PanelSection): string {
 	if (isFiltering(filter)) return "Nothing matches the filter.";
 	if (section === "skills") return "No skills found.";
 	if (section === "settings") return "No settings found.";
 	return "No extensions found.";
-}
-
-/** The group heading a row sits under, for the block's `Source` fact. */
-export function groupLabelFor(model: PanelModel | undefined, row: PanelRow | undefined): string | undefined {
-	if (model === undefined || row === undefined) return undefined;
-	return model.groups.find((group) => group.key === row.group)?.label;
 }

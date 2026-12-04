@@ -1,21 +1,18 @@
 /**
- * `PanelComponent`'s section switching: which section a key or a click selects,
- * what the tab row and the focused row's block show for it, and what a short
- * terminal keeps.
+ * `PanelComponent`'s section switching: which section a key selects, what the tab row
+ * and the focused row's facts show for it, and what a short terminal keeps.
  */
 
 import { describe, expect, test } from "bun:test";
 import { join } from "node:path";
 import { visibleWidth } from "@earendil-works/pi-tui";
-import { ROLE_SGR, fakeTheme, roleSgrTheme } from "../../../test/helpers/fakes.ts";
+import { ROLE_SGR, roleSgrTheme } from "../../../test/helpers/fakes.ts";
 import { buildPanel, enabledItem, focusPanel, selectedLine } from "../../../test/helpers/fixtures/panel.ts";
 import { fakeSettingsSurface, settingsSnapshot } from "../../../test/helpers/fixtures/settings.ts";
 import { settle } from "../../../test/helpers/process.ts";
-import type { Settings } from "../picker/types.ts";
 import { MAX_SETTING_ROWS, settingViews } from "./settings.ts";
 import { type SettingsSurface } from "./settings-runtime.ts";
 import { groupAt, settingEntries } from "./tui/entries.ts";
-import { tabsLine } from "./tui/frame.ts";
 
 describe("PanelComponent sections", () => {
 	test("draws every section name and accents the active one", () => {
@@ -36,7 +33,6 @@ describe("PanelComponent sections", () => {
 
 		const text = component.render(80).join("\n");
 		expect(text).toContain(`${ROLE_SGR.other}Extensions`);
-		expect(text).toContain(`${ROLE_SGR.other}Skills`);
 		expect(text).toContain(`${ROLE_SGR.accent}Settings`);
 		expect(text).toContain(`${ROLE_SGR.other} ${MAX_SETTING_ROWS}`);
 		expect(text).toContain("Startup screen");
@@ -45,75 +41,63 @@ describe("PanelComponent sections", () => {
 		expect(text).not.toContain("plan/index.ts");
 	});
 
-	test("switches sections with the arrow keys and keeps the extension focus", () => {
+	test("switches section with Tab and keeps the extension focus", () => {
 		const { component } = buildPanel({ items: [enabledItem("alpha"), enabledItem("beta")] });
 
 		component.render(80);
 		component.handleInput("j");
 		expect(selectedLine(component)).toContain("beta");
 
-		component.handleInput("\u001b[C");
+		component.handleInput("\t");
 		expect(component.render(80).join("\n")).toContain("No skills found.");
 
-		component.handleInput("\u001b[C");
+		component.handleInput("\t");
 		expect(component.render(80).join("\n")).toContain("Setup (3)");
 
-		component.handleInput("\u001b[D");
-		expect(component.render(80).join("\n")).toContain("No skills found.");
-
-		component.handleInput("\u001b[D");
+		component.handleInput("\t");
 		expect(selectedLine(component)).toContain("beta");
 	});
 
-	test("wraps the section ring at both ends", () => {
-		const { component } = buildPanel({ items: [enabledItem("alpha")] });
-
-		component.handleInput("\u001b[D");
-		expect(component.render(80).join("\n")).toContain("Setup (3)");
-
-		component.handleInput("\u001b[D");
-		expect(component.render(80).join("\n")).toContain("No skills found.");
-
-		component.handleInput("\u001b[C");
-		expect(component.render(80).join("\n")).toContain("Setup (3)");
-
-		component.handleInput("\u001b[C");
-		expect(component.render(80).join("\n")).toContain("alpha");
-	});
-
-	test("keeps the scope switch working in Settings", () => {
-		const { component } = buildPanel({ items: [enabledItem("plan")], section: "settings" });
-
-		expect(component.render(80).join("\n")).toContain("Global rows are written to");
-
-		component.handleInput("s");
-
-		const text = component.render(80).join("\n");
-		expect(text).toContain("scope: Global");
-		expect(text).not.toContain("Global rows are written to");
-		expect(text).toContain("Startup screen");
-	});
-
-	test("keeps the focus on a settings row across a scope switch", () => {
+	test("keeps the focus on a settings row across a section switch", () => {
 		const { component } = buildPanel({ items: [enabledItem("plan")], section: "settings" });
 
 		component.render(80);
 		focusPanel(component, "Theme");
+		component.handleInput("\t");
+		component.handleInput("\t");
+		component.handleInput("\t");
 
-		component.handleInput("s");
-		expect(component.render(80).join("\n")).toContain("scope: Global");
 		expect(selectedLine(component)).toContain("Theme");
 	});
 
-	test("refuses the project scope in Settings when the project is untrusted", () => {
-		const { component } = buildPanel({ items: [enabledItem("plan")], section: "settings", trusted: false });
+	test("flips the scope from its row, and the whole list follows", () => {
+		const { component, runtime } = buildPanel({
+			items: [enabledItem("plan")],
+			section: "settings",
+			globalDoc: { notify: { enabled: true } },
+		});
 
-		component.handleInput("s");
+		component.render(80);
+		expect(selectedLine(component)).toContain("Where changes are written");
+		expect(component.render(80).join("\n")).toContain("Project");
+
+		component.handleInput(" ");
+
+		expect(runtime.scope()).toBe("global");
+		const text = component.render(80).join("\n");
+		expect(text).toContain("Global");
+		expect(text).toContain("Startup screen");
+		expect(text).not.toContain("scope:");
+	});
+
+	test("refuses the project scope in Settings when the project is untrusted", () => {
+		const { component, runtime } = buildPanel({ items: [enabledItem("plan")], section: "settings", trusted: false });
+
+		component.handleInput(" ");
 
 		const refused = component.render(80).join("\n");
+		expect(runtime.scope()).toBe("global");
 		expect(refused).toContain("Project is not trusted");
-		expect(refused).toContain("scope: Global");
-		expect(refused).toContain(`Settings ${MAX_SETTING_ROWS}`);
 		expect(refused).not.toContain("Esc close");
 
 		component.handleInput("j");
@@ -141,6 +125,7 @@ describe("PanelComponent sections", () => {
 		};
 		const { component } = buildPanel({ items: [enabledItem("plan")], section: "settings", settings: surface });
 
+		focusPanel(component, "Desktop notifications");
 		component.handleInput(" ");
 		await settle();
 		await settle();
@@ -161,7 +146,7 @@ describe("PanelComponent sections", () => {
 		}
 	});
 
-	test("keeps the reload marker when a short terminal collapses the body", async () => {
+	test("keeps the reload marker when a short terminal sheds the fact block", async () => {
 		const settings = fakeSettingsSurface();
 		const { component } = buildPanel({
 			items: [enabledItem("plan")],
@@ -197,128 +182,70 @@ describe("PanelComponent sections", () => {
 		expect(text).toContain(" pending");
 	});
 
-	test("keeps Space the one editor, and Enter the one growth", async () => {
+	test("opens the editor on a text row with Space, and Enter writes nothing", async () => {
 		const settings = fakeSettingsSurface();
-		const { component } = buildPanel({ items: [enabledItem("plan")], section: "settings", settings: settings.surface });
+		const { component } = buildPanel({
+			items: [enabledItem("plan")],
+			section: "settings",
+			scope: "global",
+			globalDoc: { team: { lead: "gavin" } },
+			settings: settings.surface,
+		});
 
-		focusPanel(component, "Desktop notifications");
-		const collapsed = component.render(120).join("\n");
+		focusPanel(component, "Teammates");
+		const idle = component.render(120).join("\n");
 		component.handleInput("\r");
 		await settle();
 		await settle();
 
-		// Enter is the same growth as on a list row: details, never a write, and its own state.
+		// Enter is not a key of this screen: the row and the frame are unchanged.
 		expect(settings.changes).toEqual([]);
-		const grown = component.render(120).join("\n");
-		expect(grown).not.toBe(collapsed);
-
-		// The same key again puts it back, which is one state rather than a second flag.
-		component.handleInput("\r");
-		await settle();
-		expect(component.render(120).join("\n")).toBe(collapsed);
+		expect(component.render(120).join("\n")).toBe(idle);
 
 		component.handleInput(" ");
-		await settle();
-		await settle();
-
-		expect(settings.changes).toEqual(["project:notify.enabled"]);
-		expect(component.render(80).join("\n")).toContain("On");
+		component.handleInput("x");
+		expect(component.render(120).join("\n")).toContain("▏");
+		expect(component.render(120).join("\n")).toContain("Esc cancel");
 	});
 
 	test("writes nothing for an app row in Project scope, and keeps it listed", async () => {
 		const settings = fakeSettingsSurface();
 		const { component } = buildPanel({ items: [enabledItem("plan")], section: "settings", settings: settings.surface });
 
+		component.handleInput("j");
 		component.handleInput(" ");
 		await settle();
 
-		// The focused row is Startup screen, which only Pi's personal file can hold.
+		// Startup screen only Pi's personal file can hold.
 		expect(settings.changes).toEqual([]);
 		const text = component.render(80).join("\n");
 		expect(text).toContain("Startup screen");
 		expect(text).not.toContain(" pending");
 	});
 
-	test("hints the section switch and the change key, and lists the scope key in the key table", () => {
+	test("hints the change key and the reset, and never the retired scope key", () => {
 		const { component } = buildPanel({ items: [enabledItem("plan")], section: "settings" });
 
-		const text = component.render(140).join("\n");
-		expect(text).toContain("←/→ section");
-		expect(text).toContain("Space change");
-
-		component.handleInput("?");
-		const help = component.render(140).join("\n");
-		const scope = help.split("\n").find((line) => line.includes("Switch where a change is written")) ?? "";
-		expect(scope.trimStart().startsWith("s ")).toBe(true);
+		const hint = component.render(140).at(-2) ?? "";
+		expect(hint).toContain("Tab section");
+		expect(hint).toContain("Space change");
+		expect(hint).toContain("u reset");
+		expect(hint).not.toContain("s scope");
+		expect(hint).not.toContain("? keys");
 	});
 
-	test("gives the key table the body's width, so no sentence is clipped", () => {
-		const { component } = buildPanel({ items: [enabledItem("plan")], section: "settings" });
-
-		component.handleInput("?");
-		const help = component.render(100);
-
-		// 100 columns is wide enough for the fact pane, and that pane's 42–56 columns cut
-		// `Move to the next or previous r…`; the key table is drawn at the body's width instead.
-		expect(help.join("\n")).toContain("Move to the next or previous row");
-		expect(help.join("\n")).toContain("Show the `bytefly.json` section the value lives in");
-	});
-
-	test("names the source and target file in the detail pane", () => {
+	test("names the file whose value is on screen, whatever the scope", () => {
 		const { component } = buildPanel({
 			items: [enabledItem("plan")],
 			section: "settings",
-			app: { quietStartup: true } as Settings,
+			app: { quietStartup: true },
 		});
 
+		focusPanel(component, "Startup screen");
 		const text = component.render(120).join("\n");
 		expect(text).toContain("Startup screen");
 		// A row only Global writes names its scope and its file, whatever the screen shows.
 		expect(text).toContain(`Global only · ${join("/agent", "settings.json")}`);
-	});
-});
-
-describe("the tab row's width budget", () => {
-	const counts = { extensions: 8, skills: 3, settings: 4 };
-
-	test("keeps the scope and drops the filter chips whole", () => {
-		const line = tabsLine(fakeTheme, 60, "extensions", counts, {
-			chips: [{ text: "/workt", color: "meta" }],
-			scope: "Project",
-		});
-
-		expect(line).toContain("scope: Project");
-		expect(line).not.toContain("/workt");
-		expect(line).toContain("…");
-		// The scope keeps the right edge, so the mark sits before it rather than at the end.
-		expect(line.trimEnd().endsWith("scope: Project")).toBe(true);
-		expect(visibleWidth(line)).toBe(60);
-	});
-
-	test("drops the scope before it clips a section name", () => {
-		const line = tabsLine(fakeTheme, 28, "extensions", counts, { scope: "Project" });
-
-		expect(line).not.toContain("scope:");
-		expect(line).toContain("Extensions 8");
-		expect(line).not.toContain("Sett");
-		expect(line.trimEnd().endsWith("…")).toBe(true);
-		expect(visibleWidth(line)).toBeLessThanOrEqual(28);
-	});
-});
-
-describe("the divider beside the focused row", () => {
-	test("accents the one row the list has selected", () => {
-		const { component } = buildPanel({
-			items: [enabledItem("plan"), enabledItem("todo")],
-			theme: roleSgrTheme,
-		});
-		const lines = component.render(120);
-		const accented = lines.filter((line) => line.includes(`${ROLE_SGR.accent}╎`));
-
-		// One accent, on the focused row: a note row above the list and the list's padding
-		// are body lines too, and none of them may take it.
-		expect(accented).toHaveLength(1);
-		expect(accented[0]).toContain("plan");
 	});
 });
 

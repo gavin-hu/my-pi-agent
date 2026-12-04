@@ -1,20 +1,22 @@
 /**
- * The Settings section's own state: the text editor, the JSON pane, and the
- * writes. Everything it draws comes from `tui.ts` and `side-pane.ts`, because all
- * three sections draw one frame.
+ * The Settings section's own state: the text editor and the writes. Everything it
+ * draws comes from `tui.ts` and `tui/facts.ts`, because all three sections draw one
+ * frame.
  *
  * The component owns the section switch, the write scope, the cursor, the filter
  * and the keys the three sections share; this class owns what only Settings has.
+ * The focused row is passed in rather than derived here: the list on screen is the
+ * component's, and a second lookup would disagree with it by one entry — the scope
+ * row sits above the catalogue.
  */
 
 import type { ListCursor } from "../../../../lib/tui/cursor.ts";
 import type { WriteScope } from "../../picker/types.ts";
 import { settingMatches, type PanelFilter } from "../filter.ts";
 import type { SettingsSurface } from "../settings-runtime.ts";
-import { SETTING_ROWS, type ConfigSectionName, type SettingView } from "../settings.ts";
+import { SETTING_ROWS, type SettingView } from "../settings.ts";
 import { applyEditKey, type EditingState } from "./editing.ts";
 import { settingEntries, type PanelEntry } from "./entries.ts";
-import { clampSelection } from "./nav.ts";
 
 /** What the Settings section needs from the component that hosts it. */
 export interface SettingsSectionDeps {
@@ -25,12 +27,6 @@ export interface SettingsSectionDeps {
 	/** The filter the component owns. */
 	filter(): PanelFilter;
 	cursor: ListCursor;
-	/** Keep the focused row across a rebuild and return it. */
-	retain(entries: PanelEntry[]): PanelEntry | undefined;
-	/** Panel navigation, for the keys this section does not own. */
-	navigate(data: string): void;
-	/** Flip the Global/Project scope. */
-	switchScope(): void;
 	notify(message: string): void;
 	requestRender(): void;
 }
@@ -72,40 +68,13 @@ export class SettingsSection {
 		return settingEntries(this.views());
 	}
 
-	/** The focused setting, after clamping the cursor onto a row. */
-	focused(): SettingView | undefined {
-		const entries = this.entries();
-		clampSelection(entries, this.deps.cursor);
-		const entry = entries[this.deps.cursor.selected];
-		return entry?.kind === "setting" ? entry.setting : undefined;
-	}
-
-	/** The stored document for a named section, for a row whose extension owns one. */
-	section(name: ConfigSectionName): { section: ConfigSectionName; document: unknown } {
-		return { section: name, document: this.deps.surface.sectionDocument(this.deps.scope(), name) };
-	}
-
-	/** The stored document behind a row, when it has a `bytefly.json` section to show. */
-	sectionDocument(view: SettingView): { section: ConfigSectionName; document: unknown } | undefined {
-		if (view.config === undefined) return undefined;
-		return this.section(view.config.section);
-	}
-
 	/** Drop the editor when another section takes over. */
 	reset(): void {
 		this.editing = undefined;
 	}
 
-	/** A click leaves the editor the way `Esc` does: nothing is written. */
-	cancelEdit(): void {
-		this.reset();
-		this.deps.requestRender();
-	}
-
-	/** Change the focused setting: cycle it, or open the editor for a text row. */
-	changeSetting(): void {
-		const view = this.focused();
-		if (view === undefined) return;
+	/** Change a setting: cycle it, or open the editor for a text row. */
+	changeSetting(view: SettingView): void {
 		if (view.kind === "text") {
 			this.editing = { id: view.id, buffer: view.value, caret: view.value.length };
 			this.deps.requestRender();
@@ -115,10 +84,8 @@ export class SettingsSection {
 		this.write(() => this.deps.surface.change(scope, view.id));
 	}
 
-	/** Delete the focused setting's leaf, so its default applies again. */
-	resetSetting(): void {
-		const view = this.focused();
-		if (view === undefined) return;
+	/** Delete a setting's leaf, so its default applies again. */
+	resetSetting(view: SettingView): void {
 		const scope = this.deps.scope();
 		this.write(() => this.deps.surface.reset(scope, view.id));
 	}

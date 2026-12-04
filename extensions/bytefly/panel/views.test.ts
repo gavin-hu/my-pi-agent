@@ -1,8 +1,8 @@
 /**
- * What one row says, and what the focused row's block says under or beside it:
- * the resource row grammar both list sections share, the settings row with its
- * value column, and `sideRows` — the facts, path, and stored document the
- * list row cannot carry.
+ * What one row says, and what the focused row's two facts say under it: the
+ * resource row grammar both list sections share, the settings row with its value
+ * column, and `factRows` — the path, the write, and the one line the row above
+ * cannot carry.
  */
 
 import { describe, expect, test } from "bun:test";
@@ -19,25 +19,19 @@ import {
 	settingsSnapshot,
 } from "../../../test/helpers/fixtures/settings.ts";
 import type { PanelRow } from "./types.ts";
+import { factRows, type FactPaths } from "./tui/facts.ts";
 import { resourceRow, verdictColumn } from "./tui/list-view.ts";
 import { editHints, settingLabelColumn, settingRow } from "./tui/settings-view.ts";
-import { sideRows } from "./tui/side-pane.ts";
 
-const PATHS = { scope: "global" as const, cwd: "/proj", agentDir: "/agent" };
+const PATHS: FactPaths = { scope: "global", cwd: "/proj", agentDir: "/agent" };
 
-/** The block for one row, at the width a side pane would give it. */
-function block(
-	row: PanelRow | undefined,
-	options: { pending?: PendingWrite; expanded?: boolean; width?: number } = {},
-) {
-	return sideRows({
+/** The two lines a resource row gets, at the width the list gives them. */
+function block(row: PanelRow | undefined, options: { pending?: PendingWrite; width?: number; skill?: boolean } = {}) {
+	return factRows({
 		theme: fakeTheme,
-		width: options.width ?? 46,
-		section: "extensions",
+		width: options.width ?? 80,
+		section: options.skill === true ? "skills" : "extensions",
 		row,
-		groupLabel: "npm:pkg (user)",
-		help: false,
-		expanded: options.expanded ?? false,
 		pending: options.pending,
 		paths: PATHS,
 	});
@@ -82,136 +76,97 @@ describe("the resource row", () => {
 	});
 });
 
-describe("the focused row's block", () => {
-	test("names the path, the source, and the state", () => {
-		const lines = block(findRow(textModel(), "plan")).join("\n");
+describe("the focused row's facts", () => {
+	test("draws two lines at every width", () => {
+		for (const width of [40, 80, 120]) {
+			const lines = block(findRow(textModel(), "plan"), { width });
 
-		expect(lines).toContain("plan");
-		expect(lines).toContain("Path");
-		expect(lines).toContain("Source");
-		expect(lines).toContain("npm:pkg (user)");
-		expect(lines).toContain("State");
-		expect(lines).toContain("enabled");
+			expect({ width, lines: lines.length }).toEqual({ width, lines: 2 });
+			for (const line of lines) expect(visibleWidth(line)).toBeLessThanOrEqual(width);
+		}
 	});
 
-	test("says when the row has no report to show a path for", () => {
-		const bare = textModel([enabledItem("zulu")]);
-		const lines = block(findRow(bare, "zulu")).join("\n");
+	test("names the path and the write the key makes", () => {
+		const lines = block(findRow(textModel(), "plan")).join("\n");
 
 		expect(lines).toContain("Path");
-		expect(lines).toContain("zulu");
+		expect(lines).toContain("Writes");
+		expect(lines).toContain("packages[npm:pkg] extensions +plan/index.ts");
+		// The file a toggle lands in is the scope's, built with the platform's joiner.
+		expect(lines).toContain(join("/agent", "settings.json"));
+	});
+
+	test("says nothing twice: the block has no name, source, or state line", () => {
+		const lines = block(findRow(textModel(), "plan")).join("\n");
+
+		expect(lines).not.toContain("Source");
+		expect(lines).not.toContain("State");
+		expect(lines).not.toContain("enabled");
 	});
 
 	test("states the transition while a write is waiting", () => {
-		const lines = block(findRow(textModel(), "plan"), { pending: pendingWrite() });
+		const lines = block(findRow(textModel(), "plan"), { pending: pendingWrite() }).join("\n");
 
-		expect(lines.join("\n")).toContain("Pending off → on, saved, not applied");
+		expect(lines).toContain("Pending off → on, saved, not applied");
 		// A row with nothing waiting says nothing about a reload.
 		expect(block(findRow(textModel(), "plan")).join("\n")).not.toContain("Pending");
 	});
 
-	test("gives a skill its own call, model, and problem facts", () => {
-		const skills = skillIndex({
-			"/agent/skills/quiet/SKILL.md": {
-				name: "quiet",
-				description: "Reachable by name only.",
-				modelHidden: true,
-			},
-		});
-		const items = [enabledItem("pdf"), enabledItem("quiet")];
-		const row: PanelRow = {
-			key: "auto:/agent/skills/quiet/SKILL.md",
-			item: items[1],
-			label: "quiet",
-			group: "auto",
-			skill: skills.get("/agent/skills/quiet/SKILL.md"),
-		};
-		const lines = sideRows({
-			theme: fakeTheme,
-			width: 46,
-			section: "skills",
-			row,
-			help: false,
-			expanded: false,
+	test("paints the transition as a warning, not as meta", () => {
+		const line = factRows({
+			theme: coloringTheme,
+			width: 80,
+			section: "extensions",
+			row: findRow(textModel(), "plan"),
+			pending: pendingWrite(),
 			paths: PATHS,
 		}).join("\n");
 
-		expect(lines).toContain("quiet");
-		expect(lines).toContain("/skill:quiet");
-		expect(lines).toContain("hidden from the model");
-		expect(lines).toContain("Reachable by name only.");
+		expect(line).toContain("[warning]");
 	});
 
-	test("names why Pi refused a skill file", () => {
+	test("names why Pi refused a skill file, in place of the write", () => {
+		const skills = skillIndex({
+			"/agent/skills/broken/SKILL.md": {
+				name: "broken",
+				description: "",
+				modelHidden: false,
+				problem: "missing description",
+			},
+		});
 		const row: PanelRow = {
 			key: "auto:/agent/skills/broken/SKILL.md",
 			item: enabledItem("broken"),
 			label: "broken",
 			group: "auto",
-			skill: { description: "", modelHidden: false, problem: "missing description" },
+			skill: skills.get("/agent/skills/broken/SKILL.md"),
 		};
-		const lines = sideRows({
-			theme: fakeTheme,
-			width: 46,
-			section: "skills",
-			row,
-			help: false,
-			expanded: false,
-			paths: PATHS,
-		}).join("\n");
+		const lines = block(row, { skill: true }).join("\n");
 
 		expect(lines).toContain("Problem");
 		expect(lines).toContain("missing description");
+		expect(lines).not.toContain("Writes");
 	});
 
-	test("keeps a long description short until the row is expanded", () => {
-		const description = `${"A long sentence about the file. ".repeat(6)}`;
+	test("keeps a skill that loads on the write line", () => {
 		const row: PanelRow = {
 			key: "auto:/agent/skills/pdf/SKILL.md",
 			item: enabledItem("pdf"),
 			label: "pdf",
 			group: "auto",
-			skill: { name: "pdf", description, modelHidden: false },
+			skill: { name: "pdf", description: "Reads PDFs.", modelHidden: false },
 		};
-		const collapsed = sideRows({
-			theme: fakeTheme,
-			width: 46,
-			section: "skills",
-			row,
-			help: false,
-			expanded: false,
-			paths: PATHS,
-		});
-		const expanded = sideRows({
-			theme: fakeTheme,
-			width: 46,
-			section: "skills",
-			row,
-			help: false,
-			expanded: true,
-			paths: PATHS,
-		});
+		const lines = block(row, { skill: true }).join("\n");
 
-		expect(collapsed.length).toBeLessThan(expanded.length);
-		// The last line that fitted says the sentence continues, rather than ending mid-word.
-		expect(collapsed.at(-1)).toContain("more line");
-		for (const line of [...collapsed, ...expanded]) expect(visibleWidth(line)).toBeLessThanOrEqual(46);
+		expect(lines).toContain("Writes");
+		expect(lines).toContain("skills +");
 	});
 
-	test("draws the key table in place of the facts when help is open", () => {
-		const lines = sideRows({
-			theme: fakeTheme,
-			width: 60,
-			section: "extensions",
-			row: findRow(textModel(), "plan"),
-			help: true,
-			expanded: true,
-			paths: PATHS,
-		}).join("\n");
+	test("keeps both ends of a path too long for the row", () => {
+		const line = block(findRow(textModel(), "plan"), { width: 40 })[0] ?? "";
 
-		expect(lines).toContain("Space");
-		expect(lines).toContain("Drop the Project override");
-		expect(lines).not.toContain("Path");
+		expect(line).toContain("…");
+		expect(visibleWidth(line)).toBeLessThanOrEqual(40);
 	});
 });
 
@@ -266,36 +221,31 @@ describe("the settings row", () => {
 		expect(visibleWidth(line)).toBeLessThanOrEqual(40);
 	});
 
-	test("names the editor's keys", () => {
-		expect(editHints()).toContain("Esc cancel");
-		expect(editHints()).toContain("Enter save");
+	test("names the editor's three keys", () => {
+		expect(editHints()).toEqual(["Esc cancel", "←/→ caret", "Enter save"]);
 	});
 });
 
-describe("the settings block", () => {
+describe("the settings facts", () => {
 	const snapshot = settingsSnapshot({
 		app: { theme: "bytefly-dark" },
 		global: { notify: { enabled: true } },
 		project: documentFor(settingDescriptor("board.wip.plan"), 4),
 	});
 
-	test("names the value, what it does, and where it is written", () => {
+	test("names the file and what the setting does", () => {
 		const view = settingView(snapshot, "global", "theme");
-		const lines = sideRows({
+		const lines = factRows({
 			theme: fakeTheme,
-			width: 50,
+			width: 200,
 			section: "settings",
 			setting: view,
-			help: false,
-			expanded: false,
 			paths: PATHS,
 		}).join("\n");
 
-		expect(lines).toContain("Theme");
-		expect(lines).toContain("Now");
-		expect(lines).toContain("bytefly-dark");
-		expect(lines).toContain("About");
 		expect(lines).toContain("Stored in");
+		expect(lines).toContain("About");
+		expect(lines).toContain(view.description);
 		// The path is data: the file is built with the platform's joiner, so the
 		// assertion has to be too, or it passes on macOS and fails on Windows.
 		expect(lines).toContain(join("/agent", "settings.json"));
@@ -303,13 +253,11 @@ describe("the settings block", () => {
 
 	test("names an inherited project value and its file", () => {
 		const view = settingView(snapshot, "project", "notify.enabled");
-		const lines = sideRows({
+		const lines = factRows({
 			theme: fakeTheme,
-			width: 60,
+			width: 200,
 			section: "settings",
 			setting: view,
-			help: false,
-			expanded: false,
 			paths: { ...PATHS, scope: "project" },
 		}).join("\n");
 
@@ -317,48 +265,13 @@ describe("the settings block", () => {
 		expect(lines).toContain(join("/agent", "bytefly.json"));
 	});
 
-	test("shows the focused row's section as stored, with its scope file", () => {
-		const view = settingView(snapshot, "project", "board.wip.plan");
-		const lines = sideRows({
-			theme: fakeTheme,
-			width: 50,
-			section: "settings",
-			setting: view,
-			help: false,
-			expanded: true,
-			paths: { ...PATHS, scope: "project" },
-			json: { section: "board", document: { wip: { plan: 4 } } },
-		}).join("\n");
-
-		expect(lines).toContain("board");
-		expect(lines).toContain('"plan": 4');
-	});
-
-	test("says when the section is not set in this scope", () => {
-		const view = settingView(snapshot, "global", "board.wip.plan");
-		const lines = sideRows({
-			theme: fakeTheme,
-			width: 50,
-			section: "settings",
-			setting: view,
-			help: false,
-			expanded: true,
-			paths: PATHS,
-			json: { section: "board", document: undefined },
-		}).join("\n");
-
-		expect(lines).toContain("Not set in this scope.");
-	});
-
-	test("keeps the saved marker while something is unsaved", () => {
+	test("keeps a pending change in place of the description", () => {
 		const view = settingView(snapshot, "global", "theme");
-		const lines = sideRows({
+		const lines = factRows({
 			theme: fakeTheme,
-			width: 50,
+			width: 200,
 			section: "settings",
 			setting: view,
-			help: false,
-			expanded: false,
 			pending: pendingWrite({
 				section: "settings",
 				key: "theme",
@@ -370,5 +283,31 @@ describe("the settings block", () => {
 		}).join("\n");
 
 		expect(lines).toContain("Pending bytefly-dark → bytefly-light");
+		expect(lines).not.toContain("About");
+	});
+});
+
+describe("the scope row's facts", () => {
+	const facts = (scope: "global" | "project"): string =>
+		factRows({ theme: fakeTheme, width: 200, section: "settings", scopeRow: true, paths: { ...PATHS, scope } }).join(
+			"\n",
+		);
+
+	test("names the file a change lands in, in each scope", () => {
+		expect(facts("project")).toContain(join("/proj", ".pi", "bytefly.json"));
+		expect(facts("global")).toContain(join("/agent", "bytefly.json"));
+	});
+
+	test("draws two lines and says what the choice means", () => {
+		const lines = factRows({
+			theme: fakeTheme,
+			width: 200,
+			section: "settings",
+			scopeRow: true,
+			paths: PATHS,
+		});
+
+		expect(lines).toHaveLength(2);
+		expect(lines.join("\n")).toContain("both land in this scope");
 	});
 });

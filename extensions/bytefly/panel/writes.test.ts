@@ -1,5 +1,5 @@
 /**
- * What the focused row says `Space` writes, and the page it says the pack ships.
+ * What the focused row says `Space` writes.
  *
  * The entries are pinned to the strings `picker/toggle.ts` builds rather than to a
  * second description of them: a pane that says `+extensions/hello.ts` while the
@@ -10,7 +10,7 @@ import { describe, expect, test } from "bun:test";
 import { nextTopLevelList } from "../picker/toggle.ts";
 import { getPackageResourcePattern } from "../picker/resources.ts";
 import { makeItem, packageExtension, skillItem } from "../../../test/helpers/fixtures/picker.ts";
-import { docPage, PI_SETTINGS_FILE, resourceWrite, settingsFile } from "./tui/writes.ts";
+import { PI_SETTINGS_FILE, resourceWrite, settingsFile } from "./tui/writes.ts";
 
 const global = { scope: "global" as const, cwd: "/work", agentDir: "/agent" };
 const project = { scope: "project" as const, cwd: "/work", agentDir: "/agent", settingsRoot: "/checkout" };
@@ -54,12 +54,5 @@ describe("the write a toggle makes", () => {
 		if ((process.env.HOME ?? "") === "") return;
 		expect(settingsFile("global", home)).toBe(`${process.env.HOME}/.pi/agent/${PI_SETTINGS_FILE}`);
 		expect(resourceWrite(makeItem(), "extensions", true, home).file).toBe(`~/.pi/agent/${PI_SETTINGS_FILE}`);
-	});
-});
-
-describe("the page an extension ships", () => {
-	test("names the page when the pack ships one, and nothing when it does not", () => {
-		expect(docPage("bytefly", (name) => name === "bytefly")).toBe("docs/extensions/bytefly.md");
-		expect(docPage("elsewhere", () => false)).toBeUndefined();
 	});
 });
