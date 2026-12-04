@@ -6,7 +6,7 @@
  * ends at approval, before the card crosses into `execute`; a session that never entered plan
  * mode (resumed, non-interactive, `plan` toggled off) had no barrier at all. So the key here is
  * the card's lane, which is the record rather than a mode, and it is read from the cards the
- * session already holds (`context.ts`'s `heldCards`).
+ * session already holds (`board-context.ts`'s `heldCards`).
  *
  * The leash therefore begins at `claim`: `card.ts` keeps a card in the pool ownerless, so a
  * backlog card is never in `held` and nothing here can see it. A session whose work is still

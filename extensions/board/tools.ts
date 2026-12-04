@@ -93,7 +93,7 @@ export function registerTools(
 				deps,
 				args: params as BoardArgs,
 				readState: async (input) =>
-					(await deps.defer.stateRead.get()).readState(input, { load: () => deps.defer.context.get() }),
+					(await deps.defer.stateRead.get()).readState(input, { load: () => deps.defer.leadContext.get() }),
 			});
 		},
 		renderCall: renderBoardCall,

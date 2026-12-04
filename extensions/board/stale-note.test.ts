@@ -25,7 +25,7 @@ import { pageWithNoRecording } from "../../test/helpers/board-command.ts";
 import { withEnv } from "../../test/helpers/env.ts";
 import { numberedCard } from "../../test/helpers/fixtures/board.ts";
 import { makeTempTracker } from "../../test/helpers/git.ts";
-import { buildBoardContext, MAX_BULLET_CHARS, MAX_CONTEXT_CHARS } from "./context.ts";
+import { buildBoardContext, MAX_BULLET_CHARS, MAX_CONTEXT_CHARS } from "./board-context.ts";
 import board from "./index.ts";
 import { STALE_RULE_NOTE } from "./stale-note.ts";
 
