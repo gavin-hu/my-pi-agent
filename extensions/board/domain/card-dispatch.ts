@@ -370,6 +370,9 @@ async function presentCard(call: CardCall, raw: string, args: CardArgs): Promise
 	// at this moment — a reading taken before the command would stamp the ask before the run it carries.
 	const at = call.runtime.now();
 	const ran = ranClause(evidence?.verified);
+	// A review signs the merge's words as well as the run: the subject is derived here, printed for the
+	// signer, and re-derived by `land` so the artifact nobody can repair is the one the pen read.
+	const subject = sign === "review" ? (await import("./land-subject.ts")).landSubject(card) : undefined;
 	const written = await call.write(
 		{
 			kind: "present",
@@ -382,7 +385,7 @@ async function presentCard(call: CardCall, raw: string, args: CardArgs): Promise
 		// and which hand is the board's setting and this session's seat (`penHand`, `board/sign.ts`), never
 		// a sentence's guess — a `lead` board sent a session to a keyboard it did not need.
 		{
-			next: `presented${ran} · ${signNext(raw, penHand(call.me, call.store.config().authority))}`,
+			next: `presented${ran}${subject === undefined ? "" : `\nsubject: ${subject}`} · ${signNext(raw, penHand(call.me, call.store.config().authority))}`,
 		},
 		at,
 	);

@@ -43,6 +43,9 @@ const VERIFY = "bun run check";
  */
 const NO_SIZE_GATES = noSizeGatesSentence([...SIZE_GATE_FILES]);
 
+/** The words the review signs: the fixture's title `One`, no paths, so the door's own name. */
+const SUBJECT = "merge(board): One (#1)";
+
 /** A temp tree that does keep the gates: the two files, empty, are all the rule looks for. */
 function treeWithGates(): string {
 	const root = tempDir("pi-repo-gates-");
@@ -81,6 +84,7 @@ describe("a spot-check whose contract names a command", () => {
 			at: NOW,
 			root,
 			sizeGates: { skipped: NO_SIZE_GATES },
+			subject: SUBJECT,
 		});
 		// No signature is written: the call is the ask, and the card keeps the run for whoever signs.
 		expect(reviewed.details.card?.review).toBeUndefined();
@@ -244,6 +248,7 @@ describe("a spot-check whose contract names a command", () => {
 			sha: WORKTREE_SHA,
 			branch: "worktree-gate",
 			sizeGates: { skipped: NO_SIZE_GATES },
+			subject: SUBJECT,
 		});
 		// The worktree shares the checkout's git directory, and is not where that directory's parent is:
 		// the record says which tree it was by naming a branch, and claims no checkout at all.
@@ -268,6 +273,7 @@ describe("a spot-check whose contract names a command", () => {
 			branch: "main",
 			checkout: true,
 			sizeGates: { skipped: NO_SIZE_GATES },
+			subject: SUBJECT,
 		});
 	});
 });

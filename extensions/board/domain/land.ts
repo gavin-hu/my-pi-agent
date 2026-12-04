@@ -1,39 +1,38 @@
 /**
- * The landing verb: a reviewed card's merge and proof, as fixed argv.
+ * The landing verb: a reviewed card's merge and push, in a private arena.
  *
- * `review` runs the card's own check in the tree the work was made in; this puts that tree on trunk,
- * and it runs the commands itself rather than through a shell so every argument is one this module
- * wrote. The merge's tree is the signed tree's, so the proof is that the merge carries it and that
- * the numstat says nothing else moved. The order is the safety argument — fetch, the checkout's
- * equality with the remote, the signed commit's ancestry, the merge, the proof — and anything that
- * fails after the merge undoes it with `reset --keep`, never `--hard`: the checkout this runs in is
- * shared, and a peer's edit can land between a `status` check and the undo, so the undo refuses
- * rather than eating a file that is not ours.
+ * `review` runs the card's own check in the tree the work was made in; this puts that tree on
+ * trunk. It no longer reads the session's checkout at all: `fetch`, a detached worktree cut from
+ * the fetched `origin/main`, the merge there, the proof, and a push that publishes it. The push is
+ * the only shared mutation and it runs after the proof, so every failure before it leaves the
+ * world exactly as it found it — there is no `reset --keep`, and no peer edit can be eaten by an
+ * undo because the arena is private and disposable.
  *
- * It writes no file and pushes no ref: a landing leaves the merge on `main` and names the push that
- * publishes it, and the changelog a release ships is derived at release time from the cards this
- * verb landed, not written here.
+ * The order is the safety argument: fetch, the arena at the fetched tip, the signed commit's
+ * ancestry, the merge, the proof, the seat fence, the push. The merge's tree is the signed tree's,
+ * so the proof is that the merge carries it and that the numstat says nothing else moved.
+ *
+ * It writes no file and no changelog: the changelog a release ships is derived at release time
+ * from the cards this verb landed, not written here.
  *
  * The caller supplies the seam — {@link RunGit} — and this module keeps no state, so a suite
  * drives every refusal without a repository and a second landing cannot see the first's memory.
  */
 
+import { existsSync, rmSync } from "node:fs";
+import { dirname, join } from "node:path";
 import type { Card } from "../../../lib/board/card.ts";
 import { messageOf } from "../../../lib/core/errors.ts";
+import { gitCommonDir } from "../../../lib/git/read.ts";
 import type { RunGit } from "../../../lib/git/runner.ts";
 import { type Call, firstLine, short } from "./git-call.ts";
 import type { DeclaredSuite } from "./suite-declarations.ts";
 import type { LandingVerb } from "./verb.ts";
 
-/** The branch a landing writes. Fixed: the record's landing is resolved against it too. */
+/** The branch a landing publishes. Fixed: the record's landing is resolved against it too. */
 export const LAND_BRANCH = "main";
 
-/**
- * The remote a landing reads and a person pushes to.
- *
- * Fixed for the same reason the branch is, and read twice: the fetch that makes the merge's base the
- * remote's, and the sentence that names the push this verb leaves owed.
- */
+/** The remote a landing reads and publishes to. Fixed for the same reason the branch is. */
 export const LAND_REMOTE = "origin";
 
 /** The hotspot whose deletion a card may owe: the line a removed suite leaves behind. */
@@ -42,11 +41,14 @@ export const SUITE_HOTSPOT = "test/suite-manifest.ts";
 /** How long one git command may take before the seam gives up on it. */
 export const LAND_TIMEOUT_MS = 120_000;
 
-/** What a landing needs: the card, the tree it was signed in, and the git seam. */
+/** What a landing needs: the card, the tree that locates the repository, and the git seam. */
 export interface LandOptions {
 	/** The card being landed: its title and paths write the subject, and nothing else is read. */
 	card: Card;
-	/** The checkout to merge in — the session's own, which must be on {@link LAND_BRANCH}. */
+	/**
+	 * The session's tree. It locates the repository the arena belongs to; the merge never runs here,
+	 * so a dirty trunk and a worktree are both valid.
+	 */
 	cwd: string;
 	/**
 	 * What the spot-check recorded: the commit that was read, and the branch it was made on.
@@ -58,22 +60,39 @@ export interface LandOptions {
 	/** The git seam: `createExecRunner` in production, a fake in a suite. */
 	run: RunGit;
 	/**
-	 * The verb this landing runs: the subject, the scope check, the suite declarations and the merge,
-	 * loaded from disk at this call rather than held since the process imported them.
+	 * A landing already on the published trunk, checked after the fetch and before the arena.
+	 *
+	 * The retry after a crash between the push and the close: the chain names the merge, the card
+	 * recorded the tree, and there is nothing to merge again. `undefined` is a landing that still
+	 * needs the arena; `{ error }` is a chain read that failed, which refuses rather than guessing.
+	 */
+	resume?: () => Promise<{ merge: string; subject: string } | { error: string } | undefined>;
+	/**
+	 * The verb this landing runs: the subject, the scope check and the suite declarations, loaded
+	 * from disk at this call rather than held since the process imported them.
 	 *
 	 * Injected rather than imported because a cache-busted `import()` of this module cannot bust its
-	 * own static imports: the door loads them under the digest and hands them in here.
+	 * own static imports: the door loads them under the digest and hands them in here. The arena and
+	 * the push are this module's own halves, so the digest that loads `land.ts` loads them too.
 	 */
 	verb: LandingVerb;
 	/**
-	 * The card's own record of the tree this landing was handed, or the sentence refusing it.
+	 * The card's own record of the tree and words this landing was handed, or the sentence
+	 * refusing it.
 	 *
 	 * Called once every read-only refusal above has passed and immediately before the merge, because
-	 * that position is the whole of the guarantee: a process that dies after the merge must leave the
-	 * reviewed commit on the card, and there is no later moment when that tree is still the tip to
+	 * that position is the whole of the guarantee: a process that dies after the push must leave the
+	 * reviewed tree on the card, and there is no later moment when that tree is still the tip to
 	 * record. A refusal here stops the landing with nothing merged — so no undo is owed.
 	 */
-	record?: () => Promise<string | undefined>;
+	record?: (subject: string) => Promise<string | undefined>;
+	/**
+	 * Whether this session still holds the seat, asked after the proof and before the push.
+	 *
+	 * A landing is long enough for a person to steal the seat; the fence is what keeps a stolen
+	 * landing from publishing, and its `undefined` is the only answer that lets the push run.
+	 */
+	fence?: () => Promise<string | undefined>;
 }
 
 /** One numstat row, as the proof reports it. */
@@ -91,163 +110,251 @@ export type LandAnswer =
 	| {
 			/** The merge commit that carried the reviewed tree. */
 			merge: string;
-			/** The subject it was given. */
+			/** The subject it was given, which the arena merged under. */
 			subject: string;
 			/** Its numstat, so the caller can print what moved. */
 			rows: LandRow[];
-			/** The ref that is now behind the merge, as `origin main`, and the push that closes it. */
-			owed: string;
+			/** The ref that now carries the merge, as `origin main`. */
+			published: string;
+			/** `true` when this call closed a crash the previous attempt left, rather than merging again. */
+			resumed?: true;
 	  }
 	| { error: string };
 
 /**
  * Land `options.card`, or answer why not.
  *
- * Every refusal that leaves the branch alone says so; every refusal after the merge says the merge
- * was undone, because a caller reading one must know whether the checkout is ahead of the remote it
- * did not move. A landing that succeeds leaves `main` ahead of `origin/main` by one merge and says
- * so — the push is a person's, and the next landing refuses until it happens.
+ * Every refusal before the push leaves the branch and the remote as they were; the arena is
+ * removed on every path, so a merge that failed its proof is not left behind. A landing that
+ * succeeds has published the merge, and the answer names no push debt because there is none.
  */
 export async function landCard(options: LandOptions): Promise<LandAnswer> {
-	const { card, cwd, reviewed, run } = options;
+	const { card, cwd, reviewed, run, verb } = options;
+	const remote = LAND_REMOTE;
+	const branch = LAND_BRANCH;
 	// The card's own record, before any command: a scope that names a module is the record's defect
 	// rather than the checkout's, and a card the door would write `merge(lib)` for is refused while
 	// the branch is still untouched.
-	const unnamed = options.verb.landScopeProblem(card);
+	const unnamed = verb.landScopeProblem(card);
 	if (unnamed !== undefined) return { error: unnamed };
-	const remote = LAND_REMOTE;
-	const branch = LAND_BRANCH;
-	const call = async (args: string[]): Promise<Call> => {
-		try {
-			const result = await run(args, { cwd, timeoutMs: LAND_TIMEOUT_MS });
-			return { ok: result.code === 0, out: `${result.stdout}${result.stderr}`.trim() };
-		} catch (error) {
-			// A seam that broke is a failed command, never a pass: the answer quotes it.
-			return { ok: false, out: messageOf(error) };
-		}
-	};
-
-	const fetched = await call(["fetch", remote]);
+	const call =
+		(where: string) =>
+		(args: string[]): Promise<Call> =>
+			callAt(run, where, args);
+	const fetched = await call(cwd)(["fetch", remote]);
 	if (!fetched.ok) {
 		return { error: `could not fetch ${remote} (${firstLine(fetched.out)}) — \`/lead take\` and land by hand.` };
 	}
-
-	const head = await call(["rev-parse", "--abbrev-ref", "HEAD"]);
-	if (!head.ok) return { error: `could not read this checkout's branch (${firstLine(head.out)}).` };
-	if (head.out !== branch) {
+	// The retry after a crash between the push and the close: the card recorded the reviewed tree, and
+	// the fetched trunk already carries the merge the chain declares. The arena would merge nothing.
+	const resumed = options.resume === undefined ? undefined : await options.resume();
+	if (resumed !== undefined) {
+		if ("error" in resumed) return { error: resumed.error };
 		return {
-			error: `this checkout is on \`${head.out}\`, not \`${branch}\`: a landing runs in the checkout — \`/lead take\` and land by hand.`,
+			merge: resumed.merge,
+			subject: resumed.subject,
+			rows: [],
+			published: `${remote} ${branch}`,
+			resumed: true,
 		};
 	}
-
-	const status = await call(["status", "--porcelain"]);
-	if (!status.ok) return { error: `could not read the working tree (${firstLine(status.out)}).` };
-	if (status.out !== "") {
-		return {
-			error: `this checkout has uncommitted changes: a landing starts from a clean tree — commit or stash them, then \`/lead take\` and land by hand.`,
-		};
-	}
-
-	const local = await call(["rev-parse", "HEAD"]);
-	const remoteTip = await call(["rev-parse", `${remote}/${branch}`]);
-	if (!local.ok || !remoteTip.ok) {
-		return {
-			error: `could not read \`${branch}\` and \`${remote}/${branch}\` (${firstLine(local.out || remoteTip.out)}).`,
-		};
-	}
-	if (local.out !== remoteTip.out) {
-		return {
-			error: `\`${branch}\` is not \`${remote}/${branch}\` (${short(local.out)} vs ${short(remoteTip.out)}): reconcile it first — \`/lead take\` and land by hand.`,
-		};
-	}
-	/** The commit the merge starts from, and the one an undo returns to. */
-	const base = local.out;
-	const undo = (): Promise<Call> => call(["reset", "--keep", base]);
-
-	const branchTip = await call(["rev-parse", reviewed.branch]);
-	if (!branchTip.ok) {
-		return {
-			error: `could not read \`${reviewed.branch}\` (${firstLine(branchTip.out)}): the branch a spot-check ran on must still exist.`,
-		};
-	}
-	// The signed tree *is* the branch: ancestry is not enough, or a commit added after the sign
-	// would land under it — the same defect as a stale spot-check, one layer out. The refusal names
-	// what a holder can act on rather than merging a tree nobody read, and it names the whole door:
-	// the repair drops the review and keeps the contract and the approval, then a presentation signs
-	// the tip again (card #1073) — a sync after the sign is the one act that leaves no other way out.
-	if (branchTip.out !== reviewed.sha) {
-		return {
-			error: `\`${reviewed.branch}\` is at ${short(branchTip.out)}, not ${short(reviewed.sha)}: the branch moved past the sign — review it again, and \`move\` it to \`plan\` then back to \`execute\` first: that drops the review and keeps the contract and the approval, so the presentation signs this tip.`,
-		};
-	}
-
-	// The verb this call runs was read from disk by the door, so there is no staleness to refuse: the
-	// code that merges is the code the digest names. The board's write guard keeps its own comparison.
-
-	// The card's record of the tree it was handed, before the merge that can outlive this process: the
-	// last read-only refusal is behind it, and everything after is git's own work, with an undo.
-	const recorded = options.record === undefined ? undefined : await options.record();
-	if (recorded !== undefined) return { error: recorded };
-
-	const subject = options.verb.landSubject(card);
-	const merged = await call(["merge", "--no-ff", "-m", subject, branchTip.out]);
-	if (!merged.ok) {
-		// A conflict leaves a half-merge behind: abort it, so the branch is the one it was.
-		await call(["merge", "--abort"]);
-		return { error: `the merge conflicts; the branch is untouched — \`/lead take\`, then resolve it by hand.` };
-	}
-
-	const mergeSha = await call(["rev-parse", "HEAD"]);
-	if (!mergeSha.ok) {
-		await undo();
-		return {
-			error: `could not read the merge's sha (${firstLine(mergeSha.out)}): the merge was undone.`,
-		};
-	}
-	const merge = mergeSha.out;
-
-	// The signed tree is what the merge carries, so the landing's whole proof is that and the numstat
-	// that follows: a hook, a filter, or a stray write that changed anything else is caught there.
-	const carries = await call(["merge-base", "--is-ancestor", reviewed.sha, merge]);
-	if (!carries.ok) {
-		await undo();
-		return {
-			error: `the merge does not carry the signed tree ${short(reviewed.sha)}: the merge was undone.`,
-		};
-	}
-
-	const numstat = await call(["diff", "--numstat", base, merge]);
-	if (!numstat.ok) {
-		await undo();
-		return {
-			error: `could not read the landing's numstat (${firstLine(numstat.out)}): the merge was undone.`,
-		};
-	}
-	const rows = parseNumstat(numstat.out);
-	// The manifest's deletion is the one a suite's removal requires, so it is judged by the suite it
-	// names: gone from the merge is a removal, still there is a rewritten record.
-	if (rows.some((row) => row.deleted > 0 && row.path === SUITE_HOTSPOT)) {
-		const suites = await removedSuitesAbove(call, base, merge, options.verb);
-		if (suites.kind === "failed") {
-			await undo();
-			return { error: `${suites.message}: the merge was undone.` };
-		}
-		if (suites.alive.length > 0) {
-			await undo();
-			const named = suites.alive.map((suite) => `"${suite.stem}" (${suite.path})`).join(", ");
+	const opened = await openArena({ cwd, run, remote, branch, timeoutMs: LAND_TIMEOUT_MS });
+	if ("error" in opened) return { error: opened.error };
+	const arena = opened.arena;
+	const at = call(arena.path);
+	try {
+		const branchTip = await at(["rev-parse", reviewed.branch]);
+		if (!branchTip.ok) {
 			return {
-				error: `the landing removes the suite line ${named}, which the merge still carries — a suite's removal is the deletion the layout gate requires, while a line whose suite survives is a rewritten record: the merge was undone.`,
+				error: `could not read \`${reviewed.branch}\` (${firstLine(branchTip.out)}): the branch a spot-check ran on must still exist.`,
 			};
 		}
+		// The signed tree *is* the branch: ancestry is not enough, or a commit added after the sign
+		// would land under it — the same defect as a stale spot-check, one layer out. The refusal names
+		// what a holder can act on rather than merging a tree nobody read, and it names the whole door:
+		// the repair re-plans and keeps the contract, then a presentation signs the tip again (card
+		// #1073) — a sync after the sign is the one act that leaves no other way out.
+		if (branchTip.out !== reviewed.sha) {
+			return {
+				error: `\`${reviewed.branch}\` is at ${short(branchTip.out)}, not ${short(reviewed.sha)}: the branch moved past the sign — review it again, and re-plan it to \`plan\` then back to \`execute\` first: that drops the review and keeps the contract and the approval, so the presentation signs this tip.`,
+			};
+		}
+		const subject = verb.landSubject(card);
+		// The card's record of the tree and words it was handed, before the merge that can outlive this
+		// process: the last read-only refusal is behind it, and everything after is git's own work in a
+		// private arena.
+		const recorded = options.record === undefined ? undefined : await options.record(subject);
+		if (recorded !== undefined) return { error: recorded };
+		const merged = await at(["merge", "--no-ff", "-m", subject, reviewed.sha]);
+		if (!merged.ok) {
+			// A conflict leaves a half-merge behind: abort it, so the arena is the one it was. The arena is
+			// removed below either way.
+			await at(["merge", "--abort"]);
+			return { error: "the merge conflicts; the branch is untouched — `/lead take`, then resolve it by hand." };
+		}
+		const mergeSha = await at(["rev-parse", "HEAD"]);
+		if (!mergeSha.ok) {
+			return {
+				error: `could not read the merge's sha (${firstLine(mergeSha.out)}): the merge was discarded; nothing shared changed.`,
+			};
+		}
+		const merge = mergeSha.out;
+		// A `--no-ff` merge of a tree the base already carries makes no commit: the answer is the base, and
+		// closing on it would record a landing that shipped nothing (#1290). The arena is discarded below.
+		if (merge === arena.base) {
+			return {
+				error:
+					"the merge carries nothing: the reviewed tree is already on the branch — close the card instead of landing it.",
+			};
+		}
+		// The signed tree is what the merge carries, so the landing's whole proof is that and the numstat
+		// that follows: a hook, a filter, or a stray write that changed anything else is caught there.
+		const carries = await at(["merge-base", "--is-ancestor", reviewed.sha, merge]);
+		if (!carries.ok) {
+			return {
+				error: `the merge does not carry the signed tree ${short(reviewed.sha)}: the merge was discarded; nothing shared changed.`,
+			};
+		}
+		const numstat = await at(["diff", "--numstat", arena.base, merge]);
+		if (!numstat.ok) {
+			return {
+				error: `could not read the landing's numstat (${firstLine(numstat.out)}): the merge was discarded; nothing shared changed.`,
+			};
+		}
+		const rows = parseNumstat(numstat.out);
+		// The manifest's deletion is the one a suite's removal requires, so it is judged by the suite it
+		// names: gone from the merge is a removal, still there is a rewritten record.
+		if (rows.some((row) => row.deleted > 0 && row.path === SUITE_HOTSPOT)) {
+			const suites = await removedSuitesAbove(at, arena.base, merge, verb);
+			if (suites.kind === "failed") {
+				return { error: `${suites.message}: the merge was discarded; nothing shared changed.` };
+			}
+			if (suites.alive.length > 0) {
+				const named = suites.alive.map((suite) => `"${suite.stem}" (${suite.path})`).join(", ");
+				return {
+					error: `the landing removes the suite line ${named}, which the merge still carries — a suite's removal is the deletion the layout gate requires, while a line whose suite survives is a rewritten record: the merge was discarded; nothing shared changed.`,
+				};
+			}
+		}
+		// The last moment a steal can be stopped: after the proof, before the push. A changed seat is a
+		// landing that must not publish, and the arena below is removed either way.
+		const fenced = options.fence === undefined ? undefined : await options.fence();
+		if (fenced !== undefined) return { error: fenced };
+		const published = await publish({ arena, run, remote, branch, timeoutMs: LAND_TIMEOUT_MS });
+		if ("error" in published) return { error: published.error };
+		return { merge, subject, rows, published: published.published };
+	} finally {
+		await closeArena({ arena, run, timeoutMs: LAND_TIMEOUT_MS }).catch(() => undefined);
 	}
+}
 
-	// The push is not this verb's: the merge is on `main`, and the person who asked for it publishes
-	// it. `owed` is the ref a reply names, and the next landing's own fetch refuses until it happens.
+/** One command run in `where`, folded to the landing's answer. */
+async function callAt(run: RunGit, where: string, args: string[]): Promise<Call> {
+	try {
+		const result = await run(args, { cwd: where, timeoutMs: LAND_TIMEOUT_MS });
+		return { ok: result.code === 0, out: `${result.stdout}${result.stderr}`.trim() };
+	} catch (error) {
+		// A seam that broke is a failed command, never a pass: the answer quotes it.
+		return { ok: false, out: messageOf(error) };
+	}
+}
+
+/** The arena's home under the main checkout. Named by `.pi/.gitignore`. */
+const ARENA_DIR = ".pi/landing";
+
+/** The private checkout a landing merges in. */
+interface Arena {
+	path: string;
+	repo: string;
+	base: string;
+}
+
+type ArenaAnswer = { arena: Arena } | { error: string };
+
+interface ArenaOpen {
+	cwd: string;
+	run: RunGit;
+	remote: string;
+	branch: string;
+	timeoutMs: number;
+}
+
+interface ArenaClose {
+	arena: Arena;
+	run: RunGit;
+	timeoutMs: number;
+}
+
+interface PublishOptions {
+	arena: { path: string };
+	run: RunGit;
+	remote: string;
+	branch: string;
+	timeoutMs: number;
+}
+
+type PublishAnswer = { published: string } | { error: string };
+
+/**
+ * Open the arena at `<main checkout>/.pi/landing`, cut from `<remote>/<branch>`.
+ *
+ * A stale tree is cleared first, because `git worktree add` refuses an existing path: `worktree
+ * prune` forgets a registration whose directory is gone, `worktree remove --force` detaches one
+ * that is still registered, and `rmSync` clears a plain directory. That order is the whole of the
+ * crash recovery the arena owes, and it is why a retry never needs a second convention.
+ */
+async function openArena(options: ArenaOpen): Promise<ArenaAnswer> {
+	const { cwd, run, remote, branch } = options;
+	const common = await gitCommonDir(run, cwd).catch(() => undefined);
+	if (common === undefined) {
+		return { error: "could not find the repository's git directory: a landing needs a checkout." };
+	}
+	const repo = dirname(common);
+	const path = join(repo, ARENA_DIR);
+	await callAt(run, repo, ["worktree", "prune"]);
+	await callAt(run, repo, ["worktree", "remove", "--force", path]);
+	if (existsSync(path)) rmSync(path, { recursive: true, force: true });
+	const added = await callAt(run, repo, ["worktree", "add", "--detach", path, `${remote}/${branch}`]);
+	if (!added.ok) {
+		return {
+			error: `could not open the landing arena at ${path} (${firstLine(added.out)}) — the branch is untouched.`,
+		};
+	}
+	const head = await callAt(run, path, ["rev-parse", "HEAD"]);
+	if (!head.ok) {
+		await closeArena({ arena: { path, repo, base: "" }, run, timeoutMs: LAND_TIMEOUT_MS });
+		return {
+			error: `could not read the landing arena's commit (${firstLine(head.out)}) — the branch is untouched.`,
+		};
+	}
+	return { arena: { path, repo, base: head.out } };
+}
+
+/**
+ * Remove the arena. Best effort: the merge is either nowhere (a failure) or already published, so a
+ * removal that fails costs a prunable tree rather than a landing.
+ */
+async function closeArena(options: ArenaClose): Promise<void> {
+	const { arena, run } = options;
+	await callAt(run, arena.repo, ["worktree", "remove", "--force", arena.path]);
+	if (existsSync(arena.path)) rmSync(arena.path, { recursive: true, force: true });
+	await callAt(run, arena.repo, ["worktree", "prune"]);
+}
+
+/**
+ * Publish the arena's HEAD to `<remote>/<branch>`.
+ *
+ * The remote ref is the compare-and-swap: a peer's landing that moved it rejects the push, and
+ * every local byte stays as it was. The sentence quotes git's first line, because "rejected" and
+ * "Permission denied" are different repairs and a reader must be able to tell them apart.
+ */
+async function publish(options: PublishOptions): Promise<PublishAnswer> {
+	const { arena, run, remote, branch } = options;
+	const answer = await callAt(run, arena.path, ["push", remote, `HEAD:${branch}`]);
+	if (answer.ok) return { published: `${remote} ${branch}` };
+	const said = firstLine(answer.out);
 	return {
-		merge,
-		subject,
-		rows,
-		owed: `${remote} ${branch}`,
+		error: `the push to ${remote} ${branch} was refused${said === "" ? "" : ` (${said})`}: nothing shared changed — the branch and the remote are as they were.`,
 	};
 }
 
