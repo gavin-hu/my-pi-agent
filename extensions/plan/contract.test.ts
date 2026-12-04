@@ -8,7 +8,13 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import { contractBullets, contractSentence, EXPECTED_SECTIONS, REQUIRED_SECTIONS, SECTION_RULES } from "./document.ts";
+import {
+	contractBullets,
+	contractSentence,
+	EXPECTED_SECTIONS,
+	REQUIRED_SECTIONS,
+	SECTION_RULES,
+} from "./doc/contract.ts";
 import { planModeContext } from "./index.ts";
 import { composeSchemaTwo, MOVED_FIELDS } from "./plan-compose.ts";
 import { DESCRIPTION, PlanParams } from "./tools.ts";

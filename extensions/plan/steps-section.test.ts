@@ -8,7 +8,7 @@
 
 import { describe, expect, test } from "bun:test";
 import { LEDGER_SCHEMA, renderLedger } from "./ledger.ts";
-import { extractPlanSteps, planStepSummary } from "./steps.ts";
+import { extractPlanSteps, planStepSummary } from "./doc/projections.ts";
 
 /** A ledger, so a body reads as the schema-2 plan the test means. */
 const LEDGER = renderLedger({

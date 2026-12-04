@@ -19,12 +19,11 @@ import { fakeTheme } from "../../test/helpers/fakes.ts";
 import { boundPlanAction } from "../../test/helpers/plan-tool.ts";
 import { makePlanPi, planAct, planCtx, planEnter, planExec, planStoreDir } from "../../test/helpers/fixtures/plan.ts";
 import { useEnv } from "../../test/helpers/env.ts";
-import { readPlanDocument } from "./document.ts";
+import { readPlanDocument, MAX_STEP_LENGTH, MAX_STEPS } from "./doc/projections.ts";
 import { LEDGER_MARKER, readLedger } from "./ledger.ts";
 import { MAX_PLAN_BYTES } from "./plans.ts";
 import { createPlanPolicy } from "./policy.ts";
 import { createPlanRuntime, PLAN_TOOL } from "./runtime.ts";
-import { MAX_STEP_LENGTH, MAX_STEPS } from "./steps.ts";
 import { registerTools } from "./tools.ts";
 
 /** One agent directory for this file: plans land outside the project. */

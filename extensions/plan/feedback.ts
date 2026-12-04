@@ -23,7 +23,7 @@
 import { sanitizeLine } from "../../lib/core/text.ts";
 import { blockAt, contentBlockAt, hasClosingFence, planBlocks, type PlanBlock } from "./blocks.ts";
 import { compose, settlementLines } from "./feedback-write.ts";
-import { extractSections, sectionKeys } from "./headings.ts";
+import { sectionKeys, scanDoc } from "./doc/scan.ts";
 
 /** Marker that opens every stored feedback line. */
 export const REVIEW_MARKER = "[!REVIEW]";
@@ -421,7 +421,7 @@ function alignBlocks(old: readonly PlanBlock[], next: readonly PlanBlock[]): num
  * with no content block ends at its own heading, which the page renders.
  */
 function sectionIndex(plan: string, blocks: readonly PlanBlock[]): Map<string, { blocks: PlanBlock[]; end: number }> {
-	const sections = extractSections(plan);
+	const sections = scanDoc(plan).sections;
 	const index = new Map<string, { blocks: PlanBlock[]; end: number }>();
 	const keys = sectionKeys(sections);
 	keys.forEach((key, at) => index.set(key, { blocks: [], end: sections[at]?.line ?? 0 }));

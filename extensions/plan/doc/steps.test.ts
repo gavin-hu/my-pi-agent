@@ -10,8 +10,8 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import { fakeTheme } from "../../test/helpers/fakes.ts";
-import { type SetPlanStepsArgs, callSteps } from "./tools/steps.ts";
+import { fakeTheme } from "../../../test/helpers/fakes.ts";
+import { type SetPlanStepsArgs, callSteps } from "../tools/steps.ts";
 import {
 	elideStep,
 	extractPlanSteps,
@@ -20,7 +20,7 @@ import {
 	MAX_STEPS,
 	planStepSummary,
 	setStepStatuses,
-} from "./steps.ts";
+} from "./projections.ts";
 
 /** A pending step, as the extraction returns it. */
 const pending = (content: string) => ({ content, status: "pending" as const });

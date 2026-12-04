@@ -19,11 +19,11 @@
  */
 
 import { createHash } from "node:crypto";
-import { stripControlChars } from "../../lib/core/text.ts";
-import { displayFeedback, stripFeedback } from "./feedback.ts";
-import { readPlanDocument } from "./document.ts";
-import { extractSections, sectionKeys, type PlanSection } from "./headings.ts";
-import { planBlocks } from "./blocks.ts";
+import { stripControlChars } from "../../../lib/core/text.ts";
+import { displayFeedback, stripFeedback } from "../feedback.ts";
+import { scanDoc, sectionKeys, type PlanSection } from "./scan.ts";
+import { readPlanDocument } from "./projections.ts";
+import { planBlocks } from "../blocks.ts";
 
 /** Spaces a tab expands to; the terminal's own tab stops are not width-modelled. */
 const TAB_WIDTH = 4;
@@ -122,7 +122,7 @@ export function planBody(content: string): string {
 
 /** One digest per heading section of the body, in document order, for a persisted baseline. */
 export function sectionDigests(content: string): SectionDigest[] {
-	return extractSections(reviewText(content)).map((section) => ({
+	return scanDoc(reviewText(content)).sections.map((section) => ({
 		title: section.title,
 		digest: digestOf(section.text),
 		// Blank blocks are separators, not content: a plan that gained a blank line has not
@@ -161,7 +161,7 @@ export interface BlockChangeMarks {
  * `compared`.
  */
 export function blockChangeMarks(baseline: readonly SectionDigest[] | undefined, current: string): BlockChangeMarks {
-	const sections = extractSections(reviewText(current));
+	const sections = scanDoc(reviewText(current)).sections;
 	if (baseline === undefined) return { starts: [], removed: {}, compared: false };
 	const before = new Map<string, SectionDigest>();
 	sectionKeys(baseline).forEach((key, at) => {
@@ -252,7 +252,7 @@ export interface SectionMark {
  * them with its own sections.
  */
 export function changedSections(baseline: readonly SectionDigest[] | undefined, current: string): SectionMark[] {
-	const sections = extractSections(reviewText(current));
+	const sections = scanDoc(reviewText(current)).sections;
 	if (baseline === undefined) return sections.map((section) => ({ section, changed: false }));
 
 	// Same section across two reviews: `sectionKeys` tells a second `## Notes` from

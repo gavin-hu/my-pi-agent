@@ -18,8 +18,7 @@ import { useEnv } from "../../test/helpers/env.ts";
 import { makePlanPi, planCtx, planEnter as enter, planExec } from "../../test/helpers/fixtures/plan.ts";
 import { callTool } from "../../test/helpers/tools.ts";
 import { createPlanPolicy } from "./policy.ts";
-import { readPlanDocument } from "./document.ts";
-import { extractChecks } from "./verification.ts";
+import { readPlanDocument, extractChecks } from "./doc/projections.ts";
 import { createPlanRuntime, PLAN_TOOL } from "./runtime.ts";
 import { registerTools } from "./tools.ts";
 

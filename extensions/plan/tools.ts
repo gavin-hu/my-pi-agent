@@ -26,11 +26,10 @@ import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { Type } from "typebox";
 import { StringEnum } from "../../lib/host/tool-schema.ts";
 import { Text } from "@earendil-works/pi-tui";
-import { reuseText, toolDetails } from "../../lib/tui/tool.ts";
+import { reuseText, toolDetails, detailsOrLine, messageText, callLine, reuseLines } from "../../lib/tui/tool.ts";
 import { paint } from "../../lib/tui/tokens.ts";
-import { detailsOrLine, messageText, callLine, reuseLines } from "../../lib/tui/tool.ts";
-import { MAX_STEPS } from "./steps.ts";
-import { contractSentence, REQUIRED_SECTIONS } from "./document.ts";
+import { MAX_STEPS } from "./doc/projections.ts";
+import { contractSentence, REQUIRED_SECTIONS } from "./doc/contract.ts";
 import { planRefusal } from "./tools/refusal.ts";
 import { PLAN_ACTIONS, PLAN_FIELDS, PLAN_TOOL, type PlanAction, type PlanRuntime } from "./runtime.ts";
 import { callCancel, executeCancel, textCancel } from "./tools/cancel.ts";
@@ -44,8 +43,10 @@ import {
 	textSteps,
 } from "./tools/steps.ts";
 import { callWrite, executeWrite, textWrite } from "./tools/write.ts";
-import type { PlanDetails } from "./types.ts";
 import { createLazyPlanWebReview, NO_SERVER_DEPS } from "./web-lazy.ts";
+
+import type { PlanDetails } from "./types.ts";
+
 import type { PlanWebReview } from "./web.ts";
 
 export const PlanParams = Type.Object({

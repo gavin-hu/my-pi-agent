@@ -21,7 +21,7 @@ import {
 	servedRev,
 } from "../../test/helpers/fixtures/plan-web.ts";
 import { MAX_ANNOTATIONS, MAX_COMMENT_LENGTH, MAX_QUOTE_LENGTH } from "./feedback.ts";
-import { sectionDigests } from "./plan-text.ts";
+import { sectionDigests } from "./doc/digest.ts";
 const { start, startShared } = reviewSuite();
 
 describe("review session", () => {

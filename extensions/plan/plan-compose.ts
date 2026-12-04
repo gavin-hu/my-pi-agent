@@ -18,16 +18,16 @@
  * by hand keeps it.
  */
 
-import { FENCE, HEADING, normalizeHeadingText } from "./headings.ts";
+import { FENCE, HEADING, normalizeHeadingText } from "./doc/scan.ts";
 import { renderLedger } from "./ledger.ts";
 import { readPlanFile } from "./plan-file.ts";
 import { promisesHash } from "./record.ts";
 import { renderRecord } from "./record-write.ts";
-import type { PlanRecord } from "./record.ts";
-import { hasSection, sectionGaps, sectionRule } from "./document.ts";
+import { hasSection, extractPlanSteps, extractChecks } from "./doc/projections.ts";
+import { sectionGaps, sectionRule } from "./doc/contract.ts";
 import { signatureMap, signaturesAgree } from "./signature.ts";
-import { extractPlanSteps } from "./steps.ts";
-import { extractChecks } from "./verification.ts";
+
+import type { PlanRecord } from "./record.ts";
 
 /**
  * A promise field, and the section schema 2 puts it in.

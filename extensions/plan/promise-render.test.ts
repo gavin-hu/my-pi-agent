@@ -7,8 +7,8 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import { extractPlanSteps } from "./steps.ts";
-import { planDisplayText, reviewText, sectionDigests } from "./plan-text.ts";
+import { extractPlanSteps } from "./doc/projections.ts";
+import { planDisplayText, reviewText, sectionDigests } from "./doc/digest.ts";
 import { bands, parseRecord, promisesHash, type PlanRecord } from "./record.ts";
 import { renderRecord } from "./record-write.ts";
 import { WEB_PLAN_JS } from "./web-plan.ts";
