@@ -69,7 +69,7 @@ Three are gated; the fourth is review-only.
   `test/shared-helpers.test.ts` fails an identical body.
 - **No module grows.** One job per module, its name saying which. Past 600 lines a module
   is named in `LONG_MODULES` in `test/module-sizes.test.ts` with that responsibility, at a
-  line count that may only fall, and at exactly 600 in `AT_THE_BAR`.
+  line count that may only fall.
 - **One owner per concept.** Every `lib/` module has a row in `lib/README.md`, held by
   `test/lib-index.test.ts`.
 - **A cross-cutting change is its own task.** No test can tell it from a feature.
