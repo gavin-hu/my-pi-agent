@@ -8,7 +8,8 @@
 
 import { describe, expect, test } from "bun:test";
 import { win32 } from "node:path";
-import { treeOf } from "./verify.ts";
+import { verifyCard } from "../../../test/helpers/fixtures/board.ts";
+import { SIZE_GATES, treeOf, verifySpotCheck } from "./verify.ts";
 
 /** The directory every case reads as: the answers are git's, not a real tree's. */
 const CWD = "/repo/billing";
@@ -20,18 +21,21 @@ const TIP = "rev-parse origin/main";
 const ANCESTOR = "merge-base --is-ancestor origin/main HEAD";
 /** The trial merge `clean` is read from: the base's tip against this tree, writing nothing. */
 const TRIAL = "merge-tree --write-tree 20fdf9c7 HEAD";
+/** The two facts #1320 adds: the commit's own tree, and the work sitting beside it uncommitted. */
+const TREE = "rev-parse --verify --quiet HEAD^{tree}";
+const STATUS = "-c core.quotePath=false status --porcelain";
+
+/** A `pi` whose git answers are the map: the joined args, then what git says. */
+const piAnswering = (answers: Record<string, { stdout: string; code: number }>) => ({
+	exec: async (_command: string, args: string[]) => ({
+		...(answers[args.join(" ")] ?? { stdout: "", code: 128 }),
+		stderr: "",
+		killed: false,
+		truncated: false,
+	}),
+});
 
 describe("treeOf", () => {
-	/** A `pi` whose git answers are the map: the joined args, then what git says. */
-	const piAnswering = (answers: Record<string, { stdout: string; code: number }>) => ({
-		exec: async (_command: string, args: string[]) => ({
-			...(answers[args.join(" ")] ?? { stdout: "", code: 128 }),
-			stderr: "",
-			killed: false,
-			truncated: false,
-		}),
-	});
-
 	test("names the checkout, its branch, and the commit when git answers", async () => {
 		const pi = piAnswering({
 			"rev-parse HEAD": { stdout: "1d3a8ce3\n", code: 0 },
@@ -145,5 +149,129 @@ describe("treeOf", () => {
 		expect(await treeOf(detached)(CWD)).toEqual({ sha: "1d3a8ce3" });
 		// Nothing answers: the record keeps the run and claims no tree, rather than guessing one.
 		expect(await treeOf(piAnswering({}))(CWD)).toEqual({});
+	});
+});
+
+/**
+ * The work a tree holds uncommitted, and the present it refuses (#1320).
+ *
+ * A sha names a commit and says nothing about the tree beside it: `38eaf6c7e` and `38eaf6c7e` plus one
+ * uncommitted row are one commit and were not one test, which is how #1280's gate went green on a tree
+ * that landed red. The two git answers are one fact here — a read that failed and a clean tree both
+ * record nothing — so the cases drive both, and the refusals in the words a reader meets them.
+ */
+describe("the work a tree holds uncommitted", () => {
+	test("names the commit's tree, and records nothing for a clean status", async () => {
+		const pi = piAnswering({
+			"rev-parse HEAD": { stdout: "1d3a8ce3\n", code: 0 },
+			[TREE]: { stdout: "7d1b7c0e\n", code: 0 },
+			[STATUS]: { stdout: "", code: 0 },
+		});
+		expect(await treeOf(pi)(CWD)).toEqual({ sha: "1d3a8ce3", tree: "7d1b7c0e" });
+	});
+
+	test("names the paths a dirty status reported, and a rename's new name", async () => {
+		const pi = piAnswering({
+			"rev-parse HEAD": { stdout: "1d3a8ce3\n", code: 0 },
+			[STATUS]: { stdout: " M test/extension-docs.test.ts\nR  lib/old.ts -> lib/new.ts\n?? notes/\n", code: 0 },
+		});
+		expect((await treeOf(pi)(CWD)).dirty).toEqual(["test/extension-docs.test.ts", "lib/new.ts", "notes/"]);
+	});
+
+	test("a status git will not answer is a silence, never a clean tree", async () => {
+		// The dangerous half of the fix: a failed read and a clean tree both hand back an empty string, so a
+		// reader that trims stdout reads a broken git as clean — and every present then passes silently. The
+		// default answer here is exit 128, so both facts are absences rather than an empty status.
+		const facts = await treeOf(piAnswering({ "rev-parse HEAD": { stdout: "1d3a8ce3\n", code: 0 } }))(CWD);
+		expect(facts.dirty).toBeUndefined();
+		expect(facts.tree).toBeUndefined();
+	});
+});
+
+/** The gate's own answer for the two cases that never reach it: this repository keeps both files. */
+const NO_GATES = () => [];
+
+/** A spot-check's run, as the seam hands it back: green, and with nothing to say. */
+const GREEN = { exit: 0, output: "", killed: false };
+
+describe("a present on a tree holding uncommitted work", () => {
+	const card = verifyCard("1320", "board: a present records the tree its gate ran on", "bun run check");
+
+	test("refuses before anything runs, naming the path and the two ways out", async () => {
+		const attempted: string[] = [];
+		const answer = await verifySpotCheck(
+			card,
+			CWD,
+			async (command) => {
+				attempted.push(command);
+				return GREEN;
+			},
+			() => 900,
+			async () => ({ sha: "38eaf6c7e", tree: "7d1b7c0e", carries: true, dirty: ["test/extension-docs.test.ts"] }),
+			NO_GATES,
+		);
+		const sentence = (answer as { error: string }).error;
+		// Neither the gate nor the card's line starts: a tree that cannot be signed costs no run.
+		expect(attempted).toEqual([]);
+		for (const part of ["38eaf6c7", "1 uncommitted change", "test/extension-docs.test.ts", "tree that lands"]) {
+			expect(sentence, part).toContain(part);
+		}
+		expect(sentence).toContain("commit the work or revert it");
+	});
+
+	test("refuses the tree its own run dirtied, which the first read could not see", async () => {
+		// The pre-run read is clean and the run leaves a change behind: the sign would attest a tree nobody
+		// tested, so the refusal is on the facts the record would carry, not only on the ones it read first.
+		let reads = 0;
+		const answer = await verifySpotCheck(
+			card,
+			CWD,
+			async () => GREEN,
+			() => 900,
+			async () => ({
+				sha: "38eaf6c7e",
+				tree: "7d1b7c0e",
+				carries: true,
+				...(reads++ === 0 ? {} : { dirty: ["src/billing.ts"] }),
+			}),
+			NO_GATES,
+		);
+		expect((answer as { error: string }).error).toContain("src/billing.ts");
+	});
+
+	test("summarises past five paths by the directory they share, never a clipped name", async () => {
+		const dirty = ["test/a.ts", "test/b.ts", "test/c.ts", "test/d.ts", "test/e.ts", "test/f.ts"];
+		const answer = await verifySpotCheck(
+			card,
+			CWD,
+			async () => GREEN,
+			() => 900,
+			async () => ({ sha: "38eaf6c7e", carries: true, dirty }),
+			NO_GATES,
+		);
+		const sentence = (answer as { error: string }).error;
+		expect(sentence).toContain("6 uncommitted changes");
+		expect(sentence).toContain("test/… and 5 more");
+	});
+
+	test("signs a clean tree, which records no dirty list at all", async () => {
+		const attempted: string[] = [];
+		const answer = await verifySpotCheck(
+			card,
+			CWD,
+			async (command) => {
+				attempted.push(command);
+				return GREEN;
+			},
+			() => 900,
+			async () => ({ sha: "38eaf6c7e", tree: "7d1b7c0e", carries: true }),
+			NO_GATES,
+		);
+		expect(attempted).toEqual([SIZE_GATES, "bun run check"]);
+		// The clean tree is the absence: the record carries the tree and no list, which `isVerification` reads.
+		expect((answer as { verified: { tree?: string; dirty?: string[] } }).verified).toMatchObject({
+			tree: "7d1b7c0e",
+		});
+		expect((answer as { verified: { dirty?: string[] } }).verified.dirty).toBeUndefined();
 	});
 });
