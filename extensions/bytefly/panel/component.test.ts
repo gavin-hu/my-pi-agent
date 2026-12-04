@@ -265,3 +265,36 @@ describe("PanelComponent skills", () => {
 		expect(component.render(80).join("\n")).toContain("No skills found.");
 	});
 });
+
+describe("what Enter shows on a resource row", () => {
+	test("names the write in the pane, and the page once the row grows", () => {
+		const { component } = buildPanel({ items: [enabledItem("plan")] });
+		const wide = component.render(120).join("\n");
+
+		expect(wide).toContain("Writes");
+		// The fact pane is 50 columns at this terminal, so the pattern is marked cut — the
+		// package, the list, the sign and the pattern's head all survive.
+		expect(wide).toContain("packages[npm:pkg] extensions +plan/i");
+		expect(wide).toContain("Stored in");
+		expect(wide).toContain(".pi/settings.json");
+		expect(wide).not.toContain("docs/extensions/plan.md");
+
+		component.handleInput("\r");
+		const expanded = component.render(120).join("\n");
+		expect(expanded).toContain("Doc");
+		expect(expanded).toContain("docs/extensions/plan.md");
+	});
+
+	test("grows the block under the list too, rather than only renaming the hint", () => {
+		const { component } = buildPanel({ items: [enabledItem("plan")] });
+		const collapsed = component.render(80).join("\n");
+		expect(collapsed).toContain("packages[npm:pkg] extensions +plan/index.ts");
+
+		component.handleInput("\r");
+		const expanded = component.render(80).join("\n");
+
+		expect(expanded).not.toBe(collapsed);
+		expect(expanded).toContain("Stored in");
+		expect(expanded).toContain("docs/extensions/plan.md");
+	});
+});
