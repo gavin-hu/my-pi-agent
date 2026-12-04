@@ -68,9 +68,7 @@ export function mailBurst(messages: BusMessage[], wake = false): PendingBurst {
 		})),
 		// The handoff's own head first: a source states which of its bodies the model should read,
 		// and the instruction that explains it needs no slot the work itself is owed.
-		...(handoffs.length === 0
-			? {}
-			: { bodies: [...handoffs.map((message) => previewOf(message)), HANDOFF_HINT] }),
+		...(handoffs.length === 0 ? {} : { bodies: [...handoffs.map((message) => previewOf(message)), HANDOFF_HINT] }),
 		wake,
 		at: Math.min(...messages.map((message) => message.at)),
 	};
