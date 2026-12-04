@@ -293,7 +293,8 @@ The settings screen has no row for it; `inject` is a `bytefly.json` edit.
 | Key | Type | Default | Values | What it does |
 |---|---|---|---|---|
 | `inject` | boolean | `true` | | Inject stored notes before each run. |
-| `maxInjectBytes` | integer | `8192` | `512`–`32768` | Largest injected body, in UTF-8 bytes. |
+| `maxInjectBytes` | integer | `8192` | `512`–`32768` | Largest injected body, in UTF-8 bytes. The policy block is never dropped to fit it. |
+| `statusTtlDays` | integer | `30` | `1`–`365` | How long a `status` note is recalled without a fresh assertion. |
 
 ## `rewind` — snapshots
 

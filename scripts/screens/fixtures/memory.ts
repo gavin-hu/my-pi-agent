@@ -23,6 +23,7 @@ export const MEMORY_CALLBACKS: MemoryPickerCallbacks = {
 	entries: () => MEMORY_ENTRIES,
 	trusted: () => true,
 	refresh: () => false,
+	now: () => Date.UTC(2026, 11, 4, 12, 0, 0),
 	add: async () => ({ changed: false }),
 	update: async () => false,
 	forget: async () => false,

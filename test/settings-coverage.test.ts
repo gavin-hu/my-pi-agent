@@ -219,6 +219,7 @@ const SECTIONS: readonly SectionCase[] = [
 		jsonOnly: {
 			inject: "on by default; a bytefly.json edit",
 			maxInjectBytes: "an injection budget, tuned once",
+			statusTtlDays: "how long a status lives, tuned once",
 		},
 	},
 	{
@@ -344,8 +345,7 @@ describe("the settings catalogue against the loaders", () => {
 	test("declares no key the loader does not have", () => {
 		for (const section of SECTIONS) {
 			for (const key of Object.keys(section.jsonOnly)) {
-				// A declaration is a dotted path, so a nested leaf such as
-				// `currency.decimals` can be named without declaring the whole subtree.
+				// A declaration is a dotted path, so `currency.decimals` names a leaf, not a subtree.
 				const exists = statesPath(section.defaults, key.split("."));
 				expect({ section: section.section, key, exists }).toEqual({ section: section.section, key, exists: true });
 			}
