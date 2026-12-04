@@ -26,7 +26,7 @@ import type { Skip } from "../../../lib/board/mark.ts";
 import { LANES, type Lane, laneIndex, OWNERLESS_LANES, pulled, terminal } from "../../../lib/board/lane.ts";
 import { LANE_WORDS, type LaneRole } from "./tone.ts";
 import { limitOf } from "./limits.ts";
-import { DEFAULT_WIP, type WipLimits } from "../../../lib/board/settings.ts";
+import { DEFAULT_AUTHORITY, DEFAULT_WIP, type BoardAuthority, type WipLimits } from "../../../lib/board/settings.ts";
 import { blockersOf, dependentIndexOf, indexOf, lanesText, openDependentsIn, readiedBy } from "./links.ts";
 import type { DependentIndex } from "./links.ts";
 import { noRecordOf, withLiveOwner } from "./round-text.ts";
@@ -73,6 +73,27 @@ export function laneFacts(lane: Lane): LaneFacts {
 		pulled: rule.pulled,
 		route: contractRoute({ lane }),
 	};
+}
+
+/**
+ * The board's seat, as a page may draw it.
+ *
+ * One record instead of the per-row boolean it used to be: a lease that has lapsed is nobody's, so
+ * a page holding only `lead` on a roster row had no way to say the seat was free — and the queue
+ * that column exists for kept listing moves with no one pointed at (#1329).
+ */
+export interface ViewSeat {
+	/** The lease's holder id, absent when nobody holds it. */
+	holder?: string;
+	/**
+	 * When the last lease ran out: the instant a reader's eye turns into an age.
+	 *
+	 * A stamp rather than a phrase, because the page's ticker draws ages and a wording decided here
+	 * would be a second copy of that rule. Absent when no record has ever named an end.
+	 */
+	lapsedAt?: number;
+	/** The hand the board's setting grants, which is what a row that owes a signature names. */
+	authority: BoardAuthority;
 }
 
 /** One machine on the bus, as the Team tab draws it: a `hosts/` row, not this machine's. */
@@ -216,6 +237,14 @@ export interface BoardView {
 	/** The machines on the bus that are not this one; absent when the bus has recorded none. */
 	machines?: ViewMachine[];
 	/**
+	 * The board's seat: who holds it, how long it has been free, and the hand it grants.
+	 *
+	 * Always present, because a page needs the authority whether or not anybody has taken the seat —
+	 * and `holder` absent is the ordinary answer rather than a missing fact: the lease lapses ten
+	 * minutes after its holder stops renewing.
+	 */
+	seat: ViewSeat;
+	/**
 	 * Mail nobody has read, oldest first, at most the reader's cap — and the count of what
 	 * that cap left out, so a deep queue does not draw like a quiet one.
 	 *
@@ -339,6 +368,15 @@ export interface ViewInput {
 	 */
 	seat?: string;
 	/**
+	 * When the lease ran out, for a page that draws a vacant seat.
+	 *
+	 * Supplied by the read that saw the record, because only that read knows the lease's own end: a
+	 * frame is built from facts, and a clock this module kept would be a second one.
+	 */
+	seatLapsedAt?: number;
+	/** The hand `board.authority` grants; absent reads the default, which is the keyboard. */
+	authority?: BoardAuthority;
+	/**
 	 * The cards whose recorded plan is gone, from `artifact.ts`'s one stat.
 	 *
 	 * Supplied rather than computed here: resolving a plan path is the plan store's rule, and this
@@ -382,6 +420,13 @@ export function buildView(input: ViewInput): BoardView {
 		};
 	});
 	const machines = machinesOf(input.hosts, input.host, input.now);
+	// The seat as one fact: a page that may draw a vacant seat, and every row that owes a signature,
+	// read it here rather than from a per-row mark a lapsed lease leaves nowhere to put.
+	const seat: ViewSeat = {
+		...(input.seat === undefined ? {} : { holder: input.seat }),
+		...(input.seatLapsedAt === undefined ? {} : { lapsedAt: input.seatLapsedAt }),
+		authority: input.authority ?? DEFAULT_AUTHORITY,
+	};
 	const teammates =
 		input.roster === undefined
 			? undefined
@@ -420,6 +465,7 @@ export function buildView(input: ViewInput): BoardView {
 		round,
 		...(teammates === undefined ? {} : { teammates }),
 		...(machines.length === 0 ? {} : { machines }),
+		seat,
 		waiting: {
 			messages: drawn,
 			dropped,

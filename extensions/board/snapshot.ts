@@ -76,7 +76,14 @@ export async function viewOf(context: SnapshotContext, pile?: Pile): Promise<Boa
 	// lease is nobody's, so no row is the lead — the mark follows the role, not a name a session wears.
 	const { readSeat } = context;
 	const read = await readSeat(context.store.dir).catch(() => undefined);
-	const seat = read?.kind === "lease" && read.lease.leaseUntil > context.now() ? read.lease.holder.id : undefined;
+	// A lease names its own end, so one read answers both facts: who holds the seat, and how long a
+	// vacant one has been free. The second is the one a reader acts on — a lapse is the ordinary case,
+	// ten minutes after the holder stops renewing, and a page that could only say the first made the
+	// seat look taken by nobody and owed by everyone (#1329).
+	const lease = read?.kind === "lease" ? read.lease : undefined;
+	const seat = lease !== undefined && lease.leaseUntil > context.now() ? lease.holder.id : undefined;
+	const seatLapsedAt = seat === undefined && lease !== undefined ? lease.leaseUntil : undefined;
+	const config = context.store.config();
 	// The rollup names its cards instead of repeating them: the lanes inside the view are the
 	// one copy a frame carries, and the browser expands the names against them.
 	return boardWire(
@@ -93,8 +100,10 @@ export async function viewOf(context: SnapshotContext, pile?: Pile): Promise<Boa
 			repo: context.store.name(),
 			root: context.store.root(),
 			where: context.store.where(),
-			limits: context.store.config().wip,
+			limits: config.wip,
 			...(seat === undefined ? {} : { seat }),
+			...(seatLapsedAt === undefined ? {} : { seatLapsedAt }),
+			authority: config.authority,
 			waiting,
 			...(named === undefined ? {} : { roster: named }),
 			...(hosts === undefined ? {} : { hosts }),
