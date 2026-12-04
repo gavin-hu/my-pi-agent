@@ -29,6 +29,9 @@ import type { PendingMatch } from "./types.ts";
 /** At most this many match rows are carried; the model reads the count alone. */
 const MAX_CONTEXT_MATCHES = 20;
 
+/** The command that expands a match, on the count line and on a failure's line alike. */
+const WATCH_EXPAND = "`watch matches <id>`";
+
 /**
  * The pending matches as one burst. A watched line is never a body: the count names
  * the watcher and `watch matches <id>` is one call away, so the text never has to
@@ -40,7 +43,7 @@ export function watchBurst(matches: PendingMatch[], wakeOf: (match: PendingMatch
 		source: "watch",
 		count,
 		headline: `${count} watched line${count === 1 ? "" : "s"} matched`,
-		expand: "`watch matches <id>`",
+		expand: WATCH_EXPAND,
 		ids: matches.map((match) => String(match.seq)),
 		rows: matches.slice(0, MAX_CONTEXT_MATCHES).map((match) => ({
 			label: `${match.watcherId} ${label(match.label, { kind: "program" })}`,
@@ -91,6 +94,7 @@ export function registerWatch(pi: ExtensionAPI, deps: WatchDeps = {}): void {
 	// turn it raised actually happened.
 	registerPendingChannel(pi, {
 		source: "watch",
+		expand: WATCH_EXPAND,
 		runtime,
 		pending: () => {
 			const matches = runtime.pendingMatches();

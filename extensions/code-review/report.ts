@@ -24,6 +24,8 @@ export interface ReviewSend {
 export const NOTICE_ROWS = 5;
 /** Longest row's text, in characters. */
 export const NOTICE_ROW_CHARS = 120;
+/** The command that expands the notes, on the count line and on a failure's line alike. */
+export const REVIEW_EXPAND = '`code_review` action "comments"';
 
 /**
  * A comment's ref as the notice names it: the side only when it is the old one.
@@ -49,7 +51,7 @@ export function reviewBurst(sends: readonly ReviewSend[]): PendingBurst {
 		source: "code-review",
 		count: comments.length,
 		headline: `${plural(comments.length, "review comment")} sent`,
-		expand: '`code_review` action "comments"',
+		expand: REVIEW_EXPAND,
 		ids: sends.map((send) => send.id),
 		rows: comments.slice(0, NOTICE_ROWS).map((comment) => ({
 			label: noticeRef(comment),

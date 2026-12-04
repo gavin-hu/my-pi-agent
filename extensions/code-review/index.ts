@@ -16,7 +16,7 @@ import { isExtensionEnabled } from "../../lib/host/env.ts";
 import { lazy, type Lazy } from "../../lib/core/lazy.ts";
 import { registerPendingChannel } from "../../lib/host/pending-source.ts";
 import { registerReviewCommand } from "./command.ts";
-import { reviewBurst, type ReviewSend } from "./report.ts";
+import { REVIEW_EXPAND, reviewBurst, type ReviewSend } from "./report.ts";
 import type { ReviewSession } from "./review/session.ts";
 import { registerReviewTool } from "./tools.ts";
 
@@ -78,6 +78,7 @@ export default function codeReview(pi: ExtensionAPI, deps: CodeReviewDeps = {}):
 	// `wake` is absent, and the drain reports it when a turn does start.
 	registerPendingChannel(pi, {
 		source: "code-review",
+		expand: REVIEW_EXPAND,
 		runtime: {
 			load: (ctx) => {
 				current = ctx;
