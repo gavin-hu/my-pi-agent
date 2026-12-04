@@ -90,6 +90,8 @@ export interface MemoryRuntime {
 	refresh(): MemoryRefreshResult;
 	/** Beliefs a peer reasserted since this session last looked; each one is reported once. */
 	changedBeliefs(): ChangedBelief[];
+	/** Read one store's whole text, as written. */
+	raw(scope: MemoryScope): string;
 	/** Replace one store's whole text, subject to the store's own ceiling. */
 	write(scope: MemoryScope, content: string): Promise<void>;
 	/** Add a note, or supersede the value a live key already holds. */
@@ -372,6 +374,7 @@ export function createMemoryRuntime(pi: Pick<ExtensionAPI, "exec">, options: Mem
 			moved = [];
 			return answer;
 		},
+		raw: (scope) => readMemoryFile(pathFor(scope)),
 		async write(scope, content) {
 			requireTrusted(scope);
 			await mutateMemoryFile(pathFor(scope), () => ({ content, changed: true }));
