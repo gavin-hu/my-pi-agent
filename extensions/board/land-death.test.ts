@@ -94,7 +94,7 @@ async function land(store: BoardStore, script: Record<string, Answer | Answer[]>
 	const seat = async (): Promise<LandSeat> => ({ read: LEASED, now: 0, namer });
 	const answer = await landCardDoor({
 		pi,
-		runtime: { store: async () => store },
+		runtime: { store: async () => store, cross: async () => undefined },
 		seat,
 		ctx: { cwd: "/checkout" },
 		me: { id: "gavin", label: "gavin" },

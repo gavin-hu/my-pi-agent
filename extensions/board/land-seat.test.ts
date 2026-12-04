@@ -62,6 +62,8 @@ function door(seat: LandSeat, card: Card | undefined = SIGNED) {
 	// The record a landing writes is one mutate: this fake answers it with the card it read, which is
 	// the shape `land`'s door acts on and all a seat case needs to know about the write.
 	const runtime = {
+		// No lane crossing in a seat case: the close's release is `land.test.ts`'s subject.
+		cross: async (): Promise<undefined> => undefined,
 		store: async (): Promise<LandStore> => ({
 			read: async () => card,
 			mutate: async () =>
