@@ -7,7 +7,7 @@
  * can turn out to be a sentence about last night's rule. `staleRule` is the door out: it compares the
  * rules this process holds with the ones on disk and names a restart when they differ.
  *
- * A second list, not the verb's. `VERB_SOURCES` decides a merge — `land.ts`, the changelog line, the
+ * A second list, not the landing verb's. `LANDING_SOURCES` decides a merge — `land.ts`, the subject —
  * subject — and none of it decides a close; a guard sharing it would refuse a board write the day a
  * changelog module moved, and stay silent the day a lane rule did. It is not derived from imports
  * either: derivation over-includes (`git/read.ts` is data, not rule), and nothing can ask a process
@@ -18,14 +18,14 @@
  * order — and this file, which spells the list, is itself one of the files compared, so changing the
  * list is changing a file the comparison already reads.
  *
- * The digest is `land-verb.ts`'s, re-exported as {@link digestOf}: one body, two lists. And this file
+ * The digest is `verb.ts`'s, imported as {@link digestOf}: one body, two lists. And this file
  * is loaded by `door.ts` at a write and by `board`'s `session_start`, both with `import()` rather than
  * at registration — `board`'s static graph is at its budget, and the start is where the baseline has
  * to be taken for {@link staleRule}'s sentence to mean what it says.
  */
 
 import { fileURLToPath } from "node:url";
-import { verbFingerprint as digestOf } from "./land-verb.ts";
+import { verbFingerprint as digestOf } from "./verb.ts";
 
 /**
  * The files whose text *is* the board's judgement.

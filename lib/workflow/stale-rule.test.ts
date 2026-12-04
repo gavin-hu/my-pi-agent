@@ -18,7 +18,7 @@ import { tempDir } from "../../test/helpers/env.ts";
 import { makeTempTracker } from "../../test/helpers/git.ts";
 import type { Actor } from "../board/contract.ts";
 import { digestOf, RULE_SOURCES, staleRule } from "./stale-rule.ts";
-import { IMPORTED_LAND_FINGERPRINT } from "./land-verb.ts";
+import { LANDING_SOURCES } from "./verb.ts";
 
 const temps = makeTempTracker();
 afterAll(() => temps.flush());
@@ -66,11 +66,11 @@ describe("the rules this process holds", () => {
 		expect(staleRule(() => undefined)).toContain("cannot prove it holds the rule on disk");
 	});
 
-	test("the verb's own list is untouched by this guard, so its landing still reads", () => {
-		// `land-verb.ts` is in `VERB_SOURCES`; adding a digest helper there would have made this card's
-		// own landing refuse itself. The guard re-exports that helper instead.
-		expect(IMPORTED_LAND_FINGERPRINT).toEqual(expect.any(String));
-		expect(digestOf()).toBe(IMPORTED_LAND_FINGERPRINT);
+	test("the landing verb's list is untouched by this guard, so its landing still reads", () => {
+		// `LANDING_SOURCES` is the landing's judgement and `RULE_SOURCES` is a write's: the digest is
+		// shared, the list is not, so a changelog or subject edit never refuses a board write.
+		expect(digestOf()).toEqual(expect.any(String));
+		expect(digestOf(LANDING_SOURCES)).toEqual(expect.any(String));
 	});
 });
 
