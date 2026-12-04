@@ -1,7 +1,7 @@
 /**
  * The lazy seam: one load, shared by concurrent callers, and a failure that can
  * be retried — plus the guard that reads a module's deferrals back against the
- * tree it is sitting in.
+ * tree it is sitting in, and the key a second evaluation is imported under.
  */
 
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
@@ -9,7 +9,33 @@ import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
-import { assertDeferredPresent, deferredSpecifiers, lazy } from "./lazy.ts";
+import { assertDeferredPresent, deferredSpecifiers, digestOfFiles, keyedSpecifier, lazy } from "./lazy.ts";
+
+/**
+ * One entry, run by a real runtime, printing whether two imports were one module.
+ *
+ * A subprocess because the specifier is resolved by the module that writes the
+ * `import()`: a probe inside this file would key a module relative to this file.
+ * The second mode keys both imports the same, which is what proves the probe can
+ * report "one instance" at all — without it, a green first case proves nothing.
+ */
+const PROBE = [
+	"const { keyedSpecifier } = await import(process.argv[3]);",
+	'const key = process.argv[2] === "constant" ? (specifier) => `${specifier}?v=same` : keyedSpecifier;',
+	'const one = await import(key("./x.mjs", "one"));',
+	'const two = await import(key("./x.mjs", "two"));',
+	'console.log(one.at === two.at ? "one instance" : "two instances");',
+	"",
+].join("\n");
+
+/** What a runtime printed, or a failure naming the runtime and what it said. */
+function runProbe(runtime: string, args: readonly string[]): string {
+	const result = Bun.spawnSync({ cmd: [runtime, ...args], stdout: "pipe", stderr: "pipe" });
+	if (result.exitCode !== 0) {
+		throw new Error(`${runtime} could not run the probe: ${new TextDecoder().decode(result.stderr).trim()}`);
+	}
+	return new TextDecoder().decode(result.stdout).trim();
+}
 
 describe("lazy", () => {
 	test("loads once for concurrent and later callers", async () => {
@@ -95,5 +121,55 @@ describe("deferred modules", () => {
 
 	test("does not guess at a specifier its source never wrote", () => {
 		expect(() => assertDeferredPresent(base, ["built.ts"])).not.toThrow();
+	});
+
+	test("digests the files in the order given, and refuses one it cannot read", () => {
+		const here = join(dir, "here.ts");
+		expect(digestOfFiles([here])).toMatch(/^[0-9a-f]{64}$/);
+		expect(digestOfFiles([here, here])).not.toBe(digestOfFiles([here]));
+		expect(digestOfFiles([join(dir, "missing.ts")])).toBeUndefined();
+	});
+});
+
+describe("keyed specifier", () => {
+	test("carries the digest in the query and leaves the specifier relative", () => {
+		expect(keyedSpecifier("./land.ts", "abc123")).toBe("./land.ts?v=abc123");
+		expect(keyedSpecifier("../floor/x.ts", "abc123")).toBe("../floor/x.ts?v=abc123");
+	});
+
+	test("refuses a form a runtime dedupes, or one that already names a query", () => {
+		for (const specifier of ["file:///tmp/x.ts", "/tmp/x.ts", "a-package"]) {
+			expect(() => keyedSpecifier(specifier, "abc")).toThrow(/must be relative to the module that imports it/);
+		}
+		expect(() => keyedSpecifier("./x.ts?v=one", "two")).toThrow(/already carry a query or a fragment/);
+		expect(() => keyedSpecifier("./x.ts#frag", "two")).toThrow(/already carry a query or a fragment/);
+	});
+});
+
+describe("a keyed load", () => {
+	let dir = "";
+	let lazyUrl = "";
+
+	beforeAll(() => {
+		dir = mkdtempSync(join(tmpdir(), "pi-keyed-"));
+		lazyUrl = new URL("./lazy.ts", import.meta.url).href;
+		writeFileSync(join(dir, "x.mjs"), "export const at = import.meta.url;\n");
+		writeFileSync(join(dir, "entry.mjs"), PROBE);
+	});
+
+	afterAll(() => {
+		rmSync(dir, { recursive: true, force: true });
+	});
+
+	test("re-evaluates a module on bun and on node", () => {
+		for (const runtime of ["bun", "node"]) {
+			expect(runProbe(runtime, [join(dir, "entry.mjs"), "keyed", lazyUrl])).toBe("two instances");
+		}
+	});
+
+	test("sees one instance when the key does not change, so the probe can tell", () => {
+		for (const runtime of ["bun", "node"]) {
+			expect(runProbe(runtime, [join(dir, "entry.mjs"), "constant", lazyUrl])).toBe("one instance");
+		}
 	});
 });
