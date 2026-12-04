@@ -20,7 +20,7 @@
 import { pageSource } from "../../lib/core/text.ts";
 import type { ClientNode } from "../../lib/page/client/dom.ts";
 import type { ComposerDeps } from "./web-composer.ts";
-import type { BandLine } from "./record.ts";
+import type { BandLine } from "./doc/contract.ts";
 import { blockElements, type IslandBlock, setActive } from "./web-blocks.ts";
 import type { SectionWatch } from "./web-outline.ts";
 

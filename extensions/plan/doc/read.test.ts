@@ -10,7 +10,7 @@
 import { describe, expect, test } from "bun:test";
 import { readPlanDocument } from "./projections.ts";
 import { LEDGER_SCHEMA, renderLedger } from "../ledger.ts";
-import { RECORD_VERSION } from "../record.ts";
+import { RECORD_VERSION } from "../migrate.ts";
 
 /** A schema-1 file with the four promise fields and a step list. */
 const V1 = [
@@ -87,7 +87,6 @@ describe("a schema-1 plan as a document", () => {
 		const read = readPlanDocument(V1);
 		expect(read.ok).toBe(true);
 		if (!read.ok) return;
-		expect(read.document.schema).toBe(1);
 		expect(read.document.promise).toEqual({
 			outcome: "The API answers 429.",
 			checks: [{ claim: "Ten pass", run: "bun test test/limit.test.ts" }],
@@ -104,11 +103,11 @@ describe("a schema-1 plan as a document", () => {
 		expect(read.document.comments[0]?.text).toBe("which burst?");
 	});
 
-	test("the approval it carries names the promise digest", () => {
+	test("the approval it carries does not travel: it named the block, not the sections", () => {
 		const read = readPlanDocument(V1);
 		expect(read.ok).toBe(true);
 		if (!read.ok) return;
-		expect(read.document.approved).toEqual({ at: "2026-12-02T10:00:00.000Z", promises: "5daabb2" });
+		expect(read.document.approved).toBeUndefined();
 	});
 });
 
@@ -131,7 +130,6 @@ describe("a schema-2 plan as a document", () => {
 		const read = readPlanDocument(v2());
 		expect(read.ok).toBe(true);
 		if (!read.ok) return;
-		expect(read.document.schema).toBe(2);
 		expect(read.document.promise).toEqual({
 			outcome: "The API answers 429.",
 			checks: [{ claim: "Ten pass", run: "bun test test/limit.test.ts" }],

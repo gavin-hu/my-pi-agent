@@ -381,3 +381,9 @@ export function consideredOf(line: string): Considered {
 	if (alone !== null) return { chose: alone[1].trim(), because: alone[2].trim() };
 	return { chose: line.trim() };
 }
+
+/** Whether a body holds a section whose heading reads as `title`, case and emphasis ignored. */
+export function hasSection(body: string, title: string): boolean {
+	const wanted = normalizeHeadingText(title).toLowerCase();
+	return scanDoc(body).sections.some((section) => section.title.toLowerCase() === wanted);
+}

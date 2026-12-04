@@ -18,12 +18,11 @@
  * exactly as they wrote it.
  */
 
+import { bands } from "./doc/contract.ts";
 import { readPlanDocument } from "./doc/projections.ts";
 import { normalizeAuthor } from "./feedback.ts";
-import { renderLedger } from "./ledger.ts";
+import { type PlanComment, renderLedger } from "./ledger.ts";
 import { readPlanFile } from "./plan-file.ts";
-import { bands, type PlanComment } from "./record.ts";
-import { renderRecord } from "./record-write.ts";
 
 /** One note, as the review page states it: the row it is about, and what it says. */
 export interface FieldNote {
@@ -131,6 +130,5 @@ export function withFieldNotes(content: string, notes: readonly FieldNote[], aut
 		}
 	}
 	const merged = mergeFieldNotes(document.document.comments, notes, author);
-	if (file.file.schema === 2) return `${file.file.body}\n\n${renderLedger({ ...file.file.ledger, comments: merged })}`;
-	return renderRecord({ ...file.file.record, comments: merged }, file.file.body);
+	return `${file.file.body}\n\n${renderLedger({ ...file.file.ledger, comments: merged })}`;
 }
