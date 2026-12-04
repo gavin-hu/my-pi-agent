@@ -10,7 +10,7 @@ import { describe, expect, test } from "bun:test";
 import { visibleWidth } from "@earendil-works/pi-tui";
 import { fakeTheme } from "../../../test/helpers/fakes.ts";
 import type { PanelSection } from "./types.ts";
-import { helpKeyIds, helpRows, hintsFor, keyFor, PANEL_KEYS } from "./tui/keys.ts";
+import { helpKeyIds, helpRows, hintRow, hintsFor, keyFor, PANEL_KEYS } from "./tui/keys.ts";
 
 const SECTIONS: readonly PanelSection[] = ["extensions", "skills", "settings"];
 
@@ -55,14 +55,16 @@ describe("the key table", () => {
 });
 
 describe("reading a key", () => {
-	test("reads the shared keys in every section", () => {
+	test("reads the eight keys in every section", () => {
 		for (const section of SECTIONS) {
 			expect(keyFor("\u001b", section)).toBe("close");
+			expect(keyFor("\u001b[D", section)).toBe("previousSection");
+			expect(keyFor("\u001b[C", section)).toBe("nextSection");
+			expect(keyFor("\r", section)).toBe("detail");
+			expect(keyFor("u", section)).toBe("reset");
 			expect(keyFor("s", section)).toBe("scope");
 			expect(keyFor("/", section)).toBe("filter");
 			expect(keyFor("?", section)).toBe("help");
-			expect(keyFor("R", section)).toBe("reload");
-			expect(keyFor("!", section)).toBe("attention");
 		}
 	});
 
@@ -77,27 +79,23 @@ describe("reading a key", () => {
 		}
 	});
 
-	test("offers a section's own keys only there", () => {
-		expect(keyFor("u", "settings")).toBe("reset");
-		expect(keyFor("J", "settings")).toBe("json");
-		expect(keyFor("u", "extensions")).toBeUndefined();
-		expect(keyFor("J", "extensions")).toBeUndefined();
-		expect(keyFor("x", "extensions")).toBe("inherit");
-		expect(keyFor("x", "settings")).toBeUndefined();
-	});
-
-	test("keeps activation off the scope key's letter", () => {
-		expect(keyFor(" ", "extensions")).toBe("toggle");
-		expect(keyFor("\r", "extensions")).toBe("detail");
-		expect(keyFor(" ", "settings")).toBe("change");
-		expect(keyFor("\r", "settings")).toBe("change");
+	test("binds Space to the section's own verb, and nothing else", () => {
+		for (const section of SECTIONS) {
+			expect(keyFor(" ", section)).toBe(section === "settings" ? "change" : "toggle");
+		}
 		// A letter that is not bound is left to navigation.
 		expect(keyFor("z", "extensions")).toBeUndefined();
+	});
+
+	test("leaves the four retired keys unbound in every section", () => {
+		for (const retired of ["!", "R", "J", "x"]) {
+			for (const section of SECTIONS) expect(keyFor(retired, section)).toBeUndefined();
+		}
 	});
 });
 
 describe("the hint row", () => {
-	const idle = { expanded: false, projectOverride: false, dirty: false, help: false };
+	const idle = { expanded: false, help: false };
 	const text = (section: PanelSection, state: Partial<typeof idle> = {}): string =>
 		hintsFor(section, { ...idle, ...state })
 			.map((hint) => (typeof hint === "string" ? hint : hint.text))
@@ -119,11 +117,29 @@ describe("the hint row", () => {
 		expect(text("extensions")).toContain("? keys");
 	});
 
-	test("offers a binding only when it would do something", () => {
-		expect(text("extensions")).not.toContain("x inherit");
-		expect(text("extensions", { projectOverride: true })).toContain("x inherit");
-		expect(text("extensions")).not.toContain("R reload");
-		expect(text("extensions", { dirty: true })).toContain("R reload");
-		expect(text("extensions")).not.toContain("r refresh");
+	test("keeps the row at seven and the help key last", () => {
+		for (const section of SECTIONS) {
+			for (const state of [idle, { expanded: true, help: true }]) {
+				expect({ section, count: hintsFor(section, state).length }).toEqual({ section, count: 7 });
+				const last = text(section, state).split(" · ").at(-1);
+				expect(last === "? hide" || last === "? keys").toBe(true);
+			}
+		}
+	});
+
+	test("keeps the help key on a narrow frame, where the middles go first", () => {
+		const narrow = hintRow({ theme: fakeTheme, width: 40, section: "extensions", state: idle, editing: false });
+
+		expect(narrow).toContain("? keys");
+	});
+
+	test("names u in a list's help block rather than spending a hint on it", () => {
+		expect(text("extensions")).not.toContain("u reset");
+		expect(helpRows(fakeTheme, 120, "extensions").join("\n")).toContain("Drop the Project override");
+		expect(text("settings")).toContain("u reset");
+	});
+
+	test("keeps every section's help to ten rows, down from twelve", () => {
+		for (const section of SECTIONS) expect(helpRows(fakeTheme, 120, section)).toHaveLength(10);
 	});
 });

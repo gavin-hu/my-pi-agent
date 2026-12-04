@@ -102,9 +102,25 @@ export function groupLine(theme: Theme, width: number, entry: { label: string; c
 	return clip(`  ${label}${count}`, width);
 }
 
-/** The key-hint row, or a section's notice that replaces it. */
+/**
+ * The key-hint row, or a section's notice that replaces it.
+ *
+ * The last hint is reserved: it is the way to the block that names every key, so a
+ * narrow frame drops the middles rather than the key that explains what it dropped.
+ * Every other hint gives way whole, from the right, as the width runs out.
+ */
 export function hintLine(theme: Theme, width: number, hints: ScreenHint[]): string {
-	return screenHint(theme, width, hints);
+	const tail = hints.at(-1);
+	if (tail === undefined) return screenHint(theme, width, hints);
+	const target = Math.max(1, width);
+	const tailText = screenHint(theme, target, [tail], 0);
+	const separator = paint(theme, "faint", SEPARATORS.item);
+	// The rest is rendered into what is left of the row after the tail and its separator,
+	// so the two together cannot overrun the width they were given.
+	const room = Math.max(1, target - visibleWidth(tailText) - visibleWidth(separator));
+	const rest = screenHint(theme, room, hints.slice(0, -1));
+	if (rest.trim() === "") return tailText;
+	return `${rest}${separator}${tailText}`;
 }
 
 /** The transient notice row, clipped and painted like the hint it replaces. */

@@ -1,6 +1,9 @@
 /**
- * The two filters: what a query reaches, what "needs attention" means on a
- * resource row and on a setting, and the chips that say which is on.
+ * The filter: what a query reaches on a resource row and on a setting, and the chip
+ * that says it is on.
+ *
+ * The query carries the lens the attention key used to be — a row's verdict word and
+ * a setting's origin are matched as text — so these are the cases `!` would have had.
  */
 
 import { describe, expect, test } from "bun:test";
@@ -23,15 +26,22 @@ describe("filtering resource rows", () => {
 		expect(rowMatches(plan, filter({ query: "nothing-like-this" }))).toBe(false);
 	});
 
-	test("keeps only what needs attention, and an off row always does", () => {
-		expect(rowMatches(plan, filter({ attentionOnly: true }))).toBe(false);
-		expect(rowMatches(findRow(model, "todo"), filter({ attentionOnly: true }))).toBe(false);
-		expect(rowMatches(memory, filter({ attentionOnly: true }))).toBe(true);
+	test("reaches a row's verdict word, which is the lens the attention key was", () => {
+		// `memory` is off in the fixture, and `off` is the verdict its row prints.
+		expect(rowMatches(memory, filter({ query: "off" }))).toBe(true);
+		expect(rowMatches(plan, filter({ query: "off" }))).toBe(false);
 	});
 
-	test("combines the two narrowings", () => {
-		expect(rowMatches(plan, filter({ query: "plan", attentionOnly: true }))).toBe(false);
-		expect(rowMatches(memory, filter({ query: "memory", attentionOnly: true }))).toBe(true);
+	test("reaches a skill's own verdict", () => {
+		const hidden = {
+			key: "auto:/agent/skills/pdf/SKILL.md",
+			item: enabledItem("pdf"),
+			label: "pdf",
+			group: "auto",
+			skill: { name: "pdf", description: "Extract text from PDFs.", modelHidden: true },
+		};
+
+		expect(rowMatches(hidden, filter({ query: "hidden" }))).toBe(true);
 	});
 
 	test("reaches a skill's own description", () => {
@@ -58,29 +68,26 @@ describe("filtering settings rows", () => {
 		expect(settingMatches(theme, filter({ query: "zzz" }))).toBe(false);
 	});
 
-	test("keeps only the values changed from their default", () => {
-		expect(settingMatches(settingView(snapshot, "global", "theme"), filter({ attentionOnly: true }))).toBe(true);
-		expect(settingMatches(settingView(snapshot, "global", "notify.enabled"), filter({ attentionOnly: true }))).toBe(
-			false,
-		);
+	test("reaches the origin a value came from", () => {
+		const theme = settingView(snapshot, "global", "theme");
+
+		// Whatever origin this row reports, its own word finds it, and the other origins do not.
+		expect(settingMatches(theme, filter({ query: theme.origin }))).toBe(true);
+		expect(settingMatches(theme, filter({ query: "inherited" }))).toBe(theme.origin === "inherited");
 	});
 });
 
 describe("saying that a filter is on", () => {
 	test("reports nothing narrowed for the empty filter", () => {
 		expect(isFiltering(NO_FILTER)).toBe(false);
-		expect(filterChips(NO_FILTER, "rows")).toEqual([]);
+		expect(filterChips(NO_FILTER)).toEqual([]);
 		expect(isFiltering(filter({ query: "  " }))).toBe(false);
 	});
 
-	test("names the query and the narrowing as separate chips", () => {
-		const chips = filterChips(filter({ query: " workt ", attentionOnly: true }), "rows");
+	test("names the query", () => {
+		const chips = filterChips(filter({ query: " workt " }));
 
-		expect(chips.map((chip) => chip.text)).toEqual(["/workt", "needs attention"]);
-		expect(chips[1]?.color).toBe("warn");
-	});
-
-	test("calls the setting narrowing what it is", () => {
-		expect(filterChips(filter({ attentionOnly: true }), "settings").map((chip) => chip.text)).toEqual(["changed only"]);
+		expect(chips.map((chip) => chip.text)).toEqual(["/workt"]);
+		expect(chips[0]?.color).toBe("meta");
 	});
 });
