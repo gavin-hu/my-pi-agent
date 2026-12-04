@@ -518,7 +518,7 @@ describe("the class contract", () => {
 		"data-base": "the prefix the page was served under, read by the client",
 		"data-pane": "a column's panes are found by the name they hold",
 		"data-at-title": "a stamp's own wording, which the ticker fills from the same stamp",
-		"data-at-spoken": "a group whose age its own stamp draws, so the ticker can speak it",
+		"data-at-label": "a group's own wording, which the ticker fills with the age its stamp draws",
 		"data-card": "the open card is found by its id",
 		"data-fold": "a fold control names its key, so focus finds it again after the repaint it caused",
 		"data-host": "a machine's row carries the machine it is about, which a rendered case reads",
