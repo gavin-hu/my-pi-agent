@@ -200,8 +200,7 @@ drop the whole package, use Pi's `--no-extensions` or remove it from your settin
 ## Contributing
 
 Contributions are welcome. Start with [`CONTRIBUTING.md`](./CONTRIBUTING.md) for
-the setup, the worktree branch flow, and the checks a change must pass. AI
-coding agents should read [`AGENTS.md`](./AGENTS.md).
+the setup, the worktree branch flow, and the checks a change must pass.
 
 ## License
 

@@ -120,7 +120,7 @@ describe("landSubject", () => {
 		expect(landScope(boardCard("1", { paths: ["CONTRIBUTING.md", "test/drift.test.ts", "CHANGELOG.md"] }))).toBe(
 			"docs",
 		);
-		expect(landScope(boardCard("2", { paths: ["AGENTS.md", "test/drift.test.ts"] }))).toBe("docs");
+		expect(landScope(boardCard("2", { paths: ["README.md", "test/drift.test.ts"] }))).toBe("docs");
 		expect(landScope(boardCard("4", { paths: ["CONTRIBUTING.md", "package.json"] }))).toBe("docs");
 	});
 

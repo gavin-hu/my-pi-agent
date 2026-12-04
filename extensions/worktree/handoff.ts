@@ -2,7 +2,8 @@
  * The handoff an exit leaves behind: what the branch holds, and the command that
  * finishes the task.
  *
- * `AGENTS.md` ends a worktree task with a merge into the main checkout, or a pull
+ * [`CONTRIBUTING.md`](../CONTRIBUTING.md#branch-flow) ends a worktree task with a merge into
+ * the main checkout, or a pull
  * request. The exit already decides the branch's fate and keeps one that holds
  * commits; this says how many, whether the default branch already contains them,
  * and the exact commands — so the next step is read, not remembered.
