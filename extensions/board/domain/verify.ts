@@ -28,10 +28,12 @@ import {
 	defaultBranch,
 	gitCommonDir,
 	headSha,
+	revParse,
 	type RunGit,
 } from "../../../lib/git/index.ts";
 import type { Card } from "../../../lib/board/card.ts";
 import type { SizeGatesOutcome, Verification } from "../../../lib/board/contract.ts";
+import { short } from "./git-call.ts";
 import { landSubject } from "./land-subject.ts";
 import { failedSpotCheck, killedSpotCheck } from "./lead.ts";
 import { presentGate } from "./signs.ts";
@@ -104,6 +106,12 @@ export const MAX_VERIFY_OUTPUT = 400;
 export interface TreeFacts {
 	/** The commit the tree was on. */
 	sha?: string;
+	/**
+	 * That commit's tree, as `rev-parse HEAD^{tree}` names it: a landing compares it with the tree the
+	 * committed branch carries, so a sign naming another tree is refused rather than merged under (#1320).
+	 * Absent when git cannot name the commit, and on every sign written before this was recorded.
+	 */
+	tree?: string;
 	/** The branch it had checked out, which a detached HEAD does not have. */
 	branch?: string;
 	/** `true` when the tree is the repository's checkout rather than one of its worktrees. */
@@ -136,6 +144,12 @@ export interface TreeFacts {
 	 * read that failed — which asserts nothing and leaves the sentence as it was (card #1073).
 	 */
 	clean?: boolean;
+	/**
+	 * The paths `git status --porcelain` named, when the tree held work no commit does (#1320): `38eaf6c7e`
+	 * plus one uncommitted row is not the test `38eaf6c7e` was. Absent means clean **or** git would not say
+	 * — one answer, because a read that failed refuses nothing — and it is never an empty list.
+	 */
+	dirty?: string[];
 }
 
 /**
@@ -254,8 +268,11 @@ const PLATFORM_PATHS: TreePaths = { dirname, resolve };
 export function treeOf(pi: Pick<ExtensionAPI, "exec">, paths: TreePaths = PLATFORM_PATHS): TreeReader {
 	const runGit = createExecRunner(pi);
 	return async (cwd) => {
-		const [sha, branch, common, base] = await Promise.all([
+		const [sha, tree, dirty, branch, common, base] = await Promise.all([
 			headSha(runGit, cwd).catch(() => undefined),
+			// The commit's own tree, and what sits beside it uncommitted: two questions about this tree (#1320).
+			revParse(runGit, cwd, "HEAD^{tree}").catch(() => undefined),
+			dirtyTree(runGit, cwd),
 			currentBranch(runGit, cwd).catch(() => undefined),
 			gitCommonDir(runGit, cwd).catch(() => undefined),
 			defaultBranch(runGit, cwd, { fallback: true }).catch(() => undefined),
@@ -273,6 +290,8 @@ export function treeOf(pi: Pick<ExtensionAPI, "exec">, paths: TreePaths = PLATFO
 		const checkout = common !== undefined && paths.resolve(paths.dirname(common)) === paths.resolve(cwd);
 		return {
 			...(sha === undefined ? {} : { sha }),
+			...(tree === undefined ? {} : { tree }),
+			...(dirty === undefined ? {} : { dirty }),
 			...(branch === undefined ? {} : { branch }),
 			...(checkout ? { checkout: true as const } : {}),
 			...(carries === undefined ? {} : { carries }),
@@ -327,6 +346,36 @@ async function behindBase(
 }
 
 /**
+ * The paths a tree holds uncommitted, or `undefined` when it holds none **and** when git will not say.
+ *
+ * One answer deliberately: a read that failed refuses nothing, an answer with no paths is a clean tree,
+ * and a caller that told them apart would refuse every present in a broken repository or accept one it
+ * never read (#1320).
+ */
+async function dirtyTree(runGit: RunGit, cwd: string): Promise<string[] | undefined> {
+	// The unquoted spelling, so a path is one path rather than a C-quoted literal (`core.quotePath`).
+	const answer = await runGit(["-c", "core.quotePath=false", "status", "--porcelain"], { cwd }).catch(() => undefined);
+	if (answer === undefined || answer.code !== 0) return undefined;
+	const paths = statusPaths(answer.stdout);
+	return paths.length === 0 ? undefined : paths;
+}
+
+/**
+ * The paths in one `git status --porcelain` answer: `XY path`, so the path starts at the fourth character,
+ * and a rename writes both ends on one line — the new name is the one a holder has to look at.
+ */
+function statusPaths(stdout: string): string[] {
+	const paths: string[] = [];
+	for (const line of stdout.split("\n")) {
+		const rest = line.slice(3);
+		if (rest === "") continue;
+		const arrow = rest.indexOf(" -> ");
+		paths.push(sanitizeLine(arrow === -1 ? rest : rest.slice(arrow + 4)));
+	}
+	return paths;
+}
+
+/**
  * Whether `sha` and this tree merge without a conflict: git's own trial merge, writing nothing.
  *
  * `merge-tree --write-tree` answers exit 0 for a merge it could write and 1 for one it could not, and
@@ -363,6 +412,9 @@ export async function verifySpotCheck(
 	// the work. A tree git cannot place is no evidence of an empty one, so it signs as it always has.
 	const asked = await tree?.(cwd).catch(() => undefined);
 	if (asked?.carries === false) return { error: noWorkSentence(cwd, asked) };
+	// A tree holding uncommitted work cannot be signed, and refusing here costs the gate run it would have
+	// started: the gate you sign must be the tree that lands (#1320).
+	if (asked?.dirty !== undefined) return { error: dirtySentence(cwd, asked) };
 	// The gates first, and to their own outcome: two runs on one checkout collide over `.pi/cache` and
 	// the board store (#804), so the card's line does not start until this one has settled. No tree
 	// read for the gate: the facts belong to the run the sign records, and that is the card's line.
@@ -379,7 +431,11 @@ export async function verifySpotCheck(
 	const answer = await verifiedCommand(cmd, cwd, run, now, tree);
 	// The merge's words are part of what the pen reads: a landed subject cannot be repaired, so the
 	// review signs the one the landing will use. The landing re-derives it and refuses a drift.
-	if ("verified" in answer) return { verified: { ...answer.verified, sizeGates, subject: landSubject(card) } };
+	if ("verified" in answer) {
+		// The record's own tree, asked again: a command can dirty the tree it was checked on (#1320).
+		if (answer.verified.dirty !== undefined) return { error: dirtySentence(cwd, answer.verified) };
+		return { verified: { ...answer.verified, sizeGates, subject: landSubject(card) } };
+	}
 	const tail = outputLine(answer.failure);
 	const sentence = answer.failure.killed
 		? killedSpotCheck(card, cmd, VERIFY_TIMEOUT_MS)
@@ -406,6 +462,28 @@ function noWorkSentence(cwd: string, facts: TreeFacts): string {
 		"a spot-check there would sign the base — name the card's worktree with `root`, or close the card with `done` and an `override` when the chain declares its merge."
 	);
 }
+
+/**
+ * What a sign is refused with when the tree it would run in holds work no commit does (#1320).
+ *
+ * The commit when git named one and the directory when it did not, then the paths — five of them, and past
+ * five the directory they share rather than a name clipped mid-path. It ends on the rule rather than only
+ * the fix: the gate you sign is the tree that lands, so the ways out are a commit and a revert.
+ */
+function dirtySentence(cwd: string, facts: Pick<TreeFacts, "sha" | "dirty">): string {
+	const paths = facts.dirty ?? [];
+	const what = paths.length === 1 ? "1 uncommitted change" : `${paths.length} uncommitted changes`;
+	const at = facts.sha === undefined ? treeAt(cwd) : short(facts.sha);
+	const list =
+		paths.length <= MAX_DIRTY_PATHS ? paths.join(", ") : `${dirname(paths[0] ?? "")}/… and ${paths.length - 1} more`;
+	return (
+		`the tree at ${at} has ${what} — ${list}: ` +
+		"the gate you sign must be the tree that lands, so commit the work or revert it."
+	);
+}
+
+/** How many changed paths a refusal names before it summarises: enough to act on in one line. */
+const MAX_DIRTY_PATHS = 5;
 
 /**
  * A tree's path as a refusal prints it: the caller's own spelling, so `root` reads back, shortened
