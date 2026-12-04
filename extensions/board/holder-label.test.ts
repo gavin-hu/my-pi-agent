@@ -14,13 +14,13 @@
 
 import { afterAll, describe, expect, test } from "bun:test";
 import { shortId } from "../../lib/session/who.ts";
-import { heldBy } from "../../lib/workflow/lead.ts";
-import { actorOf } from "../../lib/workflow/session.ts";
+import { heldBy } from "./domain/lead.ts";
+import { actorOf } from "./domain/session.ts";
 import { boardHarness } from "../../test/helpers/board.ts";
 import { writeJoinedRecord } from "../../test/helpers/bus.ts";
-import { mutate } from "../../lib/workflow/writes.ts";
+import { mutate } from "./domain/writes.ts";
 import { registerTools } from "./tools.ts";
-import type { BoardDetails } from "../../lib/workflow/answer.ts";
+import type { BoardDetails } from "./domain/answer.ts";
 import { stubDeferred } from "../../test/helpers/board.ts";
 
 const NOW = 100_000;

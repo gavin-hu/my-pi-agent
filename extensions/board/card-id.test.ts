@@ -12,7 +12,7 @@
 
 import { afterAll, describe, expect, test } from "bun:test";
 import { boardTool } from "../../test/helpers/board.ts";
-import { actorOf } from "../../lib/workflow/session.ts";
+import { actorOf } from "./domain/session.ts";
 import { advance } from "../../test/helpers/board-flow.ts";
 import { fakeTheme } from "../../test/helpers/fakes.ts";
 import { resultText } from "../../test/helpers/fixtures/board.ts";

@@ -17,7 +17,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 import type { Card } from "../../lib/board/card.ts";
 import { ENV_DISABLED_EXTENSIONS } from "../../lib/host/env.ts";
 import type { ClaimPathsResult, ReleasePathsResult } from "../../lib/session/client.ts";
-import type { Claims } from "../../lib/workflow/claims.ts";
+import type { Claims } from "./domain/claims.ts";
 import { boardHarness, cardFile } from "../../test/helpers/board.ts";
 import { pageWithNoRecording } from "../../test/helpers/board-command.ts";
 import { withEnv } from "../../test/helpers/env.ts";

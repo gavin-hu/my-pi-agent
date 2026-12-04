@@ -17,7 +17,7 @@ import {
 	resultRollup as rollup,
 } from "../../test/helpers/fixtures/board.ts";
 import type { Card } from "../../lib/board/card.ts";
-import type { RoundSummary } from "../../lib/workflow/round.ts";
+import type { RoundSummary } from "./domain/round.ts";
 import { collapsedLine, resultInput } from "./render.ts";
 
 describe("the line a rollup draws", () => {

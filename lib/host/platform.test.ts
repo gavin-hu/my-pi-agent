@@ -35,7 +35,7 @@ import {
 	writeConfigValue,
 	writeConfigValueAt,
 	writeConfigValuesAt,
-} from "../host/config.ts";
+} from "./config.ts";
 import {
 	ENV_DISABLED_EXTENSIONS,
 	ENV_OFFLINE,
@@ -46,11 +46,11 @@ import {
 	isOffline,
 	resolveEffectiveCwd,
 	worktreeRoot,
-} from "../host/env.ts";
+} from "./env.ts";
 import { messageOf } from "../core/errors.ts";
 
-import { isNotice, NOTICE_TYPE, noticeMessage, pruneStaleNotices } from "../host/notice.ts";
-import { errorResult, failedResult, textResult, toolError } from "../host/tool-result.ts";
+import { isNotice, NOTICE_TYPE, noticeMessage, pruneStaleNotices } from "./notice.ts";
+import { errorResult, failedResult, textResult, toolError } from "./tool-result.ts";
 
 const temps = makeTempTracker();
 

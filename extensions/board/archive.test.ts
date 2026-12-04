@@ -10,9 +10,9 @@
 
 import { describe, expect, test } from "bun:test";
 import { type Card, laneSince } from "../../lib/board/card.ts";
-import type { BoardStore } from "../../lib/workflow/door.ts";
+import type { BoardStore } from "./domain/door.ts";
 import { billingCard as card } from "../../test/helpers/fixtures/board.ts";
-import { boundOf, closedAt, sweepFinished, sweepText } from "../../lib/workflow/archive.ts";
+import { boundOf, cardClosedAt, sweepFinished, sweepText } from "./domain/archive.ts";
 
 const NOW = 1_800_000_000_000;
 const DAY = 86_400_000;
@@ -66,10 +66,10 @@ describe("boundOf", () => {
 	});
 });
 
-describe("closedAt", () => {
+describe("cardClosedAt", () => {
 	test("is the stamp of the transition into the lane the card is in", () => {
 		const finished = finishedAt(NOW - 40 * DAY);
-		expect(closedAt(finished)).toBe(NOW - 40 * DAY);
+		expect(cardClosedAt(finished)).toBe(NOW - 40 * DAY);
 		expect(laneSince(finished)).toBe(NOW - 40 * DAY);
 	});
 
@@ -77,7 +77,7 @@ describe("closedAt", () => {
 		// A file old enough to have lost its log has one fact left: when it was written last. That
 		// keeps it longer than its lane age rather than sweeping it on a guess.
 		const elided = card({ lane: "done", owner: { label: "billing-core" }, updatedAt: NOW - 50 * DAY });
-		expect(closedAt(elided)).toBe(NOW - 50 * DAY);
+		expect(cardClosedAt(elided)).toBe(NOW - 50 * DAY);
 	});
 });
 

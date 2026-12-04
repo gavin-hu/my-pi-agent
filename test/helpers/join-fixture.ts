@@ -17,8 +17,8 @@
 
 import { type RosterSession, readRoster } from "../../lib/session/roster.ts";
 import { type Register, type RegisterInput } from "../../lib/session/client.ts";
-import type { JoinSession } from "../../lib/workflow/join.ts";
-import type { TeamStanding, TeamState } from "../../lib/workflow/session.ts";
+import type { JoinSession } from "../../extensions/board/domain/join.ts";
+import type { TeamStanding, TeamState } from "../../extensions/board/domain/session.ts";
 import { registeredRecord, writeBusRecord } from "./bus.ts";
 import { fakeCtx } from "./context.ts";
 import { tempDir } from "./env.ts";

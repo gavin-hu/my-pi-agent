@@ -13,7 +13,7 @@
  */
 
 import { afterAll, describe, expect, test } from "bun:test";
-import { takeSeat } from "../../lib/workflow/seat-lease.ts";
+import { takeSeat } from "./domain/seat-lease.ts";
 import { resultText } from "../../test/helpers/fixtures/board.ts";
 import {
 	bench,

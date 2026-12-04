@@ -16,8 +16,8 @@ import { mkdirSync, rmSync, statSync, utimesSync, writeFileSync } from "node:fs"
 import { join } from "node:path";
 import { BUS_DIR_NAME, INBOX_DIR_NAME, SESSIONS_DIR_NAME } from "../../lib/session/layout.ts";
 import type { RosterSession } from "../../lib/session/roster.ts";
-import { UNTOUCHED_MS } from "../../lib/workflow/round.ts";
-import type { BoardStore } from "../../lib/workflow/door.ts";
+import { UNTOUCHED_MS } from "./domain/round.ts";
+import type { BoardStore } from "./domain/door.ts";
 import { boardHarness } from "../../test/helpers/board.ts";
 import { advance } from "../../test/helpers/board-flow.ts";
 import { writeBusRecord } from "../../test/helpers/bus.ts";
