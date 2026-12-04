@@ -32,6 +32,7 @@ import {
 } from "../../../lib/git/index.ts";
 import type { Card } from "../../../lib/board/card.ts";
 import type { SizeGatesOutcome, Verification } from "../../../lib/board/contract.ts";
+import { landSubject } from "./land-subject.ts";
 import { failedSpotCheck, killedSpotCheck } from "./lead.ts";
 import { presentGate } from "./signs.ts";
 import type { VerifyOutcome, VerifyRun } from "./answer.ts";
@@ -376,7 +377,9 @@ export async function verifySpotCheck(
 		if ("failure" in gates) return { error: sizeGatesSentence(gates.failure) };
 	}
 	const answer = await verifiedCommand(cmd, cwd, run, now, tree);
-	if ("verified" in answer) return { verified: { ...answer.verified, sizeGates } };
+	// The merge's words are part of what the pen reads: a landed subject cannot be repaired, so the
+	// review signs the one the landing will use. The landing re-derives it and refuses a drift.
+	if ("verified" in answer) return { verified: { ...answer.verified, sizeGates, subject: landSubject(card) } };
 	const tail = outputLine(answer.failure);
 	const sentence = answer.failure.killed
 		? killedSpotCheck(card, cmd, VERIFY_TIMEOUT_MS)
