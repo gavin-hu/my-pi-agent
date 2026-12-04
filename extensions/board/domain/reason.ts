@@ -77,11 +77,14 @@ export type ReasonCard = Card & { planGone?: boolean };
 export function reasonFor(card: ReasonCard, ago: (at: number) => string): Reason | undefined {
 	const last = card.notes.length > 0 ? card.notes[card.notes.length - 1] : undefined;
 	if (card.lane === "blocked") {
-		if (card.waiting !== undefined) {
-			return { kind: "blocked", text: card.waiting.why };
-		}
-		if (last === undefined) return { kind: "blocked", text: "blocked, with nothing recorded" };
-		return { kind: "blocked", text: "blocked — last note: " + last.text };
+		// The record, never the note (#1327): the park is what the door that set it wrote, and it is
+		// the one fact a reader acts on. A card in this lane has a waiting by construction (the lane
+		// rule says so), so one without is a file somebody edited -- and then the honest line says so
+		// rather than reaching for history. The kind is the brake: a person's hold is the one park a
+		// session may not lift, so the sentence names which it is.
+		if (card.waiting === undefined) return { kind: "blocked", text: "blocked, with nothing recorded" };
+		const held = card.waiting.person === true ? "a person" : "a session";
+		return { kind: "blocked", text: "held by " + card.waiting.by + " (" + held + "): " + card.waiting.why };
 	}
 	if (card.lane === "backlog") {
 		// The park outranks an offer and a note, because it is the decision the card is under: a
