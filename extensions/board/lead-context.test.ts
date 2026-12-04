@@ -265,7 +265,9 @@ describe("leadFacts", () => {
 				ctx,
 			),
 		);
-		expect(facts.blocked).toEqual([{ ref: "#853", why: block.why }]);
+		// The fact carries the sentence the card face prints, holder and kind included: that is what tells
+		// the seat whether the pen can lift the park at all.
+		expect(facts.blocked).toEqual([{ ref: "#853", why: `held by gavin (a session): ${block.why}` }]);
 		expect(facts.untold).toEqual(["#852"]);
 		expect(facts.mail).toBe(2);
 		// The seat's own row is not a peer: it is the seat.

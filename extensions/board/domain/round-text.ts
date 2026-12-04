@@ -28,7 +28,6 @@ import { type Card, CLOSE_BY_INSTRUCTION } from "../../../lib/board/card.ts";
 import { cardRef } from "../../../lib/board/card.ts";
 import type { Verification } from "../../../lib/board/contract.ts";
 import type { TeamState } from "./join.ts";
-import { reasonFor } from "./reason.ts";
 import type { RoundSummary } from "./round.ts";
 import type { DecisionKind } from "./tone.ts";
 
@@ -510,9 +509,30 @@ function refsOf(cards: readonly Card[], refs: number, block: number | undefined)
  */
 function briefOf(card: Card, lane: boolean, block: number | undefined): string {
 	const brief = lane ? `${cardRef(card.id)} ${card.lane}` : cardRef(card.id);
-	const why = block === undefined ? undefined : reasonFor(card, () => "now");
-	return why === undefined ? brief : `${brief} — ${clipText(why.text, block)}`;
+	if (block === undefined) return brief;
+	const why = heldSentence(card);
+	return why === undefined ? brief : `${brief} — ${clipText(why, block)}`;
 }
+
+/**
+ * What a blocked card waits on, in one sentence: who holds it, whether a person's hand is the brake,
+ * and the record's own reason.
+ *
+ * One body, because two surfaces print it: the card face, through `reasonFor`, and the round, which
+ * names each blocked ref. A park that read one way on the page and another in the round is the drift
+ * card 1327 exists to stop. The record bounds the sentence (`MAX_WAITING`), and the round bounds it
+ * again for a screen. Absent when the card records no block at all, which is a file somebody edited
+ * rather than a state this build makes.
+ */
+export function heldSentence(card: Card): string | undefined {
+	const waiting = card.waiting;
+	if (waiting === undefined) return undefined;
+	const held = waiting.person === true ? "a person" : "a session";
+	return `held by ${waiting.by} (${held}): ${waiting.why}`;
+}
+
+/** The same body, as the browser receives it: one wording for the card face and the round. */
+export const HELD_SENTENCE_JS = pageSource(heldSentence);
 
 /**
  * What a team state is, in the words both doors print.
