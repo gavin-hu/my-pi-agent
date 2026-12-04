@@ -1,5 +1,5 @@
 /**
- * The `land` door: the seat's verdicts around `lib/workflow/land.ts`'s fixed argv.
+ * The `land` door: the seat's verdicts around the landing verb's fixed argv.
  *
  * Three questions are asked here rather than in the verb, because they are the board's own
  * records and not git's: does this session hold the seat, is the card in `execute`, and does its
@@ -15,6 +15,7 @@
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 import type { Card } from "../../../lib/board/card.ts";
 import { cardRef, normalizeCardId } from "../../../lib/board/card.ts";
+import { messageOf } from "../../../lib/core/errors.ts";
 import type { Actor } from "../../../lib/board/contract.ts";
 import { speaks } from "../../../lib/board/sign.ts";
 import { createExecRunner } from "../../../lib/git/runner.ts";
@@ -22,7 +23,7 @@ import { resolveEffectiveCwd } from "../../../lib/host/env.ts";
 import { createDeliver, type Deliver } from "../../../lib/session/client.ts";
 import type { CardOp } from "./answer.ts";
 import type { MutateResult } from "./door.ts";
-import type { LandRow } from "./land.ts";
+import { LAND_BRANCH, LAND_REMOTE, type LandRow } from "./land.ts";
 import { loadLandingVerb } from "./verb.ts";
 import { missingSign } from "./lead.ts";
 import {
@@ -144,7 +145,7 @@ export async function landCardDoor(options: LandDoorOptions): Promise<LandDoorAn
 	if (refused !== undefined) return { kind: "refused", error: refused };
 	const id = normalizeCardId(raw ?? "");
 	if (id === undefined) {
-		return { kind: "refused", error: `land needs a card id — try board action "land" with card "4".` };
+		return { kind: "refused", error: "land needs a card id — try `card land 4`." };
 	}
 	const store = await runtime.store(ctx.cwd);
 	const card = await store.read(id);
@@ -172,6 +173,24 @@ export async function landCardDoor(options: LandDoorOptions): Promise<LandDoorAn
 	// runs the code the tree has now, so a pane that merged a rule file lands without a restart.
 	const loaded = await loadLandingVerb();
 	if ("error" in loaded) return { kind: "refused", error: loaded.error, card };
+	// The words the merge will carry, derived from the card as it is now and compared with the words the
+	// pen signed. A merge subject cannot be repaired once it is on the branch, so the one artifact nobody
+	// can edit afterwards is the one the review read. An older sign that recorded no subject re-presents.
+	const subject = loaded.verb.landSubject(card);
+	if (evidence.subject === undefined) {
+		return {
+			kind: "refused",
+			error: `${cardRef(card.id)}'s spot-check records no merge subject: present it again from the branch's worktree — the review signs the words the merge will use.`,
+			card,
+		};
+	}
+	if (subject !== evidence.subject) {
+		return {
+			kind: "refused",
+			error: `${cardRef(card.id)}'s merge subject moved — the review signed "${evidence.subject}", and the card now derives "${subject}": re-present it at this tip.`,
+			card,
+		};
+	}
 	// The two facts the landing is handed, read once: the record the seam writes and the branch `land`
 	// proves are the same tree, and a closure cannot narrow a field it reads later.
 	const reviewed = { sha: evidence.sha, branch: evidence.branch };
@@ -184,16 +203,38 @@ export async function landCardDoor(options: LandDoorOptions): Promise<LandDoorAn
 		// The one board write a landing makes, and `landCard` places it immediately before the merge: a
 		// process that dies after the push leaves the reviewed commit on the card, so the close still
 		// resolves the merge the chain declares instead of asking for an instruction (#1161).
-		record: async () => {
+		record: async (words) => {
 			const written = await store.mutate(
 				card.id,
-				{ kind: "landing", sha: reviewed.sha, branch: reviewed.branch },
+				{ kind: "landing", sha: reviewed.sha, branch: reviewed.branch, subject: words },
 				me,
 				seated.now,
 			);
 			if (!written.ok) return written.error;
 			adopted = written.card;
 			return undefined;
+		},
+		// The lease, asked again at the last moment before the push: a landing long enough for a person to
+		// steal the seat must not publish under the thief's name, and the arena is removed either way.
+		fence: async () => seatRefusal(await options.seat(), holder, me),
+		// A crash between the push and the close: the card recorded the reviewed tree, and the fetched
+		// trunk already carries a merge the chain declares. Closing that merge is the whole retry — no
+		// arena, no second merge, no second push. A chain read that failed refuses rather than guesses.
+		resume: async () => {
+			if (card.landing?.sha !== reviewed.sha || card.landing.branch !== reviewed.branch) return undefined;
+			const { landedChain } = await import("./proof.ts");
+			const { resolveLanding } = await import("./landing.ts");
+			const proof = await landedChain(
+				{ read: store.read, root: () => resolveEffectiveCwd(ctx.cwd) },
+				card.id,
+				pi,
+				undefined,
+				`${LAND_REMOTE}/${LAND_BRANCH}`,
+			).catch((error: unknown) => (error instanceof Error ? error : new Error(String(error))));
+			if (proof instanceof Error) return { error: messageOf(proof) };
+			if (proof === undefined) return undefined;
+			const check = resolveLanding(proof, reviewed.sha, card.id);
+			return "error" in check ? undefined : { merge: check.sha, subject };
 		},
 	});
 	if ("error" in answer) return { kind: "refused", error: answer.error, card };
@@ -202,7 +243,7 @@ export async function landCardDoor(options: LandDoorOptions): Promise<LandDoorAn
 	// main — so it is a clause on the answer, and the holder's `advance` is the door it leaves open.
 	const closed = await store.mutate(
 		card.id,
-		{ kind: "landing", sha: reviewed.sha, branch: reviewed.branch, merge: answer.merge },
+		{ kind: "landing", sha: reviewed.sha, branch: reviewed.branch, merge: answer.merge, subject: answer.subject },
 		me,
 		seated.now,
 	);
@@ -215,6 +256,10 @@ export async function landCardDoor(options: LandDoorOptions): Promise<LandDoorAn
 	// The card the record wrote, when it did: the answer draws the revision the landing left, not the one
 	// it read before it merged.
 	const held = adopted ?? card;
+	// A resume has no numstat — the merge landed before this process started — so its proof line is the
+	// merge the chain named, and a landing with no rows (a merge that moved nothing) omits it too.
+	const lead = answer.resumed === true ? "Resumed" : "Landed";
+	const proof = answer.rows.length === 0 ? "" : `\nproof: ${proofText(answer.rows)}`;
 	const told = await tellHolder({
 		pi,
 		ctx,
@@ -225,7 +270,7 @@ export async function landCardDoor(options: LandDoorOptions): Promise<LandDoorAn
 	});
 	return {
 		kind: "landed",
-		text: `Landed: merge ${answer.merge.slice(0, 8)} — ${answer.subject}\nproof: ${proofText(answer.rows)}\npublish: git push ${answer.owed}${closeLine}${claimsLine}${told}`,
+		text: `${lead}: merge ${answer.merge.slice(0, 8)} — ${answer.subject}${proof}\npublished: ${answer.published}${closeLine}${claimsLine}${told}`,
 		card: held,
 	};
 }

@@ -118,8 +118,15 @@ The sign is part of the contract because it is a statement about *this* wording:
 is the one line an overriding sign says why, which `isSign` and `isContract` also hold a
 stored value to.
 
-The merge a review became lives in the same module: `Landing` on a card, `LandingProof` as a
-door reads it, and `resolveLanding`, the one rule that answers which commit a `done` records.
+The evidence a sign records is `Verification`: the run, its tree and commit, and the merge subject
+the pen read. A landed subject cannot be repaired, so it is part of the review rather than a
+landing-time derivation; `land` re-derives it and refuses a drift, and an older sign without one
+re-presents.
+
+The merge a review became is `landing.ts`'s rule: `Landing` is still the card's field in this
+module, `LandingProof` is what a door reads, and `resolveLanding` is the one rule that answers
+which commit a `done` records; `landedChain` (`proof.ts`) builds that proof from the default
+branch — or, for a landing's resume, from `origin/main`.
 The proof carries the default branch's first-parent chain, oldest first, each commit with its own
 subject; a reviewed commit names itself only when it is a merge or the chain's tip — and a tip whose
 subject ends with another card's id is that card's landing, not this one's — and any other merge is
@@ -135,6 +142,16 @@ shape, which `override` answers in place of the sign the card can no longer be g
 window `resolveLanded` keeps is the card's own `execute`, and a merge older than it is the shape an
 instruction answers when the chain declares the card or the card names the sha (#1072): `#641` still
 refuses the card that landed before it began, because that card has no instruction to answer with.
+
+### land-arena.ts / land-publish.ts
+
+The landing's private checkout and its one shared mutation. `land-arena.ts` opens a detached
+worktree at the fetched trunk under `.pi/landing` (named by `.pi/.gitignore`), clears a stale one
+with `worktree prune` / `remove --force`, and removes it on every path; `land-publish.ts` runs
+`git push origin HEAD:main`, where the remote ref is the compare-and-swap. The merge and the proof
+happen in the arena, so a failure before the push changes nothing shared, and a moved remote is a
+retry rather than a checkout to repair. `verb.ts` loads both under the landing's digest, so a merged
+helper is the one that runs.
 
 ### links.ts
 

@@ -14,7 +14,7 @@ import { readFileSync } from "node:fs";
 import { lastSegment } from "../../../lib/core/path.ts";
 import { LANDING_SOURCES, loadLandingVerb, verbFingerprint } from "./verb.ts";
 
-/** One fake module: the five exports a landing verb needs, with the subject as its marker. */
+/** One fake module: the exports a landing verb needs, with the subject as its marker. */
 function moduleFor(subject: string) {
 	return {
 		landCard: async () => ({ error: "not run" }),
@@ -22,17 +22,23 @@ function moduleFor(subject: string) {
 		landScopeProblem: () => undefined,
 		declaredSuites: () => [],
 		suiteFileOf: () => "",
+		openArena: async () => ({ error: "not opened" }),
+		closeArena: async () => undefined,
+		publish: async () => ({ error: "not published" }),
 	};
 }
 
 describe("the landing verb's files", () => {
 	test("are the files that decide a landing, and every one is on disk", () => {
 		// `land.ts` decides the merge, `suite-declarations.ts` what it may delete, `land-subject.ts`
-		// the words it is given, and `verb.ts` — last, because it spells this list — is the loader.
+		// the words it is given, `land-arena.ts` the private checkout, `land-publish.ts` the push, and
+		// `verb.ts` — last, because it spells this list — is the loader.
 		expect(LANDING_SOURCES.map((path) => lastSegment(path))).toEqual([
 			"land.ts",
 			"suite-declarations.ts",
 			"land-subject.ts",
+			"land-arena.ts",
+			"land-publish.ts",
 			"verb.ts",
 		]);
 		for (const path of LANDING_SOURCES) expect(existsSync(path)).toBe(true);
@@ -59,7 +65,7 @@ describe("the verb a landing runs", () => {
 		if ("error" in loaded) throw new Error(loaded.error);
 		// One specifier per module, each carrying the digest: the key is what makes a running process
 		// evaluate a second copy.
-		expect(specs).toHaveLength(3);
+		expect(specs).toHaveLength(5);
 		for (const specifier of specs) {
 			expect(specifier).toContain("?v=abc123");
 			// Relative, because a relative specifier is resolved by the importing module: an absolute
@@ -70,6 +76,8 @@ describe("the verb a landing runs", () => {
 		expect(specs.some((specifier) => specifier.includes("land.ts"))).toBe(true);
 		expect(specs.some((specifier) => specifier.includes("land-subject.ts"))).toBe(true);
 		expect(specs.some((specifier) => specifier.includes("suite-declarations.ts"))).toBe(true);
+		expect(specs.some((specifier) => specifier.includes("land-arena.ts"))).toBe(true);
+		expect(specs.some((specifier) => specifier.includes("land-publish.ts"))).toBe(true);
 		expect(loaded.verb.landSubject({ id: "1", title: "", paths: [] })).toBe("subject");
 	});
 
@@ -96,7 +104,7 @@ describe("the verb a landing runs", () => {
 		if ("error" in second) throw new Error(second.error);
 		expect(first.verb.landSubject({ id: "1", title: "", paths: [] })).toBe("old subject");
 		expect(second.verb.landSubject({ id: "1", title: "", paths: [] })).toBe("new subject");
-		expect(specs.filter((specifier) => specifier.includes("?v=two"))).toHaveLength(3);
+		expect(specs.filter((specifier) => specifier.includes("?v=two"))).toHaveLength(5);
 	});
 
 	test("refuses rather than throws when a source cannot be read", async () => {
