@@ -3,8 +3,12 @@
  *
  * One key in, the next editing state out; the component owns the settings write,
  * the write chain, and the repaint. Esc cancels the edit instead of closing the
- * screen, Enter asks the caller to commit, and everything else the screen binds
- * is inert until the editor closes.
+ * screen, Enter asks the caller to commit, and everything else the screen binds is
+ * inert until the editor closes.
+ *
+ * The key set is deliberately small — cancel, commit, backspace, a caret, and text —
+ * because a screen that types into one row is not an editor: the filter's clear and
+ * the value's default are the screen's own `Esc` and `u`, one layer up.
  */
 
 import { Key, matchesKey } from "@earendil-works/pi-tui";
@@ -50,28 +54,20 @@ export function applyEditKey(data: string, state: EditingState, maxLength: numbe
 	let next = state;
 	if (matchesKey(data, Key.backspace)) {
 		if (caret > 0) next = { ...state, buffer: buffer.slice(0, caret - 1) + buffer.slice(caret), caret: caret - 1 };
-	} else if (matchesKey(data, Key.delete)) {
-		if (caret < buffer.length) next = { ...state, buffer: buffer.slice(0, caret) + buffer.slice(caret + 1) };
 	} else if (matchesKey(data, Key.left)) {
 		next = { ...state, caret: Math.max(0, caret - 1) };
 	} else if (matchesKey(data, Key.right)) {
 		next = { ...state, caret: Math.min(buffer.length, caret + 1) };
-		// `Ctrl+A`/`Ctrl+E` are the emacs spellings of Home/End, which pi-tui's
-		// `Key.home`/`Key.end` do not match; both are offered because a terminal
-		// may send either.
-	} else if (matchesKey(data, Key.home) || matchesKey(data, "ctrl+a")) {
-		next = { ...state, caret: 0 };
-	} else if (matchesKey(data, Key.end) || matchesKey(data, "ctrl+e")) {
-		next = { ...state, caret: buffer.length };
-	} else if (matchesKey(data, "ctrl+u")) {
-		next = { ...state, buffer: "", caret: 0 };
 	} else {
 		// A pasted chunk arrives wrapped in bracketed-paste markers. Its ESC is
 		// dropped by the filter below, which would leave `[200~` in the value, so
 		// strip the markers first, the way Pi's own Input and Editor do.
 		const text = data.replaceAll(PASTE_START, "").replaceAll(PASTE_END, "");
+		// An escape sequence this map does not bind is not text: Delete, Home, a chord
+		// the terminal spells its own way. Its printable tail must not land in the buffer.
+		const printable = text.includes("\u001b") ? "" : text;
 		// Anything else must be printable; control sequences are not text.
-		const typed = [...text].filter((char) => char >= " " && char !== "\u007f").join("");
+		const typed = [...printable].filter((char) => char >= " " && char !== "\u007f").join("");
 		if (typed && maxLength !== undefined && buffer.length + typed.length <= maxLength) {
 			next = {
 				...state,
@@ -97,8 +93,9 @@ export interface FilterEditorDeps {
  *
  * The query applies as it is typed — a filter that only took effect on `Enter` would
  * make the reader wait to see it work — which is why the editor remembers the filter it
- * opened on: by the time `Esc` arrives, the applied one is the typed one. `Ctrl+U` is
- * `applyEditKey`'s own clear, and `Enter` commits what is already applied.
+ * opened on: by the time `Esc` arrives, the applied one is the typed one. `Enter`
+ * commits what is already applied; the screen's own `Esc`, one layer up, is what
+ * clears a filter.
  */
 export class FilterEditor {
 	private editing: EditingState | undefined;
@@ -135,7 +132,7 @@ export class FilterEditor {
 			return;
 		}
 		if (action.kind === "cancel") {
-			// `Esc` puts back the query `/` was pressed with; `Ctrl+U` is the key that clears.
+			// `Esc` puts back the query `/` was pressed with.
 			const before = this.before;
 			this.reset();
 			if (before !== undefined) this.deps.apply(before);

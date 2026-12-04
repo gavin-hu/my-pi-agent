@@ -1,16 +1,14 @@
 /**
- * The write a resource row's `Space` makes, and the page its extension ships.
+ * The write a resource row's `Space` makes.
  *
- * The side pane prints facts a reader can act on, and the one it could not print
+ * The fact block prints facts a reader can act on, and the one it could not print
  * was where a toggle lands: a row carries a resolved resource, not a settings
  * entry, and the entry is built at write time — `picker/runtime.ts` calls the same
  * two `picker/resources.ts` functions this module calls. Keeping the construction
- * here, one pure function with its own suite, is what stops the pane from
+ * here, one pure function with its own suite, is what stops the block from
  * describing a write that differs from the one `picker/toggle.ts` makes.
  *
- * Value-only: no host access and no file read. {@link docPage} takes the
- * `shipped` predicate rather than asking the disk, so the suite answers for it and
- * the caller resolves the packed directory once, the way `themes.ts` does.
+ * Value-only: no host access and no file read.
  */
 
 import { join } from "node:path";
@@ -71,9 +69,4 @@ export function resourceWrite(
 			? getResourcePatternForScope(item, "project", targets.cwd, targets.agentDir)
 			: getResourcePattern(item, targets.cwd, targets.agentDir);
 	return { file, entry: `${kind} ${sign}${pattern}` };
-}
-
-/** The page an extension ships, as the pack ships it, or `undefined` when it ships none. */
-export function docPage(name: string, shipped: (name: string) => boolean): string | undefined {
-	return shipped(name) ? `docs/extensions/${name}.md` : undefined;
 }

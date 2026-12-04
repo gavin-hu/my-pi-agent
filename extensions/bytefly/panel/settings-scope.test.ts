@@ -1,6 +1,6 @@
 /**
  * The rows only Global writes: what the catalogue marks, what the row draws, what the
- * detail pane names, and what the runtime refuses.
+ * fact block names, and what the runtime refuses.
  *
  * Three suites grew a case each when Currency joined the two app rows, and
  * `settings-runtime.test.ts` was already at the suite bar, so the capability they share is
@@ -19,7 +19,7 @@ import { fakeSettingsSurface, settingView, settingsSnapshot } from "../../../tes
 import { settle } from "../../../test/helpers/process.ts";
 import { settingViews } from "./settings.ts";
 import { createSettingsRuntime } from "./settings-runtime.ts";
-import { sideRows } from "./tui/side-pane.ts";
+import { factRows } from "./tui/facts.ts";
 
 const temps = makeTempTracker();
 afterAll(() => temps.flush());
@@ -68,17 +68,16 @@ describe("the rows only Global writes", () => {
 		const narrow = component.render(40);
 		expect(narrow.find((line) => line.includes("Theme")) ?? "").toContain("system");
 		expect(narrow.join("\n")).not.toContain("· Global");
-		expect(narrow.join("\n")).toContain("Global rows are written to");
+		// The directory every write lands under is still named, in the fact block.
+		expect(narrow.join("\n")).toContain("Writes");
 	});
 
-	test("names the personal file rather than a project one in the detail pane", () => {
-		const lines = sideRows({
+	test("names the personal file rather than a project one in the fact block", () => {
+		const lines = factRows({
 			theme: fakeTheme,
-			width: 60,
+			width: 200,
 			section: "settings",
 			setting: settingView(settingsSnapshot(), "project", "price.currency.code"),
-			help: false,
-			expanded: false,
 			paths: PATHS,
 		}).join("\n");
 

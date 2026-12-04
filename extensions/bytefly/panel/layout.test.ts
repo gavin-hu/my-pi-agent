@@ -8,28 +8,25 @@ import { describe, expect, test } from "bun:test";
 import { visibleWidth } from "@earendil-works/pi-tui";
 import { ListCursor } from "../../../lib/tui/cursor.ts";
 import { ROLE_SGR, coloringTheme, fakeTheme, roleSgrTheme } from "../../../test/helpers/fakes.ts";
-import { enabledItem, pathRow, pendingWrite } from "../../../test/helpers/fixtures/panel.ts";
+import { enabledItem, pathRow } from "../../../test/helpers/fixtures/panel.ts";
 import { settingsSnapshot, settingView } from "../../../test/helpers/fixtures/settings.ts";
+import { resourceKey } from "../picker/resources.ts";
 import { attentionSegments } from "./format.ts";
 import { buildPanelModel } from "./join.ts";
-import { resourceKey } from "../picker/resources.ts";
 import { MAX_SETTING_ROWS, settingViews } from "./settings.ts";
-import { entriesOf, entryKey, isSelectable, nextRow, selectableRange, settingEntries } from "./tui/entries.ts";
 import {
-	BODY_START,
-	FRAME_ROWS,
-	detailRows,
-	groupLine,
-	headerLine,
-	noticeLine,
-	panelFrame,
-	savedLine,
-	tabsLine,
-	totalRows,
-} from "./tui/frame.ts";
+	SCOPE_ENTRY,
+	SCOPE_KEY,
+	entriesOf,
+	entryKey,
+	isSelectable,
+	nextRow,
+	selectableRange,
+	settingEntries,
+} from "./tui/entries.ts";
+import { groupLine, headerLine, noticeLine, panelFrame, tabsLine } from "./tui/frame.ts";
 import { clampSelection, firstRow, lastRow, moveRows, retainFocus } from "./tui/nav.ts";
-import { projectNote, settingRow } from "./tui/settings-view.ts";
-import { isWide } from "./tui/panes.ts";
+import { settingRow } from "./tui/settings-view.ts";
 
 describe("panel entries", () => {
 	test("interleaves group headings and rows in model order", () => {
@@ -57,6 +54,14 @@ describe("panel entries", () => {
 		expect(entries.filter((entry) => entry.kind === "setting")).toHaveLength(MAX_SETTING_ROWS);
 		expect(entryKey(entries[1])).toBe("byteflyUi");
 		expect(entryKey(entries.at(-1))).toBe("team.teammates");
+	});
+
+	test("marks the scope row as a selectable entry above the catalogue", () => {
+		// It is screen state, not a preference: no heading, no file, and its own key.
+		expect(SCOPE_ENTRY.kind).toBe("scope");
+		expect(isSelectable(SCOPE_ENTRY)).toBe(true);
+		expect(entryKey(SCOPE_ENTRY)).toBe(SCOPE_KEY);
+		expect(SCOPE_KEY).not.toBe("byteflyUi");
 	});
 
 	test("marks only rows selectable and skips headings when stepping", () => {
@@ -149,28 +154,7 @@ describe("panel cursor arithmetic", () => {
 	});
 });
 
-describe("panel frame arithmetic", () => {
-	test("reads terminal rows from a number or a getter and rejects nonsense", () => {
-		expect(totalRows(24)).toBe(24);
-		expect(totalRows(() => 40)).toBe(40);
-		for (const bad of [undefined, 0, -1, Number.NaN]) expect(totalRows(bad)).toBeUndefined();
-	});
-
-	test("sizes the bottom pane from the free height", () => {
-		expect(detailRows(false, undefined)).toBe(3);
-		expect(detailRows(true, undefined)).toBe(8);
-		expect(detailRows(false, 24)).toBe(3);
-		expect(detailRows(true, 24)).toBe(14);
-		expect(detailRows(false, 10)).toBe(0);
-		expect(detailRows(true, 10)).toBe(0);
-		expect(detailRows(false, 11)).toBe(1);
-	});
-
-	test("matches the body offset the click mapping relies on", () => {
-		expect(BODY_START).toBe(3);
-		expect(FRAME_ROWS).toBe(6);
-	});
-
+describe("panel chrome", () => {
 	test("draws the header rule with the attention at its right edge", () => {
 		const colored = headerLine(coloringTheme, 80, "Bytefly", [
 			{ text: "1 missing", color: "bad" },
@@ -202,68 +186,29 @@ describe("panel frame arithmetic", () => {
 		expect(visibleWidth(fits)).toBeLessThanOrEqual(24);
 	});
 
-	test("draws the tab row with counts, the active tab accented, and the write scope", () => {
+	test("draws the tab row with counts and the active tab accented, and nothing else", () => {
 		// A real SGR per role, not a bracket marker: the row fits itself in plain columns, and a
 		// marker made of text would be counted as width by every fit this row does.
-		const line = tabsLine(
-			roleSgrTheme,
-			100,
-			"settings",
-			{ extensions: 10, skills: 2, settings: 12 },
-			{
-				scope: "Global",
-			},
-		);
-		const plain = tabsLine(
-			fakeTheme,
-			100,
-			"settings",
-			{ extensions: 10, skills: 2, settings: 12 },
-			{
-				scope: "Global",
-			},
-		);
+		const line = tabsLine(roleSgrTheme, 100, "settings", { extensions: 10, skills: 2, settings: 12 });
+		const plain = tabsLine(fakeTheme, 100, "settings", { extensions: 10, skills: 2, settings: 12 });
 
 		expect(line).toContain(`${ROLE_SGR.other}Extensions`);
 		expect(line).toContain(`${ROLE_SGR.accent}Settings`);
 		expect(plain).toContain("Settings 12");
-		expect(line).toContain(`${ROLE_SGR.other}scope: Global`);
-		expect(visibleWidth(plain)).toBe(100);
-		// The scope is the right-hand cell, so the tabs stay left-aligned under the title.
-		expect(plain.trimEnd().endsWith("scope: Global")).toBe(true);
+		expect(visibleWidth(plain)).toBeLessThanOrEqual(100);
+		// No scope chip and no filter chip: the scope is a row of the Settings list.
+		expect(plain).not.toContain("scope:");
+		expect(plain).not.toContain("/");
 	});
 
-	test("shows the filter chips between the tabs and the scope", () => {
-		const plain = tabsLine(
-			fakeTheme,
-			120,
-			"extensions",
-			{ extensions: 10, skills: 2, settings: 12 },
-			{
-				chips: [
-					{ text: "/workt", color: "meta" },
-					{ text: "needs attention", color: "warn" },
-				],
-				scope: "Project",
-			},
-		);
-		const warnChip = tabsLine(
-			coloringTheme,
-			200,
-			"extensions",
-			{ extensions: 10, skills: 2, settings: 12 },
-			{
-				chips: [{ text: "needs attention", color: "warn" }],
-				scope: "Project",
-			},
-		);
+	test("drops a whole section, not half of one, on a narrow terminal", () => {
+		const line = tabsLine(fakeTheme, 30, "extensions", { extensions: 10, skills: 2, settings: 12 });
 
-		expect(plain).toContain("/workt");
-		expect(warnChip).toContain("[warning]needs attention");
-		expect(plain).toContain("scope: Project");
-		// The chips sit between the tabs and the scope, not after it.
-		expect(plain.indexOf("/workt")).toBeLessThan(plain.indexOf("scope: Project"));
-		expect(visibleWidth(plain)).toBe(120);
+		expect(line).toContain("Extensions 10");
+		expect(line).toContain("Skills 2");
+		expect(line).toContain("…");
+		expect(line).not.toContain("Settings");
+		expect(visibleWidth(line)).toBeLessThanOrEqual(30);
 	});
 
 	test("sanitizes a group heading and clips it to the width", () => {
@@ -280,13 +225,6 @@ describe("panel frame arithmetic", () => {
 
 		expect(line).toContain("refused");
 		expect(visibleWidth(line)).toBeLessThanOrEqual(24);
-	});
-
-	test("adds the saved marker only after a change", () => {
-		expect(savedLine(fakeTheme, 80, undefined)).toEqual([]);
-		const line = savedLine(coloringTheme, 80, pendingWrite())[0];
-		expect(line).toContain("[warning]Pending off → on, saved, not applied");
-		expect(visibleWidth(line ?? "")).toBeLessThanOrEqual(80);
 	});
 
 	test("says the same thing about the whole set whatever the list is narrowed to", () => {
@@ -313,8 +251,7 @@ describe("the one height the sections share", () => {
 		width: number;
 		entries: ReturnType<typeof entries>;
 		tallest: number;
-		side?: boolean;
-	}): string[] =>
+	}) =>
 		panelFrame({
 			theme: fakeTheme,
 			viewportRows: options.rows,
@@ -323,20 +260,20 @@ describe("the one height the sections share", () => {
 			header: "Bytefly",
 			tabs: "tabs",
 			entries: options.entries,
-			detail: ["detail"],
+			facts: ["fact", "fact"],
 			hint: "hint",
 			emptyLabel: "none",
 			tallest: options.tallest,
-			side: options.side === true ? (rows) => Array.from({ length: rows }, () => "side") : undefined,
 			draw: () => "row",
 		}).lines;
 
 	test("pads a short section to the tallest one, so the frame never resizes", () => {
-		const short = frame({ rows: 24, width: 120, entries: entries(2), tallest: 16, side: true });
-		const tall = frame({ rows: 24, width: 120, entries: entries(16), tallest: 16, side: true });
+		const short = frame({ rows: 24, width: 120, entries: entries(2), tallest: 16 });
+		const tall = frame({ rows: 24, width: 120, entries: entries(16), tallest: 16 });
 
 		expect(short).toHaveLength(tall.length);
-		expect(short).toHaveLength(FRAME_ROWS + 16);
+		// Nine rows of chrome — the title, the tabs, the fact block and the footer — and no more.
+		expect(short).toHaveLength(24);
 		// The padding is blank body rows, so the list's own content is unchanged.
 		expect(short.filter((line) => line === "").length).toBeGreaterThan(1);
 	});
@@ -344,18 +281,24 @@ describe("the one height the sections share", () => {
 	test("keeps the frame inside the terminal at every width and height", () => {
 		for (const rows of [8, 12, 24, 40]) {
 			for (const width of [46, 80, 120]) {
-				const lines = frame({ rows, width, entries: entries(16), tallest: 16, side: isWide(width) });
-				expect(lines.length).toBeLessThanOrEqual(rows);
+				const lines = frame({ rows, width, entries: entries(16), tallest: 16 });
+				expect({ rows, width, fits: lines.length <= rows }).toEqual({ rows, width, fits: true });
 				for (const line of lines) expect(visibleWidth(line)).toBeLessThanOrEqual(width);
 			}
 		}
 	});
 
-	test("scrolls a section longer than the shared height and says so", () => {
-		const lines = frame({ rows: 24, width: 120, entries: entries(40), tallest: 16, side: true });
+	test("sheds the fact block before the body goes under three rows", () => {
+		const cramped = frame({ rows: 10, width: 80, entries: entries(16), tallest: 16 });
 
-		expect(lines).toHaveLength(FRAME_ROWS + 16);
-		expect(lines.some((line) => line.includes("showing"))).toBe(true);
+		expect(cramped.some((line) => line.includes("fact"))).toBe(false);
+	});
+
+	test("scrolls a section longer than the shared height and says so", () => {
+		const lines = frame({ rows: 24, width: 120, entries: entries(40), tallest: 16 });
+
+		expect(lines).toHaveLength(24);
+		expect(lines.some((line) => /\d+–\d+ of 40/.test(line))).toBe(true);
 	});
 });
 
@@ -366,9 +309,6 @@ describe("the marked settings row", () => {
 		const project = settingView(snapshot, "project", "byteflyUi");
 		const line = settingRow(coloringTheme, 80, project, false, undefined, 14);
 
-		expect(projectNote(fakeTheme, 80, "/agent/settings.json")).toContain(
-			"Global rows are written to /agent/settings.json",
-		);
 		expect(project.readOnly).toBe(true);
 		expect(line).toContain("On · Global");
 		expect(line).toContain("[dim]");
