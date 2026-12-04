@@ -37,9 +37,9 @@ export function isSelectable(entry: PanelEntry | undefined): boolean {
  * One display window as ordinals over the selectable rows it contains.
  *
  * The range row counts rows, not entries: an extension list's group headings are
- * not focusable, so `showing 3–5 of 12` is what the user can land on.
- * `formatRange` prints `start + 1` through `end`, so the ordinals here are
- * zero-based and `end` is exclusive.
+ * not focusable, so `3–5 of 12` is what the user can land on. `formatRange` prints
+ * `start + 1` through `end`, so the ordinals here are zero-based and `end` is
+ * exclusive.
  */
 export function selectableRange(
 	entries: readonly PanelEntry[],
@@ -55,6 +55,22 @@ export function selectableRange(
 		else if (index < window.end) shown += 1;
 	}
 	return { start: before, end: before + shown, total };
+}
+
+/**
+ * The heading a given entry sits under, or `undefined` when the list has no heading
+ * above it.
+ *
+ * A scrolled window starts at a row, not at a heading, so the range row cannot see the
+ * group the first visible row belongs to — this is that answer, and it is why the row
+ * prints `Notifications · 4–15 of 15` instead of a bare `showing`.
+ */
+export function groupAt(entries: readonly PanelEntry[], index: number): string | undefined {
+	for (let cursor = Math.min(index, entries.length - 1); cursor >= 0; cursor -= 1) {
+		const entry = entries[cursor];
+		if (entry?.kind === "group") return entry.label;
+	}
+	return undefined;
 }
 
 /** The next selectable entry from `from` in `direction`, or `undefined`. */

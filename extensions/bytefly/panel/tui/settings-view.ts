@@ -96,9 +96,14 @@ export function settingRow(
 	});
 }
 
-/** The Project note: the marked rows are written to Pi's personal file, which has no project scope. */
-export function projectNote(theme: Theme, width: number): string {
-	return clip(`${INDENT}${paint(theme, "faint", "Change marked rows in Global scope.")}`, Math.max(1, width));
+/**
+ * The Project note: the rows tagged `· Global` are read from Pi's personal file, which
+ * has no project scope, so the note names the file a change to them would have to reach.
+ * The label is the caller's `writeFileLabel`, so the path shortens the way the confirm
+ * notice shortens it.
+ */
+export function projectNote(theme: Theme, width: number, globalSettings: string): string {
+	return clip(`${INDENT}${paint(theme, "faint", `Global rows are written to ${globalSettings}`)}`, Math.max(1, width));
 }
 
 /** Columns ` · pending` takes, so the value gives way to it rather than under it. */

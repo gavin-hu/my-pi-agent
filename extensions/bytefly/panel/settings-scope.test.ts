@@ -68,7 +68,7 @@ describe("the rows only Global writes", () => {
 		const narrow = component.render(40);
 		expect(narrow.find((line) => line.includes("Theme")) ?? "").toContain("system");
 		expect(narrow.join("\n")).not.toContain("· Global");
-		expect(narrow.join("\n")).toContain("Change marked rows in Global scope.");
+		expect(narrow.join("\n")).toContain("Global rows are written to");
 	});
 
 	test("names the personal file rather than a project one in the detail pane", () => {
