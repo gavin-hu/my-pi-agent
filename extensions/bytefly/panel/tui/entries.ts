@@ -15,16 +15,27 @@
 import type { SettingView } from "../settings.ts";
 import type { PanelModel, PanelRow } from "../types.ts";
 
-/** A flat display entry: a group header or a selectable row. */
+/** A flat display entry: a group header, a selectable row, or the scope row. */
 export type PanelEntry =
 	| { kind: "group"; key: string; label: string; count: number }
 	| { kind: "row"; row: PanelRow }
-	| { kind: "setting"; setting: SettingView };
+	| { kind: "setting"; setting: SettingView }
+	| { kind: "scope"; key: string };
+
+/**
+ * The scope row's key. It is the one entry no file backs — it states and flips the
+ * scope every write uses — so its key cannot collide with a setting id.
+ */
+export const SCOPE_KEY = "screen:scope";
+
+/** The scope row: the first entry of Settings, drawn above the first heading. */
+export const SCOPE_ENTRY: PanelEntry = { kind: "scope", key: SCOPE_KEY };
 
 /** A selectable entry's stable key, or `undefined` for a group header. */
 export function entryKey(entry: PanelEntry | undefined): string | undefined {
 	if (entry?.kind === "row") return entry.row.key;
 	if (entry?.kind === "setting") return entry.setting.id;
+	if (entry?.kind === "scope") return entry.key;
 	return undefined;
 }
 

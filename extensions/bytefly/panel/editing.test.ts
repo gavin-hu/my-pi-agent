@@ -10,6 +10,12 @@ import { fakeSettingsSurface } from "../../../test/helpers/fixtures/settings.ts"
 import { settle } from "../../../test/helpers/process.ts";
 import { type SettingsSurface } from "./settings-runtime.ts";
 import { applyEditKey, type EditingState } from "./tui/editing.ts";
+import type { PanelComponent } from "./tui.ts";
+
+/** Clear the open editor, one Backspace at a time: `Ctrl+U` is not a key of this screen. */
+function clear(component: PanelComponent, times: number): void {
+	for (let step = 0; step < times; step += 1) component.handleInput("\u007f");
+}
 
 describe("panel text editing", () => {
 	const state = (buffer: string, caret = buffer.length): EditingState => ({ id: "team.teammates", buffer, caret });
@@ -20,16 +26,11 @@ describe("panel text editing", () => {
 		expect(applyEditKey("\r", state("Pi"), 40)).toEqual({ kind: "commit" });
 	});
 
-	test("Backspace and Delete edit around the caret", () => {
+	test("Backspace edits before the caret", () => {
 		const middle = state("Pilot", 2);
 		expect(applyEditKey("\u007f", middle, 40)).toEqual({
 			kind: "update",
 			state: { id: "team.teammates", buffer: "Plot", caret: 1 },
-			changed: true,
-		});
-		expect(applyEditKey("\u001b[3~", middle, 40)).toEqual({
-			kind: "update",
-			state: { id: "team.teammates", buffer: "Piot", caret: 2 },
 			changed: true,
 		});
 	});
@@ -56,21 +57,15 @@ describe("panel text editing", () => {
 		});
 	});
 
-	test("Home/End and their Ctrl spellings move the caret", () => {
-		for (const key of ["\u001b[H", "\u0001"]) {
-			expect(applyEditKey(key, state("Pi"), 40)).toEqual({ kind: "update", state: state("Pi", 0), changed: true });
+	test("leaves the keys it does not bind alone", () => {
+		// Delete, Home/End and the emacs spellings were five more keys on a one-row editor; a
+		// control character is not text and does not move the caret.
+		for (const key of ["\u001b[3~", "\u001b[H", "\u001b[F", "\u0001", "\u0005", "\u0015"]) {
+			expect({ key, action: applyEditKey(key, state("Pi"), 40) }).toEqual({
+				key,
+				action: { kind: "update", state: state("Pi"), changed: false },
+			});
 		}
-		for (const key of ["\u001b[F", "\u0005"]) {
-			expect(applyEditKey(key, state("Pi", 0), 40)).toEqual({ kind: "update", state: state("Pi"), changed: true });
-		}
-	});
-
-	test("Ctrl+U clears the buffer", () => {
-		expect(applyEditKey("\u0015", state("Pi"), 40)).toEqual({
-			kind: "update",
-			state: { id: "team.teammates", buffer: "", caret: 0 },
-			changed: true,
-		});
 	});
 
 	test("inserts a printable character at the caret", () => {
@@ -134,7 +129,7 @@ describe("PanelComponent text editing", () => {
 
 		focusPanel(component, "Teammates");
 		component.handleInput(" ");
-		component.handleInput("\u0015");
+		clear(component, "gavin".length);
 		component.handleInput("sam");
 		component.handleInput("\r");
 		await settle();
@@ -187,7 +182,9 @@ describe("PanelComponent text editing", () => {
 
 		// The buffer stops at the row's own limit — two digits, the loader's own cap — so the
 		// editor cannot hold a value the loader would slice.
-		component.handleInput("\u0015");
+		component.handleInput("\u001b[C");
+		component.handleInput("\u001b[C");
+		clear(component, 2);
 		for (let step = 0; step < 10; step += 1) component.handleInput("9");
 		const text = component.render(80).join("\n");
 		expect(text).toContain("99▏");
@@ -200,7 +197,7 @@ describe("PanelComponent text editing", () => {
 
 		focusPanel(component, "Teammates");
 		component.handleInput(" ");
-		component.handleInput("\u0015");
+		clear(component, "gavin".length);
 		component.handleInput("\x1b[200~a.b\x1b[201~");
 
 		const text = component.render(80).join("\n");

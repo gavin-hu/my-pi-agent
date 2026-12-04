@@ -75,23 +75,6 @@ export function moveRows(entries: PanelEntry[], cursor: ListCursor, delta: numbe
 	cursor.set(index, entries.length);
 }
 
-/** Move to the first row of the next (or previous) group. */
-export function jumpGroup(entries: PanelEntry[], cursor: ListCursor, direction: -1 | 1): void {
-	const headers = entries.flatMap((entry, index) => (entry.kind === "group" ? [index] : []));
-	const selected = cursor.selected;
-	// Step past the focused row's own header: landing on it would not move.
-	const own = headers.filter((index) => index < selected).at(-1);
-	const target =
-		direction === 1 ? headers.find((index) => index > selected) : headers.filter((index) => index < (own ?? 0)).at(-1);
-	if (target === undefined) return;
-	for (let index = target + 1; index < entries.length; index += 1) {
-		if (isSelectable(entries[index])) {
-			cursor.set(index, entries.length);
-			return;
-		}
-	}
-}
-
 /** Move the cursor to `index`, clamped to the list. */
 export function selectRow(entries: PanelEntry[], cursor: ListCursor, index: number | undefined): void {
 	if (index === undefined) return;
@@ -99,32 +82,14 @@ export function selectRow(entries: PanelEntry[], cursor: ListCursor, index: numb
 }
 
 /**
- * Read one navigation key against a list. `grouped` is true for the resource
- * lists, whose headings the bracket keys jump between; the Settings list is flat.
+ * Read one navigation key against a list.
  *
- * `g`/`G` are read here rather than left to `navIntent`, which maps them to the
- * list's `home`/`end`: this list interleaves headings among its rows, so its ends
- * are `firstRow`/`lastRow` — the first and last *selectable* row — and index 0 is
- * often a heading. The pair is handled before the switch for that reason.
+ * The keys are the kit's, from `navIntent`: the arrows, `j`/`k`, PgUp/PgDn, Home/End
+ * and their vim spellings `g`/`G`. This list interleaves headings among its rows, so
+ * its ends are `firstRow`/`lastRow` — the first and last *selectable* row — rather
+ * than index 0, which is often a heading.
  */
-export function navigateEntries(
-	entries: PanelEntry[],
-	cursor: ListCursor,
-	data: string,
-	options: { grouped: boolean },
-): void {
-	if (data === "g") {
-		selectRow(entries, cursor, firstRow(entries));
-		return;
-	}
-	if (data === "G") {
-		selectRow(entries, cursor, lastRow(entries));
-		return;
-	}
-	if (options.grouped && (data === "[" || data === "]")) {
-		jumpGroup(entries, cursor, data === "[" ? -1 : 1);
-		return;
-	}
+export function navigateEntries(entries: PanelEntry[], cursor: ListCursor, data: string): void {
 	switch (navIntent(data)) {
 		case "up":
 			moveRows(entries, cursor, -1);

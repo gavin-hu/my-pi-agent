@@ -2,55 +2,48 @@
  * The control center: three sections around one frame.
  *
  * Extensions lists every resolved extension with its enable checkbox, Skills the
- * same with what its `SKILL.md` declares, and Settings the curated preferences
- * with their values. All three are drawn by one frame — header, tabs, a shared
- * body height, one focused-row block — so the screen does not change shape when
- * the section does.
+ * same with what its `SKILL.md` declares, and Settings the curated preferences with
+ * their values — plus one row above them that states, and flips, the scope a change
+ * is written to. All three are drawn by one frame — header, tabs, a shared body
+ * height, the focused row's two facts — so the screen does not change shape when the
+ * section does, at any width.
  *
- * The component owns the section switch, the cursors, the focused row key per
- * section, the filter, the help block, the pending toggle chain and the notice.
- * It is derived: every render rebuilds from the picker runtime, the skill index,
- * or the settings surface, and keeps the focused row's key across rebuilds.
+ * The component owns the section, the cursors, the focused row key per section, the
+ * filter, the notice and the pending toggle chain. It is derived: every render
+ * rebuilds from the picker runtime, the skill index, or the settings surface, and
+ * keeps the focused row's key across rebuilds. There is no pointer path and no help
+ * body: six keys, and the hint row names them.
  */
 
 import type { Theme } from "@earendil-works/pi-coding-agent";
-import { join } from "node:path";
-import type { Component, TuiMouseEvent, TuiMouseEventResult } from "@earendil-works/pi-tui";
+import type { Component } from "@earendil-works/pi-tui";
 import type { ViewportRowsSource } from "../../../lib/tui/frame.ts";
-import { ListCursor, wheelDelta } from "../../../lib/tui/cursor.ts";
+import { ListCursor } from "../../../lib/tui/cursor.ts";
 import type { PickerRuntime } from "../picker/runtime.ts";
 import type { ResourceKind } from "../picker/types.ts";
 import type { PendingWrite } from "../picker/pending.ts";
-import { writeFileLabel } from "../picker/pending.ts";
-import { NO_FILTER, type PanelFilter } from "./filter.ts";
+import { NO_FILTER, isFiltering, type PanelFilter } from "./filter.ts";
 import { SECTION_ORDER } from "./format.ts";
-import { blockFacts } from "./tui/facts.ts";
-import { UNTRUSTED_SETTINGS_NOTE } from "./settings.ts";
 import type { SettingsSurface } from "./settings-runtime.ts";
+import { UNTRUSTED_SETTINGS_NOTE, type SettingView } from "./settings.ts";
 import type { PanelModel, PanelRow, PanelSection, SkillInfo } from "./types.ts";
 import { FilterEditor } from "./tui/editing.ts";
-import { entriesOf, entryKey, isSelectable, type PanelEntry } from "./tui/entries.ts";
-import { detailRows, groupLine, headerLine, panelFrame, tabRanges, tabsLine } from "./tui/frame.ts";
-import { hitTest } from "./tui/hit.ts";
-import { hintRow, keyFor } from "./tui/keys.ts";
+import { SCOPE_ENTRY, entriesOf, entryKey, type PanelEntry } from "./tui/entries.ts";
+import { factRows } from "./tui/facts.ts";
+import { groupLine, headerLine, panelFrame, tabsLine } from "./tui/frame.ts";
+import { hintRow, keyFor, type PanelKeyId } from "./tui/keys.ts";
 import { resourceRow, verdictColumn } from "./tui/list-view.ts";
-import { clampSelection, moveRows, navigateEntries, retainFocus } from "./tui/nav.ts";
-import { clipRows, isWide, sideWidth } from "./tui/panes.ts";
+import { clampSelection, navigateEntries, retainFocus } from "./tui/nav.ts";
 import {
 	attentionFor,
-	chipsFor,
 	emptyLabelFor,
-	groupLabelFor,
 	modelFor,
 	sectionCounts,
 	tallestBody,
 	type ViewSource,
 } from "./tui/section-view.ts";
-import { sideRows } from "./tui/side-pane.ts";
-import { PI_SETTINGS_FILE } from "./tui/writes.ts";
 import { SettingsSection } from "./tui/settings-section.ts";
-import type { SettingView } from "./settings.ts";
-import { projectNote, settingLabelColumn, settingRow } from "./tui/settings-view.ts";
+import { scopeRow, settingLabelColumn, settingRow } from "./tui/settings-view.ts";
 
 /** A section that draws a resource list rather than the settings table. */
 type ListSection = ResourceKind;
@@ -67,7 +60,7 @@ export interface PanelComponentOptions {
 	section?: PanelSection;
 	theme: Theme;
 	agentDir: string;
-	/** The session working directory, for the config-file path in the block. */
+	/** The session working directory, for the file the fact block names. */
 	cwd: string;
 	/** Where the project document lives: the repository's checkout, when it is not the cwd. */
 	settingsRoot?: string;
@@ -90,8 +83,6 @@ export class PanelComponent implements Component {
 		skills: undefined,
 		settings: undefined,
 	};
-	/** Row keys whose details are expanded; Enter toggles only the focused row. */
-	private readonly expanded = new Set<string>();
 	/** Skill metadata, read once when the Skills section first needs it. */
 	private skillIndex: ReadonlyMap<string, SkillInfo> | undefined;
 	/** Transient feedback (a refusal or a failed write), shown in the hint row. */
@@ -100,15 +91,9 @@ export class PanelComponent implements Component {
 	private filter: PanelFilter = NO_FILTER;
 	/** The `/` editor: what is typed, and the query it opened on. */
 	private readonly filterEditor: FilterEditor;
-	/** Whether the key table has taken the focused-row block. */
-	private helpOpen = false;
-	/** Whether the last render kept the project note; the click mapping needs it. */
-	private noteShown = false;
-	/** The width the last render was drawn at, so a click can be read against it. */
-	private width = 0;
 	/** The label column the last Settings render used, in columns. */
 	private labelColumn = 0;
-	/** The Settings section's editor and JSON-pane state. */
+	/** The Settings section's editor and writes. */
 	private readonly settingsSection: SettingsSection;
 	/** The visible section. */
 	private section: PanelSection;
@@ -133,9 +118,6 @@ export class PanelComponent implements Component {
 			scope: () => this.options.runtime.scope(),
 			filter: () => this.filter,
 			cursor: this.cursors.settings,
-			retain: (entries) => this.retain(entries),
-			navigate: (data) => this.navigate(data),
-			switchScope: () => this.switchScope(),
 			notify: (message) => this.notify(message),
 			requestRender,
 		});
@@ -192,12 +174,18 @@ export class PanelComponent implements Component {
 		return this.skillIndex;
 	}
 
+	/** The Settings entries, the scope row first: it is screen state, not a preference. */
+	private settingsEntries(): PanelEntry[] {
+		return [SCOPE_ENTRY, ...this.settingsSection.entries()];
+	}
+
 	/** The entries of the visible section. */
 	private activeEntries(): PanelEntry[] {
-		if (this.section === "settings") return this.settingsSection.entries();
+		if (this.section === "settings") return this.settingsEntries();
 		return entriesOf(this.model(this.section));
 	}
 
+	/** Flip the scope a change is written to, keeping the focused row where it can. */
 	private switchScope(): void {
 		const next = this.options.runtime.scope() === "global" ? "project" : "global";
 		if (next === "project" && !this.options.runtime.projectAvailable()) {
@@ -208,8 +196,6 @@ export class PanelComponent implements Component {
 			);
 			return;
 		}
-		// The JSON pane names a file, so a scope switch has to close it.
-		this.settingsSection.reset();
 		const focused = entryKey(this.activeEntries()[this.cursor.selected]);
 		this.options.runtime.setScope(next);
 		// Keep the row under the cursor across the layer switch; the two scopes do
@@ -222,14 +208,13 @@ export class PanelComponent implements Component {
 		this.options.requestRender();
 	}
 
-	private toggle(): void {
-		const entry = this.focusedEntry();
-		if (entry?.kind !== "row") return;
-		const item = entry.row.item;
+	/** Toggle the focused resource, writing the entry its source needs. */
+	private toggle(row: PanelRow): void {
+		const item = row.item;
 		if (!item) {
 			// A `Not resolved` row has no settings pattern to write, so say why the
 			// key did nothing instead of swallowing it.
-			this.notify(`${entry.row.label} is not resolved; manage it with pi config.`);
+			this.notify(`${row.label} is not resolved; manage it with pi config.`);
 			return;
 		}
 		const kind = this.section === "skills" ? "skills" : "extensions";
@@ -240,12 +225,10 @@ export class PanelComponent implements Component {
 	}
 
 	/** Drop the focused resource's project override, restoring the inherited row. */
-	private clearOverride(): void {
-		const entry = this.focusedEntry();
-		if (entry?.kind !== "row") return;
-		const item = entry.row.item;
+	private clearOverride(row: PanelRow): void {
+		const item = row.item;
 		if (!item) {
-			this.notify(`${entry.row.label} is not resolved; there is no override to clear.`);
+			this.notify(`${row.label} is not resolved; there is no override to clear.`);
 			return;
 		}
 		const kind = this.section === "skills" ? "skills" : "extensions";
@@ -255,10 +238,7 @@ export class PanelComponent implements Component {
 			.then(() => this.options.requestRender());
 	}
 
-	/**
-	 * Ask for the work the newly visible section needs: the Skills view reads its
-	 * metadata once, and the Extensions view now has no probe to start.
-	 */
+	/** Ask for the work the newly visible section needs: the Skills view reads its metadata once. */
 	prime(): void {
 		if (this.section === "skills") this.skills();
 	}
@@ -273,16 +253,12 @@ export class PanelComponent implements Component {
 		this.options.requestRender();
 	}
 
-	/**
-	 * Step one section left or right, wrapping. The tabs read as a ring, so the last
-	 * one continues to the first instead of stopping with no explanation.
-	 */
-	private stepSection(direction: -1 | 1): void {
+	/** Step to the next section, wrapping: the tabs read as a ring, so the last one continues. */
+	private nextSection(): void {
 		const index = SECTION_ORDER.indexOf(this.section);
-		const next = SECTION_ORDER[(index + direction + SECTION_ORDER.length) % SECTION_ORDER.length];
+		const next = SECTION_ORDER[(index + 1) % SECTION_ORDER.length];
 		if (next === undefined || next === this.section) return;
 		this.section = next;
-		this.helpOpen = false;
 		this.settingsSection.reset();
 		this.prime();
 		this.options.requestRender();
@@ -290,7 +266,7 @@ export class PanelComponent implements Component {
 
 	/** Read one navigation key against the visible section. */
 	private navigate(data: string): void {
-		navigateEntries(this.activeEntries(), this.cursor, data, { grouped: true });
+		navigateEntries(this.activeEntries(), this.cursor, data);
 	}
 
 	/** Keep the focus on the same row key when the list shape changes. */
@@ -324,21 +300,11 @@ export class PanelComponent implements Component {
 		return entries[this.cursor.selected];
 	}
 
-	/** Expand or collapse the focused row's findings. */
-	private toggleDetail(): void {
-		const key = entryKey(this.focusedEntry());
-		if (key === undefined) return;
-		if (this.expanded.has(key)) this.expanded.delete(key);
-		else this.expanded.add(key);
-		this.options.requestRender();
-	}
-
-	/** One key, read against the section's table, with navigation as the fallback. */
+	/** One key, read against the table, with navigation as the fallback. */
 	handleInput(data: string): void {
-		const section = this.section;
 		// The editor takes every key, `Esc` included: it cancels the edit rather than
 		// closing the screen. The filter editor does the same with the query.
-		if (section === "settings" && this.settingsSection.isEditing) {
+		if (this.section === "settings" && this.settingsSection.isEditing) {
 			this.settingsSection.handleEditingInput(data);
 			return;
 		}
@@ -351,7 +317,7 @@ export class PanelComponent implements Component {
 			this.notice = undefined;
 			this.options.requestRender();
 		}
-		const key = keyFor(data, section);
+		const key = keyFor(data);
 		if (key !== undefined) {
 			this.act(key);
 			return;
@@ -362,225 +328,123 @@ export class PanelComponent implements Component {
 	}
 
 	/** Run the action a key table row names. */
-	private act(key: ReturnType<typeof keyFor>): void {
+	private act(key: PanelKeyId): void {
 		switch (key) {
 			case "close":
+				// A filter is the innermost thing `Esc` backs out of: the first press
+				// widens the list, the second closes the screen.
+				if (isFiltering(this.filter)) {
+					this.filter = NO_FILTER;
+					this.options.requestRender();
+					return;
+				}
 				this.options.onClose();
 				return;
-			case "previousSection":
-				this.stepSection(-1);
-				return;
 			case "nextSection":
-				this.stepSection(1);
-				return;
-			case "scope":
-				this.switchScope();
+				this.nextSection();
 				return;
 			case "filter":
 				this.filterEditor.open();
 				return;
-			case "help":
-				this.helpOpen = !this.helpOpen;
-				this.options.requestRender();
-				return;
-			case "toggle":
-				if (this.section === "settings") this.settingsSection.changeSetting();
-				else this.toggle();
-				return;
-			case "change":
-				this.settingsSection.changeSetting();
-				return;
-			case "detail":
-				// One growth verb for all three sections: a resource row's findings, and the
-				// `bytefly.json` section a setting lives in. A row with no section says so rather
-				// than growing into an empty pane.
-				if (this.section === "settings") {
-					const focused = this.settingsSection.focused();
-					if (focused?.config === undefined) {
-						this.notice = `${focused?.label ?? "This setting"} is a Pi setting; bytefly.json has no section for it.`;
-						this.options.requestRender();
-						return;
-					}
-				}
-				this.toggleDetail();
+			case "act":
+				this.activate();
 				return;
 			case "reset":
-				// One reset verb: a setting goes back to its default, a resource row loses the
-				// Project override so the inherited one applies again. Only Project can hold
-				// an override, so the key does nothing in Global scope.
-				if (this.section === "settings") this.settingsSection.resetSetting();
-				else if (this.options.runtime.scope() === "project") this.clearOverride();
-				return;
-			default:
+				this.resetFocused();
 				return;
 		}
 	}
 
-	handleMouse(event: TuiMouseEvent): TuiMouseEventResult | undefined {
-		// A click while editing leaves the editor the way `Esc` does: nothing is
-		// written behind the screen.
-		if (this.settingsSection.isEditing) {
-			this.settingsSection.cancelEdit();
-			return { handled: true };
-		}
-		const delta = wheelDelta(event);
-		if (delta !== undefined) {
-			moveRows(this.activeEntries(), this.cursor, delta);
-			return { handled: true };
-		}
-		// While the key table holds the body, those lines are not rows: a click would select
-		// whatever row the table happened to cover.
-		if (this.helpOpen) return undefined;
-		if ((event.type !== "click" && event.type !== "press") || event.button !== "left") return undefined;
-		const entries = this.activeEntries();
-		if (entries.length === 0 || this.width === 0) return undefined;
-		const section = this.section;
-		const hit = hitTest({
-			x: event.x,
-			y: event.y,
-			width: this.width,
-			noteShown: this.noteShown,
-			window: this.cursor.window(entries.length),
-			tabs: tabRanges(this.width, sectionCounts(this.source()), {
-				chips: chipsFor(this.source(), this.section, this.filterEditor.state),
-				scope: this.options.runtime.scope() === "global" ? "Global" : "Project",
-			}),
-		});
-		if (hit === undefined) return undefined;
-		if (hit.kind === "scope") {
+	/** `Space`: the focused entry's own verb — a toggle, a value, or the scope. */
+	private activate(): void {
+		const entry = this.focusedEntry();
+		if (entry === undefined) return;
+		if (entry.kind === "scope") {
 			this.switchScope();
-			return { handled: true };
+			return;
 		}
-		if (hit.kind === "tab") {
-			if (hit.section !== this.section) {
-				this.section = hit.section;
-				this.helpOpen = false;
-				this.settingsSection.reset();
-				this.prime();
-				this.options.requestRender();
-			}
-			return { handled: true };
+		if (entry.kind === "setting") {
+			this.settingsSection.changeSetting(entry.setting);
+			return;
 		}
-		if (!isSelectable(entries[hit.index])) return undefined;
-		this.cursor.set(hit.index, entries.length);
-		this.options.requestRender();
-		// The box is the one cell of a row that carries a verb of its own; everywhere else
-		// a click only moves the focus.
-		if (hit.checkbox) {
-			if (section === "settings") this.settingsSection.changeSetting();
-			else this.toggle();
+		if (entry.kind === "row") this.toggle(entry.row);
+	}
+
+	/**
+	 * `u`: a setting goes back to its default, a resource row loses the Project
+	 * override so the inherited one applies again. Only Project can hold an override
+	 * and only Settings has a default, so the key does nothing elsewhere — which is
+	 * why the hint row offers it in exactly those two states.
+	 */
+	private resetFocused(): void {
+		const entry = this.focusedEntry();
+		if (entry?.kind === "setting") {
+			this.settingsSection.resetSetting(entry.setting);
+			return;
 		}
-		return { handled: true };
+		if (entry?.kind !== "row") return;
+		if (this.options.runtime.scope() === "project") this.clearOverride(entry.row);
 	}
 
 	render(width: number): string[] {
 		const w = Math.max(1, width);
-		this.width = w;
 		const section = this.section;
-		const scope = this.options.runtime.scope();
 		const source = this.source();
 		const model = section === "settings" ? undefined : this.model(section);
-		const entries = model === undefined ? this.settingsSection.entries() : entriesOf(model);
-		const focusedEntry = this.retain(entries);
-		const row = focusedEntry?.kind === "row" ? focusedEntry.row : undefined;
-		const setting = focusedEntry?.kind === "setting" ? focusedEntry.setting : undefined;
-		// The help block takes the list's place, and the block gets the whole free height
-		// while it is open: a key table clipped to three rows is no help. It also takes the
-		// body's width rather than the fact pane's, because a sentence naming a key does not
-		// fit 42–56 columns.
-		const expanded =
-			this.helpOpen ||
-			(row !== undefined && this.expanded.has(row.key)) ||
-			(setting !== undefined && this.expanded.has(setting.id));
-		const wide = isWide(w) && !this.helpOpen;
-		const blockWidth = wide ? sideWidth(w) : w;
-		// The page and the section a grown block adds: one lookup, decided here, read there.
-		const facts =
-			row !== undefined
-				? { expanded: this.expanded.has(row.key), row, setting: undefined }
-				: { expanded: setting !== undefined && this.expanded.has(setting.id), row: undefined, setting };
-		const extra = blockFacts({ ...facts, reads: this.settingsSection });
-		const block = sideRows({
-			theme: this.theme,
-			width: blockWidth,
-			section,
-			row,
-			groupLabel: groupLabelFor(model, row),
-			setting,
-			help: this.helpOpen,
-			expanded,
-			// Below the pane breakpoint the block shares the rows with a table, so it
-			// leaves out what the row above already says.
-			compact: !wide,
-			pending: this.pendingFor(row, setting),
-			// `settingsRoot` is the checkout: a worktree session's own tree holds no settings.
-			paths: { scope, cwd: this.options.cwd, agentDir: this.options.agentDir, settingsRoot: this.options.settingsRoot },
-			json: extra.json,
-			doc: extra.doc,
-		});
-
+		const entries = model === undefined ? this.settingsEntries() : entriesOf(model);
+		const focused = this.retain(entries);
+		const row = focused?.kind === "row" ? focused.row : undefined;
+		const setting = focused?.kind === "setting" ? focused.setting : undefined;
+		const scope = this.options.runtime.scope();
+		// The value column is measured from the labels on screen, so it is read before
+		// the frame draws any of them.
 		if (section === "settings") this.labelColumn = settingLabelColumn(this.settingsSection.views(), w);
-		// The Project note names Pi's personal file, shortened the way the confirm notice shortens it.
-		const globalSettings = writeFileLabel(
-			"global",
-			join(this.options.agentDir, PI_SETTINGS_FILE),
-			this.options.settingsRoot ?? this.options.cwd,
-		);
-		// The key table is one block with one place: the body, at the frame's width.
-		const helpBlock = this.helpOpen ? clipRows(block, detailRows(true, this.options.viewportRows), w) : undefined;
-		const { lines, noteShown } = panelFrame({
+		const { lines } = panelFrame({
 			theme: this.theme,
 			viewportRows: this.options.viewportRows,
 			cursor: this.cursor,
 			width: w,
 			header: headerLine(this.theme, w, "Bytefly", attentionFor(source)),
-			tabs: tabsLine(this.theme, w, section, sectionCounts(source), {
-				chips: chipsFor(source, section, this.filterEditor.state),
-				scope: scope === "global" ? "Global" : "Project",
-			}),
+			tabs: tabsLine(this.theme, w, section, sectionCounts(source)),
 			entries,
-			note: section === "settings" && scope === "project" ? projectNote(this.theme, w, globalSettings) : undefined,
-			detail:
-				wide || helpBlock !== undefined
-					? []
-					: clipRows(
-							block,
-							detailRows(expanded, this.options.viewportRows),
-							w,
-							expanded ? undefined : "Enter to expand",
-						),
-			block: helpBlock,
+			facts: factRows({
+				theme: this.theme,
+				width: w,
+				section,
+				row,
+				setting,
+				scopeRow: focused?.kind === "scope",
+				pending: this.pendingFor(row, setting),
+				paths: {
+					scope,
+					cwd: this.options.cwd,
+					agentDir: this.options.agentDir,
+					settingsRoot: this.options.settingsRoot,
+				},
+			}),
 			hint: hintRow({
 				theme: this.theme,
 				width: w,
 				section,
 				editing: this.settingsSection.isEditing || this.filterEditor.isEditing,
 				notice: this.notice,
-				state: { expanded, help: this.helpOpen },
+				state: { filtering: isFiltering(this.filter), scope, commandFilter: this.options.filter },
 			}),
 			emptyLabel: emptyLabelFor(this.filter, section),
-			tallest: this.helpOpen ? block.length : tallestBody(source),
-			side: wide ? (rows) => clipRows(block, rows, blockWidth) : undefined,
-			draw: (entry, index) => this.drawRow(entry, index, w, section, model),
+			tallest: tallestBody(source),
+			draw: (entry, index) => this.drawRow(entry, index, w, model),
 		});
-		this.noteShown = noteShown;
 		return lines;
 	}
 
 	/** One body line, in the section's own row grammar. */
-	private drawRow(
-		entry: PanelEntry,
-		index: number,
-		width: number,
-		section: PanelSection,
-		model: PanelModel | undefined,
-	): string | undefined {
+	private drawRow(entry: PanelEntry, index: number, width: number, model: PanelModel | undefined): string | undefined {
 		const selected = index === this.cursor.selected;
 		if (entry.kind === "group") return groupLine(this.theme, width, entry);
+		if (entry.kind === "scope") return scopeRow(this.theme, width, this.options.runtime.scope(), selected);
 		if (entry.kind === "row") {
 			return resourceRow(this.theme, width, entry.row, selected, model === undefined ? 0 : verdictColumn(model.rows));
 		}
-		if (section !== "settings") return undefined;
 		const editing =
 			this.settingsSection.editingState?.id === entry.setting.id ? this.settingsSection.editingState : undefined;
 		const write = this.pendingFor(undefined, entry.setting);
