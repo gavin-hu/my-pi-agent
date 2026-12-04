@@ -44,6 +44,15 @@ export const UNTOUCHED_MS = 30 * 60 * 1_000;
  * pool owes a plan nobody has started and a blocked card owes a decision, and both are their own
  * groups — and the spot-check asked about is `currentReview`'s, the one that speaks for the
  * execution the card is in now.
+ *
+ * The spot-check is owed from the **presentation**, not from the lane (#1274). A card that has just
+ * entered `execute` has nothing to review, and the sign OWED invited would be refused on an empty
+ * tree: `verifySpotCheck` reads the tree before it starts a process and answers "carries no commit
+ * past the base" for a branch with no work of its own. So the fact that makes this gate true is the
+ * one a card records when a session asks for the signature — `contract.request` — and "has not
+ * started" is a fact this module cannot hold: the tree is git's and the round reads no I/O. The cost
+ * is stated rather than hidden: a card whose review a park or a release dropped leaves this group
+ * until its holder presents again, and `untouched` is what names it.
  */
 export function gateOf(card: Card): Gate | undefined {
 	if (card.lane === "plan") {
@@ -52,8 +61,12 @@ export function gateOf(card: Card): Gate | undefined {
 		if (missingContractFields(card.contract).length > 0 || card.planPath === undefined) return "contract";
 		return contractApproved(card.contract) ? undefined : "approval";
 	}
-	if (card.lane === "execute") return speaks(card, "review") === undefined ? "review" : undefined;
-	return undefined;
+	if (card.lane !== "execute") return undefined;
+	// Nothing presented is nothing to sign: the card is in flight, and a `review` word here would
+	// invite a signature the gate refuses. A request the sign already answered is gone, so presence
+	// is the whole fact; `speaks` stays the second half for a card carrying both.
+	if (liveRequest(card) === undefined) return undefined;
+	return speaks(card, "review") === undefined ? "review" : undefined;
 }
 
 /**
@@ -133,14 +146,18 @@ export interface RoundSummary<T extends Card = Card> {
 	/** `plan` cards whose contract is complete and nobody has approved: the lead's queue. */
 	unapproved: T[];
 	/**
-	 * `execute` cards nobody has spot-checked: the lead's other signature, and owed from the
-	 * moment a card enters the lane rather than from a clock.
+	 * `execute` cards a session has presented and nobody has spot-checked: the lead's other
+	 * signature, owed from the **presentation** rather than from the lane (#1274).
 	 *
-	 * A card in `execute` is work the lead must look at before it may be finished, so this is
-	 * the whole lane, in flight included — the board cannot tell finished work from work in
-	 * progress, and a card that says nothing until it has sat untouched for half an hour is a
-	 * card the lead hears about late. The sign asked about is `execute`'s own: a spot-check a
-	 * reclaim carried back into the pool speaks for the execution it was made in, not this one.
+	 * A presentation is a session saying "here is my run, sign it", so it is the moment a sign exists
+	 * to give — and it is the moment `gateOf` answers `review`. A card that has only just entered the
+	 * lane owes nothing here: the sign would be refused on a tree that carries no work (`present`
+	 * reads the tree before it starts a process), and the round cannot tell the two apart by asking
+	 * git, because it reads cards and no I/O. Such a card is still visible — in its owner's row, in
+	 * the lane's count, and in `untouched`, which is what names work that has gone quiet.
+	 *
+	 * The sign asked about is `execute`'s own: a spot-check a reclaim carried back into the pool
+	 * speaks for the execution it was made in, not this one.
 	 */
 	unreviewed: T[];
 	/** `blocked` cards, and the note that says why. */

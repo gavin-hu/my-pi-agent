@@ -52,6 +52,9 @@ function planned(id: string, contract: Card["contract"] = undefined): Card {
 
 const COMPLETE = { goal: "g", acceptance: "a", scopeOut: "s", verify: "bun run check" };
 
+/** A complete contract a session has presented a run against: the fact `gateOf` reads (#1274). */
+const PRESENTED = { ...COMPLETE, request: { by: "billing-core", at: NOW } };
+
 describe("buildRound", () => {
 	test("keeps an owner whose every card is done, and counts each kind once", () => {
 		const round = buildRound(
@@ -149,14 +152,14 @@ describe("buildRound", () => {
 		expect(round.unapproved.map((entry) => entry.id)).toEqual(["1"]);
 	});
 
-	test("unreviewed is every executing card nobody has spot-checked, whatever its clock says", () => {
-		// The lead owes a look at everything in `execute` until one is recorded, so the group
-		// needs no untouched window to notice it: a card one millisecond old is already here, which
-		// is what a peer that finishes in ten minutes depends on.
+	test("unreviewed is every presented run nobody has spot-checked, whatever its clock says", () => {
+		// The spot-check is owed from the presentation, so the group needs no untouched window to notice
+		// it: a run presented a millisecond ago is already here, which is what a peer that finishes in ten
+		// minutes depends on.
 		const round = buildRound(
 			[
-				doing("1", { updatedAt: NOW }),
-				doing("2", { review: { by: "lead", at: NOW } }),
+				doing("1", { updatedAt: NOW, contract: PRESENTED }),
+				doing("2", { contract: PRESENTED, review: { by: "lead", at: NOW } }),
 				planned("3", { ...COMPLETE, approved: { by: "lead", at: NOW } }),
 			],
 			NOW,
@@ -164,10 +167,23 @@ describe("buildRound", () => {
 		expect(round.unreviewed.map((entry) => entry.id)).toEqual(["1"]);
 	});
 
+	test("an executing card with nothing presented owes no spot-check", () => {
+		// #1274: the lane alone is not the fact. A card that has only just entered `execute` has no run
+		// to review, and the sign OWED would invite is refused on a tree that carries no work — so the
+		// gate is the presentation, and `untouched` is what names work that has gone quiet.
+		const fresh = doing("1");
+		expect(buildRound([fresh], NOW).unreviewed).toEqual([]);
+		expect(gateOf(fresh)).toBeUndefined();
+		expect(gateOf({ ...fresh, contract: PRESENTED })).toBe("review");
+	});
+
 	test("a spot-check a reclaim carried keeps speaking while its promise does", () => {
 		// Staleness is arithmetic: a sign is judged against the promise it recorded, not against the lane
 		// entry, so a review a reclaim carried still speaks for the same promise until the promise changes.
+		// The request rides the fixture because a card carrying both is the only shape this half can be
+		// asked of: a sign consumes the request it answers, and `speaks` is the fact left when one is there.
 		const again = doing("1", {
+			contract: PRESENTED,
 			review: { by: "lead", at: NOW - 1_000 },
 			log: [
 				{ lane: "backlog", at: NOW - 500, by: "billing-core" },
@@ -178,8 +194,9 @@ describe("buildRound", () => {
 	});
 
 	test("unreviewed and untouched are the same card when its owner has gone quiet", () => {
-		// Two facts, one card: the lead still owes the spot-check, and nobody has written it.
-		const round = buildRound([doing("1", { updatedAt: NOW - UNTOUCHED_MS })], NOW);
+		// Two facts, one card: the lead still owes the spot-check on a presented run, and nobody has
+		// written it since.
+		const round = buildRound([doing("1", { updatedAt: NOW - UNTOUCHED_MS, contract: PRESENTED })], NOW);
 		expect(round.unreviewed.map((entry) => entry.id)).toEqual(["1"]);
 		expect(round.untouched.map((entry) => entry.id)).toEqual(["1"]);
 	});
@@ -282,10 +299,15 @@ describe("buildRound", () => {
 });
 
 describe("the gate a card owes", () => {
-	/** An executing card that entered its lane at `since`, with a sign made at `at`, as it stood then. */
+	/** An executing card that entered its lane at `since`, with a run presented and a sign made at `at`.
+	 *
+	 * The request rides the fixture so the `undefined` answers below are `speaks`'s: a card nobody
+	 * presented owes nothing whatever its signs say (#1274).
+	 */
 	const reviewed = (since: number, at: number): Card =>
 		doing("1", {
 			planPath: "plans/1.md",
+			contract: PRESENTED,
 			review: { by: "billing-lead", at },
 			// Written at the moment of the sign, so the case is about the lane and nothing else.
 			updatedAt: at,
@@ -324,8 +346,8 @@ describe("the gate a card owes", () => {
 		expect(gateOf(planned("1", { ...COMPLETE, approved: { by: "lead", at: NOW } }))).toBeUndefined();
 	});
 
-	test("names the spot-check an execute card has not had", () => {
-		expect(gateOf(doing("1", { planPath: "plans/1.md" }))).toBe("review");
+	test("names the spot-check an execute card's presented run has not had", () => {
+		expect(gateOf(doing("1", { planPath: "plans/1.md", contract: PRESENTED }))).toBe("review");
 	});
 
 	test("answers with a spot-check whatever its lane entry says", () => {
