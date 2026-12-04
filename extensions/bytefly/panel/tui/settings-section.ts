@@ -11,7 +11,7 @@ import type { ListCursor } from "../../../../lib/tui/cursor.ts";
 import type { WriteScope } from "../../picker/types.ts";
 import { settingMatches, type PanelFilter } from "../filter.ts";
 import type { SettingsSurface } from "../settings-runtime.ts";
-import { SETTING_ROWS, type SettingView } from "../settings.ts";
+import { SETTING_ROWS, type ConfigSectionName, type SettingView } from "../settings.ts";
 import { applyEditKey, type EditingState } from "./editing.ts";
 import { settingEntries, type PanelEntry } from "./entries.ts";
 import { clampSelection } from "./nav.ts";
@@ -80,11 +80,15 @@ export class SettingsSection {
 		return entry?.kind === "setting" ? entry.setting : undefined;
 	}
 
+	/** The stored document for a named section, for a row whose extension owns one. */
+	section(name: ConfigSectionName): { section: ConfigSectionName; document: unknown } {
+		return { section: name, document: this.deps.surface.sectionDocument(this.deps.scope(), name) };
+	}
+
 	/** The stored document behind a row, when it has a `bytefly.json` section to show. */
-	sectionDocument(view: SettingView): { section: string; document: unknown } | undefined {
+	sectionDocument(view: SettingView): { section: ConfigSectionName; document: unknown } | undefined {
 		if (view.config === undefined) return undefined;
-		const { section } = view.config;
-		return { section, document: this.deps.surface.sectionDocument(this.deps.scope(), section) };
+		return this.section(view.config.section);
 	}
 
 	/** Drop the editor when another section takes over. */

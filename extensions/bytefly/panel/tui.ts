@@ -27,7 +27,7 @@ import { writeFileLabel } from "../picker/pending.ts";
 import { NO_FILTER, type PanelFilter } from "./filter.ts";
 import { SECTION_ORDER } from "./format.ts";
 import { extensionName } from "./join.ts";
-import { UNTRUSTED_SETTINGS_NOTE } from "./settings.ts";
+import { CONFIG_SECTIONS, type ConfigSectionName, UNTRUSTED_SETTINGS_NOTE } from "./settings.ts";
 import type { SettingsSurface } from "./settings-runtime.ts";
 import type { PanelModel, PanelRow, PanelSection, SkillInfo } from "./types.ts";
 import { applyEditKey, type EditingState } from "./tui/editing.ts";
@@ -67,6 +67,11 @@ const FILTER_MAX = 60;
  * own depth — the `themes.ts` idiom, so an installed pack finds its own docs.
  */
 const PACK_DOCS = resolve(fileURLToPath(new URL("../../../docs/extensions", import.meta.url)));
+
+/** The `bytefly.json` section a row's own extension name stands for, or `undefined`. */
+function sectionNamed(name: string): ConfigSectionName | undefined {
+	return CONFIG_SECTIONS.find((section) => section === name);
+}
 
 /** Whether this pack ships a page for `name`, read once per line that asks. */
 function shipsDoc(name: string): boolean {
@@ -508,6 +513,11 @@ export class PanelComponent implements Component {
 			setting !== undefined && this.expanded.has(setting.id)
 				? this.settingsSection.sectionDocument(setting)
 				: undefined;
+		// An extension that owns a `bytefly.json` section folds it into the block when it grows:
+		// the section names are a closed set, so a row asks for one only by its own name.
+		const rowSection =
+			row !== undefined && this.expanded.has(row.key) ? sectionNamed(extensionName(row.item.path)) : undefined;
+		const rowJson = rowSection === undefined ? undefined : this.settingsSection.section(rowSection);
 		const block = sideRows({
 			theme: this.theme,
 			width: blockWidth,
@@ -523,7 +533,7 @@ export class PanelComponent implements Component {
 			pending: this.pendingFor(row, setting),
 			// `settingsRoot` is the checkout: a worktree session's own tree holds no settings.
 			paths: { scope, cwd: this.options.cwd, agentDir: this.options.agentDir, settingsRoot: this.options.settingsRoot },
-			json: settingJson,
+			json: settingJson ?? rowJson,
 			doc: row === undefined ? undefined : docPage(extensionName(row.item.path), shipsDoc),
 		});
 

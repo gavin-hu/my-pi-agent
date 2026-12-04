@@ -158,6 +158,13 @@ function resourceRows(input: SideInput): string[] {
 	// Everything below grows: a page, a skill's own file, and the lines it declares are
 	// details, and `Enter` is the one state that shows them.
 	if (input.expanded && input.doc !== undefined) lines.push(fact(theme, width, "Doc", input.doc, "meta"));
+	// The extension's own `bytefly.json` section, when it has one: the same rule and the same
+	// JSON the Settings rows draw, so a reader does not have to leave the row to see it.
+	const json = input.json;
+	if (json !== undefined) {
+		lines.push(blockRule(theme, width, json.section));
+		lines.push(...jsonLines(theme, width, json.document));
+	}
 	const skill = row.skill;
 	if (skill !== undefined && (!compact || input.expanded)) {
 		if (skill.name !== undefined) lines.push(fact(theme, width, "Call", `/skill:${skill.name}`, "meta"));
