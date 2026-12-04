@@ -49,6 +49,14 @@ Extensions, Skills, and Settings; `?` shows every key, and while it is open the 
 table takes the body's width rather than the fact pane's. The divider beside the
 focused row is accented, so the row and its facts read as one line.
 
+The block beside (or under) the focused row says where its `Space` lands: `Writes`
+names the list entry a toggle adds, `Stored in` names the settings file whose path
+carries the scope, and an extension that ships a page gets `Doc` with
+`docs/extensions/<name>.md`. `Enter` grows the block — `Doc`, a skill's own file and
+its description, the `bytefly.json` section an extension owns (`── board`) or the one
+a setting lives in — and anything the block cannot fit says so: `… N more lines`,
+followed by `· Enter to expand` when the block is drawing under a short list.
+
 ## Reference
 
 **Commands.** `/bytefly [extension]` opens Extensions; `/bytefly settings`,
@@ -59,8 +67,9 @@ mounting the screen.
 
 **Keys.** Eight, one per verb. `Esc` closes — clearing a filter or an editor first,
 and applying what is pending once the screen is gone; `←/→` (or `Tab`) changes
-section; `Space` toggles a row or edits a value; `Enter` expands the focused row's
-findings, and in Settings the `bytefly.json` section it lives in; `u` resets — a
+section; `Space` toggles a row or edits a value; `Enter` is the one growth — it
+expands the focused row's facts, and shows the `bytefly.json` section the row lives
+in, on Settings and on an extension that owns one; `u` resets — a
 setting to its default, a resource row's Project override away; `s` switches scope —
 Project by default in a trusted project, Global in an untrusted one; `/` filters,
 matching a row's verdict word or a setting's origin as well as its text; `?` lists
