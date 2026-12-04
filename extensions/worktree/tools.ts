@@ -72,15 +72,13 @@ const WorktreeParams = Type.Object({
 	),
 	remove: Type.Optional(
 		Type.Boolean({
-			description:
-				"`exit`: remove the worktree when nothing would be lost. It keeps a worktree holding uncommitted files unless `force` is also passed.",
+			description: "`exit`: remove the worktree when nothing would be lost; one holding uncommitted files is kept.",
 		}),
 	),
 	keepBranch: Type.Optional(Type.Boolean({ description: "`exit`: keep the worktree branch when removing." })),
 	force: Type.Optional(
 		Type.Boolean({
-			description:
-				"`exit`: remove the worktree even though it holds uncommitted work, which is discarded with it. The branch is kept.",
+			description: "`exit`: remove it even so, discarding uncommitted files; the branch is kept.",
 		}),
 	),
 });
@@ -244,10 +242,9 @@ export function registerTools(pi: ExtensionAPI): void {
 		description:
 			"An isolated git worktree for this session. `enter` creates one on its own branch (or enters an existing " +
 			"checkout) and switches the session's working directory into it; `exit` leaves it and returns to the main " +
-			"checkout, removing it when clean and asking when it holds work; `list` reports whether the session is " +
-			"isolated, its path and branch, the inactive overrides, and the managed worktrees on disk; `prune` removes " +
-			"the managed worktrees that are clean, have no new commits, are not the current one, are not locked by a " +
-			"live process, and are older than the configured age. Every field but `action` says which action reads it.",
+			"checkout; `list` reports the isolation, its path and branch, the inactive overrides, and every managed " +
+			"worktree; `prune` removes the managed worktrees that are clean, unlocked, and older than the configured " +
+			"age. Every field but `action` says which action reads it.",
 		promptSnippet: "Create, enter, leave, list, or prune the session's isolated git worktrees.",
 		promptGuidelines: [
 			"Use worktree with action enter only when the user or project instructions explicitly ask for a worktree; never start one on your own initiative.",

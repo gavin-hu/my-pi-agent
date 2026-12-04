@@ -520,3 +520,59 @@ export function isStaleLock(reason: string, self?: LockSelf): boolean {
 	if (!isPidAlive(pid)) return true;
 	return self !== undefined && replacedSessionOf(reason, self) !== undefined;
 }
+
+/** The reason a session writes on the worktrees it holds: `pi:<pid>:<session>`. */
+export function sessionLockReason(self: LockSelf): string {
+	return `pi:${self.pid}:${self.sessionId}`;
+}
+
+/** What one claim found, and what it did about it. */
+export interface LockClaim {
+	/** `held` this session's reason is on the tree, `refused` a live session holds it, `unheld` nothing was written. */
+	status: "held" | "refused" | "unheld";
+	/** The reason this session wrote, when one was written. */
+	reason?: string;
+	/** The reason found on the tree before the claim. */
+	held?: string;
+	/** The session id of this process's own earlier lock, when the claim took it back. */
+	replaced?: string;
+}
+
+/** The one sentence a live lock gets, whichever verb asked: `enter` refuses on it, a restore clears on it. */
+export function liveLockSentence(path: string, reason: string | undefined): string {
+	return `${path} is locked by a live session (${reason || "no reason recorded"}), which may be working there.`;
+}
+
+/**
+ * Claim a worktree for the session running now: read the lock, refuse a live one, take over a stale
+ * one, write this session's reason.
+ *
+ * `whenUnlocked` is the whole difference between the callers. `enter` claims a tree it created or one
+ * it took over, and leaves alone an unlocked checkout it was only pointed at by path; a restore and
+ * the start's reconcile claim the tree the session was already standing in, so a peer's prune cannot
+ * sweep it away. `held` is the reason a caller already read from a listing, so a start does not pay a
+ * second git call for a fact it holds.
+ */
+export async function claimLock(
+	pi: ExtensionAPI,
+	root: string,
+	path: string,
+	self: LockSelf,
+	options: { whenUnlocked?: "claim" | "leave"; git?: GitCallOptions; held?: string } = {},
+): Promise<LockClaim> {
+	const reason = sessionLockReason(self);
+	const held = options.held ?? (await worktreeLock(pi, path));
+	// A tree this session already holds needs no write: a second `worktree lock` over our own reason
+	// would only rewrite the line that names us.
+	if (held === reason) return { status: "held", reason, held };
+	let replaced: string | undefined;
+	if (held !== undefined) {
+		if (!isStaleLock(held, self)) return { status: "refused", held };
+		replaced = replacedSessionOf(held, self);
+		await unlockWorktree(pi, root, path, options.git);
+	} else if (options.whenUnlocked === "leave") {
+		return { status: "unheld" };
+	}
+	const written = await lockWorktree(pi, root, path, reason, options.git);
+	return written ? { status: "held", reason, held, replaced } : { status: "unheld", held, replaced };
+}

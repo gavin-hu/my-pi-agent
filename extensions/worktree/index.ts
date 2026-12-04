@@ -27,7 +27,7 @@ import { isExtensionEnabled } from "../../lib/host/env.ts";
 import { realPathOfNearest } from "../../lib/core/path.ts";
 import { GLYPHS } from "../../lib/tui/glyphs.ts";
 import type { Teardown } from "../../lib/host/teardown.ts";
-import { checkCheckout, repoRoot, unlockWorktree } from "./git.ts";
+import { checkCheckout, claimLock, liveLockSentence, repoRoot, unlockWorktree } from "./git.ts";
 import { analyzeBashCommand, guardFileTool, guardPowershellTool, isUnverifiable } from "./guard.ts";
 import {
 	enterWorktree,
@@ -53,6 +53,7 @@ import {
 	getInactiveOverrides,
 	getRoot,
 	getSkipOverrides,
+	lockSelfFor,
 	noteUnverifiableCommand,
 	publishWorktree,
 	resetDiagnostics,
@@ -143,8 +144,7 @@ export function registerWorktree(pi: ExtensionAPI, { entryPath, createBuiltin }:
 				// A restored binding is a tree this session is about to work in, so it holds the lock
 				// or it says it does not: a `/resume` used to re-bind a worktree whose lock named the
 				// process that had died, and a peer's prune read that as stale and could sweep it.
-				const { claimLock, liveLockSentence } = await import("./locks.ts");
-				const claim = await claimLock(pi, ctx, recorded.repoRoot, recorded.path);
+				const claim = await claimLock(pi, recorded.repoRoot, recorded.path, lockSelfFor(ctx));
 				if (claim.status === "refused") {
 					persistState((customType, data) => pi.appendEntry(customType, data), { ...recorded, active: false });
 					setStatus(ctx, undefined);

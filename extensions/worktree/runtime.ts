@@ -12,7 +12,7 @@ import { STATUS_KEYS } from "../../lib/tui/glyphs.ts";
 import { ENV_ROOT } from "../../lib/host/env.ts";
 import { WORKTREE_CHANGED_CHANNEL, type WorktreeChangedEvent } from "../../lib/host/events.ts";
 import { loadConfig, type WorktreeConfig } from "./config.ts";
-import type { LockSelf } from "./git.ts";
+import { sessionLockReason, type LockSelf } from "./git.ts";
 import type { WorktreeState } from "./state.ts";
 
 const STATUS_KEY = STATUS_KEYS.worktree;
@@ -128,8 +128,7 @@ export function lockSelfFor(ctx: ExtensionContext): LockSelf {
 }
 
 export function lockReasonFor(ctx: ExtensionContext): string {
-	const self = lockSelfFor(ctx);
-	return `pi:${self.pid}:${self.sessionId}`;
+	return sessionLockReason(lockSelfFor(ctx));
 }
 
 /**
