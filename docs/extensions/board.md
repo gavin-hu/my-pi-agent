@@ -24,7 +24,7 @@ Two signatures are needed before a card ships, and the lane records which one is
 | Jump to a card on the page | `/` or `Ctrl/Cmd+K` in the quick open — or the bar's line — then type, `↑`/`↓`, `Enter` |
 | Read the lead's round | `board read round: true`, or `/team` |
 | Read this session's seat | `board state` — the four lines of the lead's turn block unfitted: standing, owed, decide, more |
-| Take or pass the seat | `/lead` reports it; `/lead take`, `/lead drop`, `/lead hand kate` move it, and only the person may displace a live holder (`/lead steal`) |
+| Take or pass the seat | `/lead` reports it; `/lead take`, `/lead drop`, `/lead hand kate` move it, and only the person may displace a live holder (`/lead steal`); before `/team join`, every word but `drop` is refused |
 | Join or leave the team | `/team join <label>`, `/team leave`; `/team kate` answers for one member |
 | Put a feature on it | `board add title: "…" paths: ["src/billing"]` — a call, because `add` takes a title rather than a card id |
 | Say what kind of work it is | `type` on `add` — `feature`, `bug`, `refactor`, `docs`, `test`, `chore`; `breaking: true` flags a user-facing change |
