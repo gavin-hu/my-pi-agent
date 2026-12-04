@@ -15,6 +15,9 @@ import type { BusMessage } from "./types.ts";
 /** A message body is clipped to this many characters in a preview. */
 const MAX_PREVIEW = 200;
 
+/** The command that expands the mail, on the count line and on a failure's line alike. */
+export const MAIL_EXPAND = "`session read`";
+
 /**
  * What a handoff's turn is told: work it, not acknowledge it. A body rather than a
  * trailing hint, because it is one of the three lines the model reads first.
@@ -54,7 +57,7 @@ export function mailBurst(messages: BusMessage[], wake = false): PendingBurst {
 		source: "session-bus",
 		count: messages.length,
 		headline,
-		expand: "`session read`",
+		expand: MAIL_EXPAND,
 		ids: messages.map((message) => message.id),
 		rows: messages.map((message) => ({
 			label: `${metaField(message.fromLabel)}${SEPARATORS.item}${sanitizeLine(message.kind)}`,
