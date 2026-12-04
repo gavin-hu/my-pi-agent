@@ -41,7 +41,7 @@ function door(options: PlanCommandOptions & { open?: string } = {}, mode: "tui" 
 	const web: PlanWebReview = {
 		start: async (_cwd, candidate) => {
 			opened.push(candidate.path);
-			return page(candidate.path);
+			return { kind: "open", session: page(candidate.path) };
 		},
 		current: () => (options.open === undefined ? undefined : page(options.open)),
 		share: async () => undefined,

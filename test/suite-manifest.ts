@@ -703,6 +703,7 @@ export const ROOT_SUITES: readonly string[] = [
 	"lock",
 	"module-sizes",
 	"naming",
+	"plan-start",
 	"prompt-budget",
 	"property/paths",
 	"property/text",

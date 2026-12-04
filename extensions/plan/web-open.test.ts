@@ -34,10 +34,13 @@ function webThatReports(report: boolean): PlanWebReview {
 		start: async (_cwd, _plan, options) => {
 			if (report) options?.onOpenFailure?.("no opener here", URL);
 			return {
-				url: URL,
-				port: 1,
-				done: Promise.resolve({ status: "cancelled" } as PlanReviewResult),
-				close: async () => {},
+				kind: "open",
+				session: {
+					url: URL,
+					port: 1,
+					done: Promise.resolve({ status: "cancelled" } as PlanReviewResult),
+					close: async () => {},
+				},
 			};
 		},
 		current: () => undefined,
@@ -85,16 +88,16 @@ describe("the page's own start", () => {
 			const { launch, calls, child } = recordingLaunch();
 			const web = createPlanWebReview(store, { mount: testMountSource(), session: () => "sess-open", launch });
 
-			const session = await web.start(ctx.cwd, plan(), {
+			const started = await web.start(ctx.cwd, plan(), {
 				onOpenFailure: (reason, url) => reports.push(`${reason} ${url}`),
 			});
+			if (started.kind !== "open") throw new Error(started.reason);
 
 			// The tab is the step, so the project's switch does not gate it: the launcher is asked once,
 			// and a failure is folded back with the address the caller has to name.
-			expect(session).toBeDefined();
 			expect(calls).toHaveLength(1);
 			child.fail("no opener here");
-			expect(reports).toEqual([`no opener here ${session?.url}`]);
+			expect(reports).toEqual([`no opener here ${started.session.url}`]);
 			await web.closeAll();
 		});
 	});

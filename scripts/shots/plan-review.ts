@@ -132,11 +132,13 @@ async function capture(options: ShotOptions): Promise<void> {
 	});
 	// A view is not a review: the shipped server mints it a viewer token, and its page has no
 	// control that writes, which is the whole reason to photograph it.
-	const session = await review.start(process.cwd(), plan, {
+	const started = await review.start(process.cwd(), plan, {
 		canApprove: true,
 		...(options.role === "viewer" ? { mode: "view" as const } : {}),
 	});
-	if (!session) throw new Error("could not bind the review server");
+	// The seam answers a union, so the reason a prefix was refused is the arm, not a throw.
+	if (started.kind === "refused") throw new Error(started.reason);
+	const session = started.session;
 	try {
 		// The reviewer's page is the one its own link serves, so the shot mints one
 		// rather than reusing the owner's token.
