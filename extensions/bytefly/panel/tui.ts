@@ -75,8 +75,6 @@ export interface PanelComponentOptions {
 	requestRender: () => void;
 	/** Read every resolved skill's metadata; called once, when Skills first needs it. */
 	skills: () => ReadonlyMap<string, SkillInfo>;
-	/** Confirm and reload, so the changes on screen take effect. */
-	reload: () => void | Promise<void>;
 	onClose: () => void;
 }
 
@@ -257,15 +255,6 @@ export class PanelComponent implements Component {
 		this.options.requestRender();
 	}
 
-	/** Hand the reload to the command, which confirms before it takes the session. */
-	private async reload(): Promise<void> {
-		if (!this.dirty) {
-			this.notify("Nothing to apply; change something first.");
-			return;
-		}
-		await this.options.reload();
-	}
-
 	/**
 	 * Step one section left or right, wrapping. The tabs read as a ring, so the last
 	 * one continues to the first instead of stopping with no explanation.
@@ -404,16 +393,9 @@ export class PanelComponent implements Component {
 			case "filter":
 				this.openFilter();
 				return;
-			case "attention":
-				this.filter = { ...this.filter, attentionOnly: !this.filter.attentionOnly };
-				this.options.requestRender();
-				return;
 			case "help":
 				this.helpOpen = !this.helpOpen;
 				this.options.requestRender();
-				return;
-			case "reload":
-				void this.reload();
 				return;
 			case "toggle":
 				if (this.section === "settings") this.settingsSection.changeSetting();
@@ -422,19 +404,18 @@ export class PanelComponent implements Component {
 			case "change":
 				this.settingsSection.changeSetting();
 				return;
-			case "reset":
-				this.settingsSection.resetSetting();
-				return;
-			case "json":
-				this.settingsSection.toggleJson();
-				return;
 			case "detail":
-				this.toggleDetail();
+				// Enter's growth: a list row's findings, and the JSON section Settings used
+				// to spend a key of its own on.
+				if (this.section === "settings") this.settingsSection.toggleJson();
+				else this.toggleDetail();
 				return;
-			case "inherit":
-				// Only Project scope can hold an override, so the key does nothing
-				// elsewhere and the hint row does not offer it there.
-				if (this.options.runtime.scope() === "project") this.clearOverride();
+			case "reset":
+				// One reset verb: a setting goes back to its default, a resource row loses the
+				// Project override so the inherited one applies again. Only Project can hold
+				// an override, so the key does nothing in Global scope.
+				if (this.section === "settings") this.settingsSection.resetSetting();
+				else if (this.options.runtime.scope() === "project") this.clearOverride();
 				return;
 			default:
 				return;
@@ -518,14 +499,7 @@ export class PanelComponent implements Component {
 				section,
 				editing: this.settingsSection.isEditing || this.filterEditing !== undefined,
 				notice: this.notice,
-				state: {
-					expanded,
-					// An override is what the key drops, so a Project scope alone does not offer it:
-					// every inherited row sits in that scope too.
-					projectOverride: scope === "project" && row?.item?.metadata.scope === "project",
-					dirty: this.dirty,
-					help: this.helpOpen,
-				},
+				state: { expanded, help: this.helpOpen },
 			}),
 			emptyLabel: emptyLabelFor(this.filter, section),
 			tallest: tallestBody(source),

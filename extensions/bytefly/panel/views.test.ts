@@ -208,7 +208,7 @@ describe("the focused row's block", () => {
 		}).join("\n");
 
 		expect(lines).toContain("Space");
-		expect(lines).toContain("Reload to apply");
+		expect(lines).toContain("Drop the Project override");
 		expect(lines).not.toContain("Path");
 	});
 });

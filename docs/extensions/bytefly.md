@@ -20,13 +20,13 @@ control center where extensions, skills, and settings are switched.
 |---|---|
 | Open the control center | `/bytefly` |
 | Switch an extension or skill on or off | `Space` on its row |
-| Change a setting | `/bytefly settings`, then `Space`/`Enter` on the value |
+| Change a setting | `/bytefly settings`, then `Space` on the value |
 | Pick a theme | the `Theme` row in Settings |
 | Write a change for this project only | `s` switches Global ↔ Project; Project is the default |
-| Drop a project override | `x` on the row |
-| See only what needs attention | `!` |
+| Drop a project override | `u` on the row |
+| See only what needs a look | `/`, then `off`, `not loaded`, or `hidden` |
 | Find a row | `/`, then type |
-| Apply what you changed | `R` reloads |
+| Apply what you changed | `Esc` to close, then confirm the reload |
 | Check for a newer package | `/bytefly update` |
 | Turn OS notifications on | `/bytefly settings` → Notifications |
 
@@ -48,12 +48,15 @@ beside it. `Tab` moves between Extensions, Skills, and Settings; `?` shows every
 found, behind a confirmation. Outside the TUI each prints its listing instead of
 mounting the screen.
 
-**Keys.** `Space` toggles or edits; `Enter` expands findings or opens the editor;
-`/` filters; `!` shows what needs attention; `s` switches scope — Project by
-default in a trusted project, Global in an untrusted one; `x` drops a project
-override, on a row that carries one; `u` deletes a setting's key so its default
-applies; `J` shows the row's whole `bytefly.json` section; `r` re-probes; `R`
-reloads; `?` lists keys; `Esc` closes (and clears a filter or editor first).
+**Keys.** Eight, one per verb. `Esc` closes — clearing a filter or an editor first,
+and applying what is pending once the screen is gone; `←/→` (or `Tab`) changes
+section; `Space` toggles a row or edits a value; `Enter` expands the focused row's
+findings, and in Settings the `bytefly.json` section it lives in; `u` resets — a
+setting to its default, a resource row's Project override away; `s` switches scope —
+Project by default in a trusted project, Global in an untrusted one; `/` filters,
+matching a row's verdict word or a setting's origin as well as its text; `?` lists
+every key, and stays on the hint row at any width. Movement — `↑/↓ j/k`, `g G`, `[ ]` —
+is never on the hint row; `?` names it.
 
 **The surfaces.** The header replaces Pi's when `quietStartup` is on. The footer's
 left line carries location, mode, and alerts; the right carries a context gauge,
