@@ -18,7 +18,7 @@ function details(over: Partial<MemoryDetails> = {}): MemoryDetails {
 const NOW = Date.UTC(2026, 11, 4, 12, 0, 0);
 
 /** The listing's defaults: recall on, a trusted project, a fixed clock. */
-function listing(over: Partial<Parameters<typeof formatListing>[1]> = {}) {
+function listingOptions(over: Partial<Parameters<typeof formatListing>[1]> = {}) {
 	return { now: NOW, inject: true, trusted: true, ...over };
 }
 
@@ -109,7 +109,7 @@ describe("memory text", () => {
 	});
 
 	test("formatListing reports an empty store", () => {
-		expect(formatListing({ project: [], global: [] }, listing())).toBe("No durable memory stored yet.");
+		expect(formatListing({ project: [], global: [] }, listingOptions())).toBe("No durable memory stored yet.");
 	});
 
 	test("formatListing puts every note in recall's order, kind first, with its handle", () => {
@@ -118,7 +118,7 @@ describe("memory text", () => {
 			{ text: "a fact" },
 			{ text: "a policy", kind: "policy" as const, id: "9f04d1" },
 		];
-		expect(formatListing({ project, global: notesOf(["g"]) }, listing())).toBe(
+		expect(formatListing({ project, global: notesOf(["g"]) }, listingOptions())).toBe(
 			[
 				"Memory",
 				"  project",
@@ -140,15 +140,17 @@ describe("memory text", () => {
 			policyBytes: 0,
 			overBudget: false,
 		};
-		expect(formatListing(entries, listing({ plan }))).toContain("2 notes over the cap, not recalled · 1 expired");
-		expect(formatListing(entries, listing({ inject: false }))).toContain("recall is off (memory.inject)");
+		expect(formatListing(entries, listingOptions({ plan }))).toContain(
+			"2 notes over the cap, not recalled · 1 expired",
+		);
+		expect(formatListing(entries, listingOptions({ inject: false }))).toContain("recall is off (memory.inject)");
 	});
 
 	test("formatListing says an unreadable project is unavailable, not empty", () => {
-		expect(formatListing({ project: [], global: [] }, listing({ trusted: false }))).toBe(
+		expect(formatListing({ project: [], global: [] }, listingOptions({ trusted: false }))).toBe(
 			"No global memory stored yet. Project memory is unavailable for an untrusted project.",
 		);
-		expect(formatListing({ project: notesOf(["p"]), global: notesOf(["g"]) }, listing({ trusted: false }))).toBe(
+		expect(formatListing({ project: notesOf(["p"]), global: notesOf(["g"]) }, listingOptions({ trusted: false }))).toBe(
 			["Memory", "  global", "    fact   g", "— project memory is unavailable for an untrusted project"].join("\n"),
 		);
 	});
