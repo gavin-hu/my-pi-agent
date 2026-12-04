@@ -273,4 +273,34 @@ describe("bytefly panel modes", () => {
 
 		expect(customCalls).toHaveLength(1);
 	});
+
+	test("names the reading pause at discovery entry in TUI mode", async () => {
+		const { ctx, notifications } = fakeCtx({ mode: "tui", extra: { isProjectTrusted: () => true } });
+		ctx.ui.custom = async (factory: ScreenFactory) => {
+			factory({ requestRender: () => {}, terminal: { rows: 40 } }, fakeTheme, {}, () => {});
+			return undefined;
+		};
+		// Read at the moment discovery is entered: the line is already in the transcript while
+		// the pause it names is being paid, which is the ordering the card asks for.
+		let atEntry: readonly string[] = [];
+		const { commands } = bootPanel({
+			discover: async () => {
+				atEntry = [...notifications];
+				return makeDiscovery({ extensions: [pathRow("/agent/extensions/one.ts")] }).discovery;
+			},
+		});
+
+		await commands.get("bytefly").handler("", ctx);
+
+		expect(atEntry).toContain("bytefly: reading extensions…");
+	});
+
+	test("says nothing about the pause outside TUI mode", async () => {
+		const { commands } = bootPanel({});
+		const { ctx, notifications } = fakeCtx({ mode: "print", extra: { isProjectTrusted: () => true } });
+
+		await commands.get("bytefly").handler("", ctx);
+
+		expect(notifications.join("\n")).not.toContain("reading extensions");
+	});
 });

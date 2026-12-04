@@ -368,6 +368,11 @@ export function registerPanel(pi: ExtensionAPI, deps: PanelCommandDeps): void {
 			return;
 		}
 
+		// A cold session pays package resolution and the settings reads inside discovery before the
+		// screen can mount, so name the pause on the surface that would otherwise be silent. Text
+		// modes print their listing instead.
+		if (ctx.mode === "tui") ctx.ui.notify("bytefly: reading extensions…", "info");
+
 		let discovery: Discovery;
 		try {
 			discovery = await discover({ cwd, agentDir, trusted });
