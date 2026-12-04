@@ -4,15 +4,16 @@
  * These cases are the grammar, the answers, and the vocabulary's two other readers: a bare word asks
  * and writes nothing, each write reaches its own verb, a word given a shape it does not take is
  * corrected as itself rather than as a word it is not, and the completer offers exactly the words the
- * parser accepts. The seat's behaviour behind the door — the renewal, the member it needs, the card
- * that refuses a take — is `seat.test.ts`'s and `lead-drop.test.ts`'s; this suite is the words and a
- * stub's answers.
+ * parser accepts. The membership gate is the door's own question (#1252): asked once per call, after
+ * the grammar, and never for `drop`. The seat's behaviour behind the door — the renewal, the member it
+ * needs, the card that refuses a take — is `seat.test.ts`'s and `lead-drop.test.ts`'s; this suite is the
+ * words and a stub's answers.
  */
 
 import { describe, expect, test } from "bun:test";
 import { fakeCtx } from "../../test/helpers/context.ts";
 import { LEAD_WORDS, leadCompletions, leadHelp } from "./commands.ts";
-import { type LeadDoor, runLead } from "./lead-command.ts";
+import { type LeadAnswer, type LeadDoor, runLead } from "./lead-command.ts";
 import type { TakeAnswer } from "./runtime.ts";
 
 /** What a take answers when the seat was free and this session was already a teammate. */
@@ -21,20 +22,30 @@ const TAKEN: TakeAnswer = { kind: "taken", text: "seat: tom · 10m left · `/lea
 /** The report, as a door answers it when nobody holds the seat. */
 const FREE = { text: "seat: nobody · `/lead take` takes it", tone: "info" as const };
 
+/** What the membership gate answers for a session on no team. */
+const OFF_TEAM: LeadAnswer = { text: "lead: not on the team — `/team join <label>` first", tone: "warning" };
+
 /**
- * The seat's door as `/lead` needs it: the report and three writes, each answering with what it did.
+ * The seat's door as `/lead` needs it: the gate, the report and three writes, each answering with what
+ * it did.
  *
  * `was` is what a drop answers, and its absence is the other answer — nothing was held to give back.
- * The stub records the calls so a case can prove a refused word wrote nothing at all.
+ * `without` is the refusal the membership gate answers, absent while this session is on the team. The
+ * stub records the calls so a case can prove a refused word wrote nothing, and in which order the gate
+ * and the word were asked.
  */
 function fakeLeadDoor(
-	options: { take?: TakeAnswer; was?: boolean; seat?: typeof FREE } = {},
+	options: { take?: TakeAnswer; was?: boolean; seat?: typeof FREE; without?: LeadAnswer } = {},
 ): LeadDoor & { calls: string[]; steal: boolean[] } {
 	const calls: string[] = [];
 	const steal: boolean[] = [];
 	return {
 		calls,
 		steal,
+		withoutTeam: async () => {
+			calls.push("withoutTeam");
+			return options.without;
+		},
 		seat: async () => {
 			calls.push("seat");
 			return options.seat ?? FREE;
@@ -65,7 +76,7 @@ describe("the bare word", () => {
 	test("asks the seat, and writes nothing at all", async () => {
 		const { door, answer } = await call("");
 
-		expect(door.calls).toEqual(["seat"]);
+		expect(door.calls).toEqual(["withoutTeam", "seat"]);
 		// The retry an ensure-a-state script makes cannot half-apply: this call has no write to make.
 		expect(door.steal).toEqual([]);
 		expect(answer).toEqual(FREE);
@@ -83,9 +94,41 @@ describe("the four writes", () => {
 	test("`take` takes the seat, and the door's line is the answer", async () => {
 		const { door, answer } = await call("take");
 
-		expect(door.calls).toEqual(["take"]);
+		expect(door.calls).toEqual(["withoutTeam", "take"]);
 		expect(door.steal).toEqual([false]);
 		expect(answer).toEqual({ text: TAKEN.text, tone: "info" });
+	});
+
+	/**
+	 * The gate (#1252): a session on no team is refused before any word runs, and `drop` is the one word
+	 * that never asks — giving an office back takes none.
+	 */
+	test("a session on no team is answered before the word, and reaches nothing else", async () => {
+		for (const words of ["", "take", "steal", "hand Kate"]) {
+			const { door, answer } = await call(words, { without: OFF_TEAM });
+
+			expect(answer).toEqual(OFF_TEAM);
+			// One call, one question: the refusal costs the report's read and the write it would have made.
+			expect(door.calls).toEqual(["withoutTeam"]);
+		}
+	});
+
+	test("`drop` never asks the gate, because a release takes no office", async () => {
+		const { door, answer } = await call("drop", { without: OFF_TEAM, was: true });
+
+		expect(door.calls).toEqual(["drop"]);
+		expect(answer).toEqual({ text: "seat: given back · still on the team", tone: "info" });
+	});
+
+	test("a line the door cannot read is corrected before the team is read", async () => {
+		// The grammar is the door's, so a typo or a missing slot never spends a bus read — and `drop kate`
+		// is a `drop` corrected by its own row rather than a gated word.
+		for (const words of ["off", "hand", "drop kate", "hand kate tom"]) {
+			const { door, answer } = await call(words, { without: OFF_TEAM });
+
+			expect(door.calls).toEqual([]);
+			expect(answer.tone).toBe("warning");
+		}
 	});
 
 	test("a renewal answers with the same seat line, because it is the same news", async () => {
@@ -124,7 +167,7 @@ describe("the four writes", () => {
 		// `/lead steal` is typed at a keyboard: no tool carries it, so no model can hand itself a live seat.
 		const { door } = await call("steal");
 
-		expect(door.calls).toEqual(["take"]);
+		expect(door.calls).toEqual(["withoutTeam", "take"]);
 		expect(door.steal).toEqual([true]);
 	});
 
@@ -132,7 +175,7 @@ describe("the four writes", () => {
 		const { door, answer } = await call("hand Kate");
 
 		// The peer's name is the roster's to spell, so only the verb is folded to lowercase.
-		expect(door.calls).toEqual(["hand Kate"]);
+		expect(door.calls).toEqual(["withoutTeam", "hand Kate"]);
 		expect(answer).toEqual({ text: "seat: kate · handed from gavin", tone: "info" });
 	});
 

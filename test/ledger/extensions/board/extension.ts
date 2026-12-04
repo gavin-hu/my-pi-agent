@@ -1,0 +1,6 @@
+/**
+ * `extensions/board/extension.test.ts`: 452 lines, 2 setups.
+ */
+
+/** The row the suite-size ledger reads; a split deletes this file and edits nothing else. */
+export const row = { file: "extensions/board/extension.test.ts", lines: 452, setups: 2 } as const;
