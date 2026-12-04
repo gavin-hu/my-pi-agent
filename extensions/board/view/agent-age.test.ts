@@ -40,7 +40,17 @@ const TURN_MS = 120_000;
 const sessions = (now: number): RosterSession[] => [
 	{ id: "s-peer", label: "billing-peer", mode: "tui", lastSeen: now - 20_000, mail: 0 },
 	// A heartbeat older than the bus's ten-minute window: the quiet branch, whose age is a minute count.
-	{ id: "s-quiet", label: "billing-quiet", mode: "tui", lastSeen: now - 20 * 60_000, mail: 0 },
+	// It carries a turn stamp, which is what a process that died mid-run leaves behind — and the case
+	// below holds that a stale stamp is not a session at work (`lib/team/tab.ts` believes a stamp only
+	// beside a fresh heartbeat).
+	{
+		id: "s-quiet",
+		label: "billing-quiet",
+		mode: "tui",
+		lastSeen: now - 20 * 60_000,
+		turnAt: now - 30 * 60_000,
+		mail: 0,
+	},
 	// The executing card's owner, inside a turn: the one row whose pill has an age to print — and the
 	// one row whose asks have sat past the bound, which the column draws as its own chip.
 	{
@@ -121,6 +131,38 @@ describe.skipIf(CHROME === undefined)("a session's activity word", () => {
 		expect(quiet?.text).toMatch(/^quiet \d+[a-z]+$/);
 		expect(quiet?.title).toBe(quiet?.text);
 		expect(quiet?.label).toBe(quiet?.text);
+	});
+
+	/** The sliver of an Agents card a case reads: its name, and the two attributes a state lives in. */
+	interface AgentCard {
+		getAttribute(name: string): string | null;
+		querySelector(selector: string): { textContent: string | null } | null;
+	}
+
+	test("draws presence and the turn as two attributes, so the paper stays presence's", async () => {
+		const page = await board.reuse();
+		await page.click("#tab-team");
+		await page.waitForSelector("#board-team .board-agent", { timeout: PAINT_MS });
+		await drawn(page);
+		const cards = await page.$$eval("#board-team .board-agent", (nodes) =>
+			Array.from(nodes as ArrayLike<AgentCard>).map((node) => ({
+				name: node.querySelector(".board-agent__name")?.textContent ?? "",
+				state: node.getAttribute("data-state"),
+				working: node.getAttribute("data-working"),
+			})),
+		);
+		const of = (name: string) => cards.find((card) => card.name === name);
+		// A session inside a turn is `live`, and the turn is a second fact in an attribute of its own:
+		// that split is what lets the card's paper answer presence alone, which is what the card's
+		// stylesheet has claimed since it first painted a mid-turn paper it could never reach.
+		expect(of("billing-core")).toEqual({ name: "billing-core", state: "live", working: "1" });
+		// The stamp a dead or sleeping process left behind is not a turn, and the page says nothing it
+		// was not handed: the row is `quiet`, and claims no work.
+		expect(of("billing-quiet")?.state).toBe("quiet");
+		expect(of("billing-quiet")?.working ?? null).toBeNull();
+		// No card's state is ever the turn's word: the attribute carries presence, and a page that wrote
+		// `working` there is the rule this case exists to keep out of the stylesheet.
+		expect(cards.map((card) => card.state)).not.toContain("working");
 	});
 
 	test("draws how far behind a session is, in one chip whose title names the age", async () => {
