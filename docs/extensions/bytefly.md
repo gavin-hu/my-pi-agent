@@ -93,7 +93,8 @@ project draws no chip, and a name a join takes is drawn while its session is on
 the bus. Each turn closes
 with a rule naming its number, duration, tools, and outcome. Every tool block leads
 with its call line and hangs its result on the rail. Notices from any extension draw
-at the transcript margin with a severity rail.
+at the transcript margin with a severity rail. A hidden thinking run draws no row —
+`chrome.thinking` puts a label back, and `Ctrl+T` shows the content either way.
 
 **Updates.** Once per session a check names the packages that are behind and marks the header with this
 package's marker and Pi's own, replacing Pi's startup update blocks with the one themed notice. The result is
