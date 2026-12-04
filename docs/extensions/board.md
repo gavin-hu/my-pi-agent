@@ -96,7 +96,7 @@ card parked on a person), and **MORE**.
 **The commands.** `/board` prints the board — the same rows `board read` returns — and `/board open`
 serves its page while `/board close` ends it; `/board sign <id>` writes the one signature the card
 owes — its contract in `plan`, its spot-check everywhere else; `hold <id> --why` parks a card no
-session may lift. A word refuses a flag it does not declare, and `approve`, `review`, `delegate`, `status`, `archive`, `team`, `stop` and `--team` are the ones it retired.
+session may lift. A word refuses a flag it does not declare, and a word another door owns is answered with that door — `/board lead` with `/lead take`, `/board land` with `card land <id>`, `/board team` with `/team`; a retired flag is simply not there.
 
 **Who signs.** A signature is the pen's judgement, and the pen has two hands: the keyboard, always, and —
 where `board.authority` is `lead` — the seat (`/board sign <id>`, or `card sign <id>`). The `card` tool **presents**
