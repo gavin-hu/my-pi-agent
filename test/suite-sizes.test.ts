@@ -113,10 +113,6 @@ const LONG_SUITES: Record<string, NamedSuite> = {
 	// 657 -> 610: the `createRolePolicy` cases left with the role table they proved; the modes
 	// those doors now belong to are proved in `test/effects.test.ts`, record by record.
 	"lib/host/platform.test.ts": { lines: 583, setups: 15 },
-	// 1245 -> 1125: the status controller's lifecycle moved to its own suite when a
-	// navigation case here needed room (#947); the split lands the pair of keys once, so the
-	// entry falls rather than the number being raised.
-	"lib/tui/interaction.test.ts": { lines: 1110, setups: 16 },
 	"lib/tui/layout.test.ts": { lines: 502, setups: 12 },
 	"lib/web/web.test.ts": { lines: 639, setups: 8 },
 	"scripts/screenshots.test.ts": { lines: 683, setups: 13 },
