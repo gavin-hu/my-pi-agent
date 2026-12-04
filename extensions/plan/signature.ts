@@ -9,61 +9,22 @@
  * annotation are excluded, so executing a plan cannot un-approve it; a re-wrapped paragraph is
  * excluded, so editing a plan in a different editor cannot either.
  *
- * The three normalizations are the whole grammar of "unchanged": checkbox state comes off, a
- * paragraph's soft wraps are joined (so a line break inside one is free), and a code fence is kept
- * verbatim down to its indentation (so a line break inside one is not). A paragraph break and a
- * fenced block's inner whitespace therefore mean something, and a re-wrap does not.
+ * The normalizations are the parser's now, not a second grammar kept here: `doc/words.ts`
+ * reads a section's blocks and keeps its words, so a checkbox is the parser's `task`, a
+ * `[DONE:n]` marker is the same state, a paragraph's soft wraps are joined, and a code fence
+ * is kept verbatim down to its indentation. A paragraph break and a fenced block's inner
+ * whitespace therefore mean something, and a re-wrap does not.
  */
 
 import { createHash } from "node:crypto";
 import { stripFeedback } from "./feedback.ts";
-import { FENCE, type PlanSection, sectionKeys, scanDoc } from "./doc/scan.ts";
+import { type PlanSection, sectionKeys, scanDoc } from "./doc/scan.ts";
+import { sectionWords } from "./doc/words.ts";
 import { DIGEST_LENGTH } from "./ledger.ts";
 
-/** A step's completion marker, written by a build that ticked steps in the text. */
-const DONE_MARKER = /\[DONE:\d+\]/gi;
-/** A list item's checkbox: the marker, and the space after it, are the state and not the words. */
-const CHECKBOX = /^(\s*(?:\d+[.)]|[-*+])\s+)\[[ xX]\]\s?/;
-/** A line that is only whitespace: where one paragraph ends and the next begins. */
-const BLANK = /^\s*$/;
-
-/** One section's text as the signature reads it. */
+/** One section's text as the signature reads it: its author's words, by the plan's own parser. */
 export function signableText(section: PlanSection): string {
-	const blocks: string[] = [];
-	let paragraph: string[] = [];
-	let fence: string | undefined;
-
-	const flush = (): void => {
-		if (paragraph.length === 0) return;
-		blocks.push(paragraph.join(" ").replace(/\s+/g, " ").trim());
-		paragraph = [];
-	};
-
-	for (const raw of stripFeedback(section.text).split("\n")) {
-		const line = raw.replace(/\s+$/, "");
-		const fenceMatch = line.match(FENCE);
-		if (fenceMatch !== null) {
-			// A fence's lines are signed verbatim: indentation inside one is meaning, and a
-			// re-indent there is an edit even when every word is the same.
-			if (fence === undefined || fenceMatch[1][0] === fence) {
-				flush();
-				fence = fence === undefined ? fenceMatch[1][0] : undefined;
-				blocks.push(line);
-				continue;
-			}
-		}
-		if (fence !== undefined) {
-			blocks.push(line);
-			continue;
-		}
-		if (BLANK.test(line)) {
-			flush();
-			continue;
-		}
-		paragraph.push(line.replace(CHECKBOX, "$1").replace(DONE_MARKER, ""));
-	}
-	flush();
-	return blocks.filter((block) => block !== "").join("\n\n");
+	return sectionWords(stripFeedback(section.text));
 }
 
 /** One section's digest: {@link DIGEST_LENGTH} hex characters of the text it signs. */
