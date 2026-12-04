@@ -49,7 +49,7 @@ export const MAX_STORE_BYTES = 256 * 1024;
  *
  * The two ceilings are deliberately different numbers. Conflated, the policy became the
  * guard and a store that reached it could not be read, listed, edited or cleared — while
- * a copy pasted through `/memory edit` was what put it there. A store between the two is
+ * a copy pasted in by hand was what put it there. A store between the two is
  * readable now, which is how one that grew outside Pi comes back.
  */
 export const MAX_READ_BYTES = 4 * 1024 * 1024;
@@ -57,7 +57,7 @@ export const MAX_READ_BYTES = 4 * 1024 * 1024;
 /** A note is instruction the session trusts, so the store is the owner's alone. */
 const FILE_NAME = "memory.md";
 
-/** A markdown heading, whose body `/memory clear` removes with the notes it held. */
+/** A markdown heading, whose body a store wipe removes with the notes it held. */
 const HEADING = /^#{1,6}\s/;
 
 /** The version this build writes; a store naming a higher one is refused, never rewritten. */

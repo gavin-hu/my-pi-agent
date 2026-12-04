@@ -32,7 +32,7 @@ describe("the store read the session starts", () => {
 		await suite.emit("session_start", { reason: "startup" });
 		const command = suite.pi.commands.get("memory");
 		if (!command) throw new Error("the memory command was not registered");
-		await command.handler("list", suite.ctx);
+		await command.handler("", { ...suite.ctx, mode: "print" });
 		expect(suite.notices.at(-1)).toContain("typed before a turn");
 	});
 });

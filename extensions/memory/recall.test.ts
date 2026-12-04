@@ -188,7 +188,7 @@ describe("expiry", () => {
 		// Out of the block as a note, but named in the tail: a status that expired is still news.
 		expect(plan?.lines.join("\n")).not.toContain("- stale");
 		expect(plan?.expired).toEqual({ project: 1, global: 0 });
-		expect(plan?.lines.at(-1)).toBe('- 1 expired: "stale" — /memory prune');
+		expect(plan?.lines.at(-1)).toBe('- 1 expired: "stale" — no longer recalled');
 	});
 
 	test("a store of nothing but expired statuses still says so", () => {
@@ -197,7 +197,7 @@ describe("expiry", () => {
 			global: [],
 		});
 		expect(text).toContain("[MEMORY]");
-		expect(text).toContain('- 1 expired: "stale" — /memory prune');
+		expect(text).toContain('- 1 expired: "stale" — no longer recalled');
 	});
 });
 
