@@ -32,6 +32,8 @@
  * Value-only: no host, no store, no theme.
  */
 
+import { plainInline } from "./words.ts";
+
 /** The dash a person types before an attribute: em, en, or the keyboard's hyphen. */
 const DASH = "[—–-]";
 
@@ -118,13 +120,7 @@ export interface DocScan {
  * which is what lets the browser mark a changed section.
  */
 export function normalizeHeadingText(text: string): string {
-	return text
-		.replace(/\*\*([^*]+)\*\*/g, "$1")
-		.replace(/\*([^*]+)\*/g, "$1")
-		.replace(/(?<![A-Za-z0-9_])_([^_]+)_(?![A-Za-z0-9_])/g, "$1")
-		.replace(/`([^`]+)`/g, "$1")
-		.replace(/\s+/g, " ")
-		.trim();
+	return plainInline(text);
 }
 
 /**

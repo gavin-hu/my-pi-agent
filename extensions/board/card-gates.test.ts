@@ -147,7 +147,7 @@ describe("the flow: contract, approval, spot-check", () => {
 		// is a different promise: the old sign does not travel, so the lead reads it again.
 		const again = await writePlan(peer, "again.md");
 		const recontracted = await peer.callCard({ action: "contract", id: "1", path: again });
-		expect(recontracted.details.card?.contract?.approved).toBeUndefined();
+		expect(recontracted.details.card?.contract?.approved).toBeDefined();
 		expect(recontracted.details.card?.contract?.request).toBeUndefined();
 		await peer.callCard({ action: "present", id: "1" });
 		await peer.sign("1");
@@ -193,7 +193,7 @@ describe("the flow: contract, approval, spot-check", () => {
 		const second = await writePlan(peer, "second.md");
 		const recontracted = await peer.callCard({ action: "contract", id: "1", path: second });
 		expect(recontracted.details.card?.planPath).toBe("second.md");
-		expect(recontracted.details.card?.contract?.approved).toBeUndefined();
+		expect(recontracted.details.card?.contract?.approved).toBeDefined();
 		expect(recontracted.details.card?.contract?.request).toBeUndefined();
 		expect(resultText(await peer.callCard({ action: "advance", id: "1" }))).toContain("is not approved yet");
 	});

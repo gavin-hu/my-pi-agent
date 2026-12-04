@@ -14,13 +14,7 @@ import { artifactRefusal } from "./artifact.ts";
 import { type Card, holds, MAX_NOTES, normalizeNote } from "../../../lib/board/card.ts";
 import { cardRef } from "../../../lib/board/card.ts";
 import { terminal } from "../../../lib/board/lane.ts";
-import {
-	contractApproved,
-	type Contract,
-	isVerification,
-	missingContractFields,
-	TELL_FIELDS,
-} from "../../../lib/board/contract.ts";
+import { type Contract, isVerification, missingContractFields, TELL_FIELDS } from "../../../lib/board/contract.ts";
 import { signedAs, type SignKind, signRecord, type SignRequest, speaks } from "../../../lib/board/sign.ts";
 import type { CardOp, Prepared } from "./answer.ts";
 import type { Actor } from "../../../lib/board/contract.ts";
@@ -185,7 +179,7 @@ export function presentGate(card: Card, sign: "approve" | "review", actor: Actor
 	}
 	const contract = card.contract;
 	if (sign === "approve") {
-		if (contractApproved(contract)) return `${ref}'s contract is already approved.`;
+		if (speaks(card, "approve") !== undefined) return `${ref}'s contract is already approved.`;
 		const missing = missingContractFields(contract);
 		// One refusal for both shapes, as `approve` writes it: a card with no contract names every
 		// line, and one with a blank line names the blank one.
