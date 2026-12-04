@@ -126,6 +126,17 @@ export function renderFooter(
  * A case that only cares about one number overrides it and gets the rest for free —
  * `unpriced` and `unpricedModels` are part of the shape, not an optional extra.
  */
+/** One usage record with its five counters stated: the double the record and snapshot suites share. */
+export function usageEntry(
+	input: number,
+	output: number,
+	cacheRead: number,
+	cacheWrite: number,
+	total: number,
+): { input: number; output: number; cacheRead: number; cacheWrite: number; cost: { total: number } } {
+	return { input, output, cacheRead, cacheWrite, cost: { total } };
+}
+
 export function usageOf(overrides: Partial<PricedUsage> = {}): PricedUsage {
 	return { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, cost: 0, unpriced: 0, unpricedModels: [], ...overrides };
 }
