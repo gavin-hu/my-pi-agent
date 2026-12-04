@@ -96,7 +96,7 @@ function webThatWaits() {
 				settle({ status: "cancelled" });
 			};
 			options?.signal?.addEventListener("abort", () => void close());
-			return { url: "http://127.0.0.1:1/?token=t", port: 1, done, close };
+			return { kind: "open", session: { url: "http://127.0.0.1:1/?token=t", port: 1, done, close } };
 		},
 		current: () => undefined,
 		share: async () => undefined,
@@ -115,11 +115,14 @@ function webThatResolves(result: PlanReviewResult) {
 		start: async (_cwd, _plan, options) => {
 			starts.push(options ?? {});
 			return {
-				url: "http://127.0.0.1:1/?token=t",
-				port: 1,
-				done: Promise.resolve(result),
-				close: async () => {
-					closes.push(1);
+				kind: "open",
+				session: {
+					url: "http://127.0.0.1:1/?token=t",
+					port: 1,
+					done: Promise.resolve(result),
+					close: async () => {
+						closes.push(1);
+					},
 				},
 			};
 		},
@@ -132,17 +135,25 @@ function webThatResolves(result: PlanReviewResult) {
 	return { web, starts, closes };
 }
 
-/** A browser review whose server never binds. */
+/** A browser review whose server never binds: the mount's own reason, as the `refused` arm. */
 function webThatFails(): PlanWebReview {
 	return {
-		start: async () => {
-			throw new Error("bind failed");
-		},
+		start: async () => ({ kind: "refused", reason: "bind failed" }),
 		current: () => undefined,
 		share: async () => undefined,
 		stopSharing: async () => undefined,
 		shareState: () => undefined,
 		closeAll: async () => {},
+	};
+}
+
+/** The failure the arm does not carry: a lazy seam whose own import threw. */
+function webThatThrows(): PlanWebReview {
+	return {
+		...webThatFails(),
+		start: async () => {
+			throw new Error("no server module");
+		},
 	};
 }
 
@@ -273,7 +284,8 @@ describe("review gate", () => {
 		});
 
 		expect(decision.action).toBe("approve");
-		// The refusal is `serve`'s sentence, not a fixed line: `bind failed` is what the seam here threw.
+		// The refusal is `serve`'s sentence, not a fixed line: `bind failed` is what the seam here
+		// refused with.
 		expect(notifications).toContain("Plan review: the browser review server did not start (bind failed).");
 		// The screen was shown twice, so the baseline advanced twice.
 		expect(seam.marked).toHaveLength(2);
@@ -343,6 +355,13 @@ describe("runBrowserReview", () => {
 	test("names why a server cannot start", async () => {
 		const result = await runBrowserReview(webThatFails(), "/repo", storedSamplePlan(), { canApprove: false });
 		expect(result).toEqual({ kind: "refused", reason: "bind failed" });
+	});
+
+	test("a deferred import that fails is still one refusal, not a throw", async () => {
+		// The lazy seam throws where the loaded module refuses, and that reason is owed too: the
+		// loader's error is named the same way rather than escaping the door.
+		const result = await runBrowserReview(webThatThrows(), "/repo", storedSamplePlan(), { canApprove: false });
+		expect(result).toEqual({ kind: "refused", reason: "no server module" });
 	});
 
 	test("an aborted turn never opens the server", async () => {

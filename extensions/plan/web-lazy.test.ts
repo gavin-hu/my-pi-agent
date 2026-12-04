@@ -13,10 +13,13 @@ function fakeReview(calls: string[]): PlanWebReview {
 		start: async () => {
 			calls.push("start");
 			return {
-				url: "http://127.0.0.1:1/?token=t",
-				port: 1,
-				done: Promise.resolve({ status: "cancelled" as const }),
-				close: async () => {},
+				kind: "open",
+				session: {
+					url: "http://127.0.0.1:1/?token=t",
+					port: 1,
+					done: Promise.resolve({ status: "cancelled" as const }),
+					close: async () => {},
+				},
 			};
 		},
 		current: () => undefined,

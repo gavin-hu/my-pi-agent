@@ -225,14 +225,17 @@ export function planTodoBranch(todos: Array<{ content: string; status: string }>
 export function planSavingWeb(annotations: PlanAnnotation[]): PlanWebReview {
 	return {
 		start: async (_cwd, plan) => ({
-			url: "http://127.0.0.1:1234/?token=tok",
-			port: 1234,
-			done: Promise.resolve({
-				status: "saved" as const,
-				plan: { ...plan, content: `${plan.content}\n> [!REVIEW] ${annotations[0]?.comment ?? ""}` },
-				annotations,
-			}),
-			close: async () => {},
+			kind: "open",
+			session: {
+				url: "http://127.0.0.1:1234/?token=tok",
+				port: 1234,
+				done: Promise.resolve({
+					status: "saved" as const,
+					plan: { ...plan, content: `${plan.content}\n> [!REVIEW] ${annotations[0]?.comment ?? ""}` },
+					annotations,
+				}),
+				close: async () => {},
+			},
 		}),
 		current: () => undefined,
 		share: async () => undefined,
@@ -246,10 +249,13 @@ export function planSavingWeb(annotations: PlanAnnotation[]): PlanWebReview {
 export function planCancellingWeb(): PlanWebReview {
 	return {
 		start: async () => ({
-			url: "http://127.0.0.1:1234/?token=tok",
-			port: 1234,
-			done: Promise.resolve({ status: "cancelled" as const }),
-			close: async () => {},
+			kind: "open",
+			session: {
+				url: "http://127.0.0.1:1234/?token=tok",
+				port: 1234,
+				done: Promise.resolve({ status: "cancelled" as const }),
+				close: async () => {},
+			},
 		}),
 		current: () => undefined,
 		share: async () => undefined,
@@ -266,10 +272,13 @@ export function planApprovingWeb(annotations: PlanAnnotation[]): { web: PlanWebR
 		start: async (_cwd, plan, options) => {
 			starts.push(options ?? {});
 			return {
-				url: "http://127.0.0.1:1234/?token=tok",
-				port: 1234,
-				done: Promise.resolve({ status: "approved" as const, plan, annotations }),
-				close: async () => {},
+				kind: "open",
+				session: {
+					url: "http://127.0.0.1:1234/?token=tok",
+					port: 1234,
+					done: Promise.resolve({ status: "approved" as const, plan, annotations }),
+					close: async () => {},
+				},
 			};
 		},
 		current: () => undefined,

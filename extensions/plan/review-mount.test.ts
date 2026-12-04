@@ -61,6 +61,18 @@ describe("the review's mount", () => {
 		});
 	});
 
+	test("answers a refused mount as a value, not a rejection", async () => {
+		// The seam's contract: a refusal is the arm a caller narrows, so no `catch` stands between
+		// serve's sentence and the person who reads it.
+		const review = createPlanWebReview(storeOf(plan), {
+			open: () => {},
+			mount: async () => ({ kind: "refused", reason: "no server here" }),
+			session: () => "s1",
+		});
+
+		expect(await review.start("/repo", plan)).toEqual({ kind: "refused", reason: "no server here" });
+	});
+
 	test("gives the prefix back when the start throws after the mount", async () => {
 		// A page that failed halfway holds the session's port and a poll ticker until the process
 		// ends, and every later attempt is refused as already served: the start releases what it took.
