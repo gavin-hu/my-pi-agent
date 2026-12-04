@@ -37,6 +37,7 @@ function board() {
 	// The session wears the project's lead name, the way `/lead` leaves it: the words that are the
 	// lead's read the name the slot gives, and the config is where that name comes from.
 	const session: BoardSession = {
+		defer: stubDeferred(),
 		store: (cwd: string) => harness.runtime.store(cwd),
 		planDir: (cwd: string) => harness.runtime.planDir(cwd),
 		busDir: (cwd: string) => harness.runtime.busDir(cwd),

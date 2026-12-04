@@ -21,7 +21,7 @@ import type { Card } from "../../lib/board/card.ts";
 import type { Claims } from "./domain/claims.ts";
 import type { MemberTools } from "./domain/join.ts";
 import { type BoardSession, actorOf, openBoardSession } from "./domain/session.ts";
-import { lazy, type Lazy } from "../../lib/core/lazy.ts";
+import { lazy } from "../../lib/core/lazy.ts";
 import { LEAD_COMMAND, leadCompletions, registerCommands } from "./commands.ts";
 import type { LeadDoor } from "./lead-command.ts";
 import { createLazyBoardPage } from "./lazy-page.ts";
@@ -65,35 +65,46 @@ export const MOVING_TOOLS: readonly string[] = [BOARD_TOOL, CARD_TOOL, SESSION_T
 export const MEMBER_TOOLS: readonly string[] = [BOARD_TOOL, CARD_TOOL, GIT_TOOL, SESSION_TOOL];
 
 /**
- * Every module this entry defers, behind one `lazy` each.
+ * Every module this entry defers, behind one `lazy` each: one place, one idiom, and the record is
+ * *carried* to the session, the two dispatches and the dep objects this factory builds, so a leaf loads
+ * through the same memo (#1208) — and a module two files used to load is now loaded once (#1276).
  *
- * One place, one idiom, because the shape it replaces cached a *rejected* load: a `??=` closure kept the
- * loaded promise for the process's life, so the first failure was every later turn's — surfaced from the
- * hooks as a throwing `before_agent_start`/`tool_call`/`context` handler rather than one refused call.
- * `lazy` drops a rejection, so the next turn asks again, and keeps a loaded module, so a second call is free.
- *
- * The type is exported because the record is *carried*: four dep objects this factory builds hand it
- * to the modules outside the closure, so a leaf loads through the same memo (#1208). Required rather
- * than defaulted — a fallback literal in a leaf would be a second deferred site.
+ * `lazy` drops a rejection, so a failed load is asked again next turn rather than answered for the
+ * process's life; required rather than defaulted, because a fallback in a leaf would be a second site.
+ * The return type is inferred on purpose: an annotation here is circular.
  */
-export interface BoardDeferred {
-	boardContext: Lazy<typeof import("./board-context.ts")>;
-	leadContext: Lazy<typeof import("./lead-context.ts")>;
-	dispatch: Lazy<typeof import("./domain/dispatch.ts")>;
-	ended: Lazy<typeof import("./ended.ts")>;
-	enterGate: Lazy<typeof import("./enter-gate.ts")>;
-	join: Lazy<typeof import("./domain/join.ts")>;
-	modeState: Lazy<typeof import("../../lib/host/mode-state.ts")>;
-	name: Lazy<typeof import("../../lib/team/name.ts")>;
-	notice: Lazy<typeof import("../../lib/host/notice.ts")>;
-	policy: Lazy<typeof import("../../lib/host/policy.ts")>;
-	runtime: Lazy<typeof import("./runtime.ts")>;
-	seatLease: Lazy<typeof import("./domain/seat-lease.ts")>;
-	staleNote: Lazy<typeof import("./stale-note.ts")>;
-	stateRead: Lazy<typeof import("./state-read.ts")>;
-	teammate: Lazy<typeof import("../../lib/team/teammate.ts")>;
-	writeGate: Lazy<typeof import("./write-gate.ts")>;
+export function createDeferred() {
+	return {
+		archive: lazy(() => import("./domain/archive.ts")),
+		boardContext: lazy(() => import("./board-context.ts")),
+		claims: lazy(() => import("./domain/claims.ts")),
+		dispatch: lazy(() => import("./domain/dispatch.ts")),
+		ended: lazy(() => import("./ended.ts")),
+		enterGate: lazy(() => import("./enter-gate.ts")),
+		join: lazy(() => import("./domain/join.ts")),
+		landing: lazy(() => import("./domain/landing.ts")),
+		leadContext: lazy(() => import("./lead-context.ts")),
+		listing: lazy(() => import("./domain/listing.ts")),
+		modeState: lazy(() => import("../../lib/host/mode-state.ts")),
+		name: lazy(() => import("../../lib/team/name.ts")),
+		notice: lazy(() => import("../../lib/host/notice.ts")),
+		notices: lazy(() => import("./domain/notices.ts")),
+		policy: lazy(() => import("../../lib/host/policy.ts")),
+		proof: lazy(() => import("./domain/proof.ts")),
+		runtime: lazy(() => import("./runtime.ts")),
+		seatLease: lazy(() => import("./domain/seat-lease.ts")),
+		self: lazy(() => import("../../lib/session/self.ts")),
+		staleNote: lazy(() => import("./stale-note.ts")),
+		stateRead: lazy(() => import("./state-read.ts")),
+		storePaths: lazy(() => import("../../lib/store-paths.ts")),
+		teammate: lazy(() => import("../../lib/team/teammate.ts")),
+		writeGate: lazy(() => import("./write-gate.ts")),
+		writes: lazy(() => import("./domain/writes.ts")),
+	};
 }
+
+/** The record {@link createDeferred} returns: derived from the factory so the two cannot drift. */
+export type BoardDeferred = ReturnType<typeof createDeferred>;
 
 export default function board(pi: ExtensionAPI, deps: BoardDeps = {}): void {
 	/**
@@ -103,31 +114,19 @@ export default function board(pi: ExtensionAPI, deps: BoardDeps = {}): void {
 	 * a loaded module, nor one failed call answer the other. No `catch` anywhere either: a failure is a
 	 * sentence or a silence as the loaded module decides, so a broken tree stays loud every turn.
 	 */
-	const deferred: BoardDeferred = {
-		boardContext: lazy(() => import("./board-context.ts")),
-		leadContext: lazy(() => import("./lead-context.ts")),
-		dispatch: lazy(() => import("./domain/dispatch.ts")),
-		ended: lazy(() => import("./ended.ts")),
-		enterGate: lazy(() => import("./enter-gate.ts")),
-		join: lazy(() => import("./domain/join.ts")),
-		modeState: lazy(() => import("../../lib/host/mode-state.ts")),
-		name: lazy(() => import("../../lib/team/name.ts")),
-		notice: lazy(() => import("../../lib/host/notice.ts")),
-		policy: lazy(() => import("../../lib/host/policy.ts")),
-		runtime: lazy(() => import("./runtime.ts")),
-		seatLease: lazy(() => import("./domain/seat-lease.ts")),
-		staleNote: lazy(() => import("./stale-note.ts")),
-		stateRead: lazy(() => import("./state-read.ts")),
-		teammate: lazy(() => import("../../lib/team/teammate.ts")),
-		writeGate: lazy(() => import("./write-gate.ts")),
-	};
+	const deferred = createDeferred();
 	// The second half, behind its own enable name and before this half's gate: the round is a read of
 	// the cards, so turning the cards off must not take the round with it — and turning the round off
 	// must not take the cards (#1182).
 	registerRound(pi, { defer: deferred });
 
 	if (!isExtensionEnabled("board")) return;
-	const session = deps.session ?? openBoardSession(pi, deps.claims === undefined ? {} : { claims: deps.claims });
+	const session =
+		deps.session ??
+		openBoardSession(pi, {
+			defer: deferred,
+			...(deps.claims === undefined ? {} : { claims: deps.claims }),
+		});
 	// The bus seam a seat owes the team: the notice a displacement sends. One construction, so every
 	// door reaches the bus the same way.
 	const deliver = createDeliver(pi);
@@ -282,7 +281,6 @@ export default function board(pi: ExtensionAPI, deps: BoardDeps = {}): void {
 			// taker is told on. The runtime reads the new holder at its next reconcile.
 			const store = await session.store(ctx.cwd);
 			const { handAnswer } = await import("./domain/seat-answer.ts");
-			const { createDeliver } = await import("../../lib/session/client.ts");
 			return handAnswer({
 				session,
 				store,
@@ -543,9 +541,9 @@ export default function board(pi: ExtensionAPI, deps: BoardDeps = {}): void {
 		const reconciled =
 			owned === undefined
 				? undefined
-				: await import("./domain/claims.ts").then((claims) =>
-						claims.reconcileClaims(deps.claims ?? claims.busClaims(pi), ctx, owned, session),
-					);
+				: await deferred.claims
+						.get()
+						.then((claims) => claims.reconcileClaims(deps.claims ?? claims.busClaims(pi), ctx, owned, session));
 		if (read && stale === undefined) return undefined;
 		const context = await deferred.boardContext.get();
 		// The sweep writes first, because a card it hands back this turn is one this session holds:

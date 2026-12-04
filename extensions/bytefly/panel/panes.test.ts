@@ -100,6 +100,11 @@ describe("clipping the block to its rows", () => {
 		expect(clipRows(["a", "b", "c", "d"], 4, 40).at(-1)).toBe("d");
 	});
 
+	test("appends the key that reads the block in full only when a caller names it", () => {
+		expect(clipRows(["a", "b", "c", "d"], 3, 60, "Enter to expand").at(-1)).toBe("… 2 more lines · Enter to expand");
+		expect(clipRows(["a", "b", "c", "d"], 3, 60).at(-1)).toBe("… 2 more lines");
+	});
+
 	test("draws nothing at all for no room", () => {
 		expect(clipRows(["a", "b"], 0, 40)).toEqual([]);
 	});

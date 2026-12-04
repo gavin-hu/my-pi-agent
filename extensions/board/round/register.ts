@@ -46,7 +46,7 @@ export interface TeamDeps {
 
 export function registerRound(pi: ExtensionAPI, deps: TeamDeps): void {
 	if (!isExtensionEnabled("team")) return;
-	const session = deps.session ?? openBoardSession(pi);
+	const session = deps.session ?? openBoardSession(pi, { defer: deps.defer });
 	// One register for the tool and the command: a round's claim and `/team join` are two doors to
 	// the same team, and the command is a request over `pi.events` because it cannot call a tool.
 	const team = deps.team ?? createRegister(pi);

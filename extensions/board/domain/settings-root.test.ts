@@ -19,6 +19,7 @@ import { ENV_ROOT } from "../../../lib/host/env.ts";
 import { tempDir, withEnv } from "../../../test/helpers/env.ts";
 import { makeTempTracker } from "../../../test/helpers/git.ts";
 import { type BoardStore, openBoard } from "./door.ts";
+import { stubDeferred } from "../../../test/helpers/board.ts";
 
 const temps = makeTempTracker();
 
@@ -45,7 +46,9 @@ async function storeOver(document: unknown): Promise<{ store: BoardStore; path: 
 				: { stdout: `${worktree}\n`, stderr: "", code: 0 },
 	} as unknown as Parameters<typeof openBoard>[0];
 
-	const store = await withEnv({ [ENV_ROOT]: worktree }, () => openBoard(pi, worktree, { agentDir }));
+	const store = await withEnv({ [ENV_ROOT]: worktree }, () =>
+		openBoard(pi, worktree, { agentDir, defer: stubDeferred() }),
+	);
 	return { store, path };
 }
 

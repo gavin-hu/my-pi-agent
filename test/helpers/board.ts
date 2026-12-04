@@ -164,6 +164,7 @@ export function boardHarness(options: BoardHarnessOptions = {}) {
 	const runtime = openBoardSession(fake.pi, {
 		now: options.clock ?? (() => now),
 		agentDir,
+		defer: stubDeferred(),
 		...(options.claims === undefined ? {} : { claims: options.claims }),
 		...(options.fingerprint === undefined ? {} : { fingerprint: options.fingerprint }),
 		...(options.pid === undefined ? {} : { pid: options.pid }),
@@ -394,6 +395,7 @@ function seatStore(dir: string, lockDir: string): BoardStore {
 export function stubSession(options: { board?: { dir: string; lockDir: string }; now?: number } = {}): BoardSession {
 	const store = options.board === undefined ? undefined : seatStore(options.board.dir, options.board.lockDir);
 	return {
+		defer: stubDeferred(),
 		store: () => {
 			if (store === undefined) throw new Error("the factory must not open a store");
 			return Promise.resolve(store);
@@ -445,22 +447,31 @@ export function stubSession(options: { board?: { dir: string; lockDir: string };
  */
 export function stubDeferred(): BoardDeferred {
 	return {
+		archive: lazy(() => import("../../extensions/board/domain/archive.ts")),
 		boardContext: lazy(() => import("../../extensions/board/board-context.ts")),
-		leadContext: lazy(() => import("../../extensions/board/lead-context.ts")),
+		claims: lazy(() => import("../../extensions/board/domain/claims.ts")),
 		dispatch: lazy(() => import("../../extensions/board/domain/dispatch.ts")),
 		ended: lazy(() => import("../../extensions/board/ended.ts")),
 		enterGate: lazy(() => import("../../extensions/board/enter-gate.ts")),
 		join: lazy(() => import("../../extensions/board/domain/join.ts")),
+		landing: lazy(() => import("../../extensions/board/domain/landing.ts")),
+		leadContext: lazy(() => import("../../extensions/board/lead-context.ts")),
+		listing: lazy(() => import("../../extensions/board/domain/listing.ts")),
 		modeState: lazy(() => import("../../lib/host/mode-state.ts")),
 		name: lazy(() => import("../../lib/team/name.ts")),
 		notice: lazy(() => import("../../lib/host/notice.ts")),
+		notices: lazy(() => import("../../extensions/board/domain/notices.ts")),
 		policy: lazy(() => import("../../lib/host/policy.ts")),
+		proof: lazy(() => import("../../extensions/board/domain/proof.ts")),
 		runtime: lazy(() => import("../../extensions/board/runtime.ts")),
 		seatLease: lazy(() => import("../../extensions/board/domain/seat-lease.ts")),
+		self: lazy(() => import("../../lib/session/self.ts")),
 		staleNote: lazy(() => import("../../extensions/board/stale-note.ts")),
 		stateRead: lazy(() => import("../../extensions/board/state-read.ts")),
+		storePaths: lazy(() => import("../../lib/store-paths.ts")),
 		teammate: lazy(() => import("../../lib/team/teammate.ts")),
 		writeGate: lazy(() => import("../../extensions/board/write-gate.ts")),
+		writes: lazy(() => import("../../extensions/board/domain/writes.ts")),
 	};
 }
 
