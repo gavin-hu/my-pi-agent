@@ -161,6 +161,7 @@ one flat namespace.
 | [`session/temps.ts`](./session/temps.ts) | The debris a crashed writer leaves: `dropStaleTemps`, `TEMP_TTL_MS`. |
 | [`team/teammate.ts`](./team/teammate.ts) | The team's key on a session: `TEAM_KEY`, `Teammate`, `TeammateRow`, `teammateOf`, `teamPatch`, `namedRows`, `displayName`, `labelOf`. |
 | [`session/roster.ts`](./session/roster.ts) | The bus as rows: `readRoster`, `RosterSession`, `readTeam`, `recordFacts`, `rosterStateOf`, `SESSION_TTL_MS`, `sessionRow`, `PeerRow`, `peerRowOf`, `peerOf`, `lookupPeer`, `addressable`, `peerNamed`, `peerAlarm`, `ALARM_REASON`. |
+| [`session/membership.ts`](./session/membership.ts) | Membership: `Me`, `Membership`, `MembershipSeams`, `membershipOf`. |
 | [`session/mail.ts`](./session/mail.ts) | The mailbox: `BusMessage`, `MessageKind`, `MAX_MESSAGE_TEXT`, `isBusMessage`, `listArrivals`, `listMessages`, `inboxAsk`, `MAX_SHOWN_ASKS`, `rememberAsks`, `shownAsk`, `ShownAsk`, `WatchMode`, `isWatchMode`, `watchingOf`. |
 | [`session/ledger.ts`](./session/ledger.ts) | Mail counted: `MailLedger`, `readMailLedger`, `untoldIn`, `mailOf`, `refusedIn`, `unaccountedOf`. |
 | [`session/client.ts`](./session/client.ts) | The `session` tool as callers use it: `register`, `unregister`, `peers`, `send`, `claimPaths`, `releasePaths`, `sendOutcome`, `notDeliveredLine`. |
