@@ -24,7 +24,7 @@ import { readPlanFile } from "./plan-file.ts";
 import { promisesHash } from "./record.ts";
 import { renderRecord } from "./record-write.ts";
 import type { PlanRecord } from "./record.ts";
-import { hasSection, sectionGaps } from "./document.ts";
+import { hasSection, sectionGaps, sectionRule } from "./document.ts";
 import { signatureMap, signaturesAgree } from "./signature.ts";
 import { extractPlanSteps } from "./steps.ts";
 import { extractChecks } from "./verification.ts";
@@ -42,15 +42,6 @@ const MOVED_FIELDS: readonly MovedField[] = [
 	{ name: "not_doing", section: "## Not doing" },
 	{ name: "alternatives", section: "## Considered" },
 ];
-
-/** Why each required section is required, in the words a refusal hands back. */
-const REQUIRED_REASONS: Record<string, string> = {
-	Outcome: "one paragraph: what lands, and what deliberately does not",
-	Context: "why now, what exists, and the constraint that shapes the answer",
-	Approach: "the steps, one outcome per top-level item",
-	Verification: "the claims that show it is done, each `— run: `command`` or `— judged`",
-	"Not doing": "what this deliberately leaves out",
-};
 
 /** What `write` was given, and what it found on disk. */
 export interface ComposeInput {
@@ -163,7 +154,7 @@ function upgrade(record: PlanRecord, body: string): string {
  */
 function gapsOf(body: string): string | undefined {
 	const gaps = sectionGaps(body);
-	const missing = gaps.required.map((title) => `\`## ${title}\` — ${REQUIRED_REASONS[title] ?? "required"}`);
+	const missing = gaps.required.map((title) => `\`## ${title}\` — ${sectionRule(title)?.refusal ?? "required"}`);
 	if (missing.length > 0) {
 		return `a plan a review can be held to needs ${missing.join("; ")}. Nothing was written; add the section${missing.length === 1 ? "" : "s"} to \`content\` and call \`plan\` action \`write\` again.`;
 	}
