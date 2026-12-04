@@ -20,6 +20,15 @@ const NOW = 1_760_000_000_000;
 // A card a minute old, as the store would have written it.
 const card = minuteOldCards(NOW);
 
+/** A complete contract a session has presented a run against: what makes a spot-check owed (#1274). */
+const PRESENTED = {
+	goal: "g",
+	acceptance: "a",
+	scopeOut: "s",
+	verify: "bun run check",
+	request: { by: "billing-core", at: NOW },
+};
+
 /** A bus record. */
 function mate(label: string, lastSeen: number): RosterSession {
 	return { id: `s-${label}`, label, mode: "tui", lastSeen, mail: 0 };
@@ -103,16 +112,18 @@ describe("the decisions after it", () => {
 		const cards = [
 			card("2", { lane: "plan" }),
 			card("3", { lane: "backlog" }),
-			card("4", { lane: "execute", owner: { label: "billing-core" }, planPath: "p.md" }),
+			card("4", { lane: "execute", owner: { label: "billing-core" }, planPath: "p.md", contract: PRESENTED }),
 		];
 		const lines = roundText(cards, NOW, [mate("billing-core", NOW)]).split("\n");
 		// The first line is a person, not a census: every count the headline carried is a queue below it,
-		// and a queue's heading already names the lane its ids are in.
+		// and a queue's heading already names the lane its ids are in. #4 is in two queues on purpose: the
+		// spot-check its presentation asked for is owed, and it is one a keyboard can give now (#1274).
 		expect(lines).toEqual([
 			"billing-core — #4 execute",
 			"unassigned (1): #3",
 			"unplanned (1): #2",
 			"unreviewed (1): #4",
+			"requested (1): #4",
 		]);
 	});
 
