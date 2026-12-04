@@ -8,11 +8,10 @@
  * math come from `lib/tui/cursor.ts` and the screen chrome from `lib/tui/frame.ts`;
  * the inline note editor is the shared `Editor` from `@earendil-works/pi-tui`.
  *
- * `m` marks one note as a merge source and `m` on a second note in the same
- * scope opens the editor, pre-filled with both notes so the user writes the
- * merged wording. The merge is one write: the store replaces the first note and
- * drops the second. `p` moves the focused note to the other scope, which is two
- * writes ordered target-first so a failure leaves a duplicate, never a loss.
+ * Every act is one key on the row the cursor is on: `e` edits the note, `d` forgets it, and `x`
+ * clears the store it lives in after a confirmation naming the count. No key asks for a second
+ * row, which is why merge and move are not here — the model's `merge`, a `key` on the note, and
+ * the store's markdown are the doors they left.
  */
 
 import type { Theme } from "@earendil-works/pi-coding-agent";
@@ -36,7 +35,7 @@ import { emptyState, listRow } from "../../../lib/tui/rows.ts";
 import { paint } from "../../../lib/tui/tokens.ts";
 import { messageOf } from "../errors.ts";
 import { mutationNotice, scopeLabel, type MemoryEntries } from "../format.ts";
-import { daysUntil, kindOf } from "../record.ts";
+import { daysUntil, isExpired, kindOf } from "../record.ts";
 import { MAX_ENTRY_CHARS } from "../schema.ts";
 import { noteLabel } from "../types.ts";
 import type { MemoryScope } from "../types.ts";
@@ -54,17 +53,13 @@ export interface MemoryPickerCallbacks {
 	entries(): MemoryEntries;
 	/** Whether the project store may be read and written. */
 	trusted(): boolean;
-	/** Re-read any changed store; returns whether either changed. */
-	refresh(): boolean;
 	/** The moment a status's remaining days are counted from; absent reads the wall clock. */
 	now?(): number;
 	add(scope: MemoryScope, text: string): Promise<{ changed: boolean; existing?: string }>;
 	update(scope: MemoryScope, from: string, to: string): Promise<boolean>;
 	forget(scope: MemoryScope, entry: string): Promise<boolean>;
-	/** Merge two notes in `scope` into one, in a single write. */
-	merge(scope: MemoryScope, first: string, second: string, merged: string): Promise<boolean>;
-	/** Move a note to the other scope: written there first, then removed here. */
-	move(from: MemoryScope, to: MemoryScope, entry: string): Promise<{ moved: boolean; existing?: string }>;
+	/** Empty one store; returns whether it held anything to remove. */
+	clear(scope: MemoryScope): Promise<boolean>;
 }
 
 /** One note in the flat, filtered list. */
@@ -99,16 +94,12 @@ export class MemoryPickerComponent implements Component {
 	private readonly editor: Editor;
 
 	private filter: MemoryFilter = "all";
-	private mode: "list" | "edit" | "add" | "merge" = "list";
+	private mode: "list" | "edit" | "add" = "list";
 	/** Scope the inline editor writes to. */
 	private editorScope: MemoryScope = "project";
 	/** Note being edited, or undefined while adding. */
 	private editing: Note | undefined;
-	/** The two notes a merge editor will combine. */
-	private mergePair: { first: Note; second: Note } | undefined;
-	/** The note marked with `m`, awaiting a second `m` to merge into it. */
-	private mergeSource: Note | undefined;
-	/** The y/N forget confirmation, shared with the other destructive screens. */
+	/** The y/N confirmation, shared with the other destructive screens. */
 	private readonly confirm = new ConfirmState();
 	/** Transient feedback shown in place of the hint. */
 	private notice: string | undefined;
@@ -202,47 +193,8 @@ export class MemoryPickerComponent implements Component {
 		}
 		this.mode = "edit";
 		this.editing = note;
-		this.mergePair = undefined;
 		this.editorScope = note.scope;
 		this.editor.setText(note.text);
-		this.syncEditorFocus();
-		this.requestRender();
-	}
-
-	/**
-	 * `m`: mark the focused note, unmark it, or open the merge editor for a marked
-	 * pair. The mark survives navigation so the second note can be found.
-	 */
-	private toggleMerge(note: Note | undefined): void {
-		if (!note) return;
-		const source = this.mergeSource;
-		if (source && noteKey(source) === noteKey(note)) {
-			this.mergeSource = undefined;
-			this.requestRender();
-			return;
-		}
-		if (source) {
-			this.startMerge(source, note);
-			return;
-		}
-		this.mergeSource = note;
-		this.notice = undefined;
-		this.requestRender();
-	}
-
-	/** Open the editor for a marked pair, pre-filled with both notes to rewrite. */
-	private startMerge(first: Note, second: Note): void {
-		if (first.scope !== second.scope) {
-			this.notice = "A merge combines two notes in the same scope.";
-			this.requestRender();
-			return;
-		}
-		this.mode = "merge";
-		this.editing = undefined;
-		this.mergePair = { first, second };
-		this.editorScope = first.scope;
-		// The user writes the merged wording; the seed only saves retyping both notes.
-		this.editor.setText(`${first.text}; ${second.text}`.slice(0, MAX_ENTRY_CHARS));
 		this.syncEditorFocus();
 		this.requestRender();
 	}
@@ -250,7 +202,6 @@ export class MemoryPickerComponent implements Component {
 	private startAdd(): void {
 		this.mode = "add";
 		this.editing = undefined;
-		this.mergePair = undefined;
 		this.editorScope = this.activeScope();
 		this.editor.setText("");
 		this.syncEditorFocus();
@@ -260,8 +211,6 @@ export class MemoryPickerComponent implements Component {
 	private cancelEditor(): void {
 		this.mode = "list";
 		this.editing = undefined;
-		this.mergePair = undefined;
-		this.mergeSource = undefined;
 		this.syncEditorFocus();
 		this.notice = undefined;
 		this.requestRender();
@@ -271,11 +220,8 @@ export class MemoryPickerComponent implements Component {
 		const text = sanitizeLine(value).trim();
 		const editing = this.editing;
 		const scope = this.editorScope;
-		const pair = this.mergePair;
 		this.mode = "list";
 		this.editing = undefined;
-		this.mergePair = undefined;
-		this.mergeSource = undefined;
 		this.syncEditorFocus();
 
 		if (text.length === 0) {
@@ -290,19 +236,6 @@ export class MemoryPickerComponent implements Component {
 		}
 
 		this.run(async () => {
-			if (pair) {
-				const changed = await this.callbacks.merge(
-					pair.first.scope,
-					selectorOf(pair.first),
-					selectorOf(pair.second),
-					text,
-				);
-				this.notice = mutationNotice("merge", changed, pair.first.scope);
-				// A merge that wrote nothing leaves the focus where it was: the note it names
-				// does not exist, so moving to it would strand the cursor.
-				if (changed) this.selectedKey = noteKey({ scope: pair.first.scope, text });
-				return;
-			}
 			if (editing) {
 				if (text === editing.text) {
 					this.notice = "Unchanged.";
@@ -337,34 +270,22 @@ export class MemoryPickerComponent implements Component {
 		});
 	}
 
-	/** `p`: move the focused note to the other scope, target first. */
-	private moveNote(note: Note | undefined): void {
-		if (!note) return;
-		const to: MemoryScope = note.scope === "project" ? "global" : "project";
-		if (to === "project" && !this.callbacks.trusted()) {
-			this.notice = "Project memory is unavailable for an untrusted project.";
-			this.requestRender();
-			return;
-		}
-		const from = note.scope;
-		const name = selectorOf(note);
-		const moved = note;
+	/** `x`: empty the store the focused note lives in, after a confirmation that names the count. */
+	private clearScope(scope: MemoryScope): void {
 		this.run(async () => {
-			const result = await this.callbacks.move(from, to, name);
-			if (!result.moved) {
-				this.notice = `Added to ${scopeLabel(to)}; the ${scopeLabel(from)} note was already gone.`;
-			} else if (result.existing !== undefined) {
-				this.notice = `Moved to ${scopeLabel(to)} (it was already there).`;
-			} else {
-				this.notice = `Moved to ${scopeLabel(to)}.`;
-			}
-			this.selectedKey = noteKey({ scope: to, text: moved.text, ...(moved.id === undefined ? {} : { id: moved.id }) });
+			const cleared = await this.callbacks.clear(scope);
+			this.notice = cleared ? `Cleared ${scopeLabel(scope)} memory.` : `No ${scopeLabel(scope)} memory to clear.`;
 		});
 	}
 
-	private reload(): void {
-		this.notice = this.callbacks.refresh() ? "Reloaded memory." : "Memory is already up to date.";
-		this.requestRender();
+	/** The confirmation `x` shows: the store, what it holds, and how much of that is already dead. */
+	private clearPrompt(scope: MemoryScope): string {
+		const notes = this.callbacks.entries()[scope];
+		const now = this.callbacks.now?.() ?? Date.now();
+		const expired = notes.filter((note) => kindOf(note) === "status" && isExpired(note, now)).length;
+		const count = `${notes.length} note${notes.length === 1 ? "" : "s"}`;
+		const stale = expired === 0 ? "" : `, ${expired} expired`;
+		return `Clear ${scopeLabel(scope)} memory? ${count}${stale}. This cannot be undone. y/N`;
 	}
 
 	/** Run a mutation off the shared chain, then repaint from the new state. */
@@ -375,16 +296,8 @@ export class MemoryPickerComponent implements Component {
 				this.notice = `Memory not saved: ${messageOf(error)}`;
 			})
 			.then(() => {
-				this.dropStaleMergeSource();
 				this.requestRender();
 			});
-	}
-
-	/** A merge source that a mutation removed is no longer a valid target. */
-	private dropStaleMergeSource(): void {
-		const source = this.mergeSource;
-		if (!source) return;
-		if (!this.notes().some((note) => noteKey(note) === noteKey(source))) this.mergeSource = undefined;
 	}
 
 	private syncEditorFocus(): void {
@@ -410,12 +323,6 @@ export class MemoryPickerComponent implements Component {
 			return;
 		}
 		if (isCloseKey(data) || data === "q") {
-			// With a mark set, the first Esc cancels the merge instead of closing the screen.
-			if (this.mergeSource) {
-				this.mergeSource = undefined;
-				this.requestRender();
-				return;
-			}
 			this.onClose();
 			return;
 		}
@@ -432,13 +339,15 @@ export class MemoryPickerComponent implements Component {
 		if (matchesKey(data, Key.tab) || data === "s") this.cycleFilter();
 		else if (matchesKey(data, Key.enter) || data === "e") this.startEdit(focused);
 		else if (data === "a") this.startAdd();
-		else if (data === "m") this.toggleMerge(focused);
-		else if (data === "p") this.moveNote(focused);
 		else if (data === "d") {
 			if (!focused) return;
 			this.confirm.ask(this.confirmPrompt(focused), () => this.forgetNote(focused));
 			this.requestRender();
-		} else if (data === "r") this.reload();
+		} else if (data === "x") {
+			if (!focused) return;
+			this.confirm.ask(this.clearPrompt(focused.scope), () => this.clearScope(focused.scope));
+			this.requestRender();
+		}
 	}
 
 	/** Wheel scrolling moves the selection, matching the other list screens. */
@@ -481,12 +390,10 @@ export class MemoryPickerComponent implements Component {
 	/** One note row: selection marker, scope tag, the handle and text, and where recall puts it. */
 	private noteRow(note: Note, selected: boolean, width: number): string {
 		const tag = `${paint(this.theme, "meta", scopeLabel(note.scope))} ${paint(this.theme, "faint", "·")}`;
-		const source = this.mergeSource;
-		const marked = source !== undefined && noteKey(source) === noteKey(note);
 		const handle = note.id === undefined ? "" : `[${note.id}] `;
 		return listRow(this.theme, width, {
 			selected,
-			leading: marked ? `${tag} ${paint(this.theme, "warn", "merge")}` : tag,
+			leading: tag,
 			label: sanitizeLine(`${handle}${noteLabel(note)}`),
 			labelRole: selected ? "accent" : "label",
 			// The row kit paints the trailing cell; painting here too nests two resets.
@@ -495,11 +402,15 @@ export class MemoryPickerComponent implements Component {
 		});
 	}
 
-	/** The trailing cell: the kind, and for a status how many days recall has left. */
+	/** The trailing cell: the kind, and for a status how many days recall has left, or that it has none. */
 	private kindCell(note: Note): string {
 		const kind = kindOf(note);
 		if (kind !== "status") return kind;
-		const days = daysUntil(note, this.callbacks.now?.() ?? Date.now());
+		const now = this.callbacks.now?.() ?? Date.now();
+		// An expired status is still stored and no longer recalled: the row says so, which makes
+		// `d` and `x` informed rather than a guess at a negative day count.
+		if (isExpired(note, now)) return `${kind} expired`;
+		const days = daysUntil(note, now);
 		return days === undefined ? kind : `${kind} ${days}d`;
 	}
 
@@ -510,15 +421,10 @@ export class MemoryPickerComponent implements Component {
 	}
 
 	private renderEditor(width: number): string[] {
-		const verb = this.mode === "edit" ? "Edit" : this.mode === "merge" ? "Merge" : "Add";
+		const verb = this.mode === "edit" ? "Edit" : "Add";
 		const scope = scopeLabel(this.editorScope);
 		const pad = width > 1 ? " " : "";
-		const summary =
-			this.mode === "edit"
-				? "Editing the focused note"
-				: this.mode === "merge"
-					? `Merging 2 ${scope} notes into one`
-					: `New ${scope} note`;
+		const summary = this.mode === "edit" ? "Editing the focused note" : `New ${scope} note`;
 		const body: string[] = [];
 		for (const line of this.editor.render(Math.max(1, width - 2))) body.push(`${pad}${line}`);
 		return screenFrame({
@@ -555,23 +461,16 @@ export class MemoryPickerComponent implements Component {
 			? clip(`  ${paint(this.theme, "warn", pending.prompt)}`, w)
 			: this.notice !== undefined
 				? clip(`  ${paint(this.theme, "meta", this.notice)}`, w)
-				: this.mergeSource
-					? screenHint(this.theme, w, [
-							"m merge into the focused note",
-							"Esc cancel merge",
-							`${GLYPHS.update}/${GLYPHS.hintDown}`,
-						])
-					: screenHint(this.theme, w, [
-							"Esc close",
-							{ text: "Enter/e edit", color: "accent" },
-							{ text: "a add", color: "accent" },
-							{ text: "d forget", color: "warn" },
-							"m merge",
-							"p move",
-							"s/Tab scope",
-							`${GLYPHS.update}/${GLYPHS.hintDown}`,
-							"g/G",
-						]);
+				: screenHint(this.theme, w, [
+						"Esc close",
+						{ text: "Enter/e edit", color: "accent" },
+						{ text: "a add", color: "accent" },
+						{ text: "d forget", color: "warn" },
+						{ text: "x clear", color: "warn" },
+						"s/Tab scope",
+						`${GLYPHS.update}/${GLYPHS.hintDown}`,
+						"g/G",
+					]);
 
 		return screenFrame({
 			theme: this.theme,

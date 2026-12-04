@@ -17,22 +17,16 @@ interface RecordedCalls {
 	add: Array<[string, string]>;
 	update: Array<[string, string, string]>;
 	forget: Array<[string, string]>;
-	merge: Array<[string, string, string, string]>;
-	move: Array<[string, string, string]>;
-	refresh: number;
+	clear: string[];
 }
 
 /** In-memory store double with the same match semantics as the runtime. */
 function makeCallbacks(initial: Fixture, trusted = true, overrides: Partial<MemoryPickerCallbacks> = {}) {
 	const entries: MemoryEntries = { project: notesOf(initial.project), global: notesOf(initial.global) };
-	const calls: RecordedCalls = { add: [], update: [], forget: [], merge: [], move: [], refresh: 0 };
+	const calls: RecordedCalls = { add: [], update: [], forget: [], clear: [] };
 	const callbacks: MemoryPickerCallbacks = {
 		entries: () => ({ project: [...entries.project], global: [...entries.global] }),
 		trusted: () => trusted,
-		refresh: () => {
-			calls.refresh += 1;
-			return false;
-		},
 		add: async (scope, text) => {
 			calls.add.push([scope, text]);
 			if (entries[scope].some((note) => note.text === text)) return { changed: false, existing: text };
@@ -55,25 +49,11 @@ function makeCallbacks(initial: Fixture, trusted = true, overrides: Partial<Memo
 			calls.forget.push([scope, entry]);
 			return true;
 		},
-		move: async (from, to, entry) => {
-			const source = entries[from];
-			const at = source.findIndex((note) => note.text === entry);
-			if (at < 0) throw new Error(`No ${from} memory note matches.`);
-			source.splice(at, 1);
-			const existing = entries[to].some((note) => note.text === entry) ? entry : undefined;
-			if (existing === undefined) entries[to].push({ text: entry });
-			calls.move.push([from, to, entry]);
-			return existing === undefined ? { moved: true } : { moved: true, existing };
-		},
-		merge: async (scope, first, second, merged) => {
-			const list = entries[scope];
-			const firstAt = list.findIndex((note) => note.text === first);
-			const secondAt = list.findIndex((note) => note.text === second);
-			if (firstAt < 0 || secondAt < 0) throw new Error(`No ${scope} memory note matches.`);
-			list[firstAt] = { text: merged };
-			list.splice(secondAt, 1);
-			calls.merge.push([scope, first, second, merged]);
-			return true;
+		clear: async (scope) => {
+			const held = entries[scope].length > 0;
+			entries[scope].splice(0, entries[scope].length);
+			calls.clear.push(scope);
+			return held;
 		},
 	};
 	return { callbacks: { ...callbacks, ...overrides }, calls, entries };
@@ -143,14 +123,11 @@ describe("MemoryPickerComponent render", () => {
 		expect(text).toContain("global · global fact");
 	});
 
-	test("stays within the width while a merge is marked and in the merge editor", () => {
+	test("stays within the width in the editor too", () => {
 		for (const width of [80, 40, 20, 12, 6]) {
-			const marked = harness({ project: ["Use bun", "Use bun for tests"], global: [] });
-			marked.input("m");
-			for (const line of marked.render(width)) expect(visibleWidth(line)).toBeLessThanOrEqual(width);
-			marked.input("j");
-			marked.input("m");
-			for (const line of marked.render(width)) expect(visibleWidth(line)).toBeLessThanOrEqual(width);
+			const h = harness({ project: ["Use bun"], global: [] });
+			h.input("e");
+			for (const line of h.render(width)) expect(visibleWidth(line)).toBeLessThanOrEqual(width);
 		}
 	});
 
@@ -270,137 +247,56 @@ describe("MemoryPickerComponent actions", () => {
 		expect(h.entries.project.map((note) => note.text)).toEqual(["keep"]);
 	});
 
-	test("reloads on r", () => {
-		const h = harness({ project: [], global: [] });
-		h.input("r");
-		expect(h.calls.refresh).toBe(1);
-		expect(h.text()).toContain("already up to date");
-	});
 });
 
-describe("MemoryPickerComponent merge", () => {
-	test("merges two marked notes through the pre-filled editor", async () => {
-		const h = harness({ project: ["Use bun", "Use bun for tests"], global: [] });
-		h.input("m");
-		expect(h.text()).toContain("merge");
-		h.input("j");
-		h.input("m");
-		expect(h.text()).toContain("Memory · Merge project");
-		h.input("\r");
-		await settle();
-		expect(h.calls.merge).toEqual([["project", "Use bun", "Use bun for tests", "Use bun; Use bun for tests"]]);
-		expect(h.entries.project.map((note) => note.text)).toEqual(["Use bun; Use bun for tests"]);
-		expect(h.text()).toContain("Merged 2 project notes.");
-	});
 
-	test("lets the merged wording be edited before it is saved", async () => {
-		const h = harness({ project: ["Use bun", "Use bun for tests"], global: [] });
-		h.input("m");
-		h.input("j");
-		h.input("m");
-		for (let index = 0; index < 40; index++) h.input("\x7f");
-		h.input("Run tests with bun");
-		h.input("\r");
-		await settle();
-		expect(h.calls.merge).toEqual([["project", "Use bun", "Use bun for tests", "Run tests with bun"]]);
-		expect(h.entries.project.map((note) => note.text)).toEqual(["Run tests with bun"]);
-	});
 
-	test("refuses a pair in different scopes and keeps the mark", () => {
-		const h = harness({ project: ["repo fact"], global: ["global fact"] });
-		h.input("m");
-		h.input("j");
-		h.input("j");
-		h.input("m");
-		expect(h.calls.merge).toEqual([]);
-		expect(h.text()).toContain("same scope");
-		expect(h.text()).toContain("merge");
-	});
-
-	test("unmarks on a second m over the same note, and Esc clears the mark first", () => {
-		const h = harness({ project: ["one"], global: [] });
-		h.input("m");
-		h.input("m");
-		h.input("\x1b");
-		expect(h.closeCount()).toBe(1);
-		h.input("m");
-		h.input("\x1b");
-		expect(h.closeCount()).toBe(1);
-		expect(h.text()).not.toContain("Esc cancel merge");
-	});
-
-	test("cancelling the merge editor writes nothing", () => {
-		const h = harness({ project: ["one", "two"], global: [] });
-		h.input("m");
-		h.input("j");
-		h.input("m");
-		h.input("\x1b");
-		expect(h.calls.merge).toEqual([]);
-		expect(h.entries.project.map((note) => note.text)).toEqual(["one", "two"]);
-	});
-
-	test("clears the mark when the marked note is forgotten", async () => {
-		const h = harness({ project: ["keep", "gone"], global: [] });
-		h.input("m");
-		h.input("j");
-		h.input("j");
-		h.input("m"); // moves past the end, selection clamps to "gone"
-		h.input("\x1b");
-		h.input("j");
-		h.input("d");
+describe("MemoryPickerComponent clear", () => {
+	test("x clears the focused note's store after a y/N confirm", async () => {
+		const h = harness({ project: ["keep", "gone"], global: ["global fact"] });
+		h.input("x");
+		expect(h.text()).toContain("Clear project memory? 2 notes. This cannot be undone. y/N");
+		h.input("n");
+		expect(h.calls.clear).toEqual([]);
+		h.input("x");
 		h.input("y");
 		await settle();
-		expect(h.entries.project.map((note) => note.text)).toEqual(["keep"]);
-		expect(h.text()).not.toContain("Esc cancel merge");
-	});
-});
-
-describe("MemoryPickerComponent move", () => {
-	test("p moves the focused note to the other scope and follows it", async () => {
-		const h = harness({ project: ["repo fact"], global: [] });
-		h.input("p");
-		await settle();
-		expect(h.calls.move).toEqual([["project", "global", "repo fact"]]);
+		expect(h.calls.clear).toEqual(["project"]);
 		expect(h.entries.project.map((note) => note.text)).toEqual([]);
-		expect(h.entries.global.map((note) => note.text)).toEqual(["repo fact"]);
-		expect(h.text()).toContain("Moved to global.");
-	});
-
-	test("p on a global note moves it into the project", async () => {
-		const h = harness({ project: [], global: ["global fact"] });
-		h.input("p");
-		await settle();
-		expect(h.calls.move).toEqual([["global", "project", "global fact"]]);
-		expect(h.entries.project.map((note) => note.text)).toEqual(["global fact"]);
-		expect(h.text()).toContain("Moved to project.");
-	});
-
-	test("names the target match when the other scope already had the note", async () => {
-		const h = harness({ project: ["Use bun"], global: ["Use bun"] });
-		h.input("p");
-		await settle();
-		expect(h.text()).toContain("Moved to global (it was already there).");
-		expect(h.entries.global.map((note) => note.text)).toEqual(["Use bun"]);
-	});
-
-	test("refuses a move into an untrusted project without writing", async () => {
-		const h = harness({ project: [], global: ["global fact"] }, false);
-		h.input("p");
-		await settle();
-		expect(h.calls.move).toEqual([]);
 		expect(h.entries.global.map((note) => note.text)).toEqual(["global fact"]);
-		expect(h.text()).toContain("Project memory is unavailable");
+		expect(h.text()).toContain("Cleared project memory.");
 	});
 
-	test("reports a failed move instead of throwing", async () => {
-		const h = harness({ project: ["repo fact"], global: [] }, true, {
-			move: async () => {
-				throw new Error("disk full");
-			},
+	test("names how many of the store's notes have expired", () => {
+		const h = harness({ project: [], global: [] }, true, {
+			entries: () => ({
+				project: [
+					{ text: "stale", kind: "status", expires: "2020-01-01T00:00:00.000Z" },
+					{ text: "live" },
+				],
+				global: [],
+			}),
 		});
-		h.input("p");
+		h.input("x");
+		expect(h.text()).toContain("Clear project memory? 2 notes, 1 expired.");
+	});
+
+	test("marks a status past its expiry in the row", () => {
+		const h = harness({ project: [], global: [] }, true, {
+			entries: () => ({
+				project: [{ text: "stale", kind: "status", expires: "2020-01-01T00:00:00.000Z" }],
+				global: [],
+			}),
+		});
+		expect(h.text()).toContain("status expired");
+	});
+
+	test("m, p and r are not acts: the store is untouched", async () => {
+		const h = harness({ project: ["one", "two"], global: [] });
+		for (const key of ["m", "p", "r"]) h.input(key);
 		await settle();
-		expect(h.text()).toContain("Memory not saved: disk full");
-		expect(h.entries.project.map((note) => note.text)).toEqual(["repo fact"]);
+		expect(h.calls.clear).toEqual([]);
+		expect(h.calls.forget).toEqual([]);
+		expect(h.entries.project.map((note) => note.text)).toEqual(["one", "two"]);
 	});
 });

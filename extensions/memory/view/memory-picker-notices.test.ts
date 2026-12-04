@@ -14,35 +14,6 @@ import { pickerOver } from "../../../test/helpers/fixtures/memory.ts";
 import { overLimit } from "../../../lib/core/copy.ts";
 
 describe("MemoryPickerComponent notices", () => {
-	test("a merge whose pair vanished says so, and keeps the focus", async () => {
-		let asked = 0;
-		const h = pickerOver({
-			project: ["alpha", "beta"],
-			overrides: {
-				merge: async () => {
-					asked += 1;
-					return false;
-				},
-			},
-		});
-
-		h.input("m"); // mark the first note
-		h.input("j"); // the second
-		h.input("m"); // open the merge editor on the pair
-		for (const key of "merged text") h.input(key);
-		h.input("\r");
-		await settle();
-
-		expect(asked).toBe(1);
-		expect(h.text()).toContain("Those notes are no longer both here.");
-		expect(h.text()).not.toContain("Merged 2 project notes.");
-		// The focus never moved to the note that was never written: Enter opens the one it was
-		// on, and the editor replaces the list, so the other note is gone from the frame.
-		h.input("\r");
-		expect(h.text()).toContain("Memory \u00b7 Edit project");
-		expect(h.text()).toContain("beta");
-		expect(h.text()).not.toContain("alpha");
-	});
 
 	test("an update whose note vanished says so, and writes nothing", async () => {
 		const h = pickerOver({
