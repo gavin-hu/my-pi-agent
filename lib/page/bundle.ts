@@ -21,6 +21,9 @@
  * in, which is the load order a page's top-level statements rely on.
  */
 
+/** The hole pattern is `lib/core/text.ts`'s: a body is refused for one where it crosses, above. */
+import { holeIn } from "../core/text.ts";
+
 /** One piece of a page's client script. */
 export interface Fragment {
 	/** The one name this fragment is known by: its host's `into`, and every refusal below. */
@@ -41,9 +44,6 @@ export interface Fragment {
 	 */
 	into?: { host: string; at: string };
 }
-
-/** A hole a fragment's source still spells, so a served page would carry the token itself. */
-const HOLE = /__(?!PROTO__)[A-Z][A-Z0-9_]*__/;
 
 /** Refuse a bundle that cannot be served, naming the fragments at fault. */
 function refuseBundle(why: string): never {
@@ -147,7 +147,7 @@ export function bundle(fragments: readonly Fragment[]): string {
 	return ordered
 		.map((fragment) => {
 			const source = sources.get(fragment.name) ?? "";
-			const hole = HOLE.exec(source)?.[0];
+			const hole = holeIn(source);
 			if (hole !== undefined) refuseBundle(`${fragment.name} still spells \`${hole}\`, and no fragment fills it`);
 			return source;
 		})
