@@ -122,6 +122,16 @@ export interface Verification {
 	 */
 	branch?: string;
 	/**
+	 * The merge subject this review signed: `merge(<scope>): <title> (#<id>)`.
+	 *
+	 * A landing is permanent and a merge subject cannot be repaired, so the words are part of the
+	 * evidence the pen reads rather than a derivation the landing makes alone. The landing re-derives
+	 * them from the card's current title and paths and refuses a mismatch — the review is the moment a
+	 * reader can still see the one artifact nobody can edit afterwards. Absent on signs written before
+	 * this was recorded, which refuse a landing with a re-present rather than guessing.
+	 */
+	subject?: string;
+	/**
 	 * `true` when that tree was the repository's checkout rather than one of its worktrees.
 	 *
 	 * The one fact a path does not say at a glance: work is made in a worktree and lands in the
@@ -281,6 +291,7 @@ export function isVerification(value: unknown): value is Verification {
 	if (typeof run.at !== "number" || !Number.isInteger(run.at)) return false;
 	if (!optionalText(run.root)) return false;
 	if (!optionalText(run.branch)) return false;
+	if (!optionalText(run.subject)) return false;
 	if (run.checkout !== undefined && run.checkout !== true) return false;
 	if (run.sizeGates !== undefined && !isSizeGatesOutcome(run.sizeGates)) return false;
 	if (run.behind !== undefined && !isBehind(run.behind)) return false;
@@ -333,6 +344,13 @@ export interface CardLanding {
 	sha: string;
 	/** The branch that tree was checked out on, as the presentation recorded it. */
 	branch: string;
+	/**
+	 * The merge subject the landing was handed, when the presentation signed one.
+	 *
+	 * Optional because a card can be in `execute` with an older sign: the landing then refuses with a
+	 * re-present rather than recording words nobody signed.
+	 */
+	subject?: string;
 	/** When the landing took the record, on the board's clock. */
 	at: number;
 }
@@ -345,6 +363,7 @@ export function isCardLanding(value: unknown): value is CardLanding {
 	if (typeof record.branch !== "string" || record.branch.trim() === "" || record.branch.includes("\n")) {
 		return false;
 	}
+	if (!optionalText(record.subject)) return false;
 	return typeof record.at === "number" && Number.isInteger(record.at);
 }
 
@@ -491,7 +510,7 @@ export const SIGN_WORDS: Record<SignKind, SignWords> = {
 			}
 			return (
 				`Signature: #${card.id} "${card.title}" — spot-checked by ${by}.\n` +
-				`Next: the seat merges the branch and pushes; then \`done\` is open — \`card\` action \`advance\`, and it records the merge that carried this review.`
+				`Next: the seat lands it — \`card\` action \`land\` merges the reviewed branch, publishes it, and closes the card.`
 			);
 		},
 	},

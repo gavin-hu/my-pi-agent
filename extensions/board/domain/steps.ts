@@ -206,7 +206,7 @@ export function recordLanding(card: Card, op: Extract<CardOp, { kind: "landing" 
 		return { changed: true, fields: { landed: { sha: op.merge, at: now }, lane: "done", waiting: undefined } };
 	}
 	if (sameTree) return { changed: false, fields: null };
-	return { changed: true, fields: { landing: { sha: op.sha, branch: op.branch, at: now } } };
+	return { changed: true, fields: { landing: { sha: op.sha, branch: op.branch, subject: op.subject, at: now } } };
 }
 
 /**

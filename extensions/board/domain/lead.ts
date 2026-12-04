@@ -39,7 +39,7 @@ import { contractAnswered, owesAnnouncement, requestRefusal, signNote } from "./
 /**
  * Why `actor` may not spend the pen, or `undefined` when it may.
  *
- * The pen is the board's one judgement — a sign, a land, a stop, a decision — and two hands hold it:
+ * The pen is the board's one judgement — a sign, a stop, a decision, and the close by declaration — and two hands hold it:
  * the person at a keyboard, always, and the session that holds the seat when `board.authority` is
  * `lead`, which is the board that runs unattended (#1133). One function rather than four, because a
  * gate that contractAnswered differently at `sign` than at `land` would be four rules wearing one name.
