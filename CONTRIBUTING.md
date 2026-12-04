@@ -31,8 +31,8 @@ bun run check:all        # the full sweep: what CI and a release owe
 
 The landing gate adds `bun test test/`, the package-level contracts, and widens to
 `check:all` for a runner change or an unnarrowable one. [`test/README.md`](./test/README.md#running)
-covers each invocation and the size gate a card's `verify` names — 600 for a module, 400
-for a suite; [`scripts/README.md`](./scripts/README.md) owns the surface.
+covers each invocation and the size bars `verify` names — 600 a module, 400 a suite, 25
+modules a directory; [`scripts/README.md`](./scripts/README.md) owns the surface.
 
 ## Branch flow
 
