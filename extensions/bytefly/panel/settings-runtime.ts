@@ -13,6 +13,7 @@
 import { join } from "node:path";
 import { CONFIG_DIR_NAME, type QuietStartup } from "@earendil-works/pi-coding-agent";
 import { readJson } from "../../../lib/core/files.ts";
+import { withPending, writeFileLabel, type PendingWrite } from "../picker/pending.ts";
 import {
 	configSection,
 	configValueAt,
@@ -67,6 +68,10 @@ export interface SettingsSurface {
 	/** The raw `bytefly.json` section for `scope`, for the JSON pane. */
 	sectionDocument(scope: WriteScope, section: ConfigSectionName): unknown;
 	isDirty(): boolean;
+	/** The writes that landed in a file and are waiting for a reload, in the order they were made. */
+	pending(): readonly PendingWrite[];
+	/** Forget them: the reload applied every one. */
+	markApplied(): void;
 }
 
 /** A {@link SettingsSurface} that also notifies the screen after a change. */
@@ -84,6 +89,14 @@ export function configPath(scope: WriteScope, cwd: string, agentDir: string, set
 /** Where this panel's project document lives: the repository's settings root, or the cwd. */
 function projectRoot(deps: SettingsRuntimeDeps): string {
 	return deps.settingsRoot ?? deps.cwd;
+}
+
+/** The file a setting's write landed in: Pi's own settings for an app row, the shared document for the rest. */
+function settingFile(scope: WriteScope, row: SettingDescriptor | undefined, deps: SettingsRuntimeDeps): string {
+	if (row?.source !== "app") return configPath(scope, deps.cwd, deps.agentDir, projectRoot(deps));
+	return scope === "global"
+		? join(deps.agentDir, "settings.json")
+		: join(projectRoot(deps), CONFIG_DIR_NAME, "settings.json");
 }
 
 /** Read the current personal settings and both config documents. */
@@ -123,7 +136,8 @@ function settingsRefusal(row: SettingDescriptor, scope: WriteScope, trusted: boo
 /** Create the Settings runtime for one screen invocation. */
 export function createSettingsRuntime(deps: SettingsRuntimeDeps): SettingsRuntime {
 	let snapshot = readSnapshot(deps);
-	let dirty = false;
+	/** The writes waiting for a reload, oldest first: the set of unapplied changes, not a log. */
+	let pending: PendingWrite[] = [];
 	const listeners = new Set<() => void>();
 
 	const emit = (): void => {
@@ -163,10 +177,23 @@ export function createSettingsRuntime(deps: SettingsRuntimeDeps): SettingsRuntim
 		]);
 	};
 
-	/** Take a completed write: re-read the snapshot, mark it dirty, repaint. */
-	const committed = (): void => {
+	/**
+	 * Take a completed write: re-read the snapshot, record the change with the value the
+	 * file now reads, and repaint.
+	 */
+	const committed = async (scope: WriteScope, id: string, from: string): Promise<void> => {
 		snapshot = readSnapshot(deps);
-		dirty = true;
+		const row = SETTING_ROWS.find((entry) => entry.id === id);
+		const view = settingViews(snapshot, scope).find((entry) => entry.id === id);
+		pending = withPending(pending, {
+			key: id,
+			section: "settings",
+			label: view?.label ?? row?.label ?? id,
+			scope,
+			file: writeFileLabel(scope, settingFile(scope, row, deps), projectRoot(deps)),
+			from,
+			to: view?.valueLabel ?? from,
+		});
 		emit();
 	};
 
@@ -197,7 +224,7 @@ export function createSettingsRuntime(deps: SettingsRuntimeDeps): SettingsRuntim
 				deps.onError?.(`Could not save ${row.label}: ${error instanceof Error ? error.message : String(error)}`);
 				return;
 			}
-			committed();
+			await committed(scope, id, current.valueLabel);
 		},
 		async setValue(scope, id, raw) {
 			const row = SETTING_ROWS.find((entry) => entry.id === id);
@@ -215,13 +242,14 @@ export function createSettingsRuntime(deps: SettingsRuntimeDeps): SettingsRuntim
 				deps.onError?.(invalid);
 				return false;
 			}
+			const before = settingViews(snapshot, scope).find((entry) => entry.id === id);
 			try {
 				await write(scope, row, raw);
 			} catch (error) {
 				deps.onError?.(`Could not save ${row.label}: ${error instanceof Error ? error.message : String(error)}`);
 				return false;
 			}
-			committed();
+			await committed(scope, id, before?.valueLabel ?? raw);
 			return true;
 		},
 		async reset(scope, id) {
@@ -253,18 +281,24 @@ export function createSettingsRuntime(deps: SettingsRuntimeDeps): SettingsRuntim
 				);
 				return false;
 			}
+			const before = settingViews(snapshot, scope).find((entry) => entry.id === id);
 			try {
 				unsetConfigValueAt(configPath(scope, deps.cwd, deps.agentDir, projectRoot(deps)), config.section, config.path);
 			} catch (error) {
 				deps.onError?.(`Could not reset ${row.label}: ${error instanceof Error ? error.message : String(error)}`);
 				return false;
 			}
-			committed();
+			await committed(scope, id, before?.valueLabel ?? "");
 			return true;
 		},
 		sectionDocument: (scope, section) =>
 			configSection(scope === "global" ? snapshot.global : snapshot.project, section),
-		isDirty: () => dirty,
+		isDirty: () => pending.length > 0,
+		pending: () => pending,
+		markApplied: () => {
+			pending = [];
+			emit();
+		},
 		onChange: (listener) => {
 			listeners.add(listener);
 			return () => listeners.delete(listener);

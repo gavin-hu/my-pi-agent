@@ -21,6 +21,7 @@ import { rowBadge } from "../format.ts";
 import type { SettingView } from "../settings.ts";
 import { configPath } from "../settings-runtime.ts";
 import type { PanelRow, PanelSection } from "../types.ts";
+import type { PendingWrite } from "../../picker/pending.ts";
 import { INDENT, savedLine } from "./frame.ts";
 import { helpRows } from "./keys.ts";
 import { GLYPHS } from "../../../../lib/tui/glyphs.ts";
@@ -62,7 +63,8 @@ export interface SideInput {
 	 */
 	compact?: boolean;
 	/** Something was changed this session. */
-	dirty: boolean;
+	/** The write waiting for the focused row, when it has one. */
+	pending?: PendingWrite;
 	paths: SidePaths;
 	/** The stored `bytefly.json` section, when the JSON pane is open. */
 	json?: { section: string; document: unknown };
@@ -130,7 +132,7 @@ function resourceRows(input: SideInput): string[] {
 	// A skill carries what its own file declares; an extension carries its path and
 	// its enablement. Neither invents the other's facts.
 	const path = row.item.path;
-	if (compact) return [...lines, pathFact(theme, width, "Path", path), ...savedLine(theme, width, input.dirty)];
+	if (compact) return [...lines, pathFact(theme, width, "Path", path), ...savedLine(theme, width, input.pending)];
 
 	lines.push(pathFact(theme, width, "Path", path));
 	if (groupLabel !== undefined) lines.push(fact(theme, width, "Source", groupLabel, "meta"));
@@ -145,7 +147,7 @@ function resourceRows(input: SideInput): string[] {
 			lines.push(...description(theme, width, "About", skill.description, input.expanded ? 6 : 2));
 		}
 	}
-	lines.push(...savedLine(theme, width, input.dirty));
+	lines.push(...savedLine(theme, width, input.pending));
 	return lines;
 }
 
@@ -187,7 +189,7 @@ function settingRows(input: SideInput): string[] {
 		lines.push(blockRule(theme, width, json.section));
 		lines.push(...jsonLines(theme, width, json.document));
 	}
-	lines.push(...savedLine(theme, width, input.dirty));
+	lines.push(...savedLine(theme, width, input.pending));
 	return lines;
 }
 
