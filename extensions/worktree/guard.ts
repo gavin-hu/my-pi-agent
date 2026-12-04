@@ -218,7 +218,9 @@ function gitRedirect(root: string, words: ShellWord[]): string | undefined {
 			if (reason) return reason;
 			continue;
 		}
-		if (word.text === "--namespace" || word.text === "--exec-path" || word.text.startsWith("--config-env=")) {
+		if (word.text === "--namespace" || word.text === "--exec-path") {
+			// These take a value as the next word; `--config-env=<name>=<var>` does not — its value is
+			// inline, so skipping a word after it hid the `--git-dir` that followed.
 			i++;
 			continue;
 		}
@@ -229,29 +231,53 @@ function gitRedirect(root: string, words: ShellWord[]): string | undefined {
 
 const CD_LIKE = new Set(["cd", "pushd", "popd"]);
 
+/** Shell keywords that may stand before a command word without being one. */
+const SHELL_KEYWORDS = new Set(["if", "then", "elif", "else", "while", "until", "do", "done", "fi", "esac"]);
+
 /**
- * A directory change that leaves the worktree. Handles `cd`/`pushd`/`popd`
- * under `command`/`builtin`/`exec`, a leading `!`, and opening `(`/`{` group
- * punctuation, so `(cd /main)` and `{ cd /main; }` are caught too.
+ * The directory the `env` at `index` would move to (`env -C dir`, `env --chdir=dir`), if it names one.
+ * `env` runs its command somewhere else without a `cd` word for the rule below to read.
+ */
+function envChdir(words: ShellWord[], index: number): string | undefined {
+	for (let i = index + 1; i < words.length; i++) {
+		const text = words[i].text;
+		if (text === "-C" || text === "--chdir") return words[i + 1]?.text;
+		if (text.startsWith("--chdir=")) return text.slice("--chdir=".length);
+		// The first word that is not an option is `env`'s command, so no directory option came first.
+		if (!text.startsWith("-")) return undefined;
+	}
+	return undefined;
+}
+
+/**
+ * A directory change that leaves the worktree. Reads `cd`/`pushd`/`popd` through the same wrappers
+ * and prefixes a shell allows — `sudo`, `env`, `command`, `time`, `X=1`, `if` — and the wrapper
+ * that moves without a `cd` word at all (`env -C`).
  */
 function cdRedirect(root: string, words: ShellWord[]): string | undefined {
-	let i = 0;
-	while (i < words.length) {
-		const text = words[i].text.replace(/^[({!]+/, "");
-		if (text === "" || text === "command" || text === "builtin" || text === "exec") {
-			i++;
+	for (let i = 0; i < words.length; i++) {
+		const text = words[i].text.replace(/^[({!]+/, "").replace(/\)+$/, "");
+		if (text === "" || SHELL_KEYWORDS.has(text) || COMMAND_WRAPPERS.has(text) || isAssignment(words[i].text)) {
+			if (text === "env") {
+				const dir = envChdir(words, i);
+				if (dir && pathEscapes(root, dir)) return `env -C ${dir} leaves the active worktree.`;
+			}
 			continue;
 		}
-		break;
+		// The command word: anything but a directory change ends the search for this segment.
+		if (!CD_LIKE.has(text)) return undefined;
+		return cdTarget(root, text, words, i);
 	}
-	const command = words[i]?.text.replace(/^[({]+/, "").replace(/\)+$/, "");
-	if (!command || !CD_LIKE.has(command)) return undefined;
+	return undefined;
+}
 
+/** Whether a `cd`-like command at `index` leaves the worktree, and the sentence that says so. */
+function cdTarget(root: string, command: string, words: ShellWord[], index: number): string | undefined {
 	if (command === "popd") return "popd returns to a directory that may be outside the worktree.";
 
 	// Skip options (`cd -P`, `pushd -n`) and an optional end-of-options `--`, so
 	// the real target is checked instead of the option.
-	let j = i + 1;
+	let j = index + 1;
 	while (j < words.length) {
 		const text = words[j].text.replace(/\)+$/, "");
 		if (text === "--") {
