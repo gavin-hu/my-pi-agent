@@ -24,7 +24,7 @@ import { pageWithNoRecording } from "../../test/helpers/board-command.ts";
 import { withEnv } from "../../test/helpers/env.ts";
 import { executeApproval } from "../../test/helpers/fixtures/board.ts";
 import { makeTempTracker } from "../../test/helpers/git.ts";
-import { heldCards, ownedCards } from "./context.ts";
+import { heldCards, ownedCards } from "./board-context.ts";
 import board from "./index.ts";
 
 const temps = makeTempTracker();

@@ -23,7 +23,7 @@ import {
 	MAX_LEAD_CHARS,
 	MAX_LEAD_LINES,
 	type LeadFacts,
-} from "./context.ts";
+} from "./lead-context.ts";
 
 const EMPTY: LeadFacts = {
 	// The lease is read on every turn, so an empty fact set still says what the record said.

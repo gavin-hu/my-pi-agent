@@ -15,7 +15,7 @@ import type { ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { textResult } from "../../lib/host/tool-result.ts";
 import type { BoardSession } from "./domain/session.ts";
 import type { BoardDeferred } from "./index.ts";
-import type { LeadFacts, LeadRead } from "./context.ts";
+import type { LeadFacts, LeadRead } from "./lead-context.ts";
 import { refusal } from "./domain/answer.ts";
 import type { BoardDetails } from "./domain/answer.ts";
 
@@ -36,7 +36,7 @@ export function stateUnreadable(error: string): string {
  *
  * The sentence above is for a read that raised; this one is for the shape a session gets when its
  * modules are halves of two builds — a `/reload` keeps a module another extension already loaded
- * (#672), so this module and `context.ts` can be two vintages of one signature. A field read off
+ * (#672), so this module and `lead-context.ts` can be two vintages of one signature. A field read off
  * the older half is a `TypeError` naming no file, which is what a seat process reported twice at
  * `713b4543`; naming the restart is all that door can honestly say, because the board is fine and
  * this process is not.
@@ -82,7 +82,7 @@ export interface StateInput {
 }
 
 /** What the door reads the facts through, so a case can answer a shape this build cannot make. */
-type ReadAnswer = (context: typeof import("./context.ts")) => Promise<unknown>;
+type ReadAnswer = (context: typeof import("./lead-context.ts")) => Promise<unknown>;
 
 /** What a state read needs besides its input: the context module, and the seam a case answers through. */
 export interface StateReadOptions {
@@ -92,7 +92,7 @@ export interface StateReadOptions {
 	 * Taken rather than imported: this module is reached only by the tool's `state` verb, which holds the
 	 * record, and a second `import()` here would be a second deferred site for one module.
 	 */
-	load: BoardDeferred["context"]["get"];
+	load: BoardDeferred["leadContext"]["get"];
 	/** What the door reads the facts through; absent, the module's own `leadFacts`. */
 	answer?: ReadAnswer;
 }

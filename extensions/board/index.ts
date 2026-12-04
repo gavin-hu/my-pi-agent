@@ -77,7 +77,8 @@ export const MEMBER_TOOLS: readonly string[] = [BOARD_TOOL, CARD_TOOL, GIT_TOOL,
  * than defaulted — a fallback literal in a leaf would be a second deferred site.
  */
 export interface BoardDeferred {
-	context: Lazy<typeof import("./context.ts")>;
+	boardContext: Lazy<typeof import("./board-context.ts")>;
+	leadContext: Lazy<typeof import("./lead-context.ts")>;
 	dispatch: Lazy<typeof import("./domain/dispatch.ts")>;
 	ended: Lazy<typeof import("./ended.ts")>;
 	enterGate: Lazy<typeof import("./enter-gate.ts")>;
@@ -97,17 +98,14 @@ export interface BoardDeferred {
 export default function board(pi: ExtensionAPI, deps: BoardDeps = {}): void {
 	/**
 	 * The entry's one record of deferred modules, built before the round half because `board()` calls
-	 * `registerRound(pi)` first, before its own gate returns — a record built after it is one the round
-	 * half can never be handed. `lazy` closures only, so a session with the cards off pays nothing, and
-	 * not at module scope: two factories in one process must not share a loaded module, nor one failed
-	 * call answer the other. `lib/core/lazy.ts` is in the static graph already, via `lazy-page.ts`.
-	 *
-	 * No `catch` anywhere, deliberately: whether a failure is a sentence or a silence is decided inside
-	 * the module being loaded, never by the loader — a broken tree stays loud every turn rather than
-	 * loud once and dead afterwards.
+	 * `registerRound(pi)` first, before its own gate returns. `lazy` closures only, so a session with
+	 * the cards off pays nothing, and not at module scope: two factories in one process must not share
+	 * a loaded module, nor one failed call answer the other. No `catch` anywhere either: a failure is a
+	 * sentence or a silence as the loaded module decides, so a broken tree stays loud every turn.
 	 */
 	const deferred: BoardDeferred = {
-		context: lazy(() => import("./context.ts")),
+		boardContext: lazy(() => import("./board-context.ts")),
+		leadContext: lazy(() => import("./lead-context.ts")),
 		dispatch: lazy(() => import("./domain/dispatch.ts")),
 		ended: lazy(() => import("./ended.ts")),
 		enterGate: lazy(() => import("./enter-gate.ts")),
@@ -361,7 +359,7 @@ export default function board(pi: ExtensionAPI, deps: BoardDeps = {}): void {
 	/** The held cards, read at most once per part of a turn; a board that cannot be read gates nothing. */
 	const ownedForGate = async (ctx: ExtensionContext): Promise<Card[] | undefined> => {
 		if (heldNow !== undefined) return heldNow;
-		const context = await deferred.context.get();
+		const context = await deferred.boardContext.get();
 		const cards = await context.ownedCards(session, ctx);
 		if (cards !== undefined) heldNow = cards;
 		return cards;
@@ -511,16 +509,18 @@ export default function board(pi: ExtensionAPI, deps: BoardDeps = {}): void {
 		// the list tell one story: a sync that ran first would be a turn behind the standing.
 		const offered = await offerTools(ctx);
 		if (holding !== undefined) {
-			const context = await deferred.context.get();
-			const read = await context.leadFacts(session, ctx);
+			const [context, lead] = await Promise.all([deferred.boardContext.get(), deferred.leadContext.get()]);
+			const read = await lead.leadFacts(session, ctx);
 			// The line is dropped rather than carried when the read raised: it is paid every turn, and the
 			// door behind it (`board state`) is where a reader asked, so that is the refusal the error goes in.
-			const lead = "error" in read ? undefined : context.buildLeadContext(read.facts);
+			const line = "error" in read ? undefined : lead.buildLeadContext(read.facts);
 			// The seat and the door in one message: this is the session whose work the withheld tool
 			// strands — it signs, reviews and lands — so it is the last one that may be told it holds
 			// a seat and not how to get the board back. A seat whose facts cannot be read still owes
 			// the door, and one whose tool is offered owes the door nothing.
-			const content = offered ? lead : lead === undefined ? context.doorContext() : `${lead}\n${context.doorContext()}`;
+			// One read of the door, since the line decides twice whether it is drawn.
+			const door = context.doorContext();
+			const content = offered ? line : line === undefined ? door : `${line}\n${door}`;
 			return content === undefined
 				? undefined
 				: { message: { customType: context.BOARD_CONTEXT_TYPE, content, display: false } };
@@ -529,7 +529,7 @@ export default function board(pi: ExtensionAPI, deps: BoardDeps = {}): void {
 		// reading as "no board anywhere". It does not spend `read` — the door is paid every turn
 		// while the session is on no team, and the turn it joins still gets the card line.
 		if (!offered) {
-			const door = await deferred.context.get();
+			const door = await deferred.boardContext.get();
 			const content = away === undefined ? door.doorContext() : `seat: ${away}\n${door.doorContext()}`;
 			return { message: { customType: door.BOARD_CONTEXT_TYPE, content, display: false } };
 		}
@@ -547,7 +547,7 @@ export default function board(pi: ExtensionAPI, deps: BoardDeps = {}): void {
 						claims.reconcileClaims(deps.claims ?? claims.busClaims(pi), ctx, owned, session),
 					);
 		if (read && stale === undefined) return undefined;
-		const context = await deferred.context.get();
+		const context = await deferred.boardContext.get();
 		// The sweep writes first, because a card it hands back this turn is one this session holds:
 		// reading the held list before it names the write in a note and leaves the card itself out of
 		// the line, which is the one turn a resumed session gets. It is also safe to run first — it
@@ -584,7 +584,7 @@ export default function board(pi: ExtensionAPI, deps: BoardDeps = {}): void {
 	// `before_agent_start` injects one per session; a `/resume` replays the old ones, so keep only
 	// the newest and the transcript cannot stack them.
 	pi.on("context", async (event) => {
-		const { isBoardContext } = await deferred.context.get();
+		const { isBoardContext } = await deferred.boardContext.get();
 		const { retainNewest } = await deferred.notice.get();
 		const kept = retainNewest(event.messages, isBoardContext);
 		return kept ? { messages: kept } : undefined;
