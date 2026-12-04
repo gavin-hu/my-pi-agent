@@ -6,8 +6,8 @@
  * speak for all. This is that one: it asks every source what it still owes, merges
  * the answers with `lib/host/pending.ts`, and settles the ids it reported.
  *
- * The three traps are `lib/host/report.ts`'s, moved here once instead of four
- * times, and they are the whole reason this is a machine rather than a handler:
+ * The three traps are one machine's now, written here once instead of four times,
+ * and they are the whole reason this is a machine rather than a handler:
  *
  * - a wake is only safe while the agent is idle, so an outcome that arrives
  *   mid-turn is queued and `agent_settled` retries it;
@@ -55,9 +55,12 @@ export function createDrain(pi: DrainHost): Drain {
 	let waking = false;
 
 	/**
-	 * Ask every source what it owes. One listener's throw costs that source's line
-	 * and not the notice: whatever answered before it stands, and a source that
-	 * settled nothing stays owed for the next turn.
+	 * Ask every source what it owes, and take the answers the emit produces.
+	 *
+	 * Isolation is the bus's, not this guard's: the host wraps every listener in its own
+	 * `try/catch` (`dist/core/event-bus.js`), so one source throwing loses that listener and the
+	 * others still answer. The guard below is for a host whose bus does not — and the belt is
+	 * cheap, so a sealed emit is worth more than the three lines it costs.
 	 */
 	const collect = (): PendingBurst[] => {
 		const bursts: PendingBurst[] = [];
@@ -68,7 +71,7 @@ export function createDrain(pi: DrainHost): Drain {
 		try {
 			pi.events.emit(PENDING_COLLECT_CHANNEL, { add });
 		} catch {
-			// A source that cannot answer is one line missing, not a turn without a notice.
+			// Whatever answered before a bus that propagates stands, and the rest stays owed.
 		}
 		open = false;
 		return bursts;

@@ -35,13 +35,48 @@ export const PENDING_CONTEXT_MARKER = "[PENDING]";
 /** How many source lines the model reads before the notice summarises the rest. */
 const SOURCE_LINES = 6;
 
-/** How many bodies one notice carries, and how long each may be. */
+/**
+ * How many bodies one notice carries, and how long each may be. `BODY_LINES` is slots per
+ * notice, not per source: see {@link allotBodies}.
+ */
 const BODY_LINES = 3;
 const BODY_CHARS = 200;
 
-/** The bursts oldest first. The sort is stable, so two stamped alike keep their order. */
+/**
+ * Statuses first, then oldest first.
+ *
+ * A burst with no outcomes is a source saying it could not report, which is the fact a reader
+ * acts on before any count and which owes no slot to the ordering it arrived in. The sort is
+ * stable, so two bursts stamped alike keep the order they answered in.
+ */
 function orderedBursts(bursts: readonly PendingBurst[]): PendingBurst[] {
-	return [...bursts].sort((left, right) => left.at - right.at);
+	const rank = (burst: PendingBurst): number => (burst.count === 0 ? 0 : 1);
+	return [...bursts].sort((left, right) => rank(left) - rank(right) || left.at - right.at);
+}
+
+/**
+ * The body slots, one per source per pass.
+ *
+ * A source may owe more than one piece of text — three waking jobs, a handoff beside the hint
+ * that explains it — so a flat `flatMap().slice(BODY_LINES)` let the oldest source take the
+ * whole budget, which is how a handoff came to be evicted by job completions. The passes are
+ * the rule: every source with a body spends its first before any source spends its second.
+ */
+function allotBodies(bursts: readonly PendingBurst[]): string[] {
+	const queues = bursts.map((burst) => burst.bodies ?? []);
+	const taken: string[] = [];
+	for (let index = 0; taken.length < BODY_LINES; index += 1) {
+		let added = false;
+		for (const queue of queues) {
+			if (taken.length === BODY_LINES) break;
+			const body = queue[index];
+			if (body === undefined) continue;
+			taken.push(body);
+			added = true;
+		}
+		if (!added) break;
+	}
+	return taken;
 }
 
 /** One count line: source, its own headline, and the command that expands it. */
@@ -63,10 +98,7 @@ export function pendingText(bursts: readonly PendingBurst[]): string | undefined
 	if (ordered.length === 0) return undefined;
 	const shown = ordered.slice(0, SOURCE_LINES);
 	const more = ordered.length - shown.length;
-	const bodies = ordered
-		.flatMap((burst) => burst.bodies ?? [])
-		.slice(0, BODY_LINES)
-		.map((body) => `> ${clipText(sanitizeLine(body), BODY_CHARS)}`);
+	const bodies = allotBodies(ordered).map((body) => `> ${clipText(sanitizeLine(body), BODY_CHARS)}`);
 	return [
 		PENDING_CONTEXT_MARKER,
 		...shown.map(sourceLine),

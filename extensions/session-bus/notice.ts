@@ -15,9 +15,14 @@ import type { BusMessage } from "./types.ts";
 /** A message body is clipped to this many characters in a preview. */
 const MAX_PREVIEW = 200;
 
+/** The command that expands the mail, on the count line and on a failure's line alike. */
+export const MAIL_EXPAND = "`session read`";
+
 /**
  * What a handoff's turn is told: work it, not acknowledge it. A body rather than a
- * trailing hint, because it is one of the three lines the model reads first.
+ * trailing hint, because it is one of the three lines the model reads first — and the last
+ * of this source's bodies, because the source owns their order and the head of the handoff
+ * changes what the model does next while this sentence only explains it.
  */
 const HANDOFF_HINT =
 	"A handoff is work you now own: read it with `session read`, record the plan, and start it — do not just acknowledge it.";
@@ -54,14 +59,16 @@ export function mailBurst(messages: BusMessage[], wake = false): PendingBurst {
 		source: "session-bus",
 		count: messages.length,
 		headline,
-		expand: "`session read`",
+		expand: MAIL_EXPAND,
 		ids: messages.map((message) => message.id),
 		rows: messages.map((message) => ({
 			label: `${metaField(message.fromLabel)}${SEPARATORS.item}${sanitizeLine(message.kind)}`,
 			detail: sanitizeLine(message.text).slice(0, MAX_PREVIEW),
 			severity: message.kind === "event" ? "warn" : "info",
 		})),
-		...(handoffs.length === 0 ? {} : { bodies: [HANDOFF_HINT, ...handoffs.map((message) => previewOf(message))] }),
+		// The handoff's own head first: a source states which of its bodies the model should read,
+		// and the instruction that explains it needs no slot the work itself is owed.
+		...(handoffs.length === 0 ? {} : { bodies: [...handoffs.map((message) => previewOf(message)), HANDOFF_HINT] }),
 		wake,
 		at: Math.min(...messages.map((message) => message.at)),
 	};

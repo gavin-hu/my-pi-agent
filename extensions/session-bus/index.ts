@@ -24,7 +24,7 @@ import { registerCommands } from "./commands.ts";
 import { createSessionBus, type SessionBus } from "./runtime.ts";
 import { registerRequests } from "./requests.ts";
 import { registerTools } from "./tools.ts";
-import { mailBurst } from "./notice.ts";
+import { MAIL_EXPAND, mailBurst } from "./notice.ts";
 
 export interface SessionBusDeps {
 	/** Test seam: a runtime with a temp dir and fixed clock. */
@@ -55,6 +55,7 @@ export default function sessionBus(pi: ExtensionAPI, deps: SessionBusDeps = {}):
 
 	registerPendingChannel(pi, {
 		source: "session-bus",
+		expand: MAIL_EXPAND,
 		runtime: {
 			// A start failure is reported once and leaves the runtime retryable: the next
 			// tool call starts it again, and a bus that never started simply never polls. The

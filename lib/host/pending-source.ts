@@ -1,5 +1,5 @@
 /**
- * The source half of the pending drain: one extension's answer, and the two facts
+ * The source half of the pending drain: one extension's answer, and the three facts
  * that carry it.
  *
  * A source knows when it has something to say and nothing about the turn, so it
@@ -10,6 +10,14 @@
  * has happened. And when its runtime fires, it nudges: one empty emit that asks the
  * drain to raise a turn, and nothing that claims one landed.
  *
+ * The third fact is the command that expands this source, and it is the registration's
+ * because the answer alone cannot carry it: a source that throws while answering has no
+ * burst to put it in, and a source's own outage is exactly the line a reader needs the
+ * command beside. So `answer` stamps `source` and `expand` from the registration on every
+ * burst it adds, and an answer that throws becomes the status line `pending.ts` builds —
+ * once per outage, because a broken source repeating itself every turn is a line readers
+ * learn to skip.
+ *
  * The load→arm ordering is the part that has to hold: a runtime that resolves a
  * repository or opens a store reports nothing until it has loaded, so the answer
  * arrives a turn later rather than from a half-built table — and a source that
@@ -17,7 +25,7 @@
  *
  * The listeners are the long-lived resource: armed on every session start, released
  * on shutdown, because a reload replaces the runtime they close over. Value-only in
- * `lib/`; the two facts are this closure's.
+ * `lib/`; the facts are this closure's.
  */
 
 import type {
@@ -36,10 +44,27 @@ import {
 } from "./events.ts";
 import type { StartHandle, Teardown } from "./teardown.ts";
 
+/**
+ * What a source says when it cannot answer: no outcomes, one row, and no turn.
+ *
+ * The words live at this seam rather than in `pending.ts` because this is the code that
+ * knows an outage happened, and because the four entries that register a channel must not
+ * pay a module for a merge none of them registers — `test/dependencies.test.ts` holds that
+ * budget, and it may only fall.
+ */
+const REFUSAL_HEADLINE = "could not report what it owes";
+const REFUSAL_ROW = "reporting failed";
+
 /** What one source owes, and how it settles: the whole contract with the drain. */
 export interface PendingSourceOptions {
-	/** The extension's name, on its burst and in a settle; it must match the burst's `source`. */
+	/** The extension's name, stamped on every burst this source answers with. */
 	source: string;
+	/**
+	 * The command that expands this source, e.g. `` `job logs <id>` ``, stamped on every burst
+	 * beside the source. The registration's copy is the one a reader is given, including on the
+	 * line that says the source could not report.
+	 */
+	expand: string;
 	/** The outcomes still owed as one burst, or nothing. Synchronous, and cheap. */
 	pending(): PendingBurst | undefined;
 	/** Mark the ids a settle named for this source; called for its own ids only. */
@@ -91,7 +116,7 @@ export interface PendingSourceOptionsWithRuntime extends PendingSourceOptions {
  */
 export function registerPendingChannel(
 	pi: Pick<ExtensionAPI, "on" | "events">,
-	{ runtime, source, pending, settle, onSessionStart, onSessionShutdown }: PendingSourceOptionsWithRuntime,
+	{ runtime, source, expand, pending, settle, onSessionStart, onSessionShutdown }: PendingSourceOptionsWithRuntime,
 ): PendingSource {
 	/** The start this session began, as a handle a shutdown aborts rather than awaits. */
 	let armed: StartHandle | undefined;
@@ -108,13 +133,44 @@ export function registerPendingChannel(
 		pi.events.emit(PENDING_NUDGE_CHANNEL, {});
 	};
 
+	/** When this outage began, so one is reported once and the next success ends it. */
+	let failedAt: number | undefined;
+
+	/**
+	 * What the source owes: its own burst, or the one status line an outage contributes.
+	 *
+	 * The throw is caught here rather than at the drain because only the source knows which of
+	 * the four failed, what to call it, and how a reader expands it. Nothing is settled for the
+	 * status, so the outcome is still owed and the next turn asks again — quietly, because a
+	 * source already named in this outage has said all it can say.
+	 */
+	const owed = (): PendingBurst | Omit<PendingBurst, "source" | "expand"> | undefined => {
+		try {
+			const burst = pending();
+			failedAt = undefined;
+			return burst;
+		} catch {
+			if (failedAt !== undefined) return undefined;
+			failedAt = Date.now();
+			// No outcomes, one bad row, no turn: a failure is a fact for the next boundary.
+			return {
+				count: 0,
+				headline: REFUSAL_HEADLINE,
+				ids: [],
+				rows: [{ label: REFUSAL_ROW, severity: "bad" }],
+				at: failedAt,
+				wake: false,
+			};
+		}
+	};
+
 	const answer = (data: unknown): void => {
 		const event = data as PendingCollectEvent;
-		// A payload without the door is not an answer at all; the drain's own guard
-		// covers a source that throws while answering, so this one keeps its shape.
+		// A payload without the door is not an answer at all.
 		if (typeof event?.add !== "function") return;
-		const burst = pending();
-		if (burst !== undefined) event.add([burst]);
+		const burst = owed();
+		// The registration wins over the burst, so no answer can name another source's channel.
+		if (burst !== undefined) event.add([{ ...burst, source, expand }]);
 	};
 
 	const mark = (data: unknown): void => {

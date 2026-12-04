@@ -1,7 +1,8 @@
 /**
  * The drain's machine: when it raises a turn, and what a turn is settled for.
  *
- * These are `lib/host/report.ts`'s three traps with one owner instead of four, so
+ * These are the three traps the four per-source reporters each had to carry, with one
+ * owner instead of four, so
  * each case is the edge a per-source reporter could not see: a second source waking
  * in the same window, a settle that must follow the send, an aborted run that is not
  * a request to interrupt again.
