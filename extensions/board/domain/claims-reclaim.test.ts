@@ -95,6 +95,36 @@ describe("releaseFinished", () => {
 		expect(claims.sent).toEqual([]);
 	});
 
+	test("frees a path this session holds whose card left its set", async () => {
+		// The leak: a claim whose card was dropped, archived, handed, reclaimed or landed by another
+		// pane is in no card at all, and nothing revisited it until the process ended. The held list is
+		// what the turn start reads from the bus, so the path is offered even though no card names it.
+		const claims = claimsBus();
+		expect(
+			await releaseFinished(claims, CTX, [claimsCard("execute", ["src/web"])], ["src/web", "src/api"]),
+		).toBeUndefined();
+		expect(claims.sent).toEqual([{ call: "release", paths: ["src/api"] }]);
+	});
+
+	test("keeps a held path an executing card still names, and frees the rest", async () => {
+		const claims = claimsBus();
+		expect(
+			await releaseFinished(
+				claims,
+				CTX,
+				[claimsCard("execute", ["lib/workflow"])],
+				["lib/workflow", "docs", "src/api"],
+			),
+		).toBeUndefined();
+		expect(claims.sent).toEqual([{ call: "release", paths: ["docs", "src/api"] }]);
+	});
+
+	test("a held list with nothing to free asks the bus nothing", async () => {
+		const claims = claimsBus();
+		expect(await releaseFinished(claims, CTX, [claimsCard("execute", ["src/api"])], ["src/api"])).toBeUndefined();
+		expect(claims.sent).toEqual([]);
+	});
+
 	test("is silent for a path that was never this session's, and says a bus that refused", async () => {
 		// `notOwned` is the ordinary answer here — the crossing that entered `execute` may have been
 		// another session's — and only a refusal is news to the pane reading its own line.
