@@ -24,7 +24,7 @@
  * pays for it.
  */
 
-import { plural } from "../../../lib/core/text.ts";
+import { formatAge, plural } from "../../../lib/core/text.ts";
 import { presenceOf, rosterStateOf, type SessionPresence } from "../../../lib/session/roster.ts";
 import { labelKey } from "../../../lib/session/who.ts";
 import { type TeammateRow, teammateOf } from "../../../lib/team/teammate.ts";
@@ -39,8 +39,12 @@ import { formatDecisions, historyLines, holdingLine, SCREEN_REFS, withLiveOwner 
  * One number for the whole print: the members, the decisions a lead acts on, the history, and the
  * reclaim verbs. A notify is a message and not a screen, so past this the round says how many lines
  * it left out and which surfaces draw the rest, instead of pushing the session up the screen.
+ *
+ * One row of the thirteen is the break between the people and the queues: without it a member's row
+ * and a group's heading are the same shape of line, and the reader has to be told where the team
+ * stops. The cap rose by that row rather than spending a queue on it.
  */
-export const MAX_ROUND_LINES = 12;
+export const MAX_ROUND_LINES = 13;
 
 /** What a round says when there is neither a card nor a member to report. */
 const NOTHING = "team: nothing to report — the board is empty";
@@ -65,6 +69,8 @@ export interface PresenceRow {
 	line: string;
 	/** What the bus says about it, or `absent` for an owner the board names and no record answers. */
 	state: SessionPresence;
+	/** How long it has held that state — `20m` — or absent for a live row, whose age is not news. */
+	age?: string;
 	/** Its record says `watching.armed === false`, so mail waits for its next turn. */
 	silent: boolean;
 }
@@ -95,8 +101,14 @@ export function roundText(cards: readonly Card[], now: number, roster?: readonly
 	// No headline on the screen: the queues below carry every count it had, and the two history lines
 	// are the tail — the done count, and the one list a card's cap would otherwise hide.
 	const lines: string[] = named.length === 0 ? ["no cards on the board"] : [];
-	lines.push(...members.map(memberLine));
-	lines.push(...linesOf(formatDecisions(round, SCREEN_REFS)));
+	const memberLines = members.map(memberLine);
+	const queues = linesOf(formatDecisions(round, SCREEN_REFS));
+	lines.push(...memberLines);
+	// The people and the board are two kinds of row, and this one blank is what says so: without it a
+	// member's name and a queue's heading read as the same list, and a reader has to work out where
+	// the team stops. It is spent only when both halves are there to separate.
+	if (memberLines.length > 0 && queues.length > 0) lines.push("");
+	lines.push(...queues);
 	lines.push(...linesOf(historyLines(named, round, SCREEN_REFS)));
 	lines.push(...stalledLines(named, roster, now));
 	return fold(lines);
@@ -110,7 +122,10 @@ export function roundText(cards: readonly Card[], now: number, roster?: readonly
  * a peer twice — once under `live:` and once under `not listening:` — and one row cannot.
  */
 function memberLine(row: PresenceRow): string {
-	const clauses = row.state === "live" ? [] : [STATES[row.state].word];
+	// The age rides the state word rather than a column of its own: the page prints `quiet 9m`, and one
+	// wording for one fact is the rule the two surfaces already share.
+	const state = row.age === undefined ? STATES[row.state].word : `${STATES[row.state].word} ${row.age}`;
+	const clauses = row.state === "live" ? [] : [state];
 	if (row.silent) clauses.push("not listening");
 	return clauses.length === 0 ? row.line : `${row.line} · ${clauses.join(" · ")}`;
 }
@@ -127,12 +142,20 @@ function memberLine(row: PresenceRow): string {
  */
 function membersOf(round: RoundSummary, roster: readonly TeammateRow[], now: number): PresenceRow[] {
 	const held = new Map(round.owners.map((group) => [labelKey(group.label), group.cards] as const));
-	const row = (label: string, state: SessionPresence, id?: string, silent = false, word?: string): PresenceRow => ({
+	const row = (
+		label: string,
+		state: SessionPresence,
+		id?: string,
+		silent = false,
+		word?: string,
+		age?: string,
+	): PresenceRow => ({
 		label,
 		...(id === undefined ? {} : { id }),
 		...(word === undefined ? {} : { name: word }),
 		line: holdingLine(word ?? label, held.get(labelKey(label)) ?? []),
 		state,
+		...(age === undefined ? {} : { age }),
 		silent,
 	});
 	const members: PresenceRow[] = [];
@@ -148,6 +171,9 @@ function membersOf(round: RoundSummary, roster: readonly TeammateRow[], now: num
 				record.id,
 				state === "live" && record.watching?.armed === false,
 				teammateOf(record.details)?.name,
+				// A live row needs no age — it is here now — while a quiet or gone one is only useful with
+				// the how long beside it. `absent` rows have no record to read one from.
+				state === "live" ? undefined : formatAge(now, record.lastSeen),
 			),
 		);
 	}

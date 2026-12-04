@@ -109,6 +109,7 @@ export const EXTENSION_SUITES: Record<string, readonly string[]> = {
 		"domain/round",
 		"domain/round-history",
 		"domain/round-text",
+		"domain/row",
 		"domain/rules",
 		"domain/seat-lease",
 		"domain/session",

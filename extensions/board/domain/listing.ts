@@ -23,7 +23,7 @@ import { buildRound } from "./round.ts";
 import { formatRound, withLiveOwner } from "./round-text.ts";
 import type { BoardStore } from "./door.ts";
 import type { TeammateRow } from "../../../lib/team/tab.ts";
-import { formatArchive, formatBoard, formatCard } from "./row.ts";
+import { formatArchive, formatBoard, formatBoardScreen, formatCard } from "./row.ts";
 import { refusal } from "./answer.ts";
 import type { BoardArgs } from "./params.ts";
 import type { AnyVerb, BoardAction } from "../../../lib/workflow/actions.ts";
@@ -53,6 +53,10 @@ export async function read(
 	args: BoardArgs,
 	roster: () => Promise<readonly RosterSession[] | undefined>,
 	defer: BoardDeferred,
+	// The one surface difference on this verb: the board's own command prints a screen a person scans,
+	// while the tool returns the report a model reads. Both are this same scan and these same filters,
+	// which is what keeps the two bodies from disagreeing about which cards exist.
+	screen = false,
 ): Promise<ReturnType<typeof textResult<BoardDetails>>> {
 	// The roster is read for every listing, not only a rollup: a card shows its owner by the name the
 	// session answers to now, and a rename moves the record rather than the card. No bus (`undefined`)
@@ -90,7 +94,9 @@ export async function read(
 	// instead of it: a filter beside `round` asked two questions, and a call that answered only
 	// one of them dropped the other without saying so.
 	const narrowed = args.lane !== undefined || args.query !== undefined || args.mine === true;
-	const listing = formatBoard(shown, { hiddenDone, archived, skipped, narrowed });
+	const listing = screen
+		? formatBoardScreen(shown, { hiddenDone, archived, skipped, narrowed })
+		: formatBoard(shown, { hiddenDone, archived, skipped, narrowed });
 	const details: BoardDetails = {
 		action,
 		me,

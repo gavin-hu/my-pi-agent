@@ -14,16 +14,17 @@
 import { type Card, CLOSE_BY_INSTRUCTION, dependsOf } from "../../../lib/board/card.ts";
 import { cardRef } from "../../../lib/board/card.ts";
 import { DEFAULT_PRIORITY, priorityOf } from "../../../lib/board/mark.ts";
-import { type Waiting } from "../../../lib/board/lane.ts";
+import { LANES, type Lane, type Waiting } from "../../../lib/board/lane.ts";
 import type { SignRecord } from "../../../lib/board/sign.ts";
 import { CONTRACT_LINE_OWED } from "../../../lib/board/contract.ts";
 import { gateOf } from "./round.ts";
 import { terminal } from "../../../lib/board/lane.ts";
-import { GATE_WORD } from "./tone.ts";
+import { GATE_WORD, LANE_WORDS } from "./tone.ts";
 import { type BoardIndex, cardRefs, lanesText, openDependentsOf } from "./links.ts";
 import { skippedText } from "./skipped.ts";
 import type { Skip } from "../../../lib/board/mark.ts";
 import { ageWords, formatAge, plural, sanitizeLine, shortenPath } from "../../../lib/core/text.ts";
+import { clip } from "../../../lib/tui/fit.ts";
 
 import { ranClause } from "./round-text.ts";
 
@@ -69,8 +70,13 @@ export interface ListingNotes {
 	narrowed?: boolean;
 }
 
-/** What an empty listing says: the board's own state, or the reader's filter answered with nothing. */
-function emptyListing(notes: ListingNotes): string {
+/**
+ * What an empty listing says: the board's own state, or the reader's filter answered with nothing.
+ *
+ * Exported because the screen is a second body and the four sentences are the one thing it must
+ * not word again: a reader who narrowed the board and a reader whose board is empty are two facts.
+ */
+export function emptyListing(notes: ListingNotes): string {
 	if (notes.narrowed === true) {
 		// A filter can be answered with nothing by the lane rule rather than by the query: a
 		// card that matched and was left out because it is finished is not a card that did not
@@ -100,6 +106,113 @@ export function formatBoard(shown: readonly Card[], notes: ListingNotes): string
 	for (const note of [archiveNote(notes.archived), skippedText(notes.skipped)]) {
 		if (note !== "") lines.push(note);
 	}
+	return lines.join("\n");
+}
+
+/**
+ * The columns a screen's body is drawn to: Pi's transcript at 80, less the two columns a notify's
+ * own padding takes.
+ *
+ * A constant rather than a width, because this body is a string handed to `notify` and no width
+ * reaches it. That is why a row loses its tail to `…` instead of wrapping: a wrapped row starts at
+ * column 0, where it reads as the next card. `SCREEN_REFS` in `round-text.ts` is the same kind of
+ * number, with the same reason.
+ */
+const SCREEN_WIDTH = 78;
+
+/**
+ * The body rows a screen draws before the rest is one count.
+ *
+ * The same budget `/team` spends (`MAX_ROUND_LINES`), because the two doors print one board and a
+ * reader should not have to learn two folds. A lane heading spends one of them.
+ */
+export const SCREEN_ROWS = 12;
+
+/** How much of a park's sentence a row keeps: the read takes the record's own, a screen a clause. */
+const SCREEN_BLOCK = 40;
+
+/** One lane's heading: the word the page prints, and how many cards the lane holds. */
+function screenHead(lane: Lane, count: number): string {
+	return `${LANE_WORDS[lane].label} · ${count}`;
+}
+
+/**
+ * One card as a screen prints it: its number, who holds it, what it owes — then the title in what
+ * is left of the row.
+ *
+ * The title is last on purpose. It is the one unbounded field, so it is the field a narrow terminal
+ * may lose, while the id and the verdict stay where the next verb takes them. Every other field is
+ * the listing's own (`listLine`'s facts), sanitized here because this boundary reaches a person's
+ * terminal rather than a model's read: a title carrying a newline would be a row that is two.
+ */
+function screenRow(card: Card): string {
+	const facts: string[] = [card.owner === undefined ? "unassigned" : sanitizeLine(card.owner.label)];
+	if (priorityOf(card) !== DEFAULT_PRIORITY) facts.push(priorityOf(card));
+	const gate = gateOf(card);
+	if (gate !== undefined) facts.push(GATE_WORD[gate]);
+	if (dependsOf(card).length > 0) facts.push(`waits on ${cardRefs(dependsOf(card))}`);
+	if (card.lane === "blocked" && card.waiting !== undefined)
+		facts.push(`blocked: ${clip(sanitizeLine(blockText(card.waiting)), SCREEN_BLOCK)}`);
+	if (card.owner === undefined && card.waiting !== undefined)
+		facts.push(`shelved: ${clip(sanitizeLine(card.waiting.why), SCREEN_BLOCK)}`);
+	return clip(`  ${cardRef(card.id)} ${facts.join(" · ")} · ${sanitizeLine(card.title)}`, SCREEN_WIDTH);
+}
+
+/**
+ * A screen's footnotes: the omissions the report accounts for, each naming this door's remedy.
+ *
+ * `pass lane: "done"` and `archived: true` are a tool call's fields, which nobody types at a
+ * keyboard — so the same two facts end in `/board open` here. One fact, two doors, two ways out,
+ * which is why the sentences sit beside `archiveNote` rather than inside it.
+ */
+function screenNotes(notes: ListingNotes): string[] {
+	const lines: string[] = [];
+	if (notes.hiddenDone > 0) lines.push(`${plural(notes.hiddenDone, "done card")} hidden — /board open draws them too.`);
+	if (notes.archived > 0)
+		lines.push(`${plural(notes.archived, "card")} set aside in the archive — /board open reads it.`);
+	const unreadable = skippedText(notes.skipped);
+	if (unreadable !== "") lines.push(unreadable);
+	return lines;
+}
+
+/**
+ * The board as a screen: one heading per lane, one row per card, one fold.
+ *
+ * This is the body bare `/board` prints, and it is a second body beside `formatBoard` on purpose:
+ * the report is the model's read and names every card in full, while a screen is scanned by a
+ * person who then opens one. The lanes are `LANES`' order — the one the page, the rollup and the
+ * transcript already read — so a lane cannot be drawn in a house order of its own, and `done` is
+ * left out because a finished card is history the footnotes count.
+ *
+ * Bounded by construction: a heading earns its row only when one of its cards can follow it, the
+ * body stops at `SCREEN_ROWS`, and what is left is one line naming where the rest is drawn.
+ */
+export function formatBoardScreen(shown: readonly Card[], notes: ListingNotes): string {
+	if (shown.length === 0) return [emptyListing(notes), ...screenNotes(notes)].join("\n");
+	const lines: string[] = [];
+	let drawn = 0;
+	for (const lane of LANES) {
+		// A finished card is history the footnotes count, and the report already has a `done` lane for
+		// whoever asks for one; a screen spends its rows on work.
+		if (lane === "done") continue;
+		const cards = shown.filter((card) => card.lane === lane);
+		// A heading with no row left under it is a word about nothing: the fold counts those cards.
+		if (cards.length === 0 || lines.length + 2 > SCREEN_ROWS) continue;
+		lines.push(screenHead(lane, cards.length));
+		for (const card of cards) {
+			if (lines.length >= SCREEN_ROWS) break;
+			lines.push(screenRow(card));
+			drawn += 1;
+		}
+	}
+	const left = shown.length - drawn;
+	if (left > 0) {
+		// The row that reached the budget makes way for the count, so the body keeps its height:
+		// a fold that grows the screen is a budget that does not hold.
+		lines.pop();
+		lines.push(`… ${plural(left + 1, "card")} more — /board open draws the whole board`);
+	}
+	lines.push(...screenNotes(notes));
 	return lines.join("\n");
 }
 

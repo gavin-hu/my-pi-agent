@@ -70,9 +70,9 @@ describe("the team first", () => {
 		// Who can take work, who may, who the board names, who has stopped — the order a reader scans.
 		expect(lines.slice(0, 4)).toEqual([
 			"billing-lead — idle",
-			"ops-helper — idle · quiet",
+			"ops-helper — idle · quiet 20m",
 			"nobody-home — #2 plan · not on the bus",
-			"billing-core — #1 execute · gone",
+			"billing-core — #1 execute · gone 1m",
 		]);
 	});
 
@@ -82,13 +82,13 @@ describe("the team first", () => {
 		// A quiet record that is disarmed is not flagged: the flag marks a live peer whose mail waits for
 		// its next turn, and a session that has gone quiet is already the louder fact about it.
 		const quiet = [{ ...disarmed("ops-helper"), lastSeen: NOW - 20 * 60_000 }];
-		expect(roundText([], NOW, quiet).split("\n")[1]).toBe("ops-helper — idle · quiet");
+		expect(roundText([], NOW, quiet).split("\n")[1]).toBe("ops-helper — idle · quiet 20m");
 	});
 
 	test("names a member from the name its record carries, and leaves an owner holding nothing out", () => {
 		const cards = [card("2", { lane: "plan", owner: { label: "nobody-home" } })];
 		const lines = roundText(cards, NOW, [wearing("profile-7", "billing-core", NOW - 20 * 60_000)]).split("\n");
-		expect(lines).toContain("billing-core — idle · quiet");
+		expect(lines).toContain("billing-core — idle · quiet 20m");
 		// An owner the bus has no record of who holds no card is history, not a member: nothing says it is
 		// a session, and `formatDecisions` counts what it finished.
 		expect(lines.some((line) => line.startsWith("profile-7"))).toBe(false);
@@ -105,7 +105,7 @@ describe("the decisions after it", () => {
 		const lines = roundText(cards, NOW, [dead("billing-core")]).split("\n");
 		// The instruction comes before nothing else: who died is the fact a lead acts on.
 		expect(lines).toContain("card release #1, #2 from billing-core — billing-core is not running");
-		expect(lines).toContain("billing-core — #1 execute +1 · gone");
+		expect(lines).toContain("billing-core — #1 execute +1 · gone 1m");
 	});
 
 	test("prints the people, then one line per queue, and no headline above them", () => {
@@ -120,11 +120,24 @@ describe("the decisions after it", () => {
 		// spot-check its presentation asked for is owed, and it is one a keyboard can give now (#1274).
 		expect(lines).toEqual([
 			"billing-core — #4 execute",
+			"",
 			"unassigned (1): #3",
 			"unplanned (1): #2",
 			"unreviewed (1): #4",
 			"requested (1): #4",
 		]);
+	});
+
+	test("separates the people from the queues with one blank row", () => {
+		const lines = roundText([card("2", { lane: "plan" })], NOW, [mate("billing-core", NOW)]).split("\n");
+		// One row of the cap is spent on the break: a member's row and a queue's heading are the same
+		// shape of line, so without it the reader has to work out where the team stops.
+		expect(lines).toEqual(["billing-core — idle", "", "unplanned (1): #2"]);
+	});
+
+	test("spends no break when there is no queue to separate", () => {
+		const lines = roundText([], NOW, [mate("billing-core", NOW)]).split("\n");
+		expect(lines).toEqual(["no cards on the board", "billing-core — idle"]);
 	});
 
 	test("bounds a board shaped like this repository's: one line a queue, eight refs and a count", () => {
