@@ -217,12 +217,12 @@ interface Subject {
  */
 const NO_CARD: Subject = {
 	state: "no card of yours is open",
-	route: "`card take <id>` then `card move <id> lane: execute` opens the work.",
+	route: "`card take <id>` then `card advance <id>` opens the work.",
 	exit: "Or `/team leave` to work without the round.",
 };
 
 /** The door a batch names, since there is no single card to move. */
-const MOVE_ASKS = "Move the one you are working with `card move <id> lane: execute`";
+const ADVANCE_ASKS = "Advance the one you are working with `card advance <id>`";
 
 /** The other half of that door: one whose contract nobody approved is not movable yet. */
 const NEEDS_CONTRACT = "a card nobody approved needs `contract` first";
@@ -242,7 +242,7 @@ function subjectOf(cards: readonly Card[]): Subject {
 	const approved = cards.every((card) => card.contract?.approved !== undefined);
 	return {
 		state: laneClause(cards),
-		route: approved ? `${MOVE_ASKS}.` : `${MOVE_ASKS}; ${NEEDS_CONTRACT}.`,
+		route: approved ? `${ADVANCE_ASKS}.` : `${ADVANCE_ASKS}; ${NEEDS_CONTRACT}.`,
 		exit: RELEASE_ASKS,
 	};
 }
@@ -265,7 +265,7 @@ function listed(parts: readonly string[]): string {
 /** What still stands between the card and execute, as the one clause that ends the refusal. */
 function routeSentence(card: Card): string {
 	if (card.contract?.approved === undefined) return `${capitalized(laneFacts(card.lane).route)} Approval clears it.`;
-	return `\`card move ${card.id} lane: execute\` clears it.`;
+	return `\`card advance ${card.id}\` clears it.`;
 }
 
 /** The escape hatch: a session that is not doing this card's work releases it and writes. */
