@@ -2,7 +2,7 @@
  * The folded `plan` tool's own surface: one registration, one action field, and
  * the refusals each verb makes on its own terms.
  *
- * The verbs' behaviour is proved in `tools.test.ts` against a real plan store;
+ * The verbs' behaviour is proved in `tools/` beside this file, against a real plan store;
  * this suite is the schema, the annotations, and the boundary checks a wrong
  * `action` or a missing field runs into, and it needs no plan file at all.
  */
