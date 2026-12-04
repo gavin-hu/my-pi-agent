@@ -265,12 +265,17 @@ ${DECISION_WHY_CSS}
 .board-team__skeleton{height:4.5rem;border-radius:var(--radius-md);background:var(--raised)}
 
 /* PEOPLE — one card per session: who it is, what it holds, and what it owes. The paper is the
-   session's state, so a column of people reads before a word is: the quiet plane for a free
-   session, the accent for one mid-turn, the refusal for one that is gone. */
+   session's presence, so a column of people reads before a word is: the quiet plane for a session
+   that is here, the refusal for one that is gone. A turn is a mark on the leading edge and never the
+   paper: a busier session is not a worse one, and the accent wash a turn would take is the colour
+   the monogram is already measured against — tone on tone, a mark with no ground to sit on. */
 .board-team__agents{display:flex;flex-direction:column;gap:var(--space-2);margin:0;padding:0;list-style:none}
 .board-agent{--paper:var(--raised);display:grid;grid-template-columns:auto minmax(0,1fr);align-items:start;border:0;border-radius:var(--radius-md);padding:var(--team-pad);background:var(--paper)}
-.board-agent[data-state="working"]{--paper:var(--accent-soft)}
 .board-agent[data-state="gone"]{--paper:var(--danger-soft)}
+/* The turn, as a mark rather than a ground. Its own attribute, because data-state carries presence
+   and is never working: the rule this replaces selected a value no fragment could write, so it
+   painted nothing while its comment promised an accent paper. */
+.board-agent[data-working="1"]{box-shadow:inset 2px 0 0 var(--accent)}
 .board-agent[data-state="quiet"] .board-agent__name{color:var(--muted)}
 .board-agent[data-lead="1"] .board-agent__monogram{background:var(--accent);color:var(--on-accent)}
 .board-agent__body{display:flex;flex-direction:column;gap:var(--space-2);min-width:0}
