@@ -3,9 +3,9 @@
  *
  * Past 600 lines a module is named in LONG_MODULES with the one responsibility that keeps it
  * whole and its own height, so staying oversized costs a stated reason and a height that only
- * falls. A module at exactly 600 is named in AT_THE_BAR instead, so a trim that lands on the bar
- * rather than under it is a reviewed decision rather than an accident. The suites have their own
- * bar, in `suite-sizes.test.ts`.
+ * falls. The bar is a ceiling and not a shelf: 600 asks nothing, so no trim has to stop at 599 to
+ * stay clear of a row, and the boundary is proved on a fixture here rather than by whatever the
+ * tree happens to hold. The suites have their own bar, in `suite-sizes.test.ts`.
  */
 
 import { existsSync } from "node:fs";
@@ -68,45 +68,22 @@ function modules(): ModuleSize[] {
 }
 
 /**
- * Modules at exactly the bar, each with the responsibility that keeps it whole.
+ * Modules over the bar that no entry names, in the words the bar uses.
  *
- * This is the only list in which sitting exactly at the bar is deliberate: past it a module needs
- * `LONG_MODULES`, and below it nobody asks. A module trimmed to 600 rather than under it is a
- * decision nobody wrote down, so one at the bar fails until it is named here, and an entry whose
- * module left the bar fails as stale. There is no height and no total to ratchet — the bar stays
- * where it is, and this records the choice.
+ * Pure over a scan so the boundary is exercised on a fixture: 600 asks nothing, 601 must be named.
  */
-const AT_THE_BAR: Record<string, string> = {
-	"extensions/bytefly/panel/tui.ts": "one frame around three sections, so the screen does not change shape",
-};
-
-/** Modules at exactly the bar that no entry names, which is how a trim lands unnoticed. */
-function atBarOffenders(scanned: readonly ModuleSize[], named: Readonly<Record<string, string>>): string[] {
+function overBar(scanned: readonly ModuleSize[], named: Readonly<Record<string, { lines: number }>>): string[] {
 	return scanned
-		.filter((module) => module.lines === MAX_MODULE_LINES && named[module.relative] === undefined)
+		.filter((module) => module.lines > MAX_MODULE_LINES && named[module.relative] === undefined)
 		.map(
 			(module) =>
-				`${module.relative}: ${module.lines} lines, exactly at the bar; split it, or name it in AT_THE_BAR and say what keeps it whole`,
+				`${module.relative}: ${module.lines} lines; split it, or name it in LONG_MODULES with the one responsibility`,
 		);
-}
-
-/** Entries whose module is gone, or no longer sits at exactly the bar. */
-function staleAtBar(named: Readonly<Record<string, string>>, scanned: readonly ModuleSize[]): string[] {
-	const heights = new Map(scanned.map((module) => [module.relative, module.lines]));
-	return Object.keys(named)
-		.filter((relative) => heights.get(relative) !== MAX_MODULE_LINES)
-		.map((relative) => `${relative}: not a module at exactly ${MAX_MODULE_LINES} lines; delete the entry`);
 }
 
 describe("module sizes", () => {
 	test("a module over the line bar states the responsibility that keeps it whole", () => {
-		const offenders = modules()
-			.filter((module) => module.lines > MAX_MODULE_LINES && LONG_MODULES[module.relative] === undefined)
-			.map(
-				(module) =>
-					`${module.relative}: ${module.lines} lines; split it, or name it in LONG_MODULES with the one responsibility`,
-			);
-		expect(offenders).toEqual([]);
+		expect(overBar(modules(), LONG_MODULES)).toEqual([]);
 	});
 
 	test("a named module keeps its own height, never headroom", () => {
@@ -135,17 +112,6 @@ describe("module sizes", () => {
 			LONG_MODULE_TOTAL,
 		);
 	});
-
-	test("a module at exactly the bar is named for review", () => {
-		expect(
-			atBarOffenders(modules(), AT_THE_BAR),
-			"a trim that lands exactly on the bar is a decision nobody wrote down",
-		).toEqual([]);
-	});
-
-	test("an AT_THE_BAR entry names a module still at the bar", () => {
-		expect(staleAtBar(AT_THE_BAR, modules())).toEqual([]);
-	});
 });
 
 /** A scan as a case hands one in, so the checks can be exercised on a fixture. */
@@ -153,24 +119,19 @@ function scanOf(heights: Record<string, number>): ModuleSize[] {
 	return Object.entries(heights).map(([relative, lines]) => ({ relative, lines }));
 }
 
-describe("the at-the-bar checks", () => {
-	test("fails a module at exactly the bar with no entry, and passes 599 and 601", () => {
-		// The tree names its three, so the wrong value is manufactured here: a case that has never
-		// failed is a case nobody knows holds.
-		expect(atBarOffenders(scanOf({ "extensions/a/at.ts": MAX_MODULE_LINES }), {})).toHaveLength(1);
-		expect(atBarOffenders(scanOf({ "extensions/a/under.ts": MAX_MODULE_LINES - 1 }), {})).toEqual([]);
-		expect(atBarOffenders(scanOf({ "extensions/a/over.ts": MAX_MODULE_LINES + 1 }), {})).toEqual([]);
+describe("the line bar's boundary", () => {
+	test("passes a module on the bar, which is the ceiling and not a shelf", () => {
+		// What holds the deleted shelf out: a module at exactly the bar is free, so no trim has a
+		// reason to stop one line under it to stay clear of a row.
+		expect(overBar(scanOf({ "extensions/a/at.ts": MAX_MODULE_LINES }), {})).toEqual([]);
 	});
 
-	test("passes a named module at the bar", () => {
-		const named = { "extensions/a/at.ts": "one responsibility, so it stays whole" };
-		expect(atBarOffenders(scanOf({ "extensions/a/at.ts": MAX_MODULE_LINES }), named)).toEqual([]);
+	test("fails a module past the bar that no entry names", () => {
+		expect(overBar(scanOf({ "extensions/a/over.ts": MAX_MODULE_LINES + 1 }), {})).toHaveLength(1);
 	});
 
-	test("fails an entry whose module left the bar, in either direction", () => {
-		const named = { "extensions/a/at.ts": "why" };
-		expect(staleAtBar(named, scanOf({ "extensions/a/at.ts": MAX_MODULE_LINES - 1 }))).toHaveLength(1);
-		expect(staleAtBar(named, scanOf({ "extensions/a/at.ts": MAX_MODULE_LINES + 1 }))).toHaveLength(1);
-		expect(staleAtBar(named, scanOf({}))).toHaveLength(1);
+	test("passes a module past the bar that an entry names at its own height", () => {
+		const named = { "extensions/a/over.ts": { lines: MAX_MODULE_LINES + 1, why: "one responsibility" } };
+		expect(overBar(scanOf({ "extensions/a/over.ts": MAX_MODULE_LINES + 1 }), named)).toEqual([]);
 	});
 });
