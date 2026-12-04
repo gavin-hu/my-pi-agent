@@ -101,11 +101,14 @@ export function signOfLane(card: Card): "approve" | "review" | undefined {
 	return undefined;
 }
 
-/** The presentation a card owes a sign for, while it is still the ask its lane is waiting on. */
+/** The presentation a card owes a sign for, while the lane it is in can still write one. */
 export function liveRequest(card: Card): SignRequest | undefined {
-	// A request lives on the contract, so a changed line or a re-pointed plan drops it by construction
-	// (`mergedContract` has no request), and a lane change clears it — presence is the whole rule.
-	return card.contract?.request;
+	// The ask belongs to the lane that can answer it (#1332): `signOfLane` is that lane's own rule, so a
+	// card in the pool, a park or the history carries no live request even though its record keeps one.
+	// That is what stops a released card advertising a keystroke the lane refuses, and what makes a
+	// parked card's ask go quiet until it resumes. The request itself is left to the write that ends it —
+	// a sign that answered it (`withoutRequest`), or a release that took the card out of its lane.
+	return signOfLane(card) === undefined ? undefined : card.contract?.request;
 }
 
 /**
