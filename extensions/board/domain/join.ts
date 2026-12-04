@@ -154,7 +154,7 @@ function stateOfHeld(row: RosterSession, known: TeamState | undefined): TeamStat
  */
 export async function joinTeam(session: JoinSession, team: Register, ctx: ExtensionContext): Promise<TeamState> {
 	const standing = session.team.last();
-	const answer = await rosterAnswer(session, ctx);
+	const answer = await membershipAt(session, ctx);
 	if (answer.kind === "member") {
 		// A record that answers for its own watch is one fact: armed-and-waking needs no request, and
 		// `armed: false` is the user's `listen: false`, which a team door never turns back on. A
@@ -199,11 +199,29 @@ export async function joinTeam(session: JoinSession, team: Register, ctx: Extens
  * cannot be read is no answer at all, so there the standing is the best word there is.
  */
 export async function teamStatus(session: JoinSession, ctx: ExtensionContext): Promise<TeamState | undefined> {
+	return (await teamAnswer(session, ctx)).state;
+}
+
+/** A team question's two halves: the four causes, and the standing a record that cannot state one keeps. */
+export interface TeamAnswer {
+	/** `lib/session/membership.ts`'s answer: what every refusal is worded from. */
+	answer: Membership;
+	/** The standing, when it is what the page's line prints. */
+	state?: TeamState;
+}
+
+/**
+ * What this session's team is now, in one read: the causes, and the standing behind them.
+ *
+ * `teamStatus` is this without the causes, and the `/board` clause asks for both — one roster read
+ * for the member's line and, when there is no member, the cause its sentence names.
+ */
+export async function teamAnswer(session: JoinSession, ctx: ExtensionContext): Promise<TeamAnswer> {
 	const standing = session.team.last();
-	const answer = await rosterAnswer(session, ctx);
-	if (answer.kind === "member") return stateOfHeld(answer.row, standing);
-	if (answer.kind === "unknown") return standing;
-	return standing !== undefined && "error" in standing ? standing : undefined;
+	const answer = await membershipAt(session, ctx);
+	if (answer.kind === "member") return { answer, state: stateOfHeld(answer.row, standing) };
+	if (answer.kind === "unknown") return { answer, ...(standing === undefined ? {} : { state: standing }) };
+	return { answer, ...(standing !== undefined && "error" in standing ? { state: standing } : {}) };
 }
 
 /** The one ask, so a thrown request is recorded like a refused one. */
@@ -224,7 +242,7 @@ async function ask(team: Register, ctx: ExtensionContext, input: RegisterInput):
  * id, and a roster that would not read. None of them is a member, and none of them throws.
  */
 export async function onTeam(session: JoinSession, ctx: ExtensionContext): Promise<boolean> {
-	return (await rosterAnswer(session, ctx)).kind === "member";
+	return (await membershipAt(session, ctx)).kind === "member";
 }
 
 /**
@@ -237,12 +255,30 @@ export async function onTeam(session: JoinSession, ctx: ExtensionContext): Promi
 export const JOIN_DOORS = "`/team join <label>`, or `/lead take` to hold the seat";
 
 /**
- * What a door says when the gate refuses: no record, nothing written, and where to go.
+ * What a door says when the gate refuses: the cause, nothing written, and where to go.
  *
- * One sentence for the four ways of not being on the team, because the guard cannot tell them
- * apart without spending a request, and a refusal that guessed would accuse the wrong thing.
+ * One clause per cause, because the four answers send a reader to three different acts: an unjoined
+ * pane joins, a pane whose record names a dead process joins again, and a second pane holding this
+ * transcript's id joins under an id of its own. The clause is the whole of this module's wording —
+ * each door keeps its own frame around it, since `hand` refuses for a different reason than a claim
+ * does and a seat for a third. `member` has no cause, so a caller that holds one answer never asks
+ * twice.
  */
-export const NOT_ON_TEAM = `Not on the team: the session bus has no live record of this session. Join with ${JOIN_DOORS}.`;
+export function causeOf(answer: Membership): string | undefined {
+	if (answer.kind === "member") return undefined;
+	if (answer.kind === "gone") return "this session's record names a process that has ended, so a join writes a new one";
+	if (answer.kind === "elsewhere")
+		return "another pane holds this transcript's id (a `/resume` in a second terminal), so a join takes an id of its own";
+	if (answer.kind === "unknown" && answer.why === "no-session-id")
+		return "the host reports no session id, so there is no record to look for";
+	if (answer.kind === "unknown") return "the roster could not be read, so the bus's store is the thing to check";
+	return "the session bus has no record of this session";
+}
+
+/** The refusal a gated door prints: the cause, and the two doors, in the order a reader acts on them. */
+export function notOnTeam(answer: Membership): string {
+	return `Not on the team: ${causeOf(answer)}. Join with ${JOIN_DOORS}.`;
+}
 
 /**
  * Put one name in the active set, or take it out, leaving every other name where it is.
@@ -310,6 +346,10 @@ export function createMemberTools(
 /**
  * What this session's roster says: `lib/session/membership.ts`'s answer, read once.
  *
+ * Exported because every not-on-team sentence is this answer's: `onTeam` spends it on a boolean, and
+ * a door that then refuses needs the four causes back, which is what `causeOf` words. One read for
+ * both questions is the point; a second roster read per refusal is what this replaces.
+ *
  * Two answers are not evidence against the standing, so both keep it rather than spend a
  * join on a guess: a host that reports no session id has no record to look for, and a
  * roster that cannot be read says nothing about the record it holds. Neither may throw —
@@ -318,7 +358,7 @@ export function createMemberTools(
  * The roster is read with this machine named (`ownRoster`), so a row another machine wrote is
  * `foreign` and its pid is never compared with this one's.
  */
-async function rosterAnswer(session: JoinSession, ctx: ExtensionContext): Promise<Membership> {
+export async function membershipAt(session: JoinSession, ctx: ExtensionContext): Promise<Membership> {
 	// Deferred for the reason `who()` is: a join is the call that needs the host's answer, not a start.
 	const { sessionIdOf } = await import("../../../lib/session/self.ts");
 	const id = sessionIdOf(ctx);

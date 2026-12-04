@@ -37,6 +37,8 @@
 
 import type { ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { messageOf } from "../../lib/core/errors.ts";
+import type { Membership } from "../../lib/session/membership.ts";
+import { causeOf } from "./domain/join.ts";
 import { type TeammateRow, wordFor } from "../../lib/team/teammate.ts";
 import { lastModeState } from "../../lib/host/mode-state.ts";
 import { GLYPHS, STATUS_KEYS } from "../../lib/tui/glyphs.ts";
@@ -69,8 +71,12 @@ import {
  * belongs to that surface, and one owner per cause is what keeps two doors from wording one fact two
  * ways.
  */
-export const NO_TEAM_REFUSAL =
-	"`/team join <label>` first: the seat is a role over a member, and a lead nobody can address is no lead.";
+export function noTeamRefusal(answer: Membership): string {
+	return `\`/team join <label>\` first: the seat is a role over a member, and ${causeOf(answer)}.`;
+}
+
+/** The roster that would not read, as the answer a seat's two guards refuse on. */
+const UNREADABLE: Membership = { kind: "unknown", why: "unreadable" };
 
 /**
  * The cause above the member: no bus at all, so no team to join — and a solo board that still serves.
@@ -108,13 +114,14 @@ export interface LeadDeps {
 	 */
 	notify(ctx: ExtensionContext, to: string, text: string): Promise<string | undefined>;
 	/**
-	 * Whether this session is on the board's team.
+	 * What the roster answers about this session, causes and all.
 	 *
 	 * The seat is a role over a member (#1133), so this is the one question `acquire` and `reconcile`
-	 * ask before seating anybody. It is membership's fact, and membership is also what offers the
-	 * coordination tools (`join.ts`) — never the seat, which removes nothing.
+	 * ask before seating anybody, and the same answer words the refusal: a boolean here would throw
+	 * away the four causes the sentence below names. Membership is also what offers the coordination
+	 * tools (`join.ts`) — never the seat, which removes nothing.
 	 */
-	onTeam(ctx: ExtensionContext): Promise<boolean>;
+	membership(ctx: ExtensionContext): Promise<Membership>;
 	/** The session's clock, so a suite owns the lease's term. */
 	now(): number;
 }
@@ -264,9 +271,10 @@ export function createLeadRuntime(deps: LeadDeps): LeadRuntime {
 			}
 			// The seat is a role over a member, and the membership is its own door (#1133): `/lead` takes no
 			// roster in and gives none back, so a session on no team is refused here rather than joined
-			// behind its back.
-			if (!(await deps.onTeam(ctx).catch(() => false))) {
-				return { kind: "refused", text: `seat: not taken — ${NO_TEAM_REFUSAL}` };
+			// behind its back. The cause is the answer's, so a `gone` record is not told it never joined.
+			const roster = await deps.membership(ctx).catch(() => UNREADABLE);
+			if (roster.kind !== "member") {
+				return { kind: "refused", text: `seat: not taken — ${noTeamRefusal(roster)}` };
 			}
 			// The record first, the chip after it: a take that is refused must not leave a session drawn
 			// as the seat.
@@ -340,8 +348,9 @@ export function createLeadRuntime(deps: LeadDeps): LeadRuntime {
 			// A lead nobody can address is not a lead (#1067), and the record is now the session's own
 			// business: a lease whose holder has left the team stands down here rather than holding an
 			// office nobody can mail (#1133).
-			if (next && !(await deps.onTeam(ctx).catch(() => false))) {
-				aside = `this session is on no team, and the seat is a role over one — ${NO_TEAM_REFUSAL}`;
+			const roster = await deps.membership(ctx).catch(() => UNREADABLE);
+			if (next && roster.kind !== "member") {
+				aside = `this session is on no team, and the seat is a role over one — ${noTeamRefusal(roster)}`;
 				next = false;
 			}
 			setSeat(next, ctx);

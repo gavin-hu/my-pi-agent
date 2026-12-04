@@ -96,8 +96,9 @@ export async function runCard(input: CardInput): Promise<CallResult> {
 				// A card's owner is a name peers resolve, so a take belongs to a session the bus holds. With
 				// no bus loaded there is no team to be on, so the solo board takes as it always has.
 				if (busLoaded(call.pi)) {
-					const { NOT_ON_TEAM, onTeam } = await import("./join.ts");
-					if (!(await onTeam(call.runtime, call.ctx))) return refusal(call.action, call.me, NOT_ON_TEAM);
+					const { membershipAt, notOnTeam } = await import("./join.ts");
+					const answer = await membershipAt(call.runtime, call.ctx);
+					if (answer.kind !== "member") return refusal(call.action, call.me, notOnTeam(answer));
 				}
 				return await call.write({ kind: "claim" }, { next: CLAIM_NEXT });
 			}

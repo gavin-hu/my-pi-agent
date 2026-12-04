@@ -68,9 +68,12 @@ export async function handCard(call: HandCall): Promise<CallResult> {
 		return refusal("hand", me, `${cardRef(id)} cannot be offered to yourself: \`take\` is that act.`, card);
 	}
 	// The gate, and the first thing a verb that reaches another session asks: a card's offer is a name
-	// peers resolve, and an offer from a session on no team reaches one a peer cannot answer.
+	// peers resolve, and an offer from a session on no team reaches one a peer cannot answer. The cause
+	// is the membership's, so a `gone` record is not refused in the words of an unjoined pane.
 	const gate = await import("./join.ts");
-	if (!(await gate.onTeam(call.runtime, call.ctx))) return refusal("hand", me, noTeamLine(), card);
+	const answer = await gate.membershipAt(call.runtime, call.ctx);
+	const cause = gate.causeOf(answer);
+	if (cause !== undefined) return refusal("hand", me, noTeamLine(cause), card);
 	try {
 		if (to === "*") return await offer(call, card, deliver, note, labelled);
 		// Who `to` names, asked once: an id the caller typed is resolved to its peer rather than compared
