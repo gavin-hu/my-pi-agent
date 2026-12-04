@@ -8,7 +8,7 @@
  */
 
 import { afterAll, describe, expect, test } from "bun:test";
-import { writeFileSync } from "node:fs";
+import { existsSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { execP, makeRepo } from "../../test/helpers/git.ts";
 import { runSlowSuites } from "../../test/helpers/slow-suite.ts";
@@ -92,6 +92,40 @@ describe.skipIf(!runSlowSuites)("the branch an exit may delete", () => {
 		expect(text).toContain("Deleted branch worktree-landed");
 		expect(text).toContain("Handoff: worktree-landed is merged into main — nothing to merge.");
 		expect((await execP("git", ["branch"], { cwd: repo })).stdout).not.toContain("worktree-landed");
+	});
+
+	test("keeps a worktree holding uncommitted files instead of discarding them", async () => {
+		const repo = temps.track(await makeRepo("pi-wt-exit-dirty-"));
+		const harness = await bootWorktree(repo);
+		await harness.action("enter", { name: "dirty" });
+		const dir = managedPath(repo, "dirty");
+		writeFileSync(join(dir, "work.txt"), "x");
+
+		const result = await harness.action("exit", { remove: true });
+		const text = result.content[0].text;
+
+		// `remove` says "take it away if nothing is lost". The file exists nowhere else, and one
+		// tool call is not a person agreeing to lose it, so the tree and the file both stay.
+		expect(text).toContain("Kept worktree");
+		expect(text).toContain("it has 1 uncommitted file(s), which removal would discard");
+		expect(existsSync(dir)).toBe(true);
+		expect(existsSync(join(dir, "work.txt"))).toBe(true);
+	});
+
+	test("removes a dirty worktree when force says to, and names what it discarded", async () => {
+		const repo = temps.track(await makeRepo("pi-wt-exit-force-"));
+		const harness = await bootWorktree(repo);
+		await harness.action("enter", { name: "forced" });
+		const dir = managedPath(repo, "forced");
+		writeFileSync(join(dir, "work.txt"), "x");
+
+		const result = await harness.action("exit", { remove: true, force: true });
+		const text = result.content[0].text;
+
+		expect(text).toContain("Removed worktree");
+		expect(text).toContain("discarding 1 uncommitted file(s)");
+		expect(text).toContain("Kept branch worktree-forced");
+		expect(existsSync(dir)).toBe(false);
 	});
 
 	test("reports an uncountable range as unknown rather than zero", async () => {

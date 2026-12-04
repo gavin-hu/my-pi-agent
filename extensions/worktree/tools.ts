@@ -70,8 +70,19 @@ const WorktreeParams = Type.Object({
 			description: "`enter`: absolute or repo-relative path of an existing worktree to enter instead of creating one.",
 		}),
 	),
-	remove: Type.Optional(Type.Boolean({ description: "`exit`: force removal (or keep when false) without prompting." })),
+	remove: Type.Optional(
+		Type.Boolean({
+			description:
+				"`exit`: remove the worktree when nothing would be lost. It keeps a worktree holding uncommitted files unless `force` is also passed.",
+		}),
+	),
 	keepBranch: Type.Optional(Type.Boolean({ description: "`exit`: keep the worktree branch when removing." })),
+	force: Type.Optional(
+		Type.Boolean({
+			description:
+				"`exit`: remove the worktree even though it holds uncommitted work, which is discarded with it. The branch is kept.",
+		}),
+	),
 });
 
 /** The fields one action reads, so a test or a caller can name them without the whole schema. */
@@ -81,6 +92,7 @@ export type WorktreeArgs = {
 	path?: string;
 	remove?: boolean;
 	keepBranch?: boolean;
+	force?: boolean;
 };
 
 /**
@@ -136,7 +148,7 @@ export function worktreeSubject(args: Partial<WorktreeArgs>): string {
 		case "enter":
 			return `enter ${args.name ?? args.path ?? ""}`.trimEnd();
 		case "exit":
-			return args.remove === true ? "exit (remove)" : "exit";
+			return args.force === true ? "exit (discard)" : args.remove === true ? "exit (remove)" : "exit";
 		case "prune":
 			return "prune";
 		default:
@@ -263,7 +275,11 @@ export function registerTools(pi: ExtensionAPI): void {
 				}
 				case "exit": {
 					try {
-						const result = await exitWorktree(pi, ctx, { remove: params.remove, keepBranch: params.keepBranch });
+						const result = await exitWorktree(pi, ctx, {
+						remove: params.remove,
+						keepBranch: params.keepBranch,
+						force: params.force,
+					});
 						ctx.ui.notify(exitedWorktree(result.state), "info");
 						return {
 							content: [{ type: "text", text: result.output }],
