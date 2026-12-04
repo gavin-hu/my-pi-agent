@@ -28,10 +28,10 @@ function notify(ctx: ExtensionCommandContext, message: string, kind: "info" | "w
 }
 
 /** `/memory` subcommands and the scope argument accepted by `edit`/`clear`. */
-const MEMORY_SUBCOMMANDS = ["list", "path", "reload", "doctor", "edit", "prune", "clear"];
+const MEMORY_SUBCOMMANDS = ["list", "path", "reload", "edit", "prune", "clear"];
 
 /** Usage line shared by the command description and the unknown-subcommand warning. */
-const MEMORY_USAGE = "/memory [list | path | reload | doctor | edit [project|global] | prune | clear [project|global]]";
+const MEMORY_USAGE = "/memory [list | path | reload | edit [project|global] | prune | clear [project|global]]";
 
 /** Subcommand on the first token, scope on the second for `edit`/`clear`. */
 function completeMemoryArg(prefix: string): Array<{ value: string; label: string }> | null {
@@ -132,31 +132,6 @@ export function registerCommands(pi: ExtensionAPI, runtime: MemoryRuntime): void
 						result.changed.length > 0
 							? `Reloaded ${result.changed.map(scopeLabel).join(", ")} memory.`
 							: "Memory is already up to date.",
-					);
-					return;
-				}
-				case "doctor": {
-					// Read-only: the report names what to fix, and `m` in the picker merges a pair.
-					const { formatHealth, memoryHealth } = await import("./doctor.ts");
-					const paths = runtime.paths();
-					if (!paths) {
-						notify(ctx, "Memory is not initialized yet.");
-						return;
-					}
-					notify(
-						ctx,
-						formatHealth(
-							memoryHealth({
-								entries: runtime.entries(),
-								sizes: runtime.sizes(),
-								paths,
-								trusted: runtime.trusted(),
-								config: runtime.config(),
-								problems: runtime.problems(),
-								now: runtime.now(),
-								stamp: runtime.stampLabel(),
-							}),
-						),
 					);
 					return;
 				}

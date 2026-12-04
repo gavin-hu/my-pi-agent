@@ -92,13 +92,6 @@ export interface MemoryRuntime {
 	trusted(): boolean;
 	/** Copies of the current notes, refreshed from disk first, safe to hold. */
 	entries(): MemoryEntries;
-	/**
-	 * The notes a write through the tool could not have produced, per store: over the
-	 * per-note character cap, each with the line it sits on and its length.
-	 */
-	problems(): Record<MemoryScope, NoteProblem[]>;
-	/** The label this pane's writes carry, or `undefined` when it mints no trailer at all. */
-	stampLabel(): string | undefined;
 	/** The clock this session reads, so a report's age and a note's expiry agree with a test. */
 	now(): number;
 	/** Re-read any store whose file changed on disk; never throws. */
@@ -122,8 +115,6 @@ export interface MemoryRuntime {
 	/** Notes in both stores whose `expires` has passed: what `/memory prune` removes. */
 	expired(): ExpiredNote[];
 	clear(scope: MemoryScope): Promise<boolean>;
-	/** File size of each store in bytes; `undefined` when it was not read. */
-	sizes(): Record<MemoryScope, number | undefined>;
 	/** Merge two notes in `scope` into one, in a single write. */
 	merge(scope: MemoryScope, first: string, second: string, merged: string): Promise<MemoryNote | undefined>;
 	/**
@@ -363,14 +354,6 @@ export function createMemoryRuntime(pi: Pick<ExtensionAPI, "exec">, options: Mem
 		},
 		config: () => config,
 		paths: () => paths,
-		sizes: () => {
-			// A store we may not read reports no size, the same way `refresh` refuses
-			// to cache a stamp for it.
-			return {
-				project: trusted ? stampOf("project")?.size : undefined,
-				global: stampOf("global")?.size,
-			};
-		},
 		trusted: () => trusted,
 		now,
 		entries: () => {
@@ -382,8 +365,6 @@ export function createMemoryRuntime(pi: Pick<ExtensionAPI, "exec">, options: Mem
 				global: entries.global.map((note) => ({ ...note })),
 			};
 		},
-		problems: () => ({ project: [...problems.project], global: [...problems.global] }),
-		stampLabel: () => actorLabel,
 		refresh,
 		changedBeliefs: () => {
 			refresh();
@@ -496,9 +477,9 @@ export function createMemoryRuntime(pi: Pick<ExtensionAPI, "exec">, options: Mem
 				throw new Error(`No ${scopeLabel(from)} memory note matches "${entry}".`);
 			}
 			// Target first: the one failure possible across two files then leaves the note
-			// in both scopes, where `/memory doctor` reports it and `m` merges it, instead of
-			// deleting the only copy. The record keeps its key, so the target supersedes the
-			// belief it already held and says which value it replaced.
+			// in both scopes, where `m` in the picker merges it, instead of deleting the only
+			// copy. The record keeps its key, so the target supersedes the belief it already
+			// held and says which value it replaced.
 			const added = await this.add(to, {
 				text: note.text,
 				...(note.key === undefined ? {} : { key: note.key }),
