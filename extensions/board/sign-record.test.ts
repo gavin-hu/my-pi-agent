@@ -11,6 +11,8 @@
  */
 
 import { afterAll, describe, expect, test } from "bun:test";
+import { readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
 import type { BoardStore } from "./domain/door.ts";
 import { seatedHarness } from "../../test/helpers/board.ts";
 import { bench, claimedWithContract, flushFixture, PEER, type Sent, signBus } from "../../test/helpers/board-signs.ts";
@@ -137,5 +139,53 @@ describe("the tool's sign", () => {
 		expect(refused.isError).toBe(true);
 		expect(resultText(refused)).toContain("the pen is the seat's on this board");
 		expect(sent).toEqual([]);
+	});
+});
+
+/**
+ * The waiver, through the door that writes it: a card closed with no spot-check.
+ *
+ * `board.waiver` is the person's grant and the card's record is the lead's decision, so a case needs
+ * both: the file states the word, and a seated session spends it with a reason. The presented run is
+ * what the waiver leaves standing, which is why the person can still look afterwards.
+ */
+describe("a card a board lets the pen waive", () => {
+	/** State the grant in the bench's own project file, the way a repository would. */
+	function grantWaiver(cwd: string): void {
+		const path = join(cwd, ".pi", "bytefly.json");
+		const stated = JSON.parse(readFileSync(path, "utf8").toString()) as Record<string, unknown>;
+		const board = { ...(stated.board as Record<string, unknown>), waiver: "lead" };
+		writeFileSync(path, JSON.stringify({ ...stated, board }));
+	}
+
+	test("the seat closes a presented execution with a reason, and the ask is left standing", async () => {
+		const who = bench();
+		await claimedWithContract(who);
+		await seatedHarness(who.lead.board);
+		grantWaiver(who.lead.board.cwd);
+		await who.peer.callCard({ action: "present", id: "1" });
+		await who.lead.callCard({ action: "sign", id: "1" });
+		expect((await who.peer.callCard({ action: "present", id: "1" })).isError).toBeFalsy();
+		const waived = await who.lead.callCard({ action: "sign", id: "1", override: "the merge is the proof" });
+		expect(waived.isError).toBeFalsy();
+		expect(waived.details.card?.review).toMatchObject({
+			byInstruction: "the merge is the proof",
+			authority: "lead",
+		});
+		// No run rides a waiver, and the ask survives it: the person's look can still answer.
+		expect(waived.details.card?.review?.verified).toBeUndefined();
+		expect(waived.details.card?.contract?.request).toBeDefined();
+	});
+
+	test("refuses the same call where the file grants nothing", async () => {
+		const who = bench();
+		await claimedWithContract(who);
+		await seatedHarness(who.lead.board);
+		await who.peer.callCard({ action: "present", id: "1" });
+		await who.lead.callCard({ action: "sign", id: "1" });
+		await who.peer.callCard({ action: "present", id: "1" });
+		const refused = await who.lead.callCard({ action: "sign", id: "1", override: "the merge is the proof" });
+		expect(refused.isError).toBe(true);
+		expect(resultText(refused)).toContain("`board.waiver`");
 	});
 });

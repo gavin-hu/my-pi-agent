@@ -12,19 +12,30 @@ import {
 	accepted,
 	applyOp,
 	boardOf,
+	CONFIG,
 	CORE,
 	doneOf,
 	executing,
+	finished,
+	LEAD,
 	NOW,
 	PERSON,
+	presentedApproval,
+	presentedReview,
+	refusal,
+	stepOf,
 	VERIFY,
+	verifying,
+	written,
 } from "../../../test/helpers/fixtures/board-rules.ts";
+import type { BoardConfig } from "./config.ts";
 import { type Card } from "../../../lib/board/card.ts";
 import {
 	failedSpotCheck,
 	holderRefusal,
 	missingSign,
 	penRefusal,
+	spotCheckRefusal,
 	staleSpotCheck,
 	unverifiedSpotCheck,
 } from "./lead.ts";
@@ -261,5 +272,73 @@ describe("the stamp a repeat makes", () => {
 		expect(said.card.review).toEqual(signed.review);
 		expect(said.card.notes.at(-1)?.text).toBe("one more look");
 		expect(accepted(applyOp(said.card, doneOf(said.card), CORE, NOW + 3, boardOf(said.card))).card.lane).toBe("done");
+	});
+});
+
+describe("a waived spot-check", () => {
+	/** A board whose file grants the pen the waiver; the fixtures' own board grants nothing. */
+	const WAIVING: BoardConfig = { ...CONFIG, waiver: "lead" };
+	const RUN = { cmd: VERIFY, exit: 0, at: NOW };
+	/** A card executing with its run presented, which is what a waiver answers. */
+	const asked = () => presentedReview(verifying(), RUN);
+	const waive = (from = asked(), actor = LEAD, config: BoardConfig = WAIVING) =>
+		stepOf(from, { kind: "review", override: "the merge is the proof" }, actor, config);
+
+	test("closes an executing card with a reason, and says which office answered", () => {
+		const card = waive();
+		expect(card.review).toMatchObject({ byInstruction: "the merge is the proof", authority: "lead" });
+		// No run rides a waiver: the merge proof is what vouches for a tree nobody looked at.
+		expect(card.review?.verified).toBeUndefined();
+		expect(spotCheckRefusal(card)).toBeUndefined();
+		// The ask survives the excuse, which is what lets the person's look replace it below.
+		expect(card.contract?.request?.verified).toEqual(RUN);
+	});
+
+	test("stops speaking when the promise changes, and tells the pen to waive it again", () => {
+		const card = waive();
+		const contract = card.contract;
+		if (contract === undefined) throw new Error("the fixture's executing card carries a contract");
+		const changed: Card = { ...card, contract: { ...contract, goal: "a different promise" } };
+		expect(spotCheckRefusal(changed)).toContain("changed since it was waived");
+		expect(spotCheckRefusal(changed)).toContain("waive it again");
+	});
+
+	test("needs the grant, and needs an execution to close", () => {
+		expect(
+			refusal(applyOp(asked(), { kind: "review", override: "why" }, LEAD, NOW, boardOf(asked()), CONFIG)),
+		).toContain("`board.waiver`");
+		// A plan card has no execution, so there is nothing to excuse: the lane answers before the grant.
+		const planning = presentedApproval(written());
+		expect(refusal(applyOp(planning, { kind: "review", override: "why" }, LEAD, NOW, boardOf(planning), WAIVING))).toBe(
+			"#4 is in plan; a waiver closes an execution, and this card has none.",
+		);
+		// An execution nobody presented has no run to waive: the grant is not a licence to close work no
+		// command touched, which #1274 made visible as a state and this keeps as a refusal.
+		expect(
+			refusal(applyOp(verifying(), { kind: "review", override: "why" }, LEAD, NOW, boardOf(verifying()), WAIVING)),
+		).toContain("has nothing presented");
+	});
+
+	test("a person's real review replaces it, and the record stops being an instruction", () => {
+		const waived = waive();
+		const looked = stepOf(waived, { kind: "review" }, PERSON);
+		expect(looked.review).toMatchObject({ person: true, authority: "person" });
+		expect(looked.review?.byInstruction).toBeUndefined();
+		// The run it answers is the presentation's, still standing after the waiver.
+		expect(looked.review?.verified).toEqual(RUN);
+	});
+
+	test("opens a finished card to a look it was closed without", () => {
+		// The lane rule: a done card is history, unless its only record is a waiver — then a look beats
+		// an excuse, and the refusal it does get is about the run, not about the lane.
+		const done = finished();
+		const record = done.review;
+		if (record === undefined) throw new Error("the fixture's finished card carries a sign");
+		const waived: Card = {
+			...done,
+			review: { ...record, byInstruction: "closed on my word", by: LEAD.label, person: undefined, authority: "lead" },
+		};
+		const answer = refusal(applyOp(waived, { kind: "review" }, PERSON, NOW, boardOf(waived)));
+		expect(answer).not.toContain("is done");
 	});
 });
