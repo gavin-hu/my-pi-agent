@@ -592,6 +592,7 @@ test/
   skill-docs.test.ts       # docs/skills/: one page per packaged skill, the template's order, the 120-line cap, the index, and how the skill starts
   refactor-skill.test.ts   # the `refactor` skill's inventory script: measures, graph, churn, budget
   shared-helpers.test.ts   # no re-declared lib or test/helpers export, and no body two files share
+  shared-home.test.ts      # a lib/ module's home, derived from the entries, scripts and suites that reach it
   prompt-budget.test.ts    # injected-context size ceilings
   theme.test.ts            # themes/*.json contract, incl. WCAG AA per semantic role
   config-docs.test.ts      # the configuration reference against the loaders
