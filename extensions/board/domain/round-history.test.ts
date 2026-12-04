@@ -69,15 +69,40 @@ describe("the queues", () => {
 		expect(formatDecisions(round)).toBe("untold (2): #1 plan, #2 execute");
 	});
 
-	test("end in one count past the budget, and a blocked card keeps the note that explains it", () => {
+	test("end in one count past the budget, and a blocked card names the block it waits on", () => {
 		const pool = Array.from({ length: 10 }, (_, index) => card(String(index + 1)));
 		const blocked = card("11", {
 			lane: "blocked",
 			owner: { label: "billing-core" },
+			waiting: { why: "gateway", by: "billing-core", at: NOW },
 			notes: [{ by: "x", at: NOW, text: "gateway" }],
 		});
 		const lines = formatDecisions(buildRound([...pool, blocked], NOW), SCREEN_REFS).split("\n");
 		expect(lines[0]).toBe("unassigned (10): #1, #2, #3, #4, #5, #6, #7, #8 +2 more");
-		expect(lines[1]).toBe("blocked (1): #11 — gateway");
+		expect(lines[1]).toBe("blocked (1): #11 — held by billing-core (a session): gateway");
+	});
+
+	test("print a blocked card's record, never its note", () => {
+		// The failure the rule exists for (#1327): one blocked card's 3,000-character note landed
+		// verbatim in a seven-line round. The record bounds the sentence and a screen bounds it again,
+		// while the read prints the record whole and still reads no history.
+		const note = "prose about the fixture ".repeat(140);
+		const why = "the gateway owner has not answered the retry question, and the fixture cannot be pinned until they do";
+		const blocked = card("11", {
+			lane: "blocked",
+			owner: { label: "gavin", id: "s-gavin" },
+			waiting: { why, by: "gavin", at: NOW, person: true },
+			notes: [{ by: "gavin", at: NOW, text: note }],
+		});
+		const round = buildRound([blocked], NOW);
+		const [screen] = formatDecisions(round, SCREEN_REFS).split("\n");
+		const held = "blocked (1): #11 — held by gavin (a person): ";
+		expect(screen?.startsWith(held)).toBe(true);
+		expect(screen?.endsWith("…")).toBe(true);
+		expect(screen?.length).toBeLessThan(held.length + 60);
+		expect(screen).not.toContain(note);
+		const read = formatDecisions(round).split("\n")[0];
+		expect(read).toBe(held + why);
+		expect(read).not.toContain(note);
 	});
 });

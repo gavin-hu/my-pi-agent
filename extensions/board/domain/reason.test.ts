@@ -12,6 +12,7 @@ import { boardCard as cardFixture } from "../../../test/helpers/fixtures/board.t
 import { type Card } from "../../../lib/board/card.ts";
 import { promiseEvidence, speaks } from "../../../lib/board/sign.ts";
 import { REASON_FOR_JS, REASON_KINDS, reasonFor } from "./reason.ts";
+import { heldSentence } from "./round-text.ts";
 
 const NOW = 1_000_000;
 /** The clock a caller supplies: the page passes its own, the transcript the snapshot's. */
@@ -57,23 +58,30 @@ describe("reasonFor", () => {
 		});
 	});
 
-	test("a parked card says what it waits on, and never invents one", () => {
+	test("a blocked card names the holder of the block, and whether a person's hand is on it", () => {
 		expect(
 			reasonFor(card({ lane: "blocked", owner, waiting: { why: "legal signs", by: "billing-core", at: NOW } }), ago),
 		).toEqual({
 			kind: "blocked",
-			text: "legal signs",
+			text: "held by billing-core (a session): legal signs",
 		});
+		// The brake reads in the sentence: a person's hold is the one park a session may not lift, and
+		// a reader who cannot tell the two apart reaches for a verb that will refuse them.
+		expect(
+			reasonFor(
+				card({ lane: "blocked", owner, waiting: { why: "legal signs", by: "gavin", at: NOW, person: true } }),
+				ago,
+			),
+		).toEqual({ kind: "blocked", text: "held by gavin (a person): legal signs" });
 		expect(reasonFor(card({ lane: "blocked", owner }), ago)?.text).toBe("blocked, with nothing recorded");
 	});
 
-	test("a blocked card with no block record names the note its sentence came from", () => {
-		// The branch had no case, which is how the block's label came to speak for prose nobody
-		// recorded as a block. The sentence says where it came from; the kind stays blocked, so the
-		// face keeps the one visible line the lane needs.
+	test("a blocked card with no block record prints no note", () => {
+		// The sentence is the card's block, not its history (#1327): a note is any length at all, and
+		// this line is one row on a page. A card whose record lost its block says exactly that.
 		expect(
 			reasonFor(card({ lane: "blocked", owner, notes: [{ by: "x", at: 1, text: "updated the fixture" }] }), ago),
-		).toEqual({ kind: "blocked", text: "blocked — last note: updated the fixture" });
+		).toEqual({ kind: "blocked", text: "blocked, with nothing recorded" });
 	});
 
 	test("a plan card names the missing contract line, then the approval it needs", () => {
@@ -189,9 +197,9 @@ describe("REASON_FOR_JS", () => {
 	});
 
 	test("answers what the module answers, with no imports to reach for", () => {
-		// The two helpers the execute lane asks are passed in as the page holds them: a var in the
-		// fragment's own scope, spliced from the same module bodies `client.ts` hands it.
-		const browser = new Function("speaks", `return (${REASON_FOR_JS});`)(speaks) as (
+		// The helpers the body asks are passed in as the page holds them: a var in the fragment's own
+		// scope, spliced from the same module bodies `client.ts` hands it.
+		const browser = new Function("speaks", "heldSentence", `return (${REASON_FOR_JS});`)(speaks, heldSentence) as (
 			card: Card,
 			ago: (at: number) => string,
 		) => { kind: string; text: string } | undefined;

@@ -208,11 +208,15 @@ export const BOARD_CSS = pageSheet(`
 .board-lane .bf-row__meta > .board-row__owner{flex:0 0 auto;color:var(--text)}
 .board-lane .bf-row__meta > [data-at]{margin-left:auto}
 .board-lane .bf-row__meta .board-row__notes{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}
-/* The state row is on every card, one line tall: what the card owes somebody, or the blank line
-   where it would go. A note is prose, so a note-kind reason lives in this row for the description
-   and is never drawn. Layout only — the kit's data-tone rules are one class less specific than this
-   rule, so a colour stated here would mute every warn and danger line without a test failing. */
-.bf-lane .bf-row__reason{display:block;height:var(--face-status);margin:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* The state row is on every card: what the card owes somebody, or the blank line where it would go.
+   It wraps rather than clips (card 1327): the sentence is the record's own and the record bounds it —
+   a park is one line of 200 characters — so a card that owes somebody finishes the sentence, while
+   the row keeps the line a card that owes nothing reserves. The face height variable stays the
+   skeleton's estimate: a placeholder draws no sentence. A note is prose, so a note-kind reason lives
+   in this row for the description and is never drawn. Layout only — the kit's data-tone rules are one
+   class less specific than this rule, so a colour stated here would mute every warn and danger line
+   without a test failing. */
+.bf-lane .bf-row__reason{display:block;min-height:var(--face-status);margin:0;overflow-wrap:anywhere}
 
 /* One lane role per lane, set once and read by the kit's mark, head and dot. */
 ${LANE_ROLE_CSS}

@@ -47,6 +47,7 @@ describe("formatRound", () => {
 			card("3", {
 				lane: "blocked",
 				owner: { label: "billing-core" },
+				waiting: { why: "gateway", by: "gavin", at: NOW, person: true },
 				notes: [{ by: "x", at: NOW, text: "gateway" }],
 			}),
 			card("4", { lane: "done", owner: { label: "billing-other" } }),
@@ -61,7 +62,7 @@ describe("formatRound", () => {
 			"unassigned (1): #1",
 			"unreviewed (1): #2",
 			"requested (1): #2",
-			"blocked (1): #3 — gateway",
+			"blocked (1): #3 — held by gavin (a person): gateway",
 			"1 done, 1 archivable",
 		]);
 	});

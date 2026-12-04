@@ -360,6 +360,9 @@ __RUNTIME__
   /** Why a card sits where it does: one body, spliced in from lib/workflow/reason.ts. */
   var reasonFor = __REASON__;
 
+  /** What a blocked card waits on: the round's own words, which reasonFor above asks for one park. */
+  var heldSentence = __HELD__;
+
   /** One lane from the snapshot, by its name; absent when the snapshot no longer has it. */
   function laneOf(view, key) {
     for (var i = 0; i < view.lanes.length; i++) if (view.lanes[i].key === key) return view.lanes[i];
