@@ -307,25 +307,12 @@ export interface BoardSessionOptions {
 /**
  * Where this repository's session bus files its records.
  *
- * The board's store carries the repository key and `session-bus` files under the same one
- * — `join(getAgentDir(), BUS_DIR_NAME, repo.key)` in `session-bus/runtime.ts` — so the two
- * name one directory from one fact. A key read back off the board's own path would make
- * the board's directory layout load-bearing for the roster, and regrouping those files
- * would leave every peer reading as no record at all. It takes the key and nothing else,
- * so there is no directory here to read one off.
- *
- * The bus's directory name is loaded here rather than imported at the top of the module: this
- * file is registered by `board` and `team`, and a static import of `lib/session/layout.ts` put the
- * whole file layer in both their graphs. Every caller already awaits this — `session.busDir` is a
- * promise — so the `import()` costs the first call and nothing else, and Node caches the module.
+ * Answered by `lib/store-paths.ts`'s `busDirForCwd`, which is the one body that asks the identity:
+ * the bus is a sibling of `board/` under `repos/<id>/`, and a second derivation here would make the
+ * board's directory layout load-bearing for the roster. The wrapper that lived here took the board
+ * store's directory for the same answer, which is why a footer could not read a roster without
+ * opening a board session.
  */
-export async function busDirFor(_agentDir: string, store: Pick<BoardStore, "dir">): Promise<string> {
-	const { BUS_DIR_NAME } = await import("../session/layout.ts");
-	// Beside the board rather than beside the agent directory: one repository's state is one
-	// directory now, so the bus is a sibling of `board/` under `repos/<id>/` and cannot drift from
-	// the store it belongs to. The argument stays for its callers, which pass the agent directory.
-	return join(dirname(store.dir), BUS_DIR_NAME);
-}
 
 /**
  * The key one host's session is kept under.
@@ -446,9 +433,13 @@ export function openBoardSession(pi: ExtensionAPI, options: BoardSessionOptions 
 		},
 		rules: () => staleRuleOn(options.fingerprint),
 		busDir(cwd) {
-			return rememberLoad(busDirs, cwd, () =>
-				session.store(cwd).then((store) => busDirFor(agentDir ?? getAgentDir(), store)),
-			);
+			// The bus's location is the platform's answer, not this session's — and it is asked with
+			// `import()` for the reason this module defers every read: a static import of it put the
+			// whole store-topology leaf, and the bus's file layer behind it, in this entry's graph.
+			return rememberLoad(busDirs, cwd, async () => {
+				const { busDirForCwd } = await import("../store-paths.ts");
+				return busDirForCwd(pi, cwd, agentDir ?? getAgentDir());
+			});
 		},
 		async roster(cwd) {
 			return readRoster(await session.busDir(cwd));

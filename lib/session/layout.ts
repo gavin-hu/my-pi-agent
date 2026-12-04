@@ -18,6 +18,18 @@ import { JSON_SUFFIX } from "../core/files.ts";
 
 /** The bus directory under the agent dir, `session-bus`. */
 export const BUS_DIR_NAME = "session-bus";
+
+/**
+ * The directory an older build filed the bus under: `<agent dir>/session-bus/<key>`.
+ *
+ * The front of the bus's two layouts, kept here beside `BUS_DIR_NAME` because it is the bus's own
+ * spelling, and returned as the seam `repoStoreDirFor` takes so a caller with an agent directory and
+ * a caller with a repository agree on it. It could not live in an extension: `lib/` is below every
+ * extension, so no extension can lend this upward to the platform or to another surface.
+ */
+export function legacyBusDir(agentDir: string): (repo: { key: string }) => string {
+	return (repo) => join(agentDir, BUS_DIR_NAME, repo.key);
+}
 /** One file per session inside it. */
 export const SESSIONS_DIR_NAME = "sessions";
 /** One directory per session, holding its mail. */
