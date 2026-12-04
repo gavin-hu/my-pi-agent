@@ -206,12 +206,15 @@ describe("session-bus extension", () => {
 		await command.handler("", ctx);
 		const mounted = board.component();
 
-		mounted.handleInput("\t");
+		// The board opens on the mail it is owed: `Mail` is the first section, so the row is there without
+		// a key to find it.
 		expect(mounted.render(80).join("\n")).toContain("contract v2 landed");
 		mounted.handleInput("\r");
 		expect(mounted.render(80).join("\n")).toContain("integrator · message");
 		mounted.handleInput("\x1b");
-		for (let i = 0; i < 2; i++) mounted.handleInput("\t"); // Inbox → Unaccounted → Claims.
+		// The claim is a row under this session's own: down past the mail to `frontend`, then to the path.
+		mounted.handleInput("j");
+		mounted.handleInput("j");
 		mounted.handleInput("x");
 		expect(mounted.render(80).join("\n")).toContain("Release src/api? y/N");
 		mounted.handleInput("y");

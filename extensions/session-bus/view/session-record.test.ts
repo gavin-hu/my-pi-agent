@@ -80,13 +80,13 @@ describe("the facts a record says", () => {
 		expect(watchWords({ armed: true, wake: true })).toBe("watch wake");
 	});
 
-	test("cycles the listen mode upward, and back to off from the loudest", () => {
-		// The board's `w` is the one surface that sets this, so the order is the vocabulary's: a
-		// session with no watch starts at `on`, the loudest step is `wake`, and the last press stops
-		// — which keeps one press between a person and a session that raises turns.
+	test("switches the listen mode off and on, and never into wake", () => {
+		// The board's `w` is the one surface that sets this, and it is a switch, not a dial: `wake` is
+		// what a join asks for, so a key pressed to go quiet cannot walk into the loudest mode on the
+		// next press — and one press always leaves a person quieter than before.
 		expect(nextWatchMode(undefined)).toBe("on");
 		expect(nextWatchMode({ armed: false, wake: false })).toBe("on");
-		expect(nextWatchMode({ armed: true, wake: false })).toBe("wake");
+		expect(nextWatchMode({ armed: true, wake: false })).toBe("off");
 		expect(nextWatchMode({ armed: true, wake: true })).toBe("off");
 	});
 });
@@ -159,7 +159,9 @@ describe("the mark a record earns", () => {
 		// peer's unread mail was invisible on the board.
 		expect(line).toContain("gone");
 		expect(line).toContain("2 unread");
-		expect(line).toContain("1 claim");
+		// The claim is a row under the session's own, so the row does not count it: the slot the count
+		// used to hold is the unread's, and the mark sits beside both.
+		expect(line).not.toContain("claim");
 	});
 });
 

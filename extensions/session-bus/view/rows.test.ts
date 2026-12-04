@@ -32,10 +32,13 @@ describe("session rows", () => {
 		if (!peer) throw new Error("no peer row");
 		const selfLine = sessionRowLine(self, fakeTheme, 80);
 		expect(selfLine).toContain("frontend · you");
-		expect(selfLine).toContain("0 unread");
+		// Nothing to say is said as nothing: a row of healthy peers is not a column of `0 unread`.
+		expect(selfLine).not.toContain("unread");
 		const peerLine = sessionRowLine(peer, fakeTheme, 80);
 		expect(peerLine).toContain("3 unread");
-		expect(peerLine).toContain("2 claims");
+		// The claims are rows under this one, so the row does not count them: a number repeating the
+		// line beneath it is the kind of fact the board used to keep in two places.
+		expect(peerLine).not.toContain("claims");
 		for (const line of [sessionRowLine(self, fakeTheme, 40), sessionRowLine(peer, fakeTheme, 40)]) {
 			expect(visibleWidth(line)).toBeLessThanOrEqual(40);
 		}
@@ -54,16 +57,18 @@ describe("session rows", () => {
 		const rows = sessionRows(busBoard());
 		expect(summaryCells(fakeTheme, rows, undefined).join(" · ")).toContain("3 sessions");
 		expect(summaryCells(fakeTheme, rows, undefined).join(" · ")).toContain("2 claims");
-		// The word means this session's inbox — the Inbox tab counts the same mail — so a peer's three
-		// unread are its own row's, not this number's.
+		// The word means this session's inbox — the same mail `session read` marks told — so a peer's
+		// three unread are its own row's, not this number's.
 		expect(summaryCells(fakeTheme, rows, undefined).join(" · ")).not.toContain("unread");
 		const mine = sessionRows(busStatus([busSession({ id: "abcdef123456", label: "frontend", unread: 2 })]));
 		expect(summaryCells(fakeTheme, mine, undefined).join(" · ")).toContain("2 unread");
-		// One chip, one spelling: the Inbox and Claims summaries print the same words.
+		// One chip, one spelling: the summary and the board's chip print the same words.
 		expect(summaryCells(fakeTheme, rows, { armed: true, wake: false }).join(" · ")).toContain("you: watch on");
 		expect(summaryCells(fakeTheme, rows, { armed: true, wake: true }).join(" · ")).toContain("you: watch wake");
 		const single = sessionRows(busStatus([busSession({ id: "s1", label: "solo" })]));
-		expect(summaryCells(fakeTheme, single, undefined).join(" · ")).toBe("1 session · 0 claims");
+		expect(summaryCells(fakeTheme, single, undefined).join(" · ")).toBe("1 session");
+		// Zero is not a count: a bar of `0 sessions · 0 claims` says nothing the empty state does not.
+		expect(summaryCells(fakeTheme, [], undefined)).toEqual([]);
 	});
 
 	test("a dead session is counted and rowed as gone, not as a quiet teammate", () => {
@@ -78,10 +83,11 @@ describe("session rows", () => {
 		const crashed = rows.find((row) => row.session.id === "s2");
 		if (!crashed) throw new Error("no row");
 		// The mark sits beside the count rather than in its place: a dead peer's unread mail is still
-		// mail this reader has to deal with, and it was invisible while `gone` stood where it goes.
+		// mail this reader has to deal with, and it was invisible while `gone` stood where it goes — and
+		// a record with none says nothing rather than `0 unread`.
 		const line = sessionRowLine(crashed, fakeTheme, 80);
 		expect(line).toContain("gone");
-		expect(line).toContain("0 unread");
+		expect(line).not.toContain("unread");
 		expect(sessionDetailBlock(crashed, 12_000).join("\n")).toContain("process gone");
 		// No door is named: a name dies with its row since #1099, and the prune takes a dead record's row
 		// by itself — so the block states the problem rather than a verb that no longer exists.

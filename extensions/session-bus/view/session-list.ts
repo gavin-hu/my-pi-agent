@@ -1,23 +1,28 @@
 /**
- * The `/sessions` board: a docked list over the bus, with four scopes.
+ * The `/sessions` board: one list over the bus, in three sections.
  *
- * `Tab` cycles Sessions → Inbox → Unaccounted → Claims. Sessions and claims come from the bus
- * snapshot, mail from a read-only peek, and the mail no record holds from the same snapshot, so the
- * board announces nothing and consumes nothing. The rows, summaries, and focus blocks are in
- * `rows.ts`, the two removals in `verbs.ts`; this module owns the screen and the scope it shows.
+ * A person opens this screen to ask three things, in this order, and the list answers them in that
+ * order: what is waiting on me (`Mail`), who else is here and what they hold (`Here`, each session
+ * followed by its own paths), and what nobody owns (`Unheld` — mail whose recipient's record is gone).
+ *
+ * There are no tabs. Two of the four this board used to have drew subsets of the other two — claims
+ * are what a session holds, and the Store pile was a filter over sessions and mail — so a tab strip
+ * bought a key, four empty states and a mode, and nothing else. A section heading is a row the cursor
+ * steps over (`selectable`), so the whole board is one scroll with no state a key can hide.
+ *
+ * The rows, summaries, and focus blocks are in `rows.ts`, the two keys in `verbs.ts`; this module owns
+ * the order of the sections and the screen that shows them.
  */
 
 import type { Theme } from "@earendil-works/pi-coding-agent";
-import { matchesKey, Key } from "@earendil-works/pi-tui";
 import { messageOf } from "../../../lib/core/errors.ts";
 import { sanitizeLine } from "../../../lib/core/text.ts";
 import { ageText, messageMeta, messagePaths } from "../format.ts";
 import type { ScreenHint, ViewportRowsSource } from "../../../lib/tui/frame.ts";
 import { type DetailContents, DockListScreen } from "../../../lib/tui/dock-screen.ts";
+import { BODY_INDENT } from "../../../lib/tui/fit.ts";
 import { GLYPHS, SEPARATORS } from "../../../lib/tui/glyphs.ts";
-import { keyValueRow } from "../../../lib/tui/rows.ts";
-import { paint } from "../../../lib/tui/tokens.ts";
-import { plural } from "../../../lib/core/text.ts";
+import { keyValueRow, listRow } from "../../../lib/tui/rows.ts";
 import {
 	type SessionRow,
 	claimRowLine,
@@ -29,34 +34,17 @@ import {
 	sessionRows,
 	summaryCells,
 	type WatchSetting,
-	watchChip,
 } from "../rows.ts";
 import type { BoardSnapshot, BusMessage, DiscardResult } from "../types.ts";
-import { storeCounts, storeItems, storeRows } from "./store.ts";
+import { unheldMessages } from "./store.ts";
 import { verbHints } from "../../../lib/tui/verbs.ts";
-import { BOARD_VERBS, type BoardRow, type VerbContext } from "./verbs.ts";
+import { answerRow, BOARD_VERBS, type BoardRow, type VerbContext } from "./verbs.ts";
 
-/** The scopes `Tab` cycles through. */
-export type BoardScope = "sessions" | "inbox" | "store" | "claims";
-
-const SCOPE_ORDER: readonly BoardScope[] = ["sessions", "inbox", "store", "claims"];
-
-/** The word the frame is titled with, whatever scope is showing. */
+/** The word the frame is titled with. One screen, one name: the sections say where you are. */
 const FRAME_TITLE = "Sessions";
 
-const SCOPE_TITLE: Readonly<Record<BoardScope, string>> = {
-	sessions: FRAME_TITLE,
-	inbox: "Inbox",
-	store: "Store",
-	claims: "Claims",
-};
-
-const SCOPE_EMPTY: Readonly<Record<BoardScope, string>> = {
-	sessions: "No sessions on this bus yet. `/team join` puts you on it.",
-	inbox: "No unread mail.",
-	store: "Nothing here is nobody's: every record and every message has an owner.",
-	claims: "No claims.",
-};
+/** The empty list: the whole board, not a scope of it. */
+const EMPTY = "No sessions on this bus yet. `/team join` puts you on it.";
 
 /** A message body as prose: one paragraph per source line, control characters gone. */
 function messageProse(message: BusMessage): string {
@@ -93,6 +81,7 @@ function boardKey(board: BoardSnapshot | undefined): string {
 		...board.status.claims.map((claim) => `${claim.path}:${claim.owner}:${claim.ownerLabel}:${claim.at}`),
 		board.status.watching ? `${board.status.watching.armed}:${board.status.watching.wake}` : "",
 		...board.messages.map((message) => `${message.id}:${message.at}`),
+		...(board.status.unaccounted?.messages ?? []).map((entry) => `${entry.message.id}:${entry.at}`),
 	].join("|");
 }
 
@@ -118,22 +107,18 @@ interface SessionListOptions {
 	requestRender(): void;
 	now?: () => number;
 	viewportRowsSource?: ViewportRowsSource;
-	/** The tab the screen opens on: the capture's and a caller's seam, `sessions` by default. */
-	scope?: BoardScope;
 }
 
 /**
  * The `/sessions` board.
  *
- * The rows are derived from a board the command's poll supplies, so the screen
- * never reads the bus itself; `liveDetail` keeps an open pane in step with that
- * board, so a peer that expires or a message that is consumed closes its own pane.
- * The focus is anchored by a scope-prefixed id, so switching scopes lands on the
- * first row of the new list instead of a row that is no longer there.
+ * The rows are derived from a board the command's poll supplies, so the screen never reads the bus
+ * itself; `liveDetail` keeps an open pane in step with that board, so a peer that expires or a message
+ * that is consumed closes its own pane. The cursor is anchored by a kind-prefixed id, so a row that
+ * moves between two sections — a session whose record expires — keeps its place.
  */
 export class SessionListComponent extends DockListScreen<BoardRow> {
 	private board: BoardSnapshot | undefined;
-	private scope: BoardScope;
 	private readonly callbacks: SessionListCallbacks;
 	private readonly now: () => number;
 
@@ -142,7 +127,7 @@ export class SessionListComponent extends DockListScreen<BoardRow> {
 			theme: options.theme,
 			title: FRAME_TITLE,
 			detailTitle: "Details",
-			emptyList: "No sessions on this bus.",
+			emptyList: EMPTY,
 			emptyDetail: "Nothing to show.",
 			requestRender: options.requestRender,
 			onClose: options.onClose,
@@ -151,7 +136,6 @@ export class SessionListComponent extends DockListScreen<BoardRow> {
 		this.callbacks = options.callbacks;
 		this.now = options.now ?? Date.now;
 		this.board = options.board;
-		this.scope = options.scope ?? "sessions";
 	}
 
 	/** Replace the board; a poll that changed nothing does not repaint. */
@@ -161,38 +145,56 @@ export class SessionListComponent extends DockListScreen<BoardRow> {
 		if (boardKey(board) !== before) this.options.requestRender();
 	}
 
-	/** The scope currently listed, for a test or a caller that wants to label it. */
-	get currentScope(): BoardScope {
-		return this.scope;
+	/**
+	 * The whole board, in the order a reader asks for it: what is waiting on me, who is here, and what
+	 * nobody owns. A section with nothing in it draws no heading, so an empty board is one sentence and
+	 * not three empty states.
+	 */
+	protected rows(): readonly BoardRow[] {
+		const status = this.board?.status;
+		const rows: BoardRow[] = [];
+		const mail = [...(this.board?.messages ?? [])].sort((a, b) => a.at - b.at || a.id.localeCompare(b.id));
+		if (mail.length > 0) {
+			rows.push({ kind: "heading", label: "Mail" });
+			for (const message of mail) rows.push({ kind: "message", message, held: true });
+		}
+		const sessions = sessionRows(status);
+		if (sessions.length > 0) {
+			rows.push({ kind: "heading", label: "Here" });
+			for (const session of sessions) {
+				rows.push({ kind: "session", row: session });
+				// A claim is what a session holds, so it sits under the session that holds it: the Claims
+				// tab drew the same rows with no owner above them, and `x` refused every path that was not
+				// this session's anyway.
+				for (const claim of session.claims) rows.push({ kind: "claim", claim });
+			}
+		}
+		const unheld = unheldMessages(status);
+		if (unheld.length > 0) {
+			rows.push({ kind: "heading", label: "Unheld" });
+			for (const message of unheld) rows.push({ kind: "message", message, held: false });
+		}
+		return rows;
 	}
 
-	protected headerLabel(): string {
-		// The frame's word first, then the scope: `Tab` used to retitle the frame, which left a reader
-		// without the name they entered through and made `Tab claims` point at a word on no screen.
-		return this.scope === "sessions" ? FRAME_TITLE : `${FRAME_TITLE} · ${SCOPE_TITLE[this.scope]}`;
+	/** A heading is drawn to be read, never acted on: the cursor steps over it. */
+	protected selectable(row: BoardRow): boolean {
+		return row.kind !== "heading";
+	}
+
+	/** `Enter` on an ask answers it; on every other row the table declines and the base opens the pane. */
+	protected onEnter(row: BoardRow): boolean {
+		return this.pressVerb(BOARD_VERBS, "Enter", row, this.verbContext());
 	}
 
 	protected emptyLabel(): string {
-		return SCOPE_EMPTY[this.scope];
-	}
-
-	protected rows(): readonly BoardRow[] {
-		switch (this.scope) {
-			case "sessions":
-				return sessionRows(this.board?.status).map((row) => ({ kind: "session", row }));
-			case "inbox":
-				return (this.board?.messages ?? []).map((message) => ({ kind: "message", message, held: true }));
-			case "store":
-				// The pile the clock still owns: dead records, and the mail their loss left unheld. Both
-				// arrive on the snapshot the poll already paid for, so the tab costs no second read.
-				return storeRows(this.board?.status);
-			case "claims":
-				return (this.board?.status.claims ?? []).map((claim) => ({ kind: "claim", claim }));
-		}
+		return EMPTY;
 	}
 
 	protected idOf(row: BoardRow): string {
 		switch (row.kind) {
+			case "heading":
+				return `h:${row.label}`;
 			case "session":
 				return `s:${row.row.session.id}`;
 			case "message":
@@ -204,6 +206,13 @@ export class SessionListComponent extends DockListScreen<BoardRow> {
 
 	protected rowLine(row: BoardRow, width: number, selected: boolean): string {
 		switch (row.kind) {
+			case "heading":
+				return listRow(this.theme, width, {
+					marker: false,
+					indent: BODY_INDENT,
+					label: row.label,
+					labelRole: "meta",
+				});
 			case "session":
 				return sessionRowLine(row.row, this.theme, width, { selected });
 			case "message":
@@ -212,12 +221,16 @@ export class SessionListComponent extends DockListScreen<BoardRow> {
 				return claimRowLine(row.claim, this.theme, width, {
 					selected,
 					self: row.claim.owner === this.me(),
+					// The holder is the session row directly above: a claim never floats free on this list.
+					owner: false,
 				});
 		}
 	}
 
 	protected detailBlock(row: BoardRow): string[] {
 		switch (row.kind) {
+			case "heading":
+				return [];
 			case "session":
 				return sessionDetailBlock(row.row, this.now());
 			case "message": {
@@ -231,65 +244,27 @@ export class SessionListComponent extends DockListScreen<BoardRow> {
 		}
 	}
 
-	protected summaryCells(rows: readonly BoardRow[]): string[] {
-		const watching = this.board?.status.watching;
-		switch (this.scope) {
-			case "sessions": {
-				const sessions = rows.flatMap((row) => (row.kind === "session" ? [row.row] : []));
-				// The count the poll already paid for — the same read that fills the Unaccounted tab — and the
-				// tab is where its number can be acted on row by row.
-				return summaryCells(
-					this.theme,
-					sessions,
-					watching,
-					this.board?.status.onBus !== false,
-					this.board?.status.unaccounted?.count ?? 0,
-					this.board?.status.degraded ?? [],
-				);
-			}
-			case "inbox": {
-				const cells = [paint(this.theme, "meta", plural(rows.length, "unread message"))];
-				if (watching) cells.push(this.watchCell(watching));
-				return cells;
-			}
-			case "store": {
-				// Two counts because they are two kinds a person ends differently, and the page's own
-				// total counts files: the difference is what this build cannot read, kept beside them.
-				const counts = storeCounts(this.board?.status);
-				const page = this.board?.status.unaccounted;
-				const cells = [
-					paint(this.theme, "meta", plural(counts.records, "gone record")),
-					paint(this.theme, "meta", plural(counts.messages, "unheld message")),
-				];
-				const unreadable = (page?.count ?? 0) - counts.messages;
-				if (unreadable > 0) cells.push(paint(this.theme, "warn", plural(unreadable, "unreadable file")));
-				if (watching) cells.push(this.watchCell(watching));
-				return cells;
-			}
-			case "claims": {
-				const own = rows.flatMap((row) => (row.kind === "claim" && row.claim.owner === this.me() ? [row] : []));
-				const cells = [paint(this.theme, "meta", plural(rows.length, "claim"))];
-				if (own.length > 0) cells.push(paint(this.theme, "label", `${own.length} yours`));
-				// The watch is this session's on every scope: the key is the same `w` wherever it is read.
-				if (watching) cells.push(this.watchCell(watching));
-				return cells;
-			}
-		}
+	protected summaryCells(): string[] {
+		const status = this.board?.status;
+		return summaryCells(
+			this.theme,
+			sessionRows(status),
+			status?.watching,
+			status?.onBus !== false,
+			status?.unaccounted?.count ?? 0,
+			status?.degraded ?? [],
+		);
 	}
 
 	protected listHints(rows: readonly BoardRow[], focused?: BoardRow): ScreenHint[] {
-		const tab = (scope: BoardScope): ScreenHint => ({ text: `Tab ${SCOPE_TITLE[scope].toLowerCase()}` });
-		// The scopes differ in their own words, not in their tail: the arrows and the page keys are the
-		// same gesture on every list, so they are written once. The removals come before `Enter` and the
-		// tail because they are the one thing a reader cannot discover without them — a narrow terminal
-		// keeps the first hints and drops the rest, so the undiscoverable ones lead.
+		// Order: what a reader cannot discover without a hint leads, because a narrow terminal keeps
+		// the first hints and drops the rest. `x` and `Enter reply` are the two, then the door, then
+		// this session's own switch, then the keys every list shares.
 		const tail: ScreenHint[] = [`${GLYPHS.update}/${GLYPHS.hintDown}`, "PgUp/PgDn"];
-		const open: ScreenHint[] = rows.length > 0 ? [{ text: "Enter open", color: "accent" }] : [];
 		return [
 			"Esc",
-			tab(this.nextScope()),
 			...verbHints(BOARD_VERBS, focused, this.verbContext()),
-			...open,
+			...this.openHint(rows, focused),
 			this.watchHint(),
 			...tail,
 		];
@@ -306,6 +281,8 @@ export class SessionListComponent extends DockListScreen<BoardRow> {
 
 	protected detailFor(row: BoardRow): DetailContents {
 		switch (row.kind) {
+			case "heading":
+				return { title: row.label, lines: [], tail: false };
 			case "session":
 				return {
 					title: `${sanitizeLine(row.row.session.label)}${row.row.self ? " · you" : ""}`,
@@ -341,6 +318,8 @@ export class SessionListComponent extends DockListScreen<BoardRow> {
 		const row = this.rows().find((candidate) => this.idOf(candidate) === id);
 		if (!row) return undefined;
 		switch (row.kind) {
+			case "heading":
+				return { lines: [] };
 			case "session":
 				return { lines: paneLines(row.row, this.now()) };
 			case "claim": {
@@ -358,10 +337,6 @@ export class SessionListComponent extends DockListScreen<BoardRow> {
 	}
 
 	protected handleVerb(key: string, focused: BoardRow | undefined): void {
-		if (matchesKey(key, Key.tab)) {
-			this.cycleScope();
-			return;
-		}
 		if (key === "w") {
 			this.toggleWatch();
 			return;
@@ -373,12 +348,10 @@ export class SessionListComponent extends DockListScreen<BoardRow> {
 		return this.pressVerb(BOARD_VERBS, key, row, this.verbContext());
 	}
 
-	/** The verbs' view of the bus: this session's id, the tab it is looking at, and what it may end. */
+	/** The verbs' view of the bus: this session's id, and what it may end or answer. */
 	private verbContext(): VerbContext {
 		return {
 			me: this.me(),
-			scope: this.scope,
-			unowned: () => storeItems(this.board?.status),
 			release: (path) => this.callbacks.releaseClaim(path),
 			discard: (ids) => this.callbacks.discard(ids),
 			reply: (message, text) => this.callbacks.reply(message, text),
@@ -395,24 +368,21 @@ export class SessionListComponent extends DockListScreen<BoardRow> {
 		return sessionRows(this.board?.status).find((row) => row.session.id === id);
 	}
 
-	private nextScope(): BoardScope {
-		const index = SCOPE_ORDER.indexOf(this.scope);
-		return SCOPE_ORDER[(index + 1) % SCOPE_ORDER.length] ?? "sessions";
+	/**
+	 * `Enter`'s word: the table already hinted `Enter reply` on an ask, so this says the other half —
+	 * and says nothing when the cursor holds no row at all.
+	 */
+	private openHint(rows: readonly BoardRow[], focused: BoardRow | undefined): ScreenHint[] {
+		if (rows.length === 0 || focused === undefined) return [];
+		if (answerRow(focused) !== undefined) return [];
+		return [{ text: "Enter open", color: "accent" }];
 	}
 
-	private cycleScope(): void {
-		this.scope = this.nextScope();
-		this.options.requestRender();
-	}
-
-	private watchCell(watching: { armed: boolean; wake: boolean }): string {
-		return watchChip(this.theme, watching);
-	}
-
+	/** The key's word is the action, the chip's is the state: one tense each, one line. */
 	private watchHint(): ScreenHint {
-		const next = nextWatchMode(this.board?.status.watching);
-		if (next === "off") return { text: "w watch off", color: "warn" };
-		return { text: next === "wake" ? "w watch wake" : "w watch on", color: "accent" };
+		return nextWatchMode(this.board?.status.watching) === "off"
+			? { text: "w watch off", color: "warn" }
+			: { text: "w watch on", color: "accent" };
 	}
 
 	private toggleWatch(): void {
