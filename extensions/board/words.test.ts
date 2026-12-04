@@ -17,7 +17,7 @@
 import { describe, expect, test } from "bun:test";
 import { createFakePi } from "../../test/helpers/fakes.ts";
 import { fakeBoardSession, pageWithNoRecording, runBoard as run } from "../../test/helpers/board-command.ts";
-import { BOARD_COMMAND, BOARD_WORDS, type BoardWord, registerCommands } from "./commands.ts";
+import { BOARD_COMMAND, AWAY_WORDS, BOARD_WORDS, type BoardWord, registerCommands } from "./commands.ts";
 import { stubDeferred } from "../../test/helpers/board.ts";
 
 /** A word as the warning lists it: the word and its slots, never its flags. */
@@ -49,17 +49,53 @@ describe("/board's words", () => {
 		]);
 	});
 
-	test("no longer knows a word it retired, and lists the ones it has", async () => {
-		// Each spelling the surface used to carry lands on one line, in the words that replaced it: the
-		// gate is derived (`sign`), a person's brake is `hold`, the page is `open` and `close`, the Team tab
-		// is the page's own, and the sweep and the read are the `board` tool's alone.
-		for (const retired of ["approve", "review", "delegate", "status", "team", "archive", "exit", "stop", "--team"]) {
-			const { calls, notifications } = await run(`${retired} 4`);
+	test("answers a word that moved with the door that owns it", async () => {
+		// The spelling, and the half-sentence the crossing adds to this command's own line: the seat's is a
+		// command a person types, while the landing and the sweep are calls only a session makes. The list
+		// is the table's, in the table's own order, so a row added there is a word with no line here.
+		const moved: ReadonlyArray<readonly [string, string]> = [
+			["lead", "that door is `/lead take`"],
+			["seat", "that door is `/lead`"],
+			["steal", "that door is `/lead steal`"],
+			["team", "that door is `/team`"],
+			["status", "that door is `/team`"],
+			["approve", "that door is `/board sign <id>`"],
+			["review", "that door is `/board sign <id>`"],
+			["exit", "that door is `/board close`"],
+			["stop", "that door is `/board close`"],
+			["land", "`card land <id>` is the `card` tool's, and the session holding the seat runs it"],
+			["archive", "`board archive` is the `board` tool's, and a session on the team runs it"],
+			["delegate", "`card hand <id>` is the `card` tool's, and the session holding the card runs it"],
+		];
+		expect(AWAY_WORDS.map((away) => away.typed)).toEqual(moved.map(([typed]) => typed));
+		for (const [word, said] of moved) {
+			const { calls, notifications } = await run(`${word} 4`);
+			expect(calls).toEqual([]);
+			expect(notifications.at(-1)).toBe(`board: "${word}" is not a word this command knows — ${said}`);
+		}
+	});
+
+	test("lists the words it has for a word nobody owns", async () => {
+		// A retired flag is nobody's word to hand over, and an invented one has no door at all: both earn the
+		// list, which is the answer of last resort rather than a crossing.
+		for (const stranger of ["--team", "scrub"]) {
+			const { calls, notifications } = await run(`${stranger} 4`);
 			expect(calls).toEqual([]);
 			expect(notifications.at(-1)).toBe(
-				`board: "${retired}" is not a word this command knows — try ${BOARD_WORDS.map(short).join(", ")}`,
+				`board: "${stranger}" is not a word this command knows — try ${BOARD_WORDS.map(short).join(", ")}`,
 			);
 		}
+	});
+
+	test("keeps a crossing out of the words it has, and out of the completer", async () => {
+		// One vocabulary, two tables: a word cannot be both a word here and a crossing to somewhere else,
+		// and a prefix that only an away word answers completes nothing rather than the wrong door.
+		const here = new Set(BOARD_WORDS.map((entry) => entry.word));
+		expect(AWAY_WORDS.filter((away) => here.has(away.typed))).toEqual([]);
+		const fake = createFakePi();
+		registerCommands(fake.pi, fakeBoardSession(), pageWithNoRecording(), { defer: stubDeferred() });
+		const complete = fake.commands.get(BOARD_COMMAND).getArgumentCompletions;
+		for (const prefix of ["l", "a", "d", "t"]) expect(complete(prefix)).toBeNull();
 	});
 
 	test("refuses a flag the word does not declare, naming the ones it has", async () => {

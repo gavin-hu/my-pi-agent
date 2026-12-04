@@ -7,7 +7,9 @@
  * signs are the keyboard's: a `/` word is a keystroke, which is the one fact this host can read as
  * attendance, so the label a session carries is what the record *keeps* and never what admits a sign.
  * Everything else a session does to a card is the `board` tool's, so none of it has a second door here —
- * no sweep, no lane, no contract, and nothing on this surface reads the seat.
+ * no sweep, no lane, no contract, and nothing on this surface reads the seat. A word that belongs to one
+ * of those doors is answered with it (`AWAY_WORDS`), because a surface that prints the words it has and
+ * none of the ones it has not turns every departure into a typo.
  *
  * One row per word (`BOARD_WORDS`) carries its spelling, the card and term slots it takes and the flags
  * it declares, so the description, the mistype line, the completer and the parser cannot spell the
@@ -373,6 +375,66 @@ export const BOARD_WORDS: readonly BoardWord[] = [
 	{ word: "next", strays: NEXT_TAKES_NO_CARD, run: runNext },
 ];
 
+/** The door a word belongs to that this command does not have, as the line that hands it over. */
+export type AwayDoor =
+	/** Another command, which a person types next: the seat's door is `/lead take`. */
+	| { kind: "word"; line: string }
+	/** A tool's verb, which only a session calls: `card land <id>`, run by the session holding the seat. */
+	| { kind: "tool"; tool: string; line: string; by: string };
+
+/** One word a reader types here that this door does not own, and the door that does. */
+export interface AwayWord {
+	/** The spelling, lowercased like every word this parser folds. */
+	typed: string;
+	/** The door that owns it. */
+	door: AwayDoor;
+}
+
+/**
+ * The words a board reader reaches for here that this surface does not have, in the order a user meets
+ * them: the seat's three, then the team's, then the retired spellings of the words it kept, then the
+ * verbs that never had a keystroke at all.
+ *
+ * `kind` is the distinction the incident that added this table turned on: `lead` is a command a person
+ * types next, while `land` is a verb only a session calls — a reader told to "type `/lead take`" is one
+ * keystroke from the seat, and a reader told to "type `land`" would type it here again. Both arrived
+ * here as the same typo, which is what the two kinds are for.
+ *
+ * It is a table rather than a sentence per case because the mistype line is the migration: a word that
+ * moves to another door, or into a tool, is added here and the crossing is written once.
+ */
+export const AWAY_WORDS: readonly AwayWord[] = [
+	{ typed: "lead", door: { kind: "word", line: "/lead take" } },
+	{ typed: "seat", door: { kind: "word", line: "/lead" } },
+	{ typed: "steal", door: { kind: "word", line: "/lead steal" } },
+	{ typed: "team", door: { kind: "word", line: "/team" } },
+	{ typed: "status", door: { kind: "word", line: "/team" } },
+	{ typed: "approve", door: { kind: "word", line: "/board sign <id>" } },
+	{ typed: "review", door: { kind: "word", line: "/board sign <id>" } },
+	{ typed: "exit", door: { kind: "word", line: "/board close" } },
+	{ typed: "stop", door: { kind: "word", line: "/board close" } },
+	{ typed: "land", door: { kind: "tool", tool: "card", line: "card land <id>", by: "the session holding the seat" } },
+	{ typed: "archive", door: { kind: "tool", tool: "board", line: "board archive", by: "a session on the team" } },
+	{
+		typed: "delegate",
+		door: { kind: "tool", tool: "card", line: "card hand <id>", by: "the session holding the card" },
+	},
+];
+
+/**
+ * What a word this door does not own is answered with, rather than with the list of the ones it has.
+ *
+ * The sentence always says what was typed and that nothing happened, because both are news: the word is
+ * quoted as it was folded, and the crossing is either a line to type or a call to ask for. A `tool` row
+ * names the tool as well as the call, so a reader learns the shape of the answer — a session runs it.
+ */
+function awayLine(away: AwayWord): string {
+	const lead = `board: "${away.typed}" is not a word this command knows`;
+	return away.door.kind === "word"
+		? `${lead} — that door is \`${away.door.line}\``
+		: `${lead} — \`${away.door.line}\` is the \`${away.door.tool}\` tool's, and ${away.door.by} runs it`;
+}
+
 export function registerCommands(
 	pi: ExtensionAPI,
 	session: BoardSession,
@@ -381,7 +443,7 @@ export function registerCommands(
 ): void {
 	const door: Door = { pi, session, page, notify: deps.notify, verify: deps.verify, defer: deps.defer };
 	pi.registerCommand(BOARD_COMMAND, {
-		description: `Print the shared board, serve its page in a local browser, sign the one gate a card owes as the person at the keyboard, hold a card only a person lifts, or start a fresh session: ${usageLine()}`,
+		description: `Print the shared board, serve its page in a local browser, sign the one gate a card owes as the person at the keyboard, hold a card only a person lifts, or start a fresh session: ${usageLine()} The seat is \`/lead\`'s and the landing is the \`card\` tool's — a word from either is answered with it.`,
 		getArgumentCompletions: (prefix: string) => {
 			// Lowercased, because that is what the handler parses: `/board SI 4` signs, so `/board SI`
 			// has to complete. The table is the whole vocabulary: this door has no flag to offer.
@@ -400,7 +462,11 @@ export function registerCommands(
 			if (word === "") return runRead(door, ctx);
 			const row = BOARD_WORDS.find((entry) => entry.word === word);
 			if (row === undefined) {
-				const text = `board: "${word}" is not a word this command knows — try ${wordHelp()}`;
+				// A word another door owns is answered with that door, and only a word nobody owns earns the
+				// list of the ones here: a crossing is one line a reader can act on, and five are not.
+				const away = AWAY_WORDS.find((entry) => entry.typed === word);
+				const text =
+					away === undefined ? `board: "${word}" is not a word this command knows — try ${wordHelp()}` : awayLine(away);
 				return say(ctx, { text, tone: "warning" });
 			}
 			const read = parseWords(row, rest);
