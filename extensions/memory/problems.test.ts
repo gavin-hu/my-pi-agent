@@ -55,7 +55,7 @@ describe("a load that names a problem", () => {
 
 		const warning = await runtime.load(suite.cwd, true);
 
-		expect(warning).toBe("project line 1 is 1,539 characters; the limit is 500 \u2014 /memory edit or /memory forget");
+		expect(warning).toBe("project line 1 is 1,539 characters; the limit is 500 \u2014 shorten it in /memory");
 		// Reports, never refuses: the note is what a session reads, and it can still be forgotten.
 		expect(runtime.entries().project.map((note) => note.text.length)).toEqual([1539]);
 	});

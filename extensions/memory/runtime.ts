@@ -112,7 +112,7 @@ export interface MemoryRuntime {
 	setActor(actor: Promise<string | undefined> | string | undefined): void;
 	update(scope: MemoryScope, from: string, patch: UpdatePatch): Promise<MemoryNote | undefined>;
 	forget(scope: MemoryScope, entry: string): Promise<boolean>;
-	/** Notes in both stores whose `expires` has passed: what `/memory prune` removes. */
+	/** Notes in both stores whose `expires` has passed: kept, but no longer recalled. */
 	expired(): ExpiredNote[];
 	clear(scope: MemoryScope): Promise<boolean>;
 	/** Merge two notes in `scope` into one, in a single write. */

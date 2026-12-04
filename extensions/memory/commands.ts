@@ -1,59 +1,49 @@
 /**
- * Slash commands for the memory extension.
+ * The `/memory` command: one door, no arguments.
  *
- * A bare `/memory` opens the interactive picker in the TUI and prints the list
- * elsewhere; `/memory list` always prints. `/memory path` prints the two file
- * paths, `/memory reload` re-reads the stores, `/memory edit [scope]` opens the
- * multi-line editor, and `/memory clear [scope]` empties a store after a
- * confirmation. Bulk deletion lives only in the command, behind a confirm — the
- * model cannot wipe memory in one call.
+ * It opens the picker in the TUI and prints the listing everywhere else, and every act on a
+ * note or a store belongs to that screen — so a typed argument is refused rather than
+ * silently ignored. The listing is recall's own view: the notes in the order recall emits
+ * them, then a tail naming what recall would not carry.
  */
 
 import type { ExtensionAPI, ExtensionCommandContext } from "@earendil-works/pi-coding-agent";
-import { messageOf } from "./errors.ts";
-import { formatNotice, scopeLabel } from "./format.ts";
+import { formatListing, injectionPlan } from "./format.ts";
 import type { MemoryRuntime } from "./runtime.ts";
-import { MEMORY_SCOPES, type MemoryScope } from "./types.ts";
 
 /** How often the open picker re-checks the stores for an external edit. */
 const PICKER_POLL_MS = 1000;
 
-function parseScope(raw: string | undefined): MemoryScope {
-	const value = raw?.trim().toLowerCase();
-	return MEMORY_SCOPES.find((scope) => scope === value) ?? "project";
-}
+/** What a typed argument answers: this command has no subcommands, so it takes no arguments. */
+const NO_ARGUMENTS = "`/memory` takes no arguments — open it and use the picker for anything else.";
 
 function notify(ctx: ExtensionCommandContext, message: string, kind: "info" | "warning" = "info"): void {
 	ctx.ui.notify(message, kind);
 }
 
-/** `/memory` subcommands and the scope argument accepted by `edit`/`clear`. */
-const MEMORY_SUBCOMMANDS = ["list", "path", "reload", "edit", "prune", "clear"];
-
-/** Usage line shared by the command description and the unknown-subcommand warning. */
-const MEMORY_USAGE = "/memory [list | path | reload | edit [project|global] | prune | clear [project|global]]";
-
-/** Subcommand on the first token, scope on the second for `edit`/`clear`. */
-function completeMemoryArg(prefix: string): Array<{ value: string; label: string }> | null {
-	const [sub = "", argument] = prefix.trimStart().split(/\s+/);
-	if (argument !== undefined) {
-		if (sub !== "edit" && sub !== "clear") return null;
-		const scopes = MEMORY_SCOPES.filter((scope) => scope.startsWith(argument));
-		return scopes.length > 0 ? scopes.map((value) => ({ value, label: value })) : null;
-	}
-	const items = MEMORY_SUBCOMMANDS.filter((option) => option.startsWith(sub));
-	return items.length > 0 ? items.map((value) => ({ value: `${value} `, label: value })) : null;
+/** The listing outside the TUI: the warning every other read would swallow, then the notes. */
+function printListing(runtime: MemoryRuntime, ctx: ExtensionCommandContext): void {
+	// `entries()` refreshes first but keeps what it learned to itself, so a store that failed
+	// to re-read — or a line now over the cap — has no other surface to say so on.
+	const result = runtime.refresh();
+	if (result.warning) notify(ctx, `Memory: ${result.warning}`, "warning");
+	const config = runtime.config();
+	const entries = runtime.entries();
+	const now = runtime.now();
+	notify(
+		ctx,
+		formatListing(entries, {
+			now,
+			inject: config.inject,
+			trusted: runtime.trusted(),
+			plan: injectionPlan(entries, { maxBytes: config.maxInjectBytes, now }),
+		}),
+	);
 }
 
-/** Bare `/memory`: the picker in the TUI, the plain listing everywhere else. */
+/** Bare `/memory` in the TUI: the picker, which owns every act on a note or a store. */
 async function openPicker(pi: ExtensionAPI, runtime: MemoryRuntime, ctx: ExtensionCommandContext): Promise<void> {
-	if (ctx.mode !== "tui") {
-		notify(ctx, formatNotice(runtime.entries()));
-		return;
-	}
-
-	// The dock screen and its poll loop are the TUI's: the plain listing above and
-	// registration load neither.
+	// The dock screen and its poll loop are the TUI's: the listing above and registration load neither.
 	const { withPolledScreen } = await import("../../lib/tui/screen-session.ts");
 	const { MemoryPickerComponent } = await import("./view/memory-picker.ts");
 	await withPolledScreen(
@@ -91,119 +81,20 @@ async function openPicker(pi: ExtensionAPI, runtime: MemoryRuntime, ctx: Extensi
 
 export function registerCommands(pi: ExtensionAPI, runtime: MemoryRuntime): void {
 	pi.registerCommand("memory", {
-		description: `Show or manage durable memory: ${MEMORY_USAGE}`,
-		getArgumentCompletions: completeMemoryArg,
+		description: "Show what this session remembers between sessions, and manage it in the picker",
 		handler: async (args, ctx) => {
-			// Every branch reads the store, so the session's load lands first: a command can be
+			// The listing reads the store, so the session's load lands first: a command can be
 			// typed before the first turn, and an unloaded store would answer "nothing stored".
 			await runtime.ready();
-			const trimmed = args.trim();
-			// A bare `/memory` opens the picker; an explicit subcommand keeps its text form.
-			if (trimmed === "") {
-				await openPicker(pi, runtime, ctx);
+			if (args.trim() !== "") {
+				notify(ctx, NO_ARGUMENTS, "warning");
 				return;
 			}
-			const [sub = "list", scopeArg] = trimmed.split(/\s+/);
-			const scope = parseScope(scopeArg);
-
-			switch (sub.toLowerCase()) {
-				case "list": {
-					notify(ctx, formatNotice(runtime.entries()));
-					return;
-				}
-				case "path": {
-					const paths = runtime.paths();
-					if (!paths) {
-						notify(ctx, "Memory is not initialized yet.");
-						return;
-					}
-					const trust = runtime.trusted() ? "trusted" : "untrusted (read-only)";
-					notify(ctx, `Project: ${paths.project} [${trust}]\nGlobal:  ${paths.global}`);
-					return;
-				}
-				case "reload": {
-					const result = runtime.refresh();
-					if (result.warning) {
-						notify(ctx, `Memory reloaded with a problem: ${result.warning}`, "warning");
-						return;
-					}
-					notify(
-						ctx,
-						result.changed.length > 0
-							? `Reloaded ${result.changed.map(scopeLabel).join(", ")} memory.`
-							: "Memory is already up to date.",
-					);
-					return;
-				}
-				case "prune": {
-					// Only what `expires` already retired from recall: nothing live is removed, and
-					// the confirm names the count so a mistyped key changes nothing.
-					const expired = runtime.expired();
-					if (expired.length === 0) {
-						notify(ctx, "No expired notes to prune.");
-						return;
-					}
-					if (!ctx.hasUI) {
-						notify(ctx, "Pruning memory requires an interactive session.", "warning");
-						return;
-					}
-					const approved = await ctx.ui.confirm(
-						"Prune expired notes?",
-						`Remove ${expired.length} note${expired.length === 1 ? "" : "s"} whose expiry has passed?`,
-					);
-					if (!approved) return;
-					let removed = 0;
-					for (const { scope, note } of expired) {
-						if (await runtime.forget(scope, note.id ?? note.key ?? note.text)) removed += 1;
-					}
-					notify(ctx, `Pruned ${removed} expired note${removed === 1 ? "" : "s"}.`);
-					return;
-				}
-				case "edit": {
-					if (!ctx.hasUI) {
-						notify(ctx, "Editing memory requires an interactive session.", "warning");
-						return;
-					}
-					if (scope === "project" && !runtime.trusted()) {
-						notify(ctx, "Project memory is unavailable for an untrusted project.", "warning");
-						return;
-					}
-					try {
-						const edited = await ctx.ui.editor(`Edit ${scope} memory`, runtime.raw(scope));
-						if (edited === undefined) return;
-						await runtime.write(scope, edited.endsWith("\n") ? edited : `${edited}\n`);
-						notify(ctx, `Saved ${scope} memory (${runtime.entries()[scope].length} notes).`);
-					} catch (error) {
-						notify(ctx, `Memory not saved: ${messageOf(error)}`, "warning");
-					}
-					return;
-				}
-				case "clear": {
-					if (!ctx.hasUI) {
-						notify(ctx, "Clearing memory requires an interactive session.", "warning");
-						return;
-					}
-					try {
-						const count = runtime.entries()[scope].length;
-						if (count === 0) {
-							notify(ctx, `No ${scopeLabel(scope)} memory to clear.`);
-							return;
-						}
-						const approved = await ctx.ui.confirm(
-							`Clear ${scopeLabel(scope)} memory?`,
-							`Remove all ${count} ${scopeLabel(scope)} notes? This cannot be undone.`,
-						);
-						if (!approved) return;
-						await runtime.clear(scope);
-						notify(ctx, `Cleared ${scopeLabel(scope)} memory.`);
-					} catch (error) {
-						notify(ctx, `Memory not cleared: ${messageOf(error)}`, "warning");
-					}
-					return;
-				}
-				default:
-					notify(ctx, `Unknown /memory subcommand. Use ${MEMORY_USAGE}.`, "warning");
+			if (ctx.mode !== "tui") {
+				printListing(runtime, ctx);
+				return;
 			}
+			await openPicker(pi, runtime, ctx);
 		},
 	});
 }
