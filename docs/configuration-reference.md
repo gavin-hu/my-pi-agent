@@ -172,11 +172,12 @@ never is, because it picks from the environment.
 ## `chrome` — transcript chrome
 
 The part of bytefly's look that a config file controls. It has no row on the
-settings screen; `rail` is a `bytefly.json` edit.
+settings screen; `rail` and `thinking` are `bytefly.json` edits.
 
 | Key | Type | Default | Values | What it does |
 |---|---|---|---|---|
 | `rail` | string | `"╎"` | Exactly one visible column | Glyph that leads a tool result and a notice body. |
+| `thinking` | string | `""` | At most 32 characters | Label a hidden thinking run draws in place of its content. **Empty draws nothing at all** — not even the blank row the run would have owned — which is the default, because a turn draws one marker per model round-trip and only one of those carries the answer. `Ctrl+T` shows the content whatever this says. |
 
 The palette beside that rail is Pi's, not this document's. The pack ships two —
 `bytefly-dark` and `bytefly-light` — and installing it changes nothing until you

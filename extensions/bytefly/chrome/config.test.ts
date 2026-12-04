@@ -13,7 +13,9 @@ import {
 	DEFAULT_CHROME_CONFIG,
 	DEFAULT_RAIL_GLYPH,
 	loadChromeConfig,
+	MAX_THINKING_LABEL,
 	normalizeChromeConfig,
+	normalizeThinkingLabel,
 	RAIL_ROLES,
 	registerChrome,
 } from "../chrome.ts";
@@ -100,6 +102,53 @@ describe("chrome config", () => {
 			rail.set(DEFAULT_RAIL_GLYPH);
 			await emit(fake.pi, "session_tree", {}, { cwd: repo, mode: "tui" });
 			expect(rail.resolve()).toBe("│");
+		}, "bytefly-chrome-agent-");
+	});
+});
+
+describe("thinking label", () => {
+	test("is empty by default, so a hidden run draws no row and no blank", () => {
+		expect(DEFAULT_CHROME_CONFIG.thinking).toBe("");
+		expect(normalizeChromeConfig(undefined, DEFAULT_CHROME_CONFIG).thinking).toBe("");
+		expect(normalizeChromeConfig({ rail: "│" }, DEFAULT_CHROME_CONFIG).thinking).toBe("");
+	});
+
+	test("keeps a label trimmed, and keeps an empty one as the value it is", () => {
+		expect(normalizeChromeConfig({ thinking: "Thinking…" }, DEFAULT_CHROME_CONFIG).thinking).toBe("Thinking…");
+		expect(normalizeChromeConfig({ thinking: "  Thinking  " }, DEFAULT_CHROME_CONFIG).thinking).toBe("Thinking");
+		expect(normalizeChromeConfig({ thinking: "" }, DEFAULT_CHROME_CONFIG).thinking).toBe("");
+		expect(normalizeChromeConfig({ thinking: "   " }, DEFAULT_CHROME_CONFIG).thinking).toBe("");
+	});
+
+	test("falls back when the value is not a string or cannot fit on one row", () => {
+		for (const bad of [42, true, [], "x".repeat(MAX_THINKING_LABEL + 1)]) {
+			expect(normalizeChromeConfig({ thinking: bad }, DEFAULT_CHROME_CONFIG).thinking, JSON.stringify(bad)).toBe("");
+		}
+		expect(normalizeThinkingLabel("x".repeat(MAX_THINKING_LABEL), "")).toHaveLength(MAX_THINKING_LABEL);
+	});
+
+	test("loads a project label over a global one", async () => {
+		const repo = projectDir();
+		writeProject(repo, { chrome: { thinking: "Thinking…" } });
+		await withAgentDir((globalDir) => {
+			writeFileSync(join(globalDir, "bytefly.json"), JSON.stringify({ chrome: { thinking: "…" } }));
+			expect(loadChromeConfig(repo).thinking).toBe("Thinking…");
+		}, "bytefly-chrome-agent-");
+	});
+
+	test("hands the label to the host on start and on a tree move, and never off a tui", async () => {
+		const repo = projectDir();
+		writeProject(repo, { chrome: { thinking: "Thinking…" } });
+		await withAgentDir(async () => {
+			const labels: string[] = [];
+			const ui = { setHiddenThinkingLabel: (label?: string) => labels.push(String(label)) };
+			const fake = createFakePi();
+			registerChrome(fake.pi);
+			await emit(fake.pi, "session_start", {}, { cwd: repo, mode: "tui", ui });
+			await emit(fake.pi, "session_tree", {}, { cwd: repo, mode: "tui", ui });
+			expect(labels).toEqual(["Thinking…", "Thinking…"]);
+			await emit(fake.pi, "session_start", {}, { cwd: repo, mode: "rpc" });
+			expect(labels).toHaveLength(2);
 		}, "bytefly-chrome-agent-");
 	});
 });
