@@ -25,6 +25,9 @@ import type { CardOp } from "./answer.ts";
 import type { MutateResult } from "./door.ts";
 import { LAND_BRANCH, LAND_REMOTE, type LandRow } from "./land.ts";
 import { loadLandingVerb } from "./verb.ts";
+import { deliverNotice } from "./notices.ts";
+import { resolveLanding } from "./landing.ts";
+import { landedChain } from "./proof.ts";
 import { missingSign } from "./lead.ts";
 import {
 	holderText,
@@ -227,8 +230,6 @@ export async function landCardDoor(options: LandDoorOptions): Promise<LandDoorAn
 		// arena, no second merge, no second push. A chain read that failed refuses rather than guesses.
 		resume: async () => {
 			if (card.landing?.sha !== reviewed.sha || card.landing.branch !== reviewed.branch) return undefined;
-			const { landedChain } = await import("./proof.ts");
-			const { resolveLanding } = await import("./landing.ts");
 			const proof = await landedChain(
 				{ read: store.read, root: () => resolveEffectiveCwd(ctx.cwd) },
 				card.id,
@@ -297,7 +298,6 @@ async function tellHolder(options: {
 	closed: boolean;
 	notify?: Deliver;
 }): Promise<string> {
-	const { deliverNotice } = await import("./notices.ts");
 	const told = await deliverNotice({
 		kind: "land",
 		card: options.card,

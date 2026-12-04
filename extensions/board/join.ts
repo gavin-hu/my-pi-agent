@@ -39,7 +39,7 @@ export function teamLine(state: TeamState | undefined, name?: string): string {
 
 /** What the read needs: the session, the door's context, the host that knows whether a bus is on, and the team module. */
 export interface BoardTeamClauseInput {
-	session: Pick<BoardSession, "team" | "ownRoster" | "now" | "who">;
+	session: Pick<BoardSession, "team" | "ownRoster" | "now" | "who" | "defer">;
 	ctx: ExtensionContext;
 	/** Asked one question: whether the session bus is loaded at all. */
 	pi: Pick<ExtensionAPI, "getAllTools">;

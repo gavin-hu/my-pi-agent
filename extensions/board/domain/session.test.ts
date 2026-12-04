@@ -9,6 +9,7 @@
 import { afterAll, describe, expect, test } from "bun:test";
 import { dirname, join } from "node:path";
 import { NOW, offlinePi, openSession, recordOnBus } from "../../../test/helpers/board-session.ts";
+import { stubDeferred } from "../../../test/helpers/board.ts";
 import { tempDir, withEnv } from "../../../test/helpers/env.ts";
 import { createFakePi } from "../../../test/helpers/fakes.ts";
 import { billingCard } from "../../../test/helpers/fixtures/board.ts";
@@ -60,7 +61,7 @@ describe("one session per host", () => {
 	function sharedHost() {
 		const fake = offlinePi();
 		const agentDir = temps.track(tempDir("pi-agent-"));
-		const options = { now: () => NOW, agentDir };
+		const options = { now: () => NOW, agentDir, defer: stubDeferred() };
 		return { fake, board: openBoardSession(fake.pi, options), team: openBoardSession(fake.pi, options) };
 	}
 
@@ -80,7 +81,7 @@ describe("one session per host", () => {
 
 	test("keeps a second host's session separate", () => {
 		const agentDir = temps.track(tempDir("pi-agent-"));
-		const options = { now: () => NOW, agentDir };
+		const options = { now: () => NOW, agentDir, defer: stubDeferred() };
 		const first = openBoardSession(offlinePi().pi, options);
 		const second = openBoardSession(offlinePi().pi, options);
 		expect(second).not.toBe(first);
@@ -117,12 +118,13 @@ describe("store", () => {
 		const runtime = openBoardSession(offlinePi().pi, {
 			now: () => NOW,
 			agentDir,
+			defer: stubDeferred(),
 			// The seam the failure needs: every step of a real open answers for itself, so a
 			// transient failure cannot be made to happen through the filesystem.
 			open: async (cwd) => {
 				attempts += 1;
 				if (attempts === 1) throw new Error("the config could not be read");
-				return openBoard(offlinePi().pi, cwd, { agentDir });
+				return openBoard(offlinePi().pi, cwd, { agentDir, defer: stubDeferred() });
 			},
 		});
 		await expect(runtime.store("/repo/billing")).rejects.toThrow("the config could not be read");
@@ -192,6 +194,7 @@ describe("busDir", () => {
 		const runtime = openBoardSession(offlinePi().pi, {
 			now: () => NOW,
 			agentDir,
+			defer: stubDeferred(),
 			open: async () => {
 				attempts += 1;
 				throw new Error("the store could not be opened");
@@ -242,6 +245,7 @@ describe("holder", () => {
 		const runtime = openBoardSession(offlinePi().pi, {
 			now: () => NOW,
 			agentDir,
+			defer: stubDeferred(),
 			open: async () => {
 				throw new Error("the store could not be opened");
 			},
@@ -311,7 +315,7 @@ describe("planDir", () => {
 	test("is the sibling of the board store this session resolved", async () => {
 		const agentDir = temps.track(tempDir("pi-agent-"));
 		const repo = temps.track(tempDir("pi-repo-"));
-		const runtime = openBoardSession(repoPi(repo).pi, { now: () => NOW, agentDir });
+		const runtime = openBoardSession(repoPi(repo).pi, { now: () => NOW, agentDir, defer: stubDeferred() });
 		// One repository's state is one directory (#771), so the plans are the sibling the `plan`
 		// tool writes — not a second key resolved here that can drift from it (#789).
 		expect(await runtime.planDir(repo)).toBe(join(dirname((await runtime.store(repo)).dir), "plans"));
