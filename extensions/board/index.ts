@@ -235,6 +235,14 @@ export default function board(pi: ExtensionAPI, deps: BoardDeps = {}): void {
 		return seatTakeRefusal({ store, me });
 	};
 	const leadDoor: LeadDoor = {
+		async withoutTeam(ctx) {
+			// The two causes, in the order a reader can act on: no bus is no team to join, so the switch is the answer
+			// rather than a membership nobody has. Read fresh at the keystroke, never the gate's per-turn memo (#1252).
+			const { NO_BUS_REFUSAL, NO_TEAM_REFUSAL } = await deferred.runtime.get();
+			if (!busLoaded(pi)) return { text: `lead: ${NO_BUS_REFUSAL}`, tone: "warning" };
+			if (await leadDeps.onTeam(ctx).catch(() => false)) return undefined;
+			return { text: `lead: not on the team — ${NO_TEAM_REFUSAL}`, tone: "warning" };
+		},
 		async seat(ctx) {
 			// The same reconcile every door comes through, then one read of the record and one of the roster: the
 			// chip is the standing truth, so a lease this session is not in force over is reported, not claimed.
@@ -256,14 +264,6 @@ export default function board(pi: ExtensionAPI, deps: BoardDeps = {}): void {
 			});
 		},
 		async take(ctx, options) {
-			// A seat with no bus can coordinate but cannot sign, and the signature is the half of the job this
-			// mode exists for. The board is still a solo work list; it is just not a team.
-			if (!busLoaded(pi)) {
-				return {
-					kind: "refused",
-					text: "lead: the session bus is off — there is no team to lead. `/board` still serves a solo board.",
-				};
-			}
 			// Refused before anything is written, so a take that cannot work a card never leaves a seat whose
 			// stand-down would be a partial.
 			const busy = await seatBusy(ctx);

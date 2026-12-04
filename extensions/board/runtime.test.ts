@@ -17,7 +17,7 @@ import { join } from "node:path";
 import { readSeat, type SeatHolder, type SeatLease, takeSeat } from "../../lib/workflow/seat-lease.ts";
 import { fakeCtx } from "../../test/helpers/context.ts";
 import { createFakePi } from "../../test/helpers/fakes.ts";
-import { createLeadRuntime, type LeadDeps } from "./runtime.ts";
+import { createLeadRuntime, type LeadDeps, NO_TEAM_REFUSAL } from "./runtime.ts";
 
 const ROOT = mkdtempSync(join(tmpdir(), "pi-seat-runtime-"));
 afterAll(() => rmSync(ROOT, { recursive: true, force: true }));
@@ -174,6 +174,19 @@ describe("lead runtime — the lease", () => {
 		const { text: line } = await runtime.acquire(ctx);
 		expect(line).toContain("mike holds it");
 		expect(runtime.isEnabled()).toBe(false);
+	});
+
+	test("a session on no team takes no seat, and the sentence is the door's", async () => {
+		// The write's own guard: `/lead` refuses before this is asked (#1252), and the lease's rule is still
+		// stated where the lease is written rather than only where a person typed.
+		const { runtime, ctx, deps } = caseDeps({ active: ["read", "write"], onTeam: false });
+		const answer = await runtime.acquire(ctx);
+
+		expect(answer.kind).toBe("refused");
+		// One cause, one wording: the clause the door prints is this one.
+		expect(answer.text).toContain(NO_TEAM_REFUSAL);
+		expect(runtime.isEnabled()).toBe(false);
+		expect((await readSeat(deps.dir)).kind).toBe("none");
 	});
 
 	test("a lease another session holds is no seat, and writes nothing off", async () => {

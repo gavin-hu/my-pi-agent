@@ -32,7 +32,8 @@ export const BOARD_COMMAND = "board";
 export const LEAD_COMMAND = "lead";
 
 /**
- * The words `/lead` takes, in the order a person meets them — a spelling and the one slot it takes.
+ * The words `/lead` takes, in the order a person meets them — a spelling, the one slot it takes, and
+ * whether it needs the team behind it.
  *
  * They live here, beside the command's own name, because this module is in the entry's registration
  * graph and a completer answers synchronously: the body that words an answer is `import()`ed, so a
@@ -40,15 +41,19 @@ export const LEAD_COMMAND = "lead";
  * table's own element type, so a word added here fails the build until it has an answer — and the
  * parser, the usage line, the typo line, the completer and the description read this one list instead
  * of spelling it again.
+ *
+ * `team` is the licence rather than the grammar (#1252): a word that reads or claims the seat needs a
+ * member under it, and `drop` alone does not — giving the office back takes none, and it is the only
+ * word that can clear a lease whose roster record has gone.
  */
 export const LEAD_WORDS = [
-	{ word: "take" },
+	{ word: "take", team: true },
 	{ word: "drop" },
-	{ word: "steal" },
-	{ word: "hand", arg: "peer" },
+	{ word: "steal", team: true },
+	{ word: "hand", arg: "peer", team: true },
 ] as const;
 
-/** One word `/lead` takes: its spelling, and the slot after it when it takes one. */
+/** One word `/lead` takes: its spelling, the slot after it when it takes one, and whether it needs the team. */
 export type LeadWord = (typeof LEAD_WORDS)[number];
 
 /** The spellings alone, which is what a table of answers is keyed by. */
