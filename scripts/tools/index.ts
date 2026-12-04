@@ -59,7 +59,7 @@ import { createFakePi } from "../../test/helpers/fakes.ts";
 import { ALL_EXTENSIONS_ENV, useEnv } from "../../test/helpers/env.ts";
 import { escapeHtml } from "../../lib/core/escape.ts";
 import { ansiLinesToHtml } from "../ansi-html.ts";
-import { captureFullPage } from "../capture/chrome.ts";
+import { captureFullPage } from "../capture/launch.ts";
 import { numberArg } from "../cli.ts";
 import { setThemeInstance, pageColors, theme as baseTheme } from "../theme.ts";
 import { TRANSCRIPT_NOTICE } from "../transcript-fixture.ts";
