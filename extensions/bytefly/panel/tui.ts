@@ -28,7 +28,7 @@ import { blockFacts } from "./tui/facts.ts";
 import { UNTRUSTED_SETTINGS_NOTE } from "./settings.ts";
 import type { SettingsSurface } from "./settings-runtime.ts";
 import type { PanelModel, PanelRow, PanelSection, SkillInfo } from "./types.ts";
-import { applyEditKey, type EditingState } from "./tui/editing.ts";
+import { FilterEditor } from "./tui/editing.ts";
 import { entriesOf, entryKey, isSelectable, type PanelEntry } from "./tui/entries.ts";
 import { detailRows, groupLine, headerLine, panelFrame, tabRanges, tabsLine } from "./tui/frame.ts";
 import { hitTest } from "./tui/hit.ts";
@@ -54,12 +54,6 @@ import { projectNote, settingLabelColumn, settingRow } from "./tui/settings-view
 
 /** A section that draws a resource list rather than the settings table. */
 type ListSection = ResourceKind;
-
-/** The filter editor's identity, so it can share the settings editor's key map. */
-const FILTER_EDIT_ID = "filter";
-
-/** The longest filter query the editor accepts. */
-const FILTER_MAX = 60;
 
 /** Host seams for the control center, injected by the command runner. */
 export interface PanelComponentOptions {
@@ -104,10 +98,8 @@ export class PanelComponent implements Component {
 	private notice: string | undefined;
 	/** What the reader narrowed the rows to. */
 	private filter: PanelFilter = NO_FILTER;
-	/** The filter editor, while `/` is open. */
-	private filterEditing: EditingState | undefined;
-	/** The filter that was applied when `/` was pressed, so `Esc` can put it back. */
-	private filterBefore: PanelFilter | undefined;
+	/** The `/` editor: what is typed, and the query it opened on. */
+	private readonly filterEditor: FilterEditor;
 	/** Whether the key table has taken the focused-row block. */
 	private helpOpen = false;
 	/** Whether the last render kept the project note; the click mapping needs it. */
@@ -122,6 +114,13 @@ export class PanelComponent implements Component {
 	private section: PanelSection;
 
 	constructor(private readonly options: PanelComponentOptions) {
+		this.filterEditor = new FilterEditor({
+			query: () => this.filter,
+			apply: (filter) => {
+				this.filter = filter;
+			},
+			requestRender: () => this.options.requestRender(),
+		});
 		const requestRender = (): void => this.options.requestRender();
 		this.cursors = {
 			extensions: new ListCursor(requestRender),
@@ -334,46 +333,6 @@ export class PanelComponent implements Component {
 		this.options.requestRender();
 	}
 
-	/**
-	 * Open the filter editor, seeded with what is already applied, and remember that
-	 * query: the editor writes its buffer through to the filter as it is typed, so `Esc`
-	 * has nothing to restore unless the query it started from is kept.
-	 */
-	private openFilter(): void {
-		this.filterBefore = this.filter;
-		this.filterEditing = { id: FILTER_EDIT_ID, buffer: this.filter.query, caret: this.filter.query.length };
-		this.options.requestRender();
-	}
-
-	/**
-	 * The filter editor's keys. The query applies as it is typed — a filter that
-	 * only takes effect on `Enter` would make the reader wait to see it work — and
-	 * `Esc` clears it rather than leaving a hidden narrowing behind.
-	 */
-	private handleFilterInput(data: string): void {
-		const editing = this.filterEditing;
-		if (editing === undefined) return;
-		const action = applyEditKey(data, editing, FILTER_MAX);
-		if (action.kind === "commit") {
-			this.filterEditing = undefined;
-			this.filterBefore = undefined;
-			this.options.requestRender();
-			return;
-		}
-		if (action.kind === "cancel") {
-			// `Esc` puts back the query `/` was pressed with; `Ctrl+U` is the key that clears.
-			this.filterEditing = undefined;
-			if (this.filterBefore !== undefined) this.filter = this.filterBefore;
-			this.filterBefore = undefined;
-			this.options.requestRender();
-			return;
-		}
-		if (!action.changed) return;
-		this.filterEditing = action.state;
-		this.filter = { ...this.filter, query: action.state.buffer };
-		this.options.requestRender();
-	}
-
 	/** One key, read against the section's table, with navigation as the fallback. */
 	handleInput(data: string): void {
 		const section = this.section;
@@ -383,8 +342,8 @@ export class PanelComponent implements Component {
 			this.settingsSection.handleEditingInput(data);
 			return;
 		}
-		if (this.filterEditing !== undefined) {
-			this.handleFilterInput(data);
+		if (this.filterEditor.isEditing) {
+			this.filterEditor.handle(data);
 			return;
 		}
 		// Any key dismisses the last notice and still does its own work.
@@ -418,7 +377,7 @@ export class PanelComponent implements Component {
 				this.switchScope();
 				return;
 			case "filter":
-				this.openFilter();
+				this.filterEditor.open();
 				return;
 			case "help":
 				this.helpOpen = !this.helpOpen;
@@ -483,7 +442,7 @@ export class PanelComponent implements Component {
 			noteShown: this.noteShown,
 			window: this.cursor.window(entries.length),
 			tabs: tabRanges(this.width, sectionCounts(this.source()), {
-				chips: chipsFor(this.source(), this.section, this.filterEditing),
+				chips: chipsFor(this.source(), this.section, this.filterEditor.state),
 				scope: this.options.runtime.scope() === "global" ? "Global" : "Project",
 			}),
 		});
@@ -576,7 +535,7 @@ export class PanelComponent implements Component {
 			width: w,
 			header: headerLine(this.theme, w, "Bytefly", attentionFor(source)),
 			tabs: tabsLine(this.theme, w, section, sectionCounts(source), {
-				chips: chipsFor(source, section, this.filterEditing),
+				chips: chipsFor(source, section, this.filterEditor.state),
 				scope: scope === "global" ? "Global" : "Project",
 			}),
 			entries,
@@ -595,7 +554,7 @@ export class PanelComponent implements Component {
 				theme: this.theme,
 				width: w,
 				section,
-				editing: this.settingsSection.isEditing || this.filterEditing !== undefined,
+				editing: this.settingsSection.isEditing || this.filterEditor.isEditing,
 				notice: this.notice,
 				state: { expanded, help: this.helpOpen },
 			}),
