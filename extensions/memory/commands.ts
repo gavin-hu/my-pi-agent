@@ -28,10 +28,10 @@ function notify(ctx: ExtensionCommandContext, message: string, kind: "info" | "w
 }
 
 /** `/memory` subcommands and the scope argument accepted by `edit`/`clear`. */
-const MEMORY_SUBCOMMANDS = ["list", "path", "reload", "doctor", "edit", "clear"];
+const MEMORY_SUBCOMMANDS = ["list", "path", "reload", "doctor", "edit", "prune", "clear"];
 
 /** Usage line shared by the command description and the unknown-subcommand warning. */
-const MEMORY_USAGE = "/memory [list | path | reload | doctor | edit [project|global] | clear [project|global]]";
+const MEMORY_USAGE = "/memory [list | path | reload | doctor | edit [project|global] | prune | clear [project|global]]";
 
 /** Subcommand on the first token, scope on the second for `edit`/`clear`. */
 function completeMemoryArg(prefix: string): Array<{ value: string; label: string }> | null {
@@ -67,10 +67,12 @@ async function openPicker(pi: ExtensionAPI, runtime: MemoryRuntime, ctx: Extensi
 					entries: () => runtime.entries(),
 					trusted: () => runtime.trusted(),
 					refresh: () => runtime.refresh().changed.length > 0,
-					add: (scope, text) => runtime.add(scope, text),
-					update: (scope, from, to) => runtime.update(scope, from, to),
+					now: () => runtime.now(),
+					add: (scope, text) => runtime.add(scope, { text }),
+					update: async (scope, from, to) => (await runtime.update(scope, from, { to })) !== undefined,
 					forget: (scope, entry) => runtime.forget(scope, entry),
-					merge: (scope, first, second, merged) => runtime.merge(scope, first, second, merged),
+					merge: async (scope, first, second, merged) =>
+						(await runtime.merge(scope, first, second, merged)) !== undefined,
 					move: (from, to, text) => runtime.move(from, to, text),
 				},
 				screen.close,
@@ -151,10 +153,35 @@ export function registerCommands(pi: ExtensionAPI, runtime: MemoryRuntime): void
 								trusted: runtime.trusted(),
 								config: runtime.config(),
 								problems: runtime.problems(),
+								now: runtime.now(),
 								stamp: runtime.stampLabel(),
 							}),
 						),
 					);
+					return;
+				}
+				case "prune": {
+					// Only what `expires` already retired from recall: nothing live is removed, and
+					// the confirm names the count so a mistyped key changes nothing.
+					const expired = runtime.expired();
+					if (expired.length === 0) {
+						notify(ctx, "No expired notes to prune.");
+						return;
+					}
+					if (!ctx.hasUI) {
+						notify(ctx, "Pruning memory requires an interactive session.", "warning");
+						return;
+					}
+					const approved = await ctx.ui.confirm(
+						"Prune expired notes?",
+						`Remove ${expired.length} note${expired.length === 1 ? "" : "s"} whose expiry has passed?`,
+					);
+					if (!approved) return;
+					let removed = 0;
+					for (const { scope, note } of expired) {
+						if (await runtime.forget(scope, note.id ?? note.key ?? note.text)) removed += 1;
+					}
+					notify(ctx, `Pruned ${removed} expired note${removed === 1 ? "" : "s"}.`);
 					return;
 				}
 				case "edit": {
