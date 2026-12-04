@@ -14,12 +14,14 @@
  */
 
 import type { Theme } from "@earendil-works/pi-coding-agent";
+import { join } from "node:path";
 import type { Component, TuiMouseEvent, TuiMouseEventResult } from "@earendil-works/pi-tui";
 import type { ViewportRowsSource } from "../../../lib/tui/frame.ts";
 import { ListCursor, wheelDelta } from "../../../lib/tui/cursor.ts";
 import type { PickerRuntime } from "../picker/runtime.ts";
 import type { ResourceKind } from "../picker/types.ts";
 import type { PendingWrite } from "../picker/pending.ts";
+import { writeFileLabel } from "../picker/pending.ts";
 import { NO_FILTER, type PanelFilter } from "./filter.ts";
 import { SECTION_ORDER } from "./format.ts";
 import { UNTRUSTED_SETTINGS_NOTE } from "./settings.ts";
@@ -42,7 +44,7 @@ import {
 	tallestBody,
 	type ViewSource,
 } from "./tui/section-view.ts";
-import { sideRows } from "./tui/side-pane.ts";
+import { sideRows, PI_SETTINGS_FILE } from "./tui/side-pane.ts";
 import { SettingsSection } from "./tui/settings-section.ts";
 import type { SettingView } from "./settings.ts";
 import { projectNote, settingLabelColumn, settingRow } from "./tui/settings-view.ts";
@@ -490,6 +492,12 @@ export class PanelComponent implements Component {
 		});
 
 		if (section === "settings") this.labelColumn = settingLabelColumn(this.settingsSection.views(), w);
+		// The Project note names Pi's personal file, shortened the way the confirm notice shortens it.
+		const globalSettings = writeFileLabel(
+			"global",
+			join(this.options.agentDir, PI_SETTINGS_FILE),
+			this.options.settingsRoot ?? this.options.cwd,
+		);
 		const { lines, noteShown } = panelFrame({
 			theme: this.theme,
 			viewportRows: this.options.viewportRows,
@@ -501,7 +509,7 @@ export class PanelComponent implements Component {
 				scope: scope === "global" ? "Global" : "Project",
 			}),
 			entries,
-			note: section === "settings" && scope === "project" ? projectNote(this.theme, w) : undefined,
+			note: section === "settings" && scope === "project" ? projectNote(this.theme, w, globalSettings) : undefined,
 			detail: wide ? [] : clipRows(block, detailRows(expanded, this.options.viewportRows), w),
 			hint: hintRow({
 				theme: this.theme,
