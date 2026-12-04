@@ -17,7 +17,7 @@ import {
 	settingView,
 } from "../../../test/helpers/fixtures/settings.ts";
 import type { Settings } from "../picker/types.ts";
-import { nextValue, SETTING_ROWS, settingViews, storedValue, textError } from "./settings.ts";
+import { nextValue, SETTING_ROWS, settingViews, storedValue, textError, MAX_SETTING_ROWS } from "./settings.ts";
 import { SHIPPED_THEMES_DIR, shippedThemeNames } from "./themes.ts";
 
 describe("settings catalogue", () => {
@@ -37,9 +37,10 @@ describe("settings catalogue", () => {
 			"board.wip.execute",
 			"board.wip.perOwner",
 			"board.authority",
+			"board.waiver",
 			"team.teammates",
 		]);
-		expect(SETTING_ROWS.length).toBeLessThanOrEqual(16);
+		expect(SETTING_ROWS.length).toBe(MAX_SETTING_ROWS);
 		expect(new Set(SETTING_ROWS.map((entry) => entry.id)).size).toBe(SETTING_ROWS.length);
 	});
 
@@ -61,7 +62,8 @@ describe("settings catalogue", () => {
 			"Board",
 			"Board",
 			"Board",
-			"Board",
+			"Team",
+			"Team",
 			"Team",
 		]);
 	});
@@ -71,7 +73,7 @@ describe("settings catalogue", () => {
 
 		expect(settingViews(settingsSnapshot(), "global").map((entry) => entry.id)).toEqual(ids);
 		expect(settingViews(settingsSnapshot(), "project").map((entry) => entry.id)).toEqual(ids);
-		expect(ids).toHaveLength(15);
+		expect(ids).toHaveLength(MAX_SETTING_ROWS);
 	});
 
 	test("names every row and describes it", () => {
@@ -104,6 +106,7 @@ describe("settings catalogue", () => {
 			["board.wip.execute", "5", "5", "default"],
 			["board.wip.perOwner", "1", "1", "default"],
 			["board.authority", "person", "A person signs", "default"],
+			["board.waiver", "off", "A check is needed", "default"],
 			["team.teammates", "gavin,tom,jack,mike,sam", "gavin, tom, jack, mike, sam", "default"],
 		]);
 

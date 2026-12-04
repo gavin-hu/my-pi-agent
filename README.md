@@ -68,7 +68,7 @@ any other.
 
 Then, from inside Pi:
 
-- `/bytefly` opens the control center: the fifteen preferences a session changes,
+- `/bytefly` opens the control center: the sixteen preferences a session changes,
   and every loaded extension and skill with its checkbox and one verdict word.
 - `/plan <task>` starts a task in read-only planning mode.
 - `/plans` lists the saved plans, and the screen it opens manages them.
