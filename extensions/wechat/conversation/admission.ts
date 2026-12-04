@@ -18,8 +18,8 @@ import type { TurnState } from "./turn.ts";
 
 /**
  * The conversation's state with the reservations counted as queued: a message still being
- * downloaded holds a slot and has no turn yet, so the cap, `/status`, the control screen, and
- * the doctor all read one depth.
+ * downloaded holds a slot and has no turn yet, so the cap, `/status` and the control screen all
+ * read one depth.
  */
 export function queuedWith(turn: TurnState | undefined, pending: number): TurnState {
 	const current = turn ?? { status: "idle", queued: 0 };

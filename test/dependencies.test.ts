@@ -435,7 +435,7 @@ const ENTRY_BUDGET: Readonly<Record<string, number>> = {
 	worktree: 45,
 	goal: 36,
 	todo: 32,
-	wechat: 32,
+	wechat: 31, // 32 -> 31 (#1333): `commands/doctor.ts` was a static import of the command's entry, and the verb is gone.
 	"file-read": 30,
 	rewind: 29,
 	memory: 27,

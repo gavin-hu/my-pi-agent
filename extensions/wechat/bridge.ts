@@ -86,7 +86,7 @@ export interface BridgeDeps {
 	notify?: (message: string, kind?: "info" | "warning" | "error") => void;
 	/** Called whenever the bridge's connection state changes, for a status chip. */
 	onStateChange?: (state: BridgeState) => void;
-	/** Read the poller lock, for the doctor. */
+	/** Read the poller lock, for the status screen. */
 	loadLock?: () => { pid: number; at: number } | undefined;
 }
 
@@ -117,7 +117,7 @@ export interface BridgeStatus {
 	lastSendError?: string;
 	/** The long-poll hold currently in use (server hint or configured). */
 	pollHoldMs?: number;
-	/** The poller lock on disk, for the doctor. */
+	/** The poller lock on disk, for the status screen. */
 	lock?: { pid: number; at: number };
 }
 

@@ -334,7 +334,7 @@ describe("bridge transport", () => {
 		await bridge.close();
 	});
 
-	test("reports the configured poll hold and the doctor telemetry", async () => {
+	test("reports the configured poll hold and the status telemetry", async () => {
 		const { client } = makeClient([updates([])]);
 		const { deps } = makeDeps(client, {
 			config: { ...DEFAULT_CONFIG, pollHoldMs: 5000 },
