@@ -28,6 +28,8 @@
 
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { type Card } from "../../../lib/board/card.ts";
+import { heldClaimPaths } from "../claim-files.ts";
+import type { BoardSession } from "./session.ts";
 import { cardRef } from "../../../lib/board/card.ts";
 import type { MutateResult } from "./door.ts";
 import { plural, sanitizeLine } from "../../../lib/core/text.ts";
@@ -140,14 +142,23 @@ export async function reconcileClaims(
 	claims: Claims,
 	ctx: ExtensionContext,
 	mine: readonly Card[],
+	session?: Pick<BoardSession, "who" | "busDir">,
 ): Promise<string | undefined> {
 	const reclaimed = await reclaimHeld(claims, ctx, mine);
-	const released = await releaseFinished(claims, ctx, mine);
+	// What this session holds, not only what its cards name: a claim outlives the card that earned it,
+	// and the bus keeps a live pane's claims for as long as the pane runs (#1308).
+	const held = session === undefined ? undefined : await heldClaimPaths(session, ctx);
+	const released = await releaseFinished(claims, ctx, mine, held);
 	return [reclaimed, released].filter((clause): clause is string => clause !== undefined).join("; ") || undefined;
 }
 
 /**
- * Free the paths of the cards this session holds that are not in `execute`, and say nothing else.
+ * Free the paths this session holds that are not in `execute`, and say nothing else.
+ *
+ * `held` is the claims this session actually owns, read from the bus's files by the caller; absent,
+ * the paths of the cards it owns stand in for it, which is the rule a board with no bus keeps. A
+ * claim whose card left this session's set — dropped, archived, handed, reclaimed, landed by a
+ * peer — is in `held` and in no card, which is the leak this argument closes (#1308).
  *
  * A path an executing card of the same session still names is kept: two cards may name one area, and
  * a batch that freed it would take away what the other one is working in. `notOwned` is silence
@@ -159,12 +170,15 @@ export async function releaseFinished(
 	claims: Claims,
 	ctx: ExtensionContext,
 	mine: readonly Card[],
+	held?: readonly string[],
 ): Promise<string | undefined> {
 	if (!claims.loaded()) return undefined;
 	const working = new Set(mine.filter((card) => card.lane === "execute").flatMap((card) => card.paths));
-	const finished = [...new Set(mine.filter((card) => card.lane !== "execute").flatMap((card) => card.paths))].filter(
-		(path) => !working.has(path),
-	);
+	// What to free is what this session actually holds when the caller could read the bus's claim
+	// files, and the paths of the cards it owns when it could not — the rule before a turn start
+	// could ask. `working` protects a path either way: two cards may name one area.
+	const owned = held ?? mine.filter((card) => card.lane !== "execute").flatMap((card) => card.paths);
+	const finished = [...new Set(owned)].filter((path) => !working.has(path));
 	if (finished.length === 0) return undefined;
 	const answer = await claims.release(ctx, finished).catch(failedClaim);
 	return answer.ok ? undefined : `paths not released (${sanitizeLine(answer.error)})`;

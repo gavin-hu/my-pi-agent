@@ -546,7 +546,7 @@ export default function board(pi: ExtensionAPI, deps: BoardDeps = {}): void {
 			owned === undefined
 				? undefined
 				: await import("./domain/claims.ts").then((claims) =>
-						claims.reconcileClaims(deps.claims ?? claims.busClaims(pi), ctx, owned),
+						claims.reconcileClaims(deps.claims ?? claims.busClaims(pi), ctx, owned, session),
 					);
 		if (read && stale === undefined) return undefined;
 		const context = await deferred.context.get();
