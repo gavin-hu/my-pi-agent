@@ -74,7 +74,7 @@ export interface PickerCase {
 	/** The store the screen reads, so a case can change it mid-test — a peer taking a note. */
 	entries: MemoryEntries;
 	/** How many times each callback was asked, which is a different fact from what it answered. */
-	calls: Record<"add" | "update" | "forget" | "merge" | "move" | "refresh", number>;
+	calls: Record<"add" | "update" | "forget" | "clear", number>;
 }
 
 const PICKER_TUI = { requestRender: () => {}, terminal: { rows: 24, columns: 80 } } as any;
@@ -95,17 +95,13 @@ export function pickerOver(
 	} = {},
 ): PickerCase {
 	const entries: MemoryEntries = { project: notesOf(options.project ?? []), global: notesOf(options.global ?? []) };
-	const calls = { add: 0, update: 0, forget: 0, merge: 0, move: 0, refresh: 0 };
+	const calls = { add: 0, update: 0, forget: 0, clear: 0 };
 	const component = new MemoryPickerComponent(
 		PICKER_TUI,
 		fakeTheme,
 		{
 			entries: () => ({ project: [...entries.project], global: [...entries.global] }),
 			trusted: () => options.trusted ?? true,
-			refresh: () => {
-				calls.refresh += 1;
-				return false;
-			},
 			// A fixed instant, so a status's remaining days are the same on every run.
 			now: () => FIXED_NOW,
 			add: async () => {
@@ -120,13 +116,9 @@ export function pickerOver(
 				calls.forget += 1;
 				return true;
 			},
-			merge: async () => {
-				calls.merge += 1;
+			clear: async () => {
+				calls.clear += 1;
 				return true;
-			},
-			move: async () => {
-				calls.move += 1;
-				return { moved: true };
 			},
 			...options.overrides,
 		},

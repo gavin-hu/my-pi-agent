@@ -11,6 +11,7 @@ import { ARROW, SEPARATORS } from "../../lib/tui/glyphs.ts";
 import { sanitizeLine } from "../../lib/core/text.ts";
 import { ageOf, daysUntil, isExpired, kindOf, noteHandle, type NoteProblem } from "./record.ts";
 import {
+	MEMORY_KINDS,
 	noteLabel,
 	type ChangedBelief,
 	type MemoryDetails,
@@ -173,19 +174,82 @@ function handleSuffix(details: MemoryDetails): string {
 	return details.id === undefined ? "" : ` [${details.id}]`;
 }
 
-/** Multi-line text for the `/memory` command. */
-export function formatNotice(entries: MemoryEntries): string {
-	if (entries.project.length + entries.global.length === 0) return "No durable memory stored yet.";
-	return [
-		"Memory:",
-		...listLines("project", entries.project.map(noteRow), true),
-		...listLines("global", entries.global.map(noteRow), true),
-	].join("\n");
+/** Width the kind owns at the head of a listing line, so the kinds scan down a column. */
+const KIND_COLUMN = 7;
+
+/** Longest note text a listing line shows before what recall says about it. */
+const LISTING_TEXT_WIDTH = 62;
+
+/** What a listing needs besides the notes: the clock, the recall plan, and the two switches. */
+export interface ListingOptions {
+	/** The moment ages and expiries are read against. */
+	now: number;
+	/** What recall would carry, so the tail can name what it would not. */
+	plan?: InjectionPlan;
+	/** Whether recall is switched on for this session (`memory.inject`). */
+	inject: boolean;
+	/** Whether the project store may be read at all. */
+	trusted: boolean;
 }
 
-/** One note with what recall says about it: its handle, its author, its age or its remaining days. */
-function recallLine(note: MemoryNote, now: number): string {
-	const parts: string[] = [noteHandle(note)];
+/**
+ * The `/memory` listing: the store in recall's own order, then what recall did not carry.
+ *
+ * This text is the one place a person sees that a store failed to re-read, that a note will
+ * never reach the model, or that a status has expired — so the tail is not optional, and a
+ * store this session may not read is named rather than counted as empty.
+ */
+export function formatListing(entries: MemoryEntries, options: ListingOptions): string {
+	const lines = ["Memory"];
+	let shown = 0;
+	for (const scope of ["project", "global"] as const) {
+		if (scope === "project" && !options.trusted) continue;
+		const notes = recallOrder(entries[scope]);
+		if (notes.length === 0) continue;
+		lines.push(`  ${scopeLabel(scope)}`);
+		for (const note of notes) lines.push(listingLine(note, options));
+		shown += notes.length;
+	}
+	if (shown === 0) {
+		return options.trusted
+			? "No durable memory stored yet."
+			: "No global memory stored yet. Project memory is unavailable for an untrusted project.";
+	}
+	const tail = listingTail(options);
+	if (tail !== undefined) lines.push(tail);
+	return lines.join("\n");
+}
+
+/** Every note in the order recall emits it: policies by belief, facts newest, statuses soonest. */
+function recallOrder(notes: readonly MemoryNote[]): MemoryNote[] {
+	return MEMORY_KINDS.flatMap((kind) => orderedOf(notes, kind));
+}
+
+/** One listing row: the kind in its column, the text, what recall says about it, and its handle. */
+function listingLine(note: MemoryNote, options: ListingOptions): string {
+	const kind = kindOf(note);
+	const facts = kind === "status" && isExpired(note, options.now) ? ["expired"] : noteFacts(note, options.now);
+	const handle = note.id === undefined ? "" : `  [${note.id}]`;
+	const tail = facts.length === 0 ? "" : ` · ${facts.join(" · ")}`;
+	return `    ${kind.padEnd(KIND_COLUMN)}${plainClip(sanitizeLine(note.text), LISTING_TEXT_WIDTH)}${tail}${handle}`;
+}
+
+/** The last line: every reason a stored note is not in the model's context, and the switch. */
+function listingTail(options: ListingOptions): string | undefined {
+	const parts: string[] = [];
+	const expired = (options.plan?.expired.project ?? 0) + (options.plan?.expired.global ?? 0);
+	const omitted = (options.plan?.omitted.project ?? 0) + (options.plan?.omitted.global ?? 0);
+	if (!options.trusted) parts.push("project memory is unavailable for an untrusted project");
+	if (options.plan?.overBudget) parts.push("the policy block alone is past the inject cap");
+	else if (omitted > 0) parts.push(`${omitted} note${omitted === 1 ? "" : "s"} over the cap, not recalled`);
+	if (expired > 0) parts.push(`${expired} expired, no longer recalled`);
+	if (!options.inject) parts.push("recall is off (memory.inject)");
+	return parts.length === 0 ? undefined : `— ${parts.join(" · ")}`;
+}
+
+/** What recall adds after a note's text: who asserted it, its age, or the days it has left. */
+function noteFacts(note: MemoryNote, now: number): string[] {
+	const parts: string[] = [];
 	const kind = kindOf(note);
 	if (note.by !== undefined) parts.push(note.by);
 	if (kind === "status") {
@@ -195,7 +259,12 @@ function recallLine(note: MemoryNote, now: number): string {
 		const age = ageOf(note, now);
 		if (age !== undefined) parts.push(age);
 	}
-	return `- ${parts.join(" · ")}`;
+	return parts;
+}
+
+/** One note with what recall says about it: its handle, its author, its age or its remaining days. */
+function recallLine(note: MemoryNote, now: number): string {
+	return `- ${[noteHandle(note), ...noteFacts(note, now)].join(" · ")}`;
 }
 
 /** What recall emits for one kind: policies by key, facts by age, statuses by what expires first. */
@@ -277,7 +346,7 @@ function omittedLine(hidden: readonly MemoryNote[], missing: number): string {
 
 /** The line that says a status is past its expiry: still in the store, no longer recalled. */
 function expiredLine(hidden: readonly MemoryNote[], total: number): string {
-	return `- ${total} expired: ${named(hidden, total)} — /memory prune`;
+	return `- ${total} expired: ${named(hidden, total)} — no longer recalled`;
 }
 
 /** The one line that says a belief moved under this session. */
@@ -395,5 +464,5 @@ export function groupDigits(value: number): string {
  * the cap it broke, and the two commands that fix it without losing the note.
  */
 export function noteProblemText(scope: MemoryScope, problem: NoteProblem, cap: number): string {
-	return `${scopeLabel(scope)} line ${problem.line} is ${groupDigits(problem.length)} characters; the limit is ${groupDigits(cap)} — /memory edit or /memory forget`;
+	return `${scopeLabel(scope)} line ${problem.line} is ${groupDigits(problem.length)} characters; the limit is ${groupDigits(cap)} — shorten it in /memory`;
 }
