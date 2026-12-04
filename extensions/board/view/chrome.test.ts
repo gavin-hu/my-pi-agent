@@ -265,3 +265,39 @@ describe("the agent monogram", () => {
 		}
 	});
 });
+
+describe("the agent card's paper and its turn", () => {
+	test("keeps the turn off the ground, because presence owns it", () => {
+		// The card's paper is the session's presence, and presence is a judgement twice over: `quiet`
+		// licenses a take-back (`domain/lead.ts` `mayTakeBack`) and `gone` frees the card, so both are
+		// tones. A turn is merely true of a session that is fine (`domain/tone.ts`), so it wears a mark
+		// and never the ground. This rule was written for a `data-state` of `working`, a value no
+		// fragment could write, so it painted nothing for as long as it existed.
+		expect(BOARD_CSS).not.toContain('.board-agent[data-state="working"]');
+		expect(BOARD_CSS).not.toMatch(/\.board-agent[^{]*\{[^}]*--paper:var\(--accent-soft\)/);
+		const rule = /^\.board-agent\[data-working="1"\]\{([^}]*)\}/m.exec(BOARD_CSS)?.[1];
+		expect(rule, "the turn has a rule the fragment can actually match").toBeDefined();
+		expect(rule ?? "", "a mark on the leading edge").toContain("inset");
+		expect(rule ?? "", "in the accent role").toContain("var(--accent)");
+		expect(rule ?? "", "and never a fill").not.toContain("--paper");
+	});
+
+	test("clears AA for the two tiers a presence card prints, on the ground it sits on", () => {
+		// The monogram's wash is measured over `--raised` (#736), which is why a turn cannot become the
+		// paper: an accent-soft ground would put that wash on its own colour. What a presence card does
+		// print — the name in `--text`, the state in `--muted` — is measured here against the plane it
+		// actually sits on, which is the canvas and not the lane papers the case above covers.
+		for (const appearance of ["dark", "light"] as const) {
+			const tokens = WEB_THEME_TOKENS[appearance];
+			for (const paper of ["--raised", "--danger-soft"] as const) {
+				const ground = over(tokens[paper] as string, tokens["--canvas"] as string);
+				for (const tier of ["--text", "--muted"] as const) {
+					expect(
+						ratio(tokens[tier] as string, ground),
+						`${appearance} ${tier} on the ${paper} ground`,
+					).toBeGreaterThanOrEqual(4.5);
+				}
+			}
+		}
+	});
+});
