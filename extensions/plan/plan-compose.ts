@@ -29,14 +29,19 @@ import { signatureMap, signaturesAgree } from "./signature.ts";
 import { extractPlanSteps } from "./steps.ts";
 import { extractChecks } from "./verification.ts";
 
-/** A promise field, and the section schema 2 puts it in. */
-interface MovedField {
+/**
+ * A promise field, and the section schema 2 puts it in.
+ *
+ * The test in `contract.test.ts` reads this list rather than keeping its own, so a field added here
+ * without a case that checks where it points fails that suite.
+ */
+export interface MovedField {
 	name: string;
 	section: string;
 }
 
 /** The four fields the schema-1 block held, each with the section that replaced it. */
-const MOVED_FIELDS: readonly MovedField[] = [
+export const MOVED_FIELDS: readonly MovedField[] = [
 	{ name: "outcome", section: "## Outcome" },
 	{ name: "checks", section: "## Verification" },
 	{ name: "not_doing", section: "## Not doing" },
