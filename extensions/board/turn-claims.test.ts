@@ -13,7 +13,8 @@
  */
 
 import { afterAll, describe, expect, test } from "bun:test";
-import { readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { busPaths } from "../../lib/session/layout.ts";
 import type { Card } from "../../lib/board/card.ts";
 import { ENV_DISABLED_EXTENSIONS } from "../../lib/host/env.ts";
 import type { ClaimPathsResult, ReleasePathsResult } from "../../lib/session/client.ts";
@@ -83,6 +84,27 @@ describe("the turn start's release", () => {
 			const claims = bus();
 			board(harness.fake.pi, { session: harness.runtime, page: pageWithNoRecording(), claims });
 			rewrite(harness, "1", { lane: "done", landed: { sha: "a".repeat(40), at: NOW } });
+			const starters = harness.fake.handlers.get("before_agent_start") ?? [];
+			await starters[0]?.({}, harness.ctx);
+			expect(claims.released).toEqual([["src/api"]]);
+		});
+	});
+
+	test("frees a claim whose card left this session's set", async () => {
+		// The orphan, reproduced: a claim file this session owns that no card names any more — dropped,
+		// archived, handed, reclaimed or landed by another pane — and the turn start lets it go instead
+		// of keeping it until the process ends.
+		await withEnv(ENABLED, async () => {
+			const harness = boardHarness({ now: NOW, track: temps.track });
+			const claims = bus();
+			board(harness.fake.pi, { session: harness.runtime, page: pageWithNoRecording(), claims });
+			const who = await harness.runtime.who(harness.ctx, harness.ctx.cwd);
+			if (who.id === undefined) throw new Error("the harness session has no id");
+			const paths = busPaths(await harness.runtime.busDir(harness.ctx.cwd));
+			mkdirSync(paths.claims, { recursive: true });
+			const claim = { path: "src/api", owner: who.id, ownerLabel: "billing-lead", at: NOW };
+			// The layout's own name for a claim, so the file this case writes is the file the bus writes.
+			writeFileSync(paths.claimOf(claim.path), JSON.stringify(claim));
 			const starters = harness.fake.handlers.get("before_agent_start") ?? [];
 			await starters[0]?.({}, harness.ctx);
 			expect(claims.released).toEqual([["src/api"]]);

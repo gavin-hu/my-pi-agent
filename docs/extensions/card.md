@@ -67,8 +67,9 @@ than its holder resumes only for that session or the person, and one a person he
 resumes for a person alone — autonomy decides around a human decision, never through it.
 
 **Take, release, hand.** `take` pulls a card into `plan` only while the lane has room (`board.wip.plan`, 3 by default), and only while the bus holds a live record of this session; a run with no bus loaded takes as it always has, and a card a session holds counts against `board.wip.perOwner` (1). On a team, what follows the card is admission, not the tool list (#1173): a session holding no card in `execute` is offered every tool and refused the work, in a sentence naming `take` and the move to `execute`; under an `execute` card the work runs, bounded by the paths it claimed. `release` gives it back to `backlog` and
-frees only the holder's own claims — a card another session takes out of `execute` keeps the old holder's claims
-until that session stops. `from <owner>` is the reclaim: the holder itself, the seat from anyone, and a peer only
+frees only the holder's own claims. A claim dies with the card that earned it: at each turn start a session
+releases every claim it holds that no card of its own still works in, so a card dropped, archived, handed,
+reclaimed or landed by another pane frees its paths then — not when the session stops. `from <owner>` is the reclaim: the holder itself, the seat from anyone, and a peer only
 from an owner whose record says quiet or gone, with the card's previous state described in the notice it sends.
 `hand` records the offer first and sends the message second, so a send that fails leaves the card offered and
 the message owed — running it again is the retry, and `offeredTo` names the peer it was addressed to. `hand` needs
