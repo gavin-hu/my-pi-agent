@@ -582,6 +582,7 @@ export const LIB_SUITES: readonly string[] = [
 	"host/pending",
 	"core/path",
 	"plans/paths",
+	"plans/text",
 	"core/process",
 	"host/pending-source",
 	"host/pending-source-load",

@@ -135,6 +135,15 @@ export interface Card {
 	 * The plan the work is done against, once one is recorded: its name in this repository's store.
 	 */
 	planPath?: string;
+	/**
+	 * The digest of the plan's words as they read now, stamped by the board's card read.
+	 *
+	 * Derived, never authored: an approval covers the plan's text as well as the promise, so the
+	 * reader that has the plan store hands this to `speaks()`. Absent when the card names no plan
+	 * or the plan cannot be read, which is what makes an unreadable plan a stale sign rather than
+	 * a speaking one.
+	 */
+	planDigest?: string;
 	/** What the card promises before it may be executed, and who approved that wording. */
 	contract?: Contract;
 	/** Who spot-checked the finished work, and when: what a move to `done` requires. */
@@ -403,6 +412,7 @@ export function isCard(value: unknown): value is Card {
 	if (!Array.isArray(card.paths) || card.paths.length > MAX_PATHS) return false;
 	if (!card.paths.every((path) => typeof path === "string")) return false;
 	if (card.planPath !== undefined && typeof card.planPath !== "string") return false;
+	if (card.planDigest !== undefined && (typeof card.planDigest !== "string" || card.planDigest === "")) return false;
 	if (card.contract !== undefined && !isContract(card.contract)) return false;
 	if (card.review !== undefined && !isSign(card.review)) return false;
 	// A read has already dropped a landing it cannot resolve, so this is the shape a write produces.

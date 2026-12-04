@@ -12,7 +12,7 @@
 
 import { describe, expect, test } from "bun:test";
 import { type Card, CARD_VERSION, MAX_LOG, MAX_NOTES, holds } from "../../../lib/board/card.ts";
-import { PERSON_SIGN } from "../../../lib/board/sign.ts";
+import { PERSON_SIGN, speaks } from "../../../lib/board/sign.ts";
 import { boardConfig, type BoardConfig } from "./config.ts";
 import { createCard } from "./rules.ts";
 import {
@@ -184,25 +184,21 @@ describe("the contract", () => {
 		expect(card.lane).toBe("plan");
 	});
 
-	test("a different plan drops the approval too, because the sign named an artifact", () => {
-		// Otherwise a peer could read one plan and the card be executed against another: the
-		// three lines are the same, and the file they are read against is not.
+	test("a different plan stops the approval speaking, because the sign named an artifact", () => {
 		const card = approved();
 		const repointed = stepOf(card, { kind: "contract", artifact: proved("plans/other.md"), ...CONTRACT }, CORE);
 		expect(repointed.planPath).toBe("plans/other.md");
-		expect(repointed.contract?.approved).toBeUndefined();
+		expect(repointed.contract?.approved).toEqual(card.contract?.approved);
+		expect(speaks(repointed, "approve")).toBeUndefined();
 		expect(repointed.contract?.goal).toBe(CONTRACT.goal);
 	});
 
-	test("a changed line drops the approval, because the sign named a wording", () => {
+	test("a changed line stops the approval speaking, because the sign named a wording", () => {
 		const card = approved();
-		const reworded = stepOf(
-			card,
-			{ kind: "contract", artifact: proved(), scopeOut: "No refunds, no partial captures" },
-			CORE,
-		);
-		expect(reworded.contract?.scopeOut).toBe("No refunds, no partial captures");
-		expect(reworded.contract?.approved).toBeUndefined();
+		const reworded = stepOf(card, { kind: "contract", artifact: proved(), scopeOut: "no refunds" }, CORE);
+		expect(reworded.contract?.scopeOut).toBe("no refunds");
+		expect(reworded.contract?.approved).toEqual(card.contract?.approved);
+		expect(speaks(reworded, "approve")).toBeUndefined();
 	});
 
 	test("re-writing the same lines is a no-op", () => {
@@ -400,12 +396,16 @@ describe("move", () => {
 		);
 	});
 
-	test("contract re-plans an executing card, dropping the approval", () => {
+	test("contract re-plans an executing card when a line changed, by arithmetic", () => {
 		const card = reviewed();
-		const replanned = stepOf(card, { kind: "contract", artifact: provedFor(card), ...CONTRACT }, CORE);
-		expect(replanned.lane).toBe("plan");
-		expect(replanned.contract?.approved).toBeUndefined();
-		expect("review" in replanned).toBe(false);
+		const changed = stepOf(
+			card,
+			{ kind: "contract", artifact: provedFor(card), ...CONTRACT, scopeOut: "no refunds" },
+			CORE,
+		);
+		expect(changed.lane).toBe("plan");
+		expect(speaks(changed, "approve")).toBeUndefined();
+		expect("review" in changed).toBe(false);
 	});
 
 	test("execute to done keeps the spot-check that let it through", () => {
