@@ -1,5 +1,6 @@
 /**
- * The Settings section's rows and the two words only it says.
+ * The Settings section's rows, and the one row that is screen state rather than a
+ * preference.
  *
  * A row is a checkbox for a boolean, the label, and the value in a column of its
  * own — the column is what makes sixteen values scannable, and it is measured from
@@ -14,9 +15,8 @@ import { sliceByColumn, truncateToWidth, visibleWidth } from "@earendil-works/pi
 import { sanitizeLine } from "../../../../lib/core/text.ts";
 import { clip, padTo } from "../../../../lib/tui/fit.ts";
 import { checkbox, listRow } from "../../../../lib/tui/rows.ts";
-import { paint } from "../../../../lib/tui/tokens.ts";
+import type { WriteScope } from "../../picker/types.ts";
 import type { SettingView } from "../settings.ts";
-import { INDENT } from "./frame.ts";
 
 /** Columns the marker and the leading cell take before the label. */
 const ROW_PREFIX_WIDTH = 4;
@@ -97,19 +97,26 @@ export function settingRow(
 }
 
 /**
- * The Project note: the rows tagged `· Global` are read from Pi's personal file, which
- * has no project scope, so the note names the file a change to them would have to reach.
- * The label is the caller's `writeFileLabel`, so the path shortens the way the confirm
- * notice shortens it.
+ * The scope row: screen state drawn where the changes it governs are, above the first
+ * heading. It is not a catalogue row — no file holds it and `u` has nothing to reset —
+ * so it is drawn without a checkbox, and its value column is the scope every write uses.
  */
-export function projectNote(theme: Theme, width: number, globalSettings: string): string {
-	return clip(`${INDENT}${paint(theme, "faint", `Global rows are written to ${globalSettings}`)}`, Math.max(1, width));
+export function scopeRow(theme: Theme, width: number, scope: WriteScope, selected: boolean): string {
+	return listRow(theme, width, {
+		selected,
+		leading: " ",
+		label: "Where changes are written",
+		labelRole: selected ? "accent" : "label",
+		trailing: scope === "project" ? "Project" : "Global",
+		trailingRole: "meta",
+		align: "inline",
+	});
 }
 
 /** Columns ` · pending` takes, so the value gives way to it rather than under it. */
 const PENDING_WIDTH = 10;
 
-/** The editor's key hints: `Esc` cancels the edit, it does not close the screen. */
+/** The editor's keys: `Esc` cancels the edit, it does not close the screen. */
 export function editHints(): string[] {
-	return ["Esc cancel", "←/→ caret", "Enter save", "Backspace delete", "Ctrl+U clear"];
+	return ["Esc cancel", "←/→ caret", "Enter save"];
 }

@@ -2,9 +2,7 @@
  * The one filter the screen offers: a text query, and the facts it reaches.
  *
  * A filter is part of the model build, not a post-pass over a rendered list, so a
- * group's count and the range row stay truthful about what is on screen. The chip
- * the tab row prints comes from the same object, so the screen cannot say it is
- * filtered without saying by what.
+ * group's count and the range row stay truthful about what is on screen.
  *
  * The query carries what the attention key used to narrow to: a row's verdict word
  * (`off`, `not loaded`, `hidden`) and a setting's origin (`default`, `global`,
@@ -14,7 +12,6 @@
  * Value-only: pure predicates over rows and views.
  */
 
-import type { SummarySegment } from "./format.ts";
 import { rowBadge } from "./format.ts";
 import type { PanelRow } from "./types.ts";
 import type { SettingView } from "./settings.ts";
@@ -52,10 +49,4 @@ export function rowMatches(row: PanelRow, filter: PanelFilter): boolean {
 /** Whether a settings row survives the filter; its origin is one of the facts it matches. */
 export function settingMatches(view: SettingView, filter: PanelFilter): boolean {
 	return mentions([view.label, view.id, view.description, view.valueLabel, view.origin], filter.query);
-}
-
-/** The chip the tab row shows while a filter is on. */
-export function filterChips(filter: PanelFilter): SummarySegment[] {
-	const query = filter.query.trim();
-	return query === "" ? [] : [{ text: `/${query}`, color: "meta" }];
 }

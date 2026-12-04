@@ -1,145 +1,151 @@
 /**
- * The key table: the binding, the hint it contributes, and the help line it owes.
+ * The key table: six actions, and the hint row that names them.
  *
- * The point of the table is that these cannot drift — a key with no help line, a
- * help line for a key the section does not offer, or a hint naming a binding that
- * does not exist all fail here.
+ * The point of the table is that these cannot drift — a key with no hint, a hint
+ * naming a binding that does not exist, or a retired key that still answers all fail
+ * here. Movement is deliberately absent: it belongs to `lib/tui/cursor.ts` for every
+ * screen in the package, so the suite asserts the split as well as the table.
  */
 
 import { describe, expect, test } from "bun:test";
 import { visibleWidth } from "@earendil-works/pi-tui";
+import { navIntent } from "../../../lib/tui/cursor.ts";
 import { fakeTheme } from "../../../test/helpers/fakes.ts";
 import type { PanelSection } from "./types.ts";
-import { helpKeyIds, helpRows, hintRow, hintsFor, keyFor, PANEL_KEYS } from "./tui/keys.ts";
+import { hintRow, hintsFor, keyFor, PANEL_KEYS } from "./tui/keys.ts";
 
 const SECTIONS: readonly PanelSection[] = ["extensions", "skills", "settings"];
 
 describe("the key table", () => {
-	test("binds each action once", () => {
+	test("binds six actions, each once", () => {
 		const ids = PANEL_KEYS.map((key) => key.id);
 
+		expect(ids).toEqual(["close", "nextSection", "act", "reset", "filter"]);
 		expect(new Set(ids).size).toBe(ids.length);
 	});
 
-	test("documents every binding a section offers, and nothing it does not", () => {
-		for (const section of SECTIONS) {
-			const offered = PANEL_KEYS.filter((key) => key.sections.includes(section)).map((key) => key.id);
-			const documented = helpKeyIds(section);
+	test("reads the six keys", () => {
+		expect(keyFor("\u001b")).toBe("close");
+		expect(keyFor("\u0003")).toBe("close");
+		expect(keyFor("\t")).toBe("nextSection");
+		expect(keyFor(" ")).toBe("act");
+		expect(keyFor("u")).toBe("reset");
+		expect(keyFor("/")).toBe("filter");
+	});
 
-			expect({ section, missing: offered.filter((id) => !documented.includes(id)) }).toEqual({ section, missing: [] });
-			expect({ section, extra: documented.filter((id) => !offered.includes(id)) }).toEqual({ section, extra: [] });
+	test("leaves every retired key unbound", () => {
+		// `?` and `Enter` had a body and a growth of their own; `s` a scope; `h`/`l` and
+		// `Shift+Tab` were section aliases; `[`/`]` jumped groups; the last four were
+		// retired before them, and stay retired here so none of them creeps back.
+		for (const retired of ["?", "\r", "s", "h", "l", "\u001b[Z", "[", "]", "!", "R", "J", "x", "z"]) {
+			expect({ retired, key: keyFor(retired) }).toEqual({ retired, key: undefined });
 		}
 	});
 
-	test("prints each binding's own label in the help block", () => {
-		for (const section of SECTIONS) {
-			const text = helpRows(fakeTheme, 120, section).join("\n");
-			for (const key of PANEL_KEYS) {
-				if (!key.sections.includes(section)) continue;
-				expect({ section, key: key.label, shown: text.includes(key.label) }).toEqual({
-					section,
-					key: key.label,
-					shown: true,
-				});
-			}
+	test("leaves movement to the kit, which still reads it", () => {
+		// The panel does not bind these, so the component falls through to navigation.
+		for (const movement of [
+			"\u001b[A",
+			"\u001b[B",
+			"j",
+			"k",
+			"\u001b[5~",
+			"\u001b[6~",
+			"\u001b[H",
+			"\u001b[F",
+			"g",
+			"G",
+		]) {
+			expect({ movement, key: keyFor(movement) }).toEqual({ movement, key: undefined });
 		}
-	});
-
-	test("fits the width it is given", () => {
-		for (const width of [40, 60, 120]) {
-			for (const section of SECTIONS) {
-				for (const line of helpRows(fakeTheme, width, section)) expect(visibleWidth(line)).toBeLessThanOrEqual(width);
-			}
-		}
-	});
-});
-
-describe("reading a key", () => {
-	test("reads the eight keys in every section", () => {
-		for (const section of SECTIONS) {
-			expect(keyFor("\u001b", section)).toBe("close");
-			expect(keyFor("\u001b[D", section)).toBe("previousSection");
-			expect(keyFor("\u001b[C", section)).toBe("nextSection");
-			expect(keyFor("\r", section)).toBe("detail");
-			expect(keyFor("u", section)).toBe("reset");
-			expect(keyFor("s", section)).toBe("scope");
-			expect(keyFor("/", section)).toBe("filter");
-			expect(keyFor("?", section)).toBe("help");
-		}
-	});
-
-	test("switches sections with the arrows and the tab, both ways", () => {
-		for (const section of SECTIONS) {
-			expect(keyFor("\u001b[C", section)).toBe("nextSection");
-			expect(keyFor("l", section)).toBe("nextSection");
-			expect(keyFor("\t", section)).toBe("nextSection");
-			expect(keyFor("\u001b[D", section)).toBe("previousSection");
-			expect(keyFor("h", section)).toBe("previousSection");
-			expect(keyFor("\u001b[Z", section)).toBe("previousSection");
-		}
-	});
-
-	test("binds Space to the section's own verb, and nothing else", () => {
-		for (const section of SECTIONS) {
-			expect(keyFor(" ", section)).toBe(section === "settings" ? "change" : "toggle");
-		}
-		// A letter that is not bound is left to navigation.
-		expect(keyFor("z", "extensions")).toBeUndefined();
-	});
-
-	test("leaves the four retired keys unbound in every section", () => {
-		for (const retired of ["!", "R", "J", "x"]) {
-			for (const section of SECTIONS) expect(keyFor(retired, section)).toBeUndefined();
-		}
+		expect(navIntent("j")).toBe("down");
+		expect(navIntent("k")).toBe("up");
+		expect(navIntent("g")).toBe("home");
+		expect(navIntent("G")).toBe("end");
 	});
 });
 
 describe("the hint row", () => {
-	const idle = { expanded: false, help: false };
-	const text = (section: PanelSection, state: Partial<typeof idle> = {}): string =>
-		hintsFor(section, { ...idle, ...state })
+	const text = (section: PanelSection, state: Partial<Parameters<typeof hintsFor>[1]> = {}): string =>
+		hintsFor(section, { filtering: false, scope: "global", ...state })
 			.map((hint) => (typeof hint === "string" ? hint : hint.text))
 			.join(" · ");
 
-	test("leads with the keys a reader needs first", () => {
-		expect(text("extensions").startsWith("Esc close · ←/→ section · Space toggle · Enter detail · / filter")).toBe(
-			true,
-		);
+	test("names the six actions a reader needs first", () => {
+		expect(text("extensions")).toContain("Esc close");
+		expect(text("extensions")).toContain("Space toggle");
+		expect(text("extensions")).toContain("Tab section");
+		expect(text("extensions")).toContain("/ filter");
 		expect(text("settings")).toContain("Space change");
-		expect(text("settings")).toContain("s scope");
 		expect(text("settings")).toContain("u reset");
 	});
 
-	test("names both states the toggle key can be in", () => {
-		expect(text("extensions", { expanded: true })).toContain("Enter collapse");
-		expect(text("extensions")).toContain("Enter detail");
-		expect(text("extensions", { help: true })).toContain("? hide");
-		expect(text("extensions")).toContain("? keys");
+	test("offers u only where it can do something", () => {
+		// A Project override is the only thing `u` can drop from a list row.
+		expect(text("extensions")).not.toContain("u reset");
+		expect(text("extensions", { scope: "project" })).toContain("u reset");
+		// A setting always has a default.
+		expect(text("settings", { scope: "global" })).toContain("u reset");
 	});
 
-	test("keeps the row at seven and the help key last", () => {
+	test("replaces itself with the way out while a filter applies", () => {
+		const filtered = text("extensions", { filtering: true });
+
+		expect(filtered.startsWith("Esc clear")).toBe(true);
+		expect(filtered).toContain("/ edit");
+		expect(filtered).not.toContain("Space");
+	});
+
+	test("leads with the narrowing the command asked for", () => {
+		expect(text("extensions", { commandFilter: "plan" }).startsWith("plan only")).toBe(true);
+	});
+
+	test("never spends the row on a key the table does not bind", () => {
 		for (const section of SECTIONS) {
-			for (const state of [idle, { expanded: true, help: true }]) {
-				expect({ section, count: hintsFor(section, state).length }).toEqual({ section, count: 7 });
-				const last = text(section, state).split(" · ").at(-1);
-				expect(last === "? hide" || last === "? keys").toBe(true);
+			for (const retired of ["?", "Enter", "s scope"]) {
+				const shown = text(section).includes(retired);
+
+				expect({ section, retired, shown }).toEqual({ section, retired, shown: false });
 			}
 		}
 	});
 
-	test("keeps the help key on a narrow frame, where the middles go first", () => {
-		const narrow = hintRow({ theme: fakeTheme, width: 40, section: "extensions", state: idle, editing: false });
+	test("fits the width it is given, leading with the way out", () => {
+		for (const width of [24, 40, 60, 120]) {
+			const line = hintRow({
+				theme: fakeTheme,
+				width,
+				section: "extensions",
+				state: { filtering: true, scope: "global" },
+				editing: false,
+			});
 
-		expect(narrow).toContain("? keys");
+			expect(visibleWidth(line)).toBeLessThanOrEqual(width);
+			expect(line).toContain("Esc");
+		}
 	});
 
-	test("names u in a list's help block rather than spending a hint on it", () => {
-		expect(text("extensions")).not.toContain("u reset");
-		expect(helpRows(fakeTheme, 120, "extensions").join("\n")).toContain("Drop the Project override");
-		expect(text("settings")).toContain("u reset");
-	});
+	test("shows an editor's own keys, and a notice in place of the hints", () => {
+		const editing = hintRow({
+			theme: fakeTheme,
+			width: 80,
+			section: "settings",
+			state: { filtering: false, scope: "global" },
+			editing: true,
+		});
+		const noticed = hintRow({
+			theme: fakeTheme,
+			width: 80,
+			section: "settings",
+			state: { filtering: false, scope: "global" },
+			editing: false,
+			notice: "Project is not trusted",
+		});
 
-	test("keeps every section's help to ten rows, down from twelve", () => {
-		for (const section of SECTIONS) expect(helpRows(fakeTheme, 120, section)).toHaveLength(10);
+		expect(editing).toContain("Esc cancel");
+		expect(editing).toContain("Enter save");
+		expect(editing).not.toContain("u reset");
+		expect(noticed).toContain("Project is not trusted");
+		expect(noticed).not.toContain("Tab section");
 	});
 });
