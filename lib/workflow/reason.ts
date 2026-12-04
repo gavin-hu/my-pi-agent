@@ -93,7 +93,7 @@ export function reasonFor(card: ReasonCard, ago: (at: number) => string): Reason
 				kind: "offered",
 				at: card.offeredAt,
 				wording: "offered {age} — nobody took it",
-				// The words are `lib/format.ts`'s `ageWords`, spliced beside this body as `__AGE_WORDS__`.
+				// The words are `lib/core/text.ts`'s `ageWords`, spliced beside this body by the assembler.
 				text: "offered " + ageWords(age) + " — nobody took it",
 			};
 		}

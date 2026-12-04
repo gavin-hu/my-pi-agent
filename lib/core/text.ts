@@ -37,6 +37,25 @@ const NAMESPACE_READ = /(?<![\w$.])_[A-Za-z$][\w$]*\.([A-Za-z$][\w$]*)/g;
 const NAMESPACE_DEFAULT = /(?<![\w$.])_[A-Za-z$][\w$]*\.default\b/;
 
 /**
+ * A page's hole: a name wrapped in double underscores, which is the one shape a body must never
+ * spell. (Said that way round because this module splices, so the tree's own scan reads it as a
+ * builder and would report a spelled-out token here as a hole.)
+ *
+ * A body crosses into a host as text, and the host's own tokens are filled before it arrives, so
+ * a token inside a body is a hole nothing can fill. Nothing reads it as a hole either: it is
+ * served as written, or — what the board's page did — refused after assembly under the *host's*
+ * name, because the scan that catches it reads the host's source. The case that produced it was a
+ * comment, and no `bun` suite sees one: `bun` strips a body's comments out of `String(fn)` and the
+ * host (node, stripping types) keeps them.
+ */
+const HOLE = /__(?!PROTO__)[A-Z][A-Z0-9_]*__/;
+
+/** The first hole `source` spells, if it spells one. */
+export function holeIn(source: string): string | undefined {
+	return HOLE.exec(source)?.[0];
+}
+
+/**
  * A function's source as a page's bundle receives it.
  *
  * The body is JavaScript on its own there: a fragment splices the helper's *body*, under its
@@ -51,11 +70,20 @@ const NAMESPACE_DEFAULT = /(?<![\w$.])_[A-Za-z$][\w$]*\.default\b/;
  * default import cannot be named back — the transpiler keeps only `_mod.default` — and a body
  * that needs one belongs with it, so that is refused at load rather than served as a page that
  * throws on the first click.
+ *
+ * And a body may not spell a page's hole (`holeIn`): the host fills its own tokens, and a
+ * token that arrives inside a body is text, which nothing fills again.
  */
 export function pageSource(fn: (...args: never[]) => unknown): string {
 	const source = String(fn);
 	if (NAMESPACE_DEFAULT.test(source)) {
 		throw new Error("a spliced body may not call a default import: declare the helper in the body's own module");
+	}
+	const hole = holeIn(source);
+	if (hole !== undefined) {
+		throw new Error(
+			`a spliced body may not spell \`${hole}\`: the page's template fills that token, a body is not one`,
+		);
 	}
 	return source.replace(NAMESPACE_CALL, "$1").replace(NAMESPACE_READ, "$1");
 }
