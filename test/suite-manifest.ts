@@ -311,8 +311,11 @@ export const EXTENSION_SUITES: Record<string, readonly string[]> = {
 		"watch/view/watch-screen",
 	],
 	memory: [
+		"record",
+		"recall",
 		"store",
 		"store-mode",
+		"runtime",
 		"format",
 		"tools",
 		"tools-merge",

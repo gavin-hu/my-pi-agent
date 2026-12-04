@@ -1,14 +1,16 @@
 # memory — facts worth remembering between sessions
 
-`memory` keeps short notes the model recalls automatically: a preference, a
-convention, an environment quirk, a decision. They live in plain markdown you can
-read and edit, and they survive `/new`, `/resume`, and `/tree`.
+`memory` keeps short notes the model recalls automatically: a preference, a convention,
+a decision and its reason, the state of a thing that will change. A note can name the
+**belief** it is the current value of, so a later session supersedes it instead of adding
+a second version, and it carries a **kind** that decides how hard recall fights for it.
+They live in plain markdown you can read and edit, and they survive `/new`, `/resume`,
+and `/tree`.
 
-<img src="../../assets/screens/memory.png" alt="The /memory picker: a Memory title rule, an All summary counting project and global notes, notes tagged by scope with the focused one marked, and the key hints" width="1680" height="436">
+<img src="../../assets/screens/memory.png" alt="The /memory picker: a Memory title rule, an All summary counting project and global notes, each note tagged by scope with its kind in the right column, and the key hints" width="1680" height="436">
 
 - **Two scopes**: global, or this project. One file each.
-- **Recall is automatic** — stored notes arrive before each run, without you
-  asking.
+- **Recall is automatic** — stored notes arrive before each run, without you asking.
 - **It is not a second instruction file**: one-liners, not long-form guidance.
 
 ## What you can do
@@ -16,95 +18,96 @@ read and edit, and they survive `/new`, `/resume`, and `/tree`.
 | What you want | What to do |
 |---|---|
 | Make it remember something | say "remember that …" |
+| Make a note the current value of one belief | say what it is about: "remember the test command is bun" |
+| Stop a fact from going stale silently | a status takes an expiry; ask for one, or let the default rule |
 | See what it remembers | `/memory` — the picker, filterable by scope |
 | Edit a note | the picker's edit, or `/memory edit` for the whole file |
 | Forget one note | the picker's delete; the model can also `forget` it |
 | Fold two notes into one | `m` in the picker, or the tool's `merge` with `first`, `second`, `merged` |
+| Remove what has expired | `/memory prune` (behind a confirmation) |
 | Clear a whole scope | `/memory clear` (behind a confirmation) |
 | Find where the files are | `/memory path` |
-| Check the store | `/memory doctor` — the file each store resolved to, counts, bytes, notes over the 500-character cap, the injection budget, near-duplicates |
+| Check the store | `/memory doctor` — counts, kinds, the injection budget, what the cap hid, expired statuses, near-duplicates |
 | Pick up a hand edit | `/memory reload` |
 
 ## Try it
 
 ```text
 Remember that I run tests with bun.
-Remember that releases are tagged from main.
+Remember that bar-margin is at 599 lines; call it a status that expires in a week.
+Remember that a landing is a merge, not a rebase — that is a policy.
 ```
 
-Then start a new session: those notes are in context again, and a near-duplicate
-you ask for later is a no-op that names the note that already says it.
+Then start a new session: those notes are in context again, in that order — the policy
+first and never droppable, the fact next, the status last and gone once it expires.
 
 ## Reference
 
-**The tool.** `memory` adds, updates, forgets, merges and lists notes, and `list` returns
-all of them. Adding a note that already exists — ignoring case, runs of whitespace and a
-trailing punctuation mark — is a no-op that names the existing note. An `update` writes the
-corrected note at the end of the store, because position is age: a correction is the
-newest thing known, not the oldest. `update`, `forget` and `merge` name a note by its exact
-stored text, and a name is not length-capped: it is collapsed to one line like a note, so a
-copied file line still matches, but the cap belongs to the note being written — a note
-longer than it, hand-written into the file, still reads, updates and forgets, and is
-reported rather than refused, with its line and length, by the load warning and `/memory doctor`.
-
 **The stores.** The global file is `~/.pi/agent/memory.md`. The project store is
-`~/.pi/agent/repos/<repo-id>/memory.md` — with the rest of the repository's state, under
-the identity both machines compute — so a subdirectory, every worktree and a second
-machine read the same file; it is read and written only while the project is trusted.
-Either store is written owner-only (`0600`), because a note is instruction the next
-session trusts.
+`~/.pi/agent/repos/<repo-id>/memory.md`, with the rest of the repository's state, so a
+subdirectory, every worktree and a second machine read the same file; it is read and written
+only while the project is trusted. Either store is written owner-only (`0600`), because a note
+is instruction the next session trusts.
 
-**Who wrote it.** A note written from a session carries its label and the moment after
-the text, as `<!-- by: jack @ 2026-11-18T05:12:00.000Z -->`; the text before it is the
-note, so `forget` and `update` match what you read. A note with no trailer — hand-written,
-or from before this existed — reads as unattributed, which is not a defect: the tool mints
-none when no session label resolves, and `/memory doctor` counts them. An older build does not mistake the
-file, but it does not understand this note either: the trailer shows as part of the text,
-and its `forget` and `update` are given the whole line, so a note written here has to be
-maintained here. An `update` or a `merge` refreshes it: whoever last wrote the note is the
-one asserting it now, so a merged pair carries the name of the session that combined it
-rather than of either original.
+**The record.** One bullet, human text first, machine fields in one trailing comment:
+`- Run tests with bun <!-- id: a1b2c3 key: test-command kind: fact by: jack @ 2026-11-18T05:12:00.000Z -->`.
 
-**Recall.** Notes are injected as a `[MEMORY]` context block before each run,
-newest first, bounded by a byte cap. Past the cap the **oldest** notes are the ones
-left out, and the block's last line names the oldest of them and counts the rest. `/memory doctor`
-reports the budget, which store overflowed, and any note past the per-note character cap.
+- `id` is six hex characters, minted on the first write and never changed: the handle
+  `update`, `forget` and `merge` take, so a matched write names six characters instead of a
+  paragraph. A line written by an older build or by hand has none until something rewrites it.
+- `key` names the belief the note is the **current value** of, one live value per key. An
+  `add` whose key is stored replaces that value in place and answers with what it replaced,
+  so the pane that held the old one learns it moved. Without a key a note is loose, and only
+  a near-duplicate check applies.
+- `kind` is `policy`, `fact` or `status`; absent reads as `fact`. `expires` is an instant,
+  written for a `status` from its `ttl` (default `statusTtlDays`).
+- `by` and `at` are who asserted it and when. The label is a hint, not a signature: any
+  session can claim any name, and the file is yours to edit by hand.
 
-**The picker.** `/memory` lists notes with their scope; add, edit, forget, merge
-and move are in place, `s`/Tab filters by scope, `r` reloads.
+**Naming a note.** `update`, `forget` and `merge` take an `id`, then a `key`, then the exact
+text (or the `[jack] text` a listing shows), in that order.
+
+**Kinds and expiry.** A `policy` is a rule recall must never lose; a `fact` is durable
+knowledge; a `status` is a state of the tree that will go stale — an open question, a line
+count, a card in flight. A status past its `expires` is left out of recall, counted by
+`/memory doctor`, and removed by `/memory prune`; nothing live is ever pruned.
+
+**Recall.** Notes are injected as a `[MEMORY]` context block before each run, grouped by
+scope and ordered `policy`, then `fact`, then `status` — policies by belief, facts newest
+assertion first, statuses by what expires first. A policy line carries no age; a fact
+carries its age (`· 3w`), a status the days it has left (`· expires in 9d`). The policy
+block is reserved first and a cap never drops a policy: if policies alone pass the budget the
+block says so and names the way out. Past the cap the oldest facts go, and the tail names
+them; expired statuses are named separately. One last line names any belief a peer reasserted
+since this session loaded, so a pane whose fact moved under it can see that it did.
+
+**The picker.** `/memory` lists notes with their scope, handle and kind; add, edit, forget,
+merge and move are in place, `s`/Tab filters by scope, `r` reloads.
+
+**Migration.** A store written before this grammar reads as it always did; ids and fields are
+added the next time a line is rewritten, and the header moves to `v2`. `/memory doctor`
+then shows what each note is and what it should be — the classification pass is by hand, on
+purpose.
 
 ## Limits
 
-- Short facts only: long-form knowledge belongs in the project's own guide, which is
-  reviewed, and a dump of
-  prose into memory crowds out the context it is meant to save.
+- Short facts only: a rule that belongs in `AGENTS.md` or the project's guide stays there,
+  reviewed; a copy in memory is the copy that rots.
 - The duplicate check folds presentation only — case, runs of whitespace and a trailing
   punctuation mark — so a paraphrase lands as a second fact rather than being refused.
-  `/memory doctor` lists the pairs it does treat as one, so the redundant one can be
-  merged.
-- The injected body is capped, so a store grown too large starts losing notes from
-  the context rather than from the file — the oldest first, and the founding rules
-  (branch flow, the landing gate) are the oldest notes a project has. That trade is
-  recency over founding, and it is only safe because the cap's tail names the store's
-  size on every run: prune it when it says so.
-- A project's notes are trusted only while that project is; a global note is
-  always read.
+  Naming a `key` is the structural answer; `/memory doctor` lists the pairs it does see.
+- A note is matched by text when it has no handle, and text is not unique: two notes reading
+  the same are removed together by a `forget`.
 - A store stops taking new notes at 256 KB. Growth past that is refused, and a write that
   shrinks it always lands — so `forget`, `/memory clear` and a shorter `/memory edit` are the
   way back — while a store that reached the ceiling is still listed, read and injected.
-  `/memory doctor` names it with the byte count; Pi never writes one that large.
-- A note's own ceiling is 500 characters, enforced only on what the tool writes: a longer
-  one put straight into the file still reads and still forgets, and both reports name it.
-- A checkout written by an older build may hold a `.pi/memory.md`; it is taken across to the
-  repository's directory once, on the first read that misses the new one, and that older file
-  is not read again. A worktree's own copy is debris from before this rule: it is not read.
-- Two sessions adding a note at the same instant both land: an `add` appends one line
-  rather than rewriting the store. An `update`, `forget`, `merge` or `clear` racing an add can
-  still lose the other's line — those rewrite — and closing that window would take a lock the
-  store does not have. An append also leaves a store's trailing blank lines alone; the next
-  rewrite tidies them.
-- A label is a hint, not a signature: any session can claim any name, and the file is
-  yours to edit by hand. It makes a peer's assertion visible; it does not prove it.
+  A note's own ceiling is 500 characters, enforced only on what the tool writes.
+- Two sessions adding a note at the same instant both land: an `add` appends one line rather
+  than rewriting the store. A keyed supersede rewrites that one line, where the last
+  assertion wins by design — and the loser reads what it replaced.
+- A project's notes are trusted only while that project is; a global note is always read.
+  A checkout written by an older build may hold a `.pi/memory.md`, taken across once.
+- A store this build did not write — a newer version — is read but never written.
 - Notes are markdown on disk, so an edit outside Pi lands on the next read.
 
 ## Settings
@@ -112,7 +115,8 @@ and move are in place, `s`/Tab filters by scope, `r` reloads.
 | Key | Default | What it does |
 |---|---|---|
 | `inject` | `true` | Recall stored notes before each run; off keeps the notes and stops injecting them. |
-| `maxInjectBytes` | `8192` | Largest injected body, in UTF-8 bytes (512–32768). |
+| `maxInjectBytes` | `8192` | Largest injected body, in UTF-8 bytes (512–32768). Facts and statuses yield to it; policies do not. |
+| `statusTtlDays` | `30` | Days a `status` is recalled without a fresh assertion (1–365). |
 
 They live in the `memory` section of `bytefly.json`
 ([configuration](../configuration-reference.md#memory--durable-notes)). To switch the

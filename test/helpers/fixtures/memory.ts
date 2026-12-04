@@ -79,6 +79,9 @@ export interface PickerCase {
 
 const PICKER_TUI = { requestRender: () => {}, terminal: { rows: 24, columns: 80 } } as any;
 
+/** The moment a picker case counts a status's remaining days from. */
+const FIXED_NOW = Date.UTC(2026, 11, 4, 12, 0, 0);
+
 /**
  * The picker over a store double: the texts a case writes, the trust level, and any callback
  * it wants to answer for itself. The store is live, so a case can empty it under the screen.
@@ -103,6 +106,8 @@ export function pickerOver(
 				calls.refresh += 1;
 				return false;
 			},
+			// A fixed instant, so a status's remaining days are the same on every run.
+			now: () => FIXED_NOW,
 			add: async () => {
 				calls.add += 1;
 				return { changed: true };

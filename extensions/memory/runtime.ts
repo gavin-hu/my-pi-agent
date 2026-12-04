@@ -11,27 +11,31 @@
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { fileStamp, sameStamp, type FileStamp } from "../../lib/core/files.ts";
 import { sanitizeLine } from "../../lib/core/text.ts";
-import { MAX_LABEL } from "../../lib/session/who.ts";
 import { DEFAULT_MEMORY_CONFIG, type MemoryConfig } from "./config.ts";
 import { noteProblemText, type MemoryEntries, scopeLabel } from "./format.ts";
+import { findNote, type NoteLine, type NoteProblem, noteProblems, parseNoteLines } from "./record.ts";
 import { MAX_ENTRY_CHARS } from "./schema.ts";
 import {
+	type AddInput,
 	appendMemoryNote,
 	applyClear,
 	applyForget,
 	applyMerge,
 	applyUpdate,
 	mutateMemoryFile,
-	noteProblems,
-	parseNoteLines,
-	parseNotes,
 	readMemoryFile,
 	resolveMemoryPaths,
 	type MemoryPaths,
-	type NoteLine,
-	type NoteProblem,
 } from "./store.ts";
-import { MEMORY_SCOPES, noteLabel, type MemoryNote, type MemoryScope, type NoteStamp } from "./types.ts";
+import {
+	MEMORY_SCOPES,
+	type ChangedBelief,
+	type MemoryKind,
+	type MemoryNote,
+	type MemoryScope,
+	type NoteStamp,
+	type SupersededNote,
+} from "./types.ts";
 
 interface MemoryRefreshResult {
 	/** Scopes whose on-disk content differed and was re-read. */
@@ -40,10 +44,12 @@ interface MemoryRefreshResult {
 	warning?: string;
 }
 
-/** Outcome of an `add`: `existing` names the stored note that matched, if any. */
+/** What an `add` did: whether it wrote, the duplicate it found, and the value it replaced. */
 interface AddResult {
 	changed: boolean;
 	existing?: string;
+	superseded?: SupersededNote;
+	note?: MemoryNote;
 }
 
 /** Outcome of a scope move: whether the source lost the note, and a target match. */
@@ -51,6 +57,27 @@ export interface MoveResult {
 	moved: boolean;
 	/** The note the target store already had, when it matched as a near-duplicate. */
 	existing?: string;
+}
+
+/** What a write carries besides the note: the belief it names, and how long a `status` lives. */
+export interface WriteInput {
+	text: string;
+	key?: string;
+	kind?: MemoryKind;
+	ttlDays?: number;
+}
+
+/** What an `update` changes: the new value, and any field it moves. */
+export interface UpdatePatch {
+	to: string;
+	kind?: MemoryKind;
+	ttlDays?: number;
+}
+
+/** An expired note with the store it sits in, for a prune that must name both. */
+export interface ExpiredNote {
+	scope: MemoryScope;
+	note: MemoryNote;
 }
 
 export interface MemoryRuntime {
@@ -72,27 +99,33 @@ export interface MemoryRuntime {
 	problems(): Record<MemoryScope, NoteProblem[]>;
 	/** The label this pane's writes carry, or `undefined` when it mints no trailer at all. */
 	stampLabel(): string | undefined;
+	/** The clock this session reads, so a report's age and a note's expiry agree with a test. */
+	now(): number;
 	/** Re-read any store whose file changed on disk; never throws. */
 	refresh(): MemoryRefreshResult;
+	/** Beliefs a peer reasserted since this session last looked; each one is reported once. */
+	changedBeliefs(): ChangedBelief[];
 	/** Read one store's raw text, for `/memory edit`. */
 	raw(scope: MemoryScope): string;
 	/** Replace one store's raw text, for `/memory edit`. */
 	write(scope: MemoryScope, content: string): Promise<void>;
-	/** Returns whether the store changed, and the matched note for a duplicate. */
-	add(scope: MemoryScope, entry: string): Promise<AddResult>;
+	/** Add a note, or supersede the value a live key already holds. */
+	add(scope: MemoryScope, input: WriteInput): Promise<AddResult>;
 	/**
 	 * The label this session's writes are stamped with, resolved when the session starts.
 	 * A promise, because the bus record is read rather than assumed: a write waits for it and
 	 * an unresolved or failing one writes an unattributed note rather than inventing a name.
 	 */
 	setActor(actor: Promise<string | undefined> | string | undefined): void;
-	update(scope: MemoryScope, from: string, to: string): Promise<boolean>;
+	update(scope: MemoryScope, from: string, patch: UpdatePatch): Promise<MemoryNote | undefined>;
 	forget(scope: MemoryScope, entry: string): Promise<boolean>;
+	/** Notes in both stores whose `expires` has passed: what `/memory prune` removes. */
+	expired(): ExpiredNote[];
 	clear(scope: MemoryScope): Promise<boolean>;
 	/** File size of each store in bytes; `undefined` when it was not read. */
 	sizes(): Record<MemoryScope, number | undefined>;
 	/** Merge two notes in `scope` into one, in a single write. */
-	merge(scope: MemoryScope, first: string, second: string, merged: string): Promise<boolean>;
+	merge(scope: MemoryScope, first: string, second: string, merged: string): Promise<MemoryNote | undefined>;
 	/**
 	 * Move a note from one scope to the other: written to the target first, then
 	 * removed from the source, so a failure between the two leaves a duplicate
@@ -122,6 +155,10 @@ export function createMemoryRuntime(pi: Pick<ExtensionAPI, "exec">, options: Mem
 	let actor: Promise<string | undefined> = Promise.resolve(undefined);
 	/** The same label once it resolved, for a report that cannot await one. */
 	let actorLabel: string | undefined;
+	/** The assertion each belief carried when this session last looked, by key. */
+	let seen = new Map<string, string>();
+	/** Beliefs a peer reasserted, waiting to be named in the next block. */
+	let moved: ChangedBelief[] = [];
 
 	const pathFor = (scope: MemoryScope): string => {
 		if (!paths) throw new Error("memory is not initialized yet.");
@@ -139,14 +176,24 @@ export function createMemoryRuntime(pi: Pick<ExtensionAPI, "exec">, options: Mem
 	};
 
 	/**
-	 * What `add`, `update` and `merge` write beside the note: who, and when.
+	 * What a write says beside the note: who asserted it, and when.
 	 *
 	 * The label is the session's, not the model's, so a write can be attributed without asking
-	 * the caller. A label nobody resolved writes no trailer at all, which reads as unattributed.
+	 * the caller. The moment is always minted: recall orders by it, and a note's age is what
+	 * tells a reader whether a status predates the thing it describes. A label nobody resolved
+	 * leaves only the moment, which reads as unattributed.
 	 */
 	const stamp = async (): Promise<NoteStamp> => {
-		const by = sanitizeLine((await actor.catch(() => undefined)) ?? "").slice(0, MAX_LABEL);
-		return by === "" ? {} : { by, at: new Date(now()).toISOString() };
+		const by = sanitizeLine((await actor.catch(() => undefined)) ?? "");
+		const at = new Date(now()).toISOString();
+		return by === "" ? { at } : { by, at };
+	};
+
+	/** The instant a `status` written under this call stops being recalled. */
+	const expiresFor = (kind: MemoryKind | undefined, at: string, ttlDays: number | undefined): string | undefined => {
+		if (kind !== "status") return undefined;
+		const days = ttlDays ?? config.statusTtlDays;
+		return new Date(Date.parse(at) + days * 86_400_000).toISOString();
 	};
 
 	const stampOf = (scope: MemoryScope): FileStamp | undefined => {
@@ -190,6 +237,20 @@ export function createMemoryRuntime(pi: Pick<ExtensionAPI, "exec">, options: Mem
 		const named = sentences.slice(0, 3);
 		if (sentences.length > 3) named.push(`(+${sentences.length - 3} more)`);
 		return named.join("; ");
+	};
+
+	/**
+	 * What each belief in the project store says now, by key.
+	 *
+	 * The value is the assertion *and* the text it asserts: two writes in one millisecond carry
+	 * the same moment, and a belief that changed hands in that millisecond is still a change.
+	 */
+	const beliefSnapshot = (): Map<string, string> => {
+		const snapshot = new Map<string, string>();
+		for (const note of entries.project) {
+			if (note.key !== undefined) snapshot.set(note.key, `${note.at ?? ""}|${note.text}`);
+		}
+		return snapshot;
 	};
 
 	const refresh = (): MemoryRefreshResult => {
@@ -258,6 +319,9 @@ export function createMemoryRuntime(pi: Pick<ExtensionAPI, "exec">, options: Mem
 			project: noteProblems(projectLines, MAX_ENTRY_CHARS),
 		};
 		stamps = { project: trusted ? stampOf("project") : undefined, global: stampOf("global") };
+		// What this session starts from is what it has seen: a peer's later assertion is news.
+		seen = beliefSnapshot();
+		moved = [];
 		const warning = [warnings.join(" "), problemsWarning(problems)].filter((part) => part !== "").join(" ");
 		return warning === "" ? undefined : warning;
 	}
@@ -274,7 +338,7 @@ export function createMemoryRuntime(pi: Pick<ExtensionAPI, "exec">, options: Mem
 			actor = Promise.resolve(next);
 			void actor
 				.then((value) => {
-					const label = sanitizeLine(value ?? "").slice(0, MAX_LABEL);
+					const label = sanitizeLine(value ?? "");
 					actorLabel = label === "" ? undefined : label;
 				})
 				.catch(() => undefined);
@@ -293,6 +357,7 @@ export function createMemoryRuntime(pi: Pick<ExtensionAPI, "exec">, options: Mem
 			};
 		},
 		trusted: () => trusted,
+		now,
 		entries: () => {
 			refresh();
 			// A copy of the array *and* of each note: a caller that edits what it was handed
@@ -305,20 +370,48 @@ export function createMemoryRuntime(pi: Pick<ExtensionAPI, "exec">, options: Mem
 		problems: () => ({ project: [...problems.project], global: [...problems.global] }),
 		stampLabel: () => actorLabel,
 		refresh,
+		changedBeliefs: () => {
+			refresh();
+			const fresh = beliefSnapshot();
+			const me = actorLabel;
+			for (const [key, assertion] of fresh) {
+				if (seen.get(key) === assertion) continue;
+				const note = entries.project.find((candidate) => candidate.key === key);
+				if (note === undefined || note.by === me) continue;
+				moved.push({
+					key,
+					...(note.by === undefined ? {} : { by: note.by }),
+					...(note.at === undefined ? {} : { at: note.at }),
+				});
+			}
+			seen = fresh;
+			const answer = moved;
+			moved = [];
+			return answer;
+		},
 		raw: (scope) => readMemoryFile(pathFor(scope)),
 		async write(scope, content) {
 			requireTrusted(scope);
 			await mutateMemoryFile(pathFor(scope), () => ({ content, changed: true }));
-			commit(scope, parseNotes(content));
+			commit(
+				scope,
+				parseNoteLines(content).map((entry) => entry.note),
+			);
 		},
-		async add(scope, entry) {
+		async add(scope, input) {
 			requireTrusted(scope);
 			const written = await stamp();
-			const result = await appendMemoryNote(pathFor(scope), entry, written);
+			const at = written.at ?? new Date(now()).toISOString();
+			const note: AddInput = {
+				text: input.text,
+				...(input.key === undefined ? {} : { key: input.key }),
+				...(input.kind === undefined ? {} : { kind: input.kind }),
+			};
+			const expires = expiresFor(input.kind ?? "fact", at, input.ttlDays);
+			if (expires !== undefined) note.expires = expires;
+			const result = await appendMemoryNote(pathFor(scope), note, written);
 			commit(scope, result.entries);
-			return result.existing === undefined
-				? { changed: result.changed }
-				: { changed: result.changed, existing: result.existing };
+			return result;
 		},
 		async forget(scope, entry) {
 			requireTrusted(scope);
@@ -326,12 +419,23 @@ export function createMemoryRuntime(pi: Pick<ExtensionAPI, "exec">, options: Mem
 			commit(scope, result.entries);
 			return result.changed;
 		},
-		async update(scope, from, to) {
+		async update(scope, from, patch) {
 			requireTrusted(scope);
 			const written = await stamp();
-			const result = await mutateMemoryFile(pathFor(scope), (content) => applyUpdate(content, from, to, written));
+			const at = written.at ?? new Date(now()).toISOString();
+			const existing = entries[scope].find((note) => note.key === from || note.id === from || note.text === from);
+			const kind = patch.kind ?? existing?.kind;
+			const expires = expiresFor(kind, at, patch.ttlDays);
+			const result = await mutateMemoryFile(pathFor(scope), (content) =>
+				applyUpdate(
+					content,
+					from,
+					{ to: patch.to, ...(kind === undefined ? {} : { kind }), ...(expires === undefined ? {} : { expires }) },
+					written,
+				),
+			);
 			commit(scope, result.entries);
-			return result.changed;
+			return result.changed ? result.note : undefined;
 		},
 		async clear(scope) {
 			requireTrusted(scope);
@@ -346,7 +450,18 @@ export function createMemoryRuntime(pi: Pick<ExtensionAPI, "exec">, options: Mem
 				applyMerge(content, first, second, merged, written),
 			);
 			commit(scope, result.entries);
-			return result.changed;
+			return result.changed ? result.note : undefined;
+		},
+		expired: () => {
+			refresh();
+			const at = now();
+			const found: ExpiredNote[] = [];
+			for (const scope of MEMORY_SCOPES) {
+				for (const note of entries[scope]) {
+					if (note.expires !== undefined && Date.parse(note.expires) <= at) found.push({ scope, note });
+				}
+			}
+			return found;
 		},
 		async move(from, to, entry) {
 			if (from === to) throw new Error(`The note is already in ${scopeLabel(from)} memory.`);
@@ -355,14 +470,21 @@ export function createMemoryRuntime(pi: Pick<ExtensionAPI, "exec">, options: Mem
 			requireTrusted(to);
 			// `entries()` refreshes both stores from disk first, so the check is against
 			// what is on disk now, not the cache a previous call left behind.
-			if (!this.entries()[from].some((note) => noteLabel(note) === entry || note.text === entry)) {
+			const note = findNote(this.entries()[from], entry);
+			if (note === undefined) {
 				throw new Error(`No ${scopeLabel(from)} memory note matches "${entry}".`);
 			}
 			// Target first: the one failure possible across two files then leaves the note
-			// in both scopes, where `/memory doctor` reports it and `m` merges it, instead
-			// of deleting the only copy.
-			const added = await this.add(to, entry);
-			const moved = await this.forget(from, entry);
+			// in both scopes, where `/memory doctor` reports it and `m` merges it, instead of
+			// deleting the only copy. The record keeps its key, so the target supersedes the
+			// belief it already held and says which value it replaced.
+			const added = await this.add(to, {
+				text: note.text,
+				...(note.key === undefined ? {} : { key: note.key }),
+				...(note.kind === undefined ? {} : { kind: note.kind }),
+			});
+			const selector = note.id ?? note.key ?? note.text;
+			const moved = await this.forget(from, selector);
 			return added.existing === undefined ? { moved } : { moved, existing: added.existing };
 		},
 		reset: () => {
@@ -375,6 +497,8 @@ export function createMemoryRuntime(pi: Pick<ExtensionAPI, "exec">, options: Mem
 			stamps = { project: undefined, global: undefined };
 			actor = Promise.resolve(undefined);
 			actorLabel = undefined;
+			seen = new Map();
+			moved = [];
 		},
 	};
 }

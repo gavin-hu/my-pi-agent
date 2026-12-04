@@ -50,7 +50,7 @@ describe("the write ceiling", () => {
 		await runtime.load(suite.cwd, true);
 		const before = statSync(suite.projectPath).size;
 
-		await expect(runtime.add("project", "y".repeat(400))).rejects.toThrow(/past the \d+-byte cap/);
+		await expect(runtime.add("project", { text: "y".repeat(400) })).rejects.toThrow(/past the \d+-byte cap/);
 
 		// The refusal wrote nothing: a message-only case would pass with a half-applied store.
 		expect(statSync(suite.projectPath).size).toBe(before);
@@ -61,7 +61,7 @@ describe("the write ceiling", () => {
 		suite.write("project", NEAR_CAP);
 		await runtime.load(suite.cwd, true);
 
-		const failure = runtime.add("project", "y".repeat(400));
+		const failure = runtime.add("project", { text: "y".repeat(400) });
 		await expect(failure).rejects.toThrow(new RegExp(`${MAX_STORE_BYTES}-byte cap: .*memory\\.md`));
 	});
 

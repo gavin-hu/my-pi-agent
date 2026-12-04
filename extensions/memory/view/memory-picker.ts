@@ -36,6 +36,7 @@ import { emptyState, listRow } from "../../../lib/tui/rows.ts";
 import { paint } from "../../../lib/tui/tokens.ts";
 import { messageOf } from "../errors.ts";
 import { mutationNotice, scopeLabel, type MemoryEntries } from "../format.ts";
+import { daysUntil, kindOf } from "../record.ts";
 import { MAX_ENTRY_CHARS } from "../schema.ts";
 import { noteLabel } from "../types.ts";
 import type { MemoryScope } from "../types.ts";
@@ -55,6 +56,8 @@ export interface MemoryPickerCallbacks {
 	trusted(): boolean;
 	/** Re-read any changed store; returns whether either changed. */
 	refresh(): boolean;
+	/** The moment a status's remaining days are counted from; absent reads the wall clock. */
+	now?(): number;
 	add(scope: MemoryScope, text: string): Promise<{ changed: boolean; existing?: string }>;
 	update(scope: MemoryScope, from: string, to: string): Promise<boolean>;
 	forget(scope: MemoryScope, entry: string): Promise<boolean>;
@@ -68,13 +71,26 @@ export interface MemoryPickerCallbacks {
 interface Note {
 	scope: MemoryScope;
 	text: string;
+	/** Six lower-case hex, minted on first write; absent on a line nothing has rewritten. */
+	id?: string;
+	/** The belief this note is the live value of; absent on a loose note. */
+	key?: string;
+	/** Where recall puts it. */
+	kind?: "policy" | "fact" | "status";
+	/** When a `status` stops being recalled. */
+	expires?: string;
 	/** The session label that wrote it, when the store records one. */
 	by?: string;
 }
 
-/** Identity of a note: its scope and exact text (unique within a scope). */
+/** Identity of a note: its handle when it has one, else its scope and exact text. */
 function noteKey(note: Note): string {
-	return `${note.scope}\u0000${note.text}`;
+	return `${note.scope}\u0000${note.id ?? note.text}`;
+}
+
+/** The name a mutation uses for a note: its handle, its belief, then its text. */
+function selectorOf(note: Note): string {
+	return note.id ?? note.key ?? note.text;
 }
 
 /** Dismissible `/memory` screen: a scope-filtered note list with inline actions. */
@@ -128,8 +144,17 @@ export class MemoryPickerComponent implements Component {
 			filter === "all" ? (this.callbacks.trusted() ? ["project", "global"] : ["global"]) : [filter];
 		const notes: Note[] = [];
 		for (const scope of scopes) {
-			for (const note of entries[scope])
-				notes.push({ scope, text: note.text, ...(note.by === undefined ? {} : { by: note.by }) });
+			for (const note of entries[scope]) {
+				notes.push({
+					scope,
+					text: note.text,
+					...(note.id === undefined ? {} : { id: note.id }),
+					...(note.key === undefined ? {} : { key: note.key }),
+					...(note.kind === undefined ? {} : { kind: note.kind }),
+					...(note.expires === undefined ? {} : { expires: note.expires }),
+					...(note.by === undefined ? {} : { by: note.by }),
+				});
+			}
 		}
 		return notes;
 	}
@@ -266,7 +291,12 @@ export class MemoryPickerComponent implements Component {
 
 		this.run(async () => {
 			if (pair) {
-				const changed = await this.callbacks.merge(pair.first.scope, pair.first.text, pair.second.text, text);
+				const changed = await this.callbacks.merge(
+					pair.first.scope,
+					selectorOf(pair.first),
+					selectorOf(pair.second),
+					text,
+				);
 				this.notice = mutationNotice("merge", changed, pair.first.scope);
 				// A merge that wrote nothing leaves the focus where it was: the note it names
 				// does not exist, so moving to it would strand the cursor.
@@ -278,7 +308,7 @@ export class MemoryPickerComponent implements Component {
 					this.notice = "Unchanged.";
 					return;
 				}
-				const changed = await this.callbacks.update(scope, editing.text, text);
+				const changed = await this.callbacks.update(scope, selectorOf(editing), text);
 				this.notice = mutationNotice("update", changed, scope);
 				if (changed) this.selectedKey = noteKey({ scope, text });
 				return;
@@ -299,7 +329,7 @@ export class MemoryPickerComponent implements Component {
 		const at = before.findIndex((item) => noteKey(item) === noteKey(note));
 		const neighbour = before[at + 1] ?? before[at - 1];
 		this.run(async () => {
-			const changed = await this.callbacks.forget(note.scope, note.text);
+			const changed = await this.callbacks.forget(note.scope, selectorOf(note));
 			this.notice = mutationNotice("forget", changed, note.scope);
 			// Only a note that left the store hands the focus to its neighbour; one that was
 			// already gone is still on screen, and the cursor stays on it.
@@ -317,9 +347,10 @@ export class MemoryPickerComponent implements Component {
 			return;
 		}
 		const from = note.scope;
-		const text = note.text;
+		const name = selectorOf(note);
+		const moved = note;
 		this.run(async () => {
-			const result = await this.callbacks.move(from, to, text);
+			const result = await this.callbacks.move(from, to, name);
 			if (!result.moved) {
 				this.notice = `Added to ${scopeLabel(to)}; the ${scopeLabel(from)} note was already gone.`;
 			} else if (result.existing !== undefined) {
@@ -327,7 +358,7 @@ export class MemoryPickerComponent implements Component {
 			} else {
 				this.notice = `Moved to ${scopeLabel(to)}.`;
 			}
-			this.selectedKey = noteKey({ scope: to, text });
+			this.selectedKey = noteKey({ scope: to, text: moved.text, ...(moved.id === undefined ? {} : { id: moved.id }) });
 		});
 	}
 
@@ -447,17 +478,29 @@ export class MemoryPickerComponent implements Component {
 		return clip(`  ${text}`, width);
 	}
 
-	/** One note row: selection marker, scope tag, and the sanitized note text. */
+	/** One note row: selection marker, scope tag, the handle and text, and where recall puts it. */
 	private noteRow(note: Note, selected: boolean, width: number): string {
 		const tag = `${paint(this.theme, "meta", scopeLabel(note.scope))} ${paint(this.theme, "faint", "·")}`;
 		const source = this.mergeSource;
 		const marked = source !== undefined && noteKey(source) === noteKey(note);
+		const handle = note.id === undefined ? "" : `[${note.id}] `;
 		return listRow(this.theme, width, {
 			selected,
 			leading: marked ? `${tag} ${paint(this.theme, "warn", "merge")}` : tag,
-			label: sanitizeLine(noteLabel(note)),
+			label: sanitizeLine(`${handle}${noteLabel(note)}`),
 			labelRole: selected ? "accent" : "label",
+			// The row kit paints the trailing cell; painting here too nests two resets.
+			trailing: this.kindCell(note),
+			trailingRole: "meta",
 		});
+	}
+
+	/** The trailing cell: the kind, and for a status how many days recall has left. */
+	private kindCell(note: Note): string {
+		const kind = kindOf(note);
+		if (kind !== "status") return kind;
+		const days = daysUntil(note, this.callbacks.now?.() ?? Date.now());
+		return days === undefined ? kind : `${kind} ${days}d`;
 	}
 
 	private confirmPrompt(note: Note): string {

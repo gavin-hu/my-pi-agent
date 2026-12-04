@@ -4,8 +4,8 @@
  * One singleton tool with an action switch, like `job`: `add`, `update`, and
  * `forget` mutate one scope, `list` reads both. Validation failures come back as
  * an error result carrying the unchanged notes, so the model can retry without
- * corrupting a store. An `add` that duplicates an existing note is a no-op that
- * names the stored note.
+ * corrupting a store. An `add` that lands on a live key supersedes that value and answers
+ * with what it replaced; an `add` that duplicates a note is a no-op that names it.
  */
 
 import type { JsonValue } from "@earendil-works/pi-ai";
@@ -13,25 +13,29 @@ import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { callLine, detailsOrLine } from "../../lib/tui/tool.ts";
 import { reuseText, toolDetails } from "../../lib/tui/tool.ts";
 import { messageOf } from "./errors.ts";
-import { formatCallText, formatResultText, scopeLabel } from "./format.ts";
+import { formatCallText, formatResultText, noteRow, scopeLabel } from "./format.ts";
+import { findNote } from "./record.ts";
 import type { MemoryRuntime } from "./runtime.ts";
 import {
 	MemoryParams,
 	MemoryResult,
 	normalizeAction,
 	normalizeEntryText,
+	normalizeKey,
+	normalizeKind,
 	normalizeNoteSelector,
 	normalizeScope,
+	normalizeTtl,
 	type MemoryArgs,
 } from "./schema.ts";
-import { ACTION_FIELDS, noteLabel, type MemoryDetails, type MemoryScope } from "./types.ts";
+import { ACTION_FIELDS, type MemoryDetails, type MemoryNote, type MemoryScope } from "./types.ts";
 
 export const TOOL_NAME = "memory";
 
-/** The notes as a reader sees them: `[jack] text`, or the bare text of an unattributed one. */
-function labelled(runtime: MemoryRuntime): { project: string[]; global: string[] } {
+/** The notes as a reader sees them: handle, text, kind and key where they are not the default. */
+function rows(runtime: MemoryRuntime): { project: string[]; global: string[] } {
 	const entries = runtime.entries();
-	return { project: entries.project.map(noteLabel), global: entries.global.map(noteLabel) };
+	return { project: entries.project.map(noteRow), global: entries.global.map(noteRow) };
 }
 
 /** JSON-safe mirror of the details for `structuredContent`. */
@@ -46,8 +50,18 @@ function toStructuredContent(details: MemoryDetails): Record<string, JsonValue> 
 	if (details.entry !== undefined) content.entry = details.entry;
 	if (details.to !== undefined) content.to = details.to;
 	if (details.second !== undefined) content.second = details.second;
+	if (details.id !== undefined) content.id = details.id;
+	if (details.key !== undefined) content.key = details.key;
+	if (details.kind !== undefined) content.kind = details.kind;
+	if (details.expires !== undefined) content.expires = details.expires;
 	if (details.existing !== undefined) content.existing = details.existing;
 	if (details.error !== undefined) content.error = details.error;
+	if (details.superseded !== undefined) {
+		const superseded: Record<string, JsonValue> = { key: details.superseded.key, text: details.superseded.text };
+		if (details.superseded.id !== undefined) superseded.id = details.superseded.id;
+		if (details.superseded.by !== undefined) superseded.by = details.superseded.by;
+		content.superseded = superseded;
+	}
 	return content;
 }
 
@@ -63,23 +77,31 @@ async function memoryResult(details: MemoryDetails, error?: string) {
 	return error === undefined ? textResult(text, full, structuredContent) : failedResult(text, full, structuredContent);
 }
 
+/** What a written record says about itself, for the details and the answer. */
+function wrote(note: MemoryNote | undefined): Pick<MemoryDetails, "id" | "key" | "kind" | "expires"> {
+	if (note === undefined) return {};
+	return {
+		...(note.id === undefined ? {} : { id: note.id }),
+		...(note.key === undefined ? {} : { key: note.key }),
+		...(note.kind === undefined ? {} : { kind: note.kind }),
+		...(note.expires === undefined ? {} : { expires: note.expires }),
+	};
+}
+
 export function registerTools(pi: ExtensionAPI, runtime: MemoryRuntime): void {
 	pi.registerTool({
 		name: TOOL_NAME,
 		label: "Memory",
 		description: [
-			"Save, change, remove, or list short durable notes that are recalled automatically in later sessions.",
-			'Notes are scoped "project" (the current repository, the default) or "global" (every project); stored notes',
-			"are injected into context before each run. Adding a note that already exists, ignoring case and trailing",
-			"punctuation, is a no-op.",
+			"Save, change, remove, or list short durable notes recalled automatically in later sessions.",
+			'Notes are scoped "project" (the default) or "global" and injected before each run; a note may name a',
+			"`key`, the belief it is the current value of, so a later add supersedes it rather than adding a second version.",
 		].join(" "),
 		promptSnippet: "Save, change, or remove a durable note that is recalled in later sessions.",
 		promptGuidelines: [
-			"Use memory for short, durable facts the user asks you to remember; keep one fact per call.",
-			"Consolidate two notes with action merge (first, second, merged) rather than forgetting and re-adding them.",
-			"Use action list only to see what is stored; the notes are already in context.",
-			"To remove a note, pass its exact text with action forget; bulk clearing is not available.",
-			"To change a note, use action update with its exact text and the replacement in to; do not forget and re-add.",
+			"Use memory for short, durable facts the user asks you to remember; one fact per call.",
+			"Name a `key` when the note is a belief's current value; a later add supersedes it.",
+			"Kind `policy` is never dropped from recall; `status` goes stale and takes a `ttl`.",
 		],
 		parameters: MemoryParams,
 		outputSchema: MemoryResult,
@@ -98,7 +120,7 @@ export function registerTools(pi: ExtensionAPI, runtime: MemoryRuntime): void {
 				scope = normalizeScope(args.scope);
 			} catch (error) {
 				return await memoryResult(
-					{ action: "list", scope: "project", ...labelled(runtime), changed: false },
+					{ action: "list", scope: "project", ...rows(runtime), changed: false },
 					messageOf(error),
 				);
 			}
@@ -107,12 +129,12 @@ export function registerTools(pi: ExtensionAPI, runtime: MemoryRuntime): void {
 			const { strayField } = await import("../../lib/host/stray-fields.ts");
 			const stray = strayField(action, args, ACTION_FIELDS);
 			if (stray !== undefined) {
-				return await memoryResult({ action, scope, ...labelled(runtime), changed: false }, stray);
+				return await memoryResult({ action, scope, ...rows(runtime), changed: false }, stray);
 			}
 
 			try {
 				if (action === "list") {
-					return await memoryResult({ action, scope, ...labelled(runtime), changed: false });
+					return await memoryResult({ action, scope, ...rows(runtime), changed: false });
 				}
 				if (action === "merge") {
 					const first = normalizeNoteSelector(args.first, "first");
@@ -122,69 +144,109 @@ export function registerTools(pi: ExtensionAPI, runtime: MemoryRuntime): void {
 						// The store's transform would answer false for a note merged with itself, and
 						// the message would claim two notes were missing. Refuse it as what it is.
 						return await memoryResult(
-							{ action, scope, ...labelled(runtime), changed: false, entry: first, second },
+							{ action, scope, ...rows(runtime), changed: false, entry: first, second },
 							`A merge needs two different notes; "${first}" was named twice.`,
 						);
 					}
-					const changed = await runtime.merge(scope, first, second, merged);
-					if (!changed) {
+					const note = await runtime.merge(scope, first, second, merged);
+					if (note === undefined) {
 						return await memoryResult(
-							{ action, scope, ...labelled(runtime), changed: false, entry: first, to: merged, second },
+							{ action, scope, ...rows(runtime), changed: false, entry: first, to: merged, second },
 							`No ${scopeLabel(scope)} memory notes match both "${first}" and "${second}".`,
 						);
 					}
-					return await memoryResult({ action, scope, ...labelled(runtime), changed, entry: first, to: merged, second });
-				}
-				const text = action === "add" ? normalizeEntryText(args.text) : normalizeNoteSelector(args.text);
-				if (action === "add") {
-					const result = await runtime.add(scope, text);
 					return await memoryResult({
 						action,
 						scope,
-						...labelled(runtime),
+						...rows(runtime),
+						changed: true,
+						entry: first,
+						to: merged,
+						second,
+						...wrote(note),
+					});
+				}
+				const text = action === "add" ? normalizeEntryText(args.text) : normalizeNoteSelector(args.text);
+				if (action === "add") {
+					const kind = normalizeKind(args.kind);
+					const key = normalizeKey(args.key);
+					const ttlDays = normalizeTtl(args.ttl);
+					if (ttlDays !== undefined && kind !== "status") {
+						return await memoryResult(
+							{ action, scope, ...rows(runtime), changed: false, entry: text },
+							'ttl applies only to a "status" note; name both, or neither.',
+						);
+					}
+					const result = await runtime.add(scope, {
+						text,
+						...(key === undefined ? {} : { key }),
+						...(kind === undefined ? {} : { kind }),
+						...(ttlDays === undefined ? {} : { ttlDays }),
+					});
+					return await memoryResult({
+						action,
+						scope,
+						...rows(runtime),
 						changed: result.changed,
 						entry: text,
+						...wrote(result.note),
 						...(result.existing === undefined ? {} : { existing: result.existing }),
+						...(result.superseded === undefined ? {} : { superseded: result.superseded }),
 					});
 				}
 				if (action === "update") {
 					const to = normalizeEntryText(args.to, "to");
+					const kind = normalizeKind(args.kind);
+					const ttlDays = normalizeTtl(args.ttl);
+					const notes = runtime.entries();
 					// Equal text says nothing about the store, so the read decides: "already set"
 					// is only true for a note this scope holds, and the store may hold it in the
 					// other scope or lack it entirely.
-					const notes = labelled(runtime);
-					if (text === to && notes[scope].includes(text)) {
-						return await memoryResult({ action, scope, ...notes, changed: false, entry: text, to });
+					if (text === to && findNote(notes[scope], text) !== undefined) {
+						return await memoryResult({ action, scope, ...rows(runtime), changed: false, entry: text, to });
 					}
-					const changed = await runtime.update(scope, text, to);
-					if (!changed) {
+					const note = await runtime.update(scope, text, {
+						to,
+						...(kind === undefined ? {} : { kind }),
+						...(ttlDays === undefined ? {} : { ttlDays }),
+					});
+					if (note === undefined) {
 						// `update` refuses an untrusted project before it writes, so a miss that
 						// reaches here is real: name the other scope when that is why it missed.
 						const other: MemoryScope = scope === "project" ? "global" : "project";
-						const elsewhere = notes[other].includes(text) ? ` (it is in ${scopeLabel(other)} memory)` : "";
+						const elsewhere =
+							findNote(notes[other], text) === undefined ? "" : ` (it is in ${scopeLabel(other)} memory)`;
 						return await memoryResult(
-							{ action, scope, ...notes, changed: false, entry: text, to },
+							{ action, scope, ...rows(runtime), changed: false, entry: text, to },
 							`No ${scopeLabel(scope)} memory note matches: ${text}${elsewhere}`,
 						);
 					}
-					return await memoryResult({ action, scope, ...labelled(runtime), changed, entry: text, to });
+					return await memoryResult({
+						action,
+						scope,
+						...rows(runtime),
+						changed: true,
+						entry: text,
+						to,
+						...wrote(note),
+					});
 				}
 				const changed = await runtime.forget(scope, text);
 				if (!changed) {
 					return await memoryResult(
-						{ action, scope, ...labelled(runtime), changed: false, entry: text },
+						{ action, scope, ...rows(runtime), changed: false, entry: text },
 						`No ${scopeLabel(scope)} memory note matches: ${text}`,
 					);
 				}
-				return await memoryResult({ action, scope, ...labelled(runtime), changed, entry: text });
+				return await memoryResult({ action, scope, ...rows(runtime), changed, entry: text });
 			} catch (error) {
-				return await memoryResult({ action, scope, ...labelled(runtime), changed: false }, messageOf(error));
+				return await memoryResult({ action, scope, ...rows(runtime), changed: false }, messageOf(error));
 			}
 		},
 
 		renderCall(args, theme, context) {
 			const body = formatCallText(
-				args as { action?: unknown; text?: unknown; to?: unknown; scope?: unknown },
+				args as { action?: unknown; text?: unknown; to?: unknown; scope?: unknown; key?: unknown },
 				context.argsComplete,
 			);
 			return callLine(theme, context.lastComponent, TOOL_NAME, body);

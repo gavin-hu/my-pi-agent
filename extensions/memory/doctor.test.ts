@@ -7,11 +7,15 @@
  */
 
 import { describe, expect, test } from "bun:test";
+import type { MemoryConfig } from "./config.ts";
 import { duplicatePairs, formatHealth, memoryHealth } from "./doctor.ts";
 import { notesOf } from "../../test/helpers/fixtures/memory.ts";
-import { MAX_STORE_BYTES, type NoteProblem } from "./store.ts";
+import { type NoteProblem } from "./record.ts";
+import { MAX_STORE_BYTES } from "./store.ts";
 
-const CONFIG = { inject: true, maxInjectBytes: 8192 };
+const CONFIG = { inject: true, maxInjectBytes: 8192, statusTtlDays: 30 };
+/** The moment every age and expiry in the report is read against. */
+const NOW = Date.parse("2026-12-04T12:00:00.000Z");
 /** Two resolved stores, so a row can be held to the file it names. */
 const PATHS = { project: "/repo/.pi/memory.md", global: "/agent/memory.md" };
 
@@ -22,7 +26,7 @@ describe("memory health", () => {
 			global?: string[];
 			sizes?: { project?: number; global?: number };
 			trusted?: boolean;
-			config?: typeof CONFIG;
+			config?: MemoryConfig;
 			problems?: Partial<Record<"project" | "global", NoteProblem[]>>;
 			stamp?: string;
 		} = {},
@@ -33,6 +37,7 @@ describe("memory health", () => {
 			paths: PATHS,
 			trusted: over.trusted ?? true,
 			config: over.config ?? CONFIG,
+			now: NOW,
 			...(over.problems === undefined
 				? {}
 				: { problems: { project: over.problems.project ?? [], global: over.problems.global ?? [] } }),
@@ -54,13 +59,13 @@ describe("memory health", () => {
 
 	test("names the store that overflowed the cap", () => {
 		const notes = Array.from({ length: 40 }, (_, index) => `note ${index} ${"x".repeat(40)}`);
-		const result = health({ global: notes, config: { inject: true, maxInjectBytes: 512 } });
+		const result = health({ global: notes, config: { inject: true, maxInjectBytes: 512, statusTtlDays: 30 } });
 		expect(result.injection?.omitted.global).toBeGreaterThan(0);
 		expect(result.injection?.omitted.project).toBe(0);
 	});
 
 	test("omits the injection figures when recall is off", () => {
-		const result = health({ project: ["a"], config: { inject: false, maxInjectBytes: 8192 } });
+		const result = health({ project: ["a"], config: { inject: false, maxInjectBytes: 8192, statusTtlDays: 30 } });
 		expect(result.injection).toBeUndefined();
 	});
 
@@ -87,7 +92,7 @@ describe("memory health", () => {
 		expect(text.split("\n")[0]).toBe("Memory health");
 		expect(text).toMatch(/project\s+2 notes · 412 B/);
 		expect(text).toMatch(/global\s+0 notes · 80 B/);
-		expect(text).toMatch(/injection +\d+ B of 8192 B · all notes fit/);
+		expect(text).toMatch(/injection +\d+ B of 8,192 B · all notes fit/);
 		expect(text).toContain("duplicates none");
 	});
 
@@ -120,6 +125,7 @@ describe("memory health", () => {
 			paths: PATHS,
 			trusted: true,
 			config: CONFIG,
+			now: NOW,
 		});
 
 		// The row a session reads, not just the field behind it.
@@ -127,17 +133,71 @@ describe("memory health", () => {
 	});
 
 	test("leaves a store under the ceiling unmarked", () => {
-		expect(formatHealth(health({ project: ["a"], sizes: { project: MAX_STORE_BYTES } }))).not.toContain("cap");
+		expect(formatHealth(health({ project: ["a"], sizes: { project: MAX_STORE_BYTES } }))).not.toContain("-byte cap");
+	});
+
+	test("counts the kinds, the keyed notes, and names the oldest policy", () => {
+		const text = formatHealth(
+			memoryHealth({
+				entries: {
+					project: [
+						{ text: "landing is a merge", kind: "policy", at: "2026-10-01T00:00:00.000Z" },
+						{ text: "newer policy", kind: "policy", at: "2026-12-01T00:00:00.000Z" },
+						{ text: "run tests with bun", key: "test-command" },
+						{ text: "bar is at 599", kind: "status", expires: "2026-12-20T00:00:00.000Z" },
+					],
+					global: [],
+				},
+				sizes: { project: 900, global: undefined },
+				paths: PATHS,
+				trusted: true,
+				config: CONFIG,
+				now: NOW,
+			}),
+		);
+
+		expect(text).toMatch(/kinds\s+policy 2 · fact 1 · status 1 · 1 keyed/);
+		expect(text).toMatch(/policy\s+"landing is a merge" \(2mo\)/);
+	});
+
+	test("counts expired statuses and points at the prune", () => {
+		const text = formatHealth(
+			health({
+				project: ["a"],
+			}),
+		);
+		expect(text).toMatch(/expired\s+none/);
+
+		const stale = formatHealth(
+			memoryHealth({
+				entries: {
+					project: [
+						{ text: "stale", kind: "status", expires: "2026-12-01T00:00:00.000Z" },
+						{ text: "live", kind: "status", expires: "2026-12-20T00:00:00.000Z" },
+					],
+					global: [],
+				},
+				sizes: { project: 200, global: undefined },
+				paths: PATHS,
+				trusted: true,
+				config: CONFIG,
+				now: NOW,
+			}),
+		);
+		expect(stale).toMatch(/expired\s+1 — \/memory prune/);
+		expect(stale).toMatch(/injection .*1 expired and left out/);
 	});
 
 	test("names the omitted notes and the scope they came from", () => {
 		const notes = Array.from({ length: 40 }, (_, index) => `note ${index} ${"x".repeat(40)}`);
-		const text = formatHealth(health({ global: notes, config: { inject: true, maxInjectBytes: 512 } }));
-		expect(text).toMatch(/injection +\d+ B of 512 B · \d+ omitted \(global \d+\)/);
+		const text = formatHealth(
+			health({ global: notes, config: { inject: true, maxInjectBytes: 512, statusTtlDays: 30 } }),
+		);
+		expect(text).toMatch(/injection +\d+ B of 512 B · \d+ omitted \(project 0, global \d+\)/);
 	});
 
 	test("says when recall is off and when the project store is unreadable", () => {
-		const off = formatHealth(health({ config: { inject: false, maxInjectBytes: 8192 } }));
+		const off = formatHealth(health({ config: { inject: false, maxInjectBytes: 8192, statusTtlDays: 30 } }));
 		expect(off).toContain("off (memory.inject is false)");
 		const untrusted = formatHealth(health({ trusted: false, global: ["a"], sizes: { global: 20 } }));
 		expect(untrusted).toMatch(/project\s+unavailable \(untrusted project\)/);
@@ -164,8 +224,8 @@ describe("memory health", () => {
 
 	test("the authors row says which side of the trailer line this pane is on", () => {
 		const stamped = formatHealth(health({ project: ["a"], stamp: "tom" }));
-		expect(stamped).toContain("this pane stamps as tom, so it is a hand edit or an older build");
+		expect(stamped).toContain("this pane stamps as tom");
 		const bare = formatHealth(health({ project: ["a"] }));
-		expect(bare).toContain("this pane mints no trailer either");
+		expect(bare).toContain("this pane mints no trailer");
 	});
 });

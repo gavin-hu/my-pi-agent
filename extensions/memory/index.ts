@@ -30,17 +30,18 @@ export { MEMORY_CONTEXT_MARKER };
  * opens the board's store.
  */
 async function labelOfSession(pi: Pick<ExtensionAPI, "exec">, ctx: ExtensionContext): Promise<string | undefined> {
-	const { normalizeLabel } = await import("../../lib/session/who.ts");
+	const { normalizeLabel, MAX_LABEL } = await import("../../lib/session/who.ts");
 	// Deferred for the same reason: this call is a read, not a start.
 	const { sessionIdOf, sessionNameOf } = await import("../../lib/session/self.ts");
+	const cap = (label: string): string | undefined => normalizeLabel(label, "").slice(0, MAX_LABEL) || undefined;
 	const named = normalizeLabel(sessionNameOf(ctx), "");
 	const id = sessionIdOf(ctx);
-	if (id === undefined) return named || undefined;
+	if (id === undefined) return cap(named);
 	try {
 		const { busLabelFor } = await import("./store.ts");
-		return normalizeLabel((await busLabelFor(pi, id, ctx.cwd)) ?? named, "") || undefined;
+		return cap((await busLabelFor(pi, id, ctx.cwd)) ?? named);
 	} catch {
-		return named || undefined;
+		return cap(named);
 	}
 }
 
@@ -76,12 +77,17 @@ export default function memory(pi: ExtensionAPI): void {
 		);
 	});
 
-	// Restate stored notes before each run, bounded by the config cap.
+	// Restate the store before each run: kind-ordered, bounded by the config cap, and
+	// carrying the beliefs a peer reasserted since this session last looked.
 	pi.on("before_agent_start", async () => {
 		await runtime.ready();
 		const config = runtime.config();
 		if (!config.inject) return undefined;
-		const body = buildInjection(runtime.entries(), config.maxInjectBytes);
+		const body = buildInjection(runtime.entries(), {
+			maxBytes: config.maxInjectBytes,
+			now: runtime.now(),
+			changes: runtime.changedBeliefs(),
+		});
 		if (!body) return undefined;
 		return { message: { customType: MEMORY_CONTEXT_TYPE, content: body, display: false } };
 	});
