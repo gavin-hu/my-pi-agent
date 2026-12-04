@@ -16,7 +16,7 @@ function loader(calls: string[]): () => Promise<ReviewModule> {
 			},
 			runBrowserReview: async () => {
 				calls.push("runBrowserReview");
-				return undefined;
+				return { kind: "reviewed", result: { status: "cancelled" } };
 			},
 		}) as unknown as ReviewModule;
 }
@@ -52,7 +52,7 @@ describe("the deferred review gate", () => {
 			{ canApprove: false },
 			loader(calls),
 		);
-		expect(result).toBeUndefined();
+		expect(result).toEqual({ kind: "reviewed", result: { status: "cancelled" } });
 		expect(calls).toEqual(["runBrowserReview"]);
 	});
 });

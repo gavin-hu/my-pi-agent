@@ -120,9 +120,9 @@ mode is one record in a stack (`lib/host/policy.ts`): its `allows` is the tool s
   the plan has a card to record it against, or the refusal names the way out. `/plan` and Shift+Tab are the
   person's doors and are not gated.
 - Plan mode has no shell on any platform: `bash` and PowerShell are both refused, and the `git` tool is how the mode reads the repository; read files with `read`, `grep`, `find`, and `ls`.
-- The browser review needs `serve` and a local browser; a reviewer's page is only reachable while
-  its link is shared. At 1180px and below the sections list folds above the document and starts
-  shut; below 640 the four actions become two and a **More** menu.
+- The browser review needs `serve` and a local browser, and a start it refused says why — serve's
+  own reason, or the error a deferred module threw. A reviewer's page is reachable only while its link
+  is shared. Below 1180px the sections list folds above the document; below 640, four actions become two and a **More** menu.
 
 ## Settings
 

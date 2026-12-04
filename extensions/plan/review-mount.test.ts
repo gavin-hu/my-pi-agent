@@ -1,5 +1,5 @@
 /**
- * Where a browser page's prefix comes from.
+ * Where a browser page's prefix comes from, and what happens to it when the start fails.
  *
  * A page binds no socket of its own: it asks `serve` for a prefix on the session's one
  * server, and the spec it asks with carries the Pi session's id. `serve` keys the socket,
@@ -8,25 +8,26 @@
  *
  * The shipped door — `/plans`'s Enter, which opens the read-only view — is driven with
  * the mount substituted: the refusal stops the start before it would bind a socket or open
- * a browser.
+ * a browser, and the reason it refused is what the person reads.
  */
 
 import { describe, expect, test } from "bun:test";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import planMode from "./index.ts";
-import { createPlanStore } from "./plans.ts";
+import { createPlanStore, type PlanStore } from "./plans.ts";
 import { PLAN_TOOL } from "./runtime.ts";
-import type { MountSpec } from "../../lib/http/mount.ts";
+import { createPlanWebReview } from "./web.ts";
+import type { HttpMount, MountSpec } from "../../lib/http/mount.ts";
 import { withAgentDir } from "../../test/helpers/env.ts";
 import { emitCollect as emit } from "../../test/helpers/fakes.ts";
 import { makePlanPi, planCtx, planDeferred } from "../../test/helpers/fixtures/plan.ts";
 
 describe("the review's mount", () => {
-	test("asks for its prefix under the session's own id", async () => {
+	test("asks for its prefix under the session's own id, and names what serve answered", async () => {
 		await withAgentDir(async () => {
 			const fakePi = makePlanPi({ active: ["read", PLAN_TOOL] });
-			const { ctx } = planCtx({ cwd: "/repo", sessionId: "sess-review", mode: "tui" });
+			const { ctx, notifications } = planCtx({ cwd: "/repo", sessionId: "sess-review", mode: "tui" });
 			const dir = await createPlanStore(fakePi.pi, { deferred: planDeferred() }).dirFor(ctx.cwd);
 			mkdirSync(dir, { recursive: true });
 			writeFileSync(join(dir, "2026-10-08-1530-demo.md"), "# Plan\n\n## Steps\n- [ ] one\n");
@@ -55,6 +56,52 @@ describe("the review's mount", () => {
 			await fakePi.commands.get("plans")?.handler("", ctx);
 
 			expect(specs.map((spec) => spec.session)).toEqual(["sess-review"]);
+			// The refusal is serve's own sentence: the view says why, instead of one line naming nothing.
+			expect(notifications).toContain("Plan view: the browser server did not start (no server in a test).");
 		});
 	});
+
+	test("gives the prefix back when the start throws after the mount", async () => {
+		// A page that failed halfway holds the session's port and a poll ticker until the process
+		// ends, and every later attempt is refused as already served: the start releases what it took.
+		const released: number[] = [];
+		const mount: HttpMount = {
+			base: "/plan/abcd1234",
+			origin: "http://127.0.0.1:4781",
+			port: 4781,
+			release: async () => {
+				released.push(1);
+			},
+			share: async () => undefined,
+			unshare: async () => {},
+		};
+		const review = createPlanWebReview(storeOf(plan), {
+			open: () => {},
+			token: () => "tok",
+			mount: async () => ({ kind: "mounted", mount }),
+			session: () => "s1",
+			// The poll ticker is armed after the mount, so a throw here is the one a page leaves behind.
+			tick: () => {
+				throw new Error("no ticker");
+			},
+		});
+
+		await expect(review.start("/repo", plan)).rejects.toThrow("no ticker");
+		expect(released).toEqual([1]);
+	});
 });
+
+const plan = {
+	path: "/plans/2026-10-08-1530-demo.md",
+	relativePath: "2026-10-08-1530-demo.md",
+	content: "# Plan\n\n## Steps\n- [ ] one\n",
+	bytes: 28,
+};
+
+/**
+ * A store holding one plan and changing nothing: the start under test throws before the review
+ * renders a page, so `read` is the only door it reaches.
+ */
+function storeOf(only: typeof plan): PlanStore {
+	return { read: async () => only } as unknown as PlanStore;
+}

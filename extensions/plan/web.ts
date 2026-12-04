@@ -103,7 +103,7 @@ export interface PlanReviewOptions {
 
 /** Starts and tracks review sessions. */
 export interface PlanWebReview {
-	start(cwd: string, plan: StoredPlan, options?: PlanReviewOptions): Promise<PlanReviewSession | undefined>;
+	start(cwd: string, plan: StoredPlan, options?: PlanReviewOptions): Promise<PlanReviewSession>;
 	/** The session currently serving a review, if any. */
 	current(): PlanReviewSession | undefined;
 	/** Start (or re-read) the share link for the running review, if one is open. */
@@ -189,11 +189,34 @@ export function createPlanWebReview(store: PlanStore, deps: PlanWebReviewDeps): 
 	// four things a caller awaits and closes.
 	const shares = new Map<PlanReviewSession, ShareSession>();
 
-	const start = async (
+	/**
+	 * Ask for one page, and answer the session it bound or the reason it did not.
+	 *
+	 * The method throws where it once answered `undefined`: `serve`'s refusal is a reason, and a
+	 * throw is the one way it cannot be dropped without a caller writing a catch that owes a sentence.
+	 * Each door catches it where its own notice is built.
+	 */
+	const start = async (cwd: string, plan: StoredPlan, options: PlanReviewOptions = {}): Promise<PlanReviewSession> => {
+		// The prefix this call took, so a throw after the mount gives it back rather than leaving
+		// `/plan/<id>` answering nobody with its poll ticker running for the session's life.
+		let taken: HttpMount | undefined;
+		try {
+			return await serve(cwd, plan, options, (mount) => {
+				taken = mount;
+			});
+		} catch (error) {
+			if (taken !== undefined) await taken.release().catch(() => {});
+			throw error;
+		}
+	};
+
+	/** One attempt: bind the review and hand back its session, or throw why it did not. */
+	const serve = async (
 		cwd: string,
 		plan: StoredPlan,
-		options: PlanReviewOptions = {},
-	): Promise<PlanReviewSession | undefined> => {
+		options: PlanReviewOptions,
+		onMount: (mount: HttpMount) => void,
+	): Promise<PlanReviewSession> => {
 		const { signal } = options;
 		// A view is a page that reads: it mints a `viewer` token, which every write route in the
 		// table refuses because no route's access is a viewer's, and it never approves. A
@@ -377,8 +400,9 @@ export function createPlanWebReview(store: PlanStore, deps: PlanWebReviewDeps): 
 				: {}),
 			handler: handleRequest,
 		});
-		if (outcome.kind === "refused") return undefined;
+		if (outcome.kind === "refused") throw new Error(outcome.reason);
 		const mount: HttpMount = outcome.mount;
+		onMount(mount);
 		const port = mount.port;
 
 		// The second listener, its reviewer token, and the state the page reads. It

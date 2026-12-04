@@ -14,6 +14,7 @@
 
 import { basename } from "node:path";
 import type { ExtensionToolContext } from "@earendil-works/pi-coding-agent";
+import { messageOf } from "../../lib/core/errors.ts";
 import { askHuman, dialogLanguage, type InteractionLanguage, isRemoteTurn } from "../../lib/host/interaction.ts";
 import { FULL_SCREEN_OVERLAY } from "../../lib/tui/frame.ts";
 import { feedbackSummary, type PlanAnnotation } from "./feedback.ts";
@@ -168,31 +169,39 @@ export interface BrowserReviewOptions {
 	onReviewerComment?: (author: string, count: number) => void;
 }
 
+/** What a browser review answered: its decision, or why no page started to make one. */
+export type BrowserReviewRun = { kind: "reviewed"; result: PlanReviewResult } | { kind: "refused"; reason: string };
+
 /**
- * Open a browser review and wait for its outcome. `undefined` means the server
- * could not start, so the caller can fall back to the screen it came from.
+ * Open a browser review and wait for its outcome. A refusal carries the reason the page did not
+ * start — the mount's own sentence, or the error a deferred import threw — so the caller says what
+ * to fix rather than falling back to the screen in silence.
  */
 export async function runBrowserReview(
 	web: PlanWebReview,
 	cwd: string,
 	plan: StoredPlan,
 	options: BrowserReviewOptions,
-): Promise<PlanReviewResult | undefined> {
-	if (options.signal?.aborted) return { status: "cancelled" };
-	const session = await web
-		.start(cwd, plan, {
+): Promise<BrowserReviewRun> {
+	if (options.signal?.aborted) return { kind: "reviewed", result: { status: "cancelled" } };
+	let session: PlanReviewSession;
+	try {
+		session = await web.start(cwd, plan, {
 			canApprove: options.canApprove,
 			baseline: options.baseline,
 			signal: options.signal,
 			...(options.remote === undefined ? {} : { remote: options.remote }),
 			...(options.onReviewerComment === undefined ? {} : { onReviewerComment: options.onReviewerComment }),
 			...(options.onOpenFailure === undefined ? {} : { onOpenFailure: options.onOpenFailure }),
-		})
-		.catch(() => undefined);
-	if (!session) return undefined;
+		});
+	} catch (error) {
+		// The seam throws where it once answered `undefined`, so a refusal is one reason rather than
+		// a silence — whether `serve` refused the prefix or a deferred import failed to land.
+		return { kind: "refused", reason: messageOf(error) };
+	}
 	options.onOpened?.(session);
 	try {
-		return await session.done;
+		return { kind: "reviewed", result: await session.done };
 	} finally {
 		await session.close();
 	}
@@ -232,7 +241,7 @@ export async function reviewPlan(options: ReviewPlanOptions): Promise<ReviewDeci
 		// An unrecognized action keeps planning rather than opening a server.
 		if (choice.action !== "browser") return { action: "keep", plan };
 
-		const result = await runBrowserReview(web, ctx.cwd, plan, {
+		const run = await runBrowserReview(web, ctx.cwd, plan, {
 			canApprove: true,
 			baseline,
 			signal,
@@ -245,10 +254,11 @@ export async function reviewPlan(options: ReviewPlanOptions): Promise<ReviewDeci
 			onReviewerComment: (author, count) =>
 				ctx.ui.notify(`Plan review: @${author} posted ${count === 1 ? "a comment" : `${count} comments`}.`, "info"),
 		});
-		if (!result) {
-			ctx.ui.notify("Plan review: could not start the browser review server.", "error");
+		if (run.kind === "refused") {
+			ctx.ui.notify(`Plan review: the browser review server did not start (${run.reason}).`, "error");
 			continue;
 		}
+		const result = run.result;
 		if (result.status === "approved") return { action: "approve", plan: result.plan, comments: result.annotations };
 		if (result.status === "saved") {
 			// A save with no comments asks for nothing, so it returns to the screen the
