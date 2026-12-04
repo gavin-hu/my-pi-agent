@@ -82,7 +82,6 @@ const LONG_SUITES: Record<string, NamedSuite> = {
 	"extensions/memory/store.test.ts": { lines: 655, setups: 11 },
 	"extensions/memory/view/memory-picker.test.ts": { lines: 406, setups: 6 },
 	"extensions/plan/feedback.test.ts": { lines: 499, setups: 5 },
-	"extensions/plan/plans.test.ts": { lines: 1152, setups: 17 },
 	"extensions/plan/tools.test.ts": { lines: 1355, setups: 6 },
 	// The plan's steps suite crossed 400 when the formatter expanded the promise fixtures; it
 	// waits on the record suite that will take its parse cases.
@@ -127,7 +126,7 @@ const LONG_SUITES: Record<string, NamedSuite> = {
 	"test/dependencies.test.ts": { lines: 627, setups: 3 },
 	"test/release.test.ts": { lines: 601, setups: 6 },
 	"test/settings-coverage.test.ts": { lines: 493, setups: 2 },
-	"test/shared-helpers.test.ts": { lines: 628, setups: 1 },
+	"test/shared-helpers.test.ts": { lines: 624, setups: 1 },
 	"test/site-docs.test.ts": { lines: 808, setups: 10 },
 	"test/theme.test.ts": { lines: 560, setups: 3 },
 	"test/wait-budget.test.ts": { lines: 489, setups: 5 },
