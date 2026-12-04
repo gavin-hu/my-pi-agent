@@ -55,7 +55,7 @@ rest: contract, approval, execute, review, done.
 
 ## Reference
 
-**Verbs.** Fourteen, eight of them state changes beyond a note: `show` (read), `edit`, `take`, `release`, `advance`, `park`, `resume`, `note`, `contract`, `present`, `hand`, `archive`, `drop`, `land`. Every one reads `id` and its own fields; a field another verb reads is refused rather than dropped, so a `note` sent with `why` says which verb takes it.
+**Verbs.** Fifteen, nine of them state changes beyond a note: `show` (read), `edit`, `take`, `release`, `advance`, `park`, `resume`, `note`, `contract`, `present`, `sign`, `hand`, `archive`, `drop`, `land`. Every one reads `id` and its own fields; a field another verb reads is refused rather than dropped, so a `note` sent with `why` says which verb takes it.
 
 **Lanes and moves.** `backlog` is the pool nobody holds, `plan` is where the contract is written and approved, `execute` is where the work happens, `blocked` waits on a person or a decision, and `done` is closed. A lane is computed from the card's facts, never stored: a merge closes it, a park on an owned card blocks it, an approval that still covers the wording opens `execute`, an owned card is being planned, and nobody's card is in the pool. So `advance` is needed only for the step the facts have not taken yet, and re-planning an executing card is `contract`, which drops the approval with the wording. A park records one `why` — no kind, no second field — and `resume` puts the card back in the lane its facts derive. `execute`
 needs the four contract lines, the plan file in the store, the approval, and no unfinished `dependsOn`; `done`
@@ -74,12 +74,12 @@ from an owner whose record says quiet or gone, with the card's previous state de
 the message owed — running it again is the retry, and `offeredTo` names the peer it was addressed to. `hand` needs
 a team, since the message goes to a session name a peer resolves, and refuses `to` yourself (`take` is that act).
 
-**The two gates.** `present` is one verb over two gates because the lane already knows which is open: in `plan` it presents the contract and its plan proof, and past `execute` it presents the finished run. The approval gate is a person
-at the keyboard typing `/board sign <id>`; the review gate runs the contract's `verify` command first, in the tree
+**The two gates.** `present` is one verb over two gates because the lane already knows which is open: in `plan` it presents the contract and its plan proof, and past `execute` it presents the finished run. The approval gate is the pen's: `/board sign <id>` at a keyboard, or `card sign <id>` when the pen is this session's — `board.authority: lead` and the seat held. The review gate runs the contract's `verify` command first, in the tree
 `root` names, and refuses the ask when the module or suite size gates are red or the command fails. A `root` that
 names no directory — a branch name where the worktree's own does — is refused before anything starts, naming the path. A session may
-not sign a card it holds — it releases it first — and the seat is the pen only where `board.authority` says
-`lead`. A sign that the card has outgrown is re-made by presenting again; a sign a
+not sign a card it holds — it releases it first — and the pen is a session's only where `board.authority` says
+`lead` and it holds the seat; every refusal names the hand that is missing. `sign` runs nothing: the run it signs is the
+presentation's. A sign that the card has outgrown is re-made by presenting again; a sign a
 card no longer owes is refused rather than silently kept.
 
 **The write boundary.** While this session holds a card in `execute`, the card's `paths` bound `write`, `edit`, and

@@ -24,7 +24,7 @@ import { contractRoute } from "./artifact.ts";
 import { type Prepared, seatCannot } from "./answer.ts";
 import type { Actor } from "../board/contract.ts";
 import type { BoardAuthority } from "../board/settings.ts";
-import { isPerson, penMark, promiseEvidence, signedAs, type SignKind, speaks } from "../board/sign.ts";
+import { isPerson, penHand, penMark, promiseEvidence, signedAs, type SignKind, speaks } from "../board/sign.ts";
 import type { HolderFact } from "./answer.ts";
 import { answered, owesAnnouncement, requestRefusal, signNote } from "./signs.ts";
 
@@ -38,15 +38,19 @@ import { answered, owesAnnouncement, requestRefusal, signNote } from "./signs.ts
  *
  * A peer never spends it, and neither does a lead on a `person` board: the sentence names the
  * setting and the keyboard, because the remedy is one of those two and the reader is a session that
- * cannot type.
+ * cannot type. On a `lead` board the remedy is neither — it is the seat the reader does not hold —
+ * so that sentence names the seat and says the setting already allows it (`penHand`, `board/sign.ts`).
  */
 export function penRefusal(actor: Actor, authority: BoardAuthority): string | undefined {
 	if (isPerson(actor)) return undefined;
-	if (leadAuthority(actor) && authority === "lead") return undefined;
-	if (leadAuthority(actor)) {
-		return `the pen is the person's: \`board.authority\` is \`person\`, so a lead may not sign, land, stop or decide for itself — that is \`/board sign <id>\` at the keyboard.`;
+	const hand = penHand(actor, authority);
+	if (hand === "seat") return undefined;
+	if (hand === "unheld") {
+		return `the pen is the seat's on this board — \`board.authority\` is already \`lead\` — and this session holds none: take it with \`board\` action \`seat take\`, or \`/board sign <id>\` at a keyboard.`;
 	}
-	return `the pen is the person's, or the lead's on a board whose \`board.authority\` is \`lead\`; this session is ${actor.label}.`;
+	return leadAuthority(actor)
+		? `the pen is the person's: \`board.authority\` is \`person\`, so a lead may not sign, land, stop or decide for itself — that is \`/board sign <id>\` at the keyboard.`
+		: `the pen is the person's, or the lead's on a board whose \`board.authority\` is \`lead\`; this session is ${actor.label}.`;
 }
 
 /**
