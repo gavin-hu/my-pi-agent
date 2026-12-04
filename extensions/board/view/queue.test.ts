@@ -300,7 +300,11 @@ describe.skipIf(CHROME === undefined)("the Needs you column", () => {
 		for (const row of described) expect(row.id).toBe("team-why-" + row.row);
 		// The rank puts the loss first, so the drawn five are the gone ask and four contracts.
 		expect(described[0]?.said).toBe("ops-gone is not running \u2014 the card is free");
-		for (const row of described.slice(1)) expect(row.said).toBe("contract ready \u2014 needs approval");
+		for (const row of described.slice(1)) {
+			// The row names the hand that clears it, which is the person's keyboard on this board: the
+			// seat's own column could not say so, and listed gates it could not sign (#1329).
+			expect(row.said).toBe("contract ready \u2014 needs approval \u00b7 a person");
+		}
 		await page.click('#board-team [data-fold="needs-you"]');
 		await waitFor(async () => (await column(page)).asks === before + 6, PAINT_MS);
 		expect((await column(page)).fold).toBe("Show fewer");

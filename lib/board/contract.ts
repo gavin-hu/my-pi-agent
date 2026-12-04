@@ -557,10 +557,13 @@ export const SIGN_WORDS: Record<SignKind, SignWords> = {
  * it drifted apart before.
  */
 export const HAND_WORDS: Readonly<Record<PenHand, string>> = {
-	person: "a person at a keyboard",
+	person: "a person",
 	seat: "the seat",
-	unheld: "nobody holds the seat",
+	unheld: "no seat held",
 };
+
+/** {@link HAND_WORDS} as the browser receives it: the page's rows name the hand they wait on. */
+export const HAND_WORDS_JS = JSON.stringify(HAND_WORDS);
 
 /**
  * What a presentation's next line says: the hand that signs now, and the call it names.

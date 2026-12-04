@@ -27,11 +27,19 @@
  * the card face and the terminal share, so a blocked card is described one way everywhere.
  */
 
-export function activeJs(rules: { decisionLabels: string; sameWord: string; labelKey: string }): string {
+export function activeJs(rules: {
+	decisionLabels: string;
+	sameWord: string;
+	labelKey: string;
+	handWords: string;
+	penHand: string;
+}): string {
 	return activeTemplate
 		.replace("__DECISION_LABEL__", rules.decisionLabels)
 		.replace("__SAME_LABEL__", rules.sameWord)
-		.replace("__LABEL_KEY__", rules.labelKey);
+		.replace("__LABEL_KEY__", rules.labelKey)
+		.replace("__HAND_WORDS__", rules.handWords)
+		.replace("__PEN_HAND__", rules.penHand);
 }
 
 const activeTemplate = String.raw`(function () {
@@ -51,6 +59,11 @@ const activeTemplate = String.raw`(function () {
 __SAME_LABEL__
 
 __LABEL_KEY__
+
+  /** The words a hand is named by, and the board's own rule for which hand it is. */
+  var HAND_WORDS = __HAND_WORDS__;
+
+__PEN_HAND__
 
   /** How many mission cards one swimlane prints before it counts the rest. */
   var SWIM = 4;
@@ -169,6 +182,27 @@ __LABEL_KEY__
     return gone;
   }
 
+  /**
+   * The hand that can finish this ask, or nothing when the row's own sentence already says it.
+   *
+   * Two kinds owe a signature and do not name its hand: an approval, and a review a card asked for.
+   * A presented card is the third, and its sentence already says who signs (domain/reason.ts), so a clause
+   * here would say one fact twice. The rule is the board's own, spliced in rather than spelled anew.
+   */
+  function handOf(view, kind) {
+    if (kind !== "approval" && kind !== "review") return undefined;
+    var seat = view.seat;
+    if (seat === undefined) return undefined;
+    return HAND_WORDS[
+      penHandOf({ person: false, authority: seat.authority, seated: seat.holder !== undefined })
+    ];
+  }
+
+  /** The state a row's owner dot prints, as a signature term: a dot the column draws is a fact it signs. */
+  function ownerOf(view, card) {
+    return card.owner ? ownerState(view, card.owner) : "";
+  }
+
   /** The reason as a pill: the word a reader scans by, and the sentence it stands for on the hover. */
   function whyPill(entry) {
     var tone = decisionTone(entry.kind);
@@ -265,16 +299,20 @@ __LABEL_KEY__
     facts.appendChild(labels);
     // The row's own sentence, always: the head names the move, the row says why it is here, and
     // the title is described by the line under it.
+    // The sentence the row exists for, and whose move it is: a gate named without the hand that
+    // answers it is a queue a reader cannot act on.
+    var hand = handOf(view, entry.kind);
+    var why = hand === undefined ? entry.why : entry.why + " \u00b7 " + hand;
     var meta = el("p", N.queueWhy);
     if (entry.at === undefined) {
-      meta.appendChild(document.createTextNode(entry.why));
+      meta.appendChild(document.createTextNode(why));
     } else {
-      meta.appendChild(board.reasonNode({ text: entry.why, at: entry.at, wording: entry.wording }));
+      meta.appendChild(board.reasonNode({ text: why, at: entry.at, wording: entry.wording }));
     }
     meta.id = "team-why-" + card.id;
     // The whole sentence on the hover: the line is clamped to two, and nothing is lost with the
     // words the box hides.
-    meta.title = entry.why;
+    meta.title = why;
     title.setAttribute("aria-describedby", meta.id);
     facts.appendChild(meta);
     facts.appendChild(card.owner ? ownerMeta(view, card.owner) : el("span", N.owner));
@@ -431,8 +469,26 @@ __LABEL_KEY__
       lanes.push({ key: lane.key, label: lane.label, empty: lane.empty, cards: lane.cards.filter(keep), all: lane.cards.length });
     }
     var sig = [query, String(shown.length), String(decisions.length), folded ? "folded" : "open"];
+    // The seat, because two of these rows name it as the hand that answers them; and each owner's
+    // state, because a dot the column draws and does not sign goes stale the moment a peer goes quiet.
+    var seat = view.seat;
+    sig.push(
+      seat === undefined
+        ? "seat:unknown"
+        : "seat:" + seat.authority + ":" + (seat.holder === undefined ? "" : seat.holder)
+    );
     for (var d = 0; d < shown.length; d++) {
-      sig.push(shown[d].card.id + ":" + shown[d].card.rev + ":" + shown[d].kind + ":" + shown[d].why);
+      sig.push(
+        shown[d].card.id +
+          ":" +
+          shown[d].card.rev +
+          ":" +
+          shown[d].kind +
+          ":" +
+          shown[d].why +
+          ":" +
+          ownerOf(view, shown[d].card)
+      );
     }
     for (var l = 0; l < lanes.length; l++) {
       var ids = [lanes[l].key];
