@@ -3,7 +3,9 @@
  * atomically.
  *
  * On the way in `readJson` ignores what is missing or malformed, and `readJsonResult` is the
- * reporting twin that names the file and the parse error a user would otherwise never see.
+ * reporting twin that names the file and the parse error a user would otherwise never see. A
+ * document's identity is `fileStamp`, so a caller that kept what it read can ask whether the file
+ * moved without reading it again.
  * On the way out `writeTextAtomic` publishes a file by a rename, and `writeJsonFile` is its
  * JSON face, so a reader sees the old document or the new one. A markdown store uses the text
  * half directly.
@@ -187,6 +189,39 @@ export function readJsonResult(path: string): JsonReadResult {
 		return { state: "error", error: "expected a JSON object at the top level" };
 	}
 	return { state: "ok", value: parsed as Record<string, unknown> };
+}
+
+/**
+ * Identity of a file as a re-read would find it, for cheap change detection.
+ *
+ * The stamp is nanoseconds, not milliseconds: an edit that keeps the file's size is otherwise
+ * invisible for a whole millisecond, which is long enough for an editor that writes in place.
+ * `size` stays a number so a byte count read off a stamp is the same number everywhere.
+ */
+export interface FileStamp {
+	mtimeNs: bigint;
+	size: number;
+}
+
+/** The stamp of the file at `path`; `undefined` when it is missing or unstattable. */
+export function fileStamp(path: string): FileStamp | undefined {
+	try {
+		const info = statSync(path, { bigint: true });
+		return { mtimeNs: info.mtimeNs, size: Number(info.size) };
+	} catch {
+		return undefined;
+	}
+}
+
+/**
+ * Whether two stamps describe the same file state.
+ *
+ * Two absences are the same state: a caller that stamps a document nobody has written yet must not
+ * re-read it on every call, which is what "no file" would otherwise turn into.
+ */
+export function sameStamp(a: FileStamp | undefined, b: FileStamp | undefined): boolean {
+	if (a === undefined || b === undefined) return a === b;
+	return a.mtimeNs === b.mtimeNs && a.size === b.size;
 }
 
 /**

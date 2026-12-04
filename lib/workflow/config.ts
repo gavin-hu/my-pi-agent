@@ -3,12 +3,14 @@
  * the one record a store hands `applyOp`.
  *
  * Each section's own reader is the floor's (`board/settings.ts`) — the shape, the default and the
- * clamp a value is read into — and this module is the composition: both are read when the store
- * opens, because a board that asked the file on every write would spend a stat to answer a question
- * nobody changed. The team has a default rather than a vocabulary: five names, so a repository that
- * states nothing has a name to draw, while a file's own answer — `[]` included — replaces it whole.
- * The arithmetic of a limit stays in `limits.ts`, the seat rule in `lead.ts`, and the label rules in
- * `session/who.ts`; this module is the pair.
+ * clamp a value is read into — and this module is the composition. Both are read at the call that
+ * needs them, through a reader that stamps the two documents and parses them only when one moved:
+ * a setting written while a session runs is obeyed by its next call, and a board that asked the file
+ * on every write would still spend a stat to answer a question nobody changed. The team has a default
+ * rather than a vocabulary: five names, so a repository that states nothing has a name to draw, while
+ * a file's own answer — `[]` included — replaces it whole. The arithmetic of a limit stays in
+ * `limits.ts`, the seat rule in `lead.ts`, and the label rules in `session/who.ts`; this module is
+ * the pair.
  *
  * `extensions/bytefly` reads the floor's two sections instead, so `/bytefly settings` shows what the
  * loader keeps rather than a declared copy of the default.
@@ -25,6 +27,7 @@ import {
 	type TeamConfig,
 	type WipLimits,
 } from "../board/settings.ts";
+import { configStamp, sameConfigStamp, type ConfigStamp } from "../host/config.ts";
 
 /** What one board's `board` and `team` sections say together. */
 export interface BoardConfig extends TeamConfig {
@@ -52,10 +55,36 @@ export function boardConfig(overrides: Partial<BoardConfig> = {}): BoardConfig {
 }
 
 /** One board's settings: the team it belongs to, and the limits its lanes are held to. */
-export async function readBoardConfig(cwd: string, options: { agentDir?: string } = {}): Promise<BoardConfig> {
+export function boardConfigNow(cwd: string, options: { agentDir?: string } = {}): BoardConfig {
 	return {
 		...readTeamConfig(cwd, options),
 		wip: readWipSettings(cwd, options),
 		authority: readAuthoritySetting(cwd, options),
+	};
+}
+
+/** One board's settings, for a caller that reads them once: the `async` face of the same read. */
+export async function readBoardConfig(cwd: string, options: { agentDir?: string } = {}): Promise<BoardConfig> {
+	return boardConfigNow(cwd, options);
+}
+
+/**
+ * The settings as the documents state them now, re-read only when one of them moved.
+ *
+ * `BoardStore.config()` is asked on every card call and every turn, so this is where a setting
+ * written mid-session starts being obeyed: the stamp is two stats, and a parse happens only when a
+ * document changed — which is the whole difference between a board that answers the file and one
+ * that answers what the file said when it opened. The stamp is taken before the read, so a document
+ * written between the two is caught by the next call rather than missed.
+ */
+export function boardConfigReader(cwd: string, options: { agentDir?: string } = {}): () => BoardConfig {
+	let stamp: ConfigStamp | undefined;
+	let config = DEFAULT_BOARD_CONFIG;
+	return () => {
+		const now = configStamp(cwd, options);
+		if (stamp !== undefined && sameConfigStamp(stamp, now)) return config;
+		stamp = now;
+		config = boardConfigNow(cwd, options);
+		return config;
 	};
 }

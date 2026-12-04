@@ -17,6 +17,8 @@ import {
 	publishNew,
 	readJsonAs,
 	writeJsonAtomic,
+	fileStamp,
+	sameStamp,
 } from "./files.ts";
 import { CONFIG_DIR_NAME } from "@earendil-works/pi-coding-agent";
 import { writeConfigFile } from "../host/config.ts";
@@ -303,5 +305,44 @@ describe("dropIfEmpty", () => {
 		await dropIfEmpty(dir);
 		expect(readdirSync(dir)).toEqual(["m.json"]);
 		await dropIfEmpty(join(docDir(), "inbox/absent"));
+	});
+});
+
+describe("fileStamp", () => {
+	test("is undefined for a file that is not there", () => {
+		expect(fileStamp(join(tempDir("file-stamp-"), "notes.md"))).toBeUndefined();
+	});
+
+	test("carries the file's size and moves when the content does", () => {
+		const path = join(tempDir("file-stamp-"), "notes.md");
+		writeFileSync(path, "- one\n");
+		const first = fileStamp(path);
+		expect(first?.size).toBe(Buffer.byteLength("- one\n"));
+
+		writeFileSync(path, "- one\n- two\n");
+		expect(sameStamp(fileStamp(path), first)).toBe(false);
+	});
+
+	test("sees a rewrite that keeps the file's length", () => {
+		// The stamp is nanoseconds and not a size: an in-place edit of the same length is a
+		// different document, and a size check would keep reading the stale one.
+		const path = join(tempDir("file-stamp-"), "notes.md");
+		writeFileSync(path, "- one\n");
+		const first = fileStamp(path);
+		writeFileSync(path, "- two\n");
+		expect(sameStamp(fileStamp(path), first)).toBe(false);
+	});
+
+	test("treats two absences as the same state", () => {
+		// A document nobody has written yet must not be re-read on every call.
+		expect(sameStamp(undefined, undefined)).toBe(true);
+		expect(sameStamp({ mtimeNs: 1n, size: 1 }, undefined)).toBe(false);
+		expect(sameStamp({ mtimeNs: 1n, size: 1 }, { mtimeNs: 1n, size: 1 })).toBe(true);
+		expect(sameStamp({ mtimeNs: 1n, size: 1 }, { mtimeNs: 1n, size: 2 })).toBe(false);
+	});
+
+	test("reads the stamp in nanoseconds, not milliseconds", () => {
+		expect(sameStamp({ mtimeNs: 1_000_000n, size: 4 }, { mtimeNs: 1_000_001n, size: 4 })).toBe(false);
+		expect(sameStamp({ mtimeNs: 999_999n, size: 4 }, { mtimeNs: 1_000_000n, size: 4 })).toBe(false);
 	});
 });

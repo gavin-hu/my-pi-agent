@@ -87,8 +87,8 @@ repository root rather than the active working directory.
 ## `board` — the shared feature board
 
 The board's own section: how many cards a lane holds, and who answers its pen. `/bytefly
-settings` edits all four under `Board`. The section is read once, when the board's store opens, so
-a change lands at the next session.
+settings` edits all four under `Board`. The section is read at the call that spends it, through a
+stamp of the two documents: a change lands on the board's next call, without a restart.
 
 | Key | Type | Default | Values | What it does |
 |---|---|---|---|---|
@@ -106,8 +106,8 @@ Who the footer names, and who a bare join draws from. The section has a default 
 repository that says nothing has a name to draw; a file states the team it wants instead, whole, and
 one that states nobody draws no chip. Who signs is the seat, not a name: a session holding the board's
 seat presents a card, and the person at the keyboard writes the signature.
-`/bytefly settings` edits the list under `Team`. The section is read once, when the
-board's store opens.
+`/bytefly settings` edits the list under `Team`. The section is read at the call that needs it,
+through the same stamp, so a new name is drawn by the next turn.
 
 | Key | Type | Default | Values | What it does |
 |---|---|---|---|---|
