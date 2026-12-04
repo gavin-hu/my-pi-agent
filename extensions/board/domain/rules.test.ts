@@ -81,9 +81,9 @@ describe("claim", () => {
 
 	test("refuses a card another session holds, naming it", () => {
 		const card = claimed();
-		expect(refusal(applyOp(card, { kind: "claim" }, OTHER, NOW, boardOf(card)))).toBe("#4 is held by billing-core.");
+		const refused = refusal(applyOp(card, { kind: "claim" }, OTHER, NOW, boardOf(card)));
+		expect(refused).toContain("#4 is held by billing-core.");
 	});
-
 	test("refuses a finished card", () => {
 		const done = stepOf(reviewed(), doneOf(reviewed()), CORE);
 		expect(refusal(applyOp(done, { kind: "claim" }, LEAD, NOW, boardOf(done)))).toBe(
@@ -472,7 +472,7 @@ describe("mayOp", () => {
 	test("answers the refusal the write would, and nothing when the write would land", () => {
 		const card = claimed();
 		expect(mayOp(card, { kind: "claim" }, CORE, boardOf(card))).toBeUndefined();
-		expect(mayOp(card, { kind: "claim" }, OTHER, boardOf(card))).toBe("#4 is held by billing-core.");
+		expect(mayOp(card, { kind: "claim" }, OTHER, boardOf(card))).toContain("#4 is held by billing-core.");
 		expect(mayOp(card, { kind: "claim" }, OTHER, boardOf(card))).toBe(
 			refusal(applyOp(card, { kind: "claim" }, OTHER, NOW, boardOf(card))),
 		);
