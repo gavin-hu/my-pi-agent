@@ -246,10 +246,7 @@ describe("MemoryPickerComponent actions", () => {
 		expect(h.calls.forget).toEqual([["project", "gone"]]);
 		expect(h.entries.project.map((note) => note.text)).toEqual(["keep"]);
 	});
-
 });
-
-
 
 describe("MemoryPickerComponent clear", () => {
 	test("x clears the focused note's store after a y/N confirm", async () => {
@@ -270,10 +267,7 @@ describe("MemoryPickerComponent clear", () => {
 	test("names how many of the store's notes have expired", () => {
 		const h = harness({ project: [], global: [] }, true, {
 			entries: () => ({
-				project: [
-					{ text: "stale", kind: "status", expires: "2020-01-01T00:00:00.000Z" },
-					{ text: "live" },
-				],
+				project: [{ text: "stale", kind: "status", expires: "2020-01-01T00:00:00.000Z" }, { text: "live" }],
 				global: [],
 			}),
 		});
