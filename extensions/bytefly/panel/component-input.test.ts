@@ -12,6 +12,7 @@ import { fakeSettingsSurface } from "../../../test/helpers/fixtures/settings.ts"
 import { makeItem } from "../../../test/helpers/fixtures/picker.ts";
 import { settle } from "../../../test/helpers/process.ts";
 import type { ResourceItem } from "../picker/types.ts";
+import { TAB_ROW } from "./tui/hit.ts";
 import { PanelComponent } from "./tui.ts";
 
 describe("PanelComponent input", () => {
@@ -187,5 +188,64 @@ describe("PanelComponent input", () => {
 
 		items = [enabledItem("alpha"), enabledItem("plan"), makeItem({ path: "/home/me/.pi/extensions/plan/extra.ts" })];
 		expect(component.render(60).join("\n")).toContain("[accent]extra");
+	});
+
+	test("switches section and scope from the cells the tab row drew", () => {
+		const { component } = buildPanel({ items: [enabledItem("plan")] });
+		const tabs = component.render(120)[TAB_ROW] ?? "";
+		// The column the name is drawn in, rather than a count this case would have to repeat.
+		const settings = tabs.indexOf("Settings") + 1;
+		const scope = tabs.indexOf("scope:") + 2;
+
+		expect(component.handleMouse(mouseEvent({ type: "click", button: "left", x: settings, y: TAB_ROW }))).toEqual({
+			handled: true,
+		});
+		expect(component.render(120)[TAB_ROW]).toContain("Settings 15");
+
+		expect(component.handleMouse(mouseEvent({ type: "click", button: "left", x: scope, y: TAB_ROW }))).toEqual({
+			handled: true,
+		});
+		expect(component.render(120)[TAB_ROW]).toContain("scope: Global");
+	});
+
+	test("toggles the row whose box was clicked", async () => {
+		const { component } = buildPanel({ items: [enabledItem("plan"), enabledItem("todo")] });
+		expect(component.render(120).join("\n")).not.toContain("saved");
+
+		// Row 0 is the group heading, so the first resource sits at body row 4.
+		expect(component.handleMouse(mouseEvent({ type: "click", button: "left", x: 2, y: 4 }))).toEqual({
+			handled: true,
+		});
+		await settle();
+		await settle();
+
+		expect(component.render(120).join("\n")).toContain("saved, not applied");
+		// The same click off the box only moves the focus.
+		expect(component.handleMouse(mouseEvent({ type: "click", button: "left", x: 20, y: 5 }))).toEqual({
+			handled: true,
+		});
+		expect(selectedLine(component)).toContain("todo");
+	});
+
+	test("restores the pressed filter on Esc, and lets Ctrl+U clear it", () => {
+		const { component } = buildPanel({ items: [enabledItem("plan"), enabledItem("todo")] });
+		component.render(80);
+		component.handleInput("/");
+		for (const char of "plan") component.handleInput(char);
+		component.handleInput("\r");
+		expect(component.render(80).join("\n")).not.toContain("todo");
+
+		// A second editor, narrowed further, then cancelled: the committed "plan" comes back.
+		component.handleInput("/");
+		component.handleInput("x");
+		component.handleInput("\u001b");
+		const restored = component.render(80).join("\n");
+		expect(restored).toContain("plan");
+		expect(restored).not.toContain("todo");
+
+		// `Ctrl+U` is the key that clears the query, and it leaves nothing behind.
+		component.handleInput("/");
+		component.handleInput("\u0015");
+		expect(component.render(80).join("\n")).toContain("todo");
 	});
 });
