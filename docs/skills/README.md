@@ -1,6 +1,6 @@
 # Skills
 
-Four packaged workflows. Each skill is one `SKILL.md` under `skills/` whose
+Packaged workflows, loaded on demand. Each skill is one `SKILL.md` under `skills/` whose
 `name` and `description` are advertised to the model; the instructions behind them
 load only when a request matches, so a skill costs a sentence of context until it
 is used. `/skill:<name>` forces one, which is also the only way to start a skill
@@ -8,10 +8,12 @@ that declares `disable-model-invocation`.
 
 - [`init`](./init.md) — create or refresh the project's agent instructions through
   an interview and a plan you approve.
-- [`next`](./next.md) — suggest what to do next from this conversation, or from the
-  tree when the conversation is empty.
+- [`design`](./design.md) — decide a change's design — structural and visual — and
+  return it as one document, writing nothing.
 - [`refactor`](./refactor.md) — audit for duplication, oversized modules, coupling,
   and drift, then carry the refactor you pick.
+- [`next`](./next.md) — suggest what to do next from this conversation, or from the
+  tree when the conversation is empty.
 - [`board-triage`](./board-triage.md) — turn a board's open cards into a prioritized
   wave plan with evidence, without writing.
 
