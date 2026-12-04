@@ -11,9 +11,9 @@
  * about what a review hands back.
  */
 
-import type { ReviewDecision, ReviewPlanOptions } from "./review.ts";
+import type { BrowserReviewRun, ReviewDecision, ReviewPlanOptions } from "./review.ts";
 import type { StoredPlan } from "./plans.ts";
-import type { PlanReviewResult, PlanReviewSession, PlanWebReview } from "./web.ts";
+import type { PlanReviewSession, PlanWebReview } from "./web.ts";
 
 /** The review module, as the loader returns it. */
 export type ReviewModule = typeof import("./review.ts");
@@ -34,7 +34,7 @@ export async function runBrowserReview(
 	plan: StoredPlan,
 	options: Parameters<ReviewModule["runBrowserReview"]>[3],
 	load?: ReviewLoader,
-): Promise<PlanReviewResult | undefined> {
+): Promise<BrowserReviewRun> {
 	const review = await (load ?? (() => import("./review.ts")))();
 	return review.runBrowserReview(web, cwd, plan, options);
 }
