@@ -201,6 +201,13 @@ describe("/board prints the board", () => {
 		expect(text).toContain("#2 backlog · Round the rollup up");
 	});
 
+	test("prints the listing's own sentence on an empty board", async () => {
+		// The bare word adds no prefix and no framing: the text is `formatBoard`'s, so a board with no
+		// cards says what the tool says rather than an empty notice.
+		const { notifications } = await bare();
+		expect(notifications.at(-1)).toBe("The board is empty.");
+	});
+
 	test("prints the tool's own refusal, in the error tone, when the board cannot be read", async () => {
 		// The text is the tool's, so a read that fails says what `board read` says — the tone is the one
 		// thing a command adds, because a notice has no error flag to set.
