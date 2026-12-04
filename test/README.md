@@ -231,8 +231,8 @@ gate is stated in the test.
    index and holds each row's prose to 40 words; `drift.test.ts` keeps `AGENTS.md`
    and `CONTRIBUTING.md` inside their word budgets, and counts
    a path a doc cites once however often it is cited; the module line bar and its
-   `LONG_MODULES` heights live in `module-sizes.test.ts`, and the suite bar in
-   `suite-sizes.test.ts`.
+   `LONG_MODULES` heights live in `module-sizes.test.ts`, the fan-out bar and its `FAN_OUT`
+   counts beside them, and the suite bar in `suite-sizes.test.ts`.
    `tool-render.test.ts` renders every registered tool's call
    and result through bytefly's frame at 80/48/40 and asserts the shared shape,
    and that a second render of the same component at the same width returns the

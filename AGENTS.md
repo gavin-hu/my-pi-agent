@@ -67,9 +67,9 @@ Three are gated; the fourth is review-only.
 
 - **One body, one owner.** A helper two extensions need lives in `lib/`, never in both;
   `test/shared-helpers.test.ts` fails an identical body.
-- **No module grows.** One job per module, its name saying which. Past 600 lines a module
-  is named in `LONG_MODULES` in `test/module-sizes.test.ts` with that responsibility, at a
-  line count that may only fall.
+- **No module or directory grows.** One job per module, its name saying which. Past 600 lines a
+  module is named in `LONG_MODULES` in `test/module-sizes.test.ts` with that responsibility; past
+  25 modules a directory is named in `FAN_OUT` there. Both may only fall.
 - **One owner per concept.** Every `lib/` module has a row in `lib/README.md`, held by
   `test/lib-index.test.ts`.
 - **A cross-cutting change is its own task.** No test can tell it from a feature.
@@ -132,4 +132,3 @@ is not a release.
 
 - Publish only through `publish.yml`, after the user approves that dispatch — an earlier
   approval expires — and wait on the environment review.
-- A release derives `[Unreleased]` from landed cards.
