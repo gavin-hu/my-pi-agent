@@ -14,7 +14,7 @@
 import { afterAll, describe, expect, test } from "bun:test";
 import { boardHarness } from "../../test/helpers/board.ts";
 import { makeTempTracker } from "../../test/helpers/git.ts";
-import { buildLeadContext, leadState, LEAD_CONTEXT_MARKER, MAX_OWED_IDS } from "./context.ts";
+import { buildLeadContext, leadState, LEAD_CONTEXT_MARKER, MAX_OWED_IDS } from "./lead-context.ts";
 import { readState, stateAnswer, stateStale } from "./state-read.ts";
 import { registerTools } from "./tools.ts";
 import type { BoardDetails } from "./domain/answer.ts";
@@ -231,7 +231,7 @@ describe("the shape the seat's read answers", () => {
 		const { board } = harness();
 		const result = await readState(
 			{ runtime: board.runtime, ctx: board.ctx, me: { id: "s-lead", label: LEAD } },
-			{ load: () => stubDeferred().context.get(), answer: async () => ({ facts: undefined }) },
+			{ load: () => stubDeferred().leadContext.get(), answer: async () => ({ facts: undefined }) },
 		);
 		expect(result.details.error).toBe(stateStale());
 		const text = result.content[0]?.text ?? "";
@@ -245,7 +245,7 @@ describe("the shape the seat's read answers", () => {
 		const { board } = harness();
 		const result = await readState(
 			{ runtime: board.runtime, ctx: board.ctx, me: { id: "s-lead", label: LEAD } },
-			{ load: () => stubDeferred().context.get(), answer: async () => ({ facts }) },
+			{ load: () => stubDeferred().leadContext.get(), answer: async () => ({ facts }) },
 		);
 		expect(result.details.error).toBeUndefined();
 		expect(result.content[0]?.text).toStartWith(LEAD_CONTEXT_MARKER);

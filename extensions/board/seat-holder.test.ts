@@ -17,7 +17,7 @@ import type { Membership } from "../../lib/session/membership.ts";
 import { SEAT_FILE, readSeat, type SeatLease, seatHolderOf, takeSeat } from "./domain/seat-lease.ts";
 import { shortId } from "../../lib/session/who.ts";
 import { namedRows } from "../../lib/team/teammate.ts";
-import { buildLeadContext, leadFacts, LEAD_CONTEXT_MARKER } from "./context.ts";
+import { buildLeadContext, leadFacts, LEAD_CONTEXT_MARKER } from "./lead-context.ts";
 import { createLeadRuntime, type LeadDeps } from "./runtime.ts";
 import { boardHarness } from "../../test/helpers/board.ts";
 import { writeJoinedRecord } from "../../test/helpers/bus.ts";

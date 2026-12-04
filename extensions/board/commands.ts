@@ -295,7 +295,7 @@ const runRead = async (door: Door, ctx: ExtensionCommandContext): Promise<void> 
 		},
 		// The bare word reads the board and never this session's standing: `state` is the tool's own verb.
 		args: { action: "read" },
-		readState: (input) => readState(input, { load: () => door.defer.context.get() }),
+		readState: (input) => readState(input, { load: () => door.defer.leadContext.get() }),
 	});
 	// A refusal is the tool's sentence, so a board that cannot be read says the same thing here.
 	say(ctx, {
@@ -548,7 +548,7 @@ export function nextRefusal(ask: NextAsk): string | undefined {
 
 /** The cards this session holds, or the answer that says the board could not be read for them. */
 async function heldOrFailure(door: Door, ctx: ExtensionCommandContext): Promise<NextAsk> {
-	const { heldCards } = await door.defer.context.get();
+	const { heldCards } = await door.defer.boardContext.get();
 	const held = await heldCards(door.session, ctx);
 	return held === undefined ? { unreadable: true } : { held };
 }
