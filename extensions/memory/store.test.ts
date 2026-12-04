@@ -15,12 +15,10 @@ import {
 	applyUpdate,
 	duplicateKey,
 	MAX_READ_BYTES,
-	memoryFileStamp,
 	mutateMemoryFile,
 	parseEntries,
 	legacyProjectMemoryPath,
 	readMemoryFile,
-	sameStamp,
 } from "./store.ts";
 import { overLimit } from "../../lib/core/copy.ts";
 
@@ -66,35 +64,6 @@ describe("store files", () => {
 		const link = join(dir, "memory.md");
 		symlinkSync(target, link);
 		expect(() => readMemoryFile(link)).toThrow(/symlinked/);
-	});
-
-	test("memoryFileStamp is undefined for a missing file", () => {
-		expect(memoryFileStamp(join(dir, "memory.md"))).toBeUndefined();
-	});
-
-	test("memoryFileStamp reflects the file size and changes when the content changes", () => {
-		const path = join(dir, "memory.md");
-		writeFileSync(path, "- one\n");
-		const first = memoryFileStamp(path);
-		expect(first).toBeDefined();
-		expect(first?.size).toBe(Buffer.byteLength("- one\n"));
-
-		writeFileSync(path, "- one\n- two\n");
-		expect(sameStamp(memoryFileStamp(path), first)).toBe(false);
-	});
-
-	test("sameStamp compares missing and present stamps", () => {
-		expect(sameStamp(undefined, undefined)).toBe(true);
-		expect(sameStamp({ mtimeNs: 1n, size: 1 }, undefined)).toBe(false);
-		expect(sameStamp({ mtimeNs: 1n, size: 1 }, { mtimeNs: 1n, size: 1 })).toBe(true);
-		expect(sameStamp({ mtimeNs: 1n, size: 1 }, { mtimeNs: 1n, size: 2 })).toBe(false);
-	});
-
-	test("sameStamp sees a change inside one millisecond", () => {
-		// The whole point of the nanosecond stamp: two writes in the same millisecond
-		// are two states, and a same-size edit is only a change here.
-		expect(sameStamp({ mtimeNs: 1_000_000n, size: 4 }, { mtimeNs: 1_000_001n, size: 4 })).toBe(false);
-		expect(sameStamp({ mtimeNs: 999_999n, size: 4 }, { mtimeNs: 1_000_000n, size: 4 })).toBe(false);
 	});
 
 	test("mutateMemoryFile writes the store and returns the parsed notes", async () => {

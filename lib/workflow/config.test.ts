@@ -8,20 +8,20 @@
  */
 
 import { afterAll, describe, expect, test } from "bun:test";
-import { mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { tempDir } from "../../test/helpers/env.ts";
 import { makeTempTracker } from "../../test/helpers/git.ts";
-import { boardConfig, DEFAULT_BOARD_CONFIG, readBoardConfig } from "./config.ts";
-import { normalizeAuthority } from "../board/settings.ts";
 import {
 	DEFAULT_TEAM_CONFIG,
 	DEFAULT_WIP,
 	MAX_WIP,
+	normalizeAuthority,
 	normalizeTeamConfig,
 	normalizeWipConfig,
 	readTeamConfig,
 } from "../board/settings.ts";
+import { boardConfig, boardConfigReader, DEFAULT_BOARD_CONFIG, readBoardConfig } from "./config.ts";
 
 const temps = makeTempTracker();
 afterAll(() => temps.flush());
@@ -161,11 +161,63 @@ describe("readBoardConfig", () => {
 		expect((await readBoardConfig(cwd, { agentDir })).teammates).toEqual([]);
 	});
 
+	test("reads board.authority from the project, which is how a lead board is asked for", async () => {
+		const cwd = projectWith({ board: { authority: "lead" } });
+		expect((await readBoardConfig(cwd, { agentDir: temps.track(tempDir("pi-board-agent-")) })).authority).toBe("lead");
+	});
+
+	test("keeps the global authority when the project states none", async () => {
+		const agentDir = agentWith({ board: { authority: "lead" } });
+		const cwd = projectWith({ board: { wip: { plan: 2 } } });
+		expect((await readBoardConfig(cwd, { agentDir })).authority).toBe("lead");
+	});
+
+	test("lets the project's own word win over the global one", async () => {
+		const agentDir = agentWith({ board: { authority: "lead" } });
+		const cwd = projectWith({ board: { authority: "person" } });
+		expect((await readBoardConfig(cwd, { agentDir })).authority).toBe("person");
+	});
+
+	test("reads a word this build does not know as the person's pen", async () => {
+		const cwd = projectWith({ board: { authority: "self" } });
+		expect((await readBoardConfig(cwd, { agentDir: temps.track(tempDir("pi-board-agent-")) })).authority).toBe(
+			"person",
+		);
+	});
+
 	test("a malformed file is the default board, not a broken one", async () => {
 		const cwd = projectWith("{ not json");
 		expect(await readBoardConfig(cwd, { agentDir: temps.track(tempDir("pi-board-agent-")) })).toEqual(
 			DEFAULT_BOARD_CONFIG,
 		);
+	});
+});
+
+describe("boardConfigReader", () => {
+	test("answers the record it already read while the documents are still", () => {
+		const cwd = projectWith({ board: { authority: "lead" } });
+		const read = boardConfigReader(cwd, { agentDir: temps.track(tempDir("pi-board-agent-")) });
+		const first = read();
+		expect(first.authority).toBe("lead");
+		// The same answer, not a second parse: noise on the disk costs two stats, not a read.
+		expect(read()).toBe(first);
+	});
+
+	test("obeys a document rewritten to the same length", () => {
+		// A size would answer the stale number here. The stamp reads the mtime in nanoseconds.
+		const cwd = projectWith({ board: { wip: { plan: 3 } } });
+		const read = boardConfigReader(cwd, { agentDir: temps.track(tempDir("pi-board-agent-")) });
+		expect(read().wip.plan).toBe(3);
+		writeFileSync(join(cwd, ".pi", "bytefly.json"), JSON.stringify({ board: { wip: { plan: 4 } } }));
+		expect(read().wip.plan).toBe(4);
+	});
+
+	test("re-reads the defaults once a document that stated them is removed", () => {
+		const cwd = projectWith({ board: { authority: "lead" } });
+		const read = boardConfigReader(cwd, { agentDir: temps.track(tempDir("pi-board-agent-")) });
+		expect(read().authority).toBe("lead");
+		rmSync(join(cwd, ".pi", "bytefly.json"));
+		expect(read().authority).toBe("person");
 	});
 });
 

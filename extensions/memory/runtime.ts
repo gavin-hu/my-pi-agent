@@ -9,6 +9,7 @@
  */
 
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
+import { fileStamp, sameStamp, type FileStamp } from "../../lib/core/files.ts";
 import { sanitizeLine } from "../../lib/core/text.ts";
 import { MAX_LABEL } from "../../lib/session/who.ts";
 import { DEFAULT_MEMORY_CONFIG, type MemoryConfig } from "./config.ts";
@@ -20,15 +21,12 @@ import {
 	applyForget,
 	applyMerge,
 	applyUpdate,
-	memoryFileStamp,
 	mutateMemoryFile,
 	noteProblems,
 	parseNoteLines,
 	parseNotes,
 	readMemoryFile,
 	resolveMemoryPaths,
-	sameStamp,
-	type MemoryFileStamp,
 	type MemoryPaths,
 	type NoteLine,
 	type NoteProblem,
@@ -117,7 +115,7 @@ export function createMemoryRuntime(pi: Pick<ExtensionAPI, "exec">, options: Mem
 	let trusted = false;
 	let entries: MemoryEntries = { project: [], global: [] };
 	let problems: Record<MemoryScope, NoteProblem[]> = { project: [], global: [] };
-	let stamps: Record<MemoryScope, MemoryFileStamp | undefined> = { project: undefined, global: undefined };
+	let stamps: Record<MemoryScope, FileStamp | undefined> = { project: undefined, global: undefined };
 	/** Bumped by `reset`, so a store read that was in flight when the session ended is abandoned. */
 	let generation = 0;
 	/** The label this session's writes carry; unresolved until `setActor` lands. */
@@ -151,9 +149,9 @@ export function createMemoryRuntime(pi: Pick<ExtensionAPI, "exec">, options: Mem
 		return by === "" ? {} : { by, at: new Date(now()).toISOString() };
 	};
 
-	const stampOf = (scope: MemoryScope): MemoryFileStamp | undefined => {
+	const stampOf = (scope: MemoryScope): FileStamp | undefined => {
 		try {
-			return memoryFileStamp(pathFor(scope));
+			return fileStamp(pathFor(scope));
 		} catch {
 			return undefined;
 		}

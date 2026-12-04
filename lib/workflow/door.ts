@@ -44,7 +44,7 @@ import { type CardType, type Priority } from "../board/mark.ts";
 import type { Skip } from "../board/mark.ts";
 import { indexOf } from "./links.ts";
 import { gonePlans } from "./artifact.ts";
-import { type BoardConfig, DEFAULT_BOARD_CONFIG, readBoardConfig } from "./config.ts";
+import { type BoardConfig, boardConfigReader, DEFAULT_BOARD_CONFIG } from "./config.ts";
 import { applyOp, createCard, mayOp } from "./rules.ts";
 import type { CardOp } from "./answer.ts";
 import type { Actor } from "../board/contract.ts";
@@ -109,8 +109,9 @@ export interface BoardStore {
 	/**
 	 * The settings this board works by: its WIP limits and the name its two signatures carry.
 	 *
-	 * Read once when the store opened, and handed to every operation: the page shows the same
-	 * numbers a refusal would, so a head cannot claim room a claim would refuse.
+	 * Read at the call that spends one, and handed to every operation: the page shows the same
+	 * numbers a refusal would, so a head cannot claim room a claim would refuse, and a limit changed
+	 * while the session runs is obeyed by its next call.
 	 */
 	config(): BoardConfig;
 	/** Create the directories and sweep a temp file a dead process left. */
@@ -190,12 +191,12 @@ export async function openBoard(
 		(found) => boardDirFor(agentDir, found.key),
 		{ repo },
 	);
-	// Read once per store: the settings are a setting, not a card, and a board that re-read
-	// a file on every write would spend a stat to answer a question nobody changed. The read is
-	// rooted at the repository's *checkout*, not at the working tree: a worktree's `.pi/` holds no
-	// `bytefly.json` — it is not tracked — so the settings a repository states are the ones both trees
-	// share.
-	const config = await readBoardConfig(repo.settingsRoot, { agentDir });
+	// Read at the call, not once per store: a setting written while this session runs has to be
+	// obeyed by the next board call, so the store asks a reader that stamps the two documents and
+	// parses them only when one moved. The read is rooted at the repository's *checkout*, not at the
+	// working tree: a worktree's `.pi/` holds no `bytefly.json` — it is not tracked — so the settings a
+	// repository states are the ones both trees share.
+	const config = boardConfigReader(repo.settingsRoot, { agentDir });
 	// The key is handed on, not left to be read off the directory it named: `session-bus`
 	// files this repository's records under the same key, so the two must not be able to
 	// disagree about it.
@@ -216,7 +217,11 @@ export function createStore(
 	options: {
 		root?: string;
 		key?: string;
-		config?: BoardConfig;
+		/**
+		 * The settings the board works by: the reader the product passes, which re-reads its two
+		 * documents only when one of them moved, or the record a suite hands in.
+		 */
+		config?: BoardConfig | (() => BoardConfig);
 		/**
 		 * A suite's seam: called when a pass starts, before the board's lock is taken.
 		 *
@@ -265,7 +270,8 @@ export function createStore(
 	// A store built over a directory by hand has no repository to name, so it names its
 	// own directory: the page then says something true instead of something blank.
 	const root = options.root ?? dir;
-	const config = options.config ?? DEFAULT_BOARD_CONFIG;
+	const given = options.config;
+	const config: () => BoardConfig = typeof given === "function" ? given : () => given ?? DEFAULT_BOARD_CONFIG;
 	/** The floor's names, loaded by the first call that needs one and never at registration. */
 	let layout: Promise<typeof import("../board/path.ts")> | undefined;
 	/** The floor's writer, loaded by the first write and never by a read. */
@@ -388,7 +394,7 @@ export function createStore(
 				// The preconditions are checked against the card as it is *now*, and against the board
 				// as it is now, under the one lock that keeps both still, so an operation is refused
 				// rather than forced.
-				const result = applyOp(card, op, actor, now, indexOf(await list()), config, place);
+				const result = applyOp(card, op, actor, now, indexOf(await list()), config(), place);
 				if (!result.ok) return { ok: false, error: result.error, card };
 				// `...result` and not its fields: a repeat sign writes nothing and still owes its message,
 				// which is the one fact `changed` cannot carry.
@@ -455,7 +461,7 @@ export function createStore(
 		dir,
 		key,
 		lockDir: () => lockDir,
-		config: () => config,
+		config,
 		ensure,
 		list,
 		scan,
