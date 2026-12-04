@@ -154,7 +154,7 @@ and every widened answer run all forty-seven. The tier is the runner's because `
 their exact heights, so a `describe.skipIf` line per suite is refused. A suite added to the layer
 runs locally until someone names it smoke: **an addition costs time, never coverage.**
 
-The trade that buys is a local gate that can be green while the layer is red: `board land` pushes before CI
+The trade that buys is a local gate that can be green while the layer is red: `card land` pushes before CI
 runs, so a landing that reaches a page watches the run and says what it did, and a non-smoke suite red on
 `main` is this trade being paid rather than a mystery flake. It is 40.60 s to 14.18 s on a hub change's
 `--changed=main` line, while the `test/` sweep stays 26.61 s either way because no browser suite lives under

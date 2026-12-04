@@ -71,7 +71,7 @@ interactive terminal; a scripted run gets the tool result only.
   planning call, a goal, a board card write, a bus or team message, a memory
   note, a WeChat send, an app launch and a served review page are not work —
   they change session state, `~/.pi/agent`, or something outside the tree — so
-  they never trigger it. A `board review` and a `board land` are: they run the
+  they never trigger it. A `card present` and a `card land` are: they run the
   card's verify command and move the trunk. A delegated child is judged by the
   mode it was given: a read-only one is investigation, a writing one is work. A
   list whose items are all completed gets the same reminder once work carries on

@@ -10,7 +10,7 @@ are sections a review expects and this plan lacks, and a dot marks what changed.
 - **Use it for** any change you would want to read before it lands.
 - **`/plan <task>`** starts one; `Shift+Tab` toggles plan mode too.
 - **Nothing in your tree is written** until you approve — no file, no command, no commit, the plan
-  file aside. A card still in `plan` refuses a write until `board move <id> execute`, so approval and
+  file aside. A card still in `plan` refuses a write until `card advance <id>`, so approval and
   the move are two steps.
 ## What you can do
 
