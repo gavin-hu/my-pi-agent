@@ -36,8 +36,8 @@ These are the rules that keep that promise — the rest is ordinary work.
 - **Read the surface back.** `git diff -U0` over the refactor, grepped for the declaration lines —
   `export`, `pub`, a Python `def` at module scope, a Go capitalised `func`. What it proves is
   narrow and worth saying exactly: **no exported declaration line changed** unless the contract
-  freed it. A rename behind an unchanged name, or a signature change behind an unchanged export,
-  is not caught here — it is caught by the characterisation test or not at all.
+  freed it. A behaviour change behind an unchanged declaration is not caught here, and neither is
+  a rename inside a body — those are the characterisation test's job, or nobody's.
 - Report the diff's shape, what the check said, what the surface read showed, and what is still
   risky or unverified.
 - Commit on the branch the work is on, and never on the protected one.
