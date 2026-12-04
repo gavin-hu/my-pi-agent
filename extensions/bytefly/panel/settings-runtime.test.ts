@@ -85,11 +85,14 @@ describe("settings runtime", () => {
 		await runtime.change("global", "byteflyUi");
 		expect(globalStore.calls.setQuietStartup).toEqual([true]);
 		expect(runtimeValue(runtime, "global", "byteflyUi")).toBe("true");
+		expect(runtime.pending().map((write) => write.to)).toEqual(["On"]);
 
 		await runtime.change("global", "byteflyUi");
 		expect(globalStore.calls.setQuietStartup).toEqual([true, false]);
 		expect(globalStore.flushCount()).toBe(2);
-		expect(runtime.isDirty()).toBe(true);
+		// The second change puts the value back, so the list cancels the first.
+		expect(runtime.pending()).toEqual([]);
+		expect(runtime.isDirty()).toBe(false);
 		expect(runtimeValue(runtime, "global", "byteflyUi")).toBe("false");
 	});
 
