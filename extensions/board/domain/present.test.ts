@@ -135,6 +135,20 @@ describe("the request a sign answers", () => {
 		expect(liveRequest(replanned)).toBeUndefined();
 	});
 
+	test("a request speaks only in a lane that can write its sign", () => {
+		// A card in the pool, a park or the history has no signature to give (`signOfLane` answers nothing
+		// for those lanes), so the present it still carries is not an ask a reader may answer: the round's
+		// `requested` and the seat's `OWED:` line count what can be signed, never what a record happens to
+		// hold (#1332). A parked card's ask comes back with it, which is why this is the lane and not a
+		// deletion.
+		const card = written();
+		const asked = stepOf(card, presentOf(card), CORE);
+		expect(liveRequest(asked)?.by).toBe(CORE.label);
+		for (const lane of ["backlog", "blocked", "done"] as const) {
+			expect(liveRequest({ ...asked, lane })).toBeUndefined();
+		}
+	});
+
 	test("the person's word is refused before anything was presented, naming the call that would", () => {
 		expect(requestRefusal(written())).toBe(
 			"#4 has nothing presented: `card` action `present` asks, and this word signs it.",
