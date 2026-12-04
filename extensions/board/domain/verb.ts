@@ -23,8 +23,6 @@ import { fileURLToPath } from "node:url";
 import type { Card } from "../../../lib/board/card.ts";
 import { digestOfFiles, keyedSpecifier } from "../../../lib/core/lazy.ts";
 import type { LandAnswer, LandOptions } from "./land.ts";
-import type { ArenaAnswer, ArenaClose, ArenaOpen } from "./land-arena.ts";
-import type { PublishAnswer, PublishOptions } from "./land-publish.ts";
 import type { DeclaredSuite, SuiteOwner } from "./suite-declarations.ts";
 
 /**
@@ -38,8 +36,6 @@ export const LANDING_SOURCES: readonly string[] = [
 	fileURLToPath(new URL("./land.ts", import.meta.url)),
 	fileURLToPath(new URL("./suite-declarations.ts", import.meta.url)),
 	fileURLToPath(new URL("./land-subject.ts", import.meta.url)),
-	fileURLToPath(new URL("./land-arena.ts", import.meta.url)),
-	fileURLToPath(new URL("./land-publish.ts", import.meta.url)),
 	fileURLToPath(import.meta.url),
 ];
 
@@ -60,12 +56,6 @@ export interface LandingVerb {
 	declaredSuites: (text: string) => DeclaredSuite[] | undefined;
 	/** The file a declaration names, from `suite-declarations.ts`. */
 	suiteFileOf: (owner: SuiteOwner, stem: string) => string;
-	/** Open the private arena, from `land-arena.ts`. */
-	openArena: (options: ArenaOpen) => Promise<ArenaAnswer>;
-	/** Remove it, from `land-arena.ts`. */
-	closeArena: (options: ArenaClose) => Promise<void>;
-	/** Publish the merge, from `land-publish.ts`. */
-	publish: (options: PublishOptions) => Promise<PublishAnswer>;
 }
 
 /** What a caller may replace: the sources, the digest, and the import. A suite needs all three. */
@@ -103,12 +93,10 @@ export async function loadLandingVerb(seams: LandingVerbSeams = {}): Promise<Loa
 	const load = seams.importModule ?? defaultImport;
 	const busted = (specifier: string): string => keyedSpecifier(specifier, digest);
 	try {
-		const [land, subject, suites, arena, publish] = await Promise.all([
+		const [land, subject, suites] = await Promise.all([
 			load(busted("./land.ts")),
 			load(busted("./land-subject.ts")),
 			load(busted("./suite-declarations.ts")),
-			load(busted("./land-arena.ts")),
-			load(busted("./land-publish.ts")),
 		]);
 		// The cast states the guarantee the URL carries: each specifier is the file that was hashed,
 		// and these are its exports. A module that does not answer with them is a broken build, and
@@ -116,8 +104,6 @@ export async function loadLandingVerb(seams: LandingVerbSeams = {}): Promise<Loa
 		const landModule = land as typeof import("./land.ts");
 		const subjectModule = subject as typeof import("./land-subject.ts");
 		const suiteModule = suites as typeof import("./suite-declarations.ts");
-		const arenaModule = arena as typeof import("./land-arena.ts");
-		const publishModule = publish as typeof import("./land-publish.ts");
 		return {
 			verb: {
 				landCard: landModule.landCard,
@@ -125,9 +111,6 @@ export async function loadLandingVerb(seams: LandingVerbSeams = {}): Promise<Loa
 				landScopeProblem: subjectModule.landScopeProblem,
 				declaredSuites: suiteModule.declaredSuites,
 				suiteFileOf: suiteModule.suiteFileOf,
-				openArena: arenaModule.openArena,
-				closeArena: arenaModule.closeArena,
-				publish: publishModule.publish,
 			},
 		};
 	} catch (error) {

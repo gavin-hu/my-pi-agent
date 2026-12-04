@@ -19,8 +19,11 @@
  * drives every refusal without a repository and a second landing cannot see the first's memory.
  */
 
+import { existsSync, rmSync } from "node:fs";
+import { dirname, join } from "node:path";
 import type { Card } from "../../../lib/board/card.ts";
 import { messageOf } from "../../../lib/core/errors.ts";
+import { gitCommonDir } from "../../../lib/git/read.ts";
 import type { RunGit } from "../../../lib/git/runner.ts";
 import { type Call, firstLine, short } from "./git-call.ts";
 import type { DeclaredSuite } from "./suite-declarations.ts";
@@ -65,11 +68,12 @@ export interface LandOptions {
 	 */
 	resume?: () => Promise<{ merge: string; subject: string } | { error: string } | undefined>;
 	/**
-	 * The verb this landing runs: the subject, the scope check, the suite declarations, the arena
-	 * and the push, loaded from disk at this call rather than held since the process imported them.
+	 * The verb this landing runs: the subject, the scope check and the suite declarations, loaded
+	 * from disk at this call rather than held since the process imported them.
 	 *
 	 * Injected rather than imported because a cache-busted `import()` of this module cannot bust its
-	 * own static imports: the door loads them under the digest and hands them in here.
+	 * own static imports: the door loads them under the digest and hands them in here. The arena and
+	 * the push are this module's own halves, so the digest that loads `land.ts` loads them too.
 	 */
 	verb: LandingVerb;
 	/**
@@ -154,7 +158,7 @@ export async function landCard(options: LandOptions): Promise<LandAnswer> {
 			resumed: true,
 		};
 	}
-	const opened = await verb.openArena({ cwd, run, remote, branch, timeoutMs: LAND_TIMEOUT_MS });
+	const opened = await openArena({ cwd, run, remote, branch, timeoutMs: LAND_TIMEOUT_MS });
 	if ("error" in opened) return { error: opened.error };
 	const arena = opened.arena;
 	const at = call(arena.path);
@@ -236,11 +240,11 @@ export async function landCard(options: LandOptions): Promise<LandAnswer> {
 		// landing that must not publish, and the arena below is removed either way.
 		const fenced = options.fence === undefined ? undefined : await options.fence();
 		if (fenced !== undefined) return { error: fenced };
-		const published = await verb.publish({ arena, run, remote, branch, timeoutMs: LAND_TIMEOUT_MS });
+		const published = await publish({ arena, run, remote, branch, timeoutMs: LAND_TIMEOUT_MS });
 		if ("error" in published) return { error: published.error };
 		return { merge, subject, rows, published: published.published };
 	} finally {
-		await verb.closeArena({ arena, run, timeoutMs: LAND_TIMEOUT_MS }).catch(() => undefined);
+		await closeArena({ arena, run, timeoutMs: LAND_TIMEOUT_MS }).catch(() => undefined);
 	}
 }
 
@@ -253,6 +257,105 @@ async function callAt(run: RunGit, where: string, args: string[]): Promise<Call>
 		// A seam that broke is a failed command, never a pass: the answer quotes it.
 		return { ok: false, out: messageOf(error) };
 	}
+}
+
+/** The arena's home under the main checkout. Named by `.pi/.gitignore`. */
+const ARENA_DIR = ".pi/landing";
+
+/** The private checkout a landing merges in. */
+interface Arena {
+	path: string;
+	repo: string;
+	base: string;
+}
+
+type ArenaAnswer = { arena: Arena } | { error: string };
+
+interface ArenaOpen {
+	cwd: string;
+	run: RunGit;
+	remote: string;
+	branch: string;
+	timeoutMs: number;
+}
+
+interface ArenaClose {
+	arena: Arena;
+	run: RunGit;
+	timeoutMs: number;
+}
+
+interface PublishOptions {
+	arena: { path: string };
+	run: RunGit;
+	remote: string;
+	branch: string;
+	timeoutMs: number;
+}
+
+type PublishAnswer = { published: string } | { error: string };
+
+/**
+ * Open the arena at `<main checkout>/.pi/landing`, cut from `<remote>/<branch>`.
+ *
+ * A stale tree is cleared first, because `git worktree add` refuses an existing path: `worktree
+ * prune` forgets a registration whose directory is gone, `worktree remove --force` detaches one
+ * that is still registered, and `rmSync` clears a plain directory. That order is the whole of the
+ * crash recovery the arena owes, and it is why a retry never needs a second convention.
+ */
+async function openArena(options: ArenaOpen): Promise<ArenaAnswer> {
+	const { cwd, run, remote, branch } = options;
+	const common = await gitCommonDir(run, cwd).catch(() => undefined);
+	if (common === undefined) {
+		return { error: "could not find the repository's git directory: a landing needs a checkout." };
+	}
+	const repo = dirname(common);
+	const path = join(repo, ARENA_DIR);
+	await callAt(run, repo, ["worktree", "prune"]);
+	await callAt(run, repo, ["worktree", "remove", "--force", path]);
+	if (existsSync(path)) rmSync(path, { recursive: true, force: true });
+	const added = await callAt(run, repo, ["worktree", "add", "--detach", path, `${remote}/${branch}`]);
+	if (!added.ok) {
+		return {
+			error: `could not open the landing arena at ${path} (${firstLine(added.out)}) — the branch is untouched.`,
+		};
+	}
+	const head = await callAt(run, path, ["rev-parse", "HEAD"]);
+	if (!head.ok) {
+		await closeArena({ arena: { path, repo, base: "" }, run, timeoutMs: LAND_TIMEOUT_MS });
+		return {
+			error: `could not read the landing arena's commit (${firstLine(head.out)}) — the branch is untouched.`,
+		};
+	}
+	return { arena: { path, repo, base: head.out } };
+}
+
+/**
+ * Remove the arena. Best effort: the merge is either nowhere (a failure) or already published, so a
+ * removal that fails costs a prunable tree rather than a landing.
+ */
+async function closeArena(options: ArenaClose): Promise<void> {
+	const { arena, run } = options;
+	await callAt(run, arena.repo, ["worktree", "remove", "--force", arena.path]);
+	if (existsSync(arena.path)) rmSync(arena.path, { recursive: true, force: true });
+	await callAt(run, arena.repo, ["worktree", "prune"]);
+}
+
+/**
+ * Publish the arena's HEAD to `<remote>/<branch>`.
+ *
+ * The remote ref is the compare-and-swap: a peer's landing that moved it rejects the push, and
+ * every local byte stays as it was. The sentence quotes git's first line, because "rejected" and
+ * "Permission denied" are different repairs and a reader must be able to tell them apart.
+ */
+async function publish(options: PublishOptions): Promise<PublishAnswer> {
+	const { arena, run, remote, branch } = options;
+	const answer = await callAt(run, arena.path, ["push", remote, `HEAD:${branch}`]);
+	if (answer.ok) return { published: `${remote} ${branch}` };
+	const said = firstLine(answer.out);
+	return {
+		error: `the push to ${remote} ${branch} was refused${said === "" ? "" : ` (${said})`}: nothing shared changed — the branch and the remote are as they were.`,
+	};
 }
 
 /** The suite a removed declaration left behind: its stem, and the file the merge still has for it. */
