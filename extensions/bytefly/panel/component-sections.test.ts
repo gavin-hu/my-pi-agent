@@ -242,12 +242,19 @@ describe("PanelComponent sections", () => {
 		component.handleInput("?");
 		const help = component.render(140).join("\n");
 		const scope = help.split("\n").find((line) => line.includes("Switch where a change is written")) ?? "";
-		expect(
-			scope
-				.slice(scope.lastIndexOf("╎") + 1)
-				.trimStart()
-				.startsWith("s "),
-		).toBe(true);
+		expect(scope.trimStart().startsWith("s ")).toBe(true);
+	});
+
+	test("gives the key table the body's width, so no sentence is clipped", () => {
+		const { component } = buildPanel({ items: [enabledItem("plan")], section: "settings" });
+
+		component.handleInput("?");
+		const help = component.render(100);
+
+		// 100 columns is wide enough for the fact pane, and that pane's 42–56 columns cut
+		// `Move to the next or previous r…`; the key table is drawn at the body's width instead.
+		expect(help.join("\n")).toContain("Move to the next or previous row");
+		expect(help.join("\n")).toContain("Show the `bytefly.json` section the value lives in");
 	});
 
 	test("names the source and target file in the detail pane", () => {
