@@ -158,14 +158,15 @@ interface RowBadge {
 
 /**
  * The row's badge. Settings is the enablement axis the checkbox already shows,
- * so an off row gets one verdict (`off`) and no health word. A skill's own file
- * supplies its verdict: `not loaded` when Pi refused it, `hidden` when it is
- * reachable only through `/skill:<name>`. The glyph marks what needs attention —
- * a warning, a disable — so a row with nothing to report carries no glyph at all,
- * and the column reads as one shape instead of a checkmark that comes and goes.
+ * so an off row gets one verdict (`off`) and no health word: the box and the word
+ * carry enablement, and the glyph column spends nothing on saying it a third time.
+ * A skill's own file supplies its verdict: `not loaded` when Pi refused it,
+ * `hidden` when it is reachable only through `/skill:<name>`. The glyph marks what
+ * needs attention — a warning — so a row with nothing to report carries no glyph at
+ * all, and the column reads as one shape instead of a checkmark that comes and goes.
  */
 export function rowBadge(row: PanelRow): RowBadge {
-	if (!row.item.enabled) return { glyph: GLYPHS.disabled, role: "faint", text: "off" };
+	if (!row.item.enabled) return { role: "faint", text: "off" };
 	// A skill's verdict comes from its own file: a file Pi refused is a warning,
 	// and one hidden from the model still loads by name.
 	if (row.skill?.problem !== undefined) return { glyph: GLYPHS.warn, role: "warn", text: "not loaded" };
