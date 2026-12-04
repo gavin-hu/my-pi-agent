@@ -1,9 +1,8 @@
 /**
  * The rule a text row states: what a value must be for the row to store it.
  *
- * A rule lives beside the catalogue but not inside it, because the screen's list is sixteen
- * rows long and each row's arithmetic is one paragraph: the two together are what pushed the
- * catalogue past the module bar. Every limit here is the loader's own — the WIP range and the
+ * A rule lives beside the catalogue but not inside it, because each row's arithmetic is one
+ * paragraph and the two together would push the catalogue past the module bar. Every limit here is the loader's own — the WIP range and the
  * team's cap — so a value the screen accepts is a value the loader keeps, and
  * `test/settings-coverage.test.ts` holds the pair together.
  */

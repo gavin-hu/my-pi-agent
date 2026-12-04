@@ -24,7 +24,7 @@ import {
 	summarySegments,
 } from "./format.ts";
 import { buildPanelModel, buildSkillModel, extensionName, groupedEntryCount } from "./join.ts";
-import { settingViews } from "./settings.ts";
+import { MAX_SETTING_ROWS, settingViews } from "./settings.ts";
 
 describe("panel model", () => {
 	test("takes the extension directory, not the display name", () => {
@@ -257,8 +257,8 @@ describe("panel text projection", () => {
 		const views = settingViews(settingsSnapshot(), "global");
 		const lines = formatSettingsListing("global", views).split("\n");
 
-		expect(lines[0]).toBe("bytefly: Settings · Global · 15 settings");
-		expect(lines).toHaveLength(16);
+		expect(lines[0]).toBe(`bytefly: Settings · Global · ${MAX_SETTING_ROWS} settings`);
+		expect(lines).toHaveLength(MAX_SETTING_ROWS + 1);
 		expect(lines.join("\n")).not.toContain("Notifications (");
 		for (const row of [
 			"Startup screen: Off",

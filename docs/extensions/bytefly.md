@@ -67,8 +67,7 @@ from the row the frame drew, so a click lands on the name it reads.
 **Commands.** `/bytefly [extension]` opens Extensions; `/bytefly settings`,
 `/bytefly skills`; `/bytefly prices` names anything the session could not price;
 `/bytefly update` re-runs the update check; `/bytefly upgrade` installs what it
-found, behind a confirmation. Outside the TUI each prints its listing instead of
-mounting the screen.
+found, behind a confirmation.
 
 **Keys.** Eight, one per verb. `Esc` closes — clearing a filter or an editor first,
 and applying what is pending once the screen is gone — and in the filter editor it puts
@@ -116,14 +115,14 @@ cached in `~/.pi/agent/bytefly/update.json`. `PI_OFFLINE` skips it, and nothing 
 
 ## Settings
 
-The screen is the catalogue: the fifteen descriptors in screen order. Those are the
-preferences a session changes: fifteen preferences across five headings — Setup,
-Notifications, Session, Board, Team — plus the thirteen `bytefly.json` rows it
-can write. All fifteen are listed in either scope: the three personal-file rows,
-**Startup screen** and **Theme** in Pi's `settings.json`, **Currency** in the
-personal `bytefly.json`, are read when the session starts and land on reload, so
-Project draws them disabled and tagged `· Global`. The list is capped at fifteen rows so the screen fits a 30-row
-terminal, and the scope line reads `bytefly: Settings · Project · 15 settings`.
+The screen is the catalogue: the sixteen descriptors in screen order. Those are the
+preferences a session changes: sixteen preferences across five headings (Setup,
+Notifications, Session, Board, Team) plus the fourteen `bytefly.json` rows it writes, all
+listed in both scopes. A heading names a job, not a section, so the pen sits under **Team**
+beside the names it draws from — **Who signs**, **Spot-check waiver**, **Teammates** — and
+**Board** holds the three WIP limits. It is capped at sixteen rows so the screen fits a
+30-row terminal, and a shorter terminal scrolls the list, not the frame. The scope line
+reads `bytefly: Settings · Project · 16 settings`.
 
 To switch the extension off, toggle `bytefly` in `/bytefly`: Pi's own header,
 footer, and tool blocks take over, and every other extension keeps working.

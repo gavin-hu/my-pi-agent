@@ -11,6 +11,7 @@ import { bootPanel, pathRow, skillIndex, userRow } from "../../../test/helpers/f
 import { fakeSettings } from "../../../test/helpers/fixtures/settings.ts";
 import { makeDiscovery, skillItem } from "../../../test/helpers/fixtures/picker.ts";
 import { SHIPPED_THEMES_DIR } from "./themes.ts";
+import { MAX_SETTING_ROWS } from "./settings.ts";
 
 /** The host's custom-UI factory, narrowed to what these tests drive. */
 type ScreenFactory = (
@@ -190,7 +191,7 @@ describe("bytefly panel modes", () => {
 
 		await commands.get("bytefly").handler("settings", ctx);
 
-		expect(notifications.at(-1)).toContain("bytefly: Settings · Project · 15 settings");
+		expect(notifications.at(-1)).toContain(`bytefly: Settings · Project · ${MAX_SETTING_ROWS} settings`);
 		expect(notifications.at(-1)).toContain("Startup screen: Off");
 		expect(notifications.at(-1)).toContain("Currency: CNY (¥)");
 		expect(notifications.at(-1)).toContain("Theme: system");
@@ -230,7 +231,7 @@ describe("bytefly panel modes", () => {
 
 		await commands.get("bytefly").handler("settings", ctx);
 
-		expect(rendered).toContain("Settings 15");
+		expect(rendered).toContain(`Settings ${MAX_SETTING_ROWS}`);
 		expect(rendered).toContain("Startup screen");
 	});
 
