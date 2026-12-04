@@ -22,7 +22,7 @@ control center where extensions, skills, and settings are switched.
 | Switch an extension or skill on or off | `Space` on its row |
 | Change a setting | `/bytefly settings`, then `Space` on the value |
 | Pick a theme | the `Theme` row in Settings |
-| Write a change for this project only | `s` switches Global ↔ Project; Project is the default |
+| Choose where a change is written | the `Where changes are written` row in Settings, `Space` to flip it; Project is the default |
 | Drop a project override | `u` on the row |
 | See only what needs a look | `/`, then `off`, `not loaded`, or `hidden` |
 | Find a row | `/`, then type |
@@ -37,30 +37,27 @@ control center where extensions, skills, and settings are switched.
 /bytefly
 ```
 
-The header says what is off, each tab carries its count, and the body lists one
-row per resource: name, checkbox, one verdict word, and the focused row's path
-beside it. The glyph column is for problems only — `!` on a row Pi refused — so an
-enabled row and an off one differ by the box and the word `off`, not by a second
-glyph. The tab row's right edge states the scope a change is written to
-(`scope: Project`), and the note under it names the personal file the rows tagged
-`· Global` live in. When the list scrolls, the range row says which group it is
-showing (`Setup · 4–15 of 15`) instead of a bare ordinal. `Tab` moves between
-Extensions, Skills, and Settings; `?` shows every key, and while it is open the key
-table takes the body's width rather than the fact pane's. The divider beside the
-focused row is accented, so the row and its facts read as one line.
+The header says what is off and each tab carries its count, so a narrow terminal
+loses a whole section to `…` rather than half a name. The body lists one row per
+resource: the box, the name, one verdict word, and a glyph only on a row that needs a
+look — so an enabled row and an off one differ by the box and the word `off`, not by a
+second mark. When the list scrolls, the range row says which group it is showing
+(`Setup · 4–15 of 17`) instead of a bare ordinal.
 
-The block beside (or under) the focused row says where its `Space` lands: `Writes`
-names the list entry a toggle adds, `Stored in` names the settings file whose path
-carries the scope, and an extension that ships a page gets `Doc` with
-`docs/extensions/<name>.md`. `Enter` grows the block — `Doc`, a skill's own file and
-its description, the `bytefly.json` section an extension owns (`── board`) or the one
-a setting lives in — and anything the block cannot fit says so: `… N more lines`,
-followed by `· Enter to expand` when the block is drawing under a short list.
+Under the list, two lines say what the row above cannot. `Path` names the file the
+resource was resolved from and `Writes` names the entry `Space` adds and the file it
+lands in; a skill Pi refused puts its reason in the second line instead. A setting
+answers with `Stored in` — the scope and file its value was read from — and `About`,
+its own sentence. Either second line becomes the transition while a change waits:
+`Pending off → on, saved, not applied`.
 
-The pointer does what the keys do: a click on a tab opens that section, a click on
-the `scope:` chip switches scope, a click on a row's box column focuses that row and
-toggles it, and a click anywhere else in a row only moves the focus. The boxes come
-from the row the frame drew, so a click lands on the name it reads.
+Settings opens on one row above the catalogue: `Where changes are written`,
+`Project` or `Global`, flipped with `Space`. Project is the default in a trusted
+project; an untrusted one offers Global only and says so. Every `Writes` and
+`Stored in` line names the file that choice reaches.
+
+There is no pointer on this screen and no key list to open: the hint row names the six
+actions, and a narrow terminal drops a whole key before it clips one.
 
 ## Reference
 
@@ -69,18 +66,17 @@ from the row the frame drew, so a click lands on the name it reads.
 `/bytefly update` re-runs the update check; `/bytefly upgrade` installs what it
 found, behind a confirmation.
 
-**Keys.** Eight, one per verb. `Esc` closes — clearing a filter or an editor first,
-and applying what is pending once the screen is gone — and in the filter editor it puts
-back the query `/` was pressed with; `←/→` (or `Tab`) changes
-section; `Space` toggles a row or edits a value; `Enter` is the one growth — it
-expands the focused row's facts, and shows the `bytefly.json` section the row lives
-in, on Settings and on an extension that owns one; `u` resets — a
-setting to its default, a resource row's Project override away; `s` switches scope —
-Project by default in a trusted project, Global in an untrusted one; `/` filters,
-matching a row's verdict word or a setting's origin as well as its text, and `Ctrl+U`
-clears it while the editor is open; `?` lists
-every key, and stays on the hint row at any width. Movement — `↑/↓ j/k`, `g G`, `[ ]` —
-is never on the hint row; `?` names it.
+**Keys.** Six, one per action. `Esc` closes — clearing a filter or an editor first,
+and applying what is pending once the screen is gone; in the filter editor it puts back
+the query `/` was pressed with, and on a filtered list the first press widens the list
+instead; `Tab` changes section, wrapping; `Space` acts on the focused row — a resource
+toggles, a setting changes or opens its editor, the scope row flips; `u` resets — a
+setting to its default, a resource row's Project override away, and only where it can
+do something, which is why a list hints it in Project scope alone; `/` filters,
+matching a row's verdict word or a setting's origin as well as its text. Movement is
+the kit's rather than this screen's — `↑/↓ j/k`, PgUp/PgDn, Home/End, `g G` — so it moves
+this list the way it moves every list in the pack and the hint row spends no columns
+saying so.
 
 **The surfaces.** The header replaces Pi's when `quietStartup` is on. The footer's
 left line carries location, mode, and alerts; the right carries a context gauge,
@@ -120,9 +116,12 @@ preferences a session changes: sixteen preferences across five headings (Setup,
 Notifications, Session, Board, Team) plus the fourteen `bytefly.json` rows it writes, all
 listed in both scopes. A heading names a job, not a section, so the pen sits under **Team**
 beside the names it draws from — **Who signs**, **Spot-check waiver**, **Teammates** — and
-**Board** holds the three WIP limits. It is capped at sixteen rows so the screen fits a
-30-row terminal, and a shorter terminal scrolls the list, not the frame. The scope line
-reads `bytefly: Settings · Project · 16 settings`.
+**Board** holds the three WIP limits. One row above the catalogue is the screen's own —
+**Where changes are written**, the scope every write uses, not a preference any file
+holds. It is capped at sixteen rows so the screen fits a 31-row terminal: nine rows of
+frame, the scope row, and sixteen settings under five headings. A shorter terminal
+scrolls the list, not the frame. The text listing keeps its own headline, `bytefly:
+Settings · Project · 16 settings`.
 
 To switch the extension off, toggle `bytefly` in `/bytefly`: Pi's own header,
 footer, and tool blocks take over, and every other extension keeps working.

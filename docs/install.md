@@ -46,9 +46,10 @@ Start Pi and run:
 ```
 
 The control center opens on its Extensions section: every loaded extension by
-name, with a checkbox and, at most, one verdict word. `Space` toggles one,
-`/` filters the rows, `!` keeps only what needs attention, and `?` lists every
-key.
+name, with a checkbox and, at most, one verdict word, and two lines under the list
+naming the focused row's file and the write `Space` makes. `Space` toggles one, `Tab`
+moves to Skills and Settings, `/` filters the rows, and `Esc` closes — applying what
+changed after one confirmation.
 
 ## Upgrade
 
