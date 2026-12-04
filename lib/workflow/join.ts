@@ -37,17 +37,10 @@
 
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { messageOf } from "../core/errors.ts";
-import { type RosterSession, rosterStateOf, sessionRow } from "../session/roster.ts";
+import { type Membership, membershipOf } from "../session/membership.ts";
+import { type RosterSession, rosterStateOf } from "../session/roster.ts";
 import { teammateOf } from "../team/teammate.ts";
-import {
-	busLoaded,
-	NO_BUS_ERROR,
-	type Register,
-	type Registered,
-	type RegisterInput,
-	type Watching,
-} from "../session/client.ts";
-import { startTokenOf } from "../host/spawn.ts";
+import { busLoaded, NO_BUS_ERROR, type Register, type Registered, type RegisterInput } from "../session/client.ts";
 import type { BoardSession, TeamState } from "./session.ts";
 import { stateOfRecord } from "./session.ts";
 import type { NamePool, Wearer } from "../team/name.ts";
@@ -116,55 +109,25 @@ export function wornOf(rows: readonly RosterSession[] | undefined, now: number):
 	});
 }
 
-/** What one live record says: the name it wears, when it carries one, and the watch it last had. */
-interface Held {
-	name?: string;
-	watching?: Watching;
-}
-
 /**
- * The roster's answer about this session: a live record, no record, or no word at all.
+ * The roster's answer about this session, in `lib/session/membership.ts`'s terms.
  *
- * `absent` and `unknown` are different facts — a bus that has not recorded this session is
- * a join to spend, while a roster that cannot be read is no evidence either way — and they
- * are kept apart for the same reason `lib/session/roster.ts` says a missing directory is not
- * an error: a guess either way would be a write under a name nothing backs. `unknown` says
- * which fact it is, because the two are owed different answers: a host with no session id
- * has no record to look for at all, while a roster that would not read is a record this
- * door could still be held to. `held` is the row this session *is* — `sessionRow`'s answer, so
- * the row a `/new` kept counts as this session's — and it is still asked for a live heartbeat.
+ * That module owns the rule — which record is this session's, and whether its process is still one —
+ * because the board, the footer and the tool list all need the same answer. This file reads the roster
+ * with the caller's own machine named and hands the decision over, so a door cannot spend a join on a
+ * row the footer would not draw. The two failures are the caller's, since they are reads and not rows:
+ * a host that reports no session id has no record to look for, and a roster that would not read says
+ * nothing about the record it holds.
  */
-type RosterAnswer =
-	| { kind: "held"; held: Held; here: boolean }
-	| { kind: "absent" }
-	| { kind: "unknown"; why: "no-session-id" | "unreadable" };
 
-/** A state from a live record, with the standing filling in a listening fact it cannot say. */
-function stateOfHeld(held: Held, known: TeamState | undefined): TeamState {
-	const listening = held.watching?.armed ?? (known !== undefined && !("error" in known) ? known.listening : undefined);
+/** A state from the row this session is, with the standing filling in a listening fact it cannot say. */
+function stateOfHeld(row: RosterSession, known: TeamState | undefined): TeamState {
+	const name = teammateOf(row.details)?.name;
+	const listening = row.watching?.armed ?? (known !== undefined && !("error" in known) ? known.listening : undefined);
 	return {
-		...(held.name === undefined ? {} : { name: held.name }),
+		...(name === undefined ? {} : { name }),
 		...(listening === undefined ? {} : { listening }),
 	};
-}
-
-/**
- * Whether a live record is this process's own, which is the half a label cannot tell.
- *
- * A second pane opened on the same session id writes its own record, so a peer is reachable
- * and the label is right, but the watch is the other pane's: asking here is what arms this
- * pane's mail, the way the page did before a join learned to ask once. Three facts decide it.
- * Another machine's pid names a local process by coincidence, so a foreign record is never
- * this one. A record naming no process is judged by its name alone, since there is nothing
- * else to compare. And a record naming this pid is ours only while its start token still
- * matches: a pid the machine reused belongs to another process now, and the read settles that
- * only once a record is quiet, so a live one has to be asked here.
- */
-function ownRecord(record: Pick<RosterSession, "pid" | "startToken" | "foreign">): boolean {
-	if (record.foreign === true) return false;
-	if (record.pid === undefined) return true;
-	if (record.pid !== process.pid) return false;
-	return record.startToken === undefined || record.startToken === startTokenOf(record.pid);
 }
 
 /**
@@ -186,14 +149,14 @@ function ownRecord(record: Pick<RosterSession, "pid" | "startToken" | "foreign">
 export async function joinTeam(session: JoinSession, team: Register, ctx: ExtensionContext): Promise<TeamState> {
 	const standing = session.team.last();
 	const answer = await rosterAnswer(session, ctx);
-	if (answer.kind === "held" && answer.here) {
+	if (answer.kind === "member") {
 		// A record that answers for its own watch is one fact: armed-and-waking needs no request, and
 		// `armed: false` is the user's `listen: false`, which a team door never turns back on. A
 		// record that says nothing is not a third answer but no answer yet — the boot write lands
 		// before any register writes the field — so the door asks, and `askAgain` repeats a disarmed
 		// standing while asking for wake otherwise.
-		const watch = answer.held.watching;
-		if (watch !== undefined && (watch.armed !== true || watch.wake)) return stateOfHeld(answer.held, standing);
+		const watch = answer.row.watching;
+		if (watch !== undefined && (watch.armed !== true || watch.wake)) return stateOfHeld(answer.row, standing);
 	}
 	// No word from the bus keeps a standing that landed: neither a host with no session id nor a
 	// roster that would not read is evidence against the watch the standing already promises.
@@ -203,7 +166,7 @@ export async function joinTeam(session: JoinSession, team: Register, ctx: Extens
 	const joined = await ask(
 		team,
 		ctx,
-		askAgain(standing, answer.kind === "held" ? answer.held.watching?.armed : undefined),
+		askAgain(standing, answer.kind === "member" ? answer.row.watching?.armed : undefined),
 	);
 	if (!joined.ok) {
 		// The bus's own sentence, plus the one door that helps when it is not loaded at all: with the
@@ -232,7 +195,7 @@ export async function joinTeam(session: JoinSession, team: Register, ctx: Extens
 export async function teamStatus(session: JoinSession, ctx: ExtensionContext): Promise<TeamState | undefined> {
 	const standing = session.team.last();
 	const answer = await rosterAnswer(session, ctx);
-	if (answer.kind === "held") return stateOfHeld(answer.held, standing);
+	if (answer.kind === "member") return stateOfHeld(answer.row, standing);
 	if (answer.kind === "unknown") return standing;
 	return standing !== undefined && "error" in standing ? standing : undefined;
 }
@@ -247,7 +210,7 @@ async function ask(team: Register, ctx: ExtensionContext, input: RegisterInput):
 }
 
 /**
- * Whether the bus holds a live record of this session: the membership fact, and the only one.
+ * Whether this session is on the team: `lib/session/membership.ts`'s answer, and the only one.
  *
  * A pure read of the roster — the answer is what the files say, not what a join once answered —
  * so it costs no request and can be asked at every turn. `absent` is every way of not being on
@@ -255,7 +218,7 @@ async function ask(team: Register, ctx: ExtensionContext, input: RegisterInput):
  * id, and a roster that would not read. None of them is a member, and none of them throws.
  */
 export async function onTeam(session: JoinSession, ctx: ExtensionContext): Promise<boolean> {
-	return (await rosterAnswer(session, ctx)).kind === "held";
+	return (await rosterAnswer(session, ctx)).kind === "member";
 }
 
 /**
@@ -339,17 +302,17 @@ export function createMemberTools(
 }
 
 /**
- * Whether the bus holds a live record for this session, and under which name.
+ * What this session's roster says: `lib/session/membership.ts`'s answer, read once.
  *
  * Two answers are not evidence against the standing, so both keep it rather than spend a
  * join on a guess: a host that reports no session id has no record to look for, and a
  * roster that cannot be read says nothing about the record it holds. Neither may throw —
  * this runs after a card was written, and a claim is not undone by a bus that would not say.
  *
- * The roster is read with this machine named (`ownRoster`), which is what makes the pid half of
- * `sessionRow` mean anything: through a read that names no machine every hosted row is foreign.
+ * The roster is read with this machine named (`ownRoster`), so a row another machine wrote is
+ * `foreign` and its pid is never compared with this one's.
  */
-async function rosterAnswer(session: JoinSession, ctx: ExtensionContext): Promise<RosterAnswer> {
+async function rosterAnswer(session: JoinSession, ctx: ExtensionContext): Promise<Membership> {
 	// Deferred for the reason `who()` is: a join is the call that needs the host's answer, not a start.
 	const { sessionIdOf } = await import("../session/self.ts");
 	const id = sessionIdOf(ctx);
@@ -360,16 +323,7 @@ async function rosterAnswer(session: JoinSession, ctx: ExtensionContext): Promis
 	} catch {
 		return { kind: "unknown", why: "unreadable" };
 	}
-	const record = sessionRow(roster, { id, pid: process.pid });
-	if (record === undefined || rosterStateOf(record, session.now()) !== "live") return { kind: "absent" };
-	return {
-		kind: "held",
-		here: ownRecord(record),
-		held: {
-			...(teammateOf(record.details)?.name === undefined ? {} : { name: teammateOf(record.details)?.name }),
-			...(record.watching === undefined ? {} : { watching: record.watching }),
-		},
-	};
+	return membershipOf(roster, { id, pid: process.pid }, session.now());
 }
 
 /**
