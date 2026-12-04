@@ -529,7 +529,7 @@ the finished pile `archive` is offered.
 `GATES` / `Gate` / `GATE_WORD`. Only the two lanes a card is worked in answer: a `plan` card owes
 its contract (a missing line, or no plan file to execute against) and then its approval, and an
 `execute` card owes the spot-check that speaks for the execution it is in now, which is
-`currentReview`'s rule rather than "a sign exists". The transcript's rows and `board list`'s line
+`currentReview`'s rule rather than "a sign exists". The transcript's rows and `board read`'s line
 print that word; before it they read `planPath` alone and called a card with half a contract
 planned while the rollup counted it unplanned.
 
