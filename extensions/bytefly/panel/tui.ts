@@ -14,9 +14,7 @@
  */
 
 import type { Theme } from "@earendil-works/pi-coding-agent";
-import { existsSync } from "node:fs";
-import { join, resolve } from "node:path";
-import { fileURLToPath } from "node:url";
+import { join } from "node:path";
 import type { Component, TuiMouseEvent, TuiMouseEventResult } from "@earendil-works/pi-tui";
 import type { ViewportRowsSource } from "../../../lib/tui/frame.ts";
 import { ListCursor, wheelDelta } from "../../../lib/tui/cursor.ts";
@@ -26,8 +24,8 @@ import type { PendingWrite } from "../picker/pending.ts";
 import { writeFileLabel } from "../picker/pending.ts";
 import { NO_FILTER, type PanelFilter } from "./filter.ts";
 import { SECTION_ORDER } from "./format.ts";
-import { extensionName } from "./join.ts";
-import { CONFIG_SECTIONS, type ConfigSectionName, UNTRUSTED_SETTINGS_NOTE } from "./settings.ts";
+import { blockFacts } from "./tui/facts.ts";
+import { UNTRUSTED_SETTINGS_NOTE } from "./settings.ts";
 import type { SettingsSurface } from "./settings-runtime.ts";
 import type { PanelModel, PanelRow, PanelSection, SkillInfo } from "./types.ts";
 import { applyEditKey, type EditingState } from "./tui/editing.ts";
@@ -48,7 +46,7 @@ import {
 	type ViewSource,
 } from "./tui/section-view.ts";
 import { sideRows } from "./tui/side-pane.ts";
-import { docPage, PI_SETTINGS_FILE } from "./tui/writes.ts";
+import { PI_SETTINGS_FILE } from "./tui/writes.ts";
 import { SettingsSection } from "./tui/settings-section.ts";
 import type { SettingView } from "./settings.ts";
 import { projectNote, settingLabelColumn, settingRow } from "./tui/settings-view.ts";
@@ -61,22 +59,6 @@ const FILTER_EDIT_ID = "filter";
 
 /** The longest filter query the editor accepts. */
 const FILTER_MAX = 60;
-
-/**
- * The pages this pack ships beside its extensions, resolved once from this module's
- * own depth — the `themes.ts` idiom, so an installed pack finds its own docs.
- */
-const PACK_DOCS = resolve(fileURLToPath(new URL("../../../docs/extensions", import.meta.url)));
-
-/** The `bytefly.json` section a row's own extension name stands for, or `undefined`. */
-function sectionNamed(name: string): ConfigSectionName | undefined {
-	return CONFIG_SECTIONS.find((section) => section === name);
-}
-
-/** Whether this pack ships a page for `name`, read once per line that asks. */
-function shipsDoc(name: string): boolean {
-	return existsSync(join(PACK_DOCS, `${name}.md`));
-}
 
 /** Host seams for the control center, injected by the command runner. */
 export interface PanelComponentOptions {
@@ -509,15 +491,12 @@ export class PanelComponent implements Component {
 			(setting !== undefined && this.expanded.has(setting.id));
 		const wide = isWide(w) && !this.helpOpen;
 		const blockWidth = wide ? sideWidth(w) : w;
-		const settingJson =
-			setting !== undefined && this.expanded.has(setting.id)
-				? this.settingsSection.sectionDocument(setting)
-				: undefined;
-		// An extension that owns a `bytefly.json` section folds it into the block when it grows:
-		// the section names are a closed set, so a row asks for one only by its own name.
-		const rowSection =
-			row !== undefined && this.expanded.has(row.key) ? sectionNamed(extensionName(row.item.path)) : undefined;
-		const rowJson = rowSection === undefined ? undefined : this.settingsSection.section(rowSection);
+		// The page and the section a grown block adds: one lookup, decided here, read there.
+		const facts =
+			row !== undefined
+				? { expanded: this.expanded.has(row.key), row, setting: undefined }
+				: { expanded: setting !== undefined && this.expanded.has(setting.id), row: undefined, setting };
+		const extra = blockFacts({ ...facts, reads: this.settingsSection });
 		const block = sideRows({
 			theme: this.theme,
 			width: blockWidth,
@@ -533,8 +512,8 @@ export class PanelComponent implements Component {
 			pending: this.pendingFor(row, setting),
 			// `settingsRoot` is the checkout: a worktree session's own tree holds no settings.
 			paths: { scope, cwd: this.options.cwd, agentDir: this.options.agentDir, settingsRoot: this.options.settingsRoot },
-			json: settingJson ?? rowJson,
-			doc: row === undefined ? undefined : docPage(extensionName(row.item.path), shipsDoc),
+			json: extra.json,
+			doc: extra.doc,
 		});
 
 		if (section === "settings") this.labelColumn = settingLabelColumn(this.settingsSection.views(), w);
