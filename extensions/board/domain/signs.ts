@@ -126,18 +126,36 @@ export function requestRefusal(card: Card): string | undefined {
 }
 
 /**
- * The contract with its presentation cleared, for the sign that contractAnswered it.
+ * The contract with its presentation cleared: a sign that answered the ask, or a release that took the
+ * card out of the lane the ask belonged to.
  *
  * A sign answers the presentation it read, so the request goes with the pen: a second sign needs a
- * second presentation, which is what keeps "somebody signed this" from being read off a request
- * nobody contractAnswered. The pen that answers is `board.authority`'s — the person's, or the lead's — and
- * neither is a grant that outlives the ask.
+ * second presentation, which is what keeps "somebody signed this" from being read off a request nobody
+ * answered. The pen that answers is `board.authority`'s — the person's, or the lead's — and neither is a
+ * grant that outlives the ask. A release clears the same field for the other reason: the pool holds no
+ * signature, so the ask does not travel with the card (`releasedSigns`).
  */
-export function contractAnswered(contract: Contract): Contract {
+export function withoutRequest(contract: Contract): Contract {
 	if (contract.request === undefined) return contract;
 	const signed = { ...contract };
 	delete signed.request;
 	return signed;
+}
+
+/**
+ * The sign facts a release clears, because they are about work this card no longer is.
+ *
+ * A review is a statement about work finished in `execute`, and a card its own holder hands back is not
+ * finished; a `reclaim` keeps the sign instead, because only its signer withdraws it (`lead.ts`). The
+ * present is the ask its lane held, so it goes with the lane: the pool writes no signature, and a card
+ * re-claimed into `execute` on its old approval must not offer a spot-check for a run this execution
+ * never made (#1332).
+ */
+export function releasedSigns(card: Card): Partial<Card> {
+	return {
+		review: undefined,
+		...(card.contract === undefined ? {} : { contract: withoutRequest(card.contract) }),
+	};
 }
 
 /**

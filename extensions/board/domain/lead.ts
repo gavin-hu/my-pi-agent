@@ -34,7 +34,7 @@ import {
 	speaks,
 } from "../../../lib/board/sign.ts";
 import type { HolderFact } from "./answer.ts";
-import { contractAnswered, owesAnnouncement, requestRefusal, signNote } from "./signs.ts";
+import { withoutRequest, owesAnnouncement, requestRefusal, signNote } from "./signs.ts";
 
 /**
  * Why `actor` may not spend the pen, or `undefined` when it may.
@@ -42,7 +42,7 @@ import { contractAnswered, owesAnnouncement, requestRefusal, signNote } from "./
  * The pen is the board's one judgement — a sign, a stop, a decision, and the close by declaration — and two hands hold it:
  * the person at a keyboard, always, and the session that holds the seat when `board.authority` is
  * `lead`, which is the board that runs unattended (#1133). One function rather than four, because a
- * gate that contractAnswered differently at `sign` than at `land` would be four rules wearing one name.
+ * gate that answered differently at `sign` than at `land` would be four rules wearing one name.
  *
  * A peer never spends it, and neither does a lead on a `person` board: the sentence names the
  * setting and the keyboard, because the remedy is one of those two and the reader is a session that
@@ -376,7 +376,7 @@ export function review(
 	// The same rule as `approve`: a sign owes its message, and a repeat owes it while untold — the
 	// only way a failed send is ever re-sent.
 	const owes = owesAnnouncement(card, "review", actor);
-	// A sign that is already there writes no stamp, so it reads no run: the presentation it contractAnswered was
+	// A sign that is already there writes no stamp, so it reads no run: the presentation it answered was
 	// consumed by that sign. Everything else is a stamp, and a stamp needs the run the presentation
 	// carried — which the request gate above has already refused to do without.
 	const evidence = signed ? {} : evidenceFor(card, instruction !== undefined, card.contract?.request?.verified);
@@ -405,7 +405,7 @@ export function review(
 	// so it leaves the ask standing — the person's real look still has the run it would vouch for, and
 	// replacing an excuse costs no second presentation.
 	const contract =
-		instruction !== undefined || card.contract === undefined ? {} : { contract: contractAnswered(card.contract) };
+		instruction !== undefined || card.contract === undefined ? {} : { contract: withoutRequest(card.contract) };
 	const cleared = contract.contract === card.contract ? {} : contract;
 	// A fresh stamp drops its `told`, so it owes the message its owner already heard for the sign it
 	// replaces: a new sign is a new fact, and the announcement is a write of its own.
