@@ -50,6 +50,7 @@ describe("the default board", () => {
 			teammates: NAMES,
 			wip: { perOwner: 1, plan: 3, execute: 5 },
 			authority: "person",
+			waiver: "off",
 		});
 	});
 
@@ -64,6 +65,7 @@ describe("the default board", () => {
 			teammates: ["billing-lead"],
 			wip: { perOwner: 1, plan: 3, execute: 5 },
 			authority: "person",
+			waiver: "off",
 		});
 	});
 });
@@ -138,6 +140,7 @@ describe("readBoardConfig", () => {
 			wip: { perOwner: 1, plan: 2, execute: 4 },
 			teammates: ["team-lead", "tom"],
 			authority: "person",
+			waiver: "off",
 		});
 	});
 
@@ -152,6 +155,7 @@ describe("readBoardConfig", () => {
 			wip: { perOwner: 1, plan: 1, execute: 2 },
 			teammates: ["billing-lead"],
 			authority: "person",
+			waiver: "off",
 		});
 	});
 

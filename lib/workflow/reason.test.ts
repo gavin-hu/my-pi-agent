@@ -143,6 +143,30 @@ describe("reasonFor", () => {
 		});
 	});
 
+	test("an executing card says who waived its spot-check, and that it is not a spot-check", () => {
+		// A waiver is a close somebody decided rather than a look somebody took, so the line names the
+		// reason and wears the muted `waived` kind: nothing is waiting on the lead.
+		const waived = card({
+			lane: "execute",
+			owner,
+			planPath: "p.md",
+			contract: COMPLETE,
+			review: {
+				by: "billing-lead",
+				at: NOW - 300_000,
+				byInstruction: "the merge is the proof",
+				evidence: promiseEvidence({ contract: COMPLETE, planPath: "p.md" }),
+			},
+		});
+		expect(reasonFor(waived, ago)).toEqual({ kind: "waived", text: "waived by billing-lead — the merge is the proof" });
+		// And a waiver the card outgrew asks the pen again, which is a gate and reads as one.
+		const changed = { ...waived, contract: { ...COMPLETE, goal: "a different promise" } };
+		expect(reasonFor(changed, ago)).toEqual({
+			kind: "review",
+			text: "waived by billing-lead — waive it again, or spot-check it",
+		});
+	});
+
 	test("a finished card says who closed it, and whether the gate was asked", () => {
 		expect(reasonFor(card({ lane: "done", owner, review: { by: "lead", at: NOW } }), ago)).toEqual({
 			kind: "done",

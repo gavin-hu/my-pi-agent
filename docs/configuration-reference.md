@@ -86,8 +86,10 @@ repository root rather than the active working directory.
 
 ## `board` — the shared feature board
 
-The board's own section: how many cards a lane holds, and who answers its pen. `/bytefly
-settings` edits all four under `Board`. The section is read at the call that spends it, through a
+The board's own section: how many cards a lane holds, who answers its pen, and whether that pen may
+excuse a spot-check. `/bytefly
+settings` edits the first four under `Board`; `waiver` is the file's, because the catalogue is at its row
+ceiling and a fifth row would land exactly on it. The section is read at the call that spends it, through a
 stamp of the two documents: a change lands on the board's next call, without a restart.
 
 | Key | Type | Default | Values | What it does |
@@ -96,6 +98,7 @@ stamp of the two documents: a change lands on the board's next call, without a r
 | `wip.plan` | integer | `3` | `1`–`20` | Cards a repository may hold in `plan` at once; a claim that would exceed it is refused with the count, the limit, and the ways out. |
 | `wip.execute` | integer | `5` | `1`–`20` | Cards a repository may hold in `execute` at once, on the same terms. |
 | `authority` | string | `"person"` | `person`, `lead` | Who answers the pen: `person` refuses every sign, land and decision the lead takes on its own authority, `lead` lets a lead that holds the seat run unattended — it signs with `card sign`, lands, stops and decides, and each act records `authority: lead`. An unknown word is `person`, so an older build reads a newer setting as the default rather than as autonomy. |
+| `waiver` | string | `"off"` | `off`, `lead` | Whether that pen may close a card with no spot-check: `off` needs one, and `lead` lets it waive the check per card, naming a reason the card keeps (`review.byInstruction`, plus `authority: lead`). A waiver is not a signature and does not widen `authority` — it says nobody looked, so the merge proof is what vouches for the tree — and a person's real review replaces one afterwards. With `waiver: lead` every card still costs one recorded reason, which a board that says nothing does not pay. |
 
 The project document's section is normalized over the global one key by key, so a repository
 can raise its own numbers and keep everything else.
