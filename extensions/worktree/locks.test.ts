@@ -65,9 +65,13 @@ function startCtx(cwd: string): ExtensionContext {
 /** A `worktree list --porcelain` naming one managed tree locked under `reason`. */
 function porcelain(root: string, reason = `pi:${process.pid}:older-session`): string {
 	const path = realPathOfNearest(join(root, testConfig().dir, "standing"));
-	return [`worktree ${path}`, "HEAD 0123456789abcdef", "branch refs/heads/worktree-standing", `locked ${reason}`, ""].join(
-		"\n",
-	);
+	return [
+		`worktree ${path}`,
+		"HEAD 0123456789abcdef",
+		"branch refs/heads/worktree-standing",
+		`locked ${reason}`,
+		"",
+	].join("\n");
 }
 
 describe("the reconcile a start runs", () => {

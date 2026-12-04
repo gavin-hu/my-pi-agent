@@ -276,10 +276,10 @@ export function registerTools(pi: ExtensionAPI): void {
 				case "exit": {
 					try {
 						const result = await exitWorktree(pi, ctx, {
-						remove: params.remove,
-						keepBranch: params.keepBranch,
-						force: params.force,
-					});
+							remove: params.remove,
+							keepBranch: params.keepBranch,
+							force: params.force,
+						});
 						ctx.ui.notify(exitedWorktree(result.state), "info");
 						return {
 							content: [{ type: "text", text: result.output }],
