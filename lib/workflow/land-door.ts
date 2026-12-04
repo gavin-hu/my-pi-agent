@@ -186,6 +186,17 @@ export async function landCardDoor(options: LandDoorOptions): Promise<LandDoorAn
 		},
 	});
 	if ("error" in answer) return { kind: "refused", error: answer.error, card };
+	// The close: the landing is the close, so the same write that recorded the reviewed tree records the
+	// merge it became and stops the card being in flight. A refusal cannot undo the merge — it is on
+	// main — so it is a clause on the answer, and the holder's `advance` is the door it leaves open.
+	const closed = await store.mutate(
+		card.id,
+		{ kind: "landing", sha: reviewed.sha, branch: reviewed.branch, merge: answer.merge },
+		me,
+		seated.now,
+	);
+	if (closed.ok) adopted = closed.card;
+	const closeLine = closed.ok ? `\nclosed: ${cardRef(card.id)} is done` : `\nclose refused: ${closed.error}`;
 	// The card the record wrote, when it did: the answer draws the revision the landing left, not the one
 	// it read before it merged.
 	const held = adopted ?? card;
@@ -194,11 +205,12 @@ export async function landCardDoor(options: LandDoorOptions): Promise<LandDoorAn
 		ctx,
 		card: held,
 		merged: answer.merge,
+		closed: closed.ok,
 		...(options.notify === undefined ? {} : { notify: options.notify }),
 	});
 	return {
 		kind: "landed",
-		text: `Landed: merge ${answer.merge.slice(0, 8)} — ${answer.subject}\nproof: ${proofText(answer.rows)}\npublish: git push ${answer.owed}${told}`,
+		text: `Landed: merge ${answer.merge.slice(0, 8)} — ${answer.subject}\nproof: ${proofText(answer.rows)}\npublish: git push ${answer.owed}${closeLine}${told}`,
 		card: held,
 	};
 }
@@ -216,6 +228,8 @@ async function tellHolder(options: {
 	ctx: { cwd: string };
 	card: Card;
 	merged: string;
+	/** Whether the landing closed the card, so the sentence names the holder's next move or its absence. */
+	closed: boolean;
 	notify?: Deliver;
 }): Promise<string> {
 	const { deliverNotice } = await import("./notices.ts");
@@ -223,6 +237,7 @@ async function tellHolder(options: {
 		kind: "land",
 		card: options.card,
 		merged: options.merged,
+		closed: options.closed,
 		// The seam reads the context only to make its tool call, which runs in `cwd`: a landing
 		// always passes the tool's own context through, and a suite hands it the same `{ cwd }`.
 		ctx: options.ctx as ExtensionContext,
