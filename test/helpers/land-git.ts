@@ -13,10 +13,10 @@
 
 import { boardCard } from "./fixtures/board.ts";
 import type { Card } from "../../lib/board/card.ts";
-import { landCard } from "../../lib/workflow/land.ts";
-import { landScopeProblem, landSubject } from "../../lib/workflow/land-subject.ts";
-import { declaredSuites, suiteFileOf } from "../../lib/workflow/suite-declarations.ts";
-import type { LandingVerb } from "../../lib/workflow/verb.ts";
+import { landCard } from "../../extensions/board/domain/land.ts";
+import { landScopeProblem, landSubject } from "../../extensions/board/domain/land-subject.ts";
+import { declaredSuites, suiteFileOf } from "../../extensions/board/domain/suite-declarations.ts";
+import type { LandingVerb } from "../../extensions/board/domain/verb.ts";
 import type { RunGit } from "../../lib/git/runner.ts";
 
 export const BASE = "1111111111111111111111111111111111111111";

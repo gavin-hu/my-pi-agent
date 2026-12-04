@@ -18,9 +18,9 @@ import { isExtensionEnabled } from "../../lib/host/env.ts";
 import { busLoaded, createDeliver } from "../../lib/session/client.ts";
 import { BOARD_TOOL, CARD_TOOL, GIT_TOOL, PLAN_TOOL, SESSION_TOOL } from "../../lib/host/tool-names.ts";
 import type { Card } from "../../lib/board/card.ts";
-import type { Claims } from "../../lib/workflow/claims.ts";
-import type { MemberTools } from "../../lib/workflow/join.ts";
-import { type BoardSession, actorOf, openBoardSession } from "../../lib/workflow/session.ts";
+import type { Claims } from "./domain/claims.ts";
+import type { MemberTools } from "./domain/join.ts";
+import { type BoardSession, actorOf, openBoardSession } from "./domain/session.ts";
 import { lazy, type Lazy } from "../../lib/core/lazy.ts";
 import { LEAD_COMMAND, leadCompletions, registerCommands } from "./commands.ts";
 import type { LeadDoor } from "./lead-command.ts";
@@ -78,16 +78,16 @@ export const MEMBER_TOOLS: readonly string[] = [BOARD_TOOL, CARD_TOOL, GIT_TOOL,
  */
 export interface BoardDeferred {
 	context: Lazy<typeof import("./context.ts")>;
-	dispatch: Lazy<typeof import("../../lib/workflow/dispatch.ts")>;
+	dispatch: Lazy<typeof import("./domain/dispatch.ts")>;
 	ended: Lazy<typeof import("./ended.ts")>;
 	enterGate: Lazy<typeof import("./enter-gate.ts")>;
-	join: Lazy<typeof import("../../lib/workflow/join.ts")>;
+	join: Lazy<typeof import("./domain/join.ts")>;
 	modeState: Lazy<typeof import("../../lib/host/mode-state.ts")>;
 	name: Lazy<typeof import("../../lib/team/name.ts")>;
 	notice: Lazy<typeof import("../../lib/host/notice.ts")>;
 	policy: Lazy<typeof import("../../lib/host/policy.ts")>;
 	runtime: Lazy<typeof import("./runtime.ts")>;
-	seatLease: Lazy<typeof import("../../lib/workflow/seat-lease.ts")>;
+	seatLease: Lazy<typeof import("./domain/seat-lease.ts")>;
 	staleNote: Lazy<typeof import("./stale-note.ts")>;
 	stateRead: Lazy<typeof import("./state-read.ts")>;
 	teammate: Lazy<typeof import("../../lib/team/teammate.ts")>;
@@ -108,16 +108,16 @@ export default function board(pi: ExtensionAPI, deps: BoardDeps = {}): void {
 	 */
 	const deferred: BoardDeferred = {
 		context: lazy(() => import("./context.ts")),
-		dispatch: lazy(() => import("../../lib/workflow/dispatch.ts")),
+		dispatch: lazy(() => import("./domain/dispatch.ts")),
 		ended: lazy(() => import("./ended.ts")),
 		enterGate: lazy(() => import("./enter-gate.ts")),
-		join: lazy(() => import("../../lib/workflow/join.ts")),
+		join: lazy(() => import("./domain/join.ts")),
 		modeState: lazy(() => import("../../lib/host/mode-state.ts")),
 		name: lazy(() => import("../../lib/team/name.ts")),
 		notice: lazy(() => import("../../lib/host/notice.ts")),
 		policy: lazy(() => import("../../lib/host/policy.ts")),
 		runtime: lazy(() => import("./runtime.ts")),
-		seatLease: lazy(() => import("../../lib/workflow/seat-lease.ts")),
+		seatLease: lazy(() => import("./domain/seat-lease.ts")),
 		staleNote: lazy(() => import("./stale-note.ts")),
 		stateRead: lazy(() => import("./state-read.ts")),
 		teammate: lazy(() => import("../../lib/team/teammate.ts")),
@@ -285,7 +285,7 @@ export default function board(pi: ExtensionAPI, deps: BoardDeps = {}): void {
 			// One write and one notice: the lease, the roster it resolves the name from, and the bus the
 			// taker is told on. The runtime reads the new holder at its next reconcile.
 			const store = await session.store(ctx.cwd);
-			const { handAnswer } = await import("../../lib/workflow/seat-answer.ts");
+			const { handAnswer } = await import("./domain/seat-answer.ts");
 			const { createDeliver } = await import("../../lib/session/client.ts");
 			return handAnswer({
 				session,
@@ -545,7 +545,7 @@ export default function board(pi: ExtensionAPI, deps: BoardDeps = {}): void {
 		const reconciled =
 			owned === undefined
 				? undefined
-				: await import("../../lib/workflow/claims.ts").then((claims) =>
+				: await import("./domain/claims.ts").then((claims) =>
 						claims.reconcileClaims(deps.claims ?? claims.busClaims(pi), ctx, owned),
 					);
 		if (read && stale === undefined) return undefined;

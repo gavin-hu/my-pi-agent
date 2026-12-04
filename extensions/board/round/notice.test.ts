@@ -11,7 +11,7 @@ import { describe, expect, test } from "bun:test";
 import type { Card } from "../../../lib/board/card.ts";
 import { boardCard as cardFixture } from "../../../test/helpers/fixtures/board.ts";
 import { MAX_MESSAGE_TEXT } from "../../../lib/session/mail.ts";
-import { actorFor, noticeText, offerText } from "../../../lib/workflow/notice.ts";
+import { actorFor, noticeText, offerText } from "../domain/notice.ts";
 
 /** A card in the pool, which is what an offer describes. */
 function card(overrides: Partial<Card> = {}): Card {

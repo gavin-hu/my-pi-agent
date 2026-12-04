@@ -272,7 +272,12 @@ const STORES: readonly StoreRow[] = [
 		module: "extensions/bytefly/update/cache.ts",
 		names: "update.json",
 	},
-	{ location: "<agent-dir>/repos/<repo-id>/board/", page: "", module: "lib/workflow/door.ts", names: "board" },
+	{
+		location: "<agent-dir>/repos/<repo-id>/board/",
+		page: "",
+		module: "extensions/board/domain/door.ts",
+		names: "board",
+	},
 	{ location: "<agent-dir>/bytefly.json", page: "", module: "lib/host/config.ts", names: "bytefly.json" },
 ];
 
@@ -300,7 +305,7 @@ const READS_AGENT_DIR = new Map<string, string>([
 	["extensions/plan/prune.ts", "derives the plans directory a sweep reads and the board that protects it"],
 	["extensions/worktree/config.ts", "owns a location in the checkout, not one under the agent directory"],
 	[
-		"lib/workflow/session.ts",
+		"extensions/board/domain/session.ts",
 		"derives the bus directory a card's owner is read from, and the plan store a plan is proved against",
 	],
 ]);

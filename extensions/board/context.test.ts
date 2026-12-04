@@ -14,7 +14,7 @@ import {
 	type SessionClaimRequest,
 } from "../../lib/session/client.ts";
 import type { Card } from "../../lib/board/card.ts";
-import type { Claims } from "../../lib/workflow/claims.ts";
+import type { Claims } from "./domain/claims.ts";
 import { boardHarness, cardFile, takeSeatFor, type BoardToolResult } from "../../test/helpers/board.ts";
 import { pageWithNoRecording } from "../../test/helpers/board-command.ts";
 import { writeJoinedRecord } from "../../test/helpers/bus.ts";

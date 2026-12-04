@@ -1,0 +1,217 @@
+/**
+ * The ask, and the presentation a person answers: the half of a sign a session may write.
+ *
+ * The record itself — what a sign is, who may write one, which one still speaks, and the two shapes a
+ * card carries about one (`SignRequest`, `Delegation`) — is `board/sign.ts`'s, because it is the floor's
+ * and reaches no rule. This module is the part above it: the gate that refuses a presentation, and the
+ * rule that answers one.
+ *
+ * The announcement is the last part: a sign nobody heard is a gate nobody knows is open, so the card
+ * records when the message was settled (`SignRecord.told`) and a repeat sign owes it again while absent.
+ */
+
+import { artifactRefusal } from "./artifact.ts";
+import { type Card, holds, MAX_NOTES, normalizeNote } from "../../../lib/board/card.ts";
+import { cardRef } from "../../../lib/board/card.ts";
+import { terminal } from "../../../lib/board/lane.ts";
+import {
+	contractApproved,
+	type Contract,
+	isVerification,
+	missingContractFields,
+	TELL_FIELDS,
+} from "../../../lib/board/contract.ts";
+import { signedAs, type SignKind, signRecord, type SignRequest, speaks } from "../../../lib/board/sign.ts";
+import type { CardOp, Prepared } from "./answer.ts";
+import type { Actor } from "../../../lib/board/contract.ts";
+
+/**
+ * A card's notes after one more, with {@link MAX_NOTES} kept and the rest counted: one body for the two
+ * writers a note has, because the cap is the record's and a clipped list is the same arithmetic in both,
+ * and a clipped list on a sign would be a different list from the one a note writes.
+ */
+export function appendNote(card: Card, by: string, at: number, text: string): Pick<Card, "notes" | "notesDropped"> {
+	const notes = [...card.notes, { by, at, text }];
+	const overflow = Math.max(0, notes.length - MAX_NOTES);
+	return { notes: overflow === 0 ? notes : notes.slice(overflow), notesDropped: card.notesDropped + overflow };
+}
+
+/**
+ * The note a signer leaves with the sign, in the same write.
+ *
+ * Validated after the gate, as `note` validates after the holder check: a card that cannot be
+ * signed at all is the answer worth reading first. The gate asks this same rule before any run
+ * (`reviewGate`); this call is what keeps a store reached some other way from recording a note it
+ * cannot keep. It lives beside {@link appendNote} because a presentation writes its account by the
+ * same rule, and the two notes are one arithmetic.
+ */
+export function signNote(
+	card: Card,
+	raw: unknown,
+	actor: Actor,
+	now: number,
+): { fields: Partial<Card>; wrote: boolean } | { error: string } {
+	if (raw === undefined) return { fields: {}, wrote: false };
+	const parsed = normalizeNote(raw);
+	if ("error" in parsed) return { error: parsed.error };
+	return { fields: appendNote(card, actor.label, now, parsed.text), wrote: true };
+}
+
+/**
+ * Whether a call by this actor owes the card's owner the sign's message.
+ *
+ * A fresh stamp owes one. A repeat owes one only while the record says the first never landed:
+ * that is the only way a failed send is ever re-sent, and a sign already heard owes nothing.
+ */
+export function owesAnnouncement(card: Card, sign: SignKind, actor: Actor): boolean {
+	const record = signRecord(card, sign);
+	return record === undefined || !signedAs(record, actor) || record.told === undefined;
+}
+
+/**
+ * Record that a notice was settled, so the card stops owing it.
+ *
+ * The signer's own operation: `signedAs` is the gate, so a peer cannot settle a sentence another
+ * session owes.
+ */
+export function announced(card: Card, op: Extract<CardOp, { kind: "announced" }>, actor: Actor, now: number): Prepared {
+	const told = TELL_FIELDS[op.notice];
+	const record = signRecord(card, op.notice);
+	const named = op.notice === "approve" ? "approval" : "spot-check";
+	if (record === undefined) return { error: `${cardRef(card.id)} has no ${named} to announce.` };
+	if (!signedAs(record, actor)) {
+		return {
+			error: `${cardRef(card.id)}'s ${named} is ${record.by}'s to announce, and this session is ${actor.label}.`,
+		};
+	}
+	if (told.read(card) !== undefined) return { changed: false, fields: null };
+	return { changed: true, fields: told.patch(card, now) };
+}
+
+// --- The presentation -------------------------------------------------------
+
+/**
+ * The word a lane's *presentation* is named by, or `undefined` in a lane that cannot make one: narrower
+ * than `signWord` on purpose, since a `done` card takes a spot-check by instruction and nobody presents
+ * work in a lane the work has left.
+ */
+export function signOfLane(card: Card): "approve" | "review" | undefined {
+	if (card.lane === "plan") return "approve";
+	if (card.lane === "execute") return "review";
+	return undefined;
+}
+
+/** The presentation a card owes a sign for, while it is still the ask its lane is waiting on. */
+export function liveRequest(card: Card): SignRequest | undefined {
+	// A request lives on the contract, so a changed line or a re-pointed plan drops it by construction
+	// (`mergedContract` has no request), and a lane change clears it — presence is the whole rule.
+	return card.contract?.request;
+}
+
+/**
+ * Why the person's word may not sign this card yet, or `undefined` when it may.
+ *
+ * One refusal: nothing was presented. A presentation the card has outgrown is gone from the contract
+ * rather than stale, so there is nothing else to compare.
+ */
+export function requestRefusal(card: Card): string | undefined {
+	const request = card.contract?.request;
+	if (request === undefined) {
+		return `${cardRef(card.id)} has nothing presented: \`card\` action \`present\` asks, and this word signs it.`;
+	}
+	return undefined;
+}
+
+/**
+ * The contract with its presentation cleared, for the sign that contractAnswered it.
+ *
+ * A sign answers the presentation it read, so the request goes with the pen: a second sign needs a
+ * second presentation, which is what keeps "somebody signed this" from being read off a request
+ * nobody contractAnswered. The pen that answers is `board.authority`'s — the person's, or the lead's — and
+ * neither is a grant that outlives the ask.
+ */
+export function contractAnswered(contract: Contract): Contract {
+	if (contract.request === undefined) return contract;
+	const signed = { ...contract };
+	delete signed.request;
+	return signed;
+}
+
+/**
+ * Why this session may not present the sign its card owes, or `undefined` when it may.
+ *
+ * One body for the two callers that ask before any work: {@link present} under the write, and the run
+ * a presentation carries, which refuses before it starts a process. The order is the order a reader
+ * meets them — the lane, then who may ask, then whether the gate is already open, then the contract
+ * the request lives on, then the account it carries — because a refusal worth reading names the first
+ * thing wrong rather than the last.
+ */
+export function presentGate(card: Card, sign: "approve" | "review", actor: Actor, note?: unknown): string | undefined {
+	const ref = cardRef(card.id);
+	// The word decides which lane owes it, and says so in the sentence its own step would give: a
+	// review asked for in `plan` is not an approval that lost its plan proof.
+	if (sign === "approve" && card.lane !== "plan") {
+		return terminal(card.lane)
+			? `${ref} is done; its contract is closed.`
+			: `${ref} is in ${card.lane}; a contract is approved in plan.`;
+	}
+	if (sign === "review") {
+		if (terminal(card.lane)) return `${ref} is done; it cannot be reviewed.`;
+		if (card.lane !== "execute") return `${ref} is in ${card.lane}; finished work is spot-checked in execute.`;
+	}
+	if (!holds(card, actor) && actor.seat === undefined) {
+		return `${ref} is presented by its holder or the seat, and this session is ${actor.label}.`;
+	}
+	const contract = card.contract;
+	if (sign === "approve") {
+		if (contractApproved(contract)) return `${ref}'s contract is already approved.`;
+		const missing = missingContractFields(contract);
+		// One refusal for both shapes, as `approve` writes it: a card with no contract names every
+		// line, and one with a blank line names the blank one.
+		if (contract === undefined || missing.length > 0) {
+			const gaps = missing.length === 0 ? "" : `: ${missing.join(", ")} ${missing.length === 1 ? "is" : "are"} missing`;
+			return `${ref} has no contract to present yet${gaps}.`;
+		}
+	} else if (speaks(card, "review") !== undefined) {
+		return `${ref} is already spot-checked.`;
+	}
+	// A card in execute always carries the contract it was executed against, but a file edited by hand
+	// may not, and the request has nowhere to live without one.
+	if (contract === undefined) return `${ref} has no contract, so there is nothing to present a run against.`;
+	if (note !== undefined) {
+		const parsed = normalizeNote(note);
+		if ("error" in parsed) return parsed.error;
+	}
+	return undefined;
+}
+
+/**
+ * Record what a session presented for the sign this card owes: the run, the account, and who asked.
+ *
+ * The gate is {@link presentGate}; this adds the two things only a caller can hand in — the plan an
+ * approval covers, and the run a review keeps — and writes both onto the contract the sign will read.
+ */
+export function presentSign(card: Card, op: Extract<CardOp, { kind: "present" }>, actor: Actor, now: number): Prepared {
+	const refused = presentGate(card, op.sign, actor, op.text);
+	if (refused !== undefined) return { error: refused };
+	const ref = cardRef(card.id);
+	const contract = card.contract as Contract;
+	// The plan is the approval's to prove: a spot-check is about work already done, and the `done`
+	// move proves the plan then, so a review pays nothing for it.
+	if (op.sign === "approve") {
+		const unproved = artifactRefusal(card, op.artifact);
+		if (unproved !== undefined) return { error: unproved };
+	}
+	if (op.verified !== undefined && !isVerification(op.verified)) {
+		return { error: `${ref}'s presentation carries a run this board cannot read.` };
+	}
+	const noted = signNote(card, op.text, actor, now);
+	if ("error" in noted) return { error: noted.error };
+	const request: SignRequest = {
+		...(actor.id === undefined ? {} : { id: actor.id }),
+		by: actor.label,
+		at: now,
+		...(op.verified === undefined ? {} : { verified: op.verified }),
+	};
+	return { changed: true, fields: { contract: { ...contract, request }, ...noted.fields } };
+}

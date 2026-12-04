@@ -15,7 +15,7 @@ import type { Page } from "playwright-core";
 import { untouchedExecution } from "../../../test/helpers/board-execution.ts";
 import type { Actor } from "../../../lib/board/contract.ts";
 import type { ElementLike } from "../../../test/helpers/board-dom.ts";
-import { UNTOUCHED_MS } from "../../../lib/workflow/round.ts";
+import { UNTOUCHED_MS } from "../domain/round.ts";
 import type { RosterSession } from "../../../lib/session/roster.ts";
 import { LEAD, seedWorkingBoard } from "../../../test/helpers/board-fixture.ts";
 import {

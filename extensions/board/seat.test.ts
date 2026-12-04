@@ -12,16 +12,9 @@ import { afterAll, describe, expect, test } from "bun:test";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { GLYPHS, STATUS_KEYS } from "../../lib/tui/glyphs.ts";
-import {
-	LEASE_MS,
-	NO_ID_REFUSAL,
-	readSeat,
-	type SeatLease,
-	seatHolderOf,
-	takeSeat,
-} from "../../lib/workflow/seat-lease.ts";
+import { LEASE_MS, NO_ID_REFUSAL, readSeat, type SeatLease, seatHolderOf, takeSeat } from "./domain/seat-lease.ts";
 import { namedRows } from "../../lib/team/teammate.ts";
-import { actorOf, wordOf } from "../../lib/workflow/session.ts";
+import { actorOf, wordOf } from "./domain/session.ts";
 import { boardHarness, takeSeatFor } from "../../test/helpers/board.ts";
 import { pageWithNoRecording } from "../../test/helpers/board-command.ts";
 import { writeJoinedRecord } from "../../test/helpers/bus.ts";

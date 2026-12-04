@@ -15,7 +15,7 @@
 import { describe, expect, test } from "bun:test";
 import { boardHarness } from "../../test/helpers/board.ts";
 import { fakeBoardPage, fakeBoardSession, runBoard as run } from "../../test/helpers/board-command.ts";
-import type { BoardStore } from "../../lib/workflow/door.ts";
+import type { BoardStore } from "./domain/door.ts";
 import type { BoardPage, StaleDrop } from "./page.ts";
 
 /** The moment these cases write at, so an age in a row is a number rather than a race. */

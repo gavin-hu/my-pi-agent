@@ -35,7 +35,7 @@ import { resolve } from "node:path";
 import { isInsideReal } from "../../lib/core/path.ts";
 import { type Card } from "../../lib/board/card.ts";
 import { cardRef } from "../../lib/board/card.ts";
-import { laneFacts } from "../../lib/workflow/view.ts";
+import { laneFacts } from "./domain/view.ts";
 import { BASH_TOOL, EDIT_TOOL, JOB_TOOL, SUBAGENT_TOOL, WATCH_TOOL, WRITE_TOOL } from "../../lib/host/tool-names.ts";
 
 /** The Windows shell, which no list admits: the lane judges it as it judges `bash`. */

@@ -9,4 +9,4 @@
  */
 
 /** The row the suite-size ledger reads; a split deletes this file and edits nothing else. */
-export const row = { file: "test/layering.test.ts", lines: 518, setups: 2 } as const;
+export const row = { file: "test/layering.test.ts", lines: 494, setups: 2 } as const;

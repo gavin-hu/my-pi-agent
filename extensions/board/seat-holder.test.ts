@@ -13,7 +13,7 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterAll, describe, expect, test } from "bun:test";
-import { SEAT_FILE, readSeat, type SeatLease, seatHolderOf, takeSeat } from "../../lib/workflow/seat-lease.ts";
+import { SEAT_FILE, readSeat, type SeatLease, seatHolderOf, takeSeat } from "./domain/seat-lease.ts";
 import { shortId } from "../../lib/session/who.ts";
 import { namedRows } from "../../lib/team/teammate.ts";
 import { buildLeadContext, leadFacts, LEAD_CONTEXT_MARKER } from "./context.ts";

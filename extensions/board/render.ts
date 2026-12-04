@@ -10,10 +10,10 @@
 import type { Theme, ToolDefinition } from "@earendil-works/pi-coding-agent";
 import { type Card } from "../../lib/board/card.ts";
 import { cardRef, cardRefOf } from "../../lib/board/card.ts";
-import { LANE_WORDS } from "../../lib/workflow/tone.ts";
+import { LANE_WORDS } from "./domain/tone.ts";
 import { plural, sanitizeLine } from "../../lib/core/text.ts";
-import { type RoundTally as BoardTally, roundTally } from "../../lib/workflow/round-text.ts";
-import { DECISION_TONE, type DecisionKind } from "../../lib/workflow/tone.ts";
+import { type RoundTally as BoardTally, roundTally } from "./domain/round-text.ts";
+import { DECISION_TONE, type DecisionKind } from "./domain/tone.ts";
 import { SEPARATORS } from "../../lib/tui/glyphs.ts";
 import {
 	callLine,
@@ -30,15 +30,15 @@ import { paint } from "../../lib/tui/tokens.ts";
 import { boardRowLineFor } from "./rows.ts";
 import { TONE_ROLE } from "./tone.ts";
 import { BOARD_TOOL, CARD_TOOL } from "../../lib/host/tool-names.ts";
-import type { RoundSummary } from "../../lib/workflow/round.ts";
+import type { RoundSummary } from "./domain/round.ts";
 import {
 	type BoardAction,
 	type CardAction,
 	normalizeBoardAction,
 	normalizeCardAction,
 } from "../../lib/workflow/actions.ts";
-import type { ArchiveOutcome, BoardDetails } from "../../lib/workflow/answer.ts";
-import { BoardParams, CardParams } from "../../lib/workflow/params.ts";
+import type { ArchiveOutcome, BoardDetails } from "./domain/answer.ts";
+import { BoardParams, CardParams } from "./domain/params.ts";
 
 /** One section of the listing, drawn as the session that asked for it. */
 function section(label: string | undefined, cards: readonly Card[], rowLine: TailRowLine<Card>): TailSection<Card> {
