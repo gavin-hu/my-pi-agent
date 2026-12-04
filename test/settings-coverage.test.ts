@@ -5,12 +5,10 @@
  * loader's default and its own rule, and only this test proves the two agree: it fails when a
  * loader key is neither a row nor declared JSON-only, when a declaration names a key the loader
  * does not have, or when a row's default or numeric rule disagrees with the loader's clamp. A
- * key the screen leaves out is declared here with a reason — a tuning number, a label, or a
- * whole section with no row — so leaving one out is reviewed rather than an oversight; a new
- * section means a new entry in `SECTIONS`, and adding a row means removing its declaration.
- * The loaders stay the source of truth: bounds come from probing each normalizer with an extreme value, not
- * by exporting the limits. The same catalogue is the prose's source too — both entry READMEs, the extension page
- * and the configuration reference state its row count — and every count below is built from `SETTING_ROWS`.
+ * key the screen leaves out is declared here with a reason, so leaving one out is reviewed rather
+ * than an oversight. Bounds come from probing each normalizer with an extreme value, not from
+ * exported limits, and every count below is built from `SETTING_ROWS` — the catalogue both entry
+ * READMEs, the extension page and the reference state.
  */
 
 import { readFileSync } from "node:fs";
@@ -20,9 +18,11 @@ import { configValueAt } from "../lib/host/config.ts";
 import {
 	DEFAULT_AUTHORITY,
 	DEFAULT_TEAM_CONFIG,
+	DEFAULT_WAIVER,
 	DEFAULT_WIP,
 	normalizeAuthority,
 	normalizeTeamConfig,
+	normalizeWaiver,
 	normalizeWipConfig,
 } from "../lib/board/settings.ts";
 import { withLeaf } from "./helpers/config.ts";
@@ -81,14 +81,14 @@ const WEB_ACCESS_DEFAULTS = { search: DEFAULT_SEARCH_CONFIG, fetch: DEFAULT_FETC
 /** Every section of the shared document, in the order the reference lists them. */
 const SECTIONS: readonly SectionCase[] = [
 	{
-		// The board's section is the three limits and who answers its pen, and the screen carries a row each.
 		section: "board",
-		defaults: { wip: DEFAULT_WIP, authority: DEFAULT_AUTHORITY },
+		defaults: { wip: DEFAULT_WIP, authority: DEFAULT_AUTHORITY, waiver: DEFAULT_WAIVER },
 		normalize: (raw) => ({
 			wip: normalizeWipConfig(raw, DEFAULT_WIP),
 			authority: normalizeAuthority(raw.authority, DEFAULT_AUTHORITY),
+			waiver: normalizeWaiver(raw.waiver, DEFAULT_WAIVER),
 		}),
-		jsonOnly: {},
+		jsonOnly: { waiver: "the screen's catalogue is at its row ceiling, so it is set in bytefly.json" },
 	},
 	{
 		// The team is its own section: the lead whose signature the gates take, and its names.

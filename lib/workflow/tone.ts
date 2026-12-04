@@ -95,6 +95,8 @@ export const REASON_TONE: Record<ReasonKind, BoardTone> = {
 	approval: "warn",
 	executing: "muted",
 	review: "warn",
+	// A waiver is a close somebody already decided: merely true of the card, never a gate.
+	waived: "muted",
 	done: "muted",
 	note: "muted",
 };
