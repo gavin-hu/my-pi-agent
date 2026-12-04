@@ -256,6 +256,9 @@ export function panelFrame(input: PanelFrameInput): PanelFrameResult {
 	const { start, end } = cursor.window(entries.length);
 
 	const body: string[] = [];
+	// Which body line the focus is on, for the divider accent: a note row above the list is
+	// counted here rather than guessed at by the caller.
+	let focusedBody: number | undefined;
 	if (input.block !== undefined) {
 		body.push(...input.block.slice(0, target));
 	} else {
@@ -265,7 +268,11 @@ export function panelFrame(input: PanelFrameInput): PanelFrameResult {
 		}
 		for (let index = start; index < end; index += 1) {
 			const line = input.draw(entries[index], index);
-			if (line !== undefined) body.push(line);
+			if (line !== undefined) {
+				// The body line the focus landed on, so the divider beside it can join it to its facts.
+				if (index === cursor.selected) focusedBody = body.length;
+				body.push(line);
+			}
 		}
 		if (scrolling) {
 			// A scrolled window starts at a row, so the heading above it is off screen: the range
@@ -287,7 +294,7 @@ export function panelFrame(input: PanelFrameInput): PanelFrameResult {
 		width,
 		header: input.header,
 		summary: input.tabs,
-		body: side === undefined ? body : composeRows(theme, width, body, side),
+		body: side === undefined ? body : composeRows(theme, width, body, side, focusedBody),
 		detail: detail.length > 0 ? detail : undefined,
 		hint,
 	});

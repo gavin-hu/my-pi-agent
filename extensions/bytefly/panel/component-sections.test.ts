@@ -299,6 +299,22 @@ describe("the tab row's width budget", () => {
 	});
 });
 
+describe("the divider beside the focused row", () => {
+	test("accents the one row the list has selected", () => {
+		const { component } = buildPanel({
+			items: [enabledItem("plan"), enabledItem("todo")],
+			theme: roleSgrTheme,
+		});
+		const lines = component.render(120);
+		const accented = lines.filter((line) => line.includes(`${ROLE_SGR.accent}╎`));
+
+		// One accent, on the focused row: a note row above the list and the list's padding
+		// are body lines too, and none of them may take it.
+		expect(accented).toHaveLength(1);
+		expect(accented[0]).toContain("plan");
+	});
+});
+
 describe("the range row's group", () => {
 	test("names the heading above the first visible row", () => {
 		const entries = settingEntries(settingViews(settingsSnapshot(), "global"));
