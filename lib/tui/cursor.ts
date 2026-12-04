@@ -192,6 +192,57 @@ export class IdCursor {
 }
 
 /**
+ * Where a cursor may sit, for a list that draws rows it will not let the cursor hold.
+ *
+ * A section heading is a row a reader scans and a key never acts on, so the cursor steps over it —
+ * arithmetic over `IdCursor`, not a screen's business. A screen supplies the one answer that is its
+ * own (`selectable`) through {@link CursorScope}, and the id is how a live re-sort keeps its place.
+ */
+
+/** What a list's cursor arithmetic needs: the rows it draws, how one is named, and where it may sit. */
+export interface CursorScope<T> {
+	readonly rows: readonly T[];
+	readonly key: (row: T) => string;
+	/** Whether a row can hold the cursor: a heading is drawn to be read, and is stepped over. */
+	readonly holds: (row: T) => boolean;
+}
+
+/** The indices a cursor may hold, in drawn order. */
+export function heldIndices<T>(scope: CursorScope<T>): number[] {
+	return scope.rows.flatMap((row, index) => (scope.holds(row) ? [index] : []));
+}
+
+/** The focused row's ordinal among the rows the cursor may hold; 0 when it holds none. */
+export function heldOrdinal<T>(scope: CursorScope<T>, cursor: IdCursor): number {
+	const at = heldIndices(scope).indexOf(cursor.indexOf(scope.rows, scope.key));
+	return at < 0 ? 0 : at;
+}
+
+/**
+ * Keep the anchor on a row the cursor may hold.
+ *
+ * A live re-sort can leave the anchor on a heading — a list whose first row is one anchors there
+ * before the first move — so the marker steps forward to the next row it may hold rather than
+ * drawing itself beside a word no key acts on.
+ */
+export function anchorHeld<T>(scope: CursorScope<T>, cursor: IdCursor): void {
+	cursor.clamp(scope.rows, scope.key);
+	const held = heldIndices(scope);
+	if (held.length === 0) return;
+	const index = cursor.indexOf(scope.rows, scope.key);
+	if (held.includes(index)) return;
+	const target = scope.rows[held.find((candidate) => candidate > index) ?? held[held.length - 1] ?? -1];
+	if (target !== undefined) cursor.id = scope.key(target);
+}
+
+/** Focus the row at `ordinal`, counted among the rows the cursor may hold. */
+export function focusHeld<T>(scope: CursorScope<T>, cursor: IdCursor, ordinal: number): void {
+	const held = heldIndices(scope);
+	const target = held[Math.min(Math.max(0, ordinal), held.length - 1)];
+	if (target !== undefined) cursor.select(scope.rows, scope.key, target);
+}
+
+/**
  * Apply a standard navigation key to `cursor`, reporting whether it handled it.
  *
  * Screens handle their own Escape/Enter/action keys first and then hand every
