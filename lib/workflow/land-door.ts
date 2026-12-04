@@ -22,7 +22,8 @@ import { resolveEffectiveCwd } from "../host/env.ts";
 import { createDeliver, type Deliver } from "../session/client.ts";
 import type { CardOp } from "./answer.ts";
 import type { MutateResult } from "./door.ts";
-import { type LandRow, landCard } from "./land.ts";
+import type { LandRow } from "./land.ts";
+import { loadLandingVerb } from "./verb.ts";
 import { missingSign } from "./lead.ts";
 import {
 	holderText,
@@ -156,14 +157,19 @@ export async function landCardDoor(options: LandDoorOptions): Promise<LandDoorAn
 	}
 	/** The card the landing's own record wrote, when it wrote one. */
 	let adopted: Card | undefined;
+	// The verb is read from disk for this call, after every refusal a holder can act on: a landing
+	// runs the code the tree has now, so a pane that merged a rule file lands without a restart.
+	const loaded = await loadLandingVerb();
+	if ("error" in loaded) return { kind: "refused", error: loaded.error, card };
 	// The two facts the landing is handed, read once: the record the seam writes and the branch `land`
 	// proves are the same tree, and a closure cannot narrow a field it reads later.
 	const reviewed = { sha: evidence.sha, branch: evidence.branch };
-	const answer = await landCard({
+	const answer = await loaded.verb.landCard({
 		card,
 		cwd: resolveEffectiveCwd(ctx.cwd),
 		reviewed,
 		run: createExecRunner(pi),
+		verb: loaded.verb,
 		// The one board write a landing makes, and `landCard` places it immediately before the merge: a
 		// process that dies after the push leaves the reviewed commit on the card, so the close still
 		// resolves the merge the chain declares instead of asking for an instruction (#1161).
