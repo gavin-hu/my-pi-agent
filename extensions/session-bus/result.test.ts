@@ -182,20 +182,21 @@ describe("the mail burst", () => {
 		expect(burst.wake).toBe(false);
 	});
 
-	test("names a burst of handoffs as the work it is, and carries the instruction as a body", () => {
+	test("names a burst of handoffs as the work it is, and carries the handoff before the instruction", () => {
 		const burst = mailBurst([busMessage({ kind: "handoff", text: "Handoff: #4 is yours" })]);
 		expect(burst.headline).toBe("1 handoff");
 		expect(burst.count).toBe(1);
-		expect(burst.bodies?.[0]).toContain("A handoff is work you now own");
-		expect(burst.bodies?.[0]).toContain("do not just acknowledge it");
-		// The handoff's own head follows the instruction, so the model reads both.
-		expect(burst.bodies?.[1]).toContain("Handoff: #4 is yours");
+		// The work first: the source owns the order of its bodies, and the head of the handoff is
+		// what changes the next action while the instruction only explains it.
+		expect(burst.bodies?.[0]).toContain("Handoff: #4 is yours");
+		expect(burst.bodies?.[1]).toContain("A handoff is work you now own");
+		expect(burst.bodies?.[1]).toContain("do not just acknowledge it");
 	});
 
 	test("leaves a mixed burst as mail, and still says a handoff is work", () => {
 		const burst = mailBurst([busMessage({ kind: "handoff" }), busMessage({ kind: "event" })]);
 		expect(burst.headline).toBe("2 new messages");
-		expect(burst.bodies?.[0]).toContain("work you now own");
+		expect(burst.bodies?.at(-1)).toContain("work you now own");
 	});
 
 	test("marks an event and neutralizes the sender", () => {
