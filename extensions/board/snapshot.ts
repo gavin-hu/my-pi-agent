@@ -10,7 +10,8 @@
 
 import { readdir, stat } from "node:fs/promises";
 import { join } from "node:path";
-import type { RosterSession, TeamRead } from "../../lib/session/roster.ts";
+import type { RosterSession } from "../../lib/session/roster.ts";
+import type { TeamRead } from "../../lib/session/roster-read.ts";
 import type { Card } from "../../lib/board/card.ts";
 import type { Skip } from "../../lib/board/mark.ts";
 import { CARDS_DIR_NAME } from "../../lib/board/path.ts";
