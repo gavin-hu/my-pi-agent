@@ -1,19 +1,19 @@
 /**
- * `/board` — the surface: the page, the pen, and this session's two boundaries.
+ * `/board` — the surface: the board, the page, the pen, and this session's boundary.
  *
- * Four words, one authority each. A bare `/board` serves or reports the page and `--team` opens it on
- * the Team tab; `sign <id>` writes the one signature the card owes; `lend <id> [<term>]` lends that pen
- * to the session that presented; `next` and `stop` are this session's own. The signs are the keyboard's:
- * a `/` word is a keystroke, which is the one fact this host can read as attendance, so the label a
- * session carries is what the record *keeps* and never what admits a sign. Everything else a session
- * does to a card is the `board` tool's, so none of it has a second door here — no sweep, no lane, no
- * contract, and nothing on this surface reads the seat.
+ * A bare `/board` prints the board — the text the `board` tool's own `read` returns, run through the
+ * dispatch that call uses — while `open` serves the page and `close` ends it; `sign <id>` writes the one
+ * signature the card owes; `hold <id> --why` is a person's brake; `next` is this session's own. The
+ * signs are the keyboard's: a `/` word is a keystroke, which is the one fact this host can read as
+ * attendance, so the label a session carries is what the record *keeps* and never what admits a sign.
+ * Everything else a session does to a card is the `board` tool's, so none of it has a second door here —
+ * no sweep, no lane, no contract, and nothing on this surface reads the seat.
  *
  * One row per word (`BOARD_WORDS`) carries its spelling, the card and term slots it takes and the flags
  * it declares, so the description, the mistype line, the completer and the parser cannot spell the
  * vocabulary differently; `LEAD_WORDS` is the same table one command over, for the words `/lead` takes;
  * the lifecycle is `page.ts`'s, so the idle grace and `session_shutdown` close this same server, and the
- * two words that write a pen live in `sign.ts` and `lend.ts`, loaded by the word that needs them.
+ * two words that write a pen live in `sign.ts` and `hold.ts`, loaded by the word that needs them.
  */
 
 import type { ExtensionAPI, ExtensionCommandContext } from "@earendil-works/pi-coding-agent";
@@ -88,9 +88,6 @@ export function leadCompletions(prefix: string): { value: string; label: string 
 	return words.length === 0 ? null : words.map((value) => ({ value, label: value }));
 }
 
-/** The page's one flag: it is the door under every word, so it is a flag rather than a row. */
-export const TEAM_FLAG = "--team";
-
 /** One flag a word accepts: its spelling, what it takes, and what a missing value says. */
 export interface BoardFlag {
 	/** The flag itself, lowercased: what the parser folds a typed flag to. */
@@ -133,7 +130,6 @@ export const WHY_FLAG: BoardFlag = {
 	needs: "the one line saying why",
 };
 
-/** The term `lend` takes after its card: minutes, `15m` or `15`. */
 /**
  * The person's brake on one card: the reason is required, because a hold nobody explained is a card
  * that stops moving for no stated cause — and the sentence is what a peer reads months later.
@@ -237,12 +233,12 @@ function usageOf(row: BoardWord): string {
 }
 
 /**
- * The usage line the description carries: the page's flag first, then every word with its slots and
+ * The usage line the description carries: the bare read first, then every word with its slots and
  * flags, which is the one surface with room for all of it. The mistype warning answers a different
  * question, so {@link wordHelp} keeps the short form.
  */
 function usageLine(): string {
-	return `/board [${TEAM_FLAG}] [${BOARD_WORDS.map(spelledOf).join(" | ")}]`;
+	return `/board, or /board [${BOARD_WORDS.map(spelledOf).join(" | ")}]`;
 }
 
 /** The words a mistyped word is corrected with: the word and its slots, never its flags. */
@@ -272,6 +268,40 @@ export interface Door {
 /** What one word does, given its row and the words that row's grammar read. */
 type Runner = (door: Door, ctx: ExtensionCommandContext, row: BoardWord, parsed: WordParse) => Promise<void>;
 
+const runOpen: Runner = async (door, ctx) => openPage(door, ctx);
+
+/**
+ * The bare word: the board, printed by the call that prints it for a model.
+ *
+ * A command cannot call a tool, so it calls the dispatch that call would use — `dispatch.ts` is public
+ * for exactly this — and prints the one text block the tool hands back. A read is a read whichever door
+ * typed it, so the seat is left as the tool's own read leaves it, and the listing cannot drift from
+ * `board read`'s: the rows, the done count and the skipped files stay one body.
+ */
+const runRead = async (door: Door, ctx: ExtensionCommandContext): Promise<void> => {
+	// Through the entry's own record, not a second `import()` here: the tool defers the same module, and
+	// one deferral site per file is the rule that keeps two loads from racing mid-flight.
+	const { runAction } = await door.defer.dispatch.get();
+	const { readState } = await door.defer.stateRead.get();
+	const result = await runAction({
+		pi: door.pi,
+		runtime: door.session,
+		ctx,
+		deps: {
+			...(door.notify === undefined ? {} : { notify: door.notify }),
+			...(door.verify === undefined ? {} : { verify: door.verify }),
+		},
+		// The bare word reads the board and never this session's standing: `state` is the tool's own verb.
+		args: { action: "read" },
+		readState: (input) => readState(input, { load: () => door.defer.context.get() }),
+	});
+	// A refusal is the tool's sentence, so a board that cannot be read says the same thing here.
+	say(ctx, {
+		text: result.content.map((part) => part.text).join("\n"),
+		tone: "isError" in result && result.isError === true ? "error" : "info",
+	});
+};
+
 const runNext: Runner = async (door, ctx) => {
 	// The boundary is this session's own: what it still holds is the one fact that decides whether
 	// a fresh transcript is a start or an escape. A `blocked` card is parked by somebody else's
@@ -293,12 +323,12 @@ const runSign: Runner = async (door, ctx, _row, parsed) => {
 };
 
 const runHold: Runner = async (door, ctx, _row, parsed) => {
-	// One word's grammar, loaded by the word, for the same reason `sign` and `lend` are.
+	// One word's grammar, loaded by the word, for the same reason `sign` is.
 	const { holdLine } = await import("./hold.ts");
 	say(ctx, await holdLine(door, ctx, parsed));
 };
 
-const runStop: Runner = async (door, ctx) => {
+const runClose: Runner = async (door, ctx) => {
 	// The page's own door and nothing else: the seat is `/lead`'s, so closing the page changes no grant
 	// and stands nothing down. A note nobody answers is not a page to leave for the next session to trip
 	// over, so it is dropped here and the line says whose it was.
@@ -307,14 +337,15 @@ const runStop: Runner = async (door, ctx) => {
 		const dropped = await door.page.dropStale(ctx);
 		return say(ctx, { text: dropLine(dropped, status), tone: "info" });
 	}
-	// A page another session serves is that session's to stop, and saying whose it is is the answer.
+	// A page another session serves is that session's to close, and saying whose it is is the answer.
 	if (status.attached === true) {
 		return say(ctx, {
-			text: `board: nothing to stop here — this repository is served on :${status.port}`,
+			text: `board: nothing to close here — this repository is served on :${status.port}`,
 			tone: "info",
 		});
 	}
-	say(ctx, { text: (await door.page.stop()) ? "board: stopped" : "board: not running", tone: "info" });
+	const closed = await door.page.stop();
+	say(ctx, { text: closed ? "board: the page is closed" : "board: no page is running here", tone: "info" });
 };
 
 /** The one failure a replacement can report, because the replacement is the thing that says nothing. */
@@ -324,16 +355,22 @@ export const NEXT_CANCELLED = "board: the new session was cancelled — nothing 
 export const NEXT_TAKES_NO_CARD =
 	"board: /board next takes no card — the session it starts finds yours on its first turn";
 
+/** What a word typed after `open` gets: the tab is drawn by the page, not spelled at a keyboard. */
+export const OPEN_TAKES_NO_WORDS =
+	"board: open takes no words — the page's own Board and Team tabs switch in the browser";
+
 /**
- * The words the command accepts, in the order a user meets them: the pen's two, then the session's own.
- * One table, four surfaces — the description, the mistyped-word line, the completer and the parser — so a
- * word is added once. `sign` takes no term because the gate is the card's, not the person's to name.
+ * The words the command accepts, in the order a user meets them: the page's pair, the pen's two, then
+ * the session's own. One table, four surfaces — the description, the mistyped-word line, the completer
+ * and the parser — so a word is added once. `sign` takes no term because the gate is the card's, not the
+ * person's to name.
  */
 export const BOARD_WORDS: readonly BoardWord[] = [
+	{ word: "open", strays: OPEN_TAKES_NO_WORDS, run: runOpen },
+	{ word: "close", run: runClose },
 	{ word: "sign", card: true, flags: [WHY_FLAG], run: runSign },
 	{ word: "hold", card: true, flags: [HOLD_FLAG], run: runHold },
 	{ word: "next", strays: NEXT_TAKES_NO_CARD, run: runNext },
-	{ word: "stop", run: runStop },
 ];
 
 export function registerCommands(
@@ -344,14 +381,13 @@ export function registerCommands(
 ): void {
 	const door: Door = { pi, session, page, notify: deps.notify, verify: deps.verify, defer: deps.defer };
 	pi.registerCommand(BOARD_COMMAND, {
-		description: `Open the shared board's page in a local browser, sign the one gate a card owes as the person at the keyboard, lend that pen to one session, or start and end this session: ${usageLine()}`,
+		description: `Print the shared board, serve its page in a local browser, sign the one gate a card owes as the person at the keyboard, hold a card only a person lifts, or start a fresh session: ${usageLine()}`,
 		getArgumentCompletions: (prefix: string) => {
 			// Lowercased, because that is what the handler parses: `/board SI 4` signs, so `/board SI`
-			// has to complete. A `-` completes the page's flag and nothing else.
+			// has to complete. The table is the whole vocabulary: this door has no flag to offer.
 			const text = prefix.trimStart().toLowerCase();
 			if (text.includes(" ")) return null;
-			const words = text.startsWith("-") ? [TEAM_FLAG] : [...BOARD_WORDS.map((entry) => entry.word), TEAM_FLAG];
-			const items = words.filter((word) => word.startsWith(text));
+			const items = BOARD_WORDS.map((entry) => entry.word).filter((word) => word.startsWith(text));
 			return items.length > 0 ? items.map((value) => ({ value, label: value })) : null;
 		},
 		handler: async (args: string, ctx: ExtensionCommandContext) => {
@@ -359,17 +395,11 @@ export function registerCommands(
 			// one reason a sign can carry is the person's own sentence and not a lowercased one.
 			const [first = "", ...rest] = args.trim().split(/\s+/);
 			const word = first.toLowerCase();
-			// The page is the door under every word, so it is not a row: `--team` is the one flag it takes,
-			// and anything after it is a line nothing read.
-			if (word === TEAM_FLAG) {
-				if (rest.length > 0) {
-					return say(ctx, { text: `board: ${TEAM_FLAG} takes no words — try /board ${TEAM_FLAG}`, tone: "warning" });
-				}
-				return openPage(door, ctx, "team");
-			}
+			// The bare word is the read, and it is not a row: the command's own name asks a question rather
+			// than binding a port, so `open` is how the page is asked for.
+			if (word === "") return runRead(door, ctx);
 			const row = BOARD_WORDS.find((entry) => entry.word === word);
 			if (row === undefined) {
-				if (word === "") return openPage(door, ctx, "board");
 				const text = `board: "${word}" is not a word this command knows — try ${wordHelp()}`;
 				return say(ctx, { text, tone: "warning" });
 			}
@@ -391,8 +421,8 @@ export function registerCommands(
  * The page is a view. Opening it claims nothing, renames nothing and seats nobody: the seat is a record
  * `/lead` writes, so a session that opens the board stays exactly the session it was.
  */
-async function openPage(door: Door, ctx: ExtensionCommandContext, view: "board" | "team"): Promise<void> {
-	const started = await door.page.start(ctx, view);
+async function openPage(door: Door, ctx: ExtensionCommandContext): Promise<void> {
+	const started = await door.page.start(ctx);
 	// A failed start has already said why.
 	if (started.kind === "failed") return;
 	// The address is on the line because the browser is not the only way in: a machine with no default
@@ -410,16 +440,16 @@ async function openPage(door: Door, ctx: ExtensionCommandContext, view: "board" 
 }
 
 /**
- * What `/board stop` says after it went to drop a note nobody answers.
+ * What `/board close` says after it went to drop a note nobody answers.
  *
  * Only a page the probe found is called "answering": the other two answers are this session
  * watching nothing now, and a note it could not clear is one that is not there — the sentence
  * a stale note survived was the one that named a page this call had just proved dead.
  */
 function dropLine(dropped: StaleDrop, status: BoardPageStatus): string {
-	if (dropped === "live") return `board: nothing to stop here — a page is answering on :${status.port}`;
+	if (dropped === "live") return `board: nothing to close here — a page is answering on :${status.port}`;
 	if (dropped === "dropped") return `board: dropped the page's note for :${status.port} — it answered nobody`;
-	return `board: nothing to stop here — the page's note for :${status.port} is already gone`;
+	return `board: nothing to close here — the page's note for :${status.port} is already gone`;
 }
 
 /**
