@@ -71,7 +71,6 @@ const LONG_SUITES: Record<string, NamedSuite> = {
 	"extensions/board/view/behaviour.test.ts": { lines: 695, setups: 1 },
 	"extensions/board/view/pages.test.ts": { lines: 610, setups: 3 },
 	"extensions/bytefly/block/block.test.ts": { lines: 561, setups: 8 },
-	"extensions/bytefly/chrome.test.ts": { lines: 1185, setups: 16 },
 	"extensions/bytefly/doctor/doctor.test.ts": { lines: 511, setups: 12 },
 	"extensions/bytefly/notify/notify.test.ts": { lines: 424, setups: 10 },
 	"extensions/bytefly/panel/model.test.ts": { lines: 427, setups: 2 },
