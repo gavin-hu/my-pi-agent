@@ -41,8 +41,17 @@ const sessions = (now: number): RosterSession[] => [
 	{ id: "s-peer", label: "billing-peer", mode: "tui", lastSeen: now - 20_000, mail: 0 },
 	// A heartbeat older than the bus's ten-minute window: the quiet branch, whose age is a minute count.
 	{ id: "s-quiet", label: "billing-quiet", mode: "tui", lastSeen: now - 20 * 60_000, mail: 0 },
-	// The executing card's owner, inside a turn: the one row whose pill has an age to print.
-	{ id: "s-core", label: "billing-core", mode: "tui", lastSeen: now - 5_000, mail: 0, turnAt: now - TURN_MS },
+	// The executing card's owner, inside a turn: the one row whose pill has an age to print — and the
+	// one row whose asks have sat past the bound, which the column draws as its own chip.
+	{
+		id: "s-core",
+		label: "billing-core",
+		mode: "tui",
+		lastSeen: now - 5_000,
+		mail: 0,
+		turnAt: now - TURN_MS,
+		overdue: { count: 2, age: "2h" },
+	},
 	// A record written before the bus carried a turn's clock: the word alone, and no age invented.
 	{ id: "s-lead", label: "billing-lead", mode: "tui", lastSeen: now, mail: 0 },
 ];
@@ -112,6 +121,25 @@ describe.skipIf(CHROME === undefined)("a session's activity word", () => {
 		expect(quiet?.text).toMatch(/^quiet \d+[a-z]+$/);
 		expect(quiet?.title).toBe(quiet?.text);
 		expect(quiet?.label).toBe(quiet?.text);
+	});
+
+	test("draws how far behind a session is, in one chip whose title names the age", async () => {
+		const page = await board.reuse();
+		await page.click("#tab-team");
+		await page.waitForSelector("#board-team .board-agent", { timeout: PAINT_MS });
+		await drawn(page);
+		// The word is the terminal's own, so a reader comparing the two surfaces sees one fact; the
+		// count is what the column is scanned for and the age — no room in a chip row that already
+		// carries a state pill — is the title.
+		const chip = '#board-team .board-agent:has(.board-agent__name:text-is("billing-core")) .board-agent__mail';
+		expect(await page.textContent(chip)).toBe("2 overdue");
+		expect(await page.getAttribute(chip, "title")).toBe("2 asks past the bound \u00b7 oldest 2h");
+		// The sessions that named no asks carry no chip, rather than one reading zero.
+		const peers = await page.$$eval(
+			'#board-team .board-agent:not(:has(.board-agent__name:text-is("billing-core"))) .board-agent__mail',
+			(nodes) => Array.from(nodes as ArrayLike<{ textContent: string | null }>).map((node) => node.textContent),
+		);
+		expect(peers).toEqual([]);
 	});
 
 	test("does not repaint the Agents column when a finished card leaves the board", async () => {
