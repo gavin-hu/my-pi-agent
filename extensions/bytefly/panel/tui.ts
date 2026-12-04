@@ -1,24 +1,22 @@
 /**
  * The control center: three sections around one frame.
  *
- * Extensions lists every resolved extension with its enable checkbox and its
- * health, Skills the same with what its `SKILL.md` declares, and Settings the
- * curated preferences with their values. All three are drawn by one frame —
- * header, tabs, a shared body height, one focused-row block — so the screen does
- * not change shape when the section does.
+ * Extensions lists every resolved extension with its enable checkbox, Skills the
+ * same with what its `SKILL.md` declares, and Settings the curated preferences
+ * with their values. All three are drawn by one frame — header, tabs, a shared
+ * body height, one focused-row block — so the screen does not change shape when
+ * the section does.
  *
  * The component owns the section switch, the cursors, the focused row key per
  * section, the filter, the help block, the pending toggle chain and the notice.
- * It is derived: every render rebuilds from the picker runtime, the reports, the
- * skill index, or the settings surface, and keeps the focused row's key across
- * rebuilds.
+ * It is derived: every render rebuilds from the picker runtime, the skill index,
+ * or the settings surface, and keeps the focused row's key across rebuilds.
  */
 
 import type { Theme } from "@earendil-works/pi-coding-agent";
 import type { Component, TuiMouseEvent, TuiMouseEventResult } from "@earendil-works/pi-tui";
 import type { ViewportRowsSource } from "../../../lib/tui/frame.ts";
 import { ListCursor, wheelDelta } from "../../../lib/tui/cursor.ts";
-import type { ExtensionReport } from "../../../lib/host/requirements.ts";
 import type { PickerRuntime } from "../picker/runtime.ts";
 import type { ResourceKind } from "../picker/types.ts";
 import { NO_FILTER, type PanelFilter } from "./filter.ts";
@@ -60,8 +58,6 @@ const FILTER_MAX = 60;
 export interface PanelComponentOptions {
 	/** The session's picker runtime: items, scope, toggles, dirty flag. */
 	runtime: PickerRuntime;
-	/** Current reports; read on every render so a refresh is picked up. */
-	reports: () => readonly ExtensionReport[];
 	/** The Settings section's rows, values, and writes. */
 	settings: SettingsSurface;
 	/** Narrow to one extension directory, when the command named one. */
@@ -79,12 +75,6 @@ export interface PanelComponentOptions {
 	requestRender: () => void;
 	/** Read every resolved skill's metadata; called once, when Skills first needs it. */
 	skills: () => ReadonlyMap<string, SkillInfo>;
-	/** The Extensions view probes on first show (no session cache, or the command asked to refresh). */
-	needsProbe?: boolean;
-	/** Force that first probe (`/bytefly … refresh`). */
-	initialRefresh?: boolean;
-	/** Re-probe; `force` ignores the session cache. Awaited before the busy state clears. */
-	refresh: (force?: boolean) => void | Promise<void>;
 	/** Confirm and reload, so the changes on screen take effect. */
 	reload: () => void | Promise<void>;
 	onClose: () => void;
@@ -101,12 +91,8 @@ export class PanelComponent implements Component {
 		skills: undefined,
 		settings: undefined,
 	};
-	/** Row keys whose findings are expanded; Enter toggles only the focused row. */
+	/** Row keys whose details are expanded; Enter toggles only the focused row. */
 	private readonly expanded = new Set<string>();
-	/** True while a re-probe is in flight, so `r` does not stack probes. */
-	private refreshing = false;
-	/** True once the Extensions view has asked for its first probe. */
-	private probed = false;
 	/** Skill metadata, read once when the Skills section first needs it. */
 	private skillIndex: ReadonlyMap<string, SkillInfo> | undefined;
 	/** Transient feedback (a refusal or a failed write), shown in the hint row. */
@@ -171,7 +157,6 @@ export class PanelComponent implements Component {
 		return {
 			scope: this.options.runtime.scope(),
 			items: (kind) => this.options.runtime.items(kind),
-			reports: () => this.options.reports(),
 			settings: this.options.settings,
 			agentDir: this.options.agentDir,
 			filter: this.filter,
@@ -255,20 +240,11 @@ export class PanelComponent implements Component {
 	}
 
 	/**
-	 * Ask for the work the newly visible section needs. The Extensions view probes
-	 * when the session had no cache — doing it at mount would delay `/bytefly
-	 * settings`, which never reads the reports — and the Skills view reads its
-	 * metadata in the same one-shot way.
+	 * Ask for the work the newly visible section needs: the Skills view reads its
+	 * metadata once, and the Extensions view now has no probe to start.
 	 */
 	prime(): void {
-		const section = this.section;
-		if (section === "skills") {
-			this.skills();
-			return;
-		}
-		if (this.probed || this.options.needsProbe !== true || section !== "extensions") return;
-		this.probed = true;
-		void this.refresh(this.options.initialRefresh === true);
+		if (this.section === "skills") this.skills();
 	}
 
 	/**
@@ -279,21 +255,6 @@ export class PanelComponent implements Component {
 	notify(message: string): void {
 		this.notice = message;
 		this.options.requestRender();
-	}
-
-	/** Re-probe once; a second request while one is in flight is ignored. */
-	async refresh(force = false): Promise<void> {
-		if (this.refreshing) return;
-		this.refreshing = true;
-		this.options.requestRender();
-		try {
-			await this.options.refresh(force);
-		} catch (error) {
-			this.notify(`Could not refresh: ${error instanceof Error ? error.message : String(error)}`);
-		} finally {
-			this.refreshing = false;
-			this.options.requestRender();
-		}
 	}
 
 	/** Hand the reload to the command, which confirms before it takes the session. */
@@ -470,9 +431,6 @@ export class PanelComponent implements Component {
 			case "detail":
 				this.toggleDetail();
 				return;
-			case "refresh":
-				void this.refresh(true);
-				return;
 			case "inherit":
 				// Only Project scope can hold an override, so the key does nothing
 				// elsewhere and the hint row does not offer it there.
@@ -562,7 +520,6 @@ export class PanelComponent implements Component {
 				notice: this.notice,
 				state: {
 					expanded,
-					refreshing: this.refreshing,
 					// An override is what the key drops, so a Project scope alone does not offer it:
 					// every inherited row sits in that scope too.
 					projectOverride: scope === "project" && row?.item?.metadata.scope === "project",

@@ -1,9 +1,8 @@
 /**
  * Resolving how to launch a nested `pi` process, or a script packaged with this one.
  *
- * `subagent` uses this to run its children, and `doctor` probes it to report
- * whether delegation can work at all. It lives in `lib/` rather than in
- * `subagent` so both read one rule instead of two that drift.
+ * `subagent` uses this to run its children. It lives in `lib/` rather than in
+ * `subagent` so the interpreter rule has one owner.
  *
  * The rule mirrors the bundled example: prefer reusing the current interpreter
  * plus Pi's own entry script, so a subagent runs the same build that dispatched

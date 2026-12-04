@@ -78,9 +78,6 @@ describe("reading a key", () => {
 	});
 
 	test("offers a section's own keys only there", () => {
-		expect(keyFor("r", "extensions")).toBe("refresh");
-		expect(keyFor("r", "settings")).toBeUndefined();
-		expect(keyFor("r", "skills")).toBeUndefined();
 		expect(keyFor("u", "settings")).toBe("reset");
 		expect(keyFor("J", "settings")).toBe("json");
 		expect(keyFor("u", "extensions")).toBeUndefined();
@@ -100,7 +97,7 @@ describe("reading a key", () => {
 });
 
 describe("the hint row", () => {
-	const idle = { expanded: false, refreshing: false, projectOverride: false, dirty: false, help: false };
+	const idle = { expanded: false, projectOverride: false, dirty: false, help: false };
 	const text = (section: PanelSection, state: Partial<typeof idle> = {}): string =>
 		hintsFor(section, { ...idle, ...state })
 			.map((hint) => (typeof hint === "string" ? hint : hint.text))
@@ -127,8 +124,6 @@ describe("the hint row", () => {
 		expect(text("extensions", { projectOverride: true })).toContain("x inherit");
 		expect(text("extensions")).not.toContain("R reload");
 		expect(text("extensions", { dirty: true })).toContain("R reload");
-		expect(text("extensions")).toContain("r refresh");
-		expect(text("extensions", { refreshing: true })).toContain("refreshing…");
-		expect(text("skills")).not.toContain("r refresh");
+		expect(text("extensions")).not.toContain("r refresh");
 	});
 });

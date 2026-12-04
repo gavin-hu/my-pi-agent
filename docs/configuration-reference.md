@@ -13,7 +13,6 @@ resolves, and how to change one, is in [Configuration](./configuration.md).
 - [`serve` — the session's page server](#serve--the-sessions-page-server)
 - [`price` — cost calculation](#price--cost-calculation)
 - [`notify` — OS notifications](#notify--os-notifications)
-- [`doctor` — diagnostics](#doctor--diagnostics)
 - [`chrome` — transcript chrome](#chrome--transcript-chrome)
 - [`file-read` — document and spreadsheet extraction](#file-read--document-and-spreadsheet-extraction)
 - [`file-browse` — the local file server](#file-browse--the-local-file-server)
@@ -44,7 +43,7 @@ The sections, by what they are for:
 | Plan and delegate | [`board`](#board--the-shared-feature-board), [`todo`](#todo--the-todo-widget), [`job`](#job--background-jobs), [`watch`](#watch--file-and-command-watchers), [`subagent`](#subagent--delegated-runs) |
 | Keep your work safe | [`worktree`](#worktree--isolated-worktrees), [`rewind`](#rewind--snapshots), [`memory`](#memory--durable-notes) |
 | Reach the world | [`web-access`](#web-access--search-and-fetch), [`serve`](#serve--the-sessions-page-server), [`file-browse`](#file-browse--the-local-file-server), [`code-review`](#code-review--what-a-review-compares), [`file-read`](#file-read--document-and-spreadsheet-extraction), [`wechat`](#wechat--the-wechat-bridge) |
-| Chrome and upkeep | [`price`](#price--cost-calculation), [`notify`](#notify--os-notifications), [`doctor`](#doctor--diagnostics), [`chrome`](#chrome--transcript-chrome) |
+| Chrome and upkeep | [`price`](#price--cost-calculation), [`notify`](#notify--os-notifications), [`chrome`](#chrome--transcript-chrome) |
 
 Every table is checked against the defaults its loader exports by
 `test/config-docs.test.ts`, so a renamed key or a changed default fails the
@@ -60,7 +59,7 @@ repository root rather than the active working directory.
 |---|---|---|
 | [`board`](extensions/board.md) | `board` | WIP limits for `plan` and `execute`. |
 | [`board`](extensions/board.md) | `team` | The team a project names: the names a bare join draws from. |
-| [`bytefly`](extensions/bytefly.md) | `price`, `notify`, `doctor`, `chrome` | Cost rates/currency/peak schedule, OS notifications, diagnostics settings, and the transcript rail glyph. |
+| [`bytefly`](extensions/bytefly.md) | `price`, `notify`, `chrome` | Cost rates/currency/peak schedule, OS notifications, and the transcript rail glyph. |
 | [`serve`](extensions/serve.md) | `serve` | The port every page of a session shares. |
 | [`file-read`](extensions/file-read.md) | `file-read` | Read limits, enabled formats. |
 | [`file-browse`](extensions/file-browse.md) | `file-browse` | Page limits. |
@@ -164,19 +163,8 @@ triggers. `method` and `title` are `bytefly.json` edits.
 | `title` | string | `"Pi"` | Up to 40 characters | Notification title. |
 
 An explicit `method` this host cannot deliver — a platform notifier on another
-platform, or an OSC method with no terminal — is reported by `doctor` as a
-`degraded` finding and is still dropped at send time; `auto` never is, because
-it picks from the environment.
-
-## `doctor` — diagnostics
-
-Read at `session_start`; `/bytefly settings` edits `proactive`.
-
-| Key | Type | Default | Values | What it does |
-|---|---|---|---|---|
-| `proactive` | boolean | `true` | | Probe enabled extensions at session start and post a notice for a missing requirement. |
-| `timeoutMs` | integer | `2000` | `100`–`30000` | Per-probe timeout for one spawned command. |
-| `skip` | string[] | `[]` | | Extension names left out of every report. |
+platform, or an OSC method with no terminal — is dropped at send time; `auto`
+never is, because it picks from the environment.
 
 ## `chrome` — transcript chrome
 
@@ -422,4 +410,4 @@ is a `bytefly.json` edit.
 | `guard.blockGitRedirects` | boolean | `true` | | Block git commands aimed at the main checkout. |
 | `guard.blockSymlinkEscapes` | boolean | `true` | | Block writes whose real path leaves the worktree through a symlink. |
 | `guard.blockUnparsableCommands` | boolean | `false` | | Block shell commands whose git behaviour cannot be verified. |
-| `guard.blockPowershell` | boolean | `true` | | Refuse the `powershell` tool while isolated; it is not re-rooted or guarded, so its relative paths would resolve at the main checkout. `false` allows it and is reported as a gap by `/worktree` and as `degraded` by `doctor`. |
+| `guard.blockPowershell` | boolean | `true` | | Refuse the `powershell` tool while isolated; it is not re-rooted or guarded, so its relative paths would resolve at the main checkout. `false` allows it and is reported as a gap by `/worktree`. |

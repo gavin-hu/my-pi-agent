@@ -1,20 +1,19 @@
 /**
- * bytefly — the package's terminal chrome and diagnostics, composed from twelve
+ * bytefly — the package's terminal chrome, composed from eleven
  * feature folders: `header/` (the themed startup mark and version), `footer/`
  * (the two-line, width-adaptive status bar with its price calculation),
  * `message/` (the user-message nameplate), `notice/` (the shared transcript
  * notice renderer), `block/` (the unified tool-block frame), `separator/` (the
  * transcript turn rule), `working/` (the live run line on the composer's top
- * border), `panel/` (the unified `/bytefly` screen and its
- * `doctor` report), `doctor/` (the `run_doctor` tool and its session-scoped
- * probe runtime), `notify/` (OS notifications for unattended runs), `mode/`
+ * border), `panel/` (the unified `/bytefly` screen), `notify/` (OS
+ * notifications for unattended runs), `mode/`
  * (the editor's Shift+Tab plan-mode toggle and its border), and `update/` (Pi's
  * package list, the host suppression, and the header marker).
  *
  * The header, footer, turn rule, and working line are installed
  * only in interactive (`tui`) sessions, and are always on; the user-message
  * marker, notice, and tool blocks register at load and take effect wherever a
- * transcript renders. `pi config` turns bytefly's chrome off. The panel and doctor work
+ * transcript renders. `pi config` turns bytefly's chrome off. The panel works
  * in every mode, and notify works wherever the environment can deliver it. The
  * footer is priced from DeepSeek's published rates by default and from
  * `bytefly.json` otherwise, the same file whose `notify` section configures
@@ -27,7 +26,6 @@ import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-a
 import { isExtensionEnabled } from "../../lib/host/env.ts";
 import { registerToolBlocks } from "./block/register.ts";
 import { registerChrome } from "./chrome.ts";
-import { type DoctorDeps, registerDoctor } from "./doctor/register.ts";
 import { registerFooter } from "./footer/register.ts";
 import { registerHeader } from "./header/register.ts";
 import { registerUserMessage } from "./message/register.ts";
@@ -45,8 +43,6 @@ import { registerWorkingTimer } from "./working/register.ts";
 export interface ByteflyDeps {
 	/** Seams for the picker side of the unified panel. */
 	extensions?: Pick<PanelCommandDeps, "discover">;
-	/** Seams for the doctor surface. */
-	doctor?: DoctorDeps;
 	/** Seams for the notify capability. */
 	notify?: NotifyDeps;
 	/** Seams for the package-update surface. */
@@ -81,14 +77,13 @@ export default function bytefly(pi: ExtensionAPI, deps: ByteflyDeps = {}): void 
 	registerToolBlocks(pi, pad, rail);
 	registerTurnSeparator(pi, pad);
 	registerWorkingTimer(pi);
-	const doctor = registerDoctor(pi, deps.doctor);
 	// The returned handle is what `/bytefly update` re-runs, so the update surface is
 	// registered before the panel that offers the command.
 	const update = registerUpdate(pi, updates, { ...deps.update, onUpdate: () => header.refresh() });
 	// Pi's own release notice is the second source of a header marker, so it shares
 	// the one repaint hook rather than installing a header of its own.
 	registerPiRelease(pi, piUpdates, { ...deps.release, onUpdate: () => header.refresh() });
-	registerPanel(pi, { doctor, update, discover: deps.extensions?.discover });
+	registerPanel(pi, { update, discover: deps.extensions?.discover });
 
 	// Shift+Tab is a chord Pi reserves for the thinking cycle, so the mode key is
 	// an editor rather than a shortcut. It loads on the first TUI session and only

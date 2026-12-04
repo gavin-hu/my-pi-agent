@@ -9,8 +9,8 @@
  *     (`todo`, `goal`, `job`, `subagent`, `board`, `plan`, `session`, `team`,
  *     `watch`) — and a domain whose name is two words keeps them
  *     (`code_review`), because the lifecycle is the artifact, not one verb's turn;
- *   - a tool that does one thing is verb-first (`send_wechat`, `run_doctor`,
- *     `open_path`, `read_doc`), with `web_search` and `web_fetch` keeping the
+ *   - a tool that does one thing is verb-first (`send_wechat`, `open_path`,
+ *     `read_doc`), with `web_search` and `web_fetch` keeping the
  *     spelling Claude Code gave them.
  *
  * Built-in overrides (`read`/`write`/`edit`/`bash`/`grep`/`find`/`ls`) are
@@ -70,7 +70,6 @@ const TOOL_SHAPED = /^[a-z][a-z0-9_]*$/;
  * about what the front door may say there.
  */
 const NOT_TOOLS: ReadonlyMap<string, string> = new Map([
-	["doctor", "the `/bytefly doctor` subcommand, named in the `/bytefly` row"],
 	["settings", "the `/bytefly settings` subcommand, named in the `/bytefly` row"],
 	["skills", "the `/bytefly skills` subcommand, named in the `/bytefly` row"],
 	["update", "the `/bytefly update` subcommand, named in the `/bytefly` row"],
@@ -128,7 +127,6 @@ describe("extension tool naming", () => {
 			"plan",
 			"question",
 			"read_doc",
-			"run_doctor",
 			"send_wechat",
 			"session",
 			"subagent",

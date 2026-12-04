@@ -144,7 +144,7 @@ describe("the agent contract", () => {
 	 * replaces one, and a trim lowers this number in the same commit, so the comment cannot
 	 * go stale while the gate keeps headroom.
 	 */
-	const CEILING = 970;
+	const CEILING = 967;
 
 	const source = readFileSync(join(repo, "AGENTS.md"), "utf-8");
 

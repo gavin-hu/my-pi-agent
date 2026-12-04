@@ -17,12 +17,6 @@ import { sanitizeLine } from "../../../../lib/core/text.ts";
 import { BODY_INDENT, clip, clipLine } from "../../../../lib/tui/fit.ts";
 import { keyValueRow } from "../../../../lib/tui/rows.ts";
 import { paint, type TuiRole } from "../../../../lib/tui/tokens.ts";
-import {
-	doctorDetailLines as reportDetailLines,
-	reportSummary,
-	reportSeverity,
-	severityRole,
-} from "../../doctor/format.ts";
 import { rowBadge } from "../format.ts";
 import type { SettingView } from "../settings.ts";
 import { configPath } from "../settings-runtime.ts";
@@ -120,7 +114,7 @@ function description(theme: Theme, width: number, label: string, text: string, r
 	return lines;
 }
 
-/** The focused resource's name and verdict, then its facts and findings. */
+/** The focused resource's name and verdict, then its facts. */
 function resourceRows(input: SideInput): string[] {
 	const { theme, width, row, groupLabel } = input;
 	const lines: string[] = [];
@@ -133,42 +127,23 @@ function resourceRows(input: SideInput): string[] {
 		lines.push(clip(`${INDENT}${head}${verdict}`, width));
 	}
 
-	// A skill carries what its own file declares; an extension carries the doctor's
-	// findings. Neither invents the other's facts.
-	const path = row.item?.path ?? row.report?.extension;
-	const report = row.report;
-	const findings =
-		report === undefined ? [] : reportDetailLines(report, theme, width, compact ? 20 : 40, input.expanded);
+	// A skill carries what its own file declares; an extension carries its path and
+	// its enablement. Neither invents the other's facts.
+	const path = row.item.path;
+	if (compact) return [...lines, pathFact(theme, width, "Path", path), ...savedLine(theme, width, input.dirty)];
 
-	// Findings first: in the narrow layout they are the reason the block exists, and
-	// the row above already says the name. `Path` is the fallback — what a row with
-	// nothing to report still cannot say.
-	if (findings.length === 0 && compact && path !== undefined) lines.push(pathFact(theme, width, "Path", path));
-	if (findings.length > 0) {
-		if (!compact) lines.push(blockRule(theme, width, "findings"));
-		lines.push(...findings);
-	}
-	if (compact) return [...lines, ...savedLine(theme, width, input.dirty)];
-
-	if (path !== undefined) lines.push(pathFact(theme, width, "Path", path));
+	lines.push(pathFact(theme, width, "Path", path));
 	if (groupLabel !== undefined) lines.push(fact(theme, width, "Source", groupLabel, "meta"));
-	if (row.item !== undefined) {
-		lines.push(fact(theme, width, "State", row.item.enabled ? "enabled" : "off", "meta"));
-	}
+	lines.push(fact(theme, width, "State", row.item.enabled ? "enabled" : "off", "meta"));
 
-	// A skill carries what its own file declares; an extension carries the doctor's
-	// findings. Neither invents the other's facts.
 	const skill = row.skill;
-	if (skill !== undefined && !compact) {
+	if (skill !== undefined) {
 		if (skill.name !== undefined) lines.push(fact(theme, width, "Call", `/skill:${skill.name}`, "meta"));
 		if (skill.modelHidden) lines.push(fact(theme, width, "Model", "hidden from the model", "warn"));
 		if (skill.problem !== undefined) lines.push(fact(theme, width, "Problem", skill.problem, "warn"));
 		if (skill.description !== "") {
 			lines.push(...description(theme, width, "About", skill.description, input.expanded ? 6 : 2));
 		}
-	}
-	if (report !== undefined) {
-		lines.push(fact(theme, width, "Health", reportSummary(report), severityRole(reportSeverity(report))));
 	}
 	lines.push(...savedLine(theme, width, input.dirty));
 	return lines;

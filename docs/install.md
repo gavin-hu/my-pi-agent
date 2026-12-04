@@ -16,8 +16,7 @@ Everything else is optional and degrades on its own: `web-access` fetches withou
 a key, `file-browse` and `board` need only a loopback socket, `wechat` installs
 nothing extra (its `/wechat login` scans a QR code, which needs the interactive
 terminal UI), and `notify` falls back to no notification when the OS has no
-channel. `/bytefly doctor` lists what each enabled extension needs and what is
-missing.
+channel.
 
 ## Install
 
@@ -50,10 +49,6 @@ The control center opens on its Extensions section: every loaded extension by
 name, with a checkbox and, at most, one verdict word. `Space` toggles one,
 `/` filters the rows, `!` keeps only what needs attention, and `?` lists every
 key.
-
-`/bytefly doctor` prints the same report `run_doctor` gives the model: for each
-enabled extension, what it needs at runtime and what is missing, with the install
-command or fix beside a missing piece.
 
 ## Upgrade
 

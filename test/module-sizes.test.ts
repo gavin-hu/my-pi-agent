@@ -29,11 +29,6 @@ const LONG_MODULES: Record<string, { lines: number; why: string }> = {
 		lines: 955,
 		why: "one tokenizer per language over a shared escape-first scan",
 	},
-	// 803 -> 811 with #1190: the formatter's wrap of #1182's two rows, and no new code.
-	"lib/host/requirements.ts": {
-		lines: 811,
-		why: "one prerequisite table plus the pure probe over its injected seams",
-	},
 	// 804 -> 803 with #1144: the `git` extension's row is one new line, and the docblock it shares
 	// with #1178's trim paid the other.
 	"extensions/plan/feedback.ts": {
@@ -50,7 +45,7 @@ const LONG_MODULES: Record<string, { lines: number; why: string }> = {
  * or leaves the ledger: naming one is the alternative to splitting it, so its height
  * arrives with the entry rather than out of another module's slack.
  */
-const LONG_MODULE_TOTAL = 2382;
+const LONG_MODULE_TOTAL = 1571;
 
 /** One scanned module: its repository path, and its height. */
 interface ModuleSize {
@@ -156,9 +151,6 @@ const MAX_DIR_MODULES = 25;
  */
 const FAN_OUT: Record<string, number> = {
 	"extensions/plan": 66,
-	// 26 is the whole bar's point: one module over asks for a row, and the row is a debt this card
-	// records rather than a claim that 26 is right. `#1255`'s `kernel/` split is where it falls.
-	"lib/host": 26,
 	"lib/workflow": 53,
 };
 

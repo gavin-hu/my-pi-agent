@@ -198,11 +198,11 @@ describe("PanelComponent settings review", () => {
 
 		const project = component.render(80).join("\n");
 		expect(project).toContain("showing");
-		expect(project).toContain("of 16");
+		expect(project).toContain("of 15");
 
 		component.handleInput("s");
 		// Every scope lists the catalogue, so the count is the same on both layers.
-		expect(component.render(80).join("\n")).toContain("of 16");
+		expect(component.render(80).join("\n")).toContain("of 15");
 	});
 
 	test("ignores a click below the last body row", () => {
@@ -231,16 +231,16 @@ describe("PanelComponent settings review", () => {
 	});
 
 	test("counts the JSON lines it hides", () => {
-		const doctor = Object.fromEntries(Array.from({ length: 10 }, (_, index) => [`key${index}`, `value ${index}`]));
+		const job = Object.fromEntries(Array.from({ length: 10 }, (_, index) => [`key${index}`, `value ${index}`]));
 		const { component } = buildPanel({
 			items: [],
 			section: "settings",
 			rows: 15,
 			scope: "global",
-			globalDoc: { doctor },
+			globalDoc: { job },
 		});
 
-		focusPanel(component, "Health check at startup");
+		focusPanel(component, "Resume after a job");
 		component.handleInput("J");
 
 		expect(component.render(120).join("\n")).toContain("… 11 more lines");
@@ -318,14 +318,14 @@ describe("PanelComponent settings frame", () => {
 	});
 
 	test("scrolls the list on a 24-row terminal, saying how much it shows", () => {
-		// Sixteen rows, five headings, and the Project note are taller than a 24-row
+		// Fifteen rows, five headings, and the Project note are taller than a 24-row
 		// terminal, which is the trade the catalogue's cap states: the screen keeps its
 		// frame and scrolls the list.
 		const { component } = buildPanel({ items: [], section: "settings", rows: 24 });
 		const lines = component.render(96);
 
 		expect(lines.length).toBeLessThanOrEqual(24);
-		expect(lines.join("\n")).toContain("showing 1–11 of 16");
+		expect(lines.join("\n")).toContain("showing 1–11 of 15");
 	});
 
 	test("fits the whole catalogue on a terminal tall enough for it", () => {

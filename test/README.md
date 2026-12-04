@@ -62,7 +62,7 @@ story: the same edit is 0.8 s or 77 s depending on how many suites import the fi
 is reached by 298 of the 407 suites, 265 of them through `sanitizeLine` alone — and that is the
 design rather than a misplacement, because every surface sanitizes at its own text boundary: the
 heaviest call sites are each surface's own formatter (`session-bus/format.ts` 30,
-`subagent/render.ts` 19, `bytefly/doctor/format.ts` 15), and 281 of those suites reach the
+`subagent/render.ts` 19), and 281 of those suites reach the
 sanitizer only through the code under test. So a hub change is expensive by nature, and the two things that look
 like fixes are not: splitting the file by concept leaves the worst module at 282 of 407 (measured),
 and a content cache cannot help when every importer's input genuinely changed. The one outlet is

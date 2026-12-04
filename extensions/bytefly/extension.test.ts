@@ -29,10 +29,9 @@ describe("bytefly extension registration", () => {
 		bootBytefly(pi);
 		expect(commands.has("bytefly")).toBe(true);
 		expect(commands.has("extensions")).toBe(false);
-		expect(commands.has("doctor")).toBe(false);
 	});
 
-	test("completes extension names, not the retired chrome toggles", () => {
+	test("completes the section words, not the retired chrome toggles", () => {
 		const { pi, commands } = makeByteflyPi();
 		bootBytefly(pi);
 		const labels = commands
@@ -40,18 +39,10 @@ describe("bytefly extension registration", () => {
 			.getArgumentCompletions("")
 			.map((item: AutocompleteItem) => item.label);
 
-		expect(labels).toContain("refresh");
+		expect(labels).toContain("settings");
 		expect(labels).not.toContain("header");
 		expect(labels).not.toContain("footer");
 		expect(labels).not.toContain("status");
-	});
-
-	test("registers the doctor surface's read-only tool", () => {
-		const { pi, tools, commands } = makeByteflyPi();
-		bootBytefly(pi);
-		const tool = tools.get("run_doctor");
-		expect(tool?.annotations.readOnlyHint).toBe(true);
-		expect(commands.has("doctor")).toBe(false);
 	});
 
 	test("registers the notify capability's hooks", () => {

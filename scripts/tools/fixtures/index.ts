@@ -10,7 +10,6 @@
 import { BOARD_FIXTURES } from "./board.ts";
 import { BUILTIN_FIXTURES } from "./builtin.ts";
 import { DELEGATION_FIXTURES } from "./delegation.ts";
-import { DOCTOR_FIXTURES } from "./doctor.ts";
 import { INTERACTION_FIXTURES } from "./interaction.ts";
 import { JOB_FIXTURES } from "./jobs.ts";
 import { PLAN_FIXTURES } from "./plan.ts";
@@ -35,7 +34,6 @@ export const FIXTURES: ToolFixture[] = [
 	...DELEGATION_FIXTURES,
 	...WEB_FIXTURES,
 	...REVIEW_FIXTURES,
-	...DOCTOR_FIXTURES,
 	...INTERACTION_FIXTURES,
 	...PLAN_FIXTURES,
 	...WORKTREE_FIXTURES,

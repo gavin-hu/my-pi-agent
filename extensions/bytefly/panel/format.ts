@@ -4,9 +4,8 @@
  * Every mode other than `tui` gets the same facts the screen shows, as plain
  * text: a headline with the scope and the counts, then the picker's grouped
  * listing with a verdict suffix on each row. The Settings listing uses the same
- * headline and groups with `Label: Value` rows. A single named extension prints
- * its full findings instead. Nothing here touches the host, and every string
- * from a probe or a settings file is sanitized before it is printed.
+ * headline and groups with `Label: Value` rows. Nothing here touches the host, and
+ * every string read from a settings file is sanitized before it is printed.
  *
  * A row has two enablement axes: the picker's settings (`◼`/`◻`) and this
  * session's environment, which its disable list can switch off. `rowBadge` is the
@@ -17,7 +16,6 @@
 import { sanitizeLine } from "../../../lib/core/text.ts";
 import { GLYPHS } from "../../../lib/tui/glyphs.ts";
 import type { TuiRole } from "../../../lib/tui/tokens.ts";
-import { reportSeverity, reportSummary, severityGlyphChar, severityRole } from "../doctor/format.ts";
 import type { SettingView } from "./settings.ts";
 import type { PanelModel, PanelRow, PanelSection } from "./types.ts";
 
@@ -30,13 +28,11 @@ export interface SummarySegment {
 	color: TuiRole;
 }
 
-/** Row and problem counts over a model. */
+/** Row counts over a model. */
 interface PanelCounts {
 	rows: number;
 	/** Rows switched off in settings (the picker's checkbox), not the env flag. */
 	off: number;
-	missing: number;
-	degraded: number;
 }
 
 /** How one row is counted in the headline, singular, plural, and abbreviated. */
@@ -70,27 +66,14 @@ export interface SummaryOptions extends PanelTextOptions {
 }
 
 /**
- * Count the rows and their problems, once per unique report. An extension that
- * is off in settings will not load, so its prerequisites are not counted as
- * problems — the row was already counted as `off`.
+ * Count the rows and how many are switched off. An extension that is off in
+ * settings will not load, so it is a count of its own; nothing else is tallied
+ * now that the doctor's reports are gone.
  */
 export function panelCounts(model: PanelModel): PanelCounts {
 	let off = 0;
-	let missing = 0;
-	let degraded = 0;
-	const seen = new Set<string>();
-	for (const row of model.rows) {
-		if (row.item && !row.item.enabled) {
-			off += 1;
-			continue;
-		}
-		const report = row.report;
-		if (!report || seen.has(report.extension)) continue;
-		seen.add(report.extension);
-		missing += report.findings.filter((finding) => finding.severity === "missing").length;
-		degraded += report.findings.filter((finding) => finding.severity === "degraded").length;
-	}
-	return { rows: model.rows.length, off, missing, degraded };
+	for (const row of model.rows) if (!row.item.enabled) off += 1;
+	return { rows: model.rows.length, off };
 }
 
 /**
@@ -107,12 +90,6 @@ export function summarySegments(model: PanelModel, scope: PanelScope, options: S
 		const noun = options.compact ? forms.compact : counts.rows === 1 ? forms.one : forms.many;
 		segments.push({ text: `${counts.rows} ${noun}`, color: "meta" });
 		if (counts.off > 0) segments.push({ text: `${counts.off} off`, color: "meta" });
-	}
-	const problems: string[] = [];
-	if (counts.missing > 0) problems.push(`${counts.missing} missing`);
-	if (counts.degraded > 0) problems.push(`${counts.degraded} degraded`);
-	if (problems.length > 0) {
-		segments.push({ text: problems.join(", "), color: counts.missing > 0 ? "bad" : "warn" });
 	}
 	return segments;
 }
@@ -133,15 +110,13 @@ export function sectionLabel(section: PanelSection): string {
 }
 
 /**
- * The header's attention line: the worst thing the screen knows, then how many
+ * The header's attention line: how many rows are switched off, then how many
  * changes a reload would apply. `all clear` is said out loud rather than left
  * blank, so the header never reads as "nothing loaded".
  */
 export function attentionSegments(counts: PanelCounts, dirty: boolean): SummarySegment[] {
 	const segments: SummarySegment[] = [];
-	if (counts.missing > 0) segments.push({ text: `${counts.missing} missing`, color: "bad" });
-	else if (counts.degraded > 0) segments.push({ text: `${counts.degraded} degraded`, color: "warn" });
-	else if (counts.off > 0) segments.push({ text: `${counts.off} off`, color: "faint" });
+	if (counts.off > 0) segments.push({ text: `${counts.off} off`, color: "faint" });
 	else segments.push({ text: "all clear", color: "ok" });
 	if (dirty) segments.push({ text: "unsaved changes", color: "warn" });
 	return segments;
@@ -182,38 +157,26 @@ interface RowBadge {
 
 /**
  * The row's badge. Settings is the enablement axis the checkbox already shows,
- * so an off row gets one verdict (`off`) instead of a health word that
- * contradicts it. The environment switch is a different axis, so it is named
- * rather than sharing the word: `env disabled`. A skill has no probed report, so
- * its own file supplies the verdict: `not loaded` when Pi refused it, `hidden`
- * when it is reachable only through `/skill:<name>`. The glyph marks what needs
- * attention — a warning, a miss, a disable — so a row with nothing to report
- * carries no glyph at all, and the column reads as one shape instead of a
- * checkmark that comes and goes.
+ * so an off row gets one verdict (`off`) and no health word. A skill's own file
+ * supplies its verdict: `not loaded` when Pi refused it, `hidden` when it is
+ * reachable only through `/skill:<name>`. The glyph marks what needs attention —
+ * a warning, a disable — so a row with nothing to report carries no glyph at all,
+ * and the column reads as one shape instead of a checkmark that comes and goes.
  */
 export function rowBadge(row: PanelRow): RowBadge {
-	if (row.item && !row.item.enabled) return { glyph: GLYPHS.disabled, role: "faint", text: "off" };
-	// A skill's verdict comes from its own file, not from a probed report: a file
-	// Pi refused is a warning, and one hidden from the model still loads by name.
+	if (!row.item.enabled) return { glyph: GLYPHS.disabled, role: "faint", text: "off" };
+	// A skill's verdict comes from its own file: a file Pi refused is a warning,
+	// and one hidden from the model still loads by name.
 	if (row.skill?.problem !== undefined) return { glyph: GLYPHS.warn, role: "warn", text: "not loaded" };
 	if (row.skill?.modelHidden === true) return { role: "faint", text: "hidden" };
-	const report = row.report;
-	if (!report) return { role: "faint" };
-	if (!report.enabled) return { glyph: GLYPHS.disabled, role: "faint", text: "env disabled" };
-	const severity = reportSeverity(report);
-	if (severity === "ok") return { role: "faint", text: reportSummary(report) };
-	return { glyph: severityGlyphChar(severity), role: severityRole(severity), text: reportSummary(report) };
+	return { role: "faint" };
 }
 
-/** One listing row: `[x] ✓ label — summary`, with the suffix only when the row has one. */
+/** One listing row: `[x] label — summary`, with the suffix only when the row has one. */
 export function formatRow(row: PanelRow): string {
 	const badge = rowBadge(row);
 	const glyph = badge.glyph ? `${badge.glyph} ` : "";
 	const summary = badge.text ? ` — ${badge.text}` : "";
-	if (!row.item) {
-		// Reported-only: there is no enable pattern to show, so no checkbox column.
-		return `  ${glyph}${row.label}${summary}`;
-	}
 	const checkbox = row.item.enabled ? "[x]" : "[ ]";
 	return `  ${checkbox} ${glyph}${row.label}${summary}`;
 }

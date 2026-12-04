@@ -1,28 +1,15 @@
 /**
  * `/bytefly`: the one command, the subcommands it completes, and the text modes
- * it prints — doctor, the listings, and their flags.
- *
- * What the command does to the screen it opened is `probe.test.ts`.
+ * it prints — the listings and their flags.
  */
 
 import { describe, expect, test } from "bun:test";
 import { join } from "node:path";
 import { fakeCtx } from "../../../test/helpers/context.ts";
-import { fakeTheme, makeFakePi } from "../../../test/helpers/fakes.ts";
-import {
-	bootPanel,
-	commandDiscovery,
-	fakeDoctor,
-	fakeUpdate,
-	pathRow,
-	skillIndex,
-	userRow,
-} from "../../../test/helpers/fixtures/panel.ts";
+import { fakeTheme } from "../../../test/helpers/fakes.ts";
+import { bootPanel, pathRow, skillIndex, userRow } from "../../../test/helpers/fixtures/panel.ts";
 import { fakeSettings } from "../../../test/helpers/fixtures/settings.ts";
-import { makeFinding, makeReport } from "../../../test/helpers/fixtures/doctor.ts";
-import { makeDiscovery, makeItem, skillItem } from "../../../test/helpers/fixtures/picker.ts";
-import { registerPanel } from "./commands.ts";
-import type { DoctorRuntime } from "../doctor/runtime.ts";
+import { makeDiscovery, skillItem } from "../../../test/helpers/fixtures/picker.ts";
 import { SHIPPED_THEMES_DIR } from "./themes.ts";
 
 /** The host's custom-UI factory, narrowed to what these tests drive. */
@@ -42,29 +29,20 @@ describe("bytefly panel command", () => {
 		expect(commands.has("doctor")).toBe(false);
 	});
 
-	test("completes the subcommands, extension names, and refresh", () => {
+	test("completes only the first-token words", () => {
 		const { commands } = bootPanel({});
 		const labels = (prefix: string): string[] =>
 			(commands.get("bytefly").getArgumentCompletions(prefix) ?? []).map((entry: { label: string }) => entry.label);
 
-		const first = labels("");
-		expect(first).toEqual(expect.arrayContaining(["doctor", "settings", "skills", "refresh", "plan"]));
-		expect(first).not.toContain("header");
-		expect(first).not.toContain("footer");
-		expect(first).not.toContain("status");
-
-		expect(labels("do")).toEqual(["doctor"]);
-		expect(labels("file-")).toEqual(["file-browse", "file-read", "file-open"]);
-		expect(commands.get("bytefly").getArgumentCompletions("do")?.[0]?.value).toBe("doctor ");
-		expect(labels("doctor ")).toEqual(expect.arrayContaining(["plan", "refresh"]));
-		expect(labels("doctor w")).toEqual(expect.arrayContaining(["web-access", "worktree"]));
-		expect(commands.get("bytefly").getArgumentCompletions("doctor w")?.[0]?.value).toBe("doctor worktree");
-		expect(labels("plan ")).toEqual(["refresh"]);
-		expect(commands.get("bytefly").getArgumentCompletions("plan ")?.[0]?.value).toBe("plan refresh");
+		expect(labels("")).toEqual(["prices", "settings", "skills", "update", "upgrade"]);
+		expect(labels("se")).toEqual(["settings"]);
+		expect(commands.get("bytefly").getArgumentCompletions("set")?.[0]?.value).toBe("settings ");
+		expect(labels("up")).toEqual(["update", "upgrade"]);
 		expect(commands.get("bytefly").getArgumentCompletions("settings ")).toBeNull();
 		expect(commands.get("bytefly").getArgumentCompletions("skills ")).toBeNull();
-		expect(commands.get("bytefly").getArgumentCompletions("refresh ")).toBeNull();
-		expect(commands.get("bytefly").getArgumentCompletions("doctor plan extra")).toBeNull();
+		expect(commands.get("bytefly").getArgumentCompletions("update ")).toBeNull();
+		expect(commands.get("bytefly").getArgumentCompletions("plan")).toBeNull();
+		expect(commands.get("bytefly").getArgumentCompletions("plan ")).toBeNull();
 	});
 
 	test("rejects an extension name after settings before discovery", async () => {
@@ -98,7 +76,6 @@ describe("bytefly panel command", () => {
 describe("bytefly panel modes", () => {
 	test("prints the grouped listing outside TUI mode", async () => {
 		const { commands } = bootPanel({
-			reports: [makeReport("plan")],
 			discover: async () => makeDiscovery({ extensions: [userRow("one")] }).discovery,
 		});
 		const { ctx, notifications } = fakeCtx({ mode: "print", extra: { isProjectTrusted: () => true } });
@@ -109,7 +86,6 @@ describe("bytefly panel modes", () => {
 		// The row is named for the extension directory, not for its `index.ts`.
 		expect(text).toContain("[x] one");
 		expect(text).not.toContain("one/index.ts");
-		expect(text).toContain("plan");
 	});
 
 	test("prints the skills listing outside TUI mode", async () => {
@@ -136,29 +112,6 @@ describe("bytefly panel modes", () => {
 		expect(text.split("\n")[0]).toBe("bytefly: Project · 1 skill");
 		expect(text).toContain("[x] pdf-tools");
 		expect(text).not.toContain("one.ts");
-	});
-
-	test("prints the doctor report for /bytefly doctor outside TUI mode", async () => {
-		const report = makeReport("plan", [makeFinding("git", "missing", "not found on PATH", "install git")]);
-		const { commands } = bootPanel({ reports: [report] });
-		const { ctx, notifications } = fakeCtx({ mode: "print", extra: { isProjectTrusted: () => true } });
-
-		await commands.get("bytefly").handler("doctor", ctx);
-
-		const text = notifications.at(-1) ?? "";
-		expect(text).toContain("doctor:");
-		expect(text).toContain("git: not found on PATH");
-	});
-
-	test("prints one extension's findings when narrowed", async () => {
-		const report = makeReport("plan", [makeFinding("git", "missing", "not found on PATH", "install git")]);
-		const { commands } = bootPanel({ reports: [report] });
-		const { ctx, notifications } = fakeCtx({ mode: "print", extra: { isProjectTrusted: () => true } });
-
-		await commands.get("bytefly").handler("plan", ctx);
-
-		expect(notifications.at(-1)).toContain("git: not found on PATH");
-		expect(notifications.at(-1)).toContain("→ install git");
 	});
 
 	test("names the models this session could not price", async () => {
@@ -204,29 +157,6 @@ describe("bytefly panel modes", () => {
 		expect(notifications.at(-1)).toContain('no extension named "nope"');
 	});
 
-	test("accepts a report name that is absent from the current scope view", async () => {
-		const report = makeReport("plan", [makeFinding("git", "missing", "not found on PATH", "install git")]);
-		const { commands } = bootPanel({ reports: [report] });
-		const { ctx, notifications } = fakeCtx({ mode: "print", extra: { isProjectTrusted: () => true } });
-
-		await commands.get("bytefly").handler("plan", ctx);
-
-		expect(notifications.at(-1)).toContain("git: not found on PATH");
-	});
-
-	test("prints the no-report message for a named item with no report", async () => {
-		const { commands } = bootPanel({
-			discover: async () =>
-				makeDiscovery({ extensions: [makeItem({ path: "/agent/extensions/one/index.ts" })] }).discovery,
-		});
-		const { ctx, notifications } = fakeCtx({ mode: "print", extra: { isProjectTrusted: () => true } });
-
-		await commands.get("bytefly").handler("one", ctx);
-
-		expect(notifications.at(-1)).toContain("one/index.ts");
-		expect(notifications.at(-1)).toContain("— no doctor report");
-	});
-
 	test("sanitizes the name in the unknown-extension warning", async () => {
 		const { commands } = bootPanel({});
 		const { ctx, notifications } = fakeCtx({ mode: "print", extra: { isProjectTrusted: () => true } });
@@ -250,44 +180,6 @@ describe("bytefly panel modes", () => {
 		expect(notifications.at(-1)).toContain("Could not list resources: no settings");
 	});
 
-	test("reports a probe failure instead of throwing", async () => {
-		const { pi, commands } = makeFakePi();
-		const doctor: DoctorRuntime = {
-			...fakeDoctor([]),
-			probeAll: async () => {
-				throw new Error("probe exploded");
-			},
-		};
-		registerPanel(pi, {
-			doctor,
-			update: fakeUpdate(),
-			discover: async () => commandDiscovery(),
-			settings: () => fakeSettings(),
-		});
-		const { ctx, notifications } = fakeCtx({ mode: "print", extra: { isProjectTrusted: () => true } });
-
-		await commands.get("bytefly").handler("", ctx);
-
-		expect(notifications.at(-1)).toContain("Could not probe extensions: probe exploded");
-	});
-
-	test("rejects an unknown name before probing the doctor", async () => {
-		const refreshes: boolean[] = [];
-		const { pi, commands } = makeFakePi();
-		registerPanel(pi, {
-			doctor: fakeDoctor([], refreshes),
-			update: fakeUpdate(),
-			discover: async () => commandDiscovery(),
-			settings: () => fakeSettings(),
-		});
-		const { ctx, notifications } = fakeCtx({ mode: "print", extra: { isProjectTrusted: () => true } });
-
-		await commands.get("bytefly").handler("nope", ctx);
-
-		expect(notifications.at(-1)).toContain('no extension named "nope"');
-		expect(refreshes).toEqual([]);
-	});
-
 	test("prints the settings listing outside TUI mode without resolving extensions", async () => {
 		const { commands } = bootPanel({
 			discover: async () => {
@@ -298,7 +190,7 @@ describe("bytefly panel modes", () => {
 
 		await commands.get("bytefly").handler("settings", ctx);
 
-		expect(notifications.at(-1)).toContain("bytefly: Settings · Project · 16 settings");
+		expect(notifications.at(-1)).toContain("bytefly: Settings · Project · 15 settings");
 		expect(notifications.at(-1)).toContain("Startup screen: Off");
 		expect(notifications.at(-1)).toContain("Currency: CNY (¥)");
 		expect(notifications.at(-1)).toContain("Theme: system");
@@ -338,7 +230,7 @@ describe("bytefly panel modes", () => {
 
 		await commands.get("bytefly").handler("settings", ctx);
 
-		expect(rendered).toContain("Settings 16");
+		expect(rendered).toContain("Settings 15");
 		expect(rendered).toContain("Startup screen");
 	});
 

@@ -27,10 +27,6 @@ import {
 } from "../lib/board/settings.ts";
 import { withLeaf } from "./helpers/config.ts";
 import { DEFAULT_CHROME_CONFIG, normalizeChromeConfig } from "../extensions/bytefly/chrome.ts";
-import {
-	DEFAULT_CONFIG as DEFAULT_DOCTOR_CONFIG,
-	normalizeConfig as normalizeDoctorConfig,
-} from "../extensions/bytefly/doctor/config.ts";
 import { DEFAULT_BYTEFLY_CONFIG, normalizeByteflyConfig } from "../extensions/bytefly/footer/price/config.ts";
 import { DEFAULT_NOTIFY_CONFIG, normalizeNotifyConfig } from "../extensions/bytefly/notify/config.ts";
 import { SETTING_ROWS, textError } from "../extensions/bytefly/panel/settings.ts";
@@ -119,15 +115,6 @@ const SECTIONS: readonly SectionCase[] = [
 		jsonOnly: {
 			title: "a cosmetic label, set once",
 			method: "how a notification is delivered is set once per machine",
-		},
-	},
-	{
-		section: "doctor",
-		defaults: DEFAULT_DOCTOR_CONFIG,
-		normalize: (raw) => normalizeDoctorConfig(raw, DEFAULT_DOCTOR_CONFIG),
-		jsonOnly: {
-			skip: "a list of extension names",
-			timeoutMs: "one probe's timing, tuned once on a slow machine",
 		},
 	},
 	{

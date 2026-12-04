@@ -52,7 +52,7 @@ pi install git:github.com/gavin-hu/my-pi-agent@v0.32.0      # 固定版本
 
 `git` 需在 `PATH` 上，供 [`worktree`](./docs/extensions/worktree.md) 与
 [`rewind`](./docs/extensions/rewind.md) 使用；其余部分会优雅降级或禁用，
-`/bytefly doctor` 会指出缺少什么，包括可选的运行时组件。
+
 Windows、macOS 和 Linux 均可运行，完整检查套件在每个平台上都会执行。
 
 一切都是可选的，且可独立开关。没有任何东西被分叉，也没有写入任何已安装的 Pi 文件：
@@ -61,8 +61,8 @@ Pi 通过 [`package.json`](./package.json) 里的 `pi` manifest 发现这些资�
 
 然后在 Pi 中：
 
-- `/bytefly` 打开控制中心：一次会话会改动的十六项设置、每个已加载的扩展与技能及其
-  复选框，以及指出运行时缺项的 doctor 报告。
+- `/bytefly` 打开控制中心：一次会话会改动的十五项设置、每个已加载的扩展与技能及其
+  复选框和一个判定词。
 - `/plan <任务>` 以只读规划模式开始一个任务。
 - `/plans` 列出已保存的计划，并在打开的界面中管理它们。
 - `/skill:init` 通过内置的简短访谈和先审阅的计划，创建或更新 Pi 实际读取的指令文件。
@@ -112,7 +112,7 @@ Pi 通过 [`package.json`](./package.json) 里的 `pi` manifest 发现这些资�
 
 | 扩展 | 工具与命令 | 说明 |
 |---|---|---|
-| [`bytefly`](./docs/extensions/bytefly.md) | `/bytefly`（`doctor`、`settings`、`skills`、`update`、`upgrade` 子命令）、`run_doctor` | 可见的那一层：头部、页脚、转录块、设置界面、通知 —— 以及每个扩展都会读取的配置 `bytefly.json`。 |
+| [`bytefly`](./docs/extensions/bytefly.md) | `/bytefly`（`settings`、`skills`、`update`、`upgrade` 子命令） | 可见的那一层：头部、页脚、转录块、设置界面、通知 —— 以及每个扩展都会读取的配置 `bytefly.json`。 |
 
 ### 技能
 

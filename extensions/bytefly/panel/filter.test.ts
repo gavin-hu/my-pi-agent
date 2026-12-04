@@ -15,7 +15,7 @@ describe("filtering resource rows", () => {
 	const plan = findRow(model, "plan");
 	const memory = findRow(model, "memory");
 
-	test("matches the name, the path, and the report", () => {
+	test("matches the name and the path", () => {
 		expect(rowMatches(plan, filter({ query: "pl" }))).toBe(true);
 		expect(rowMatches(plan, filter({ query: "PLAN" }))).toBe(true);
 		expect(rowMatches(plan, filter({ query: "index.ts" }))).toBe(true);
@@ -24,14 +24,14 @@ describe("filtering resource rows", () => {
 	});
 
 	test("keeps only what needs attention, and an off row always does", () => {
-		expect(rowMatches(plan, filter({ attentionOnly: true }))).toBe(true);
+		expect(rowMatches(plan, filter({ attentionOnly: true }))).toBe(false);
 		expect(rowMatches(findRow(model, "todo"), filter({ attentionOnly: true }))).toBe(false);
 		expect(rowMatches(memory, filter({ attentionOnly: true }))).toBe(true);
 	});
 
 	test("combines the two narrowings", () => {
-		expect(rowMatches(plan, filter({ query: "plan", attentionOnly: true }))).toBe(true);
-		expect(rowMatches(memory, filter({ query: "plan", attentionOnly: true }))).toBe(false);
+		expect(rowMatches(plan, filter({ query: "plan", attentionOnly: true }))).toBe(false);
+		expect(rowMatches(memory, filter({ query: "memory", attentionOnly: true }))).toBe(true);
 	});
 
 	test("reaches a skill's own description", () => {
