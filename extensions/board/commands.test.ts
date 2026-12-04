@@ -1,18 +1,25 @@
 /**
- * `/board` — what each word does to the page.
+ * `/board` — what each word does: the bare read, then the page's pair.
  *
- * The command is a parser over the lifecycle, so a fake page records what it was asked for and the
+ * The command is a parser over the surface, so a fake page records what it was asked for and the
  * context records what the user is told. The words themselves — the table, the flags, the refusals
  * and the completion — are `words.test.ts`'s, because this suite crossed its bar holding both.
  *
- * What this suite now also holds is the cut this card made: the page is a **view**. Opening it joins no
- * team, seats nobody and stands nothing down, so every case here that used to read a seat's calls now
- * reads an empty list — the seat's own door is `lead-command.test.ts`'s.
+ * Two cuts this suite holds. The page is a **view**: opening it joins no team, seats nobody and
+ * stands nothing down, so every case here that used to read a seat's calls now reads an empty list —
+ * the seat's own door is `lead-command.test.ts`'s. And the bare word is the **read**: it opens a store
+ * and starts no page, so its cases take `boardHarness` rather than the fake session, which refuses to
+ * open one.
  */
 
 import { describe, expect, test } from "bun:test";
+import { boardHarness } from "../../test/helpers/board.ts";
 import { fakeBoardPage, fakeBoardSession, runBoard as run } from "../../test/helpers/board-command.ts";
+import type { BoardStore } from "../../lib/workflow/door.ts";
 import type { BoardPage, StaleDrop } from "./page.ts";
+
+/** The moment these cases write at, so an age in a row is a number rather than a race. */
+const NOW = 1_000;
 
 /** A page this session watches rather than serves. */
 function attachedPage(): BoardPage {
@@ -60,7 +67,7 @@ function stalePage(dropped: StaleDrop = "dropped"): { page: BoardPage; calls: st
 describe("/board", () => {
 	test("opens the page on the Board tab, and is a view", async () => {
 		const session = fakeBoardSession();
-		const { notifications } = await run("", { page: fakeBoardPage().page, session });
+		const { notifications } = await run("open", { page: fakeBoardPage().page, session });
 		// The line says only what the page is and how to reach it: no seat, because the seat is `/lead`'s
 		// (#1065), and no team clause because this board has no bus — a solo board is a work list first, and
 		// a door the build does not have is not advice. The case below is the bus one.
@@ -70,7 +77,7 @@ describe("/board", () => {
 	test("names the door a session on no team is sent to", async () => {
 		// The half #1053 is for: a page that opens joins nobody, so the line says where the team's own
 		// door is — the pair `NOT_ON_TEAM` refuses a claim with, so a reader meets one wording twice.
-		const { notifications } = await run("", { bus: true });
+		const { notifications } = await run("open", { bus: true });
 		expect(notifications.at(-1)).toBe(
 			"board: serving my-pi-agent on :4812 · open http://127.0.0.1:4812/?token=abc · not on the team — join with `/team join <label>`, or `/lead take` to hold the seat",
 		);
@@ -79,26 +86,19 @@ describe("/board", () => {
 	test("says which team this session is on, by the team's word", async () => {
 		const session = fakeBoardSession();
 		session.recorded("agent-slead");
-		const { notifications } = await run("", { session, bus: true });
+		const { notifications } = await run("open", { session, bus: true });
 		expect(notifications.at(-1)).toContain(" · on the team as agent-slead, listening");
 	});
 
-	test("opens it on the Team tab", async () => {
-		// A tab is a flag on the page's own door, not a word: the page is the door under every word, so
-		// it has no verb of its own to spell.
-		const { calls } = await run("--team");
-		expect(calls).toEqual(["start team"]);
-	});
-
 	test("tells a viewer whose page it is", async () => {
-		const { notifications } = await run("", { page: attachedPage() });
+		const { notifications } = await run("open", { page: attachedPage() });
 		expect(notifications.at(-1)).toBe(
 			"board: this repository is served on :4812 — viewing · open http://127.0.0.1:4812/?token=view",
 		);
 	});
 
 	test("prints the address, so a page can be opened by hand", async () => {
-		const started = await run("");
+		const started = await run("open");
 		expect(started.notifications.at(-1)).toContain("open http://127.0.0.1:4812/?token=abc");
 	});
 
@@ -108,7 +108,7 @@ describe("/board", () => {
 		// them to the door that would put a record back.
 		const session = fakeBoardSession();
 		session.team.record({ name: "agent-slead", listening: true });
-		const { notifications } = await run("", { session, bus: true });
+		const { notifications } = await run("open", { session, bus: true });
 		expect(notifications.at(-1)).toContain(
 			"· not on the team — join with `/team join <label>`, or `/lead take` to hold the seat",
 		);
@@ -117,26 +117,27 @@ describe("/board", () => {
 	test("says why there is no team, on the same line", async () => {
 		const session = fakeBoardSession();
 		session.team.record({ error: "the session bus is not loaded" });
-		const { notifications } = await run("", { session, bus: true });
+		const { notifications } = await run("open", { session, bus: true });
 		expect(notifications.at(-1)).toContain("· no team (the session bus is not loaded)");
 	});
 
-	test("says what a watching session may not stop, and whose page it is", async () => {
-		const { notifications } = await run("stop", { page: attachedPage() });
-		expect(notifications.at(-1)).toBe("board: nothing to stop here — this repository is served on :4812");
+	test("says what a watching session may not close, and whose page it is", async () => {
+		// A page another session serves is that session's to close, and a seat is no licence to end it.
+		const { notifications } = await run("close", { page: attachedPage() });
+		expect(notifications.at(-1)).toBe("board: nothing to close here — this repository is served on :4812");
 	});
 
-	test("names a watched note that answers nobody, and drops it on stop", async () => {
+	test("names a watched note that answers nobody, and drops it on close", async () => {
 		const stale = stalePage();
-		const stopped = await run("stop", { page: stale.page });
+		const closed = await run("close", { page: stale.page });
 		expect(stale.calls).toEqual(["dropStale"]);
-		expect(stopped.notifications.at(-1)).toBe("board: dropped the page's note for :4812 — it answered nobody");
+		expect(closed.notifications.at(-1)).toBe("board: dropped the page's note for :4812 — it answered nobody");
 	});
 
-	test("keeps the note of a page that came back before stop", async () => {
+	test("keeps the note of a page that came back before close", async () => {
 		const stale = stalePage("live");
-		const { notifications } = await run("stop", { page: stale.page });
-		expect(notifications.at(-1)).toBe("board: nothing to stop here — a page is answering on :4812");
+		const { notifications } = await run("close", { page: stale.page });
+		expect(notifications.at(-1)).toBe("board: nothing to close here — a page is answering on :4812");
 	});
 
 	test("says the note is already gone instead of calling its page alive", async () => {
@@ -144,27 +145,85 @@ describe("/board", () => {
 		// session watched is not one that came back — the status line had already proved it dead, so "is
 		// answering" was the one sentence that could not be true.
 		const stale = stalePage("gone");
-		const { notifications } = await run("stop", { page: stale.page });
+		const { notifications } = await run("close", { page: stale.page });
 		expect(stale.calls).toEqual(["dropStale"]);
-		expect(notifications.at(-1)).toBe("board: nothing to stop here — the page's note for :4812 is already gone");
+		expect(notifications.at(-1)).toBe("board: nothing to close here — the page's note for :4812 is already gone");
 	});
 
-	test("stops a running page, and says when there was none", async () => {
-		// One page, opened and then stopped twice: the first stop closes it, the second has nothing to close.
+	test("closes a running page, and says when there was none", async () => {
+		// One page, opened and then closed twice: the first close ends it, the second has nothing to end.
 		const { page } = fakeBoardPage();
-		await run("", { page });
-		const first = await run("stop", { page });
-		expect(first.notifications.at(-1)).toBe("board: stopped");
-		const second = await run("stop", { page });
-		expect(second.notifications.at(-1)).toBe("board: not running");
+		await run("open", { page });
+		const first = await run("close", { page });
+		expect(first.notifications.at(-1)).toBe("board: the page is closed");
+		const second = await run("close", { page });
+		expect(second.notifications.at(-1)).toBe("board: no page is running here");
 	});
 
 	test("closes the page without standing the seat down", async () => {
-		// The cut this card makes: `/board stop` is the page's word, and the seat is `/lead`'s business —
-		// so a seated session that closes the page keeps its place in the round.
+		// The cut this surface makes: `close` is the page's word, and the seat is `/lead`'s business — so a
+		// seated session that closes the page keeps its place in the round.
 		const { page } = fakeBoardPage();
-		await run("", { page });
-		const stopped = await run("stop", { page });
-		expect(stopped.notifications.at(-1)).toBe("board: stopped");
+		await run("open", { page });
+		const closed = await run("close", { page });
+		expect(closed.notifications.at(-1)).toBe("board: the page is closed");
+	});
+
+	test("refuses a word after `open`, and names the page's own tabs", async () => {
+		// `/board open team` is the shape `--team` used to be: the tab is drawn by the page, so no word
+		// spells it, and the row says where the switch is rather than leaving a person guessing.
+		const { calls, notifications } = await run("open team");
+		expect(calls).toEqual([]);
+		expect(notifications.at(-1)).toBe(
+			"board: open takes no words — the page's own Board and Team tabs switch in the browser",
+		);
+	});
+});
+
+describe("/board prints the board", () => {
+	/** The bare word on a real board: a read opens a store, so the session and the root are the harness's. */
+	async function bare(seed: (store: BoardStore) => Promise<void> = async () => {}) {
+		const harness = boardHarness({ now: NOW });
+		await seed(await harness.runtime.store(harness.ctx.cwd));
+		return await run("", { session: harness.runtime, cwd: harness.ctx.cwd });
+	}
+
+	test("prints the open cards, and starts no page", async () => {
+		const { calls, notifications } = await bare(async (store) => {
+			const mine = { id: "s-lead", label: "sam" };
+			await store.create({ title: "Billing webhook accepts orders", paths: ["src/billing"] }, mine, NOW);
+			await store.create({ title: "Round the rollup up", paths: [] }, mine, NOW);
+		});
+		// The page is untouched: binding a port costs a word (`open`), so the command's own name is a read.
+		expect(calls).toEqual([]);
+		const text = notifications.at(-1) ?? "";
+		expect(text).toContain("#1 backlog · Billing webhook accepts orders");
+		expect(text).toContain("#2 backlog · Round the rollup up");
+	});
+
+	test("prints the listing's own sentence on an empty board", async () => {
+		// The bare word adds no prefix and no framing: the text is `formatBoard`'s, so a board with no
+		// cards says what the tool says rather than an empty notice.
+		const { notifications } = await bare();
+		expect(notifications.at(-1)).toBe("The board is empty.");
+	});
+
+	test("prints the tool's own refusal, in the error tone, when the board cannot be read", async () => {
+		// The text is the tool's, so a read that fails says what `board read` says — the tone is the one
+		// thing a command adds, because a notice has no error flag to set.
+		const harness = boardHarness({ now: NOW });
+		const store = await harness.runtime.store(harness.ctx.cwd);
+		const broken: BoardStore = {
+			...store,
+			scan: async () => {
+				throw new Error("the cards are unreadable");
+			},
+		};
+		const { notifications, notices } = await run("", {
+			session: { ...harness.runtime, store: async () => broken },
+			cwd: harness.ctx.cwd,
+		});
+		expect(notifications.at(-1)).toContain("the cards are unreadable");
+		expect(notices.at(-1)?.kind).toBe("error");
 	});
 });

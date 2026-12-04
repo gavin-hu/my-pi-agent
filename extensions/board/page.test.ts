@@ -222,7 +222,7 @@ describe("the page this repository already serves", () => {
 		const joined = attached(await peer.page.start(peer.ctx));
 		expect(joined).toMatchObject({ port: servedFirst.port });
 		expect(peer.opened[0]).toBe(`http://127.0.0.1:${servedFirst.port}/board/?token=${note?.token}`);
-		// An attached session serves nothing: nothing to stop, and status says whose page it is.
+		// An attached session serves nothing: nothing to close, and status says whose page it is.
 		expect(await peer.page.stop()).toBe(false);
 		expect(await peer.page.status()).toMatchObject({ running: false, attached: true, port: servedFirst.port });
 		await lead.page.stop();

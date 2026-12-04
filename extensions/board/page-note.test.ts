@@ -1,5 +1,5 @@
 /**
- * The note a session holds on somebody else's page: what the page's status and `/board stop`
+ * The note a session holds on somebody else's page: what the page's status and `/board close`
  * read once the page behind it is gone.
  *
  * A page of its own, apart from `page.test.ts`'s seating and takeover, because this is the

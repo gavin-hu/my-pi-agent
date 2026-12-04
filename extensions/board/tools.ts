@@ -88,17 +88,17 @@ export function registerTools(
 		async execute(_toolCallId, params, _signal, _onUpdate, ctx) {
 			// The state read is the session's own: the door asks for it through the input rather than
 			// importing the surface, and loading it here keeps it off the registration graph. The dispatch
-			// loads the same way: the tool exists before any call does, so nothing about an action's run
-			// is worth paying at registration.
-			const { runAction } = await import("../../lib/workflow/dispatch.ts");
+			// loads the same way, through the entry's own record: the bare word reads the same call, and one
+			// deferral site per module is `test/deferrals.test.ts`'s rule.
+			const { runAction } = await deps.defer.dispatch.get();
 			return runAction({
 				pi,
 				runtime,
 				ctx,
 				deps,
 				args: params as BoardArgs,
-				readState: (input) =>
-					import("./state-read.ts").then((module) => module.readState(input, { load: () => deps.defer.context.get() })),
+				readState: async (input) =>
+					(await deps.defer.stateRead.get()).readState(input, { load: () => deps.defer.context.get() }),
 			});
 		},
 		renderCall: renderBoardCall,

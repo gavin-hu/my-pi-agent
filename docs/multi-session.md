@@ -64,10 +64,10 @@ requests   board, team ───► lib/session/client.ts
    a session taking the board over picks up tonight's work without the day's conversation.
 4. **Design, present, then sign.** The owner records the plan and its contract, then
    presents them with `card present 4`; a card reaches `execute` only when a
-   person signs that ask with `/board sign 4`, and `/board lend 4 15m` can lend
-   the presenter the pen for one signature. The write that makes the contract whole
-   tells the seat in its inbox, and the presentation is what the person signs, so the
-   queue is a wake-up rather than a poll — a board join asks for `wake`.
+   person signs that ask with `/board sign 4`, typed at the keyboard. The write that
+   makes the contract whole tells the seat in its inbox, and the presentation is what
+   the person signs, so the queue is a wake-up rather than a poll — a board join asks
+   for `wake`.
 5. **Claim the files before editing.** A claim is the card's: the approval that opens
    `execute` claims the `paths` it names. The bus takes a batch all or nothing, and the board asks again
    with what was free — so a card whose `paths` a peer holds enters `execute` holding the rest,
