@@ -71,12 +71,7 @@ const DISPOSITIONS = ["promoted", "rejected", "not read"];
 const NEIGHBOURS = ["`board-triage`", "`design`", "`plan`", "`next`"];
 
 /** The promotion table's columns, in the order the argument runs. */
-const COLUMNS = [
-	"Signal",
-	"Look for (the measurement)",
-	"Confirm by (the read that would be false)",
-	"Artifact",
-];
+const COLUMNS = ["Signal", "Look for (the measurement)", "Confirm by (the read that would be false)", "Artifact"];
 
 describe("the refactor skill's ceilings", () => {
 	test("every file stays under its cap", () => {
