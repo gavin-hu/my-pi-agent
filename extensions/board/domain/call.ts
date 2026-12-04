@@ -25,6 +25,7 @@ import { createDeliver, type Deliver } from "../../../lib/session/client.ts";
 import type { ToolFailure, ToolResult } from "../../../lib/host/tool-result.ts";
 import { textResult } from "../../../lib/host/tool-result.ts";
 import { type AnyVerb, normalize, VERBS, type Verbs } from "../../../lib/workflow/actions.ts";
+import type { BoardDeferred } from "../index.ts";
 import type { BoardDetails, CardOp, VerifyRun } from "./answer.ts";
 import { refusal } from "./answer.ts";
 import type { BoardStore, MutateResult } from "./door.ts";
@@ -157,7 +158,7 @@ export async function openCall<Verb extends string, Args extends { action?: unkn
 	// The pen keeps its own office alive: a long turn that signs or lands at its end must not be
 	// spending a lease that lapsed while it worked (#1133). A board whose authority is the person
 	// writes nothing here, which is most of them.
-	const { renewForPen } = await import("./seat-lease.ts");
+	const { renewForPen } = await runtime.defer.seatLease.get();
 	await renewForPen({
 		dir: store.dir,
 		lockDir: store.lockDir(),
@@ -194,11 +195,11 @@ export async function openCall<Verb extends string, Args extends { action?: unkn
 		// other. `at` is the moment the write is stamped: the call's own, except a spot-check's, which
 		// stamps after the command it ran.
 		write: async (kind, report = {}, at = now) => {
-			const { mutate } = await import("./writes.ts");
+			const { mutate } = await runtime.defer.writes.get();
 			return await mutate(store, action as AnyVerb, me, at, card, { ...kind, ...labelled }, { ...report, ...labelled });
 		},
 		proofOf: async (rawCard, lane, declared) => {
-			const { moveProofs } = await import("./proof.ts");
+			const { moveProofs } = await runtime.defer.proof.get();
 			return await moveProofs(runtime, ctx.cwd, store, rawCard, lane, pi, declared);
 		},
 		verifiedFor: async (target, rawCard, root) =>
@@ -208,8 +209,9 @@ export async function openCall<Verb extends string, Args extends { action?: unkn
 				root,
 			),
 		closingInstruction: async (rawCard, raw, lane, verdict) =>
-			await closingInstruction(store, rawCard, raw, me, lane, verdict),
-		closingDeclaration: async (rawCard, raw, lane) => await closingDeclaration(store, rawCard, raw, me, lane),
+			await closingInstruction(store, rawCard, raw, me, lane, verdict, runtime.defer),
+		closingDeclaration: async (rawCard, raw, lane) =>
+			await closingDeclaration(store, rawCard, raw, me, lane, runtime.defer),
 	};
 	return { ok: true, call: op };
 }
@@ -274,8 +276,9 @@ async function closingInstruction(
 	actor: BoardDetails["me"],
 	lane: Lane,
 	verdict: import("./answer.ts").LandingVerdict | undefined,
+	defer: BoardDeferred,
 ): Promise<{ text: string } | { error: string } | undefined> {
-	const { instructionFor } = await import("./landing.ts");
+	const { instructionFor } = await defer.landing.get();
 	const arg = rawCard === undefined ? undefined : normalizeCardId(rawCard);
 	const card = arg === undefined ? undefined : await store.read(arg);
 	if (card === undefined) return undefined;
@@ -301,8 +304,9 @@ async function closingDeclaration(
 	raw: string,
 	actor: BoardDetails["me"],
 	lane: Lane,
+	defer: BoardDeferred,
 ): Promise<{ sha: string } | { error: string } | undefined> {
-	const { declarationFor } = await import("./landing.ts");
+	const { declarationFor } = await defer.landing.get();
 	const arg = rawCard === undefined ? undefined : normalizeCardId(rawCard);
 	const card = arg === undefined ? undefined : await store.read(arg);
 	if (card === undefined) return undefined;

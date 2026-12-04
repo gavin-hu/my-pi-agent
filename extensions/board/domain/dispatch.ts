@@ -48,8 +48,15 @@ export async function runAction(input: ActionInput): Promise<CallResult> {
 				// The roster is passed rather than read there: a rename is a fact about the bus, so the
 				// listing asks it once, and the rows carry the live name while the rollup folds the rest.
 				// The plan store goes the same way: only a read that names one card stats a plan.
-				const { read } = await import("./listing.ts");
-				return await read(call.store, call.action, call.me, args, () => call.runtime.roster(call.ctx.cwd));
+				const { read } = await call.runtime.defer.listing.get();
+				return await read(
+					call.store,
+					call.action,
+					call.me,
+					args,
+					() => call.runtime.roster(call.ctx.cwd),
+					call.runtime.defer,
+				);
 			}
 			case "add":
 				return await add(call.store, call.me, args, call.now);
@@ -58,7 +65,7 @@ export async function runAction(input: ActionInput): Promise<CallResult> {
 			case "archive": {
 				// The archive lives with the sweep it runs, loaded when it is called. `board`'s is the
 				// sweep: one finished card is the card tool's verb, so this form names a bound and no id.
-				const { archiveCards } = await import("./archive.ts");
+				const { archiveCards } = await call.runtime.defer.archive.get();
 				return await archiveCards(call.store, call.me, { olderThan: args.olderThan }, call.now);
 			}
 		}

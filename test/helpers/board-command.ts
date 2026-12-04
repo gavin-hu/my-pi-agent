@@ -116,6 +116,7 @@ export function fakeBoardSession(name = "agent-slead"): BoardSession & {
 	// all this session can vouch for either way.
 	const readRoster = async (): Promise<RosterSession[] | undefined> => (roster.length === 0 ? undefined : roster);
 	return {
+		defer: stubDeferred(),
 		// The page's words open no store and read no clock of their own; the bare read does, so a
 		// read case hands a harness session here instead of this one.
 		store: () => {

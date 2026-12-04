@@ -18,7 +18,7 @@ import { cardArg } from "../../../lib/board/card.ts";
 import { signNext } from "../../../lib/board/contract.ts";
 import { penHand, signMark, signWord } from "../../../lib/board/sign.ts";
 import { messageOf } from "../../../lib/core/errors.ts";
-import { busLoaded } from "../../../lib/session/client.ts";
+import { busLoaded, createDeliver } from "../../../lib/session/client.ts";
 import { textResult } from "../../../lib/host/tool-result.ts";
 import { CARD_VERBS, type CardAction } from "../../../lib/workflow/actions.ts";
 import { refusal } from "./answer.ts";
@@ -55,7 +55,7 @@ export async function runCard(input: CardInput): Promise<CallResult> {
 			case "show": {
 				// The one read: the card, its lane, its owner, its contract and its notes. The roster and the
 				// plan store are handed in rather than reached for, so the read says what it needs.
-				const { showCard } = await import("./listing.ts");
+				const { showCard } = await call.runtime.defer.listing.get();
 				return await showCard(
 					call.store,
 					call.action,
@@ -64,6 +64,7 @@ export async function runCard(input: CardInput): Promise<CallResult> {
 					call.now,
 					() => call.runtime.roster(call.ctx.cwd),
 					() => call.runtime.planDir(call.ctx.cwd),
+					call.runtime.defer,
 				);
 			}
 			case "edit": {
@@ -96,7 +97,7 @@ export async function runCard(input: CardInput): Promise<CallResult> {
 				// A card's owner is a name peers resolve, so a take belongs to a session the bus holds. With
 				// no bus loaded there is no team to be on, so the solo board takes as it always has.
 				if (busLoaded(call.pi)) {
-					const { membershipAt, notOnTeam } = await import("./join.ts");
+					const { membershipAt, notOnTeam } = await call.runtime.defer.join.get();
 					const answer = await membershipAt(call.runtime, call.ctx);
 					if (answer.kind !== "member") return refusal(call.action, call.me, notOnTeam(answer));
 				}
@@ -138,11 +139,11 @@ export async function runCard(input: CardInput): Promise<CallResult> {
 					note: typeof args.note === "string" ? args.note : undefined,
 				});
 			case "archive": {
-				const { archiveCards } = await import("./archive.ts");
+				const { archiveCards } = await call.runtime.defer.archive.get();
 				return await archiveCards(call.store, call.me, { card: raw }, call.now);
 			}
 			case "drop": {
-				const { dropCard } = await import("./writes.ts");
+				const { dropCard } = await call.runtime.defer.writes.get();
 				return await dropCard(call.store, call.me, raw, call.now, call.cross, call.ownerLabel);
 			}
 			case "land": {
@@ -153,8 +154,8 @@ export async function runCard(input: CardInput): Promise<CallResult> {
 				// refusal prints is resolved from the roster this call already pays for. A bus that cannot be read
 				// answers the id's tail rather than a refusal that cannot be worded.
 				const seat = async () => {
-					const { readSeat } = await import("./seat-lease.ts");
-					const { namedRows, wordFor } = await import("../../../lib/team/teammate.ts");
+					const { readSeat } = await call.runtime.defer.seatLease.get();
+					const { namedRows, wordFor } = await call.runtime.defer.teammate.get();
 					const rows = namedRows((await call.runtime.roster(call.ctx.cwd).catch(() => undefined)) ?? []);
 					return {
 						read: await readSeat(call.store.dir),
@@ -200,18 +201,18 @@ async function releaseFrom(call: CardCall, raw: string, from: string): Promise<C
 	// The bus fact the rule reads: a peer may take a card back only from a session that has stopped, and
 	// the lead from anybody. A reclaim that takes it from somebody owes them a sentence describing the
 	// card as it was.
-	const { reclaimOp } = await import("./writes.ts");
+	const { reclaimOp } = await call.runtime.defer.writes.get();
 	return await call.write(await reclaimOp(call.runtime, call.store, raw, call.ctx.cwd), {
 		cross: call.cross,
 		notice: async (current, result) => {
-			const { deliverNotice } = await import("./notices.ts");
+			const { deliverNotice } = await call.runtime.defer.notices.get();
 			const previous = result.ok && result.previous !== undefined ? result.previous : current;
 			return await deliverNotice({
 				kind: "reclaim",
 				card: previous,
 				by: call.me.label,
 				ctx: call.ctx,
-				deliver: call.deps.notify ?? (await import("../../../lib/session/client.ts")).createDeliver(call.pi),
+				deliver: call.deps.notify ?? createDeliver(call.pi),
 				audience: { roster: () => call.runtime.roster(call.ctx.cwd), now: () => call.runtime.now() },
 			});
 		},
@@ -246,7 +247,7 @@ async function advanceCard(call: CardCall, raw: string, args: CardArgs): Promise
 	// arrives as an answer beside the verdict it answers for.
 	const instruction =
 		args.override === undefined ? undefined : await call.closingInstruction(raw, args.override, lane, landed);
-	const { holderFact } = await import("./writes.ts");
+	const { holderFact } = await call.runtime.defer.writes.get();
 	const op = {
 		kind: "move" as const,
 		lane,
@@ -315,14 +316,14 @@ async function contract(call: CardCall, args: CardArgs): Promise<CallResult> {
 	// The peer is the one session that knows its wording is ready, so the same write tells the lead — by
 	// its record, else by the seat's holder, whose label is the address a team name is not.
 	const notice = async (card: import("../../../lib/board/card.ts").Card): Promise<{ line?: string }> => {
-		const { deliverNotice } = await import("./notices.ts");
-		const { readSeat } = await import("./seat-lease.ts");
+		const { deliverNotice } = await call.runtime.defer.notices.get();
+		const { readSeat } = await call.runtime.defer.seatLease.get();
 		const read = await readSeat(call.store.dir).catch(() => undefined);
 		return await deliverNotice({
 			kind: "ready",
 			card,
 			ctx: call.ctx,
-			deliver: call.deps.notify ?? (await import("../../../lib/session/client.ts")).createDeliver(call.pi),
+			deliver: call.deps.notify ?? createDeliver(call.pi),
 			audience: { roster: () => call.runtime.roster(call.ctx.cwd), now: () => call.runtime.now() },
 			...(read?.kind === "lease" ? { seat: read.lease.holder } : {}),
 		});
@@ -441,7 +442,7 @@ async function signCard(call: CardCall, raw: string): Promise<CallResult> {
 				// A sign owes one of the two sign notices and nothing else: the op this verb writes cannot
 				// produce another kind, so a wider answer is this door's mistake rather than a message.
 				if (!result.ok || (result.notice !== "approve" && result.notice !== "review")) return undefined;
-				const { settleNotice } = await import("./notices.ts");
+				const { settleNotice } = await call.runtime.defer.notices.get();
 				const settled = await settleNotice({
 					store: call.store,
 					card: current,
