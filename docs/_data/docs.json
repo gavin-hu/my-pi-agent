@@ -323,6 +323,12 @@
       "summary": "Turn a board's open cards into a prioritized wave plan with evidence, without writing."
     },
     {
+      "path": "skills/doctor.md",
+      "title": "doctor",
+      "group": "Skills",
+      "summary": "Check a live session and this package for what is broken or degraded, without writing."
+    },
+    {
       "path": "board-domain.md",
       "title": "The board's domain",
       "group": "Guides",
