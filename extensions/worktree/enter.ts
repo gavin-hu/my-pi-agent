@@ -221,7 +221,10 @@ export async function enterWorktree(
 			const base = await resolveBaseRef(pi, root, config);
 			baseRef = base.ref;
 			baseRefMode = base.mode;
-			const clean = (await statusEntries(pi, target)).length === 0;
+			const status = await statusEntries(pi, target);
+			// A status git refused is not a clean tree: the reset below would discard whatever the
+			// refusal hid, so only a count that came back empty is proof there is nothing there.
+			const clean = status !== undefined && status.length === 0;
 			const ahead = await commitsAhead(pi, target, base.ref);
 			if (clean && ahead === 0) {
 				await resetHard(pi, target, base.ref);

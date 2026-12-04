@@ -97,7 +97,10 @@ export function statusMarks(status: CheckoutStatus, isCurrent: boolean): string[
 	const marks: string[] = [];
 	if (status.state === "missing") marks.push("missing");
 	if (status.locked) marks.push(status.staleLock ? "locked (stale)" : "locked");
-	if (status.state === "dirty") marks.push(`dirty (${status.changed})`);
+	// `unread` is not `clean`: the checkout may hold any number of changes, and the one thing the
+	// row must not say is that it holds none.
+	if (status.state === "unknown") marks.push("unread (status)");
+	if (status.state === "dirty") marks.push(`dirty (${status.changed ?? 0})`);
 	if (status.ahead > 0) marks.push(`ahead ${status.ahead}`);
 	if (status.behind > 0) marks.push(`behind ${status.behind}`);
 	// A merged mark claims the work landed; with no commits of its own the worktree is an

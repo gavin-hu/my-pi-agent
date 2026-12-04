@@ -45,9 +45,9 @@ export interface CheckoutStatus {
 	path: string;
 	branch?: string;
 	head?: string;
-	state: "clean" | "dirty" | "missing";
-	/** Number of changed files (porcelain entries). */
-	changed: number;
+	state: "clean" | "dirty" | "missing" | "unknown";
+	/** Number of changed files (porcelain entries); absent when the status could not be read. */
+	changed?: number;
 	/**
 	 * Commits the branch has made since the commit it was created at.
 	 *
@@ -220,7 +220,7 @@ export async function statusOf(
 		branch: entry.branch,
 		head: entry.head,
 		state: "missing",
-		changed: 0,
+		// `changed` is set with the state: absent means nobody read the checkout, which is not zero.
 		ahead: 0,
 		behind: 0,
 		merged: false,
@@ -233,8 +233,14 @@ export async function statusOf(
 
 	const dirty = await statusEntries(pi, path);
 	const baseRef = options.baseRef;
-	base.state = dirty.length > 0 ? "dirty" : "clean";
-	base.changed = dirty.length;
+	// A status git refused is not a clean checkout: the row says the changes are unread, because
+	// "clean" is a claim about files nobody looked at.
+	if (dirty === undefined) {
+		base.state = "unknown";
+	} else {
+		base.state = dirty.length > 0 ? "dirty" : "clean";
+		base.changed = dirty.length;
+	}
 	// The commit the worktree was created at is the only fork point git can be asked about:
 	// once a branch is merged, it and a branch that never committed are both ancestors of
 	// the base, so `ahead` reports 0 for each and cannot tell them apart. This can.

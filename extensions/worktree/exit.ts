@@ -125,10 +125,10 @@ export async function exitWorktree(
 	// below and the handoff after it are one reading of the same count.
 	const standing = await branchStanding(pi, state);
 	const workSummary =
-		`${dirty.length} changed file(s)` +
+		(dirty === undefined ? "its status could not be read" : `${dirty.length} changed file(s)`) +
 		((ahead ?? 0) > 0 ? `, ${ahead} new commit(s)` : "") +
 		(sub.count > 0 ? `, ${sub.count} changed submodule file(s)` : "") +
-		(unverifiable ? ", some work could not be inspected" : "");
+		(unverifiable && dirty !== undefined ? ", some work could not be inspected" : "");
 
 	let remove: boolean;
 	let keepBranch = options.keepBranch ?? false;
@@ -177,7 +177,7 @@ export async function exitWorktree(
 	// removal discards, or commits the merge target does not contain. Only a count that
 	// came back zero is proof of no work — an unrecorded fork point, a base branch git
 	// could not name, and a refused count are each a reason to keep it.
-	if (remove && dirty.length > 0) keepBranch = true;
+	if (remove && (dirty?.length ?? 0) > 0) keepBranch = true;
 	const keptFor = (): string => {
 		if (standing.ahead === undefined) return "its commits could not be counted";
 		if (!state.baseCommit) return "no fork point on record";
