@@ -258,7 +258,7 @@ describe("the mission control's contracts", () => {
 		// The reason is printed on every row rather than left to a hover, and the control that opens
 		// the card is described by that row's own sentence: no band head carries it, so no row
 		// points at one.
-		expect(BOARD_CLIENT_JS).toContain("meta.appendChild(document.createTextNode(entry.why));");
+		expect(BOARD_CLIENT_JS).toContain("meta.appendChild(document.createTextNode(why));");
 		expect(BOARD_CLIENT_JS).toContain('title.setAttribute("aria-describedby", meta.id);');
 		expect(BOARD_CLIENT_JS).not.toContain('"team-said-");');
 		// The caption is a count alone: the tab strip is the way to the whole board, so the

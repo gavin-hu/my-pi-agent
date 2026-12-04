@@ -104,16 +104,40 @@ export function signedAs(sign: SignRecord | undefined, actor: Actor): boolean {
 export type PenHand = "person" | "seat" | "unheld";
 
 /**
- * The hand that answers this actor's gates, in {@link PenHand}'s three shapes.
+ * What a hand needs to know, as plain flags: the one rule, in a shape a page can be handed.
  *
- * The person at a keyboard always holds the pen; on a `lead` board the seat does, and a session
- * without it is `unheld` rather than a peer with no pen at all — the seat is one `board` action away.
+ * A browser fragment has no import graph, so the body it receives must be plain — {@link penHand}
+ * reads an `Actor`, and the person's mark is a module constant a splice cannot carry.
  */
-export function penHand(actor: Actor, authority: BoardAuthority): PenHand {
-	if (isPerson(actor)) return "person";
-	if (authority !== "lead") return "person";
-	return actor.seat === undefined ? "unheld" : "seat";
+export interface PenFacts {
+	/** Whether the act is the person at a keyboard rather than a session. */
+	person: boolean;
+	/** The board's setting: who holds the pen. */
+	authority: BoardAuthority;
+	/** Whether the session acting holds the seat. */
+	seated: boolean;
 }
+
+/**
+ * The hand that answers a gate, from the three facts that decide it.
+ *
+ * One rule for five surfaces: the refusal, `SIGN_WORDS`, `card present`'s next line, the notice a
+ * sign owes, and the page's own rows. The page asks with `person: false` — a browser is never the
+ * person at a keyboard, so on a `person` board the keyboard is what its rows point at.
+ */
+export function penHandOf(facts: PenFacts): PenHand {
+	if (facts.person) return "person";
+	if (facts.authority !== "lead") return "person";
+	return facts.seated ? "seat" : "unheld";
+}
+
+/** The hand that answers this actor's gates, in {@link PenHand}'s three shapes. */
+export function penHand(actor: Actor, authority: BoardAuthority): PenHand {
+	return penHandOf({ person: isPerson(actor), authority, seated: actor.seat !== undefined });
+}
+
+/** {@link penHandOf} as the browser receives it: the page names the hand on every row it raises. */
+export const PEN_HAND_JS = pageSource(penHandOf);
 
 /** The two signs a card carries. */
 export type SignKind = "approve" | "review";

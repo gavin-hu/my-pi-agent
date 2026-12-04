@@ -16,7 +16,8 @@
 
 import { ACTIVITY_LABEL_JS } from "../domain/activity.ts";
 import { MATCH_RANK_JS } from "../../../lib/board/card.ts";
-import { SPEAKS_JS } from "../../../lib/board/sign.ts";
+import { PEN_HAND_JS, SPEAKS_JS } from "../../../lib/board/sign.ts";
+import { HAND_WORDS_JS } from "../../../lib/board/contract.ts";
 import { REASON_FOR_JS } from "../domain/reason.ts";
 import { DECISION_LABEL_JS, DECISION_RANK_JS, DECISION_TONE_JS, REASON_TONE_JS } from "../domain/tone.ts";
 import { LANES } from "../../../lib/board/lane.ts";
@@ -139,7 +140,13 @@ export function boardFragments(periods: BoardPeriods = SHIPPED_PERIODS): Fragmen
 			name: "active",
 			provides: [],
 			needs: ["N"],
-			source: activeJs({ decisionLabels: DECISION_LABEL_JS, sameWord: SAME_WHO_JS, labelKey: LABEL_KEY_JS }),
+			source: activeJs({
+				decisionLabels: DECISION_LABEL_JS,
+				sameWord: SAME_WHO_JS,
+				labelKey: LABEL_KEY_JS,
+				handWords: HAND_WORDS_JS,
+				penHand: PEN_HAND_JS,
+			}),
 		},
 		{ name: "feed", provides: [], needs: ["N"], source: feedJs({ labels: ACTIVITY_LABEL_JS }) },
 		{ name: "team", provides: [], needs: ["N"], source: teamJs() },
