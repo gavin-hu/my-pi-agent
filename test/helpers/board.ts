@@ -446,6 +446,7 @@ export function stubSession(options: { board?: { dir: string; lockDir: string };
 export function stubDeferred(): BoardDeferred {
 	return {
 		context: lazy(() => import("../../extensions/board/context.ts")),
+		dispatch: lazy(() => import("../../lib/workflow/dispatch.ts")),
 		ended: lazy(() => import("../../extensions/board/ended.ts")),
 		enterGate: lazy(() => import("../../extensions/board/enter-gate.ts")),
 		join: lazy(() => import("../../lib/workflow/join.ts")),
@@ -456,6 +457,7 @@ export function stubDeferred(): BoardDeferred {
 		runtime: lazy(() => import("../../extensions/board/runtime.ts")),
 		seatLease: lazy(() => import("../../lib/workflow/seat-lease.ts")),
 		staleNote: lazy(() => import("../../extensions/board/stale-note.ts")),
+		stateRead: lazy(() => import("../../extensions/board/state-read.ts")),
 		teammate: lazy(() => import("../../lib/team/teammate.ts")),
 		writeGate: lazy(() => import("../../extensions/board/write-gate.ts")),
 	};

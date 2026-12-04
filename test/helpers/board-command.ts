@@ -116,9 +116,10 @@ export function fakeBoardSession(name = "agent-slead"): BoardSession & {
 	// all this session can vouch for either way.
 	const readRoster = async (): Promise<RosterSession[] | undefined> => (roster.length === 0 ? undefined : roster);
 	return {
-		// The page's words open no store and read no clock of their own.
+		// The page's words open no store and read no clock of their own; the bare read does, so a
+		// read case hands a harness session here instead of this one.
 		store: () => {
-			throw new Error("the page's words must not open a store");
+			throw new Error("only the bare read opens a store — a read case hands a harness session");
 		},
 		planDir: async () => {
 			throw new Error("the page's words must not read the plan store");
@@ -294,11 +295,13 @@ export async function signingBoard(
  * The command as the host invokes it, on a fake page and session.
  *
  * The words suite and the page suite both type a line and read what the user was told; the page a
- * case does not hand in is the recording fake, so `calls` is what the word asked it to do.
+ * case does not hand in is the recording fake, so `calls` is what the word asked it to do. A read case
+ * hands the harness's own session and `cwd` instead: the bare word is the one word that opens a store,
+ * and the session here refuses to.
  */
 export async function runBoard(
 	args: string,
-	options: { page?: BoardPage; session?: BoardSession; bus?: boolean } = {},
+	options: { page?: BoardPage; session?: BoardSession; bus?: boolean; cwd?: string } = {},
 ) {
 	const { page: recording, calls } = fakeBoardPage();
 	const target = options.page ?? recording;
@@ -311,7 +314,10 @@ export async function runBoard(
 	const command = fake.commands.get(BOARD_COMMAND);
 	if (!command) throw new Error("the board command was not registered");
 	// The id the fixture's session reports, so the roster it seeds is the record a join left.
-	const { ctx, notifications } = fakeCtx({ sessionId: "s-lead" });
+	const { ctx, notifications, notices } = fakeCtx({
+		sessionId: "s-lead",
+		...(options.cwd === undefined ? {} : { cwd: options.cwd }),
+	});
 	await command.handler(args, ctx);
-	return { calls, notifications, command, ctx, session };
+	return { calls, notifications, notices, command, ctx, session };
 }

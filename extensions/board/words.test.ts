@@ -17,7 +17,7 @@
 import { describe, expect, test } from "bun:test";
 import { createFakePi } from "../../test/helpers/fakes.ts";
 import { fakeBoardSession, pageWithNoRecording, runBoard as run } from "../../test/helpers/board-command.ts";
-import { BOARD_COMMAND, BOARD_WORDS, type BoardWord, registerCommands, TEAM_FLAG } from "./commands.ts";
+import { BOARD_COMMAND, BOARD_WORDS, type BoardWord, registerCommands } from "./commands.ts";
 import { stubDeferred } from "../../test/helpers/board.ts";
 
 /** A word as the warning lists it: the word and its slots, never its flags. */
@@ -36,22 +36,24 @@ const long = (entry: BoardWord): string => {
 
 describe("/board's words", () => {
 	test("names every word it accepts, in the order a user meets them", () => {
-		// The vocabulary is the user-facing contract, so it is literal here: the pen's three words, then
-		// the session's own. A word that writes something the `board` tool owns is not on this surface,
-		// which is why there is no lane, contract or sweep word to list.
+		// The vocabulary is the user-facing contract, so it is literal here: the page's pair, then the
+		// pen's two, then the session's own. A word that writes something the `board` tool owns is not on
+		// this surface, which is why there is no lane, contract or sweep word to list — and no flag at all,
+		// because a flag standing where a word goes is what used to make the bare word branch.
 		expect(BOARD_WORDS.map((entry) => long(entry))).toEqual([
+			"open",
+			"close",
 			"sign <id> --why <sentence>",
 			"hold <id> --why <sentence>",
 			"next",
-			"stop",
 		]);
 	});
 
 	test("no longer knows a word it retired, and lists the ones it has", async () => {
 		// Each spelling the surface used to carry lands on one line, in the words that replaced it: the
-		// gate is derived (`sign`), a person's brake is `hold`, the tab is a flag, and the sweep and the read
-		// are the `board` tool's alone.
-		for (const retired of ["approve", "review", "delegate", "status", "team", "archive", "exit"]) {
+		// gate is derived (`sign`), a person's brake is `hold`, the page is `open` and `close`, the Team tab
+		// is the page's own, and the sweep and the read are the `board` tool's alone.
+		for (const retired of ["approve", "review", "delegate", "status", "team", "archive", "exit", "stop", "--team"]) {
 			const { calls, notifications } = await run(`${retired} 4`);
 			expect(calls).toEqual([]);
 			expect(notifications.at(-1)).toBe(
@@ -96,24 +98,18 @@ describe("/board's words", () => {
 		expect(notifications.at(-1)).toContain(`try ${BOARD_WORDS.map(short).join(", ")}`);
 	});
 
-	test("takes the page's flag only where the page is the word", async () => {
-		const { calls } = await run(TEAM_FLAG);
-		expect(calls).toEqual(["start team"]);
-		const refused = await run(`${TEAM_FLAG} 4`);
-		expect(refused.calls).toEqual([]);
-		expect(refused.notifications.at(-1)).toBe("board: --team takes no words — try /board --team");
-	});
-
 	test("completes only the words it has, whatever case it is typed in", async () => {
 		const fake = createFakePi();
 		registerCommands(fake.pi, fakeBoardSession(), pageWithNoRecording(), { defer: stubDeferred() });
 		const command = fake.commands.get(BOARD_COMMAND);
 		const complete = (prefix: string) => command.getArgumentCompletions(prefix);
 		const values = (prefix: string) => complete(prefix)?.map((item: { value: string }) => item.value);
-		expect(values("s")).toEqual(["sign", "stop"]);
+		expect(values("s")).toEqual(["sign"]);
+		expect(values("c")).toEqual(["close"]);
+		expect(values("o")).toEqual(["open"]);
 		expect(values("e")).toBeUndefined();
-		// The page's flag completes where a flag is what is being typed, and nowhere else.
-		expect(values("-")).toEqual([TEAM_FLAG]);
+		// There is no flag on this door, so a `-` completes nothing at all.
+		expect(complete("-")).toBeNull();
 		expect(values("t")).toBeUndefined();
 		expect(complete("x")).toBeNull();
 		expect(complete("si more")).toBeNull();
@@ -128,7 +124,8 @@ describe("/board's words", () => {
 		// The words are parsed by this suite and described here, so the table says what the surface is
 		// for: one sign, because the card decides which gate it is.
 		expect(description).toContain("sign the one gate a card owes");
-		// The usage tail is the table's, in its order and with its flags: one word, one spelling.
-		expect(description).toContain(`: /board [${TEAM_FLAG}] [${BOARD_WORDS.map(long).join(" | ")}]`);
+		// The usage tail is the table's, in its order and with its flags: one word, one spelling, and the
+		// bare read named first because that is the keystroke a person meets before any of them.
+		expect(description).toContain(`: /board, or /board [${BOARD_WORDS.map(long).join(" | ")}]`);
 	});
 });
