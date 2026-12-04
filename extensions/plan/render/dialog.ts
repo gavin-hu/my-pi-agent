@@ -7,8 +7,8 @@
  * `review.ts`.
  */
 
-import type { InteractionLanguage } from "../../lib/host/interaction.ts";
-import { extractPlanSteps } from "./doc/projections.ts";
+import type { InteractionLanguage } from "../../../lib/host/interaction.ts";
+import type { ReviewModel } from "../review/model.ts";
 
 /** The four outcomes a review offers, in the order the options are numbered. */
 export type PlanReviewOption = "approve" | "keep" | "cancel" | "revise";
@@ -50,12 +50,13 @@ export function refinePrompt(language: InteractionLanguage): string {
 /**
  * One compact digest: title, first steps, mode status, and whether the file went
  * out. The plan file is sent before it, so a reader who never opens the
- * attachment still knows what is being asked.
+ * attachment still knows what is being asked. Every fact is the review model's
+ * — this projection chooses only what to show.
  */
-export function planReviewDigest(content: string, language: InteractionLanguage, attached: boolean): string {
-	const title = /^#\s+(.+)$/m.exec(content)?.[1]?.trim();
-	const steps = extractPlanSteps(content);
-	const count = steps.length;
+export function planReviewDigest(model: ReviewModel, language: InteractionLanguage, attached: boolean): string {
+	const title = model.title;
+	const count = model.counts.steps;
+	const steps = model.steps;
 	const head =
 		language === "zh"
 			? `计划${title ? `：${title}` : ""}${count > 0 ? `（${count} 步）` : ""}`

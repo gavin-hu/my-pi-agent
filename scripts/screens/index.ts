@@ -9,7 +9,8 @@
 
 import { JobListComponent } from "../../extensions/job/view/jobs-screen.ts";
 import { MemoryPickerComponent } from "../../extensions/memory/view/memory-picker.ts";
-import { PlanViewComponent } from "../../extensions/plan/tui.ts";
+import { PlanViewComponent } from "../../extensions/plan/render/tui.ts";
+import { reviewModel } from "../../extensions/plan/review/model.ts";
 import { askViaTui } from "../../extensions/question/view/question-screen.ts";
 import { ContextComponent } from "../../extensions/context/view/context-report.ts";
 import { RewindListComponent } from "../../extensions/rewind/view/rewind-tui.ts";
@@ -104,7 +105,7 @@ export const SCREENS: Record<string, Screen> = {
 			setThemeInstance(theme);
 			return new PlanViewComponent({
 				plan: PLAN,
-				baseline: PLAN_BASELINE,
+				model: reviewModel({ content: PLAN.content, baseline: PLAN_BASELINE }),
 				theme,
 				onClose: noop,
 				requestRender: noop,

@@ -21,7 +21,7 @@ import { LEDGER_SCHEMA, renderLedger } from "./ledger.ts";
 import { createPlanRuntime, PLAN_TOOL } from "./runtime.ts";
 import { createPlanPolicy } from "./policy.ts";
 import { registerTools } from "./tools.ts";
-import type { PlanViewOptions } from "./tui.ts";
+import type { PlanViewOptions } from "./render/tui.ts";
 import type { ApprovalEffects } from "./types.ts";
 
 /** One agent directory for this file: plans land outside the project now. */
@@ -103,7 +103,7 @@ async function savePlan(plan: unknown, content: string): Promise<string> {
 function handedApproval(factory: unknown): ApprovalEffects | undefined {
 	const build = factory as (tui: unknown, theme: unknown, keys: unknown, done: unknown) => unknown;
 	const component = build(REVIEW_TUI, fakeTheme, {}, () => {}) as unknown as { options: PlanViewOptions };
-	return component.options.approval;
+	return component.options.model.approval;
 }
 
 /** The footer line a review draws with a pending `y/N` question. */
