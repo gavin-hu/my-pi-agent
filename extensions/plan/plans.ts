@@ -35,7 +35,7 @@ import { isContainedPlan, isPlanFileName, PLANS_DIR_NAME, plansDirFor, resolvePl
 import { carryFeedback, formatFeedback, normalizeAuthor, type PlanAnnotation } from "./feedback.ts";
 import { pageRevision } from "./doc/digest.ts";
 import { scanDoc } from "./doc/scan.ts";
-import { extractPlanSteps, matchesStepText, setStepStatuses, type StepUpdate } from "./doc/projections.ts";
+import { extractPlanSteps } from "./doc/projections.ts";
 
 import type { FieldNote } from "./field-note.ts";
 import type { PlanDeferred } from "./types.ts";
@@ -136,8 +136,6 @@ export interface PlanStore {
 	 * this is one `readdir`, one `stat` per file, and one bounded read per plan.
 	 */
 	index(cwd: string): Promise<PlanSummary[]>;
-	/** Set the given top-level steps' checkboxes in an existing plan. Throws when the file or any step is invalid. */
-	setSteps(cwd: string, planPath: string, updates: StepUpdate[]): Promise<StoredPlan>;
 	/**
 	 * Record that a person approved the promise this file holds now, and when.
 	 *
@@ -357,55 +355,6 @@ export function createPlanStore(pi: ExtensionAPI, options: { now?: () => Date; d
 	const queueKey = async (cwd: string, planPath: string): Promise<string> =>
 		resolvePlanArg(await dirFor(cwd), planPath);
 
-	const setSteps = async (cwd: string, planPath: string, updates: StepUpdate[]): Promise<StoredPlan> => {
-		const { writeAtomic } = await deferred.planFiles.get();
-		const resolved = await queueKey(cwd, planPath);
-		// One read-modify-write per plan file: a browser save or a refinement arriving beside
-		// this call would otherwise be written back over from the copy read before it landed.
-		return withFileMutationQueue(resolved, async () => {
-			const plan = await read(cwd, planPath);
-			if (!plan) throw new Error("No plan file there; pass a plan_path written by `plan` action `write`.");
-			const steps = extractPlanSteps(plan.content);
-			const total = steps.length;
-			const outOfRange = updates.find(
-				(update) => !Number.isInteger(update.step) || update.step < 1 || update.step > total,
-			);
-			if (outOfRange) {
-				const range = total === 0 ? "it has no steps" : `valid steps are 1 to ${total}`;
-				throw new Error(`Step ${outOfRange.step} is out of range; ${range}.`);
-			}
-			// The expected text is the guard against a reordered plan: refuse the whole
-			// batch rather than tick the step that moved into that number. The sentence names
-			// the plan and quotes both sides as a comparison sees them, since the file's own
-			// line and the stripped copy a caller may hold are the same step.
-			const stale = updates.find((update) => {
-				const step = steps[update.step - 1];
-				return step === undefined || !matchesStepText(step.content, update.expected);
-			});
-			if (stale) {
-				const actual = steps[stale.step - 1]?.content;
-				throw new Error(
-					`Step ${stale.step} no longer reads "${stale.expected}" in ${plan.relativePath}; the plan now reads "${actual ?? "no step"}". Markdown, case and spacing are ignored, so pass the plan's own line for that step.`,
-				);
-			}
-			const updated = setStepStatuses(plan.content, updates);
-			if (!updated) throw new Error("Could not update the plan steps; pass steps from the plan file.");
-			writeAtomic(plan.path, updated);
-			return {
-				path: plan.path,
-				relativePath: plan.relativePath,
-				content: updated,
-				bytes: Buffer.byteLength(updated, "utf-8"),
-			};
-		});
-	};
-
-	/**
-	 * Write the browser review comments into an existing plan, replacing the
-	 * comments of `options.author` (the owner when absent) and leaving every other
-	 * writer's in place. The file must already be a contained plan, so this is the
-	 * same path-safe write as `setSteps`.
-	 */
 	const setApproval = async (cwd: string, planPath: string, at: string): Promise<StoredPlan> => {
 		const { writeAtomic } = await deferred.planFiles.get();
 		const { stampApproval } = await deferred.planCompose.get();
@@ -433,7 +382,7 @@ export function createPlanStore(pi: ExtensionAPI, options: { now?: () => Date; d
 	): Promise<StoredPlan> => {
 		const { writeAtomic } = await deferred.planFiles.get();
 		const resolved = await queueKey(cwd, planPath);
-		// The same per-plan turn `setSteps` takes: a tick that lands between this save's read and
+		// The same per-plan turn a save takes: a refinement that lands between this read and
 		// its write would be discarded, which is how a comment vanished under a tick.
 		return withFileMutationQueue(resolved, async () => {
 			const plan = await read(cwd, planPath);
@@ -538,5 +487,5 @@ export function createPlanStore(pi: ExtensionAPI, options: { now?: () => Date; d
 		return summaries;
 	};
 
-	return { dirFor, write, read, remove, index, setSteps, setApproval, saveFeedback, takeNotice };
+	return { dirFor, write, read, remove, index, setApproval, saveFeedback, takeNotice };
 }

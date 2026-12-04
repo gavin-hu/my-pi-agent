@@ -74,6 +74,8 @@ interface BodyCache {
 
 export interface PlanViewOptions {
 	plan: StoredPlan;
+	/** The body to draw when it is not the file's own text: the steps with their rows' progress. */
+	display?: string;
 	/**
 	 * The section digests the previous review of this plan showed, when there was
 	 * one. Used only to mark the sections that changed since then.
@@ -351,7 +353,8 @@ export class PlanViewComponent implements Component {
 		// marks compare the text the baseline was recorded from. Pairing the two by index is
 		// what keeps a commented section from reading as changed on every review; a parse that
 		// disagreed on the count marks nothing rather than the wrong section.
-		const chunks = scanDoc(planDisplayText(this.options.plan.content)).sections;
+		const shown = this.options.display ?? this.options.plan.content;
+		const chunks = scanDoc(planDisplayText(shown)).sections;
 		const flags = changedFlags(this.options.baseline, reviewText(this.options.plan.content));
 		const changed = flags.length === chunks.length ? flags : chunks.map(() => false);
 		const lines: string[] = [];

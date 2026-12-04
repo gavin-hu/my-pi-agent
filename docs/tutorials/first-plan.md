@@ -52,8 +52,8 @@ item last; on an empty list they are the whole list. Approving also sets the
 session goal from the plan's `## Outcome`, replacing whatever objective the
 session had.
 
-From here the model executes the plan it wrote; `plan steps` ticks a step in the
-file and in your todo list together.
+From here the model executes the plan it wrote; progress lives in your todo list, and the `todo`
+tool marks a step completed — the plan file is not rewritten for it.
 
 ## Comment in the browser
 

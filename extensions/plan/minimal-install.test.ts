@@ -61,7 +61,7 @@ function harness() {
 }
 
 describe("a minimal install", () => {
-	test("saves, approves, ticks and closes with nothing else loaded", async () => {
+	test("saves, approves and closes with nothing else loaded", async () => {
 		const { runtime, plan } = harness();
 		await enter(plan, runtime, root);
 		const { ctx } = planCtx({ cwd: root });
@@ -85,16 +85,8 @@ describe("a minimal install", () => {
 		expect(signed.length).toBeGreaterThan(0);
 		for (const digest of signed) expect(digest).toHaveLength(7);
 
-		// A tick is the file's own: no todo item exists to mirror it into.
-		const ticked = await callTool(
-			plan,
-			{ action: "steps", plan_path: path, updates: [{ step: 1, status: "completed", expected: "One" }] },
-			planCtx({ cwd: root }).ctx,
-		);
-		expect(ticked.isError).toBeUndefined();
-		expect(readFileSync(path, "utf-8")).toContain("- [x] One");
-
-		// The close, with the checks the approval promised.
+		// A tick is the todo list's, and this install has none: the plan file is approved and
+		// closed with its boxes untouched.
 		const closing = planCtx({ confirm: true, cwd: root });
 		const closed = await callTool(plan, { action: "exit", plan_path: path }, closing.ctx);
 		expect((closed.details as { closed?: boolean }).closed).toBe(true);

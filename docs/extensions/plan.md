@@ -4,14 +4,12 @@ Plan mode keeps the session read-only, then hands you a plan to approve.
 
 <img src="../../assets/screens/plan.png" alt="The terminal plan review: a Plan Review title rule, a changed-section notice, a GAPS block naming the two sections a review expects and this plan lacks, the plan body with ◼/◻ step boxes and a margin dot on the section that changed, a scroll gauge naming the section and the visible line range, and the Esc/a/r/w, scroll, and section-jump hints" width="2000" height="1582">
 
-On that screen `◼` is a done step, `◻` a pending one, the `?` rows above the body
-are sections a review expects and this plan lacks, and a dot marks what changed.
+On that screen `◼` is a done step, `◻` a pending one, the `?` rows above the body are sections a review expects and this plan lacks, and a dot marks what changed.
 
 - **Use it for** any change you would want to read before it lands.
 - **`/plan <task>`** starts one; `Shift+Tab` toggles plan mode too.
 - **Nothing in your tree is written** until you approve — no file, no command, no commit, the plan
-  file aside. A card still in `plan` refuses a write until `card advance <id>`, so approval and
-  the move are two steps.
+  file aside. A card still in `plan` refuses a write until `card advance <id>`, so approval and the move are two steps.
 ## What you can do
 
 | What you want | What to do |
@@ -49,14 +47,13 @@ teammate — is [Your first plan](../tutorials/first-plan.md).
 
 ## Reference
 
-The `plan` tool has five actions; `/plan` is the command that drives it.
+The `plan` tool has four actions; `/plan` is the command that drives it.
 
 | Action | What it does |
 |---|---|
 | `enter` | take write access away, after asking you |
 | `write` | save the plan as sections; pass the file it returned to refine it |
 | `exit` | read the plan back and present it for approval; on an approved plan, close it |
-| `steps` | tick a step in the file and in its todo item, in one call |
 | `cancel` | leave plan mode, keeping any saved plan |
 
 **The store.** `/plans` lists the saved plans, newest first, and the command is the whole
@@ -75,17 +72,19 @@ promise *is* the document — `## Outcome` (the claim, and the session goal), `#
 are required and `write` refuses a plan without one, by name; `## Design`, `## Visual`, `## Risks` and
 `## Considered` are expected, and the review names their absence as gaps. Any other section is yours.
 
-Approval signs every section: one digest each, computed with the checkbox states and a paragraph's soft
-wraps left out, so a tick, a proven check or a re-wrapped sentence keeps the signature while one edited
-sentence names the section that moved. The ledger also records `closed` — what the close left unproven —
-so the file answers "was this finished" after the session is gone.
+Approval signs every section: one digest each, computed from the parser's words. A checkbox state, a
+`[DONE:n]` marker and a paragraph's soft wrap are not words, so a tick, a proven check or a re-wrapped
+sentence keeps the signature while one edited sentence names the section that moved. The ledger also
+records `closed` — what the close left unproven — so the file answers "were the checks proven" later.
 
 **Closing.** `exit` on an approved plan ends the run rather than approving again: it shows the checks with
 their commands and asks once, and a check left unproven is recorded as such in the ledger. Closing again
 replaces that answer; nothing here runs a command, so the answer is yours.
 
-**Ticking a step.** `steps` matches each entry's `expected` with inline markdown, case, and spacing
-ignored, so the plan's own line works as written; a refusal names the plan file and the text it now reads.
+**Progress.** The plan file stops carrying it at approval: `exit` seeds each step into the todo list,
+and the list is the one record from then on. Mark a step completed with the `todo` tool — the file is
+never rewritten for progress, so the approval it carries stays true while the work runs. The review and
+the close draw a tick by joining the plan's steps to those rows; a later session shows no step progress.
 
 **Review screen keys.** `a` approve (`y`/`Enter` confirms), `r` refine inline, `Esc` keep planning,
 `x` exit without approving, `w` open the browser review, `n`/`p` jump sections. `Ctrl+C` interrupts

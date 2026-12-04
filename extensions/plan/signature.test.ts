@@ -120,9 +120,9 @@ describe("the map a file is signed by", () => {
 });
 
 describe("the text a digest is taken of", () => {
-	test("reads as the section's words, one paragraph a line", () => {
+	test("reads as the section's words, one block a line", () => {
 		expect(signableText(section("Approach", "## Approach\n\n- one\n- two\n\nlast words\n"))).toBe(
-			"## Approach\n\n- one - two\n\nlast words",
+			"## Approach\n\n- one\n\n- two\n\nlast words",
 		);
 	});
 });

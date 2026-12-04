@@ -1,21 +1,16 @@
 /**
- * The plan file's own step shapes: what counts as a step, how many approval tracks, and
- * the text a checkbox edit is matched against.
+ * The plan file's own step shapes: what counts as a step, how many approval tracks, and how a
+ * display projection lays a row's progress over the list.
  *
- * Pure cases only — the store's `setSteps` and the tools that read these live in
- * `plans.test.ts` and `tools/steps.test.ts` — so a change to what a step *is* is proved here
- * rather than through a file write. The `steps` call line lives here with the shapes: it is a
- * pure function over the arguments and a theme, it names the step numbers this file is about, and
- * the two suites that own the tool are at their pinned heights.
+ * Pure cases only — the store's write and the tools that read these live elsewhere — so a change
+ * to what a step *is* is proved here rather than through a file write. The plan file is no longer
+ * written for progress: `setStepStatuses` is what the review draws with, never what the file keeps.
  */
 
 import { describe, expect, test } from "bun:test";
-import { fakeTheme } from "../../../test/helpers/fakes.ts";
-import { type SetPlanStepsArgs, callSteps } from "../tools/steps.ts";
 import {
 	elideStep,
 	extractPlanSteps,
-	matchesStepText,
 	MAX_STEP_LENGTH,
 	MAX_STEPS,
 	planStepSummary,
@@ -206,7 +201,7 @@ describe("step extraction — the Steps section", () => {
 	});
 });
 
-describe("step summary and text match", () => {
+describe("step summary", () => {
 	test("counts past the cap and counts steps whose text will be shortened", () => {
 		const plan = [
 			"## Steps",
@@ -227,37 +222,6 @@ describe("step summary and text match", () => {
 		const prose = ["## Context", "- prose", "## Risks", "- risk"].join("\n");
 		expect(planStepSummary(prose)).toEqual({ total: 0, elided: 0 });
 		expect(extractPlanSteps(prose)).toEqual([]);
-	});
-
-	test("matches step text ignoring case, surrounding space, and collapsed whitespace", () => {
-		expect(matchesStepText("Add  the cache", " add the CACHE ")).toBe(true);
-		expect(matchesStepText("Add the cache", "Wire it")).toBe(false);
-	});
-
-	test("matches the plan's own line against the step extraction stripped of its markup", () => {
-		const plan = [
-			"## Steps",
-			"- [ ] Add `ageWords` to `lib/format.ts`",
-			"- [ ] Name **`AGE_WORDS_JS`** in _lib/README.md_",
-		].join("\n");
-		const [first, second] = extractPlanSteps(plan);
-
-		// The line a model reads and passes back carries markup the extraction dropped, and both
-		// sides of the comparison are that one projection, so the file's line matches itself.
-		expect(matchesStepText(first?.content ?? "", "Add `ageWords` to `lib/format.ts`")).toBe(true);
-		expect(matchesStepText(second?.content ?? "", "Name **`AGE_WORDS_JS`** in _lib/README.md_")).toBe(true);
-		// A different word is still a different step.
-		expect(matchesStepText(first?.content ?? "", "Add `ageText` to `lib/format.ts`")).toBe(false);
-	});
-
-	test("does not let two long steps answer for each other", () => {
-		const long = "x".repeat(MAX_STEP_LENGTH + 40);
-		const shown = elideStep(long);
-		// The guard compares the file's own words: two steps that share an elision are different
-		// steps, and only the todo bridge shortens a text before comparing it.
-		expect(matchesStepText(long, shown)).toBe(false);
-		expect(matchesStepText(long, long)).toBe(true);
-		expect(matchesStepText(long, `${"x".repeat(MAX_STEP_LENGTH + 20)}`)).toBe(false);
 	});
 });
 
@@ -375,39 +339,5 @@ describe("a step longer than the display cap", () => {
 		expect(step?.content).toBe(long);
 		expect(elideStep(long).length).toBe(MAX_STEP_LENGTH);
 		expect(elideStep(long).endsWith("…")).toBe(true);
-	});
-
-	test("is matched in full, so the line the file holds ticks it", () => {
-		// The guard compared `expected` against the shortened text nobody could see.
-		const long = "x".repeat(MAX_STEP_LENGTH + 40);
-		expect(matchesStepText(long, long)).toBe(true);
-		expect(matchesStepText(long, elideStep(long))).toBe(false);
-	});
-});
-
-describe("the call line", () => {
-	type Update = NonNullable<SetPlanStepsArgs["updates"]>[number];
-	const update = (step: number): Update => ({ step, status: "completed", expected: `step ${step}` });
-	/** The subject the transcript draws, as one line. */
-	const line = (args: SetPlanStepsArgs): string => callSteps(args, fakeTheme, undefined).render(80).join("\n");
-
-	test("names the steps a batch moves, in place of counting them", () => {
-		// A count read as a step number: `steps 6 steps` said six updates and `steps 6` would say step
-		// six, which is why the numbers themselves are what the line carries.
-		expect(line({ updates: [update(1), update(3), update(5)] })).toContain("plan steps 1, 3, 5");
-		expect(line({ updates: [update(1), update(3), update(5)] })).not.toContain("3 steps");
-	});
-
-	test("keeps a single update reading as its own number", () => {
-		expect(line({ updates: [update(3)] })).toContain("plan steps 3");
-	});
-
-	test("waits for the step of an argument still arriving", () => {
-		// A streamed call reaches the renderer half-built, so an entry can have no `step` yet: the
-		// label names the one that is there rather than printing the gap as a number.
-		const partial = [{ ...update(3) }, {} as Update];
-		expect(line({ updates: partial })).toContain("plan steps 3");
-		expect(line({ updates: partial })).not.toContain("undefined");
-		expect(line({ updates: [] })).toContain("plan steps");
 	});
 });

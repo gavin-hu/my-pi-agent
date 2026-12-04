@@ -44,7 +44,7 @@ export const PLAN_TOOL = PLAN_TOOL_NAME;
  * One action tool rather than five tools, so every verb shares a name and a
  * registration; the order is the one the description walks them in.
  */
-export const PLAN_ACTIONS = ["enter", "write", "exit", "steps", "cancel"] as const;
+export const PLAN_ACTIONS = ["enter", "write", "exit", "cancel"] as const;
 
 /** One verb of the `plan` tool. */
 export type PlanAction = (typeof PLAN_ACTIONS)[number];
@@ -64,7 +64,6 @@ export const PLAN_FIELDS: Record<PlanAction, readonly string[]> = {
 	enter: [],
 	write: ["title", "content", "outcome", "checks", "not_doing", "alternatives", "plan_path"],
 	exit: ["plan_path"],
-	steps: ["plan_path", "updates"],
 	cancel: [],
 };
 /** Custom-entry type used for plan-mode state. */
