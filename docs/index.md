@@ -30,7 +30,7 @@ or off and its settings changed.
 
 ## What you get
 
-22 extensions, 5 packaged skills, and 2 themes, grouped by the work they serve.
+22 extensions, 6 packaged skills, and 2 themes, grouped by the work they serve.
 The [extension index](./extensions/README.md) and the
 [skill index](./skills/README.md) list every one, and the
 [README](https://github.com/gavin-hu/my-pi-agent#what-you-get) carries the same
@@ -64,6 +64,7 @@ advertised to the model, and its instructions load only when the task matches
 | [`refactor`](./skills/refactor.md) | Audits for duplication, oversized modules, coupling, and drift, then carries the refactor you pick. |
 | [`next`](./skills/next.md) | Suggests what to do next from this conversation, or from the tree when it is empty. |
 | [`board-triage`](./skills/board-triage.md) | Turns a board's open cards into a prioritized wave plan with evidence, without writing. |
+| [`doctor`](./skills/doctor.md) | Checks a live session and this package for what is broken or degraded, without writing. |
 
 ### Themes
 
