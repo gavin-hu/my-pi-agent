@@ -1,9 +1,8 @@
 # bytefly — the terminal, explained
 
-`bytefly` is the visible layer of the pack: the startup header, the two-line
-footer, the user-message nameplate, the rule that closes each turn, the frame every
-tool block is drawn in, the working line on the composer, and the `/bytefly`
-control center where extensions, skills, and settings are switched.
+`bytefly` is the visible layer of the pack: the startup header, the two-line footer, the
+user-message nameplate, the rule that closes each turn, the frame every tool block is drawn
+in, the working line on the composer, and the `/bytefly` control center.
 
 <img src="../../assets/screens/chrome.png" alt="A session wearing bytefly: the startup nameplate, the user message label and rule, a tool block with its result on the rail, and the footer with location, modes, context, spend, and model" width="1678" height="1264">
 
@@ -13,6 +12,9 @@ control center where extensions, skills, and settings are switched.
   skill with a checkbox and, at most, one verdict word.
 - **The footer tells you where you are**: location, modes, alerts on one line;
   context, spend, tokens, and model on the other.
+- **The `edit` block is the pack's**: its diff is drawn from the tool's own
+  `details.diff`, so every row keeps its mark and its number, a long row breaks under a
+  trailing `\` instead of losing them, and the call line carries the size of the change.
 
 ## What you can do
 
@@ -51,13 +53,11 @@ answers with `Stored in` — the scope and file its value was read from — and 
 its own sentence. Either second line becomes the transition while a change waits:
 `Pending off → on, saved, not applied`.
 
-Settings opens on one row above the catalogue: `Where changes are written`,
-`Project` or `Global`, flipped with `Space`. Project is the default in a trusted
-project; an untrusted one offers Global only and says so. Every `Writes` and
-`Stored in` line names the file that choice reaches.
+Settings opens on one row above the catalogue: `Where changes are written`, `Project` or
+`Global`, flipped with `Space`; Project is the default in a trusted project, an untrusted
+one offers Global only and says so, and every `Writes` and `Stored in` line names its file.
 
-There is no pointer on this screen and no key list to open: the hint row names the six
-actions.
+There is no pointer on this screen and no key list: the hint row names the six actions.
 
 ## Reference
 

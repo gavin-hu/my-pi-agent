@@ -308,7 +308,7 @@ describe("registerToolBlocks", () => {
 			renderShell: "self" as const,
 			renderCall: () => new Text(["", "own", ""].join("\n"), 0, 0),
 		};
-		const renderers = resolver()("edit", () => base);
+		const renderers = resolver()("write", () => base);
 		const lines = renderers?.renderCall?.({}, fakeTheme, renderContext()).render(40) ?? [];
 		expect(lines.map((line: string) => line.trimEnd())).toEqual(["own"]);
 	});
@@ -348,30 +348,30 @@ describe("registerToolBlocks", () => {
 	});
 
 	test("retypes a self-shell box header that is rebuilt after renderCall", () => {
-		// `edit` clears and re-adds its header when its result arrives; the frame runs
-		// after that rebuild, so the header is retyped on the settled frame.
+		// A self-shell base rebuilds its header when its result arrives; the frame
+		// runs after that rebuild, so the header is retyped on the settled frame.
 		const base = {
 			renderShell: "self" as const,
 			renderCall: () => {
 				const box = new Text("", 0, 0);
-				box.setText(`${roleSgrTheme.fg("toolTitle", "edit")} ${roleSgrTheme.fg("accent", "src/a.ts")}`);
+				box.setText(`${roleSgrTheme.fg("toolTitle", "write")} ${roleSgrTheme.fg("accent", "src/a.ts")}`);
 				return box;
 			},
 		};
-		const renderers = resolver()("edit", () => base);
+		const renderers = resolver()("write", () => base);
 		const lines = renderers?.renderCall?.({}, roleSgrTheme, renderContext()).render(40) ?? [];
-		expect(lines[0]).toContain(`${ROLE_SGR.accent}edit`);
+		expect(lines[0]).toContain(`${ROLE_SGR.accent}write`);
 		expect(lines[0]).toContain(`${ROLE_SGR.other}src/a.ts`);
 		expect(lines[0]).not.toContain(`${ROLE_SGR.accent}src/a.ts`);
 	});
 
 	test("takes the output pad from the frame, never from the base renderer", () => {
 		const seen: number[] = [];
-		const renderers = resolver()("edit", () => ({
+		const renderers = resolver()("write", () => ({
 			renderShell: "self" as const,
 			renderCall: (_args: unknown, _theme: unknown, context: RenderContext) => {
 				seen.push(context.outputPad);
-				return new Text("edit x\nbody", 0, 0);
+				return new Text("write x\nbody", 0, 0);
 			},
 			renderResult: (_r: unknown, _o: unknown, _t: unknown, context: RenderContext) => {
 				seen.push(context.outputPad);
@@ -380,7 +380,7 @@ describe("registerToolBlocks", () => {
 		}));
 		const lines = renderers?.renderCall?.({}, fakeTheme, renderContext({ outputPad: 1 })).render(40) ?? [];
 		expect(seen).toEqual([0]);
-		expect(lines[0]?.indexOf("edit x")).toBe(1);
+		expect(lines[0]?.indexOf("write x")).toBe(1);
 		expect(lines[1]?.trim()).toBe("╎ body");
 		renderers?.renderResult?.(
 			{ content: [], details: undefined },
@@ -400,8 +400,8 @@ describe("registerToolBlocks", () => {
 		expect(lines[1]?.indexOf("body")).toBe(4);
 	});
 
-	test("rails the edit call body by status", () => {
-		const renderers = resolver()("edit", () => ({ renderCall: () => new Text("edit x\nbody", 0, 0) }));
+	test("rails a result-on-call body by status", () => {
+		const renderers = resolver()("write", () => ({ renderCall: () => new Text("write x\nbody", 0, 0) }));
 		const body = (overrides: Partial<RenderContext>) =>
 			renderers?.renderCall?.({}, coloringTheme, renderContext(overrides)).render(20)?.[1] ?? "";
 		expect(body({ isPartial: true })).toContain("[accent]╎");
@@ -423,12 +423,12 @@ describe("registerToolBlocks", () => {
 		expect(lines[0]).toContain("[dim]╎");
 	});
 
-	test("keeps the edit base renderer from painting its own background", () => {
+	test("keeps a result-on-call base renderer from painting its own background", () => {
 		let painted = "";
-		const renderers = resolver()("edit", () => ({
+		const renderers = resolver()("write", () => ({
 			renderCall: (_args: unknown, theme: Theme) => {
 				painted = theme.bg("toolSuccessBg", "X");
-				return new Text("edit x", 0, 0);
+				return new Text("write x", 0, 0);
 			},
 		}));
 		renderers?.renderCall?.({}, coloringTheme, renderContext());
