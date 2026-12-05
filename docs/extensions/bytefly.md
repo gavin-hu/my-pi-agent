@@ -37,12 +37,12 @@ control center where extensions, skills, and settings are switched.
 /bytefly
 ```
 
-The header says what is off and each tab carries its count, so a narrow terminal
-loses a whole section to `…` rather than half a name. The body lists one row per
-resource: the box, the name, one verdict word, and a glyph only on a row that needs a
-look — so an enabled row and an off one differ by the box and the word `off`, not by a
-second mark. When the list scrolls, the range row says which group it is showing
-(`Setup · 4–15 of 17`) instead of a bare ordinal.
+The title names the section you are in, the header says what is off, and each tab carries
+its count, so a narrow terminal loses a whole section to `…` rather than half a name. The
+body lists one row per resource: the box, the name, one verdict word, and a glyph only on
+a row that needs a look — so an enabled row and an off one differ by the box and the word
+`off`, not by a second mark. When the list scrolls, the range row names the group it is
+showing (`Setup · 4–15 of 17`), and an empty section says where its rows come from.
 
 Under the list, two lines say what the row above cannot. `Path` names the file the
 resource was resolved from and `Writes` names the entry `Space` adds and the file it
@@ -57,7 +57,7 @@ project; an untrusted one offers Global only and says so. Every `Writes` and
 `Stored in` line names the file that choice reaches.
 
 There is no pointer on this screen and no key list to open: the hint row names the six
-actions, and a narrow terminal drops a whole key before it clips one.
+actions.
 
 ## Reference
 
