@@ -50,7 +50,6 @@ export const NOT_YET_LAWS: readonly Pending[] = [
 	{ id: "property/text", why: "drives seeded properties over the text module" },
 	{ id: "refactor-inventory", why: "spawns the skills' inventory script and reads git" },
 	{ id: "release", why: "asks git for the tag list" },
-	{ id: "scripts-surface", why: "reads the scripts' own surface and its page" },
 	{ id: "settings-coverage", why: "holds the settings catalogue to the loaders' defaults" },
 	{ id: "shared-helpers", why: "parses sources with the TypeScript AST to find a copied body" },
 	{ id: "shared-home", why: "derives each module's home from the entries and scripts that reach it" },

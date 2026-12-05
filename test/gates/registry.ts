@@ -20,6 +20,7 @@ import { libIndex } from "./rules/lib-index.ts";
 import { nextSkill } from "./rules/next-skill.ts";
 import { planStart } from "./rules/plan-start.ts";
 import { refactorSkill } from "./rules/refactor-skill.ts";
+import { scriptsSurface } from "./rules/scripts-surface.ts";
 import { skillDocs } from "./rules/skill-docs.ts";
 import { tuiExpandKey } from "./rules/tui-expand-key.ts";
 import { tuiFocusGetter } from "./rules/tui-focus-getter.ts";
@@ -38,6 +39,7 @@ export const LAWS: readonly Law[] = [
 	nextSkill,
 	planStart,
 	refactorSkill,
+	scriptsSurface,
 	skillDocs,
 	tuiExpandKey,
 	tuiFocusGetter,
