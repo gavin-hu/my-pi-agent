@@ -18,7 +18,7 @@
 
 import type { Theme } from "@earendil-works/pi-coding-agent";
 import { type Component, truncateToWidth, visibleWidth, type OverlayOptions } from "@earendil-works/pi-tui";
-import { SEPARATORS } from "./glyphs.ts";
+import { GLYPHS, SEPARATORS } from "./glyphs.ts";
 import { BODY_INDENT, bodyIndent, cells, clip } from "./fit.ts";
 import { plainRule, titleRule } from "./rules.ts";
 import { paint, type TuiRole } from "./tokens.ts";
@@ -93,13 +93,81 @@ export function screenHint(theme: Theme, width: number, hints: ScreenHint[], ind
 }
 
 /**
+ * One place a tabbed screen offers: the key that names it, the word on its tab, and how many rows
+ * it lists.
+ *
+ * The key is the screen's own — a scope, a lane, a state — so the table a screen already keeps for
+ * its labels and its empty lines is the table its strip is built from, and the ring `Tab` turns is
+ * the same list read in another way. A count is what the place lists, never what a filter left: a
+ * place a reader is not on still answers with its own size.
+ */
+export interface TabPlace<K extends string> {
+	readonly key: K;
+	readonly label: string;
+	readonly count: number;
+}
+
+/** The word the hint row gives the key that moves between places. One key, one word, every screen. */
+export const TAB_HINT = "Tab section";
+
+/**
+ * The strip's cells: one per place, wearing one ink.
+ *
+ * A tab is a position and not a verdict, so a cell's name and its count are the same role —
+ * `accent` on the place on screen, `faint` on the rest — and nothing else is decided inside a cell.
+ * A count that needs acting on is the screen's judgement and belongs on the title rule's attention
+ * run, never inside a cell: a `warn` count here would read as a second, quieter selection, and
+ * because the fit drops whole cells from the tail it would be the first thing a narrow row lost.
+ * The reference is `/sessions`' `Here 3` — the only cell of its strip whose name and count already
+ * agreed — which is why the rule is one ink rather than one tone per half.
+ */
+export function tabCells<K extends string>(theme: Theme, places: readonly TabPlace<K>[], active: K): string[] {
+	return places.map((place) => {
+		const role: TuiRole = place.key === active ? "accent" : "faint";
+		return `${paint(theme, role, place.label)} ${paint(theme, role, String(place.count))}`;
+	});
+}
+
+/**
+ * The place `delta` away from `tab`, the ring wrapping at both ends.
+ *
+ * The ring is a non-empty tuple, so the wrap needs no fallback place: a screen with nothing to
+ * switch between has no strip to draw, which is a table the caller cannot spell rather than a key
+ * that lands nowhere.
+ */
+export function nextTab<K extends string>(ring: readonly [K, ...K[]], tab: K, delta: number): K {
+	const at = ring.indexOf(tab);
+	return ring[(((at + delta) % ring.length) + ring.length) % ring.length] ?? ring[0];
+}
+
+/**
+ * A place strip as one fitted line — the row a screen hands its frame's `summary`.
+ *
+ * `undefined` when there is no place to name: a screen with nothing to switch between spends no row
+ * on a strip, which is the one case {@link summaryRow} answers with nothing.
+ */
+export function tabRow<K extends string>(
+	theme: Theme,
+	width: number,
+	places: readonly TabPlace<K>[],
+	active: K,
+	indent = BODY_INDENT,
+): string | undefined {
+	return summaryRow(theme, tabCells(theme, places, active), width, indent);
+}
+
+/**
  * A screen's summary row: its cells as one line, the last cells dropping whole when the width runs
  * out, or nothing at all when the screen declares none.
  *
- * Nothing is an empty store's answer — a strip of four zeroes is a board describing a store that is
- * not there yet — so the frame then spends no row on it. A cell that does not fit is dropped rather
- * than clipped in half, and the loss is marked, so a narrow terminal reads as a summary that lost a
- * fact rather than as the whole one.
+ * A place strip is drawn even when every count is zero — the strip is the screen's map of the
+ * places `Tab` reaches, and a fresh store has the same places as a full one, so hiding it would
+ * advertise nothing while the key still worked. What answers with nothing is a summary the screen
+ * *derives* from its rows: a count of records that do not exist yet is not a fact worth a row, and
+ * an empty array is how a screen says so.
+ *
+ * A cell that does not fit is dropped rather than clipped in half, and the loss is marked, so a
+ * narrow terminal reads as a summary that lost a fact rather than as the whole one.
  */
 export function summaryRow(
 	theme: Theme,
@@ -111,7 +179,7 @@ export function summaryRow(
 	const target = Math.max(1, width);
 	const lead = " ".repeat(Math.max(0, Math.min(Math.floor(indent), target - 1)));
 	const separator = paint(theme, "meta", SEPARATORS.item);
-	const dropped = paint(theme, "meta", "…");
+	const dropped = paint(theme, "meta", GLYPHS.overflow);
 	return clip(
 		`${lead}${cells(parts, Math.max(1, target - visibleWidth(lead)), { align: "drop", separator, overflow: dropped })}`,
 		target,
