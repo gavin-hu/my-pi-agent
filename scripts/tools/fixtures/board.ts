@@ -65,7 +65,7 @@ function card(overrides: Partial<Card> & Pick<Card, "id" | "title">): Card {
 		rev: 1,
 		createdAt: NOW - 900_000,
 		updatedAt: NOW - 600_000,
-		by: "billing-lead",
+		by: "gavin",
 		...overrides,
 	};
 }
@@ -81,24 +81,24 @@ const PLANNED = card({
 	id: "1",
 	title: "Billing webhook accepts orders",
 	lane: "execute",
-	owner: { id: "s-core", label: "billing-core" },
+	owner: { id: "s-core", label: "jack" },
 	paths: ["src/billing", "src/api"],
 	planPath: fixturePlanName("Billing webhook accepts orders"),
-	contract: { ...CONTRACT, approved: { by: "billing-lead", at: NOW - 200_000 } },
-	review: { by: "billing-lead", at: NOW - 90_000 },
-	notes: [{ by: "billing-core", at: NOW - 120_000, text: "routes wired; tests next" }],
+	contract: { ...CONTRACT, approved: { by: "gavin", at: NOW - 200_000 } },
+	review: { by: "gavin", at: NOW - 90_000 },
+	notes: [{ by: "jack", at: NOW - 120_000, text: "routes wired; tests next" }],
 	rev: 6,
-	by: "billing-core",
+	by: "jack",
 });
 
 const UNPLANNED = card({
 	id: "2",
 	title: "Retry branches merge cleanly into main",
 	lane: "execute",
-	owner: { id: "s-core", label: "billing-core" },
+	owner: { id: "s-core", label: "jack" },
 	paths: ["src/billing/retry"],
 	rev: 3,
-	by: "billing-core",
+	by: "jack",
 });
 
 /** A card whose contract is complete and nobody has read: the lead's queue. */
@@ -106,24 +106,24 @@ const AWAITING = card({
 	id: "6",
 	title: "Round invoice totals at the boundary",
 	lane: "plan",
-	owner: { id: "s-core", label: "billing-core" },
+	owner: { id: "s-core", label: "jack" },
 	paths: ["src/billing/totals"],
 	planPath: fixturePlanName("Round invoice totals at the boundary"),
 	contract: CONTRACT,
 	rev: 4,
-	by: "billing-core",
+	by: "jack",
 });
 
 const BLOCKED = card({
 	id: "3",
 	title: "Webhook signature drift on the gateway",
 	lane: "blocked",
-	owner: { id: "s-core", label: "billing-core" },
+	owner: { id: "s-core", label: "jack" },
 	paths: ["src/api/gateway"],
-	waiting: { why: "the gateway owner has to confirm the algorithm", by: "billing-core", at: NOW - 60_000 },
-	notes: [{ by: "billing-core", at: NOW - 60_000, text: "waiting on the gateway owner" }],
+	waiting: { why: "the gateway owner has to confirm the algorithm", by: "jack", at: NOW - 60_000 },
+	notes: [{ by: "jack", at: NOW - 60_000, text: "waiting on the gateway owner" }],
 	rev: 5,
-	by: "billing-core",
+	by: "jack",
 });
 
 const DONE = card({
@@ -133,8 +133,8 @@ const DONE = card({
 	owner: { id: "s-other", label: "billing-other" },
 	paths: ["src/reports"],
 	planPath: fixturePlanName("Export orders as CSV"),
-	contract: { ...CONTRACT, approved: { by: "billing-lead", at: NOW - 4_000_000 } },
-	review: { by: "billing-lead", at: NOW - 3_700_000 },
+	contract: { ...CONTRACT, approved: { by: "gavin", at: NOW - 4_000_000 } },
+	review: { by: "gavin", at: NOW - 3_700_000 },
 	notes: [{ by: "billing-other", at: NOW - 3_600_000, text: "shipped behind a flag" }],
 	rev: 6,
 	by: "billing-other",
@@ -146,16 +146,16 @@ const UNASSIGNED = card({ id: "5", title: "Invoice totals round the wrong way", 
 const TAKEN = card({
 	...UNASSIGNED,
 	lane: "plan",
-	owner: { id: "s-lead", label: "billing-lead" },
+	owner: { id: "s-lead", label: "gavin" },
 	rev: 2,
-	by: "billing-lead",
+	by: "gavin",
 	updatedAt: NOW - 30_000,
 });
 
 /** The board the listing and the rollup share. */
 const CARDS = [UNASSIGNED, AWAITING, PLANNED, UNPLANNED, BLOCKED, DONE];
 
-const ME = { id: "s-lead", label: "billing-lead" };
+const ME = { id: "s-lead", label: "gavin" };
 
 /** A read: the lanes in order, oldest first. */
 const LISTED: BoardDetails = { action: "read", me: ME, cards: CARDS };
@@ -178,7 +178,7 @@ const OFFERED: BoardDetails = {
 	action: "hand",
 	me: ME,
 	card: { ...UNASSIGNED, offeredAt: NOW },
-	delivered: ["billing-core"],
+	delivered: ["jack"],
 };
 
 /**
@@ -189,7 +189,7 @@ const OFFERED: BoardDetails = {
  * shipped renderer never produces.
  */
 const OFFER_TEXT = [
-	"#5 offered to billing-core.",
+	"#5 offered to jack.",
 	"  Invoice totals round the wrong way",
 	"  paths: src/billing/totals",
 	"  The card stays unowned: it was told first, and claiming it is what takes it.",
@@ -276,8 +276,8 @@ export const BOARD_FIXTURES: ToolFixture[] = [
 		label: "a take another session already holds",
 		args: { action: "take", id: "1" },
 		result: {
-			content: [{ type: "text", text: "Error: #1 is held by billing-core." }],
-			details: { action: "take", me: ME, card: PLANNED, error: "#1 is held by billing-core." } as BoardDetails,
+			content: [{ type: "text", text: "Error: #1 is held by jack." }],
+			details: { action: "take", me: ME, card: PLANNED, error: "#1 is held by jack." } as BoardDetails,
 			isError: true,
 		},
 	},
@@ -347,7 +347,7 @@ export const BOARD_FIXTURES: ToolFixture[] = [
 		tool: "card",
 		group: "package",
 		label: "a card offered to a running session",
-		args: { action: "hand", id: "5", to: "billing-core" },
+		args: { action: "hand", id: "5", to: "jack" },
 		result: {
 			content: [{ type: "text", text: OFFER_TEXT }],
 			details: OFFERED,

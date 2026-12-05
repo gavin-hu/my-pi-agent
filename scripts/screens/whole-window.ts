@@ -7,8 +7,8 @@
  * carries no version of its own except through the header, so the halves stay here
  * where the bottom margin is computed once.
  *
- * It is the chrome frame: the nameplate, the answer, a tool block, the notice,
- * the turn rule, the two rails, and the footer.
+ * It is the chrome frame: the nameplate, the answer, the two blocks a lead's turn reads —
+ * the round and the card it names — the notice, the turn rule, the two rails, and the footer.
  */
 
 import { getMarkdownTheme, VERSION } from "@earendil-works/pi-coding-agent";
@@ -75,11 +75,11 @@ function pricedTokens(tokens: { input: number; output: number; cacheRead: number
 /** The preview bar's snapshot, every field populated. */
 export const CHROME_SNAPSHOT: StatusSnapshot = {
 	cwd: DEMO_PROJECT,
-	// Off the team in the preview: a session the team does not hold draws no name chip.
-	teammateName: null,
 	branch: "main",
-	// Plan mode and nothing else: a worktree chip beside `main` was a pair no session has.
-	statuses: new Map([[STATUS_KEYS.planMode, `${GLYPHS.plan} plan`]]),
+	// A lead who is also on the team: the seat is held by a named session, so the bar names it.
+	teammateName: "gavin",
+	// The seat and nothing else: a worktree chip beside `main` was a pair no session has.
+	statuses: new Map([[STATUS_KEYS.leadMode, `${GLYPHS.lead} lead`]]),
 	model: { id: "deepseek-flash", provider: "deepseek", reasoning: false },
 	thinkingLevel: "off",
 	context: { tokens: 124000, contextWindow: 200000, percent: 62 },
@@ -91,9 +91,9 @@ export const CHROME_SNAPSHOT: StatusSnapshot = {
 	delegation: { runs: 2, usage: pricedTokens(HERO_DELEGATED_TOKENS) },
 };
 
-/** The hero's one turn: the question, and the answer that motivates the diff. */
-const HERO_PROMPT = "how are you today?";
-const HERO_ANSWER = "Feeling warm — `greet` was due a kinder line.";
+/** The hero's one turn: what a person asks the seat, and the answer the round pays for. */
+const HERO_PROMPT = "what needs my pen?";
+const HERO_ANSWER = "One signature owed (#6), one decision parked (#3), one card in flight (#1).";
 
 /**
  * What is half-typed in the composer.
@@ -102,10 +102,10 @@ const HERO_ANSWER = "Feeling warm — `greet` was due a kinder line.";
  * request is the one thing a reader can tell about where the session is going, and it
  * follows from the rails above it.
  */
-export const HERO_INPUT = "refresh the captures for the board page";
+export const HERO_INPUT = "sign #6, then hand #5 to jack";
 
 /** The tool calls the hero draws, in order: the turn rule counts this list, not a number. */
-export const HERO_CALLS = ["edit-hero"] as const;
+export const HERO_CALLS = ["board-round-line", "card"] as const;
 
 /**
  * Drop the editor's fake-cursor markers.

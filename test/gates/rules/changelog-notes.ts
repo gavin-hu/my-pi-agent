@@ -30,6 +30,10 @@ export const changelogNotes: Law = {
 		if (windows.length <= 1) problems.push(`${CHANGELOG}: reads as ${windows.length} window, not a history`);
 		for (const window of windows) {
 			const title = window.split("\n", 1)[0] ?? "";
+			// A release commit moves every bullet under its dated heading and leaves `[Unreleased]`
+			// in place and empty, which is the tree a publish checks out: that one window may hold
+			// nothing, and every dated one still has to say something.
+			if (title.startsWith("Unreleased]")) continue;
 			if (!window.split("\n").some((line) => line.startsWith("- "))) {
 				problems.push(`${CHANGELOG}: the window starting "${title}" carries no bullet`);
 			}
