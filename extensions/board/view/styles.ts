@@ -270,16 +270,20 @@ ${DECISION_WHY_CSS}
 
 /* PEOPLE — one card per session: who it is, what it holds, and what it owes. The paper is the
    session's presence, so a column of people reads before a word is: the quiet plane for a session
-   that is here, the refusal for one that is gone. A turn is a mark on the leading edge and never the
-   paper: a busier session is not a worse one, and the accent wash a turn would take is the colour
+   that is here, the refusal for one that is gone. A turn is the ring a landed write wears and never
+   the paper: a busier session is not a worse one, and the accent wash a turn would take is the colour
    the monogram is already measured against — tone on tone, a mark with no ground to sit on. */
 .board-team__agents{display:flex;flex-direction:column;gap:var(--space-2);margin:0;padding:0;list-style:none}
 .board-agent{--paper:var(--raised);display:grid;grid-template-columns:auto minmax(0,1fr);align-items:start;border:0;border-radius:var(--radius-md);padding:var(--team-pad);background:var(--paper)}
 .board-agent[data-state="gone"]{--paper:var(--danger-soft)}
-/* The turn, as a mark rather than a ground. Its own attribute, because data-state carries presence
-   and is never working: the rule this replaces selected a value no fragment could write, so it
-   painted nothing while its comment promised an accent paper. */
-.board-agent[data-working="1"]{box-shadow:inset 2px 0 0 var(--accent)}
+/* The turn, as the card's own edge: the ring this page draws around a card a peer's write just moved
+   (the data-changed rule a lane's note wears above), held for the whole turn rather than for the
+   breath that mark lasts, because a turn is a state where an arriving write is news. Inside the edge
+   and not outside it, which is the distinction the two rings already draw: the card the reader
+   walked to wears its ring outside, and what happened to a card wears it inside. A ring and never a
+   ground, for the reason the paper is presence — gone is the one judgement a card's ground carries.
+   Its own attribute, because data-state carries presence and is never working. */
+.board-agent[data-working="1"]{outline:2px solid var(--accent);outline-offset:-2px}
 .board-agent[data-state="quiet"] .board-agent__name{color:var(--muted)}
 .board-agent[data-lead="1"] .board-agent__monogram{background:var(--accent);color:var(--on-accent)}
 .board-agent__body{display:flex;flex-direction:column;gap:var(--space-2);min-width:0}
