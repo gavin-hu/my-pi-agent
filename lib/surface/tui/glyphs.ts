@@ -71,6 +71,7 @@ export const GLYPHS = {
 	edit: "✎",
 	autoMode: "▶",
 	prompt: "❯",
+	continuation: "\\",
 } as const;
 
 /** Every glyph name the vocabulary knows. */
@@ -157,6 +158,7 @@ export const GLYPH_SPECS: { readonly [K in GlyphName]: GlyphFacts } = {
 	edit: { ink: "line", width: "neutral", says: "write here" },
 	autoMode: { ink: "solid", width: "ambiguous", says: "no mode is held" },
 	prompt: { ink: "solid", width: "neutral", says: "the input line" },
+	continuation: { ink: "line", width: "narrow", says: "a code row that continues below", ascii: true },
 };
 
 /**

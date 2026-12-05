@@ -107,6 +107,7 @@ export const fakeTheme: any = {
 	fg: (_color: string, text: string) => text,
 	bg: (_color: string, text: string) => text,
 	bold: (text: string) => text,
+	inverse: (text: string) => text,
 };
 
 /** A stand-in for a component's inner renderer, recording the width it was asked for. */
@@ -148,6 +149,7 @@ export const coloringTheme: any = {
 	fg: (color: string, text: string) => `[${color}]${text}`,
 	bg: (color: string, text: string) => `[bg:${color}]${text}`,
 	bold: (text: string) => `[bold]${text}`,
+	inverse: (text: string) => `[inverse]${text}`,
 };
 
 /**
@@ -157,6 +159,7 @@ export const coloringTheme: any = {
 export const ansiTheme: any = {
 	fg: (_color: string, text: string) => `\u001b[38;2;0;0;0m${text}\u001b[39m`,
 	bold: (text: string) => text,
+	inverse: (text: string) => text,
 };
 
 /**
@@ -170,6 +173,7 @@ export const bracketedTheme: any = {
 	fg: (role: string, text: string) => `[[${role}]]${text}[/]`,
 	bg: (_role: string, text: string) => text,
 	bold: (text: string) => text,
+	inverse: (text: string) => text,
 };
 
 /**
@@ -211,6 +215,7 @@ export const roleSgrTheme: any = {
 	fg: (color: string, text: string) =>
 		`${color in ROLE_SGR ? ROLE_SGR[color as keyof typeof ROLE_SGR] : ROLE_SGR.other}${text}\u001b[39m`,
 	bold: (text: string) => `${BOLD_SGR.open}${text}${BOLD_SGR.close}`,
+	inverse: (text: string) => `\u001b[7m${text}\u001b[27m`,
 };
 
 /**
@@ -224,6 +229,7 @@ export const distinctTitleTheme: any = {
 	fg: (color: string, text: string) =>
 		color === "toolTitle" ? `${ROLE_SGR.ownTitle}${text}\u001b[39m` : roleSgrTheme.fg(color, text),
 	bold: (text: string) => `${BOLD_SGR.open}${text}${BOLD_SGR.close}`,
+	inverse: (text: string) => `\u001b[7m${text}\u001b[27m`,
 };
 
 /** A theme double that records every `fg(color, text)` call. */
