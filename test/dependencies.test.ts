@@ -443,7 +443,7 @@ const ENTRY_BUDGET: Readonly<Record<string, number>> = {
 	serve: 12,
 	context: 8,
 	pending: 7, // pending: the entry, the drain, the notice, the burst contract, the channels, `core/text.ts`
-	"file-open": 3,
+	"file-open": 9, // 3 -> 9 (#1341), the exception #742 gave for `worktree` 38 -> 45: the render hooks cannot defer (Pi reads them at registration), so `tui/tool`, `tui/tokens` and the clip and glyph modules join this graph; a hand-built row would be a second block grammar. `code_review`'s pair still falls back.
 	// The registration path pays what Pi reads before any page exists: the tool and its
 	// schema, the command, the notice, and the drain's channel. The page, the reader, the
 	// routes, and the session load on the first open; the row may only fall.
