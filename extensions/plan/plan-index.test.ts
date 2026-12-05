@@ -324,7 +324,7 @@ describe("the board of lanes", () => {
 		expect(picked).toEqual([second.relativePath]);
 	});
 
-	test("an empty lane explains itself, and an empty store draws no strip", () => {
+	test("an empty lane explains itself, and an empty store draws the same four places", () => {
 		const { component } = screen([summary("unsigned1")]);
 		component.handleInput("\t");
 
@@ -333,8 +333,11 @@ describe("the board of lanes", () => {
 		expect(frame).toContain("Nothing is in flight");
 		expect(frame).toContain("Unsigned 1 · Approved 0");
 
+		// A place strip is the map of what `Tab` reaches: an empty store has the same four lanes, and
+		// the rule names the lane on screen instead of falling back to a bare `Plans`.
 		const none = screen([]).component.render(80).join("\n");
-		expect(none).not.toContain("Unsigned 0");
+		expect(none).toContain("Plans · Unsigned");
+		expect(none).toContain("Unsigned 0 · Approved 0 · Closed 0 · Unrecorded 0");
 	});
 
 	test("an unrecorded plan carries the line that fixes it", () => {
