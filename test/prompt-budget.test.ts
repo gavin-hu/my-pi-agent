@@ -154,7 +154,7 @@ const CEILINGS: readonly Ceiling[] = [
 	// and each verb gave up the sentences its own fields state. The history stays in git; what a reader
 	// needs here is the number and the fact that it may only fall.
 	{ tool: "board", max: 3_136, guidelines: 262, longest: 102 },
-	// A new row, and the whole of what a card costs: fifteen verbs, one required id, and the workflow
+	// A new row, and the whole of what a card costs: sixteen verbs, one required id, and the workflow
 	// order no single verb doc can state. 4,902 → 4,896 when `hand` gained the clause that says why it
 	// needs a team where `take` does not: the cost was paid by `release`, whose doc restated the `from`
 	// field's own sentence about a stopped owner and the lead.
@@ -162,6 +162,8 @@ const CEILINGS: readonly Ceiling[] = [
 	// `hand`, `present`, `shelve` and `from`, each restating the field or the refusal that already says it.
 	// 4,591 is the measurement after the waiver (#1275): `sign` says the `override` word, and `present`
 	// gives up the sentence the verb beside it now owns.
+	// 4,591 → 4,549 for `resign` (#1258), paid by `show` giving up its restatement of the description's
+	// own field list, and by `advance`, `take`, `park`, `sign` and `hand` each saying their field again.
 	{ tool: "card", max: 4_591, guidelines: 316, longest: 127 },
 	// Measured at the commit that added the seat's reader: the description, snippet, two bullets,
 	// and the whole `GitParams` schema. It may only fall.

@@ -2,9 +2,10 @@
  * What one `card` call does: the verb it names, resolved into the store's write, the notice it owes,
  * and the result the transcript prints.
  *
- * Fourteen verbs, and every one of them names one card: `show` reads it, `take` and `release` change
+ * Sixteen verbs, and every one of them names one card: `show` reads it, `take` and `release` change
  * who holds it, `move` changes its lane, `contract` and `present` write the promises a gate reads,
- * `hand` gives it away, and `shelve`/`unshelve`/`archive`/`drop` take it out of the round. The
+ * `resign` drops a spot-check the trunk outgrew, `hand` gives it away, and
+ * `shelve`/`unshelve`/`archive`/`drop` take it out of the round. The
  * collection is `dispatch.ts`'s, and the preamble both share — the actor, the store, the writer, the
  * proofs — is `call.ts`'s, so this module is one switch and the bodies only a card verb has.
  *
@@ -124,6 +125,8 @@ export async function runCard(input: CardInput): Promise<CallResult> {
 				return await presentCard(call, raw, args);
 			case "sign":
 				return await signCard(call, raw);
+			case "resign":
+				return await resignCard(call, raw);
 			case "hand":
 				return await handCard({
 					pi: call.pi,
@@ -408,6 +411,26 @@ async function presentCard(call: CardCall, raw: string, args: CardArgs): Promise
  * `override` is the spot-check's alone, as it is at the keyboard: a contract is signed as read, so a
  * reason offered with an approval is refused rather than quietly dropped.
  */
+/**
+ * `resign`: drop the spot-check a moved trunk outgrew, so the run can be made again at the tip.
+ *
+ * The rule owns every refusal — the lane, the holder, and whether there is a spot-check to drop — so
+ * this door reads the card only for the sentence that follows: a successful re-sign leaves the card
+ * owing a presentation, and naming the two calls that finish it is the whole point of the verb. The
+ * hand that signs is `signNext`'s, as it is on every other surface that names one.
+ */
+async function resignCard(call: CardCall, raw: string): Promise<CallResult> {
+	const card = await call.store.read(raw);
+	if (card === undefined) return refusal(call.action, call.me, `${raw} does not exist.`);
+	const hand = signNext(raw, penHand(call.me, call.store.config().authority));
+	return await call.write(
+		{ kind: "resign" },
+		{
+			next: `the spot-check is dropped, and the contract and its approval stand: \`card present ${raw}\` makes the run at this tip, and ${hand}.`,
+		},
+	);
+}
+
 async function signCard(call: CardCall, raw: string): Promise<CallResult> {
 	const { args } = call;
 	const card = await call.store.read(raw);

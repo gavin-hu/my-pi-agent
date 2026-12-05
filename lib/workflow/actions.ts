@@ -53,6 +53,7 @@ export const CARD_ACTIONS = [
 	"contract",
 	"present",
 	"sign",
+	"resign",
 	"hand",
 	"archive",
 	"drop",
@@ -128,7 +129,7 @@ export const BOARD_VERBS: Verbs<BoardAction> = {
 };
 
 /**
- * The `card` tool: fifteen verbs, one of them a read.
+ * The `card` tool: sixteen verbs, one of them a read.
  *
  * `land` is work because a landing fetches, merges in a private arena and publishes — the one verb whose work is the trunk
  * itself — and `present` is `depends`, because only its review gate runs the contract's command.
@@ -149,6 +150,7 @@ export const CARD_VERBS: Verbs<CardAction> = {
 		contract: "write",
 		present: "write",
 		sign: "write",
+		resign: "write",
 		hand: "write",
 		archive: "write",
 		drop: "write",
@@ -166,25 +168,26 @@ export const CARD_VERBS: Verbs<CardAction> = {
 		contract: "state",
 		present: "depends",
 		sign: "state",
+		resign: "state",
 		hand: "state",
 		archive: "state",
 		drop: "state",
 		land: "work",
 	},
 	docs: {
-		show: "reads it: its lane, owner, contract and notes",
+		show: "reads it",
 		edit: "fixes what the card says",
-		take: "pulls it into `plan` for this session, if it has room",
+		take: "pulls it into `plan`, if the lane has room",
 		release: "gives it back to `backlog`, leaving the holder's claims",
-		advance:
-			"moves it to the lane its facts open — `execute` once its contract is approved, `done` once its work is spot-checked — and names the one missing fact",
-		park: "sets it aside with its reason, out of the lane and the pool count",
+		advance: "moves it to the lane its facts open — `execute`, then `done` — and names the one missing fact",
+		park: "sets it aside, out of the lane and the pool count",
 		resume: "answers the park a card waits on: `why` the ruling, and the lane its facts derive",
 		note: "appends to its history",
 		contract: "records the plan file and the card's four promises, and drops any approval",
 		present: "asks for the signature its lane owes — the contract in `plan`, the run past `execute`; `sign` answers it",
-		sign: "writes the signature its gate owes, as the hand the pen allows — `override` waives the check where `board.waiver` is `lead`",
-		hand: "offers it to a peer, who claims it — `to` names a peer, or `*` for every live session; the card stays nobody's",
+		sign: "writes the signature its gate owes, as the hand the pen allows — `override` waives the check on a `lead` board",
+		resign: "drops the spot-check a moved trunk outgrew, keeping contract and approval",
+		hand: "offers it to a peer, who claims it — `to` names one, or `*` for every live session; the card stays nobody's",
 		archive: "sets one finished card aside",
 		drop: "deletes a `backlog` or a `done` card, or one you hold",
 		land: "lands a reviewed card from the seat",
@@ -201,6 +204,7 @@ export const CARD_VERBS: Verbs<CardAction> = {
 		contract: ["id", "path", "goal", "acceptance", "scopeOut", "verify"],
 		present: ["id", "note", "root"],
 		sign: ["id", "override", "note"],
+		resign: ["id"],
 		hand: ["id", "to", "note"],
 		archive: ["id"],
 		drop: ["id"],

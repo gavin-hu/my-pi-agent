@@ -92,6 +92,14 @@ describe("claim, release, and move", () => {
 		expect(resultText(await callCard({ action: "resume", id: "1" }))).toContain("a card parked in `blocked`");
 	});
 
+	test("`resign` is published, and reaches the rule rather than an unknown action", async () => {
+		const { call, callCard } = harness();
+		await call({ action: "add", title: "One" });
+		await callCard({ action: "take", id: "1" });
+		// The refusal is the lane's own, which is what says the verb the schema offered is dispatched.
+		expect(resultText(await callCard({ action: "resign", id: "1" }))).toContain("a re-sign drops the spot-check");
+	});
+
 	test("a finished card's line names the commit, and a blocked card's names its reason", async () => {
 		const board = harness();
 		const { call, callCard } = board;

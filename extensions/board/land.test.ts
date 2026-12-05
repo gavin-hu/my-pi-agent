@@ -39,11 +39,12 @@ describe("landCard — every refusal, and what it leaves behind", () => {
 		// second assertion on a re-awaited answer would be reading the first expectation's matcher.
 		const said = await answer;
 		const text = typeof said === "object" && said !== null && "error" in said ? String(said.error) : "";
-		expect(text).toContain("the branch moved past the sign — review it again");
-		// The door, not just the fact: the review is dropped by a lane round trip that keeps the contract
-		// and the approval, and a presentation then signs the tip (card #1073).
-		expect(text).toContain("`plan` then back to `execute`");
-		expect(text).toContain("drops the review");
+		expect(text).toContain("the branch moved past the sign");
+		// The door, not just the fact: `resign` is the one call that drops the review and keeps the
+		// contract and the approval, and a presentation then signs the tip (#1258).
+		expect(text).toContain("`card resign " + CARD.id + "`");
+		expect(text).toContain("`card present " + CARD.id + "`");
+		expect(text).toContain("drops the spot-check and keeps the contract and its approval");
 		// The signed tree is the branch, not merely an ancestor of it: nothing is merged, and the arena
 		// is removed on the way out.
 		expect(git.argv("merge")).toEqual([]);
