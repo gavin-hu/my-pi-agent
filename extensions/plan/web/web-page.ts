@@ -24,6 +24,7 @@ import {
 	liveChip,
 	pageFooter,
 	reloadChip,
+	tabStrip,
 	tabTitle,
 } from "../../../lib/surface/page/atoms.ts";
 import { coarsePointer, hoverless, motionAllowed } from "../../../lib/surface/web/media.ts";
@@ -288,7 +289,7 @@ ${hoverless(".bf-block__add{opacity:1}")}
 @media print{
 .bf-review{padding:0}
 .bf-review>.bf-block{max-width:none;padding:0 0 6px}
-.bf-block__rail,.bf-composer,.bf-block__add,.bf-tabs--view,.review-note{display:none}
+.bf-block__rail,.bf-composer,.bf-block__add,.bf-tabs--fill,.review-note{display:none}
 /* A printed review is the whole plan, never the view the reader had on screen: the
    base layer's hidden rule is !important, so the un-hide has to be too, and a thread
    the filter hid on screen goes back under its block. */
@@ -430,12 +431,18 @@ export function renderReviewPage(data: ReviewPageData): string {
 <summary class="bf-panel__summary"><span class="review-sections__name">Sections</span><span class="review-band"><span class="review-band__chip review-band__chip--view" id="band-view">All</span><span class="review-band__chip" id="band-steps"></span><span class="review-band__chip" id="band-comments">0</span></span></summary>
 <div class="bf-panel review-panel review-panel--head">
 ${reviewFacts(data.role)}
-<p class="bf-tabs--view__label" id="review-view-label">Show in the plan</p>
-<div class="bf-tabs bf-tabs--view" role="group" aria-labelledby="review-view-label" id="review-view">
-<button type="button" class="bf-tabs__item" data-view="all" aria-pressed="true">All</button>
-<button type="button" class="bf-tabs__item" data-view="changed" aria-pressed="false">Changed</button>
-<button type="button" class="bf-tabs__item" data-view="comments" aria-pressed="false">Comments</button>
-</div>
+${tabStrip({
+	mode: "filter",
+	id: "review-view",
+	label: "Show in the plan",
+	caption: "Show in the plan",
+	selected: "all",
+	items: [
+		{ label: "All", value: "all" },
+		{ label: "Changed", value: "changed" },
+		{ label: "Comments", value: "comments" },
+	],
+})}
 <p class="review-note" id="review-note"><span id="review-note-view" aria-live="polite"></span> <span id="review-view-why" hidden></span></p>
 ${finishBlock(data.role, data.canApprove)}${identity}
 </div>

@@ -51,7 +51,7 @@ export function syncSwitch(
 	for (let i = 0; i < nodes.segments.length; i++) {
 		const segment = nodes.segments[i];
 		if (!segment) continue;
-		const name = segment.getAttribute("data-view");
+		const name = segment.getAttribute("data-value");
 		segment.setAttribute("aria-pressed", name === view ? "true" : "false");
 		segment.disabled = offered.indexOf(name ?? "") < 0;
 	}

@@ -238,3 +238,52 @@ describe("a served page's kit classes", () => {
 		expect(usesKit.sort()).toEqual(PAGES.map((page) => page.page).sort());
 	});
 });
+
+/**
+ * A `bf-tabs` class written as markup: a `class` attribute, or an element builder's class argument.
+ *
+ * Markup is the one place the kit cannot see — a string no type checker reads — so it is the one
+ * place this fence looks. A selector in a page's sheet or a query in its client is not markup and
+ * stays legal: the cases above already hold a page's classes to the sheets that rule them, and the
+ * sheet can only answer a class that exists.
+ */
+const STRIP_IN_MARKUP = /(?:class="[^"]*|el\(\s*"[a-z][a-z0-9]*"\s*,\s*"[^"]*)\bbf-tabs/;
+
+/** Every line of one page's sources, with the file it came from, test files aside. */
+function sourceLines(page: ServedPage): Array<{ file: string; at: number; line: string }> {
+	const dirs = [page.dir, ...(page.extraSources ?? [])];
+	return dirs.flatMap((dir) =>
+		readdirSync(dir)
+			.filter((file) => file.endsWith(".ts") && !file.endsWith(".test.ts"))
+			.flatMap((file) =>
+				readFileSync(join(dir, file), "utf-8")
+					.split("\n")
+					.map((line, index) => ({ file: join(dir, file).slice(root.length + 1), at: index + 1, line })),
+			),
+	);
+}
+
+describe("the strip's door", () => {
+	test("no page writes a bf-tabs class as markup", () => {
+		const written = PAGES.flatMap((page) =>
+			sourceLines(page)
+				.filter((entry) => STRIP_IN_MARKUP.test(entry.line))
+				.map((entry) => `${entry.file}:${entry.at}: ${entry.line.trim()}`),
+		);
+		// Six strips, three meanings of "active", and one orphan `role="tab"` came of writing this
+		// markup per page (#1376): a page that spells the class writes a fourth. The door is
+		// `tabStrip` (`lib/surface/page/atoms.ts`); the runtime's twin is `tabItemNode`.
+		expect(written).toEqual([]);
+	});
+
+	test("the fence reddens on markup and stays quiet on a selector", () => {
+		// The self-test, so a green means the scan reads what it claims: a strip drawn in a template,
+		// one built by an element helper, a page rule that dresses one, and a query for one.
+		expect(STRIP_IN_MARKUP.test('<div class="bf-tabs" role="group"></div>')).toBe(true);
+		expect(STRIP_IN_MARKUP.test('var item = el("button", "bf-tabs__item", lane.label);')).toBe(true);
+		expect(STRIP_IN_MARKUP.test('.board-picker .bf-tabs__item[aria-pressed="true"]{border-color:var(--accent)}')).toBe(
+			false,
+		);
+		expect(STRIP_IN_MARKUP.test('document.querySelector(".browse-head-actions .bf-tabs");')).toBe(false);
+	});
+});

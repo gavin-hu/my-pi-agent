@@ -61,3 +61,34 @@ export function el(tag: string, className?: string, text?: string | null): Clien
 export function chipNode(options: { label: string; tone?: ChipTone }): ClientNode {
 	return el("span", options.tone ? "bf-tag bf-tone--" + options.tone : "bf-tag", options.label);
 }
+
+/** Options for {@link tabItemNode}: one filter cell a page builds after a frame. */
+export interface TabItemNodeOptions {
+	/** Element id, which the page derives from its strip and the value. */
+	id: string;
+	/** Visible label, set as text. */
+	label: string;
+	/** What the item selects. */
+	value: string;
+	/** What the place lists, printed in the kit's count slot. */
+	count?: string;
+	/** Whether this is the pressed place. */
+	pressed?: boolean;
+}
+
+/**
+ * A filter cell as a node: the kit's item, the value it selects, and the count in its own slot.
+ *
+ * The string twin is `tabStrip` (`../atoms.ts`), which no bundle can call: a page that builds its
+ * strip from a frame asks here rather than spelling `bf-tabs__item` in a string no type checker
+ * reads. The count is a child node with `textContent`, so a lane's `3/12` cannot become markup.
+ */
+export function tabItemNode(options: TabItemNodeOptions): ClientNode {
+	const node = el("button", "bf-tabs__item", options.count === undefined ? options.label : `${options.label} `);
+	node.type = "button";
+	node.id = options.id;
+	node.setAttribute("data-value", options.value);
+	node.setAttribute("aria-pressed", String(options.pressed === true));
+	if (options.count !== undefined) node.appendChild(el("span", "bf-tabs__count", options.count));
+	return node;
+}

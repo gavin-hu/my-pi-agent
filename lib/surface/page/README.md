@@ -154,14 +154,27 @@ focus to whatever opened it, and exposes `window[globalName]`. It renders nothin
 when the element is absent, so a page can embed it unconditionally. A page adds
 only its own confirm button's listener.
 
+`tablistScript(options)` is the one tablist implementation, and it exists because the four things a
+tablist owes are the four a page restates: the selection read through `aria-selected`, one tab stop,
+the panel each tab names through `aria-controls`, and the arrows in the drawn order. The markup is
+the state — the script keeps only the value it last painted, and starts from whichever tab the page
+served, so a frame cannot undo an address a reader opened. It tells the page through one `bf:tab`
+event, because what a view *is* (its address, its frame, what a panel holds) is the page's, and it
+selects from the page through `window[globalName].select(value)`. A page that serves no tablist, or
+whose strip a frame replaced, wires nothing rather than throwing on its first paint.
+
 `THEME_JS` is the pre-paint bootstrap and lives in the head; `THEME_TOGGLE_JS`
 paints the glyph, follows the system until the reader chooses, and then keeps the
 choice. Neither page reloads for a theme.
 
 ## Markup atoms and escaping
 
-`docHead`, `appHead`, `markIcon`, `tabTitle`, `themeToggle`, `chip`, `button`,
+`docHead`, `appHead`, `markIcon`, `tabTitle`, `themeToggle`, `chip`, `button`, `tabStrip`,
 `keysSheet`, `keysButton`, `liveChip`, `reloadChip`, and `pageFooter` return strings.
+`tabStrip` is the strip's one entry: its `mode` decides the roles and the paint together, so a page
+names what its strip of places *means* — panels it swaps, a filter that narrows a pane, routes it
+links to — rather than which attributes to write. Its twin for a strip a frame fills is
+`tabItemNode` in [`client/dom.ts`](./client/dom.ts), because a bundle cannot call this one.
 `appHead` is the header's one entry: the lockup, the subject and the chrome zone are its own
 parts, so a page names its product and subject rather than drawing the rows. The chrome zone
 draws the key sheet's trigger unless the page passes `keys: false` — a page that includes no
