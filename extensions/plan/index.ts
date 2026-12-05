@@ -175,10 +175,10 @@ async function closeFromLanding(
  */
 async function catchUpCloses(runtime: ReturnType<typeof createPlanRuntime>, ctx: ExtensionContext): Promise<void> {
 	const storeDir = await runtime.plans.dirFor(ctx.cwd);
-	// The board side of the read loads here rather than at registration: a session that lands nothing
-	// through a stale pane should not evaluate a board module for a question it never asks.
-	const { boardBesidePlanStore, landedPlanPaths } = await import("../../lib/shared/board/live-plans.ts");
-	const owed = await landedPlanPaths(boardBesidePlanStore(storeDir), storeDir);
+	// The board read is the sweep module's, which already holds this entry's one `import()` of it: a
+	// second site in another module of this entry is the pair #1193 is about.
+	const { landedPlans } = await runtime.deferred.prune.get();
+	const owed = await landedPlans(storeDir);
 	for (const plan of owed) {
 		await closeFromLanding(
 			runtime,

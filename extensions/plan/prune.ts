@@ -27,6 +27,7 @@ import { isContainedPlan, PLANS_DIR_NAME, plansDirFor, resolvePlanArg } from "..
 import type { PlanConfig } from "./config.ts";
 import { loadPlanConfig } from "./config.ts";
 import type { PlanDeferred } from "./types.ts";
+import type { LandedPlan } from "../../lib/shared/board/live-plans.ts";
 import { type StoreArtefact, type SweepResult, sweepPlanStore } from "./retention.ts";
 
 /** Removals one automatic pass may make, so a start pays a bound and a person pays the rest. */
@@ -52,6 +53,24 @@ async function heldNames(storeDir: string, reviewPath?: string): Promise<Readonl
 		if (isContainedPlan(storeDir, settled)) names.add(relative(storeDir, settled));
 	}
 	return names;
+}
+
+/**
+ * The plans this repository's landed cards record, and the merge each was landed by.
+ *
+ * The same pile `heldNames` reads, for the other end of the same story: a card's landing closes a
+ * plan through an event, and a pane built before that seam closes its card and leaves the plan
+ * open. The card still names both the plan and the merge, so the missed landing is readable here —
+ * `plan` stamps the close from it at the next start.
+ *
+ * It lives in this module because this is the entry's one site that loads the board beside the
+ * store, and a second `import()` of it in another module of the same entry is the pair #1193 is
+ * about: two modules can be driven in different ticks, and one of them would read a
+ * half-initialised namespace.
+ */
+export async function landedPlans(storeDir: string): Promise<LandedPlan[]> {
+	const { boardBesidePlanStore, landedPlanPaths } = await import("../../lib/shared/board/live-plans.ts");
+	return landedPlanPaths(boardBesidePlanStore(storeDir), storeDir);
 }
 
 /** Which stores a person's pass covers: this repository's, or every one on the machine. */
