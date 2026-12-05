@@ -10,13 +10,13 @@
 import { describe, expect, test } from "bun:test";
 import { visibleWidth } from "@earendil-works/pi-tui";
 import { BODY_INDENT } from "../../../lib/surface/tui/fit.ts";
-import { tabRow } from "../../../lib/surface/tui/frame.ts";
+import { nextTab, tabRow } from "../../../lib/surface/tui/frame.ts";
 import { ROLE_SGR, fakeTheme, roleSgrTheme } from "../../../test/helpers/fakes.ts";
 import { enabledItem } from "../../../test/helpers/fixtures/panel.ts";
 import { fakeSettingsSurface } from "../../../test/helpers/fixtures/settings.ts";
 import { NO_FILTER } from "./filter.ts";
 import { formatSettingsHeadline } from "./format.ts";
-import { PANEL_TABS, nextTab, panelTitle, tabCounts, tabEmpty, tabLabel, tabPlaces } from "./tabs.ts";
+import { PANEL_TABS, panelTitle, tabCounts, tabEmpty, tabLabel, tabPlaces } from "./tabs.ts";
 import type { ViewSource } from "./tui/section-view.ts";
 
 /** The counts a full panel prints: ten extensions, two skills, the settings catalogue. */
@@ -70,10 +70,10 @@ describe("the panel's places", () => {
 	});
 
 	test("walks the ring forward and back, and a full lap is where it started", () => {
-		expect(nextTab("extensions", 1)).toBe("skills");
-		expect(nextTab("settings", 1)).toBe("extensions");
-		expect(nextTab("extensions", -1)).toBe("settings");
-		expect(nextTab("skills", PANEL_TABS.length)).toBe("skills");
+		expect(nextTab(PANEL_TABS, "extensions", 1)).toBe("skills");
+		expect(nextTab(PANEL_TABS, "settings", 1)).toBe("extensions");
+		expect(nextTab(PANEL_TABS, "extensions", -1)).toBe("settings");
+		expect(nextTab(PANEL_TABS, "skills", PANEL_TABS.length)).toBe("skills");
 	});
 });
 

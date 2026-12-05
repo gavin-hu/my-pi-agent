@@ -13,9 +13,9 @@
 import { describe, expect, test } from "bun:test";
 import { notesOf } from "../../../test/helpers/fixtures/memory.ts";
 import type { MemoryEntries } from "../format.ts";
+import { nextTab } from "../../../lib/surface/tui/frame.ts";
 import {
 	MEMORY_TABS,
-	nextTab,
 	tabCount,
 	tabEmpty,
 	tabLabel,
@@ -49,17 +49,17 @@ describe("the picker's scopes", () => {
 	});
 
 	test("walks the tabs as a ring, both ways, skipping a store that is not there", () => {
-		expect(nextTab("all", 1, true)).toBe("project");
-		expect(nextTab("project", 1, true)).toBe("global");
-		expect(nextTab("global", 1, true)).toBe("all");
-		expect(nextTab("all", -1, true)).toBe("global");
-		expect(nextTab("global", -1, true)).toBe("project");
+		expect(nextTab(tabsFor(true), "all", 1)).toBe("project");
+		expect(nextTab(tabsFor(true), "project", 1)).toBe("global");
+		expect(nextTab(tabsFor(true), "global", 1)).toBe("all");
+		expect(nextTab(tabsFor(true), "all", -1)).toBe("global");
+		expect(nextTab(tabsFor(true), "global", -1)).toBe("project");
 		// Untrusted, the ring is two long: Project is never a stop on the way.
-		expect(nextTab("all", 1, false)).toBe("global");
-		expect(nextTab("global", 1, false)).toBe("all");
-		expect(nextTab("all", -1, false)).toBe("global");
+		expect(nextTab(tabsFor(false), "all", 1)).toBe("global");
+		expect(nextTab(tabsFor(false), "global", 1)).toBe("all");
+		expect(nextTab(tabsFor(false), "all", -1)).toBe("global");
 		// A tab the strip no longer holds lands on its first rather than throwing.
-		expect(nextTab("project", 1, false)).toBe("all");
+		expect(nextTab(tabsFor(false), "project", 1)).toBe("all");
 	});
 
 	test("names each scope, and says what an empty one holds", () => {
