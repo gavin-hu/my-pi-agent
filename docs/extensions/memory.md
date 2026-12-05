@@ -66,7 +66,9 @@ is instruction the next session trusts.
   session can claim any name, and the file is yours to edit by hand.
 
 **Naming a note.** `update`, `forget` and `merge` take an `id`, then a `key`, then the exact
-text (or the `[jack] text` a listing shows), in that order.
+text (or the `[jack] text` a listing shows), in that order — and `text` is a selector only, so it
+carries no cap. `add` writes the note itself in `note`, whose 500-character ceiling is in the
+tool's schema: an over-long note is refused before the call instead of costing a turn.
 
 **Kinds and expiry.** A `policy` is a rule recall must never lose; a `fact` is durable
 knowledge; a `status` is a state of the tree that will go stale — an open question, a line
@@ -94,8 +96,7 @@ external edit lands without a reload key, and a status already past its expiry i
 row.
 
 **Migration.** A store written before this grammar reads as it always did; ids and fields are
-added the next time a line is rewritten, and the header moves to `v2`. The classification
-pass is by hand, on purpose.
+added the next time a line is rewritten, and the header moves to `v2`, by hand, on purpose.
 
 ## Limits
 
@@ -110,7 +111,8 @@ pass is by hand, on purpose.
 - A store stops taking new notes at 256 KB. Growth past that is refused, and a write that
   shrinks it always lands — so `forget`, `x` in the picker and a shorter hand edit are the
   way back — while a store that reached the ceiling is still listed, read and injected.
-  A note's own ceiling is 500 characters, enforced only on what the tool writes.
+  A note's own ceiling is 500 characters, carried by the schema on the field that writes one, so
+  an over-long note is refused before anything is read or written; a `key` is 40.
 - Two sessions adding a note at the same instant both land: an `add` appends one line rather
   than rewriting the store. A keyed supersede rewrites that one line, where the last
   assertion wins by design — and the loser reads what it replaced.
