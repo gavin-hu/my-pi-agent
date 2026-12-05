@@ -37,6 +37,7 @@ import {
 	type TuiState,
 } from "../tui-state.ts";
 import type { AskResult, Question, Selection } from "../types.ts";
+import { dockSlot } from "../../../lib/surface/tui/dock.ts";
 
 type Outcome =
 	| { type: "cancelled"; selections: Map<string, Selection> }
@@ -80,11 +81,8 @@ export async function askViaTui(
 		let optionsScroll = 0;
 		let settled = false;
 
-		/** Live terminal height, or undefined when the host does not report one. */
-		const terminalRows = (): number | undefined => {
-			const rows = tui.terminal?.rows;
-			return typeof rows === "number" && Number.isFinite(rows) && rows > 0 ? rows : undefined;
-		};
+		/** The rows this screen may fill: the terminal less the dock's chrome, live. */
+		const terminalRows = (): number | undefined => dockSlot(tui.terminal?.rows);
 
 		/** Snapshot the answers recorded so far, for submit or partial cancel. */
 		const selectionMap = (): Map<string, Selection> => new Map(Object.entries(state.selections));
