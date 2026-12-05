@@ -28,6 +28,7 @@ import { createPricer } from "../footer/price/price.ts";
 import type { SettingsRuntime, SettingsRuntimeDeps } from "./settings-runtime.ts";
 import type { SkillIndex } from "./skills.ts";
 import type { PanelSection } from "./types.ts";
+import { dockSlot } from "../../../lib/surface/tui/frame.ts";
 
 /**
  * What `/bytefly` reads once it opens, imported on demand rather than at registration.
@@ -253,8 +254,6 @@ async function mountPanel(
 	const { ctx, section, name, agentDir, cwd, settingsRoot } = run;
 
 	const { PanelComponent } = await import("./tui.ts");
-	// The slot is the terminal less bytefly's own bar; `slotRows` is the one place that says so.
-	const { slotRows } = await import("../footer/render/lines.ts");
 	const { withRailsSuppressed } = await import("../../../lib/kernel/host/rails.ts");
 	// The dock screen owns the editor slot; hide the rails for its lifetime.
 	await withRailsSuppressed(run.pi, () =>
@@ -272,7 +271,7 @@ async function mountPanel(
 				agentDir,
 				cwd,
 				settingsRoot,
-				viewportRows: () => slotRows(tui.terminal?.rows),
+				viewportRows: () => dockSlot(tui.terminal?.rows),
 				requestRender: () => tui.requestRender(),
 				skills: () => loadSkills(resolveSkillPaths(discovery), cwd, agentDir),
 				onClose: () => {
@@ -370,10 +369,10 @@ export function registerPanel(pi: ExtensionAPI, deps: PanelCommandDeps): void {
 			return;
 		}
 
-		// A cold session pays package resolution and the settings reads inside discovery before the
-		// screen can mount, so name the pause on the surface that would otherwise be silent. Text
-		// modes print their listing instead.
-		if (ctx.mode === "tui") ctx.ui.notify("bytefly: reading extensions…", "info");
+		// A cold session pays package resolution and the settings reads inside discovery. The pause is
+		// not announced here: a transcript line above the dock costs the screen one of its own rows —
+		// the row its closing rule needs — so the panel says what it is doing in its hint row once it
+		// has the keyboard.
 
 		let discovery: Discovery;
 		try {

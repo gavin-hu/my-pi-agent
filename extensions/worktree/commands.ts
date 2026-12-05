@@ -26,6 +26,7 @@ import {
 	worktreeSnapshot,
 } from "./lifecycle.ts";
 import type { WorktreeAction } from "./screen.ts";
+import { dockSlot } from "../../lib/surface/tui/frame.ts";
 
 interface Completion {
 	value: string;
@@ -113,7 +114,7 @@ async function showWorktrees(pi: ExtensionAPI, ctx: ExtensionContext): Promise<v
 				reload: () => worktreeSnapshot(pi, ctx),
 				prune: () => pruneWorktrees(pi, ctx),
 				mode: modeOf(ctx.sessionManager.getBranch()),
-				viewportRowsSource: () => tui.terminal?.rows,
+				viewportRowsSource: () => dockSlot(tui.terminal?.rows),
 			});
 		}),
 	);
