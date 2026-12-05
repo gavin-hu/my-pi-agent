@@ -11,10 +11,10 @@ import { describe, expect, test } from "bun:test";
 import { visibleWidth } from "@earendil-works/pi-tui";
 import { LEDGER_MARKER, LEDGER_SCHEMA, type PlanLedger, type PlanState, renderLedger } from "./ledger.ts";
 import { stateOf } from "./plan-file.ts";
-import { cells } from "../../lib/surface/tui/fit.ts";
-import { firstLane, LANES, laneEmpty, laneLabel, laneRows, nextLane, tabCells } from "./plan-index.ts";
+import { firstLane, LANES, laneEmpty, laneLabel, laneRows, nextLane, tabPlaces } from "./plan-index.ts";
+import { tabRow } from "../../lib/surface/tui/frame.ts";
 import type { PlanSummary } from "./plans.ts";
-import { makeRecordingTheme } from "../../test/helpers/fakes.ts";
+import { fakeTheme, makeRecordingTheme } from "../../test/helpers/fakes.ts";
 
 const BODY = "# Add rate limiting\n\n## Outcome\nThe API answers 429.\n";
 
@@ -152,7 +152,7 @@ describe("the board the lanes make", () => {
 				Array.from({ length: counts[index] ?? 0 }, (_, at) => summary(state, `${state}-${at}`)),
 			);
 			for (const width of [100, 80, 60]) {
-				const line = strip(theme, rows, width);
+				const line = tabRow(theme, width, tabPlaces(rows), "unsigned") ?? "";
 				for (const [index, state] of LANES.entries()) {
 					expect(line, `${width} columns`).toContain(`${laneLabel(state)} ${counts[index]}`);
 				}
@@ -162,19 +162,20 @@ describe("the board the lanes make", () => {
 	});
 
 	test("at 40 columns it drops whole tabs rather than half a name, and marks the loss", () => {
-		const theme = makeRecordingTheme();
 		const rows = LANES.flatMap((state) => Array.from({ length: 84 }, (_, at) => summary(state, `${state}-${at}`)));
-		const line = strip(theme, rows, 40);
+		const line = tabRow(makeRecordingTheme(), 40, tabPlaces(rows), "unsigned") ?? "";
 		expect(line).toContain("Unsigned 84");
 		expect(line).toContain("…");
 		expect(visibleWidth(line)).toBeLessThanOrEqual(40);
 		// A dropped tab is absent, never clipped: every name on the line is a whole one.
 		expect(line).not.toContain("Unreco");
 	});
-});
 
-/** The summary row as the screen builds it: the strip, then the store's size, fitted by the kit. */
-function strip(theme: ReturnType<typeof makeRecordingTheme>, rows: readonly PlanSummary[], width: number): string {
-	const parts = [...tabCells(theme, rows, "unsigned"), "412 kB"];
-	return `  ${cells(parts, Math.max(1, width - 2), { align: "drop", separator: " · ", overflow: "…" })}`;
-}
+	test("carries the four places and no fact: the store's size is the rule's business", () => {
+		const rows = [summary("unsigned", "a"), summary("approved", "b")];
+		expect(tabPlaces(rows).map((place) => place.key)).toEqual([...LANES]);
+		expect(tabPlaces(rows).reduce((total, place) => total + place.count, 0)).toBe(rows.length);
+		// The footprint rode this row as a fifth cell, which read as a fifth tab. A size is not a place.
+		expect(tabRow(fakeTheme, 80, tabPlaces(rows), "unsigned") ?? "").not.toContain("kB");
+	});
+});

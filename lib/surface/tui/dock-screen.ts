@@ -227,6 +227,10 @@ export abstract class DockListScreen<T> implements Component {
 		return this.options.emptyList;
 	}
 
+	protected attention(): ScreenHint[] {
+		return [];
+	}
+
 	/** Show one line of feedback in place of the hints. */
 	protected notify(text: string): void {
 		this.feedback = text;
@@ -504,6 +508,7 @@ export abstract class DockListScreen<T> implements Component {
 			theme: this.theme,
 			width: w,
 			title: this.headerLabel(),
+			attention: this.attention(),
 			summary,
 			body,
 			range,

@@ -41,8 +41,17 @@ import {
 	navigateList,
 	scrollList,
 } from "../../lib/surface/tui/cursor.ts";
-import { frameRows, screenFrame, screenHint, type ViewportRowsSource } from "../../lib/surface/tui/frame.ts";
-import { cells, clip } from "../../lib/surface/tui/fit.ts";
+import {
+	frameRows,
+	screenFrame,
+	screenHint,
+	tabRow,
+	type ScreenHint,
+	type TabPlace,
+	type ViewportRowsSource,
+	nextTab,
+} from "../../lib/surface/tui/frame.ts";
+import { clip } from "../../lib/surface/tui/fit.ts";
 import { ConfirmState } from "../../lib/surface/tui/confirm.ts";
 import { emptyState, listRow } from "../../lib/surface/tui/rows.ts";
 import { paint } from "../../lib/surface/tui/tokens.ts";
@@ -140,7 +149,7 @@ export type PlanDeleteOutcome = { removed: number } | { refused: string };
  * One list, walked by the strip, the notice and the empty lines, so a fifth state is one row here
  * rather than four edits and a forgotten one.
  */
-export const LANES: readonly PlanState[] = ["unsigned", "approved", "closed", "unrecorded"];
+export const LANES = ["unsigned", "approved", "closed", "unrecorded"] as const satisfies readonly PlanState[];
 
 /** The lane's name, in the strip, the title rule and its empty line. */
 const LANE_LABEL: Readonly<Record<PlanState, string>> = {
@@ -183,23 +192,22 @@ export function firstLane(summaries: readonly PlanSummary[]): PlanState {
 
 /** The lane `delta` tabs away from `state`, the ring wrapping at both ends. */
 export function nextLane(state: PlanState, delta: number): PlanState {
-	const at = LANES.indexOf(state);
-	const length = LANES.length;
-	return LANES[(((at + delta) % length) + length) % length] ?? "unsigned";
+	return nextTab(LANES, state, delta);
 }
 
 /**
- * The strip: every lane with what it holds, the one on screen accented so the row reads as a position
- * rather than four labels, and an `Unrecorded` count in `warn` because that is the one lane a file
- * must be fixed from. A count is what its lane lists, so a tab a reader is not on still answers.
+ * The strip's places: every lane with what it holds, in the order a reader asks for them.
+ *
+ * A count is what its lane lists, so a lane a reader is not on still answers. `Unrecorded` loses the
+ * `warn` count it used to carry: a tab wears one ink, and the lane a file must be fixed from says so
+ * in its name — the store's footprint rides the rule beside the lane's name instead.
  */
-export function tabCells(theme: Theme, summaries: readonly PlanSummary[], active: PlanState): string[] {
-	return LANES.map((state) => {
-		const count = summaries.filter((summary) => summary.state === state).length;
-		const name = paint(theme, state === active ? "accent" : "faint", LANE_LABEL[state]);
-		const tone = state === "unrecorded" && count > 0 ? "warn" : "faint";
-		return `${name} ${paint(theme, tone, String(count))}`;
-	});
+export function tabPlaces(summaries: readonly PlanSummary[]): TabPlace<PlanState>[] {
+	return LANES.map((state) => ({
+		key: state,
+		label: LANE_LABEL[state],
+		count: summaries.filter((summary) => summary.state === state).length,
+	}));
 }
 
 export interface PlanIndexOptions {
@@ -420,22 +428,19 @@ export class PlanIndexComponent implements Component {
 	}
 
 	/**
-	 * The strip, then the store's size: the counts are the board's product, so they lead and the
-	 * footprint is the one cell a narrow terminal sheds. The path lives in the notice's header, which
-	 * is where a person asks "where do these live".
+	 * The strip: the four lanes and their counts, fitted by the kit.
+	 *
+	 * The store's footprint used to ride here as a fifth cell, so `Plans` read as five tabs where the
+	 * last one was a size. It is not a place: it goes on the rule with the lane's name.
 	 */
-	private summaryLine(width: number): string {
-		const { theme } = this.options;
+	private summaryLine(width: number): string | undefined {
+		return tabRow(this.options.theme, width, tabPlaces(this.summaries), this.activeLane);
+	}
+
+	/** The store's footprint, the one fact about the whole store this screen says. */
+	private attention(): ScreenHint[] {
 		const bytes = this.summaries.reduce((total, summary) => total + summary.bytes, 0);
-		const parts = [...tabCells(theme, this.summaries, this.activeLane), paint(theme, "meta", formatSize(bytes))];
-		return clip(
-			`  ${cells(parts, Math.max(1, width - 2), {
-				align: "drop",
-				separator: paint(theme, "meta", SEPARATORS.item),
-				overflow: paint(theme, "meta", "…"),
-			})}`,
-			width,
-		);
+		return [{ text: formatSize(bytes), color: "meta" }];
 	}
 
 	/**
@@ -463,11 +468,10 @@ export class PlanIndexComponent implements Component {
 		const rows = this.rows();
 		this.cursor.sync(rows.length);
 		const detail = this.detailLines(w);
-		// An empty store has nothing to scope, so it draws no strip: four zeroes over one sentence is a
-		// board describing a store that is not there yet.
-		const strip = this.summaries.length > 0;
+		// A place strip is the map of what `Tab` reaches, so it is drawn on an empty store too: four
+		// zeroes say the same four lanes a full store does, and the rule above names the lane.
 		this.cursor.visible = frameRows(
-			{ summary: strip, detail: detail.length },
+			{ summary: true, detail: detail.length },
 			this.options.viewportRows,
 			rows.length,
 			DEFAULT_ROWS,
@@ -475,7 +479,7 @@ export class PlanIndexComponent implements Component {
 
 		const body: string[] = [];
 		if (rows.length === 0) {
-			const label = strip ? laneEmpty(this.activeLane) : "No plans yet. /plan <task> starts one.";
+			const label = this.summaries.length === 0 ? "No plans yet. /plan <task> starts one." : laneEmpty(this.activeLane);
 			body.push(...emptyState(theme, w, { label }));
 		} else {
 			const { start, end } = this.cursor.window(rows.length);
@@ -508,9 +512,10 @@ export class PlanIndexComponent implements Component {
 			theme,
 			width: w,
 			// The rule names the screen and the lane, so where you are is never carried by the accent
-			// alone — and an empty store has no lane to name.
-			title: strip ? `Plans${SEPARATORS.item}${laneLabel(this.activeLane)}` : "Plans",
-			summary: strip ? this.summaryLine(w) : undefined,
+			// alone, and the store's footprint sits at its right edge where a narrow row loses it whole.
+			title: `Plans${SEPARATORS.item}${laneLabel(this.activeLane)}`,
+			attention: this.attention(),
+			summary: this.summaryLine(w),
 			body,
 			range: this.cursor.clipped(rows.length)
 				? formatRange(theme, w, { ...this.cursor.window(rows.length), total: rows.length })

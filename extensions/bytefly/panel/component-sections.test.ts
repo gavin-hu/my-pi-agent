@@ -34,7 +34,10 @@ describe("PanelComponent sections", () => {
 		const text = component.render(80).join("\n");
 		expect(text).toContain(`${ROLE_SGR.other}Extensions`);
 		expect(text).toContain(`${ROLE_SGR.accent}Settings`);
-		expect(text).toContain(`${ROLE_SGR.other} ${MAX_SETTING_ROWS}`);
+		// The place on screen wears one ink: its name and its count are the same role, so the count
+		// cannot read as a second, quieter selection beside it.
+		expect(text).toContain(`${ROLE_SGR.accent}${MAX_SETTING_ROWS}`);
+		expect(text).not.toContain(`${ROLE_SGR.other} ${MAX_SETTING_ROWS}`);
 		expect(text).toContain("Startup screen");
 		expect(text).toContain("Desktop notifications");
 		expect(text).toContain("When a watcher matches");

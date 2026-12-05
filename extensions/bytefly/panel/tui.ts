@@ -17,7 +17,8 @@
 
 import type { Theme } from "@earendil-works/pi-coding-agent";
 import type { Component } from "@earendil-works/pi-tui";
-import type { ViewportRowsSource } from "../../../lib/surface/tui/frame.ts";
+import { headerLine, nextTab, tabRow, type ViewportRowsSource } from "../../../lib/surface/tui/frame.ts";
+import { BODY_INDENT } from "../../../lib/surface/tui/fit.ts";
 import { ListCursor } from "../../../lib/surface/tui/cursor.ts";
 import type { PickerRuntime } from "../picker/runtime.ts";
 import type { ResourceKind } from "../picker/types.ts";
@@ -25,12 +26,12 @@ import type { PendingWrite } from "../picker/pending.ts";
 import { NO_FILTER, isFiltering, type PanelFilter } from "./filter.ts";
 import type { SettingsSurface } from "./settings-runtime.ts";
 import { UNTRUSTED_SETTINGS_NOTE, type SettingView } from "./settings.ts";
-import { nextTab, panelTitle, tabCounts, tabEmpty, tabStrip } from "./tabs.ts";
+import { PANEL_TABS, panelTitle, tabCounts, tabEmpty, tabPlaces } from "./tabs.ts";
 import type { PanelModel, PanelRow, PanelSection, SkillInfo } from "./types.ts";
 import { FilterEditor } from "./tui/editing.ts";
 import { SCOPE_ENTRY, entriesOf, entryKey, type PanelEntry } from "./tui/entries.ts";
 import { factRows } from "./tui/facts.ts";
-import { groupLine, headerLine, panelFrame } from "./tui/frame.ts";
+import { groupLine, panelFrame } from "./tui/frame.ts";
 import { hintRow, keyFor, type PanelKeyId } from "./tui/keys.ts";
 import { resourceRow, verdictColumn } from "./tui/list-view.ts";
 import { clampSelection, navigateEntries, retainFocus } from "./tui/nav.ts";
@@ -248,7 +249,7 @@ export class PanelComponent implements Component {
 
 	/** Step to the next section, wrapping: the tabs read as a ring, so the last one continues. */
 	private nextSection(): void {
-		const next = nextTab(this.section, 1);
+		const next = nextTab(PANEL_TABS, this.section, 1);
 		if (next === this.section) return;
 		this.section = next;
 		this.settingsSection.reset();
@@ -397,7 +398,7 @@ export class PanelComponent implements Component {
 			cursor: this.cursor,
 			width: w,
 			header: headerLine(this.theme, w, panelTitle(section), attentionFor(source)),
-			tabs: tabStrip(this.theme, w, section, tabCounts(source)),
+			tabs: tabRow(this.theme, w, tabPlaces(tabCounts(source)), section) ?? " ".repeat(BODY_INDENT),
 			entries,
 			facts: factRows({
 				theme: this.theme,

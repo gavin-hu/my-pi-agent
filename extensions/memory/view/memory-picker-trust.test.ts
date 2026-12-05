@@ -29,8 +29,13 @@ describe("MemoryPickerComponent trust", () => {
 		const h = pickerOver({ project: ["secret"], global: ["ok"], trusted: false });
 
 		// The tab is absent rather than disabled: a scope that lands on a list it cannot fill is one
-		// more way to say nothing. The strip spends its last cell on the reason instead.
-		expect(h.text()).toContain("All 1 · Global 1 · project untrusted");
+		// more way to say nothing. The reason it is missing is not a scope either, so the rule above
+		// the strip says it — where a narrow row drops the sentence whole instead of dropping it
+		// before it drops a count.
+		const [rule] = h.text().split("\n");
+		expect(rule).toContain("Memory · All");
+		expect(rule).toContain("project untrusted");
+		expect(h.text()).toContain("All 1 · Global 1");
 		expect(h.text()).not.toContain("Project 1");
 		h.input("\t");
 		expect(h.text()).toContain("Memory · Global");

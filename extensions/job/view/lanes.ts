@@ -11,8 +11,7 @@
  * four edits and a forgotten one.
  */
 
-import type { Theme } from "@earendil-works/pi-coding-agent";
-import { paint, type TuiRole } from "../../../lib/surface/tui/tokens.ts";
+import { nextTab, type TabPlace } from "../../../lib/surface/tui/frame.ts";
 import { unreported } from "../format.ts";
 import type { JobRecord } from "../types.ts";
 
@@ -74,21 +73,17 @@ export function firstLane(jobs: readonly JobRecord[], me: string): JobLane {
 
 /** The lane `delta` tabs away from `lane`, the ring wrapping at both ends. */
 export function nextLane(lane: JobLane, delta: number): JobLane {
-	const length = JOB_LANES.length;
-	return JOB_LANES[(((JOB_LANES.indexOf(lane) + delta) % length) + length) % length] ?? "needs";
+	return nextTab(JOB_LANES, lane, delta);
 }
 
 /**
- * The strip: every lane with what it holds, the one on screen in `accent` so the row reads as a
- * position rather than four labels, and `Needs you`'s count in `warn` while it holds anything,
- * because that is the one lane whose rows can be lost. A count is what its lane lists, so a tab a
- * reader is not on still answers.
+ * The strip's places: every lane with what it holds, in the order a person asks in.
+ *
+ * A count is what its lane lists, so a lane a reader is not on still answers. `Needs you` loses the
+ * one thing it used to have of its own — a count in `warn` — because a tab is a position and wears
+ * one ink: the lane that owes a reader something says so in its name, which the rule above the
+ * strip repeats when it is the lane on screen.
  */
-export function tabCells(theme: Theme, jobs: readonly JobRecord[], active: JobLane, me: string): string[] {
-	return JOB_LANES.map((lane) => {
-		const count = laneRows(jobs, lane, me).length;
-		const name = paint(theme, lane === active ? "accent" : "faint", laneLabel(lane));
-		const tone: TuiRole = lane === "needs" && count > 0 ? "warn" : "faint";
-		return `${name} ${paint(theme, tone, String(count))}`;
-	});
+export function tabPlaces(jobs: readonly JobRecord[], me: string): TabPlace<JobLane>[] {
+	return JOB_LANES.map((lane) => ({ key: lane, label: laneLabel(lane), count: laneRows(jobs, lane, me).length }));
 }

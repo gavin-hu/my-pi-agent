@@ -22,17 +22,17 @@
 
 import type { Theme } from "@earendil-works/pi-coding-agent";
 import { sanitizeUntrustedLine } from "../../../lib/kernel/core/text.ts";
-import type { ScreenHint, ViewportRowsSource } from "../../../lib/surface/tui/frame.ts";
+import { tabCells, type ScreenHint, type ViewportRowsSource } from "../../../lib/surface/tui/frame.ts";
 import { DockListScreen, type DetailContents } from "../../../lib/surface/tui/dock-screen.ts";
 import { clip } from "../../../lib/surface/tui/fit.ts";
+import { GLYPHS, SEPARATORS } from "../../../lib/surface/tui/glyphs.ts";
 import { paintCell } from "../../../lib/surface/tui/rows.ts";
 import { paint } from "../../../lib/surface/tui/tokens.ts";
 import { byNeed, formatJobBlock, formatJobDetail, jobRow, shortLabel, verdictOf } from "../format.ts";
-import { GLYPHS, SEPARATORS } from "../../../lib/surface/tui/glyphs.ts";
 import type { JobRecord } from "../types.ts";
 import { verbHints } from "../../../lib/surface/tui/verbs.ts";
 import { JOB_VERBS, type JobContext } from "./verbs.ts";
-import { firstLane, laneEmpty, laneLabel, laneRows, nextLane, tabCells, type JobLane } from "./lanes.ts";
+import { firstLane, laneEmpty, laneLabel, laneRows, nextLane, type JobLane, tabPlaces } from "./lanes.ts";
 
 export interface JobListCallbacks {
 	/** This session's id: a record with another id belongs to a peer session. */
@@ -87,10 +87,15 @@ export class JobListComponent extends DockListScreen<JobRecord> {
 		this.refreshDetail(id);
 	}
 
-	/** The strip: every lane's count, or nothing before the store has a row in it. */
+	/**
+	 * The strip: one place per lane, whatever its count.
+	 *
+	 * It is drawn even on an empty store — four zeroes are the map of what `Tab` reaches, where a
+	 * missing strip advertised a key that still worked. The lane is also what the rule above it names,
+	 * so an empty board still says which lane it is showing.
+	 */
 	private strip(): string[] {
-		const jobs = this.jobs();
-		return jobs.length === 0 ? [] : tabCells(this.theme, jobs, this.activeLane, this.callbacks.sessionId());
+		return tabCells(this.theme, tabPlaces(this.jobs(), this.callbacks.sessionId()), this.activeLane);
 	}
 
 	/** What the verb may reach: this session, and the door the row's ending goes through. */
@@ -132,9 +137,7 @@ export class JobListComponent extends DockListScreen<JobRecord> {
 
 	/** The rule names the lane, so the tab row reads as a position rather than four labels. */
 	protected headerLabel(): string {
-		return this.jobs().length === 0
-			? super.headerLabel()
-			: `${super.headerLabel()}${SEPARATORS.item}${laneLabel(this.activeLane)}`;
+		return `${super.headerLabel()}${SEPARATORS.item}${laneLabel(this.activeLane)}`;
 	}
 
 	/** A lane with no row says what its absence means; an empty store says how to start one. */

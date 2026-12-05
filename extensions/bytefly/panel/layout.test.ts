@@ -7,6 +7,7 @@
 import { describe, expect, test } from "bun:test";
 import { visibleWidth } from "@earendil-works/pi-tui";
 import { ListCursor } from "../../../lib/surface/tui/cursor.ts";
+import { tabRow } from "../../../lib/surface/tui/frame.ts";
 import { ROLE_SGR, coloringTheme, fakeTheme, roleSgrTheme } from "../../../test/helpers/fakes.ts";
 import { enabledItem, pathRow } from "../../../test/helpers/fixtures/panel.ts";
 import { settingsSnapshot, settingView } from "../../../test/helpers/fixtures/settings.ts";
@@ -15,7 +16,7 @@ import { FOOTER_ROWS } from "../footer/render/lines.ts";
 import { attentionSegments } from "./format.ts";
 import { buildPanelModel } from "./join.ts";
 import { MAX_SETTING_ROWS, settingViews } from "./settings.ts";
-import { panelTitle, tabEmpty, tabStrip } from "./tabs.ts";
+import { panelTitle, tabEmpty, tabPlaces } from "./tabs.ts";
 import {
 	SCOPE_ENTRY,
 	SCOPE_KEY,
@@ -26,7 +27,7 @@ import {
 	selectableRange,
 	settingEntries,
 } from "./tui/entries.ts";
-import { groupLine, headerLine, noticeLine, panelFrame, panelRows } from "./tui/frame.ts";
+import { groupLine, noticeLine, panelFrame, panelRows } from "./tui/frame.ts";
 import { clampSelection, firstRow, lastRow, moveRows, retainFocus } from "./tui/nav.ts";
 import { settingRow } from "./tui/settings-view.ts";
 
@@ -157,58 +158,12 @@ describe("panel cursor arithmetic", () => {
 });
 
 describe("panel chrome", () => {
-	test("draws the header rule with the attention at its right edge", () => {
-		const colored = headerLine(coloringTheme, 80, "Bytefly", [
-			{ text: "1 missing", color: "bad" },
-			{ text: "unsaved changes", color: "warn" },
-		]);
-		const plain = headerLine(fakeTheme, 80, "Bytefly", [
-			{ text: "1 missing", color: "bad" },
-			{ text: "unsaved changes", color: "warn" },
-		]);
-
-		expect(colored).toContain("[accent]Bytefly");
-		expect(colored).toContain("[error]1 missing");
-		expect(colored).toContain("[warning]unsaved changes");
-		expect(visibleWidth(plain)).toBe(80);
-		// The attention sits at the edge, after the fill rather than instead of it.
-		expect(plain.endsWith("unsaved changes")).toBe(true);
-		expect(plain.startsWith("Bytefly")).toBe(true);
-	});
-
-	test("drops the whole attention line rather than half a word on a narrow terminal", () => {
-		const narrow = headerLine(fakeTheme, 16, "Bytefly", [{ text: "1 missing", color: "bad" }]);
-		const fits = headerLine(fakeTheme, 24, "Bytefly", [{ text: "1 missing", color: "bad" }]);
-
-		expect(narrow).toContain("Bytefly");
-		expect(narrow).not.toContain("missing");
-		expect(visibleWidth(narrow)).toBe(16);
-		// 20 columns of rule and attention fit in 24, so the statement is kept whole.
-		expect(fits).toContain("1 missing");
-		expect(visibleWidth(fits)).toBeLessThanOrEqual(24);
-	});
-
-	test("names the place in the title rule and keeps the attention beside it until 41 columns", () => {
-		const attention = [{ text: "2 off · 1 pending", color: "warn" as const }];
-		const roomy = headerLine(fakeTheme, 80, panelTitle("extensions"), attention);
-		const tight = headerLine(fakeTheme, 41, panelTitle("extensions"), attention);
-		const narrow = headerLine(fakeTheme, 40, panelTitle("extensions"), attention);
-
-		expect(roomy).toContain("Bytefly · Extensions");
-		expect(roomy).toContain("1 pending");
-		expect(tight).toContain("1 pending");
-		// Below 41 the two sides cannot share the row, so the attention goes whole and the
-		// place stays named: the title is the one mark that survives the strip's own drop.
-		expect(narrow).toContain("Bytefly · Extensions");
-		expect(narrow).not.toContain("pending");
-		expect(visibleWidth(narrow)).toBe(40);
-	});
-
 	test("draws the tab row with counts and the active tab accented, and nothing else", () => {
 		// A real SGR per role, not a bracket marker: the row fits itself in plain columns, and a
 		// marker made of text would be counted as width by every fit this row does.
-		const line = tabStrip(roleSgrTheme, 100, "settings", { extensions: 10, skills: 2, settings: 12 });
-		const plain = tabStrip(fakeTheme, 100, "settings", { extensions: 10, skills: 2, settings: 12 });
+		const counts = { extensions: 10, skills: 2, settings: 12 };
+		const line = tabRow(roleSgrTheme, 100, tabPlaces(counts), "settings") ?? "";
+		const plain = tabRow(fakeTheme, 100, tabPlaces(counts), "settings") ?? "";
 
 		expect(line).toContain(`${ROLE_SGR.other}Extensions`);
 		expect(line).toContain(`${ROLE_SGR.accent}Settings`);
@@ -220,7 +175,8 @@ describe("panel chrome", () => {
 	});
 
 	test("drops a whole section, not half of one, on a narrow terminal", () => {
-		const line = tabStrip(fakeTheme, 30, "extensions", { extensions: 10, skills: 2, settings: 12 });
+		const counts = { extensions: 10, skills: 2, settings: 12 };
+		const line = tabRow(fakeTheme, 30, tabPlaces(counts), "extensions") ?? "";
 
 		expect(line).toContain("Extensions 10");
 		expect(line).toContain("Skills 2");
