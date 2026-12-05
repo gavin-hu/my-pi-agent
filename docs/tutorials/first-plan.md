@@ -30,7 +30,8 @@ plan write Add rate limiting
 ✓ Saved plan ~/.pi/agent/repos/a1f9c02b3d4e/plans/2026-10-09-1809-add-rate-limiting.md
 ```
 
-`plan exit` is what opens the review screen on that file. On the screen: `n`/`p`
+`plan present` is what opens the review screen on that file, and `plan approve` signs the
+answer you gave there. On the screen: `n`/`p`
 jump between sections, the usual scroll keys move through the body, and the footer
 lists only the keys that apply. A plan you refined since the last look marks just
 the sections that changed.

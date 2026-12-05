@@ -3,7 +3,7 @@
  *
  * `review.ts` owns the loop, the TUI screen (`tui.ts`), the compact remote prompt,
  * and the baseline rule — about 1,000 lines that registration never needs: the `plan`
- * tool's `exit` action is the only door in, so the loop loads once, on the first review
+ * tool's `present` action is the only door in, so the loop loads once, on the first review
  * of the session.
  *
  * The types are `review.ts`'s, imported here as types: an import of that kind is erased, so
@@ -27,7 +27,7 @@ export async function reviewPlan(options: ReviewPlanOptions, load?: ReviewLoader
 	return review.reviewPlan(options);
 }
 
-/** The browser review `exit`'s screen opens, loaded on first use. */
+/** The browser review `present`'s screen opens, loaded on first use. */
 export async function runBrowserReview(
 	web: PlanWebReview,
 	cwd: string,

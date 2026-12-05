@@ -159,7 +159,7 @@ describe("a card's landing closes the plan it records", () => {
 	});
 
 	test("a legacy numbered close still reads, and a re-save carries it through", async () => {
-		const { pi, tool, ctx } = await planSession();
+		const { tool, ctx } = await planSession();
 		const path = await savedPlan(tool, ctx);
 
 		// A close written before digests named positions. Rewriting the stored block is the only way
@@ -168,7 +168,6 @@ describe("a card's landing closes the plan it records", () => {
 			/("schema": 2)/,
 			`$1,\n  "closed": { "at": "2026-10-01T09:00:00.000Z", "unproven": [1] }`,
 		);
-		const { writeFileSync } = await import("node:fs");
 		writeFileSync(path, legacy);
 		expect(ledgerAt(path).closed).toEqual({ at: "2026-10-01T09:00:00.000Z", unproven: [1] });
 

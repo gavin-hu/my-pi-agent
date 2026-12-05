@@ -7,8 +7,8 @@
  * active but is forced read-only, and the read-only `git` tool is activated so the
  * mode still reads the repository's state and history. The one permitted write is
  * the `plan` tool's `write` action, which saves the plan in the agent directory. The
- * model investigates, saves the plan, and calls `plan` action `exit` to read the file
- * back and ask for approval.
+ * model investigates, saves the plan, and calls `plan` action `present` to show it
+ * back and `approve` to sign the answer.
  *
  * Toggle with `/plan` (or Shift+Tab, which bytefly's editor binds), or start with
  * `--plan`. The state is
@@ -71,7 +71,7 @@ export function planModeContext(goal?: Goal | null): string {
 		"",
 		`- Do not modify anything except the plan file: while planning, ${READ_ONLY_SUMMARY}.`,
 		"- Read the repository with the `git` tool: it is active while planning and takes no shell, which is refused here.",
-		"- Investigate and design a concrete plan, then save it with `plan` action `write` and call `plan` action `exit` with the returned plan_path for approval.",
+		"- Investigate and design a concrete plan, then save it with `plan` action `write` and call `plan` action `present` with the returned plan_path, then sign the answer with `approve`.",
 		// The shape is document.ts's one table, not prose here: a prompt that spells its own copy is how
 		// this line came to teach promise fields and `## Steps` that `write` refuses.
 		...contractBullets(),
@@ -301,7 +301,7 @@ export default function planMode(pi: ExtensionAPI, deps: PlanDeps = {}): void {
 	 */
 	const blockedReason = (toolName: string, input: unknown): string | undefined => {
 		// Plan's own tool is the sanctioned exception: it is the mode's vocabulary —
-		// `write` saves the artifact, `exit` presents it, `cancel` restores access, and
+		// `write` saves the artifact, `present` shows it, `approve` signs it, `cancel` restores access, and
 		// `enter` answers "already" — so its actions decide for themselves whether they
 		// apply, and each refuses outside its mode. The source-path check keeps a
 		// same-named tool from another extension from borrowing the exemption.
