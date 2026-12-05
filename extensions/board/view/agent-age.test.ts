@@ -17,7 +17,7 @@ import type { Page } from "playwright-core";
 import { makeClock } from "../../../test/helpers/clock.ts";
 import type { Doc } from "../../../test/helpers/board-dom.ts";
 import { CORE, seedWorkingBoard, seatFor } from "../../../test/helpers/board-fixture.ts";
-import type { RosterSession } from "../../../lib/session/roster.ts";
+import type { RosterSession } from "../../../lib/shared/session/roster.ts";
 import { BOARD_CLIENT_JS } from "./client.ts";
 import {
 	BOARD_CHROME as CHROME,
@@ -41,7 +41,7 @@ const sessions = (now: number): RosterSession[] => [
 	{ id: "s-peer", label: "billing-peer", mode: "tui", lastSeen: now - 20_000, mail: 0 },
 	// A heartbeat older than the bus's ten-minute window: the quiet branch, whose age is a minute count.
 	// It carries a turn stamp, which is what a process that died mid-run leaves behind — and the case
-	// below holds that a stale stamp is not a session at work (`lib/team/tab.ts` believes a stamp only
+	// below holds that a stale stamp is not a session at work (`lib/shared/team/tab.ts` believes a stamp only
 	// beside a fresh heartbeat).
 	{
 		id: "s-quiet",

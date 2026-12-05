@@ -7,8 +7,8 @@
 
 import { describe, expect, test } from "bun:test";
 import git from "./index.ts";
-import { ENV_DISABLED_EXTENSIONS } from "../../lib/host/env.ts";
-import { GIT_TOOL } from "../../lib/host/tool-names.ts";
+import { ENV_DISABLED_EXTENSIONS } from "../../lib/kernel/host/env.ts";
+import { GIT_TOOL } from "../../lib/kernel/host/tool-names.ts";
 import { createFakePi } from "../../test/helpers/fakes.ts";
 import { withEnv } from "../../test/helpers/env.ts";
 

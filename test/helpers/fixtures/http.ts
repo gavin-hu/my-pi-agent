@@ -1,5 +1,5 @@
 /**
- * Fixture for the `lib/http/` suites.
+ * Fixture for the `lib/surface/http/` suites.
  *
  * The server arms a timer for its grace window, and a sink arms one for its
  * keepalive; both are injected, so a suite drives the callback by hand rather than
@@ -7,7 +7,7 @@
  * same: how many timers were armed, and how many were cancelled.
  */
 
-import type { ArmTimer } from "../../../lib/core/timer.ts";
+import type { ArmTimer } from "../../../lib/kernel/core/timer.ts";
 
 /** A grace timer that only fires when the test says so, counting arms and cancellations. */
 export function graceTimer(): { timer: ArmTimer; fire(): void; armed: number; cancelled: number } {

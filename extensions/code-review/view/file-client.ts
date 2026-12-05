@@ -17,11 +17,11 @@
  * a page without a token, without a diff or without the button is still safe.
  */
 
-import { pageSource } from "../../../lib/core/text.ts";
-import { bundle, type Fragment } from "../../../lib/page/bundle.ts";
-import { CLIENT_BASE_JS } from "../../../lib/page/client/base.ts";
-import { liveStream, next } from "../../../lib/stream/client.ts";
-import { THEME_TOGGLE_JS } from "../../../lib/page/theme.ts";
+import { pageSource } from "../../../lib/kernel/core/text.ts";
+import { bundle, type Fragment } from "../../../lib/surface/page/bundle.ts";
+import { CLIENT_BASE_JS } from "../../../lib/surface/page/client/base.ts";
+import { liveStream, next } from "../../../lib/surface/stream/client.ts";
+import { THEME_TOGGLE_JS } from "../../../lib/surface/page/theme.ts";
 
 /** Where the file view's script is served, beside the shared theme restore. */
 export const FILE_CLIENT_JS_PATH = "/file.js";

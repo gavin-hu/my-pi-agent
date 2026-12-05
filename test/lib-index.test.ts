@@ -3,7 +3,7 @@
  *
  * `lib/README.md` exists so "a helper nobody can find gets written again" does not
  * happen. A row therefore holds the map — its link and every export name it needs —
- * and the reasoning stays in the module header, or in `lib/workflow/README.md`'s
+ * and the reasoning stays in the module header, or in `lib/shared/workflow/README.md`'s
  * paragraph for that module. What this suite holds to a number is the row's **prose**:
  * code spans and link targets are stripped before counting, which is how a row keeps
  * every name a search would land on.

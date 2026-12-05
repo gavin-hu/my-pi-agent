@@ -201,4 +201,7 @@ export async function joinBus(
 }
 
 /** The two tables, re-exported so a suite that walks a verb list imports one place. */
-export { BOARD_ACTIONS as BOARD_VERB_NAMES, CARD_ACTIONS as CARD_VERB_NAMES } from "../../lib/workflow/actions.ts";
+export {
+	BOARD_ACTIONS as BOARD_VERB_NAMES,
+	CARD_ACTIONS as CARD_VERB_NAMES,
+} from "../../lib/shared/workflow/actions.ts";

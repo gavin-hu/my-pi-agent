@@ -8,8 +8,8 @@
  */
 
 import type { AgentToolResult, ExtensionToolContext, Theme } from "@earendil-works/pi-coding-agent";
-import { paint } from "../../../lib/tui/tokens.ts";
-import { callLine, type ToolCallText } from "../../../lib/tui/tool.ts";
+import { paint } from "../../../lib/surface/tui/tokens.ts";
+import { callLine, type ToolCallText } from "../../../lib/surface/tui/tool.ts";
 import { planRefusal } from "./refusal.ts";
 import { PLAN_TOOL, type PlanRuntime } from "../runtime.ts";
 import type { CancelPlanModeDetails, PlanDetails } from "../types.ts";

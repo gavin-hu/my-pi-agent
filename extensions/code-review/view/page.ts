@@ -11,11 +11,11 @@
  * read, not an empty one.
  */
 
-import { renderDiffLines, type DiffGutter } from "../../../lib/diff/render.ts";
-import type { DiffLine } from "../../../lib/diff/parse.ts";
-import { detectLanguage } from "../../../lib/core/highlight.ts";
-import { escapeHtml } from "../../../lib/core/escape.ts";
-import { plural } from "../../../lib/core/text.ts";
+import { renderDiffLines, type DiffGutter } from "../../../lib/surface/diff/render.ts";
+import type { DiffLine } from "../../../lib/surface/diff/parse.ts";
+import { detectLanguage } from "../../../lib/kernel/core/highlight.ts";
+import { escapeHtml } from "../../../lib/kernel/core/escape.ts";
+import { plural } from "../../../lib/kernel/core/text.ts";
 import {
 	appHead,
 	baseAttribute,
@@ -26,8 +26,8 @@ import {
 	pageFooter,
 	reloadChip,
 	tabTitle,
-} from "../../../lib/page/atoms.ts";
-import { pageSheet } from "../../../lib/web/sheet.ts";
+} from "../../../lib/surface/page/atoms.ts";
+import { pageSheet } from "../../../lib/surface/web/sheet.ts";
 import type { ReviewSnapshot } from "../git/diff.ts";
 import type { Review, ReviewComment } from "../review/store.ts";
 import { MAX_COMMENT_LENGTH, MAX_COMMENTS, MAX_QUOTE_LENGTH } from "../review/store.ts";
@@ -36,7 +36,7 @@ import { REVIEW_PRESETS, presetTitle, type ReviewPreset, type ReviewScope } from
 import { REVIEW_CSS, REVIEW_NARROW_PX } from "./styles.ts";
 import { FILE_CLIENT_JS_PATH } from "./file-client.ts";
 import { wrapButton } from "./wrap.ts";
-import { raw } from "../../../lib/core/html.ts";
+import { raw } from "../../../lib/kernel/core/html.ts";
 
 /** What the client is told about the page; the island carries it as one value. */
 export interface ReviewData {

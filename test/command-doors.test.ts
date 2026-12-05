@@ -28,7 +28,7 @@ import { describe, expect, test } from "bun:test";
 import { walkFiles } from "./helpers/files.ts";
 import { sectionOf, tablesOf } from "./helpers/docs.ts";
 import { extensionsDir, filesIn, libDir, relative, repo, textOf } from "./helpers/scan.ts";
-import { BOARD_VERBS, CARD_VERBS } from "../lib/workflow/actions.ts";
+import { BOARD_VERBS, CARD_VERBS } from "../lib/shared/workflow/actions.ts";
 
 /** A written door: the front of a backticked span, its word, then the span's end or the space its arguments follow. */
 const DOOR = /^\/([a-z][a-z0-9-]*)(?=$| )/;
@@ -204,7 +204,7 @@ describe("a door we print is one that a person can type", () => {
 	test("the scan reaches the tree it judges", () => {
 		const files = scannedFiles();
 		expect(files).toContain(join(repo, "docs", "extensions", "board.md"));
-		expect(files).toContain(join(libDir, "host", "tool-set.ts"));
+		expect(files).toContain(join(libDir, "kernel/host", "tool-set.ts"));
 		expect(proseFiles()).toContain(join(repo, "test", "README.md"));
 	});
 

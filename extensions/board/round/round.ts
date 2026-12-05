@@ -9,7 +9,7 @@
  * The first section is the team: one row per member, carrying the state the bus gives it and the
  * holding the board does. `/team` is named for the people, and the board already has three card
  * surfaces, so the round leads with who is here and follows with the decisions only a lead makes.
- * `lib/workflow/round-text.ts` owns the decision groups and the history line, and the one budget
+ * `lib/shared/workflow/round-text.ts` owns the decision groups and the history line, and the one budget
  * they take (`SCREEN_REFS`); this module owns the member rows, the fold, and the reclaim door
  * `/team` adds to them.
  *
@@ -24,12 +24,12 @@
  * pays for it.
  */
 
-import { formatAge, plural } from "../../../lib/core/text.ts";
-import { presenceOf, rosterStateOf, type SessionPresence } from "../../../lib/session/roster.ts";
-import { labelKey } from "../../../lib/session/who.ts";
-import { type TeammateRow, teammateOf } from "../../../lib/team/teammate.ts";
-import { type Card } from "../../../lib/board/card.ts";
-import { cardRef } from "../../../lib/board/card.ts";
+import { formatAge, plural } from "../../../lib/kernel/core/text.ts";
+import { presenceOf, rosterStateOf, type SessionPresence } from "../../../lib/shared/session/roster.ts";
+import { labelKey } from "../../../lib/shared/session/who.ts";
+import { type TeammateRow, teammateOf } from "../../../lib/shared/team/teammate.ts";
+import { type Card } from "../../../lib/shared/board/card.ts";
+import { cardRef } from "../../../lib/shared/board/card.ts";
 import { buildRound, type RoundSummary } from "../domain/round.ts";
 import { formatDecisions, historyLines, holdingLine, SCREEN_REFS, withLiveOwner } from "../domain/round-text.ts";
 

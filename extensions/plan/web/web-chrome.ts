@@ -19,7 +19,7 @@ export const WEB_CHROME_JS = String.raw`  // Set once the page has been told it 
   function setStatus(text, kind) {
     if (statusEl) paintStatus(statusEl, text, kind);
     // The header is where a reader looks for the state, not a place to announce every repaint
-    // (lib/web/README.md): the sentence a screen reader hears is its own quiet node, so the line
+    // (lib/surface/web/README.md): the sentence a screen reader hears is its own quiet node, so the line
     // can stay a line that changes colour without interrupting the reader on every frame.
     if (announceEl) announceEl.textContent = text;
   }

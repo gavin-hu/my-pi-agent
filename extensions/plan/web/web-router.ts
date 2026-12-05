@@ -30,8 +30,8 @@ import {
 	requireJsonBody,
 	scriptHeaders,
 	type ServeResponse,
-} from "../../../lib/http/index.ts";
-import { THEME_JS, THEME_JS_PATH } from "../../../lib/page/theme.ts";
+} from "../../../lib/surface/http/index.ts";
+import { THEME_JS, THEME_JS_PATH } from "../../../lib/surface/page/theme.ts";
 import { coerceAnnotations, type PlanAnnotation } from "../feedback.ts";
 import { coerceFieldNotes, type FieldNote } from "../field-note.ts";
 import type { ReviewCaller, ReviewRole } from "../types.ts";

@@ -14,8 +14,8 @@
 import { afterAll, describe, expect, test } from "bun:test";
 import { mkdirSync, rmSync, statSync, utimesSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { BUS_DIR_NAME, INBOX_DIR_NAME, SESSIONS_DIR_NAME } from "../../lib/session/layout.ts";
-import type { RosterSession } from "../../lib/session/roster.ts";
+import { BUS_DIR_NAME, INBOX_DIR_NAME, SESSIONS_DIR_NAME } from "../../lib/shared/session/layout.ts";
+import type { RosterSession } from "../../lib/shared/session/roster.ts";
 import { UNTOUCHED_MS } from "./domain/round.ts";
 import type { BoardStore } from "./domain/door.ts";
 import { boardHarness } from "../../test/helpers/board.ts";

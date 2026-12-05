@@ -10,7 +10,7 @@ import { afterAll, describe, expect, test } from "bun:test";
 import { writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
-import { BOARD_ACTIONS, BOARD_VERBS } from "../../lib/workflow/actions.ts";
+import { BOARD_ACTIONS, BOARD_VERBS } from "../../lib/shared/workflow/actions.ts";
 import { buildRound } from "./domain/round.ts";
 import { actorOf } from "./domain/session.ts";
 import { advance, TEST_CONTRACT } from "../../test/helpers/board-flow.ts";
@@ -56,7 +56,7 @@ describe("the registration", () => {
 	});
 
 	test("publishes every verb the domain's own list names", () => {
-		// One owner, `lib/workflow/actions.ts`: the schema is hand-written beside it, so what is
+		// One owner, `lib/shared/workflow/actions.ts`: the schema is hand-written beside it, so what is
 		// checked is that every verb reached the published parameters, not that two copies agree.
 		const published = JSON.stringify(harness().tool.parameters);
 		for (const verb of BOARD_ACTIONS) expect(published).toContain(`"${verb}"`);

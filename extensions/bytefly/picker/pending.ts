@@ -12,7 +12,7 @@
  */
 
 import { relative } from "node:path";
-import { shortenPath } from "../../../lib/core/text.ts";
+import { shortenPath } from "../../../lib/kernel/core/text.ts";
 import type { WriteScope } from "./types.ts";
 
 /** The three lists a write can come from, which the panel calls its sections. */

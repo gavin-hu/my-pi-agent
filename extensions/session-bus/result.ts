@@ -7,10 +7,10 @@
  */
 
 import type { Theme } from "@earendil-works/pi-coding-agent";
-import { plural, sanitizeLine } from "../../lib/core/text.ts";
-import { SEPARATORS } from "../../lib/tui/glyphs.ts";
-import type { TailResultInput, TailSection } from "../../lib/tui/tool.ts";
-import { paint } from "../../lib/tui/tokens.ts";
+import { plural, sanitizeLine } from "../../lib/kernel/core/text.ts";
+import { SEPARATORS } from "../../lib/surface/tui/glyphs.ts";
+import type { TailResultInput, TailSection } from "../../lib/surface/tui/tool.ts";
+import { paint } from "../../lib/surface/tui/tokens.ts";
 import { type BusRow, busRowLine, sessionRows, summaryCells } from "./rows.ts";
 import type { SessionDetails } from "./types.ts";
 

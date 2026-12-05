@@ -19,7 +19,7 @@
  *
  * The board index is a parameter rather than a lookup because three operations need a
  * *different* card: a claim or a move is refused while a dependency is unfinished, and
- * a drop is refused while somebody waits on the card. `lib/workflow/links.ts` answers those
+ * a drop is refused while somebody waits on the card. `lib/shared/workflow/links.ts` answers those
  * questions; this module decides what to do with the answer. The board's settings — its WIP
  * limits and the name its two signatures must carry — are one parameter for the same reason:
  * the rule decides, the reader of `bytefly.json` supplies them.
@@ -29,10 +29,10 @@
  * state the other operations never produce.
  */
 
-import { CARD_VERSION, type Card, cardRef, MAX_LOG } from "../../../lib/board/card.ts";
-import type { Actor } from "../../../lib/board/contract.ts";
-import { laneOf, type Lane, type Waiting } from "../../../lib/board/lane.ts";
-import { type CardType, DEFAULT_PRIORITY, type Priority } from "../../../lib/board/mark.ts";
+import { CARD_VERSION, type Card, cardRef, MAX_LOG } from "../../../lib/shared/board/card.ts";
+import type { Actor } from "../../../lib/shared/board/contract.ts";
+import { laneOf, type Lane, type Waiting } from "../../../lib/shared/board/lane.ts";
+import { type CardType, DEFAULT_PRIORITY, type Priority } from "../../../lib/shared/board/mark.ts";
 import type { CardOp, Prepared } from "./answer.ts";
 import { type BoardConfig, DEFAULT_BOARD_CONFIG } from "./config.ts";
 import { decide } from "./decide.ts";

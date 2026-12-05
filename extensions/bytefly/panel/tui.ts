@@ -17,8 +17,8 @@
 
 import type { Theme } from "@earendil-works/pi-coding-agent";
 import type { Component } from "@earendil-works/pi-tui";
-import type { ViewportRowsSource } from "../../../lib/tui/frame.ts";
-import { ListCursor } from "../../../lib/tui/cursor.ts";
+import type { ViewportRowsSource } from "../../../lib/surface/tui/frame.ts";
+import { ListCursor } from "../../../lib/surface/tui/cursor.ts";
 import type { PickerRuntime } from "../picker/runtime.ts";
 import type { ResourceKind } from "../picker/types.ts";
 import type { PendingWrite } from "../picker/pending.ts";

@@ -23,7 +23,7 @@ import {
 	REVIEW_PAINT_MS,
 } from "../../../test/helpers/plan-browser.ts";
 import { shippedRenderOutline } from "../../../test/helpers/fixtures/plan-web.ts";
-import type { ClientNode } from "../../../lib/page/client/dom.ts";
+import type { ClientNode } from "../../../lib/surface/page/client/dom.ts";
 import { focusSection } from "./web-jump.ts";
 
 const ENTRIES = [

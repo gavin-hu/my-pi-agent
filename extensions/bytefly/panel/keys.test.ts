@@ -3,13 +3,13 @@
  *
  * The point of the table is that these cannot drift — a key with no hint, a hint
  * naming a binding that does not exist, or a retired key that still answers all fail
- * here. Movement is deliberately absent: it belongs to `lib/tui/cursor.ts` for every
+ * here. Movement is deliberately absent: it belongs to `lib/surface/tui/cursor.ts` for every
  * screen in the package, so the suite asserts the split as well as the table.
  */
 
 import { describe, expect, test } from "bun:test";
 import { visibleWidth } from "@earendil-works/pi-tui";
-import { navIntent } from "../../../lib/tui/cursor.ts";
+import { navIntent } from "../../../lib/surface/tui/cursor.ts";
 import { fakeTheme } from "../../../test/helpers/fakes.ts";
 import type { PanelSection } from "./types.ts";
 import { hintRow, hintsFor, keyFor, PANEL_KEYS } from "./tui/keys.ts";

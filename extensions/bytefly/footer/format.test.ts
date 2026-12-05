@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import type { ThinkingLevel } from "@earendil-works/pi-agent-core";
-import { GLYPHS } from "../../../lib/tui/glyphs.ts";
+import { GLYPHS } from "../../../lib/surface/tui/glyphs.ts";
 import { contextRole, formatCost, formatCwd, formatPercent, thinkingColor, truncateLabel } from "./render/format.ts";
 import { compactStatus } from "./render/status.ts";
 

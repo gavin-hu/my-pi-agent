@@ -11,14 +11,14 @@
 
 import type { Theme } from "@earendil-works/pi-coding-agent";
 import { visibleWidth } from "@earendil-works/pi-tui";
-import { sanitizeLine } from "../../../../lib/core/text.ts";
-import { frameCost, placeSections, type ViewportRowsSource, viewportRows } from "../../../../lib/tui/frame.ts";
-import { formatRange, type ListCursor } from "../../../../lib/tui/cursor.ts";
-import { BODY_INDENT, cells, clip } from "../../../../lib/tui/fit.ts";
-import { SEPARATORS } from "../../../../lib/tui/glyphs.ts";
-import { emptyState } from "../../../../lib/tui/rows.ts";
-import { titleRule } from "../../../../lib/tui/rules.ts";
-import { paint } from "../../../../lib/tui/tokens.ts";
+import { sanitizeLine } from "../../../../lib/kernel/core/text.ts";
+import { frameCost, placeSections, type ViewportRowsSource, viewportRows } from "../../../../lib/surface/tui/frame.ts";
+import { formatRange, type ListCursor } from "../../../../lib/surface/tui/cursor.ts";
+import { BODY_INDENT, cells, clip } from "../../../../lib/surface/tui/fit.ts";
+import { SEPARATORS } from "../../../../lib/surface/tui/glyphs.ts";
+import { emptyState } from "../../../../lib/surface/tui/rows.ts";
+import { titleRule } from "../../../../lib/surface/tui/rules.ts";
+import { paint } from "../../../../lib/surface/tui/tokens.ts";
 import { sectionLabel, type SummarySegment } from "../format.ts";
 import type { PanelSection } from "../types.ts";
 import { selectableRange, groupAt, type PanelEntry } from "./entries.ts";

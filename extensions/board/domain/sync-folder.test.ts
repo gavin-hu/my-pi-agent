@@ -16,9 +16,9 @@ import { join } from "node:path";
 import { tempDir } from "../../../test/helpers/env.ts";
 import { permissiveStore } from "../../../test/helpers/board-flow.ts";
 import { makeTempTracker } from "../../../test/helpers/git.ts";
-import type { Card } from "../../../lib/board/card.ts";
-import type { Actor } from "../../../lib/board/contract.ts";
-import { NEXT_ID_FILE } from "../../../lib/board/id.ts";
+import type { Card } from "../../../lib/shared/board/card.ts";
+import type { Actor } from "../../../lib/shared/board/contract.ts";
+import { NEXT_ID_FILE } from "../../../lib/shared/board/id.ts";
 import { createStore } from "./door.ts";
 
 const temps = makeTempTracker();

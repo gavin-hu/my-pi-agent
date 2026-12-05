@@ -20,21 +20,21 @@
 import type { AgentMessage } from "@earendil-works/pi-agent-core";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { fileURLToPath } from "node:url";
-import { answerOn } from "../../lib/host/bus-request.ts";
-import { isExtensionEnabled } from "../../lib/host/env.ts";
-import { assertDeferredPresent } from "../../lib/core/lazy.ts";
-import { sanitizeLine } from "../../lib/core/text.ts";
-import { isPursued, type Goal } from "../../lib/goal/record.ts";
+import { answerOn } from "../../lib/kernel/host/bus-request.ts";
+import { isExtensionEnabled } from "../../lib/kernel/host/env.ts";
+import { assertDeferredPresent } from "../../lib/kernel/core/lazy.ts";
+import { sanitizeLine } from "../../lib/kernel/core/text.ts";
+import { isPursued, type Goal } from "../../lib/shared/goal/record.ts";
 import {
 	READ_ONLY_SUMMARY,
 	PLAN_LEAVE_REQUEST,
 	PLAN_TOGGLE_REQUEST,
 	type PlanModeRequest,
-} from "../../lib/host/mode-entry.ts";
-import { stack } from "../../lib/host/policy.ts";
-import { QUESTION_TOOL } from "../../lib/host/tool-names.ts";
-import { clip } from "../../lib/tui/fit.ts";
-import { STATUS_KEYS } from "../../lib/tui/glyphs.ts";
+} from "../../lib/kernel/host/mode-entry.ts";
+import { stack } from "../../lib/kernel/host/policy.ts";
+import { QUESTION_TOOL } from "../../lib/kernel/host/tool-names.ts";
+import { clip } from "../../lib/surface/tui/fit.ts";
+import { STATUS_KEYS } from "../../lib/surface/tui/glyphs.ts";
 import { planModeNotice, registerCommands } from "./commands.ts";
 import { contractBullets } from "./doc/contract.ts";
 import { registerPlansCommand } from "./plans-command.ts";
@@ -43,7 +43,7 @@ import { createPlanRuntime } from "./runtime.ts";
 import { registerTools } from "./tools.ts";
 import { createLazyPlanWebReview } from "./web/web-lazy.ts";
 
-import type { MountSource } from "../../lib/http/mount.ts";
+import type { MountSource } from "../../lib/surface/http/mount.ts";
 
 /** Marker embedded in the injected prompt and used to filter stale context. */
 export const PLAN_MODE_MARKER = "[PLAN MODE ACTIVE]";
@@ -121,14 +121,15 @@ export default function planMode(pi: ExtensionAPI, deps: PlanDeps = {}): void {
 	const runtime = createPlanRuntime(pi, policy, { entryPath: extensionEntryPath() });
 	// The retention rule, loaded by the first request that needs it: a `context`
 	// filter is not a surface a session start should pay for.
-	let retention: Promise<typeof import("../../lib/host/notice.ts")> | undefined;
+	let retention: Promise<typeof import("../../lib/kernel/host/notice.ts")> | undefined;
 	/** The session this review serves as; its prefix lands on that session's one server. */
 	let sessionId = "";
 	const web = createLazyPlanWebReview(runtime.plans, {
 		// Reached when a review starts, never at registration: a session that never opens a
 		// page pays nothing for the server it would have asked for.
 		mount:
-			deps.mount ?? ((spec) => import("../../lib/http/mount.ts").then(({ requestMount }) => requestMount(pi, spec))),
+			deps.mount ??
+			((spec) => import("../../lib/surface/http/mount.ts").then(({ requestMount }) => requestMount(pi, spec))),
 		session: () => sessionId,
 	});
 
@@ -248,7 +249,7 @@ export default function planMode(pi: ExtensionAPI, deps: PlanDeps = {}): void {
 	// be a planning turn.
 	pi.on("before_agent_start", async (_event, ctx) => {
 		if (!runtime.isEnabled()) return undefined;
-		const { lastGoal } = await import("../../lib/goal/replay.ts");
+		const { lastGoal } = await import("../../lib/shared/goal/replay.ts");
 		const goal = lastGoal(ctx.sessionManager.getBranch());
 		return { message: { customType: "plan-mode-context", content: planModeContext(goal), display: false } };
 	});
@@ -260,7 +261,7 @@ export default function planMode(pi: ExtensionAPI, deps: PlanDeps = {}): void {
 		// hand back the list unchanged: the host sees the same messages, and the helper's one no-op
 		// rule is what lets the five handlers share one body.
 		const active = runtime.isEnabled();
-		const { retainNewest } = await (retention ??= import("../../lib/host/notice.ts"));
+		const { retainNewest } = await (retention ??= import("../../lib/kernel/host/notice.ts"));
 		const kept = retainNewest(event.messages, isPlanModeContext, { active });
 		return kept ? { messages: kept } : undefined;
 	});

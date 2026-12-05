@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import type { Theme } from "@earendil-works/pi-coding-agent";
-import { GLYPHS, STATUS_KEYS } from "../../../lib/tui/glyphs.ts";
+import { GLYPHS, STATUS_KEYS } from "../../../lib/surface/tui/glyphs.ts";
 import { fakeTheme, makeRecordingTheme } from "../../../test/helpers/fakes.ts";
 import { fullSnapshot, usageOf } from "../../../test/helpers/fixtures/footer.ts";
 import { createFooter } from "./render/footer.ts";

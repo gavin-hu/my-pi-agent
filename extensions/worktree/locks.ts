@@ -25,8 +25,8 @@
 
 import { basename } from "node:path";
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
-import { isInside } from "../../lib/core/path.ts";
-import { settingsRootFor } from "../../lib/repo-key.ts";
+import { isInside } from "../../lib/kernel/core/path.ts";
+import { settingsRootFor } from "../../lib/shared/repo-key.ts";
 import { loadConfig } from "./config.ts";
 import { claimLock, listManagedWorktrees, replacedSessionOf, unlockWorktree } from "./git.ts";
 import { lockSelfFor, ENV_ROOT } from "./runtime.ts";

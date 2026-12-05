@@ -17,10 +17,10 @@
 
 import { join } from "node:path";
 import type { Theme } from "@earendil-works/pi-coding-agent";
-import { sanitizeLine } from "../../../../lib/core/text.ts";
-import { BODY_INDENT, clipLine } from "../../../../lib/tui/fit.ts";
-import { keyValueRow } from "../../../../lib/tui/rows.ts";
-import type { TuiRole } from "../../../../lib/tui/tokens.ts";
+import { sanitizeLine } from "../../../../lib/kernel/core/text.ts";
+import { BODY_INDENT, clipLine } from "../../../../lib/surface/tui/fit.ts";
+import { keyValueRow } from "../../../../lib/surface/tui/rows.ts";
+import type { TuiRole } from "../../../../lib/surface/tui/tokens.ts";
 import { pendingTransition, type PendingWrite } from "../../picker/pending.ts";
 import type { ResourceKind, WriteScope } from "../../picker/types.ts";
 import type { SettingView } from "../settings.ts";

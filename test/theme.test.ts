@@ -1,8 +1,8 @@
 import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { TUI_TOKENS, type TuiRole } from "../lib/tui/tokens.ts";
-import { WEB_THEME_TOKENS } from "../lib/web/tokens.ts";
+import { TUI_TOKENS, type TuiRole } from "../lib/surface/tui/tokens.ts";
+import { WEB_THEME_TOKENS } from "../lib/surface/web/tokens.ts";
 
 // Pi's complete theme token set (theme-schema.json). Required tokens must be
 // present; optional tokens may be omitted but these themes define them all so

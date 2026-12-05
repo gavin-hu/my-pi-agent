@@ -7,8 +7,8 @@
  * they mean the same thing.
  */
 
-import { loadConfigSection } from "../../../lib/host/config.ts";
-import { clampInteger, cleanString } from "../../../lib/core/value.ts";
+import { loadConfigSection } from "../../../lib/kernel/host/config.ts";
+import { clampInteger, cleanString } from "../../../lib/kernel/core/value.ts";
 
 export interface ReviewConfig {
 	/** The ref a `base` review compares against; `""` detects one. */

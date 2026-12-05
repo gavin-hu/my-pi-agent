@@ -18,7 +18,7 @@
 
 import { existsSync, mkdirSync, readFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
-import { WEB_THEME_TOKENS } from "../../lib/web/tokens.ts";
+import { WEB_THEME_TOKENS } from "../../lib/surface/web/tokens.ts";
 import { chromeBinary, launchChrome } from "../capture/chrome.ts";
 import { runCli } from "../cli.ts";
 import { repo } from "../theme.ts";

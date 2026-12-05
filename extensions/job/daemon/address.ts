@@ -13,7 +13,7 @@
 
 import { connect, createServer, type Server, type Socket } from "node:net";
 import { rm } from "node:fs/promises";
-import { ensureDir, writeJsonAtomic } from "../../../lib/core/files.ts";
+import { ensureDir, writeJsonAtomic } from "../../../lib/kernel/core/files.ts";
 import { PROTOCOL_VERSION } from "../protocol.ts";
 
 /** The file that says which daemon owns a store, what it speaks, and where it listens. */

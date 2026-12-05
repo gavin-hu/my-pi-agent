@@ -9,11 +9,11 @@
 
 import { getAgentDir } from "@earendil-works/pi-coding-agent";
 import { join } from "node:path";
-import { shortenPath } from "../../../lib/core/text.ts";
-import type { Card } from "../../../lib/board/card.ts";
+import { shortenPath } from "../../../lib/kernel/core/text.ts";
+import type { Card } from "../../../lib/shared/board/card.ts";
 import { buildRound } from "../../../extensions/board/domain/round.ts";
 import { CLAIM_NEXT, formatCard } from "../../../extensions/board/domain/row.ts";
-import { plansDirFor } from "../../../lib/plans/paths.ts";
+import { plansDirFor } from "../../../lib/shared/plans/paths.ts";
 import type { BoardDetails } from "../../../extensions/board/domain/answer.ts";
 import type { ToolFixture } from "./types.ts";
 

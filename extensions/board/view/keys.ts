@@ -10,7 +10,7 @@
  * `/` and `t` are this page's own. There is no key that changes a card: the page reads.
  */
 
-import type { KeyHint } from "../../../lib/page/atoms.ts";
+import type { KeyHint } from "../../../lib/surface/page/atoms.ts";
 
 /** One binding: the key or keys, and what pressing it does. */
 export const BOARD_KEYS: readonly KeyHint[] = [

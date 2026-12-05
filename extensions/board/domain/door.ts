@@ -3,7 +3,7 @@
  *
  * A board is a directory — `<agent-dir>/board/<repo-key>/cards/0004.json` — so a reader needs no
  * index, no daemon, and no dependency; the listing *is* the index. The key comes from
- * `lib/repo-key.ts`, so every worktree of one repository shares one board, and a directory outside
+ * `lib/shared/repo-key.ts`, so every worktree of one repository shares one board, and a directory outside
  * git keys on itself.
  *
  * **Create** needs no lock: `board/write.ts` hard-links a temp onto the target name, which fails
@@ -34,21 +34,21 @@
 import { readFile, rm } from "node:fs/promises";
 import { basename, dirname, join } from "node:path";
 import { getAgentDir, type ExtensionAPI } from "@earendil-works/pi-coding-agent";
-import { repoKeyFor } from "../../../lib/repo-key.ts";
+import { repoKeyFor } from "../../../lib/shared/repo-key.ts";
 import type { BoardDeferred } from "../index.ts";
-import { resolveEffectiveCwd } from "../../../lib/host/env.ts";
-import { shortenPath } from "../../../lib/core/text.ts";
-import { ensurePrivateDir } from "../../../lib/core/files.ts";
-import { type Card } from "../../../lib/board/card.ts";
-import { cardRef } from "../../../lib/board/card.ts";
-import { type CardType, type Priority } from "../../../lib/board/mark.ts";
-import type { Skip } from "../../../lib/board/mark.ts";
+import { resolveEffectiveCwd } from "../../../lib/kernel/host/env.ts";
+import { shortenPath } from "../../../lib/kernel/core/text.ts";
+import { ensurePrivateDir } from "../../../lib/kernel/core/files.ts";
+import { type Card } from "../../../lib/shared/board/card.ts";
+import { cardRef } from "../../../lib/shared/board/card.ts";
+import { type CardType, type Priority } from "../../../lib/shared/board/mark.ts";
+import type { Skip } from "../../../lib/shared/board/mark.ts";
 import { indexOf } from "./links.ts";
 import { gonePlans } from "./artifact.ts";
 import { type BoardConfig, boardConfigReader, DEFAULT_BOARD_CONFIG } from "./config.ts";
 import { applyOp, createCard, mayOp } from "./rules.ts";
 import type { CardOp } from "./answer.ts";
-import type { Actor } from "../../../lib/board/contract.ts";
+import type { Actor } from "../../../lib/shared/board/contract.ts";
 import { notToldLine } from "./lead.ts";
 import type { NoticeKind } from "./notice.ts";
 
@@ -176,14 +176,14 @@ export async function openBoard(
 	// repository lookup — the same path `plan` and `session-bus` take.
 	// The identity two machines agree on, the directory the store is filed in, and the store an
 	// older build left at the flat spelling taken across once — one body, shared with every other
-	// owner (`lib/store-paths.ts`), so the five cannot disagree about what "filed under the
+	// owner (`lib/shared/store-paths.ts`), so the five cannot disagree about what "filed under the
 	// repository" means.
 	const base = resolveEffectiveCwd(cwd);
 	const repo = await repoKeyFor(pi, base);
 	// The layout and the five-way directory rule are the floor's: a board opened once pays for
 	// them once, and the entry that only registers a tool pays for neither.
 	const { repoStoreDirFor } = await options.defer.storePaths.get();
-	const { BOARD_DIR_NAME, boardDirFor, presenceDirFor } = await import("../../../lib/board/path.ts");
+	const { BOARD_DIR_NAME, boardDirFor, presenceDirFor } = await import("../../../lib/shared/board/path.ts");
 	const { dir, id } = await repoStoreDirFor(
 		pi,
 		base,
@@ -274,21 +274,21 @@ export function createStore(
 	const given = options.config;
 	const config: () => BoardConfig = typeof given === "function" ? given : () => given ?? DEFAULT_BOARD_CONFIG;
 	/** The floor's names, loaded by the first call that needs one and never at registration. */
-	let layout: Promise<typeof import("../../../lib/board/path.ts")> | undefined;
+	let layout: Promise<typeof import("../../../lib/shared/board/path.ts")> | undefined;
 	/** The floor's writer, loaded by the first write and never by a read. */
-	let writer: Promise<typeof import("../../../lib/board/write.ts")> | undefined;
+	let writer: Promise<typeof import("../../../lib/shared/board/write.ts")> | undefined;
 	/** The three piles, joined once: {@link layout} is what names them. */
 	let piles: Piles | undefined;
-	const names = () => (layout ??= import("../../../lib/board/path.ts"));
-	const write = () => (writer ??= import("../../../lib/board/write.ts"));
+	const names = () => (layout ??= import("../../../lib/shared/board/path.ts"));
+	const write = () => (writer ??= import("../../../lib/shared/board/write.ts"));
 	const paths = async (): Promise<Piles> => (piles ??= (await names()).boardPaths(dir));
 
 	/** The digest of the plan a card names, as `speaks()` reads it; undefined when it cannot be read. */
 	const planDigestOf = async (planPath: string | undefined): Promise<string | undefined> => {
 		if (planPath === undefined) return undefined;
 		const [{ resolvePlanArg }, { planTextDigest }] = await Promise.all([
-			import("../../../lib/plans/paths.ts"),
-			import("../../../lib/plans/text.ts"),
+			import("../../../lib/shared/plans/paths.ts"),
+			import("../../../lib/shared/plans/text.ts"),
 		]);
 		const file = resolvePlanArg(join(dirname(dir), "plans"), planPath);
 		return readFile(file, "utf8").then(planTextDigest, () => undefined);
@@ -311,21 +311,21 @@ export function createStore(
 	};
 
 	const scan = async (): Promise<{ cards: Card[]; skipped: Skip[]; bytes: number }> => {
-		const read = await (await import("../../../lib/board/pile.ts")).scanPile((await paths()).cards);
+		const read = await (await import("../../../lib/shared/board/pile.ts")).scanPile((await paths()).cards);
 		return { ...read, cards: await Promise.all(read.cards.map(stamped)) };
 	};
 
 	const list = async (): Promise<Card[]> => (await scan()).cards;
 
 	const archived = async (): Promise<{ cards: Card[]; skipped: Skip[] }> => {
-		const read = await (await import("../../../lib/board/pile.ts")).scanPile((await paths()).archive);
+		const read = await (await import("../../../lib/shared/board/pile.ts")).scanPile((await paths()).archive);
 		return { ...read, cards: await Promise.all(read.cards.map(stamped)) };
 	};
 
 	// A directory listing and a name pattern, with no file opened: a plain `list` prints this
 	// count so the archive it left out cannot read as history that was deleted.
 	const archivedCount = async (): Promise<number> => {
-		const { CARD_FILE, readdirSafe } = await import("../../../lib/board/pile.ts");
+		const { CARD_FILE, readdirSafe } = await import("../../../lib/shared/board/pile.ts");
 		return (await readdirSafe((await paths()).archive)).filter((entry) => CARD_FILE.test(entry)).length;
 	};
 
@@ -346,7 +346,7 @@ export function createStore(
 			[cards, "board"],
 			[archive, "archive"],
 		] as const) {
-			const result = await (await import("../../../lib/board/pile.ts")).readCardFile(pile, fileNameFor(id));
+			const result = await (await import("../../../lib/shared/board/pile.ts")).readCardFile(pile, fileNameFor(id));
 			if ("card" in result) return { card: await stamped(result.card), pile, place };
 		}
 		return undefined;
@@ -358,7 +358,7 @@ export function createStore(
 		await ensure();
 		// The counter's module loads with the first add rather than with the extension: the entry
 		// budgets in `test/dependencies.test.ts` may only fall, so a board that never adds pays nothing.
-		const { nextCardId } = await import("../../../lib/board/id.ts");
+		const { nextCardId } = await import("../../../lib/shared/board/id.ts");
 		const { publishCard } = await write();
 		const { cards, ended, archive } = await paths();
 		for (let attempt = 0; attempt < ATTEMPTS; attempt++) {
@@ -385,7 +385,7 @@ export function createStore(
 			// against and the link it would close are the board's facts, not the card's. A lock a
 			// live writer held throughout the wait is one more pass.
 			await options.beforeWrite?.(id, op.kind);
-			const { lockBoard } = await import("../../../lib/board/lock.ts");
+			const { lockBoard } = await import("../../../lib/shared/board/lock.ts");
 			const lock = await lockBoard(lockDir);
 			if (lock === undefined) {
 				changedUnderneath = true;
@@ -495,8 +495,8 @@ export function createStore(
 
 /** The revision on disk, when the file the guard read is still a card this build understands. */
 async function revisionOnDisk(dir: string, id: string): Promise<number | undefined> {
-	const { fileNameFor } = await import("../../../lib/board/path.ts");
-	const read = await (await import("../../../lib/board/pile.ts")).readCardFile(dir, fileNameFor(id));
+	const { fileNameFor } = await import("../../../lib/shared/board/path.ts");
+	const read = await (await import("../../../lib/shared/board/pile.ts")).readCardFile(dir, fileNameFor(id));
 	return "card" in read ? read.card.rev : undefined;
 }
 

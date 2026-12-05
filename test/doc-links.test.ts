@@ -9,7 +9,7 @@
 import { existsSync, readdirSync, statSync } from "node:fs";
 import { posix as pathPosix } from "node:path";
 import { describe, expect, test } from "bun:test";
-import { anchorsIn, linksIn, resolveDocLink } from "../lib/core/markdown.ts";
+import { anchorsIn, linksIn, resolveDocLink } from "../lib/kernel/core/markdown.ts";
 import { posixPath } from "./helpers/files.ts";
 import { filesIn, repo, textOf } from "./helpers/scan.ts";
 
@@ -94,7 +94,7 @@ describe("doc links", () => {
 			for (const link of linksIn(textOf(file))) {
 				// An anchor on the page itself resolves to this file. A relative link that names nothing
 				// inside the repository is an escape; anything else (a URL, a mail address) is no link this
-				// guard answers for — one rule, which the landing door reads too (`lib/core/markdown.ts`).
+				// guard answers for — one rule, which the landing door reads too (`lib/kernel/core/markdown.ts`).
 				const inside = resolveDocLink(dir, link.target);
 				const relativeTarget = link.target.startsWith("./") || link.target.startsWith("../");
 				if (relativeTarget && inside === undefined) {

@@ -1,5 +1,5 @@
 /**
- * The path invariants `lib/core/path.ts` promises, over generated inputs.
+ * The path invariants `lib/kernel/core/path.ts` promises, over generated inputs.
  *
  * Two functions, two questions a caller actually asks. `posixPath` is what every comparison and
  * every encoded key in this package goes through, so "idempotent" and "no separator survives that is
@@ -13,7 +13,7 @@
 
 import { describe, expect, test } from "bun:test";
 import { join, resolve } from "node:path";
-import { isInside, posixPath } from "../../lib/core/path.ts";
+import { isInside, posixPath } from "../../lib/kernel/core/path.ts";
 import { rng, SEEDS, text } from "./generators.ts";
 
 /** What a POSIX or Windows caller can put in a path, both separators and the awkward pieces. */

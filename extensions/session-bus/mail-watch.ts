@@ -20,8 +20,8 @@
  * a reader sees it.
  */
 
-import type { RepeatTimer } from "../../lib/core/timer.ts";
-import { isWatchMode } from "../../lib/session/mail.ts";
+import type { RepeatTimer } from "../../lib/kernel/core/timer.ts";
+import { isWatchMode } from "../../lib/shared/session/mail.ts";
 import type { BusMessage, InboxPeek, SessionRecord, WatchMode } from "./types.ts";
 
 export interface MailWatchOptions {

@@ -4,7 +4,7 @@
  * A block renderer hands this module the text of one block and gets safe HTML back: code
  * spans, emphasis, strikethrough, inline and reference links, images, autolinks, raw HTML
  * through the allowlist, and character references. The block walk is
- * `lib/markdown/scan.ts`'s and the document around it is `markdown.ts`'s; what lands
+ * `lib/shared/markdown/scan.ts`'s and the document around it is `markdown.ts`'s; what lands
  * here reads a sentence rather than a document, so the two halves do not share a file whose
  * job is neither.
  *
@@ -17,7 +17,7 @@
  * so a block emitter passes its own wider context and there is no cycle to break.
  */
 
-import { decodeCodePoint, escapeHtml } from "../../../lib/core/escape.ts";
+import { decodeCodePoint, escapeHtml } from "../../../lib/kernel/core/escape.ts";
 import { emitAnchor, emitImage, emitImageLink } from "./emit.ts";
 import { closeInlineTags, sanitizeInlineTag } from "./raw-html.ts";
 import { type LinkBase, resolveImage, resolveLink } from "./urls.ts";
@@ -36,7 +36,7 @@ export interface InlineContext {
 	html: boolean;
 }
 
-/** Fold a reference label the way CommonMark does: trim, collapse, case-fold. Not `lib/session/address.ts`, which names a session. */
+/** Fold a reference label the way CommonMark does: trim, collapse, case-fold. Not `lib/shared/session/address.ts`, which names a session. */
 export function referenceLabel(label: string): string {
 	return label.trim().replace(/\s+/g, " ").toLowerCase();
 }

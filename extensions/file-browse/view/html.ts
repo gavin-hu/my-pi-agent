@@ -16,21 +16,21 @@ import {
 	keysSheet,
 	pageFooter,
 	tabTitle,
-} from "../../../lib/page/atoms.ts";
-import { escapeHtml } from "../../../lib/core/escape.ts";
+} from "../../../lib/surface/page/atoms.ts";
+import { escapeHtml } from "../../../lib/kernel/core/escape.ts";
 import { renderChanges, renderGit, renderLiveChrome, type LivePage } from "./chrome.ts";
 import { type DirEntry, type FileView, type Listing, type TreeNode } from "../files/files.ts";
-import { formatSize } from "../../../lib/core/text.ts";
-import { lastSegment } from "../../../lib/core/path.ts";
+import { formatSize } from "../../../lib/kernel/core/text.ts";
+import { lastSegment } from "../../../lib/kernel/core/path.ts";
 import type { GitStatus } from "../git/git.ts";
 import type { ChangeIndex } from "../live/live.ts";
-import { detectLanguage, highlightLines, type HighlightLanguage } from "../../../lib/core/highlight.ts";
-import { createBudget, HIGHLIGHT_PLAIN_NOTE } from "../../../lib/core/highlight-scan.ts";
+import { detectLanguage, highlightLines, type HighlightLanguage } from "../../../lib/kernel/core/highlight.ts";
+import { createBudget, HIGHLIGHT_PLAIN_NOTE } from "../../../lib/kernel/core/highlight-scan.ts";
 import { FOLDER_ICON, iconHref, languageOf, SPRITE, type IconSpec } from "./icons.ts";
 import { renderMarkdown } from "./markdown.ts";
 import { encodePath } from "../files/paths.ts";
 import { BROWSE_CSS } from "./styles.ts";
-import { raw } from "../../../lib/core/html.ts";
+import { raw } from "../../../lib/kernel/core/html.ts";
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 

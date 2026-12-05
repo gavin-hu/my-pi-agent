@@ -8,7 +8,7 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import type { Card } from "../../../lib/board/card.ts";
+import type { Card } from "../../../lib/shared/board/card.ts";
 import {
 	accepted,
 	applyOp,

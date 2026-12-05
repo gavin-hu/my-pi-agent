@@ -12,7 +12,7 @@
  * failed. Everything else would print a link that cannot work.
  */
 
-import { lanAddresses, type NetworkInterfaces } from "../../../lib/http/index.ts";
+import { lanAddresses, type NetworkInterfaces } from "../../../lib/surface/http/index.ts";
 
 /** The interfaces a review may be shared to, by name; `lib/http` owns the rule. */
 export type { NetworkInterfaces };

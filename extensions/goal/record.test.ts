@@ -8,7 +8,7 @@
 
 import { describe, expect, test } from "bun:test";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
-import type { Goal } from "../../lib/goal/record.ts";
+import type { Goal } from "../../lib/shared/goal/record.ts";
 import { recordGoal } from "./record.ts";
 import type { GoalRuntime } from "./runtime.ts";
 

@@ -32,7 +32,7 @@
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { describe, expect, test } from "bun:test";
-import { asRecord } from "../lib/core/value.ts";
+import { asRecord } from "../lib/kernel/core/value.ts";
 import { lineCount, relative, sourceFiles, testDir, textOf } from "./helpers/scan.ts";
 import { declaredRootSuites, declaredSuiteFiles } from "./suite-manifest.ts";
 

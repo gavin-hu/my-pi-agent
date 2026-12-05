@@ -9,7 +9,7 @@
  * cases would build a second fixture for a fact already asserted (#1230, #1233, #1234).
  */
 import { describe, expect, test } from "bun:test";
-import { ENV_DISABLED_EXTENSIONS } from "../../lib/host/env.ts";
+import { ENV_DISABLED_EXTENSIONS } from "../../lib/kernel/host/env.ts";
 import { fakeCtx } from "../../test/helpers/context.ts";
 import { otherMessage } from "../../test/helpers/entries.ts";
 import { withEnv } from "../../test/helpers/env.ts";

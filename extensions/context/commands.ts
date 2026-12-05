@@ -9,8 +9,8 @@
  */
 
 import type { ExtensionAPI, ExtensionCommandContext } from "@earendil-works/pi-coding-agent";
-import { formatTokens } from "../../lib/core/text.ts";
-import { messageOf } from "../../lib/core/errors.ts";
+import { formatTokens } from "../../lib/kernel/core/text.ts";
+import { messageOf } from "../../lib/kernel/core/errors.ts";
 import { collectInputs } from "./collect.ts";
 import { formatReport } from "./format.ts";
 import { buildReport } from "./report.ts";
@@ -35,7 +35,7 @@ async function openReport(pi: ExtensionAPI, ctx: ExtensionCommandContext): Promi
 	}
 
 	// The dock screen owns the editor slot; hide the rails for its lifetime.
-	const { withRailsSuppressed } = await import("../../lib/host/rails.ts");
+	const { withRailsSuppressed } = await import("../../lib/kernel/host/rails.ts");
 	const { ContextComponent } = await import("./view/context-report.ts");
 	await withRailsSuppressed(pi, () =>
 		ctx.ui.custom<void>((tui, theme, _keybindings, done) => {

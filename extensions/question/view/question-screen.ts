@@ -15,15 +15,15 @@ import {
 	type TuiMouseEvent,
 	type TuiMouseEventResult,
 } from "@earendil-works/pi-tui";
-import { sanitizeLine } from "../../../lib/core/text.ts";
-import { flowCells } from "../../../lib/tui/fit.ts";
-import { clampScroll, formatRange, keepVisible, selectionMarker, wheelDelta } from "../../../lib/tui/cursor.ts";
-import { screenHint, type ScreenHint } from "../../../lib/tui/frame.ts";
-import { editorTheme } from "../../../lib/tui/tokens.ts";
-import { GLYPHS } from "../../../lib/tui/glyphs.ts";
-import { checkbox } from "../../../lib/tui/rows.ts";
-import { plainRule, titleRule } from "../../../lib/tui/rules.ts";
-import { paint } from "../../../lib/tui/tokens.ts";
+import { sanitizeLine } from "../../../lib/kernel/core/text.ts";
+import { flowCells } from "../../../lib/surface/tui/fit.ts";
+import { clampScroll, formatRange, keepVisible, selectionMarker, wheelDelta } from "../../../lib/surface/tui/cursor.ts";
+import { screenHint, type ScreenHint } from "../../../lib/surface/tui/frame.ts";
+import { editorTheme } from "../../../lib/surface/tui/tokens.ts";
+import { GLYPHS } from "../../../lib/surface/tui/glyphs.ts";
+import { checkbox } from "../../../lib/surface/tui/rows.ts";
+import { plainRule, titleRule } from "../../../lib/surface/tui/rules.ts";
+import { paint } from "../../../lib/surface/tui/tokens.ts";
 import { OTHER_LABEL, cancelledResult, collectAnswers, completedResult, describeSelection } from "../answers.ts";
 import {
 	allAnswered,

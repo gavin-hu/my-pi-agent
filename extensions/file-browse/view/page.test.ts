@@ -4,10 +4,10 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import { WEB_RESET_CSS } from "../../../lib/web/reset.ts";
-import { WEB_COMPONENTS_CSS } from "../../../lib/web/components.ts";
-import { WEB_SHELL_CSS } from "../../../lib/web/shell.ts";
-import { WEB_THEME_CSS } from "../../../lib/web/tokens.ts";
+import { WEB_RESET_CSS } from "../../../lib/surface/web/reset.ts";
+import { WEB_COMPONENTS_CSS } from "../../../lib/surface/web/components.ts";
+import { WEB_SHELL_CSS } from "../../../lib/surface/web/shell.ts";
+import { WEB_THEME_CSS } from "../../../lib/surface/web/tokens.ts";
 import { CLIENT_JS } from "./client.ts";
 import { hrefFor, renderErrorPage } from "./html.ts";
 import { renderChanges } from "./chrome.ts";

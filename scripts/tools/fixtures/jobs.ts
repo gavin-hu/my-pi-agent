@@ -58,7 +58,7 @@ export const JOB_RECORDS: JobRecord[] = [
 		sessionId: "sess-7f2a",
 		seen: false,
 		held: false,
-		lastLine: 'error: Could not resolve "./lib/tui/watcher.ts"',
+		lastLine: 'error: Could not resolve "./lib/surface/tui/watcher.ts"',
 		statusPath: `${CWD}/.pi/jobs/j2.status`,
 		startToken: "41300",
 	},

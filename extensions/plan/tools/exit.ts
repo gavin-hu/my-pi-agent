@@ -15,13 +15,13 @@ import {
 	type Theme,
 	withFileMutationQueue,
 } from "@earendil-works/pi-coding-agent";
-import { sanitizeLine } from "../../../lib/core/text.ts";
-import { GOAL_TOOL } from "../../../lib/host/tool-names.ts";
-import { failedResult, textResult } from "../../../lib/host/tool-result.ts";
-import { GLYPHS, expandHint, SEPARATORS } from "../../../lib/tui/glyphs.ts";
-import { checkbox } from "../../../lib/tui/rows.ts";
-import { paint } from "../../../lib/tui/tokens.ts";
-import { callLine, type ToolCallText, type WidthLine } from "../../../lib/tui/tool.ts";
+import { sanitizeLine } from "../../../lib/kernel/core/text.ts";
+import { GOAL_TOOL } from "../../../lib/kernel/host/tool-names.ts";
+import { failedResult, textResult } from "../../../lib/kernel/host/tool-result.ts";
+import { GLYPHS, expandHint, SEPARATORS } from "../../../lib/surface/tui/glyphs.ts";
+import { checkbox } from "../../../lib/surface/tui/rows.ts";
+import { paint } from "../../../lib/surface/tui/tokens.ts";
+import { callLine, type ToolCallText, type WidthLine } from "../../../lib/surface/tui/tool.ts";
 import { feedbackSummary } from "../feedback.ts";
 import { mergeSummary, overCap, TICK_CALL } from "../format.ts";
 import { sanitizePlanText, taskMarker } from "../doc/digest.ts";

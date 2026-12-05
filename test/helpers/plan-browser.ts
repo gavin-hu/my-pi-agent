@@ -14,7 +14,7 @@
 
 import { type Page } from "playwright-core";
 import { findChrome } from "../../scripts/capture/chrome.ts";
-import { LOOPBACK_HOSTS } from "../../lib/http/index.ts";
+import { LOOPBACK_HOSTS } from "../../lib/surface/http/index.ts";
 import { launchBrowser, suiteTab, type TestBrowser } from "./browser.ts";
 import type { PlanAnnotation } from "../../extensions/plan/feedback.ts";
 import type { ReviewPageData } from "../../extensions/plan/web/web-page.ts";

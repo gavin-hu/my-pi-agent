@@ -3,7 +3,7 @@
  *
  * The rail is the vertical stroke that leads a block's body — a tool result, a
  * notice row — while the headline stays at the margin. Its glyph is the one
- * configurable part; the geometry is fixed by `lib/tui/fit.ts`. A glyph must
+ * configurable part; the geometry is fixed by `lib/surface/tui/fit.ts`. A glyph must
  * be exactly one visible column, or it would push the body right and drift the
  * width math, so `normalizeChromeConfig` rejects anything else and falls back.
  *
@@ -22,10 +22,10 @@
 
 import type { ExtensionAPI, ExtensionContext, Theme } from "@earendil-works/pi-coding-agent";
 import { visibleWidth } from "@earendil-works/pi-tui";
-import { cleanString } from "../../lib/core/value.ts";
-import { loadConfigSection } from "../../lib/host/config.ts";
-import { GLYPHS } from "../../lib/tui/glyphs.ts";
-import { paint, type TuiRole } from "../../lib/tui/tokens.ts";
+import { cleanString } from "../../lib/kernel/core/value.ts";
+import { loadConfigSection } from "../../lib/kernel/host/config.ts";
+import { GLYPHS } from "../../lib/surface/tui/glyphs.ts";
+import { paint, type TuiRole } from "../../lib/surface/tui/tokens.ts";
 
 /** How a railed block reads at a glance. */
 export type RailStatus = "info" | "ok" | "warn" | "bad";
@@ -43,7 +43,7 @@ export const RAIL_ROLES: Readonly<Record<RailStatus, TuiRole>> = {
 	bad: "bad",
 };
 
-/** The rail glyph, painted in the role. `lib/tui/fit.ts` adds the gap. */
+/** The rail glyph, painted in the role. `lib/surface/tui/fit.ts` adds the gap. */
 export function railGlyph(theme: Theme, role: TuiRole, glyph: string): string {
 	return paint(theme, role, glyph);
 }

@@ -8,15 +8,15 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import type { Card } from "../../lib/board/card.ts";
-import { shortId } from "../../lib/session/who.ts";
+import type { Card } from "../../lib/shared/board/card.ts";
+import { shortId } from "../../lib/shared/session/who.ts";
 import type { LandSeat, LandStore } from "./domain/land-door.ts";
 import { landCardDoor } from "./domain/land-door.ts";
 import { SEAT_VERSION, type SeatNamer, type SeatRead } from "./domain/seat-lease.ts";
 import { type Sent, signBus } from "../../test/helpers/board-signs.ts";
 import { createFakePi } from "../../test/helpers/fakes.ts";
 import { boardCard } from "../../test/helpers/fixtures/board.ts";
-import { promiseEvidence } from "../../lib/board/sign.ts";
+import { promiseEvidence } from "../../lib/shared/board/sign.ts";
 import { type Answer, BASE, cleanLanding, fakeGit, MERGE, REVIEWED, SUBJECT } from "../../test/helpers/land-git.ts";
 
 describe("landCardDoor — the seat's questions, before any git", () => {
@@ -77,7 +77,7 @@ describe("landCardDoor — the seat's questions, before any git", () => {
 
 	/**
 	 * The store the close cases need: it applies the two landing shapes the way the real store does,
-	 * so `read` answers the card after the write. The rules are `lib/workflow/steps.test.ts`'s; this
+	 * so `read` answers the card after the write. The rules are `lib/shared/workflow/steps.test.ts`'s; this
 	 * double only records what the door asked for.
 	 */
 	function recording(start: Card): LandStore & { card(): Card; ops: Array<Parameters<LandStore["mutate"]>[1]> } {
