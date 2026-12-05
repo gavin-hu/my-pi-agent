@@ -27,9 +27,17 @@ export function usableWidth(width: number): number {
 	return Math.max(1, Math.floor(width));
 }
 
-/** Clip a possibly-themed string to `width` columns, marking a cut with `ellipsis`. */
+/**
+ * Clip a possibly-themed string to `width` columns, marking a cut with `ellipsis`.
+ *
+ * A plain input gives plain text back: the terminal library closes the style it thinks is open
+ * around the mark, which for text that carried no style is two resets a reader never asked for
+ * and a later sanitizer then turns into printable junk (`[0m`). Only an input that already holds
+ * an escape keeps what the library wrote, because there the resets are doing their job.
+ */
 export function clip(text: string, width: number, ellipsis = "…"): string {
-	return truncateToWidth(text, usableWidth(width), ellipsis);
+	const clipped = truncateToWidth(text, usableWidth(width), ellipsis);
+	return clipped === text || text.includes("\u001b") ? clipped : stripTerminalSequences(clipped);
 }
 
 /**

@@ -1,5 +1,4 @@
 import { afterEach, describe, expect, jest, test } from "bun:test";
-import { visibleWidth } from "@earendil-works/pi-tui";
 import {
 	formatCallText,
 	formatCompletion,
@@ -339,6 +338,15 @@ describe("job format", () => {
 		expect(formatCallText("start", { command: "bun test" })).toBe("start → bun test");
 	});
 
+	test("formatCallText hands a long command over whole, for the renderer to fit", async () => {
+		// A preview clipped at a fixed width spent a budget the reader never chose and lost the tail,
+		// where a pipe or a flag is; the call line fits the terminal it is drawn at instead.
+		const command = `cd /repo && bun run check 2>&1 | tail -40`;
+		expect(formatCallText("start", { command })).toBe(`start → ${command}`);
+		expect(formatCallText("start", { command })).not.toContain("…");
+		expect(formatCallText("send", { id: "j3", input: "x".repeat(80) })).toBe(`send j3 → ${"x".repeat(80)}`);
+	});
+
 	test("formatCallText names the target for status/logs/kill/wait", async () => {
 		expect(formatCallText("kill", { id: "j3" })).toBe("kill j3");
 		expect(formatCallText("wait", { id: "j3" })).toBe("wait j3");
@@ -354,10 +362,11 @@ describe("job format", () => {
 		expect(formatCallText("send", { id: "j3", input: "one\ntwo\u001b[31m" })).toBe("send j3 → one two");
 	});
 
-	test("formatCallText clips a wide-character command by display column", async () => {
-		const text = formatCallText("start", { command: "界".repeat(40) });
-		expect(text.startsWith("start → ")).toBe(true);
-		expect(visibleWidth(text.slice("start → ".length))).toBeLessThanOrEqual(48);
+	test("formatCallText keeps a wide-character command whole, and the call line fits it by column", async () => {
+		// The clip moved to the renderer, so the subject is the command: a wide command is no longer
+		// half-drawn here, and the call line is what spends the terminal's columns.
+		const command = "界".repeat(40);
+		expect(formatCallText("start", { command })).toBe(`start → ${command}`);
 	});
 });
 

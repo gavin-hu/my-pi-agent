@@ -107,6 +107,19 @@ describe("callLine", () => {
 		expect(line[0]).toContain("first second");
 	});
 
+	test("fits a whole subject to the width, keeping both ends and leaking no reset", () => {
+		// What this pins: a caller used to clip its own subject, `clip` wrote resets around the mark, and
+		// the prose sanitizer here turned them into printable `[0m`. Handed over whole, the subject fits
+		// the terminal it is drawn at and the tail — where a pipe or a flag lives — survives.
+		const command = "cd /Users/u/repo && bun run check 2>&1 | tail -40";
+		const line = callLine(fakeTheme, undefined, "job", `start → ${command}`, "middle").render(80)[0] ?? "";
+		expect(line).not.toContain("[0m");
+		expect(line).not.toContain("\u001b[0m");
+		expect(visibleWidth(line)).toBeLessThanOrEqual(80);
+		expect(line).toContain("start → cd /Users");
+		expect(line).toContain("tail -40");
+	});
+
 	test("stays inside the render width at every sweep value", () => {
 		const subject = "web_fetch https://example.com/docs/guides/retry-policy";
 		for (const width of WIDTHS) {
