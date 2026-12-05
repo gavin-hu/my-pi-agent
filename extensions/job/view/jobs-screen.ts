@@ -23,6 +23,7 @@
 import type { Theme } from "@earendil-works/pi-coding-agent";
 import { sanitizeUntrustedLine } from "../../../lib/kernel/core/text.ts";
 import { type ScreenHint, type ViewportRowsSource } from "../../../lib/surface/tui/frame.ts";
+import type { EmptyState } from "../../../lib/surface/tui/rows.ts";
 import { DockListScreen, type DetailContents } from "../../../lib/surface/tui/dock-screen.ts";
 import { GLYPHS, SEPARATORS } from "../../../lib/surface/tui/glyphs.ts";
 import { paintCell } from "../../../lib/surface/tui/rows.ts";
@@ -136,7 +137,7 @@ export class JobListComponent extends DockListScreen<JobRecord> {
 	}
 
 	/** A lane with no row says what its absence means; an empty store says how to start one. */
-	protected emptyLabel(): string {
+	protected emptyLabel(): string | EmptyState {
 		return this.jobs().length === 0 ? super.emptyLabel() : placeEmpty(JOB_PLACES, this.activeLane);
 	}
 

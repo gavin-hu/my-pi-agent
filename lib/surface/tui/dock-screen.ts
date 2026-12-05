@@ -41,6 +41,7 @@ import {
 } from "./cursor.ts";
 import { clip } from "./fit.ts";
 import { type DetailContents, type DetailSource, paneText, paneTextWidth } from "./detail-pane.ts";
+import type { EmptyState } from "./rows.ts";
 import { LinePane } from "./line-pane.ts";
 
 export type { DetailContents, DetailSource } from "./detail-pane.ts";
@@ -197,8 +198,8 @@ export abstract class DockListScreen<T> implements Component {
 		return this.options.title;
 	}
 
-	/** The empty-list line; a screen whose scopes differ overrides it. */
-	protected emptyLabel(): string {
+	/** The empty-list line, and the door its rows come from when the screen names one. */
+	protected emptyLabel(): string | EmptyState {
 		return this.options.emptyList;
 	}
 

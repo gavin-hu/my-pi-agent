@@ -28,7 +28,7 @@ import { formatSize, sanitizeLine, shortenPath } from "../../lib/kernel/core/tex
 import type { DetailContents } from "../../lib/surface/tui/dock-screen.ts";
 import { DockListScreen } from "../../lib/surface/tui/dock-screen.ts";
 import type { ScreenHint, ViewportRowsSource } from "../../lib/surface/tui/frame.ts";
-import { listRow } from "../../lib/surface/tui/rows.ts";
+import { listRow, type EmptyState } from "../../lib/surface/tui/rows.ts";
 import {
 	placeEmpty,
 	placeLabel,
@@ -275,7 +275,7 @@ export class PlanIndexComponent extends DockListScreen<PlanSummary> {
 	}
 
 	/** A lane with no row says what its absence means; an empty store says how to start one. */
-	protected emptyLabel(): string {
+	protected emptyLabel(): string | EmptyState {
 		return this.summaries.length === 0 ? super.emptyLabel() : placeEmpty(PLAN_PLACES, this.activeLane);
 	}
 

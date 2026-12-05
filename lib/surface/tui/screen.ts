@@ -26,7 +26,7 @@ import {
 	viewportRows,
 } from "./frame.ts";
 import { asLines } from "./fit.ts";
-import { emptyState } from "./rows.ts";
+import { emptyState, type EmptyState } from "./rows.ts";
 import { type TabPlace, tabRow } from "./strip.ts";
 
 /** The body rows a screen shows when the terminal height is unknown, unless it says otherwise. */
@@ -51,8 +51,8 @@ export interface DrawnBody<Row> extends DrawnRows<Row> {
 	selected?: number;
 	/** The first entry the screen wants shown; the walk clamps it into the window. */
 	from?: number;
-	/** What the body says when it holds nothing. */
-	empty: string;
+	/** What the body says when it holds nothing: a label, and the door its rows come from. */
+	empty: string | EmptyState;
 	/**
 	 * Rows the body keeps even when it holds fewer, so a place's frame does not resize on `Tab`.
 	 *
@@ -182,7 +182,14 @@ export function placeScreen<Row>(
 		range = typeof screen.range === "function" ? screen.range(body.from, body.shown) : screen.range;
 	}
 
-	const bodyLines = screen.body.rows.length === 0 ? emptyState(at.theme, w, { label: screen.body.empty }) : body.lines;
+	const bodyLines =
+		screen.body.rows.length === 0
+			? emptyState(
+					at.theme,
+					w,
+					typeof screen.body.empty === "string" ? { label: screen.body.empty } : screen.body.empty,
+				)
+			: body.lines;
 	// A body that keeps a height of its own is padded, never shrunk: the budget has already won.
 	const floor = Math.min(screen.body.minRows ?? 0, body.room);
 	const padded =
