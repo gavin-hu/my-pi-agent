@@ -17,17 +17,17 @@
  * Exits non-zero and lists every miss, so it can stand as a card's verify.
  *
  * Usage:
- *   bun scripts/boards-live.ts                 # 36, 24 and 18 rows at 120 columns
- *   bun scripts/boards-live.ts --heights 30    # one height
- *   bun scripts/boards-live.ts --no-chrome     # bytefly's chrome off: the slot is the terminal
- *   bun scripts/boards-live.ts --resize        # shrink the terminal under an open board
+ *   bun run verify:boards                 # 36, 24 and 18 rows at 120 columns
+ *   bun run verify:boards --heights 30    # one height
+ *   bun run verify:boards --no-chrome     # bytefly's chrome off: the slot is the terminal
+ *   bun run verify:boards --resize        # shrink the terminal under an open board
  */
 
 import { spawnSync } from "node:child_process";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { GLYPHS } from "../lib/surface/tui/glyphs.ts";
-import { FOOTER_ROWS } from "../extensions/bytefly/footer/render/lines.ts";
+import { FOOTER_ROWS } from "../extensions/bytefly/index.ts";
 
 const SESSION = "boards-live";
 const COLUMNS = 120;
@@ -152,6 +152,36 @@ function resizeSweep(bar: number | undefined, misses: string[]): void {
 	}
 }
 
+/** One height's sweep: the rows it opened, and what it missed. */
+export interface Run {
+	rows: number;
+	misses: string[];
+}
+
+/**
+ * What a sweep reports: a line per height, then each height's own misses under it.
+ *
+ * One list per height, never one list that grows: a miss at 36 rows is not a miss at 24, and the
+ * report that appended them all together printed the tall height's failures again under every
+ * shorter one, climbing 4 → 9 → 14 while the exit code stayed right.
+ */
+export function reportOf(runs: readonly Run[]): string[] {
+	const lines = runs.map(({ rows, misses }) =>
+		misses.length === 0 ? `${rows} rows: every board ends on its rule` : `${rows} rows: ${misses.length} miss(es)`,
+	);
+	for (const { rows, misses } of runs) {
+		if (misses.length === 0) continue;
+		lines.push(`${rows} rows missed:`);
+		for (const miss of misses) lines.push(`  ${miss}`);
+	}
+	return lines;
+}
+
+/** Whether any height missed, which is what the exit code says. */
+export function anyMissed(runs: readonly Run[]): boolean {
+	return runs.some(({ misses }) => misses.length > 0);
+}
+
 function main(): void {
 	const args = process.argv.slice(2);
 	const chrome = !args.includes("--no-chrome");
@@ -159,17 +189,18 @@ function main(): void {
 	const heightsArg = args.indexOf("--heights");
 	const heights = heightsArg >= 0 ? [Number(args[heightsArg + 1])] : args.includes("--resize") ? [36] : [36, 24, 18];
 	mkdirSync(OUT, { recursive: true });
-	const misses: string[] = [];
 	const boards = chrome ? BOARDS : BOARDS.filter((board) => board.name !== "bytefly");
+	const runs: Run[] = [];
 	for (const rows of heights) {
+		const misses: string[] = [];
 		startSession(rows, chrome);
 		if (args.includes("--resize")) resizeSweep(bar, misses);
 		else for (const board of boards) sweep(board, bar, misses);
 		tmux("kill-session", "-t", SESSION);
-		console.log(`${rows} rows: ${misses.length === 0 ? "every board ends on its rule" : `${misses.length} miss(es)`}`);
+		runs.push({ rows, misses });
 	}
-	if (misses.length > 0) {
-		console.error(misses.join("\n"));
+	for (const line of reportOf(runs)) console.log(line);
+	if (anyMissed(runs)) {
 		console.error(`captures are in ${OUT}`);
 		process.exit(1);
 	}
@@ -179,4 +210,5 @@ function main(): void {
 	if (readFileSync(first, "utf8").trim() === "") console.error(`${first} is empty`);
 }
 
-main();
+// Imported by `scripts/boards-live.test.ts` for its report, which is a pure reading of the runs.
+if (import.meta.main) main();
