@@ -11,7 +11,7 @@
 import { describe, expect, test } from "bun:test";
 import { stripTerminalSequences, Text } from "@earendil-works/pi-tui";
 import { BOLD_SGR, distinctTitleTheme, fakeTheme, ROLE_SGR, roleSgrTheme } from "../../../test/helpers/fakes.ts";
-import { retypeCall } from "./component.ts";
+import { retypeCall, toolBlockLines } from "./component.ts";
 import { callFallback } from "./fallback.ts";
 
 /** An OSC 8 hyperlink around `text`, as Pi's `renderToolPath` wraps a path. */
@@ -92,5 +92,40 @@ describe("retypeCall", () => {
 	test("sanitizes the name it writes, and returns nothing for no lines", () => {
 		expect(retypeCall(["$ ls"], "ba\u0007sh")).toEqual(["ba sh ls"]);
 		expect(retypeCall([], "read", roleSgrTheme)).toEqual([]);
+	});
+});
+
+describe("the path a call names", () => {
+	/** One call line as the base draws it: the name, then the linked subject Pi was given. */
+	const callLine = (name: string, subject: string, url?: string) =>
+		`${roleSgrTheme.fg("toolTitle", name)} ${url === undefined ? roleSgrTheme.fg("accent", subject) : linked(roleSgrTheme.fg("accent", subject), url)}`;
+
+	const frame = (line: string, options: Parameters<typeof toolBlockLines>[3], width = 80) =>
+		toolBlockLines(new Text(line, 0, 0), width, 0, { headline: true, theme: roleSgrTheme, ...options })[0] ?? "";
+
+	test("draws the argument relative to the session's cwd and keeps its link", () => {
+		// The very case the card was written for: the row sits in that repository, so the prefix
+		// buys nothing — and the link still targets the absolute path, because that is the file.
+		const absolute = "/repo/src/a.ts";
+		const head = frame(callLine("read", absolute, "file:///repo/src/a.ts"), {
+			toolName: "read",
+			path: absolute,
+			cwd: "/repo",
+		});
+		expect(stripTerminalSequences(head)).toBe("read src/a.ts");
+		expect(head).toContain("\u001b]8;;file:///repo/src/a.ts\u0007");
+	});
+
+	test("leaves a path the cwd does not hold exactly as the base drew it", () => {
+		const outside = "/tmp/a.ts";
+		const drawn = callLine("read", outside);
+		const head = frame(drawn, { toolName: "read", path: outside, cwd: "/repo" });
+		expect(stripTerminalSequences(head)).toBe("read /tmp/a.ts");
+	});
+
+	test("touches nothing when the tool names no path: a shell command is not one", () => {
+		// The keys decide, not the text: a command that happens to contain an absolute path ran it.
+		const head = frame(callLine("bash", "ls /repo/src/a.ts"), { toolName: "bash" });
+		expect(stripTerminalSequences(head)).toBe("bash ls /repo/src/a.ts");
 	});
 });
