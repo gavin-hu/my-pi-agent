@@ -135,17 +135,17 @@ describe("collapsed block height", () => {
 		const fixture = collapsedFixtures().find((item) => item.name === "board-gated");
 		expect(fixture, "the gallery carries a gated-move refusal").toBeDefined();
 		const model = (fixture?.result?.content ?? []).map((block: { text?: string }) => block.text ?? "").join(" ");
-		expect(model, "the fixture names the route").toContain("session send");
+		expect(model, "the fixture names the route").toContain("/board sign 6");
 
 		const { frame, tools } = blockHarness();
 		// The frame draws a rail in the indent column; it is punctuation, not the sentence.
 		const flatten = (lines: string[]) => lines.join(" ").replace(/╎/g, " ").replace(/\s+/g, " ");
 		const drawn = flatten(collapsedBlock(frame, tools, fixture as ToolFixture, BUDGET_WIDTH));
 		expect(drawn, "the collapsed block is the verdict").toContain("not approved");
-		expect(drawn, "a collapsed block does not print the route").not.toContain("session send");
+		expect(drawn, "a collapsed block does not print the route").not.toContain("/board sign 6");
 
 		const expanded = flatten(collapsedBlock(frame, tools, fixture as ToolFixture, BUDGET_WIDTH, true));
-		expect(expanded, "expanding draws the instruction").toContain("session send");
+		expect(expanded, "expanding draws the instruction").toContain("/board sign 6");
 	});
 
 	/** One case per trimmed block, at the three widths the transcript is drawn at. */
