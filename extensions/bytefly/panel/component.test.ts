@@ -10,6 +10,7 @@ import { coloringTheme } from "../../../test/helpers/fakes.ts";
 import { SKILLS_INDEX, buildPanel, enabledItem, selectedLine } from "../../../test/helpers/fixtures/panel.ts";
 import { makeItem, skillItem } from "../../../test/helpers/fixtures/picker.ts";
 import { settle } from "../../../test/helpers/process.ts";
+import { panelRows } from "./tui/frame.ts";
 
 describe("PanelComponent rendering", () => {
 	test("draws the Bytefly header and a checkbox column", () => {
@@ -50,12 +51,16 @@ describe("PanelComponent rendering", () => {
 		}
 	});
 
-	test("fits the terminal height at every size, shedding the facts when rows run out", () => {
+	test("fills the dock's slot and keeps the hint row at every size", () => {
 		const items = Array.from({ length: 12 }, (_, index) => enabledItem(`ext-${String(index).padStart(2, "0")}`));
 		for (const rows of [8, 10, 14, 24, 40]) {
-			const { component } = buildPanel({ items, rows });
+			// The mount hands the panel the terminal less the footer, which is the slot Pi gives it.
+			const { component } = buildPanel({ items, rows: panelRows(rows) });
 			const lines = component.render(80);
 			expect({ rows, fits: lines.length <= rows }).toEqual({ rows, fits: true });
+			// With room for the chrome the slot itself is the bound: two rows of the terminal are
+			// the footer's, and the panel stops above them rather than drawing into them.
+			if (rows >= 14) expect(lines.length).toBeLessThanOrEqual(panelRows(rows)!);
 			expect({ rows, hint: lines.some((line) => line.includes("Esc close")) }).toEqual({ rows, hint: true });
 		}
 	});
