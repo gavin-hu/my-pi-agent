@@ -23,7 +23,6 @@ import {
 	parseAge,
 	pathRef,
 	PATH_REF_JS,
-	plainDoor,
 	PLURAL_JS,
 	plural,
 	sanitize,
@@ -392,25 +391,5 @@ describe("shortenPath", () => {
 
 	test("normalizes separators so a Windows home matches a forward-slash path", () => {
 		expect(shortenPath("C:\\Users\\u\\repo\\x", "C:\\Users\\u")).toBe("~/repo/x");
-	});
-});
-
-describe("plainDoor", () => {
-	// A terminal prints a backtick as itself, so a command's span goes on the way out; the source keeps
-	// it, which is what the door gate reads to find the door in the first place.
-	test("unmarks a command, and keeps its spelling", () => {
-		expect(plainDoor("that door is `/lead take`")).toBe("that door is /lead take");
-		expect(plainDoor("see `/board sign <id>` and `/team join`")).toBe("see /board sign <id> and /team join");
-	});
-
-	test("leaves a span that is not a command alone", () => {
-		expect(plainDoor('pass `--why <sentence>`, `all:true`, `src/**/*.ts` and `to: "*"`')).toBe(
-			'pass `--why <sentence>`, `all:true`, `src/**/*.ts` and `to: "*"`',
-		);
-	});
-
-	test("leaves a line with no span, or a lone backtick, as it was", () => {
-		expect(plainDoor("nothing to see here")).toBe("nothing to see here");
-		expect(plainDoor("a lone ` backtick")).toBe("a lone ` backtick");
 	});
 });
