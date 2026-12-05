@@ -4,7 +4,7 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import { visibleWidth } from "@earendil-works/pi-tui";
+import { stripTerminalSequences, visibleWidth } from "@earendil-works/pi-tui";
 import { GLYPHS } from "../../../lib/surface/tui/glyphs.ts";
 import { coloringTheme } from "../../../test/helpers/fakes.ts";
 import { SKILLS_INDEX, buildPanel, enabledItem, selectedLine } from "../../../test/helpers/fixtures/panel.ts";
@@ -280,5 +280,52 @@ describe("what the fact block says about a resource", () => {
 		const after = component.render(120).join("\n");
 
 		expect(after).toBe(before);
+	});
+});
+
+/**
+ * The frame, pinned.
+ *
+ * The panel is the screen this card rewrites most: it leaves its own walk for `placeScreen` plus a
+ * padded body, and the only honest proof that nothing moved is the frame a reader gets. So the drawn
+ * lines and the height are recorded here — taken before the conversion — and every non-blank line is
+ * expected back, in order, at the width a dock has and at the width where the strip starts dropping.
+ */
+describe("the pinned frame", () => {
+	const frame = (width: number): string[] => {
+		const { component } = buildPanel({ items: [enabledItem("plan"), enabledItem("memory")] });
+		return component.render(width).map((line) => stripTerminalSequences(line).replace(/\s+$/, ""));
+	};
+
+	test("draws the same lines and the same height at 80", () => {
+		const lines = frame(80);
+		expect(lines.length).toBe(24);
+		expect(lines.filter((line) => line.trim() !== "")).toEqual([
+			"Bytefly · Extensions ───────────────────────────────────────────────── all clear",
+			"  Extensions 2 · Skills 0 · Settings 16",
+			"  npm:pkg (user) (2)",
+			"❯ ◼   memory",
+			"  ◼   plan",
+			"  Path       /pkg/extensions/memory/index.ts",
+			"  Writes     packages[npm:pkg] extensions +memory/index.ts · .pi/settings.json",
+			"  Esc close · Space toggle · Tab section · / filter · u reset",
+			"────────────────────────────────────────────────────────────────────────────────",
+		]);
+	});
+
+	test("draws the same lines and the same height at 40", () => {
+		const lines = frame(40);
+		expect(lines.length).toBe(24);
+		expect(lines.filter((line) => line.trim() !== "")).toEqual([
+			"Bytefly · Extensions ───────── all clear",
+			"  Extensions 2 · Skills 0 · Settings 16",
+			"  npm:pkg (user) (2)",
+			"❯ ◼   memory",
+			"  ◼   plan",
+			"  Path       /pkg/extensio…mory/index.ts",
+			"  Writes     packages[npm:pkg] extensio…",
+			"  Esc close · Space toggle · Tab section",
+			"────────────────────────────────────────",
+		]);
 	});
 });

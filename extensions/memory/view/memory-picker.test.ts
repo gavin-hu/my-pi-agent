@@ -1,7 +1,8 @@
 import { describe, expect, test } from "bun:test";
-import { visibleWidth } from "@earendil-works/pi-tui";
+import { stripTerminalSequences, visibleWidth } from "@earendil-works/pi-tui";
 import { createFakePi, fakeTheme as theme, fakeTui, mouseEvent } from "../../../test/helpers/fakes.ts";
 import { settle } from "../../../test/helpers/process.ts";
+import { plainRule } from "../../../lib/surface/tui/rules.ts";
 import { notesOf } from "../../../test/helpers/fixtures/memory.ts";
 import type { MemoryEntries } from "../format.ts";
 
@@ -379,5 +380,29 @@ describe("MemoryPickerComponent clear", () => {
 		expect(h.calls.clear).toEqual([]);
 		expect(h.calls.forget).toEqual([]);
 		expect(h.entries.project.map((note) => note.text)).toEqual(["one", "two"]);
+	});
+});
+
+/**
+ * The whole frame, as one value.
+ *
+ * The cases above drive the parts; this holds what a reader gets — the rule naming the store on
+ * screen, the strip of scopes, the rows, the hints and the closing rule — at the width a dock has
+ * and at the width where the strip starts dropping cells.
+ */
+describe("the assembled frame", () => {
+	test("names the scope on the rule, keeps the strip, and closes on the rule at 80 and at 40", () => {
+		const screen = harness({ project: ["the base owns the field"], global: ["a durable note"] });
+		for (const width of [80, 40]) {
+			const lines = screen.render(width);
+			expect(lines[0]).toContain("Memory");
+			expect(lines[0]).toContain("All");
+			const strip = lines.find((line) => line.includes("All") && line.includes("Global")) ?? "";
+			expect(strip).not.toBe("");
+			expect(lines.join("\n")).toContain("the base owns the field");
+			expect(stripTerminalSequences(lines.at(-2) ?? "")).toContain("Esc close");
+			expect(lines.at(-1)).toBe(plainRule(theme, width));
+			for (const line of lines) expect(visibleWidth(line)).toBeLessThanOrEqual(width);
+		}
 	});
 });
