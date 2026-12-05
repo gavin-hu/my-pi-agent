@@ -109,33 +109,55 @@ function cardLandedOf(payload: unknown): CardLandedEvent | undefined {
 }
 
 /**
+ * What a landing's close wrote: the file it stamped, and the checks it left open, in words.
+ *
+ * The sentence that reports a close is the caller's, because the two callers report differently: an
+ * announced landing names one plan, and a catch-up that repairs a store's backlog says how many.
+ */
+interface LandedClose {
+	/** How the plan reads to a person — `~`-shortened, outside the project. */
+	relativePath: string;
+	/** `every check proven`, or the count the close named. */
+	left: string;
+}
+
+/**
  * Stamp the close a landing answered, into the ledger of the plan its card records.
  *
  * The answer is derived from the body, not asked again: a claim the person ticked is proven, and
  * every claim still unticked is what the close names — by digest, so the record survives the list
- * being reordered. One notice says what it wrote, and a refusal says why it wrote nothing.
+ * being reordered. A plan that is not there, or that a write refuses, is one warning; a plan this
+ * close has nothing to say to is silence, and undefined.
  *
  * A plan that already carries a close is left exactly as it is, which is what makes the catch-up
  * below idempotent: a close is one landing's answer, and a second pass over the same landing — or an
- * event for a plan a catch-up already stamped — owes the file no write. `caughtUp` is the wording
- * only: the sentence names the landing this session did not see, because the person reading it is
- * looking at a record the pane repaired after the fact.
+ * event for a plan a catch-up already stamped — owes the file no write.
+ *
+ * A caught-up close also asks for `approved`, because that is the state a missing seam produces. An
+ * unsigned plan is another story — a card closed by instruction, or a plan written by a build before
+ * approval existed — and stamping one closed would change what `/plans` says about a plan nobody
+ * signed.
  */
 async function closeFromLanding(
 	runtime: ReturnType<typeof createPlanRuntime>,
 	ctx: ExtensionContext,
 	landed: CardLandedEvent & { plan: string },
 	options: { caughtUp?: boolean } = {},
-): Promise<void> {
+): Promise<LandedClose | undefined> {
 	const file = await runtime.plans.read(ctx.cwd, landed.plan);
 	if (!file) {
-		ctx.ui.notify(`plan: card #${landed.card} landed, but its plan ${landed.plan} is not in the store`, "warning");
-		return;
+		// A catch-up walks a board's whole history, where most cards name plans the store has swept:
+		// news worth a line for one announced landing is noise for a pass over the archive.
+		if (options.caughtUp !== true) {
+			ctx.ui.notify(`plan: card #${landed.card} landed, but its plan ${landed.plan} is not in the store`, "warning");
+		}
+		return undefined;
 	}
 	// The record's own answer, asked before anything is written: a closed plan is a plan this close
 	// has nothing to add to, and rewriting one would restate an answer a landing already gave.
 	const { stateOf } = await runtime.deferred.planFile.get();
-	if (stateOf(file.content).state === "closed") return;
+	const { state } = stateOf(file.content);
+	if (state === "closed" || (options.caughtUp === true && state !== "approved")) return undefined;
 	const unproven = unprovenClaims(file.content);
 	try {
 		await runtime.plans.close(ctx.cwd, landed.plan, {
@@ -147,17 +169,15 @@ async function closeFromLanding(
 	} catch (error) {
 		const message = error instanceof Error ? error.message : String(error);
 		ctx.ui.notify(`plan: could not close ${file.relativePath} from card #${landed.card}: ${message}`, "warning");
-		return;
+		return undefined;
 	}
-	const left =
-		unproven.length === 0
-			? "every check proven"
-			: `${unproven.length} check${unproven.length === 1 ? "" : "s"} unproven`;
-	const late = options.caughtUp === true ? " — caught up after a landing this session did not see" : "";
-	ctx.ui.notify(
-		`plan: ${file.relativePath} closed by card #${landed.card} at ${landed.sha.slice(0, 7)} — ${left}${late}`,
-		"info",
-	);
+	return {
+		relativePath: file.relativePath,
+		left:
+			unproven.length === 0
+				? "every check proven"
+				: `${unproven.length} check${unproven.length === 1 ? "" : "s"} unproven`,
+	};
 }
 
 /**
@@ -166,21 +186,25 @@ async function closeFromLanding(
  * The close is an event, and an event is only heard by a build that has the seam: a pane older than
  * the merge that added it closes its card and leaves the plan `approved` for ever, which is #1303's
  * record and #1362's bug. The board's own card still names the plan and the merge, so the repair
- * needs no event — it reads the round beside this store, and stamps what a landing would have.
+ * needs no event — it reads the board beside this store, both piles a landed card can be in, and
+ * stamps what a landing would have.
  *
- * Two costs, both bounded: one scan of the board's pile (the same read `board read` and the quiet
- * sweep's held set make), and one plan read per landed card that names a plan. A plan already
- * closed, or one this build cannot read, is skipped silently; a card archived before any session
- * caught up is not read at all, which is the limit the card states.
+ * The backlog this repairs is real: on the board this was written against, 87 plans sat approved and
+ * never closed under landed cards. So the pass reports once, with the count, rather than a line per
+ * plan: a start is not the place to scroll.
+ *
+ * Two costs, both bounded: the board's two pile scans (the read `board read` makes, and the quiet
+ * sweep's held set makes one of them), and one plan read per landing whose plan the store still
+ * holds. A plan already closed, unsigned, or one this build cannot read, is skipped silently.
  */
 async function catchUpCloses(runtime: ReturnType<typeof createPlanRuntime>, ctx: ExtensionContext): Promise<void> {
 	const storeDir = await runtime.plans.dirFor(ctx.cwd);
 	// The board read is the sweep module's, which already holds this entry's one `import()` of it: a
 	// second site in another module of this entry is the pair #1193 is about.
 	const { landedPlans } = await runtime.deferred.prune.get();
-	const owed = await landedPlans(storeDir);
-	for (const plan of owed) {
-		await closeFromLanding(
+	const closed: LandedClose[] = [];
+	for (const plan of await landedPlans(storeDir)) {
+		const stamped = await closeFromLanding(
 			runtime,
 			ctx,
 			{
@@ -192,7 +216,21 @@ async function catchUpCloses(runtime: ReturnType<typeof createPlanRuntime>, ctx:
 			},
 			{ caughtUp: true },
 		);
+		if (stamped !== undefined) closed.push(stamped);
 	}
+	if (closed.length === 0) return;
+	const first = closed[0];
+	if (closed.length === 1 && first !== undefined) {
+		ctx.ui.notify(
+			`plan: ${first.relativePath} closed by its card's landing — ${first.left}; caught up at this start`,
+			"info",
+		);
+		return;
+	}
+	ctx.ui.notify(
+		`plan: ${closed.length} plans closed by their cards' landings — caught up at this start after landings this build could not hear`,
+		"info",
+	);
 }
 
 /** This extension entry file, as Pi records it for our tool registrations. */
@@ -294,7 +332,18 @@ export default function planMode(pi: ExtensionAPI, deps: PlanDeps = {}): void {
 				const landed = cardLandedOf(payload);
 				const ctx = sessionCtx;
 				if (landed === undefined || landed.plan === undefined || ctx === undefined) return;
-				void closeFromLanding(runtime, ctx, { ...landed, plan: landed.plan }).catch(() => undefined);
+				// The close is the plan's, the sentence is this caller's: one landing names one plan, while
+				// the catch-up at a start reports a whole backlog in a line.
+				const named = { ...landed, plan: landed.plan };
+				void closeFromLanding(runtime, ctx, named)
+					.then((closed) => {
+						if (closed === undefined) return;
+						ctx.ui.notify(
+							`plan: ${closed.relativePath} closed by card #${named.card} at ${named.sha.slice(0, 7)} — ${closed.left}`,
+							"info",
+						);
+					})
+					.catch(() => undefined);
 			}),
 		);
 		unsubscribes.push(
