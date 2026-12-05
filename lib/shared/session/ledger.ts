@@ -133,10 +133,18 @@ export const ASK_BOUND_MS = 60 * 60_000;
 
 /** The asks one inbox holds that are past the bound and that nothing on the bus answers. */
 export interface OverdueAsks {
-	/** How many there are. */
+	/** How many there are that a live asker could still answer. */
 	count: number;
 	/** The oldest of them, by arrival mtime: the age the seat's line prints. */
 	since: number;
+	/**
+	 * The asks whose asker holds no record any more.
+	 *
+	 * An answer is a file in the asker's inbox, so an ask from a session the bus has pruned is one
+	 * nobody can read: it is counted apart rather than counted as owed, because a debt nobody can pay
+	 * makes the line that lists debts unreadable (#1395).
+	 */
+	gone: number;
 }
 
 /**
@@ -245,19 +253,30 @@ export function answered(message: Pick<WaitingMail, "id" | "key">, replies: Read
  * One inbox rather than the whole ledger: an ask is one recipient's debt, and the seat's line asks
  * about its own inbox. The age is the arrival's, so a message re-addressed to a second inbox is as
  * old as the first copy that landed.
+ *
+ * `alive` is the sessions this read could still reach — every id whose record is not `gone` — and it
+ * is what tells a debt from a memorial: an ask whose asker has left cannot be answered, because a
+ * reply is a file in the asker's inbox. Absent, every asker counts, which is the answer for a caller
+ * that read no records at all.
  */
-export function overdue(ledger: MailLedger, id: string, until: number): OverdueAsks | undefined {
+export function overdue(
+	ledger: MailLedger,
+	id: string,
+	until: number,
+	alive?: ReadonlySet<string>,
+): OverdueAsks | undefined {
 	const inbox = ledger.inboxes.find((each) => each.id === id);
 	if (inbox === undefined) return undefined;
-	const asks = inbox.mail.filter(
-		({ message, at }) => message.kind === "ask" && at < until && !answered(message, ledger.replies),
-	);
-	const oldest = asks.reduce<number | undefined>(
-		(least, { at }) => (least === undefined ? at : Math.min(least, at)),
-		undefined,
-	);
-	if (oldest === undefined) return undefined;
-	return { count: asks.length, since: oldest };
+	let count = 0;
+	let gone = 0;
+	let oldest: number | undefined;
+	for (const { message, at } of inbox.mail) {
+		if (message.kind !== "ask" || at >= until || answered(message, ledger.replies)) continue;
+		oldest = oldest === undefined ? at : Math.min(oldest, at);
+		if (alive !== undefined && !alive.has(message.from)) gone += 1;
+		else count += 1;
+	}
+	return oldest === undefined ? undefined : { count, since: oldest, gone };
 }
 
 /**
