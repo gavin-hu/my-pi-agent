@@ -70,10 +70,19 @@ export function tabsFor(trusted: boolean): readonly MemoryTab[] {
 	return trusted ? MEMORY_TABS : UNTRUSTED_TABS;
 }
 
-/** How many notes a tab lists: both stores for `All`, its own for a scope. */
-export function tabCount(entries: MemoryEntries, tab: MemoryTab): number {
-	if (tab === "all") return entries.project.length + entries.global.length;
-	return entries[tab].length;
+/**
+ * How many notes a tab lists: both readable stores for `All`, its own for a scope.
+ *
+ * A store this session may not read is not counted either. The screen could not show a note it
+ * never read, so counting one would make `All` read as more than the list under it.
+ */
+export function tabCount(entries: MemoryEntries, tab: MemoryTab, trusted: boolean): number {
+	const readable = (scope: MemoryTab): boolean => scope !== "project" || trusted;
+	if (tab !== "all") return readable(tab) ? entries[tab].length : 0;
+	return MEMORY_TABS.reduce(
+		(total, scope) => total + (scope !== "all" && readable(scope) ? entries[scope].length : 0),
+		0,
+	);
 }
 
 /** The tab `delta` away from `tab`, the ring wrapping at both ends and skipping an absent store. */
@@ -113,7 +122,7 @@ export function writeScope(tab: MemoryTab, focused: MemoryScope | undefined, tru
 export function tabCells(theme: Theme, entries: MemoryEntries, active: MemoryTab, trusted: boolean): string[] {
 	const cells = tabsFor(trusted).map((tab) => {
 		const name = paint(theme, tab === active ? "accent" : "faint", tabLabel(tab));
-		return `${name} ${paint(theme, "faint", String(tabCount(entries, tab)))}`;
+		return `${name} ${paint(theme, "faint", String(tabCount(entries, tab, trusted)))}`;
 	});
 	if (!trusted) cells.push(paint(theme, "warn", UNTRUSTED));
 	return cells;

@@ -30,10 +30,13 @@ describe("the picker's scopes", () => {
 
 	test("counts what each tab lists, All being both stores", () => {
 		const entries = store(["a", "b", "c"], ["d", "e"]);
-		expect(tabCount(entries, "all")).toBe(5);
-		expect(tabCount(entries, "project")).toBe(3);
-		expect(tabCount(entries, "global")).toBe(2);
-		expect(tabCount(store([], []), "all")).toBe(0);
+		expect(tabCount(entries, "all", true)).toBe(5);
+		expect(tabCount(entries, "project", true)).toBe(3);
+		expect(tabCount(entries, "global", true)).toBe(2);
+		expect(tabCount(store([], []), "all", true)).toBe(0);
+		// A store this session may not read is not counted either: `All` cannot list what it never read.
+		expect(tabCount(entries, "all", false)).toBe(2);
+		expect(tabCount(entries, "project", false)).toBe(0);
 	});
 
 	test("walks the tabs as a ring, both ways, skipping a store that is not there", () => {
