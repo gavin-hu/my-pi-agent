@@ -35,7 +35,7 @@ import { THEME_JS, THEME_JS_PATH } from "../../../lib/surface/page/theme.ts";
 import { coerceAnnotations, type PlanAnnotation } from "../feedback.ts";
 import { coerceFieldNotes, type FieldNote } from "../field-note.ts";
 import type { ReviewCaller, ReviewRole } from "../types.ts";
-import { REVIEW_CLIENT_JS } from "./web-client.ts";
+import { CLIENT_JS_PATH, REVIEW_CLIENT_JS, REVIEW_MODULE_FILES } from "./web-client.ts";
 import { renderReviewPage, type ReviewPageData } from "./web-page.ts";
 import { OWNER_ROUTES } from "./web-routes-owner.ts";
 import { REVIEWER_ROUTES } from "./web-routes-reviewer.ts";
@@ -229,6 +229,11 @@ export async function handleReviewRequest(
 
 	if (pathname === THEME_JS_PATH) return { status: 200, headers: scriptHeaders(), body: THEME_JS };
 	if (pathname === CLIENT_JS_PATH) return { status: 200, headers: scriptHeaders(), body: REVIEW_CLIENT_JS };
+	// The page's kit, answered beside its script and before the token guard for the same reason:
+	// a browser fetching an `import` carries no credential, and a module that 403s leaves the page
+	// inert with one console line and no markup changes to show for it.
+	const kit = REVIEW_MODULE_FILES[pathname];
+	if (kit !== undefined) return { status: 200, headers: scriptHeaders(), body: kit };
 
 	const token = search.get("token") ?? "";
 	const caller = ctx.caller(token);

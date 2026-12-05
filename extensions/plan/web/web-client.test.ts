@@ -18,9 +18,58 @@ import {
 	submitAnnotations,
 	WEB_SETTLE_JS,
 } from "./web-settle.ts";
+/** The kit's names a page may read: the bodies a module page imports instead of splicing. */
+const KIT_NAMES = [
+	"pageBase",
+	"el",
+	"chipNode",
+	"typing",
+	"paintStatus",
+	"paintLive",
+	"paintLiveState",
+	"postJson",
+	"next",
+	"liveStream",
+	"renderInline",
+];
+
+/** The page's module, split into the import block it begins with and the body a browser evaluates. */
+function moduleParts(source: string): [string[], string] {
+	const lines = source.split("\n");
+	return [
+		lines.filter((line) => line.startsWith("import ")),
+		lines.filter((line) => !line.startsWith("import ")).join("\n"),
+	];
+}
+
 describe("review client", () => {
-	test("parses as JavaScript", () => {
-		expect(() => new Function(REVIEW_CLIENT_JS)).not.toThrow();
+	test("parses as an ES module whose only imports are the kit it is served beside", () => {
+		// The page is one module now: the body a browser evaluates is everything after the import
+		// block, and the block itself is the whole of what the page fetches. A path here that the
+		// router does not answer is a page inert with one console line, so the block is pinned
+		// rather than counted — the router suite fetches each path and proves it answers.
+		const [imports, body] = moduleParts(REVIEW_CLIENT_JS);
+		expect(imports).toEqual([
+			'import { pageBase } from "./kit/base.js";',
+			'import { el, paintLive, paintLiveState, paintStatus, postJson, liveStream, typing } from "./kit/runtime.js";',
+			'import { renderInline } from "./kit/inline.js";',
+		]);
+		expect(() => new Function(body)).not.toThrow();
+	});
+
+	test("imports every kit name its body reads, not only the ones it calls", () => {
+		// The failure this replaces is silent twice over: `typing: typing` hands a kit body to the key
+		// table as a value, a call-site scan saw nothing, and every keypress threw a ReferenceError
+		// nobody was watching for — the page drew and then ignored the keyboard. A name declared in
+		// the body (`var next = ...`) is the page's own and is not asked for.
+		const [imports, body] = moduleParts(REVIEW_CLIENT_JS);
+		const imported = new Set(imports.join(" ").match(/\w+/g) ?? []);
+		const undeclared = KIT_NAMES.filter((name) => {
+			if (imported.has(name)) return false;
+			if (new RegExp(`(?:function|var|let|const)\\s+${name}\\b`).test(body)) return false;
+			return new RegExp(`(^|[^\\w.$])${name}(?![\\w$])`, "m").test(body);
+		});
+		expect(undeclared).toEqual([]);
 	});
 
 	test("has no external URLs beyond the autolink scheme", () => {
