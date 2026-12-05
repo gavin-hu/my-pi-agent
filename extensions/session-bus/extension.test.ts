@@ -212,8 +212,9 @@ describe("session-bus extension", () => {
 		mounted.handleInput("\r");
 		expect(mounted.render(80).join("\n")).toContain("integrator · message");
 		mounted.handleInput("\x1b");
-		// The claim is a row under this session's own: down past the mail to `frontend`, then to the path.
-		mounted.handleInput("j");
+		// The claim is a row under this session's own, and sessions are the `Here` scope: one `Tab`
+		// leaves the mail behind, and the path is a row down from the session that holds it.
+		mounted.handleInput("\t");
 		mounted.handleInput("j");
 		mounted.handleInput("x");
 		expect(mounted.render(80).join("\n")).toContain("Release src/api? y/N");
