@@ -101,9 +101,12 @@ describe("review page", () => {
 		expect(REVIEW_CSS).toContain(".bf-comments[hidden]{display:flex!important}");
 	});
 
-	test("loads the first-party client, the shared theme, and the review controls", () => {
+	test("loads the first-party client as a module, the shared theme, and the review controls", () => {
 		const html = reviewPage();
-		expect(html).toContain('<script src="/client.js" defer>');
+		// A module is deferred by definition and fetches the kit it imports, so the tag carries no
+		// `defer` and no inline body: the page stays a shell until its own script runs.
+		expect(html).toContain('<script type="module" src="/client.js"></script>');
+		expect(html).not.toContain('<script src="/client.js"');
 		expect(html).toContain('<script src="/theme.js">');
 		expect(html).toContain('id="theme-toggle"');
 		expect(html).toContain('id="keys-open"');
