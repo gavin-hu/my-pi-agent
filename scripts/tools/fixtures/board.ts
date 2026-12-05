@@ -7,15 +7,14 @@
  * and the page describe the same board.
  */
 
-import { getAgentDir } from "@earendil-works/pi-coding-agent";
 import { join } from "node:path";
-import { shortenPath } from "../../../lib/kernel/core/text.ts";
 import type { Card } from "../../../lib/shared/board/card.ts";
 import { buildRound } from "../../../extensions/board/domain/round.ts";
 import { formatRound } from "../../../extensions/board/domain/round-text.ts";
 import { missingSign } from "../../../extensions/board/domain/lead.ts";
 import { CLAIM_NEXT, formatBoard, formatCard } from "../../../extensions/board/domain/row.ts";
-import { plansDirFor } from "../../../lib/shared/plans/paths.ts";
+import { slugify } from "../../../extensions/plan/plans.ts";
+import { repoStoreDir } from "../../../lib/shared/repo-key.ts";
 import type { BoardDetails } from "../../../extensions/board/domain/answer.ts";
 import type { ToolFixture } from "./types.ts";
 
@@ -24,26 +23,35 @@ const NOW = 1_760_000_000_000;
 /**
  * The store the fixture's plans live in: the default agent directory, and this repository's key.
  *
- * The `plan` tool's `write` action saves into `<agent-dir>/plans/<repo-key>`; the board's `contract` records only
- * a file there, so this is the one spelling both halves of the fixture use — a path outside it
- * is one the shipped tool refuses. It is derived from the shipped rule rather than written
- * out, so an agent directory that is not the default still names the store the gate proves.
+ * Both halves of that fact are fixture data: `/home/u` is a home no machine has, and the id is a key
+ * no checkout computes, so a picture of a plan names a store rather than anybody's. The *shape* under
+ * them is `repoStoreDir`'s — `<agent-dir>/repos/<id>/plans` — because that is the store, and a fixture
+ * that spelled the flat `<agent-dir>/plans/<key>` it replaced pictured a path nothing writes.
  */
+const FIXTURE_AGENT_DIR = "/home/u/.pi/agent";
 const FIXTURE_REPO_KEY = "8872d3adda0e";
 
-/** The plan store the fixture proves against, on this machine's agent directory. */
+/** The plan store the fixture proves against: this repository's store, under the fixture's home. */
 export function fixturePlanDir(): string {
-	return plansDirFor(getAgentDir(), { key: FIXTURE_REPO_KEY, fromGit: true });
+	return repoStoreDir(FIXTURE_AGENT_DIR, FIXTURE_REPO_KEY, "plans");
 }
 
 /**
- * One plan the fixture's cards are executed against, one file directly in `planDir`.
+ * One plan the fixture's cards are executed against, by its name in that store.
  *
- * Shortened only when the real home prefixes it: the record and the stat then name one store,
- * and a plan dir outside the home prints as itself instead of as a `~` that would not resolve back.
+ * A card records the plan's *name* and not a path through the store, which is what the shipped
+ * record holds: the store is resolved where the plan is read, so one card names one file.
  */
-export function fixturePlanPath(planDir: string, slug: string): string {
-	return shortenPath(join(planDir, `${slug}.md`));
+export function fixturePlanPath(planDir: string, name: string): string {
+	return join(planDir, name.endsWith(".md") ? name : `${name}.md`);
+}
+
+/** The stamp the fixture's plans carry: fixture data, so a name does not move with the clock. */
+const FIXTURE_PLAN_STAMP = "2025-10-09-1015";
+
+/** A plan's name as the store writes one: a stamp and the title's own slug. */
+export function fixturePlanName(title: string): string {
+	return `${FIXTURE_PLAN_STAMP}-${slugify(title)}`;
 }
 
 /** One card, built the way the store would hold it. */
@@ -75,7 +83,7 @@ const PLANNED = card({
 	lane: "execute",
 	owner: { id: "s-core", label: "billing-core" },
 	paths: ["src/billing", "src/api"],
-	planPath: fixturePlanPath(fixturePlanDir(), "billing-webhook"),
+	planPath: fixturePlanName("Billing webhook accepts orders"),
 	contract: { ...CONTRACT, approved: { by: "billing-lead", at: NOW - 200_000 } },
 	review: { by: "billing-lead", at: NOW - 90_000 },
 	notes: [{ by: "billing-core", at: NOW - 120_000, text: "routes wired; tests next" }],
@@ -100,7 +108,7 @@ const AWAITING = card({
 	lane: "plan",
 	owner: { id: "s-core", label: "billing-core" },
 	paths: ["src/billing/totals"],
-	planPath: fixturePlanPath(fixturePlanDir(), "totals-rounding"),
+	planPath: fixturePlanName("Round invoice totals at the boundary"),
 	contract: CONTRACT,
 	rev: 4,
 	by: "billing-core",
@@ -124,7 +132,7 @@ const DONE = card({
 	lane: "done",
 	owner: { id: "s-other", label: "billing-other" },
 	paths: ["src/reports"],
-	planPath: fixturePlanPath(fixturePlanDir(), "export-orders"),
+	planPath: fixturePlanName("Export orders as CSV"),
 	contract: { ...CONTRACT, approved: { by: "billing-lead", at: NOW - 4_000_000 } },
 	review: { by: "billing-lead", at: NOW - 3_700_000 },
 	notes: [{ by: "billing-other", at: NOW - 3_600_000, text: "shipped behind a flag" }],
@@ -295,7 +303,7 @@ export const BOARD_FIXTURES: ToolFixture[] = [
 		tool: "card",
 		group: "package",
 		label: "a contract written, waiting for a session that does not hold the card",
-		args: { action: "contract", id: "6", path: fixturePlanPath(fixturePlanDir(), "totals-rounding") },
+		args: { action: "contract", id: "6", path: fixturePlanName("Round invoice totals at the boundary") },
 		result: {
 			content: [{ type: "text", text: "#6 plan · Round invoice totals at the boundary" }],
 			details: { action: "contract", me: ME, card: AWAITING } as BoardDetails,

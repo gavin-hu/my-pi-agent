@@ -25,7 +25,7 @@ import { CURRENCY_DEFAULTS, DEFAULT_RATES_USD } from "../extensions/bytefly/foot
 import { createPricer } from "../extensions/bytefly/footer/price/price.ts";
 import { TRANSCRIPT_NOTICE } from "./transcript-fixture.ts";
 import { FIXTURE_CARDS } from "./tools/fixtures/board-store.ts";
-import { fixturePlanDir, fixturePlanPath } from "./tools/fixtures/board.ts";
+import { fixturePlanDir, fixturePlanName, fixturePlanPath } from "./tools/fixtures/board.ts";
 import { JOB_RECORDS } from "./tools/fixtures/index.ts";
 import { HERO_GOAL, HERO_TODOS } from "./screens/fixtures/index.ts";
 import { GoalWidget } from "../extensions/goal/tui.ts";
@@ -427,9 +427,9 @@ describe("tool fixtures", () => {
  * temp directory here and against the real one in a capture.
  */
 describe("board fixture plan paths", () => {
-	/** An empty plan store of the fixture's own shape: `<agent-dir>/plans/<key>`. */
+	/** An empty plan store of the fixture's own shape: `<agent-dir>/repos/<id>/plans`. */
 	function storeDir(): string {
-		const dir = join(mkdtempSync(join(tmpdir(), "pi-board-fixture-plans-")), "plans", basename(fixturePlanDir()));
+		const dir = join(mkdtempSync(join(tmpdir(), "pi-board-fixture-plans-")), basename(fixturePlanDir()), "plans");
 		mkdirSync(dir, { recursive: true });
 		return dir;
 	}
@@ -437,7 +437,7 @@ describe("board fixture plan paths", () => {
 	/** The plan each page card records, spelled against `dir` as the seeder spells it. */
 	const recorded = (dir: string): string[] =>
 		FIXTURE_CARDS.flatMap((card) =>
-			"plan" in card && card.plan !== undefined ? [fixturePlanPath(dir, card.plan)] : [],
+			card.lane === "backlog" || card.lane === "blocked" ? [] : [fixturePlanPath(dir, fixturePlanName(card.title))],
 		);
 
 	test("every plan a fixture records is one the shipped contract accepts", () => {
@@ -475,8 +475,8 @@ describe("board fixture plan paths", () => {
 });
 
 describe("plan fixture plan paths", () => {
-	/** The store the plan tool writes into: `<agent-dir>/plans/<repo-key>`, under the fake home. */
-	const STORE = "/home/u/.pi/agent/plans/8872d3adda0e/";
+	/** The store the plan tool writes into: `<agent-dir>/repos/<id>/plans`, under the fake home. */
+	const STORE = `${fixturePlanDir()}/`;
 
 	/** The two fields a plan tool's result carries: the absolute path and the `~` form of it. */
 	function planDetails(name: string): { path: string; relativePath: string } | undefined {
