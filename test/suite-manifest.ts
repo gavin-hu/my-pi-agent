@@ -688,6 +688,7 @@ export const SCRIPT_SUITES: readonly string[] = [
 	"check",
 	"code-review-shot",
 	"docs-assets",
+	"fixture-parity",
 	"gate-lock",
 	"load-bench",
 	"plan-shot",

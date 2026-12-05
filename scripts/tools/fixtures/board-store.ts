@@ -24,7 +24,7 @@ import type { RosterSession } from "../../../lib/shared/session/roster.ts";
 import type { WaitingMail } from "../../../lib/shared/session/ledger.ts";
 import { type BoardStore, createStore } from "../../../extensions/board/domain/door.ts";
 import { resolvePlanArg } from "../../../lib/shared/plans/paths.ts";
-import { fixturePlanDir, fixturePlanPath } from "./board.ts";
+import { fixturePlanName, fixturePlanPath } from "./board.ts";
 
 /** The two sessions the fixture's cards belong to, each with the id its record and its mail share. */
 export const LEAD: Actor & { id: string } = { id: "s-lead", label: "billing-lead" };
@@ -36,7 +36,6 @@ export const FIXTURE_CARDS = [
 	{
 		title: "Billing webhook accepts orders",
 		paths: ["src/billing", "src/api"],
-		plan: "billing-webhook",
 		owner: CORE,
 		lane: "execute" as const,
 		type: "feature" as const,
@@ -47,7 +46,6 @@ export const FIXTURE_CARDS = [
 	{
 		title: "Retry branches merge cleanly into main",
 		paths: ["src/billing/retry"],
-		plan: "retry-branches",
 		owner: CORE,
 		lane: "execute" as const,
 		priority: "high" as const,
@@ -57,7 +55,6 @@ export const FIXTURE_CARDS = [
 	{
 		title: "Round invoice totals at the boundary",
 		paths: ["src/billing/totals"],
-		plan: "totals-rounding",
 		owner: CORE,
 		lane: "plan" as const,
 		type: "bug" as const,
@@ -75,7 +72,6 @@ export const FIXTURE_CARDS = [
 	{
 		title: "Export orders as CSV",
 		paths: ["src/reports"],
-		plan: "export-orders",
 		owner: OTHER,
 		lane: "done" as const,
 		type: "feature" as const,
@@ -84,7 +80,6 @@ export const FIXTURE_CARDS = [
 	{
 		title: "Reconcile the payout ledger nightly",
 		paths: ["src/billing/payouts"],
-		plan: "payout-ledger",
 		// The holder's process is gone: the one ask the page reads off the roster rather than a card.
 		owner: { id: "s-gone", label: "ops-relay" },
 		lane: "plan" as const,
@@ -94,7 +89,6 @@ export const FIXTURE_CARDS = [
 	{
 		title: "Backfill the settlement table",
 		paths: ["src/billing/settle"],
-		plan: "settlement-backfill",
 		owner: CORE,
 		lane: "execute" as const,
 		type: "chore" as const,
@@ -123,14 +117,14 @@ export const FIXTURE_CARDS = [
 /**
  * The plan file a spec records on the way out of the pool, spelled as the card records it.
  *
- * A card that records a contract names its own plan, because the shipped `contract` records
- * only a file inside this repository's store; a fixture that invented a path would picture a
- * card the tool cannot make, so a spec that names none is a broken fixture and says so.
+ * The name is the store's — a stamp and the card's own title — because the shipped `contract` records
+ * a plan's name inside this repository's store, and a fixture that invented a path would picture a
+ * card the tool cannot make. A lane that cannot leave the pool with one is a broken fixture and says so.
  */
 function planOf(spec: (typeof FIXTURE_CARDS)[number], planDir: string): string {
-	const plan = "plan" in spec ? spec.plan : undefined;
-	if (plan === undefined) throw new Error(`the fixture card "${spec.title}" leaves the pool with no plan`);
-	return fixturePlanPath(planDir, plan);
+	if (spec.lane === "backlog" || spec.lane === "blocked")
+		throw new Error(`the fixture card "${spec.title}" leaves the pool with no plan`);
+	return fixturePlanPath(planDir, fixturePlanName(spec.title));
 }
 
 /**
@@ -179,8 +173,8 @@ export async function seedStore(directory: string, planDir: string, now = Date.n
 	// The files first: the gate proves the plan at the write, so a record naming a file written
 	// later would be refused on the way to the very write that records it.
 	for (const spec of FIXTURE_CARDS) {
-		if (!("plan" in spec) || spec.plan === undefined) continue;
-		const file = resolvePlanArg(planDir, fixturePlanPath(planDir, spec.plan));
+		if (spec.lane === "backlog" || spec.lane === "blocked") continue;
+		const file = resolvePlanArg(planDir, planOf(spec, planDir));
 		if (existsSync(file)) continue;
 		mkdirSync(planDir, { recursive: true });
 		writeFileSync(file, `# ${spec.title}\n\nA fixture plan, so the card's record names a file the gate can prove.\n`);
@@ -386,15 +380,17 @@ export function fixtureWaiting(now: number): WaitingMail[] {
 }
 
 /**
- * A fixture board in a temp directory, proved against this repository's real plan store.
+ * A fixture board in a temp directory, with a plan store of its own beside it.
  *
- * The plans are the one thing a capture cannot fake: the gate stats the file the record names,
- * and the card dialog prints that record, so the store has to be the real one for the picture
- * to read `~/…` and be true. `close()` removes what the seed created and nothing else.
+ * The plans are proved rather than faked — the gate stats the file the record names — so the seed
+ * writes them, inside the same temp directory the board lives in and gone with it. Nothing here
+ * touches the real agent directory: a page whose seed wrote this machine's store was publishing a
+ * picture the fixture header called synthetic, and it has no reason to now that a card records a
+ * plan's *name* instead of a path a reader would want to see spelled in full.
  */
 export async function fixtureBoard(now = Date.now()): Promise<{ directory: string; store: BoardStore; close(): void }> {
 	const directory = mkdtempSync(join(tmpdir(), "pi-board-shot-"));
-	const seeded = await seedStore(directory, fixturePlanDir(), now);
+	const seeded = await seedStore(directory, join(directory, "plans"), now);
 	return {
 		directory,
 		store: createStore(directory, { config: FIXTURE_CONFIG }),
