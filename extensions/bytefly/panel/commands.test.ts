@@ -12,6 +12,7 @@ import { fakeSettings } from "../../../test/helpers/fixtures/settings.ts";
 import { makeDiscovery, skillItem } from "../../../test/helpers/fixtures/picker.ts";
 import { SHIPPED_THEMES_DIR } from "./themes.ts";
 import { MAX_SETTING_ROWS } from "./settings.ts";
+import { FOOTER_ROWS } from "../footer/render/lines.ts";
 
 /** The host's custom-UI factory, narrowed to what these tests drive. */
 type ScreenFactory = (
@@ -272,6 +273,23 @@ describe("bytefly panel modes", () => {
 		await commands.get("bytefly").handler("", ctx);
 
 		expect(customCalls).toHaveLength(1);
+	});
+
+	test("budgets the dock's slot, so the closing rule lands above the footer", async () => {
+		const { commands } = bootPanel({});
+		const { ctx } = fakeCtx({ mode: "tui", extra: { isProjectTrusted: () => true } });
+		let lines: string[] = [];
+		ctx.ui.custom = async (factory: ScreenFactory) => {
+			lines = factory({ requestRender: () => {}, terminal: { rows: 40 } }, fakeTheme, {}, () => {}).render(80);
+			return undefined;
+		};
+
+		await commands.get("bytefly").handler("", ctx);
+
+		// Pi keeps the component's first `slot` lines and draws its footer in the rest: asking for
+		// the whole terminal is what used to cost this screen its hint row and its closing rule.
+		expect(lines.length).toBeLessThanOrEqual(40 - FOOTER_ROWS);
+		expect(lines.at(-1)).toContain("─");
 	});
 
 	test("names the reading pause at discovery entry in TUI mode", async () => {

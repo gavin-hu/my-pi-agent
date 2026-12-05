@@ -5,10 +5,17 @@ import { fakeTheme, makeRecordingTheme } from "../../../test/helpers/fakes.ts";
 import { fullSnapshot, usageOf } from "../../../test/helpers/fixtures/footer.ts";
 import { createFooter } from "./render/footer.ts";
 import type { FooterData } from "./types.ts";
-import { buildLines } from "./render/lines.ts";
+import { buildLines, FOOTER_ROWS } from "./render/lines.ts";
 
 describe("line composition", () => {
 	const ids = (segments: Array<{ id: string }>) => segments.map((segment) => segment.id);
+
+	test("draws exactly the rows a docked screen above it leaves to it", () => {
+		// A screen in the dock's slot is the terminal less this bar, so the count is the
+		// panel's budget as much as the bar's own shape: a third row here is a third row the
+		// panel must stop asking for, and `panel/layout.test.ts` reads it the same way.
+		expect(buildLines(fullSnapshot(), fakeTheme, "/home/u")).toHaveLength(FOOTER_ROWS);
+	});
 
 	test("routes state to the identity line and meters to the resource line", () => {
 		const [line1, line2] = buildLines(fullSnapshot(), fakeTheme, "/home/u");

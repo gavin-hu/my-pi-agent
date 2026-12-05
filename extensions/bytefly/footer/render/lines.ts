@@ -9,6 +9,9 @@
  * they ride the line with slack; the meters are the dense row, and a fact that
  * moves onto the top row is one the bottom row stops dropping to fit. The mode
  * leads the meters because it qualifies every number after it.
+ *
+ * A bar grows a row here and nowhere else: {@link FOOTER_ROWS} is the count every
+ * screen above it leaves to it.
  */
 
 import type { Theme } from "@earendil-works/pi-coding-agent";
@@ -31,6 +34,16 @@ import {
 	worktreeSegment,
 } from "./segments.ts";
 import type { LineSpec, Segment, StatusSnapshot } from "../types.ts";
+
+/**
+ * The rows this bar draws, and so the rows a docked screen above it must leave to it.
+ *
+ * Pi mounts a `ctx.ui.custom` screen in the dock's interactive slot and draws this bar
+ * under it, so the slot is the terminal less these rows. A screen that budgets the whole
+ * terminal hands the layout that many lines too many, and the rows it loses are its own
+ * bottom: the hint row and the closing rule.
+ */
+export const FOOTER_ROWS = 2;
 
 function defined(segments: Array<Segment | null>): Segment[] {
 	return segments.filter((segment): segment is Segment => segment !== null);
