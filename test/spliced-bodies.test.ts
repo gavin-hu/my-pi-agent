@@ -9,7 +9,7 @@
  * defined`, on the first paint, while every suite was green because `bun`'s transpiler leaves
  * the call site alone.
  *
- * `lib/core/text.ts`'s `pageSource` strips that, so the rule is not "the body must be
+ * `lib/kernel/core/text.ts`'s `pageSource` strips that, so the rule is not "the body must be
  * self-contained" — a body may call a helper the page also holds — but "the body crosses
  * through `pageSource`", which survives the next refactor that hoists a helper.
  *
@@ -22,13 +22,13 @@
  * substitutes a body as a *value*, so a `${` or a backtick in it is inert — six bodies on the tree
  * spell them and draw — while `$$`, `$&`, `$'` and `` $` `` in the replacement string are expanded
  * where the body was meant to land. The third check holds those four, and they are the whole list.
- * The fourth holds `__NAME__` ([`../lib/core/text.ts`](../lib/core/text.ts)'s `holeIn`): a host's
+ * The fourth holds `__NAME__` ([`../lib/kernel/core/text.ts`](../lib/kernel/core/text.ts)'s `holeIn`): a host's
  * tokens are filled before a body arrives, so one that comes in with the body is text nothing fills.
  */
 
 import { describe, expect, test } from "bun:test";
 import { bodyAfter } from "./helpers/bundle.ts";
-import { holeIn } from "../lib/core/text.ts";
+import { holeIn } from "../lib/kernel/core/text.ts";
 import { extensionsDir, libDir, relative, sourceFiles, textOf } from "./helpers/scan.ts";
 
 /** A declaration of a page-bound constant: its file, its first line's number, and its text. */

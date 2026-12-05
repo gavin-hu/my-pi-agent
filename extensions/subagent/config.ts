@@ -6,8 +6,8 @@
  * an agent's prompt or tools.
  */
 
-import { clampInteger } from "../../lib/core/value.ts";
-import { loadConfigSection } from "../../lib/host/config.ts";
+import { clampInteger } from "../../lib/kernel/core/value.ts";
+import { loadConfigSection } from "../../lib/kernel/host/config.ts";
 
 export interface SubagentConfig {
 	/**

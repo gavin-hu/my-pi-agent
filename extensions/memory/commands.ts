@@ -44,7 +44,7 @@ function printListing(runtime: MemoryRuntime, ctx: ExtensionCommandContext): voi
 /** Bare `/memory` in the TUI: the picker, which owns every act on a note or a store. */
 async function openPicker(pi: ExtensionAPI, runtime: MemoryRuntime, ctx: ExtensionCommandContext): Promise<void> {
 	// The dock screen and its poll loop are the TUI's: the listing above and registration load neither.
-	const { withPolledScreen } = await import("../../lib/tui/screen-session.ts");
+	const { withPolledScreen } = await import("../../lib/surface/tui/screen-session.ts");
 	const { MemoryPickerComponent } = await import("./view/memory-picker.ts");
 	await withPolledScreen(
 		pi,

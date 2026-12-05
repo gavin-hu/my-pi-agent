@@ -23,14 +23,14 @@ import {
 	pageFooter,
 	reloadChip,
 	tabTitle,
-} from "../../../lib/page/atoms.ts";
-import { coarsePointer, hoverless, motionAllowed } from "../../../lib/web/media.ts";
-import { collapsedShell, SIDEBAR_COLLAPSE_MAX } from "../../../lib/web/shell.ts";
-import { pageSheet } from "../../../lib/web/sheet.ts";
+} from "../../../lib/surface/page/atoms.ts";
+import { coarsePointer, hoverless, motionAllowed } from "../../../lib/surface/web/media.ts";
+import { collapsedShell, SIDEBAR_COLLAPSE_MAX } from "../../../lib/surface/web/shell.ts";
+import { pageSheet } from "../../../lib/surface/web/sheet.ts";
 import { keyRows, type KeySurface } from "./web-keys.ts";
 import type { ReviewRole } from "../types.ts";
 import type { ReviewPageData } from "./web-payload.ts";
-import { raw } from "../../../lib/core/html.ts";
+import { raw } from "../../../lib/kernel/core/html.ts";
 
 // The island's two types live with the code that builds it (`web-payload.ts`); they are
 // re-exported here because a page's data and the page's markup are read from the same
@@ -71,7 +71,7 @@ export const REVIEW_CSS = pageSheet(
    rail in their gutter, and the scroll box stays the shell's main pane. */
 .bf-review.bf-md{max-width:none;overflow-x:hidden;overflow-y:auto}
 /* Sticky header: the kit's toolbar says who the page is of and how it is doing, and the
-   control row under it holds the page's own actions (the kit's shape; see lib/web/README.md). */
+   control row under it holds the page's own actions (the kit's shape; see lib/surface/web/README.md). */
 /* The subject is the plan's title, so it is read from its head — the kit cuts a path's head
    because a path ends in the folder being read, and a title ends in nothing. */
 .review-bar .bf-context--subject{direction:ltr;text-align:left}

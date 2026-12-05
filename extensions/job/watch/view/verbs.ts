@@ -4,12 +4,12 @@
  *
  * The same sentence `/jobs` uses, over a different row: `x` ends the focused watcher — stop it while
  * it runs, drop it once it stopped — so the two screens cannot drift into the `d`/`x` swap this card
- * set out to remove. The table is [`lib/tui/verbs.ts`](../../../../lib/tui/verbs.ts)'s, so the hint
+ * set out to remove. The table is [`lib/surface/tui/verbs.ts`](../../../../lib/surface/tui/verbs.ts)'s, so the hint
  * the footer prints and the press the handler runs are one decision.
  */
 
-import { sanitizeLine } from "../../../../lib/core/text.ts";
-import type { Verb } from "../../../../lib/tui/verbs.ts";
+import { sanitizeLine } from "../../../../lib/kernel/core/text.ts";
+import type { Verb } from "../../../../lib/surface/tui/verbs.ts";
 import { shortLabel } from "../format.ts";
 import type { WatchRecord } from "../types.ts";
 

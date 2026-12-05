@@ -8,7 +8,7 @@
  */
 
 import { randomBytes } from "node:crypto";
-import { sanitizeLine } from "../../lib/core/text.ts";
+import { sanitizeLine } from "../../lib/kernel/core/text.ts";
 import { noteLabel, type MemoryKind, type MemoryNote, type NoteStamp } from "./types.ts";
 
 /** The header a store written by this build carries; `readVersion` reads the `v2` off it. */

@@ -3,12 +3,16 @@
  * alert.
  *
  * The chips and the context they paint through come from the shared
- * `lib/tui/status-controller.ts`, so only the vocabulary — the keys, glyphs,
+ * `lib/surface/tui/status-controller.ts`, so only the vocabulary — the keys, glyphs,
  * counts, and message text — is watch-specific.
  */
 
-import { GLYPHS, STATUS_KEYS } from "../../../lib/tui/glyphs.ts";
-import { createStatusController, type StatusChip, type StatusController } from "../../../lib/tui/status-controller.ts";
+import { GLYPHS, STATUS_KEYS } from "../../../lib/surface/tui/glyphs.ts";
+import {
+	createStatusController,
+	type StatusChip,
+	type StatusController,
+} from "../../../lib/surface/tui/status-controller.ts";
 import type { WatchConfig } from "./config.ts";
 import { shortLabel } from "./format.ts";
 import type { WatchRecord } from "./types.ts";

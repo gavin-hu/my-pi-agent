@@ -5,7 +5,7 @@
  * every render (`entries()` refreshes from disk first) and asks for a repaint
  * after an action settles, so an external edit or a mutation is reflected
  * without the component owning any authoritative state. Navigation and scroll
- * math come from `lib/tui/cursor.ts` and the screen chrome from `lib/tui/frame.ts`;
+ * math come from `lib/surface/tui/cursor.ts` and the screen chrome from `lib/surface/tui/frame.ts`;
  * the inline note editor is the shared `Editor` from `@earendil-works/pi-tui`.
  *
  * Every act is one key on the row the cursor is on: `e` edits the note, `d` forgets it, and `x`
@@ -24,22 +24,22 @@ import {
 	type TuiMouseEvent,
 	type TuiMouseEventResult,
 } from "@earendil-works/pi-tui";
-import { sanitizeLine } from "../../../lib/core/text.ts";
-import { overLimit } from "../../../lib/core/copy.ts";
-import { ConfirmState } from "../../../lib/tui/confirm.ts";
-import { formatRange, isCloseKey, ListCursor, navigateList, scrollList } from "../../../lib/tui/cursor.ts";
-import { frameRows, screenFrame, screenHint, type ViewportRowsSource } from "../../../lib/tui/frame.ts";
-import { editorTheme } from "../../../lib/tui/tokens.ts";
-import { clip } from "../../../lib/tui/fit.ts";
-import { emptyState, listRow } from "../../../lib/tui/rows.ts";
-import { paint } from "../../../lib/tui/tokens.ts";
+import { sanitizeLine } from "../../../lib/kernel/core/text.ts";
+import { overLimit } from "../../../lib/kernel/core/copy.ts";
+import { ConfirmState } from "../../../lib/surface/tui/confirm.ts";
+import { formatRange, isCloseKey, ListCursor, navigateList, scrollList } from "../../../lib/surface/tui/cursor.ts";
+import { frameRows, screenFrame, screenHint, type ViewportRowsSource } from "../../../lib/surface/tui/frame.ts";
+import { editorTheme } from "../../../lib/surface/tui/tokens.ts";
+import { clip } from "../../../lib/surface/tui/fit.ts";
+import { emptyState, listRow } from "../../../lib/surface/tui/rows.ts";
+import { paint } from "../../../lib/surface/tui/tokens.ts";
 import { messageOf } from "../errors.ts";
 import { mutationNotice, scopeLabel, type MemoryEntries } from "../format.ts";
 import { daysUntil, isExpired, kindOf } from "../record.ts";
 import { MAX_ENTRY_CHARS } from "../schema.ts";
 import { noteLabel } from "../types.ts";
 import type { MemoryScope } from "../types.ts";
-import { GLYPHS } from "../../../lib/tui/glyphs.ts";
+import { GLYPHS } from "../../../lib/surface/tui/glyphs.ts";
 
 /** Rows the screen shows when the terminal height is unknown. */
 const SCREEN_DEFAULT_ROWS = 14;

@@ -10,14 +10,14 @@
  * client three verbs: send, kill, forget.
  */
 
-import type { ArmTimer } from "../../../lib/core/timer.ts";
+import type { ArmTimer } from "../../../lib/kernel/core/timer.ts";
 import {
 	type KillTreeFn,
 	type SpawnFn,
 	type SpawnedProcess,
 	type StdinSink,
 	killChildTree,
-} from "../../../lib/host/spawn.ts";
+} from "../../../lib/kernel/host/spawn.ts";
 import { STATUS_ENV, withExitTrap } from "../status.ts";
 import type { JobExit } from "./records.ts";
 

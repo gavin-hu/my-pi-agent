@@ -3,7 +3,7 @@
  * the hatch a refusal ends with.
  *
  * The three branches the gate used to carry — the child's pin and the board's two read verbs — are the
- * record's judges now, and `stack` (`lib/host/policy.ts`) answers a call from them, so the rule that
+ * record's judges now, and `stack` (`lib/kernel/host/policy.ts`) answers a call from them, so the rule that
  * refuses and the line the model is told are written once each.
  *
  * The read-only *filter* is the same record through `stack`: `createPlanPolicy` builds one and answers
@@ -21,7 +21,7 @@ import {
 	pinReadOnlySubagent,
 	stack,
 	WORKSPACE_READERS,
-} from "../../lib/host/policy.ts";
+} from "../../lib/kernel/host/policy.ts";
 import {
 	BOARD_TOOL,
 	CARD_TOOL,
@@ -33,8 +33,8 @@ import {
 	WEB_FETCH_TOOL,
 	WEB_SEARCH_TOOL,
 	WRITE_TOOL,
-} from "../../lib/host/tool-names.ts";
-import { BOARD_VERBS, CARD_VERBS, type Verbs, writeRefusal } from "../../lib/workflow/actions.ts";
+} from "../../lib/kernel/host/tool-names.ts";
+import { BOARD_VERBS, CARD_VERBS, type Verbs, writeRefusal } from "../../lib/shared/workflow/actions.ts";
 
 /**
  * Tools that may stay active while planning. Two of them are here so they are not filtered out

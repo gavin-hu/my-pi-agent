@@ -16,9 +16,9 @@ import {
 	repoRoot,
 	revParse,
 	type RunGit,
-} from "../../../lib/git/index.ts";
-import { diffArgs, type DiffMode } from "../../../lib/diff/modes.ts";
-import { type ChangedFile, inMode, parseStatusZ } from "../../../lib/diff/status.ts";
+} from "../../../lib/shared/git/index.ts";
+import { diffArgs, type DiffMode } from "../../../lib/surface/diff/modes.ts";
+import { type ChangedFile, inMode, parseStatusZ } from "../../../lib/surface/diff/status.ts";
 
 export interface GitStatus {
 	/** Checked-out branch, when HEAD is attached. */

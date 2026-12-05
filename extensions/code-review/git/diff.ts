@@ -15,8 +15,8 @@ import { createHash } from "node:crypto";
 import { open } from "node:fs/promises";
 import { join } from "node:path";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
-import { type DiffLine, parseUnifiedDiff } from "../../../lib/diff/parse.ts";
-import type { DiffSide } from "../../../lib/diff/modes.ts";
+import { type DiffLine, parseUnifiedDiff } from "../../../lib/surface/diff/parse.ts";
+import type { DiffSide } from "../../../lib/surface/diff/modes.ts";
 import {
 	createExecRunner,
 	defaultBranch,
@@ -24,8 +24,8 @@ import {
 	repoRoot,
 	revParse,
 	type RunGit,
-} from "../../../lib/git/index.ts";
-import { mapConcurrent } from "../../../lib/core/pool.ts";
+} from "../../../lib/shared/git/index.ts";
+import { mapConcurrent } from "../../../lib/kernel/core/pool.ts";
 import { comparesNothing, MAX_BASE_LENGTH, NO_COMPARISON, type ReviewScope, scopeLabel, wireSide } from "../scope.ts";
 
 /** The header git prints for a combined diff, which has three columns and no two sides. */
@@ -266,7 +266,7 @@ export function createReviewReaderFrom(run: RunGit, root: string, options: Revie
 			}
 			// The argv for a side is `lib/diff`'s, loaded where it is used: a start pays nothing for a
 			// fact only a read needs.
-			const { sideArgs } = await import("../../../lib/diff/modes.ts");
+			const { sideArgs } = await import("../../../lib/surface/diff/modes.ts");
 			const args = sideArgs(left, scope.to);
 			const listing = await listFiles(repo, args, scope.to.kind === "tree");
 			if (listing.kind === "failed") return listing;

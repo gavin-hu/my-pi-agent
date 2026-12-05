@@ -10,12 +10,12 @@
 
 import type { Theme } from "@earendil-works/pi-coding-agent";
 import { Key, matchesKey, type Component, type TuiMouseEvent, type TuiMouseEventResult } from "@earendil-works/pi-tui";
-import { formatRange, isCloseKey, ListCursor, navigateList, scrollList } from "../../../lib/tui/cursor.ts";
-import { frameRows, screenFrame, screenHint, type ViewportRowsSource } from "../../../lib/tui/frame.ts";
-import { clip } from "../../../lib/tui/fit.ts";
-import { GLYPHS, SEPARATORS } from "../../../lib/tui/glyphs.ts";
-import { emptyState, listRow } from "../../../lib/tui/rows.ts";
-import { paint } from "../../../lib/tui/tokens.ts";
+import { formatRange, isCloseKey, ListCursor, navigateList, scrollList } from "../../../lib/surface/tui/cursor.ts";
+import { frameRows, screenFrame, screenHint, type ViewportRowsSource } from "../../../lib/surface/tui/frame.ts";
+import { clip } from "../../../lib/surface/tui/fit.ts";
+import { GLYPHS, SEPARATORS } from "../../../lib/surface/tui/glyphs.ts";
+import { emptyState, listRow } from "../../../lib/surface/tui/rows.ts";
+import { paint } from "../../../lib/surface/tui/tokens.ts";
 import { formatRewindDetail, formatRewindParts } from "../text/format.ts";
 import type { RewindPoint } from "../state/timeline.ts";
 

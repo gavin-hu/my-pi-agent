@@ -2,7 +2,7 @@
  * The identity row's subject, measured: where a reader sees the path's first character.
  *
  * The row is `direction: rtl` so a long path keeps the folder it names and loses the machine
- * (`lib/web/components.ts`), and an rtl paragraph moves a leading neutral character — the `/`
+ * (`lib/surface/web/components.ts`), and an rtl paragraph moves a leading neutral character — the `/`
  * an absolute path opens with — to the visual end unless the label is isolated. Every string
  * assertion is green on that defect, because the page carried `/Users/…` in the DOM all along:
  * only a rendered box position can fail, so this suite reads one. The second case holds the

@@ -15,18 +15,23 @@
  */
 
 import { homedir } from "node:os";
-import type { HostRecord } from "../../../lib/session/hosts.ts";
-import { presenceOf, SESSION_TTL_MS, type SessionPresence } from "../../../lib/session/roster.ts";
-import type { WaitingMail, WaitingPage, WaitingRecipient } from "../../../lib/session/ledger.ts";
-import { answered } from "../../../lib/session/ledger.ts";
+import type { HostRecord } from "../../../lib/shared/session/hosts.ts";
+import { presenceOf, SESSION_TTL_MS, type SessionPresence } from "../../../lib/shared/session/roster.ts";
+import type { WaitingMail, WaitingPage, WaitingRecipient } from "../../../lib/shared/session/ledger.ts";
+import { answered } from "../../../lib/shared/session/ledger.ts";
 import { type ActivityFeed, activityOf } from "./activity.ts";
-import { type Card, laneSince, signatureOf } from "../../../lib/board/card.ts";
-import { priorityOf, type Priority } from "../../../lib/board/mark.ts";
-import type { Skip } from "../../../lib/board/mark.ts";
-import { LANES, type Lane, laneIndex, OWNERLESS_LANES, pulled, terminal } from "../../../lib/board/lane.ts";
+import { type Card, laneSince, signatureOf } from "../../../lib/shared/board/card.ts";
+import { priorityOf, type Priority } from "../../../lib/shared/board/mark.ts";
+import type { Skip } from "../../../lib/shared/board/mark.ts";
+import { LANES, type Lane, laneIndex, OWNERLESS_LANES, pulled, terminal } from "../../../lib/shared/board/lane.ts";
 import { LANE_WORDS, type LaneRole } from "./tone.ts";
 import { limitOf } from "./limits.ts";
-import { DEFAULT_AUTHORITY, DEFAULT_WIP, type BoardAuthority, type WipLimits } from "../../../lib/board/settings.ts";
+import {
+	DEFAULT_AUTHORITY,
+	DEFAULT_WIP,
+	type BoardAuthority,
+	type WipLimits,
+} from "../../../lib/shared/board/settings.ts";
 import { blockersOf, dependentIndexOf, indexOf, lanesText, openDependentsIn, readiedBy } from "./links.ts";
 import type { DependentIndex } from "./links.ts";
 import { noRecordOf, withLiveOwner } from "./round-text.ts";
@@ -38,7 +43,7 @@ import {
 	type TeammateRow,
 	teammatesOf,
 	type ViewTeammate,
-} from "../../../lib/team/tab.ts";
+} from "../../../lib/shared/team/tab.ts";
 
 export type { TeammateRow, ViewTeammate };
 
@@ -102,10 +107,7 @@ export interface ViewWaiting extends Omit<WaitingPage["messages"][number], "to">
 	owed: MailDebt;
 }
 
-/**
- * What a message owes the reader — or `read`, the absence of a debt. `nobody` is its own: mail every
- * reader has left is a clearing job, not a question.
- */
+/** What a message owes the reader — or `read`, the absence of a debt; `nobody` is mail everyone has left. */
 export type MailDebt = "answer" | "start" | "nobody" | "read";
 
 /** The most debts one page draws: the bus has no cap, so this surface spends one and says what it left out. */

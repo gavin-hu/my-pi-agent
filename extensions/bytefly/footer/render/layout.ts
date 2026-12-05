@@ -10,7 +10,7 @@
 
 import type { Theme } from "@earendil-works/pi-coding-agent";
 import { truncateToWidth, visibleWidth } from "@earendil-works/pi-tui";
-import { paint } from "../../../../lib/tui/tokens.ts";
+import { paint } from "../../../../lib/surface/tui/tokens.ts";
 import { CONFIG } from "../config.ts";
 import type { LineSpec, Segment } from "../types.ts";
 

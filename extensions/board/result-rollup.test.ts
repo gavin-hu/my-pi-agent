@@ -16,7 +16,7 @@ import {
 	resultCard as card,
 	resultRollup as rollup,
 } from "../../test/helpers/fixtures/board.ts";
-import type { Card } from "../../lib/board/card.ts";
+import type { Card } from "../../lib/shared/board/card.ts";
 import type { RoundSummary } from "./domain/round.ts";
 import { collapsedLine, resultInput } from "./render.ts";
 

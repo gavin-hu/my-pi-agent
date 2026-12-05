@@ -12,18 +12,18 @@
 import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { Card } from "../../../lib/board/card.ts";
+import type { Card } from "../../../lib/shared/board/card.ts";
 import { planForContract } from "../../../extensions/board/domain/artifact.ts";
 import { provedPlan } from "../../../extensions/board/domain/proof.ts";
 import { boardConfig, type BoardConfig } from "../../../extensions/board/domain/config.ts";
-import { DEFAULT_WIP, MAX_WIP } from "../../../lib/board/settings.ts";
-import { personActor } from "../../../lib/board/sign.ts";
+import { DEFAULT_WIP, MAX_WIP } from "../../../lib/shared/board/settings.ts";
+import { personActor } from "../../../lib/shared/board/sign.ts";
 import type { CardOp } from "../../../extensions/board/domain/answer.ts";
-import type { Actor } from "../../../lib/board/contract.ts";
-import type { RosterSession } from "../../../lib/session/roster.ts";
-import type { WaitingMail } from "../../../lib/session/ledger.ts";
+import type { Actor } from "../../../lib/shared/board/contract.ts";
+import type { RosterSession } from "../../../lib/shared/session/roster.ts";
+import type { WaitingMail } from "../../../lib/shared/session/ledger.ts";
 import { type BoardStore, createStore } from "../../../extensions/board/domain/door.ts";
-import { resolvePlanArg } from "../../../lib/plans/paths.ts";
+import { resolvePlanArg } from "../../../lib/shared/plans/paths.ts";
 import { fixturePlanDir, fixturePlanPath } from "./board.ts";
 
 /** The two sessions the fixture's cards belong to, each with the id its record and its mail share. */

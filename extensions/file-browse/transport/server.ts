@@ -20,7 +20,7 @@ import {
 	type MountSource,
 	type ServeResponse,
 	textResponse,
-} from "../../../lib/http/index.ts";
+} from "../../../lib/surface/http/index.ts";
 import { IDLE_STOP_MS, type ServeConfig } from "../config/config.ts";
 import { createFileIndex } from "../files/files.ts";
 import type { GitDiffProvider, GitStatusProvider } from "../git/git.ts";

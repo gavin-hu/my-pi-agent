@@ -11,7 +11,7 @@
 import { join, win32 } from "node:path";
 import { describe, expect, test } from "bun:test";
 import { allowsAt } from "./helpers/comments.ts";
-import { GLYPH_SEQUENCES, GLYPH_SPECS, GLYPHS } from "../lib/tui/glyphs.ts";
+import { GLYPH_SEQUENCES, GLYPH_SPECS, GLYPHS } from "../lib/surface/tui/glyphs.ts";
 import {
 	extensionsDir,
 	libDir,
@@ -125,7 +125,7 @@ const BANS: Ban[] = [
  * with the renderer and boundary scans, but they are still read as code.
  */
 /**
- * A vocabulary glyph typed by hand where an import belongs. `lib/tui/glyphs.ts`
+ * A vocabulary glyph typed by hand where an import belongs. `lib/surface/tui/glyphs.ts`
  * says keep each literal there and import it, and twenty sites had re-typed one,
  * so the rule was prose until this case existed.
  *
@@ -145,7 +145,7 @@ const COMMENT_LINE = /^\s*(?:\/\/|\/\*|\*)/;
 const GLYPH_BAN: Ban = {
 	name: "glyph",
 	matches: (line) => !COMMENT_LINE.test(line) && GLYPH_CHARS.some((char) => line.includes(char)),
-	reason: "import it from lib/tui/glyphs.ts",
+	reason: "import it from lib/surface/tui/glyphs.ts",
 };
 
 /**
@@ -154,8 +154,8 @@ const GLYPH_BAN: Ban = {
  * no vocabulary, so the ban does not reach it.
  */
 const WEB_SURFACE: readonly string[] = [
-	"lib/web/",
-	"lib/page/",
+	"lib/surface/web/",
+	"lib/surface/page/",
 	"extensions/board/view/",
 	"extensions/code-review/view/",
 	"extensions/file-browse/view/html",
@@ -165,9 +165,10 @@ const WEB_SURFACE: readonly string[] = [
 
 /** One file's bans: the glyph case skips its own owner and the browser surfaces. */
 function bansFor(file: string): Ban[] {
-	// A path is data: a literal `lib/web/` prefix must meet a posix spelling on every host.
+	// A path is data: a literal `lib/surface/web/` prefix must meet a posix spelling on every host.
 	const relative = posixPath(file.slice(repo.length + 1));
-	const ownsLiterals = relative === "lib/tui/glyphs.ts" || WEB_SURFACE.some((prefix) => relative.startsWith(prefix));
+	const ownsLiterals =
+		relative === "lib/surface/tui/glyphs.ts" || WEB_SURFACE.some((prefix) => relative.startsWith(prefix));
 	return ownsLiterals ? SOURCE_BANS.filter((ban) => ban !== GLYPH_BAN) : SOURCE_BANS;
 }
 
@@ -259,12 +260,12 @@ describe("source conventions", () => {
 		// The two exceptions stated by path rather than by hope: the owner spells every
 		// literal, and a browser mark spends no column. A terminal surface keeps the case,
 		// so the exclusion cannot widen into the sweep it replaced.
-		expect(bansFor(join(libDir, "tui", "glyphs.ts"))).not.toContain(GLYPH_BAN);
+		expect(bansFor(join(libDir, "surface/tui", "glyphs.ts"))).not.toContain(GLYPH_BAN);
 		expect(bansFor(join(extensionsDir, "board", "view", "face.ts"))).not.toContain(GLYPH_BAN);
 		expect(bansFor(join(extensionsDir, "plan", "web", "web-page.ts"))).not.toContain(GLYPH_BAN);
 		expect(bansFor(join(extensionsDir, "question", "view", "question-screen.ts"))).toContain(GLYPH_BAN);
 		expect(bansFor(join(extensionsDir, "file-browse", "view", "html.ts"))).not.toContain(GLYPH_BAN);
-		expect(bansFor(join(libDir, "workflow", "reason.ts"))).toContain(GLYPH_BAN);
+		expect(bansFor(join(libDir, "shared", "workflow", "reason.ts"))).toContain(GLYPH_BAN);
 	});
 
 	test("source avoids the banned patterns", () => {

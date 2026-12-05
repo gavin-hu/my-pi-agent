@@ -2,19 +2,19 @@
  * Parameter schema for the `todo` tool.
  *
  * The schema is the host-facing shape; the semantic validation and the branch
- * replay live together in `lib/todo/`, so the tool, `plan`, and `goal` read the same
+ * replay live together in `lib/shared/todo/`, so the tool, `plan`, and `goal` read the same
  * rules. Invalid input is refused by `readList` before any state changes.
  */
 
 import { Type, type Static } from "typebox";
-import { StringEnum } from "../../lib/host/tool-schema.ts";
-import { MAX_CONTENT, MAX_PLAN_PATH, MAX_TODOS, TODO_STATUSES } from "../../lib/todo/item.ts";
+import { StringEnum } from "../../lib/kernel/host/tool-schema.ts";
+import { MAX_CONTENT, MAX_PLAN_PATH, MAX_TODOS, TODO_STATUSES } from "../../lib/shared/todo/item.ts";
 
 /**
  * One item in the tool's input and output schemas.
  *
  * The input schema (`TodoParams`) enforces `maxItems` and the status enum
- * before `execute` runs; `readList` in `lib/todo/read.ts` re-enforces
+ * before `execute` runs; `readList` in `lib/shared/todo/read.ts` re-enforces
  * both and owns the semantic rules the schema cannot express.
  */
 export const TodoItem = Type.Object({

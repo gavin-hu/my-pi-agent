@@ -7,7 +7,11 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import { PENDING_COLLECT_CHANNEL, PENDING_NUDGE_CHANNEL, type PendingCollectEvent } from "../../lib/host/events.ts";
+import {
+	PENDING_COLLECT_CHANNEL,
+	PENDING_NUDGE_CHANNEL,
+	type PendingCollectEvent,
+} from "../../lib/kernel/host/events.ts";
 import { createFakePi, emit } from "../../test/helpers/fakes.ts";
 import pending from "./index.ts";
 import { pendingBurst } from "../../test/helpers/pending.ts";

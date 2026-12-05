@@ -14,7 +14,7 @@
 
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import type { Page } from "playwright-core";
-import type { DiffLine } from "../../../lib/diff/parse.ts";
+import type { DiffLine } from "../../../lib/surface/diff/parse.ts";
 import { launchBrowser, type TestBrowser } from "../../../test/helpers/browser.ts";
 import { waitFor } from "../../../test/helpers/process.ts";
 import {

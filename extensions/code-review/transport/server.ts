@@ -14,9 +14,9 @@
  * page that lives for an opening would read the tree it opened on after a worktree switch.
  */
 
-import type { MountOutcome, MountSpec } from "../../../lib/http/index.ts";
-import { type ArmTimer, defaultTimer } from "../../../lib/core/timer.ts";
-import { createStreams } from "../../../lib/stream/server.ts";
+import type { MountOutcome, MountSpec } from "../../../lib/surface/http/index.ts";
+import { type ArmTimer, defaultTimer } from "../../../lib/kernel/core/timer.ts";
+import { createStreams } from "../../../lib/surface/stream/server.ts";
 import type { SnapshotOutcome } from "../git/diff.ts";
 import { REVIEW_BASE } from "../links.ts";
 import type { ReviewCurrent } from "../review/current.ts";

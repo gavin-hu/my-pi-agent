@@ -8,7 +8,7 @@
  * intent, and the one row the keyboard is on.
  */
 
-import { SIDEBAR_COLLAPSE_MAX } from "../../../lib/web/shell.ts";
+import { SIDEBAR_COLLAPSE_MAX } from "../../../lib/surface/web/shell.ts";
 
 export const TREE_CLIENT_JS = `	var tree = document.querySelector("nav.bf-tree");
 	var filter = document.getElementById("filter");

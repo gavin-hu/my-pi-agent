@@ -15,14 +15,14 @@
  */
 
 import type { Theme } from "@earendil-works/pi-coding-agent";
-import { messageOf } from "../../../lib/core/errors.ts";
-import { sanitizeLine } from "../../../lib/core/text.ts";
+import { messageOf } from "../../../lib/kernel/core/errors.ts";
+import { sanitizeLine } from "../../../lib/kernel/core/text.ts";
 import { ageText, messageMeta, messagePaths } from "../format.ts";
-import type { ScreenHint, ViewportRowsSource } from "../../../lib/tui/frame.ts";
-import { type DetailContents, DockListScreen } from "../../../lib/tui/dock-screen.ts";
-import { BODY_INDENT } from "../../../lib/tui/fit.ts";
-import { GLYPHS, SEPARATORS } from "../../../lib/tui/glyphs.ts";
-import { keyValueRow, listRow } from "../../../lib/tui/rows.ts";
+import type { ScreenHint, ViewportRowsSource } from "../../../lib/surface/tui/frame.ts";
+import { type DetailContents, DockListScreen } from "../../../lib/surface/tui/dock-screen.ts";
+import { BODY_INDENT } from "../../../lib/surface/tui/fit.ts";
+import { GLYPHS, SEPARATORS } from "../../../lib/surface/tui/glyphs.ts";
+import { keyValueRow, listRow } from "../../../lib/surface/tui/rows.ts";
 import {
 	type SessionRow,
 	claimRowLine,
@@ -37,7 +37,7 @@ import {
 } from "../rows.ts";
 import type { BoardSnapshot, BusMessage, DiscardResult } from "../types.ts";
 import { unheldMessages } from "./store.ts";
-import { verbHints } from "../../../lib/tui/verbs.ts";
+import { verbHints } from "../../../lib/surface/tui/verbs.ts";
 import { answerRow, BOARD_VERBS, type BoardRow, type VerbContext } from "./verbs.ts";
 
 /** The word the frame is titled with. One screen, one name: the sections say where you are. */

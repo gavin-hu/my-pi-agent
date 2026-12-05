@@ -1,16 +1,16 @@
 /**
- * The notice text `lib/workflow/notice.ts` composes for a hand: an offer, and the peer a name reaches.
+ * The notice text `lib/shared/workflow/notice.ts` composes for a hand: an offer, and the peer a name reaches.
  *
- * No `notice.ts` lives beside this file — the module is `lib/workflow/`'s, shared by `board` and
+ * No `notice.ts` lives beside this file — the module is `lib/shared/workflow/`'s, shared by `board` and
  * `team` — and the ask's own sentence is `ask.test.ts`'s, because the verb that mints it owns it.
  * An offer names a peer and holds it to nothing, so the cases pin the two halves a reader must not
  * confuse: the card is nobody's, and claiming it is the next step whoever the message was sent to.
  */
 
 import { describe, expect, test } from "bun:test";
-import type { Card } from "../../../lib/board/card.ts";
+import type { Card } from "../../../lib/shared/board/card.ts";
 import { boardCard as cardFixture } from "../../../test/helpers/fixtures/board.ts";
-import { MAX_MESSAGE_TEXT } from "../../../lib/session/mail.ts";
+import { MAX_MESSAGE_TEXT } from "../../../lib/shared/session/mail.ts";
 import { actorFor, noticeText, offerText } from "../domain/notice.ts";
 
 /** A card in the pool, which is what an offer describes. */

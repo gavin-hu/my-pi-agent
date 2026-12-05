@@ -27,9 +27,9 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import { MAX_WAITING } from "../lib/board/lane.ts";
-import { MAX_DEPENDS, MAX_NOTE, MAX_PATH, MAX_PATHS, MAX_PLAN, MAX_TITLE } from "../lib/board/card.ts";
-import { MAX_CONTRACT } from "../lib/board/contract.ts";
+import { MAX_WAITING } from "../lib/shared/board/lane.ts";
+import { MAX_DEPENDS, MAX_NOTE, MAX_PATH, MAX_PATHS, MAX_PLAN, MAX_TITLE } from "../lib/shared/board/card.ts";
+import { MAX_CONTRACT } from "../lib/shared/board/contract.ts";
 import { HEADER_MAX_WIDTH } from "../extensions/question/schema.ts";
 import { MESSAGE_FIELDS } from "../extensions/wechat/tools.ts";
 import { MAX_ENTRY_CHARS } from "../extensions/memory/schema.ts";
@@ -37,11 +37,11 @@ import { MAX_KEY_CHARS } from "../extensions/memory/record.ts";
 import { MAX_LABEL as JOB_LABEL, MAX_COMMAND, MAX_STDIN } from "../extensions/job/schema.ts";
 import { MAX_WAIT_MS } from "../extensions/job/waiters.ts";
 import { MAX_LABEL as WATCH_LABEL, MAX_EXCLUDE, MAX_PATTERN, MAX_SOURCE } from "../extensions/job/watch/schema.ts";
-import { MAX_LABEL } from "../lib/session/who.ts";
+import { MAX_LABEL } from "../lib/shared/session/who.ts";
 import { MAX_PATHS as MAX_SESSION_PATHS, MIN_PATHS } from "../extensions/session-bus/protocol.ts";
-import { MAX_CONTENT, MAX_PLAN_PATH } from "../lib/todo/item.ts";
+import { MAX_CONTENT, MAX_PLAN_PATH } from "../lib/shared/todo/item.ts";
 import { MAX_OBJECTIVE } from "../extensions/goal/schema.ts";
-import { MAX_MESSAGE_TEXT } from "../lib/session/mail.ts";
+import { MAX_MESSAGE_TEXT } from "../lib/shared/session/mail.ts";
 import { MAX_BODY_CHARS } from "../extensions/web-access/fetch/config.ts";
 import { MAX_HEADERS, MAX_HEADER_VALUE, MAX_URL_LENGTH } from "../extensions/web-access/fetch/schema.ts";
 import { registeredTools, type SchemaNode } from "./helpers/registered.ts";

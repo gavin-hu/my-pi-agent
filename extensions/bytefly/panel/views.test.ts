@@ -8,7 +8,7 @@
 import { describe, expect, test } from "bun:test";
 import { join } from "node:path";
 import { visibleWidth } from "@earendil-works/pi-tui";
-import { GLYPHS } from "../../../lib/tui/glyphs.ts";
+import { GLYPHS } from "../../../lib/surface/tui/glyphs.ts";
 import { coloringTheme, fakeTheme } from "../../../test/helpers/fakes.ts";
 import { enabledItem, findRow, pendingWrite, skillIndex, textModel } from "../../../test/helpers/fixtures/panel.ts";
 import type { PendingWrite } from "../picker/pending.ts";

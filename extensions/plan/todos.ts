@@ -3,14 +3,14 @@
  *
  * `todo` is whole-list replacement, so seeding an approved plan straight over
  * the list would discard whatever the user was already tracking. This module
- * merges the plan's steps into the list `lib/todo/replay.ts` replays from the
+ * merges the plan's steps into the list `lib/shared/todo/replay.ts` replays from the
  * session branch: existing items keep their place and status, a step whose text
  * is already present is skipped, and the tool's item cap is respected without
  * dropping anything the user had. Progress after approval is the todo list's alone: the
  * plan file is never written for it, so nothing here mirrors a file's tick into a row.
  */
 
-import { MAX_TODOS, type PlanStepRef, type TodoItem } from "../../lib/todo/item.ts";
+import { MAX_TODOS, type PlanStepRef, type TodoItem } from "../../lib/shared/todo/item.ts";
 import { normalizeStepText, type PlanStep } from "./doc/projections.ts";
 
 /**

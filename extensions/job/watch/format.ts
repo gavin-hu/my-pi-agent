@@ -11,11 +11,11 @@
  */
 
 import type { Theme } from "@earendil-works/pi-coding-agent";
-import { boundedTail, sanitizeLine } from "../../../lib/core/text.ts";
-import { clip, label } from "../../../lib/tui/fit.ts";
-import { GLYPHS, SEPARATORS } from "../../../lib/tui/glyphs.ts";
-import { byRunningFirst, statusRow, type StatusRow } from "../../../lib/tui/rows.ts";
-import { paint, type TuiRole } from "../../../lib/tui/tokens.ts";
+import { boundedTail, sanitizeLine } from "../../../lib/kernel/core/text.ts";
+import { clip, label } from "../../../lib/surface/tui/fit.ts";
+import { GLYPHS, SEPARATORS } from "../../../lib/surface/tui/glyphs.ts";
+import { byRunningFirst, statusRow, type StatusRow } from "../../../lib/surface/tui/rows.ts";
+import { paint, type TuiRole } from "../../../lib/surface/tui/tokens.ts";
 import type { PendingMatch, WatchRecord, WatchStatus } from "./types.ts";
 
 /** A pattern read out of what a caller wrote: the expression, and what it said about case. */

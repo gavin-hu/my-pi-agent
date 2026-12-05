@@ -7,7 +7,7 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import { GLYPHS } from "../../../lib/tui/glyphs.ts";
+import { GLYPHS } from "../../../lib/surface/tui/glyphs.ts";
 import { coloringTheme } from "../../../test/helpers/fakes.ts";
 import { buildPanel, enabledItem, selectedLine } from "../../../test/helpers/fixtures/panel.ts";
 import { fakeSettingsSurface } from "../../../test/helpers/fixtures/settings.ts";

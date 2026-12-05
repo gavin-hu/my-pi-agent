@@ -6,16 +6,16 @@
  * history. The one they exist for is a neighbour's landing: a card's `paths` are a hint and may
  * name a directory, and a card that landed inside it between the review and the merge is not
  * evidence about this one. That is why the false positive is staged here, through `proof.ts` and
- * `lib/git/read.ts`, rather than as a fabricated chain in the pure rule's suite.
+ * `lib/shared/git/read.ts`, rather than as a fabricated chain in the pure rule's suite.
  */
 
 import { afterAll, describe, expect, test } from "bun:test";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
-import type { Card } from "../../lib/board/card.ts";
+import type { Card } from "../../lib/shared/board/card.ts";
 import { landingFor, landingGate, landedWithoutMerge } from "./domain/landing.ts";
-import { resolvedByMerge } from "../../lib/git/read.ts";
-import { createExecRunner } from "../../lib/git/runner.ts";
+import { resolvedByMerge } from "../../lib/shared/git/read.ts";
+import { createExecRunner } from "../../lib/shared/git/runner.ts";
 import { createFakePi } from "../../test/helpers/fakes.ts";
 import { LEAD, NOW, written } from "../../test/helpers/fixtures/board-rules.ts";
 import { execP, makeRepo, makeTempTracker } from "../../test/helpers/git.ts";

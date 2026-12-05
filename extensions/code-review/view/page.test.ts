@@ -15,7 +15,7 @@ function snapshot(overrides: Partial<ReviewSnapshot> = {}): ReviewSnapshot {
 		label: "origin/main...HEAD",
 		files: [
 			{
-				rel: "lib/http/mount.ts",
+				rel: "lib/surface/http/mount.ts",
 				status: "M",
 				add: 1,
 				del: 1,
@@ -55,7 +55,7 @@ function review(overrides: Partial<Review> = {}): Review {
 		comments: [
 			{
 				id: "c1",
-				rel: "lib/http/mount.ts",
+				rel: "lib/surface/http/mount.ts",
 				line: 2,
 				side: "new",
 				body: "name the ceiling <too>",
@@ -83,7 +83,7 @@ const input = (over: { review?: Review; snapshot?: ReviewSnapshot } = {}) => ({
 describe("the review page", () => {
 	test("draws every changed file under its own path, with the diff's rows", () => {
 		const html = renderReviewPage(input());
-		expect(html).toContain('data-path="lib/http/mount.ts"');
+		expect(html).toContain('data-path="lib/surface/http/mount.ts"');
 		expect(html).toContain('data-path="docs/serve.md"');
 		expect(html).toContain('class="rv-rail" href="#rv-file-0"');
 		expect(html).toContain("bf-diff-line--del");
@@ -111,7 +111,7 @@ describe("the review page", () => {
 
 	test("names each file's state: a comment owed is commented, a mark is reviewed", () => {
 		const html = renderReviewPage(input({ review: review() }));
-		expect(html).toContain('data-path="lib/http/mount.ts" data-state="commented"');
+		expect(html).toContain('data-path="lib/surface/http/mount.ts" data-state="commented"');
 		expect(html).toContain('data-path="docs/serve.md" data-state="reviewed"');
 		expect(html).toContain('data-reviewed="docs/serve.md" aria-label="Mark docs/serve.md reviewed" checked');
 		expect(html).toContain("1 draft");
@@ -130,7 +130,7 @@ describe("the review page", () => {
 						...review().comments,
 						{
 							id: "c2",
-							rel: "lib/http/mount.ts",
+							rel: "lib/surface/http/mount.ts",
 							line: 2,
 							side: "new",
 							body: "and the floor",
@@ -278,10 +278,10 @@ describe("the review page", () => {
 		const html = renderReviewPage(input());
 		// The title carries what the row's own line no longer spends a line on: the whole path, then
 		// the state. It is also the hover a reader gets for a name the rail had to shorten.
-		expect(html).toContain('title="lib/http/mount.ts — no comment"');
-		expect(html).toContain('<span class="rv-rail__dir" dir="rtl"><bdi>lib/http</bdi></span>');
+		expect(html).toContain('title="lib/surface/http/mount.ts — no comment"');
+		expect(html).toContain('<span class="rv-rail__dir" dir="rtl"><bdi>lib/surface/http</bdi></span>');
 		expect(html).toContain('id="rv-file-count" aria-live="polite"');
-		expect(html).toContain('aria-label="Mark lib/http/mount.ts reviewed"');
+		expect(html).toContain('aria-label="Mark lib/surface/http/mount.ts reviewed"');
 		expect(html).toContain('id="rv-rail-empty" hidden');
 		expect(html).toContain('id="rv-filter-note" hidden');
 	});
@@ -298,20 +298,20 @@ describe("the review page", () => {
 		// Each row's title is the whole path and the state a screen reader would otherwise miss: the
 		// count here, and the state where the count leaves it unsaid (the fixture marks serve.md
 		// reviewed, which is the row that used to spend a line saying so).
-		expect(html).toContain('title="lib/http/mount.ts — 1 comment"');
+		expect(html).toContain('title="lib/surface/http/mount.ts — 1 comment"');
 		expect(html).toContain('title="docs/serve.md — marked reviewed"');
 	});
 
 	test("draws one file when the address names it, with one rail row and the way back", () => {
-		const html = renderReviewPage({ ...input(), file: "lib/http/mount.ts" });
+		const html = renderReviewPage({ ...input(), file: "lib/surface/http/mount.ts" });
 		expect(html.match(/class="rv-file"/g)).toHaveLength(1);
 		expect(html.match(/class="rv-rail"/g)).toHaveLength(1);
-		expect(html).toContain('data-path="lib/http/mount.ts"');
+		expect(html).toContain('data-path="lib/surface/http/mount.ts"');
 		expect(html).not.toContain("docs/serve.md");
 		// The way back is the comparison alone: the file is what is being left behind.
 		expect(html).toContain('id="rv-all-files"');
 		expect(html).toContain('href="/review/new?scope=branch"');
-		expect(html).not.toContain("file=lib/http/mount.ts");
+		expect(html).not.toContain("file=lib/surface/http/mount.ts");
 		// The count still names the scope, not the one file drawn from it.
 		expect(html).toContain("1 of 2 files");
 	});
@@ -344,11 +344,13 @@ describe("the review page", () => {
 		// the comparison, so the encoding belongs to `fileHref` and not to the caller.
 		const url = new URL(href, "http://127.0.0.1");
 		expect(url.pathname).toBe("/review/file");
-		expect(url.searchParams.get("path")).toBe("lib/http/mount.ts");
+		expect(url.searchParams.get("path")).toBe("lib/surface/http/mount.ts");
 		expect(url.searchParams.get("scope")).toBe("branch");
 		// The page's own token rides along, so the view it opens can hold the page's stream.
 		expect(url.searchParams.get("token")).toBe("tok-123");
-		expect(href).toBe(fileHref("lib/http/mount.ts", comparisonOf("branch", "origin/main"), "branch", "tok-123"));
+		expect(href).toBe(
+			fileHref("lib/surface/http/mount.ts", comparisonOf("branch", "origin/main"), "branch", "tok-123"),
+		);
 		expect(html).not.toContain('href="/files');
 		expect(html).not.toContain(" download");
 	});
@@ -357,7 +359,7 @@ describe("the review page", () => {
 		// The Limits sentence has to be a fact: a draft on a hidden file is hidden from the
 		// page and still the reader's, so the island and the send button keep it.
 		const both = reviewData({ ...input({ review: review() }), file: "docs/serve.md" });
-		expect(both.comments.map((comment) => comment.rel)).toEqual(["lib/http/mount.ts"]);
+		expect(both.comments.map((comment) => comment.rel)).toEqual(["lib/surface/http/mount.ts"]);
 		const html = renderReviewPage({ ...input({ review: review() }), file: "docs/serve.md" });
 		expect(html.match(/class="rv-file"/g)).toHaveLength(1);
 		// The one section is the file asked for; the draft on the other file is still the

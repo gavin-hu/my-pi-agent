@@ -12,7 +12,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { basename, join } from "node:path";
 import { callTool } from "../../../test/helpers/tools.ts";
 import { planCtx } from "../../../test/helpers/fixtures/plan.ts";
-import { shortenPath } from "../../../lib/core/text.ts";
+import { shortenPath } from "../../../lib/kernel/core/text.ts";
 import { readPlanDocument, MAX_STEPS } from "../doc/projections.ts";
 import { composeSchemaTwo } from "../plan-compose.ts";
 import {

@@ -16,7 +16,7 @@ import {
 	claimsWrite,
 	CLAIMS_OTHER as OTHER_LABEL,
 } from "../../../test/helpers/claims.ts";
-import type { Card } from "../../../lib/board/card.ts";
+import type { Card } from "../../../lib/shared/board/card.ts";
 import { holdPaths, reclaimHeld } from "./claims.ts";
 
 describe("the lane crossing", () => {

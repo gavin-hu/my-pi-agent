@@ -19,7 +19,7 @@ import {
 import type { ReviewScope } from "../../extensions/code-review/scope.ts";
 import { comparisonOf } from "./review-scope.ts";
 import { createReviewHandler } from "../../extensions/code-review/transport/router.ts";
-import type { LoopbackHandler, LoopbackReply, LoopbackRequest, ServeResponse } from "../../lib/http/index.ts";
+import type { LoopbackHandler, LoopbackReply, LoopbackRequest, ServeResponse } from "../../lib/surface/http/index.ts";
 
 /** The loopback headers every case sends, unless it is testing the envelope. */
 const LOCAL = { host: "127.0.0.1:4781" };

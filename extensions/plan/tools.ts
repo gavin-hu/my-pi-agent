@@ -23,10 +23,17 @@
 
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { Type } from "typebox";
-import { StringEnum } from "../../lib/host/tool-schema.ts";
+import { StringEnum } from "../../lib/kernel/host/tool-schema.ts";
 import { Text } from "@earendil-works/pi-tui";
-import { reuseText, toolDetails, detailsOrLine, messageText, callLine, reuseLines } from "../../lib/tui/tool.ts";
-import { paint } from "../../lib/tui/tokens.ts";
+import {
+	reuseText,
+	toolDetails,
+	detailsOrLine,
+	messageText,
+	callLine,
+	reuseLines,
+} from "../../lib/surface/tui/tool.ts";
+import { paint } from "../../lib/surface/tui/tokens.ts";
 import { MAX_STEPS } from "./doc/projections.ts";
 import { contractSentence, REQUIRED_SECTIONS } from "./doc/contract.ts";
 import { planRefusal } from "./tools/refusal.ts";
@@ -155,7 +162,7 @@ export function registerTools(
 			// Before any executor and after the verb is known: a field this verb never reads would
 			// otherwise be dropped in silence. Loaded here so registration pays nothing for a sentence
 			// only a refused call needs.
-			const { strayField } = await import("../../lib/host/stray-fields.ts");
+			const { strayField } = await import("../../lib/kernel/host/stray-fields.ts");
 			const stray = strayField(action, params, PLAN_FIELDS);
 			if (stray !== undefined) return planRefusal(action, stray);
 			switch (action) {

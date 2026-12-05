@@ -9,7 +9,7 @@
 
 import { describe, expect, test } from "bun:test";
 import { resolve } from "node:path";
-import { GLYPHS } from "../../lib/tui/glyphs.ts";
+import { GLYPHS } from "../../lib/surface/tui/glyphs.ts";
 import { planCtx, planRuntimeSetup, stateEntry, writeEntry } from "../../test/helpers/fixtures/plan.ts";
 import { toolResultEntry } from "../../test/helpers/entries.ts";
 import { PLAN_TOOL } from "./runtime.ts";

@@ -12,11 +12,11 @@ import { EventEmitter } from "node:events";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { createChildSupervisor } from "../../../lib/host/child.ts";
+import { createChildSupervisor } from "../../../lib/kernel/host/child.ts";
 import { verifyCard } from "../../../test/helpers/fixtures/board.ts";
-import type { SpawnedProcess, SpawnFn } from "../../../lib/host/spawn.ts";
-import type { Card } from "../../../lib/board/card.ts";
-import type { Verification } from "../../../lib/board/contract.ts";
+import type { SpawnedProcess, SpawnFn } from "../../../lib/kernel/host/spawn.ts";
+import type { Card } from "../../../lib/shared/board/card.ts";
+import type { Verification } from "../../../lib/shared/board/contract.ts";
 import {
 	defaultVerifyRun,
 	MAX_VERIFY_OUTPUT,

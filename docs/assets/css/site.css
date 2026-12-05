@@ -2,7 +2,7 @@
  * The documentation theme.
  *
  * One set of role tokens, two palettes: the values are the browser kit's, from
- * `lib/web/tokens.ts`, so the site and the served pages read as one product — the same
+ * `lib/surface/web/tokens.ts`, so the site and the served pages read as one product — the same
  * slate canvas and indigo accent. A token the kit does not carry is a mix of two that it
  * does, never a hand-picked colour. `test/theme.test.ts` holds both, so this file cannot
  * drift onto a palette of its own. Components reference a role, never a value.

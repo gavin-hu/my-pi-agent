@@ -2,7 +2,7 @@
  * The browser review client, served as `/client.js`.
  *
  * Served as one script with no build step, assembled from typed source: the element builder,
- * typing test, status paint, and JSON POST come from `lib/page/client/`, and every
+ * typing test, status paint, and JSON POST come from `lib/surface/page/client/`, and every
  * rule the page has lives in its own `web-*.ts` module, interpolated below — the outline,
  * the blocks and their navigation, the composer, the draft guard, the frame, the settlement,
  * the keymap, and the Markdown, chrome, comments, and collaboration halves.
@@ -21,10 +21,10 @@
  * saved back to the server.
  */
 
-import { INLINE_MARKDOWN_JS } from "../../../lib/markdown/inline.ts";
-import { bundle, type Fragment } from "../../../lib/page/bundle.ts";
-import { CLIENT_RUNTIME_JS, RUNTIME_PROVIDES } from "../../../lib/page/client-script.ts";
-import { CLIENT_BASE_JS } from "../../../lib/page/client/base.ts";
+import { INLINE_MARKDOWN_JS } from "../../../lib/shared/markdown/inline.ts";
+import { bundle, type Fragment } from "../../../lib/surface/page/bundle.ts";
+import { CLIENT_RUNTIME_JS, RUNTIME_PROVIDES } from "../../../lib/surface/page/client-script.ts";
+import { CLIENT_BASE_JS } from "../../../lib/surface/page/client/base.ts";
 import { WEB_STATE_JS } from "./web-state.ts";
 import { WEB_BOOT_JS } from "./web-boot.ts";
 import { WEB_CHROME_JS } from "./web-chrome.ts";

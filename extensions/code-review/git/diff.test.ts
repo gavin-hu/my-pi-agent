@@ -11,7 +11,7 @@ import { afterAll, describe, expect, test } from "bun:test";
 import { mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { RunGit } from "../../../lib/git/index.ts";
+import type { RunGit } from "../../../lib/shared/git/index.ts";
 import { execP, makeRepo, makeRepoWithRemote, makeTempTracker, runGit } from "../../../test/helpers/git.ts";
 import { comparisonOf } from "../../../test/helpers/review-scope.ts";
 import { MAX_BASE_LENGTH } from "../scope.ts";

@@ -8,7 +8,7 @@
  * already rules.
  */
 
-import { collapsedShell } from "../../../lib/web/shell.ts";
+import { collapsedShell } from "../../../lib/surface/web/shell.ts";
 
 /**
  * The breakpoint the rail folds at, in px.
@@ -20,7 +20,7 @@ export const REVIEW_NARROW_PX = 900;
 
 export const REVIEW_CSS = `
 /* The sidebar is the kit's: a <details> that folds into a band at this page's own width, and a
-   panel that scrolls on its own box rather than as a flex child of it (lib/web/README.md). */
+   panel that scrolls on its own box rather than as a flex child of it (lib/surface/web/README.md). */
 .rv-sidebar{position:relative;overflow:hidden}
 .rv-side{position:absolute;inset:0;display:flex;flex-direction:column;overflow:hidden}
 /* The panel's head: the search, the view switch, and the line saying what the switch hides.

@@ -18,12 +18,12 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { Page } from "playwright-core";
 import { makeClock } from "../../../test/helpers/clock.ts";
-import type { Actor } from "../../../lib/board/contract.ts";
+import type { Actor } from "../../../lib/shared/board/contract.ts";
 import { createStore } from "../domain/door.ts";
 import { advance } from "../../../test/helpers/board-flow.ts";
 import { type Doc, type ElementLike, focusedClass, hidden } from "../../../test/helpers/board-dom.ts";
 import { CORE, LEAD, seedWorkingBoard, seatFor } from "../../../test/helpers/board-fixture.ts";
-import type { RosterSession } from "../../../lib/session/roster.ts";
+import type { RosterSession } from "../../../lib/shared/session/roster.ts";
 import {
 	BOARD_CHROME as CHROME,
 	BOARD_PAINT_MS as PAINT_MS,

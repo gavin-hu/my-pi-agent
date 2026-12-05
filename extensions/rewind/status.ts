@@ -8,8 +8,8 @@
  */
 
 import type { ExtensionContext } from "@earendil-works/pi-coding-agent";
-import { GLYPHS, STATUS_KEYS } from "../../lib/tui/glyphs.ts";
-import { paint } from "../../lib/tui/tokens.ts";
+import { GLYPHS, STATUS_KEYS } from "../../lib/surface/tui/glyphs.ts";
+import { paint } from "../../lib/surface/tui/tokens.ts";
 import type { RewindConfig } from "./config/config.ts";
 import { userMessagesFromBranch } from "./state/timeline.ts";
 

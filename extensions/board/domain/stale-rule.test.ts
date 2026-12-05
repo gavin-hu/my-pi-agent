@@ -6,7 +6,7 @@
  * refusal must reach the reader whatever the process holds — so the guard runs behind `applyOp`,
  * never ahead of it. The seam is `createStore`'s, the same `fingerprint` shape `land` takes.
  *
- * `lib/workflow/store.test.ts` owns the store itself and is a named suite, so the four cases that
+ * `lib/shared/workflow/store.test.ts` owns the store itself and is a named suite, so the four cases that
  * need a store live here: they are about the guard, not about the store's own machinery.
  */
 
@@ -16,7 +16,7 @@ import { fileURLToPath } from "node:url";
 import { permissiveStore } from "../../../test/helpers/board-flow.ts";
 import { tempDir } from "../../../test/helpers/env.ts";
 import { makeTempTracker } from "../../../test/helpers/git.ts";
-import type { Actor } from "../../../lib/board/contract.ts";
+import type { Actor } from "../../../lib/shared/board/contract.ts";
 import { digestOf, RULE_SOURCES, staleRule } from "./stale-rule.ts";
 import { LANDING_SOURCES } from "./verb.ts";
 

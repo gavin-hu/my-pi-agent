@@ -2,7 +2,7 @@
  * A chain the landing rule cannot fully read: the entries a reader loaded before `#442` hands over.
  *
  * `#442` added `subject` to the chain and the squash rule, and `landing.ts` reads it on the **tip
- * check**, before it looks at any candidate. A `lib/git/read.ts` loaded before that keeps producing
+ * check**, before it looks at any candidate. A `lib/shared/git/read.ts` loaded before that keeps producing
  * entries without the field — a `/reload` is not a restart, so one session can hold both halves —
  * and the close then threw `undefined is not an object` on every signed card (#743).
  *

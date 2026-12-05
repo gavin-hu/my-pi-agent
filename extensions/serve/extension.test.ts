@@ -19,9 +19,9 @@ import {
 	projectPort,
 	requestMount,
 	textResponse,
-} from "../../lib/http/index.ts";
-import { repoKeyOf } from "../../lib/repo-key.ts";
-import { GLYPHS, STATUS_KEYS } from "../../lib/tui/glyphs.ts";
+} from "../../lib/surface/http/index.ts";
+import { repoKeyOf } from "../../lib/shared/repo-key.ts";
+import { GLYPHS, STATUS_KEYS } from "../../lib/surface/tui/glyphs.ts";
 import serveExtension from "./index.ts";
 
 const temps = makeTempTracker();

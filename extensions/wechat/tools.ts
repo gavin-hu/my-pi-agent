@@ -13,8 +13,8 @@ import { basename } from "node:path";
 import type { JsonValue } from "@earendil-works/pi-ai";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { Type, type Static } from "typebox";
-import { reuseText, toolDetails } from "../../lib/tui/tool.ts";
-import { failedResult, textResult } from "../../lib/host/tool-result.ts";
+import { reuseText, toolDetails } from "../../lib/surface/tui/tool.ts";
+import { failedResult, textResult } from "../../lib/kernel/host/tool-result.ts";
 import {
 	callLine,
 	elapsedSuffix,
@@ -22,8 +22,8 @@ import {
 	rejectionLine,
 	startToolProgress,
 	syncElapsedTimer,
-} from "../../lib/tui/tool.ts";
-import { paint } from "../../lib/tui/tokens.ts";
+} from "../../lib/surface/tui/tool.ts";
+import { paint } from "../../lib/surface/tui/tokens.ts";
 import type { Bridge, OwnerMessage } from "./bridge.ts";
 
 export const TOOL_NAME = "send_wechat";

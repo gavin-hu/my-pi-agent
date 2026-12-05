@@ -9,8 +9,8 @@
 
 import { describe, expect, test } from "bun:test";
 import type { ExtensionToolContext } from "@earendil-works/pi-coding-agent";
-import { GIT_TOOL } from "../../lib/host/tool-names.ts";
-import type { GitResult } from "../../lib/git/runner.ts";
+import { GIT_TOOL } from "../../lib/kernel/host/tool-names.ts";
+import type { GitResult } from "../../lib/shared/git/runner.ts";
 import { createFakePi } from "../../test/helpers/fakes.ts";
 import { fakeCtx } from "../../test/helpers/context.ts";
 import { resultText } from "../../test/helpers/tools.ts";

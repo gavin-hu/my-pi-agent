@@ -5,7 +5,7 @@
  * edited, so it is sanitized here at the boundary that reaches the terminal, and
  * every row is clipped to the width it was given by the shared row helpers.
  *
- * The colours come from `lib/workflow/tone.ts` — the table the page reads too — through
+ * The colours come from `lib/shared/workflow/tone.ts` — the table the page reads too — through
  * `TONE_ROLE`, so a lane's word in the transcript is the lane's colour on the page. Each
  * word is painted on its own, which means the separator between two words is painted as
  * well: a bare ` · ` would fall back to the terminal's default foreground between two
@@ -14,21 +14,21 @@
 
 import type { Theme } from "@earendil-works/pi-coding-agent";
 import { visibleWidth } from "@earendil-works/pi-tui";
-import { type Card, holds } from "../../lib/board/card.ts";
+import { type Card, holds } from "../../lib/shared/board/card.ts";
 import { isUntold } from "./domain/answer.ts";
-import { cardRef } from "../../lib/board/card.ts";
-import { DEFAULT_PRIORITY, priorityOf } from "../../lib/board/mark.ts";
+import { cardRef } from "../../lib/shared/board/card.ts";
+import { DEFAULT_PRIORITY, priorityOf } from "../../lib/shared/board/mark.ts";
 import { gateOf } from "./domain/round.ts";
 import { DECISION_TONE, GATE_WORD } from "./domain/tone.ts";
 import { LANE_WORDS } from "./domain/tone.ts";
-import type { Actor } from "../../lib/board/contract.ts";
+import type { Actor } from "../../lib/shared/board/contract.ts";
 import { type BoardTone, REASON_TONE } from "./domain/tone.ts";
-import { sanitizeLine } from "../../lib/core/text.ts";
+import { sanitizeLine } from "../../lib/kernel/core/text.ts";
 import { blockText } from "./domain/row.ts";
-import { cells, clip, usableWidth } from "../../lib/tui/fit.ts";
-import { SEPARATORS } from "../../lib/tui/glyphs.ts";
-import { paint } from "../../lib/tui/tokens.ts";
-import type { TailRowLine } from "../../lib/tui/tool.ts";
+import { cells, clip, usableWidth } from "../../lib/surface/tui/fit.ts";
+import { SEPARATORS } from "../../lib/surface/tui/glyphs.ts";
+import { paint } from "../../lib/surface/tui/tokens.ts";
+import type { TailRowLine } from "../../lib/surface/tui/tool.ts";
 import { TONE_ROLE } from "./tone.ts";
 
 /** One fact the row states about a card, and the tone it wears. */
