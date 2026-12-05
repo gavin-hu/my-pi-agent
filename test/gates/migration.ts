@@ -69,7 +69,7 @@ export const NOT_YET_LAWS: readonly Pending[] = [
 	{ id: "theme-ramp", why: "holds the ramp's steps to the palette" },
 	{ id: "tool-caps", why: "walks the registered schemas through the fake runtime" },
 	{ id: "tool-render", why: "renders every fixture through the shared frame" },
-	{ id: "tool-rows", why: "reads a tool's rows; its render half needs the frame" },
+	{ id: "tool-rows", why: "renders every fixture through the frame; its README numbers are `tui-tool-budget`" },
 	{ id: "wait-budget", why: "walks the test tree's waits through the TypeScript AST" },
 	{ id: "wait-load", why: "runs real waits against their budget" },
 	{ id: "web-classes", why: "reads the served pages' class names against the kit's sheets" },
