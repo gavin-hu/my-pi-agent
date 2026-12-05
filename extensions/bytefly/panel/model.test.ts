@@ -18,13 +18,12 @@ import {
 	formatSettingsHeadline,
 	formatSettingsListing,
 	panelCounts,
-	SECTION_ORDER,
 	SKILL_NOUN,
-	sectionLabel,
 	summarySegments,
 } from "./format.ts";
 import { buildPanelModel, buildSkillModel, extensionName, groupedEntryCount } from "./join.ts";
 import { MAX_SETTING_ROWS, settingViews } from "./settings.ts";
+import { PANEL_TABS, tabLabel } from "./tabs.ts";
 
 describe("panel model", () => {
 	test("takes the extension directory, not the display name", () => {
@@ -152,7 +151,7 @@ describe("panel text projection", () => {
 	});
 
 	test("names the three sections in bar order", () => {
-		expect(SECTION_ORDER.map(sectionLabel)).toEqual(["Extensions", "Skills", "Settings"]);
+		expect(PANEL_TABS.map(tabLabel)).toEqual(["Extensions", "Skills", "Settings"]);
 	});
 
 	test("states the attention line, then what waits to be applied", () => {

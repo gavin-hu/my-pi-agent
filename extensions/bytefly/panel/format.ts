@@ -17,7 +17,8 @@ import { sanitizeLine } from "../../../lib/kernel/core/text.ts";
 import { GLYPHS } from "../../../lib/surface/tui/glyphs.ts";
 import type { TuiRole } from "../../../lib/surface/tui/tokens.ts";
 import type { SettingView } from "./settings.ts";
-import type { PanelModel, PanelRow, PanelSection } from "./types.ts";
+import { tabLabel } from "./tabs.ts";
+import type { PanelModel, PanelRow } from "./types.ts";
 
 /** The settings scope the screen shows. */
 export type PanelScope = "global" | "project";
@@ -94,21 +95,6 @@ export function summarySegments(model: PanelModel, scope: PanelScope, options: S
 	return segments;
 }
 
-/** The sections left to right, as the bar reads them. */
-export const SECTION_ORDER: readonly PanelSection[] = ["extensions", "skills", "settings"];
-
-/** One section's name in the bar. */
-const SECTION_LABELS: Record<PanelSection, string> = {
-	extensions: "Extensions",
-	skills: "Skills",
-	settings: "Settings",
-};
-
-/** One section's name, as the tab row prints it. */
-export function sectionLabel(section: PanelSection): string {
-	return SECTION_LABELS[section];
-}
-
 /**
  * The header's attention line: how many rows are switched off, then how many
  * changes a reload would apply. `all clear` is said out loud rather than left
@@ -129,7 +115,7 @@ export function attentionSegments(counts: PanelCounts, pending: number): Summary
  * with the screen a session opens.
  */
 export function formatSettingsHeadline(scope: PanelScope, count: number): string {
-	return `bytefly: Settings · ${scope === "global" ? "Global" : "Project"} · ${count} settings`;
+	return `bytefly: ${tabLabel("settings")} · ${scope === "global" ? "Global" : "Project"} · ${count} settings`;
 }
 
 /** The Settings listing for non-TUI modes, one row per line, in screen order. */
