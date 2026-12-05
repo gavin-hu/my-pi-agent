@@ -1,113 +1,100 @@
 ---
 name: design
-description: "Decide a change's design before it is planned: the question, the forces that decide it, two to four options with their costs, one recommendation and what would overturn it, and the design drawn — structure as components and edges, visual as a frame per state. Use when the design is not obvious (a screen, a boundary, a schema) or when asked to design before building; read-only, it writes nothing."
+description: "Decide a change's design before it is planned: the constraints that must survive and their authority, two to four placements and their costs, one falsifiable pick, the parts it will be built from with how each fails and is proved, and a sketch only where prose would blur the shape. Use when the design is not obvious — a service, a screen, a schema, a flow; read-only, writes nothing."
 ---
 
 # Design a change before it is planned
 
-Goal: decide the expensive-to-reverse part of a change and write it down as one document — five
-sections, two of them drawn — so the person approving it and the person building it read the same
-decision. It is a thinking pass: it reads, argues, and returns markdown in the reply. It writes
-nothing — no file, no plan, no capture — and saving it is a separate act by whoever wants it kept.
+Goal: decide the expensive-to-reverse part of a change and write it down as one document — a strip of three
+cells over five sections, drawn or not — so the person approving it and the person building it read the same
+decision. It is a thinking pass: it reads, argues, and returns markdown in the reply. It writes nothing, and
+saving it is the person's own act.
 
-Who does what: `next` and `board-triage` choose what work comes next, this skill decides the
-design of the work already chosen, `plan` sequences the result and is the gate that approves it,
-`refactor` moves structure while behaviour stands still, and a bug with a known fix is a fix. The
-project's own instructions win over anything here.
+Who does what: `next` and `board-triage` choose what work comes next, this skill decides the design of the
+work chosen, `plan` sequences the result and approves it, `refactor` moves structure while behaviour stands
+still, and a bug with a known fix is a fix. The project's own instructions win over anything here.
 
-Two rules make this work in any repository. Every fact names the *class* of source it wants — the
-instruction file, the design system, the schema, the tests — and the project supplies the
-instance. And a rule the project does not state is named as absent, never imported from another
-project's habits.
+## 1. State the claim
 
-## 1. State the question
+One sentence: this change will do Y, given Z. A request that arrives as a solution — "add a cache" — is
+already one option; recover the problem behind it first. If the sentence cannot settle the question, ask one
+`question` call with two to four labelled options; never run an interview.
 
-One sentence: how should X do Y, given Z? A request that arrives as a solution — "add a cache",
-"put it in a modal" — is already one option; recover the problem behind it first. If the sentence
-cannot settle the question, ask one `question` call with two to four labelled options; never run
-an interview.
+## 2. Read the evidence, and say what you could not
 
-## 2. Classify the subject
+The project's own rules are constraints, not background: its tests, its size and layering bars, its design
+system, its schema, its compatibility promises, its audit policy. Then the nearest existing shape at
+`path:line`, and any parked card or earlier attempt whose stated reason is evidence. Every fact names a
+*class* of source and the project supplies the instance; the `Evidence` line names what was read, what was
+not, and the revision.
 
-Which kinds is this design made of: structural, visual, interaction, interface, data, content.
-Most changes are two of them, and the kinds decide what the next steps ask and what the document
-must draw. [`references/kinds.md`](./references/kinds.md) has one row per kind.
+## 3. List what must remain true
 
-## 3. Read the vocabulary, then the tree
+`C1..Cn`, each with an **authority**: `mandated` from outside the repository — a regulation, a contract, an
+audit policy; `chosen` when the project enforces it, so name the file or test that says so; `assumed` when
+nobody sourced it, and say why. A mandated constraint is never spent by an option, two that disagree are named
+with who decides, and a rule the project does not state is absent rather than imported.
 
-The project's own rules are forces, not background: its check command, its size and layering
-bars, its design system's roles and marks, its documentation rules, its compatibility promises.
-Read them before drawing anything.
+## 4. Sketch two to four placements
 
-Then the nearest existing shape, at `path:line`: the screen or module that already solves this
-class of problem, the sibling surface, the pattern the code repeats, and any parked card, issue
-or earlier attempt whose reason is evidence. Name what you could not read.
+Each a different *where* — where in the frame, where the code lives, which key, which field, what is stored
+and when — never a different amount of effort. One row of `Decision` each, six cells:
+[`references/options.md`](./references/options.md) has the schema and the bar.
 
-## 4. List the forces
+## 5. Pick one, and what would overturn it
 
-For each kind, the forces that decide the design: compatibility, stored state and its lifetime,
-the always-on cost, the bars plus contrast and width rules, the failure modes the change must not
-create, and the budget. A force with no source in the project is marked `assumed`, and the
-document says so. These belong in `Problem`, beside the question they constrain.
+The decisive constraint by id and authority, the option it beat, and the evidence for the margin. Then the
+disconfirming fact and the cheapest test that would show it — that test is `Proof`'s first row and the work's
+first step. Anything the pick does not satisfy goes in `Unmet` with a name who accepted it.
 
-## 5. Sketch two to four options
+## 6. Break it into parts
 
-An option is a different *placement* of the decision in its kind's axis — where in the frame,
-where the code lives, which key, which field, what is stored and when — never a different amount
-of effort. Each carries its mechanism in one line, the forces it favours, its cost (what it makes
-harder or forecloses), what it deletes, its blast radius, its effort in S, M or L, and its
-failure mode.
+One row per part in `Shape`: its medium, its owner and lifetime, how it fails, how it is repaired, what proves
+it. A part that moves money, or leaves an outside party holding state only it can correct, owes a repair
+path; everything else says `—`. [`references/shape.md`](./references/shape.md) has the media.
 
-The smallest reversible move — extend what exists, or wait — is always one of them, priced like
-the others. An option nobody would pick is a straw man: cut it rather than listing it.
-[`references/options.md`](./references/options.md) has the axes and the bar.
+## 7. Draw what prose would blur
 
-## 6. Pick one, and what would overturn it
+For each part ask whether a competent builder could misbuild it from its row alone. If yes, draw it in the
+medium that carries the answer; if no, the row is the design and the document says which part it meant. Never
+a sketch to satisfy a name, and never a section per kind of thing.
 
-Name the decisive force, the option it beat, and the evidence for both. Then the disconfirming
-fact — the thing that, if true, makes this wrong — and the cheapest test that would show it. That
-test is the first step of the work, so the build starts after the risk, not after the easy part.
+## 8. Prove it
 
-## 7. Draw the two halves
+`Proof`: the falsifier first, then one row per part, each naming where the proof lives — the suite, the
+capture, the run. A proof with no home is a promise.
+## 9. Red team once
 
-`Structure`, then `Visual`, on the skeleton in [`references/doc.md`](./references/doc.md). Draw
-both when the change has both; a design that draws neither is a plan with opinions. Stop where
-the remaining choices are cheap to reverse: those belong to the work, not to the design.
+Hand the document and its constraints to the project's reviewer if it has one, else read it cold after a
+break, with nothing else attached. Ask the checks of every medium drawn; for anything a person reads ask the
+narrow width, the empty state and the light theme first, because the wide default hides them. Fold each
+finding, or record its disposition and why it was overruled. Skip it only when one option survived and nothing
+is stored — and say so.
 
-## 8. Red team once
+## 10. Return the document
 
-Hand the document and the forces to the project's reviewer subagent if it has one — else read it
-cold after a break — with nothing else attached. Fold each finding in, or keep it as one line
-under `Risks accepted` with the reason it was overruled. For the visual half, ask the narrow
-width, the empty state and the light theme first, because the wide default hides them. Skip the
-pass only when one option survived and nothing is stored — and say so.
-
-## 9. Return the document
-
-The whole markdown, as the reply. If the project has its own plan, ADR or style template, add one
-line naming which of its headings this follows and use its words. Say in one line that the
-document is unsaved and name the project's own way to keep it; then stop.
+The whole markdown, as the reply, on the skeleton in [`references/doc.md`](./references/doc.md). If the
+project has its own plan, ADR or page template, add one line naming which of its headings this follows and use
+its words. Say the document is unsaved and name the project's own way to keep it; then stop.
 
 ## Quality gate
 
-- Every force has a source, or is marked `assumed`.
-- Every option carries a cost, a blast radius, an effort and a failure mode.
-- The pick names its decisive force and its disconfirming evidence, and that test is step one.
-- `Structure` draws its edges and names each piece of state's owner and lifetime.
-- `Visual` has one sketch per state, and names roles and marks rather than colours.
-- The proof — the suite or capture that shows the design is right — is named.
-- The project's own words are used where it has them, and none are invented where it does not.
-- The red-team pass happened, or its absence is stated.
+- The strip's three cells — the pick, its cost, its falsifier — name the pick `Decision` chose.
+- Every constraint carries an authority and a source; `assumed` is the only word for one nobody sourced.
+- Every option row carries all six cells, and the smallest reversible move is one of them.
+- Every constraint is answered by the pick and proved, or named in `Unmet` with who accepted it.
+- Every part answers its five obligations — `—` is an answer — and every medium drawn has its checks met.
+- Each sketch is fenced `text` and labelled with its medium.
+- Every red-team finding has a disposition, or the absence of the pass is stated, and the `Evidence` line is
+  dated and names what was not read.
 - Nothing was written: no file, no plan, no store.
 
 ## Stop conditions
 
-- The design is obvious and one option survives: say so in three lines and stop; do not
-  manufacture alternatives.
+- The design is obvious and one option survives: say so in three lines and stop; do not manufacture options.
 - The change moves structure while behaviour stands still: it is a refactor, not a design.
 - It is a bug with a known fix: it is a fix.
 - It is already built and the question is how to improve it: it is a review.
 - A fact nobody knows decides it: the first step measures, and the design waits for the number.
 - The design needs an asset recaptured: that is the change that makes it stale, not this pass.
-- Someone asks for the document to be saved: that is the project's way and their call, not a write
-  this skill makes.
+- Someone asks for the document to be saved: that is the project's way and their call, not a write here.
