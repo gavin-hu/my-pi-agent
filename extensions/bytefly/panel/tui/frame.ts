@@ -22,6 +22,7 @@ import { titleRule } from "../../../../lib/surface/tui/rules.ts";
 import { paint } from "../../../../lib/surface/tui/tokens.ts";
 import type { SummarySegment } from "../format.ts";
 import { selectableRange, groupAt, type PanelEntry } from "./entries.ts";
+import { FOOTER_ROWS } from "../../footer/render/lines.ts";
 
 /** The focused row's block: two lines, at every width. */
 export const FACT_ROWS = 2;
@@ -30,6 +31,21 @@ export const MIN_BODY_ROWS = 3;
 
 /** The body indent, shared by the tabs and any row the frame draws itself. */
 const INDENT = " ".repeat(BODY_INDENT);
+
+/**
+ * The rows this screen may fill: the terminal's, less the rows the dock draws under it —
+ * bytefly's own {@link FOOTER_ROWS}-line bar.
+ *
+ * Pi mounts a non-overlay `ctx.ui.custom` component in the dock's interactive slot, which is
+ * the terminal less the footer, and keeps the component's first `slot` lines. A panel that
+ * budgets the whole terminal therefore asks for the footer's rows too, and the two lines it
+ * loses are its own bottom: the hint row and the closing rule. `undefined` is a terminal
+ * nobody has measured yet, and is passed through so the frame's own fallback answers.
+ */
+export function panelRows(rows: number | undefined, below = FOOTER_ROWS): number | undefined {
+	if (rows === undefined || !Number.isFinite(rows)) return undefined;
+	return Math.max(1, rows - Math.max(0, Math.floor(below)));
+}
 
 /**
  * The header rule: the screen's name first, the attention it found at the right
