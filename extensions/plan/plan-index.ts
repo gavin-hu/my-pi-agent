@@ -350,7 +350,10 @@ export class PlanIndexComponent extends DockListScreen<PlanSummary> {
 				if (next.length === 0) this.notify("No plans yet.");
 			})
 			.catch((error: unknown) => {
-				this.notify(`Could not read the plans directory: ${error instanceof Error ? error.message : String(error)}`, "warn");
+				this.notify(
+					`Could not read the plans directory: ${error instanceof Error ? error.message : String(error)}`,
+					"warn",
+				);
 			});
 	}
 

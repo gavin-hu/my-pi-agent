@@ -135,7 +135,12 @@ describe("the board the lanes make", () => {
 	});
 
 	test("every lane names itself and says what its emptiness means, once", () => {
-		expect(LANES.map((lane) => placeLabel(PLAN_PLACES, lane))).toEqual(["Unsigned", "Approved", "Closed", "Unrecorded"]);
+		expect(LANES.map((lane) => placeLabel(PLAN_PLACES, lane))).toEqual([
+			"Unsigned",
+			"Approved",
+			"Closed",
+			"Unrecorded",
+		]);
 		const lines = LANES.map((lane) => placeEmpty(PLAN_PLACES, lane));
 		expect(lines.every((line) => line.length > 0)).toBe(true);
 		expect(new Set(lines).size).toBe(LANES.length);
@@ -153,7 +158,13 @@ describe("the board the lanes make", () => {
 				Array.from({ length: counts[index] ?? 0 }, (_, at) => summary(state, `${state}-${at}`)),
 			);
 			for (const width of [100, 80, 60]) {
-				const line = tabRow(theme, width, tabPlaces(PLAN_PLACES, (state) => laneRows(rows, state).length), "unsigned") ?? "";
+				const line =
+					tabRow(
+						theme,
+						width,
+						tabPlaces(PLAN_PLACES, (state) => laneRows(rows, state).length),
+						"unsigned",
+					) ?? "";
 				for (const [index, state] of LANES.entries()) {
 					expect(line, `${width} columns`).toContain(`${placeLabel(PLAN_PLACES, state)} ${counts[index]}`);
 				}
@@ -164,7 +175,13 @@ describe("the board the lanes make", () => {
 
 	test("at 40 columns it drops whole tabs rather than half a name, and marks the loss", () => {
 		const rows = LANES.flatMap((state) => Array.from({ length: 84 }, (_, at) => summary(state, `${state}-${at}`)));
-		const line = tabRow(makeRecordingTheme(), 40, tabPlaces(PLAN_PLACES, (state) => laneRows(rows, state).length), "unsigned") ?? "";
+		const line =
+			tabRow(
+				makeRecordingTheme(),
+				40,
+				tabPlaces(PLAN_PLACES, (state) => laneRows(rows, state).length),
+				"unsigned",
+			) ?? "";
 		expect(line).toContain("Unsigned 84");
 		expect(line).toContain("…");
 		expect(visibleWidth(line)).toBeLessThanOrEqual(40);
@@ -174,9 +191,20 @@ describe("the board the lanes make", () => {
 
 	test("carries the four places and no fact: the store's size is the rule's business", () => {
 		const rows = [summary("unsigned", "a"), summary("approved", "b")];
-		expect(tabPlaces(PLAN_PLACES, (state) => laneRows(rows, state).length).map((place) => place.key)).toEqual([...LANES]);
-		expect(tabPlaces(PLAN_PLACES, (state) => laneRows(rows, state).length).reduce((total, place) => total + place.count, 0)).toBe(rows.length);
+		expect(tabPlaces(PLAN_PLACES, (state) => laneRows(rows, state).length).map((place) => place.key)).toEqual([
+			...LANES,
+		]);
+		expect(
+			tabPlaces(PLAN_PLACES, (state) => laneRows(rows, state).length).reduce((total, place) => total + place.count, 0),
+		).toBe(rows.length);
 		// The footprint rode this row as a fifth cell, which read as a fifth tab. A size is not a place.
-		expect(tabRow(fakeTheme, 80, tabPlaces(PLAN_PLACES, (state) => laneRows(rows, state).length), "unsigned") ?? "").not.toContain("kB");
+		expect(
+			tabRow(
+				fakeTheme,
+				80,
+				tabPlaces(PLAN_PLACES, (state) => laneRows(rows, state).length),
+				"unsigned",
+			) ?? "",
+		).not.toContain("kB");
 	});
 });

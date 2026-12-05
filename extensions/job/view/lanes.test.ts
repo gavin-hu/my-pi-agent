@@ -57,7 +57,9 @@ describe("the board's lanes", () => {
 			{ key: "others", label: "Others", count: 1 },
 		]);
 		// An empty store is four zeroes, not four missing cells.
-		expect(tabPlaces(JOB_PLACES, (lane) => laneRows([], lane, "me").length).map((place) => place.count)).toEqual([0, 0, 0, 0]);
+		expect(tabPlaces(JOB_PLACES, (lane) => laneRows([], lane, "me").length).map((place) => place.count)).toEqual([
+			0, 0, 0, 0,
+		]);
 	});
 
 	test("a lane names itself, and says what an empty one means", () => {

@@ -186,7 +186,9 @@ export function placeScreen<Row>(
 	// A body that keeps a height of its own is padded, never shrunk: the budget has already won.
 	const floor = Math.min(screen.body.minRows ?? 0, body.room);
 	const padded =
-		bodyLines.length < floor ? [...bodyLines, ...Array.from({ length: floor - bodyLines.length }, () => "")] : bodyLines;
+		bodyLines.length < floor
+			? [...bodyLines, ...Array.from({ length: floor - bodyLines.length }, () => "")]
+			: bodyLines;
 	const lines = placeSections({
 		theme: at.theme,
 		width: w,

@@ -25,7 +25,8 @@ describe("plan index — age and notice", () => {
 	 * sharing one path are one row to the cursor, and a nav case would silently test nothing.
 	 */
 	function summary(over: Partial<PlanSummary> = {}): PlanSummary {
-		const file = over.title === undefined ? "2026-10-16-1030-add-rate-limiting" : over.title.toLowerCase().split(" ").join("-");
+		const file =
+			over.title === undefined ? "2026-10-16-1030-add-rate-limiting" : over.title.toLowerCase().split(" ").join("-");
 		return {
 			path: `/home/u/.pi/agent/plans/a1f9c02/${file}.md`,
 			relativePath: `~/.pi/agent/plans/a1f9c02/${file}.md`,
@@ -110,7 +111,8 @@ describe("plan index — screen", () => {
 	 * sharing one path are one row to the cursor, and a nav case would silently test nothing.
 	 */
 	function summary(over: Partial<PlanSummary> = {}): PlanSummary {
-		const file = over.title === undefined ? "2026-10-16-1030-add-rate-limiting" : over.title.toLowerCase().split(" ").join("-");
+		const file =
+			over.title === undefined ? "2026-10-16-1030-add-rate-limiting" : over.title.toLowerCase().split(" ").join("-");
 		return {
 			path: `/home/u/.pi/agent/plans/a1f9c02/${file}.md`,
 			relativePath: `~/.pi/agent/plans/a1f9c02/${file}.md`,

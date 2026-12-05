@@ -152,7 +152,13 @@ class PlaceScreen extends DockListScreen<string> {
 	}
 
 	protected strip(): { places: readonly { key: string; label: string; count: number }[]; active: string } {
-		return { places: [{ key: "a", label: "A", count: 3 }, { key: "b", label: "B", count: 2 }], active: this.place };
+		return {
+			places: [
+				{ key: "a", label: "A", count: 3 },
+				{ key: "b", label: "B", count: 2 },
+			],
+			active: this.place,
+		};
 	}
 
 	protected listHints(): ScreenHint[] {
