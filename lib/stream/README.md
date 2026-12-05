@@ -5,7 +5,7 @@ client half a page's bundle follows. The look is [`../web/`](../web/); the assem
 [`../page/`](../page/); the module-by-module inventory is the `stream/` row of
 [`../README.md`](../README.md).
 
-Both servers use it — the plan review ([`../../extensions/plan/web-router.ts`](../../extensions/plan/web-router.ts))
+Both servers use it — the plan review ([`../../extensions/plan/web/web-router.ts`](../../extensions/plan/web/web-router.ts))
 and file browse ([`../../extensions/file-browse/transport/router.ts`](../../extensions/file-browse/transport/router.ts))
 — and so do the board's and the review page's clients. `stream/` is a surface for a type rather than
 a call: [`server.ts`](./server.ts) names `lib/http`'s `EventSink`, and a surface reaching a surface
