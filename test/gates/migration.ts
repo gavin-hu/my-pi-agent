@@ -44,7 +44,6 @@ export const NOT_YET_LAWS: readonly Pending[] = [
 	{ id: "extension-load", why: "loads every entry through the fake runtime" },
 	{ id: "layering", why: "resolves the import graph across the three rings" },
 	{ id: "layout", why: "compares the test tree against the suite manifest" },
-	{ id: "lib-index", why: "holds every module to its row in `lib/README.md`" },
 	{ id: "lifecycle", why: "scans shutdown handlers, then drives the teardown seam" },
 	{ id: "lock", why: "spawns holders of the test lock in a temp directory" },
 	{ id: "module-sizes", why: "measures every module against the line bar and the fan-out bar" },

@@ -11,6 +11,7 @@
  */
 
 import type { Law } from "./law.ts";
+import { libIndex } from "./rules/lib-index.ts";
 import { planStart } from "./rules/plan-start.ts";
 import { tuiExpandKey } from "./rules/tui-expand-key.ts";
 import { tuiFocusGetter } from "./rules/tui-focus-getter.ts";
@@ -18,4 +19,4 @@ import { tuiFrameCall } from "./rules/tui-frame-call.ts";
 import { tuiRendererReuse } from "./rules/tui-renderer-reuse.ts";
 
 /** Every law, sorted by id. */
-export const LAWS: readonly Law[] = [planStart, tuiExpandKey, tuiFocusGetter, tuiRendererReuse];
+export const LAWS: readonly Law[] = [libIndex, planStart, tuiExpandKey, tuiFocusGetter, tuiRendererReuse];
