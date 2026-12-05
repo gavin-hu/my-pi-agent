@@ -19,7 +19,13 @@
  * and a seat or a solo board — `leashed` — is owed nothing. Nothing is hidden now, so nothing can
  * go missing; the sentence is the whole of the narrow.
  *
- * What this deliberately is not: a sandbox. A command under an `execute` card is judged by lane and
+ * What this deliberately is not: a sandbox. Its subject is the checkout — a card's `paths` and the
+ * files under them — so a tool whose writes land outside it (`memory`'s store under the agent
+ * directory, a `worktree` the session moves into, the owner's chat, a fetch cache) is the person's
+ * own state, and its exemption is a decision rather than an oversight (#1307). Making every
+ * mutating tool take this gate was declined, because the gate would have to know each tool's write
+ * surface and no `paths` entry can express `~/.pi/agent`. A command under an `execute` card is
+ * judged by lane and
  * not by path, because a command's effect is not decidable — and that covers the tools that run one
  * as well as the shell, which is why `job` and `watch` are judged by the action they name; a session
  * holding no card writes exactly as it always did, because a board must never brick work that is not
@@ -150,12 +156,14 @@ export const TOOL_LANES: Record<string, Verdict> = {
 	open_path: { exempt: "hands a path to the desktop and writes nothing" },
 	[GIT_TOOL]: { exempt: "a read-only git view — no verb GIT_VERBS names writes" },
 
-	[WEB_FETCH_TOOL]: { exempt: "reads the network and writes no tree" },
+	[WEB_FETCH_TOOL]: { exempt: "writes the fetch cache, outside the checkout the round governs" },
 	[WEB_SEARCH_TOOL]: { exempt: "reads the network and writes no tree" },
-	send_wechat: { exempt: "messages the owner and writes no tree" },
+	send_wechat: { exempt: "posts to the owner's chat, outside the checkout" },
 	code_review: { exempt: "records a review in its own store, not the tree" },
-	worktree: { exempt: "moves the session between checkouts; the tree it lands in is judged by path" },
-	memory: { exempt: "writes the note store, not the tree — #1307 rules on what that means in a plan lane" },
+	worktree: { exempt: "creates and removes checkouts — the round's furniture, not a file in one" },
+	memory: {
+		exempt: "writes the note store under the agent directory — the person's own state, not the checkout",
+	},
 };
 
 /** One tool call as the gate reads it: the name, and the parameters it would run with. */
