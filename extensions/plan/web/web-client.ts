@@ -21,10 +21,9 @@
  * saved back to the server.
  */
 
-import { INLINE_MARKDOWN_JS } from "../../../lib/shared/markdown/inline.ts";
-import { bundle, type Fragment } from "../../../lib/surface/page/bundle.ts";
-import { CLIENT_RUNTIME_JS, RUNTIME_PROVIDES } from "../../../lib/surface/page/client-script.ts";
-import { CLIENT_BASE_JS } from "../../../lib/surface/page/client/base.ts";
+import { INLINE_MODULE_JS } from "../../../lib/shared/markdown/inline.ts";
+import { RUNTIME_MODULE_JS } from "../../../lib/surface/page/client-script.ts";
+import { BASE_MODULE_JS } from "../../../lib/surface/page/client/base.ts";
 import { WEB_STATE_JS } from "./web-state.ts";
 import { WEB_BOOT_JS } from "./web-boot.ts";
 import { WEB_CHROME_JS } from "./web-chrome.ts";
@@ -43,45 +42,41 @@ import { WEB_KEYS_JS } from "./web-keys.ts";
 import { WEB_PLAN_JS } from "./web-plan.ts";
 import { WEB_SETTLE_JS } from "./web-settle.ts";
 
-/**
- * The page's fragments: its own body, and the three kit pieces spliced into that closure.
- *
- * The kit's bodies are spliced *inside* the page's IIFE rather than beside it, because this
- * page's fragments share one scope — the state, the handles, and the rules all live in one
- * closure and no fragment owns a name another reads. `into` is what says so, so `bundle()`
- * refuses a page that needs `el` with no runtime fragment to bind it.
- */
-export function reviewClientFragments(): Fragment[] {
-	return [
-		{ name: "base", provides: ["pageBase"], source: CLIENT_BASE_JS, into: { host: "plan", at: "__CLIENT_BASE__" } },
-		{
-			name: "runtime",
-			provides: RUNTIME_PROVIDES,
-			source: CLIENT_RUNTIME_JS,
-			into: { host: "plan", at: "__CLIENT_RUNTIME__" },
-		},
-		{
-			name: "inlineMarkdown",
-			provides: ["renderInline"],
-			source: INLINE_MARKDOWN_JS,
-			into: { host: "plan", at: "__INLINE_MARKDOWN__" },
-		},
-		{
-			name: "plan",
-			provides: [],
-			needs: ["pageBase", "renderInline", ...RUNTIME_PROVIDES],
-			source: reviewSource,
-		},
-	];
-}
+/** The prefix the kit is served under, beside the page's own script. */
+export const KIT_JS_PREFIX = "/kit/";
 
-const reviewSource = String.raw`(function () {
-  "use strict";
-__CLIENT_BASE__
+/**
+ * The kit this page imports, by the path it is served at.
+ *
+ * A module page has an import graph, so the kit's bodies are no longer spliced into the page's
+ * closure: the router answers these three paths beside the page's own script, and the page names
+ * them with a relative specifier, which is why the base a page was served under does not enter
+ * into it. The table lives here rather than in a module of its own because `ENTRY_BUDGET` counts
+ * static modules and may only fall (`d00008`), and because these are the imports two lines below.
+ */
+export const REVIEW_MODULE_FILES: Readonly<Record<string, string>> = {
+	[`${KIT_JS_PREFIX}base.js`]: BASE_MODULE_JS,
+	[`${KIT_JS_PREFIX}runtime.js`]: RUNTIME_MODULE_JS,
+	[`${KIT_JS_PREFIX}inline.js`]: INLINE_MODULE_JS,
+};
+
+/**
+ * The kit the page's own module imports, as the served file spells it.
+ *
+ * Only the names this page calls or hands on: `typing` is passed as a value into the key table
+ * rather than called here, which is exactly the kind of read a call-site scan misses. `chipNode`
+ * and `next` stay inside the runtime, where `liveStream` folds through `next` and nothing outside
+ * it needs either.
+ */
+const KIT_IMPORTS = [
+	'import { pageBase } from "./kit/base.js";',
+	'import { el, paintLive, paintLiveState, paintStatus, postJson, liveStream, typing } from "./kit/runtime.js";',
+	'import { renderInline } from "./kit/inline.js";',
+].join("\n");
+
+const reviewSource = String.raw`${KIT_IMPORTS}
 
 ${WEB_STATE_JS}
-
-__CLIENT_RUNTIME__
 
 ${WEB_OUTLINE_JS}${"\n\n"}${WEB_JUMP_JS}${"\n\n"}${WEB_VIEWS_JS}${"\n\n"}${WEB_BAND_JS}
 
@@ -104,8 +99,6 @@ ${WEB_CHROME_JS}
 ${WEB_COMMENTS_JS}
 
 ${WEB_COLLAB_JS}
-
-__INLINE_MARKDOWN__
 
 ${WEB_MARKDOWN_JS}
 
@@ -351,8 +344,14 @@ ${WEB_MARKDOWN_JS}
   }
 
 ${WEB_BOOT_JS}
-})();
 `;
 
-/** The page's script, as the browser receives it. */
-export const REVIEW_CLIENT_JS = bundle(reviewClientFragments());
+/**
+ * The page's client, as the browser receives it: one ES module, the kit imported above it.
+ *
+ * A module is deferred by definition and evaluated once, in its own scope — the scope the IIFE
+ * used to be — so the page's fragments still share one namespace and no fragment declares what
+ * another reads. What changed is where the kit comes from: three imports the browser fetches
+ * rather than three bodies pasted into this text.
+ */
+export const REVIEW_CLIENT_JS = reviewSource;

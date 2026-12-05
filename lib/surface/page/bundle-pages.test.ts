@@ -1,5 +1,5 @@
 /**
- * The five served scripts, built from their own fragment lists and run in `bun`.
+ * The four served scripts that are built from a fragment list, run in `bun`.
  *
  * `bundle.test.ts` holds the instrument's refusals on fragments written for the case; this holds
  * the pages. Each served script is run against an empty document — the page as a browser has it
@@ -7,6 +7,11 @@
  * throw here rather than a `ReferenceError` on somebody's first paint. Dropping the fragment that
  * binds a name a page reads is the other half: the page's own list has to refuse in `bun`, which
  * is what makes the graph the guard rather than a description of one.
+ *
+ * The plan review is the one page that is an ES module rather than a bundle (#1301): it has no
+ * fragment list to lose a body from, and nothing here could load it without a resolver, so its
+ * guards live with its own script — the import block pin, the kit-name coverage, and a browser
+ * suite that boots the served page.
  *
  * The scripts are the pages' own constants, not rebuilds: a case that rebuilt them would prove the
  * assembler agrees with itself.
@@ -17,7 +22,6 @@ import { BOARD_CLIENT_JS, boardFragments } from "../../../extensions/board/view/
 import { FILE_CLIENT_JS, fileFragments } from "../../../extensions/code-review/view/file-client.ts";
 import { REVIEW_CLIENT_JS, reviewFragments } from "../../../extensions/code-review/view/client.ts";
 import { CLIENT_JS as BROWSE_CLIENT_JS, browseFragments } from "../../../extensions/file-browse/view/client.ts";
-import { REVIEW_CLIENT_JS as PLAN_CLIENT_JS, reviewClientFragments } from "../../../extensions/plan/web/web-client.ts";
 import { bundle, type Fragment } from "./bundle.ts";
 
 /** One page: the script it serves, its fragment list, and the body whose loss it must refuse. */
@@ -31,12 +35,6 @@ interface Page {
 
 const PAGES: Page[] = [
 	{ name: "board", script: BOARD_CLIENT_JS, fragments: boardFragments(), missing: { fragment: "runtime", need: "el" } },
-	{
-		name: "plan",
-		script: PLAN_CLIENT_JS,
-		fragments: reviewClientFragments(),
-		missing: { fragment: "runtime", need: "el" },
-	},
 	{
 		name: "browse",
 		script: BROWSE_CLIENT_JS,
