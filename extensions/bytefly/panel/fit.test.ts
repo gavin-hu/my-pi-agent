@@ -12,35 +12,22 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import { ListCursor } from "../../../lib/surface/tui/cursor.ts";
-import { fakeTheme } from "../../../test/helpers/fakes.ts";
+import { stripTerminalSequences } from "@earendil-works/pi-tui";
+import { buildPanel } from "../../../test/helpers/fixtures/panel.ts";
 import { settingsSnapshot } from "../../../test/helpers/fixtures/settings.ts";
 import { settingViews } from "./settings.ts";
 import { SCOPE_ENTRY, settingEntries } from "./tui/entries.ts";
-import { panelFrame, panelRows } from "./tui/frame.ts";
+import { slotRows } from "../footer/render/lines.ts";
 
 /** The Settings list as the screen draws it — the scope row, then the real catalogue. */
 function entries() {
 	return [SCOPE_ENTRY, ...settingEntries(settingViews(settingsSnapshot(), "project"))];
 }
 
-/** One real Settings frame, at the width and terminal height it is asked for. */
-function drawSettings(width: number, terminalRows: number) {
-	const list = entries();
-	return panelFrame({
-		theme: fakeTheme,
-		viewportRows: panelRows(terminalRows),
-		cursor: new ListCursor(() => {}),
-		width,
-		header: "Bytefly",
-		tabs: "tabs",
-		entries: list,
-		facts: ["fact", "fact"],
-		hint: "hint",
-		empty: { label: "none" },
-		tallest: list.length,
-		draw: () => "row",
-	});
+/** One real Settings frame at the width and terminal height it is asked for. */
+function drawSettings(width: number, terminalRows: number): string[] {
+	const { component } = buildPanel({ items: [], section: "settings", rows: slotRows(terminalRows) });
+	return component.render(width);
 }
 
 /**
@@ -52,14 +39,15 @@ function drawSettings(width: number, terminalRows: number) {
 function fitHeight(width: number): number {
 	const needed = entries().length;
 	for (let rows = 1; rows <= 60; rows += 1) {
-		if (drawSettings(width, rows).bodyRows >= needed) return rows;
+		// A range row is how the frame says the list is longer than the window it got.
+		if (!/\d+–\d+ of \d+/.test(stripTerminalSequences(drawSettings(width, rows).join("\n")))) return rows;
 	}
-	throw new Error(`the settings list never stops scrolling at ${width} columns`);
+	throw new Error(`the settings list never stops scrolling at ${width} columns, over ${needed} rows`);
 }
 
 describe("the terminal the settings page fits", () => {
 	test("keeps the frame inside the rows a 30-row terminal leaves it", () => {
-		for (const width of [120, 80, 60]) expect(drawSettings(width, 30).lines.length).toBeLessThanOrEqual(panelRows(30)!);
+		for (const width of [120, 80, 60]) expect(drawSettings(width, 30).length).toBeLessThanOrEqual(slotRows(30)!);
 	});
 
 	test("stops scrolling at the height the page quotes", () => {

@@ -11,7 +11,6 @@ import { afterAll, describe, expect, test } from "bun:test";
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { tempDir } from "../../../test/helpers/env.ts";
-import { fakeTheme } from "../../../test/helpers/fakes.ts";
 import { makeTempTracker } from "../../../test/helpers/git.ts";
 import { buildPanel, focusPanel, selectedLine } from "../../../test/helpers/fixtures/panel.ts";
 import { makeStore } from "../../../test/helpers/fixtures/picker.ts";
@@ -74,12 +73,13 @@ describe("the rows only Global writes", () => {
 
 	test("names the personal file rather than a project one in the fact block", () => {
 		const lines = factRows({
-			theme: fakeTheme,
 			width: 200,
 			section: "settings",
 			setting: settingView(settingsSnapshot(), "project", "price.currency.code"),
 			paths: PATHS,
-		}).join("\n");
+		})
+			.map((line) => (typeof line === "string" ? line : line.text))
+			.join("\n");
 
 		expect(lines).toContain("Global only");
 		expect(lines).toContain(join("/agent", "bytefly.json"));

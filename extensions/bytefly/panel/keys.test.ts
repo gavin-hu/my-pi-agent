@@ -10,9 +10,11 @@
 import { describe, expect, test } from "bun:test";
 import { visibleWidth } from "@earendil-works/pi-tui";
 import { navIntent } from "../../../lib/surface/tui/cursor.ts";
+import { screenHint } from "../../../lib/surface/tui/frame.ts";
 import { fakeTheme } from "../../../test/helpers/fakes.ts";
+import { editHints } from "./tui/settings-view.ts";
 import type { PanelSection } from "./types.ts";
-import { hintRow, hintsFor, keyFor, PANEL_KEYS } from "./tui/keys.ts";
+import { hintsFor, keyFor, PANEL_KEYS } from "./tui/keys.ts";
 
 const SECTIONS: readonly PanelSection[] = ["extensions", "skills", "settings"];
 
@@ -112,40 +114,19 @@ describe("the hint row", () => {
 
 	test("fits the width it is given, leading with the way out", () => {
 		for (const width of [24, 40, 60, 120]) {
-			const line = hintRow({
-				theme: fakeTheme,
-				width,
-				section: "extensions",
-				state: { filtering: true, scope: "global" },
-				editing: false,
-			});
+			const line = screenHint(fakeTheme, width, hintsFor("extensions", { filtering: true, scope: "global" }));
 
 			expect(visibleWidth(line)).toBeLessThanOrEqual(width);
 			expect(line).toContain("Esc");
 		}
 	});
 
-	test("shows an editor's own keys, and a notice in place of the hints", () => {
-		const editing = hintRow({
-			theme: fakeTheme,
-			width: 80,
-			section: "settings",
-			state: { filtering: false, scope: "global" },
-			editing: true,
-		});
-		const noticed = hintRow({
-			theme: fakeTheme,
-			width: 80,
-			section: "settings",
-			state: { filtering: false, scope: "global" },
-			editing: false,
-			notice: "Project is not trusted",
-		});
+	test("shows an editor's own keys, and none that cannot work while typing", () => {
+		// A notice takes the same row through the base's `notify`, which `field.test.ts` holds.
+		const editing = screenHint(fakeTheme, 80, editHints());
 
 		expect(editing).toContain("Esc cancel");
 		expect(editing).toContain("Enter save");
 		expect(editing).not.toContain("u reset");
-		expect(noticed).toContain("Project is not trusted");
-		expect(noticed).not.toContain("Tab section");
 	});
 });

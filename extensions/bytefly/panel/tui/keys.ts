@@ -11,14 +11,11 @@
  */
 
 import { Key, matchesKey } from "@earendil-works/pi-tui";
-import type { Theme } from "@earendil-works/pi-coding-agent";
 import { isCloseKey } from "../../../../lib/surface/tui/cursor.ts";
-import { screenHint, type ScreenHint } from "../../../../lib/surface/tui/frame.ts";
+import type { ScreenHint } from "../../../../lib/surface/tui/frame.ts";
 import { TAB_HINT } from "../../../../lib/surface/tui/strip.ts";
 import type { WriteScope } from "../../picker/types.ts";
 import type { PanelSection } from "../types.ts";
-import { noticeLine } from "./frame.ts";
-import { editHints } from "./settings-view.ts";
 
 /** One action the screen binds. */
 export type PanelKeyId = "close" | "nextSection" | "act" | "reset" | "filter";
@@ -106,25 +103,4 @@ export function hintsFor(section: PanelSection, state: HintState): ScreenHint[] 
 	}
 	const reset = state.scope === "project" ? [hint("u reset")] : [];
 	return [...lead, hint("Esc close"), hint("Space toggle", true), hint(TAB_HINT), hint("/ filter"), ...reset];
-}
-
-/**
- * The hint row a section shows: an editor's own keys while one is open, else the
- * transient notice, else the section's hints. The three cases are exclusive, so a
- * notice never shares the row with a hint that could not work.
- */
-export function hintRow(options: {
-	theme: Theme;
-	width: number;
-	section: PanelSection;
-	state: HintState;
-	/** A settings row or the filter is being typed into. */
-	editing: boolean;
-	/** The last refusal or failure, shown until the next key. */
-	notice?: string;
-}): string {
-	const { theme, width, section, state, editing, notice } = options;
-	if (editing) return screenHint(theme, width, editHints());
-	if (notice !== undefined) return noticeLine(theme, width, notice);
-	return screenHint(theme, width, hintsFor(section, state));
 }
