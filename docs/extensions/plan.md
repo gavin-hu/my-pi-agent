@@ -79,8 +79,8 @@ Approval signs every section: one digest each, computed from the parser's words.
 sentence keeps the signature while one edited sentence names the section that moved. The ledger also
 records `closed`: the checks a landing left unproven, each named by the digest of its words, and the
 merge that answered them. Your card's landing writes it — the board announces the merge and the plan
-the card records, and the plan stamps that answer — so a plan no card records is never closed:
-neither is one whose work was closed by instruction with no merge to name.
+the card records, and a session that starts without having heard the announcement stamps the same
+close from that record. A plan no card records is never closed, nor one closed by instruction.
 
 **Progress.** The plan file stops carrying it at approval: `approve` seeds each step into the todo list,
 and the list is the one record from then on. Mark a step completed with the `todo` tool — the file is
