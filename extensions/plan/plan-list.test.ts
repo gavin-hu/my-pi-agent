@@ -8,6 +8,7 @@
 import { describe, expect, test } from "bun:test";
 import { visibleWidth } from "@earendil-works/pi-tui";
 import { formatPlanIndex, PlanIndexComponent, relativeAge } from "./plan-index.ts";
+import { formatSize } from "../../lib/kernel/core/text.ts";
 import { type PlanSummary } from "./plans.ts";
 import { fakeTheme as theme } from "../../test/helpers/fakes.ts";
 import { fixedPlanDate } from "../../test/helpers/fixtures/plan.ts";
@@ -154,12 +155,37 @@ describe("plan index — screen", () => {
 		expect(h.text()).not.toContain("~/.pi/agent/plans/a1f9c02/2026");
 	});
 
-	test("names the four lanes and the store's size in the summary line", () => {
+	test("names the four lanes in the strip, and the lane's own footprint on the rule", () => {
 		const text = harness().text();
+		const [rule] = text.split("\n");
+
 		expect(text).toContain("Unsigned 0 · Approved 2 · Closed 0 · Unrecorded 0");
-		expect(text).toContain("1.0 kB");
+		// Both plans are approved, so this lane's figure is also the store's — which is exactly why the
+		// old case, asserting `1.0 kB` over one render, could not tell a lane's size from a store's.
+		expect(rule).toContain("Plans · Approved");
+		expect(rule).toContain(formatSize(512 + 512));
 		// The age is the notice's fact: the strip spends the summary row on what the tabs count.
 		expect(text).not.toContain("oldest");
+	});
+
+	test("moves the footprint with the tab, and the store's total stays on the notice's line", () => {
+		// Two lanes, two sizes (#1381): the figure belongs to the lane the rule names, so the tab it is
+		// not on cannot print it. Before, both tabs read the store's total.
+		const rows = [
+			summary({ bytes: 512 }),
+			summary({ title: "Older plan", modified: NOW - 40 * DAY, state: "unsigned", bytes: 256 }),
+		];
+		const h = harness({ summaries: rows });
+
+		// The board opens on the first lane with a row, which is `Unsigned`, holding the 256-byte plan.
+		expect(h.text().split("\n")[0]).toContain(formatSize(256));
+		h.input("\t");
+		const [rule] = h.text().split("\n");
+		expect(rule).toContain("Plans · Approved");
+		expect(rule).toContain(formatSize(512));
+		expect(rule).not.toContain(formatSize(256));
+		// The store's 768 bytes is the notice's figure, and the notice's line names the store.
+		expect(formatPlanIndex(rows, "~/.pi/agent/plans/a1f9c02")).toContain(formatSize(512 + 256));
 	});
 
 	test("shows an empty state", () => {
