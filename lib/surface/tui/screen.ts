@@ -53,6 +53,15 @@ export interface DrawnBody<Row> extends DrawnRows<Row> {
 	from?: number;
 	/** What the body says when it holds nothing. */
 	empty: string;
+	/**
+	 * Rows the body keeps even when it holds fewer, so a place's frame does not resize on `Tab`.
+	 *
+	 * The panel is the screen that needs this: its three places are one list at three heights, and a
+	 * dock that shrinks under the reader when they switch is a screen that looks like it is moving.
+	 * The walk pads to the number it can afford — a terminal too short for it wins, and the frame sheds
+	 * its detail block first.
+	 */
+	minRows?: number;
 }
 
 /** The key-hint row: the hints to fit, or a line the screen already built (a field, a prompt). */
@@ -174,13 +183,17 @@ export function placeScreen<Row>(
 	}
 
 	const bodyLines = screen.body.rows.length === 0 ? emptyState(at.theme, w, { label: screen.body.empty }) : body.lines;
+	// A body that keeps a height of its own is padded, never shrunk: the budget has already won.
+	const floor = Math.min(screen.body.minRows ?? 0, body.room);
+	const padded =
+		bodyLines.length < floor ? [...bodyLines, ...Array.from({ length: floor - bodyLines.length }, () => "")] : bodyLines;
 	const lines = placeSections({
 		theme: at.theme,
 		width: w,
 		header: headerLine(at.theme, w, screen.title, screen.attention ?? []),
 		summary,
 		lead,
-		body: bodyLines,
+		body: padded,
 		range,
 		detail: detail.length > 0 ? detail : undefined,
 		detailBlank: screen.detailBlank,
