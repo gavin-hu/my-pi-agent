@@ -179,7 +179,7 @@ describe("session-bus extension", () => {
 		await command.handler("", ctx);
 		const mounted = board.component();
 		// Opening the board is a read: the bus it draws lists nobody, itself included.
-		expect(mounted.render(80).join("\n")).toContain("No sessions on this bus yet. `/team join` puts you on it.");
+		expect(mounted.render(80).join("\n")).toContain("No sessions on this bus yet. /team join puts you on it.");
 
 		// `w` sets how mail reaches a session that is already on the bus. One with no record is
 		// refused rather than joined: `/team join` is the door, and a read surface must not put

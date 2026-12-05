@@ -17,7 +17,7 @@
 
 import type { ExtensionAPI, ExtensionCommandContext } from "@earendil-works/pi-coding-agent";
 import { messageOf } from "../../lib/kernel/core/errors.ts";
-import { sanitizeLine } from "../../lib/kernel/core/text.ts";
+import { sanitizeLine, plainDoor } from "../../lib/kernel/core/text.ts";
 import { notDeliveredLine } from "../../lib/shared/session/client.ts";
 import type { SessionChannel } from "./api.ts";
 import { formatSend, formatStatus, formatWatch } from "./format.ts";
@@ -141,13 +141,13 @@ async function doorRun(
 	try {
 		await bus.start(ctx);
 		const answer = await run();
-		if (answer !== undefined) ctx.ui.notify(answer.text, answer.kind);
+		if (answer !== undefined) ctx.ui.notify(plainDoor(answer.text), answer.kind);
 	} catch (error) {
 		// Two paths can arrive here — the start, and the status read a screenless mode makes — and both fail with
 		// a sentence that names the session bus itself. Prefixing it said the name twice, so the door reports what
 		// the runtime wrote. The refusals that do name nothing (`NOT_ON_BUS`, a path or a field) are the tool's,
 		// and they come back as results on a surface that says which tool it was: they never reach this catch.
-		ctx.ui.notify(messageOf(error), "warning");
+		ctx.ui.notify(plainDoor(messageOf(error)), "warning");
 	}
 }
 
