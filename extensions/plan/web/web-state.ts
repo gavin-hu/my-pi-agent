@@ -113,7 +113,7 @@ export const WEB_STATE_JS = String.raw`  var dataNode = document.getElementById(
   var cancelButton = document.getElementById("cancel");
   var outlineList = document.getElementById("outline-list");
   var viewSwitch = {
-    segments: document.querySelectorAll("[data-view]"),
+    segments: document.querySelectorAll("[data-value]"),
     line: document.getElementById("review-note"),
     sentence: document.getElementById("review-note-view"),
     reason: document.getElementById("review-view-why"),

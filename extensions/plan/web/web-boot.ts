@@ -176,10 +176,10 @@ ${WEB_CONFIRM_JS}
     };
   }
 
-  var viewButtons = document.querySelectorAll("[data-view]");
+  var viewButtons = document.querySelectorAll("[data-value]");
   for (var v = 0; v < viewButtons.length; v++) {
     viewButtons[v].addEventListener("click", function (event) {
-      var next = event.target && event.target.getAttribute ? event.target.getAttribute("data-view") : null;
+      var next = event.target && event.target.getAttribute ? event.target.getAttribute("data-value") : null;
       if (next !== "all" && next !== "changed" && next !== "comments") return;
       // The filter repaints the document, which closes the composer: a half-written
       // comment would go with it, so the click refuses the way the ways off the page do.
