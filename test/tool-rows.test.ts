@@ -52,7 +52,8 @@ const SHAPES: Record<string, string> = {
 	"plan-exit": "steps",
 	// The chosen label survives every clip; the header and the question count give way first.
 	question: "Exponential + jitter",
-	subagent: "Total:",
+	// The row the block leads with, not the sum row it closes on: the verdict is what a reader scans.
+	subagent: "✓ 1.",
 	// The eight-task block keeps its verdict and its failure count at every width: the fraction is
 	// the run, the count is what went wrong, and neither may fold away.
 	"subagent-many": "1 failed",
