@@ -2,7 +2,7 @@
 
 A card is one feature on the board: its lane, its owner, what it waits on, the contract it promises,
 and the notes that explain it. `board` is the list and never names a card; `card` is one card, and
-every one of its fifteen verbs takes an `id` — `4` or `#4`. That is the one rule the two tools share,
+every one of its sixteen verbs takes an `id` — `4` or `#4`. That is the one rule the two tools share,
 so a call with an id is this page and a call without one is [`board`](board.md)'s.
 
 
@@ -29,7 +29,7 @@ so a call with an id is this page and a call without one is [`board`](board.md)'
 | Answer a park | `card resume 4 why "keep the old schema"` — the ruling lands as a note |
 | Explain something | `card note 4 "why the retry is capped at three"` |
 | Offer it to a peer | `card hand 4 to kate` — one session hears first, or `*` for every live one; nobody owns it until one claims it |
-| Set a pool card aside | `card park 4 why "waiting on the API owner" until "30d"`; `card resume 4` puts it back |
+| Re-sign after the trunk moved | `card resign 4` — drops only the spot-check, keeping the contract and its approval |
 | Sign off finished work | `card present 4` runs the contract's command, a person signs, then `card advance 4` |
 | Put a finished card away | `card archive 4` — never one an open card still waits on; nothing un-archives |
 | Delete one | `card drop 4` — a `backlog` or a `done` card, or one you hold |
@@ -55,7 +55,7 @@ rest: contract, approval, execute, review, done.
 
 ## Reference
 
-**Verbs.** Fifteen, nine of them state changes beyond a note: `show` (read), `edit`, `take`, `release`, `advance`, `park`, `resume`, `note`, `contract`, `present`, `sign`, `hand`, `archive`, `drop`, `land`. Every one reads `id` and its own fields; a field another verb reads is refused rather than dropped, so a `note` sent with `why` says which verb takes it.
+**Verbs.** Sixteen, ten of them state changes beyond a note: `show` (read), `edit`, `take`, `release`, `advance`, `park`, `resume`, `note`, `contract`, `present`, `sign`, `resign`, `hand`, `archive`, `drop`, `land`. Every one reads `id` and its own fields; a field another verb reads is refused rather than dropped, so a `note` sent with `why` says which verb takes it.
 
 **Lanes and moves.** `backlog` is the pool nobody holds, `plan` is where the contract is written and approved, `execute` is where the work happens, `blocked` waits on a person or a decision, and `done` is closed. A lane is computed from the card's facts, never stored: a merge closes it, a park on an owned card blocks it, an approval that still covers the wording and the plan's text opens `execute`, an owned card is being planned, and nobody's card is in the pool. So `advance` is needed only for the step the facts have not taken yet, and re-planning an executing card is `contract`, which keeps the approval as a record and stops it speaking — the digest decides. `execute` needs the four contract lines, the plan file in the store, the approval, and no unfinished `dependsOn`; `done`
 needs the spot-check, a landing and the same plan, and is refused while a dependency is open. `park` records one
@@ -95,10 +95,10 @@ files would have been, because the paths are a boundary before they are a list.
 
 **Parking, archiving, dropping.** `park` keeps a card in the pool but takes it out of offers and the unassigned
 count until `until` (`30d`, `12h`, `90m`) or a `resume`; a claim puts it back too. On an owned card it moves the card
-to `blocked`. `archive` is one
-finished card, refused while another open card still records it as a dependency. `drop` is the delete: a `backlog`
-or a `done` card, or one this session holds, refused while another card waits on it — and it is also the only way
-to remove an archived card, since nothing un-archives.
+to `blocked`, and it leaves the spot-check alone: the run a moved trunk outgrew is superseded by `resign`, the one
+write that drops one. `archive` is one finished card, refused while another open card still records it as a
+dependency. `drop` is the delete: a `backlog` or a `done` card, or one this session holds, refused while another
+card waits on it — and it is also the only way to remove an archived card, since nothing un-archives.
 
 **Landing.** `card land` is the seat's verb and refuses any other caller: it fetches, merges the reviewed branch with `--no-ff` in a private arena cut from the fetched `origin/main`, proves the merge carries the signed tree, publishes it with `git push origin HEAD:main`, and only then closes the card. It runs from any tree — a worktree or the checkout — because the merge never touches the session's checkout; a moved remote rejects the push and leaves the branch and the remote as they were. The merge subject is part of the review: `present` prints it, the sign records it, and `land` refuses a subject the card has outgrown. So is the tree: the sign records the commit's tree as well as its sha, and `land` refuses a sign whose tree is not the tree of the commit it carries, naming both (#1320). Before the merge it records the tree and the words it was handed on the card — `landing`, the reviewed commit, the branch it was read on, and the subject — so a crash after the push is closed by a retry that finds the merge the chain declares, with no arena, no second merge and no second push; a card that would merge nothing is refused rather than closed on the base. Its subject is derived, never supplied — the extension the paths name (a hint that is that extension's own directory is the surface, not one vote among them), else the title's `scope:` prefix, else the first path's area, else `board`; a card whose paths name more than one extension and whose title names no `scope:` is refused, since its subject would be whichever path came first — and it writes no changelog: a release derives `[Unreleased]` from the cards the range landed, joining `landing`'s sha to the merge that carried it.
 **Where it lives.** `~/.pi/agent/repos/<repo-id>/board/cards/<id>.json`, with `archive/` beside it. A card records
@@ -112,7 +112,7 @@ every write, so it converges rather than serializing ([two machines, one store](
 - Ownership is a session id, not a lock. A card whose owner's record reads `gone` is pooled by the next start's
   sweep, whatever the card calls that owner; no record is not a session that stopped, and that waits for a person.
 - A note, and an edit naming only `title`, `paths`, `priority`, or `dependsOn`, leave a sign speaking; a write that
-  could change what the spot-check covered — a lane, a contract, a sign, an owner — stops it.
+  could change what the spot-check covered — a contract, a sign, a release, a `resign` — stops it, and a park does not.
 - The seat is not the pen, and the pen is not the holder's: a session signs only a card it does not hold, and only
   after that card's session presented it.
 - A contract is one card's: a plan file another card already records is refused, naming that card, because a
