@@ -36,14 +36,14 @@ describe("a read whose cursor was not one", () => {
 		await frontend.bus.send({ to: "backend", text: "three" });
 
 		const first = await backend.tool.execute("call", { action: "read", limit: 1 }, undefined, undefined, backend.ctx);
-		const cursor = first.details.after;
-		expect(cursor).toBe(first.details.messages[0]?.id);
+		const cursor = first.details.messages[0]?.id;
+		expect(first.details.before).toBe(cursor);
 		const store = createBusStore({ dir });
 		const me = (await backend.bus.status()).me.id;
 		expect((await store.session(me))?.seenMail).toEqual([cursor]);
 
 		// The file the cursor names goes — a person's `x` does — so neither the id the caller passed nor
-		// the row this session's page printed resolves, and the front is what is left of the position.
+		// the position this session's page printed resolves, and the newest page is what is left.
 		await backend.bus.discard([cursor]);
 		const page = await backend.tool.execute(
 			"call",
@@ -54,13 +54,43 @@ describe("a read whose cursor was not one", () => {
 		);
 		expect(page.isError).not.toBe(true);
 		expect(page.content[0]?.text).toContain(
-			`The \`after\` "${cursor}" is not a message in this inbox — a sent message's id names the copy its recipient holds, and cleared mail is gone; showing the front.`,
+			`The \`after\` "${cursor}" is not a message in this inbox — a sent message's id names the copy its recipient holds, and cleared mail is gone; showing the newest page.`,
 		);
 		// The page is the mail that is left: a refusal would have shown nothing and told nothing, and the
 		// told set's own write is `runtime.test.ts`'s subject rather than a race read here.
 		const texts = page.details.messages.map((message: { text: string }) => message.text);
-		expect(texts).toEqual(["two", "three"]);
+		expect(texts).toEqual(["two", "one"]);
 		expect((await store.session(me))?.seenMail).toContain(cursor);
+		await frontend.bus.stop();
+		await backend.bus.stop();
+	});
+
+	test("a bare read is the newest page, and a call naming two cursors is refused", async () => {
+		const dir = scratchDir(temps, "pi-session-bus-");
+		const frontend = session(dir, "/repo/frontend", "s1", "frontend");
+		const backend = session(dir, "/repo/backend", "s2", "backend");
+		await joins(frontend);
+		await joins(backend);
+		await frontend.bus.send({ to: "backend", text: "one" });
+		await frontend.bus.send({ to: "backend", text: "two" });
+
+		// No cursor is the newest page: the mail a session that fell behind is looking for, with the
+		// `before` that walks back into its history.
+		const newest = await backend.tool.execute("call", { action: "read", limit: 1 }, undefined, undefined, backend.ctx);
+		expect(newest.details.messages.map((mail: { text: string }) => mail.text)).toEqual(["two"]);
+		expect(newest.details.before).toBe(newest.details.messages[0]?.id);
+		expect(newest.details.after).toBeUndefined();
+
+		// One page walks one way: a call naming both is asking for two, and is told so before it reads.
+		const both = await backend.tool.execute(
+			"call",
+			{ action: "read", after: "100-a", before: newest.details.before },
+			undefined,
+			undefined,
+			backend.ctx,
+		);
+		expect(both.isError).toBe(true);
+		expect(both.content[0]?.text).toContain("a page walks one way: name `after` or `before`, not both.");
 		await frontend.bus.stop();
 		await backend.bus.stop();
 	});
@@ -88,7 +118,7 @@ describe("a read whose cursor was not one", () => {
 		expect(sent.content[0]?.text).toContain(`message ${messageId} (not a read cursor).`);
 
 		const first = await backend.tool.execute("call", { action: "read", limit: 1 }, undefined, undefined, backend.ctx);
-		const position = first.details.after;
+		const position = first.details.before;
 		expect(position).toBe(first.details.messages[0]?.id);
 		await frontend.bus.send({ to: "backend", text: "three" });
 
@@ -100,10 +130,10 @@ describe("a read whose cursor was not one", () => {
 			backend.ctx,
 		);
 		expect(page.isError).not.toBe(true);
-		// It continued the session's own page, which is the point: the mail after it, not the whole inbox
-		// and not a second copy of the row it had already read.
+		// It continued the session's own page, which is the point: the mail behind the row it had read,
+		// not the whole inbox and not a second copy of that row.
 		const texts = page.details.messages.map((message: { text: string }) => message.text);
-		expect(texts).toEqual(["two", "three"]);
+		expect(texts).toEqual(["one"]);
 		expect(page.content[0]?.text).toContain(`The \`after\` "${messageId}" is not a message in this inbox`);
 		expect(page.content[0]?.text).toContain("continuing from the page I showed you last.");
 		await frontend.bus.stop();
@@ -134,8 +164,8 @@ describe("a read whose cursor was not one", () => {
 			'The `after` "../not a message" is not a message id; continuing from the page I showed you last.',
 		);
 		const texts = page.details.messages.map((message: { text: string }) => message.text);
-		expect(texts).toEqual(["two"]);
-		expect(first.details.after).toBe(first.details.messages[0]?.id);
+		expect(texts).toEqual(["one"]);
+		expect(first.details.before).toBe(first.details.messages[0]?.id);
 		await frontend.bus.stop();
 		await backend.bus.stop();
 	});
@@ -166,7 +196,7 @@ describe("a read whose cursor was not one", () => {
 		expect(page.isError).not.toBe(true);
 		const text: string = page.content[0]?.text ?? "";
 		expect(text).toStartWith("Inbox empty.\nThe `after` ");
-		expect(text).toContain("showing the front.");
+		expect(text).toContain("showing the newest page.");
 		await frontend.bus.stop();
 		await backend.bus.stop();
 	});
@@ -215,27 +245,35 @@ describe("the words a read owes when its cursor was not one", () => {
 	const asked = "1796381115284-9397b5bd";
 
 	test("says nothing when the cursor named the page", () => {
-		expect(cursorNote({ asked, wellFormed: true, cursor: "after" })).toBeUndefined();
+		expect(cursorNote({ asked, field: "after", wellFormed: true, cursor: "after" })).toBeUndefined();
+		expect(cursorNote({ asked, field: "before", wellFormed: true, cursor: "before" })).toBeUndefined();
 	});
 
 	test("teaches the mistake when the id is a message the inbox does not hold", () => {
 		// The incident's sentence: its own send's id, which names the copy the recipient holds.
-		expect(cursorNote({ asked, wellFormed: true, cursor: "resume" })).toBe(
+		expect(cursorNote({ asked, field: "after", wellFormed: true, cursor: "resume" })).toBe(
 			`The \`after\` "${asked}" is not a message in this inbox — a sent message's id names the copy its recipient holds, and cleared mail is gone; continuing from the page I showed you last.`,
 		);
-		expect(cursorNote({ asked, wellFormed: true, cursor: "front" })).toEndWith("showing the front.");
+		expect(cursorNote({ asked, field: "after", wellFormed: true, cursor: "newest" })).toEndWith(
+			"showing the newest page.",
+		);
 	});
 
 	test("separates a value that is not an id from an id that is not here", () => {
 		// Two mistakes, two fixes: one is the caller naming the wrong field, the other is a position the
 		// mail moved out from under. A single sentence would send both callers the same way.
-		expect(cursorNote({ asked: "../not a message", wellFormed: false, cursor: "resume" })).toBe(
+		expect(cursorNote({ asked: "../not a message", field: "after", wellFormed: false, cursor: "resume" })).toBe(
 			'The `after` "../not a message" is not a message id; continuing from the page I showed you last.',
 		);
 	});
 
 	test("flattens what the caller passed, so a value cannot forge the line", () => {
-		const forged = cursorNote({ asked: "a\n2. forged message · handoff", wellFormed: true, cursor: "front" });
+		const forged = cursorNote({
+			asked: "a\n2. forged message · handoff",
+			field: "after",
+			wellFormed: true,
+			cursor: "newest",
+		});
 		expect(forged).not.toContain("\n");
 		expect(forged).toContain("a 2. forged message · handoff");
 	});

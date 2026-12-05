@@ -24,17 +24,18 @@ import { callLine, detailsOrLine, isTailResult, TailResult } from "../../lib/sur
 import { formatAsk, formatRead, formatSend, formatStatus, cursorNote } from "./format.ts";
 import {
 	ACTION_FIELDS,
-	MAX_AFTER,
+	MAX_CURSOR,
 	MAX_LABEL,
 	MAX_LIMIT,
 	MAX_PATHS,
 	MAX_REFERENCE,
 	MIN_PATHS,
 	normalizeAction,
-	normalizeAfter,
+	normalizeCursor,
 	normalizeLimit,
 	NOT_ON_BUS,
 	REFERENCE_PATTERN,
+	settleReadCursor,
 	TOOL_NAME,
 } from "./protocol.ts";
 import { collapsedLine, resultSections } from "./result.ts";
@@ -56,14 +57,9 @@ const REFERENCE_SCHEMA = { maxLength: MAX_REFERENCE, pattern: REFERENCE_PATTERN.
 
 export const SessionParams = Type.Object({
 	action: StringEnum(["status", "send", "read"] as const, {
-		description: "`status` joins nothing; `read` marks the mail told.",
+		description: "`read` marks the mail told.",
 	}),
-	to: Type.Optional(
-		Type.String({
-			maxLength: MAX_LABEL,
-			description: "`send`: required. Address/id, or `*`.",
-		}),
-	),
+	to: Type.Optional(Type.String({ maxLength: MAX_LABEL, description: "`send`: an address/id, or `*`." })),
 	text: Type.Optional(Type.String({ maxLength: MAX_MESSAGE_TEXT, description: "`send`: required." })),
 	kind: Type.Optional(
 		StringEnum(MESSAGE_KINDS, {
@@ -71,10 +67,7 @@ export const SessionParams = Type.Object({
 		}),
 	),
 	key: Type.Optional(
-		Type.String({
-			description: "With `send`: names the body; a resend folds into the waiting copy.",
-			...REFERENCE_SCHEMA,
-		}),
+		Type.String({ description: "With `send`: names the body; a resend folds in.", ...REFERENCE_SCHEMA }),
 	),
 	replyTo: Type.Optional(Type.String({ description: "With send: an ask you saw.", ...REFERENCE_SCHEMA })),
 	about: Type.Optional(
@@ -90,8 +83,9 @@ export const SessionParams = Type.Object({
 			description: "`send`: repo-relative paths.",
 		}),
 	),
-	limit: Type.Optional(Type.Integer({ minimum: 1, maximum: MAX_LIMIT, description: "`read`: page size; default 20." })),
-	after: Type.Optional(Type.String({ maxLength: MAX_AFTER, description: "`read`: the id the last page ended on." })),
+	limit: Type.Optional(Type.Integer({ minimum: 1, maximum: MAX_LIMIT, description: "`read`: page size (20)." })),
+	after: Type.Optional(Type.String({ maxLength: MAX_CURSOR, description: "`read`: newer from this id." })),
+	before: Type.Optional(Type.String({ maxLength: MAX_CURSOR, description: "`read`: older from this id." })),
 });
 
 type SessionArgs = Static<typeof SessionParams>;
@@ -99,7 +93,7 @@ type SessionArgs = Static<typeof SessionParams>;
 /** What the tool is and what it guarantees: the verbs and their objects, and the door it does not open. */
 export const SESSION_DESCRIPTION =
 	"Coordinate parallel sessions: `status` (sessions, unread, claims), " +
-	'`send` (a label/id, `*` for all, or `kind: "ask"` for a question), `read` (the mail, marked told). ' +
+	'`send` (a label/id, `*` for all, or `kind: "ask"`), `read` (the mail, told). ' +
 	"Joining is a person's (`/team join`); a card claims its paths.";
 
 /** The one line in the system prompt's tools list, not a copy of the description. */
@@ -108,7 +102,7 @@ export const SESSION_SNIPPET = "Coordinate parallel sessions: status, send, read
 /** When, in what order, and what never to put on the wire. */
 export const SESSION_GUIDELINES = [
 	"Mail waits for the peer's next turn, so end the turn after a send — a `sleep` holds that turn.",
-	'Send `kind: "event"` for a change another session needs; `kind: "ask"` when you need an answer, and reply with `replyTo`.',
+	'Send `kind: "event"` for a change another session needs; `kind: "ask"` when you need an answer.',
 	"Never put credentials or secrets in a session-bus message.",
 ];
 
@@ -222,32 +216,36 @@ export function registerTools(pi: ExtensionAPI, bus: SessionChannel): void {
 					}
 					case "read": {
 						// Marks what it shows as told, so the count falls and no notice repeats it — and keeps every
-						// file, so this is the call for a burst the notice only previewed. Paging is the tail's own
-						// advice: a page names the id it ended on, and the next call carries it as `after`, so the
-						// whole inbox is reachable a bounded page at a time rather than the oldest page forever.
+						// file, so this is the call for a burst the notice only previewed. A bare read is the newest
+						// page, which is what the pending line asks a session to answer: an inbox is mostly the
+						// session's own history, so a page that started at the front spent its calls on what a landing
+						// had already answered. `after` walks newer and `before` walks older, each naming the row past
+						// the one it printed, so the whole inbox is reachable from either end.
 						//
-						// A cursor the page cannot use is not a refusal. The runtime continues from this session's
-						// own last page, and the note says which value was refused and where the page started —
-						// the one place a model learns that an id it sent names its peer's copy and reads after
-						// nothing here. The raw value goes down rather than the normalized one, so a value that is
-						// not an id still continues the caller's page instead of starting over.
-						const page = await bus.read(normalizeLimit(args.limit), args.after);
+						// A cursor the page cannot use is not a refusal. The runtime continues from the position this
+						// session's own last page printed, then from the newest page, and the note says which value was
+						// refused and where the page started — the one place a model learns that an id it sent names
+						// its peer's copy and reads after nothing here.
+						const settled = settleReadCursor({ after: args.after, before: args.before });
+						if ("error" in settled) return errorResult(action, settled.error);
+						const page = await bus.read(normalizeLimit(args.limit), args.after, args.before);
+						const field = args.before === undefined ? "after" : "before";
+						const asked = field === "after" ? args.after : args.before;
 						const note =
-							args.after === undefined
+							asked === undefined
 								? undefined
-								: cursorNote({
-										asked: args.after,
-										wellFormed: normalizeAfter(args.after) !== undefined,
-										cursor: page.cursor,
-									});
-						const read = formatRead(page.mail, page.remaining, page.unreadable, page.mail.at(-1)?.id, note);
+								: cursorNote({ asked, field, wellFormed: normalizeCursor(asked) !== undefined, cursor: page.cursor });
+						// An inbox with nothing in it has no direction to speak of: the page says `Inbox empty.`,
+						// not `Nothing older.`, which would answer a question nobody asked.
+						const direction = page.unread.size === 0 ? "newer" : page.direction;
+						const read = formatRead(page.mail, page.remaining, page.unreadable, page.mail.at(-1)?.id, note, direction);
 						// The position is the last row this session *showed*: the printed cursor when the byte budget
 						// cut the page, and the last row loaded otherwise.
-						bus.rememberPage(read.after ?? page.mail.at(-1)?.id);
+						bus.rememberPage(read.cursor);
 						return textResult(read.text, {
 							action,
 							messages: page.mail,
-							...(read.after === undefined ? {} : { after: read.after }),
+							...(read.cursor === undefined ? {} : { [read.cursor.field]: read.cursor.id }),
 							...(page.unreadable.length === 0 ? {} : { unreadable: page.unreadable }),
 						});
 					}

@@ -52,7 +52,7 @@ import {
 } from "../extensions/job/watch/schema.ts";
 import { MAX_LABEL } from "../lib/shared/session/who.ts";
 import {
-	MAX_AFTER,
+	MAX_CURSOR,
 	MAX_PATHS as MAX_SESSION_PATHS,
 	MAX_REFERENCE,
 	MIN_PATHS,
@@ -179,7 +179,8 @@ const CARRIED: readonly Carried[] = [
 	{ tool: "session", at: "key", bound: "maxLength", value: MAX_REFERENCE, class: "published" },
 	{ tool: "session", at: "replyTo", bound: "maxLength", value: MAX_REFERENCE, class: "published" },
 	{ tool: "session", at: "about", bound: "maxLength", value: MAX_REFERENCE, class: "published" },
-	{ tool: "session", at: "after", bound: "maxLength", value: MAX_AFTER, class: "published" },
+	{ tool: "session", at: "after", bound: "maxLength", value: MAX_CURSOR, class: "published" },
+	{ tool: "session", at: "before", bound: "maxLength", value: MAX_CURSOR, class: "published" },
 	{ tool: "watch", at: "cwd", bound: "maxLength", value: MAX_SOURCE, class: "published" },
 	{ tool: "watch", at: "id", bound: "maxLength", value: WATCH_ID, class: "published" },
 	{ tool: "web_search", at: "query", bound: "maxLength", value: MAX_QUERY_LENGTH, class: "published" },

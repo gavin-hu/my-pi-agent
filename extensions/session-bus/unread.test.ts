@@ -67,7 +67,7 @@ describe("the mail a session has not been told about", () => {
 
 		// Told, not consumed: the count is the peer's, and the bodies are still the inbox's to give.
 		expect(await unreadOf(backend.bus)).toBe(0);
-		expect((await backend.bus.peek()).mail.map((message) => message.text)).toEqual(["contract v2", "and the paths"]);
+		expect((await backend.bus.peek()).mail.map((message) => message.text)).toEqual(["and the paths", "contract v2"]);
 		await frontend.bus.stop();
 		await backend.bus.stop();
 	});
@@ -83,8 +83,8 @@ describe("the mail a session has not been told about", () => {
 		await frontend.bus.send({ to: "backend", text: "three" });
 
 		const read = await backend.tool.execute("call", { action: "read", limit: 1 }, undefined, undefined, backend.ctx);
-		expect(read.details.messages.map((message: { text: string }) => message.text)).toEqual(["one"]);
-		expect(read.content[0]?.text).toContain("2 more in the inbox");
+		expect(read.details.messages.map((message: { text: string }) => message.text)).toEqual(["three"]);
+		expect(read.content[0]?.text).toContain("2 older in the inbox");
 		expect(await unreadOf(backend.bus)).toBe(2);
 		await frontend.bus.stop();
 		await backend.bus.stop();
