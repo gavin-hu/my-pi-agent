@@ -267,19 +267,29 @@ describe("the agent monogram", () => {
 });
 
 describe("the agent card's paper and its turn", () => {
-	test("keeps the turn off the ground, because presence owns it", () => {
+	test("draws the turn as the ring a landed write wears, never the ground", () => {
 		// The card's paper is the session's presence, and presence is a judgement twice over: `quiet`
 		// licenses a take-back (`domain/lead.ts` `mayTakeBack`) and `gone` frees the card, so both are
 		// tones. A turn is merely true of a session that is fine (`domain/tone.ts`), so it wears a mark
-		// and never the ground. This rule was written for a `data-state` of `working`, a value no
-		// fragment could write, so it painted nothing for as long as it existed.
+		// and never the ground. The mark is the page's own for news — the ring a card a peer's write just
+		// moved wears, held for the whole turn rather than for the breath that one lasts — so a session at
+		// work is spelled in the vocabulary every other card on the page already uses.
 		expect(BOARD_CSS).not.toContain('.board-agent[data-state="working"]');
 		expect(BOARD_CSS).not.toMatch(/\.board-agent[^{]*\{[^}]*--paper:var\(--accent-soft\)/);
-		const rule = /^\.board-agent\[data-working="1"\]\{([^}]*)\}/m.exec(BOARD_CSS)?.[1];
-		expect(rule, "the turn has a rule the fragment can actually match").toBeDefined();
-		expect(rule ?? "", "a mark on the leading edge").toContain("inset");
-		expect(rule ?? "", "in the accent role").toContain("var(--accent)");
-		expect(rule ?? "", "and never a fill").not.toContain("--paper");
+		/** One rule's declarations, or a failure naming the rule that went missing. */
+		const declarations = (pattern: RegExp): string => {
+			const found = pattern.exec(BOARD_CSS)?.[1];
+			expect(found, String(pattern)).toBeDefined();
+			return found ?? "";
+		};
+		const turn = declarations(/^\.board-agent\[data-working="1"\]\{([^}]*)\}/m);
+		// Held to the rule it copies rather than to a second copy of its numbers: the two rings are one
+		// mark in two tenses, so a change to the weight, the role or the offset moves both or fails here.
+		expect(turn, "the ring an arriving write wears, held for the whole turn").toBe(
+			declarations(/^\.bf-lane \.board-row\[data-changed="true"\]\{([^}]*)\}/m),
+		);
+		expect(turn, "a ring, never a shadow on the card").not.toContain("box-shadow");
+		expect(turn, "and never a fill").not.toContain("--paper");
 	});
 
 	test("clears AA for the two tiers a presence card prints, on the ground it sits on", () => {
