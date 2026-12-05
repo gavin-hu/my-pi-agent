@@ -7,9 +7,9 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import { MAX_NOTE, type Card } from "../../../lib/board/card.ts";
-import { MAX_CONTRACT } from "../../../lib/board/contract.ts";
-import { DEFAULT_WIP, MAX_WIP, normalizeWip } from "../../../lib/board/settings.ts";
+import { MAX_NOTE, type Card } from "../../../lib/shared/board/card.ts";
+import { MAX_CONTRACT } from "../../../lib/shared/board/contract.ts";
+import { DEFAULT_WIP, MAX_WIP, normalizeWip } from "../../../lib/shared/board/settings.ts";
 import { countIn, limitOf, ownerRefusal, wipRefusal } from "./limits.ts";
 
 /** `n` cards in one lane, which is all a count needs. */

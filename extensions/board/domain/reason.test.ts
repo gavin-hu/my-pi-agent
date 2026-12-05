@@ -9,8 +9,8 @@
 
 import { describe, expect, test } from "bun:test";
 import { boardCard as cardFixture } from "../../../test/helpers/fixtures/board.ts";
-import { type Card } from "../../../lib/board/card.ts";
-import { promiseEvidence, speaks } from "../../../lib/board/sign.ts";
+import { type Card } from "../../../lib/shared/board/card.ts";
+import { promiseEvidence, speaks } from "../../../lib/shared/board/sign.ts";
 import { REASON_FOR_JS, REASON_KINDS, reasonFor } from "./reason.ts";
 import { heldSentence } from "./round-text.ts";
 

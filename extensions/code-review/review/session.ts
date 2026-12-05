@@ -10,10 +10,10 @@
  */
 
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
-import { type Launch, openPageInBrowser, urlLauncher } from "../../../lib/browser.ts";
-import { isRemoteTurn } from "../../../lib/host/interaction.ts";
-import type { MountOutcome, MountSpec } from "../../../lib/http/mount.ts";
-import { loadServeConfig } from "../../../lib/host/serve-config.ts";
+import { type Launch, openPageInBrowser, urlLauncher } from "../../../lib/surface/browser.ts";
+import { isRemoteTurn } from "../../../lib/kernel/host/interaction.ts";
+import type { MountOutcome, MountSpec } from "../../../lib/surface/http/mount.ts";
+import { loadServeConfig } from "../../../lib/kernel/host/serve-config.ts";
 import { loadReviewConfig } from "../config/config.ts";
 import { NO_BASE } from "../git/diff.ts";
 import {
@@ -217,7 +217,7 @@ export function createReviewSession(deps: ReviewSessionDeps): ReviewSession {
 				running = undefined;
 			}
 
-			const { requestMount } = await import("../../../lib/http/mount.ts");
+			const { requestMount } = await import("../../../lib/surface/http/mount.ts");
 			const outcome = await createReviewPage({
 				store,
 				current,

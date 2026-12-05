@@ -16,15 +16,15 @@
 
 import { resolve } from "node:path";
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
-import { normalizeCardId } from "../../../lib/board/card.ts";
-import type { Verification } from "../../../lib/board/contract.ts";
-import type { Lane } from "../../../lib/board/lane.ts";
-import { resolveEffectiveCwd } from "../../../lib/host/env.ts";
-import { attempt } from "../../../lib/core/errors.ts";
-import { createDeliver, type Deliver } from "../../../lib/session/client.ts";
-import type { ToolFailure, ToolResult } from "../../../lib/host/tool-result.ts";
-import { textResult } from "../../../lib/host/tool-result.ts";
-import { type AnyVerb, normalize, VERBS, type Verbs } from "../../../lib/workflow/actions.ts";
+import { normalizeCardId } from "../../../lib/shared/board/card.ts";
+import type { Verification } from "../../../lib/shared/board/contract.ts";
+import type { Lane } from "../../../lib/shared/board/lane.ts";
+import { resolveEffectiveCwd } from "../../../lib/kernel/host/env.ts";
+import { attempt } from "../../../lib/kernel/core/errors.ts";
+import { createDeliver, type Deliver } from "../../../lib/shared/session/client.ts";
+import type { ToolFailure, ToolResult } from "../../../lib/kernel/host/tool-result.ts";
+import { textResult } from "../../../lib/kernel/host/tool-result.ts";
+import { type AnyVerb, normalize, VERBS, type Verbs } from "../../../lib/shared/workflow/actions.ts";
 import type { BoardDeferred } from "../index.ts";
 import type { BoardDetails, CardOp, VerifyRun } from "./answer.ts";
 import { refusal } from "./answer.ts";
@@ -143,7 +143,7 @@ export async function openCall<Verb extends string, Args extends { action?: unkn
 	const me = actorOf(known.value);
 	// Before the store and before any card: a refused call has done nothing, so it cannot have read a
 	// card, joined anything, or sent a message on its way to the refusal.
-	const { strayField } = await import("../../../lib/host/stray-fields.ts");
+	const { strayField } = await import("../../../lib/kernel/host/stray-fields.ts");
 	// The other tool's table is the sibling: a field this verb does not read may be that tool's verb's,
 	// and the refusal has to name the call that would take it — a split surface answering "belongs to
 	// no action" would send the caller looking for a bug in its own arguments.
@@ -240,7 +240,7 @@ async function verifiedFor(
 	if (id === undefined) return undefined;
 	const card = await call.store.read(id).catch(() => undefined);
 	if (card === undefined) return undefined;
-	// The gate and the run are `lib/workflow/verify.ts`'s, so this door and the person's ask one body
+	// The gate and the run are `lib/shared/workflow/verify.ts`'s, so this door and the person's ask one body
 	// where the command may start — the tree it runs in and the seams it uses are the only things each
 	// knows. A close by instruction is the person's word, so no `override` is asked for here: a
 	// presentation is a run, and the word that waives the gate is typed at the keyboard.

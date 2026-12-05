@@ -15,8 +15,8 @@ import { pageRevision } from "./doc/digest.ts";
 import { createPlanStore, MAX_PLAN_BYTES, PlanMovedError, PlanTooLargeError } from "./plans.ts";
 import { readFeedback, stripFeedback } from "./feedback.ts";
 import { saveOwnerAnnotations } from "./web/web-write.ts";
-import { repoKeyOf } from "../../lib/repo-key.ts";
-import { shortenPath } from "../../lib/core/text.ts";
+import { repoKeyOf } from "../../lib/shared/repo-key.ts";
+import { shortenPath } from "../../lib/kernel/core/text.ts";
 import { tempDir, useEnv } from "../../test/helpers/env.ts";
 import { fixedPlanDate, planDeferred, planRepoPi } from "../../test/helpers/fixtures/plan.ts";
 

@@ -18,20 +18,20 @@
 
 import { basename, resolve } from "node:path";
 import { truncateToWidth } from "@earendil-works/pi-tui";
-import { sanitizeLine } from "../../lib/core/text.ts";
-import { lazy } from "../../lib/core/lazy.ts";
-import { PLAN_MODE_ENTRY_TYPE } from "../../lib/host/mode-state.ts";
-import { realPathOfNearest } from "../../lib/core/path.ts";
-import { toolResultDetails } from "../../lib/host/tool-result.ts";
-import { GIT_TOOL, PLAN_TOOL as PLAN_TOOL_NAME } from "../../lib/host/tool-names.ts";
-import { createToolSetNarrowings } from "../../lib/host/tool-set.ts";
-import { GLYPHS, STATUS_KEYS } from "../../lib/tui/glyphs.ts";
+import { sanitizeLine } from "../../lib/kernel/core/text.ts";
+import { lazy } from "../../lib/kernel/core/lazy.ts";
+import { PLAN_MODE_ENTRY_TYPE } from "../../lib/kernel/host/mode-state.ts";
+import { realPathOfNearest } from "../../lib/kernel/core/path.ts";
+import { toolResultDetails } from "../../lib/kernel/host/tool-result.ts";
+import { GIT_TOOL, PLAN_TOOL as PLAN_TOOL_NAME } from "../../lib/kernel/host/tool-names.ts";
+import { createToolSetNarrowings } from "../../lib/kernel/host/tool-set.ts";
+import { GLYPHS, STATUS_KEYS } from "../../lib/surface/tui/glyphs.ts";
 import { createPlanStore, type PlanStore } from "./plans.ts";
 import { sameSections, sectionDigests, type SectionDigest } from "./doc/digest.ts";
 
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 
-import type { Policy } from "../../lib/host/policy.ts";
+import type { Policy } from "../../lib/kernel/host/policy.ts";
 
 import type { PlanDeferred, PlanModeEntry, ReviewBaselineEntry, SeededStepsEntry } from "./types.ts";
 
@@ -236,7 +236,7 @@ export function planDeferred(): PlanDeferred {
 		planFiles: lazy(() => import("./plan-files.ts")),
 		planCompose: lazy(() => import("./plan-compose.ts")),
 		prune: lazy(() => import("./prune.ts")),
-		storePaths: lazy(() => import("../../lib/store-paths.ts")),
+		storePaths: lazy(() => import("../../lib/shared/store-paths.ts")),
 	};
 }
 

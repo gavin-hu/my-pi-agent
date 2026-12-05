@@ -14,10 +14,10 @@
 
 import { afterAll, describe, expect, test } from "bun:test";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { busPaths } from "../../lib/session/layout.ts";
-import type { Card } from "../../lib/board/card.ts";
-import { ENV_DISABLED_EXTENSIONS } from "../../lib/host/env.ts";
-import type { ClaimPathsResult, ReleasePathsResult } from "../../lib/session/client.ts";
+import { busPaths } from "../../lib/shared/session/layout.ts";
+import type { Card } from "../../lib/shared/board/card.ts";
+import { ENV_DISABLED_EXTENSIONS } from "../../lib/kernel/host/env.ts";
+import type { ClaimPathsResult, ReleasePathsResult } from "../../lib/shared/session/client.ts";
 import type { Claims } from "./domain/claims.ts";
 import { boardHarness, cardFile } from "../../test/helpers/board.ts";
 import { pageWithNoRecording } from "../../test/helpers/board-command.ts";

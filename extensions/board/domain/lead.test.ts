@@ -29,7 +29,7 @@ import {
 	written,
 } from "../../../test/helpers/fixtures/board-rules.ts";
 import type { BoardConfig } from "./config.ts";
-import { type Card } from "../../../lib/board/card.ts";
+import { type Card } from "../../../lib/shared/board/card.ts";
 import {
 	failedSpotCheck,
 	holderRefusal,
@@ -49,11 +49,11 @@ import {
 	signedAs,
 	signMark,
 	signRecord,
-} from "../../../lib/board/sign.ts";
-import { signNext } from "../../../lib/board/contract.ts";
+} from "../../../lib/shared/board/sign.ts";
+import { signNext } from "../../../lib/shared/board/contract.ts";
 import { announced, owesAnnouncement } from "./signs.ts";
 import { signedText } from "./notice.ts";
-import type { Actor } from "../../../lib/board/contract.ts";
+import type { Actor } from "../../../lib/shared/board/contract.ts";
 
 const PEER: Actor = { id: "s-peer", label: "api-core" };
 const OTHER: Actor = { id: "s-other", label: "Team-Lead" };

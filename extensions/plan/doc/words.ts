@@ -1,7 +1,7 @@
 /**
  * One section's words, as `sectionSignature` hashes them.
  *
- * The reading lives in `lib/plans/text.ts`: `board` hashes the plan a contract was approved
+ * The reading lives in `lib/shared/plans/text.ts`: `board` hashes the plan a contract was approved
  * against with the same words, and the two entries may not import each other, so the one reading
  * is in `lib/` and this is the plan's name for it.
  *
@@ -10,6 +10,6 @@
  * extension registers, and `doc/words.test.ts` holds the words it produces.
  */
 
-const { planWords, plainInline } = await import("../../../lib/plans/text.ts");
+const { planWords, plainInline } = await import("../../../lib/shared/plans/text.ts");
 
 export { planWords as sectionWords, plainInline };

@@ -29,9 +29,15 @@ import {
 	type ExtensionAPI,
 	withFileMutationQueue,
 } from "@earendil-works/pi-coding-agent";
-import { resolveEffectiveCwd } from "../../lib/host/env.ts";
-import { sanitizeLine, shortenPath } from "../../lib/core/text.ts";
-import { isContainedPlan, isPlanFileName, PLANS_DIR_NAME, plansDirFor, resolvePlanArg } from "../../lib/plans/paths.ts";
+import { resolveEffectiveCwd } from "../../lib/kernel/host/env.ts";
+import { sanitizeLine, shortenPath } from "../../lib/kernel/core/text.ts";
+import {
+	isContainedPlan,
+	isPlanFileName,
+	PLANS_DIR_NAME,
+	plansDirFor,
+	resolvePlanArg,
+} from "../../lib/shared/plans/paths.ts";
 import { carryFeedback, formatFeedback, normalizeAuthor, type PlanAnnotation } from "./feedback.ts";
 import { pageRevision } from "./doc/digest.ts";
 import { scanDoc } from "./doc/scan.ts";

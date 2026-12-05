@@ -9,10 +9,10 @@ import { afterAll, afterEach, beforeEach, describe, expect, test } from "bun:tes
 import { existsSync, mkdirSync, readFileSync, rmSync, symlinkSync, utimesSync, writeFileSync } from "node:fs";
 import { basename, join } from "node:path";
 import { createPlanStore, MAX_PLAN_BYTES } from "./plans.ts";
-import { ENV_ROOT } from "../../lib/host/env.ts";
+import { ENV_ROOT } from "../../lib/kernel/host/env.ts";
 import { useEnv } from "../../test/helpers/env.ts";
-import { repoKeyOf } from "../../lib/repo-key.ts";
-import { shortenPath } from "../../lib/core/text.ts";
+import { repoKeyOf } from "../../lib/shared/repo-key.ts";
+import { shortenPath } from "../../lib/kernel/core/text.ts";
 import { withEnv } from "../../test/helpers/env.ts";
 import {
 	fixedPlanDate,

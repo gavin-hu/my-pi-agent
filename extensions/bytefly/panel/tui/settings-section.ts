@@ -10,7 +10,7 @@
  * row sits above the catalogue.
  */
 
-import type { ListCursor } from "../../../../lib/tui/cursor.ts";
+import type { ListCursor } from "../../../../lib/surface/tui/cursor.ts";
 import type { WriteScope } from "../../picker/types.ts";
 import { settingMatches, type PanelFilter } from "../filter.ts";
 import type { SettingsSurface } from "../settings-runtime.ts";

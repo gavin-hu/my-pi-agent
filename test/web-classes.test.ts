@@ -18,8 +18,8 @@ import { describe, expect, test } from "bun:test";
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { kitNamesIn, rule, rulesClass, sourcesUnder } from "./helpers/web-classes.ts";
-import { WEB_COMPONENTS_CSS } from "../lib/web/components.ts";
-import { WEB_SHELL_CSS } from "../lib/web/shell.ts";
+import { WEB_COMPONENTS_CSS } from "../lib/surface/web/components.ts";
+import { WEB_SHELL_CSS } from "../lib/surface/web/shell.ts";
 import { BOARD_CSS } from "../extensions/board/view/styles.ts";
 import { REVIEW_CSS } from "../extensions/plan/web/web-page.ts";
 import { REVIEW_CSS as CODE_REVIEW_CSS, REVIEW_NARROW_PX } from "../extensions/code-review/view/styles.ts";
@@ -106,9 +106,9 @@ const PAGES: readonly ServedPage[] = [
 	{
 		page: "code-review",
 		dir: join(root, "extensions/code-review/view"),
-		// The diff body is lib/diff's markup: the page supplies its rules, so the renderer
+		// The diff body is lib/surface/diff's markup: the page supplies its rules, so the renderer
 		// is read as this page's second writer.
-		extraSources: [join(root, "lib/diff")],
+		extraSources: [join(root, "lib/surface/diff")],
 		skip: ["styles.ts"],
 		css: CODE_REVIEW_CSS,
 		exceptions: [],
@@ -233,7 +233,7 @@ describe("a served page's kit classes", () => {
 				return readdirSync(dir, { recursive: true })
 					.filter((file) => String(file).endsWith(".ts"))
 					.map((file) => readFileSync(join(dir, String(file)), "utf-8"))
-					.some((text) => text.includes("lib/web/"));
+					.some((text) => text.includes("lib/surface/web/"));
 			});
 		expect(usesKit.sort()).toEqual(PAGES.map((page) => page.page).sort());
 	});

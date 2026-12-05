@@ -5,8 +5,8 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import { LOOPBACK_HOSTS } from "../../../lib/http/index.ts";
-import { THEME_JS } from "../../../lib/page/theme.ts";
+import { LOOPBACK_HOSTS } from "../../../lib/surface/http/index.ts";
+import { THEME_JS } from "../../../lib/surface/page/theme.ts";
 import {
 	coerceAnnotations,
 	feedbackSummary,

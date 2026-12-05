@@ -8,7 +8,7 @@
  * digest as a cache key, so the code that runs is the code the digest names and a pane that merged a
  * rule file lands again without restarting.
  *
- * The walk and the key are the floor's (`lib/core/lazy.ts`), because every seam that wants a second
+ * The walk and the key are the floor's (`lib/kernel/core/lazy.ts`), because every seam that wants a second
  * evaluation needs the same two facts — one digest of the sources, one key form — and a key spelled
  * per caller is how an absolute URL survived `#1265`.
  *
@@ -20,8 +20,8 @@
  */
 
 import { fileURLToPath } from "node:url";
-import type { Card } from "../../../lib/board/card.ts";
-import { digestOfFiles, keyedSpecifier } from "../../../lib/core/lazy.ts";
+import type { Card } from "../../../lib/shared/board/card.ts";
+import { digestOfFiles, keyedSpecifier } from "../../../lib/kernel/core/lazy.ts";
 import type { LandAnswer, LandOptions } from "./land.ts";
 import type { DeclaredSuite, SuiteOwner } from "./suite-declarations.ts";
 

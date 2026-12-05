@@ -1,7 +1,7 @@
 /**
  * The seat: a session holds the board's office, and the office is a lease in the store.
  *
- * `<board>/seat.json` (`lib/workflow/seat-lease.ts`) is the whole record, read live by `who()` and by
+ * `<board>/seat.json` (`lib/shared/workflow/seat-lease.ts`) is the whole record, read live by `who()` and by
  * every door here — there is no session mode behind it and no branch entry beside it (#1133). That
  * is the difference from the mode this replaces: a `/resume` or a `/tree` cannot revive an office
  * nobody holds, because nothing on the branch can say who leads.
@@ -36,12 +36,12 @@
  */
 
 import type { ExtensionContext } from "@earendil-works/pi-coding-agent";
-import { messageOf } from "../../lib/core/errors.ts";
-import type { Membership } from "../../lib/session/membership.ts";
+import { messageOf } from "../../lib/kernel/core/errors.ts";
+import type { Membership } from "../../lib/shared/session/membership.ts";
 import { causeOf } from "./domain/join.ts";
-import { type TeammateRow, wordFor } from "../../lib/team/teammate.ts";
-import { lastModeState } from "../../lib/host/mode-state.ts";
-import { GLYPHS, STATUS_KEYS } from "../../lib/tui/glyphs.ts";
+import { type TeammateRow, wordFor } from "../../lib/shared/team/teammate.ts";
+import { lastModeState } from "../../lib/kernel/host/mode-state.ts";
+import { GLYPHS, STATUS_KEYS } from "../../lib/surface/tui/glyphs.ts";
 import {
 	dropSeat,
 	holderText,

@@ -6,8 +6,8 @@
  * notes are markdown, not JSON — only recall behavior is configured here.
  */
 
-import { clampInteger } from "../../lib/core/value.ts";
-import { loadConfigSection } from "../../lib/host/config.ts";
+import { clampInteger } from "../../lib/kernel/core/value.ts";
+import { loadConfigSection } from "../../lib/kernel/host/config.ts";
 
 export interface MemoryConfig {
 	/** Inject stored notes before each run. */

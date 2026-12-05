@@ -10,10 +10,10 @@
  */
 
 import type { Theme } from "@earendil-works/pi-coding-agent";
-import { sanitizeLine } from "../../../../lib/core/text.ts";
+import { sanitizeLine } from "../../../../lib/kernel/core/text.ts";
 import { visibleWidth } from "@earendil-works/pi-tui";
-import { clip, padTo } from "../../../../lib/tui/fit.ts";
-import { checkbox, listRow } from "../../../../lib/tui/rows.ts";
+import { clip, padTo } from "../../../../lib/surface/tui/fit.ts";
+import { checkbox, listRow } from "../../../../lib/surface/tui/rows.ts";
 import { rowBadge, verdictText } from "../format.ts";
 import type { PanelRow } from "../types.ts";
 

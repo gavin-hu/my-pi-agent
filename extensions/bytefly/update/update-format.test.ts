@@ -4,8 +4,8 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import { NOTICE_TYPE } from "../../../lib/host/notice.ts";
-import { GLYPHS } from "../../../lib/tui/glyphs.ts";
+import { NOTICE_TYPE } from "../../../lib/kernel/host/notice.ts";
+import { GLYPHS } from "../../../lib/surface/tui/glyphs.ts";
 import {
 	PI_CHANGELOG_URL,
 	PI_UPDATE_COMMAND,

@@ -33,16 +33,16 @@ import {
 	type TuiMouseEvent,
 	type TuiMouseEventResult,
 } from "@earendil-works/pi-tui";
-import { sanitizeLine } from "../../../lib/core/text.ts";
-import { clipLine } from "../../../lib/tui/fit.ts";
-import { screenHint, viewportRows, type ScreenHint, type ViewportRowsSource } from "../../../lib/tui/frame.ts";
-import { editorTheme, paint } from "../../../lib/tui/tokens.ts";
-import { isCloseKey, isInterruptKey } from "../../../lib/tui/cursor.ts";
-import { ConfirmState } from "../../../lib/tui/confirm.ts";
-import { gaugeBar } from "../../../lib/tui/gauge.ts";
-import { GLYPHS } from "../../../lib/tui/glyphs.ts";
-import { plainRule, titleRule } from "../../../lib/tui/rules.ts";
-import { emptyState, checkbox } from "../../../lib/tui/rows.ts";
+import { sanitizeLine } from "../../../lib/kernel/core/text.ts";
+import { clipLine } from "../../../lib/surface/tui/fit.ts";
+import { screenHint, viewportRows, type ScreenHint, type ViewportRowsSource } from "../../../lib/surface/tui/frame.ts";
+import { editorTheme, paint } from "../../../lib/surface/tui/tokens.ts";
+import { isCloseKey, isInterruptKey } from "../../../lib/surface/tui/cursor.ts";
+import { ConfirmState } from "../../../lib/surface/tui/confirm.ts";
+import { gaugeBar } from "../../../lib/surface/tui/gauge.ts";
+import { GLYPHS } from "../../../lib/surface/tui/glyphs.ts";
+import { plainRule, titleRule } from "../../../lib/surface/tui/rules.ts";
+import { emptyState, checkbox } from "../../../lib/surface/tui/rows.ts";
 import { planTitle, type StoredPlan } from "../plans.ts";
 import { taskMarker } from "../doc/digest.ts";
 import type { PlanComment } from "../ledger.ts";

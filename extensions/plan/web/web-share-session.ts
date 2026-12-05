@@ -8,8 +8,8 @@
  * hooks, and the frame hooks, so it never reaches into the session's maps.
  */
 
-import { type HttpMount, LOOPBACK_HOSTS, type SharedListener } from "../../../lib/http/index.ts";
-import { qrSvg } from "../../../lib/qr.ts";
+import { type HttpMount, LOOPBACK_HOSTS, type SharedListener } from "../../../lib/surface/http/index.ts";
+import { qrSvg } from "../../../lib/surface/qr.ts";
 import type { ReviewFrame, ReviewRole } from "../types.ts";
 import {
 	AT_CAP_REASON,

@@ -14,14 +14,14 @@
  */
 
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
-import { isExtensionEnabled } from "../../lib/host/env.ts";
-import { busLoaded, createDeliver } from "../../lib/session/client.ts";
-import { BOARD_TOOL, CARD_TOOL, GIT_TOOL, PLAN_TOOL, SESSION_TOOL } from "../../lib/host/tool-names.ts";
-import type { Card } from "../../lib/board/card.ts";
+import { isExtensionEnabled } from "../../lib/kernel/host/env.ts";
+import { busLoaded, createDeliver } from "../../lib/shared/session/client.ts";
+import { BOARD_TOOL, CARD_TOOL, GIT_TOOL, PLAN_TOOL, SESSION_TOOL } from "../../lib/kernel/host/tool-names.ts";
+import type { Card } from "../../lib/shared/board/card.ts";
 import type { Claims } from "./domain/claims.ts";
 import type { MemberTools } from "./domain/join.ts";
 import { type BoardSession, actorOf, openBoardSession } from "./domain/session.ts";
-import { lazy } from "../../lib/core/lazy.ts";
+import { lazy } from "../../lib/kernel/core/lazy.ts";
 import { LEAD_COMMAND, leadCompletions, registerCommands } from "./commands.ts";
 import type { LeadDoor } from "./lead-command.ts";
 import { createLazyBoardPage } from "./lazy-page.ts";
@@ -85,19 +85,19 @@ export function createDeferred() {
 		landing: lazy(() => import("./domain/landing.ts")),
 		leadContext: lazy(() => import("./lead-context.ts")),
 		listing: lazy(() => import("./domain/listing.ts")),
-		modeState: lazy(() => import("../../lib/host/mode-state.ts")),
-		name: lazy(() => import("../../lib/team/name.ts")),
-		notice: lazy(() => import("../../lib/host/notice.ts")),
+		modeState: lazy(() => import("../../lib/kernel/host/mode-state.ts")),
+		name: lazy(() => import("../../lib/shared/team/name.ts")),
+		notice: lazy(() => import("../../lib/kernel/host/notice.ts")),
 		notices: lazy(() => import("./domain/notices.ts")),
-		policy: lazy(() => import("../../lib/host/policy.ts")),
+		policy: lazy(() => import("../../lib/kernel/host/policy.ts")),
 		proof: lazy(() => import("./domain/proof.ts")),
 		runtime: lazy(() => import("./runtime.ts")),
 		seatLease: lazy(() => import("./domain/seat-lease.ts")),
-		self: lazy(() => import("../../lib/session/self.ts")),
+		self: lazy(() => import("../../lib/shared/session/self.ts")),
 		staleNote: lazy(() => import("./stale-note.ts")),
 		stateRead: lazy(() => import("./state-read.ts")),
-		storePaths: lazy(() => import("../../lib/store-paths.ts")),
-		teammate: lazy(() => import("../../lib/team/teammate.ts")),
+		storePaths: lazy(() => import("../../lib/shared/store-paths.ts")),
+		teammate: lazy(() => import("../../lib/shared/team/teammate.ts")),
 		writeGate: lazy(() => import("./write-gate.ts")),
 		writes: lazy(() => import("./domain/writes.ts")),
 	};
@@ -142,7 +142,7 @@ export default function board(pi: ExtensionAPI, deps: BoardDeps = {}): void {
 			defer: deferred,
 			// The mount travels with the page it serves: a session that never opens one pays nothing for the
 			// contract, and the registration graph keeps the room the completer needs (see `ENTRY_BUDGET`).
-			mount: (spec) => import("../../lib/http/mount.ts").then((module) => module.requestMount(pi, spec)),
+			mount: (spec) => import("../../lib/surface/http/mount.ts").then((module) => module.requestMount(pi, spec)),
 			session: () => sessionId,
 		});
 	/**
@@ -266,7 +266,7 @@ export default function board(pi: ExtensionAPI, deps: BoardDeps = {}): void {
 			// the seat leaves plan mode first: the one cross-mode sequence the table allows.
 			const { isPlanModeEnabled } = await deferred.modeState.get();
 			if (isPlanModeEnabled(ctx.sessionManager.getBranch())) {
-				const { requestPlanLeave } = await import("../../lib/host/mode-entry.ts");
+				const { requestPlanLeave } = await import("../../lib/kernel/host/mode-entry.ts");
 				await requestPlanLeave(pi, ctx);
 			}
 			return (await lead(ctx)).acquire(ctx, { steal: options?.steal === true });
@@ -311,7 +311,7 @@ export default function board(pi: ExtensionAPI, deps: BoardDeps = {}): void {
 	/**
 	 * The model's tool list, as the team's own question: the coordination surface is offered while
 	 * this session is on the team, and with no bus loaded it is offered anyway — a solo board is still
-	 * a work list, which is what `solo` says. `lib/workflow/join.ts` is outside this entry's static
+	 * a work list, which is what `solo` says. `lib/shared/workflow/join.ts` is outside this entry's static
 	 * graph and is loaded on the first turn that asks, because a registration that always offered the
 	 * tools would put them in every session's list, and `test/dependencies.test.ts` holds what this
 	 * entry pays at load. It is the only writer the board has: the seat does not touch the set, and no

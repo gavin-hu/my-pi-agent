@@ -10,7 +10,7 @@
 import { describe, expect, test } from "bun:test";
 import { stripTerminalSequences, visibleWidth } from "@earendil-works/pi-tui";
 import { boardCard } from "../../../test/helpers/fixtures/board.ts";
-import type { Card } from "../../../lib/board/card.ts";
+import type { Card } from "../../../lib/shared/board/card.ts";
 import { type ListingNotes, formatBoard, formatBoardScreen, SCREEN_ROWS } from "./row.ts";
 
 /** A listing's notes: nothing hidden, nothing set aside, nothing refused. */

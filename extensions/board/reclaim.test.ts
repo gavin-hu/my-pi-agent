@@ -5,19 +5,19 @@
  * The action moved to its own suite because it is the only one that needs a second session's
  * record as well as a card: `board`'s tool suite is the surface every action shares, and this is
  * the case where a refusal depends on what the bus says about somebody else. The rest of the
- * operation — the gate, the words, what returns to the pool — is `lib/workflow/reclaim.test.ts`, and
- * the crossing's own rule is `lib/workflow/claims.test.ts`; what is here is the wiring, which no seam
+ * operation — the gate, the words, what returns to the pool — is `lib/shared/workflow/reclaim.test.ts`, and
+ * the crossing's own rule is `lib/shared/workflow/claims.test.ts`; what is here is the wiring, which no seam
  * case can see.
  */
 
 import { afterAll, describe, expect, test } from "bun:test";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { shortId } from "../../lib/session/who.ts";
-import type { ClaimPathsResult, Deliver, ReleasePathsResult, SendInput } from "../../lib/session/client.ts";
+import { shortId } from "../../lib/shared/session/who.ts";
+import type { ClaimPathsResult, Deliver, ReleasePathsResult, SendInput } from "../../lib/shared/session/client.ts";
 import type { Claims } from "./domain/claims.ts";
 import type { BoardSession } from "./domain/session.ts";
-import { personActor } from "../../lib/board/sign.ts";
+import { personActor } from "../../lib/shared/board/sign.ts";
 import { boardHarness, boardTool, takeSeatFor } from "../../test/helpers/board.ts";
 import { writeBusRecord } from "../../test/helpers/bus.ts";
 import { tempDir } from "../../test/helpers/env.ts";

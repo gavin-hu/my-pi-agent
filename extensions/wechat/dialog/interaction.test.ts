@@ -9,7 +9,7 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import { INTERACTION_OTHER_LABEL } from "../../../lib/host/interaction.ts";
+import { INTERACTION_OTHER_LABEL } from "../../../lib/kernel/host/interaction.ts";
 import { createWechatInteractionChannel, type WechatInteractionDeps } from "./interaction.ts";
 
 const PEER = "alice@im.wechat";

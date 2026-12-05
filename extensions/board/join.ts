@@ -6,19 +6,19 @@
  * opened was a second door onto a decision the person had not made (#1053). What the page does instead
  * is read the team and say where the session stands — the clause below, on both of the board's lines.
  *
- * The join itself is `lib/workflow/join.ts`'s `joinTeam`, and the board still asks it in one place: the
+ * The join itself is `lib/shared/workflow/join.ts`'s `joinTeam`, and the board still asks it in one place: the
  * seat's own reconcile (`index.ts`), which is what a take means. `teamLine` is the pure half — a state
  * and a name into a clause — so a suite can pin the words without a bus; `boardTeamClause` is the read.
  */
 
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
-import { busLoaded } from "../../lib/session/client.ts";
+import { busLoaded } from "../../lib/shared/session/client.ts";
 import type { TeamState } from "./domain/join.ts";
 import type { BoardSession } from "./domain/session.ts";
 import { teamPhrase } from "./domain/round-text.ts";
 
 export type { TeamState } from "./domain/join.ts";
-export type { Register } from "../../lib/session/client.ts";
+export type { Register } from "../../lib/shared/session/client.ts";
 
 /**
  * What the team is, as a clause for a `/board` line.
@@ -64,7 +64,7 @@ export interface BoardTeamClauseInput {
  * The read is here rather than in `commands.ts` because both lines need it, and a second copy of the
  * three answers is how one board comes to describe its team two ways. `teamStatus` and `JOIN_DOORS`
  * arrive through the caller, from the entry's record: the entry is registered on the page's own words,
- * and `lib/workflow/join.ts` is not in its static graph — a sentence must not put it there. The name is
+ * and `lib/shared/workflow/join.ts` is not in its static graph — a sentence must not put it there. The name is
  * read for the person's line and the address never drawn, which is the rule #1059 set for every line a
  * person reads.
  */

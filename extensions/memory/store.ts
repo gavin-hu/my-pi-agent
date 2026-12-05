@@ -8,7 +8,7 @@
  * Notes are read from bullet lines, and every other line is preserved on write, so the
  * files stay human-editable. Reads are size-capped and refuse a symlinked path; writes are
  * read-modify-write under the host's file-mutation queue and land through the one atomic
- * write in `lib/core/files.ts`, whose temp name is per process and per write.
+ * write in `lib/kernel/core/files.ts`, whose temp name is per process and per write.
  */
 
 import { appendFileSync, existsSync, lstatSync, readFileSync, statSync } from "node:fs";
@@ -19,7 +19,7 @@ import {
 	type ExtensionAPI,
 	withFileMutationQueue,
 } from "@earendil-works/pi-coding-agent";
-import { ensurePrivateDir, FILE_MODE, tightenMode, writeTextAtomic } from "../../lib/core/files.ts";
+import { ensurePrivateDir, FILE_MODE, tightenMode, writeTextAtomic } from "../../lib/kernel/core/files.ts";
 import { bytes } from "./format.ts";
 import {
 	duplicateKey,
@@ -82,9 +82,9 @@ export async function busLabelFor(
 	cwd: string,
 ): Promise<string | undefined> {
 	const [{ repoKeyFor }, { readRoster }, { BUS_DIR_NAME }] = await Promise.all([
-		import("../../lib/repo-key.ts"),
-		import("../../lib/session/roster-read.ts"),
-		import("../../lib/session/layout.ts"),
+		import("../../lib/shared/repo-key.ts"),
+		import("../../lib/shared/session/roster-read.ts"),
+		import("../../lib/shared/session/layout.ts"),
 	]);
 	const dir = join(getAgentDir(), BUS_DIR_NAME, (await repoKeyFor(pi, cwd)).key);
 	return (await readRoster(dir))?.find((entry) => entry.id === sessionId)?.label;
@@ -118,8 +118,8 @@ function globalMemoryPath(): string {
 export async function resolveMemoryPaths(pi: Pick<ExtensionAPI, "exec">, cwd: string): Promise<MemoryPaths> {
 	// Loaded where it is used: the store read is the first thing a session asks for, and the
 	// registration path pays nothing for a resolver that reaches `node:crypto`.
-	const { settingsRootFor } = await import("../../lib/repo-key.ts");
-	const { repoStoreDirFor } = await import("../../lib/store-paths.ts");
+	const { settingsRootFor } = await import("../../lib/shared/repo-key.ts");
+	const { repoStoreDirFor } = await import("../../lib/shared/store-paths.ts");
 	const agentDir = getAgentDir();
 	const root = await settingsRootFor(pi, cwd);
 	// The extension owns which file and the mover owns how it moves: the store an older build kept

@@ -63,7 +63,7 @@ export const DELEGATION_FIXTURES: ToolFixture[] = [
 						omittedItems: 0,
 						items: [{ type: "toolCall", name: "bash", args: { command: "bun run build" } }],
 						finalOutput: "",
-						stderrExcerpt: 'error: Could not resolve "./lib/tui/watcher.ts"',
+						stderrExcerpt: 'error: Could not resolve "./lib/surface/tui/watcher.ts"',
 						errorMessage: "build failed: unresolved import",
 						usage: {
 							input: 3100,

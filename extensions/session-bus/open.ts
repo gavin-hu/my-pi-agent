@@ -20,12 +20,12 @@
 
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { getAgentDir } from "@earendil-works/pi-coding-agent";
-import { messageOf } from "../../lib/core/errors.ts";
-import { realPathOfNearest } from "../../lib/core/path.ts";
-import { startTokenOf } from "../../lib/host/spawn.ts";
-import type { HostIdentity } from "../../lib/session/hosts.ts";
-import { BUS_DIR_NAME, legacyBusDir } from "../../lib/session/layout.ts";
-import type { RosterSeams } from "../../lib/session/roster.ts";
+import { messageOf } from "../../lib/kernel/core/errors.ts";
+import { realPathOfNearest } from "../../lib/kernel/core/path.ts";
+import { startTokenOf } from "../../lib/kernel/host/spawn.ts";
+import type { HostIdentity } from "../../lib/shared/session/hosts.ts";
+import { BUS_DIR_NAME, legacyBusDir } from "../../lib/shared/session/layout.ts";
+import type { RosterSeams } from "../../lib/shared/session/roster.ts";
 import type { SessionBusOptions } from "./api.ts";
 import { type PaneFacts, rowOfPane } from "./own-record.ts";
 import { sessionMode } from "./protocol.ts";
@@ -104,7 +104,7 @@ export async function openBus(input: OpenInput): Promise<BusOpening> {
 	// Filed beside the board, under the identity two machines agree on, with a bus an older build wrote
 	// at the flat spelling taken across once.
 	const agentDir = getAgentDir();
-	const { repoStoreDirFor } = await import("../../lib/store-paths.ts");
+	const { repoStoreDirFor } = await import("../../lib/shared/store-paths.ts");
 	const located =
 		options.dir === undefined
 			? await repoStoreDirFor(input.pi, cwd, agentDir, BUS_DIR_NAME, legacyBusDir(agentDir), {
@@ -127,7 +127,7 @@ export async function openBus(input: OpenInput): Promise<BusOpening> {
 	// names it supplies the answer, a suite may read it through its seam, and a caller that named its
 	// own directory and no seam skips the file rather than writing into the agent directory.
 	const readHost =
-		options.readHost ?? (async () => (await import("../../lib/session/hosts.ts")).ensureHostIdentity(agentDir));
+		options.readHost ?? (async () => (await import("../../lib/shared/session/hosts.ts")).ensureHostIdentity(agentDir));
 	const identityStep: Step<HostIdentity> =
 		options.host !== undefined
 			? { value: options.host }

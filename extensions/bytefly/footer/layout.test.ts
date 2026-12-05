@@ -1,10 +1,10 @@
 import { describe, expect, test } from "bun:test";
 import { visibleWidth } from "@earendil-works/pi-tui";
-import { GLYPHS, STATUS_KEYS } from "../../../lib/tui/glyphs.ts";
+import { GLYPHS, STATUS_KEYS } from "../../../lib/surface/tui/glyphs.ts";
 import { fakeTheme } from "../../../test/helpers/fakes.ts";
 import { fullSnapshot, usageOf } from "../../../test/helpers/fixtures/footer.ts";
 import { CONFIG } from "./config.ts";
-import { RenderCache } from "../../../lib/tui/render-cache.ts";
+import { RenderCache } from "../../../lib/surface/tui/render-cache.ts";
 import type { StatusSnapshot } from "./types.ts";
 import { snapshotKey } from "./render/key.ts";
 import { renderLine } from "./render/layout.ts";

@@ -8,8 +8,8 @@
  */
 
 import { basename } from "node:path";
-import type { JobFinishedEvent, WatchMatchEvent } from "../../../lib/host/events.ts";
-import { sanitizeLine } from "../../../lib/core/text.ts";
+import type { JobFinishedEvent, WatchMatchEvent } from "../../../lib/kernel/host/events.ts";
+import { sanitizeLine } from "../../../lib/kernel/core/text.ts";
 
 /** A short session label, so concurrent unattended runs can be told apart. */
 export function sessionLabel(name: string | undefined, cwd: string): string {

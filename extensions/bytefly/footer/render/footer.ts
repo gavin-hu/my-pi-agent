@@ -9,7 +9,7 @@
 
 import type { Theme } from "@earendil-works/pi-coding-agent";
 import type { Component } from "@earendil-works/pi-tui";
-import { RenderCache } from "../../../../lib/tui/render-cache.ts";
+import { RenderCache } from "../../../../lib/surface/tui/render-cache.ts";
 import { snapshotKey } from "./key.ts";
 import { renderLine } from "./layout.ts";
 import { buildLines } from "./lines.ts";

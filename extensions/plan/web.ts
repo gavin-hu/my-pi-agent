@@ -10,7 +10,7 @@
  * the socket, and it takes injected seams so tests can run one on `127.0.0.1:0`.
  */
 
-import { type Launch, openPageInBrowser, urlLauncher } from "../../lib/browser.ts";
+import { type Launch, openPageInBrowser, urlLauncher } from "../../lib/surface/browser.ts";
 import {
 	type HttpMount,
 	jsonHeaders,
@@ -21,9 +21,9 @@ import {
 	parseRequestUrl,
 	type ServeResponse,
 	mintToken,
-} from "../../lib/http/index.ts";
-import { type ArmTimer, defaultInterval, defaultTimer, type RepeatTimer } from "../../lib/core/timer.ts";
-import { createTeardown } from "../../lib/host/teardown.ts";
+} from "../../lib/surface/http/index.ts";
+import { type ArmTimer, defaultInterval, defaultTimer, type RepeatTimer } from "../../lib/kernel/core/timer.ts";
+import { createTeardown } from "../../lib/kernel/host/teardown.ts";
 import { stripFeedback, type PlanAnnotation } from "./feedback.ts";
 import { FieldNote } from "./field-note.ts";
 import { PlanStore, StoredPlan } from "./plans.ts";
@@ -33,7 +33,7 @@ import { handleReviewRequest, type ReviewContext, type SaveResult } from "./web/
 import { reviewPageData, type ReviewPageData } from "./web/web-payload.ts";
 import { postReviewerAnnotations, saveOwnerAnnotations } from "./web/web-write.ts";
 import { createShareSession, type ShareSession } from "./web/web-share-session.ts";
-import { createStreams } from "../../lib/stream/server.ts";
+import { createStreams } from "../../lib/surface/stream/server.ts";
 import { createTokens } from "./web/web-tokens.ts";
 import { NetworkInterfaces, ShareResult, ShareState } from "./web/web-share.ts";
 

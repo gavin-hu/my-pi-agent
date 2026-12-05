@@ -2,7 +2,7 @@
  * The serialized git operation queue.
  *
  * `GIT_INDEX_FILE` is applied to `process.env` for the duration of a git call
- * (see `lib/git/runner.ts`), which is process-wide. Every operation that stages
+ * (see `lib/shared/git/runner.ts`), which is process-wide. Every operation that stages
  * through a temporary index therefore runs through one queue, so two of them
  * cannot interleave. Read-only listings never set the index and need not queue.
  */

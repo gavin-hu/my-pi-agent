@@ -7,9 +7,9 @@
  * `test/settings-coverage.test.ts` holds the pair together.
  */
 
-import { MAX_LABEL } from "../../../lib/session/who.ts";
-import { MAX_TEAMMATES } from "../../../lib/board/settings.ts";
-import { overLimit } from "../../../lib/core/copy.ts";
+import { MAX_LABEL } from "../../../lib/shared/session/who.ts";
+import { MAX_TEAMMATES } from "../../../lib/shared/board/settings.ts";
+import { overLimit } from "../../../lib/kernel/core/copy.ts";
 
 /** What a text row accepts, checked before a write so the file cannot hold less. */
 export interface TextRule {

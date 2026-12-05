@@ -10,10 +10,10 @@
 
 import type { Theme } from "@earendil-works/pi-coding-agent";
 import { visibleWidth } from "@earendil-works/pi-tui";
-import { formatDuration, formatToolCount } from "../../../lib/core/text.ts";
-import { SEPARATORS } from "../../../lib/tui/glyphs.ts";
-import { centeredRule } from "../../../lib/tui/rules.ts";
-import type { TuiRole } from "../../../lib/tui/tokens.ts";
+import { formatDuration, formatToolCount } from "../../../lib/kernel/core/text.ts";
+import { SEPARATORS } from "../../../lib/surface/tui/glyphs.ts";
+import { centeredRule } from "../../../lib/surface/tui/rules.ts";
+import type { TuiRole } from "../../../lib/surface/tui/tokens.ts";
 import { CONFIG } from "./config.ts";
 import type { TurnSeparatorData } from "./types.ts";
 

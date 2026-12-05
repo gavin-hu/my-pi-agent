@@ -11,8 +11,8 @@
  * bundle; the declaration emits nothing.
  */
 
-import { pageSource } from "../../../lib/core/text.ts";
-import type { ClientNode } from "../../../lib/page/client/dom.ts";
+import { pageSource } from "../../../lib/kernel/core/text.ts";
+import type { ClientNode } from "../../../lib/surface/page/client/dom.ts";
 
 /** The island's view of one block, as far as navigation needs it. */
 export interface IslandBlock {

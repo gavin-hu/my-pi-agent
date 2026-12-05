@@ -9,7 +9,7 @@
 
 import * as fs from "node:fs";
 import * as path from "node:path";
-import { ensurePrivateDir, FILE_MODE } from "../../lib/core/files.ts";
+import { ensurePrivateDir, FILE_MODE } from "../../lib/kernel/core/files.ts";
 
 /** The log is bounded like the record, so disk cannot replace the branch as the unbounded thing. */
 export const LOG_CAP = 8 * 1024 * 1024;

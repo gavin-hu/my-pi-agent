@@ -22,8 +22,8 @@
  */
 
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
-import { isExtensionEnabled } from "../../lib/host/env.ts";
-import { PENDING_NUDGE_CHANNEL } from "../../lib/host/events.ts";
+import { isExtensionEnabled } from "../../lib/kernel/host/env.ts";
+import { PENDING_NUDGE_CHANNEL } from "../../lib/kernel/host/events.ts";
 import { createDrain } from "./drain.ts";
 
 export default function pending(pi: ExtensionAPI): void {

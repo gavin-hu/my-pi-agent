@@ -11,9 +11,9 @@
 import { describe, expect, test } from "bun:test";
 import { CORE, NOW, PERSON, presentedReview, stepOf, verifying } from "../../../test/helpers/fixtures/board-rules.ts";
 import { numberedCard } from "../../../test/helpers/fixtures/board.ts";
-import { type Card } from "../../../lib/board/card.ts";
-import type { Contract } from "../../../lib/board/contract.ts";
-import { promiseEvidence, speaks } from "../../../lib/board/sign.ts";
+import { type Card } from "../../../lib/shared/board/card.ts";
+import type { Contract } from "../../../lib/shared/board/contract.ts";
+import { promiseEvidence, speaks } from "../../../lib/shared/board/sign.ts";
 
 /** The contract every case signs, so a changed line is a changed promise. */
 const CONTRACT = {
@@ -103,7 +103,7 @@ describe("the review sign under the same rule", () => {
 		);
 		const edited = stepOf(
 			signed,
-			{ kind: "edit", dependsOn: [], title: "a different outcome", paths: ["lib/workflow/"], priority: "high" },
+			{ kind: "edit", dependsOn: [], title: "a different outcome", paths: ["lib/shared/workflow/"], priority: "high" },
 			CORE,
 		);
 		expect(speaks(edited, "review")).toMatchObject({ by: signed.review?.by });

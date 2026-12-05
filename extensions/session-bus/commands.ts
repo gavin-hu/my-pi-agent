@@ -16,9 +16,9 @@
  */
 
 import type { ExtensionAPI, ExtensionCommandContext } from "@earendil-works/pi-coding-agent";
-import { messageOf } from "../../lib/core/errors.ts";
-import { sanitizeLine } from "../../lib/core/text.ts";
-import { notDeliveredLine } from "../../lib/session/client.ts";
+import { messageOf } from "../../lib/kernel/core/errors.ts";
+import { sanitizeLine } from "../../lib/kernel/core/text.ts";
+import { notDeliveredLine } from "../../lib/shared/session/client.ts";
 import type { SessionChannel } from "./api.ts";
 import { formatSend, formatStatus, formatWatch } from "./format.ts";
 import { COMMAND_NAME } from "./protocol.ts";
@@ -57,7 +57,7 @@ type SessionsScreen = InstanceType<typeof import("./view/session-list.ts")["Sess
 async function openSessionsScreen(pi: ExtensionAPI, ctx: ExtensionCommandContext, bus: SessionChannel): Promise<void> {
 	// The board is the TUI's: the text paths below and registration load neither it
 	// nor the dock screen's poll loop.
-	const { withPolledScreen } = await import("../../lib/tui/screen-session.ts");
+	const { withPolledScreen } = await import("../../lib/surface/tui/screen-session.ts");
 	const { SessionListComponent } = await import("./view/session-list.ts");
 	await bus.start(ctx);
 	const [status, peeked] = await Promise.all([bus.snapshot(), bus.peek()]);

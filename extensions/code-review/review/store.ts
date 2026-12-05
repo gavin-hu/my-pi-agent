@@ -12,8 +12,8 @@
  * nothing. Value-only: all state lives in the returned closure.
  */
 
-import { tokenMatches } from "../../../lib/http/token.ts";
-import { mintToken as defaultMint } from "../../../lib/http/token.ts";
+import { tokenMatches } from "../../../lib/surface/http/token.ts";
+import { mintToken as defaultMint } from "../../../lib/surface/http/token.ts";
 import type { ReviewPreset, ReviewScope } from "../scope.ts";
 
 /** One comment a reviewer wrote on a line. */

@@ -6,8 +6,8 @@
  * active theme automatically.
  */
 
-import { GLYPHS } from "../../../lib/tui/glyphs.ts";
-import type { TuiRole } from "../../../lib/tui/tokens.ts";
+import { GLYPHS } from "../../../lib/surface/tui/glyphs.ts";
+import type { TuiRole } from "../../../lib/surface/tui/tokens.ts";
 
 export const CONFIG = {
 	/** Custom entry type. Changing it orphans separators recorded by an older build. */

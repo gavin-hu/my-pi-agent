@@ -11,13 +11,13 @@
  * `card.ts`'s own record is `test/helpers/fixtures/board.ts`.
  */
 
-import type { Card } from "../../../lib/board/card.ts";
+import type { Card } from "../../../lib/shared/board/card.ts";
 import { boardConfig, type BoardConfig } from "../../../extensions/board/domain/config.ts";
-import type { Contract } from "../../../lib/board/contract.ts";
+import type { Contract } from "../../../lib/shared/board/contract.ts";
 import type { LandingVerdict } from "../../../extensions/board/domain/answer.ts";
 import type { LandingCommit, LandingProof } from "../../../extensions/board/domain/landing.ts";
-import { promiseEvidence } from "../../../lib/board/sign.ts";
-import { DEFAULT_WIP, MAX_WIP } from "../../../lib/board/settings.ts";
+import { promiseEvidence } from "../../../lib/shared/board/sign.ts";
+import { DEFAULT_WIP, MAX_WIP } from "../../../lib/shared/board/settings.ts";
 import { indexOf } from "../../../extensions/board/domain/links.ts";
 import {
 	applyOp as apply,
@@ -25,7 +25,7 @@ import {
 	mayOp as dryRun,
 	type OpResult,
 } from "../../../extensions/board/domain/rules.ts";
-import type { Actor } from "../../../lib/board/contract.ts";
+import type { Actor } from "../../../lib/shared/board/contract.ts";
 
 /** The session holding the seat: the one actor a move reads as the lead, and never a signer. */
 export const LEAD: Actor = { id: "s-lead", label: "billing-lead", seat: "held" };

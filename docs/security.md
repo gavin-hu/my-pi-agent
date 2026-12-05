@@ -72,13 +72,13 @@ server nobody can use.
 
 [`worktree`](extensions/worktree.md) rebinds the session's working root and
 guards against paths that escape it. Its parser reads the shell-escape rule
-(`lib/core/shell.ts`), so a command that would leave the sandbox is rejected
+(`lib/kernel/core/shell.ts`), so a command that would leave the sandbox is rejected
 rather than run. Cleanup never discards a worktree that still holds work.
 
 ### Read-only plan mode
 
 [`plan`](extensions/plan.md) classifies tools with a default-deny policy
-(`lib/host/policy.ts`) driven by the MCP `readOnlyHint`. Unknown tools are denied,
+(`lib/kernel/host/policy.ts`) driven by the MCP `readOnlyHint`. Unknown tools are denied,
 `powershell` is blocked outright, and shell access is limited to read-only git
 commands. The only permitted write is the plan file itself, which can only be
 created inside the plans directory and never through a symlink.
@@ -96,7 +96,7 @@ boundary is the same for all of them: the OS file permissions.
 Inside an active worktree, [`worktree`](extensions/worktree.md) refuses a `write`,
 an `edit`, or an output redirection that resolves outside the checkout, and
 `guard.blockReadEscapes` — off by default — extends that to the readers and input
-redirection. The containment predicates those surfaces share live in `lib/core/path.ts`.
+redirection. The containment predicates those surfaces share live in `lib/kernel/core/path.ts`.
 
 ### Outbound web access
 
@@ -159,5 +159,5 @@ authentication: the store can say a file changed under it, never who changed it.
 ### Model- and file-authored text
 
 Any text that reaches a widget or the terminal passes through `sanitizeLine`
-(or `stripControlChars` for multi-line text) in `lib/core/text.ts` first, so control
+(or `stripControlChars` for multi-line text) in `lib/kernel/core/text.ts` first, so control
 characters cannot inject terminal sequences.

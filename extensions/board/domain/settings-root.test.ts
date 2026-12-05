@@ -15,7 +15,7 @@
 import { afterAll, describe, expect, test } from "bun:test";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { ENV_ROOT } from "../../../lib/host/env.ts";
+import { ENV_ROOT } from "../../../lib/kernel/host/env.ts";
 import { tempDir, withEnv } from "../../../test/helpers/env.ts";
 import { makeTempTracker } from "../../../test/helpers/git.ts";
 import { type BoardStore, openBoard } from "./door.ts";

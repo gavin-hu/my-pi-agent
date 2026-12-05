@@ -13,7 +13,7 @@
  */
 
 import { afterAll, describe, expect, test } from "bun:test";
-import { shortId } from "../../lib/session/who.ts";
+import { shortId } from "../../lib/shared/session/who.ts";
 import { heldBy } from "./domain/lead.ts";
 import { actorOf } from "./domain/session.ts";
 import { boardHarness } from "../../test/helpers/board.ts";

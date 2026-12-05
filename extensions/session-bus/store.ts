@@ -17,10 +17,10 @@ import {
 	readDocument,
 	replaceJson,
 	writeJsonAtomic,
-} from "../../lib/core/files.ts";
-import { busPaths, storedName } from "../../lib/session/layout.ts";
-import { type HostIdentity, type HostRecord } from "../../lib/session/hosts.ts";
-import { type BusMessage, holdsMessage } from "../../lib/session/mail.ts";
+} from "../../lib/kernel/core/files.ts";
+import { busPaths, storedName } from "../../lib/shared/session/layout.ts";
+import { type HostIdentity, type HostRecord } from "../../lib/shared/session/hosts.ts";
+import { type BusMessage, holdsMessage } from "../../lib/shared/session/mail.ts";
 import type { MailStore } from "./mail-store.ts";
 import type {
 	ClaimConflict,
@@ -200,10 +200,10 @@ export function createBusStore(options: BusStoreOptions): BusStore {
 	 * Deferred rather than imported: this entry's registration graph counts modules, and a record's
 	 * shape is a fact about a document a caller has to read anyway. Every use is inside an async body.
 	 */
-	const recordTypes = () => import("../../lib/session/record.ts");
+	const recordTypes = () => import("../../lib/shared/session/record.ts");
 
 	/** Which machine wrote a record, loaded where a prune or a beat needs it. */
-	const hostTypes = () => import("../../lib/session/hosts.ts");
+	const hostTypes = () => import("../../lib/shared/session/hosts.ts");
 
 	/**
 	 * One message file in one inbox, created where it is not there yet.
@@ -583,7 +583,7 @@ export function createBusStore(options: BusStoreOptions): BusStore {
 				lapsed.push(claim);
 			}
 			// Deferred: a sweep is maintenance, not something this entry needs before its first call.
-			const { dropStaleTemps } = await import("../../lib/session/temps.ts");
+			const { dropStaleTemps } = await import("../../lib/shared/session/temps.ts");
 			await dropStaleTemps(sessionsDir);
 			await dropStaleTemps(claimsDir);
 			return { claims: lapsed, refused };

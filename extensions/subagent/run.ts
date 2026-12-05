@@ -12,8 +12,8 @@ import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
 import { getAgentDir, withFileMutationQueue } from "@earendil-works/pi-coding-agent";
-import { formatDuration } from "../../lib/core/text.ts";
-import { defaultKillTree, type KillTreeFn, killChildTree, spawnOptions } from "../../lib/host/spawn.ts";
+import { formatDuration } from "../../lib/kernel/core/text.ts";
+import { defaultKillTree, type KillTreeFn, killChildTree, spawnOptions } from "../../lib/kernel/host/spawn.ts";
 import { type AgentConfig, BUILTIN_AGENTS, formatAgentList } from "./agents.ts";
 import { buildAgentArgs, getPiInvocation, READ_ONLY_NOTE } from "./invocation.ts";
 import type { RunLog } from "./log.ts";
@@ -128,7 +128,7 @@ interface SpawnContext {
 
 /** Spawn the child, parse stdout line-by-line, and resolve when it closes. */
 async function spawnAndCollect(context: SpawnContext): Promise<SpawnOutcome> {
-	const { LineSplitter } = await import("../../lib/core/lines.ts");
+	const { LineSplitter } = await import("../../lib/kernel/core/lines.ts");
 	const { command, args, cwd, timeoutMs, escalationMs, signal, result, log, onEvent, spawn, killTree } = context;
 	return new Promise<SpawnOutcome>((resolve) => {
 		// The child leads its own group, so the signals below reach whatever it started and not

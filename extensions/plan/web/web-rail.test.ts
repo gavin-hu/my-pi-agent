@@ -24,7 +24,7 @@ import {
 	REVIEW_PAGE,
 	REVIEW_PAINT_MS,
 } from "../../../test/helpers/plan-browser.ts";
-import { WEB_COMPONENTS_CSS } from "../../../lib/web/components.ts";
+import { WEB_COMPONENTS_CSS } from "../../../lib/surface/web/components.ts";
 import { REVIEW_CSS } from "./web-page.ts";
 
 /** Where a rail part starts in the page, which is the whole of what its order is. */

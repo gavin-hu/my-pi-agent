@@ -165,7 +165,7 @@ describe("collapsed block height", () => {
 		// ceiling covers, and which is the tallest. A block added or trimmed moves one of them, and the
 		// README is then red rather than quietly out of date. Two integers and one name, never a
 		// sentence, so a rewrite that keeps the facts passes.
-		const readme = textOf(join(import.meta.dir, "../lib/tui/README.md"));
+		const readme = textOf(join(import.meta.dir, "../lib/surface/tui/README.md"));
 		const count = /(\d+) blocks/.exec(readme)?.[1];
 		const tallest = /`(\w+)` is the tallest at (\d+)/.exec(readme);
 		expect(count, "the kit README no longer says how many blocks the ledger covers").toBeDefined();
