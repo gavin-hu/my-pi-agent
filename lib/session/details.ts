@@ -51,8 +51,15 @@ export function withDetails(current: SessionDetails | undefined, patch: SessionD
 	}
 	const keys = Object.keys(merged);
 	if (keys.length === 0) return { ok: true };
+	// A refusal is where the caller's edit is made, so each names the move and not only the cap: the
+	// same shape `overLimit` prints for a field (`lib/core/copy.ts`), where a limit with no route sends
+	// the next attempt back to guessing at it.
 	if (keys.length > MAX_DETAIL_KEYS) {
-		return { ok: false, error: `details would carry ${keys.length} keys, and a record holds ${MAX_DETAIL_KEYS}.` };
+		const excess = keys.length - MAX_DETAIL_KEYS;
+		return {
+			ok: false,
+			error: `details would carry ${keys.length} keys, and a record holds ${MAX_DETAIL_KEYS} — drop ${excess}, then retry.`,
+		};
 	}
 	let encoded: string;
 	try {
@@ -63,7 +70,7 @@ export function withDetails(current: SessionDetails | undefined, patch: SessionD
 	if (encoded.length > MAX_DETAIL_CHARS) {
 		return {
 			ok: false,
-			error: `details would be ${encoded.length} characters, and a record holds ${MAX_DETAIL_CHARS}.`,
+			error: `details would be ${encoded.length} characters, and a record holds ${MAX_DETAIL_CHARS} — drop a key or shorten one, then retry.`,
 		};
 	}
 	return { ok: true, details: merged };
