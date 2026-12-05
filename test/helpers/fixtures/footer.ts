@@ -286,7 +286,24 @@ export async function withRegisteredFooter(
 			setBranch,
 			subagent: (event) => pi.events.emit(SUBAGENT_FINISHED_CHANNEL, event),
 		});
+		// The bar publishes its height into the process's dock registry, which outlives this fake
+		// session: a case that never shuts down would leave two rows registered for every later suite
+		// in the same process. Dropping the bar's own key here is what makes teardown independent of
+		// whether the asynchronous install had landed yet.
+		await dropFooterChrome();
 	}, "bytefly-footer-agent-");
+}
+
+/**
+ * Drop the bar's registration from the process's dock registry.
+ *
+ * `lib/surface/tui/dock.ts` keeps one registry per process by design, so a fixture that installs a
+ * footer owes the next suite in that process an empty one; registering and clearing the bar's own
+ * owner key deletes the entry whatever order the install and the teardown ran in.
+ */
+async function dropFooterChrome(): Promise<void> {
+	const { registerChromeBelow } = await import("../../../lib/surface/tui/dock.ts");
+	registerChromeBelow("bytefly.footer", 0)();
 }
 
 /** Let the bar's asynchronous read settle: a handful of microtasks, never a clock. */
