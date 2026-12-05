@@ -94,10 +94,8 @@ describe("docs screenshots", () => {
 		expect(Object.keys(recorded)).toContain("chrome");
 		for (const [name, fingerprint] of Object.entries(recorded)) {
 			const screen = FRAMES[name];
-			if (!screen?.size) {
-				expect(screen && name, `${name} is recorded but pins no size, or is no longer a screen`).toBeUndefined();
-				continue;
-			}
+			expect(screen?.asset, `${name} is recorded and is still a screen`).toBe(name);
+			if (screen?.size === undefined) continue;
 			const { width, rows } = screen.size;
 			const lines = frameLines(screen, width, rows);
 			const frame = frameFingerprint(lines);

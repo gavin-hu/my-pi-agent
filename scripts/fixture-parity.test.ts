@@ -14,8 +14,8 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
+import { readFileSync, readdirSync } from "node:fs";
+import { basename, join } from "node:path";
 import type { Card } from "../lib/shared/board/card.ts";
 import type { BoardDetails } from "../extensions/board/domain/answer.ts";
 import { missingSign } from "../extensions/board/domain/lead.ts";
@@ -82,7 +82,8 @@ function stringsOf(value: unknown, found: string[] = []): string[] {
 /** The command names a set of strings runs through `bun run`, which is where a stale script hides. */
 function runNames(strings: readonly string[]): string[] {
 	const names: string[] = [];
-	for (const text of strings) for (const match of text.matchAll(/\bbun run ([a-z0-9:_-]+)/g)) names.push(match[1] ?? "");
+	for (const text of strings)
+		for (const match of text.matchAll(/\bbun run ([a-z0-9:_-]+)/g)) names.push(match[1] ?? "");
 	return names;
 }
 
@@ -91,14 +92,19 @@ describe("the plan store", () => {
 		expect(PLANS_DIR).toBe(PLAN_STORE);
 		expect(SCREEN_PLAN_PATH.startsWith(`${PLAN_STORE}/`), SCREEN_PLAN_PATH).toBe(true);
 		for (const plan of PLAN_SUMMARIES) {
-			expect(plan.path, plan.path).toBe(`${PLAN_STORE}/${planTitle(plan.path)}`);
+			const name = basename(plan.path);
+			expect(plan.path, plan.path).toBe(`${PLAN_STORE}/${name}`);
 			// The `~` form is the same path in the other spelling, so one store is not shown twice.
 			expect(plan.relativePath, plan.relativePath).toBe(plan.path.replace("/home/u", "~"));
+			// The name is the store's own: a stamp, then the slug of the plan's title.
+			expect(planTitle(name).length, `${name} carries no stamp`).toBeLessThan(name.length - 3);
 		}
 		for (const fixture of PLAN_FIXTURES) {
 			for (const text of stringsOf(fixture.result?.details)) {
 				if (!text.includes("/plans/")) continue;
-				expect(text.includes(PLAN_STORE), text).toBe(true);
+				// The record is the absolute path and the display is the `~` form of it: one store, two
+				// spellings, so the comparison is against the home the fixture actually stands in.
+				expect(text.replace(/^~/, "/home/u").includes(PLAN_STORE), text).toBe(true);
 			}
 		}
 	});
@@ -163,6 +169,20 @@ describe("the commands and versions a fixture shows", () => {
 			.filter((version): version is string => version !== undefined);
 		expect(shipped.length).toBeGreaterThan(0);
 		expect(shipped.filter((version) => version !== MANIFEST.version)).toEqual([]);
+	});
+});
+
+describe("the tool pictures", () => {
+	test("assets/tools holds one PNG per fixture, and nothing a fixture no longer names", () => {
+		// `capture:tool-pngs` writes and never deletes, so a fixture that went away left its picture
+		// behind: thirteen of them accumulated that way, naming a `team` tool and session verbs that
+		// no longer exist. The set difference is the only thing that notices, because a stale PNG
+		// looks exactly like a fresh one.
+		const drawn = readdirSync(join(ROOT, "assets", "tools"))
+			.filter((name) => name.endsWith(".png"))
+			.map((name) => name.slice(0, -4))
+			.sort();
+		expect(drawn).toEqual(FIXTURES.map((fixture) => fixture.name).sort());
 	});
 });
 
