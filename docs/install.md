@@ -34,7 +34,7 @@ pi install ./
 To pin a release, install from the tag:
 
 ```bash
-pi install git:github.com/gavin-hu/my-pi-agent@v0.32.0
+pi install git:github.com/gavin-hu/my-pi-agent@v0.33.0
 ```
 
 ## Check it works
