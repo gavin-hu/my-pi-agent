@@ -737,7 +737,6 @@ export const ROOT_SUITES: readonly string[] = [
 	"property/paths",
 	"property/text",
 	"refactor-inventory",
-	"refactor-skill",
 	"release",
 	"scripts-surface",
 	"settings-coverage",

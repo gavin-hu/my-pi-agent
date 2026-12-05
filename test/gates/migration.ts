@@ -51,7 +51,6 @@ export const NOT_YET_LAWS: readonly Pending[] = [
 	{ id: "property/paths", why: "drives seeded properties over the path module" },
 	{ id: "property/text", why: "drives seeded properties over the text module" },
 	{ id: "refactor-inventory", why: "spawns the skills' inventory script and reads git" },
-	{ id: "refactor-skill", why: "reads the skill's page and its inventory" },
 	{ id: "release", why: "asks git for the tag list" },
 	{ id: "scripts-surface", why: "reads the scripts' own surface and its page" },
 	{ id: "settings-coverage", why: "holds the settings catalogue to the loaders' defaults" },
