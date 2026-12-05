@@ -62,6 +62,7 @@ import { escapeHtml } from "../../lib/kernel/core/escape.ts";
 import { ansiLinesToHtml } from "../ansi-html.ts";
 import { captureFullPage } from "../capture/chrome.ts";
 import { numberArg } from "../cli.ts";
+import { useDefaultKeybindings } from "../keybindings.ts";
 import { setThemeInstance, pageColors, theme as baseTheme } from "../theme.ts";
 import { TRANSCRIPT_NOTICE } from "../transcript-fixture.ts";
 import { FIXTURES, type ToolFixture } from "./fixtures/index.ts";
@@ -142,6 +143,10 @@ function harness(): {
 	resolve: (name: string, base: () => ToolRenderers | undefined) => ToolRenderers | undefined;
 	tools: Map<string, ToolRenderers & { name?: string }>;
 } {
+	// A block that folds asks the keybinding registry for the key that unfolds it, and a
+	// capture process installs no session's — the hint would draw its gap. The fake `pi`
+	// below stands in for a default session, so this installs that session's keys too.
+	useDefaultKeybindings();
 	const fake = createFakePi();
 	for (const extension of EXTENSIONS) (extension as (pi: unknown) => void)(fake.pi);
 	const resolver = fake.toolRenderers[0];
