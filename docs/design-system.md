@@ -89,6 +89,15 @@ or a feedback line, and a hue never lands in a slot that also carries a judgemen
 Nothing is encoded by color alone, either: the label, the order, and the printed
 number say what the hue repeats.
 
+**A ramp is one family, and the one a gate holds.** Pi's seven reasoning levels are a
+scale rather than seven roles, and on the editor's border the level is the ink alone —
+the word in this pack's footer is an addition the theme cannot count on. So
+`thinkingOff`…`thinkingMax` is the exception to the family rule above: each
+neighbouring pair is held at least eight OKLab steps apart, and the grey tail is ordered
+by contrast instead, because `thinkingOff` is a stage quieter than `thinkingMinimal`, not
+a colour further from it (`test/theme-ramp.test.ts`). A ratio cannot hold this: the pale
+step that read as the hotter of the two was the louder one on the canvas.
+
 On a key, color means consequence: `accent` for a screen's primary action, `warn` for
 one that discards state (a revert, a kill, a stop, a clear, a forget), and `bad` for
 one that ends the session — `/wechat`'s control screen ships its logout in `bad`.
