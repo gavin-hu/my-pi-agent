@@ -20,8 +20,8 @@
 
 import type { Theme } from "@earendil-works/pi-coding-agent";
 import { Key, matchesKey, type Component, type TuiMouseEvent, type TuiMouseEventResult } from "@earendil-works/pi-tui";
-import { wrapTextWithAnsi } from "@earendil-works/pi-tui";
-import { frameRows, screenFrame, screenHint, summaryRow, type ScreenHint, type ViewportRowsSource } from "./frame.ts";
+import { screenHint, type ScreenHint, type ViewportRowsSource } from "./frame.ts";
+import { placeScreen, type Screen } from "./screen.ts";
 import { messageOf } from "../../kernel/core/errors.ts";
 import { plainDoor } from "../../kernel/core/text.ts";
 import { ComposeState } from "./compose.ts";
@@ -39,50 +39,16 @@ import {
 	navIntent,
 	wheelDelta,
 } from "./cursor.ts";
-import { BODY_INDENT, clip } from "./fit.ts";
+import { clip } from "./fit.ts";
+import { type DetailContents, type DetailSource, paneText, paneTextWidth } from "./detail-pane.ts";
 import { LinePane } from "./line-pane.ts";
-import { emptyState } from "./rows.ts";
+
+export type { DetailContents, DetailSource } from "./detail-pane.ts";
 import { paint } from "./tokens.ts";
 import { type PressRun, type Verb } from "./verbs.ts";
 
 /** Rows the body shows when the terminal height is unknown. */
 const SCREEN_DEFAULT_ROWS = 14;
-
-/** What a detail pane shows: its title, lines, and the one-line subtitle. */
-export interface DetailContents {
-	/** Pane title, e.g. `j1 build`. */
-	title: string;
-	/** The body lines, already sanitized by the caller. Omit for a `text` pane. */
-	lines?: string[];
-	/**
-	 * Prose body, built once at open and wrapped to the render width on every
-	 * frame. Takes precedence over `lines`. A resize re-wraps; a blank line in the
-	 * source stays a blank line in the pane.
-	 */
-	text?: string;
-	/** More lines exist above the ones supplied. */
-	more?: boolean;
-	/** Subtitle under the title, e.g. the log file path. */
-	subtitle?: string;
-	/**
-	 * Whether the pane follows its tail. Default true, which is a log's behavior;
-	 * false opens a prose or list pane at the top and never says `following`.
-	 */
-	tail?: boolean;
-	/**
-	 * Rows above the scrollable body that depend on the width: key/value facts,
-	 * a legend, a divider. Read fresh every frame with the live width and already
-	 * painted by the subclass, because the body's lines are built once at open and
-	 * would keep the width they were built at. Counted against the pane's height.
-	 */
-	facts?: (width: number) => string[];
-}
-
-/** What the pane can be refreshed from: the lines for one row id. */
-export interface DetailSource {
-	lines: string[];
-	more?: boolean;
-}
 
 export interface DockListScreenOptions {
 	theme: Theme;
@@ -121,7 +87,7 @@ export abstract class DockListScreen<T> implements Component {
 	private readonly confirmState = new ConfirmState();
 	private readonly composeState = new ComposeState();
 	private feedback: string | undefined;
-	private detailFacts: ((width: number) => string[]) | undefined;
+	private detailFacts: (() => readonly string[]) | undefined;
 	/** Prose body for the open pane, wrapped to the width it is rendered at. */
 	private detailText: string | undefined;
 	private detailWrap: { width: number; lines: string[] } | undefined;
@@ -132,8 +98,8 @@ export abstract class DockListScreen<T> implements Component {
 	protected abstract rows(): readonly T[];
 	/** A row's stable id, for the cursor and the pane. */
 	protected abstract idOf(row: T): string;
-	/** One list line for `row`. */
-	protected abstract rowLine(row: T, width: number, selected: boolean): string;
+	/** One list line for `row`, or several when the row declares a fold. */
+	protected abstract rowLine(row: T, width: number, selected: boolean): string | readonly string[];
 	/** The focus block under the list: one entry per line, unpainted. */
 	protected abstract detailBlock(row: T): string[];
 	/** The summary cells, painted by the subclass and joined by the base. */
@@ -477,44 +443,42 @@ export abstract class DockListScreen<T> implements Component {
 
 	private renderList(w: number): string[] {
 		const rows = this.rows();
-		const summary = summaryRow(this.theme, this.summaryCells(rows), w);
-		const id = (row: T): string => this.idOf(row);
 		anchorHeld(this.scope(), this.cursor);
+		const index = this.cursor.indexOf(rows, (row: T): string => this.idOf(row));
+		this.cursor.ensureVisible(index);
 		const focused = this.focusedRow;
 		const block = focused ? this.detailBlock(focused) : [];
-		this.cursor.visible = frameRows(
-			{ summary: summary !== undefined, detail: block.length },
-			this.options.viewportRowsSource,
-			rows.length,
-			SCREEN_DEFAULT_ROWS,
-		);
-		anchorHeld(this.scope(), this.cursor);
-		const index = this.cursor.indexOf(rows, id);
-		this.cursor.ensureVisible(index);
-
-		const body: string[] = [];
-		let range: string | undefined;
-		if (rows.length === 0) {
-			body.push(...emptyState(this.theme, w, { label: this.emptyLabel() }));
-		} else {
-			const end = Math.min(rows.length, this.cursor.scroll + this.cursor.visible);
-			for (let i = this.cursor.scroll; i < end; i++) body.push(this.rowLine(rows[i], w, i === index));
-			if (this.cursor.scroll > 0 || end < rows.length) {
-				range = formatRange(this.theme, w, { start: this.cursor.scroll, end, total: rows.length });
-			}
-		}
-
-		return screenFrame({
-			theme: this.theme,
-			width: w,
+		const screen: Screen<T> = {
 			title: this.headerLabel(),
 			attention: this.attention(),
-			summary,
-			body,
-			range,
+			summary: this.summaryCells(rows),
+			body: {
+				rows,
+				line: (row, width, selected) => this.rowLine(row, width, selected),
+				selected: index,
+				from: this.cursor.scroll,
+				empty: this.emptyLabel(),
+			},
 			detail: block.map((line) => clip(`  ${paint(this.theme, "meta", line)}`, w)),
-			hint: this.footer(w, this.listHints(rows, this.focusedRow)),
-		}).lines;
+			hint: this.footer(w, this.listHints(rows, focused)),
+			range: (from, shown) =>
+				from > 0 || from + shown < rows.length
+					? formatRange(this.theme, w, { start: from, end: from + shown, total: rows.length })
+					: undefined,
+			fallback: SCREEN_DEFAULT_ROWS,
+		};
+		const at = { theme: this.theme, width: w, height: this.options.viewportRowsSource };
+		let placed = placeScreen(screen, at);
+		this.cursor.visible = placed.shown;
+		// The window moved, so the rows the walk priced are not the rows the cursor needs: ask once more
+		// rather than draw a frame with the selection off screen.
+		this.cursor.ensureVisible(index);
+		if (placed.from !== this.cursor.scroll) {
+			screen.body.from = this.cursor.scroll;
+			placed = placeScreen(screen, at);
+		}
+		anchorHeld(this.scope(), this.cursor);
+		return placed.lines;
 	}
 
 	private renderDetail(w: number): string[] {
@@ -522,41 +486,32 @@ export abstract class DockListScreen<T> implements Component {
 		// A live pane whose row is gone has already closed itself: draw the list.
 		if (this.mode !== "detail") return this.renderList(w);
 		this.syncText(w);
-		const facts = this.detailFacts ? this.detailFacts(w) : [];
-		// The blank under the facts is the lead's own row, not the body's first: the frame counts the
-		// lead it is given, so leaving the blank in the body would spend a row the pane still shows
-		// and draw one more line than the terminal holds.
-		const lead = facts.length > 0 ? [...facts, ""] : [];
-		const visible = frameRows(
-			{ summary: true, lead: lead.length },
-			this.options.viewportRowsSource,
-			this.pane.count,
-			SCREEN_DEFAULT_ROWS,
-		);
-		this.pane.fit(visible);
-
-		const body: string[] = [];
-		let range: string | undefined;
-		if (this.pane.count === 0) {
-			body.push(...emptyState(this.theme, w, { label: this.options.emptyDetail }));
-		} else {
-			const { start, end } = this.pane.window();
-			for (let i = start; i < end; i++) body.push(clip(`  ${this.pane.lines[i]}`, w));
-			if (start > 0 || end < this.pane.count) {
-				range = formatRange(this.theme, w, { start, end, total: this.pane.count, label: "line" });
-			}
-		}
-
-		return screenFrame({
-			theme: this.theme,
-			width: w,
+		const facts = this.detailFacts ? this.detailFacts() : [];
+		const paneLines = this.pane.lines;
+		const indented = (text: string, width: number): string => clip(`  ${text}`, width);
+		const led = (text: string, width: number): string => clip(text, width);
+		const screen: Screen<string> = {
 			title: this.pane.title(this.options.detailTitle),
-			summary: clip(`  ${paint(this.theme, "faint", this.pane.subtitleLine())}`, w),
-			lead,
-			body,
-			range,
+			summary: [paint(this.theme, "faint", this.pane.subtitleLine())],
+			// The facts and their blank are the lead: the frame counts them, so a pane does not have to
+			// leave their rows out of its own body to keep the terminal from overflowing.
+			lead: { rows: facts.length > 0 ? [...facts, ""] : [], line: led },
+			body: { rows: paneLines, line: indented, from: this.pane.scroll, empty: this.options.emptyDetail },
 			hint: this.footer(w, this.detailHints(this.detailRow)),
-		}).lines;
+			range: (from, shown) =>
+				from > 0 || from + shown < paneLines.length
+					? formatRange(this.theme, w, { start: from, end: from + shown, total: paneLines.length, label: "line" })
+					: undefined,
+			fallback: SCREEN_DEFAULT_ROWS,
+		};
+		const at = { theme: this.theme, width: w, height: this.options.viewportRowsSource };
+		let placed = placeScreen(screen, at);
+		this.pane.fit(placed.room);
+		if (placed.from !== this.pane.scroll) {
+			screen.body.from = this.pane.scroll;
+			placed = placeScreen(screen, at);
+		}
+		return placed.lines;
 	}
 
 	/**
@@ -590,9 +545,9 @@ export abstract class DockListScreen<T> implements Component {
 	 */
 	private syncText(width: number): void {
 		if (this.detailText === undefined) return;
-		const inner = Math.max(1, width - BODY_INDENT);
+		const inner = paneTextWidth(width);
 		if (this.detailWrap?.width === inner) return;
-		const lines = this.detailText.split("\n").flatMap((line) => (line === "" ? [""] : wrapTextWithAnsi(line, inner)));
+		const lines = paneText(this.detailText, width);
 		this.detailWrap = { width: inner, lines };
 		this.pane.update({ lines });
 	}

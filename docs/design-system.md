@@ -210,7 +210,9 @@ Then the rules, in one line each:
 - A color comes from a role.
 - A width is in terminal columns, and a line that cannot fit loses a cell to `…`.
 - A screen never subtracts: it declares its sections and the frame returns the body rows
-  it left, so no surface keeps its own count of the chrome around its body.
+  it left, so no surface keeps its own count of the chrome around its body. A screen is a
+  value (`lib/surface/tui/screen.ts`): a surface hands over its words and its rows, and the
+  kit is the one place a width, an ink or a height is decided.
 - A glyph is one column, one meaning, and one recorded weight.
 - Text you did not type is sanitized at the boundary.
 - A widget is derived from state and never authoritative; a frame that derives its

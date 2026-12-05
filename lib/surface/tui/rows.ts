@@ -2,10 +2,10 @@
  * The row grammar: a list row, a checkbox, a status chip, a key/value row, and
  * an empty state.
  *
- * Every row is one line (an empty state is its two), built from the shared
- * token roles and the shared selection marker, and clipped with `fit.ts` so
- * it fits the width it was given. The point is that a list row looks the same
- * whether it is the extension screen, the job list, or the rewind timeline:
+ * A row is one line unless it declares `fold: "wrap"`, when it hangs its continuation lines under
+ * the label column. Rows are built from the shared token roles and the shared selection marker, and
+ * clipped or wrapped with `fit.ts` so they fit the width they were given. The point is that a list
+ * row looks the same whether it is the extension screen, the job list, or the rewind timeline:
  *
  *   ❯ ◼ extensions  7 enabled
  *
@@ -13,6 +13,7 @@
  */
 
 import type { Theme } from "@earendil-works/pi-coding-agent";
+import { visibleWidth, wrapTextWithAnsi } from "@earendil-works/pi-tui";
 import { selectionMarker } from "./cursor.ts";
 import { BODY_INDENT, cells, clip, padTo } from "./fit.ts";
 import { GLYPHS, SEPARATORS } from "./glyphs.ts";
@@ -33,6 +34,12 @@ export interface CellPart {
  * row paints them, so no part carries an escape sequence in or out.
  */
 export type Cell = string | readonly CellPart[];
+
+/**
+ * How a row spends more than one line: `clip` keeps it to one with `…` (the default), and `wrap`
+ * folds its label under the row's own label column rather than losing the tail of it.
+ */
+export type Fold = "clip" | "wrap";
 
 /** One selectable list row. */
 export interface ListRow {
@@ -69,6 +76,12 @@ export interface ListRow {
 	align?: "end" | "inline";
 	/** Extra columns before the marker, for a nested row. */
 	indent?: number;
+	/**
+	 * How the row spends the width it is given. Default `clip`: one line, the tail marked with `…`.
+	 * `wrap` folds the label under its own label column, so a long label is read rather than lost —
+	 * the height it costs is the row's own to declare, not the screen's to guess.
+	 */
+	fold?: Fold;
 }
 
 /**
@@ -98,15 +111,59 @@ export function paintCell(theme: Theme, cell: Cell | undefined, role: TuiRole = 
  * so a value at the end of the row survives either way; `align` decides whether
  * it sits at the right edge or right after the label.
  */
-export function listRow(theme: Theme, width: number, row: ListRow): string {
+/** The parts a row is built from, before they are placed on a line. */
+interface RowParts {
+	/** The indent, marker, leading cell and glyph: the columns a folded line hangs under. */
+	prefix: string;
+	label: string;
+	trailing: string;
+	align: "pair" | "edges";
+}
+
+/** A row's painted parts, once, so the clipped form and the folded form cannot disagree. */
+function rowParts(theme: Theme, row: ListRow): RowParts {
 	const indent = " ".repeat(Math.max(0, Math.floor(row.indent ?? 0)));
 	const marker = row.marker === false ? "" : selectionMarker(theme, row.selected === true);
 	const leading = row.leading ? `${row.leading} ` : "";
 	const glyph = row.glyph ? `${paint(theme, row.glyphRole ?? "info", row.glyph)} ` : "";
-	const label = paint(theme, row.labelRole ?? "label", row.label);
-	const trailing = paintCell(theme, row.trailing, row.trailingRole ?? "meta");
-	const head = `${indent}${marker}${leading}${glyph}${label}`;
-	return cells([head, trailing], width, { align: row.align === "inline" ? "pair" : "edges" });
+	return {
+		prefix: `${indent}${marker}${leading}${glyph}`,
+		label: paint(theme, row.labelRole ?? "label", row.label),
+		trailing: paintCell(theme, row.trailing, row.trailingRole ?? "meta"),
+		align: row.align === "inline" ? "pair" : "edges",
+	};
+}
+
+/**
+ * A row's lines, at a width: one for `clip`, several for `wrap`.
+ *
+ * A wrapped row blanks the marker, leading cell and glyph on its continuation lines rather than
+ * repeating them, so a folded row reads as one entry and a column of rows stays aligned. Every line
+ * is placed by `cells`, so the trailing cell keeps the one drop-and-clip policy instead of a second
+ * one being written here.
+ */
+function writeRow(theme: Theme, width: number, row: ListRow, fold: Fold): string[] {
+	const { prefix, label, trailing, align } = rowParts(theme, row);
+	if (fold !== "wrap") return [cells([`${prefix}${label}`, trailing], width, { align })];
+	const blank = " ".repeat(visibleWidth(prefix));
+	const room = Math.max(1, width - visibleWidth(prefix));
+	return wrapTextWithAnsi(label, room).map((text, at) =>
+		at === 0 ? cells([`${prefix}${text}`, trailing], width, { align }) : cells([`${blank}${text}`], width, { align }),
+	);
+}
+
+export function listRow(theme: Theme, width: number, row: ListRow): string {
+	return writeRow(theme, width, row, "clip")[0] ?? "";
+}
+
+/**
+ * A row's lines, honouring the row's own `fold`.
+ *
+ * This is what a screen that prices its body calls: a row that wraps costs the height it declares,
+ * and one that clips costs one, so the frame's arithmetic never has to guess at a string's height.
+ */
+export function listRowLines(theme: Theme, width: number, row: ListRow): string[] {
+	return writeRow(theme, width, row, row.fold ?? "clip");
 }
 
 /** A status row (a job, a watcher): the marker, a status glyph, a label, and right-aligned meta. */
@@ -122,11 +179,13 @@ export interface StatusRow {
 	trailing: Cell;
 	/** Role for a whole-string trailing cell. Default `faint`; parts name their own. */
 	trailingRole?: TuiRole;
+	/** How the row spends its width. Default `clip`; a live list whose label may be long asks for `wrap`. */
+	fold?: Fold;
 }
 
-/** One row of a live status list, on the shared `listRow` grammar. */
-export function statusRow(theme: Theme, width: number, row: StatusRow): string {
-	return listRow(theme, width, {
+/** One row of a live status list, as the kit's row grammar rather than a line yet. */
+export function statusRowOf(row: StatusRow): ListRow {
+	return {
 		selected: row.selected === true,
 		marker: row.marker !== false,
 		glyph: row.glyph,
@@ -135,7 +194,18 @@ export function statusRow(theme: Theme, width: number, row: StatusRow): string {
 		labelRole: row.labelRole,
 		trailing: row.trailing,
 		trailingRole: row.trailingRole ?? "faint",
-	});
+		fold: row.fold,
+	};
+}
+
+/** One row of a live status list, on the shared `listRow` grammar. */
+export function statusRow(theme: Theme, width: number, row: StatusRow): string {
+	return listRow(theme, width, statusRowOf(row));
+}
+
+/** One row of a live status list, honouring the row's own `fold`. */
+export function statusRowLines(theme: Theme, width: number, row: StatusRow): string[] {
+	return listRowLines(theme, width, statusRowOf(row));
 }
 
 /** The on/off checkbox glyph, in one role per state. */

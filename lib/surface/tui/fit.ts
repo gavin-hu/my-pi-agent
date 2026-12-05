@@ -74,6 +74,17 @@ export type LineClip = "end" | "middle";
  * builds at its width (`LinesAtWidth`): `middle` keeps a path's or URL's head and tail, `end`
  * keeps the opening words of prose. A line that fits passes through untouched.
  */
+/**
+ * A row renderer's answer, as lines: one for a row that clips, several for one that folds.
+ *
+ * The kit's one normalizer, because a row builder returns `string | readonly string[]` in two places
+ * — a tool result's `TailRowLine` and a screen body's `line` — and a second copy of this is a second
+ * answer to what "one row" means.
+ */
+export function asLines(drawn: string | readonly string[]): readonly string[] {
+	return typeof drawn === "string" ? [drawn] : drawn;
+}
+
 export function clipLine(text: string, width: number, mode: LineClip = "end"): string {
 	return mode === "middle" ? clipMiddle(text, width) : clip(text, width);
 }

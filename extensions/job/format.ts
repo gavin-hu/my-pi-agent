@@ -16,7 +16,7 @@ import type { Theme } from "@earendil-works/pi-coding-agent";
 import { boundedTail, formatDuration, sanitizeUntrustedLine } from "../../lib/kernel/core/text.ts";
 import { label } from "../../lib/surface/tui/fit.ts";
 import { GLYPHS, SEPARATORS } from "../../lib/surface/tui/glyphs.ts";
-import { statusRow, paintCell, type StatusRow } from "../../lib/surface/tui/rows.ts";
+import { statusRow, statusRowLines, paintCell, type StatusRow } from "../../lib/surface/tui/rows.ts";
 import { paint, type TuiRole } from "../../lib/surface/tui/tokens.ts";
 import type { JobDetails, JobRecord, JobStatus } from "./types.ts";
 
@@ -128,14 +128,9 @@ function jobTag(job: JobRecord, me?: string): VerdictPart | undefined {
  *  glyph, id, label, and a right-aligned cell that states what the row is — the elapsed
  *  clock while it runs, the outcome once it settled, and the word it is owed by, each in
  *  its own role. `statusRow` owns the clipping and alignment. */
-export function jobRow(
-	job: JobRecord,
-	theme: Theme,
-	width: number,
-	options: Pick<StatusRow, "selected" | "marker"> & { me?: string } = {},
-): string {
+function jobRowOf(job: JobRecord, options: Pick<StatusRow, "selected" | "marker"> & { me?: string }): StatusRow {
 	const verdict = verdictOf(job, Date.now(), options.me);
-	return statusRow(theme, width, {
+	return {
 		selected: options.selected,
 		marker: options.marker,
 		glyph: verdict.mark.text,
@@ -143,7 +138,29 @@ export function jobRow(
 		label: `${job.id}  ${shortLabel(job)}`,
 		labelRole: options.selected ? "accent" : "label",
 		trailing: verdict.row,
-	});
+		// A job is named by its command, which a narrow terminal can outrun: the row folds its label
+		// under its own column rather than losing the end of the word that says what it is.
+		fold: "wrap",
+	};
+}
+
+export function jobRow(
+	job: JobRecord,
+	theme: Theme,
+	width: number,
+	options: Pick<StatusRow, "selected" | "marker"> & { me?: string } = {},
+): string {
+	return statusRow(theme, width, jobRowOf(job, options));
+}
+
+/** The same row, priced: the list screen draws this so a long label costs the height it takes. */
+export function jobRowLines(
+	job: JobRecord,
+	theme: Theme,
+	width: number,
+	options: Pick<StatusRow, "selected" | "marker"> & { me?: string } = {},
+): string[] {
+	return statusRowLines(theme, width, jobRowOf(job, options));
 }
 
 /** One-line job summary shared by the model output and the `/jobs` screen. */

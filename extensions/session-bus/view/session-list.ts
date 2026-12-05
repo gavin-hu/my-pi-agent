@@ -25,7 +25,8 @@ import { tabCells, type ScreenHint, type ViewportRowsSource } from "../../../lib
 import { type DetailContents, DockListScreen } from "../../../lib/surface/tui/dock-screen.ts";
 import { isShiftTab } from "../../../lib/surface/tui/cursor.ts";
 import { GLYPHS, SEPARATORS } from "../../../lib/surface/tui/glyphs.ts";
-import { keyValueRow } from "../../../lib/surface/tui/rows.ts";
+import { paint } from "../../../lib/surface/tui/tokens.ts";
+import { BODY_INDENT, padTo } from "../../../lib/surface/tui/fit.ts";
 import {
 	type SessionRow,
 	claimRowLine,
@@ -63,9 +64,10 @@ function messageProse(message: BusMessage): string {
 }
 
 /** The pane's facts: the record's own, drawn by the same owner the focus block reads. */
-function paneFacts(theme: Theme, row: SessionRow, now: number, width: number): string[] {
-	return sessionFacts(row, now).map((fact) =>
-		keyValueRow(theme, width, { label: fact.label, labelWidth: 10, value: fact.value }),
+function paneFacts(theme: Theme, row: SessionRow, now: number): string[] {
+	const indent = " ".repeat(BODY_INDENT);
+	return sessionFacts(row, now).map(
+		(fact) => `${indent}${paint(theme, "meta", padTo(fact.label, 10))}${paint(theme, "label", fact.value)}`,
 	);
 }
 
@@ -264,7 +266,7 @@ export class SessionListComponent extends DockListScreen<BoardRow> {
 					subtitle: sanitizeLine(row.row.session.cwd),
 					lines: paneLines(row.row, this.now()),
 					tail: false,
-					facts: (width) => paneFacts(this.theme, row.row, this.now(), width),
+					facts: () => paneFacts(this.theme, row.row, this.now()),
 				};
 			case "message": {
 				const paths = messagePaths(row.message);
@@ -283,7 +285,7 @@ export class SessionListComponent extends DockListScreen<BoardRow> {
 					subtitle: `holds ${sanitizeLine(row.claim.path)}${SEPARATORS.item}held ${ageText(this.now(), row.claim.at)}`,
 					lines: owner ? paneLines(owner, this.now()) : [],
 					tail: false,
-					...(owner ? { facts: (width: number) => paneFacts(this.theme, owner, this.now(), width) } : {}),
+					...(owner ? { facts: () => paneFacts(this.theme, owner, this.now()) } : {}),
 				};
 			}
 		}
