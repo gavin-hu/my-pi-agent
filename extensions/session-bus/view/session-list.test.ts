@@ -1,13 +1,10 @@
 /**
- * The `/sessions` board screen: one list, three sections, and the keys that move in it.
+ * The `/sessions` board screen: three scopes, the strip that chooses them, and the keys that move in it.
  *
- * The row grammar it draws is `rows.test.ts`'s and the two keys are `verbs.test.ts`'s, so this suite
- * holds what only a mounted screen can show: the order the sections are drawn in, that a heading can
- * never hold the cursor, what each key does from the row it lands on, and that the whole thing fits
- * the width it is given.
- *
- * The tabs this board used to have are gone, so there is no scope to assert: one board, one name, and
- * a footer whose words do not change with where the cursor is looking.
+ * The row grammar it draws is `rows.test.ts`'s, the keys are `verbs.test.ts`'s and the scopes are
+ * `tabs.test.ts`'s, so this suite holds what only a mounted screen can show: what a scope puts on the
+ * row and in the body, what `Tab` does to both, what each key does from the row it lands on, and that
+ * the whole thing fits the width it is given.
  */
 
 import { describe, expect, test } from "bun:test";
@@ -142,8 +139,8 @@ describe("the /sessions screen", () => {
 	});
 
 	test("a scope bigger than the window leaves the other two one key away", () => {
-		// The measurement this board answers: 24 waiting messages against a 14-row body drew no session
-		// at all, and the strip is what says the other two scopes are there.
+		// The measurement this board answers: 24 waiting messages against a 14-row body drew no session at
+		// all, and the strip is what says the other two scopes are there.
 		const view = screen(busyBoard(), events());
 		const mail = view.render(100);
 		expect(mail[1]).toContain("Mail 24");
