@@ -182,41 +182,29 @@ describe("listRow", () => {
 });
 
 describe("listRowLines", () => {
-	test("a clipped row is one line, and it is the line listRow draws", () => {
-		const row = { label: "a-very-long-label", trailing: "meta" };
-		expect(listRowLines(fakeTheme, 20, row)).toEqual([listRow(fakeTheme, 20, row)]);
+	test("a clipped row is one line — the line listRow draws — and a wrapped row costs what it declares", () => {
+		const clipped = { label: "a-very-long-label", trailing: "meta" };
+		expect(listRowLines(fakeTheme, 20, clipped)).toEqual([listRow(fakeTheme, 20, clipped)]);
+		const folded = { label: "alpha beta gamma delta epsilon", fold: "wrap" } as const;
+		expect(listRowLines(fakeTheme, 20, folded).length).toBeGreaterThan(1);
+		expect(listRowLines(fakeTheme, 80, folded)).toHaveLength(1);
 	});
 
-	test("a wrapped row costs the height it declares, at the width it is given", () => {
-		const row = { label: "alpha beta gamma delta epsilon", fold: "wrap" } as const;
-		expect(listRowLines(fakeTheme, 20, row).length).toBeGreaterThan(1);
-		expect(listRowLines(fakeTheme, 80, row)).toHaveLength(1);
-	});
-
-	test("a wrapped row hangs its continuation under the label column, not the marker", () => {
+	test("a wrapped row hangs its continuation under its label, and keeps the value on line one", () => {
 		const prefix = visibleWidth(listRow(fakeTheme, 20, { label: "", glyph: GLYPHS.check }));
-		const lines = listRowLines(fakeTheme, 20, { label: "alpha beta gamma delta", glyph: GLYPHS.check, fold: "wrap" });
-		const second = stripTerminalSequences(lines[1] ?? "");
-		expect(second.trim()).not.toBe("");
-		expect(second.indexOf(second.trim())).toBe(prefix);
-	});
-
-	test("a wrapped row keeps its trailing cell on its first line only", () => {
-		const lines = listRowLines(fakeTheme, 20, { label: "alpha beta gamma delta", trailing: "9m", fold: "wrap" });
-		expect(lines.length).toBeGreaterThan(1);
-		expect(stripTerminalSequences(lines[0] ?? "").endsWith("9m")).toBe(true);
-		expect(stripTerminalSequences(lines[1] ?? "")).not.toContain("9m");
+		const row = { label: "alpha beta gamma delta", glyph: GLYPHS.check, trailing: "9m", fold: "wrap" } as const;
+		const lines = listRowLines(fakeTheme, 20, row);
+		const [first, second] = lines.map((line) => stripTerminalSequences(line));
+		expect(second?.trim()).not.toBe("");
+		expect(second?.indexOf(second.trim())).toBe(prefix);
+		expect(first?.endsWith("9m")).toBe(true);
+		expect(second).not.toContain("9m");
 	});
 
 	test("every wrapped line fits the width", () => {
 		for (const width of WIDTHS) {
-			for (const line of listRowLines(fakeTheme, width, {
-				label: "a-very-long-label here",
-				trailing: "meta",
-				fold: "wrap",
-			})) {
-				expect(visibleWidth(line)).toBeLessThanOrEqual(width);
-			}
+			const lines = listRowLines(fakeTheme, width, { label: "a-very-long-label here", trailing: "m", fold: "wrap" });
+			for (const line of lines) expect(visibleWidth(line)).toBeLessThanOrEqual(width);
 		}
 	});
 });
