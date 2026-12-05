@@ -60,7 +60,7 @@ advertised to the model, and its instructions load only when the task matches
 | Skill | What it does |
 |---|---|
 | [`init`](./skills/init.md) | Creates or updates the instruction file Pi reads, through an interactive interview and a plan you review. |
-| [`design`](./skills/design.md) | Decides a change's design — structural and visual — and returns it as one document, writing nothing. |
+| [`design`](./skills/design.md) | Decides a change's design as one document — the pick, the parts it is built from, and what would overturn it — writing nothing. |
 | [`refactor`](./skills/refactor.md) | Audits for duplication, oversized modules, coupling, and drift, then carries the refactor you pick. |
 | [`next`](./skills/next.md) | Suggests what to do next from this conversation, or from the tree when it is empty. |
 | [`board-triage`](./skills/board-triage.md) | Turns a board's open cards into a prioritized wave plan with evidence, without writing. |
