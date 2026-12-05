@@ -43,8 +43,10 @@ import { SeparatorComponent } from "../../extensions/bytefly/separator/component
 import { nameplate } from "../../extensions/bytefly/message/format.ts";
 import board from "../../extensions/board/index.ts";
 import bytefly from "../../extensions/bytefly/index.ts";
+import codeReview from "../../extensions/code-review/index.ts";
 import fileOpen from "../../extensions/file-open/index.ts";
 import fileRead from "../../extensions/file-read/index.ts";
+import git from "../../extensions/git/index.ts";
 import goal from "../../extensions/goal/index.ts";
 import jobs from "../../extensions/job/index.ts";
 import memory from "../../extensions/memory/index.ts";
@@ -113,6 +115,11 @@ const EXTENSIONS = [
 	webAccess,
 	wechat,
 	board,
+	// `code_review` and `git` register tools and draw their own blocks; without them here the gallery
+	// drew both through the generic fallback, and the "every registered tool has a fixture" gate could
+	// not see it: it asks this list what the package registers, so a missing entry answered itself.
+	codeReview,
+	git,
 	// The worktree tool's own renderers, not the extension's root-tool wrappers: the gallery
 	// draws tool blocks, and those wrappers shadow `edit`/`write`/`bash` for a session that is
 	// isolated, which no fixture here is.

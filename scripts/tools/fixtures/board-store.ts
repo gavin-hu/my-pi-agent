@@ -24,7 +24,7 @@ import type { RosterSession } from "../../../lib/shared/session/roster.ts";
 import type { WaitingMail } from "../../../lib/shared/session/ledger.ts";
 import { type BoardStore, createStore } from "../../../extensions/board/domain/door.ts";
 import { resolvePlanArg } from "../../../lib/shared/plans/paths.ts";
-import { fixturePlanDir, fixturePlanName, fixturePlanPath } from "./board.ts";
+import { fixturePlanName, fixturePlanPath } from "./board.ts";
 
 /** The two sessions the fixture's cards belong to, each with the id its record and its mail share. */
 export const LEAD: Actor & { id: string } = { id: "s-lead", label: "billing-lead" };
@@ -380,15 +380,17 @@ export function fixtureWaiting(now: number): WaitingMail[] {
 }
 
 /**
- * A fixture board in a temp directory, proved against this repository's real plan store.
+ * A fixture board in a temp directory, with a plan store of its own beside it.
  *
- * The plans are the one thing a capture cannot fake: the gate stats the file the record names,
- * and the card dialog prints that record, so the store has to be the real one for the picture
- * to read `~/…` and be true. `close()` removes what the seed created and nothing else.
+ * The plans are proved rather than faked — the gate stats the file the record names — so the seed
+ * writes them, inside the same temp directory the board lives in and gone with it. Nothing here
+ * touches the real agent directory: a page whose seed wrote this machine's store was publishing a
+ * picture the fixture header called synthetic, and it has no reason to now that a card records a
+ * plan's *name* instead of a path a reader would want to see spelled in full.
  */
 export async function fixtureBoard(now = Date.now()): Promise<{ directory: string; store: BoardStore; close(): void }> {
 	const directory = mkdtempSync(join(tmpdir(), "pi-board-shot-"));
-	const seeded = await seedStore(directory, fixturePlanDir(), now);
+	const seeded = await seedStore(directory, join(directory, "plans"), now);
 	return {
 		directory,
 		store: createStore(directory, { config: FIXTURE_CONFIG }),
