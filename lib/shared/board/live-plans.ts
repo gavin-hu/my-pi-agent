@@ -1,10 +1,16 @@
 /**
- * The plans a card in the round still waits on, read from the board's own pile (one job).
+ * The plan facts a card's record holds, read from the board's own pile (one job).
  *
  * A plan store bounds itself by count and age, and a plan is also a card's artifact: a card records
  * one by name, so a sweep that took it leaves the card pointing at a file nothing can restore. This
  * is the read that answers, in the store's own words: the names in a plan store that a card still
  * names.
+ *
+ * The same record answers the other end of that story: a landed card names the merge that closed
+ * it, so a plan the landing left open — a pane built before the close seam existed cannot write
+ * one — is found here too, and `plan` closes it from the card's own `landed` rather than from an
+ * event no pane of that build ever heard. Both reads are names and facts; neither decides anything,
+ * which is what keeps this module below the rule that writes a close.
  *
  * What counts as waiting is the pile, not the lane: `cards/` is the round, while `ended/` and
  * `archive/` are the piles a finished card is set aside in, and a finished card must not spare its
@@ -16,8 +22,9 @@
  * naming a path outside the store contributes nothing rather than throwing, which is the same
  * tolerance the board's own gone-plan check has.
  *
- * Names only, no decision: the bound (`planRemovals`) takes this set as an input, which is what
- * keeps the plan store from importing a board rule to ask its question.
+ * Names only, no decision: the bound (`planRemovals`) takes the waiting set as an input and the
+ * close takes the landed one, which is what keeps the plan store from importing a board rule to ask
+ * its question.
  */
 
 import { dirname, join, relative } from "node:path";
@@ -42,6 +49,60 @@ export async function livePlanPaths(boardDir: string, planDir: string): Promise<
 		if (isContainedPlan(planDir, settled)) names.add(relative(planDir, settled));
 	}
 	return names;
+}
+
+/** A plan a landed card records, and the merge that closed the card. */
+export interface LandedPlan {
+	/** The plan's name in the store, which is how the store reads it back. */
+	name: string;
+	/** The card that landed, so a notice names the one that closed it. */
+	card: string;
+	/** The merge the board recorded: the close's `merge`. */
+	sha: string;
+	/** When the board recorded the landing, on the board's clock: the close's `at`, in ms. */
+	at: number;
+	/** The hand the card's last `done` transition names, when its log kept one. */
+	by?: string;
+}
+
+/**
+ * The plans this board's landed cards record, with the merge each was landed by, newest landing last.
+ *
+ * The round is read for the same reason {@link livePlanPaths} reads it, and from the same pile: a
+ * finished card sits in `cards/` until somebody archives it, and `archive/` is the pile a reader
+ * stops opening. So a plan whose card was archived before any session caught up is not answered
+ * here — the cost of reading a thousand archived records at every start is not a repair's price.
+ *
+ * A card that landed by instruction names no merge, and one that names no plan has nothing to
+ * close: both are skipped rather than guessed at. A hand-written close is the caller's to spare;
+ * this read says only what the card recorded.
+ */
+export async function landedPlanPaths(boardDir: string, planDir: string): Promise<LandedPlan[]> {
+	const { cards } = await scanPile(boardPaths(boardDir).cards);
+	const landed = new Map<string, LandedPlan>();
+	for (const card of cards) {
+		const merge = card.landed;
+		const spelled = card.planPath?.trim();
+		if (merge === undefined || spelled === undefined || spelled === "") continue;
+		const settled = resolvePlanArg(planDir, spelled);
+		if (!isContainedPlan(planDir, settled)) continue;
+		const name = relative(planDir, settled);
+		const last = card.log?.at(-1);
+		// The transition that moved the card to done is the hand that landed it; a log that dropped
+		// that row leaves the card's own writer rather than a guess.
+		const by = last !== undefined && last.lane === "done" ? last.by : card.by;
+		const found: LandedPlan = {
+			name,
+			card: card.id,
+			sha: merge.sha,
+			at: merge.at,
+			...(by === "" ? {} : { by }),
+		};
+		// One plan, two landed cards: the later landing is the answer, as a close is one landing's.
+		const previous = landed.get(name);
+		if (previous === undefined || found.at >= previous.at) landed.set(name, found);
+	}
+	return [...landed.values()].sort((left, right) => left.name.localeCompare(right.name));
 }
 
 /**
