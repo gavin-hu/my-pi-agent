@@ -12,6 +12,7 @@
 import type { AgentMessage } from "@earendil-works/pi-agent-core";
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { isExtensionEnabled } from "../../lib/kernel/host/env.ts";
+import { plainDoor } from "../../lib/kernel/core/text.ts";
 import { registerCommands } from "./commands.ts";
 import { loadMemoryConfig } from "./config.ts";
 import { buildInjection, MEMORY_CONTEXT_MARKER } from "./format.ts";
@@ -68,7 +69,7 @@ export default function memory(pi: ExtensionAPI): void {
 		runtime.setActor(labelOfSession(pi, ctx));
 		runtime.load(ctx.cwd, ctx.isProjectTrusted()).then(
 			(warning) => {
-				if (warning && ctx.hasUI) ctx.ui.notify(`memory: ${warning}`, "warning");
+				if (warning && ctx.hasUI) ctx.ui.notify(plainDoor(`memory: ${warning}`), "warning");
 			},
 			() => {
 				// A failed read still leaves an empty store behind: the notes are optional, and
