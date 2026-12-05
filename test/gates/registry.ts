@@ -13,6 +13,7 @@
 import type { Law } from "./law.ts";
 import { browserBudget } from "./rules/browser-budget.ts";
 import { configDocs } from "./rules/config-docs.ts";
+import { conventions } from "./rules/conventions.ts";
 import { docCounts } from "./rules/doc-counts.ts";
 import { docLinks } from "./rules/doc-links.ts";
 import { docTables } from "./rules/doc-tables.ts";
@@ -35,6 +36,7 @@ import { tuiToolBudget } from "./rules/tui-tool-budget.ts";
 export const LAWS: readonly Law[] = [
 	browserBudget,
 	configDocs,
+	conventions,
 	docCounts,
 	docLinks,
 	docTables,
