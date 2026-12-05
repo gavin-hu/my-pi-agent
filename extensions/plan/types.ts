@@ -72,7 +72,7 @@ export interface PlanModeEntry {
 /**
  * What approving a plan will do, so the review screen can say it before the human
  * answers `y/N`: the steps that approval seeds into the todo list, and whether it
- * finalizes the session goal from the plan. `exit` owns both facts, because it owns
+ * finalizes the session goal from the plan. `approve` owns both facts, because it owns
  * the seed and the goal; the screen only draws them.
  */
 export interface ApprovalEffects {

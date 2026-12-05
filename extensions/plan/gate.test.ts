@@ -118,7 +118,7 @@ describe("plan-mode tool guard", () => {
 		expect(write.block).toBe(true);
 		expect(write.reason).toContain("`add` changes the board");
 		expect(write.reason).toContain("only `read` or `state` read it");
-		expect(write.reason).toContain("action `exit`");
+		expect(write.reason).toContain("action `present`");
 
 		// The card's own verbs are judged the same way: `show` reads, `take` changes the board.
 		const [taken] = await emit(fakePi.pi, "tool_call", { toolName: "card", input: { action: "take", id: "1" } }, ctx);
