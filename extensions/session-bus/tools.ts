@@ -66,13 +66,11 @@ export const SessionParams = Type.Object({
 			description: "Default: message.",
 		}),
 	),
-	key: Type.Optional(
-		Type.String({ description: "With `send`: names the body; a resend folds in.", ...REFERENCE_SCHEMA }),
-	),
-	replyTo: Type.Optional(Type.String({ description: "With send: an ask you saw.", ...REFERENCE_SCHEMA })),
+	key: Type.Optional(Type.String({ description: "`send`: names the body; a resend folds in.", ...REFERENCE_SCHEMA })),
+	replyTo: Type.Optional(Type.String({ description: "`send`: an ask you saw.", ...REFERENCE_SCHEMA })),
 	about: Type.Optional(
 		Type.String({
-			description: "With `send`: the card or phrase.",
+			description: "`send`: a card or phrase.",
 			maxLength: MAX_REFERENCE,
 		}),
 	),
@@ -93,9 +91,9 @@ type SessionArgs = Static<typeof SessionParams>;
 
 /** What the tool is and what it guarantees: the verbs and their objects, and the door it does not open. */
 export const SESSION_DESCRIPTION =
-	"Coordinate parallel sessions: `status` (sessions, unread, claims), " +
-	'`send` (a label/id, `*` for all, or `kind: "ask"`), `read` (the mail, told), `withdraw` (an ask you sent). ' +
-	"Joining is a person's (`/team join`); a card claims its paths.";
+	"Sessions: `status` (unread, claims), " +
+	'`send` (a label/id, `*`, or `kind: "ask"`), `read` (the mail, told), `withdraw` (an ask you sent). ' +
+	"Join is a person's (`/team join`); a card claims its paths.";
 
 /** The one line in the system prompt's tools list, not a copy of the description. */
 export const SESSION_SNIPPET = "Coordinate parallel sessions: status, send, read.";
