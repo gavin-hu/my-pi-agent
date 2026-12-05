@@ -71,7 +71,8 @@ Then, from inside Pi:
 - `/bytefly` opens the control center: the sixteen preferences a session changes,
   and every loaded extension and skill with its checkbox and one verdict word.
 - `/plan <task>` starts a task in read-only planning mode.
-- `/plans` lists the saved plans, and the screen it opens manages them.
+- `/plans` is a board of the saved plans — unsigned, approved, closed, unrecorded — and the
+  screen it opens manages them.
 - `/skill:init` creates or updates the instruction file Pi reads through a short
   interview and a plan you review first.
 

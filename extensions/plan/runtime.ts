@@ -262,6 +262,7 @@ export function planDeferred(): PlanDeferred {
 	return {
 		planFiles: lazy(() => import("./plan-files.ts")),
 		planCompose: lazy(() => import("./plan-compose.ts")),
+		planFile: lazy(() => import("./plan-file.ts")),
 		prune: lazy(() => import("./prune.ts")),
 		storePaths: lazy(() => import("../../lib/shared/store-paths.ts")),
 	};

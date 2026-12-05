@@ -10,7 +10,7 @@ import { PlanAction } from "./runtime.ts";
 export type { PlanAction };
 
 /**
- * The four modules the plan entry reaches only from a call, one loader each.
+ * The five modules the plan entry reaches only from a call, one loader each.
  *
  * `runtime.ts` builds the record and is the only place any of the four `import()` literals
  * appears; every other site calls `.get()` on the loader it was handed, so a module deferred
@@ -21,6 +21,8 @@ export interface PlanDeferred {
 	planFiles: Lazy<typeof import("./plan-files.ts")>;
 	/** The schema-2 rules: composing a first write, and stamping an approval into one. */
 	planCompose: Lazy<typeof import("./plan-compose.ts")>;
+	/** The one reader of a plan file's shape: the store's lane, and the close that rewrites one. */
+	planFile: Lazy<typeof import("./plan-file.ts")>;
 	/** The pruning passes, and the sentence a person's pass prints. */
 	prune: Lazy<typeof import("./prune.ts")>;
 	/** The store's directory, resolved by the one body every owner shares. */

@@ -7,8 +7,8 @@ import { Type, type Static } from "typebox";
 /** The tool's registered name, shared by the definition and the naming guard. */
 export const TOOL_NAME = "open_path";
 
-/** Upper bound on a target path, matching the other path-taking tools. */
-const MAX_PATH_LENGTH = 4096;
+/** Upper bound on a target path, matching the other path-taking tools. Published so the host refuses it. */
+export const MAX_PATH_LENGTH = 4096;
 
 export const OpenPathParams = Type.Object({
 	path: Type.String({

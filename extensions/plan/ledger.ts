@@ -114,6 +114,16 @@ export interface PlanLedger {
 	comments?: PlanComment[];
 }
 
+/**
+ * The state a plan file's own record puts it in: what `/plans` groups the store by.
+ *
+ * `unrecorded` is the one state that is a refusal rather than a history: the file carries no record
+ * the store can act on — no ledger, no schema-1 promise block, or a block that will not read — so no
+ * approval can ever cover it. The state is here, beside the fields it is read from, rather than in
+ * the module that answers it: a caller that buckets plans imports this type and nothing else.
+ */
+export type PlanState = "unsigned" | "approved" | "closed" | "unrecorded";
+
 /** Where a ledger could not be read: a source line in the file, the field it was under, and why. */
 export interface LedgerError {
 	/** 1-based line in the file the caller was given. */
