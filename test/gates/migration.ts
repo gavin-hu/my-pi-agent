@@ -25,6 +25,7 @@ export const NOT_YET_LAWS: readonly Pending[] = [
 	{ id: "board-gate-actions", why: "asserts the write gate's tables against the registered tools" },
 	{ id: "boundaries", why: "resolves the import graph and writes a temp module to prove the refusal" },
 	{ id: "browser-handle", why: "launches a real Chrome and reads its exit" },
+	{ id: "card-landed-close", why: "drives the landing door's close path over the board's own records (#1303)" },
 	{ id: "changelog-growth", why: "asks git for the changelog at a revision; only its text half can be a law" },
 	{ id: "command-doors", why: "scans registered doors through the runtime" },
 	{ id: "deferrals", why: "reads the tree and proves a deferral on a temp module" },

@@ -57,6 +57,7 @@ export const LAWS: readonly Law[] = [
 	themeRamp,
 	tuiExpandKey,
 	tuiFocusGetter,
+	tuiFrameCall,
 	tuiRendererReuse,
 	tuiToolBudget,
 ];
