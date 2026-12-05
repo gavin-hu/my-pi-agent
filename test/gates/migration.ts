@@ -48,7 +48,6 @@ export const NOT_YET_LAWS: readonly Pending[] = [
 	{ id: "release", why: "asks git for the tag list" },
 	{ id: "settings-coverage", why: "holds the settings catalogue to the loaders' defaults" },
 	{ id: "shared-helpers", why: "parses sources with the TypeScript AST to find a copied body" },
-	{ id: "shared-home", why: "derives each module's home from the entries and scripts that reach it" },
 	{ id: "site-docs", why: "reads PNG headers and the site's bytes beside the pages" },
 	{ id: "skill-bank", why: "reads the skills' bank page" },
 	{ id: "spliced-bodies", why: "imports the page sources to splice their bodies" },
