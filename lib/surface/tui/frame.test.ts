@@ -11,12 +11,14 @@
 import { describe, expect, test } from "bun:test";
 import { visibleWidth } from "@earendil-works/pi-tui";
 import { coloringTheme, fakeTheme } from "../../../test/helpers/fakes.ts";
+import { titleRule } from "./rules.ts";
 import {
 	nextTab,
 	screenFrame,
 	tabCells,
 	tabRow,
 	type FrameSections,
+	headerLine,
 	TAB_HINT,
 	frameCost,
 	frameRows,
@@ -147,6 +149,60 @@ describe("the place strip", () => {
 
 	test("gives the key one word, which every screen prints", () => {
 		expect(TAB_HINT).toBe("Tab section");
+	});
+});
+
+describe("the title rule's attention run", () => {
+	// The judgement a screen makes about its whole store rides the rule that names the screen: it is
+	// measured as one run, and it leaves whole. These cases came from the one surface that had the
+	// run before the kit did, so the move is proven text-identical rather than re-argued.
+	test("puts the attention at the rule's right edge, in the roles it names", () => {
+		const right = [
+			{ text: "1 missing", color: "bad" as const },
+			{ text: "unsaved changes", color: "warn" as const },
+		];
+		const colored = headerLine(coloringTheme, 80, "Bytefly", right);
+		const plain = headerLine(fakeTheme, 80, "Bytefly", right);
+
+		expect(colored).toContain("[accent]Bytefly");
+		expect(colored).toContain("[error]1 missing");
+		expect(colored).toContain("[warning]unsaved changes");
+		expect(visibleWidth(plain)).toBe(80);
+		// The attention sits at the edge, after the fill rather than instead of it.
+		expect(plain.startsWith("Bytefly")).toBe(true);
+		expect(plain.endsWith("unsaved changes")).toBe(true);
+	});
+
+	test("paints a plain segment faint, the way a plain hint is painted", () => {
+		expect(headerLine(coloringTheme, 40, "Jobs", ["2 unreported"])).toContain("[dim]2 unreported");
+	});
+
+	test("drops the whole run rather than half a word on a narrow terminal", () => {
+		const narrow = headerLine(fakeTheme, 16, "Bytefly", [{ text: "1 missing", color: "bad" }]);
+		const fits = headerLine(fakeTheme, 24, "Bytefly", [{ text: "1 missing", color: "bad" }]);
+
+		expect(narrow).toContain("Bytefly");
+		expect(narrow).not.toContain("missing");
+		expect(visibleWidth(narrow)).toBe(16);
+		// 20 columns of rule and attention fit in 24, so the statement is kept whole.
+		expect(fits).toContain("1 missing");
+		expect(visibleWidth(fits)).toBeLessThanOrEqual(24);
+	});
+
+	test("keeps the title named until 41 columns, so a place survives the strip's own drop", () => {
+		const attention = [{ text: "2 off · 1 pending", color: "warn" as const }];
+		const title = "Bytefly · Extensions";
+
+		expect(headerLine(fakeTheme, 80, title, attention)).toContain("1 pending");
+		expect(headerLine(fakeTheme, 41, title, attention)).toContain("1 pending");
+		const narrow = headerLine(fakeTheme, 40, title, attention);
+		expect(narrow).toContain(title);
+		expect(narrow).not.toContain("pending");
+		expect(visibleWidth(narrow)).toBe(40);
+	});
+
+	test("draws the bare title rule when there is nothing to say", () => {
+		expect(headerLine(fakeTheme, 30, "Jobs")).toBe(titleRule(fakeTheme, 30, "Jobs"));
 	});
 });
 
