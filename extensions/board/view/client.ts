@@ -25,7 +25,7 @@ import { LANES } from "../../../lib/shared/board/lane.ts";
 import { TAB_TITLE_JS } from "../../../lib/surface/page/atoms.ts";
 import { CLIENT_RUNTIME_JS, RUNTIME_PROVIDES } from "../../../lib/surface/page/client-script.ts";
 import { CLIENT_BASE_JS } from "../../../lib/surface/page/client/base.ts";
-import { dialogScript, keysDialogScript } from "../../../lib/surface/page/keys.ts";
+import { dialogScript, keysDialogScript, tablistScript } from "../../../lib/surface/page/keys.ts";
 import { namesScript } from "../../../lib/surface/page/names.ts";
 import { THEME_TOGGLE_JS } from "../../../lib/surface/page/theme.ts";
 import { INLINE_MARKDOWN_JS } from "../../../lib/shared/markdown/inline.ts";
@@ -175,6 +175,13 @@ export function boardFragments(periods: BoardPeriods = SHIPPED_PERIODS): Fragmen
 			into: { host: "dialog", at: "__RAN_CLAUSE__" },
 		},
 		{ name: "keys", provides: [], source: BOARD_KEYS_JS },
+		{
+			// The tablist's own state: the kit toggles the panel and the tab stop, and this page hears
+			// one `bf:tab` for what a view means — its address and the document's data-view.
+			name: "tabs",
+			provides: [],
+			source: tablistScript({ rootId: "board-view", globalName: "bfTabs" }),
+		},
 		{
 			name: "live",
 			provides: [],

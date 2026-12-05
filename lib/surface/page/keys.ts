@@ -132,3 +132,103 @@ export function keysDialogScript(triggerId: string): string {
 		globalName: "bfKeys",
 	});
 }
+
+/** Options for {@link tablistScript}. */
+export interface TablistOptions {
+	/** Id of the strip's root: the element `tabStrip` drew with `role="tablist"`. */
+	rootId: string;
+	/** Property to expose on `window`, so the page can select a tab from its own truth. */
+	globalName?: string;
+}
+
+/**
+ * The keyboard and the state a tablist owes, wired from the markup `tabStrip` emits.
+ *
+ * A tablist is four things a page must not restate: the selection read through `aria-selected`, a
+ * roving `tabindex` so one Tab lands on the strip rather than on every tab, the panel each tab
+ * names through `aria-controls`, and the arrows in the order the tabs are drawn. The markup is the
+ * state — this script keeps nothing of its own beyond the value it last painted — and the page is
+ * told through one `bf:tab` event, because what a view *is* (its address, its frame, what a panel
+ * holds) belongs to the page. It answers from the other side through `window[globalName].select`,
+ * so a frame or an address that moves the view moves the strip, and neither direction is a second
+ * copy of which tab is showing.
+ */
+export function tablistScript(options: TablistOptions): string {
+	const expose = options.globalName
+		? `window.${options.globalName} = {
+    select: function (value) { select(value, false); },
+    current: function () { return current; }
+  };`
+		: "";
+	return `(function () {
+  "use strict";
+  var root = document.getElementById("${options.rootId}");
+  // A page that serves no strip, and one whose strip a frame replaced, both land here: the wiring
+  // is additive, so no strip means nothing to wire rather than a client that throws on first paint.
+  if (!root) return;
+  var current = "";
+
+  function items() {
+    return Array.prototype.slice.call(root.querySelectorAll('[role="tab"]'));
+  }
+  function valueOf(tab) {
+    return tab.getAttribute("data-value") || tab.id;
+  }
+  function panelOf(tab) {
+    var id = tab.getAttribute("aria-controls");
+    return id ? document.getElementById(id) : null;
+  }
+
+  /** Show one value: the two states a tablist is read through, and the panel each tab controls. */
+  function select(value, focus) {
+    var tabs = items();
+    var chosen = null;
+    for (var i = 0; i < tabs.length; i++) {
+      var on = valueOf(tabs[i]) === value;
+      tabs[i].setAttribute("aria-selected", on ? "true" : "false");
+      tabs[i].setAttribute("tabindex", on ? "0" : "-1");
+      var panel = panelOf(tabs[i]);
+      if (panel) panel.hidden = !on;
+      if (on) chosen = tabs[i];
+    }
+    // A value no tab names is the page's state and the markup having parted: leaving the strip
+    // whole says so, where hiding every panel would read as a page that lost its content.
+    if (chosen === null) return;
+    var changed = value !== current;
+    current = value;
+    if (focus) chosen.focus();
+    if (changed)
+      root.dispatchEvent(new CustomEvent("bf:tab", { bubbles: true, detail: { id: chosen.id, value: value } }));
+  }
+
+  // The markup is where the selection starts: a served page names its tab, and a client that
+  // selected before the first frame would undo the address the reader opened.
+  var served = items();
+  for (var at = 0; at < served.length; at++) {
+    if (served[at].getAttribute("aria-selected") === "true") current = valueOf(served[at]);
+  }
+
+  // Automatic activation, because every panel is already in the document: arrowing across the
+  // strip shows each place a reader lands on, which is what the strip it replaces did.
+  root.addEventListener("keydown", function (event) {
+    var tabs = items();
+    if (tabs.length === 0) return;
+    var back = event.key === "ArrowLeft" || event.key === "ArrowUp";
+    var on = event.key === "ArrowRight" || event.key === "ArrowDown";
+    var from = tabs.indexOf(document.activeElement);
+    var next = event.key === "Home" ? 0 : event.key === "End" ? tabs.length - 1 : from === -1 ? -1 : (from + (back ? -1 : 1) + tabs.length) % tabs.length;
+    if (!(back || on || event.key === "Home" || event.key === "End") || next === -1) return;
+    event.preventDefault();
+    select(valueOf(tabs[next]), true);
+  });
+
+  // A click anywhere in an item selects it: the count is a child of the item, so the node a
+  // reader hits is rarely the tab itself, and a strip whose number is dead is a strip with a hole.
+  root.addEventListener("click", function (event) {
+    var tab = event.target && event.target.closest ? event.target.closest('[role="tab"]') : null;
+    if (tab && tab !== root) select(valueOf(tab), false);
+  });
+
+  ${expose}
+})();`;
+}

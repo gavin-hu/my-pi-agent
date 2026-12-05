@@ -15,6 +15,7 @@ import {
 	type KeyHint,
 	keysSheet,
 	pageFooter,
+	tabStrip,
 	tabTitle,
 } from "../../../lib/surface/page/atoms.ts";
 import { escapeHtml } from "../../../lib/kernel/core/escape.ts";
@@ -322,13 +323,20 @@ function renderFileActions(page: FilePage, download: string): string {
 	const viewHref = `${page.base}/view/${encodePath(page.rel)}`;
 	const groups: string[] = [];
 	if (isMarkdown) {
-		const rendered = page.markdownRaw
-			? `<a class="bf-tabs__item" href="${viewHref}">rendered</a>`
-			: `<a class="bf-tabs__item" href="${viewHref}" aria-current="page">rendered</a>`;
-		const raw = page.markdownRaw
-			? `<a class="bf-tabs__item" href="${viewHref}?raw=1" aria-current="page">raw</a>`
-			: `<a class="bf-tabs__item" href="${viewHref}?raw=1">raw</a>`;
-		groups.push(`<span class="bf-tabs" role="group" aria-label="Markdown view">${rendered}${raw}</span>`);
+		// Two routes over one file: rendered and raw are addresses this page serves, so the strip is a
+		// group of links and the one being read says so through aria-current.
+		groups.push(
+			tabStrip({
+				mode: "links",
+				id: "browse-view",
+				label: "Markdown view",
+				selected: page.markdownRaw ? "raw" : "rendered",
+				items: [
+					{ label: "rendered", value: "rendered", href: viewHref },
+					{ label: "raw", value: "raw", href: `${viewHref}?raw=1` },
+				],
+			}),
+		);
 	}
 	if (numberedLines(page)) {
 		groups.push(
