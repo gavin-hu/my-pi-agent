@@ -82,7 +82,13 @@ export async function executeApprove(
 	// The presentation is spent: a second approval needs a second ask, which is what makes the
 	// record a record of *this* signature rather than a standing permission.
 	runtime.clearPresented(planPath);
-	const { steps, merged, error } = await seedTodos(pi, ctx, stamped.content, stamped.path, runtime.seeded(stamped.path));
+	const { steps, merged, error } = await seedTodos(
+		pi,
+		ctx,
+		stamped.content,
+		stamped.path,
+		runtime.seeded(stamped.path),
+	);
 	// The record is the items this plan owns, not the plan's steps: a step the list already held is
 	// the reader's item and is never claimed.
 	if (error === undefined && merged !== undefined) runtime.markSeeded(stamped.path, merged.seeded);

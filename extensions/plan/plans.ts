@@ -408,8 +408,7 @@ export function createPlanStore(pi: ExtensionAPI, options: { now?: () => Date; d
 			const plan = await read(cwd, planPath);
 			if (!plan) throw new Error("No plan file there; the card's plan name resolved to nothing.");
 			const stamped = stampClose(plan.content, closed);
-			if (!stamped.ok)
-				throw new Error(`${plan.relativePath} is not a plan this build can close: ${stamped.message}`);
+			if (!stamped.ok) throw new Error(`${plan.relativePath} is not a plan this build can close: ${stamped.message}`);
 			writeAtomic(plan.path, stamped.text);
 			return {
 				path: plan.path,

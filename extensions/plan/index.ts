@@ -138,8 +138,14 @@ async function closeFromLanding(
 		ctx.ui.notify(`plan: could not close ${file.relativePath} from card #${landed.card}: ${message}`, "warning");
 		return;
 	}
-	const left = unproven.length === 0 ? "every check proven" : `${unproven.length} check${unproven.length === 1 ? "" : "s"} unproven`;
-	ctx.ui.notify(`plan: ${file.relativePath} closed by card #${landed.card} at ${landed.sha.slice(0, 7)} — ${left}`, "info");
+	const left =
+		unproven.length === 0
+			? "every check proven"
+			: `${unproven.length} check${unproven.length === 1 ? "" : "s"} unproven`;
+	ctx.ui.notify(
+		`plan: ${file.relativePath} closed by card #${landed.card} at ${landed.sha.slice(0, 7)} — ${left}`,
+		"info",
+	);
 }
 
 /** This extension entry file, as Pi records it for our tool registrations. */
