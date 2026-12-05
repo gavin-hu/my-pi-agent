@@ -19,56 +19,60 @@
 import { hasSection } from "./scan.ts";
 import type { PlanDocument, PlanPromise } from "./projections.ts";
 
-/** One section a plan owes, and what a missing one earns from each reader. */
+/** One section a plan owes, and what a missing one earns from the reviewer. */
 export interface SectionRule {
 	/** The heading a plan writes, without its hashes: `## Outcome`. */
 	title: string;
-	/** Whether `write` refuses a plan without it. */
-	required: boolean;
-	/** What the section is for, in the words the refusal a missing one names. Absent: expected. */
+	/** What the section is for, in the words the refusal a missing one names. */
 	refusal: string;
-	/** Why a review wants it, in the words its gap row uses. Absent: required. */
-	gap?: string;
 	/** What the section does, in the words a surface that describes it uses: the goal, the todo list. */
 	note?: string;
 }
 
+/**
+ * The sections a plan owes, in the order a reviewer settles them.
+ *
+ * Eight, all required, and none merely "expected": a heading a review only hopes for is a prompt
+ * a writer skips and a gap the reader then works through, which is the boilerplate this table
+ * exists to refuse. The order is the reviewer's, not the writer's — the claim, the constraint,
+ * the boundary, the delta, the risks, the proof, the steps, the tree — and it is fixed, so the
+ * same reader meets the same one twice. Everything a writer has to say grows underneath: a
+ * surface is a `###` under `## Changes`, a kind of work is a key on `## Verification`, a fact is
+ * a bullet.
+ */
 export const SECTION_RULES: readonly SectionRule[] = [
 	{
 		title: "Outcome",
-		required: true,
-		refusal: "one paragraph: what lands, and what deliberately does not",
+		refusal: "one paragraph: what lands, and what this deliberately does not",
 		note: "the claim; it becomes the session goal",
 	},
-	{ title: "Context", required: true, refusal: "why now, what exists, and the constraint that shapes the answer" },
+	{ title: "Context", refusal: "why now, what exists, and what else was on the table" },
+	{ title: "Not doing", refusal: "what this deliberately leaves out" },
+	{
+		title: "Changes",
+		refusal: "one `###` per surface the change has, each with a sketch, a list, or `— none: why`",
+		note: "one `###` per surface; the set is the writer's",
+	},
+	{ title: "Risks", refusal: "how it could go wrong and what would show it, or `— none: why`" },
+	{
+		title: "Verification",
+		refusal: "the claims that show it is done, each `— run: `command`` or `— judged`",
+		note: "a claim each, ending `— run: <command>` or `— judged`; the close answers these",
+	},
 	{
 		title: "Approach",
-		required: true,
 		refusal: "the steps, one outcome per top-level item",
 		note: "one outcome per top-level item; these become the todo list",
 	},
 	{
-		title: "Verification",
-		required: true,
-		refusal: "the claims that show it is done, each `— run: `command`` or `— judged`",
-		note: "a claim each, ending `— run: <command>` or `— judged`",
+		title: "File changes",
+		refusal: "a marked line per file — `+` added, `~` changed, `−` removed — then the path",
+		note: "one line per file; the close compares it with the merge",
 	},
-	{ title: "Not doing", required: true, refusal: "what this deliberately leaves out" },
-	{ title: "Design", required: false, refusal: "", gap: "the shape is only visible in the steps" },
-	{ title: "Visual", required: false, refusal: "", gap: 'no capture, diagram, or "no visible surface" line' },
-	{ title: "Risks", required: false, refusal: "", gap: "what could go wrong is not stated" },
-	{ title: "Considered", required: false, refusal: "", gap: "what this beat is not stated" },
 ];
 
 /** Sections a review cannot be held without: `write` refuses a plan missing one. */
-export const REQUIRED_SECTIONS: readonly string[] = SECTION_RULES.filter((rule) => rule.required).map(
-	(rule) => rule.title,
-);
-
-/** Sections a review expects and names as gaps when they are missing. */
-export const EXPECTED_SECTIONS: readonly string[] = SECTION_RULES.filter((rule) => !rule.required).map(
-	(rule) => rule.title,
-);
+export const REQUIRED_SECTIONS: readonly string[] = SECTION_RULES.map((rule) => rule.title);
 
 /** One section's row, by title. */
 export function sectionRule(title: string): SectionRule | undefined {
@@ -77,14 +81,9 @@ export function sectionRule(title: string): SectionRule | undefined {
 
 /** Every required section as its heading, with what it does when it has a note: `` `## Outcome` (the claim; …) ``. */
 function owedSections(): string {
-	return SECTION_RULES.filter((rule) => rule.required)
-		.map((rule) => (rule.note === undefined ? `\`## ${rule.title}\`` : `\`## ${rule.title}\` (${rule.note})`))
-		.join(", ");
-}
-
-/** The expected sections as a list of headings: `` `## Design`, `## Visual` ``. */
-function expectedSections(): string {
-	return EXPECTED_SECTIONS.map((title) => `\`## ${title}\``).join(", ");
+	return SECTION_RULES.map((rule) =>
+		rule.note === undefined ? `\`## ${rule.title}\`` : `\`## ${rule.title}\` (${rule.note})`,
+	).join(", ");
 }
 
 /** The planning prompt's lines: the contract a planner is held to, in the order it needs it. */
@@ -92,26 +91,22 @@ export function contractBullets(): string[] {
 	return [
 		"- The plan is a document, and its promise is its sections: pass `title` and `content`, never `outcome`, `checks`, `not_doing` or `alternatives` — each is refused and names the section to write instead.",
 		`- \`content\` owes ${owedSections()}.`,
-		`- ${expectedSections()} are expected: the review names their absence as a gap, and a section with nothing to say is left out.`,
 	];
 }
 
 /** The same contract as one sentence, for the always-on tool description. */
 export function contractSentence(): string {
 	return (
-		"`write` saves the plan as markdown over a ledger. Five sections are required, each refused by name when missing: " +
-		`${owedSections()}. ` +
-		`${expectedSections()} are expected: the review names their absence as a gap. ` +
+		"`write` saves the plan as markdown over a ledger. A plan owes these sections, in this order, each refused by name when missing: " +
+		`${SECTION_RULES.map((rule) => `\`## ${rule.title}\``).join(", ")}. ` +
 		"The promise is the document, so `outcome`, `checks`, `not_doing` and `alternatives` are refused — write the section."
 	);
 }
 
-/** The required and expected sections a plan body does not hold. */
+/** The required sections a plan body does not hold. */
 export interface SectionGaps {
 	/** Titles `write` refuses a plan without. */
 	required: string[];
-	/** Titles a review names as gaps. */
-	expected: string[];
 }
 
 /**
@@ -121,10 +116,7 @@ export interface SectionGaps {
  * `## Risks` clears it with no tool write, and a section renamed is a gap again.
  */
 export function sectionGaps(body: string): SectionGaps {
-	return {
-		required: REQUIRED_SECTIONS.filter((title) => !hasSection(body, title)),
-		expected: EXPECTED_SECTIONS.filter((title) => !hasSection(body, title)),
-	};
+	return { required: REQUIRED_SECTIONS.filter((title) => !hasSection(body, title)) };
 }
 
 /**
@@ -139,13 +131,7 @@ export function sectionGaps(body: string): SectionGaps {
  */
 export function gapBands(document: PlanDocument): BandLine[] {
 	const gaps = sectionGaps(document.body);
-	return [
-		...gaps.required.map((title) => ({ kind: "gap" as const, text: `\`## ${title}\` is required and missing` })),
-		...gaps.expected.map((title) => ({
-			kind: "gap" as const,
-			text: `no \`## ${title}\`: ${sectionRule(title)?.gap ?? "not stated"}`,
-		})),
-	];
+	return gaps.required.map((title) => ({ kind: "gap" as const, text: `\`## ${title}\` is required and missing` }));
 }
 
 /** A rendered band line: the text, and what kind of prompt it came from. */
