@@ -37,9 +37,17 @@ import {
 	navigateList,
 	scrollList,
 } from "../../../lib/surface/tui/cursor.ts";
-import { frameRows, screenFrame, screenHint, type ViewportRowsSource } from "../../../lib/surface/tui/frame.ts";
+import {
+	frameRows,
+	screenFrame,
+	screenHint,
+	tabRow,
+	TAB_HINT,
+	type ScreenHint,
+	type ViewportRowsSource,
+} from "../../../lib/surface/tui/frame.ts";
 import { editorTheme } from "../../../lib/surface/tui/tokens.ts";
-import { cells, clip } from "../../../lib/surface/tui/fit.ts";
+import { clip } from "../../../lib/surface/tui/fit.ts";
 import { emptyState, listRow } from "../../../lib/surface/tui/rows.ts";
 import { paint } from "../../../lib/surface/tui/tokens.ts";
 import { messageOf } from "../errors.ts";
@@ -49,7 +57,16 @@ import { MAX_ENTRY_CHARS } from "../schema.ts";
 import { noteLabel } from "../types.ts";
 import type { MemoryScope } from "../types.ts";
 import { GLYPHS, SEPARATORS } from "../../../lib/surface/tui/glyphs.ts";
-import { type MemoryTab, nextTab, tabCells, tabEmpty, tabLabel, tabsFor, writeScope } from "./tabs.ts";
+import {
+	type MemoryTab,
+	nextTab,
+	tabEmpty,
+	tabLabel,
+	tabPlaces,
+	tabsFor,
+	untrustedAttention,
+	writeScope,
+} from "./tabs.ts";
 
 /** Rows the screen shows when the terminal height is unknown. */
 const SCREEN_DEFAULT_ROWS = 14;
@@ -402,23 +419,16 @@ export class MemoryPickerComponent implements Component {
 	}
 
 	/**
-	 * The summary row: the strip of scopes and their counts, fitted as cells so a narrow terminal
-	 * drops a whole tab rather than cutting one in half. It is the row a summary already spent, so a
-	 * scope costs no row of its own.
+	 * The summary row: the strip of scopes and their counts, fitted by the kit — one place per scope,
+	 * one ink per cell. It is the row a summary already spent, so a scope costs no row of its own.
 	 */
-	private summary(width: number): string {
-		const separator = paint(this.theme, "meta", SEPARATORS.item);
-		const strip = cells(this.tabCells(), Math.max(1, width - 2), {
-			align: "drop",
-			separator,
-			overflow: paint(this.theme, "faint", "…"),
-		});
-		return clip(`  ${strip}`, width);
+	private summary(width: number): string | undefined {
+		return tabRow(this.theme, width, tabPlaces(this.callbacks.entries(), this.callbacks.trusted()), this.tab);
 	}
 
-	/** Every scope with what it lists, the one on screen accented, and the reason a store is missing. */
-	private tabCells(): string[] {
-		return tabCells(this.theme, this.callbacks.entries(), this.tab, this.callbacks.trusted());
+	/** The reason a store is missing, which the rule says instead of a cell in the strip. */
+	private attention(): ScreenHint[] {
+		return untrustedAttention(this.callbacks.trusted());
 	}
 
 	/**
@@ -508,7 +518,7 @@ export class MemoryPickerComponent implements Component {
 						{ text: "a add", color: "accent" },
 						{ text: "d forget", color: "warn" },
 						{ text: "x clear", color: "warn" },
-						"Tab scope",
+						TAB_HINT,
 						`${GLYPHS.update}/${GLYPHS.hintDown}`,
 						"g/G",
 					]);
@@ -517,6 +527,7 @@ export class MemoryPickerComponent implements Component {
 			theme: this.theme,
 			width: w,
 			title: `Memory${SEPARATORS.item}${tabLabel(this.tab)}`,
+			attention: this.attention(),
 			summary: this.summary(w),
 			body,
 			range: this.cursor.clipped(notes.length)
