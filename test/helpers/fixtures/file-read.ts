@@ -6,7 +6,7 @@ import type { TSchema } from "typebox";
 import type { ReadResult } from "../../../extensions/file-read/schema.ts";
 
 /** A scratch root for file-read tests, with an `outside/` directory and a symlink into it. */
-export interface ReadFixture {
+interface ReadFixture {
 	root: string;
 	outside: string;
 	/** Write a file under the root (creating parents), returning its absolute path. */

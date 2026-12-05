@@ -12,7 +12,7 @@ import { makeJobSpawn, type JobChild } from "../process.ts";
 
 export { makeJobSpawn as makeFakeSpawn, JobChild as FakeChild, settle, waitFor } from "../process.ts";
 
-export type FakeCtx = FakeCtxResult;
+type FakeCtx = FakeCtxResult;
 
 /** A settled `WatchRecord` a formatting or screen test can vary one field of. */
 export function makeWatchRecord(overrides: Partial<WatchRecord> = {}): WatchRecord {
@@ -43,7 +43,7 @@ export function makeCtx(options: { cwd?: string; mode?: string; sessionId?: stri
 	});
 }
 
-export interface Harness {
+interface Harness {
 	runtime: WatchRuntime;
 	config: WatchConfig;
 	clock: Clock;
@@ -56,9 +56,7 @@ export interface Harness {
 }
 
 /** Build a runtime wired to fake process primitives and a temp file directory. */
-export function makeHarness(
-	options: { script?: (child: JobChild) => void; config?: Partial<WatchConfig> } = {},
-): Harness {
+function makeHarness(options: { script?: (child: JobChild) => void; config?: Partial<WatchConfig> } = {}): Harness {
 	const clock = makeClock(1000);
 	const dir = mkdtempSync(join(tmpdir(), "pi-watch-"));
 	const config: WatchConfig = { ...DEFAULT_CONFIG, pollMs: 1_000_000, ...options.config };
@@ -90,7 +88,7 @@ export function makeHarness(
 	};
 }
 
-export interface HarnessSuite {
+interface HarnessSuite {
 	makeHarness: (options?: Parameters<typeof makeHarness>[0]) => Harness;
 	cleanup: () => void;
 }

@@ -17,7 +17,7 @@ import type { BoardStore } from "./domain/door.ts";
 import { seatedHarness } from "../../test/helpers/board.ts";
 import { bench, claimedWithContract, flushFixture, PEER, type Sent, signBus } from "../../test/helpers/board-signs.ts";
 import { signingBoard } from "../../test/helpers/board-command.ts";
-import { resultText } from "../../test/helpers/fixtures/board.ts";
+import { boardResultText } from "../../test/helpers/fixtures/board-cards.ts";
 
 afterAll(flushFixture);
 
@@ -52,7 +52,7 @@ describe("a record that could not be written", () => {
 		const asked = await who.peer.callCard({ action: "present", id: "1" });
 		expect(asked.isError).toBeFalsy();
 		expect(sent).toEqual([]);
-		expect(resultText(asked)).toContain("the seat signs it, and this session holds none");
+		expect(boardResultText(asked)).toContain("the seat signs it, and this session holds none");
 		expect(asked.details.card?.contract?.request?.by).toBe(PEER);
 	});
 
@@ -126,7 +126,7 @@ describe("the tool's sign", () => {
 		await who.peer.callCard({ action: "present", id: "1" });
 		const refused = await who.lead.callCard({ action: "sign", id: "1", override: "it is fine" });
 		expect(refused.isError).toBe(true);
-		expect(resultText(refused)).toContain("signed as read");
+		expect(boardResultText(refused)).toContain("signed as read");
 	});
 
 	test("is refused without the seat, and writes nothing", async () => {
@@ -137,7 +137,7 @@ describe("the tool's sign", () => {
 		sent.length = 0;
 		const refused = await who.lead.callCard({ action: "sign", id: "1" });
 		expect(refused.isError).toBe(true);
-		expect(resultText(refused)).toContain("the pen is the seat's on this board");
+		expect(boardResultText(refused)).toContain("the pen is the seat's on this board");
 		expect(sent).toEqual([]);
 	});
 });
@@ -186,6 +186,6 @@ describe("a card a board lets the pen waive", () => {
 		await who.peer.callCard({ action: "present", id: "1" });
 		const refused = await who.lead.callCard({ action: "sign", id: "1", override: "the merge is the proof" });
 		expect(refused.isError).toBe(true);
-		expect(resultText(refused)).toContain("`board.waiver`");
+		expect(boardResultText(refused)).toContain("`board.waiver`");
 	});
 });

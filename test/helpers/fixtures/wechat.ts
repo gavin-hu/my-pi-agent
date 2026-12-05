@@ -51,13 +51,13 @@ export function updates(msgs: WeixinMessage[] = [], buf = "cursor-1"): UpdatesRe
 }
 
 /** What the bridge sends back, in order. */
-export interface SentMessage {
+interface SentMessage {
 	to: string;
 	text: string;
 	contextToken?: string;
 }
 
-export interface FakeWechatClient {
+interface FakeWechatClient {
 	/** Pass as the extension's `createClient` dep. */
 	createClient: (options: WechatClientOptions) => WechatClient;
 	/** Pass as the extension's `sleep` dep: parks the loop until it aborts. */
@@ -160,7 +160,7 @@ function aborted(signal: AbortSignal | undefined): Promise<void> {
  * prompt with one scripted line, so the bridge's reply path runs end to end
  * without loading extensions or calling a model.
  */
-export function fakeChatTurn(answer: string | (() => string)): {
+function fakeChatTurn(answer: string | (() => string)): {
 	openChat: (peer: string, options: { channel: WechatInteractionChannel }) => Promise<ChatTurn>;
 	prompts: string[];
 	disposed: () => number;
@@ -206,7 +206,7 @@ export function bridgeStatus(overrides: Partial<BridgeStatus> = {}): BridgeStatu
 }
 
 /** What a `/wechat` command case reads back, so a call sequence is asserted in order. */
-export interface CommandHarness {
+interface CommandHarness {
 	deps: CommandDeps;
 	saved: BotCredentials[];
 	opens: () => number;

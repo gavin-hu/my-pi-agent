@@ -105,12 +105,12 @@ export function fakeFooterCtx(options: FooterCtxOptions = {}): FakeFooterCtx {
 }
 
 /** The one host call the bar makes: a repaint, which a case counts. */
-export interface FooterTui {
+interface FooterTui {
 	requestRender(): void;
 }
 
 /** Render a footer factory into its two lines, on a host that counts the frames it is asked for. */
-export function renderFooter(
+function renderFooter(
 	factory: any,
 	footerData: any,
 	width = 100,
@@ -170,7 +170,7 @@ export function writeConfig(dir: string, name: string, value: unknown): void {
 }
 
 /** An assistant call the footer prices from its own tokens or Pi's recorded amount. */
-export function assistantCall(cost: number): unknown {
+function assistantCall(cost: number): unknown {
 	return {
 		type: "message",
 		timestamp: "2026-01-05T03:00:00.000Z",
@@ -184,7 +184,7 @@ export function assistantCall(cost: number): unknown {
 }
 
 /** A real footer install: the events Pi emits, and what it posted and rendered. */
-export interface FooterHarness {
+interface FooterHarness {
 	pi: any;
 	ctx: any;
 	footerData: any;
@@ -205,7 +205,7 @@ export interface FooterHarness {
 	subagent(event: unknown): void;
 }
 
-export interface FooterHarnessOptions {
+interface FooterHarnessOptions {
 	cost?: number;
 	entries?: unknown[];
 	mode?: string;

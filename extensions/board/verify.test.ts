@@ -24,7 +24,7 @@ import {
 	type Session,
 	signPlan as writePlan,
 } from "../../test/helpers/board-signs.ts";
-import { resultText } from "../../test/helpers/fixtures/board.ts";
+import { boardResultText } from "../../test/helpers/fixtures/board-cards.ts";
 import { tempDir, withEnv } from "../../test/helpers/env.ts";
 import { makeTempTracker } from "../../test/helpers/git.ts";
 import { ENV_ROOT } from "../../lib/kernel/host/env.ts";
@@ -102,7 +102,7 @@ describe("a spot-check whose contract names a command", () => {
 		expect(run.ran).toEqual([SIZE_GATES, VERIFY]);
 		expect(reviewed.details.card?.contract?.request?.verified?.sizeGates).toEqual({ ran: true });
 		// No clause for it: the run line names the command, and only a gate that did not run is news.
-		expect(resultText(reviewed)).not.toContain("size gates");
+		expect(boardResultText(reviewed)).not.toContain("size gates");
 	});
 
 	test("a card whose contract names no command is refused the write, and nothing runs", async () => {
@@ -117,7 +117,7 @@ describe("a spot-check whose contract names a command", () => {
 			path: await writePlan(who.peer),
 			verify: "",
 		});
-		expect(resultText(refused)).toContain("verify is required.");
+		expect(boardResultText(refused)).toContain("verify is required.");
 		expect(run.ran).toEqual([]);
 	});
 
@@ -126,8 +126,8 @@ describe("a spot-check whose contract names a command", () => {
 		await running(who, VERIFY);
 		const refused = await who.peer.callCard({ action: "present", id: "1" });
 		expect(refused.isError).toBe(true);
-		expect(resultText(refused)).toContain(`\`${VERIFY}\` exited 1`);
-		expect(resultText(refused)).toContain("3 tests failed see above");
+		expect(boardResultText(refused)).toContain(`\`${VERIFY}\` exited 1`);
+		expect(boardResultText(refused)).toContain("3 tests failed see above");
 		// Nothing was signed: a red check is the gate working, not a failed call on a card.
 		expect(refused.details.card?.review).toBeUndefined();
 	});
@@ -137,7 +137,7 @@ describe("a spot-check whose contract names a command", () => {
 		await running(who, VERIFY);
 		const refused = await who.peer.callCard({ action: "present", id: "1" });
 		expect(refused.isError).toBe(true);
-		expect(resultText(refused)).toContain("did not finish within 10 minutes");
+		expect(boardResultText(refused)).toContain("did not finish within 10 minutes");
 	});
 
 	test("a root that is not there is refused, and nothing runs in it", async () => {
@@ -153,7 +153,7 @@ describe("a spot-check whose contract names a command", () => {
 			root: ".pi/worktrees/worktree-1110-plans-bare-screen",
 		});
 		expect(refused.isError).toBe(true);
-		const text = resultText(refused);
+		const text = boardResultText(refused);
 		expect(text).toContain("worktree-1110-plans-bare-screen");
 		expect(text).toContain("is not there");
 		expect(text).toContain("`root`");
@@ -186,7 +186,7 @@ describe("a spot-check whose contract names a command", () => {
 		const me = actorOf(await who.peer.board.runtime.who(who.peer.board.ctx, who.peer.board.ctx.cwd));
 		expect((await store.mutate("1", { kind: "note", text: "Landed: merge 11e73df7" }, me, NOW + 1)).ok).toBe(true);
 		const closed = await who.peer.callCard({ action: "advance", id: "1" });
-		expect(resultText(closed)).not.toContain("was written after its spot-check");
+		expect(boardResultText(closed)).not.toContain("was written after its spot-check");
 	});
 
 	test("a run that outlives its start is stamped at the moment it was recorded", async () => {
@@ -224,9 +224,9 @@ describe("a spot-check whose contract names a command", () => {
 		expect(reviewed.details.card?.contract?.request?.verified?.root).toBe(root);
 		// The bench has no git, so there is no commit: the tree is still the one it ran in.
 		expect(reviewed.details.card?.contract?.request?.verified?.sha).toBeUndefined();
-		expect(resultText(reviewed)).toContain(`ran \`${VERIFY}\` in ${root} (exit 0)`);
+		expect(boardResultText(reviewed)).toContain(`ran \`${VERIFY}\` in ${root} (exit 0)`);
 		// The sign says which gate did not run, because nothing else on the card can say it (#481).
-		expect(resultText(reviewed)).toContain(`size gates: skipped (${NO_SIZE_GATES})`);
+		expect(boardResultText(reviewed)).toContain(`size gates: skipped (${NO_SIZE_GATES})`);
 	});
 
 	test("inside a worktree, the run, the commit, and the record are the worktree's", async () => {

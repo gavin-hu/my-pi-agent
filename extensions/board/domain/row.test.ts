@@ -9,7 +9,7 @@
 
 import { describe, expect, test } from "bun:test";
 import { stripTerminalSequences, visibleWidth } from "@earendil-works/pi-tui";
-import { boardCard } from "../../../test/helpers/fixtures/board.ts";
+import { boardCard } from "../../../test/helpers/fixtures/board-cards.ts";
 import type { Card } from "../../../lib/shared/board/card.ts";
 import { type ListingNotes, formatBoard, formatBoardScreen, SCREEN_ROWS } from "./row.ts";
 

@@ -12,7 +12,7 @@ import type { BoardStore } from "./domain/door.ts";
 import { boardConfig } from "./domain/config.ts";
 import type { RosterSession } from "../../lib/shared/session/roster.ts";
 import { fakeCtx } from "../../test/helpers/context.ts";
-import { numberedCard } from "../../test/helpers/fixtures/board.ts";
+import { numberedCard } from "../../test/helpers/fixtures/board-cards.ts";
 import { promiseEvidence } from "../../lib/shared/board/sign.ts";
 import {
 	buildLeadContext,
