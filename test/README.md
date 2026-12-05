@@ -142,13 +142,13 @@ then the tests this branch reaches — its own selection plus the 38 files of `t
 tree and so cannot be selected by a graph. A leaf change is ~9 s; a hub change is as long as the
 branch says. `bun run check:all` adds the full sweep: 9,468 cases in 569 files, 146 s one file at
 a time, which is why CI pays it and a landing does not. The one suite
-that used to own a fifth of that sweep is `extensions/plan/web-outline-live.test.ts`: 22.3 s and
+that used to own a fifth of that sweep is `extensions/plan/web/web-outline-live.test.ts`: 22.3 s and
 5.6 s alone, before and after it stopped waiting on frames that could not answer. The narrow gate
 widens
 to that sweep by itself when the change is the runner's, when there is no branch to narrow against,
 or when `git` cannot say — `scripts/check.ts` decides and `scripts/check.test.ts` holds each answer.
 The ordinary plan carries the browser tier: it runs the smoke four — `code-review/view/interaction`,
-`code-review/view/place`, `plan/web-behaviour`, `board/view/queue`, one served page each — and
+`code-review/view/place`, `plan/web/web-behaviour`, `board/view/queue`, one served page each — and
 ignores the layer's other 43 with an exact `--path-ignore-patterns` path apiece, while `check:all`
 and every widened answer run all forty-seven. The tier is the runner's because `test/suite-sizes.test.ts` names four of those suites at
 their exact heights, so a `describe.skipIf` line per suite is refused. A suite added to the layer
