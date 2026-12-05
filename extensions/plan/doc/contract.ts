@@ -5,9 +5,10 @@
  * refusal `write` hands back, and the review's gap row above the document — and each reads these
  * rows instead of spelling a copy. A section added, renamed or retired is one line.
  *
- * Expected rather than required for the last four, because a `lib/` change has no surface and no
- * risk worth a paragraph, and a boilerplate section in every plan teaches a reviewer to skip the
- * one that matters.
+ * All eight are required and none is merely "expected": a heading a review only hopes for is a
+ * prompt a writer skips and a gap the reader then works through. Where a section may honestly say
+ * nothing, its own rule says so — `— none: why` — which is a statement a reviewer can read, not an
+ * absence they have to interpret.
  *
  * The table sits inside `doc/` rather than in a leaf of its own: the parser's modules are already
  * in the entry's static graph, so naming this table from the entry costs no module against
@@ -16,59 +17,63 @@
  * Value-only: the caller brings the body.
  */
 
-import { hasSection } from "./scan.ts";
+import { FENCE, hasSection, itemsOf, lineAttributeOf, scanDoc, sectionRange, sectionText } from "./scan.ts";
 import type { PlanDocument, PlanPromise } from "./projections.ts";
 
-/** One section a plan owes, and what a missing one earns from each reader. */
+/** One section a plan owes, and what a missing one earns from the reviewer. */
 export interface SectionRule {
 	/** The heading a plan writes, without its hashes: `## Outcome`. */
 	title: string;
-	/** Whether `write` refuses a plan without it. */
-	required: boolean;
-	/** What the section is for, in the words the refusal a missing one names. Absent: expected. */
+	/** What the section is for, in the words the refusal a missing one names. */
 	refusal: string;
-	/** Why a review wants it, in the words its gap row uses. Absent: required. */
-	gap?: string;
 	/** What the section does, in the words a surface that describes it uses: the goal, the todo list. */
 	note?: string;
 }
 
+/**
+ * The sections a plan owes, in the order a reviewer settles them.
+ *
+ * Eight, all required, and none merely "expected": a heading a review only hopes for is a prompt
+ * a writer skips and a gap the reader then works through, which is the boilerplate this table
+ * exists to refuse. The order is the reviewer's, not the writer's — the claim, the constraint,
+ * the boundary, the delta, the risks, the proof, the steps, the tree — and it is fixed, so the
+ * same reader meets the same one twice. Everything a writer has to say grows underneath: a
+ * surface is a `###` under `## Changes`, a kind of work is a key on `## Verification`, a fact is
+ * a bullet.
+ */
 export const SECTION_RULES: readonly SectionRule[] = [
 	{
 		title: "Outcome",
-		required: true,
-		refusal: "one paragraph: what lands, and what deliberately does not",
+		refusal: "one paragraph: what lands, and what this deliberately does not",
 		note: "the claim; it becomes the session goal",
 	},
-	{ title: "Context", required: true, refusal: "why now, what exists, and the constraint that shapes the answer" },
+	{ title: "Context", refusal: "why now, what exists, and what else was on the table" },
+	{ title: "Not doing", refusal: "what this deliberately leaves out" },
+	{
+		title: "Changes",
+		refusal: "one `###` per surface the change has, each with a sketch, a list, or `— none: why`",
+		note: "one `###` per surface; the set is the writer's",
+	},
+	{ title: "Risks", refusal: "how it could go wrong and what would show it, or `— none: why`" },
+	{
+		title: "Verification",
+		refusal: "the claims that show it is done, each `— run: `command`` or `— judged`",
+		note: "a claim each, ending `— run: <command>` or `— judged`; the close answers these",
+	},
 	{
 		title: "Approach",
-		required: true,
 		refusal: "the steps, one outcome per top-level item",
 		note: "one outcome per top-level item; these become the todo list",
 	},
 	{
-		title: "Verification",
-		required: true,
-		refusal: "the claims that show it is done, each `— run: `command`` or `— judged`",
-		note: "a claim each, ending `— run: <command>` or `— judged`",
+		title: "File changes",
+		refusal: "a marked line per file — `+` added, `~` changed, `−` removed — then the path",
+		note: "one line per file; the close compares it with the merge",
 	},
-	{ title: "Not doing", required: true, refusal: "what this deliberately leaves out" },
-	{ title: "Design", required: false, refusal: "", gap: "the shape is only visible in the steps" },
-	{ title: "Visual", required: false, refusal: "", gap: 'no capture, diagram, or "no visible surface" line' },
-	{ title: "Risks", required: false, refusal: "", gap: "what could go wrong is not stated" },
-	{ title: "Considered", required: false, refusal: "", gap: "what this beat is not stated" },
 ];
 
 /** Sections a review cannot be held without: `write` refuses a plan missing one. */
-export const REQUIRED_SECTIONS: readonly string[] = SECTION_RULES.filter((rule) => rule.required).map(
-	(rule) => rule.title,
-);
-
-/** Sections a review expects and names as gaps when they are missing. */
-export const EXPECTED_SECTIONS: readonly string[] = SECTION_RULES.filter((rule) => !rule.required).map(
-	(rule) => rule.title,
-);
+export const REQUIRED_SECTIONS: readonly string[] = SECTION_RULES.map((rule) => rule.title);
 
 /** One section's row, by title. */
 export function sectionRule(title: string): SectionRule | undefined {
@@ -77,14 +82,9 @@ export function sectionRule(title: string): SectionRule | undefined {
 
 /** Every required section as its heading, with what it does when it has a note: `` `## Outcome` (the claim; …) ``. */
 function owedSections(): string {
-	return SECTION_RULES.filter((rule) => rule.required)
-		.map((rule) => (rule.note === undefined ? `\`## ${rule.title}\`` : `\`## ${rule.title}\` (${rule.note})`))
-		.join(", ");
-}
-
-/** The expected sections as a list of headings: `` `## Design`, `## Visual` ``. */
-function expectedSections(): string {
-	return EXPECTED_SECTIONS.map((title) => `\`## ${title}\``).join(", ");
+	return SECTION_RULES.map((rule) =>
+		rule.note === undefined ? `\`## ${rule.title}\`` : `\`## ${rule.title}\` (${rule.note})`,
+	).join(", ");
 }
 
 /** The planning prompt's lines: the contract a planner is held to, in the order it needs it. */
@@ -92,26 +92,22 @@ export function contractBullets(): string[] {
 	return [
 		"- The plan is a document, and its promise is its sections: pass `title` and `content`, never `outcome`, `checks`, `not_doing` or `alternatives` — each is refused and names the section to write instead.",
 		`- \`content\` owes ${owedSections()}.`,
-		`- ${expectedSections()} are expected: the review names their absence as a gap, and a section with nothing to say is left out.`,
 	];
 }
 
 /** The same contract as one sentence, for the always-on tool description. */
 export function contractSentence(): string {
 	return (
-		"`write` saves the plan as markdown over a ledger. Five sections are required, each refused by name when missing: " +
-		`${owedSections()}. ` +
-		`${expectedSections()} are expected: the review names their absence as a gap. ` +
+		"`write` saves the plan as markdown over a ledger. A plan owes these sections, in this order, each refused by name when missing: " +
+		`${SECTION_RULES.map((rule) => `\`## ${rule.title}\``).join(", ")}. ` +
 		"The promise is the document, so `outcome`, `checks`, `not_doing` and `alternatives` are refused — write the section."
 	);
 }
 
-/** The required and expected sections a plan body does not hold. */
+/** The required sections a plan body does not hold. */
 export interface SectionGaps {
 	/** Titles `write` refuses a plan without. */
 	required: string[];
-	/** Titles a review names as gaps. */
-	expected: string[];
 }
 
 /**
@@ -121,10 +117,230 @@ export interface SectionGaps {
  * `## Risks` clears it with no tool write, and a section renamed is a gap again.
  */
 export function sectionGaps(body: string): SectionGaps {
-	return {
-		required: REQUIRED_SECTIONS.filter((title) => !hasSection(body, title)),
-		expected: EXPECTED_SECTIONS.filter((title) => !hasSection(body, title)),
-	};
+	return { required: REQUIRED_SECTIONS.filter((title) => !hasSection(body, title)) };
+}
+
+/** A `## File changes` line's marker: what happens to the file it names. */
+const FILE_MARK = /^[-*+]\s+`?([+~−-])`?\s+`([^`]+)`/;
+
+/** The keys a `## Verification` first line may open with, and what each declares. */
+export const KIND_KEYS = ["keeps", "reproduces"] as const;
+
+/** The work a plan declares, or undefined for a plan that declares nothing — a feature. */
+export type PlanKind = (typeof KIND_KEYS)[number];
+
+/** A claimed reading and the reading it must become: the pair a reviewer compares. */
+export interface Readings {
+	/** What the command or the case shows now. */
+	before: string;
+	/** What it must show once the plan has landed. */
+	after: string;
+}
+
+/**
+ * The two readings a kind line carries, split on the arrow a person types.
+ *
+ * `→` is the frame's, and `->` is what a keyboard produces when the habit wins; both are read, and
+ * a side that is blank is not a reading. This is the whole of what is checked in a kind line's
+ * value: whether the reading is honest is the reviewer's question, never a parser's.
+ */
+export function readingsOf(value: string | undefined): Readings | undefined {
+	if (value === undefined) return undefined;
+	const at = value.search(/→|->/);
+	if (at < 0) return undefined;
+	const before = value.slice(0, at).trim();
+	const after = value
+		.slice(at)
+		.replace(/^(→|->)/, "")
+		.trim();
+	return before === "" || after === "" ? undefined : { before, after };
+}
+
+/**
+ * The kind a plan declares, and the line that declared it.
+ *
+ * The first non-blank line of `## Verification` — the section that already holds proof — so a fix
+ * or a refactor costs no heading at all: a key, a pair of readings, and the checks below it. A
+ * plan whose first line is a claim declares nothing, which is the default every stored plan has.
+ */
+export function kindOf(body: string): { kind: PlanKind; readings: Readings } | undefined {
+	const first = firstLineOf(body, "Verification");
+	if (first === undefined) return undefined;
+	const attribute = lineAttributeOf(first);
+	if (attribute === undefined) return undefined;
+	const kind = KIND_KEYS.find((key) => key === attribute.key);
+	if (kind === undefined) return undefined;
+	const readings = readingsOf(attribute.value);
+	return readings === undefined ? undefined : { kind, readings };
+}
+
+/**
+ * Whether a section holds something a reviewer can look at: a list, a fenced block, a capture, or
+ * the one line that says there is nothing to look at.
+ *
+ * The distinction is the frame's whole point — a surface a change touches is *shown* — so a
+ * paragraph standing in for a sketch is the one thing `## Changes` refuses. Prose around the
+ * structure is free: a subsection may say whatever it likes beside the block that carries it.
+ */
+function hasStructure(text: string): boolean {
+	if (itemsOf(text).length > 0) return true;
+	return text.split("\n").some((line) => {
+		if (FENCE.test(line)) return true;
+		if (/^\s*!\[/.test(line)) return true;
+		return lineAttributeOf(line)?.key === "none";
+	});
+}
+
+/**
+ * What a body says that its own shape cannot carry, section by section, in the order a reader
+ * meets it.
+ *
+ * Three rules live here rather than in the composer, because the review reads them too: every
+ * surface under `## Changes` shows something, every line of `## File changes` names a file and what
+ * happens to it, and `## Risks` is either a risk or the line that says there is none. Each message
+ * names the thing to fix, since that is the whole cost of a refusal.
+ */
+export function sectionProblems(body: string): string[] {
+	const problems: string[] = [];
+
+	const order = orderProblem(body);
+	if (order !== undefined) problems.push(order);
+
+	const first = firstLineOf(body, "Verification");
+	const declared = first === undefined ? undefined : lineAttributeOf(first);
+	if (declared !== undefined && (KIND_KEYS as readonly string[]).includes(declared.key)) {
+		// A key with no pair is the one refusal this line earns: the readings are what a reviewer
+		// compares, and an empty side is a comparison against nothing.
+		if (readingsOf(declared.value) === undefined) {
+			problems.push(
+				`\`— ${declared.key}:\` names both readings: what it shows now, \`→\`, and what it must show after`,
+			);
+		}
+	}
+
+	const surfaces = subsectionsOf(body, "Changes");
+	if (surfaces.length === 0) {
+		problems.push(
+			"`## Changes` holds no `###`: one per surface the change has, each with a sketch, a list, or `— none: why`",
+		);
+	}
+	for (const surface of surfaces) {
+		if (hasStructure(surface.text)) continue;
+		problems.push(`\`### ${surface.title}\` shows nothing: a fenced sketch, a list, or \`— none: why\``);
+	}
+
+	const files = sectionText(body, "File changes");
+	if (files !== undefined && itemsOf(files).length > 0 && !itemsOf(files).every(isFileLine)) {
+		problems.push(
+			"`## File changes` has a line with no marker and path: `+` added, `~` changed, `−` removed, then the file",
+		);
+	}
+	if (files !== undefined && itemsOf(files).length === 0 && !hasStructure(files)) {
+		problems.push("`## File changes` names no file: a marked line each, or `— none: why`");
+	}
+
+	const risks = sectionText(body, "Risks");
+	if (risks !== undefined && !hasStructure(risks)) {
+		problems.push("`## Risks` states no risk: a bullet each, or `— none: why`");
+	}
+
+	return problems;
+}
+
+/** Whether one `## File changes` item says what happens to which file. */
+function isFileLine(item: { raw: string }): boolean {
+	return FILE_MARK.test(`- ${item.raw}`);
+}
+
+/**
+ * The paths a plan's `## File changes` section names, in file order.
+ *
+ * The close compares this with the merge's own list, so what a plan promised to touch and what it
+ * actually touched are the same fact told twice — the prediction is signed with its section, the
+ * record is written beside it.
+ */
+export function declaredFiles(body: string): string[] {
+	const section = sectionText(body, "File changes");
+	if (section === undefined) return [];
+	return itemsOf(section)
+		.map((item) => FILE_MARK.exec(`- ${item.raw}`)?.[2] ?? "")
+		.filter((path) => path !== "");
+}
+
+/**
+ * A landing's difference from the list its plan declared, as one deviation, or undefined when the
+ * two agree — or when the plan declared nothing to compare.
+ *
+ * Named paths on both sides, because "a deviation" a person cannot act on is a line they learn to
+ * skip: the sentence says which files the landing added and which the plan never touched.
+ */
+export function filesDeviation(
+	declared: readonly string[],
+	landed: readonly string[],
+	sha: string,
+): { section: string; did: string; because: string } | undefined {
+	if (declared.length === 0) return undefined;
+	const undeclared = landed.filter((path) => !declared.includes(path));
+	const untouched = declared.filter((path) => !landed.includes(path));
+	if (undeclared.length === 0 && untouched.length === 0) return undefined;
+	const parts = [
+		undeclared.length === 0
+			? ""
+			: `landed ${undeclared.length} file(s) the plan did not declare: ${undeclared.join(", ")}`,
+		untouched.length === 0 ? "" : `left ${untouched.length} file(s) of the plan untouched: ${untouched.join(", ")}`,
+	].filter((part) => part !== "");
+	return { section: "File changes", did: parts.join("; "), because: `the diff of merge ${sha.slice(0, 7)}` };
+}
+
+/** The first non-blank line of a section, trimmed, or undefined when the section is not there. */
+function firstLineOf(body: string, title: string): string | undefined {
+	return (sectionText(body, title) ?? "")
+		.split("\n")
+		.map((line) => line.trim())
+		.find((line) => line !== "");
+}
+
+/**
+ * The order a plan reads in, when a body breaks it.
+ *
+ * Only the sections the body holds are compared, so a plan missing one earns the missing-section
+ * refusal instead of a second complaint about order. The order is the reviewer's, and it is fixed,
+ * which is what lets a reader who has read one plan read the next one the same way.
+ */
+function orderProblem(body: string): string | undefined {
+	const present = scanDoc(body)
+		.headings.filter((heading) => heading.level === 2)
+		.map((heading) => ({
+			title: REQUIRED_SECTIONS.find((title) => title.toLowerCase() === heading.title.toLowerCase()),
+			line: heading.line,
+		}))
+		.filter((entry): entry is { title: string; line: number } => entry.title !== undefined);
+
+	for (let at = 1; at < present.length; at += 1) {
+		const earlier = present[at - 1];
+		const here = present[at];
+		if (earlier === undefined || here === undefined) continue;
+		if (REQUIRED_SECTIONS.indexOf(here.title) >= REQUIRED_SECTIONS.indexOf(earlier.title)) continue;
+		return `\`## ${here.title}\` comes after \`## ${earlier.title}\`: a plan reads ${REQUIRED_SECTIONS.map((title) => `## ${title}`).join(", ")}`;
+	}
+	return undefined;
+}
+
+/**
+ * The `###` subsections of one `##` section: where each starts and what it holds.
+ *
+ * The step list is the other reader that runs on through a deeper heading; this one is the same
+ * question of a text whose subsections are the point rather than a grouping of it.
+ */
+function subsectionsOf(body: string, title: string): Array<{ title: string; text: string }> {
+	const scan = scanDoc(body);
+	const range = sectionRange(body, title, { throughDeeper: true });
+	if (range === undefined) return [];
+	const heads = scan.headings.filter((head) => head.line > range.start && head.line < range.end && head.level === 3);
+	return heads.map((head, at) => {
+		const end = heads[at + 1]?.line ?? range.end;
+		return { title: head.title, text: scan.lines.slice(head.line + 1, end).join("\n") };
+	});
 }
 
 /**
@@ -141,10 +357,7 @@ export function gapBands(document: PlanDocument): BandLine[] {
 	const gaps = sectionGaps(document.body);
 	return [
 		...gaps.required.map((title) => ({ kind: "gap" as const, text: `\`## ${title}\` is required and missing` })),
-		...gaps.expected.map((title) => ({
-			kind: "gap" as const,
-			text: `no \`## ${title}\`: ${sectionRule(title)?.gap ?? "not stated"}`,
-		})),
+		...sectionProblems(document.body).map((text) => ({ kind: "gap" as const, text })),
 	];
 }
 

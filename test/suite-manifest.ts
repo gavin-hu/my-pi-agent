@@ -17,6 +17,8 @@
 export const EXTENSION_SUITES: Record<string, readonly string[]> = {
 	bytefly: [
 		"block/block",
+		"block/diff",
+		"block/edit",
 		"block/frame",
 		"block/retype",
 		"chrome/config",
@@ -669,6 +671,8 @@ export const LIB_SUITES: readonly string[] = [
 	"surface/web/tone",
 	"surface/page/bundle",
 	"surface/page/bundle-pages",
+	"surface/page/keys",
+	"surface/page/tabs",
 	"surface/stream/client",
 	"surface/stream/server",
 	"shared/markdown/scan",

@@ -55,29 +55,38 @@ describe("the promise a built page carries", () => {
 			"## Context",
 			"Why now.",
 			"",
-			"## Approach",
+			"## Not doing",
 			"",
-			"- [ ] One",
+			"- Nothing",
+			"",
+			"## Changes",
+			"",
+			"### Store",
+			"",
+			"- the sweep removes what it names and keeps the rest",
+			"",
+			"## Risks",
+			"",
+			"- A plan at the boundary is kept — the prune suite names it",
 			"",
 			"## Verification",
 			"",
 			"- [ ] It holds — judged",
 			"",
-			"## Not doing",
+			"## Approach",
 			"",
-			"- Nothing",
+			"- [ ] One",
+			"",
+			"## File changes",
+			"",
+			"- ~ `extensions/plan/prune.ts` — one pass instead of a loop",
 		].join("\n");
 		const plan = `${body}\n\n${renderLedger({ schema: LEDGER_SCHEMA, revision: 1, sections: {}, deviations: [] })}`;
 
 		const { data } = built(plan);
 
-		expect(data.promise.map((line) => line.kind)).toEqual(["gap", "gap", "gap", "gap"]);
-		expect(data.promise.map((line) => line.text)).toEqual([
-			"no `## Design`: the shape is only visible in the steps",
-			'no `## Visual`: no capture, diagram, or "no visible surface" line',
-			"no `## Risks`: what could go wrong is not stated",
-			"no `## Considered`: what this beat is not stated",
-		]);
+		expect(data.promise.map((line) => line.kind)).toEqual([]);
+		expect(data.promise).toEqual([]);
 	});
 });
 

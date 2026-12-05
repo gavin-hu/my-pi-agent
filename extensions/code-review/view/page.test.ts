@@ -167,10 +167,12 @@ describe("the review page", () => {
 		const side = html.slice(html.indexOf('<details class="bf-app__sidebar'), html.indexOf("</details>"));
 		expect(side).toContain('<label class="bf-field"><span class="bf-field__prompt"');
 		expect(side).not.toContain("bf-field--filter");
-		// The narrowing is one switch with two segments, captioned the way the plan page's is.
-		expect(html).toContain('<p class="bf-tabs--view__label" id="rv-view-label">Show</p>');
-		expect(html).toContain('id="rv-view-all" data-only="false" aria-pressed="true"');
-		expect(html).toContain('id="rv-view-commented" data-only="true" aria-pressed="false"');
+		// The narrowing is one switch with two segments, captioned the way the plan page's is, and the
+		// caption names the group it sits above rather than a sentence drawn nowhere on the page.
+		expect(html).toContain('<p class="bf-tabs__label" id="rv-view-label">Show</p>');
+		expect(html).toContain('id="rv-view" role="group" aria-labelledby="rv-view-label"');
+		expect(html).toContain('id="rv-view-all" data-value="all" aria-pressed="true"');
+		expect(html).toContain('id="rv-view-commented" data-value="commented" aria-pressed="false"');
 		expect(html).not.toContain("rv-only-commented");
 	});
 
@@ -224,12 +226,13 @@ describe("the review page", () => {
 		for (const preset of REVIEW_PRESETS) {
 			expect(html).toContain(`/review/new?scope=${preset}`);
 		}
-		// The segment says the word the URL, the command and the tool say.
-		expect(html).toContain('aria-selected="true" title="the branch against its base">branch</a>');
-		expect(html).toContain(
-			'aria-selected="false" title="the whole change — the branch and everything uncommitted">change</a>',
-		);
-		expect(html).toContain('title="HEAD^...HEAD — the last commit, its first parent on a merge">last</a>');
+		// The segment says the word the URL, the command and the tool say, and the one being read
+		// says so with aria-current: a preset is a route this page serves, not a tab.
+		expect(html).toContain('data-value="branch" title="the branch against its base"');
+		expect(html).toContain('aria-current="page">branch</a>');
+		expect(html).toContain('data-value="change" title="the whole change — the branch and everything uncommitted"');
+		expect(html).toContain('data-value="last" title="HEAD^...HEAD — the last commit, its first parent on a merge"');
+		expect(html).not.toContain('aria-current="page">change</a>');
 	});
 
 	test("names what the footer holds, and never a sha it does not have", () => {

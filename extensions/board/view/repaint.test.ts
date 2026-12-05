@@ -361,7 +361,7 @@ describe.skipIf(CHROME === undefined)("a frame", () => {
 
 	test("draws the queue from the rollup the frame named by id", async () => {
 		const page = await board.reuse();
-		await page.click("#tab-team");
+		await page.click("#board-view-team");
 		await page.waitForSelector("#board-team .board-queue__row", { timeout: PAINT_MS });
 		// The queue is built from the rollup, and the rollup on the wire is a list of card ids: a row
 		// can only be drawn if `paintFrame` expanded those names against the lanes the same frame

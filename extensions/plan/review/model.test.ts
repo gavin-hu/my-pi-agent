@@ -21,15 +21,29 @@ const BODY = [
 	"## Context",
 	"Why one reading is worth it.",
 	"",
-	"## Approach",
-	"1. Read the file",
-	"2. Draw the model",
+	"## Not doing",
+	"- Nothing else",
+	"",
+	"## Changes",
+	"",
+	"### Model",
+	"",
+	"- one reading of the file, drawn by every surface",
+	"",
+	"## Risks",
+	"",
+	"- A reader that keeps its own copy drifts — this suite is the check",
 	"",
 	"## Verification",
 	"- The gate passes — run: `bun test extensions/plan/`",
 	"",
-	"## Not doing",
-	"- Nothing else",
+	"## Approach",
+	"1. Read the file",
+	"2. Draw the model",
+	"",
+	"## File changes",
+	"",
+	"- ~ `extensions/plan/review/model.ts` — one reading for every surface",
 ].join("\n");
 
 /** A stored plan's content: the body plus the ledger `write` would put on it. */
@@ -47,9 +61,13 @@ describe("reviewModel", () => {
 			"The review model",
 			"Outcome",
 			"Context",
-			"Approach",
-			"Verification",
 			"Not doing",
+			"Changes",
+			"Model",
+			"Risks",
+			"Verification",
+			"Approach",
+			"File changes",
 		]);
 		expect(model.counts).toEqual({ steps: 2, done: 0, comments: 0 });
 		expect(model.steps.map((step) => step.content)).toEqual(["Read the file", "Draw the model"]);
@@ -58,7 +76,7 @@ describe("reviewModel", () => {
 
 	test("names the gaps the document leaves and the promise bands it holds", () => {
 		const model = reviewModel({ content: plan(BODY) });
-		expect(model.gaps.map((row) => row.text)).toContain("no `## Design`: the shape is only visible in the steps");
+		expect(model.gaps).toEqual([]);
 		expect(model.promise).toContainEqual({ kind: "outcome", text: "The review reads one model." });
 		expect(model.promise).toContainEqual({ kind: "check", text: "The gate passes", index: 0 });
 	});
@@ -85,7 +103,7 @@ describe("reviewModel", () => {
 				.sort((a, b) => a - b),
 		);
 		expect(model.sections[0]?.line).toBe(0);
-		expect(model.sections.map((section) => section.level)).toEqual([1, 2, 2, 2, 2, 2]);
+		expect(model.sections.map((section) => section.level)).toEqual([1, 2, 2, 2, 2, 3, 2, 2, 2, 2]);
 		expect(model.sections.find((section) => section.title === "Outcome")?.line).toBe(
 			model.body.split("\n").indexOf("## Outcome"),
 		);
