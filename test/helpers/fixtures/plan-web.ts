@@ -229,7 +229,7 @@ function shippedSafeHref(): (url: string, base: string) => string | null {
 }
 
 /** What a client fragment's fake element answers: the members the client's rules read. */
-export interface FakeClientNode {
+interface FakeClientNode {
 	tag: string;
 	className: string;
 	textContent: string | null;

@@ -12,7 +12,7 @@
  * repository's state.
  */
 
-import { boardCard } from "./fixtures/board.ts";
+import { boardCard } from "./fixtures/board-cards.ts";
 import type { Card } from "../../lib/shared/board/card.ts";
 import { landCard } from "../../extensions/board/domain/land.ts";
 import { landScopeProblem, landSubject } from "../../extensions/board/domain/land-subject.ts";

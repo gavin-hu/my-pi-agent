@@ -13,7 +13,7 @@ import { fakeCtx as sharedFakeCtx, type FakeCtxResult } from "../context.ts";
 import { tempDir } from "../env.ts";
 import type { TempTracker } from "../git.ts";
 
-export interface FakeCtx extends FakeCtxResult {
+interface FakeCtx extends FakeCtxResult {
 	/** Legacy alias for `notices` used by job tests. */
 	notices: Array<{ message: string; kind?: string }>;
 }

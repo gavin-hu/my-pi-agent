@@ -20,7 +20,7 @@ import { pageWithNoRecording } from "../../test/helpers/board-command.ts";
 import { writeJoinedRecord } from "../../test/helpers/bus.ts";
 import { fakeCtx } from "../../test/helpers/context.ts";
 import { withEnv } from "../../test/helpers/env.ts";
-import { billingCard, executeApproval, numberedCard } from "../../test/helpers/fixtures/board.ts";
+import { billingCard, executeApproval, numberedCard } from "../../test/helpers/fixtures/board-cards.ts";
 import { makeTempTracker } from "../../test/helpers/git.ts";
 import {
 	BOARD_CONTEXT_MARKER,

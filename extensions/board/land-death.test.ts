@@ -25,7 +25,7 @@ import { promiseEvidence } from "../../lib/shared/board/sign.ts";
 import { SEAT_VERSION, type SeatNamer, type SeatRead } from "./domain/seat-lease.ts";
 import { bench, claimedWithContract, type Session, seal } from "../../test/helpers/board-signs.ts";
 import { createFakePi } from "../../test/helpers/fakes.ts";
-import { resultText } from "../../test/helpers/fixtures/board.ts";
+import { boardResultText } from "../../test/helpers/fixtures/board-cards.ts";
 import { execP, gitOk, makeRepo, makeTempTracker } from "../../test/helpers/git.ts";
 import { type Answer, BRANCH, CARD, cleanLanding, fakeGit, REVIEWED } from "../../test/helpers/land-git.ts";
 
@@ -257,7 +257,7 @@ describe("a card whose landing died, and whose sign a release withdrew", () => {
 		await session.callCard({ action: "advance", id: "1" });
 		const refused = await session.callCard({ action: "advance", id: "1" });
 		// Today's shape, kept as the negative: with no record and no sign there is nothing to resolve.
-		expect(resultText(refused)).toContain("records no spot-check");
-		expect(resultText(refused)).toContain("`override`");
+		expect(boardResultText(refused)).toContain("records no spot-check");
+		expect(boardResultText(refused)).toContain("`override`");
 	});
 });
