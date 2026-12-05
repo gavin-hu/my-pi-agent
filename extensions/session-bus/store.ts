@@ -7,7 +7,7 @@
  * nothing about models or UI; it only reads and writes validated JSON.
  */
 
-import { rm, stat } from "node:fs/promises";
+import { rm } from "node:fs/promises";
 import {
 	dropIfEmpty,
 	ensureDir,
@@ -21,6 +21,7 @@ import {
 import { busPaths, storedName } from "../../lib/shared/session/layout.ts";
 import { type HostIdentity, type HostRecord } from "../../lib/shared/session/hosts.ts";
 import { type BusMessage, holdsMessage } from "../../lib/shared/session/mail.ts";
+import type { ClaimsStore } from "./claims-store.ts";
 import type { MailStore } from "./mail-store.ts";
 import type {
 	ClaimConflict,
@@ -235,56 +236,6 @@ export function createBusStore(options: BusStoreOptions): BusStore {
 		return readDocuments(sessionsDir, parseSessionRecord);
 	}
 
-	async function readClaims(): Promise<ClaimRecord[]> {
-		const { parseClaimRecord } = await recordTypes();
-		return (await readDocuments(claimsDir, parseClaimRecord)).records.sort((a, b) => a.path.localeCompare(b.path));
-	}
-
-	/**
-	 * Conflicts as a caller prints them: each owner is named by the label its record holds now, and the
-	 * one captured at claim time is the fallback for an owner no record names.
-	 */
-	async function liveConflicts(conflicts: readonly ClaimConflict[]): Promise<ClaimConflict[]> {
-		if (conflicts.length === 0) return [];
-		const { claimsWithLiveLabels } = await recordTypes();
-		return claimsWithLiveLabels(conflicts, await readSessions());
-	}
-
-	async function claimOne(
-		path: string,
-		owner: string,
-		ownerLabel: string,
-		at: number,
-	): Promise<{ claim: ClaimRecord; conflict?: ClaimRecord; created: boolean }> {
-		const file = claimFile(path);
-		const claim: ClaimRecord = { path, owner, ownerLabel, at, ...(host === undefined ? {} : { host }) };
-		// Publish a written temp file instead of creating the claim and filling it
-		// afterwards: the link is the exclusive create, so no reader can observe a
-		// half-written claim and mistake it for a crashed owner's.
-		if (await publishNew(file, claim)) return { claim, created: true };
-		const { parseClaimRecord } = await recordTypes();
-		const existing = readDocument(file, parseClaimRecord);
-		if (existing) {
-			return existing.owner === owner
-				? { claim: existing, created: false }
-				: { claim, conflict: existing, created: false };
-		}
-		// A claim file that does not parse is debris from before claims were
-		// published whole; clear it once so a stale path cannot block forever.
-		await rm(file, { force: true });
-		if (!(await publishNew(file, claim))) throw new Error(`the claim on ${path} kept being recreated under it`);
-		return { claim, created: true };
-	}
-
-	async function releaseOne(path: string, owner: string): Promise<boolean> {
-		const file = claimFile(path);
-		const { parseClaimRecord } = await recordTypes();
-		const existing = readDocument(file, parseClaimRecord);
-		if (!existing || existing.owner !== owner) return false;
-		await rm(file, { force: true });
-		return true;
-	}
-
 	/**
 	 * Claim every path for one owner, or nothing.
 	 *
@@ -328,49 +279,6 @@ export function createBusStore(options: BusStoreOptions): BusStore {
 		return { moved, notHeld };
 	}
 
-	async function claimAll(
-		paths: readonly string[],
-		owner: string,
-		ownerLabel: string,
-		at: number,
-		seams: ClaimSeams = {},
-	): Promise<{ claimed: string[]; conflicts: ClaimConflict[] }> {
-		const { claimsConflict } = await import("./overlap.ts");
-		const existing = await readClaims();
-		const conflicts: ClaimConflict[] = [];
-		for (const path of paths) {
-			for (const held of existing) {
-				if (held.owner === owner || !claimsConflict(path, held.path)) continue;
-				if (conflicts.some((entry) => entry.path === path && entry.owner === held.owner)) continue;
-				conflicts.push({ path, owner: held.owner, ownerLabel: held.ownerLabel });
-			}
-		}
-		if (conflicts.length > 0) return { claimed: [], conflicts: await liveConflicts(conflicts) };
-		if (seams.afterCheck) await seams.afterCheck();
-		const claimed: string[] = [];
-		const created: string[] = [];
-		for (const path of paths) {
-			const result = await claimOne(path, owner, ownerLabel, at);
-			if (result.conflict) {
-				for (const done of created) await releaseOne(done, owner);
-				const { owner: holder, ownerLabel: holderLabel } = result.conflict;
-				return { claimed: [], conflicts: await liveConflicts([{ path, owner: holder, ownerLabel: holderLabel }]) };
-			}
-			claimed.push(path);
-			if (result.created) created.push(path);
-			if (seams.afterClaim) await seams.afterClaim(path);
-		}
-		const settled = await settleOverlaps(claimed, owner);
-		if (settled.length > 0) {
-			// What this batch published goes, and nothing else: a claim is all-or-nothing, so half a
-			// batch would report a success nobody asked for — but a path the owner already held is not
-			// this batch's to give back, which is the rule the create-race rollback above keeps too.
-			for (const path of created) await releaseOne(path, owner);
-			return { claimed: [], conflicts: settled };
-		}
-		return { claimed, conflicts: [] };
-	}
-
 	/**
 	 * Whether a claim still holds, which is a question about a machine before it is about an owner.
 	 *
@@ -393,41 +301,24 @@ export function createBusStore(options: BusStoreOptions): BusStore {
 	}
 
 	/**
-	 * Which of this batch's paths a rival published first — the settle step's one question.
+	 * The claim family, loaded on the first call that needs it — and a failure that is not kept.
 	 *
-	 * Bounded by the batch: it stats the claim this batch published and each rival claim that
-	 * overlaps one of its paths, and nothing else. `readClaims` parses every claim file and is what
-	 * the board performs once a second, so it must not start paying a stat per claim in the
-	 * repository; that is also why `ClaimRecord` does not grow an mtime field.
+	 * The same deferral the mail family below pays for, and for the same reason: this entry's static
+	 * module budget is exactly full. The record layer arrives as this module's own thunk, so a claim
+	 * batch parses session files without a second `import()` of them (#1211).
 	 */
-	async function settleOverlaps(mine: readonly string[], owner: string): Promise<ClaimConflict[]> {
-		const { claimsConflict, keepsOverlap } = await import("./overlap.ts");
-		const conflicts: ClaimConflict[] = [];
-		if (mine.length === 0) return conflicts;
-		const held = await readClaims();
-		const times = new Map<string, number | undefined>();
-		const timeOf = async (path: string): Promise<number | undefined> => {
-			if (times.has(path)) return times.get(path);
-			const info = await stat(claimFile(path)).catch(() => undefined);
-			times.set(path, info?.mtimeMs);
-			return info?.mtimeMs;
-		};
-		for (const path of mine) {
-			const mineAt = await timeOf(path);
-			// The file is gone: something else settled this batch already, and there is nothing to defend.
-			if (mineAt === undefined) continue;
-			for (const rival of held) {
-				if (rival.owner === owner || !claimsConflict(path, rival.path)) continue;
-				const rivalAt = await timeOf(rival.path);
-				// A rival that is gone released it — it lost to somebody in the same window.
-				if (rivalAt === undefined) continue;
-				if (keepsOverlap({ mtimeMs: mineAt, owner }, { mtimeMs: rivalAt, owner: rival.owner })) continue;
-				if (conflicts.some((entry) => entry.path === path && entry.owner === rival.owner)) continue;
-				conflicts.push({ path, owner: rival.owner, ownerLabel: rival.ownerLabel });
-			}
-		}
-		return conflicts;
-	}
+	let claimLoad: Promise<ClaimsStore> | undefined;
+	const claimsStore = (): Promise<ClaimsStore> =>
+		(claimLoad ??= import("./claims-store.ts")
+			.then((module) => module.createClaimsStore(dir, host, recordTypes))
+			.catch((error: unknown) => {
+				// This attempt's entry, written only when absent: the rule `mailStore` below keeps.
+				claimLoad = undefined;
+				throw error;
+			}));
+
+	/** Every claim on the bus, for the claim door and the lapse loop `pruneRecords` runs. */
+	const claimFiles = async (): Promise<ClaimRecord[]> => (await claimsStore()).claims();
 
 	/**
 	 * The mail family, loaded on the first call that needs it — and a failure that is not kept.
@@ -519,7 +410,7 @@ export function createBusStore(options: BusStoreOptions): BusStore {
 			return (await mailStore()).withdrawAsk({ id, from, live }, held);
 		},
 
-		claims: readClaims,
+		claims: claimFiles,
 
 		hosts: async () => {
 			const { readHosts } = await hostTypes();
@@ -535,20 +426,18 @@ export function createBusStore(options: BusStoreOptions): BusStore {
 			await writeJsonAtomic(paths.hostOf(identity.id), record);
 		},
 
-		claimAll,
+		async claimAll(paths, owner, ownerLabel, at, seams) {
+			return (await claimsStore()).claimAll(paths, owner, ownerLabel, at, seams);
+		},
 
-		release: releaseOne,
+		async release(path, owner) {
+			return (await claimsStore()).release(path, owner);
+		},
 
 		transfer,
 
 		async releaseAll(owner) {
-			const released: string[] = [];
-			for (const claim of await readClaims()) {
-				if (claim.owner !== owner) continue;
-				await rm(claimFile(claim.path), { force: true });
-				released.push(claim.path);
-			}
-			return released;
+			return (await claimsStore()).releaseAll(owner);
 		},
 
 		async pruneRecords({ now: at, activeIds, goneIds, sessionTtlMs }) {
@@ -582,7 +471,7 @@ export function createBusStore(options: BusStoreOptions): BusStore {
 			// is judged by that machine's heartbeat, because a local pid says nothing about it.
 			const { readHosts } = await hostTypes();
 			const beats = new Map((await readHosts(dir)).map((entry) => [entry.host, entry.lastSeen]));
-			for (const claim of await readClaims()) {
+			for (const claim of await claimFiles()) {
 				if (claimHolds(claim, live, beats, at, sessionTtlMs)) continue;
 				await rm(claimFile(claim.path), { force: true });
 				lapsed.push(claim);
