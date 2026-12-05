@@ -516,7 +516,6 @@ ${DIALOG_TONE_CSS}
 @media (max-width:420px){
   .board-picker{flex-wrap:wrap;gap:var(--space-1)}
   .board-picker .bf-tabs__item{border:1px solid var(--border);padding:5px 10px}
-  .board-picker .bf-tabs__item[aria-pressed="true"]{border-color:var(--accent)}
 }
 ${reducedMotion(".board-row,.board-queue__row,.board-lane{transition:none}")}
 @media print{

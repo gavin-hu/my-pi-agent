@@ -56,7 +56,7 @@ const status = (page: Page): Promise<string | null> => page.textContent("#status
 
 /** The view the switch says it is showing. */
 const pressed = (page: Page): Promise<string | null> =>
-	page.$eval('[data-view][aria-pressed="true"]', (node) => node.getAttribute("data-view"));
+	page.$eval('[data-value][aria-pressed="true"]', (node) => node.getAttribute("data-value"));
 
 /** The blocks the page draws: blank lines never become one, so five fixture blocks are four. */
 const shownBlocks = (page: Page): Promise<number> =>
@@ -84,7 +84,7 @@ describe.skipIf(REVIEW_CHROME === undefined)("the review's view switch", () => {
 
 	test("counts what Changed hid, under the switch, and leaves the header line empty", async () => {
 		await withReview({ changed: [1], blockMarks: true }, async (page) => {
-			await page.click('[data-view="changed"]');
+			await page.click('[data-value="changed"]');
 			// Two headings, the one changed paragraph, and one paragraph behind it.
 			expect(await note(page)).toBe("Showing 3 of 4 blocks — 1 hidden");
 			expect(await shownBlocks(page)).toBe(3);
@@ -95,9 +95,9 @@ describe.skipIf(REVIEW_CHROME === undefined)("the review's view switch", () => {
 
 	test("clears the note when the reader goes back to the whole plan", async () => {
 		await withReview({ changed: [1], blockMarks: true }, async (page) => {
-			await page.click('[data-view="changed"]');
+			await page.click('[data-value="changed"]');
 			expect(await note(page)).toBe("Showing 3 of 4 blocks — 1 hidden");
-			await page.click('[data-view="all"]');
+			await page.click('[data-value="all"]');
 			expect(await pressed(page)).toBe("all");
 			expect(await shownBlocks(page)).toBe(4);
 			// The regression: the sentence stayed behind and claimed 62 of 79 over a whole plan.
@@ -110,7 +110,7 @@ describe.skipIf(REVIEW_CHROME === undefined)("the review's view switch", () => {
 		// A baseline with no block marks is the state a plan reaches after a review with no
 		// edits: the tab is offered, and the filter matches nothing.
 		await withReview({ changed: [], blockMarks: true }, async (page) => {
-			await page.click('[data-view="changed"]');
+			await page.click('[data-value="changed"]');
 			expect(await pressed(page)).toBe("changed");
 			expect(await note(page)).toBe("Nothing changed since the last review");
 			// The document stays whole rather than blanking, so the words are the only signal.
@@ -120,7 +120,7 @@ describe.skipIf(REVIEW_CHROME === undefined)("the review's view switch", () => {
 
 	test("says so when the plan has no comments", async () => {
 		await withReview({ annotations: [] }, async (page) => {
-			await page.click('[data-view="comments"]');
+			await page.click('[data-value="comments"]');
 			expect(await note(page)).toBe("No comments on this plan yet");
 			expect(await shownBlocks(page)).toBe(4);
 		});
@@ -131,7 +131,7 @@ describe.skipIf(REVIEW_CHROME === undefined)("the review's view switch", () => {
 		// page must not claim nothing changed over a heading that visibly did, nor blank itself to
 		// two headings and no text.
 		await withReview({ changed: [0], blockMarks: true }, async (page) => {
-			await page.click('[data-view="changed"]');
+			await page.click('[data-value="changed"]');
 			expect(await note(page)).toBe("Only headings changed since the last review");
 			expect(await shownBlocks(page)).toBe(4);
 		});
@@ -140,7 +140,7 @@ describe.skipIf(REVIEW_CHROME === undefined)("the review's view switch", () => {
 	test("says the only comments are on headings, over a document kept whole", async () => {
 		// The same state from the other filter: a note sitting under the heading it was written on.
 		await withReview({ annotations: [{ anchor: 3, comment: "on the rollout heading" }] }, async (page) => {
-			await page.click('[data-view="comments"]');
+			await page.click('[data-value="comments"]');
 			expect(await note(page)).toBe("The only comments are on headings");
 			expect(await shownBlocks(page)).toBe(4);
 		});
@@ -148,17 +148,17 @@ describe.skipIf(REVIEW_CHROME === undefined)("the review's view switch", () => {
 
 	test("fills the segment the reader pressed, and leaves the others plain", async () => {
 		await withReview({ changed: [1], blockMarks: true }, async (page) => {
-			await page.click('[data-view="changed"]');
+			await page.click('[data-value="changed"]');
 			// The page's TypeScript has no DOM lib, so the predicate serialized into the browser
 			// reaches `getComputedStyle` through its own `globalThis`.
 			const read = (node: unknown): string =>
 				(globalThis as unknown as { getComputedStyle(n: unknown): { backgroundColor: string } }).getComputedStyle(node)
 					.backgroundColor;
-			const [painted, plain] = await page.$$eval("[data-view]", (nodes) =>
+			const [painted, plain] = await page.$$eval("[data-value]", (nodes) =>
 				nodes
 					.filter(
 						(node) =>
-							(node as unknown as { getAttribute(name: string): string | null }).getAttribute("data-view") !== "all",
+							(node as unknown as { getAttribute(name: string): string | null }).getAttribute("data-value") !== "all",
 					)
 					.map(
 						(node) =>
@@ -203,7 +203,7 @@ describe.skipIf(REVIEW_CHROME === undefined)("the review's view switch", () => {
 		// note line's second sentence, and the switch's group describes itself with that element; a
 		// title on the button reached neither a keyboard reader nor a touch one.
 		await withReview({}, async (page) => {
-			const changed = await page.$eval('[data-view="changed"]', (node) => ({
+			const changed = await page.$eval('[data-value="changed"]', (node) => ({
 				disabled: (node as unknown as { disabled: boolean }).disabled,
 				title: node.getAttribute("title"),
 			}));
@@ -226,7 +226,7 @@ describe.skipIf(REVIEW_CHROME === undefined)("the review's view switch", () => {
 		// The reverse of the case above, and the one a standing describedby would have broken: it
 		// would point at a hidden span, describing the group with an element outside the tree.
 		await withReview({ changed: [1], blockMarks: true }, async (page) => {
-			const changed = await page.$eval('[data-view="changed"]', (node) => ({
+			const changed = await page.$eval('[data-value="changed"]', (node) => ({
 				disabled: (node as unknown as { disabled: boolean }).disabled,
 				title: node.getAttribute("title"),
 			}));

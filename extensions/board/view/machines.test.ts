@@ -89,7 +89,7 @@ describe.skipIf(CHROME === undefined)("the Team tab's other machines", () => {
 
 	test("says which machine a session is on, and draws that machine with its last-seen age", async () => {
 		const page = await board.reuse();
-		await page.click("#tab-team");
+		await page.click("#board-view-team");
 		await page.waitForSelector("#board-team .board-agent", { timeout: PAINT_MS });
 		await drawn(page);
 		const shown = await rows(page);

@@ -515,9 +515,15 @@ __RUNTIME__
         // A lane switch, not a tablist: it shows one lane and there is no tabpanel behind
         // each button, so the pressed state is the honest one rather than a tab without its
         // panel. The counts stay on the face, where a reader chooses by them.
-        var item = el("button", "bf-tabs__item", lane.label + " " + headCount(lane));
-        item.type = "button";
-        item.setAttribute("data-picker-lane", lane.key);
+        // The lane switch is a filter, so it asks the kit for one: the count is the kit's own slot
+        // and the pressed place is the attribute the paint reads, which no page spells for itself.
+        var item = tabItemNode({
+          id: "board-picker-" + lane.key,
+          label: lane.label,
+          value: lane.key,
+          count: headCount(lane),
+          pressed: lane.key === board.shown
+        });
         item.addEventListener("click", function () { board.showLane(lane.key); });
         picker.appendChild(item);
       })(view.lanes[i]);

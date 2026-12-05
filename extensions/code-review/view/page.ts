@@ -25,6 +25,7 @@ import {
 	liveChip,
 	pageFooter,
 	reloadChip,
+	tabStrip,
 	tabTitle,
 } from "../../../lib/surface/page/atoms.ts";
 import { pageSheet } from "../../../lib/surface/web/sheet.ts";
@@ -251,12 +252,23 @@ export function diffPre(options: {
 	return `<pre class="${klass}" data-path="${escapeHtml(options.rel)}"${extra}><code>${inner}</code></pre>`;
 }
 
-/** The scope switch: one tab per preset, the one this page was opened by pressed. */
+/** The scope switch: one link per preset, the one this page was opened by current. */
 function scopeSegments(current: { scope: ReviewScope; preset?: ReviewPreset }): string {
-	return `<div class="bf-tabs" role="group" aria-label="What the diff compares">${REVIEW_PRESETS.map(
-		(preset) =>
-			`<a class="bf-tabs__item" href="${escapeHtml(presetHref(preset))}" role="tab" aria-selected="${preset === current.preset}" title="${escapeHtml(presetTitle(preset))}">${preset}</a>`,
-	).join("")}</div>`;
+	// A preset is a route, not a tab: every one of them is an address this page serves, so the
+	// strip is a group of links and its current one says so through aria-current — a `role="tab"`
+	// with no tablist above it is a role a reader can reach and nothing can answer.
+	return tabStrip({
+		mode: "links",
+		id: "rv-presets",
+		label: "What the diff compares",
+		selected: current.preset,
+		items: REVIEW_PRESETS.map((preset) => ({
+			label: preset,
+			value: preset,
+			href: presetHref(preset),
+			title: presetTitle(preset),
+		})),
+	});
 }
 
 /**
@@ -360,11 +372,17 @@ ${appHead({
     <aside class="bf-panel rv-side">
       <div class="rv-side-top">
         <label class="bf-field"><span class="bf-field__prompt" aria-hidden="true"></span><span class="sr-only">Filter files</span><input class="bf-input" id="rv-filter" type="search" placeholder="filter files" autocomplete="off"></label>
-        <p class="bf-tabs--view__label" id="rv-view-label">Show</p>
-        <div class="bf-tabs bf-tabs--view" role="group" aria-labelledby="rv-view-label" id="rv-view">
-          <button type="button" class="bf-tabs__item" id="rv-view-all" data-only="false" aria-pressed="true">All</button>
-          <button type="button" class="bf-tabs__item" id="rv-view-commented" data-only="true" aria-pressed="false">Commented</button>
-        </div>
+        ${tabStrip({
+					mode: "filter",
+					id: "rv-view",
+					label: "Show",
+					caption: "Show",
+					selected: "all",
+					items: [
+						{ label: "All", value: "all" },
+						{ label: "Commented", value: "commented" },
+					],
+				})}
         <span class="bf-tag bf-tag--mono rv-count" id="rv-file-count" aria-live="polite">${files.length} of ${all.length} files</span>
       </div>
       <div class="rv-side-scroll">

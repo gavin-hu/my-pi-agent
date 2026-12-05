@@ -88,6 +88,14 @@ and `Shift+Tab` ring the places, and the hint row says `Tab section` — one key
 on every screen. A wizard is the exception that proves the rule: its strip must not drop a
 question, so it wraps with `flowCells` and is not a place strip.
 
+A served page answers the same question in its own medium, and the answer is one decision. A strip
+there has three meanings — panels it swaps, a filter that narrows a pane, routes it links to — and
+the mode a page asks for is the whole of it: the roles and the ink travel together, so a tablist
+inks its place and a filter fills it, and the count rides the cell's own ink. Two things the
+terminal cannot do, the page can: a strip wraps rather than dropping a cell, and a printed page
+keeps its strip, because on paper it is the only record of what the page was filtered to. The rule
+both media share is the count's — a cell says what its place lists, never what a filter left.
+
 ## Color is a role
 
 A surface names a role and the theme supplies the color, so switching `bytefly-dark`
