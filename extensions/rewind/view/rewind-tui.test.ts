@@ -42,7 +42,10 @@ function screen(points: RewindPoint[]): { component: RewindListComponent; closed
 
 describe("the rewind timeline", () => {
 	test("draws its rule, its count, the focused detail and the closing rule at 80 and at 40", () => {
-		const { component } = screen([point("1", "move the validation earlier", true), point("2", "why is the strip one row")]);
+		const { component } = screen([
+			point("1", "move the validation earlier", true),
+			point("2", "why is the strip one row"),
+		]);
 		for (const width of [80, 40]) {
 			const lines = component.render(width);
 			expect(lines[0]).toContain("Rewind");

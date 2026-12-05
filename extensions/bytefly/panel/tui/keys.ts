@@ -102,14 +102,7 @@ export function hintsFor(section: PanelSection, state: HintState): ScreenHint[] 
 	if (state.filtering) return [hint("Esc clear"), hint("/ edit"), hint(TAB_HINT)];
 	const lead = state.commandFilter === undefined ? [] : [hint(`${state.commandFilter} only`)];
 	if (section === "settings") {
-		return [
-			...lead,
-			hint("Esc close"),
-			hint("Space change", true),
-			hint(TAB_HINT),
-			hint("u reset"),
-			hint("/ filter"),
-		];
+		return [...lead, hint("Esc close"), hint("Space change", true), hint(TAB_HINT), hint("u reset"), hint("/ filter")];
 	}
 	const reset = state.scope === "project" ? [hint("u reset")] : [];
 	return [...lead, hint("Esc close"), hint("Space toggle", true), hint(TAB_HINT), hint("/ filter"), ...reset];

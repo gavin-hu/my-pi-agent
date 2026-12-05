@@ -86,7 +86,13 @@ export class RewindListComponent extends DockListScreen<RewindPoint> {
 	}
 
 	protected listHints(): ScreenHint[] {
-		return ["Esc close", { text: "Enter choose", color: "accent" }, `${GLYPHS.update}/${GLYPHS.hintDown} or k/j select`, "PgUp/PgDn", "g/G or Home/End"];
+		return [
+			"Esc close",
+			{ text: "Enter choose", color: "accent" },
+			`${GLYPHS.update}/${GLYPHS.hintDown} or k/j select`,
+			"PgUp/PgDn",
+			"g/G or Home/End",
+		];
 	}
 
 	protected detailHints(): ScreenHint[] {
