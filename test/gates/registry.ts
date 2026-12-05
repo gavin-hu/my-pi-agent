@@ -23,6 +23,7 @@ import { planStart } from "./rules/plan-start.ts";
 import { refactorSkill } from "./rules/refactor-skill.ts";
 import { scriptsSurface } from "./rules/scripts-surface.ts";
 import { skillDocs } from "./rules/skill-docs.ts";
+import { themeRamp } from "./rules/theme-ramp.ts";
 import { tuiExpandKey } from "./rules/tui-expand-key.ts";
 import { tuiFocusGetter } from "./rules/tui-focus-getter.ts";
 import { tuiFrameCall } from "./rules/tui-frame-call.ts";
@@ -43,6 +44,7 @@ export const LAWS: readonly Law[] = [
 	refactorSkill,
 	scriptsSurface,
 	skillDocs,
+	themeRamp,
 	tuiExpandKey,
 	tuiFocusGetter,
 	tuiRendererReuse,
