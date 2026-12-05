@@ -34,7 +34,7 @@ import {
 	unaskedReply,
 } from "./protocol.ts";
 import type { RecordWriter } from "./record.ts";
-import { type BusStore, releaseClaimed } from "./store.ts";
+import { type BusStore, recordTypes, releaseClaimed } from "./store.ts";
 import type { InboxPeek, LapsedClaims, SessionRecord, SessionStatus } from "./types.ts";
 
 export type { SessionBus, SessionBusOptions };
@@ -147,6 +147,7 @@ export function createSessionBus(pi: ExtensionAPI, options: SessionBusOptions = 
 			now,
 			watching: () => mailWatch.state(),
 			degraded: () => degraded,
+			recordTypes,
 		}).read(me, liveOnly);
 	}
 

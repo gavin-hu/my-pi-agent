@@ -21,11 +21,12 @@
  * is not a site at all, because `importEdges` reports no node for an `ImportTypeNode`: that is what
  * leaves #1208's `Lazy<typeof import(...)>` record and #1212's session alias correct.
  *
- * One pair may stand, with a row naming the card that retires it: `OWED` holds `session-bus`, whose
- * three pairs are cross-tick latent and whose fix costs a budget module the entry's row cannot take
- * plus 86 call sites in 20 fixtures (#1211). A row is a claim with a deadline — the case below fails
- * a row whose pair has gone, so a fix and its row land together. #1195's twenty-five-row table was
- * the rule abdicating, which is why this is one row and not a table.
+ * A pair may stand for a while only as a row naming the card that retires it, and the case below
+ * fails a row whose pair has gone, so a fix and its row land together. No row stands today:
+ * `session-bus` held the last one — three cross-tick latent pairs, `record.ts`, `hosts.ts` and
+ * `temps.ts` — and #1211 retired it by hoisting the three thunks into the entry's one statically
+ * loaded module and handing them to the two files that could not import it. #1195's twenty-five-row
+ * table was the rule abdicating, which is why a pair is a row per entry and never a table.
  *
  * The walk is the extension's whole directory rather than its static graph, because the two sites of
  * a race are exactly what the graph does not hold. `lib/kernel/host/config.ts` keeps a case of its own
@@ -114,9 +115,9 @@ function pairsOf(files: readonly string[]): Pair[] {
  * The entries whose pair stands, each naming the card that will collapse it.
  *
  * A `why` is the measurement the card was parked with, because a row that says only "later" is the
- * comment #1195's table became. `#1211` is blocked rather than dropped: its three pairs are
- * cross-tick latent, and the fix costs one budget module (the bus measures 42 against a row of 42)
- * plus 86 call sites across 20 fixture files.
+ * comment #1195's table became. Empty today, and kept as the shape a future pair is parked in: an
+ * entry that cannot be collapsed now names the card that will, and the case below reds the row the
+ * day that card lands.
  */
 interface Owed {
 	/** The card that retires the row, as the board spells an id. */
@@ -125,12 +126,7 @@ interface Owed {
 	why: string;
 }
 
-const OWED: Readonly<Record<string, Owed>> = {
-	"session-bus": {
-		card: "#1211",
-		why: "three cross-tick latent pairs (`lib/shared/session/record.ts`, `hosts.ts`, `temps.ts`); the fix costs one budget module and 86 call sites in 20 fixtures",
-	},
-};
+const OWED: Readonly<Record<string, Owed>> = {};
 
 describe("every module an entry defers", () => {
 	test("is deferred from one module of that entry", () => {

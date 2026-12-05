@@ -33,6 +33,15 @@ import type {
 	SessionRecord,
 } from "./types.ts";
 
+/**
+ * The three `lib/` modules this entry defers: one `import()` literal each, so every site awaits one
+ * load. This file is the entry's one statically-loaded module with room for them — `open.ts` and
+ * `status.ts` reach the thunks, and the mail family is handed the sweep (#1211).
+ */
+export const recordTypes = () => import("../../lib/shared/session/record.ts");
+export const hostTypes = () => import("../../lib/shared/session/hosts.ts");
+export const tempSweep = () => import("../../lib/shared/session/temps.ts");
+
 export interface BusStoreOptions {
 	/** The repository bus directory, e.g. `<agent-dir>/repos/<id>/session-bus`. */
 	dir: string;
@@ -193,17 +202,6 @@ export function createBusStore(options: BusStoreOptions): BusStore {
 	const sessionFile = paths.recordOf;
 	const inboxDir = paths.inboxOf;
 	const claimFile = paths.claimOf;
-
-	/**
-	 * The record's shapes and its parsers, loaded where a read needs them.
-	 *
-	 * Deferred rather than imported: this entry's registration graph counts modules, and a record's
-	 * shape is a fact about a document a caller has to read anyway. Every use is inside an async body.
-	 */
-	const recordTypes = () => import("../../lib/shared/session/record.ts");
-
-	/** Which machine wrote a record, loaded where a prune or a beat needs it. */
-	const hostTypes = () => import("../../lib/shared/session/hosts.ts");
 
 	/**
 	 * One message file in one inbox, created where it is not there yet.
@@ -441,7 +439,7 @@ export function createBusStore(options: BusStoreOptions): BusStore {
 	let mail: Promise<MailStore> | undefined;
 	const mailStore = (): Promise<MailStore> =>
 		(mail ??= load()
-			.then((module) => module.createMailStore(dir))
+			.then((module) => module.createMailStore(dir, tempSweep))
 			.catch((error: unknown) => {
 				// This attempt's entry: the key is written only when absent, so clearing it cannot drop a
 				// newer load somebody else started.
@@ -583,7 +581,7 @@ export function createBusStore(options: BusStoreOptions): BusStore {
 				lapsed.push(claim);
 			}
 			// Deferred: a sweep is maintenance, not something this entry needs before its first call.
-			const { dropStaleTemps } = await import("../../lib/shared/session/temps.ts");
+			const { dropStaleTemps } = await tempSweep();
 			await dropStaleTemps(sessionsDir);
 			await dropStaleTemps(claimsDir);
 			return { claims: lapsed, refused };
