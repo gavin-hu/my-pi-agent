@@ -52,6 +52,7 @@ export function captureStore(plan: StoredPlan): { store: PlanStore; content: () 
 			write: readOnly,
 			remove: readOnly,
 			setApproval: readOnly,
+			close: readOnly,
 			read: async () => current(),
 			index: async () => [],
 			takeNotice: () => undefined,

@@ -7,8 +7,8 @@
  * active but is forced read-only, and the read-only `git` tool is activated so the
  * mode still reads the repository's state and history. The one permitted write is
  * the `plan` tool's `write` action, which saves the plan in the agent directory. The
- * model investigates, saves the plan, and calls `plan` action `exit` to read the file
- * back and ask for approval.
+ * model investigates, saves the plan, and calls `plan` action `present` to show it
+ * back and `approve` to sign the answer.
  *
  * Toggle with `/plan` (or Shift+Tab, which bytefly's editor binds), or start with
  * `--plan`. The state is
@@ -18,9 +18,10 @@
  */
 
 import type { AgentMessage } from "@earendil-works/pi-agent-core";
-import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
+import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { fileURLToPath } from "node:url";
 import { answerOn } from "../../lib/kernel/host/bus-request.ts";
+import type { CardLandedEvent } from "../../lib/kernel/host/events.ts";
 import { isExtensionEnabled } from "../../lib/kernel/host/env.ts";
 import { assertDeferredPresent } from "../../lib/kernel/core/lazy.ts";
 import { sanitizeLine } from "../../lib/kernel/core/text.ts";
@@ -37,6 +38,7 @@ import { clip } from "../../lib/surface/tui/fit.ts";
 import { STATUS_KEYS } from "../../lib/surface/tui/glyphs.ts";
 import { planModeNotice, registerCommands } from "./commands.ts";
 import { contractBullets } from "./doc/contract.ts";
+import { unprovenClaims } from "./doc/projections.ts";
 import { registerPlansCommand } from "./plans-command.ts";
 import { createPlanPolicy, planMode as planRecord } from "./policy.ts";
 import { createPlanRuntime } from "./runtime.ts";
@@ -69,7 +71,7 @@ export function planModeContext(goal?: Goal | null): string {
 		"",
 		`- Do not modify anything except the plan file: while planning, ${READ_ONLY_SUMMARY}.`,
 		"- Read the repository with the `git` tool: it is active while planning and takes no shell, which is refused here.",
-		"- Investigate and design a concrete plan, then save it with `plan` action `write` and call `plan` action `exit` with the returned plan_path for approval.",
+		"- Investigate and design a concrete plan, then save it with `plan` action `write` and call `plan` action `present` with the returned plan_path, then sign the answer with `approve`.",
 		// The shape is document.ts's one table, not prose here: a prompt that spells its own copy is how
 		// this line came to teach promise fields and `## Steps` that `write` refuses.
 		...contractBullets(),
@@ -80,6 +82,70 @@ export function planModeContext(goal?: Goal | null): string {
 		lines.push(`- Current session goal: ${clip(sanitizeLine(goal.objective), GOAL_CONTEXT_CHARS)}`);
 	}
 	return lines.join("\n");
+}
+
+/**
+ * The landing payload as this extension reads it: a card, a sha, an instant, and maybe a plan.
+ *
+ * The bus is data, and a payload is untrusted until it is read: a shape this build does not know is
+ * dropped rather than guessed at, because a close written from a guess would be a lie in a ledger.
+ */
+function cardLandedOf(payload: unknown): CardLandedEvent | undefined {
+	if (typeof payload !== "object" || payload === null) return undefined;
+	const fields = payload as Record<string, unknown>;
+	const { card, sha, at, plan, by } = fields;
+	if (typeof card !== "string" || card === "") return undefined;
+	if (typeof sha !== "string" || sha === "") return undefined;
+	if (typeof at !== "number" || !Number.isFinite(at)) return undefined;
+	if (plan !== undefined && (typeof plan !== "string" || plan === "")) return undefined;
+	if (by !== undefined && typeof by !== "string") return undefined;
+	return {
+		card,
+		sha,
+		at,
+		...(plan === undefined ? {} : { plan }),
+		...(by === undefined ? {} : { by }),
+	};
+}
+
+/**
+ * Stamp the close a landing answered, into the ledger of the plan its card records.
+ *
+ * The answer is derived from the body, not asked again: a claim the person ticked is proven, and
+ * every claim still unticked is what the close names — by digest, so the record survives the list
+ * being reordered. One notice says what it wrote, and a refusal says why it wrote nothing.
+ */
+async function closeFromLanding(
+	runtime: ReturnType<typeof createPlanRuntime>,
+	ctx: ExtensionContext,
+	landed: CardLandedEvent & { plan: string },
+): Promise<void> {
+	const file = await runtime.plans.read(ctx.cwd, landed.plan);
+	if (!file) {
+		ctx.ui.notify(`plan: card #${landed.card} landed, but its plan ${landed.plan} is not in the store`, "warning");
+		return;
+	}
+	const unproven = unprovenClaims(file.content);
+	try {
+		await runtime.plans.close(ctx.cwd, landed.plan, {
+			at: new Date(landed.at).toISOString(),
+			merge: landed.sha,
+			...(landed.by === undefined ? {} : { by: landed.by }),
+			unproven,
+		});
+	} catch (error) {
+		const message = error instanceof Error ? error.message : String(error);
+		ctx.ui.notify(`plan: could not close ${file.relativePath} from card #${landed.card}: ${message}`, "warning");
+		return;
+	}
+	const left =
+		unproven.length === 0
+			? "every check proven"
+			: `${unproven.length} check${unproven.length === 1 ? "" : "s"} unproven`;
+	ctx.ui.notify(
+		`plan: ${file.relativePath} closed by card #${landed.card} at ${landed.sha.slice(0, 7)} — ${left}`,
+		"info",
+	);
 }
 
 /** This extension entry file, as Pi records it for our tool registrations. */
@@ -124,6 +190,8 @@ export default function planMode(pi: ExtensionAPI, deps: PlanDeps = {}): void {
 	let retention: Promise<typeof import("../../lib/kernel/host/notice.ts")> | undefined;
 	/** The session this review serves as; its prefix lands on that session's one server. */
 	let sessionId = "";
+	/** The context a landing's answer writes through, captured at the session start. */
+	let sessionCtx: ExtensionContext | undefined;
 	const web = createLazyPlanWebReview(runtime.plans, {
 		// Reached when a review starts, never at registration: a session that never opens a
 		// page pays nothing for the server it would have asked for.
@@ -148,7 +216,11 @@ export default function planMode(pi: ExtensionAPI, deps: PlanDeps = {}): void {
 	// write, and bytefly's editor binds Shift+Tab to the toggle. The asker owns the
 	// user's answer, so a toggle answers with the state it left.
 	const unsubscribes: Array<() => void> = [];
-	const listenForRequests = (): void => {
+	const listenForRequests = async (): Promise<void> => {
+		// The channel literal loads with the session rather than at registration: it is one fact
+		// nothing reads before a start, and the bus contract would otherwise be a module the entry
+		// pays for on every launch.
+		const { CARD_LANDED_CHANNEL } = await import("../../lib/kernel/host/events.ts");
 		for (const unsubscribe of unsubscribes) unsubscribe();
 		unsubscribes.length = 0;
 		// The channel's own fact is the context it answers through; the rest of the guard — an object
@@ -167,6 +239,17 @@ export default function planMode(pi: ExtensionAPI, deps: PlanDeps = {}): void {
 				answers,
 			),
 		);
+		// A landing is the plan's close now: the board announces the merge and the plan it names, and
+		// this — the one writer of a ledger — stamps the answer into that file. A plan that cannot be
+		// read, or a card that names none, is a notice and never a throw: the landing already happened.
+		unsubscribes.push(
+			pi.events.on(CARD_LANDED_CHANNEL, (payload: unknown) => {
+				const landed = cardLandedOf(payload);
+				const ctx = sessionCtx;
+				if (landed === undefined || landed.plan === undefined || ctx === undefined) return;
+				void closeFromLanding(runtime, ctx, { ...landed, plan: landed.plan }).catch(() => undefined);
+			}),
+		);
 		unsubscribes.push(
 			answerOn(
 				pi,
@@ -184,7 +267,7 @@ export default function planMode(pi: ExtensionAPI, deps: PlanDeps = {}): void {
 		);
 	};
 
-	pi.on("session_start", (_event, ctx) => {
+	pi.on("session_start", async (_event, ctx) => {
 		// A module moved since this process loaded plan leaves a deferred specifier below
 		// naming a file the tree no longer has: fail here, once, naming it, rather than in
 		// the tool call that would have loaded it.
@@ -193,7 +276,8 @@ export default function planMode(pi: ExtensionAPI, deps: PlanDeps = {}): void {
 		// the port chip in the context it filed with it: a review that asks under another
 		// one gets a port nobody names.
 		sessionId = ctx.sessionManager.getSessionId();
-		listenForRequests();
+		sessionCtx = ctx;
+		await listenForRequests();
 		runtime.restore(ctx);
 		// The store's bound is applied once per session, in the background: a session that starts
 		// must not wait for a directory it may not need, and a sweep has nothing to say when it
@@ -221,7 +305,7 @@ export default function planMode(pi: ExtensionAPI, deps: PlanDeps = {}): void {
 	 */
 	const blockedReason = (toolName: string, input: unknown): string | undefined => {
 		// Plan's own tool is the sanctioned exception: it is the mode's vocabulary —
-		// `write` saves the artifact, `exit` presents it, `cancel` restores access, and
+		// `write` saves the artifact, `present` shows it, `approve` signs it, `cancel` restores access, and
 		// `enter` answers "already" — so its actions decide for themselves whether they
 		// apply, and each refuses outside its mode. The source-path check keeps a
 		// same-named tool from another extension from borrowing the exemption.

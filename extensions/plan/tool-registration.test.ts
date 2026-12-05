@@ -83,7 +83,7 @@ describe("plan tool registration", () => {
 		const { plan, ctx } = setup();
 		const cases: Array<[string, Record<string, unknown>, string]> = [
 			["write", { title: "T", content: "# T" }, "Not in plan mode"],
-			["exit", { plan_path: "/x/p.md" }, "no plan to approve"],
+			["present", { plan_path: "/x/p.md" }, "no plan to present"],
 			["cancel", {}, "there is nothing to cancel"],
 		];
 		for (const [action, params, reason] of cases) {

@@ -2,14 +2,14 @@
  * What an approval writes beyond the plan file: the todo items the plan's `Approach` seeds, the merge
  * with a list the session already holds, and the session goal the plan's outcome sets.
  *
- * `todo-seed.ts` owns the first half and `exit` the second, so both are proved here — against a real
+ * `todo-seed.ts` owns the first half and `approve` the second, so both are proved here — against a real
  * todo tool result on the branch and a fake `goal` tool in the registry. Moved out of `tools.test.ts`
  * when that suite was split one tool per file (#1241).
  */
 
 import { describe, expect, test } from "bun:test";
 import { GOAL_TOOL, TODO_TOOL } from "../../../lib/kernel/host/tool-names.ts";
-import { callTool } from "../../../test/helpers/tools.ts";
+import { callTool, resultText } from "../../../test/helpers/tools.ts";
 import { olderGoalEntry, resultEntry } from "../../../test/helpers/fixtures/goal.ts";
 import { planCtx } from "../../../test/helpers/fixtures/plan.ts";
 import {
@@ -20,6 +20,7 @@ import {
 	planWithStepCount,
 	enterPlanThroughTool,
 	savePlanThroughTool,
+	signPlan,
 } from "../../../test/helpers/plan-tool.ts";
 
 /** The agent-dir scope is registered by the helper, so this suite holds one home for its plans. */
@@ -36,7 +37,8 @@ describe("what an approval leaves behind", () => {
 
 	/** Approve `content` through the dialog path with the given fake ctx options. */
 	async function approve(content: string, options: { branch?: unknown[]; executeError?: string } = {}) {
-		const { enter, exit, write, runtime, root } = planToolWorld();
+		const world = planToolWorld();
+		const { enter, write, runtime, root } = world;
 		await enterPlanThroughTool(enter, runtime, root);
 		const { ctx: writing } = planCtx({ cwd: root });
 		const saved = await callTool(write, { title: "Test plan", content }, writing);
@@ -47,12 +49,13 @@ describe("what an approval leaves behind", () => {
 			executeError: options.executeError,
 			cwd: root,
 		});
-		const result = await callTool(exit, { plan_path: planPath }, fake.ctx);
+		const result = await signPlan(world, planPath, fake.ctx);
 		return { ...fake, result };
 	}
 
 	test("approves, restores write access, and seeds the todo list from the file", async () => {
-		const { enter, exit, write, runtime, activeTools, root } = planToolWorld();
+		const world = planToolWorld();
+		const { enter, write, runtime, activeTools, root } = world;
 		await enterPlanThroughTool(enter, runtime, root);
 		const plan = planStepsFixture("1. Read the parser\n2. Add a tokenizer\n3. Update tests");
 		const planPath = await savePlanThroughTool(write, planCtx({ cwd: root }).ctx, plan);
@@ -60,10 +63,10 @@ describe("what an approval leaves behind", () => {
 		// Accept the goal offer: the approval records the goal, which is what this
 		// asserts.
 		const { ctx, toolCalls } = planCtx({ select: "approve", confirm: true, cwd: root });
-		const result = await callTool(exit, { plan_path: planPath }, ctx);
+		const result = await signPlan(world, planPath, ctx);
 
-		expect(result.details.approved).toBe(true);
-		expect(result.details.planPath).toBe(planPath);
+		expect(result.details).toMatchObject({ approved: true });
+		expect(result.details).toMatchObject({ planPath });
 		expect(runtime.isEnabled()).toBe(false);
 		expect(activeTools()).toContain("write");
 
@@ -76,14 +79,15 @@ describe("what an approval leaves behind", () => {
 				{ content: "Update tests", status: "pending" },
 			],
 		});
-		expect(result.content[0].text).toContain("test-plan.md");
-		expect(result.content[0].text).toContain("source of truth");
-		expect(result.content[0].text).toContain("1. [ ] Read the parser");
-		expect(result.content[0].text).toContain("`todo`");
+		expect(resultText(result)).toContain("test-plan.md");
+		expect(resultText(result)).toContain("source of truth");
+		expect(resultText(result)).toContain("1. [ ] Read the parser");
+		expect(resultText(result)).toContain("`todo`");
 	});
 
 	test("seeds only the Approach section, not prose bullets", async () => {
-		const { enter, exit, write, runtime, root } = planToolWorld();
+		const world = planToolWorld();
+		const { enter, write, runtime, root } = world;
 		await enterPlanThroughTool(enter, runtime, root);
 		// Prose bullets sit in the sections around the step list, and none of them is a step.
 		const plan = planStepsFixture("- [ ] Add the cache\n- [ ] Wire it")
@@ -95,7 +99,7 @@ describe("what an approval leaves behind", () => {
 		const planPath = await savePlanThroughTool(write, planCtx({ cwd: root }).ctx, plan);
 
 		const { ctx, toolCalls } = planCtx({ select: "approve", cwd: root });
-		const result = await callTool(exit, { plan_path: planPath }, ctx);
+		const result = await signPlan(world, planPath, ctx);
 
 		expect(toolCalls[0].args).toMatchObject({
 			todos: [
@@ -103,12 +107,13 @@ describe("what an approval leaves behind", () => {
 				{ content: "Wire it", status: "pending" },
 			],
 		});
-		expect(result.content[0].text).not.toContain("the repo is large");
-		expect(result.content[0].text).not.toContain("stale reads");
+		expect(resultText(result)).not.toContain("the repo is large");
+		expect(resultText(result)).not.toContain("stale reads");
 	});
 
 	test("merges the plan's steps into the existing todo list", async () => {
-		const { enter, exit, write, runtime, root } = planToolWorld();
+		const world = planToolWorld();
+		const { enter, write, runtime, root } = world;
 		await enterPlanThroughTool(enter, runtime, root);
 		const plan = planStepsFixture("- [ ] Read the parser\n- [ ] Add a tokenizer");
 		const planPath = await savePlanThroughTool(write, planCtx({ cwd: root }).ctx, plan);
@@ -118,7 +123,7 @@ describe("what an approval leaves behind", () => {
 			cwd: root,
 			branch: planTodoBranch([{ content: "Fix the flaky test", status: "pending" }]),
 		});
-		const result = await callTool(exit, { plan_path: planPath }, ctx);
+		const result = await signPlan(world, planPath, ctx);
 
 		expect(toolCalls[0].args).toMatchObject({
 			todos: [
@@ -127,11 +132,12 @@ describe("what an approval leaves behind", () => {
 				{ content: "Add a tokenizer", status: "pending" },
 			],
 		});
-		expect(result.content[0].text).toContain("Merged 2 of 2 plan steps into the todo list (1 existing kept)");
+		expect(resultText(result)).toContain("Merged 2 of 2 plan steps into the todo list (1 existing kept)");
 	});
 
 	test("skips a step the list already has", async () => {
-		const { enter, exit, write, runtime, root } = planToolWorld();
+		const world = planToolWorld();
+		const { enter, write, runtime, root } = world;
 		await enterPlanThroughTool(enter, runtime, root);
 		const plan = planStepsFixture("- [ ] Fix the flaky test\n- [ ] Add a token bucket");
 		const planPath = await savePlanThroughTool(write, planCtx({ cwd: root }).ctx, plan);
@@ -141,7 +147,7 @@ describe("what an approval leaves behind", () => {
 			cwd: root,
 			branch: planTodoBranch([{ content: "  fix   the FLAKY test ", status: "completed" }]),
 		});
-		const result = await callTool(exit, { plan_path: planPath }, ctx);
+		const result = await signPlan(world, planPath, ctx);
 
 		expect(toolCalls[0].args).toMatchObject({
 			todos: [
@@ -149,11 +155,12 @@ describe("what an approval leaves behind", () => {
 				{ content: "Add a token bucket", status: "pending" },
 			],
 		});
-		expect(result.content[0].text).toContain("1 already present");
+		expect(resultText(result)).toContain("1 already present");
 	});
 
 	test("does not rewrite a todo list that already holds every step", async () => {
-		const { enter, exit, write, runtime, root } = planToolWorld();
+		const world = planToolWorld();
+		const { enter, write, runtime, root } = world;
 		await enterPlanThroughTool(enter, runtime, root);
 		const planPath = await savePlanThroughTool(write, planCtx({ cwd: root }).ctx, planStepsFixture("- [ ] Only step"));
 
@@ -162,18 +169,19 @@ describe("what an approval leaves behind", () => {
 			cwd: root,
 			branch: planTodoBranch([{ content: "Only step", status: "completed" }]),
 		});
-		const result = await callTool(exit, { plan_path: planPath }, ctx);
+		const result = await signPlan(world, planPath, ctx);
 
 		// Nothing to seed, so the todo tool is not called at all; the goal is still
 		// offered, which is a separate write.
 		expect(toolCalls.filter((entry) => entry.name === TODO_TOOL)).toHaveLength(0);
-		expect(result.content[0].text).toContain("already in the todo list");
+		expect(resultText(result)).toContain("already in the todo list");
 	});
 
 	test("stops at the todo tool's advertised cap and defers the rest", async () => {
-		const { enter, exit, write, runtime, root } = planToolWorld(undefined, {
+		const world = planToolWorld(undefined, {
 			allTools: [{ name: TODO_TOOL, parameters: { properties: { todos: { maxItems: 2 } } } }],
 		});
+		const { enter, write, runtime, root } = world;
 		await enterPlanThroughTool(enter, runtime, root);
 		const planPath = await savePlanThroughTool(write, planCtx({ cwd: root }).ctx, planWithStepCount(3));
 
@@ -182,7 +190,7 @@ describe("what an approval leaves behind", () => {
 			cwd: root,
 			branch: planTodoBranch([{ content: "Existing", status: "pending" }]),
 		});
-		const result = await callTool(exit, { plan_path: planPath }, ctx);
+		const result = await signPlan(world, planPath, ctx);
 
 		expect(toolCalls[0].args).toMatchObject({
 			todos: [
@@ -190,22 +198,24 @@ describe("what an approval leaves behind", () => {
 				{ content: "step 0", status: "pending" },
 			],
 		});
-		expect(result.content[0].text).toContain("2 deferred, list full");
+		expect(resultText(result)).toContain("2 deferred, list full");
 	});
 
 	test("approves even when the todo tool is unavailable", async () => {
-		const { enter, exit, write, runtime, root } = planToolWorld();
+		const world = planToolWorld();
+		const { enter, write, runtime, root } = world;
 		await enterPlanThroughTool(enter, runtime, root);
 		const planPath = await savePlanThroughTool(write, planCtx({ cwd: root }).ctx, planStepsFixture("1. Only step"));
 
 		const { ctx, setExecuteError } = planCtx({ select: "approve", cwd: root });
 		setExecuteError(true);
-		const result = await callTool(exit, { plan_path: planPath }, ctx);
-		expect(result.details.approved).toBe(true);
+		const result = await signPlan(world, planPath, ctx);
+		expect(result.details).toMatchObject({ approved: true });
 	});
 
 	test("reports why the todo seed failed instead of calling the tool unavailable", async () => {
-		const { enter, exit, write, runtime, root } = planToolWorld();
+		const world = planToolWorld();
+		const { enter, write, runtime, root } = world;
 		await enterPlanThroughTool(enter, runtime, root);
 		const planPath = await savePlanThroughTool(write, planCtx({ cwd: root }).ctx, planStepsFixture("1. Only step"));
 
@@ -220,10 +230,10 @@ describe("what an approval leaves behind", () => {
 				}),
 			},
 		});
-		const result = await callTool(exit, { plan_path: planPath }, ctx);
-		expect(result.details.approved).toBe(true);
-		expect(result.content[0].text).toContain('Validation failed for tool "todo"');
-		expect(result.content[0].text).not.toContain("unavailable");
+		const result = await signPlan(world, planPath, ctx);
+		expect(result.details).toMatchObject({ approved: true });
+		expect(resultText(result)).toContain('Validation failed for tool "todo"');
+		expect(resultText(result)).not.toContain("unavailable");
 	});
 
 	test("records the plan's title without asking", async () => {
@@ -235,7 +245,7 @@ describe("what an approval leaves behind", () => {
 				(entry) => entry.name === "goal" && (entry.args as { objective: string }).objective === "Add rate limiting",
 			),
 		).toBe(true);
-		expect(result.content[0].text).toContain("Set the session goal from the plan: Add rate limiting.");
+		expect(resultText(result)).toContain("Set the session goal from the plan: Add rate limiting.");
 	});
 
 	test("replaces the goal the session already had, without asking", async () => {
@@ -250,7 +260,7 @@ describe("what an approval leaves behind", () => {
 				(entry) => entry.name === "goal" && (entry.args as { objective: string }).objective === "Add rate limiting",
 			),
 		).toBe(true);
-		expect(result.content[0].text).toContain("Set the session goal from the plan: Add rate limiting.");
+		expect(resultText(result)).toContain("Set the session goal from the plan: Add rate limiting.");
 	});
 
 	test("replaces a draft an older build left on the branch", async () => {
@@ -269,7 +279,7 @@ describe("what an approval leaves behind", () => {
 					(entry.args as { status?: string }).status === "active",
 			),
 		).toBe(true);
-		expect(result.content[0].text).toContain("Set the session goal from the plan: Protect the public API.");
+		expect(resultText(result)).toContain("Set the session goal from the plan: Protect the public API.");
 	});
 
 	test("reports a goal the goal tool refused", async () => {
@@ -277,22 +287,21 @@ describe("what an approval leaves behind", () => {
 			executeError: "objective is longer than 2000 characters.",
 		});
 
-		expect(result.content[0].text).toContain(
-			"Could not set the session goal: objective is longer than 2000 characters.",
-		);
+		expect(resultText(result)).toContain("Could not set the session goal: objective is longer than 2000 characters.");
 	});
 
 	test("says nothing about a goal when the goal tool is not installed", async () => {
 		// `allTools` names no goal, as when the sibling extension is disabled.
-		const { enter, exit, write, runtime, root } = planToolWorld(undefined, { allTools: [{ name: TODO_TOOL }] });
+		const world = planToolWorld(undefined, { allTools: [{ name: TODO_TOOL }] });
+		const { enter, write, runtime, root } = world;
 		await enterPlanThroughTool(enter, runtime, root);
 		const planPath = await savePlanThroughTool(write, planCtx({ cwd: root }).ctx, planStepsFixture("- [ ] One"));
 
 		const { ctx, toolCalls } = planCtx({ select: "approve", cwd: root });
-		const result = await callTool(exit, { plan_path: planPath }, ctx);
+		const result = await signPlan(world, planPath, ctx);
 
-		expect(result.details.approved).toBe(true);
+		expect(result.details).toMatchObject({ approved: true });
 		expect(toolCalls.some((entry) => entry.name === "goal")).toBe(false);
-		expect(result.content[0].text).not.toContain("session goal");
+		expect(resultText(result)).not.toContain("session goal");
 	});
 });

@@ -17,7 +17,7 @@ import { planRefusal } from "./refusal.ts";
 
 const ENTERED_TEXT =
 	"You are now in plan mode. Explore read-only, then save the full plan with `plan` action `write` (a short title and the " +
-	"markdown) and call `plan` action `exit` with the returned plan_path so the user can read the file and choose. " +
+	"markdown) and call `plan` action `present` with the returned plan_path, then sign the user's answer with `approve`. " +
 	`While planning, ${READ_ONLY_SUMMARY}.`;
 
 export async function executeEnter(

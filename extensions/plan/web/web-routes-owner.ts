@@ -120,7 +120,7 @@ async function saveFeedback({ ctx, settle }: RouteRequest): Promise<ServeRespons
 }
 
 /**
- * Only the owner's own page approves, and only the `exit` flow owns the side effects: a
+ * Only the owner's own page approves, and only the `present` flow owns the side effects: a
  * review opened any other way refuses the browser whatever the caller posts.
  */
 async function approvePlan({ ctx, settle }: RouteRequest): Promise<ServeResponse> {
