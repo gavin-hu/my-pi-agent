@@ -12,7 +12,7 @@
  */
 
 import { getMarkdownTheme, VERSION } from "@earendil-works/pi-coding-agent";
-import { Editor, KeybindingsManager, Markdown, setKeybindings, TUI_KEYBINDINGS } from "@earendil-works/pi-tui";
+import { Editor, Markdown } from "@earendil-works/pi-tui";
 import { cacheHitRateOf } from "../../extensions/bytefly/footer/collect/entries.ts";
 import { CURRENCY_DEFAULTS, DEFAULT_RATES_USD } from "../../extensions/bytefly/footer/price/config.ts";
 import { createPricer } from "../../extensions/bytefly/footer/price/price.ts";
@@ -29,26 +29,11 @@ import { TodoWidget } from "../../extensions/todo/widget.ts";
 import { editorTheme } from "../../lib/surface/tui/tokens.ts";
 import { GLYPHS, STATUS_KEYS } from "../../lib/surface/tui/glyphs.ts";
 import { indentBlockLines } from "../../lib/surface/tui/fit.ts";
+import { useDefaultKeybindings } from "../keybindings.ts";
 import { setThemeInstance, theme } from "../theme.ts";
 import { renderingFor } from "../tools/index.ts";
 import { TRANSCRIPT_NOTICE } from "../transcript-fixture.ts";
 import { DEMO_HOME, DEMO_PROJECT, HERO_GOAL, HERO_TODOS, SCREEN_TUI } from "./fixtures/index.ts";
-
-/** Pi's default app keybindings, so the preview header's help rows resolve. */
-const APP_BINDINGS = {
-	"app.interrupt": { defaultKeys: "escape", description: "Cancel or abort" },
-	"app.clear": { defaultKeys: "ctrl+c", description: "Clear editor" },
-	"app.exit": { defaultKeys: "ctrl+d", description: "Exit when editor is empty" },
-	"app.suspend": { defaultKeys: "ctrl+z", description: "Suspend to background" },
-	"app.tools.expand": { defaultKeys: "ctrl+o", description: "Toggle tool output" },
-	"app.thinking.toggle": { defaultKeys: "ctrl+t", description: "Toggle thinking blocks" },
-	"app.thinking.cycle": { defaultKeys: "shift+tab", description: "Cycle thinking level" },
-	"app.model.cycleForward": { defaultKeys: "ctrl+p", description: "Cycle to next model" },
-	"app.model.select": { defaultKeys: "ctrl+l", description: "Open model selector" },
-	"app.editor.external": { defaultKeys: "ctrl+g", description: "Open external editor" },
-	"app.message.followUp": { defaultKeys: "alt+enter", description: "Queue follow-up message" },
-	"app.clipboard.pasteImage": { defaultKeys: "ctrl+v", description: "Paste from clipboard" },
-} as const;
 
 /** The tokens the hero's footer reports, and the dollars the shipped rate table charges for them. */
 export const HERO_TOKENS = { input: 42_000, output: 8_000, cacheRead: 96_000, cacheWrite: 0 } as const;
@@ -153,7 +138,7 @@ export function renderHeroFrame(width: number, rows: number): string[] {
 	setThemeInstance(theme);
 	// The header resolves its help chords through these, so they are installed
 	// before it renders rather than inside the body below.
-	setKeybindings(new KeybindingsManager({ ...TUI_KEYBINDINGS, ...APP_BINDINGS }));
+	useDefaultKeybindings();
 	const header = new ByteflyHeader(
 		() => theme,
 		() => ({ showVersion: true, halfBlocks: true, pad: DEFAULT_HOST_PAD }),
