@@ -54,18 +54,18 @@ describe("/board's words", () => {
 		// command a person types, while the landing and the sweep are calls only a session makes. The list
 		// is the table's, in the table's own order, so a row added there is a word with no line here.
 		const moved: ReadonlyArray<readonly [string, string]> = [
-			["lead", "that door is `/lead take`"],
-			["seat", "that door is `/lead`"],
-			["steal", "that door is `/lead steal`"],
-			["team", "that door is `/team`"],
-			["status", "that door is `/team`"],
-			["approve", "that door is `/board sign <id>`"],
-			["review", "that door is `/board sign <id>`"],
-			["exit", "that door is `/board close`"],
-			["stop", "that door is `/board close`"],
-			["land", "`card land <id>` is the `card` tool's, and the session holding the seat runs it"],
-			["archive", "`board archive` is the `board` tool's, and a session on the team runs it"],
-			["delegate", "`card hand <id>` is the `card` tool's, and the session holding the card runs it"],
+			["lead", "that door is /lead take"],
+			["seat", "that door is /lead"],
+			["steal", "that door is /lead steal"],
+			["team", "that door is /team"],
+			["status", "that door is /team"],
+			["approve", "that door is /board sign <id>"],
+			["review", "that door is /board sign <id>"],
+			["exit", "that door is /board close"],
+			["stop", "that door is /board close"],
+			["land", "card land <id> is the card tool's, and the session holding the seat runs it"],
+			["archive", "board archive is the board tool's, and a session on the team runs it"],
+			["delegate", "card hand <id> is the card tool's, and the session holding the card runs it"],
 		];
 		expect(AWAY_WORDS.map((away) => away.typed)).toEqual(moved.map(([typed]) => typed));
 		for (const [word, said] of moved) {
