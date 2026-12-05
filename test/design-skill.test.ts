@@ -54,7 +54,13 @@ const CAPS: readonly Cap[] = [
  */
 const DRAFTING_BUDGET = 340;
 
-/** The files a drafting session reads, which are every capped file but the example. */
+/**
+ * The files a drafting session reads, which are every capped file but the example.
+ *
+ * The example is outside the drafting budget on purpose: it may grow as long as the document needs, while the
+ * set a session reads before drafting stays bounded. Its own cap still holds it — it is the file no request
+ * pays for, not a file nobody measures.
+ */
 const DRAFTING_FILES = ["SKILL.md", "references/shape.md", "references/options.md", "references/doc.md"];
 
 /** The frontmatter line a model pays on every request, whatever task it is on. */
