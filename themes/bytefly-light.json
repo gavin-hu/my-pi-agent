@@ -20,8 +20,8 @@
     "errorBg": "#fcf0f1",
     "selectionBg": "#e8f2fc",
     "searchBg": "#fff8c5",
-    "coral": "#bc4c00",
-    "redBright": "#a40e26"
+    "ember": "#bc4c00",
+    "scarlet": "#a40e26"
   },
   "colors": {
     "accent": "blue",
@@ -77,8 +77,8 @@
     "thinkingLow": "blue",
     "thinkingMedium": "purple",
     "thinkingHigh": "pink",
-    "thinkingXhigh": "coral",
-    "thinkingMax": "redBright",
+    "thinkingXhigh": "ember",
+    "thinkingMax": "scarlet",
     "bashMode": "green"
   },
   "export": {
