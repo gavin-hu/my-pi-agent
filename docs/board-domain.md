@@ -233,6 +233,9 @@ approval stay; `move` walks
 `TRANSITIONS` and asks every gate; `contractOp` writes the four lines and the plan path, refusing one another card already records;
 `approve` / `review` record the two human gates, both refused to the card's own holder, and
 `review` also signs a card already in `done` when an override gives the one line saying why;
+`resign` is the holder's own re-sign — the spot-check a moved trunk outgrew goes while the contract
+and its approval stay, which is the one fact the lane bounce `park` + `resume` used to say in four
+writes and a deleted run;
 `note` / `edit` / `offer` / `archive` / `drop` keep their own rules, and a drop is refused
 while something waits on the card. No operation re-owns a card by name: an owner moves by a person's
 act, by its own holder's, or by `reclaim` on a record the bus says has stopped (#918).

@@ -173,6 +173,6 @@ says which.
 ## Where to go next
 
 - [`board`](../extensions/board.md) — the list's four verbs, the lanes, and the limits.
-- [`card`](../extensions/card.md) — one card's fifteen verbs, its contract, and its two gates.
+- [`card`](../extensions/card.md) — one card's sixteen verbs, its contract, and its two gates.
 - [`plan`](../extensions/plan.md) — the plan the contract points at.
 - [`session-bus`](../extensions/session-bus.md) — the bus every sign travels on.

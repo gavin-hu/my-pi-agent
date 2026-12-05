@@ -102,6 +102,14 @@ export type CardOp =
 	 */
 	| ({ kind: "review"; text?: unknown; override?: unknown } & HolderLabel)
 	/**
+	 * Drop the spot-check a moved trunk outgrew, and keep everything else: the re-sign in one write.
+	 *
+	 * The holder's own act, in `execute`, and it carries no reason — a park is `resume`'s to answer and
+	 * the contract and its approval are not this verb's to touch. What the dropped run covered is kept
+	 * as a note, so the record still says what was read and when.
+	 */
+	| ({ kind: "resign" } & HolderLabel)
+	/**
 	 * Ask for the sign this lane owes, and sign nothing: the report a person's word answers.
 	 *
 	 * `text` is the account left with it, in the same write, and `verified` is the run the caller made

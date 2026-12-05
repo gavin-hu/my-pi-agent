@@ -175,11 +175,10 @@ export async function landCard(options: LandOptions): Promise<LandAnswer> {
 		// The signed tree *is* the branch: ancestry is not enough, or a commit added after the sign
 		// would land under it — the same defect as a stale spot-check, one layer out. The refusal names
 		// what a holder can act on rather than merging a tree nobody read, and it names the whole door:
-		// the repair re-plans and keeps the contract, then a presentation signs the tip again (card
-		// #1073) — a sync after the sign is the one act that leaves no other way out.
+		// the run is made again at the tip, and `resign` is the one call that makes room for it (#1258).
 		if (branchTip.out !== reviewed.sha) {
 			return {
-				error: `\`${reviewed.branch}\` is at ${short(branchTip.out)}, not ${short(reviewed.sha)}: the branch moved past the sign — review it again, and re-plan it to \`plan\` then back to \`execute\` first: that drops the review and keeps the contract and the approval, so the presentation signs this tip.`,
+				error: `\`${reviewed.branch}\` is at ${short(branchTip.out)}, not ${short(reviewed.sha)}: the branch moved past the sign, so the run no longer covers the tree this would land. \`card resign ${card.id}\` drops the spot-check and keeps the contract and its approval; \`card present ${card.id}\` then runs the contract's command at the new tip, and \`/board sign ${card.id}\` signs that run.`,
 			};
 		}
 		const recordedTree = reviewed.tree;

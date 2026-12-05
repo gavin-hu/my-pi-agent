@@ -321,15 +321,14 @@ describe("move", () => {
 		expect(stepOf(parked, { kind: "move", lane: "execute", artifact: provedFor(parked) }, CORE).lane).toBe("execute");
 	});
 
-	test("a spot-check does not survive a park, so finishing needs a fresh look", () => {
-		// The look was at work somebody then decided was not finished, so the gate asks again
-		// rather than signing the older state.
+	test("a spot-check survives a park, and `resign` is what drops one", () => {
+		// A park says what the card waits on and changes no agreement the run signed, so a resume still
+		// carries its spot-check; the run a moved trunk outgrew is superseded by `resign` alone.
 		const parked = stepOf(reviewed(), { kind: "move", lane: "blocked", why: "parked" }, CORE);
-		expect("review" in parked).toBe(false);
+		expect(parked.review).toEqual(reviewed().review);
 		const resumed = stepOf(parked, { kind: "move", lane: "execute", artifact: provedFor(parked) }, CORE);
-		expect(refusal(applyOp(resumed, doneOf(resumed), CORE, NOW, boardOf(resumed)))).toBe(
-			"#4 has no spot-check recorded: `card` action `present` presents the run, and the pen signs it: `/board sign 4`, or `card sign 4` on a `lead` board.",
-		);
+		const resigned = stepOf(resumed, { kind: "resign" }, CORE);
+		expect("review" in resigned).toBe(false);
 	});
 
 	test("a blocked card resumes in execute, and its block is cleared on the way", () => {
@@ -387,13 +386,13 @@ describe("move", () => {
 		);
 	});
 
-	test("a spot-check does not survive a park, so finishing needs a fresh look", () => {
+	test("a spot-check survives a park, so the resume is the run's own", () => {
 		const parked = stepOf(reviewed(), { kind: "move", lane: "blocked", why: "parked" }, CORE);
-		expect("review" in parked).toBe(false);
+		expect(parked.review).toEqual(reviewed().review);
+		// The lane a resume lands in carries the run it landed with: closing asks for the run `resign`
+		// drops, and never for a park to launder one away.
 		const resumed = stepOf(parked, { kind: "move", lane: "execute", artifact: provedFor(parked) }, CORE);
-		expect(refusal(applyOp(resumed, doneOf(resumed), CORE, NOW, boardOf(resumed)))).toBe(
-			"#4 has no spot-check recorded: `card` action `present` presents the run, and the pen signs it: `/board sign 4`, or `card sign 4` on a `lead` board.",
-		);
+		expect(resumed.review).toEqual(reviewed().review);
 	});
 
 	test("contract re-plans an executing card when a line changed, by arithmetic", () => {
