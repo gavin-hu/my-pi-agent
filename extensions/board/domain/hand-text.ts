@@ -6,11 +6,11 @@
  * and a failed write says the card is untouched.
  */
 
-import { sanitizeLine } from "../../../lib/core/text.ts";
-import { ALARM_REASON } from "../../../lib/session/roster.ts";
-import { type DeliveryFailure, notDeliveredLine } from "../../../lib/session/client.ts";
-import { type Card } from "../../../lib/board/card.ts";
-import { cardRef } from "../../../lib/board/card.ts";
+import { sanitizeLine } from "../../../lib/kernel/core/text.ts";
+import { ALARM_REASON } from "../../../lib/shared/session/roster.ts";
+import { type DeliveryFailure, notDeliveredLine } from "../../../lib/shared/session/client.ts";
+import { type Card } from "../../../lib/shared/board/card.ts";
+import { cardRef } from "../../../lib/shared/board/card.ts";
 
 /**
  * Why an offer needs a team, in the words a model acts on.

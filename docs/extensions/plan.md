@@ -105,7 +105,7 @@ look at the repository's git status and history through the [`git`](./git.md) to
 plan mode activates because a shell is refused outright here, redirects included. Reads are not
 confined — the readers reach whatever the process can, as the Limits below say — and a worktree's
 `guard.blockReadEscapes` is where that changes. A delegated agent runs with writing forced off. The
-mode is one record in a stack (`lib/host/policy.ts`): its `allows` is the tool set kept, its
+mode is one record in a stack (`lib/kernel/host/policy.ts`): its `allows` is the tool set kept, its
 `check` is the gate, and the lines the model reads are its clauses, rendered once.
 
 ## Limits

@@ -11,8 +11,8 @@
  */
 
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
-import { WEB_THEME_TOKENS } from "../../../lib/web/tokens.ts";
-import { over, ratio } from "../../../lib/web/contrast.ts";
+import { WEB_THEME_TOKENS } from "../../../lib/surface/web/tokens.ts";
+import { over, ratio } from "../../../lib/surface/web/contrast.ts";
 import { makeClock } from "../../../test/helpers/clock.ts";
 import { seedWorkingBoard } from "../../../test/helpers/board-fixture.ts";
 import {
@@ -49,7 +49,7 @@ describe("the toolbar", () => {
 	});
 
 	test("says which of the four states the stream is in, and offers the reload only once it is gone", () => {
-		// The states and their transitions are the shared client's (`lib/web/live-stream.test.ts`),
+		// The states and their transitions are the shared client's (`lib/surface/web/live-stream.test.ts`),
 		// and so are the words and tones now: the board paints through the kit's one table and adds
 		// only the frame's age. A stream that dropped is not yet a page that is wrong, so the
 		// control waits for `dead`.
@@ -184,8 +184,8 @@ describe.skipIf(CHROME === undefined)("a dropped stream", () => {
 			await served.close();
 			// A stream that did not come back is where the page stops being true, so the chip ends
 			// at `offline` in the danger tone and the reload appears beside it. What `dead` means is
-			// the shared client's transitions (`lib/web/live-stream.test.ts`), the hint it backs off
-			// on is the sink's ladder (`lib/http/sink.test.ts`), and this case is the wiring between
+			// the shared client's transitions (`lib/surface/web/live-stream.test.ts`), the hint it backs off
+			// on is the sink's ladder (`lib/surface/http/sink.test.ts`), and this case is the wiring between
 			// them: three failed connects from this page, and the control a reader is left with.
 			await page.waitForSelector("#reload-hint:not([hidden])", { timeout: PAINT_MS });
 			expect(await chipText()).toContain("offline");

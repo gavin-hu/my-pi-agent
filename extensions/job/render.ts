@@ -8,7 +8,7 @@
  * module is on the registration path, and the screen is not.
  */
 
-import type { TailResultInput } from "../../lib/tui/tool.ts";
+import type { TailResultInput } from "../../lib/surface/tui/tool.ts";
 import { jobRow } from "./format.ts";
 import type { JobRecord } from "./types.ts";
 

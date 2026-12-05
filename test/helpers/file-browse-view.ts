@@ -13,8 +13,8 @@
 
 import type { DirEntry, Listing, TreeNode } from "../../extensions/file-browse/files/files.ts";
 import type { FileView } from "../../extensions/file-browse/files/files.ts";
-import type { ChangedFile } from "../../lib/diff/status.ts";
-import { changeDirs } from "../../lib/diff/status.ts";
+import type { ChangedFile } from "../../lib/surface/diff/status.ts";
+import { changeDirs } from "../../lib/surface/diff/status.ts";
 import {
 	type ChangeSummary,
 	type DirectoryPage,

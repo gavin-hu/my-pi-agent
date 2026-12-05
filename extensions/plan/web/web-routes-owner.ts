@@ -11,7 +11,7 @@
  * they are the two ways a review returns to Pi.
  */
 
-import { jsonError, jsonResponse, type ServeResponse } from "../../../lib/http/index.ts";
+import { jsonError, jsonResponse, type ServeResponse } from "../../../lib/surface/http/index.ts";
 import type { RouteRequest, ReviewRoute } from "./web-router.ts";
 import type { ShareResult } from "./web-share.ts";
 

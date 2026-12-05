@@ -2,7 +2,7 @@
  * The row a pane owns: which record a start adopts, and the one a join mints.
  *
  * A record belongs to a pane — one Pi process in one terminal — and not to the transcript it was
- * filed under (`lib/session/record.ts`'s `Pane`). So a start asks one question and takes one answer:
+ * filed under (`lib/shared/session/record.ts`'s `Pane`). So a start asks one question and takes one answer:
  * is there a row on this bus whose owner is this process? A `/new` and a `/reload` both find the row
  * the pane already has, a restart finds none (its pid is new), and a `/resume` of another pane's row
  * finds none either (that pid is not this one). No lifecycle reason is read here, and no clock: the
@@ -19,10 +19,10 @@
  */
 
 import type { SessionShutdownEvent } from "@earendil-works/pi-coding-agent";
-import { storedName } from "../../lib/session/layout.ts";
-import { type Pane, paneOf, type SessionRecord, type SessionMode, samePane } from "../../lib/session/record.ts";
-import type { RosterState } from "../../lib/session/roster.ts";
-import { labelOf } from "../../lib/team/teammate.ts";
+import { storedName } from "../../lib/shared/session/layout.ts";
+import { type Pane, paneOf, type SessionRecord, type SessionMode, samePane } from "../../lib/shared/session/record.ts";
+import type { RosterState } from "../../lib/shared/session/roster.ts";
+import { labelOf } from "../../lib/shared/team/teammate.ts";
 import type { BusStore } from "./store.ts";
 
 /** What this pane is, and what a row minted for it must carry. */

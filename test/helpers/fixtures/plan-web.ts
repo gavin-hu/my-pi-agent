@@ -9,8 +9,8 @@
  */
 
 import { afterEach, expect } from "bun:test";
-import { LOOPBACK_HOSTS } from "../../../lib/http/index.ts";
-import type { RepeatTimer } from "../../../lib/core/timer.ts";
+import { LOOPBACK_HOSTS } from "../../../lib/surface/http/index.ts";
+import type { RepeatTimer } from "../../../lib/kernel/core/timer.ts";
 import { testMountSource } from "../serve.ts";
 import { formatFeedback, type PlanAnnotation } from "../../../extensions/plan/feedback.ts";
 import type { PlanStore, StoredPlan } from "../../../extensions/plan/plans.ts";
@@ -18,7 +18,7 @@ import { REVIEW_CLIENT_JS } from "../../../extensions/plan/web/web-client.ts";
 import { WEB_OUTLINE_JS } from "../../../extensions/plan/web/web-outline.ts";
 import { renderReviewPage, type ReviewPageData } from "../../../extensions/plan/web/web-page.ts";
 import { handleReviewRequest, type ReviewContext, type SaveResult } from "../../../extensions/plan/web/web-router.ts";
-import type { LoopbackRequest, ServeResponse } from "../../../lib/http/index.ts";
+import type { LoopbackRequest, ServeResponse } from "../../../lib/surface/http/index.ts";
 import {
 	createPlanWebReview,
 	type PlanReviewOptions,

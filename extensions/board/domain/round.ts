@@ -23,13 +23,13 @@
  * Pure: no I/O and no clock of its own.
  */
 
-import { type Card, dependsOf } from "../../../lib/board/card.ts";
-import { contractApproved, missingContractFields } from "../../../lib/board/contract.ts";
+import { type Card, dependsOf } from "../../../lib/shared/board/card.ts";
+import { contractApproved, missingContractFields } from "../../../lib/shared/board/contract.ts";
 import { type BoardIndex, blockersOf, indexOf } from "./links.ts";
-import { speaks } from "../../../lib/board/sign.ts";
+import { speaks } from "../../../lib/shared/board/sign.ts";
 import { isUntold } from "./answer.ts";
 import { liveRequest } from "./signs.ts";
-import { labelKey } from "../../../lib/session/who.ts";
+import { labelKey } from "../../../lib/shared/session/who.ts";
 import { type Gate } from "./tone.ts";
 
 /** How long an `execute` card may go without a write before the rollup calls it `untouched`. */

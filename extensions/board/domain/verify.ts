@@ -2,7 +2,7 @@
  * The acceptance command a contract names, and the one run a spot-check records.
  *
  * A contract's `verify` line is a promise the board can check: the sign's own call runs it and
- * keeps `{ cmd, exit, at, root, branch, checkout, sha }` on the sign (`lib/board/contract.ts`).
+ * keeps `{ cmd, exit, at, root, branch, checkout, sha }` on the sign (`lib/shared/board/contract.ts`).
  * Nothing here decides anything — the board never executes a command on its own, and the store
  * never reads this module — so what it owns is the run itself: one shell, a bound, and the tail of
  * what it said, beside the tree it was started in.
@@ -18,9 +18,9 @@
 import { existsSync, statSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
-import { type ChildSink, type ChildSlot, createChildSupervisor } from "../../../lib/host/child.ts";
-import { messageOf } from "../../../lib/core/errors.ts";
-import { sanitizeLine, shortenPath } from "../../../lib/core/text.ts";
+import { type ChildSink, type ChildSlot, createChildSupervisor } from "../../../lib/kernel/host/child.ts";
+import { messageOf } from "../../../lib/kernel/core/errors.ts";
+import { sanitizeLine, shortenPath } from "../../../lib/kernel/core/text.ts";
 
 import {
 	createExecRunner,
@@ -30,15 +30,15 @@ import {
 	headSha,
 	revParse,
 	type RunGit,
-} from "../../../lib/git/index.ts";
-import type { Card } from "../../../lib/board/card.ts";
-import type { SizeGatesOutcome, Verification } from "../../../lib/board/contract.ts";
+} from "../../../lib/shared/git/index.ts";
+import type { Card } from "../../../lib/shared/board/card.ts";
+import type { SizeGatesOutcome, Verification } from "../../../lib/shared/board/contract.ts";
 import { short } from "./git-call.ts";
 import { landSubject } from "./land-subject.ts";
 import { failedSpotCheck, killedSpotCheck } from "./lead.ts";
 import { presentGate } from "./signs.ts";
 import type { VerifyOutcome, VerifyRun } from "./answer.ts";
-import type { Actor } from "../../../lib/board/contract.ts";
+import type { Actor } from "../../../lib/shared/board/contract.ts";
 
 /** How long one run may take before it is killed with its tree. */
 export const VERIFY_TIMEOUT_MS = 10 * 60_000;

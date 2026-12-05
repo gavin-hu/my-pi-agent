@@ -13,11 +13,11 @@
  */
 
 import type { Theme } from "@earendil-works/pi-coding-agent";
-import { boundedTail, formatDuration, sanitizeUntrustedLine } from "../../lib/core/text.ts";
-import { clip, label, LABEL_WIDTH } from "../../lib/tui/fit.ts";
-import { GLYPHS, SEPARATORS } from "../../lib/tui/glyphs.ts";
-import { statusRow, type StatusRow } from "../../lib/tui/rows.ts";
-import { paint, type TuiRole } from "../../lib/tui/tokens.ts";
+import { boundedTail, formatDuration, sanitizeUntrustedLine } from "../../lib/kernel/core/text.ts";
+import { clip, label, LABEL_WIDTH } from "../../lib/surface/tui/fit.ts";
+import { GLYPHS, SEPARATORS } from "../../lib/surface/tui/glyphs.ts";
+import { statusRow, type StatusRow } from "../../lib/surface/tui/rows.ts";
+import { paint, type TuiRole } from "../../lib/surface/tui/tokens.ts";
 import type { JobDetails, JobRecord, JobStatus } from "./types.ts";
 
 /** The last `count` entries of `lines`. */

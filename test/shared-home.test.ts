@@ -20,8 +20,8 @@
  *   moving what it imports into an extension would invert the tooling. It outranks a single entry.
  *   This is why the board's domain is not named here: the shot and fixture scripts reach it.
  * - **A suite is a destination, not a keep.** A module no entry and no script reaches but a suite
- *   does is the gate's own library (`lib/core/storage.ts` under `test/drift.test.ts`) or an
- *   extension's test fixture (`lib/web/contrast.ts` under `board`'s chrome suite). Those owe a
+ *   does is the gate's own library (`lib/kernel/core/storage.ts` under `test/drift.test.ts`) or an
+ *   extension's test fixture (`lib/surface/web/contrast.ts` under `board`'s chrome suite). Those owe a
  *   move — to `test/` or to that extension — and calling them dead would prescribe deleting the
  *   code the gates run on. A suite inside `lib/` keeps, because that suite is the subsystem's own.
  *
@@ -42,14 +42,14 @@ import { extensionsDir, filesIn, libDir, relative, repo, scriptsDir, sourceFiles
  */
 const OWED: Readonly<Record<string, readonly string[]>> = {
 	// Reached only by `extensions/board/view/chrome.test.ts`: board's own test fixture.
-	board: ["lib/web/contrast.ts"],
+	board: ["lib/surface/web/contrast.ts"],
 	// The drain's contract, read by `extensions/pending/drain.ts` and nothing else.
-	pending: ["lib/host/pending.ts"],
+	pending: ["lib/kernel/host/pending.ts"],
 	// The gates' own library: the doc-link arithmetic and the reserved-path registry.
-	test: ["lib/core/markdown.ts", "lib/core/storage.ts"],
+	test: ["lib/kernel/core/markdown.ts", "lib/kernel/core/storage.ts"],
 	// `isShellEscapable`, read by `extensions/worktree/shell.ts` and nothing else: one owner, so
 	// the module still owes the move into that entry.
-	worktree: ["lib/core/shell.ts"],
+	worktree: ["lib/kernel/core/shell.ts"],
 };
 
 /** Which roots reach a module: the entries that name it, whether a script does, and which suites. */
@@ -229,7 +229,7 @@ describe("the rule itself", () => {
 	});
 
 	test("a suite is the destination when it is the only consumer", () => {
-		// The measurement's own correction: `lib/core/storage.ts` is reached by `test/drift.test.ts`
+		// The measurement's own correction: `lib/kernel/core/storage.ts` is reached by `test/drift.test.ts`
 		// and nothing else, which is gate code that owes a move to `test/`, not a deletion.
 		expect(homeOf({ entries: new Set(), script: false, gates: new Set(["test"]) })).toEqual({
 			home: "gate",
@@ -270,7 +270,7 @@ describe("the rule itself", () => {
 
 	test("a suite inside lib/ keeps its subsystem's modules", () => {
 		// The suite beside a lib module is that module's own test, not a consumer that moves it.
-		expect(placeOfSuite(`${repo}/lib/core/process.test.ts`)).toBeUndefined();
+		expect(placeOfSuite(`${repo}/lib/kernel/core/process.test.ts`)).toBeUndefined();
 		expect(placeOfSuite(`${repo}/test/drift.test.ts`)).toBe("test");
 		expect(placeOfSuite(`${repo}/extensions/board/view/chrome.test.ts`)).toBe("board");
 	});

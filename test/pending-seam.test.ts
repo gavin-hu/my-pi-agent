@@ -14,8 +14,8 @@
 import { describe, expect, test } from "bun:test";
 import { jobBurst } from "../extensions/job/index.ts";
 import { mailBurst } from "../extensions/session-bus/notice.ts";
-import { clipText, sanitizeLine } from "../lib/core/text.ts";
-import { PENDING_COLLECT_CHANNEL, type PendingBurst, type PendingCollectEvent } from "../lib/host/events.ts";
+import { clipText, sanitizeLine } from "../lib/kernel/core/text.ts";
+import { PENDING_COLLECT_CHANNEL, type PendingBurst, type PendingCollectEvent } from "../lib/kernel/host/events.ts";
 import { createFakePi } from "./helpers/fakes.ts";
 import { busMessage } from "./helpers/fixtures/session-bus.ts";
 import { jobRecord } from "./helpers/fixtures/job.ts";

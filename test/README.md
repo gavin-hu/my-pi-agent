@@ -48,9 +48,9 @@ Measured on an 8-core laptop, one file at a time, after a one-line edit — `bun
 |---|---|---|
 | Nothing, already green | 0 | 0.1 s |
 | A leaf module, `extensions/job/watch/format.ts` | 9 | 0.8 s |
-| A mid-size leaf, `lib/workflow/verify.ts` | 31 | 4.2 s |
+| A mid-size leaf, `lib/shared/workflow/verify.ts` | 31 | 4.2 s |
 | A document or an asset | 0 | 0.1 s |
-| A hub, `lib/core/text.ts` | 309 | 77.3 s |
+| A hub, `lib/kernel/core/text.ts` | 309 | 77.3 s |
 
 These rows were measured on a 407-suite tree, before #745 split the landing gate from the full
 sweep. They describe `bun test --changed=main`, which is still what a changed selection runs, so
@@ -58,7 +58,7 @@ they are not wrong — but their file counts and the hub's 77 s move with the tr
 its own edit-and-run experiment rather than a subtraction from the sweep's time.
 
 The cost is **fan-out × the cost of one suite**, and the second row against the last is the whole
-story: the same edit is 0.8 s or 77 s depending on how many suites import the file. `lib/core/text.ts`
+story: the same edit is 0.8 s or 77 s depending on how many suites import the file. `lib/kernel/core/text.ts`
 is reached by 298 of the 407 suites, 265 of them through `sanitizeLine` alone — and that is the
 design rather than a misplacement, because every surface sanitizes at its own text boundary: the
 heaviest call sites are each surface's own formatter (`session-bus/format.ts` 30,
@@ -209,7 +209,7 @@ gate is stated in the test.
    module may be covered by more than one suite. Exercise the public contract,
    use one setup per capability, and table-drive cases that share a shape. The
    declared suite list is `test/suite-manifest.ts`.
-2. **Library suites** (`lib/<area>.test.ts`, `lib/tui/<area>.test.ts`) — the
+2. **Library suites** (`lib/<area>.test.ts`, `lib/surface/tui/<area>.test.ts`) — the
    same grouping over a `lib/` subsystem, keeping pure-unit and platform-seam
    contracts.
 3. **Package-level tests** (`test/naming.test.ts`, `test/release.test.ts`,
@@ -498,12 +498,12 @@ A tool renderer is also failed when it:
 - hardcodes the expand key (`Ctrl+O` / `ctrl+o`) instead of binding through
   `keyText(EXPAND_KEYBINDING)`;
 - repeats the raw `"app.tools.expand"` id instead of importing
-  `EXPAND_KEYBINDING` from `lib/tui/glyphs.ts`.
+  `EXPAND_KEYBINDING` from `lib/surface/tui/glyphs.ts`.
 
 A source line takes its opt-out the same way, with the reason in the comment.
 Two stand today: `allow:todo` in `extensions/todo/nudge.ts`, whose marker is
 text the model reads rather than a to-do for a human, and `allow:any` in
-`lib/tui/tool.ts`, whose parameter is a partial result Pi types separately for
+`lib/surface/tui/tool.ts`, whose parameter is a partial result Pi types separately for
 every tool.
 
 ## Extension boundaries (enforced)
@@ -514,7 +514,7 @@ from a test. `test/boundaries.test.ts` scans every `.ts` file under
 `extensions/<name>/` — tests included — and fails any import that resolves into
 a different `extensions/<other>/`, in every form: `from`, a side-effect import,
 `export ... from`, or a dynamic `import()`. Share the contract instead: tool and
-parameter names in `lib/tool-names.ts`, glyphs and status keys in `lib/tui/glyphs.ts`,
+parameter names in `lib/tool-names.ts`, glyphs and status keys in `lib/surface/tui/glyphs.ts`,
 everything else under `lib/`.
 
 ## lib/ is value-only (enforced)
@@ -547,8 +547,8 @@ BEFORE  (~300 files, one per module)        AFTER  (~100 declared suites)
 extensions/<name>/<capability>.test.ts
 extensions/<name>/<sub>/<capability>.test.ts
 lib/<area>.test.ts
-lib/git/<area>.test.ts
-lib/tui/<area>.test.ts
+lib/shared/git/<area>.test.ts
+lib/surface/tui/<area>.test.ts
 scripts/<area>.test.ts
 test/
   README.md

@@ -9,8 +9,8 @@
 
 import { describe, expect, test } from "bun:test";
 import { boardWire, buildView, type BoardWire } from "../domain/view.ts";
-import type { EventSink, HttpMount, LoopbackHandler, MountSource } from "../../../lib/http/index.ts";
-import type { ArmTimer, RepeatTimer } from "../../../lib/core/timer.ts";
+import type { EventSink, HttpMount, LoopbackHandler, MountSource } from "../../../lib/surface/http/index.ts";
+import type { ArmTimer, RepeatTimer } from "../../../lib/kernel/core/timer.ts";
 import { settle, waitFor } from "../../../test/helpers/process.ts";
 import { billingCard } from "../../../test/helpers/fixtures/board.ts";
 import { createBoardServer } from "./server.ts";

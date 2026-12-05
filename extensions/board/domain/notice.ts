@@ -14,14 +14,14 @@
  * Pure: no clock (the caller passes the moment), no files, and no extension.
  */
 
-import { clipText } from "../../../lib/core/text.ts";
-import { MAX_MESSAGE_TEXT, type MessageKind } from "../../../lib/session/mail.ts";
-import { type Card } from "../../../lib/board/card.ts";
-import { cardRef } from "../../../lib/board/card.ts";
-import { SIGN_WORDS, TELL_FIELDS } from "../../../lib/board/contract.ts";
-import { PERSON_SIGN, type SignKind } from "../../../lib/board/sign.ts";
-import { type PeerRow, peerNamed } from "../../../lib/session/roster.ts";
-import type { Actor } from "../../../lib/board/contract.ts";
+import { clipText } from "../../../lib/kernel/core/text.ts";
+import { MAX_MESSAGE_TEXT, type MessageKind } from "../../../lib/shared/session/mail.ts";
+import { type Card } from "../../../lib/shared/board/card.ts";
+import { cardRef } from "../../../lib/shared/board/card.ts";
+import { SIGN_WORDS, TELL_FIELDS } from "../../../lib/shared/board/contract.ts";
+import { PERSON_SIGN, type SignKind } from "../../../lib/shared/board/sign.ts";
+import { type PeerRow, peerNamed } from "../../../lib/shared/session/roster.ts";
+import type { Actor } from "../../../lib/shared/board/contract.ts";
 
 /** One transition a notice is composed for. */
 export type NoticeKind = "ready" | "offer" | "approve" | "review" | "land" | "reclaim";

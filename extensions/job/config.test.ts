@@ -30,7 +30,7 @@ import {
 	type JobsConfig,
 } from "./config.ts";
 import { loadConfig as loadWatchConfig } from "./watch/config.ts";
-import { SHARED_CONFIG_FILE } from "../../lib/host/config.ts";
+import { SHARED_CONFIG_FILE } from "../../lib/kernel/host/config.ts";
 import { tempDir, withAgentDir } from "../../test/helpers/env.ts";
 import { makeTempTracker } from "../../test/helpers/git.ts";
 

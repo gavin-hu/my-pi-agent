@@ -36,21 +36,21 @@
  */
 
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
-import { messageOf } from "../../../lib/core/errors.ts";
-import { type Membership, membershipOf } from "../../../lib/session/membership.ts";
-import { type RosterSession, rosterStateOf } from "../../../lib/session/roster.ts";
-import { teammateOf } from "../../../lib/team/teammate.ts";
+import { messageOf } from "../../../lib/kernel/core/errors.ts";
+import { type Membership, membershipOf } from "../../../lib/shared/session/membership.ts";
+import { type RosterSession, rosterStateOf } from "../../../lib/shared/session/roster.ts";
+import { teammateOf } from "../../../lib/shared/team/teammate.ts";
 import {
 	busLoaded,
 	NO_BUS_ERROR,
 	type Register,
 	type Registered,
 	type RegisterInput,
-} from "../../../lib/session/client.ts";
+} from "../../../lib/shared/session/client.ts";
 import type { BoardSession, TeamState } from "./session.ts";
 import { stateOfRecord } from "./session.ts";
-import type { NamePool, Wearer } from "../../../lib/team/name.ts";
-import { type Retirement } from "../../../lib/team/retirement.ts";
+import type { NamePool, Wearer } from "../../../lib/shared/team/name.ts";
+import { type Retirement } from "../../../lib/shared/team/retirement.ts";
 import { readNames } from "./team-retired.ts";
 
 export type { TeamState } from "./session.ts";
@@ -116,7 +116,7 @@ export function wornOf(rows: readonly RosterSession[] | undefined, now: number):
 }
 
 /**
- * The roster's answer about this session, in `lib/session/membership.ts`'s terms.
+ * The roster's answer about this session, in `lib/shared/session/membership.ts`'s terms.
  *
  * That module owns the rule — which record is this session's, and whether its process is still one —
  * because the board, the footer and the tool list all need the same answer. This file reads the roster
@@ -204,7 +204,7 @@ export async function teamStatus(session: JoinSession, ctx: ExtensionContext): P
 
 /** A team question's two halves: the four causes, and the standing a record that cannot state one keeps. */
 export interface TeamAnswer {
-	/** `lib/session/membership.ts`'s answer: what every refusal is worded from. */
+	/** `lib/shared/session/membership.ts`'s answer: what every refusal is worded from. */
 	answer: Membership;
 	/** The standing, when it is what the page's line prints. */
 	state?: TeamState;
@@ -234,7 +234,7 @@ async function ask(team: Register, ctx: ExtensionContext, input: RegisterInput):
 }
 
 /**
- * Whether this session is on the team: `lib/session/membership.ts`'s answer, and the only one.
+ * Whether this session is on the team: `lib/shared/session/membership.ts`'s answer, and the only one.
  *
  * A pure read of the roster — the answer is what the files say, not what a join once answered —
  * so it costs no request and can be asked at every turn. `absent` is every way of not being on
@@ -344,7 +344,7 @@ export function createMemberTools(
 }
 
 /**
- * What this session's roster says: `lib/session/membership.ts`'s answer, read once.
+ * What this session's roster says: `lib/shared/session/membership.ts`'s answer, read once.
  *
  * Exported because every not-on-team sentence is this answer's: `onTeam` spends it on a boolean, and
  * a door that then refuses needs the four causes back, which is what `causeOf` words. One read for

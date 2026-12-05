@@ -2,7 +2,7 @@
  * The `/todos` screen: a scrollable, dismissible list with its own frame.
  *
  * The frame, the hints, the range line and the empty state come from the
- * `lib/tui/` kit (`screenFrame`, `screenHint`, `formatRange`, `emptyState`),
+ * `lib/surface/tui/` kit (`screenFrame`, `screenHint`, `formatRange`, `emptyState`),
  * and the rows from `todoRow` in `format.ts`.
  *
  * Full-screen surfaces live under `view/` and load on first use: the `/todos`
@@ -13,14 +13,14 @@
 
 import type { Theme } from "@earendil-works/pi-coding-agent";
 import { type Component, type TuiMouseEvent, type TuiMouseEventResult } from "@earendil-works/pi-tui";
-import { frameRows, screenFrame, screenHint, type ViewportRowsSource } from "../../../lib/tui/frame.ts";
-import { clip } from "../../../lib/tui/fit.ts";
-import { clampScroll, formatRange, isCloseKey, navigateScroll, wheelDelta } from "../../../lib/tui/cursor.ts";
-import { emptyState } from "../../../lib/tui/rows.ts";
-import { paint } from "../../../lib/tui/tokens.ts";
+import { frameRows, screenFrame, screenHint, type ViewportRowsSource } from "../../../lib/surface/tui/frame.ts";
+import { clip } from "../../../lib/surface/tui/fit.ts";
+import { clampScroll, formatRange, isCloseKey, navigateScroll, wheelDelta } from "../../../lib/surface/tui/cursor.ts";
+import { emptyState } from "../../../lib/surface/tui/rows.ts";
+import { paint } from "../../../lib/surface/tui/tokens.ts";
 import { progressSummary, todoRow } from "../format.ts";
 import type { Todo } from "../types.ts";
-import { GLYPHS } from "../../../lib/tui/glyphs.ts";
+import { GLYPHS } from "../../../lib/surface/tui/glyphs.ts";
 
 /** Items the `/todos` screen shows when the terminal height is unknown. */
 const SCREEN_DEFAULT_ITEMS = 12;

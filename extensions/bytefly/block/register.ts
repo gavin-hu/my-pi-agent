@@ -46,7 +46,7 @@
 
 import type { ExtensionAPI, Theme, ThemeBg } from "@earendil-works/pi-coding-agent";
 import { type Component, Text } from "@earendil-works/pi-tui";
-import { ToolCallText } from "../../../lib/tui/tool.ts";
+import { ToolCallText } from "../../../lib/surface/tui/tool.ts";
 import { createRailSource, railGlyph, type RailSource } from "../chrome.ts";
 import { createPadStore, type PadSource } from "../pad.ts";
 import { ToolBlock } from "./component.ts";

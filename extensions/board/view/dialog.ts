@@ -8,7 +8,7 @@
  * it used to fill are gone from the document, and the only way a card changes is a tool.
  *
  * A note is the one field that is not a `textContent` write: its prose is Markdown, read by
- * the kit's one inline renderer (`lib/markdown/inline.ts`), which appends text nodes and the
+ * the kit's one inline renderer (`lib/shared/markdown/inline.ts`), which appends text nodes and the
  * four inline atoms and never parses markup. That renderer is spliced into this fragment
  * rather than the bundle's top level — it is only ever read here, and inside this closure it
  * resolves `el` to `board.el` instead of making the page's builder a `window` global.
@@ -28,12 +28,12 @@
  * The dialog as a fragment: its three holes are bodies the assembler splices into it, and
  * `bundle()` refuses a hole nothing fills, the failure `pages.test` used to hold alone.
  *
- * The source crosses the boundary as text, because `lib/markdown/inline.ts` and
- * `lib/workflow/round-text.ts` are not importable from a page's bundle; `__INLINE_MARKDOWN__`,
+ * The source crosses the boundary as text, because `lib/shared/markdown/inline.ts` and
+ * `lib/shared/workflow/round-text.ts` are not importable from a page's bundle; `__INLINE_MARKDOWN__`,
  * `__SHORTEN_PATH__` and `__RAN_CLAUSE__` are rules a served script must never carry twice.
  */
 
-import type { Fragment } from "../../../lib/page/bundle.ts";
+import type { Fragment } from "../../../lib/surface/page/bundle.ts";
 
 export function dialogFragment(): Fragment {
 	return {
@@ -69,7 +69,7 @@ __SHORTEN_PATH__
 
   /**
    * What the sign's run was, as the clause under the rung: the command, the tree, the exit, and the
-   * commit. Spliced from lib/workflow/round-text.ts, so the transcript's card and this dialog print one
+   * commit. Spliced from lib/shared/workflow/round-text.ts, so the transcript's card and this dialog print one
    * sentence about one record: a commit says when the run was taken, the tree says where.
    */
 __RAN_CLAUSE__

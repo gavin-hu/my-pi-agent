@@ -4,15 +4,15 @@
  * The whole of the surface lives here — the schema, the description and the guidelines the prompt
  * budget measures, the argv builder, and the formatter — because one extension uses them all and
  * `lib/` is for a helper two do. Which verbs exist is `GIT_VERBS`' list in
- * `lib/host/tool-names.ts`, shared with the policies that admit the tool by name.
+ * `lib/kernel/host/tool-names.ts`, shared with the policies that admit the tool by name.
  */
 
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { Type, type Static } from "typebox";
-import { resolveEffectiveCwd } from "../../lib/host/env.ts";
-import type { GitResult } from "../../lib/git/runner.ts";
-import { GIT_TOOL, GIT_VERBS } from "../../lib/host/tool-names.ts";
-import { StringEnum } from "../../lib/host/tool-schema.ts";
+import { resolveEffectiveCwd } from "../../lib/kernel/host/env.ts";
+import type { GitResult } from "../../lib/shared/git/runner.ts";
+import { GIT_TOOL, GIT_VERBS } from "../../lib/kernel/host/tool-names.ts";
+import { StringEnum } from "../../lib/kernel/host/tool-schema.ts";
 
 /** A revision token the schema accepts: no leading `-`, no whitespace, no shell punctuation. */
 const GIT_REF_PATTERN = "^[A-Za-z0-9_./@^~{}+:=][A-Za-z0-9_./@^~{}+:=,-]*$";

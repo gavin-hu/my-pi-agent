@@ -6,7 +6,7 @@
  * its three ends. Every card is captured by `capture:cards` at 1200×675, except
  * the ends card, which takes the 1200×1500 portrait a timeline shows uncropped.
  *
- * The palette is the browser kit's — `lib/web/tokens.ts`, the one the served pages
+ * The palette is the browser kit's — `lib/surface/web/tokens.ts`, the one the served pages
  * draw from — copied here because a page opened from `file://` cannot import
  * TypeScript, and a webfont or a build step would make the posted PNG
  * irreproducible. `scripts/cards.test.ts` holds every value to that file, so the

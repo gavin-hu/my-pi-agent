@@ -9,7 +9,7 @@
  * moment is its caller's, floored at the card's own, because a stamp the card has already passed can
  * never speak for it and the gate's own remedy would ask for the same sign again.
  *
- * It is its own suite because `lib/workflow/rules.test.ts` is at its height in `test/suite-sizes.test.ts`,
+ * It is its own suite because `lib/shared/workflow/rules.test.ts` is at its height in `test/suite-sizes.test.ts`,
  * and because the property is the store's rather than one operation's.
  */
 
@@ -17,8 +17,8 @@ import { afterAll, describe, expect, test } from "bun:test";
 import { advance } from "../../../test/helpers/board-flow.ts";
 import { tempDir } from "../../../test/helpers/env.ts";
 import { makeTempTracker } from "../../../test/helpers/git.ts";
-import { personActor } from "../../../lib/board/sign.ts";
-import type { Actor } from "../../../lib/board/contract.ts";
+import { personActor } from "../../../lib/shared/board/sign.ts";
+import type { Actor } from "../../../lib/shared/board/contract.ts";
 import { createStore } from "./door.ts";
 
 const temps = makeTempTracker();

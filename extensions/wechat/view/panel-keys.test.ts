@@ -8,7 +8,7 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import { navIntent } from "../../../lib/tui/cursor.ts";
+import { navIntent } from "../../../lib/surface/tui/cursor.ts";
 import { WECHAT_COMMANDS } from "../commands/commands.ts";
 import { PANEL_KEYS } from "./status-screen.ts";
 

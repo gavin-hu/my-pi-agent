@@ -15,7 +15,7 @@ import { dirname, join } from "node:path";
 import { execP, makeRepo, makeTempTracker } from "../../test/helpers/git.ts";
 import { createFakePi } from "../../test/helpers/fakes.ts";
 import { LEAD, NOW, written } from "../../test/helpers/fixtures/board-rules.ts";
-import type { Card } from "../../lib/board/card.ts";
+import type { Card } from "../../lib/shared/board/card.ts";
 import { landingFor, landingGate } from "./domain/landing.ts";
 import { landedChain } from "./domain/proof.ts";
 

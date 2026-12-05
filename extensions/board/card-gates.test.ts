@@ -9,7 +9,7 @@
 import { afterAll, describe, expect, test } from "bun:test";
 import { unlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { MAX_CONTRACT } from "../../lib/board/contract.ts";
+import { MAX_CONTRACT } from "../../lib/shared/board/contract.ts";
 import type { BoardDetails } from "./domain/answer.ts";
 import { notOnTeam } from "./domain/join.ts";
 import {

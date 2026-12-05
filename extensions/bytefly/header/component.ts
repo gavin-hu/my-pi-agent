@@ -12,12 +12,12 @@
 
 import { keyText, type Theme, VERSION } from "@earendil-works/pi-coding-agent";
 import { type Component, type TUI, truncateToWidth, visibleWidth } from "@earendil-works/pi-tui";
-import { screenHint } from "../../../lib/tui/frame.ts";
-import { keyHintText } from "../../../lib/tui/glyphs.ts";
-import { BODY_INDENT } from "../../../lib/tui/fit.ts";
-import { RULE_GLYPH } from "../../../lib/tui/rules.ts";
-import { RenderCache } from "../../../lib/tui/render-cache.ts";
-import { paint } from "../../../lib/tui/tokens.ts";
+import { screenHint } from "../../../lib/surface/tui/frame.ts";
+import { keyHintText } from "../../../lib/surface/tui/glyphs.ts";
+import { BODY_INDENT } from "../../../lib/surface/tui/fit.ts";
+import { RULE_GLYPH } from "../../../lib/surface/tui/rules.ts";
+import { RenderCache } from "../../../lib/surface/tui/render-cache.ts";
+import { paint } from "../../../lib/surface/tui/tokens.ts";
 import { HEADER_CONFIG, type HeaderHeight, type HelpEntry } from "./config.ts";
 import { identityCells } from "./identity.ts";
 

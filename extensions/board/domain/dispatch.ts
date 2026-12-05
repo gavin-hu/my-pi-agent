@@ -13,9 +13,9 @@
  */
 
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
-import { messageOf } from "../../../lib/core/errors.ts";
-import { textResult } from "../../../lib/host/tool-result.ts";
-import { BOARD_VERBS } from "../../../lib/workflow/actions.ts";
+import { messageOf } from "../../../lib/kernel/core/errors.ts";
+import { textResult } from "../../../lib/kernel/host/tool-result.ts";
+import { BOARD_VERBS } from "../../../lib/shared/workflow/actions.ts";
 import { type BoardDetails, refusal } from "./answer.ts";
 import { type CallResult, type CallSeams, openCall } from "./call.ts";
 import type { BoardStore } from "./door.ts";

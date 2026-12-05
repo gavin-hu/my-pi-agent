@@ -6,8 +6,8 @@
  * findable as one block; the `bf-*` kit itself lives in `lib/web`.
  */
 
-import { SIDEBAR_COLLAPSE_MAX } from "../../../lib/web/shell.ts";
-import { pageSheet } from "../../../lib/web/sheet.ts";
+import { SIDEBAR_COLLAPSE_MAX } from "../../../lib/surface/web/shell.ts";
+import { pageSheet } from "../../../lib/surface/web/sheet.ts";
 
 /** The kit's four layers, then the page-only `browse-*` rules. */
 export const BROWSE_CSS = pageSheet(`.browse-side{padding:var(--space-3)}

@@ -9,9 +9,9 @@
  */
 
 import { registerCommands, TEAM_COMMAND } from "../../extensions/board/round/commands.ts";
-import { readRoster } from "../../lib/session/roster-read.ts";
-import { teammateOf } from "../../lib/team/teammate.ts";
-import { type Deliver, type Register, type Registered, type RegisterInput } from "../../lib/session/client.ts";
+import { readRoster } from "../../lib/shared/session/roster-read.ts";
+import { teammateOf } from "../../lib/shared/team/teammate.ts";
+import { type Deliver, type Register, type Registered, type RegisterInput } from "../../lib/shared/session/client.ts";
 import { retireName } from "../../extensions/board/domain/team-retired.ts";
 import { boardHarness } from "./board.ts";
 import { registeredRecord, writeBusRecord, writeJoinedRecord } from "./bus.ts";
