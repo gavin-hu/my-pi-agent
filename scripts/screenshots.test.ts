@@ -37,6 +37,7 @@ import { planForContract } from "../extensions/board/domain/artifact.ts";
 import { isInside } from "../lib/kernel/core/path.ts";
 import { resolvePlanArg } from "../lib/shared/plans/paths.ts";
 import { GLYPHS, SEPARATORS } from "../lib/surface/tui/glyphs.ts";
+import { paint } from "../lib/surface/tui/tokens.ts";
 
 /** Every capturable frame, the whole-chrome preview included. */
 const FRAMES = SCREENS;
@@ -175,7 +176,8 @@ describe("docs screenshots", () => {
 		);
 		for (const call of HERO_CALLS) expect(renderingFor(call), call).toBeDefined();
 		const rule = lines.find((line) => stripTerminalSequences(line).includes("turn 3"));
-		expect(rule).toContain(` ${HERO_CALLS.length} tool${HERO_CALLS.length === 1 ? "" : "s"} `);
+		const calls: number = HERO_CALLS.length;
+		expect(rule).toContain(` ${calls} tool${calls === 1 ? "" : "s"} `);
 
 		// Nothing in the frame claims a version: the header prints the package's current one,
 		// so a rail naming a version could contradict it.
@@ -184,22 +186,18 @@ describe("docs screenshots", () => {
 		}
 	});
 
-	test("the mode chip reads in the warning role and names only the mode", () => {
-		// The bar draws the mode's own word in the planning role, so the frame carries the
-		// theme's warning colour and neither the plan file name nor a truncation ellipsis.
+	test("the mode chip wears the seat's role, and the turn is the seat's", () => {
+		// The seat is a place the session chose rather than a warning, so the chip is painted in
+		// the accent role; the turn it frames is the round and the card its counts point at.
 		const size = SCREENS.chrome?.size ?? { width: 0, rows: 0 };
 		const lines = frameLines(SCREENS.chrome, size.width, size.rows);
-		const footer = lines.find((line) => stripTerminalSequences(line).startsWith(`${GLYPHS.plan} plan`));
-		expect(footer).toBeDefined();
-
-		const document = JSON.parse(readFileSync(join(repo, "themes", "bytefly-dark.json"), "utf8")) as {
-			vars: Record<string, string>;
-			colors: Record<string, string>;
-		};
-		const warning = document.vars[document.colors.warning ?? ""] ?? "";
-		const rgb = [1, 3, 5].map((at) => Number.parseInt(warning.slice(at, at + 2), 16)).join(";");
-		expect(footer?.startsWith(`\u001b[38;2;${rgb}m`)).toBe(true);
-		expect(stripTerminalSequences(footer ?? "").startsWith(`${GLYPHS.plan} plan${SEPARATORS.item.trimEnd()}`)).toBe(
+		const prose = lines.map((line) => stripTerminalSequences(line)).join("\n");
+		const footer = lines.find((line) => stripTerminalSequences(line).startsWith(`${GLYPHS.lead} lead`));
+		expect(footer?.startsWith(paint(theme, "accent", `${GLYPHS.lead} lead`))).toBe(true);
+		for (const phrase of ["board read round", "card show #", `[${CHROME_SNAPSHOT.teammateName}]`]) {
+			expect(prose).toContain(phrase);
+		}
+		expect(stripTerminalSequences(footer ?? "").startsWith(`${GLYPHS.lead} lead${SEPARATORS.item.trimEnd()}`)).toBe(
 			true,
 		);
 	});
