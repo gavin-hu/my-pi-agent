@@ -51,8 +51,11 @@ of keys, and a closing rule. It budgets the dock's slot and never the terminal: 
 under the editor slot are the footer's, and a screen that claims them loses its own
 closing rule to them. The slot is not a screen's to compute — the pack that draws below
 it publishes its height (`lib/surface/tui/dock.ts`) and the mount hands the screen
-`terminal − that chrome − the dock's own edge`, re-read every frame so a footer appearing
-or a terminal resizing is the next frame's business. Nothing is drawn as a box; a heading
+`terminal − the larger of that chrome and the host's own footer − the dock's own edge`,
+re-read every frame so a footer appearing or a terminal resizing is the next frame's
+business. With no pack footer up those rows are still spent: Pi draws its own path and
+status rows there, so a pack without bytefly budgets for them rather than for the whole
+terminal. Nothing is drawn as a box; a heading
 is a plain `─` rule with a title.
 
 The focused row is accented, not merely marked — the `❯` says where the keys are, and
