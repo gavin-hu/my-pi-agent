@@ -49,7 +49,7 @@ export const VARIANT_FIXTURES: ToolFixture[] = [
 		label: "a long note (clipped call line)",
 		args: {
 			action: "add",
-			text: "Prefers bun over npm, and never runs npm install in a repository with a bun.lock",
+			note: "Prefers bun over npm, and never runs npm install in a repository with a bun.lock",
 			scope: "project",
 		},
 		result: {
