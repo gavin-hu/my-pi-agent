@@ -63,7 +63,8 @@ reconciled by total rather than by row count.
 
 **The worked example.** One finance change, filled end to end — PCI scope, a double-entry posting, a suspense
 account, a seven-year audit record and no frame — is the shipped example a design pass copies from. Read it
-when a cell is not obvious; the template itself is one screen.
+when a cell is not obvious; the template itself is one screen. It sits outside the drafting budget on
+purpose, so it may run as long as the document needs while what a pass reads before drafting stays short.
 
 **The neighbours.** `next` and `board-triage` choose what work comes next; `design` decides the design of the
 work already chosen; `plan` sequences the result and approves it where the project has one; `refactor` moves
