@@ -50,7 +50,7 @@ describe("child-authored text", () => {
 	});
 
 	test("a string offset is not printed as a line range", () => {
-		const line = formatToolCall("read", { file_path: "/repo/a.ts", offset: "10", limit: 5 }, fakeTheme, true);
+		const line = formatToolCall("read", { file_path: "/repo/a.ts", offset: "10", limit: 5 }, fakeTheme, 74);
 		expect(line).toContain("/repo/a.ts");
 		expect(line).not.toContain("10-104");
 	});
