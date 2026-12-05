@@ -17,7 +17,7 @@ import { fakeTheme } from "../../../test/helpers/fakes.ts";
 import { settingsSnapshot } from "../../../test/helpers/fixtures/settings.ts";
 import { settingViews } from "./settings.ts";
 import { SCOPE_ENTRY, settingEntries } from "./tui/entries.ts";
-import { panelFrame } from "./tui/frame.ts";
+import { panelFrame, panelRows } from "./tui/frame.ts";
 
 /** The Settings list as the screen draws it — the scope row, then the real catalogue. */
 function entries() {
@@ -25,11 +25,11 @@ function entries() {
 }
 
 /** One real Settings frame, at the width and terminal height it is asked for. */
-function drawSettings(width: number, viewportRows: number) {
+function drawSettings(width: number, terminalRows: number) {
 	const list = entries();
 	return panelFrame({
 		theme: fakeTheme,
-		viewportRows,
+		viewportRows: panelRows(terminalRows),
 		cursor: new ListCursor(() => {}),
 		width,
 		header: "Bytefly",
@@ -58,12 +58,14 @@ function fitHeight(width: number): number {
 }
 
 describe("the terminal the settings page fits", () => {
-	test("keeps the frame inside a 30-row terminal while the list scrolls", () => {
-		for (const width of [120, 80, 60]) expect(drawSettings(width, 30).lines.length).toBeLessThanOrEqual(30);
+	test("keeps the frame inside the rows a 30-row terminal leaves it", () => {
+		for (const width of [120, 80, 60]) expect(drawSettings(width, 30).lines.length).toBeLessThanOrEqual(panelRows(30)!);
 	});
 
 	test("stops scrolling at the height the page quotes", () => {
 		expect(entries()).toHaveLength(22);
-		expect({ wide: fitHeight(120), column: fitHeight(80) }).toEqual({ wide: 31, column: 31 });
+		// The page quotes the terminal, not the frame: the frame's nine chrome rows, the list's
+		// twenty-two, and the two rows the footer under it keeps.
+		expect({ wide: fitHeight(120), column: fitHeight(80) }).toEqual({ wide: 33, column: 33 });
 	});
 });
