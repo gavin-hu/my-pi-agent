@@ -59,16 +59,21 @@ rest.
 
 A screen with several **places** — scopes, lanes, states — draws one strip and nothing
 else: the summary row the frame already spends, so a place costs no row of its own. What a
-strip is *not* is a place to put facts, and the four rules that keep it honest are the ones
+strip is *not* is a place to put facts, and the five rules that keep it honest are the ones
 every tabbed board has broken at least once.
 
 - **A place, not a verdict.** A cell is the place's name and its count, and the count is
   what that place lists — never what a filter left, so a place a reader is not on still
   answers. A count that needs acting on is a judgement, and a judgement goes on the title
-  rule's right-hand run instead (`not on the bus`, `project untrusted`, a store's
-  footprint), where it is measured as one run and leaves whole. Inside a cell it would
-  read as a second, quieter selection — and because the fit drops whole cells from the
-  tail, it would be the first thing a narrow terminal lost.
+  rule's right-hand run instead (`not on the bus`, `project untrusted`), where it is
+  measured as one run and leaves whole. Inside a cell it would read as a second, quieter
+  selection — and because the fit drops whole cells from the tail, it would be the first
+  thing a narrow terminal lost.
+- **A fact on the rule is about the place the rule names.** The rule says `Plans · Closed`, so
+  the figure beside it is what `Closed` holds and moves when `Tab` does; a store's total
+  belongs on a line that names the store (`/plans`' notice names it and its directory).
+  Two scopes on one line is the one mistake a reader cannot see: the number is right for
+  something, and the line says it is right for the place underneath it.
 - **One ink per cell.** The live place wears `accent` on its *name and its count*; every
   other place wears `faint` on both. A tab whose name is one role and whose count is
   another reads as two things, and a `warn` count inside a place that is not live reads as
