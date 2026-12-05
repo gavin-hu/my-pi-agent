@@ -193,6 +193,7 @@ export function toRecord(result: SingleResult): RunRecord {
 		agent: result.agent,
 		agentSource: result.agentSource,
 		task: truncateOutput(result.task, RECORD_TASK_CAP),
+		cwd: result.cwd === undefined ? undefined : truncateOutput(result.cwd, RECORD_TASK_CAP),
 		taskTemplate: result.taskTemplate === undefined ? undefined : truncateOutput(result.taskTemplate, RECORD_TASK_CAP),
 		step: result.step,
 		exitCode: result.exitCode,

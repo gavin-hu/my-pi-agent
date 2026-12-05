@@ -10,7 +10,7 @@ import { stripTerminalSequences, truncateToWidth, visibleWidth } from "@earendil
 import type { Theme } from "@earendil-works/pi-coding-agent";
 import { formatTokens, sanitizeLine, shortenPath } from "../../lib/kernel/core/text.ts";
 
-import { GLYPHS } from "../../lib/surface/tui/glyphs.ts";
+import { SEPARATORS } from "../../lib/surface/tui/glyphs.ts";
 import { paint, type TuiRole } from "../../lib/surface/tui/tokens.ts";
 import { USAGE_COUNTERS, zeroUsage } from "../../lib/kernel/host/usage.ts";
 import type { UsageSource, UsageStats } from "./types.ts";
@@ -26,25 +26,31 @@ function tokenPart(prefix: string, count: number | undefined): string {
 	return count ? `${prefix}${formatTokens(count)}` : "";
 }
 
-/** `ctx:18.2k`, or "" when no context was reported. */
+/** `ctx 18.2k`, or "" when no context was reported. */
 function contextPart(tokens: number | undefined): string {
 	const count = tokens ?? 0;
-	return count > 0 ? `ctx:${formatTokens(count)}` : "";
+	return count > 0 ? `ctx ${formatTokens(count)}` : "";
 }
 
-/** A space-separated usage line, omitting zero fields. */
+/**
+ * The usage row, in words: the turns, the counters the child reported, then its model.
+ *
+ * The letters and arrows this used to print (`↑ ↓ R W ctx:`) made a row of jargon out of the one
+ * line a reader scans, and two of those marks mean something else in the vocabulary — `↑` is the
+ * update mark, `↓` the hint mark. A word costs what the separator already spends and needs no gloss.
+ */
 export function formatUsageStats(usage: Partial<UsageStats>, model?: string): string {
 	return [
 		turnPart(usage.turns),
-		tokenPart(GLYPHS.update, usage.input),
-		tokenPart(GLYPHS.hintDown, usage.output),
-		tokenPart("R", usage.cacheRead),
-		tokenPart("W", usage.cacheWrite),
+		tokenPart("in ", usage.input),
+		tokenPart("out ", usage.output),
+		tokenPart("cached ", usage.cacheRead),
+		tokenPart("written ", usage.cacheWrite),
 		contextPart(usage.contextTokens),
 		model === undefined ? "" : sanitizeLine(model),
 	]
 		.filter(Boolean)
-		.join(" ");
+		.join(SEPARATORS.item);
 }
 
 /** Sum usage across results, for the chain/parallel totals line. */
@@ -75,9 +81,11 @@ function sharedModel(sources: readonly UsageSource[]): string | undefined {
 	return models.size === 1 ? [...models][0] : undefined;
 }
 
-/** One result's usage line, with its tool-error count when it hit any. */
+/** One result's usage row, with its tool-error count when it hit any. */
 export function usageLine(source: UsageSource): string {
-	return [formatUsageStats(source.usage, source.model), toolErrorsLabel(source.toolErrors)].filter(Boolean).join(" ");
+	return [formatUsageStats(source.usage, source.model), toolErrorsLabel(source.toolErrors)]
+		.filter(Boolean)
+		.join(SEPARATORS.item);
 }
 
 /**
@@ -88,7 +96,7 @@ export function usageLine(source: UsageSource): string {
 export function totalUsageLine(sources: readonly UsageSource[]): string {
 	const usage = formatUsageStats(aggregateUsage(sources), sharedModel(sources));
 	const errors = sources.reduce((sum, source) => sum + (source.toolErrors ?? 0), 0);
-	const line = [usage, toolErrorsLabel(errors)].filter(Boolean).join(" ");
+	const line = [usage, toolErrorsLabel(errors)].filter(Boolean).join(SEPARATORS.item);
 	return line ? `Total: ${line}` : "";
 }
 
@@ -111,67 +119,90 @@ export function clipPath(value: string, max: number): string {
 	return `${head}${PATH_ELLIPSIS}${base}`;
 }
 
-/** A compact, built-in-tool-style one-liner for a subagent tool call. */
-export function formatToolCall(
-	toolName: string,
-	args: Record<string, unknown>,
-	theme: Theme,
-	preview: boolean,
-): string {
+/** The columns one cell keeps when a row is too narrow to give it its share; never zero. */
+const MIN_CELL = 8;
+
+/** Split a row's remaining columns between two cells: the second keeps `weight`, the first the rest. */
+function share(room: number, weight: number): [number, number] {
+	const second = Math.max(MIN_CELL, Math.floor(room * weight));
+	return [Math.max(MIN_CELL, room - second), second];
+}
+
+/**
+ * A compact, built-in-tool-style one-liner for a subagent tool call, fitted to `columns`.
+ *
+ * The row is built before the terminal's width is known, so the budget comes from the caller: the
+ * block passes what its own width leaves. A constant here was the reason a `grep` row stopped
+ * twenty columns short of a wide block and then overflowed a narrow one.
+ *
+ * Where a row carries two cells — a pattern and a path — they share the columns left after both
+ * prefixes, the second taking the larger share, and `clipPath` keeps the path's basename: a path
+ * that still names its file is worth more than a longer pattern.
+ */
+export function formatToolCall(toolName: string, args: Record<string, unknown>, theme: Theme, columns: number): string {
 	const fg = (role: TuiRole, text: string) => paint(theme, role, text);
 	// Defensive: a malformed tool-call part can carry a null/undefined `arguments`.
 	const a = (args && typeof args === "object" ? args : {}) as Record<string, unknown>;
+	const room = Math.max(MIN_CELL, Math.floor(columns));
+	/** What one cell keeps, once the prefixes before it have their columns. */
+	const fit = (spent: number) => Math.max(MIN_CELL, room - spent);
 
 	switch (toolName) {
 		case "bash":
-			return fg("meta", "$ ") + fg("toolOutput", clip(sanitizeLine(String(a.command ?? "…")), preview ? 60 : 200));
+			return fg("meta", "$ ") + fg("toolOutput", clip(sanitizeLine(String(a.command ?? "…")), fit(2)));
 		case "read": {
-			const rawPath = clipPath(shortenPath(sanitizeLine(String(a.file_path ?? a.path ?? "…"))), preview ? 60 : 200);
 			// Model-authored arguments: a string offset is not a line number, and rendering
 			// `start + limit - 1` on a string concatenates it into a range that never existed.
 			const offset = typeof a.offset === "number" ? a.offset : undefined;
 			const limit = typeof a.limit === "number" ? a.limit : undefined;
-			let text = fg("accent", rawPath);
-			if (offset !== undefined || limit !== undefined) {
-				const start = offset ?? 1;
-				const end = limit !== undefined ? start + limit - 1 : "";
-				text += fg("warn", `:${start}${end ? `-${end}` : ""}`);
-			}
-			return fg("meta", "read ") + text;
+			const start = offset ?? 1;
+			const range =
+				offset !== undefined || limit !== undefined
+					? `:${start}${limit !== undefined ? `-${start + limit - 1}` : ""}`
+					: "";
+			const rawPath = clipPath(
+				shortenPath(sanitizeLine(String(a.file_path ?? a.path ?? "…"))),
+				fit(5 + visibleWidth(range)),
+			);
+			return fg("meta", "read ") + fg("accent", rawPath) + (range ? fg("warn", range) : "");
 		}
 		case "write": {
-			const rawPath = clipPath(shortenPath(sanitizeLine(String(a.file_path ?? a.path ?? "…"))), preview ? 60 : 200);
-			const content = String(a.content ?? "");
-			const lines = content.split("\n").length;
-			const text = fg("meta", "write ") + fg("accent", rawPath);
-			return lines > 1 ? text + fg("faint", ` (${lines} lines)`) : text;
+			const lines = String(a.content ?? "").split("\n").length;
+			const suffix = lines > 1 ? ` (${lines} lines)` : "";
+			const rawPath = clipPath(
+				shortenPath(sanitizeLine(String(a.file_path ?? a.path ?? "…"))),
+				fit(6 + visibleWidth(suffix)),
+			);
+			return fg("meta", "write ") + fg("accent", rawPath) + (suffix ? fg("faint", suffix) : "");
 		}
 		case "edit":
 			return (
 				fg("meta", "edit ") +
-				fg("accent", clipPath(shortenPath(sanitizeLine(String(a.file_path ?? a.path ?? "…"))), preview ? 60 : 200)) +
+				fg("accent", clipPath(shortenPath(sanitizeLine(String(a.file_path ?? a.path ?? "…"))), fit(12))) +
 				fg("faint", " (diff)")
 			);
 		case "ls":
-			return (
-				fg("meta", "ls ") + fg("accent", clipPath(shortenPath(sanitizeLine(String(a.path ?? "."))), preview ? 60 : 200))
-			);
-		case "find":
+			return fg("meta", "ls ") + fg("accent", clipPath(shortenPath(sanitizeLine(String(a.path ?? "."))), fit(3)));
+		case "find": {
+			const [patternRoom, pathRoom] = share(fit(9), 0.45);
 			return (
 				fg("meta", "find ") +
-				fg("accent", clip(sanitizeLine(String(a.pattern ?? "*")), preview ? 40 : 120)) +
-				fg("faint", ` in ${clipPath(shortenPath(sanitizeLine(String(a.path ?? "."))), preview ? 40 : 120)}`)
+				fg("accent", clip(sanitizeLine(String(a.pattern ?? "*")), patternRoom)) +
+				fg("faint", ` in ${clipPath(shortenPath(sanitizeLine(String(a.path ?? "."))), pathRoom)}`)
 			);
-		case "grep":
+		}
+		case "grep": {
+			const [patternRoom, pathRoom] = share(fit(11), 0.45);
 			return (
 				fg("meta", "grep ") +
-				fg("accent", `/${clip(sanitizeLine(String(a.pattern ?? "")), preview ? 40 : 120)}/`) +
-				fg("faint", ` in ${clipPath(shortenPath(sanitizeLine(String(a.path ?? "."))), preview ? 40 : 120)}`)
+				fg("accent", `/${clip(sanitizeLine(String(a.pattern ?? "")), patternRoom)}/`) +
+				fg("faint", ` in ${clipPath(shortenPath(sanitizeLine(String(a.path ?? "."))), pathRoom)}`)
 			);
+		}
 		default: {
-			const json = JSON.stringify(a);
-			const text = clip(json, preview ? 50 : 200);
-			return fg("accent", sanitizeLine(toolName)) + fg("faint", ` ${text}`);
+			const name = sanitizeLine(toolName);
+			const text = clip(JSON.stringify(a), fit(visibleWidth(name) + 1));
+			return fg("accent", name) + fg("faint", ` ${text}`);
 		}
 	}
 }
