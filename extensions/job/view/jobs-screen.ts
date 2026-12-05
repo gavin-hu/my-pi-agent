@@ -24,11 +24,10 @@ import type { Theme } from "@earendil-works/pi-coding-agent";
 import { sanitizeUntrustedLine } from "../../../lib/kernel/core/text.ts";
 import { tabCells, type ScreenHint, type ViewportRowsSource } from "../../../lib/surface/tui/frame.ts";
 import { DockListScreen, type DetailContents } from "../../../lib/surface/tui/dock-screen.ts";
-import { clip } from "../../../lib/surface/tui/fit.ts";
 import { GLYPHS, SEPARATORS } from "../../../lib/surface/tui/glyphs.ts";
 import { paintCell } from "../../../lib/surface/tui/rows.ts";
 import { paint } from "../../../lib/surface/tui/tokens.ts";
-import { byNeed, formatJobBlock, formatJobDetail, jobRow, shortLabel, verdictOf } from "../format.ts";
+import { byNeed, formatJobBlock, formatJobDetail, jobRowLines, shortLabel, verdictOf } from "../format.ts";
 import type { JobRecord } from "../types.ts";
 import { verbHints } from "../../../lib/surface/tui/verbs.ts";
 import { JOB_VERBS, type JobContext } from "./verbs.ts";
@@ -121,8 +120,8 @@ export class JobListComponent extends DockListScreen<JobRecord> {
 		return job.id;
 	}
 
-	protected rowLine(job: JobRecord, width: number, selected: boolean): string {
-		return jobRow(job, this.theme, width, { selected, me: this.callbacks.sessionId() });
+	protected rowLine(job: JobRecord, width: number, selected: boolean): string | readonly string[] {
+		return jobRowLines(job, this.theme, width, { selected, me: this.callbacks.sessionId() });
 	}
 
 	protected detailBlock(job: JobRecord): string[] {
@@ -180,11 +179,10 @@ export class JobListComponent extends DockListScreen<JobRecord> {
 			subtitle: job.logPath ? sanitizeUntrustedLine(job.logPath) : undefined,
 			// The record's own facts, above the scroll box and re-derived per frame: this is what says
 			// whether the job is alive, instead of a pane that claims to be following a dead child.
-			facts: (width) =>
-				[
-					paint(this.theme, verdict.mark.role, verdict.mark.text) + " " + paintCell(this.theme, verdict.lead),
-					...facts.map((fact) => paint(this.theme, "meta", fact)),
-				].map((line) => clip(line, width)),
+			facts: () => [
+				paint(this.theme, verdict.mark.role, verdict.mark.text) + " " + paintCell(this.theme, verdict.lead),
+				...facts.map((fact) => paint(this.theme, "meta", fact)),
+			],
 		};
 	}
 
