@@ -122,7 +122,7 @@ Pi 通过 [`package.json`](./package.json) 里的 `pi` manifest 发现这些资�
 | 技能 | 说明 |
 |---|---|
 | [`init`](./skills/init/SKILL.md) | 通过交互式访谈与先审阅的计划，创建或更新 Pi 实际读取的指令文件。 |
-| [`design`](./skills/design/SKILL.md) | 在动手之前决定一次改动的设计——结构与视觉——并以一份文档返回，不写入任何东西。 |
+| [`design`](./skills/design/SKILL.md) | 在动手之前把一次改动的设计定为一份文档：取舍、构成它的部件，以及什么能推翻它。 |
 | [`refactor`](./skills/refactor/SKILL.md) | 审计重复代码、过大模块、耦合与结构漂移，并把你选定的重构带到完成。 |
 | [`next`](./skills/next/SKILL.md) | 从本次会话建议接下来做什么；会话为空时则基于代码树。 |
 | [`board-triage`](./skills/board-triage/SKILL.md) | 把看板上未完成的卡片整理成有优先级的波次计划，只读，不写任何东西。 |
