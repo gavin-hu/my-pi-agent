@@ -84,7 +84,8 @@ export abstract class DockListScreen<T> implements Component {
 	/** The open detail pane. */
 	protected readonly pane = new LinePane();
 	private mode: "list" | "detail" = "list";
-	private readonly field = new Field(() => this.options.requestRender());
+	/** The place this screen asks its questions. `protected` so a screen can hand in its own editor. */
+	protected readonly field = new Field(() => this.options.requestRender());
 	private feedback: string | undefined;
 	/** The ink the feedback line wears; `meta` until a screen names a louder one. */
 	private feedbackRole: TuiRole = "meta";
@@ -224,10 +225,8 @@ export abstract class DockListScreen<T> implements Component {
 	private readonly placeRows = new Map<string, string>();
 
 	/**
-	 * The place on screen, as the strip names it — the key the cursor's memory files rows under.
-	 *
-	 * A screen with no places answers one key for its whole list, so the memory costs it nothing and
-	 * its behaviour is what it always was.
+	 * The place on screen, as the strip names it — the key the cursor's memory files rows under. A screen
+	 * with no places answers one key for its whole list, so the memory costs it nothing.
 	 */
 	protected placeKey(): string {
 		return this.strip()?.active ?? "";
@@ -239,10 +238,13 @@ export abstract class DockListScreen<T> implements Component {
 		if (row !== undefined) this.placeRows.set(this.placeKey(), this.idOf(row));
 	}
 
-	/** Restore the row filed for the place now on screen; `resort` clamps it when it has gone. */
+	/**
+	 * Restore the row filed for the place now on screen. A place never visited opens on its **first**
+	 * row — clearing the id is what says "nowhere yet", because the row last left may be one this place
+	 * holds too. `resort` clamps a remembered row that has gone.
+	 */
 	protected restorePlace(): void {
-		const id = this.placeRows.get(this.placeKey());
-		if (id !== undefined) this.cursor.id = id;
+		this.cursor.id = this.placeRows.get(this.placeKey());
 	}
 
 	/**

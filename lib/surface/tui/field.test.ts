@@ -114,3 +114,55 @@ describe("asking", () => {
 		expect(renders()).toBeGreaterThan(afterAsk);
 	});
 });
+
+/** A minimal editor: what the field needs to see, and what a screen hands in. */
+function editor(): {
+	component: { focused: boolean; render(width: number): string[]; handleInput(data: string): void };
+	keys: () => string;
+} {
+	let keys = "";
+	const component = {
+		focused: false,
+		render: (width: number): string[] => [`buffer ${keys}`.slice(0, width)],
+		handleInput: (data: string): void => {
+			keys += data;
+		},
+	};
+	return { component, keys: () => keys };
+}
+
+describe("a multi-line editor", () => {
+	test("takes every key but Esc, which leaves the edit rather than the screen", () => {
+		const { field: f } = field();
+		const e = editor();
+		f.edit(e.component, () => {});
+		expect(f.editing).toBe(true);
+		expect(f.pending).toBe(true);
+		expect(e.component.focused).toBe(true);
+		f.handle("a");
+		f.handle("b");
+		expect(e.keys()).toBe("ab");
+		// Esc is the field's, not the list's: the innermost thing open is the edit.
+		expect(f.handle("\x1b")).toBe("consumed");
+	});
+
+	test("hands the body back to the screen when it closes, and drops the focus flag", () => {
+		const { field: f } = field();
+		const e = editor();
+		f.edit(e.component, () => {});
+		expect(f.openEditor).toBe(e.component);
+		f.closeEdit();
+		expect(f.editing).toBe(false);
+		expect(f.openEditor).toBeUndefined();
+		expect(e.component.focused).toBe(false);
+	});
+
+	test("is the mode the keys reach, so a key cannot fall past it to the list", () => {
+		const { field: f } = field();
+		const e = editor();
+		f.edit(e.component, () => {});
+		f.handle("y");
+		expect(e.keys()).toBe("y");
+		expect(f.editing).toBe(true);
+	});
+});
