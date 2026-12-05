@@ -47,6 +47,16 @@ describe("the fragments' bodies", () => {
 		expect(BOARD_CLIENT_JS).not.toContain("historyLine(");
 	});
 
+	test("publishes one word for a state, and no fragment spells one out itself", () => {
+		// Two readers — the Agents card's pill and the ask row's owner cell — and one function between
+		// them. A fragment that reached for the table and printed `board.stateWord[state]` is how one
+		// session read `working 4m` on its card and `free` on the row that names it (#1357).
+		expect(BOARD_CLIENT_JS).toContain("board.wordOf = wordOf;");
+		expect(BOARD_CLIENT_JS).toContain("wordOf(agent)");
+		expect(BOARD_CLIENT_JS).toContain("board.wordOf(");
+		expect(BOARD_CLIENT_JS).not.toContain("board.stateWord");
+	});
+
 	test("carries the sentence for mail it cannot read, because two fragments print it", () => {
 		// The row's chip and the pane's line both print one sentence, spliced into the roster
 		// fragment; a page that never received the body throws at the first refused file, which no
