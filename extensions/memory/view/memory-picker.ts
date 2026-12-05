@@ -39,14 +39,12 @@ import {
 } from "../../../lib/surface/tui/cursor.ts";
 import {
 	frameRows,
-	nextTab,
 	screenFrame,
 	screenHint,
-	tabRow,
-	TAB_HINT,
 	type ScreenHint,
 	type ViewportRowsSource,
 } from "../../../lib/surface/tui/frame.ts";
+import { nextTab, TAB_HINT, tabRow } from "../../../lib/surface/tui/strip.ts";
 import { editorTheme } from "../../../lib/surface/tui/tokens.ts";
 import { clip } from "../../../lib/surface/tui/fit.ts";
 import { emptyState, listRow } from "../../../lib/surface/tui/rows.ts";

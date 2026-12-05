@@ -22,7 +22,8 @@
  */
 
 import type { EmptyState } from "../../../lib/surface/tui/rows.ts";
-import type { ScreenHint, TabPlace } from "../../../lib/surface/tui/frame.ts";
+import type { ScreenHint } from "../../../lib/surface/tui/frame.ts";
+import type { TabPlace } from "../../../lib/surface/tui/strip.ts";
 import type { MemoryEntries } from "../format.ts";
 import type { MemoryScope } from "../types.ts";
 

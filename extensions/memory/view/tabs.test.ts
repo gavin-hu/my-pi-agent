@@ -13,7 +13,7 @@
 import { describe, expect, test } from "bun:test";
 import { notesOf } from "../../../test/helpers/fixtures/memory.ts";
 import type { MemoryEntries } from "../format.ts";
-import { nextTab } from "../../../lib/surface/tui/frame.ts";
+import { nextTab } from "../../../lib/surface/tui/strip.ts";
 import {
 	MEMORY_TABS,
 	tabCount,

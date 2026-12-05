@@ -22,7 +22,8 @@
 
 import type { Theme } from "@earendil-works/pi-coding-agent";
 import { sanitizeUntrustedLine } from "../../../lib/kernel/core/text.ts";
-import { tabCells, type ScreenHint, type ViewportRowsSource } from "../../../lib/surface/tui/frame.ts";
+import { type ScreenHint, type ViewportRowsSource } from "../../../lib/surface/tui/frame.ts";
+import { tabCells } from "../../../lib/surface/tui/strip.ts";
 import { DockListScreen, type DetailContents } from "../../../lib/surface/tui/dock-screen.ts";
 import { GLYPHS, SEPARATORS } from "../../../lib/surface/tui/glyphs.ts";
 import { paintCell } from "../../../lib/surface/tui/rows.ts";

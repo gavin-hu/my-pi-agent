@@ -45,12 +45,10 @@ import {
 	frameRows,
 	screenFrame,
 	screenHint,
-	tabRow,
 	type ScreenHint,
-	type TabPlace,
 	type ViewportRowsSource,
-	nextTab,
 } from "../../lib/surface/tui/frame.ts";
+import { nextTab, type TabPlace, tabRow } from "../../lib/surface/tui/strip.ts";
 import { clip } from "../../lib/surface/tui/fit.ts";
 import { ConfirmState } from "../../lib/surface/tui/confirm.ts";
 import { emptyState, listRow } from "../../lib/surface/tui/rows.ts";

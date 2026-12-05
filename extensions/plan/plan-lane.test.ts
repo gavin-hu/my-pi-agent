@@ -12,7 +12,7 @@ import { visibleWidth } from "@earendil-works/pi-tui";
 import { LEDGER_MARKER, LEDGER_SCHEMA, type PlanLedger, type PlanState, renderLedger } from "./ledger.ts";
 import { stateOf } from "./plan-file.ts";
 import { firstLane, LANES, laneEmpty, laneLabel, laneRows, nextLane, tabPlaces } from "./plan-index.ts";
-import { tabRow } from "../../lib/surface/tui/frame.ts";
+import { tabRow } from "../../lib/surface/tui/strip.ts";
 import type { PlanSummary } from "./plans.ts";
 import { fakeTheme, makeRecordingTheme } from "../../test/helpers/fakes.ts";
 
