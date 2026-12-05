@@ -19,7 +19,7 @@ import { makeFakePi } from "../fakes.ts";
 import { settle } from "../process.ts";
 
 /** The message a surface posted, with the notice details the update check builds. */
-export interface UpdateNotice {
+interface UpdateNotice {
 	customType: string;
 	content: string;
 	details: NoticeDetails & {
@@ -73,7 +73,7 @@ export function memoryCache(initial?: UpdateCacheEntry): UpdateCache & { writes:
 	};
 }
 
-export interface UpdateBootOptions {
+interface UpdateBootOptions {
 	updates?: PackageUpdate[];
 	latest?: string;
 	latestFails?: boolean;

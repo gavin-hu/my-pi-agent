@@ -9,7 +9,7 @@
 import type { PackageSource, PathMetadata, QuietStartup } from "@earendil-works/pi-coding-agent";
 import type { Discovery, ResourceItem, Settings, SettingsStore } from "../../../extensions/bytefly/picker/types.ts";
 
-export interface ItemOverrides {
+interface ItemOverrides {
 	path?: string;
 	enabled?: boolean;
 	metadata?: Partial<PathMetadata>;
@@ -48,7 +48,7 @@ export function packageExtension(name: string, enabled: boolean): ResourceItem {
 	});
 }
 
-export interface StoreCalls {
+interface StoreCalls {
 	setExtensionPaths: string[][];
 	setSkillPaths: string[][];
 	setPackages: PackageSource[][];
@@ -74,7 +74,7 @@ export interface FakeStore {
 	failRead(message: string, path?: string): void;
 }
 
-export interface StoreOptions {
+interface StoreOptions {
 	/** The personal document, as `~/.pi/agent/settings.json` holds it. */
 	global?: Settings;
 	/** The project document, as `.pi/settings.json` holds it. */
@@ -202,7 +202,7 @@ export function makeStore(options: StoreOptions = {}): FakeStore {
 	return fake;
 }
 
-export interface DiscoveryOptions {
+interface DiscoveryOptions {
 	extensions?: ResourceItem[];
 	effectiveExtensions?: ResourceItem[];
 	skills?: ResourceItem[];

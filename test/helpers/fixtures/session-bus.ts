@@ -13,7 +13,7 @@ import { BOARD_VERBS, type BoardRow, type VerbContext } from "../../../extension
 
 /** A listed session, as the roster hands it over. */
 /** One `SessionStatus.sessions` row: the record, the mail it is owed, and the answers it owes. */
-export type ListedSession = SessionRecord & { unread: number; state: RosterState; owed?: number };
+type ListedSession = SessionRecord & { unread: number; state: RosterState; owed?: number };
 
 /** The status a listing is formatted from: this session on the bus, with no claims by default. */
 export function busStatus(sessions: ListedSession[], claims: ClaimRecord[] = []): SessionStatus {

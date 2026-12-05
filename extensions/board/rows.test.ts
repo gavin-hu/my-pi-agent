@@ -9,7 +9,7 @@
 import { describe, expect, test } from "bun:test";
 import { stripTerminalSequences, visibleWidth } from "@earendil-works/pi-tui";
 import { fakeTheme } from "../../test/helpers/fakes.ts";
-import { boardCard as cardFixture } from "../../test/helpers/fixtures/board.ts";
+import { boardCard as cardFixture } from "../../test/helpers/fixtures/board-cards.ts";
 import { type Card } from "../../lib/shared/board/card.ts";
 import { promiseEvidence } from "../../lib/shared/board/sign.ts";
 import type { Actor } from "../../lib/shared/board/contract.ts";

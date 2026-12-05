@@ -25,7 +25,7 @@ import { MemoryPickerComponent, type MemoryPickerCallbacks } from "../../../exte
 type Scope = "project" | "global";
 
 /** How the suite is laid out: a plain checkout, or an isolated session in a worktree. */
-export interface MemorySuiteOptions {
+interface MemorySuiteOptions {
 	worktree?: boolean;
 }
 
@@ -66,7 +66,7 @@ export async function memoryCall(suite: MemorySuite, args: Record<string, unknow
 }
 
 /** What a case wrote to the picker's store, and what the screen was asked to do with it. */
-export interface PickerCase {
+interface PickerCase {
 	/** The screen as text. */
 	text(width?: number): string;
 	/** One key, as the TUI would deliver it. */

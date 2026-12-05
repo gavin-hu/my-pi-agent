@@ -11,7 +11,7 @@ import { afterAll, describe, expect, test } from "bun:test";
 import type { Actor } from "../../lib/shared/board/contract.ts";
 import { boardTool } from "../../test/helpers/board.ts";
 import { advance } from "../../test/helpers/board-flow.ts";
-import { resultText } from "../../test/helpers/fixtures/board.ts";
+import { boardResultText } from "../../test/helpers/fixtures/board-cards.ts";
 import { makeTempTracker } from "../../test/helpers/git.ts";
 
 const temps = makeTempTracker();
@@ -43,7 +43,7 @@ describe("a listing with a rollup", () => {
 		await advance(await board.runtime.store(board.ctx.cwd), "2", "done", { owner: PEER }, NOW);
 		const result = await call({ action: "read", round: true });
 		expect(result.details.round?.done.map((card) => card.id)).toEqual(["2"]);
-		expect(resultText(result)).toContain("2 features");
+		expect(boardResultText(result)).toContain("2 features");
 	});
 
 	test("keeps the cards its filter chose, and follows them with the whole board", async () => {
@@ -53,7 +53,7 @@ describe("a listing with a rollup", () => {
 		await peerCard(board, "Peer one");
 
 		const result = await call({ action: "read", mine: true, round: true });
-		const { listing, rollup } = halves(resultText(result));
+		const { listing, rollup } = halves(boardResultText(result));
 		// The listing is the slice that was asked for; the peer's card reaches only the rollup,
 		// which is the whole board's answer and says so.
 		expect(listing).toStartWith("#1 plan · Mine one");
@@ -71,7 +71,7 @@ describe("a listing with a rollup", () => {
 		await peerCard(board, "Peer one");
 
 		const result = await call({ action: "read", query: "zzz", round: true });
-		const { listing, rollup } = halves(resultText(result));
+		const { listing, rollup } = halves(boardResultText(result));
 		// The board has two cards, so "The board is empty." would contradict the rollup under it.
 		expect(listing).toBe("No cards match.");
 		expect(rollup).toContain(PEER.label);
@@ -89,7 +89,7 @@ describe("a listing with a rollup", () => {
 		const result = await call({ action: "read", query: "Finished" });
 		// A filter answered with nothing by the lane rule is not a filter that matched nothing: the
 		// count under this line names the card it found, and the old wording contradicted it.
-		expect(resultText(result)).toBe('No open cards match.\n1 done card hidden; pass lane: "done" to read it.');
+		expect(boardResultText(result)).toBe('No open cards match.\n1 done card hidden; pass lane: "done" to read it.');
 		expect(result.details.cards).toEqual([]);
 		expect(result.details.narrowed).toBe(true);
 	});
@@ -100,7 +100,7 @@ describe("a listing with a rollup", () => {
 		await peerCard(board, "Peer one");
 
 		const result = await call({ action: "read", round: true });
-		const { listing, rollup } = halves(resultText(result));
+		const { listing, rollup } = halves(boardResultText(result));
 		expect(listing).toContain("One");
 		expect(listing).toContain("Peer one");
 		expect(rollup).toContain("2 features");

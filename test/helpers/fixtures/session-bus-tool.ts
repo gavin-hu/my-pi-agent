@@ -16,13 +16,13 @@ import { fakeCtx } from "../context.ts";
 import { createFakePi } from "../fakes.ts";
 
 /** The Pi surface the tool writes a label through, and reads one back from. */
-export interface SessionNameSurface {
+interface SessionNameSurface {
 	getSessionName(): string | undefined;
 	setSessionName(name: string): void;
 }
 
 /** The `session` tool as the host holds it: every entry point a suite drives or renders. */
-export interface SessionTool {
+interface SessionTool {
 	execute(
 		id: string,
 		params: unknown,
@@ -39,7 +39,7 @@ export interface SessionTool {
 	): { render(width: number): string[] };
 }
 
-export interface BusToolSession {
+interface BusToolSession {
 	bus: SessionBus;
 	ctx: ExtensionContext;
 	pi: SessionNameSurface;
