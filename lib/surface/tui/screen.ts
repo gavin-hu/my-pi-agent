@@ -180,11 +180,14 @@ export function placeScreen<Row>(
 	// edge, and a screen that loses them is a screen whose keys a reader cannot find.
 	const measured =
 		at.height === undefined ? Number.POSITIVE_INFINITY : (viewportRows(at.height, { chrome: 0, fallback }) ?? 0);
+	// The range row is reserved in both checks, because it is what a scrolled list owes a reader and
+	// the ladder sheds it only when the body would starve without it.
+	const reserve = screen.range === undefined ? 0 : 1;
 	let detail = screen.detail ?? [];
 	let summaryBlank = true;
-	if (measured - price(detail, summaryBlank) < MIN_BODY_ROWS) {
+	if (measured - price(detail, summaryBlank) - reserve < MIN_BODY_ROWS) {
 		detail = [];
-		if (measured - price(detail, summaryBlank) < MIN_BODY_ROWS) summaryBlank = false;
+		if (measured - price(detail, summaryBlank) - reserve < MIN_BODY_ROWS) summaryBlank = false;
 	}
 	const cost = price(detail, summaryBlank);
 

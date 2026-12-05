@@ -48,7 +48,7 @@ async function openStore(door: StoreDoor): Promise<void> {
 	// carried the sweep would pay for a surface this session may never open.
 	const { removePlan, sweepAnswer, viewPlan } = await import("./store-actions.ts");
 	// The slot, resolved where the screen is mounted: the registration graph pays for nothing.
-	const { dockSlot } = await import("../../lib/surface/tui/frame.ts");
+	const { dockSlot } = await import("../../lib/surface/tui/dock.ts");
 	await withRailsSuppressed(pi, () =>
 		ctx.ui.custom<void>((tui, theme, _keybindings, done) => {
 			const component: PlanIndexComponent = new Screen({

@@ -22,7 +22,7 @@ export function registerCommands(pi: ExtensionAPI, runtime: TodoRuntime): void {
 			let unsubscribe: (() => void) | undefined;
 			try {
 				// The slot, resolved where the screen is mounted: the registration graph pays for nothing.
-				const { dockSlot } = await import("../../lib/surface/tui/frame.ts");
+				const { dockSlot } = await import("../../lib/surface/tui/dock.ts");
 				await withRailsSuppressed(pi, () =>
 					ctx.ui.custom<void>((tui, theme, _keybindings, done) => {
 						// Follow the list while the screen is open; the screen is disposed

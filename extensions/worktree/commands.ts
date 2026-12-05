@@ -26,7 +26,7 @@ import {
 	worktreeSnapshot,
 } from "./lifecycle.ts";
 import type { WorktreeAction } from "./screen.ts";
-import { dockSlot } from "../../lib/surface/tui/frame.ts";
+import { dockSlot } from "../../lib/surface/tui/dock.ts";
 
 interface Completion {
 	value: string;

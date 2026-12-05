@@ -104,4 +104,57 @@ describe("renderer conventions", () => {
 		expect(offenders).toEqual([]);
 		expect([...stillRolling].sort()).toEqual([...HAND_ROLLED_FRAME].sort());
 	});
+
+	test("a screen is handed its slot, so no screen reads the terminal's height", () => {
+		// Pi mounts a docked screen in the editor slot and draws the pack's chrome under it, so the rows
+		// a screen may fill are `terminal − that chrome`. A screen that reads `terminal.rows` prices
+		// itself at the whole terminal and loses its own bottom; only the mount asks, and only through
+		// `dockSlot` (#1386). The question screen still reads it, and is named rather than silently
+		// allowed: it draws its own overlay and is not mounted in the dock.
+		const ALLOWED = [
+			// An overlay, not a docked screen: it draws over the transcript and owns its own height.
+			"extensions/question/view/question-screen.ts",
+			// The startup banner, drawn above the transcript: no dock, no slot.
+			"extensions/bytefly/header/component.ts",
+			// The plan review is a full-screen overlay (`FULL_SCREEN_OVERLAY`): it owns the terminal.
+			"extensions/plan/review.ts",
+			// The module that owns the arithmetic, and says so in prose.
+			"lib/surface/tui/frame.ts",
+			"lib/surface/tui/dock.ts",
+		];
+		const offenders: string[] = [];
+		for (const dir of SCANNED_DIRS) {
+			for (const file of sourceFiles(dir)) {
+				if (!file.endsWith(".ts") || file.endsWith(".test.ts")) continue;
+				const relative = file.slice(repo.length + 1);
+				if (relative.startsWith("lib/kernel/") || ALLOWED.includes(relative)) continue;
+				textOf(file)
+					.split("\n")
+					.forEach((line, index) => {
+						if (!/terminal\??\.rows/.test(line)) return;
+						if (/dockSlot\(/.test(line)) return;
+						offenders.push(`${relative}:${index + 1}: reads the terminal's height; ask the mount for the slot`);
+					});
+			}
+		}
+		expect(offenders).toEqual([]);
+	});
+
+	test("the dock registry is one key, owned by the kit", () => {
+		// The entries live on the process because a `lib/` module may hold no state and Pi loads each
+		// extension with its own module cache, so one keyed slot on `globalThis` is the only shared
+		// place. One key means one file reads and writes it — a second name is a second registry.
+		const offenders: string[] = [];
+		for (const dir of SCANNED_DIRS) {
+			for (const file of sourceFiles(dir)) {
+				if (!file.endsWith(".ts")) continue;
+				const relative = file.slice(repo.length + 1);
+				if (relative === "lib/surface/tui/dock.ts") continue;
+				if (textOf(file).includes("pi.pack.dock.chromeBelow")) {
+					offenders.push(`${relative}: touches the dock registry; ask dock.ts for chromeBelow()`);
+				}
+			}
+		}
+		expect(offenders).toEqual([]);
+	});
 });

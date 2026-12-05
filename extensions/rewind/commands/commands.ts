@@ -18,7 +18,7 @@ async function choosePoint(ctx: ExtensionCommandContext, points: RewindPoint[]):
 		// The timeline is the TUI's: the picker below and registration load neither.
 		const { RewindListComponent } = await import("../view/rewind-tui.ts");
 		// The slot, resolved where the screen is mounted: the registration graph pays for nothing.
-		const { dockSlot } = await import("../../../lib/surface/tui/frame.ts");
+		const { dockSlot } = await loadDockSlot();
 		return ctx.ui.custom<RewindPoint | undefined>(
 			(tui, theme, _keybindings, done) =>
 				new RewindListComponent({
@@ -68,6 +68,12 @@ async function openRewind(pi: ExtensionAPI, runtime: RewindRuntime, ctx: Extensi
 	const { rewindTo } = await import("./rewind.ts");
 	await rewindTo(pi, runtime, ctx, root, point);
 }
+
+/**
+ * The dock leaf, deferred once for this entry: both of its screens mount from a command, and the
+ * second (`commands/rewind.ts`) asks this rather than importing the leaf a second time.
+ */
+export const loadDockSlot = () => import("../../../lib/surface/tui/dock.ts");
 
 export function registerCommands(pi: ExtensionAPI, runtime: RewindRuntime): void {
 	pi.registerCommand("rewind", {

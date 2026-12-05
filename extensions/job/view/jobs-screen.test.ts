@@ -192,7 +192,9 @@ describe("JobListComponent", () => {
 			record({ id: "j1", status: "running", lastLine: "compiled 42 modules" }),
 			record({ id: "j0", status: "failed", exitCode: 1, pid: null, startedAt: -5000, finishedAt: -4_000 }),
 		];
-		const { component } = makeComponent(jobs, {});
+		// Twenty rows, because the ladder sheds the footnote on a slot too short to hold it beside three
+		// body rows: at the harness's twelve there is no footnote to read, which is the next case's point.
+		const { component } = makeComponent(jobs, {}, 20);
 		const text = component.render(70).join("\n");
 		// Every lane's count in the order the tabs ring, and the title rule names the one on screen.
 		expect(text).toContain("Needs you 1 · Running 1 · Settled 0 · Others 0");
