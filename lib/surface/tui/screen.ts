@@ -173,8 +173,8 @@ export function placeScreen<Row>(
 	});
 
 	// Two passes: the first asks what the body gets with no range row, and the second pays for one once
-	// the screen says it has something to say about the window it got. `frameRows` cannot do this,
-	// because it would be asked to price a count it cannot check — the defect this walk replaces.
+	// the screen says it has something to say about the window it got. A one-pass price would be asked
+	// to count a row it cannot check — the defect this walk replaces.
 	let body = placeBody(screen.body, w, viewportRows(at.height, { chrome: cost, fallback }));
 	let range = typeof screen.range === "function" ? screen.range(body.from, body.shown) : screen.range;
 	if (range !== undefined && screen.body.rows.length > 0) {
