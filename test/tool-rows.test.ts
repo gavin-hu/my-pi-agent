@@ -195,6 +195,20 @@ describe("collapsed block height", () => {
 		expect(missing, "a withheld body owes the key on the block's last row").toEqual([]);
 	});
 
+	test("the head is fitted by the frame, not by a constant", () => {
+		// A chain's shape row was clipped to a hard-coded sixty columns, so a wide block drew a row
+		// that stopped short of its own width and could never use the columns it was given.
+		const { frame, tools } = blockHarness();
+		const agents = ["reconnaissance-agent", "planning-specialist", "review-coding-agent"];
+		const wrapped = frame("subagent", () => tools.get("subagent"));
+		const args = { chain: agents.map((agent) => ({ agent, task: "go" })) };
+		const head = wrapped.renderCall?.(args, fakeTheme, toolBlockContext({ args }));
+		const lines: string[] = head?.render(BUDGET_WIDTH) ?? [];
+		expect(lines).toHaveLength(2);
+		expect(visibleWidth(lines[1] ?? ""), "the shape row uses the block's width").toBeGreaterThan(60);
+		expect(visibleWidth(lines[1] ?? "")).toBeLessThanOrEqual(BUDGET_WIDTH);
+	});
+
 	test("a collapsed block stays inside its row budget", () => {
 		const { frame, tools } = blockHarness();
 		const over: string[] = [];

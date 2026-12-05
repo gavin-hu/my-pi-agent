@@ -415,7 +415,7 @@ describe("subagent accounting", () => {
 });
 
 describe("formatUsageStats", () => {
-	test("omits zero fields and appends the model", () => {
+	test("omits zero fields and leads with the model", () => {
 		const text = formatUsageStats(
 			{ turns: 2, input: 1200, output: 300, cacheRead: 800, cacheWrite: 0, cost: 0.0042, contextTokens: 2000 },
 			"claude-sonnet-4-5",
