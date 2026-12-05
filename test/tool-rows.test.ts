@@ -21,7 +21,14 @@ import { fixtureState } from "../scripts/tools/fixtures/state.ts";
 import { fakeTheme } from "./helpers/fakes.ts";
 import { ALL_EXTENSIONS_ENV, useEnv } from "./helpers/env.ts";
 import { textOf } from "./helpers/scan.ts";
-import { BUDGET_WIDTH, COLLAPSED_ROWS, blockHarness, toolBlockContext } from "./helpers/tool-block.ts";
+import {
+	BUDGET_WIDTH,
+	COLLAPSED_ROWS,
+	OWNED_BUILTINS,
+	baseRendererFor,
+	blockHarness,
+	toolBlockContext,
+} from "./helpers/tool-block.ts";
 
 /** Every tool here is rendered, so the fake session loads the whole pack. */
 const env = useEnv(ALL_EXTENSIONS_ENV);
@@ -63,10 +70,16 @@ const SHAPES: Record<string, string> = {
 	"worktree-list": "current, clean",
 };
 
-/** The package fixtures the budget covers: collapsed, with a result to draw. */
+/**
+ * The fixtures the budget covers: a package fixture, or the one built-in whose body
+ * this package draws — collapsed, and with a result to draw.
+ */
 function collapsedFixtures(): ToolFixture[] {
 	return FIXTURES.filter(
-		(fixture) => fixture.group === "package" && fixture.result !== undefined && fixture.options?.expanded !== true,
+		(fixture) =>
+			(fixture.group === "package" || OWNED_BUILTINS.has(fixture.name)) &&
+			fixture.result !== undefined &&
+			fixture.options?.expanded !== true,
 	);
 }
 
@@ -82,7 +95,7 @@ function collapsedBlock(
 	expanded = false,
 ): string[] {
 	const name = fixture.tool ?? fixture.name;
-	const wrapped = frame(name, () => tools.get(name));
+	const wrapped = frame(name, () => baseRendererFor(name, tools));
 	const isPartial = fixture.options?.isPartial ?? false;
 	const args = fixture.args ?? {};
 	const call = wrapped.renderCall?.(args, fakeTheme, toolBlockContext({ args, isPartial }));
