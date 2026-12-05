@@ -22,6 +22,7 @@ import type { Theme } from "@earendil-works/pi-coding-agent";
 import { Key, matchesKey, type Component, type TuiMouseEvent, type TuiMouseEventResult } from "@earendil-works/pi-tui";
 import { screenHint, type ScreenHint, type ViewportRowsSource } from "./frame.ts";
 import { placeScreen, type Screen } from "./screen.ts";
+import type { TabPlace } from "./strip.ts";
 import { messageOf } from "../../kernel/core/errors.ts";
 import { plainDoor } from "../../kernel/core/text.ts";
 import { ComposeState } from "./compose.ts";
@@ -102,8 +103,20 @@ export abstract class DockListScreen<T> implements Component {
 	protected abstract rowLine(row: T, width: number, selected: boolean): string | readonly string[];
 	/** The focus block under the list: one entry per line, unpainted. */
 	protected abstract detailBlock(row: T): string[];
-	/** The summary cells, painted by the subclass and joined by the base. */
-	protected abstract summaryCells(rows: readonly T[]): string[];
+	/**
+	 * The places this screen offers, and the one on screen — the strip, and the only way to draw one.
+	 *
+	 * Absent is the honest answer for a screen with one scope: its `summaryCells` is then the summary
+	 * row, because a summary derived from rows and a strip of places are the same row with different
+	 * content, and only a screen that has places has a key to switch them.
+	 */
+	protected strip(): { places: readonly TabPlace<string>[]; active: string } | undefined {
+		return undefined;
+	}
+	/** The summary cells, for a screen with no places: derived from its rows and joined by the base. */
+	protected summaryCells(_rows: readonly T[]): readonly string[] {
+		return [];
+	}
 	/** Footer hints while listing. */
 	/** Footer hints while listing, with the row under the cursor when there is one: a hint that acts
 	 * on the focused row must not be offered without one, nor for a row the verb would refuse. */
@@ -448,10 +461,12 @@ export abstract class DockListScreen<T> implements Component {
 		this.cursor.ensureVisible(index);
 		const focused = this.focusedRow;
 		const block = focused ? this.detailBlock(focused) : [];
+		const strip = this.strip();
 		const screen: Screen<T> = {
 			title: this.headerLabel(),
 			attention: this.attention(),
-			summary: this.summaryCells(rows),
+			// One row, one author: a screen with places hands them, and one without hands its cells.
+			...(strip === undefined ? { summary: this.summaryCells(rows) } : { strip }),
 			body: {
 				rows,
 				line: (row, width, selected) => this.rowLine(row, width, selected),

@@ -23,7 +23,6 @@
 import type { Theme } from "@earendil-works/pi-coding-agent";
 import { sanitizeUntrustedLine } from "../../../lib/kernel/core/text.ts";
 import { type ScreenHint, type ViewportRowsSource } from "../../../lib/surface/tui/frame.ts";
-import { tabCells } from "../../../lib/surface/tui/strip.ts";
 import { DockListScreen, type DetailContents } from "../../../lib/surface/tui/dock-screen.ts";
 import { GLYPHS, SEPARATORS } from "../../../lib/surface/tui/glyphs.ts";
 import { paintCell } from "../../../lib/surface/tui/rows.ts";
@@ -33,7 +32,7 @@ import type { JobRecord } from "../types.ts";
 import { verbHints } from "../../../lib/surface/tui/verbs.ts";
 import { JOB_VERBS, type JobContext } from "./verbs.ts";
 import { JOB_PLACES, firstLane, type JobLane, lanePlaces, laneRows } from "./lanes.ts";
-import { placeEmpty, placeLabel, stepPlace, TAB_HINT } from "../../../lib/surface/tui/strip.ts";
+import { placeEmpty, placeLabel, stepPlace, TAB_HINT, type TabPlace } from "../../../lib/surface/tui/strip.ts";
 
 export interface JobListCallbacks {
 	/** This session's id: a record with another id belongs to a peer session. */
@@ -88,17 +87,6 @@ export class JobListComponent extends DockListScreen<JobRecord> {
 		this.refreshDetail(id);
 	}
 
-	/**
-	 * The strip: one place per lane, whatever its count.
-	 *
-	 * It is drawn even on an empty store — four zeroes are the map of what `Tab` reaches, where a
-	 * missing strip advertised a key that still worked. The lane is also what the rule above it names,
-	 * so an empty board still says which lane it is showing.
-	 */
-	private strip(): string[] {
-		return tabCells(this.theme, lanePlaces(this.jobs(), this.callbacks.sessionId()), this.activeLane);
-	}
-
 	/** What the verb may reach: this session, and the door the row's ending goes through. */
 	private verbContext(): JobContext {
 		return {
@@ -131,9 +119,15 @@ export class JobListComponent extends DockListScreen<JobRecord> {
 		return formatJobBlock(job);
 	}
 
-	/** The strip is the summary: a lane a reader is not on still answers with its count. */
-	protected summaryCells(): string[] {
-		return this.strip();
+	/**
+	 * The strip: one place per lane, whatever its count.
+	 *
+	 * It is drawn even on an empty store — four zeroes are the map of what `Tab` reaches, where a
+	 * missing strip advertised a key that still worked. The lane is also what the rule above it names,
+	 * so an empty board still says which lane it is showing.
+	 */
+	protected strip(): { places: readonly TabPlace<string>[]; active: string } {
+		return { places: lanePlaces(this.jobs(), this.callbacks.sessionId()), active: this.activeLane };
 	}
 
 	/** The rule names the lane, so the tab row reads as a position rather than four labels. */

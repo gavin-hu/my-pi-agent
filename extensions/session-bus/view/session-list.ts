@@ -22,7 +22,7 @@ import { messageOf } from "../../../lib/kernel/core/errors.ts";
 import { sanitizeLine } from "../../../lib/kernel/core/text.ts";
 import { ageText, messageMeta, messagePaths } from "../format.ts";
 import { type ScreenHint, type ViewportRowsSource } from "../../../lib/surface/tui/frame.ts";
-import { placeLabel, stepPlace, TAB_HINT, tabCells } from "../../../lib/surface/tui/strip.ts";
+import { placeLabel, stepPlace, TAB_HINT, type TabPlace } from "../../../lib/surface/tui/strip.ts";
 import { type DetailContents, DockListScreen } from "../../../lib/surface/tui/dock-screen.ts";
 import { isShiftTab } from "../../../lib/surface/tui/cursor.ts";
 import { GLYPHS, SEPARATORS } from "../../../lib/surface/tui/glyphs.ts";
@@ -229,8 +229,9 @@ export class SessionListComponent extends DockListScreen<BoardRow> {
 		}
 	}
 
-	protected summaryCells(): string[] {
-		return tabCells(this.theme, scopePlaces(this.board), this.activeScope);
+	/** The strip: three scopes, one row, and the scope on screen wearing the accent. */
+	protected strip(): { places: readonly TabPlace<string>[]; active: string } {
+		return { places: scopePlaces(this.board), active: this.activeScope };
 	}
 
 	protected listHints(rows: readonly BoardRow[], focused?: BoardRow): ScreenHint[] {
