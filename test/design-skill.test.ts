@@ -1,21 +1,22 @@
 /**
  * Structure guards for the `design` skill.
  *
- * The page is a process and the three references are what it reads while running: the kinds and
- * their forces, the options and the pick, and the document template. Four kinds of drift are
- * mechanical and therefore gated:
+ * The page is a pass and the three references are what it reads while running: the media a part is drawn
+ * in, the option schema and the pick, and the document template with one worked example. Five kinds of
+ * drift are mechanical and therefore gated:
  *
- * - a page growing past its measured ceiling, which is how a process page starts carrying facts
- *   its references already own;
+ * - a file growing past its measured ceiling, which is how a pass page starts carrying facts its
+ *   references already own;
  * - a reference nobody links, which is a fact no design pass reads;
- * - the process losing its order, which is what makes "pick first, then draw" possible to get
- *   wrong quietly — a document drawn before an option is chosen cannot be argued with;
- * - the skill naming this repository's own paths and commands, which would make it a document
- *   about one project rather than a packaged workflow.
+ * - the pass losing its order, which is what makes "pick first, then draw" possible to get wrong quietly;
+ * - the document losing a cell the pass demands — the strip, the authority, the five obligations, `Unmet`,
+ *   the dispositions — which is how the skeleton and the gate drifted apart before;
+ * - the skill naming this repository's own paths and commands, which would make it a document about one
+ *   project rather than a packaged workflow.
  *
- * The caps are measured here, not quoted: a skill is prompt text, and a ceiling that only ever
- * rises is a document nobody edited. The description is the one line paid on every request, so it
- * is held to the budget `test/next-skill.test.ts` set for the same reason.
+ * The caps are measured here, not quoted: a skill is prompt text, and a ceiling that only ever rises is a
+ * document nobody edited. The description is the one line paid on every request, so it is held to the
+ * budget `test/next-skill.test.ts` set for the same reason.
  */
 
 import { describe, expect, test } from "bun:test";
@@ -28,6 +29,8 @@ const skillDir = posixPath(join(import.meta.dir, "..", "skills", "design"));
 
 const skill = skillTextIn(skillDir, "SKILL.md");
 const document = skillTextIn(skillDir, "references/doc.md");
+const shape = skillTextIn(skillDir, "references/shape.md");
+const example = skillTextIn(skillDir, "references/example.md");
 
 /** A measured ceiling, which may only fall. */
 interface Cap {
@@ -37,43 +40,71 @@ interface Cap {
 }
 
 const CAPS: readonly Cap[] = [
-	{ path: "SKILL.md", lines: 120, why: "the process only; the kinds, the options and the template live below it" },
-	{ path: "references/kinds.md", lines: 60, why: "six kinds and seven force classes, read once" },
-	{ path: "references/options.md", lines: 60, why: "the axes and the bar, read once" },
-	{ path: "references/doc.md", lines: 100, why: "one template with one worked example, read while writing" },
+	{ path: "SKILL.md", lines: 102, why: "the pass only; the media, the options and the document live below it" },
+	{ path: "references/shape.md", lines: 71, why: "one decision tree, seven media and their checks, read once" },
+	{ path: "references/options.md", lines: 52, why: "one schema, one bar, one pick, read once" },
+	{ path: "references/doc.md", lines: 110, why: "the criteria and one template, read while writing" },
+	{ path: "references/example.md", lines: 104, why: "the worked example, opened on demand and not with the template" },
 ];
+
+/**
+ * What a session pays to draft a document: the pass and the three references it needs, without the example.
+ * The trunk's four measured files summed to 340, so this may only fall — a file that grows owes its lines to
+ * one that shrank, or it is not paid for.
+ */
+const DRAFTING_BUDGET = 340;
+
+/** The files a drafting session reads, which are every capped file but the example. */
+const DRAFTING_FILES = ["SKILL.md", "references/shape.md", "references/options.md", "references/doc.md"];
 
 /** The frontmatter line a model pays on every request, whatever task it is on. */
 const DESCRIPTION_LIMIT = 400;
 
 /**
- * Spellings that only this repository has. The skill has to run where they do not exist, so a
- * path, a command or a config file here is a fact about one project. Skill names are not on the
- * list: a packaged skill names its neighbours, and that is how a reader finds them.
+ * Spellings that only this repository has. The skill has to run where they do not exist, so a path, a
+ * command or a config file here is a fact about one project. Skill names are not on the list: a packaged
+ * skill names its neighbours, and that is how a reader finds them.
  *
- * Every entry is unambiguous — no word a generic design document uses in its own right — because a
- * gate that fails honest prose gets deleted rather than obeyed.
+ * Every entry is unambiguous — no word a generic design document uses in its own right — because a gate
+ * that fails honest prose gets deleted rather than obeyed.
  */
 const THIS_REPOSITORY = ["bun run check", "extensions/", "lib/", "AGENTS.md", ".pi/", "bytefly"];
 
-/** The process, in the order a design pass does it: the pick cannot come after the drawing. */
+/** The pass, in the order a design runs it: the pick cannot come after the drawing. */
 const STEPS = [
-	"## 1. State the question",
-	"## 2. Classify the subject",
-	"## 3. Read the vocabulary, then the tree",
-	"## 4. List the forces",
-	"## 5. Sketch two to four options",
-	"## 6. Pick one, and what would overturn it",
-	"## 7. Draw the two halves",
-	"## 8. Red team once",
-	"## 9. Return the document",
+	"## 1. State the claim",
+	"## 2. Read the evidence",
+	"## 3. List what must remain true",
+	"## 4. Sketch two to four placements",
+	"## 5. Pick one",
+	"## 6. Break it into parts",
+	"## 7. Draw what prose would blur",
+	"## 8. Prove it",
+	"## 9. Red team once",
+	"## 10. Return the document",
 ];
 
 /** The document's sections, in the order a reader judges the choice. */
-const SECTIONS = ["## Problem", "## Decision", "## Structure", "## Visual", "## Not doing"];
+const SECTIONS = ["## Problem", "## Decision", "## Shape", "## Proof", "## Not doing"];
 
-/** The kinds a design is classified by: both the process and the lookup name all six. */
-const KINDS = ["structural", "visual", "interaction", "interface", "data", "content"];
+/** Every fact the pass demands has a cell, and these are the cells. */
+const CELLS = [
+	"| The pick | What it costs | What would overturn it |",
+	"Must remain true",
+	"Authority",
+	"mandated",
+	"chosen",
+	"assumed",
+	"Unmet",
+	"| Finding | Disposition | Why |",
+	"Owner · lifetime",
+	"Fails how",
+	"Repaired how",
+	"Proved by",
+];
+
+/** The media a part may be drawn in: the pass has no list of kinds to classify by. */
+const MEDIA = ["component graph", "sequence", "frame", "action table", "protocol delta", "record", "page outline"];
 
 /** The skills this one hands to, and the tool that gates the result where a project has it. */
 const NEIGHBOURS = ["`next`", "`board-triage`", "`refactor`", "`plan`"];
@@ -90,6 +121,13 @@ describe("the design skill's ceilings", () => {
 		const description = descriptionOf(skill);
 		expect(description.length).toBeGreaterThan(0);
 		expect(description.length, "the description is always-on prompt text").toBeLessThanOrEqual(DESCRIPTION_LIMIT);
+	});
+
+	test("a session drafting a document stays inside the trunk's budget", () => {
+		const total = CAPS.filter((cap) => DRAFTING_FILES.includes(cap.path)).reduce((sum, cap) => sum + cap.lines, 0);
+		expect(total, "a file that grows owes its lines to one that shrank, or it is not paid for").toBeLessThanOrEqual(
+			DRAFTING_BUDGET,
+		);
 	});
 });
 
@@ -111,17 +149,18 @@ describe("the design skill's references", () => {
 	});
 });
 
-describe("the design skill's process", () => {
-	test("runs the nine steps in order", () => {
+describe("the design skill's pass", () => {
+	test("runs the ten steps in order", () => {
 		const at = positions(skill, STEPS);
 		expect(at, "a step is missing").not.toContain(-1);
-		expect(at, "the process is about to be reordered").toEqual([...at].sort((left, right) => left - right));
+		expect(at, "the pass is about to be reordered").toEqual([...at].sort((left, right) => left - right));
 	});
 
-	test("names the kinds it classifies by", () => {
-		const kinds = skillTextIn(skillDir, "references/kinds.md");
-		const missing = KINDS.filter((kind) => !skill.includes(kind) || !kinds.includes(kind));
-		expect(missing, "a kind the process cannot name is one it cannot ask about").toEqual([]);
+	test("classifies no subject, because a design has parts and not kinds", () => {
+		expect(skill.toLowerCase(), "a classifying step is the taxonomy coming back").not.toContain("classify the");
+		expect(document, "the document declaring kinds would decide the drawing before the design exists").not.toContain(
+			"Kinds:",
+		);
 	});
 
 	test("hands to its neighbours, so no two skills claim the same job", () => {
@@ -135,18 +174,46 @@ describe("the design skill's process", () => {
 });
 
 describe("the design document", () => {
-	test("has five sections, in the order a reader judges the choice", () => {
+	test("has its five sections, in the order a reader judges the choice", () => {
 		const at = positions(document, SECTIONS);
 		expect(at, "a section is missing").not.toContain(-1);
 		expect(at, "the document is about to be reordered").toEqual([...at].sort((left, right) => left - right));
 	});
 
-	test("draws both halves, and the process says to", () => {
-		for (const half of ["`Structure`", "`Visual`"]) {
-			expect(skill, `${half} is not named in the process`).toContain(half);
-		}
-		expect(document, "the template's structural half lost its edge list").toContain("─▶");
-		expect(document, "the template's visual half lost its states").toContain("**States:**");
+	test("carries every cell the pass demands, so the gate and the skeleton cannot drift apart", () => {
+		const missing = CELLS.filter((cell) => !document.includes(cell));
+		expect(missing, "a fact the pass asks for with nowhere to land is the defect this skill was rebuilt for").toEqual(
+			[],
+		);
+	});
+
+	test("ships a worked example, beside the template rather than inside it", () => {
+		expect(example, "the example is what teaches the skeleton").toContain("take a card payment once per order");
+		expect(example, "an example that reads as a prescription becomes the template").toContain(
+			"the layers below are the example's",
+		);
+		expect(document, "the template is what a drafting session pays for; the example is opened on demand").not.toContain(
+			"take a card payment once per order",
+		);
+	});
+
+	test("draws a graph and a walk, in the media's own characters", () => {
+		expect(example, "the component graph lost its edges").toContain("─▶");
+		expect(example, "the sequence lost its label").toContain("`sequence`");
+	});
+});
+
+describe("the media a part is drawn in", () => {
+	test("names all seven, so the pass can ask for any of them", () => {
+		const missing = MEDIA.filter((medium) => !shape.includes(medium));
+		expect(missing, "a medium the reference cannot name is one no part is drawn in").toEqual([]);
+	});
+
+	test("asks the one question that replaces a classification", () => {
+		expect(shape).toContain("would a competent builder misbuild this part");
+		expect(shape, "the repair obligation is owed only where money or an outside party is involved").toContain(
+			"minor units",
+		);
 	});
 });
 
