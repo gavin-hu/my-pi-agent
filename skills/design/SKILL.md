@@ -12,7 +12,7 @@ saving it is the person's own act.
 
 Who does what: `next` and `board-triage` choose what work comes next, this skill decides the design of the
 work chosen, `plan` sequences the result and approves it, `refactor` moves structure while behaviour stands
-still, and a bug with a known fix is a fix. The project's own instructions win over anything here.
+still, and a bug with a known fix is a fix.
 
 ## 1. State the claim
 
@@ -23,7 +23,7 @@ already one option; recover the problem behind it first. If the sentence cannot 
 ## 2. Read the evidence, and say what you could not
 
 The project's own rules are constraints, not background: its tests, its size and layering bars, its design
-system, its schema, its compatibility promises, its audit policy. Then the nearest existing shape at
+system, its schema, its compatibility promises, its audit policy; then the nearest existing shape at
 `path:line`, and any parked card or earlier attempt whose stated reason is evidence. Every fact names a
 *class* of source and the project supplies the instance; the `Evidence` line names what was read, what was
 not, and the revision.
@@ -32,8 +32,8 @@ not, and the revision.
 
 `C1..Cn`, each with an **authority**: `mandated` from outside the repository — a regulation, a contract, an
 audit policy; `chosen` when the project enforces it, so name the file or test that says so; `assumed` when
-nobody sourced it, and say why. A mandated constraint is never spent by an option, two that disagree are named
-with who decides, and a rule the project does not state is absent rather than imported.
+nobody sourced it, and say why. A mandated constraint is never spent by an option, two that disagree name who
+decides, and a rule the project does not state is absent rather than imported.
 
 ## 4. Sketch two to four placements
 
@@ -45,7 +45,7 @@ and when — never a different amount of effort. One row of `Decision` each, six
 
 The decisive constraint by id and authority, the option it beat, and the evidence for the margin. Then the
 disconfirming fact and the cheapest test that would show it — that test is `Proof`'s first row and the work's
-first step. Anything the pick does not satisfy goes in `Unmet` with a name who accepted it.
+first step. Anything unsatisfied goes in `Unmet` with a name who accepted it.
 
 ## 6. Break it into parts
 
@@ -63,13 +63,13 @@ a sketch to satisfy a name, and never a section per kind of thing.
 
 `Proof`: the falsifier first, then one row per part, each naming where the proof lives — the suite, the
 capture, the run. A proof with no home is a promise.
+
 ## 9. Red team once
 
 Hand the document and its constraints to the project's reviewer if it has one, else read it cold after a
 break, with nothing else attached. Ask the checks of every medium drawn; for anything a person reads ask the
 narrow width, the empty state and the light theme first, because the wide default hides them. Fold each
-finding, or record its disposition and why it was overruled. Skip it only when one option survived and nothing
-is stored — and say so.
+finding, or record its disposition and why. Skip it only when one option survived and nothing is stored.
 
 ## 10. Return the document
 
@@ -83,10 +83,10 @@ its words. Say the document is unsaved and name the project's own way to keep it
 - Every constraint carries an authority and a source; `assumed` is the only word for one nobody sourced.
 - Every option row carries all six cells, and the smallest reversible move is one of them.
 - Every constraint is answered by the pick and proved, or named in `Unmet` with who accepted it.
-- Every part answers its five obligations — `—` is an answer — and every medium drawn has its checks met.
-- Each sketch is fenced `text` and labelled with its medium.
-- Every red-team finding has a disposition, or the absence of the pass is stated, and the `Evidence` line is
-  dated and names what was not read.
+- Every part answers its five obligations — `—` is an answer — every medium drawn has its checks met, and every
+  sketch is fenced `text` and labelled with its medium.
+- Every red-team finding has a disposition, or the absence of the pass is stated; the `Evidence` line is dated
+  and names what was not read.
 - Nothing was written: no file, no plan, no store.
 
 ## Stop conditions
