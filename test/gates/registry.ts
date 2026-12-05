@@ -12,6 +12,7 @@
 
 import type { Law } from "./law.ts";
 import { browserBudget } from "./rules/browser-budget.ts";
+import { changelogNotes } from "./rules/changelog-notes.ts";
 import { configDocs } from "./rules/config-docs.ts";
 import { conventions } from "./rules/conventions.ts";
 import { docCounts } from "./rules/doc-counts.ts";
@@ -35,6 +36,7 @@ import { tuiToolBudget } from "./rules/tui-tool-budget.ts";
 /** Every law, sorted by id. */
 export const LAWS: readonly Law[] = [
 	browserBudget,
+	changelogNotes,
 	configDocs,
 	conventions,
 	docCounts,

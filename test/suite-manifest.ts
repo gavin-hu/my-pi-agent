@@ -680,6 +680,7 @@ export const LIB_SUITES: readonly string[] = [
 ];
 
 export const SCRIPT_SUITES: readonly string[] = [
+	"changelog",
 	"board-fixture",
 	"cards",
 	"check",
@@ -710,7 +711,6 @@ export const ROOT_SUITES: readonly string[] = [
 	"browser-handle",
 	"card-landed-close",
 	"changelog-growth",
-	"changelog-notes",
 	"command-doors",
 	"deferrals",
 	"dependencies",

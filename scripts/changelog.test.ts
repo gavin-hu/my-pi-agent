@@ -1,19 +1,14 @@
 /**
- * The release's changelog, as a contract: what a landing means, what a window keeps, and what the
- * file may never carry.
+ * The changelog script's own cases: what a landing means, what a window keeps, and what the file may
+ * never carry.
  *
  * The landing writes no bullet, so the release derives one per card the range landed — and the two
- * facts it derives them from are the board's own: `card.landing.sha` is the merge's second parent
- * (the landing merges exactly the commit the spot-check signed), and a subject's trailing `(#<id>)`
- * is the declaration grammar `landing.ts` reads for a landing no merge carries.
- *
- * The file half is asserted on this checkout's own `CHANGELOG.md`: a public list that named a card
- * would render a link to a record nobody outside this machine can open.
+ * facts it derives them from are the board's own: `card.landing.sha` is the merge's second parent (the
+ * landing merges exactly the commit the spot-check signed), and a subject's trailing `(#<id>)` is the
+ * grammar `landing.ts` reads for a landing no merge carries.
  */
 
 import { describe, expect, test } from "bun:test";
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
 import {
 	addLandings,
 	bulletFor,
@@ -23,9 +18,7 @@ import {
 	type MergedCommit,
 	type NotesCard,
 	windowBullets,
-} from "../scripts/changelog.ts";
-
-const repo = join(import.meta.dir, "..");
+} from "./changelog.ts";
 
 /** A landed card: the words a bullet is made of, and the sha its landing stored. */
 function card(id: string, title: string, sha: string, type?: NotesCard["type"]): NotesCard {
@@ -157,19 +150,5 @@ describe("firstParentCommits", () => {
 		]);
 		expect(firstParentCommits("tag", () => "")).toEqual([]);
 		expect(firstParentCommits("tag", () => undefined)).toBeUndefined();
-	});
-});
-
-describe("this repository's changelog", () => {
-	const text = readFileSync(join(repo, "CHANGELOG.md"), "utf-8");
-
-	test("names no card anywhere, so no renderer invents a link to a local record", () => {
-		expect(text.match(/\(#\d+\)/g) ?? []).toEqual([]);
-	});
-
-	test("still reads as release windows, each with at least one bullet", () => {
-		const windows = text.split(/^## \[/m).slice(1);
-		expect(windows.length).toBeGreaterThan(1);
-		for (const window of windows) expect(window.split("\n").some((line) => line.startsWith("- "))).toBe(true);
 	});
 });

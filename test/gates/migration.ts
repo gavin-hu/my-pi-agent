@@ -26,7 +26,6 @@ export const NOT_YET_LAWS: readonly Pending[] = [
 	{ id: "boundaries", why: "resolves the import graph and writes a temp module to prove the refusal" },
 	{ id: "browser-handle", why: "launches a real Chrome and reads its exit" },
 	{ id: "changelog-growth", why: "asks git for the changelog at a revision; only its text half can be a law" },
-	{ id: "changelog-notes", why: "builds cards by hand and folds their headings" },
 	{ id: "command-doors", why: "scans registered doors through the runtime" },
 	{ id: "deferrals", why: "reads the tree and proves a deferral on a temp module" },
 	{ id: "dependencies", why: "resolves the import graph per entry, through TypeScript" },
