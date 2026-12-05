@@ -37,7 +37,7 @@ import { QUESTION_TOOL } from "../../lib/kernel/host/tool-names.ts";
 import { clip } from "../../lib/surface/tui/fit.ts";
 import { STATUS_KEYS } from "../../lib/surface/tui/glyphs.ts";
 import { planModeNotice, registerCommands } from "./commands.ts";
-import { contractBullets } from "./doc/contract.ts";
+import { contractBullets, declaredFiles, filesDeviation } from "./doc/contract.ts";
 import { unprovenClaims } from "./doc/projections.ts";
 import { registerPlansCommand } from "./plans-command.ts";
 import { createPlanPolicy, planMode as planRecord } from "./policy.ts";
@@ -138,11 +138,41 @@ interface LandedClose {
  * approval existed — and stamping one closed would change what `/plans` says about a plan nobody
  * signed.
  */
+/**
+ * The deviation a landing's own file list earns against the plan's declared one.
+ *
+ * The declared paths come from the file the person signed; the landed ones from the merge's own
+ * diff, read through the host's exec because a landing is the only moment both exist. Every path
+ * in between is silent: no `pi`, no merge this build can read, or a git that answers nothing is not
+ * evidence that the plan was wrong — and a fabricated deviation is worse than a missing one.
+ */
+async function filesDeviationAt(
+	pi: ExtensionAPI | undefined,
+	cwd: string,
+	content: string,
+	sha: string,
+): Promise<{ section: string; did: string; because: string } | undefined> {
+	const declared = declaredFiles(content);
+	if (pi === undefined || declared.length === 0) return undefined;
+	try {
+		const { createExecRunner, runGitOrThrow } = await import("../../lib/shared/git/runner.ts");
+		const runGit = createExecRunner(pi);
+		const out = await runGitOrThrow(runGit, ["show", "--name-only", "--format=", sha], { cwd });
+		const landed = out
+			.split("\n")
+			.map((line) => line.trim())
+			.filter((line) => line !== "");
+		return filesDeviation(declared, landed, sha);
+	} catch {
+		return undefined;
+	}
+}
+
 async function closeFromLanding(
 	runtime: ReturnType<typeof createPlanRuntime>,
 	ctx: ExtensionContext,
 	landed: CardLandedEvent & { plan: string },
-	options: { caughtUp?: boolean } = {},
+	options: { caughtUp?: boolean; pi?: ExtensionAPI } = {},
 ): Promise<LandedClose | undefined> {
 	const file = await runtime.plans.read(ctx.cwd, landed.plan);
 	if (!file) {
@@ -159,13 +189,22 @@ async function closeFromLanding(
 	const { state } = stateOf(file.content);
 	if (state === "closed" || (options.caughtUp === true && state !== "approved")) return undefined;
 	const unproven = unprovenClaims(file.content);
+	// What the plan declared it would touch, against what the merge's own diff touched: the one
+	// comparison that makes "what will be different" checkable after the fact. Silent when git
+	// answers nothing — a merge this build cannot read is not evidence of a deviation.
+	const deviation = await filesDeviationAt(options.pi, ctx.cwd, file.content, landed.sha);
 	try {
-		await runtime.plans.close(ctx.cwd, landed.plan, {
-			at: new Date(landed.at).toISOString(),
-			merge: landed.sha,
-			...(landed.by === undefined ? {} : { by: landed.by }),
-			unproven,
-		});
+		await runtime.plans.close(
+			ctx.cwd,
+			landed.plan,
+			{
+				at: new Date(landed.at).toISOString(),
+				merge: landed.sha,
+				...(landed.by === undefined ? {} : { by: landed.by }),
+				unproven,
+			},
+			deviation,
+		);
 	} catch (error) {
 		const message = error instanceof Error ? error.message : String(error);
 		ctx.ui.notify(`plan: could not close ${file.relativePath} from card #${landed.card}: ${message}`, "warning");
@@ -197,7 +236,11 @@ async function closeFromLanding(
  * sweep's held set makes one of them), and one plan read per landing whose plan the store still
  * holds. A plan already closed, unsigned, or one this build cannot read, is skipped silently.
  */
-async function catchUpCloses(runtime: ReturnType<typeof createPlanRuntime>, ctx: ExtensionContext): Promise<void> {
+async function catchUpCloses(
+	runtime: ReturnType<typeof createPlanRuntime>,
+	ctx: ExtensionContext,
+	pi?: ExtensionAPI,
+): Promise<void> {
 	const storeDir = await runtime.plans.dirFor(ctx.cwd);
 	// The board read is the sweep module's, which already holds this entry's one `import()` of it: a
 	// second site in another module of this entry is the pair #1193 is about.
@@ -214,7 +257,7 @@ async function catchUpCloses(runtime: ReturnType<typeof createPlanRuntime>, ctx:
 				plan: plan.name,
 				...(plan.by === undefined ? {} : { by: plan.by }),
 			},
-			{ caughtUp: true },
+			{ caughtUp: true, ...(pi === undefined ? {} : { pi }) },
 		);
 		if (stamped !== undefined) closed.push(stamped);
 	}
@@ -335,7 +378,7 @@ export default function planMode(pi: ExtensionAPI, deps: PlanDeps = {}): void {
 				// The close is the plan's, the sentence is this caller's: one landing names one plan, while
 				// the catch-up at a start reports a whole backlog in a line.
 				const named = { ...landed, plan: landed.plan };
-				void closeFromLanding(runtime, ctx, named)
+				void closeFromLanding(runtime, ctx, named, { pi })
 					.then((closed) => {
 						if (closed === undefined) return;
 						ctx.ui.notify(
@@ -387,7 +430,7 @@ export default function planMode(pi: ExtensionAPI, deps: PlanDeps = {}): void {
 		// A landing closes a plan through an event, and only a build that has the seam hears one: a pane
 		// older than the seam left its plan open for good. This pass repairs that from the board's own
 		// record, backgrounded and silent like the sweep beside it — a start is not where either fails.
-		void catchUpCloses(runtime, ctx).catch(() => undefined);
+		void catchUpCloses(runtime, ctx, pi).catch(() => undefined);
 	});
 	pi.on("session_tree", (_event, ctx) => runtime.restore(ctx));
 	pi.on("session_shutdown", (_event, ctx) => {

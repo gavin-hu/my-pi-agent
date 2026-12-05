@@ -18,7 +18,8 @@
 import { LEDGER_SCHEMA, renderLedger, type LedgerClose } from "./ledger.ts";
 import { readPlanFile } from "./plan-file.ts";
 import { extractChecks, extractPlanSteps } from "./doc/projections.ts";
-import { sectionGaps, sectionRule } from "./doc/contract.ts";
+import { HEADING, normalizeHeadingText } from "./doc/scan.ts";
+import { sectionGaps, sectionProblems, sectionRule } from "./doc/contract.ts";
 import { signatureMap, signaturesAgree } from "./signature.ts";
 
 /**
@@ -48,6 +49,12 @@ export interface ComposeInput {
 	previous?: string;
 	/** The promise fields the caller passed, by name, so the refusal can name the section. */
 	given: readonly string[];
+	/**
+	 * The plan's name, when the caller has one. The file's H1 is composed from it, because the
+	 * document that names itself is the one a person can paste into a PR body — and a writer who
+	 * has to remember a heading is a writer whose half the files start mid-thought.
+	 */
+	title?: string;
 }
 
 /** A composed file, or the refusal that stopped it being written. */
@@ -74,14 +81,46 @@ function gapsOf(body: string): string | undefined {
 	if (extractChecks(body).length === 0) {
 		return "`## Verification` holds no claim: each top-level item is a claim, ending `— run: `command`` or `— judged`. Nothing was written.";
 	}
+	// The rules a section's own content earns: a surface that shows nothing, a file line with no
+	// marker, a `## Risks` that states none. They live in the contract because the review reads
+	// the same rows above a hand-edited file.
+	const [problem] = sectionProblems(body);
+	if (problem !== undefined) return `${problem}. Nothing was written.`;
 	return undefined;
+}
+
+/** The heading a body opens with, when its first non-blank line is a level-1 heading. */
+function openingHeading(body: string): string | undefined {
+	const first = body.split("\n").find((line) => line.trim() !== "");
+	if (first === undefined) return undefined;
+	const match = HEADING.exec(first.trim());
+	return match !== null && match[1] === "#" ? normalizeHeadingText(match[2] ?? "") : undefined;
+}
+
+/**
+ * The body with the file's title on it, or the refusal a disagreement earns.
+ *
+ * The H1 *is* the title: a body that already opens with one keeps it — a refinement of a stored
+ * plan must not grow a second — and a `title` that says something else is refused rather than
+ * silently outvoted, because the slug, the review's rule and the document's first line would then
+ * name three different plans.
+ */
+function withTitle(body: string, title: string | undefined): { body: string } | { message: string } {
+	const wanted = title?.trim() ?? "";
+	if (wanted === "") return { body };
+	const carried = openingHeading(body);
+	if (carried === undefined) return { body: `# ${wanted}\n\n${body}` };
+	if (carried.toLowerCase() === normalizeHeadingText(wanted).toLowerCase()) return { body };
+	return {
+		message: `the body opens with \`# ${carried}\` and the title says "${wanted}": the H1 is the title, so pass the one the body already carries`,
+	};
 }
 
 /** The body this write leaves behind, from the three callers' shapes. */
 function bodyOf(input: ComposeInput, previousBody: string | undefined): { body: string } | { message: string } {
 	if (input.content.trim() === "") {
 		if (previousBody === undefined) {
-			return { message: "`write` needs content: the plan's body — `## Outcome` through `## Considered`." };
+			return { message: "`write` needs content: the plan's body, `## Outcome` through `## File changes`." };
 		}
 		return { body: previousBody };
 	}
@@ -113,7 +152,9 @@ export function composeSchemaTwo(input: ComposeInput): ComposeResult {
 
 	const bodyRead = bodyOf(input, stored?.ok === true ? stored.file.body : undefined);
 	if ("message" in bodyRead) return refusalOf(bodyRead.message);
-	const body = bodyRead.body;
+	const titled = withTitle(bodyRead.body, input.title);
+	if ("message" in titled) return refusalOf(titled.message);
+	const body = titled.body;
 
 	const gaps = gapsOf(body);
 	if (gaps !== undefined) return refusalOf(gaps);
@@ -165,12 +206,22 @@ export function stampApproval(content: string, at: string): StampResult {
  * A close answers the words it closed, so it replaces whatever the file carried rather than adding
  * to it: one landing speaks for one plan. The revision does not move, for the same reason an
  * approval does not — neither is an edit to what a person read.
+ *
+ * A deviation the landing itself found — the files it touched against the ones the plan declared —
+ * is appended on the way through: `deviations` is where this format already keeps "what happened
+ * that the plan did not say", and one landing's answer is one write.
  */
-export function stampClose(content: string, close: LedgerClose): StampResult {
+export function stampClose(
+	content: string,
+	close: LedgerClose,
+	deviation?: { section: string; did: string; because: string },
+): StampResult {
 	const parsed = readPlanFile(content);
 	if (!parsed.ok) return { ok: false, message: parsed.error.message };
+	const deviations =
+		deviation === undefined ? parsed.file.ledger.deviations : [...parsed.file.ledger.deviations, deviation];
 	return {
 		ok: true,
-		text: `${parsed.file.body}\n\n${renderLedger({ ...parsed.file.ledger, closed: close })}`,
+		text: `${parsed.file.body}\n\n${renderLedger({ ...parsed.file.ledger, deviations, closed: close })}`,
 	};
 }
