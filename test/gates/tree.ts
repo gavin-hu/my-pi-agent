@@ -42,7 +42,7 @@ export function withFiles(tree: Tree, changed: Readonly<Record<string, string>>)
  * It is the directory set the layout and documentation gates already walk, not the whole checkout:
  * a build's cache, a `node_modules` and this tooling's own state are not the repository's text.
  */
-const ROOTS = ["docs", "extensions", "lib", "scripts", "skills", "test", ".github"] as const;
+const ROOTS = ["assets", "docs", "extensions", "lib", "scripts", "skills", "test", ".github"] as const;
 
 /** Every root-level file, as the repository holds them: the manifests, the entry docs, the changelog. */
 function rootFiles(): string[] {
