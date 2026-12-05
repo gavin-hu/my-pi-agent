@@ -23,14 +23,13 @@ import {
 	planBody,
 	sanitizePlanText,
 	blockChangeMarks,
-	changedSections,
 	pageRevision,
 	type SectionDigest,
 } from "../doc/digest.ts";
 import type { PlanComment } from "../ledger.ts";
-import { readPlanDocument, extractPlanSteps } from "../doc/projections.ts";
-import { type BandLine, gapBands } from "../doc/contract.ts";
+import { type BandLine } from "../doc/contract.ts";
 import { planTitle } from "../plans.ts";
+import { reviewModel, type ReviewSection } from "../review/model.ts";
 
 import type { ReviewCaller, ReviewRole } from "../types.ts";
 import type { ShareState } from "./web-share.ts";
@@ -141,9 +140,11 @@ export interface ReviewPayloadInput {
 /**
  * Build the island for one page request.
  *
- * The plan is read once, and the blocks, the comments, and the outline all come out of
- * that same parse: an annotation names a block from this read, so the island cannot mark
- * a comment onto a line the page never rendered.
+ * One call asks the model for what the plan says — the title, the sections the outline lists, the
+ * gaps, the stored notes and the step counts — so the page cannot be a fourth reading of the same
+ * document. Everything below that line is what the model is deliberately not: the blocks as the
+ * page draws them (with `readFeedback`'s markers intact, because an annotation names one), the
+ * highlighted code, the per-block change marks the page paints, and the caps it enforces.
  */
 export function reviewPageData(input: ReviewPayloadInput): ReviewPageData {
 	const { caller } = input;
@@ -157,33 +158,19 @@ export function reviewPageData(input: ReviewPayloadInput): ReviewPageData {
 	const read = readFeedback(planBody(sanitizePlanText(input.content)));
 	const current = read.body;
 	const blocks = read.blocks;
-	// Per-section change marks, each carrying its own section: the same shape the
-	// terminal review renders, so a heading and its mark cannot be paired wrongly.
-	const marks = changedSections(input.baseline, current);
-	// Which blocks moved, in the document's own numbering: the page draws these, and a
-	// section's shrinkage is the half of a diff a document cannot place in the flow.
+	// One reading for every fact the page states. The display body is what the page draws, so the
+	// model's section lines are the lines the page's blocks are numbered by.
+	const model = reviewModel({ content: input.content, display: current, ...(input.baseline === undefined ? {} : { baseline: input.baseline }) });
+	// Which blocks moved, in the document's own numbering: the page draws these, and the model's
+	// sections already carry the shrinkage a document cannot place in its own flow.
 	const blockMarks = blockChangeMarks(input.baseline, current);
 	// The heading that names the page is the document, not one of its sections: the rail lists
-	// what a reader can jump between below it. The same mark feeds both, so the header and the
+	// what a reader can jump between below it. The same model feeds both, so the header and the
 	// list cannot disagree, and a plan whose only heading is its title has no rail at all.
-	const titleMark = marks.find((mark) => mark.section.level === 1);
-	const outline = marks.flatMap(({ section, changed }) =>
-		section.title === "" || section.line === titleMark?.section.line
-			? []
-			: [
-					{
-						id: `s-${section.line}`,
-						line: section.line,
-						level: section.level,
-						text: section.title,
-						...(changed ? { changed: true } : {}),
-						...(blockMarks.removed[section.line] === undefined ? {} : { removed: blockMarks.removed[section.line] }),
-					},
-				],
+	const heading = titleSection(model.sections);
+	const outline = model.sections.flatMap((section) =>
+		section.title === "" || section.line === heading?.line ? [] : [outlineItem(section)],
 	);
-	// The same step list approval seeds and the `steps` action indexes, so the page's
-	// progress cannot disagree with the todo list.
-	const stepList = extractPlanSteps(current);
 	// Highlight code blocks once, at the boundary: the client copies only the tok-*
 	// spans out of the server-escaped HTML.
 	const code: Record<string, string[]> = {};
@@ -192,25 +179,21 @@ export function reviewPageData(input: ReviewPayloadInput): ReviewPageData {
 		const language = fenceLanguage(fenceInfo(block.lines[0] ?? ""));
 		if (language) code[String(block.start)] = highlightLines(codeBody(block), language);
 	}
-	const record = readPlanDocument(input.content);
 	return {
 		base: input.base,
 		// The document's own H1 reads better than the file-name slug, and the slug is
 		// still the fallback for a plan that starts with something else.
-		title: titleMark?.section.title || planTitle(basename(input.path)),
+		title: heading?.title || planTitle(basename(input.path)),
 		path: input.path,
 		blocks,
 		...(blockMarks.starts.length === 0 ? {} : { changed: blockMarks.starts }),
 		...(blockMarks.compared ? { blockMarks: true } : {}),
 		annotations: read.annotations,
 		// The plan's own list, so a page opened after a note was written shows it.
-		fieldNotes: record.ok ? record.document.comments : [],
+		fieldNotes: model.comments,
 		outline,
-		promise: record.ok ? gapBands(record.document) : [],
-		steps: {
-			done: stepList.filter((step) => step.status === "completed").length,
-			total: stepList.length,
-		},
+		promise: model.gaps,
+		steps: { done: model.counts.done, total: model.counts.steps },
 		code,
 		limits: { comments: MAX_ANNOTATIONS, comment: MAX_COMMENT_LENGTH, quote: MAX_QUOTE_LENGTH },
 		token: input.token,
@@ -221,5 +204,22 @@ export function reviewPageData(input: ReviewPayloadInput): ReviewPageData {
 		...(caller.name === undefined ? {} : { author: caller.name }),
 		canApprove: role === "owner" && input.canApprove,
 		share: role === "owner" ? input.share() : undefined,
+	};
+}
+
+/** The section that names the page: the document's H1, when it has one. */
+function titleSection(sections: readonly ReviewSection[]): ReviewSection | undefined {
+	return sections.find((section) => section.level === 1);
+}
+
+/** One outline row: what a reader jumps to, and what the rail says about it. */
+function outlineItem(section: ReviewSection): ReviewOutlineItem {
+	return {
+		id: `s-${section.line}`,
+		line: section.line,
+		level: section.level,
+		text: section.title,
+		...(section.changed ? { changed: true } : {}),
+		...(section.removed === undefined ? {} : { removed: section.removed }),
 	};
 }
