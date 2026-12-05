@@ -112,15 +112,14 @@ describe("renderer conventions", () => {
 		// `dockSlot` (#1386). The question screen still reads it, and is named rather than silently
 		// allowed: it draws its own overlay and is not mounted in the dock.
 		const ALLOWED = [
-			// An overlay, not a docked screen: it draws over the transcript and owns its own height.
-			"extensions/question/view/question-screen.ts",
 			// The startup banner, drawn above the transcript: no dock, no slot.
 			"extensions/bytefly/header/component.ts",
-			// The plan review is a full-screen overlay (`FULL_SCREEN_OVERLAY`): it owns the terminal.
+			// A full-screen overlay (`FULL_SCREEN_OVERLAY`): it covers the terminal and the bar with it,
+			// so the terminal *is* its height and a slot would shrink it by rows it draws over.
 			"extensions/plan/review.ts",
-			// The module that owns the arithmetic, and says so in prose.
-			"lib/surface/tui/frame.ts",
+			// The modules that own the arithmetic, and say so in prose.
 			"lib/surface/tui/dock.ts",
+			"lib/surface/tui/frame.ts",
 		];
 		const offenders: string[] = [];
 		for (const dir of SCANNED_DIRS) {
