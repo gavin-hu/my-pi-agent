@@ -102,16 +102,12 @@ export function paintCell(theme: Theme, cell: Cell | undefined, role: TuiRole = 
 }
 
 /**
- * One list row: an optional indent, the selection marker, an optional glyph,
- * the label, and the trailing meta.
+ * One list row's painted parts, before they are placed on a line: the indent, marker, leading cell
+ * and glyph as one prefix, the label, the trailing cell, and which alignment `cells` should use.
  *
- * The marker column is reserved by default, so selected and unselected rows
- * align; `marker: false` drops it for a non-interactive row. The trailing meta
- * is the anchor when the terminal is narrow (see `cells`),
- * so a value at the end of the row survives either way; `align` decides whether
- * it sits at the right edge or right after the label.
+ * Built once so the clipped form and the folded form cannot disagree about a column, a role, or
+ * which edge the trailing meta takes — and the prefix is also the width a folded line hangs under.
  */
-/** The parts a row is built from, before they are placed on a line. */
 interface RowParts {
 	/** The indent, marker, leading cell and glyph: the columns a folded line hangs under. */
 	prefix: string;
@@ -152,6 +148,19 @@ function writeRow(theme: Theme, width: number, row: ListRow, fold: Fold): string
 	);
 }
 
+/**
+ * One list row: an optional indent, the selection marker, an optional glyph,
+ * the label, and the trailing meta.
+ *
+ * The marker column is reserved by default, so selected and unselected rows
+ * align; `marker: false` drops it for a non-interactive row. The trailing meta
+ * is the anchor when the terminal is narrow (see `cells`),
+ * so a value at the end of the row survives either way; `align` decides whether
+ * it sits at the right edge or right after the label.
+ *
+ * This is the one-line form: a row that declares `fold: "wrap"` is read through {@link listRowLines},
+ * which hands back the lines it takes and lets the screen pay for them.
+ */
 export function listRow(theme: Theme, width: number, row: ListRow): string {
 	return writeRow(theme, width, row, "clip")[0] ?? "";
 }
