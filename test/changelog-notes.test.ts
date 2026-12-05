@@ -170,6 +170,12 @@ describe("this repository's changelog", () => {
 	test("still reads as release windows, each with at least one bullet", () => {
 		const windows = text.split(/^## \[/m).slice(1);
 		expect(windows.length).toBeGreaterThan(1);
-		for (const window of windows) expect(window.split("\n").some((line) => line.startsWith("- "))).toBe(true);
+		for (const window of windows) {
+			// A release commit moves every bullet under its dated heading and leaves
+			// `[Unreleased]` in place and empty — that is the tree a publish checks out,
+			// so the window a cut empties is the one window allowed to hold nothing.
+			if (window.startsWith("Unreleased]")) continue;
+			expect(window.split("\n").some((line) => line.startsWith("- "))).toBe(true);
+		}
 	});
 });
