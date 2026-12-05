@@ -862,8 +862,8 @@ describe.skipIf(!runSlowSuites)("a real repository", () => {
 		await execP("git", ["worktree", "add", "-q", "-b", "side", worktree], { cwd: repo });
 
 		const dir = scratchDir(temps, "pi-session-bus-");
-		const main = createSessionBus(realGit, { dir, heartbeatMs: 0, watchMs: 0 });
-		const side = createSessionBus(realGit, { dir, heartbeatMs: 0, watchMs: 0 });
+		const main = createSessionBus(realGit, { dir, heartbeatMs: 0, watchMs: 0, ...fakePane() });
+		const side = createSessionBus(realGit, { dir, heartbeatMs: 0, watchMs: 0, ...fakePane() });
 		await acting(main, context(repo, "w1", "frontend"));
 		await acting(side, context(worktree, "w2", "backend"));
 		expect((await main.status()).sessions.map((session) => session.label).sort()).toEqual(["backend", "frontend"]);
