@@ -419,7 +419,7 @@ describe("formatUsageStats", () => {
 			{ turns: 2, input: 1200, output: 300, cacheRead: 800, cacheWrite: 0, cost: 0.0042, contextTokens: 2000 },
 			"claude-sonnet-4-5",
 		);
-		expect(text).toBe("2 turns ↑1.2k ↓300 R800 ctx:2.0k claude-sonnet-4-5");
+		expect(text).toBe("2 turns · in 1.2k · out 300 · cached 800 · ctx 2.0k · claude-sonnet-4-5");
 	});
 
 	test("never prints money, because the footer prices the run", () => {
@@ -432,7 +432,7 @@ describe("formatUsageStats", () => {
 	});
 
 	test("singularizes one turn", () => {
-		expect(formatUsageStats({ turns: 1, input: 10 })).toBe("1 turn ↑10");
+		expect(formatUsageStats({ turns: 1, input: 10 })).toBe("1 turn · in 10");
 	});
 });
 
