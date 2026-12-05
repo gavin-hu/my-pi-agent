@@ -22,6 +22,7 @@
  */
 
 import { existsSync, lstatSync, readFileSync, readdirSync, statSync } from "node:fs";
+import type { LedgerClose } from "./ledger.ts";
 import { join } from "node:path";
 import {
 	CONFIG_DIR_NAME,
@@ -150,6 +151,8 @@ export interface PlanStore {
 	 * comparison rather than a memory.
 	 */
 	setApproval(cwd: string, planPath: string, at: string): Promise<StoredPlan>;
+	/** Stamp a close into the plan's ledger: the landing that closed it, and the claims left open. */
+	close(cwd: string, planPath: string, closed: LedgerClose): Promise<StoredPlan>;
 	/**
 	 * Replace the comments of `options.author` (the owner when absent) and keep every other
 	 * writer's, writing only into the revision `options.expect` names when it is given — the
@@ -380,6 +383,33 @@ export function createPlanStore(pi: ExtensionAPI, options: { now?: () => Date; d
 		});
 	};
 
+	/**
+	 * Stamp a close into a plan's ledger: the landing that closed it, and the claims it left open.
+	 *
+	 * The same per-plan queue as every other write, so a landing that stamps while a refinement
+	 * saves cannot lose one of the two — and the file is read under that queue, so the digest the
+	 * caller decided about is the digest the record is written over.
+	 */
+	const close = async (cwd: string, planPath: string, closed: LedgerClose): Promise<StoredPlan> => {
+		const { writeAtomic } = await deferred.planFiles.get();
+		const { stampClose } = await deferred.planCompose.get();
+		const resolved = await queueKey(cwd, planPath);
+		return withFileMutationQueue(resolved, async () => {
+			const plan = await read(cwd, planPath);
+			if (!plan) throw new Error("No plan file there; the card's plan name resolved to nothing.");
+			const stamped = stampClose(plan.content, closed);
+			if (!stamped.ok)
+				throw new Error(`${plan.relativePath} is not a plan this build can close: ${stamped.message}`);
+			writeAtomic(plan.path, stamped.text);
+			return {
+				path: plan.path,
+				relativePath: plan.relativePath,
+				content: stamped.text,
+				bytes: Buffer.byteLength(stamped.text, "utf-8"),
+			};
+		});
+	};
+
 	const saveFeedback = async (
 		cwd: string,
 		planPath: string,
@@ -493,5 +523,5 @@ export function createPlanStore(pi: ExtensionAPI, options: { now?: () => Date; d
 		return summaries;
 	};
 
-	return { dirFor, write, read, remove, index, setApproval, saveFeedback, takeNotice };
+	return { dirFor, write, read, remove, index, setApproval, close, saveFeedback, takeNotice };
 }
