@@ -164,6 +164,16 @@ describe("buildLeadContext", () => {
 		expect(text).not.toContain("unread");
 	});
 
+	test("names an ask whose asker left beside the debt, never as the debt", () => {
+		// One clause, two facts: what a live peer could still answer, and what nobody can. The second is
+		// stated rather than dropped, so a pen is not left wondering which of its asks it imagined (#1395).
+		expect(buildLeadContext({ ...EMPTY, overdue: { count: 1, age: "2h", gone: 3 } })).toContain(
+			"OWED: 1 overdue (2h), 3 peer gone.",
+		);
+		// Nothing left to pay: the clause is the memo, and the line does not read `0 overdue`.
+		expect(buildLeadContext({ ...EMPTY, overdue: { count: 0, age: "8h", gone: 19 } })).toContain("OWED: 19 peer gone.");
+	});
+
 	test("counts the approvals it could not name, on the line that carries the rest", () => {
 		const twelve = Array.from({ length: 12 }, (_, index) => `#${100 + index}`);
 		const text = buildLeadContext({ ...EMPTY, approve: twelve });

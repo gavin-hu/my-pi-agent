@@ -124,8 +124,9 @@ export interface LeadFacts {
 	blocked: readonly BlockedFact[];
 	/** Messages in the seat's own inbox that nothing has told it about. */
 	mail: number;
-	/** The asks past the bound that nothing answered, worded where the roster reads its clock. */
-	overdue?: { count: number; age: string };
+	/** The asks past the bound that nothing answered, worded where the roster reads its clock. `gone`
+	 * is the part whose asker left: nobody can read an answer, so the line names it rather than owing it. */
+	overdue?: { count: number; age: string; gone?: number };
 	/** One line per live peer: its label, whether it is quiet, and its unread mail. */
 	peers: readonly string[];
 }
@@ -317,8 +318,15 @@ export function leadState(facts: LeadFacts): string {
  */
 function owedLine(facts: LeadFacts): string {
 	const owed: string[] = [];
-	if (facts.overdue !== undefined) owed.push(`${facts.overdue.count} overdue (${facts.overdue.age})`);
-	else if (facts.mail > 0) owed.push(`${facts.mail} unread`);
+	const overdue = facts.overdue;
+	if (overdue !== undefined) {
+		// Two facts, one clause: what a live peer could still answer, and what nobody can. The second
+		// is named beside the first rather than dropped, because a row that vanished without a word is
+		// a pen wondering which of its asks it imagined (#1395).
+		const owedMajor = overdue.count > 0 ? `${overdue.count} overdue (${overdue.age})` : "";
+		const gone = (overdue.gone ?? 0) > 0 ? `${overdue.gone} peer gone` : "";
+		owed.push([owedMajor, gone].filter((clause) => clause !== "").join(", "));
+	} else if (facts.mail > 0) owed.push(`${facts.mail} unread`);
 	if (facts.requested.length > 0) owed.push(`${facts.requested.length} presented`);
 	for (const [name, ids] of [
 		["approve", facts.approve],
