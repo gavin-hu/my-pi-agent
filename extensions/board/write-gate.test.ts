@@ -23,7 +23,7 @@ import { cardFile, guardedBoard } from "../../test/helpers/board.ts";
 import { actorOf } from "./domain/session.ts";
 import { writeJoinedRecord } from "../../test/helpers/bus.ts";
 import { tempDir, withEnv } from "../../test/helpers/env.ts";
-import { boardCard } from "../../test/helpers/fixtures/board.ts";
+import { boardCard } from "../../test/helpers/fixtures/board-cards.ts";
 import { makeTempTracker } from "../../test/helpers/git.ts";
 import { gateRefusal } from "./write-gate.ts";
 

@@ -1,0 +1,170 @@
+/**
+ * Where a shared module belongs, derived from who reaches it.
+ *
+ * Pi imports each extension with its own module cache, so a `lib/` module is evaluated once per entry
+ * that reaches it. That is the whole reason `lib/` exists: two entries need it. A module one entry
+ * reaches is that entry's private helper wearing a shared address.
+ *
+ * So the placement is not a judgement a reviewer makes; it is the graph. This law asks each entry, each
+ * dev script and each suite what it reaches, and names every module whose answer is "evidence of one
+ * owner and nothing else". Three distinctions decide it: a *reach is not a load* (a dynamic import and
+ * an `import type` count), a *script keeps a module in `lib/`* (moving what dev tooling imports into an
+ * extension would invert the tooling), and a *suite is a destination, not a keep* (a module only a gate
+ * reaches owes a move to `test/`, not a deletion).
+ */
+
+import { entriesOf, reach } from "../graph.ts";
+import type { Law } from "../law.ts";
+import { type Tree, withFiles } from "../tree.ts";
+
+/**
+ * The modules that owe a move today, keyed by where they belong: an extension name, `test` for the
+ * gates' own library, or `none` for a module nothing reaches. Membership is exact and may only fall.
+ */
+const OWED: Readonly<Record<string, readonly string[]>> = {
+	board: ["lib/surface/web/contrast.ts"],
+	pending: ["lib/kernel/host/pending.ts"],
+	test: ["lib/kernel/core/markdown.ts", "lib/kernel/core/storage.ts"],
+	worktree: ["lib/kernel/core/shell.ts"],
+};
+
+/** Where a module belongs, once its roots are known. */
+type Home = "shared" | "script" | "sole" | "gate" | "none";
+
+/** A module's verdict: `sole` and `gate` carry the one place that reaches it. */
+interface Verdict {
+	readonly home: Home;
+	readonly place?: string;
+}
+
+/** Which roots reach a module: the entries that name it, whether a script does, and which suites. */
+interface Reach {
+	readonly entries: ReadonlySet<string>;
+	readonly script: boolean;
+	readonly gates: ReadonlySet<string>;
+}
+
+/** Where one module belongs, from the roots that reach it. */
+function homeOf(reached: Reach | undefined): Verdict {
+	const entries = reached?.entries.size ?? 0;
+	if (entries >= 2) return { home: "shared" };
+	if (reached?.script === true) return { home: "script" };
+	if (entries === 1) return { home: "sole", place: [...(reached?.entries ?? [])][0] };
+	const [place] = [...(reached?.gates ?? [])].sort();
+	return place === undefined ? { home: "none" } : { home: "gate", place };
+}
+
+/** Where a suite says its subject belongs: `test`, an extension beside it, nothing inside `lib/`. */
+function placeOfSuite(path: string): string | undefined {
+	if (path.startsWith("test/")) return "test";
+	if (path.startsWith("extensions/")) return path.split("/")[1];
+	return undefined;
+}
+
+/** A slot a walk fills in; `Reach` is the same shape, read-only. */
+interface Slot {
+	entries: Set<string>;
+	script: boolean;
+	gates: Set<string>;
+}
+
+/** One slot per module, created on first sight so a walk can record into it. */
+function slotFor(map: Map<string, Slot>, path: string): Slot {
+	const seen = map.get(path);
+	if (seen !== undefined) return seen;
+	const fresh: Slot = { entries: new Set<string>(), script: false, gates: new Set<string>() };
+	map.set(path, fresh);
+	return fresh;
+}
+
+/** Which roots reach each module, over every edge the tree holds. */
+function reaches(tree: Tree): Map<string, Reach> {
+	const map = new Map<string, Slot>();
+	for (const entry of entriesOf(tree)) {
+		const name = entry.split("/")[1] ?? "";
+		for (const path of reach(tree, entry)) slotFor(map, path).entries.add(name);
+	}
+	const scripts = tree
+		.paths()
+		.filter((path) => path.startsWith("scripts/") && path.endsWith(".ts") && !path.endsWith(".test.ts"));
+	for (const script of scripts) for (const path of reach(tree, script)) slotFor(map, path).script = true;
+	const suites = tree
+		.paths()
+		.filter((path) => path.endsWith(".test.ts"))
+		.filter((path) => ["extensions/", "lib/", "test/"].some((root) => path.startsWith(root)));
+	for (const suite of suites) {
+		const place = placeOfSuite(suite);
+		if (place === undefined) continue;
+		for (const path of reach(tree, suite)) {
+			if (!path.startsWith("lib/")) continue;
+			slotFor(map, path).gates.add(place);
+		}
+	}
+	return map;
+}
+
+/** Every `lib/` module's verdict, keyed by its path. */
+function verdicts(tree: Tree, reached: ReadonlyMap<string, Reach>): Map<string, Verdict> {
+	const found = new Map<string, Verdict>();
+	for (const path of tree.paths()) {
+		if (!path.startsWith("lib/") || path.endsWith(".test.ts") || !path.endsWith(".ts")) continue;
+		found.set(path, homeOf(reached.get(path)));
+	}
+	return found;
+}
+
+/** The table the tree would write: destination => the modules that owe it a move, sorted. */
+function expectedTable(byModule: ReadonlyMap<string, Verdict>): Record<string, string[]> {
+	const table: Record<string, string[]> = {};
+	for (const [path, verdict] of byModule) {
+		if (verdict.home === "shared" || verdict.home === "script") continue;
+		const dest = verdict.home === "none" ? "none" : (verdict.place ?? "none");
+		(table[dest] ??= []).push(path);
+	}
+	for (const dest of Object.keys(table)) table[dest]?.sort();
+	return table;
+}
+
+/** Rows the tree has and the table does not, and the reverse. */
+function differences(
+	expected: Record<string, readonly string[]>,
+	listed: Record<string, readonly string[]>,
+): { unlisted: string[]; guessed: string[] } {
+	const unlisted = Object.entries(expected).flatMap(([dest, files]) =>
+		files.filter((file) => !listed[dest]?.includes(file)).map((file) => `${file} => ${dest}`),
+	);
+	const guessed = Object.entries(listed).flatMap(([dest, files]) =>
+		files.filter((file) => !expected[dest]?.includes(file)).map((file) => `${file} => ${dest}`),
+	);
+	return { unlisted, guessed };
+}
+
+/** A tree holding one module nothing reaches: the deletion nobody wrote down. */
+function orphanFile(tree: Tree): Tree {
+	return withFiles(tree, { "lib/orphan.ts": "export const orphan = 1;\n" });
+}
+
+export const sharedHome: Law = {
+	id: "shared-home",
+	why: "a `lib/` module one entry reaches, a script alone reaches, or only a gate reaches is named in `OWED` at the place it owes a move to",
+	check(tree: Tree): string[] {
+		const problems: string[] = [];
+		const byModule = verdicts(tree, reaches(tree));
+		if (byModule.size <= 100) problems.push(`${byModule.size} modules under lib/; the walk stopped resolving`);
+		const entries = entriesOf(tree).length;
+		if (entries <= 20) problems.push(`${entries} entries on disk; every entry that reaches a module decides its home`);
+		const shared = [...byModule.values()].filter((verdict) => verdict.home === "shared").length;
+		if (shared <= 20)
+			problems.push(`${shared} shared modules; the floor and the platform are reached by more than one entry`);
+
+		const { unlisted, guessed } = differences(expectedTable(byModule), OWED);
+		for (const row of unlisted)
+			problems.push(`${row}: move it into the one root that reaches it, or name it in OWED at that destination`);
+		for (const row of guessed) problems.push(`${row}: delete the row, that module is shared now or gone`);
+		return problems;
+	},
+	broken(tree: Tree): Tree {
+		// A module nothing reaches: `homeless => none`, the row the table must carry to stay honest.
+		return orphanFile(tree);
+	},
+};

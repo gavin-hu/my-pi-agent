@@ -48,7 +48,7 @@ export function sampleCompaction(): BranchEntries[number] {
 }
 
 /** A sample `ContextInputs`, with shallow overrides (and partial tool fields). */
-export interface SampleOverrides extends Omit<Partial<ContextInputs>, "tools"> {
+interface SampleOverrides extends Omit<Partial<ContextInputs>, "tools"> {
 	tools?: Partial<ContextInputs["tools"]>;
 }
 

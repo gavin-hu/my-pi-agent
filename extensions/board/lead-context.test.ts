@@ -12,7 +12,7 @@ import type { BoardStore } from "./domain/door.ts";
 import { boardConfig } from "./domain/config.ts";
 import type { RosterSession } from "../../lib/shared/session/roster.ts";
 import { fakeCtx } from "../../test/helpers/context.ts";
-import { numberedCard } from "../../test/helpers/fixtures/board.ts";
+import { numberedCard } from "../../test/helpers/fixtures/board-cards.ts";
 import { promiseEvidence } from "../../lib/shared/board/sign.ts";
 import {
 	buildLeadContext,
@@ -162,6 +162,16 @@ describe("buildLeadContext", () => {
 		// One clause, never two: an unanswered ask outranks the volume it arrived in.
 		expect(text).toContain("OWED: 1 overdue (2h) · approve #12.");
 		expect(text).not.toContain("unread");
+	});
+
+	test("names an ask whose asker left beside the debt, never as the debt", () => {
+		// One clause, two facts: what a live peer could still answer, and what nobody can. The second is
+		// stated rather than dropped, so a pen is not left wondering which of its asks it imagined (#1395).
+		expect(buildLeadContext({ ...EMPTY, overdue: { count: 1, age: "2h", gone: 3 } })).toContain(
+			"OWED: 1 overdue (2h), 3 peer gone.",
+		);
+		// Nothing left to pay: the clause is the memo, and the line does not read `0 overdue`.
+		expect(buildLeadContext({ ...EMPTY, overdue: { count: 0, age: "8h", gone: 19 } })).toContain("OWED: 19 peer gone.");
 	});
 
 	test("counts the approvals it could not name, on the line that carries the rest", () => {

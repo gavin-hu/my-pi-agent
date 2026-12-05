@@ -21,7 +21,7 @@ import {
 	type Sent,
 } from "../../test/helpers/board-signs.ts";
 
-import { resultText } from "../../test/helpers/fixtures/board.ts";
+import { boardResultText } from "../../test/helpers/fixtures/board-cards.ts";
 
 afterAll(flushFixture);
 
@@ -65,7 +65,7 @@ describe("a presentation's note", () => {
 		await seal(board.peer);
 		await board.peer.callCard({ action: "advance", id: "1" });
 		const refused = await board.peer.callCard({ action: "present", id: "1", note: "x".repeat(4_001) });
-		expect(resultText(refused)).toContain("the limit is 4000");
+		expect(boardResultText(refused)).toContain("the limit is 4000");
 		expect(ran).toEqual([]);
 	});
 });
@@ -114,7 +114,7 @@ describe("a close made by instruction", () => {
 		const refused = await board.peer.callCard({ action: "present", id: "1", override: "closed on my instruction" });
 		expect(refused.isError).toBe(true);
 		// The parameter is not this action's at all: `override` is `move`'s, and a close is a person's.
-		expect(resultText(refused)).toContain("override");
+		expect(boardResultText(refused)).toContain("override");
 	});
 
 	test("refuses an approval that names it too, because a sign is not a close", async () => {

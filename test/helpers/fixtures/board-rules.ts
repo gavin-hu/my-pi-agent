@@ -8,7 +8,7 @@
  *
  * One of the three sessions holds the seat, because a pure test exercises the one allowance the
  * lease grants — opening `execute` on somebody else's card — through the same gate a session does;
- * `card.ts`'s own record is `test/helpers/fixtures/board.ts`.
+ * `card.ts`'s own record is `test/helpers/fixtures/board-cards.ts`.
  */
 
 import type { Card } from "../../../lib/shared/board/card.ts";
@@ -65,7 +65,7 @@ export const CONFIG: BoardConfig = boardConfig({
 });
 
 /** The index one board is to an operation. */
-export type Board = ReturnType<typeof indexOf>;
+type Board = ReturnType<typeof indexOf>;
 
 /** A board of these cards, which is the index every operation is checked against. */
 export function boardOf(...cards: Card[]): Board {
@@ -162,7 +162,7 @@ export function provedFor(card: Card) {
  * to resolve, and `none` is that fact. A case that means to close with no verdict at all is a case
  * about the gate's fail-closed direction, not a card any door could produce.
  */
-export const noLanding = { none: true } as const;
+const noLanding = { none: true } as const;
 
 /** A card whose contract is written, still in `plan`. */
 export function written(owner: Actor = CORE, contract: Partial<Contract> = {}): Card {
@@ -232,7 +232,7 @@ const CHAIN_BASE = "0f00d00000000000000000000000000000000000";
  * A landing is resolved from the chain rather than handed in as a sha, so a case states the fact a
  * door would have read — and a case about a squash passes `{}` chain of its own.
  */
-export function landingFor(card: Card, chain?: readonly LandingCommit[]): LandingProof {
+export function boardLandingFor(card: Card, chain?: readonly LandingCommit[]): LandingProof {
 	const reviewed = card.review?.verified?.sha ?? "1d3a8ce30000000000000000000000000000000";
 	const carried = "9a7d2e00000000000000000000000000000000000";
 	// The card's own work began before the merge that carried it, which is the shape a landing needs:
@@ -303,7 +303,7 @@ export function reviewed(owner: Actor = CORE): Card {
 }
 
 /** The run a card's contract names, as the session that presents it reports one. */
-export function runOf(card: Card): unknown {
+function runOf(card: Card): unknown {
 	const cmd = card.contract?.verify;
 	return cmd === undefined ? undefined : { cmd, exit: 0, at: NOW };
 }
@@ -328,18 +328,6 @@ export function legacyCard(): Card {
 		approved: { by: LEAD.label, at: NOW, evidence: promiseEvidence({ contract: legacy, planPath: base.planPath }) },
 	};
 	return { ...base, contract };
-}
-
-/**
- * The spot-check op one card takes, carrying the run its contract names.
- *
- * A contract states a command, so the sign that closes the card is that command's run: a seed that
- * wrote a review without one would be a state the gate refuses, and every case after it a guess.
- * A card whose contract names none — only a hand-edited record — signs without a run.
- */
-export function reviewOf(card: Card) {
-	const cmd = card.contract?.verify;
-	return { kind: "review" as const, ...(cmd === undefined ? {} : { verified: { cmd, exit: 0, at: NOW } }) };
 }
 
 /**

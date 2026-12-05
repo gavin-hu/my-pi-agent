@@ -68,13 +68,13 @@ export async function servePage(
 	return outcome.server;
 }
 
-export interface FakeCtx {
+interface FakeCtx {
 	ctx: any;
 	notifications: Array<{ message: string; level: string }>;
 	statuses: Map<string, string>;
 }
 
-export interface FileBrowseCtxOptions {
+interface FileBrowseCtxOptions {
 	/** Theme double; defaults to identity `fg` so rendered text stays assertable. */
 	theme?: { fg(color: string, text: string): string };
 }

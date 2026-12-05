@@ -18,7 +18,7 @@ import { formatAge } from "../../kernel/core/text.ts";
 import type { SessionDetails } from "./details.ts";
 import type { HostRecord } from "./hosts.ts";
 import type { OverdueAsks, WaitingPage } from "./ledger.ts";
-import { recordFacts, type RosterSession } from "./roster.ts";
+import { recordFacts, rosterStateOf, type RosterSession } from "./roster.ts";
 
 /** A record's pid, read only when it is the shape a pid has. */
 function pidOf(value: unknown): number | undefined {
@@ -109,6 +109,13 @@ export async function readTeam(dir: string, options: TeamReadOptions = {}): Prom
 	]);
 	const now = Date.now();
 	const until = now - ledgerFiles.ASK_BOUND_MS;
+	// The askers an answer could still reach: a record the bus holds and its process has not taken. A
+	// `quiet` session counts — it may read its inbox at its next turn — and a `gone` one does not.
+	const alive = new Set(
+		records
+			.filter((record) => rosterStateOf(recordFacts(record, options.host), now) !== "gone")
+			.map((record) => record.id),
+	);
 	return {
 		roster: records
 			.map((record) =>
@@ -116,7 +123,7 @@ export async function readTeam(dir: string, options: TeamReadOptions = {}): Prom
 					record,
 					ledgerFiles.untoldIn(ledger, record.id),
 					ledgerFiles.refusedIn(ledger, record.id),
-					ledgerFiles.overdue(ledger, record.id, until),
+					ledgerFiles.overdue(ledger, record.id, until, alive),
 					recordFacts(record, options.host).foreign === true,
 					now,
 				),
@@ -182,7 +189,15 @@ function rosterRow(
 		startedAt: record.startedAt,
 		lastSeen: record.lastSeen,
 		mail,
-		...(overdue === undefined ? {} : { overdue: { count: overdue.count, age: formatAge(now, overdue.since) } }),
+		...(overdue === undefined
+			? {}
+			: {
+					overdue: {
+						count: overdue.count,
+						age: formatAge(now, overdue.since),
+						...(overdue.gone === 0 ? {} : { gone: overdue.gone }),
+					},
+				}),
 		...(record.host === undefined ? {} : { host: record.host }),
 		...(foreign ? { foreign: true as const } : {}),
 		...(refused.length === 0 ? {} : { refused }),
