@@ -22,16 +22,13 @@
  * nothing here remembers one.
  */
 
-import type { Theme } from "@earendil-works/pi-coding-agent";
-import { BODY_INDENT, cells } from "../../../lib/surface/tui/fit.ts";
-import { SEPARATORS } from "../../../lib/surface/tui/glyphs.ts";
+import { nextTab as ringTab, type TabPlace } from "../../../lib/surface/tui/frame.ts";
 import type { EmptyState } from "../../../lib/surface/tui/rows.ts";
-import { paint } from "../../../lib/surface/tui/tokens.ts";
 import type { ViewSource } from "./tui/section-view.ts";
 import type { PanelSection } from "./types.ts";
 
 /** The places, in the order a reader asks for them. */
-export const PANEL_TABS: readonly PanelSection[] = ["extensions", "skills", "settings"];
+export const PANEL_TABS = ["extensions", "skills", "settings"] as const satisfies readonly PanelSection[];
 
 /** The screen's own name, which the title rule prefixes to the place. */
 const PANEL_TITLE = "Bytefly";
@@ -91,9 +88,7 @@ export function tabCounts(source: ViewSource): Record<PanelSection, number> {
 
 /** The tab `delta` away from `tab`, the ring wrapping at both ends. */
 export function nextTab(tab: PanelSection, delta: number): PanelSection {
-	const at = PANEL_TABS.indexOf(tab);
-	const length = PANEL_TABS.length;
-	return PANEL_TABS[(((at + delta) % length) + length) % length] ?? "extensions";
+	return ringTab(PANEL_TABS, tab, delta);
 }
 
 /** What an empty place shows: what is missing, and the door its rows come from. */
@@ -104,24 +99,12 @@ export function tabEmpty(tab: PanelSection, filtering: boolean): EmptyState {
 }
 
 /**
- * The strip: every place with what it lists, the one on screen accented so the row reads
- * as a position rather than three labels.
+ * The strip's places: every place with what it lists, in the order a reader asks for them.
  *
- * Fitted by the kit's drop mode, so a narrow terminal loses a whole place instead of half
- * a name — and the title rule is what still names the place once its cell has gone.
+ * The counts are deliberately unfiltered — a count is what its place lists, not what a filter left —
+ * so narrowing one list cannot make another place read smaller than the rows it would draw. The ink
+ * and the fit are the kit's, one place per cell.
  */
-export function tabStrip(
-	theme: Theme,
-	width: number,
-	active: PanelSection,
-	counts: Record<PanelSection, number>,
-): string {
-	const separator = paint(theme, "faint", SEPARATORS.item);
-	const indent = " ".repeat(BODY_INDENT);
-	const parts = PANEL_TABS.map((tab, index) => {
-		const name = paint(theme, tab === active ? "accent" : "faint", tabLabel(tab));
-		const count = paint(theme, "faint", ` ${counts[tab]}`);
-		return `${index === 0 ? indent : ""}${name}${count}`;
-	});
-	return cells(parts, Math.max(1, width), { align: "drop", separator, overflow: paint(theme, "faint", "…") });
+export function tabPlaces(counts: Record<PanelSection, number>): TabPlace<PanelSection>[] {
+	return PANEL_TABS.map((tab) => ({ key: tab, label: tabLabel(tab), count: counts[tab] }));
 }
