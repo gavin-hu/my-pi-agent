@@ -79,7 +79,10 @@ describe("reviewModel", () => {
 		// The line is the drawn text's own, and the H1 that names the page is a section like any
 		// other: the page filters it out, the model does not decide for it.
 		expect(model.sections.map((section) => section.line)).toEqual(
-			model.sections.map((section) => section.line).slice().sort((a, b) => a - b),
+			model.sections
+				.map((section) => section.line)
+				.slice()
+				.sort((a, b) => a - b),
 		);
 		expect(model.sections[0]?.line).toBe(0);
 		expect(model.sections.map((section) => section.level)).toEqual([1, 2, 2, 2, 2, 2]);
@@ -90,7 +93,9 @@ describe("reviewModel", () => {
 
 	test("states how many blocks a section shrank by, and nothing when it grew or held", () => {
 		const content = plan(BODY);
-		const shorter = plan(BODY.replace("\n## Approach\n1. Read the file\n2. Draw the model", "\n## Approach\n1. Read the file"));
+		const shorter = plan(
+			BODY.replace("\n## Approach\n1. Read the file\n2. Draw the model", "\n## Approach\n1. Read the file"),
+		);
 		const model = reviewModel({ content: shorter, baseline: sectionDigests(content) });
 		expect(model.sections.find((section) => section.title === "Approach")?.removed).toBe(1);
 		expect(model.sections.find((section) => section.title === "Outcome")?.removed).toBeUndefined();

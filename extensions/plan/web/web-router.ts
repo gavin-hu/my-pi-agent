@@ -35,7 +35,7 @@ import { THEME_JS, THEME_JS_PATH } from "../../../lib/surface/page/theme.ts";
 import { coerceAnnotations, type PlanAnnotation } from "../feedback.ts";
 import { coerceFieldNotes, type FieldNote } from "../field-note.ts";
 import type { ReviewCaller, ReviewRole } from "../types.ts";
-import { CLIENT_JS_PATH, REVIEW_CLIENT_JS, REVIEW_MODULE_FILES } from "./web-client.ts";
+import { REVIEW_CLIENT_JS, REVIEW_MODULE_FILES } from "./web-client.ts";
 import { renderReviewPage, type ReviewPageData } from "./web-page.ts";
 import { OWNER_ROUTES } from "./web-routes-owner.ts";
 import { REVIEWER_ROUTES } from "./web-routes-reviewer.ts";

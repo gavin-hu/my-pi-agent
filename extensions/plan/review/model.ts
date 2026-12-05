@@ -16,13 +16,7 @@
  */
 
 import { bands, gapBands, type BandLine } from "../doc/contract.ts";
-import {
-	blockChangeMarks,
-	changedSections,
-	planDisplayText,
-	reviewText,
-	type SectionDigest,
-} from "../doc/digest.ts";
+import { blockChangeMarks, changedSections, planDisplayText, reviewText, type SectionDigest } from "../doc/digest.ts";
 import { extractPlanSteps, readPlanDocument, type PlanStep } from "../doc/projections.ts";
 import { scanDoc } from "../doc/scan.ts";
 import type { PlanComment } from "../ledger.ts";

@@ -19,13 +19,7 @@ import {
 	readFeedback,
 	type PlanAnnotation,
 } from "../feedback.ts";
-import {
-	planBody,
-	sanitizePlanText,
-	blockChangeMarks,
-	pageRevision,
-	type SectionDigest,
-} from "../doc/digest.ts";
+import { planBody, sanitizePlanText, blockChangeMarks, pageRevision, type SectionDigest } from "../doc/digest.ts";
 import type { PlanComment } from "../ledger.ts";
 import { type BandLine } from "../doc/contract.ts";
 import { planTitle } from "../plans.ts";
@@ -160,7 +154,11 @@ export function reviewPageData(input: ReviewPayloadInput): ReviewPageData {
 	const blocks = read.blocks;
 	// One reading for every fact the page states. The display body is what the page draws, so the
 	// model's section lines are the lines the page's blocks are numbered by.
-	const model = reviewModel({ content: input.content, display: current, ...(input.baseline === undefined ? {} : { baseline: input.baseline }) });
+	const model = reviewModel({
+		content: input.content,
+		display: current,
+		...(input.baseline === undefined ? {} : { baseline: input.baseline }),
+	});
 	// Which blocks moved, in the document's own numbering: the page draws these, and the model's
 	// sections already carry the shrinkage a document cannot place in its own flow.
 	const blockMarks = blockChangeMarks(input.baseline, current);
