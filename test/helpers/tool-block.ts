@@ -121,10 +121,11 @@ export function expectBlockBounded(lines: string[], width: number, label: string
  * them would pin the host's release cadence, and the eight expanded fixtures are the
  * gallery's `ctrl+o` variants rather than the block a session shows.
  *
- * Two entries reach the transcript through bytefly's generic fallback — `code_review`'s, the
- * pair that register no renderer — which is why the frame resolves each fixture's tool instead of
- * reading `fake.tools` alone: those two are the blocks no registered renderer shapes. `worktree`
- * and `open_path` were the others until each got renderers of its own (#742, #1341).
+ * No package fixture reaches the transcript through bytefly's generic fallback any more:
+ * `worktree` and `open_path` got renderers of their own (#742, #1341) and `code_review`'s pair
+ * was the last of them (#1342). The frame still resolves each fixture's tool by name rather than
+ * reading `fake.tools` alone, because the tool a fixture is drawn with is not always the name it
+ * is filed under.
  */
 export const COLLAPSED_ROWS: Record<string, number> = {
 	board: 2,
@@ -177,10 +178,13 @@ export const COLLAPSED_ROWS: Record<string, number> = {
 	question: 3,
 	// 3 -> 2: the same trim, on a block that only ever drew its call line and one word.
 	"question-cancelled": 2,
-	// No renderer: the call line and the result's one sentence, which is the address a
-	// person opens and the size of what is behind it. Both actions draw the same 4 rows.
-	"code_review-comments": 4,
-	"code_review-open": 4,
+	// The address a person opens, one row: the call line already names the action and the
+	// comparison, so the body owes only what no call can know.
+	"code_review-open": 2,
+	// A section, not a verdict: the comments are the result, so the body is one row per comment,
+	// capped at three with the rest behind the expand key. A count above them would be the row
+	// that restates the rows below it.
+	"code_review-comments": 3,
 	read_doc: 2,
 	"read_doc-running": 2,
 	send_wechat: 2,
