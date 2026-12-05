@@ -35,39 +35,28 @@ export const DEFAULT_BODY_ROWS = 14;
 /**
  * Rows a surface draws itself, priced by the kit.
  *
- * The surface keeps its own vocabulary — a job's status glyph, a plan's promise mark — and the kit
- * keeps the height: `line` answers with one line or several, so a row that declares more than one
- * line is paid for rather than clipped, and a row is never drawn twice to measure it.
+ * The surface keeps its own vocabulary — a job's status glyph, a promise's mark, a pane's own
+ * indent — and the kit keeps the height: `line` answers with one line or several, so a row that
+ * declares more than one is paid for rather than clipped, and no row is drawn twice to measure it.
+ * A pane is this same shape over its lines: the row is a line, and `line` is what indents it.
  */
 export interface DrawnRows<Row> {
 	readonly rows: readonly Row[];
 	line: (row: Row, width: number, selected: boolean) => string | readonly string[];
 }
 
-/**
- * A screen's body: rows the surface draws, or lines somebody else already folded.
- *
- * A list is drawn rows — the surface decides what one entry says, the kit prices it. A pane is lines
- * — a log or a tail holds text it did not build, so its height is its line count.
- */
-export type ScreenBody<Row> =
-	| ({
-			kind: "drawn";
-			/** The row drawn as selected, as an index into `rows`. */
-			selected?: number;
-			/** The first row the screen wants shown; the walk clamps it into the window. */
-			from?: number;
-			/** What the body says when it holds no row. */
-			empty: string;
-	  } & DrawnRows<Row>)
-	| {
-			kind: "lines";
-			readonly lines: readonly string[];
-			/** The first line the screen wants shown; the walk clamps it into the window. */
-			from?: number;
-			/** What the body says when it holds no line. */
-			empty: string;
-	  };
+/** A screen's body: the rows it shows, and the words for the case where it has none. */
+export interface DrawnBody<Row> extends DrawnRows<Row> {
+	/** The entry drawn as selected, as an index into `rows`. */
+	selected?: number;
+	/** The first entry the screen wants shown; the walk clamps it into the window. */
+	from?: number;
+	/** What the body says when it holds nothing. */
+	empty: string;
+}
+
+/** The key-hint row: the hints to fit, or a line the screen already built (a field, a prompt). */
+export type ScreenFooter = readonly ScreenHint[] | string;
 
 /** What a surface describes: no width, no theme, no escape code. */
 export interface Screen<Row> {
@@ -82,15 +71,18 @@ export interface Screen<Row> {
 	/** Rows the screen places itself under the chrome: a gauge, a budget line, a fact block. */
 	lead?: DrawnRows<Row>;
 	/** The body. */
-	body: ScreenBody<Row>;
-	/** The range line under the body when it scrolls — the screen's own words about its window. */
-	range?: string;
+	body: DrawnBody<Row>;
+	/**
+	 * The range row under the body, when the screen wants to say what it is hiding. A function is
+	 * asked after the body is priced, so it can speak about the window the reader actually got.
+	 */
+	range?: string | ((from: number, shown: number) => string | undefined);
 	/** The detail block under the body: already-written lines, one per block row. */
 	detail?: readonly string[];
 	/** Draw the blank above the detail block. Default true. */
 	detailBlank?: boolean;
 	/** The key-hint row. */
-	hint: readonly ScreenHint[];
+	hint: ScreenFooter;
 	/** The body rows a screen shows when the terminal height is unknown. Default 14. */
 	fallback?: number;
 }
@@ -98,7 +90,7 @@ export interface Screen<Row> {
 /** A placed screen: its lines, what the body showed, and the index it showed from. */
 export interface PlacedScreen {
 	lines: string[];
-	/** Rows drawn from a `drawn` body, or lines drawn from a `lines` body. */
+	/** Rows drawn from the body. */
 	shown: number;
 	/** The index the body was drawn from. */
 	from: number;
@@ -116,12 +108,12 @@ function linesOf(drawn: string | readonly string[]): readonly string[] {
 }
 
 /**
- * The window a drawn body shows: entries from `from`, taken whole, until the budget runs out.
+ * The window a body shows: entries from `from`, taken whole, until the budget runs out.
  *
  * A row is drawn whole or not at all — a half-drawn entry reads as two entries — so the walk stops
  * one row before the budget rather than clipping it.
  */
-function fitDrawn<Row>(
+function windowBody<Row>(
 	body: DrawnRows<Row> & { readonly selected?: number },
 	width: number,
 	from: number,
@@ -140,16 +132,11 @@ function fitDrawn<Row>(
 	return { lines, shown: drawn, from };
 }
 
-/** The body's window: as many rows or lines as the frame leaves, from the first one asked for. */
-function windowBody<Row>(screen: Screen<Row>, at: { width: number; body: number }): BodyWindow {
-	const body = screen.body;
-	const from = Math.max(0, Math.floor(body.from ?? 0));
-	if (body.kind === "lines") {
-		const lines = body.lines.slice(from, from + at.body);
-		return { lines, shown: lines.length, from };
-	}
-	if (body.rows.length === 0 || from >= body.rows.length) return { lines: [], shown: 0, from };
-	return fitDrawn(body, at.width, from, at.body);
+/** The body's window from the first entry the screen asked for, clamped into what it holds. */
+function placeBody<Row>(body: DrawnBody<Row>, width: number, budget: number): BodyWindow {
+	const from = Math.min(Math.max(0, Math.floor(body.from ?? 0)), body.rows.length);
+	if (from >= body.rows.length) return { lines: [], shown: 0, from };
+	return windowBody(body, width, from, budget);
 }
 
 /**
@@ -168,7 +155,7 @@ export function placeScreen<Row>(
 	const fallback = screen.fallback ?? DEFAULT_BODY_ROWS;
 	const strip = screen.strip ? tabRow(at.theme, w, screen.strip.places, screen.strip.active) : undefined;
 	const summary = strip ?? (screen.summary ? summaryRow(at.theme, screen.summary, w) : undefined);
-	const lead = screen.lead ? fitDrawn(screen.lead, w, 0, Number.POSITIVE_INFINITY).lines : [];
+	const lead = screen.lead ? windowBody(screen.lead, w, 0, Number.POSITIVE_INFINITY).lines : [];
 	const detail = screen.detail ?? [];
 	const cost = frameCost({
 		summary: summary !== undefined,
@@ -177,21 +164,17 @@ export function placeScreen<Row>(
 		detailBlank: screen.detailBlank,
 	});
 
-	// Two passes: the first asks what the body gets with no range row, the second pays for it once the
-	// walk says the body did not fit. A range row is only ever spent when the screen asked to say one —
-	// `frameRows` cannot do this, because it would be asked to price a count it cannot check, which is
-	// the defect this walk replaces.
-	let body = windowBody(screen, {
-		width: w,
-		body: viewportRows(at.height, { chrome: cost, fallback }),
-	});
-	const total = screen.body.kind === "drawn" ? screen.body.rows.length : screen.body.lines.length;
-	if (screen.range !== undefined && body.from + body.shown < total) {
-		const paid = viewportRows(at.height, { chrome: cost + 1, fallback });
-		body = windowBody(screen, { width: w, body: paid });
+	// Two passes: the first asks what the body gets with no range row, and the second pays for one once
+	// the screen says it has something to say about the window it got. `frameRows` cannot do this,
+	// because it would be asked to price a count it cannot check — the defect this walk replaces.
+	let body = placeBody(screen.body, w, viewportRows(at.height, { chrome: cost, fallback }));
+	let range = typeof screen.range === "function" ? screen.range(body.from, body.shown) : screen.range;
+	if (range !== undefined && screen.body.rows.length > 0) {
+		body = placeBody(screen.body, w, viewportRows(at.height, { chrome: cost + 1, fallback }));
+		range = typeof screen.range === "function" ? screen.range(body.from, body.shown) : screen.range;
 	}
 
-	const bodyLines = total === 0 ? emptyState(at.theme, w, { label: screen.body.empty }) : body.lines;
+	const bodyLines = screen.body.rows.length === 0 ? emptyState(at.theme, w, { label: screen.body.empty }) : body.lines;
 	const lines = placeSections({
 		theme: at.theme,
 		width: w,
@@ -199,10 +182,10 @@ export function placeScreen<Row>(
 		summary,
 		lead,
 		body: bodyLines,
-		range: screen.range,
+		range,
 		detail: detail.length > 0 ? detail : undefined,
 		detailBlank: screen.detailBlank,
-		hint: screenHint(at.theme, w, screen.hint),
+		hint: typeof screen.hint === "string" ? screen.hint : screenHint(at.theme, w, screen.hint),
 	});
 	return { lines, shown: body.shown, from: body.from };
 }

@@ -210,7 +210,11 @@ describe("listRowLines", () => {
 
 	test("every wrapped line fits the width", () => {
 		for (const width of WIDTHS) {
-			for (const line of listRowLines(fakeTheme, width, { label: "a-very-long-label here", trailing: "meta", fold: "wrap" })) {
+			for (const line of listRowLines(fakeTheme, width, {
+				label: "a-very-long-label here",
+				trailing: "meta",
+				fold: "wrap",
+			})) {
 				expect(visibleWidth(line)).toBeLessThanOrEqual(width);
 			}
 		}

@@ -177,7 +177,7 @@ export class FeatureScreen extends DockListScreen<DockRow> {
 		return {
 			title: row.id,
 			lines: this.lines[row.id] ?? [],
-			facts: (width) => this.facts.map((fact) => fact.slice(0, width)),
+			facts: () => this.facts,
 		};
 	}
 
