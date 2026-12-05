@@ -1,9 +1,11 @@
 /**
  * When a pruning pass runs, over which stores, and the line it answers (one job).
  *
- * One store is `<agent-dir>/repos/<id>/plans`, and nothing beside it is read: a card records the
- * plan it executes by **name**, so the board is what refuses a card whose plan has gone, and a
- * pass here decides from the files alone.
+ * One store is `<agent-dir>/repos/<id>/plans`, and nothing beside it is read — except the board
+ * that shares its id: a card records the plan it executes by **name**, so a plan a card still
+ * waits on is what a pass may not take. That set is read from `repos/<id>/board/cards` (see
+ * {@link heldNames}), and only when a pass turns out to have something to take, so a session that
+ * writes a plan and sweeps nothing pays no board read at all.
  *
  * Three doors, and the difference between them is who asked:
  *
@@ -18,10 +20,10 @@
  */
 
 import { readdir } from "node:fs/promises";
-import { join } from "node:path";
+import { join, relative } from "node:path";
 import { getAgentDir, type ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { formatSize, plural } from "../../lib/core/text.ts";
-import { PLANS_DIR_NAME, plansDirFor } from "../../lib/plans/paths.ts";
+import { isContainedPlan, PLANS_DIR_NAME, plansDirFor, resolvePlanArg } from "../../lib/plans/paths.ts";
 import type { PlanConfig } from "./config.ts";
 import { loadPlanConfig } from "./config.ts";
 import type { PlanDeferred } from "./types.ts";
@@ -29,6 +31,28 @@ import { type StoreArtefact, type SweepResult, sweepPlanStore } from "./retentio
 
 /** Removals one automatic pass may make, so a start pays a bound and a person pays the rest. */
 const QUIET_BATCH = 200;
+
+/**
+ * The names one store's pass may not take: what a card still waits on, and the plan a review is
+ * serving.
+ *
+ * The board is read as the store's sibling (`repos/<id>/board`), which is arithmetic rather than an
+ * identity: a machine-wide pass has no working directory to ask git about, and the id is the only
+ * thing the two directories are guaranteed to share. A review's plan is the same set, spelled as
+ * the path the session holds rather than as a card's record.
+ *
+ * Both imports are deferred because both are board modules and `ENTRY_BUDGET` counts the static
+ * ones: a machine with no plans to sweep should not evaluate a board at all.
+ */
+async function heldNames(storeDir: string, reviewPath?: string): Promise<ReadonlySet<string>> {
+	const { boardBesidePlanStore, livePlanPaths } = await import("../../lib/board/live-plans.ts");
+	const names = new Set(await livePlanPaths(boardBesidePlanStore(storeDir), storeDir));
+	if (reviewPath !== undefined) {
+		const settled = resolvePlanArg(storeDir, reviewPath);
+		if (isContainedPlan(storeDir, settled)) names.add(relative(storeDir, settled));
+	}
+	return names;
+}
 
 /** Which stores a person's pass covers: this repository's, or every one on the machine. */
 export type SweepScope = "store" | "machine";
@@ -59,7 +83,12 @@ export async function sweepQuietly(
 	);
 	// The store is read even when the count is small: `maxAgeDays` is a deletion trigger of its
 	// own, so skipping a short store would leave a stale one to the person's pass.
-	await sweepPlanStore(dir, { config, nowMs: options.nowMs ?? Date.now(), batch: QUIET_BATCH });
+	await sweepPlanStore(dir, {
+		config,
+		nowMs: options.nowMs ?? Date.now(),
+		batch: QUIET_BATCH,
+		held: () => heldNames(dir),
+	});
 }
 
 /** What one pass did, or would do, over the stores it read. */
@@ -68,6 +97,8 @@ export interface PruneReport {
 	stores: number;
 	/** Plans removed (or, under `dryRun`, that it would remove). */
 	removed: number;
+	/** Plans a card still waits on, which no pass could take. */
+	spared: number;
 	/** Plans left behind. */
 	kept: number;
 	/** Bytes freed (or that the removal would free). */
@@ -82,7 +113,7 @@ export interface PruneReport {
 
 /** A report with nothing counted yet: what a pass folds into, and what "nothing to remove" reads. */
 function emptyReport(): PruneReport {
-	return { stores: 0, removed: 0, kept: 0, bytes: 0, heldBytes: 0, planBytes: 0, artefacts: [] };
+	return { stores: 0, removed: 0, spared: 0, kept: 0, bytes: 0, heldBytes: 0, planBytes: 0, artefacts: [] };
 }
 
 /**
@@ -94,6 +125,7 @@ function emptyReport(): PruneReport {
 function foldReport(report: PruneReport, kinds: Map<string, StoreArtefact>, result: SweepResult): void {
 	report.stores += 1;
 	report.removed += result.removedPlans;
+	report.spared += result.spared;
 	report.kept += result.kept;
 	report.bytes += result.bytes;
 	report.heldBytes += result.summary.bytes;
@@ -124,13 +156,22 @@ function finishReport(report: PruneReport, kinds: Map<string, StoreArtefact>): P
  */
 export async function sweepOne(
 	dir: string,
-	options: { config: PlanConfig; dryRun?: boolean; nowMs?: number },
+	options: { config: PlanConfig; dryRun?: boolean; nowMs?: number; review?: string },
 ): Promise<PruneReport> {
 	const config = { ...options.config, enabled: true };
 	const report = emptyReport();
 	const kinds = new Map<string, StoreArtefact>();
 	const nowMs = options.nowMs ?? Date.now();
-	foldReport(report, kinds, await sweepPlanStore(dir, { config, nowMs, dryRun: options.dryRun }));
+	foldReport(
+		report,
+		kinds,
+		await sweepPlanStore(dir, {
+			config,
+			nowMs,
+			dryRun: options.dryRun,
+			held: () => heldNames(dir, options.review),
+		}),
+	);
 	return finishReport(report, kinds);
 }
 
@@ -143,7 +184,7 @@ export async function sweepOne(
 export async function pruneAll(
 	_pi: ExtensionAPI,
 	cwd: string,
-	options: { dryRun?: boolean; nowMs?: number } = {},
+	options: { dryRun?: boolean; nowMs?: number; review?: string } = {},
 ): Promise<PruneReport> {
 	const config = { ...loadPlanConfig(cwd), enabled: true };
 	const nowMs = options.nowMs ?? Date.now();
@@ -157,7 +198,16 @@ export async function pruneAll(
 		// One repository's state is one directory, so its store is the `plans/` inside it. A
 		// directory that holds none — a board-only id, a `worktrees/` key — is not a store.
 		const store = join(root, entry.name, PLANS_DIR_NAME);
-		foldReport(report, kinds, await sweepPlanStore(store, { config, nowMs, dryRun: options.dryRun }));
+		foldReport(
+			report,
+			kinds,
+			await sweepPlanStore(store, {
+				config,
+				nowMs,
+				dryRun: options.dryRun,
+				held: () => heldNames(store, options.review),
+			}),
+		);
 	}
 	return finishReport(report, kinds);
 }
@@ -173,10 +223,22 @@ export function pruneText(report: PruneReport, dryRun: boolean): string {
 	// Nothing to take is its own sentence: a line reading "would remove 0 plans" makes a person
 	// look twice for the number they misread.
 	if (report.removed === 0)
-		return `plan: nothing to remove · ${report.kept} kept in ${plural(report.stores, "store")} · ${heldText(report)}`;
+		return `plan: nothing to remove · ${report.kept} kept in ${plural(report.stores, "store")} · ${heldText(report)}${sparedText(report)}`;
 	const size = formatSize(report.bytes);
 	const head = `${removalCounts(report, true)} · ${size}`;
-	return `plan: ${dryRun ? "would remove" : "removed"} ${head}${dryRun ? "" : " freed"} · ${heldText(report)}`;
+	return `plan: ${dryRun ? "would remove" : "removed"} ${head}${dryRun ? "" : " freed"} · ${heldText(report)}${sparedText(report)}`;
+}
+
+/**
+ * The plans a pass left alone because a card still waits on one, or nothing.
+ *
+ * The clause is appended rather than woven in, because it answers the question a person asks when
+ * fewer plans left than they expected: `1 plan stays: a card in the round still names it`.
+ */
+function sparedText(report: PruneReport): string {
+	if (report.spared === 0) return "";
+	const planned = plural(report.spared, "plan");
+	return ` · ${planned} ${report.spared === 1 ? "stays" : "stay"}: a card in the round still names ${report.spared === 1 ? "it" : "them"}`;
 }
 
 /**
