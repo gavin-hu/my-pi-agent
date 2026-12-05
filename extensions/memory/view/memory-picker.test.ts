@@ -145,6 +145,31 @@ describe("MemoryPickerComponent render", () => {
 	});
 });
 
+/**
+ * The summary row and the rows it costs.
+ *
+ * The strip of scopes rides the summary the frame already spends, so it may not buy a row of its
+ * own: the published capture renders this screen at 100 by 11, and one more row of chrome is one
+ * body row the picture loses. These two sizes are the measurement that decides the design, so they
+ * are pinned before the strip exists.
+ */
+describe("MemoryPickerComponent frame", () => {
+	test("names every scope with its count on the summary row", () => {
+		const h = harness({ project: ["a", "b", "c"], global: ["d", "e"] });
+		expect(h.text(100).split("\n")[1]).toBe("  All 5 · Project 3 · Global 2");
+	});
+
+	test("spends the capture's eleven rows, so the strip costs no row of its own", () => {
+		const h = harness({ project: ["a", "b", "c"], global: ["d", "e"] });
+		expect(h.render(100)).toHaveLength(11);
+	});
+
+	test("keeps the whole strip at the floor width of forty columns", () => {
+		const h = harness({ project: ["a", "b", "c"], global: ["d", "e"] });
+		expect(h.text(40).split("\n")[1]).toBe("  All 5 · Project 3 · Global 2");
+	});
+});
+
 describe("MemoryPickerComponent navigation", () => {
 	test("moves the selection with j/k and the wheel", () => {
 		const h = harness({ project: ["repo fact"], global: ["global fact"] });
