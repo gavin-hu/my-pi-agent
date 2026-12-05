@@ -192,6 +192,8 @@ export const ROLE_SGR = {
 	accent: "\u001b[38;2;1;1;1m",
 	// The shipped themes alias the tool-title token to the accent; mirror that.
 	toolTitle: "\u001b[38;2;1;1;1m",
+	// The tool-title token painted apart from the accent, for {@link distinctTitleTheme}.
+	ownTitle: "\u001b[38;2;4;4;4m",
 	text: "\u001b[38;2;2;2;2m",
 	other: "\u001b[38;2;3;3;3m",
 } as const;
@@ -208,6 +210,19 @@ export const BOLD_SGR = { open: "\u001b[1m", close: "\u001b[22m" } as const;
 export const roleSgrTheme: any = {
 	fg: (color: string, text: string) =>
 		`${color in ROLE_SGR ? ROLE_SGR[color as keyof typeof ROLE_SGR] : ROLE_SGR.other}${text}\u001b[39m`,
+	bold: (text: string) => `${BOLD_SGR.open}${text}${BOLD_SGR.close}`,
+};
+
+/**
+ * {@link roleSgrTheme} with the tool-title token painted its own escape.
+ *
+ * The shipped themes alias `toolTitle` to the accent, so a surface that swapped only
+ * accent openings reads correctly there and nowhere else. A case that must prove it does
+ * not depend on that coincidence paints the two apart.
+ */
+export const distinctTitleTheme: any = {
+	fg: (color: string, text: string) =>
+		color === "toolTitle" ? `${ROLE_SGR.ownTitle}${text}\u001b[39m` : roleSgrTheme.fg(color, text),
 	bold: (text: string) => `${BOLD_SGR.open}${text}${BOLD_SGR.close}`,
 };
 

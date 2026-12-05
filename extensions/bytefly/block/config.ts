@@ -1,5 +1,6 @@
 /**
- * Tuning for the tool-block result rail.
+ * Tuning for the tool-block frame: the rail a result hangs from, and the one role
+ * a call line's subject spends.
  *
  * A tool result hangs from the transcript rail (`../chrome.ts`), painted by
  * status. A finished or merely informational result keeps the neutral `faint`
@@ -21,4 +22,11 @@ export const BLOCK_CONFIG = {
 	 * shared `bad` role, so the rail family still cannot drift.
 	 */
 	roles: { info: "accent", ok: RAIL_ROLES.ok, bad: RAIL_ROLES.bad } as Record<BlockStatus, TuiRole>,
+	/**
+	 * The role everything after a call line's tool name spends, so the name is the
+	 * block's only accent. `meta` is the kit's own subject role (`lib/tui/tool.ts`
+	 * draws every package tool's call line with it), and a subject is not the
+	 * primary body text `label` paints.
+	 */
+	call: { subjectRole: "meta" as TuiRole },
 } as const;
