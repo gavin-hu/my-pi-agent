@@ -98,7 +98,7 @@ async function writeRecord(
 	close: { unproven: readonly number[]; at: string },
 	deferred: PlanRuntime["deferred"],
 ): Promise<void> {
-	const { readPlanFile } = await import("../plan-file.ts");
+	const { readPlanFile } = await deferred.planFile.get();
 	const read = readPlanFile(file.content);
 	if (!read.ok) throw new Error(`${file.relativePath} is not a plan this build can close: ${read.error.message}`);
 	// A close records the answer: one fact in the ledger, rather than a checkbox and a `closed` block
