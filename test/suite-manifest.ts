@@ -699,6 +699,7 @@ export const ROOT_SUITES: readonly string[] = [
 	"boundaries",
 	"browser-budget",
 	"browser-handle",
+	"card-landed-close",
 	"changelog-growth",
 	"changelog-notes",
 	"command-doors",
