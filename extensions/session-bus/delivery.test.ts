@@ -66,8 +66,8 @@ describe("one message per key", () => {
 		// A peer that reads the older text has not read what the sender now means, so the key folds a
 		// resend of one message and not an edit of it.
 		expect((await backend.bus.peek()).mail.map((message) => message.text)).toEqual([
-			"review signed",
 			"review signed, with paths",
+			"review signed",
 		]);
 		await frontend.bus.stop();
 		await backend.bus.stop();
