@@ -25,6 +25,13 @@ the expand hint. A block never prints what a widget, a footer status, or a dedic
 screen already shows, because you read it there; no blank row belongs inside one,
 and a row that only restates the row above it is noise.
 
+A block's outcome belongs on its call line, in a word: a path's range, a file's line
+count, a command's exit status and duration. The body is the artifact and nothing else —
+the code that was written, the output that was read — so a failure is stated there
+rather than in a sentence at the bottom, where the last row is the one the eye reaches
+last. An empty row inside a body is air, with one exception: a blank line a program
+printed is its data, and a surface trims only the rows it spent itself.
+
 Compact by default, expanded for detail: a widget is a label first, one line, with
 more on demand or on a dedicated screen. A block shows your own line and the result
 it produced, while the model keeps the prose — so an error's instructions wait behind

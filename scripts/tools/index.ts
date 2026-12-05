@@ -249,7 +249,8 @@ export function renderingComponents(): RenderingComponents[] {
 	const out: RenderingComponents[] = [];
 	for (const fixture of FIXTURES) {
 		if (fixture.group === "transcript") continue;
-		const base = fixture.group === "builtin" ? builtins[fixture.name] : tools.get(fixture.tool ?? fixture.name);
+		const name = fixture.tool ?? fixture.name;
+		const base = fixture.group === "builtin" ? builtins[name] : tools.get(name);
 		const built = toolComponents(resolve, fixture, base);
 		if (!built) continue;
 		const components = [built.call, built.result].filter(
@@ -300,7 +301,8 @@ function renderingBuilder(): (fixture: ToolFixture) => Rendering {
 		lines: (width: number): string[] => {
 			setThemeInstance(theme);
 			if (fixture.group === "transcript") return transcriptLines(fixture.name, width);
-			const base = fixture.group === "builtin" ? builtins[fixture.name] : tools.get(fixture.tool ?? fixture.name);
+			const name = fixture.tool ?? fixture.name;
+			const base = fixture.group === "builtin" ? builtins[name] : tools.get(name);
 			return toolLines(resolve, fixture, base, width);
 		},
 	});
@@ -442,6 +444,10 @@ async function main(): Promise<void> {
 if (import.meta.main) {
 	try {
 		await main();
+		// A running fixture (`bash-running`) starts the host's elapsed clock, and that
+		// timer keeps the process alive after the block is already drawn; the CLI's work
+		// ends with its output, so it does not wait for a number nobody will read.
+		process.exit(0);
 	} catch (error) {
 		console.error(error instanceof Error ? error.message : String(error));
 		process.exit(1);

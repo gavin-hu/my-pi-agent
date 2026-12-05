@@ -146,6 +146,9 @@ describe("tool render contract", () => {
 		for (const fixture of FIXTURES) {
 			const elapsedMs = fixture.options?.elapsedMs;
 			if (elapsedMs === undefined) continue;
+			// A built-in has no entry in `tools`: its renderer is Pi's factory, so this
+			// seed-and-draw case is the package tools' alone and the gallery draws the rest.
+			if (fixture.group !== "package") continue;
 			seeded += 1;
 			const tool = tools.get(fixture.tool ?? fixture.name);
 			expect(typeof tool?.renderResult, `${fixture.name} has no renderer`).toBe("function");
