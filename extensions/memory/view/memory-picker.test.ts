@@ -114,7 +114,7 @@ describe("memory result rendering", () => {
 
 describe("MemoryPickerComponent render", () => {
 	test("shows an empty state", () => {
-		expect(harness({ project: [], global: [] }).text()).toContain("No notes yet");
+		expect(harness({ project: [], global: [] }).text()).toContain("No notes stored yet");
 	});
 
 	test("lists project then global notes with a scope tag and selection marker", () => {
@@ -145,6 +145,38 @@ describe("MemoryPickerComponent render", () => {
 	});
 });
 
+/**
+ * The summary row and the rows it costs.
+ *
+ * The strip of scopes rides the summary the frame already spends, so it may not buy a row of its
+ * own: the published capture renders this screen at 100 by 11, and one more row of chrome is one
+ * body row the picture loses. These two sizes are the measurement that decides the design, so they
+ * are pinned before the strip exists.
+ */
+describe("MemoryPickerComponent frame", () => {
+	test("names every scope with its count on the summary row", () => {
+		const h = harness({ project: ["a", "b", "c"], global: ["d", "e"] });
+		expect(h.text(100).split("\n")[1]).toBe("  All 5 · Project 3 · Global 2");
+	});
+
+	test("spends the capture's eleven rows, so the strip costs no row of its own", () => {
+		const h = harness({ project: ["a", "b", "c"], global: ["d", "e"] });
+		expect(h.render(100)).toHaveLength(11);
+	});
+
+	test("keeps the whole strip at the floor width of forty columns", () => {
+		const h = harness({ project: ["a", "b", "c"], global: ["d", "e"] });
+		expect(h.text(40).split("\n")[1]).toBe("  All 5 · Project 3 · Global 2");
+	});
+
+	test("names the scope on screen in the title rule, so the accent is not the only mark", () => {
+		const h = harness({ project: ["repo fact"], global: ["global fact"] });
+		expect(h.text().split("\n")[0]).toContain("Memory · All");
+		h.input("\t");
+		expect(h.text().split("\n")[0]).toContain("Memory · Project");
+	});
+});
+
 describe("MemoryPickerComponent navigation", () => {
 	test("moves the selection with j/k and the wheel", () => {
 		const h = harness({ project: ["repo fact"], global: ["global fact"] });
@@ -164,14 +196,58 @@ describe("MemoryPickerComponent navigation", () => {
 		expect(h.text()).toContain("❯ project · a");
 	});
 
-	test("cycles the scope filter with s", () => {
+	test("moves the place with Tab, and back with Shift+Tab", () => {
+		const h = harness({ project: ["repo fact"], global: ["global fact"] });
+		h.input("\t");
+		expect(h.text()).toContain("Project 1");
+		expect(h.text()).toContain("❯ repo fact");
+		expect(h.text()).not.toContain("global fact");
+		h.input("\t");
+		expect(h.text()).toContain("❯ global fact");
+		expect(h.text()).not.toContain("repo fact");
+		h.input("\x1b[Z");
+		expect(h.text()).toContain("repo fact");
+	});
+
+	test("leaves s to the list: it is not a key any more", () => {
 		const h = harness({ project: ["repo fact"], global: ["global fact"] });
 		h.input("s");
-		expect(h.text()).toContain("project · repo fact");
-		expect(h.text()).not.toContain("global fact");
-		h.input("s");
+		expect(h.text()).toContain("All 2");
 		expect(h.text()).toContain("global · global fact");
-		expect(h.text()).not.toContain("repo fact");
+	});
+
+	test("brings each scope back to the row it left", () => {
+		const h = harness({ project: ["a", "b", "c"], global: ["d", "e"] });
+		h.input("j");
+		h.input("j");
+		expect(h.text()).toContain("❯ project · c");
+		// A scope never visited opens on its first row rather than on the row All was left on.
+		h.input("\t");
+		expect(h.text()).toContain("❯ a");
+		h.input("G");
+		h.input("\t");
+		expect(h.text()).toContain("❯ d");
+		// Coming back is coming back to a place.
+		h.input("\x1b[Z");
+		expect(h.text()).toContain("❯ c");
+		h.input("\x1b[Z");
+		expect(h.text()).toContain("❯ project · c");
+	});
+
+	test("drops the scope tag on a scope's own tab", () => {
+		const h = harness({ project: ["repo fact"], global: ["global fact"] });
+		expect(h.text()).toContain("❯ project · repo fact");
+		h.input("\t");
+		expect(h.text()).toContain("❯ repo fact");
+		expect(h.text()).not.toContain("project ·");
+	});
+
+	test("names the store an empty scope would write to", () => {
+		const h = harness({ project: ["repo fact"], global: [] });
+		h.input("\t");
+		h.input("\t");
+		expect(h.text()).toContain("No global notes yet.");
+		expect(h.text()).toContain("Press a to add one.");
 	});
 
 	test("closes on Escape", () => {
@@ -231,6 +307,17 @@ describe("MemoryPickerComponent actions", () => {
 		await settle();
 		expect(h.entries.project.map((note) => note.text)).toEqual(["Use tabs"]);
 		expect(h.text()).toContain("Already remembered: Use tabs");
+	});
+
+	test("adds to the store of the row under the cursor, which is what All can offer", async () => {
+		const h = harness({ project: ["repo fact"], global: ["global fact"] });
+		h.input("j");
+		h.input("a");
+		expect(h.text()).toContain("Add global");
+		h.input("\x1b");
+		h.input("g");
+		h.input("a");
+		expect(h.text()).toContain("Add project");
 	});
 
 	test("forgets the focused note after a y/N confirm", async () => {
