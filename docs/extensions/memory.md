@@ -7,7 +7,7 @@ a second version, and it carries a **kind** that decides how hard recall fights 
 They live in plain markdown you can read and edit, and they survive `/new`, `/resume`,
 and `/tree`.
 
-<img src="../../assets/screens/memory.png" alt="The /memory picker: a Memory title rule, an All summary counting project and global notes, each note tagged by scope with its kind in the right column, and the key hints" width="1680" height="436">
+<img src="../../assets/screens/memory.png" alt="The /memory picker: a Memory title rule naming the All scope, a strip counting All, Project and Global notes with All accented, each note tagged by scope with its kind in the right column, and the key hints" width="1680" height="436">
 
 - **Two scopes**: global, or this project. One file each.
 - **Recall is automatic** — stored notes arrive before each run, without you asking.
@@ -21,7 +21,7 @@ and `/tree`.
 | Make a note the current value of one belief | say what it is about: "remember the test command is bun" |
 | Stop a fact from going stale silently | a status takes an expiry; ask for one, or let the default rule |
 | See what it remembers | `/memory` — the picker in the TUI, the same notes as text everywhere else |
-| See only one scope | `s`/Tab in the picker filters it |
+| See only one scope | `Tab`/Shift+Tab in the picker moves between its scope tabs |
 | Edit a note | `e`/Enter on it in the picker |
 | Add a note by hand | `a` in the picker |
 | Forget one note | `d` on it in the picker; the model can also `forget` it |
@@ -85,15 +85,15 @@ them; expired statuses are named separately. One last line names any belief a pe
 since this session loaded, so a pane whose fact moved under it can see that it did — never its own
 write, which the session records as it lands it, label or no label.
 
-**The picker.** `/memory` is one command with no arguments: in the TUI it opens a screen that
-lists notes with their scope, handle and kind, and outside it prints the same notes in recall's
-order with a last line naming what recall did not carry. Every act on a note or a store is one
-key on the row under the cursor — `e`/Enter edits it, `d` forgets it, `x` clears the store it
-lives in behind a confirmation — and `a` adds to the filtered scope, `s`/Tab filters, `q`/Esc
-closes. Nothing is keyed for a second row: a merge is the model's `merge` or one `key`, and a
-move is a delete and an add. Notes are re-read from disk every second the screen is open, so an
-external edit lands without a reload key, and a status already past its expiry is marked in its
-row.
+**The picker.** `/memory` is one command with no arguments: in the TUI it opens a screen that shows
+one scope at a time — All, Project, Global — with each note's handle and kind, and outside it
+prints the same notes in recall's order, with a last line naming what recall did not carry. Every
+act on a note or a store is one key on the row under the cursor — `e`/Enter edits it, `d` forgets
+it, `x` clears the store it lives in behind a confirmation — and `a` adds to the scope on screen,
+`Tab`/Shift+Tab move the place, `q`/Esc close. Under All a write follows the row under the cursor;
+an untrusted project is no tab at all. Nothing is keyed for a second row: a merge is the model's
+`merge` or one `key`, and a move is a delete and an add. Notes are re-read from disk every second,
+so an external edit lands without a reload key, and an expired status is marked in its row.
 
 **Migration.** A store written before this grammar reads as it always did; ids and fields are
 added the next time a line is rewritten, and the header moves to `v2`, by hand, on purpose.
