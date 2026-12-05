@@ -73,9 +73,10 @@ finding, or record its disposition and why. Skip it only when one option survive
 
 ## 10. Return the document
 
-The whole markdown, as the reply, on the skeleton in [`references/doc.md`](./references/doc.md). If the
-project has its own plan, ADR or page template, add one line naming which of its headings this follows and use
-its words. Say the document is unsaved and name the project's own way to keep it; then stop.
+The whole markdown, as the reply, on the skeleton in [`references/doc.md`](./references/doc.md); its worked
+example sits beside it in [`references/example.md`](./references/example.md). If the project has its own plan,
+ADR or page template, add one line naming which of its headings this follows and use its words. Say the
+document is unsaved and name the project's own way to keep it; then stop.
 
 ## Quality gate
 

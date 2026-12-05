@@ -30,6 +30,7 @@ const skillDir = posixPath(join(import.meta.dir, "..", "skills", "design"));
 const skill = skillTextIn(skillDir, "SKILL.md");
 const document = skillTextIn(skillDir, "references/doc.md");
 const shape = skillTextIn(skillDir, "references/shape.md");
+const example = skillTextIn(skillDir, "references/example.md");
 
 /** A measured ceiling, which may only fall. */
 interface Cap {
@@ -39,15 +40,22 @@ interface Cap {
 }
 
 const CAPS: readonly Cap[] = [
-	{ path: "SKILL.md", lines: 105, why: "the pass only; the media, the options and the document live below it" },
-	{ path: "references/shape.md", lines: 70, why: "one decision tree, seven media and their checks, read once" },
-	{ path: "references/options.md", lines: 70, why: "one schema, one bar, one pick, read once" },
-	{
-		path: "references/doc.md",
-		lines: 205,
-		why: "the criteria, one template and one worked example, read while writing",
-	},
+	{ path: "SKILL.md", lines: 102, why: "the pass only; the media, the options and the document live below it" },
+	{ path: "references/shape.md", lines: 71, why: "one decision tree, seven media and their checks, read once" },
+	{ path: "references/options.md", lines: 52, why: "one schema, one bar, one pick, read once" },
+	{ path: "references/doc.md", lines: 110, why: "the criteria and one template, read while writing" },
+	{ path: "references/example.md", lines: 104, why: "the worked example, opened on demand and not with the template" },
 ];
+
+/**
+ * What a session pays to draft a document: the pass and the three references it needs, without the example.
+ * The trunk's four measured files summed to 340, so this may only fall — a file that grows owes its lines to
+ * one that shrank, or it is not paid for.
+ */
+const DRAFTING_BUDGET = 340;
+
+/** The files a drafting session reads, which are every capped file but the example. */
+const DRAFTING_FILES = ["SKILL.md", "references/shape.md", "references/options.md", "references/doc.md"];
 
 /** The frontmatter line a model pays on every request, whatever task it is on. */
 const DESCRIPTION_LIMIT = 400;
@@ -114,6 +122,13 @@ describe("the design skill's ceilings", () => {
 		expect(description.length).toBeGreaterThan(0);
 		expect(description.length, "the description is always-on prompt text").toBeLessThanOrEqual(DESCRIPTION_LIMIT);
 	});
+
+	test("a session drafting a document stays inside the trunk's budget", () => {
+		const total = CAPS.filter((cap) => DRAFTING_FILES.includes(cap.path)).reduce((sum, cap) => sum + cap.lines, 0);
+		expect(total, "a file that grows owes its lines to one that shrank, or it is not paid for").toBeLessThanOrEqual(
+			DRAFTING_BUDGET,
+		);
+	});
 });
 
 describe("the design skill's references", () => {
@@ -172,16 +187,19 @@ describe("the design document", () => {
 		);
 	});
 
-	test("ships a worked example, and says its way is one way", () => {
-		expect(document, "the example is what teaches the skeleton").toContain("take a card payment once per order");
-		expect(document, "an example that reads as a prescription becomes the template").toContain(
+	test("ships a worked example, beside the template rather than inside it", () => {
+		expect(example, "the example is what teaches the skeleton").toContain("take a card payment once per order");
+		expect(example, "an example that reads as a prescription becomes the template").toContain(
 			"the layers below are the example's",
+		);
+		expect(document, "the template is what a drafting session pays for; the example is opened on demand").not.toContain(
+			"take a card payment once per order",
 		);
 	});
 
 	test("draws a graph and a walk, in the media's own characters", () => {
-		expect(document, "the component graph lost its edges").toContain("─▶");
-		expect(document, "the sequence lost its label").toContain("`sequence`");
+		expect(example, "the component graph lost its edges").toContain("─▶");
+		expect(example, "the sequence lost its label").toContain("`sequence`");
 	});
 });
 
