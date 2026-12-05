@@ -46,6 +46,7 @@ const SCRIPTS: string[] = Object.keys(DECLARED);
 const KINDS: Record<string, string> = {
 	check: "verify the tree — the whole gate, or one phase of it",
 	format: "rewrite the tree's formatting, whose dry run is `check:format`",
+	verify: "check a surface the gate cannot reach — a terminal, a browser, a host",
 	bench: "measure something, and write nothing",
 	render: "draw on stdout or into a file",
 	capture: "write an asset under `assets/`",
@@ -100,6 +101,21 @@ describe("the scripts surface", () => {
 			.filter((name) => !SCRIPTS.includes(name))
 			.map((name) => `scripts/README.md: the table names \`${name}\`, which package.json does not declare`);
 		expect([...undocumented, ...undeclared]).toEqual([]);
+	});
+
+	test("the Layout table names every module under scripts/", () => {
+		// A module with no row is a module a contributor reads past: `changelog.ts`, `gate-lock.ts`,
+		// `screens/whole-window.ts` and `boards-live.ts` all sat in the tree with none. The file name
+		// is what is required, never a bare basename a command happens to repeat — `capture:code-review`
+		// read as documentation for `shots/code-review.ts` while the module had no row at all.
+		const table = readFileSync(join(repo, "scripts", "README.md"), "utf-8");
+		const missing = walkFiles(join(repo, "scripts"))
+			.filter((file) => file.endsWith(".ts") && !file.endsWith(".test.ts"))
+			.filter((file) => !relative(file).split("/").includes("fixtures"))
+			.map((file) => posixPath(file).slice(posixPath(file).lastIndexOf("/") + 1))
+			.filter((name) => !table.includes(name))
+			.sort();
+		expect(missing, "add a Layout row naming the module's own file").toEqual([]);
 	});
 
 	test("every command the docs name is a declared script, never a file path", () => {
