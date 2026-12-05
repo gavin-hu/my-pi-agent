@@ -12,7 +12,7 @@ import type { ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { CURSOR_MARKER, visibleWidth } from "@earendil-works/pi-tui";
 import { coloringTheme, fakeTheme } from "../../../test/helpers/fakes.ts";
 import { registeredTool } from "../../../test/helpers/fixtures/question.ts";
-import { OTHER_LABEL } from "../answers.ts";
+import { OTHER_LABEL, optionSummary } from "../answers.ts";
 import { askViaTui } from "./question-screen.ts";
 import {
 	allAnswered,
@@ -503,7 +503,7 @@ describe("askViaTui viewport", () => {
 
 /** The registered tool whose transcript renderers these tests exercise. */
 describe("question transcript rendering", () => {
-	test("the call line lists one options line per question", () => {
+	test("names the questions on one row, and none of their options", () => {
 		const lines = registeredTool()
 			.renderCall(
 				{
@@ -518,26 +518,31 @@ describe("question transcript rendering", () => {
 			.render(80)
 			.map((line: string) => line.trimEnd());
 
+		expect(lines).toHaveLength(1);
 		expect(lines[0]).toContain("2 questions");
 		expect(lines[0]).toContain("Auth");
 		expect(lines[0]).toContain("Scope");
-		expect(lines[1]).toContain("Auth:");
-		expect(lines[1]).toContain("OAuth");
-		expect(lines[1]).toContain("Other");
-		expect(lines[2]).toContain("Scope:");
-		expect(lines[2]).toContain("repo");
+		expect(lines[0]).not.toContain("OAuth");
 	});
 
-	test("colours the option lines with the body colour, not the faintest", () => {
-		const lines = registeredTool()
-			.renderCall(
-				{ questions: [{ question: "Auth?", header: "Auth", options: [{ label: "OAuth" }] }] },
-				coloringTheme,
-				{ lastComponent: undefined },
-			)
-			.render(80);
+	test("draws the options, in the body colour, only when the block is expanded", () => {
+		const details = {
+			questions: [{ id: "q1", header: "Auth", question: "Auth?", options: [{ label: "OAuth" }], allowOther: true }],
+			answers: [
+				{ id: "q1", header: "Auth", question: "Auth?", values: ["OAuth"], labels: ["OAuth"], wasCustom: false },
+			],
+			cancelled: false,
+		};
+		const draw = (expanded: boolean) =>
+			registeredTool()
+				.renderResult({ details, content: [{ type: "text", text: "" }] }, { expanded }, coloringTheme, {
+					lastComponent: undefined,
+				})
+				.render(80)
+				.join("\n");
 
-		expect(lines.find((line: string) => line.includes("Auth:"))).toContain("[muted]");
+		expect(draw(false)).not.toContain("Other");
+		expect(draw(true)).toContain("[muted]Auth: OAuth, Other");
 	});
 
 	test("a free-form question adds no options line", () => {
@@ -567,13 +572,10 @@ describe("question transcript rendering", () => {
 	});
 
 	test("reads a not-yet-streamed option as Other only", () => {
-		const lines = registeredTool()
-			.renderCall({ questions: [{ header: "Auth", options: [{}] }] }, fakeTheme, { lastComponent: undefined })
-			.render(80)
-			.map((line: string) => line.trimEnd());
-
-		expect(lines[1]).toContain("Other");
-		expect(lines[1]).not.toContain("undefined");
+		// The partial-args read now happens in the summary the expanded body draws, so the guard
+		// lives there rather than on the call line.
+		expect(optionSummary([{ header: "Auth", options: [{}] }])).toEqual(["Auth: Other"]);
+		expect(optionSummary([{ header: 1, options: [{ label: null }] }]).join("\n")).not.toContain("undefined");
 	});
 
 	test("result renders selected and custom answers", () => {
@@ -600,14 +602,13 @@ describe("question transcript rendering", () => {
 			.render(80)
 			.join("\n");
 
-		expect(text).toContain("Auth");
-		expect(text).toContain("1. OAuth");
+		expect(text).toContain("Auth: OAuth");
 		expect(text).toContain("Format");
 		expect(text).toContain("(wrote)");
 		expect(text).toContain("json");
 	});
 
-	test("separates a multi-line answer body with a blank line", () => {
+	test("draws the answers with no blank row inside the block", () => {
 		const details = {
 			questions: [],
 			answers: [
@@ -631,8 +632,7 @@ describe("question transcript rendering", () => {
 			.render(80)
 			.map((line: string) => line.trimEnd());
 
-		expect(lines[0]).toBe("");
-		expect(lines.join("\n")).toContain("Auth");
+		expect(lines[0]).toContain("Auth");
 		expect(lines.join("\n")).toContain("Scope");
 	});
 
