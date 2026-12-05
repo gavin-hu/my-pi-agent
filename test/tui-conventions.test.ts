@@ -29,7 +29,6 @@ const HAND_ROLLED_FRAME: readonly string[] = [
 	"extensions/memory/view/memory-picker.ts",
 	"extensions/question/view/question-screen.ts",
 	"extensions/rewind/view/checklist.ts",
-	"extensions/rewind/view/rewind-tui.ts",
 	"extensions/todo/view/todo-screen.ts",
 	"extensions/wechat/view/login-screen.ts",
 	"extensions/wechat/view/status-screen.ts",

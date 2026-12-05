@@ -52,20 +52,21 @@ const SCREEN_DEFAULT_ROWS = 14;
 
 export interface DockListScreenOptions {
 	theme: Theme;
-	/** The header rule's label. */
+	/** The header rule's label, and the pane's title when the opened row supplies none. */
 	title: string;
-	/** The detail pane's title when the opened row supplies none. */
 	detailTitle: string;
-	/** Empty-list line. */
+	/** The line a screen shows when it holds no row, and when its pane holds no line. */
 	emptyList: string;
-	/** Empty-detail line. */
 	emptyDetail: string;
-	/** Ask the host to repaint. */
 	requestRender(): void;
-	/** Close the screen. */
 	onClose(): void;
 	/** The terminal height source, for the visible-row count. */
 	viewportRowsSource?: ViewportRowsSource;
+	/**
+	 * Body rows when the terminal height is unknown: the screen own number, because a timeline and a
+	 * plan list disagree about how tall they are by default.
+	 */
+	fallback?: number;
 }
 
 /**
@@ -294,8 +295,9 @@ export abstract class DockListScreen<T> implements Component {
 
 	/** Replace the open detail pane's contents. */
 	setDetail(contents: DetailContents): void {
-		// Facts stay with the pane unless this update supplies its own, so a poll that
-		// only refreshes the body cannot drop the facts the row opened with.
+		// Facts stay with the pane unless the update supplies its own: a poll that only refreshes the body
+		// cannot drop them. `text` belongs to the row that opened the pane, so an update replaces the prose
+		// or settles back onto a line buffer.
 		if (contents.facts) this.detailFacts = contents.facts;
 		// `text` and `tail` belong to the row that opened the pane; an update either
 		// replaces the prose or settles the pane back onto a line buffer.
@@ -406,8 +408,8 @@ export abstract class DockListScreen<T> implements Component {
 			this.feedback = undefined;
 			this.options.requestRender();
 		}
-		// A key can arrive before the first render, when nothing has anchored the cursor yet: the
-		// first row is where navigation starts, exactly as it is once the screen has been drawn.
+		// A key can arrive before the first render, when nothing has anchored the cursor yet: navigation
+		// starts at the first row, exactly as it does once the screen has been drawn.
 		if (this.cursor.id === undefined) anchorHeld(this.scope(), this.cursor);
 		const at = heldOrdinal(this.scope(), this.cursor);
 		switch (navIntent(data)) {
@@ -509,7 +511,7 @@ export abstract class DockListScreen<T> implements Component {
 				from > 0 || from + shown < rows.length
 					? formatRange(this.theme, w, { start: from, end: from + shown, total: rows.length })
 					: undefined,
-			fallback: SCREEN_DEFAULT_ROWS,
+			fallback: this.options.fallback ?? SCREEN_DEFAULT_ROWS,
 		};
 		const at = { theme: this.theme, width: w, height: this.options.viewportRowsSource };
 		let placed = placeScreen(screen, at);
@@ -546,7 +548,7 @@ export abstract class DockListScreen<T> implements Component {
 				from > 0 || from + shown < paneLines.length
 					? formatRange(this.theme, w, { start: from, end: from + shown, total: paneLines.length, label: "line" })
 					: undefined,
-			fallback: SCREEN_DEFAULT_ROWS,
+			fallback: this.options.fallback ?? SCREEN_DEFAULT_ROWS,
 		};
 		const at = { theme: this.theme, width: w, height: this.options.viewportRowsSource };
 		let placed = placeScreen(screen, at);
@@ -558,10 +560,7 @@ export abstract class DockListScreen<T> implements Component {
 		return placed.lines;
 	}
 
-	/**
-	 * Re-read a live pane in place, inside a render: a source that disappeared closes the pane rather
-	 * than showing lines the list no longer holds. A prose pane is `syncText`'s.
-	 */
+	/** Re-read a live pane inside a render: a source that disappeared closes it. Prose is `syncText`'s. */
 	private syncDetail(): void {
 		if (!this.liveDetail()) return;
 		const id = this.pane.id;
@@ -572,8 +571,8 @@ export abstract class DockListScreen<T> implements Component {
 			this.closeDetail();
 			return;
 		}
-		// Facts and subtitle are derived from the row, so they are re-derived here: a run that
-		// finishes under an open pane must stop saying `running` with a growing duration.
+		// Facts and subtitle are derived from the row and re-derived here: a run that finishes under an
+		// open pane must stop saying `running` with a growing duration.
 		const contents = this.detailFor(row);
 		this.detailFacts = contents.facts;
 		this.pane.update({ subtitle: contents.subtitle });
