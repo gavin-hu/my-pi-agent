@@ -169,11 +169,15 @@ describe("the extensions' block, as a write merges it", () => {
 		expect(counted.ok).toBe(false);
 		if (counted.ok) return;
 		expect(counted.error).toContain(String(MAX_DETAIL_KEYS));
+		// The refusal names the way out, not only the cap: one key over is one key to drop.
+		expect(counted.error).toContain("drop 1");
 
 		const long = withDetails(undefined, { team: { name: "x".repeat(MAX_DETAIL_CHARS) } });
 		expect(long.ok).toBe(false);
 		if (long.ok) return;
 		expect(long.error).toContain(String(MAX_DETAIL_CHARS));
+		// Past the size there is one more move than trimming: an owner that is done with its key gives it up.
+		expect(long.error).toContain("drop a key or shorten one");
 
 		// A value that cannot be written is refused rather than thrown out of a heartbeat. Only a
 		// caller can make one; the reader above never sees it, which is why it is refused here.
