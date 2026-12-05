@@ -738,7 +738,6 @@ export const ROOT_SUITES: readonly string[] = [
 	"site-docs",
 	"skill-bank",
 	"spliced-bodies",
-	"suite-sizes",
 	"theme",
 	"tool-caps",
 	"tool-render",
