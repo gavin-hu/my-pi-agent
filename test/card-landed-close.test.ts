@@ -17,9 +17,9 @@
  */
 
 import { afterAll, describe, expect, test } from "bun:test";
-import { mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { basename, dirname, join } from "node:path";
 import { CARD_LANDED_CHANNEL } from "../lib/kernel/host/events.ts";
 import { PLAN_TOOL } from "../lib/kernel/host/tool-names.ts";
 import planMode from "../extensions/plan/index.ts";
@@ -27,6 +27,7 @@ import { claimDigest } from "../extensions/plan/doc/digest.ts";
 import { extractChecks, readPlanDocument } from "../extensions/plan/doc/projections.ts";
 import { type PlanLedger, readLedger } from "../extensions/plan/ledger.ts";
 import { emitCollect } from "./helpers/fakes.ts";
+import { boardCard } from "./helpers/fixtures/board.ts";
 import { useEnv } from "./helpers/env.ts";
 import { makePlanPi, planCtx, planExec } from "./helpers/fixtures/plan.ts";
 import { settle, waitFor } from "./helpers/process.ts";
@@ -181,5 +182,88 @@ describe("a card's landing closes the plan it records", () => {
 		const signed = await callTool(tool, { action: "approve", plan_path: path }, ctx);
 		expect(signed.isError).toBeUndefined();
 		expect(ledgerAt(path).closed).toEqual({ at: "2026-10-01T09:00:00.000Z", unproven: [1] });
+	});
+});
+
+/** A card in this suite's board round, at the file name its id spells. */
+function writeCard(storeDir: string, card: { id: string }): void {
+	const cards = join(dirname(storeDir), "board", "cards");
+	mkdirSync(cards, { recursive: true });
+	writeFileSync(join(cards, `${card.id.padStart(4, "0")}.json`), JSON.stringify(card, null, 2));
+}
+
+/** A done card that names `planPath`, carrying the merge the board recorded for it. */
+function landed(id: string, planPath: string): { id: string } {
+	return boardCard(id, {
+		lane: "done",
+		owner: { label: "gavin" },
+		planPath,
+		landed: { sha: MERGE, at: AT },
+		log: [{ lane: "done", at: AT, by: "gavin" }],
+	});
+}
+
+/**
+ * The other half of the seam: a landing no pane heard, repaired from the card's own record.
+ *
+ * The close is an event, so a pane older than the seam closes its card and leaves the plan approved
+ * for ever — #1303's record, and the reason no event-driven case above could see it. These cases
+ * drive the board's pile instead: the card names the plan and the merge, and the next start stamps
+ * what the landing would have.
+ */
+describe("a landing this build never heard is caught up from the card", () => {
+	test("the next start closes the plan the landed card names", async () => {
+		const first = await planSession();
+		const path = await savedPlan(first.tool, first.ctx);
+		writeCard(dirname(path), landed("1303", basename(path)));
+
+		// A session started over the same store, as a pane restarted after the merge would be.
+		await planSession();
+		await waitFor(() => closed(path));
+
+		const close = ledgerAt(path).closed;
+		if (close === undefined) throw new Error("the catch-up closed nothing: `closed` is absent");
+		// The card's own merge and instant, not the moment the repair ran.
+		expect(close.merge).toBe(MERGE);
+		expect(close.at).toBe(AT_ISO);
+		// The hand the card's `done` transition names, since a catch-up has none of its own.
+		expect(close.by).toBe("gavin");
+		const read = readPlanDocument(readFileSync(path, "utf-8"));
+		if (!read.ok) throw new Error(read.error.message);
+		const unproven = extractChecks(read.document.body).filter((check) => !check.proven);
+		expect(unproven).toHaveLength(1);
+		expect(close.unproven).toEqual([claimDigest(unproven[0]?.claim ?? "")]);
+	});
+
+	test("a second start writes nothing, because a close is one landing's answer", async () => {
+		const first = await planSession();
+		const path = await savedPlan(first.tool, first.ctx);
+		writeCard(dirname(path), landed("1303", basename(path)));
+		await planSession();
+		await waitFor(() => closed(path));
+		const settledText = readFileSync(path, "utf-8");
+
+		await planSession();
+		await settle();
+
+		expect(readFileSync(path, "utf-8")).toBe(settledText);
+	});
+
+	test("a card still in the round closes nothing", async () => {
+		const first = await planSession();
+		const path = await savedPlan(first.tool, first.ctx);
+		const before = readFileSync(path, "utf-8");
+		// A merge is the only close a catch-up writes: a card nobody landed names the same plan and
+		// owes it nothing.
+		writeCard(
+			dirname(path),
+			boardCard("1303", { lane: "execute", owner: { label: "gavin" }, planPath: basename(path) }),
+		);
+
+		await planSession();
+		await settle();
+
+		expect(readFileSync(path, "utf-8")).toBe(before);
+		expect(ledgerAt(path).closed).toBeUndefined();
 	});
 });

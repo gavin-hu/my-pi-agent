@@ -114,17 +114,28 @@ function cardLandedOf(payload: unknown): CardLandedEvent | undefined {
  * The answer is derived from the body, not asked again: a claim the person ticked is proven, and
  * every claim still unticked is what the close names — by digest, so the record survives the list
  * being reordered. One notice says what it wrote, and a refusal says why it wrote nothing.
+ *
+ * A plan that already carries a close is left exactly as it is, which is what makes the catch-up
+ * below idempotent: a close is one landing's answer, and a second pass over the same landing — or an
+ * event for a plan a catch-up already stamped — owes the file no write. `caughtUp` is the wording
+ * only: the sentence names the landing this session did not see, because the person reading it is
+ * looking at a record the pane repaired after the fact.
  */
 async function closeFromLanding(
 	runtime: ReturnType<typeof createPlanRuntime>,
 	ctx: ExtensionContext,
 	landed: CardLandedEvent & { plan: string },
+	options: { caughtUp?: boolean } = {},
 ): Promise<void> {
 	const file = await runtime.plans.read(ctx.cwd, landed.plan);
 	if (!file) {
 		ctx.ui.notify(`plan: card #${landed.card} landed, but its plan ${landed.plan} is not in the store`, "warning");
 		return;
 	}
+	// The record's own answer, asked before anything is written: a closed plan is a plan this close
+	// has nothing to add to, and rewriting one would restate an answer a landing already gave.
+	const { stateOf } = await runtime.deferred.planFile.get();
+	if (stateOf(file.content).state === "closed") return;
 	const unproven = unprovenClaims(file.content);
 	try {
 		await runtime.plans.close(ctx.cwd, landed.plan, {
@@ -142,10 +153,46 @@ async function closeFromLanding(
 		unproven.length === 0
 			? "every check proven"
 			: `${unproven.length} check${unproven.length === 1 ? "" : "s"} unproven`;
+	const late = options.caughtUp === true ? " — caught up after a landing this session did not see" : "";
 	ctx.ui.notify(
-		`plan: ${file.relativePath} closed by card #${landed.card} at ${landed.sha.slice(0, 7)} — ${left}`,
+		`plan: ${file.relativePath} closed by card #${landed.card} at ${landed.sha.slice(0, 7)} — ${left}${late}`,
 		"info",
 	);
+}
+
+/**
+ * Close the plans whose landing this build never heard.
+ *
+ * The close is an event, and an event is only heard by a build that has the seam: a pane older than
+ * the merge that added it closes its card and leaves the plan `approved` for ever, which is #1303's
+ * record and #1362's bug. The board's own card still names the plan and the merge, so the repair
+ * needs no event — it reads the round beside this store, and stamps what a landing would have.
+ *
+ * Two costs, both bounded: one scan of the board's pile (the same read `board read` and the quiet
+ * sweep's held set make), and one plan read per landed card that names a plan. A plan already
+ * closed, or one this build cannot read, is skipped silently; a card archived before any session
+ * caught up is not read at all, which is the limit the card states.
+ */
+async function catchUpCloses(runtime: ReturnType<typeof createPlanRuntime>, ctx: ExtensionContext): Promise<void> {
+	const storeDir = await runtime.plans.dirFor(ctx.cwd);
+	// The board read is the sweep module's, which already holds this entry's one `import()` of it: a
+	// second site in another module of this entry is the pair #1193 is about.
+	const { landedPlans } = await runtime.deferred.prune.get();
+	const owed = await landedPlans(storeDir);
+	for (const plan of owed) {
+		await closeFromLanding(
+			runtime,
+			ctx,
+			{
+				card: plan.card,
+				sha: plan.sha,
+				at: plan.at,
+				plan: plan.name,
+				...(plan.by === undefined ? {} : { by: plan.by }),
+			},
+			{ caughtUp: true },
+		);
+	}
 }
 
 /** This extension entry file, as Pi records it for our tool registrations. */
@@ -288,6 +335,10 @@ export default function planMode(pi: ExtensionAPI, deps: PlanDeps = {}): void {
 			.get()
 			.then((prune) => prune.sweepQuietly(pi, cwd, { deferred }))
 			.catch(() => undefined);
+		// A landing closes a plan through an event, and only a build that has the seam hears one: a pane
+		// older than the seam left its plan open for good. This pass repairs that from the board's own
+		// record, backgrounded and silent like the sweep beside it — a start is not where either fails.
+		void catchUpCloses(runtime, ctx).catch(() => undefined);
 	});
 	pi.on("session_tree", (_event, ctx) => runtime.restore(ctx));
 	pi.on("session_shutdown", (_event, ctx) => {
