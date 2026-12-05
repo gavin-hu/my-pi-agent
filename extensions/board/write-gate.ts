@@ -267,18 +267,36 @@ function runsAction(input: unknown, judged: JudgedAction): boolean {
 function scopeRefusal(executing: readonly Card[], input: unknown, root: string): string | undefined {
 	const requested = pathOf(input);
 	if (requested === undefined) return undefined;
-	// An unscoped card names no paths, and the session that wrote it chose not to say where the
-	// work happens; the gate says nothing it cannot know rather than inventing a boundary.
-	const scoped = executing.filter((card) => card.paths.length > 0);
-	if (scoped.length === 0) return undefined;
 	const target = resolve(root, requested);
+	// The worktree's edge is the first answer: no hint the author can add reaches past it, so a
+	// sentence asking for one would name a remedy that cannot work.
 	if (!isInsideReal(root, target)) {
 		return `board: ${requested} is outside the worktree, so no card's paths can name it.`;
 	}
+	const scoped = executing.filter((card) => card.paths.length > 0);
+	if (scoped.length === 0) return noPathsRefusal(executing);
 	if (scoped.some((card) => card.paths.some((hint) => isInsideReal(resolve(root, hint), target)))) return undefined;
 	const card = scoped[0];
 	const named = card.paths.map((path) => `\`${path}\``).join(", ");
 	return `board: ${cardRef(card.id)} in execute names ${named}; ${requested} is outside them — \`card edit ${card.id} paths [...]\` adds it.`;
+}
+
+/**
+ * The refusal for an `execute` card that names no paths: a boundary nobody drew contains nothing.
+ *
+ * The silence this replaces (#1358) read an empty `paths` as "unscoped", so every write passed, and the
+ * one card shape with no boundary was the one the whole checkout bounded. Nothing said so either:
+ * `paths` is optional on `add` and `edit`, the move into `execute` never asks for it, and a refusal is
+ * the only surface that repeats. The door is the verb that draws the boundary, and a card that really
+ * means the whole checkout says so with `.` or the directory its files share.
+ */
+function noPathsRefusal(executing: readonly Card[]): string {
+	const only = executing.length === 1 ? executing[0] : undefined;
+	if (only !== undefined) {
+		return `board: ${cardRef(only.id)} in execute names no paths, so every write is outside it — \`card edit ${only.id} paths [...]\` names the boundary.`;
+	}
+	const named = listed(executing.map((card) => cardRef(card.id)));
+	return `board: ${named} are in execute and name no paths, so every write is outside them — \`card edit <id> paths [...]\` names each boundary.`;
 }
 
 /** The refusal for a `subagent` the lane cannot pin read-only. */
