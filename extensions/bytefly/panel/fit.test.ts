@@ -59,8 +59,7 @@ function fitHeight(width: number): number {
 
 describe("the terminal the settings page fits", () => {
 	test("keeps the frame inside the rows a 30-row terminal leaves it", () => {
-		for (const width of [120, 80, 60])
-			expect(drawSettings(width, 30).lines.length).toBeLessThanOrEqual(panelRows(30)!);
+		for (const width of [120, 80, 60]) expect(drawSettings(width, 30).lines.length).toBeLessThanOrEqual(panelRows(30)!);
 	});
 
 	test("stops scrolling at the height the page quotes", () => {
