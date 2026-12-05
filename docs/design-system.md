@@ -37,6 +37,14 @@ more on demand or on a dedicated screen. A block shows your own line and the res
 it produced, while the model keeps the prose — so an error's instructions wait behind
 the expand hint rather than appearing at every rejection.
 
+A **diff body** is the one body that wraps rather than clipping, because the tail of a code
+row is the fact and not a summary. Three fields, one per row: the number, right-aligned to
+the widest the diff carries; the mark (`+`, `-`, or a space); the code. A row that does not
+fit ends in `\` and continues at the same content column under a blank number and a blank
+mark, so a continuation still reads as the same side of the change. A hunk opens on
+`@@ old new`, and the block folds to its budget with a counted tail — `… 31 more lines` —
+so the only ellipsis a diff draws is a number of lines it hid, never a line it cut.
+
 A **list screen** arrives in the dock, in the same frame every time: a header rule
 naming the screen, an optional summary, the rows, the focused row's detail, a hint row
 of keys, and a closing rule. It budgets the dock's slot and never the terminal: the rows
@@ -172,6 +180,7 @@ The vocabulary a reader meets most:
 | `⑂` | A worktree. |
 | `↺` | A rewind: the prompt snapshot it returns to. |
 | `⬥` | A recorded state. |
+| `\` | A code row that continues below, under the same mark. |
 
 Four rules hold the vocabulary together; `lib/surface/tui/glyphs.test.ts` gates two of them:
 
