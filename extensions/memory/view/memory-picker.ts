@@ -1,12 +1,12 @@
 /**
  * Terminal UI for the memory extension: the `/memory` picker.
  *
- * `MemoryPickerComponent` is a derived dock screen. It reads the live notes on
- * every render (`entries()` refreshes from disk first) and asks for a repaint
- * after an action settles, so an external edit or a mutation is reflected
- * without the component owning any authoritative state. Navigation and scroll
- * math come from `lib/surface/tui/cursor.ts` and the screen chrome from `lib/surface/tui/frame.ts`;
- * the inline note editor is the shared `Editor` from `@earendil-works/pi-tui`.
+ * `MemoryPickerComponent` is a derived dock screen. It reads the live notes on every render
+ * (`entries()` refreshes from disk first) and asks for a repaint after an action settles, so an
+ * external edit or a mutation is reflected without the component owning any authoritative state. The
+ * frame, the cursor, the strip, the confirmation and the row each scope returns to are
+ * `DockListScreen`'s; the inline note editor is the host's `Editor`, whose keyboard the field owns
+ * while it is open ([`field.ts`](../../../lib/surface/tui/field.ts)).
  *
  * The screen shows one scope at a time (`All`, `Project`, `Global`), chosen by the strip on the
  * summary row (`./tabs.ts`) — which is also where each scope's count lives, so a scope that is not
@@ -17,49 +17,23 @@
  */
 
 import type { Theme } from "@earendil-works/pi-coding-agent";
-import {
-	Editor,
-	Key,
-	matchesKey,
-	type Component,
-	type TUI,
-	type TuiMouseEvent,
-	type TuiMouseEventResult,
-} from "@earendil-works/pi-tui";
+import { Editor, type TUI } from "@earendil-works/pi-tui";
 import { sanitizeLine } from "../../../lib/kernel/core/text.ts";
 import { overLimit } from "../../../lib/kernel/core/copy.ts";
-import { ConfirmState } from "../../../lib/surface/tui/confirm.ts";
-import {
-	formatRange,
-	isCloseKey,
-	isShiftTab,
-	ListCursor,
-	navigateList,
-	scrollList,
-} from "../../../lib/surface/tui/cursor.ts";
-import {
-	frameRows,
-	screenFrame,
-	screenHint,
-	type ScreenHint,
-	type ViewportRowsSource,
-} from "../../../lib/surface/tui/frame.ts";
-import { placeLabel, stepPlace, TAB_HINT, tabRow } from "../../../lib/surface/tui/strip.ts";
-import { editorTheme } from "../../../lib/surface/tui/tokens.ts";
+import { type DetailContents, DockListScreen } from "../../../lib/surface/tui/dock-screen.ts";
+import { screenFrame, screenHint, type ScreenHint, type ViewportRowsSource } from "../../../lib/surface/tui/frame.ts";
 import { clip } from "../../../lib/surface/tui/fit.ts";
-import { emptyState, listRow } from "../../../lib/surface/tui/rows.ts";
-import { paint } from "../../../lib/surface/tui/tokens.ts";
+import { listRow, type EmptyState } from "../../../lib/surface/tui/rows.ts";
+import { placeLabel, stepPlace, TAB_HINT, type TabPlace } from "../../../lib/surface/tui/strip.ts";
+import { editorTheme, paint } from "../../../lib/surface/tui/tokens.ts";
+import { GLYPHS, SEPARATORS } from "../../../lib/surface/tui/glyphs.ts";
 import { messageOf } from "../errors.ts";
 import { mutationNotice, scopeLabel, type MemoryEntries } from "../format.ts";
 import { daysUntil, isExpired, kindOf } from "../record.ts";
 import { MAX_ENTRY_CHARS } from "../schema.ts";
 import { noteLabel } from "../types.ts";
 import type { MemoryScope } from "../types.ts";
-import { GLYPHS, SEPARATORS } from "../../../lib/surface/tui/glyphs.ts";
 import { type MemoryTab, memoryPlaces, tabEmpty, tabsFor, untrustedAttention, writeScope } from "./tabs.ts";
-
-/** Rows the screen shows when the terminal height is unknown. */
-const SCREEN_DEFAULT_ROWS = 14;
 
 /** The live store and the mutations the picker drives. */
 export interface MemoryPickerCallbacks {
@@ -102,40 +76,36 @@ function selectorOf(note: Note): string {
 	return note.id ?? note.key ?? note.text;
 }
 
-/** Dismissible `/memory` screen: a scope-filtered note list with inline actions. */
-export class MemoryPickerComponent implements Component {
-	private readonly cursor: ListCursor;
+/** Docked `/memory` board: a scope-filtered note list with its acts on the row under the cursor. */
+export class MemoryPickerComponent extends DockListScreen<Note> {
 	private readonly editor: Editor;
-
 	private tab: MemoryTab = "all";
-	private mode: "list" | "edit" | "add" = "list";
 	/** Scope the inline editor writes to. */
 	private editorScope: MemoryScope = "project";
 	/** Note being edited, or undefined while adding. */
 	private editing: Note | undefined;
-	/** The y/N confirmation, shared with the other destructive screens. */
-	private readonly confirm = new ConfirmState();
-	/** Transient feedback shown in place of the hint. */
-	private notice: string | undefined;
 	private componentFocused = false;
-	/**
-	 * The row each scope returns to, keyed by note identity. One map rather than a field per scope,
-	 * and one writer ({@link focus}) rather than the six assignments a single `selectedKey` needed —
-	 * which is what stopped a switch quietly returning the reader to row 0.
-	 */
-	private readonly focusByTab = new Map<MemoryTab, string>();
 	/** Serialises mutations so a rapid double press cannot interleave writes. */
 	private chain: Promise<void> = Promise.resolve();
 
 	constructor(
 		tui: TUI,
-		private readonly theme: Theme,
+		theme: Theme,
 		private readonly callbacks: MemoryPickerCallbacks,
-		private readonly onClose: () => void,
-		private readonly requestRender: () => void,
-		private readonly viewportRowsSource?: ViewportRowsSource,
+		onClose: () => void,
+		requestRender: () => void,
+		viewportRowsSource?: ViewportRowsSource,
 	) {
-		this.cursor = new ListCursor(() => this.requestRender());
+		super({
+			theme,
+			title: "Memory",
+			detailTitle: "Memory",
+			emptyList: "No notes stored yet.",
+			emptyDetail: "Nothing recorded for this note.",
+			requestRender,
+			onClose,
+			viewportRowsSource,
+		});
 		this.editor = new Editor(tui, editorTheme(theme));
 		this.editor.onSubmit = (value) => this.submitEditor(value);
 	}
@@ -166,121 +136,211 @@ export class MemoryPickerComponent implements Component {
 		return notes;
 	}
 
-	/** The selected note's key in the scope on screen, or undefined for a scope with no place yet. */
-	private focusKey(): string | undefined {
-		return this.focusByTab.get(this.tab);
+	/** Put the cursor back on a note the store still holds, after a write moved the list. */
+	private refocus(note: Note | undefined): void {
+		if (note === undefined) return;
+		this.cursor.id = noteKey(note);
+		this.resort();
 	}
 
-	/** Record `note` as the row this scope returns to; an absent note forgets the scope's place. */
-	private focus(note: Note | undefined): void {
-		if (note === undefined) this.focusByTab.delete(this.tab);
-		else this.focusByTab.set(this.tab, noteKey(note));
+	protected rows(): readonly Note[] {
+		return this.notes();
 	}
 
-	/** Index of the selected note in `notes`, re-derived from its key. */
-	private focusIndex(notes: Note[]): number {
-		if (notes.length === 0) return 0;
-		const key = this.focusKey();
-		const found = key ? notes.findIndex((note) => noteKey(note) === key) : -1;
-		return found >= 0 ? found : 0;
-	}
-
-	/** Move the focus to `index`, recording the note's key. Never repaints. */
-	private focusIndexNow(index: number, notes: Note[]): void {
-		if (notes.length === 0) {
-			this.focus(undefined);
-			return;
-		}
-		const clamped = Math.min(Math.max(0, index), notes.length - 1);
-		this.focus(notes[clamped]);
-		this.cursor.selected = clamped;
-		this.cursor.sync(notes.length);
+	protected idOf(note: Note): string {
+		return noteKey(note);
 	}
 
 	/**
-	 * Move to the neighbouring scope, the ring wrapping at both ends.
+	 * One note row: selection marker, the scope tag, the handle and text, and where recall puts it.
 	 *
-	 * Each scope files its own row as it is left, so coming back is coming back to a place: the key
-	 * is re-derived against the new list on the next render, and a scope with no place yet opens on
-	 * its first row.
+	 * The tag is drawn under `All` alone. A scope tab already says which store it is, and at the floor
+	 * width the tag spends eleven of thirty-eight columns repeating it; under `All` it is the only
+	 * thing that names the store a `d`, an `e` or an `x` is about to write.
 	 */
-	private switchTab(delta: number): void {
+	protected rowLine(note: Note, width: number, selected: boolean): string {
+		const tagged = this.tab === "all";
+		const tag = tagged ? `${paint(this.theme, "meta", scopeLabel(note.scope))} ${paint(this.theme, "faint", "·")}` : "";
+		const handle = note.id === undefined ? "" : `[${note.id}] `;
+		return listRow(this.theme, width, {
+			selected,
+			leading: tag,
+			label: sanitizeLine(`${handle}${noteLabel(note)}`),
+			labelRole: selected ? "accent" : "label",
+			// The row kit paints the trailing cell; painting here too nests two resets.
+			trailing: this.kindCell(note),
+			trailingRole: "meta",
+		});
+	}
+
+	/** There is no focus block: the row carries the handle, the text and the kind already. */
+	protected detailBlock(): string[] {
+		return [];
+	}
+
+	/** The summary row: the strip of scopes and their counts, one ink per cell. */
+	protected strip(): { places: readonly TabPlace<string>[]; active: string } {
+		return { places: memoryPlaces(this.callbacks.entries(), this.callbacks.trusted()), active: this.tab };
+	}
+
+	/** The rule names the screen and the scope, so the accent is not the only mark. */
+	protected headerLabel(): string {
+		return `Memory${SEPARATORS.item}${placeLabel(tabsFor(this.callbacks.trusted()), this.tab)}`;
+	}
+
+	/** The reason a store is missing, which the rule says instead of a cell in the strip. */
+	protected attention(): ScreenHint[] {
+		return untrustedAttention(this.callbacks.trusted());
+	}
+
+	/** What an empty scope says: what is missing, and the one key that fills it. */
+	protected emptyLabel(): string | EmptyState {
+		return tabEmpty(this.tab);
+	}
+
+	protected listHints(): ScreenHint[] {
+		return [
+			"Esc close",
+			{ text: "Enter/e edit", color: "accent" },
+			{ text: "a add", color: "accent" },
+			{ text: "d forget", color: "warn" },
+			{ text: "x clear", color: "warn" },
+			TAB_HINT,
+			`${GLYPHS.update}/${GLYPHS.hintDown}`,
+			"g/G",
+		];
+	}
+
+	/** There is no pane here: `Enter` opens the editor, so this row is never drawn. */
+	protected detailHints(): ScreenHint[] {
+		return this.listHints();
+	}
+
+	protected detailFor(note: Note): DetailContents {
+		return { title: noteLabel(note), lines: [] };
+	}
+
+	/** `Enter`: the focused note opens in the inline editor, the way `e` does. */
+	protected onEnter(note: Note): boolean {
+		this.startEdit(note);
+		return true;
+	}
+
+	/** `e` edits, `a` adds, `d` forgets after a y/N, `x` clears the store after one: one key per act. */
+	protected handleVerb(key: string, note: Note | undefined): void {
+		if (key === "e") {
+			this.startEdit(note);
+			return;
+		}
+		if (key === "a") {
+			this.startAdd(note);
+			return;
+		}
+		if (key === "d" && note !== undefined) {
+			this.confirm(this.confirmPrompt(note), () => this.forgetNote(note));
+			return;
+		}
+		if (key === "x" && note !== undefined)
+			this.confirm(this.clearPrompt(note.scope), () => this.clearScope(note.scope));
+	}
+
+	/** Ring the scopes; the base files the row being left and restores the one it lands on. */
+	protected onTab(delta: number): boolean {
 		const next = stepPlace(tabsFor(this.callbacks.trusted()), this.tab, delta);
-		if (next === this.tab) return;
-		const notes = this.notes();
-		this.focus(notes[this.cursor.selected]);
+		if (next === this.tab) return false;
+		this.filePlace();
 		this.tab = next;
-		this.requestRender();
+		this.restorePlace();
+		this.resort();
+		return true;
+	}
+
+	/**
+	 * The editor's own frame, drawn by this screen because the words are its own: the verb and the
+	 * scope in the rule, the note's state under it, and the buffer as the body at the width the frame
+	 * leaves. The keyboard belongs to the field, which is why this method only renders.
+	 */
+	render(width: number): string[] {
+		if (!this.field.editing) return super.render(width);
+		this.syncEditorFocus();
+		const w = Math.max(1, width);
+		const verb = this.editing === undefined ? "Add" : "Edit";
+		const scope = scopeLabel(this.editorScope);
+		const pad = w > 1 ? " " : "";
+		const summary = this.editing === undefined ? `New ${scope} note` : "Editing the focused note";
+		const body: string[] = [];
+		for (const line of this.field.openEditor?.render(Math.max(1, w - 2)) ?? []) body.push(`${pad}${line}`);
+		return screenFrame({
+			theme: this.theme,
+			width: w,
+			title: `Memory · ${verb} ${scope}`,
+			summary: clip(`  ${paint(this.theme, "meta", summary)}`, w),
+			body,
+			hint: screenHint(this.theme, w, ["Enter save", "Esc cancel"]),
+		}).lines;
 	}
 
 	private startEdit(note: Note | undefined): void {
 		if (!note) return;
 		if (note.scope === "project" && !this.callbacks.trusted()) {
-			this.notice = "Project memory is unavailable for an untrusted project.";
-			this.requestRender();
+			this.notify("Project memory is unavailable for an untrusted project.", "warn");
 			return;
 		}
-		this.mode = "edit";
 		this.editing = note;
 		this.editorScope = note.scope;
 		this.editor.setText(note.text);
+		this.field.edit(this.editor, () => this.cancelEditor());
 		this.syncEditorFocus();
-		this.requestRender();
 	}
 
 	private startAdd(focused: Note | undefined): void {
-		this.mode = "add";
 		this.editing = undefined;
 		this.editorScope = writeScope(this.tab, focused?.scope, this.callbacks.trusted());
 		this.editor.setText("");
+		this.field.edit(this.editor, () => this.cancelEditor());
 		this.syncEditorFocus();
-		this.requestRender();
 	}
 
 	private cancelEditor(): void {
-		this.mode = "list";
 		this.editing = undefined;
+		this.field.closeEdit();
 		this.syncEditorFocus();
-		this.notice = undefined;
-		this.requestRender();
 	}
 
 	private submitEditor(value: string): void {
 		const text = sanitizeLine(value).trim();
 		const editing = this.editing;
 		const scope = this.editorScope;
-		this.mode = "list";
 		this.editing = undefined;
+		this.field.closeEdit();
 		this.syncEditorFocus();
 
 		if (text.length === 0) {
-			this.notice = "A note cannot be blank.";
-			this.requestRender();
+			this.notify("A note cannot be blank.");
 			return;
 		}
 		if (text.length > MAX_ENTRY_CHARS) {
-			this.notice = overLimit("The note", text.length, MAX_ENTRY_CHARS);
-			this.requestRender();
+			this.notify(overLimit("The note", text.length, MAX_ENTRY_CHARS));
 			return;
 		}
 
 		this.run(async () => {
 			if (editing) {
 				if (text === editing.text) {
-					this.notice = "Unchanged.";
+					this.notify("Unchanged.");
 					return;
 				}
 				const changed = await this.callbacks.update(scope, selectorOf(editing), text);
-				this.notice = mutationNotice("update", changed, scope);
-				if (changed) this.focus({ scope, text });
+				this.notify(mutationNotice("update", changed, scope));
+				if (changed) this.refocus({ scope, text });
 				return;
 			}
 			const result = await this.callbacks.add(scope, text);
 			if (result.changed) {
-				this.notice = `Added ${scopeLabel(scope)} note.`;
-				this.focus({ scope, text });
+				this.notify(`Added ${scopeLabel(scope)} note.`);
+				this.refocus({ scope, text });
 			} else {
-				this.notice = `Already remembered: ${result.existing ?? text}`;
+				this.notify(`Already remembered: ${result.existing ?? text}`);
 			}
 		});
 	}
@@ -292,11 +352,10 @@ export class MemoryPickerComponent implements Component {
 		const neighbour = before[at + 1] ?? before[at - 1];
 		this.run(async () => {
 			const changed = await this.callbacks.forget(note.scope, selectorOf(note));
-			this.notice = mutationNotice("forget", changed, note.scope);
-			// Only a note that left the store hands the focus to its neighbour; one that was
-			// already gone is still on screen, and the cursor stays on it.
-			if (changed) this.focus(neighbour);
-			else this.focus(note);
+			this.notify(mutationNotice("forget", changed, note.scope));
+			// Only a note that left the store hands the focus to its neighbour; one that was already
+			// gone is still on screen, and the cursor stays on it.
+			this.refocus(changed ? neighbour : note);
 		});
 	}
 
@@ -304,7 +363,7 @@ export class MemoryPickerComponent implements Component {
 	private clearScope(scope: MemoryScope): void {
 		this.run(async () => {
 			const cleared = await this.callbacks.clear(scope);
-			this.notice = cleared ? `Cleared ${scopeLabel(scope)} memory.` : `No ${scopeLabel(scope)} memory to clear.`;
+			this.notify(cleared ? `Cleared ${scopeLabel(scope)} memory.` : `No ${scopeLabel(scope)} memory to clear.`);
 		});
 	}
 
@@ -323,70 +382,33 @@ export class MemoryPickerComponent implements Component {
 		this.chain = this.chain
 			.then(action)
 			.catch((error: unknown) => {
-				this.notice = `Memory not saved: ${messageOf(error)}`;
+				this.notify(`Memory not saved: ${messageOf(error)}`);
 			})
 			.then(() => {
-				this.requestRender();
+				this.options.requestRender();
 			});
 	}
 
 	private syncEditorFocus(): void {
-		this.editor.focused = this.componentFocused && this.mode !== "list";
+		this.editor.focused = this.componentFocused && this.field.editing;
 	}
 
-	private handleConfirm(data: string): void {
-		if (this.confirm.resolve(data) !== undefined) this.requestRender();
+	/** The trailing cell: the kind, and for a status how many days recall has left, or that it has none. */
+	private kindCell(note: Note): string {
+		const kind = kindOf(note);
+		if (kind !== "status") return kind;
+		const now = this.callbacks.now?.() ?? Date.now();
+		// An expired status is still stored and no longer recalled: the row says so, which makes `d`
+		// and `x` informed rather than a guess at a negative day count.
+		if (isExpired(note, now)) return `${kind} expired`;
+		const days = daysUntil(note, now);
+		return days === undefined ? kind : `${kind} ${days}d`;
 	}
 
-	handleInput(data: string): void {
-		if (this.mode !== "list") {
-			if (isCloseKey(data) || matchesKey(data, Key.escape)) {
-				this.cancelEditor();
-				return;
-			}
-			this.editor.handleInput(data);
-			this.requestRender();
-			return;
-		}
-		if (this.confirm.pending) {
-			this.handleConfirm(data);
-			return;
-		}
-		if (isCloseKey(data) || data === "q") {
-			this.onClose();
-			return;
-		}
-		if (this.notice !== undefined) this.notice = undefined;
-
-		const notes = this.notes();
-		this.focusIndexNow(this.focusIndex(notes), notes);
-		if (navigateList(data, this.cursor, notes.length)) {
-			this.focus(notes[this.cursor.selected]);
-			this.requestRender();
-			return;
-		}
-		const focused = notes[this.cursor.selected];
-		if (matchesKey(data, Key.tab) || isShiftTab(data)) this.switchTab(matchesKey(data, Key.tab) ? 1 : -1);
-		else if (matchesKey(data, Key.enter) || data === "e") this.startEdit(focused);
-		else if (data === "a") this.startAdd(focused);
-		else if (data === "d") {
-			if (!focused) return;
-			this.confirm.ask(this.confirmPrompt(focused), () => this.forgetNote(focused));
-			this.requestRender();
-		} else if (data === "x") {
-			if (!focused) return;
-			this.confirm.ask(this.clearPrompt(focused.scope), () => this.clearScope(focused.scope));
-			this.requestRender();
-		}
-	}
-
-	/** Wheel scrolling moves the selection, matching the other list screens. */
-	handleMouse(event: TuiMouseEvent): TuiMouseEventResult | undefined {
-		if (this.mode !== "list" || this.confirm.pending) return undefined;
-		const notes = this.notes();
-		const handled = scrollList(event, this.cursor, notes.length);
-		if (handled) this.focus(notes[this.cursor.selected]);
-		return handled;
+	private confirmPrompt(note: Note): string {
+		const label = sanitizeLine(noteLabel(note));
+		const clipped = label.length > 40 ? `${label.slice(0, 39)}…` : label;
+		return `Forget ${scopeLabel(note.scope)} note "${clipped}"? y/N`;
 	}
 
 	invalidate(): void {
@@ -405,125 +427,6 @@ export class MemoryPickerComponent implements Component {
 		if (this.componentFocused === value) return;
 		this.componentFocused = value;
 		this.syncEditorFocus();
-		this.requestRender();
-	}
-
-	/**
-	 * The summary row: the strip of scopes and their counts, fitted by the kit — one place per scope,
-	 * one ink per cell. It is the row a summary already spent, so a scope costs no row of its own.
-	 */
-	private summary(width: number): string | undefined {
-		return tabRow(this.theme, width, memoryPlaces(this.callbacks.entries(), this.callbacks.trusted()), this.tab);
-	}
-
-	/** The reason a store is missing, which the rule says instead of a cell in the strip. */
-	private attention(): ScreenHint[] {
-		return untrustedAttention(this.callbacks.trusted());
-	}
-
-	/**
-	 * One note row: selection marker, the scope tag, the handle and text, and where recall puts it.
-	 *
-	 * The tag is drawn under `All` alone. A scope tab already says which store it is, and at the floor
-	 * width the tag spends eleven of thirty-eight columns repeating it; under `All` it is the only
-	 * thing that names the store a `d`, an `e` or an `x` is about to write.
-	 */
-	private noteRow(note: Note, selected: boolean, width: number): string {
-		const tagged = this.tab === "all";
-		const tag = tagged ? `${paint(this.theme, "meta", scopeLabel(note.scope))} ${paint(this.theme, "faint", "·")}` : "";
-		const handle = note.id === undefined ? "" : `[${note.id}] `;
-		return listRow(this.theme, width, {
-			selected,
-			leading: tag,
-			label: sanitizeLine(`${handle}${noteLabel(note)}`),
-			labelRole: selected ? "accent" : "label",
-			// The row kit paints the trailing cell; painting here too nests two resets.
-			trailing: this.kindCell(note),
-			trailingRole: "meta",
-		});
-	}
-
-	/** The trailing cell: the kind, and for a status how many days recall has left, or that it has none. */
-	private kindCell(note: Note): string {
-		const kind = kindOf(note);
-		if (kind !== "status") return kind;
-		const now = this.callbacks.now?.() ?? Date.now();
-		// An expired status is still stored and no longer recalled: the row says so, which makes
-		// `d` and `x` informed rather than a guess at a negative day count.
-		if (isExpired(note, now)) return `${kind} expired`;
-		const days = daysUntil(note, now);
-		return days === undefined ? kind : `${kind} ${days}d`;
-	}
-
-	private confirmPrompt(note: Note): string {
-		const label = sanitizeLine(noteLabel(note));
-		const clipped = label.length > 40 ? `${label.slice(0, 39)}…` : label;
-		return `Forget ${scopeLabel(note.scope)} note "${clipped}"? y/N`;
-	}
-
-	private renderEditor(width: number): string[] {
-		const verb = this.mode === "edit" ? "Edit" : "Add";
-		const scope = scopeLabel(this.editorScope);
-		const pad = width > 1 ? " " : "";
-		const summary = this.mode === "edit" ? "Editing the focused note" : `New ${scope} note`;
-		const body: string[] = [];
-		for (const line of this.editor.render(Math.max(1, width - 2))) body.push(`${pad}${line}`);
-		return screenFrame({
-			theme: this.theme,
-			width,
-			title: `Memory · ${verb} ${scope}`,
-			summary: clip(`  ${paint(this.theme, "meta", summary)}`, width),
-			body,
-			hint: screenHint(this.theme, width, ["Enter save", "Esc cancel"]),
-		}).lines;
-	}
-
-	render(width: number): string[] {
-		const w = Math.max(1, width);
-		this.syncEditorFocus();
-		if (this.mode !== "list") return this.renderEditor(w);
-
-		const notes = this.notes();
-		this.cursor.visible = frameRows({ summary: true }, this.viewportRowsSource, notes.length, SCREEN_DEFAULT_ROWS);
-		this.focusIndexNow(this.focusIndex(notes), notes);
-
-		const body: string[] = [];
-		if (notes.length === 0) {
-			body.push(...emptyState(this.theme, w, tabEmpty(this.tab)));
-		} else {
-			const { start, end } = this.cursor.window(notes.length);
-			for (let index = start; index < end; index++) {
-				body.push(this.noteRow(notes[index], index === this.cursor.selected, w));
-			}
-		}
-
-		const pending = this.confirm.pending;
-		const hint = pending
-			? clip(`  ${paint(this.theme, "warn", pending.prompt)}`, w)
-			: this.notice !== undefined
-				? clip(`  ${paint(this.theme, "meta", this.notice)}`, w)
-				: screenHint(this.theme, w, [
-						"Esc close",
-						{ text: "Enter/e edit", color: "accent" },
-						{ text: "a add", color: "accent" },
-						{ text: "d forget", color: "warn" },
-						{ text: "x clear", color: "warn" },
-						TAB_HINT,
-						`${GLYPHS.update}/${GLYPHS.hintDown}`,
-						"g/G",
-					]);
-
-		return screenFrame({
-			theme: this.theme,
-			width: w,
-			title: `Memory${SEPARATORS.item}${placeLabel(tabsFor(this.callbacks.trusted()), this.tab)}`,
-			attention: this.attention(),
-			summary: this.summary(w),
-			body,
-			range: this.cursor.clipped(notes.length)
-				? formatRange(this.theme, w, { ...this.cursor.window(notes.length), total: notes.length })
-				: undefined,
-			hint,
-		}).lines;
+		this.options.requestRender();
 	}
 }
