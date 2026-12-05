@@ -84,4 +84,26 @@ export const VARIANT_FIXTURES: ToolFixture[] = [
 			},
 		},
 	},
+	{
+		name: "open_path-absolute",
+		tool: "open_path",
+		group: "package",
+		label: "an absolute path under open: the call line is the whole block",
+		args: { path: "/home/u/repo/project/src/http.ts" },
+		result: {
+			content: [{ type: "text", text: "Opened /home/u/repo/project/src/http.ts" }],
+			details: { target: "/home/u/repo/project/src/http.ts", reveal: false },
+		},
+	},
+	{
+		name: "open_path-revealed",
+		tool: "open_path",
+		group: "package",
+		label: "revealed, and the path was already absolute",
+		args: { path: "/home/u/repo/project/README.md", reveal: true },
+		result: {
+			content: [{ type: "text", text: "Revealed /home/u/repo/project/README.md" }],
+			details: { target: "/home/u/repo/project/README.md", reveal: true },
+		},
+	},
 ];

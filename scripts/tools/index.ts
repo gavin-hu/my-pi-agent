@@ -43,6 +43,7 @@ import { SeparatorComponent } from "../../extensions/bytefly/separator/component
 import { nameplate } from "../../extensions/bytefly/message/format.ts";
 import board from "../../extensions/board/index.ts";
 import bytefly from "../../extensions/bytefly/index.ts";
+import fileOpen from "../../extensions/file-open/index.ts";
 import fileRead from "../../extensions/file-read/index.ts";
 import goal from "../../extensions/goal/index.ts";
 import jobs from "../../extensions/job/index.ts";
@@ -99,6 +100,7 @@ const CWD = "/home/u/repo/project";
 const EXTENSIONS = [
 	bytefly,
 	fileRead,
+	fileOpen,
 	goal,
 	jobs,
 	memory,

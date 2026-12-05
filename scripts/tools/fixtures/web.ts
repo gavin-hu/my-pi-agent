@@ -88,8 +88,11 @@ export const WEB_FIXTURES: ToolFixture[] = [
 	{
 		name: "open_path",
 		group: "package",
-		label: "no custom renderer (generic fallback)",
+		label: "a relative path, resolved in the body",
 		args: { path: "src/http.ts" },
-		result: { content: [{ type: "text", text: "Opened /home/u/repo/project/src/http.ts" }] },
+		result: {
+			content: [{ type: "text", text: "Opened /home/u/repo/project/src/http.ts" }],
+			details: { target: "/home/u/repo/project/src/http.ts", reveal: false },
+		},
 	},
 ];

@@ -16,6 +16,7 @@ import { stripTerminalSequences, visibleWidth } from "@earendil-works/pi-tui";
 import board from "../../extensions/board/index.ts";
 import bytefly from "../../extensions/bytefly/index.ts";
 import codeReview from "../../extensions/code-review/index.ts";
+import fileOpen from "../../extensions/file-open/index.ts";
 import fileRead from "../../extensions/file-read/index.ts";
 import goal from "../../extensions/goal/index.ts";
 import jobs from "../../extensions/job/index.ts";
@@ -34,6 +35,7 @@ import { createFakePi } from "./fakes.ts";
 export const EXTENSIONS: Array<(pi: any) => void> = [
 	bytefly,
 	fileRead,
+	fileOpen,
 	codeReview,
 	goal,
 	jobs,
@@ -119,10 +121,10 @@ export function expectBlockBounded(lines: string[], width: number, label: string
  * them would pin the host's release cadence, and the eight expanded fixtures are the
  * gallery's `ctrl+o` variants rather than the block a session shows.
  *
- * Five entries reach the transcript through bytefly's generic fallback — the four
- * `worktree` blocks and `open_path` — which is why the frame
- * resolves each fixture's tool instead of reading `fake.tools` alone: those five are the
- * blocks no registered renderer shapes.
+ * Two entries reach the transcript through bytefly's generic fallback — `code_review`'s, the
+ * pair that register no renderer — which is why the frame resolves each fixture's tool instead of
+ * reading `fake.tools` alone: those two are the blocks no registered renderer shapes. `worktree`
+ * and `open_path` were the others until each got renderers of its own (#742, #1341).
  */
 export const COLLAPSED_ROWS: Record<string, number> = {
 	board: 2,
@@ -155,6 +157,12 @@ export const COLLAPSED_ROWS: Record<string, number> = {
 	// test could say so.
 	"memory-update": 2,
 	open_path: 2,
+	// The reveal variant's row is its mode word and no path: the argument was already absolute, so
+	// the call line carried it and the body owes only what the label `Open` cannot say.
+	"open_path-revealed": 2,
+	// One row for the whole block: an absolute argument under `open` is answered by its own call
+	// line, so the body draws nothing at all.
+	"open_path-absolute": 1,
 	// 2 -> 1: entering plan mode is the session status line's fact, and the call line already
 	// names the verb. The refusals that state something new ("No UI to confirm") still draw.
 	plan: 1,
