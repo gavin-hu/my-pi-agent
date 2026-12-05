@@ -145,7 +145,7 @@ function needsOf(target: Lane): readonly Need[] {
 /** One requirement a check can read: the whole of what a forward move or a close asks. */
 type Need = "waiting" | "contract" | "artifact" | "approval" | "review" | "landing";
 
-/** Park an owned card: one sentence saying why, and the spot-check it outlives. */
+/** Park an owned card: one sentence saying why, and nothing else — the run is not this verb's. */
 function park(card: Card, op: Extract<CardOp, { kind: "move" }>, actor: Actor, now: number): Prepared {
 	if (card.lane === "blocked") {
 		return {
@@ -161,11 +161,10 @@ function park(card: Card, op: Extract<CardOp, { kind: "move" }>, actor: Actor, n
 		card.waiting,
 	);
 	if ("error" in parsed) return { error: parsed.error };
-	// A spot-check signs the work as it stood; parking changes the agreement it spoke for.
-	return {
-		changed: true,
-		fields: { waiting: parsed.waiting, ...(card.lane === "execute" ? { review: undefined } : {}) },
-	};
+	// The spot-check stays. A park says what the card waits on and changes no agreement it signed: the
+	// write that makes room for a new run must not be the write that deletes the old one, so the run a
+	// moved trunk outgrew is superseded by `resign` and by nothing else (#1258).
+	return { changed: true, fields: { waiting: parsed.waiting } };
 }
 
 /** The merge a close records: resolved, declared, or the commit it was accepted against. */
