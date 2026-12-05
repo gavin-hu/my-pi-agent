@@ -29,7 +29,10 @@ export const NOT_YET_LAWS: readonly Pending[] = [
 	{ id: "changelog-growth", why: "asks git for the changelog at a revision; only its text half can be a law" },
 	{ id: "command-doors", why: "scans registered doors through the runtime" },
 	{ id: "deferrals", why: "reads the tree and proves a deferral on a temp module" },
-	{ id: "dependencies", why: "resolves the import graph per entry, through TypeScript" },
+	{
+		id: "dependencies",
+		why: "the runtime and restated-type halves — the deferral map, the injected-context rule and the bus's file layer; its entry budget is the `entry-budget` law",
+	},
 	{ id: "design-skill", why: "reads the skill's page and its rules" },
 	{ id: "docs-parity", why: "compares the two entry READMEs row by row" },
 	{ id: "doctor-skill", why: "reads the skill's page and its tables" },

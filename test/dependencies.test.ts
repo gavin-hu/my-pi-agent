@@ -37,7 +37,6 @@ import {
 	type Node,
 } from "typescript";
 import { tempDir } from "./helpers/env.ts";
-import { drifted, rowsFrom } from "./helpers/ratchet.ts";
 import {
 	cachedSpecifiers,
 	entrypoints,
@@ -393,63 +392,6 @@ const DEFERRED_FROM_REGISTRATION: Readonly<Record<string, string>> = {
  * #1126 split json into `value.ts`/`files.ts` and format into `text.ts`/`copy.ts`; each entry
  * that reached both halves deferred what it does not need before its first draw (card #1126).
  */
-const ENTRY_BUDGET: Readonly<Record<string, number>> = {
-	// 89 -> 76, measured: most of the fall is #1262's doctor removal, the rest is this card deferring the bus's location. 76 -> 77 (#1388): `block/diff.ts` draws `edit`'s grid, and a tool renderer is synchronous, so it cannot defer behind a call that has already drawn.
-	bytefly: 77,
-	board: 60, // 61 -> 60: `busDir` defers `lib/shared/store-paths.ts`. 58 -> 61 (#1182): `team` moved in beside the cards, so one entry pays the union of two graphs — 61, against the 58 + 41 = 99 the two entries paid apart (and 112 as the two rows read: `team` was named at 54). The row rises because an entry now carries two verbs; the measured total falls by 38.
-	// 5 (#1144): the tool, its schema, the shared names, the cwd reader, the result type.
-	git: 5,
-	// The kit's block scan is the plan's one splitter as well as browse's, so the entry pays
-	// one pure module where it used to carry a second scanner (58 = 57 + markdown-blocks), and
-	// one more for lib/json: the temp name plan-files used to spell for itself is the owner's
-	// now, so the entry pays the module rather than a second copy of its rule (59 = 58 + json).
-	// feedback-write is the same trade one card later: feedback.ts was at its named height (642),
-	// so the size ratchet moved the write helpers — marker placement and the owner's settlement
-	// match — into their own module rather than let a named module grow (60 = 59 + feedback-write).
-	// #719 measured that 60 rather than raise it again: 16 modules run at registration and 44 are
-	// reached later, four of those edges from an async call and nothing else. #720 deferred all
-	// four and the row fell to what the tree then measured — `repo-key` out of `plans.ts` (-4,
-	// taking `git/index`, `git/runner` and `git/read` with it), `plan-files` (-2, with `json`),
-	// `rails` (-1) and `review-lazy` (-1): 60 -> 52, so the `git` cluster loads when a plan is
-	// first written or read instead of on every start. Two candidates price at zero and are not
-	// edges to take: `tools/refusal.ts` and `tools/todo-seed.ts` are each kept by a second static
-	// parent, which is why they were named and dropped rather than missed. Two stay walled, and
-	// one is permanent: `feedback-write` behind synchronous `formatFeedback` (`feedback.ts:313`),
-	// so that +1 cannot come back the way `json` did, and `tools/nested` behind synchronous
-	// `planMerge` (`todo-seed.ts:37`). Re-derive any price with `staticGraph`
-	// (`test/helpers/graph.ts`) over a reader that drops one specifier.
-	// 54 stays 54: `derive.ts` left and `sections.ts` became `headings.ts`, `record.ts` and `close.ts`
-	// joined, the mount moved into the closure that starts a review, and `field-note` loads in the save.
-	plan: 54, // 54 <= 54; #1303's second verb is paid by the sign's shared render hooks, its deferred execute, and the channel literal the session loads.
-	job: 49, // 35 -> 49 (#1181): `watch` moved in beside the daemon, so one entry pays the union of two graphs — 49, against the 35 + 36 = 71 the two entries paid apart; the row rises because an entry now carries two verbs, and the measured total falls by 17. #1150's own 46 -> 35 history stands: the daemon owns the table, so `store.ts`, `registry.ts`, `reservations.ts` and their `lib/kernel/core/files.ts` write left, and the synchronous guard stays (#896).
-	// 44 -> 42 (#1097): the three request modules are one, and the roster's answer costs no module.
-	"session-bus": 42,
-	subagent: 34,
-	"web-access": 41,
-	// 38 -> 45 for the transcript block (#742): `worktree` was the last package tool drawing
-	// through bytefly's generic fallback, so registering renderers for it is what puts the block
-	// kit — `tui/tool`, `tui/chrome`, `tui/fit` and the render-cache they reach —
-	// in this graph, the same kit every other drawn tool already pays for. It cannot defer: Pi
-	// takes `renderCall`/`renderResult` from the registration, so the functions exist at load, and
-	// a hand-rolled row builder would be a second block grammar beside `lib/tui`.
-	worktree: 45,
-	goal: 36,
-	todo: 32,
-	wechat: 31, // 32 -> 31 (#1333): `commands/doctor.ts` was a static import of the command's entry, and the verb is gone.
-	"file-read": 30,
-	rewind: 29,
-	memory: 27,
-	question: 18,
-	serve: 12,
-	context: 8,
-	pending: 7, // pending: the entry, the drain, the notice, the burst contract, the channels, `core/text.ts`
-	"file-open": 9, // 3 -> 9 (#1341), the exception #742 gave for `worktree` 38 -> 45: the render hooks cannot defer (Pi reads them at registration), so `tui/tool`, `tui/tokens` and the clip and glyph modules join this graph; a hand-built row would be a second block grammar. `code_review`'s pair still falls back.
-	// The registration path pays what Pi reads before any page exists: the tool and its
-	// schema, the command, the notice, and the drain's channel. The page, the reader, the
-	// routes, and the session load on the first open; the row may only fall.
-	"code-review": 18, // 13 -> 18 (#1342), the exception #742 gave `worktree` 38 -> 45 and `file-open` 3 -> 9: a renderer is read by Pi at registration, so it cannot defer, and `tui/tool`, `tui/tokens` with the clip and glyph modules they reach join this graph. It buys the pair the fallback used to draw; a hand-built row would be a second block grammar.
-	"file-browse": 2,
-};
 
 /** A repo-relative path, in the spelling the maps use. */
 function repoRelative(file: string): string {
@@ -505,19 +447,9 @@ describe("registration module budget", () => {
 		expect(dead.map(String), "a rule that matches nothing has stopped applying; fix it or drop it").toEqual([]);
 	});
 
-	test("every entry's registration graph stays inside its budget", () => {
-		const sizes = new Map(ENTRIES.map((entry) => [extensionOf(entry), staticGraph(entry).size]));
-		const rows = rowsFrom(ENTRY_BUDGET).filter((row) => sizes.has(row.key));
-		const offenders = drifted(rows, sizes, "atMost").map(
-			(name) =>
-				`${name}: ${sizes.get(name) ?? 0} static modules, budget ${ENTRY_BUDGET[name] ?? 0}; defer a surface or raise the row`,
-		);
-		expect(offenders, "static module evaluations per entry; each row in ENTRY_BUDGET may only fall").toEqual([]);
-	});
-
 	test("plan pays for nothing it only reaches from a call", () => {
 		// The property, not the row: put any of #720's edges back as a static import and this
-		// fails on the module itself, where reading `ENTRY_BUDGET` would still pass — a reverted
+		// fails on the module itself, where reading its budget row would still pass — a reverted
 		// deferral with the row left lowered is exactly the drift a row alone cannot see. Each
 		// path is named with the call that owns it now.
 		const deferred: readonly (readonly [string, string])[] = [
@@ -568,15 +500,6 @@ describe("registration module budget", () => {
 			staticGraph(owner as string).has(join(REPO, "lib/shared/session/layout.ts")),
 			"session-bus keeps the layer: its factories are synchronous",
 		).toBe(true);
-	});
-
-	test("every entry has a budget, and every budget names an entry", () => {
-		const names = ENTRIES.map(extensionOf);
-		const missing = names.filter((name) => !(name in ENTRY_BUDGET)).map((name) => `${name}: no row in ENTRY_BUDGET`);
-		const stale = Object.keys(ENTRY_BUDGET)
-			.filter((name) => !names.includes(name))
-			.map((name) => `${name}: row names no extension on disk`);
-		expect([...missing, ...stale], "a new extension enters the budget; a deleted one leaves it").toEqual([]);
 	});
 });
 
