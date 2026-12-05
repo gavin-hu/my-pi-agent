@@ -89,6 +89,28 @@ export function pageSource(fn: (...args: never[]) => unknown): string {
 }
 
 /**
+ * A function's source as a served module exports it: {@link pageSource} under an `export`.
+ *
+ * A page that imports its kit instead of splicing it needs the same bodies as a module's own
+ * top-level declarations, and the only thing a bundle and a module disagree about is that one
+ * keyword. Writing it here keeps the two renderings of one body next to the reason they are
+ * the same text, so a page that changes between them changes once.
+ *
+ * Only a declaration can carry it: an arrow or a class has no name to export, and a source that
+ * already says `export` would be served as `export export`. Both are refused at load rather
+ * than served as a file that is a syntax error no static check in this repo reads.
+ */
+export function moduleSource(fn: (...args: never[]) => unknown): string {
+	const source = pageSource(fn);
+	if (!/^(?:async\s+)?function[\s*]/.test(source)) {
+		throw new Error(
+			"a served module exports a function declaration: an arrow, a class or a named binding has no `export ` to add",
+		);
+	}
+	return `export ${source}`;
+}
+
+/**
  * Compact token count: `999`, `1.0k`, `12k`, `1.5M`, `12M`. `?` when not a
  * number. The `k` → `M` switch sits below a million so a count that would round
  * to `1000k` prints as `1.0M` instead.
@@ -387,4 +409,17 @@ export function formatSize(bytes: number): string {
 		index++;
 	} while (value >= 1024 && index < units.length - 1);
 	return `${value < 10 ? value.toFixed(1) : Math.round(value)} ${units[index]}`;
+}
+
+/**
+ * A line as a terminal prints it: a command's markdown span loses its backticks, and every other
+ * span is left exactly as it was written.
+ *
+ * The backtick is the model channel's mark, and it is what `test/command-doors.test.ts` reads to find
+ * a door and hold it against the registered surface — so a string keeps its mark at the source and a
+ * terminal edge is where it goes. Only a span that opens with `/` is unmarked: `--why`, `all:true`
+ * and a glob keep their punctuation, because to a person reading a terminal they are prose, not markup.
+ */
+export function plainDoor(line: string): string {
+	return line.replace(/`(\/[^`]*)`/g, "$1");
 }

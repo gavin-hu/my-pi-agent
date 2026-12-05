@@ -299,7 +299,7 @@ describe("a press on the board", () => {
 		const view = screen(board(), recorded);
 		view.handleInput("x");
 		const said = view.render(80).join("\n");
-		expect(said).toContain("`/team leave` takes this session off the bus.");
+		expect(said).toContain("/team leave takes this session off the bus.");
 		expect(recorded.renders).toBeGreaterThan(0);
 		expect(recorded.discards).toEqual([]);
 	});

@@ -11,7 +11,8 @@ import { MAX_RESULTS, type WebSearchConfig } from "./config.ts";
 import { SEARCH_PROVIDER_NAMES, type SearchRequest } from "./types.ts";
 import { overLimit } from "../../../lib/kernel/core/copy.ts";
 
-const MAX_QUERY_LENGTH = 400;
+/** A search query, published so a query past it is refused by the host rather than by the provider. */
+export const MAX_QUERY_LENGTH = 400;
 
 export const WebSearchParams = Type.Object({
 	query: Type.String({

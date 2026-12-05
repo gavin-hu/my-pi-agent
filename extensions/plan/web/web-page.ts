@@ -5,8 +5,10 @@
  * no inline script. Everything the review needs travels in one JSON data
  * island (`<script type="application/json">`), and `/client.js` renders it
  * with DOM text nodes, so plan- and comment-authored text is never parsed as
- * HTML. `<` is escaped in the island so a plan containing `</script>` cannot
- * close the tag.
+ * HTML. The client is a module: it imports the kit it needs from `/kit/`, so
+ * the page's script and the bodies it calls are fetched separately and both
+ * under this page's base. `<` is escaped in the island so a plan containing
+ * `</script>` cannot close the tag.
  *
  * It shares the Bytefly shell, components, and syntax colours with
  * `file-browse` through `lib/web`; the server sets the CSP header, and the
@@ -513,7 +515,7 @@ ${isViewer ? "" : confirmDialog()}
 ${data.canApprove ? approveDialog() : ""}
 ${data.role === "owner" ? shareDialog() : data.role === "reviewer" ? nameDialog() : ""}
 <script type="application/json" id="review-data">${island}</script>
-<script src="${data.base}/client.js" defer></script>
+<script type="module" src="${data.base}/client.js"></script>
 </body>
 </html>
 `;

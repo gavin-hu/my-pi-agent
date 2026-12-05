@@ -28,7 +28,9 @@
 
 import { describe, expect, test } from "bun:test";
 import { bodyAfter } from "./helpers/bundle.ts";
-import { holeIn } from "../lib/kernel/core/text.ts";
+import { formatAge, holeIn, moduleSource, pageSource } from "../lib/kernel/core/text.ts";
+import { BASE_MODULE_JS, CLIENT_BASE_JS } from "../lib/surface/page/client/base.ts";
+import { CLIENT_RUNTIME_JS, RUNTIME_MODULE_JS } from "../lib/surface/page/client-script.ts";
 import { extensionsDir, libDir, relative, sourceFiles, textOf } from "./helpers/scan.ts";
 
 /** A declaration of a page-bound constant: its file, its first line's number, and its text. */
@@ -364,5 +366,23 @@ describe("the bodies a page receives", () => {
 			{ file: "lib/x.ts", line: 1, text: "export const B_JS = namesScript({ count: String(PICKER_MQ) });" },
 		];
 		expect(unrouted(coercions, new Set(["isHistoryOwner", "count"]))).toEqual([]);
+	});
+});
+
+describe("the module rendering of a body", () => {
+	test("is the spliced rendering with one keyword in front of it", () => {
+		// A page that imports its kit and a page that splices it carry the same bodies: the two
+		// renderings are made from one list, so a helper fixed in its own module reaches both and
+		// nothing has to be remembered twice.
+		expect(RUNTIME_MODULE_JS.replace(/^export /gm, "")).toBe(CLIENT_RUNTIME_JS);
+		expect(BASE_MODULE_JS).toBe(`export ${CLIENT_BASE_JS}`);
+		expect(moduleSource(formatAge)).toBe(`export ${pageSource(formatAge)}`);
+	});
+
+	test("refuses a binding a keyword cannot export", () => {
+		// An arrow would be served as `export (a) => a`, a syntax error in a file no static check here
+		// reads: refused where the text is made, not where a browser finds it.
+		const arrow = new Function("return ((a) => a);")() as (...args: never[]) => unknown;
+		expect(() => moduleSource(arrow)).toThrow(/function declaration/);
 	});
 });

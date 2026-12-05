@@ -14,7 +14,7 @@ import type { RepeatTimer } from "../../../lib/kernel/core/timer.ts";
 import { testMountSource } from "../serve.ts";
 import { formatFeedback, type PlanAnnotation } from "../../../extensions/plan/feedback.ts";
 import type { PlanStore, StoredPlan } from "../../../extensions/plan/plans.ts";
-import { REVIEW_CLIENT_JS } from "../../../extensions/plan/web/web-client.ts";
+import { REVIEW_CLIENT_JS, REVIEW_MODULE_FILES } from "../../../extensions/plan/web/web-client.ts";
 import { WEB_OUTLINE_JS } from "../../../extensions/plan/web/web-outline.ts";
 import { renderReviewPage, type ReviewPageData } from "../../../extensions/plan/web/web-page.ts";
 import { handleReviewRequest, type ReviewContext, type SaveResult } from "../../../extensions/plan/web/web-router.ts";
@@ -206,10 +206,15 @@ const REVIEW_ORIGIN = "http://127.0.0.1:1234/?token=t";
  * slices it here instead of keeping a regex per arity.
  */
 export function clientFunction(name: string): string {
-	const start = REVIEW_CLIENT_JS.indexOf(`function ${name}(`);
-	if (start < 0) return "";
-	const end = REVIEW_CLIENT_JS.indexOf("\n  }", start);
-	return end < 0 ? "" : REVIEW_CLIENT_JS.slice(start, end + 4);
+	// The page is a module now, so a helper it calls may live in its own body or in the kit it
+	// imports: the kit's files are served beside it and are the same text a browser evaluates.
+	for (const source of [REVIEW_CLIENT_JS, ...Object.values(REVIEW_MODULE_FILES)]) {
+		const start = source.indexOf(`function ${name}(`);
+		if (start < 0) continue;
+		const end = source.indexOf("\n  }", start);
+		if (end >= 0) return source.slice(start, end + 4);
+	}
+	return "";
 }
 
 /**

@@ -81,3 +81,12 @@ export const INLINE_MARKDOWN_JS = String.raw`  // A link is rendered only for an
       container.appendChild(document.createTextNode(part));
     });
   }`;
+
+/**
+ * {@link INLINE_MARKDOWN_JS} as a served module exports it, for a page that imports its kit.
+ *
+ * Two differences from the spliced body, both because a module has a scope of its own: it imports
+ * `el` from the runtime beside it instead of reading the page's closure, and it exports the one
+ * name a page calls. `safeHref` stays private: it is this renderer's policy, not a page's tool.
+ */
+export const INLINE_MODULE_JS = `import { el } from "./runtime.js";\n\n${INLINE_MARKDOWN_JS}\n\nexport { renderInline };\n`;
