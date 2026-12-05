@@ -80,6 +80,20 @@ export interface ApprovalEffects {
 	setsGoal: boolean;
 }
 
+/**
+ * Persisted (custom entry) approving answer for one plan: the words the person said yes to.
+ *
+ * Written by `present` when the answer is approve, and the only thing `approve` signs. An empty
+ * `sections` list is the signature being spent: the branch keeps the fact rather than deleting it,
+ * so a replay reaches the same answer a live session does.
+ */
+export interface PresentedEntry {
+	/** Resolved path of the plan file the person approved. */
+	path: string;
+	/** One digest per heading section, as the file read when the answer was given. */
+	sections: SectionDigest[];
+}
+
 /** Persisted (custom entry) review baseline for one plan. */
 export interface ReviewBaselineEntry {
 	/** Resolved path of the plan file the review showed. */
@@ -127,38 +141,48 @@ export interface WritePlanDetails {
 	bytes: number;
 }
 
-/** Structured result carried in the `plan` tool's `details` for `action: "exit"`. */
-export interface ExitPlanModeDetails {
+/** Structured result carried in the `plan` tool's `details` for `action: "present"`. */
+export interface PresentDetails {
 	/** The verb this result answers. */
-	action: "exit";
-	/** Whether the user approved the plan. */
+	action: "present";
+	/** Whether the person's answer was an approval — which owes the sign, and writes nothing. */
 	approved: boolean;
-	/** The plan the model submitted, read from its file. */
+	/** The plan the review showed, read from its file. */
 	plan: string;
 	/** Absolute path of the reviewed plan file. */
 	planPath?: string;
 	/** How the path is shown: `~`-shortened. */
 	relativePath?: string;
-	/** True when the user asked to refine the plan instead of approving. */
+	/** True when the person asked to refine the plan instead of approving. */
 	refined?: boolean;
-	/** The refinement the user typed, when `refined` is true. */
+	/** The refinement the person typed, when `refined` is true. */
 	refinement?: string;
 	/** Comments the review carried when it approved or requested a refinement. */
 	annotations?: PlanAnnotation[];
-	/** True when this call closed an already-approved plan rather than approving one. */
-	closed?: boolean;
-	/** The checks the close named as not proven, when `closed` is true. */
-	unproven?: string[];
-	/** Steps the plan's todo rows report completed, when the surface read the list. */
-	done?: number;
-	/** Top-level steps in the plan, with `done`. */
-	total?: number;
-	/** True when the user left plan mode without approving the plan. */
+	/** True when the answer was an approval, so `plan` action `approve` is what signs it. */
+	signOwed?: boolean;
+	/** True when the person left plan mode without approving the plan. */
 	cancelled?: boolean;
 	/** True when the reader interrupted the turn, so the review settled nothing. */
 	interrupted?: boolean;
 	/** True when no interactive UI was available to ask for approval. */
 	unavailable?: boolean;
+}
+
+/** Structured result carried in the `plan` tool's `details` for `action: "approve"`. */
+export interface ApproveDetails {
+	/** The verb this result answers. */
+	action: "approve";
+	/** This verb has one outcome, so the field states it rather than repeats a branch. */
+	approved: true;
+	/** The plan as the signature left it, read back from its file. */
+	plan: string;
+	/** Absolute path of the signed plan file. */
+	planPath?: string;
+	/** How the path is shown: `~`-shortened. */
+	relativePath?: string;
+	/** Comments the review carried when the person approved. */
+	annotations?: PlanAnnotation[];
 }
 
 /** Structured result carried in the `plan` tool's `details` for `action: "cancel"`. */
@@ -194,6 +218,7 @@ export interface RefusedPlanDetails {
 export type PlanDetails =
 	| EnterPlanModeDetails
 	| WritePlanDetails
-	| ExitPlanModeDetails
+	| PresentDetails
+	| ApproveDetails
 	| CancelPlanModeDetails
 	| RefusedPlanDetails;
