@@ -41,7 +41,7 @@ import {
 import { collapsedLine, resultSections } from "./result.ts";
 import type { BusRow } from "./rows.ts";
 import type { SessionChannel } from "./api.ts";
-import type { SessionDetails } from "./types.ts";
+import type { SessionDetails, DiscardResult } from "./types.ts";
 
 export { TOOL_NAME };
 
@@ -56,8 +56,8 @@ export { TOOL_NAME };
 const REFERENCE_SCHEMA = { maxLength: MAX_REFERENCE, pattern: REFERENCE_PATTERN.source } as const;
 
 export const SessionParams = Type.Object({
-	action: StringEnum(["status", "send", "read"] as const, {
-		description: "`read` marks the mail told.",
+	action: StringEnum(["status", "send", "read", "withdraw"] as const, {
+		description: "`read` marks the mail told; `withdraw` takes the ask's `id`.",
 	}),
 	to: Type.Optional(Type.String({ maxLength: MAX_LABEL, description: "`send`: an address/id, or `*`." })),
 	text: Type.Optional(Type.String({ maxLength: MAX_MESSAGE_TEXT, description: "`send`: required." })),
@@ -84,8 +84,9 @@ export const SessionParams = Type.Object({
 		}),
 	),
 	limit: Type.Optional(Type.Integer({ minimum: 1, maximum: MAX_LIMIT, description: "`read`: page size (20)." })),
-	after: Type.Optional(Type.String({ maxLength: MAX_CURSOR, description: "`read`: newer from this id." })),
-	before: Type.Optional(Type.String({ maxLength: MAX_CURSOR, description: "`read`: older from this id." })),
+	after: Type.Optional(Type.String({ maxLength: MAX_CURSOR, description: "`read`: newer." })),
+	before: Type.Optional(Type.String({ maxLength: MAX_CURSOR, description: "`read`: older." })),
+	id: Type.Optional(Type.String({ maxLength: MAX_CURSOR })),
 });
 
 type SessionArgs = Static<typeof SessionParams>;
@@ -93,7 +94,7 @@ type SessionArgs = Static<typeof SessionParams>;
 /** What the tool is and what it guarantees: the verbs and their objects, and the door it does not open. */
 export const SESSION_DESCRIPTION =
 	"Coordinate parallel sessions: `status` (sessions, unread, claims), " +
-	'`send` (a label/id, `*` for all, or `kind: "ask"`), `read` (the mail, told). ' +
+	'`send` (a label/id, `*` for all, or `kind: "ask"`), `read` (the mail, told), `withdraw` (an ask you sent). ' +
 	"Joining is a person's (`/team join`); a card claims its paths.";
 
 /** The one line in the system prompt's tools list, not a copy of the description. */
@@ -127,6 +128,19 @@ function callSubject(action: string, args: Record<string, unknown>): string {
 		return parts.join(` ${SEPARATORS.item} `);
 	}
 	return action;
+}
+
+/**
+ * What a withdraw answers with: the copy it took, and the peers still holding one.
+ *
+ * A live holder is named rather than counted — that is the whole promise, that a peer's mail is
+ * somebody's and the door says whose — and nothing is taken is its own sentence rather than a
+ * count of nothing.
+ */
+function withdrawLine(result: DiscardResult): string {
+	const taken = result.discarded.length === 0 ? "no copy to take" : `withdrew ${result.discarded.join(", ")}`;
+	const held = result.kept.flatMap((entry) => (entry.reason === "held" ? [entry.holder] : []));
+	return held.length === 0 ? taken : `${taken}${SEPARATORS.item}left ${held.join(", ")} (live)`;
 }
 
 export function registerTools(pi: ExtensionAPI, bus: SessionChannel): void {
@@ -213,6 +227,14 @@ export function registerTools(pi: ExtensionAPI, bus: SessionChannel): void {
 							...(result.failed.length === 0 ? {} : { failed: result.failed }),
 							messageId: result.messageId,
 						});
+					}
+					case "withdraw": {
+						// The bus ends the ask and refuses one this session did not send: nothing is removed until
+						// the file's own `from` says it is ours, which is why the refusal needs no separate read here.
+						const id = typeof args.id === "string" ? normalizeCursor(args.id) : undefined;
+						if (id === undefined)
+							return errorResult(action, "withdraw names one ask: `id` is what `send` answered with.");
+						return textResult(withdrawLine(await bus.withdraw(id)), { action });
 					}
 					case "read": {
 						// Marks what it shows as told, so the count falls and no notice repeats it — and keeps every

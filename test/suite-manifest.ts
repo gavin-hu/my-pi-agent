@@ -473,6 +473,7 @@ export const EXTENSION_SUITES: Record<string, readonly string[]> = {
 		"watch-restore",
 		"watching",
 		"delivery",
+		"withdraw",
 		"requests",
 		"envelope",
 		"result",
