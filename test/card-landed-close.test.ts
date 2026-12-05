@@ -1,0 +1,185 @@
+/**
+ * The landing seam: a card's merge closes the plan the card records, and nothing else does.
+ *
+ * `board` announces a landing on `pi.events` and stops — it opens no plan file and imports no
+ * ledger — and `plan` subscribes, reads the plan the payload names, and writes the close. This is
+ * the one place both ends are exercised over the channel that carries them, so a rename of the
+ * literal, a payload neither side agrees on, or a subscriber that never runs all fail here rather
+ * than in a session that landed a card and kept a plan open.
+ *
+ * The close is derived from the plan's *body*, not from the person's answer: a claim the plan shows
+ * ticked is proven, and every other claim is named by the digest of its words. So a reordered
+ * `## Verification` cannot re-point an old answer at a new check, and a close written before this
+ * format — one that named positions — still reads and survives a re-save.
+ *
+ * The session double is the real factory: `plan`'s own `session_start` captures the context the
+ * subscriber writes through, and the bus is the fake's, so the test drives what Pi drives.
+ */
+
+import { afterAll, describe, expect, test } from "bun:test";
+import { mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { CARD_LANDED_CHANNEL } from "../lib/kernel/host/events.ts";
+import { PLAN_TOOL } from "../lib/kernel/host/tool-names.ts";
+import planMode from "../extensions/plan/index.ts";
+import { claimDigest } from "../extensions/plan/doc/digest.ts";
+import { extractChecks, readPlanDocument } from "../extensions/plan/doc/projections.ts";
+import { type PlanLedger, readLedger } from "../extensions/plan/ledger.ts";
+import { emitCollect } from "./helpers/fakes.ts";
+import { useEnv } from "./helpers/env.ts";
+import { makePlanPi, planCtx, planExec } from "./helpers/fixtures/plan.ts";
+import { settle, waitFor } from "./helpers/process.ts";
+import { callTool } from "./helpers/tools.ts";
+
+import type { FakeCtxResult } from "./helpers/context.ts";
+
+/** One agent directory and one repository root for the whole file, removed with it. */
+const AGENT = mkdtempSync(join(tmpdir(), "pi-card-landed-agent-"));
+const ROOT = realpathSync.native(mkdtempSync(join(tmpdir(), "pi-card-landed-")));
+const scoped = useEnv({ PI_CODING_AGENT_DIR: AGENT });
+
+afterAll(() => {
+	scoped.restore();
+	rmSync(AGENT, { recursive: true, force: true });
+	rmSync(ROOT, { recursive: true, force: true });
+});
+
+/** A plan whose `## Verification` holds one proven claim and one that is not. */
+const PLAN = [
+	"# Landed",
+	"",
+	"## Outcome",
+	"The seam closes the plan.",
+	"",
+	"## Context",
+	"A card's landing is the only close.",
+	"",
+	"## Approach",
+	"",
+	"- [ ] Board announces the merge",
+	"",
+	"## Verification",
+	"",
+	"- [x] The suite passes — run: `bun test`",
+	"- [ ] The close names the merge — judged",
+	"",
+	"## Not doing",
+	"",
+	"- Not renaming the channel",
+].join("\n");
+
+/** The merge the fake landing announces, and its moment. */
+const MERGE = "4f1c2ba00000000000000000000000000000000000";
+const AT_ISO = "2026-12-05T09:30:00.000Z";
+const AT = Date.parse(AT_ISO);
+
+/** The plan session: the real factory started over a fake pi, its context, and its tools. */
+async function planSession(): Promise<{
+	pi: ReturnType<typeof makePlanPi>["pi"];
+	tool: unknown;
+	ctx: FakeCtxResult["ctx"];
+}> {
+	const fake = makePlanPi({ active: ["read", PLAN_TOOL], exec: planExec(ROOT) });
+	planMode(fake.pi);
+	const { ctx } = planCtx({ cwd: ROOT, branch: [] });
+	await emitCollect(fake.pi, "session_start", { reason: "startup" }, ctx);
+	return { pi: fake.pi, tool: fake.tools.get(PLAN_TOOL), ctx };
+}
+
+/** Save a plan through the real tool in plan mode, and hand back its path. */
+async function savedPlan(tool: unknown, ctx: FakeCtxResult["ctx"]): Promise<string> {
+	await callTool(tool, { action: "enter" }, planCtx({ confirm: true, cwd: ROOT }).ctx);
+	const saved = await callTool(tool, { action: "write", title: "Landed", content: PLAN }, ctx);
+	return (saved.details as { path: string }).path;
+}
+
+/**
+ * Announce a landing on the session's bus and wait for the close it writes, when one is owed.
+ *
+ * The handler runs the close without blocking the emit — a landing that already happened never
+ * waits on a listener — and the store's deferred modules resolve on a later turn of the loop than
+ * the emit's own, so a case that reads the file has to wait for the write rather than for a tick.
+ */
+async function announce(
+	pi: ReturnType<typeof makePlanPi>["pi"],
+	payload: Record<string, unknown>,
+	done: () => boolean,
+): Promise<void> {
+	pi.events.emit(CARD_LANDED_CHANNEL, payload);
+	await waitFor(done);
+}
+
+/** The ledger the file at `path` holds now, or a failure naming what a reader saw instead. */
+function ledgerAt(path: string): PlanLedger {
+	const read = readLedger(readFileSync(path, "utf-8"));
+	if (!read.ok) throw new Error(`the plan has no readable ledger: ${read.error.message}`);
+	return read.ledger;
+}
+
+/** Whether the file at `path` already carries a close. */
+function closed(path: string): boolean {
+	return ledgerAt(path).closed !== undefined;
+}
+
+describe("a card's landing closes the plan it records", () => {
+	test("the close names the unticked claims by digest, and the merge", async () => {
+		const { pi, tool, ctx } = await planSession();
+		const path = await savedPlan(tool, ctx);
+
+		await announce(pi, { card: "1303", sha: MERGE, at: AT, plan: path, by: "jack" }, () => closed(path));
+
+		const close = ledgerAt(path).closed;
+		if (close === undefined) throw new Error("the landing closed nothing: `closed` is absent");
+		// The merge is the one the chain named, and the instant is the landing's, not the write's.
+		expect(close.merge).toBe(MERGE);
+		expect(close.at).toBe(AT_ISO);
+		expect(close.by).toBe("jack");
+		// One claim is ticked in the body and one is not, so the close names the second by its words.
+		const read = readPlanDocument(readFileSync(path, "utf-8"));
+		if (!read.ok) throw new Error(read.error.message);
+		const checks = extractChecks(read.document.body);
+		const unproven = checks.filter((check) => !check.proven);
+		expect(unproven).toHaveLength(1);
+		expect(close.unproven).toEqual([claimDigest(unproven[0]?.claim ?? "")]);
+		for (const digest of close.unproven) expect(digest).toHaveLength(7);
+	});
+
+	test("an event that names no plan leaves every ledger alone", async () => {
+		const { pi, tool, ctx } = await planSession();
+		const path = await savedPlan(tool, ctx);
+		const before = readFileSync(path, "utf-8");
+
+		// A turn of the loop is enough for a subscriber to write: the case is that none answered.
+		pi.events.emit(CARD_LANDED_CHANNEL, { card: "1303", sha: MERGE, at: AT, by: "jack" });
+		await settle();
+
+		expect(readFileSync(path, "utf-8")).toBe(before);
+		expect(ledgerAt(path).closed).toBeUndefined();
+	});
+
+	test("a legacy numbered close still reads, and a re-save carries it through", async () => {
+		const { tool, ctx } = await planSession();
+		const path = await savedPlan(tool, ctx);
+
+		// A close written before digests named positions. Rewriting the stored block is the only way
+		// to hold one: nothing in this build writes a number any more.
+		const legacy = readFileSync(path, "utf-8").replace(
+			/("schema": 2)/,
+			`$1,\n  "closed": { "at": "2026-10-01T09:00:00.000Z", "unproven": [1] }`,
+		);
+		writeFileSync(path, legacy);
+		expect(ledgerAt(path).closed).toEqual({ at: "2026-10-01T09:00:00.000Z", unproven: [1] });
+
+		// The sign rewrites the ledger around the close: an approval is not a close answered differently.
+		const shown = await callTool(
+			tool,
+			{ action: "present", plan_path: path },
+			planCtx({ select: "approve", cwd: ROOT }).ctx,
+		);
+		expect(shown.isError).toBeUndefined();
+		const signed = await callTool(tool, { action: "approve", plan_path: path }, ctx);
+		expect(signed.isError).toBeUndefined();
+		expect(ledgerAt(path).closed).toEqual({ at: "2026-10-01T09:00:00.000Z", unproven: [1] });
+	});
+});

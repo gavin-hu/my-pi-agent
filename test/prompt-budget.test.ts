@@ -190,7 +190,10 @@ const CEILINGS: readonly Ceiling[] = [
 	{ tool: "session", max: 1_687, guidelines: 275, longest: 121 },
 	// 5,575 -> 5,132 when the promise became four schema fields and the 39-line example left the
 	// description for the context injected while planning: the shape is read where it is written.
-	{ tool: "plan", max: 5_132, guidelines: 617, longest: 157 },
+	// 5,132 -> 3,576 at #1303: `exit` became the ask and the sign, so the paragraph describing its
+	// review screen and the two sentences the guidelines already state left the description. The
+	// bullets paid their own 624 -> 604 by dropping `cancel`'s restatement of the action enum.
+	{ tool: "plan", max: 3_576, guidelines: 604, longest: 151 },
 	{ tool: "subagent", max: 2_757, guidelines: 602, longest: 137 },
 	{ tool: "job", max: 2_670, guidelines: 431, longest: 128 },
 	{ tool: "watch", max: 2_509, guidelines: 382, longest: 116 },

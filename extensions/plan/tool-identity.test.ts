@@ -9,7 +9,7 @@
  *
  * It reads the tool's real `renderResult` through `registerTools`, not a stand-in, so the wiring
  * from result to component is what these cases hold. It is its own suite because the tools' own
- * prints are `tools/exit-render.test.ts`'s: this is the width's subject rather than the plan
+ * prints are `tools/present-render.test.ts`'s: this is the width's subject rather than the plan
  * tool's vocabulary. The cross-tool case that reads every rendering through the shared
  * fixture waits on #737's release of `test/tool-render.test.ts`.
  */
@@ -72,12 +72,12 @@ describe("a plan write result at a width", () => {
 	});
 });
 
-describe("a plan exit result at a width", () => {
+describe("a plan approve result at a width", () => {
 	test("keeps the plan's path on a line that fits, and lets the body wrap under it", () => {
 		const tool = planTool();
 		const options = { expanded: true };
 		const component = tool.renderResult(
-			result("exit", { approved: true, relativePath: PATH, plan: "# A plan\n\n## Steps\n- [ ] one\n" }),
+			result("approve", { approved: true, relativePath: PATH, plan: "# A plan\n\n## Steps\n- [ ] one\n" }),
 			options,
 			fakeTheme,
 			toolRenderContext(options),

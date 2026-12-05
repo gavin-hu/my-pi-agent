@@ -1,10 +1,10 @@
 /**
- * The plan tool alone: a minimal install, from the first save to the close.
+ * The plan tool alone: a minimal install, from the first save to the second review.
  *
  * `docs/minimal-install.md` promises a session that loads this package's extensions one at a time.
- * The plan tool must work with nothing else beside it — no `board`, no `card`, no `serve`, no
- * `session-bus`, and not even `todo` or `goal` — because the promise, the ticks and the close are
- * its own: a plan that needed a server or a teammate to be approved would break that promise.
+ * The plan tool must work with nothing else beside it — no `board`, no `card`, no `serve`,
+ * no `session-bus`, and not even `todo` or `goal` — because the promise and the ticks are its own:
+ * a plan that needed a server or a teammate to be approved would break that promise.
  *
  * What approval does without those tools is part of the proof: it reports the list it could not
  * write rather than failing, and the file keeps the stream of truth it always had.
@@ -18,7 +18,7 @@ import { useEnv } from "../../test/helpers/env.ts";
 import { makePlanPi, planCtx, planEnter as enter, planExec } from "../../test/helpers/fixtures/plan.ts";
 import { callTool } from "../../test/helpers/tools.ts";
 import { createPlanPolicy } from "./policy.ts";
-import { readPlanDocument, extractChecks } from "./doc/projections.ts";
+import { readPlanDocument } from "./doc/projections.ts";
 import { createPlanRuntime, PLAN_TOOL } from "./runtime.ts";
 import { registerTools } from "./tools.ts";
 
@@ -61,7 +61,7 @@ function harness() {
 }
 
 describe("a minimal install", () => {
-	test("saves, approves and closes with nothing else loaded", async () => {
+	test("saves, approves and reviews again with nothing else loaded", async () => {
 		const { runtime, plan } = harness();
 		await enter(plan, runtime, root);
 		const { ctx } = planCtx({ cwd: root });
@@ -70,13 +70,14 @@ describe("a minimal install", () => {
 		const path = (saved.details as { path: string }).path;
 		expect(readPlanDocument(readFileSync(path, "utf-8")).ok).toBe(true);
 
-		// Approval with no `todo` and no `goal` registered: the file is approved, and the list it
-		// could not write is said out loud rather than becoming an error.
-		const approved = await callTool(
+		// The ask records the answer and writes nothing; the sign is the one writer of the stamp.
+		const shown = await callTool(
 			plan,
-			{ action: "exit", plan_path: path },
+			{ action: "present", plan_path: path },
 			planCtx({ select: "approve", cwd: root }).ctx,
 		);
+		expect((shown.details as { approved?: boolean }).approved).toBe(true);
+		const approved = await callTool(plan, { action: "approve", plan_path: path }, planCtx({ cwd: root }).ctx);
 		expect((approved.details as { approved?: boolean }).approved).toBe(true);
 		const approved2 = readPlanDocument(readFileSync(path, "utf-8"));
 		if (!approved2.ok) throw new Error(approved2.error.message);
@@ -85,17 +86,16 @@ describe("a minimal install", () => {
 		expect(signed.length).toBeGreaterThan(0);
 		for (const digest of signed) expect(digest).toHaveLength(7);
 
-		// A tick is the todo list's, and this install has none: the plan file is approved and
-		// closed with its boxes untouched.
-		const closing = planCtx({ confirm: true, cwd: root });
-		const closed = await callTool(plan, { action: "exit", plan_path: path }, closing.ctx);
-		expect((closed.details as { closed?: boolean }).closed).toBe(true);
-		expect(closed.content[0]?.text).toContain("All 2 checks are marked proven.");
-		const closed2 = readPlanDocument(readFileSync(path, "utf-8"));
-		if (!closed2.ok) throw new Error(closed2.error.message);
-		// A schema-2 close records the answer: one check had a command, and both are proven.
-		expect(extractChecks(closed2.document.body).filter((check) => check.run !== undefined)).toHaveLength(1);
-		expect(closed2.document.ledger?.closed?.unproven).toEqual([]);
+		// A second review of the same file asks again and writes nothing: there is no close to
+		// run, no todo list to seed, and the ledger keeps the one approval it was given.
+		await enter(plan, runtime, root);
+		const { ctx: again, toolCalls } = planCtx({ select: "keep", confirm: true, cwd: root });
+		const reviewed = await callTool(plan, { action: "present", plan_path: path }, again);
+		expect((reviewed.details as { approved?: boolean }).approved).toBe(false);
+		expect(toolCalls).toEqual([]);
+		const reviewed2 = readPlanDocument(readFileSync(path, "utf-8"));
+		if (!reviewed2.ok) throw new Error(reviewed2.error.message);
+		expect(reviewed2.document.approved).toEqual(approved2.document.approved);
 	});
 
 	test("a plan is one markdown file in the store, which is what a card records", async () => {

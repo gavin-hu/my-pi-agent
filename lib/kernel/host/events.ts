@@ -197,3 +197,28 @@ export interface JobFinishedEvent {
 	/** Signal name for `killed`, else `null`. */
 	signal: string | null;
 }
+
+/** EventBus channel: a card's landing reached `main`, so its plan's checks have an answer. */
+export const CARD_LANDED_CHANNEL = "my-pi-agent/card-landed";
+
+/**
+ * Payload on {@link CARD_LANDED_CHANNEL}: one card, merged, and the plan it records.
+ *
+ * Published by `board` after the merge and after the card's own write, and consumed by `plan`, which
+ * stamps the close into the ledger of the plan the card names. The board opens no plan file and
+ * imports no ledger: the format is the plan's, and this is only the announcement that its words have
+ * been answered. A card that records no plan travels with no `plan`, which is an event nothing acts
+ * on rather than an omission that leaves a ledger unstamped.
+ */
+export interface CardLandedEvent {
+	/** The card's id, without its `#`, e.g. `1303`. */
+	card: string;
+	/** The merge commit that put the card's tree on `main`. */
+	sha: string;
+	/** Epoch ms of the landing, which is the instant the close records. */
+	at: number;
+	/** The plan the card records, as its name inside the plan store; absent when it records none. */
+	plan?: string;
+	/** The session that landed, when it had a name. */
+	by?: string;
+}

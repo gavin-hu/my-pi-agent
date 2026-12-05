@@ -1,8 +1,8 @@
 /**
- * What the approval question says, and the facts `exit` hands it.
+ * What the approval question says, and the facts `present` hands it.
  *
  * The screen draws the sentence and drops a clause the approval will not carry
- * out; `exit` owns the two facts behind it — the steps the approval seeds and
+ * out; `present` owns the two facts behind it — the steps the approval seeds and
  * whether the session goal is set — so the seam is driven through the real tool.
  * A blank plan is refused there too, before any surface can offer `a` for it.
  */
@@ -98,7 +98,7 @@ async function savePlan(plan: unknown, content: string): Promise<string> {
  *
  * The screen keeps what its constructor was given, and its options are private:
  * the factory's one product is that screen, so reading the field back is the only
- * way to see what `exit` said to it.
+ * way to see what `present` said to it.
  */
 function handedApproval(factory: unknown): ApprovalEffects | undefined {
 	const build = factory as (tui: unknown, theme: unknown, keys: unknown, done: unknown) => unknown;
@@ -147,14 +147,14 @@ describe("the approval question", () => {
 	});
 });
 
-describe("the facts exit hands the screen", () => {
+describe("the facts present hands the screen", () => {
 	test("counts the plan's steps and promises the goal", async () => {
 		const { plan, runtime } = harness();
 		await enter(plan, runtime, root);
 		const path = await savePlan(plan, planBody("- [ ] one\n- [ ] two"));
 
 		const { ctx, customCalls } = planCtx({ mode: "tui", custom: { action: "keep" }, cwd: root });
-		await act(plan, "exit", { plan_path: path }, ctx);
+		await act(plan, "present", { plan_path: path }, ctx);
 
 		expect(handedApproval(customCalls[0])).toEqual({ steps: 2, setsGoal: true });
 	});
@@ -177,7 +177,7 @@ describe("the facts exit hands the screen", () => {
 				]),
 			],
 		});
-		await act(plan, "exit", { plan_path: path }, ctx);
+		await act(plan, "present", { plan_path: path }, ctx);
 
 		expect(handedApproval(customCalls[0])).toEqual({ steps: 0, setsGoal: true });
 	});
@@ -193,7 +193,7 @@ describe("the facts exit hands the screen", () => {
 			cwd: root,
 			branch: [resultEntry({ objective: "the user's own goal", status: "active" })],
 		});
-		const result = await act(plan, "exit", { plan_path: path }, ctx);
+		const result = await act(plan, "present", { plan_path: path }, ctx);
 
 		// Approving the plan sets the goal, so the clause is offered whatever the branch holds.
 		expect(handedApproval(customCalls[0])).toEqual({ steps: 1, setsGoal: true });
@@ -209,10 +209,10 @@ describe("the facts exit hands the screen", () => {
 		writeFileSync(path, "");
 
 		const { ctx, customCalls } = planCtx({ mode: "tui", custom: { action: "approve" }, cwd: root });
-		const result = await act(plan, "exit", { plan_path: path }, ctx);
+		const result = await act(plan, "present", { plan_path: path }, ctx);
 
 		expect(result.isError).toBe(true);
-		expect(result.details.refused).toBe("exit");
+		expect(result.details.refused).toBe("present");
 		expect(result.content[0].text).toContain("is empty");
 		expect(result.content[0].text).toContain("`cancel`");
 		expect(customCalls).toEqual([]);

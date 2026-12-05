@@ -200,8 +200,19 @@ describe("what the ledger refuses", () => {
 		expect(error.message).toContain("positive integer");
 	});
 
-	test("an unproven check is numbered from one", () => {
-		const error = refusalOf(plan().replace('"unproven": [\n      3\n    ]', '"unproven": [0]'));
-		expect(error.message).toContain("`closed.unproven` must be a positive integer");
+	test("an unproven check is a claim digest now, and a count written before them still reads", () => {
+		// A legacy close named positions; the format reads one so a stored plan stays readable, and
+		// refuses a count nobody could have meant.
+		const legacy = refusalOf(plan().replace('"unproven": [\n      3\n    ]', '"unproven": [0]'));
+		expect(legacy.message).toContain("`closed.unproven[0]` must be a positive integer");
+		// A digest is what every close writes from here: seven hex characters of the claim's words.
+		const written = renderLedger({ ...LEDGER, closed: { at: "2026-12-03T18:20:00.000Z", unproven: ["a1b2c3d"] } });
+		const read = readLedger(written);
+		expect(read.ok).toBe(true);
+		if (!read.ok) return;
+		expect(read.ledger.closed?.unproven).toEqual(["a1b2c3d"]);
+		// A word that is neither is refused by the field it sits in, not by the list.
+		const wrong = refusalOf(plan().replace('"unproven": [\n      3\n    ]', '"unproven": ["the-first-one"]'));
+		expect(wrong.message).toContain("`closed.unproven[0]` is not a 7-hex digest");
 	});
 });

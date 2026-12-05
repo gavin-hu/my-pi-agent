@@ -44,7 +44,7 @@ describe("plan runtime — branch restore", () => {
 				stateEntry(true),
 				writeEntry(written),
 				toolResultEntry(PLAN_TOOL, { action: "write", path: "/repo/.pi/plans/rejected.md", error: "no title" }),
-				toolResultEntry(PLAN_TOOL, { action: "exit", approved: false, plan: "# Plan", planPath: "/repo/other.md" }),
+				toolResultEntry(PLAN_TOOL, { action: "present", approved: false, plan: "# Plan", planPath: "/repo/other.md" }),
 			],
 		});
 

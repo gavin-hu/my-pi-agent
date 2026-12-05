@@ -36,24 +36,25 @@ The model reads the code and the git history. When it is done it saves a plan un
 `~/.pi/agent/repos/<repo-id>/plans/` and opens the review screen; `a` approves it, `r` sends it back.
 
 ```text
-plan exit 2026-10-09-1809-add-rate-limiting
+plan present 2026-10-09-1809-add-rate-limiting
+plan approve 2026-10-09-1809-add-rate-limiting
 ✓ Plan approved
 ```
 
-Approving ends plan mode, hands write access back, and puts the plan's steps into
-`/todos`, appended after any items already there, so the list is the one you watch
-while the work runs. A full walkthrough — refining, commenting, sharing with a
-teammate — is [Your first plan](../tutorials/first-plan.md).
+`present` asks and writes nothing; `approve` signs the only answer. Approving ends plan mode, hands write
+access back, and puts the plan's steps into `/todos`, after any items already there: the list you watch
+while the work runs. Refining, commenting, sharing: [Your first plan](../tutorials/first-plan.md).
 
 ## Reference
 
-The `plan` tool has four actions; `/plan` is the command that drives it.
+The `plan` tool has five actions; `/plan` is the command that drives it.
 
 | Action | What it does |
 |---|---|
 | `enter` | take write access away, after asking you |
 | `write` | save the plan as sections; pass the file it returned to refine it |
-| `exit` | read the plan back and present it for approval; on an approved plan, close it |
+| `present` | show the plan for review and record the answer; writes no plan file |
+| `approve` | sign the plan the person approved: stamp the ledger, seed the steps, end plan mode |
 | `cancel` | leave plan mode, keeping any saved plan |
 
 **The store.** `/plans` is a board of those four lanes — the file's own record says which one a plan is in
@@ -76,13 +77,12 @@ are required and `write` refuses a plan without one, by name; `## Design`, `## V
 Approval signs every section: one digest each, computed from the parser's words. A checkbox state, a
 `[DONE:n]` marker and a paragraph's soft wrap are not words, so a tick, a proven check or a re-wrapped
 sentence keeps the signature while one edited sentence names the section that moved. The ledger also
-records `closed` — what the close left unproven — so the file answers "were the checks proven" later.
+records `closed`: the checks a landing left unproven, each named by the digest of its words, and the
+merge that answered them. Your card's landing writes it — the board announces the merge and the plan
+the card records, and the plan stamps that answer — so a plan no card records is never closed:
+neither is one whose work was closed by instruction with no merge to name.
 
-**Closing.** `exit` on an approved plan ends the run rather than approving again: it shows the checks with
-their commands and asks once, and a check left unproven is recorded as such in the ledger. Closing again
-replaces that answer; nothing here runs a command, so the answer is yours.
-
-**Progress.** The plan file stops carrying it at approval: `exit` seeds each step into the todo list,
+**Progress.** The plan file stops carrying it at approval: `approve` seeds each step into the todo list,
 and the list is the one record from then on. Mark a step completed with the `todo` tool — the file is
 never rewritten for progress, so the approval it carries stays true while the work runs. The review and
 the close draw a tick by joining the plan's steps to those rows; a later session shows no step progress.

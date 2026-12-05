@@ -16,7 +16,7 @@ import { fakeTheme } from "../../../test/helpers/fakes.ts";
 import { planReview, renderReview, scrollRow } from "../../../test/helpers/plan-view.ts";
 import { formatFeedback } from "../feedback.ts";
 import { taskMarker } from "../doc/digest.ts";
-import { textExit } from "../tools/exit.ts";
+import { textOf } from "../tools/present.ts";
 
 /** A plan before and after a refinement touched both of its sections. */
 const before = ["# Plan", "## Goal", "Ship it.", "## Steps", "- [ ] One"].join("\n");
@@ -165,7 +165,7 @@ describe("a task item's marker", () => {
 		// The two surfaces share the split and nothing else: one draws through a Markdown
 		// theme, the other paints plain lines.
 		const plan = ["# Plan", "## Steps", "- [ ] One", "- [x] Two"].join("\n");
-		const text = textExit({ action: "exit", approved: true, plan, planPath: "/x/p.md" }, true, fakeTheme);
+		const text = textOf({ action: "approve", approved: true, plan, planPath: "/x/p.md" }, true, fakeTheme);
 		expect(text).toContain(GLYPHS.boxOff);
 		expect(text).toContain(GLYPHS.boxOn);
 		expect(text).not.toContain("[ ]");

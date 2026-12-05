@@ -1,6 +1,6 @@
 /**
  * The `/plan` command and the review gate: the one act `/plan` is, and the decision
- * flow shared by the `exit` action and the browser.
+ * flow shared by the `present` action and the browser.
  *
  * The runtime and the browser server are doubles, so nothing here writes a plan
  * or opens a socket. `review.ts` is driven through its context and web seams,
