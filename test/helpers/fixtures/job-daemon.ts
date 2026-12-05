@@ -30,7 +30,7 @@ import { createRecords, type JobFacts, type JobRecords } from "../../../extensio
 import { jobFacts } from "./job.ts";
 
 /** One connected client: what it sent, and the frames it has not read yet. */
-export interface JobDaemonClient {
+interface JobDaemonClient {
 	send(frame: JobFrame): void;
 	/** A line written verbatim, for a frame this build's types refuse. */
 	raw(line: string): void;
@@ -41,7 +41,7 @@ export interface JobDaemonClient {
 }
 
 /** A daemon over a fresh temp store, with the seams a suite can read. */
-export interface JobDaemonHarness {
+interface JobDaemonHarness {
 	dir: string;
 	store: JobRecords;
 	daemon: Daemon;
@@ -51,7 +51,7 @@ export interface JobDaemonHarness {
 	client(): Promise<JobDaemonClient>;
 }
 
-export interface JobDaemonFixture {
+interface JobDaemonFixture {
 	harness(limits?: Partial<DaemonLimits>, alive?: () => boolean): Promise<JobDaemonHarness>;
 	/** Close every daemon this fixture opened; idempotent. */
 	closeAll(): Promise<void>;
@@ -93,7 +93,7 @@ export function connectTo(path: string): Promise<JobDaemonClient> {
 }
 
 /** The reply a frame carried, or a failure naming what arrived instead. */
-export function replyOf(frame: DecodedFrame): JobReply {
+function replyOf(frame: DecodedFrame): JobReply {
 	if (frame.kind !== "reply") throw new Error(`expected a reply, got ${frame.kind}`);
 	return frame.reply;
 }

@@ -10,7 +10,7 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import { minuteOldCards } from "../../../test/helpers/fixtures/board.ts";
+import { minuteOldCards } from "../../../test/helpers/fixtures/board-cards.ts";
 import { buildRound } from "./round.ts";
 import { formatDecisions, historyLines, SCREEN_REFS } from "./round-text.ts";
 

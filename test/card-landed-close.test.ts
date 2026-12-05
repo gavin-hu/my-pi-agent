@@ -27,7 +27,7 @@ import { claimDigest } from "../extensions/plan/doc/digest.ts";
 import { extractChecks, readPlanDocument } from "../extensions/plan/doc/projections.ts";
 import { type PlanLedger, readLedger } from "../extensions/plan/ledger.ts";
 import { emitCollect } from "./helpers/fakes.ts";
-import { boardCard, resultText } from "./helpers/fixtures/board.ts";
+import { boardCard, boardResultText } from "./helpers/fixtures/board-cards.ts";
 import { useEnv } from "./helpers/env.ts";
 import { makePlanPi, planCtx, planExec } from "./helpers/fixtures/plan.ts";
 import { settle, waitFor } from "./helpers/process.ts";
@@ -228,9 +228,9 @@ async function signedPlan(tool: unknown, ctx: FakeCtxResult["ctx"]): Promise<str
 		{ action: "present", plan_path: path },
 		planCtx({ select: "approve", cwd: ROOT }).ctx,
 	);
-	if (shown.isError !== undefined) throw new Error(`the plan was not presented: ${resultText(shown)}`);
+	if (shown.isError !== undefined) throw new Error(`the plan was not presented: ${boardResultText(shown)}`);
 	const signed = await callTool(tool, { action: "approve", plan_path: path }, ctx);
-	if (signed.isError !== undefined) throw new Error(`the plan was not signed: ${resultText(signed)}`);
+	if (signed.isError !== undefined) throw new Error(`the plan was not signed: ${boardResultText(signed)}`);
 	return path;
 }
 

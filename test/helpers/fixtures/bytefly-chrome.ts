@@ -26,10 +26,11 @@ export const APP_BINDINGS = {
 	"app.clipboard.pasteImage": { defaultKeys: "ctrl+v", description: "Paste from clipboard" },
 } as const;
 
-let previous: ReturnType<typeof getKeybindings>;
-
 /** Register the app keybindings for one suite and restore the previous set after each case. */
 export function useAppKeybindings(): void {
+	// The previous set lives in this call's closure rather than the module: two suites that register
+	// their own hooks would otherwise share one slot, and the value-only rule asks the same.
+	let previous: ReturnType<typeof getKeybindings>;
 	beforeEach(() => {
 		previous = getKeybindings();
 		setKeybindings(new KeybindingsManager({ ...TUI_KEYBINDINGS, ...APP_BINDINGS }));

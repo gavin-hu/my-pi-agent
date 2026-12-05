@@ -10,7 +10,7 @@
 
 import { describe, expect, test } from "bun:test";
 import { CORE, NOW, PERSON, presentedReview, stepOf, verifying } from "../../../test/helpers/fixtures/board-rules.ts";
-import { numberedCard } from "../../../test/helpers/fixtures/board.ts";
+import { numberedCard } from "../../../test/helpers/fixtures/board-cards.ts";
 import { type Card } from "../../../lib/shared/board/card.ts";
 import type { Contract } from "../../../lib/shared/board/contract.ts";
 import { promiseEvidence, speaks } from "../../../lib/shared/board/sign.ts";

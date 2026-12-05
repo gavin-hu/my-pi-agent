@@ -14,7 +14,7 @@ import { afterAll, describe, expect, test } from "bun:test";
 import { PERSON_SIGN } from "../../lib/shared/board/sign.ts";
 import { PEER_ID, bench, claimedWithContract, flushFixture } from "../../test/helpers/board-signs.ts";
 import { signingBoard } from "../../test/helpers/board-command.ts";
-import { resultText } from "../../test/helpers/fixtures/board.ts";
+import { boardResultText } from "../../test/helpers/fixtures/board-cards.ts";
 
 afterAll(flushFixture);
 
@@ -28,7 +28,7 @@ describe("the person's sign", () => {
 		// A stranger is neither the holder nor the seat, so it is told so, and the ask it cannot make
 		// writes nothing.
 		const refused = await board.lead.callCard({ action: "present", id: "1" });
-		expect(resultText(refused)).toContain("#1 is presented by its holder or the seat");
+		expect(boardResultText(refused)).toContain("#1 is presented by its holder or the seat");
 		const asked = await board.peer.callCard({ action: "present", id: "1" });
 		expect(asked.details.card?.contract?.request?.by).toBe(PEER_ID);
 		expect(asked.details.card?.contract?.approved).toBeUndefined();

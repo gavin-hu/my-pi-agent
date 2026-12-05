@@ -20,7 +20,7 @@ import { boardHarness } from "./board.ts";
 import { writeBusRecord } from "./bus.ts";
 import { tempDir } from "./env.ts";
 import type { FakePiOptions } from "./fakes.ts";
-import { resultText } from "./fixtures/board.ts";
+import { boardResultText } from "./fixtures/board-cards.ts";
 import { makeTempTracker } from "./git.ts";
 import { stubDeferred } from "./board.ts";
 
@@ -194,7 +194,7 @@ export async function claimedWithContract(who: { lead: Session; peer: Session })
  */
 export async function agreed(call: ReturnType<Session["call"]>): Promise<void> {
 	const result = await call;
-	if (result.isError) throw new Error(resultText(result));
+	if (result.isError) throw new Error(boardResultText(result));
 }
 
 /**

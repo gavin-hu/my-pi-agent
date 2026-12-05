@@ -12,7 +12,7 @@ import { MAX_NOTES } from "../../lib/shared/board/card.ts";
 import { LEAD, LINES, PEER, seed, tempTracker, toolsFactory, writePlan } from "../../test/helpers/board-tools.ts";
 import { seatedHarness } from "../../test/helpers/board.ts";
 import { tempDir } from "../../test/helpers/env.ts";
-import { resultText } from "../../test/helpers/fixtures/board.ts";
+import { boardResultText } from "../../test/helpers/fixtures/board-cards.ts";
 
 const temps = tempTracker();
 afterAll(() => temps.flush());
@@ -67,7 +67,7 @@ describe("claim, release, and move", () => {
 		await peer.callCard({ action: "take", id: "1" });
 		const result = await lead.callCard({ action: "take", id: "1" });
 		expect(result.isError).toBe(true);
-		expect(resultText(result)).toContain(`#1 is held by ${PEER}.`);
+		expect(boardResultText(result)).toContain(`#1 is held by ${PEER}.`);
 		expect(result.details.card?.owner?.label).toBe(PEER);
 	});
 
@@ -89,7 +89,7 @@ describe("claim, release, and move", () => {
 		expect(resumed.details.card?.lane).toBe("plan");
 		expect(resumed.details.card?.waiting).toBeUndefined();
 		// A card that is not parked owes no answer.
-		expect(resultText(await callCard({ action: "resume", id: "1" }))).toContain("a card parked in `blocked`");
+		expect(boardResultText(await callCard({ action: "resume", id: "1" }))).toContain("a card parked in `blocked`");
 	});
 
 	test("`resign` is published, and reaches the rule rather than an unknown action", async () => {
@@ -97,7 +97,7 @@ describe("claim, release, and move", () => {
 		await call({ action: "add", title: "One" });
 		await callCard({ action: "take", id: "1" });
 		// The refusal is the lane's own, which is what says the verb the schema offered is dispatched.
-		expect(resultText(await callCard({ action: "resign", id: "1" }))).toContain("a re-sign drops the spot-check");
+		expect(boardResultText(await callCard({ action: "resign", id: "1" }))).toContain("a re-sign drops the spot-check");
 	});
 
 	test("a finished card's line names the commit, and a blocked card's names its reason", async () => {
@@ -108,11 +108,11 @@ describe("claim, release, and move", () => {
 		await callCard({ action: "take", id: "1" });
 		await callCard({ action: "park", id: "1", why: "legal has to sign" });
 		await seed(board, "2", "done");
-		const listing = resultText(await call({ action: "read" }));
+		const listing = boardResultText(await call({ action: "read" }));
 		expect(listing).toContain("blocked: legal has to sign");
 		// A plain listing leaves the finished card out, so its line is read from the lane that
 		// asks for it.
-		const finished = resultText(await call({ action: "read", lane: "done" }));
+		const finished = boardResultText(await call({ action: "read", lane: "done" }));
 		expect(finished).toContain(`#2 done · Finished one · ${LEAD}`);
 	});
 
@@ -122,12 +122,12 @@ describe("claim, release, and move", () => {
 		await callCard({ action: "take", id: "1" });
 		const blocked = await callCard({ action: "park", id: "1", why: "legal has to sign" });
 		expect(blocked.details.card?.waiting).toMatchObject({ why: "legal has to sign" });
-		expect(resultText(blocked)).toContain("blocked: legal has to sign");
-		expect(resultText(await call({ action: "read" }))).toContain("blocked: legal has to sign");
+		expect(boardResultText(blocked)).toContain("blocked: legal has to sign");
+		expect(boardResultText(await call({ action: "read" }))).toContain("blocked: legal has to sign");
 		// Releasing clears it: a park is a fact about an owned card, so a card back in the pool carries
 		// none, and the transition log keeps what the park was.
 		expect((await callCard({ action: "release", id: "1" })).details.card?.waiting).toBeUndefined();
-		expect(resultText(await call({ action: "read" }))).not.toContain("blocked: legal has to sign");
+		expect(boardResultText(await call({ action: "read" }))).not.toContain("blocked: legal has to sign");
 	});
 
 	test("every card verb needs the id the schema requires of all fourteen", async () => {
@@ -147,7 +147,7 @@ describe("claim, release, and move", () => {
 			"present",
 			"drop",
 		]) {
-			expect(resultText(await callCard({ action })), action).toContain("card needs an id");
+			expect(boardResultText(await callCard({ action })), action).toContain("card needs an id");
 		}
 	});
 
@@ -174,7 +174,7 @@ describe("edit and the links between cards", () => {
 		await call({ action: "add", title: "Billing webhok" });
 		const result = await callCard({ action: "edit", id: "1", title: "Billing webhook", paths: ["src/billing"] });
 		expect(result.details.card).toMatchObject({ title: "Billing webhook", paths: ["src/billing"] });
-		expect(resultText(result)).toContain("#1 backlog · Billing webhook");
+		expect(boardResultText(result)).toContain("#1 backlog · Billing webhook");
 	});
 
 	test("refuses an edit with nothing to change, and one another session holds", async () => {
@@ -183,13 +183,13 @@ describe("edit and the links between cards", () => {
 		const lead = harness({ cwd, agentDir, sessionId: "s-lead" });
 		const peer = harness({ cwd, agentDir, sessionId: "s-peer" });
 		await lead.call({ action: "add", title: "One" });
-		expect(resultText(await lead.callCard({ action: "edit", id: "1" }))).toContain(
+		expect(boardResultText(await lead.callCard({ action: "edit", id: "1" }))).toContain(
 			"edit needs a title, paths, type, breaking, priority, or dependsOn.",
 		);
 		await peer.callCard({ action: "take", id: "1" });
 		const refused = await lead.callCard({ action: "edit", id: "1", title: "mine now" });
 		expect(refused.isError).toBe(true);
-		expect(resultText(refused)).toContain(`#1 is held by ${PEER}. Only its owner can edit it.`);
+		expect(boardResultText(refused)).toContain(`#1 is held by ${PEER}. Only its owner can edit it.`);
 		expect(refused.details.card?.title).toBe("One");
 	});
 
@@ -201,19 +201,19 @@ describe("edit and the links between cards", () => {
 		expect(linked.details.card?.dependsOn).toEqual(["1"]);
 		// The dependency is named; its lane is `list`'s to add, because the edit answer
 		// does not read the whole board.
-		expect(resultText(linked)).toContain("waits on: #1");
-		expect(resultText(await callCard({ action: "show", id: "2" }))).toContain("waits on: #1 (backlog)");
+		expect(boardResultText(linked)).toContain("waits on: #1");
+		expect(boardResultText(await callCard({ action: "show", id: "2" }))).toContain("waits on: #1 (backlog)");
 		// The blocker's own answer names what it holds up, which is the half a card cannot say
 		// about itself: it is the cost of leaving #1 undone.
-		expect(resultText(await callCard({ action: "show", id: "1" }))).toContain("waited on by 1 card: #2 (backlog)");
+		expect(boardResultText(await callCard({ action: "show", id: "1" }))).toContain("waited on by 1 card: #2 (backlog)");
 		await call({ action: "add", title: "Third" });
 		await callCard({ action: "edit", id: "3", dependsOn: ["1"] });
-		expect(resultText(await callCard({ action: "show", id: "1" }))).toContain(
+		expect(boardResultText(await callCard({ action: "show", id: "1" }))).toContain(
 			"waited on by 2 cards: #2 (backlog), #3 (backlog)",
 		);
 		const refused = await callCard({ action: "take", id: "2" });
 		expect(refused.isError).toBe(true);
-		expect(resultText(refused)).toContain("#2 waits on #1 (backlog).");
+		expect(boardResultText(refused)).toContain("#2 waits on #1 (backlog).");
 		const board = harness({ cwd: tempDir("pi-repo-") });
 		await board.call({ action: "add", title: "Retry branches" });
 		await board.call({ action: "add", title: "Billing webhook" });
@@ -226,12 +226,14 @@ describe("edit and the links between cards", () => {
 		const { call, callCard } = harness();
 		await call({ action: "add", title: "One" });
 		await call({ action: "add", title: "Two" });
-		expect(resultText(await callCard({ action: "edit", id: "1", dependsOn: ["9"] }))).toContain("#9 does not exist.");
-		expect(resultText(await callCard({ action: "edit", id: "1", dependsOn: ["1"] }))).toContain(
+		expect(boardResultText(await callCard({ action: "edit", id: "1", dependsOn: ["9"] }))).toContain(
+			"#9 does not exist.",
+		);
+		expect(boardResultText(await callCard({ action: "edit", id: "1", dependsOn: ["1"] }))).toContain(
 			"#1 cannot wait on itself.",
 		);
 		await callCard({ action: "edit", id: "2", dependsOn: ["1"] });
-		expect(resultText(await callCard({ action: "edit", id: "1", dependsOn: ["2"] }))).toContain(
+		expect(boardResultText(await callCard({ action: "edit", id: "1", dependsOn: ["2"] }))).toContain(
 			"#1 cannot wait on #2: that would make a loop.",
 		);
 	});
@@ -244,10 +246,12 @@ describe("edit and the links between cards", () => {
 		// leave it, and read the card back through the tool.
 		const store = await runtime.store(ctx.cwd);
 		await store.mutate(id, { kind: "offer" }, { label: "billing-lead" }, 55_000);
-		expect(resultText(await callCard({ action: "show", id: id }))).toContain("offered: 1m ago, and nobody took it");
+		expect(boardResultText(await callCard({ action: "show", id: id }))).toContain(
+			"offered: 1m ago, and nobody took it",
+		);
 		// A claim answers it, so the line goes with the record.
 		await callCard({ action: "take", id: id });
-		expect(resultText(await callCard({ action: "show", id: id }))).not.toContain("offered:");
+		expect(boardResultText(await callCard({ action: "show", id: id }))).not.toContain("offered:");
 	});
 
 	test("refuses to drop a card another one waits on", async () => {
@@ -257,7 +261,7 @@ describe("edit and the links between cards", () => {
 		await callCard({ action: "edit", id: "2", dependsOn: ["1"] });
 		const refused = await callCard({ action: "drop", id: "1" });
 		expect(refused.isError).toBe(true);
-		expect(resultText(refused)).toContain("#1 is waited on by #2; drop that card first.");
+		expect(boardResultText(refused)).toContain("#1 is waited on by #2; drop that card first.");
 	});
 });
 
@@ -280,7 +284,7 @@ describe("note and plan", () => {
 		const peer = harness({ cwd, agentDir, sessionId: "s-peer" });
 		await lead.call({ action: "add", title: "One" });
 		await peer.callCard({ action: "take", id: "1" });
-		expect(resultText(await lead.callCard({ action: "contract", id: "1", path: "p.md", ...LINES }))).toContain(
+		expect(boardResultText(await lead.callCard({ action: "contract", id: "1", path: "p.md", ...LINES }))).toContain(
 			"Only its owner records a plan.",
 		);
 		const plan = await writePlan(peer, "one.md");
@@ -296,7 +300,7 @@ describe("drop", () => {
 		await call({ action: "add", title: "One" });
 		const result = await callCard({ action: "drop", id: "1" });
 		expect(result.details.dropped).toBe("1");
-		expect(resultText(result)).toBe("#1 dropped, with its notes.");
+		expect(boardResultText(result)).toBe("#1 dropped, with its notes.");
 	});
 
 	test("refuses a live card another session holds", async () => {
@@ -308,7 +312,7 @@ describe("drop", () => {
 		await peer.callCard({ action: "take", id: "1" });
 		const result = await lead.callCard({ action: "drop", id: "1" });
 		expect(result.isError).toBe(true);
-		expect(resultText(result)).toContain("cannot be dropped while someone holds it");
+		expect(boardResultText(result)).toContain("cannot be dropped while someone holds it");
 		expect(result.details.card?.id).toBe("1");
 	});
 });
@@ -343,7 +347,7 @@ describe("a refusal a reader can act on", () => {
 		await kate.callCard({ action: "take", id: "1" });
 		const refused = await sam.callCard({ action: "take", id: "1" });
 		expect(refused.isError).toBe(true);
-		expect(resultText(refused)).toMatch(/#1 is held by s-kate\. Read at rev \d+\./);
+		expect(boardResultText(refused)).toMatch(/#1 is held by s-kate\. Read at rev \d+\./);
 	});
 });
 
@@ -367,7 +371,7 @@ describe("a released card stays takeable", () => {
 		await kate.callCard({ action: "release", id: "1" });
 		await store.mutate("1", { kind: "offer", to: { id: "s-sam", label: "sam" } }, { id: "s-kate", label: "kate" }, 4);
 		const taken = await sam.callCard({ action: "take", id: "1" });
-		expect(taken.isError, resultText(taken)).toBeFalsy();
+		expect(taken.isError, boardResultText(taken)).toBeFalsy();
 		expect(taken.details.card?.owner?.id).toBe("s-sam");
 		// The contract survives the pool: what a release keeps is the plan, not the holder.
 		expect(taken.details.card?.contract?.goal).toBe("g");

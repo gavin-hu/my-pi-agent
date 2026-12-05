@@ -21,7 +21,7 @@ import { personActor } from "../../lib/shared/board/sign.ts";
 import { boardHarness, boardTool, takeSeatFor } from "../../test/helpers/board.ts";
 import { writeBusRecord } from "../../test/helpers/bus.ts";
 import { tempDir } from "../../test/helpers/env.ts";
-import { resultText } from "../../test/helpers/fixtures/board.ts";
+import { boardResultText } from "../../test/helpers/fixtures/board-cards.ts";
 import { makeTempTracker } from "../../test/helpers/git.ts";
 import { provedPlan } from "./domain/proof.ts";
 import { registerTools } from "./tools.ts";
@@ -355,7 +355,7 @@ describe("the crossing the tool reports", () => {
 		const lead = boardTool({ cwd, agentDir, now: NOW, sessionId: "s-lead", claims });
 		await seatOn(lead, cwd);
 		const closed = await lead.callCard({ action: "advance", id: "1" });
-		expect(resultText(closed)).toContain("done");
+		expect(boardResultText(closed)).toContain("done");
 		expect(closed.details.card?.lane).toBe("done");
 		expect(closed.details.card?.review?.by).toBe("the person");
 	});
@@ -391,6 +391,6 @@ describe("the crossing the tool reports", () => {
 		expect(reclaimed.details.held).toBe(
 			`1 path stays held by ${HOLDER} — freed by its own card leaving \`execute\`, an \`edit\` narrowing its \`paths\`, or the sweep ten minutes past its heartbeat`,
 		);
-		expect(resultText(reclaimed)).toContain(`\n  1 path stays held by ${HOLDER} — freed by its own card leaving`);
+		expect(boardResultText(reclaimed)).toContain(`\n  1 path stays held by ${HOLDER} — freed by its own card leaving`);
 	});
 });
