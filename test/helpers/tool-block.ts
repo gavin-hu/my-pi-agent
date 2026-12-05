@@ -198,6 +198,10 @@ export const COLLAPSED_ROWS: Record<string, number> = {
 	// after the header, between two tasks, and above the totals -- and the section rule and the
 	// rail already separate those groups. The metrics row carries the expand hint beside it.
 	subagent: 10,
+	// The task cap at eight: the fixture the ledger was missing, because a ceiling measured on two
+	// tasks is a hope. 26 is what it drew before the trim landed -- the rows the duplicate identity
+	// and one-row-per-item body cost at n=8 -- and it is the height this entry may only fall from.
+	"subagent-many": 26,
 	// 5 -> 2: the widget above the editor carries the list, so the block states only where the
 	// work stands. The rail is what expanding draws.
 	todo: 2,
