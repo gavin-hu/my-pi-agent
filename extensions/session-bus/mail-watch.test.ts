@@ -121,17 +121,16 @@ describe("the armed inbox watch", () => {
 		target.watch.markReported(target.watch.pending().map((message) => message.id));
 		const announced = target.wakes.length;
 
-		// The first page left five behind. The handoff is the newest of them all, and the notice
-		// is the only delivery for a session that is not calling `inbox`, so it is announced with
-		// the rest of the backlog instead of waiting for a consume.
+		// The first page covered the newest fifty. The five behind it are announced with the handoff,
+		// because the notice is the only delivery for a session that is not calling `inbox`.
 		await target.write(2_000, "handoff");
 		await target.watch.poll();
 		expect(target.watch.pending().map((message) => message.text)).toEqual([
-			"mail 1050",
-			"mail 1051",
-			"mail 1052",
-			"mail 1053",
-			"mail 1054",
+			"mail 1000",
+			"mail 1001",
+			"mail 1002",
+			"mail 1003",
+			"mail 1004",
 			"mail 2000",
 		]);
 		expect(target.wakes).toHaveLength(announced + 1);

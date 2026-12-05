@@ -161,7 +161,8 @@ describe("a message's references", () => {
 			);
 			expect(sent.details.delivered).toEqual(["backend"]);
 			const read = await backend.tool.execute("call", { action: "read" }, undefined, undefined, backend.ctx);
-			expect(read.details.messages.at(-1)).toMatchObject({ about });
+			// The page is the newest mail first, so the message just sent leads it.
+			expect(read.details.messages[0]).toMatchObject({ about });
 		}
 		await frontend.bus.stop();
 		await backend.bus.stop();

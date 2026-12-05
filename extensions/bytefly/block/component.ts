@@ -37,7 +37,7 @@
 
 import type { Theme } from "@earendil-works/pi-coding-agent";
 import { type Component, stripTerminalSequences } from "@earendil-works/pi-tui";
-import { sanitizeLine } from "../../../lib/kernel/core/text.ts";
+import { displayPath, sanitizeLine } from "../../../lib/kernel/core/text.ts";
 import { BODY_INDENT, indentBlockLines, isBlank } from "../../../lib/surface/tui/fit.ts";
 import { bodyLines } from "../../../lib/surface/tui/frame.ts";
 import { RenderCache } from "../../../lib/surface/tui/render-cache.ts";
@@ -74,6 +74,14 @@ export interface ToolBlockOptions {
 	 * drew it.
 	 */
 	theme?: Theme;
+	/**
+	 * The path the call names, when it names one. It is drawn the short way — relative
+	 * to `cwd`, `~`-shortened under home — because the row already sits in that
+	 * repository, and the prefix says nothing a reader does not know.
+	 */
+	path?: string;
+	/** The session's effective cwd, which {@link ToolBlockOptions.path} is spelled against. */
+	cwd?: string;
 }
 
 /** A shell call's prompt: `$ <command>`, or `> <command>` in PowerShell. */
@@ -219,6 +227,38 @@ function callTailCount(body: readonly string[]): number {
 	return count;
 }
 
+/** One OSC sequence: `ESC ]` payload, terminated by BEL or `ESC \\`. */
+const OSC_SEQUENCE = /\u001b\][^\u0007\u001b]*(?:\u0007|\u001b\\)/g;
+
+/**
+ * `line` with the path a call names drawn the short way, and every other byte kept.
+ *
+ * The subject is the argument, so this is a substring swap — except inside an OSC 8 payload,
+ * where the same text is the link's target: rewriting that would point the row at a path no
+ * file has. An SGR sequence carries digits and semicolons, never a path, so it needs no scan.
+ */
+function respell(line: string, from: string, to: string): string {
+	if (from === "" || from === to || !line.includes(from)) return line;
+	const parts: string[] = [];
+	let last = 0;
+	for (const match of line.matchAll(OSC_SEQUENCE)) {
+		const at = match.index ?? 0;
+		parts.push(line.slice(last, at).split(from).join(to), match[0]);
+		last = at + match[0].length;
+	}
+	parts.push(line.slice(last).split(from).join(to));
+	return parts.join("");
+}
+
+/**
+ * The short spelling of the path a call names, or undefined when there is nothing to shorten.
+ */
+function shortSpelling(options: ToolBlockOptions): string | undefined {
+	if (options.path === undefined || options.cwd === undefined || options.path === "") return undefined;
+	const shown = displayPath(options.path, options.cwd);
+	return shown === options.path ? undefined : shown;
+}
+
 /**
  * Frame body lines that are already rendered at the indent's width: retype the call
  * run, then indent it and clip the headline. Split from `toolBlockLines` so
@@ -246,7 +286,12 @@ function frameLines(
 			options.toolName,
 			options.theme,
 		);
-		retyped.splice(start, run.length, ...run);
+		// The spelling follows the retype: the subject is the argument, so the swap lands on the
+		// line the base drew rather than on a string this frame rebuilt.
+		const drawn = shortSpelling(options);
+		const named = options.path ?? "";
+		const spelled = drawn === undefined ? run : run.map((line) => respell(line, named, drawn));
+		retyped.splice(start, spelled.length, ...spelled);
 	}
 	return indentBlockLines(retyped, w, {
 		indent,

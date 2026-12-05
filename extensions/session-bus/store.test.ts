@@ -65,28 +65,26 @@ describe("sessions", () => {
 });
 
 describe("inbox", () => {
-	test("stores one file per message, pages it oldest first, and keeps every one", async () => {
+	test("stores one file per message, pages it newest first, and keeps every one", async () => {
 		const { store } = busStoreFixture(temps);
 		await store.writeMessage("s2", busMessage("100-a", "s2"));
 		await store.writeMessage("s2", busMessage("101-b", "s2"));
 		expect(await untoldOf(store.dir, "s2")).toBe(2);
 		const first = await store.peek("s2", { limit: 1 });
-		expect(first.mail.map((entry) => entry.id)).toEqual(["100-a"]);
+		expect(first.mail.map((entry) => entry.id)).toEqual(["101-b"]);
 		// A page is not a deletion: the file is still there, so the count still holds both.
-		expect((await store.peek("s2", { limit: 1 })).mail.map((entry) => entry.id)).toEqual(["100-a"]);
+		expect((await store.peek("s2", { limit: 1 })).mail.map((entry) => entry.id)).toEqual(["101-b"]);
 		expect(await untoldOf(store.dir, "s2")).toBe(2);
-		// The page behind the front is the one the caller has not been shown, so it names what it has.
+		// Behind the page is the mail the caller has not been shown, so a page names what it has.
 		const known = new Set(first.mail.map((entry) => entry.id));
-		expect((await store.peek("s2", { limit: 10, known })).mail.map((entry) => entry.id)).toEqual(["101-b"]);
+		expect((await store.peek("s2", { limit: 10, known })).mail.map((entry) => entry.id)).toEqual(["100-a"]);
 	});
 
 	test("a told id is not counted, and an id no file names changes nothing", async () => {
 		const { store } = busStoreFixture(temps);
 		await store.writeMessage("s2", busMessage("100-a", "s2"));
 		await store.writeMessage("s2", busMessage("101-b", "s2"));
-		// What an announcement records: the files stay where they are, and the row's number stops
-		// counting the one it announced. A stale id — a file consumed or expired since the record was
-		// written — names nothing, so it takes nothing off.
+		// An announcement records the id and keeps the file; a stale id takes nothing off.
 		expect(await untoldOf(store.dir, "s2", ["100-a"])).toBe(1);
 		expect(await untoldOf(store.dir, "s2", ["100-a", "999-z"])).toBe(1);
 		expect(await untoldOf(store.dir, "s2", ["100-a", "101-b"])).toBe(0);
@@ -103,7 +101,8 @@ describe("inbox", () => {
 			unread: new Set(["100-a"]),
 			unreadable: [],
 			remaining: 1,
-			cursor: "front",
+			cursor: "newest",
+			direction: "older",
 		});
 		expect(await untoldOf(store.dir, "s2")).toBe(1);
 		expect((await store.peek("s2", { limit: 10 })).mail.map((entry) => entry.id)).toEqual(["100-a"]);
@@ -119,39 +118,38 @@ describe("inbox", () => {
 		expect((await store.peek("s2", { limit: 10 })).unread).toEqual(new Set(["100-a"]));
 	});
 
-	test("peek pages from the front of the inbox, and skips the ids the caller has", async () => {
+	test("peek pages from the newest mail, and skips the ids the caller has", async () => {
 		const { store } = busStoreFixture(temps);
 		for (let index = 0; index < 55; index += 1) {
 			const at = 1_000 + index;
 			await store.writeMessage("s2", busMessage(`${at}-a`, "s2", at));
 		}
 		const first = await store.peek("s2", { limit: 50 });
-		// One page, from the front: what a poll reads, while the rest waits for the next page
-		// instead of being skipped — a window taken from either end leaves mail behind it.
-		expect(first.mail.map((entry) => entry.id)).toEqual(Array.from({ length: 50 }, (_, index) => `${1_000 + index}-a`));
+		// From the newest: what a session that fell behind wants, with the rest behind it.
+		const newest = Array.from({ length: 50 }, (_, index) => `${1_054 - index}-a`);
+		expect(first.mail.map((entry) => entry.id)).toEqual(newest);
 		// Every id, not just the page's: the five it left out are still unread.
 		expect(first.unread.size).toBe(55);
 		expect(first.unread.has("1054-a")).toBe(true);
 		// A caller that names what it has reads on past it.
 		const known = new Set(first.mail.map((entry) => entry.id));
 		expect((await store.peek("s2", { limit: 50, known })).mail.map((entry) => entry.id)).toEqual([
-			"1050-a",
-			"1051-a",
-			"1052-a",
-			"1053-a",
-			"1054-a",
+			"1004-a",
+			"1003-a",
+			"1002-a",
+			"1001-a",
+			"1000-a",
 		]);
-		// Every page starts at the front, so a limit never starves — and it takes nothing off the
+		// Every page starts at an end, so a limit never starves — and it takes nothing off the
 		// count, because a read keeps every file.
-		expect((await store.peek("s2", { limit: 1 })).mail.map((entry) => entry.id)).toEqual(["1000-a"]);
+		expect((await store.peek("s2", { limit: 1 })).mail.map((entry) => entry.id)).toEqual(["1054-a"]);
 		expect(await untoldOf(store.dir, "s2")).toBe(55);
 	});
 
 	test("orders the queue by when mail arrived, not by the clock the sender wrote it with", async () => {
 		const { dir, store } = busStoreFixture(temps);
-		// An id carries the sender's clock: a peer running ahead writes one that sorts after every
-		// other, one running behind writes one that sorts before all of them. The queue is the
-		// arrival, and a name only settles two files published in one filesystem tick.
+		// An id carries the sender's clock, and the queue is the arrival: a name only settles two
+		// files published in one filesystem tick.
 		await store.writeMessage("s2", busMessage("9000-ahead", "s2", 9_000));
 		await store.writeMessage("s2", busMessage("1000-behind", "s2", 1_000));
 		await store.writeMessage("s2", busMessage("8000-tie", "s2", 8_000));
@@ -159,13 +157,13 @@ describe("inbox", () => {
 		await stampArrival(dir, "8000-tie", 1_000);
 		await stampArrival(dir, "1000-behind", 1_001);
 		const page = (await store.peek("s2", { limit: 10 })).mail.map((entry) => entry.id);
-		// The page is in the order it walked, which `at` would not give; every page starts there.
-		expect(page).toEqual(["8000-tie", "9000-ahead", "1000-behind"]);
-		expect((await store.peek("s2", { limit: 1 })).mail.map((entry) => entry.id)).toEqual(["8000-tie"]);
-		const known = new Set(["8000-tie"]);
+		// The page is in the order it walked: newest first, whatever the ids say.
+		expect(page).toEqual(["1000-behind", "9000-ahead", "8000-tie"]);
+		expect((await store.peek("s2", { limit: 1 })).mail.map((entry) => entry.id)).toEqual(["1000-behind"]);
+		const known = new Set(["1000-behind"]);
 		expect((await store.peek("s2", { limit: 10, known })).mail.map((entry) => entry.id)).toEqual([
 			"9000-ahead",
-			"1000-behind",
+			"8000-tie",
 		]);
 	});
 
@@ -180,7 +178,14 @@ describe("inbox", () => {
 
 		// Both reads name it: a board polling every second would otherwise pass it off as
 		// empty inbox space, and the id it holds stays in the peek's set while its file is here.
-		const peeked = { mail: [], unread: new Set(["100-a"]), unreadable: [file], remaining: 0, cursor: "front" as const };
+		const peeked = {
+			mail: [],
+			unread: new Set(["100-a"]),
+			unreadable: [file],
+			remaining: 0,
+			cursor: "newest" as const,
+			direction: "older" as const,
+		};
 		expect(await store.peek("s2", { limit: 10 })).toEqual(peeked);
 		expect(await store.peek("s2", { limit: 10 })).toEqual(peeked);
 
@@ -201,22 +206,23 @@ describe("inbox", () => {
 		for (const id of ["100-a", "101-b", "102-c"]) await store.writeMessage("s2", busMessage(id, "s2"));
 		const [inbox] = await readdir(join(dir, "inbox"));
 		if (!inbox) throw new Error("the inbox directory was not written");
-		// The third message is the one this build cannot read, behind a page that holds two.
-		const broken = "102-c.json";
+		// The oldest message is the one this build cannot read; its arrival is stamped, because
+		// rewriting a file is how it would become the newest.
+		const broken = "100-a.json";
 		await writeFile(join(dir, "inbox", inbox, broken), "{");
+		await stampArrival(dir, "100-a", 1_000);
 
 		// The walk stops at the page, so the refusal is behind it and not yet named — the read
 		// reports what it reached rather than reading the whole backlog to find one file.
 		const first = await store.peek("s2", { limit: 2 });
-		expect(first.mail.map((entry) => entry.id)).toEqual(["100-a", "101-b"]);
+		expect(first.mail.map((entry) => entry.id)).toEqual(["102-c", "101-b"]);
 		expect(first.unreadable).toEqual([]);
 		// The badge counts what a reader can open, so the file nothing can read is not in it.
 		expect(await untoldOf(store.dir, "s2")).toBe(2);
 
-		// Paging past the front is what reaches it: the caller names the two it has, and the walk
-		// starts behind them.
-		const known = new Set(first.mail.map((entry) => entry.id));
-		expect((await store.peek("s2", { limit: 2, known })).unreadable).toEqual([broken]);
+		// Paging back is what reaches it: the caller names the oldest row it has.
+		const cursor = { field: "before" as const, id: "101-b" };
+		expect((await store.peek("s2", { limit: 2, cursor })).unreadable).toEqual([broken]);
 	});
 
 	test("keeps an unparseable file inside the TTL and prunes it past it by its mtime", async () => {
@@ -246,10 +252,8 @@ describe("inbox", () => {
 	test("a publish that cannot land leaves what is there and takes its temp with it", async () => {
 		const { dir, store } = busStoreFixture(temps);
 		await store.ensure();
-		// A directory where the record's file belongs: both renames are refused. The old path unlinked
-		// the target before retrying, which is what made a second refusal cost the record. That half
-		// needs a rename seam and is not reachable from here; what this holds is the two facts that
-		// are — nothing at the path was touched, and no temp file was left behind.
+		// A directory where the record's file belongs: both renames are refused, so nothing at the
+		// path is touched and no temp file is left behind.
 		const name = `${storedName("s1")}.json`;
 		await mkdir(join(dir, "sessions", name), { recursive: true });
 		await expect(store.writeSession(sessionRecord("s1"))).rejects.toThrow();
@@ -325,9 +329,8 @@ describe("claims", () => {
 	test("settles a race on overlapping paths to one owner", async () => {
 		const { dir, store } = busStoreFixture(temps);
 		const rival = createBusStore({ dir });
-		// The pre-check reads the claims once, so a batch still checking has published nothing and
-		// nothing tells a rival to stop: the rival claims below `src` inside that window. Both publish,
-		// and the settle step is what leaves one owner holding instead of two.
+		// The pre-check reads the claims once, so a rival claims below `src` inside that window: both
+		// publish, and the settle step leaves one owner holding.
 		let rivalResult: { claimed: string[]; conflicts: ClaimConflict[] } | undefined;
 		const mine = await store.claimAll(["src"], "s-b", "bee", 100, {
 			afterCheck: async () => {
