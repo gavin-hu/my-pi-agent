@@ -545,6 +545,19 @@ export function createSessionBus(pi: ExtensionAPI, options: SessionBusOptions = 
 			return { delivered, failed, messageId: id };
 		},
 
+		/** End an ask this session sent, on the copies no live record can read. */
+		async withdraw(id) {
+			const me = await member();
+			if (!store) throw new Error("session bus is not started.");
+			const records = await store.sessions();
+			// Liveness and labels come from the one read, taken here at the write: a peer that came back
+			// holds its copy again, so this door and the seat's `peer gone` line cannot disagree.
+			const live = new Set(records.filter((session) => stateOf(session) !== "gone").map((session) => session.id));
+			const result = await store.withdrawAsk({ id, from: me.id, live });
+			// A copy this session's own watch still counts may have gone, so the depth is read again.
+			await mailWatch.refresh();
+			return result;
+		},
 		/** Remove a record whose process is gone, and nobody else's: `remove.ts` holds the rule. */
 		async removeRecord(id) {
 			if (!store || !record) throw new Error("session bus is not started.");

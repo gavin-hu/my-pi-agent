@@ -68,7 +68,7 @@ export type { SessionMode };
 /** The refusal every door says when this session has no record on the bus. */
 export const NOT_ON_BUS = "this session is not on the bus — `/team join` puts it on.";
 
-type SessionAction = "status" | "send" | "read";
+type SessionAction = "status" | "send" | "read" | "withdraw";
 
 /**
  * The mail's kinds, and the field they are written in, are `lib/shared/session/mail.ts`'s — the one
@@ -77,7 +77,7 @@ type SessionAction = "status" | "send" | "read";
  */
 export type { MessageKind } from "../../lib/shared/session/mail.ts";
 
-const ACTIONS: readonly SessionAction[] = ["status", "send", "read"];
+const ACTIONS: readonly SessionAction[] = ["status", "send", "read", "withdraw"];
 
 /** The session mode as the record stores it. */
 export function sessionMode(mode: string | undefined): SessionMode {
@@ -105,6 +105,7 @@ export const ACTION_FIELDS: Record<SessionAction, readonly string[]> = {
 	status: [],
 	send: ["to", "text", "kind", "key", "replyTo", "about", "paths"],
 	read: ["limit", "after", "before"],
+	withdraw: ["id"],
 };
 
 /** A message kind; `message` is the default, which is this protocol's fact rather than a lookup's. */
