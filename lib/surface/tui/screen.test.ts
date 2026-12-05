@@ -137,6 +137,22 @@ describe("placeScreen", () => {
 		}
 	});
 
+	test("a body that keeps a height of its own is padded, so a place cannot resize the frame", () => {
+		const six = bare({ body: bodyOf(Array.from({ length: 6 }, (_, i) => row(`j${i}`))) });
+		const one = bare({ body: { ...bodyOf([row("only")]), minRows: 6 } });
+		const at = { theme: fakeTheme, width: 40, height: 24 };
+		// The same frame a six-row body draws: the pad fills the place, and nothing else moves.
+		expect(placeScreen(one, at).lines.length).toBe(placeScreen(six, at).lines.length);
+	});
+
+	test("a terminal too short for the pad wins, and the body takes what it can", () => {
+		const rows = Array.from({ length: 3 }, (_, i) => row(`j${i}`));
+		const screen = bare({ body: { ...bodyOf(rows), minRows: 40 } });
+		const placed = placeScreen(screen, { theme: fakeTheme, width: 40, height: 10 });
+		expect(placed.lines.length).toBeLessThanOrEqual(10);
+		expect(placed.shown).toBe(3);
+	});
+
 	test("an unknown terminal height falls back to the kit's body rows, not to nothing", () => {
 		const rows = Array.from({ length: 40 }, (_, i) => row(`j${i}`));
 		const placed = placeScreen(bare({ body: bodyOf(rows) }), { theme: fakeTheme, width: 40 });
