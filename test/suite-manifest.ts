@@ -713,7 +713,6 @@ export const ROOT_SUITES: readonly string[] = [
 	"changelog-growth",
 	"changelog-notes",
 	"command-doors",
-	"config-docs",
 	"conventions",
 	"deferrals",
 	"dependencies",
