@@ -18,6 +18,7 @@ export const EXTENSION_SUITES: Record<string, readonly string[]> = {
 	bytefly: [
 		"block/block",
 		"block/frame",
+		"block/retype",
 		"chrome/config",
 		"chrome/header",
 		"chrome/identity",

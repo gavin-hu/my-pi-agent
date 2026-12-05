@@ -5,6 +5,7 @@ import {
 	BOLD_SGR,
 	coloringTheme,
 	createFakePi,
+	distinctTitleTheme,
 	fakeTheme,
 	innerOf,
 	type RenderContext,
@@ -13,7 +14,7 @@ import {
 	toolRenderContext as renderContext,
 } from "../../../test/helpers/fakes.ts";
 import type { PadSource } from "../pad.ts";
-import { headlineWithToolName, recolorCallHeadline, recolorShellCall, ToolBlock, toolBlockLines } from "./component.ts";
+import { ToolBlock, toolBlockLines } from "./component.ts";
 import { callFallback, resultFallback } from "./fallback.ts";
 import { registerToolBlocks } from "./register.ts";
 
@@ -65,14 +66,14 @@ describe("toolBlockLines", () => {
 			toolName: "bash",
 			theme: roleSgrTheme,
 		});
-		expect(lines).toEqual([`${BOLD_SGR.open}bash ${BOLD_SGR.close}${ROLE_SGR.text}ls${BOLD_SGR.close}`]);
+		expect(lines).toEqual([`${BOLD_SGR.open}bash ${BOLD_SGR.close}${ROLE_SGR.other}ls${BOLD_SGR.close}`]);
 	});
 
 	test("renders nothing for an absent inner", () => {
 		expect(toolBlockLines(undefined, 40, 0)).toEqual([]);
 	});
 
-	test("demotes a call subject to the body colour through the frame", () => {
+	test("paints a call subject in the subject role through the frame", () => {
 		const line = call("read", "src/a.ts");
 		const lines = toolBlockLines(innerOf([line]), 40, 0, {
 			headline: true,
@@ -80,7 +81,7 @@ describe("toolBlockLines", () => {
 			theme: roleSgrTheme,
 		});
 		expect(lines[0]).toContain(`${ROLE_SGR.accent}read`);
-		expect(lines[0]).toContain(`${ROLE_SGR.text}src/a.ts`);
+		expect(lines[0]).toContain(`${ROLE_SGR.other}src/a.ts`);
 		expect(lines[0]).not.toContain(`${ROLE_SGR.accent}src/a.ts`);
 	});
 
@@ -117,7 +118,7 @@ describe("toolBlockLines", () => {
 			theme: roleSgrTheme,
 		});
 		expect(lines[0]).toContain(`${ROLE_SGR.accent}edit`);
-		expect(lines[1]).toContain(`${ROLE_SGR.text}src/a/long/path.ts`);
+		expect(lines[1]).toContain(`${ROLE_SGR.other}src/a/long/path.ts`);
 		expect(lines[1]).not.toContain(ROLE_SGR.accent);
 		expect(lines[3]).toContain(`${ROLE_SGR.accent}+1 b`);
 	});
@@ -165,59 +166,6 @@ describe("toolBlockLines", () => {
 	});
 });
 
-describe("recolorCallHeadline", () => {
-	test("keeps the tool name's accent and demotes the subject", () => {
-		const line = recolorCallHeadline(call("read", "src/a.ts"), "read", roleSgrTheme);
-		expect(line).toContain(`${ROLE_SGR.accent}read`);
-		expect(line).toContain(`${ROLE_SGR.text}src/a.ts`);
-		expect(line).not.toContain(`${ROLE_SGR.accent}src/a.ts`);
-	});
-
-	test("leaves a continuation line's accent alone", () => {
-		const text = `${call("subagent", "parallel · 2 tasks")}\n${ROLE_SGR.accent}explorer`;
-		const line = recolorCallHeadline(text, "subagent", roleSgrTheme);
-		expect(line).toContain(`${ROLE_SGR.text}parallel · 2 tasks`);
-		expect(line.split("\n")[1]).toContain(`${ROLE_SGR.accent}explorer`);
-	});
-
-	test("demotes every accent when the name is not in the headline", () => {
-		const line = recolorCallHeadline(roleSgrTheme.fg("accent", "src/a.ts"), "read", roleSgrTheme);
-		expect(line).toContain(`${ROLE_SGR.text}src/a.ts`);
-	});
-
-	test("is a no-op when the theme paints no colour", () => {
-		expect(recolorCallHeadline("read src/a.ts", "read", fakeTheme)).toBe("read src/a.ts");
-	});
-});
-
-describe("headlineWithToolName", () => {
-	test("replaces a shell prompt with the tool name", () => {
-		expect(headlineWithToolName("$ bun run check", "bash")).toBe("bash bun run check");
-		expect(headlineWithToolName("> Get-ChildItem", "powershell")).toBe("powershell Get-ChildItem");
-	});
-
-	test("leaves a headline that already names the tool alone", () => {
-		expect(headlineWithToolName("read src/cli.ts:1-8", "read")).toBe("read src/cli.ts:1-8");
-	});
-
-	test("rewrites the prompt in place, keeping its styling, when given no theme", () => {
-		expect(headlineWithToolName("\u001b[1m$ ls\u001b[0m", "bash")).toBe("\u001b[1mbash ls\u001b[0m");
-	});
-
-	test("repaints the command in the body role so only the tool name spends the accent", () => {
-		const named = headlineWithToolName(roleSgrTheme.bold("$ bun run check"), "bash", roleSgrTheme);
-		expect(named).toBe(`${BOLD_SGR.open}bash ${BOLD_SGR.close}${ROLE_SGR.text}bun run check${BOLD_SGR.close}`);
-	});
-
-	test("leaves a headline that is not a shell prompt untouched even with a theme", () => {
-		expect(headlineWithToolName("read src/cli.ts:1-8", "read", coloringTheme)).toBe("read src/cli.ts:1-8");
-	});
-
-	test("sanitizes the tool name", () => {
-		expect(headlineWithToolName("$ ls", "ba\u0007sh")).toBe("ba sh ls");
-	});
-});
-
 describe("ToolBlock", () => {
 	test("serves a repeat frame from its memo and rebuilds on a width change", () => {
 		const block = new ToolBlock(innerOf(["a"]), 0, { trimLeading: true, rail: "╎" });
@@ -262,30 +210,6 @@ describe("ToolBlock", () => {
 		block.invalidate();
 
 		expect(invalidations).toBe(1);
-	});
-});
-
-describe("recolorShellCall", () => {
-	test("rewrites the first line and leaves later lines alone", () => {
-		expect(recolorShellCall(`${BOLD_SGR.open}$ ls${BOLD_SGR.close}\nnext`, "bash", roleSgrTheme)).toBe(
-			`${BOLD_SGR.open}bash ${BOLD_SGR.close}${ROLE_SGR.text}ls${BOLD_SGR.close}\nnext`,
-		);
-	});
-
-	test("leaves a call that is not a shell prompt alone", () => {
-		expect(recolorShellCall("read src/a.ts", "read", coloringTheme)).toBe("read src/a.ts");
-	});
-
-	test("keeps every wrapped fragment of the command in the body role", () => {
-		const raw = roleSgrTheme.fg("toolTitle", `$ ${Array.from({ length: 12 }, (_, i) => `arg${i}`).join(" ")}`);
-		const lines = new Text(recolorShellCall(raw, "bash", roleSgrTheme), 0, 0).render(24);
-		expect(lines.length).toBeGreaterThan(1);
-		expect(lines[0]).toContain(ROLE_SGR.accent);
-		expect(lines[0]).toContain(ROLE_SGR.text);
-		for (const line of lines.slice(1)) {
-			expect(line).toContain(ROLE_SGR.text);
-			expect(line).not.toContain(ROLE_SGR.accent);
-		}
 	});
 });
 
@@ -365,7 +289,18 @@ describe("registerToolBlocks", () => {
 	test("hands the theme to the frame so a shell command is recoloured", () => {
 		const renderers = resolver()("bash", () => ({ renderCall: () => new Text(roleSgrTheme.bold("$ ls"), 0, 0) }));
 		const lines = renderers?.renderCall?.({ command: "ls" }, roleSgrTheme, renderContext()).render(40) ?? [];
-		expect(lines).toEqual([`${BOLD_SGR.open}bash ${BOLD_SGR.close}${ROLE_SGR.text}ls${BOLD_SGR.close}`]);
+		expect(lines).toEqual([`${BOLD_SGR.open}bash ${BOLD_SGR.close}${ROLE_SGR.other}ls${BOLD_SGR.close}`]);
+	});
+
+	test("retypes a shell command where the title token has its own colour", () => {
+		// The shipped themes alias `toolTitle` to the accent; this theme does not, and
+		// the command must still read as the subject rather than as the title.
+		const renderers = resolver()("bash", () => ({
+			renderCall: () => new Text(distinctTitleTheme.fg("toolTitle", distinctTitleTheme.bold("$ ls")), 0, 0),
+		}));
+		const lines = renderers?.renderCall?.({ command: "ls" }, distinctTitleTheme, renderContext()).render(40) ?? [];
+		expect(lines[0]).toContain(`${ROLE_SGR.ownTitle}${BOLD_SGR.open}bash`);
+		expect(lines[0]).toContain(`${ROLE_SGR.other}ls`);
 	});
 
 	test("trims a self-shell call's blank edges under its headline", () => {
@@ -400,7 +335,7 @@ describe("registerToolBlocks", () => {
 		expect(lines[1]).not.toContain("╎");
 	});
 
-	test("demotes a built-in call's subject to the body colour", () => {
+	test("paints a built-in call's subject in the subject role", () => {
 		const base = {
 			renderCall: () =>
 				new Text(`${roleSgrTheme.fg("toolTitle", "read")} ${roleSgrTheme.fg("accent", "src/a.ts")}`, 0, 0),
@@ -408,13 +343,13 @@ describe("registerToolBlocks", () => {
 		const renderers = resolver()("read", () => base);
 		const lines = renderers?.renderCall?.({ path: "src/a.ts" }, roleSgrTheme, renderContext()).render(40) ?? [];
 		expect(lines[0]).toContain(`${ROLE_SGR.accent}read`);
-		expect(lines[0]).toContain(`${ROLE_SGR.text}src/a.ts`);
+		expect(lines[0]).toContain(`${ROLE_SGR.other}src/a.ts`);
 		expect(lines[0]).not.toContain(`${ROLE_SGR.accent}src/a.ts`);
 	});
 
-	test("demotes a self-shell box header that is rebuilt after renderCall", () => {
-		// `edit` clears and re-adds its header when its result arrives, discarding the
-		// resolver's rewrite, so the frame is what recolours the headline.
+	test("retypes a self-shell box header that is rebuilt after renderCall", () => {
+		// `edit` clears and re-adds its header when its result arrives; the frame runs
+		// after that rebuild, so the header is retyped on the settled frame.
 		const base = {
 			renderShell: "self" as const,
 			renderCall: () => {
@@ -426,7 +361,7 @@ describe("registerToolBlocks", () => {
 		const renderers = resolver()("edit", () => base);
 		const lines = renderers?.renderCall?.({}, roleSgrTheme, renderContext()).render(40) ?? [];
 		expect(lines[0]).toContain(`${ROLE_SGR.accent}edit`);
-		expect(lines[0]).toContain(`${ROLE_SGR.text}src/a.ts`);
+		expect(lines[0]).toContain(`${ROLE_SGR.other}src/a.ts`);
 		expect(lines[0]).not.toContain(`${ROLE_SGR.accent}src/a.ts`);
 	});
 

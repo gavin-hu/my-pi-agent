@@ -1,6 +1,6 @@
 /**
- * `extensions/bytefly/block/block.test.ts`: 561 lines, 8 setups.
+ * `extensions/bytefly/block/block.test.ts`: 496 lines, 5 setups.
  */
 
 /** The row the suite-size ledger reads; a split deletes this file and edits nothing else. */
-export const row = { file: "extensions/bytefly/block/block.test.ts", lines: 561, setups: 8 } as const;
+export const row = { file: "extensions/bytefly/block/block.test.ts", lines: 496, setups: 5 } as const;
