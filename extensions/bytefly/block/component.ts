@@ -18,20 +18,31 @@
  * except for the lines of a call line that wrapped — those are the call, so the
  * rail starts at the result.
  *
- * The tool name is the block's only accent. The shipped themes point
- * `toolTitle` at the accent, so a primary subject — a path, URL, query, pattern
- * — would otherwise spend the same colour; `recolorCallHeadline` demotes it to
- * the body role on the call's first line, and a subject that wrapped onto the
- * body (`edit <path>`) is demoted there too.
+ * The tool name is the block's only accent. Pi paints a call line its own way:
+ * `read`/`edit` put the name in `toolTitle` and the subject in `accent`, the
+ * shell renderers paint `$ cmd` as one `toolTitle` run, and `callFallback`
+ * already paints name-then-subject. So the block decides the split once, in
+ * `retypeCall`, on the *plain* text — an escape sequence is a token's rendering,
+ * and the themes own it. Only the editing touches escapes, and only to swap the
+ * `accent` and `toolTitle` openings the base already wrote, which is what keeps a
+ * path's OSC 8 hyperlink and a `warning` line range exactly as the base drew
+ * them.
+ *
+ * The frame is the only place this can live. Pi's shell renderers ignore the
+ * theme they are handed (they paint through the module's own), so a theme facade
+ * reaches nothing; and `edit` rebuilds its header from `renderResult`, so a
+ * rewrite made before the wrap is discarded. The frame runs after every render,
+ * on the settled strings.
  */
 
 import type { Theme } from "@earendil-works/pi-coding-agent";
-import { type Component, stripTerminalSequences, truncateToWidth } from "@earendil-works/pi-tui";
+import { type Component, stripTerminalSequences } from "@earendil-works/pi-tui";
 import { sanitizeLine } from "../../../lib/core/text.ts";
 import { BODY_INDENT, indentBlockLines, isBlank } from "../../../lib/tui/fit.ts";
 import { bodyLines } from "../../../lib/tui/frame.ts";
 import { RenderCache } from "../../../lib/tui/render-cache.ts";
-import { boldClose, paintPrefix } from "../../../lib/tui/tokens.ts";
+import { boldClose, paint, paintPrefix, type TuiRole } from "../../../lib/tui/tokens.ts";
+import { BLOCK_CONFIG } from "./config.ts";
 
 /** How one tool-block frame is drawn. */
 export interface ToolBlockOptions {
@@ -45,7 +56,10 @@ export interface ToolBlockOptions {
 	 * or a result's spacer never opens the block with a gap.
 	 */
 	trimLeading?: boolean;
-	/** The tool name, so a shell prompt in the headline becomes the tool name. */
+	/**
+	 * The tool name, so a shell prompt in the headline becomes the tool name and the
+	 * rest of the call reads as its subject (see `retypeCall`).
+	 */
 	toolName?: string;
 	/**
 	 * A pre-painted rail glyph for the body's first indent column, from
@@ -55,125 +69,116 @@ export interface ToolBlockOptions {
 	 */
 	rail?: string;
 	/**
-	 * The active theme. A shell call's command and a call's primary subject are
-	 * repainted in the `label` role, so only the tool name spends the accent;
-	 * without it the line is left as Pi drew it.
+	 * The active theme. The call's subject is repainted in the block's subject role,
+	 * so only the tool name spends the accent; without it the line is left as Pi
+	 * drew it.
 	 */
 	theme?: Theme;
 }
 
-/**
- * Pi draws a shell call as `$ <command>` (or `> <command>` in PowerShell) rather
- * than `bash <command>`. The tool name is the block's headline, so rewrite that
- * leading prompt in place. The name keeps Pi's `toolTitle` styling (the accent
- * in the shipped themes); the command is reopened in `label` and the bold run
- * ended, so the name is the block's only accent.
- */
+/** A shell call's prompt: `$ <command>`, or `> <command>` in PowerShell. */
 const SHELL_PROMPT = /^\s*[$>] /;
-/** The prompt and the space after it, so a themed rewrite can replace both. */
+/** The prompt and the space after it, so the tool name can take its place. */
 const SHELL_PROMPT_SPAN = /[$>] /;
 
-/** Replace a shell call's leading prompt with the tool name. */
-export function headlineWithToolName(line: string, toolName: string, theme?: Theme): string {
-	if (!SHELL_PROMPT.test(stripTerminalSequences(line))) return line;
-	const name = sanitizeLine(toolName);
-	if (!theme) return line.replace(/[$>]/, name);
-	// The name keeps the bold Pi gave the whole call line: `boldClose` ends that
-	// run and the `label` role's opening takes over the command, which Pi's own
-	// trailing reset then closes.
-	return line.replace(SHELL_PROMPT_SPAN, `${name} ${boldClose(theme)}${paintPrefix(theme, "label")}`);
+/**
+ * The roles a call line may spend before its subject. The shipped themes point
+ * `toolTitle` at the accent, so Pi's own renderers paint the name one way and the
+ * subject another; the shell renderers paint both in `toolTitle`.
+ */
+const CALL_ACCENTS: readonly TuiRole[] = ["accent", "toolTitle"];
+
+/** The role everything after the name spends, from the block's tuning. */
+const SUBJECT_ROLE: TuiRole = BLOCK_CONFIG.call.subjectRole;
+
+/** Replace every `open` at or after `from` with `next`, leaving text before it alone. */
+function swapOpenings(text: string, open: string, next: string, from: number): string {
+	if (!open || open === next) return text;
+	const parts: string[] = [];
+	let index = 0;
+	let hit = text.indexOf(open, index);
+	while (hit !== -1) {
+		parts.push(text.slice(index, hit));
+		parts.push(hit >= from ? next : open);
+		index = hit + open.length;
+		hit = text.indexOf(open, index);
+	}
+	parts.push(text.slice(index));
+	return parts.join("");
 }
 
 /**
- * Recolour a shell call's prompt on its whole (unwrapped) string.
- *
- * Pi renders `$ <command>` as one `toolTitle` run, which `Text` then wraps; a
- * rewrite applied to the first *rendered* line would leave every wrapped
- * fragment of the command in the accent. Applying it before the wrap keeps the
- * name's accent and the command's `label` on every fragment, because the wrap
- * re-emits whichever run it split. Returns `text` unchanged when its first line
- * is not a shell prompt.
+ * Repaint a run in the subject role: every call accent opening at or after
+ * `from`, and nothing else. Only the headline is edited this way — the `warning` a
+ * `read` line range spends and the OSC 8 pair around a linked path are not call
+ * accents, so both survive.
  */
-export function recolorShellCall(text: string, toolName: string, theme: Theme): string {
-	const end = text.indexOf("\n");
-	const head = end === -1 ? text : text.slice(0, end);
-	if (!SHELL_PROMPT.test(stripTerminalSequences(head))) return text;
-	const rewritten = headlineWithToolName(head, toolName, theme);
-	return end === -1 ? rewritten : rewritten + text.slice(end);
-}
-
-/**
- * Repaint every accent opening at or after `from` in the body role. A theme that
- * paints no colour, or whose two roles coincide, is left alone.
- */
-function demoteFrom(text: string, from: number, theme: Theme): string {
-	const accent = paintPrefix(theme, "accent");
-	const label = paintPrefix(theme, "label");
-	if (!accent || accent === label) return text;
-
-	let out = "";
-	let i = 0;
-	for (;;) {
-		const hit = text.indexOf(accent, i);
-		if (hit === -1) {
-			out += text.slice(i);
-			break;
-		}
-		out += text.slice(i, hit);
-		out += hit >= from ? label : accent;
-		i = hit + accent.length;
+function subjectFrom(text: string, from: number, theme: Theme): string {
+	let out = text;
+	for (const role of CALL_ACCENTS) {
+		out = swapOpenings(out, paintPrefix(theme, role), paintPrefix(theme, SUBJECT_ROLE), from);
 	}
 	return out;
 }
 
 /**
- * Demote every accent opening on a line to the body colour. Applied to a call's
- * continuation lines — the wrapped tail of a subject, which is still the call.
- */
-function demoteAccent(text: string, theme: Theme): string {
-	return demoteFrom(text, 0, theme);
-}
-
-/**
- * Demote a call headline's primary subject from the accent to the body colour,
- * so the tool name is the block's only accent.
+ * Whether the subject opens a paint of its own after the name.
  *
- * The name and the subject share the accent sequence in the shipped themes, so
- * the name is told apart by position: the first accent opening at or after the
- * tool name stays, and every later one on the first line is the subject. Only
- * line one is touched — a multi-line call's continuation lines keep their own
- * roles, except the wrapped tail of a bare headline (see `toolBlockLines`).
+ * `read` and `edit` give the subject its own `accent` run, so the name's run has
+ * already ended and there is nothing to split. A shell call paints `$ cmd` as one
+ * `toolTitle` run, so the next visible character is the command itself and the run
+ * has to be ended at the name.
  */
-export function recolorCallHeadline(text: string, toolName: string, theme: Theme): string {
-	const accent = paintPrefix(theme, "accent");
-	if (!accent || accent === paintPrefix(theme, "label")) return text;
-	const end = text.indexOf("\n");
-	const head = end === -1 ? text : text.slice(0, end);
-	if (!head.includes(accent)) return text;
-
-	// Everything after the tool name is its subject; without a name to anchor on
-	// (a renderer that does not open with it) demote the whole line.
-	const name = sanitizeLine(toolName);
-	const at = head.indexOf(name);
-	const from = at === -1 ? 0 : at + name.length;
-
-	const out = demoteFrom(head, from, theme);
-	return end === -1 ? out : out + text.slice(end);
+function subjectPaintsItself(line: string, from: number): boolean {
+	for (let index = from; index < line.length; index++) {
+		const char = line[index] ?? "";
+		if (char === " ") continue;
+		return char === "\u001b";
+	}
+	return false;
 }
 
-/** A renderer component that carries a mutable string: Pi's own `Text`. */
-interface Rewritable {
-	text: string;
-	setText(text: string): void;
+/** Where the tool name ends in `line`, or -1 when the line does not name its tool. */
+function nameEnd(line: string, name: string): number {
+	const at = line.indexOf(name);
+	return at === -1 ? -1 : at + name.length;
 }
 
 /**
- * Whether a component exposes the `Text` shape. Pi's shell renderers return a
- * `Text`, whose `text` field is private to the type but present at runtime.
+ * The call's lines with the tool name as their only accent.
+ *
+ * `lines` is the headline followed by whatever is still the call — a subject Pi
+ * wrapped onto the body, a shell command's tail. A line that does not name the
+ * tool is returned untouched: Pi's compact `read` form for a skill opens `[skill]`,
+ * and demoting it would invert the rule instead of skipping it.
+ *
+ * A theme that paints nothing makes every swap a no-op, so the plain prompt rewrite
+ * is all that is left; the caller may also pass no theme at all.
  */
-export function isRewritable(component: Component): component is Component & Rewritable {
-	const candidate = component as Partial<Rewritable>;
-	return typeof candidate.text === "string" && typeof candidate.setText === "function";
+export function retypeCall(lines: readonly string[], toolName: string | undefined, theme?: Theme): string[] {
+	if (lines.length === 0) return [];
+	const name = sanitizeLine(toolName ?? "");
+	if (!name) return [...lines];
+	const first = lines[0] ?? "";
+	// The prompt is Pi's, not the name's: `$ ls` becomes `bash ls` before anything
+	// measures the name's end.
+	const head = SHELL_PROMPT.test(stripTerminalSequences(first)) ? first.replace(SHELL_PROMPT_SPAN, `${name} `) : first;
+	const end = nameEnd(head, name);
+	if (end === -1) return [...lines];
+	// The space between the name and its subject belongs to the name's side of the
+	// split, so a shell command's first word starts where the subject role does.
+	const from = head[end] === " " && head[end + 1] !== "\u001b" ? end + 1 : end;
+	if (!theme) return [head, ...lines.slice(1)];
+	const run = subjectFrom(head, from, theme);
+	// Where the subject carries no paint of its own, the name's run is split here —
+	// which is also what ends its bold, so a shell command stops reading as a title.
+	const split = subjectPaintsItself(head, from)
+		? run
+		: `${run.slice(0, from)}${boldClose(theme)}${paintPrefix(theme, SUBJECT_ROLE)}${run.slice(from)}`;
+	// A wrapped tail is all subject: Pi re-emits it as one combined SGR per line
+	// (`1;38;2;…`), which no opening can be swapped inside, so it is repainted whole.
+	// The headline above keeps what the base drew; a tail loses a hyperlink it carried.
+	return [split, ...lines.slice(1).map((line) => paint(theme, SUBJECT_ROLE, stripTerminalSequences(line)))];
 }
 
 /**
@@ -194,14 +199,19 @@ function isBareHeadline(body: readonly string[], toolName: string | undefined): 
 }
 
 /**
- * How many body lines after a bare headline are still the call: the leading run
- * of non-blank lines, which ends where the result begins. Zero for a call whose
- * headline carries its own subject.
+ * How many lines after the headline are still the call: the leading run of
+ * non-blank lines, which ends where the result begins.
+ *
+ * Zero for a call that fits on one line, and for one whose result starts after a
+ * blank row (`edit`'s diff). The whole run is retyped, because Pi wraps a long
+ * shell command onto these rows and each fragment re-emits the run it was split
+ * from.
  */
-function callContinuationCount(body: readonly string[], toolName: string | undefined): number {
-	if (!isBareHeadline(body, toolName)) return 0;
-	let index = body.findIndex((line) => !isBlank(line)) + 1;
+function callTailCount(body: readonly string[]): number {
+	const start = body.findIndex((line) => !isBlank(line));
+	if (start === -1) return 0;
 	let count = 0;
+	let index = start + 1;
 	while (index < body.length && !isBlank(body[index] ?? "")) {
 		count++;
 		index++;
@@ -210,10 +220,9 @@ function callContinuationCount(body: readonly string[], toolName: string | undef
 }
 
 /**
- * Frame body lines that are already rendered at the indent's width: indent them,
- * and when a headline was asked for, rewrite and clip it. Split from
- * `toolBlockLines` so `ToolBlock` can render its inner once and memoize the
- * frame on the result.
+ * Frame body lines that are already rendered at the indent's width: retype the call
+ * run, then indent it and clip the headline. Split from `toolBlockLines` so
+ * `ToolBlock` can render its inner once and memoize the frame on the result.
  */
 function frameLines(
 	body: readonly string[],
@@ -223,7 +232,23 @@ function frameLines(
 ): string[] {
 	const w = Math.max(1, width);
 	const indent = outputPad + BODY_INDENT;
-	const lines = indentBlockLines(body, w, {
+	// The call is retyped before it is placed, so the frame edits the base's own
+	// strings and the indent, the rail, and the clip are applied to a line whose
+	// escapes are already final. The call's own wrapped tail goes with the headline:
+	// a subject Pi broke onto the body, or a shell command's continuation, is still
+	// the call and still must not spend the accent.
+	const start = options.headline ? body.findIndex((line) => !isBlank(line)) : -1;
+	const tail = start === -1 ? 0 : callTailCount(body);
+	const retyped = [...body];
+	if (start >= 0) {
+		const run = retypeCall(
+			[(body[start] ?? "").trimEnd(), ...body.slice(start + 1, start + 1 + tail)],
+			options.toolName,
+			options.theme,
+		);
+		retyped.splice(start, run.length, ...run);
+	}
+	return indentBlockLines(retyped, w, {
 		indent,
 		rail: options.rail,
 		headline: options.headline,
@@ -232,37 +257,12 @@ function frameLines(
 		// call line.
 		railAfterCall: options.rail !== undefined && isBareHeadline(body, options.toolName),
 	});
-	if (options.headline && lines.length > 0) {
-		// The base renders at the reduced (indented) width, so drop the padding it
-		// added before the prompt rewrite can push the headline over the clip.
-		const headline = (lines[0] ?? "").trimEnd();
-		const named = options.toolName ? headlineWithToolName(headline, options.toolName, options.theme) : headline;
-		// A renderer that rebuilds its component after `renderCall` (`edit` moves its
-		// diff onto the box) drops the rewrite the resolver applied there, so the
-		// headline is demoted again here. It is a no-op for a call the resolver
-		// already recoloured before the wrap.
-		const recolored =
-			options.toolName && options.theme ? recolorCallHeadline(named, options.toolName, options.theme) : named;
-		lines[0] = truncateToWidth(recolored, w, "…");
-		// A call whose subject is one unbreakable token (`edit <path>`) wraps by
-		// dropping the name onto the headline and breaking the subject below it.
-		// Those continuation lines are still the call, so they lose the accent too
-		// — otherwise the path reads as a heading and the name stops being the
-		// block's only accent.
-		if (options.theme) {
-			const continuation = callContinuationCount(body, options.toolName);
-			for (let index = 1; index <= continuation && index < lines.length; index++) {
-				lines[index] = demoteAccent(lines[index] ?? "", options.theme);
-			}
-		}
-	}
-	return lines;
 }
 
 /**
  * Indent `inner` under the block's headline: the body at `outputPad + BODY_INDENT`,
- * the headline (when asked for) at `outputPad`. `width` clips the headline again
- * after its prompt is rewritten, so a longer tool name cannot overflow.
+ * the headline (when asked for) at `outputPad`. `width` clips the headline after
+ * its retype, so a longer tool name cannot overflow.
  */
 export function toolBlockLines(
 	inner: Component | undefined,
