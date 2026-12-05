@@ -179,11 +179,13 @@ export interface StatusRow {
 	trailing: Cell;
 	/** Role for a whole-string trailing cell. Default `faint`; parts name their own. */
 	trailingRole?: TuiRole;
+	/** How the row spends its width. Default `clip`; a live list whose label may be long asks for `wrap`. */
+	fold?: Fold;
 }
 
-/** One row of a live status list, on the shared `listRow` grammar. */
-export function statusRow(theme: Theme, width: number, row: StatusRow): string {
-	return listRow(theme, width, {
+/** One row of a live status list, as the kit's row grammar rather than a line yet. */
+export function statusRowOf(row: StatusRow): ListRow {
+	return {
 		selected: row.selected === true,
 		marker: row.marker !== false,
 		glyph: row.glyph,
@@ -192,7 +194,18 @@ export function statusRow(theme: Theme, width: number, row: StatusRow): string {
 		labelRole: row.labelRole,
 		trailing: row.trailing,
 		trailingRole: row.trailingRole ?? "faint",
-	});
+		fold: row.fold,
+	};
+}
+
+/** One row of a live status list, on the shared `listRow` grammar. */
+export function statusRow(theme: Theme, width: number, row: StatusRow): string {
+	return listRow(theme, width, statusRowOf(row));
+}
+
+/** One row of a live status list, honouring the row's own `fold`. */
+export function statusRowLines(theme: Theme, width: number, row: StatusRow): string[] {
+	return listRowLines(theme, width, statusRowOf(row));
 }
 
 /** The on/off checkbox glyph, in one role per state. */

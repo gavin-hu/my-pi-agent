@@ -9,13 +9,14 @@
 import { describe, expect, test } from "bun:test";
 import { stripTerminalSequences, visibleWidth } from "@earendil-works/pi-tui";
 import { fakeTheme } from "../../../test/helpers/fakes.ts";
+import { clip } from "./fit.ts";
 import { type ListRow, listRowLines } from "./rows.ts";
 import {
 	DEFAULT_BODY_ROWS,
+	type DrawnBody,
 	type DrawnRows,
 	placeScreen,
 	type Screen,
-	type ScreenBody,
 	screenComponent,
 } from "./screen.ts";
 
@@ -24,12 +25,7 @@ const row = (label: string, extra: Partial<ListRow> = {}): ListRow => ({ label, 
 /** The kit's own row grammar, as a surface hands it over: one entry, its own fold. */
 const line: DrawnRows<ListRow>["line"] = (one, width, selected) => listRowLines(fakeTheme, width, { ...one, selected });
 
-const bodyOf = (rows: readonly ListRow[]): ScreenBody<ListRow> => ({
-	kind: "drawn",
-	rows,
-	line,
-	empty: "nothing running",
-});
+const bodyOf = (rows: readonly ListRow[]): DrawnBody<ListRow> => ({ rows, line, empty: "nothing running" });
 
 /** A screen with as little chrome as the kit allows, so the body budget is the only variable. */
 const bare = (over: Partial<Screen<ListRow>> = {}): Screen<ListRow> => ({
@@ -42,7 +38,6 @@ const bare = (over: Partial<Screen<ListRow>> = {}): Screen<ListRow> => ({
 /** The lines a placed screen spent on rows, found by matching each drawn row's own lines. */
 function drawnRows(screen: Screen<ListRow>, lines: readonly string[], width: number): number {
 	const body = screen.body;
-	if (body.kind !== "drawn") return 0;
 	let drawn = 0;
 	for (const one of body.rows) {
 		const want = listRowLines(fakeTheme, width, one);
@@ -114,13 +109,14 @@ describe("placeScreen", () => {
 		expect(led.shown).toBe(plain.shown - 1);
 	});
 
-	test("a lines body is priced by its lines, not by its entries", () => {
+	test("a pane's lines are priced by their lines, not by their entries", () => {
 		const lines = Array.from({ length: 40 }, (_, i) => `log line ${i}`);
-		const placed = placeScreen(bare({ body: { kind: "lines", lines, empty: "" } }), {
-			theme: fakeTheme,
-			width: 40,
-			height: 20,
-		});
+		const screen: Screen<string> = {
+			title: "logs",
+			body: { rows: lines, line: (text, width) => clip(`  ${text}`, width), empty: "" },
+			hint: ["Esc"],
+		};
+		const placed = placeScreen(screen, { theme: fakeTheme, width: 40, height: 20 });
 		expect(placed.shown).toBeGreaterThan(0);
 		expect(placed.lines.length).toBeLessThanOrEqual(20);
 		expect(placed.shown).toBe(placed.lines.length - 4);
@@ -128,7 +124,7 @@ describe("placeScreen", () => {
 
 	test("the selected entry is the one the row renderer is told about", () => {
 		const rows = [row("first"), row("second")];
-		const screen = bare({ body: { kind: "drawn", rows, line, empty: "", selected: 1 } });
+		const screen = bare({ body: { rows, line, empty: "", selected: 1 } });
 		const placed = placeScreen(screen, { theme: fakeTheme, width: 40, height: 20 });
 		expect(stripTerminalSequences(placed.lines.join("\n"))).toContain("❯");
 	});
