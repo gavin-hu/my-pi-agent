@@ -23,25 +23,18 @@ import type { PickerRuntime } from "../picker/runtime.ts";
 import type { ResourceKind } from "../picker/types.ts";
 import type { PendingWrite } from "../picker/pending.ts";
 import { NO_FILTER, isFiltering, type PanelFilter } from "./filter.ts";
-import { SECTION_ORDER } from "./format.ts";
 import type { SettingsSurface } from "./settings-runtime.ts";
 import { UNTRUSTED_SETTINGS_NOTE, type SettingView } from "./settings.ts";
+import { nextTab, panelTitle, tabCounts, tabEmpty, tabStrip } from "./tabs.ts";
 import type { PanelModel, PanelRow, PanelSection, SkillInfo } from "./types.ts";
 import { FilterEditor } from "./tui/editing.ts";
 import { SCOPE_ENTRY, entriesOf, entryKey, type PanelEntry } from "./tui/entries.ts";
 import { factRows } from "./tui/facts.ts";
-import { groupLine, headerLine, panelFrame, tabsLine } from "./tui/frame.ts";
+import { groupLine, headerLine, panelFrame } from "./tui/frame.ts";
 import { hintRow, keyFor, type PanelKeyId } from "./tui/keys.ts";
 import { resourceRow, verdictColumn } from "./tui/list-view.ts";
 import { clampSelection, navigateEntries, retainFocus } from "./tui/nav.ts";
-import {
-	attentionFor,
-	emptyLabelFor,
-	modelFor,
-	sectionCounts,
-	tallestBody,
-	type ViewSource,
-} from "./tui/section-view.ts";
+import { attentionFor, modelFor, tallestBody, type ViewSource } from "./tui/section-view.ts";
 import { SettingsSection } from "./tui/settings-section.ts";
 import { scopeRow, settingLabelColumn, settingRow } from "./tui/settings-view.ts";
 
@@ -255,9 +248,8 @@ export class PanelComponent implements Component {
 
 	/** Step to the next section, wrapping: the tabs read as a ring, so the last one continues. */
 	private nextSection(): void {
-		const index = SECTION_ORDER.indexOf(this.section);
-		const next = SECTION_ORDER[(index + 1) % SECTION_ORDER.length];
-		if (next === undefined || next === this.section) return;
+		const next = nextTab(this.section, 1);
+		if (next === this.section) return;
 		this.section = next;
 		this.settingsSection.reset();
 		this.prime();
@@ -404,8 +396,8 @@ export class PanelComponent implements Component {
 			viewportRows: this.options.viewportRows,
 			cursor: this.cursor,
 			width: w,
-			header: headerLine(this.theme, w, "Bytefly", attentionFor(source)),
-			tabs: tabsLine(this.theme, w, section, sectionCounts(source)),
+			header: headerLine(this.theme, w, panelTitle(section), attentionFor(source)),
+			tabs: tabStrip(this.theme, w, section, tabCounts(source)),
 			entries,
 			facts: factRows({
 				theme: this.theme,
@@ -430,7 +422,7 @@ export class PanelComponent implements Component {
 				notice: this.notice,
 				state: { filtering: isFiltering(this.filter), scope, commandFilter: this.options.filter },
 			}),
-			emptyLabel: emptyLabelFor(this.filter, section),
+			empty: tabEmpty(section, isFiltering(this.filter)),
 			tallest: tallestBody(source),
 			draw: (entry, index) => this.drawRow(entry, index, w, model),
 		});

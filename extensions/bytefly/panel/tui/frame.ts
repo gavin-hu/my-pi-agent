@@ -1,12 +1,13 @@
 /**
- * The chrome around the panel's body: the header rule with the screen's
- * attention, the section tabs with their counts, a group heading, the hint row
- * that a transient notice replaces, and the frame all three sections share.
+ * The chrome around the panel's body: the header rule that names the place with the
+ * screen's attention beside it, a group heading, the hint row that a transient notice
+ * replaces, and the frame all three places share. The places' own words and the strip
+ * that switches them are `../tabs.ts`.
  *
- * Every section draws its body through {@link panelFrame}, so the three cannot
- * drift on spacing, roles, width arithmetic, or height: the body is padded to one
- * target measured across all three sections, which is what keeps the dock from
- * resizing when the tabs change.
+ * Every place draws its body through {@link panelFrame}, so the three cannot drift on
+ * spacing, roles, width arithmetic, or height: the body is padded to one target measured
+ * across all three, and the fact block is held open when a place is empty, which is what
+ * keeps the dock from resizing when the tabs change.
  */
 
 import type { Theme } from "@earendil-works/pi-coding-agent";
@@ -14,13 +15,12 @@ import { visibleWidth } from "@earendil-works/pi-tui";
 import { sanitizeLine } from "../../../../lib/kernel/core/text.ts";
 import { frameCost, placeSections, type ViewportRowsSource, viewportRows } from "../../../../lib/surface/tui/frame.ts";
 import { formatRange, type ListCursor } from "../../../../lib/surface/tui/cursor.ts";
-import { BODY_INDENT, cells, clip } from "../../../../lib/surface/tui/fit.ts";
+import { BODY_INDENT, clip } from "../../../../lib/surface/tui/fit.ts";
 import { SEPARATORS } from "../../../../lib/surface/tui/glyphs.ts";
-import { emptyState } from "../../../../lib/surface/tui/rows.ts";
+import { emptyState, type EmptyState } from "../../../../lib/surface/tui/rows.ts";
 import { titleRule } from "../../../../lib/surface/tui/rules.ts";
 import { paint } from "../../../../lib/surface/tui/tokens.ts";
-import { sectionLabel, type SummarySegment } from "../format.ts";
-import type { PanelSection } from "../types.ts";
+import type { SummarySegment } from "../format.ts";
 import { selectableRange, groupAt, type PanelEntry } from "./entries.ts";
 
 /** The focused row's block: two lines, at every width. */
@@ -43,33 +43,6 @@ export function headerLine(theme: Theme, width: number, title: string, right: re
 	const rightWidth = visibleWidth(text);
 	if (text === "" || rightWidth + title.length + 4 > w) return titleRule(theme, w, title);
 	return `${titleRule(theme, w - rightWidth - 1, title)} ${text}`;
-}
-
-/** The sections the row prints, in order. */
-const TAB_SECTIONS = ["extensions", "skills", "settings"] as const;
-
-/**
- * The tab row: every section with how many rows it holds, the active one accented
- * and the counts faint so the names read first.
- *
- * The row is one run of cells fitted by the kit's drop mode, so a narrow terminal
- * loses a whole section to `…` instead of clipping one in half — and there is no
- * second layout to keep in step with it, because nothing on this row is a click
- * target.
- */
-export function tabsLine(
-	theme: Theme,
-	width: number,
-	active: PanelSection,
-	counts: Record<PanelSection, number>,
-): string {
-	const separator = paint(theme, "faint", SEPARATORS.item);
-	const parts = TAB_SECTIONS.map((section, index) => {
-		const name = paint(theme, section === active ? "accent" : "faint", sectionLabel(section));
-		const count = paint(theme, "faint", ` ${counts[section]}`);
-		return `${index === 0 ? INDENT : ""}${name}${count}`;
-	});
-	return cells(parts, Math.max(1, width), { align: "drop", separator, overflow: paint(theme, "faint", "…") });
 }
 
 /** One group heading: its label, and how many rows sit under it. */
@@ -96,8 +69,8 @@ export interface PanelFrameInput {
 	/** The focused row's two lines. */
 	facts: readonly string[];
 	hint: string;
-	/** The line a section shows in place of its body when it has no entries. */
-	emptyLabel?: string;
+	/** What a place shows in place of its body when it has no entries: what is missing, and its door. */
+	empty?: EmptyState;
 	/**
 	 * The tallest section's row count. The body is padded to it (bounded by the
 	 * viewport), so every section draws the same height.
@@ -128,6 +101,10 @@ export function panelFrame(input: PanelFrameInput): PanelFrameResult {
 		viewportRows(source, { chrome: frameCost({ summary: true, detail: facts }), fallback });
 
 	let facts = input.facts.slice(0, FACT_ROWS);
+	// An empty body is the one place with no focused row, so the block would collapse and the
+	// dock would move under the reader; two blank rows keep the frame the height every other
+	// place draws it at. The shrink below still decides for a terminal too short for both.
+	if (entries.length === 0) facts = Array.from({ length: FACT_ROWS }, () => "");
 	if (facts.length > 0 && budgetFor(facts.length) < MIN_BODY_ROWS) facts = [];
 
 	const target = Math.max(1, Math.min(budgetFor(facts.length), Math.max(1, input.tallest)));
@@ -137,8 +114,8 @@ export function panelFrame(input: PanelFrameInput): PanelFrameResult {
 	const { start, end } = cursor.window(entries.length);
 
 	const body: string[] = [];
-	if (entries.length === 0 && input.emptyLabel !== undefined) {
-		body.push(...emptyState(theme, width, { label: input.emptyLabel }));
+	if (entries.length === 0 && input.empty !== undefined) {
+		body.push(...emptyState(theme, width, input.empty));
 	}
 	for (let index = start; index < end; index += 1) {
 		const line = input.draw(entries[index], index);

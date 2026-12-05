@@ -55,6 +55,7 @@ export const EXTENSION_SUITES: Record<string, readonly string[]> = {
 		"panel/settings-root",
 		"panel/settings-scope",
 		"panel/skills",
+		"panel/tabs",
 		"panel/update",
 		"panel/views",
 		"panel/writes",

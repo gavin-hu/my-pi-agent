@@ -14,6 +14,7 @@ import { resourceKey } from "../picker/resources.ts";
 import { attentionSegments } from "./format.ts";
 import { buildPanelModel } from "./join.ts";
 import { MAX_SETTING_ROWS, settingViews } from "./settings.ts";
+import { panelTitle, tabEmpty, tabStrip } from "./tabs.ts";
 import {
 	SCOPE_ENTRY,
 	SCOPE_KEY,
@@ -24,7 +25,7 @@ import {
 	selectableRange,
 	settingEntries,
 } from "./tui/entries.ts";
-import { groupLine, headerLine, noticeLine, panelFrame, tabsLine } from "./tui/frame.ts";
+import { groupLine, headerLine, noticeLine, panelFrame } from "./tui/frame.ts";
 import { clampSelection, firstRow, lastRow, moveRows, retainFocus } from "./tui/nav.ts";
 import { settingRow } from "./tui/settings-view.ts";
 
@@ -186,11 +187,27 @@ describe("panel chrome", () => {
 		expect(visibleWidth(fits)).toBeLessThanOrEqual(24);
 	});
 
+	test("names the place in the title rule and keeps the attention beside it until 41 columns", () => {
+		const attention = [{ text: "2 off · 1 pending", color: "warn" as const }];
+		const roomy = headerLine(fakeTheme, 80, panelTitle("extensions"), attention);
+		const tight = headerLine(fakeTheme, 41, panelTitle("extensions"), attention);
+		const narrow = headerLine(fakeTheme, 40, panelTitle("extensions"), attention);
+
+		expect(roomy).toContain("Bytefly · Extensions");
+		expect(roomy).toContain("1 pending");
+		expect(tight).toContain("1 pending");
+		// Below 41 the two sides cannot share the row, so the attention goes whole and the
+		// place stays named: the title is the one mark that survives the strip's own drop.
+		expect(narrow).toContain("Bytefly · Extensions");
+		expect(narrow).not.toContain("pending");
+		expect(visibleWidth(narrow)).toBe(40);
+	});
+
 	test("draws the tab row with counts and the active tab accented, and nothing else", () => {
 		// A real SGR per role, not a bracket marker: the row fits itself in plain columns, and a
 		// marker made of text would be counted as width by every fit this row does.
-		const line = tabsLine(roleSgrTheme, 100, "settings", { extensions: 10, skills: 2, settings: 12 });
-		const plain = tabsLine(fakeTheme, 100, "settings", { extensions: 10, skills: 2, settings: 12 });
+		const line = tabStrip(roleSgrTheme, 100, "settings", { extensions: 10, skills: 2, settings: 12 });
+		const plain = tabStrip(fakeTheme, 100, "settings", { extensions: 10, skills: 2, settings: 12 });
 
 		expect(line).toContain(`${ROLE_SGR.other}Extensions`);
 		expect(line).toContain(`${ROLE_SGR.accent}Settings`);
@@ -202,7 +219,7 @@ describe("panel chrome", () => {
 	});
 
 	test("drops a whole section, not half of one, on a narrow terminal", () => {
-		const line = tabsLine(fakeTheme, 30, "extensions", { extensions: 10, skills: 2, settings: 12 });
+		const line = tabStrip(fakeTheme, 30, "extensions", { extensions: 10, skills: 2, settings: 12 });
 
 		expect(line).toContain("Extensions 10");
 		expect(line).toContain("Skills 2");
@@ -262,7 +279,7 @@ describe("the one height the sections share", () => {
 			entries: options.entries,
 			facts: ["fact", "fact"],
 			hint: "hint",
-			emptyLabel: "none",
+			empty: { label: "none" },
 			tallest: options.tallest,
 			draw: () => "row",
 		}).lines;
@@ -276,6 +293,30 @@ describe("the one height the sections share", () => {
 		expect(short).toHaveLength(24);
 		// The padding is blank body rows, so the list's own content is unchanged.
 		expect(short.filter((line) => line === "").length).toBeGreaterThan(1);
+	});
+
+	test("holds the fact block open on an empty place, so the frame is one height", () => {
+		const populated = frame({ rows: 24, width: 80, entries: entries(2), tallest: 16 });
+		const empty = panelFrame({
+			theme: fakeTheme,
+			viewportRows: 24,
+			cursor: new ListCursor(() => {}),
+			width: 80,
+			header: panelTitle("skills"),
+			tabs: "tabs",
+			entries: [],
+			facts: [],
+			hint: "hint",
+			empty: tabEmpty("skills", false),
+			tallest: 16,
+			draw: () => "row",
+		}).lines;
+
+		// Nothing is focused on an empty place, so without the reserved block the dock would
+		// shrink by three rows the moment a reader tabs onto one.
+		expect(empty).toHaveLength(populated.length);
+		expect(empty.some((line) => line.includes("No skills found."))).toBe(true);
+		expect(empty.some((line) => line.includes("SKILL.md"))).toBe(true);
 	});
 
 	test("keeps the frame inside the terminal at every width and height", () => {

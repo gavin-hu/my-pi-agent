@@ -37,7 +37,7 @@ function drawSettings(width: number, viewportRows: number) {
 		entries: list,
 		facts: ["fact", "fact"],
 		hint: "hint",
-		emptyLabel: "none",
+		empty: { label: "none" },
 		tallest: list.length,
 		draw: () => "row",
 	});
