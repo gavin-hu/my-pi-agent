@@ -60,7 +60,6 @@ export const NOT_YET_LAWS: readonly Pending[] = [
 	{ id: "shared-home", why: "derives each module's home from the entries and scripts that reach it" },
 	{ id: "site-docs", why: "reads PNG headers and the site's bytes beside the pages" },
 	{ id: "skill-bank", why: "reads the skills' bank page" },
-	{ id: "skill-docs", why: "reads each skill's page against its file" },
 	{ id: "spliced-bodies", why: "imports the page sources to splice their bodies" },
 	{ id: "suite-sizes", why: "measures every suite and reads the ledger directory" },
 	{ id: "theme", why: "does the palette maths over the shipped theme JSON" },
