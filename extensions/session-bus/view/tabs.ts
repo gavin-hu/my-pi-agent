@@ -21,6 +21,7 @@
 
 import type { Theme } from "@earendil-works/pi-coding-agent";
 import { paint } from "../../../lib/surface/tui/tokens.ts";
+import { plainDoor } from "../../../lib/kernel/core/text.ts";
 import { sessionRows, watchChip } from "../rows.ts";
 import type { BoardSnapshot, BusMessage, SessionStatus } from "../types.ts";
 import type { BoardRow } from "./verbs.ts";
@@ -40,7 +41,7 @@ const SCOPE_LABEL: Readonly<Record<BoardScope, string>> = {
 
 /** What a scope says when it holds no row — one line, because the strip already counted it as zero. */
 const SCOPE_EMPTY: Readonly<Record<BoardScope, string>> = {
-	mail: "No mail waiting. A peer writes here with `session send`.",
+	mail: "No mail waiting. A peer writes here with session send.",
 	here: "No sessions on this bus yet. `/team join` puts you on it.",
 	unheld: "Nothing here is nobody's: every record and every message has an owner.",
 };
@@ -50,9 +51,9 @@ export function scopeLabel(scope: BoardScope): string {
 	return SCOPE_LABEL[scope];
 }
 
-/** The line a scope shows in place of its body. */
+/** The line a scope shows in place of its body, spelled for the terminal it is read in. */
 export function scopeEmpty(scope: BoardScope): string {
-	return SCOPE_EMPTY[scope];
+	return plainDoor(SCOPE_EMPTY[scope]);
 }
 
 /** This inbox, oldest first: the order the clock takes it in, and the order a reader meets it. */

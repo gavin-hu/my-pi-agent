@@ -23,6 +23,7 @@ import { Key, matchesKey, type Component, type TuiMouseEvent, type TuiMouseEvent
 import { wrapTextWithAnsi } from "@earendil-works/pi-tui";
 import { frameRows, screenFrame, screenHint, type ScreenHint, type ViewportRowsSource } from "./frame.ts";
 import { messageOf } from "../../kernel/core/errors.ts";
+import { plainDoor } from "../../kernel/core/text.ts";
 import { ComposeState } from "./compose.ts";
 import { ConfirmState } from "./confirm.ts";
 import {
@@ -259,7 +260,9 @@ export abstract class DockListScreen<T> implements Component {
 			case "none":
 				return false;
 			case "say":
-				this.notify(pressed.text);
+				// A screen's own line goes to a terminal, where the source's markdown mark would print as
+				// itself: the command it names keeps its spelling and loses only the backticks.
+				this.notify(plainDoor(pressed.text));
 				return true;
 			case "run":
 				this.runVerb(pressed.run);
