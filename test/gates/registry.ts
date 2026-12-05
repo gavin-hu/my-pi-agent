@@ -11,6 +11,7 @@
  */
 
 import type { Law } from "./law.ts";
+import { docCounts } from "./rules/doc-counts.ts";
 import { docLinks } from "./rules/doc-links.ts";
 import { docTables } from "./rules/doc-tables.ts";
 import { libIndex } from "./rules/lib-index.ts";
@@ -23,6 +24,7 @@ import { tuiToolBudget } from "./rules/tui-tool-budget.ts";
 
 /** Every law, sorted by id. */
 export const LAWS: readonly Law[] = [
+	docCounts,
 	docLinks,
 	docTables,
 	libIndex,
