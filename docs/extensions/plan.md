@@ -22,7 +22,7 @@ On that screen `◼` is a done step, `◻` a pending one, the `?` rows above the
 | Ask for a change | `r` to refine, or comment in the browser |
 | Review with a teammate | `w` for the browser page, then **Share** for a QR or link on this Wi-Fi |
 | Leave without approving | `Esc` sends it back for another round; `x` leaves plan mode — the plan file stays either way |
-| Read a saved plan | `/plans`, then `Enter` |
+| Move between the store's lanes | `/plans`, then `Tab`/`Shift+Tab` — `Unsigned`, `Approved`, `Closed`, `Unrecorded`, each with its count — and `Enter` to read one. A lane is a view, never a selection: `d` and `s` still reach the plan under the cursor and the store |
 | Keep the store small | `/plans`, then `s` — this store — or `S` for every store; each asks with the counts it would take |
 | Remove one plan | `/plans`, then `d` on the row |
 
@@ -56,12 +56,13 @@ The `plan` tool has four actions; `/plan` is the command that drives it.
 | `exit` | read the plan back and present it for approval; on an approved plan, close it |
 | `cancel` | leave plan mode, keeping any saved plan |
 
-**The store.** `/plans` lists the saved plans, newest first: `Enter` opens one, `d` removes one with its
-revisions, `s` reaps this repository's store, `S` every store on the machine, and the header prints them.
-A plan is named by the file name the list prints, and two things keep one: a card in `cards/` that still
-names it — an archived or ended card protects nothing — and a review tab open in this session, which is
-the limit: another Pi's tab is not spared.
-Re-save under the same name — a contract write would point the card at a new file and drop its approval.
+**The store.** `/plans` is a board of those four lanes — the file's own record says which one a plan is in
+— and each is newest first: `Enter` opens the focused plan, `d` removes one with its revisions, `s` reaps
+this repository's store, `S` every store on the machine, and the notice prints the same four heads. A plan
+is named by the file name the list prints, and two things keep one: a card in `cards/` that still names it
+— an archived or ended card protects nothing — and a review tab open in this session, which is the limit:
+another Pi's tab is not spared. Re-save under the same name — a contract write would point the card at a
+new file and drop its approval.
 
 **The plan file.** `~/.pi/agent/repos/<repo-id>/plans/<YYYY-MM-DD-HHmm>-<slug>.md` — one store per
 repository, shared by its worktrees, each replaced revision kept beside it, five deep. A plan is markdown
