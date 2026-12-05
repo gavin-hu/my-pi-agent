@@ -18,9 +18,10 @@
  */
 
 import type { AgentMessage } from "@earendil-works/pi-agent-core";
-import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
+import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { fileURLToPath } from "node:url";
 import { answerOn } from "../../lib/kernel/host/bus-request.ts";
+import { CARD_LANDED_CHANNEL, type CardLandedEvent } from "../../lib/kernel/host/events.ts";
 import { isExtensionEnabled } from "../../lib/kernel/host/env.ts";
 import { assertDeferredPresent } from "../../lib/kernel/core/lazy.ts";
 import { sanitizeLine } from "../../lib/kernel/core/text.ts";
@@ -37,6 +38,7 @@ import { clip } from "../../lib/surface/tui/fit.ts";
 import { STATUS_KEYS } from "../../lib/surface/tui/glyphs.ts";
 import { planModeNotice, registerCommands } from "./commands.ts";
 import { contractBullets } from "./doc/contract.ts";
+import { unprovenClaims } from "./doc/projections.ts";
 import { registerPlansCommand } from "./plans-command.ts";
 import { createPlanPolicy, planMode as planRecord } from "./policy.ts";
 import { createPlanRuntime } from "./runtime.ts";
@@ -82,6 +84,64 @@ export function planModeContext(goal?: Goal | null): string {
 	return lines.join("\n");
 }
 
+/**
+ * The landing payload as this extension reads it: a card, a sha, an instant, and maybe a plan.
+ *
+ * The bus is data, and a payload is untrusted until it is read: a shape this build does not know is
+ * dropped rather than guessed at, because a close written from a guess would be a lie in a ledger.
+ */
+function cardLandedOf(payload: unknown): CardLandedEvent | undefined {
+	if (typeof payload !== "object" || payload === null) return undefined;
+	const fields = payload as Record<string, unknown>;
+	const { card, sha, at, plan, by } = fields;
+	if (typeof card !== "string" || card === "") return undefined;
+	if (typeof sha !== "string" || sha === "") return undefined;
+	if (typeof at !== "number" || !Number.isFinite(at)) return undefined;
+	if (plan !== undefined && (typeof plan !== "string" || plan === "")) return undefined;
+	if (by !== undefined && typeof by !== "string") return undefined;
+	return {
+		card,
+		sha,
+		at,
+		...(plan === undefined ? {} : { plan }),
+		...(by === undefined ? {} : { by }),
+	};
+}
+
+/**
+ * Stamp the close a landing answered, into the ledger of the plan its card records.
+ *
+ * The answer is derived from the body, not asked again: a claim the person ticked is proven, and
+ * every claim still unticked is what the close names — by digest, so the record survives the list
+ * being reordered. One notice says what it wrote, and a refusal says why it wrote nothing.
+ */
+async function closeFromLanding(
+	runtime: ReturnType<typeof createPlanRuntime>,
+	ctx: ExtensionContext,
+	landed: CardLandedEvent & { plan: string },
+): Promise<void> {
+	const file = await runtime.plans.read(ctx.cwd, landed.plan);
+	if (!file) {
+		ctx.ui.notify(`plan: card #${landed.card} landed, but its plan ${landed.plan} is not in the store`, "warning");
+		return;
+	}
+	const unproven = unprovenClaims(file.content);
+	try {
+		await runtime.plans.close(ctx.cwd, landed.plan, {
+			at: new Date(landed.at).toISOString(),
+			merge: landed.sha,
+			...(landed.by === undefined ? {} : { by: landed.by }),
+			unproven,
+		});
+	} catch (error) {
+		const message = error instanceof Error ? error.message : String(error);
+		ctx.ui.notify(`plan: could not close ${file.relativePath} from card #${landed.card}: ${message}`, "warning");
+		return;
+	}
+	const left = unproven.length === 0 ? "every check proven" : `${unproven.length} check${unproven.length === 1 ? "" : "s"} unproven`;
+	ctx.ui.notify(`plan: ${file.relativePath} closed by card #${landed.card} at ${landed.sha.slice(0, 7)} — ${left}`, "info");
+}
+
 /** This extension entry file, as Pi records it for our tool registrations. */
 function extensionEntryPath(): string | undefined {
 	try {
@@ -124,6 +184,8 @@ export default function planMode(pi: ExtensionAPI, deps: PlanDeps = {}): void {
 	let retention: Promise<typeof import("../../lib/kernel/host/notice.ts")> | undefined;
 	/** The session this review serves as; its prefix lands on that session's one server. */
 	let sessionId = "";
+	/** The context a landing's answer writes through, captured at the session start. */
+	let sessionCtx: ExtensionContext | undefined;
 	const web = createLazyPlanWebReview(runtime.plans, {
 		// Reached when a review starts, never at registration: a session that never opens a
 		// page pays nothing for the server it would have asked for.
@@ -167,6 +229,17 @@ export default function planMode(pi: ExtensionAPI, deps: PlanDeps = {}): void {
 				answers,
 			),
 		);
+		// A landing is the plan's close now: the board announces the merge and the plan it names, and
+		// this — the one writer of a ledger — stamps the answer into that file. A plan that cannot be
+		// read, or a card that names none, is a notice and never a throw: the landing already happened.
+		unsubscribes.push(
+			pi.events.on(CARD_LANDED_CHANNEL, (payload: unknown) => {
+				const landed = cardLandedOf(payload);
+				const ctx = sessionCtx;
+				if (landed === undefined || landed.plan === undefined || ctx === undefined) return;
+				void closeFromLanding(runtime, ctx, { ...landed, plan: landed.plan }).catch(() => undefined);
+			}),
+		);
 		unsubscribes.push(
 			answerOn(
 				pi,
@@ -193,6 +266,7 @@ export default function planMode(pi: ExtensionAPI, deps: PlanDeps = {}): void {
 		// the port chip in the context it filed with it: a review that asks under another
 		// one gets a port nobody names.
 		sessionId = ctx.sessionManager.getSessionId();
+		sessionCtx = ctx;
 		listenForRequests();
 		runtime.restore(ctx);
 		// The store's bound is applied once per session, in the background: a session that starts
