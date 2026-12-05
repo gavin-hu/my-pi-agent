@@ -88,9 +88,11 @@ describe("a chain without subjects", () => {
 
 	test("answers the board tool's own door the same way, rather than throwing out of the frame", () => {
 		// `landingVerdict` is what `extensions/board/proof.ts` hands the write: a refusal there leaves
-		// the card where it was, which is the outcome a close can be told about.
+		// the card where it was, which is the outcome a close can be told about — and the shape it
+		// carries is the gate's, so the write opens no door the chain refused.
 		expect(landingVerdict(unknown(SQUASHED, ON_TOP), ON_TOP, ID)).toEqual({
 			refusal: landedWithoutMerge("main", ON_TOP, ID),
+			shape: "ancestor",
 		});
 		expect(landingVerdict(unknown(MERGED, REVIEWED), REVIEWED, ID)).toEqual({ landing: { sha: CARRIED } });
 	});
