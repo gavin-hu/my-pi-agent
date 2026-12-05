@@ -165,6 +165,39 @@ describe.skipIf(CHROME === undefined)("a session's activity word", () => {
 		expect(cards.map((card) => card.state)).not.toContain("working");
 	});
 
+	test("rings the card a turn is running on, and no other", async () => {
+		const page = await board.reuse();
+		await page.click("#tab-team");
+		await page.waitForSelector("#board-team .board-agent", { timeout: PAINT_MS });
+		await drawn(page);
+		// The box the sheet promises, read painted rather than declared: a rule a later one overrides draws
+		// nothing at all, which is exactly what the mark's predecessor shipped — a comment promising an
+		// accent ground that no fragment could select. The ring is the one a card a peer's write just
+		// moved wears (`[data-changed]`), held here for the whole turn.
+		const cards = await page.evaluate(() => {
+			const document = (globalThis as unknown as { document: Doc }).document;
+			const style = (
+				globalThis as unknown as {
+					getComputedStyle(node: unknown): { outlineStyle: string; outlineWidth: string; outlineOffset: string };
+				}
+			).getComputedStyle;
+			const nodes = document.querySelectorAll("#board-team .board-agent") as unknown as ArrayLike<AgentCard>;
+			return Array.from(nodes, (node) => {
+				const look = style(node);
+				return {
+					name: node.querySelector(".board-agent__name")?.textContent ?? "",
+					outline: { style: look.outlineStyle, width: look.outlineWidth, offset: look.outlineOffset },
+				};
+			});
+		});
+		const of = (name: string) => cards.find((card) => card.name === name);
+		// The one session inside a turn is boxed, at the geometry the lane's arriving-write ring states.
+		expect(of("billing-core")?.outline).toEqual({ style: "solid", width: "2px", offset: "-2px" });
+		for (const card of cards.filter((entry) => entry.name !== "billing-core")) {
+			expect(card.outline.style, `${card.name} is not inside a turn`).toBe("none");
+		}
+	});
+
 	test("draws how far behind a session is, in one chip whose title names the age", async () => {
 		const page = await board.reuse();
 		await page.click("#tab-team");
