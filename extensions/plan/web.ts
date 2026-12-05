@@ -77,7 +77,7 @@ export type PlanStart = { kind: "open"; session: PlanReviewSession } | { kind: "
 export interface PlanReviewOptions {
 	/** Abort signal; aborting closes the session as cancelled. */
 	signal?: AbortSignal;
-	/** Whether the browser may approve the plan (only the `plan` tool's `exit` flow). */
+	/** Whether the browser may approve the plan (only the `plan` tool's `present` flow). */
 	canApprove?: boolean;
 	/**
 	 * What the page is for: a review, whose page decides something, or a view, which only

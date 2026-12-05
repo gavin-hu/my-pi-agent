@@ -217,7 +217,7 @@ describe("step summary", () => {
 	test("scopes the count to the Steps section", () => {
 		const plan = ["## Context", "- prose", "## Steps", "- One", "- Two"].join("\n");
 		expect(planStepSummary(plan)).toEqual({ total: 2, elided: 0 });
-		// A list outside the section is prose: `write`'s result and `exit`'s refusal count
+		// A list outside the section is prose: `write`'s result and `present`'s refusal count
 		// the section only, so what approval seeds is what the count names.
 		const prose = ["## Context", "- prose", "## Risks", "- risk"].join("\n");
 		expect(planStepSummary(prose)).toEqual({ total: 0, elided: 0 });
@@ -313,7 +313,7 @@ describe("step status edits", () => {
 describe("the cap counts items, not distinct texts", () => {
 	test("a repeated step is its own item, so 51 items are 51 steps", () => {
 		// A 60-bullet section of 11 repeats used to be counted as 49, and the repeats were
-		// untracked; `write` and `exit` refuse on this number.
+		// untracked; `write` and `present` refuse on this number.
 		const repeated = ["## Steps", ...Array.from({ length: MAX_STEPS + 1 }, (_, i) => `${i + 1}. step ${i % 30}`)].join(
 			"\n",
 		);

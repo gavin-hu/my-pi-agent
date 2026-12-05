@@ -65,7 +65,7 @@ export const PLAN_ALLOWED_TOOLS = [
 export const ALWAYS_BLOCKED_TOOLS = [WRITE_TOOL, EDIT_TOOL];
 
 /** Shown when a tool call is refused while planning: the hatch every refusal of this mode ends with. */
-export const BLOCKED_GUIDANCE = "Call `plan` action `exit` and get approval before using it.";
+export const BLOCKED_GUIDANCE = "Call `plan` action `present`, then `approve` the answer, before using it.";
 
 /**
  * What each judge adds to the line the model reads, in the record's own order.

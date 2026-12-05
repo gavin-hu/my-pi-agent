@@ -92,7 +92,7 @@ describe("plan policy", () => {
 		expect(annotated.check("write")?.block).toBe(true);
 	});
 
-	test("names the exit hatch in a refused call", () => {
-		expect(createPlanPolicy(piWith([])).check("write")?.reason).toContain("action `exit`");
+	test("names the sign hatch in a refused call", () => {
+		expect(createPlanPolicy(piWith([])).check("write")?.reason).toContain("action `present`");
 	});
 });

@@ -7,6 +7,7 @@
  */
 
 import { describe, expect, test } from "bun:test";
+import { CLOSE_BY_INSTRUCTION } from "../../../lib/shared/board/card.ts";
 import {
 	applyOp,
 	boardOf,
@@ -305,9 +306,10 @@ describe("closing a card by instruction", () => {
 	/** The refusal a squash leaves, which is the only shape an instruction answers. */
 	const refused = { refusal: "no merge on `main` carries it" };
 
-	test("writes the instruction as a note, and no landing, when the door handed one in", () => {
+	test("writes the instruction as a note, and the marker in place of a landing", () => {
 		// The decision moved to where the chain is read, so `applyOp` applies both halves it is handed:
-		// a verdict and an accepted instruction. What it must never do is invent a landing.
+		// a verdict and an accepted instruction. What it must never do is invent a landing: the review's
+		// commit is not on the branch, so the card states the marker that says there is no sha to print.
 		const card = closingCard();
 		const held = applyOp(
 			card,
@@ -318,9 +320,9 @@ describe("closing a card by instruction", () => {
 		);
 		expect("ok" in held && held.ok).toBe(true);
 		if ("ok" in held && held.ok) {
-			// A landed card is what derives `done`, so even an instruction close keeps the commit it was
-			// accepted against.
-			expect(held.card.landed).toMatchObject({ sha: closingCard().review?.verified?.sha });
+			// A landed card is what derives `done`, so an instruction close states the marker rather than
+			// the review's commit, which no branch carries.
+			expect(held.card.landed).toEqual({ sha: CLOSE_BY_INSTRUCTION, at: NOW });
 			expect(held.card.notes.at(-1)?.text).toBe("closed by instruction: landed as a squash on main");
 		}
 	});

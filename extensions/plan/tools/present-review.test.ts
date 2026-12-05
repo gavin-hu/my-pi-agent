@@ -1,10 +1,11 @@
 /**
- * `exit` seen through each surface a person answers on: the dialog, the TUI review screen, the
+ * `present` seen through each surface a person answers on: the dialog, the TUI review screen, the
  * browser page, and a remote turn's prompts.
  *
  * One question, four renderings — which is why these cases sit together rather than beside the
- * `exit` decisions: what a surface hands back decides whether the plan is approved, refined, kept, or
- * abandoned. Moved out of `tools.test.ts` when that suite was split one tool per file (#1241).
+ * `present` decisions: what a surface hands back decides whether the plan is approved, refined,
+ * kept, or abandoned. Moved out of `tools.test.ts` when that suite was split one tool per file
+ * (#1241).
  */
 
 import { describe, expect, test } from "bun:test";
@@ -23,29 +24,31 @@ import {
 	planToolWorld,
 	enterPlanThroughTool,
 	savePlanThroughTool,
+	signPlan,
 } from "../../../test/helpers/plan-tool.ts";
 
 import type { PlanAnnotation } from "../feedback.ts";
 
 /** The agent-dir scope is registered by the helper, so this suite holds one home for its plans. */
-planAgentScope("pi-plan-exit-review-agent-");
+planAgentScope("pi-plan-present-review-agent-");
 
-describe("plan exit through a review surface", () => {
+describe("plan present through a review surface", () => {
 	test("approves from the page and records the steps", async () => {
 		const { web, starts } = planApprovingWeb([]);
-		const { enter, exit, write, runtime, root } = planToolWorld(web);
+		const world = planToolWorld(web);
+		const { enter, write, runtime, root } = world;
 		await enterPlanThroughTool(enter, runtime, root);
 		const planPath = await savePlanThroughTool(write, planCtx({ cwd: root }).ctx, planStepsFixture("- [ ] one"));
 
 		const { ctx } = planCtx({ mode: "tui", custom: { action: "browser" }, cwd: root });
-		const result = await callTool(exit, { plan_path: planPath }, ctx);
+		const result = await signPlan(world, planPath, ctx);
 
 		expect(starts[0]?.canApprove).toBe(true);
-		expect(result.details.approved).toBe(true);
+		expect(result.details).toMatchObject({ approved: true });
 	});
 
 	test("returns the user's refinement and stays in plan mode", async () => {
-		const { enter, exit, write, runtime, root } = planToolWorld();
+		const { enter, present, write, runtime, root } = planToolWorld();
 		await enterPlanThroughTool(enter, runtime, root);
 		const planPath = await savePlanThroughTool(
 			write,
@@ -54,7 +57,7 @@ describe("plan exit through a review surface", () => {
 		);
 
 		const { ctx } = planCtx({ select: "revise", editor: "Use a hand-written lexer instead.", cwd: root });
-		const result = await callTool(exit, { plan_path: planPath }, ctx);
+		const result = await callTool(present, { plan_path: planPath }, ctx);
 		expect(result.details.refined).toBe(true);
 		expect(result.details.refinement).toBe("Use a hand-written lexer instead.");
 		expect(result.content[0].text).toContain("Use a hand-written lexer instead.");
@@ -62,7 +65,7 @@ describe("plan exit through a review surface", () => {
 	});
 
 	test("an answer the options do not name keeps planning instead of becoming feedback", async () => {
-		const { enter, exit, write, runtime, root } = planToolWorld();
+		const { enter, present, write, runtime, root } = planToolWorld();
 		await enterPlanThroughTool(enter, runtime, root);
 		const planPath = await savePlanThroughTool(
 			write,
@@ -71,14 +74,14 @@ describe("plan exit through a review surface", () => {
 		);
 
 		const { ctx } = planCtx({ select: "1. make step 2 smaller", cwd: root });
-		const result = await callTool(exit, { plan_path: planPath }, ctx);
+		const result = await callTool(present, { plan_path: planPath }, ctx);
 		expect(result.details.refined).toBeUndefined();
 		expect(result.details.approved).toBe(false);
 		expect(runtime.isEnabled()).toBe(true);
 	});
 
 	test("an empty review keeps planning without approving", async () => {
-		const { enter, exit, write, runtime, root } = planToolWorld();
+		const { enter, present, write, runtime, root } = planToolWorld();
 		await enterPlanThroughTool(enter, runtime, root);
 		const planPath = await savePlanThroughTool(
 			write,
@@ -87,25 +90,26 @@ describe("plan exit through a review surface", () => {
 		);
 
 		const { ctx } = planCtx({ select: "   ", cwd: root });
-		const result = await callTool(exit, { plan_path: planPath }, ctx);
+		const result = await callTool(present, { plan_path: planPath }, ctx);
 		expect(result.details.cancelled).toBeUndefined();
 		expect(result.details.approved).toBe(false);
 		expect(runtime.isEnabled()).toBe(true);
 	});
 
 	test("uses the review screen in TUI mode", async () => {
-		const { enter, exit, write, runtime, root } = planToolWorld();
+		const world = planToolWorld();
+		const { enter, write, runtime, root } = world;
 		await enterPlanThroughTool(enter, runtime, root);
 		const planPath = await savePlanThroughTool(write, planCtx({ cwd: root }).ctx, planStepsFixture("1. Do it"));
 
 		const { ctx } = planCtx({ mode: "tui", custom: { action: "approve" }, cwd: root });
-		const result = await callTool(exit, { plan_path: planPath }, ctx);
-		expect(result.details.approved).toBe(true);
+		const result = await signPlan(world, planPath, ctx);
+		expect(result.details).toMatchObject({ approved: true });
 		expect(runtime.isEnabled()).toBe(false);
 	});
 
 	test("carries an inline TUI refinement through", async () => {
-		const { enter, exit, write, runtime, root } = planToolWorld();
+		const { enter, present, write, runtime, root } = planToolWorld();
 		await enterPlanThroughTool(enter, runtime, root);
 		const planPath = await savePlanThroughTool(
 			write,
@@ -118,7 +122,7 @@ describe("plan exit through a review surface", () => {
 			custom: { action: "refine", refinement: "use a hand-written lexer" },
 			cwd: root,
 		});
-		const result = await callTool(exit, { plan_path: planPath }, ctx);
+		const result = await callTool(present, { plan_path: planPath }, ctx);
 		expect(result.details.refined).toBe(true);
 		expect(result.details.refinement).toBe("use a hand-written lexer");
 		expect(result.content[0].text).toContain("use a hand-written lexer");
@@ -127,12 +131,12 @@ describe("plan exit through a review surface", () => {
 
 	test("a browser save returns the comments as a refinement", async () => {
 		const annotations: PlanAnnotation[] = [{ anchor: 0, quote: "one", comment: "make it concrete" }];
-		const { enter, exit, write, runtime, root } = planToolWorld(planSavingWeb(annotations));
+		const { enter, present, write, runtime, root } = planToolWorld(planSavingWeb(annotations));
 		await enterPlanThroughTool(enter, runtime, root);
 		const planPath = await savePlanThroughTool(write, planCtx({ cwd: root }).ctx, planStepsFixture("- one"));
 
 		const { ctx, notifications } = planCtx({ mode: "tui", custom: { action: "browser" }, cwd: root });
-		const result = await callTool(exit, { plan_path: planPath }, ctx);
+		const result = await callTool(present, { plan_path: planPath }, ctx);
 		expect(result.details.refined).toBe(true);
 		expect(result.details.refinement).toContain("make it concrete");
 		expect(result.content[0].text).toContain("browser");
@@ -142,21 +146,21 @@ describe("plan exit through a review surface", () => {
 
 	test("a second review compares against what the first one showed", async () => {
 		const { web, starts } = planApprovingWeb([]);
-		const { enter, exit, write, runtime, root } = planToolWorld(web);
+		const { enter, present, write, runtime, root } = planToolWorld(web);
 		await enterPlanThroughTool(enter, runtime, root);
 		const ctx = planCtx({ cwd: root }).ctx;
 		const planPath = await savePlanThroughTool(write, ctx, planStepsFixture("- [ ] One"));
 
 		const first = planCtx({ mode: "tui", cwd: root }).ctx;
 		first.ui.custom = async () => ({ action: "refine", refinement: "tighten the goal" });
-		await callTool(exit, { plan_path: planPath }, first);
+		await callTool(present, { plan_path: planPath }, first);
 
 		await callTool(write, { title: "Test plan", content: planStepsFixture("- [ ] One"), plan_path: planPath }, ctx);
 
 		const second = planCtx({ mode: "tui", custom: { action: "browser" }, cwd: root }).ctx;
-		const result = await callTool(exit, { plan_path: planPath }, second);
+		const result = await callTool(present, { plan_path: planPath }, second);
 
-		expect(result.details.approved).toBe(true);
+		expect(result.details).toMatchObject({ approved: true });
 		expect(starts[0].baseline).toEqual(sectionDigests(planStepsFixture("- [ ] One")));
 		expect(starts[0].baseline).not.toEqual(sectionDigests(planStepsFixture("- [ ] Two")));
 	});
@@ -164,7 +168,7 @@ describe("plan exit through a review surface", () => {
 	test("a browser approve leaves plan mode and seeds the todo list", async () => {
 		const annotations: PlanAnnotation[] = [{ anchor: 0, quote: "one", comment: "ship it" }];
 		const { web, starts } = planApprovingWeb(annotations);
-		const { enter, exit, write, runtime, root, activeTools } = planToolWorld(web);
+		const { enter, present, approve, write, runtime, root, activeTools } = planToolWorld(web);
 		await enterPlanThroughTool(enter, runtime, root);
 		const planPath = await savePlanThroughTool(
 			write,
@@ -173,29 +177,30 @@ describe("plan exit through a review surface", () => {
 		);
 
 		const { ctx, toolCalls } = planCtx({ mode: "tui", custom: { action: "browser" }, cwd: root });
-		const result = await callTool(exit, { plan_path: planPath }, ctx);
+		const shown = await callTool(present, { plan_path: planPath }, ctx);
+		const signed = await callTool(approve, { plan_path: planPath }, ctx);
 
 		expect(starts[0]).toMatchObject({ canApprove: true });
-		expect(result.details.approved).toBe(true);
-		// The comments the approval was conditioned on travel with the result.
-		expect(result.details.annotations).toEqual(annotations);
+		expect(signed.details.approved).toBe(true);
+		// The comments the ask carried travel with its result; the sign rejects nothing they name.
+		expect(shown.details.annotations).toEqual(annotations);
+		expect(shown.content[0].text).toContain("ship it");
 		expect(runtime.isEnabled()).toBe(false);
 		expect(activeTools()).toContain("write");
 		expect(toolCalls[0]?.name).toBe("todo");
-		expect(result.content[0].text).toContain("Plan approved");
-		expect(result.content[0].text).toContain("ship it");
+		expect(signed.content[0].text).toContain("Plan approved");
 	});
 
 	test("an aborted call never opens the browser review", async () => {
 		const { web, starts } = planApprovingWeb([]);
-		const { enter, exit, write, runtime, root } = planToolWorld(web);
+		const { enter, present, write, runtime, root } = planToolWorld(web);
 		await enterPlanThroughTool(enter, runtime, root);
 		const planPath = await savePlanThroughTool(write, planCtx({ cwd: root }).ctx, planStepsFixture("- one"));
 
 		const controller = new AbortController();
 		controller.abort();
 		const { ctx } = planCtx({ mode: "tui", custom: { action: "browser" }, cwd: root });
-		const result = await exit.execute("call-1", { plan_path: planPath }, controller.signal, undefined, ctx);
+		const result = await present.execute("call-1", { plan_path: planPath }, controller.signal, undefined, ctx);
 
 		expect(starts).toEqual([]);
 		expect(result.details).toMatchObject({ approved: false });
@@ -204,14 +209,14 @@ describe("plan exit through a review surface", () => {
 	});
 
 	test("a cancelled browser review returns to the review screen", async () => {
-		const { enter, exit, write, runtime, root } = planToolWorld(planCancellingWeb());
+		const { enter, present, write, runtime, root } = planToolWorld(planCancellingWeb());
 		await enterPlanThroughTool(enter, runtime, root);
 		const planPath = await savePlanThroughTool(write, planCtx({ cwd: root }).ctx, planStepsFixture("- one"));
 
 		const { ctx } = planCtx({ mode: "tui", cwd: root });
 		let calls = 0;
 		ctx.ui.custom = async () => (calls++ === 0 ? { action: "browser" } : { action: "keep" });
-		const result = await callTool(exit, { plan_path: planPath }, ctx);
+		const result = await callTool(present, { plan_path: planPath }, ctx);
 		expect(calls).toBe(2);
 		expect(result.details.approved).toBe(false);
 		expect(result.details.refined).toBeUndefined();
@@ -219,13 +224,13 @@ describe("plan exit through a review surface", () => {
 	});
 
 	test("uses dialogs on a remote turn instead of the review screen", async () => {
-		const { enter, exit, write, runtime, root } = planToolWorld();
+		const { enter, present, write, runtime, root } = planToolWorld();
 		await enterPlanThroughTool(enter, runtime, root);
 		const planPath = await savePlanThroughTool(write, planCtx({ cwd: root }).ctx, planStepsFixture("1. Do it"));
 
 		const { ctx, customCalls, files, posted, selects, events, timeouts } = remoteCtx({ cwd: root, select: "approve" });
-		const result = await callTool(exit, { plan_path: planPath }, ctx);
-		expect(result.details.approved).toBe(true);
+		const result = await callTool(present, { plan_path: planPath }, ctx);
+		expect(result.details).toMatchObject({ approved: true });
 		expect(customCalls).toEqual([]);
 		expect(files).toEqual([{ path: planPath, name: basename(planPath) }]);
 		expect(events).toEqual(["file", "post", "select"]);
@@ -239,22 +244,22 @@ describe("plan exit through a review surface", () => {
 	});
 
 	test("the digest names the plan title when the file has one", async () => {
-		const { enter, exit, write, runtime, root } = planToolWorld();
+		const { enter, present, write, runtime, root } = planToolWorld();
 		await enterPlanThroughTool(enter, runtime, root);
 		const planPath = await savePlanThroughTool(write, planCtx({ cwd: root }).ctx, planStepsFixture("1. Do it"));
 
 		const { ctx, posted } = remoteCtx({ cwd: root, select: "cancel" });
-		await callTool(exit, { plan_path: planPath }, ctx);
+		await callTool(present, { plan_path: planPath }, ctx);
 		expect(posted[0]).toContain("Plan: Test plan (1 step)");
 	});
 
 	test("keeps planning when the keep option is chosen", async () => {
-		const { enter, exit, write, runtime, root } = planToolWorld();
+		const { enter, present, write, runtime, root } = planToolWorld();
 		await enterPlanThroughTool(enter, runtime, root);
 		const planPath = await savePlanThroughTool(write, planCtx({ cwd: root }).ctx, planStepsFixture("1. Do it"));
 
 		const { ctx, posted, files, editorCalls, timeouts } = remoteCtx({ cwd: root, select: "keep" });
-		const result = await callTool(exit, { plan_path: planPath }, ctx);
+		const result = await callTool(present, { plan_path: planPath }, ctx);
 		expect(result.details.approved).toBe(false);
 		expect(runtime.isEnabled()).toBe(true);
 		expect(files).toEqual([{ path: planPath, name: basename(planPath) }]);
@@ -264,31 +269,31 @@ describe("plan exit through a review surface", () => {
 	});
 
 	test("asks for the revision only after the revise option", async () => {
-		const { enter, exit, write, runtime, root } = planToolWorld();
+		const { enter, present, write, runtime, root } = planToolWorld();
 		await enterPlanThroughTool(enter, runtime, root);
 		const planPath = await savePlanThroughTool(write, planCtx({ cwd: root }).ctx, planStepsFixture("1. Do it"));
 
 		const { ctx, events } = remoteCtx({ cwd: root, select: "revise", editor: "make step 2 smaller" });
-		const result = await callTool(exit, { plan_path: planPath }, ctx);
+		const result = await callTool(present, { plan_path: planPath }, ctx);
 		expect(result.details.refinement).toBe("make step 2 smaller");
 		expect(events).toEqual(["file", "post", "select", "editor"]);
 	});
 
 	test("falls back to the plan text when the file cannot be sent", async () => {
-		const { enter, exit, write, runtime, root } = planToolWorld();
+		const { enter, present, write, runtime, root } = planToolWorld();
 		await enterPlanThroughTool(enter, runtime, root);
 		const planPath = await savePlanThroughTool(write, planCtx({ cwd: root }).ctx, planStepsFixture("1. Do it"));
 
 		const { ctx, posted, events, setFileResult } = remoteCtx({ cwd: root, select: "approve" });
 		setFileResult(false);
-		await callTool(exit, { plan_path: planPath }, ctx);
+		await callTool(present, { plan_path: planPath }, ctx);
 		expect(events).toEqual(["file", "post", "post", "select"]);
 		expect(posted[0]).toContain("# Test plan");
 		expect(posted[0]).toContain("1. Do it");
 	});
 
 	test("mounts the review screen as a full-screen overlay", async () => {
-		const { enter, exit, write, runtime, root } = planToolWorld();
+		const { enter, present, write, runtime, root } = planToolWorld();
 		await enterPlanThroughTool(enter, runtime, root);
 		const planPath = await savePlanThroughTool(write, planCtx({ cwd: root }).ctx, planStepsFixture("1. Do it"));
 
@@ -298,7 +303,7 @@ describe("plan exit through a review surface", () => {
 			seen.push(options);
 			return "approve";
 		};
-		await callTool(exit, { plan_path: planPath }, ctx);
+		await callTool(present, { plan_path: planPath }, ctx);
 
 		expect(seen).toEqual([
 			{

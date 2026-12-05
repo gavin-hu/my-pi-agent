@@ -126,10 +126,11 @@ export function move(
 	}
 	// A resume out of a park clears it; the lane is what the remaining facts derive.
 	if (card.waiting !== undefined) fields.waiting = undefined;
-	// The verdict the door handed in, stamped with the write's moment. A close with no merge keeps its commit.
+	// The verdict the door handed in, stamped with the write's moment. Only a merge the chain named
+	// is recorded as a commit: a close a reason stood in for states the marker instead of the review's
+	// sha, which is a commit that never landed and that no reader should print.
 	if (target === "done") {
-		const sha = landedSha(op.landed) ?? stepSha(card);
-		fields.landed = { sha, at: now };
+		fields.landed = { sha: landedSha(op.landed) ?? CLOSE_BY_INSTRUCTION, at: now };
 	}
 	if (target === "execute" || target === "plan") return enter(card, target, board, config.wip, fields);
 	return { changed: true, fields };
@@ -167,15 +168,10 @@ function park(card: Card, op: Extract<CardOp, { kind: "move" }>, actor: Actor, n
 	return { changed: true, fields: { waiting: parsed.waiting } };
 }
 
-/** The merge a close records: resolved, declared, or the commit it was accepted against. */
+/** The merge a close records: the one the chain named, or the one a card with no sign declared. */
 function landedSha(verdict: LandingVerdict | undefined): string | undefined {
 	if (verdict === undefined || "none" in verdict) return undefined;
 	return "landing" in verdict ? verdict.landing.sha : verdict.landed?.sha;
-}
-
-/** The commit a close by instruction was accepted against, so a landed card keeps deriving done. */
-function stepSha(card: Card): string {
-	return card.review?.verified?.sha ?? card.landing?.sha ?? CLOSE_BY_INSTRUCTION;
 }
 
 /**

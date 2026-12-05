@@ -82,7 +82,7 @@ export interface ReviewPageData {
 	 * count, comment length, and quote length, from `feedback.ts`.
 	 */
 	limits: { comments: number; comment: number; quote: number };
-	/** Whether the review may approve the plan (only the `plan` tool's `exit` flow). */
+	/** Whether the review may approve the plan (only the `plan` tool's `present` flow). */
 	canApprove: boolean;
 	/**
 	 * Who is looking: `owner` may approve, `reviewer` may only comment, and `viewer`
