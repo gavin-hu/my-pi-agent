@@ -46,7 +46,6 @@ export const NOT_YET_LAWS: readonly Pending[] = [
 	{ id: "lock", why: "spawns holders of the test lock in a temp directory" },
 	{ id: "module-sizes", why: "measures every module against the line bar and the fan-out bar" },
 	{ id: "naming", why: "walks the registered tool surface and both entry READMEs" },
-	{ id: "next-skill", why: "reads the skill's page and its evidence rules" },
 	{ id: "pending-seam", why: "drives the drain over a fake turn" },
 	{ id: "prompt-budget", why: "builds every context through the runtime and compares sizes" },
 	{ id: "property/paths", why: "drives seeded properties over the path module" },

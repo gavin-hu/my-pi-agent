@@ -15,6 +15,7 @@ import { docCounts } from "./rules/doc-counts.ts";
 import { docLinks } from "./rules/doc-links.ts";
 import { docTables } from "./rules/doc-tables.ts";
 import { libIndex } from "./rules/lib-index.ts";
+import { nextSkill } from "./rules/next-skill.ts";
 import { planStart } from "./rules/plan-start.ts";
 import { skillDocs } from "./rules/skill-docs.ts";
 import { tuiExpandKey } from "./rules/tui-expand-key.ts";
@@ -29,6 +30,7 @@ export const LAWS: readonly Law[] = [
 	docLinks,
 	docTables,
 	libIndex,
+	nextSkill,
 	planStart,
 	skillDocs,
 	tuiExpandKey,
