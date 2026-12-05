@@ -12,18 +12,17 @@
  */
 
 import { basename } from "node:path";
-import type { AgentToolResult, ExtensionAPI, ExtensionToolContext, Theme } from "@earendil-works/pi-coding-agent";
+import type { AgentToolResult, ExtensionAPI, ExtensionToolContext } from "@earendil-works/pi-coding-agent";
 import { sanitizeLine } from "../../../lib/kernel/core/text.ts";
 import { GOAL_TOOL } from "../../../lib/kernel/host/tool-names.ts";
 import { textResult } from "../../../lib/kernel/host/tool-result.ts";
-import { callLine, type ToolCallText, type WidthLine } from "../../../lib/surface/tui/tool.ts";
 import { mergeSummary, TICK_CALL } from "../format.ts";
 import { sameSections, sectionDigests } from "../doc/digest.ts";
 import { readPlanDocument } from "../doc/projections.ts";
 import { planTitle, type StoredPlan } from "../plans.ts";
-import { PLAN_TOOL, type PlanRuntime } from "../runtime.ts";
+import type { PlanRuntime } from "../runtime.ts";
 import { firstTextLine } from "./nested.ts";
-import { verdictText } from "./present.ts";
+import { setsGoal } from "./present.ts";
 import { planRefusal } from "./refusal.ts";
 import { seedTodos } from "./todo-seed.ts";
 
@@ -134,16 +133,6 @@ interface GoalOutcome {
 }
 
 /**
- * Whether an approval can set the session goal at all: the goal extension is loaded.
- *
- * Approving the plan *is* the decision — the person read the outcome and signed it — so there is no
- * second predicate. A missing `goal` tool leaves nothing to report and nothing to act on.
- */
-function setsGoal(pi: ExtensionAPI): boolean {
-	return pi.getAllTools().some((tool) => tool.name === GOAL_TOOL);
-}
-
-/**
  * Finalise the session goal from the approved plan, when the tool is loaded. Recording runs through
  * the goal tool — validation and the widget stay goal's, and no model turn is spent.
  */
@@ -161,19 +150,4 @@ function planObjective(plan: StoredPlan): string {
 	const heading = /^ {0,3}#\s+(.+)$/m.exec(plan.content)?.[1];
 	const title = heading === undefined ? "" : sanitizeLine(heading).trim();
 	return title || planTitle(basename(plan.path));
-}
-
-/** The signature's block: the verdict every approval draws. */
-export function approveText(
-	details: ApproveDetails,
-	expanded: boolean,
-	theme: Theme,
-): { lines: WidthLine[]; body?: string } {
-	return verdictText(details, expanded, theme);
-}
-
-export function callApprove(args: ApprovePlanArgs, theme: Theme, last: unknown): ToolCallText {
-	const path = args.plan_path?.trim() ?? "";
-	const name = path === "" ? "" : ` ${basename(path)}`;
-	return callLine(theme, last, PLAN_TOOL, `approve${name}`);
 }

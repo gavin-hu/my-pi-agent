@@ -21,7 +21,7 @@ import type { AgentMessage } from "@earendil-works/pi-agent-core";
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { fileURLToPath } from "node:url";
 import { answerOn } from "../../lib/kernel/host/bus-request.ts";
-import { CARD_LANDED_CHANNEL, type CardLandedEvent } from "../../lib/kernel/host/events.ts";
+import type { CardLandedEvent } from "../../lib/kernel/host/events.ts";
 import { isExtensionEnabled } from "../../lib/kernel/host/env.ts";
 import { assertDeferredPresent } from "../../lib/kernel/core/lazy.ts";
 import { sanitizeLine } from "../../lib/kernel/core/text.ts";
@@ -216,7 +216,11 @@ export default function planMode(pi: ExtensionAPI, deps: PlanDeps = {}): void {
 	// write, and bytefly's editor binds Shift+Tab to the toggle. The asker owns the
 	// user's answer, so a toggle answers with the state it left.
 	const unsubscribes: Array<() => void> = [];
-	const listenForRequests = (): void => {
+	const listenForRequests = async (): Promise<void> => {
+		// The channel literal loads with the session rather than at registration: it is one fact
+		// nothing reads before a start, and the bus contract would otherwise be a module the entry
+		// pays for on every launch.
+		const { CARD_LANDED_CHANNEL } = await import("../../lib/kernel/host/events.ts");
 		for (const unsubscribe of unsubscribes) unsubscribe();
 		unsubscribes.length = 0;
 		// The channel's own fact is the context it answers through; the rest of the guard — an object
@@ -263,7 +267,7 @@ export default function planMode(pi: ExtensionAPI, deps: PlanDeps = {}): void {
 		);
 	};
 
-	pi.on("session_start", (_event, ctx) => {
+	pi.on("session_start", async (_event, ctx) => {
 		// A module moved since this process loaded plan leaves a deferred specifier below
 		// naming a file the tree no longer has: fail here, once, naming it, rather than in
 		// the tool call that would have loaded it.
@@ -273,7 +277,7 @@ export default function planMode(pi: ExtensionAPI, deps: PlanDeps = {}): void {
 		// one gets a port nobody names.
 		sessionId = ctx.sessionManager.getSessionId();
 		sessionCtx = ctx;
-		listenForRequests();
+		await listenForRequests();
 		runtime.restore(ctx);
 		// The store's bound is applied once per session, in the background: a session that starts
 		// must not wait for a directory it may not need, and a sweep has nothing to say when it
