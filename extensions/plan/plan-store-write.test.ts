@@ -14,7 +14,7 @@ import { join } from "node:path";
 import { pageRevision } from "./doc/digest.ts";
 import { createPlanStore, MAX_PLAN_BYTES, PlanMovedError, PlanTooLargeError } from "./plans.ts";
 import { readFeedback, stripFeedback } from "./feedback.ts";
-import { saveOwnerAnnotations } from "./web-write.ts";
+import { saveOwnerAnnotations } from "./web/web-write.ts";
 import { repoKeyOf } from "../../lib/repo-key.ts";
 import { shortenPath } from "../../lib/core/text.ts";
 import { tempDir, useEnv } from "../../test/helpers/env.ts";
