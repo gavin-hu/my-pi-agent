@@ -9,6 +9,7 @@
 
 import { JobListComponent } from "../../extensions/job/view/jobs-screen.ts";
 import { MemoryPickerComponent } from "../../extensions/memory/view/memory-picker.ts";
+import { PlanIndexComponent } from "../../extensions/plan/plan-index.ts";
 import { PlanViewComponent } from "../../extensions/plan/render/tui.ts";
 import { reviewModel } from "../../extensions/plan/review/model.ts";
 import { askViaTui } from "../../extensions/question/view/question-screen.ts";
@@ -28,6 +29,8 @@ import {
 	MEMORY_CALLBACKS,
 	PLAN,
 	PLAN_BASELINE,
+	PLANS_DIR,
+	PLAN_SUMMARIES,
 	QUESTIONS,
 	REWIND_POINTS,
 	SCREEN_TUI,
@@ -109,6 +112,36 @@ export const SCREENS: Record<string, Screen> = {
 				theme,
 				onClose: noop,
 				requestRender: noop,
+				viewportRows: () => rows,
+			}).render(width);
+		},
+	},
+	plans: {
+		asset: "plans",
+		title: "π - my-pi-agent · /plans",
+		// The store board: the lane strip and the rule that names the lane, four rows, the focused
+		// row's detail line and the hint row — twelve lines, so the window is sized to the frame rather
+		// than leaving spare cells under its closing rule. Pinned, because a sized screen is the only
+		// one whose frame `captureScreen` records a fingerprint for — the drift a picture cannot report.
+		bounds: { left: 80, top: 80, right: 920, bottom: 360 },
+		size: { width: 100, rows: 12 },
+		render: (width, rows) => {
+			setThemeInstance(theme);
+			return new PlanIndexComponent({
+				summaries: PLAN_SUMMARIES,
+				dir: PLANS_DIR,
+				theme,
+				// A capture sends no key, so every verb here is the screen's shape rather than a
+				// behaviour: the keys the hint row names are the store's, and the frame shows them.
+				onSelect: noop,
+				onClose: noop,
+				reload: async () => PLAN_SUMMARIES,
+				requestRender: noop,
+				onDelete: async () => ({ removed: 1 }),
+				onSweep: async () => ({ report: "Swept this store: nothing to remove." }),
+				// The frozen clock every fixture is drawn through, so the ages in the picture are the
+				// ages the recorded fingerprint covers.
+				now: () => now,
 				viewportRows: () => rows,
 			}).render(width);
 		},

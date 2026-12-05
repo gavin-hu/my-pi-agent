@@ -56,6 +56,8 @@ four lanes, newest first. Two things keep a plan: a card in `cards/` that still 
 ended card protects nothing — and a review tab open in this session; another Pi's is not spared. Re-save
 under the same name: a contract write would point the card at a new file and drop its approval.
 
+<img src="../../assets/screens/plans.png" alt="The /plans board: a header rule naming the Unsigned lane with that lane's 16 kB at its right edge; a strip of four lane counts — Unsigned 4, Approved 2, Closed 1, Unrecorded 1; four plan rows with the focused one accented, each carrying its step progress and age; the focused file's stem and size; and the hint row of Esc, Enter, d, s, S, r, Tab and scroll keys" width="1680" height="496">
+
 **The plan file.** Its title, then eight sections in this order, then one HTML comment: the ledger, which no
 renderer draws and no person edits.
 
@@ -74,9 +76,8 @@ renderer draws and no person edits.
 ## File changes    one line per file: + added, ~ changed, − removed, then the path
 ```
 
-All eight are required: `write` refuses a plan missing one, by name, or one whose sections are out of that
-order. The two readings on `## Verification` are the before-and-after a reviewer compares, and they are
-signed with their section like every other word. Any other heading is yours.
+The two readings on `## Verification` are the before-and-after a reviewer compares, and they are signed with
+their section like every other word. Any other heading is yours.
 
 Approval signs every section: one digest each, computed from the parser's words. A checkbox state, a
 `[DONE:n]` marker and a paragraph's soft wrap are not words, so a tick or a re-wrap keeps the signature
@@ -87,12 +88,11 @@ announcement stamps the same close from that record. Where the plan declared its
 them with the merge's own list and records any difference as a deviation. A plan no card records is never
 closed, nor one closed by instruction.
 **Progress.** The file stops carrying it at approval: `approve` seeds each step into the todo list, and the
-list is the one record from then on. Mark a step done with the `todo` tool — the file is never rewritten for
-progress, so the approval it carries stays true, and the review and the close draw a tick from those rows.
+list is the one record from then on. A step is marked done with the `todo` tool — the file is never rewritten
+for progress, so its approval stays true, and the review and the close draw a tick from those rows.
 
 **Review screen keys.** `a` approve (`y`/`Enter` confirms), `r` refine inline, `Esc` keep planning, `x` exit
-without approving, `w` open the browser review, `n`/`p` jump sections. `Ctrl+C` interrupts without approving
-or rejecting anything: plan mode stays on.
+without approving, `w` the browser review, `n`/`p` jump sections; `Ctrl+C` interrupts and approves nothing.
 
 **Browser review.** `w` opens the plan as a page: comment in the margin, or on a promise row with the `+`
 beside it, then send feedback or share a link. Only the machine that opened the review approves, cancels,
