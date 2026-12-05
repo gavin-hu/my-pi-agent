@@ -7,13 +7,14 @@
  * and the page describe the same board.
  */
 
-import { getAgentDir } from "@earendil-works/pi-coding-agent";
 import { join } from "node:path";
-import { shortenPath } from "../../../lib/kernel/core/text.ts";
 import type { Card } from "../../../lib/shared/board/card.ts";
 import { buildRound } from "../../../extensions/board/domain/round.ts";
-import { CLAIM_NEXT, formatCard } from "../../../extensions/board/domain/row.ts";
-import { plansDirFor } from "../../../lib/shared/plans/paths.ts";
+import { formatRound } from "../../../extensions/board/domain/round-text.ts";
+import { missingSign } from "../../../extensions/board/domain/lead.ts";
+import { CLAIM_NEXT, formatBoard, formatCard } from "../../../extensions/board/domain/row.ts";
+import { slugify } from "../../../extensions/plan/plans.ts";
+import { repoStoreDir } from "../../../lib/shared/repo-key.ts";
 import type { BoardDetails } from "../../../extensions/board/domain/answer.ts";
 import type { ToolFixture } from "./types.ts";
 
@@ -22,26 +23,35 @@ const NOW = 1_760_000_000_000;
 /**
  * The store the fixture's plans live in: the default agent directory, and this repository's key.
  *
- * The `plan` tool's `write` action saves into `<agent-dir>/plans/<repo-key>`; the board's `contract` records only
- * a file there, so this is the one spelling both halves of the fixture use — a path outside it
- * is one the shipped tool refuses. It is derived from the shipped rule rather than written
- * out, so an agent directory that is not the default still names the store the gate proves.
+ * Both halves of that fact are fixture data: `/home/u` is a home no machine has, and the id is a key
+ * no checkout computes, so a picture of a plan names a store rather than anybody's. The *shape* under
+ * them is `repoStoreDir`'s — `<agent-dir>/repos/<id>/plans` — because that is the store, and a fixture
+ * that spelled the flat `<agent-dir>/plans/<key>` it replaced pictured a path nothing writes.
  */
+const FIXTURE_AGENT_DIR = "/home/u/.pi/agent";
 const FIXTURE_REPO_KEY = "8872d3adda0e";
 
-/** The plan store the fixture proves against, on this machine's agent directory. */
+/** The plan store the fixture proves against: this repository's store, under the fixture's home. */
 export function fixturePlanDir(): string {
-	return plansDirFor(getAgentDir(), { key: FIXTURE_REPO_KEY, fromGit: true });
+	return repoStoreDir(FIXTURE_AGENT_DIR, FIXTURE_REPO_KEY, "plans");
 }
 
 /**
- * One plan the fixture's cards are executed against, one file directly in `planDir`.
+ * One plan the fixture's cards are executed against, by its name in that store.
  *
- * Shortened only when the real home prefixes it: the record and the stat then name one store,
- * and a plan dir outside the home prints as itself instead of as a `~` that would not resolve back.
+ * A card records the plan's *name* and not a path through the store, which is what the shipped
+ * record holds: the store is resolved where the plan is read, so one card names one file.
  */
-export function fixturePlanPath(planDir: string, slug: string): string {
-	return shortenPath(join(planDir, `${slug}.md`));
+export function fixturePlanPath(planDir: string, name: string): string {
+	return join(planDir, name.endsWith(".md") ? name : `${name}.md`);
+}
+
+/** The stamp the fixture's plans carry: fixture data, so a name does not move with the clock. */
+const FIXTURE_PLAN_STAMP = "2025-10-09-1015";
+
+/** A plan's name as the store writes one: a stamp and the title's own slug. */
+export function fixturePlanName(title: string): string {
+	return `${FIXTURE_PLAN_STAMP}-${slugify(title)}`;
 }
 
 /** One card, built the way the store would hold it. */
@@ -73,7 +83,7 @@ const PLANNED = card({
 	lane: "execute",
 	owner: { id: "s-core", label: "jack" },
 	paths: ["src/billing", "src/api"],
-	planPath: fixturePlanPath(fixturePlanDir(), "billing-webhook"),
+	planPath: fixturePlanName("Billing webhook accepts orders"),
 	contract: { ...CONTRACT, approved: { by: "gavin", at: NOW - 200_000 } },
 	review: { by: "gavin", at: NOW - 90_000 },
 	notes: [{ by: "jack", at: NOW - 120_000, text: "routes wired; tests next" }],
@@ -98,7 +108,7 @@ const AWAITING = card({
 	lane: "plan",
 	owner: { id: "s-core", label: "jack" },
 	paths: ["src/billing/totals"],
-	planPath: fixturePlanPath(fixturePlanDir(), "totals-rounding"),
+	planPath: fixturePlanName("Round invoice totals at the boundary"),
 	contract: CONTRACT,
 	rev: 4,
 	by: "jack",
@@ -122,7 +132,7 @@ const DONE = card({
 	lane: "done",
 	owner: { id: "s-other", label: "billing-other" },
 	paths: ["src/reports"],
-	planPath: fixturePlanPath(fixturePlanDir(), "export-orders"),
+	planPath: fixturePlanName("Export orders as CSV"),
 	contract: { ...CONTRACT, approved: { by: "gavin", at: NOW - 4_000_000 } },
 	review: { by: "gavin", at: NOW - 3_700_000 },
 	notes: [{ by: "billing-other", at: NOW - 3_600_000, text: "shipped behind a flag" }],
@@ -152,6 +162,16 @@ const LISTED: BoardDetails = { action: "read", me: ME, cards: CARDS };
 
 /** The lead's rollup of the same board. */
 const ROUNDED: BoardDetails = { action: "read", me: ME, cards: CARDS, round: buildRound(CARDS, NOW) };
+
+/**
+ * The result text a read and a rollup carry, which is the shipped formatter's and not a count.
+ *
+ * No renderer draws `content` — the block draws `details` — so a hand-typed line here is a claim
+ * nothing reads, and the three that used to sit here disagreed with each other about one board.
+ * One body answers both, so the fixtures cannot word the board a second way.
+ */
+const LISTED_TEXT = formatBoard(CARDS, { hiddenDone: 0, archived: 0, skipped: [] });
+const ROUNDED_TEXT = formatRound(CARDS, buildRound(CARDS, NOW));
 
 /** One offer, as the card tool reports it. */
 const OFFERED: BoardDetails = {
@@ -196,7 +216,7 @@ export const BOARD_FIXTURES: ToolFixture[] = [
 		identity: "#1",
 		args: { action: "read" },
 		result: {
-			content: [{ type: "text", text: "5 cards" }],
+			content: [{ type: "text", text: LISTED_TEXT }],
 			details: LISTED,
 		},
 	},
@@ -208,7 +228,7 @@ export const BOARD_FIXTURES: ToolFixture[] = [
 		identity: "#2",
 		args: { action: "read", round: true },
 		result: {
-			content: [{ type: "text", text: "6 cards · 1 owner" }],
+			content: [{ type: "text", text: ROUNDED_TEXT }],
 			details: ROUNDED,
 		},
 	},
@@ -221,7 +241,7 @@ export const BOARD_FIXTURES: ToolFixture[] = [
 		args: { action: "read", round: true },
 		options: { expanded: true },
 		result: {
-			content: [{ type: "text", text: "5 cards · 1 owner" }],
+			content: [{ type: "text", text: ROUNDED_TEXT }],
 			details: ROUNDED,
 		},
 	},
@@ -283,7 +303,7 @@ export const BOARD_FIXTURES: ToolFixture[] = [
 		tool: "card",
 		group: "package",
 		label: "a contract written, waiting for a session that does not hold the card",
-		args: { action: "contract", id: "6", path: fixturePlanPath(fixturePlanDir(), "totals-rounding") },
+		args: { action: "contract", id: "6", path: fixturePlanName("Round invoice totals at the boundary") },
 		result: {
 			content: [{ type: "text", text: "#6 plan · Round invoice totals at the boundary" }],
 			details: { action: "contract", me: ME, card: AWAITING } as BoardDetails,
@@ -297,19 +317,15 @@ export const BOARD_FIXTURES: ToolFixture[] = [
 		args: { action: "advance", id: "6" },
 		result: {
 			// The payload and the details carry the same sentence, as the tool's own refusal does:
-			// the model is told the route, and the block draws the half a person needs.
-			content: [
-				{
-					type: "text",
-					text: "Error: #6 is in plan; its contract is not approved yet. The lead (team-lead) approves with `approve` or `/board sign 6` (ask team-lead with `session send`).",
-				},
-			],
+			// the model is told the route, and the block draws the half a person needs. It is the
+			// shipped refusal rather than a quote of one — the version quoted here named an `approve`
+			// action and a `team-lead` role, and neither has existed for two folds.
+			content: [{ type: "text", text: `Error: ${missingSign(AWAITING, "approve")}` }],
 			details: {
 				action: "advance",
 				me: ME,
 				card: AWAITING,
-				error:
-					"#6 is in plan; its contract is not approved yet. The lead (team-lead) approves with `approve` or `/board sign 6` (ask team-lead with `session send`).",
+				error: missingSign(AWAITING, "approve"),
 			} as BoardDetails,
 			isError: true,
 		},

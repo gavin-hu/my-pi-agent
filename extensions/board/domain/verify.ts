@@ -52,21 +52,21 @@ export const VERIFY_TIMEOUT_MS = 10 * 60_000;
  * repository's own bars held on that tree, whatever the card remembered to name.
  *
  * **The gates belong to a repository, so their files decide whether they run** (#481): the command is
- * this repository's shape — `bun`, and two suites under `test/` — while a sign happens in whatever
+ * this repository's shape — `bun`, and the law suite under `test/gates/` — while a sign happens in
  * tree the reviewer names. A repository without them keeps no size gates, and `bun test` answers a
  * filter that matches nothing with exit 1, which read as "red" refused every sign in every other
  * repository. So the files are looked for first, and their absence is a skip that the sign records
  * rather than a silence (#475: silence is the harder one to trace).
  */
-export const SIZE_GATES = "bun test test/module-sizes.test.ts test/suite-sizes.test.ts";
+export const SIZE_GATES = "bun test test/gates/";
 
 /**
- * The two files that make {@link SIZE_GATES} mean something: both here, the repository keeps them.
+ * The file that makes {@link SIZE_GATES} mean something: here, the repository keeps it.
  *
  * A path rather than a probe of `bun` or of a script name: the command names these two files, so
  * whether they exist is the same question as whether the command has anything to run.
  */
-export const SIZE_GATE_FILES = ["test/module-sizes.test.ts", "test/suite-sizes.test.ts"] as const;
+export const SIZE_GATE_FILES = ["test/gates/laws.test.ts"] as const;
 
 /**
  * Which of the size gates' files a tree lacks: none means the repository keeps them.

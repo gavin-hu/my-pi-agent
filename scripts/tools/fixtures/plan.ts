@@ -12,15 +12,16 @@ import type {
 	EnterPlanModeDetails,
 	WritePlanDetails,
 } from "../../../extensions/plan/types.ts";
+import { repoStoreDir } from "../../../lib/shared/repo-key.ts";
 import type { ToolFixture } from "./types.ts";
 
 /**
- * The plan store the fixture's plan lives in.
+ * The plan store the fixture's plan lives in: the fake home, and this fixture's repository id.
  *
- * The `write` action saves into `<agent-dir>/plans/<repo-key>` — outside the checkout, under the
- * default agent directory — so no repository-relative path can name a plan the tool writes.
+ * The `write` action saves into `<agent-dir>/repos/<id>/plans`, which is `repoStoreDir`'s shape; the
+ * flat `<agent-dir>/plans/<key>` it replaced is the one this line used to name, and nothing writes it.
  */
-const PLANS = "/home/u/.pi/agent/plans/8872d3adda0e";
+const PLANS = repoStoreDir("/home/u/.pi/agent", "8872d3adda0e", "plans");
 
 /** The plan's file name: stamped and slugged the way the store names one. */
 const PLAN_PATH = `${PLANS}/2026-10-29-1015-add-rate-limiting.md`;
