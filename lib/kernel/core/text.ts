@@ -103,7 +103,9 @@ export function pageSource(fn: (...args: never[]) => unknown): string {
 export function moduleSource(fn: (...args: never[]) => unknown): string {
 	const source = pageSource(fn);
 	if (!/^(?:async\s+)?function[\s*]/.test(source)) {
-		throw new Error("a served module exports a function declaration: an arrow, a class or a named binding has no `export ` to add");
+		throw new Error(
+			"a served module exports a function declaration: an arrow, a class or a named binding has no `export ` to add",
+		);
 	}
 	return `export ${source}`;
 }

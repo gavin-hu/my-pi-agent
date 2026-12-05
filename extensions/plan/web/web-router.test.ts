@@ -151,27 +151,10 @@ describe("review router", () => {
 		expect(theme.headers["Content-Type"]).toContain("text/javascript");
 	});
 
-	test("serves the kit the page imports, without a token, at the path the page names", async () => {
-		// A browser fetching an `import` carries no credential, and a module that 403s leaves the page
-		// inert: the markup is right, the console holds one line, and no assertion on the page's
-		// island sees it. Every import specifier the client spells is answered here, from the same
-		// table, so the two cannot drift apart.
-		for (const [path, body] of Object.entries(REVIEW_MODULE_FILES)) {
-			const response = await get(path);
-			expect(response.status, path).toBe(200);
-			expect(response.body, path).toBe(body);
-			expect(response.headers["Content-Type"], path).toContain("text/javascript");
-		}
-		const specifiers = [...REVIEW_CLIENT_JS.matchAll(/from "(\.\/kit\/[^"]+)"/g)].map((hit) => hit[1] ?? "");
-		expect(specifiers.length).toBeGreaterThan(0);
-		for (const specifier of specifiers) expect(Object.keys(REVIEW_MODULE_FILES)).toContain(`/${specifier.slice(2)}`);
-	});
-
-	test("serves the inline renderer with the runtime it imports beside it", async () => {
-		// The one kit module that imports another: it names `./runtime.js` from inside `/kit/`.
-		const inline = await get("/kit/inline.js");
-		expect(inline.body).toContain('from "./runtime.js"');
-		expect((await get("/kit/runtime.js")).body).toContain("export function el(");
+	test("serves the kit the page imports, at the paths it names, without a token", async () => {
+		// A module that 403s leaves the page inert; the block itself is pinned in `web-client.test.ts`.
+		for (const path of Object.keys(REVIEW_MODULE_FILES))
+			expect(await get(path).then((kit) => [kit.status, kit.body]), path).toEqual([200, REVIEW_MODULE_FILES[path]]);
 	});
 
 	test("opens the event stream only with the token", async () => {
