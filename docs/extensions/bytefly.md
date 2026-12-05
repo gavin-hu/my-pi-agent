@@ -12,9 +12,10 @@ in, the working line on the composer, and the `/bytefly` control center.
   skill with a checkbox and, at most, one verdict word.
 - **The footer tells you where you are**: location, modes, alerts on one line;
   context, spend, tokens, and model on the other.
-- **The `edit` block is the pack's**: its diff is drawn from the tool's own
-  `details.diff`, so every row keeps its mark and its number, a long row breaks under a
-  trailing `\` instead of losing them, and the call line carries the size of the change.
+- **The `edit` block is the pack's**: its diff is drawn from the tool's own `details.diff`,
+  so every row keeps its mark and number, a long row breaks under a trailing `\` instead of
+  losing them, and the call line carries the size of the change.
+- **A call names its file short**: relative to the session's directory, `~/…` under home.
 
 ## What you can do
 
