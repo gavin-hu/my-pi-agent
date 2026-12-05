@@ -11,6 +11,7 @@
  */
 
 import type { Law } from "./law.ts";
+import { planStart } from "./rules/plan-start.ts";
 
 /** Every law, sorted by id. */
-export const LAWS: readonly Law[] = [];
+export const LAWS: readonly Law[] = [planStart];

@@ -20,13 +20,15 @@ import { realTree } from "./tree.ts";
 /** The two manifest ids this registry declares: the laws' suite, and the ratchet's own cases. */
 const OWN: readonly string[] = ["gates/laws", "helpers/ratchet"];
 
-/** Every module under `rules/`, as a manifest-style id: the law file's path without its suffix. */
+/** Every law module under `rules/`, as the id it must carry: the file's own name without `.ts`. */
 function ruleFiles(): string[] {
 	const dir = join(repo, "test", "gates", "rules");
 	if (!existsSync(dir)) return [];
+	const prefix = "test/gates/rules/";
 	return filesIn(dir)
 		.map((file) => relative(file))
-		.filter((file) => file.endsWith(".ts") && !file.endsWith(".test.ts"))
+		.filter((file) => file.startsWith(prefix) && file.endsWith(".ts") && !file.endsWith(".test.ts"))
+		.map((file) => file.slice(prefix.length, -".ts".length))
 		.sort();
 }
 

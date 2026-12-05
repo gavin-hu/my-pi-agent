@@ -737,7 +737,6 @@ export const ROOT_SUITES: readonly string[] = [
 	"naming",
 	"next-skill",
 	"pending-seam",
-	"plan-start",
 	"prompt-budget",
 	"property/paths",
 	"property/text",

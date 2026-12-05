@@ -51,7 +51,6 @@ export const NOT_YET_LAWS: readonly Pending[] = [
 	{ id: "naming", why: "walks the registered tool surface and both entry READMEs" },
 	{ id: "next-skill", why: "reads the skill's page and its evidence rules" },
 	{ id: "pending-seam", why: "drives the drain over a fake turn" },
-	{ id: "plan-start", why: "reads the plan entry's start path" },
 	{ id: "prompt-budget", why: "builds every context through the runtime and compares sizes" },
 	{ id: "property/paths", why: "drives seeded properties over the path module" },
 	{ id: "property/text", why: "drives seeded properties over the text module" },
