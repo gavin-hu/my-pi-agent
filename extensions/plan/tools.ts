@@ -115,10 +115,7 @@ export const DESCRIPTION =
 	"Plan mode and the plan file it is built around, in one tool. `enter` asks the user to enter read-only plan mode; " +
 	"`write` saves the plan you designed; `present` shows it for review; `approve` writes the signature the person gave; " +
 	"`cancel` leaves plan mode without approving. Each action refuses outside its mode, and every field but `action` says which action reads it.\n\n" +
-	`${contractSentence()} A plan with more than ${MAX_STEPS} top-level steps is refused, so approval never drops steps it cannot track.\n\n` +
-	"`present` writes nothing and `approve` is the only writer of the signature: call them in that order, and never sign " +
-	"without one. Approving seeds the plan's steps into the todo list, and the todo list is the one record of progress: " +
-	"tick a step there, never in the plan file.";
+	`${contractSentence()} A plan with more than ${MAX_STEPS} top-level steps is refused, so approval never drops steps it cannot track.`;
 
 /** The verb a call names, or undefined for a transcript recorded before the fold. */
 function planActionOf(raw: unknown): PlanAction | undefined {
@@ -142,7 +139,7 @@ export function registerTools(
 				"so a rename reads as an edit.",
 			"After a plan is approved, its steps are in the todo list: mark each one completed there as you finish it, never in " +
 				"the plan file.",
-			"Call action cancel when the user asks to leave or abandon planning without approving a plan.",
+			"Call action cancel when the user asks to leave without approving a plan.",
 		],
 		parameters: PlanParams,
 		executionMode: "sequential",
