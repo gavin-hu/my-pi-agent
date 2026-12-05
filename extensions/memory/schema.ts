@@ -31,9 +31,10 @@ export const MemoryParams = Type.Object({
 	action: StringEnum(MEMORY_ACTIONS, {
 		description: "Add, update, forget or merge notes, or list them.",
 	}),
+	note: Type.Optional(Type.String({ maxLength: MAX_ENTRY_CHARS, description: "`add`: the note to write." })),
 	text: Type.Optional(
 		Type.String({
-			description: "The note to add, or the id, key or text of the note to change; 500 characters at most.",
+			description: "The id, key or text of the stored note to change; a selector, so it is not capped.",
 		}),
 	),
 	to: Type.Optional(Type.String({ maxLength: MAX_ENTRY_CHARS, description: "The replacement note." })),
@@ -41,7 +42,10 @@ export const MemoryParams = Type.Object({
 	second: Type.Optional(Type.String({ description: "The other note to merge, by id, key or text." })),
 	merged: Type.Optional(Type.String({ maxLength: MAX_ENTRY_CHARS, description: "The single note the two become." })),
 	key: Type.Optional(
-		Type.String({ description: "The belief this note is the current value of; one live value per key." }),
+		Type.String({
+			maxLength: MAX_KEY_CHARS,
+			description: "The belief this note is the current value of; one live value per key.",
+		}),
 	),
 	kind: Type.Optional(
 		StringEnum(MEMORY_KINDS, {

@@ -60,6 +60,7 @@ export function formatCallText(
 	args: {
 		action?: unknown;
 		text?: unknown;
+		note?: unknown;
 		to?: unknown;
 		first?: unknown;
 		second?: unknown;
@@ -84,7 +85,9 @@ export function formatCallText(
 		if (!second || !merged) return `${ARROW} merge (${scope}): ${first}`;
 		return `${ARROW} merge (${scope}): ${first} + ${second}${SEPARATORS.arrow}${merged}`;
 	}
-	const text = typeof args.text === "string" ? args.text.trim() : "";
+	// `add` writes a note; the other verbs name a stored note by its text, so the role picks the field.
+	const body = action === "add" ? args.note : args.text;
+	const text = typeof body === "string" ? body.trim() : "";
 	const key = typeof args.key === "string" ? args.key.trim() : "";
 	if (action === "add" && key !== "") return `${ARROW} add (${scope}) ${key}: ${text}`;
 	if (action === "update") {
