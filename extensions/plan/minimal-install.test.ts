@@ -117,7 +117,7 @@ describe("a minimal install", () => {
 		await enter(plan, runtime, root);
 		const saved = await callTool(
 			plan,
-			{ action: "write", title: "One file", content: MINIMAL },
+			{ action: "write", title: "Minimal", content: MINIMAL },
 			planCtx({ cwd: root }).ctx,
 		);
 		const path = (saved.details as { path: string }).path;

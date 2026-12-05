@@ -336,9 +336,20 @@ export async function enterPlanThroughTool(enter: BoundTool, runtime: PlanRuntim
 	expect(runtime.isEnabled()).toBe(true);
 }
 
+/**
+ * The title a body already names itself by, or the fixtures' own when it carries no heading.
+ *
+ * `write` composes the file's H1 from `title` and refuses one that disagrees with a body that opens
+ * with its own — and a fixture may rewrite that heading, which is what aiming a plan at an objective
+ * does. So the title passed here is the one the body actually carries.
+ */
+export function titleOf(content: string): string {
+	return /^#\s+(.+)$/m.exec(content)?.[1]?.trim() ?? "Test plan";
+}
+
 /** Save a plan file through the real tool and return its path. */
 export async function savePlanThroughTool(write: BoundTool, ctx: ExtensionContext, content: string): Promise<string> {
-	const result = await callTool(write, { title: "Test plan", content }, ctx);
+	const result = await callTool(write, { title: titleOf(content), content }, ctx);
 	expect(result.isError).toBeUndefined();
 	return (result.details as { path: string }).path;
 }

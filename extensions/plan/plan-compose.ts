@@ -206,12 +206,22 @@ export function stampApproval(content: string, at: string): StampResult {
  * A close answers the words it closed, so it replaces whatever the file carried rather than adding
  * to it: one landing speaks for one plan. The revision does not move, for the same reason an
  * approval does not — neither is an edit to what a person read.
+ *
+ * A deviation the landing itself found — the files it touched against the ones the plan declared —
+ * is appended on the way through: `deviations` is where this format already keeps "what happened
+ * that the plan did not say", and one landing's answer is one write.
  */
-export function stampClose(content: string, close: LedgerClose): StampResult {
+export function stampClose(
+	content: string,
+	close: LedgerClose,
+	deviation?: { section: string; did: string; because: string },
+): StampResult {
 	const parsed = readPlanFile(content);
 	if (!parsed.ok) return { ok: false, message: parsed.error.message };
+	const deviations =
+		deviation === undefined ? parsed.file.ledger.deviations : [...parsed.file.ledger.deviations, deviation];
 	return {
 		ok: true,
-		text: `${parsed.file.body}\n\n${renderLedger({ ...parsed.file.ledger, closed: close })}`,
+		text: `${parsed.file.body}\n\n${renderLedger({ ...parsed.file.ledger, deviations, closed: close })}`,
 	};
 }

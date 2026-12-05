@@ -56,9 +56,9 @@ function schemaTwo(extra = ""): string {
 	return `${body}\n\n${renderLedger({ schema: LEDGER_SCHEMA, revision: 1, sections: {}, deviations: [] })}`;
 }
 
-/** The review's drawn lines. */
-function screenOf(content: string): string {
-	return renderReview(planReview(content).component, 100).join("\n");
+/** The review's drawn lines, over a viewport tall enough to hold the whole body. */
+function screenOf(content: string, rows = 80): string {
+	return renderReview(planReview(content, { rows }).component, 100).join("\n");
 }
 
 describe("a schema-2 plan in the review", () => {
@@ -76,7 +76,7 @@ describe("a schema-2 plan in the review", () => {
 		// A hand edit, not a write: `## Risks` taken out of the file still opens, and the review
 		// says so above the document rather than refusing to draw it.
 		const edited = schemaTwo().replace(
-			"## Risks\n- A burst from one key is refused — the suite names the boundary\n\n",
+			"## Risks\n\n- A burst from one key is refused — the suite names the boundary\n\n",
 			"",
 		);
 		expect(screenOf(edited)).toContain("`## Risks` is required and missing");
