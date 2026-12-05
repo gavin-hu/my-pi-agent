@@ -639,6 +639,7 @@ export const LIB_SUITES: readonly string[] = [
 	"shared/todo/list",
 	"shared/todo/read",
 	"shared/todo/replay",
+	"surface/tui/dock",
 	"surface/tui/dock-screen",
 	"surface/tui/compose",
 	"surface/tui/verbs",

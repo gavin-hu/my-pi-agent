@@ -138,8 +138,8 @@ describe("withPolledScreen", () => {
 		h.close();
 		await running;
 		expect(seen?.theme).toBe(fakeTheme);
-		// The slot, not the terminal: what draws under it (nothing here) is registered, so the screen
-		// is handed the rows it may fill.
+		// The slot, not the terminal: the mount asks `dockSlot`, which keeps the host's own footer rows
+		// apart even when nothing is registered here.
 		expect(seen?.viewportRows()).toBe(dockSlot(24));
 		expect(seen?.tui).toBeDefined();
 		expect(h.renders()).toBe(1);
