@@ -27,7 +27,7 @@ import { claimDigest } from "../extensions/plan/doc/digest.ts";
 import { extractChecks, readPlanDocument } from "../extensions/plan/doc/projections.ts";
 import { type PlanLedger, readLedger } from "../extensions/plan/ledger.ts";
 import { emitCollect } from "./helpers/fakes.ts";
-import { boardCard } from "./helpers/fixtures/board.ts";
+import { boardCard, resultText } from "./helpers/fixtures/board.ts";
 import { useEnv } from "./helpers/env.ts";
 import { makePlanPi, planCtx, planExec } from "./helpers/fixtures/plan.ts";
 import { settle, waitFor } from "./helpers/process.ts";
@@ -185,11 +185,11 @@ describe("a card's landing closes the plan it records", () => {
 	});
 });
 
-/** A card in this suite's board round, at the file name its id spells. */
-function writeCard(storeDir: string, card: { id: string }): void {
-	const cards = join(dirname(storeDir), "board", "cards");
-	mkdirSync(cards, { recursive: true });
-	writeFileSync(join(cards, `${card.id.padStart(4, "0")}.json`), JSON.stringify(card, null, 2));
+/** A card in this suite's board, in the pile a card lives in until — or after — it is archived. */
+function writeCard(storeDir: string, card: { id: string }, pile = "cards"): void {
+	const dir = join(dirname(storeDir), "board", pile);
+	mkdirSync(dir, { recursive: true });
+	writeFileSync(join(dir, `${card.id.padStart(4, "0")}.json`), JSON.stringify(card, null, 2));
 }
 
 /** A done card that names `planPath`, carrying the merge the board recorded for it. */
@@ -204,6 +204,23 @@ function landed(id: string, planPath: string): { id: string } {
 }
 
 /**
+ * Save a plan through the real tool and sign it, which is the state a card's plan is in before it
+ * is executed: a close is owed only where a landing met an approval.
+ */
+async function signedPlan(tool: unknown, ctx: FakeCtxResult["ctx"]): Promise<string> {
+	const path = await savedPlan(tool, ctx);
+	const shown = await callTool(
+		tool,
+		{ action: "present", plan_path: path },
+		planCtx({ select: "approve", cwd: ROOT }).ctx,
+	);
+	if (shown.isError !== undefined) throw new Error(`the plan was not presented: ${resultText(shown)}`);
+	const signed = await callTool(tool, { action: "approve", plan_path: path }, ctx);
+	if (signed.isError !== undefined) throw new Error(`the plan was not signed: ${resultText(signed)}`);
+	return path;
+}
+
+/**
  * The other half of the seam: a landing no pane heard, repaired from the card's own record.
  *
  * The close is an event, so a pane older than the seam closes its card and leaves the plan approved
@@ -214,7 +231,7 @@ function landed(id: string, planPath: string): { id: string } {
 describe("a landing this build never heard is caught up from the card", () => {
 	test("the next start closes the plan the landed card names", async () => {
 		const first = await planSession();
-		const path = await savedPlan(first.tool, first.ctx);
+		const path = await signedPlan(first.tool, first.ctx);
 		writeCard(dirname(path), landed("1303", basename(path)));
 
 		// A session started over the same store, as a pane restarted after the merge would be.
@@ -237,7 +254,7 @@ describe("a landing this build never heard is caught up from the card", () => {
 
 	test("a second start writes nothing, because a close is one landing's answer", async () => {
 		const first = await planSession();
-		const path = await savedPlan(first.tool, first.ctx);
+		const path = await signedPlan(first.tool, first.ctx);
 		writeCard(dirname(path), landed("1303", basename(path)));
 		await planSession();
 		await waitFor(() => closed(path));
@@ -249,9 +266,37 @@ describe("a landing this build never heard is caught up from the card", () => {
 		expect(readFileSync(path, "utf-8")).toBe(settledText);
 	});
 
+	test("a card already archived is caught up too, which is what #1303's record needs", async () => {
+		const first = await planSession();
+		const path = await signedPlan(first.tool, first.ctx);
+		// Archiving is a hand's step, and it can come before any session has started over the merge:
+		// the pile a finished card is set aside in still names the plan and the merge.
+		writeCard(dirname(path), landed("1303", basename(path)), "archive");
+
+		await planSession();
+		await waitFor(() => closed(path));
+
+		expect(ledgerAt(path).closed?.merge).toBe(MERGE);
+	});
+
+	test("a plan nobody signed is left alone, because that is not the state a missing seam makes", async () => {
+		const { tool, ctx } = await planSession();
+		const path = await savedPlan(tool, ctx);
+		const before = readFileSync(path, "utf-8");
+		// Written and landed without an approval: a card closed by instruction, or a plan written by a
+		// build before approval existed. Closing it would change what `/plans` says about it.
+		writeCard(dirname(path), landed("1303", basename(path)));
+
+		await planSession();
+		await settle();
+
+		expect(readFileSync(path, "utf-8")).toBe(before);
+		expect(ledgerAt(path).closed).toBeUndefined();
+	});
+
 	test("a card still in the round closes nothing", async () => {
 		const first = await planSession();
-		const path = await savedPlan(first.tool, first.ctx);
+		const path = await signedPlan(first.tool, first.ctx);
 		const before = readFileSync(path, "utf-8");
 		// A merge is the only close a catch-up writes: a card nobody landed names the same plan and
 		// owes it nothing.
