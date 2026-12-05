@@ -25,8 +25,7 @@ import { placeScreen, type Screen } from "./screen.ts";
 import type { TabPlace } from "./strip.ts";
 import { messageOf } from "../../kernel/core/errors.ts";
 import { plainDoor } from "../../kernel/core/text.ts";
-import { ComposeState } from "./compose.ts";
-import { ConfirmState } from "./confirm.ts";
+import { Field } from "./field.ts";
 import {
 	anchorHeld,
 	type CursorScope,
@@ -85,8 +84,7 @@ export abstract class DockListScreen<T> implements Component {
 	/** The open detail pane. */
 	protected readonly pane = new LinePane();
 	private mode: "list" | "detail" = "list";
-	private readonly confirmState = new ConfirmState();
-	private readonly composeState = new ComposeState();
+	private readonly field = new Field(() => this.options.requestRender());
 	private feedback: string | undefined;
 	private detailFacts: (() => readonly string[]) | undefined;
 	/** Prose body for the open pane, wrapped to the width it is rendered at. */
@@ -177,8 +175,7 @@ export abstract class DockListScreen<T> implements Component {
 
 	/** Ask for a y/N confirmation before `accept` runs. */
 	protected confirm(prompt: string, accept: () => void): void {
-		this.confirmState.ask(prompt, accept);
-		this.options.requestRender();
+		this.field.ask(prompt, accept);
 	}
 
 	/**
@@ -189,8 +186,7 @@ export abstract class DockListScreen<T> implements Component {
 	 * claimed while it is open — so what a person types can never reach the list underneath.
 	 */
 	protected compose(prompt: string, submit: (text: string) => void): void {
-		this.composeState.ask({ prompt, submit });
-		this.options.requestRender();
+		this.field.askLine(prompt, submit);
 	}
 
 	/**
@@ -332,15 +328,15 @@ export abstract class DockListScreen<T> implements Component {
 	}
 
 	handleInput(data: string): void {
-		if (this.composeState.pending) {
-			this.composeState.resolve(data);
+		// One question at a time, and it owns the keyboard: the field says whether it took the key.
+		const asked = this.field.handle(data);
+		if (asked === "accepted") {
+			// The answer may have removed the row the cursor was on, so the screen clamps it.
+			anchorHeld(this.scope(), this.cursor);
 			this.options.requestRender();
 			return;
 		}
-		if (this.confirmState.pending) {
-			this.handleConfirmKey(data);
-			return;
-		}
+		if (asked === "consumed") return;
 		if (this.mode === "list") this.handleListKey(data);
 		else this.handleDetailKey(data);
 	}
@@ -349,7 +345,7 @@ export abstract class DockListScreen<T> implements Component {
 	handleMouse(event: TuiMouseEvent): TuiMouseEventResult | undefined {
 		const delta = wheelDelta(event);
 		if (delta === undefined) return undefined;
-		if (this.confirmState.pending || this.composeState.pending) return { handled: true };
+		if (this.field.pending) return { handled: true };
 		if (this.mode === "list") {
 			this.select(heldOrdinal(this.scope(), this.cursor) + delta);
 		} else {
@@ -443,13 +439,6 @@ export abstract class DockListScreen<T> implements Component {
 		this.handleVerb(data, this.focusedRow);
 	}
 
-	private handleConfirmKey(data: string): void {
-		const outcome = this.confirmState.resolve(data);
-		if (!outcome) return;
-		if (outcome === "accept") anchorHeld(this.scope(), this.cursor);
-		this.options.requestRender();
-	}
-
 	private handleDetailKey(data: string): void {
 		if (matchesKey(data, Key.escape) || matchesKey(data, Key.backspace) || data === "q") {
 			this.closeDetail();
@@ -459,17 +448,25 @@ export abstract class DockListScreen<T> implements Component {
 		const row = this.detailRow;
 		// The verb owns its repaint: it may change state the host already watches.
 		if (row !== undefined && this.handleDetailVerb?.(data, row) === true) return;
+		// `Tab` rings the places from the pane as well as from the list: the row being read is filed
+		// against the place being left, and the place that lands has no reason to hold it — so the pane
+		// closes and the reader gets that place's list, which is the only honest thing to show.
+		const lane = matchesKey(data, Key.tab) ? 1 : isShiftTab(data) ? -1 : 0;
+		if (lane !== 0 && this.onTab?.(lane) === true) {
+			this.closeDetail();
+			this.options.requestRender();
+			return;
+		}
 		// The row's own door is the same one the list presses, so an ask can be answered from its pane
 		// as well as from the row it sits on.
 		if (row !== undefined && (matchesKey(data, Key.enter) || data === "l") && this.onEnter(row)) return;
 		if (this.pane.handleKey(data)) this.options.requestRender();
 	}
 
-	/** The footer: an open field, a pending confirmation, one line of feedback, or the hints. */
+	/** The footer: an open question, one line of feedback, or the hints. */
 	private footer(width: number, hints: ScreenHint[]): string {
-		if (this.composeState.pending) return clip(`  ${this.composeState.render(Math.max(1, width - 2))}`, width);
-		const pending = this.confirmState.pending;
-		if (pending) return clip(`  ${paint(this.theme, "warn", pending.prompt)}`, width);
+		const asked = this.field.line(this.theme, width);
+		if (asked !== undefined) return asked;
 		if (this.feedback) return clip(`  ${paint(this.theme, "meta", this.feedback)}`, width);
 		return screenHint(this.theme, width, hints);
 	}
