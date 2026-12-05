@@ -15,37 +15,39 @@
  *
  * A count is what its place lists, not what a filter left — narrowing one list must not
  * make another place read smaller than the rows it would draw — and the print listing
- * takes its word from here ({@link tabLabel}), so the text modes and the screen cannot
- * spell a place two ways.
+ * takes its word from the table ({@link panelTitle}), so the text modes and the screen
+ * cannot spell a place two ways.
  *
  * Value-only: each function takes the source it reads, so the screen owns the place and
- * nothing here remembers one.
+ * nothing here remembers one. The vocabulary that reads the table is
+ * `lib/surface/tui/strip.ts`'s.
  */
 
-import type { TabPlace } from "../../../lib/surface/tui/strip.ts";
 import type { EmptyState } from "../../../lib/surface/tui/rows.ts";
+import { type PlaceTable, placeEmpty, placeLabel, type TabPlace, tabPlaces } from "../../../lib/surface/tui/strip.ts";
 import type { ViewSource } from "./tui/section-view.ts";
 import type { PanelSection } from "./types.ts";
 
-/** The places, in the order a reader asks for them. */
-export const PANEL_TABS = ["extensions", "skills", "settings"] as const satisfies readonly PanelSection[];
+/** The places, in the order a reader asks for them, with the word the tab, the rule and the empty line share. */
+export const PANEL_PLACES: PlaceTable<PanelSection> = {
+	keys: ["extensions", "skills", "settings"],
+	label: {
+		extensions: "Extensions",
+		skills: "Skills",
+		settings: "Settings",
+	},
+	empty: {
+		extensions: "No extensions found.",
+		skills: "No skills found.",
+		settings: "No settings found.",
+	},
+};
+
+/** The places, in the order a reader asks for them: the table's ring, which `Tab` turns. */
+export const PANEL_TABS = PANEL_PLACES.keys;
 
 /** The screen's own name, which the title rule prefixes to the place. */
 const PANEL_TITLE = "Bytefly";
-
-/** The word the tab, the title rule, and the print listing share. */
-const TAB_LABEL: Readonly<Record<PanelSection, string>> = {
-	extensions: "Extensions",
-	skills: "Skills",
-	settings: "Settings",
-};
-
-/** What a place says when it holds no row. The strip already counted it as zero. */
-const TAB_EMPTY: Readonly<Record<PanelSection, string>> = {
-	extensions: "No extensions found.",
-	skills: "No skills found.",
-	settings: "No settings found.",
-};
 
 /**
  * The door a place's rows come from, said once under its empty line.
@@ -64,7 +66,7 @@ const FILTERED: EmptyState = { label: "Nothing matches the filter.", hint: "Esc 
 
 /** The tab's own word, for the strip, the title rule, and the print listing. */
 export function tabLabel(tab: PanelSection): string {
-	return TAB_LABEL[tab];
+	return placeLabel(PANEL_PLACES, tab);
 }
 
 /** The title rule: the screen's name, then the place on screen, so the accent is not the only mark. */
@@ -90,7 +92,8 @@ export function tabCounts(source: ViewSource): Record<PanelSection, number> {
 export function tabEmpty(tab: PanelSection, filtering: boolean): EmptyState {
 	if (filtering) return FILTERED;
 	const door = TAB_DOOR[tab];
-	return door === undefined ? { label: TAB_EMPTY[tab] } : { label: TAB_EMPTY[tab], hint: door };
+	const label = placeEmpty(PANEL_PLACES, tab);
+	return door === undefined ? { label } : { label, hint: door };
 }
 
 /**
@@ -100,6 +103,6 @@ export function tabEmpty(tab: PanelSection, filtering: boolean): EmptyState {
  * so narrowing one list cannot make another place read smaller than the rows it would draw. The ink
  * and the fit are the kit's, one place per cell.
  */
-export function tabPlaces(counts: Record<PanelSection, number>): TabPlace<PanelSection>[] {
-	return PANEL_TABS.map((tab) => ({ key: tab, label: tabLabel(tab), count: counts[tab] }));
+export function panelPlaces(counts: Record<PanelSection, number>): TabPlace<PanelSection>[] {
+	return tabPlaces(PANEL_PLACES, (tab) => counts[tab]);
 }

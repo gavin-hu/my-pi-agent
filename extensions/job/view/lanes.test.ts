@@ -8,7 +8,8 @@
 
 import { describe, expect, test } from "bun:test";
 import { jobRecord } from "../../../test/helpers/fixtures/job.ts";
-import { firstLane, JOB_LANES, laneEmpty, laneLabel, jobLane, laneRows, nextLane, tabPlaces } from "./lanes.ts";
+import { JOB_LANES, JOB_PLACES, firstLane, jobLane, laneRows } from "./lanes.ts";
+import { placeEmpty, placeLabel, stepPlace, tabPlaces } from "../../../lib/surface/tui/strip.ts";
 
 describe("the board's lanes", () => {
 	test("every record lands in exactly one lane, and the counts sum to the store", () => {
@@ -40,29 +41,29 @@ describe("the board's lanes", () => {
 		expect(firstLane([jobRecord()], "me")).toBe("others");
 		// An empty store still opens somewhere: the lane whose empty line says how to start one.
 		expect(firstLane([], "me")).toBe("needs");
-		expect(JOB_LANES.map((_, at) => nextLane("needs", at))).toEqual([...JOB_LANES]);
-		expect(nextLane("others", 1)).toBe("needs");
-		expect(nextLane("needs", -1)).toBe("others");
+		expect(JOB_LANES.map((_, at) => stepPlace(JOB_PLACES, "needs", at))).toEqual([...JOB_LANES]);
+		expect(stepPlace(JOB_PLACES, "others", 1)).toBe("needs");
+		expect(stepPlace(JOB_PLACES, "needs", -1)).toBe("others");
 	});
 
 	test("the strip gives one place per lane, at every count including zero", () => {
 		// A lane is a place whether or not it holds a row: the strip is the map of what `Tab` reaches,
 		// and a store with nothing in it has the same four lanes as a full one.
 		const jobs = [jobRecord({ sessionId: "me", status: "failed", seen: false }), jobRecord({ id: "j2" })];
-		expect(tabPlaces(jobs, "me")).toEqual([
+		expect(tabPlaces(JOB_PLACES, (lane) => laneRows(jobs, lane, "me").length)).toEqual([
 			{ key: "needs", label: "Needs you", count: 1 },
 			{ key: "running", label: "Running", count: 0 },
 			{ key: "settled", label: "Settled", count: 0 },
 			{ key: "others", label: "Others", count: 1 },
 		]);
 		// An empty store is four zeroes, not four missing cells.
-		expect(tabPlaces([], "me").map((place) => place.count)).toEqual([0, 0, 0, 0]);
+		expect(tabPlaces(JOB_PLACES, (lane) => laneRows([], lane, "me").length).map((place) => place.count)).toEqual([0, 0, 0, 0]);
 	});
 
 	test("a lane names itself, and says what an empty one means", () => {
 		for (const lane of JOB_LANES) {
-			expect(laneLabel(lane).length).toBeGreaterThan(0);
-			expect(laneEmpty(lane).length).toBeGreaterThan(0);
+			expect(placeLabel(JOB_PLACES, lane).length).toBeGreaterThan(0);
+			expect(placeEmpty(JOB_PLACES, lane).length).toBeGreaterThan(0);
 		}
 	});
 });

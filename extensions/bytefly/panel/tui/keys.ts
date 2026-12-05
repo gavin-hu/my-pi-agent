@@ -14,6 +14,7 @@ import { Key, matchesKey } from "@earendil-works/pi-tui";
 import type { Theme } from "@earendil-works/pi-coding-agent";
 import { isCloseKey } from "../../../../lib/surface/tui/cursor.ts";
 import { screenHint, type ScreenHint } from "../../../../lib/surface/tui/frame.ts";
+import { TAB_HINT } from "../../../../lib/surface/tui/strip.ts";
 import type { WriteScope } from "../../picker/types.ts";
 import type { PanelSection } from "../types.ts";
 import { noticeLine } from "./frame.ts";
@@ -98,20 +99,20 @@ function hint(text: string, primary = false): ScreenHint {
 export function hintsFor(section: PanelSection, state: HintState): ScreenHint[] {
 	// While a filter applies, the row leads with the way out of it, so a narrowed
 	// list is never a list that cannot be widened.
-	if (state.filtering) return [hint("Esc clear"), hint("/ edit"), hint("Tab section")];
+	if (state.filtering) return [hint("Esc clear"), hint("/ edit"), hint(TAB_HINT)];
 	const lead = state.commandFilter === undefined ? [] : [hint(`${state.commandFilter} only`)];
 	if (section === "settings") {
 		return [
 			...lead,
 			hint("Esc close"),
 			hint("Space change", true),
-			hint("Tab section"),
+			hint(TAB_HINT),
 			hint("u reset"),
 			hint("/ filter"),
 		];
 	}
 	const reset = state.scope === "project" ? [hint("u reset")] : [];
-	return [...lead, hint("Esc close"), hint("Space toggle", true), hint("Tab section"), hint("/ filter"), ...reset];
+	return [...lead, hint("Esc close"), hint("Space toggle", true), hint(TAB_HINT), hint("/ filter"), ...reset];
 }
 
 /**

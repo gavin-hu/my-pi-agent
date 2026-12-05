@@ -16,16 +16,16 @@
 import { describe, expect, test } from "bun:test";
 import { busBoard, busMessage, busStatus } from "../../../test/helpers/fixtures/session-bus.ts";
 import type { BoardSnapshot, BusMessage, SessionStatus } from "../types.ts";
+import { placeLabel, stepPlace } from "../../../lib/surface/tui/strip.ts";
 import {
 	attentionSegments,
+	BOARD_PLACES,
 	BOARD_SCOPES,
 	firstScope,
-	nextScope,
 	scopeCount,
 	scopeEmpty,
-	scopeLabel,
+	scopePlaces,
 	scopeRows,
-	tabPlaces,
 } from "./tabs.ts";
 
 /** A board read: a bus status plus what this session's inbox holds. */
@@ -77,14 +77,14 @@ describe("the board's scopes", () => {
 
 	test("walks the scopes as a ring, both ways", () => {
 		expect(BOARD_SCOPES).toEqual(["mail", "here", "unheld"]);
-		expect(nextScope("mail", 1)).toBe("here");
-		expect(nextScope("unheld", 1)).toBe("mail");
-		expect(nextScope("mail", -1)).toBe("unheld");
-		expect(nextScope("here", -1)).toBe("mail");
+		expect(stepPlace(BOARD_PLACES, "mail", 1)).toBe("here");
+		expect(stepPlace(BOARD_PLACES, "unheld", 1)).toBe("mail");
+		expect(stepPlace(BOARD_PLACES, "mail", -1)).toBe("unheld");
+		expect(stepPlace(BOARD_PLACES, "here", -1)).toBe("mail");
 	});
 
 	test("names each scope and says what an empty one means", () => {
-		expect(BOARD_SCOPES.map(scopeLabel)).toEqual(["Mail", "Here", "Unheld"]);
+		expect(BOARD_SCOPES.map((scope) => placeLabel(BOARD_PLACES, scope))).toEqual(["Mail", "Here", "Unheld"]);
 		// A count of zero is on the strip, so each empty line says what would fill it instead.
 		expect(scopeEmpty("mail")).toContain("session send");
 		expect(scopeEmpty("here")).toContain("/team join");
@@ -98,7 +98,7 @@ describe("the board's scopes", () => {
 			{ ...busBoard(), onBus: false, degraded: ["no host identity"], watching: { armed: true, wake: true } },
 			[busMessage(), busMessage({ id: "m-2" })],
 		);
-		expect(tabPlaces(board)).toEqual([
+		expect(scopePlaces(board)).toEqual([
 			{ key: "mail", label: "Mail", count: 2 },
 			{ key: "here", label: "Here", count: 3 },
 			{ key: "unheld", label: "Unheld", count: 0 },
@@ -106,10 +106,10 @@ describe("the board's scopes", () => {
 	});
 
 	test("counts a scope a reader is not on, so the strip answers for the row it is not showing", () => {
-		const places = tabPlaces(snapshot(withUnheld(busBoard())));
+		const places = scopePlaces(snapshot(withUnheld(busBoard())));
 		expect(places.map((place) => place.count)).toEqual([0, 3, 1]);
 		// A board that never arrived is three places at zero, not a missing strip: the scopes exist.
-		expect(tabPlaces(undefined).map((place) => place.count)).toEqual([0, 0, 0]);
+		expect(scopePlaces(undefined).map((place) => place.count)).toEqual([0, 0, 0]);
 	});
 
 	test("says on the rule what the strip may not say, and nothing on a healthy bus", () => {

@@ -48,7 +48,16 @@ import {
 	type ScreenHint,
 	type ViewportRowsSource,
 } from "../../lib/surface/tui/frame.ts";
-import { nextTab, type TabPlace, tabRow } from "../../lib/surface/tui/strip.ts";
+import {
+	placeEmpty,
+	placeLabel,
+	type PlaceTable,
+	stepPlace,
+	TAB_HINT,
+	type TabPlace,
+	tabPlaces,
+	tabRow,
+} from "../../lib/surface/tui/strip.ts";
 import { clip } from "../../lib/surface/tui/fit.ts";
 import { ConfirmState } from "../../lib/surface/tui/confirm.ts";
 import { emptyState, listRow } from "../../lib/surface/tui/rows.ts";
@@ -127,7 +136,7 @@ export function formatPlanIndex(summaries: readonly PlanSummary[], dir: string, 
 	const lines: string[] = [];
 	for (const state of LANES) {
 		const rows = laneRows(summaries, state);
-		lines.push(`  ${laneLabel(state)} (${rows.length})`);
+		lines.push(`  ${placeLabel(PLAN_PLACES, state)} (${rows.length})`);
 		for (const summary of rows) {
 			lines.push(
 				`    ${sanitizeLine(basename(summary.path))} — ${sanitizeLine(summary.title)} — ${stepsText(summary)} — ${localTime(summary.modified)}`,
@@ -144,36 +153,27 @@ export type PlanDeleteOutcome = { removed: number } | { refused: string };
  * The four states a plan file can be in, in the order a reader asks for them: a signature nobody has
  * given, work in flight, history, and the files the store cannot act on at all.
  *
- * One list, walked by the strip, the notice and the empty lines, so a fifth state is one row here
- * rather than four edits and a forgotten one.
+ * One table, walked by the strip, the notice and the empty lines, so a fifth state is one row here
+ * rather than four edits and a forgotten one. The vocabulary that reads it is `strip.ts`'s.
  */
-export const LANES = ["unsigned", "approved", "closed", "unrecorded"] as const satisfies readonly PlanState[];
-
-/** The lane's name, in the strip, the title rule and its empty line. */
-const LANE_LABEL: Readonly<Record<PlanState, string>> = {
-	unsigned: "Unsigned",
-	approved: "Approved",
-	closed: "Closed",
-	unrecorded: "Unrecorded",
+export const PLAN_PLACES: PlaceTable<PlanState> = {
+	keys: ["unsigned", "approved", "closed", "unrecorded"],
+	label: {
+		unsigned: "Unsigned",
+		approved: "Approved",
+		closed: "Closed",
+		unrecorded: "Unrecorded",
+	},
+	empty: {
+		unsigned: "Nothing waits for a signature: every plan here is approved or closed.",
+		approved: "Nothing is in flight: no plan here carries an approval.",
+		closed: "No plan here is closed: nothing in this store has been read back and ended.",
+		unrecorded: "Every file here is one the store can read a record from.",
+	},
 };
 
-/** What a lane says when it holds no row: one line, because the strip already counted it as zero. */
-const LANE_EMPTY: Readonly<Record<PlanState, string>> = {
-	unsigned: "Nothing waits for a signature: every plan here is approved or closed.",
-	approved: "Nothing is in flight: no plan here carries an approval.",
-	closed: "No plan here is closed: nothing in this store has been read back and ended.",
-	unrecorded: "Every file here is one the store can read a record from.",
-};
-
-/** The lane's name, for the title rule and the empty state. */
-export function laneLabel(state: PlanState): string {
-	return LANE_LABEL[state];
-}
-
-/** The line a lane shows in place of its body. */
-export function laneEmpty(state: PlanState): string {
-	return LANE_EMPTY[state];
-}
+/** The lanes, in the order a reader asks for them: the table's ring, which `Tab` turns. */
+export const LANES = PLAN_PLACES.keys;
 
 /** The plans in one lane, in the walk's order: the screen partitions, it never re-sorts. */
 export function laneRows(summaries: readonly PlanSummary[], state: PlanState): PlanSummary[] {
@@ -185,12 +185,7 @@ export function laneRows(summaries: readonly PlanSummary[], state: PlanState): P
  * how to start a plan, and the one a person can act on when there is one.
  */
 export function firstLane(summaries: readonly PlanSummary[]): PlanState {
-	return LANES.find((state) => summaries.some((summary) => summary.state === state)) ?? "unsigned";
-}
-
-/** The lane `delta` tabs away from `state`, the ring wrapping at both ends. */
-export function nextLane(state: PlanState, delta: number): PlanState {
-	return nextTab(LANES, state, delta);
+	return LANES.find((state) => laneRows(summaries, state).length > 0) ?? "unsigned";
 }
 
 /**
@@ -200,12 +195,8 @@ export function nextLane(state: PlanState, delta: number): PlanState {
  * `warn` count it used to carry: a tab wears one ink, and the lane a file must be fixed from says so
  * in its name — the store's footprint rides the rule beside the lane's name instead.
  */
-export function tabPlaces(summaries: readonly PlanSummary[]): TabPlace<PlanState>[] {
-	return LANES.map((state) => ({
-		key: state,
-		label: LANE_LABEL[state],
-		count: summaries.filter((summary) => summary.state === state).length,
-	}));
+export function lanePlaces(summaries: readonly PlanSummary[]): TabPlace<PlanState>[] {
+	return tabPlaces(PLAN_PLACES, (state) => laneRows(summaries, state).length);
 }
 
 export interface PlanIndexOptions {
@@ -386,7 +377,7 @@ export class PlanIndexComponent implements Component {
 	private switchLane(delta: number): void {
 		const focused = this.rows()[this.cursor.selected];
 		if (focused) this.focusByLane.set(this.activeLane, focused.relativePath);
-		this.activeLane = nextLane(this.activeLane, delta);
+		this.activeLane = stepPlace(PLAN_PLACES, this.activeLane, delta);
 		const rows = this.rows();
 		const remembered = this.focusByLane.get(this.activeLane);
 		const at = remembered === undefined ? -1 : rows.findIndex((row) => row.relativePath === remembered);
@@ -432,7 +423,7 @@ export class PlanIndexComponent implements Component {
 	 * last one was a size. It is not a place: it goes on the rule with the lane's name.
 	 */
 	private summaryLine(width: number): string | undefined {
-		return tabRow(this.options.theme, width, tabPlaces(this.summaries), this.activeLane);
+		return tabRow(this.options.theme, width, lanePlaces(this.summaries), this.activeLane);
 	}
 
 	/**
@@ -487,7 +478,7 @@ export class PlanIndexComponent implements Component {
 
 		const body: string[] = [];
 		if (rows.length === 0) {
-			const label = this.summaries.length === 0 ? "No plans yet. /plan <task> starts one." : laneEmpty(this.activeLane);
+			const label = this.summaries.length === 0 ? "No plans yet. /plan <task> starts one." : placeEmpty(PLAN_PLACES, this.activeLane);
 			body.push(...emptyState(theme, w, { label }));
 		} else {
 			const { start, end } = this.cursor.window(rows.length);
@@ -511,7 +502,7 @@ export class PlanIndexComponent implements Component {
 							{ text: "s sweep", color: "warn" },
 							{ text: "S all stores", color: "warn" },
 							"r reload",
-							"Tab section",
+							TAB_HINT,
 							`${GLYPHS.update}/${GLYPHS.hintDown}`,
 							"g/G",
 						]);
@@ -521,7 +512,7 @@ export class PlanIndexComponent implements Component {
 			width: w,
 			// The rule names the screen and the lane, so where you are is never carried by the accent
 			// alone, and the lane's own footprint sits at its right edge where a narrow row loses it whole.
-			title: `Plans${SEPARATORS.item}${laneLabel(this.activeLane)}`,
+			title: `Plans${SEPARATORS.item}${placeLabel(PLAN_PLACES, this.activeLane)}`,
 			attention: this.attention(rows),
 			summary: this.summaryLine(w),
 			body,
