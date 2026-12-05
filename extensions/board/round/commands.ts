@@ -15,6 +15,7 @@
 import type { ExtensionAPI, ExtensionCommandContext } from "@earendil-works/pi-coding-agent";
 import type { BoardDeferred } from "../index.ts";
 import { labelKey } from "../../../lib/shared/session/who.ts";
+import { plainDoor } from "../../../lib/kernel/core/text.ts";
 import { lazy } from "../../../lib/kernel/core/lazy.ts";
 import {
 	createDeliver,
@@ -159,7 +160,7 @@ export function registerCommands(
 				const pool = await namePool(session, ctx.cwd, me.name);
 				const answer = takeName({ ...pool, id: me.id, ...(label === "" ? {} : { wanted: label }), take });
 				if (answer.kind === "refused") {
-					ctx.ui.notify(formatNotJoined(answer.error), "warning");
+					ctx.ui.notify(plainDoor(formatNotJoined(answer.error)), "warning");
 					return;
 				}
 				// One write: the record carries the name, so a join is a details patch rather than a second
@@ -176,7 +177,7 @@ export function registerCommands(
 					joined.ok ? stateOfRecord(joined.record, teammateOf(joined.record.details)?.name) : { error: joined.error },
 				);
 				if (!joined.ok) {
-					ctx.ui.notify(joinedLine(joined, wordOf(me)), "warning");
+					ctx.ui.notify(plainDoor(joinedLine(joined, wordOf(me))), "warning");
 					return;
 				}
 				// After the record is written and before the person is told: the bar reads the standing, so its
@@ -211,7 +212,7 @@ export function registerCommands(
 							? unnamedNote()
 							: undefined;
 				const all = [clause, took.trim(), pickedNote ?? ""].filter((each) => each !== "");
-				ctx.ui.notify(joinedLine(joined, displayed, all.length === 0 ? undefined : all.join(" ")), "info");
+				ctx.ui.notify(plainDoor(joinedLine(joined, displayed, all.length === 0 ? undefined : all.join(" "))), "info");
 				return;
 			}
 			if (word === "leave") {
@@ -219,7 +220,7 @@ export function registerCommands(
 				// Only a leave that landed tells the bar: a refusal leaves the team and the standing as they
 				// were, so a chip cleared here would be a word this session still holds.
 				if (left) await announce(ctx);
-				ctx.ui.notify(text, level);
+				ctx.ui.notify(plainDoor(text), level);
 				return;
 			}
 			// One read serves both readings: the round needs the cards and the roster, and so does a
@@ -239,7 +240,10 @@ export function registerCommands(
 			const { oneMember, roundText } = await import("./round.ts");
 			// A bare word is the round; any other first word is a member's name, the way a person asks.
 			const asked = [word, ...rest].join(" ").trim();
-			ctx.ui.notify(asked === "" ? roundText(cards, now, named) : oneMember(cards, now, named, asked), "info");
+			ctx.ui.notify(
+				plainDoor(asked === "" ? roundText(cards, now, named) : oneMember(cards, now, named, asked)),
+				"info",
+			);
 		},
 	});
 }

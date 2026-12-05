@@ -1,11 +1,15 @@
 /**
  * The `/sessions` board's bus: this session, two peers — one of them not listening and one whose
- * process is gone — three held paths, one unread ask, and the inbox watch armed.
+ * process is gone — three held paths, four waiting messages, and the inbox watch armed.
  *
  * Both marks the board can draw are here because the frame is what a reader learns them from: a
  * capture with three healthy rows would show neither. The unread mail is an `ask` for the same
- * reason: it is the one kind a person can answer from the board, so `m` is on the footer the shot
- * draws.
+ * reason: it is the one kind a person can answer from the board, so `Enter reply` is on the footer
+ * the shot draws.
+ *
+ * The other three are the quiet kinds on purpose. A scope of one row would show the strip's `Mail 1`
+ * as a remainder rather than a list; four rows say that a tab is a list that can scroll, and each
+ * kind of notice a sender can write is on the picture the page shows.
  */
 
 import type { BoardSnapshot } from "../../../extensions/session-bus/types.ts";
@@ -95,6 +99,37 @@ export const BUS_BOARD: BoardSnapshot = {
 			kind: "ask",
 			text: "is POST /orders free on src/api for the idempotencyKey header?",
 			paths: ["src/api"],
+			at: now - 21 * 60_000,
+		},
+		{
+			id: "1-b",
+			from: "a71f90c3e5b2",
+			fromLabel: "verify-billing",
+			to: "3f9a2c1b7d40",
+			toLabel: "billing-core",
+			kind: "event",
+			text: "the idempotency suite is green on main, so src/db is free before 18:00",
+			at: now - 11 * 60_000,
+		},
+		{
+			id: "1-c",
+			from: "8c14de60a2f1",
+			fromLabel: "integrator",
+			to: "3f9a2c1b7d40",
+			toLabel: "billing-core",
+			kind: "message",
+			text: "the 409 path wants the header echoed back, and not a second key",
+			paths: ["src/api/routes.ts"],
+			at: now - 14 * 60_000,
+		},
+		{
+			id: "1-d",
+			from: "8c14de60a2f1",
+			fromLabel: "integrator",
+			to: "3f9a2c1b7d40",
+			toLabel: "billing-core",
+			kind: "event",
+			text: "billing-web shipped 0.32.1, so the header is live in staging",
 			at: now - 2 * 60_000,
 		},
 	],

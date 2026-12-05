@@ -44,11 +44,6 @@ function askRow(): BoardRow {
 	return { kind: "message", message, held: true };
 }
 
-/** A section heading: drawn to be read, and never a row a key acts on. */
-function headingRow(): BoardRow {
-	return { kind: "heading", label: "Mail" };
-}
-
 /** This session's own claim, and a peer's, read off one board. */
 function claims(): { own: BoardRow; peer: BoardRow } {
 	const [own] = busStatus([], [busClaim({ owner: "abcdef123456", ownerLabel: "frontend", path: "src/api" })])
@@ -95,8 +90,6 @@ describe("the board's verb table", () => {
 		expect(verb("x").hint(sessionRow(true), ctx)).toBeUndefined();
 		// A dead record is nobody's, so it is the one session row the key offers to remove.
 		expect(verb("x").hint(goneRow(), ctx)).toBe("remove");
-		// A heading is not a row: no key is offered for a word drawn to be read.
-		expect(verb("x").hint(headingRow(), ctx)).toBeUndefined();
 		expect(verb("x").hint(undefined, ctx)).toBeUndefined();
 	});
 
@@ -172,12 +165,11 @@ describe("the board's verb table", () => {
 		const ctx = context();
 		expect(verb("Enter").hint(askRow(), ctx)).toBe("reply");
 		// A notice is not answerable, an ask no record holds cannot carry a `replyTo` from here, and
-		// a claim, a session row, or a heading has nothing to answer at all.
+		// a claim or a session row has nothing to answer at all.
 		expect(verb("Enter").hint(messageRow(), ctx)).toBeUndefined();
 		expect(verb("Enter").hint(orphanRow(), ctx)).toBeUndefined();
 		expect(verb("Enter").hint(claims().own, ctx)).toBeUndefined();
 		expect(verb("Enter").hint(sessionRow(false), ctx)).toBeUndefined();
-		expect(verb("Enter").hint(headingRow(), ctx)).toBeUndefined();
 		expect(verb("Enter").hint(undefined, ctx)).toBeUndefined();
 		expect(answerRow(askRow())).toBeDefined();
 		expect(answerRow(messageRow())).toBeUndefined();
@@ -186,7 +178,7 @@ describe("the board's verb table", () => {
 	test("every other row is left to its pane, and the base opens one", () => {
 		// `none` is the verb's way of saying "not mine", which is what lets one key be both the door and
 		// the answer without the screen spelling a second table.
-		for (const row of [messageRow(), orphanRow(), claims().own, sessionRow(false), headingRow()]) {
+		for (const row of [messageRow(), orphanRow(), claims().own, sessionRow(false)]) {
 			expect(verb("Enter").press(row, context())).toEqual({ kind: "none" });
 		}
 		expect(verb("Enter").press(undefined, context())).toEqual({ kind: "none" });
@@ -307,7 +299,7 @@ describe("a press on the board", () => {
 		const view = screen(board(), recorded);
 		view.handleInput("x");
 		const said = view.render(80).join("\n");
-		expect(said).toContain("`/team leave` takes this session off the bus.");
+		expect(said).toContain("/team leave takes this session off the bus.");
 		expect(recorded.renders).toBeGreaterThan(0);
 		expect(recorded.discards).toEqual([]);
 	});

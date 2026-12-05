@@ -22,7 +22,6 @@ import { createFakePi } from "../../test/helpers/fakes.ts";
 import { makeTempTracker } from "../../test/helpers/git.ts";
 import board from "./index.ts";
 import type { BoardPage, PageStart } from "./page.ts";
-import { NO_BUS_REFUSAL, noTeamRefusal } from "./runtime.ts";
 
 /** What `/board` answers from `start`, and what `status` says. */
 interface StubPageOptions {
@@ -412,7 +411,8 @@ describe("the board extension", () => {
 					const made = fakeCtx({ sessionId: MY_ID });
 					await command.handler(words, made.ctx);
 					expect(made.notifications.at(-1)).toContain("not on the team");
-					expect(made.notifications.at(-1)).toContain(noTeamRefusal({ kind: "absent" }));
+					// The door is spelled bare because a terminal prints a backtick as itself (plainDoor).
+					expect(made.notifications.at(-1)).toContain("lead: not on the team — /team join <label> first");
 				}
 				// The one word that gives back: membership is no obstacle to a release, and with nothing held
 				// it says so without writing a record.
@@ -432,7 +432,7 @@ describe("the board extension", () => {
 				for (const words of ["", "take", "steal", "hand kate"]) {
 					const made = fakeCtx({ sessionId: MY_ID });
 					await command.handler(words, made.ctx);
-					expect(made.notifications.at(-1)).toBe(`lead: ${NO_BUS_REFUSAL}`);
+					expect(made.notifications.at(-1)).toContain("no team to lead. /board still serves a solo board.");
 				}
 				expect(fake.entries).toEqual([]);
 			});
