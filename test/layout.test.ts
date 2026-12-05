@@ -32,11 +32,12 @@ function layoutTestFiles(): string[] {
  * sit beside the doubles it checks. A tier joins this list with the first file that lives in it — nothing
  * is admitted in advance, because a directory that holds nothing is a promise rather than a place.
  *
- * `ledger/` is the one entry here that is not a tier: it holds data a gate reads — one module per
- * named suite height, which `suite-sizes.test.ts` reads and `bun test` never collects — and admitting
- * it to this one list is what keeps the list closed rather than growing a second allowlist (#1247).
+ * `ledger/` and `gates/` are the two entries here that are not tiers: they hold data a gate reads —
+ * one module per named suite height, and one module per law, which `laws.test.ts` runs and `bun test`
+ * collects only through it — and admitting them to this one list is what keeps the list closed
+ * rather than growing a second allowlist (#1247, #1256).
  */
-const TIERS: readonly string[] = ["helpers", "kernel", "property", "acceptance", "ledger"];
+const TIERS: readonly string[] = ["helpers", "kernel", "property", "acceptance", "ledger", "gates"];
 
 describe("test layout", () => {
 	test("test/ holds only the tiers and package-level tests", () => {
