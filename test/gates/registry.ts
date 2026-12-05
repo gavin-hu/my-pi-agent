@@ -1,0 +1,16 @@
+/**
+ * The package-level laws, as one list.
+ *
+ * No logic lives here, and that is the point: a law is a module under `test/gates/rules/`, this file
+ * imports it and puts it in `LAWS`, and `laws.test.ts` runs two loops over the result. A new law is
+ * one export plus one line here — it cannot skip the case that proves it bites, because that case is
+ * the loop and not a copy beside the law.
+ *
+ * The list is sorted by id so a diff shows a law arriving where a reader looks for it, and
+ * `laws.test.ts` fails an unsorted or duplicated list.
+ */
+
+import type { Law } from "./law.ts";
+
+/** Every law, sorted by id. */
+export const LAWS: readonly Law[] = [];

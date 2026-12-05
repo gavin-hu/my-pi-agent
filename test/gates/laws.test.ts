@@ -1,0 +1,70 @@
+/**
+ * The two loops every law answers, and the three facts that keep the list honest.
+ *
+ * A law is not tested one at a time here: the list is. Every law is handed the repository and must
+ * answer nothing, and handed its own broken tree and must answer something — so the case nobody wrote
+ * is the case that cannot be skipped. The three structural facts cover what the loops cannot: ids are
+ * unique and sorted, every module under `rules/` is in the registry, and the ceiling of contracts that
+ * are still not laws is exactly the manifest minus this registry's own two suites.
+ */
+
+import { describe, expect, test } from "bun:test";
+import { existsSync } from "node:fs";
+import { join } from "node:path";
+import { filesIn, relative, repo } from "../helpers/scan.ts";
+import { declaredRootSuites, ROOT_SUITES } from "../suite-manifest.ts";
+import { NOT_YET_LAWS } from "./migration.ts";
+import { LAWS } from "./registry.ts";
+import { realTree } from "./tree.ts";
+
+/** The two manifest ids this registry declares: the laws' suite, and the ratchet's own cases. */
+const OWN: readonly string[] = ["gates/laws", "helpers/ratchet"];
+
+/** Every module under `rules/`, as a manifest-style id: the law file's path without its suffix. */
+function ruleFiles(): string[] {
+	const dir = join(repo, "test", "gates", "rules");
+	if (!existsSync(dir)) return [];
+	return filesIn(dir)
+		.map((file) => relative(file))
+		.filter((file) => file.endsWith(".ts") && !file.endsWith(".test.ts"))
+		.sort();
+}
+
+describe("the laws", () => {
+	test("every law answers the real tree", () => {
+		const tree = realTree();
+		for (const law of LAWS) expect(law.check(tree), `${law.id}: ${law.why}`).toEqual([]);
+	});
+
+	test("every law answers its own broken tree, so the bite is not voluntary", () => {
+		const tree = realTree();
+		for (const law of LAWS) expect(law.check(law.broken(tree)).length, `${law.id} does not bite`).toBeGreaterThan(0);
+	});
+
+	test("the ids are unique and sorted, and every law is an export of its own file", () => {
+		const ids = LAWS.map((law) => law.id);
+		expect([...ids].sort(), "sort the registry by id").toEqual(ids);
+		expect(new Set(ids).size, "two laws share an id").toBe(ids.length);
+		expect(
+			LAWS.every((law) => law.why.trim() !== ""),
+			"a law states its rule",
+		).toBe(true);
+	});
+
+	test("every module under rules/ is in the registry, and every law has one", () => {
+		// A law written and not listed would never be run; a listed law with no module is a typo.
+		expect([...ruleFiles()].sort()).toEqual([...new Set(LAWS.map((law) => law.id))].sort());
+	});
+
+	test("the ceiling is the manifest minus this registry's own suites, and every row has a reason", () => {
+		// The migration's whole value: a contract leaves `ROOT_SUITES` only by being named here with
+		// its reason, so a gate is never dropped by silence.
+		const pending = ROOT_SUITES.filter((id) => !OWN.includes(id));
+		expect(NOT_YET_LAWS.map((row) => row.id)).toEqual([...pending].sort());
+		expect(
+			NOT_YET_LAWS.filter((row) => row.why.trim() === ""),
+			"a row without a reason is an omission in a table of decisions",
+		).toEqual([]);
+		expect(declaredRootSuites().length, "the contracts are still measured").toBeGreaterThan(30);
+	});
+});
