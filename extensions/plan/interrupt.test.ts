@@ -1,7 +1,7 @@
 /**
  * An interrupt on the plan review: `Ctrl+C` is not another `Escape`.
  *
- * The screen decides, the review loop passes the decision on, and the `exit`
+ * The screen decides, the review loop passes the decision on, and the `present`
  * action ends the turn — so the cases here run the three together: an interrupt
  * from wherever the keyboard is, the decision it returns, and the block the turn
  * leaves behind. `Escape` keeps its layered meaning, which is the half of the
@@ -18,7 +18,7 @@ import { planCtx, planRepoPi } from "../../test/helpers/fixtures/plan.ts";
 import { planReview, renderReview, REVIEW_TUI } from "../../test/helpers/plan-view.ts";
 import { createPlanPolicy } from "./policy.ts";
 import { createPlanRuntime } from "./runtime.ts";
-import { executeExit, textExit } from "./tools/exit.ts";
+import { executePresent, textOf } from "./tools/present.ts";
 import type { PlanWebReview } from "./web.ts";
 
 const INTERRUPT = "\x03";
@@ -79,7 +79,7 @@ describe("the review screen", () => {
 	});
 });
 
-describe("the exit action", () => {
+describe("the present action", () => {
 	test("aborts the turn and leaves plan mode on", async () => {
 		const root = realpathSync.native(mkdtempSync(join(tmpdir(), "pi-plan-interrupt-")));
 		const pi = planRepoPi(root);
@@ -97,11 +97,11 @@ describe("the exit action", () => {
 				return undefined;
 			},
 		} as unknown as PlanWebReview;
-		const result = await executeExit(pi, runtime, web, { plan_path: saved.path }, ctx, undefined);
+		const result = await executePresent(pi, runtime, web, { plan_path: saved.path }, ctx, undefined);
 
 		expect(starts).toBe(0);
 		expect(aborted()).toBe(1);
-		expect(result.details).toMatchObject({ action: "exit", approved: false, interrupted: true });
+		expect(result.details).toMatchObject({ action: "present", approved: false, interrupted: true });
 		const text = result.content.map((part) => (part.type === "text" ? part.text : "")).join("\n");
 		expect(text).toContain("Plan mode is still on");
 		// An interrupt is not a request to keep planning, so the model is not told
@@ -112,8 +112,8 @@ describe("the exit action", () => {
 	});
 
 	test("records the interrupt in the result block", () => {
-		const text = textExit(
-			{ action: "exit", approved: false, interrupted: true, plan: "1. Do it", relativePath: ".pi/plans/p.md" },
+		const text = textOf(
+			{ action: "present", approved: false, interrupted: true, plan: "1. Do it", relativePath: ".pi/plans/p.md" },
 			false,
 			fakeTheme,
 		);

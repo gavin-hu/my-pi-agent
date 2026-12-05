@@ -165,10 +165,28 @@ export function planToolWorld(web?: PlanWebReview, options: { allTools?: unknown
 		root,
 		plan,
 		enter: boundPlanAction(plan, "enter"),
-		exit: boundPlanAction(plan, "exit"),
+		present: boundPlanAction(plan, "present"),
+		approve: boundPlanAction(plan, "approve"),
 		cancel: boundPlanAction(plan, "cancel"),
 		write: boundPlanAction(plan, "write"),
 	};
+}
+
+/**
+ * The two calls an approval takes now: show the plan, then sign the answer.
+ *
+ * A suite that once drove one `exit` drives this instead, and reads the second call's result — the
+ * ask writes nothing, so the stamp, the seeded steps and the goal are all `approve`'s.
+ */
+export async function signPlan(
+	world: Pick<ReturnType<typeof planToolWorld>, "present" | "approve">,
+	planPath: string,
+	reviewCtx: ExtensionToolContext,
+	signCtx: ExtensionToolContext = reviewCtx,
+): Promise<AgentToolResult<PlanDetails>> {
+	const shown = await callTool(world.present, { plan_path: planPath }, reviewCtx);
+	if (shown.isError === true) return shown;
+	return await callTool(world.approve, { plan_path: planPath }, signCtx);
 }
 
 /**

@@ -260,12 +260,14 @@ describe("plan write", () => {
 		const planPath = (saved.details as { path: string }).path;
 		expect(bodyAt(planPath)).toBe(full);
 
-		const approved = await planAct(
+		const reviewed = await planAct(
 			plan,
-			"exit",
+			"present",
 			{ plan_path: planPath },
 			planCtx({ select: "approve", cwd: root }).ctx,
 		);
+		expect(reviewed.details).toMatchObject({ action: "present", approved: true, signOwed: true });
+		const approved = await planAct(plan, "approve", { plan_path: planPath }, planCtx({ cwd: root }).ctx);
 		expect(approved.details).toMatchObject({ approved: true });
 		expect(runtime.isEnabled()).toBe(false);
 	});
