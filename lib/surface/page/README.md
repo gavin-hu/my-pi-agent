@@ -39,6 +39,16 @@ a `Fragment` names what its source binds (`provides`), what it reads from anothe
 source, and — for a body spliced inside another's function, which is where a page keeps its state —
 the host and token it lands at (`into`).
 
+A page *may* instead be served as an ES module that imports the kit. The plan review is the first
+(#1301): [`client-script.ts`](./client-script.ts), [`client/base.ts`](./client/base.ts) and
+`../../shared/markdown/inline.ts` each export a `*_MODULE_JS` rendering beside their spliced one —
+`moduleSource` is `pageSource` with one `export ` in front — so a page that imports the kit and a
+page that splices it carry the same bodies, made from one list rather than two. A module page's
+router answers its `/kit/*.js` paths beside its own script, before the token guard: a browser
+fetching an `import` carries no credential. What it gives up is this section's refusals — a module
+resolves its own names — so a module page owes the checks a bundle gets for free: its import block
+pinned, every kit name its body reads covered by an import, and a browser suite that boots it.
+
 `bundle()` refuses what would otherwise be a `ReferenceError` on somebody's first paint: two
 fragments named one thing, two owners of one bind, a need nothing in the fragment's scope binds (a
 body spliced into a *third* fragment's closure is not in scope), a host that is not a fragment or is
@@ -92,7 +102,8 @@ with every static check green, because `bun`'s transpiler leaves the call site a
 
 `pageSource` ([`../../kernel/core/text.ts`](../../kernel/core/text.ts)) writes the member back to the name it exports, in both
 forms a body can use, so a spliced body may call a helper the page also holds whatever module declares
-it — which is what the class table and the Markdown renderer already assumed. A default import it
+it — which is what the class table and the Markdown renderer already assumed. `moduleSource`, beside
+it, is the same strip for a page that imports the kit rather than splicing it. A default import it
 refuses rather than splicing a page that throws: the local name it stood for is gone, and a body that
 needs one belongs with it. A page's hole it refuses too: a host fills its own tokens before a body
 arrives, so one that comes in with the body is text nothing fills — and carrying it costs the
@@ -193,6 +204,9 @@ where they mean the same thing; the browse tree is one tab stop with arrows, and
 ## Tests
 
 [`bundle.test.ts`](./bundle.test.ts) holds the graph's refusals on fragments written for the case,
-and [`bundle-pages.test.ts`](./bundle-pages.test.ts) the five served scripts. The kit's own
+and [`bundle-pages.test.ts`](./bundle-pages.test.ts) the four served scripts that are bundles. A
+module page is not in that table — nothing there resolves an `import` — so the plan review's guards
+sit with its own script: the import block pinned, the kit names its body reads, and a browser suite
+that boots the served page. The kit's own
 markup, escaping and contract cases are in [`../web/web.test.ts`](../web/web.test.ts), which reads
 this directory's atoms; a page's suite adds what only its own document can say.

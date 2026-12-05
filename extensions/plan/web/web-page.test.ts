@@ -101,9 +101,9 @@ describe("review page", () => {
 		expect(REVIEW_CSS).toContain(".bf-comments[hidden]{display:flex!important}");
 	});
 
-	test("loads the first-party client, the shared theme, and the review controls", () => {
+	test("loads the first-party client as a module, the shared theme, and the review controls", () => {
 		const html = reviewPage();
-		expect(html).toContain('<script src="/client.js" defer>');
+		expect(html).toContain('<script type="module" src="/client.js"></script>');
 		expect(html).toContain('<script src="/theme.js">');
 		expect(html).toContain('id="theme-toggle"');
 		expect(html).toContain('id="keys-open"');
