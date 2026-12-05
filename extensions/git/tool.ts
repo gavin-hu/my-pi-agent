@@ -33,18 +33,24 @@ const MAX_LOG_LIMIT = 200;
  */
 export const GitParams = Type.Object({
 	action: StringEnum(GIT_VERBS, {
-		description: "Which read-only view to return; the schema lists every verb, and none writes.",
+		// The read-only guarantee is a guideline and the verbs are the enum; a field description
+		// that repeated either would be the copy that pays for itself twice.
+		description: "Which read-only view to return.",
 	}),
 	ref: Type.Optional(
 		Type.String({
 			pattern: GIT_REF_PATTERN,
 			maxLength: 512,
 			description:
-				"`show`, `log`, `diff`, `blame`, `ls-tree`, `cat-file`, `rev-parse`, `merge-base`, `describe`: a commit, tag, branch, range, or `sha:path`; `HEAD` where the verb has a default.",
+				"`show`, `log`, `diff`, `blame`, `ls-tree`, `cat-file`, `rev-parse`, `merge-base`, `describe`: a commit, tag, branch, range, or `sha:path`; `HEAD` where the verb has a default; no leading `-`.",
 		}),
 	),
 	other: Type.Optional(
-		Type.String({ pattern: GIT_REF_PATTERN, maxLength: 512, description: "`merge-base`: the second revision." }),
+		Type.String({
+			pattern: GIT_REF_PATTERN,
+			maxLength: 512,
+			description: "`merge-base`: the second revision; no leading `-`.",
+		}),
 	),
 	path: Type.Optional(
 		Type.String({
@@ -54,7 +60,7 @@ export const GitParams = Type.Object({
 		}),
 	),
 	limit: Type.Optional(
-		Type.Integer({ minimum: 1, maximum: MAX_LOG_LIMIT, description: "`log`: most commits, 1-200 (default 20)." }),
+		Type.Integer({ minimum: 1, maximum: MAX_LOG_LIMIT, description: "`log`: most commits (default 20)." }),
 	),
 	staged: Type.Optional(Type.Boolean({ description: "`diff`: compare the index (`--cached`)." })),
 	stat: Type.Optional(Type.Boolean({ description: "`diff`, `log`, `show`: a diffstat instead of content." })),
