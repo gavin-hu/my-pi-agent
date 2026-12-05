@@ -229,8 +229,28 @@ describe("an execute card is the boundary", () => {
 		);
 	});
 
-	test("a card that names no paths scopes nothing", () => {
-		expect(gate([inExecute({ paths: [] })], "write", { path: "lib/shared/board/card.ts" })).toBeUndefined();
+	test("a card that names no paths refuses the write, and asks for them", () => {
+		const held = [inExecute({ paths: [] })];
+		expect(gate(held, "write", { path: "lib/shared/board/card.ts" })).toBe(
+			"board: #928 in execute names no paths, so every write is outside it — `card edit 928 paths [...]` names the boundary.",
+		);
+		// The worktree's edge is still the first answer, because no hint the author can add reaches past it.
+		expect(gate(held, "write", { path: "../elsewhere.ts" })).toBe(
+			"board: ../elsewhere.ts is outside the worktree, so no card's paths can name it.",
+		);
+	});
+
+	test("names the whole set when no card in it drew a boundary", () => {
+		const batch = [inExecute({ paths: [] }), inExecute({ id: "929", paths: [] })];
+		expect(gate(batch, "write", { path: "a.ts" })).toBe(
+			"board: #928 and #929 are in execute and name no paths, so every write is outside them — `card edit <id> paths [...]` names each boundary.",
+		);
+	});
+
+	test("an unscoped card beside a scoped one does not widen it", () => {
+		const mixed = [inExecute({ paths: [] }), inExecute({ id: "929", paths: ["extensions/board"] })];
+		expect(gate(mixed, "write", { path: "extensions/board/schema.ts" })).toBeUndefined();
+		expect(gate(mixed, "write", { path: "lib/policy.ts" })).toContain("#929 in execute names `extensions/board`");
 	});
 
 	test("refuses a path outside the worktree, where no hint can reach", () => {
