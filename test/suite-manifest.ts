@@ -554,6 +554,7 @@ export const LIB_SUITES: readonly string[] = [
 	"board/contract",
 	"board/mark",
 	"board/lane",
+	"board/live-plans",
 	"board/lock",
 	"board/pile",
 	"board/sign",
