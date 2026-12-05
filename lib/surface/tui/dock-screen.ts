@@ -222,6 +222,31 @@ export abstract class DockListScreen<T> implements Component {
 		this.options.requestRender();
 	}
 
+	/** The row each place returns to, so a switch is a place kept rather than a list re-entered. */
+	private readonly placeRows = new Map<string, string>();
+
+	/**
+	 * The place on screen, as the strip names it — the key the cursor's memory files rows under.
+	 *
+	 * A screen with no places answers one key for its whole list, so the memory costs it nothing and
+	 * its behaviour is what it always was.
+	 */
+	protected placeKey(): string {
+		return this.strip()?.active ?? "";
+	}
+
+	/** File the focused row under the place being left, so coming back is coming back to it. */
+	protected filePlace(): void {
+		const row = this.focusedRow;
+		if (row !== undefined) this.placeRows.set(this.placeKey(), this.idOf(row));
+	}
+
+	/** Restore the row filed for the place now on screen; `resort` clamps it when it has gone. */
+	protected restorePlace(): void {
+		const id = this.placeRows.get(this.placeKey());
+		if (id !== undefined) this.cursor.id = id;
+	}
+
 	/**
 	 * Press one key against a table: say why not, ask first, ask for a line, or run it.
 	 *
