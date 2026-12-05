@@ -13,10 +13,10 @@
 
 import { basename } from "node:path";
 import type { AgentToolResult, ExtensionAPI, ExtensionToolContext, Theme } from "@earendil-works/pi-coding-agent";
-import { sanitizeLine } from "../../../lib/core/text.ts";
-import { GOAL_TOOL } from "../../../lib/host/tool-names.ts";
-import { textResult } from "../../../lib/host/tool-result.ts";
-import { callLine, type ToolCallText, type WidthLine } from "../../../lib/tui/tool.ts";
+import { sanitizeLine } from "../../../lib/kernel/core/text.ts";
+import { GOAL_TOOL } from "../../../lib/kernel/host/tool-names.ts";
+import { textResult } from "../../../lib/kernel/host/tool-result.ts";
+import { callLine, type ToolCallText, type WidthLine } from "../../../lib/surface/tui/tool.ts";
 import { mergeSummary, TICK_CALL } from "../format.ts";
 import { sameSections, sectionDigests } from "../doc/digest.ts";
 import { readPlanDocument } from "../doc/projections.ts";
