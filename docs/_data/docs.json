@@ -302,7 +302,7 @@
       "path": "skills/design.md",
       "title": "design",
       "group": "Skills",
-      "summary": "Write a change's design — structural and visual — before it is planned, and return it as one document."
+      "summary": "Decide a change's design before it is planned: the pick, the constraints with their authority, the parts it is built from, and the test that would overturn it."
     },
     {
       "path": "skills/init.md",
