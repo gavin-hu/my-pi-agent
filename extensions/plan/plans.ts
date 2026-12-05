@@ -42,6 +42,7 @@ import { carryFeedback, formatFeedback, normalizeAuthor, type PlanAnnotation } f
 import { pageRevision } from "./doc/digest.ts";
 import { scanDoc } from "./doc/scan.ts";
 import { extractPlanSteps } from "./doc/projections.ts";
+import type { PlanState } from "./ledger.ts";
 
 import type { FieldNote } from "./field-note.ts";
 import type { PlanDeferred } from "./types.ts";
@@ -115,6 +116,15 @@ export interface PlanSummary {
 	steps?: { done: number; total: number };
 	/** True when the file is over {@link MAX_PLAN_BYTES} and was listed without a read. */
 	oversize?: boolean;
+	/**
+	 * The state its own record puts it in, which is the lane `/plans` draws it under.
+	 *
+	 * Every row has one: a file too large to read, and one that throws while being read, are
+	 * `unrecorded` — the store cannot act on a record it never got.
+	 */
+	state: PlanState;
+	/** For `unrecorded` only: the line that says why no approval can cover this file. */
+	record?: { line: number; message: string };
 }
 
 export interface WritePlanInput {
@@ -437,6 +447,10 @@ export function createPlanStore(pi: ExtensionAPI, options: { now?: () => Date; d
 	const index = async (cwd: string): Promise<PlanSummary[]> => {
 		const base = baseOf(cwd);
 		const dir = await dirFor(base);
+		// The lane is the ledger reader's answer, so it loads from the runtime's one loader and not
+		// with the entry: a session that never opens the store pays nothing for the parser a walk
+		// uses (d00008), and no second site defers it (#1193).
+		const { stateOf } = await deferred.planFile.get();
 		let names: string[];
 		try {
 			names = readdirSync(dir);
@@ -458,7 +472,8 @@ export function createPlanStore(pi: ExtensionAPI, options: { now?: () => Date; d
 			if (!info.isFile()) continue;
 			if (!isContainedPlan(dir, path)) continue;
 
-			const summary: PlanSummary = {
+			// Everything the walk can answer without reading the file; the read adds the rest.
+			const summary: Omit<PlanSummary, "state"> = {
 				path,
 				relativePath: shortenPath(path),
 				title: planTitle(name),
@@ -466,7 +481,14 @@ export function createPlanStore(pi: ExtensionAPI, options: { now?: () => Date; d
 				bytes: info.size,
 			};
 			if (info.size > MAX_PLAN_BYTES) {
-				summaries.push({ ...summary, oversize: true });
+				// No read, so no record: the store would never have written a file this large, and the
+				// cap is the whole reason it sits outside the states a reader can act on.
+				summaries.push({
+					...summary,
+					oversize: true,
+					state: "unrecorded",
+					record: { line: 1, message: `this file is ${info.size} bytes; the store writes at most ${MAX_PLAN_BYTES}` },
+				});
 				continue;
 			}
 			try {
@@ -476,15 +498,25 @@ export function createPlanStore(pi: ExtensionAPI, options: { now?: () => Date; d
 				const heading = scanDoc(content).sections.find((section) => section.level === 1)?.title ?? "";
 				const title = sanitizeLine(heading).trim();
 				const steps = extractPlanSteps(content);
+				const state = stateOf(content);
 				summaries.push({
 					...summary,
 					...(title ? { title } : {}),
 					steps: { done: steps.filter((step) => step.status === "completed").length, total: steps.length },
+					state: state.state,
+					...(state.record === undefined ? {} : { record: state.record }),
 				});
-			} catch {
-				// An unreadable plan is still a file the user may want to see; list the
-				// row from its name and leave the content-derived fields out.
-				summaries.push(summary);
+			} catch (error) {
+				// An unreadable plan is still a file the user may want to see; list the row from
+				// its name, and say why the store can make no promise about it.
+				summaries.push({
+					...summary,
+					state: "unrecorded",
+					record: {
+						line: 1,
+						message: `this file could not be read (${error instanceof Error ? error.message : String(error)})`,
+					},
+				});
 			}
 		}
 		// Newest first, with the name (which carries the stamp) as the tie break, so the

@@ -43,6 +43,7 @@ function summary(name: string): PlanSummary {
 		title: name,
 		modified: FIXED.getTime(),
 		bytes: 40,
+		state: "unsigned",
 	};
 }
 
@@ -279,5 +280,83 @@ describe("s and S", () => {
 
 		component.handleInput("\u001b");
 		expect(closed).toBe(0);
+	});
+});
+
+describe("the board of lanes", () => {
+	/** The same store in another lane: a plan whose own record carries an approval. */
+	const approved = (name: string): PlanSummary => ({ ...summary(name), state: "approved" });
+
+	test("opens on the first lane with a row, names it in the title rule and counts the rest", () => {
+		const { component } = screen([approved("approved1")]);
+
+		const frame = component.render(80).join("\n");
+
+		expect(frame).toContain("Plans · Approved");
+		expect(frame).toContain("Unsigned 0 · Approved 1");
+		expect(frame).toContain("approved1");
+	});
+
+	test("Tab rings the lanes and draws only the one on screen", () => {
+		const { component } = screen([summary("unsigned1"), approved("approved1")]);
+		expect(component.render(80).join("\n")).toContain("Plans · Unsigned");
+
+		component.handleInput("\t");
+		const frame = component.render(80).join("\n");
+		expect(frame).toContain("Plans · Approved");
+		expect(frame).toContain("approved1");
+		expect(frame).not.toContain("unsigned1");
+
+		component.handleInput("\u001b[Z");
+		expect(component.render(80).join("\n")).toContain("Plans · Unsigned");
+	});
+
+	test("a lane returns to the row it was left on", () => {
+		const first = summary("first2");
+		const second = summary("second1");
+		const { component, picked } = screen([first, second, approved("approved1")]);
+
+		component.handleInput("\u001b[B");
+		component.handleInput("\t");
+		component.handleInput("\u001b[Z");
+		component.handleInput("\r");
+
+		expect(picked).toEqual([second.relativePath]);
+	});
+
+	test("an empty lane explains itself, and an empty store draws no strip", () => {
+		const { component } = screen([summary("unsigned1")]);
+		component.handleInput("\t");
+
+		const frame = component.render(80).join("\n");
+		expect(frame).toContain("Plans · Approved");
+		expect(frame).toContain("Nothing is in flight");
+		expect(frame).toContain("Unsigned 1 · Approved 0");
+
+		const none = screen([]).component.render(80).join("\n");
+		expect(none).not.toContain("Unsigned 0");
+	});
+
+	test("an unrecorded plan carries the line that fixes it", () => {
+		const broken = {
+			...summary("broken1"),
+			state: "unrecorded" as const,
+			record: { line: 1, message: "this file is neither a ledger nor a block" },
+		};
+
+		const frame = screen([broken]).component.render(100).join("\n");
+
+		expect(frame).toContain("line 1: this file is neither");
+	});
+
+	test("a verb reaches the focused plan in the lane on screen, and never a tab", () => {
+		const unsigned = summary("unsigned1");
+		const inFlight = approved("approved1");
+		const { component, picked } = screen([unsigned, inFlight]);
+
+		component.handleInput("\t");
+		component.handleInput("\r");
+
+		expect(picked).toEqual([inFlight.relativePath]);
 	});
 });

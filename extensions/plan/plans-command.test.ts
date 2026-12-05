@@ -21,6 +21,7 @@ const summaries: PlanSummary[] = [
 		modified: Date.UTC(2026, 9, 16, 10, 30),
 		bytes: 512,
 		steps: { done: 3, total: 7 },
+		state: "approved",
 	},
 ];
 

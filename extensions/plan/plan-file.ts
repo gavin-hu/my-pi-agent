@@ -12,7 +12,7 @@
  * agree until they disagree.
  */
 
-import { hasLedger, type LedgerError, type PlanLedger, readLedger } from "./ledger.ts";
+import { hasLedger, type LedgerError, type PlanLedger, type PlanState, readLedger } from "./ledger.ts";
 import { opensPromiseBlock } from "./migrate.ts";
 import { migrateV1 } from "./migrate.ts";
 
@@ -21,6 +21,12 @@ export type PlanFile = { body: string; ledger: PlanLedger };
 
 /** Reading a file: the plan, or the line to fix. */
 export type PlanFileRead = { ok: true; file: PlanFile } | { ok: false; error: LedgerError };
+
+/** A file's state, and — for `unrecorded` — the line that says why. */
+export interface PlanStateRead {
+	state: PlanState;
+	record?: { line: number; message: string };
+}
 
 /**
  * A body with the blank lines that border it removed, so a migrated file and a stored one hand a
@@ -67,4 +73,20 @@ export function readPlanFile(content: string): PlanFileRead {
 				"a plan is markdown that ends in a ledger, or the schema-1 promise block that opens with `---`; this file is neither",
 		},
 	};
+}
+
+/**
+ * Which state a plan file is in, from its bytes: the one reader's answer, not a second parser.
+ *
+ * A close outranks an approval because a closed plan also carries the approval that opened its run,
+ * and a reader asking what is left wants the end of the story. Pure: no I/O, no clock, so a caller
+ * that already read a plan pays only the parse.
+ */
+export function stateOf(content: string): PlanStateRead {
+	const read = readPlanFile(content);
+	if (!read.ok) return { state: "unrecorded", record: read.error };
+	const { ledger } = read.file;
+	if (ledger.closed !== undefined) return { state: "closed" };
+	if (ledger.approved !== undefined) return { state: "approved" };
+	return { state: "unsigned" };
 }
