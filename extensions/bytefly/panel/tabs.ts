@@ -22,7 +22,7 @@
  * nothing here remembers one.
  */
 
-import { nextTab as ringTab, type TabPlace } from "../../../lib/surface/tui/frame.ts";
+import type { TabPlace } from "../../../lib/surface/tui/frame.ts";
 import type { EmptyState } from "../../../lib/surface/tui/rows.ts";
 import type { ViewSource } from "./tui/section-view.ts";
 import type { PanelSection } from "./types.ts";
@@ -84,11 +84,6 @@ export function tabCounts(source: ViewSource): Record<PanelSection, number> {
 		skills: source.items("skills").length,
 		settings: source.settings.views(source.scope).length,
 	};
-}
-
-/** The tab `delta` away from `tab`, the ring wrapping at both ends. */
-export function nextTab(tab: PanelSection, delta: number): PanelSection {
-	return ringTab(PANEL_TABS, tab, delta);
 }
 
 /** What an empty place shows: what is missing, and the door its rows come from. */

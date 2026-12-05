@@ -39,6 +39,7 @@ import {
 } from "../../../lib/surface/tui/cursor.ts";
 import {
 	frameRows,
+	nextTab,
 	screenFrame,
 	screenHint,
 	tabRow,
@@ -57,16 +58,7 @@ import { MAX_ENTRY_CHARS } from "../schema.ts";
 import { noteLabel } from "../types.ts";
 import type { MemoryScope } from "../types.ts";
 import { GLYPHS, SEPARATORS } from "../../../lib/surface/tui/glyphs.ts";
-import {
-	type MemoryTab,
-	nextTab,
-	tabEmpty,
-	tabLabel,
-	tabPlaces,
-	tabsFor,
-	untrustedAttention,
-	writeScope,
-} from "./tabs.ts";
+import { type MemoryTab, tabEmpty, tabLabel, tabPlaces, tabsFor, untrustedAttention, writeScope } from "./tabs.ts";
 
 /** Rows the screen shows when the terminal height is unknown. */
 const SCREEN_DEFAULT_ROWS = 14;
@@ -215,7 +207,7 @@ export class MemoryPickerComponent implements Component {
 	 * its first row.
 	 */
 	private switchTab(delta: number): void {
-		const next = nextTab(this.tab, delta, this.callbacks.trusted());
+		const next = nextTab(tabsFor(this.callbacks.trusted()), this.tab, delta);
 		if (next === this.tab) return;
 		const notes = this.notes();
 		this.focus(notes[this.cursor.selected]);

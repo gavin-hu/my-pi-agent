@@ -22,7 +22,7 @@
  */
 
 import type { EmptyState } from "../../../lib/surface/tui/rows.ts";
-import { nextTab as ringTab, type ScreenHint, type TabPlace } from "../../../lib/surface/tui/frame.ts";
+import type { ScreenHint, TabPlace } from "../../../lib/surface/tui/frame.ts";
 import type { MemoryEntries } from "../format.ts";
 import type { MemoryScope } from "../types.ts";
 
@@ -81,11 +81,6 @@ export function tabCount(entries: MemoryEntries, tab: MemoryTab, trusted: boolea
 		(total, scope) => total + (scope !== "all" && readable(scope) ? entries[scope].length : 0),
 		0,
 	);
-}
-
-/** The tab `delta` away from `tab`, the ring wrapping at both ends and skipping an absent store. */
-export function nextTab(tab: MemoryTab, delta: number, trusted: boolean): MemoryTab {
-	return ringTab(tabsFor(trusted), tab, delta);
 }
 
 /** What an empty tab shows: what is missing, and the one key that fills it. */
