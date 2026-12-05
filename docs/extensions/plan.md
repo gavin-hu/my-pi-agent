@@ -113,9 +113,9 @@ delegated agent runs with writing forced off. The mode is one record in a stack,
 - Read-only is a guard rail against accidents, not a sandbox — extensions share Pi's permissions.
 - A plan holds at most 50 steps and 256 KiB; a bigger one is refused, not trimmed. Steps are the list under
   `## Approach`; a plan missing one of the eight required sections, or out of order, is refused before it is
-  written, and the promise fields (`outcome`, `checks`, `not_doing`, `alternatives`) are refused too, each
-  naming the section that replaced it. A session holding the board's seat cannot enter plan mode — planning
-  strips the contract and the signature the seat is for, so `/lead drop` first.
+  written, as are the promise fields (`outcome`, `checks`, `not_doing`, `alternatives`), each naming its
+  section — and a body that spells the ledger's opener, naming its line. A session holding the board's seat
+  cannot enter plan mode: planning strips the contract and the signature the seat is for, so `/lead drop` first.
 - The board refuses the model's `plan` `enter` while the session holds no card of its own: claim one first, so
   the plan has a card to record it against, or the refusal names the way out. `/plan` and Shift+Tab are the
   person's doors and are not gated.

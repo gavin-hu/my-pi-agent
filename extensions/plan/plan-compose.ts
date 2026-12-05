@@ -15,7 +15,7 @@
  *   file that was signed as four fields does not keep that signature as a document.
  */
 
-import { LEDGER_SCHEMA, renderLedger, type LedgerClose } from "./ledger.ts";
+import { LEDGER_SCHEMA, renderLedger, spellsOpener, type LedgerClose } from "./ledger.ts";
 import { readPlanFile } from "./plan-file.ts";
 import { extractChecks, extractPlanSteps } from "./doc/projections.ts";
 import { HEADING, normalizeHeadingText } from "./doc/scan.ts";
@@ -116,7 +116,22 @@ function withTitle(body: string, title: string | undefined): { body: string } | 
 	};
 }
 
-/** The body this write leaves behind, from the three callers' shapes. */
+/** The 1-based line a text first spells a ledger opener on, or undefined when it spells none. */
+function openerLineOf(text: string): number | undefined {
+	const at = text.split("\n").findIndex((line) => spellsOpener(line));
+	return at < 0 ? undefined : at + 1;
+}
+
+/**
+ * The body this write leaves behind, from the three callers' shapes.
+ *
+ * A content that will not read as a file is the first write's ordinary shape — a body — with one
+ * exception: a body that spells the ledger's opener. `readLedger` takes the first opener in a file
+ * for its frame's, so a body holding one composes into a plan no build can read (#1389), and the
+ * reader cannot tell a quote from the frame without parsing markdown the codec does not read. The
+ * writer refuses the string instead, at the line it sits on; a body that merely *names* the frame is
+ * ordinary prose and composes.
+ */
 function bodyOf(input: ComposeInput, previousBody: string | undefined): { body: string } | { message: string } {
 	if (input.content.trim() === "") {
 		if (previousBody === undefined) {
@@ -126,6 +141,12 @@ function bodyOf(input: ComposeInput, previousBody: string | undefined): { body: 
 	}
 	const passed = readPlanFile(input.content);
 	if (passed.ok) return { body: passed.file.body };
+	const spelled = openerLineOf(input.content);
+	if (spelled !== undefined) {
+		return {
+			message: `\`content\` line ${String(spelled)} spells the ledger's frame opener: the frame is the machine's half, written after the body, and a reader takes the first opener in the file for the frame's — so a body holding one is saved as a plan no build can read. Nothing was written; re-word the line, or name the opener (\`LEDGER_SENTINEL\`, \`LEGACY_LEDGER_MARKER\`) instead of spelling it.`,
+		};
+	}
 	// Not a file: the caller passed a body, which is the first write's ordinary shape.
 	return { body: input.content.trim() };
 }
