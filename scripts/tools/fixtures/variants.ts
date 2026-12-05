@@ -64,4 +64,24 @@ export const VARIANT_FIXTURES: ToolFixture[] = [
 			},
 		},
 	},
+	{
+		name: "memory-update",
+		tool: "memory",
+		group: "package",
+		label: "an update (the verdict and the handle, no count)",
+		args: { action: "update", to: "the ticket is closed", text: "The ticket is closed and merged", scope: "project" },
+		result: {
+			content: [{ type: "text", text: "Updated project memory\nNow 1 project, 0 global." }],
+			details: {
+				action: "update",
+				scope: "project",
+				project: ["The ticket is closed and merged"],
+				global: [],
+				changed: true,
+				entry: "The ticket is closed and merged",
+				to: "the ticket is closed",
+				id: "f0a1b2c",
+			},
+		},
+	},
 ];

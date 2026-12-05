@@ -42,9 +42,10 @@ describe("memory text", () => {
 		expect(formatCallText({})).toBe("");
 	});
 
-	test("formatResultText confirms a write without repeating the note", () => {
+	test("formatResultText confirms a write without repeating the note or a count", () => {
 		const added = formatResultText(details({ action: "add", changed: true, entry: "x", project: ["x"] }));
-		// The confirmation is one line: the counts are a stat nobody acts on.
+		// Every write confirms itself in one line: the counts are a stat nobody acts on, and the
+		// next `list` is where a count is read.
 		expect(added).toBe("Added to project memory");
 		expect(formatResultText(details({ action: "add", changed: true, entry: "x", id: "a1b2c3" }))).toBe(
 			"Added to project memory [a1b2c3]",
@@ -60,9 +61,9 @@ describe("memory text", () => {
 		);
 		expect(
 			formatResultText(details({ action: "merge", changed: true, entry: "a", second: "b", project: ["ab"] })),
-		).toBe("Merged 2 project notes\nNow 1 project, 0 global.");
+		).toBe("Merged 2 project notes");
 		expect(formatResultText(details({ action: "forget", changed: true, entry: "x" }))).toBe(
-			"Removed from project memory\nNow 0 project, 0 global.",
+			"Removed from project memory",
 		);
 	});
 
@@ -82,7 +83,7 @@ describe("memory text", () => {
 
 	test("formatResultText reports update and a no-op update", () => {
 		expect(formatResultText(details({ action: "update", changed: true, entry: "a", to: "b", project: ["b"] }))).toBe(
-			"Updated project memory\nNow 1 project, 0 global.",
+			"Updated project memory",
 		);
 		expect(formatResultText(details({ action: "update", changed: false, entry: "a", to: "a" }))).toContain(
 			"Already set in project memory: a",

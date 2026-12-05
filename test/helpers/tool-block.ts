@@ -150,6 +150,10 @@ export const COLLAPSED_ROWS: Record<string, number> = {
 	// `list` is where a count is read.
 	memory: 2,
 	"memory-long-subject": 2,
+	// The same rule as `memory`, held to a write that changed a note rather than added one: the
+	// verdict and the handle, never the counts. Before this entry the block drew 3 rows and no
+	// test could say so.
+	"memory-update": 2,
 	open_path: 2,
 	// 2 -> 1: entering plan mode is the session status line's fact, and the call line already
 	// names the verb. The refusals that state something new ("No UI to confirm") still draw.
