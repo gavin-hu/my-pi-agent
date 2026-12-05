@@ -109,8 +109,8 @@ describe("renderer conventions", () => {
 		// Pi mounts a docked screen in the editor slot and draws the pack's chrome under it, so the rows
 		// a screen may fill are `terminal − that chrome`. A screen that reads `terminal.rows` prices
 		// itself at the whole terminal and loses its own bottom; only the mount asks, and only through
-		// `dockSlot` (#1386). The question screen still reads it, and is named rather than silently
-		// allowed: it draws its own overlay and is not mounted in the dock.
+		// `dockSlot` (#1386). The two surfaces below read the terminal on purpose and are named with
+		// their reason; the questionnaire is docked, so it left this list and asks `dockSlot`.
 		const ALLOWED = [
 			// The startup banner, drawn above the transcript: no dock, no slot.
 			"extensions/bytefly/header/component.ts",
