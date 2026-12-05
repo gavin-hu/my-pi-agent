@@ -14,8 +14,8 @@
 
 import type { ExtensionAPI, ExtensionCommandContext } from "@earendil-works/pi-coding-agent";
 import type { BoardDeferred } from "../index.ts";
-import { labelKey } from "../../../lib/session/who.ts";
-import { lazy } from "../../../lib/core/lazy.ts";
+import { labelKey } from "../../../lib/shared/session/who.ts";
+import { lazy } from "../../../lib/kernel/core/lazy.ts";
 import {
 	createDeliver,
 	createRegister,
@@ -24,7 +24,7 @@ import {
 	type Register,
 	type Registered,
 	type Unregister,
-} from "../../../lib/session/client.ts";
+} from "../../../lib/shared/session/client.ts";
 import { LEAD_ROUND } from "../domain/round-text.ts";
 import { type BoardSession, stateOfRecord, wordOf } from "../domain/session.ts";
 import { formatJoined, formatLeft, formatNotJoined, formatNotLeft, joinNote, unnamedNote } from "./format.ts";
@@ -97,7 +97,7 @@ export function registerCommands(
 	/**
 	 * The standing's door, loaded by the first join that asks for it rather than at registration.
 	 *
-	 * `lib/workflow/standing.ts` is a store file plus the roster read, and a session that never joins
+	 * `lib/shared/workflow/standing.ts` is a store file plus the roster read, and a session that never joins
 	 * should not pay for either — the same reason `round.ts` is reached from its handler here. `lazy`
 	 * and not a `??=` closure over the load: this command's path has no entry record to reach, and a
 	 * cached rejection would be this file's for the life of the process (#1206).
@@ -105,7 +105,7 @@ export function registerCommands(
 	const standing = lazy(() => import("./standing.ts"));
 	pi.registerCommand(TEAM_COMMAND, {
 		// The line and the guideline are the same sentence: `/team` is where a lead reads the round, and
-		// `lib/workflow/round-text.ts` owns what it is called.
+		// `lib/shared/workflow/round-text.ts` owns what it is called.
 		description: TEAM_DESCRIPTION,
 		getArgumentCompletions: async (prefix: string) => {
 			const [typedWord = "", ...rest] = prefix.trimStart().split(/\s+/);
@@ -245,7 +245,7 @@ export function registerCommands(
 }
 
 /**
- * `/team leave`: the leave `lib/workflow/leave.ts` asks for, in this door's words.
+ * `/team leave`: the leave `lib/shared/workflow/leave.ts` asks for, in this door's words.
  *
  * The order — the blockers, the bus, the slot — belongs to the body, so a refusal leaves the team
  * and the standing exactly as they were. What stays here is what only `/team leave` says: the refused

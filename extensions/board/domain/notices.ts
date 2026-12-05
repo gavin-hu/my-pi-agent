@@ -1,7 +1,7 @@
 /**
  * How a workflow notice reaches the session that must act on it.
  *
- * The sentences, the audience role and the key are `lib/workflow/notice.ts`'s; this module is the
+ * The sentences, the audience role and the key are `lib/shared/workflow/notice.ts`'s; this module is the
  * delivery half a board can do: resolve the role to a session (`recipient.ts`), send with the
  * shared `Deliver` seam, and record that the bus took it where the card has a field for it.
  *
@@ -16,18 +16,18 @@
  */
 
 import type { ExtensionContext } from "@earendil-works/pi-coding-agent";
-import { type Card } from "../../../lib/board/card.ts";
-import type { NoticeField } from "../../../lib/board/contract.ts";
+import { type Card } from "../../../lib/shared/board/card.ts";
+import type { NoticeField } from "../../../lib/shared/board/contract.ts";
 import { notToldLine } from "./lead.ts";
 import { owesAnnouncement } from "./signs.ts";
 import { composeNotice, type NoticeKind, NOTICES } from "./notice.ts";
-import type { Actor } from "../../../lib/board/contract.ts";
+import type { Actor } from "../../../lib/shared/board/contract.ts";
 import type { SeatHolder } from "./seat-lease.ts";
 import type { BoardStore } from "./door.ts";
-import { messageOf } from "../../../lib/core/errors.ts";
-import type { RosterSession } from "../../../lib/session/roster.ts";
-import { ALARM_REASON, peerAlarm } from "../../../lib/session/roster.ts";
-import { type Deliver, type SendInput } from "../../../lib/session/client.ts";
+import { messageOf } from "../../../lib/kernel/core/errors.ts";
+import type { RosterSession } from "../../../lib/shared/session/roster.ts";
+import { ALARM_REASON, peerAlarm } from "../../../lib/shared/session/roster.ts";
+import { type Deliver, type SendInput } from "../../../lib/shared/session/client.ts";
 import { type Recipient, recipientOf, seatRecipient } from "./recipient.ts";
 
 /**
@@ -192,7 +192,7 @@ function recipientFor(
 /**
  * The clause for a peer that will not read the message now: its record aged out, or its watch is off.
  *
- * Which of the two it is, and which outranks which, is `lib/session/roster.ts`'s `peerAlarm`, and
+ * Which of the two it is, and which outranks which, is `lib/shared/session/roster.ts`'s `peerAlarm`, and
  * the words are `ALARM_REASON`'s, so a peer cannot be told it is asleep by one surface and quiet
  * by another.
  */

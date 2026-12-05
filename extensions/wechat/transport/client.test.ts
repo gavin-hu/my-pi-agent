@@ -47,7 +47,7 @@ import {
 	sniffImageMime,
 	uploadUrlOf,
 } from "./media.ts";
-import { qrLines, qrMatrix } from "../../../lib/qr.ts";
+import { qrLines, qrMatrix } from "../../../lib/surface/qr.ts";
 import type { BotCredentials, QrResponse, QrStatus } from "../types.ts";
 
 const account: BotCredentials = {

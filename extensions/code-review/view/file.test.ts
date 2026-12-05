@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
-import type { DiffLine } from "../../../lib/diff/parse.ts";
-import { liveStream } from "../../../lib/stream/client.ts";
+import type { DiffLine } from "../../../lib/surface/diff/parse.ts";
+import { liveStream } from "../../../lib/surface/stream/client.ts";
 import { duplicateDeclarations, duplicateFunctions, unfilledPlaceholders } from "../../../test/helpers/bundle.ts";
 import { comparisonOf } from "../../../test/helpers/review-scope.ts";
 import { FILE_CLIENT_JS } from "./file-client.ts";
@@ -15,7 +15,7 @@ const input = (over: Partial<Parameters<typeof renderReviewFile>[0]> = {}) => ({
 	base: "/review",
 	scope: comparisonOf("branch", "origin/main"),
 	preset: "branch" as const,
-	rel: "lib/http/mount.ts",
+	rel: "lib/surface/http/mount.ts",
 	repo: "my-pi-agent",
 	comparison: "bd2c0655 → 5458259",
 	lines: text("const grace = 1000;", "mount(prefix, grace);"),
@@ -27,7 +27,7 @@ const input = (over: Partial<Parameters<typeof renderReviewFile>[0]> = {}) => ({
 describe("the file view", () => {
 	test("draws the whole file on one numbered gutter, with a way back to the comparison", () => {
 		const html = renderReviewFile(input());
-		expect(html).toContain('data-path="lib/http/mount.ts"');
+		expect(html).toContain('data-path="lib/surface/http/mount.ts"');
 		expect(html).toContain("rv-diff--file");
 		// One number per row: a file's old and new sides are the same number, and its rows carry no sign.
 		const pre = html.slice(html.indexOf('<pre class="bf-code'), html.indexOf("</pre>"));
@@ -60,7 +60,7 @@ describe("the file view", () => {
 	test("makes the text a named tab stop, so the scroll region is reachable", () => {
 		const html = renderReviewFile(input());
 		expect(html).toContain('tabindex="0"');
-		expect(html).toContain('aria-label="lib/http/mount.ts"');
+		expect(html).toContain('aria-label="lib/surface/http/mount.ts"');
 	});
 
 	test("says a binary file has no text, and draws no code block for it", () => {

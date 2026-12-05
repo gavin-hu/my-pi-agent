@@ -9,8 +9,8 @@
 
 import type { Theme } from "@earendil-works/pi-coding-agent";
 import { sliceByColumn, visibleWidth } from "@earendil-works/pi-tui";
-import { ARROW, SEPARATORS } from "../../lib/tui/glyphs.ts";
-import { paint } from "../../lib/tui/tokens.ts";
+import { ARROW, SEPARATORS } from "../../lib/surface/tui/glyphs.ts";
+import { paint } from "../../lib/surface/tui/tokens.ts";
 import type { Goal, GoalStatus } from "./types.ts";
 
 /** Longest objective preview shown in the transcript call line. */

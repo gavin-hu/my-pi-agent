@@ -8,11 +8,11 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import { type Card } from "../../../lib/board/card.ts";
-import { cardRef } from "../../../lib/board/card.ts";
+import { type Card } from "../../../lib/shared/board/card.ts";
+import { cardRef } from "../../../lib/shared/board/card.ts";
 import type { HolderFact } from "./answer.ts";
-import type { SessionPresence } from "../../../lib/session/roster.ts";
-import { PERSON_SIGN } from "../../../lib/board/sign.ts";
+import type { SessionPresence } from "../../../lib/shared/session/roster.ts";
+import { PERSON_SIGN } from "../../../lib/shared/board/sign.ts";
 import {
 	accepted,
 	applyOp,

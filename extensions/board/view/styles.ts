@@ -3,17 +3,17 @@
  * page-only `board-*` layout rules.
  *
  * Layout only — every colour, size step, and radius is a kit token, so the page
- * follows the theme and `lib/web/web.test.ts`'s "draws every colour through a token"
+ * follows the theme and `lib/surface/web/web.test.ts`'s "draws every colour through a token"
  * rule holds without an exception here. Colour is a role: a lane states it once in
  * `--lane-role`, and the kit's row mark, lane head and lane dot read that property
  * rather than a rule per shape. The board draws no tray and no card: a lane is a head
  * with rows under it, and the only box on the page is the record in its dialog.
  */
 
-import { LANES } from "../../../lib/board/lane.ts";
+import { LANES } from "../../../lib/shared/board/lane.ts";
 import { BOARD_TONES, LANE_WORDS, type LaneRole } from "../domain/tone.ts";
-import { reducedMotion } from "../../../lib/web/media.ts";
-import { pageSheet } from "../../../lib/web/sheet.ts";
+import { reducedMotion } from "../../../lib/surface/web/media.ts";
+import { pageSheet } from "../../../lib/surface/web/sheet.ts";
 
 /**
  * The width below which the board shows one lane at a time, with the lane tab rail.

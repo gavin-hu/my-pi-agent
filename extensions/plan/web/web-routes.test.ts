@@ -12,7 +12,7 @@ import { describe, expect, test } from "bun:test";
 import { HOST, LOOPBACK_PEER, router } from "../../../test/helpers/fixtures/plan-web.ts";
 import { handleReviewRequest, REVIEW_ROUTES } from "./web-router.ts";
 
-/** A peer that is not this machine, as `lib/http/guard.ts` reads one. */
+/** A peer that is not this machine, as `lib/surface/http/guard.ts` reads one. */
 const LAN_PEER = "10.0.0.7";
 
 /** The reviewer the fixture's bus hands out, so a route is called by the role it names. */

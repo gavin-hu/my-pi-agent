@@ -8,9 +8,9 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import type { HostRecord } from "../../../lib/session/hosts.ts";
-import type { RosterSession } from "../../../lib/session/roster.ts";
-import { SESSION_TTL_MS } from "../../../lib/session/roster.ts";
+import type { HostRecord } from "../../../lib/shared/session/hosts.ts";
+import type { RosterSession } from "../../../lib/shared/session/roster.ts";
+import { SESSION_TTL_MS } from "../../../lib/shared/session/roster.ts";
 import { buildView } from "./view.ts";
 
 const NOW = 5_000;

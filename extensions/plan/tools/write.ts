@@ -6,11 +6,11 @@
  */
 
 import type { AgentToolResult, ExtensionAPI, ExtensionToolContext, Theme } from "@earendil-works/pi-coding-agent";
-import { sanitizeLine } from "../../../lib/core/text.ts";
-import { textResult } from "../../../lib/host/tool-result.ts";
-import { GLYPHS } from "../../../lib/tui/glyphs.ts";
-import { paint } from "../../../lib/tui/tokens.ts";
-import { callLine, type ToolCallText } from "../../../lib/tui/tool.ts";
+import { sanitizeLine } from "../../../lib/kernel/core/text.ts";
+import { textResult } from "../../../lib/kernel/host/tool-result.ts";
+import { GLYPHS } from "../../../lib/surface/tui/glyphs.ts";
+import { paint } from "../../../lib/surface/tui/tokens.ts";
+import { callLine, type ToolCallText } from "../../../lib/surface/tui/tool.ts";
 import { overCap, stepElisionNote } from "../format.ts";
 import { PLAN_TOOL, type PlanRuntime } from "../runtime.ts";
 import { MAX_STEPS, planStepSummary } from "../doc/projections.ts";

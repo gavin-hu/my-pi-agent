@@ -26,7 +26,7 @@ import { PLAN_MODE_MARKER, planModeContext } from "../extensions/plan/index.ts";
 import { WECHAT_CHANNEL_PROMPT } from "../extensions/wechat/text/channel.ts";
 import { formatWorktreeSection } from "../extensions/worktree/index.ts";
 import type { WorktreeState } from "../extensions/worktree/state.ts";
-import { CARD_VERBS } from "../lib/workflow/actions.ts";
+import { CARD_VERBS } from "../lib/shared/workflow/actions.ts";
 import { numberedCard } from "./helpers/fixtures/board.ts";
 import { type RegisteredTool, registeredTools } from "./helpers/registered.ts";
 

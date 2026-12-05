@@ -12,10 +12,10 @@
  */
 
 import type { ExtensionContext } from "@earendil-works/pi-coding-agent";
-import { peerNamed } from "../../../lib/session/roster.ts";
-import type { Deliver } from "../../../lib/session/client.ts";
-import { namedRows, type TeammateRow, wordFor } from "../../../lib/team/teammate.ts";
-import { type Actor } from "../../../lib/board/contract.ts";
+import { peerNamed } from "../../../lib/shared/session/roster.ts";
+import type { Deliver } from "../../../lib/shared/session/client.ts";
+import { namedRows, type TeammateRow, wordFor } from "../../../lib/shared/team/teammate.ts";
+import { type Actor } from "../../../lib/shared/board/contract.ts";
 import type { BoardStore } from "./door.ts";
 import { handedSeatLine } from "./door.ts";
 import type { BoardSession } from "./session.ts";

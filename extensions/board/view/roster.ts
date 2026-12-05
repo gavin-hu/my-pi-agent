@@ -65,7 +65,7 @@ __LABEL_KEY__
    * The bus's row keeps its own spelling of the label, and the card's joins onto it. A card's
    * owner label is the name its write knew, so a session that renamed after claiming one would
    * draw twice under two names; the snapshot resolves that by the owner's id before it sends the
-   * cards (lib/workflow/round-text.ts), so the one name left is the one the session answers to.
+   * cards (lib/shared/workflow/round-text.ts), so the one name left is the one the session answers to.
    */
   board.rosterOf = function (view) {
     var round = view.round;
@@ -161,7 +161,7 @@ __LABEL_KEY__
    *
    * The id first is the whole rule. A card records the name its write knew, and a session that joined
    * or renamed since holds a different word under the same id, so a lookup by word alone would miss a
-   * row that is right there — lib/workflow/round-text.ts resolves an owner the same way, and the page
+   * row that is right there — lib/shared/workflow/round-text.ts resolves an owner the same way, and the page
    * and the round must name one session the same.
    */
   function rowOf(view, owner) {

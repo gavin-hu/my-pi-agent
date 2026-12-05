@@ -12,12 +12,12 @@
 
 import type { JsonValue } from "@earendil-works/pi-ai";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
-import { TODO_TOOL } from "../../lib/host/tool-names.ts";
-import { GLYPHS } from "../../lib/tui/glyphs.ts";
-import { currentItem } from "../../lib/todo/list.ts";
-import { callLine, detailsOrLine, rejectionLine } from "../../lib/tui/tool.ts";
-import { reuseText, toolDetails } from "../../lib/tui/tool.ts";
-import { paint } from "../../lib/tui/tokens.ts";
+import { TODO_TOOL } from "../../lib/kernel/host/tool-names.ts";
+import { GLYPHS } from "../../lib/surface/tui/glyphs.ts";
+import { currentItem } from "../../lib/shared/todo/list.ts";
+import { callLine, detailsOrLine, rejectionLine } from "../../lib/surface/tui/tool.ts";
+import { reuseText, toolDetails } from "../../lib/surface/tui/tool.ts";
+import { paint } from "../../lib/surface/tui/tokens.ts";
 import { formatCallText, formatTodoText, todoGlyph, todoLabel, type TodoRailInput } from "./format.ts";
 import type { TodoRuntime } from "./runtime.ts";
 import { TodoParams, TodoResult, type TodoArgs } from "./schema.ts";
@@ -51,7 +51,7 @@ function toStructuredContent(todos: Todo[], action: "write" | "clear", error?: s
  * unchanged list so the model can retry, and is marked `isError`.
  */
 async function todoResult(todos: Todo[], action: "write" | "clear", error?: string) {
-	const { failedResult, textResult } = await import("../../lib/host/tool-result.ts");
+	const { failedResult, textResult } = await import("../../lib/kernel/host/tool-result.ts");
 	const details: TodoDetails = error === undefined ? { todos, action } : { todos, action, error };
 	const structuredContent = toStructuredContent(todos, action, error);
 	return error === undefined
@@ -79,7 +79,7 @@ export function registerTools(pi: ExtensionAPI, runtime: TodoRuntime): void {
 		async execute(_toolCallId, params, _signal, _onUpdate, ctx) {
 			// The parser is needed when a call arrives, never on the start path, so an entry
 			// does not pay a module for it.
-			const { readList, refusalText } = await import("../../lib/todo/read.ts");
+			const { readList, refusalText } = await import("../../lib/shared/todo/read.ts");
 			const todosArg = (params as Partial<TodoArgs> | undefined)?.todos;
 			const action = Array.isArray(todosArg) && todosArg.length === 0 ? "clear" : "write";
 			// The argument is required even though a replayed branch may carry no list: a call

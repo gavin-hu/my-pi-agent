@@ -13,8 +13,8 @@
  */
 
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
-import { messageOf } from "../../lib/core/errors.ts";
-import { resolveEffectiveCwd } from "../../lib/host/env.ts";
+import { messageOf } from "../../lib/kernel/core/errors.ts";
+import { resolveEffectiveCwd } from "../../lib/kernel/host/env.ts";
 import { DEFAULT_CONFIG, daemonLimitsOf, loadConfig, type JobsConfig } from "./config.ts";
 import type { ClientRequest, DialBounds, Dialer, Link } from "./dial.ts";
 import type { LogsResult } from "./daemon/logs.ts";

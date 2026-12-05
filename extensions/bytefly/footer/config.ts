@@ -7,7 +7,7 @@
  * configuration is `bytefly.json`, read by `../price/config.ts`.
  */
 
-import { GLYPHS, MODE_STATUS_KEYS, SEPARATORS, STATUS_KEYS } from "../../../lib/tui/glyphs.ts";
+import { GLYPHS, MODE_STATUS_KEYS, SEPARATORS, STATUS_KEYS } from "../../../lib/surface/tui/glyphs.ts";
 
 /**
  * Status keys that are alerts rather than modes, and so are never dropped.

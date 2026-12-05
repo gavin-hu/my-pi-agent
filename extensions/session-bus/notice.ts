@@ -6,9 +6,9 @@
  * they reach either audience.
  */
 
-import { clipText, plural, sanitizeLine } from "../../lib/core/text.ts";
-import type { PendingBurst } from "../../lib/host/events.ts";
-import { SEPARATORS } from "../../lib/tui/glyphs.ts";
+import { clipText, plural, sanitizeLine } from "../../lib/kernel/core/text.ts";
+import type { PendingBurst } from "../../lib/kernel/host/events.ts";
+import { SEPARATORS } from "../../lib/surface/tui/glyphs.ts";
 import { HANDOFF_PREVIEW, messageMeta, messagePaths, metaField } from "./format.ts";
 import type { BusMessage } from "./types.ts";
 

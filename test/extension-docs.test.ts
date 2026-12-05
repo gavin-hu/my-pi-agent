@@ -242,7 +242,7 @@ const STORES: readonly StoreRow[] = [
 		location: "<agent-dir>/repos/<repo-id>/plans/",
 		page: "plan.md",
 		module: "extensions/plan/plans.ts",
-		constantsIn: "lib/plans/paths.ts",
+		constantsIn: "lib/shared/plans/paths.ts",
 		names: "plans",
 	},
 	{ location: "<agent-dir>/memory.md", page: "memory.md", module: "extensions/memory/store.ts", names: "memory.md" },
@@ -250,7 +250,7 @@ const STORES: readonly StoreRow[] = [
 		location: "<agent-dir>/repos/<repo-id>/session-bus/",
 		page: "session-bus.md",
 		module: "extensions/session-bus/runtime.ts",
-		constantsIn: "lib/session/roster.ts",
+		constantsIn: "lib/shared/session/roster.ts",
 		names: "session-bus",
 	},
 	{
@@ -278,7 +278,7 @@ const STORES: readonly StoreRow[] = [
 		module: "extensions/board/domain/door.ts",
 		names: "board",
 	},
-	{ location: "<agent-dir>/bytefly.json", page: "", module: "lib/host/config.ts", names: "bytefly.json" },
+	{ location: "<agent-dir>/bytefly.json", page: "", module: "lib/kernel/host/config.ts", names: "bytefly.json" },
 ];
 
 /**

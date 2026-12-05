@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { GLYPHS } from "../../../lib/tui/glyphs.ts";
+import { GLYPHS } from "../../../lib/surface/tui/glyphs.ts";
 import { fakeTheme } from "../../../test/helpers/fakes.ts";
 import { makeWatchRecord as record } from "../../../test/helpers/fixtures/watch.ts";
 import {

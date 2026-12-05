@@ -1,7 +1,7 @@
 /**
  * The seat's runtime: the lease, and the chip.
  *
- * The mode is a lease (`lib/workflow/seat-lease.ts`), so the cases that used to ask "is the page
+ * The mode is a lease (`lib/shared/workflow/seat-lease.ts`), so the cases that used to ask "is the page
  * served here?" ask the store instead: a lease this session holds arms it, anybody else's stands it
  * down, and a lapsed one is renewed rather than lost. Every write goes to a real temp directory,
  * because the lock and the record are the subject.
@@ -17,7 +17,7 @@ import { join } from "node:path";
 import { readSeat, type SeatHolder, type SeatLease, takeSeat } from "./domain/seat-lease.ts";
 import { fakeCtx } from "../../test/helpers/context.ts";
 import { createFakePi } from "../../test/helpers/fakes.ts";
-import type { Membership } from "../../lib/session/membership.ts";
+import type { Membership } from "../../lib/shared/session/membership.ts";
 import { causeOf, JOIN_DOORS, notOnTeam } from "./domain/join.ts";
 import { noTeamLine } from "./domain/hand-text.ts";
 import { createLeadRuntime, type LeadDeps, noTeamRefusal } from "./runtime.ts";

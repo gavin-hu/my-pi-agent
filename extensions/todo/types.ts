@@ -1,15 +1,15 @@
 /**
  * Shared types for the todo extension.
  *
- * The item contract itself lives in `lib/todo/item.ts`, which owns the record, its
+ * The item contract itself lives in `lib/shared/todo/item.ts`, which owns the record, its
  * caps, and the identity and label rules `plan` and `goal` share with this extension;
  * this module re-exports it under the names the extension uses and adds the
  * tool-result shape.
  */
 
-import type { TodoItem } from "../../lib/todo/item.ts";
+import type { TodoItem } from "../../lib/shared/todo/item.ts";
 
-export { TODO_STATUSES, type TodoStatus } from "../../lib/todo/item.ts";
+export { TODO_STATUSES, type TodoStatus } from "../../lib/shared/todo/item.ts";
 
 /** One item in the list. */
 export type Todo = TodoItem;

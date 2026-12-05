@@ -17,10 +17,10 @@
  * Pure: no I/O, no clock of its own, no state.
  */
 
-import { ageWords, pageSource } from "../../../lib/core/text.ts";
+import { ageWords, pageSource } from "../../../lib/kernel/core/text.ts";
 
-import { type Card } from "../../../lib/board/card.ts";
-import { speaks } from "../../../lib/board/sign.ts";
+import { type Card } from "../../../lib/shared/board/card.ts";
+import { speaks } from "../../../lib/shared/board/sign.ts";
 import { heldSentence } from "./round-text.ts";
 
 /** What a reason is about, which is what a row's edge and a dot are coloured by. */
@@ -97,7 +97,7 @@ export function reasonFor(card: ReasonCard, ago: (at: number) => string): Reason
 				kind: "offered",
 				at: card.offeredAt,
 				wording: "offered {age} — nobody took it",
-				// The words are `lib/core/text.ts`'s `ageWords`, spliced beside this body by the assembler.
+				// The words are `lib/kernel/core/text.ts`'s `ageWords`, spliced beside this body by the assembler.
 				text: "offered " + ageWords(age) + " — nobody took it",
 			};
 		}

@@ -4,7 +4,7 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import { THEME_JS, WEB_THEME_STORAGE_KEY } from "../../../lib/page/theme.ts";
+import { THEME_JS, WEB_THEME_STORAGE_KEY } from "../../../lib/surface/page/theme.ts";
 import { CLIENT_JS } from "./client.ts";
 import { DEFAULT_CONFIG } from "../config/config.ts";
 import { LIVE_CLIENT_JS } from "./live-client.ts";

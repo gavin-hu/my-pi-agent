@@ -32,11 +32,18 @@
  */
 
 import { resolve } from "node:path";
-import { isInsideReal } from "../../lib/core/path.ts";
-import { type Card } from "../../lib/board/card.ts";
-import { cardRef } from "../../lib/board/card.ts";
+import { isInsideReal } from "../../lib/kernel/core/path.ts";
+import { type Card } from "../../lib/shared/board/card.ts";
+import { cardRef } from "../../lib/shared/board/card.ts";
 import { laneFacts } from "./domain/view.ts";
-import { BASH_TOOL, EDIT_TOOL, JOB_TOOL, SUBAGENT_TOOL, WATCH_TOOL, WRITE_TOOL } from "../../lib/host/tool-names.ts";
+import {
+	BASH_TOOL,
+	EDIT_TOOL,
+	JOB_TOOL,
+	SUBAGENT_TOOL,
+	WATCH_TOOL,
+	WRITE_TOOL,
+} from "../../lib/kernel/host/tool-names.ts";
 
 /** The Windows shell, which no list admits: the lane judges it as it judges `bash`. */
 const POWERSHELL_TOOL = "powershell";

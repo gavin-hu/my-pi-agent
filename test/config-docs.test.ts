@@ -30,12 +30,12 @@ import { DEFAULT_CONFIG as DEFAULT_REWIND_CONFIG } from "../extensions/rewind/co
 import { DEFAULT_SUBAGENT_CONFIG } from "../extensions/subagent/config.ts";
 import { DEFAULT_TODO_CONFIG } from "../extensions/todo/config.ts";
 import { DEFAULT_CONFIG as DEFAULT_WATCH_CONFIG } from "../extensions/job/watch/config.ts";
-import { DEFAULT_SERVE_CONFIG } from "../lib/host/serve-config.ts";
+import { DEFAULT_SERVE_CONFIG } from "../lib/kernel/host/serve-config.ts";
 import { DEFAULT_CONFIG as DEFAULT_WECHAT_CONFIG } from "../extensions/wechat/config.ts";
 import { DEFAULT_FETCH_CONFIG } from "../extensions/web-access/fetch/config.ts";
 import { DEFAULT_SEARCH_CONFIG } from "../extensions/web-access/search/config.ts";
 import { DEFAULT_CONFIG as DEFAULT_WORKTREE_CONFIG } from "../extensions/worktree/config.ts";
-import { DEFAULT_AUTHORITY, DEFAULT_TEAM_CONFIG, DEFAULT_WAIVER, DEFAULT_WIP } from "../lib/board/settings.ts";
+import { DEFAULT_AUTHORITY, DEFAULT_TEAM_CONFIG, DEFAULT_WAIVER, DEFAULT_WIP } from "../lib/shared/board/settings.ts";
 
 const docs = join(import.meta.dir, "..", "docs");
 const reference = readFileSync(join(docs, "configuration-reference.md"), "utf-8");

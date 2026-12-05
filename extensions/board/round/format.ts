@@ -2,11 +2,11 @@
  * The model-facing text for the `/team` command: the four lines a join or a leave prints.
  *
  * The round itself is `round.ts`'s and the tool is gone: a handoff is `card hand`'s and its sentences
- * live with it in `lib/workflow/hand-text.ts`, because a card's text belongs to the card's surface
+ * live with it in `lib/shared/workflow/hand-text.ts`, because a card's text belongs to the card's surface
  * rather than to the command that no longer reaches one.
  */
 
-import { sanitizeLine } from "../../../lib/core/text.ts";
+import { sanitizeLine } from "../../../lib/kernel/core/text.ts";
 import { teamPhrase } from "../domain/round-text.ts";
 
 /**

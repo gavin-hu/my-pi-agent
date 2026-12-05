@@ -17,7 +17,7 @@
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { getAgentDir } from "@earendil-works/pi-coding-agent";
 import pkg from "../../../package.json";
-import { isOffline } from "../../../lib/host/env.ts";
+import { isOffline } from "../../../lib/kernel/host/env.ts";
 import {
 	isFresh,
 	readUpdateCache,
@@ -268,7 +268,7 @@ export function registerUpdate(pi: ExtensionAPI, updates: UpdateSource, deps: Up
 		try {
 			await applyUpdate(context);
 		} catch (error) {
-			const { messageOf } = await import("../../../lib/core/errors.ts");
+			const { messageOf } = await import("../../../lib/kernel/core/errors.ts");
 			return { kind: "update-failed", reason: messageOf(error) };
 		}
 		const after = await recheck();

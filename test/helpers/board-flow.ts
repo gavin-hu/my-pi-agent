@@ -12,13 +12,13 @@
  * tool re-checks that the file is there.
  */
 
-import { personActor } from "../../lib/board/sign.ts";
-import type { Verification } from "../../lib/board/contract.ts";
-import type { Actor } from "../../lib/board/contract.ts";
-import type { Lane } from "../../lib/board/lane.ts";
+import { personActor } from "../../lib/shared/board/sign.ts";
+import type { Verification } from "../../lib/shared/board/contract.ts";
+import type { Actor } from "../../lib/shared/board/contract.ts";
+import type { Lane } from "../../lib/shared/board/lane.ts";
 import { type BoardStore, createStore } from "../../extensions/board/domain/door.ts";
 import { boardConfig } from "../../extensions/board/domain/config.ts";
-import { DEFAULT_WIP, MAX_WIP } from "../../lib/board/settings.ts";
+import { DEFAULT_WIP, MAX_WIP } from "../../lib/shared/board/settings.ts";
 
 /**
  * A store whose per-session cap is out of the way.

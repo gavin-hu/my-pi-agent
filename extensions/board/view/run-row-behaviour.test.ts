@@ -2,7 +2,7 @@
  * The card dialog's reviewed row and the merge beside it, driven the way a reader drives it.
  *
  * Split from `dialog-behaviour.test.ts`, which is at its line budget: what a sign's run says, and
- * which commit carried it, is its own question. The run's clause is `lib/workflow/round-text.ts`'s
+ * which commit carried it, is its own question. The run's clause is `lib/shared/workflow/round-text.ts`'s
  * body, spliced into the page, so the transcript's card and this dialog print one sentence about
  * one record — and the case here is that the page received that body and asks it the run, not that
  * it spells the words again. The landing is a rung of its own for the same reason the transcript

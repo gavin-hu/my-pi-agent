@@ -5,7 +5,7 @@
  * the focused row,
  * `a` and `n` fill or clear the selection, Enter returns it, and the summary
  * names how much is chosen. The frame, the cursor arithmetic, the wheel, and the
- * height math come from the `lib/tui/` kit; this base owns the selection and the
+ * height math come from the `lib/surface/tui/` kit; this base owns the selection and the
  * keys, and a subclass supplies the rows, the row line, the detail block, the
  * summary text, and the hints.
  *
@@ -14,11 +14,11 @@
 
 import type { Theme } from "@earendil-works/pi-coding-agent";
 import { Key, matchesKey, type Component, type TuiMouseEvent, type TuiMouseEventResult } from "@earendil-works/pi-tui";
-import { frameRows, screenFrame, type ViewportRowsSource } from "../../../lib/tui/frame.ts";
-import { clip } from "../../../lib/tui/fit.ts";
-import { formatRange, isCloseKey, ListCursor, navigateList, scrollList } from "../../../lib/tui/cursor.ts";
-import { emptyState } from "../../../lib/tui/rows.ts";
-import { paint } from "../../../lib/tui/tokens.ts";
+import { frameRows, screenFrame, type ViewportRowsSource } from "../../../lib/surface/tui/frame.ts";
+import { clip } from "../../../lib/surface/tui/fit.ts";
+import { formatRange, isCloseKey, ListCursor, navigateList, scrollList } from "../../../lib/surface/tui/cursor.ts";
+import { emptyState } from "../../../lib/surface/tui/rows.ts";
+import { paint } from "../../../lib/surface/tui/tokens.ts";
 
 /** Rows the checklist shows when the terminal height is unknown. */
 const SCREEN_DEFAULT_ITEMS = 12;

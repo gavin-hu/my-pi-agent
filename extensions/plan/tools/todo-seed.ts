@@ -9,8 +9,8 @@
  */
 
 import type { ExtensionAPI, ExtensionToolContext } from "@earendil-works/pi-coding-agent";
-import { TODO_TOOL } from "../../../lib/host/tool-names.ts";
-import { MAX_TODOS } from "../../../lib/todo/item.ts";
+import { TODO_TOOL } from "../../../lib/kernel/host/tool-names.ts";
+import { MAX_TODOS } from "../../../lib/shared/todo/item.ts";
 import { elideStep, extractPlanSteps, type PlanStep } from "../doc/projections.ts";
 import { completedStepNumbers, mergeTodos, type TodoMerge } from "../todos.ts";
 import { firstTextLine } from "./nested.ts";
@@ -55,7 +55,7 @@ async function planMerge(
 		planStep: { path, step: index + 1 },
 	}));
 	if (steps.length === 0) return { steps };
-	const { lastList } = await import("../../../lib/todo/replay.ts");
+	const { lastList } = await import("../../../lib/shared/todo/replay.ts");
 	const merged = mergeTodos(lastList(ctx.sessionManager.getBranch()), steps, todoMaxItems(pi), previous);
 	return { steps, merged };
 }
@@ -112,6 +112,6 @@ export async function seedTodos(
  * plan's progress asks the list and never the signed file.
  */
 export async function completedSteps(ctx: ExtensionToolContext, path: string): Promise<number[]> {
-	const { lastList } = await import("../../../lib/todo/replay.ts");
+	const { lastList } = await import("../../../lib/shared/todo/replay.ts");
 	return completedStepNumbers(path, lastList(ctx.sessionManager.getBranch()));
 }

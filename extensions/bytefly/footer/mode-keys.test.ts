@@ -3,11 +3,11 @@
  * instead when two mode keys are published.
  *
  * Split from the bar's suite at its bar: these cases are the mode surface
- * `lib/tui/glyphs.ts` and `render/segments.ts` share, not the bar's layout.
+ * `lib/surface/tui/glyphs.ts` and `render/segments.ts` share, not the bar's layout.
  */
 
 import { describe, expect, test } from "bun:test";
-import { GLYPHS, STATUS_KEYS } from "../../../lib/tui/glyphs.ts";
+import { GLYPHS, STATUS_KEYS } from "../../../lib/surface/tui/glyphs.ts";
 import { fakeTheme, makeRecordingTheme } from "../../../test/helpers/fakes.ts";
 import { fullSnapshot } from "../../../test/helpers/fixtures/footer.ts";
 import { modeSegment, modesSegment } from "./render/segments.ts";

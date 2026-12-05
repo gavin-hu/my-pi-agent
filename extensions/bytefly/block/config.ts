@@ -9,7 +9,7 @@
  * railed the same way.
  */
 
-import type { TuiRole } from "../../../lib/tui/tokens.ts";
+import type { TuiRole } from "../../../lib/surface/tui/tokens.ts";
 import { RAIL_ROLES, type RailStatus } from "../chrome.ts";
 
 /** How a tool result reads at a glance; `warn` is the notice's rail. */
@@ -24,7 +24,7 @@ export const BLOCK_CONFIG = {
 	roles: { info: "accent", ok: RAIL_ROLES.ok, bad: RAIL_ROLES.bad } as Record<BlockStatus, TuiRole>,
 	/**
 	 * The role everything after a call line's tool name spends, so the name is the
-	 * block's only accent. `meta` is the kit's own subject role (`lib/tui/tool.ts`
+	 * block's only accent. `meta` is the kit's own subject role (`lib/surface/tui/tool.ts`
 	 * draws every package tool's call line with it), and a subject is not the
 	 * primary body text `label` paints.
 	 */

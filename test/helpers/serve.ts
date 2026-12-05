@@ -12,14 +12,14 @@
  */
 
 import { createServer } from "node:net";
-import { hasErrorCode, messageOf } from "../../lib/core/errors.ts";
+import { hasErrorCode, messageOf } from "../../lib/kernel/core/errors.ts";
 import {
 	type HttpMount,
 	type MountSource,
 	type ServedServer,
 	serveHttp,
 	type SharedListener,
-} from "../../lib/http/index.ts";
+} from "../../lib/surface/http/index.ts";
 
 /**
  * Whether `port` is free on loopback right now; the probe holds it only for the bind.

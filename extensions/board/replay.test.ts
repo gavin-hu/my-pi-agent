@@ -11,8 +11,8 @@
 import { afterAll, describe, expect, test } from "bun:test";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { BOARD_TOOL, CARD_TOOL } from "../../lib/host/tool-names.ts";
-import { shortId } from "../../lib/session/who.ts";
+import { BOARD_TOOL, CARD_TOOL } from "../../lib/kernel/host/tool-names.ts";
+import { shortId } from "../../lib/shared/session/who.ts";
 import { signAsPerson, stubDeferred } from "../../test/helpers/board.ts";
 import { tempDir } from "../../test/helpers/env.ts";
 import { makeTempTracker } from "../../test/helpers/git.ts";

@@ -21,9 +21,9 @@
 
 import { access, link, readFile, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
-import { hasErrorCode } from "../../../lib/core/errors.ts";
-import { abortableSleep } from "../../../lib/core/timer.ts";
-import { removeIfProven } from "../../../lib/board/write.ts";
+import { hasErrorCode } from "../../../lib/kernel/core/errors.ts";
+import { abortableSleep } from "../../../lib/kernel/core/timer.ts";
+import { removeIfProven } from "../../../lib/shared/board/write.ts";
 
 /** The file, beside the board's `cards/` directory. */
 export const PAGE_FILE = "page.json";

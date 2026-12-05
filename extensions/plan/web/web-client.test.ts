@@ -203,7 +203,7 @@ describe("review client", () => {
 
 	test("announces a status to its own quiet node, not the header line", () => {
 		// The header is where a reader looks for the state, and a live region there interrupts on
-		// every frame the stream paints (lib/web/README.md). The sentence a screen reader hears is
+		// every frame the stream paints (lib/surface/web/README.md). The sentence a screen reader hears is
 		// its own node, written beside the line the reader sees.
 		expect(REVIEW_CLIENT_JS).toContain('getElementById("review-announce")');
 		expect(REVIEW_CLIENT_JS).toContain("announceEl.textContent = text");

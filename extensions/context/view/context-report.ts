@@ -14,17 +14,17 @@
 
 import type { CompactionResult, Theme } from "@earendil-works/pi-coding-agent";
 import { truncateToWidth, visibleWidth, type Component } from "@earendil-works/pi-tui";
-import { messageOf } from "../../../lib/core/errors.ts";
-import { formatTokens } from "../../../lib/core/text.ts";
-import { frameRows, screenFrame, screenHint, type ViewportRowsSource } from "../../../lib/tui/frame.ts";
-import { ConfirmState } from "../../../lib/tui/confirm.ts";
-import { clampScroll, formatRange, isCloseKey, navigateScroll } from "../../../lib/tui/cursor.ts";
-import { gaugeBar, gaugeRole } from "../../../lib/tui/gauge.ts";
-import { BODY_INDENT } from "../../../lib/tui/fit.ts";
-import { paint, type TuiRole } from "../../../lib/tui/tokens.ts";
+import { messageOf } from "../../../lib/kernel/core/errors.ts";
+import { formatTokens } from "../../../lib/kernel/core/text.ts";
+import { frameRows, screenFrame, screenHint, type ViewportRowsSource } from "../../../lib/surface/tui/frame.ts";
+import { ConfirmState } from "../../../lib/surface/tui/confirm.ts";
+import { clampScroll, formatRange, isCloseKey, navigateScroll } from "../../../lib/surface/tui/cursor.ts";
+import { gaugeBar, gaugeRole } from "../../../lib/surface/tui/gauge.ts";
+import { BODY_INDENT } from "../../../lib/surface/tui/fit.ts";
+import { paint, type TuiRole } from "../../../lib/surface/tui/tokens.ts";
 import { formatBudget, formatCompaction, formatDrift } from "../format.ts";
 import type { ContextBucket, ContextReport } from "../types.ts";
-import { GLYPHS } from "../../../lib/tui/glyphs.ts";
+import { GLYPHS } from "../../../lib/surface/tui/glyphs.ts";
 
 /** Rows this screen places itself, above the body: its gauge, its budget line, and the blank under them. */
 const LEAD_ROWS = 3;

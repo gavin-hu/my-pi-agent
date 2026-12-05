@@ -13,7 +13,7 @@
  * and whatever has focus survive a repaint. That is why `#board-team` is emptied once and never
  * again, and why the folds live in `board.collapsed` rather than in the DOM.
  *
- * One page scroll: the shell's main pane is the only scroll box (`lib/web/shell.ts`), so the
+ * One page scroll: the shell's main pane is the only scroll box (`lib/surface/web/shell.ts`), so the
  * captions stick to its top and a long agents list beside a short middle column is one page,
  * not three scrollbars.
  *

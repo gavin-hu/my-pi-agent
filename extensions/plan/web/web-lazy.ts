@@ -14,7 +14,7 @@
  * load that throws is still a throw, so this proxy neither swallows nor renames either one.
  */
 
-import { lazy } from "../../../lib/core/lazy.ts";
+import { lazy } from "../../../lib/kernel/core/lazy.ts";
 import type { PlanStore } from "../plans.ts";
 import type { PlanWebReview, PlanWebReviewDeps } from "../web.ts";
 

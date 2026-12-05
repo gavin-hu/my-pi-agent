@@ -9,13 +9,13 @@
  * Value-only: no I/O, no clock, no git. The chain is handed in, and `resolveLanding` answers from it.
  */
 
-import { type Card, holds } from "../../../lib/board/card.ts";
-import { cardRef } from "../../../lib/board/card.ts";
-import type { Landing } from "../../../lib/board/card.ts";
-import { normalizeInstruction, type Actor } from "../../../lib/board/contract.ts";
-import type { BoardAuthority } from "../../../lib/board/settings.ts";
+import { type Card, holds } from "../../../lib/shared/board/card.ts";
+import { cardRef } from "../../../lib/shared/board/card.ts";
+import type { Landing } from "../../../lib/shared/board/card.ts";
+import { normalizeInstruction, type Actor } from "../../../lib/shared/board/contract.ts";
+import type { BoardAuthority } from "../../../lib/shared/board/settings.ts";
 import { penRefusal } from "./lead.ts";
-import type { Lane } from "../../../lib/board/lane.ts";
+import type { Lane } from "../../../lib/shared/board/lane.ts";
 import type { LandingShape, LandingVerdict } from "./answer.ts";
 
 /** One commit on the chain, with the parents a merge is recognised by. */
@@ -29,7 +29,7 @@ export interface LandingCommit {
 	/**
 	 * Its message's first line: a squash landing ends with the card's id (#440).
 	 *
-	 * Optional because the chain crosses a module boundary: `lib/git/read.ts` always writes it, but a
+	 * Optional because the chain crosses a module boundary: `lib/shared/git/read.ts` always writes it, but a
 	 * reader loaded before the field existed keeps handing over entries without it — a `/reload` is
 	 * not a restart, so a session can hold both halves. An absent subject reads as "this commit
 	 * declares nothing", and a chain that cannot say what its tip declares does not get to name it.

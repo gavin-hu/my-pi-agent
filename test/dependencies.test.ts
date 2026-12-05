@@ -24,7 +24,7 @@
 import { describe, expect, test } from "bun:test";
 import { existsSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { join, relative } from "node:path";
-import { posixPath } from "../lib/core/path.ts";
+import { posixPath } from "../lib/kernel/core/path.ts";
 import {
 	createSourceFile,
 	forEachChild,
@@ -236,13 +236,13 @@ describe("dependency budget", () => {
  * The surfaces a rule keeps out, rather than a list that keeps growing.
  *
  * A full-screen surface lives under `view/` — the `wechat` doc's "`view/` draws a
- * full-screen surface" is the same rule — and the served-page kit (`lib/http/`,
+ * full-screen surface" is the same rule — and the served-page kit (`lib/surface/http/`,
  * `mount.ts` excepted) is only reachable from one. Filing a screen under `view/`
  * is therefore what makes it lazy; there is no row to remember.
  */
 const DEFERRED_BY_RULE: readonly RegExp[] = [
 	/^extensions\/[^/]+\/view\/[^/]+\.ts$/,
-	/^lib\/http\/(?!mount\.ts$)[^/]+\.ts$/,
+	/^lib\/surface\/http\/(?!mount\.ts$)[^/]+\.ts$/,
 ];
 
 /** Whether a repo-relative module is one the rules keep off the registration path. */
@@ -252,7 +252,7 @@ function deferredByRule(path: string): boolean {
 
 /** Why a rule-matched module is deferred, for the failure message. */
 function ruleOf(path: string): string {
-	return path.startsWith("lib/http/")
+	return path.startsWith("lib/surface/http/")
 		? "the served-page kit loads when a page is served, never at registration"
 		: "a full-screen surface loads in the TUI branch that opens it";
 }
@@ -309,8 +309,8 @@ const DEFERRED_FROM_REGISTRATION: Readonly<Record<string, string>> = {
  * nothing asserts is a fact with nothing holding it, so the rows are the fact.
  *
  * `board` 62 -> 63, `team` 52 -> 53, `job` 45 -> 46 and `session-bus` 44 -> 45 for
- * `lib/session/layout.ts`: the bus's layout, its one stored-name rule and its two publishes are the
- * file layer every bus reader shares, and they are reached through `lib/session/roster.ts`, which
+ * `lib/shared/session/layout.ts`: the bus's layout, its one stored-name rule and its two publishes are the
+ * file layer every bus reader shares, and they are reached through `lib/shared/session/roster.ts`, which
  * each of those entries already loads — so the cost is one pure module in four graphs, not a new
  * graph. It cannot defer: a record, an inbox name and a claim are spelled by it before the first
  * read, and the board's tab counts a repository's mail through it with no bus running.
@@ -338,7 +338,7 @@ const DEFERRED_FROM_REGISTRATION: Readonly<Record<string, string>> = {
  * both went up is the reason they are one surface: a send, a claim and a join all have to be
  * answerable before any tool or session start, so a listener cannot defer behind a first call — and
  * they are one `answerOn` registration each either way. The sixth answer, the roster, costs no
- * module at all: `lib/bus-request.ts` is already in this graph, and `lib/session/client.ts` lost the
+ * module at all: `lib/bus-request.ts` is already in this graph, and `lib/shared/session/client.ts` lost the
  * nested `session` call and the deferred `session/layout.ts` read it needed to answer one.
  *
  * `subagent` went 33 -> 34: an aborted or timed-out run signals the process tree, so
@@ -346,7 +346,7 @@ const DEFERRED_FROM_REGISTRATION: Readonly<Record<string, string>> = {
  * rule `job` and `watch` already share, instead of a second copy of `kill(-pid)` and
  * `taskkill /T` in the runner.
  *
- * `board` went 59 -> 60 and `team` 49 -> 50 for `lib/board/lock.ts`: the window a
+ * `board` went 59 -> 60 and `team` 49 -> 50 for `lib/shared/board/lock.ts`: the window a
  * card's write is checked and renamed in is one responsibility, and the module bar
  * keeps it out of `board/store.ts` — nor can it be deferred, because it is the path
  * every write takes rather than a surface a session may never open.
@@ -386,7 +386,7 @@ const DEFERRED_FROM_REGISTRATION: Readonly<Record<string, string>> = {
  * `wechat`'s 30 already held one of slack over its 29, so the total went 704 -> 718. That
  * is what the seam costs. What it buys is `session-bus`: the one entry that needs the
  * boundary and no document, which swaps `config.ts` for `json.ts` at the same count.
- * `board`'s and `team`'s rows go up one for `lib/board/kind.ts` and one for `lib/workflow/signs.ts`: the card's kind, its two
+ * `board`'s and `team`'s rows go up one for `lib/shared/board/kind.ts` and one for `lib/shared/workflow/signs.ts`: the card's kind, its two
  * normalizers and the sign rules are read by the record's parser, by every write, and by `config.ts` before any surface draws,
  * so they cannot defer behind the call that needs them, and moving them out is what keeps `card.ts` and `lead.ts` under the bar.
  *
@@ -396,7 +396,7 @@ const DEFERRED_FROM_REGISTRATION: Readonly<Record<string, string>> = {
 const ENTRY_BUDGET: Readonly<Record<string, number>> = {
 	// 89 -> 76, measured: most of the fall is #1262's doctor removal, the rest is this card deferring the bus's location.
 	bytefly: 76,
-	board: 60, // 61 -> 60: `busDir` defers `lib/store-paths.ts`. 58 -> 61 (#1182): `team` moved in beside the cards, so one entry pays the union of two graphs — 61, against the 58 + 41 = 99 the two entries paid apart (and 112 as the two rows read: `team` was named at 54). The row rises because an entry now carries two verbs; the measured total falls by 38.
+	board: 60, // 61 -> 60: `busDir` defers `lib/shared/store-paths.ts`. 58 -> 61 (#1182): `team` moved in beside the cards, so one entry pays the union of two graphs — 61, against the 58 + 41 = 99 the two entries paid apart (and 112 as the two rows read: `team` was named at 54). The row rises because an entry now carries two verbs; the measured total falls by 38.
 	// 5 (#1144): the tool, its schema, the shared names, the cwd reader, the result type.
 	git: 5,
 	// The kit's block scan is the plan's one splitter as well as browse's, so the entry pays
@@ -421,7 +421,7 @@ const ENTRY_BUDGET: Readonly<Record<string, number>> = {
 	// 54 stays 54: `derive.ts` left and `sections.ts` became `headings.ts`, `record.ts` and `close.ts`
 	// joined, the mount moved into the closure that starts a review, and `field-note` loads in the save.
 	plan: 54, // 54 <= 54
-	job: 49, // 35 -> 49 (#1181): `watch` moved in beside the daemon, so one entry pays the union of two graphs — 49, against the 35 + 36 = 71 the two entries paid apart; the row rises because an entry now carries two verbs, and the measured total falls by 17. #1150's own 46 -> 35 history stands: the daemon owns the table, so `store.ts`, `registry.ts`, `reservations.ts` and their `lib/core/files.ts` write left, and the synchronous guard stays (#896).
+	job: 49, // 35 -> 49 (#1181): `watch` moved in beside the daemon, so one entry pays the union of two graphs — 49, against the 35 + 36 = 71 the two entries paid apart; the row rises because an entry now carries two verbs, and the measured total falls by 17. #1150's own 46 -> 35 history stands: the daemon owns the table, so `store.ts`, `registry.ts`, `reservations.ts` and their `lib/kernel/core/files.ts` write left, and the synchronous guard stays (#896).
 	// 44 -> 42 (#1097): the three request modules are one, and the roster's answer costs no module.
 	"session-bus": 42,
 	subagent: 34,
@@ -521,12 +521,12 @@ describe("registration module budget", () => {
 		// deferral with the row left lowered is exactly the drift a row alone cannot see. Each
 		// path is named with the call that owns it now.
 		const deferred: readonly (readonly [string, string])[] = [
-			["lib/repo-key.ts", "`plans.ts`'s resolve, when a plan path is first needed"],
-			["lib/git/index.ts", "the cluster repo-key loads with it"],
-			["lib/git/runner.ts", "the cluster repo-key loads with it"],
-			["lib/git/read.ts", "the cluster repo-key loads with it"],
+			["lib/shared/repo-key.ts", "`plans.ts`'s resolve, when a plan path is first needed"],
+			["lib/shared/git/index.ts", "the cluster repo-key loads with it"],
+			["lib/shared/git/runner.ts", "the cluster repo-key loads with it"],
+			["lib/shared/git/read.ts", "the cluster repo-key loads with it"],
 			["extensions/plan/plan-files.ts", "the write and saveFeedback calls"],
-			["lib/core/files.ts", "the temp name plan-files keeps"],
+			["lib/kernel/core/files.ts", "the temp name plan-files keeps"],
 			["lib/rails.ts", "the index command, which loads it with the dock"],
 			["extensions/plan/review-lazy.ts", "the review screen, on exit"],
 		];
@@ -539,7 +539,7 @@ describe("registration module budget", () => {
 		// The property, not a row: the five that only prune their own message must not pay
 		// `lib/notice.ts`, while the one that builds it and the one that draws it do (#658).
 		const viaHandler = ["goal", "todo", "plan", "memory", "board"];
-		const notice = join(REPO, "lib", "host", "notice.ts");
+		const notice = join(REPO, "lib/kernel/host", "notice.ts");
 		const paying = ENTRIES.filter((entry) => viaHandler.includes(extensionOf(entry)) && staticGraph(entry).has(notice));
 		expect(paying.map(extensionOf), "load the rule inside the context handler that calls it").toEqual([]);
 		// The two that pay it are the premise of no row moving: `pending` assembles the notice and
@@ -553,19 +553,19 @@ describe("registration module budget", () => {
 	});
 
 	test("the bus's file layer reaches only the entry that owns it", () => {
-		// The rows above say `board`, `team` and `job` no longer pay `lib/session/layout.ts`; this
+		// The rows above say `board`, `team` and `job` no longer pay `lib/shared/session/layout.ts`; this
 		// says why that is a property rather than a number. Every read of the bus happens inside
 		// an async body, so the layer loads where a read needs it — a graph that still reaches it
 		// is a static import somebody put back. `session-bus` is the exception and owns the writer:
 		// its store and mail stores are synchronous factories whose methods close over `busPaths`,
 		// so an async factory would be the price of its row falling.
 		const carriers = ENTRIES.filter((entry) => !["session-bus"].includes(extensionOf(entry)));
-		const reached = carriers.filter((entry) => staticGraph(entry).has(join(REPO, "lib", "session", "layout.ts")));
+		const reached = carriers.filter((entry) => staticGraph(entry).has(join(REPO, "lib/shared/session/layout.ts")));
 		expect(reached.map(extensionOf), "load the layer inside the read that spells a path").toEqual([]);
 		const owner = ENTRIES.find((entry) => extensionOf(entry) === "session-bus");
 		expect(owner, "the bus's own entry is the layer's owner").toBeDefined();
 		expect(
-			staticGraph(owner as string).has(join(REPO, "lib", "session", "layout.ts")),
+			staticGraph(owner as string).has(join(REPO, "lib/shared/session/layout.ts")),
 			"session-bus keeps the layer: its factories are synchronous",
 		).toBe(true);
 	});

@@ -28,10 +28,10 @@ import {
 	type Theme,
 } from "@earendil-works/pi-coding-agent";
 import { type EditorTheme, getKeybindings, type KeybindingsManager, type TUI } from "@earendil-works/pi-tui";
-import { isPlanExtensionLoaded, requestPlanToggle } from "../../../lib/host/mode-entry.ts";
-import { isPlanModeEnabled } from "../../../lib/host/mode-state.ts";
-import { isShiftTab } from "../../../lib/tui/cursor.ts";
-import { paint } from "../../../lib/tui/tokens.ts";
+import { isPlanExtensionLoaded, requestPlanToggle } from "../../../lib/kernel/host/mode-entry.ts";
+import { isPlanModeEnabled } from "../../../lib/kernel/host/mode-state.ts";
+import { isShiftTab } from "../../../lib/surface/tui/cursor.ts";
+import { paint } from "../../../lib/surface/tui/tokens.ts";
 
 /** What the editor reads on every input and frame. */
 interface ModeEditorOptions {

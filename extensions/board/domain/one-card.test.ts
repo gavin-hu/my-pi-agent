@@ -14,8 +14,8 @@ import { afterAll, describe, expect, test } from "bun:test";
 import { tempDir } from "../../../test/helpers/env.ts";
 import { makeTempTracker } from "../../../test/helpers/git.ts";
 import { boardConfig } from "./config.ts";
-import { DEFAULT_WIP } from "../../../lib/board/settings.ts";
-import type { Actor } from "../../../lib/board/contract.ts";
+import { DEFAULT_WIP } from "../../../lib/shared/board/settings.ts";
+import type { Actor } from "../../../lib/shared/board/contract.ts";
 import { createStore } from "./door.ts";
 
 const temps = makeTempTracker();

@@ -57,9 +57,11 @@ A landing is a merge, not a rebase and not a release.
 - An extension never imports another extension's modules, and `lib/` stays value-only —
   Pi loads each extension with its own module cache, so module-level state is one copy per
   entry (`test/boundaries.test.ts`).
-- The `lib/` ladder runs `core`, `host`, `session`, `board`, `team`, `workflow`, each rung
-  reaching only downward, with every surface above the domain; an extension reaches the
-  domain only through `WORKFLOW_PUBLIC` (`test/layering.test.ts`).
+- The `lib/` rings are its paths, low to high: `kernel/core`, `kernel/host`,
+  `shared/session`, the shared floor beside it, `shared/board`, `shared/team`,
+  `shared/workflow`, then `surface` — an import reaches its own ring or any ring below,
+  and the two upward reads are named in `test/layering.test.ts`; an extension reaches the
+  domain only through `WORKFLOW_PUBLIC`.
 - A `lib/` module's home is derived from who reaches it: two entries share it, one entry
   owes it to that entry, a script keeps it in `lib/`, and a module only a suite reaches
   belongs with that suite (`test/shared-home.test.ts`).

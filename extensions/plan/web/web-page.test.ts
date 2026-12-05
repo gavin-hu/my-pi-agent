@@ -1,10 +1,10 @@
 /** The review page's own contract: its tab, roles, island, print rules, and the fragments its bundle splices. */
 
 import { describe, expect, test } from "bun:test";
-import { WEB_HIDDEN_CSS, WEB_RESET_CSS } from "../../../lib/web/reset.ts";
-import { WEB_COMPONENTS_CSS } from "../../../lib/web/components.ts";
-import { WEB_SHELL_CSS } from "../../../lib/web/shell.ts";
-import { WEB_THEME_CSS } from "../../../lib/web/tokens.ts";
+import { WEB_HIDDEN_CSS, WEB_RESET_CSS } from "../../../lib/surface/web/reset.ts";
+import { WEB_COMPONENTS_CSS } from "../../../lib/surface/web/components.ts";
+import { WEB_SHELL_CSS } from "../../../lib/surface/web/shell.ts";
+import { WEB_THEME_CSS } from "../../../lib/surface/web/tokens.ts";
 import { argumentlessCalls, declaredFunctions, missingBundleBodies } from "../../../test/helpers/bundle.ts";
 import { islandOf, reviewPage } from "../../../test/helpers/fixtures/plan-web.ts";
 import { REVIEW_CLIENT_JS } from "./web-client.ts";
@@ -223,7 +223,7 @@ describe("the page's chrome", () => {
 
 	test("keeps the control bar inside the header, as the kit's second row", () => {
 		// The kit's head is two rows split by the rule and closed by one hairline
-		// (lib/web/README.md). The bar used to hang under the head, where nothing closed it: the
+		// (lib/surface/web/README.md). The bar used to hang under the head, where nothing closed it: the
 		// reader saw a floating strip of buttons between two rules that did not belong to it.
 		const html = reviewPage();
 		const head = /<header class="bf-app__head">[\s\S]*?<\/header>/.exec(html)?.[0] ?? "";

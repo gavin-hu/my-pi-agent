@@ -11,7 +11,7 @@
 
 import { describe, expect, test } from "bun:test";
 import { visibleWidth } from "@earendil-works/pi-tui";
-import { GLYPHS } from "../../../lib/tui/glyphs.ts";
+import { GLYPHS } from "../../../lib/surface/tui/glyphs.ts";
 import { fakeTheme } from "../../../test/helpers/fakes.ts";
 import { planReview, renderReview, scrollRow } from "../../../test/helpers/plan-view.ts";
 import { formatFeedback } from "../feedback.ts";

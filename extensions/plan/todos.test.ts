@@ -9,7 +9,7 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import { MAX_TODOS, type TodoItem } from "../../lib/todo/item.ts";
+import { MAX_TODOS, type TodoItem } from "../../lib/shared/todo/item.ts";
 import { completedStepNumbers, mergeTodos } from "./todos.ts";
 
 /** The plan path the provenance cases record. */

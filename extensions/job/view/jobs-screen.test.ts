@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { TailResult } from "../../../lib/tui/tool.ts";
+import { TailResult } from "../../../lib/surface/tui/tool.ts";
 import { jobTail } from "../render.ts";
 import { JobListComponent } from "./jobs-screen.ts";
 import type { JobRecord } from "../types.ts";

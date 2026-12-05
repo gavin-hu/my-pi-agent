@@ -15,7 +15,7 @@
 
 import { afterAll, describe, expect, test } from "bun:test";
 import { initTheme } from "@earendil-works/pi-coding-agent";
-import { ToolCallText } from "../lib/tui/tool.ts";
+import { ToolCallText } from "../lib/surface/tui/tool.ts";
 import { FIXTURES, type ToolFixture } from "../scripts/tools/fixtures/index.ts";
 import { fixtureState } from "../scripts/tools/fixtures/state.ts";
 import { fakeTheme } from "./helpers/fakes.ts";

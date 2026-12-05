@@ -20,7 +20,7 @@ import {
 	normalizeTeamConfig,
 	normalizeWipConfig,
 	readTeamConfig,
-} from "../../../lib/board/settings.ts";
+} from "../../../lib/shared/board/settings.ts";
 import { boardConfig, boardConfigReader, DEFAULT_BOARD_CONFIG, readBoardConfig } from "./config.ts";
 
 const temps = makeTempTracker();

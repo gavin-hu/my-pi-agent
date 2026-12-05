@@ -18,8 +18,8 @@
  * leave makes another rather than re-opening a chain that was closed.
  */
 
-import { messageOf } from "../../lib/core/errors.ts";
-import type { RepeatTimer } from "../../lib/core/timer.ts";
+import { messageOf } from "../../lib/kernel/core/errors.ts";
+import type { RepeatTimer } from "../../lib/kernel/core/timer.ts";
 import type { BusStore } from "./store.ts";
 import type { SessionRecord } from "./types.ts";
 
