@@ -25,11 +25,12 @@ import {
 	MAX_LIMIT,
 	MESSAGE_TTL_MS,
 	NOT_ON_BUS,
-	normalizeAfter,
 	normalizeLimit,
 	normalizePaths,
 	resolveRecipients,
+	settleReadCursor,
 	settleSend,
+	type ReadCursor,
 	shortId,
 	unaskedReply,
 } from "./protocol.ts";
@@ -40,7 +41,14 @@ import type { InboxPeek, LapsedClaims, SessionRecord, SessionStatus } from "./ty
 export type { SessionBus, SessionBusOptions };
 
 const DEFAULT_HEARTBEAT_MS = 10_000;
-const NO_MAIL: InboxPeek = { mail: [], unread: new Set(), unreadable: [], remaining: 0, cursor: "front" };
+const NO_MAIL: InboxPeek = {
+	mail: [],
+	unread: new Set(),
+	unreadable: [],
+	remaining: 0,
+	cursor: "newest",
+	direction: "newer",
+};
 const DEFAULT_WATCH_MS = 2_000;
 
 export function createSessionBus(pi: ExtensionAPI, options: SessionBusOptions = {}): SessionBus {
@@ -96,21 +104,19 @@ export function createSessionBus(pi: ExtensionAPI, options: SessionBusOptions = 
 	const shownFor = (id: string): ShownAsk[] => (shown.id === id ? shown.asks : []);
 
 	/**
-	 * The last row this session's own read put in front of the model, and the record it was read as.
+	 * The position this session's own read put in front of the model, and the record it was read as.
 	 *
-	 * A cursor the model passes back is a hint, never the truth — an id from another inbox (its own
-	 * `send`'s), a file the TTL took, a value no build minted — so the next read continues from what
-	 * was shown. Scoped to the record like `shown`, and written nowhere: a rebuilt runtime starts at
-	 * the front, which is the one page a caller can always be given.
+	 * A cursor the model passes back is a hint, never the truth: the next read continues from what was
+	 * shown, walking the way that page walked. Scoped to the record like `shown`, and written nowhere.
 	 */
-	let lastPage: { id: string; after?: string } = { id: "" };
+	let lastPage: { id: string; cursor?: ReadCursor } = { id: "" };
 
-	/** The row this session's last page printed, or nothing when the record answering is another. */
-	const pageFor = (id: string): string | undefined => (lastPage.id === id ? lastPage.after : undefined);
+	/** The position this session's last page printed, or nothing when the record answering is another. */
+	const pageFor = (id: string): ReadCursor | undefined => (lastPage.id === id ? lastPage.cursor : undefined);
 
-	/** Move the position to `after`, or to nothing when the page showed the model no row at all. */
-	const remember = (after: string | undefined): void => {
-		if (record !== undefined) lastPage = { id: record.id, ...(after === undefined ? {} : { after }) };
+	/** Move the position to the page's cursor, or to nothing when the page showed the model no row. */
+	const remember = (cursor: ReadCursor | undefined): void => {
+		if (record !== undefined) lastPage = { id: record.id, ...(cursor === undefined ? {} : { cursor }) };
 	};
 
 	/**
@@ -549,38 +555,33 @@ export function createSessionBus(pi: ExtensionAPI, options: SessionBusOptions = 
 		/**
 		 * Show the mail without deleting it, and count it told.
 		 *
-		 * `inbox` is this read plus the delete, so the two differ in one fact only. A read is a
-		 * telling — the bodies reached the model — which is why the number a peer draws falls, and
-		 * why no notice repeats them; the files stay, so the next read shows them again.
-		 *
-		 * `after` is the id the last page ended on, so a backlog is reachable by following the tail. A
-		 * cursor the inbox cannot use does not refuse the read: the page falls back to the row this
-		 * session's last page printed, then to the front, and the answer's `cursor` word says which. The
-		 * value is normalized here, so one that is not an id continues the caller's page too.
+		 * A read is a telling, so the number a peer draws falls and the files stay.
 		 */
-		async read(limit, after) {
+		async read(limit, after, before) {
 			const me = await member();
 			if (!store) throw new Error("session bus is not started.");
-			const named = after === undefined ? undefined : normalizeAfter(after);
-			const resumeFrom = after === undefined ? undefined : pageFor(me.id);
+			const settled = settleReadCursor({ after, before });
+			if ("error" in settled) throw new Error(settled.error);
+			// The remembered position rescues a cursor that named nothing; a bare read is the newest page.
+			const resume = after === undefined && before === undefined ? undefined : pageFor(me.id);
 			const page = await store.peek(me.id, {
 				limit: normalizeLimit(limit),
-				...(named === undefined ? {} : { after: named }),
-				...(resumeFrom === undefined ? {} : { resumeFrom }),
+				...(settled.cursor === undefined ? {} : { cursor: settled.cursor }),
+				...(resume === undefined ? {} : { resume }),
 			});
-			// The position, before the door refines it to the row it printed: the store bounds a page by
-			// `limit` while the text bounds it by bytes, so only the formatter knows the last row shown.
-			remember(page.mail.at(-1)?.id);
-			// The page is the record of what this session may answer from: the files stay until they are
-			// consumed, and a read that keeps nothing would close the door on the ask it just showed.
+			// The position, before the door refines it to the row it printed: only the formatter knows
+			// which row the byte budget left the model with.
+			const row = page.mail.at(-1)?.id;
+			remember(row === undefined ? undefined : { field: page.direction === "newer" ? "after" : "before", id: row });
+			// The page is what this session may answer from: the files stay until a person ends them.
 			shown = { id: me.id, asks: rememberAsks(shownFor(me.id), page.mail) };
 			mailWatch.markReported(page.mail.map((message) => message.id));
 			return page;
 		},
 
-		/** The row the page this caller printed ended on, so a cursor it cannot use continues there. */
-		rememberPage(after) {
-			remember(after);
+		/** The cursor the page this caller printed ended on, so a later cursor it cannot use continues there. */
+		rememberPage(cursor) {
+			remember(cursor);
 		},
 
 		async claim(rawPaths) {
