@@ -304,7 +304,7 @@ describe("the /sessions screen", () => {
 		const text = screen(snapshot(busStatus([])), events())
 			.render(80)
 			.join("\n");
-		expect(text).toContain("No sessions on this bus yet. `/team join` puts you on it.");
+		expect(text).toContain("No sessions on this bus yet. /team join puts you on it.");
 		expect(text).toContain("w watch on");
 		expect(text).not.toContain("Enter open");
 	});

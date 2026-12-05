@@ -16,7 +16,7 @@
 
 import type { Theme } from "@earendil-works/pi-coding-agent";
 import { messageOf } from "../../../lib/kernel/core/errors.ts";
-import { sanitizeLine } from "../../../lib/kernel/core/text.ts";
+import { sanitizeLine, plainDoor } from "../../../lib/kernel/core/text.ts";
 import { ageText, messageMeta, messagePaths } from "../format.ts";
 import type { ScreenHint, ViewportRowsSource } from "../../../lib/surface/tui/frame.ts";
 import { type DetailContents, DockListScreen } from "../../../lib/surface/tui/dock-screen.ts";
@@ -43,8 +43,9 @@ import { answerRow, BOARD_VERBS, type BoardRow, type VerbContext } from "./verbs
 /** The word the frame is titled with. One screen, one name: the sections say where you are. */
 const FRAME_TITLE = "Sessions";
 
-/** The empty list: the whole board, not a scope of it. */
-const EMPTY = "No sessions on this bus yet. `/team join` puts you on it.";
+/** The empty list: the whole board, not a scope of it. Spelled for a terminal, where a door's
+ * markdown mark would print as itself. */
+const EMPTY = plainDoor("No sessions on this bus yet. `/team join` puts you on it.");
 
 /** A message body as prose: one paragraph per source line, control characters gone. */
 function messageProse(message: BusMessage): string {
