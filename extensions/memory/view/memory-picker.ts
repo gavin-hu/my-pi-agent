@@ -111,8 +111,12 @@ export class MemoryPickerComponent implements Component {
 	/** Transient feedback shown in place of the hint. */
 	private notice: string | undefined;
 	private componentFocused = false;
-	/** Stable selection identity, re-derived when the filtered list changes. */
-	private selectedKey: string | undefined;
+	/**
+	 * The row each scope returns to, keyed by note identity. One map rather than a field per scope,
+	 * and one writer ({@link focus}) rather than the six assignments a single `selectedKey` needed —
+	 * which is what stopped a switch quietly returning the reader to row 0.
+	 */
+	private readonly focusByTab = new Map<MemoryTab, string>();
 	/** Serialises mutations so a rapid double press cannot interleave writes. */
 	private chain: Promise<void> = Promise.resolve();
 
@@ -155,31 +159,50 @@ export class MemoryPickerComponent implements Component {
 		return notes;
 	}
 
+	/** The selected note's key in the scope on screen, or undefined for a scope with no place yet. */
+	private focusKey(): string | undefined {
+		return this.focusByTab.get(this.tab);
+	}
+
+	/** Record `note` as the row this scope returns to; an absent note forgets the scope's place. */
+	private focus(note: Note | undefined): void {
+		if (note === undefined) this.focusByTab.delete(this.tab);
+		else this.focusByTab.set(this.tab, noteKey(note));
+	}
+
 	/** Index of the selected note in `notes`, re-derived from its key. */
 	private focusIndex(notes: Note[]): number {
 		if (notes.length === 0) return 0;
-		const found = this.selectedKey ? notes.findIndex((note) => noteKey(note) === this.selectedKey) : -1;
+		const key = this.focusKey();
+		const found = key ? notes.findIndex((note) => noteKey(note) === key) : -1;
 		return found >= 0 ? found : 0;
 	}
 
 	/** Move the focus to `index`, recording the note's key. Never repaints. */
 	private focusIndexNow(index: number, notes: Note[]): void {
 		if (notes.length === 0) {
-			this.selectedKey = undefined;
+			this.focus(undefined);
 			return;
 		}
 		const clamped = Math.min(Math.max(0, index), notes.length - 1);
-		this.selectedKey = noteKey(notes[clamped]);
+		this.focus(notes[clamped]);
 		this.cursor.selected = clamped;
 		this.cursor.sync(notes.length);
 	}
 
-	/** Move to the neighbouring scope, the ring wrapping at both ends. */
+	/**
+	 * Move to the neighbouring scope, the ring wrapping at both ends.
+	 *
+	 * Each scope files its own row as it is left, so coming back is coming back to a place: the key
+	 * is re-derived against the new list on the next render, and a scope with no place yet opens on
+	 * its first row.
+	 */
 	private switchTab(delta: number): void {
 		const next = nextTab(this.tab, delta, this.callbacks.trusted());
 		if (next === this.tab) return;
+		const notes = this.notes();
+		this.focus(notes[this.cursor.selected]);
 		this.tab = next;
-		this.selectedKey = undefined;
 		this.requestRender();
 	}
 
@@ -242,13 +265,13 @@ export class MemoryPickerComponent implements Component {
 				}
 				const changed = await this.callbacks.update(scope, selectorOf(editing), text);
 				this.notice = mutationNotice("update", changed, scope);
-				if (changed) this.selectedKey = noteKey({ scope, text });
+				if (changed) this.focus({ scope, text });
 				return;
 			}
 			const result = await this.callbacks.add(scope, text);
 			if (result.changed) {
 				this.notice = `Added ${scopeLabel(scope)} note.`;
-				this.selectedKey = noteKey({ scope, text });
+				this.focus({ scope, text });
 			} else {
 				this.notice = `Already remembered: ${result.existing ?? text}`;
 			}
@@ -265,7 +288,8 @@ export class MemoryPickerComponent implements Component {
 			this.notice = mutationNotice("forget", changed, note.scope);
 			// Only a note that left the store hands the focus to its neighbour; one that was
 			// already gone is still on screen, and the cursor stays on it.
-			this.selectedKey = changed ? (neighbour ? noteKey(neighbour) : undefined) : noteKey(note);
+			if (changed) this.focus(neighbour);
+			else this.focus(note);
 		});
 	}
 
@@ -330,7 +354,7 @@ export class MemoryPickerComponent implements Component {
 		const notes = this.notes();
 		this.focusIndexNow(this.focusIndex(notes), notes);
 		if (navigateList(data, this.cursor, notes.length)) {
-			this.selectedKey = notes[this.cursor.selected] ? noteKey(notes[this.cursor.selected]) : undefined;
+			this.focus(notes[this.cursor.selected]);
 			this.requestRender();
 			return;
 		}
@@ -354,7 +378,7 @@ export class MemoryPickerComponent implements Component {
 		if (this.mode !== "list" || this.confirm.pending) return undefined;
 		const notes = this.notes();
 		const handled = scrollList(event, this.cursor, notes.length);
-		if (handled) this.selectedKey = notes[this.cursor.selected] ? noteKey(notes[this.cursor.selected]) : undefined;
+		if (handled) this.focus(notes[this.cursor.selected]);
 		return handled;
 	}
 
@@ -397,9 +421,16 @@ export class MemoryPickerComponent implements Component {
 		return tabCells(this.theme, this.callbacks.entries(), this.tab, this.callbacks.trusted());
 	}
 
-	/** One note row: selection marker, scope tag, the handle and text, and where recall puts it. */
+	/**
+	 * One note row: selection marker, the scope tag, the handle and text, and where recall puts it.
+	 *
+	 * The tag is drawn under `All` alone. A scope tab already says which store it is, and at the floor
+	 * width the tag spends eleven of thirty-eight columns repeating it; under `All` it is the only
+	 * thing that names the store a `d`, an `e` or an `x` is about to write.
+	 */
 	private noteRow(note: Note, selected: boolean, width: number): string {
-		const tag = `${paint(this.theme, "meta", scopeLabel(note.scope))} ${paint(this.theme, "faint", "·")}`;
+		const tagged = this.tab === "all";
+		const tag = tagged ? `${paint(this.theme, "meta", scopeLabel(note.scope))} ${paint(this.theme, "faint", "·")}` : "";
 		const handle = note.id === undefined ? "" : `[${note.id}] `;
 		return listRow(this.theme, width, {
 			selected,

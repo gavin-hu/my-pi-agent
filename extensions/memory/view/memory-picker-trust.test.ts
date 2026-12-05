@@ -1,8 +1,8 @@
 /**
  * Who a picker may touch: an untrusted project is read-only, and the screen says so.
  *
- * Its own suite because `memory-picker.test.ts` is at its line bar, and these cases are about
- * the trust gate rather than about rendering one list.
+ * Its own suite because these cases are about the trust gate rather than about rendering one list:
+ * what is hidden, what a write targets, and which scopes the strip is allowed to offer.
  */
 
 import { describe, expect, test } from "bun:test";
@@ -25,11 +25,18 @@ describe("MemoryPickerComponent trust", () => {
 		expect(h.text()).toContain("Add global");
 	});
 
-	test("skips the project scope when cycling the filter untrusted", () => {
-		const h = pickerOver({ global: ["ok"], trusted: false });
+	test("offers no Project tab untrusted, and names the store it cannot read", () => {
+		const h = pickerOver({ project: ["secret"], global: ["ok"], trusted: false });
 
-		h.input("s");
-
-		expect(h.text()).toContain("global · ok");
+		// The tab is absent rather than disabled: a scope that lands on a list it cannot fill is one
+		// more way to say nothing. The strip spends its last cell on the reason instead.
+		expect(h.text()).toContain("All 1 · Global 1 · project untrusted");
+		expect(h.text()).not.toContain("Project 1");
+		h.input("\t");
+		expect(h.text()).toContain("Memory · Global");
+		expect(h.text()).toContain("❯ ok");
+		expect(h.text()).not.toContain("secret");
+		h.input("\t");
+		expect(h.text()).toContain("Memory · All");
 	});
 });
