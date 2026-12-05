@@ -28,9 +28,17 @@ function execute(args: Record<string, unknown>) {
 
 describe("memory tool: a stray field", () => {
 	test("refuses a field the action never reads, naming the action that takes it", async () => {
-		const refused = await execute({ action: "add", text: "x", to: "y" });
+		const refused = await execute({ action: "add", note: "x", to: "y" });
 		expect(refused.isError).toBe(true);
 		expect(refused.content[0]?.text).toBe("Error: add does not act on to: `update` takes it.");
+	});
+
+	test("refuses `text` on an add, because `text` now names a stored note and `note` writes one", async () => {
+		// The caller's old habit is worth one refusal: the sentence names the two verbs that do read
+		// `text`, so the retry is one call away rather than a re-read of the description.
+		const refused = await execute({ action: "add", text: "x" });
+		expect(refused.isError).toBe(true);
+		expect(refused.content[0]?.text).toBe("Error: add does not act on text: `update` and `forget` take it.");
 	});
 
 	test("publishes no field that no action acts on, and invents none", () => {

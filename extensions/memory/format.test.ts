@@ -24,7 +24,7 @@ function listingOptions(over: Partial<Parameters<typeof formatListing>[1]> = {})
 
 describe("memory text", () => {
 	test("formatCallText names the action, scope, and note", () => {
-		expect(formatCallText({ action: "add", scope: "global", text: "x" })).toBe("→ add (global): x");
+		expect(formatCallText({ action: "add", scope: "global", note: "x" })).toBe("→ add (global): x");
 		expect(formatCallText({ action: "update", scope: "global", text: "a", to: "b" })).toBe("→ update (global): a → b");
 		expect(formatCallText({ action: "list" })).toBe("→ list");
 		expect(formatCallText({ action: "merge", scope: "project", first: "a", second: "b", merged: "ab" })).toBe(

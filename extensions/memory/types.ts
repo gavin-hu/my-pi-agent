@@ -122,7 +122,7 @@ export interface MemoryDetails {
  * direction so a published field cannot go unclaimed.
  */
 export const ACTION_FIELDS: Record<MemoryAction, readonly string[]> = {
-	add: ["scope", "text", "key", "kind", "ttl"],
+	add: ["scope", "note", "key", "kind", "ttl"],
 	update: ["scope", "text", "to", "kind", "ttl"],
 	forget: ["scope", "text"],
 	merge: ["scope", "first", "second", "merged"],

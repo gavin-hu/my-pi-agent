@@ -116,7 +116,7 @@ describe("memory context lifecycle", () => {
 		expect(injected.message.content).not.toContain("- secret");
 		expect(injected.message.content).toContain("- global fact");
 
-		const result = await execute({ action: "add", text: "x", scope: "project" });
+		const result = await execute({ action: "add", note: "x", scope: "project" });
 		expect(result.isError).toBe(true);
 		expect(result.details.error).toMatch(/untrusted/);
 	});
@@ -204,7 +204,7 @@ describe("memory tool actions", () => {
 	test("adds, lists, and forgets a note through the tool", async () => {
 		await suite.start();
 
-		const added = await execute({ action: "add", text: "remember me" });
+		const added = await execute({ action: "add", note: "remember me" });
 		expect(added.details.changed).toBe(true);
 		expect(added.details.project.join("\n")).toMatch(/\[[0-9a-f]{6}\] remember me/);
 		expect(suite.read("project")).toContain("- remember me");
@@ -244,7 +244,7 @@ describe("memory tool actions", () => {
 		suite.write("project", "- Use tabs\n");
 		await suite.start();
 
-		const result = await execute({ action: "add", text: "use tabs." });
+		const result = await execute({ action: "add", note: "use tabs." });
 		expect(result.isError).toBeUndefined();
 		expect(result.details.changed).toBe(false);
 		expect(result.details.existing).toBe("Use tabs");
@@ -265,7 +265,7 @@ describe("memory tool actions", () => {
 
 	test("updates a note through the tool", async () => {
 		await suite.start();
-		await execute({ action: "add", text: "old note" });
+		await execute({ action: "add", note: "old note" });
 
 		const updated = await execute({ action: "update", text: "old note", to: "new note" });
 		expect(updated.details.changed).toBe(true);
@@ -305,11 +305,13 @@ describe("memory tool actions", () => {
 		const before = suite.read("project");
 		const long = "x".repeat(MAX_ENTRY_CHARS + 1);
 
-		const added = await execute({ action: "add", text: long });
-		expect(added.details.error).toBe(overLimit("text", long.length, MAX_ENTRY_CHARS));
+		const added = await execute({ action: "add", note: long });
+		expect(added.details.error).toBe(overLimit("note", long.length, MAX_ENTRY_CHARS));
 		const replaced = await execute({ action: "update", text: "keep", to: long });
 		expect(replaced.details.error).toBe(overLimit("to", long.length, MAX_ENTRY_CHARS));
 		expect(suite.read("project")).toBe(before);
+		// The boundary the schema publishes: one character more is refused, the cap itself lands.
+		expect((await execute({ action: "add", note: "y".repeat(MAX_ENTRY_CHARS) })).details.changed).toBe(true);
 	});
 
 	test("a non-matching update is an error carrying the unchanged notes", async () => {
@@ -324,7 +326,7 @@ describe("memory tool actions", () => {
 
 	test("updating a note to itself is a success no-op", async () => {
 		await suite.start();
-		await execute({ action: "add", text: "same" });
+		await execute({ action: "add", note: "same" });
 
 		const result = await execute({ action: "update", text: "same", to: "same" });
 		expect(result.isError).toBeUndefined();
@@ -389,9 +391,9 @@ describe("memory tool actions", () => {
 	test("rejects a blank note before creating the store", async () => {
 		await suite.start();
 
-		const result = await execute({ action: "add", text: "   " });
+		const result = await execute({ action: "add", note: "   " });
 		expect(result.isError).toBe(true);
-		expect(result.details.error).toMatch(/text is required/);
+		expect(result.details.error).toMatch(/note is required/);
 		expect(suite.exists("project")).toBe(false);
 	});
 });

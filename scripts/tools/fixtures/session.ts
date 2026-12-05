@@ -221,7 +221,7 @@ export const SESSION_FIXTURES: ToolFixture[] = [
 		name: "memory",
 		group: "package",
 		label: "a note added to project memory",
-		args: { action: "add", text: "Prefers bun over npm", scope: "project" },
+		args: { action: "add", note: "Prefers bun over npm", scope: "project" },
 		result: {
 			content: [{ type: "text", text: "Added to project memory: Prefers bun over npm" }],
 			details: {
