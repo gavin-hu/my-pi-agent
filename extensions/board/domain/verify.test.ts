@@ -13,7 +13,7 @@ import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createChildSupervisor } from "../../../lib/kernel/host/child.ts";
-import { verifyCard } from "../../../test/helpers/fixtures/board.ts";
+import { verifyCard } from "../../../test/helpers/fixtures/board-cards.ts";
 import type { SpawnedProcess, SpawnFn } from "../../../lib/kernel/host/spawn.ts";
 import type { Card } from "../../../lib/shared/board/card.ts";
 import type { Verification } from "../../../lib/shared/board/contract.ts";
@@ -289,7 +289,7 @@ describe("the size gates before the card's line", () => {
 				exit: 0,
 				at: 900,
 				root: CWD,
-				sizeGates: { skipped: "no test/module-sizes.test.ts or test/suite-sizes.test.ts in this repo" },
+				sizeGates: { skipped: "no test/gates/laws.test.ts in this repo" },
 				subject,
 			},
 		});
@@ -297,11 +297,9 @@ describe("the size gates before the card's line", () => {
 
 	test("names only the gate file that is missing", async () => {
 		const { run } = byCommand(() => green);
-		const answer = await verifySpotCheck(spotCard(VERIFY), CWD, run, now, undefined, () => [
-			"test/suite-sizes.test.ts",
-		]);
+		const answer = await verifySpotCheck(spotCard(VERIFY), CWD, run, now, undefined, () => ["test/gates/laws.test.ts"]);
 		const verified = (answer as { verified: Verification }).verified;
-		expect(verified.sizeGates).toEqual({ skipped: "no test/suite-sizes.test.ts in this repo" });
+		expect(verified.sizeGates).toEqual({ skipped: "no test/gates/laws.test.ts in this repo" });
 	});
 
 	test("reads the files themselves: a directory without them skips, this repository does not", () => {

@@ -65,9 +65,11 @@ export interface RosterSession {
 	mail: number;
 	/**
 	 * The asks in that inbox past the bound that nothing on the bus answers: a count, and the oldest
-	 * one's age worded here, where the clock that reads it is. Absent when there are none.
+	 * one's age worded here, where the clock that reads it is. `gone` is the part whose asker holds no
+	 * record any more — nobody can read the answer — so it is named rather than owed. Absent when there
+	 * are none, and absent from `gone` when every ask could still be answered.
 	 */
-	overdue?: { count: number; age: string };
+	overdue?: { count: number; age: string; gone?: number };
 	/** Message files in its inbox this build cannot parse; absent when there are none. Not part of
 	 * `mail`, since nobody can open one, but carried because silence about it is what made the page
 	 * disagree with `session status`. */

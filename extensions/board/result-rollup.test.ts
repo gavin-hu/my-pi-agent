@@ -15,7 +15,7 @@ import {
 	paintedRole as colour,
 	resultCard as card,
 	resultRollup as rollup,
-} from "../../test/helpers/fixtures/board.ts";
+} from "../../test/helpers/fixtures/board-cards.ts";
 import type { Card } from "../../lib/shared/board/card.ts";
 import type { RoundSummary } from "./domain/round.ts";
 import { collapsedLine, resultInput } from "./render.ts";

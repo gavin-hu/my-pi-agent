@@ -19,7 +19,7 @@ import { WAITING_LIMIT } from "../domain/view.ts";
 import { WEB_COMPONENTS_CSS } from "../../../lib/surface/web/components.ts";
 import { buildView } from "../domain/view.ts";
 import { ownRules, boardDocument as pageOf } from "../../../test/helpers/board-document.ts";
-import { boardCard as cardFixture } from "../../../test/helpers/fixtures/board.ts";
+import { boardCard as cardFixture } from "../../../test/helpers/fixtures/board-cards.ts";
 import { named } from "../../../test/helpers/team-names.ts";
 import { BOARD_CLIENT_JS } from "./client.ts";
 import { BOARD_CLASS } from "./names.ts";

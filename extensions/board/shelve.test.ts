@@ -9,7 +9,7 @@
 
 import { afterAll, describe, expect, test } from "bun:test";
 import { tempTracker, toolsFactory } from "../../test/helpers/board-tools.ts";
-import { resultText } from "../../test/helpers/fixtures/board.ts";
+import { boardResultText } from "../../test/helpers/fixtures/board-cards.ts";
 
 const temps = tempTracker();
 afterAll(() => temps.flush());
@@ -39,15 +39,15 @@ describe("shelve", () => {
 			why: "waiting on pi 1.7 to publish",
 		});
 		// The card is still on the board, and the reason is on the line a reader gets.
-		expect(resultText(result)).toContain(`shelved: waiting on pi 1.7 to publish`);
-		expect(resultText(await call({ action: "read" }))).toContain(`shelved: waiting on pi 1.7 to publish`);
+		expect(boardResultText(result)).toContain(`shelved: waiting on pi 1.7 to publish`);
+		expect(boardResultText(await call({ action: "read" }))).toContain(`shelved: waiting on pi 1.7 to publish`);
 	});
 
 	test("records the bound a person wrote as a moment, not as a spelling", async () => {
 		const { callCard, id } = await pooled();
 		const result = await callCard({ action: "park", id, why: "until the release", until: "30d" });
 		expect(result.details.card?.waiting?.until).toBe(NOW + 30 * DAY);
-		expect(resultText(await callCard({ action: "show", id }))).toContain("due in 30d");
+		expect(boardResultText(await callCard({ action: "show", id }))).toContain("due in 30d");
 	});
 
 	test("refuses a bound it cannot read, and says nothing was shelved", async () => {
@@ -81,7 +81,7 @@ describe("the shelf in the round", () => {
 		const listed = await call({ action: "read", round: true });
 		expect(listed.details.round?.shelved.map((card) => card.id)).toEqual([id]);
 		expect(listed.details.round?.unassigned.map((card) => card.id)).toEqual(["2"]);
-		const text = resultText(listed);
+		const text = boardResultText(listed);
 		expect(text).toContain("0 ready · 1 unassigned · 1 shelved");
 		expect(text).toContain(`shelved (1): #${id}`);
 	});

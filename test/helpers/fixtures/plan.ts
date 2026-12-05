@@ -18,7 +18,7 @@ import { createFakePi, emitCollect as emit, type AnyHandler } from "../fakes.ts"
 import { callTool } from "../tools.ts";
 import { fakeCtx, type FakeCtxOptions, type FakeCtxResult } from "../context.ts";
 
-export interface PlanPi {
+interface PlanPi {
 	pi: any;
 	tools: Map<string, any>;
 	commands: Map<string, any>;

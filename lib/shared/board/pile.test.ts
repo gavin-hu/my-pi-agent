@@ -10,7 +10,7 @@ import { describe, expect, test } from "bun:test";
 import { CARD_VERSION } from "./card.ts";
 import { readCard } from "./pile.ts";
 import { promiseEvidence } from "./sign.ts";
-import { billingCard as card } from "../../../test/helpers/fixtures/board.ts";
+import { billingCard as card } from "../../../test/helpers/fixtures/board-cards.ts";
 
 describe("readCard", () => {
 	test("flags the owner of a handoff the bus could not name, without rewriting the file", () => {

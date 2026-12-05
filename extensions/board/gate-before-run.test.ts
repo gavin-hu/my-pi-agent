@@ -27,7 +27,7 @@ import {
 	signSession,
 } from "../../test/helpers/board-signs.ts";
 import { signingBoard } from "../../test/helpers/board-command.ts";
-import { resultText } from "../../test/helpers/fixtures/board.ts";
+import { boardResultText } from "../../test/helpers/fixtures/board-cards.ts";
 import { tempDir } from "../../test/helpers/env.ts";
 import { makeTempTracker } from "../../test/helpers/git.ts";
 import type { VerifyRun } from "./domain/answer.ts";
@@ -75,7 +75,7 @@ describe("a review that will be refused", () => {
 		await who.lead.call({ action: "add", title: "One" });
 		const refused = await who.lead.callCard({ action: "present", id: "1" });
 		expect(refused.isError).toBe(true);
-		expect(resultText(refused)).toContain("a signature is asked for in plan or execute");
+		expect(boardResultText(refused)).toContain("a signature is asked for in plan or execute");
 		// The store still decides the sentence; the gate's only word here is "no process".
 		expect(run.ran).toEqual([]);
 	});
@@ -98,7 +98,7 @@ describe("a review that will be refused", () => {
 		await reviewable(who);
 		const refused = await who.other.callCard({ action: "present", id: "1" });
 		expect(refused.isError).toBe(true);
-		expect(resultText(refused)).toContain("is presented by its holder or the seat");
+		expect(boardResultText(refused)).toContain("is presented by its holder or the seat");
 		expect(run.ran).toEqual([]);
 	});
 
@@ -109,7 +109,9 @@ describe("a review that will be refused", () => {
 		const refused = await who.peer.callCard({ action: "present", id: "1", note: "x".repeat(MAX_NOTE + 2) });
 		expect(refused.isError).toBe(true);
 		// The sentence is the trim, not the cap: the retry is one edit rather than a guess.
-		expect(resultText(refused)).toContain(`note is ${MAX_NOTE + 2} characters; the limit is ${MAX_NOTE} — trim 2.`);
+		expect(boardResultText(refused)).toContain(
+			`note is ${MAX_NOTE + 2} characters; the limit is ${MAX_NOTE} — trim 2.`,
+		);
 		expect(run.ran).toEqual([]);
 	});
 
@@ -120,7 +122,7 @@ describe("a review that will be refused", () => {
 		const refused = await who.other.callCard({ action: "present", id: "1", note: "x".repeat(MAX_NOTE + 2) });
 		// A card this session cannot present at all is the answer worth reading first; the note is the last
 		// cheap word before the process, not the first.
-		expect(resultText(refused)).toContain("is presented by its holder or the seat");
+		expect(boardResultText(refused)).toContain("is presented by its holder or the seat");
 		expect(run.ran).toEqual([]);
 	});
 

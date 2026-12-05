@@ -15,7 +15,7 @@ import { landCardDoor } from "./domain/land-door.ts";
 import { SEAT_VERSION, type SeatNamer, type SeatRead } from "./domain/seat-lease.ts";
 import { type Sent, signBus } from "../../test/helpers/board-signs.ts";
 import { createFakePi } from "../../test/helpers/fakes.ts";
-import { boardCard } from "../../test/helpers/fixtures/board.ts";
+import { boardCard } from "../../test/helpers/fixtures/board-cards.ts";
 import { promiseEvidence } from "../../lib/shared/board/sign.ts";
 import { type Answer, BASE, cleanLanding, fakeGit, MERGE, REVIEWED, SUBJECT } from "../../test/helpers/land-git.ts";
 

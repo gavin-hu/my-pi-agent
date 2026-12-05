@@ -6,7 +6,7 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import { billingCard as card } from "../../../test/helpers/fixtures/board.ts";
+import { billingCard as card } from "../../../test/helpers/fixtures/board-cards.ts";
 import { isCard, matchesQuery } from "./card.ts";
 import { CARD_TYPES, breakingOf, normalizeBreaking, normalizeType } from "./mark.ts";
 

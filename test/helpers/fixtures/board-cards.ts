@@ -86,7 +86,7 @@ export function minuteOldCards(now: number): (id: string, overrides?: Partial<Ca
 }
 
 /** The text the model reads from a tool result, which is what a board and a team case assert on. */
-export function resultText(result: { content: Array<{ text: string }> }): string {
+export function boardResultText(result: { content: Array<{ text: string }> }): string {
 	return result.content.map((block) => block.text).join("\n");
 }
 

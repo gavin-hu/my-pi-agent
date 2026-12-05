@@ -68,7 +68,7 @@ export function branchWithUser(id = "e1", text = "do the task") {
 	];
 }
 
-export interface RewindCtxOptions {
+interface RewindCtxOptions {
 	cwd: string;
 	hasUI?: boolean;
 	mode?: string;
@@ -109,7 +109,7 @@ export function makeCtx(pi: FakePi, options: RewindCtxOptions) {
 export const WRITE_TOOL = { name: "write", annotations: { readOnlyHint: false, destructiveHint: true } };
 
 /** The default tool set: read-only readers, the mutating writers, and bash. */
-export const REWIND_TOOLS: any[] = [
+const REWIND_TOOLS: any[] = [
 	{ name: "read", annotations: { readOnlyHint: true } },
 	{ name: "grep", annotations: { readOnlyHint: true } },
 	WRITE_TOOL,

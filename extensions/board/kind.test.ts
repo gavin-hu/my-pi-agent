@@ -8,7 +8,7 @@
 
 import { afterAll, describe, expect, test } from "bun:test";
 import { boardHarness } from "../../test/helpers/board.ts";
-import { resultText } from "../../test/helpers/fixtures/board.ts";
+import { boardResultText } from "../../test/helpers/fixtures/board-cards.ts";
 import { makeTempTracker } from "../../test/helpers/git.ts";
 import { registerTools } from "./tools.ts";
 import type { BoardDetails } from "./domain/answer.ts";
@@ -48,10 +48,10 @@ describe("the card's kind through the tool", () => {
 
 	test("refuses a kind it does not know and a marker that is not a boolean", async () => {
 		const { call } = harness();
-		expect(resultText(await call({ action: "add", title: "T", type: "perf" }))).toContain(
+		expect(boardResultText(await call({ action: "add", title: "T", type: "perf" }))).toContain(
 			"type must be one of feature, bug, refactor, docs, test, chore.",
 		);
-		expect(resultText(await call({ action: "add", title: "T", breaking: "yes" }))).toContain(
+		expect(boardResultText(await call({ action: "add", title: "T", breaking: "yes" }))).toContain(
 			"breaking must be true or false.",
 		);
 		const refused = await call({ action: "add", title: "T", type: "perf" });
@@ -76,7 +76,7 @@ describe("the card's kind through the tool", () => {
 		await call({ action: "add", title: "Billing webhook", type: "bug" });
 		const refused = await callCard({ action: "edit", id: "1", type: "perf" });
 		expect(refused.isError).toBe(true);
-		expect(resultText(refused)).toContain("type must be one of feature, bug, refactor, docs, test, chore.");
+		expect(boardResultText(refused)).toContain("type must be one of feature, bug, refactor, docs, test, chore.");
 		expect(refused.details.card?.type).toBe("bug");
 	});
 });

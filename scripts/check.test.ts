@@ -166,6 +166,7 @@ describe("what widens the gate", () => {
 			"bun.lock",
 			"bunfig.toml",
 			"package.json",
+			"test/gates/registry.ts",
 			"test/helpers/browser-suites.ts",
 			"test/helpers/preload.ts",
 			"tsconfig.json",

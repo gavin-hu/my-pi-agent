@@ -9,7 +9,7 @@
 import { describe, expect, test } from "bun:test";
 import type { Card } from "../../../lib/shared/board/card.ts";
 import { promiseEvidence } from "../../../lib/shared/board/sign.ts";
-import { boardCard } from "../../../test/helpers/fixtures/board.ts";
+import { boardCard } from "../../../test/helpers/fixtures/board-cards.ts";
 import { recordLanding } from "./steps.ts";
 
 const SHA = "a".repeat(40);
