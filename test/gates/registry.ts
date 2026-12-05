@@ -26,6 +26,7 @@ import { nextSkill } from "./rules/next-skill.ts";
 import { planStart } from "./rules/plan-start.ts";
 import { refactorSkill } from "./rules/refactor-skill.ts";
 import { scriptsSurface } from "./rules/scripts-surface.ts";
+import { sharedHome } from "./rules/shared-home.ts";
 import { skillDocs } from "./rules/skill-docs.ts";
 import { suiteSizes } from "./rules/suite-sizes.ts";
 import { themeRamp } from "./rules/theme-ramp.ts";
@@ -52,6 +53,7 @@ export const LAWS: readonly Law[] = [
 	planStart,
 	refactorSkill,
 	scriptsSurface,
+	sharedHome,
 	skillDocs,
 	suiteSizes,
 	themeRamp,

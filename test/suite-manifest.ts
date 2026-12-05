@@ -734,7 +734,6 @@ export const ROOT_SUITES: readonly string[] = [
 	"release",
 	"settings-coverage",
 	"shared-helpers",
-	"shared-home",
 	"site-docs",
 	"skill-bank",
 	"spliced-bodies",
