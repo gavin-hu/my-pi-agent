@@ -57,7 +57,7 @@ export interface ReviewContext {
 	caller: (token: string) => ReviewCaller | undefined;
 	/** The host names this server answers to now, so a rebound page is refused. */
 	hosts: () => readonly string[];
-	/** Whether the browser may approve the plan (only the `plan` tool's `exit` flow). */
+	/** Whether the browser may approve the plan (only the `plan` tool's `present` flow). */
 	canApprove: boolean;
 	/**
 	 * Build the page data for the caller and the token its request carried, so the page

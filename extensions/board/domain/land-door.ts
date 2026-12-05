@@ -16,6 +16,7 @@ import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-a
 import type { Card } from "../../../lib/shared/board/card.ts";
 import { cardRef, normalizeCardId } from "../../../lib/shared/board/card.ts";
 import { messageOf } from "../../../lib/kernel/core/errors.ts";
+import { CARD_LANDED_CHANNEL, type CardLandedEvent } from "../../../lib/kernel/host/events.ts";
 import type { Actor } from "../../../lib/shared/board/contract.ts";
 import { speaks } from "../../../lib/shared/board/sign.ts";
 import { createExecRunner } from "../../../lib/shared/git/runner.ts";
@@ -262,6 +263,23 @@ export async function landCardDoor(options: LandDoorOptions): Promise<LandDoorAn
 	// The card the record wrote, when it did: the answer draws the revision the landing left, not the one
 	// it read before it merged.
 	const held = adopted ?? card;
+	// The plan a card records is closed by the plan's own writer, not here: the board announces the
+	// landing and the plan it names, and stops. A subscriber's throw is a clause on nothing — the merge
+	// is on `main` whatever a listener does with the news — so the emit cannot cost a landing.
+	if (closed.ok) {
+		try {
+			pi.events.emit(CARD_LANDED_CHANNEL, {
+				card: held.id,
+				sha: answer.merge,
+				at: held.landed?.at ?? Date.now(),
+				...(held.planPath === undefined ? {} : { plan: held.planPath }),
+				by: me.label,
+			} satisfies CardLandedEvent);
+		} catch {
+			// A listener that answers with a throw is answered by nobody: the landing stands, and the
+			// plan it named keeps the close it last recorded.
+		}
+	}
 	// A resume has no numstat — the merge landed before this process started — so its proof line is the
 	// merge the chain named, and a landing with no rows (a merge that moved nothing) omits it too.
 	const lead = answer.resumed === true ? "Resumed" : "Landed";

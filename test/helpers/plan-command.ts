@@ -77,6 +77,7 @@ export function fakePlanRuntime(options: PlanCommandOptions = {}): FakePlanRunti
 			throw new Error("the /plan command door writes no plan");
 		},
 		setApproval: () => Promise.reject(new Error("no store in this fake")),
+		close: () => Promise.reject(new Error("no store in this fake")),
 		saveFeedback: async () => {
 			throw new Error("the /plan command door saves no feedback");
 		},

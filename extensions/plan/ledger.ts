@@ -59,12 +59,24 @@ export interface LedgerApproval {
 	sections: Record<string, string>;
 }
 
-/** What a close answered: which checks a person left unproven, and when. */
+/** What a close answered: which checks a landing left unproven, and when. */
 export interface LedgerClose {
 	at: string;
 	by?: string;
-	/** 1-based numbers of the `## Verification` items left unproven. */
-	unproven: number[];
+	/**
+	 * The `## Verification` items a landing left unproven, as digests of their words.
+	 *
+	 * A digest and not a number: renumbering the list — reordering it, or inserting a claim above
+	 * one — would re-point a number at another check, where a digest that matches nothing simply
+	 * names a claim the plan no longer holds.
+	 *
+	 * A positive integer is still read and carried through untouched, because a close written
+	 * before this format named positions and a plan holding one must stay readable; nothing writes
+	 * one any more.
+	 */
+	unproven: Array<string | number>;
+	/** The merge the close was stamped by, when a card's landing stamped it. */
+	merge?: string;
 }
 
 /** One thing that changed after approval, and why: a step, or a check the close left open. */
@@ -231,7 +243,7 @@ function approvalOf(value: unknown): LedgerApproval | string | undefined {
 	return { at: fields.at, sections, ...(by === undefined ? {} : { by }) };
 }
 
-/** The close, when the file carries one: when, by whom, and which checks stayed open. */
+/** The close, when the file carries one: when, by whom, which checks stayed open, and the merge. */
 function closeOf(value: unknown): LedgerClose | string | undefined {
 	if (value === undefined) return undefined;
 	if (typeof value !== "object" || value === null || Array.isArray(value)) return "`closed` must be a map";
@@ -239,15 +251,25 @@ function closeOf(value: unknown): LedgerClose | string | undefined {
 	if (typeof fields.at !== "string" || fields.at.trim() === "") return "`closed.at` must be an ISO instant";
 	const unproven = fields.unproven;
 	if (!Array.isArray(unproven)) return "`closed.unproven` must be a list";
-	for (const index of unproven) {
-		const checked = countAt(index, "closed.unproven");
-		if (typeof checked === "string") return checked;
+	const entries: Array<string | number> = [];
+	for (const [at, item] of unproven.entries()) {
+		// A digest names a claim by its words; a count is what a close written before digests holds.
+		if (typeof item === "string") {
+			if (!DIGEST.test(item)) return `\`closed.unproven[${at}]\` is not a ${DIGEST_LENGTH}-hex digest`;
+			entries.push(item);
+			continue;
+		}
+		const counted = countAt(item, `closed.unproven[${at}]`);
+		if (typeof counted === "string") return counted;
+		entries.push(counted);
 	}
 	const by = nameAt(fields.by, "closed.by");
+	const merge = nameAt(fields.merge, "closed.merge");
 	return {
 		at: fields.at,
-		unproven: unproven as number[],
+		unproven: entries,
 		...(by === undefined ? {} : { by }),
+		...(merge === undefined ? {} : { merge }),
 	};
 }
 
@@ -465,6 +487,7 @@ function ordered(ledger: PlanLedger): Record<string, unknown> {
 					closed: {
 						at: ledger.closed.at,
 						...(ledger.closed.by === undefined ? {} : { by: ledger.closed.by }),
+						...(ledger.closed.merge === undefined ? {} : { merge: ledger.closed.merge }),
 						unproven: ledger.closed.unproven,
 					},
 				}),

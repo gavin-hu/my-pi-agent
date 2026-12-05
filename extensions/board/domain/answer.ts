@@ -363,6 +363,10 @@ export type LandingVerdict =
 	/**
 	 * A refusal, with the shape that says which doors it opens and — when the chain declared a merge
 	 * for a card with no sign — the landing an accepted instruction records instead of one.
+	 *
+	 * The shape is the chain's answer and travels with every refusal a door reads, so the write applies
+	 * `landingGate`'s rule rather than a copy of it. `undefined` is an older payload, and reads as the
+	 * permissive half it always was.
 	 */
 	| { refusal: string; shape?: LandingShape; landed?: { sha: string } }
 	| { none: true };

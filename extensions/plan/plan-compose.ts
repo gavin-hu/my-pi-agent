@@ -15,7 +15,7 @@
  *   file that was signed as four fields does not keep that signature as a document.
  */
 
-import { LEDGER_SCHEMA, renderLedger } from "./ledger.ts";
+import { LEDGER_SCHEMA, renderLedger, type LedgerClose } from "./ledger.ts";
 import { readPlanFile } from "./plan-file.ts";
 import { extractChecks, extractPlanSteps } from "./doc/projections.ts";
 import { sectionGaps, sectionRule } from "./doc/contract.ts";
@@ -156,5 +156,21 @@ export function stampApproval(content: string, at: string): StampResult {
 	return {
 		ok: true,
 		text: `${body}\n\n${renderLedger({ ...parsed.file.ledger, approved: { at, sections: signatureMap(body) } })}`,
+	};
+}
+
+/**
+ * The same plan file with a close stamped into it.
+ *
+ * A close answers the words it closed, so it replaces whatever the file carried rather than adding
+ * to it: one landing speaks for one plan. The revision does not move, for the same reason an
+ * approval does not — neither is an edit to what a person read.
+ */
+export function stampClose(content: string, close: LedgerClose): StampResult {
+	const parsed = readPlanFile(content);
+	if (!parsed.ok) return { ok: false, message: parsed.error.message };
+	return {
+		ok: true,
+		text: `${parsed.file.body}\n\n${renderLedger({ ...parsed.file.ledger, closed: close })}`,
 	};
 }
