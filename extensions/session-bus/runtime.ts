@@ -549,7 +549,7 @@ export function createSessionBus(pi: ExtensionAPI, options: SessionBusOptions = 
 		async withdraw(id) {
 			if (!store || !record) throw new Error("session bus is not started.");
 			const { withdrawAskOf } = await import("./remove.ts");
-			return withdrawAskOf({ store, self: record, stateOf, id });
+			return withdrawAskOf({ store, self: record, stateOf }, id);
 		},
 		/** Remove a record whose process is gone, and nobody else's: `remove.ts` holds the rule. */
 		async removeRecord(id) {
