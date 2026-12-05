@@ -10,7 +10,7 @@ import { stripTerminalSequences, truncateToWidth, visibleWidth } from "@earendil
 import type { Theme } from "@earendil-works/pi-coding-agent";
 import { formatTokens, sanitizeLine, shortenPath } from "../../lib/kernel/core/text.ts";
 
-import { GLYPHS } from "../../lib/surface/tui/glyphs.ts";
+import { SEPARATORS } from "../../lib/surface/tui/glyphs.ts";
 import { paint, type TuiRole } from "../../lib/surface/tui/tokens.ts";
 import { USAGE_COUNTERS, zeroUsage } from "../../lib/kernel/host/usage.ts";
 import type { UsageSource, UsageStats } from "./types.ts";
@@ -26,25 +26,31 @@ function tokenPart(prefix: string, count: number | undefined): string {
 	return count ? `${prefix}${formatTokens(count)}` : "";
 }
 
-/** `ctx:18.2k`, or "" when no context was reported. */
+/** `ctx 18.2k`, or "" when no context was reported. */
 function contextPart(tokens: number | undefined): string {
 	const count = tokens ?? 0;
-	return count > 0 ? `ctx:${formatTokens(count)}` : "";
+	return count > 0 ? `ctx ${formatTokens(count)}` : "";
 }
 
-/** A space-separated usage line, omitting zero fields. */
+/**
+ * The usage row, in words: the turns, the counters the child reported, then its model.
+ *
+ * The letters and arrows this used to print (`↑ ↓ R W ctx:`) made a row of jargon out of the one
+ * line a reader scans, and two of those marks mean something else in the vocabulary — `↑` is the
+ * update mark, `↓` the hint mark. A word costs what the separator already spends and needs no gloss.
+ */
 export function formatUsageStats(usage: Partial<UsageStats>, model?: string): string {
 	return [
 		turnPart(usage.turns),
-		tokenPart(GLYPHS.update, usage.input),
-		tokenPart(GLYPHS.hintDown, usage.output),
-		tokenPart("R", usage.cacheRead),
-		tokenPart("W", usage.cacheWrite),
+		tokenPart("in ", usage.input),
+		tokenPart("out ", usage.output),
+		tokenPart("cached ", usage.cacheRead),
+		tokenPart("written ", usage.cacheWrite),
 		contextPart(usage.contextTokens),
 		model === undefined ? "" : sanitizeLine(model),
 	]
 		.filter(Boolean)
-		.join(" ");
+		.join(SEPARATORS.item);
 }
 
 /** Sum usage across results, for the chain/parallel totals line. */
@@ -75,9 +81,11 @@ function sharedModel(sources: readonly UsageSource[]): string | undefined {
 	return models.size === 1 ? [...models][0] : undefined;
 }
 
-/** One result's usage line, with its tool-error count when it hit any. */
+/** One result's usage row, with its tool-error count when it hit any. */
 export function usageLine(source: UsageSource): string {
-	return [formatUsageStats(source.usage, source.model), toolErrorsLabel(source.toolErrors)].filter(Boolean).join(" ");
+	return [formatUsageStats(source.usage, source.model), toolErrorsLabel(source.toolErrors)]
+		.filter(Boolean)
+		.join(SEPARATORS.item);
 }
 
 /**
@@ -88,7 +96,7 @@ export function usageLine(source: UsageSource): string {
 export function totalUsageLine(sources: readonly UsageSource[]): string {
 	const usage = formatUsageStats(aggregateUsage(sources), sharedModel(sources));
 	const errors = sources.reduce((sum, source) => sum + (source.toolErrors ?? 0), 0);
-	const line = [usage, toolErrorsLabel(errors)].filter(Boolean).join(" ");
+	const line = [usage, toolErrorsLabel(errors)].filter(Boolean).join(SEPARATORS.item);
 	return line ? `Total: ${line}` : "";
 }
 
