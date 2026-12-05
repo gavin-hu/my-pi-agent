@@ -84,3 +84,17 @@ export function realTree(): Tree {
 		},
 	};
 }
+
+/** The roots a renderer rule scans: every extension's own sources, and `lib/`'s. */
+export const SCANNED_ROOTS: readonly string[] = ["extensions/", "lib/"] as const;
+
+/** The roots an extension-only rule scans. */
+export const EXTENSION_ROOTS: readonly string[] = ["extensions/"] as const;
+
+/** Every source module under the named roots — `.ts`, suites excluded — sorted. */
+export function sourcePaths(tree: Tree, roots: readonly string[] = SCANNED_ROOTS): string[] {
+	return tree
+		.paths()
+		.filter((path) => roots.some((root) => path.startsWith(root)))
+		.filter((path) => path.endsWith(".ts") && !path.endsWith(".test.ts"));
+}
