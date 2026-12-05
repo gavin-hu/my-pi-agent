@@ -253,9 +253,8 @@ async function mountPanel(
 	const { ctx, section, name, agentDir, cwd, settingsRoot } = run;
 
 	const { PanelComponent } = await import("./tui.ts");
-	// The dock's slot is the terminal less the footer under it, and `panelRows` is the one
-	// place that says so; the module is already loaded by the component's own graph.
-	const { panelRows } = await import("./tui/frame.ts");
+	// The slot is the terminal less bytefly's own bar; `slotRows` is the one place that says so.
+	const { slotRows } = await import("../footer/render/lines.ts");
 	const { withRailsSuppressed } = await import("../../../lib/kernel/host/rails.ts");
 	// The dock screen owns the editor slot; hide the rails for its lifetime.
 	await withRailsSuppressed(run.pi, () =>
@@ -273,7 +272,7 @@ async function mountPanel(
 				agentDir,
 				cwd,
 				settingsRoot,
-				viewportRows: () => panelRows(tui.terminal?.rows),
+				viewportRows: () => slotRows(tui.terminal?.rows),
 				requestRender: () => tui.requestRender(),
 				skills: () => loadSkills(resolveSkillPaths(discovery), cwd, agentDir),
 				onClose: () => {

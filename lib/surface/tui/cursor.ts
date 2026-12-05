@@ -85,7 +85,7 @@ export function formatRange(
 
 /**
  * Cursor and window state for a selectable list. The screen owns rendering and
- * assigns `visible` from `frameRows` on each render; the cursor only tracks
+ * assigns `visible` from the room `placeScreen` left; the cursor only tracks
  * `selected`/`scrollTop` and asks for a repaint when the focus moves.
  */
 export class ListCursor {
@@ -149,7 +149,7 @@ export class ListCursor {
  * index would silently point at a different row. This cursor remembers the id
  * of the focused row and re-derives its index against the current items, falling
  * back to the first row when that id is gone. It is pure state: the screen owns
- * `requestRender`, and assigns `visible` from `frameRows` each render.
+ * `requestRender`, and assigns `visible` from the room `placeScreen` left, each render.
  */
 export class IdCursor {
 	/** Id of the focused row, or `undefined` before the first paint. */
@@ -233,6 +233,23 @@ export function anchorHeld<T>(scope: CursorScope<T>, cursor: IdCursor): void {
 	if (held.includes(index)) return;
 	const target = scope.rows[held.find((candidate) => candidate > index) ?? held[held.length - 1] ?? -1];
 	if (target !== undefined) cursor.id = scope.key(target);
+}
+
+/**
+ * One drawn window as ordinals over the rows the cursor may hold.
+ *
+ * A heading is drawn and never held, so a list that prints `showing 1-2 of 22` over a window of two
+ * rows and three headings is counting rows a key can never land on. The total is the held rows, and
+ * the range is where the window sits among them.
+ */
+export function heldWindow<T>(
+	scope: CursorScope<T>,
+	window: { start: number; end: number },
+): { start: number; end: number; total: number } {
+	const held = heldIndices(scope);
+	const start = held.filter((at) => at < window.start).length;
+	const drawn = held.filter((at) => at >= window.start && at < window.end).length;
+	return { start, end: start + drawn, total: held.length };
 }
 
 /** Focus the row at `ordinal`, counted among the rows the cursor may hold. */

@@ -93,70 +93,6 @@ export function screenHint(theme: Theme, width: number, hints: readonly ScreenHi
 }
 
 /**
- * One place a tabbed screen offers: the key that names it, the word on its tab, and how many rows
- * it lists.
- *
- * The key is the screen's own — a scope, a lane, a state — so the table a screen already keeps for
- * its labels and its empty lines is the table its strip is built from, and the ring `Tab` turns is
- * the same list read in another way. A count is what the place lists, never what a filter left: a
- * place a reader is not on still answers with its own size.
- */
-export interface TabPlace<K extends string> {
-	readonly key: K;
-	readonly label: string;
-	readonly count: number;
-}
-
-/** The word the hint row gives the key that moves between places. One key, one word, every screen. */
-export const TAB_HINT = "Tab section";
-
-/**
- * The strip's cells: one per place, wearing one ink.
- *
- * A tab is a position and not a verdict, so a cell's name and its count are the same role —
- * `accent` on the place on screen, `faint` on the rest — and nothing else is decided inside a cell.
- * A count that needs acting on is the screen's judgement and belongs on the title rule's attention
- * run, never inside a cell: a `warn` count here would read as a second, quieter selection, and
- * because the fit drops whole cells from the tail it would be the first thing a narrow row lost.
- * The reference is `/sessions`' `Here 3` — the only cell of its strip whose name and count already
- * agreed — which is why the rule is one ink rather than one tone per half.
- */
-export function tabCells<K extends string>(theme: Theme, places: readonly TabPlace<K>[], active: K): string[] {
-	return places.map((place) => {
-		const role: TuiRole = place.key === active ? "accent" : "faint";
-		return `${paint(theme, role, place.label)} ${paint(theme, role, String(place.count))}`;
-	});
-}
-
-/**
- * The place `delta` away from `tab`, the ring wrapping at both ends.
- *
- * The ring is a non-empty tuple, so the wrap needs no fallback place: a screen with nothing to
- * switch between has no strip to draw, which is a table the caller cannot spell rather than a key
- * that lands nowhere.
- */
-export function nextTab<K extends string>(ring: readonly [K, ...K[]], tab: K, delta: number): K {
-	const at = ring.indexOf(tab);
-	return ring[(((at + delta) % ring.length) + ring.length) % ring.length] ?? ring[0];
-}
-
-/**
- * A place strip as one fitted line — the row a screen hands its frame's `summary`.
- *
- * `undefined` when there is no place to name: a screen with nothing to switch between spends no row
- * on a strip, which is the one case {@link summaryRow} answers with nothing.
- */
-export function tabRow<K extends string>(
-	theme: Theme,
-	width: number,
-	places: readonly TabPlace<K>[],
-	active: K,
-	indent = BODY_INDENT,
-): string | undefined {
-	return summaryRow(theme, tabCells(theme, places, active), width, indent);
-}
-
-/**
  * A screen's summary row: its cells as one line, the last cells dropping whole when the width runs
  * out, or nothing at all when the screen declares none.
  *
@@ -262,7 +198,7 @@ export function detailBlockRows(lines: number, blank = true): number {
  * holding 5, 6 or 7 for the same frame — and the reason they drifted is that the count lived
  * where the rows were placed by hand rather than beside the placement. It counts only what the
  * frame itself draws plus the `lead` a screen declares; the range row is not here, because it
- * appears only when the list scrolls, and {@link frameRows} adds it for exactly that case.
+ * appears only when the list scrolls, and `placeScreen` prices it in a second pass.
  */
 export function frameCost(sections: FrameSections = {}): number {
 	const summary = sections.summary === true ? 2 : 0;
@@ -270,26 +206,6 @@ export function frameCost(sections: FrameSections = {}): number {
 	const lines = Math.max(0, Math.floor(sections.detail ?? 0));
 	const detail = detailBlockRows(lines, sections.detailBlank !== false);
 	return FRAME_TITLE_ROWS + summary + lead + detail + FRAME_FOOTER_ROWS;
-}
-
-/**
- * The body rows a frame leaves: the viewport minus the frame's cost, one fewer when the list is
- * longer than the body (the range row the screen prints then has a row of its own).
- *
- * `fallback` is the body a screen shows when the terminal height is unknown, and it stays the
- * screen's decision: a panel that lists jobs and one that lists a plan's sections disagree about
- * how tall they are by default, and neither is the kit's to guess.
- */
-export function frameRows(
-	sections: FrameSections,
-	source: ViewportRowsSource | undefined,
-	itemCount: number,
-	fallback: number,
-): number {
-	const cost = frameCost(sections);
-	let visible = viewportRows(source, { chrome: cost, fallback });
-	if (itemCount > visible) visible = viewportRows(source, { chrome: cost + 1, fallback });
-	return visible;
 }
 
 /** What {@link screenFrame} draws: the sections a docked screen has, and the height it may fill. */

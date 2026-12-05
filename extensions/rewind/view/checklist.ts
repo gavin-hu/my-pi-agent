@@ -14,11 +14,10 @@
 
 import type { Theme } from "@earendil-works/pi-coding-agent";
 import { Key, matchesKey, type Component, type TuiMouseEvent, type TuiMouseEventResult } from "@earendil-works/pi-tui";
-import { frameRows, screenFrame, type ViewportRowsSource } from "../../../lib/surface/tui/frame.ts";
-import { clip } from "../../../lib/surface/tui/fit.ts";
+import type { ViewportRowsSource } from "../../../lib/surface/tui/frame.ts";
 import { formatRange, isCloseKey, ListCursor, navigateList, scrollList } from "../../../lib/surface/tui/cursor.ts";
-import { emptyState } from "../../../lib/surface/tui/rows.ts";
 import { paint } from "../../../lib/surface/tui/tokens.ts";
+import { placeScreen } from "../../../lib/surface/tui/screen.ts";
 
 /** Rows the checklist shows when the terminal height is unknown. */
 const SCREEN_DEFAULT_ITEMS = 12;
@@ -142,41 +141,35 @@ export abstract class ChecklistScreen<T> implements Component {
 		this.seed();
 		const w = Math.max(1, width);
 		const rows = this.rows();
-		if (rows.length === 0 && this.options.emptyLabel !== undefined) {
-			return screenFrame({
-				theme: this.theme,
-				width: w,
-				title: this.options.title,
-				body: emptyState(this.theme, w, { label: this.options.emptyLabel }),
-				hint: this.hint(w),
-			}).lines;
-		}
-
 		const detail = this.detailLines(w);
-		this.cursor.visible = frameRows(
-			{ summary: true, detail: detail.length },
-			this.options.viewportRows,
-			rows.length,
-			SCREEN_DEFAULT_ITEMS,
+		const { start } = this.cursor.window(rows.length);
+		// One walk prices the body, windows it and draws the chrome; the cursor is left the room the
+		// body had, so a page move is a page.
+		const placed = placeScreen(
+			{
+				title: this.options.title,
+				summary: [paint(this.theme, "meta", this.summaryText())],
+				body: {
+					rows,
+					line: (row: T, lineWidth: number, selected: boolean) => this.rowLine(row, lineWidth, selected),
+					selected: this.cursor.selected,
+					from: start,
+					empty: this.options.emptyLabel ?? "Nothing to show.",
+				},
+				// The range row is what says the list is longer than the window it got.
+				range: (from: number, shown: number) =>
+					from > 0 || from + shown < rows.length
+						? formatRange(this.theme, w, { start: from, end: from + shown, total: rows.length })
+						: undefined,
+				detail: detail.length > 0 ? detail : undefined,
+				hint: this.hint(w),
+				fallback: SCREEN_DEFAULT_ITEMS,
+			},
+			{ theme: this.theme, width: w, height: this.options.viewportRows },
 		);
-		const { start, end } = this.cursor.window(rows.length);
-		const body: string[] = [];
-		for (let index = start; index < end; index++) {
-			body.push(this.rowLine(rows[index], w, index === this.cursor.selected));
-		}
-
-		return screenFrame({
-			theme: this.theme,
-			width: w,
-			title: this.options.title,
-			summary: clip(`  ${paint(this.theme, "meta", this.summaryText())}`, w),
-			body,
-			range: this.cursor.clipped(rows.length)
-				? formatRange(this.theme, w, { start, end, total: rows.length })
-				: undefined,
-			detail: detail.length > 0 ? detail : undefined,
-			hint: this.hint(w),
-		}).lines;
+		this.cursor.visible = placed.room;
+		this.cursor.sync(rows.length);
+		return placed.lines;
 	}
 
 	/** Fill the selection on the first interaction, after the subclass is built. */

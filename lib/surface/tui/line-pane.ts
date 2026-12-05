@@ -41,7 +41,7 @@ export class LinePane {
 	id = "";
 	/** First visible line. */
 	scroll = 0;
-	/** Rows shown at once; the screen sets this from `frameRows` each render. */
+	/** Rows shown at once; the screen sets this from the room the frame left, each render. */
 	visible = 1;
 	/** Whether the view is parked at the tail; set false once the user scrolls up. */
 	follow = true;

@@ -17,13 +17,12 @@
  */
 
 import type { Theme } from "@earendil-works/pi-coding-agent";
-import { Key, matchesKey } from "@earendil-works/pi-tui";
 import { messageOf } from "../../../lib/kernel/core/errors.ts";
 import { sanitizeLine } from "../../../lib/kernel/core/text.ts";
 import { ageText, messageMeta, messagePaths } from "../format.ts";
-import { tabCells, type ScreenHint, type ViewportRowsSource } from "../../../lib/surface/tui/frame.ts";
+import { type ScreenHint, type ViewportRowsSource } from "../../../lib/surface/tui/frame.ts";
+import { placeLabel, stepPlace, TAB_HINT, type TabPlace } from "../../../lib/surface/tui/strip.ts";
 import { type DetailContents, DockListScreen } from "../../../lib/surface/tui/dock-screen.ts";
-import { isShiftTab } from "../../../lib/surface/tui/cursor.ts";
 import { GLYPHS, SEPARATORS } from "../../../lib/surface/tui/glyphs.ts";
 import { paint } from "../../../lib/surface/tui/tokens.ts";
 import { BODY_INDENT, padTo } from "../../../lib/surface/tui/fit.ts";
@@ -42,13 +41,12 @@ import type { BoardSnapshot, BusMessage, DiscardResult } from "../types.ts";
 import { verbHints } from "../../../lib/surface/tui/verbs.ts";
 import {
 	attentionSegments,
+	BOARD_PLACES,
 	type BoardScope,
 	firstScope,
-	nextScope,
 	scopeEmpty,
-	scopeLabel,
+	scopePlaces,
 	scopeRows,
-	tabPlaces,
 } from "./tabs.ts";
 import { answerRow, BOARD_VERBS, type BoardRow, type VerbContext } from "./verbs.ts";
 
@@ -131,8 +129,6 @@ export class SessionListComponent extends DockListScreen<BoardRow> {
 	private board: BoardSnapshot | undefined;
 	/** The scope on screen. Set once from the board the screen opens with; only `Tab` moves it. */
 	private activeScope: BoardScope;
-	/** The row each scope returns to, so a switch is a place kept rather than a list re-entered. */
-	private readonly focusByScope = new Map<BoardScope, string>();
 	private readonly callbacks: SessionListCallbacks;
 	private readonly now: () => number;
 
@@ -170,7 +166,7 @@ export class SessionListComponent extends DockListScreen<BoardRow> {
 
 	/** The rule names the screen and the scope, so where you are is never carried by colour alone. */
 	protected headerLabel(): string {
-		return `${FRAME_TITLE}${SEPARATORS.item}${scopeLabel(this.activeScope)}`;
+		return `${FRAME_TITLE}${SEPARATORS.item}${placeLabel(BOARD_PLACES, this.activeScope)}`;
 	}
 
 	/** What the bus owes a reader, beside the scope it names: a degraded bus, or a watch nobody can say. */
@@ -229,8 +225,9 @@ export class SessionListComponent extends DockListScreen<BoardRow> {
 		}
 	}
 
-	protected summaryCells(): string[] {
-		return tabCells(this.theme, tabPlaces(this.board), this.activeScope);
+	/** The strip: three scopes, one row, and the scope on screen wearing the accent. */
+	protected strip(): { places: readonly TabPlace<string>[]; active: string } {
+		return { places: scopePlaces(this.board), active: this.activeScope };
 	}
 
 	protected listHints(rows: readonly BoardRow[], focused?: BoardRow): ScreenHint[] {
@@ -244,7 +241,7 @@ export class SessionListComponent extends DockListScreen<BoardRow> {
 			...verbHints(BOARD_VERBS, focused, this.verbContext()),
 			...this.openHint(rows, focused),
 			this.watchHint(),
-			"Tab section",
+			TAB_HINT,
 			...tail,
 		];
 	}
@@ -312,7 +309,6 @@ export class SessionListComponent extends DockListScreen<BoardRow> {
 	}
 
 	protected handleVerb(key: string, focused: BoardRow | undefined): void {
-		if (this.switchScope(key)) return;
 		if (key === "w") {
 			this.toggleWatch();
 			return;
@@ -322,23 +318,17 @@ export class SessionListComponent extends DockListScreen<BoardRow> {
 
 	/** `Tab` works in the pane too: the scope it lands on holds no such row, so the base closes the pane. */
 	protected handleDetailVerb(key: string, row: BoardRow): boolean {
-		if (this.switchScope(key)) return true;
 		return this.pressVerb(BOARD_VERBS, key, row, this.verbContext());
 	}
 
 	/**
-	 * Move to the next or previous scope, keeping each one's row: the cursor is one id, so the scope
-	 * being left files its own before the new one restores its own. A remembered row that has since
-	 * left the board is clamped by the base on the next frame.
+	 * Ring the scopes, from the list or from an open pane: the base files the row being left, restores
+	 * the one this scope was left on, and clamps a remembered row that has since gone.
 	 */
-	private switchScope(key: string): boolean {
-		const delta = matchesKey(key, Key.tab) ? 1 : isShiftTab(key) ? -1 : 0;
-		if (delta === 0) return false;
-		const focused = this.focusedRow;
-		if (focused !== undefined) this.focusByScope.set(this.activeScope, this.idOf(focused));
-		this.activeScope = nextScope(this.activeScope, delta);
-		const remembered = this.focusByScope.get(this.activeScope);
-		if (remembered !== undefined) this.cursor.id = remembered;
+	protected onTab(delta: number): boolean {
+		this.filePlace();
+		this.activeScope = stepPlace(BOARD_PLACES, this.activeScope, delta);
+		this.restorePlace();
 		this.options.requestRender();
 		return true;
 	}

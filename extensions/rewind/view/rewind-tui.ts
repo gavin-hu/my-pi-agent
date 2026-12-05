@@ -1,23 +1,26 @@
 /**
  * Terminal rendering for the rewind timeline.
  *
- * `RewindListComponent` is the selectable screen `/rewind` opens in the TUI.
- * Rows are id-free and width-safe: a leading `⬥` marks a prompt that has a code
- * snapshot, and the focused row's detail line says whether code will be
- * restored. The component resolves the chosen point through `onClose`, so the
- * scope dialog runs only after the screen is gone and input focus is free.
+ * `RewindListComponent` is the selectable screen `/rewind` opens in the TUI. Rows are id-free and
+ * width-safe: a leading `⬥` marks a prompt that has a code snapshot, and the focused row's detail
+ * line says whether code will be restored. The component resolves the chosen point through
+ * `onClose`, so the scope dialog runs only after the screen is gone and input focus is free.
+ *
+ * The frame, the cursor, the height and the wheel are `DockListScreen`'s; this module owns the
+ * timeline's rows, its sentence summary and the one line under them.
  */
 
 import type { Theme } from "@earendil-works/pi-coding-agent";
-import { Key, matchesKey, type Component, type TuiMouseEvent, type TuiMouseEventResult } from "@earendil-works/pi-tui";
-import { formatRange, isCloseKey, ListCursor, navigateList, scrollList } from "../../../lib/surface/tui/cursor.ts";
-import { frameRows, screenFrame, screenHint, type ViewportRowsSource } from "../../../lib/surface/tui/frame.ts";
-import { clip } from "../../../lib/surface/tui/fit.ts";
-import { GLYPHS, SEPARATORS } from "../../../lib/surface/tui/glyphs.ts";
-import { emptyState, listRow } from "../../../lib/surface/tui/rows.ts";
+import { type DetailContents, DockListScreen } from "../../../lib/surface/tui/dock-screen.ts";
+import type { ScreenHint, ViewportRowsSource } from "../../../lib/surface/tui/frame.ts";
+import { GLYPHS } from "../../../lib/surface/tui/glyphs.ts";
+import { listRow } from "../../../lib/surface/tui/rows.ts";
 import { paint } from "../../../lib/surface/tui/tokens.ts";
 import { formatRewindDetail, formatRewindParts } from "../text/format.ts";
 import type { RewindPoint } from "../state/timeline.ts";
+
+/** Body rows on a terminal nobody has measured: the timeline fits twelve. */
+const SCREEN_ROWS = 12;
 
 export interface RewindListOptions {
 	points: RewindPoint[];
@@ -28,119 +31,83 @@ export interface RewindListOptions {
 	viewportRows?: ViewportRowsSource;
 }
 
-/** Rows the screen shows when the terminal height is unknown. */
-const SCREEN_DEFAULT_ITEMS = 12;
-
 /** Selectable, scrollable timeline of prompts opened by `/rewind`. */
-export class RewindListComponent implements Component {
-	private readonly cursor: ListCursor;
-
-	constructor(private readonly options: RewindListOptions) {
-		this.cursor = new ListCursor(options.requestRender);
-	}
-
-	private get points(): RewindPoint[] {
-		return this.options.points;
-	}
-
-	private get theme(): Theme {
-		return this.options.theme;
-	}
-
-	handleInput(data: string): void {
-		if (isCloseKey(data)) {
-			this.options.onClose(undefined);
-			return;
-		}
-		const count = this.points.length;
-		if (navigateList(data, this.cursor, count)) return;
-		if (matchesKey(data, Key.enter)) {
-			const point = this.points[this.cursor.selected];
-			if (point) this.options.onClose(point);
-		}
-	}
-
-	/** Wheel scrolling in fullscreen moves the cursor; regular mode leaves the wheel to the terminal. */
-	handleMouse(event: TuiMouseEvent): TuiMouseEventResult | undefined {
-		return scrollList(event, this.cursor, this.points.length);
-	}
-
-	dispose(): void {}
-
-	invalidate(): void {}
-
-	// The shared dock frame, like every other list screen.
-	render(width: number): string[] {
-		const w = Math.max(1, width);
-
-		if (this.points.length === 0) {
-			return screenFrame({
-				theme: this.theme,
-				width: w,
-				title: "Rewind",
-				body: emptyState(this.theme, w, { label: "No prompts on this branch yet." }),
-				hint: this.hint(w),
-			}).lines;
-		}
-
-		const count = `${this.points.length} prompt${this.points.length === 1 ? "" : "s"}`;
-		const cursor = this.cursor;
-		const focused = this.points[cursor.selected];
-		const detail = focused ? formatRewindDetail(Boolean(focused.snapshot), focused.snapshot?.id) : "";
-		const detailLines = detail ? [clip(`  ${paint(this.theme, "meta", detail)}`, w)] : undefined;
-		cursor.visible = frameRows(
-			{ summary: true, detail: detailLines?.length ?? 0 },
-			this.options.viewportRows,
-			this.points.length,
-			SCREEN_DEFAULT_ITEMS,
-		);
-
-		const { start, end } = cursor.window(this.points.length);
-		const body: string[] = [];
-		for (let i = start; i < end; i++) {
-			const selected = i === cursor.selected;
-			const parts = formatRewindParts(
-				this.points[i].summary,
-				Boolean(this.points[i].snapshot),
-				this.points[i].timestamp,
-				Date.now(),
-			);
-			const tone = selected ? "accent" : "meta";
-			body.push(
-				listRow(this.theme, w, {
-					selected,
-					glyph: parts.glyph,
-					glyphRole: tone,
-					label: parts.label,
-					labelRole: tone,
-					trailing: parts.trailing,
-					trailingRole: tone,
-				}),
-			);
-		}
-
-		return screenFrame({
-			theme: this.theme,
-			width: w,
+export class RewindListComponent extends DockListScreen<RewindPoint> {
+	constructor(private readonly rewind: RewindListOptions) {
+		super({
+			theme: rewind.theme,
 			title: "Rewind",
-			summary: clip(`  ${paint(this.theme, "meta", `${count}${SEPARATORS.item}newest first`)}`, w),
-			body,
-			range: cursor.clipped(this.points.length)
-				? formatRange(this.theme, w, { start, end, total: this.points.length })
-				: undefined,
-			detail: detailLines,
-			hint: this.hint(w),
-		}).lines;
+			detailTitle: "Rewind",
+			emptyList: "No prompts on this branch yet.",
+			emptyDetail: "Nothing recorded for this prompt.",
+			requestRender: rewind.requestRender,
+			onClose: () => rewind.onClose(undefined),
+			viewportRowsSource: rewind.viewportRows,
+			fallback: SCREEN_ROWS,
+		});
 	}
 
-	/** The key-hint row, with the primary action in the accent role. */
-	private hint(width: number): string {
-		return screenHint(this.theme, width, [
+	/** The branch's prompts, newest first: the walk already ordered them. */
+	protected rows(): readonly RewindPoint[] {
+		return this.rewind.points;
+	}
+
+	protected idOf(row: RewindPoint): string {
+		return row.entryId;
+	}
+
+	protected rowLine(row: RewindPoint, width: number, selected: boolean): string {
+		const parts = formatRewindParts(row.summary, Boolean(row.snapshot), row.timestamp, Date.now());
+		const tone = selected ? "accent" : "meta";
+		return listRow(this.theme, width, {
+			selected,
+			glyph: parts.glyph,
+			glyphRole: tone,
+			label: parts.label,
+			labelRole: tone,
+			trailing: parts.trailing,
+			trailingRole: tone,
+		});
+	}
+
+	/** The one line under the list: whether this prompt brings its code snapshot with it. */
+	protected detailBlock(row: RewindPoint): string[] {
+		const detail = formatRewindDetail(Boolean(row.snapshot), row.snapshot?.id);
+		return detail === "" ? [] : [detail];
+	}
+
+	/**
+	 * The summary is a sentence, not a strip: `/rewind` has one place and no key to switch it, and a
+	 * count of prompts is a fact about the list rather than a place to go.
+	 */
+	protected summaryCells(): string[] {
+		const count = `${this.rewind.points.length} prompt${this.rewind.points.length === 1 ? "" : "s"}`;
+		return [paint(this.theme, "meta", `${count} · newest first`)];
+	}
+
+	protected listHints(): ScreenHint[] {
+		return [
 			"Esc close",
 			{ text: "Enter choose", color: "accent" },
 			`${GLYPHS.update}/${GLYPHS.hintDown} or k/j select`,
 			"PgUp/PgDn",
 			"g/G or Home/End",
-		]);
+		];
 	}
+
+	protected detailHints(): ScreenHint[] {
+		return this.listHints();
+	}
+
+	protected detailFor(row: RewindPoint): DetailContents {
+		return { title: row.summary ?? row.entryId, lines: [] };
+	}
+
+	/** `Enter`: the point leaves the screen, and the command asks its scope once the focus is free. */
+	protected onEnter(row: RewindPoint): boolean {
+		this.rewind.onClose(row);
+		return true;
+	}
+
+	protected handleVerb(): void {}
 }

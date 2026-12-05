@@ -11,8 +11,9 @@ import { describe, expect, test } from "bun:test";
 import { visibleWidth } from "@earendil-works/pi-tui";
 import { LEDGER_MARKER, LEDGER_SCHEMA, type PlanLedger, type PlanState, renderLedger } from "./ledger.ts";
 import { stateOf } from "./plan-file.ts";
-import { firstLane, LANES, laneEmpty, laneLabel, laneRows, nextLane, tabPlaces } from "./plan-index.ts";
-import { tabRow } from "../../lib/surface/tui/frame.ts";
+import { firstLane, LANES, PLAN_PLACES, laneRows } from "./plan-index.ts";
+import { placeEmpty, placeLabel, stepPlace, tabPlaces } from "../../lib/surface/tui/strip.ts";
+import { tabRow } from "../../lib/surface/tui/strip.ts";
 import type { PlanSummary } from "./plans.ts";
 import { fakeTheme, makeRecordingTheme } from "../../test/helpers/fakes.ts";
 
@@ -127,15 +128,20 @@ describe("the board the lanes make", () => {
 	});
 
 	test("the ring wraps both ways and stays inside the four lanes", () => {
-		expect(nextLane("unsigned", -1)).toBe("unrecorded");
-		expect(nextLane("unrecorded", 1)).toBe("unsigned");
-		expect(nextLane("approved", 2)).toBe("unrecorded");
-		expect(nextLane("closed", 0)).toBe("closed");
+		expect(stepPlace(PLAN_PLACES, "unsigned", -1)).toBe("unrecorded");
+		expect(stepPlace(PLAN_PLACES, "unrecorded", 1)).toBe("unsigned");
+		expect(stepPlace(PLAN_PLACES, "approved", 2)).toBe("unrecorded");
+		expect(stepPlace(PLAN_PLACES, "closed", 0)).toBe("closed");
 	});
 
 	test("every lane names itself and says what its emptiness means, once", () => {
-		expect(LANES.map(laneLabel)).toEqual(["Unsigned", "Approved", "Closed", "Unrecorded"]);
-		const lines = LANES.map(laneEmpty);
+		expect(LANES.map((lane) => placeLabel(PLAN_PLACES, lane))).toEqual([
+			"Unsigned",
+			"Approved",
+			"Closed",
+			"Unrecorded",
+		]);
+		const lines = LANES.map((lane) => placeEmpty(PLAN_PLACES, lane));
 		expect(lines.every((line) => line.length > 0)).toBe(true);
 		expect(new Set(lines).size).toBe(LANES.length);
 	});
@@ -152,9 +158,15 @@ describe("the board the lanes make", () => {
 				Array.from({ length: counts[index] ?? 0 }, (_, at) => summary(state, `${state}-${at}`)),
 			);
 			for (const width of [100, 80, 60]) {
-				const line = tabRow(theme, width, tabPlaces(rows), "unsigned") ?? "";
+				const line =
+					tabRow(
+						theme,
+						width,
+						tabPlaces(PLAN_PLACES, (state) => laneRows(rows, state).length),
+						"unsigned",
+					) ?? "";
 				for (const [index, state] of LANES.entries()) {
-					expect(line, `${width} columns`).toContain(`${laneLabel(state)} ${counts[index]}`);
+					expect(line, `${width} columns`).toContain(`${placeLabel(PLAN_PLACES, state)} ${counts[index]}`);
 				}
 				expect(visibleWidth(line)).toBeLessThanOrEqual(width);
 			}
@@ -163,7 +175,13 @@ describe("the board the lanes make", () => {
 
 	test("at 40 columns it drops whole tabs rather than half a name, and marks the loss", () => {
 		const rows = LANES.flatMap((state) => Array.from({ length: 84 }, (_, at) => summary(state, `${state}-${at}`)));
-		const line = tabRow(makeRecordingTheme(), 40, tabPlaces(rows), "unsigned") ?? "";
+		const line =
+			tabRow(
+				makeRecordingTheme(),
+				40,
+				tabPlaces(PLAN_PLACES, (state) => laneRows(rows, state).length),
+				"unsigned",
+			) ?? "";
 		expect(line).toContain("Unsigned 84");
 		expect(line).toContain("…");
 		expect(visibleWidth(line)).toBeLessThanOrEqual(40);
@@ -173,9 +191,20 @@ describe("the board the lanes make", () => {
 
 	test("carries the four places and no fact: the store's size is the rule's business", () => {
 		const rows = [summary("unsigned", "a"), summary("approved", "b")];
-		expect(tabPlaces(rows).map((place) => place.key)).toEqual([...LANES]);
-		expect(tabPlaces(rows).reduce((total, place) => total + place.count, 0)).toBe(rows.length);
+		expect(tabPlaces(PLAN_PLACES, (state) => laneRows(rows, state).length).map((place) => place.key)).toEqual([
+			...LANES,
+		]);
+		expect(
+			tabPlaces(PLAN_PLACES, (state) => laneRows(rows, state).length).reduce((total, place) => total + place.count, 0),
+		).toBe(rows.length);
 		// The footprint rode this row as a fifth cell, which read as a fifth tab. A size is not a place.
-		expect(tabRow(fakeTheme, 80, tabPlaces(rows), "unsigned") ?? "").not.toContain("kB");
+		expect(
+			tabRow(
+				fakeTheme,
+				80,
+				tabPlaces(PLAN_PLACES, (state) => laneRows(rows, state).length),
+				"unsigned",
+			) ?? "",
+		).not.toContain("kB");
 	});
 });

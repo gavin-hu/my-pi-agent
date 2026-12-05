@@ -1,26 +1,28 @@
 /**
  * The focused row's block: exactly two lines, at every width.
  *
- * A list row already carries the name, the verdict and the value, so the block
- * holds only what it cannot: for a resource, where it lives and what `Space`
- * writes; for a setting, the file whose value is on screen and what the setting
- * does; for the scope row, the directory a change lands under. Two lines because
- * a third has to earn itself — the screen is the list, and `docs/design-system.md`
- * is the rule that a row which restates the row above it is noise.
+ * A list row already carries the name, the verdict and the value, so the block holds only what it
+ * cannot: for a resource, where it lives and what `Space` writes; for a setting, the file whose value
+ * is on screen and what the setting does; for the scope row, the directory a change lands under. Two
+ * lines because a third has to earn itself — the screen is the list, and `docs/design-system.md` is
+ * the rule that a row which restates the row above it is noise.
  *
- * A write waiting for the reload replaces the second line: the change is the more
- * urgent fact than the explanation it displaces.
+ * A write waiting for the reload replaces the second line: the change is the more urgent fact than
+ * the explanation it displaces.
  *
- * Pure: the theme, the row and the paths come in, lines come out, already clipped
- * to the width they were given.
+ * One ink per line, the way every other board's footnote block is drawn: the frame paints the line and
+ * this module names only the one role a line earns — `warn` for a problem or a pending write. The
+ * label column is padding, not a second colour, so the block reads as the frame's voice rather than
+ * as a table of its own.
+ *
+ * Pure: the width and the row come in, lines come out — a path too long for the row is clipped in the
+ * middle, where the file's own name still lives.
  */
 
 import { join } from "node:path";
-import type { Theme } from "@earendil-works/pi-coding-agent";
 import { sanitizeLine } from "../../../../lib/kernel/core/text.ts";
-import { BODY_INDENT, clipLine } from "../../../../lib/surface/tui/fit.ts";
-import { keyValueRow } from "../../../../lib/surface/tui/rows.ts";
-import type { TuiRole } from "../../../../lib/surface/tui/tokens.ts";
+import { BODY_INDENT, clipLine, padTo } from "../../../../lib/surface/tui/fit.ts";
+import type { ScreenHint } from "../../../../lib/surface/tui/frame.ts";
 import { pendingTransition, type PendingWrite } from "../../picker/pending.ts";
 import type { ResourceKind, WriteScope } from "../../picker/types.ts";
 import type { SettingView } from "../settings.ts";
@@ -42,7 +44,6 @@ export interface FactPaths {
 
 /** What the block needs to know. */
 export interface FactInput {
-	theme: Theme;
 	width: number;
 	section: PanelSection;
 	/** The focused resource row, on a list section. */
@@ -56,28 +57,23 @@ export interface FactInput {
 	paths: FactPaths;
 }
 
-/** One fact line whose value is a path: the file's own name is what identifies it, so the middle goes first. */
-function pathFact(theme: Theme, width: number, label: string, value: string): string {
-	// Sanitize first, then clip: the clipper inserts its own reset sequence, and
-	// running a sanitizer over that would leave half of it on screen.
-	const room = Math.max(8, width - BODY_INDENT - FACT_LABEL_WIDTH);
-	return fact(theme, width, label, clipLine(sanitizeLine(value), room, "middle"), "meta");
+/** One fact line: a padded label and its value, in the one role the line earns. */
+function fact(label: string, value: string, role: "meta" | "warn" = "meta"): ScreenHint {
+	const text = `${padTo(label, FACT_LABEL_WIDTH)}${value}`;
+	return role === "meta" ? text : { text, color: role };
 }
 
-/** One fact line: a label column and its value. */
-function fact(theme: Theme, width: number, label: string, value: string, role: TuiRole = "label"): string {
-	return keyValueRow(theme, width, {
-		label,
-		value,
-		labelWidth: FACT_LABEL_WIDTH,
-		labelRole: "faint",
-		valueRole: role,
-	});
+/** One fact line whose value is a path: the file's own name is what identifies it, so the middle goes first. */
+function pathFact(width: number, label: string, value: string): ScreenHint {
+	// Sanitize first, then clip: the frame clips the line again, but only the middle clip keeps the
+	// file's own name when the value is longer than the row.
+	const room = Math.max(8, width - BODY_INDENT - FACT_LABEL_WIDTH);
+	return fact(label, clipLine(sanitizeLine(value), room, "middle"));
 }
 
 /** The transition a pending write makes, in the place of the line it displaces. */
-function pendingFact(theme: Theme, width: number, pending: PendingWrite): string {
-	return fact(theme, width, "Pending", pendingTransition(pending), "warn");
+function pendingFact(pending: PendingWrite): ScreenHint {
+	return fact("Pending", pendingTransition(pending), "warn");
 }
 
 /** Where a setting's value is written, and which scope supplied the one shown. */
@@ -108,30 +104,28 @@ function originLine(view: SettingView, paths: FactPaths): string {
  * everything, and a skill Pi refused outranks the write, because a row that cannot load is
  * the reason the toggle will not help.
  */
-function resourceRows(input: FactInput): string[] {
-	const { theme, width, row } = input;
+function resourceRows(input: FactInput): ScreenHint[] {
+	const { width, row } = input;
 	if (row === undefined) return [];
 	const kind: ResourceKind = input.section === "skills" ? "skills" : "extensions";
 	const write = resourceWrite(row.item, kind, row.item.enabled, input.paths);
 	const problem = row.skill?.problem;
 	const second =
 		input.pending !== undefined
-			? pendingFact(theme, width, input.pending)
+			? pendingFact(input.pending)
 			: problem !== undefined
-				? fact(theme, width, "Problem", problem, "warn")
-				: fact(theme, width, "Writes", `${write.entry} · ${write.file}`, "meta");
-	return [pathFact(theme, width, "Path", row.item.path), second];
+				? fact("Problem", problem, "warn")
+				: fact("Writes", `${write.entry} · ${write.file}`);
+	return [pathFact(width, "Path", row.item.path), second];
 }
 
 /** The focused setting's file and the sentence the row has no room for. */
-function settingRows(input: FactInput): string[] {
-	const { theme, width, setting } = input;
+function settingRows(input: FactInput): ScreenHint[] {
+	const { width, setting } = input;
 	if (setting === undefined) return [];
 	return [
-		pathFact(theme, width, "Stored in", originLine(setting, input.paths)),
-		input.pending === undefined
-			? fact(theme, width, "About", setting.description, "meta")
-			: pendingFact(theme, width, input.pending),
+		pathFact(width, "Stored in", originLine(setting, input.paths)),
+		input.pending === undefined ? fact("About", setting.description) : pendingFact(input.pending),
 	];
 }
 
@@ -142,17 +136,17 @@ function settingRows(input: FactInput): string[] {
  * Both documents a change can reach sit in that file's directory — the lock is the
  * scope, not the file — so the sentence names them rather than promising one.
  */
-function scopeRows(input: FactInput): string[] {
-	const { theme, width, paths } = input;
+function scopeRows(input: FactInput): ScreenHint[] {
+	const { width, paths } = input;
 	const file = configPath(paths.scope, paths.cwd, paths.agentDir, paths.settingsRoot);
 	return [
-		pathFact(theme, width, "Writes", file),
-		fact(theme, width, "About", "Settings rows and resource toggles both land in this scope.", "meta"),
+		pathFact(width, "Writes", file),
+		fact("About", "Settings rows and resource toggles both land in this scope."),
 	];
 }
 
 /** The two lines the focused entry gets. Empty when nothing is focused. */
-export function factRows(input: FactInput): string[] {
+export function factRows(input: FactInput): ScreenHint[] {
 	if (input.scopeRow === true) return scopeRows(input);
 	if (input.section === "settings") return settingRows(input);
 	return resourceRows(input);

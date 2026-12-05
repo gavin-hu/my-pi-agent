@@ -22,7 +22,8 @@
 
 import type { Theme } from "@earendil-works/pi-coding-agent";
 import { sanitizeUntrustedLine } from "../../../lib/kernel/core/text.ts";
-import { tabCells, type ScreenHint, type ViewportRowsSource } from "../../../lib/surface/tui/frame.ts";
+import { type ScreenHint, type ViewportRowsSource } from "../../../lib/surface/tui/frame.ts";
+import type { EmptyState } from "../../../lib/surface/tui/rows.ts";
 import { DockListScreen, type DetailContents } from "../../../lib/surface/tui/dock-screen.ts";
 import { GLYPHS, SEPARATORS } from "../../../lib/surface/tui/glyphs.ts";
 import { paintCell } from "../../../lib/surface/tui/rows.ts";
@@ -31,7 +32,8 @@ import { byNeed, formatJobBlock, formatJobDetail, jobRowLines, shortLabel, verdi
 import type { JobRecord } from "../types.ts";
 import { verbHints } from "../../../lib/surface/tui/verbs.ts";
 import { JOB_VERBS, type JobContext } from "./verbs.ts";
-import { firstLane, laneEmpty, laneLabel, laneRows, nextLane, type JobLane, tabPlaces } from "./lanes.ts";
+import { JOB_PLACES, firstLane, type JobLane, lanePlaces, laneRows } from "./lanes.ts";
+import { placeEmpty, placeLabel, stepPlace, TAB_HINT, type TabPlace } from "../../../lib/surface/tui/strip.ts";
 
 export interface JobListCallbacks {
 	/** This session's id: a record with another id belongs to a peer session. */
@@ -86,17 +88,6 @@ export class JobListComponent extends DockListScreen<JobRecord> {
 		this.refreshDetail(id);
 	}
 
-	/**
-	 * The strip: one place per lane, whatever its count.
-	 *
-	 * It is drawn even on an empty store — four zeroes are the map of what `Tab` reaches, where a
-	 * missing strip advertised a key that still worked. The lane is also what the rule above it names,
-	 * so an empty board still says which lane it is showing.
-	 */
-	private strip(): string[] {
-		return tabCells(this.theme, tabPlaces(this.jobs(), this.callbacks.sessionId()), this.activeLane);
-	}
-
 	/** What the verb may reach: this session, and the door the row's ending goes through. */
 	private verbContext(): JobContext {
 		return {
@@ -129,19 +120,25 @@ export class JobListComponent extends DockListScreen<JobRecord> {
 		return formatJobBlock(job);
 	}
 
-	/** The strip is the summary: a lane a reader is not on still answers with its count. */
-	protected summaryCells(): string[] {
-		return this.strip();
+	/**
+	 * The strip: one place per lane, whatever its count.
+	 *
+	 * It is drawn even on an empty store — four zeroes are the map of what `Tab` reaches, where a
+	 * missing strip advertised a key that still worked. The lane is also what the rule above it names,
+	 * so an empty board still says which lane it is showing.
+	 */
+	protected strip(): { places: readonly TabPlace<string>[]; active: string } {
+		return { places: lanePlaces(this.jobs(), this.callbacks.sessionId()), active: this.activeLane };
 	}
 
 	/** The rule names the lane, so the tab row reads as a position rather than four labels. */
 	protected headerLabel(): string {
-		return `${super.headerLabel()}${SEPARATORS.item}${laneLabel(this.activeLane)}`;
+		return `${super.headerLabel()}${SEPARATORS.item}${placeLabel(JOB_PLACES, this.activeLane)}`;
 	}
 
 	/** A lane with no row says what its absence means; an empty store says how to start one. */
-	protected emptyLabel(): string {
-		return this.jobs().length === 0 ? super.emptyLabel() : laneEmpty(this.activeLane);
+	protected emptyLabel(): string | EmptyState {
+		return this.jobs().length === 0 ? super.emptyLabel() : placeEmpty(JOB_PLACES, this.activeLane);
 	}
 
 	protected listHints(_rows: readonly JobRecord[], focused?: JobRecord): ScreenHint[] {
@@ -152,7 +149,7 @@ export class JobListComponent extends DockListScreen<JobRecord> {
 			`${GLYPHS.update}/${GLYPHS.hintDown} or j/k select`,
 			...verbHints(JOB_VERBS, focused, this.verbContext()),
 			{ text: "Enter logs", color: "accent" },
-			"Tab section",
+			TAB_HINT,
 		];
 	}
 
@@ -196,7 +193,9 @@ export class JobListComponent extends DockListScreen<JobRecord> {
 
 	/** Ring the lanes; the base re-clamps the cursor, which lands on the new lane's first row. */
 	protected onTab(delta: number): boolean {
-		this.activeLane = nextLane(this.activeLane, delta);
+		this.filePlace();
+		this.activeLane = stepPlace(JOB_PLACES, this.activeLane, delta);
+		this.restorePlace();
 		this.resort();
 		return true;
 	}

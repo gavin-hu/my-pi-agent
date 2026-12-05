@@ -437,7 +437,7 @@ export const EXTENSION_SUITES: Record<string, readonly string[]> = {
 		"gate",
 	],
 	question: ["dialogs", "tools", "view/question-screen", "extension"],
-	rewind: ["state/runtime", "transport/git", "transport/sweep", "transport/store", "extension"],
+	rewind: ["state/runtime", "transport/git", "transport/sweep", "transport/store", "view/rewind-tui", "extension"],
 	subagent: [
 		"agents",
 		"run",
@@ -642,6 +642,8 @@ export const LIB_SUITES: readonly string[] = [
 	"surface/tui/verbs",
 	"surface/tui/fit",
 	"surface/tui/frame",
+	"surface/tui/strip",
+	"surface/tui/field",
 	"surface/tui/design-page",
 	"surface/tui/glyphs",
 	"surface/tui/identity-lines",

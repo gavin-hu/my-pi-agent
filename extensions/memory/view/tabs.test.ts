@@ -13,17 +13,8 @@
 import { describe, expect, test } from "bun:test";
 import { notesOf } from "../../../test/helpers/fixtures/memory.ts";
 import type { MemoryEntries } from "../format.ts";
-import { nextTab } from "../../../lib/surface/tui/frame.ts";
-import {
-	MEMORY_TABS,
-	tabCount,
-	tabEmpty,
-	tabLabel,
-	tabPlaces,
-	tabsFor,
-	untrustedAttention,
-	writeScope,
-} from "./tabs.ts";
+import { placeLabel, stepPlace } from "../../../lib/surface/tui/strip.ts";
+import { MEMORY_TABS, memoryPlaces, tabCount, tabEmpty, tabsFor, untrustedAttention, writeScope } from "./tabs.ts";
 
 /** A store read: the texts a case writes, unattributed. */
 function store(project: string[], global: string[]): MemoryEntries {
@@ -32,9 +23,9 @@ function store(project: string[], global: string[]): MemoryEntries {
 
 describe("the picker's scopes", () => {
 	test("offers three tabs, and two when the project store may not be read", () => {
-		expect(tabsFor(true)).toEqual(["all", "project", "global"]);
+		expect(tabsFor(true).keys).toEqual(["all", "project", "global"]);
 		// Not disabled, absent: a tab that lands on a list it cannot fill is one more way to say nothing.
-		expect(tabsFor(false)).toEqual(["all", "global"]);
+		expect(tabsFor(false).keys).toEqual(["all", "global"]);
 	});
 
 	test("counts what each tab lists, All being both stores", () => {
@@ -49,21 +40,21 @@ describe("the picker's scopes", () => {
 	});
 
 	test("walks the tabs as a ring, both ways, skipping a store that is not there", () => {
-		expect(nextTab(tabsFor(true), "all", 1)).toBe("project");
-		expect(nextTab(tabsFor(true), "project", 1)).toBe("global");
-		expect(nextTab(tabsFor(true), "global", 1)).toBe("all");
-		expect(nextTab(tabsFor(true), "all", -1)).toBe("global");
-		expect(nextTab(tabsFor(true), "global", -1)).toBe("project");
+		expect(stepPlace(tabsFor(true), "all", 1)).toBe("project");
+		expect(stepPlace(tabsFor(true), "project", 1)).toBe("global");
+		expect(stepPlace(tabsFor(true), "global", 1)).toBe("all");
+		expect(stepPlace(tabsFor(true), "all", -1)).toBe("global");
+		expect(stepPlace(tabsFor(true), "global", -1)).toBe("project");
 		// Untrusted, the ring is two long: Project is never a stop on the way.
-		expect(nextTab(tabsFor(false), "all", 1)).toBe("global");
-		expect(nextTab(tabsFor(false), "global", 1)).toBe("all");
-		expect(nextTab(tabsFor(false), "all", -1)).toBe("global");
+		expect(stepPlace(tabsFor(false), "all", 1)).toBe("global");
+		expect(stepPlace(tabsFor(false), "global", 1)).toBe("all");
+		expect(stepPlace(tabsFor(false), "all", -1)).toBe("global");
 		// A tab the strip no longer holds lands on its first rather than throwing.
-		expect(nextTab(tabsFor(false), "project", 1)).toBe("all");
+		expect(stepPlace(tabsFor(false), "project", 1)).toBe("all");
 	});
 
 	test("names each scope, and says what an empty one holds", () => {
-		expect(MEMORY_TABS.map(tabLabel)).toEqual(["All", "Project", "Global"]);
+		expect(MEMORY_TABS.map((tab) => placeLabel(tabsFor(true), tab))).toEqual(["All", "Project", "Global"]);
 		// The strip already counts zero, so each empty line names the store instead of the number.
 		expect(tabEmpty("all").label).toBe("No notes stored yet.");
 		expect(tabEmpty("project").label).toBe("No project notes yet.");
@@ -87,7 +78,7 @@ describe("the picker's scopes", () => {
 	});
 
 	test("gives the strip one place per readable scope, with what each lists", () => {
-		expect(tabPlaces(store(["a", "b", "c"], ["d", "e"]), true)).toEqual([
+		expect(memoryPlaces(store(["a", "b", "c"], ["d", "e"]), true)).toEqual([
 			{ key: "all", label: "All", count: 5 },
 			{ key: "project", label: "Project", count: 3 },
 			{ key: "global", label: "Global", count: 2 },
@@ -96,11 +87,11 @@ describe("the picker's scopes", () => {
 
 	test("says on the rule why a store is missing, and gives the strip the scopes it can read", () => {
 		// Nothing is wrong on a trusted project: the strip is three places and the rule is bare.
-		expect(tabPlaces(store(["a"], ["b"]), true)).toHaveLength(3);
+		expect(memoryPlaces(store(["a"], ["b"]), true)).toHaveLength(3);
 		expect(untrustedAttention(true)).toEqual([]);
 		// Untrusted, `Project` is not a place at all — and the reason it is missing is not a place either,
 		// so it rides the rule, where the fit drops a sentence whole instead of dropping it before a count.
-		expect(tabPlaces(store([], ["b"]), false)).toEqual([
+		expect(memoryPlaces(store([], ["b"]), false)).toEqual([
 			{ key: "all", label: "All", count: 1 },
 			{ key: "global", label: "Global", count: 1 },
 		]);
