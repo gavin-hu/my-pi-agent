@@ -8,7 +8,15 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import { contractBullets, contractSentence, declaredFiles, filesDeviation, kindOf, REQUIRED_SECTIONS, SECTION_RULES } from "./doc/contract.ts";
+import {
+	contractBullets,
+	contractSentence,
+	declaredFiles,
+	filesDeviation,
+	kindOf,
+	REQUIRED_SECTIONS,
+	SECTION_RULES,
+} from "./doc/contract.ts";
 import { planModeContext } from "./index.ts";
 import { composeSchemaTwo, MOVED_FIELDS, stampApproval, stampClose } from "./plan-compose.ts";
 import { readPlanDocument } from "./doc/projections.ts";
@@ -94,7 +102,8 @@ describe("the contract table", () => {
 describe("the planning prompt", () => {
 	test("names every required section, in the table's own order", () => {
 		const at = REQUIRED_SECTIONS.map((title) => prompt.indexOf(`## ${title}`));
-		for (const [index, position] of at.entries()) expect(position, `## ${REQUIRED_SECTIONS[index]}`).toBeGreaterThan(-1);
+		for (const [index, position] of at.entries())
+			expect(position, `## ${REQUIRED_SECTIONS[index]}`).toBeGreaterThan(-1);
 		expect(ascending(at)).toBe(true);
 	});
 
@@ -184,9 +193,7 @@ describe("the rules a section's own shape earns", () => {
 	function reordered(): string {
 		const wanted = ["Outcome", "Verification", "Context", "Not doing", "Changes", "Risks", "Approach", "File changes"];
 		return wanted
-			.map((title) => SECTION_BODIES.find(([name]) => name === title))
-			.filter((entry): entry is readonly [string, string] => entry !== undefined)
-			.map(([name, text]) => `## ${name}\n\n${text}`)
+			.map((title) => `## ${title}\n\n${SECTION_BODIES.find(([name]) => name === title)?.[1] ?? ""}`)
 			.join("\n\n");
 	}
 
@@ -196,7 +203,9 @@ describe("the rules a section's own shape earns", () => {
 	};
 
 	test("refuses `## Changes` with no surface, and names the two ways to give it one", () => {
-		const message = refusal(bodyWithout("none").replace("### API\n\n- `fetch(url, { limit })` — one option, defaulted", ""));
+		const message = refusal(
+			bodyWithout("none").replace("### API\n\n- `fetch(url, { limit })` — one option, defaulted", ""),
+		);
 		expect(message).toContain("`## Changes` holds no `###`");
 		expect(message).toContain("— none: why");
 	});
@@ -211,7 +220,23 @@ describe("the rules a section's own shape earns", () => {
 	test("reads `## Changes` through its subsections, so four of them are one section", () => {
 		const many = bodyWithout("none").replace(
 			"### API",
-			["### API", "", "- one option", "", "### Data", "", "- one column", "", "### Config", "", "- one flag", "", "### Visual", "", "— none: nothing a person sees"].join("\n"),
+			[
+				"### API",
+				"",
+				"- one option",
+				"",
+				"### Data",
+				"",
+				"- one column",
+				"",
+				"### Config",
+				"",
+				"- one flag",
+				"",
+				"### Visual",
+				"",
+				"— none: nothing a person sees",
+			].join("\n"),
 		);
 		expect(refusal(many)).toBe("");
 	});
@@ -220,16 +245,20 @@ describe("the rules a section's own shape earns", () => {
 		expect(refusal(bodyWithout("none").replace("- ~ `src/fetch.ts` — a bucket per host", "- src/fetch.ts"))).toContain(
 			"`## File changes` has a line with no marker and path",
 		);
-		expect(refusal(bodyWithout("none").replace("- ~ `src/fetch.ts` — a bucket per host", "— none: nothing in the tree"))).toBe(
-			"",
-		);
+		expect(
+			refusal(bodyWithout("none").replace("- ~ `src/fetch.ts` — a bucket per host", "— none: nothing in the tree")),
+		).toBe("");
 	});
 
 	test("refuses a `## Risks` that states none, and takes the line that says so", () => {
-		expect(refusal(bodyWithout("none").replace("- A bucket per host could leak — the suite shows it", "Nothing much."))).toContain(
-			"`## Risks` states no risk",
-		);
-		expect(refusal(bodyWithout("none").replace("- A bucket per host could leak — the suite shows it", "— none: no gate can fail"))).toBe("");
+		expect(
+			refusal(bodyWithout("none").replace("- A bucket per host could leak — the suite shows it", "Nothing much.")),
+		).toContain("`## Risks` states no risk");
+		expect(
+			refusal(
+				bodyWithout("none").replace("- A bucket per host could leak — the suite shows it", "— none: no gate can fail"),
+			),
+		).toBe("");
 	});
 
 	test("refuses the wrong order, naming both sections and the order they belong in", () => {
@@ -247,7 +276,11 @@ describe("the rules a section's own shape earns", () => {
 		const kept = composeSchemaTwo({ content: `# A plan\n\n${bodyWithout("none")}`, given: [], title: "A plan" });
 		expect(kept.ok && kept.body.split("# A plan").length).toBe(2);
 
-		const disagreed = composeSchemaTwo({ content: `# Another plan\n\n${bodyWithout("none")}`, given: [], title: "A plan" });
+		const disagreed = composeSchemaTwo({
+			content: `# Another plan\n\n${bodyWithout("none")}`,
+			given: [],
+			title: "A plan",
+		});
 		expect(disagreed.ok).toBe(false);
 		if (disagreed.ok) return;
 		expect(disagreed.message).toContain("the H1 is the title");
@@ -258,7 +291,9 @@ describe("three plans of three kinds", () => {
 	/** A body whose `## Verification` opens with `first`, and is otherwise the one above. */
 	function ofKind(first: string): string {
 		return SECTION_BODIES.map(([name, text]) =>
-			name === "Verification" ? `## Verification\n\n${first}\n\n- It still shows — run: \`bun test\`.` : `## ${name}\n\n${text}`,
+			name === "Verification"
+				? `## Verification\n\n${first}\n\n- It still shows — run: \`bun test\`.`
+				: `## ${name}\n\n${text}`,
 		).join("\n\n");
 	}
 
@@ -295,9 +330,11 @@ describe("what the close compares", () => {
 	test("reads the paths a plan declared, in the order it wrote them", () => {
 		const body = bodyWithout("none").replace(
 			"- ~ `src/fetch.ts` — a bucket per host",
-			["- ~ `src/fetch.ts` — a bucket per host", "- + `src/bucket.ts` — the counter", "- − `src/old.ts` — its work moved"].join(
-				"\n",
-			),
+			[
+				"- ~ `src/fetch.ts` — a bucket per host",
+				"- + `src/bucket.ts` — the counter",
+				"- − `src/old.ts` — its work moved",
+			].join("\n"),
 		);
 		expect(declaredFiles(body)).toEqual(["src/fetch.ts", "src/bucket.ts", "src/old.ts"]);
 	});

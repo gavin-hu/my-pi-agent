@@ -149,7 +149,10 @@ export function readingsOf(value: string | undefined): Readings | undefined {
 	const at = value.search(/→|->/);
 	if (at < 0) return undefined;
 	const before = value.slice(0, at).trim();
-	const after = value.slice(at).replace(/^(→|->)/, "").trim();
+	const after = value
+		.slice(at)
+		.replace(/^(→|->)/, "")
+		.trim();
 	return before === "" || after === "" ? undefined : { before, after };
 }
 
@@ -281,7 +284,9 @@ export function filesDeviation(
 	const untouched = declared.filter((path) => !landed.includes(path));
 	if (undeclared.length === 0 && untouched.length === 0) return undefined;
 	const parts = [
-		undeclared.length === 0 ? "" : `landed ${undeclared.length} file(s) the plan did not declare: ${undeclared.join(", ")}`,
+		undeclared.length === 0
+			? ""
+			: `landed ${undeclared.length} file(s) the plan did not declare: ${undeclared.join(", ")}`,
 		untouched.length === 0 ? "" : `left ${untouched.length} file(s) of the plan untouched: ${untouched.join(", ")}`,
 	].filter((part) => part !== "");
 	return { section: "File changes", did: parts.join("; "), because: `the diff of merge ${sha.slice(0, 7)}` };
