@@ -10,12 +10,13 @@
 import { describe, expect, test } from "bun:test";
 import { visibleWidth } from "@earendil-works/pi-tui";
 import { BODY_INDENT } from "../../../lib/surface/tui/fit.ts";
+import { tabRow } from "../../../lib/surface/tui/frame.ts";
 import { ROLE_SGR, fakeTheme, roleSgrTheme } from "../../../test/helpers/fakes.ts";
 import { enabledItem } from "../../../test/helpers/fixtures/panel.ts";
 import { fakeSettingsSurface } from "../../../test/helpers/fixtures/settings.ts";
 import { NO_FILTER } from "./filter.ts";
 import { formatSettingsHeadline } from "./format.ts";
-import { PANEL_TABS, nextTab, panelTitle, tabCounts, tabEmpty, tabLabel, tabStrip } from "./tabs.ts";
+import { PANEL_TABS, nextTab, panelTitle, tabCounts, tabEmpty, tabLabel, tabPlaces } from "./tabs.ts";
 import type { ViewSource } from "./tui/section-view.ts";
 
 /** The counts a full panel prints: ten extensions, two skills, the settings catalogue. */
@@ -77,24 +78,36 @@ describe("the panel's places", () => {
 });
 
 describe("the strip", () => {
-	test("carries every place with its count, the one on screen accented", () => {
-		const line = tabStrip(roleSgrTheme, 100, "settings", COUNTS);
-		const plain = tabStrip(fakeTheme, 100, "settings", COUNTS);
+	test("gives one place per section, with the count of what it lists", () => {
+		// The count is unfiltered on purpose: narrowing one list must not make another place read
+		// smaller than the rows it would draw.
+		expect(tabPlaces(COUNTS)).toEqual([
+			{ key: "extensions", label: "Extensions", count: 10 },
+			{ key: "skills", label: "Skills", count: 2 },
+			{ key: "settings", label: "Settings", count: 12 },
+		]);
+	});
 
+	test("accents the place on screen, and hangs the row at the body indent", () => {
+		const line = tabRow(roleSgrTheme, 100, tabPlaces(COUNTS), "settings") ?? "";
+		const plain = tabRow(fakeTheme, 100, tabPlaces(COUNTS), "settings") ?? "";
+
+		expect(line).toContain(`${ROLE_SGR.other}Extensions`);
 		expect(line).toContain(`${ROLE_SGR.accent}Settings`);
 		expect(plain).toContain("Extensions 10");
 		expect(plain).toContain("Settings 12");
-		// The strip hangs under the title rule at the body indent, like the rows below it.
+		// The strip hangs under the title rule at the body indent, like the rows below it — the indent
+		// is the frame's now, so the row is fitted by the same call the other four screens make.
 		expect(plain.startsWith(" ".repeat(BODY_INDENT))).toBe(true);
 		expect(visibleWidth(plain)).toBeLessThanOrEqual(100);
 	});
 
 	test("fits all three places at forty-one columns, and drops a whole one at forty", () => {
-		const fits = tabStrip(fakeTheme, 41, "extensions", COUNTS);
+		const fits = tabRow(fakeTheme, 41, tabPlaces(COUNTS), "extensions") ?? "";
 		expect(fits).toContain("Settings 12");
 		expect(fits).not.toContain("…");
 
-		const dropped = tabStrip(fakeTheme, 40, "extensions", COUNTS);
+		const dropped = tabRow(fakeTheme, 40, tabPlaces(COUNTS), "extensions") ?? "";
 		expect(dropped).toContain("Extensions 10");
 		expect(dropped).toContain("…");
 		expect(dropped).not.toContain("Settings");
