@@ -19,10 +19,14 @@ import {
 	wheelEvent,
 } from "../../test/helpers/input.ts";
 import {
-	clampScroll,
 	IdCursor,
-	keepVisible,
 	ListCursor,
+	anchorHeld,
+	clampScroll,
+	focusHeld,
+	heldIndices,
+	heldOrdinal,
+	keepVisible,
 	navIntent,
 	navigateList,
 	navigateScroll,
@@ -306,5 +310,42 @@ describe("ListCursor", () => {
 		cursor.visible = 10;
 		expect(cursor.window(3)).toEqual({ start: 0, end: 3 });
 		expect(cursor.clipped(3)).toBe(false);
+	});
+});
+
+describe("where a cursor may sit", () => {
+	/** Three rows of which the middle one is a heading: drawn to be read, never held. */
+	const rows = [
+		{ id: "a", heading: false },
+		{ id: "h", heading: true },
+		{ id: "b", heading: false },
+	];
+	const scope = { rows, key: (row: { id: string }) => row.id, holds: (row: { heading: boolean }) => !row.heading };
+
+	test("counts only the rows it may hold, and the ordinal is among those", () => {
+		expect(heldIndices(scope)).toEqual([0, 2]);
+		const cursor = new IdCursor();
+		cursor.id = "b";
+		expect(heldOrdinal(scope, cursor)).toBe(1);
+		// An anchor no row answers is the first held row, which is the same answer `IdCursor` gives.
+		cursor.id = "gone";
+		expect(heldOrdinal(scope, cursor)).toBe(0);
+	});
+
+	test("steps the anchor off a heading, and leaves a held row where it is", () => {
+		const cursor = new IdCursor();
+		cursor.id = "h";
+		anchorHeld(scope, cursor);
+		expect(cursor.id).toBe("b");
+		anchorHeld(scope, cursor);
+		expect(cursor.id).toBe("b");
+	});
+
+	test("focuses by ordinal over the held rows, clamping past the end", () => {
+		const cursor = new IdCursor();
+		focusHeld(scope, cursor, 0);
+		expect(cursor.id).toBe("a");
+		focusHeld(scope, cursor, 9);
+		expect(cursor.id).toBe("b");
 	});
 });

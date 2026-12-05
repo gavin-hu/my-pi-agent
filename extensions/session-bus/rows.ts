@@ -88,11 +88,8 @@ export function markOf(session: SessionRow["session"]): PresenceWord | undefined
 /** The roster's word for a peer that is on the bus and not reading its mail. */
 const OFF_THE_QUEUE = peerMark({ state: "live", listening: false }) ?? "not listening";
 
-/** The listen modes, in the order the board's `w` cycles them: louder by one press each. */
-export const WATCH_MODES = ["off", "on", "wake"] as const;
-
-/** One listen mode; the three words are the whole set. */
-export type WatchSetting = (typeof WATCH_MODES)[number];
+/** One listen mode: off, on, and the wake a join can ask for. */
+export type WatchSetting = "off" | "on" | "wake";
 
 /** The word a mode prints — the chip, the key hint, and the line `w` answers with. */
 export function modeWords(mode: WatchSetting): string {
@@ -101,15 +98,14 @@ export function modeWords(mode: WatchSetting): string {
 }
 
 /**
- * What the next `w` sets: `off` → `on` → `wake` → `off`.
+ * What the next `w` sets: `on` when this session is not reading its mail, `off` when it is.
  *
- * One function so the chip's word, the key hint's word, and the mode the toggle actually asks
- * for cannot disagree about the order — and `wake` → `off` keeps the one-press escape from the
- * loudest state.
+ * Two states, not the three the chip can print. `wake` is what a `/team join` asks for, so a key
+ * pressed to go quiet cannot walk into the loudest mode on the next press — and the chip still says
+ * `watch wake` for a session that joined for it, which is where that choice belongs.
  */
-export function nextWatchMode(watching: SessionRecord["watching"]): WatchSetting {
-	if (watching === undefined || !watching.armed) return "on";
-	return watching.wake ? "off" : "wake";
+export function nextWatchMode(watching: SessionRecord["watching"]): "on" | "off" {
+	return watching === undefined || !watching.armed ? "on" : "off";
 }
 
 /** The watch's own word, for the facts a record prints: the chip says the same three. */
@@ -157,11 +153,15 @@ export function sessionRowLine(
 ): string {
 	const label = `${sanitizeLine(row.session.label)}${row.self ? " · you" : ""}`;
 	const mark = markOf(row.session);
-	const counts = [`${row.session.unread} unread`];
-	if (row.claims.length > 0) counts.push(plural(row.claims.length, "claim"));
-	// What that peer owes this session, after the mail this session owes it: the two directions of
-	// one debt, side by side in the cell that already counts them.
-	if (row.session.owed !== undefined && row.session.owed > 0) counts.push(plural(row.session.owed, "ask"));
+	// What the row has to say, and nothing it would say with a zero: silence is the common case for a
+	// healthy peer, and `0 unread` on every row is a column of noise beside the one number that matters.
+	// The claims are rows under this one, so the row does not count them either.
+	const counts = [
+		...(row.session.unread > 0 ? [`${row.session.unread} unread`] : []),
+		// What that peer owes this session, after the mail this session owes it: the two directions of
+		// one debt, side by side in the cell that already counts them.
+		...(row.session.owed !== undefined && row.session.owed > 0 ? [plural(row.session.owed, "ask")] : []),
+	];
 	const trailing = [...(mark === undefined ? [] : [mark]), ...counts].join(SEPARATORS.item);
 	return listRow(theme, width, {
 		selected: options.selected === true,
@@ -173,14 +173,14 @@ export function sessionRowLine(
 	});
 }
 
-/** One held path: the claim glyph, the path, and the session holding it. */
+/** One held path: the claim glyph, the path, and — unless the owner is the row above — the holder. */
 export function claimRowLine(
 	claim: Pick<ClaimRecord, "path" | "ownerLabel">,
 	theme: Theme,
 	width: number,
-	options: { selected?: boolean; marker?: boolean; self?: boolean } = {},
+	options: { selected?: boolean; marker?: boolean; self?: boolean; owner?: boolean } = {},
 ): string {
-	const owner = `${sanitizeLine(claim.ownerLabel)}${options.self === true ? " · you" : ""}`;
+	const holder = `${sanitizeLine(claim.ownerLabel)}${options.self === true ? " · you" : ""}`;
 	return statusRow(theme, width, {
 		selected: options.selected === true,
 		marker: options.marker !== false,
@@ -188,7 +188,9 @@ export function claimRowLine(
 		glyphRole: "info",
 		label: sanitizeLine(claim.path),
 		labelRole: options.selected === true ? "accent" : "label",
-		trailing: owner,
+		// The board nests a claim under the session that holds it, so the holder there is the row above
+		// and saying it again is the kind of repetition a list pays for twice.
+		trailing: options.owner === false ? "" : holder,
 	});
 }
 
@@ -293,7 +295,7 @@ export function watchChip(theme: Theme, watching: { armed: boolean; wake: boolea
 	return paint(theme, watching.armed ? "ok" : "warn", `you: ${watchWords(watching)}`);
 }
 
-/** The summary cells: the counts a reader scans before the rows. */
+/** The summary cells: the counts a reader scans before the rows, and no zero among them. */
 export function summaryCells(
 	theme: Theme,
 	rows: readonly SessionRow[],
@@ -302,18 +304,20 @@ export function summaryCells(
 	unaccounted = 0,
 	degraded: readonly string[] = [],
 ): string[] {
-	// This session's own unread, never the bus's: the Inbox tab counts the mail addressed here, and a
+	// This session's own unread, never the bus's: the section counts the mail addressed here, and a
 	// word that meant two numbers would be read as the wrong one. Each row still carries its own.
 	const unread = rows.find((row) => row.self)?.session.unread ?? 0;
 	const claims = rows.reduce((total, row) => total + row.claims.length, 0);
 	const gone = rows.filter((row) => row.session.state === "gone").length;
-	const cells = [paint(theme, "meta", plural(rows.length, "session"))];
+	// Zero is not a count a reader acts on, and a bar of `0 sessions · 0 claims` says nothing the empty
+	// state under it does not say once. A cell appears when it has a number to show.
+	const cells = rows.length > 0 ? [paint(theme, "meta", plural(rows.length, "session"))] : [];
 	if (gone > 0) cells.push(paint(theme, "bad", `${gone} gone`));
 	if (unread > 0) cells.push(paint(theme, "label", `${unread} unread`));
 	// Mail no record holds is not any row's unread count, so it is counted beside them rather than
 	// inside one: the number a reader has to act on, and the verb is in the expanded section.
 	if (unaccounted > 0) cells.push(paint(theme, "warn", `${unaccounted} unaccounted`));
-	cells.push(paint(theme, "meta", plural(claims, "claim")));
+	if (claims > 0) cells.push(paint(theme, "meta", plural(claims, "claim")));
 	if (watching) cells.push(watchChip(theme, watching));
 	if (!onBus) cells.push(paint(theme, "warn", "not on the bus"));
 	// A step the start skipped is a fact about what this bus can answer, so it sits with the numbers

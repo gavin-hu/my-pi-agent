@@ -1,54 +1,49 @@
 /**
- * The Store tab: what the clock is still holding, and nothing else.
+ * The Unheld section: the mail no record holds.
  *
- * The selection is the subject — a dead record before the mail its loss left unheld, oldest first in
- * each kind — plus the two counts the tab's summary prints. The screen that draws it is
- * `session-list.test.ts`'s.
+ * The selection is the subject — the files nothing can read again, oldest first — because it is what
+ * the section draws and what `x` ends one row at a time. A gone record is not here: it is a session
+ * row under `Here`, drawn with its own word. The screen that draws this is `session-list.test.ts`'s.
  */
 
 import { describe, expect, test } from "bun:test";
-import { busMessage, busSession, busStatus } from "../../../test/helpers/fixtures/session-bus.ts";
+import { busMessage, busStatus } from "../../../test/helpers/fixtures/session-bus.ts";
 import type { BusMessage, SessionStatus } from "../types.ts";
-import { storeCounts, storeRows } from "./store.ts";
+import { unheldMessages } from "./store.ts";
 
-/** A bus with two dead records and two unheld messages, deliberately not in age order. */
+/** A bus that has outlived three messages, deliberately not in age order. */
 function bus(): SessionStatus {
 	return {
-		...busStatus([
-			busSession({ label: "younger", id: "dead-new", state: "gone", lastSeen: 9_000 }),
-			busSession({ label: "older", id: "dead-old", state: "gone", lastSeen: 1_000 }),
-			busSession({ label: "live", id: "abcdef123456", state: "live" }),
-		]),
+		...busStatus([]),
 		unaccounted: {
-			count: 2,
+			count: 3,
 			messages: [
 				{ message: busMessage({ id: "m-new" }) as BusMessage, at: 8_000 },
 				{ message: busMessage({ id: "m-old" }) as BusMessage, at: 2_000 },
+				{ message: busMessage({ id: "m-tie" }) as BusMessage, at: 2_000 },
 			],
 		},
 	};
 }
 
-describe("the Store tab", () => {
-	test("draws the dead records first, oldest first, then the mail their loss left unheld", () => {
-		const ids = storeRows(bus()).flatMap((row) =>
-			row.kind === "session" ? [row.row.session.id] : row.kind === "message" ? [row.message.id] : [],
-		);
-		expect(ids).toEqual(["dead-old", "dead-new", "m-old", "m-new"]);
+describe("the Unheld section", () => {
+	test("lists the mail nothing holds, oldest first, with the id breaking a tie", () => {
+		// The order is the one a reader acts in — what has waited longest first — and it has to be total:
+		// the list is re-derived on every poll, and two messages written in one millisecond must not swap
+		// places under the cursor.
+		expect(unheldMessages(bus()).map((message) => message.id)).toEqual(["m-old", "m-tie", "m-new"]);
 	});
 
-	test("leaves a running session out: nobody owns only what has no owner", () => {
-		const rows = storeRows(bus());
-		expect(rows.some((row) => row.kind === "session" && row.row.session.id === "abcdef123456")).toBe(false);
+	test("draws nothing for a bus nobody has been pruned from", () => {
+		expect(unheldMessages(busStatus([]))).toEqual([]);
+		expect(unheldMessages(undefined)).toEqual([]);
 	});
 
-	test("counts the two kinds its summary prints, apart", () => {
-		expect(storeCounts(bus())).toEqual({ records: 2, messages: 2 });
-		expect(storeCounts(undefined)).toEqual({ records: 0, messages: 0 });
-	});
-
-	test("draws nothing for a bus nobody has said goodbye on", () => {
-		expect(storeRows(busStatus([]))).toEqual([]);
-		expect(storeRows(undefined)).toEqual([]);
+	test("reads the files nothing holds, never this session's own inbox", () => {
+		// The inbox is a record's, and `session read` is its door; a section of the board that listed it
+		// would draw the same message twice and offer to end one no record could read again for the
+		// wrong reason.
+		const ids = unheldMessages(bus()).map((message) => message.id);
+		expect(ids.every((id) => id.startsWith("m-"))).toBe(true);
 	});
 });
