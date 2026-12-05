@@ -302,6 +302,9 @@ export async function runSingleAgent(options: RunOptions): Promise<SingleResult>
 		const args = buildAgentArgs(agent, options.task, options.defaults, tempPath, options.readOnly === true);
 		const invocation = getPiInvocation(args);
 		runCwd = options.cwd ? path.resolve(options.defaultCwd, options.cwd) : options.defaultCwd;
+		// The block prints a task's own directory beside it, so the record keeps the fact. Recorded
+		// only when it differs: a run at the session's root names nothing the block's default does not.
+		if (runCwd !== path.resolve(options.defaultCwd)) result.cwd = runCwd;
 		// Deferred like the splitter, so a session that never delegates does not pay for the log at
 		// registration. Opened before the spawn, because the child's first line waits for nothing.
 		const { openRunLog } = await import("./log.ts");

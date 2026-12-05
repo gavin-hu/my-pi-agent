@@ -37,6 +37,8 @@ export interface SingleResult {
 	/** Where the agent definition came from; `"unknown"` when it could not be resolved. */
 	agentSource?: AgentSource | "unknown";
 	task: string;
+	/** The directory the child ran in, when the task named one of its own. */
+	cwd?: string;
 	/** Original chain step task, before `{previous}` substitution; display only. */
 	taskTemplate?: string;
 	/** Process exit code; `-1` means the subprocess is still running. */
@@ -83,6 +85,13 @@ export interface RunRecord {
 	agent: string;
 	agentSource?: AgentSource | "unknown";
 	task: string;
+	/**
+	 * The directory the child ran in, recorded only when it differs from the session's.
+	 *
+	 * Compared once, under the spawn that resolves it, so the record is a fact rather than a
+	 * question a renderer would have to re-ask a session that may since have moved.
+	 */
+	cwd?: string;
 	taskTemplate?: string;
 	step?: number;
 	exitCode: number;
