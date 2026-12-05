@@ -148,15 +148,17 @@ export function formatResultText(details: MemoryDetails, expanded = false): stri
 			return `Already in ${scopeLabel(details.scope)} memory: ${details.existing ?? details.entry ?? ""}`;
 		case "update":
 			if (details.changed) {
-				return `Updated ${scopeLabel(details.scope)} memory${handleSuffix(details)}\nNow ${details.project.length} project, ${details.global.length} global.`;
+				// A write confirms itself and names the handle the next call can use — the counts are
+				// the stat nobody acts on here, exactly as in `add` above.
+				return `Updated ${scopeLabel(details.scope)} memory${handleSuffix(details)}`;
 			}
 			return `Already set in ${scopeLabel(details.scope)} memory: ${details.entry ?? ""}`;
 		case "forget":
-			return `Removed from ${scopeLabel(details.scope)} memory\nNow ${details.project.length} project, ${details.global.length} global.`;
+			return `Removed from ${scopeLabel(details.scope)} memory`;
 		case "merge":
 			// A merge that changed nothing is refused before this is built — the tool answers with
 			// an error carrying the notes, and `error` is read above the switch.
-			return `Merged 2 ${scopeLabel(details.scope)} notes${handleSuffix(details)}\nNow ${details.project.length} project, ${details.global.length} global.`;
+			return `Merged 2 ${scopeLabel(details.scope)} notes${handleSuffix(details)}`;
 	}
 }
 
