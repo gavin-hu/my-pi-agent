@@ -18,36 +18,17 @@
  * action, `d`, `s` and `S` are the keys that discard state, and navigation stays faint.
  *
  * Derived state only: the summaries are passed in, a reload replaces them, and a render reads them —
- * like the `/memory` picker.
+ * like the `/memory` picker. The frame, the cursor, the strip and the confirm are
+ * `DockListScreen`'s; this module owns the lanes, the rows and the verbs.
  */
 
 import { basename } from "node:path";
 import type { Theme } from "@earendil-works/pi-coding-agent";
-import {
-	type Component,
-	Key,
-	matchesKey,
-	type TuiMouseEvent,
-	type TuiMouseEventResult,
-	visibleWidth,
-} from "@earendil-works/pi-tui";
 import { formatSize, sanitizeLine, shortenPath } from "../../lib/kernel/core/text.ts";
-
-import {
-	formatRange,
-	isCloseKey,
-	isShiftTab,
-	ListCursor,
-	navigateList,
-	scrollList,
-} from "../../lib/surface/tui/cursor.ts";
-import {
-	frameRows,
-	screenFrame,
-	screenHint,
-	type ScreenHint,
-	type ViewportRowsSource,
-} from "../../lib/surface/tui/frame.ts";
+import type { DetailContents } from "../../lib/surface/tui/dock-screen.ts";
+import { DockListScreen } from "../../lib/surface/tui/dock-screen.ts";
+import type { ScreenHint, ViewportRowsSource } from "../../lib/surface/tui/frame.ts";
+import { listRow } from "../../lib/surface/tui/rows.ts";
 import {
 	placeEmpty,
 	placeLabel,
@@ -56,20 +37,12 @@ import {
 	TAB_HINT,
 	type TabPlace,
 	tabPlaces,
-	tabRow,
 } from "../../lib/surface/tui/strip.ts";
-import { clip } from "../../lib/surface/tui/fit.ts";
-import { ConfirmState } from "../../lib/surface/tui/confirm.ts";
-import { emptyState, listRow } from "../../lib/surface/tui/rows.ts";
-import { paint } from "../../lib/surface/tui/tokens.ts";
+import { GLYPHS, SEPARATORS } from "../../lib/surface/tui/glyphs.ts";
 import type { PlanState } from "./ledger.ts";
 import type { PlanSummary } from "./plans.ts";
 import type { SweepScope } from "./prune.ts";
 import type { SweepAnswer } from "./store-actions.ts";
-import { GLYPHS, SEPARATORS } from "../../lib/surface/tui/glyphs.ts";
-
-/** Rows the screen shows when the terminal height is unknown. */
-const DEFAULT_ROWS = 14;
 
 /**
  * How long ago a plan was modified: `today`, `3d ago`, `2mo ago`, `1y ago`.
@@ -223,207 +196,66 @@ export interface PlanIndexOptions {
 }
 
 /** Docked `/plans` board: one lane of the plans directory at a time, newest first. */
-export class PlanIndexComponent implements Component {
-	private readonly cursor: ListCursor;
-	private readonly confirm = new ConfirmState();
+export class PlanIndexComponent extends DockListScreen<PlanSummary> {
 	private summaries: readonly PlanSummary[];
 	/** The lane on screen. Set once from the store the screen opens with; only `Tab` moves it. */
 	private activeLane: PlanState;
-	/** The plan each lane returns to, so a tab is a place kept rather than a list re-entered. */
-	private readonly focusByLane = new Map<PlanState, string>();
-	private notice: string | undefined;
-	private componentFocused = false;
 
-	constructor(private readonly options: PlanIndexOptions) {
-		this.summaries = options.summaries;
-		this.activeLane = firstLane(options.summaries);
-		this.cursor = new ListCursor(() => options.requestRender());
-		// A screen can take its first key before it is drawn; keep the cursor valid.
-		this.cursor.sync(this.rows().length);
+	constructor(private readonly plan: PlanIndexOptions) {
+		super({
+			theme: plan.theme,
+			title: "Plans",
+			detailTitle: "Plan",
+			emptyList: "No plans yet. /plan <task> starts one.",
+			emptyDetail: "Nothing recorded for this plan.",
+			requestRender: plan.requestRender,
+			onClose: plan.onClose,
+			viewportRowsSource: plan.viewportRows,
+		});
+		this.summaries = plan.summaries;
+		this.activeLane = firstLane(plan.summaries);
 	}
 
 	/** The lane on screen, and nothing of the other three: what a tab buys when one lane holds most rows. */
-	private rows(): readonly PlanSummary[] {
+	protected rows(): readonly PlanSummary[] {
 		return laneRows(this.summaries, this.activeLane);
 	}
 
-	/** Replace the rows after a reload, keeping the focused plan if its lane still holds it. */
-	private setSummaries(next: readonly PlanSummary[]): void {
-		// The rows are newest first, so a plan written by another session moves every row below
-		// it: the index under the cursor would then name a different plan, and Enter would open
-		// the neighbour. The focus is the plan, so it is re-found by the path it showed.
-		const focused = this.rows()[this.cursor.selected]?.relativePath;
-		this.summaries = next;
-		const rows = this.rows();
-		const at = focused === undefined ? -1 : rows.findIndex((summary) => summary.relativePath === focused);
-		this.cursor.sync(rows.length);
-		this.cursor.selected = at >= 0 ? at : Math.min(this.cursor.selected, Math.max(0, rows.length - 1));
-		this.requestRender();
+	protected idOf(row: PlanSummary): string {
+		return row.relativePath;
 	}
 
-	private requestRender(): void {
-		this.options.requestRender();
-	}
-
-	private reload(): void {
-		void this.options
-			.reload()
-			.then((next) => {
-				this.setSummaries(next);
-				this.notice = next.length === 0 ? "No plans yet." : undefined;
-			})
-			.catch((error: unknown) => {
-				this.notice = `Could not read the plans directory: ${error instanceof Error ? error.message : String(error)}`;
-				this.requestRender();
-			});
-	}
-
-	handleInput(data: string): void {
-		// A pending question owns the keyboard, so `Esc` cancels the delete rather than the screen,
-		// and no navigation key slips past it.
-		if (this.confirm.pending) {
-			if (this.confirm.resolve(data) !== undefined) this.requestRender();
-			return;
-		}
-		if (isCloseKey(data) || data === "q") {
-			this.options.onClose();
-			return;
-		}
-		if (this.notice !== undefined) this.notice = undefined;
-
-		const delta = matchesKey(data, Key.tab) ? 1 : isShiftTab(data) ? -1 : 0;
-		if (delta !== 0) {
-			this.switchLane(delta);
-			return;
-		}
-		if (navigateList(data, this.cursor, this.rows().length)) {
-			this.requestRender();
-			return;
-		}
-		if (data === "r") {
-			this.reload();
-			return;
-		}
-		const focused = this.rows()[this.cursor.selected];
-		if (data === "d") {
-			const remove = this.options.onDelete;
-			if (!focused || !remove) return;
-			this.confirm.ask(`Delete ${basename(focused.path)}? y/N`, () => void this.remove(focused, remove));
-			this.requestRender();
-			return;
-		}
-		// `s` is this store and `S` every store: capital-means-wider, the board page's own convention
-		// for two keys whose difference is the blast radius.
-		if (data === "s" || data === "S") {
-			this.sweep(data === "s" ? "store" : "machine");
-			return;
-		}
-		if (matchesKey(data, Key.enter) && focused) this.options.onSelect(focused);
-	}
-
-	/**
-	 * Hand the focused plan to the command's own delete, then say where it landed: a refusal stays
-	 * in the notice row, and a removal reloads the store so the row cannot open a file that is gone.
-	 */
-	private async remove(
-		focused: PlanSummary,
-		remove: (summary: PlanSummary) => Promise<PlanDeleteOutcome>,
-	): Promise<void> {
-		const outcome = await remove(focused);
-		if ("refused" in outcome) {
-			this.notice = outcome.refused;
-			this.requestRender();
-			return;
-		}
-		this.reload();
-	}
-
-	/**
-	 * Ask the store's sweep, then put what it answered where the reader already looks: a question
-	 * in the hint row, its report in the notice row — and the rows re-read after a removal, so a
-	 * swept plan cannot be opened from a list that still draws it.
-	 */
-	private sweep(scope: SweepScope): void {
-		const ask = this.options.onSweep;
-		if (!ask) return;
-		void ask(scope)
-			.then((answer) => {
-				if ("report" in answer) {
-					this.notice = answer.report;
-					this.requestRender();
-					return;
-				}
-				this.confirm.ask(
-					answer.question,
-					() =>
-						void answer.run().then(async (report) => {
-							this.setSummaries(await this.options.reload());
-							this.notice = report;
-							this.requestRender();
-						}),
-				);
-				this.requestRender();
-			})
-			.catch((error: unknown) => {
-				this.notice = `Could not sweep the store: ${error instanceof Error ? error.message : String(error)}`;
-				this.requestRender();
-			});
-	}
-
-	/**
-	 * Move to the next or previous lane, keeping each one's place: the cursor is one index, so the lane
-	 * being left files the plan under it before the new one restores its own.
-	 */
-	private switchLane(delta: number): void {
-		const focused = this.rows()[this.cursor.selected];
-		if (focused) this.focusByLane.set(this.activeLane, focused.relativePath);
-		this.activeLane = stepPlace(PLAN_PLACES, this.activeLane, delta);
-		const rows = this.rows();
-		const remembered = this.focusByLane.get(this.activeLane);
-		const at = remembered === undefined ? -1 : rows.findIndex((row) => row.relativePath === remembered);
-		this.cursor.sync(rows.length);
-		this.cursor.selected = at >= 0 ? at : 0;
-		this.requestRender();
-	}
-
-	/** Wheel scrolling moves the selection, matching the other list screens. */
-	handleMouse(event: TuiMouseEvent): TuiMouseEventResult | undefined {
-		return scrollList(event, this.cursor, this.rows().length);
-	}
-
-	/** Rows are built per render from the current theme and summaries; nothing is memoized. */
-	invalidate(): void {}
-
-	get focused(): boolean {
-		return this.componentFocused;
-	}
-
-	set focused(value: boolean) {
-		this.componentFocused = value;
-	}
-
-	private row(summary: PlanSummary, selected: boolean, width: number): string {
-		const now = (this.options.now ?? Date.now)();
-		const trailing = `${stepsText(summary)} · ${relativeAge(summary.modified, now)}`;
-		return listRow(this.options.theme, width, {
+	protected rowLine(row: PlanSummary, width: number, selected: boolean): string {
+		const now = (this.plan.now ?? Date.now)();
+		return listRow(this.plan.theme, width, {
 			selected,
 			// The label takes the row: `cells` already reserves the trailing meta, and a fixed
 			// cap cut a long title while half a wide terminal sat empty.
-			label: sanitizeLine(summary.title),
+			label: sanitizeLine(row.title),
 			labelRole: selected ? "accent" : "label",
-			trailing,
+			trailing: `${stepsText(row)} · ${relativeAge(row.modified, now)}`,
 			trailingRole: "meta",
 		});
 	}
 
 	/**
-	 * The strip: the four lanes and their counts, fitted by the kit.
-	 *
-	 * The store's footprint used to ride here as a fifth cell, so `Plans` read as five tabs where the
-	 * last one was a size. It is not a place: it goes on the rule with the lane's name.
+	 * What a row cannot say: the stem a reader types for another verb, its size, and — for a file the
+	 * store cannot approve — the line that says why, because opening it is the only way to fix it.
 	 */
-	private summaryLine(width: number): string | undefined {
-		return tabRow(this.options.theme, width, lanePlaces(this.summaries), this.activeLane);
+	protected detailBlock(row: PlanSummary): readonly (string | ScreenHint)[] {
+		const head = `${basename(row.path)} · ${formatSize(row.bytes)}`;
+		if (!row.record) return [head];
+		return [head, { text: `line ${row.record.line}: ${row.record.message}`, color: "warn" }];
+	}
+
+	/** The strip is the lanes: four counts, and the one on screen wearing the accent. */
+	protected strip(): { places: readonly TabPlace<string>[]; active: string } {
+		return { places: lanePlaces(this.summaries), active: this.activeLane };
+	}
+
+	/** The rule names the screen and the lane, so where you are is never carried by the accent alone. */
+	protected headerLabel(): string {
+		return `Plans${SEPARATORS.item}${placeLabel(PLAN_PLACES, this.activeLane)}`;
 	}
 
 	/**
@@ -437,90 +269,133 @@ export class PlanIndexComponent implements Component {
 	 * The store's own total is the notice's fact, on the one line that names the store and its
 	 * directory ({@link footprintText}), so no line carries two scopes.
 	 */
-	private attention(rows: readonly PlanSummary[]): ScreenHint[] {
-		const bytes = rows.reduce((total, summary) => total + summary.bytes, 0);
+	protected attention(): ScreenHint[] {
+		const bytes = this.rows().reduce((total, summary) => total + summary.bytes, 0);
 		return [{ text: formatSize(bytes), color: "meta" }];
 	}
 
-	/**
-	 * The focused plan's handle and the facts a reader acts on: its size, and nothing the board
-	 * holds — a card records the plan, so the plan does not record the card. A file the store cannot
-	 * approve adds the line that says why, because opening it is the only way to fix it otherwise.
-	 */
-	private detailLines(width: number): string[] {
-		const focused = this.rows()[this.cursor.selected];
-		if (!focused) return [];
-		const { theme } = this.options;
-		const stem = basename(focused.path);
-		const facts = [formatSize(focused.bytes)];
-		const name = paint(theme, "label", sanitizeLine(stem));
-		const line = `  ${name}${paint(theme, "meta", ` · ${facts.join(" · ")}`)}`;
-		const head = visibleWidth(line) <= width ? line : clip(`  ${name}`, width);
-		if (!focused.record) return [head];
-		const why = `line ${focused.record.line}: ${focused.record.message}`;
-		return [head, clip(`  ${paint(theme, "warn", sanitizeLine(why))}`, width)];
+	/** A lane with no row says what its absence means; an empty store says how to start one. */
+	protected emptyLabel(): string {
+		return this.summaries.length === 0 ? super.emptyLabel() : placeEmpty(PLAN_PLACES, this.activeLane);
 	}
 
-	render(width: number): string[] {
-		const { theme } = this.options;
-		const w = Math.max(1, width);
-		const rows = this.rows();
-		this.cursor.sync(rows.length);
-		const detail = this.detailLines(w);
-		// A place strip is the map of what `Tab` reaches, so it is drawn on an empty store too: four
-		// zeroes say the same four lanes a full store does, and the rule above names the lane.
-		this.cursor.visible = frameRows(
-			{ summary: true, detail: detail.length },
-			this.options.viewportRows,
-			rows.length,
-			DEFAULT_ROWS,
-		);
+	protected listHints(): ScreenHint[] {
+		return [
+			"Esc close",
+			{ text: "Enter read", color: "accent" },
+			// The keys that discard state, and only those: a warning, per the design system's rule
+			// that a key's colour means its consequence.
+			{ text: "d delete", color: "warn" },
+			{ text: "s sweep", color: "warn" },
+			{ text: "S all stores", color: "warn" },
+			"r reload",
+			TAB_HINT,
+			`${GLYPHS.update}/${GLYPHS.hintDown}`,
+			"g/G",
+		];
+	}
 
-		const body: string[] = [];
-		if (rows.length === 0) {
-			const label = this.summaries.length === 0 ? "No plans yet. /plan <task> starts one." : placeEmpty(PLAN_PLACES, this.activeLane);
-			body.push(...emptyState(theme, w, { label }));
-		} else {
-			const { start, end } = this.cursor.window(rows.length);
-			for (let index = start; index < end; index++) {
-				body.push(this.row(rows[index], index === this.cursor.selected, w));
-			}
+	/** There is no pane here: `Enter` hands the plan back, so this row is never drawn. */
+	protected detailHints(): ScreenHint[] {
+		return this.listHints();
+	}
+
+	protected detailFor(row: PlanSummary): DetailContents {
+		return { title: basename(row.path), lines: [] };
+	}
+
+	/** `Enter`: the plan leaves the screen, and the caller opens it once the input focus is free. */
+	protected onEnter(row: PlanSummary): boolean {
+		this.plan.onSelect(row);
+		return true;
+	}
+
+	/** Ring the lanes; the base files the row being left and restores the one it lands on. */
+	protected onTab(delta: number): boolean {
+		this.filePlace();
+		this.activeLane = stepPlace(PLAN_PLACES, this.activeLane, delta);
+		this.restorePlace();
+		this.resort();
+		return true;
+	}
+
+	/** `r` re-reads, `d` asks before removing one, `s`/`S` ask before sweeping: one verb per blast radius. */
+	protected handleVerb(key: string, row: PlanSummary | undefined): void {
+		if (key === "r") {
+			this.reload();
+			return;
 		}
+		if (key === "d") {
+			const remove = this.plan.onDelete;
+			if (row === undefined || remove === undefined) return;
+			this.confirm(`Delete ${basename(row.path)}? y/N`, () => void this.remove(row, remove));
+			return;
+		}
+		// `s` is this store and `S` every store: capital-means-wider, the board page's own convention
+		// for two keys whose difference is the blast radius.
+		if (key === "s" || key === "S") this.sweep(key === "s" ? "store" : "machine");
+	}
 
-		const pending = this.confirm.pending;
-		const hint =
-			this.notice !== undefined
-				? clip(`  ${paint(theme, "warn", this.notice)}`, w)
-				: pending !== undefined
-					? clip(`  ${paint(theme, "warn", pending.prompt)}`, w)
-					: screenHint(theme, w, [
-							"Esc close",
-							{ text: "Enter read", color: "accent" },
-							// The keys that discard state, and only those: a warning, per the design system's
-							// rule that a key's colour means its consequence.
-							{ text: "d delete", color: "warn" },
-							{ text: "s sweep", color: "warn" },
-							{ text: "S all stores", color: "warn" },
-							"r reload",
-							TAB_HINT,
-							`${GLYPHS.update}/${GLYPHS.hintDown}`,
-							"g/G",
-						]);
+	/** Replace the rows after a reload; the cursor is anchored by path, so it lands on its own plan. */
+	private setSummaries(next: readonly PlanSummary[]): void {
+		this.summaries = next;
+		this.resort();
+	}
 
-		return screenFrame({
-			theme,
-			width: w,
-			// The rule names the screen and the lane, so where you are is never carried by the accent
-			// alone, and the lane's own footprint sits at its right edge where a narrow row loses it whole.
-			title: `Plans${SEPARATORS.item}${placeLabel(PLAN_PLACES, this.activeLane)}`,
-			attention: this.attention(rows),
-			summary: this.summaryLine(w),
-			body,
-			range: this.cursor.clipped(rows.length)
-				? formatRange(theme, w, { ...this.cursor.window(rows.length), total: rows.length })
-				: undefined,
-			detail,
-			hint,
-		}).lines;
+	private reload(): void {
+		void this.plan
+			.reload()
+			.then((next) => {
+				this.setSummaries(next);
+				if (next.length === 0) this.notify("No plans yet.");
+			})
+			.catch((error: unknown) => {
+				this.notify(`Could not read the plans directory: ${error instanceof Error ? error.message : String(error)}`, "warn");
+			});
+	}
+
+	/**
+	 * Hand the focused plan to the command's own delete, then say where it landed: a refusal stays
+	 * in the notice row, and a removal reloads the store so the row cannot open a file that is gone.
+	 */
+	private async remove(
+		focused: PlanSummary,
+		remove: (summary: PlanSummary) => Promise<PlanDeleteOutcome>,
+	): Promise<void> {
+		const outcome = await remove(focused);
+		if ("refused" in outcome) {
+			// A refusal is a warning, not a quiet note: the key did nothing and the row still stands.
+			this.notify(outcome.refused, "warn");
+			return;
+		}
+		this.reload();
+	}
+
+	/**
+	 * Ask the store's sweep, then put what it answered where the reader already looks: a question
+	 * in the hint row, its report in the notice row — and the rows re-read after a removal, so a
+	 * swept plan cannot be opened from a list that still draws it.
+	 */
+	private sweep(scope: SweepScope): void {
+		const ask = this.plan.onSweep;
+		if (!ask) return;
+		void ask(scope)
+			.then((answer) => {
+				if ("report" in answer) {
+					this.notify(answer.report, "warn");
+					return;
+				}
+				this.confirm(
+					answer.question,
+					() =>
+						void answer.run().then(async (report) => {
+							this.setSummaries(await this.plan.reload());
+							this.notify(report, "warn");
+						}),
+				);
+			})
+			.catch((error: unknown) => {
+				this.notify(`Could not sweep the store: ${error instanceof Error ? error.message : String(error)}`, "warn");
+			});
 	}
 }
