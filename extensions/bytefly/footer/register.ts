@@ -18,10 +18,12 @@
 import { homedir } from "node:os";
 import { type ExtensionAPI, type ExtensionContext, getAgentDir } from "@earendil-works/pi-coding-agent";
 import { SUBAGENT_FINISHED_CHANNEL, TEAMMATE_CHANNEL } from "../../../lib/kernel/host/events.ts";
+import { registerChromeBelow } from "../../../lib/surface/tui/frame.ts";
 import { createSnapshotReader, type SnapshotReader } from "./collect/snapshot.ts";
 import { createDelegationLedger } from "./delegation.ts";
 import { loadByteflyConfig } from "./price/config.ts";
 import { createFooter } from "./render/footer.ts";
+import { FOOTER_ROWS } from "./render/lines.ts";
 import type { TuiLike } from "./types.ts";
 import { unpricedBody, unpricedNotice } from "./unpriced.ts";
 
@@ -141,6 +143,8 @@ export function registerFooter(pi: ExtensionAPI, deps: FooterDeps = {}): void {
 	let installedRead: SnapshotReader | undefined;
 	/** The unpriced notice is once per session, so a re-install must not repeat it. */
 	let warnedUnpriced = false;
+	/** The bar's height in the process's dock registry, while it draws; cleared on shutdown. */
+	let clearChromeBelow: (() => void) | undefined;
 
 	const install = (ctx: ExtensionContext): void => {
 		if (ctx.mode !== "tui") return;
@@ -149,6 +153,10 @@ export function registerFooter(pi: ExtensionAPI, deps: FooterDeps = {}): void {
 		stopTick = undefined;
 		installed = ctx;
 		void refreshName();
+		// The bar is chrome under the editor slot, so a docked screen budgets `terminal − these rows`.
+		// Registering on install keeps it true across a tree hop; the owner key means a re-register
+		// replaces rather than stacks a second bar's worth.
+		clearChromeBelow = registerChromeBelow("bytefly.footer", FOOTER_ROWS);
 		const config = loadByteflyConfig(ctx.cwd);
 		const read = createSnapshotReader(config, delegation, nameOf);
 		installedRead = read;
@@ -196,6 +204,9 @@ export function registerFooter(pi: ExtensionAPI, deps: FooterDeps = {}): void {
 	});
 
 	pi.on("session_shutdown", (_event, ctx) => {
+		// The bar is about to stop drawing: nothing is chrome below the slot from here on.
+		clearChromeBelow?.();
+		clearChromeBelow = undefined;
 		installedRead = undefined;
 		stopTick?.();
 		stopTick = undefined;

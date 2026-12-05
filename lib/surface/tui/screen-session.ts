@@ -22,6 +22,7 @@ import type { ExtensionAPI, ExtensionContext, Theme } from "@earendil-works/pi-c
 import type { Component, TUI } from "@earendil-works/pi-tui";
 import { withRailsSuppressed } from "../../kernel/host/rails.ts";
 import { defaultInterval, type RepeatTimer } from "../../kernel/core/timer.ts";
+import { dockSlot } from "./frame.ts";
 
 /** What the host accepts back from a screen's mount. */
 export type ScreenComponent = Component & { dispose?(): void };
@@ -72,7 +73,9 @@ export async function withPolledScreen<Screen extends ScreenComponent>(
 					theme,
 					requestRender: () => tui.requestRender(),
 					close: () => done(),
-					viewportRows: () => tui.terminal?.rows,
+					// The slot, not the terminal: what draws under it is the bar's, and a screen that
+					// claimed those rows would lose its own bottom to them.
+					viewportRows: () => dockSlot(tui.terminal?.rows),
 				};
 				const screen = mount(handles);
 				stop = timer(pollMs, () => poll(screen, handles));

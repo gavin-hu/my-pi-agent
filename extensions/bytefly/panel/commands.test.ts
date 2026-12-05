@@ -292,14 +292,11 @@ describe("bytefly panel modes", () => {
 		expect(lines.at(-1)).toContain("─");
 	});
 
-	test("names the reading pause at discovery entry in TUI mode", async () => {
-		const { ctx, notifications } = fakeCtx({ mode: "tui", extra: { isProjectTrusted: () => true } });
-		ctx.ui.custom = async (factory: ScreenFactory) => {
-			factory({ requestRender: () => {}, terminal: { rows: 40 } }, fakeTheme, {}, () => {});
-			return undefined;
-		};
-		// Read at the moment discovery is entered: the line is already in the transcript while
-		// the pause it names is being paid, which is the ordering the card asks for.
+	test("names no reading pause in the transcript, because the row is the screen's", async () => {
+		// A transcript line above the dock costs the docked screen one of its own rows — the row its
+		// closing rule needs (#1386) — so the pause is spent silently and the panel says what it is
+		// doing in its hint row once it has the keyboard.
+		const { notifications } = fakeCtx({ mode: "tui", extra: { isProjectTrusted: () => true } });
 		let atEntry: readonly string[] = [];
 		const { commands } = bootPanel({
 			discover: async () => {
@@ -307,10 +304,11 @@ describe("bytefly panel modes", () => {
 				return makeDiscovery({ extensions: [pathRow("/agent/extensions/one.ts")] }).discovery;
 			},
 		});
+		const ctx = fakeCtx({ mode: "tui", extra: { isProjectTrusted: () => true } }).ctx;
 
 		await commands.get("bytefly").handler("", ctx);
 
-		expect(atEntry).toContain("bytefly: reading extensions…");
+		expect(atEntry).not.toContain("bytefly: reading extensions…");
 	});
 
 	test("says nothing about the pause outside TUI mode", async () => {

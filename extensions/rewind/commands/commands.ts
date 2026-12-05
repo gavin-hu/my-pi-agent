@@ -17,6 +17,8 @@ async function choosePoint(ctx: ExtensionCommandContext, points: RewindPoint[]):
 	if (ctx.mode === "tui") {
 		// The timeline is the TUI's: the picker below and registration load neither.
 		const { RewindListComponent } = await import("../view/rewind-tui.ts");
+		// The slot, resolved where the screen is mounted: the registration graph pays for nothing.
+		const { dockSlot } = await import("../../../lib/surface/tui/frame.ts");
 		return ctx.ui.custom<RewindPoint | undefined>(
 			(tui, theme, _keybindings, done) =>
 				new RewindListComponent({
@@ -24,7 +26,7 @@ async function choosePoint(ctx: ExtensionCommandContext, points: RewindPoint[]):
 					theme,
 					onClose: (point) => done(point),
 					requestRender: () => tui.requestRender(),
-					viewportRows: () => tui.terminal?.rows,
+					viewportRows: () => dockSlot(tui.terminal?.rows),
 				}),
 		);
 	}

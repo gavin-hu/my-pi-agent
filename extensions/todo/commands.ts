@@ -21,6 +21,8 @@ export function registerCommands(pi: ExtensionAPI, runtime: TodoRuntime): void {
 			const { TodoListComponent } = await import("./view/todo-screen.ts");
 			let unsubscribe: (() => void) | undefined;
 			try {
+				// The slot, resolved where the screen is mounted: the registration graph pays for nothing.
+				const { dockSlot } = await import("../../lib/surface/tui/frame.ts");
 				await withRailsSuppressed(pi, () =>
 					ctx.ui.custom<void>((tui, theme, _keybindings, done) => {
 						// Follow the list while the screen is open; the screen is disposed
@@ -31,7 +33,7 @@ export function registerCommands(pi: ExtensionAPI, runtime: TodoRuntime): void {
 							theme,
 							() => done(),
 							() => tui.requestRender(),
-							() => tui.terminal?.rows,
+							() => dockSlot(tui.terminal?.rows),
 						);
 					}),
 				);

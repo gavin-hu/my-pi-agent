@@ -13,6 +13,7 @@ import { withPolledScreen, type PolledScreen } from "./screen-session.ts";
 import type { RepeatTimer } from "../../kernel/core/timer.ts";
 import { fakeCtx } from "../../../test/helpers/context.ts";
 import { fakeTheme, makeFakePi } from "../../../test/helpers/fakes.ts";
+import { chromeBelow } from "./frame.ts";
 
 /** A screen with nothing to draw: the handle behaviour is what is under test. */
 class Screen implements Component {
@@ -137,7 +138,9 @@ describe("withPolledScreen", () => {
 		h.close();
 		await running;
 		expect(seen?.theme).toBe(fakeTheme);
-		expect(seen?.viewportRows()).toBe(24);
+		// The slot, not the terminal: what draws under it (nothing here) is registered, so the screen
+		// is handed the rows it may fill.
+		expect(seen?.viewportRows()).toBe(24 - chromeBelow());
 		expect(seen?.tui).toBeDefined();
 		expect(h.renders()).toBe(1);
 	});
