@@ -101,3 +101,107 @@ describe("a detail pane's height", () => {
 		}
 	});
 });
+
+/**
+ * Two places over one list, so `Tab` files and restores the row under the cursor.
+ *
+ * The base owns that memory — one row id per place — because three boards had each written it and
+ * two had not, and "where I left off" is the same promise on every screen.
+ */
+class PlaceScreen extends DockListScreen<string> {
+	private place: "a" | "b" = "a";
+
+	constructor() {
+		super({
+			theme: fakeTheme,
+			title: "Places",
+			detailTitle: "Place",
+			emptyList: "Nothing here.",
+			emptyDetail: "No lines yet.",
+			requestRender: () => {},
+			onClose: () => {},
+			viewportRowsSource: 20,
+		});
+	}
+
+	/** Put the cursor on a row, the way a navigation key would. */
+	use(id: string): void {
+		this.cursor.id = id;
+	}
+
+	/** The row the cursor is on, as the list sees it after a render. */
+	on(): string | undefined {
+		this.render(40);
+		return this.focusedRow;
+	}
+
+	protected rows(): readonly string[] {
+		return this.place === "a" ? ["a1", "a2", "a3"] : ["b1", "b2"];
+	}
+
+	protected idOf(row: string): string {
+		return row;
+	}
+
+	protected rowLine(row: string): string {
+		return row;
+	}
+
+	protected detailBlock(): string[] {
+		return [];
+	}
+
+	protected strip(): { places: readonly { key: string; label: string; count: number }[]; active: string } {
+		return { places: [{ key: "a", label: "A", count: 3 }, { key: "b", label: "B", count: 2 }], active: this.place };
+	}
+
+	protected listHints(): ScreenHint[] {
+		return [];
+	}
+
+	protected detailHints(): ScreenHint[] {
+		return [];
+	}
+
+	protected detailFor(row: string): DetailContents {
+		return { title: row, lines: [] };
+	}
+
+	protected handleVerb(): void {}
+
+	protected onTab(delta: number): boolean {
+		this.filePlace();
+		this.place = delta > 0 ? "b" : "a";
+		this.restorePlace();
+		this.resort();
+		return true;
+	}
+}
+
+describe("the place memory", () => {
+	test("files the row it leaves and restores the row it comes back to", () => {
+		const screen = new PlaceScreen();
+		screen.use("a3");
+		expect(screen.on()).toBe("a3");
+		// `Tab` files `a3` under place A and opens B on its first row.
+		screen.handleInput("\t");
+		expect(screen.on()).toBe("b1");
+		screen.use("b2");
+		expect(screen.on()).toBe("b2");
+		// `Shift+Tab` files `b2` under B and comes back to the row A was left on.
+		screen.handleInput("\x1b[Z");
+		expect(screen.on()).toBe("a3");
+		screen.handleInput("\t");
+		expect(screen.on()).toBe("b2");
+	});
+
+	test("clamps a remembered row that the place no longer holds", () => {
+		const screen = new PlaceScreen();
+		screen.use("a3");
+		screen.handleInput("\t");
+		expect(screen.on()).toBe("b1");
+		// A id that is not in this place's list cannot hold the cursor: it lands on the first row.
+		screen.use("gone");
+		expect(screen.on()).toBe("b1");
+	});
+});

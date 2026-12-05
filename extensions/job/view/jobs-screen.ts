@@ -192,7 +192,9 @@ export class JobListComponent extends DockListScreen<JobRecord> {
 
 	/** Ring the lanes; the base re-clamps the cursor, which lands on the new lane's first row. */
 	protected onTab(delta: number): boolean {
+		this.filePlace();
 		this.activeLane = stepPlace(JOB_PLACES, this.activeLane, delta);
+		this.restorePlace();
 		this.resort();
 		return true;
 	}

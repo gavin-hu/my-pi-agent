@@ -131,8 +131,6 @@ export class SessionListComponent extends DockListScreen<BoardRow> {
 	private board: BoardSnapshot | undefined;
 	/** The scope on screen. Set once from the board the screen opens with; only `Tab` moves it. */
 	private activeScope: BoardScope;
-	/** The row each scope returns to, so a switch is a place kept rather than a list re-entered. */
-	private readonly focusByScope = new Map<BoardScope, string>();
 	private readonly callbacks: SessionListCallbacks;
 	private readonly now: () => number;
 
@@ -335,11 +333,9 @@ export class SessionListComponent extends DockListScreen<BoardRow> {
 	private switchScope(key: string): boolean {
 		const delta = matchesKey(key, Key.tab) ? 1 : isShiftTab(key) ? -1 : 0;
 		if (delta === 0) return false;
-		const focused = this.focusedRow;
-		if (focused !== undefined) this.focusByScope.set(this.activeScope, this.idOf(focused));
+		this.filePlace();
 		this.activeScope = stepPlace(BOARD_PLACES, this.activeScope, delta);
-		const remembered = this.focusByScope.get(this.activeScope);
-		if (remembered !== undefined) this.cursor.id = remembered;
+		this.restorePlace();
 		this.options.requestRender();
 		return true;
 	}
