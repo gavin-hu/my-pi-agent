@@ -32,6 +32,21 @@ function shrinks(previous: string, current: string): boolean {
 	return lines(current) < lines(previous);
 }
 
+/**
+ * Everything below the open window: from the first dated heading on.
+ *
+ * A cut condenses `[Unreleased]` into its dated section, and that window is the one a release may
+ * lose lines in; the history under it is what a landing only ever appends to, so the canary
+ * compares that half, and the open window's own shape is `test/release.test.ts`'s.
+ */
+function history(text: string): string {
+	const rows = text.split("\n");
+	const open = rows.findIndex((line) => /^## \[Unreleased\]\s*$/.test(line));
+	if (open === -1) return text;
+	const next = rows.findIndex((line, index) => index > open && /^## \[/.test(line));
+	return next === -1 ? "" : rows.slice(next).join("\n");
+}
+
 /** `CHANGELOG.md` as it stood at `rev`, or `undefined` when git cannot read it. */
 function changelogAt(rev: string): string | undefined {
 	try {
@@ -133,13 +148,13 @@ describe("a shrinking changelog", () => {
 		expect(shrinks("", "# Clog\n")).toBe(false);
 	});
 
-	test("never shortens this checkout's changelog against its first parent", () => {
+	test("never shortens the history this checkout's changelog holds", () => {
 		const tip = changelogAt("HEAD");
 		const parent = changelogAt("HEAD^");
 		if (tip === undefined || parent === undefined) return;
 		expect(
-			shrinks(parent, tip),
-			"CHANGELOG.md is shorter than in the commit before it: a landing appends a bullet and a cut moves lines, so a commit that loses lines emptied or truncated the record",
+			shrinks(history(parent), history(tip)),
+			"a released window shrank: a landing appends a bullet and a cut condenses only the open window, so the history under it never loses a line",
 		).toBe(false);
 	});
 

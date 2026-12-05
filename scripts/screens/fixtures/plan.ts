@@ -15,9 +15,17 @@ import { renderLedger } from "../../../extensions/plan/ledger.ts";
 import { sectionDigests } from "../../../extensions/plan/doc/digest.ts";
 import { StoredPlan } from "../../../extensions/plan/plans.ts";
 import { signatureMap } from "../../../extensions/plan/signature.ts";
+import { repoStoreDir } from "../../../lib/shared/repo-key.ts";
 
-/** The plan the review screen shows; its `## Approach` section changed on this review. */
-export const PLAN_PATH = "/home/u/repo/.pi/plans/2026-10-18-1430-plan-review-change-marks.md";
+/**
+ * The plan the review screen shows, in the store the tool writes it to.
+ *
+ * The path used to sit in the checkout (`.pi/plans/`), which nothing writes any more; the store is
+ * `<agent-dir>/repos/<id>/plans`, so the screen prints the `~` form of one file there.
+ */
+const PLAN_STORE = repoStoreDir("/home/u/.pi/agent", "8872d3adda0e", "plans");
+const PLAN_FILE = "2026-10-18-1430-plan-review-change-marks.md";
+export const PLAN_PATH = `${PLAN_STORE}/${PLAN_FILE}`;
 
 /** The markdown a person reads: the plan's sections, and the machine's half left off. */
 const PLAN_BODY = [
@@ -84,7 +92,7 @@ export const PLAN_CONTENT = `${PLAN_BODY}\n\n${renderLedger({
 })}`;
 export const PLAN: StoredPlan = {
 	path: PLAN_PATH,
-	relativePath: ".pi/plans/2026-10-18-1430-plan-review-change-marks.md",
+	relativePath: `${PLAN_STORE.replace("/home/u", "~")}/${PLAN_FILE}`,
 	content: PLAN_CONTENT,
 	bytes: Buffer.byteLength(PLAN_CONTENT),
 };

@@ -12,10 +12,19 @@
  */
 
 import type { PlanSummary } from "../../../extensions/plan/plans.ts";
+import { repoStoreDir } from "../../../lib/shared/repo-key.ts";
 import { now } from "./shared.ts";
 
-/** The store's directory, as the notice prints it: outside any checkout, keyed by the repository. */
-export const PLANS_DIR = "/home/u/.pi/agent/plans/8872d3adda0e";
+/**
+ * The store's directory, as the notice prints it: outside any checkout, keyed by the repository.
+ *
+ * `repoStoreDir` and not the flat `<agent-dir>/plans/<key>` it replaced: the store moved to
+ * `repos/`, and this frame printed the spelling the tool had stopped writing.
+ */
+export const PLANS_DIR = repoStoreDir("/home/u/.pi/agent", "8872d3adda0e", "plans");
+
+/** The store as a reader's `~` form of the same path. */
+const SHOWN_DIR = PLANS_DIR.replace("/home/u", "~");
 
 /** One day in ms, so a row's age is written as the age it reads. */
 const DAY = 86_400_000;
@@ -33,7 +42,7 @@ function summary(
 	const path = `${PLANS_DIR}/${name}`;
 	return {
 		path,
-		relativePath: `~/.pi/agent/plans/8872d3adda0e/${name}`,
+		relativePath: `${SHOWN_DIR}/${name}`,
 		title,
 		modified: now - ago,
 		bytes,

@@ -13,7 +13,7 @@
 本页是目录与安装说明。每个功能在 [`docs/extensions/`](./docs/extensions/) 下都有自己的页面，
 写清按键、命令以及应有的效果。
 
-![一个运行 Pi TUI 的终端窗口：bytefly 头部标出 Pi 与 bytefly 的版本、三行按键提示、带名板的消息及其回答与编辑差异（位于竖线内）、两个后台任务完成的通知（一个通过的测试任务与一个失败的构建任务）、回合分隔线、目标与待办栏、夹在两条横线之间且已输入半句的输入框，以及两行页脚（上下文指示、按价目计算的费用、模型名）](assets/screens/chrome.png)
+![一个运行 Pi TUI 的终端窗口，正处在 lead 模式：bytefly 头部标出 Pi 与 bytefly 的版本、三行按键提示、带名板的提问「what needs my pen?」及其回答（点出待签的卡、停在决定上的卡和在执行中的卡）、board 的 round 一行读出六张卡（一张待批准、一张受阻）、那一回合读的一张卡（位于竖线内）、两个后台任务完成的通知、计两个工具的回合分隔线、目标与待办栏、夹在两条横线之间且已输入半句的输入框，以及两行页脚（lead 模式标签与分支及其队友名、上下文指示、按价目计算的费用、模型名）](assets/screens/chrome.png)
 
 ## 目录
 
@@ -47,7 +47,7 @@ Pi 提供一个精简而锐利的内核。这个包是在其之上的一层，�
 
 ```bash
 pi install npm:@gavin-hu/my-pi-agent                        # 最新发布版
-pi install git:github.com/gavin-hu/my-pi-agent@v0.32.0      # 固定版本
+pi install git:github.com/gavin-hu/my-pi-agent@v0.33.0      # 固定版本
 ```
 
 `git` 需在 `PATH` 上，供 [`worktree`](./docs/extensions/worktree.md) 与
