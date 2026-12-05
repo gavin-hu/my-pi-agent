@@ -147,7 +147,7 @@ export function noticeText(kind: NoticeKind, card: Card, context: NoticeContext)
 export function readyText(card: Card): string {
 	return (
 		`Contract ready: #${card.id} "${card.title}" — its four lines are whole and nothing is signed.\n` +
-		`Next: present it with board action "approve", and \`/board sign ${card.id}\` at the keyboard approves it.`
+		`Next: present it with \`card\` action \`present\`, and \`/board sign ${card.id}\` at the keyboard approves it.`
 	);
 }
 
@@ -196,8 +196,8 @@ export function offerText(card: Card, note?: string, to?: string): string {
 	const lines = [
 		`Offer: ${cardRef(card.id)} "${card.title}" is unclaimed.`,
 		to === undefined
-			? `First to claim it takes it: run board action "claim" with card "${card.id}", then write its contract and note each phase.`
-			: `It was offered to you first, and anyone may still claim it: run board action "claim" with card "${card.id}", then write its contract and note each phase.`,
+			? `First to claim it takes it: run \`card\` action \`take\` with id "${card.id}", then write its contract and note each phase.`
+			: `It was offered to you first, and anyone may still claim it: run \`card\` action \`take\` with id "${card.id}", then write its contract and note each phase.`,
 		signatureLine(),
 		card.paths.length > 0 ? `Paths: ${card.paths.join(", ")}` : undefined,
 		card.planPath === undefined ? undefined : `Plan: ${card.planPath}`,
