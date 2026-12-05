@@ -10,7 +10,7 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import type { Theme } from "@earendil-works/pi-coding-agent";
+import { makeRecordingTheme } from "../../../test/helpers/fakes.ts";
 import { busBoard, busMessage, busStatus } from "../../../test/helpers/fixtures/session-bus.ts";
 import type { BoardSnapshot, BusMessage, SessionStatus } from "../types.ts";
 import {
@@ -32,23 +32,6 @@ function snapshot(status: SessionStatus, messages: BusMessage[] = []): BoardSnap
 /** A bus with one unheld handoff, so the third scope has a row. */
 function withUnheld(status: SessionStatus): SessionStatus {
 	return { ...status, unaccounted: { count: 1, messages: [{ message: busMessage({ id: "u-1" }), at: 1_000 }] } };
-}
-
-/**
- * A theme that records what it was asked to paint: the strip's roles are asserted through the token
- * a cell asked for, so a palette change cannot pass this suite by matching a literal.
- */
-function recording(): { theme: Theme; calls: Array<[string, string]> } {
-	const calls: Array<[string, string]> = [];
-	const theme = {
-		fg: (token: string, text: string) => {
-			calls.push([token, text]);
-			return text;
-		},
-		bg: (_token: string, text: string) => text,
-		bold: (text: string) => text,
-	};
-	return { theme: theme as unknown as Theme, calls };
 }
 
 describe("the board's scopes", () => {
@@ -105,20 +88,21 @@ describe("the board's scopes", () => {
 	});
 
 	test("counts every scope, and accents only the one on screen", () => {
-		const { theme, calls } = recording();
+		// A theme that records the token each cell asked for, so a palette change cannot pass by a literal.
+		const theme = makeRecordingTheme();
 		const cells = tabCells(theme, snapshot(withUnheld(busBoard()), [busMessage(), busMessage({ id: "m-2" })]), "mail");
 		expect(cells).toHaveLength(3);
 		expect(cells[0]).toContain("Mail 2");
 		expect(cells[1]).toContain("Here 3");
 		expect(cells[2]).toContain("Unheld 1");
 		// One accent, two dim: which scope is showing is a position on the row, not a hunch.
-		const names = calls.filter(([, text]) => ["Mail", "Here", "Unheld"].includes(text)).map(([token]) => token);
+		const names = theme.calls.filter(([, text]) => ["Mail", "Here", "Unheld"].includes(text)).map(([token]) => token);
 		expect(names[1]).toBe(names[2]);
 		expect(names[0]).not.toBe(names[1]);
 	});
 
 	test("puts a refusal, and the one unsayable watch mode, after the tabs", () => {
-		const { theme } = recording();
+		const theme = makeRecordingTheme();
 		// Nothing degrades on a healthy bus: the strip is the three tabs and nothing else.
 		expect(tabCells(theme, snapshot(busBoard()), "here")).toHaveLength(3);
 		// `w` on the footer says on and off; `wake` is `/team join`'s, so it is the one mode with no key.
@@ -132,9 +116,9 @@ describe("the board's scopes", () => {
 	});
 
 	test("tones the unheld count apart from the other two", () => {
-		const { theme, calls } = recording();
+		const theme = makeRecordingTheme();
 		tabCells(theme, snapshot(withUnheld(busBoard())), "here");
-		const byCount = new Map(calls.map(([token, text]) => [text, token]));
+		const byCount = new Map(theme.calls.map(([token, text]) => [text, token]));
 		// Mail nobody can read is the one count a reader acts on from a scope they are not looking at.
 		expect(byCount.get("1")).not.toBe(byCount.get("3"));
 	});
