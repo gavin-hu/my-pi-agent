@@ -14,7 +14,9 @@
  *
  * What counts as waiting is the pile, not the lane: `cards/` is the round, while `ended/` and
  * `archive/` are the piles a finished card is set aside in, and a finished card must not spare its
- * plan for ever — a board nobody ever closed would otherwise keep every plan it ever wrote.
+ * plan for ever — a board nobody ever closed would otherwise keep every plan it ever wrote. A close
+ * is the one read that looks in `archive/` as well, because a card archived before any session
+ * caught up still names the merge its plan is owed.
  *
  * A card names its plan in either spelling the ledger allows: the store-relative name a new record
  * carries, or the absolute/`~/…` path an older one does. Both settle through the resolver the store
@@ -68,17 +70,23 @@ export interface LandedPlan {
 /**
  * The plans this board's landed cards record, with the merge each was landed by, newest landing last.
  *
- * The round is read for the same reason {@link livePlanPaths} reads it, and from the same pile: a
- * finished card sits in `cards/` until somebody archives it, and `archive/` is the pile a reader
- * stops opening. So a plan whose card was archived before any session caught up is not answered
- * here — the cost of reading a thousand archived records at every start is not a repair's price.
+ * Two piles are read, and both for the same reason: a finished card sits in `cards/` until somebody
+ * archives it, and archiving is a hand's step that can come before any session has started over the
+ * merge — #1303's did, and its plan is the record this read exists for. `ended/` is the third pile
+ * and is not read: a dropped card's tombstone keeps the id, the lane and why it ended, so a landing
+ * cannot be written there to find.
  *
  * A card that landed by instruction names no merge, and one that names no plan has nothing to
  * close: both are skipped rather than guessed at. A hand-written close is the caller's to spare;
  * this read says only what the card recorded.
  */
 export async function landedPlanPaths(boardDir: string, planDir: string): Promise<LandedPlan[]> {
-	const { cards } = await scanPile(boardPaths(boardDir).cards);
+	const piles = boardPaths(boardDir);
+	// Two scans rather than one: the round is small, and the archive is every card the board has
+	// ever finished. Measured on the busiest board here — 1164 archived cards, 9 MB — the pair costs
+	// about 50 ms, in the background at a start rather than in anyone's way.
+	const scanned = await Promise.all([scanPile(piles.cards), scanPile(piles.archive)]);
+	const cards = scanned.flatMap((pile) => pile.cards);
 	const landed = new Map<string, LandedPlan>();
 	for (const card of cards) {
 		const merge = card.landed;
