@@ -35,8 +35,8 @@ export const JOBS: JobRecord[] = [
 	},
 	{
 		id: "j2",
-		label: "bun run dev",
-		command: "bun run dev",
+		label: "bun run bench:load",
+		command: "bun run bench:load",
 		cwd: DEMO_CWD,
 		pid: 48240,
 		status: "running",
@@ -58,8 +58,8 @@ export const JOBS: JobRecord[] = [
 	},
 	{
 		id: "j3",
-		label: "bun run typecheck",
-		command: "bun run typecheck",
+		label: "bun run check:types",
+		command: "bun run check:types",
 		cwd: DEMO_CWD,
 		pid: null,
 		status: "exited",
@@ -104,8 +104,8 @@ export const JOBS: JobRecord[] = [
 	},
 	{
 		id: "j5",
-		label: "bun run dev",
-		command: "bun run dev",
+		label: "bun run bench:render",
+		command: "bun run bench:render",
 		cwd: DEMO_CWD,
 		pid: 48311,
 		status: "running",
@@ -127,8 +127,8 @@ export const JOBS: JobRecord[] = [
 	},
 	{
 		id: "j6",
-		label: "bun run lint",
-		command: "bun run lint",
+		label: "bun run check:format",
+		command: "bun run check:format",
 		cwd: DEMO_CWD,
 		pid: null,
 		status: "failed",
