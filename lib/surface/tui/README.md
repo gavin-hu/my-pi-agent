@@ -186,6 +186,27 @@ whole (so the printable tail of an escape never reaches the terminal), then reso
 `\r` the way a terminal would, squeezes whitespace, and clips. `sanitizeLine` would
 leave `[31m` behind, because it turns ESC into a space.
 
+## Spelling a command
+
+Two readers, two spellings, and only the terminal's is the kit's. The markdown mark — a
+backticked span, `` `card land <id>` `` — belongs to the model channel: a tool's result, a
+refusal, an injected marker. It is read there by the model and by
+[`test/command-doors.test.ts`](../../../test/command-doors.test.ts), which holds every
+backticked door in the tree against the surface that registers it.
+
+A terminal line is plain text, so a command in it is spelled bare: `/lead take`. A
+backtick there prints as itself, which is a mark that reads as markup to nobody. The edge
+is where the mark comes off: `plainDoor` in
+[`../../kernel/core/text.ts`](../../kernel/core/text.ts) unmarks a span that opens with
+`/` and leaves every other span alone, so `--why`, `all:true` and a glob keep their
+punctuation. It is called where a line leaves for a person, never inside a row renderer —
+`say()`, a `/lead` answer, `notify()`, and `DockListScreen`'s `say` press, which unmarks a
+screen's own line for every surface at once.
+
+A sentence both channels print is written once, marked, and unmarked at the terminal edge.
+Two constants for one sentence is the drift this section exists to name: the board's
+mistype line showed a terminal reader its door wrapped in backticks for six versions.
+
 ## Keys
 
 `matchesKey` / `Key` match a binding, and the bindings the page lists are the ones

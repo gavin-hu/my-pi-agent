@@ -38,26 +38,37 @@ export const TOOL_NAME = "send_wechat";
  */
 export const MESSAGE_FIELDS = 1;
 
+/**
+ * The message a person is sent, in characters.
+ *
+ * Published because the host refuses it before `execute`: a cap a caller can count belongs in the
+ * schema, so a message past it is refused rather than truncated into something nobody wrote.
+ */
+export const MAX_TEXT = 4000;
+
+/** The path of the image or file sent instead of text: one number for both media fields. */
+export const MAX_MEDIA_PATH = 4096;
+
 export const WechatSendParams = Type.Object(
 	{
 		text: Type.Optional(
 			Type.String({
 				minLength: 1,
-				maxLength: 4000,
+				maxLength: MAX_TEXT,
 				description: "The message to send to the WeChat owner. Plain text.",
 			}),
 		),
 		image: Type.Optional(
 			Type.String({
 				minLength: 1,
-				maxLength: 4096,
+				maxLength: MAX_MEDIA_PATH,
 				description: "Path to a local image to send instead, as a picture. One of text, image, or file.",
 			}),
 		),
 		file: Type.Optional(
 			Type.String({
 				minLength: 1,
-				maxLength: 4096,
+				maxLength: MAX_MEDIA_PATH,
 				description:
 					"Path to a local file to send instead, as a document. One of text, image, or file; a file that is an image still arrives as a document.",
 			}),

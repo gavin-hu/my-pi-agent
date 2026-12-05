@@ -16,18 +16,32 @@
  */
 
 import { bands, gapBands, type BandLine } from "../doc/contract.ts";
-import { changedFlags, planDisplayText, reviewText, type SectionDigest } from "../doc/digest.ts";
+import { blockChangeMarks, changedSections, planDisplayText, reviewText, type SectionDigest } from "../doc/digest.ts";
 import { extractPlanSteps, readPlanDocument, type PlanStep } from "../doc/projections.ts";
 import { scanDoc } from "../doc/scan.ts";
 import type { PlanComment } from "../ledger.ts";
 import type { ApprovalEffects } from "../types.ts";
 
-/** One heading section as a review draws it: its words, and whether they moved since the last review. */
+/**
+ * One heading section as a review draws it: its words, where it sits, and whether it moved since
+ * the last review.
+ *
+ * The line and the level are the drawn text's own, so a surface that lists sections — the browser
+ * page's outline, one link per heading — reads them here instead of scanning the document a second
+ * time. `removed` is the half a markdown document cannot place in its flow: a section that shrank
+ * has no block to draw the loss beside, so it states the count on the heading's row.
+ */
 export interface ReviewSection {
 	/** The heading text, normalized the way every reader names a section. */
 	title: string;
+	/** 0-based source line of the heading, in the text the review draws. */
+	line: number;
+	/** How many hashes the heading carries. */
+	level: number;
 	/** True when the section differs from the baseline the last review recorded. */
 	changed: boolean;
+	/** Content blocks the section no longer holds, when the baseline can say so. */
+	removed?: number;
 	/** The section's markdown, as the screen renders it. */
 	text: string;
 }
@@ -83,14 +97,21 @@ export interface ReviewInput {
  * The sections come from the display text (a stored comment reads as the quote it is) and the
  * change marks from the file the baseline was recorded from — the two parses are paired by index
  * only when they hold the same count, so a document that changed shape marks nothing rather than
- * the wrong section. Gaps and promise rows come from the document; both are derived on every
- * draw, so a hand-added section clears its gap with no tool write.
+ * the wrong section. The shrinkage a section cannot draw in place comes from the same marks, read
+ * off the heading line each one names. Gaps and promise rows come from the document; both are
+ * derived on every draw, so a hand-added section clears its gap with no tool write.
  */
 export function reviewModel(input: ReviewInput): ReviewModel {
 	const read = readPlanDocument(input.content);
 	const shown = scanDoc(planDisplayText(input.display ?? input.content)).sections;
-	const flags = changedFlags(input.baseline, reviewText(input.content));
-	const changed = flags.length === shown.length ? flags : shown.map(() => false);
+	// The marks are the file's — the text the baseline was recorded from — and they carry their
+	// sections, so the shrinkage can be read off the heading line each mark names rather than off a
+	// second parse that might have numbered the document differently.
+	const marks = changedSections(input.baseline, reviewText(input.content));
+	// Paired by index only when the two parses hold the same count: a document that changed shape
+	// marks nothing and claims no shrinkage, rather than blaming the wrong section.
+	const paired = marks.length === shown.length;
+	const shrunk = paired ? blockChangeMarks(input.baseline, reviewText(input.content)) : undefined;
 	const steps = extractPlanSteps(input.content);
 	const comments = read.ok ? read.document.comments : [];
 	const title = /^ {0,3}#\s+(.+)$/m.exec(input.content)?.[1]?.trim() ?? "";
@@ -100,7 +121,18 @@ export function reviewModel(input: ReviewInput): ReviewModel {
 		gaps: read.ok ? gapBands(read.document) : [],
 		promise: read.ok ? bands(read.document.promise) : [],
 		comments,
-		sections: shown.map((section, at) => ({ title: section.title, changed: changed[at] === true, text: section.text })),
+		sections: shown.map((section, at) => {
+			const line = marks[at]?.section.line;
+			const removed = line === undefined ? undefined : shrunk?.removed[line];
+			return {
+				title: section.title,
+				line: section.line,
+				level: section.level,
+				changed: paired ? marks[at]?.changed === true : false,
+				...(removed === undefined ? {} : { removed }),
+				text: section.text,
+			};
+		}),
 		steps,
 		counts: {
 			steps: steps.length,

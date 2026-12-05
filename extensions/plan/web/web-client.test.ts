@@ -7,6 +7,7 @@ import { describe, expect, test } from "bun:test";
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { clientFunction, linkFor } from "../../../test/helpers/fixtures/plan-web.ts";
+import { splitModule } from "../../../test/helpers/bundle.ts";
 import { REVIEW_CLIENT_JS } from "./web-client.ts";
 import { WEB_NOTE_JS } from "./web-note.ts";
 import { WEB_VIEWS_JS } from "./web-views.ts";
@@ -18,9 +19,26 @@ import {
 	submitAnnotations,
 	WEB_SETTLE_JS,
 } from "./web-settle.ts";
+import { RUNTIME_PROVIDES } from "../../../lib/surface/page/client-script.ts";
+
 describe("review client", () => {
-	test("parses as JavaScript", () => {
-		expect(() => new Function(REVIEW_CLIENT_JS)).not.toThrow();
+	test("is a module that imports the kit, and reads no kit name it did not import", () => {
+		// The page is one module now, so its body is everything after the import block, and the block is
+		// all it fetches — the router suite proves each path answers. The coverage half is the failure a
+		const [imports, body] = splitModule(REVIEW_CLIENT_JS);
+		expect(imports).toEqual([
+			'import { pageBase } from "./kit/base.js";',
+			'import { el, paintLive, paintLiveState, paintStatus, postJson, liveStream, typing } from "./kit/runtime.js";',
+			'import { renderInline } from "./kit/inline.js";',
+		]);
+		expect(() => new Function(body)).not.toThrow();
+		const undeclared = [...RUNTIME_PROVIDES, "pageBase", "renderInline"].filter(
+			(name) =>
+				!new RegExp(`\\b${name}\\b`).test(imports.join(" ")) &&
+				!new RegExp(`(?:function|var|let|const)\\s+${name}\\b`).test(body) &&
+				new RegExp(`(^|[^\\w.$])${name}(?![\\w$])`, "m").test(body),
+		);
+		expect(undeclared).toEqual([]);
 	});
 
 	test("has no external URLs beyond the autolink scheme", () => {

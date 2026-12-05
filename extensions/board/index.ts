@@ -15,6 +15,7 @@
 
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { isExtensionEnabled } from "../../lib/kernel/host/env.ts";
+import { plainDoor } from "../../lib/kernel/core/text.ts";
 import { busLoaded, createDeliver } from "../../lib/shared/session/client.ts";
 import { BOARD_TOOL, CARD_TOOL, GIT_TOOL, PLAN_TOOL, SESSION_TOOL } from "../../lib/kernel/host/tool-names.ts";
 import type { Card } from "../../lib/shared/board/card.ts";
@@ -304,7 +305,7 @@ export default function board(pi: ExtensionAPI, deps: BoardDeps = {}): void {
 		handler: async (args, ctx) => {
 			const { runLead } = await import("./lead-command.ts");
 			const answer = await runLead({ door: leadDoor, ctx }, args);
-			ctx.ui.notify(answer.text, answer.tone);
+			ctx.ui.notify(plainDoor(answer.text), answer.tone);
 		},
 	});
 

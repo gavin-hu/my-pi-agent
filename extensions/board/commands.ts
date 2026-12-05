@@ -20,6 +20,7 @@
 
 import type { ExtensionAPI, ExtensionCommandContext } from "@earendil-works/pi-coding-agent";
 import { cardRef, type Card } from "../../lib/shared/board/card.ts";
+import { plainDoor } from "../../lib/kernel/core/text.ts";
 import { type Deliver } from "../../lib/shared/session/client.ts";
 import type { BoardSession } from "./domain/session.ts";
 import type { BoardDeferred } from "./index.ts";
@@ -251,9 +252,10 @@ function wordHelp(): string {
 /** A line for the person, and the tone it is shown in: a failure is not the same news as a sign. */
 export type Line = { text: string; tone: "info" | "warning" | "error" };
 
-/** Tell the person one line, in the tone it is news in. */
+/** Tell the person one line, in the tone it is news in. A command it names is spelled for a
+ * terminal, where a backtick prints as itself. */
 function say(ctx: ExtensionCommandContext, line: Line): void {
-	ctx.ui.notify(line.text, line.tone);
+	ctx.ui.notify(plainDoor(line.text), line.tone);
 }
 
 /** Everything a word acts on: the page, the session behind it, and the two seams a suite hands in. */
@@ -401,7 +403,9 @@ export interface AwayWord {
  * `kind` is the distinction the incident that added this table turned on: `lead` is a command a person
  * types next, while `land` is a verb only a session calls — a reader told to "type `/lead take`" is one
  * keystroke from the seat, and a reader told to "type `land`" would type it here again. Both arrived
- * here as the same typo, which is what the two kinds are for.
+ * here as the same typo, which is what the two kinds are for. A word row's sentence wears the backtick
+ * its reader's model-facing twin wears, and {@link plainDoor} takes it off on the way to a terminal; a
+ * tool row is spelled bare, because a tool call is not a door and its reader is a terminal.
  *
  * It is a table rather than a sentence per case because the mistype line is the migration: a word that
  * moves to another door, or into a tool, is added here and the crossing is written once.
@@ -435,7 +439,7 @@ function awayLine(away: AwayWord): string {
 	const lead = `board: "${away.typed}" is not a word this command knows`;
 	return away.door.kind === "word"
 		? `${lead} — that door is \`${away.door.line}\``
-		: `${lead} — \`${away.door.line}\` is the \`${away.door.tool}\` tool's, and ${away.door.by} runs it`;
+		: `${lead} — ${away.door.line} is the ${away.door.tool} tool's, and ${away.door.by} runs it`;
 }
 
 export function registerCommands(

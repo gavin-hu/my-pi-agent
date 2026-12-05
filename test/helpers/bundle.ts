@@ -221,3 +221,18 @@ export function unreadPublications(bundle: string, namespace = "board"): string[
 		.filter((name) => (bundle.match(new RegExp(`\\b${namespace}\\.${name}\\b`, "g")) ?? []).length < 2)
 		.sort();
 }
+
+/**
+ * A page's served script split into the import block it begins with and the body a browser evaluates.
+ *
+ * A module page is one file whose first lines are what it fetches, so every check that wants the
+ * body — parsing it, running it against a fake document — has to take the block off first. The
+ * block is returned whole, because a page's imports are themselves worth pinning.
+ */
+export function splitModule(source: string): [string[], string] {
+	const lines = source.split("\n");
+	return [
+		lines.filter((line) => line.startsWith("import ")),
+		lines.filter((line) => !line.startsWith("import ")).join("\n"),
+	];
+}

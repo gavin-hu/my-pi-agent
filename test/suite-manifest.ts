@@ -571,6 +571,7 @@ export const LIB_SUITES: readonly string[] = [
 	"kernel/core/errors",
 	"kernel/core/copy",
 	"kernel/core/text",
+	"kernel/core/plain-door",
 	"kernel/core/highlight",
 	"kernel/host/interaction",
 	"kernel/core/files",
