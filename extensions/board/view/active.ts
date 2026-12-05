@@ -198,9 +198,16 @@ __PEN_HAND__
     ];
   }
 
-  /** The state a row's owner dot prints, as a signature term: a dot the column draws is a fact it signs. */
+  /**
+   * The word a row's owner prints, as a signature term: a cell the column draws is a fact it signs,
+   * and a session entering a turn changes that word — a signature carrying the state alone left
+   * "free" standing over a working peer until something else moved. The word is "wordOf"'s, so the
+   * term signs what the cell draws rather than a fact beside it.
+   */
   function ownerOf(view, card) {
-    return card.owner ? ownerState(view, card.owner) : "";
+    if (!card.owner) return "";
+    var row = teammateOf(view, card.owner);
+    return board.wordOf(row === undefined ? { state: ownerState(view, card.owner) } : row).word;
   }
 
   /** The reason as a pill: the word a reader scans by, and the sentence it stands for on the hover. */
@@ -217,8 +224,9 @@ __PEN_HAND__
    * One shape for both rows in this column. A chip in the queue and a dot on the swimlane card
    * was the last two-treatments-for-one-fact in a column that is read for who is on what: the
    * dot is the quieter of the two, and it says how the
-   * owner is doing rather than only who it is. The word says it too — from the roster's own table,
-   * the one the Agents column prints — because a hue alone is a fact a colour-blind reader cannot
+   * owner is doing rather than only who it is. The word says it too — from the one resolver the
+   * Agents column draws, so a session inside a turn reads "working" here as well — because a hue
+   * alone is a fact a colour-blind reader cannot
    * read and a screen reader never hears. The dot keeps only the colour: the word is the state, and
    * the dot agrees with it.
    */
@@ -226,7 +234,10 @@ __PEN_HAND__
     var wrap = el("span", N.owner);
     var state = ownerState(view, owner);
     var label = owner.label;
-    var said = label + ", " + (board.stateWord[state] || state);
+    var row = teammateOf(view, owner);
+    // The card's own word for the same row: one session says one thing in both columns (#1357).
+    // A row the roster does not carry keeps the word its state alone gives it.
+    var said = label + ", " + board.wordOf(row === undefined ? { state: state } : row).word;
     wrap.setAttribute("title", said);
     wrap.setAttribute("aria-label", said);
     var dot = el("span", N.dot);
