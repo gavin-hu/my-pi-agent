@@ -240,11 +240,11 @@ describe("renderSubagentResult", () => {
 		expect(text).toContain("quota exceeded");
 	});
 
-	test("expanded single shows task and output sections", () => {
-		const text = viewText({ mode: "single", results: [single()] }, { expanded: true });
-		expect(text).toContain("Task");
-		expect(text).toContain("Output");
-		expect(text).toContain("find auth");
+	test("expanded single names the task on its header, and no row repeats it", () => {
+		const lines = view({ mode: "single", results: [single()] }, { expanded: true });
+		const text = lines.join("\n");
+		expect(["find auth", "Output"].map((part) => text.includes(part))).toEqual([true, true]);
+		expect([text.includes("Task"), lines.some((line) => line.trim() === "")]).toEqual([false, false]);
 	});
 
 	test("a timed-out run reports its deadline in both views", () => {
