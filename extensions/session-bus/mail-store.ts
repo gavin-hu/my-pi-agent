@@ -51,8 +51,12 @@ export type MailStore = Pick<BusStore, "peek"> & {
 	discard(input: { ids: readonly string[]; own?: string }, held: ReadonlyMap<string, string>): Promise<DiscardResult>;
 };
 
+/** The sweep that clears the temp files a crashed writer leaves, which the store owns the one
+ * `import()` of: this file defers no module of its own, so the entry has one literal per target (#1211). */
+export type TempSweep = () => Promise<typeof import("../../lib/shared/session/temps.ts")>;
+
 /** Create the mail family over one repository's bus directory. */
-export function createMailStore(dir: string): MailStore {
+export function createMailStore(dir: string, tempSweep: TempSweep): MailStore {
 	const paths = busPaths(dir);
 	const inboxRoot = paths.inbox;
 	const inboxDir = paths.inboxOf;
@@ -211,8 +215,8 @@ export function createMailStore(dir: string): MailStore {
 			await rm(path, { force: true });
 			removed++;
 		}
-		// Deferred for the same reason `store.ts` defers it: a sweep is not on the registration path.
-		await (await import("../../lib/shared/session/temps.ts")).dropStaleTemps(directory);
+		// The sweep is the store's to load: it hands this family the thunk rather than a literal (#1211).
+		await (await tempSweep()).dropStaleTemps(directory);
 		await dropIfEmpty(directory);
 		return removed;
 	}

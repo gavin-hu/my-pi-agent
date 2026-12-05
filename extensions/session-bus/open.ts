@@ -29,7 +29,7 @@ import type { RosterSeams } from "../../lib/shared/session/roster.ts";
 import type { SessionBusOptions } from "./api.ts";
 import { type PaneFacts, rowOfPane } from "./own-record.ts";
 import { sessionMode } from "./protocol.ts";
-import { type BusStore, createBusStore } from "./store.ts";
+import { type BusStore, createBusStore, hostTypes } from "./store.ts";
 import type { SessionRecord } from "./types.ts";
 
 /**
@@ -126,8 +126,7 @@ export async function openBus(input: OpenInput): Promise<BusOpening> {
 	// This machine's identity, made on first use: the host every record and claim names. A caller that
 	// names it supplies the answer, a suite may read it through its seam, and a caller that named its
 	// own directory and no seam skips the file rather than writing into the agent directory.
-	const readHost =
-		options.readHost ?? (async () => (await import("../../lib/shared/session/hosts.ts")).ensureHostIdentity(agentDir));
+	const readHost = options.readHost ?? (async () => (await hostTypes()).ensureHostIdentity(agentDir));
 	const identityStep: Step<HostIdentity> =
 		options.host !== undefined
 			? { value: options.host }
