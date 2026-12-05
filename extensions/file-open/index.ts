@@ -9,10 +9,38 @@
  * Load with:  pi --extension ./extensions/file-open
  */
 
-import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
+import type { ExtensionAPI, ExtensionContext, Theme } from "@earendil-works/pi-coding-agent";
+import { sanitizeLine } from "../../lib/core/text.ts";
 import { isExtensionEnabled, resolveEffectiveCwd } from "../../lib/host/env.ts";
+import { paint } from "../../lib/tui/tokens.ts";
+import { callLine, messageText, rejectionLine, reuseText, toolDetails } from "../../lib/tui/tool.ts";
 import type { OpenMode } from "./open.ts";
 import { OpenPathOutput, OpenPathParams, TOOL_NAME, type OpenPathArgs, type OpenPathResult } from "./schema.ts";
+
+/** The path a call asked for, when its arguments carry one. */
+function pathOf(args: unknown): string {
+	if (typeof args !== "object" || args === null) return "";
+	const path = (args as { path?: unknown }).path;
+	return typeof path === "string" ? path : "";
+}
+
+/**
+ * The one row a finished call earns, or nothing at all.
+ *
+ * The mode and the resolution are the two facts a call line cannot carry — it shows what the caller
+ * typed, before anything was resolved — so each is drawn only where it is news: `reveal` always,
+ * because the tool's label reads `Open` for both, and the target only when it differs from the
+ * argument. An absolute `path` under `open` draws no body at all, because the call line already
+ * answered; a row that restates the row above it is the noise the design system forbids.
+ */
+function verdictRow(theme: Theme, details: OpenPathResult, args: unknown): string {
+	const resolved = details.target !== pathOf(args);
+	const parts: string[] = [];
+	if (details.reveal) parts.push("Revealed");
+	else if (resolved) parts.push("Opened");
+	if (resolved) parts.push(details.target);
+	return parts.length === 0 ? "" : paint(theme, "ok", parts.join(" "));
+}
 
 export interface FileOpenDeps {
 	/** Override the OS launcher (tests). */
@@ -73,6 +101,33 @@ export default function fileOpen(pi: ExtensionAPI, deps: FileOpenDeps = {}): voi
 				details: result,
 				structuredContent: result,
 			};
+		},
+
+		/**
+		 * The argument the caller typed, and nothing else: the resolved path is not known until the OS
+		 * launcher answers, so it is the result's fact to keep or to drop.
+		 */
+		renderCall(args, theme, context) {
+			const path = pathOf(args);
+			// `middle`: a path's tail is its identity, so a narrow terminal loses the directory first.
+			return callLine(theme, context.lastComponent, TOOL_NAME, context.argsComplete ? path : "…", "middle");
+		},
+
+		renderResult(result, options, theme, context) {
+			const text = reuseText(context.lastComponent);
+			if (result.isError) {
+				text.setText(rejectionLine(theme, result, options.expanded));
+				return text;
+			}
+			const details = toolDetails<OpenPathResult>(result.details);
+			// A rejection whose reason is the message, or a result from a build that wrote no details:
+			// the sentence is the whole record, drawn the way the fallback drew it.
+			if (details === undefined) {
+				text.setText(paint(theme, "toolOutput", sanitizeLine(messageText(result))));
+				return text;
+			}
+			text.setText(verdictRow(theme, details, context.args));
+			return text;
 		},
 	});
 

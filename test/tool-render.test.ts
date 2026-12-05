@@ -101,7 +101,7 @@ describe("tool render contract", () => {
 			if (fixture.group !== "package" || fixture.result === undefined) continue;
 			// A variant fixture (`web_fetch-rejected`) renders the real tool's renderer;
 			// its own name is only the gallery label. A fixture whose tool this pack does
-			// not register here (`worktree`, `open_path`) is the generic fallback's.
+			// not register here (`code_review`) is the generic fallback's.
 			const tool = tools.get(fixture.tool ?? fixture.name);
 			if (typeof tool?.renderResult !== "function") continue;
 			for (const width of WIDTHS) {
