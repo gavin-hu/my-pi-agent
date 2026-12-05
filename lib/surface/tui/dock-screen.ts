@@ -21,7 +21,7 @@
 import type { Theme } from "@earendil-works/pi-coding-agent";
 import { Key, matchesKey, type Component, type TuiMouseEvent, type TuiMouseEventResult } from "@earendil-works/pi-tui";
 import { wrapTextWithAnsi } from "@earendil-works/pi-tui";
-import { frameRows, screenFrame, screenHint, type ScreenHint, type ViewportRowsSource } from "./frame.ts";
+import { frameRows, screenFrame, screenHint, summaryRow, type ScreenHint, type ViewportRowsSource } from "./frame.ts";
 import { messageOf } from "../../kernel/core/errors.ts";
 import { plainDoor } from "../../kernel/core/text.ts";
 import { ComposeState } from "./compose.ts";
@@ -35,11 +35,11 @@ import {
 	heldOrdinal,
 	IdCursor,
 	isCloseKey,
+	isShiftTab,
 	navIntent,
 	wheelDelta,
 } from "./cursor.ts";
-import { BODY_INDENT, cells, clip } from "./fit.ts";
-import { SEPARATORS } from "./glyphs.ts";
+import { BODY_INDENT, clip } from "./fit.ts";
 import { LinePane } from "./line-pane.ts";
 import { emptyState } from "./rows.ts";
 import { paint } from "./tokens.ts";
@@ -164,6 +164,9 @@ export abstract class DockListScreen<T> implements Component {
 	protected onEnter(_row: T): boolean {
 		return false;
 	}
+
+	/** `Tab`/`Shift+Tab` for a screen whose list is one of several scopes; `true` when it took the key. */
+	protected onTab?(delta: number): boolean;
 
 	/** Paint through the theme. */
 	protected get theme(): Theme {
@@ -427,6 +430,8 @@ export abstract class DockListScreen<T> implements Component {
 			this.openDetail();
 			return;
 		}
+		const lane = matchesKey(data, Key.tab) ? 1 : isShiftTab(data) ? -1 : 0;
+		if (lane !== 0 && this.onTab?.(lane) === true) return;
 		this.handleVerb(data, this.focusedRow);
 	}
 
@@ -461,15 +466,6 @@ export abstract class DockListScreen<T> implements Component {
 		return screenHint(this.theme, width, hints);
 	}
 
-	private summary(rows: readonly T[], width: number): string {
-		const separator = paint(this.theme, "meta", SEPARATORS.item);
-		const dropped = paint(this.theme, "meta", "…");
-		return clip(
-			`  ${cells(this.summaryCells(rows), Math.max(1, width - 2), { align: "drop", separator, overflow: dropped })}`,
-			width,
-		);
-	}
-
 	render(width: number): string[] {
 		const w = Math.max(1, width);
 		return this.mode === "detail" ? this.renderDetail(w) : this.renderList(w);
@@ -477,12 +473,13 @@ export abstract class DockListScreen<T> implements Component {
 
 	private renderList(w: number): string[] {
 		const rows = this.rows();
+		const summary = summaryRow(this.theme, this.summaryCells(rows), w);
 		const id = (row: T): string => this.idOf(row);
 		anchorHeld(this.scope(), this.cursor);
 		const focused = this.focusedRow;
 		const block = focused ? this.detailBlock(focused) : [];
 		this.cursor.visible = frameRows(
-			{ summary: true, detail: block.length },
+			{ summary: summary !== undefined, detail: block.length },
 			this.options.viewportRowsSource,
 			rows.length,
 			SCREEN_DEFAULT_ROWS,
@@ -507,7 +504,7 @@ export abstract class DockListScreen<T> implements Component {
 			theme: this.theme,
 			width: w,
 			title: this.headerLabel(),
-			summary: this.summary(rows, w),
+			summary,
 			body,
 			range,
 			detail: block.map((line) => clip(`  ${paint(this.theme, "meta", line)}`, w)),

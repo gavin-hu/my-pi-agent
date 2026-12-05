@@ -253,6 +253,17 @@ export function makeRecordingTheme(): RecordingTheme & Theme {
 	return theme as unknown as RecordingTheme & Theme;
 }
 
+/**
+ * The colour tokens a recording theme was asked to paint one exact `text` in, in the order asked.
+ *
+ * A part's ink is only assertable on the exact string it was wrapped around: `paint` is called once
+ * per part, so a cell that shares one role shows up as one call over the whole cell, and a cell with
+ * parts shows up as one call each.
+ */
+export function paintedRoles(theme: RecordingTheme, text: string): string[] {
+	return theme.calls.filter(([, painted]) => painted === text).map(([role]) => role);
+}
+
 export interface FakePi {
 	pi: any;
 	tools: Map<string, any>;

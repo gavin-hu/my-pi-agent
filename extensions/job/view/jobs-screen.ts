@@ -1,22 +1,23 @@
 /**
- * The `/jobs` screen: a dismissible list with a focused detail pane and a log
- * view, drawn as a `DockListScreen`.
+ * The `/jobs` screen: a tabbed board of lanes over one store, with a focused detail pane and a
+ * log view, drawn as a `DockListScreen`.
  *
- * It is stateless with respect to time: elapsed values are computed from
- * `Date.now()` at render, so the command can refresh the screen without
- * rebuilding the component. The frame, the navigation keys, the y/N
- * confirmation, the verb table's press, and the log pane come from the shared
- * `DockListScreen`, so this module owns only the job vocabulary: the rows, the
- * order they are drawn in, the focus block, the counts, and the hints.
+ * It is stateless with respect to time: elapsed values are computed from `Date.now()` at render,
+ * so the command can refresh the screen without rebuilding the component. The frame, the
+ * navigation keys, the `Tab` ring, the y/N confirmation, the verb table's press, and the log pane
+ * come from the shared `DockListScreen`, so this module owns only the job vocabulary: the rows,
+ * the lanes, the strip, the focus block, the counts, and the hints.
  *
- * Two keys and no scopes. `Enter` reads a row and `x` ends it, and the list is
- * ordered by what needs a person (`byNeed`), so the order is the filter a scope
- * would otherwise be. Nothing here starts a job: that is `job start` on the
- * prompt line, and an act that makes a new object is not a screen's.
+ * The lanes are `view/lanes.ts`'s and are `/plans`' shapes: one list of four, disjoint and
+ * exhaustive, so the strip's counts sum to the store and every count names the rows it holds. An
+ * outcome nobody was told about comes first because it is the one thing the agent cannot recover
+ * once the row is dropped; the last lane is another session's, which this screen will refuse to
+ * end. Two keys and no modes: `Enter` reads a row, `x` ends it, and `Tab` rings the lanes.
+ * Nothing here starts a job: that is `job start` on the prompt line, and an act that makes a new
+ * object is not a screen's.
  *
- * Full-screen surfaces live under `view/` and load on first use: the `/jobs`
- * command imports this module behind its TUI branch, so registration never
- * pays for it. See `docs/extensions/job.md`.
+ * Full-screen surfaces live under `view/` and load on first use: the `/jobs` command imports this
+ * module behind its TUI branch, so registration never pays for it. See `docs/extensions/job.md`.
  */
 
 import type { Theme } from "@earendil-works/pi-coding-agent";
@@ -24,21 +25,14 @@ import { sanitizeUntrustedLine } from "../../../lib/kernel/core/text.ts";
 import type { ScreenHint, ViewportRowsSource } from "../../../lib/surface/tui/frame.ts";
 import { DockListScreen, type DetailContents } from "../../../lib/surface/tui/dock-screen.ts";
 import { clip } from "../../../lib/surface/tui/fit.ts";
+import { paintCell } from "../../../lib/surface/tui/rows.ts";
 import { paint } from "../../../lib/surface/tui/tokens.ts";
-import {
-	byNeed,
-	formatJobBlock,
-	formatJobDetail,
-	jobCounts,
-	type JobCounts,
-	jobRow,
-	shortLabel,
-	unreported,
-} from "../format.ts";
-import { GLYPHS } from "../../../lib/surface/tui/glyphs.ts";
+import { byNeed, formatJobBlock, formatJobDetail, jobRow, shortLabel, verdictOf } from "../format.ts";
+import { GLYPHS, SEPARATORS } from "../../../lib/surface/tui/glyphs.ts";
 import type { JobRecord } from "../types.ts";
 import { verbHints } from "../../../lib/surface/tui/verbs.ts";
 import { JOB_VERBS, type JobContext } from "./verbs.ts";
+import { firstLane, laneEmpty, laneLabel, laneRows, nextLane, tabCells, type JobLane } from "./lanes.ts";
 
 export interface JobListCallbacks {
 	/** This session's id: a record with another id belongs to a peer session. */
@@ -49,8 +43,11 @@ export interface JobListCallbacks {
 	drop(job: JobRecord): Promise<string>;
 }
 
-/** Dismissible `/jobs` screen: a selectable list with a focus pane and log view. */
+/** Dismissible `/jobs` board: a lane of selectable rows, a focus pane and a log view. */
 export class JobListComponent extends DockListScreen<JobRecord> {
+	/** The lane on screen. Set once from the store the screen opens with; only `Tab` moves it. */
+	private activeLane: JobLane;
+
 	constructor(
 		private readonly jobs: () => JobRecord[],
 		theme: Theme,
@@ -69,6 +66,7 @@ export class JobListComponent extends DockListScreen<JobRecord> {
 			onClose,
 			viewportRowsSource,
 		});
+		this.activeLane = firstLane(this.jobs(), this.callbacks.sessionId());
 	}
 
 	/** Replace the log pane contents (called by the command's poll loop). */
@@ -89,9 +87,10 @@ export class JobListComponent extends DockListScreen<JobRecord> {
 		this.refreshDetail(id);
 	}
 
-	/** Whether another session owns this job, so the screen leaves it alone. */
-	private isForeign(job: JobRecord): boolean {
-		return job.sessionId !== this.callbacks.sessionId();
+	/** The strip: every lane's count, or nothing before the store has a row in it. */
+	private strip(): string[] {
+		const jobs = this.jobs();
+		return jobs.length === 0 ? [] : tabCells(this.theme, jobs, this.activeLane, this.callbacks.sessionId());
 	}
 
 	/** What the verb may reach: this session, and the door the row's ending goes through. */
@@ -107,9 +106,10 @@ export class JobListComponent extends DockListScreen<JobRecord> {
 		};
 	}
 
-	/** The order is the filter: what needs a person is the first row. */
+	/** One lane of the ranked list: the rank still orders the rows inside their lane. */
 	protected rows(): readonly JobRecord[] {
-		return byNeed(this.jobs(), this.callbacks.sessionId());
+		const me = this.callbacks.sessionId();
+		return laneRows(byNeed(this.jobs(), me), this.activeLane, me);
 	}
 
 	protected idOf(job: JobRecord): string {
@@ -117,41 +117,40 @@ export class JobListComponent extends DockListScreen<JobRecord> {
 	}
 
 	protected rowLine(job: JobRecord, width: number, selected: boolean): string {
-		return jobRow(job, this.theme, width, {
-			selected,
-			foreign: this.isForeign(job),
-			held: job.held,
-			unreported: unreported(job, this.callbacks.sessionId()),
-		});
+		return jobRow(job, this.theme, width, { selected, me: this.callbacks.sessionId() });
 	}
 
 	protected detailBlock(job: JobRecord): string[] {
 		// Three lines at most: every line here costs the list a row, and the rest is the pane's.
-		return formatJobBlock(job, Date.now());
+		return formatJobBlock(job);
 	}
 
-	/** The counts in the order the list is in: what needs a person first, the total last. */
-	protected summaryCells(rows: readonly JobRecord[]): string[] {
-		const counts: JobCounts = jobCounts([...rows]);
-		const me = this.callbacks.sessionId();
-		const untold = rows.filter((job) => unreported(job, me)).length;
-		const cells: string[] = [];
-		if (untold > 0) cells.push(paint(this.theme, "bad", `${untold} unreported`));
-		if (counts.failed > 0) cells.push(paint(this.theme, "bad", `${counts.failed} failed`));
-		if (counts.running > 0) cells.push(paint(this.theme, "meta", `${counts.running} running`));
-		const foreign = rows.filter((job) => this.isForeign(job)).length;
-		if (foreign > 0) cells.push(paint(this.theme, "faint", `${foreign} peer`));
-		cells.push(paint(this.theme, "meta", `${counts.total} job${counts.total === 1 ? "" : "s"}`));
-		return cells;
+	/** The strip is the summary: a lane a reader is not on still answers with its count. */
+	protected summaryCells(): string[] {
+		return this.strip();
+	}
+
+	/** The rule names the lane, so the tab row reads as a position rather than four labels. */
+	protected headerLabel(): string {
+		return this.jobs().length === 0
+			? super.headerLabel()
+			: `${super.headerLabel()}${SEPARATORS.item}${laneLabel(this.activeLane)}`;
+	}
+
+	/** A lane with no row says what its absence means; an empty store says how to start one. */
+	protected emptyLabel(): string {
+		return this.jobs().length === 0 ? super.emptyLabel() : laneEmpty(this.activeLane);
 	}
 
 	protected listHints(_rows: readonly JobRecord[], focused?: JobRecord): ScreenHint[] {
-		// The one verb's words, then the frame's: a row the verb would refuse prints no hint for it.
+		// The one verb's words come before the `Enter` hint: a hint row that cannot fit drops its last
+		// cell without marking the loss, so the act this screen exists for must not be that cell.
 		return [
 			"Esc close",
 			`${GLYPHS.update}/${GLYPHS.hintDown} or j/k select`,
-			{ text: "Enter logs", color: "accent" },
 			...verbHints(JOB_VERBS, focused, this.verbContext()),
+			{ text: "Enter logs", color: "accent" },
+			"Tab section",
 		];
 	}
 
@@ -166,7 +165,11 @@ export class JobListComponent extends DockListScreen<JobRecord> {
 
 	protected detailFor(job: JobRecord): DetailContents {
 		const result = this.callbacks.logs(job.id);
-		const facts = formatJobDetail(job, Date.now(), this.callbacks.sessionId());
+		const me = this.callbacks.sessionId();
+		// The verdict leads: this is the one place a person asked to look at *this* job, so its
+		// outcome — not its path — is the first thing the pane says, in the ink it is judged by.
+		const verdict = verdictOf(job, Date.now(), me);
+		const facts = formatJobDetail(job, me);
 		return {
 			title: `${job.id} ${shortLabel(job)}`,
 			lines: result?.lines ?? [],
@@ -174,7 +177,11 @@ export class JobListComponent extends DockListScreen<JobRecord> {
 			subtitle: job.logPath ? sanitizeUntrustedLine(job.logPath) : undefined,
 			// The record's own facts, above the scroll box and re-derived per frame: this is what says
 			// whether the job is alive, instead of a pane that claims to be following a dead child.
-			facts: (width) => facts.map((fact) => paint(this.theme, "meta", fact)).map((line) => clip(line, width)),
+			facts: (width) =>
+				[
+					paint(this.theme, verdict.mark.role, verdict.mark.text) + " " + paintCell(this.theme, verdict.lead),
+					...facts.map((fact) => paint(this.theme, "meta", fact)),
+				].map((line) => clip(line, width)),
 		};
 	}
 
@@ -183,6 +190,13 @@ export class JobListComponent extends DockListScreen<JobRecord> {
 	}
 
 	protected liveDetail(): boolean {
+		return true;
+	}
+
+	/** Ring the lanes; the base re-clamps the cursor, which lands on the new lane's first row. */
+	protected onTab(delta: number): boolean {
+		this.activeLane = nextLane(this.activeLane, delta);
+		this.resort();
 		return true;
 	}
 

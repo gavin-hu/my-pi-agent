@@ -9,7 +9,7 @@
 
 import { describe, expect, test } from "bun:test";
 import { visibleWidth } from "@earendil-works/pi-tui";
-import { fakeTheme } from "../../test/helpers/fakes.ts";
+import { fakeTheme, makeRecordingTheme, paintedRoles } from "../../test/helpers/fakes.ts";
 import { jobRecord } from "../../test/helpers/fixtures/job.ts";
 import {
 	attentionRank,
@@ -17,11 +17,11 @@ import {
 	compareJobs,
 	elapsedMs,
 	formatJobDetail,
-	jobCounts,
 	jobRow,
 	shortLabel,
 	statusGlyphChar,
 	unreported,
+	verdictOf,
 	waitState,
 } from "./format.ts";
 
@@ -42,16 +42,6 @@ describe("the words a job is drawn with", () => {
 	test("shortLabel clips wide characters by display column, not code unit", () => {
 		const label = "界".repeat(40); // 80 columns
 		expect(visibleWidth(shortLabel(jobRecord({ label })))).toBeLessThanOrEqual(48);
-	});
-
-	test("jobCounts counts totals, running, and failed in one pass", () => {
-		const jobs = [
-			jobRecord({ id: "a", status: "running" }),
-			jobRecord({ id: "b", status: "exited", exitCode: 0 }),
-			jobRecord({ id: "c", status: "failed", exitCode: 1 }),
-			jobRecord({ id: "d", status: "killed", signal: "SIGTERM" }),
-		];
-		expect(jobCounts(jobs)).toEqual({ total: 4, running: 1, failed: 1 });
 	});
 
 	test("waitState names the cap it asked for and the one it used", () => {
@@ -75,16 +65,45 @@ describe("the row's trailing cell", () => {
 		expect(jobRow(mine({ status: "killed", signal: "SIGTERM" }), fakeTheme, 70)).toContain("SIGTERM");
 	});
 
-	test("carries one tag, and held outranks peer outranks unreported", () => {
+	test("carries one tag, read from the record: held outranks peer outranks unreported", () => {
 		const settled = { status: "failed" as const, exitCode: 1, finishedAt: 1 };
-		// The tag is the caller's decision — the screen passes what `unreported` and `isForeign` say —
-		// so this holds the slot's precedence, which is what keeps it one cell.
-		expect(jobRow(jobRecord(settled), fakeTheme, 70, { held: true })).toContain("held");
-		expect(jobRow(jobRecord(settled), fakeTheme, 70, { foreign: true })).toContain("peer");
-		expect(jobRow(mine(settled), fakeTheme, 70, { unreported: true })).toContain("unreported");
-		expect(jobRow(jobRecord(settled), fakeTheme, 70, { held: true, foreign: true, unreported: true })).not.toContain(
-			"peer",
-		);
+		// The tag is the record's now rather than the caller's option: a row cannot be told it is held when
+		// the store says otherwise, and the transcript and the screen read one word for one job.
+		expect(jobRow(jobRecord({ ...settled, held: true }), fakeTheme, 70, { me: "me" })).toContain("held");
+		expect(jobRow(jobRecord(settled), fakeTheme, 70, { me: "me" })).toContain("peer");
+		expect(jobRow(mine(settled), fakeTheme, 70, { me: "me" })).toContain("unreported");
+		expect(jobRow(jobRecord({ ...settled, held: true }), fakeTheme, 70, { me: "me" })).not.toContain("peer");
+		// With no session to read against, ownership cannot be judged and is not guessed.
+		expect(jobRow(jobRecord(settled), fakeTheme, 70)).not.toContain("peer");
+	});
+
+	test("keeps each part's ink: the tag warns, the outcome judges, neither borrows the other", () => {
+		// The defect this card was opened for: one painted cell, so a held success took `exit 0`'s faint
+		// and a held failure took the red of its exit code. A tag is a loss, so it warns whatever the
+		// exit code decided, and a peer's row is a fact rather than a loss.
+		const theme = makeRecordingTheme();
+		const gone = { held: true, sessionId: "gone" };
+		jobRow(jobRecord({ status: "exited", exitCode: 0, finishedAt: 1, ...gone }), theme, 80, { me: "me" });
+		jobRow(jobRecord({ status: "failed", exitCode: 1, finishedAt: 1, ...gone }), theme, 80, { me: "me" });
+		expect(paintedRoles(theme, "held")).toEqual(["warning", "warning"]);
+		expect(paintedRoles(theme, "exit 0")).toEqual(["dim"]);
+		expect(paintedRoles(theme, "exit 1")).toEqual(["error"]);
+		jobRow(jobRecord({ status: "running", sessionId: "peer", startedAt: 0, pid: 7 }), theme, 80, { me: "me" });
+		expect(paintedRoles(theme, "peer")).toEqual(["muted"]);
+	});
+});
+
+describe("the verdict every surface reads", () => {
+	test("a row has one cell and a pane has a line: one build, two rooms", () => {
+		const job = mine({ status: "failed", exitCode: 1, startedAt: 0, finishedAt: 47_000, held: true });
+		const verdict = verdictOf(job, 47_000, "me");
+		expect(verdict.mark).toEqual({ text: "✗", role: "bad" });
+		expect(verdict.row.map((part) => part.text)).toEqual(["exit 1", "held"]);
+		expect(verdict.lead.map((part) => part.text)).toEqual(["exit 1", "47.0s", "held"]);
+		// A running job's cell is the clock, and its lead names the pid the row has no column for.
+		const running = verdictOf(mine({ status: "running", pid: 4242, startedAt: 0 }), 12_000, "me");
+		expect(running.row.map((part) => part.text)).toEqual(["12.0s"]);
+		expect(running.lead.map((part) => part.text)).toEqual(["pid 4242", "12.0s"]);
 	});
 });
 
@@ -125,33 +144,34 @@ describe("what a row is owed: unreported and the order", () => {
 });
 
 describe("the focus pane's facts", () => {
-	test("builds command, cwd with the outcome and the clock, then the last line", () => {
-		const detail = formatJobDetail(mine({ startedAt: 1000, finishedAt: 3200, lastLine: "compiled", pid: 1234 }), 9000);
+	test("builds command and cwd, then the last line — the outcome is the row's, not the pane's", () => {
+		const detail = formatJobDetail(mine({ startedAt: 1000, finishedAt: 3200, lastLine: "compiled", pid: 1234 }));
 		expect(detail[0]).toBe("command: sleep 99");
-		expect(detail[1]).toBe("cwd: /repo · pid 1234 · 2.2s");
+		expect(detail[1]).toBe("cwd: /repo");
 		expect(detail[2]).toBe("last: compiled");
 	});
 
 	test("omits the last line when empty, and strips what a program wrote into it", () => {
-		expect(formatJobDetail(mine({ lastLine: "" }), 5000)).toHaveLength(2);
-		const detail = formatJobDetail(mine({ lastLine: "\u001b[31mowned\u001b[0m" }), 5000);
+		expect(formatJobDetail(mine({ lastLine: "" }))).toHaveLength(2);
+		const detail = formatJobDetail(mine({ lastLine: "\u001b[31mowned\u001b[0m" }));
 		expect(detail[2]).toBe("last: owned");
 		expect(detail[2]).not.toContain("\u001b");
 	});
 
 	test("names another session's ownership, and the flags the job was started with", () => {
-		expect(formatJobDetail(jobRecord({ sessionId: "peer" }), 5000, "me").join("\n")).toContain(
-			"owner: another session",
-		);
-		expect(formatJobDetail(mine(), 5000, "me").join("\n")).not.toContain("owner:");
-		const flagged = formatJobDetail(mine({ stdin: true, wake: true, detached: true }), 5000).join("\n");
+		expect(formatJobDetail(jobRecord({ sessionId: "peer" }), "me").join("\n")).toContain("owner: another session");
+		expect(formatJobDetail(mine(), "me").join("\n")).not.toContain("owner:");
+		const flagged = formatJobDetail(mine({ stdin: true, wake: true, detached: true })).join("\n");
 		expect(flagged).toContain("flags: stdin · wake · detached");
 	});
 
-	test("says what dropping an outcome nobody was told would cost", () => {
-		expect(formatJobDetail(mine({ status: "failed", seen: false }), 5000, "me").join("\n")).toContain(
-			"unreported: the agent has not been told",
+	test("says what taking a held job over, or dropping an untold one, costs", () => {
+		expect(formatJobDetail(jobRecord({ held: true }), "me").join("\n")).toContain(
+			"held: its session is gone, so any session may take it",
 		);
-		expect(formatJobDetail(mine({ status: "failed", seen: true }), 5000, "me").join("\n")).not.toContain("unreported:");
+		expect(formatJobDetail(mine({ status: "failed", seen: false }), "me").join("\n")).toContain(
+			"unreported: no turn was told, so dropping it discards it",
+		);
+		expect(formatJobDetail(mine({ status: "failed", seen: true }), "me").join("\n")).not.toContain("unreported:");
 	});
 });

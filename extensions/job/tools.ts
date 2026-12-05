@@ -267,7 +267,7 @@ export function registerTools(pi: ExtensionAPI, runtime: JobsRuntime): void {
 			}
 
 			if (details.job) {
-				let line = formatJobOutcomeLine(details.job, theme);
+				let line = formatJobOutcomeLine(details.job, theme, Date.now(), details.sessionId);
 				if (details.action === "wait" && (details.timedOut || details.cancelled)) {
 					line += paint(theme, "warn", ` · ${waitState(details)}`);
 				} else if (details.action === "kill" && details.signalled) {
