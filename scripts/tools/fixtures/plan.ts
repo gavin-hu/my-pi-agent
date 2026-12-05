@@ -7,9 +7,9 @@
  */
 
 import type {
+	ApproveDetails,
 	CancelPlanModeDetails,
 	EnterPlanModeDetails,
-	ExitPlanModeDetails,
 	WritePlanDetails,
 } from "../../../extensions/plan/types.ts";
 import type { ToolFixture } from "./types.ts";
@@ -37,8 +37,8 @@ const WRITTEN: WritePlanDetails = {
 	bytes: 2140,
 };
 
-const APPROVED: ExitPlanModeDetails = {
-	action: "exit",
+const APPROVED: ApproveDetails = {
+	action: "approve",
 	approved: true,
 	planPath: PLAN_PATH,
 	relativePath: shown(PLAN_PATH),
@@ -86,7 +86,7 @@ export const PLAN_FIXTURES: ToolFixture[] = [
 		group: "package",
 		label: "an approved plan",
 		identity: "rate-limiting.md",
-		args: { action: "exit", plan_path: PLAN_PATH },
+		args: { action: "approve", plan_path: PLAN_PATH },
 		result: {
 			content: [{ type: "text", text: "Plan approved. Plan mode is off and write access is restored." }],
 			details: APPROVED,
