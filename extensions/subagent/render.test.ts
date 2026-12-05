@@ -249,7 +249,7 @@ describe("renderSubagentResult", () => {
 		// would speak for every task with one task's answer.
 		const shared = [single({ model: "claude-sonnet-4-5" }), single({ agent: "planner", model: "claude-sonnet-4-5" })];
 		const agreed = viewText({ mode: "parallel", results: shared });
-		expect(agreed).toContain("Total: 2 turns · claude-sonnet-4-5");
+		expect(agreed).toContain("Total: claude-sonnet-4-5 · 2 turns");
 		// Every child has its own window, so an aggregate says nothing about context.
 		expect(agreed).not.toContain("ctx ");
 

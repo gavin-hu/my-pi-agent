@@ -177,6 +177,24 @@ describe("collapsed block height", () => {
 		}
 	});
 
+	test("a collapsed block offers its expand key on the last row, at every width", () => {
+		// The multi view withholds a task's body, so the key is the only route to it: a row that
+		// clips from its tail must not spend the key, and the floor width is where a clip lands.
+		const { frame, tools } = blockHarness();
+		const missing: string[] = [];
+		for (const name of ["subagent", "subagent-many"]) {
+			const fixture = FIXTURES.find((item) => item.name === name);
+			expect(fixture, `${name} is a collapsed package fixture`).toBeDefined();
+			for (const width of [80, 48, 40]) {
+				const lines = collapsedBlock(frame, tools, fixture as ToolFixture, width);
+				const last = lines.at(-1) ?? "";
+				if (!last.includes("to expand")) missing.push(`${name} at ${width}: ${JSON.stringify(last)}`);
+				expect(visibleWidth(last), `${name} at ${width}`).toBeLessThanOrEqual(width);
+			}
+		}
+		expect(missing, "a withheld body owes the key on the block's last row").toEqual([]);
+	});
+
 	test("a collapsed block stays inside its row budget", () => {
 		const { frame, tools } = blockHarness();
 		const over: string[] = [];
