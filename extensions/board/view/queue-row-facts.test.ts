@@ -119,7 +119,7 @@ describe.skipIf(CHROME === undefined)("the ask row's facts", () => {
 	for (const width of [1280, 1440] as const) {
 		test(`sets one type on the facts line at ${width}`, async () => {
 			const page = await board.reuse();
-			await page.click("#tab-team");
+			await page.click("#board-view-team");
 			await page.waitForSelector("#board-team .board-queue__row", { timeout: PAINT_MS });
 			await page.setViewportSize({ width, height: 900 });
 			await drawn(page);
@@ -154,7 +154,7 @@ describe.skipIf(CHROME === undefined)("the ask row's facts", () => {
 
 		test(`starts every reason at one x at ${width}`, async () => {
 			const page = await board.reuse();
-			await page.click("#tab-team");
+			await page.click("#board-view-team");
 			await page.waitForSelector("#board-team .board-queue__row", { timeout: PAINT_MS });
 			await page.setViewportSize({ width, height: 900 });
 			await drawn(page);
@@ -168,7 +168,7 @@ describe.skipIf(CHROME === undefined)("the ask row's facts", () => {
 
 	test("says the owner's state in the resolver's words, on both columns that print it", async () => {
 		const page = await board.reuse();
-		await page.click("#tab-team");
+		await page.click("#board-view-team");
 		await page.waitForSelector("#board-team .board-owner", { timeout: PAINT_MS });
 		const read = await page.evaluate(() => {
 			const document = (globalThis as unknown as { document: Doc }).document;
@@ -235,7 +235,7 @@ describe.skipIf(CHROME === undefined)("the ask row's facts", () => {
 
 	test("gives a phone the reason a full line", async () => {
 		const page = await board.reuse();
-		await page.click("#tab-team");
+		await page.click("#board-view-team");
 		await page.waitForSelector("#board-team .board-queue__row", { timeout: PAINT_MS });
 		await page.setViewportSize({ width: 420, height: 900 });
 		await drawn(page);

@@ -155,6 +155,31 @@ States are attributes, not classes, wherever a control has them:
 `[hidden]{display:none!important}` above is what lets a `display:flex` component disappear — do not
 add a page rule to hide it again.
 
+A state a component paints from is one **hook**, not a descendant selector: `.bf-tabs__item` reads
+`--ink` and `--weight`, and one zero-specificity `:where()` rule sets both from
+`aria-current="page"`, `aria-selected="true"` and `aria-pressed="true"` alike, so no component can
+paint one of the three and forget the others. `--lane-role` is the same mechanism for a lane. A
+component that needs to know what it sits in reads a property the container set, never the
+container's class.
+
+### The strip has three meanings and one paint
+
+A strip of places is asked for by a **door**, not by a class: `tabStrip` in
+[`../page/atoms.ts`](../page/atoms.ts) emits it, and the mode decides both what the markup means and
+which paint it wears. A `panel` strip is a tablist — `role="tablist"`, one tab in the Tab order,
+each tab naming the panel it controls - and it inks the accent. A `filter` **fills** the accent,
+because it answers a question the pane below it asks; its items are pressed buttons with no panel
+behind one, so it never carries a `role="tab"`. A `links` strip is a named `nav` of anchors and its
+current route is `aria-current="page"`. The one thing the three share is the count: `bf-tabs__count`
+rides the item's own ink, because a cell with two colours in it reads as two things — and a cell
+says what its place lists, never what a filter left.
+
+A filled strip is the one component that must survive forced colours: High Contrast replaces its
+background, so `media.ts` names the system's own selection pair there, and the ink hook's weight is
+the non-colour mark it keeps either way. No strip is dropped by the kit's print block: on paper a
+strip is the only record of what the page was filtered to, so a page that wants it gone says so in
+its own sheet.
+
 ## Print and forced colours
 
 `media.ts` owns both medias, and the queries a page asks for by name: print un-constrains the

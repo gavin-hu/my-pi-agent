@@ -48,47 +48,19 @@ const liveTemplate = String.raw`(function () {
     if (reload) reload.hidden = state !== "dead";
   }
 
-  /** Show one tab: the panel, the selected tab, and the address so a link is shareable. */
+  /** Show one tab: this page's own two facts — the document's view and the address — then the kit's.
+   *
+   * The strip is the kit's: its selection, its roving tab stop and the panel it hides are
+   * tablistScript's, and this page only says what the value means. So a view is written down
+   * once, in an address a reader can share, and the markup is told rather than repainted.
+   */
   function showView(view) {
     var team = view === "team";
     document.documentElement.setAttribute("data-view", team ? "team" : "board");
-    document.getElementById("panel-board").hidden = team;
-    document.getElementById("panel-team").hidden = !team;
-    var tabs = document.querySelectorAll("[data-view][role='tab']");
-    for (var i = 0; i < tabs.length; i++) {
-      var current = tabs[i].getAttribute("data-view") === (team ? "team" : "board");
-      // A tablist is read through aria-selected, and a roving tabindex is what makes one
-      // Tab land on the strip rather than on each tab in turn. Both are the markup's own
-      // attributes: a state painted only in a class is a state a screen reader cannot read.
-      tabs[i].setAttribute("aria-selected", current ? "true" : "false");
-      tabs[i].setAttribute("tabindex", current ? "0" : "-1");
-    }
     var url = new URL(window.location.href);
     url.searchParams.set("view", team ? "team" : "board");
     window.history.replaceState(null, "", url.toString());
-  }
-
-  /**
-   * Arrow keys move along the tab strip, the way a tablist is expected to behave.
-   *
-   * Automatic activation: the panels are both in the document already, so showing one is a
-   * hidden attribute rather than a request, and a reader who arrows across the strip sees
-   * each tab he lands on. Home and End are the ends of it.
-   */
-  function bindTabKeys(tabs) {
-    for (var i = 0; i < tabs.length; i++) {
-      tabs[i].addEventListener("keydown", function (event) {
-        var names = ["ArrowLeft", "ArrowRight", "Home", "End"];
-        if (names.indexOf(event.key) === -1) return;
-        event.preventDefault();
-        var at = 0;
-        for (var j = 0; j < tabs.length; j++) if (tabs[j] === event.currentTarget) at = j;
-        var step = event.key === "ArrowLeft" ? -1 : 1;
-        var next = event.key === "Home" ? 0 : event.key === "End" ? tabs.length - 1 : (at + step + tabs.length) % tabs.length;
-        showView(tabs[next].getAttribute("data-view"));
-        tabs[next].focus();
-      });
-    }
+    if (window.bfTabs) window.bfTabs.select(team ? "team" : "board");
   }
 
   board.viewName = function () {
@@ -103,11 +75,11 @@ const liveTemplate = String.raw`(function () {
       var selected = lanes[i].getAttribute("data-lane") === board.shown;
       lanes[i].hidden = narrow && !selected;
     }
-    var items = document.querySelectorAll("#board-picker [data-picker-lane]");
+    var items = document.querySelectorAll("#board-picker [data-value]");
     for (var j = 0; j < items.length; j++) {
       // A pressed button, because the picker shows one lane rather than joining a tablist:
       // "true" is the lane a reader is looking at, and the kit paints it from this state.
-      items[j].setAttribute("aria-pressed", items[j].getAttribute("data-picker-lane") === board.shown ? "true" : "false");
+      items[j].setAttribute("aria-pressed", items[j].getAttribute("data-value") === board.shown ? "true" : "false");
     }
   }
 
@@ -335,13 +307,12 @@ const liveTemplate = String.raw`(function () {
         board.focusFilter();
       });
     }
-    var tabs = document.querySelectorAll("[data-view][role='tab']");
-    for (var i = 0; i < tabs.length; i++) {
-      tabs[i].addEventListener("click", function (event) {
-        showView(event.currentTarget.getAttribute("data-view"));
+    var strip = document.getElementById("board-view");
+    if (strip) {
+      strip.addEventListener("bf:tab", function (event) {
+        showView(event.detail.value);
       });
     }
-    bindTabKeys(tabs);
     // A card's title button takes the keyboard from j/k, a Tab, or a click, and the mark
     // follows focus rather than the key that moved it. A focus outside the cards leaves the
     // last card marked, which is what a reader coming back from the filter expects.
@@ -354,8 +325,11 @@ const liveTemplate = String.raw`(function () {
     });
     var picker = document.getElementById("board-picker");
     if (picker) {
+      // The count is a child of the button now, so a click lands on the span as often as on the
+      // item: the nearest item is what a reader pressed.
       picker.addEventListener("click", function (event) {
-        var lane = event.target && event.target.getAttribute ? event.target.getAttribute("data-picker-lane") : null;
+        var node = event.target && event.target.closest ? event.target.closest("[data-value]") : null;
+        var lane = node ? node.getAttribute("data-value") : null;
         if (lane) board.showLane(lane);
       });
     }

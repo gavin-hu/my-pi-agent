@@ -193,7 +193,7 @@ ${WEB_MARKDOWN_JS}
     // The pressed segment, the one that is off, and the line under them: web-views.ts owns what
     // that means, and this passes it the state the rail reads.
     syncSwitch(viewSwitch, view, offered, viewNote(view, counts), reason);
-    paintBandView((document.querySelector('[data-view][aria-pressed="true"]') || {}).textContent || null);
+    paintBandView((document.querySelector('[data-value][aria-pressed="true"]') || {}).textContent || null);
   }
 
   /**

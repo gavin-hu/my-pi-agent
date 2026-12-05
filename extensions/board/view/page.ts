@@ -21,6 +21,7 @@ import {
 	liveChip,
 	pageFooter,
 	reloadChip,
+	tabStrip,
 	tabTitle,
 } from "../../../lib/surface/page/atoms.ts";
 import { raw } from "../../../lib/kernel/core/html.ts";
@@ -67,10 +68,16 @@ ${appHead({
     ${reloadChip({ title: "Run /board again if this does not clear" })}`),
 	controlsClass: N.bar,
 	controls: raw(`<div class="bf-app__group">
-    <div class="bf-tabs" role="tablist" aria-label="View">
-      <button type="button" class="bf-tabs__item" role="tab" id="tab-board" data-view="board" aria-controls="panel-board" aria-selected="${team ? "false" : "true"}" tabindex="${team ? "-1" : "0"}">Board</button>
-      <button type="button" class="bf-tabs__item" role="tab" id="tab-team" data-view="team" aria-controls="panel-team" aria-selected="${team ? "true" : "false"}" tabindex="${team ? "0" : "-1"}">Team</button>
-    </div>
+    ${tabStrip({
+			mode: "panel",
+			id: "board-view",
+			label: "View",
+			selected: team ? "team" : "board",
+			items: [
+				{ label: "Board", value: "board" },
+				{ label: "Team", value: "team" },
+			],
+		})}
     <p class="bf-gauge ${N.progress}" id="board-progress" role="progressbar" aria-valuemin="0" aria-valuemax="0" aria-valuenow="0" aria-label="0 of 0 done" hidden>
       <span class="bf-gauge__cells" id="board-progress-cells" aria-hidden="true"></span>
       <span class="bf-gauge__text" id="board-progress-text">0/0 done</span>
@@ -84,8 +91,8 @@ ${appHead({
   </div>`),
 })}
 <main class="bf-app__main ${N.main}" id="main" tabindex="-1">
-  <section class="${N.panel}" id="panel-board" role="tabpanel" aria-labelledby="tab-board"${team ? " hidden" : ""}>
-    <div class="bf-tabs ${N.picker}" id="board-picker" role="group" aria-label="Lane"></div>
+  <section class="${N.panel}" id="board-view-panel-board" role="tabpanel" aria-labelledby="board-view-board"${team ? " hidden" : ""}>
+    ${tabStrip({ mode: "filter", id: "board-picker", label: "Lane", items: null, className: N.picker })}
     <div class="${N.lanes}" id="board-lanes"></div>
     <div class="bf-empty ${N.noCards}" id="board-no-cards" hidden>
       <p class="bf-empty__title" id="board-no-cards-title">No cards yet</p>
@@ -94,7 +101,7 @@ ${appHead({
       <button type="button" class="bf-btn" id="board-no-match-clear" hidden>Clear filter</button>
     </div>
   </section>
-  <section class="${N.panel}" id="panel-team" role="tabpanel" aria-labelledby="tab-team"${team ? "" : " hidden"}>
+  <section class="${N.panel}" id="board-view-panel-team" role="tabpanel" aria-labelledby="board-view-team"${team ? "" : " hidden"}>
     <div class="${N.team}" id="board-team"></div>
   </section>
 </main>

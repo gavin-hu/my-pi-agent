@@ -150,14 +150,14 @@ describe.skipIf(CHROME === undefined)("the served page", () => {
 	test("switches the two tabs from the keyboard, with one in the Tab order", async () => {
 		const page = await openPage();
 		// One stop in the Tab order: the selected tab. The other is reached with an arrow.
-		expect(await page.$eval("#tab-board", (node) => node.getAttribute("tabindex"))).toBe("0");
-		expect(await page.$eval("#tab-team", (node) => node.getAttribute("tabindex"))).toBe("-1");
-		expect(await page.$eval("#tab-board", (node) => node.getAttribute("aria-selected"))).toBe("true");
+		expect(await page.$eval("#board-view-board", (node) => node.getAttribute("tabindex"))).toBe("0");
+		expect(await page.$eval("#board-view-team", (node) => node.getAttribute("tabindex"))).toBe("-1");
+		expect(await page.$eval("#board-view-board", (node) => node.getAttribute("aria-selected"))).toBe("true");
 
-		await page.focus("#tab-board");
+		await page.focus("#board-view-board");
 		await page.keyboard.press("ArrowRight");
-		expect(await hidden(page, "#panel-team")).toBe(false);
-		expect(await page.$eval("#tab-team", (node) => node.getAttribute("aria-selected"))).toBe("true");
+		expect(await hidden(page, "#board-view-panel-team")).toBe(false);
+		expect(await page.$eval("#board-view-team", (node) => node.getAttribute("aria-selected"))).toBe("true");
 		expect(
 			await page.evaluate(() =>
 				(
@@ -168,8 +168,8 @@ describe.skipIf(CHROME === undefined)("the served page", () => {
 
 		// Home goes back to the first tab, and it is the selected one again.
 		await page.keyboard.press("Home");
-		expect(await hidden(page, "#panel-team")).toBe(true);
-		expect(await page.$eval("#tab-board", (node) => node.getAttribute("aria-selected"))).toBe("true");
+		expect(await hidden(page, "#board-view-panel-team")).toBe(true);
+		expect(await page.$eval("#board-view-board", (node) => node.getAttribute("aria-selected"))).toBe("true");
 	});
 
 	test("filters on a note's words, which the tool's query reads too", async () => {
@@ -213,10 +213,10 @@ describe.skipIf(CHROME === undefined)("the served page", () => {
 		// The rail is one button per lane, and it names the lane it is showing through aria-pressed; the other lanes are out of the document's flow:
 		// one column, one lane.
 		expect(await page.$$eval("#board-picker .bf-tabs__item", (nodes) => nodes.length)).toBe(5);
-		expect(await page.$eval('#board-picker [data-picker-lane="backlog"]', (n) => n.getAttribute("aria-pressed"))).toBe(
+		expect(await page.$eval('#board-picker [data-value="backlog"]', (n) => n.getAttribute("aria-pressed"))).toBe(
 			"true",
 		);
-		await page.click('#board-picker [data-picker-lane="execute"]');
+		await page.click('#board-picker [data-value="execute"]');
 		// The rail shows one lane; a lane's list is the fold's own state, so the wait is on the section a reader sees rather than on the list inside
 		// it.
 		await page.waitForFunction(
@@ -230,10 +230,10 @@ describe.skipIf(CHROME === undefined)("the served page", () => {
 			{ timeout: PAINT_MS },
 		);
 		expect(await page.isVisible('.bf-lane[data-lane="execute"]')).toBe(true);
-		expect(await page.$eval('#board-picker [data-picker-lane="execute"]', (n) => n.getAttribute("aria-pressed"))).toBe(
+		expect(await page.$eval('#board-picker [data-value="execute"]', (n) => n.getAttribute("aria-pressed"))).toBe(
 			"true",
 		);
-		expect(await page.$eval('#board-picker [data-picker-lane="backlog"]', (n) => n.getAttribute("aria-pressed"))).toBe(
+		expect(await page.$eval('#board-picker [data-value="backlog"]', (n) => n.getAttribute("aria-pressed"))).toBe(
 			"false",
 		);
 	});
@@ -254,7 +254,7 @@ describe.skipIf(CHROME === undefined)("the served page", () => {
 
 		// The Team tab's three columns count themselves the same way, each in its own noun.
 		await typeFilter(page, "");
-		await page.click("#tab-team");
+		await page.click("#board-view-team");
 		const captions = await page.$$eval(".bf-section__cap", (nodes) =>
 			Array.from(nodes as ArrayLike<ElementLike>, (node) => node.getAttribute("aria-label") ?? ""),
 		);
