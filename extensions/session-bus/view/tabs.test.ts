@@ -3,17 +3,21 @@
  *
  * The screen's own suite (`session-list.test.ts`) draws the strip and presses `Tab`; this one holds
  * the functions underneath it — the count that is not a row count (a claim is a row under a session,
- * not a scope's size), the opening rule that keeps today's first frame, and the two cells that are
- * not scopes at all and ride after the tabs only when the bus has something to say.
+ * not a scope's size), the opening rule that keeps today's first frame, the places the strip is
+ * built from, and the run the rule above it carries when the bus owes a reader something.
+ *
+ * The cells' ink is the kit's, held in `lib/surface/tui/frame.test.ts`: a scope wears `accent` when
+ * it is on screen and `faint` otherwise, name and count together, and no scope is toned apart from
+ * another — a count nobody wants is a judgement, and a judgement goes on the rule.
  *
  * Value-only: one board in, rows or cells out.
  */
 
 import { describe, expect, test } from "bun:test";
-import { makeRecordingTheme } from "../../../test/helpers/fakes.ts";
 import { busBoard, busMessage, busStatus } from "../../../test/helpers/fixtures/session-bus.ts";
 import type { BoardSnapshot, BusMessage, SessionStatus } from "../types.ts";
 import {
+	attentionSegments,
 	BOARD_SCOPES,
 	firstScope,
 	nextScope,
@@ -21,7 +25,7 @@ import {
 	scopeEmpty,
 	scopeLabel,
 	scopeRows,
-	tabCells,
+	tabPlaces,
 } from "./tabs.ts";
 
 /** A board read: a bus status plus what this session's inbox holds. */
@@ -87,39 +91,46 @@ describe("the board's scopes", () => {
 		expect(scopeEmpty("unheld")).toContain("nobody's");
 	});
 
-	test("counts every scope, and accents only the one on screen", () => {
-		// A theme that records the token each cell asked for, so a palette change cannot pass by a literal.
-		const theme = makeRecordingTheme();
-		const cells = tabCells(theme, snapshot(withUnheld(busBoard()), [busMessage(), busMessage({ id: "m-2" })]), "mail");
-		expect(cells).toHaveLength(3);
-		expect(cells[0]).toContain("Mail 2");
-		expect(cells[1]).toContain("Here 3");
-		expect(cells[2]).toContain("Unheld 1");
-		// One accent, two dim: which scope is showing is a position on the row, not a hunch.
-		const names = theme.calls.filter(([, text]) => ["Mail", "Here", "Unheld"].includes(text)).map(([token]) => token);
-		expect(names[1]).toBe(names[2]);
-		expect(names[0]).not.toBe(names[1]);
-	});
-
-	test("puts a refusal, and the one unsayable watch mode, after the tabs", () => {
-		const theme = makeRecordingTheme();
-		// Nothing degrades on a healthy bus: the strip is the three tabs and nothing else.
-		expect(tabCells(theme, snapshot(busBoard()), "here")).toHaveLength(3);
-		// `w` on the footer says on and off; `wake` is `/team join`'s, so it is the one mode with no key.
-		expect(tabCells(theme, snapshot({ ...busBoard(), watching: { armed: true, wake: true } }), "here")).toHaveLength(4);
-		const loud = tabCells(
-			theme,
-			snapshot({ ...busBoard(), onBus: false, degraded: ["no host identity"], watching: { armed: true, wake: true } }),
-			"here",
+	test("gives the strip one place per scope, and never a fourth cell", () => {
+		// A place is a scope and nothing else: a degraded bus and a watch nobody can say are the
+		// rule's business now, so the widest strip this screen ever draws is still three cells.
+		const board = snapshot(
+			{ ...busBoard(), onBus: false, degraded: ["no host identity"], watching: { armed: true, wake: true } },
+			[busMessage(), busMessage({ id: "m-2" })],
 		);
-		expect(loud.slice(3)).toEqual(["not on the bus", "no host identity", "you: watch wake"]);
+		expect(tabPlaces(board)).toEqual([
+			{ key: "mail", label: "Mail", count: 2 },
+			{ key: "here", label: "Here", count: 3 },
+			{ key: "unheld", label: "Unheld", count: 0 },
+		]);
 	});
 
-	test("tones the unheld count apart from the other two", () => {
-		const theme = makeRecordingTheme();
-		tabCells(theme, snapshot(withUnheld(busBoard())), "here");
-		const byCount = new Map(theme.calls.map(([token, text]) => [text, token]));
-		// Mail nobody can read is the one count a reader acts on from a scope they are not looking at.
-		expect(byCount.get("1")).not.toBe(byCount.get("3"));
+	test("counts a scope a reader is not on, so the strip answers for the row it is not showing", () => {
+		const places = tabPlaces(snapshot(withUnheld(busBoard())));
+		expect(places.map((place) => place.count)).toEqual([0, 3, 1]);
+		// A board that never arrived is three places at zero, not a missing strip: the scopes exist.
+		expect(tabPlaces(undefined).map((place) => place.count)).toEqual([0, 0, 0]);
+	});
+
+	test("says on the rule what the strip may not say, and nothing on a healthy bus", () => {
+		// The three facts that left the strip: none of them is a scope, and each of them is a
+		// judgement about the whole screen, so each rides the rule that names the screen.
+		expect(attentionSegments(snapshot(busBoard()))).toEqual([]);
+		// `w` on the footer says on and off; `wake` is `/team join`'s, so it is the one mode with no key.
+		expect(attentionSegments(snapshot({ ...busBoard(), watching: { armed: true, wake: false } }))).toEqual([]);
+		expect(
+			attentionSegments(
+				snapshot({
+					...busBoard(),
+					onBus: false,
+					degraded: ["no host identity"],
+					watching: { armed: true, wake: true },
+				}),
+			),
+		).toEqual([
+			{ text: "not on the bus", color: "warn" },
+			{ text: "no host identity", color: "warn" },
+			{ text: "you: watch wake", color: "ok" },
+		]);
 	});
 });
