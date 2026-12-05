@@ -194,10 +194,14 @@ export const COLLAPSED_ROWS: Record<string, number> = {
 	// The tool cannot join: the bus's member half is not handed to it, so the gallery draws the
 	// refusal a model reads instead of the transcript line a join used to have.
 	"session-join-refused": 2,
-	// 13 -> 10, not the 11 a plan can promise beforehand: the block drew three blank rows --
-	// after the header, between two tasks, and above the totals -- and the section rule and the
-	// rail already separate those groups. The metrics row carries the expand hint beside it.
-	subagent: 10,
+	// 13 -> 10 -> 8. The blank rows went first (three of them), then the duplicate: the call line named
+	// every task and the result named it again with the verdict appended at the far right. The result
+	// owns the row now, the verdict leads it, and a task that produced nothing draws no body row.
+	subagent: 8,
+	// The task cap at eight: the fixture the ledger was missing, because a ceiling measured on two
+	// tasks is a hope. 26 is what it drew before the trim -- the duplicate identity and a body row
+	// per item at n=8 -- and 13 is what the cap and the one-row-per-task grammar left it at.
+	"subagent-many": 13,
 	// 5 -> 2: the widget above the editor carries the list, so the block states only where the
 	// work stands. The rail is what expanding draws.
 	todo: 2,

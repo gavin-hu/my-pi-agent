@@ -2,6 +2,7 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { join } from "node:path";
 import { afterAll, beforeEach, describe, expect, test } from "bun:test";
+import { visibleWidth } from "@earendil-works/pi-tui";
 import { callTool } from "../../test/helpers/tools.ts";
 import subagent from "./index.ts";
 import { aggregateUsage, clip, clipPath, formatToolCall, formatUsageStats } from "./format.ts";
@@ -419,7 +420,7 @@ describe("formatUsageStats", () => {
 			{ turns: 2, input: 1200, output: 300, cacheRead: 800, cacheWrite: 0, cost: 0.0042, contextTokens: 2000 },
 			"claude-sonnet-4-5",
 		);
-		expect(text).toBe("2 turns ↑1.2k ↓300 R800 ctx:2.0k claude-sonnet-4-5");
+		expect(text).toBe("2 turns · in 1.2k · out 300 · cached 800 · ctx 2.0k · claude-sonnet-4-5");
 	});
 
 	test("never prints money, because the footer prices the run", () => {
@@ -432,7 +433,7 @@ describe("formatUsageStats", () => {
 	});
 
 	test("singularizes one turn", () => {
-		expect(formatUsageStats({ turns: 1, input: 10 })).toBe("1 turn ↑10");
+		expect(formatUsageStats({ turns: 1, input: 10 })).toBe("1 turn · in 10");
 	});
 });
 
@@ -476,36 +477,59 @@ describe("clipPath", () => {
 
 describe("formatToolCall", () => {
 	const theme = fakeTheme;
+	/** The columns a row of an 80-column block has, once its arrow is paid for. */
+	const COLUMNS = 74;
 
 	test("formats built-in tools", () => {
-		expect(formatToolCall("bash", { command: "ls -la" }, theme, true)).toBe("$ ls -la");
-		expect(formatToolCall("read", { file_path: "/tmp/a.ts", offset: 10, limit: 5 }, theme, true)).toContain(
+		expect(formatToolCall("bash", { command: "ls -la" }, theme, COLUMNS)).toBe("$ ls -la");
+		expect(formatToolCall("read", { file_path: "/tmp/a.ts", offset: 10, limit: 5 }, theme, COLUMNS)).toContain(
 			"/tmp/a.ts:10-14",
 		);
-		expect(formatToolCall("grep", { pattern: "foo", path: "/tmp" }, theme, true)).toContain("/foo/");
-		expect(formatToolCall("find", { pattern: "*.ts", path: "." }, theme, true)).toContain("*.ts");
-		expect(formatToolCall("write", { file_path: "/tmp/a.ts", content: "a\nb" }, theme, true)).toContain("(2 lines)");
+		expect(formatToolCall("grep", { pattern: "foo", path: "/tmp" }, theme, COLUMNS)).toContain("/foo/");
+		expect(formatToolCall("find", { pattern: "*.ts", path: "." }, theme, COLUMNS)).toContain("*.ts");
+		expect(formatToolCall("write", { file_path: "/tmp/a.ts", content: "a\nb" }, theme, COLUMNS)).toContain("(2 lines)");
 	});
 
 	test("collapses newlines so a tool call stays on one preview line", () => {
-		expect(formatToolCall("bash", { command: "echo a\necho b" }, theme, true)).toBe("$ echo a echo b");
+		expect(formatToolCall("bash", { command: "echo a\necho b" }, theme, COLUMNS)).toBe("$ echo a echo b");
 	});
 
-	test("clips an overlong path in the preview", () => {
-		const out = formatToolCall("read", { file_path: `/tmp/${"a".repeat(200)}` }, theme, true);
-		expect(out.length).toBeLessThan(90);
+	test("spends the columns it is given, and no more", () => {
+		// A constant here was why a grep row stopped twenty columns short of a wide block and then
+		// overflowed a narrow one: the row is fitted to the caller's budget, not to 80 columns.
+		const args = { pattern: "p".repeat(60), path: `${`d`.repeat(40)}/target.ts` };
+		const width = (columns: number) => visibleWidth(formatToolCall("grep", args, theme, columns));
+		expect([width(40) <= 40, width(74) <= 74, width(74) > width(40), width(120) > width(74)]).toEqual([
+			true,
+			true,
+			true,
+			true,
+		]);
+	});
+
+	test("gives the pattern and the path a share each, the path the larger one", () => {
+		const args = { pattern: "p".repeat(60), path: `/tmp/${"d".repeat(30)}/target.ts` };
+		const row = formatToolCall("grep", args, theme, 40);
+		expect(visibleWidth(row)).toBeLessThanOrEqual(40);
+		// The basename survives the clip, which is the point of spending the columns on the path.
+		expect(row).toContain("target.ts");
+	});
+
+	test("clips an overlong path and marks the cut", () => {
+		const out = formatToolCall("read", { file_path: `/tmp/${"a".repeat(200)}` }, theme, COLUMNS);
+		expect(visibleWidth(out)).toBeLessThanOrEqual(COLUMNS);
 		expect(out).toContain("…");
 	});
 
 	test("does not throw on malformed arguments", () => {
 		for (const args of [undefined, null]) {
 			for (const name of ["bash", "read", "grep", "write", "ls", "find", "edit", "custom"]) {
-				expect(() => formatToolCall(name, args as never, theme, true)).not.toThrow();
+				expect(() => formatToolCall(name, args as never, theme, COLUMNS)).not.toThrow();
 			}
 		}
 	});
 
 	test("falls back to a JSON preview for unknown tools", () => {
-		expect(formatToolCall("custom", { a: 1 }, theme, true)).toContain('{"a":1}');
+		expect(formatToolCall("custom", { a: 1 }, theme, COLUMNS)).toContain('{"a":1}');
 	});
 });

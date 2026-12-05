@@ -529,10 +529,10 @@ describe("tool renderings", () => {
 		expect(lines[1]?.startsWith("╎ ")).toBe(true);
 		expect(lines[1]?.startsWith("╎  ")).toBe(false);
 
-		// A multi-line call keeps its two-space continuation, with no rail.
 		const subagent = renderings().find((rendering) => rendering.name === "subagent");
 		const call = (subagent?.lines(80) ?? []).map(stripTerminalSequences);
-		expect(call[1]?.startsWith("  1. ")).toBe(true);
+		expect(call[0]?.startsWith("subagent ")).toBe(true);
+		expect(call[1]?.startsWith("╎ ")).toBe(true);
 
 		// The file-mutating tools carry their result on the call body: that body is
 		// railed, and there is no status band behind it.

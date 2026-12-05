@@ -11,6 +11,7 @@ import {
 	isFailedResult,
 	mapWithConcurrencyLimit,
 	parseJsonLine,
+	toRecord,
 	truncateOutput,
 } from "./stream.ts";
 import type { RunRecord, SingleResult, SubagentDetails } from "./types.ts";
@@ -61,6 +62,12 @@ describe("stream helpers", () => {
 		expect(result.stderr).toBe("");
 		expect(result.usage.turns).toBe(0);
 		expect(result.step).toBe(2);
+	});
+
+	test("a task's own directory reaches the record", () => {
+		const record: RunRecord = toRecord(createResult("explorer", "t", { cwd: "/elsewhere" }));
+		expect(record.cwd).toBe("/elsewhere");
+		expect(toRecord(createResult("explorer", "t")).cwd).toBeUndefined();
 	});
 
 	test("parseJsonLine parses objects and ignores blanks and garbage", () => {
@@ -305,10 +312,15 @@ describe("runSingleAgent", () => {
 
 	test("resolves a supplied cwd against the default root", async () => {
 		const { spawn, children } = makeFakeSpawn((child) => child.close(0));
-		await runSingleAgent(options({ spawn, defaultCwd: "/repo", cwd: "sub" }));
-		expect(children[0].options?.cwd).toBe(resolve("/repo", "sub"));
-		await runSingleAgent(options({ spawn, defaultCwd: "/repo", cwd: "/elsewhere" }));
-		expect(children[1].options?.cwd).toBe(resolve("/elsewhere"));
+		const home = await runSingleAgent(options({ spawn, defaultCwd: "/repo" }));
+		const relative = await runSingleAgent(options({ spawn, defaultCwd: "/repo", cwd: "sub" }));
+		expect(children[1].options?.cwd).toBe(resolve("/repo", "sub"));
+		const absolute = await runSingleAgent(options({ spawn, defaultCwd: "/repo", cwd: "/elsewhere" }));
+		expect(children[2].options?.cwd).toBe(resolve("/elsewhere"));
+
+		// The record carries the directory only when the task named one: the block prints it beside
+		// the task, and a run at the session's own root names nothing the block's default does not.
+		expect([home.cwd, relative.cwd, absolute.cwd]).toEqual([undefined, resolve("/repo", "sub"), resolve("/elsewhere")]);
 	});
 
 	test("propagates a model error and its message", async () => {
