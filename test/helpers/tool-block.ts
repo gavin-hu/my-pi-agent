@@ -12,6 +12,7 @@
  */
 
 import { expect } from "bun:test";
+import { createEditToolDefinition } from "@earendil-works/pi-coding-agent";
 import { stripTerminalSequences, visibleWidth } from "@earendil-works/pi-tui";
 import board from "../../extensions/board/index.ts";
 import bytefly from "../../extensions/bytefly/index.ts";
@@ -52,6 +53,20 @@ export const EXTENSIONS: Array<(pi: any) => void> = [
 	// for an isolated session, and these suites draw tool blocks rather than a session.
 	(pi: any) => registerWorktreeTools(pi),
 ];
+
+/** The synthetic cwd every fixture is drawn at. */
+export const FIXTURE_CWD = "/home/u/repo/project";
+
+/** The built-ins whose block this package draws, so the ledger measures them too. */
+export const OWNED_BUILTINS = new Set(["edit"]);
+
+/**
+ * The base renderer a fixture draws through: the extension's tool, or the host's
+ * own definition for a built-in whose body the package draws (`edit`).
+ */
+export function baseRendererFor(name: string, tools: Map<string, any>): any {
+	return tools.get(name) ?? (OWNED_BUILTINS.has(name) ? createEditToolDefinition(FIXTURE_CWD) : undefined);
+}
 
 /** The widths the transcript is exercised at: wide, split, and narrow. */
 export const WIDTHS = [80, 48, 40];
@@ -117,8 +132,9 @@ export function expectBlockBounded(lines: string[], width: number, label: string
  * silence. `LONG_SUITES` in `suite-sizes.test.ts` holds the same shape for a suite's
  * lines, and `LONG_MODULES` for a module's.
  *
- * Package fixtures only. The builtin fixtures are Pi's own renderers, so a ceiling over
- * them would pin the host's release cadence, and the eight expanded fixtures are the
+ * Package fixtures, plus the one built-in whose body this package draws (`edit`, see
+ * `OWNED_BUILTINS`): a ceiling over Pi's own renderers would pin the host's release
+ * cadence, which is why no other built-in is named. The eight expanded fixtures are the
  * gallery's `ctrl+o` variants rather than the block a session shows.
  *
  * No package fixture reaches the transcript through bytefly's generic fallback any more:
@@ -186,6 +202,11 @@ export const COLLAPSED_ROWS: Record<string, number> = {
 	// that restates the rows below it.
 	"code_review-comments": 3,
 	read_doc: 2,
+	// The one built-in the package draws (`block/diff.ts`): two hunks, a header each, a
+	// break mark and a counted fold — 12 rows at 80 is the grid's whole budget, and it may
+	// only fall. The other built-ins stay out, because a ceiling over Pi's own renderers
+	// would pin the host's release cadence rather than this package's.
+	edit: 12,
 	"read_doc-running": 2,
 	send_wechat: 2,
 	"send_wechat-file": 2,

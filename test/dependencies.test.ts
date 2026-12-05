@@ -394,8 +394,8 @@ const DEFERRED_FROM_REGISTRATION: Readonly<Record<string, string>> = {
  * that reached both halves deferred what it does not need before its first draw (card #1126).
  */
 const ENTRY_BUDGET: Readonly<Record<string, number>> = {
-	// 89 -> 76, measured: most of the fall is #1262's doctor removal, the rest is this card deferring the bus's location.
-	bytefly: 76,
+	// 89 -> 76, measured: most of the fall is #1262's doctor removal, the rest is this card deferring the bus's location. 76 -> 77 (#1388): `block/diff.ts` draws `edit`'s grid, and a tool renderer is synchronous, so it cannot defer behind a call that has already drawn.
+	bytefly: 77,
 	board: 60, // 61 -> 60: `busDir` defers `lib/shared/store-paths.ts`. 58 -> 61 (#1182): `team` moved in beside the cards, so one entry pays the union of two graphs — 61, against the 58 + 41 = 99 the two entries paid apart (and 112 as the two rows read: `team` was named at 54). The row rises because an entry now carries two verbs; the measured total falls by 38.
 	// 5 (#1144): the tool, its schema, the shared names, the cwd reader, the result type.
 	git: 5,
