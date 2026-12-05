@@ -64,7 +64,9 @@ const PAGES: Readonly<Record<string, () => string>> = {
 	"scripts/shots/board.ts": () => [boardDocument("board"), boardDocument("team"), BOARD_CLIENT_JS].join("\n"),
 	"scripts/shots/file-browse.ts": () => [source("extensions/file-browse/view/html.ts"), BROWSE_CLIENT_JS].join("\n"),
 	"scripts/shots/plan-review.ts": () =>
-		[source("extensions/plan/web/web-page.ts"), source("extensions/plan/web/web-blocks.ts"), REVIEW_CLIENT_JS].join("\n"),
+		[source("extensions/plan/web/web-page.ts"), source("extensions/plan/web/web-blocks.ts"), REVIEW_CLIENT_JS].join(
+			"\n",
+		),
 	"scripts/shots/code-review.ts": () =>
 		[source("extensions/code-review/view/page.ts"), CODE_REVIEW_CLIENT_JS].join("\n"),
 };
