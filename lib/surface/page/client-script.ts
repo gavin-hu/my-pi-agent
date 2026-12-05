@@ -7,7 +7,7 @@
  * so a page that splices the runtime under `bundle()` declares the bodies it actually binds.
  */
 
-import { pageSource } from "../../kernel/core/text.ts";
+import { moduleSource, pageSource } from "../../kernel/core/text.ts";
 import { liveStream, next } from "../stream/client.ts";
 import { chipNode, el } from "./client/dom.ts";
 import { typing } from "./client/keys.ts";
@@ -28,3 +28,12 @@ export const RUNTIME_PROVIDES: readonly string[] = RUNTIME.map((body) => body.na
 
 /** The runtime, as a bundle receives it: the bodies, joined in load order. */
 export const CLIENT_RUNTIME_JS = RUNTIME.map(pageSource).join("\n\n");
+
+/**
+ * The runtime as a served module: the same bodies, in the same order, each one exported.
+ *
+ * A page that imports its kit gets one file it can `import { el, postJson } from` rather than a
+ * closure it must be spliced inside, and because both renderings come from {@link RUNTIME}, a
+ * body added to the runtime reaches both without a second list to forget.
+ */
+export const RUNTIME_MODULE_JS = RUNTIME.map(moduleSource).join("\n\n");
