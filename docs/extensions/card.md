@@ -10,8 +10,8 @@ so a call with an id is this page and a call without one is [`board`](board.md)'
   transition between any two that are adjacent.
 - **Two signatures**, never a session's own: `present` asks for the one the lane owes, and a person types
   `/board sign <id>`. Nothing else in this tool signs.
-- **`paths` are the write boundary** while the card is in `execute`, and the bus claims them for the session
-  that holds it; a card naming none is refused every write until `card edit` names them.
+- **`paths` are the write boundary** in `execute`, and the bus claims them for the session holding it; a card
+  naming none is refused every write — a sibling's boundary is no licence — until `card edit` names them.
 - **A refused call writes nothing** and returns the card as it was, with the next step named.
 
 ## What you can do

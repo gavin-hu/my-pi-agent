@@ -273,10 +273,12 @@ function scopeRefusal(executing: readonly Card[], input: unknown, root: string):
 	if (!isInsideReal(root, target)) {
 		return `board: ${requested} is outside the worktree, so no card's paths can name it.`;
 	}
-	const scoped = executing.filter((card) => card.paths.length > 0);
-	if (scoped.length === 0) return noPathsRefusal(executing);
-	if (scoped.some((card) => card.paths.some((hint) => isInsideReal(resolve(root, hint), target)))) return undefined;
-	const card = scoped[0];
+	const unscoped = executing.filter((card) => card.paths.length === 0);
+	// One card naming no boundary is enough to refuse the whole set: the gate cannot tell which card a
+	// call means (`gateRefusal`), so a sibling's hint would license work nobody recorded (#1360).
+	if (unscoped.length > 0) return noPathsRefusal(unscoped);
+	if (executing.some((card) => card.paths.some((hint) => isInsideReal(resolve(root, hint), target)))) return undefined;
+	const card = executing[0];
 	const named = card.paths.map((path) => `\`${path}\``).join(", ");
 	return `board: ${cardRef(card.id)} in execute names ${named}; ${requested} is outside them — \`card edit ${card.id} paths [...]\` adds it.`;
 }
@@ -289,6 +291,13 @@ function scopeRefusal(executing: readonly Card[], input: unknown, root: string):
  * `paths` is optional on `add` and `edit`, the move into `execute` never asks for it, and a refusal is
  * the only surface that repeats. The door is the verb that draws the boundary, and a card that really
  * means the whole checkout says so with `.` or the directory its files share.
+ *
+ * It fires on the set, not on the card (#1360): a session holding one unscoped card beside a scoped one
+ * used to write anywhere the scoped card's hints reached, because the gate asks whether *some* card
+ * admits the write and cannot ask which card means it. A sibling's boundary is no substitute for the
+ * card saying where its own work lives, so the whole set is refused until the empty one names paths.
+ * Naming it aloud instead was declined: `tool_call` cannot speak on an allow, so that would add the
+ * package's first annotate path for a state only a raised `board.wip.perOwner` can reach.
  */
 function noPathsRefusal(executing: readonly Card[]): string {
 	const only = executing.length === 1 ? executing[0] : undefined;
