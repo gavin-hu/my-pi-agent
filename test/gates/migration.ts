@@ -24,7 +24,6 @@ export const NOT_YET_LAWS: readonly Pending[] = [
 	{ id: "acceptance/session", why: "drives a real session manager and replays its entries" },
 	{ id: "board-gate-actions", why: "asserts the write gate's tables against the registered tools" },
 	{ id: "boundaries", why: "resolves the import graph and writes a temp module to prove the refusal" },
-	{ id: "browser-budget", why: "reads a served page's source; converts once it reads a Tree" },
 	{ id: "browser-handle", why: "launches a real Chrome and reads its exit" },
 	{ id: "changelog-growth", why: "asks git for the changelog at a revision; only its text half can be a law" },
 	{ id: "changelog-notes", why: "builds cards by hand and folds their headings" },
