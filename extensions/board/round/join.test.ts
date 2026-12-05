@@ -106,7 +106,7 @@ describe("/team join", () => {
 			// The default list is a vocabulary and nothing is reserved now, so the first name it lists is the
 			// one drawn — and it goes on the record like any other.
 			expect(inputs).toEqual([{ wake: true, details: named("gavin") }]);
-			expect(notifications.at(-1)).toContain("Team name from `team.teammates` — `/team join <label>` picks another.");
+			expect(notifications.at(-1)).toContain("Team name from `team.teammates` — /team join <label> picks another.");
 			expect(existsSync(join(board.cwd, ".pi", "bytefly.json"))).toBe(false);
 		});
 	});
@@ -124,7 +124,7 @@ describe("/team join", () => {
 			expect(inputs).toEqual([{ wake: true }]);
 			expect((await board.runtime.who(ctx, board.cwd)).name).toBeUndefined();
 			expect(notifications.at(-1)).toBe(
-				"team: on the team as s-lead, listening. teammate · no free name · 0 unread · `/team leave` to leave. No free name in `team.teammates` — `/team join <label>` picks one, and the id's tail stops being its name.",
+				"team: on the team as s-lead, listening. teammate · no free name · 0 unread · /team leave to leave. No free name in `team.teammates` — /team join <label> picks one, and the id's tail stops being its name.",
 			);
 		});
 	});
@@ -176,7 +176,7 @@ describe("/team join", () => {
 			const { ctx, notifications } = fakeCtx({ cwd: board.cwd, sessionId: "s-lead" });
 			await command.handler("join", ctx);
 			// `gavin` and `tom` are somebody else"s, and this join took `sam`, so the pool is one.
-			expect(notifications.at(-1)).toContain("teammate · free: ada · 0 unread · `/team leave` to leave.");
+			expect(notifications.at(-1)).toContain("teammate · free: ada · 0 unread · /team leave to leave.");
 		});
 	});
 

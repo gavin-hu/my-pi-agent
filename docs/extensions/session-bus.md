@@ -4,7 +4,7 @@ Two sessions on one repository can block each other. The bus is the local channe
 that prevents it: each discovers the other, exchanges messages, claims paths before
 editing — and the board refuses a write outside the card's `paths` in `execute`.
 
-<img src="../../assets/screens/session.png" alt="The /sessions board: one list in three sections — Mail with unread ask from integrator, Here with billing-core's two claims and integrator not listening, Unheld with a handoff no record owns — and the footer's keys: x discard, Enter reply, w watch off" width="1840" height="766">
+<img src="../../assets/screens/session.png" alt="The /sessions board on its Mail tab: the title rule reads Sessions · Mail, a strip beneath counts Mail 4, Here 3 and Unheld 1 with Mail accented, a waiting ask from integrator under the cursor with three notices beneath it, and the footer's keys: x discard, Enter reply, w watch off, Tab section" width="1840" height="476">
 
 - **Local and pull-based.** Files under the agent directory — no service, no network.
 - **The tool is not a member.** The bus is the transport under `/team` and the board: the `session` tool reads, sends, and reports, and it is never handed the bus's `register` or `unregister`, so no tool call joins a session. Joining is explicit — the board opens empty, and only `/team join` puts a session on it: `send` and the rest refuse a session that has not been through it.
@@ -36,9 +36,9 @@ editing — and the board refuses a write outside the card's `paths` in `execute
 /sessions
 ```
 
-The board is one list in three sections, in the order a reader asks: `Mail` is what is waiting on you, `Here` is every session with its word — `working` inside a turn, `gone`, `not listening` — and its own claims under it, and `Unheld` is mail whose recipient's record is gone, so nothing can read it again. The summary counts the bus once, this session's unread included; opening a row prints the record's facts, and opening an ask is how you answer it.
+The board shows one of three scopes at a time, and the strip under the title says which — `Mail` is what is waiting on you, `Here` is every session with its word — `working` inside a turn, `gone`, `not listening` — and its own claims under it, and `Unheld` is mail whose recipient's record is gone, so nothing can read it again. Each tab carries its count, so the two scopes you are not reading still say how much they hold, and the title rule names the one you are (`Sessions · Mail`). `Tab` and `Shift+Tab` walk them in that order, each scope comes back to the row you left it on, and the board opens on the first one with a row — your mail if there is any, else who is here. Opening a row prints the record's facts, and opening an ask is how you answer it.
 
-`Enter` is the row's own door — a pane for a session or a message, one line for an ask — `x` ends the row under the cursor (your claim, a message, a gone record) after a y/N, `w` switches listening, and `Esc` closes. It joins nothing by itself.
+`Enter` is the row's own door — a pane for a session or a message, one line for an ask — `x` ends the row under the cursor (your claim, a message, a gone record) after a y/N, `w` switches listening, `Tab` changes scope, and `Esc` closes. It joins nothing by itself.
 
 The board is the bus's whole door, and `/sessions` takes no argument. `x` releases a claim you hold, discards a message from this inbox, or clears one no record holds — the copy another session still has is refused, with its holder named. Neither key touches a live session's row, and the board opens even when a step was skipped, saying which: `no host identity`.
 
