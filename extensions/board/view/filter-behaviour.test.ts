@@ -168,9 +168,9 @@ describe.skipIf(CHROME === undefined)("the quick open", () => {
 		await page.keyboard.press("Enter");
 		await drawn(page);
 		expect(await opened(page)).toBe("Billing webhook accepts orders");
-		expect(
-			await page.$eval('#board-picker [data-picker-lane="execute"]', (node) => node.getAttribute("aria-pressed")),
-		).toBe("true");
+		expect(await page.$eval('#board-picker [data-value="execute"]', (node) => node.getAttribute("aria-pressed"))).toBe(
+			"true",
+		);
 	});
 
 	test("unfolds a finished lane to open the card it names", async () => {

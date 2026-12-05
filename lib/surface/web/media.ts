@@ -16,12 +16,15 @@ export const WEB_MEDIA_CSS = `/* A printed page is not a viewport: the shell un-
 .bf-app__main{padding:0!important}
 }
 /* Windows High Contrast replaces colour but not a drawn control, so the one
-   hand-drawn box names a system colour and the ring stays visible. */
+   hand-drawn box names a system colour and the ring stays visible. A filled
+   strip's pressed place is a background and nothing else, so it names the
+   system's own selection pair rather than losing its state to the theme. */
 @media (forced-colors:active){
 a{color:LinkText}
 :focus-visible{outline-color:CanvasText}
 .bf-md .md-check{border-color:CanvasText}
 .bf-md .md-check:checked{forced-color-adjust:none;background:Highlight;border-color:Highlight}
+.bf-tabs--fill .bf-tabs__item:where([aria-pressed="true"],[aria-selected="true"]){forced-color-adjust:none;background:Highlight;color:HighlightText}
 }`;
 
 /** One query and the rules a page gives it, wrapped the one way. */

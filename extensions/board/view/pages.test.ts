@@ -68,9 +68,9 @@ describe("the document", () => {
 	test("opens on the tab it was asked for, with the other one hidden", () => {
 		const board = pageOf("board");
 		const team = pageOf("team");
-		expect(board).toContain('id="panel-team" role="tabpanel" aria-labelledby="tab-team" hidden');
-		expect(team).toContain('id="panel-team" role="tabpanel" aria-labelledby="tab-team"');
-		expect(team).toContain('id="panel-board" role="tabpanel" aria-labelledby="tab-board" hidden');
+		expect(board).toContain('id="board-view-panel-team" role="tabpanel" aria-labelledby="board-view-team" hidden');
+		expect(team).toContain('id="board-view-panel-team" role="tabpanel" aria-labelledby="board-view-team"');
+		expect(team).toContain('id="board-view-panel-board" role="tabpanel" aria-labelledby="board-view-board" hidden');
 	});
 
 	test("carries the regions the client fills", () => {
@@ -121,16 +121,16 @@ describe("the document", () => {
 		const page = pageOf("board");
 		expect(page).toContain('role="tablist"');
 		expect(page).toContain('role="tab"');
-		expect(page).toContain('aria-controls="panel-board"');
+		expect(page).toContain('aria-controls="board-view-panel-board"');
 		// The narrow lane switch is a group of pressed buttons: no tabpanel stands behind it.
 		expect(page).toContain('id="board-picker" role="group" aria-label="Lane"');
 		// A tab says which one shows through `aria-selected`, and the strip has one tab in the Tab
 		// order; the stylesheet still names `aria-current` for the rows other pages use.
 		expect(page).toContain(
-			'id="tab-board" data-view="board" aria-controls="panel-board" aria-selected="true" tabindex="0"',
+			'id="board-view-board" data-value="board" role="tab" aria-controls="board-view-panel-board" aria-selected="true" tabindex="0"',
 		);
 		expect(page).toContain(
-			'id="tab-team" data-view="team" aria-controls="panel-team" aria-selected="false" tabindex="-1"',
+			'id="board-view-team" data-value="team" role="tab" aria-controls="board-view-panel-team" aria-selected="false" tabindex="-1"',
 		);
 		expect(page).toContain("Skip to the cards");
 		expect(page).toContain('<h1 class="sr-only">');
@@ -523,7 +523,7 @@ describe("the class contract", () => {
 		"data-fold": "a fold control names its key, so focus finds it again after the repaint it caused",
 		"data-host": "a machine's row carries the machine it is about, which a rendered case reads",
 		"data-lane": "a lane section and a card carry the lane they are in",
-		"data-picker-lane": "the narrow picker reads which lane a button selects",
+		"data-value": "a strip's item names the place it selects, which the picker and its filter read",
 		"data-rev": "the revision a lane's signature carries, so a face is drawn once per move",
 		"data-sig": "a lane remembers what it last drew",
 		"data-skeleton": "the placeholders are removed once the first frame lands",

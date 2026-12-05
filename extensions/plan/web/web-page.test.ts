@@ -182,9 +182,9 @@ describe("review page", () => {
 
 	test("offers the three views, with Changed off when there is nothing to compare", () => {
 		const html = reviewPage({ blockMarks: true });
-		expect(html).toContain('data-view="all"');
-		expect(html).toContain('data-view="changed"');
-		expect(html).toContain('data-view="comments"');
+		expect(html).toContain('data-value="all"');
+		expect(html).toContain('data-value="changed"');
+		expect(html).toContain('data-value="comments"');
 		// The client disables Changed from the island, so the flag has to be in it.
 		expect(html).toContain('"blockMarks":true');
 	});
@@ -284,10 +284,8 @@ describe("the page's chrome", () => {
 		// The kit renamed the segmented control to tabs; a page that kept the old class drew three bare
 		// buttons with no current mark, which is a dead class and not a style choice.
 		const html = reviewPage();
-		expect(html).toContain('aria-labelledby="review-view-label" id="review-view"');
-		expect(html).toContain(
-			'<button type="button" class="bf-tabs__item" data-view="all" aria-pressed="true">All</button>',
-		);
+		expect(html).toContain('id="review-view" role="group" aria-labelledby="review-view-label"');
+		expect(html).toContain('id="review-view-all" data-value="all" aria-pressed="true">All</button>');
 		expect(html).not.toContain("bf-segmented");
 	});
 });
