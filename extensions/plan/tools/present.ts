@@ -32,6 +32,7 @@ import { planRefusal } from "./refusal.ts";
 import { completedSteps, seededCount } from "./todo-seed.ts";
 
 import type { ApproveDetails, PlanDetails, PresentDetails } from "../types.ts";
+import type { ApprovePlanArgs } from "./approve.ts";
 import type { PlanWebReview } from "../web.ts";
 
 /** The fields `action: "present"` reads. */
@@ -246,8 +247,8 @@ export async function executePresent(
 	);
 }
 
-/** Whether an approval sets the session goal at all: the goal extension is loaded. */
-function setsGoal(pi: ExtensionAPI): boolean {
+/** Whether an approval sets the session goal at all: the goal extension is loaded; the sign owns the write. */
+export function setsGoal(pi: ExtensionAPI): boolean {
 	return pi.getAllTools().some((tool) => tool.name === GOAL_TOOL);
 }
 
@@ -335,4 +336,14 @@ function planBody(theme: Theme, body: string): string {
 export function callPresent(args: PresentPlanArgs, theme: Theme, last: unknown): ToolCallText {
 	const path = args.plan_path?.trim() ?? "";
 	return callLine(theme, last, PLAN_TOOL, path === "" ? "present" : `present ${basename(path)}`);
+}
+
+/**
+ * The sign's call line, drawn here with the ask's: both verbs answer about the same file, and one
+ * module's drawing is what keeps a verb registered without loading the work it does.
+ */
+export function callApprove(args: ApprovePlanArgs, theme: Theme, last: unknown): ToolCallText {
+	const path = args.plan_path?.trim() ?? "";
+	const name = path === "" ? "" : ` ${basename(path)}`;
+	return callLine(theme, last, PLAN_TOOL, `approve${name}`);
 }

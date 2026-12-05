@@ -40,8 +40,7 @@ import { planRefusal } from "./tools/refusal.ts";
 import { PLAN_ACTIONS, PLAN_FIELDS, PLAN_TOOL, type PlanAction, type PlanRuntime } from "./runtime.ts";
 import { callCancel, executeCancel, textCancel } from "./tools/cancel.ts";
 import { callEnter, executeEnter, textEnter } from "./tools/enter.ts";
-import { callApprove, executeApprove } from "./tools/approve.ts";
-import { callPresent, executePresent, verdictText } from "./tools/present.ts";
+import { callApprove, callPresent, executePresent, verdictText } from "./tools/present.ts";
 import { callWrite, executeWrite, textWrite } from "./tools/write.ts";
 import { createLazyPlanWebReview, NO_SERVER_DEPS } from "./web/web-lazy.ts";
 
@@ -169,8 +168,13 @@ export function registerTools(
 					return await executeWrite(pi, runtime, params, ctx);
 				case "present":
 					return await executePresent(pi, runtime, web, params, ctx, signal);
-				case "approve":
+				case "approve": {
+					// The sign is loaded here rather than at registration: the render hooks are what Pi
+					// reads before any call, and they live with the ask's, so this module is the only one
+					// a start would pay for a verb it has not been asked yet.
+					const { executeApprove } = await import("./tools/approve.ts");
 					return await executeApprove(pi, runtime, params, ctx);
+				}
 				case "cancel":
 					return await executeCancel(runtime, ctx);
 			}
