@@ -182,7 +182,7 @@ describe("the /sessions screen", () => {
 		// An empty bus opens on `Here`, which is where the join sentence lives.
 		const empty = view.render(80);
 		expect(empty[0]).toContain("Sessions · Here");
-		expect(empty.join("\n")).toContain("No sessions on this bus yet. `/team join` puts you on it.");
+		expect(empty.join("\n")).toContain("No sessions on this bus yet. /team join puts you on it.");
 		expect(empty.join("\n")).toContain("Mail 0 · Here 0 · Unheld 0");
 		view.handleInput("\t");
 		expect(view.render(80).join("\n")).toContain("Nothing here is nobody's");
