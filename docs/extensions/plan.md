@@ -56,11 +56,11 @@ The `plan` tool has four actions; `/plan` is the command that drives it.
 | `exit` | read the plan back and present it for approval; on an approved plan, close it |
 | `cancel` | leave plan mode, keeping any saved plan |
 
-**The store.** `/plans` lists the saved plans, newest first, and the command is the whole
-of it: `Enter` opens a plan, `d` removes one with the revisions it wrote, `s` reaps this
-repository's store, `S` every store on the machine, and the header prints where they live.
+**The store.** `/plans` lists the saved plans, newest first: `Enter` opens one, `d` removes one with its
+revisions, `s` reaps this repository's store, `S` every store on the machine, and the header prints them.
 A plan is named by the file name the list prints, and two things keep one: a card in `cards/` that still
-names it — an archived or ended card protects nothing — and a review tab this session has open on it.
+names it — an archived or ended card protects nothing — and a review tab open in this session, which is
+the limit: another Pi's tab is not spared.
 Re-save under the same name — a contract write would point the card at a new file and drop its approval.
 
 **The plan file.** `~/.pi/agent/repos/<repo-id>/plans/<YYYY-MM-DD-HHmm>-<slug>.md` — one store per
@@ -127,9 +127,9 @@ mode is one record in a stack (`lib/host/policy.ts`): its `allows` is the tool s
 
 **The store's bound** is `bytefly.json`'s `plan` section: `keep` (the newest 100 per repository) and
 `maxAgeDays` (180), both over the plans no card waits on. It counts plans, not bytes: the report names
-what a sweep cannot remove, by kind, beside the store's size. The keys are in the
-[reference](../configuration-reference.md#plan--the-plan-stores-bound); `enabled: false` leaves the
-screen's `s`/`S` as the only door, and plan mode has no key — toggle `plan` in `/bytefly`.
+what a sweep cannot remove, by kind, beside the store's size — the keys are in the
+[reference](../configuration-reference.md#plan--the-plan-stores-bound), and `enabled: false` leaves
+`s`/`S` as the only door. Plan mode has no key: toggle `plan` in `/bytefly`.
 
 ## Learn more
 
