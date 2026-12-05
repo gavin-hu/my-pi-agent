@@ -42,7 +42,11 @@ const CAPS: readonly Cap[] = [
 	{ path: "SKILL.md", lines: 105, why: "the pass only; the media, the options and the document live below it" },
 	{ path: "references/shape.md", lines: 70, why: "one decision tree, seven media and their checks, read once" },
 	{ path: "references/options.md", lines: 70, why: "one schema, one bar, one pick, read once" },
-	{ path: "references/doc.md", lines: 205, why: "the criteria, one template and one worked example, read while writing" },
+	{
+		path: "references/doc.md",
+		lines: 205,
+		why: "the criteria, one template and one worked example, read while writing",
+	},
 ];
 
 /** The frontmatter line a model pays on every request, whatever task it is on. */
@@ -163,7 +167,9 @@ describe("the design document", () => {
 
 	test("carries every cell the pass demands, so the gate and the skeleton cannot drift apart", () => {
 		const missing = CELLS.filter((cell) => !document.includes(cell));
-		expect(missing, "a fact the pass asks for with nowhere to land is the defect this skill was rebuilt for").toEqual([]);
+		expect(missing, "a fact the pass asks for with nowhere to land is the defect this skill was rebuilt for").toEqual(
+			[],
+		);
 	});
 
 	test("ships a worked example, and says its way is one way", () => {
