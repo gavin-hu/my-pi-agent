@@ -64,8 +64,6 @@ function harness() {
  */
 function planBody(content: string): string {
 	const body = [
-		"# Plan",
-		"",
 		"## Outcome",
 		"The change lands.",
 		"",

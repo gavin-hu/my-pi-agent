@@ -8,9 +8,9 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import { contractBullets, contractSentence, kindOf, REQUIRED_SECTIONS, SECTION_RULES } from "./doc/contract.ts";
+import { contractBullets, contractSentence, declaredFiles, filesDeviation, kindOf, REQUIRED_SECTIONS, SECTION_RULES } from "./doc/contract.ts";
 import { planModeContext } from "./index.ts";
-import { composeSchemaTwo, MOVED_FIELDS, stampApproval } from "./plan-compose.ts";
+import { composeSchemaTwo, MOVED_FIELDS, stampApproval, stampClose } from "./plan-compose.ts";
 import { readPlanDocument } from "./doc/projections.ts";
 import { signatureMap, signaturesAgree } from "./signature.ts";
 import { DESCRIPTION, PlanParams } from "./tools.ts";
@@ -234,7 +234,7 @@ describe("the rules a section's own shape earns", () => {
 
 	test("refuses the wrong order, naming both sections and the order they belong in", () => {
 		const message = refusal(reordered());
-		expect(message).toContain("`## Verification` sits above `## Context`");
+		expect(message).toContain("`## Context` comes after `## Verification`");
 		expect(message).toContain("## Not doing, ## Changes, ## Risks, ## Verification");
 	});
 
@@ -251,6 +251,85 @@ describe("the rules a section's own shape earns", () => {
 		expect(disagreed.ok).toBe(false);
 		if (disagreed.ok) return;
 		expect(disagreed.message).toContain("the H1 is the title");
+	});
+});
+
+describe("three plans of three kinds", () => {
+	/** A body whose `## Verification` opens with `first`, and is otherwise the one above. */
+	function ofKind(first: string): string {
+		return SECTION_BODIES.map(([name, text]) =>
+			name === "Verification" ? `## Verification\n\n${first}\n\n- It still shows — run: \`bun test\`.` : `## ${name}\n\n${text}`,
+		).join("\n\n");
+	}
+
+	test("compose to three bodies that differ by one line, and that line is the proof", () => {
+		const bodies = [
+			ofKind("- [ ] it lands — run: `bun test`"),
+			ofKind("— reproduces: `bun test` · fails at readLedger → passes"),
+			ofKind("— keeps: `bun test` · all green → all green"),
+		].map((content) => {
+			const composed = composeSchemaTwo({ content, given: [], title: "One change" });
+			expect(composed.ok).toBe(true);
+			return composed.ok ? composed.body : "";
+		});
+
+		const lines = bodies.map((body) => body.split("\n"));
+		expect(new Set(lines.map((rows) => rows.length)).size).toBe(1);
+		const differing = (lines[0] ?? [])
+			.map((line, at) => (lines.slice(1).every((rows) => rows[at] === line) ? undefined : line))
+			.filter((line): line is string => line !== undefined);
+		expect(differing).toHaveLength(1);
+		// The one line is the proof: a claim for a feature, and a key with both readings for the
+		// other two — which is the whole difference a writer pays for a kind.
+		expect(differing[0]).toContain("bun test");
+	});
+
+	test("declare exactly the kind their first line names", () => {
+		expect(kindOf(ofKind("- [ ] it lands — run: `bun test`"))).toBeUndefined();
+		expect(kindOf(ofKind("— reproduces: `bun test` · fails → passes"))?.kind).toBe("reproduces");
+		expect(kindOf(ofKind("— keeps: `bun test` · all green → all green"))?.kind).toBe("keeps");
+	});
+});
+
+describe("what the close compares", () => {
+	test("reads the paths a plan declared, in the order it wrote them", () => {
+		const body = bodyWithout("none").replace(
+			"- ~ `src/fetch.ts` — a bucket per host",
+			["- ~ `src/fetch.ts` — a bucket per host", "- + `src/bucket.ts` — the counter", "- − `src/old.ts` — its work moved"].join(
+				"\n",
+			),
+		);
+		expect(declaredFiles(body)).toEqual(["src/fetch.ts", "src/bucket.ts", "src/old.ts"]);
+	});
+
+	test("names both sides of a difference, and nothing when the two agree", () => {
+		expect(filesDeviation(["a.ts", "b.ts"], ["a.ts", "b.ts"], "0123456789")).toBeUndefined();
+		expect(filesDeviation([], ["a.ts"], "0123456789")).toBeUndefined();
+		const deviation = filesDeviation(["a.ts", "b.ts"], ["a.ts", "c.ts"], "0123456789");
+		expect(deviation?.section).toBe("File changes");
+		expect(deviation?.did).toContain("landed 1 file(s) the plan did not declare: c.ts");
+		expect(deviation?.did).toContain("left 1 file(s) of the plan untouched: b.ts");
+		expect(deviation?.because).toContain("0123456");
+	});
+
+	test("a close carries the deviation the landing found, beside what it left unproven", () => {
+		const composed = composeSchemaTwo({ content: bodyWithout("none"), given: [], title: "A plan" });
+		expect(composed.ok).toBe(true);
+		if (!composed.ok) return;
+		const stamped = stampClose(
+			composed.text,
+			{ at: "2026-12-05T12:00:00.000Z", merge: "0123456789", unproven: [] },
+			{ section: "File changes", did: "landed a file the plan did not declare", because: "the diff of merge 0123456" },
+		);
+		expect(stamped.ok).toBe(true);
+		if (!stamped.ok) return;
+		const read = readPlanDocument(stamped.text);
+		expect(read.ok).toBe(true);
+		if (!read.ok) return;
+		expect(read.document.deviations).toEqual([
+			{ section: "File changes", did: "landed a file the plan did not declare", because: "the diff of merge 0123456" },
+		]);
+		expect(read.document.ledger.closed?.merge).toBe("0123456789");
 	});
 });
 

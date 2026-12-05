@@ -249,6 +249,44 @@ function isFileLine(item: { raw: string }): boolean {
 	return FILE_MARK.test(`- ${item.raw}`);
 }
 
+/**
+ * The paths a plan's `## File changes` section names, in file order.
+ *
+ * The close compares this with the merge's own list, so what a plan promised to touch and what it
+ * actually touched are the same fact told twice — the prediction is signed with its section, the
+ * record is written beside it.
+ */
+export function declaredFiles(body: string): string[] {
+	const section = sectionText(body, "File changes");
+	if (section === undefined) return [];
+	return itemsOf(section)
+		.map((item) => FILE_MARK.exec(`- ${item.raw}`)?.[2] ?? "")
+		.filter((path) => path !== "");
+}
+
+/**
+ * A landing's difference from the list its plan declared, as one deviation, or undefined when the
+ * two agree — or when the plan declared nothing to compare.
+ *
+ * Named paths on both sides, because "a deviation" a person cannot act on is a line they learn to
+ * skip: the sentence says which files the landing added and which the plan never touched.
+ */
+export function filesDeviation(
+	declared: readonly string[],
+	landed: readonly string[],
+	sha: string,
+): { section: string; did: string; because: string } | undefined {
+	if (declared.length === 0) return undefined;
+	const undeclared = landed.filter((path) => !declared.includes(path));
+	const untouched = declared.filter((path) => !landed.includes(path));
+	if (undeclared.length === 0 && untouched.length === 0) return undefined;
+	const parts = [
+		undeclared.length === 0 ? "" : `landed ${undeclared.length} file(s) the plan did not declare: ${undeclared.join(", ")}`,
+		untouched.length === 0 ? "" : `left ${untouched.length} file(s) of the plan untouched: ${untouched.join(", ")}`,
+	].filter((part) => part !== "");
+	return { section: "File changes", did: parts.join("; "), because: `the diff of merge ${sha.slice(0, 7)}` };
+}
+
 /** The first non-blank line of a section, trimmed, or undefined when the section is not there. */
 function firstLineOf(body: string, title: string): string | undefined {
 	return (sectionText(body, title) ?? "")
@@ -265,13 +303,22 @@ function firstLineOf(body: string, title: string): string | undefined {
  * which is what lets a reader who has read one plan read the next one the same way.
  */
 function orderProblem(body: string): string | undefined {
-	const present = REQUIRED_SECTIONS.map((title) => ({ title, line: sectionRange(body, title)?.start })).filter(
-		(entry): entry is { title: string; line: number } => entry.line !== undefined,
-	);
-	const broken = present.findIndex((entry, at) => at > 0 && entry.line < (present[at - 1]?.line ?? 0));
-	if (broken < 0) return undefined;
-	const earlier = present[broken - 1];
-	return `\`## ${present[broken]?.title}\` sits above \`## ${earlier?.title}\`: a plan reads ${REQUIRED_SECTIONS.map((title) => `## ${title}`).join(", ")}`;
+	const present = scanDoc(body)
+		.headings.filter((heading) => heading.level === 2)
+		.map((heading) => ({
+			title: REQUIRED_SECTIONS.find((title) => title.toLowerCase() === heading.title.toLowerCase()),
+			line: heading.line,
+		}))
+		.filter((entry): entry is { title: string; line: number } => entry.title !== undefined);
+
+	for (let at = 1; at < present.length; at += 1) {
+		const earlier = present[at - 1];
+		const here = present[at];
+		if (earlier === undefined || here === undefined) continue;
+		if (REQUIRED_SECTIONS.indexOf(here.title) >= REQUIRED_SECTIONS.indexOf(earlier.title)) continue;
+		return `\`## ${here.title}\` comes after \`## ${earlier.title}\`: a plan reads ${REQUIRED_SECTIONS.map((title) => `## ${title}`).join(", ")}`;
+	}
+	return undefined;
 }
 
 /**

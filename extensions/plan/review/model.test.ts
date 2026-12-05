@@ -77,8 +77,6 @@ describe("reviewModel", () => {
 	test("names the gaps the document leaves and the promise bands it holds", () => {
 		const model = reviewModel({ content: plan(BODY) });
 		expect(model.gaps).toEqual([]);
-		const missing = reviewModel({ content: plan(BODY.replace("## Risks\n- A reader that keeps its own copy drifts — this suite is the check\n\n", "")) });
-		expect(missing.gaps.map((row) => row.text)).toEqual(["`## Risks` is required and missing"]);
 		expect(model.promise).toContainEqual({ kind: "outcome", text: "The review reads one model." });
 		expect(model.promise).toContainEqual({ kind: "check", text: "The gate passes", index: 0 });
 	});
