@@ -4,12 +4,13 @@
 
 import { describe, expect, test } from "bun:test";
 import { homedir } from "node:os";
-import { join } from "node:path";
+import { join, posix } from "node:path";
 import {
 	AGE_WORDS_JS,
 	ageWords,
 	boundedTail,
 	clipText,
+	displayPath,
 	formatAge,
 	formatCount,
 	formatDuration,
@@ -366,6 +367,36 @@ describe("sanitizeUntrustedLine", () => {
 describe("sanitizeUntrustedText", () => {
 	test("sanitizes each line independently and keeps the blank ones", () => {
 		expect(sanitizeUntrustedText("ok\n\u001b[32mgreen\u001b[0m\n")).toEqual(["ok", "green", ""]);
+	});
+});
+
+describe("displayPath", () => {
+	const ROOT = posix.join(posix.sep, "repo");
+	const HOME = posix.join(posix.sep, "home", "bob");
+
+	test("spells a path under the root relative to it", () => {
+		expect(displayPath(posix.join(ROOT, "src", "a.ts"), ROOT)).toBe(posix.join("src", "a.ts"));
+	});
+
+	test("answers the root itself as the current directory, not an empty string", () => {
+		expect(displayPath(ROOT, ROOT)).toBe(".");
+	});
+
+	test("shortens a path under home when the root does not hold it", () => {
+		expect(displayPath(posix.join(HOME, "docs", "a.pdf"), ROOT, HOME)).toBe("~/docs/a.pdf");
+	});
+
+	test("leaves a path outside both alone, rather than inventing a relative chain", () => {
+		expect(displayPath(posix.join("tmp", "a.ts"), ROOT, HOME)).toBe(posix.join("tmp", "a.ts"));
+	});
+
+	test("does not read a sibling whose name opens the root as inside it", () => {
+		expect(displayPath(`${ROOT}s/a.ts`, ROOT)).toBe(`${ROOT}s/a.ts`);
+	});
+
+	test("leaves a relative path and an empty one exactly as given", () => {
+		expect(displayPath(posix.join("src", "a.ts"), ROOT)).toBe(posix.join("src", "a.ts"));
+		expect(displayPath("", ROOT)).toBe("");
 	});
 });
 
