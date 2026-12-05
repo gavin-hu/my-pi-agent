@@ -76,7 +76,7 @@ export type ScreenHint = string | { text: string; color?: TuiRole };
  * by what a reader cannot discover otherwise — the mode's exit before an extra —
  * because the tail is what a narrow terminal loses.
  */
-export function screenHint(theme: Theme, width: number, hints: ScreenHint[], indent = BODY_INDENT): string {
+export function screenHint(theme: Theme, width: number, hints: readonly ScreenHint[], indent = BODY_INDENT): string {
 	const target = Math.max(1, width);
 	// Keep a column for the hint itself, however deep the caller indents.
 	const lead = " ".repeat(Math.max(0, Math.min(Math.floor(indent), target - 1)));

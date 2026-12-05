@@ -17,10 +17,17 @@ math instead of importing it is the bug this directory exists to prevent.
 
 ## Primitives
 
+**A screen is a value.** [`screen.ts`](./screen.ts) is the entry: a `Screen` describes a title, an
+attention run, a strip or summary, lead rows, a body and its key-hint row — no width, no theme, no
+escape code — and `placeScreen` prices and draws it in one walk, with `screenComponent` mounting one
+as Pi's own `Component`. A surface hands over data; it never holds a line, a width or an ink. The
+body's height is the rows' own: [`rows.ts`](./rows.ts)' `ListRow.fold` lets a row clip to one line or
+wrap under its own label column, and `listRowLines` is what the walk calls.
+
 Reach for a `lib/surface/tui/` primitive before composing your own: `plainRule` /
 `titleRule` for a heading, `listRow` / `statusRow` / `checkbox` for a list,
-`gaugeBar` for a meter, `emptyState` for an empty screen, `splitRow` /
-`fitCells` for two columns, `LinePane` for a scrollable log, `ListCursor` /
+`gaugeBar` for a meter, `emptyState` for an empty screen, `cells` / `flowCells` for
+two columns, `LinePane` for a scrollable log, `ListCursor` /
 `IdCursor` for selection, `byRunningFirst` for a live list's order,
 `DockListScreen` for a list that opens a pane, `TailResult` for a tool result
 that lists rows, heads several row sections, or tails output, `screenFooter` for a
@@ -75,10 +82,10 @@ cursor or swap the open pane out from under the reader.
 Four optional members cover what a richer screen needs, and each defaults to
 what a plain list wants — do not hand-roll the frame to get one of them:
 
-- `DetailContents.facts(width)` — rows *above* the scrollable body that depend on
-  the width (key/value facts, a legend). The body's lines are built once at open,
-  so anything width-dependent belongs here, and the base counts the rows against
-  the pane's height.
+- `DetailContents.facts()` — rows *above* the scrollable body: the verdict the pane
+  is open on, key/value facts, a legend. They are rows, not an answer about a width:
+  the frame prices and clips them, so a run that finishes under an open pane
+  re-derives a word instead of re-wrapping a line the width it was built at.
 - `liveDetail()` — set it when the pane's source changes between frames on its
   own (a child's output) rather than on a poll. The base then re-reads
   `detailById` while rendering, without asking for another frame, and closes the
