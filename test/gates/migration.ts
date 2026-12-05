@@ -38,7 +38,6 @@ export const NOT_YET_LAWS: readonly Pending[] = [
 	{ id: "layering", why: "resolves the import graph across the three rings" },
 	{ id: "lifecycle", why: "scans shutdown handlers, then drives the teardown seam" },
 	{ id: "lock", why: "spawns holders of the test lock in a temp directory" },
-	{ id: "module-sizes", why: "measures every module against the line bar and the fan-out bar" },
 	{ id: "naming", why: "walks the registered tool surface and both entry READMEs" },
 	{ id: "pending-seam", why: "drives the drain over a fake turn" },
 	{ id: "prompt-budget", why: "builds every context through the runtime and compares sizes" },

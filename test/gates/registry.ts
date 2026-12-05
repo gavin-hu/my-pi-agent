@@ -21,6 +21,7 @@ import { docTables } from "./rules/doc-tables.ts";
 import { drift } from "./rules/drift.ts";
 import { layout } from "./rules/layout.ts";
 import { libIndex } from "./rules/lib-index.ts";
+import { moduleSizes } from "./rules/module-sizes.ts";
 import { nextSkill } from "./rules/next-skill.ts";
 import { planStart } from "./rules/plan-start.ts";
 import { refactorSkill } from "./rules/refactor-skill.ts";
@@ -45,6 +46,7 @@ export const LAWS: readonly Law[] = [
 	drift,
 	layout,
 	libIndex,
+	moduleSizes,
 	nextSkill,
 	planStart,
 	refactorSkill,
