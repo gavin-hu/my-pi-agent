@@ -112,6 +112,8 @@ export const RUNNER_FILES: readonly string[] = [
 	"test/helpers/preload.ts",
 	// The layer's declaration is the gate's selection too: a change to it changes what `check` runs.
 	"test/helpers/browser-suites.ts",
+	// A law is run by one suite, so the registry is the gate's own selection: an edit to it is a runner edit.
+	"test/gates/registry.ts",
 ];
 
 /** What the gate knows before it starts. */
