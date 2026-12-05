@@ -16,6 +16,7 @@ import { docLinks } from "./rules/doc-links.ts";
 import { docTables } from "./rules/doc-tables.ts";
 import { libIndex } from "./rules/lib-index.ts";
 import { planStart } from "./rules/plan-start.ts";
+import { skillDocs } from "./rules/skill-docs.ts";
 import { tuiExpandKey } from "./rules/tui-expand-key.ts";
 import { tuiFocusGetter } from "./rules/tui-focus-getter.ts";
 import { tuiFrameCall } from "./rules/tui-frame-call.ts";
@@ -29,6 +30,7 @@ export const LAWS: readonly Law[] = [
 	docTables,
 	libIndex,
 	planStart,
+	skillDocs,
 	tuiExpandKey,
 	tuiFocusGetter,
 	tuiRendererReuse,
