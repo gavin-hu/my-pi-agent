@@ -388,3 +388,16 @@ export function formatSize(bytes: number): string {
 	} while (value >= 1024 && index < units.length - 1);
 	return `${value < 10 ? value.toFixed(1) : Math.round(value)} ${units[index]}`;
 }
+
+/**
+ * A line as a terminal prints it: a command's markdown span loses its backticks, and every other
+ * span is left exactly as it was written.
+ *
+ * The backtick is the model channel's mark, and it is what `test/command-doors.test.ts` reads to find
+ * a door and hold it against the registered surface — so a string keeps its mark at the source and a
+ * terminal edge is where it goes. Only a span that opens with `/` is unmarked: `--why`, `all:true`
+ * and a glob keep their punctuation, because to a person reading a terminal they are prose, not markup.
+ */
+export function plainDoor(line: string): string {
+	return line.replace(/`(\/[^`]*)`/g, "$1");
+}
