@@ -47,6 +47,8 @@ const SHAPES: Record<string, string> = {
 	memory: "Added to project memory",
 	plan: "plan enter",
 	"plan-exit": "steps",
+	// The chosen label survives every clip; the header and the question count give way first.
+	question: "Exponential + jitter",
 	subagent: "Total:",
 	todo: "Adding the retry wrapper",
 	// The worktree's name survives every clip; the branch is what a narrow terminal shortens.
