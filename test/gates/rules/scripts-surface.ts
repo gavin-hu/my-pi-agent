@@ -12,6 +12,12 @@
  * member of a verb's family, a value runs what it names, and a `&&` chain is the one composition
  * allowed, every segment of it naming a declared script or a toolchain command.
  *
+ * The Layout table is held the same way: every module under `scripts/` names its own file in
+ * `scripts/README.md`. The file name is what is required, never a bare basename a command happens to
+ * repeat — `capture:code-review` read as documentation for `shots/code-review.ts` while the module had
+ * no row at all, and four more (`changelog.ts`, `gate-lock.ts`, `screens/whole-window.ts`,
+ * `boards-live.ts`) sat in the tree with none (#1396).
+ *
  * The last case is what the format gate may walk: `biome.json` must exclude the root's `.pi/`
  * directory and must not exclude `**\/.pi/**`, which would match a worktree's own root.
  */
@@ -29,6 +35,7 @@ import { type Tree, withFiles } from "../tree.ts";
 const KINDS: Readonly<Record<string, string>> = {
 	check: "verify the tree — the whole gate, or one phase of it",
 	format: "rewrite the tree's formatting, whose dry run is `check:format`",
+	verify: "check a surface the gate cannot reach — a terminal, a browser, a host",
 	bench: "measure something, and write nothing",
 	render: "draw on stdout or into a file",
 	capture: "write an asset under `assets/`",
@@ -96,6 +103,15 @@ export const scriptsSurface: Law = {
 		}
 		for (const name of table.filter((entry) => !scripts.includes(entry))) {
 			problems.push(`scripts/README.md: the table names \`${name}\`, which package.json does not declare`);
+		}
+
+		const readme = tree.text("scripts/README.md") ?? "";
+		for (const path of tree.paths()) {
+			if (!path.startsWith("scripts/") || !path.endsWith(".ts") || path.endsWith(".test.ts")) continue;
+			if (path.split("/").includes("fixtures")) continue;
+			const file = path.slice(path.lastIndexOf("/") + 1);
+			if (readme.includes(file)) continue;
+			problems.push(`${path}: no Layout row names it, so a contributor reading \`scripts/\` walks past the module`);
 		}
 
 		for (const path of docs(tree)) {

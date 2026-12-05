@@ -683,6 +683,7 @@ export const LIB_SUITES: readonly string[] = [
 export const SCRIPT_SUITES: readonly string[] = [
 	"changelog",
 	"board-fixture",
+	"boards-live",
 	"cards",
 	"check",
 	"code-review-shot",
