@@ -7,8 +7,9 @@
  * hinted and unknown lives in the kit, where the next screen gets it too.
  *
  * Two keys, and neither of them changes meaning with where the person is looking: `x` ends the row
- * under the cursor, and `Enter` is the row's own door — which for an ask is its answer. The tabs this
- * board used to have are gone, so there is no third key whose meaning had to be read off the footer.
+ * under the cursor, and `Enter` is the row's own door — which for an ask is its answer. Which scope
+ * the row belongs to is not a key here: `Tab` is the screen's, and a verb acts on a row wherever it
+ * was drawn.
  *
  * Nothing here waits on the clock: the time-to-live sweep is the heartbeat's, and a person who wants
  * a message gone now asks for that row, not for the hour that took it.
@@ -19,9 +20,9 @@ import type { Verb, VerbPress } from "../../../lib/surface/tui/verbs.ts";
 import type { SessionRow } from "../rows.ts";
 import type { BusMessage, ClaimRecord, DiscardResult } from "../types.ts";
 
-/** One row the board draws: a section's word, a session, a held path, or a message. */
+/** One row the board draws: a session, a held path, or a message. The scope it belongs to is the
+ * screen's, not the row's: the same message is drawn the same way in `Mail` and in `Unheld`. */
 export type BoardRow =
-	| { kind: "heading"; label: string }
 	| { kind: "session"; row: SessionRow }
 	| { kind: "message"; message: BusMessage; held: boolean }
 	| { kind: "claim"; claim: ClaimRecord };
