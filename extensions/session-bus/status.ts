@@ -22,6 +22,11 @@ interface StatusReaderOptions {
 	store(): BusStore | undefined;
 	/** This session's own record, live in memory rather than as the file holds it. */
 	record(): SessionRecord | undefined;
+	/**
+	 * The record's shapes, from the entry's one loader: this file defers a module of its own for none,
+	 * so the entry keeps one `import()` per target and a reader pays for the call it makes (#1211).
+	 */
+	recordTypes(): Promise<typeof import("../../lib/shared/session/record.ts")>;
 	/** How one record reads at a moment: live, quiet, or gone. */
 	stateOf(session: SessionRecord, at?: number): RosterState;
 	now(): number;
@@ -44,7 +49,7 @@ interface StatusReader {
 }
 
 export function createStatusReader(options: StatusReaderOptions): StatusReader {
-	const { store, record, stateOf, now, watching, degraded } = options;
+	const { store, record, stateOf, now, watching, degraded, recordTypes } = options;
 
 	/** One row per record, each counting the mail that record has not been told about. */
 	function rowsOf(
@@ -78,7 +83,7 @@ export function createStatusReader(options: StatusReaderOptions): StatusReader {
 			// The label is a rendering of the id, as the status rule is: a claim is drawn under the name
 			// its owner's record holds now, and the captured one is the fallback for a record that is gone.
 			// Every record is the map, not the `liveOnly` rows: a quiet owner still has a current name.
-			const { claimsWithLiveLabels } = await import("../../lib/shared/session/record.ts");
+			const { claimsWithLiveLabels } = await recordTypes();
 			const claims = claimsWithLiveLabels(
 				(await bus.claims()).filter((claim) => !liveOnly || ours.has(claim.owner)),
 				records,
