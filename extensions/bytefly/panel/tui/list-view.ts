@@ -1,5 +1,5 @@
 /**
- * The resource row: the one row grammar Extensions and Skills share.
+ * The resource row: the one row grammar Extensions and Skills share, and the heading above a group.
  *
  * A row is a checkbox, a status glyph, the resource's name, and one verdict word.
  * A clean row carries no glyph and no word, and an off row's box and `off` carry its
@@ -12,10 +12,21 @@
 import type { Theme } from "@earendil-works/pi-coding-agent";
 import { sanitizeLine } from "../../../../lib/kernel/core/text.ts";
 import { visibleWidth } from "@earendil-works/pi-tui";
-import { clip, padTo } from "../../../../lib/surface/tui/fit.ts";
+import { BODY_INDENT, clip, padTo } from "../../../../lib/surface/tui/fit.ts";
 import { checkbox, listRow } from "../../../../lib/surface/tui/rows.ts";
+import { paint } from "../../../../lib/surface/tui/tokens.ts";
 import { rowBadge, verdictText } from "../format.ts";
 import type { PanelRow } from "../types.ts";
+
+/** The indent a heading hangs under: the body indent every row uses. */
+const INDENT = " ".repeat(BODY_INDENT);
+
+/** One group heading: its label, and how many rows sit under it. Written, never focused. */
+export function groupLine(theme: Theme, width: number, entry: { label: string; count: number }): string {
+	const label = paint(theme, "meta", sanitizeLine(entry.label));
+	const count = entry.count > 0 ? paint(theme, "faint", ` (${entry.count})`) : "";
+	return clip(`${INDENT}${label}${count}`, width);
+}
 
 /** Columns the verdict keeps before the name is clipped instead. */
 const MIN_VERDICT_WIDTH = 9;

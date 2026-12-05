@@ -22,16 +22,17 @@ import type { Theme } from "@earendil-works/pi-coding-agent";
 import { Key, matchesKey, type Component, type TuiMouseEvent, type TuiMouseEventResult } from "@earendil-works/pi-tui";
 import { screenHint, type ScreenHint, type ViewportRowsSource } from "./frame.ts";
 import { placeScreen, type Screen } from "./screen.ts";
+import type { TabPlace } from "./strip.ts";
 import { messageOf } from "../../kernel/core/errors.ts";
 import { plainDoor } from "../../kernel/core/text.ts";
-import { ComposeState } from "./compose.ts";
-import { ConfirmState } from "./confirm.ts";
+import { Field } from "./field.ts";
 import {
 	anchorHeld,
 	type CursorScope,
 	focusHeld,
 	formatRange,
 	heldIndices,
+	heldWindow,
 	heldOrdinal,
 	IdCursor,
 	isCloseKey,
@@ -41,10 +42,11 @@ import {
 } from "./cursor.ts";
 import { clip } from "./fit.ts";
 import { type DetailContents, type DetailSource, paneText, paneTextWidth } from "./detail-pane.ts";
+import type { EmptyState } from "./rows.ts";
 import { LinePane } from "./line-pane.ts";
 
 export type { DetailContents, DetailSource } from "./detail-pane.ts";
-import { paint } from "./tokens.ts";
+import { paint, type TuiRole } from "./tokens.ts";
 import { type PressRun, type Verb } from "./verbs.ts";
 
 /** Rows the body shows when the terminal height is unknown. */
@@ -52,31 +54,29 @@ const SCREEN_DEFAULT_ROWS = 14;
 
 export interface DockListScreenOptions {
 	theme: Theme;
-	/** The header rule's label. */
+	/** The header rule's label, and the pane's title when the opened row supplies none. */
 	title: string;
-	/** The detail pane's title when the opened row supplies none. */
 	detailTitle: string;
-	/** Empty-list line. */
+	/** The line a screen shows when it holds no row, and when its pane holds no line. */
 	emptyList: string;
-	/** Empty-detail line. */
 	emptyDetail: string;
-	/** Ask the host to repaint. */
 	requestRender(): void;
-	/** Close the screen. */
 	onClose(): void;
 	/** The terminal height source, for the visible-row count. */
 	viewportRowsSource?: ViewportRowsSource;
+	/**
+	 * Body rows when the terminal height is unknown: the screen own number, because a timeline and a
+	 * plan list disagree about how tall they are by default.
+	 */
+	fallback?: number;
+	/** Rows the body keeps even when the place holds fewer, so `Tab` cannot resize the frame. */
+	minRows?: number | (() => number);
 }
 
 /**
- * One docked list screen. Subclass it and implement the vocabulary hooks; the
- * frame, the keys, the confirm layer, and the pane lifecycle are shared.
- *
- * `/jobs`, `/watchers`, `/sessions`, and `/worktree` are the subclasses. The optional
- * members are for a screen that needs more than the basic shape, and default to
- * the behavior a plain list wants: no pollable pane (`detailById`), a pane whose
- * lines are fixed at open (`liveDetail`), and no verb inside the pane
- * (`handleDetailVerb`).
+ * One docked list screen. Subclass it and implement the vocabulary hooks; the frame, the keys, the
+ * field, the pane, the place memory and the strip are shared, and every optional member defaults to
+ * what a plain list wants: no pollable pane, a pane fixed at open, no verb inside it.
  */
 export abstract class DockListScreen<T> implements Component {
 	/** Focus anchored to a row id; the list is re-sorted from live state each render. */
@@ -84,9 +84,11 @@ export abstract class DockListScreen<T> implements Component {
 	/** The open detail pane. */
 	protected readonly pane = new LinePane();
 	private mode: "list" | "detail" = "list";
-	private readonly confirmState = new ConfirmState();
-	private readonly composeState = new ComposeState();
+	/** The place this screen asks its questions. `protected` so a screen can hand in its own editor. */
+	protected readonly field = new Field(() => this.options.requestRender());
 	private feedback: string | undefined;
+	/** The ink the feedback line wears; `meta` until a screen names a louder one. */
+	private feedbackRole: TuiRole = "meta";
 	private detailFacts: (() => readonly string[]) | undefined;
 	/** Prose body for the open pane, wrapped to the width it is rendered at. */
 	private detailText: string | undefined;
@@ -100,10 +102,17 @@ export abstract class DockListScreen<T> implements Component {
 	protected abstract idOf(row: T): string;
 	/** One list line for `row`, or several when the row declares a fold. */
 	protected abstract rowLine(row: T, width: number, selected: boolean): string | readonly string[];
-	/** The focus block under the list: one entry per line, unpainted. */
-	protected abstract detailBlock(row: T): string[];
-	/** The summary cells, painted by the subclass and joined by the base. */
-	protected abstract summaryCells(rows: readonly T[]): string[];
+	/** The focus block under the list: one footnote per line about the focused row, in its width. */
+	protected abstract detailBlock(row: T, width: number): readonly (string | ScreenHint)[];
+	/** The places this screen offers, and the one on screen — the strip, and the only way to draw one.
+	 * Absent means one scope, and `summaryCells` is then the summary row. */
+	protected strip(): { places: readonly TabPlace<string>[]; active: string } | undefined {
+		return undefined;
+	}
+	/** The summary cells, for a screen with no places: derived from its rows and joined by the base. */
+	protected summaryCells(_rows: readonly T[]): readonly string[] {
+		return [];
+	}
 	/** Footer hints while listing. */
 	/** Footer hints while listing, with the row under the cursor when there is one: a hint that acts
 	 * on the focused row must not be offered without one, nor for a row the verb would refuse. */
@@ -131,6 +140,14 @@ export abstract class DockListScreen<T> implements Component {
 		return false;
 	}
 
+	/**
+	 * The screen's own row-level mode taking every key, before navigation and before the close key: a
+	 * caret inside a row belongs to the row, so nothing else may see the key first.
+	 */
+	protected onKey(_data: string): boolean {
+		return false;
+	}
+
 	/** `Tab`/`Shift+Tab` for a screen whose list is one of several scopes; `true` when it took the key. */
 	protected onTab?(delta: number): boolean;
 
@@ -140,13 +157,9 @@ export abstract class DockListScreen<T> implements Component {
 	}
 
 	/**
-	 * The row under the cursor, if any.
-	 *
-	 * Not named `focused`: Pi's `Focusable` check is `"focused" in component`, and a
-	 * component that answers it is handed the focus flag by assignment
-	 * (`component.focused = true`). A read-only accessor under that name throws a
-	 * `TypeError` on the way back to the editor and takes the process with it. This
-	 * screen paints its own selection marker and needs no hardware cursor.
+	 * The row under the cursor, if any. Not named `focused`: Pi's `Focusable` check is `"focused" in
+	 * component`, so a read-only accessor under that name is assigned the flag and throws on the way
+	 * back. This screen paints its own marker and needs no hardware cursor.
 	 */
 	protected get focusedRow(): T | undefined {
 		const scope = this.scope();
@@ -164,32 +177,21 @@ export abstract class DockListScreen<T> implements Component {
 
 	/** Ask for a y/N confirmation before `accept` runs. */
 	protected confirm(prompt: string, accept: () => void): void {
-		this.confirmState.ask(prompt, accept);
-		this.options.requestRender();
+		this.field.ask(prompt, accept);
 	}
 
-	/**
-	 * Ask for one line of text before `submit` runs, in the footer.
-	 *
-	 * The screen owns what submitting does, so the request carries no type and no payload: a verb
-	 * hands over a closure, exactly as {@link confirm} does. The field is a mode — every key is
-	 * claimed while it is open — so what a person types can never reach the list underneath.
-	 */
+	/** Ask for one line of text before `submit` runs, in the footer; the screen owns what that means. */
 	protected compose(prompt: string, submit: (text: string) => void): void {
-		this.composeState.ask({ prompt, submit });
-		this.options.requestRender();
+		this.field.askLine(prompt, submit);
 	}
 
-	/**
-	 * The header rule's label. A screen whose list is one of several scopes
-	 * overrides it, so the rule names what is on screen.
-	 */
+	/** The header rule's label; a screen with places overrides it so the rule names what is on screen. */
 	protected headerLabel(): string {
 		return this.options.title;
 	}
 
-	/** The empty-list line; a screen whose scopes differ overrides it. */
-	protected emptyLabel(): string {
+	/** The empty-list line, and the door its rows come from when the screen names one. */
+	protected emptyLabel(): string | EmptyState {
 		return this.options.emptyList;
 	}
 
@@ -197,9 +199,10 @@ export abstract class DockListScreen<T> implements Component {
 		return [];
 	}
 
-	/** Show one line of feedback in place of the hints. */
-	protected notify(text: string): void {
+	/** Show one line of feedback in place of the hints, in the ink the screen names. */
+	notify(text: string, role: TuiRole = "meta"): void {
 		this.feedback = text;
+		this.feedbackRole = role;
 		this.options.requestRender();
 	}
 
@@ -207,6 +210,28 @@ export abstract class DockListScreen<T> implements Component {
 	protected resort(): void {
 		anchorHeld(this.scope(), this.cursor);
 		this.options.requestRender();
+	}
+
+	/** The row each place returns to, so a switch is a place kept rather than a list re-entered. */
+	private readonly placeRows = new Map<string, string>();
+
+	/** The place on screen, as the strip names it: the key the cursor's memory files rows under. */
+	protected placeKey(): string {
+		return this.strip()?.active ?? "";
+	}
+
+	/** File the focused row under the place being left, so coming back is coming back to it. */
+	protected filePlace(): void {
+		const row = this.focusedRow;
+		if (row !== undefined) this.placeRows.set(this.placeKey(), this.idOf(row));
+	}
+
+	/**
+	 * Restore the row filed for the place now on screen; a place never visited opens on its first row,
+	 * because the row last left may be one this place holds too.
+	 */
+	protected restorePlace(): void {
+		this.cursor.id = this.placeRows.get(this.placeKey());
 	}
 
 	/**
@@ -260,8 +285,8 @@ export abstract class DockListScreen<T> implements Component {
 
 	/** Replace the open detail pane's contents. */
 	setDetail(contents: DetailContents): void {
-		// Facts stay with the pane unless this update supplies its own, so a poll that
-		// only refreshes the body cannot drop the facts the row opened with.
+		// Facts stay with the pane unless the update supplies its own, so a poll cannot drop them; `text`
+		// belongs to the row that opened the pane, so an update replaces the prose or settles onto lines.
 		if (contents.facts) this.detailFacts = contents.facts;
 		// `text` and `tail` belong to the row that opened the pane; an update either
 		// replaces the prose or settles the pane back onto a line buffer.
@@ -294,15 +319,17 @@ export abstract class DockListScreen<T> implements Component {
 	}
 
 	handleInput(data: string): void {
-		if (this.composeState.pending) {
-			this.composeState.resolve(data);
+		// One question at a time, and it owns the keyboard: the field says whether it took the key.
+		const asked = this.field.handle(data);
+		if (asked === "accepted") {
+			// The answer may have removed the row the cursor was on, so the screen clamps it.
+			anchorHeld(this.scope(), this.cursor);
 			this.options.requestRender();
 			return;
 		}
-		if (this.confirmState.pending) {
-			this.handleConfirmKey(data);
-			return;
-		}
+		if (asked === "consumed") return;
+		// A screen's own row-level mode claims the key before navigation and before `Esc`.
+		if (this.onKey(data)) return;
 		if (this.mode === "list") this.handleListKey(data);
 		else this.handleDetailKey(data);
 	}
@@ -311,7 +338,7 @@ export abstract class DockListScreen<T> implements Component {
 	handleMouse(event: TuiMouseEvent): TuiMouseEventResult | undefined {
 		const delta = wheelDelta(event);
 		if (delta === undefined) return undefined;
-		if (this.confirmState.pending || this.composeState.pending) return { handled: true };
+		if (this.field.pending) return { handled: true };
 		if (this.mode === "list") {
 			this.select(heldOrdinal(this.scope(), this.cursor) + delta);
 		} else {
@@ -372,6 +399,9 @@ export abstract class DockListScreen<T> implements Component {
 			this.feedback = undefined;
 			this.options.requestRender();
 		}
+		// A key can arrive before the first render, when nothing has anchored the cursor yet: navigation
+		// starts at the first row, exactly as it does once the screen has been drawn.
+		if (this.cursor.id === undefined) anchorHeld(this.scope(), this.cursor);
 		const at = heldOrdinal(this.scope(), this.cursor);
 		switch (navIntent(data)) {
 			case "up":
@@ -405,13 +435,6 @@ export abstract class DockListScreen<T> implements Component {
 		this.handleVerb(data, this.focusedRow);
 	}
 
-	private handleConfirmKey(data: string): void {
-		const outcome = this.confirmState.resolve(data);
-		if (!outcome) return;
-		if (outcome === "accept") anchorHeld(this.scope(), this.cursor);
-		this.options.requestRender();
-	}
-
 	private handleDetailKey(data: string): void {
 		if (matchesKey(data, Key.escape) || matchesKey(data, Key.backspace) || data === "q") {
 			this.closeDetail();
@@ -421,18 +444,26 @@ export abstract class DockListScreen<T> implements Component {
 		const row = this.detailRow;
 		// The verb owns its repaint: it may change state the host already watches.
 		if (row !== undefined && this.handleDetailVerb?.(data, row) === true) return;
+		// `Tab` rings the places from the pane as well as from the list: the row being read is filed
+		// against the place being left, and the place that lands has no reason to hold it — so the pane
+		// closes and the reader gets that place's list, which is the only honest thing to show.
+		const lane = matchesKey(data, Key.tab) ? 1 : isShiftTab(data) ? -1 : 0;
+		if (lane !== 0 && this.onTab?.(lane) === true) {
+			this.closeDetail();
+			this.options.requestRender();
+			return;
+		}
 		// The row's own door is the same one the list presses, so an ask can be answered from its pane
 		// as well as from the row it sits on.
 		if (row !== undefined && (matchesKey(data, Key.enter) || data === "l") && this.onEnter(row)) return;
 		if (this.pane.handleKey(data)) this.options.requestRender();
 	}
 
-	/** The footer: an open field, a pending confirmation, one line of feedback, or the hints. */
+	/** The footer: an open question, one line of feedback, or the hints. */
 	private footer(width: number, hints: ScreenHint[]): string {
-		if (this.composeState.pending) return clip(`  ${this.composeState.render(Math.max(1, width - 2))}`, width);
-		const pending = this.confirmState.pending;
-		if (pending) return clip(`  ${paint(this.theme, "warn", pending.prompt)}`, width);
-		if (this.feedback) return clip(`  ${paint(this.theme, "meta", this.feedback)}`, width);
+		const asked = this.field.line(this.theme, width);
+		if (asked !== undefined) return asked;
+		if (this.feedback) return clip(`  ${paint(this.theme, this.feedbackRole, this.feedback)}`, width);
 		return screenHint(this.theme, width, hints);
 	}
 
@@ -443,33 +474,47 @@ export abstract class DockListScreen<T> implements Component {
 
 	private renderList(w: number): string[] {
 		const rows = this.rows();
+		// A window nobody has measured yet holds everything, so the first frame cannot scroll past a
+		// row: a heading above the first selectable row is drawn with it rather than left above the fold.
+		if (this.cursor.id === undefined) this.cursor.visible = Math.max(1, rows.length);
 		anchorHeld(this.scope(), this.cursor);
 		const index = this.cursor.indexOf(rows, (row: T): string => this.idOf(row));
 		this.cursor.ensureVisible(index);
 		const focused = this.focusedRow;
-		const block = focused ? this.detailBlock(focused) : [];
+		const block = focused ? this.detailBlock(focused, w) : [];
+		const strip = this.strip();
 		const screen: Screen<T> = {
 			title: this.headerLabel(),
 			attention: this.attention(),
-			summary: this.summaryCells(rows),
+			// One row, one author: a screen with places hands them, and one without hands its cells.
+			...(strip === undefined ? { summary: this.summaryCells(rows) } : { strip }),
 			body: {
 				rows,
 				line: (row, width, selected) => this.rowLine(row, width, selected),
 				selected: index,
 				from: this.cursor.scroll,
 				empty: this.emptyLabel(),
+				minRows: typeof this.options.minRows === "function" ? this.options.minRows() : this.options.minRows,
 			},
-			detail: block.map((line) => clip(`  ${paint(this.theme, "meta", line)}`, w)),
+			detail: block.map((line) =>
+				typeof line === "string"
+					? clip(`  ${paint(this.theme, "meta", line)}`, w)
+					: clip(`  ${paint(this.theme, line.color ?? "meta", line.text)}`, w),
+			),
 			hint: this.footer(w, this.listHints(rows, focused)),
-			range: (from, shown) =>
-				from > 0 || from + shown < rows.length
-					? formatRange(this.theme, w, { start: from, end: from + shown, total: rows.length })
-					: undefined,
-			fallback: SCREEN_DEFAULT_ROWS,
+			range: (from, shown) => {
+				// The range counts rows a key can land on, so a heading is not one of them.
+				const at = heldWindow(this.scope(), { start: from, end: from + shown });
+				return at.start > 0 || at.end < at.total ? formatRange(this.theme, w, at) : undefined;
+			},
+			fallback: this.options.fallback ?? SCREEN_DEFAULT_ROWS,
 		};
 		const at = { theme: this.theme, width: w, height: this.options.viewportRowsSource };
 		let placed = placeScreen(screen, at);
-		this.cursor.visible = placed.shown;
+		// The cursor's window is the room the body had, not the entries it happened to draw: a place
+		// whose first row is a heading draws two entries for three rows, and a window measured on
+		// those left the heading above the fold on the next frame.
+		this.cursor.visible = placed.room;
 		// The window moved, so the rows the walk priced are not the rows the cursor needs: ask once more
 		// rather than draw a frame with the selection off screen.
 		this.cursor.ensureVisible(index);
@@ -502,7 +547,7 @@ export abstract class DockListScreen<T> implements Component {
 				from > 0 || from + shown < paneLines.length
 					? formatRange(this.theme, w, { start: from, end: from + shown, total: paneLines.length, label: "line" })
 					: undefined,
-			fallback: SCREEN_DEFAULT_ROWS,
+			fallback: this.options.fallback ?? SCREEN_DEFAULT_ROWS,
 		};
 		const at = { theme: this.theme, width: w, height: this.options.viewportRowsSource };
 		let placed = placeScreen(screen, at);
@@ -514,12 +559,7 @@ export abstract class DockListScreen<T> implements Component {
 		return placed.lines;
 	}
 
-	/**
-	 * Re-read a live pane in place. This runs inside a render, so it must not ask
-	 * for another frame; a source that disappeared closes the pane instead of
-	 * showing lines the list no longer has a row for. A prose pane is skipped here:
-	 * `syncText` owns its lines, and this still closes it when the row is gone.
-	 */
+	/** Re-read a live pane inside a render: a source that disappeared closes it. Prose is `syncText`'s. */
 	private syncDetail(): void {
 		if (!this.liveDetail()) return;
 		const id = this.pane.id;
@@ -530,8 +570,8 @@ export abstract class DockListScreen<T> implements Component {
 			this.closeDetail();
 			return;
 		}
-		// Facts and subtitle are derived from the row, so they are re-derived here: a run that
-		// finishes under an open pane must stop saying `running` with a growing duration.
+		// Facts and subtitle are derived from the row and re-derived here: a run that finishes under an
+		// open pane must stop saying `running` with a growing duration.
 		const contents = this.detailFor(row);
 		this.detailFacts = contents.facts;
 		this.pane.update({ subtitle: contents.subtitle });
@@ -539,9 +579,7 @@ export abstract class DockListScreen<T> implements Component {
 	}
 
 	/**
-	 * Wrap a prose body to the width the pane actually renders at, once per width.
-	 * The pane's body lines are built at open, so this is the one source that can
-	 * follow a resize.
+	 * Wrap a prose body to the width the pane renders at, once per width: the one source a resize reaches.
 	 */
 	private syncText(width: number): void {
 		if (this.detailText === undefined) return;

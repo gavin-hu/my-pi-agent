@@ -6,46 +6,38 @@
  * was told about, then what is running, then what settled, then another session's — and the last
  * lane is the one the screen will refuse to end, so it is the last rather than interleaved.
  *
- * The shapes are `/plans`' own (`extensions/plan/plan-index.ts`): one list of lanes, walked by the
- * strip, the title rule, the empty lines and `Tab`, so a fifth lane is one row here rather than
- * four edits and a forgotten one.
+ * The shapes are `/plans`' own (`extensions/plan/plan-index.ts`): one table of lanes, walked by the
+ * strip, the title rule, the empty lines and `Tab`, so a fifth lane is one row here rather than four
+ * edits and a forgotten one. The vocabulary that reads it — the label, the empty line, the ring, the
+ * cells — is `lib/surface/tui/strip.ts`'s.
  */
 
-import { nextTab, type TabPlace } from "../../../lib/surface/tui/frame.ts";
+import { type PlaceTable, tabPlaces, type TabPlace } from "../../../lib/surface/tui/strip.ts";
 import { unreported } from "../format.ts";
 import type { JobRecord } from "../types.ts";
 
+/** One lane of the board: what a row is owed by, what it is doing, and whose it is. */
+export type JobLane = "needs" | "running" | "settled" | "others";
+
 /** The lanes a job can be in, in the order the strip shows them. */
-export const JOB_LANES = ["needs", "running", "settled", "others"] as const;
-
-/** One lane of the board. */
-export type JobLane = (typeof JOB_LANES)[number];
-
-/** The lane's name, in the strip and in the title rule. */
-const LANE_LABEL: Readonly<Record<JobLane, string>> = {
-	needs: "Needs you",
-	running: "Running",
-	settled: "Settled",
-	others: "Others",
+export const JOB_PLACES: PlaceTable<JobLane> = {
+	keys: ["needs", "running", "settled", "others"],
+	label: {
+		needs: "Needs you",
+		running: "Running",
+		settled: "Settled",
+		others: "Others",
+	},
+	empty: {
+		needs: "Nothing is waiting on you: every outcome here has been reported.",
+		running: "Nothing of yours is running.",
+		settled: "Nothing of yours has settled without being reported.",
+		others: "No other session has a job in this store.",
+	},
 };
 
-/** What a lane says when it holds no row: the strip has already counted it as zero. */
-const LANE_EMPTY: Readonly<Record<JobLane, string>> = {
-	needs: "Nothing is waiting on you: every outcome here has been reported.",
-	running: "Nothing of yours is running.",
-	settled: "Nothing of yours has settled without being reported.",
-	others: "No other session has a job in this store.",
-};
-
-/** The lane's name, for the title rule and the strip. */
-export function laneLabel(lane: JobLane): string {
-	return LANE_LABEL[lane];
-}
-
-/** The line a lane shows in place of its body. */
-export function laneEmpty(lane: JobLane): string {
-	return LANE_EMPTY[lane];
-}
+/** The lanes, in the order a person asks in: the table's ring, which `Tab` turns. */
+export const JOB_LANES = JOB_PLACES.keys;
 
 /**
  * The lane one record belongs to.
@@ -71,11 +63,6 @@ export function firstLane(jobs: readonly JobRecord[], me: string): JobLane {
 	return JOB_LANES.find((lane) => laneRows(jobs, lane, me).length > 0) ?? "needs";
 }
 
-/** The lane `delta` tabs away from `lane`, the ring wrapping at both ends. */
-export function nextLane(lane: JobLane, delta: number): JobLane {
-	return nextTab(JOB_LANES, lane, delta);
-}
-
 /**
  * The strip's places: every lane with what it holds, in the order a person asks in.
  *
@@ -84,6 +71,6 @@ export function nextLane(lane: JobLane, delta: number): JobLane {
  * one ink: the lane that owes a reader something says so in its name, which the rule above the
  * strip repeats when it is the lane on screen.
  */
-export function tabPlaces(jobs: readonly JobRecord[], me: string): TabPlace<JobLane>[] {
-	return JOB_LANES.map((lane) => ({ key: lane, label: laneLabel(lane), count: laneRows(jobs, lane, me).length }));
+export function lanePlaces(jobs: readonly JobRecord[], me: string): TabPlace<JobLane>[] {
+	return tabPlaces(JOB_PLACES, (lane) => laneRows(jobs, lane, me).length);
 }

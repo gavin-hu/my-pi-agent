@@ -13,10 +13,9 @@
 
 import type { Theme } from "@earendil-works/pi-coding-agent";
 import { type Component, type TuiMouseEvent, type TuiMouseEventResult } from "@earendil-works/pi-tui";
-import { frameRows, screenFrame, screenHint, type ViewportRowsSource } from "../../../lib/surface/tui/frame.ts";
-import { clip } from "../../../lib/surface/tui/fit.ts";
+import { screenHint, type ViewportRowsSource } from "../../../lib/surface/tui/frame.ts";
+import { placeScreen } from "../../../lib/surface/tui/screen.ts";
 import { clampScroll, formatRange, isCloseKey, navigateScroll, wheelDelta } from "../../../lib/surface/tui/cursor.ts";
-import { emptyState } from "../../../lib/surface/tui/rows.ts";
 import { paint } from "../../../lib/surface/tui/tokens.ts";
 import { progressSummary, todoRow } from "../format.ts";
 import type { Todo } from "../types.ts";
@@ -72,40 +71,35 @@ export class TodoListComponent implements Component {
 
 	render(width: number): string[] {
 		const w = Math.max(1, width);
-
-		if (this.todos.length === 0) {
-			return screenFrame({
-				theme: this.theme,
-				width: w,
+		// One walk prices the body, windows it and draws the chrome, so the scroll arithmetic is the
+		// kit's and this screen keeps only where the reader is.
+		const placed = placeScreen(
+			{
 				title: "Todos",
-				body: emptyState(this.theme, w, { label: "No todos yet. Ask the agent to plan some work." }),
-				hint: screenHint(this.theme, w, ["Esc close"]),
-			}).lines;
-		}
-
-		this.visible = frameRows({ summary: true }, this.viewportRowsSource, this.todos.length, SCREEN_DEFAULT_ITEMS);
+				summary: [paint(this.theme, "meta", progressSummary(this.todos))],
+				body: {
+					rows: this.todos,
+					line: (todo: Todo, lineWidth: number) => todoRow(todo, this.theme, lineWidth),
+					from: this.scrollTop,
+					empty: "No todos yet. Ask the agent to plan some work.",
+				},
+				// The range row is what says the list is longer than the window it got.
+				range: (from: number, shown: number) =>
+					from > 0 || from + shown < this.todos.length
+						? formatRange(this.theme, w, { start: from, end: from + shown, total: this.todos.length })
+						: undefined,
+				hint: screenHint(this.theme, w, [
+					"Esc close",
+					`${GLYPHS.update}/${GLYPHS.hintDown} or k/j scroll`,
+					"PgUp/PgDn",
+					"g/G or Home/End",
+				]),
+				fallback: SCREEN_DEFAULT_ITEMS,
+			},
+			{ theme: this.theme, width: w, height: this.viewportRowsSource },
+		);
+		this.visible = placed.room;
 		this.scrollTop = clampScroll(this.scrollTop, this.todos.length, this.visible);
-
-		const end = Math.min(this.todos.length, this.scrollTop + this.visible);
-		const body: string[] = [];
-		for (let i = this.scrollTop; i < end; i++) body.push(todoRow(this.todos[i], this.theme, w));
-
-		return screenFrame({
-			theme: this.theme,
-			width: w,
-			title: "Todos",
-			summary: clip(`  ${paint(this.theme, "meta", progressSummary(this.todos))}`, w),
-			body,
-			range:
-				this.scrollTop > 0 || end < this.todos.length
-					? formatRange(this.theme, w, { start: this.scrollTop, end, total: this.todos.length })
-					: undefined,
-			hint: screenHint(this.theme, w, [
-				"Esc close",
-				`${GLYPHS.update}/${GLYPHS.hintDown} or k/j scroll`,
-				"PgUp/PgDn",
-				"g/G or Home/End",
-			]),
-		}).lines;
+		return placed.lines;
 	}
 }

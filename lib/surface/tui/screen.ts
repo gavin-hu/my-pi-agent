@@ -22,13 +22,12 @@ import {
 	type ScreenHint,
 	screenHint,
 	summaryRow,
-	type TabPlace,
-	tabRow,
 	type ViewportRowsSource,
 	viewportRows,
 } from "./frame.ts";
 import { asLines } from "./fit.ts";
-import { emptyState } from "./rows.ts";
+import { emptyState, type EmptyState } from "./rows.ts";
+import { type TabPlace, tabRow } from "./strip.ts";
 
 /** The body rows a screen shows when the terminal height is unknown, unless it says otherwise. */
 export const DEFAULT_BODY_ROWS = 14;
@@ -52,8 +51,17 @@ export interface DrawnBody<Row> extends DrawnRows<Row> {
 	selected?: number;
 	/** The first entry the screen wants shown; the walk clamps it into the window. */
 	from?: number;
-	/** What the body says when it holds nothing. */
-	empty: string;
+	/** What the body says when it holds nothing: a label, and the door its rows come from. */
+	empty: string | EmptyState;
+	/**
+	 * Rows the body keeps even when it holds fewer, so a place's frame does not resize on `Tab`.
+	 *
+	 * The panel is the screen that needs this: its three places are one list at three heights, and a
+	 * dock that shrinks under the reader when they switch is a screen that looks like it is moving.
+	 * The walk pads to the number it can afford — a terminal too short for it wins, and the frame sheds
+	 * its detail block first.
+	 */
+	minRows?: number;
 }
 
 /** The key-hint row: the hints to fit, or a line the screen already built (a field, a prompt). */
@@ -165,8 +173,8 @@ export function placeScreen<Row>(
 	});
 
 	// Two passes: the first asks what the body gets with no range row, and the second pays for one once
-	// the screen says it has something to say about the window it got. `frameRows` cannot do this,
-	// because it would be asked to price a count it cannot check — the defect this walk replaces.
+	// the screen says it has something to say about the window it got. A one-pass price would be asked
+	// to count a row it cannot check — the defect this walk replaces.
 	let body = placeBody(screen.body, w, viewportRows(at.height, { chrome: cost, fallback }));
 	let range = typeof screen.range === "function" ? screen.range(body.from, body.shown) : screen.range;
 	if (range !== undefined && screen.body.rows.length > 0) {
@@ -174,14 +182,27 @@ export function placeScreen<Row>(
 		range = typeof screen.range === "function" ? screen.range(body.from, body.shown) : screen.range;
 	}
 
-	const bodyLines = screen.body.rows.length === 0 ? emptyState(at.theme, w, { label: screen.body.empty }) : body.lines;
+	const bodyLines =
+		screen.body.rows.length === 0
+			? emptyState(
+					at.theme,
+					w,
+					typeof screen.body.empty === "string" ? { label: screen.body.empty } : screen.body.empty,
+				)
+			: body.lines;
+	// A body that keeps a height of its own is padded, never shrunk: the budget has already won.
+	const floor = Math.min(screen.body.minRows ?? 0, body.room);
+	const padded =
+		bodyLines.length < floor
+			? [...bodyLines, ...Array.from({ length: floor - bodyLines.length }, () => "")]
+			: bodyLines;
 	const lines = placeSections({
 		theme: at.theme,
 		width: w,
 		header: headerLine(at.theme, w, screen.title, screen.attention ?? []),
 		summary,
 		lead,
-		body: bodyLines,
+		body: padded,
 		range,
 		detail: detail.length > 0 ? detail : undefined,
 		detailBlank: screen.detailBlank,

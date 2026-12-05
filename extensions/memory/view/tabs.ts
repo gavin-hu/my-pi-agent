@@ -16,47 +16,44 @@
  *
  * The words are the tab's (`Project`), not the sentence's: a notice still reads `Updated project
  * note.`, so `format.ts`'s `scopeLabel` stays the lowercase spelling and this file owns the tab's.
- *
- * Value-only: each function takes the entries it reads, so the screen owns the tab and nothing
- * here remembers one.
+ * The vocabulary that reads the table is `lib/surface/tui/strip.ts`'s.
  */
 
 import type { EmptyState } from "../../../lib/surface/tui/rows.ts";
-import type { ScreenHint, TabPlace } from "../../../lib/surface/tui/frame.ts";
+import type { ScreenHint } from "../../../lib/surface/tui/frame.ts";
+import { type PlaceTable, placeEmpty, type TabPlace, tabPlaces } from "../../../lib/surface/tui/strip.ts";
 import type { MemoryEntries } from "../format.ts";
 import type { MemoryScope } from "../types.ts";
 
 /** The scopes, in the order a reader asks for them: everything, then one store at a time. */
-export const MEMORY_TABS = ["all", "project", "global"] as const;
+export type MemoryTab = "all" | "project" | "global";
 
-export type MemoryTab = (typeof MEMORY_TABS)[number];
-
-/** What a project this session may not read leaves of the strip. */
-const UNTRUSTED_TABS = ["all", "global"] as const satisfies readonly MemoryTab[];
-
-/** The word the tab, the title rule, and the empty line share. */
-const TAB_LABEL: Readonly<Record<MemoryTab, string>> = {
-	all: "All",
-	project: "Project",
-	global: "Global",
+/** The three scopes a trusted session may offer, with the words the tab, the rule and the empty line share. */
+const ALL_PLACES: PlaceTable<MemoryTab> = {
+	keys: ["all", "project", "global"],
+	label: {
+		all: "All",
+		project: "Project",
+		global: "Global",
+	},
+	empty: {
+		all: "No notes stored yet.",
+		project: "No project notes yet.",
+		global: "No global notes yet.",
+	},
 };
 
-/** What a scope says when it holds no note. The strip already counted it as zero. */
-const TAB_EMPTY: Readonly<Record<MemoryTab, string>> = {
-	all: "No notes stored yet.",
-	project: "No project notes yet.",
-	global: "No global notes yet.",
-};
+/** What a project this session may not read leaves of the strip: `All` and `Global`, and no `Project`. */
+const UNTRUSTED_PLACES: PlaceTable<MemoryTab> = { ...ALL_PLACES, keys: ["all", "global"] };
+
+/** The full ring, for the one place that counts across every store. */
+export const MEMORY_TABS = ALL_PLACES.keys;
 
 /** The one act that works with nothing on screen, said once for all three tabs. */
 const EMPTY_HINT = "Press a to add one.";
 
 /** The one cell the strip used to carry instead of a tab it may not offer. */
 const UNTRUSTED = "project untrusted";
-/** The tab's own word, for the strip and the title rule. */
-export function tabLabel(tab: MemoryTab): string {
-	return TAB_LABEL[tab];
-}
 
 /**
  * The scopes a screen may offer.
@@ -64,8 +61,8 @@ export function tabLabel(tab: MemoryTab): string {
  * An untrusted project has no store to read, so `Project` is absent rather than disabled: a tab
  * that lands on an empty list would be one more way to say nothing.
  */
-export function tabsFor(trusted: boolean): readonly [MemoryTab, ...MemoryTab[]] {
-	return trusted ? MEMORY_TABS : UNTRUSTED_TABS;
+export function tabsFor(trusted: boolean): PlaceTable<MemoryTab> {
+	return trusted ? ALL_PLACES : UNTRUSTED_PLACES;
 }
 
 /**
@@ -85,7 +82,7 @@ export function tabCount(entries: MemoryEntries, tab: MemoryTab, trusted: boolea
 
 /** What an empty tab shows: what is missing, and the one key that fills it. */
 export function tabEmpty(tab: MemoryTab): EmptyState {
-	return { label: TAB_EMPTY[tab], hint: EMPTY_HINT };
+	return { label: placeEmpty(ALL_PLACES, tab), hint: EMPTY_HINT };
 }
 
 /**
@@ -106,8 +103,8 @@ export function writeScope(tab: MemoryTab, focused: MemoryScope | undefined, tru
  * A store this session may not read is not a place and does not become one: the reason it is missing
  * is a judgement about the whole screen, so it rides the rule ({@link untrustedAttention}) instead.
  */
-export function tabPlaces(entries: MemoryEntries, trusted: boolean): TabPlace<MemoryTab>[] {
-	return tabsFor(trusted).map((tab) => ({ key: tab, label: tabLabel(tab), count: tabCount(entries, tab, trusted) }));
+export function memoryPlaces(entries: MemoryEntries, trusted: boolean): TabPlace<MemoryTab>[] {
+	return tabPlaces(tabsFor(trusted), (tab) => tabCount(entries, tab, trusted));
 }
 
 /**

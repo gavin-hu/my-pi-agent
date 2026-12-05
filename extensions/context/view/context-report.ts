@@ -16,7 +16,8 @@ import type { CompactionResult, Theme } from "@earendil-works/pi-coding-agent";
 import { truncateToWidth, visibleWidth, type Component } from "@earendil-works/pi-tui";
 import { messageOf } from "../../../lib/kernel/core/errors.ts";
 import { formatTokens } from "../../../lib/kernel/core/text.ts";
-import { frameRows, screenFrame, screenHint, type ViewportRowsSource } from "../../../lib/surface/tui/frame.ts";
+import { screenHint, type ViewportRowsSource } from "../../../lib/surface/tui/frame.ts";
+import { placeScreen } from "../../../lib/surface/tui/screen.ts";
 import { ConfirmState } from "../../../lib/surface/tui/confirm.ts";
 import { clampScroll, formatRange, isCloseKey, navigateScroll } from "../../../lib/surface/tui/cursor.ts";
 import { gaugeBar, gaugeRole } from "../../../lib/surface/tui/gauge.ts";
@@ -25,9 +26,6 @@ import { paint, type TuiRole } from "../../../lib/surface/tui/tokens.ts";
 import { formatBudget, formatCompaction, formatDrift } from "../format.ts";
 import type { ContextBucket, ContextReport } from "../types.ts";
 import { GLYPHS } from "../../../lib/surface/tui/glyphs.ts";
-
-/** Rows this screen places itself, above the body: its gauge, its budget line, and the blank under them. */
-const LEAD_ROWS = 3;
 
 /** Cells in the composition bar. */
 const BUCKET_BLOCKS = 8;
@@ -264,22 +262,36 @@ export class ContextComponent implements Component {
 	render(width: number): string[] {
 		const w = Math.max(1, width);
 		this.body = this.buildBody(w);
-		this.visible = frameRows({ lead: LEAD_ROWS }, this.options.viewportRowsSource, this.body.length, DEFAULT_BODY_ROWS);
+		// One walk prices the lead rows, the body and the range row, and windows the body itself.
+		const placed = placeScreen(
+			{
+				title: "Context",
+				lead: {
+					rows: [
+						this.gaugeLine(w),
+						truncateToWidth(`  ${paint(this.theme, "meta", formatBudget(this.report))}`, w),
+						"",
+					],
+					line: (line: string) => line,
+				},
+				body: {
+					rows: this.body,
+					line: (line: string) => line,
+					from: this.scroll,
+					empty: "Nothing measured yet.",
+				},
+				range: (from: number, shown: number) =>
+					from > 0 || from + shown < this.body.length
+						? formatRange(this.theme, w, { start: from, end: from + shown, total: this.body.length })
+						: undefined,
+				hint: this.footerLine(w),
+				fallback: DEFAULT_BODY_ROWS,
+			},
+			{ theme: this.theme, width: w, height: this.options.viewportRowsSource },
+		);
+		this.visible = placed.room;
 		this.scroll = clampScroll(this.scroll, this.body.length, this.visible);
-
-		const end = Math.min(this.body.length, this.scroll + this.visible);
-		return screenFrame({
-			theme: this.theme,
-			width: w,
-			title: "Context",
-			lead: [this.gaugeLine(w), truncateToWidth(`  ${paint(this.theme, "meta", formatBudget(this.report))}`, w), ""],
-			body: this.body.slice(this.scroll, end),
-			range:
-				this.body.length > this.visible
-					? formatRange(this.theme, w, { start: this.scroll, end, total: this.body.length })
-					: undefined,
-			hint: this.footerLine(w),
-		}).lines.map((line) => truncateToWidth(line, w));
+		return placed.lines.map((line) => truncateToWidth(line, w));
 	}
 
 	handleInput(data: string): void {

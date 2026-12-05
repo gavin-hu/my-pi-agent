@@ -12,9 +12,10 @@
 import { afterAll, afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { visibleWidth } from "@earendil-works/pi-tui";
+import { stripTerminalSequences, visibleWidth } from "@earendil-works/pi-tui";
 import { PlanIndexComponent, type PlanIndexOptions } from "./plan-index.ts";
 import { formatSize } from "../../lib/kernel/core/text.ts";
+import { plainRule } from "../../lib/surface/tui/rules.ts";
 import { createPlanStore, type PlanSummary } from "./plans.ts";
 import { tempDir, useEnv } from "../../test/helpers/env.ts";
 import { coloringTheme, fakeTheme } from "../../test/helpers/fakes.ts";
@@ -391,5 +392,34 @@ describe("the board of lanes", () => {
 		component.handleInput("\r");
 
 		expect(picked).toEqual([inFlight.relativePath]);
+	});
+});
+
+/**
+ * The whole frame, as one value.
+ *
+ * Every case above drives the component's parts; this one holds the frame a reader actually gets, so
+ * a change that prices the body, moves a row or spends the strip fails here rather than in a capture
+ * nobody diffs. Two widths, because 40 columns is where the strip loses cells and the title keeps the
+ * lane's word.
+ */
+describe("the assembled frame", () => {
+	test("names the lane on the rule, keeps the strip, and closes on the rule at 80 and at 40", () => {
+		const rows = [summary("alpha"), { ...summary("beta"), state: "approved" as const }];
+		for (const width of [80, 40]) {
+			const lines = screen(rows).component.render(width);
+			expect(lines[0]).toContain("Plans");
+			expect(lines[0]).toContain("Unsigned");
+			// The strip is the summary row: every place answers at 80, and 40 keeps the leading run and
+			// marks the loss, which is the drop the design system promises rather than a clipped cell.
+			const strip = lines.find((line) => line.includes("Unsigned") && line.includes("Approved")) ?? "";
+			expect(strip).not.toBe("");
+			if (width === 80) expect(strip).toContain("Unrecorded");
+			else expect(strip).toContain("…");
+			expect(stripTerminalSequences(lines.join("\n"))).toContain("alpha");
+			expect(stripTerminalSequences(lines.at(-2) ?? "")).toContain("Esc close");
+			expect(lines.at(-1)).toBe(plainRule(fakeTheme, width));
+			for (const line of lines) expect(visibleWidth(line)).toBeLessThanOrEqual(width);
+		}
 	});
 });
