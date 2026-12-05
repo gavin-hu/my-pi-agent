@@ -14,6 +14,7 @@ import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { visibleWidth } from "@earendil-works/pi-tui";
 import { PlanIndexComponent, type PlanIndexOptions } from "./plan-index.ts";
+import { formatSize } from "../../lib/kernel/core/text.ts";
 import { createPlanStore, type PlanSummary } from "./plans.ts";
 import { tempDir, useEnv } from "../../test/helpers/env.ts";
 import { coloringTheme, fakeTheme } from "../../test/helpers/fakes.ts";
@@ -295,6 +296,35 @@ describe("the board of lanes", () => {
 		expect(frame).toContain("Plans · Approved");
 		expect(frame).toContain("Unsigned 0 · Approved 1");
 		expect(frame).toContain("approved1");
+	});
+
+	test("reports the lane's own footprint, so the figure moves with Tab", () => {
+		// The defect this replaces (#1381): the rule named a lane and printed the store's total, so every
+		// tab — an empty one included — read `1.1 MB`. The rule is the first line of the frame.
+		const { component } = screen([
+			{ ...summary("unsigned1"), bytes: 200 },
+			{ ...approved("approved1"), bytes: 1000 },
+		]);
+		const rule = (): string => component.render(80)[0] ?? "";
+
+		expect(rule()).toContain("Plans · Unsigned");
+		expect(rule()).toContain(formatSize(200));
+
+		component.handleInput("\t");
+		expect(rule()).toContain("Plans · Approved");
+		expect(rule()).toContain(formatSize(1000));
+		// The lane it is not on contributes nothing: the store's 1200 bytes is neither figure.
+		expect(rule()).not.toContain(formatSize(200));
+		expect(formatSize(200 + 1000)).toBe("1.2 kB");
+	});
+
+	test("an empty lane reports nothing held rather than the store's size", () => {
+		// `Closed` holds nothing here, and used to report the whole store beside its own name.
+		const { component } = screen([approved("approved1")]);
+		component.handleInput("\t");
+		const rule = component.render(80)[0] ?? "";
+		expect(rule).toContain("Plans · Closed");
+		expect(rule).toContain("0 B");
 	});
 
 	test("Tab rings the lanes and draws only the one on screen", () => {

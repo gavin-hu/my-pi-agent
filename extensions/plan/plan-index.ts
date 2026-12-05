@@ -437,9 +437,19 @@ export class PlanIndexComponent implements Component {
 		return tabRow(this.options.theme, width, tabPlaces(this.summaries), this.activeLane);
 	}
 
-	/** The store's footprint, the one fact about the whole store this screen says. */
-	private attention(): ScreenHint[] {
-		const bytes = this.summaries.reduce((total, summary) => total + summary.bytes, 0);
+	/**
+	 * The lane's footprint, at the rule's right edge.
+	 *
+	 * The rows are the lane's and not the store's because the rule names the lane: a figure here is
+	 * read as the size of what sits under it, so it has to move when `Tab` does. An empty lane sums
+	 * to zero and prints `0 B` rather than vanishing — a run that comes and goes by tab is the
+	 * inconsistency this replaced.
+	 *
+	 * The store's own total is the notice's fact, on the one line that names the store and its
+	 * directory ({@link footprintText}), so no line carries two scopes.
+	 */
+	private attention(rows: readonly PlanSummary[]): ScreenHint[] {
+		const bytes = rows.reduce((total, summary) => total + summary.bytes, 0);
 		return [{ text: formatSize(bytes), color: "meta" }];
 	}
 
@@ -512,9 +522,9 @@ export class PlanIndexComponent implements Component {
 			theme,
 			width: w,
 			// The rule names the screen and the lane, so where you are is never carried by the accent
-			// alone, and the store's footprint sits at its right edge where a narrow row loses it whole.
+			// alone, and the lane's own footprint sits at its right edge where a narrow row loses it whole.
 			title: `Plans${SEPARATORS.item}${laneLabel(this.activeLane)}`,
-			attention: this.attention(),
+			attention: this.attention(rows),
 			summary: this.summaryLine(w),
 			body,
 			range: this.cursor.clipped(rows.length)
