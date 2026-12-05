@@ -212,66 +212,20 @@ gate is stated in the test.
 2. **Library suites** (`lib/<area>.test.ts`, `lib/surface/tui/<area>.test.ts`) — the
    same grouping over a `lib/` subsystem, keeping pure-unit and platform-seam
    contracts.
-3. **Package-level tests** (`test/naming.test.ts`, `test/release.test.ts`,
-   `test/layout.test.ts`, `test/conventions.test.ts`, `test/theme.test.ts`,
-   `test/prompt-budget.test.ts`,
-   `test/tool-render.test.ts`, `test/tool-rows.test.ts`,
-   `test/docs-parity.test.ts`, `test/extension-load.test.ts`,
-   `test/drift.test.ts`, `test/shared-helpers.test.ts`,
-   `test/doc-counts.test.ts`,
-   `test/config-docs.test.ts`, `test/settings-coverage.test.ts`,
-   `test/dependencies.test.ts`, `test/deferrals.test.ts`, `test/skill-bank.test.ts`,
-   `test/scripts-surface.test.ts`, `test/site-docs.test.ts`,
-   `test/web-classes.test.ts`) — cross-cutting
-   contracts. No capability suite may duplicate these. `shared-helpers.test.ts`
-   fails an extension that reimplements what `lib/` owns, by name or by body, a
-   test that re-declares or copies a `test/helpers` export, and one test file
-   that carries a body another test file already carries, and pins its exception
-   maps; `lib-index.test.ts` keeps every `lib/` module in the `lib/README.md`
-   index and holds each row's prose to 40 words; `drift.test.ts` keeps
-   `CONTRIBUTING.md` inside its word budget; the module line bar and its
-   `LONG_MODULES` heights live in `module-sizes.test.ts`, the fan-out bar and its `FAN_OUT`
-   counts beside them, and the suite bar in `suite-sizes.test.ts`.
-   `tool-render.test.ts` renders every registered tool's call
-   and result through bytefly's frame at 80/48/40 and asserts the shared shape,
-   and that a second render of the same component at the same width returns the
-   same line array — the deterministic half of the render-cache contract, since
-   a renderer that rebuilds its lines every frame is correct but slow. The
-   states it covers are the ones a row really renders: streaming arguments, a
-   settled call, and a collapsed, expanded, or partial result. Its result
-   payloads are the gallery's fixtures, drawn collapsed and expanded, so a
-   result a tool really produces is bounded rather than a stand-in built in the
-   test. `tool-rows.test.ts` is the other half of a block's shape: the rows a
-   collapsed block may draw, the token each trimmed block must still say at
-   every width, and the ledger that fails a block with no ceiling, a stale one,
-   or one that grew. The `COLLAPSED_ROWS` table itself lives in
-   `test/helpers/tool-block.ts`, because the render contract reads a single entry
-   to justify a collapsed draw that is its call line alone.
-   `dependencies.test.ts` walks each extension entrypoint's static import graph
-   through the TypeScript AST and fails when one of `package.json`'s
-   `dependencies` loads at registration; a dynamic `import()` ends the walk,
-   because deferring the load is the fix, and an exception names its reason in
-   the file. The same walker holds the local-module budget: five handler-only
-   surfaces are named in `DEFERRED_FROM_REGISTRATION`, and the total static
-   evaluations across every entry may not exceed `MODULE_BUDGET`. Deferring has a
-   second half, checked the same way: a module that reaches another through
-   `import()` may not re-declare a type that module exports. A facade names its
-   implementation's contract with an `import type`, which is erased, instead of
-   restating it — the review gate's decision types were declared twice until they
-   drifted.
-   `release.test.ts` ties `package.json`, the newest dated changelog heading,
-   and the newest `vX.Y.Z` tag together. CI checks out with `fetch-depth: 0` so
-   the tag is present; the tag assertion is skipped in a clone that has none. It
-   holds the changelog's shape too — one `Added`/`Changed`/`Fixed` set per
-   window, and in `[Unreleased]` one bullet per mechanism: two bullets of one
-   scope that share eight consecutive words are one change landed twice, and a
-   bullet that names no scope is not compared. `changelog-notes.test.ts` owns the
-   other half: the window is derived from the cards a range landed, so its join,
-   its refusal to drop a line, and its id-free bullets are contracts of their own.
-   The tool names in both entry READMEs are pinned by
-   `naming.test.ts`, and the configuration reference is pinned by
-   `config-docs.test.ts`.
+3. **Package-level laws** (`test/gates/rules/<id>.ts`) — cross-cutting
+   rules, one law per export: `{ id, why, check(tree), broken(tree) }`,
+   listed in `test/gates/registry.ts`. `test/gates/laws.test.ts` runs
+   every law twice — the repository must answer nothing, and the law's
+   own broken fixture must answer something — so a law cannot be written
+   without the case that proves it bites. `Tree` (`test/gates/tree.ts`)
+   is the seam: a law reads text, never the disk, and a fixture is
+   `treeOf({…})` or `withFiles(realTree(), {…})`.
 
+   A contract that cannot be a law — it needs the runtime, git, the
+   TypeScript AST, a spawned browser or a process — stays declared in
+   `test/suite-manifest.ts` and is named in `test/gates/migration.ts`
+   with its reason. That list is the ceiling on what is not yet a law,
+   and it may only fall.
 Rule of thumb: if a test needs `mock.module`, a global stub, or a real timer,
 the code under test is missing a seam. Add the seam instead of the mock.
 
