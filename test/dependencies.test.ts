@@ -420,11 +420,7 @@ const ENTRY_BUDGET: Readonly<Record<string, number>> = {
 	// (`test/helpers/graph.ts`) over a reader that drops one specifier.
 	// 54 stays 54: `derive.ts` left and `sections.ts` became `headings.ts`, `record.ts` and `close.ts`
 	// joined, the mount moved into the closure that starts a review, and `field-note` loads in the save.
-	// 54 stays 54 at #1303, which split `exit` into two verbs and bought nothing with it: the sign's
-	// call line joined the ask's render hooks (Pi reads those at registration, so one module draws
-	// both) and `executeApprove` loads in the switch that runs it. The landing's channel literal is
-	// read on the session start that subscribes it, not by the entry, so `host/events.ts` left too.
-	plan: 54, // 54 <= 54
+	plan: 54, // 54 <= 54; #1303's second verb is paid by the sign's shared render hooks, its deferred execute, and the channel literal the session loads.
 	job: 49, // 35 -> 49 (#1181): `watch` moved in beside the daemon, so one entry pays the union of two graphs — 49, against the 35 + 36 = 71 the two entries paid apart; the row rises because an entry now carries two verbs, and the measured total falls by 17. #1150's own 46 -> 35 history stands: the daemon owns the table, so `store.ts`, `registry.ts`, `reservations.ts` and their `lib/kernel/core/files.ts` write left, and the synchronous guard stays (#896).
 	// 44 -> 42 (#1097): the three request modules are one, and the roster's answer costs no module.
 	"session-bus": 42,
