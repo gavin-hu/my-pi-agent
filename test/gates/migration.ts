@@ -35,7 +35,6 @@ export const NOT_YET_LAWS: readonly Pending[] = [
 	{ id: "design-skill", why: "reads the skill's page and its rules" },
 	{ id: "docs-parity", why: "compares the two entry READMEs row by row" },
 	{ id: "doctor-skill", why: "reads the skill's page and its tables" },
-	{ id: "drift", why: "holds the reserved-path tables to their page" },
 	{ id: "effects", why: "loads every tool through the fake runtime to read its annotations" },
 	{ id: "extension-docs", why: "reads each extension's page against its source" },
 	{ id: "extension-load", why: "loads every entry through the fake runtime" },
