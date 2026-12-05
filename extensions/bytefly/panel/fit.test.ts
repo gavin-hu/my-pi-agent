@@ -17,8 +17,13 @@ import { buildPanel } from "../../../test/helpers/fixtures/panel.ts";
 import { settingsSnapshot } from "../../../test/helpers/fixtures/settings.ts";
 import { settingViews } from "./settings.ts";
 import { SCOPE_ENTRY, settingEntries } from "./tui/entries.ts";
-import { slotRows } from "../footer/render/lines.ts";
+import { FOOTER_ROWS } from "../footer/render/lines.ts";
 
+/**
+ * The page's arithmetic, not the mount's: `docs/extensions/bytefly.md` quotes a *terminal* height, so
+ * the two rows bytefly's bar takes come off here. What the mount does with the registry is
+ * `dock.test.ts`'s and the live sweep's subject, not this file's.
+ */
 /** The Settings list as the screen draws it — the scope row, then the real catalogue. */
 function entries() {
 	return [SCOPE_ENTRY, ...settingEntries(settingViews(settingsSnapshot(), "project"))];
@@ -26,7 +31,7 @@ function entries() {
 
 /** One real Settings frame at the width and terminal height it is asked for. */
 function drawSettings(width: number, terminalRows: number): string[] {
-	const { component } = buildPanel({ items: [], section: "settings", rows: slotRows(terminalRows) });
+	const { component } = buildPanel({ items: [], section: "settings", rows: Math.max(1, terminalRows - FOOTER_ROWS) });
 	return component.render(width);
 }
 
@@ -37,17 +42,20 @@ function drawSettings(width: number, terminalRows: number): string[] {
  * the body height is the honest test and the row's words are not.
  */
 function fitHeight(width: number): number {
-	const needed = entries().length;
+	const catalogue = settingViews(settingsSnapshot(), "project");
+	const last = catalogue[catalogue.length - 1]?.label ?? "";
 	for (let rows = 1; rows <= 60; rows += 1) {
-		// A range row is how the frame says the list is longer than the window it got.
-		if (!/\d+–\d+ of \d+/.test(stripTerminalSequences(drawSettings(width, rows).join("\n")))) return rows;
+		// The list fits when its last row is drawn: the range row is not the test, because the ladder
+		// sheds it on a terminal too short to hold both it and three body rows.
+		if (stripTerminalSequences(drawSettings(width, rows).join("\n")).includes(last)) return rows;
 	}
-	throw new Error(`the settings list never stops scrolling at ${width} columns, over ${needed} rows`);
+	throw new Error(`the settings list never stops scrolling at ${width} columns, over ${catalogue.length} rows`);
 }
 
 describe("the terminal the settings page fits", () => {
 	test("keeps the frame inside the rows a 30-row terminal leaves it", () => {
-		for (const width of [120, 80, 60]) expect(drawSettings(width, 30).length).toBeLessThanOrEqual(slotRows(30)!);
+		for (const width of [120, 80, 60])
+			expect(drawSettings(width, 30).length).toBeLessThanOrEqual(Math.max(1, 30 - FOOTER_ROWS));
 	});
 
 	test("stops scrolling at the height the page quotes", () => {
