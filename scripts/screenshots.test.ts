@@ -398,7 +398,7 @@ describe("tool fixtures", () => {
 	});
 
 	test("every tool the package registers has a fixture", () => {
-		const covered = new Set(FIXTURES.filter((fixture) => fixture.group === "package").map((fixture) => fixture.name));
+		const covered = new Set(FIXTURES.filter((f) => f.group === "package").map((f) => f.tool ?? f.name));
 		const missing = registeredToolNames().filter((name) => !covered.has(name));
 		expect(missing).toEqual([]);
 	});
