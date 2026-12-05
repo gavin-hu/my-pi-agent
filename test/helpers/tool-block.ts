@@ -160,6 +160,9 @@ export const COLLAPSED_ROWS: Record<string, number> = {
 	// The reveal variant's row is its mode word and no path: the argument was already absolute, so
 	// the call line carried it and the body owes only what the label `Open` cannot say.
 	"open_path-revealed": 2,
+	// One row for the whole block: an absolute argument under `open` is answered by its own call
+	// line, so the body draws nothing at all.
+	"open_path-absolute": 1,
 	// 2 -> 1: entering plan mode is the session status line's fact, and the call line already
 	// names the verb. The refusals that state something new ("No UI to confirm") still draw.
 	plan: 1,
