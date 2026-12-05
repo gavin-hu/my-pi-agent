@@ -1,14 +1,16 @@
 /**
  * The slot: what draws below the editor slot, and the rows a docked screen may fill.
  *
- * Pi mounts a `ctx.ui.custom` screen in the dock's editor slot and draws whatever the pack put under
- * it — bytefly's two-line bar — so a screen's share is `terminal − that chrome`, not the terminal. A
- * screen priced from the terminal claims the bar's rows, and the rows it loses are its own bottom: the
- * hint row and the closing rule.
+ * Pi mounts a `ctx.ui.custom` screen in the dock's editor slot and draws a footer under it — two rows,
+ * the path and the status — so a screen's share is `terminal − those rows`, not the terminal. A screen
+ * priced from the terminal claims the footer's rows, and the rows it loses are its own bottom: the hint
+ * row and the closing rule.
  *
- * The height is published, never assumed: the surface that draws below the slot registers it, so `pi
- * config` turning that chrome off means nothing is registered and the slot is the whole terminal — a
- * constant cannot say that, and the kit may not import one from an extension.
+ * The pack's chrome is published, never assumed: the surface that draws under the slot registers its
+ * height (bytefly's two-line bar). **A pack without that surface still owes the host's footer**, so a
+ * registered height is the pack's claim on rows Pi would otherwise draw, never a subtraction from the
+ * terminal that leaves it whole: nothing registered means Pi's own two rows, which no extension can
+ * publish because no extension draws them — `HOST_FOOTER_ROWS` is the floor.
  *
  * **The entries live on the process, not in this module.** Pi loads each extension with its own module
  * cache, so a module variable would be one copy per entry: bytefly would register into its own copy
@@ -18,25 +20,6 @@
  *
  * This module imports nothing, so an entry can reach it without paying for a closure: every mount
  * defers it (`ENTRY_BUDGET` may only fall), once per entry, from the entry's own loader.
- */
-
-/**
- * The slot: what draws **below** the editor slot, and the rows a docked screen may fill.
- *
- * Pi mounts a `ctx.ui.custom` screen in the dock's editor slot and draws whatever the pack put under
- * it — bytefly's two-line bar — so a screen's share is `terminal − that chrome`, not the terminal. A
- * screen priced from the terminal claims the bar's rows, and the rows it loses are its own bottom: the
- * hint row and the closing rule.
- *
- * The height is published, never assumed: the surface that draws below the slot registers it, so `pi
- * config` turning that chrome off means nothing is registered and the slot is the whole terminal — a
- * constant cannot say that, and the kit may not import one from an extension.
- *
- * **The entries live on the process, not in this module.** Pi loads each extension with its own module
- * cache, so a module variable would be one copy per entry: bytefly would register into its own copy
- * and `/jobs`' mount would read an empty one. One keyed slot on `globalThis` is the only place a value
- * shared across those caches can live, and it is why nothing here holds module-level state
- * (`test/boundaries.test.ts` states the rule).
  */
 
 const REGISTRY = Symbol.for("pi.pack.dock.chromeBelow");
@@ -91,12 +74,26 @@ export function chromeBelow(): number {
 const DOCK_EDGE = 1;
 
 /**
+ * The rows Pi's own footer keeps under the editor slot: two, whoever draws them.
+ *
+ * Measured, not assumed. Every terminal the live sweep drives draws a path row and a status row under
+ * a docked screen — 120x36, 120x24, 120x40, and 80x24, where the path clips rather than wrapping — and
+ * bytefly's bar *replaces* those two rows instead of adding to them. So a pack with bytefly switched
+ * off is not handed the whole terminal: `/plans`' closed place drew 35 rows at a 36-row terminal, its
+ * closing rule landed under Pi's path row, and the status row went off the screen. Subtracting these
+ * two rows is what makes that frame end on its rule at every height (#1399).
+ */
+const HOST_FOOTER_ROWS = 2;
+
+/**
  * The rows a docked screen may fill: the terminal, less what draws under it and the dock's own edge.
  *
- * `undefined` in, `undefined` out — a terminal nobody has measured is the screen's own fallback, not
- * this module's guess.
+ * The larger of the pack's chrome and the host's footer, because the two want the same rows: a bar
+ * taller than Pi's footer moves the slot up, and a bar shorter than it still leaves the footer's rows
+ * unclaimed. `undefined` in, `undefined` out — a terminal nobody has measured is the screen's own
+ * fallback, not this module's guess.
  */
 export function dockSlot(terminalRows: number | undefined): number | undefined {
 	if (terminalRows === undefined || !Number.isFinite(terminalRows)) return undefined;
-	return Math.max(1, Math.floor(terminalRows) - chromeBelow() - DOCK_EDGE);
+	return Math.max(1, Math.floor(terminalRows) - Math.max(chromeBelow(), HOST_FOOTER_ROWS) - DOCK_EDGE);
 }

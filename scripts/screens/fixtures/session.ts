@@ -129,7 +129,7 @@ export const BUS_BOARD: BoardSnapshot = {
 			to: "3f9a2c1b7d40",
 			toLabel: "billing-core",
 			kind: "event",
-			text: "billing-web shipped 0.32.1, so the header is live in staging",
+			text: "billing-web shipped 0.33.0, so the header is live in staging",
 			at: now - 2 * 60_000,
 		},
 	],

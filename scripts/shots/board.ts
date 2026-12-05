@@ -98,7 +98,11 @@ export async function main(argv: string[] = process.argv.slice(2)): Promise<void
 	const page = await serveBoardPage({
 		store: fixture.store,
 		now: Date.now,
-		display: { repo: "my-pi-agent", root: "/Users/someone/my-pi-agent", where: "~/.pi/agent/board/8872d3adda0e" },
+		display: {
+			repo: "my-pi-agent",
+			root: "/Users/someone/my-pi-agent",
+			where: "~/.pi/agent/repos/8872d3adda0e/board",
+		},
 		roster: fixtureRoster,
 		waiting: () => fixtureWaiting(Date.now()),
 	});
