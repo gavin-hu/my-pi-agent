@@ -31,7 +31,7 @@ Two served pages read Markdown written by a model or a person: the plan review's
 board's card notes. Both need the same two answers — what an inline token is, and which target a
 link may point at — so `inline.ts` holds one body of each and exports `INLINE_MARKDOWN_JS` for a
 bundle to splice. The review page's block half
-([`../../extensions/plan/web-markdown.ts`](../../extensions/plan/web-markdown.ts)) calls
+([`../../extensions/plan/web/web-markdown.ts`](../../extensions/plan/web/web-markdown.ts)) calls
 `renderInline` for the text inside a block; the board calls it for each note. A page that writes its
 own is how one of them starts accepting a `javascript:` target the other refuses.
 

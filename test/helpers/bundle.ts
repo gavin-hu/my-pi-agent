@@ -7,7 +7,7 @@
  * first render with the whole suite green:
  *
  * - a fragment declares a helper and the page calls it, but the fragment's source never
- *   reached the bundle (`extensions/plan/web-blocks.ts`'s `applyView` was called in the
+ *   reached the bundle (`extensions/plan/web/web-blocks.ts`'s `applyView` was called in the
  *   page's script and absent from it);
  * - a fragment calls a helper with no arguments where it takes parameters, so the call
  *   reads fields off nothing (`renderFacts()` beside a four-argument declaration cost the

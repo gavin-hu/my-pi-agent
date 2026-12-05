@@ -29,13 +29,13 @@ import { FieldNote } from "./field-note.ts";
 import { PlanStore, StoredPlan } from "./plans.ts";
 import { SectionDigest } from "./doc/digest.ts";
 import { ReviewCaller } from "./types.ts";
-import { handleReviewRequest, type ReviewContext, type SaveResult } from "./web-router.ts";
-import { reviewPageData, type ReviewPageData } from "./web-payload.ts";
-import { postReviewerAnnotations, saveOwnerAnnotations } from "./web-write.ts";
-import { createShareSession, type ShareSession } from "./web-share-session.ts";
+import { handleReviewRequest, type ReviewContext, type SaveResult } from "./web/web-router.ts";
+import { reviewPageData, type ReviewPageData } from "./web/web-payload.ts";
+import { postReviewerAnnotations, saveOwnerAnnotations } from "./web/web-write.ts";
+import { createShareSession, type ShareSession } from "./web/web-share-session.ts";
 import { createStreams } from "../../lib/stream/server.ts";
-import { createTokens } from "./web-tokens.ts";
-import { NetworkInterfaces, ShareResult, ShareState } from "./web-share.ts";
+import { createTokens } from "./web/web-tokens.ts";
+import { NetworkInterfaces, ShareResult, ShareState } from "./web/web-share.ts";
 
 // The leaf, not a kit barrel: plan's entry budget counts static module evaluations, and the
 // registry is one module — a barrel over the shared directories would put every one of them in

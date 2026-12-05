@@ -36,7 +36,7 @@ import { callCancel, executeCancel, textCancel } from "./tools/cancel.ts";
 import { callEnter, executeEnter, textEnter } from "./tools/enter.ts";
 import { callExit, executeExit, exitText } from "./tools/exit.ts";
 import { callWrite, executeWrite, textWrite } from "./tools/write.ts";
-import { createLazyPlanWebReview, NO_SERVER_DEPS } from "./web-lazy.ts";
+import { createLazyPlanWebReview, NO_SERVER_DEPS } from "./web/web-lazy.ts";
 
 import type { PlanDetails } from "./types.ts";
 
