@@ -447,7 +447,7 @@ const ENTRY_BUDGET: Readonly<Record<string, number>> = {
 	// The registration path pays what Pi reads before any page exists: the tool and its
 	// schema, the command, the notice, and the drain's channel. The page, the reader, the
 	// routes, and the session load on the first open; the row may only fall.
-	"code-review": 13,
+	"code-review": 18, // 13 -> 18 (#1342), the exception #742 gave `worktree` 38 -> 45 and `file-open` 3 -> 9: a renderer is read by Pi at registration, so it cannot defer, and `tui/tool`, `tui/tokens` with the clip and glyph modules they reach join this graph. It buys the pair the fallback used to draw; a hand-built row would be a second block grammar.
 	"file-browse": 2,
 };
 
