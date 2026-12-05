@@ -12,7 +12,7 @@
 
 import { afterAll, describe, expect, test } from "bun:test";
 import { mkdirSync, realpathSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import {
 	agreed,
 	bench,
@@ -50,7 +50,11 @@ const SUBJECT = "merge(board): One (#1)";
 function treeWithGates(): string {
 	const root = tempDir("pi-repo-gates-");
 	mkdirSync(join(root, "test"), { recursive: true });
-	for (const file of SIZE_GATE_FILES) writeFileSync(join(root, file), "");
+	for (const file of SIZE_GATE_FILES) {
+		// The gate's file sits under `test/gates/` now, so its directory comes with it.
+		mkdirSync(dirname(join(root, file)), { recursive: true });
+		writeFileSync(join(root, file), "");
+	}
 	return root;
 }
 
