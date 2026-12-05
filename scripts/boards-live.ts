@@ -26,6 +26,7 @@
 import { spawnSync } from "node:child_process";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { GLYPHS } from "../lib/surface/tui/glyphs.ts";
 import { FOOTER_ROWS } from "../extensions/bytefly/footer/render/lines.ts";
 
 const SESSION = "boards-live";
@@ -56,7 +57,10 @@ const BOARDS: readonly Board[] = [
 /** The extensions the sweep loads: one `-e` each, and nothing discovered, so the run is the tree's. */
 const EXTENSIONS = ["plan", "job", "session-bus", "memory", "rewind", "worktree", "bytefly", "todo", "context"];
 
-const RULE = /^─{20,}$/;
+/** A full-width rule: the kit's rule fill, repeated, so a capture is compared with the glyph the frame draws. */
+const RULE = new RegExp(`^${GLYPHS.ruleFill}{20,}$`);
+/** Every character a rule may be made of, for stripping a title rule down to its fill. */
+const NOT_RULE_FILL = new RegExp(`[^${GLYPHS.ruleFill}]`, "g");
 
 /** Run one tmux command, and fail loudly if tmux itself cannot be reached. */
 function tmux(...args: string[]): string {
@@ -77,12 +81,12 @@ function capture(): string[] {
 /** Open a session of `rows` rows and start the pack in it. */
 function startSession(rows: number, chrome: boolean): void {
 	tmux("kill-session", "-t", SESSION);
-	const extensions = EXTENSIONS.map((name) => `-e ./extensions/${name}/index.ts`).join(" ");
-	// With the chrome off, bytefly is loaded but draws no bar: the case the slot arithmetic has to
-	// express and a constant cannot.
-	const settings = chrome ? "" : " -e ./extensions/bytefly/index.ts";
+	// `--no-chrome` is bytefly not loaded at all: nothing is registered below the editor slot, so the
+	// slot is the terminal less the dock's own edge — the case a constant cannot express.
+	const names = chrome ? EXTENSIONS : EXTENSIONS.filter((name) => name !== "bytefly");
+	const extensions = names.map((name) => "-e ./extensions/" + name + "/index.ts").join(" ");
 	tmux("new-session", "-d", "-s", SESSION, "-x", String(COLUMNS), "-y", String(rows));
-	tmux("send-keys", "-t", SESSION, `pi -ne --no-session ${extensions}${settings}`, "Enter");
+	tmux("send-keys", "-t", SESSION, "pi -ne --no-session " + extensions, "Enter");
 	// Startup draws the header, the hints and the first frame; six seconds is the floor on a cold tree.
 	sleep(9000);
 }
@@ -92,7 +96,7 @@ function sleep(ms: number): void {
 }
 
 /** One capture's verdict: the four assertions, in the words a reader would use. */
-function check(board: Board, lines: readonly string[], bar: number): string[] {
+function check(board: Board, lines: readonly string[], bar: number | undefined): string[] {
 	const misses: string[] = [];
 	let ruleAt = -1;
 	for (let at = lines.length - 1; at >= 0; at--) {
@@ -105,17 +109,22 @@ function check(board: Board, lines: readonly string[], bar: number): string[] {
 		misses.push("no closing rule");
 		return misses;
 	}
-	const titleAt = lines.findIndex((line) => line.includes(board.title) && RULE.test(line.replace(/[^─]/g, "")));
+	const titleAt = lines.findIndex((line) => line.includes(board.title) && RULE.test(line.replace(NOT_RULE_FILL, "")));
 	if (titleAt < 0 || titleAt > ruleAt) misses.push(`title rule does not name ${JSON.stringify(board.title)}`);
 	const hint = lines[ruleAt - 1] ?? "";
 	if (!/\bEsc\b/.test(hint)) misses.push("the hint row is missing above the closing rule");
-	const after = lines.slice(ruleAt + 1).filter((line) => line.trim() !== "");
-	if (after.length !== bar) misses.push(`${after.length} lines under the closing rule, expected ${bar}`);
+	// With bytefly's bar out of the picture Pi draws its own footer under the dock, and the pack cannot
+	// count it: `undefined` says "the host owns these rows", and only the rule and the hint row are
+	// asserted there.
+	if (bar !== undefined) {
+		const after = lines.slice(ruleAt + 1).filter((line) => line.trim() !== "");
+		if (after.length !== bar) misses.push(`${after.length} lines under the closing rule, expected ${bar}`);
+	}
 	return misses;
 }
 
 /** Open one board and capture every place it has. */
-function sweep(board: Board, bar: number, misses: string[]): void {
+function sweep(board: Board, bar: number | undefined, misses: string[]): void {
 	tmux("send-keys", "-t", SESSION, "Escape");
 	sleep(400);
 	tmux("send-keys", "-t", SESSION, board.command, "Enter");
@@ -130,8 +139,8 @@ function sweep(board: Board, bar: number, misses: string[]): void {
 }
 
 /** The terminal shrinks under an open board: the slot is re-read, so the rule must survive. */
-function resizeSweep(bar: number, misses: string[]): void {
-	const board = BOARDS[1] as Board;
+function resizeSweep(bar: number | undefined, misses: string[]): void {
+	const board = BOARDS.find((one) => one.name === "jobs") as Board;
 	tmux("send-keys", "-t", SESSION, board.command, "Enter");
 	sleep(2500);
 	for (const rows of [18, 24, 36]) {
@@ -146,15 +155,16 @@ function resizeSweep(bar: number, misses: string[]): void {
 function main(): void {
 	const args = process.argv.slice(2);
 	const chrome = !args.includes("--no-chrome");
-	const bar = chrome ? FOOTER_ROWS : 0;
+	const bar = chrome ? FOOTER_ROWS : undefined;
 	const heightsArg = args.indexOf("--heights");
 	const heights = heightsArg >= 0 ? [Number(args[heightsArg + 1])] : args.includes("--resize") ? [36] : [36, 24, 18];
 	mkdirSync(OUT, { recursive: true });
 	const misses: string[] = [];
+	const boards = chrome ? BOARDS : BOARDS.filter((board) => board.name !== "bytefly");
 	for (const rows of heights) {
 		startSession(rows, chrome);
 		if (args.includes("--resize")) resizeSweep(bar, misses);
-		else for (const board of BOARDS) sweep(board, bar, misses);
+		else for (const board of boards) sweep(board, bar, misses);
 		tmux("kill-session", "-t", SESSION);
 		console.log(`${rows} rows: ${misses.length === 0 ? "every board ends on its rule" : `${misses.length} miss(es)`}`);
 	}
@@ -165,7 +175,7 @@ function main(): void {
 	}
 	// A capture is only evidence if it exists: say where a reader can look.
 	const first = join(OUT, "plans-p0.txt");
-	console.log(`ok — ${heights.join(", ")} rows, bar ${bar}; captures in ${OUT}`);
+	console.log(`ok — ${heights.join(", ")} rows, bar ${bar ?? "the host's"}; captures in ${OUT}`);
 	if (readFileSync(first, "utf8").trim() === "") console.error(`${first} is empty`);
 }
 

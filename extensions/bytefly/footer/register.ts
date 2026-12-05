@@ -18,7 +18,6 @@
 import { homedir } from "node:os";
 import { type ExtensionAPI, type ExtensionContext, getAgentDir } from "@earendil-works/pi-coding-agent";
 import { SUBAGENT_FINISHED_CHANNEL, TEAMMATE_CHANNEL } from "../../../lib/kernel/host/events.ts";
-import { registerChromeBelow } from "../../../lib/surface/tui/frame.ts";
 import { createSnapshotReader, type SnapshotReader } from "./collect/snapshot.ts";
 import { createDelegationLedger } from "./delegation.ts";
 import { loadByteflyConfig } from "./price/config.ts";
@@ -26,6 +25,13 @@ import { createFooter } from "./render/footer.ts";
 import { FOOTER_ROWS } from "./render/lines.ts";
 import type { TuiLike } from "./types.ts";
 import { unpricedBody, unpricedNotice } from "./unpriced.ts";
+
+/**
+ * The dock leaf, loaded when the bar installs rather than at registration: `ENTRY_BUDGET` may only
+ * fall, and one loader per entry is the rule `test/dependencies.test.ts` holds — so the panel asks
+ * this one too instead of reaching the leaf itself.
+ */
+export const loadDock = () => import("../../../lib/surface/tui/dock.ts");
 
 /** How often the bar re-reads its own name: the cadence the board's Team tab pays for the same rows. */
 const NAME_TICK_MS = 2_000;
@@ -155,8 +161,12 @@ export function registerFooter(pi: ExtensionAPI, deps: FooterDeps = {}): void {
 		void refreshName();
 		// The bar is chrome under the editor slot, so a docked screen budgets `terminal − these rows`.
 		// Registering on install keeps it true across a tree hop; the owner key means a re-register
-		// replaces rather than stacks a second bar's worth.
-		clearChromeBelow = registerChromeBelow("bytefly.footer", FOOTER_ROWS);
+		// replaces rather than stacks a second bar's worth. The leaf loads here, once, so nothing the
+		// entry registers pays for it.
+		void loadDock().then(({ registerChromeBelow }) => {
+			clearChromeBelow?.();
+			clearChromeBelow = registerChromeBelow("bytefly.footer", FOOTER_ROWS);
+		});
 		const config = loadByteflyConfig(ctx.cwd);
 		const read = createSnapshotReader(config, delegation, nameOf);
 		installedRead = read;

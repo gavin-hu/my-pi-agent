@@ -38,7 +38,7 @@ async function openReport(pi: ExtensionAPI, ctx: ExtensionCommandContext): Promi
 	const { withRailsSuppressed } = await import("../../lib/kernel/host/rails.ts");
 	const { ContextComponent } = await import("./view/context-report.ts");
 	// The slot, resolved where the screen is mounted: the registration graph pays for nothing.
-	const { dockSlot } = await import("../../lib/surface/tui/frame.ts");
+	const { dockSlot } = await import("../../lib/surface/tui/dock.ts");
 	await withRailsSuppressed(pi, () =>
 		ctx.ui.custom<void>((tui, theme, _keybindings, done) => {
 			return new ContextComponent({

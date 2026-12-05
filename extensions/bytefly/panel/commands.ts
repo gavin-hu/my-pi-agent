@@ -28,7 +28,7 @@ import { createPricer } from "../footer/price/price.ts";
 import type { SettingsRuntime, SettingsRuntimeDeps } from "./settings-runtime.ts";
 import type { SkillIndex } from "./skills.ts";
 import type { PanelSection } from "./types.ts";
-import { dockSlot } from "../../../lib/surface/tui/frame.ts";
+import { loadDock } from "../footer/register.ts";
 
 /**
  * What `/bytefly` reads once it opens, imported on demand rather than at registration.
@@ -255,6 +255,8 @@ async function mountPanel(
 
 	const { PanelComponent } = await import("./tui.ts");
 	const { withRailsSuppressed } = await import("../../../lib/kernel/host/rails.ts");
+	// The slot, resolved where the screen is mounted: the bar owns this entry's one loader.
+	const { dockSlot } = await loadDock();
 	// The dock screen owns the editor slot; hide the rails for its lifetime.
 	await withRailsSuppressed(run.pi, () =>
 		ctx.ui.custom<void>((tui, theme, _keybindings, done) => {

@@ -42,12 +42,14 @@ function drawSettings(width: number, terminalRows: number): string[] {
  * the body height is the honest test and the row's words are not.
  */
 function fitHeight(width: number): number {
-	const needed = entries().length;
+	const catalogue = settingViews(settingsSnapshot(), "project");
+	const last = catalogue[catalogue.length - 1]?.label ?? "";
 	for (let rows = 1; rows <= 60; rows += 1) {
-		// A range row is how the frame says the list is longer than the window it got.
-		if (!/\d+–\d+ of \d+/.test(stripTerminalSequences(drawSettings(width, rows).join("\n")))) return rows;
+		// The list fits when its last row is drawn: the range row is not the test, because the ladder
+		// sheds it on a terminal too short to hold both it and three body rows.
+		if (stripTerminalSequences(drawSettings(width, rows).join("\n")).includes(last)) return rows;
 	}
-	throw new Error(`the settings list never stops scrolling at ${width} columns, over ${needed} rows`);
+	throw new Error(`the settings list never stops scrolling at ${width} columns, over ${catalogue.length} rows`);
 }
 
 describe("the terminal the settings page fits", () => {
