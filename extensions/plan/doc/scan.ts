@@ -53,11 +53,25 @@ const CHECKBOX = /^\[([ xX])\]\s*(.*)$/;
 const DONE_MARKER = /\[DONE:\d+\]/gi;
 
 /**
+ * An attribute's name: lowercase words, hyphenated. One charset for the two readers below, so a
+ * key a plan declares and a key an item carries cannot be spelled differently.
+ */
+const ATTRIBUTE_KEY = "[a-z][a-z-]*";
+
+/**
  * A trailing attribute: `— key: value`, `— key value`, or `— key` alone, in any dash a person
  * types. One expression rather than three, so `— run:`, `— because` and `— judged` cannot drift
  * on the spacing a person types between them.
  */
-const ATTRIBUTE = new RegExp(`^(.*?)\\s+${DASH}\\s+([a-z][a-z-]*)(?::\\s*(.+)|\\s+(.+))?\\s*$`, "i");
+const ATTRIBUTE = new RegExp(`^(.*?)\\s+${DASH}\\s+(${ATTRIBUTE_KEY})(?::\\s*(.+)|\\s+(.+))?\\s*$`, "i");
+
+/**
+ * An attribute that opens its line, with no words before it: `— keeps: …`.
+ *
+ * A plan's kind line is the whole line, where an item's attribute follows its words — so the
+ * dash comes first, and the reader below asks this shape before it asks the trailing one.
+ */
+const LEADING_ATTRIBUTE = new RegExp(`^${DASH}\\s+(${ATTRIBUTE_KEY})(?::\\s*(.*)|\\s+(.+))?\\s*$`, "i");
 
 /** A `chose over other — because reason` line, and its `chose — because reason` sibling. */
 const OVER_BECAUSE = new RegExp(`^(.*?)\\s+over\\s+(.*?)\\s+${DASH}\\s+because\\s+(.*)$`, "i");
@@ -352,6 +366,25 @@ export function attributeOf(text: string): ItemAttribute | undefined {
 		key: match[2].toLowerCase(),
 		...(value === undefined || value === "" ? {} : { value }),
 	};
+}
+
+/**
+ * The attribute a whole line carries, whether it opens the line or follows its words.
+ *
+ * A plan's kind line is `— keeps: …` on a line of its own, which {@link attributeOf} cannot read:
+ * that one wants words before the dash, because it is reading a list item. Two shapes, one
+ * grammar — the same dash class and the same key charset — and the leading one is asked first.
+ * A key with a colon and nothing after it answers with no value, which is how a caller tells a
+ * declaration whose body is missing from a line that carries no attribute at all.
+ */
+export function lineAttributeOf(line: string): ItemAttribute | undefined {
+	const trimmed = line.trim();
+	const leading = LEADING_ATTRIBUTE.exec(trimmed);
+	if (leading !== null) {
+		const value = (leading[2] ?? leading[3] ?? "").trim();
+		return { text: "", key: (leading[1] ?? "").toLowerCase(), ...(value === "" ? {} : { value }) };
+	}
+	return attributeOf(trimmed);
 }
 
 /** How one `## Considered` line splits into the three parts the review draws. */

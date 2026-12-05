@@ -7,16 +7,16 @@
 
 import { describe, expect, test } from "bun:test";
 import { hasSection } from "./doc/scan.ts";
-import { EXPECTED_SECTIONS, REQUIRED_SECTIONS, sectionGaps } from "./doc/contract.ts";
+import { REQUIRED_SECTIONS, sectionGaps } from "./doc/contract.ts";
 
 describe("the gaps a review names", () => {
-	test("an empty body is missing every required and expected section", () => {
-		expect(sectionGaps("")).toEqual({ required: [...REQUIRED_SECTIONS], expected: [...EXPECTED_SECTIONS] });
+	test("an empty body is missing every required section", () => {
+		expect(sectionGaps("")).toEqual({ required: [...REQUIRED_SECTIONS] });
 	});
 
 	test("a plan holding every section has no gap", () => {
-		const body = [...REQUIRED_SECTIONS, ...EXPECTED_SECTIONS].map((title) => `## ${title}\ntext`).join("\n\n");
-		expect(sectionGaps(body)).toEqual({ required: [], expected: [] });
+		const body = REQUIRED_SECTIONS.map((title) => `## ${title}\ntext`).join("\n\n");
+		expect(sectionGaps(body)).toEqual({ required: [] });
 	});
 
 	test("a title matches on case and spacing, the way a person writes it", () => {
@@ -25,8 +25,10 @@ describe("the gaps a review names", () => {
 		expect(hasSection("## Not-doing\nnothing\n", "Not doing")).toBe(false);
 	});
 
-	test("a missing `## Visual` is a gap, not a refusal", () => {
-		const body = [...REQUIRED_SECTIONS].map((title) => `## ${title}\ntext`).join("\n\n");
-		expect(sectionGaps(body)).toEqual({ required: [], expected: ["Design", "Visual", "Risks", "Considered"] });
+	test("names a section a hand edit removed, and nothing it merely never had", () => {
+		const body = REQUIRED_SECTIONS.filter((title) => title !== "Risks")
+			.map((title) => `## ${title}\ntext`)
+			.join("\n\n");
+		expect(sectionGaps(body)).toEqual({ required: ["Risks"] });
 	});
 });

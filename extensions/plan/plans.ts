@@ -161,8 +161,18 @@ export interface PlanStore {
 	 * comparison rather than a memory.
 	 */
 	setApproval(cwd: string, planPath: string, at: string): Promise<StoredPlan>;
-	/** Stamp a close into the plan's ledger: the landing that closed it, and the claims left open. */
-	close(cwd: string, planPath: string, closed: LedgerClose): Promise<StoredPlan>;
+	/**
+	 * Stamp a close into the plan's ledger: the landing that closed it, and the claims left open.
+	 *
+	 * A deviation the landing itself found — its own file list against the plan's — rides along, so
+	 * the answer and the difference it named are one write rather than two.
+	 */
+	close(
+		cwd: string,
+		planPath: string,
+		closed: LedgerClose,
+		deviation?: { section: string; did: string; because: string },
+	): Promise<StoredPlan>;
 	/**
 	 * Replace the comments of `options.author` (the owner when absent) and keep every other
 	 * writer's, writing only into the revision `options.expect` names when it is given — the
@@ -400,14 +410,19 @@ export function createPlanStore(pi: ExtensionAPI, options: { now?: () => Date; d
 	 * saves cannot lose one of the two — and the file is read under that queue, so the digest the
 	 * caller decided about is the digest the record is written over.
 	 */
-	const close = async (cwd: string, planPath: string, closed: LedgerClose): Promise<StoredPlan> => {
+	const close = async (
+		cwd: string,
+		planPath: string,
+		closed: LedgerClose,
+		deviation?: { section: string; did: string; because: string },
+	): Promise<StoredPlan> => {
 		const { writeAtomic } = await deferred.planFiles.get();
 		const { stampClose } = await deferred.planCompose.get();
 		const resolved = await queueKey(cwd, planPath);
 		return withFileMutationQueue(resolved, async () => {
 			const plan = await read(cwd, planPath);
 			if (!plan) throw new Error("No plan file there; the card's plan name resolved to nothing.");
-			const stamped = stampClose(plan.content, closed);
+			const stamped = stampClose(plan.content, closed, deviation);
 			if (!stamped.ok) throw new Error(`${plan.relativePath} is not a plan this build can close: ${stamped.message}`);
 			writeAtomic(plan.path, stamped.text);
 			return {
