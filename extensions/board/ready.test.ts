@@ -88,7 +88,7 @@ describe("a contract that became approvable", () => {
 		// The record's id is what the bus is addressed with; the name is what the sentence calls it.
 		expect(sent[0]?.to).toBe(LEAD_ID);
 		expect(sent[0]?.text).toContain('Contract ready: #1 "One"');
-		expect(sent[0]?.text).toContain(`present it with board action "approve"`);
+		expect(sent[0]?.text).toContain("present it with `card` action `present`");
 		expect(sent[0]?.text).toContain("`/board sign 1`");
 		expect(resultText(done)).toContain(`told ${LEAD}`);
 		// The transcript block reads the same clause without the body's continuation indent.
