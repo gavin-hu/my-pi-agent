@@ -218,11 +218,12 @@ export const COLLAPSED_ROWS: Record<string, number> = {
 	// 13 -> 10 -> 8. The blank rows went first (three of them), then the duplicate: the call line named
 	// every task and the result named it again with the verdict appended at the far right. The result
 	// owns the row now, the verdict leads it, and a task that produced nothing draws no body row.
-	subagent: 8,
+	subagent: 6,
 	// The task cap at eight: the fixture the ledger was missing, because a ceiling measured on two
-	// tasks is a hope. 26 is what it drew before the trim -- the duplicate identity and a body row
-	// per item at n=8 -- and 13 is what the cap and the one-row-per-task grammar left it at.
-	"subagent-many": 13,
+	// tasks is a hope. 26 is what it drew before the first trim -- the duplicate identity and a body
+	// row per item at n=8 -- then 13 from the cap and the one-row-per-task grammar. 8 is the batch as
+	// a status board: one row per task, no preview, and a failure's clipped line the only body (#1391).
+	"subagent-many": 8,
 	// 5 -> 2: the widget above the editor carries the list, so the block states only where the
 	// work stands. The rail is what expanding draws.
 	todo: 2,
