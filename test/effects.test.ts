@@ -218,11 +218,11 @@ describe("the cell: planning beside a second record", () => {
 	test("keeps plan's own sentence and the readers both records grant", () => {
 		expect(both.admits(BOARD_TOOL, { action: "read" })).toBe(true);
 		expect(both.check(CARD_TOOL, { action: "take" })?.reason).toBe(
-			"Plan mode: `take` changes the card — only `show` reads it; take the card before you plan, and record its plan once the plan is approved. Call `plan` action `exit` and get approval before using it.",
+			"Plan mode: `take` changes the card — only `show` reads it; take the card before you plan, and record its plan once the plan is approved. Call `plan` action `present`, then `approve` the answer, before using it.",
 		);
 		// Neither record grants a process, so the shell is the class's to refuse, in the mode's hatch.
 		expect(both.check(BASH_TOOL, { command: "git log" })?.reason).toBe(
-			'"bash" is not read-only. Call `plan` action `exit` and get approval before using it.',
+			'"bash" is not read-only. Call `plan` action `present`, then `approve` the answer, before using it.',
 		);
 	});
 
@@ -257,9 +257,9 @@ describe("a mode is data", () => {
 describe("the refusals, to the byte", () => {
 	const plan = stack([planMode(piWith([]))]);
 
-	test("the shell's refusal is the class's, with the exit plan has always named", () => {
+	test("the shell's refusal is the class's, with the hatch every refusal ends on", () => {
 		expect(plan.check(BASH_TOOL, { command: "git log" })?.reason).toBe(
-			'"bash" is not read-only. Call `plan` action `exit` and get approval before using it.',
+			'"bash" is not read-only. Call `plan` action `present`, then `approve` the answer, before using it.',
 		);
 		expect(plan.allows(BASH_TOOL)).toBe(false);
 	});
@@ -271,10 +271,10 @@ describe("the refusals, to the byte", () => {
 			plan.check(CARD_TOOL, { action: "take" })?.reason,
 		];
 		expect(reasons[0]).toBe(
-			"Plan mode: `add` changes the board — only `read` or `state` read it; take the card before you plan, and record its plan once the plan is approved. Call `plan` action `exit` and get approval before using it.",
+			"Plan mode: `add` changes the board — only `read` or `state` read it; take the card before you plan, and record its plan once the plan is approved. Call `plan` action `present`, then `approve` the answer, before using it.",
 		);
 		expect(reasons[1]).toBe(
-			"Plan mode: `take` changes the card — only `show` reads it; take the card before you plan, and record its plan once the plan is approved. Call `plan` action `exit` and get approval before using it.",
+			"Plan mode: `take` changes the card — only `show` reads it; take the card before you plan, and record its plan once the plan is approved. Call `plan` action `present`, then `approve` the answer, before using it.",
 		);
 		for (const reason of reasons) expect(reason).not.toContain("  ");
 	});
@@ -292,7 +292,7 @@ describe("the annotation door and the schema", () => {
 		});
 		expect(policy.allows("mcp__fs__read")).toBe(false);
 		expect(policy.check("mcp__fs__read")?.reason).toBe(
-			'"mcp__fs__read" takes a file path and is not a known reader. Call `plan` action `exit` and get approval before using it.',
+			'"mcp__fs__read" takes a file path and is not a known reader. Call `plan` action `present`, then `approve` the answer, before using it.',
 		);
 	});
 
