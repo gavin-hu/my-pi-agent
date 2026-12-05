@@ -47,6 +47,28 @@ export const BUILTIN_FIXTURES: ToolFixture[] = [
 		result: { content: [{ type: "text", text: "Successfully wrote to src/hello.ts" }] },
 	},
 	{
+		name: "write-long",
+		tool: "write",
+		group: "builtin",
+		label: "a long create (the host folds the preview)",
+		args: {
+			path: "src/values.ts",
+			content: `${Array.from({ length: 210 }, (_, index) => `export const value${index} = ${index};`).join("\n")}\n`,
+		},
+		result: { content: [{ type: "text", text: "Successfully wrote to src/values.ts" }] },
+	},
+	{
+		name: "write-overwrite",
+		tool: "write",
+		group: "builtin",
+		label: "a write over an existing file (the same frame; no created word)",
+		args: {
+			path: "src/config.ts",
+			content: ["export const retries = 3;", "export const timeoutMs = 30_000;", ""].join("\n"),
+		},
+		result: { content: [{ type: "text", text: "Successfully wrote to src/config.ts" }] },
+	},
+	{
 		name: "edit",
 		group: "builtin",
 		label: "a diff",
@@ -91,6 +113,31 @@ export const BUILTIN_FIXTURES: ToolFixture[] = [
 				},
 			],
 		},
+	},
+	{
+		name: "bash-success",
+		tool: "bash",
+		group: "builtin",
+		label: "a command that passed (its output, no verdict row)",
+		args: { command: "bun test lib/surface/tui/", timeout: 60 },
+		options: { durationMs: 1020 },
+		result: {
+			content: [
+				{
+					type: "text",
+					text: [" 64 pass", " 0 fail", "Ran 64 tests across 9 files. [1.02s]"].join("\n"),
+				},
+			],
+		},
+	},
+	{
+		name: "bash-running",
+		tool: "bash",
+		group: "builtin",
+		label: "a command still running (live elapsed)",
+		args: { command: "bun run build", timeout: 120 },
+		options: { isPartial: true, elapsedMs: 600 },
+		result: { content: [{ type: "text", text: "bundling 3 modules…" }] },
 	},
 	{
 		name: "grep",
