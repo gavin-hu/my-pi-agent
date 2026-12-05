@@ -17,7 +17,7 @@ import {
 	stripFeedback,
 } from "../feedback.ts";
 import { get, HOST, LOOPBACK_PEER, PLAN, post, router } from "../../../test/helpers/fixtures/plan-web.ts";
-import { REVIEW_CLIENT_JS } from "./web-client.ts";
+import { REVIEW_CLIENT_JS, REVIEW_MODULE_FILES } from "./web-client.ts";
 import { handleReviewRequest } from "./web-router.ts";
 describe("browser comment codec", () => {
 	test("strips stored markers but leaves a fenced marker as content", () => {
@@ -149,6 +149,12 @@ describe("review router", () => {
 		expect(theme.status).toBe(200);
 		expect(theme.body).toBe(THEME_JS);
 		expect(theme.headers["Content-Type"]).toContain("text/javascript");
+	});
+
+	test("serves the kit the page imports, at the paths it names, without a token", async () => {
+		// A module that 403s leaves the page inert; the block itself is pinned in `web-client.test.ts`.
+		for (const path of Object.keys(REVIEW_MODULE_FILES))
+			expect(await get(path).then((kit) => [kit.status, kit.body]), path).toEqual([200, REVIEW_MODULE_FILES[path]]);
 	});
 
 	test("opens the event stream only with the token", async () => {

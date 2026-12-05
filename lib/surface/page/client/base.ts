@@ -8,7 +8,7 @@
  * visible only to the ones nested inside it — so this splice goes where every fragment reaches.
  */
 
-import { pageSource } from "../../../kernel/core/text.ts";
+import { moduleSource, pageSource } from "../../../kernel/core/text.ts";
 
 /**
  * The prefix this page was served under, as the server wrote it on `<html data-base>`.
@@ -35,3 +35,11 @@ export function pageBase(): string {
  * where the rest of the runtime goes.
  */
 export const CLIENT_BASE_JS = pageSource(pageBase);
+
+/**
+ * {@link pageBase} as a served module exports it, for a page that imports its kit.
+ *
+ * The same body and the same reason it lives here: a page that imports the kit needs a module
+ * path to import it from, and this is the text that path answers with.
+ */
+export const BASE_MODULE_JS = moduleSource(pageBase);
