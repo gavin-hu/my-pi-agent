@@ -36,10 +36,28 @@ import { isInsideReal } from "../../lib/core/path.ts";
 import { type Card } from "../../lib/board/card.ts";
 import { cardRef } from "../../lib/board/card.ts";
 import { laneFacts } from "./domain/view.ts";
-import { BASH_TOOL, EDIT_TOOL, JOB_TOOL, SUBAGENT_TOOL, WATCH_TOOL, WRITE_TOOL } from "../../lib/host/tool-names.ts";
+import {
+	BASH_TOOL,
+	BOARD_TOOL,
+	CARD_TOOL,
+	EDIT_TOOL,
+	GIT_TOOL,
+	GOAL_TOOL,
+	JOB_TOOL,
+	PLAN_TOOL,
+	QUESTION_TOOL,
+	READ_DOC_TOOL,
+	SESSION_TOOL,
+	SUBAGENT_TOOL,
+	TODO_TOOL,
+	WATCH_TOOL,
+	WEB_FETCH_TOOL,
+	WEB_SEARCH_TOOL,
+	WRITE_TOOL,
+} from "../../lib/host/tool-names.ts";
 
 /** The Windows shell, which no list admits: the lane judges it as it judges `bash`. */
-const POWERSHELL_TOOL = "powershell";
+export const POWERSHELL_TOOL = "powershell";
 
 /** One tool judged by the action it names: what runs a command, what is bookkeeping, and the noun a refusal says. */
 interface JudgedAction {
@@ -69,6 +87,75 @@ export const ACTION_JUDGED: Record<string, JudgedAction> = {
 		what: "a background command",
 	},
 	[WATCH_TOOL]: { runs: ["add"], reads: ["list", "status", "matches", "logs", "stop", "clear"], what: "a watcher" },
+};
+
+/**
+ * How the lane treats one tool: judged in one of four shapes, or exempt with the reason stated.
+ *
+ * The four shapes are the gate's whole vocabulary — a file write judged by `paths`, a command, a
+ * delegation that can be pinned read-only, and a tool whose own action decides. What the gate does
+ * not judge is still a decision, so it is written as `exempt` with the sentence that says why: an
+ * omission and a ruling must not read alike, which is how `memory`, `worktree`, `send_wechat` and
+ * `web_fetch` came to sit outside the gate unremarked.
+ */
+export type Verdict =
+	/** `write` and `edit`: refused by lane, and by `paths` once a card is in `execute`. */
+	| { judge: "scope" }
+	/** A tool that runs one command: `bash`, and the Windows shell no list admits. */
+	| { judge: "command"; what: string }
+	/** `subagent`: judged by whether the call can be pinned read-only. */
+	| { judge: "subagent" }
+	/** `job` and `watch`: judged by the action the call names. */
+	| { judge: "action"; action: JudgedAction }
+	/** Not the lane's business, for the reason stated. */
+	| { exempt: string };
+
+/** The seven verbs that move a card out of its lane, and why a gate must not refuse one. */
+const CARD_DOOR = "a card's own door — a refusal here would trap a session in the lane it is leaving";
+
+/**
+ * Every tool a session can call, and what the lane makes of it.
+ *
+ * A tool with no row is not judged: the gate must never refuse work it has no reason to, so the run
+ * treats a missing row as a silent yes. What makes a missing row visible is
+ * `test/board-gate-actions.test.ts`, which walks the registered surface, the seven root built-ins and
+ * `powershell` against this table — so a tool added later cannot arrive unclassified, and the
+ * failure names the tool and the two ways out.
+ *
+ * The exemption sentences are the record `#1307` lands in: `memory` writes neither the tree nor
+ * nothing, and its row says so rather than pretending the question is settled.
+ */
+export const TOOL_LANES: Record<string, Verdict> = {
+	[WRITE_TOOL]: { judge: "scope" },
+	[EDIT_TOOL]: { judge: "scope" },
+	[BASH_TOOL]: { judge: "command", what: "a shell command" },
+	[POWERSHELL_TOOL]: { judge: "command", what: "a PowerShell command" },
+	[SUBAGENT_TOOL]: { judge: "subagent" },
+	[JOB_TOOL]: { judge: "action", action: ACTION_JUDGED[JOB_TOOL] },
+	[WATCH_TOOL]: { judge: "action", action: ACTION_JUDGED[WATCH_TOOL] },
+
+	[BOARD_TOOL]: { exempt: CARD_DOOR },
+	[CARD_TOOL]: { exempt: CARD_DOOR },
+	[SESSION_TOOL]: { exempt: CARD_DOOR },
+	[PLAN_TOOL]: { exempt: CARD_DOOR },
+	[TODO_TOOL]: { exempt: CARD_DOOR },
+	[GOAL_TOOL]: { exempt: CARD_DOOR },
+	[QUESTION_TOOL]: { exempt: CARD_DOOR },
+
+	read: { exempt: "reads a file and writes nothing" },
+	grep: { exempt: "searches the tree and writes nothing" },
+	find: { exempt: "finds paths and writes nothing" },
+	ls: { exempt: "lists a directory and writes nothing" },
+	[READ_DOC_TOOL]: { exempt: "reads a document and writes nothing" },
+	open_path: { exempt: "hands a path to the desktop and writes nothing" },
+	[GIT_TOOL]: { exempt: "a read-only git view — no verb GIT_VERBS names writes" },
+
+	[WEB_FETCH_TOOL]: { exempt: "reads the network and writes no tree" },
+	[WEB_SEARCH_TOOL]: { exempt: "reads the network and writes no tree" },
+	send_wechat: { exempt: "messages the owner and writes no tree" },
+	code_review: { exempt: "records a review in its own store, not the tree" },
+	worktree: { exempt: "moves the session between checkouts; the tree it lands in is judged by path" },
+	memory: { exempt: "writes the note store, not the tree — #1307 rules on what that means in a plan lane" },
 };
 
 /** One tool call as the gate reads it: the name, and the parameters it would run with. */
@@ -129,24 +216,31 @@ export function gateRefusal(held: readonly Card[], call: GateCall, deps: GateDep
 }
 
 /**
- * The table itself, for one state: which calls do work, and the sentence that says why not.
+ * The refusal for one state, read off `TOOL_LANES`: which calls do work, and the sentence that says
+ * why not.
  *
  * Two states share it — a set of cards on their way to `execute`, and a member holding none — because
  * the question a call asks is the same one, and two copies of this ladder would be two answers to it.
+ *
+ * Only a row that says *how* the lane judges a call can refuse it: an exempt row and a tool with no
+ * row are both allowed, because the gate must never refuse work it has no reason to. The table's
+ * completeness is `test/board-gate-actions.test.ts`'s to hold, not the run's — see `TOOL_LANES`.
  */
 function judged(subject: Subject, call: GateCall, deps: GateDeps): string | undefined {
-	if (call.tool === WRITE_TOOL || call.tool === EDIT_TOOL) return laneRefusal(subject, "a file write");
-	if (call.tool === SUBAGENT_TOOL) {
-		const unpinned = deps.pinSubagent(call.input);
-		return unpinned === undefined ? undefined : subagentRefusal(subject, unpinned);
+	const verdict = TOOL_LANES[call.tool];
+	if (verdict === undefined || "exempt" in verdict) return undefined;
+	switch (verdict.judge) {
+		case "scope":
+			return laneRefusal(subject, "a file write");
+		case "command":
+			return laneRefusal(subject, verdict.what);
+		case "subagent": {
+			const unpinned = deps.pinSubagent(call.input);
+			return unpinned === undefined ? undefined : subagentRefusal(subject, unpinned);
+		}
+		case "action":
+			return runsAction(call.input, verdict.action) ? laneRefusal(subject, verdict.action.what) : undefined;
 	}
-	if (call.tool === BASH_TOOL) return laneRefusal(subject, "a shell command");
-	if (call.tool === POWERSHELL_TOOL) return laneRefusal(subject, "a PowerShell command");
-	const actionJudged = ACTION_JUDGED[call.tool];
-	if (actionJudged !== undefined) {
-		return runsAction(call.input, actionJudged) ? laneRefusal(subject, actionJudged.what) : undefined;
-	}
-	return undefined;
 }
 
 /**
