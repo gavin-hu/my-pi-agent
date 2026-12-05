@@ -87,11 +87,10 @@ export function registerTools(pi: ExtensionAPI): void {
 			let text = toolCallTitle(theme, `${TOOL_NAME} `) + paint(theme, "meta", `${count} ${noun}`);
 			if (headers.length > 0) text += paint(theme, "faint", ` (${headers.join(", ")})`);
 
-			// One line per question that offers options, so a long option list stays
-			// mapped to its question instead of wrapping on a single row. The line
-			// carries no indent of its own; the tool-block frame supplies it.
-			for (const line of optionSummary(questions)) text += `\n${paint(theme, "meta", line)}`;
-
+			// The option list is not part of the call line: the dialog draws it while the question
+			// is open, and the answer rows name the labels it offered, so printing it here would
+			// put the same labels in one block twice. The expand key draws it from the result,
+			// where every option is known even for a call that is still streaming.
 			const component = reuseCallText(context?.lastComponent);
 			component.setText(text);
 			return component;
@@ -120,14 +119,18 @@ export function registerTools(pi: ExtensionAPI): void {
 					const values = answer.values.map((value) => sanitizeLine(value)).join("; ");
 					return `${paint(theme, "ok", `${GLYPHS.check} `)}${header}: ${paint(theme, "meta", "(wrote) ")}${values}`;
 				}
-				const numbered = answer.labels
-					.map((label, i) => `${answer.indices?.[i] ?? "?"}. ${sanitizeLine(label)}`)
-					.join(", ");
+				const numbered = answer.labels.map((label) => sanitizeLine(label)).join(", ");
+				// The label, not its position: the list an index pointed into is behind the expand
+				// hint now, so a number here would name nothing a reader can see.
 				return `${paint(theme, "ok", `${GLYPHS.check} `)}${header}: ${numbered}`;
 			});
 			if (details.cancelled) lines.push(paint(theme, "warn", "(cancelled)"));
-			// A blank line separates the call header from a multi-line answer body.
-			component.setText(lines.length > 1 ? `\n${lines.join("\n")}` : lines.join("\n"));
+			// Expanded is what makes the hint honest: the options the dialog drew are the rows
+			// behind it. The body carries no blank row of its own — the frame owns the spacing.
+			const optionLines = options.expanded
+				? optionSummary(details.questions).map((line) => paint(theme, "meta", line))
+				: [];
+			component.setText([...optionLines, ...lines].join("\n"));
 			return component;
 		},
 	});
