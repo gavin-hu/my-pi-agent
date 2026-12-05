@@ -58,10 +58,11 @@ block, which keeps a footnote from reading as one more row.
 
 **The dock's slot is a value, not a screen's guess.** [`dock.ts`](./dock.ts) holds the
 height the pack draws below the editor slot: a surface registers what it draws there
-(bytefly's two-line bar, or nothing when `pi config` turns its chrome off), the mount
-hands the screen `dockSlot(terminal − that chrome − the dock's own edge)` on every frame,
-and no screen reads `terminal.rows` itself. The entries live on the process, because a
-`lib/` module may hold no state and Pi gives each extension its own module cache.
+(bytefly's two-line bar, or nothing when bytefly is not loaded, and then Pi's own footer is
+what the slot keeps — `HOST_FOOTER_ROWS` is the floor), the mount hands the screen
+`dockSlot(terminal − the larger of that chrome and the host's footer − the dock's own edge)`
+on every frame, and no screen reads `terminal.rows` itself. The entries live on the process,
+because a `lib/` module may hold no state and Pi gives each extension its own module cache.
 
 **The frame owns the height too, and it is the only thing that does.** A surface
 describes a `Screen` — title, attention, strip or summary, lead rows, body, range,
