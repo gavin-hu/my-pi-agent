@@ -51,7 +51,6 @@ export const NOT_YET_LAWS: readonly Pending[] = [
 	{ id: "site-docs", why: "reads PNG headers and the site's bytes beside the pages" },
 	{ id: "skill-bank", why: "reads the skills' bank page" },
 	{ id: "spliced-bodies", why: "imports the page sources to splice their bodies" },
-	{ id: "suite-sizes", why: "measures every suite and reads the ledger directory" },
 	{ id: "theme", why: "does the palette maths over the shipped theme JSON" },
 	{ id: "tool-caps", why: "walks the registered schemas through the fake runtime" },
 	{ id: "tool-render", why: "renders every fixture through the shared frame" },
