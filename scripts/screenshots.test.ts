@@ -16,7 +16,7 @@ import { stripTerminalSequences, visibleWidth } from "@earendil-works/pi-tui";
 import { ansiLinesToHtml, ansiToHtml, cssFor, parseAnsi } from "./ansi-html.ts";
 import { parseArgs as parseBoardArgs } from "./shots/board.ts";
 import { parseArgs as parseFileBrowseArgs } from "./shots/file-browse.ts";
-import { parseArgs as parseCardArgs } from "./shots/cards.ts";
+import { CARDS, parseArgs as parseCardArgs } from "./shots/cards.ts";
 import { frameFingerprint, frameLines, readFrames } from "./screens/frames.ts";
 import { SCREENS } from "./screens/index.ts";
 import { CHROME_SNAPSHOT, HERO_CALLS, HERO_INPUT, HERO_TOKENS } from "./screens/whole-window.ts";
@@ -25,7 +25,7 @@ import { CURRENCY_DEFAULTS, DEFAULT_RATES_USD } from "../extensions/bytefly/foot
 import { createPricer } from "../extensions/bytefly/footer/price/price.ts";
 import { TRANSCRIPT_NOTICE } from "./transcript-fixture.ts";
 import { FIXTURE_CARDS } from "./tools/fixtures/board-store.ts";
-import { fixturePlanDir, fixturePlanPath } from "./tools/fixtures/board.ts";
+import { fixturePlanDir, fixturePlanName, fixturePlanPath } from "./tools/fixtures/board.ts";
 import { JOB_RECORDS } from "./tools/fixtures/index.ts";
 import { HERO_GOAL, HERO_TODOS } from "./screens/fixtures/index.ts";
 import { GoalWidget } from "../extensions/goal/tui.ts";
@@ -37,6 +37,7 @@ import { planForContract } from "../extensions/board/domain/artifact.ts";
 import { isInside } from "../lib/kernel/core/path.ts";
 import { resolvePlanArg } from "../lib/shared/plans/paths.ts";
 import { GLYPHS, SEPARATORS } from "../lib/surface/tui/glyphs.ts";
+import { paint } from "../lib/surface/tui/tokens.ts";
 
 /** Every capturable frame, the whole-chrome preview included. */
 const FRAMES = SCREENS;
@@ -94,10 +95,8 @@ describe("docs screenshots", () => {
 		expect(Object.keys(recorded)).toContain("chrome");
 		for (const [name, fingerprint] of Object.entries(recorded)) {
 			const screen = FRAMES[name];
-			if (!screen?.size) {
-				expect(screen && name, `${name} is recorded but pins no size, or is no longer a screen`).toBeUndefined();
-				continue;
-			}
+			expect(screen?.asset, `${name} is recorded and is still a screen`).toBe(name);
+			if (screen?.size === undefined) continue;
 			const { width, rows } = screen.size;
 			const lines = frameLines(screen, width, rows);
 			const frame = frameFingerprint(lines);
@@ -175,7 +174,8 @@ describe("docs screenshots", () => {
 		);
 		for (const call of HERO_CALLS) expect(renderingFor(call), call).toBeDefined();
 		const rule = lines.find((line) => stripTerminalSequences(line).includes("turn 3"));
-		expect(rule).toContain(` ${HERO_CALLS.length} tool${HERO_CALLS.length === 1 ? "" : "s"} `);
+		const calls: number = HERO_CALLS.length;
+		expect(rule).toContain(` ${calls} tool${calls === 1 ? "" : "s"} `);
 
 		// Nothing in the frame claims a version: the header prints the package's current one,
 		// so a rail naming a version could contradict it.
@@ -184,22 +184,18 @@ describe("docs screenshots", () => {
 		}
 	});
 
-	test("the mode chip reads in the warning role and names only the mode", () => {
-		// The bar draws the mode's own word in the planning role, so the frame carries the
-		// theme's warning colour and neither the plan file name nor a truncation ellipsis.
+	test("the mode chip wears the seat's role, and the turn is the seat's", () => {
+		// The seat is a place the session chose rather than a warning, so the chip is painted in
+		// the accent role; the turn it frames is the round and the card its counts point at.
 		const size = SCREENS.chrome?.size ?? { width: 0, rows: 0 };
 		const lines = frameLines(SCREENS.chrome, size.width, size.rows);
-		const footer = lines.find((line) => stripTerminalSequences(line).startsWith(`${GLYPHS.plan} plan`));
-		expect(footer).toBeDefined();
-
-		const document = JSON.parse(readFileSync(join(repo, "themes", "bytefly-dark.json"), "utf8")) as {
-			vars: Record<string, string>;
-			colors: Record<string, string>;
-		};
-		const warning = document.vars[document.colors.warning ?? ""] ?? "";
-		const rgb = [1, 3, 5].map((at) => Number.parseInt(warning.slice(at, at + 2), 16)).join(";");
-		expect(footer?.startsWith(`\u001b[38;2;${rgb}m`)).toBe(true);
-		expect(stripTerminalSequences(footer ?? "").startsWith(`${GLYPHS.plan} plan${SEPARATORS.item.trimEnd()}`)).toBe(
+		const prose = lines.map((line) => stripTerminalSequences(line)).join("\n");
+		const footer = lines.find((line) => stripTerminalSequences(line).startsWith(`${GLYPHS.lead} lead`));
+		expect(footer?.startsWith(paint(theme, "accent", `${GLYPHS.lead} lead`))).toBe(true);
+		for (const phrase of ["board read round", "card show #", `[${CHROME_SNAPSHOT.teammateName}]`]) {
+			expect(prose).toContain(phrase);
+		}
+		expect(stripTerminalSequences(footer ?? "").startsWith(`${GLYPHS.lead} lead${SEPARATORS.item.trimEnd()}`)).toBe(
 			true,
 		);
 	});
@@ -354,7 +350,7 @@ describe("file-browse shot arguments", () => {
 describe("posting card shot arguments", () => {
 	test("captures every card at 2x by default", () => {
 		const options = parseCardArgs([]);
-		expect(options.cards).toEqual(["flow", "graphic", "board", "team", "parallel", "triage", "wechat", "ends"]);
+		expect(options.cards).toEqual(Object.keys(CARDS));
 		expect(options.out).toBe("");
 		expect(options.scale).toBe(2);
 		expect(options.waitMs).toBe(8000);
@@ -377,7 +373,7 @@ describe("posting card shot arguments", () => {
 	test("rejects a fixed width, an unknown card, and one output for two cards", () => {
 		const invalid: ReadonlyArray<readonly [argv: string[], message: string]> = [
 			[["--width", "900"], "--width is fixed: a card sizes itself in its own stylesheet"],
-			[["poster"], 'unknown card "poster"; expected flow, graphic, board, team, parallel, triage, wechat, and ends'],
+			[["poster"], 'unknown card "poster"; expected flow, graphic, board'],
 			[["-o", "shot.png"], "-o names one file; capture one card at a time"],
 			[["board", "team", "-o", "shot.png"], "-o names one file; capture one card at a time"],
 			[["--theme", "sepia"], "--theme must be light or dark"],
@@ -400,7 +396,7 @@ describe("tool fixtures", () => {
 	});
 
 	test("every tool the package registers has a fixture", () => {
-		const covered = new Set(FIXTURES.filter((fixture) => fixture.group === "package").map((fixture) => fixture.name));
+		const covered = new Set(FIXTURES.filter((f) => f.group === "package").map((f) => f.tool ?? f.name));
 		const missing = registeredToolNames().filter((name) => !covered.has(name));
 		expect(missing).toEqual([]);
 	});
@@ -427,9 +423,9 @@ describe("tool fixtures", () => {
  * temp directory here and against the real one in a capture.
  */
 describe("board fixture plan paths", () => {
-	/** An empty plan store of the fixture's own shape: `<agent-dir>/plans/<key>`. */
+	/** An empty plan store of the fixture's own shape: `<agent-dir>/repos/<id>/plans`. */
 	function storeDir(): string {
-		const dir = join(mkdtempSync(join(tmpdir(), "pi-board-fixture-plans-")), "plans", basename(fixturePlanDir()));
+		const dir = join(mkdtempSync(join(tmpdir(), "pi-board-fixture-plans-")), basename(fixturePlanDir()), "plans");
 		mkdirSync(dir, { recursive: true });
 		return dir;
 	}
@@ -437,14 +433,14 @@ describe("board fixture plan paths", () => {
 	/** The plan each page card records, spelled against `dir` as the seeder spells it. */
 	const recorded = (dir: string): string[] =>
 		FIXTURE_CARDS.flatMap((card) =>
-			"plan" in card && card.plan !== undefined ? [fixturePlanPath(dir, card.plan)] : [],
+			card.lane === "backlog" || card.lane === "blocked" ? [] : [fixturePlanPath(dir, fixturePlanName(card.title))],
 		);
 
 	test("every plan a fixture records is one the shipped contract accepts", () => {
 		const dir = storeDir();
 		const plans = recorded(dir);
-		// The six cards that leave the pool: a shape proved on nothing would pass as readily.
-		expect(plans.length).toBe(6);
+		// The seven cards that leave the pool: a shape proved on nothing would pass as readily.
+		expect(plans.length).toBe(7);
 		for (const spelled of plans) {
 			// One file directly in the store: `plan` action `write` makes no subdirectory of it.
 			const name = spelled.slice(spelled.lastIndexOf("/") + 1);
@@ -475,8 +471,8 @@ describe("board fixture plan paths", () => {
 });
 
 describe("plan fixture plan paths", () => {
-	/** The store the plan tool writes into: `<agent-dir>/plans/<repo-key>`, under the fake home. */
-	const STORE = "/home/u/.pi/agent/plans/8872d3adda0e/";
+	/** The store the plan tool writes into: `<agent-dir>/repos/<id>/plans`, under the fake home. */
+	const STORE = `${fixturePlanDir()}/`;
 
 	/** The two fields a plan tool's result carries: the absolute path and the `~` form of it. */
 	function planDetails(name: string): { path: string; relativePath: string } | undefined {

@@ -7,8 +7,10 @@
  * It used to be nobody's job: the seed ignored a refusal and the page photographed seven
  * unassigned cards after the plan gate learned to prove the file.
  *
- * Both stores are temp directories, so a red here is a fact about the fixture and never about
- * this machine's board or plan store.
+ * The specs are a snapshot of this repository's board, so the expectations below are the
+ * snapshot's own facts rather than a shape: two cards in the pool, three approved, four landed,
+ * under five owners. Both stores are temp directories, so a red here is a fact about the fixture
+ * and never about this machine's board or plan store.
  */
 
 import { describe, expect, test } from "bun:test";
@@ -39,39 +41,35 @@ describe("the board fixture's seed", () => {
 		try {
 			const seeded = await seedStore(board, plans, NOW);
 			const cards = await createStore(board, {}).list();
-			// Lane order, then id: the page's trays, read as data.
-			expect(cards.map((card) => [card.id, card.lane])).toEqual([
-				["8", "backlog"],
-				["9", "backlog"],
-				["3", "plan"],
-				["6", "plan"],
-				["2", "execute"],
-				["1", "execute"],
-				["7", "execute"],
-				["4", "blocked"],
-				["5", "done"],
-			]);
-			// The holder of the ledger card has no live session, which is the `owner gone` ask.
-			expect(cards.map((card) => card.owner?.label)).toEqual([
-				undefined,
-				undefined,
-				"billing-core",
-				"ops-relay",
-				"billing-core",
-				"billing-core",
-				"billing-core",
-				"billing-core",
-				"billing-other",
-			]);
-			// Six plans, each written where its record says and nowhere else.
-			expect(seeded.plans.length).toBe(6);
+			// The trays, as counts: the snapshot holds two in the pool, three approved, four landed.
+			// Per lane the order is entry time, which is the page's own order and not the id's.
+			const lanes = cards.map((card) => card.lane);
+			expect({
+				backlog: lanes.filter((lane) => lane === "backlog").length,
+				execute: lanes.filter((lane) => lane === "execute").length,
+				done: lanes.filter((lane) => lane === "done").length,
+			}).toEqual({ backlog: 2, execute: 3, done: 4 });
+			// The owners are the team's own names, and two of them hold two cards each.
+			expect(Object.fromEntries(cards.map((card) => [card.id, card.owner?.label ?? null]))).toEqual({
+				"1": null,
+				"2": null,
+				"3": "tom",
+				"4": "mike",
+				"5": "lily",
+				"6": "jack",
+				"7": "jack",
+				"8": "mike",
+				"9": "sam",
+			});
+			// Seven plans, each written where its record says and nowhere else.
+			expect(seeded.plans.length).toBe(7);
 			for (const file of seeded.plans) expect(isInside(plans, file), file).toBe(true);
 			const recorded = cards.flatMap((card) => (card.planPath === undefined ? [] : [card.planPath]));
-			expect(recorded.length).toBe(6);
-			expect(new Set(recorded).size, "two cards share a plan").toBe(6);
+			expect(recorded.length).toBe(7);
+			expect(new Set(recorded).size, "every card names its own plan").toBe(7);
 			for (const path of recorded) expect(isInside(plans, resolvePlanArg(plans, path)), path).toBe(true);
-			// The sign one card's owner never heard, and no other: the face draws ` · not told` off it.
-			expect(cards.filter((card) => formatCard(card).includes("not told")).map((card) => card.id)).toEqual(["1"]);
+			// Every sign the seed makes was announced, so no face carries the `not told` advice.
+			expect(cards.filter((card) => formatCard(card).includes("not told")).map((card) => card.id)).toEqual([]);
 		} finally {
 			rmSync(board, { recursive: true, force: true });
 			rmSync(join(plans, "..", ".."), { recursive: true, force: true });
