@@ -71,9 +71,54 @@ export const BUILTIN_FIXTURES: ToolFixture[] = [
 	{
 		name: "edit",
 		group: "builtin",
-		label: "a diff",
+		// The one built-in whose body the package draws (`extensions/bytefly/block/diff.ts`),
+		// and the only one measured by `COLLAPSED_ROWS`: two hunks, so the gallery shows the
+		// grid's break mark, its hunk header and its counted fold rather than four rows.
+		label: "a two-hunk diff, drawn by the pack",
 		// `argsComplete: false` skips the renderer's async on-disk preview; the
 		// result then supplies `details.diff`, which is what a session shows.
+		options: { argsComplete: false },
+		args: {
+			path: "src/greet.ts",
+			edits: [{ oldText: "  return `Hello, ${name}!`;", newText: "  return `Hello, ${name}, welcome back!`;" }],
+		},
+		result: {
+			content: [{ type: "text", text: "Successfully replaced 2 block(s) in src/greet.ts." }],
+			details: {
+				diff: [
+					"  40 export function greet(name: string) {",
+					"- 41   return `Hello, ${name}!`;",
+					"+ 41   return `Hello, ${name}, welcome back!`;",
+					"  42 }",
+					"    ...",
+					'- 88 const greeting = greet("Ada");',
+					'+ 88 const greeting = greet("Ada", { title: "Dr" });',
+					'+ 89 const farewell = greet("Ada", { title: "Dr" });',
+					"  90 console.log(greeting, farewell);",
+					"  91 ",
+					"+ 92 export function farewellPlan(name: string): string[] {",
+					"+ 93   return [`Goodbye, ${name}.`, `See you soon, ${name}.`];",
+					"+ 94 }",
+					"+ 95 ",
+					"+ 96 export const RETRIES = 3;",
+					"+ 97 export const TIMEOUT_MS = 30_000;",
+					"+ 98 export const BACKOFF_MS = 250;",
+					"+ 99 export const MAX_ATTEMPTS = 5;",
+					"+100 export const JITTER = 0.2;",
+					'+101 export const BASE_URL = "https://example.com/api/v1";',
+				].join("\n"),
+				patch: "",
+				firstChangedLine: 41,
+			},
+		},
+	},
+	{
+		// The four-line diff the hero window draws: the gallery's `edit` is deliberately
+		// two hunks, so the chrome frame would spend its window on the fold.
+		name: "edit-hero",
+		tool: "edit",
+		group: "builtin",
+		label: "a diff, in the window frame",
 		options: { argsComplete: false },
 		args: {
 			path: "src/greet.ts",
