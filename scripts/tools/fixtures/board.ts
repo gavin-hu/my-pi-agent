@@ -12,7 +12,9 @@ import { join } from "node:path";
 import { shortenPath } from "../../../lib/kernel/core/text.ts";
 import type { Card } from "../../../lib/shared/board/card.ts";
 import { buildRound } from "../../../extensions/board/domain/round.ts";
-import { CLAIM_NEXT, formatCard } from "../../../extensions/board/domain/row.ts";
+import { formatRound } from "../../../extensions/board/domain/round-text.ts";
+import { missingSign } from "../../../extensions/board/domain/lead.ts";
+import { CLAIM_NEXT, formatBoard, formatCard } from "../../../extensions/board/domain/row.ts";
 import { plansDirFor } from "../../../lib/shared/plans/paths.ts";
 import type { BoardDetails } from "../../../extensions/board/domain/answer.ts";
 import type { ToolFixture } from "./types.ts";
@@ -153,6 +155,16 @@ const LISTED: BoardDetails = { action: "read", me: ME, cards: CARDS };
 /** The lead's rollup of the same board. */
 const ROUNDED: BoardDetails = { action: "read", me: ME, cards: CARDS, round: buildRound(CARDS, NOW) };
 
+/**
+ * The result text a read and a rollup carry, which is the shipped formatter's and not a count.
+ *
+ * No renderer draws `content` — the block draws `details` — so a hand-typed line here is a claim
+ * nothing reads, and the three that used to sit here disagreed with each other about one board.
+ * One body answers both, so the fixtures cannot word the board a second way.
+ */
+const LISTED_TEXT = formatBoard(CARDS, { hiddenDone: 0, archived: 0, skipped: [] });
+const ROUNDED_TEXT = formatRound(CARDS, buildRound(CARDS, NOW));
+
 /** One offer, as the card tool reports it. */
 const OFFERED: BoardDetails = {
 	action: "hand",
@@ -196,7 +208,7 @@ export const BOARD_FIXTURES: ToolFixture[] = [
 		identity: "#1",
 		args: { action: "read" },
 		result: {
-			content: [{ type: "text", text: "5 cards" }],
+			content: [{ type: "text", text: LISTED_TEXT }],
 			details: LISTED,
 		},
 	},
@@ -208,7 +220,7 @@ export const BOARD_FIXTURES: ToolFixture[] = [
 		identity: "#2",
 		args: { action: "read", round: true },
 		result: {
-			content: [{ type: "text", text: "6 cards · 1 owner" }],
+			content: [{ type: "text", text: ROUNDED_TEXT }],
 			details: ROUNDED,
 		},
 	},
@@ -221,7 +233,7 @@ export const BOARD_FIXTURES: ToolFixture[] = [
 		args: { action: "read", round: true },
 		options: { expanded: true },
 		result: {
-			content: [{ type: "text", text: "5 cards · 1 owner" }],
+			content: [{ type: "text", text: ROUNDED_TEXT }],
 			details: ROUNDED,
 		},
 	},
@@ -297,19 +309,15 @@ export const BOARD_FIXTURES: ToolFixture[] = [
 		args: { action: "advance", id: "6" },
 		result: {
 			// The payload and the details carry the same sentence, as the tool's own refusal does:
-			// the model is told the route, and the block draws the half a person needs.
-			content: [
-				{
-					type: "text",
-					text: "Error: #6 is in plan; its contract is not approved yet. The lead (team-lead) approves with `approve` or `/board sign 6` (ask team-lead with `session send`).",
-				},
-			],
+			// the model is told the route, and the block draws the half a person needs. It is the
+			// shipped refusal rather than a quote of one — the version quoted here named an `approve`
+			// action and a `team-lead` role, and neither has existed for two folds.
+			content: [{ type: "text", text: `Error: ${missingSign(AWAITING, "approve")}` }],
 			details: {
 				action: "advance",
 				me: ME,
 				card: AWAITING,
-				error:
-					"#6 is in plan; its contract is not approved yet. The lead (team-lead) approves with `approve` or `/board sign 6` (ask team-lead with `session send`).",
+				error: missingSign(AWAITING, "approve"),
 			} as BoardDetails,
 			isError: true,
 		},
