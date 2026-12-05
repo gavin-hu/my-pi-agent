@@ -110,12 +110,7 @@ export function writeScope(tab: MemoryTab, focused: MemoryScope | undefined, tru
  * fits this row by dropping trailing cells, so a narrow terminal loses a count before it loses the
  * reason the `Project` tab is missing.
  */
-export function tabCells(
-	theme: Theme,
-	entries: MemoryEntries,
-	active: MemoryTab,
-	trusted: boolean,
-): string[] {
+export function tabCells(theme: Theme, entries: MemoryEntries, active: MemoryTab, trusted: boolean): string[] {
 	const cells = tabsFor(trusted).map((tab) => {
 		const name = paint(theme, tab === active ? "accent" : "faint", tabLabel(tab));
 		return `${name} ${paint(theme, "faint", String(tabCount(entries, tab)))}`;

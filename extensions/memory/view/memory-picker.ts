@@ -8,10 +8,12 @@
  * math come from `lib/surface/tui/cursor.ts` and the screen chrome from `lib/surface/tui/frame.ts`;
  * the inline note editor is the shared `Editor` from `@earendil-works/pi-tui`.
  *
- * Every act is one key on the row the cursor is on: `e` edits the note, `d` forgets it, and `x`
- * clears the store it lives in after a confirmation naming the count. No key asks for a second
- * row, which is why merge and move are not here — the model's `merge`, a `key` on the note, and
- * the store's markdown are the doors they left.
+ * The screen shows one scope at a time (`All`, `Project`, `Global`), chosen by the strip on the
+ * summary row (`./tabs.ts`) — which is also where each scope's count lives, so a scope that is not
+ * showing still says how much it holds. Every act is one key on the row the cursor is on: `e` edits
+ * the note, `d` forgets it, and `x` clears the store it lives in after a confirmation naming the
+ * count. No key asks for a second row, which is why merge and move are not here: the model's
+ * `merge`, a `key` on the note, and the store's markdown are the doors they left.
  */
 
 import type { Theme } from "@earendil-works/pi-coding-agent";
@@ -27,10 +29,17 @@ import {
 import { sanitizeLine } from "../../../lib/kernel/core/text.ts";
 import { overLimit } from "../../../lib/kernel/core/copy.ts";
 import { ConfirmState } from "../../../lib/surface/tui/confirm.ts";
-import { formatRange, isCloseKey, ListCursor, navigateList, scrollList } from "../../../lib/surface/tui/cursor.ts";
+import {
+	formatRange,
+	isCloseKey,
+	isShiftTab,
+	ListCursor,
+	navigateList,
+	scrollList,
+} from "../../../lib/surface/tui/cursor.ts";
 import { frameRows, screenFrame, screenHint, type ViewportRowsSource } from "../../../lib/surface/tui/frame.ts";
 import { editorTheme } from "../../../lib/surface/tui/tokens.ts";
-import { clip } from "../../../lib/surface/tui/fit.ts";
+import { cells, clip } from "../../../lib/surface/tui/fit.ts";
 import { emptyState, listRow } from "../../../lib/surface/tui/rows.ts";
 import { paint } from "../../../lib/surface/tui/tokens.ts";
 import { messageOf } from "../errors.ts";
@@ -39,13 +48,11 @@ import { daysUntil, isExpired, kindOf } from "../record.ts";
 import { MAX_ENTRY_CHARS } from "../schema.ts";
 import { noteLabel } from "../types.ts";
 import type { MemoryScope } from "../types.ts";
-import { GLYPHS } from "../../../lib/surface/tui/glyphs.ts";
+import { GLYPHS, SEPARATORS } from "../../../lib/surface/tui/glyphs.ts";
+import { type MemoryTab, nextTab, tabCells, tabEmpty, tabLabel, tabsFor, writeScope } from "./tabs.ts";
 
 /** Rows the screen shows when the terminal height is unknown. */
 const SCREEN_DEFAULT_ROWS = 14;
-
-/** Which scopes the list shows. */
-export type MemoryFilter = "all" | MemoryScope;
 
 /** The live store and the mutations the picker drives. */
 export interface MemoryPickerCallbacks {
@@ -93,7 +100,7 @@ export class MemoryPickerComponent implements Component {
 	private readonly cursor: ListCursor;
 	private readonly editor: Editor;
 
-	private filter: MemoryFilter = "all";
+	private tab: MemoryTab = "all";
 	private mode: "list" | "edit" | "add" = "list";
 	/** Scope the inline editor writes to. */
 	private editorScope: MemoryScope = "project";
@@ -122,17 +129,15 @@ export class MemoryPickerComponent implements Component {
 		this.editor.onSubmit = (value) => this.submitEditor(value);
 	}
 
-	/** The filter, downgraded to `global` when the project is untrusted. */
-	private effectiveFilter(): MemoryFilter {
-		return this.filter === "project" && !this.callbacks.trusted() ? "global" : this.filter;
-	}
-
 	/** The flat, filtered note list, in project-then-global order. */
 	private notes(): Note[] {
 		const entries = this.callbacks.entries();
-		const filter = this.effectiveFilter();
-		const scopes: MemoryScope[] =
-			filter === "all" ? (this.callbacks.trusted() ? ["project", "global"] : ["global"]) : [filter];
+		// `All` lists both stores; a scope tab lists its own. A store this session may not read is not
+		// on the strip at all, so it cannot be asked for here either.
+		const scopes: readonly MemoryScope[] =
+			this.tab === "all"
+				? tabsFor(this.callbacks.trusted()).filter((tab): tab is MemoryScope => tab !== "all")
+				: [this.tab];
 		const notes: Note[] = [];
 		for (const scope of scopes) {
 			for (const note of entries[scope]) {
@@ -148,13 +153,6 @@ export class MemoryPickerComponent implements Component {
 			}
 		}
 		return notes;
-	}
-
-	/** The scope an action targets: the filter's scope, or the best default. */
-	private activeScope(): MemoryScope {
-		if (this.filter === "global") return "global";
-		if (this.filter === "project" && this.callbacks.trusted()) return "project";
-		return this.callbacks.trusted() ? "project" : "global";
 	}
 
 	/** Index of the selected note in `notes`, re-derived from its key. */
@@ -176,10 +174,11 @@ export class MemoryPickerComponent implements Component {
 		this.cursor.sync(notes.length);
 	}
 
-	private cycleFilter(): void {
-		const order: MemoryFilter[] = this.callbacks.trusted() ? ["all", "project", "global"] : ["all", "global"];
-		const at = order.indexOf(this.effectiveFilter());
-		this.filter = order[(at + 1) % order.length];
+	/** Move to the neighbouring scope, the ring wrapping at both ends. */
+	private switchTab(delta: number): void {
+		const next = nextTab(this.tab, delta, this.callbacks.trusted());
+		if (next === this.tab) return;
+		this.tab = next;
 		this.selectedKey = undefined;
 		this.requestRender();
 	}
@@ -199,10 +198,10 @@ export class MemoryPickerComponent implements Component {
 		this.requestRender();
 	}
 
-	private startAdd(): void {
+	private startAdd(focused: Note | undefined): void {
 		this.mode = "add";
 		this.editing = undefined;
-		this.editorScope = this.activeScope();
+		this.editorScope = writeScope(this.tab, focused?.scope, this.callbacks.trusted());
 		this.editor.setText("");
 		this.syncEditorFocus();
 		this.requestRender();
@@ -336,9 +335,9 @@ export class MemoryPickerComponent implements Component {
 			return;
 		}
 		const focused = notes[this.cursor.selected];
-		if (matchesKey(data, Key.tab) || data === "s") this.cycleFilter();
+		if (matchesKey(data, Key.tab) || isShiftTab(data)) this.switchTab(matchesKey(data, Key.tab) ? 1 : -1);
 		else if (matchesKey(data, Key.enter) || data === "e") this.startEdit(focused);
-		else if (data === "a") this.startAdd();
+		else if (data === "a") this.startAdd(focused);
 		else if (data === "d") {
 			if (!focused) return;
 			this.confirm.ask(this.confirmPrompt(focused), () => this.forgetNote(focused));
@@ -378,13 +377,24 @@ export class MemoryPickerComponent implements Component {
 		this.requestRender();
 	}
 
+	/**
+	 * The summary row: the strip of scopes and their counts, fitted as cells so a narrow terminal
+	 * drops a whole tab rather than cutting one in half. It is the row a summary already spent, so a
+	 * scope costs no row of its own.
+	 */
 	private summary(width: number): string {
-		const entries = this.callbacks.entries();
-		const filter = this.effectiveFilter();
-		let text = paint(this.theme, "accent", filter === "all" ? "All" : scopeLabel(filter));
-		text += paint(this.theme, "meta", ` · ${entries.project.length} project, ${entries.global.length} global`);
-		if (!this.callbacks.trusted()) text += paint(this.theme, "warn", " · project untrusted");
-		return clip(`  ${text}`, width);
+		const separator = paint(this.theme, "meta", SEPARATORS.item);
+		const strip = cells(this.tabCells(), Math.max(1, width - 2), {
+			align: "drop",
+			separator,
+			overflow: paint(this.theme, "faint", "…"),
+		});
+		return clip(`  ${strip}`, width);
+	}
+
+	/** Every scope with what it lists, the one on screen accented, and the reason a store is missing. */
+	private tabCells(): string[] {
+		return tabCells(this.theme, this.callbacks.entries(), this.tab, this.callbacks.trusted());
 	}
 
 	/** One note row: selection marker, scope tag, the handle and text, and where recall puts it. */
@@ -448,7 +458,7 @@ export class MemoryPickerComponent implements Component {
 
 		const body: string[] = [];
 		if (notes.length === 0) {
-			body.push(...emptyState(this.theme, w, { label: "No notes yet. Press a to add one." }));
+			body.push(...emptyState(this.theme, w, tabEmpty(this.tab)));
 		} else {
 			const { start, end } = this.cursor.window(notes.length);
 			for (let index = start; index < end; index++) {
@@ -467,7 +477,7 @@ export class MemoryPickerComponent implements Component {
 						{ text: "a add", color: "accent" },
 						{ text: "d forget", color: "warn" },
 						{ text: "x clear", color: "warn" },
-						"s/Tab scope",
+						"Tab scope",
 						`${GLYPHS.update}/${GLYPHS.hintDown}`,
 						"g/G",
 					]);
@@ -475,7 +485,7 @@ export class MemoryPickerComponent implements Component {
 		return screenFrame({
 			theme: this.theme,
 			width: w,
-			title: "Memory",
+			title: `Memory${SEPARATORS.item}${tabLabel(this.tab)}`,
 			summary: this.summary(w),
 			body,
 			range: this.cursor.clipped(notes.length)

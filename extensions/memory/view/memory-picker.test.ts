@@ -114,7 +114,7 @@ describe("memory result rendering", () => {
 
 describe("MemoryPickerComponent render", () => {
 	test("shows an empty state", () => {
-		expect(harness({ project: [], global: [] }).text()).toContain("No notes yet");
+		expect(harness({ project: [], global: [] }).text()).toContain("No notes stored yet");
 	});
 
 	test("lists project then global notes with a scope tag and selection marker", () => {
@@ -189,14 +189,24 @@ describe("MemoryPickerComponent navigation", () => {
 		expect(h.text()).toContain("❯ project · a");
 	});
 
-	test("cycles the scope filter with s", () => {
+	test("moves the place with Tab, and back with Shift+Tab", () => {
 		const h = harness({ project: ["repo fact"], global: ["global fact"] });
-		h.input("s");
+		h.input("\t");
+		expect(h.text()).toContain("Project 1");
 		expect(h.text()).toContain("project · repo fact");
 		expect(h.text()).not.toContain("global fact");
-		h.input("s");
+		h.input("\t");
 		expect(h.text()).toContain("global · global fact");
 		expect(h.text()).not.toContain("repo fact");
+		h.input("\x1b[Z");
+		expect(h.text()).toContain("repo fact");
+	});
+
+	test("leaves s to the list: it is not a key any more", () => {
+		const h = harness({ project: ["repo fact"], global: ["global fact"] });
+		h.input("s");
+		expect(h.text()).toContain("All 2");
+		expect(h.text()).toContain("global · global fact");
 	});
 
 	test("closes on Escape", () => {
