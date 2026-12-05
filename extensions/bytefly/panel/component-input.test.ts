@@ -8,7 +8,7 @@
 
 import { describe, expect, test } from "bun:test";
 import { GLYPHS } from "../../../lib/surface/tui/glyphs.ts";
-import { coloringTheme } from "../../../test/helpers/fakes.ts";
+import { coloringTheme, mouseEvent } from "../../../test/helpers/fakes.ts";
 import { buildPanel, enabledItem, selectedLine } from "../../../test/helpers/fixtures/panel.ts";
 import { fakeSettingsSurface } from "../../../test/helpers/fixtures/settings.ts";
 import { makeItem } from "../../../test/helpers/fixtures/picker.ts";
@@ -168,11 +168,14 @@ describe("PanelComponent input", () => {
 		expect(component.render(140).join("\n")).toContain("/ filter");
 	});
 
-	test("the screen has no pointer path", () => {
-		const { component } = buildPanel({ items: [enabledItem("plan")] });
-		const asRecord = component as unknown as Record<string, unknown>;
+	test("the wheel moves the selection, like every other list", () => {
+		// The panel used to own no pointer path at all; the base's is the one every docked screen has.
+		const { component } = buildPanel({ items: [enabledItem("plan"), enabledItem("memory")] });
+		const before = component.render(80).find((line) => line.includes("❯"));
 
-		expect(asRecord.handleMouse).toBeUndefined();
+		component.handleMouse(mouseEvent({ type: "wheel", wheelDelta: 1 }));
+
+		expect(component.render(80).find((line) => line.includes("❯"))).not.toEqual(before);
 	});
 
 	test("keeps the focus when two rows share a directory name and the list reorders", () => {

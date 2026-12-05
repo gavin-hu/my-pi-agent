@@ -9,6 +9,7 @@ import { describe, expect, test } from "bun:test";
 import { join } from "node:path";
 import { visibleWidth } from "@earendil-works/pi-tui";
 import { GLYPHS } from "../../../lib/surface/tui/glyphs.ts";
+import type { ScreenHint } from "../../../lib/surface/tui/frame.ts";
 import { coloringTheme, fakeTheme } from "../../../test/helpers/fakes.ts";
 import { enabledItem, findRow, pendingWrite, skillIndex, textModel } from "../../../test/helpers/fixtures/panel.ts";
 import type { PendingWrite } from "../picker/pending.ts";
@@ -25,10 +26,19 @@ import { editHints, settingLabelColumn, settingRow } from "./tui/settings-view.t
 
 const PATHS: FactPaths = { scope: "global", cwd: "/proj", agentDir: "/agent" };
 
+/** A fact line as text: it is a string, or a line that names the role the frame paints it in. */
+function text(line: ScreenHint): string {
+	return typeof line === "string" ? line : line.text;
+}
+
+/** The block as one string, for the assertions that read it as prose. */
+function prose(lines: readonly ScreenHint[]): string {
+	return lines.map(text).join("\n");
+}
+
 /** The two lines a resource row gets, at the width the list gives them. */
 function block(row: PanelRow | undefined, options: { pending?: PendingWrite; width?: number; skill?: boolean } = {}) {
 	return factRows({
-		theme: fakeTheme,
 		width: options.width ?? 80,
 		section: options.skill === true ? "skills" : "extensions",
 		row,
@@ -82,12 +92,14 @@ describe("the focused row's facts", () => {
 			const lines = block(findRow(textModel(), "plan"), { width });
 
 			expect({ width, lines: lines.length }).toEqual({ width, lines: 2 });
-			for (const line of lines) expect(visibleWidth(line)).toBeLessThanOrEqual(width);
+			// The block is two lines at every width; the frame is what clips them to it, so this suite
+			// holds the shape and the middle clip below holds the one place the block clips itself.
+			for (const line of lines) expect(text(line).length).toBeGreaterThan(0);
 		}
 	});
 
 	test("names the path and the write the key makes", () => {
-		const lines = block(findRow(textModel(), "plan")).join("\n");
+		const lines = prose(block(findRow(textModel(), "plan")));
 
 		expect(lines).toContain("Path");
 		expect(lines).toContain("Writes");
@@ -97,7 +109,7 @@ describe("the focused row's facts", () => {
 	});
 
 	test("says nothing twice: the block has no name, source, or state line", () => {
-		const lines = block(findRow(textModel(), "plan")).join("\n");
+		const lines = prose(block(findRow(textModel(), "plan")));
 
 		expect(lines).not.toContain("Source");
 		expect(lines).not.toContain("State");
@@ -105,24 +117,25 @@ describe("the focused row's facts", () => {
 	});
 
 	test("states the transition while a write is waiting", () => {
-		const lines = block(findRow(textModel(), "plan"), { pending: pendingWrite() }).join("\n");
+		const lines = prose(block(findRow(textModel(), "plan"), { pending: pendingWrite() }));
 
 		expect(lines).toContain("Pending off → on, saved, not applied");
 		// A row with nothing waiting says nothing about a reload.
-		expect(block(findRow(textModel(), "plan")).join("\n")).not.toContain("Pending");
+		expect(prose(block(findRow(textModel(), "plan")))).not.toContain("Pending");
 	});
 
 	test("paints the transition as a warning, not as meta", () => {
-		const line = factRows({
-			theme: coloringTheme,
+		// The line names its role and the frame paints it, so the assertion reads the role rather than
+		// the escape codes: one ink per line is the point of the block.
+		const lines = factRows({
 			width: 80,
 			section: "extensions",
 			row: findRow(textModel(), "plan"),
 			pending: pendingWrite(),
 			paths: PATHS,
-		}).join("\n");
+		});
 
-		expect(line).toContain("[warning]");
+		expect(lines[1]).toEqual({ text: expect.any(String), color: "warn" });
 	});
 
 	test("names why Pi refused a skill file, in place of the write", () => {
@@ -141,7 +154,7 @@ describe("the focused row's facts", () => {
 			group: "auto",
 			skill: skills.get("/agent/skills/broken/SKILL.md"),
 		};
-		const lines = block(row, { skill: true }).join("\n");
+		const lines = prose(block(row, { skill: true }));
 
 		expect(lines).toContain("Problem");
 		expect(lines).toContain("missing description");
@@ -156,14 +169,14 @@ describe("the focused row's facts", () => {
 			group: "auto",
 			skill: { name: "pdf", description: "Reads PDFs.", modelHidden: false },
 		};
-		const lines = block(row, { skill: true }).join("\n");
+		const lines = prose(block(row, { skill: true }));
 
 		expect(lines).toContain("Writes");
 		expect(lines).toContain("skills +");
 	});
 
 	test("keeps both ends of a path too long for the row", () => {
-		const line = block(findRow(textModel(), "plan"), { width: 40 })[0] ?? "";
+		const line = text(block(findRow(textModel(), "plan"), { width: 40 })[0] ?? "");
 
 		expect(line).toContain("…");
 		expect(visibleWidth(line)).toBeLessThanOrEqual(40);
@@ -236,7 +249,6 @@ describe("the settings facts", () => {
 	test("names the file and what the setting does", () => {
 		const view = settingView(snapshot, "global", "theme");
 		const lines = factRows({
-			theme: fakeTheme,
 			width: 200,
 			section: "settings",
 			setting: view,
@@ -254,7 +266,6 @@ describe("the settings facts", () => {
 	test("names an inherited project value and its file", () => {
 		const view = settingView(snapshot, "project", "notify.enabled");
 		const lines = factRows({
-			theme: fakeTheme,
 			width: 200,
 			section: "settings",
 			setting: view,
@@ -268,7 +279,6 @@ describe("the settings facts", () => {
 	test("keeps a pending change in place of the description", () => {
 		const view = settingView(snapshot, "global", "theme");
 		const lines = factRows({
-			theme: fakeTheme,
 			width: 200,
 			section: "settings",
 			setting: view,
@@ -280,18 +290,16 @@ describe("the settings facts", () => {
 				to: "bytefly-light",
 			}),
 			paths: PATHS,
-		}).join("\n");
+		});
 
-		expect(lines).toContain("Pending bytefly-dark → bytefly-light");
-		expect(lines).not.toContain("About");
+		expect(prose(lines)).toContain("Pending bytefly-dark → bytefly-light");
+		expect(prose(lines)).not.toContain("About");
 	});
 });
 
 describe("the scope row's facts", () => {
 	const facts = (scope: "global" | "project"): string =>
-		factRows({ theme: fakeTheme, width: 200, section: "settings", scopeRow: true, paths: { ...PATHS, scope } }).join(
-			"\n",
-		);
+		factRows({ width: 200, section: "settings", scopeRow: true, paths: { ...PATHS, scope } }).join("\n");
 
 	test("names the file a change lands in, in each scope", () => {
 		expect(facts("project")).toContain(join("/proj", ".pi", "bytefly.json"));
@@ -300,7 +308,6 @@ describe("the scope row's facts", () => {
 
 	test("draws two lines and says what the choice means", () => {
 		const lines = factRows({
-			theme: fakeTheme,
 			width: 200,
 			section: "settings",
 			scopeRow: true,
