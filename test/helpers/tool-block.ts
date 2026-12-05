@@ -163,8 +163,12 @@ export const COLLAPSED_ROWS: Record<string, number> = {
 	// path, and the body is one expand away -- the heading carries that affordance.
 	"plan-exit": 3,
 	"plan-write": 2,
-	question: 5,
-	"question-cancelled": 3,
+	// 5 -> 3: the option list moved behind the expand hint, where the dialog's own copy already
+	// lives, and an answer now names the label instead of its position in that list. One row per
+	// answered question is what is left, and `ctrl+o` draws the options it used to repeat.
+	question: 3,
+	// 3 -> 2: the same trim, on a block that only ever drew its call line and one word.
+	"question-cancelled": 2,
 	// No renderer: the call line and the result's one sentence, which is the address a
 	// person opens and the size of what is behind it. Both actions draw the same 4 rows.
 	"code_review-comments": 4,
