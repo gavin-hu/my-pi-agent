@@ -20,7 +20,7 @@
 import type { Theme } from "@earendil-works/pi-coding-agent";
 import { type Component, Text } from "@earendil-works/pi-tui";
 import { formatDuration, sanitizeLine, stripControlChars } from "../../kernel/core/text.ts";
-import { clip, clipLine, type LineClip } from "./fit.ts";
+import { asLines, clip, clipLine, type LineClip } from "./fit.ts";
 import { expandHint, SEPARATORS } from "./glyphs.ts";
 import { RenderCache } from "./render-cache.ts";
 import { paint } from "./tokens.ts";
@@ -275,10 +275,6 @@ export function earlierHint(theme: Theme, hidden: number, label: string): string
 export type TailRowLine<Row> = (row: Row, width: number, theme: Theme) => string | readonly string[];
 
 /** A row renderer's output as the lines the block draws. */
-function rowLines(drawn: string | readonly string[]): readonly string[] {
-	return typeof drawn === "string" ? [drawn] : drawn;
-}
-
 /** One group of rows inside a {@link TailResult}, under an optional faint heading. */
 export interface TailSection<Row> {
 	/** A faint heading above the rows, e.g. `Claims`; omit for the block's primary list. */
@@ -342,7 +338,7 @@ export class TailResult<Row> implements Component {
 		const lines: string[] = [""];
 		const input = this.input;
 		if (input.kind === "list") {
-			for (const row of input.rows) lines.push(...rowLines(input.rowLine(row, w, this.theme)));
+			for (const row of input.rows) lines.push(...asLines(input.rowLine(row, w, this.theme)));
 			if (input.more > 0) lines.push(clip(`  ${overflowHint(this.theme, input.more)}`, w));
 			return lines;
 		}
@@ -353,7 +349,7 @@ export class TailResult<Row> implements Component {
 				// the heading is faint and the rail already separates the groups (#742).
 
 				if (section.label) lines.push(clip(paint(this.theme, "faint", section.label), w));
-				for (const row of section.rows) lines.push(...rowLines(section.rowLine(row, w, this.theme)));
+				for (const row of section.rows) lines.push(...asLines(section.rowLine(row, w, this.theme)));
 				if (section.more > 0) lines.push(clip(`  ${overflowHint(this.theme, section.more)}`, w));
 			}
 			return lines;

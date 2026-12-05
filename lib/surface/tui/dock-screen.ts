@@ -506,7 +506,7 @@ export abstract class DockListScreen<T> implements Component {
 		};
 		const at = { theme: this.theme, width: w, height: this.options.viewportRowsSource };
 		let placed = placeScreen(screen, at);
-		this.pane.fit(placed.shown);
+		this.pane.fit(placed.room);
 		if (placed.from !== this.pane.scroll) {
 			screen.body.from = this.pane.scroll;
 			placed = placeScreen(screen, at);

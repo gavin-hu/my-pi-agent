@@ -27,6 +27,7 @@ import {
 	type ViewportRowsSource,
 	viewportRows,
 } from "./frame.ts";
+import { asLines } from "./fit.ts";
 import { emptyState } from "./rows.ts";
 
 /** The body rows a screen shows when the terminal height is unknown, unless it says otherwise. */
@@ -92,6 +93,8 @@ export interface PlacedScreen {
 	lines: string[];
 	/** Rows drawn from the body. */
 	shown: number;
+	/** The rows the body had room for: what a following window may fill. */
+	room: number;
 	/** The index the body was drawn from. */
 	from: number;
 }
@@ -100,11 +103,8 @@ interface BodyWindow {
 	lines: string[];
 	shown: number;
 	from: number;
-}
-
-/** A row renderer's answer, as lines: one for a row that clips, several for one that folds. */
-function linesOf(drawn: string | readonly string[]): readonly string[] {
-	return typeof drawn === "string" ? [drawn] : drawn;
+	/** The budget the window was priced against. */
+	room: number;
 }
 
 /**
@@ -124,18 +124,18 @@ function windowBody<Row>(
 	for (let at = from; at < body.rows.length; at++) {
 		const row = body.rows[at];
 		if (row === undefined) break;
-		const written = linesOf(body.line(row, width, at === body.selected));
+		const written = asLines(body.line(row, width, at === body.selected));
 		if (lines.length + written.length > budget) break;
 		lines.push(...written);
 		drawn++;
 	}
-	return { lines, shown: drawn, from };
+	return { lines, shown: drawn, from, room: budget };
 }
 
 /** The body's window from the first entry the screen asked for, clamped into what it holds. */
 function placeBody<Row>(body: DrawnBody<Row>, width: number, budget: number): BodyWindow {
 	const from = Math.min(Math.max(0, Math.floor(body.from ?? 0)), body.rows.length);
-	if (from >= body.rows.length) return { lines: [], shown: 0, from };
+	if (from >= body.rows.length) return { lines: [], shown: 0, from, room: budget };
 	return windowBody(body, width, from, budget);
 }
 
@@ -187,7 +187,7 @@ export function placeScreen<Row>(
 		detailBlank: screen.detailBlank,
 		hint: typeof screen.hint === "string" ? screen.hint : screenHint(at.theme, w, screen.hint),
 	});
-	return { lines, shown: body.shown, from: body.from };
+	return { lines, shown: body.shown, room: body.room, from: body.from };
 }
 
 /** A mountable screen: the component a surface hands Pi, and what the last render showed. */
