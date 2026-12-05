@@ -98,11 +98,12 @@ export const SCREENS: Record<string, Screen> = {
 	plan: {
 		asset: "plan",
 		title: "π - my-pi-agent · plan exit",
-		// Wide enough for the whole hint row and tall enough to reach the changed
-		// `## Approach` checklist under the `## Outcome`/`## Context` sections and the
-		// two GAPS rows a schema-2 plan draws above them; the frame size is fixed so the
-		// capture never depends on the resize.
-		bounds: { left: 80, top: 80, right: 1080, bottom: 903 },
+		// Wide enough for the whole hint row, and tall enough for the 44 rows the frame draws — the
+		// window needs one more row than the frame, because a frame that fills its window exactly
+		// leaves the scroll row and the hint row on one another in the capture. The body reaches the
+		// `## Approach` checklist under the plan's own opening sections; the frame size is fixed so
+		// the capture never depends on the resize.
+		bounds: { left: 80, top: 80, right: 1080, bottom: 922 },
 		size: { width: 120, rows: 44 },
 		render: (width, rows) => {
 			setThemeInstance(theme);
