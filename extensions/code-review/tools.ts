@@ -8,13 +8,16 @@
  * they can be sent from.
  */
 
-import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
-import { pathRef } from "../../lib/core/text.ts";
+import type { ExtensionAPI, ExtensionContext, Theme } from "@earendil-works/pi-coding-agent";
+import { pathRef, sanitizeLine } from "../../lib/core/text.ts";
 import { failedResult, textResult } from "../../lib/host/tool-result.ts";
+import { paint } from "../../lib/tui/tokens.ts";
+import { callLine, messageText, overflowHint, rejectionLine, reuseText, toolDetails } from "../../lib/tui/tool.ts";
 import type { ReviewSession, ReviewStatus } from "./review/session.ts";
 import { wireSide } from "./scope.ts";
 import {
 	ACTION_FIELDS,
+	type ReviewAction,
 	type ReviewArgs,
 	type ReviewResult,
 	REVIEW_ACTIONS,
@@ -59,6 +62,72 @@ export function statusLine(status: ReviewStatus): string {
 	].filter((part) => part !== "");
 	if (status.problem !== undefined) return `${status.url} — no diff to show: ${status.problem}.`;
 	return `${status.url} — ${parts.join(", ")}.`;
+}
+
+/** How many comment rows a collapsed block draws before the rest folds behind the expand key. */
+const COMMENT_ROWS = 3;
+
+/**
+ * The word the call line carries: the action, and the comparison only when the caller named one.
+ *
+ * The page is the result's fact, so the call line says what was asked for and nothing that only
+ * the answer knows — the address is drawn when the call returns.
+ */
+function callBody(args: ReviewArgs | undefined): string {
+	const action = args?.action;
+	if (action === undefined) return "";
+	if (action !== "open") return action;
+	if (args?.scope !== undefined) return `open · ${args.scope}`;
+	if (args?.from === undefined && args?.to === undefined) return action;
+	return `open · ${args.from ?? "base"}..${args.to ?? "HEAD"}`;
+}
+
+/** One sent comment: the path a reader opens, then what was said about it. */
+function commentRow(theme: Theme, comment: NonNullable<ReviewResult["list"]>[number]): string {
+	// The wire types `side` as a string; only the two the page knows are a path's side, and
+	// anything else is drawn without one rather than guessed at.
+	const side = comment.side === "new" || comment.side === "old" ? comment.side : undefined;
+	const ref = paint(theme, "meta", pathRef(comment.rel, comment.line, comment.endLine, side));
+	return `${ref} ${paint(theme, "toolOutput", sanitizeLine(comment.body))}`;
+}
+
+/** What the page is showing, on one row: the counts the status action exists to answer. */
+function countsRow(theme: Theme, details: ReviewResult): string {
+	const plural = (count: number, noun: string): string => `${count} ${noun}${count === 1 ? "" : "s"}`;
+	const parts = [
+		plural(details.files, "file"),
+		details.label === "" ? "" : `on ${details.label}`,
+		`${plural(details.comments, "comment")} on the page`,
+		`${details.sent} sent`,
+		`${details.reviewed} reviewed`,
+	].filter((part) => part !== "");
+	return paint(theme, "meta", parts.join(" · "));
+}
+
+/**
+ * The rows one action owes.
+ *
+ * `open` draws the address, because that is what a person acts on; a page whose diff failed draws
+ * the reason instead. `comments` draws the comments themselves, capped, because they are the
+ * result — a count above them would be the row that restates the rows below it. `close` draws
+ * nothing: the call line already said it, and a close with drafts never gets here (the tool
+ * refuses).
+ */
+function resultRows(action: ReviewAction, details: ReviewResult, expanded: boolean, theme: Theme): string[] {
+	if (action === "open") {
+		if (details.problem !== undefined)
+			return [paint(theme, "bad", `no diff to show: ${sanitizeLine(details.problem)}`)];
+		return details.url === undefined ? [] : [paint(theme, "toolOutput", sanitizeLine(details.url))];
+	}
+	if (action === "status") return [countsRow(theme, details)];
+	if (action === "comments") {
+		const list = details.list ?? [];
+		if (list.length === 0) return [paint(theme, "meta", "No comments sent")];
+		const rows = list.map((comment) => commentRow(theme, comment));
+		if (expanded || rows.length <= COMMENT_ROWS) return rows;
+		return [...rows.slice(0, COMMENT_ROWS), overflowHint(theme, rows.length - COMMENT_ROWS)];
+	}
+	return [];
 }
 
 export function registerReviewTool(pi: Pick<ExtensionAPI, "registerTool">, ensure: EnsureSession): void {
@@ -142,6 +211,31 @@ export function registerReviewTool(pi: Pick<ExtensionAPI, "registerTool">, ensur
 			}
 			await session.close();
 			return textResult("Review closed.", { ...resultOf({ ...status, url: undefined }), open: false });
+		},
+
+		/** The action, and the comparison when one was named; nothing that only the answer knows. */
+		renderCall(args, theme, context) {
+			const body = context.argsComplete ? callBody(args as ReviewArgs) : "…";
+			// `middle`: both ends of a comparison are its identity, so a narrow terminal loses the middle.
+			return callLine(theme, context.lastComponent, TOOL_NAME, body, "middle");
+		},
+
+		renderResult(result, options, theme, context) {
+			const text = reuseText(context.lastComponent);
+			if (result.isError) {
+				text.setText(rejectionLine(theme, result, options.expanded));
+				return text;
+			}
+			const details = toolDetails<ReviewResult>(result.details);
+			const action = (context.args as ReviewArgs | undefined)?.action;
+			// A build that wrote no details: the sentence is the whole record, drawn the way the
+			// fallback drew it rather than as an empty block.
+			if (details === undefined || action === undefined) {
+				text.setText(paint(theme, "toolOutput", sanitizeLine(messageText(result))));
+				return text;
+			}
+			text.setText(resultRows(action, details, options.expanded, theme).join("\n"));
+			return text;
 		},
 	});
 }
