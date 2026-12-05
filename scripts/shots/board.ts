@@ -69,12 +69,12 @@ export function parseArgs(argv: string[]): ShotOptions {
 /**
  * The click that opens the card dialog on the fixture board.
  *
- * Card 1 and not the first card drawn: it is the one the fixture gives an owner, a long
- * plan path, and two notes, so the picture shows the record at its fullest instead of
- * the one-line card that happens to sit in the first lane.
+ * Card 6 and not the first card drawn: the first two are the pool's, which a reader sees in full
+ * on their faces anyway, and this one carries an owner, a contract, a plan and a signed record
+ * and still fits the page — a longer contract's dialog runs off the bottom of the shot.
  */
 const DIALOG_OPEN: Record<ShotDialog, string> = {
-	card: "document.querySelector('.board-row[data-card=\"1\"] .bf-row__title').click()",
+	card: "document.querySelector('.board-row[data-card=\"6\"] .bf-row__title').click()",
 };
 
 /** The URL for one tab: the server's own URL already carries the token. */
