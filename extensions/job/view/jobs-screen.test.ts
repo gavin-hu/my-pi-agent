@@ -146,52 +146,107 @@ describe("JobListComponent", () => {
 		}
 	});
 
-	test("the list leads with the outcome nobody was told, whatever its age", () => {
+	test("the board opens on the lane that needs you, whatever the age", () => {
 		const old = record({ id: "j0", status: "failed", exitCode: 1, seen: false, startedAt: -9_000, finishedAt: -8_000 });
 		const running = record({ id: "j1", status: "running", startedAt: 10 });
 		const done = record({ id: "j2", status: "exited", exitCode: 0, seen: true, startedAt: 20, finishedAt: 30 });
 		const { component } = makeComponent([done, running, old], {}, 24);
 		const text = component.render(70).join("\n");
-		expect(text.indexOf("j0")).toBeGreaterThan(-1);
-		expect(text.indexOf("j0")).toBeLessThan(text.indexOf("j1"));
-		// The summary counts in the same order, so the first number is the same fact.
-		expect(text).toContain("1 unreported");
+		// The lane is the filter: the outcome nobody was told is on screen and the settled one is not,
+		// while the strip still counts the lanes the reader is not looking at.
+		expect(text).toContain("Jobs · Needs you");
+		expect(text).toContain("j0");
+		expect(text).not.toContain("j2");
+		expect(text).toContain("Settled 1");
+		component.handleInput("\t");
+		expect(component.render(70).join("\n")).toContain("Jobs · Running");
+		expect(component.render(70).join("\n")).toContain("j1");
 	});
 
-	test("a peer's row is drawn read-only, and a held one says nobody owns it", () => {
+	test("a peer's row is drawn in its own lane, read-only, and a held one says nobody owns it", () => {
 		const jobs = [
 			record({ id: "j4", status: "exited", exitCode: 0, seen: true, sessionId: "s2", finishedAt: 5 }),
 			record({ id: "j9", status: "failed", exitCode: 1, held: true, sessionId: "stopped", finishedAt: 5 }),
 		];
-		const { component } = makeComponent(jobs, {}, 24);
-		const text = component.render(70).join("\n");
-		expect(text).toContain("peer");
-		expect(text).toContain("held");
+		const { component, dropped } = makeComponent(jobs, {}, 24);
+		const needs = component.render(70).join("\n");
+		expect(needs).toContain("Jobs · Needs you");
+		expect(needs).toContain("held");
+		expect(needs).not.toContain("j4");
+		// Running and Settled are empty lanes here, so the peer's row is three tabs away.
+		component.handleInput("\t");
+		component.handleInput("\t");
+		component.handleInput("\t");
+		const others = component.render(70).join("\n");
+		expect(others).toContain("Jobs · Others");
+		expect(others).toContain("peer");
+		// The verb explains rather than acting, and its hint is not offered for a row it would refuse.
+		expect(others).not.toContain("x drop");
+		component.handleInput("x");
+		expect(component.render(70).join("\n")).toContain("j4 is another session's");
+		expect(dropped).toEqual([]);
 	});
 
-	test("shows a counts summary and a focused detail pane", () => {
+	test("shows the lane strip and a focused detail pane", () => {
 		const jobs = [
 			record({ id: "j1", status: "running", lastLine: "compiled 42 modules" }),
 			record({ id: "j0", status: "failed", exitCode: 1, pid: null, startedAt: -5000, finishedAt: -4_000 }),
 		];
 		const { component } = makeComponent(jobs, {});
 		const text = component.render(70).join("\n");
-		// The summary counts in the list's order: what needs a person first, the total last.
-		expect(text).toContain("1 unreported · 1 failed · 1 running · 2 jobs");
-		// The failed row nobody was told about leads, so the pane below is its facts.
+		// Every lane's count in the order the tabs ring, and the title rule names the one on screen.
+		expect(text).toContain("Needs you 1 · Running 1 · Settled 0 · Others 0");
+		expect(text).toContain("Jobs · Needs you");
+		// The failed row nobody was told about is this lane's, so the footnote below is its facts.
 		expect(text).toContain("command: npm run build");
-		expect(text).toContain("cwd: /repo · exit 1");
-		// The block is three lines at most; the record's other facts are the pane's.
+		expect(text).toContain("cwd: /repo");
+		// The footnote is three lines at most; the record's other facts are the pane's.
 		expect(text).not.toContain("unreported:");
 	});
 
-	test("the pane states the outcome nobody was told about, and the flags", () => {
-		const job = record({ id: "j9", status: "failed", exitCode: 1, seen: false, stdin: true, finishedAt: 90 });
+	test("Tab rings the lanes forward and Shift+Tab back, over the empty ones too", () => {
+		const jobs = [record({ id: "j1", status: "running", startedAt: 9 })];
+		const { component } = makeComponent(jobs, {}, 24);
+		const rule = (): string => component.render(70)[0] ?? "";
+		expect(rule()).toContain("Running");
+		component.handleInput("\t");
+		expect(rule()).toContain("Settled");
+		component.handleInput("\t");
+		expect(rule()).toContain("Others");
+		component.handleInput("\t");
+		expect(rule()).toContain("Needs you");
+		component.handleInput("\u001b[Z");
+		expect(rule()).toContain("Others");
+	});
+
+	test("a lane with no row says what its absence means", () => {
+		const { component } = makeComponent([record({ id: "j1", status: "running" })], {}, 24);
+		component.handleInput("\t");
+		expect(component.render(70).join("\n")).toContain("Nothing of yours has settled without being reported.");
+	});
+
+	test("an empty store draws no strip, and says how to start one", () => {
+		const { component } = makeComponent([], {}, 24);
+		const text = component.render(70).join("\n");
+		expect(text).toContain("No background jobs.");
+		expect(text).not.toContain("Needs you");
+		expect(text).not.toContain("0 jobs");
+	});
+
+	test("the one verb's hint survives a narrow row where the Enter hint would not", () => {
+		const { component } = makeComponent([record({ id: "j1", status: "running" })], {}, 24);
+		expect(component.render(44).join("\n")).toContain("x stop");
+	});
+
+	test("the pane leads with the verdict, then the flags and what dropping it costs", () => {
+		const job = record({ id: "j9", status: "failed", exitCode: 1, seen: false, stdin: true, finishedAt: 3000 });
 		const { component } = makeComponent([job], { logs: () => ({ lines: ["boom"] }) });
 		component.handleInput("l");
 		const text = component.render(90).join("\n");
+		// The verdict is the pane's first fact: the mark, then the outcome, the clock and the tag.
+		expect(text).toContain("✗ exit 1 · 3.0s · unreported");
 		expect(text).toContain("flags: stdin");
-		expect(text).toContain("unreported: the agent has not been told");
+		expect(text).toContain("unreported: no turn was told, so dropping it discards it");
 	});
 
 	test("shows whether the log pane follows the tail or is paused", () => {

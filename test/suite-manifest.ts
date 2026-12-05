@@ -308,6 +308,7 @@ export const EXTENSION_SUITES: Record<string, readonly string[]> = {
 		"tools",
 		"transcript",
 		"view/jobs-screen",
+		"view/lanes",
 		"view/verbs",
 		"extension",
 		"watch/files",

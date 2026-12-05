@@ -275,13 +275,10 @@ describe("job format", () => {
 	});
 
 	test("jobRow tags a held row where a peer's says peer, and the tag survives a narrow width", () => {
-		expect(jobRow(record({ status: "exited", finishedAt: 2000 }), theme, 80, { foreign: true, held: true })).toContain(
-			"held",
-		);
-		expect(jobRow(record({ status: "exited", finishedAt: 2000 }), theme, 80, { foreign: true })).toContain("peer");
-		expect(jobRow(record({ status: "exited", finishedAt: 2000 }), theme, 40, { foreign: true, held: true })).toContain(
-			"held",
-		);
+		const settled = { status: "exited" as const, finishedAt: 2000 };
+		expect(jobRow(record({ ...settled, held: true }), theme, 80, { me: "me" })).toContain("held");
+		expect(jobRow(record(settled), theme, 80, { me: "me" })).toContain("peer");
+		expect(jobRow(record({ ...settled, held: true }), theme, 40, { me: "me" })).toContain("held");
 	});
 
 	test("pendingFailures counts only this session's failures when an id is given", async () => {
@@ -310,15 +307,32 @@ describe("job format", () => {
 		expect(formatJobOutcomeLine(record({ status: "running", pid: 1234 }), theme, 4200)).toBe(
 			"▸ j1 tests · pid 1234 · 3.2s",
 		);
+		// `seen: true` is a job this session was already told about, so its line is its outcome alone.
 		expect(
-			formatJobOutcomeLine(record({ status: "exited", exitCode: 0, pid: null, finishedAt: 3000 }), theme, 3000),
+			formatJobOutcomeLine(
+				record({ status: "exited", exitCode: 0, pid: null, seen: true, finishedAt: 3000 }),
+				theme,
+				3000,
+			),
 		).toBe("✓ j1 tests · exit 0 · 2.0s");
 		expect(
-			formatJobOutcomeLine(record({ status: "failed", exitCode: 1, pid: null, finishedAt: 3000 }), theme, 3000),
+			formatJobOutcomeLine(
+				record({ status: "failed", exitCode: 1, pid: null, seen: true, finishedAt: 3000 }),
+				theme,
+				3000,
+			),
 		).toBe("✗ j1 tests · exit 1 · 2.0s");
 		expect(
-			formatJobOutcomeLine(record({ status: "killed", signal: "SIGTERM", pid: null, finishedAt: 3000 }), theme, 3000),
+			formatJobOutcomeLine(
+				record({ status: "killed", signal: "SIGTERM", pid: null, seen: true, finishedAt: 3000 }),
+				theme,
+				3000,
+			),
 		).toBe("⊝ j1 tests · SIGTERM · 2.0s");
+		// An outcome no turn was told about says so, exactly as the row's tag does.
+		expect(
+			formatJobOutcomeLine(record({ status: "exited", exitCode: 0, pid: null, finishedAt: 3000 }), theme, 3000, "s1"),
+		).toBe("✓ j1 tests · exit 0 · 2.0s · unreported");
 	});
 
 	test("formatCallText previews a start command", async () => {
