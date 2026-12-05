@@ -2,7 +2,7 @@
 
 Plan mode keeps the session read-only, then hands you a plan to approve.
 
-<img src="../../assets/screens/plan.png" alt="The terminal plan review: a Plan Review title rule, a changed-section notice, the plan body with ◼/◻ step boxes and a margin dot on the section that changed, a scroll gauge naming the section and the visible line range, and the Esc/a/r/w, scroll, and section-jump hints" width="2000" height="1582">
+<img src="../../assets/screens/plan.png" alt="The terminal plan review on a plan from this repository's own store: a Plan Review title rule naming the plan file, the plan's title, its Outcome and Context as prose, its Not doing as three decisions, a scroll gauge naming the section and the visible line range, and the Esc/a/r/w, scroll, and section-jump hints" width="2000" height="1620">
 
 On that screen `◼` is a done step, `◻` a pending one, a dot marks what changed — and a `?` row above the body is a required section a hand edit removed.
 
