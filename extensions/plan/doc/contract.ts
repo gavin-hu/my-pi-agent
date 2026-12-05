@@ -5,9 +5,10 @@
  * refusal `write` hands back, and the review's gap row above the document — and each reads these
  * rows instead of spelling a copy. A section added, renamed or retired is one line.
  *
- * Expected rather than required for the last four, because a `lib/` change has no surface and no
- * risk worth a paragraph, and a boilerplate section in every plan teaches a reviewer to skip the
- * one that matters.
+ * All eight are required and none is merely "expected": a heading a review only hopes for is a
+ * prompt a writer skips and a gap the reader then works through. Where a section may honestly say
+ * nothing, its own rule says so — `— none: why` — which is a statement a reviewer can read, not an
+ * absence they have to interpret.
  *
  * The table sits inside `doc/` rather than in a leaf of its own: the parser's modules are already
  * in the entry's static graph, so naming this table from the entry costs no module against
@@ -16,7 +17,7 @@
  * Value-only: the caller brings the body.
  */
 
-import { hasSection } from "./scan.ts";
+import { FENCE, hasSection, itemsOf, lineAttributeOf, scanDoc, sectionRange, sectionText } from "./scan.ts";
 import type { PlanDocument, PlanPromise } from "./projections.ts";
 
 /** One section a plan owes, and what a missing one earns from the reviewer. */
@@ -119,6 +120,177 @@ export function sectionGaps(body: string): SectionGaps {
 	return { required: REQUIRED_SECTIONS.filter((title) => !hasSection(body, title)) };
 }
 
+/** A `## File changes` line's marker: what happens to the file it names. */
+const FILE_MARK = /^[-*+]\s+`?([+~−-])`?\s+`([^`]+)`/;
+
+/** The keys a `## Verification` first line may open with, and what each declares. */
+export const KIND_KEYS = ["keeps", "reproduces"] as const;
+
+/** The work a plan declares, or undefined for a plan that declares nothing — a feature. */
+export type PlanKind = (typeof KIND_KEYS)[number];
+
+/** A claimed reading and the reading it must become: the pair a reviewer compares. */
+export interface Readings {
+	/** What the command or the case shows now. */
+	before: string;
+	/** What it must show once the plan has landed. */
+	after: string;
+}
+
+/**
+ * The two readings a kind line carries, split on the arrow a person types.
+ *
+ * `→` is the frame's, and `->` is what a keyboard produces when the habit wins; both are read, and
+ * a side that is blank is not a reading. This is the whole of what is checked in a kind line's
+ * value: whether the reading is honest is the reviewer's question, never a parser's.
+ */
+export function readingsOf(value: string | undefined): Readings | undefined {
+	if (value === undefined) return undefined;
+	const at = value.search(/→|->/);
+	if (at < 0) return undefined;
+	const before = value.slice(0, at).trim();
+	const after = value.slice(at).replace(/^(→|->)/, "").trim();
+	return before === "" || after === "" ? undefined : { before, after };
+}
+
+/**
+ * The kind a plan declares, and the line that declared it.
+ *
+ * The first non-blank line of `## Verification` — the section that already holds proof — so a fix
+ * or a refactor costs no heading at all: a key, a pair of readings, and the checks below it. A
+ * plan whose first line is a claim declares nothing, which is the default every stored plan has.
+ */
+export function kindOf(body: string): { kind: PlanKind; readings: Readings } | undefined {
+	const first = firstLineOf(body, "Verification");
+	if (first === undefined) return undefined;
+	const attribute = lineAttributeOf(first);
+	if (attribute === undefined) return undefined;
+	const kind = KIND_KEYS.find((key) => key === attribute.key);
+	if (kind === undefined) return undefined;
+	const readings = readingsOf(attribute.value);
+	return readings === undefined ? undefined : { kind, readings };
+}
+
+/**
+ * Whether a section holds something a reviewer can look at: a list, a fenced block, a capture, or
+ * the one line that says there is nothing to look at.
+ *
+ * The distinction is the frame's whole point — a surface a change touches is *shown* — so a
+ * paragraph standing in for a sketch is the one thing `## Changes` refuses. Prose around the
+ * structure is free: a subsection may say whatever it likes beside the block that carries it.
+ */
+function hasStructure(text: string): boolean {
+	if (itemsOf(text).length > 0) return true;
+	return text.split("\n").some((line) => {
+		if (FENCE.test(line)) return true;
+		if (/^\s*!\[/.test(line)) return true;
+		return lineAttributeOf(line)?.key === "none";
+	});
+}
+
+/**
+ * What a body says that its own shape cannot carry, section by section, in the order a reader
+ * meets it.
+ *
+ * Three rules live here rather than in the composer, because the review reads them too: every
+ * surface under `## Changes` shows something, every line of `## File changes` names a file and what
+ * happens to it, and `## Risks` is either a risk or the line that says there is none. Each message
+ * names the thing to fix, since that is the whole cost of a refusal.
+ */
+export function sectionProblems(body: string): string[] {
+	const problems: string[] = [];
+
+	const order = orderProblem(body);
+	if (order !== undefined) problems.push(order);
+
+	const first = firstLineOf(body, "Verification");
+	const declared = first === undefined ? undefined : lineAttributeOf(first);
+	if (declared !== undefined && (KIND_KEYS as readonly string[]).includes(declared.key)) {
+		// A key with no pair is the one refusal this line earns: the readings are what a reviewer
+		// compares, and an empty side is a comparison against nothing.
+		if (readingsOf(declared.value) === undefined) {
+			problems.push(
+				`\`— ${declared.key}:\` names both readings: what it shows now, \`→\`, and what it must show after`,
+			);
+		}
+	}
+
+	const surfaces = subsectionsOf(body, "Changes");
+	if (surfaces.length === 0) {
+		problems.push(
+			"`## Changes` holds no `###`: one per surface the change has, each with a sketch, a list, or `— none: why`",
+		);
+	}
+	for (const surface of surfaces) {
+		if (hasStructure(surface.text)) continue;
+		problems.push(`\`### ${surface.title}\` shows nothing: a fenced sketch, a list, or \`— none: why\``);
+	}
+
+	const files = sectionText(body, "File changes");
+	if (files !== undefined && itemsOf(files).length > 0 && !itemsOf(files).every(isFileLine)) {
+		problems.push(
+			"`## File changes` has a line with no marker and path: `+` added, `~` changed, `−` removed, then the file",
+		);
+	}
+	if (files !== undefined && itemsOf(files).length === 0 && !hasStructure(files)) {
+		problems.push("`## File changes` names no file: a marked line each, or `— none: why`");
+	}
+
+	const risks = sectionText(body, "Risks");
+	if (risks !== undefined && !hasStructure(risks)) {
+		problems.push("`## Risks` states no risk: a bullet each, or `— none: why`");
+	}
+
+	return problems;
+}
+
+/** Whether one `## File changes` item says what happens to which file. */
+function isFileLine(item: { raw: string }): boolean {
+	return FILE_MARK.test(`- ${item.raw}`);
+}
+
+/** The first non-blank line of a section, trimmed, or undefined when the section is not there. */
+function firstLineOf(body: string, title: string): string | undefined {
+	return (sectionText(body, title) ?? "")
+		.split("\n")
+		.map((line) => line.trim())
+		.find((line) => line !== "");
+}
+
+/**
+ * The order a plan reads in, when a body breaks it.
+ *
+ * Only the sections the body holds are compared, so a plan missing one earns the missing-section
+ * refusal instead of a second complaint about order. The order is the reviewer's, and it is fixed,
+ * which is what lets a reader who has read one plan read the next one the same way.
+ */
+function orderProblem(body: string): string | undefined {
+	const present = REQUIRED_SECTIONS.map((title) => ({ title, line: sectionRange(body, title)?.start })).filter(
+		(entry): entry is { title: string; line: number } => entry.line !== undefined,
+	);
+	const broken = present.findIndex((entry, at) => at > 0 && entry.line < (present[at - 1]?.line ?? 0));
+	if (broken < 0) return undefined;
+	const earlier = present[broken - 1];
+	return `\`## ${present[broken]?.title}\` sits above \`## ${earlier?.title}\`: a plan reads ${REQUIRED_SECTIONS.map((title) => `## ${title}`).join(", ")}`;
+}
+
+/**
+ * The `###` subsections of one `##` section: where each starts and what it holds.
+ *
+ * The step list is the other reader that runs on through a deeper heading; this one is the same
+ * question of a text whose subsections are the point rather than a grouping of it.
+ */
+function subsectionsOf(body: string, title: string): Array<{ title: string; text: string }> {
+	const scan = scanDoc(body);
+	const range = sectionRange(body, title, { throughDeeper: true });
+	if (range === undefined) return [];
+	const heads = scan.headings.filter((head) => head.line > range.start && head.line < range.end && head.level === 3);
+	return heads.map((head, at) => {
+		const end = heads[at + 1]?.line ?? range.end;
+		return { title: head.title, text: scan.lines.slice(head.line + 1, end).join("\n") };
+	});
+}
+
 /**
  * The gaps a schema-2 plan leaves, as rows the review draws above the document.
  *
@@ -131,7 +303,10 @@ export function sectionGaps(body: string): SectionGaps {
  */
 export function gapBands(document: PlanDocument): BandLine[] {
 	const gaps = sectionGaps(document.body);
-	return gaps.required.map((title) => ({ kind: "gap" as const, text: `\`## ${title}\` is required and missing` }));
+	return [
+		...gaps.required.map((title) => ({ kind: "gap" as const, text: `\`## ${title}\` is required and missing` })),
+		...sectionProblems(document.body).map((text) => ({ kind: "gap" as const, text })),
+	];
 }
 
 /** A rendered band line: the text, and what kind of prompt it came from. */
