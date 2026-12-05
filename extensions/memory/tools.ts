@@ -166,7 +166,7 @@ export function registerTools(pi: ExtensionAPI, runtime: MemoryRuntime): void {
 						...wrote(note),
 					});
 				}
-				const text = action === "add" ? normalizeEntryText(args.text) : normalizeNoteSelector(args.text);
+				const text = action === "add" ? normalizeEntryText(args.note, "note") : normalizeNoteSelector(args.text);
 				if (action === "add") {
 					const kind = normalizeKind(args.kind);
 					const key = normalizeKey(args.key);
@@ -246,7 +246,7 @@ export function registerTools(pi: ExtensionAPI, runtime: MemoryRuntime): void {
 
 		renderCall(args, theme, context) {
 			const body = formatCallText(
-				args as { action?: unknown; text?: unknown; to?: unknown; scope?: unknown; key?: unknown },
+				args as { action?: unknown; text?: unknown; note?: unknown; to?: unknown; scope?: unknown; key?: unknown },
 				context.argsComplete,
 			);
 			return callLine(theme, context.lastComponent, TOOL_NAME, body);

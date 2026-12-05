@@ -5,7 +5,16 @@
  * Pi validates a call against the parameter schema before `execute`, so a bound written
  * there is refused by the host and reads in the definition the model gets every request;
  * a bound only the runtime holds is discovered by a failed call, which is a round trip the
- * model had no way to avoid. `board` and `team` published `anyOf`/`const` unions until
+ * model had no way to avoid.
+ *
+ * The trade is lopsided, which is why this table is the default answer: a published bound is a
+ * few tokens in every request, while a refusal costs a whole turn — the context is re-sent — and
+ * whatever the tool's error result carries with it (memory's result is both of its stores). So a
+ * bound a caller can count belongs in the schema. Prose keeps only what a schema cannot state: a
+ * value's shape, a number one field shares across two verbs, or a cap a project's config may move,
+ * which publishes the widest and names the configured one. A number clamps; a string refuses, so a
+ * caller's words are never shortened; a dropped item is counted, and only display text is elided.
+ * `board` and `team` published `anyOf`/`const` unions until
  * #748, the form `lib/tool-schema.ts:1-33` documents as the one a provider that supports
  * neither cannot express.
  *
@@ -24,6 +33,7 @@ import { MAX_CONTRACT } from "../lib/shared/board/contract.ts";
 import { HEADER_MAX_WIDTH } from "../extensions/question/schema.ts";
 import { MESSAGE_FIELDS } from "../extensions/wechat/tools.ts";
 import { MAX_ENTRY_CHARS } from "../extensions/memory/schema.ts";
+import { MAX_KEY_CHARS } from "../extensions/memory/record.ts";
 import { MAX_LABEL as JOB_LABEL, MAX_COMMAND, MAX_STDIN } from "../extensions/job/schema.ts";
 import { MAX_WAIT_MS } from "../extensions/job/waiters.ts";
 import { MAX_LABEL as WATCH_LABEL, MAX_EXCLUDE, MAX_PATTERN, MAX_SOURCE } from "../extensions/job/watch/schema.ts";
@@ -108,8 +118,10 @@ const CARRIED: readonly Carried[] = [
 	{ tool: "watch", at: "label", bound: "maxLength", value: WATCH_LABEL },
 	{ tool: "watch", at: "exclude", bound: "maxItems", value: MAX_EXCLUDE },
 	{ tool: "watch", at: "exclude[items]", bound: "maxLength", value: MAX_PATTERN },
+	{ tool: "memory", at: "note", bound: "maxLength", value: MAX_ENTRY_CHARS },
 	{ tool: "memory", at: "to", bound: "maxLength", value: MAX_ENTRY_CHARS },
 	{ tool: "memory", at: "merged", bound: "maxLength", value: MAX_ENTRY_CHARS },
+	{ tool: "memory", at: "key", bound: "maxLength", value: MAX_KEY_CHARS },
 	// `web_fetch`'s three constants, and the body's installable ceiling: the enforced body cap is a
 	// project's `fetch.maxBodyChars`, which no schema can state at registration, so the schema publishes
 	// the widest body it can accept and the description names the configured one (#898).
@@ -120,15 +132,16 @@ const CARRIED: readonly Carried[] = [
 ];
 
 /**
- * The two caps a schema cannot state, and the sentence that carries them instead.
+ * The one cap a schema cannot state, and the sentence that carries it instead.
  *
- * `memory.text` is a selector for `update` and `forget` as well as the note `add` writes,
- * and `schema.ts:89-96` records why capping it would strand a hand-edited note;
- * `job.timeoutMs` is a ceiling for `wait` and a floor of 1 for `start`, so one number
- * cannot be the field's bound. Each stays in its own description, naming its verb.
+ * `job.timeoutMs` is a ceiling for `wait` and a floor of 1 for `start`, so one number cannot
+ * be the field's bound, and it stays in its own description naming its verb. `memory`'s note
+ * used to be the second — `text` was the note `add` wrote and the selector `update` and
+ * `forget` name a stored note by, and a capped selector makes a hand-written note past the
+ * cap unreachable by the one string that matches it (`schema.ts`, `normalizeNoteSelector`).
+ * The role is split now: `add` writes `note`, which carries the cap, and `text` selects.
  */
 const PROSE_ONLY: readonly { tool: string; at: string; value: number }[] = [
-	{ tool: "memory", at: "text", value: MAX_ENTRY_CHARS },
 	{ tool: "job", at: "timeoutMs", value: MAX_WAIT_MS },
 ];
 
@@ -164,7 +177,7 @@ describe("the tool surface's schema", () => {
 		expect(offenders, "read the cap from the constant instead of writing the number").toEqual([]);
 	});
 
-	test("the two caps the schema cannot state are stated where they are read", async () => {
+	test("the one cap the schema cannot state is stated where it is read", async () => {
 		const offenders: string[] = [];
 		for (const { tool, at, value } of PROSE_ONLY) {
 			const registration = (await registeredTools()).find((candidate) => candidate.name === tool);
