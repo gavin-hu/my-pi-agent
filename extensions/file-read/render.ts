@@ -13,7 +13,7 @@ import { isAbsolute, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import type { Theme } from "@earendil-works/pi-coding-agent";
 import { getCapabilities, hyperlink } from "@earendil-works/pi-tui";
-import { formatTokens, sanitizeLine, shortenPath, stripControlChars } from "../../lib/kernel/core/text.ts";
+import { displayPath, formatTokens, sanitizeLine, stripControlChars } from "../../lib/kernel/core/text.ts";
 
 import { expandKey, SEPARATORS } from "../../lib/surface/tui/glyphs.ts";
 import { paint } from "../../lib/surface/tui/tokens.ts";
@@ -24,13 +24,13 @@ import type { ReadArgs, ReadResult } from "./schema.ts";
 /** Lines of extracted text shown in the expanded preview. */
 export const PREVIEW_LINES = 20;
 
-/** Render the argument path: body colour, `~`-shortened, OSC-8 linked when supported. */
+/** Render the argument path: body colour, spelled short, OSC-8 linked when supported. */
 export function renderReadPath(rawPath: string | undefined, theme: Theme, cwd: string, argsComplete = true): string {
 	if (rawPath === undefined && !argsComplete) return paint(theme, "toolOutput", "...");
 	if (typeof rawPath !== "string") return paint(theme, "bad", "[invalid arg]");
 	const value = sanitizeLine(rawPath);
 	if (!value) return paint(theme, "toolOutput", "...");
-	const styled = paint(theme, "label", shortenPath(value));
+	const styled = paint(theme, "label", displayPath(value, cwd));
 	if (!getCapabilities().hyperlinks) return styled;
 	const abs = isAbsolute(value) ? value : resolve(cwd, value);
 	return hyperlink(styled, pathToFileURL(abs).href);
