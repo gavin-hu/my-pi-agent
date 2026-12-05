@@ -59,24 +59,36 @@ function harness() {
 /** A plan body holding every required section, with `steps` as the `## Approach` list. */
 function planBody(steps: string): string {
 	return [
-		"# Split a long suite",
-		"",
 		"## Outcome",
 		"A suite past the bar moves one capability into a file of its own.",
 		"",
 		"## Context",
 		"The write action's cases grew with the tool.",
 		"",
-		"## Approach",
-		steps,
+		"## Not doing",
+		"",
+		"- Not touching the exit cases",
+		"",
+		"## Changes",
+		"",
+		"### Suite layout",
+		"",
+		"- one suite per capability, and the helpers stay where they are",
+		"",
+		"## Risks",
+		"",
+		"- A split moves a helper twice — the import sweep shows it",
 		"",
 		"## Verification",
 		"",
 		"- [ ] The write suite passes — run: `bun test extensions/plan/write-action.test.ts`",
 		"",
-		"## Not doing",
+		"## Approach",
+		steps,
 		"",
-		"- Not touching the exit cases",
+		"## File changes",
+		"",
+		"- ~ `extensions/plan/write-action.test.ts` — the cases that moved",
 	].join("\n");
 }
 
@@ -90,6 +102,14 @@ function bodyAt(path: string): string {
 	const read = readPlanDocument(readFileSync(path, "utf-8"));
 	if (!read.ok) throw new Error(read.error.message);
 	return read.document.body;
+}
+
+/**
+ * The body a write composes: the fixture's sections under the title `write` was given, which is
+ * the one line a body no longer has to carry itself.
+ */
+function titled(title: string, body: string): string {
+	return `# ${title}\n\n${body}`;
 }
 
 describe("plan write", () => {
@@ -127,7 +147,7 @@ describe("plan write", () => {
 		const read = readPlanDocument(stored);
 
 		// The markdown is the file, first and unchanged; the machine's half is an HTML comment after it.
-		expect(stored.startsWith(`${content}\n\n`)).toBe(true);
+		expect(stored.startsWith(`# Block\n\n${content}\n\n`)).toBe(true);
 		expect(stored).toContain(LEDGER_MARKER);
 		expect(stored.trimEnd().endsWith("-->")).toBe(true);
 		expect(read.ok).toBe(true);
@@ -139,7 +159,7 @@ describe("plan write", () => {
 			{ claim: "The write suite passes", run: "bun test extensions/plan/write-action.test.ts" },
 		]);
 		expect(read.document.promise.not_doing).toEqual(["Not touching the exit cases"]);
-		expect(read.document.body).toBe(content);
+		expect(read.document.body).toBe(`# Block\n\n${content}`);
 		expect(read.document.ledger?.revision).toBe(1);
 	});
 
@@ -169,7 +189,7 @@ describe("plan write", () => {
 
 		const landed = await planAct(plan, "write", { title: "Fields", content }, ctx);
 		const path = (landed.details as { path: string }).path;
-		expect(bodyAt(path)).toBe(content);
+		expect(bodyAt(path)).toBe(titled("Fields", content));
 	});
 
 	test("a refinement moves the section it rewrites and keeps the ones it does not", async () => {
@@ -214,7 +234,7 @@ describe("plan write", () => {
 		expect(ledger.ok).toBe(true);
 		if (!ledger.ok) return;
 		expect(ledger.ledger.revision).toBe(2);
-		expect(bodyAt(path)).toBe(planBody("- [ ] one"));
+		expect(bodyAt(path)).toBe(titled("Block", planBody("- [ ] one")));
 	});
 
 	test("writes the plan file, remembers it, and repaints the footer", async () => {
@@ -227,7 +247,7 @@ describe("plan write", () => {
 		const details = result.details as { path: string; relativePath: string; bytes: number };
 
 		expect(existsSync(details.path)).toBe(true);
-		expect(bodyAt(details.path)).toBe(content);
+		expect(bodyAt(details.path)).toBe(titled("Add rate limiting", content));
 		expect(details.path).toStartWith(planStoreDir(AGENT, root));
 		expect(details.relativePath).toBe(shortenPath(details.path));
 		expect(details.bytes).toBeGreaterThan(0);
@@ -258,7 +278,7 @@ describe("plan write", () => {
 
 		const saved = await planAct(plan, "write", { title: "Test plan", content: full }, planCtx({ cwd: root }).ctx);
 		const planPath = (saved.details as { path: string }).path;
-		expect(bodyAt(planPath)).toBe(full);
+		expect(bodyAt(planPath)).toBe(titled("Test plan", full));
 
 		const reviewed = await planAct(
 			plan,
@@ -289,7 +309,7 @@ describe("plan write", () => {
 
 		expect(result.isError).toBe(true);
 		expect(result.content[0].text).toContain(`at most ${MAX_STEPS}`);
-		expect(bodyAt(planPath)).toBe(original);
+		expect(bodyAt(planPath)).toBe(titled("Test plan", original));
 	});
 
 	test("notes a step that will be shortened in the todo list, and stays quiet otherwise", async () => {

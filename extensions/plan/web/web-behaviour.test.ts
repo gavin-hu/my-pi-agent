@@ -85,7 +85,7 @@ describe.skipIf(REVIEW_CHROME === undefined)("the served review", () => {
 
 			// The view control is one filter over what was drawn: the annotated block and the
 			// headings stay, and the note under the switch says how much it is hiding.
-			await page.click('[data-view="comments"]');
+			await page.click('[data-value="comments"]');
 			expect(
 				await page.$$eval("#plan .bf-block:not([hidden])", (nodes) =>
 					nodes.map((node) => node.getAttribute("data-line")),
@@ -115,7 +115,7 @@ describe.skipIf(REVIEW_CHROME === undefined)("the served review", () => {
 		const page = await openPlanTab(browser, local.url, { width: 1280, height: 900 });
 		try {
 			await page.waitForSelector("#plan .bf-block", { timeout: REVIEW_PAINT_MS });
-			await page.click('[data-view="changed"]');
+			await page.click('[data-value="changed"]');
 			expect(await page.$eval("#plan .bf-comments", (node) => node.hidden)).toBe(true);
 
 			const active = "#plan .bf-block--active";
@@ -199,7 +199,7 @@ describe.skipIf(REVIEW_CHROME === undefined)("the served review", () => {
 		const page = await openReview(browser, reviewUrl);
 		await page.click('#plan .bf-block[data-line="1"] .bf-block__add');
 		await page.fill(".bf-composer textarea", "half a thought");
-		await page.click('[data-view="comments"]');
+		await page.click('[data-value="comments"]');
 		expect(await page.$$eval(".bf-composer", (nodes) => nodes.length)).toBe(1);
 		expect(await page.textContent("#status")).toContain("Add or discard the comment you are writing.");
 	});
@@ -226,7 +226,7 @@ describe.skipIf(REVIEW_CHROME === undefined)("the served review", () => {
 		const local = await mountReview({ ...REVIEW_PAGE, changed: [1], blockMarks: true });
 		const page = await openPlanTab(browser, local.url, { width: 1280, height: 900 });
 		const pressed = async (): Promise<string> =>
-			page.$eval('[data-view][aria-pressed="true"]', (node) => node.getAttribute("data-view") ?? "");
+			page.$eval('[data-value][aria-pressed="true"]', (node) => node.getAttribute("data-value") ?? "");
 		try {
 			await page.waitForSelector("#plan .bf-block", { timeout: REVIEW_PAINT_MS });
 			expect(await pressed()).toBe("all");

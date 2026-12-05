@@ -6,9 +6,9 @@
  * file through `readPlanDocument` instead of falling back to a body no schema claims.
  *
  * Its `## Approach` section changed on this review, so exactly one section reads as
- * changed against the baseline. `## Design` and `## Risks` are absent on purpose: they
- * are the sections a review calls gaps, and a plan holding all four expected sections
- * would draw nothing above its body.
+ * changed against the baseline. The body holds all eight sections in the order the
+ * contract fixes, because the screen a reader meets here is the frame `write` refuses a
+ * plan without — a screenshot of a shape the tool no longer accepts teaches the wrong one.
  */
 
 import { renderLedger } from "../../../extensions/plan/ledger.ts";
@@ -32,6 +32,29 @@ const PLAN_BODY = [
 	"- The body renders through Pi's `Markdown`, so headings, lists, and code already match the rest.",
 	"- What is missing for a second review is the notice that a section was revised, and a position readout.",
 	"",
+	"## Not doing",
+	"",
+	"- No transcript change: the approved-plan preview draws plain text and has no margin to mark.",
+	"",
+	"## Changes",
+	"",
+	"### Review screen",
+	"",
+	"The scroll row on a second review:",
+	"",
+	"```",
+	"▰▰▰▰▰▱▱▱▱▱ 52%  ≡ Approach · changed  lines 12–31 of 42", // allow:glyph: a quoted plan document, not a chip
+	"```",
+	"",
+	"## Risks",
+	"",
+	"- A re-wrapped paragraph flags its section — the digest is over the parser's words, so it does not.",
+	"",
+	"## Verification",
+	"",
+	"- A second review marks one section and draws the gauge — run: `bun test extensions/plan`",
+	"- The tree passes its own gates — run: `bun run check`",
+	"",
 	"## Approach",
 	"",
 	"- [x] Persist the per-section digests of the reviewed plan with the approval",
@@ -41,26 +64,10 @@ const PLAN_BODY = [
 	"- [ ] Mark changed headings in the section label",
 	"- [ ] Cover a second review in `tui.test.ts`",
 	"",
-	"## Visual",
+	"## File changes",
 	"",
-	"The scroll row on a second review:",
-	"",
-	"```",
-	"▰▰▰▰▰▱▱▱▱▱ 52%  ≡ Approach · changed  lines 12–31 of 42", // allow:glyph: a quoted plan document, not a chip
-	"```",
-	"",
-	"## Verification",
-	"",
-	"- A second review marks one section and draws the gauge — run: `bun test extensions/plan`",
-	"- The tree passes its own gates — run: `bun run check`",
-	"",
-	"## Not doing",
-	"",
-	"- No transcript change: the approved-plan preview draws plain text and has no margin to mark.",
-	"",
-	"## Considered",
-	"",
-	"- Per-section digests over whole-plan comparison — because one edited word would flag every section.",
+	"- ~ `extensions/plan/render/tui.ts` — the notice, the gauge and the section label",
+	"- ~ `extensions/plan/review/model.ts` — the changed sections and their positions",
 ].join("\n");
 
 /**

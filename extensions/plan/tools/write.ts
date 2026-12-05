@@ -51,7 +51,7 @@ async function compose(
 		args.not_doing === undefined ? "" : "not_doing",
 		args.alternatives === undefined ? "" : "alternatives",
 	].filter((name) => name !== "");
-	const composed = composeSchemaTwo({ content, previous, given });
+	const composed = composeSchemaTwo({ content, previous, given, title: args.title });
 	if (!composed.ok) return { refusal: composed.message };
 	return { text: composed.text, body: composed.body };
 }

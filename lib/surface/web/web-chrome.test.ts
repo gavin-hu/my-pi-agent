@@ -228,10 +228,12 @@ describe("the kit's grammar", () => {
 		const item = rule(WEB_COMPONENTS_CSS, ".bf-tabs__item{");
 		expect(item).toContain("border:0");
 		expect(item).toContain("background:none");
-		expect(item).toContain("color:var(--muted)");
-		// The weight is the non-colour cue that keeps the current view off hue alone.
+		// One ink hook, and the three ways a strip can be current set it: a tab's aria-selected, a
+		// filter's aria-pressed, a route's aria-current. The weight is the non-colour cue that keeps
+		// the current view off hue alone, and it travels with the ink rather than beside it.
+		expect(item).toContain("color:var(--ink,var(--muted))");
 		expect(WEB_COMPONENTS_CSS).toContain(
-			'.bf-tabs__item[aria-current],.bf-tabs__item[aria-selected="true"],.bf-tabs__item[aria-pressed="true"]{color:var(--accent);font-weight:var(--fw-semibold)}',
+			'.bf-tabs__item:where([aria-current="page"],[aria-selected="true"],[aria-pressed="true"]){--ink:var(--accent);--weight:var(--fw-semibold)}',
 		);
 		expect(WEB_COMPONENTS_CSS).toContain(".bf-tabs__item+.bf-tabs__item{border-left:1px solid var(--border)}");
 		expect(WEB_COMPONENTS_CSS).toContain(".bf-tabs__count{");

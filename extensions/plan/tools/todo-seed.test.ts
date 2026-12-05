@@ -21,6 +21,7 @@ import {
 	enterPlanThroughTool,
 	savePlanThroughTool,
 	signPlan,
+	titleOf,
 } from "../../../test/helpers/plan-tool.ts";
 
 /** The agent-dir scope is registered by the helper, so this suite holds one home for its plans. */
@@ -41,7 +42,7 @@ describe("what an approval leaves behind", () => {
 		const { enter, write, runtime, root } = world;
 		await enterPlanThroughTool(enter, runtime, root);
 		const { ctx: writing } = planCtx({ cwd: root });
-		const saved = await callTool(write, { title: "Test plan", content }, writing);
+		const saved = await callTool(write, { title: titleOf(content), content }, writing);
 		const planPath = (saved.details as { path: string }).path;
 		const fake = planCtx({
 			select: "approve",
@@ -90,12 +91,10 @@ describe("what an approval leaves behind", () => {
 		const { enter, write, runtime, root } = world;
 		await enterPlanThroughTool(enter, runtime, root);
 		// Prose bullets sit in the sections around the step list, and none of them is a step.
-		const plan = planStepsFixture("- [ ] Add the cache\n- [ ] Wire it")
-			.replace("## Context\n\nWhy now.", "## Context\n\n- the repo is large")
-			.replace(
-				"## Not doing\n\n- Not renaming anything",
-				"## Not doing\n\n- Not renaming anything\n\n## Risks\n\n- stale reads",
-			);
+		const plan = planStepsFixture("- [ ] Add the cache\n- [ ] Wire it").replace(
+			"## Context\n\nWhy now.",
+			"## Context\n\n- the repo is large\n- the write path is hot",
+		);
 		const planPath = await savePlanThroughTool(write, planCtx({ cwd: root }).ctx, plan);
 
 		const { ctx, toolCalls } = planCtx({ select: "approve", cwd: root });

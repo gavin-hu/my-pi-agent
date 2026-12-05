@@ -32,23 +32,29 @@ export const WEB_CONTROL_CSS = `/* A button is the only boxed element on a page:
 .bf-kbd{font:var(--fs-xs) var(--font-mono);color:var(--text);white-space:nowrap}
 .bf-kbd::before{content:"[";color:var(--dim)}
 .bf-kbd::after{content:"]";color:var(--dim)}
-/* A view switch with no box, no underline and no marker: the current view is the accent and the
-   weight, its neighbours muted, and one hairline keeps the items apart. */
-.bf-tabs{display:inline-flex}
-.bf-tabs__item{appearance:none;border:0;background:none;color:var(--muted);font:var(--fw-medium) var(--fs-sm) var(--font-ui);padding:5px 12px;cursor:pointer;border-radius:var(--radius-sm)}
+/* A view switch with no box, no underline and no marker: the current place is the accent and the
+   weight, its neighbours muted, and one hairline keeps the items apart. The three ways a strip can
+   be current — a tab's aria-selected, a filter's aria-pressed, a route's aria-current — meet in one
+   zero-specificity hook, so no component paints one of them and forgets the others, and a page
+   still overrides at equal weight. */
+.bf-tabs{display:inline-flex;flex-wrap:wrap}
+.bf-tabs__item{appearance:none;border:0;background:none;color:var(--ink,var(--muted));font:var(--weight,var(--fw-medium)) var(--fs-sm) var(--font-ui);padding:5px 12px;cursor:pointer;border-radius:var(--radius-sm)}
 .bf-tabs__item+.bf-tabs__item{border-left:1px solid var(--border)}
-.bf-tabs__item:hover{color:var(--text)}
-.bf-tabs__item[aria-current],.bf-tabs__item[aria-selected="true"],.bf-tabs__item[aria-pressed="true"]{color:var(--accent);font-weight:var(--fw-semibold)}
+.bf-tabs__item:where([aria-current="page"],[aria-selected="true"],[aria-pressed="true"]){--ink:var(--accent);--weight:var(--fw-semibold)}
+.bf-tabs__item:hover{color:var(--ink,var(--text))}
 .bf-tabs__item:disabled{opacity:.5;cursor:default}
-.bf-tabs__count{color:var(--dim);margin-left:5px}
-/* The switch a page writes to redraw itself: a caption naming what it redraws, and the segments
-   stretched to fill the width. The pressed segment takes the token pair for an accent fill,
-   --on-accent on --accent (5.19:1 light, 7.49:1 dark), because this control redraws a whole
-   document and the quiet tabs' colour-and-weight alone would not be findable at a glance. */
-.bf-tabs--view__label{margin:0;font:var(--fw-semibold) var(--fs-sm) var(--font-ui);color:var(--muted)}
-.bf-tabs--view{display:flex}
-.bf-tabs--view .bf-tabs__item{flex:1 1 auto;justify-content:center}
-.bf-tabs--view .bf-tabs__item[aria-pressed="true"]{background:var(--accent);color:var(--on-accent)}
+/* The count travels with the item's own ink — one ink per cell — and is told apart by size and by
+   tabular figures rather than by a second colour. */
+.bf-tabs__count{margin-left:2px;font-size:var(--fs-xs);font-variant-numeric:tabular-nums}
+/* The caption a page shows above a strip, which is also what names the group. */
+.bf-tabs__label{margin:0;font:var(--fw-semibold) var(--fs-sm) var(--font-ui);color:var(--muted)}
+/* A filter fills: it answers a question the pane below it asks, so the pressed place is the answer
+   rather than one word in a row, and the segments stretch to fill the band they sit in.
+   --on-accent on --accent is the pair the label owes AA on; the weight carries the state where a
+   background cannot, which is what forced colours is. */
+.bf-tabs--fill{display:flex}
+.bf-tabs--fill .bf-tabs__item{flex:1 1 auto;justify-content:center}
+.bf-tabs--fill .bf-tabs__item:where([aria-pressed="true"],[aria-selected="true"]){--ink:var(--on-accent);background:var(--accent);color:var(--on-accent)}
 /* The field is a prompt line: at rest it is text, and the rule arrives on hover or focus, which
    is the focus affordance the boxed field drew with its border. */
 .bf-field{display:flex;align-items:baseline;gap:6px;padding:0 0 2px;border-bottom:1px solid transparent;cursor:text}

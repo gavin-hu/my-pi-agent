@@ -37,6 +37,14 @@ more on demand or on a dedicated screen. A block shows your own line and the res
 it produced, while the model keeps the prose — so an error's instructions wait behind
 the expand hint rather than appearing at every rejection.
 
+A **diff body** is the one body that wraps rather than clipping, because the tail of a code
+row is the fact and not a summary. Three fields, one per row: the number, right-aligned to
+the widest the diff carries; the mark (`+`, `-`, or a space); the code. A row that does not
+fit ends in `\` and continues at the same content column under a blank number and a blank
+mark, so a continuation still reads as the same side of the change. A hunk opens on
+`@@ old new`, and the block folds to its budget with a counted tail — `… 31 more lines` —
+so the only ellipsis a diff draws is a number of lines it hid, never a line it cut.
+
 A **list screen** arrives in the dock, in the same frame every time: a header rule
 naming the screen, an optional summary, the rows, the focused row's detail, a hint row
 of keys, and a closing rule. It budgets the dock's slot and never the terminal: the rows
@@ -95,6 +103,14 @@ The row itself belongs to the kit: `·` between cells and `…` for the loss, bo
 and `Shift+Tab` ring the places, and the hint row says `Tab section` — one key, one word,
 on every screen. A wizard is the exception that proves the rule: its strip must not drop a
 question, so it wraps with `flowCells` and is not a place strip.
+
+A served page answers the same question in its own medium, and the answer is one decision. A strip
+there has three meanings — panels it swaps, a filter that narrows a pane, routes it links to — and
+the mode a page asks for is the whole of it: the roles and the ink travel together, so a tablist
+inks its place and a filter fills it, and the count rides the cell's own ink. Two things the
+terminal cannot do, the page can: a strip wraps rather than dropping a cell, and a printed page
+keeps its strip, because on paper it is the only record of what the page was filtered to. The rule
+both media share is the count's — a cell says what its place lists, never what a filter left.
 
 ## Color is a role
 
@@ -175,6 +191,7 @@ The vocabulary a reader meets most:
 | `⑂` | A worktree. |
 | `↺` | A rewind: the prompt snapshot it returns to. |
 | `⬥` | A recorded state. |
+| `\` | A code row that continues below, under the same mark. |
 
 Four rules hold the vocabulary together; `lib/surface/tui/glyphs.test.ts` gates two of them:
 

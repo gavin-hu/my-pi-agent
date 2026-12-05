@@ -15,6 +15,13 @@
  * that only tells Pi not to draw its filled box, so its diff would otherwise sit
  * at the wrong indent. The indent is bytefly's, not Pi's box, so nothing nests.
  *
+ * The one body this package draws itself is `edit`'s diff. The host's renderer
+ * wraps a long row outside its number and mark fields, so a continuation arrives
+ * with neither and a column short of the code above it — a diff that cannot say
+ * which side a line is on. `result.details.diff` carries both fields intact, so
+ * the pack reads that and draws the grid (`./diff.ts`), and the host's renderer
+ * still draws the block whenever a result carries no diff.
+ *
  * Pi hands a renderer the component it returned last time as
  * `context.lastComponent`, and every built-in renderer reuses it in place — it
  * assumes that component is its own `Text` and calls `setText` on it. We return
@@ -45,7 +52,8 @@
  */
 
 import type { ExtensionAPI, Theme, ThemeBg } from "@earendil-works/pi-coding-agent";
-import { type Component, Text } from "@earendil-works/pi-tui";
+import { type Component, Container, Text } from "@earendil-works/pi-tui";
+import { EditBlock, type EditBlockSource } from "./diff.ts";
 import { ToolCallText } from "../../../lib/surface/tui/tool.ts";
 import { createRailSource, railGlyph, type RailSource } from "../chrome.ts";
 import { createPadStore, type PadSource } from "../pad.ts";
@@ -62,10 +70,39 @@ import { callFallback, resultFallback } from "./fallback.ts";
 interface BlockMemory {
 	byteflyBaseCall?: Component;
 	byteflyBaseResult?: Component;
+	/** The diff an `edit` result carried, as the host wrote it: the pack draws it. */
+	byteflyEditDiff?: string;
+	/** The file that diff belongs to, so a frame drawn without args still names it. */
+	byteflyEditPath?: string;
 }
 
 /** The tools whose call body carries the result: the two that mutate a file. */
 const RESULT_ON_CALL = new Set(["edit", "write"]);
+
+/** The one tool whose body this package draws: its diff needs both fields. */
+const PACK_DRAWN = "edit";
+
+/** The path an `edit` call names, from either spelling the host accepts. */
+function editPath(args: unknown): string {
+	const named = args as { path?: unknown; file_path?: unknown } | undefined;
+	const path = typeof named?.path === "string" ? named.path : named?.file_path;
+	return typeof path === "string" ? path : "";
+}
+
+/** The diff an `edit` result carries, or `undefined` when it carries none. */
+function editDiff(result: unknown): string | undefined {
+	const details = (result as { details?: { diff?: unknown } } | undefined)?.details;
+	return typeof details?.diff === "string" && details.diff !== "" ? details.diff : undefined;
+}
+
+/** What the pack's own `edit` body reads each frame. */
+function editSource(memory: BlockMemory, context: { expanded: boolean }): EditBlockSource {
+	return {
+		diff: () => memory.byteflyEditDiff,
+		path: () => memory.byteflyEditPath ?? "",
+		expanded: () => context.expanded,
+	};
+}
 
 /** The painted rail glyph for a row's state: running spends the accent, a failure red. */
 function statusRail(theme: Theme, context: { isPartial: boolean; isError: boolean }, glyph: string): string {
@@ -112,6 +149,16 @@ export function registerToolBlocks(
 			renderCall: (args, theme, context) => {
 				const memory = context.state as BlockMemory;
 				const resultOnCall = RESULT_ON_CALL.has(toolName);
+				if (toolName === PACK_DRAWN) {
+					memory.byteflyEditPath = editPath(args);
+					return new ToolBlock(new EditBlock(theme, editSource(memory, context)), pad.resolve(context.outputPad), {
+						headline: true,
+						trimLeading: true,
+						toolName,
+						theme,
+						rail: statusRail(theme, context, rail.resolve()),
+					});
+				}
 				const inner = frameBase(
 					() =>
 						base?.renderCall?.(args, resultOnCall ? withoutBackground(theme) : theme, {
@@ -136,6 +183,13 @@ export function registerToolBlocks(
 			renderResult: (result, options, theme, context) => {
 				const memory = context.state as BlockMemory;
 				const resultOnCall = RESULT_ON_CALL.has(toolName);
+				const diff = toolName === PACK_DRAWN ? editDiff(result) : undefined;
+				if (diff !== undefined) {
+					// The call frame draws the grid and is rebuilt from this state; a copy
+					// under it would be the same diff twice.
+					memory.byteflyEditDiff = diff;
+					return new Container();
+				}
 				const inner = frameBase(
 					() =>
 						base?.renderResult?.(result, options, resultOnCall ? withoutBackground(theme) : theme, {

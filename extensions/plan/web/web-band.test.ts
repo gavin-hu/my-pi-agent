@@ -139,7 +139,7 @@ describe.skipIf(REVIEW_CHROME === undefined)("the review's narrow band", () => {
 		const shut = await band(page);
 		expect(shut.chips).toEqual({ view: "All", steps: "1/3", comments: "1" });
 		await page.click("#review-sections > summary");
-		await page.click('[data-view="comments"]');
+		await page.click('[data-value="comments"]');
 		await page.click("#review-sections > summary");
 		const after = await band(page);
 		expect(after.sectionsOpen).toBe(false);

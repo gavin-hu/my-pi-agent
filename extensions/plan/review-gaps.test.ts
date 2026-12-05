@@ -23,17 +23,31 @@ const BODY = [
 	"## Context",
 	"`server.ts` has no per-client bound.",
 	"",
-	"## Approach",
+	"## Not doing",
 	"",
-	"- [ ] Add the bucket",
+	"- Not renaming a header",
+	"",
+	"## Changes",
+	"",
+	"### API",
+	"",
+	"- `GET /items` answers 429 after ten a second",
+	"",
+	"## Risks",
+	"",
+	"- A burst from one key is refused — the suite names the boundary",
 	"",
 	"## Verification",
 	"",
 	"- [ ] Ten pass — run: `bun test test/limit.test.ts`",
 	"",
-	"## Not doing",
+	"## Approach",
 	"",
-	"- Not renaming a header",
+	"- [ ] Add the bucket",
+	"",
+	"## File changes",
+	"",
+	"- ~ `server.ts` — a bucket per client key",
 ].join("\n");
 
 /** A schema-2 plan file, with an optional extra section appended. */
@@ -42,9 +56,9 @@ function schemaTwo(extra = ""): string {
 	return `${body}\n\n${renderLedger({ schema: LEDGER_SCHEMA, revision: 1, sections: {}, deviations: [] })}`;
 }
 
-/** The review's drawn lines. */
-function screenOf(content: string): string {
-	return renderReview(planReview(content).component, 100).join("\n");
+/** The review's drawn lines, over a viewport tall enough to hold the whole body. */
+function screenOf(content: string, rows = 80): string {
+	return renderReview(planReview(content, { rows }).component, 100).join("\n");
 }
 
 describe("a schema-2 plan in the review", () => {
@@ -55,36 +69,22 @@ describe("a schema-2 plan in the review", () => {
 		expect(screen).not.toContain("CONSIDERED");
 	});
 
-	test("names the expected sections it does not have, and where they sit", () => {
+	test("names a required section a hand edit removed, and where it sits", () => {
 		const screen = screenOf(schemaTwo());
-		expect(screen).toContain("GAPS");
-		expect(screen).toContain("no `## Design`");
-		expect(screen).toContain("no `## Visual`");
+		expect(screen).not.toContain("GAPS");
+
+		// A hand edit, not a write: `## Risks` taken out of the file still opens, and the review
+		// says so above the document rather than refusing to draw it.
+		const edited = schemaTwo().replace(
+			"## Risks\n\n- A burst from one key is refused — the suite names the boundary\n\n",
+			"",
+		);
+		expect(screenOf(edited)).toContain("`## Risks` is required and missing");
 	});
 
-	test("draws no gaps block when the plan holds what a review expects", () => {
-		const complete = schemaTwo(
-			[
-				"## Design",
-				"",
-				"One floor, two doors.",
-				"",
-				"## Visual",
-				"",
-				"No visible surface.",
-				"",
-				"## Risks",
-				"",
-				"None worth a paragraph.",
-				"",
-				"## Considered",
-				"",
-				"- **A queue** — because it moves the pain later.",
-			].join("\n"),
-		);
-		const screen = screenOf(complete);
+	test("draws no gaps block when the plan holds every section", () => {
+		const screen = screenOf(schemaTwo());
 		expect(screen).not.toContain("GAPS");
-		expect(screen).not.toContain("no `## Design`");
 	});
 
 	test("still draws the document itself, in file order", () => {

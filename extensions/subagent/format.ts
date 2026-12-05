@@ -33,7 +33,12 @@ function contextPart(tokens: number | undefined): string {
 }
 
 /**
- * The usage row, in words: the turns, the counters the child reported, then its model.
+ * The usage row, in words: the model the child ran, then the turns and the counters it reported.
+ *
+ * The model leads because the row is dropped from its end when the columns run out (`cells`, in the
+ * footer), and the model is the one fact here that no other row of the block carries — a counter is a
+ * ratio of an already-named run. So the cache counters give way first, and the block never draws a
+ * trail of dots in place of the name it ran.
  *
  * The letters and arrows this used to print (`↑ ↓ R W ctx:`) made a row of jargon out of the one
  * line a reader scans, and two of those marks mean something else in the vocabulary — `↑` is the
@@ -41,13 +46,13 @@ function contextPart(tokens: number | undefined): string {
  */
 export function formatUsageStats(usage: Partial<UsageStats>, model?: string): string {
 	return [
+		model === undefined ? "" : sanitizeLine(model),
 		turnPart(usage.turns),
 		tokenPart("in ", usage.input),
 		tokenPart("out ", usage.output),
 		tokenPart("cached ", usage.cacheRead),
 		tokenPart("written ", usage.cacheWrite),
 		contextPart(usage.contextTokens),
-		model === undefined ? "" : sanitizeLine(model),
 	]
 		.filter(Boolean)
 		.join(SEPARATORS.item);

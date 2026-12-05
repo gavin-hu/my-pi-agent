@@ -105,7 +105,7 @@ const HERO_ANSWER = "Feeling warm — `greet` was due a kinder line.";
 export const HERO_INPUT = "refresh the captures for the board page";
 
 /** The tool calls the hero draws, in order: the turn rule counts this list, not a number. */
-export const HERO_CALLS = ["edit"] as const;
+export const HERO_CALLS = ["edit-hero"] as const;
 
 /**
  * Drop the editor's fake-cursor markers.

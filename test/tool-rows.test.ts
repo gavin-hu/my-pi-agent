@@ -21,7 +21,14 @@ import { fixtureState } from "../scripts/tools/fixtures/state.ts";
 import { fakeTheme } from "./helpers/fakes.ts";
 import { ALL_EXTENSIONS_ENV, useEnv } from "./helpers/env.ts";
 import { textOf } from "./helpers/scan.ts";
-import { BUDGET_WIDTH, COLLAPSED_ROWS, blockHarness, toolBlockContext } from "./helpers/tool-block.ts";
+import {
+	BUDGET_WIDTH,
+	COLLAPSED_ROWS,
+	OWNED_BUILTINS,
+	baseRendererFor,
+	blockHarness,
+	toolBlockContext,
+} from "./helpers/tool-block.ts";
 
 /** Every tool here is rendered, so the fake session loads the whole pack. */
 const env = useEnv(ALL_EXTENSIONS_ENV);
@@ -63,10 +70,16 @@ const SHAPES: Record<string, string> = {
 	"worktree-list": "current, clean",
 };
 
-/** The package fixtures the budget covers: collapsed, with a result to draw. */
+/**
+ * The fixtures the budget covers: a package fixture, or the one built-in whose body
+ * this package draws — collapsed, and with a result to draw.
+ */
 function collapsedFixtures(): ToolFixture[] {
 	return FIXTURES.filter(
-		(fixture) => fixture.group === "package" && fixture.result !== undefined && fixture.options?.expanded !== true,
+		(fixture) =>
+			(fixture.group === "package" || OWNED_BUILTINS.has(fixture.name)) &&
+			fixture.result !== undefined &&
+			fixture.options?.expanded !== true,
 	);
 }
 
@@ -82,7 +95,7 @@ function collapsedBlock(
 	expanded = false,
 ): string[] {
 	const name = fixture.tool ?? fixture.name;
-	const wrapped = frame(name, () => tools.get(name));
+	const wrapped = frame(name, () => baseRendererFor(name, tools));
 	const isPartial = fixture.options?.isPartial ?? false;
 	const args = fixture.args ?? {};
 	const call = wrapped.renderCall?.(args, fakeTheme, toolBlockContext({ args, isPartial }));
@@ -175,6 +188,38 @@ describe("collapsed block height", () => {
 		for (const row of rows) {
 			expect(marks.has(row.slice(0, 1)), `${JSON.stringify(row)} does not open on its verdict`).toBe(true);
 		}
+	});
+
+	test("a collapsed block offers its expand key on the last row, at every width", () => {
+		// The multi view withholds a task's body, so the key is the only route to it: a row that
+		// clips from its tail must not spend the key, and the floor width is where a clip lands.
+		const { frame, tools } = blockHarness();
+		const missing: string[] = [];
+		for (const name of ["subagent", "subagent-many"]) {
+			const fixture = FIXTURES.find((item) => item.name === name);
+			expect(fixture, `${name} is a collapsed package fixture`).toBeDefined();
+			for (const width of [80, 48, 40]) {
+				const lines = collapsedBlock(frame, tools, fixture as ToolFixture, width);
+				const last = lines.at(-1) ?? "";
+				if (!last.includes("to expand")) missing.push(`${name} at ${width}: ${JSON.stringify(last)}`);
+				expect(visibleWidth(last), `${name} at ${width}`).toBeLessThanOrEqual(width);
+			}
+		}
+		expect(missing, "a withheld body owes the key on the block's last row").toEqual([]);
+	});
+
+	test("the head is fitted by the frame, not by a constant", () => {
+		// A chain's shape row was clipped to a hard-coded sixty columns, so a wide block drew a row
+		// that stopped short of its own width and could never use the columns it was given.
+		const { frame, tools } = blockHarness();
+		const agents = ["reconnaissance-agent", "planning-specialist", "review-coding-agent"];
+		const wrapped = frame("subagent", () => tools.get("subagent"));
+		const args = { chain: agents.map((agent) => ({ agent, task: "go" })) };
+		const head = wrapped.renderCall?.(args, fakeTheme, toolBlockContext({ args }));
+		const lines: string[] = head?.render(BUDGET_WIDTH) ?? [];
+		expect(lines).toHaveLength(2);
+		expect(visibleWidth(lines[1] ?? ""), "the shape row uses the block's width").toBeGreaterThan(60);
+		expect(visibleWidth(lines[1] ?? "")).toBeLessThanOrEqual(BUDGET_WIDTH);
 	});
 
 	test("a collapsed block stays inside its row budget", () => {
