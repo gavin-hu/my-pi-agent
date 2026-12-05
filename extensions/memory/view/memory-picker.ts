@@ -44,7 +44,7 @@ import {
 	type ScreenHint,
 	type ViewportRowsSource,
 } from "../../../lib/surface/tui/frame.ts";
-import { nextTab, TAB_HINT, tabRow } from "../../../lib/surface/tui/strip.ts";
+import { placeLabel, stepPlace, TAB_HINT, tabRow } from "../../../lib/surface/tui/strip.ts";
 import { editorTheme } from "../../../lib/surface/tui/tokens.ts";
 import { clip } from "../../../lib/surface/tui/fit.ts";
 import { emptyState, listRow } from "../../../lib/surface/tui/rows.ts";
@@ -56,7 +56,7 @@ import { MAX_ENTRY_CHARS } from "../schema.ts";
 import { noteLabel } from "../types.ts";
 import type { MemoryScope } from "../types.ts";
 import { GLYPHS, SEPARATORS } from "../../../lib/surface/tui/glyphs.ts";
-import { type MemoryTab, tabEmpty, tabLabel, tabPlaces, tabsFor, untrustedAttention, writeScope } from "./tabs.ts";
+import { type MemoryTab, memoryPlaces, tabEmpty, tabsFor, untrustedAttention, writeScope } from "./tabs.ts";
 
 /** Rows the screen shows when the terminal height is unknown. */
 const SCREEN_DEFAULT_ROWS = 14;
@@ -147,7 +147,7 @@ export class MemoryPickerComponent implements Component {
 		// on the strip at all, so it cannot be asked for here either.
 		const scopes: readonly MemoryScope[] =
 			this.tab === "all"
-				? tabsFor(this.callbacks.trusted()).filter((tab): tab is MemoryScope => tab !== "all")
+				? tabsFor(this.callbacks.trusted()).keys.filter((tab): tab is MemoryScope => tab !== "all")
 				: [this.tab];
 		const notes: Note[] = [];
 		for (const scope of scopes) {
@@ -205,7 +205,7 @@ export class MemoryPickerComponent implements Component {
 	 * its first row.
 	 */
 	private switchTab(delta: number): void {
-		const next = nextTab(tabsFor(this.callbacks.trusted()), this.tab, delta);
+		const next = stepPlace(tabsFor(this.callbacks.trusted()), this.tab, delta);
 		if (next === this.tab) return;
 		const notes = this.notes();
 		this.focus(notes[this.cursor.selected]);
@@ -413,7 +413,7 @@ export class MemoryPickerComponent implements Component {
 	 * one ink per cell. It is the row a summary already spent, so a scope costs no row of its own.
 	 */
 	private summary(width: number): string | undefined {
-		return tabRow(this.theme, width, tabPlaces(this.callbacks.entries(), this.callbacks.trusted()), this.tab);
+		return tabRow(this.theme, width, memoryPlaces(this.callbacks.entries(), this.callbacks.trusted()), this.tab);
 	}
 
 	/** The reason a store is missing, which the rule says instead of a cell in the strip. */
@@ -516,7 +516,7 @@ export class MemoryPickerComponent implements Component {
 		return screenFrame({
 			theme: this.theme,
 			width: w,
-			title: `Memory${SEPARATORS.item}${tabLabel(this.tab)}`,
+			title: `Memory${SEPARATORS.item}${placeLabel(tabsFor(this.callbacks.trusted()), this.tab)}`,
 			attention: this.attention(),
 			summary: this.summary(w),
 			body,

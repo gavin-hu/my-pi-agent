@@ -80,3 +80,50 @@ export function tabRow<K extends string>(
 ): string | undefined {
 	return summaryRow(theme, tabCells(theme, places, active), width, indent);
 }
+
+/**
+ * A screen's places: the ring `Tab` turns, and the two words every place needs.
+ *
+ * This is the value five boards used to keep privately — the keys, a `Record` of labels, a `Record`
+ * of empty lines, and five functions each to read them. The words stay the board's (they are the
+ * board's subject); the shape and the four readers are here, so a fifth board is one table rather
+ * than four more edits, and the count selector stays out because it is the only part that differs.
+ *
+ * `keys` is the ring, in the order a reader asks for the places, and a non-empty tuple: a screen
+ * with nothing to switch between has no places and no strip.
+ */
+export interface PlaceTable<K extends string> {
+	readonly keys: readonly [K, ...K[]];
+	readonly label: Readonly<Record<K, string>>;
+	readonly empty: Readonly<Record<K, string>>;
+}
+
+/** The place's word, for the tab, the title rule beside it, and the print listing.
+ *
+ * One word per place, taken from the table: the strip, the rule above it and the empty line cannot
+ * spell the same place two ways, which is what five private `label()` copies allowed.
+ */
+export function placeLabel<K extends string>(table: PlaceTable<K>, key: K): string {
+	return table.label[key];
+}
+
+/** What the place says when it holds no row: one line, because the strip already counted it zero. */
+export function placeEmpty<K extends string>(table: PlaceTable<K>, key: K): string {
+	return table.empty[key];
+}
+
+/** The place `delta` away from `key`, the ring wrapping at both ends. */
+export function stepPlace<K extends string>(table: PlaceTable<K>, key: K, delta: number): K {
+	return nextTab(table.keys, key, delta);
+}
+
+/**
+ * The strip's places: every place with what it lists, in the order the table gives them.
+ *
+ * The count is handed in rather than read, because it is the one thing that differs between boards
+ * — a lane partition, two stores summed, a settings catalogue — and reading it here would mean this
+ * module knowing what a row is.
+ */
+export function tabPlaces<K extends string>(table: PlaceTable<K>, count: (key: K) => number): TabPlace<K>[] {
+	return table.keys.map((key) => ({ key, label: placeLabel(table, key), count: count(key) }));
+}

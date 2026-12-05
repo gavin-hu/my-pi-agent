@@ -22,7 +22,7 @@ import { messageOf } from "../../../lib/kernel/core/errors.ts";
 import { sanitizeLine } from "../../../lib/kernel/core/text.ts";
 import { ageText, messageMeta, messagePaths } from "../format.ts";
 import { type ScreenHint, type ViewportRowsSource } from "../../../lib/surface/tui/frame.ts";
-import { tabCells } from "../../../lib/surface/tui/strip.ts";
+import { placeLabel, stepPlace, TAB_HINT, tabCells } from "../../../lib/surface/tui/strip.ts";
 import { type DetailContents, DockListScreen } from "../../../lib/surface/tui/dock-screen.ts";
 import { isShiftTab } from "../../../lib/surface/tui/cursor.ts";
 import { GLYPHS, SEPARATORS } from "../../../lib/surface/tui/glyphs.ts";
@@ -43,13 +43,12 @@ import type { BoardSnapshot, BusMessage, DiscardResult } from "../types.ts";
 import { verbHints } from "../../../lib/surface/tui/verbs.ts";
 import {
 	attentionSegments,
+	BOARD_PLACES,
 	type BoardScope,
 	firstScope,
-	nextScope,
 	scopeEmpty,
-	scopeLabel,
+	scopePlaces,
 	scopeRows,
-	tabPlaces,
 } from "./tabs.ts";
 import { answerRow, BOARD_VERBS, type BoardRow, type VerbContext } from "./verbs.ts";
 
@@ -171,7 +170,7 @@ export class SessionListComponent extends DockListScreen<BoardRow> {
 
 	/** The rule names the screen and the scope, so where you are is never carried by colour alone. */
 	protected headerLabel(): string {
-		return `${FRAME_TITLE}${SEPARATORS.item}${scopeLabel(this.activeScope)}`;
+		return `${FRAME_TITLE}${SEPARATORS.item}${placeLabel(BOARD_PLACES, this.activeScope)}`;
 	}
 
 	/** What the bus owes a reader, beside the scope it names: a degraded bus, or a watch nobody can say. */
@@ -231,7 +230,7 @@ export class SessionListComponent extends DockListScreen<BoardRow> {
 	}
 
 	protected summaryCells(): string[] {
-		return tabCells(this.theme, tabPlaces(this.board), this.activeScope);
+		return tabCells(this.theme, scopePlaces(this.board), this.activeScope);
 	}
 
 	protected listHints(rows: readonly BoardRow[], focused?: BoardRow): ScreenHint[] {
@@ -245,7 +244,7 @@ export class SessionListComponent extends DockListScreen<BoardRow> {
 			...verbHints(BOARD_VERBS, focused, this.verbContext()),
 			...this.openHint(rows, focused),
 			this.watchHint(),
-			"Tab section",
+			TAB_HINT,
 			...tail,
 		];
 	}
@@ -337,7 +336,7 @@ export class SessionListComponent extends DockListScreen<BoardRow> {
 		if (delta === 0) return false;
 		const focused = this.focusedRow;
 		if (focused !== undefined) this.focusByScope.set(this.activeScope, this.idOf(focused));
-		this.activeScope = nextScope(this.activeScope, delta);
+		this.activeScope = stepPlace(BOARD_PLACES, this.activeScope, delta);
 		const remembered = this.focusByScope.get(this.activeScope);
 		if (remembered !== undefined) this.cursor.id = remembered;
 		this.options.requestRender();

@@ -15,45 +15,42 @@
  * The board opens on the first scope that has rows, else `Here`. That is the first row the one-scroll
  * board draws, so a quiet inbox still opens on who is here and an empty bus still says how to join.
  *
- * Value-only: each function takes the board it reads, so the screen owns the scope and nothing here
- * remembers one.
+ * The vocabulary that reads the table is `lib/surface/tui/strip.ts`'s: this file owns the words, the
+ * rows each scope lists and the door its empty line names.
  */
 
-import type { ScreenHint } from "../../../lib/surface/tui/frame.ts";
-import { nextTab, type TabPlace } from "../../../lib/surface/tui/strip.ts";
 import { plainDoor } from "../../../lib/kernel/core/text.ts";
+import type { ScreenHint } from "../../../lib/surface/tui/frame.ts";
+import { type PlaceTable, placeEmpty, type TabPlace, tabPlaces } from "../../../lib/surface/tui/strip.ts";
 import { sessionRows, watchWords } from "../rows.ts";
 import type { BoardSnapshot, BusMessage, SessionStatus } from "../types.ts";
 import type { BoardRow } from "./verbs.ts";
 import { unheldMessages } from "./store.ts";
 
-/** The scopes, in the order a reader asks for them. */
-export const BOARD_SCOPES = ["mail", "here", "unheld"] as const;
+/** One scope of the board. */
+export type BoardScope = "mail" | "here" | "unheld";
 
-export type BoardScope = (typeof BOARD_SCOPES)[number];
-
-/** The word the tab, the title rule, and the empty line share. */
-const SCOPE_LABEL: Readonly<Record<BoardScope, string>> = {
-	mail: "Mail",
-	here: "Here",
-	unheld: "Unheld",
+/** The scopes, in the order a reader asks for them, with the words the tab, the rule and the empty line share. */
+export const BOARD_PLACES: PlaceTable<BoardScope> = {
+	keys: ["mail", "here", "unheld"],
+	label: {
+		mail: "Mail",
+		here: "Here",
+		unheld: "Unheld",
+	},
+	empty: {
+		mail: "No mail waiting. A peer writes here with session send.",
+		here: "No sessions on this bus yet. `/team join` puts you on it.",
+		unheld: "Nothing here is nobody's: every record and every message has an owner.",
+	},
 };
 
-/** What a scope says when it holds no row — one line, because the strip already counted it as zero. */
-const SCOPE_EMPTY: Readonly<Record<BoardScope, string>> = {
-	mail: "No mail waiting. A peer writes here with session send.",
-	here: "No sessions on this bus yet. `/team join` puts you on it.",
-	unheld: "Nothing here is nobody's: every record and every message has an owner.",
-};
-
-/** The tab's name, for the title rule and the empty state. */
-export function scopeLabel(scope: BoardScope): string {
-	return SCOPE_LABEL[scope];
-}
+/** The scopes, in the order a reader asks for them: the table's ring, which `Tab` turns. */
+export const BOARD_SCOPES = BOARD_PLACES.keys;
 
 /** The line a scope shows in place of its body, spelled for the terminal it is read in. */
 export function scopeEmpty(scope: BoardScope): string {
-	return plainDoor(SCOPE_EMPTY[scope]);
+	return plainDoor(placeEmpty(BOARD_PLACES, scope));
 }
 
 /** This inbox, oldest first: the order the clock takes it in, and the order a reader meets it. */
@@ -99,11 +96,6 @@ export function firstScope(board: BoardSnapshot | undefined): BoardScope {
 	return BOARD_SCOPES.find((scope) => scopeCount(board, scope) > 0) ?? "here";
 }
 
-/** The scope `delta` tabs away from `scope`, the ring wrapping at both ends. */
-export function nextScope(scope: BoardScope, delta: number): BoardScope {
-	return nextTab(BOARD_SCOPES, scope, delta);
-}
-
 /**
  * The strip's places: every scope with what it lists, in the order a reader asks for them.
  *
@@ -111,8 +103,8 @@ export function nextScope(scope: BoardScope, delta: number): BoardScope {
  * reader is not on still answers. The ink is the kit's: `accent` on the scope on screen, `faint` on
  * the rest, name and count together.
  */
-export function tabPlaces(board: BoardSnapshot | undefined): TabPlace<BoardScope>[] {
-	return BOARD_SCOPES.map((scope) => ({ key: scope, label: SCOPE_LABEL[scope], count: scopeCount(board, scope) }));
+export function scopePlaces(board: BoardSnapshot | undefined): TabPlace<BoardScope>[] {
+	return tabPlaces(BOARD_PLACES, (scope) => scopeCount(board, scope));
 }
 
 /**

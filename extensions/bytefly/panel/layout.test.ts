@@ -16,7 +16,7 @@ import { FOOTER_ROWS } from "../footer/render/lines.ts";
 import { attentionSegments } from "./format.ts";
 import { buildPanelModel } from "./join.ts";
 import { MAX_SETTING_ROWS, settingViews } from "./settings.ts";
-import { panelTitle, tabEmpty, tabPlaces } from "./tabs.ts";
+import { panelPlaces, panelTitle, tabEmpty } from "./tabs.ts";
 import {
 	SCOPE_ENTRY,
 	SCOPE_KEY,
@@ -162,8 +162,8 @@ describe("panel chrome", () => {
 		// A real SGR per role, not a bracket marker: the row fits itself in plain columns, and a
 		// marker made of text would be counted as width by every fit this row does.
 		const counts = { extensions: 10, skills: 2, settings: 12 };
-		const line = tabRow(roleSgrTheme, 100, tabPlaces(counts), "settings") ?? "";
-		const plain = tabRow(fakeTheme, 100, tabPlaces(counts), "settings") ?? "";
+		const line = tabRow(roleSgrTheme, 100, panelPlaces(counts), "settings") ?? "";
+		const plain = tabRow(fakeTheme, 100, panelPlaces(counts), "settings") ?? "";
 
 		expect(line).toContain(`${ROLE_SGR.other}Extensions`);
 		expect(line).toContain(`${ROLE_SGR.accent}Settings`);
@@ -176,7 +176,7 @@ describe("panel chrome", () => {
 
 	test("drops a whole section, not half of one, on a narrow terminal", () => {
 		const counts = { extensions: 10, skills: 2, settings: 12 };
-		const line = tabRow(fakeTheme, 30, tabPlaces(counts), "extensions") ?? "";
+		const line = tabRow(fakeTheme, 30, panelPlaces(counts), "extensions") ?? "";
 
 		expect(line).toContain("Extensions 10");
 		expect(line).toContain("Skills 2");

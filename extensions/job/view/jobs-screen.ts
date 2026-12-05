@@ -32,7 +32,8 @@ import { byNeed, formatJobBlock, formatJobDetail, jobRowLines, shortLabel, verdi
 import type { JobRecord } from "../types.ts";
 import { verbHints } from "../../../lib/surface/tui/verbs.ts";
 import { JOB_VERBS, type JobContext } from "./verbs.ts";
-import { firstLane, laneEmpty, laneLabel, laneRows, nextLane, type JobLane, tabPlaces } from "./lanes.ts";
+import { JOB_PLACES, firstLane, type JobLane, lanePlaces, laneRows } from "./lanes.ts";
+import { placeEmpty, placeLabel, stepPlace, TAB_HINT } from "../../../lib/surface/tui/strip.ts";
 
 export interface JobListCallbacks {
 	/** This session's id: a record with another id belongs to a peer session. */
@@ -95,7 +96,7 @@ export class JobListComponent extends DockListScreen<JobRecord> {
 	 * so an empty board still says which lane it is showing.
 	 */
 	private strip(): string[] {
-		return tabCells(this.theme, tabPlaces(this.jobs(), this.callbacks.sessionId()), this.activeLane);
+		return tabCells(this.theme, lanePlaces(this.jobs(), this.callbacks.sessionId()), this.activeLane);
 	}
 
 	/** What the verb may reach: this session, and the door the row's ending goes through. */
@@ -137,12 +138,12 @@ export class JobListComponent extends DockListScreen<JobRecord> {
 
 	/** The rule names the lane, so the tab row reads as a position rather than four labels. */
 	protected headerLabel(): string {
-		return `${super.headerLabel()}${SEPARATORS.item}${laneLabel(this.activeLane)}`;
+		return `${super.headerLabel()}${SEPARATORS.item}${placeLabel(JOB_PLACES, this.activeLane)}`;
 	}
 
 	/** A lane with no row says what its absence means; an empty store says how to start one. */
 	protected emptyLabel(): string {
-		return this.jobs().length === 0 ? super.emptyLabel() : laneEmpty(this.activeLane);
+		return this.jobs().length === 0 ? super.emptyLabel() : placeEmpty(JOB_PLACES, this.activeLane);
 	}
 
 	protected listHints(_rows: readonly JobRecord[], focused?: JobRecord): ScreenHint[] {
@@ -153,7 +154,7 @@ export class JobListComponent extends DockListScreen<JobRecord> {
 			`${GLYPHS.update}/${GLYPHS.hintDown} or j/k select`,
 			...verbHints(JOB_VERBS, focused, this.verbContext()),
 			{ text: "Enter logs", color: "accent" },
-			"Tab section",
+			TAB_HINT,
 		];
 	}
 
@@ -197,7 +198,7 @@ export class JobListComponent extends DockListScreen<JobRecord> {
 
 	/** Ring the lanes; the base re-clamps the cursor, which lands on the new lane's first row. */
 	protected onTab(delta: number): boolean {
-		this.activeLane = nextLane(this.activeLane, delta);
+		this.activeLane = stepPlace(JOB_PLACES, this.activeLane, delta);
 		this.resort();
 		return true;
 	}
