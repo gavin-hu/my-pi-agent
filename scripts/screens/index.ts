@@ -165,10 +165,11 @@ export const SCREENS: Record<string, Screen> = {
 	session: {
 		asset: "session",
 		title: "π - my-pi-agent · /sessions",
-		// Eleven body rows: three headings, the ask, three sessions with their claims, and the unheld
-		// handoff — tall enough that the picture shows every section rather than a scrolled window.
-		bounds: { left: 80, top: 80, right: 1000, bottom: 495 },
-		size: { width: 100, rows: 20 },
+		// One scope at a time: the strip counts all three, four mail rows fill the body, and the ask under
+		// the cursor is the row `Enter` answers. Thirteen rows, so the window is sized to the frame rather
+		// than leaving the poster empty below its closing rule.
+		bounds: { left: 80, top: 80, right: 1000, bottom: 350 },
+		size: { width: 100, rows: 13 },
 		render: (width, rows) =>
 			new SessionListComponent({
 				board: BUS_BOARD,
