@@ -54,6 +54,13 @@ money, or leaves an outside party holding state that only it can correct:
 - A retention window is a constraint, not a default: it is as long as the mandate says, and longer than any
   retry window a client might use.
 
+## A law is a part too
+
+An invariant a test enforces — an import rule, a fence over the markup, a budget — is a part, and it is drawn
+as a `sequence` of the check plus a `record` of what it holds (the allowlist, the ceiling, the ids). It is not
+a page outline and not a paragraph of intent: the check has hops, and the thing it holds has an owner and a
+lifetime like anything else.
+
 ## No medium belongs to an architecture
 
 Layered, ports and adapters, event-driven, batch, plugin, screen-first — each is a design way, and each is a
