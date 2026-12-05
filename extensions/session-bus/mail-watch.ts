@@ -195,7 +195,7 @@ export function createMailWatch(options: MailWatchOptions): MailWatch {
 		try {
 			const known = new Set(told());
 			for (const message of pendingMail) known.add(message.id);
-			const { mail, unread } = await peek(known);
+			const { mail, unread, direction } = await peek(known);
 			if (!armed()) return;
 			// Files, not unread: `read` marks told but keeps them, and a line that vanished on a
 			// peek would stop saying what `inbox` still has to consume.
@@ -212,7 +212,9 @@ export function createMailWatch(options: MailWatchOptions): MailWatch {
 			const knownNow = new Set(live);
 			const fresh = mail.filter((message) => !knownNow.has(message.id));
 			if (fresh.length === 0) return;
-			pendingMail = [...pendingMail, ...fresh];
+			// The page walks from the newest, and the queue is when mail arrived: a burst is announced in
+			// the order it was sent, which is the order a reader reads it in.
+			pendingMail = [...pendingMail, ...(direction === "older" ? [...fresh].reverse() : fresh)];
 			if (mode === "wake") onWake?.();
 		} finally {
 			polling = false;

@@ -102,9 +102,9 @@ describe("an inbox read", () => {
 		// One full-length body, not twenty times four thousand characters: the ceiling takes whole
 		// messages, so a burst of long ones costs one call each rather than twenty slivers.
 		expect(text.length).toBeLessThan(5_000);
-		expect(text).toContain(`0 ${body}`);
+		expect(text).toContain(`19 ${body}`);
 		expect(text).toContain(
-			`… ${20 - 1} more in the inbox — run \`read\` again with \`after: "${first.details.after}".`,
+			`… ${20 - 1} older in the inbox — run \`read\` again with \`before: "${first.details.before}".`,
 		);
 		// The details are what the rows render from, so they keep every body the text had to fold.
 		expect(first.details.messages).toHaveLength(20);
@@ -134,11 +134,12 @@ describe("an inbox read", () => {
 
 		const first = await backend.tool.execute("call", { action: "read" }, undefined, undefined, backend.ctx);
 		const shown = first.details.messages.length;
-		// The default limit is the whole page a burst of twenty arrives as; the tail counts the mail
-		// past the *text's* own ceiling, which is where the twenty did not fit.
+		// The newest twenty are the page; the tail counts the history behind it, which the peek's own
+		// cap never covered.
 		expect(shown).toBe(20);
+		expect(first.details.messages[0]?.text).toBe("message 59");
 		expect(first.content[0]?.text).toContain(
-			`… ${60 - 20} more in the inbox — run \`read\` again with \`after: "${first.details.after}".`,
+			`… ${60 - 20} older in the inbox — run \`read\` again with \`before: "${first.details.before}".`,
 		);
 		await frontend.bus.stop();
 		await backend.bus.stop();
@@ -156,8 +157,9 @@ describe("an inbox read", () => {
 
 		const first = await backend.tool.execute("call", { action: "read", limit: 2 }, undefined, undefined, backend.ctx);
 		expect(first.details.messages).toHaveLength(2);
+		expect(first.details.messages[0]?.text).toBe("message 4");
 		expect(first.content[0]?.text).toContain(
-			`… 3 more in the inbox — run \`read\` again with \`after: "${first.details.after}".`,
+			`… 3 older in the inbox — run \`read\` again with \`before: "${first.details.before}".`,
 		);
 
 		// A bounded read names what it left, and the next read — unbounded — shows all five, because nothing
@@ -168,7 +170,7 @@ describe("an inbox read", () => {
 		await backend.bus.stop();
 	});
 
-	test("a busy inbox is read to the end by following its own advice", async () => {
+	test("a busy inbox is walked back to its first message by following its own advice", async () => {
 		const dir = scratchDir(temps, "pi-session-bus-");
 		const frontend = session(dir, "/repo/frontend", "s1", "frontend");
 		const backend = session(dir, "/repo/backend", "s2", "backend");
@@ -182,12 +184,12 @@ describe("an inbox read", () => {
 		const arrival = (await listMessages(busPaths(dir).inboxOf(me))).map(idOfFile);
 		expect(arrival).toHaveLength(60);
 
-		const pages: Array<{ ids: string[]; after?: string; text: string }> = [];
-		let after: string | undefined;
+		const pages: Array<{ ids: string[]; before?: string; text: string }> = [];
+		let before: string | undefined;
 		for (;;) {
 			const read = await backend.tool.execute(
 				"call",
-				after === undefined ? { action: "read" } : { action: "read", after },
+				before === undefined ? { action: "read" } : { action: "read", before },
 				undefined,
 				undefined,
 				backend.ctx,
@@ -196,34 +198,34 @@ describe("an inbox read", () => {
 			const text: string = read.content[0]?.text ?? "";
 			pages.push({
 				ids: read.details.messages.map((mail: { id: string }) => mail.id),
-				after: read.details.after,
+				before: read.details.before,
 				text,
 			});
 			// The walk is driven by the tail, so a page that repeated itself would never end: ten calls is
 			// already more than the six a 60-message inbox takes at the default limit.
 			expect(pages.length).toBeLessThanOrEqual(10);
-			after = read.details.after;
-			if (!text.includes("more in the inbox")) break;
+			before = read.details.before;
+			if (!text.includes("older in the inbox")) break;
 		}
 
-		// More than one page, every id exactly once, in the order the mail arrived — nothing skipped,
-		// nothing shown twice, and no id the inbox does not hold.
+		// More than one page, every id exactly once, newest first — nothing skipped, nothing shown
+		// twice, and no id the inbox does not hold.
 		expect(pages.length).toBeGreaterThan(1);
 		const seen = pages.flatMap((page) => page.ids);
-		expect(seen).toEqual(arrival);
+		expect(seen).toEqual([...arrival].reverse());
 		expect(new Set(seen).size).toBe(seen.length);
 		for (const [index, page] of pages.slice(0, -1).entries()) {
 			const left = pages.slice(index + 1).flatMap((rest) => rest.ids);
 			// The cursor is the last row printed, and the tail's number is exactly what the calls after it
 			// reach: 40, then 20, then nothing.
-			expect(page.after).toBe(page.ids.at(-1));
+			expect(page.before).toBe(page.ids.at(-1));
 			expect(page.text).toContain(
-				`… ${left.length} more in the inbox — run \`read\` again with \`after: "${page.after}".`,
+				`… ${left.length} older in the inbox — run \`read\` again with \`before: "${page.before}".`,
 			);
 		}
 		// The last page names no way on, because there is none.
-		expect(pages.at(-1)?.after).toBeUndefined();
-		expect(pages.at(-1)?.text).not.toContain("more in the inbox");
+		expect(pages.at(-1)?.before).toBeUndefined();
+		expect(pages.at(-1)?.text).not.toContain("older in the inbox");
 		await frontend.bus.stop();
 		await backend.bus.stop();
 	});
@@ -241,33 +243,32 @@ describe("an inbox read", () => {
 		const me = (await backend.bus.status()).me.id;
 		const held = (await listMessages(busPaths(dir).inboxOf(me))).map(idOfFile);
 		const first = await backend.tool.execute("call", { action: "read" }, undefined, undefined, backend.ctx);
-		const [head, second, third] = first.details.messages.map((mail: { id: string }) => mail.id);
-		// The limit took all three, and the budget cut the text to the first: the two rows it held back
-		// are what the tail promises, so the cursor names the row it printed rather than the last one it
+		const [third, second, oldest] = first.details.messages.map((mail: { id: string }) => mail.id);
+		// The limit took all three, and the budget cut the text to the two short ones: the long row is
+		// what the tail promises, so the cursor names the row it printed rather than the last one it
 		// loaded.
 		expect(first.details.messages).toHaveLength(3);
 		const headText: string = first.content[0]?.text ?? "";
-		expect(headText).toContain("first ");
-		expect(headText).not.toContain("second");
-		expect(first.details.after).toBe(head);
-		expect(headText).toContain(`… 2 more in the inbox — run \`read\` again with \`after: "${head}".`);
+		expect(headText).toContain("third");
+		expect(headText).toContain("second");
+		expect(headText).not.toContain("first ");
+		expect(first.details.before).toBe(second);
+		expect(headText).toContain(`… 1 older in the inbox — run \`read\` again with \`before: "${second}".`);
 
 		const next = await backend.tool.execute(
 			"call",
-			{ action: "read", after: first.details.after },
+			{ action: "read", before: first.details.before },
 			undefined,
 			undefined,
 			backend.ctx,
 		);
 		// The number the tail promised is the page the next call returns, and nothing between the two
-		// pages is lost: the row the cursor named was the last one printed, so the page after it starts
-		// at the row behind it.
+		// pages is lost: the cursor named the last row printed, so the page behind it starts there.
 		const rest = next.details.messages.map((mail: { id: string }) => mail.id);
-		expect(rest).toEqual([second, third]);
-		expect(rest).toHaveLength(2);
-		expect([head, ...rest]).toEqual(held);
-		expect(new Set([head, ...rest]).size).toBe(held.length);
-		expect(next.content[0]?.text).not.toContain("more in the inbox");
+		expect(rest).toEqual([oldest]);
+		expect([...rest, second, third]).toEqual(held);
+		expect(new Set([...rest, third, second]).size).toBe(held.length);
+		expect(next.content[0]?.text).not.toContain("older in the inbox");
 		await frontend.bus.stop();
 		await backend.bus.stop();
 	});
@@ -294,10 +295,10 @@ describe("an inbox read", () => {
 		const all = await store.peek(me, { limit: 20, known: new Set(held) });
 		expect(all.mail).toEqual([]);
 		expect(all.remaining).toBe(0);
-		expect(all.cursor).toBe("front");
+		expect(all.cursor).toBe("newest");
 
 		// A cursor with every file past it known: nothing returns, and nothing is left to promise.
-		const after = await store.peek(me, { limit: 20, known: new Set(held), after: first });
+		const after = await store.peek(me, { limit: 20, known: new Set(held), cursor: { field: "after", id: first } });
 		expect(after.mail).toEqual([]);
 		expect(after.remaining).toBe(0);
 		expect(after.cursor).toBe("after");
@@ -322,13 +323,13 @@ describe("an inbox read", () => {
 		const store = createBusStore({ dir });
 
 		const told = await store.peek(me, { limit: 2, known: new Set([c]) });
-		expect(told.mail.map((mail) => mail.id)).toEqual([a, b]);
+		expect(told.mail.map((mail) => mail.id)).toEqual([b, a]);
 		expect(told.remaining).toBe(0);
 
 		// The line the fix must not cross: a file behind the page the walk never reached still counts,
 		// because whether it can be read is only knowable by opening it.
 		const unreached = await store.peek(me, { limit: 2 });
-		expect(unreached.mail.map((mail) => mail.id)).toEqual([a, b]);
+		expect(unreached.mail.map((mail) => mail.id)).toEqual([c, b]);
 		expect(unreached.remaining).toBe(1);
 		await frontend.bus.stop();
 		await backend.bus.stop();

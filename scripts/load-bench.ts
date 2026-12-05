@@ -20,7 +20,8 @@
  */
 
 import { spawnSync } from "node:child_process";
-import { join, relative, sep } from "node:path";
+import { join } from "node:path";
+import { displayPath } from "../lib/kernel/core/text.ts";
 import { manifestEntries, packageOf, staticGraph, staticSpecifiers } from "../test/helpers/graph.ts";
 import { printTable } from "./cli.ts";
 
@@ -110,16 +111,11 @@ export function reading(packageRoot: string): Reading {
 	};
 }
 
-/** A module's path from the package root, posix-spelled so it reads the same on every platform. */
-function displayPath(packageRoot: string, file: string): string {
-	return relative(packageRoot, file).split(sep).join("/");
-}
-
 /** The modules more than one entry evaluates, most-shared first. */
 function sharedOf(times: ReadonlyMap<string, number>, packageRoot: string): SharedModule[] {
 	return [...times.entries()]
 		.filter(([, count]) => count > 1)
-		.map(([file, entries]) => ({ file: displayPath(packageRoot, file), entries }))
+		.map(([file, entries]) => ({ file: displayPath(file, packageRoot), entries }))
 		.sort((a, b) => b.entries - a.entries || a.file.localeCompare(b.file));
 }
 

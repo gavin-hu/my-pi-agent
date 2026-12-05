@@ -47,7 +47,8 @@ describe("the store's two halves", () => {
 			unread: new Set(),
 			unreadable: [],
 			remaining: 0,
-			cursor: "front",
+			cursor: "newest",
+			direction: "older",
 		});
 	});
 
@@ -319,7 +320,8 @@ describe("the lapse's notice", () => {
 			unread: new Set(),
 			unreadable: [],
 			remaining: 0,
-			cursor: "front",
+			cursor: "newest",
+			direction: "older",
 		});
 		await session.stop();
 	});
@@ -343,7 +345,8 @@ describe("the lapse's notice", () => {
 			unread: new Set(),
 			unreadable: [],
 			remaining: 0,
-			cursor: "front",
+			cursor: "newest",
+			direction: "older",
 		});
 		await session.stop();
 	});

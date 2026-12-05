@@ -104,7 +104,7 @@ export function normalizeAction(raw: unknown): SessionAction | undefined {
 export const ACTION_FIELDS: Record<SessionAction, readonly string[]> = {
 	status: [],
 	send: ["to", "text", "kind", "key", "replyTo", "about", "paths"],
-	read: ["limit", "after"],
+	read: ["limit", "after", "before"],
 };
 
 /** A message kind; `message` is the default, which is this protocol's fact rather than a lookup's. */
@@ -310,25 +310,53 @@ export function normalizeLimit(raw: unknown): number {
  * The longest a page's cursor may be, and what one may hold: a message id, or the word an inbox files
  * it under — the alphabet a file name allows, so one pattern reads the wire and the disk alike.
  *
- * Exported because the schema publishes the bound; the pattern stays here, because a malformed cursor
- * is refused with the sentence that says where a real one comes from, and the host's own refusal
- * would only say what it is not.
+ * Exported because the schema publishes the bound for both fields; the pattern stays here, because a
+ * malformed cursor is refused with the sentence that says where a real one comes from, and the host's
+ * own refusal would only say what it is not.
  */
-export const MAX_AFTER = 80;
-const AFTER_PATTERN = new RegExp(`^[A-Za-z0-9_-]{1,${MAX_AFTER}}$`);
+export const MAX_CURSOR = 80;
+const CURSOR_PATTERN = new RegExp(`^[A-Za-z0-9_-]{1,${MAX_CURSOR}}$`);
 
 /**
- * The id the last page ended on: a message id, or nothing for the front of the inbox.
+ * A page's cursor — the id an `after` or a `before` names — or nothing when the value cannot be one.
  *
- * A cursor that cannot be a message id answers `undefined` like an absent one, and the caller
- * refuses it instead of dropping it: an `after` read as absent would show the front of the inbox
- * again, which is the page the caller already has, so the tail's own advice would spend another
- * call learning nothing.
+ * A cursor that cannot be a message id answers `undefined` like an absent one, and the caller refuses
+ * it instead of dropping it in silence: a cursor read as absent would show the newest page again,
+ * which is the page the caller already has, so the tail's own advice would spend another call
+ * learning nothing.
  */
-export function normalizeAfter(raw: unknown): string | undefined {
+export function normalizeCursor(raw: unknown): string | undefined {
 	if (typeof raw !== "string") return undefined;
 	const value = raw.trim();
-	return AFTER_PATTERN.test(value) ? value : undefined;
+	return CURSOR_PATTERN.test(value) ? value : undefined;
+}
+
+/** What one read asks to start from: the field, its id, or nothing for the newest page. */
+export interface ReadCursor {
+	field: "after" | "before";
+	id: string;
+}
+
+/**
+ * The cursor one read names, or the sentence that refuses two.
+ *
+ * One cursor per call because a page has one direction: `after` walks newer, `before` walks older, and
+ * a call naming both is asking for two pages at once. A value that cannot be an id is not refused
+ * here — the page falls to this session's own position, and the note names the value it could not
+ * use — so a model that misremembers an id loses a sentence rather than a turn.
+ */
+export function settleReadCursor(input: {
+	after: unknown;
+	before: unknown;
+}): { cursor?: ReadCursor } | { error: string } {
+	const after = normalizeCursor(input.after);
+	const before = normalizeCursor(input.before);
+	if (after !== undefined && before !== undefined) {
+		return { error: "a page walks one way: name `after` or `before`, not both." };
+	}
+	if (after !== undefined) return { cursor: { field: "after", id: after } };
+	if (before !== undefined) return { cursor: { field: "before", id: before } };
+	return {};
 }
 
 /**
