@@ -17,7 +17,7 @@
 
 import type { Theme } from "@earendil-works/pi-coding-agent";
 import type { Component } from "@earendil-works/pi-tui";
-import type { ViewportRowsSource } from "../../../lib/surface/tui/frame.ts";
+import { headerLine, type ViewportRowsSource } from "../../../lib/surface/tui/frame.ts";
 import { ListCursor } from "../../../lib/surface/tui/cursor.ts";
 import type { PickerRuntime } from "../picker/runtime.ts";
 import type { ResourceKind } from "../picker/types.ts";
@@ -30,7 +30,7 @@ import type { PanelModel, PanelRow, PanelSection, SkillInfo } from "./types.ts";
 import { FilterEditor } from "./tui/editing.ts";
 import { SCOPE_ENTRY, entriesOf, entryKey, type PanelEntry } from "./tui/entries.ts";
 import { factRows } from "./tui/facts.ts";
-import { groupLine, headerLine, panelFrame } from "./tui/frame.ts";
+import { groupLine, panelFrame } from "./tui/frame.ts";
 import { hintRow, keyFor, type PanelKeyId } from "./tui/keys.ts";
 import { resourceRow, verdictColumn } from "./tui/list-view.ts";
 import { clampSelection, navigateEntries, retainFocus } from "./tui/nav.ts";

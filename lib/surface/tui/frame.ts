@@ -187,6 +187,29 @@ export function summaryRow(
 }
 
 /**
+ * The title rule, with a screen's attention at its right edge.
+ *
+ * A judgement a screen makes about its whole store — a bus nobody can be told on, a plan file nobody
+ * recorded, a project this session may not read — belongs on the rule that names the screen, not
+ * inside a strip cell. Two reasons, both of them the strip's: a cell is a position and carries one
+ * ink, and the fit drops whole cells from the tail, so a fact riding a strip is read as a place and
+ * is the first thing a narrow terminal loses. The rule is measured as a whole instead, and the run
+ * is dropped entire when the two cannot share the row, so a narrow terminal reads a short title
+ * rather than half a word.
+ */
+export function headerLine(theme: Theme, width: number, title: string, right: readonly ScreenHint[] = []): string {
+	const w = Math.max(1, width);
+	if (right.length === 0) return titleRule(theme, w, title);
+	const separator = paint(theme, "faint", SEPARATORS.item);
+	const render = (segment: ScreenHint): string =>
+		typeof segment === "string" ? paint(theme, "faint", segment) : paint(theme, segment.color ?? "faint", segment.text);
+	const text = right.map(render).join(separator);
+	const rightWidth = visibleWidth(text);
+	if (text === "" || rightWidth + visibleWidth(title) + 4 > w) return titleRule(theme, w, title);
+	return `${titleRule(theme, w - rightWidth - 1, title)} ${text}`;
+}
+
+/**
  * The bottom of a screen: a blank row, its key-hint row, and the closing rule.
  *
  * A docked list screen ends with this, through {@link screenFrame}, and a screen that

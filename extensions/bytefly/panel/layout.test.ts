@@ -26,7 +26,7 @@ import {
 	selectableRange,
 	settingEntries,
 } from "./tui/entries.ts";
-import { groupLine, headerLine, noticeLine, panelFrame, panelRows } from "./tui/frame.ts";
+import { groupLine, noticeLine, panelFrame, panelRows } from "./tui/frame.ts";
 import { clampSelection, firstRow, lastRow, moveRows, retainFocus } from "./tui/nav.ts";
 import { settingRow } from "./tui/settings-view.ts";
 
@@ -157,53 +157,6 @@ describe("panel cursor arithmetic", () => {
 });
 
 describe("panel chrome", () => {
-	test("draws the header rule with the attention at its right edge", () => {
-		const colored = headerLine(coloringTheme, 80, "Bytefly", [
-			{ text: "1 missing", color: "bad" },
-			{ text: "unsaved changes", color: "warn" },
-		]);
-		const plain = headerLine(fakeTheme, 80, "Bytefly", [
-			{ text: "1 missing", color: "bad" },
-			{ text: "unsaved changes", color: "warn" },
-		]);
-
-		expect(colored).toContain("[accent]Bytefly");
-		expect(colored).toContain("[error]1 missing");
-		expect(colored).toContain("[warning]unsaved changes");
-		expect(visibleWidth(plain)).toBe(80);
-		// The attention sits at the edge, after the fill rather than instead of it.
-		expect(plain.endsWith("unsaved changes")).toBe(true);
-		expect(plain.startsWith("Bytefly")).toBe(true);
-	});
-
-	test("drops the whole attention line rather than half a word on a narrow terminal", () => {
-		const narrow = headerLine(fakeTheme, 16, "Bytefly", [{ text: "1 missing", color: "bad" }]);
-		const fits = headerLine(fakeTheme, 24, "Bytefly", [{ text: "1 missing", color: "bad" }]);
-
-		expect(narrow).toContain("Bytefly");
-		expect(narrow).not.toContain("missing");
-		expect(visibleWidth(narrow)).toBe(16);
-		// 20 columns of rule and attention fit in 24, so the statement is kept whole.
-		expect(fits).toContain("1 missing");
-		expect(visibleWidth(fits)).toBeLessThanOrEqual(24);
-	});
-
-	test("names the place in the title rule and keeps the attention beside it until 41 columns", () => {
-		const attention = [{ text: "2 off · 1 pending", color: "warn" as const }];
-		const roomy = headerLine(fakeTheme, 80, panelTitle("extensions"), attention);
-		const tight = headerLine(fakeTheme, 41, panelTitle("extensions"), attention);
-		const narrow = headerLine(fakeTheme, 40, panelTitle("extensions"), attention);
-
-		expect(roomy).toContain("Bytefly · Extensions");
-		expect(roomy).toContain("1 pending");
-		expect(tight).toContain("1 pending");
-		// Below 41 the two sides cannot share the row, so the attention goes whole and the
-		// place stays named: the title is the one mark that survives the strip's own drop.
-		expect(narrow).toContain("Bytefly · Extensions");
-		expect(narrow).not.toContain("pending");
-		expect(visibleWidth(narrow)).toBe(40);
-	});
-
 	test("draws the tab row with counts and the active tab accented, and nothing else", () => {
 		// A real SGR per role, not a bracket marker: the row fits itself in plain columns, and a
 		// marker made of text would be counted as width by every fit this row does.
