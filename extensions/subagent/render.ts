@@ -13,11 +13,10 @@
  * the result cannot — a chain holds only the steps it has started.
  *
  * The verdict leads the row because a narrow terminal is where a row fails: a wrap
- * takes the tail, so a mark at the end is the first thing lost. The preview is
- * budgeted in rows, not in lines — one item keeps `PREVIEW_CHARS`, everything under a
- * task row keeps `BODY_CHARS`, and the multi view keeps the last few tasks. The
- * usage footnote is one faint row with the expand hint beside it, so the affordance
- * is always the block's last line; `format.ts` owns its text and it carries no money.
+ * takes the tail, so a mark at the end is the first thing lost. The preview is budgeted in rows: one
+ * item keeps `PREVIEW_CHARS` and a single task's body `BODY_CHARS`; a multi is a status board, so a
+ * task there keeps one row and a failure one clipped line. The usage footnote is one faint row
+ * whose expand hint leads it, so a narrow clip cannot take the affordance; `format.ts` owns the text.
  */
 
 import { getMarkdownTheme, type Theme } from "@earendil-works/pi-coding-agent";
@@ -162,7 +161,9 @@ function taskRow(result: RunRecord, theme: Theme, now: number, index?: number, i
 	const source = result.agentSource;
 	const duration = durationSuffix(result, status, now).trim();
 	const cwd = result.cwd ? `in ${shortenPath(result.cwd)}` : "";
-	const tail = cwd ? `${SEPARATORS.item}${cwd}` : "";
+	// One faint tail: when and where, so the note — what the run was asked — keeps their columns.
+	const tail = [duration, cwd].filter(Boolean).join(SEPARATORS.item);
+	const tailText = tail ? `${SEPARATORS.item}${tail}` : "";
 	let row = statusIcon(status, theme, now);
 	let spent = 1;
 	if (index !== undefined) {
@@ -178,14 +179,10 @@ function taskRow(result: RunRecord, theme: Theme, now: number, index?: number, i
 		row += ` ${paint(theme, "faint", tag)}`;
 		spent += visibleWidth(tag) + 1;
 	}
-	if (duration) {
-		row += ` ${paint(theme, "faint", duration)}`;
-		spent += visibleWidth(duration) + 1;
-	}
-	const room = Math.max(NOTE_FLOOR, ROW_BUDGET - spent - visibleWidth(tail) - visibleWidth(SEPARATORS.item));
+	const room = Math.max(NOTE_FLOOR, ROW_BUDGET - spent - visibleWidth(tailText) - visibleWidth(SEPARATORS.item));
 	const note = clip(sanitizeLine(stripControlChars(result.taskTemplate ?? result.task)), room);
 	if (note) row += paint(theme, "label", `${SEPARATORS.item}${note}`);
-	if (tail) row += paint(theme, "faint", tail);
+	if (tailText) row += paint(theme, "faint", tailText);
 	return row;
 }
 
@@ -278,7 +275,7 @@ function callText(args: StreamedSubagentArgs, theme: Theme, context?: { cwd?: st
 	const title = toolCallTitle(theme, "subagent ") + (args.readOnly ? paint(theme, "faint", "read-only ") : "");
 	const cwdNote = (cwd?: unknown) => {
 		if (typeof cwd !== "string" || !cwd || cwd === context?.cwd) return "";
-		return paint(theme, "faint", `  in ${shortenPath(cwd)}`);
+		return paint(theme, "faint", `${SEPARATORS.item}in ${shortenPath(cwd)}`);
 	};
 	const chain = Array.isArray(args.chain) ? args.chain : [];
 	if (chain.length > 0) {
@@ -290,7 +287,7 @@ function callText(args: StreamedSubagentArgs, theme: Theme, context?: { cwd?: st
 		return (
 			title +
 			paint(theme, "label", `chain${SEPARATORS.item}${chain.length} step${chain.length > 1 ? "s" : ""}`) +
-			`\n${paint(theme, "meta", clip(kept.join(` ${ARROW} `), 60))}`
+			`\n${paint(theme, "meta", kept.join(` ${ARROW} `))}`
 		);
 	}
 
@@ -314,25 +311,25 @@ function addFaintRow(container: Container, theme: Theme, text: string): void {
 }
 
 /**
- * The block's last row: the metrics and, when there is more behind the key, the affordance beside
- * them on one row. Both collapsed views end through here, so the two cannot swap places again —
- * and they share a row because a block does not spend one on a key it can print at the end of
- * another.
+ * The block's last row: the affordance, when there is more behind the key, then the metrics — the
+ * key leads because a narrow clip takes the tail, and the key is the route to what was withheld.
+ * Both collapsed views end through here, so the two cannot swap places again, and they share a row
+ * because a block does not spend one on a key it can print on another.
  */
 function collapsedFooter(theme: Theme, metrics: string, hinted: boolean): BodyLine[] {
 	const hint = hinted ? expandHint(theme) : "";
 	// One row, always: the hint is the block's last line, so the metrics give way to it rather
 	// than the two wrapping apart and splitting the affordance across two rows.
-	const room = BLOCK_COLUMNS - (hint ? visibleWidth(hint) + 1 : 0);
+	const room = BLOCK_COLUMNS - (hint ? visibleWidth(hint) + visibleWidth(SEPARATORS.item) : 0);
 	const parts: string[] = [];
+	if (hint) parts.push(hint);
 	// Whole facts, dropped from the end, so a cut lands between them: a metrics row clipped
 	// mid-word reads as a bug rather than as a row that had no room for the model's name.
 	if (metrics && room > 0) {
 		const kept = cells(metrics.split(SEPARATORS.item), room, { align: "drop", separator: SEPARATORS.item });
 		parts.push(paint(theme, "faint", kept));
 	}
-	if (hint) parts.push(hint);
-	return parts.length === 0 ? [] : [rowLine(parts.join(" "))];
+	return parts.length === 0 ? [] : [rowLine(parts.join(SEPARATORS.item))];
 }
 
 /** Append one result's expanded block: its row, the error, everything the run produced, the usage. */
@@ -462,10 +459,13 @@ function collapsedMultiText(details: SubagentDetails, theme: Theme, now: number)
 	let expandable = hidden > 0 || running > 0;
 	shown.forEach((result, offset) => {
 		const items = result.items;
-		if (isExpandable(result, items)) expandable = true;
+		// A batch is a status board: one row per task, any item enough to offer the key, and a failure's
+		// clipped line the only body. `collapsedBody` and its preview belong to the single view.
+		if (items.length > 0 || isExpandable(result, items)) expandable = true;
 		// A run of one is not a list: it draws no `1.` in front of the only task there is.
 		lines.push(rowLine(taskRow(result, theme, now, results.length > 1 ? hidden + offset + 1 : undefined)));
-		lines.push(...collapsedBody(result, theme));
+		const error = renderError(result, resultStatus(result), theme, COLLAPSED_ERROR_MAX);
+		if (error) lines.push(rowLine(error));
 	});
 	return [...lines, ...collapsedFooter(theme, running === 0 ? totalUsageLine(results) : "", expandable)];
 }
