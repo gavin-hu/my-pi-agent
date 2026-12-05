@@ -57,7 +57,6 @@ export const NOT_YET_LAWS: readonly Pending[] = [
 	{ id: "spliced-bodies", why: "imports the page sources to splice their bodies" },
 	{ id: "suite-sizes", why: "measures every suite and reads the ledger directory" },
 	{ id: "theme", why: "does the palette maths over the shipped theme JSON" },
-	{ id: "theme-ramp", why: "holds the ramp's steps to the palette" },
 	{ id: "tool-caps", why: "walks the registered schemas through the fake runtime" },
 	{ id: "tool-render", why: "renders every fixture through the shared frame" },
 	{ id: "tool-rows", why: "renders every fixture through the frame; its README numbers are `tui-tool-budget`" },
