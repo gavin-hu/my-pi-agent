@@ -757,7 +757,6 @@ export const ROOT_SUITES: readonly string[] = [
 	"tool-caps",
 	"tool-render",
 	"tool-rows",
-	"tui-conventions",
 	"wait-budget",
 	"wait-load",
 	"web-classes",
