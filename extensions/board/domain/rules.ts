@@ -39,7 +39,7 @@ import { decide } from "./decide.ts";
 import { reclaim, review } from "./lead.ts";
 import type { BoardIndex } from "./links.ts";
 import type { NoticeKind } from "./notice.ts";
-import { announced, presentSign } from "./signs.ts";
+import { announced, presentSign, reSign } from "./signs.ts";
 import {
 	approve,
 	archive,
@@ -205,6 +205,8 @@ function prepare(
 			return approve(card, op, actor, now, board, config);
 		case "review":
 			return review(card, actor, now, op.text, op.override, op.ownerLabel, config.authority, config.waiver);
+		case "resign":
+			return reSign(card, op, actor, now);
 		case "present":
 			return presentSign(card, op, actor, now);
 		case "edit":

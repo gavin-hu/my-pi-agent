@@ -153,6 +153,62 @@ export function releasedSigns(card: Card): Partial<Card> {
 }
 
 /**
+ * Drop the spot-check a moved trunk outgrew: the re-sign, as one write.
+ *
+ * A sign covers a commit, not a branch. When the base moves after a spot-check, `land` refuses — the
+ * branch is no longer the tree that was read — and the run has to be made again at the new tip. The
+ * repair used to be a lane bounce, `park` then `resume`, which said "my tree changed" in the lane
+ * meant to say "waiting on a person" and dropped the review on the way out: the write that made room
+ * for the new run was the write that deleted the old one, in four calls.
+ *
+ * This is that one fact and nothing else. The review goes, the contract and its approval stay, the
+ * owner keeps the card, and the lane re-derives from an approval this write left speaking — so the
+ * holder is back in `execute` with nothing to present, which is exactly what `present` then answers.
+ * `waiting` is deliberately untouched: a park is `resume`'s door, and a human's brake is lifted by a
+ * person, never by a session reaching for its own review.
+ *
+ * What the run said is kept in the history instead of being thrown away: the note names the commit
+ * the superseded spot-check covered, so the card still answers what was read and when. Nothing here
+ * runs a command or reads a tree — the tip is `land`'s fact, and `present` is where a run is made.
+ */
+export function reSign(card: Card, op: Extract<CardOp, { kind: "resign" }>, actor: Actor, now: number): Prepared {
+	const ref = cardRef(card.id);
+	// The person's brake is not lifted here, and neither is a park: `resume` answers one, and this verb
+	// owns a single fact. A parked card is told the door that answers it before it is told anything else.
+	if (card.lane === "blocked") {
+		return {
+			error: `${ref} is parked; \`resume\` it first — a park is answered there, and this call drops only a spot-check.`,
+		};
+	}
+	if (card.lane !== "execute") {
+		return {
+			error:
+				card.lane === "done"
+					? `${ref} is done; nothing is left to sign.`
+					: `${ref} is in ${card.lane}; a re-sign drops the spot-check a run made, and this lane has none to drop — \`present\` asks for the signature it owes.`,
+		};
+	}
+	if (!holds(card, actor)) {
+		const owner = card.owner;
+		const named =
+			op.ownerLabel ?? (owner === undefined ? "another session" : owner.label !== "" ? owner.label : owner.id);
+		return { error: `${ref} is held by ${named}; only its holder re-signs it.` };
+	}
+	const review = card.review;
+	if (review === undefined) {
+		return {
+			error: `${ref} owes no re-sign: there is no spot-check to drop — \`present\` it, and \`/board sign ${card.id}\` answers.`,
+		};
+	}
+	const sha = review.verified?.sha;
+	const superseded = sha === undefined ? "the spot-check" : `the spot-check at ${sha.slice(0, 7)}`;
+	return {
+		changed: true,
+		fields: { review: undefined, ...appendNote(card, actor.label, now, `re-signs: ${superseded} is superseded`) },
+	};
+}
+
+/**
  * Why this session may not present the sign its card owes, or `undefined` when it may.
  *
  * One body for the two callers that ask before any work: {@link present} under the write, and the run

@@ -142,7 +142,7 @@ export function signSession(options: {
 		board,
 		/** `board`'s five verbs: read, state, add, seat, archive. */
 		call: call(tool),
-		/** `card`'s fifteen, every one of which names an `id`. */
+		/** `card`'s sixteen, every one of which names an `id`. */
 		callCard: call(cardTool),
 	};
 }
