@@ -110,9 +110,12 @@ A screen whose list is one of several **places** — scopes, lanes, states — o
 `headerLabel()` (the rule's name), `summaryCells()` (the strip) and `emptyLabel()` (the
 empty-list line), so `Tab` can change what is listed without a second renderer; both
 labels default to the screen's options, and `attention()` puts a judgement about the whole
-store on the rule rather than in a cell. The strip itself is `tabCells` / `tabRow`, the
-ring is `nextTab`, and the word the hint row prints is `TAB_HINT` — so `/sessions`,
-`/jobs`, `/plans`, `/memory` and `/bytefly` draw one row from one author. It is the design
+store on the rule rather than in a cell. The strip is [`strip.ts`](./strip.ts)'s: a place is a
+`TabPlace` in a `PlaceTable` — the keys, the labels and the empty lines — and `placeLabel`,
+`placeEmpty`, `stepPlace` and `tabPlaces(table, count)` are the four readers a screen calls, so the
+count selector is the only part a board writes itself. `tabCells` / `tabRow` draw the row, `nextTab`
+rings the places, and the word the hint row prints is `TAB_HINT` — so `/sessions`, `/jobs`,
+`/plans`, `/memory` and `/bytefly` draw one row from one author. It is the design
 system's
 [rule](https://github.com/gavin-hu/my-pi-agent/blob/main/docs/design-system.md#a-tab-strip-is-the-summary-row):
 a place per cell, one ink per cell, and every fact on the rule.
