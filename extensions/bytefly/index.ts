@@ -51,6 +51,16 @@ export interface ByteflyDeps {
 	release?: ReleaseDeps;
 }
 
+/**
+ * How many rows the footer bar occupies — the one number a consumer outside bytefly needs.
+ *
+ * The dock prices a screen from the rows left under the bar, and `scripts/boards-live.ts` measures
+ * exactly that in a real terminal, so the count is a surface rather than a render detail: through
+ * this entry it is one export away from the extension Pi loads, and a bar that grows a row says so
+ * here rather than in a private module a script reaches into.
+ */
+export { FOOTER_ROWS } from "./footer/render/lines.ts";
+
 /** Register every bytefly surface; the factory only registers. */
 export default function bytefly(pi: ExtensionAPI, deps: ByteflyDeps = {}): void {
 	if (!isExtensionEnabled("bytefly")) return;
