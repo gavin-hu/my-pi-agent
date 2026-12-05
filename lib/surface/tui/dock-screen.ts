@@ -44,7 +44,7 @@ import { type DetailContents, type DetailSource, paneText, paneTextWidth } from 
 import { LinePane } from "./line-pane.ts";
 
 export type { DetailContents, DetailSource } from "./detail-pane.ts";
-import { paint } from "./tokens.ts";
+import { paint, type TuiRole } from "./tokens.ts";
 import { type PressRun, type Verb } from "./verbs.ts";
 
 /** Rows the body shows when the terminal height is unknown. */
@@ -69,14 +69,12 @@ export interface DockListScreenOptions {
 }
 
 /**
- * One docked list screen. Subclass it and implement the vocabulary hooks; the
- * frame, the keys, the confirm layer, and the pane lifecycle are shared.
+ * One docked list screen. Subclass it and implement the vocabulary hooks; the frame, the keys, the
+ * field, the pane lifecycle and the place memory are shared.
  *
- * `/jobs`, `/watchers`, `/sessions`, and `/worktree` are the subclasses. The optional
- * members are for a screen that needs more than the basic shape, and default to
- * the behavior a plain list wants: no pollable pane (`detailById`), a pane whose
- * lines are fixed at open (`liveDetail`), and no verb inside the pane
- * (`handleDetailVerb`).
+ * `/sessions`, `/jobs`, `/worktree`, `/plans`, `/memory`, `/rewind` and the `/bytefly` panel are the
+ * subclasses. Every optional member defaults to what a plain list wants: no pollable pane, a pane
+ * fixed at open, and no verb inside the pane.
  */
 export abstract class DockListScreen<T> implements Component {
 	/** Focus anchored to a row id; the list is re-sorted from live state each render. */
@@ -86,6 +84,8 @@ export abstract class DockListScreen<T> implements Component {
 	private mode: "list" | "detail" = "list";
 	private readonly field = new Field(() => this.options.requestRender());
 	private feedback: string | undefined;
+	/** The ink the feedback line wears; `meta` until a screen names a louder one. */
+	private feedbackRole: TuiRole = "meta";
 	private detailFacts: (() => readonly string[]) | undefined;
 	/** Prose body for the open pane, wrapped to the width it is rendered at. */
 	private detailText: string | undefined;
@@ -99,14 +99,17 @@ export abstract class DockListScreen<T> implements Component {
 	protected abstract idOf(row: T): string;
 	/** One list line for `row`, or several when the row declares a fold. */
 	protected abstract rowLine(row: T, width: number, selected: boolean): string | readonly string[];
-	/** The focus block under the list: one entry per line, unpainted. */
-	protected abstract detailBlock(row: T): string[];
+	/** The focus block under the list: one footnote per line, about the focused row only.
+	 *
+	 * A plain line is painted `meta`. A line that names its ink is the exception the row cannot say
+	 * any other way: a file the store cannot act on has a reason, and a reason is a warning.
+	 */
+	protected abstract detailBlock(row: T): readonly (string | ScreenHint)[];
 	/**
 	 * The places this screen offers, and the one on screen — the strip, and the only way to draw one.
 	 *
-	 * Absent is the honest answer for a screen with one scope: its `summaryCells` is then the summary
-	 * row, because a summary derived from rows and a strip of places are the same row with different
-	 * content, and only a screen that has places has a key to switch them.
+	 * Absent means the screen has one scope: `summaryCells` is then the summary row, because a summary
+	 * derived from rows and a strip of places are the same row with different content.
 	 */
 	protected strip(): { places: readonly TabPlace<string>[]; active: string } | undefined {
 		return undefined;
@@ -153,11 +156,10 @@ export abstract class DockListScreen<T> implements Component {
 	/**
 	 * The row under the cursor, if any.
 	 *
-	 * Not named `focused`: Pi's `Focusable` check is `"focused" in component`, and a
-	 * component that answers it is handed the focus flag by assignment
-	 * (`component.focused = true`). A read-only accessor under that name throws a
-	 * `TypeError` on the way back to the editor and takes the process with it. This
-	 * screen paints its own selection marker and needs no hardware cursor.
+	 * Not named `focused`: Pi's `Focusable` check is `"focused" in component`, and a component that
+	 * answers it is handed the flag by assignment, so a read-only accessor under that name throws a
+	 * `TypeError` on the way back to the editor and takes the process with it. This screen paints its
+	 * own selection marker and needs no hardware cursor.
 	 */
 	protected get focusedRow(): T | undefined {
 		const scope = this.scope();
@@ -179,11 +181,8 @@ export abstract class DockListScreen<T> implements Component {
 	}
 
 	/**
-	 * Ask for one line of text before `submit` runs, in the footer.
-	 *
-	 * The screen owns what submitting does, so the request carries no type and no payload: a verb
-	 * hands over a closure, exactly as {@link confirm} does. The field is a mode — every key is
-	 * claimed while it is open — so what a person types can never reach the list underneath.
+	 * Ask for one line of text before `submit` runs, in the footer. The screen owns what submitting
+	 * does, so the request carries no type: a verb hands over a closure, as {@link confirm} does.
 	 */
 	protected compose(prompt: string, submit: (text: string) => void): void {
 		this.field.askLine(prompt, submit);
@@ -206,9 +205,10 @@ export abstract class DockListScreen<T> implements Component {
 		return [];
 	}
 
-	/** Show one line of feedback in place of the hints. */
-	protected notify(text: string): void {
+	/** Show one line of feedback in place of the hints, in the ink the screen names. */
+	protected notify(text: string, role: TuiRole = "meta"): void {
 		this.feedback = text;
+		this.feedbackRole = role;
 		this.options.requestRender();
 	}
 
@@ -406,6 +406,9 @@ export abstract class DockListScreen<T> implements Component {
 			this.feedback = undefined;
 			this.options.requestRender();
 		}
+		// A key can arrive before the first render, when nothing has anchored the cursor yet: the
+		// first row is where navigation starts, exactly as it is once the screen has been drawn.
+		if (this.cursor.id === undefined) anchorHeld(this.scope(), this.cursor);
 		const at = heldOrdinal(this.scope(), this.cursor);
 		switch (navIntent(data)) {
 			case "up":
@@ -467,7 +470,7 @@ export abstract class DockListScreen<T> implements Component {
 	private footer(width: number, hints: ScreenHint[]): string {
 		const asked = this.field.line(this.theme, width);
 		if (asked !== undefined) return asked;
-		if (this.feedback) return clip(`  ${paint(this.theme, "meta", this.feedback)}`, width);
+		if (this.feedback) return clip(`  ${paint(this.theme, this.feedbackRole, this.feedback)}`, width);
 		return screenHint(this.theme, width, hints);
 	}
 
@@ -496,7 +499,11 @@ export abstract class DockListScreen<T> implements Component {
 				from: this.cursor.scroll,
 				empty: this.emptyLabel(),
 			},
-			detail: block.map((line) => clip(`  ${paint(this.theme, "meta", line)}`, w)),
+			detail: block.map((line) =>
+				typeof line === "string"
+					? clip(`  ${paint(this.theme, "meta", line)}`, w)
+					: clip(`  ${paint(this.theme, line.color ?? "meta", line.text)}`, w),
+			),
 			hint: this.footer(w, this.listHints(rows, focused)),
 			range: (from, shown) =>
 				from > 0 || from + shown < rows.length
@@ -552,10 +559,8 @@ export abstract class DockListScreen<T> implements Component {
 	}
 
 	/**
-	 * Re-read a live pane in place. This runs inside a render, so it must not ask
-	 * for another frame; a source that disappeared closes the pane instead of
-	 * showing lines the list no longer has a row for. A prose pane is skipped here:
-	 * `syncText` owns its lines, and this still closes it when the row is gone.
+	 * Re-read a live pane in place, inside a render: a source that disappeared closes the pane rather
+	 * than showing lines the list no longer holds. A prose pane is `syncText`'s.
 	 */
 	private syncDetail(): void {
 		if (!this.liveDetail()) return;
@@ -576,9 +581,8 @@ export abstract class DockListScreen<T> implements Component {
 	}
 
 	/**
-	 * Wrap a prose body to the width the pane actually renders at, once per width.
-	 * The pane's body lines are built at open, so this is the one source that can
-	 * follow a resize.
+	 * Wrap a prose body to the width the pane renders at, once per width: the pane's lines are built at
+	 * open, so this is the one source that can follow a resize.
 	 */
 	private syncText(width: number): void {
 		if (this.detailText === undefined) return;

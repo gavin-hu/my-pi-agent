@@ -18,11 +18,17 @@ describe("plan index — age and notice", () => {
 	const NOW = fixedPlanDate().getTime();
 	const DAY = 86_400_000;
 
-	/** A summary for a plan modified `days` before NOW. */
+	/**
+	 * A summary for a plan modified `days` before NOW.
+	 *
+	 * A rows id is the plans path, so a case that overrides the title gets a file of its own: two rows
+	 * sharing one path are one row to the cursor, and a nav case would silently test nothing.
+	 */
 	function summary(over: Partial<PlanSummary> = {}): PlanSummary {
+		const file = over.title === undefined ? "2026-10-16-1030-add-rate-limiting" : over.title.toLowerCase().split(" ").join("-");
 		return {
-			path: "/home/u/.pi/agent/plans/a1f9c02/2026-10-16-1030-add-rate-limiting.md",
-			relativePath: "~/.pi/agent/plans/a1f9c02/2026-10-16-1030-add-rate-limiting.md",
+			path: `/home/u/.pi/agent/plans/a1f9c02/${file}.md`,
+			relativePath: `~/.pi/agent/plans/a1f9c02/${file}.md`,
 			title: "Add rate limiting",
 			modified: NOW - 2 * DAY,
 			bytes: 512,
@@ -97,11 +103,17 @@ describe("plan index — screen", () => {
 	const NOW = fixedPlanDate().getTime();
 	const DAY = 86_400_000;
 
-	/** A summary for a plan modified `days` before NOW. */
+	/**
+	 * A summary for a plan modified `days` before NOW.
+	 *
+	 * A rows id is the plans path, so a case that overrides the title gets a file of its own: two rows
+	 * sharing one path are one row to the cursor, and a nav case would silently test nothing.
+	 */
 	function summary(over: Partial<PlanSummary> = {}): PlanSummary {
+		const file = over.title === undefined ? "2026-10-16-1030-add-rate-limiting" : over.title.toLowerCase().split(" ").join("-");
 		return {
-			path: "/home/u/.pi/agent/plans/a1f9c02/2026-10-16-1030-add-rate-limiting.md",
-			relativePath: "~/.pi/agent/plans/a1f9c02/2026-10-16-1030-add-rate-limiting.md",
+			path: `/home/u/.pi/agent/plans/a1f9c02/${file}.md`,
+			relativePath: `~/.pi/agent/plans/a1f9c02/${file}.md`,
 			title: "Add rate limiting",
 			modified: NOW - 2 * DAY,
 			bytes: 512,
