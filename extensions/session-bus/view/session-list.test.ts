@@ -100,20 +100,97 @@ describe("the /sessions screen", () => {
 		);
 	}
 
-	test("draws one list in three sections, and the frame names the screen and no tab", () => {
+	/** A bus the size this repository's own runs at: 24 waiting messages, three records and their paths. */
+	function busyBoard(): BoardSnapshot {
+		const messages = Array.from({ length: 24 }, (_, index) =>
+			busMessage({ id: `m-${index}`, text: `question ${index}: is src/api free for the header change?` }),
+		);
+		return snapshot(busBoard(), messages);
+	}
+
+	test("opens on the first scope with rows, and both the rule and the strip name it", () => {
 		const view = screen(fullBoard(), events());
 		const lines = view.render(80);
 		const text = lines.join("\n");
-		expect(lines[0]).toContain("Sessions");
-		// The sections a reader asks in order: what is waiting on me, who is here, what nobody owns.
-		expect(text.indexOf("Mail")).toBeLessThan(text.indexOf("Here"));
-		expect(text.indexOf("Here")).toBeLessThan(text.indexOf("Unheld"));
-		// No tab state is left: the words the old scopes used are gone from the frame.
-		expect(text).not.toContain("Tab ");
-		expect(text).not.toContain("Claims tab");
-		expect(text).not.toContain("Store tab");
+		// The frame names the screen and the scope, so the accent is never the only thing saying where.
+		expect(lines[0]).toContain("Sessions · Mail");
+		// The strip counts every scope, including the two that are not on screen.
+		expect(text).toContain("Mail 1");
+		expect(text).toContain("Here 3");
+		expect(text).toContain("Unheld 1");
+		// Mail is the scope, not a heading over rows: the ask is the first row a key can reach.
+		expect(focusedLine(lines)).toContain("is checkout.ts free?");
 		expectBounded(lines, 80);
 		expectBounded(view.render(40), 40);
+	});
+
+	test("Tab moves to the next scope, and the cursor lands on that scope's first row", () => {
+		const view = screen(fullBoard(), events());
+		expect(focusedLine(view.render(80))).toContain("is checkout.ts free?");
+		view.handleInput("\t");
+		const here = view.render(80);
+		expect(here[0]).toContain("Sessions · Here");
+		expect(focusedLine(here)).toContain("frontend · you");
+		// The scope's own rows only: mail is not drawn behind the sessions.
+		expect(here.join("\n")).not.toContain("is checkout.ts free?");
+		// The ring wraps at both ends: past `Unheld` is `Mail`, and `Shift+Tab` walks back.
+		view.handleInput("\t");
+		view.handleInput("\t");
+		expect(view.render(80)[0]).toContain("Sessions · Mail");
+		view.handleInput("\x1b[Z");
+		expect(view.render(80)[0]).toContain("Sessions · Unheld");
+	});
+
+	test("a scope bigger than the window leaves the other two one key away", () => {
+		// The measurement this board answers: 24 waiting messages against a 14-row body drew no session
+		// at all, and the strip is what says the other two scopes are there.
+		const view = screen(busyBoard(), events());
+		const mail = view.render(100);
+		expect(mail[1]).toContain("Mail 24");
+		expect(mail.join("\n")).toContain("showing 1–");
+		expect(mail.join("\n")).not.toContain("frontend · you");
+		view.handleInput("\t");
+		const here = view.render(100).join("\n");
+		expect(here).toContain("frontend · you");
+		expect(here).not.toContain("question 0:");
+	});
+
+	test("each scope returns to the row it left", () => {
+		const view = screen(fullBoard(), events());
+		view.handleInput("\t");
+		view.handleInput("j");
+		const held = focusedLine(view.render(80));
+		view.handleInput("\t");
+		expect(focusedLine(view.render(80))).toContain("is checkout.ts free?");
+		view.handleInput("\x1b[Z");
+		expect(focusedLine(view.render(80))).toBe(held);
+	});
+
+	test("a switch closes the pane it was reading", () => {
+		const view = screen(snapshot(busBoard()), events());
+		view.handleInput("\r");
+		expect(view.currentDetailId()).toBe("s:abcdef123456");
+		// `Tab` reaches the screen from the pane as well: the new scope holds no such row, so the base
+		// closes the pane on the frame that notices.
+		view.handleInput("\t");
+		view.render(80);
+		expect(view.currentDetailId()).toBeUndefined();
+		// Back where it started: this board opened on `Here`, and `Shift+Tab` returns to it.
+		view.handleInput("\x1b[Z");
+		expect(view.render(80)[0]).toContain("Sessions · Here");
+	});
+
+	test("a scope with no rows says so in its own words, and the strip still counts it", () => {
+		const view = screen(snapshot(busStatus([])), events());
+		// An empty bus opens on `Here`, which is where the join sentence lives.
+		const empty = view.render(80);
+		expect(empty[0]).toContain("Sessions · Here");
+		expect(empty.join("\n")).toContain("No sessions on this bus yet. `/team join` puts you on it.");
+		expect(empty.join("\n")).toContain("Mail 0 · Here 0 · Unheld 0");
+		view.handleInput("\t");
+		expect(view.render(80).join("\n")).toContain("Nothing here is nobody's");
+		view.handleInput("\t");
+		expect(view.render(80).join("\n")).toContain("No mail waiting");
 	});
 
 	test("a claim is a row under the session that holds it, in path order", () => {
@@ -123,22 +200,6 @@ describe("the /sessions screen", () => {
 		expect(backend).toBeGreaterThan(-1);
 		expect(text.indexOf("src/api", backend)).toBeGreaterThan(backend);
 		expect(text.indexOf("src/api/routes.ts", backend)).toBeGreaterThan(backend);
-	});
-
-	test("a heading is drawn to be read and never holds the cursor", () => {
-		const view = screen(fullBoard(), events());
-		// The list opens on the ask, which is the first row a key can act on — not on the `Mail` heading.
-		expect(focusedLine(view.render(80))).toContain("is checkout.ts free?");
-		// Down, and the cursor steps over `Here` to the first session rather than onto the word.
-		view.handleInput("j");
-		const second = focusedLine(view.render(80));
-		expect(second).toContain("frontend · you");
-		expect(second).not.toContain("Here");
-		// Home is the first row the cursor may hold, and End the last.
-		view.handleInput("G");
-		expect(focusedLine(view.render(80))).toContain("is checkout.ts free?");
-		view.handleInput("g");
-		expect(focusedLine(view.render(80))).not.toContain("Unheld");
 	});
 
 	test("Enter on an ask asks for one line, and sends it back as the reply", async () => {
@@ -174,9 +235,9 @@ describe("the /sessions screen", () => {
 	test("x on unheld mail says nobody can read it, then discards it", async () => {
 		const recorded = events();
 		const view = screen(fullBoard(), recorded);
-		// The unheld row is the last one: End lands on it, past the heading above it.
-		view.handleInput("G");
-		view.handleInput("j");
+		// Unheld is a scope of its own: two tabs from the mail, and the handoff is its only row.
+		view.handleInput("\t");
+		view.handleInput("\t");
 		expect(focusedLine(view.render(80))).toContain("is checkout.ts free?");
 		view.handleInput("x");
 		expect(view.render(80).join("\n")).toContain("Discard it? No record holds it, and nothing can read it again. y/N");
@@ -279,20 +340,27 @@ describe("the /sessions screen", () => {
 		expect(recorded.toggles).toEqual(["off", "on"]);
 	});
 
-	test("summarizes the bus once, in the vocabulary the chip already uses", () => {
+	test("draws each scope's count, and a refusal after the tabs", () => {
 		const status = {
 			...busBoard(),
 			watching: { armed: true, wake: true },
-			unaccounted: { count: 2, messages: [] },
+			unaccounted: {
+				count: 2,
+				messages: [
+					{ message: busMessage({ id: "u-1" }), at: 1_000 },
+					{ message: busMessage({ id: "u-2" }), at: 2_000 },
+				],
+			},
 			degraded: ["no host identity"],
 		};
 		const text = screen(snapshot(status), events()).render(80).join("\n");
-		expect(text).toContain("3 sessions");
-		expect(text).toContain("2 claims");
+		expect(text).toContain("Mail 0");
+		expect(text).toContain("Here 3");
+		expect(text).toContain("Unheld 2");
+		// The one watch mode the footer's key cannot say, and the steps the bus skipped.
 		expect(text).toContain("you: watch wake");
-		expect(text).toContain("2 unaccounted");
 		expect(text).toContain("no host identity");
-		// A reader that has not named itself says so beside the counts rather than in a notice.
+		// A reader that has not named itself says so after the tabs rather than in a notice.
 		expect(
 			screen(snapshot({ ...busStatus([]), onBus: false }), events())
 				.render(80)
