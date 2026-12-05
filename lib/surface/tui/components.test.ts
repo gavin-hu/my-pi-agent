@@ -16,7 +16,7 @@ import {
 import { ansiTheme, BOLD_SGR, coloringTheme, fakeTheme, roleSgrTheme } from "../../../test/helpers/fakes.ts";
 import { computeGauge, DEFAULT_GAUGE_THRESHOLDS, gaugeBar, gaugeRole } from "./gauge.ts";
 import { EXPAND_KEYBINDING, GLYPHS, STATUS_KEYS, expandHint, expandKey, keyHintText } from "./glyphs.ts";
-import { byRunningFirst, checkbox, chip, emptyState, keyValueRow, listRow, statusRow } from "./rows.ts";
+import { byRunningFirst, checkbox, chip, emptyState, keyValueRow, listRow, listRowLines, statusRow } from "./rows.ts";
 import { boldClose, paint, paintPrefix, TUI_TOKENS, type TuiRole } from "./tokens.ts";
 
 /** Column counts exercised by the width sweeps. */
@@ -176,6 +176,42 @@ describe("listRow", () => {
 				expect(
 					visibleWidth(listRow(fakeTheme, width, { label: "a-very-long-label", trailing: "meta", align })),
 				).toBeLessThanOrEqual(width);
+			}
+		}
+	});
+});
+
+describe("listRowLines", () => {
+	test("a clipped row is one line, and it is the line listRow draws", () => {
+		const row = { label: "a-very-long-label", trailing: "meta" };
+		expect(listRowLines(fakeTheme, 20, row)).toEqual([listRow(fakeTheme, 20, row)]);
+	});
+
+	test("a wrapped row costs the height it declares, at the width it is given", () => {
+		const row = { label: "alpha beta gamma delta epsilon", fold: "wrap" } as const;
+		expect(listRowLines(fakeTheme, 20, row).length).toBeGreaterThan(1);
+		expect(listRowLines(fakeTheme, 80, row)).toHaveLength(1);
+	});
+
+	test("a wrapped row hangs its continuation under the label column, not the marker", () => {
+		const prefix = visibleWidth(listRow(fakeTheme, 20, { label: "", glyph: GLYPHS.check }));
+		const lines = listRowLines(fakeTheme, 20, { label: "alpha beta gamma delta", glyph: GLYPHS.check, fold: "wrap" });
+		const second = stripTerminalSequences(lines[1] ?? "");
+		expect(second.trim()).not.toBe("");
+		expect(second.indexOf(second.trim())).toBe(prefix);
+	});
+
+	test("a wrapped row keeps its trailing cell on its first line only", () => {
+		const lines = listRowLines(fakeTheme, 20, { label: "alpha beta gamma delta", trailing: "9m", fold: "wrap" });
+		expect(lines.length).toBeGreaterThan(1);
+		expect(stripTerminalSequences(lines[0] ?? "").endsWith("9m")).toBe(true);
+		expect(stripTerminalSequences(lines[1] ?? "")).not.toContain("9m");
+	});
+
+	test("every wrapped line fits the width", () => {
+		for (const width of WIDTHS) {
+			for (const line of listRowLines(fakeTheme, width, { label: "a-very-long-label here", trailing: "meta", fold: "wrap" })) {
+				expect(visibleWidth(line)).toBeLessThanOrEqual(width);
 			}
 		}
 	});
