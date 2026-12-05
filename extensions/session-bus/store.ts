@@ -96,10 +96,7 @@ export interface BusStore {
 	 * what stayed: another record's copy stays where its reader can return it.
 	 */
 	discard(input: { ids: readonly string[]; own?: string }): Promise<DiscardResult>;
-	/**
-	 * End the copies of an ask this session sent that no live record can read, and name the copies a
-	 * live peer still holds. The asker is checked on the file, so a stranger's ask removes nothing.
-	 */
+	/** End the copies of an ask this session sent that no live record can read; the rest are named. */
 	withdrawAsk(input: { id: string; from: string; live: ReadonlySet<string> }): Promise<DiscardResult>;
 	claims(): Promise<ClaimRecord[]>;
 	/** Every machine that has written here, this one included. */
@@ -518,8 +515,6 @@ export function createBusStore(options: BusStoreOptions): BusStore {
 		},
 
 		async withdrawAsk({ id, from, live }) {
-			// The holders are the labels a live peer is named by; the liveness itself is the caller's read,
-			// taken in the same call so this write and the seat's `peer gone` line cannot disagree.
 			const held = new Map((await readSessions()).map((session) => [session.id, session.label]));
 			return (await mailStore()).withdrawAsk({ id, from, live }, held);
 		},
