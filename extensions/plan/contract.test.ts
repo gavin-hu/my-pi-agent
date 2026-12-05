@@ -8,7 +8,7 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import { contractBullets, contractSentence, REQUIRED_SECTIONS, SECTION_RULES } from "./doc/contract.ts";
+import { contractBullets, contractSentence, kindOf, REQUIRED_SECTIONS, SECTION_RULES } from "./doc/contract.ts";
 import { planModeContext } from "./index.ts";
 import { composeSchemaTwo, MOVED_FIELDS, stampApproval } from "./plan-compose.ts";
 import { readPlanDocument } from "./doc/projections.ts";
@@ -155,6 +155,102 @@ describe("the kind a plan declares", () => {
 		expect(after.ok).toBe(true);
 		if (!after.ok) return;
 		expect(signaturesAgree(signed, signatureMap(after.document.body))).toBe(false);
+	});
+
+	test("reads the pair a kind line carries, and nothing when a side is blank", () => {
+		expect(kindOf(kindBody("keeps"))).toEqual({
+			kind: "keeps",
+			readings: { before: "`bun test` · all green", after: "all green" },
+		});
+		expect(kindOf(kindBody("reproduces"))?.kind).toBe("reproduces");
+		// A plan whose first line is a claim declares nothing: it is a feature.
+		expect(kindOf(bodyWithout("none"))).toBeUndefined();
+	});
+
+	test("refuses a kind line that names only one reading", () => {
+		const composed = composeSchemaTwo({
+			content: kindBody("keeps").replace(" · all green → all green", ""),
+			given: [],
+		});
+		expect(composed.ok).toBe(false);
+		if (composed.ok) return;
+		expect(composed.message).toContain("`— keeps:`");
+		expect(composed.message).toContain("→");
+	});
+});
+
+describe("the rules a section's own shape earns", () => {
+	/** The same sections, in an order the contract does not fix. */
+	function reordered(): string {
+		const wanted = ["Outcome", "Verification", "Context", "Not doing", "Changes", "Risks", "Approach", "File changes"];
+		return wanted
+			.map((title) => SECTION_BODIES.find(([name]) => name === title))
+			.filter((entry): entry is readonly [string, string] => entry !== undefined)
+			.map(([name, text]) => `## ${name}\n\n${text}`)
+			.join("\n\n");
+	}
+
+	const refusal = (content: string): string => {
+		const composed = composeSchemaTwo({ content, given: [] });
+		return composed.ok ? "" : composed.message;
+	};
+
+	test("refuses `## Changes` with no surface, and names the two ways to give it one", () => {
+		const message = refusal(bodyWithout("none").replace("### API\n\n- `fetch(url, { limit })` — one option, defaulted", ""));
+		expect(message).toContain("`## Changes` holds no `###`");
+		expect(message).toContain("— none: why");
+	});
+
+	test("refuses a surface that shows nothing, and takes any name a writer gives it", () => {
+		const shown = bodyWithout("none");
+		expect(refusal(shown.replace("### API", "### Glossary"))).toBe("");
+		const prose = shown.replace("- `fetch(url, { limit })` — one option, defaulted", "The API takes one more option.");
+		expect(refusal(prose)).toContain("`### API` shows nothing");
+	});
+
+	test("reads `## Changes` through its subsections, so four of them are one section", () => {
+		const many = bodyWithout("none").replace(
+			"### API",
+			["### API", "", "- one option", "", "### Data", "", "- one column", "", "### Config", "", "- one flag", "", "### Visual", "", "— none: nothing a person sees"].join("\n"),
+		);
+		expect(refusal(many)).toBe("");
+	});
+
+	test("refuses a file line with no marker and path, and takes `— none:` as an answer", () => {
+		expect(refusal(bodyWithout("none").replace("- ~ `src/fetch.ts` — a bucket per host", "- src/fetch.ts"))).toContain(
+			"`## File changes` has a line with no marker and path",
+		);
+		expect(refusal(bodyWithout("none").replace("- ~ `src/fetch.ts` — a bucket per host", "— none: nothing in the tree"))).toBe(
+			"",
+		);
+	});
+
+	test("refuses a `## Risks` that states none, and takes the line that says so", () => {
+		expect(refusal(bodyWithout("none").replace("- A bucket per host could leak — the suite shows it", "Nothing much."))).toContain(
+			"`## Risks` states no risk",
+		);
+		expect(refusal(bodyWithout("none").replace("- A bucket per host could leak — the suite shows it", "— none: no gate can fail"))).toBe("");
+	});
+
+	test("refuses the wrong order, naming both sections and the order they belong in", () => {
+		const message = refusal(reordered());
+		expect(message).toContain("`## Verification` sits above `## Context`");
+		expect(message).toContain("## Not doing, ## Changes, ## Risks, ## Verification");
+	});
+
+	test("composes the title as the file's H1, keeps a body's own, and refuses a title that disagrees", () => {
+		const titled = composeSchemaTwo({ content: bodyWithout("none"), given: [], title: "A plan" });
+		expect(titled.ok).toBe(true);
+		if (!titled.ok) return;
+		expect(titled.body.startsWith("# A plan\n")).toBe(true);
+
+		const kept = composeSchemaTwo({ content: `# A plan\n\n${bodyWithout("none")}`, given: [], title: "A plan" });
+		expect(kept.ok && kept.body.split("# A plan").length).toBe(2);
+
+		const disagreed = composeSchemaTwo({ content: `# Another plan\n\n${bodyWithout("none")}`, given: [], title: "A plan" });
+		expect(disagreed.ok).toBe(false);
+		if (disagreed.ok) return;
+		expect(disagreed.message).toContain("the H1 is the title");
 	});
 });
 
