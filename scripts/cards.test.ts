@@ -12,7 +12,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { CARDS, fitsExpression, VIEWPORT_WIDTH } from "./shots/cards.ts";
 import { repo } from "./theme.ts";
-import { WEB_THEME_TOKENS } from "../lib/web/tokens.ts";
+import { WEB_THEME_TOKENS } from "../lib/surface/web/tokens.ts";
 
 /** The cards' directory, where both the pages and their one stylesheet live. */
 const cardsDir = join(repo, "assets", "cards");
@@ -96,7 +96,7 @@ function rootTokens(css: string): Map<string, string> {
 
 /**
  * The posters are the browser kit's palette in a fixed box: a page opened from `file://`
- * cannot import `lib/web/tokens.ts`, so the values are a copy, and this is what holds the copy
+ * cannot import `lib/surface/web/tokens.ts`, so the values are a copy, and this is what holds the copy
  * to its owner. The tints are held too — a channel triple one digit off renders a border that
  * belongs to no colour on the card.
  */
@@ -108,7 +108,7 @@ describe("posting card palette", () => {
 		const drifted = PALETTE.filter(([token, owner]) => tokens.get(token) !== kit[owner]).map(
 			([token, owner]) => `${token} is ${tokens.get(token)}, the kit's ${owner} is ${kit[owner]}`,
 		);
-		expect(drifted, "assets/cards/cards.css: copy the kit's value from lib/web/tokens.ts").toEqual([]);
+		expect(drifted, "assets/cards/cards.css: copy the kit's value from lib/surface/web/tokens.ts").toEqual([]);
 	});
 
 	test("keeps every tint's channel triple the one its colour has", () => {

@@ -7,9 +7,9 @@
 
 import type { ThinkingLevel } from "@earendil-works/pi-agent-core";
 import { stripTerminalSequences, truncateToWidth } from "@earendil-works/pi-tui";
-import { shortenPath } from "../../../../lib/core/text.ts";
-import { gaugeRole } from "../../../../lib/tui/gauge.ts";
-import type { TuiRole } from "../../../../lib/tui/tokens.ts";
+import { shortenPath } from "../../../../lib/kernel/core/text.ts";
+import { gaugeRole } from "../../../../lib/surface/tui/gauge.ts";
+import type { TuiRole } from "../../../../lib/surface/tui/tokens.ts";
 import { CONFIG } from "../config.ts";
 import { CURRENCY_SYMBOLS, DEFAULT_CURRENCY } from "../price/config.ts";
 import type { Currency } from "../price/types.ts";

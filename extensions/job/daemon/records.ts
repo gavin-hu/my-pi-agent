@@ -15,7 +15,7 @@
 import { existsSync } from "node:fs";
 import { mkdir, readdir, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
-import { DIR_MODE, publishNew, readJson, writeJsonAtomic } from "../../../lib/core/files.ts";
+import { DIR_MODE, publishNew, readJson, writeJsonAtomic } from "../../../lib/kernel/core/files.ts";
 import { sessionHash } from "../paths.ts";
 import { jobDir, jobIdNumber, reserveJobId } from "./ids.ts";
 

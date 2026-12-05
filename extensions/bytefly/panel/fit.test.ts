@@ -12,7 +12,7 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import { ListCursor } from "../../../lib/tui/cursor.ts";
+import { ListCursor } from "../../../lib/surface/tui/cursor.ts";
 import { fakeTheme } from "../../../test/helpers/fakes.ts";
 import { settingsSnapshot } from "../../../test/helpers/fixtures/settings.ts";
 import { settingViews } from "./settings.ts";

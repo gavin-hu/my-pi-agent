@@ -3,18 +3,18 @@
  *
  * Pure: no host APIs, no terminal. The text boundary is here — sanitizing, the cap, and the
  * model's own state list — while the rules a write is held to are
- * `lib/goal/record.ts`'s `resolveGoal`, so the tool cannot accept a write the record would
+ * `lib/shared/goal/record.ts`'s `resolveGoal`, so the tool cannot accept a write the record would
  * refuse. Invalid input throws a model-readable `Error` before any state changes, so the
  * model retries with a corrected objective instead of corrupting the goal.
  */
 
 import { Type, type Static } from "typebox";
-import { sanitizeLine } from "../../lib/core/text.ts";
-import { overLimit } from "../../lib/core/copy.ts";
-import { type Goal, MAX_OBJECTIVE, resolveGoal } from "../../lib/goal/record.ts";
+import { sanitizeLine } from "../../lib/kernel/core/text.ts";
+import { overLimit } from "../../lib/kernel/core/copy.ts";
+import { type Goal, MAX_OBJECTIVE, resolveGoal } from "../../lib/shared/goal/record.ts";
 
-export { MAX_OBJECTIVE } from "../../lib/goal/record.ts";
-import { StringEnum } from "../../lib/host/tool-schema.ts";
+export { MAX_OBJECTIVE } from "../../lib/shared/goal/record.ts";
+import { StringEnum } from "../../lib/kernel/host/tool-schema.ts";
 import { GOAL_ACTIONS, GOAL_STATUSES, type GoalStatus } from "./types.ts";
 
 const GoalStatusEnum = StringEnum(GOAL_STATUSES, {

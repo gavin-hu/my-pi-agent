@@ -6,8 +6,8 @@
  */
 
 import type { Message } from "@earendil-works/pi-ai";
-import { asNumber, asRecord } from "../../lib/core/value.ts";
-import { USAGE_COUNTERS, type UsageCounts, zeroUsage } from "../../lib/host/usage.ts";
+import { asNumber, asRecord } from "../../lib/kernel/core/value.ts";
+import { USAGE_COUNTERS, type UsageCounts, zeroUsage } from "../../lib/kernel/host/usage.ts";
 import {
 	RECORD_ITEM_TEXT_CAP,
 	RECORD_ITEMS_BUDGET,

@@ -11,14 +11,14 @@
 
 import type { Theme } from "@earendil-works/pi-coding-agent";
 import type { Component } from "@earendil-works/pi-tui";
-import { formatDuration } from "../../../lib/core/text.ts";
-import { screenFooter, screenHint, type ScreenHint } from "../../../lib/tui/frame.ts";
-import { clip } from "../../../lib/tui/fit.ts";
-import { isCloseKey } from "../../../lib/tui/cursor.ts";
-import { SEPARATORS } from "../../../lib/tui/glyphs.ts";
-import { keyValueRow } from "../../../lib/tui/rows.ts";
-import { titleRule } from "../../../lib/tui/rules.ts";
-import { paint, type TuiRole } from "../../../lib/tui/tokens.ts";
+import { formatDuration } from "../../../lib/kernel/core/text.ts";
+import { screenFooter, screenHint, type ScreenHint } from "../../../lib/surface/tui/frame.ts";
+import { clip } from "../../../lib/surface/tui/fit.ts";
+import { isCloseKey } from "../../../lib/surface/tui/cursor.ts";
+import { SEPARATORS } from "../../../lib/surface/tui/glyphs.ts";
+import { keyValueRow } from "../../../lib/surface/tui/rows.ts";
+import { titleRule } from "../../../lib/surface/tui/rules.ts";
+import { paint, type TuiRole } from "../../../lib/surface/tui/tokens.ts";
 import type { WechatVerb } from "../commands/commands.ts";
 import { refusedValue, type StatusConnection, type StatusView, turnValue } from "../text/status.ts";
 

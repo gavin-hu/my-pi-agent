@@ -13,11 +13,11 @@
  */
 
 import type { ExtensionCommandContext } from "@earendil-works/pi-coding-agent";
-import { cardRef, normalizeCardId } from "../../lib/board/card.ts";
-import { MAX_WAITING } from "../../lib/board/lane.ts";
-import { personActor } from "../../lib/board/sign.ts";
-import { messageOf } from "../../lib/core/errors.ts";
-import { sanitizeLine } from "../../lib/core/text.ts";
+import { cardRef, normalizeCardId } from "../../lib/shared/board/card.ts";
+import { MAX_WAITING } from "../../lib/shared/board/lane.ts";
+import { personActor } from "../../lib/shared/board/sign.ts";
+import { messageOf } from "../../lib/kernel/core/errors.ts";
+import { sanitizeLine } from "../../lib/kernel/core/text.ts";
 import type { BoardStore, MutateResult } from "./domain/door.ts";
 import { type Door, HOLD_FLAG, type Line, type WordParse } from "./commands.ts";
 

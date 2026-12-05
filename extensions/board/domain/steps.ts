@@ -21,7 +21,7 @@ import {
 	normalizePathHints,
 	normalizePlanPath,
 	normalizeTitle,
-} from "../../../lib/board/card.ts";
+} from "../../../lib/shared/board/card.ts";
 import {
 	type Actor,
 	CONTRACT_LINES,
@@ -29,18 +29,18 @@ import {
 	mergedContract,
 	missingContractFields,
 	normalizeContractField,
-} from "../../../lib/board/contract.ts";
-import { type Lane, normalizeWaiting, terminal } from "../../../lib/board/lane.ts";
+} from "../../../lib/shared/board/contract.ts";
+import { type Lane, normalizeWaiting, terminal } from "../../../lib/shared/board/lane.ts";
 import {
 	breakingOf,
 	normalizeBreaking,
 	normalizePriority,
 	normalizeType,
 	priorityOf,
-} from "../../../lib/board/mark.ts";
-import type { WipLimits } from "../../../lib/board/settings.ts";
-import { isPerson, penMark, promiseEvidence, signedAs, speaks } from "../../../lib/board/sign.ts";
-import { listOf } from "../../../lib/core/text.ts";
+} from "../../../lib/shared/board/mark.ts";
+import type { WipLimits } from "../../../lib/shared/board/settings.ts";
+import { isPerson, penMark, promiseEvidence, signedAs, speaks } from "../../../lib/shared/board/sign.ts";
+import { listOf } from "../../../lib/kernel/core/text.ts";
 import type { ArtifactProof, CardOp, LandingVerdict, Prepared } from "./answer.ts";
 import { artifactRefusal, planCollision, proved } from "./artifact.ts";
 import { type BoardConfig } from "./config.ts";

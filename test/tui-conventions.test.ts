@@ -5,7 +5,7 @@
  * halves, a tool renderer reuses `context.lastComponent` so a frame is not rebuilt from
  * scratch, and the expand affordance is bound to the shared keybinding id rather than a
  * literal key. The rule behind them is `docs/design-system.md`, and the modules that
- * carry it are `lib/tui/README.md`.
+ * carry it are `lib/surface/tui/README.md`.
  */
 
 import { join } from "node:path";
@@ -14,7 +14,7 @@ import { dirsOf, extensionsDir, repo, SCANNED_DIRS, sourceFiles, textOf } from "
 
 /** A `renderCall(` / `renderResult(` definition at the start of a line. */
 const RENDERER_DEF = /^\s*(?:async\s+)?render(?:Call|Result)\s*\(/m;
-/** The raw expand keybinding id; import `EXPAND_KEYBINDING` from `lib/tui/glyphs.ts`. */
+/** The raw expand keybinding id; import `EXPAND_KEYBINDING` from `lib/surface/tui/glyphs.ts`. */
 const RAW_EXPAND_KEY = /"app\.tools\.expand"/;
 /** A literal expand key, which ignores a rebound keybinding. */
 const LITERAL_EXPAND_KEY = /Ctrl\+O|ctrl\+o/;
@@ -60,7 +60,7 @@ describe("renderer conventions", () => {
 					.split("\n")
 					.forEach((line, index) => {
 						if (RAW_EXPAND_KEY.test(line)) {
-							offenders.push(`${relative}:${index + 1}: import EXPAND_KEYBINDING from lib/tui/glyphs.ts`);
+							offenders.push(`${relative}:${index + 1}: import EXPAND_KEYBINDING from lib/surface/tui/glyphs.ts`);
 						}
 						if (LITERAL_EXPAND_KEY.test(line)) {
 							offenders.push(`${relative}:${index + 1}: use keyText(EXPAND_KEYBINDING), not a literal key`);

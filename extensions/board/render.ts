@@ -8,13 +8,13 @@
  */
 
 import type { Theme, ToolDefinition } from "@earendil-works/pi-coding-agent";
-import { type Card } from "../../lib/board/card.ts";
-import { cardRef, cardRefOf } from "../../lib/board/card.ts";
+import { type Card } from "../../lib/shared/board/card.ts";
+import { cardRef, cardRefOf } from "../../lib/shared/board/card.ts";
 import { LANE_WORDS } from "./domain/tone.ts";
-import { plural, sanitizeLine } from "../../lib/core/text.ts";
+import { plural, sanitizeLine } from "../../lib/kernel/core/text.ts";
 import { type RoundTally as BoardTally, roundTally } from "./domain/round-text.ts";
 import { DECISION_TONE, type DecisionKind } from "./domain/tone.ts";
-import { SEPARATORS } from "../../lib/tui/glyphs.ts";
+import { SEPARATORS } from "../../lib/surface/tui/glyphs.ts";
 import {
 	callLine,
 	detailsOrLine,
@@ -23,20 +23,20 @@ import {
 	type TailSection,
 	type TailRowLine,
 	TailResult,
-} from "../../lib/tui/tool.ts";
-import { reuseText, toolDetails } from "../../lib/tui/tool.ts";
+} from "../../lib/surface/tui/tool.ts";
+import { reuseText, toolDetails } from "../../lib/surface/tui/tool.ts";
 import type { AgentToolResult } from "@earendil-works/pi-agent-core";
-import { paint } from "../../lib/tui/tokens.ts";
+import { paint } from "../../lib/surface/tui/tokens.ts";
 import { boardRowLineFor } from "./rows.ts";
 import { TONE_ROLE } from "./tone.ts";
-import { BOARD_TOOL, CARD_TOOL } from "../../lib/host/tool-names.ts";
+import { BOARD_TOOL, CARD_TOOL } from "../../lib/kernel/host/tool-names.ts";
 import type { RoundSummary } from "./domain/round.ts";
 import {
 	type BoardAction,
 	type CardAction,
 	normalizeBoardAction,
 	normalizeCardAction,
-} from "../../lib/workflow/actions.ts";
+} from "../../lib/shared/workflow/actions.ts";
 import type { ArchiveOutcome, BoardDetails } from "./domain/answer.ts";
 import { BoardParams, CardParams } from "./domain/params.ts";
 

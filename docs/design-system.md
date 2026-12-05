@@ -3,15 +3,15 @@
 Every terminal surface in this pack is drawn with one kit, and the kit is Pi's:
 the same block grammar, the same color roles, the same glyphs, no private visual
 language. The browser surfaces are drawn by four layers of their own instead, and each
-derives from these themes: [the look](https://github.com/gavin-hu/my-pi-agent/blob/main/lib/web/README.md)
-(palette, reset, shell, components), [the assembly](https://github.com/gavin-hu/my-pi-agent/blob/main/lib/page/README.md)
-(atoms, class table, client fragments), [the wire](https://github.com/gavin-hu/my-pi-agent/blob/main/lib/stream/README.md)
-(the event stream both halves) and [the document](https://github.com/gavin-hu/my-pi-agent/blob/main/lib/markdown/README.md)
+derives from these themes: [the look](https://github.com/gavin-hu/my-pi-agent/blob/main/lib/surface/web/README.md)
+(palette, reset, shell, components), [the assembly](https://github.com/gavin-hu/my-pi-agent/blob/main/lib/surface/page/README.md)
+(atoms, class table, client fragments), [the wire](https://github.com/gavin-hu/my-pi-agent/blob/main/lib/surface/stream/README.md)
+(the event stream both halves) and [the document](https://github.com/gavin-hu/my-pi-agent/blob/main/lib/shared/markdown/README.md)
 (the block scan and the one inline renderer).
 This page is the terminal kit's rule set — what a mark means when you *read* a
 screen, and what a surface must do when you *write* one. The module-by-module
 contract that implements it lives beside the code, in
-[`lib/tui/README.md`](https://github.com/gavin-hu/my-pi-agent/blob/main/lib/tui/README.md);
+[`lib/surface/tui/README.md`](https://github.com/gavin-hu/my-pi-agent/blob/main/lib/surface/tui/README.md);
 the name of a function, a screen's members, and every ceiling are there, and this
 page is what those modules exist to make easy.
 
@@ -126,7 +126,7 @@ The vocabulary a reader meets most:
 | `↺` | A rewind: the prompt snapshot it returns to. |
 | `⬥` | A recorded state. |
 
-Four rules hold the vocabulary together; `lib/tui/glyphs.test.ts` gates two of them:
+Four rules hold the vocabulary together; `lib/surface/tui/glyphs.test.ts` gates two of them:
 
 - **One column.** Never wide, fullwidth, or emoji, which cost two columns in every
   profile. East-Asian *ambiguous* marks are allowed and are recorded as such, because
@@ -179,7 +179,7 @@ Then the rules, in one line each:
 The ceilings are not prose. A gate is a test that fails a change; a ratchet is a ledger
 whose entries rise only when the reason is written beside one. `COLLAPSED_ROWS` is a
 ratchet — an entry per shipped block at 80 columns, its module and suite in the [terminal
-kit's README](https://github.com/gavin-hu/my-pi-agent/blob/main/lib/tui/README.md) — and
+kit's README](https://github.com/gavin-hu/my-pi-agent/blob/main/lib/surface/tui/README.md) — and
 `test/dependencies.test.ts` a gate: a new row, primitive, or glyph is argued at one of them.
 
 ## Related docs

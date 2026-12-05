@@ -3,7 +3,7 @@
  *
  * One table, so a hint cannot drift from a binding: the component dispatches
  * through {@link keyFor} and the hint row is {@link hintsFor}. Movement is not
- * here — `lib/tui/cursor.ts` owns the arrows, `j`/`k`, PgUp/PgDn, Home/End and
+ * here — `lib/surface/tui/cursor.ts` owns the arrows, `j`/`k`, PgUp/PgDn, Home/End and
  * `g`/`G` for every screen in the package — so the table holds only the actions
  * this screen defines, and a key the table does not name does nothing.
  *
@@ -12,8 +12,8 @@
 
 import { Key, matchesKey } from "@earendil-works/pi-tui";
 import type { Theme } from "@earendil-works/pi-coding-agent";
-import { isCloseKey } from "../../../../lib/tui/cursor.ts";
-import { screenHint, type ScreenHint } from "../../../../lib/tui/frame.ts";
+import { isCloseKey } from "../../../../lib/surface/tui/cursor.ts";
+import { screenHint, type ScreenHint } from "../../../../lib/surface/tui/frame.ts";
 import type { WriteScope } from "../../picker/types.ts";
 import type { PanelSection } from "../types.ts";
 import { noticeLine } from "./frame.ts";

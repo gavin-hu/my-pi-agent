@@ -1,7 +1,7 @@
 /**
  * The rules' clause at the turn start: the line it fits, the seam that answers it, and the once.
  *
- * `lib/workflow/stale-rule.test.ts` owns the guard and its refusal; this suite owns what #1172 added
+ * `lib/shared/workflow/stale-rule.test.ts` owns the guard and its refusal; this suite owns what #1172 added
  * in front of it — the same answer said as one clause on the turn's own line, taken from a baseline
  * laid down at `session_start` rather than at the first write. Since #1173 the seam is the session's,
  * so what a case here proves is that one function answers *both* halves: the turn's clause and the
@@ -11,13 +11,13 @@
  * this suite imports that module for its digest — so its baseline is already taken when the first case
  * runs, and deleting the prime call would fail nothing. What is pinnable, and pinned below, is that
  * `session_start` *asks*: a session wrapper's `primeRules` is a call a case can count. Nor can a case
- * make a module load fail, so "a rejected preload is not remembered" stays `lib/core/lazy.ts`'s rule,
+ * make a module load fail, so "a rejected preload is not remembered" stays `lib/kernel/core/lazy.ts`'s rule,
  * tested there.
  */
 
 import { afterAll, describe, expect, test } from "bun:test";
-import { ENV_DISABLED_EXTENSIONS } from "../../lib/host/env.ts";
-import type { Actor } from "../../lib/board/contract.ts";
+import { ENV_DISABLED_EXTENSIONS } from "../../lib/kernel/host/env.ts";
+import type { Actor } from "../../lib/shared/board/contract.ts";
 import type { BoardSession } from "./domain/session.ts";
 import { digestOf, RULE_SOURCES } from "./domain/stale-rule.ts";
 import { boardHarness } from "../../test/helpers/board.ts";

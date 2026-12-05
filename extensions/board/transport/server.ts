@@ -16,10 +16,10 @@ import {
 	type MountSpec,
 	mintToken,
 	tokenMatches,
-} from "../../../lib/http/index.ts";
-import type { IdleReason } from "../../../lib/http/sink.ts";
-import { type ArmTimer, defaultInterval, type RepeatTimer } from "../../../lib/core/timer.ts";
-import { createStreams, eventFrame } from "../../../lib/stream/server.ts";
+} from "../../../lib/surface/http/index.ts";
+import type { IdleReason } from "../../../lib/surface/http/sink.ts";
+import { type ArmTimer, defaultInterval, type RepeatTimer } from "../../../lib/kernel/core/timer.ts";
+import { createStreams, eventFrame } from "../../../lib/surface/stream/server.ts";
 import { BOARD_BASE } from "../domain/page-pointer.ts";
 import type { BoardWire } from "../domain/view.ts";
 import type { PageView } from "../view/page.ts";

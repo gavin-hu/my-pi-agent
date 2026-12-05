@@ -6,7 +6,7 @@
  * presentation is configurable — todo behavior never depends on it.
  */
 
-import { loadConfigSection } from "../../lib/host/config.ts";
+import { loadConfigSection } from "../../lib/kernel/host/config.ts";
 
 export interface TodoConfig {
 	/** Hide the widget once every item is completed (an empty list always hides). */

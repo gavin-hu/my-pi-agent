@@ -7,7 +7,7 @@
  * with, and the store reports it, so a page created before her first comment can adopt it.
  */
 
-import { jsonResponse, type ServeResponse } from "../../../lib/http/index.ts";
+import { jsonResponse, type ServeResponse } from "../../../lib/surface/http/index.ts";
 import type { RouteRequest, ReviewRoute } from "./web-router.ts";
 
 export const REVIEWER_ROUTES: readonly ReviewRoute[] = [

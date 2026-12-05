@@ -8,9 +8,9 @@
 
 import { describe, expect, test } from "bun:test";
 import { boardCard as cardFixture } from "../../../test/helpers/fixtures/board.ts";
-import { type Card, laneSince } from "../../../lib/board/card.ts";
-import { promiseEvidence } from "../../../lib/board/sign.ts";
-import { LANES } from "../../../lib/board/lane.ts";
+import { type Card, laneSince } from "../../../lib/shared/board/card.ts";
+import { promiseEvidence } from "../../../lib/shared/board/sign.ts";
+import { LANES } from "../../../lib/shared/board/lane.ts";
 import { buildRound, gateOf, UNTOUCHED_MS } from "./round.ts";
 
 const NOW = 1_000_000;

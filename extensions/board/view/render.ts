@@ -58,7 +58,7 @@ const renderTemplate = String.raw`(function () {
   /**
    * The page holds no lane table: a lane's words, colour, limit, and count arrive with it
    * from the snapshot, so a head, a picker button, and the transcript cannot name one lane
-   * two ways — the words are decided once, in lib/workflow/tone.ts.
+   * two ways — the words are decided once, in lib/shared/workflow/tone.ts.
    */
   /** How many placeholder trays the skeleton paints: the lane table's own length, spliced in. */
   var LANE_COUNT = __LANE_COUNT__;
@@ -99,7 +99,7 @@ __RUNTIME__
 
   /**
    * The queue's order, its colours, and the tone a reason line wears — spliced in from
-   * lib/workflow/tone.ts, which the terminal reads through extensions/board/tone.ts. One
+   * lib/shared/workflow/tone.ts, which the terminal reads through extensions/board/tone.ts. One
    * table, so a row cannot be the second-strongest reason and the quietest colour.
    */
   var DECISION_RANK = __DECISION_RANK__;
@@ -354,10 +354,10 @@ __RUNTIME__
 
   /** What a query names, and how strongly: the module's one rank, which each lane reads as its filter. */
   var rank = __MATCH_RANK__;
-  /** The spot-check rule reasonFor asks below, and the bodies it calls: lib/workflow/lead.ts's own. */
+  /** The spot-check rule reasonFor asks below, and the bodies it calls: lib/shared/workflow/lead.ts's own. */
   __SPEAKS__
 
-  /** Why a card sits where it does: one body, spliced in from lib/workflow/reason.ts. */
+  /** Why a card sits where it does: one body, spliced in from lib/shared/workflow/reason.ts. */
   var reasonFor = __REASON__;
 
   /** What a blocked card waits on: the round's own words, which reasonFor above asks for one park. */

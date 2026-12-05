@@ -15,10 +15,10 @@
  */
 
 import type { ExtensionContext } from "@earendil-works/pi-coding-agent";
-import { sanitizeLine } from "../../../lib/core/text.ts";
-import type { Unregister } from "../../../lib/session/client.ts";
-import { holds } from "../../../lib/board/card.ts";
-import { cardRef } from "../../../lib/board/card.ts";
+import { sanitizeLine } from "../../../lib/kernel/core/text.ts";
+import type { Unregister } from "../../../lib/shared/session/client.ts";
+import { holds } from "../../../lib/shared/board/card.ts";
+import { cardRef } from "../../../lib/shared/board/card.ts";
 import { actorOf, type BoardSession, type SessionName, wordOf } from "./session.ts";
 
 /**

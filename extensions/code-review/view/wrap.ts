@@ -8,7 +8,7 @@
  * than sharing a string.
  */
 
-import { button } from "../../../lib/page/atoms.ts";
+import { button } from "../../../lib/surface/page/atoms.ts";
 
 /** The wrap button, its pressed state saying whether the page's lines wrap. */
 export function wrapButton(options: { pressed: boolean }): string {

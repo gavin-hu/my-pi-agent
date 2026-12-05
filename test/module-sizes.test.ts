@@ -25,7 +25,7 @@ const MAX_MODULE_LINES = 600;
  * too, so the list cannot quietly grow.
  */
 const LONG_MODULES: Record<string, { lines: number; why: string }> = {
-	"lib/core/highlight.ts": {
+	"lib/kernel/core/highlight.ts": {
 		lines: 955,
 		why: "one tokenizer per language over a shared escape-first scan",
 	},
@@ -35,7 +35,7 @@ const LONG_MODULES: Record<string, { lines: number; why: string }> = {
 		lines: 616,
 		why: "one codec: the marker grammar and its escapes",
 	},
-	// The frame's teammate half left this ledger with #925: `lib/workflow/teammates.ts` owns the roster
+	// The frame's teammate half left this ledger with #925: `lib/shared/workflow/teammates.ts` owns the roster
 	// rows and their signature now, and the total below falls by this file's old height.
 };
 

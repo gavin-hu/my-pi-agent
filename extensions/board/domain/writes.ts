@@ -7,10 +7,10 @@
  * nothing on one side.
  */
 
-import { type Card } from "../../../lib/board/card.ts";
-import { cardArg, normalizeCardId } from "../../../lib/board/card.ts";
-import { textResult } from "../../../lib/host/tool-result.ts";
-import type { AnyVerb } from "../../../lib/workflow/actions.ts";
+import { type Card } from "../../../lib/shared/board/card.ts";
+import { cardArg, normalizeCardId } from "../../../lib/shared/board/card.ts";
+import { textResult } from "../../../lib/kernel/host/tool-result.ts";
+import type { AnyVerb } from "../../../lib/shared/workflow/actions.ts";
 import { type BoardDetails, refusal } from "./answer.ts";
 import type { BoardStore, MutateResult } from "./door.ts";
 import { formatCard, formatDropped } from "./row.ts";

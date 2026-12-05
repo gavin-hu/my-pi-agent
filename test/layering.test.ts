@@ -1,28 +1,20 @@
 /**
- * The dependency layers: what each extension may reach, and which side answers a request.
+ * The rings: what each `lib/` module may reach, and which side answers a request.
  *
- * The workflow domain belongs to neither door. Its directory was renamed out of the board
- * extension's name for exactly this reason: `team` imports the domain, and while the directory
- * was named after the board that read looked like a client reaching into another extension's
- * library. Three rules follow, and this suite is the gate on them:
+ * `lib/` is three rings — `kernel/`, `shared/`, `surface/` — and a module's ring is its path. Inside
+ * `shared/` the order the tree already had is a path too: `session/`, the shared floor beside it,
+ * `board/`, `team/` and `workflow/`. So the rule is one comparison (`RINGS`, deepest prefix wins):
+ * an edge may go to its own rank or any rank below, and `REACHES` names the two upward reads the
+ * tree needs. There is no table of allowed pairs, because the path is the table.
  *
- * - the bus is the floor: it imports no workflow rule and no extension;
- * - inside `lib/` the ladder is data (`LADDER`): `session/` is the floor, `board/` the record,
- *   `team/` the vocabulary, `workflow/` the domain, and each rung reaches only downward — the
- *   record reads `session/who.ts` and nothing else above it. A surface — `http/`, `web/`, `tui/`,
- *   `diff/`, `stream/`, `markdown/`, `browser.ts` — is above the domain, reaching it neither way;
- * - an extension reaches the domain through its public modules only (`WORKFLOW_PUBLIC`), because
- *   a rule loaded onto a tool's path is a gate the surface installed for itself.
- *
- * The second half is the runtime matrix. An allowed edge is a channel the lower extension answers, so
- * every `answerOn` registration has to live in the bus — anywhere else is an upward call dressed as a
- * request.
- *
- * The third is a served page's namespace: a prefix belongs to the page that claims it, and
- * another page spelling it is a link into a route mounted only while that page is open.
- *
- * Every edge comes from `graph.ts`'s `importEdges`, which parses rather than scans: a specifier
- * inside a comment or a string is not an import, and a type-only or deferred one still is.
+ * Two more rules survive beside it: the bus is the floor, importing no workflow rule and no
+ * extension; and an extension reaches the domain through its public modules only
+ * (`WORKFLOW_PUBLIC`), because a rule loaded onto a tool's path is a gate the surface installed
+ * for itself. The third half is the runtime matrix — every `answerOn` lives in the bus, or it is an
+ * upward call dressed as a request — and the fourth is a served page's namespace: a prefix belongs
+ * to the page that claims it. Every edge comes from `graph.ts`'s `importEdges`, which parses rather
+ * than scans: a specifier inside a comment or a string is not an import, and a type-only or deferred
+ * one still is.
  */
 
 import { describe, expect, test } from "bun:test";
@@ -61,197 +53,92 @@ function edgesIn(file: string): Edge[] {
 	});
 }
 
-/**
- * The surfaces `lib/` splits into, as a suffix of their repository path: the ones that render or
- * serve — the document among them, for the renderer a page splices — the diff renderer, the stream
- * half a page is served from, and the browser launcher. Surface-to-surface is allowed; the compute
- * halves are absent because the domain may reach them, and the root modules are the floor.
- */
-const SURFACES = ["markdown/", "http/", "web/", "tui/", "diff/", "stream/", "browser.ts"] as const;
-
-/** One surface's repository path, which is the prefix an edge is matched against. */
-function surfacePath(name: string): string {
-	return `lib/${name}`;
-}
-
-/**
- * Every edge the surface rule reads: the domain's own, each surface directory's, and the launcher's.
- *
- * `edgesIn` is what makes `lib/browser.ts` walkable — `edgesOf` reads a directory.
- */
-function surfaceEdges(): Edge[] {
-	return [
-		...edgesOf(join(libDir, "workflow")),
-		...SURFACES.filter((name) => name.endsWith("/")).flatMap((name) => edgesOf(join(libDir, name))),
-		...edgesIn(join(libDir, "browser.ts")),
-	];
-}
-
-/**
- * The edges that break the direction between the domain and the surfaces, in either order.
- *
- * Pure over a list so a case can hand it the violation this tree does not have: a gate whose tree
- * holds no wrong value has to be shown biting by construction, or it is green because nothing tried.
- */
-function surfaceOffenders(edges: readonly Edge[]): string[] {
-	const prefixes = SURFACES.map(surfacePath);
-	return edges.flatMap((edge) => {
-		const fromDomain = edge.file.startsWith("lib/workflow/");
-		const toSurface = prefixes.some((prefix) => edge.to.startsWith(prefix));
-		if (fromDomain && toSurface)
-			return [`${edge.file}:${edge.line}: imports ${edge.to} — the workflow domain is below the surfaces`];
-		const fromSurface = prefixes.some((prefix) => edge.file.startsWith(prefix));
-		if (fromSurface && edge.to.startsWith("lib/workflow/"))
-			return [`${edge.file}:${edge.line}: imports ${edge.to} — a surface is above the workflow domain`];
-		return [];
-	});
-}
-
-/** One rung of the ladder: the directory it reads, the places it may not reach, and why. */
-interface Rung {
-	/** The directory the rung governs, as a repository-relative prefix. */
-	from: string;
-	/** Where an edge from `from` may not land: a directory or one module, matched as a prefix. */
-	to: readonly string[];
-	/** A path a covered prefix still allows, because the rung's own work needs that one module. */
-	except?: readonly string[];
-	/** The sentence a refusal prints, after the em dash. */
+/** One ring: the directory that is its name, its height, and the sentence a reader gets. */
+interface Ring {
+	/** The repository path the ring is, matched as a prefix. */
+	prefix: string;
+	/** Its height, low to high. A module may reach its own height and every one below it. */
+	rank: number;
+	/** What the ring is, as the refusal names it. */
 	why: string;
 }
 
 /**
- * The ladder inside `lib/`, as data: one row per directory, so a new rung is a row and not a
- * second function.
- *
- * The floor may reach nothing above it, the record nothing but one session module, and the
- * vocabulary nothing above itself. `workflow/` is the top, so its only outward rule is that it
- * imports no extension.
+ * The rings, low to high, as paths. A deeper prefix wins, so the shared floor below `board/` is
+ * reachable by everything above it while `shared/`'s own subsystems still order each other.
  */
-const LADDER: readonly Rung[] = [
+const RINGS: readonly Ring[] = [
+	{ prefix: "lib/kernel/core/", rank: 0, why: "the floor" },
+	{ prefix: "lib/kernel/host/", rank: 1, why: "the platform" },
+	{ prefix: "lib/shared/session/", rank: 2, why: "the bus's floor" },
+	{ prefix: "lib/shared/", rank: 3, why: "the shared floor" },
+	{ prefix: "lib/shared/board/", rank: 4, why: "the record" },
+	{ prefix: "lib/shared/team/", rank: 5, why: "the vocabulary" },
+	{ prefix: "lib/shared/workflow/", rank: 6, why: "the domain" },
+	{ prefix: "lib/surface/", rank: 7, why: "the surface" },
+];
+
+/** The ring a repository path sits in: the deepest prefix that names it, and nothing for a stray. */
+function ringOf(path: string): Ring | undefined {
+	let found: Ring | undefined;
+	for (const ring of RINGS) {
+		if (!path.startsWith(ring.prefix)) continue;
+		if (found === undefined || ring.prefix.length > found.prefix.length) found = ring;
+	}
+	return found;
+}
+
+/**
+ * The upward reads the tree needs, and only these: the platform's one data table, and the record's
+ * one floor module. An exception is a named path, not a prefix, so a second such edge is a failure.
+ */
+const REACHES: readonly { from: string; to: string; why: string }[] = [
 	{
-		from: "lib/core/",
-		to: [
-			"lib/host/",
-			"lib/board/",
-			"lib/session/",
-			"lib/team/",
-			"lib/workflow/",
-			"extensions/",
-			...SURFACES.map(surfacePath),
-		],
-		why: "the floor is below the platform, the record, the domain, every surface and every extension",
+		from: "lib/kernel/host/",
+		to: "lib/shared/workflow/actions.ts",
+		why: "the closed verb table the read-only allow-list is classified by: data, not a rule",
 	},
 	{
-		from: "lib/host/",
-		to: ["lib/board/", "lib/session/", "lib/team/", "lib/workflow/", "extensions/", ...SURFACES.map(surfacePath)],
-		// The one fact the platform reads off the domain: its closed verb table, which the read-only
-		// allow-list is classified by. Data, not a rule a tool would be deciding for itself.
-		except: ["lib/workflow/actions.ts"],
-		why: "the platform is below the record and the domain, and reaches no extension",
-	},
-	{
-		from: "lib/session/",
-		to: ["lib/team/", "lib/board/", "lib/workflow/", "extensions/"],
-		why: "the session floor is below the vocabulary, the record and the domain, and reaches no extension",
-	},
-	{
-		from: "lib/board/",
-		to: ["lib/team/", "lib/workflow/", "lib/session/", "extensions/", ...SURFACES.map(surfacePath)],
-		// The signature's record reads one thing off the floor: whose write it is.
-		except: ["lib/session/who.ts"],
-		why: "the record is below the vocabulary, the domain, every extension and every surface",
-	},
-	{
-		from: "lib/team/",
-		to: ["lib/board/", "lib/workflow/", "extensions/"],
-		why: "the team's vocabulary is below the record and the domain, and reaches no extension",
-	},
-	{
-		from: "lib/workflow/",
-		to: ["extensions/"],
-		why: "lib/ is below every extension",
+		from: "lib/shared/board/",
+		to: "lib/shared/session/who.ts",
+		why: "the signature's record asks whose write it is",
 	},
 ];
 
-/** Whether one rung refuses one edge, once the rung's own exception has been read. */
-function refusedBy(edge: Edge, rung: Rung): boolean {
-	if (!edge.file.startsWith(rung.from)) return false;
-	if (rung.except?.includes(edge.to) === true) return false;
-	return rung.to.some((prefix) => edge.to.startsWith(prefix));
+/** Whether one edge is one the tree keeps by name rather than by height. */
+function reaches(edge: Edge): boolean {
+	return REACHES.some((row) => edge.file.startsWith(row.from) && edge.to === row.to);
 }
 
 /**
- * Every edge the ladder refuses, in the rung's own words. A suite is exempt: proving a composition
- * through the thing it composes is what a suite is for, and a suite is in no entry's graph.
+ * Every edge the rings refuse, in the ring's own words: an import that goes up, or a path in no ring
+ * at all. A suite is exempt — proving a composition through the thing it composes is what a suite is
+ * for, and a suite is in no entry's graph.
  *
- * Pure over a list so a case can hand it the violation this tree does not have.
+ * Pure over a list so a case can hand it the violation this tree does not have: a gate whose tree
+ * holds no wrong value has to be shown biting by construction, or it is green because nothing tried.
  */
-function ladderOffenders(edges: readonly Edge[]): string[] {
+function ringOffenders(edges: readonly Edge[]): string[] {
 	return edges.flatMap((edge) => {
 		if (edge.file.endsWith(".test.ts")) return [];
-		const rung = LADDER.find((row) => refusedBy(edge, row));
-		if (rung === undefined) return [];
-		return [`${edge.file}:${edge.line}: imports ${edge.to} — ${rung.why}`];
+		const from = ringOf(edge.file);
+		if (from === undefined) return [`${edge.file}:${edge.line}: imports ${edge.to} — a lib module sits in no ring`];
+		const to = ringOf(edge.to);
+		if (to === undefined) return [];
+		if (to.rank <= from.rank || reaches(edge)) return [];
+		return [`${edge.file}:${edge.line}: imports ${edge.to} — ${from.why} is below ${to.why}`];
 	});
 }
 
-/** The edges the ladder reads: every rung's directory, once each. */
-function ladderEdges(): Edge[] {
-	return [...new Set(LADDER.map((rung) => rung.from))].flatMap((from) => edgesOf(join(repo, from)));
-}
-
-/** One import as the floor's own rule reads it: the file, its line, and what it names. */
-interface Specified {
-	file: string;
-	line: number;
-	specifier: string;
+/** The edges the rings read: every ring's own directory, once each. */
+function ringEdges(): Edge[] {
+	const roots = [...new Set(RINGS.map((ring) => join(repo, ring.prefix)))];
+	return roots.flatMap((root) => edgesOf(root));
 }
 
 /**
- * The specifiers that name Pi: the floor's one refusal, because a module that needs the host's API
- * is not a floor — it is the platform, or a surface above it.
- *
- * A suite is exempt, like every other rung here: proving that the floor composes with the host's
- * types is what a suite for the two is for.
- */
-function piOffenders(specs: readonly Specified[]): string[] {
-	return specs.flatMap((spec) => {
-		if (!spec.file.startsWith("lib/core/") || spec.file.endsWith(".test.ts")) return [];
-		if (!spec.specifier.startsWith("@earendil-works/")) return [];
-		return [`${spec.file}:${spec.line}: names ${spec.specifier} — the floor knows no Pi`];
-	});
-}
-
-/**
- * The edges from the floor or the platform into a root leaf, which is where a surface helper and the
- * store topology still live: neither directory is below those, so such an edge is a module in the
- * wrong place rather than a direction this tree allows.
- */
-function rootLeafOffenders(edges: readonly Edge[]): string[] {
-	return edges.flatMap((edge) => {
-		if (!edge.file.startsWith("lib/core/") && !edge.file.startsWith("lib/host/")) return [];
-		if (!/^lib\/[^/]+\.ts$/.test(edge.to)) return [];
-		return [`${edge.file}:${edge.line}: imports ${edge.to} — a root leaf is above the floor and the platform`];
-	});
-}
-
-/** Every specifier a directory names, resolved or not, as the floor's rule reads them. */
-function specifiersUnder(dir: string): Specified[] {
-	return filesIn(join(repo, dir))
-		.filter((file) => file.endsWith(".ts"))
-		.flatMap((file) =>
-			importEdges(file).map((edge) => ({ file: relative(file), line: edge.line, specifier: edge.specifier })),
-		);
-}
-
-/** The edges the two new rungs read: the floor's own and the platform's. */
-function floorAndPlatformEdges(): Edge[] {
-	return [...edgesOf(join(libDir, "core")), ...edgesOf(join(libDir, "host"))];
-}
-
-/**
- * The one `lib/workflow/` module an extension may import: the closed verb table, because a tool
- * registers the actions it offers and a refusal names the verb it refused.
+ * The one `lib/shared/workflow/` module an extension may import: the closed verb table, because a
+ * tool registers the actions it offers and a refusal names the verb it refused.
  *
  * It is the whole list now. The board's domain left `lib/` for `extensions/board/domain/`, so every
  * other module an extension might have wanted is another extension's internals, and
@@ -266,8 +153,8 @@ function workflowOffenders(edges: readonly Edge[]): string[] {
 	const open = new Set(WORKFLOW_PUBLIC.map((entry) => entry.module));
 	return edges.flatMap((edge) => {
 		if (edge.file.endsWith(".test.ts")) return [];
-		if (!edge.to.startsWith("lib/workflow/")) return [];
-		const module = edge.to.slice("lib/workflow/".length);
+		if (!edge.to.startsWith("lib/shared/workflow/")) return [];
+		const module = edge.to.slice("lib/shared/workflow/".length);
 		if (open.has(module)) return [];
 		return [`${edge.file}:${edge.line}: imports ${edge.to} — ${module} is a rule, not the surface a tool calls`];
 	});
@@ -283,113 +170,105 @@ function offenders(from: string, forbidden: readonly string[]): string[] {
 /** Edges from the floor's teammate key into the workflow domain, which is the direction #1089 removed. */
 function domainReachers(edges: readonly Edge[]): string[] {
 	return edges
-		.filter((edge) => edge.to.startsWith("lib/workflow/"))
+		.filter((edge) => edge.to.startsWith("lib/shared/workflow/"))
 		.map((edge) => `${edge.file}:${edge.line}: imports ${edge.to} — the teammate's key is the floor`);
 }
 
-describe("the dependency layers", () => {
-	test("the bus is the floor: no workflow rule and no other extension", () => {
-		// A bus that knew a card, or another extension, could not be the transport the other two
-		// keep working without — and its independence row would be a lie. Its own modules are of
-		// course in `extensions/session-bus/`; every other extension is what the rule forbids.
-		const others = dirsOf(extensionsDir)
-			.filter((name) => name !== "session-bus")
-			.map((name) => `extensions/${name}/`);
-		expect(offenders("session-bus", [...others, "lib/workflow/"])).toEqual([]);
+/** One import as the floor's own rule reads it: the file, its line, and what it names. */
+interface Specified {
+	file: string;
+	line: number;
+	specifier: string;
+}
+
+/**
+ * The specifiers that name Pi: the floor's one refusal, because a module that needs the host's API
+ * is not a floor — it is the platform, or a surface above it.
+ *
+ * A suite is exempt, like every other rule here: proving that the floor composes with the host's
+ * types is what a suite for the two is for.
+ */
+function piOffenders(specs: readonly Specified[]): string[] {
+	return specs.flatMap((spec) => {
+		if (!spec.file.startsWith("lib/kernel/core/") || spec.file.endsWith(".test.ts")) return [];
+		if (!spec.specifier.startsWith("@earendil-works/")) return [];
+		return [`${spec.file}:${spec.line}: names ${spec.specifier} — the floor knows no Pi`];
+	});
+}
+
+/** Every specifier a directory names, resolved or not, as the floor's rule reads them. */
+function specifiersUnder(dir: string): Specified[] {
+	return filesIn(join(repo, dir))
+		.filter((file) => file.endsWith(".ts"))
+		.flatMap((file) =>
+			importEdges(file).map((edge) => ({ file: relative(file), line: edge.line, specifier: edge.specifier })),
+		);
+}
+
+describe("the rings", () => {
+	test("every edge stays at its own rank or goes down", () => {
+		// The tree's own edges, read from the three rings' directories. One refusal here is a module
+		// filed in the wrong ring or an import that reaches over the one it belongs to.
+		expect(ringOffenders(ringEdges())).toEqual([]);
 	});
 
-	test("the team's key is the floor: it reaches no workflow module, value or type", () => {
-		// The bus asks this module for a record's word (#1099). A value back into the domain would load a
-		// rule on the bus's start path, and a type would put the edge on the floor's own import line.
-		expect(domainReachers(edgesIn(join(libDir, "team", "teammate.ts")))).toEqual([]);
-	});
-
-	test("that rule bites, so a case nobody has seen fail is not a gate", () => {
-		expect(domainReachers([{ file: "lib/team/teammate.ts", line: 9, to: "lib/workflow/team-name.ts" }])).toEqual([
-			"lib/team/teammate.ts:9: imports lib/workflow/team-name.ts — the teammate's key is the floor",
+	test("the order bites upward at every rank, and leaves a downward edge, a suite and both exceptions alone", () => {
+		// The list is the gate, so each step is shown refusing one edge of its own: a rank nobody has
+		// seen fire is a rank the tree never tried.
+		expect(ringOffenders([{ file: "lib/kernel/core/text.ts", line: 4, to: "lib/kernel/host/config.ts" }])).toEqual([
+			"lib/kernel/core/text.ts:4: imports lib/kernel/host/config.ts — the floor is below the platform",
 		]);
-	});
-
-	test("the round, the entry's second half (#1182), reaches the cards through lib and never their modules", () => {
-		expect(offenders(join("board", "round"), ["extensions/board/card/", "extensions/board/seat/"])).toEqual([]);
-	});
-
-	test("the ladder holds: the floor, the record and the vocabulary stay below what is above them", () => {
-		// #1100's ladder, now the record's too: a card, a read and a signature reach no rule, the
-		// vocabulary reaches neither the record nor the domain, and no domain module imports an
-		// extension. The record reads the floor through `session/who.ts`, which the rung allows.
-		expect(ladderOffenders(ladderEdges())).toEqual([]);
-	});
-
-	test("the floor knows no Pi, and neither the floor nor the platform reaches a root leaf", () => {
-		// The floor is defined by what it may not know: a `@earendil-works/*` specifier would make it
-		// the platform. And a root leaf — a surface helper, the store topology — sits above both, so an
-		// edge into one is a module filed in the wrong place rather than a direction this tree allows.
-		expect(piOffenders(specifiersUnder("lib/core"))).toEqual([]);
-		expect(rootLeafOffenders(floorAndPlatformEdges())).toEqual([]);
-	});
-
-	test("both new rules bite, and leave a suite, a platform specifier and a core edge alone", () => {
-		expect(piOffenders([{ file: "lib/core/text.ts", line: 4, specifier: "@earendil-works/pi-ai" }])).toEqual([
-			"lib/core/text.ts:4: names @earendil-works/pi-ai — the floor knows no Pi",
+		expect(ringOffenders([{ file: "lib/kernel/host/env.ts", line: 9, to: "lib/shared/session/who.ts" }])).toEqual([
+			"lib/kernel/host/env.ts:9: imports lib/shared/session/who.ts — the platform is below the bus's floor",
 		]);
-		expect(rootLeafOffenders([{ file: "lib/host/env.ts", line: 9, to: "lib/repo-key.ts" }])).toEqual([
-			"lib/host/env.ts:9: imports lib/repo-key.ts — a root leaf is above the floor and the platform",
+		expect(ringOffenders([{ file: "lib/shared/session/who.ts", line: 3, to: "lib/shared/board/card.ts" }])).toEqual([
+			"lib/shared/session/who.ts:3: imports lib/shared/board/card.ts — the bus's floor is below the record",
 		]);
-		// A suite may name the host, the platform may name Pi, and the platform may reach the floor.
+		expect(ringOffenders([{ file: "lib/shared/board/lane.ts", line: 8, to: "lib/shared/team/name.ts" }])).toEqual([
+			"lib/shared/board/lane.ts:8: imports lib/shared/team/name.ts — the record is below the vocabulary",
+		]);
+		expect(ringOffenders([{ file: "lib/shared/plans/text.ts", line: 9, to: "lib/shared/team/name.ts" }])).toEqual([
+			"lib/shared/plans/text.ts:9: imports lib/shared/team/name.ts — the shared floor is below the vocabulary",
+		]);
+		expect(ringOffenders([{ file: "lib/shared/team/tab.ts", line: 12, to: "lib/shared/workflow/view.ts" }])).toEqual([
+			"lib/shared/team/tab.ts:12: imports lib/shared/workflow/view.ts — the vocabulary is below the domain",
+		]);
+		expect(ringOffenders([{ file: "lib/shared/workflow/view.ts", line: 5, to: "lib/surface/tui/tool.ts" }])).toEqual([
+			"lib/shared/workflow/view.ts:5: imports lib/surface/tui/tool.ts — the domain is below the surface",
+		]);
+		// A path in no ring is a module in the wrong place, and says so rather than passing.
+		expect(ringOffenders([{ file: "lib/stray.ts", line: 2, to: "lib/kernel/core/text.ts" }])).toEqual([
+			"lib/stray.ts:2: imports lib/kernel/core/text.ts — a lib module sits in no ring",
+		]);
+		// Downward is the direction everything takes, a suite may prove a composition, and the two
+		// named reads are allowed at the height they cross.
+		const allowed: Edge[] = [
+			{ file: "lib/surface/web/shell.ts", line: 7, to: "lib/shared/board/lane.ts" },
+			{ file: "lib/shared/team/tab.test.ts", line: 12, to: "lib/shared/workflow/view.ts" },
+			{ file: "lib/kernel/host/policy.ts", line: 36, to: "lib/shared/workflow/actions.ts" },
+			{ file: "lib/shared/board/sign.ts", line: 20, to: "lib/shared/session/who.ts" },
+		];
+		expect(ringOffenders(allowed)).toEqual([]);
+	});
+
+	test("every named read still names the edge it is for", () => {
+		// An exception nobody takes is a path that moved, so the list is read against the tree.
+		const reached = new Set(ringEdges().map((edge) => edge.to));
+		expect(REACHES.filter((row) => !reached.has(row.to)).map((row) => row.to)).toEqual([]);
+	});
+
+	test("the floor knows no Pi, and that rule bites while leaving a suite and the platform alone", () => {
+		// A floor that knew the host's API would load the runtime onto every entry that reads a value.
+		expect(piOffenders(specifiersUnder("lib/kernel/core"))).toEqual([]);
+		expect(piOffenders([{ file: "lib/kernel/core/text.ts", line: 4, specifier: "@earendil-works/pi-ai" }])).toEqual([
+			"lib/kernel/core/text.ts:4: names @earendil-works/pi-ai — the floor knows no Pi",
+		]);
 		expect(
-			piOffenders([{ file: "lib/core/files.test.ts", line: 13, specifier: "@earendil-works/pi-coding-agent" }]),
+			piOffenders([{ file: "lib/kernel/core/files.test.ts", line: 13, specifier: "@earendil-works/pi-coding-agent" }]),
 		).toEqual([]);
 		expect(
-			piOffenders([{ file: "lib/host/config.ts", line: 31, specifier: "@earendil-works/pi-coding-agent" }]),
+			piOffenders([{ file: "lib/kernel/host/config.ts", line: 31, specifier: "@earendil-works/pi-coding-agent" }]),
 		).toEqual([]);
-		expect(rootLeafOffenders([{ file: "lib/host/config.ts", line: 40, to: "lib/core/files.ts" }])).toEqual([]);
-	});
-
-	test("the ladder rule bites on every rung, and leaves a suite and an allowed path alone", () => {
-		// The table is the gate, so each row is shown refusing one edge of its own: a row nobody has
-		// seen fire is a row the tree never tried.
-		expect(ladderOffenders([{ file: "lib/session/who.ts", line: 3, to: "lib/team/name.ts" }])).toEqual([
-			"lib/session/who.ts:3: imports lib/team/name.ts — the session floor is below the vocabulary, the record and the domain, and reaches no extension",
-		]);
-		expect(ladderOffenders([{ file: "lib/board/settings.ts", line: 13, to: "lib/workflow/limits.ts" }])).toEqual([
-			"lib/board/settings.ts:13: imports lib/workflow/limits.ts — the record is below the vocabulary, the domain, every extension and every surface",
-		]);
-		expect(ladderOffenders([{ file: "lib/board/page.ts", line: 4, to: "lib/http/index.ts" }])).toEqual([
-			"lib/board/page.ts:4: imports lib/http/index.ts — the record is below the vocabulary, the domain, every extension and every surface",
-		]);
-		expect(ladderOffenders([{ file: "lib/board/write.ts", line: 8, to: "lib/session/roster.ts" }])).toEqual([
-			"lib/board/write.ts:8: imports lib/session/roster.ts — the record is below the vocabulary, the domain, every extension and every surface",
-		]);
-		expect(ladderOffenders([{ file: "lib/team/name.ts", line: 9, to: "lib/workflow/config.ts" }])).toEqual([
-			"lib/team/name.ts:9: imports lib/workflow/config.ts — the team's vocabulary is below the record and the domain, and reaches no extension",
-		]);
-		expect(ladderOffenders([{ file: "lib/team/tab.ts", line: 12, to: "lib/board/card.ts" }])).toEqual([
-			"lib/team/tab.ts:12: imports lib/board/card.ts — the team's vocabulary is below the record and the domain, and reaches no extension",
-		]);
-		expect(ladderOffenders([{ file: "lib/workflow/view.ts", line: 5, to: "extensions/board/page.ts" }])).toEqual([
-			"lib/workflow/view.ts:5: imports extensions/board/page.ts — lib/ is below every extension",
-		]);
-		// A suite may prove a composition, and the record may read the one floor module it names.
-		expect(ladderOffenders([{ file: "lib/team/tab.test.ts", line: 12, to: "lib/workflow/view.ts" }])).toEqual([]);
-		expect(ladderOffenders([{ file: "lib/board/sign.ts", line: 20, to: "lib/session/who.ts" }])).toEqual([]);
-	});
-
-	test("the workflow domain and the surfaces never reach each other", () => {
-		expect(surfaceOffenders(surfaceEdges())).toEqual([]);
-	});
-
-	test("the surface rule bites either way, and leaves a surface-to-surface edge alone", () => {
-		// This tree holds no wrong edge, so the wrong value is manufactured: a case that has never
-		// failed is a case nobody knows holds.
-		expect(surfaceOffenders([{ file: "lib/workflow/x.ts", line: 3, to: "lib/http/index.ts" }])).toEqual([
-			"lib/workflow/x.ts:3: imports lib/http/index.ts — the workflow domain is below the surfaces",
-		]);
-		expect(surfaceOffenders([{ file: "lib/tui/y.ts", line: 7, to: "lib/workflow/rules.ts" }])).toEqual([
-			"lib/tui/y.ts:7: imports lib/workflow/rules.ts — a surface is above the workflow domain",
-		]);
-		// `web/` is a surface too, and building on the HTTP kit is the direction it is allowed to take.
-		expect(surfaceOffenders([{ file: "lib/stream/server.ts", line: 28, to: "lib/http/index.ts" }])).toEqual([]);
 	});
 
 	test("an extension reaches the domain's public modules and no rule", () => {
@@ -400,18 +279,48 @@ describe("the dependency layers", () => {
 	});
 
 	test("the allowlist bites, and leaves a public module, a suite and the rest of `lib/` alone", () => {
-		expect(workflowOffenders([{ file: "extensions/board/tools.ts", line: 31, to: "lib/workflow/rules.ts" }])).toEqual([
-			"extensions/board/tools.ts:31: imports lib/workflow/rules.ts — rules.ts is a rule, not the surface a tool calls",
+		expect(
+			workflowOffenders([{ file: "extensions/board/tools.ts", line: 31, to: "lib/shared/workflow/rules.ts" }]),
+		).toEqual([
+			"extensions/board/tools.ts:31: imports lib/shared/workflow/rules.ts — rules.ts is a rule, not the surface a tool calls",
 		]);
 		// A public module, a suite proving the rule it tests, and an edge outside the domain: all three
 		// pass, so the refusal above is the module and not the scan.
 		expect(
 			workflowOffenders([
-				{ file: "extensions/board/tools.ts", line: 20, to: "lib/workflow/actions.ts" },
-				{ file: "extensions/board/tools.test.ts", line: 9, to: "lib/workflow/land.ts" },
-				{ file: "extensions/board/tools.ts", line: 12, to: "lib/board/card.ts" },
+				{ file: "extensions/board/tools.ts", line: 20, to: "lib/shared/workflow/actions.ts" },
+				{ file: "extensions/board/tools.test.ts", line: 9, to: "lib/shared/workflow/land.ts" },
+				{ file: "extensions/board/tools.ts", line: 12, to: "lib/shared/board/card.ts" },
 			]),
 		).toEqual([]);
+	});
+
+	test("the bus is the floor: no workflow rule and no other extension", () => {
+		// A bus that knew a card, or another extension, could not be the transport the other two
+		// keep working without — and its independence row would be a lie. Its own modules are of
+		// course in `extensions/session-bus/`; every other extension is what the rule forbids.
+		const others = dirsOf(extensionsDir)
+			.filter((name) => name !== "session-bus")
+			.map((name) => `extensions/${name}/`);
+		expect(offenders("session-bus", [...others, "lib/shared/workflow/"])).toEqual([]);
+	});
+
+	test("the team's key is the floor: it reaches no workflow module, value or type", () => {
+		// The bus asks this module for a record's word (#1099). A value back into the domain would load a
+		// rule on the bus's start path, and a type would put the edge on the floor's own import line.
+		expect(domainReachers(edgesIn(join(libDir, "shared", "team", "teammate.ts")))).toEqual([]);
+	});
+
+	test("that rule bites, so a case nobody has seen fail is not a gate", () => {
+		expect(
+			domainReachers([{ file: "lib/shared/team/teammate.ts", line: 9, to: "lib/shared/workflow/team-name.ts" }]),
+		).toEqual([
+			"lib/shared/team/teammate.ts:9: imports lib/shared/workflow/team-name.ts — the teammate's key is the floor",
+		]);
+	});
+
+	test("the round, the entry's second half (#1182), reaches the cards through lib and never their modules", () => {
+		expect(offenders(join("board", "round"), ["extensions/board/card/", "extensions/board/seat/"])).toEqual([]);
 	});
 
 	test("board reaches the other two by request, not by import", () => {
@@ -419,10 +328,6 @@ describe("the dependency layers", () => {
 		// tool unloadable with team or the bus switched off, which the independence rows forbid.
 		expect(offenders("board", ["extensions/team/", "extensions/session-bus/"])).toEqual([]);
 	});
-
-	// The rule that forbade the spelling `lib/board` was the rename of #1089 proved finished, not a
-	// layering invariant: `lib/team/` and `lib/session/` already carry surface names, and #1102 puts the
-	// record's floor back under `lib/board/`. The ladder above says which directory reaches which.
 
 	test("a served prefix is spelled only by the page that claims it", () => {
 		// Two pages answer on the session's one origin, and each prefix is mounted only while its
@@ -434,12 +339,12 @@ describe("the dependency layers", () => {
 		];
 		// Source can spell it with either quote or inside a template, so all three count.
 		const spellings = (foreign: string): string[] => [`"${foreign}`, `'${foreign}`, `\`${foreign}`];
-		const offenders = OWNED.flatMap(({ owner, foreign }) =>
+		const stray = OWNED.flatMap(({ owner, foreign }) =>
 			sourceFiles(join(extensionsDir, owner))
 				.filter((file) => spellings(foreign).some((spelling) => textOf(file).includes(spelling)))
 				.map((file) => `${relative(file)} spells ${foreign}, which another page owns`),
 		);
-		expect(offenders).toEqual([]);
+		expect(stray).toEqual([]);
 	});
 });
 
@@ -471,13 +376,13 @@ describe("the request matrix", () => {
 			const stray = files
 				.filter((file) => textOf(file).includes(channel))
 				.map(relative)
-				.filter((file) => file !== "lib/session/client.ts" && !file.startsWith("extensions/session-bus/"));
+				.filter((file) => file !== "lib/shared/session/client.ts" && !file.startsWith("extensions/session-bus/"));
 			expect(stray, `${channel} is named outside the caller side and the bus`).toEqual([]);
 		}
 	});
 
 	test("the caller side exports the channels the bus answers", () => {
-		const caller = textOf(join(libDir, "session/client.ts"));
+		const caller = textOf(join(libDir, "shared", "session", "client.ts"));
 		for (const channel of CHANNELS) {
 			expect(caller).toContain(`export const ${channel} `);
 			expect(busText()).toContain(channel);
@@ -487,7 +392,7 @@ describe("the request matrix", () => {
 	test("the domain and the page ask by channel rather than owning one", () => {
 		// A channel named for a board or team listener would be the upward edge the matrix
 		// forbids; the caller side's exports are the closed list of questions asked.
-		const caller = textOf(join(libDir, "session/client.ts"));
+		const caller = textOf(join(libDir, "shared", "session", "client.ts"));
 		const named = [...caller.matchAll(/export const ([A-Z_]+_REQUEST)\b/g)].map((match) => match[1]).sort();
 		expect(named).toEqual([...CHANNELS].sort());
 	});

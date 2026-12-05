@@ -8,8 +8,8 @@
  * so the reader is not told about a draft they then have to hunt for.
  */
 
-import { pageSource } from "../../../lib/core/text.ts";
-import type { ClientNode } from "../../../lib/page/client/dom.ts";
+import { pageSource } from "../../../lib/kernel/core/text.ts";
+import type { ClientNode } from "../../../lib/surface/page/client/dom.ts";
 
 /**
  * The open composer's or comment editor's textarea, when it holds anything a reader would lose.

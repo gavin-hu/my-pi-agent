@@ -22,7 +22,7 @@
  */
 
 import type { ExtensionCommandContext } from "@earendil-works/pi-coding-agent";
-import { sanitizeLine } from "../../lib/core/text.ts";
+import { sanitizeLine } from "../../lib/kernel/core/text.ts";
 import type { HandAnswer } from "./domain/seat-answer.ts";
 import { LEAD_WORDS, leadHelp, type LeadSpelling, leadSpelling } from "./commands.ts";
 import type { LeaveAnswer, TakeAnswer } from "./runtime.ts";

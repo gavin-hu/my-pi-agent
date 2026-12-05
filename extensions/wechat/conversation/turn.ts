@@ -30,8 +30,8 @@
  */
 
 import type { ImageContent } from "@earendil-works/pi-ai";
-import { messageOf } from "../../../lib/core/errors.ts";
-import { sanitizeLine } from "../../../lib/core/text.ts";
+import { messageOf } from "../../../lib/kernel/core/errors.ts";
+import { sanitizeLine } from "../../../lib/kernel/core/text.ts";
 import type { NoticeKind } from "../text/notices.ts";
 import type { ChatTurn } from "../host/chat.ts";
 import { createReplyPipeline, type ReplyPipeline } from "./reply-pipeline.ts";

@@ -7,7 +7,7 @@
  */
 
 import { afterAll, describe, expect, test } from "bun:test";
-import { ensureHostIdentity } from "../../../lib/session/hosts.ts";
+import { ensureHostIdentity } from "../../../lib/shared/session/hosts.ts";
 import { LEAD_ROUND } from "../domain/round-text.ts";
 import { registeredRecord, writeBusRecord } from "../../../test/helpers/bus.ts";
 import { tempDir } from "../../../test/helpers/env.ts";
@@ -28,7 +28,7 @@ const mount = teamCommandHarness(NOW, temps.track);
 describe("the command", () => {
 	test("is registered under its own name, and prints the board it reads", async () => {
 		const { command, ctx, notifications } = mount();
-		// The round's own line, from `lib/workflow/round-text.ts`: `team`'s lead guideline says the same
+		// The round's own line, from `lib/shared/workflow/round-text.ts`: `team`'s lead guideline says the same
 		// sentence, so the two surfaces that name the round cannot describe it differently.
 		expect(command.description).toContain(LEAD_ROUND);
 		// An empty board through the real store, so the command's three reads (cards, bus,

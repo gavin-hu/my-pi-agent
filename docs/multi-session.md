@@ -25,17 +25,17 @@ test fails a direct import. What is left crosses on one of three channels, each 
 one owner:
 
 ```text
-imports    board, team ───► lib/board/* · lib/workflow/*
-           board, team ───► lib/session/client.ts   ◄─── session-bus
-           session-bus ───► lib/session/mail.ts · session/roster.ts · session/who.ts
-           session-bus ──╳► lib/workflow/*           the bus knows nothing of cards
+imports    board, team ───► lib/shared/board/* · lib/shared/workflow/*
+           board, team ───► lib/shared/session/client.ts   ◄─── session-bus
+           session-bus ───► lib/shared/session/mail.ts · shared/session/roster.ts · shared/session/who.ts
+           session-bus ──╳► lib/shared/workflow/*           the bus knows nothing of cards
 
 files      board's Team tab ───► ~/.pi/agent/repos/<repo-id>/session-bus/   ◄── session-bus
-           read through lib/session/roster.ts and mail.ts, so the page draws
+           read through lib/shared/session/roster.ts and mail.ts, so the page draws
            the queue with the bus extension switched off
 
-requests   board, team ───► lib/session/client.ts
-                              └─ every verb is `pi.events`, bounded by lib/bus-request.ts
+requests   board, team ───► lib/shared/session/client.ts
+                              └─ every verb is `pi.events`, bounded by lib/kernel/host/bus-request.ts
            ───► requests.ts ───► runtime
 ```
 

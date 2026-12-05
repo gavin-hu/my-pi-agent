@@ -19,8 +19,8 @@ import {
 	parseRequestUrl,
 	scriptHeaders,
 	type ServeResponse,
-} from "../../../lib/http/index.ts";
-import { THEME_JS, THEME_JS_PATH } from "../../../lib/page/theme.ts";
+} from "../../../lib/surface/http/index.ts";
+import { THEME_JS, THEME_JS_PATH } from "../../../lib/surface/page/theme.ts";
 import { CLIENT_JS } from "../view/client.ts";
 import type { LivePage } from "../view/chrome.ts";
 import type { ServeConfig } from "../config/config.ts";
@@ -165,7 +165,7 @@ async function errorPage(
  * routing and the catch after it, so a new guard cannot answer in the other shape.
  *
  * `extra` reaches both shapes because a 405 owes `Allow` either way, built as the kit's own 405
- * builds it (`lib/http/guard.ts`): two surfaces whose 405s differ are two shapes to keep true.
+ * builds it (`lib/surface/http/guard.ts`): two surfaces whose 405s differ are two shapes to keep true.
  */
 async function failure(
 	ctx: ServeContext,

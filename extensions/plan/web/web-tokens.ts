@@ -15,8 +15,8 @@
  *   carries only the name, so a shared name is a shared marker.
  */
 
-import { mintToken } from "../../../lib/http/index.ts";
-import { tokenMatches } from "../../../lib/http/token.ts";
+import { mintToken } from "../../../lib/surface/http/index.ts";
+import { tokenMatches } from "../../../lib/surface/http/token.ts";
 import type { ReviewCaller, ReviewRole } from "../types.ts";
 
 /** The token → caller table one running review holds. */

@@ -24,10 +24,10 @@ import { BROWSER_SUITES, SMOKE_SUITES } from "../test/helpers/browser-suites.ts"
 import { display, type Facts, hintFor, PARALLEL_HINT_MS, parseParallel, planFor, RUNNER_FILES } from "./check.ts";
 
 /** A branch that changed one leaf module. */
-const LEAF: Facts = { changed: ["lib/workflow/verify.ts"] };
+const LEAF: Facts = { changed: ["lib/shared/workflow/verify.ts"] };
 
 /** A suite no other suite imports, so the case that runs the runner recurses into nothing. */
-const LEAF_SUITE = "lib/core/files.test.ts";
+const LEAF_SUITE = "lib/kernel/core/files.test.ts";
 
 /** The commands as `display` spells them, which is what a reader sees and what a case can read. */
 function lines(facts: Facts): string[] {
@@ -71,7 +71,7 @@ describe("the browser tier", () => {
 
 	test("is absent from every widened plan, so CI runs the whole layer", () => {
 		const wider: Facts[] = [
-			{ all: true, changed: ["lib/workflow/verify.ts"] },
+			{ all: true, changed: ["lib/shared/workflow/verify.ts"] },
 			{ changed: [] },
 			{ changed: undefined },
 			{},
@@ -111,7 +111,7 @@ describe("the ordinary gate", () => {
 describe("every plan", () => {
 	const plans: Array<[string, Facts]> = [
 		["the ordinary branch", LEAF],
-		["--all", { all: true, changed: ["lib/workflow/verify.ts"] }],
+		["--all", { all: true, changed: ["lib/shared/workflow/verify.ts"] }],
 		["no branch diff", { changed: [] }],
 		["a runner change", { changed: ["package.json"] }],
 		["an unreadable diff", { changed: undefined }],
@@ -134,7 +134,7 @@ describe("every plan", () => {
 
 describe("what widens the gate", () => {
 	test("--all runs the full sweep", () => {
-		expect(lines({ all: true, changed: ["lib/workflow/verify.ts"] })).toEqual([
+		expect(lines({ all: true, changed: ["lib/shared/workflow/verify.ts"] })).toEqual([
 			"bun run check:format",
 			"bun run check:types",
 			"bun test --timeout 90000",
@@ -220,7 +220,7 @@ describe("a worker count a caller asks for", () => {
 	test("is absent from every plan nobody asked, which is the default this card keeps", () => {
 		const wider: Facts[] = [
 			LEAF,
-			{ all: true, changed: ["lib/workflow/verify.ts"] },
+			{ all: true, changed: ["lib/shared/workflow/verify.ts"] },
 			{ changed: [] },
 			{ changed: undefined },
 			{},

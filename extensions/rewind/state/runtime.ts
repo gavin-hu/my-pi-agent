@@ -9,7 +9,7 @@
  */
 
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
-import { resolveEffectiveCwd } from "../../../lib/host/env.ts";
+import { resolveEffectiveCwd } from "../../../lib/kernel/host/env.ts";
 import { loadConfig, type RewindConfig } from "../config/config.ts";
 import { createRewindRunner, repoRoot, revParse, type RunGit } from "../transport/git.ts";
 import { createOperationQueue } from "../transport/queue.ts";

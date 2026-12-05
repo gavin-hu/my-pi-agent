@@ -24,18 +24,18 @@ import {
 	type TuiMouseEventResult,
 	visibleWidth,
 } from "@earendil-works/pi-tui";
-import { formatSize, sanitizeLine, shortenPath } from "../../lib/core/text.ts";
+import { formatSize, sanitizeLine, shortenPath } from "../../lib/kernel/core/text.ts";
 
-import { formatRange, isCloseKey, ListCursor, navigateList, scrollList } from "../../lib/tui/cursor.ts";
-import { frameRows, screenFrame, screenHint, type ViewportRowsSource } from "../../lib/tui/frame.ts";
-import { clip } from "../../lib/tui/fit.ts";
-import { ConfirmState } from "../../lib/tui/confirm.ts";
-import { emptyState, listRow } from "../../lib/tui/rows.ts";
-import { paint } from "../../lib/tui/tokens.ts";
+import { formatRange, isCloseKey, ListCursor, navigateList, scrollList } from "../../lib/surface/tui/cursor.ts";
+import { frameRows, screenFrame, screenHint, type ViewportRowsSource } from "../../lib/surface/tui/frame.ts";
+import { clip } from "../../lib/surface/tui/fit.ts";
+import { ConfirmState } from "../../lib/surface/tui/confirm.ts";
+import { emptyState, listRow } from "../../lib/surface/tui/rows.ts";
+import { paint } from "../../lib/surface/tui/tokens.ts";
 import type { PlanSummary } from "./plans.ts";
 import type { SweepScope } from "./prune.ts";
 import type { SweepAnswer } from "./store-actions.ts";
-import { GLYPHS } from "../../lib/tui/glyphs.ts";
+import { GLYPHS } from "../../lib/surface/tui/glyphs.ts";
 
 /** Rows the screen shows when the terminal height is unknown. */
 const DEFAULT_ROWS = 14;

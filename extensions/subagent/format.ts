@@ -8,11 +8,11 @@
 
 import { stripTerminalSequences, truncateToWidth, visibleWidth } from "@earendil-works/pi-tui";
 import type { Theme } from "@earendil-works/pi-coding-agent";
-import { formatTokens, sanitizeLine, shortenPath } from "../../lib/core/text.ts";
+import { formatTokens, sanitizeLine, shortenPath } from "../../lib/kernel/core/text.ts";
 
-import { GLYPHS } from "../../lib/tui/glyphs.ts";
-import { paint, type TuiRole } from "../../lib/tui/tokens.ts";
-import { USAGE_COUNTERS, zeroUsage } from "../../lib/host/usage.ts";
+import { GLYPHS } from "../../lib/surface/tui/glyphs.ts";
+import { paint, type TuiRole } from "../../lib/surface/tui/tokens.ts";
+import { USAGE_COUNTERS, zeroUsage } from "../../lib/kernel/host/usage.ts";
 import type { UsageSource, UsageStats } from "./types.ts";
 
 /** `2 turns` / `1 turn`, or "" when no turn was counted. */

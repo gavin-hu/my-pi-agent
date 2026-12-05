@@ -8,7 +8,7 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import { GOAL_TOOL, TODO_TOOL } from "../../../lib/host/tool-names.ts";
+import { GOAL_TOOL, TODO_TOOL } from "../../../lib/kernel/host/tool-names.ts";
 import { callTool } from "../../../test/helpers/tools.ts";
 import { olderGoalEntry, resultEntry } from "../../../test/helpers/fixtures/goal.ts";
 import { planCtx } from "../../../test/helpers/fixtures/plan.ts";

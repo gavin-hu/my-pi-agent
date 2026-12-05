@@ -37,11 +37,11 @@
 
 import type { Theme } from "@earendil-works/pi-coding-agent";
 import { type Component, stripTerminalSequences } from "@earendil-works/pi-tui";
-import { sanitizeLine } from "../../../lib/core/text.ts";
-import { BODY_INDENT, indentBlockLines, isBlank } from "../../../lib/tui/fit.ts";
-import { bodyLines } from "../../../lib/tui/frame.ts";
-import { RenderCache } from "../../../lib/tui/render-cache.ts";
-import { boldClose, paint, paintPrefix, type TuiRole } from "../../../lib/tui/tokens.ts";
+import { sanitizeLine } from "../../../lib/kernel/core/text.ts";
+import { BODY_INDENT, indentBlockLines, isBlank } from "../../../lib/surface/tui/fit.ts";
+import { bodyLines } from "../../../lib/surface/tui/frame.ts";
+import { RenderCache } from "../../../lib/surface/tui/render-cache.ts";
+import { boldClose, paint, paintPrefix, type TuiRole } from "../../../lib/surface/tui/tokens.ts";
 import { BLOCK_CONFIG } from "./config.ts";
 
 /** How one tool-block frame is drawn. */
