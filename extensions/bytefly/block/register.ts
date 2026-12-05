@@ -37,13 +37,11 @@
  * not have. (`write` is a plain `Text` and paints nothing; the facade is a no-op
  * there but shared.)
  *
- * Before framing, a shell call's `$ <command>` string is rewritten so the tool
- * name keeps the accent and the command reads as the body (`recolorShellCall`),
- * and a call's primary subject is demoted to the body colour
- * (`recolorCallHeadline`), so the tool name is the block's only accent. Doing
- * both on the string rather than the wrapped lines keeps a long command or
- * subject in one role when it wraps; the frame repeats the subject rewrite for a
- * component that is rebuilt after this point (`edit`).
+ * Before framing, nothing is rewritten: the frame that wraps the call line owns the
+ * one rule that shapes it — the tool name is the block's only accent — and it
+ * applies it after every render, so a component rebuilt on the settled result
+ * (`edit` re-adds its header from `renderResult`) is retyped exactly like the one
+ * Pi drew on the first frame. That is why no renderer's string is touched here.
  */
 
 import type { ExtensionAPI, Theme, ThemeBg } from "@earendil-works/pi-coding-agent";
@@ -51,7 +49,7 @@ import { type Component, Text } from "@earendil-works/pi-tui";
 import { ToolCallText } from "../../../lib/tui/tool.ts";
 import { createRailSource, railGlyph, type RailSource } from "../chrome.ts";
 import { createPadStore, type PadSource } from "../pad.ts";
-import { isRewritable, recolorCallHeadline, recolorShellCall, ToolBlock } from "./component.ts";
+import { ToolBlock } from "./component.ts";
 import { BLOCK_CONFIG, type BlockStatus } from "./config.ts";
 import { callFallback, resultFallback } from "./fallback.ts";
 
@@ -124,17 +122,6 @@ export function registerToolBlocks(
 					() => new ToolCallText(callFallback(toolName, args, theme, context.expanded)),
 				);
 				memory.byteflyBaseCall = inner;
-				// Split a shell call's roles before the frame wraps it: Pi renders
-				// `$ <cmd>` as one `toolTitle` run, so a rewrite after wrapping would
-				// only reach the first line and leave the wrapped command in the
-				// accent. `recolorShellCall` is a no-op for a call that is not a shell
-				// prompt. Then demote the subject (a path, URL, query, pattern) to the
-				// body colour, so the tool name is the call's only accent. Both run
-				// before the wrap for the same reason; the frame repeats the subject
-				// rewrite for a component that is rebuilt after this point (`edit`).
-				if (isRewritable(inner)) {
-					inner.setText(recolorCallHeadline(recolorShellCall(inner.text, toolName, theme), toolName, theme));
-				}
 				// The call's own first line is the block's headline; the frame drops the
 				// blank edges a self-shell `Box` (`edit`) pads itself with. A tool whose
 				// call body is its result (`edit`, `write`) rails that body.
