@@ -17,7 +17,6 @@ import {
 	type FrameSections,
 	headerLine,
 	frameCost,
-	frameRows,
 	FRAME_FOOTER_ROWS,
 	FRAME_TITLE_ROWS,
 } from "./frame.ts";
@@ -131,28 +130,6 @@ describe("the title rule's attention run", () => {
 	});
 });
 
-describe("frameRows", () => {
-	test("leaves the viewport minus the frame's cost", () => {
-		expect(frameRows({ summary: true }, 30, 3, 12)).toBe(24);
-	});
-
-	test("pays one more row for the range row when the list is longer than the body", () => {
-		// 30 items never fit in 24 rows, so the range row the screen prints has a row of its own.
-		expect(frameRows({ summary: true }, 30, 30, 12)).toBe(23);
-	});
-
-	test("falls back to the screen's own default when the terminal height is unknown", () => {
-		// `fallback` is the BODY rows the screen shows, not the terminal's height: the frame's own
-		// cost is not subtracted from it, which is the trap every converted caller inherits.
-		expect(frameRows({ summary: true }, undefined, 3, 14)).toBe(14);
-		expect(frameRows({ summary: true }, 0, 3, 14)).toBe(14);
-	});
-
-	test("never returns less than one row", () => {
-		expect(frameRows({ summary: true, detail: 9 }, 6, 1, 1)).toBeGreaterThanOrEqual(1);
-	});
-});
-
 describe("screenFrame", () => {
 	const sections = {
 		theme: fakeTheme,
@@ -179,7 +156,7 @@ describe("screenFrame", () => {
 		const { lines, bodyRows } = screenFrame({ ...sections, height: 14 });
 		expect(bodyRows).toBe(14 - 6);
 		// The frame places what it is given: it does not pad the body to the height, because the
-		// caller has already windowed it with `frameRows`.
+		// caller has already windowed it.
 		expect(lines.length).toBe(1 + 2 + 3 + 3);
 	});
 

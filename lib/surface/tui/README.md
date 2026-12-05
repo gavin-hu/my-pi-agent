@@ -47,21 +47,21 @@ renderer composes its body from the kit rather than printing rows of its own.
 
 ## Docked list screens
 
-Every list screen is `screenFrame`: the title rule, an optional summary and its
-blank line, whatever the screen places itself, the body, an optional range row, an
-optional detail block, the key-hint row, and the closing rule. The frame owns that
+Every docked screen is `placeScreen` (a subclass of `DockListScreen` for a list with a
+pane): the title rule, an optional summary or place strip and its blank line, whatever the
+screen places itself, the body, an optional range row, an optional detail block, the
+key-hint row, and the closing rule. The frame owns that
 spacing, so a screen never hand-rolls it — including the blank line above the detail
 block, which keeps a footnote from reading as one more row.
 
-**The frame owns the height too.** A screen asks `frameRows(sections, viewport,
-count, fallback)` for its body and gets what is left; `frameCost` is that arithmetic
-without a viewport, and `detailBlockRows(n)` prices a detail block for the two
-surfaces that count their own frame (bytefly's panel sizes itself and sheds rows on a
-short terminal, so it shares `placeSections`' order and not the budget). The sections
-are declared, not measured: `summary`, the `lead` rows a screen places above its body
-(a gauge, a budget line, their blank), and the detail block's line count. That is why
-no screen keeps a chrome constant — six of them, holding 5, 6 and 7 for the same
-frame, disagreed with each other until this card.
+**The frame owns the height too, and it is the only thing that does.** A surface
+describes a `Screen` — title, attention, strip or summary, lead rows, body, range,
+detail, hint — and [`placeScreen`](./screen.ts) prices it, windows the body and draws
+it in one walk; the screen gets the lines, and the cursor takes `room`, the rows the
+body had. `frameCost` is the same arithmetic without a viewport, and `detailBlockRows(n)`
+prices a detail block for a surface that counts its own frame. Nothing keeps a chrome
+constant of its own: six screens holding 5, 6 and 7 for the same frame disagreed with
+each other until the walk replaced them.
 
 The closing rule is not decoration: Pi's built-in selectors draw one under the
 list and over the footer, and the editor a docked screen replaces draws its own,
@@ -183,8 +183,8 @@ The rule is [`docs/design-system.md#width-is-columns`](../../../docs/design-syst
 Use `visibleWidth`, `truncateToWidth`, and `wrapTextWithAnsi`, and start the
 arithmetic from `Math.max(1, width)`. `fitCells` prices the clipped cell itself, so a
 caller passes a width and gets a line that fits. Size from the live viewport —
-`frameRows`, `viewportRows`, and `ListCursor`, fed by a `ViewportRowsSource` (number or
-getter) with a sensible fallback — so a resize is picked up. `fallback` is *body* rows,
+`placeScreen`'s `room`, `viewportRows`, and `ListCursor`, fed by a `ViewportRowsSource`
+(number or getter) with a sensible fallback — so a resize is picked up. `fallback` is *body* rows,
 not a terminal height: the frame's own cost is not subtracted from it, which is the trap
 each converted screen inherits from `viewportRows`. List screens stay docked; only the plan
 review uses `FULL_SCREEN_OVERLAY`.

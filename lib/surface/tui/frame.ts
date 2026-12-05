@@ -198,7 +198,7 @@ export function detailBlockRows(lines: number, blank = true): number {
  * holding 5, 6 or 7 for the same frame — and the reason they drifted is that the count lived
  * where the rows were placed by hand rather than beside the placement. It counts only what the
  * frame itself draws plus the `lead` a screen declares; the range row is not here, because it
- * appears only when the list scrolls, and {@link frameRows} adds it for exactly that case.
+ * appears only when the list scrolls, and `placeScreen` prices it in a second pass.
  */
 export function frameCost(sections: FrameSections = {}): number {
 	const summary = sections.summary === true ? 2 : 0;
@@ -206,26 +206,6 @@ export function frameCost(sections: FrameSections = {}): number {
 	const lines = Math.max(0, Math.floor(sections.detail ?? 0));
 	const detail = detailBlockRows(lines, sections.detailBlank !== false);
 	return FRAME_TITLE_ROWS + summary + lead + detail + FRAME_FOOTER_ROWS;
-}
-
-/**
- * The body rows a frame leaves: the viewport minus the frame's cost, one fewer when the list is
- * longer than the body (the range row the screen prints then has a row of its own).
- *
- * `fallback` is the body a screen shows when the terminal height is unknown, and it stays the
- * screen's decision: a panel that lists jobs and one that lists a plan's sections disagree about
- * how tall they are by default, and neither is the kit's to guess.
- */
-export function frameRows(
-	sections: FrameSections,
-	source: ViewportRowsSource | undefined,
-	itemCount: number,
-	fallback: number,
-): number {
-	const cost = frameCost(sections);
-	let visible = viewportRows(source, { chrome: cost, fallback });
-	if (itemCount > visible) visible = viewportRows(source, { chrome: cost + 1, fallback });
-	return visible;
 }
 
 /** What {@link screenFrame} draws: the sections a docked screen has, and the height it may fill. */
