@@ -18,6 +18,7 @@ import { conventions } from "./rules/conventions.ts";
 import { docCounts } from "./rules/doc-counts.ts";
 import { docLinks } from "./rules/doc-links.ts";
 import { docTables } from "./rules/doc-tables.ts";
+import { entryBudget } from "./rules/entry-budget.ts";
 import { drift } from "./rules/drift.ts";
 import { layout } from "./rules/layout.ts";
 import { libIndex } from "./rules/lib-index.ts";
@@ -46,6 +47,7 @@ export const LAWS: readonly Law[] = [
 	docLinks,
 	docTables,
 	drift,
+	entryBudget,
 	layout,
 	libIndex,
 	moduleSizes,

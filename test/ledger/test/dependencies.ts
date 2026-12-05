@@ -3,4 +3,4 @@
  */
 
 /** The row the suite-size ledger reads; a split deletes this file and edits nothing else. */
-export const row = { file: "test/dependencies.test.ts", lines: 627, setups: 3 } as const;
+export const row = { file: "test/dependencies.test.ts", lines: 550, setups: 3 } as const;

@@ -17,36 +17,41 @@ import type { Tree } from "./tree.ts";
 export interface Edge {
 	readonly line: number;
 	readonly specifier: string;
+	/** Whether this edge loads a value: false for a type-only form, which costs nothing at register. */
+	readonly loadsValue: boolean;
 }
 
 /** One parse per file per tree: a closure walks the same module many times. */
 const parsed = new WeakMap<Tree, Map<string, Edge[]>>();
 
 /** Every module specifier one file names: a static import or export, a dynamic import, a `require`. */
-export function edgesOf(tree: Tree, path: string): Edge[] {
+export function edgesOf(tree: Tree, path: string, staticOnly = false): Edge[] {
 	const cache = parsed.get(tree) ?? new Map<string, Edge[]>();
 	parsed.set(tree, cache);
-	const seen = cache.get(path);
+	const key = staticOnly ? `static:${path}` : path;
+	const seen = cache.get(key);
 	if (seen !== undefined) return seen;
-	const edges = parseEdges(tree, path);
-	cache.set(path, edges);
+	const edges = parseEdges(tree, path, staticOnly);
+	cache.set(key, edges);
 	return edges;
 }
 
 /** The parse itself: one file's specifiers, in source order. */
-function parseEdges(tree: Tree, path: string): Edge[] {
+function parseEdges(tree: Tree, path: string, staticOnly: boolean): Edge[] {
 	const text = tree.text(path);
 	if (text === undefined) return [];
 	const file = ts.createSourceFile(path, text, ts.ScriptTarget.Latest, true, ts.ScriptKind.TS);
 	const found: Edge[] = [];
 	const lineOf = (node: ts.Node): number => file.getLineAndCharacterOfPosition(node.getStart(file)).line + 1;
-	const record = (node: ts.Node, literal: ts.Node | undefined): void => {
-		if (literal !== undefined && ts.isStringLiteralLike(literal))
-			found.push({ line: lineOf(node), specifier: literal.text });
+	const record = (node: ts.Node, literal: ts.Node | undefined, loadsValue = true): void => {
+		if (literal !== undefined && ts.isStringLiteralLike(literal)) {
+			found.push({ line: lineOf(node), specifier: literal.text, loadsValue });
+		}
 	};
 	const visit = (node: ts.Node): void => {
-		if (ts.isImportDeclaration(node) || ts.isExportDeclaration(node)) record(node, node.moduleSpecifier);
-		if (ts.isCallExpression(node)) {
+		if (ts.isImportDeclaration(node)) record(node, node.moduleSpecifier, node.importClause?.isTypeOnly !== true);
+		else if (ts.isExportDeclaration(node)) record(node, node.moduleSpecifier, node.isTypeOnly !== true);
+		if (!staticOnly && ts.isCallExpression(node)) {
 			const callee = node.expression;
 			const dynamic =
 				callee.kind === ts.SyntaxKind.ImportKeyword ||
@@ -57,7 +62,7 @@ function parseEdges(tree: Tree, path: string): Edge[] {
 		ts.forEachChild(node, visit);
 	};
 	visit(file);
-	return found;
+	return staticOnly ? found.filter((edge) => edge.loadsValue) : found;
 }
 
 /** A repository-relative path's directory, posix-spelled, `""` at the root. */
@@ -95,15 +100,21 @@ export function resolveSpecifier(tree: Tree, from: string, specifier: string): s
 	return candidates.find((candidate) => tree.text(candidate) !== undefined);
 }
 
-/** The tree's files a module reaches: itself, and everything under it, transitively. */
-export function reach(tree: Tree, entry: string): Set<string> {
+/**
+ * The tree's files a module reaches: itself, and everything under it, transitively.
+ *
+ * `staticOnly` follows import and export declarations alone, which is what a *cost* question asks —
+ * what an entry evaluates when it registers — where placement asks who depends on a module and
+ * counts a deferred load too.
+ */
+export function reach(tree: Tree, entry: string, staticOnly = false): Set<string> {
 	const seen = new Set<string>();
 	const queue = [entry];
 	while (queue.length > 0) {
 		const path = queue.pop();
 		if (path === undefined || seen.has(path)) continue;
 		seen.add(path);
-		for (const edge of edgesOf(tree, path)) {
+		for (const edge of edgesOf(tree, path, staticOnly)) {
 			const target = resolveSpecifier(tree, path, edge.specifier);
 			if (target !== undefined && !seen.has(target)) queue.push(target);
 		}
