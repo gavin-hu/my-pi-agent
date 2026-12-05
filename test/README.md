@@ -74,7 +74,7 @@ leaves the machine to the other sessions on it — and a step that took 30 s or 
 way past, naming the flag rather than switching it on.
 
 One row is a habit rather than a number. A document or an asset reaches no suite, because nothing
-imports one, so a narrow run says nothing about it: add `bun test test/` (11.4 s, 38 files) for the
+imports one, so a narrow run says nothing about it: add `bun test test/` (11.4 s, 39 files) for the
 sweeps that read the tree.
 
 ### A red that will not reproduce
@@ -138,7 +138,7 @@ why a browser suite's own statement is the thing that makes it independent of ho
 was invoked.
 
 `bun run check` costs what its commands cost: format 0.3 s, typecheck 12.7 s cold and 3.2 s warm,
-then the tests this branch reaches — its own selection plus the 38 files of `test/`, which read the
+then the tests this branch reaches — its own selection plus the 39 files of `test/`, which read the
 tree and so cannot be selected by a graph. A leaf change is ~9 s; a hub change is as long as the
 branch says. `bun run check:all` adds the full sweep: 9,468 cases in 569 files, 146 s one file at
 a time, which is why CI pays it and a landing does not. The one suite
@@ -285,6 +285,16 @@ of adding a fixture. A fixture must:
 Shared doubles live in `test/helpers/` and are value-only. Extension fixtures
 wrap them; tests must not re-declare a theme double, a `makeFakePi` wrapper, or
 `PI_CODING_AGENT_DIR` save/restore.
+
+Half of that list is a machine's and half is a reader's. `test/fixtures.test.ts` holds the
+mechanical half: every fixture module is reached from a suite, every export of one is read
+somewhere outside it, no fixture is named after a shared helper or declares a function the
+helper already owns, a fixture keeps no module-level state, and the directory holds capability
+modules plus one `files/` of committed bytes. A fixture added and never imported, an export
+nothing reads, or a double named after a shared helper fails there in the pull request that
+adds it. The harness's shape — one setup returning `{ dir, pi, ctx, …actions }` that owns its
+teardown — is the half no parser can hold, and stays a review of the module's header and its
+suite.
 
 ### Tiers
 
@@ -522,12 +532,13 @@ test/
                            #   context, the widths, and the COLLAPSED_ROWS ceiling table
     serve.ts               # a real server a suite mounts a shipped page on, LAN share
                            #   included, and the loopback port probes that name one
-    fixtures/<cap>.ts      # one per capability, never one per extension
+    fixtures/<cap>.ts      # one per capability, never one per extension; the stem is its own
     fixtures/files/<name>  # committed binary fixtures (a legacy .doc, etc.)
   ledger/                  # one module per named suite height, read by suite-sizes.test.ts
   naming.test.ts           # package-level contract
   layout.test.ts           # the test tree's shape, the root-test set, and the suite manifest
   conventions.test.ts      # the line bans: mock.module, real timers, wall clock, TODO, any, local themes
+  fixtures.test.ts         # the fixture directory: reached, read, unshadowed by name, value-only
   tui-conventions.test.ts  # the focusable flag, context.lastComponent, the expand keybinding
   module-sizes.test.ts     # the 600-line bar and LONG_MODULES
   boundaries.test.ts       # no cross-extension imports, and lib/ holds no module state

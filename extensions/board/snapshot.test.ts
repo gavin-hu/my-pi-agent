@@ -22,7 +22,7 @@ import { boardHarness } from "../../test/helpers/board.ts";
 import { advance } from "../../test/helpers/board-flow.ts";
 import { writeBusRecord } from "../../test/helpers/bus.ts";
 import { tempDir } from "../../test/helpers/env.ts";
-import { drawnOf } from "../../test/helpers/fixtures/board.ts";
+import { drawnOf } from "../../test/helpers/fixtures/board-cards.ts";
 import { makeTempTracker } from "../../test/helpers/git.ts";
 import { settle } from "../../test/helpers/process.ts";
 import { createSnapshot, PILE_RESYNC_FRAMES, stampBus } from "./snapshot.ts";

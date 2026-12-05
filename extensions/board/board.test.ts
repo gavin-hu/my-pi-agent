@@ -14,7 +14,7 @@ import { BOARD_ACTIONS, BOARD_VERBS } from "../../lib/shared/workflow/actions.ts
 import { buildRound } from "./domain/round.ts";
 import { actorOf } from "./domain/session.ts";
 import { advance, TEST_CONTRACT } from "../../test/helpers/board-flow.ts";
-import { resultText } from "../../test/helpers/fixtures/board.ts";
+import { boardResultText } from "../../test/helpers/fixtures/board-cards.ts";
 import {
 	LEAD,
 	LEAD_ID,
@@ -86,7 +86,7 @@ describe("a field the verb does not act on", () => {
 		const result = await call({ action: "add", title: "Export orders as CSV", dependsOn: ["31"] });
 		expect(result.isError).toBe(true);
 		expect(result.details.error).toBe("add does not act on dependsOn: card `edit` takes it.");
-		expect(resultText(await call({ action: "read" }))).toBe("The board is empty.");
+		expect(boardResultText(await call({ action: "read" }))).toBe("The board is empty.");
 		// The same rule holds on the other surface, where the verb is the one that reads.
 		const shown = await callCard({ action: "show", id: "1", title: "x" });
 		expect(shown.details.error).toContain("does not act on title");
@@ -124,7 +124,7 @@ describe("list", () => {
 	test("says so when the board is empty", async () => {
 		const { call } = harness();
 		const result = await call({ action: "read" });
-		expect(resultText(result)).toBe("The board is empty.");
+		expect(boardResultText(result)).toBe("The board is empty.");
 		expect(result.details.cards).toEqual([]);
 	});
 
@@ -138,22 +138,22 @@ describe("list", () => {
 
 		const listed = await call({ action: "read" });
 		// A refused file is still on the board, so the sentence names the state, not emptiness.
-		expect(resultText(listed)).toStartWith("No open cards.\n");
-		expect(resultText(listed)).toContain("1 file this build cannot read: 0007.json (version 4)");
+		expect(boardResultText(listed)).toStartWith("No open cards.\n");
+		expect(boardResultText(listed)).toContain("1 file this build cannot read: 0007.json (version 4)");
 		const missing = await callCard({ action: "show", id: "7" });
 		expect(missing.isError).toBe(true);
-		expect(resultText(missing)).toContain("#7 is there and this build cannot read it (0007.json: version 4)");
+		expect(boardResultText(missing)).toContain("#7 is there and this build cannot read it (0007.json: version 4)");
 	});
 
 	test("names the next step, because the claim is what commits the session to a plan", async () => {
 		const { call, callCard } = harness();
 		await call({ action: "add", title: "One" });
 		const claimed = await callCard({ action: "take", id: "1" });
-		expect(resultText(claimed)).toContain(
+		expect(boardResultText(claimed)).toContain(
 			"next: design it in plan mode, `plan` action `write`, then `contract` with the path it returned",
 		);
 		// Only a claim says it: the card's other writes do not repeat the instruction.
-		expect(resultText(await callCard({ action: "release", id: "1" }))).not.toContain("next:");
+		expect(boardResultText(await callCard({ action: "release", id: "1" }))).not.toContain("next:");
 	});
 
 	test("lists in lane order, with the holder", async () => {
@@ -165,8 +165,8 @@ describe("list", () => {
 		expect(later.details.card?.id).toBe("2");
 		const result = await call({ action: "read" });
 		expect(result.details.cards?.map((card) => card.lane)).toEqual(["backlog", "plan"]);
-		expect(resultText(result)).toContain("#2 backlog · Retry branches merge cleanly · unassigned");
-		expect(resultText(result)).toContain(`#1 plan · Billing webhook accepts orders · ${LEAD}`);
+		expect(boardResultText(result)).toContain("#2 backlog · Retry branches merge cleanly · unassigned");
+		expect(boardResultText(result)).toContain(`#1 plan · Billing webhook accepts orders · ${LEAD}`);
 	});
 
 	test("shows one card, however the id is written", async () => {
@@ -175,7 +175,7 @@ describe("list", () => {
 		for (const card of ["1", "#1"]) {
 			const result = await callCard({ action: "show", id: card });
 			expect(result.details.card?.id).toBe("1");
-			expect(resultText(result)).toContain(`last note (${LEAD}): why it exists`);
+			expect(boardResultText(result)).toContain(`last note (${LEAD}): why it exists`);
 		}
 	});
 
@@ -192,15 +192,15 @@ describe("list", () => {
 		const plan = join(homedir(), "plans", "one.md");
 		await store.mutate("1", { kind: "contract", artifact: { record: plan }, ...TEST_CONTRACT }, me, NOW);
 		const result = await callCard({ action: "show", id: "1" });
-		expect(resultText(result)).toContain("plan: ~/plans/one.md");
+		expect(boardResultText(result)).toContain("plan: ~/plans/one.md");
 		// Shortened on the line, absolute in the details: only the transcript elides.
 		expect(result.details.card?.planPath).toBe(plan);
 	});
 
 	test("refuses an id that is not a card id, and one that is not there", async () => {
 		const { callCard } = harness();
-		expect(resultText(await callCard({ action: "show", id: "four" }))).toContain('"four" is not a card id.');
-		expect(resultText(await callCard({ action: "show", id: "9" }))).toContain("#9 does not exist.");
+		expect(boardResultText(await callCard({ action: "show", id: "four" }))).toContain('"four" is not a card id.');
+		expect(boardResultText(await callCard({ action: "show", id: "9" }))).toContain("#9 does not exist.");
 	});
 
 	test("names an owner who finished, with the count of what it finished", async () => {
@@ -212,7 +212,7 @@ describe("list", () => {
 		// The group survives its last card finishing, and the line says so plainly
 		// instead of leaving a bare "0" next to a teammate who did the work.
 		expect(result.details.round?.owners.map((group) => group.label)).toEqual([LEAD]);
-		expect(resultText(result)).toContain(`${LEAD} (0 cards, 1 done)`);
+		expect(boardResultText(result)).toContain(`${LEAD} (0 cards, 1 done)`);
 	});
 
 	test("leaves the owners a bus has no record of out of the rollup, and out of its count", async () => {
@@ -235,10 +235,10 @@ describe("list", () => {
 		await call({ action: "add", title: "Held here" });
 		await callCard({ action: "take", id: "3" });
 		const result = await call({ action: "read", round: true });
-		expect(resultText(result)).not.toContain("with no record");
-		expect(resultText(result)).not.toContain("billing-old (0 cards, 1 done)");
+		expect(boardResultText(result)).not.toContain("with no record");
+		expect(boardResultText(result)).not.toContain("billing-old (0 cards, 1 done)");
 		// The headline counts the owners the block names, so a count and its lines cannot disagree.
-		const text = resultText(result);
+		const text = boardResultText(result);
 		const rollup = text.slice(text.indexOf("\n\n") + 2);
 		expect(rollup.startsWith("1 owner ")).toBe(true);
 		expect(text).toContain(`${LEAD} (1 card): #3`);
@@ -307,14 +307,14 @@ describe("list", () => {
 		// A finished card is history, not work: it is not in the rows, and the count is what
 		// stops the listing from reading as a one-card board.
 		expect(result.details.cards?.map((card) => card.id)).toEqual(["1"]);
-		expect(resultText(result)).toContain("#1 backlog · Open one");
-		expect(resultText(result)).not.toContain("Finished one");
-		expect(resultText(result)).toContain('1 done card hidden; pass lane: "done" to read it.');
+		expect(boardResultText(result)).toContain("#1 backlog · Open one");
+		expect(boardResultText(result)).not.toContain("Finished one");
+		expect(boardResultText(result)).toContain('1 done card hidden; pass lane: "done" to read it.');
 		// The escape is the lane that names it, and it lists nothing else.
 		const finished = await call({ action: "read", lane: "done" });
 		expect(finished.details.cards?.map((card) => card.id)).toEqual(["2"]);
-		expect(resultText(finished)).toContain("#2 done · Finished one");
-		expect(resultText(finished)).not.toContain("hidden");
+		expect(boardResultText(finished)).toContain("#2 done · Finished one");
+		expect(boardResultText(finished)).not.toContain("hidden");
 	});
 
 	test("reads a board that is all finished as no open cards, and a query alone hides them", async () => {
@@ -323,19 +323,19 @@ describe("list", () => {
 		await call({ action: "add", title: "Finished one" });
 		await seed(board, "1", "done");
 		const all = await call({ action: "read" });
-		expect(resultText(all)).toBe('No open cards.\n1 done card hidden; pass lane: "done" to read it.');
+		expect(boardResultText(all)).toBe('No open cards.\n1 done card hidden; pass lane: "done" to read it.');
 		// A query narrows the listing, it does not widen it past the lane rule: the card it
 		// would have matched is one the listing left out, and the count says so.
 		const queried = await call({ action: "read", query: "Finished" });
 		expect(queried.details.cards).toEqual([]);
-		expect(resultText(queried)).toContain("1 done card hidden");
+		expect(boardResultText(queried)).toContain("1 done card hidden");
 		// An empty board says only that.
 		const empty = harness();
-		expect(resultText(await empty.call({ action: "read" }))).toBe("The board is empty.");
+		expect(boardResultText(await empty.call({ action: "read" }))).toBe("The board is empty.");
 		// A card set aside is not a card gone: the note under this line says where it went, so
 		// the sentence names the state instead of claiming the board is bare.
 		await callCard({ action: "archive", id: "1" });
-		expect(resultText(await call({ action: "read" }))).toBe(
+		expect(boardResultText(await call({ action: "read" }))).toBe(
 			"No open cards.\n1 card is set aside in the archive; pass archived: true to read it.",
 		);
 	});
@@ -350,7 +350,9 @@ describe("list", () => {
 		expect(result.details.round?.owners.map((group) => group.label)).toEqual([LEAD]);
 		expect(result.details.round?.unassigned.map((card) => card.id)).toEqual(["1"]);
 		expect(result.details.round?.unplanned.map((card) => card.id)).toEqual(["2"]);
-		expect(resultText(result)).toContain("1 owner · 2 features · 0 ready · 1 unassigned · 0 shelved · 1 unplanned");
+		expect(boardResultText(result)).toContain(
+			"1 owner · 2 features · 0 ready · 1 unassigned · 0 shelved · 1 unplanned",
+		);
 	});
 });
 
@@ -371,9 +373,9 @@ describe("add", () => {
 
 	test("refuses an invalid title, path, or note", async () => {
 		const { call } = harness();
-		expect(resultText(await call({ action: "add", title: "  " }))).toContain("title is required.");
-		expect(resultText(await call({ action: "add", title: "T", paths: ["/etc/passwd"] }))).toContain("is absolute");
-		expect(resultText(await call({ action: "add", title: "T", note: "" }))).toContain("note is required.");
+		expect(boardResultText(await call({ action: "add", title: "  " }))).toContain("title is required.");
+		expect(boardResultText(await call({ action: "add", title: "T", paths: ["/etc/passwd"] }))).toContain("is absolute");
+		expect(boardResultText(await call({ action: "add", title: "T", note: "" }))).toContain("note is required.");
 	});
 
 	test("takes a priority, which orders its lane", async () => {
@@ -382,8 +384,8 @@ describe("add", () => {
 		await call({ action: "add", title: "now", priority: "high" });
 		const result = await call({ action: "read" });
 		expect(result.details.cards?.map((card) => card.id)).toEqual(["2", "1"]);
-		expect(resultText(result)).toContain("#2 backlog · now · unassigned · high");
-		expect(resultText(await call({ action: "add", title: "T", priority: "urgent" }))).toContain(
+		expect(boardResultText(result)).toContain("#2 backlog · now · unassigned · high");
+		expect(boardResultText(await call({ action: "add", title: "T", priority: "urgent" }))).toContain(
 			"priority must be one of high, normal, low.",
 		);
 	});

@@ -164,7 +164,7 @@ describe.skipIf(CHROME === undefined)("the served page", () => {
 					globalThis as unknown as { document: { activeElement: ElementLike | null } }
 				).document.activeElement?.getAttribute("id"),
 			),
-		).toBe("tab-team");
+		).toBe("board-view-team");
 
 		// Home goes back to the first tab, and it is the selected one again.
 		await page.keyboard.press("Home");

@@ -13,7 +13,7 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import { boardCard as pool } from "../../../test/helpers/fixtures/board.ts";
+import { boardCard as pool } from "../../../test/helpers/fixtures/board-cards.ts";
 import type { Card } from "../../../lib/shared/board/card.ts";
 import type { Contract } from "../../../lib/shared/board/contract.ts";
 import { buildRound } from "./round.ts";

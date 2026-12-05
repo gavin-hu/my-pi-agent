@@ -16,6 +16,7 @@ export { HERO_GOAL, HERO_TODOS } from "./hero.ts";
 export { JOBS } from "./jobs.ts";
 export { MEMORY_CALLBACKS, MEMORY_ENTRIES } from "./memory.ts";
 export { PLAN, PLAN_BASELINE, PLAN_CONTENT, PLAN_PATH } from "./plan.ts";
+export { PLANS_DIR, PLAN_SUMMARIES } from "./plans.ts";
 export { QUESTIONS } from "./questions.ts";
 export { REWIND_POINTS } from "./rewind.ts";
 export { SCREEN_TUI, noop, now } from "./shared.ts";

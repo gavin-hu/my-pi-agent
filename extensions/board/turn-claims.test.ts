@@ -22,7 +22,7 @@ import type { Claims } from "./domain/claims.ts";
 import { boardHarness, cardFile } from "../../test/helpers/board.ts";
 import { pageWithNoRecording } from "../../test/helpers/board-command.ts";
 import { withEnv } from "../../test/helpers/env.ts";
-import { executeApproval } from "../../test/helpers/fixtures/board.ts";
+import { executeApproval } from "../../test/helpers/fixtures/board-cards.ts";
 import { makeTempTracker } from "../../test/helpers/git.ts";
 import { heldCards, ownedCards } from "./board-context.ts";
 import board from "./index.ts";

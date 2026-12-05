@@ -18,7 +18,7 @@ import type { Card } from "../../lib/shared/board/card.ts";
 import { bench, claimedWithContract, seal, type Session } from "../../test/helpers/board-signs.ts";
 import { toolsFactory } from "../../test/helpers/board-tools.ts";
 import { makeClock } from "../../test/helpers/clock.ts";
-import { resultText } from "../../test/helpers/fixtures/board.ts";
+import { boardResultText } from "../../test/helpers/fixtures/board-cards.ts";
 import { execP, gitOk as git, makeRepo, makeTempTracker } from "../../test/helpers/git.ts";
 
 const temps = makeTempTracker();
@@ -41,7 +41,7 @@ describe("the landed argument", () => {
 		const tools = harness();
 		await blocked(tools);
 		const refused = await tools.callCard({ action: "release", id: "1", landed: "86cb16e" });
-		expect(resultText(refused)).toContain("release does not act on landed");
+		expect(boardResultText(refused)).toContain("release does not act on landed");
 	});
 });
 
@@ -87,9 +87,9 @@ describe("a card landed with no spot-check", () => {
 	test("is refused by a sentence naming the merge and the instruction door", async () => {
 		const { session } = await unspotted("merge(board): one lands by hand (#1)");
 		const refused = await session.callCard({ action: "advance", id: "1" });
-		expect(resultText(refused)).toContain("records no spot-check");
-		expect(resultText(refused)).toContain("declares its merge");
-		expect(resultText(refused)).toContain("`override`");
+		expect(boardResultText(refused)).toContain("records no spot-check");
+		expect(boardResultText(refused)).toContain("declares its merge");
+		expect(boardResultText(refused)).toContain("`override`");
 		// Nothing moved: a refusal carries the card it left alone.
 		expect(refused.details.card?.lane).toBe("execute");
 	});
@@ -106,8 +106,8 @@ describe("a card landed with no spot-check", () => {
 	test("keeps today's refusal when no commit on the branch declares the card", async () => {
 		const { session } = await unspotted("merge(board): another card's work (#2)");
 		const refused = await session.callCard({ action: "advance", id: "1", override: "merged by hand" });
-		expect(resultText(refused)).toContain("no landing to stand in for");
-		expect(resultText(refused)).toContain("nothing on the chain declares it");
+		expect(boardResultText(refused)).toContain("no landing to stand in for");
+		expect(boardResultText(refused)).toContain("nothing on the chain declares it");
 		expect(refused.details.card?.lane).toBe("execute");
 	});
 
@@ -115,7 +115,7 @@ describe("a card landed with no spot-check", () => {
 		const { session, merge } = await unspotted("merge(board): one landed by hand (#1)", { past: true });
 		// The window refuses it first, in words that name the order rather than an absence.
 		const refused = await session.callCard({ action: "advance", id: "1" });
-		expect(resultText(refused)).toContain("declares its merge");
+		expect(boardResultText(refused)).toContain("declares its merge");
 		const closed = await session.callCard({
 			action: "advance",
 			id: "1",
@@ -144,7 +144,7 @@ describe("a card landed with no spot-check", () => {
 			landed: "00ff00ff",
 			override: "why not",
 		});
-		expect(resultText(refused)).toContain("no commit on `main` has that sha");
+		expect(boardResultText(refused)).toContain("no commit on `main` has that sha");
 		expect(refused.details.card?.lane).toBe("execute");
 	});
 });

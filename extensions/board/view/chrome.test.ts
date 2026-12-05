@@ -92,7 +92,12 @@ describe("the bar under it", () => {
 		// and the quick open answer what the reader is looking at, so they get the row below it.
 		const page = pageOf("board");
 		const bar = page.slice(page.indexOf('<div class="bf-app__ctl board-bar">'));
-		for (const id of ['id="tab-board"', 'id="tab-team"', 'id="board-progress"', 'id="board-quick-open"']) {
+		for (const id of [
+			'id="board-view-board"',
+			'id="board-view-team"',
+			'id="board-progress"',
+			'id="board-quick-open"',
+		]) {
 			expect(bar, id).toContain(id);
 		}
 		expect(bar.indexOf('id="board-quick-open"')).toBeGreaterThan(bar.indexOf('id="board-progress"'));

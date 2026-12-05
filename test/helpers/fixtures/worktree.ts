@@ -43,12 +43,12 @@ export function testConfig(overrides: TestConfigOverrides = {}): WorktreeConfig 
 }
 
 /** The file Pi records as the extension entry, for inactive-override checks. */
-export const WORKTREE_ENTRY = realPathOfNearest(
+const WORKTREE_ENTRY = realPathOfNearest(
 	fileURLToPath(new URL("../../../extensions/worktree/index.ts", import.meta.url)),
 );
 
 /** Test `createBuiltin` seam: a minimal host built-in definition. */
-export function makeBuiltinStub(): {
+function makeBuiltinStub(): {
 	createBuiltin: BuiltinFactory;
 	calls: Array<{ name: RootToolName; cwd: string; options: FactoryOptions }>;
 } {
@@ -72,7 +72,7 @@ export function makeBuiltinStub(): {
 }
 
 // Set or clear the worktree env vars the extension reads on startup.
-export function setWorktreeEnv(env: { root?: string; branch?: string; main?: string } = {}): void {
+function setWorktreeEnv(env: { root?: string; branch?: string; main?: string } = {}): void {
 	if (env.root) process.env[ENV_ROOT] = env.root;
 	else delete process.env[ENV_ROOT];
 	if (env.branch) process.env[ENV_BRANCH] = env.branch;
@@ -101,7 +101,7 @@ export function makeBareWorktreePi() {
 	return fake.pi;
 }
 
-export interface WorktreePiOptions {
+interface WorktreePiOptions {
 	/** Tools reported by `getAllTools`, for inactive-override checks. */
 	allTools?: any[];
 	/** Override the recorded entry path. */
@@ -139,7 +139,7 @@ export function makeWorktreePi(options: WorktreePiOptions = {}) {
 	return { pi, builtins };
 }
 
-export interface WorktreeCtxOptions {
+interface WorktreeCtxOptions {
 	cwd: string;
 	hasUI?: boolean;
 	confirm?: boolean;
@@ -170,7 +170,7 @@ export async function emitEvent(pi: any, event: string, payload: unknown, ctx: a
 	return emitFirst(pi, event, payload, ctx);
 }
 
-export interface WorktreeBootOptions extends WorktreePiOptions {
+interface WorktreeBootOptions extends WorktreePiOptions {
 	hasUI?: boolean;
 	confirm?: boolean;
 	select?: string;
@@ -223,7 +223,7 @@ export function managedPath(repo: string, name: string): string {
 }
 
 /** Well past the default 7-day prune age, with no wall clock involved. */
-export const AGED_MS = 30 * 86_400_000;
+const AGED_MS = 30 * 86_400_000;
 
 /** Create a clean worktree and leave it behind, as a previous session would. */
 export async function keptWorktree(repo: string, name: string): Promise<string> {

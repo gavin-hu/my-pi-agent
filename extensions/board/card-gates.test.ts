@@ -26,7 +26,7 @@ import {
 import { boardHarness } from "../../test/helpers/board.ts";
 import { registerTools } from "./tools.ts";
 import { tempDir } from "../../test/helpers/env.ts";
-import { resultText } from "../../test/helpers/fixtures/board.ts";
+import { boardResultText } from "../../test/helpers/fixtures/board-cards.ts";
 
 const temps = tempTracker();
 afterAll(() => temps.flush());
@@ -57,8 +57,8 @@ describe("the flow: contract, approval, spot-check", () => {
 		});
 		// The card prints the plan by the name it records, so the store's key and the plans prefix — the
 		// host-specific half — are not on the line at all.
-		expect(resultText(result)).toContain("plan: one.md");
-		expect(resultText(result)).toContain("approved: nobody yet");
+		expect(boardResultText(result)).toContain("plan: one.md");
+		expect(boardResultText(result)).toContain("approved: nobody yet");
 	});
 
 	test("refuses a contract with no plan, and a line past its cap", async () => {
@@ -66,20 +66,13 @@ describe("the flow: contract, approval, spot-check", () => {
 		const { call, callCard } = board;
 		await call({ action: "add", title: "One" });
 		await callCard({ action: "take", id: "1" });
-		expect(
-			resultText(
-				await callCard({
-					action: "contract",
-					id: "1",
-					...LINES,
-				}),
-			),
-		).toBe(
+		const missingPlan = await callCard({ action: "contract", id: "1", ...LINES });
+		expect(boardResultText(missingPlan)).toBe(
 			"Error: contract needs the plan file #1 is executed against: pass `path` as `plan` action `write` returned it.",
 		);
 		const plan = await writePlan(board);
 		expect(
-			resultText(await callCard({ action: "contract", id: "1", path: plan, goal: "x".repeat(MAX_CONTRACT + 1) })),
+			boardResultText(await callCard({ action: "contract", id: "1", path: plan, goal: "x".repeat(MAX_CONTRACT + 1) })),
 		).toBe(`Error: goal is ${MAX_CONTRACT + 1} characters; the limit is ${MAX_CONTRACT} — trim 1.`);
 	});
 
@@ -93,7 +86,7 @@ describe("the flow: contract, approval, spot-check", () => {
 		await peer.callCard({ action: "contract", id: "1", path: await writePlan(peer), ...LINES });
 		// The holder may present, and the sign is the person's: the move waits for the pen.
 		expect((await peer.callCard({ action: "present", id: "1" })).isError).toBeFalsy();
-		expect(resultText(await peer.callCard({ action: "advance", id: "1" }))).toContain("is not approved yet");
+		expect(boardResultText(await peer.callCard({ action: "advance", id: "1" }))).toContain("is not approved yet");
 		const approved = await peer.sign("1");
 		expect(approved.ok && approved.card.contract?.approved?.by).toBe("the person");
 		expect(approved.ok && approved.card.lane).toBe("execute");
@@ -108,8 +101,8 @@ describe("the flow: contract, approval, spot-check", () => {
 		writeFileSync(elsewhere, "# elsewhere\n");
 		const result = await callCard({ action: "contract", id: "1", path: elsewhere, ...LINES });
 		expect(result.isError).toBe(true);
-		expect(resultText(result)).toContain("is not in this repository's plan store");
-		expect(resultText(result)).toContain("action `write`");
+		expect(boardResultText(result)).toContain("is not in this repository's plan store");
+		expect(boardResultText(result)).toContain("action `write`");
 		// A refused call leaves the card exactly as it was.
 		expect((await callCard({ action: "show", id: "1" })).details.card?.contract).toBeUndefined();
 	});
@@ -123,7 +116,7 @@ describe("the flow: contract, approval, spot-check", () => {
 		await peer.callCard({ action: "take", id: "1" });
 		// Both facts are wrong; the state machine's rule is the one a caller can act on.
 		expect(
-			resultText(await lead.callCard({ action: "contract", id: "1", path: "/tmp/nowhere.md", goal: "g" })),
+			boardResultText(await lead.callCard({ action: "contract", id: "1", path: "/tmp/nowhere.md", goal: "g" })),
 		).toContain("Only its owner records a plan.");
 	});
 
@@ -141,8 +134,8 @@ describe("the flow: contract, approval, spot-check", () => {
 		unlinkSync(plan);
 		const refused = await peer.callCard({ action: "advance", id: "1" });
 		expect(refused.isError).toBe(true);
-		expect(resultText(refused)).toContain("the plan recorded for #1 is gone");
-		expect(resultText(refused)).toContain("record it with `contract`");
+		expect(boardResultText(refused)).toContain("the plan recorded for #1 is gone");
+		expect(boardResultText(refused)).toContain("record it with `contract`");
 		// Re-recording a plan that is there is what the refusal asked for, and a different file
 		// is a different promise: the old sign does not travel, so the lead reads it again.
 		const again = await writePlan(peer, "again.md");
@@ -174,8 +167,8 @@ describe("the flow: contract, approval, spot-check", () => {
 		unlinkSync(plan);
 		const refused = await peer.callCard({ action: "advance", id: "1" });
 		expect(refused.isError).toBe(true);
-		expect(resultText(refused)).toContain("the plan recorded for #1 is gone");
-		expect(resultText(refused)).toContain("record it with `contract`");
+		expect(boardResultText(refused)).toContain("the plan recorded for #1 is gone");
+		expect(boardResultText(refused)).toContain("record it with `contract`");
 	});
 
 	test("a re-pointed plan loses the sign, so execute waits for a new approval", async () => {
@@ -195,7 +188,7 @@ describe("the flow: contract, approval, spot-check", () => {
 		expect(recontracted.details.card?.planPath).toBe("second.md");
 		expect(recontracted.details.card?.contract?.approved).toBeDefined();
 		expect(recontracted.details.card?.contract?.request).toBeUndefined();
-		expect(resultText(await peer.callCard({ action: "advance", id: "1" }))).toContain("is not approved yet");
+		expect(boardResultText(await peer.callCard({ action: "advance", id: "1" }))).toContain("is not approved yet");
 	});
 
 	test("done is refused until the lead records a spot-check", async () => {
@@ -211,7 +204,9 @@ describe("the flow: contract, approval, spot-check", () => {
 		await peer.callCard({ action: "advance", id: "1" });
 		// The lead may present a run, and the close still waits for the pen: an ask is not a sign.
 		expect((await lead.callCard({ action: "present", id: "1" })).details.card?.review).toBeUndefined();
-		expect(resultText(await peer.callCard({ action: "advance", id: "1" }))).toContain("has no spot-check recorded");
+		expect(boardResultText(await peer.callCard({ action: "advance", id: "1" }))).toContain(
+			"has no spot-check recorded",
+		);
 		await peer.callCard({ action: "present", id: "1" });
 		await peer.sign("1", "review");
 		expect((await peer.callCard({ action: "advance", id: "1" })).details.card?.lane).toBe("done");
@@ -227,22 +222,22 @@ describe("archive", () => {
 		await seed(board, "1", "done");
 		const result = await callCard({ action: "archive", id: "1" });
 		expect(result.details.archive?.moved).toEqual(["1"]);
-		expect(resultText(result)).toBe(
+		expect(boardResultText(result)).toBe(
 			"1 card archived: #1 — out of the board, its notes and plan still readable with archived: true.",
 		);
 		// The board no longer pays for it, and a listing that left it out says so rather
 		// than reading as history somebody deleted.
 		const listed = await call({ action: "read" });
 		expect(listed.details.cards?.map((card) => card.id)).toEqual(["2"]);
-		expect(resultText(listed)).toContain("1 card is set aside in the archive; pass archived: true to read it.");
+		expect(boardResultText(listed)).toContain("1 card is set aside in the archive; pass archived: true to read it.");
 		// Set aside and gone are different answers — and `show` is the one read that reaches both piles,
 		// which is why it answers with the card and says which pile it came from.
 		const miss = await callCard({ action: "show", id: "1" });
 		expect(miss.isError).toBeFalsy();
-		expect(resultText(miss)).toContain("archived: the record is read-only");
+		expect(boardResultText(miss)).toContain("archived: the record is read-only");
 		const pile = await call({ action: "read", archived: true });
 		expect(pile.details.cards?.map((card) => card.id)).toEqual(["1"]);
-		expect(resultText(pile)).toContain(`#1 done · Finished one · ${LEAD}`);
+		expect(boardResultText(pile)).toContain(`#1 done · Finished one · ${LEAD}`);
 	});
 
 	test("names a card the sweep could not set aside, instead of dropping it from the report", async () => {
@@ -287,8 +282,10 @@ describe("archive", () => {
 		expect(result.details.archive?.failed).toEqual([
 			{ card: "2", error: "#2 kept changing while it was written; read it again." },
 		]);
-		expect(resultText(result)).toContain("1 card archived: #1");
-		expect(resultText(result)).toContain("#2 was not archived (#2 kept changing while it was written; read it again.)");
+		expect(boardResultText(result)).toContain("1 card archived: #1");
+		expect(boardResultText(result)).toContain(
+			"#2 was not archived (#2 kept changing while it was written; read it again.)",
+		);
 		// And the card is still on the board, in its lane: a refusal never half-applies.
 		expect((await call({ action: "read", lane: "done" })).details.cards?.map((card) => card.id)).toEqual(["2"]);
 	});
@@ -302,11 +299,11 @@ describe("archive", () => {
 		await seed({ runtime: board.runtime, ctx: board.ctx }, "3", "plan");
 		const result = await call({ action: "archive" });
 		expect(result.details.archive?.moved).toEqual(["1", "2"]);
-		expect(resultText(result)).toContain("2 cards archived: #1, #2");
+		expect(boardResultText(result)).toContain("2 cards archived: #1, #2");
 		expect((await call({ action: "read" })).details.cards?.map((card) => card.id)).toEqual(["3"]);
 		expect((await call({ action: "read", archived: true })).details.cards?.map((card) => card.id)).toEqual(["1", "2"]);
 		// Nothing finished left to move is an answer, not a failure.
-		expect(resultText(await call({ action: "archive" }))).toBe("No finished cards to archive.");
+		expect(boardResultText(await call({ action: "archive" }))).toBe("No finished cards to archive.");
 	});
 
 	test("refuses a card that has not finished, and one that is already aside", async () => {
@@ -318,7 +315,7 @@ describe("archive", () => {
 		expect(refused.details.error).toBe("#1 is in backlog; only a finished card can be archived.");
 		await seed(board, "1", "done");
 		await callCard({ action: "archive", id: "1" });
-		expect(resultText(await callCard({ action: "archive", id: "1" }))).toBe("#1 is already archived.");
+		expect(boardResultText(await callCard({ action: "archive", id: "1" }))).toBe("#1 is already archived.");
 	});
 
 	test("keeps the id spent, so the next card takes a new one", async () => {
@@ -348,11 +345,11 @@ describe("archive", () => {
 		await seed(board, "1", "done");
 		await callCard({ action: "archive", id: "1" });
 		const round = await call({ action: "read", round: true });
-		expect(resultText(round)).toContain("0 features");
-		expect(resultText(round)).toContain("1 card is set aside in the archive");
+		expect(boardResultText(round)).toContain("0 features");
+		expect(boardResultText(round)).toContain("1 card is set aside in the archive");
 		const one = await callCard({ action: "show", id: "1" });
 		expect(one.details.card?.id).toBe("1");
-		expect(resultText(one)).toContain("#1 done · One");
+		expect(boardResultText(one)).toContain("#1 done · One");
 		// The other direction: `show` reads the board and the archive, so an id neither holds does not
 		// exist rather than being "not in the archive".
 		expect((await callCard({ action: "show", id: "9" })).details.error).toBe("#9 does not exist.");
@@ -374,7 +371,7 @@ describe("the team", () => {
 		await call({ action: "add", title: "One" });
 		const refused = await callCard({ action: "take", id: "1" });
 		expect(refused.isError).toBe(true);
-		expect(resultText(refused)).toContain(notOnTeam({ kind: "absent" }));
+		expect(boardResultText(refused)).toContain(notOnTeam({ kind: "absent" }));
 		// The card is as it was: still in the backlog, and nobody's.
 		const listed = await callCard({ action: "show", id: "1" });
 		expect(listed.details.card?.owner).toBeUndefined();
@@ -388,7 +385,7 @@ describe("the team", () => {
 		const retried = await callCard({ action: "take", id: "1" });
 		// Still the same refusal: nothing about the first attempt landed.
 		expect(retried.isError).toBe(true);
-		expect(resultText(retried)).toContain(notOnTeam({ kind: "absent" }));
+		expect(boardResultText(retried)).toContain(notOnTeam({ kind: "absent" }));
 	});
 
 	test("a solo board claims as it always has: with no bus loaded there is no team to be on", async () => {

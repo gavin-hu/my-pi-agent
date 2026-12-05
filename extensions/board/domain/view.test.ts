@@ -8,7 +8,7 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import { boardCard as cardFixture } from "../../../test/helpers/fixtures/board.ts";
+import { boardCard as cardFixture } from "../../../test/helpers/fixtures/board-cards.ts";
 import { namedRow } from "../../../test/helpers/team-names.ts";
 import { type Card } from "../../../lib/shared/board/card.ts";
 import { buildView } from "./view.ts";

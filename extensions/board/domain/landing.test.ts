@@ -14,7 +14,7 @@ import {
 	closingCard,
 	CORE,
 	doneOf,
-	landingFor as proofOf,
+	boardLandingFor as proofOf,
 	mayOp,
 	NOW,
 	provedFor,
