@@ -339,6 +339,7 @@ export const EXTENSION_SUITES: Record<string, readonly string[]> = {
 		"view/memory-picker",
 		"view/memory-picker-trust",
 		"view/memory-picker-notices",
+		"view/tabs",
 	],
 	plan: [
 		"stray-field",
