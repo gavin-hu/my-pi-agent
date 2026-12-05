@@ -15,8 +15,24 @@
 import type { Theme } from "@earendil-works/pi-coding-agent";
 import { selectionMarker } from "./cursor.ts";
 import { BODY_INDENT, cells, clip, padTo } from "./fit.ts";
-import { GLYPHS } from "./glyphs.ts";
+import { GLYPHS, SEPARATORS } from "./glyphs.ts";
 import { paint, type TuiRole } from "./tokens.ts";
+
+/** One part of a row's trailing cell: its text, and the role that text is painted in. */
+export interface CellPart {
+	text: string;
+	role: TuiRole;
+}
+
+/**
+ * A row's trailing cell: one string painted in the cell's role, or parts that each keep
+ * their own.
+ *
+ * Parts are how one cell states two things that are judged differently — a job's exit code
+ * and the word saying nobody was told — without the second inheriting the first's ink. The
+ * row paints them, so no part carries an escape sequence in or out.
+ */
+export type Cell = string | readonly CellPart[];
 
 /** One selectable list row. */
 export interface ListRow {
@@ -41,7 +57,8 @@ export interface ListRow {
 	label: string;
 	labelRole?: TuiRole;
 	/** Meta that closes the row: right-aligned, or beside the label when `align` is `inline`. */
-	trailing?: string;
+	trailing?: Cell;
+	/** The role a whole-string `trailing` is painted in; ignored for parts, which name their own. */
 	trailingRole?: TuiRole;
 	/**
 	 * Where the trailing cell sits. `end` (the default) pushes it to the right
@@ -52,6 +69,23 @@ export interface ListRow {
 	align?: "end" | "inline";
 	/** Extra columns before the marker, for a nested row. */
 	indent?: number;
+}
+
+/**
+ * Paint a trailing cell.
+ *
+ * A whole string takes `role`; parts each take theirs and are joined with the faint
+ * punctuation role, so the dot between two verdicts is neither of them. An empty part is
+ * dropped rather than painted, and an empty cell paints nothing — a role wrapped around no
+ * text is an escape sequence a terminal would keep.
+ */
+export function paintCell(theme: Theme, cell: Cell | undefined, role: TuiRole = "meta"): string {
+	if (cell === undefined) return "";
+	if (typeof cell === "string") return cell === "" ? "" : paint(theme, role, cell);
+	return cell
+		.filter((part) => part.text !== "")
+		.map((part) => paint(theme, part.role, part.text))
+		.join(paint(theme, "faint", SEPARATORS.item));
 }
 
 /**
@@ -70,7 +104,7 @@ export function listRow(theme: Theme, width: number, row: ListRow): string {
 	const leading = row.leading ? `${row.leading} ` : "";
 	const glyph = row.glyph ? `${paint(theme, row.glyphRole ?? "info", row.glyph)} ` : "";
 	const label = paint(theme, row.labelRole ?? "label", row.label);
-	const trailing = row.trailing ? paint(theme, row.trailingRole ?? "meta", row.trailing) : "";
+	const trailing = paintCell(theme, row.trailing, row.trailingRole ?? "meta");
 	const head = `${indent}${marker}${leading}${glyph}${label}`;
 	return cells([head, trailing], width, { align: row.align === "inline" ? "pair" : "edges" });
 }
@@ -85,8 +119,8 @@ export interface StatusRow {
 	label: string;
 	/** Role for the label. Default `label`; a list accents its focused row. */
 	labelRole?: TuiRole;
-	trailing: string;
-	/** Role for the trailing meta. Default `faint`. */
+	trailing: Cell;
+	/** Role for a whole-string trailing cell. Default `faint`; parts name their own. */
 	trailingRole?: TuiRole;
 }
 

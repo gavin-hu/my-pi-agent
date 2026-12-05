@@ -26,9 +26,6 @@ export function jobTail(input: JobResultInput): TailResultInput<JobRecord> {
 		kind: "list",
 		rows: input.jobs,
 		more: input.more,
-		rowLine: (job, width, theme) => {
-			const foreign = input.sessionId !== undefined && job.sessionId !== input.sessionId;
-			return jobRow(job, theme, width, { marker: false, foreign });
-		},
+		rowLine: (job, width, theme) => jobRow(job, theme, width, { marker: false, me: input.sessionId }),
 	};
 }

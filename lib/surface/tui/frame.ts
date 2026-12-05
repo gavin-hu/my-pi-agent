@@ -19,7 +19,7 @@
 import type { Theme } from "@earendil-works/pi-coding-agent";
 import { type Component, truncateToWidth, visibleWidth, type OverlayOptions } from "@earendil-works/pi-tui";
 import { SEPARATORS } from "./glyphs.ts";
-import { BODY_INDENT, bodyIndent } from "./fit.ts";
+import { BODY_INDENT, bodyIndent, cells, clip } from "./fit.ts";
 import { plainRule, titleRule } from "./rules.ts";
 import { paint, type TuiRole } from "./tokens.ts";
 
@@ -90,6 +90,32 @@ export function screenHint(theme: Theme, width: number, hints: ScreenHint[], ind
 		kept.push(hint);
 	}
 	return truncateToWidth(`${lead}${kept.map(render).join(separator)}`, target);
+}
+
+/**
+ * A screen's summary row: its cells as one line, the last cells dropping whole when the width runs
+ * out, or nothing at all when the screen declares none.
+ *
+ * Nothing is an empty store's answer — a strip of four zeroes is a board describing a store that is
+ * not there yet — so the frame then spends no row on it. A cell that does not fit is dropped rather
+ * than clipped in half, and the loss is marked, so a narrow terminal reads as a summary that lost a
+ * fact rather than as the whole one.
+ */
+export function summaryRow(
+	theme: Theme,
+	parts: readonly string[],
+	width: number,
+	indent = BODY_INDENT,
+): string | undefined {
+	if (parts.length === 0) return undefined;
+	const target = Math.max(1, width);
+	const lead = " ".repeat(Math.max(0, Math.min(Math.floor(indent), target - 1)));
+	const separator = paint(theme, "meta", SEPARATORS.item);
+	const dropped = paint(theme, "meta", "…");
+	return clip(
+		`${lead}${cells(parts, Math.max(1, target - visibleWidth(lead)), { align: "drop", separator, overflow: dropped })}`,
+		target,
+	);
 }
 
 /**
