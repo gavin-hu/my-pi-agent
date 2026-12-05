@@ -225,12 +225,14 @@ describe("JobListComponent", () => {
 		expect(component.render(70).join("\n")).toContain("Nothing of yours has settled without being reported.");
 	});
 
-	test("an empty store draws no strip, and says how to start one", () => {
+	test("an empty store draws four zeroes and says how to start one", () => {
+		// The strip is the map of what `Tab` reaches, so it is drawn on a fresh store too: hiding it
+		// advertised a key that still worked, and left the rule naming a lane nobody could see.
 		const { component } = makeComponent([], {}, 24);
 		const text = component.render(70).join("\n");
 		expect(text).toContain("No background jobs.");
-		expect(text).not.toContain("Needs you");
-		expect(text).not.toContain("0 jobs");
+		expect(text).toContain("Jobs · Needs you");
+		expect(text).toContain("Needs you 0 · Running 0 · Settled 0 · Others 0");
 	});
 
 	test("the one verb's hint survives a narrow row where the Enter hint would not", () => {

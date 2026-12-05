@@ -7,9 +7,8 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import { makeRecordingTheme, paintedRoles } from "../../../test/helpers/fakes.ts";
 import { jobRecord } from "../../../test/helpers/fixtures/job.ts";
-import { firstLane, JOB_LANES, laneEmpty, laneLabel, jobLane, laneRows, nextLane, tabCells } from "./lanes.ts";
+import { firstLane, JOB_LANES, laneEmpty, laneLabel, jobLane, laneRows, nextLane, tabPlaces } from "./lanes.ts";
 
 describe("the board's lanes", () => {
 	test("every record lands in exactly one lane, and the counts sum to the store", () => {
@@ -46,15 +45,18 @@ describe("the board's lanes", () => {
 		expect(nextLane("needs", -1)).toBe("others");
 	});
 
-	test("the strip counts every lane, and warns only for the lane whose rows can be lost", () => {
-		const theme = makeRecordingTheme();
+	test("the strip gives one place per lane, at every count including zero", () => {
+		// A lane is a place whether or not it holds a row: the strip is the map of what `Tab` reaches,
+		// and a store with nothing in it has the same four lanes as a full one.
 		const jobs = [jobRecord({ sessionId: "me", status: "failed", seen: false }), jobRecord({ id: "j2" })];
-		expect(tabCells(theme, jobs, "needs", "me")).toHaveLength(JOB_LANES.length);
-		expect(paintedRoles(theme, "Needs you")).toEqual(["accent"]);
-		// `Needs you` holds one and warns; `Others` holds one and stays quiet, because a peer's job is
-		// not this reader's problem to fix.
-		expect(paintedRoles(theme, "1")).toEqual(["warning", "dim"]);
-		expect(paintedRoles(theme, "Running")).toEqual(["dim"]);
+		expect(tabPlaces(jobs, "me")).toEqual([
+			{ key: "needs", label: "Needs you", count: 1 },
+			{ key: "running", label: "Running", count: 0 },
+			{ key: "settled", label: "Settled", count: 0 },
+			{ key: "others", label: "Others", count: 1 },
+		]);
+		// An empty store is four zeroes, not four missing cells.
+		expect(tabPlaces([], "me").map((place) => place.count)).toEqual([0, 0, 0, 0]);
 	});
 
 	test("a lane names itself, and says what an empty one means", () => {
