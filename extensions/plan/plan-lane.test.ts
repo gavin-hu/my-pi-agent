@@ -1,0 +1,180 @@
+/**
+ * The states a plan file's record puts it in, and the strip the screen draws them with.
+ *
+ * `stateOf` is the one reader's answer, so the cases worth keeping are the four states, the
+ * migration that gets an older file into one, and the precedence a close takes over the approval
+ * that opened its run. The strip's half is measured rather than described: a count has to survive
+ * the widths a person actually uses, and the kit drops whole cells when it cannot fit them.
+ */
+
+import { describe, expect, test } from "bun:test";
+import { visibleWidth } from "@earendil-works/pi-tui";
+import { LEDGER_MARKER, LEDGER_SCHEMA, type PlanLedger, type PlanState, renderLedger } from "./ledger.ts";
+import { stateOf } from "./plan-file.ts";
+import { cells } from "../../lib/surface/tui/fit.ts";
+import { firstLane, LANES, laneEmpty, laneLabel, laneRows, nextLane, tabCells } from "./plan-index.ts";
+import type { PlanSummary } from "./plans.ts";
+import { makeRecordingTheme } from "../../test/helpers/fakes.ts";
+
+const BODY = "# Add rate limiting\n\n## Outcome\nThe API answers 429.\n";
+
+const LEDGER: PlanLedger = {
+	schema: LEDGER_SCHEMA,
+	revision: 1,
+	sections: { "0\u0000Outcome": "3f9a1c2" },
+	deviations: [],
+};
+
+/** A plan file of this build's shape, with `over` replacing the record's own fields. */
+function file(over: Partial<PlanLedger> = {}): string {
+	return `${BODY}\n${renderLedger({ ...LEDGER, ...over })}`;
+}
+
+const APPROVAL = { at: "2026-12-05T11:14:00.000Z", by: "gavin", sections: { "0\u0000Outcome": "3f9a1c2" } };
+const CLOSED = { at: "2026-12-05T12:00:00.000Z", unproven: [2] };
+
+/** A schema-1 file: the promise block a previous build wrote, migrated on read. */
+const SCHEMA_ONE = [
+	"---",
+	"plan: 1",
+	'outcome: "The API answers 429."',
+	"checks:",
+	'  - claim: "the eleventh request is refused"',
+	"not_doing:",
+	'  - "not renaming a header"',
+	"revision: 1",
+	"deviations:",
+	"  []",
+	"comments:",
+	"  []",
+	"---",
+	"",
+	"## Steps",
+	"- [ ] Bound the store",
+].join("\n");
+
+describe("the state a plan file is in", () => {
+	test("a record nobody signed is unsigned", () => {
+		expect(stateOf(file())).toEqual({ state: "unsigned" });
+	});
+
+	test("a record with an approval is approved", () => {
+		expect(stateOf(file({ approved: APPROVAL }))).toEqual({ state: "approved" });
+	});
+
+	test("a close outranks the approval that opened its run", () => {
+		expect(stateOf(file({ approved: APPROVAL, closed: CLOSED }))).toEqual({ state: "closed" });
+	});
+
+	test("a schema-1 file is migrated on read, so its lane comes from the same record", () => {
+		expect(stateOf(SCHEMA_ONE)).toEqual({ state: "unsigned" });
+	});
+
+	test("a file that is neither shape is unrecorded, with the line to fix", () => {
+		const read = stateOf("# A plan\n\nNo record.");
+		expect(read.state).toBe("unrecorded");
+		expect(read.record?.line).toBe(1);
+		expect(read.record?.message).toContain("neither");
+	});
+
+	test("a record this build cannot read is unrecorded, with its own refusal", () => {
+		// Hand-written rather than rendered: the writer only ever writes the schema it reads.
+		const broken = `${BODY}\n${LEDGER_MARKER}\n<!--\n{ "schema": 9, "revision": 1, "sections": {}, "deviations": [] }\n-->\n`;
+		const read = stateOf(broken);
+		expect(read.state).toBe("unrecorded");
+		expect(read.record?.message).toContain("schema");
+	});
+});
+
+describe("the board the lanes make", () => {
+	const NOW = 1_796_000_000_000;
+	const DAY = 86_400_000;
+
+	/** One plan summary in `state`, `days` before NOW. */
+	function summary(state: PlanState, name: string, days = 1): PlanSummary {
+		return {
+			path: `/plans/2026-10-01-0900-${name}.md`,
+			relativePath: `~/.pi/agent/plans/key/2026-10-01-0900-${name}.md`,
+			title: name,
+			modified: NOW - days * DAY,
+			bytes: 512,
+			steps: { done: 0, total: 1 },
+			state,
+		};
+	}
+
+	/** A store of the four lanes, in the walk's order: newest first, across the lanes. */
+	function store(): PlanSummary[] {
+		return [
+			summary("unsigned", "rate-limiting", 1),
+			summary("approved", "wave-three", 2),
+			summary("unsigned", "cache-busting", 3),
+			summary("approved", "semver-bump", 4),
+		];
+	}
+
+	test("a lane lists its own plans and keeps the walk's order", () => {
+		const rows = laneRows(store(), "unsigned");
+		expect(rows.map((row) => row.title)).toEqual(["rate-limiting", "cache-busting"]);
+		expect(laneRows(store(), "closed")).toEqual([]);
+	});
+
+	test("the board opens on the first lane with a row, and on `unsigned` when it holds none", () => {
+		expect(firstLane(store())).toBe("unsigned");
+		expect(firstLane([summary("approved", "wave-three")])).toBe("approved");
+		expect(firstLane([])).toBe("unsigned");
+		expect(firstLane([summary("unrecorded", "hand-written")])).toBe("unrecorded");
+	});
+
+	test("the ring wraps both ways and stays inside the four lanes", () => {
+		expect(nextLane("unsigned", -1)).toBe("unrecorded");
+		expect(nextLane("unrecorded", 1)).toBe("unsigned");
+		expect(nextLane("approved", 2)).toBe("unrecorded");
+		expect(nextLane("closed", 0)).toBe("closed");
+	});
+
+	test("every lane names itself and says what its emptiness means, once", () => {
+		expect(LANES.map(laneLabel)).toEqual(["Unsigned", "Approved", "Closed", "Unrecorded"]);
+		const lines = LANES.map(laneEmpty);
+		expect(lines.every((line) => line.length > 0)).toBe(true);
+		expect(new Set(lines).size).toBe(LANES.length);
+	});
+
+	test("the strip answers every lane's count at 100, 80 and 60 columns", () => {
+		const theme = makeRecordingTheme();
+		// The two count sets a person meets: this repository's store, and the machine's.
+		const stores: [number, number, number, number][] = [
+			[6, 105, 0, 0],
+			[84, 106, 79, 473],
+		];
+		for (const counts of stores) {
+			const rows = LANES.flatMap((state, index) =>
+				Array.from({ length: counts[index] ?? 0 }, (_, at) => summary(state, `${state}-${at}`)),
+			);
+			for (const width of [100, 80, 60]) {
+				const line = strip(theme, rows, width);
+				for (const [index, state] of LANES.entries()) {
+					expect(line, `${width} columns`).toContain(`${laneLabel(state)} ${counts[index]}`);
+				}
+				expect(visibleWidth(line)).toBeLessThanOrEqual(width);
+			}
+		}
+	});
+
+	test("at 40 columns it drops whole tabs rather than half a name, and marks the loss", () => {
+		const theme = makeRecordingTheme();
+		const rows = LANES.flatMap((state) => Array.from({ length: 84 }, (_, at) => summary(state, `${state}-${at}`)));
+		const line = strip(theme, rows, 40);
+		expect(line).toContain("Unsigned 84");
+		expect(line).toContain("…");
+		expect(visibleWidth(line)).toBeLessThanOrEqual(40);
+		// A dropped tab is absent, never clipped: every name on the line is a whole one.
+		expect(line).not.toContain("Unreco");
+	});
+});
+
+/** The summary row as the screen builds it: the strip, then the store's size, fitted by the kit. */
+function strip(theme: ReturnType<typeof makeRecordingTheme>, rows: readonly PlanSummary[], width: number): string {
+	const parts = [...tabCells(theme, rows, "unsigned"), "412 kB"];
+	return `  ${cells(parts, Math.max(1, width - 2), { align: "drop", separator: " · ", overflow: "…" })}`;
+}
