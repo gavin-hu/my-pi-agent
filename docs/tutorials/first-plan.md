@@ -66,10 +66,10 @@ the quoted text, so another reader sees the note without it. The `+` is
 announced by its block — *Comment on “Approach”* — and it is drawn only while the
 review can still take a comment — a settled review has none.
 
-<img src="../../assets/screens/plan-review.png" alt="The review page in a browser: a plan title bar with the live chip, the shortcut key and the theme toggle; the page's own actions — Approve and run, Save feedback, Share, Back to Pi — in a second header row under it; a rail holding the plan's step progress as eight pips beside its count and the comment total, the Show in the plan caption over the All, Changed and Comments switch, the note under the switch saying there is no earlier review of this plan to compare against, the finish sentence, a seam, the sections list and the shortcut hints; the plan body with two comment threads in their margins, each with Resolve, Edit and Delete; and the plan's checklist drawn as ticked boxes" width="1280" height="2124">
+<img src="../../assets/screens/plan-review.png" alt="The review page in a browser, showing a plan from this repository's own store: a plan title bar with the live chip, the shortcut key and the theme toggle; the page's own actions — Approve and run, Save feedback, Share, Back to Pi — in a second header row under it; a rail holding the plan's step progress as pips beside its count, the comment total at zero, the Show in the plan caption over the All, Changed and Comments switch, the note under the switch saying there is no earlier review of this plan to compare against, the finish sentence, a seam, the sections list naming the plan's own headings, and the shortcut hints; and the plan body — Outcome, Context, Not doing, Changes with its three surfaces, Risks, Verification, Approach and File changes" width="1280" height="3379">
 
-*The review page: the plan's sections in the rail, the comments in the margin,
-and the approval at the top.*
+*The review page: a plan from this repository's own store — its sections in the rail,
+the body with its surfaces, and the approval at the top.*
 
 A comment being written or edited is this tab's draft: a reload keeps it, and so
 does a repaint the page makes on its own. While it is open, Resolve, Edit, Delete
