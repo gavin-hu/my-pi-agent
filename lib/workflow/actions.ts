@@ -179,16 +179,14 @@ export const CARD_VERBS: Verbs<CardAction> = {
 		edit: "fixes what the card says",
 		take: "pulls it into `plan`, if the lane has room",
 		release: "gives it back to `backlog`, leaving the holder's claims",
-		advance:
-			"moves it to the lane its facts open — `execute`, then `done` — and names the one missing fact",
+		advance: "moves it to the lane its facts open — `execute`, then `done` — and names the one missing fact",
 		park: "sets it aside, out of the lane and the pool count",
 		resume: "answers the park a card waits on: `why` the ruling, and the lane its facts derive",
 		note: "appends to its history",
 		contract: "records the plan file and the card's four promises, and drops any approval",
 		present: "asks for the signature its lane owes — the contract in `plan`, the run past `execute`; `sign` answers it",
 		sign: "writes the signature its gate owes, as the hand the pen allows — `override` waives the check on a `lead` board",
-		resign:
-			"drops the spot-check a moved trunk outgrew, keeping contract and approval",
+		resign: "drops the spot-check a moved trunk outgrew, keeping contract and approval",
 		hand: "offers it to a peer, who claims it — `to` names one, or `*` for every live session; the card stays nobody's",
 		archive: "sets one finished card aside",
 		drop: "deletes a `backlog` or a `done` card, or one you hold",
