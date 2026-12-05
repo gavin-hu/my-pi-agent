@@ -643,6 +643,7 @@ export const LIB_SUITES: readonly string[] = [
 	"surface/tui/fit",
 	"surface/tui/frame",
 	"surface/tui/strip",
+	"surface/tui/field",
 	"surface/tui/design-page",
 	"surface/tui/glyphs",
 	"surface/tui/identity-lines",

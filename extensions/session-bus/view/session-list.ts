@@ -17,14 +17,12 @@
  */
 
 import type { Theme } from "@earendil-works/pi-coding-agent";
-import { Key, matchesKey } from "@earendil-works/pi-tui";
 import { messageOf } from "../../../lib/kernel/core/errors.ts";
 import { sanitizeLine } from "../../../lib/kernel/core/text.ts";
 import { ageText, messageMeta, messagePaths } from "../format.ts";
 import { type ScreenHint, type ViewportRowsSource } from "../../../lib/surface/tui/frame.ts";
 import { placeLabel, stepPlace, TAB_HINT, type TabPlace } from "../../../lib/surface/tui/strip.ts";
 import { type DetailContents, DockListScreen } from "../../../lib/surface/tui/dock-screen.ts";
-import { isShiftTab } from "../../../lib/surface/tui/cursor.ts";
 import { GLYPHS, SEPARATORS } from "../../../lib/surface/tui/glyphs.ts";
 import { paint } from "../../../lib/surface/tui/tokens.ts";
 import { BODY_INDENT, padTo } from "../../../lib/surface/tui/fit.ts";
@@ -311,7 +309,6 @@ export class SessionListComponent extends DockListScreen<BoardRow> {
 	}
 
 	protected handleVerb(key: string, focused: BoardRow | undefined): void {
-		if (this.switchScope(key)) return;
 		if (key === "w") {
 			this.toggleWatch();
 			return;
@@ -321,18 +318,14 @@ export class SessionListComponent extends DockListScreen<BoardRow> {
 
 	/** `Tab` works in the pane too: the scope it lands on holds no such row, so the base closes the pane. */
 	protected handleDetailVerb(key: string, row: BoardRow): boolean {
-		if (this.switchScope(key)) return true;
 		return this.pressVerb(BOARD_VERBS, key, row, this.verbContext());
 	}
 
 	/**
-	 * Move to the next or previous scope, keeping each one's row: the cursor is one id, so the scope
-	 * being left files its own before the new one restores its own. A remembered row that has since
-	 * left the board is clamped by the base on the next frame.
+	 * Ring the scopes, from the list or from an open pane: the base files the row being left, restores
+	 * the one this scope was left on, and clamps a remembered row that has since gone.
 	 */
-	private switchScope(key: string): boolean {
-		const delta = matchesKey(key, Key.tab) ? 1 : isShiftTab(key) ? -1 : 0;
-		if (delta === 0) return false;
+	protected onTab(delta: number): boolean {
 		this.filePlace();
 		this.activeScope = stepPlace(BOARD_PLACES, this.activeScope, delta);
 		this.restorePlace();
