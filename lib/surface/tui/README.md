@@ -99,9 +99,16 @@ A pane is a log by default: it opens at the tail and its subtitle says
 - `DetailContents.tail: false` — a prose or list pane opens at the top and never
   claims to follow anything. Leave it out for a log.
 
-A screen whose list is one of several scopes overrides `headerLabel()` (the
-header rule's name) and `emptyLabel()` (the empty-list line), so `Tab` can change
-what is listed without a second renderer; both default to the screen's options.
+A screen whose list is one of several **places** — scopes, lanes, states — overrides
+`headerLabel()` (the rule's name), `summaryCells()` (the strip) and `emptyLabel()` (the
+empty-list line), so `Tab` can change what is listed without a second renderer; both
+labels default to the screen's options, and `attention()` puts a judgement about the whole
+store on the rule rather than in a cell. The strip itself is `tabCells` / `tabRow`, the
+ring is `nextTab`, and the word the hint row prints is `TAB_HINT` — so `/sessions`,
+`/jobs`, `/plans`, `/memory` and `/bytefly` draw one row from one author. It is the design
+system's
+[rule](https://github.com/gavin-hu/my-pi-agent/blob/main/docs/design-system.md#a-tab-strip-is-the-summary-row):
+a place per cell, one ink per cell, and every fact on the rule.
 
 A table of verbs — what a key offers on a row, what it asks first, and what it
 answers — is [`verbs.ts`](./verbs.ts)'s, generic over the row and the context, so two

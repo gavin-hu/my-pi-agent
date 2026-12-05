@@ -21,7 +21,7 @@ import { Key, matchesKey } from "@earendil-works/pi-tui";
 import { messageOf } from "../../../lib/kernel/core/errors.ts";
 import { sanitizeLine } from "../../../lib/kernel/core/text.ts";
 import { ageText, messageMeta, messagePaths } from "../format.ts";
-import type { ScreenHint, ViewportRowsSource } from "../../../lib/surface/tui/frame.ts";
+import { tabCells, type ScreenHint, type ViewportRowsSource } from "../../../lib/surface/tui/frame.ts";
 import { type DetailContents, DockListScreen } from "../../../lib/surface/tui/dock-screen.ts";
 import { isShiftTab } from "../../../lib/surface/tui/cursor.ts";
 import { GLYPHS, SEPARATORS } from "../../../lib/surface/tui/glyphs.ts";
@@ -39,7 +39,16 @@ import {
 } from "../rows.ts";
 import type { BoardSnapshot, BusMessage, DiscardResult } from "../types.ts";
 import { verbHints } from "../../../lib/surface/tui/verbs.ts";
-import { type BoardScope, firstScope, nextScope, scopeEmpty, scopeLabel, scopeRows, tabCells } from "./tabs.ts";
+import {
+	attentionSegments,
+	type BoardScope,
+	firstScope,
+	nextScope,
+	scopeEmpty,
+	scopeLabel,
+	scopeRows,
+	tabPlaces,
+} from "./tabs.ts";
 import { answerRow, BOARD_VERBS, type BoardRow, type VerbContext } from "./verbs.ts";
 
 /** The screen's name; the title rule adds the scope on screen to it, so the accent is not the only mark. */
@@ -162,6 +171,11 @@ export class SessionListComponent extends DockListScreen<BoardRow> {
 		return `${FRAME_TITLE}${SEPARATORS.item}${scopeLabel(this.activeScope)}`;
 	}
 
+	/** What the bus owes a reader, beside the scope it names: a degraded bus, or a watch nobody can say. */
+	protected attention(): ScreenHint[] {
+		return attentionSegments(this.board);
+	}
+
 	/** `Enter` on an ask answers it; on every other row the table declines and the base opens the pane. */
 	protected onEnter(row: BoardRow): boolean {
 		return this.pressVerb(BOARD_VERBS, "Enter", row, this.verbContext());
@@ -214,7 +228,7 @@ export class SessionListComponent extends DockListScreen<BoardRow> {
 	}
 
 	protected summaryCells(): string[] {
-		return tabCells(this.theme, this.board, this.activeScope);
+		return tabCells(this.theme, tabPlaces(this.board), this.activeScope);
 	}
 
 	protected listHints(rows: readonly BoardRow[], focused?: BoardRow): ScreenHint[] {

@@ -55,6 +55,39 @@ The keys are shared: `Esc` closes, `j`/`k` and the arrows scroll, `g`/`G` and
 `Home`/`End` jump. Every mouse interaction has a key path, and the hint row names the
 rest.
 
+## A tab strip is the summary row
+
+A screen with several **places** — scopes, lanes, states — draws one strip and nothing
+else: the summary row the frame already spends, so a place costs no row of its own. What a
+strip is *not* is a place to put facts, and the four rules that keep it honest are the ones
+every tabbed board has broken at least once.
+
+- **A place, not a verdict.** A cell is the place's name and its count, and the count is
+  what that place lists — never what a filter left, so a place a reader is not on still
+  answers. A count that needs acting on is a judgement, and a judgement goes on the title
+  rule's right-hand run instead (`not on the bus`, `project untrusted`, a store's
+  footprint), where it is measured as one run and leaves whole. Inside a cell it would
+  read as a second, quieter selection — and because the fit drops whole cells from the
+  tail, it would be the first thing a narrow terminal lost.
+- **One ink per cell.** The live place wears `accent` on its *name and its count*; every
+  other place wears `faint` on both. A tab whose name is one role and whose count is
+  another reads as two things, and a `warn` count inside a place that is not live reads as
+  a tab nobody can select.
+- **The rule above it names the place.** Colour is never the only mark: the title rule
+  reads `Sessions · Mail`, `Plans · Unsigned`, `Bytefly · Skills`, so a cell the fit
+  dropped still leaves the reader knowing where they are, and `Tab` still reaches it.
+- **An empty store still draws.** A fixed list of places is the map of what `Tab` reaches,
+  and a fresh store has the same places as a full one: four zeroes are a fact, and a
+  missing strip advertises a key that still works. What answers with nothing is a summary a
+  screen *derives* from its rows — a count of records that do not exist yet is not a fact
+  worth a row, and an empty cell list is how a screen says so.
+
+The row itself belongs to the kit: `·` between cells and `…` for the loss, both painted
+`meta`, the indent from the frame, whole cells dropped rather than clipped in half. `Tab`
+and `Shift+Tab` ring the places, and the hint row says `Tab section` — one key, one word,
+on every screen. A wizard is the exception that proves the rule: its strip must not drop a
+question, so it wraps with `flowCells` and is not a place strip.
+
 ## Color is a role
 
 A surface names a role and the theme supplies the color, so switching `bytefly-dark`

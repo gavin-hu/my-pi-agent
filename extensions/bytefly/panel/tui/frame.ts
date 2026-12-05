@@ -1,8 +1,7 @@
 /**
- * The chrome around the panel's body: the header rule that names the place with the
- * screen's attention beside it, a group heading, the hint row that a transient notice
- * replaces, and the frame all three places share. The places' own words and the strip
- * that switches them are `../tabs.ts`.
+ * The chrome around the panel's body: a group heading, the hint row that a transient notice
+ * replaces, and the frame all three places share. The places' own words and the strip that
+ * switches them are `../tabs.ts`, and the rule above both is the kit's `headerLine`.
  *
  * Every place draws its body through {@link panelFrame}, so the three cannot drift on
  * spacing, roles, width arithmetic, or height: the body is padded to one target measured
@@ -11,16 +10,13 @@
  */
 
 import type { Theme } from "@earendil-works/pi-coding-agent";
-import { visibleWidth } from "@earendil-works/pi-tui";
 import { sanitizeLine } from "../../../../lib/kernel/core/text.ts";
 import { frameCost, placeSections, type ViewportRowsSource, viewportRows } from "../../../../lib/surface/tui/frame.ts";
 import { formatRange, type ListCursor } from "../../../../lib/surface/tui/cursor.ts";
 import { BODY_INDENT, clip } from "../../../../lib/surface/tui/fit.ts";
 import { SEPARATORS } from "../../../../lib/surface/tui/glyphs.ts";
 import { emptyState, type EmptyState } from "../../../../lib/surface/tui/rows.ts";
-import { titleRule } from "../../../../lib/surface/tui/rules.ts";
 import { paint } from "../../../../lib/surface/tui/tokens.ts";
-import type { SummarySegment } from "../format.ts";
 import { selectableRange, groupAt, type PanelEntry } from "./entries.ts";
 import { FOOTER_ROWS } from "../../footer/render/lines.ts";
 
@@ -45,20 +41,6 @@ const INDENT = " ".repeat(BODY_INDENT);
 export function panelRows(rows: number | undefined, below = FOOTER_ROWS): number | undefined {
 	if (rows === undefined || !Number.isFinite(rows)) return undefined;
 	return Math.max(1, rows - Math.max(0, Math.floor(below)));
-}
-
-/**
- * The header rule: the screen's name first, the attention it found at the right
- * edge. The right side is dropped whole on a narrow terminal rather than clipped
- * into half a word; the tabs below carry the same facts.
- */
-export function headerLine(theme: Theme, width: number, title: string, right: readonly SummarySegment[]): string {
-	const w = Math.max(1, width);
-	const separator = paint(theme, "faint", SEPARATORS.item);
-	const text = right.map((segment) => paint(theme, segment.color, segment.text)).join(separator);
-	const rightWidth = visibleWidth(text);
-	if (text === "" || rightWidth + title.length + 4 > w) return titleRule(theme, w, title);
-	return `${titleRule(theme, w - rightWidth - 1, title)} ${text}`;
 }
 
 /** One group heading: its label, and how many rows sit under it. */
