@@ -46,7 +46,12 @@ export type { ClaimConflict, DeliveryFailure };
  * depends on what a single page happened to cover.
  */
 export interface InboxPeek {
-	/** Up to one page of messages the caller has not seen, oldest first. */
+	/**
+	 * Up to one page of messages the caller has not seen, oldest first inside the page.
+	 *
+	 * Which page — the newest of the inbox, the one after an id, or the one before it — is
+	 * {@link InboxPeek.direction}'s and {@link InboxPeek.cursor}'s to say.
+	 */
 	mail: BusMessage[];
 	/**
 	 * Every id whose file is still in the inbox, whether or not this read returned it.
@@ -67,8 +72,9 @@ export interface InboxPeek {
 	 */
 	unreadable: string[];
 	/**
-	 * Mail a later call can still show: the files after the last message this page returned, less the ids
-	 * the caller already has and the names this page could not read.
+	 * Mail a later call can still show, on the side the page walked: the files *after* the last message
+	 * this page returned for a newer page, and the files *before* the first one for an older page — less
+	 * the ids the caller already has and the names this page could not read.
 	 *
 	 * Counted from the walk that built the page rather than from `unread.size` minus what it
 	 * returned, because a page is bounded by two things: a burst of long bodies stops the text
@@ -77,33 +83,41 @@ export interface InboxPeek {
 	 * knowable by opening it.
 	 */
 	remaining: number;
+	/** Which way the page walked, so the tail offers the cursor that continues it. */
+	direction: Direction;
 	/**
 	 * Where the walk actually started.
 	 *
 	 * A word rather than a throw because a cursor the inbox cannot use is a stale position, not a
 	 * failure: the caller named an id the mail moved out from under — a person's `x`, the TTL, or an
 	 * id that names a copy in another session's inbox — and the page it gets is the one behind its
-	 * own. `after` is the cursor it named, `resume` the row its own last page printed, and `front`
-	 * the head of the inbox, which is also the answer when neither resolves.
+	 * own. `after` and `before` are the fields the caller named, `resume` the position its own last
+	 * page printed, and `newest` the tail of the inbox, which is also the answer when neither
+	 * resolves and the page a bare read asks for.
 	 */
 	cursor: CursorSource;
 }
 
-/** Which cursor a page started from: what the caller named, its own position, or the front. */
-export type CursorSource = "after" | "resume" | "front";
+/** Which way a page walks: newer than its cursor, or older than it. */
+export type Direction = "newer" | "older";
+
+/** Which cursor a page started from: the field the caller named, its own position, or the newest page. */
+export type CursorSource = "after" | "before" | "resume" | "newest";
 
 /**
- * What one page is asked for: its size, the ids the caller already has, and the two cursors to try.
+ * What one page is asked for: its size, the ids the caller already has, and the cursors to try.
  *
- * `after` is the id the last page ended on and `resumeFrom` the row this session's own last page
- * printed; the order is the store's because a caller that names a cursor it cannot resolve has
- * already told it what it meant.
+ * No cursor at all is the newest page — the tail of the inbox — because that is the page a session
+ * that fell behind is asking for. `cursor` is the one the caller named: `after` walks newer from an
+ * id, `before` walks older. `resume` is this session's own last position, tried when the named
+ * cursor names nothing here, and it carries its field too, so a session that was walking back goes
+ * on walking back.
  */
 export interface PeekOptions {
 	limit: number;
 	known?: ReadonlySet<string>;
-	after?: string;
-	resumeFrom?: string;
+	cursor?: { field: "after" | "before"; id: string };
+	resume?: { field: "after" | "before"; id: string };
 }
 
 /**
@@ -218,9 +232,11 @@ export interface SessionDetails {
 	/** Files this build cannot read, named in the text and left on disk. */
 	unreadable?: string[];
 	/**
-	 * With read: the id the page ended on, when the inbox holds more past it — the cursor a second
-	 * read takes as `after`, so the caller never parses the tail.
+	 * With read: the id a newer page continues from, when the inbox holds more past it — the cursor a
+	 * second read takes as `after`, so the caller never parses the tail.
 	 */
 	after?: string;
+	/** With read: the id an older page continues from, when the page walked back into history. */
+	before?: string;
 	error?: string;
 }

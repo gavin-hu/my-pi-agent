@@ -9,6 +9,7 @@
  */
 
 import { homedir } from "node:os";
+import { isAbsolute, posix, relative, win32 } from "node:path";
 
 /**
  * A call through a module namespace, the shape the host's transpiler writes: `(0, _mod.member)`.
@@ -397,6 +398,29 @@ export function shortenPath(path: string, home: string = homedir()): string {
  * above never runs where `homedir` is not defined.
  */
 export const SHORTEN_PATH_JS = pageSource(shortenPath);
+
+/**
+ * How a path is drawn on a call line: the short spelling a reader can hold, never a different path.
+ *
+ * A call line renders the argument the model wrote, so every row pays the checkout's whole prefix and
+ * buys nothing — the reader is already in that repository. Three spellings, in the order that makes one
+ * shortest: under `root` (the session's effective cwd, so a worktree row names the worktree's own file)
+ * relative; under `home` `~`-shortened, which is {@link shortenPath}'s rule and `file-read`'s before this
+ * became one body; anything else as given, because a path outside both has no shorter true spelling and
+ * a `../..` chain would read worse than the path itself.
+ *
+ * Nothing resolves: the caller's cwd is already the session's effective one, and a display rule that
+ * asked the filesystem would answer differently from the tool that ran with it.
+ */
+export function displayPath(path: string, root: string, home?: string): string {
+	if (path === "" || !isAbsolute(path)) return path;
+	if (root !== "") {
+		const rel = relative(root, path);
+		if (rel === "") return ".";
+		if (!rel.startsWith("..") && !isAbsolute(rel)) return rel.split(win32.sep).join(posix.sep);
+	}
+	return shortenPath(path, home);
+}
 
 /** A compact byte size for a listing or a report: `68 B`, `12.4 kB`, `1.5 MB`. */
 export function formatSize(bytes: number): string {

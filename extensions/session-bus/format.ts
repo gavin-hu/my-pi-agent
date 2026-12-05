@@ -15,7 +15,8 @@ import { MAX_MESSAGE_TEXT, unreadableText } from "../../lib/shared/session/mail.
 import { type PeerMark, peerMark, type RosterState } from "../../lib/shared/session/roster.ts";
 import { SEPARATORS } from "../../lib/surface/tui/glyphs.ts";
 import { shortId } from "./protocol.ts";
-import type { BusMessage, ClaimRecord, CursorSource, SessionStatus, UnaccountedPage } from "./types.ts";
+import type { ReadCursor } from "./protocol.ts";
+import type { BusMessage, ClaimRecord, CursorSource, Direction, SessionStatus, UnaccountedPage } from "./types.ts";
 
 /** The separator as a glyph, for the scan that neutralizes it inside a value. */
 const SEPARATOR_GLYPH = SEPARATORS.item.trim();
@@ -213,12 +214,13 @@ export interface ReadPage {
 	text: string;
 	shown: number;
 	/**
-	 * The id the tail named as the cursor for the next page, when it named one.
+	 * The cursor the tail named for the next page, when it named one.
 	 *
-	 * The last row the page *printed*, which is the page's own last id unless the byte budget cut a
-	 * row: a cursor naming a message nobody saw would skip it on the way to the one behind.
+	 * The field is the direction the page walked, and the id is the last row the page *printed* — the
+	 * page's own last id unless the byte budget cut a row: a cursor naming a message nobody saw would
+	 * skip it on the way to the one behind.
 	 */
-	after?: string;
+	cursor?: ReadCursor;
 }
 
 /** One message as a numbered line, its body whole and its paths on a second line. */
@@ -239,14 +241,16 @@ function inboxLine(message: BusMessage, index: number): string {
  */
 export { unreadableText };
 
+/** The word a page that walked back prints when there is nothing older to show. */
+export const NOTHING_OLDER = "Nothing older in the inbox.";
+
 /**
- * One inbox read, oldest first and bounded.
+ * One inbox read, printed from its cursor outward and bounded.
  *
- * Every body is rendered whole. A read displays and then consumes exactly what it showed,
- * so a clipped body would delete the rest of a message the model never read; the ceiling
- * therefore bounds how many whole messages one read takes, not how much of one it prints.
- * The first message is rendered whatever its size: a cap that showed nothing would leave a
- * caller holding unread mail it can neither see nor name.
+ * Every body is rendered whole. A read displays and then tells, so a clipped body would hide the
+ * rest of a message the model never read; the ceiling therefore bounds how many whole messages one
+ * read takes, not how much of one it prints. The first message is rendered whatever its size: a cap
+ * that showed nothing would leave a caller holding unread mail it can neither see nor name.
  *
  * `shown` is what the caller may consume, and every message it counts reached the text in
  * full. The messages past that point are named rather than rendered, so the tail is true
@@ -258,9 +262,9 @@ export { unreadableText };
  * window it happened to read, so a burst past the peek's own cap is named whole.
  *
  * `next` says the caller can page, and what the page's last message is: the tail then names the
- * last row it printed as the `after` that continues it, so the advice is a call that works. A
- * caller with no cursor to offer — the notice's preview — passes none and keeps the plain
- * sentence, which is what it has done since a read could only start at the front.
+ * last row it printed as the cursor that continues it, in the field `direction` names — `after`
+ * for a page that walked newer, `before` for one that walked back. A caller with no cursor to
+ * offer — the notice's preview — passes none and keeps the plain sentence.
  *
  * `note` is a line the caller owes above the rows — why the page starts where it does, when the
  * cursor it was given was not one it could use — and it is charged to the same budget the rows are:
@@ -272,15 +276,14 @@ export function formatInbox(
 	unreadable: readonly string[] = [],
 	next?: string,
 	note?: string,
+	direction: Direction = "newer",
 ): ReadPage {
 	const refused = unreadableText(unreadable);
 	if (messages.length === 0) {
-		// The note still prints: an empty inbox is exactly when a caller needs to hear that its cursor
-		// named nothing, and the empty line alone would read as "there was never anything there".
-		return {
-			text: [refused === "" ? "Inbox empty." : refused, ...(note === undefined ? [] : [note])].join("\n"),
-			shown: 0,
-		};
+		// The note still prints: an empty page is exactly when a caller needs to hear that its cursor
+		// named nothing, and a single word alone would read as "there was never anything there".
+		const empty = refused === "" ? (direction === "older" ? NOTHING_OLDER : "Inbox empty.") : refused;
+		return { text: [empty, ...(note === undefined ? [] : [note])].join("\n"), shown: 0 };
 	}
 	const lines: string[] = note === undefined ? [] : [note];
 	let used = note === undefined ? 0 : note.length + 1;
@@ -295,18 +298,21 @@ export function formatInbox(
 	// The unreadable files are not waiting to be read, so they are not part of what a second
 	// `read` would return: counting them here is how a tail promises mail nobody can have.
 	const more = Math.max(0, messages.length - shown + waiting - unreadable.length);
+	const way = direction === "newer" ? "more" : "older";
+	// The field follows the direction, because a cursor continues the page the way it walked.
+	const field = direction === "newer" ? "after" : "before";
 	// The caller offers the page's last id; a row the byte budget cut is not the way on, because a
 	// cursor past a message nobody saw skips it. So the tail names the last row it printed.
-	const cursor = next === undefined ? undefined : (messages[shown - 1]?.id ?? next);
+	const id = next === undefined ? undefined : (messages[shown - 1]?.id ?? next);
 	if (more > 0) {
 		lines.push(
-			cursor === undefined
-				? `… ${more} more in the inbox — run \`read\` again.`
-				: `… ${more} more in the inbox — run \`read\` again with \`after: "${cursor}".`,
+			id === undefined
+				? `… ${more} ${way} in the inbox — run \`read\` again.`
+				: `… ${more} ${way} in the inbox — run \`read\` again with \`${field}: "${id}".`,
 		);
 	}
 	if (refused !== "") lines.push(refused);
-	return { text: lines.join("\n"), shown, ...(more > 0 && cursor !== undefined ? { after: cursor } : {}) };
+	return { text: lines.join("\n"), shown, ...(more > 0 && id !== undefined ? { cursor: { field, id } } : {}) };
 }
 
 /**
@@ -323,17 +329,20 @@ export function formatRead(
 	unreadable: readonly string[] = [],
 	next?: string,
 	note?: string,
+	direction: Direction = "newer",
 ): ReadPage {
-	const read = formatInbox(messages, waiting, unreadable, next, note);
+	const read = formatInbox(messages, waiting, unreadable, next, note, direction);
 	if (read.shown === 0) return read;
 	return { ...read, text: `${read.text}\nMarked told; every file is kept, so \`read\` shows them again.` };
 }
 
-/** What a read asked to start after, and what the page did instead. */
+/** What a read asked to start from, and what the page did instead. */
 export interface CursorNote {
-	/** The `after` as it arrived, for the sentence. */
+	/** The cursor as it arrived, for the sentence. */
 	asked: string;
-	/** Whether it is a message id at all — `normalizeAfter`'s answer, not a second rule of this one. */
+	/** The field the caller named it in: `after` walks newer, `before` walks older. */
+	field: "after" | "before";
+	/** Whether it is a message id at all — `normalizeCursor`'s answer, not a second rule of this one. */
 	wellFormed: boolean;
 	/** The cursor the page actually started from. */
 	cursor: CursorSource;
@@ -351,13 +360,13 @@ export interface CursorNote {
  * moved out from under. A cursor that did locate the page gets no note at all.
  */
 export function cursorNote(note: CursorNote): string | undefined {
-	if (note.cursor === "after") return undefined;
+	if (note.cursor === note.field) return undefined;
 	const asked = `"${sanitizeLine(note.asked)}"`;
 	const why = note.wellFormed
 		? `${asked} is not a message in this inbox \u2014 a sent message's id names the copy its recipient holds, and cleared mail is gone`
 		: `${asked} is not a message id`;
-	const start = note.cursor === "resume" ? "continuing from the page I showed you last" : "showing the front";
-	return `The \`after\` ${why}; ${start}.`;
+	const start = note.cursor === "resume" ? "continuing from the page I showed you last" : "showing the newest page";
+	return `The \`${note.field}\` ${why}; ${start}.`;
 }
 
 /**
