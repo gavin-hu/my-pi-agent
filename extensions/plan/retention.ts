@@ -5,8 +5,12 @@
  * deletion triggers rather than one expiry: a plan is removed when it is **outside the newest
  * `keep` of its repository, or older than `maxAgeDays`** — either alone. `keep` is the protection
  * a normal store lives inside; `maxAgeDays` is the second trigger that catches a store which is
- * small and stale, where the count bound would never fire. Nothing else protects a plan: a card
- * records one by name, so the board is what refuses a card whose plan has gone.
+ * small and stale, where the count bound would never fire.
+ *
+ * Reachability comes first, as an input: a plan a card still waits on is not a candidate for either
+ * trigger, so `keep` and the age bound decide over the plans nobody is waiting on. The caller
+ * supplies that set ({@link RetentionInput.spare}) because only the board can answer it — the store
+ * keeps no board fact, and the decision stays pure.
  *
  * The decision is pure — the caller lists the directory and hands the entries with their
  * mtimes — so a suite pins every rule with three names and a clock instead of 38,000 files.
@@ -38,6 +42,13 @@ export interface RetentionInput {
 	nowMs: number;
 	/** Most file names one pass answers; absent means the whole store. */
 	batch?: number;
+	/**
+	 * Store names a card still waits on: never a candidate, and neither is a revision of one.
+	 *
+	 * Absent is a pass nobody could ask the board for (`undefined`), which is the whole store's own
+	 * bound — the same answer a store with no round beside it gets.
+	 */
+	spare?: ReadonlySet<string>;
 }
 
 /** What one pass decided. */
@@ -46,6 +57,8 @@ export interface RetentionAnswer {
 	remove: string[];
 	/** Plans this pass removes. */
 	removedPlans: number;
+	/** Plans a card still waits on, which no trigger could reach. */
+	spared: number;
 	/** Plans left in the store when this pass is done. */
 	kept: number;
 }
@@ -117,14 +130,20 @@ function isPlan(name: string): boolean {
 /**
  * Decide what a pass removes.
  *
- * A revision follows its plan, because a chain whose base is gone belongs to nothing: a revision
- * is removed only in the same pass as its base, and then only as part of the same batch, so a
- * capped pass never leaves a plan's history behind alone.
+ * Reachability, then rank, then age: a plan a card still waits on is not a candidate, so `keep` is a
+ * rank over the plans nobody is waiting on and the age bound is measured against those alone. A
+ * revision follows its plan, because a chain whose base is gone belongs to nothing: a revision is
+ * removed only in the same pass as its base, and then only as part of the same batch, so a capped
+ * pass never leaves a plan's history behind alone — and a base a card waits on takes its history
+ * with it, because a revision of a spared plan is a revision of a plan that is still in use.
  */
 export function planRemovals(input: RetentionInput): RetentionAnswer {
 	const plans = input.entries.filter((entry) => isPlan(entry.name));
+	const spare = input.spare ?? new Set<string>();
+	const candidates = plans.filter((entry) => !spare.has(entry.name));
+	const spared = plans.length - candidates.length;
 	// Newest first, so `keep` is a rank over plans and a revision never takes a slot.
-	const newestFirst = [...plans].sort((a, b) => b.mtimeMs - a.mtimeMs || a.name.localeCompare(b.name));
+	const newestFirst = [...candidates].sort((a, b) => b.mtimeMs - a.mtimeMs || a.name.localeCompare(b.name));
 	const oldestAllowedMs = input.nowMs - input.config.maxAgeDays * DAY_MS;
 	const gone = new Set<string>();
 	newestFirst.forEach((entry, rank) => {
@@ -137,7 +156,7 @@ export function planRemovals(input: RetentionInput): RetentionAnswer {
 	const groups = bases.map((entry) => [
 		entry.name,
 		...input.entries
-			.filter((other) => revisionBaseOf(other.name) === entry.name)
+			.filter((other) => revisionBaseOf(other.name) === entry.name && !spare.has(other.name))
 			.map((other) => other.name)
 			.sort(),
 	]);
@@ -149,7 +168,7 @@ export function planRemovals(input: RetentionInput): RetentionAnswer {
 		remove.push(...group);
 		removedPlans += 1;
 	}
-	return { remove, removedPlans, kept: plans.length - removedPlans };
+	return { remove, removedPlans, spared, kept: plans.length - removedPlans };
 }
 
 /** Every file in one plan store, with the mtime the age bound reads. A missing store is empty. */
@@ -176,20 +195,34 @@ export interface SweepResult extends RetentionAnswer {
 }
 
 /** What a sweep is asked for: the same decision, plus whether to act on it. */
-export interface SweepOptions extends Omit<RetentionInput, "entries"> {
+export interface SweepOptions extends Omit<RetentionInput, "entries" | "spare"> {
 	/** Decide and measure, and remove nothing. */
 	dryRun?: boolean;
+	/**
+	 * The names this pass may not take, asked only once it would take something.
+	 *
+	 * A function rather than a set for one reason: a quiet pass runs on every `session_start` and
+	 * after every write, and a store with nothing due must not pay a board read to learn nothing.
+	 * So the decision is made first, and the reachability set is asked for only when its answer had
+	 * a removal in it — which is also when the second decision can change anything.
+	 */
+	held?: () => Promise<ReadonlySet<string>>;
 }
 
 /**
  * Sweep one plan store: read it, decide, and remove what the decision names.
  *
  * `dryRun` stops before the unlink, so the report a person reads and the removal they then ask
- * for are the same decision rather than two.
+ * for are the same decision rather than two. The reachability set is asked for between the two
+ * decisions, never before: a pass with nothing due answers from the listing alone.
  */
 export async function sweepPlanStore(dir: string, options: SweepOptions): Promise<SweepResult> {
 	const entries = await readPlanStore(dir);
-	const answer = planRemovals({ ...options, entries });
+	let answer = planRemovals({ ...options, entries });
+	if (answer.remove.length > 0 && options.held !== undefined) {
+		const spare = await options.held();
+		if (spare.size > 0) answer = planRemovals({ ...options, entries, spare });
+	}
 	const summary = storeSummary(entries);
 	let bytes = 0;
 	for (const name of answer.remove) {

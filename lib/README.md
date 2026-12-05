@@ -90,6 +90,7 @@ one flat namespace.
 | [`board/card.ts`](./board/card.ts) | The card record and its boundary: `Card`, the field caps, the `normalize*` rules, the id's spelling, `isOwner`, priority, `matchesQuery`, `laneSince`, `CLOSE_BY_INSTRUCTION`. |
 | [`board/mark.ts`](./board/mark.ts) | What kind of work a card is, and whether it breaks an existing user: `CARD_TYPES`, `normalizeType`, `normalizeBreaking`, `breakingOf`, `PRIORITIES`, `normalizePriority`, `priorityOf`, `priorityRank`. |
 | [`board/pile.ts`](./board/pile.ts) | Reading the pile: `readCard`, `scanPile`. |
+| [`board/live-plans.ts`](./board/live-plans.ts) | `livePlanPaths`, `boardBesidePlanStore`. |
 | [`board/settings.ts`](./board/settings.ts) | The `board` and `team` sections of `bytefly.json`: `MAX_WIP`, `WipLimits`, `DEFAULT_WIP`, `normalizeWip`, `readWipSettings`, `TeamConfig`, `DEFAULT_TEAM_CONFIG`, `MAX_TEAMMATES`, `normalizeTeamConfig`, `normalizeTeammates`, `readTeamConfig`, `BoardWaiver`, `DEFAULT_WAIVER`, `normalizeWaiver`, `readWaiverSetting`. |
 | [`board/lane.ts`](./board/lane.ts) | The lanes, and the one park: `LANES`, `Lane`, `isLane`, `laneOf`, `Waiting`/`isWaiting`/`normalizeWaiting`, `MAX_WAITING`, `OWNERLESS_LANES`, `terminal`, `pulled`, `laneIndex`. |
 | [`board/contract.ts`](./board/contract.ts) | What a card promises: the three fields, the completeness gate, the sign an edit drops. |

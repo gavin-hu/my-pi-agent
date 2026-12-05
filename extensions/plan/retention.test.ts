@@ -38,6 +38,47 @@ describe("planRemovals", () => {
 		expect(answer.kept).toBe(4);
 	});
 
+	test("spares a plan a card waits on from both triggers, and ranks the rest", () => {
+		const entries = [aged("newest.md", 1), aged("asked.md", 900), aged("gone.md", 500)];
+		const answer = planRemovals({
+			entries,
+			config: config({ keep: 1, maxAgeDays: 180 }),
+			nowMs: NOW,
+			spare: new Set(["asked.md"]),
+		});
+		// The age trigger alone would take `asked.md`; reachability comes first, so it is not a
+		// candidate and `keep: 1` ranks the two that are.
+		expect(answer.remove).toEqual(["gone.md"]);
+		expect(answer.spared).toBe(1);
+		expect(answer.kept).toBe(2);
+	});
+
+	test("spares a plan's history with it, because a revision of a plan in use is in use", () => {
+		const entries = [
+			aged("asked.md", 900),
+			aged(".asked-r001.md", 900),
+			aged("gone.md", 500),
+			aged(".gone-r001.md", 500),
+		];
+		const answer = planRemovals({
+			entries,
+			config: config({ keep: 10, maxAgeDays: 180 }),
+			nowMs: NOW,
+			spare: new Set(["asked.md"]),
+		});
+		// The base is not a candidate, so its revision never enters a group — while the plan nobody
+		// waits on goes with its own history, in one batch.
+		expect(answer.remove).toEqual(["gone.md", ".gone-r001.md"]);
+		expect(answer.spared).toBe(1);
+	});
+
+	test("counts nothing spared when nobody is waiting, which is the store's own bound alone", () => {
+		const entries = [aged("a.md", 1), aged("b.md", 400)];
+		const answer = planRemovals({ entries, config: config({ maxAgeDays: 180 }), nowMs: NOW });
+		expect(answer.spared).toBe(0);
+		expect(answer.remove).toEqual(["b.md"]);
+	});
+
 	test("removes a young plan the count bound puts past its end", () => {
 		const entries = [aged("today.md", 1), aged("yesterday.md", 2)];
 		const answer = planRemovals({ entries, config: config({ keep: 1, maxAgeDays: 180 }), nowMs: NOW });
@@ -140,6 +181,36 @@ describe("sweepPlanStore", () => {
 		const second = await sweepPlanStore(dir, options);
 		expect(second.remove).toEqual([]);
 		expect(second.kept).toBe(2);
+	});
+
+	test("asks what a card waits on only when it would take something", async () => {
+		// The cost rule the quiet pass lives or dies by: a store with nothing due must not pay a
+		// board read, so the reachability set is a thunk asked between the two decisions.
+		let asked = 0;
+		const nothingDue = store("plan-held-none-", [["young.md", 1]]);
+		await sweepPlanStore(nothingDue, {
+			config: config({ keep: 10, maxAgeDays: 180 }),
+			nowMs: NOW,
+			held: async () => {
+				asked += 1;
+				return new Set<string>();
+			},
+		});
+		expect(asked).toBe(0);
+
+		// And when there is something due, the answer it gives is the one acted on.
+		const due = store("plan-held-some-", [["old.md", 400]]);
+		const answer = await sweepPlanStore(due, {
+			config: config({ maxAgeDays: 180 }),
+			nowMs: NOW,
+			held: async () => {
+				asked += 1;
+				return new Set(["old.md"]);
+			},
+		});
+		expect(asked).toBe(1);
+		expect(answer.remove).toEqual([]);
+		expect(answer.spared).toBe(1);
 	});
 
 	test("leaves a missing store alone", async () => {

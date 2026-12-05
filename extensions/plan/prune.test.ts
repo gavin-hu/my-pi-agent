@@ -47,11 +47,16 @@ function writeArtefact(dir: string, name: string, bytes: number): void {
 
 /** One card that records `plan` as its plan, in the board beside the store. */
 function writeCard(agentDir: string, cwd: string, plan: string): void {
-	const pile = join(agentDir, "repos", storeIdOf(cwd), "board", "cards");
-	mkdirSync(pile, { recursive: true });
+	writeCardIn(agentDir, cwd, plan, "cards");
+}
+
+/** The same card in one of the board's three piles: the round, or the two a finished card leaves. */
+function writeCardIn(agentDir: string, cwd: string, plan: string, pile: "cards" | "ended" | "archive"): void {
+	const dir = join(agentDir, "repos", storeIdOf(cwd), "board", pile);
+	mkdirSync(dir, { recursive: true });
 	const card = billingCard({ planPath: plan });
 	// The fixture carries the version the reader gates on, so the file is written as it says.
-	writeFileSync(join(pile, "0004.json"), JSON.stringify(card));
+	writeFileSync(join(dir, "0004.json"), JSON.stringify(card));
 }
 
 /** A board a session could not read: the file the old protection set would have declined on. */
@@ -81,6 +86,7 @@ function report(overrides: Partial<PruneReport> = {}): PruneReport {
 	return {
 		stores: 146,
 		removed: 36_912,
+		spared: 0,
 		kept: 2_206,
 		bytes: 385 * 1024 * 1024,
 		heldBytes: 512 * 1024 * 1024,
@@ -108,6 +114,7 @@ describe("pruneAll", () => {
 			expect(result).toEqual({
 				stores: 1,
 				removed: 1,
+				spared: 0,
 				kept: 1,
 				bytes: expect.any(Number),
 				heldBytes: expect.any(Number),
@@ -119,7 +126,7 @@ describe("pruneAll", () => {
 		});
 	});
 
-	test("removes a plan a card records: the card owns the record, not the store", async () => {
+	test("spares the plan a card in the round still names", async () => {
 		await withAgentDir(async (agentDir) => {
 			const cwd = tempDir("plan-prune-cwd-");
 			writeBound(cwd, { keep: 1, maxAgeDays: 180 });
@@ -127,14 +134,56 @@ describe("pruneAll", () => {
 			writeAgedPlan(store, "newest.md", 1);
 			writeAgedPlan(store, "recorded.md", 400);
 			writeCard(agentDir, cwd, "recorded.md");
-			// The store is a file store: a card that names a plan is a fact on the card's side, and
-			// the board refuses that card's move once the plan it records is gone.
-			expect((await pruneAll(createFakePi().pi, cwd, { nowMs: NOW })).removed).toBe(1);
+			// Both triggers would take it — outside `keep: 1` and 400 days old — and a card that
+			// still names it is the one thing that outranks either: the card would point at a file
+			// nothing can restore.
+			const result = await pruneAll(createFakePi().pi, cwd, { nowMs: NOW });
+			expect(result.removed).toBe(0);
+			expect(result.spared).toBe(1);
+			expect(await namesIn(store)).toEqual(["newest.md", "recorded.md"]);
+			// And the sentence says why fewer plans left than the bound named.
+			expect(pruneText(result, false)).toContain("1 plan stays: a card in the round still names it");
+		});
+	});
+
+	test("spares nothing for a card that is archived or ended: a finished card has no claim", async () => {
+		await withAgentDir(async (agentDir) => {
+			const cwd = tempDir("plan-prune-cwd-");
+			writeBound(cwd, { keep: 1, maxAgeDays: 180 });
+			const store = storeOf(agentDir, cwd);
+			writeAgedPlan(store, "newest.md", 1);
+			writeAgedPlan(store, "ended.md", 400);
+			writeAgedPlan(store, "archived.md", 400);
+			writeCardIn(agentDir, cwd, "ended.md", "ended");
+			writeCardIn(agentDir, cwd, "archived.md", "archive");
+			// The piles a finished card is set aside in are not the round: a board nobody ever closed
+			// would otherwise keep every plan it ever wrote, and `keep` would stop bounding anything.
+			expect((await pruneAll(createFakePi().pi, cwd, { nowMs: NOW })).removed).toBe(2);
 			expect(await namesIn(store)).toEqual(["newest.md"]);
 		});
 	});
 
-	test("sweeps past a board it could not read, because it never reads one", async () => {
+	test("spares the plan a review tab is serving, as the door's d already refused it", async () => {
+		await withAgentDir(async (agentDir) => {
+			const cwd = tempDir("plan-prune-cwd-");
+			writeBound(cwd, { keep: 1, maxAgeDays: 180 });
+			const store = storeOf(agentDir, cwd);
+			writeAgedPlan(store, "newest.md", 1);
+			writeAgedPlan(store, "open.md", 400);
+			// `s` and `S` take the same reachability set a delete owes: a tab reading a plan is the
+			// one live thing a sweep could strand, and it is named by the path the session holds.
+			const result = await sweepOne(store, {
+				config: loadPlanConfig(cwd),
+				nowMs: NOW,
+				review: join(store, "open.md"),
+			});
+			expect(result.removed).toBe(0);
+			expect(result.spared).toBe(1);
+			expect(await namesIn(store)).toEqual(["newest.md", "open.md"]);
+		});
+	});
+
+	test("sweeps past a board it could not read, because an unreadable card names nothing", async () => {
 		await withAgentDir(async (agentDir) => {
 			const cwd = tempDir("plan-prune-cwd-");
 			writeBound(cwd, { keep: 1, maxAgeDays: 180 });
@@ -142,10 +191,29 @@ describe("pruneAll", () => {
 			writeAgedPlan(store, "newest.md", 1);
 			writeAgedPlan(store, "gone.md", 400);
 			writeBrokenBoard(agentDir, cwd);
-			// The old pass declined this store whole, because a card it could not read might have
-			// named the plan. Nothing beside the store is read now, so the bound is the whole answer.
-			expect((await pruneAll(createFakePi().pi, cwd, { nowMs: NOW })).stores).toBe(1);
+			// A card this build cannot parse is no card: it cannot spare a plan it never named, and
+			// it must not stop a pass either — the second half is what keeps a corrupt file from
+			// pinning a store for ever.
+			const result = await pruneAll(createFakePi().pi, cwd, { nowMs: NOW });
+			expect(result.stores).toBe(1);
+			expect(result.spared).toBe(0);
 			expect(await namesIn(store)).toEqual(["newest.md"]);
+		});
+	});
+
+	test("spares in the quiet pass too, because it is the pass nobody asked for", async () => {
+		await withAgentDir(async (agentDir) => {
+			const cwd = tempDir("plan-prune-cwd-");
+			writeBound(cwd, { keep: 1, maxAgeDays: 180 });
+			const store = storeOf(agentDir, cwd);
+			writeAgedPlan(store, "newest.md", 1);
+			writeAgedPlan(store, "recorded.md", 400);
+			writeCard(agentDir, cwd, "recorded.md");
+			// `session_start` and every write run this one, so a card that only protected a plan from
+			// the person's pass would still lose it the moment the session next started.
+			const pi = createFakePi().pi;
+			await sweepQuietly(pi, cwd, { nowMs: NOW, deferred: planDeferred() });
+			expect(await namesIn(store)).toEqual(["newest.md", "recorded.md"]);
 		});
 	});
 

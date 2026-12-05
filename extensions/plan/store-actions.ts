@@ -6,9 +6,9 @@
  * both callers hand in the same `StoreDoor`: the screen's `d` and `s` are these, and a typed
  * verb cannot refuse a different plan from the one a key would.
  *
- * The store keeps no board fact. A card records the plan it executes by **name**, so the board is
- * what refuses a card whose plan has gone, and a delete here answers to two things only: a review
- * still open on the plan in a browser tab, and a file that has moved since the list was read.
+ * The store keeps no board fact: the reachability set a sweep owes is read by `prune.ts` from the
+ * board beside the store, so this file passes on only the one fact it holds itself — a review still
+ * open on a plan in a browser tab, which a delete refuses and a sweep now spares.
  */
 
 import { basename } from "node:path";
@@ -101,22 +101,25 @@ export async function removePlan(door: StoreDoor, plan: StoredPlan): Promise<Pla
  */
 export async function sweepAnswer(door: StoreDoor, scope: SweepScope): Promise<SweepAnswer> {
 	const nowMs = Date.now();
+	// The plan a tab is serving is spared the same way a delete spares it: a sweep and a `d` owe the
+	// same review the same answering, and one name covers both passes of the question.
+	const review = door.web.current()?.path;
 	const { pruneAll, pruneText, sweepOne, sweepQuestion } = await door.runtime.deferred.prune.get();
 	if (scope === "machine") {
-		const planned = await pruneAll(door.pi, door.ctx.cwd, { dryRun: true, nowMs });
+		const planned = await pruneAll(door.pi, door.ctx.cwd, { dryRun: true, nowMs, review });
 		if (planned.removed === 0) return { report: pruneText(planned, true) };
 		return {
 			question: sweepQuestion(planned, scope),
-			run: async () => pruneText(await pruneAll(door.pi, door.ctx.cwd, { nowMs }), false),
+			run: async () => pruneText(await pruneAll(door.pi, door.ctx.cwd, { nowMs, review }), false),
 		};
 	}
 	const { loadPlanConfig } = await import("./config.ts");
 	const config = loadPlanConfig(door.ctx.cwd);
 	const dir = await door.runtime.plans.dirFor(door.ctx.cwd);
-	const planned = await sweepOne(dir, { config, dryRun: true, nowMs });
+	const planned = await sweepOne(dir, { config, dryRun: true, nowMs, review });
 	if (planned.removed === 0) return { report: pruneText(planned, true) };
 	return {
 		question: sweepQuestion(planned, scope),
-		run: async () => pruneText(await sweepOne(dir, { config, nowMs }), false),
+		run: async () => pruneText(await sweepOne(dir, { config, nowMs, review }), false),
 	};
 }
