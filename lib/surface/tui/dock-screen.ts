@@ -227,11 +227,6 @@ export abstract class DockListScreen<T> implements Component {
 		return this.options.emptyList;
 	}
 
-	/**
-	 * A judgement about the whole store, drawn at the title rule's right edge and dropped whole when
-	 * the row is tight — `not on the bus`, a degraded word, a store nobody can read. It is never a
-	 * strip cell: a cell is a position, and the fit would drop the judgement before a count.
-	 */
 	protected attention(): ScreenHint[] {
 		return [];
 	}
@@ -556,7 +551,6 @@ export abstract class DockListScreen<T> implements Component {
 			theme: this.theme,
 			width: w,
 			title: this.pane.title(this.options.detailTitle),
-			attention: this.attention(),
 			summary: clip(`  ${paint(this.theme, "faint", this.pane.subtitleLine())}`, w),
 			lead,
 			body,
