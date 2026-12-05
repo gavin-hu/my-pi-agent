@@ -17,7 +17,7 @@ import type { PlanSummary } from "./plans.ts";
 import type { PlanRuntime } from "./runtime.ts";
 import type { StoreDoor } from "./store-actions.ts";
 import type { PlanWebReview } from "./web.ts";
-import { createLazyPlanWebReview, NO_SERVER_DEPS } from "./web-lazy.ts";
+import { createLazyPlanWebReview, NO_SERVER_DEPS } from "./web/web-lazy.ts";
 
 /** The one sentence a typed word gets: where the verb it wanted actually lives. */
 const NO_WORDS = "/plans takes no words — the list is the screen.";
