@@ -54,6 +54,7 @@
 import type { ExtensionAPI, Theme, ThemeBg } from "@earendil-works/pi-coding-agent";
 import { type Component, Container, Text } from "@earendil-works/pi-tui";
 import { EditBlock, type EditBlockSource } from "./diff.ts";
+import { displayPath } from "../../../lib/kernel/core/text.ts";
 import { ToolCallText } from "../../../lib/surface/tui/tool.ts";
 import { createRailSource, railGlyph, type RailSource } from "../chrome.ts";
 import { createPadStore, type PadSource } from "../pad.ts";
@@ -87,6 +88,21 @@ function editPath(args: unknown): string {
 	const named = args as { path?: unknown; file_path?: unknown } | undefined;
 	const path = typeof named?.path === "string" ? named.path : named?.file_path;
 	return typeof path === "string" ? path : "";
+}
+
+/**
+ * The path a call names, from whichever key its tool spells one under.
+ *
+ * The keys, not the text, decide whether there is a path: a `bash` command that happens to contain
+ * one is a command, and rewriting the word it ran would make the record disagree with the run.
+ */
+function pathArg(args: unknown): string | undefined {
+	const named = args as { path?: unknown; file_path?: unknown; plan_path?: unknown } | undefined;
+	for (const key of ["path", "file_path", "plan_path"] as const) {
+		const value = named?.[key];
+		if (typeof value === "string" && value !== "") return value;
+	}
+	return undefined;
 }
 
 /** The diff an `edit` result carries, or `undefined` when it carries none. */
@@ -150,7 +166,10 @@ export function registerToolBlocks(
 				const memory = context.state as BlockMemory;
 				const resultOnCall = RESULT_ON_CALL.has(toolName);
 				if (toolName === PACK_DRAWN) {
-					memory.byteflyEditPath = editPath(args);
+					// The pack draws this header itself, so the spelling is applied here rather than
+					// on a line the base rendered — one rule, two drawings.
+					const raw = editPath(args);
+					memory.byteflyEditPath = raw === "" ? "" : displayPath(raw, context.cwd);
 					return new ToolBlock(new EditBlock(theme, editSource(memory, context)), pad.resolve(context.outputPad), {
 						headline: true,
 						trimLeading: true,
@@ -178,6 +197,8 @@ export function registerToolBlocks(
 					toolName,
 					theme,
 					rail: resultOnCall ? statusRail(theme, context, rail.resolve()) : undefined,
+					path: pathArg(args),
+					cwd: context.cwd,
 				});
 			},
 			renderResult: (result, options, theme, context) => {
