@@ -173,7 +173,11 @@ describe("a card's landing closes the plan it records", () => {
 		expect(ledgerAt(path).closed).toEqual({ at: "2026-10-01T09:00:00.000Z", unproven: [1] });
 
 		// The sign rewrites the ledger around the close: an approval is not a close answered differently.
-		const shown = await callTool(tool, { action: "present", plan_path: path }, planCtx({ select: "approve", cwd: ROOT }).ctx);
+		const shown = await callTool(
+			tool,
+			{ action: "present", plan_path: path },
+			planCtx({ select: "approve", cwd: ROOT }).ctx,
+		);
 		expect(shown.isError).toBeUndefined();
 		const signed = await callTool(tool, { action: "approve", plan_path: path }, ctx);
 		expect(signed.isError).toBeUndefined();

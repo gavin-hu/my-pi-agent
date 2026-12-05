@@ -287,9 +287,7 @@ describe("what an approval leaves behind", () => {
 			executeError: "objective is longer than 2000 characters.",
 		});
 
-		expect(resultText(result)).toContain(
-			"Could not set the session goal: objective is longer than 2000 characters.",
-		);
+		expect(resultText(result)).toContain("Could not set the session goal: objective is longer than 2000 characters.");
 	});
 
 	test("says nothing about a goal when the goal tool is not installed", async () => {

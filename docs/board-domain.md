@@ -135,14 +135,25 @@ found through its non-first parent, the branch the merge carried. A branch lande
 no merge to read, so the newest commit whose subject ends with this card's id, at or below the
 review, is the landing (#440). A plain ancestor is the older tree a pre-merge sign was taken in, and
 `reviewedAncestor` refuses it; a commit no merge carries gets `unlandedReview` and the override.
-`landingGate` and `landingFor` are the two questions `steps.ts` asks of the same rule, and
-`movedTree` is the merge that rewrote the review's own lines. A card that records no spot-check at
+`landingGate` and `landingFor` are the two questions that rule answers, and `landingVerdict` hands the
+write the answer — the merge, or the refusal with the shape that says which doors it opens. `steps.ts`
+imports no landing module by design: it applies the answer the door read rather than asking the chain a
+second time. `movedTree` is the merge that rewrote the review's own lines. A card that records no spot-check at
 all can still be closed: `resolveLanded` names the merge the chain declares for it — the marker `land`
 writes at the end of its subject — and `landedVerdict` hands that to the write as a refusal with a
 shape, which `override` answers in place of the sign the card can no longer be given (#1070). The
 window `resolveLanded` keeps is the card's own `execute`, and a merge older than it is the shape an
 instruction answers when the chain declares the card or the card names the sha (#1072): `#641` still
 refuses the card that landed before it began, because that card has no instruction to answer with.
+`done` means merged: only a merge the chain named is recorded as `landed`, and a close a reason stood
+in for records `CLOSE_BY_INSTRUCTION`, the marker that says there is no sha to print — never the
+review's commit, which no branch carries.
+
+A landing that closes a card publishes `CARD_LANDED` (`lib/kernel/host/events.ts`): the card, its merge,
+the instant and the plan the card records, with the session that landed it. The board announces and
+stops — it opens no plan file and imports no ledger — and `plan` is the one writer of a ledger, closing
+the plan its card names. A refused close publishes nothing, and a card that records no plan travels with
+no `plan`: an event nobody acts on rather than a second writer reaching across the boundary.
 
 ### links.ts
 
