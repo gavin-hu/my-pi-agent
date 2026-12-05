@@ -161,8 +161,18 @@ export interface PlanStore {
 	 * comparison rather than a memory.
 	 */
 	setApproval(cwd: string, planPath: string, at: string): Promise<StoredPlan>;
-	/** Stamp a close into the plan's ledger: the landing that closed it, and the claims left open. */
-	close(cwd: string, planPath: string, closed: LedgerClose): Promise<StoredPlan>;
+	/**
+	 * Stamp a close into the plan's ledger: the landing that closed it, and the claims left open.
+	 *
+	 * A deviation the landing itself found — its own file list against the plan's — rides along, so
+	 * the answer and the difference it named are one write rather than two.
+	 */
+	close(
+		cwd: string,
+		planPath: string,
+		closed: LedgerClose,
+		deviation?: { section: string; did: string; because: string },
+	): Promise<StoredPlan>;
 	/**
 	 * Replace the comments of `options.author` (the owner when absent) and keep every other
 	 * writer's, writing only into the revision `options.expect` names when it is given — the
