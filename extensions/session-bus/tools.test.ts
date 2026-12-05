@@ -193,7 +193,9 @@ describe("session tool", () => {
 		);
 		const text = rendered.render(80).join("\n");
 		expect(text).toContain("frontend · you");
-		expect(text).toContain("2 unread · 1 claim");
+		// The row no longer counts the claims: the block prints them as their own rows below it, so a
+		// count in the trailing cell would say the same thing twice.
+		expect(text).toContain("2 unread");
 		expect(text).toContain("Claims");
 		expect(text).toContain("src/api");
 		for (const width of [40, 80]) {
@@ -231,7 +233,7 @@ describe("session tool", () => {
 			{ expanded: false },
 			fakeTheme,
 		);
-		expect(rendered.render(80).join("\n")).toContain("1 session · 0 claims · you: watch wake");
+		expect(rendered.render(80).join("\n")).toContain("1 session · you: watch wake");
 	});
 
 	test("the collapsed status is one line at 80, gone and not-on-bus included", () => {

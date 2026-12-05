@@ -1,10 +1,12 @@
 /**
  * The `/sessions` command: the board, and nothing else.
  *
- * In the TUI it opens the live board: `Tab` cycles Sessions, Inbox, Unaccounted, and Claims, and
- * `x`/`w` act on the row under the cursor and on this session's own watch. Every other mode
- * prints the compact listing, because there is no dock to mount the screen in and the acts need a
- * screen to ask in — so the listing says that rather than pretending the door is read-only.
+ * In the TUI it opens the live board: one list in three sections — the mail this session is owed, the
+ * sessions on the bus with their own claims, and the mail no record holds — where `x` ends the row
+ * under the cursor, `Enter` is the row's door (an ask's is its answer), and `w` switches listening.
+ * Every other mode prints the compact listing, because there is no dock to mount the screen in and
+ * the acts need a screen to ask in — so the listing says that rather than pretending the door is
+ * read-only.
  *
  * The acts are the board's and not this file's: `x` removes what is under the cursor (a claim this
  * session holds, a message this inbox or no record holds), which destroys evidence, so it belongs
@@ -160,7 +162,7 @@ async function open(ctx: ExtensionCommandContext, pi: ExtensionAPI, bus: Session
 		// nothing here to confirm in. The line names them, so the limit is stated rather than silent.
 		const listing = formatStatus(await bus.status(), Date.now());
 		return {
-			text: `${listing}\n\nThe board's acts are keys — \`x\`, \`m\` and \`w\` — and need the TUI; this listing is read-only.`,
+			text: `${listing}\n\nThe board's acts are keys — \`x\`, \`Enter\` and \`w\` — and need the TUI; this listing is read-only.`,
 			kind: "info",
 		};
 	});
@@ -175,7 +177,7 @@ export function registerCommands(pi: ExtensionAPI, bus: SessionChannel): void {
 			const typed = args.trim().split(/\s+/).filter(Boolean)[0];
 			if (typed !== undefined) {
 				ctx.ui.notify(
-					`sessions takes no words — the board acts with x, m, and w; "${sanitizeLine(typed)}" was not run`,
+					`sessions takes no words — the board acts with x, Enter, and w; "${sanitizeLine(typed)}" was not run`,
 					"warning",
 				);
 			}

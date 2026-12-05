@@ -1,9 +1,13 @@
 /**
- * The `/sessions` board screen: the frame, the four tabs, and the keys that move between them.
+ * The `/sessions` board screen: one list, three sections, and the keys that move in it.
  *
- * The row grammar it draws is `rows.test.ts`'s, the removals `verbs.test.ts`'s, so this suite holds
- * what only a mounted screen can show: which tab a key lands on, what each scope draws and says when
- * it is empty, and that the whole thing fits the width it is given.
+ * The row grammar it draws is `rows.test.ts`'s and the two keys are `verbs.test.ts`'s, so this suite
+ * holds what only a mounted screen can show: the order the sections are drawn in, that a heading can
+ * never hold the cursor, what each key does from the row it lands on, and that the whole thing fits
+ * the width it is given.
+ *
+ * The tabs this board used to have are gone, so there is no scope to assert: one board, one name, and
+ * a footer whose words do not change with where the cursor is looking.
  */
 
 import { describe, expect, test } from "bun:test";
@@ -20,6 +24,11 @@ function snapshot(statusValue: SessionStatus, messages: BusMessage[] = []): Boar
 
 function expectBounded(lines: string[], width: number): void {
 	for (const line of lines) expect(visibleWidth(line)).toBeLessThanOrEqual(width);
+}
+
+/** The row the cursor is on: the one line carrying the selection marker. */
+function focusedLine(lines: string[]): string {
+	return lines.find((line) => line.includes("\u276f")) ?? "";
 }
 
 describe("the /sessions screen", () => {
@@ -75,101 +84,112 @@ describe("the /sessions screen", () => {
 		});
 	}
 
-	function ownClaimStatus(): SessionStatus {
-		return busStatus(
-			[busSession({ id: "abcdef123456", label: "frontend" })],
-			[busClaim({ owner: "abcdef123456", ownerLabel: "frontend" })],
+	/** A board with all three sections: one ask, three sessions with claims, one unheld handoff. */
+	function fullBoard(): BoardSnapshot {
+		return snapshot(
+			{ ...busBoard(), unaccounted: { count: 1, messages: [{ message: busMessage({ id: "x-1" }), at: 3_000 }] } },
+			[busMessage({ kind: "ask" })],
 		);
 	}
 
-	test("draws the board with a summary, rows, a focus block, and the scope hints", () => {
-		const view = screen(snapshot(busBoard()), events());
-		view.handleInput("j");
+	/** This session's own claim, so `x` has one to release. */
+	function ownClaimStatus(): SessionStatus {
+		return busStatus(
+			[busSession({ id: "abcdef123456", label: "frontend" })],
+			[busClaim({ owner: "abcdef123456", ownerLabel: "frontend", path: "src/api" })],
+		);
+	}
+
+	test("draws one list in three sections, and the frame names the screen and no tab", () => {
+		const view = screen(fullBoard(), events());
 		const lines = view.render(80);
+		const text = lines.join("\n");
 		expect(lines[0]).toContain("Sessions");
-		expect(lines.join("\n")).toContain("3 sessions");
-		expect(lines.join("\n")).toContain("frontend · you");
-		// The block is the cwd and the record's facts; the claims themselves are the pane's.
-		expect(lines.join("\n")).toContain("state: live");
-		expect(lines.join("\n")).toContain("w watch on");
-		expect(lines.join("\n")).toContain("Tab inbox");
+		// The sections a reader asks in order: what is waiting on me, who is here, what nobody owns.
+		expect(text.indexOf("Mail")).toBeLessThan(text.indexOf("Here"));
+		expect(text.indexOf("Here")).toBeLessThan(text.indexOf("Unheld"));
+		// No tab state is left: the words the old scopes used are gone from the frame.
+		expect(text).not.toContain("Tab ");
+		expect(text).not.toContain("Claims tab");
+		expect(text).not.toContain("Store tab");
 		expectBounded(lines, 80);
 		expectBounded(view.render(40), 40);
 	});
 
-	test("counts the mail no record holds in the sessions summary, and rows it in its own tab", () => {
-		// One number, one tab: the summary's cell is the pointer, and the Unaccounted tab is where the rows
-		// and the keys that clear them live.
-		const status = { ...busBoard(), unaccounted: { messages: [], count: 2 } };
-		const lines = screen(snapshot(status), events()).render(80);
-		expect(lines.join("\n")).toContain("2 unaccounted");
-		expectBounded(lines, 80);
+	test("a claim is a row under the session that holds it, in path order", () => {
+		const text = screen(snapshot(busBoard()), events()).render(80).join("\n");
+		// `backend` holds both src/api claims in the fixture, and they hang under its own row.
+		const backend = text.indexOf("backend");
+		expect(backend).toBeGreaterThan(-1);
+		expect(text.indexOf("src/api", backend)).toBeGreaterThan(backend);
+		expect(text.indexOf("src/api/routes.ts", backend)).toBeGreaterThan(backend);
 	});
 
-	test("names a start step the bus did without, in the summary the counts sit in", () => {
-		// The board opens on a degraded start, so the words belong beside the numbers rather than in a
-		// notice that a redraw would replace: what this bus cannot answer is a fact about every row.
-		const status = { ...busBoard(), degraded: ["no host identity", "no start token"] };
-		const lines = screen(snapshot(status), events()).render(80);
-		expect(lines.join("\n")).toContain("no host identity");
-		expect(lines.join("\n")).toContain("no start token");
-		expectBounded(lines, 80);
-		expectBounded(screen(snapshot(status), events()).render(40), 40);
+	test("a heading is drawn to be read and never holds the cursor", () => {
+		const view = screen(fullBoard(), events());
+		// The list opens on the ask, which is the first row a key can act on — not on the `Mail` heading.
+		expect(focusedLine(view.render(80))).toContain("is checkout.ts free?");
+		// Down, and the cursor steps over `Here` to the first session rather than onto the word.
+		view.handleInput("j");
+		const second = focusedLine(view.render(80));
+		expect(second).toContain("frontend · you");
+		expect(second).not.toContain("Here");
+		// Home is the first row the cursor may hold, and End the last.
+		view.handleInput("G");
+		expect(focusedLine(view.render(80))).toContain("is checkout.ts free?");
+		view.handleInput("g");
+		expect(focusedLine(view.render(80))).not.toContain("Unheld");
 	});
 
-	test("Tab moves to the unread mail, and Enter opens it as prose", () => {
-		const view = screen(snapshot(busBoard(), [busMessage()]), events());
-		view.handleInput("\t");
-		expect(view.currentScope).toBe("inbox");
-		const list = view.render(80).join("\n");
-		expect(list).toContain("Inbox");
-		expect(list).toContain("is checkout.ts free?");
-		expect(list).toContain("1 unread message");
-		expect(list).toContain("Tab store");
-
-		view.handleInput("\r");
-		expect(view.currentDetailId()).toBe("m:1-a");
-		const pane = view.render(80).join("\n");
-		expect(pane).toContain("backend · message");
-		expect(pane).toContain("is checkout.ts free?");
-		expect(pane).not.toContain("following");
-		view.handleInput("\x1b");
-		expect(view.currentDetailId()).toBeUndefined();
-	});
-
-	test("closes the mail pane when the message is consumed elsewhere", () => {
-		const view = screen(snapshot(busBoard(), [busMessage()]), events());
-		view.handleInput("\t");
-		view.handleInput("\r");
-		expect(view.currentDetailId()).toBe("m:1-a");
-		view.setBoard(snapshot(busBoard(), []));
-		const lines = view.render(80).join("\n");
-		expect(lines).toContain("No unread mail.");
-		expect(view.currentDetailId()).toBeUndefined();
-	});
-
-	test("Tab cycles to Claims, where a peer's claim is refused", () => {
+	test("Enter on an ask asks for one line, and sends it back as the reply", async () => {
 		const recorded = events();
-		const view = screen(snapshot(busBoard()), recorded);
-		for (const _ of [0, 1, 2]) view.handleInput("\t");
-		expect(view.currentScope).toBe("claims");
-		const list = view.render(80).join("\n");
-		expect(list).toContain("Claims");
-		expect(list).toContain("2 claims");
-		// The chip and `w` are this session's on every scope; `x` is not offered under a peer's claim,
-		// because the verb would refuse it — the hint says what the key can do.
-		expect(list).toContain("w watch");
-		expect(list).not.toContain("x release");
-
-		view.handleInput("x");
-		expect(view.render(80).join("\n")).toContain("backend's claim; not released.");
-		expect(recorded.releases).toEqual([]);
+		const view = screen(snapshot(busBoard(), [busMessage({ kind: "ask" })]), recorded);
+		const footer = view.render(80).join("\n");
+		// The ask's own door is its answer, so the hint says reply rather than open.
+		expect(footer).toContain("Enter reply");
+		expect(footer).not.toContain("Enter open");
+		view.handleInput("\r");
+		expect(view.render(80).join("\n")).toContain("reply to backend:");
+		view.handleInput("on it");
+		view.handleInput("\r");
+		await Promise.resolve();
+		await Promise.resolve();
+		expect(recorded.replies).toEqual([["1-a", "on it"]]);
+		expect(view.render(80).join("\n")).toContain("Replied to backend.");
 	});
 
-	test("releases your own claim after a confirmation, in the list and in its pane", async () => {
+	test("Enter on a notice opens its pane, and no field", () => {
+		const recorded = events();
+		const view = screen(snapshot(busBoard(), [busMessage()]), recorded);
+		view.handleInput("\r");
+		expect(view.currentDetailId()).toBe("m:1-a");
+		expect(view.render(80).join("\n")).toContain("is checkout.ts free?");
+		expect(recorded.replies).toEqual([]);
+		// A pane whose row is consumed elsewhere closes itself rather than showing rows the list lost.
+		view.setBoard(snapshot(busBoard(), []));
+		view.render(80);
+		expect(view.currentDetailId()).toBeUndefined();
+	});
+
+	test("x on unheld mail says nobody can read it, then discards it", async () => {
+		const recorded = events();
+		const view = screen(fullBoard(), recorded);
+		// The unheld row is the last one: End lands on it, past the heading above it.
+		view.handleInput("G");
+		view.handleInput("j");
+		expect(focusedLine(view.render(80))).toContain("is checkout.ts free?");
+		view.handleInput("x");
+		expect(view.render(80).join("\n")).toContain("Discard it? No record holds it, and nothing can read it again. y/N");
+		view.handleInput("y");
+		await Promise.resolve();
+		await Promise.resolve();
+		expect(recorded.discards).toEqual([["x-1"]]);
+	});
+
+	test("x releases your own claim after a confirmation, in the list and in its pane", async () => {
 		const recorded = events();
 		const view = screen(snapshot(ownClaimStatus()), recorded);
-		for (const _ of [0, 1, 2]) view.handleInput("\t");
+		view.handleInput("j");
 		view.handleInput("x");
 		expect(view.render(80).join("\n")).toContain("Release src/api? y/N");
 		view.handleInput("y");
@@ -180,7 +200,7 @@ describe("the /sessions screen", () => {
 
 		// The same verb from the open pane, because a row is a row whichever half drew it.
 		const paned = screen(snapshot(ownClaimStatus()), recorded);
-		for (const _ of [0, 1, 2]) paned.handleInput("\t");
+		paned.handleInput("j");
 		paned.handleInput("\r");
 		expect(paned.currentDetailId()).toBe("c:src/api");
 		paned.handleInput("x");
@@ -191,19 +211,40 @@ describe("the /sessions screen", () => {
 		expect(recorded.releases).toEqual(["src/api", "src/api"]);
 	});
 
+	test("a peer's claim refuses x, and the footer never offers one", () => {
+		const view = screen(snapshot(busBoard()), events());
+		const lines = view.render(80).join("\n");
+		expect(lines).not.toContain("x release");
+		view.handleInput("j");
+		view.handleInput("j");
+		// The cursor is on `backend`'s first claim, which is not this session's to release.
+		view.handleInput("x");
+		expect(view.render(80).join("\n")).toContain("backend's claim; not released.");
+	});
+
+	test("a gone record is a row under Here, and x removes it there", async () => {
+		const recorded = events();
+		const dead = busSession({ label: "backend", id: "fedcba654321", state: "gone", unread: 0 });
+		const view = screen(snapshot({ ...busBoard(), sessions: [dead], claims: [] }), recorded);
+		const text = view.render(80).join("\n");
+		expect(text).toContain("gone");
+		view.handleInput("x");
+		expect(view.render(80).join("\n")).toContain("Remove backend's record? It holds no unread mail. y/N");
+		view.handleInput("y");
+		await Promise.resolve();
+		await Promise.resolve();
+		expect(recorded.removed).toEqual(["fedcba654321"]);
+	});
+
 	test("opens a session pane with identity and claims, and returns on Esc", () => {
 		const view = screen(snapshot(busBoard()), events());
-		view.handleInput("j");
 		view.handleInput("\r");
-		expect(view.currentDetailId()).toBe("s:fedcba654321");
+		expect(view.currentDetailId()).toBe("s:abcdef123456");
 		const pane = view.render(80).join("\n");
-		expect(pane).toContain("backend");
 		expect(pane).toContain("/repo/frontend");
-		expect(pane).toContain("src/api");
 		// The pane prints the record's facts, the same owner the focus block reads.
 		for (const fact of ["state", "watch", "up", "last", "mode", "mail"]) expect(pane).toContain(fact);
 		expect(pane).not.toContain("Nothing to show.");
-		expect(pane).not.toContain("following");
 		view.handleInput("\x1b");
 		expect(view.currentDetailId()).toBeUndefined();
 	});
@@ -214,17 +255,58 @@ describe("the /sessions screen", () => {
 		view.handleInput("\r");
 		expect(view.currentDetailId()).toBe("s:fedcba654321");
 		view.setBoard(snapshot(busStatus([busSession({ id: "abcdef123456", label: "frontend" })])));
-		expect(view.render(80).join("\n")).toContain("Sessions");
+		// The pane closes on the frame that notices its row is gone, like every live pane in the kit.
+		view.render(80);
 		expect(view.currentDetailId()).toBeUndefined();
 	});
 
-	test("toggles the watch and shows the line it returns", async () => {
+	test("w is a switch: off when listening, on when not, and it never asks for wake", async () => {
 		const recorded = events();
-		const view = screen(snapshot(busBoard()), recorded);
-		view.handleInput("w");
+		const listening = screen(
+			snapshot({ ...busBoard(), watching: { armed: true, wake: true } }, [busMessage()]),
+			recorded,
+		);
+		expect(listening.render(80).join("\n")).toContain("w watch off");
+		listening.handleInput("w");
 		await Promise.resolve();
-		expect(recorded.toggles).toEqual(["on"]);
-		expect(view.render(80).join("\n")).toContain("Listening: new messages appear at your next turn.");
+		expect(recorded.toggles).toEqual(["off"]);
+		expect(listening.render(80).join("\n")).toContain("Not listening: mail waits in the inbox.");
+
+		const silent = screen(snapshot(busBoard()), recorded);
+		expect(silent.render(80).join("\n")).toContain("w watch on");
+		silent.handleInput("w");
+		await Promise.resolve();
+		expect(recorded.toggles).toEqual(["off", "on"]);
+	});
+
+	test("summarizes the bus once, in the vocabulary the chip already uses", () => {
+		const status = {
+			...busBoard(),
+			watching: { armed: true, wake: true },
+			unaccounted: { count: 2, messages: [] },
+			degraded: ["no host identity"],
+		};
+		const text = screen(snapshot(status), events()).render(80).join("\n");
+		expect(text).toContain("3 sessions");
+		expect(text).toContain("2 claims");
+		expect(text).toContain("you: watch wake");
+		expect(text).toContain("2 unaccounted");
+		expect(text).toContain("no host identity");
+		// A reader that has not named itself says so beside the counts rather than in a notice.
+		expect(
+			screen(snapshot({ ...busStatus([]), onBus: false }), events())
+				.render(80)
+				.join("\n"),
+		).toContain("not on the bus");
+	});
+
+	test("says how to join when the board is empty, and offers Enter for no row", () => {
+		const text = screen(snapshot(busStatus([])), events())
+			.render(80)
+			.join("\n");
+		expect(text).toContain("No sessions on this bus yet. `/team join` puts you on it.");
+		expect(text).toContain("w watch on");
+		expect(text).not.toContain("Enter open");
 	});
 
 	test("closes on q and repaints only when the board changed", () => {
@@ -240,108 +322,13 @@ describe("the /sessions screen", () => {
 		expect(recorded.closed).toBe(true);
 	});
 
-	test("names each scope's empty state, and says how to join", () => {
-		const view = screen(snapshot(busStatus([])), events());
-		expect(view.render(80).join("\n")).toContain("No sessions on this bus yet. `/team join` puts you on it.");
-		for (const empty of [
-			"No unread mail.",
-			"Nothing here is nobody's: every record and every message has an owner.",
-			"No claims.",
-		]) {
-			view.handleInput("\t");
-			expect(view.render(80).join("\n")).toContain(empty);
-		}
-	});
-
-	test("a reader that has not named itself says it is not on the bus", () => {
-		const view = screen(snapshot({ ...busStatus([]), onBus: false }), events());
-		expect(view.render(80).join("\n")).toContain("not on the bus");
-	});
-
-	test("keeps the frame's word in every scope's header, and says open for the mail", () => {
-		const view = screen(snapshot(busBoard(), [busMessage()]), events());
-		// The frame keeps the word a reader entered through, and the scope is appended to it — so the
-		// hint that says `Tab claims` points at a word that is on the screen when it is pressed.
-		const sessions = view.render(80).join("\n");
-		expect(sessions).toContain("Sessions");
-		expect(sessions).not.toContain("Sessions · Sessions");
-		view.handleInput("\t");
-		const inbox = view.render(80).join("\n");
-		expect(inbox).toContain("Sessions · Inbox");
-		// This pane consumes nothing, and `read` is a tool's word that does.
-		expect(inbox).toContain("Enter open");
-		expect(inbox).not.toContain("Enter read");
-		// The tab's own key, and no verb for a session or a claim to be confused by.
-		expect(inbox).toContain("x discard");
-		view.handleInput("\t");
-		expect(view.render(80).join("\n")).toContain("Sessions · Store");
-		view.handleInput("\t");
-		expect(view.render(80).join("\n")).toContain("Sessions · Claims");
-	});
-
-	test("keeps the scope key and the action in a narrow hint row", () => {
-		const view = screen(snapshot(busBoard(), [busMessage()]), events());
-		const sessions = view.render(46).join("\n");
-		expect(sessions).toContain("Tab inbox");
-		expect(sessions).toContain("w watch");
-		view.handleInput("\t");
-		const inbox = view.render(46).join("\n");
-		// 46 columns is where the removals have to survive: they are the keys a reader cannot
-		// discover otherwise, so they come before `Enter` and the scroll tail.
-		expect(inbox).toContain("x discard");
-		view.handleInput("\t");
-		view.handleInput("\t");
-		const claims = view.render(46).join("\n");
-		expect(claims).toContain("Tab sessions");
-		// A peer's claim: the chip and the key that works, and no verb the row would refuse.
-		expect(claims).toContain("w watch");
-		expect(claims).not.toContain("x release");
-	});
-
-	test("prints the record's facts in a pane, and says when it holds nothing", () => {
-		const view = screen(snapshot(busStatus([busSession({ id: "abcdef123456", label: "frontend" })])), events());
-		view.handleInput("\r");
-		const pane = view.render(80).join("\n");
-		// A recorded session is never the base's empty body: it has facts, and the one thing it does
-		// not have is said out loud.
-		expect(pane).toContain("No claims held.");
-		expect(pane).not.toContain("Nothing to show.");
-		for (const fact of ["state", "watch", "up", "last", "mode", "mail"]) expect(pane).toContain(fact);
-	});
-
-	test("offers Enter only while there is a row to open", () => {
-		const empty = screen(snapshot(busStatus([])), events())
-			.render(80)
-			.join("\n");
-		expect(empty).toContain("w watch");
-		expect(empty).not.toContain("Enter open");
-		const full = screen(snapshot(busBoard()), events()).render(80).join("\n");
-		expect(full).toContain("Enter open");
-	});
-
-	test("prints one watch chip on every scope, and counts this session's mail", () => {
-		const status = { ...busBoard(), watching: { armed: true, wake: true } };
-		const view = screen(snapshot(status, [busMessage()]), events());
-		// The sessions summary counts the self row, which is the same number the Inbox tab draws.
-		expect(view.render(80).join("\n")).toContain("you: watch wake");
-		view.handleInput("\t");
-		const inbox = view.render(80).join("\n");
-		expect(inbox).toContain("you: watch wake");
-		expect(inbox).toContain("1 unread message");
-		// The two mail tabs and the two others: the chip is this session's on every one of them.
-		for (const _ of [0, 1, 2]) {
-			view.handleInput("\t");
-			expect(view.render(80).join("\n")).toContain("you: watch wake");
-		}
-	});
-
-	test("every scope fits the width", () => {
-		const view = screen(snapshot(busBoard(), [busMessage()]), events());
-		for (const width of [40, 80]) {
-			for (const scope of [0, 1, 2, 3]) {
-				if (scope > 0) view.handleInput("\t");
-				expectBounded(view.render(width), width);
-			}
-		}
+	test("keeps the action keys in a narrow footer", () => {
+		// 46 columns is where the keys a reader cannot discover otherwise have to survive, so the
+		// removals and the door lead the hint row and the scroll tail is what a narrow terminal drops.
+		const text = screen(fullBoard(), events()).render(46).join("\n");
+		expect(text).toContain("x discard");
+		expect(text).toContain("Enter reply");
+		expect(text).toContain("w watch");
+		expectBounded(screen(fullBoard(), events()).render(46), 46);
 	});
 });

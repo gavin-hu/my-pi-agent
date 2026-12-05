@@ -68,8 +68,6 @@ export function verbOf(key: string): Verb<BoardRow, VerbContext> {
 export function verbContext(overrides: Partial<VerbContext> = {}): VerbContext {
 	return {
 		me: "abcdef123456",
-		scope: "sessions",
-		unowned: () => ({ records: [], messages: [] }),
 		release: async () => true,
 		discard: async (ids) => ({ discarded: [...ids], kept: [] }),
 		reply: async () => "Delivered to backend (2-b).",

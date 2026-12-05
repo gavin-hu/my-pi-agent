@@ -165,8 +165,10 @@ export const SCREENS: Record<string, Screen> = {
 	session: {
 		asset: "session",
 		title: "π - my-pi-agent · /sessions",
-		bounds: { left: 80, top: 80, right: 1000, bottom: 350 },
-		size: { width: 100, rows: 13 },
+		// Eleven body rows: three headings, the ask, three sessions with their claims, and the unheld
+		// handoff — tall enough that the picture shows every section rather than a scrolled window.
+		bounds: { left: 80, top: 80, right: 1000, bottom: 495 },
+		size: { width: 100, rows: 20 },
 		render: (width, rows) =>
 			new SessionListComponent({
 				board: BUS_BOARD,
@@ -182,8 +184,6 @@ export const SCREENS: Record<string, Screen> = {
 				requestRender: noop,
 				now: () => now,
 				viewportRowsSource: () => rows,
-				// The frame is about the acts, and the Inbox tab is where both of them are offered.
-				scope: "inbox",
 			}).render(width),
 	},
 	worktree: {
