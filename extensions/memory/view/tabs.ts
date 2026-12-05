@@ -12,7 +12,7 @@
  *
  * A project this session may not read is not a tab. Hiding it is the honest half of what the
  * screen used to do in silence: `Project` mapped onto `Global` behind the reader's back, and the
- * strip now carries the reason in a cell after the tabs instead.
+ * reason it is missing now rides the rule above the strip rather than a cell inside it.
  *
  * The words are the tab's (`Project`), not the sentence's: a notice still reads `Updated project
  * note.`, so `format.ts`'s `scopeLabel` stays the lowercase spelling and this file owns the tab's.
@@ -21,9 +21,8 @@
  * here remembers one.
  */
 
-import type { Theme } from "@earendil-works/pi-coding-agent";
 import type { EmptyState } from "../../../lib/surface/tui/rows.ts";
-import { paint } from "../../../lib/surface/tui/tokens.ts";
+import { nextTab as ringTab, type ScreenHint, type TabPlace } from "../../../lib/surface/tui/frame.ts";
 import type { MemoryEntries } from "../format.ts";
 import type { MemoryScope } from "../types.ts";
 
@@ -33,7 +32,7 @@ export const MEMORY_TABS = ["all", "project", "global"] as const;
 export type MemoryTab = (typeof MEMORY_TABS)[number];
 
 /** What a project this session may not read leaves of the strip. */
-const UNTRUSTED_TABS: readonly MemoryTab[] = ["all", "global"];
+const UNTRUSTED_TABS = ["all", "global"] as const satisfies readonly MemoryTab[];
 
 /** The word the tab, the title rule, and the empty line share. */
 const TAB_LABEL: Readonly<Record<MemoryTab, string>> = {
@@ -52,9 +51,8 @@ const TAB_EMPTY: Readonly<Record<MemoryTab, string>> = {
 /** The one act that works with nothing on screen, said once for all three tabs. */
 const EMPTY_HINT = "Press a to add one.";
 
-/** The cell a strip carries instead of a tab it may not offer. */
+/** The one cell the strip used to carry instead of a tab it may not offer. */
 const UNTRUSTED = "project untrusted";
-
 /** The tab's own word, for the strip and the title rule. */
 export function tabLabel(tab: MemoryTab): string {
 	return TAB_LABEL[tab];
@@ -66,7 +64,7 @@ export function tabLabel(tab: MemoryTab): string {
  * An untrusted project has no store to read, so `Project` is absent rather than disabled: a tab
  * that lands on an empty list would be one more way to say nothing.
  */
-export function tabsFor(trusted: boolean): readonly MemoryTab[] {
+export function tabsFor(trusted: boolean): readonly [MemoryTab, ...MemoryTab[]] {
 	return trusted ? MEMORY_TABS : UNTRUSTED_TABS;
 }
 
@@ -87,10 +85,7 @@ export function tabCount(entries: MemoryEntries, tab: MemoryTab, trusted: boolea
 
 /** The tab `delta` away from `tab`, the ring wrapping at both ends and skipping an absent store. */
 export function nextTab(tab: MemoryTab, delta: number, trusted: boolean): MemoryTab {
-	const tabs = tabsFor(trusted);
-	const at = tabs.indexOf(tab);
-	const length = tabs.length;
-	return tabs[(((at + delta) % length) + length) % length] ?? "all";
+	return ringTab(tabsFor(trusted), tab, delta);
 }
 
 /** What an empty tab shows: what is missing, and the one key that fills it. */
@@ -111,19 +106,22 @@ export function writeScope(tab: MemoryTab, focused: MemoryScope | undefined, tru
 }
 
 /**
- * The strip: every scope with what it lists, the one on screen accented so the row reads as a
- * position rather than three labels, then — only when a store is unreadable — the cell that says
- * which one and why.
+ * The strip's places: every scope this session may read, with what it lists.
  *
- * The cell after the tabs is not a scope and is not offered as one; it rides last because the base
- * fits this row by dropping trailing cells, so a narrow terminal loses a count before it loses the
- * reason the `Project` tab is missing.
+ * A store this session may not read is not a place and does not become one: the reason it is missing
+ * is a judgement about the whole screen, so it rides the rule ({@link untrustedAttention}) instead.
  */
-export function tabCells(theme: Theme, entries: MemoryEntries, active: MemoryTab, trusted: boolean): string[] {
-	const cells = tabsFor(trusted).map((tab) => {
-		const name = paint(theme, tab === active ? "accent" : "faint", tabLabel(tab));
-		return `${name} ${paint(theme, "faint", String(tabCount(entries, tab, trusted)))}`;
-	});
-	if (!trusted) cells.push(paint(theme, "warn", UNTRUSTED));
-	return cells;
+export function tabPlaces(entries: MemoryEntries, trusted: boolean): TabPlace<MemoryTab>[] {
+	return tabsFor(trusted).map((tab) => ({ key: tab, label: tabLabel(tab), count: tabCount(entries, tab, trusted) }));
+}
+
+/**
+ * What the rule says when a store is missing, and nothing when it is not.
+ *
+ * The reason used to ride after the tabs, where the fit drops trailing cells first — so a narrow row
+ * lost the reason before it lost a count, the opposite of what its own comment claimed. It is not a
+ * place, so it belongs on the rule that names the screen.
+ */
+export function untrustedAttention(trusted: boolean): ScreenHint[] {
+	return trusted ? [] : [{ text: UNTRUSTED, color: "warn" }];
 }

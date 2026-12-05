@@ -4,17 +4,26 @@
  *
  * The screen's own suite (`memory-picker.test.ts`) draws the strip and presses `Tab`; this one holds
  * the functions underneath it — the count that is not a row count (`All` is two stores summed), the
- * ring that skips a store this session may not read, and the one rule that makes a union tab safe
- * to write from.
+ * ring that skips a store this session may not read, the places the strip is built from, and the one
+ * rule that makes a union tab safe to write from.
  *
- * Value-only: one store in, cells or counts out.
+ * The cells' ink is the kit's, held in `lib/surface/tui/frame.test.ts`.
  */
 
 import { describe, expect, test } from "bun:test";
-import { makeRecordingTheme } from "../../../test/helpers/fakes.ts";
 import { notesOf } from "../../../test/helpers/fixtures/memory.ts";
 import type { MemoryEntries } from "../format.ts";
-import { MEMORY_TABS, nextTab, tabCells, tabCount, tabEmpty, tabLabel, tabsFor, writeScope } from "./tabs.ts";
+import {
+	MEMORY_TABS,
+	nextTab,
+	tabCount,
+	tabEmpty,
+	tabLabel,
+	tabPlaces,
+	tabsFor,
+	untrustedAttention,
+	writeScope,
+} from "./tabs.ts";
 
 /** A store read: the texts a case writes, unattributed. */
 function store(project: string[], global: string[]): MemoryEntries {
@@ -77,28 +86,24 @@ describe("the picker's scopes", () => {
 		expect(writeScope("project", undefined, false)).toBe("global");
 	});
 
-	test("counts every scope, and accents only the one on screen", () => {
-		// A theme that records the token each cell asked for, so a palette change cannot pass by a literal.
-		const theme = makeRecordingTheme();
-		const cells = tabCells(theme, store(["a", "b", "c"], ["d", "e"]), "project", true);
-		expect(cells).toHaveLength(3);
-		expect(cells[0]).toContain("All 5");
-		expect(cells[1]).toContain("Project 3");
-		expect(cells[2]).toContain("Global 2");
-		// One accent, two dim: which scope is showing is a position on the row, not a hunch.
-		const names = theme.calls.filter(([, text]) => ["All", "Project", "Global"].includes(text)).map(([token]) => token);
-		expect(names[0]).toBe(names[2]);
-		expect(names[0]).not.toBe(names[1]);
+	test("gives the strip one place per readable scope, with what each lists", () => {
+		expect(tabPlaces(store(["a", "b", "c"], ["d", "e"]), true)).toEqual([
+			{ key: "all", label: "All", count: 5 },
+			{ key: "project", label: "Project", count: 3 },
+			{ key: "global", label: "Global", count: 2 },
+		]);
 	});
 
-	test("carries the reason a store is missing after the tabs", () => {
-		const theme = makeRecordingTheme();
-		// Nothing is wrong on a trusted project: the strip is the three tabs and nothing else.
-		expect(tabCells(theme, store(["a"], ["b"]), "all", true)).toHaveLength(3);
-		// Untrusted, the Project tab is gone and one cell says why — last, so a narrow row drops a count first.
-		expect(tabCells(theme, store([], ["b"]), "global", false)).toEqual(["All 1", "Global 1", "project untrusted"]);
-		const words = theme.calls.filter(([, text]) => text === "project untrusted").map(([token]) => token);
-		expect(words).toHaveLength(1);
-		expect(words[0]).not.toBe(theme.calls.find(([, text]) => text === "Global")?.[0]);
+	test("says on the rule why a store is missing, and gives the strip the scopes it can read", () => {
+		// Nothing is wrong on a trusted project: the strip is three places and the rule is bare.
+		expect(tabPlaces(store(["a"], ["b"]), true)).toHaveLength(3);
+		expect(untrustedAttention(true)).toEqual([]);
+		// Untrusted, `Project` is not a place at all — and the reason it is missing is not a place either,
+		// so it rides the rule, where the fit drops a sentence whole instead of dropping it before a count.
+		expect(tabPlaces(store([], ["b"]), false)).toEqual([
+			{ key: "all", label: "All", count: 1 },
+			{ key: "global", label: "Global", count: 1 },
+		]);
+		expect(untrustedAttention(false)).toEqual([{ text: "project untrusted", color: "warn" }]);
 	});
 });
