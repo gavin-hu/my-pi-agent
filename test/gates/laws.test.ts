@@ -32,16 +32,21 @@ function ruleFiles(): string[] {
 		.sort();
 }
 
-describe("the laws", () => {
-	test("every law answers the real tree", () => {
-		const tree = realTree();
-		for (const law of LAWS) expect(law.check(tree), `${law.id}: ${law.why}`).toEqual([]);
-	});
+/** The repository, read once for the whole file: one walk, one text cache, whichever law asks. */
+const REPO = realTree();
 
-	test("every law answers its own broken tree, so the bite is not voluntary", () => {
-		const tree = realTree();
-		for (const law of LAWS) expect(law.check(law.broken(tree)).length, `${law.id} does not bite`).toBeGreaterThan(0);
-	});
+describe("the laws", () => {
+	// One case per law per direction, generated from the registry: a law cannot be written and left
+	// out, and a slow law is timed on its own rather than inside one long loop.
+	for (const law of LAWS) {
+		test(`${law.id} answers the real tree`, () => {
+			expect(law.check(REPO), `${law.id}: ${law.why}`).toEqual([]);
+		});
+
+		test(`${law.id} answers its own broken tree, so the bite is not voluntary`, () => {
+			expect(law.check(law.broken(REPO)).length, `${law.id} does not bite`).toBeGreaterThan(0);
+		});
+	}
 
 	test("the ids are unique and sorted, and every law is an export of its own file", () => {
 		const ids = LAWS.map((law) => law.id);
