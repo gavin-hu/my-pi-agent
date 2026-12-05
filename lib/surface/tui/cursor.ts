@@ -85,7 +85,7 @@ export function formatRange(
 
 /**
  * Cursor and window state for a selectable list. The screen owns rendering and
- * assigns `visible` from `frameRows` on each render; the cursor only tracks
+ * assigns `visible` from the room `placeScreen` left; the cursor only tracks
  * `selected`/`scrollTop` and asks for a repaint when the focus moves.
  */
 export class ListCursor {
@@ -149,7 +149,7 @@ export class ListCursor {
  * index would silently point at a different row. This cursor remembers the id
  * of the focused row and re-derives its index against the current items, falling
  * back to the first row when that id is gone. It is pure state: the screen owns
- * `requestRender`, and assigns `visible` from `frameRows` each render.
+ * `requestRender`, and assigns `visible` from the room `placeScreen` left, each render.
  */
 export class IdCursor {
 	/** Id of the focused row, or `undefined` before the first paint. */
