@@ -17,8 +17,8 @@ import { findChrome } from "../../scripts/capture/chrome.ts";
 import { LOOPBACK_HOSTS } from "../../lib/http/index.ts";
 import { launchBrowser, suiteTab, type TestBrowser } from "./browser.ts";
 import type { PlanAnnotation } from "../../extensions/plan/feedback.ts";
-import type { ReviewPageData } from "../../extensions/plan/web-page.ts";
-import type { ReviewContext, SaveResult } from "../../extensions/plan/web-router.ts";
+import type { ReviewPageData } from "../../extensions/plan/web/web-page.ts";
+import type { ReviewContext, SaveResult } from "../../extensions/plan/web/web-router.ts";
 import { reviewAt } from "./fixtures/plan-web.ts";
 import { testMountSource } from "./serve.ts";
 

@@ -151,7 +151,8 @@ const MAX_DIR_MODULES = 25;
  */
 const FAN_OUT: Record<string, number> = {
 	"extensions/board/domain": 52,
-	"extensions/plan": 57,
+	"extensions/plan": 28,
+	"extensions/plan/web": 29,
 };
 
 /** One directory and the source modules filed directly in it. */

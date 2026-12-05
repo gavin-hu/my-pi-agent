@@ -17,7 +17,7 @@ import { BOARD_CLIENT_JS, boardFragments } from "../../extensions/board/view/cli
 import { FILE_CLIENT_JS, fileFragments } from "../../extensions/code-review/view/file-client.ts";
 import { REVIEW_CLIENT_JS, reviewFragments } from "../../extensions/code-review/view/client.ts";
 import { CLIENT_JS as BROWSE_CLIENT_JS, browseFragments } from "../../extensions/file-browse/view/client.ts";
-import { REVIEW_CLIENT_JS as PLAN_CLIENT_JS, reviewClientFragments } from "../../extensions/plan/web-client.ts";
+import { REVIEW_CLIENT_JS as PLAN_CLIENT_JS, reviewClientFragments } from "../../extensions/plan/web/web-client.ts";
 import { bundle, type Fragment } from "./bundle.ts";
 
 /** One page: the script it serves, its fragment list, and the body whose loss it must refuse. */
