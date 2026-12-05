@@ -179,7 +179,7 @@ describe("session-bus extension", () => {
 		await command.handler("", ctx);
 		const mounted = board.component();
 		// Opening the board is a read: the bus it draws lists nobody, itself included.
-		expect(mounted.render(80).join("\n")).toContain("No sessions on this bus yet. `/team join` puts you on it.");
+		expect(mounted.render(80).join("\n")).toContain("No sessions on this bus yet. /team join puts you on it.");
 
 		// `w` sets how mail reaches a session that is already on the bus. One with no record is
 		// refused rather than joined: `/team join` is the door, and a read surface must not put
@@ -212,8 +212,9 @@ describe("session-bus extension", () => {
 		mounted.handleInput("\r");
 		expect(mounted.render(80).join("\n")).toContain("integrator · message");
 		mounted.handleInput("\x1b");
-		// The claim is a row under this session's own: down past the mail to `frontend`, then to the path.
-		mounted.handleInput("j");
+		// The claim is a row under this session's own, and sessions are the `Here` scope: one `Tab`
+		// leaves the mail behind, and the path is a row down from the session that holds it.
+		mounted.handleInput("\t");
 		mounted.handleInput("j");
 		mounted.handleInput("x");
 		expect(mounted.render(80).join("\n")).toContain("Release src/api? y/N");

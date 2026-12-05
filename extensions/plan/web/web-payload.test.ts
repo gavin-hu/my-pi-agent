@@ -9,16 +9,18 @@
 
 import { describe, expect, test } from "bun:test";
 import { v1File } from "../../../test/helpers/plan-files.ts";
+import { sectionDigests } from "../doc/digest.ts";
 import { renderReviewPage } from "./web-page.ts";
 import { reviewPageData } from "./web-payload.ts";
 import { LEDGER_SCHEMA, renderLedger } from "../ledger.ts";
 
 /** The page one plan's content builds, as the router builds it for an owner. */
-function built(content: string) {
+function built(content: string, baseline?: readonly ReturnType<typeof sectionDigests>[number][]) {
 	const data = reviewPageData({
 		base: "",
 		path: "~/.pi/agent/plans/probe/plan.md",
 		content,
+		...(baseline === undefined ? {} : { baseline }),
 		caller: { role: "owner" },
 		token: "tok",
 		canApprove: true,
@@ -97,5 +99,15 @@ describe("the outline a built page is framed with", () => {
 		expect(data.outline).toEqual([]);
 		expect(html).toContain("bf-app__body--single");
 		expect(html).not.toContain('id="outline-list"');
+	});
+
+	test("states how many blocks a section shrank by, as the model marks it", () => {
+		// The shrinkage is the model's, not a second scan's: `ReviewSection.removed` is the only
+		// source of this badge, so a page whose outline carries one is a page the model fed.
+		const before = "# Title\n\n## Goal\n\nOne\n\nTwo\n\n## Steps\n- [ ] one\n";
+		const after = "# Title\n\n## Goal\n\nOne\n\n## Steps\n- [ ] one\n";
+		const { data } = built(after, sectionDigests(before));
+		expect(data.outline.find((item) => item.text === "Goal")?.removed).toBe(1);
+		expect(data.outline.find((item) => item.text === "Steps")?.removed).toBeUndefined();
 	});
 });

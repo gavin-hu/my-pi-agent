@@ -232,14 +232,14 @@ describe("the seat and the team", () => {
 		// line names the word that gives the seat back.
 		expect(await readSeat(await dir())).toEqual(before);
 		expect(lines.at(-1)).toContain("seat: ");
-		expect(lines.at(-1)).toContain("`/lead drop` gives it back");
+		expect(lines.at(-1)).toContain("/lead drop gives it back");
 	});
 
 	test("`/lead take` on no team is refused, and names the door that is the membership", async () => {
 		const { lead, dir } = await teamFixture({ joined: false });
 		const { lines } = await lead();
 
-		expect(lines.at(-1)).toContain("`/team join <label>` first");
+		expect(lines.at(-1)).toContain("/team join <label> first");
 		expect((await readSeat(await dir())).kind).toBe("none");
 	});
 
@@ -254,7 +254,7 @@ describe("the seat and the team", () => {
 		// already there — a stand-down would have given the acquisition time away. The line is the seat's,
 		// because a renewal is the same news as a take.
 		expect(lines.at(-1)).toContain("seat: ");
-		expect(lines.at(-1)).toContain("`/lead drop` gives it back");
+		expect(lines.at(-1)).toContain("/lead drop gives it back");
 		const lease = await readSeat(await dir());
 		expect(lease.kind).toBe("lease");
 		expect(lease.kind === "lease" ? lease.lease.acquiredAt : -1).toBe(taken);

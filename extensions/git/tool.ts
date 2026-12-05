@@ -25,6 +25,17 @@ const DEFAULT_LOG_LIMIT = 20;
 const MAX_LOG_LIMIT = 200;
 
 /**
+ * A git ref as a caller types one: the published bound, not only the runner's.
+ *
+ * The host refuses it before `execute`, so the schema states it and the table holds the row beside
+ * the constant — a literal tightened here without the schema would turn a free refusal into a turn.
+ */
+export const MAX_REF = 512;
+
+/** A path git is asked to read or write, published for the same reason {@link MAX_REF} is. */
+export const MAX_PATH = 1024;
+
+/**
  * The `git` tool's parameters.
  *
  * A closed verb set and typed fields, so the host refuses an unknown verb or a ref that could be an
@@ -33,28 +44,34 @@ const MAX_LOG_LIMIT = 200;
  */
 export const GitParams = Type.Object({
 	action: StringEnum(GIT_VERBS, {
-		description: "Which read-only view to return; the schema lists every verb, and none writes.",
+		// The read-only guarantee is a guideline and the verbs are the enum; a field description
+		// that repeated either would be the copy that pays for itself twice.
+		description: "Which read-only view to return.",
 	}),
 	ref: Type.Optional(
 		Type.String({
 			pattern: GIT_REF_PATTERN,
-			maxLength: 512,
+			maxLength: MAX_REF,
 			description:
-				"`show`, `log`, `diff`, `blame`, `ls-tree`, `cat-file`, `rev-parse`, `merge-base`, `describe`: a commit, tag, branch, range, or `sha:path`; `HEAD` where the verb has a default.",
+				"`show`, `log`, `diff`, `blame`, `ls-tree`, `cat-file`, `rev-parse`, `merge-base`, `describe`: a commit, tag, branch, range, or `sha:path`; `HEAD` where the verb has a default; no leading `-`.",
 		}),
 	),
 	other: Type.Optional(
-		Type.String({ pattern: GIT_REF_PATTERN, maxLength: 512, description: "`merge-base`: the second revision." }),
+		Type.String({
+			pattern: GIT_REF_PATTERN,
+			maxLength: MAX_REF,
+			description: "`merge-base`: the second revision; no leading `-`.",
+		}),
 	),
 	path: Type.Optional(
 		Type.String({
 			pattern: GIT_PATH_PATTERN,
-			maxLength: 1024,
+			maxLength: MAX_PATH,
 			description: "`status`, `diff`, `log`, `show`, `blame`, `ls-tree`: one path or pathspec, after `--`.",
 		}),
 	),
 	limit: Type.Optional(
-		Type.Integer({ minimum: 1, maximum: MAX_LOG_LIMIT, description: "`log`: most commits, 1-200 (default 20)." }),
+		Type.Integer({ minimum: 1, maximum: MAX_LOG_LIMIT, description: "`log`: most commits (default 20)." }),
 	),
 	staged: Type.Optional(Type.Boolean({ description: "`diff`: compare the index (`--cached`)." })),
 	stat: Type.Optional(Type.Boolean({ description: "`diff`, `log`, `show`: a diffstat instead of content." })),

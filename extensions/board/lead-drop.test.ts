@@ -61,7 +61,7 @@ describe("/lead drop gives the office back", () => {
 		const { drop } = await dropFixture();
 		await drop();
 
-		expect(await drop()).toBe("lead: no seat of yours — `/lead take` takes it.");
+		expect(await drop()).toBe("lead: no seat of yours — /lead take takes it.");
 	});
 
 	test("a drop reads the store, not the branch: a `/tree` hop cannot leave a lease behind", async () => {

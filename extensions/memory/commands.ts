@@ -8,6 +8,7 @@
  */
 
 import type { ExtensionAPI, ExtensionCommandContext } from "@earendil-works/pi-coding-agent";
+import { plainDoor } from "../../lib/kernel/core/text.ts";
 import { formatListing, injectionPlan } from "./format.ts";
 import type { MemoryRuntime } from "./runtime.ts";
 
@@ -18,7 +19,7 @@ const PICKER_POLL_MS = 1000;
 const NO_ARGUMENTS = "`/memory` takes no arguments — open it and use the picker for anything else.";
 
 function notify(ctx: ExtensionCommandContext, message: string, kind: "info" | "warning" = "info"): void {
-	ctx.ui.notify(message, kind);
+	ctx.ui.notify(plainDoor(message), kind);
 }
 
 /** The listing outside the TUI: the warning every other read would swallow, then the notes. */

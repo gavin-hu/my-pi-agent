@@ -26,6 +26,7 @@ describe("plan index — age and notice", () => {
 			modified: NOW - 2 * DAY,
 			bytes: 512,
 			steps: { done: 3, total: 7 },
+			state: "approved",
 			...over,
 		};
 	}
@@ -42,7 +43,7 @@ describe("plan index — age and notice", () => {
 		expect(relativeAge(NOW + DAY, NOW)).toBe("today");
 	});
 
-	test("names the directory and one line per plan, newest first", () => {
+	test("names the directory, a head per lane, and one line per plan under its lane", () => {
 		const text = formatPlanIndex(
 			[summary(), summary({ title: "Older plan", modified: NOW - 40 * DAY, steps: { done: 0, total: 2 } })],
 			"~/.pi/agent/plans/a1f9c02",
@@ -50,9 +51,12 @@ describe("plan index — age and notice", () => {
 		const lines = text.split("\n");
 		expect(lines[0]).toContain("Plans (2)");
 		expect(lines[0]).toContain("~/.pi/agent/plans/a1f9c02");
-		expect(lines[1]).toContain("Add rate limiting — 3/7 steps");
-		expect(lines[1]?.startsWith("  2026-10-16-1030-add-rate-limiting.md — ")).toBe(true);
-		expect(lines[2]).toContain("Older plan — 0/2 steps");
+		// The four lanes, in the order a reader asks for them, each with its count and its own rows.
+		expect(lines.slice(1, 3)).toEqual(["  Unsigned (0)", "  Approved (2)"]);
+		expect(lines[3]).toContain("Add rate limiting — 3/7 steps");
+		expect(lines[3]?.startsWith("    2026-10-16-1030-add-rate-limiting.md — ")).toBe(true);
+		expect(lines[4]).toContain("Older plan — 0/2 steps");
+		expect(lines.slice(5)).toEqual(["  Closed (0)", "  Unrecorded (0)"]);
 	});
 
 	test("names the store's footprint and its oldest plan", () => {
@@ -101,6 +105,7 @@ describe("plan index — screen", () => {
 			modified: NOW - 2 * DAY,
 			bytes: 512,
 			steps: { done: 3, total: 7 },
+			state: "approved",
 			...over,
 		};
 	}
@@ -149,10 +154,12 @@ describe("plan index — screen", () => {
 		expect(h.text()).not.toContain("~/.pi/agent/plans/a1f9c02/2026");
 	});
 
-	test("names the store's footprint in the summary line", () => {
+	test("names the four lanes and the store's size in the summary line", () => {
 		const text = harness().text();
+		expect(text).toContain("Unsigned 0 · Approved 2 · Closed 0 · Unrecorded 0");
 		expect(text).toContain("1.0 kB");
-		expect(text).toContain("oldest 1mo ago");
+		// The age is the notice's fact: the strip spends the summary row on what the tabs count.
+		expect(text).not.toContain("oldest");
 	});
 
 	test("shows an empty state", () => {
