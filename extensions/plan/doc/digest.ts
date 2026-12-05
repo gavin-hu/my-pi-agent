@@ -320,3 +320,17 @@ export function taskMarker(line: string): TaskMarker | null {
 	const rest = match[5] ?? "";
 	return { pre, checked, post: `${BOX_PADDING}${trail}${rest}` };
 }
+
+/** The width a claim digest keeps: the ledger's one width for a value it validates as a digest. */
+export const CLAIM_DIGEST_LENGTH = 7;
+
+/**
+ * A short, stable digest of one claim's words.
+ *
+ * A close records these rather than positions, because a position re-points when the list is
+ * reordered or a claim is inserted above it, and a digest that matches nothing names a claim the
+ * plan no longer holds — the honest reading.
+ */
+export function claimDigest(claim: string): string {
+	return digestOf(claim.trim()).slice(0, CLAIM_DIGEST_LENGTH);
+}

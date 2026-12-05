@@ -20,6 +20,7 @@ import type { LedgerError, PlanComment, PlanLedger } from "../ledger.ts";
 import type { PlanRecord } from "../migrate.ts";
 import { hasLedger } from "../ledger.ts";
 import { readPlanFile } from "../plan-file.ts";
+import { claimDigest } from "./digest.ts";
 import {
 	attributeOf,
 	consideredOf,
@@ -434,4 +435,19 @@ function upgrade(record: PlanRecord, body: string): string {
 	}
 	for (const block of rest) text = `${text.trimEnd()}\n\n${block}\n`;
 	return text.trim();
+}
+
+/**
+ * The claims a plan still shows unticked, as digests — what a landing records as unproven.
+ *
+ * Read from the body rather than from a person's answer: a check the person ticked is proven, and
+ * every other claim is what the ledger's close names. The digest is over the claim's words, so a
+ * reordered or renumbered `## Verification` cannot re-point it at another check.
+ */
+export function unprovenClaims(content: string): string[] {
+	const read = readPlanDocument(content);
+	if (!read.ok) return [];
+	return extractChecks(read.document.body)
+		.filter((check) => !check.proven)
+		.map((check) => claimDigest(check.claim));
 }
