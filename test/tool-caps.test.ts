@@ -28,6 +28,13 @@
 
 import { describe, expect, test } from "bun:test";
 import { MAX_WAITING } from "../lib/shared/board/lane.ts";
+import { MAX_BASE_LENGTH } from "../extensions/code-review/scope.ts";
+import { MAX_GIT_OUTPUT, MAX_PATH as GIT_PATH, MAX_REF as GIT_REF } from "../extensions/git/tool.ts";
+import { MAX_STEP_LENGTH } from "../extensions/plan/doc/projections.ts";
+import { MAX_MEDIA_PATH, MAX_TEXT } from "../extensions/wechat/tools.ts";
+import { MAX_PATH_LENGTH as OPEN_PATH } from "../extensions/file-open/schema.ts";
+import { MAX_PATH_LENGTH as READ_PATH } from "../extensions/file-read/schema.ts";
+import { MAX_QUERY_LENGTH } from "../extensions/web-access/search/schema.ts";
 import { MAX_DEPENDS, MAX_NOTE, MAX_PATH, MAX_PATHS, MAX_PLAN, MAX_TITLE } from "../lib/shared/board/card.ts";
 import { MAX_CONTRACT } from "../lib/shared/board/contract.ts";
 import { HEADER_MAX_WIDTH } from "../extensions/question/schema.ts";
@@ -36,9 +43,20 @@ import { MAX_ENTRY_CHARS } from "../extensions/memory/schema.ts";
 import { MAX_KEY_CHARS } from "../extensions/memory/record.ts";
 import { MAX_LABEL as JOB_LABEL, MAX_COMMAND, MAX_STDIN } from "../extensions/job/schema.ts";
 import { MAX_WAIT_MS } from "../extensions/job/waiters.ts";
-import { MAX_LABEL as WATCH_LABEL, MAX_EXCLUDE, MAX_PATTERN, MAX_SOURCE } from "../extensions/job/watch/schema.ts";
+import {
+	MAX_LABEL as WATCH_LABEL,
+	MAX_EXCLUDE,
+	MAX_ID as WATCH_ID,
+	MAX_PATTERN,
+	MAX_SOURCE,
+} from "../extensions/job/watch/schema.ts";
 import { MAX_LABEL } from "../lib/shared/session/who.ts";
-import { MAX_PATHS as MAX_SESSION_PATHS, MIN_PATHS } from "../extensions/session-bus/protocol.ts";
+import {
+	MAX_AFTER,
+	MAX_PATHS as MAX_SESSION_PATHS,
+	MAX_REFERENCE,
+	MIN_PATHS,
+} from "../extensions/session-bus/protocol.ts";
 import { MAX_CONTENT, MAX_PLAN_PATH } from "../lib/shared/todo/item.ts";
 import { MAX_OBJECTIVE } from "../extensions/goal/schema.ts";
 import { MAX_MESSAGE_TEXT } from "../lib/shared/session/mail.ts";
@@ -67,9 +85,22 @@ function nodes(node: SchemaNode, at = "", out: Walked[] = []): Walked[] {
 interface Carried {
 	tool: string;
 	at: string;
-	bound: "maxLength" | "maxItems" | "minItems" | "minProperties" | "maxProperties";
+	/**
+	 * What a caller meets at this number, which is a different fact from the number itself.
+	 *
+	 * `published` is a bound the schema carries, so the host refuses it for free.
+	 * `prose` is one a description can only state, because one number serves two verbs (`d00008`:
+	 * a description that grows to say it is paid for by a deletion on that tool's own surface).
+	 * `clip` is not a bound at all: nothing refuses, and display text is shortened or counted.
+	 */
+	class: CapClass;
+	/** The keyword a `published` row's node carries. A `prose` or `clip` row publishes nothing. */
+	bound?: "maxLength" | "maxItems" | "minItems" | "minProperties" | "maxProperties";
 	value: number;
 }
+
+/** What a caller meets when they cross a number: refused for free, refused once, or shortened. */
+type CapClass = "published" | "prose" | "clip";
 
 /**
  * Every bound this package enforces, read from the constant that owns it.
@@ -79,70 +110,105 @@ interface Carried {
  */
 const CARRIED: readonly Carried[] = [
 	// The object's own count, `at` empty: one message is exactly one of `text`, `image`, and `file`.
-	{ tool: "send_wechat", at: "", bound: "minProperties", value: MESSAGE_FIELDS },
-	{ tool: "send_wechat", at: "", bound: "maxProperties", value: MESSAGE_FIELDS },
+	{ tool: "send_wechat", at: "", bound: "minProperties", value: MESSAGE_FIELDS, class: "published" },
+	{ tool: "send_wechat", at: "", bound: "maxProperties", value: MESSAGE_FIELDS, class: "published" },
 	// The tab header's clip, published: a header past it is refused rather than shortened.
-	{ tool: "question", at: "questions[items].header", bound: "maxLength", value: HEADER_MAX_WIDTH },
-	{ tool: "card", at: "title", bound: "maxLength", value: MAX_TITLE },
-	{ tool: "card", at: "note", bound: "maxLength", value: MAX_NOTE },
-	{ tool: "card", at: "why", bound: "maxLength", value: MAX_WAITING },
-	{ tool: "card", at: "path", bound: "maxLength", value: MAX_PLAN },
-	{ tool: "card", at: "override", bound: "maxLength", value: MAX_CONTRACT },
-	{ tool: "card", at: "landed", bound: "maxLength", value: 40 },
-	{ tool: "card", at: "goal", bound: "maxLength", value: MAX_CONTRACT },
-	{ tool: "card", at: "acceptance", bound: "maxLength", value: MAX_CONTRACT },
-	{ tool: "card", at: "scopeOut", bound: "maxLength", value: MAX_CONTRACT },
-	{ tool: "card", at: "verify", bound: "maxLength", value: MAX_CONTRACT },
-	{ tool: "card", at: "paths", bound: "maxItems", value: MAX_PATHS },
-	{ tool: "card", at: "paths[items]", bound: "maxLength", value: MAX_PATH },
-	{ tool: "card", at: "dependsOn", bound: "maxItems", value: MAX_DEPENDS },
+	{ tool: "question", at: "questions[items].header", bound: "maxLength", value: HEADER_MAX_WIDTH, class: "published" },
+	{ tool: "card", at: "title", bound: "maxLength", value: MAX_TITLE, class: "published" },
+	{ tool: "card", at: "note", bound: "maxLength", value: MAX_NOTE, class: "published" },
+	{ tool: "card", at: "why", bound: "maxLength", value: MAX_WAITING, class: "published" },
+	{ tool: "card", at: "path", bound: "maxLength", value: MAX_PLAN, class: "published" },
+	{ tool: "card", at: "override", bound: "maxLength", value: MAX_CONTRACT, class: "published" },
+	{ tool: "card", at: "landed", bound: "maxLength", value: 40, class: "published" },
+	{ tool: "card", at: "goal", bound: "maxLength", value: MAX_CONTRACT, class: "published" },
+	{ tool: "card", at: "acceptance", bound: "maxLength", value: MAX_CONTRACT, class: "published" },
+	{ tool: "card", at: "scopeOut", bound: "maxLength", value: MAX_CONTRACT, class: "published" },
+	{ tool: "card", at: "verify", bound: "maxLength", value: MAX_CONTRACT, class: "published" },
+	{ tool: "card", at: "paths", bound: "maxItems", value: MAX_PATHS, class: "published" },
+	{ tool: "card", at: "paths[items]", bound: "maxLength", value: MAX_PATH, class: "published" },
+	{ tool: "card", at: "dependsOn", bound: "maxItems", value: MAX_DEPENDS, class: "published" },
 	// One item's text on either half of a todo, and the objective the goal tool refuses past.
-	{ tool: "todo", at: "todos[items].content", bound: "maxLength", value: MAX_CONTENT },
-	{ tool: "todo", at: "todos[items].activeForm", bound: "maxLength", value: MAX_CONTENT },
-	{ tool: "todo", at: "todos[items].planStep.path", bound: "maxLength", value: MAX_PLAN_PATH },
-	{ tool: "goal", at: "objective", bound: "maxLength", value: MAX_OBJECTIVE },
+	{ tool: "todo", at: "todos[items].content", bound: "maxLength", value: MAX_CONTENT, class: "published" },
+	{ tool: "todo", at: "todos[items].activeForm", bound: "maxLength", value: MAX_CONTENT, class: "published" },
+	{ tool: "todo", at: "todos[items].planStep.path", bound: "maxLength", value: MAX_PLAN_PATH, class: "published" },
+	{ tool: "goal", at: "objective", bound: "maxLength", value: MAX_OBJECTIVE, class: "published" },
 	// A peer is addressed by a session's own name on both tools: the seat's hand, a card's hand, and
 	// the holder a release names.
-	{ tool: "card", at: "to", bound: "maxLength", value: MAX_LABEL },
-	{ tool: "card", at: "from", bound: "maxLength", value: MAX_LABEL },
-	{ tool: "session", at: "paths", bound: "minItems", value: MIN_PATHS },
-	{ tool: "session", at: "paths", bound: "maxItems", value: MAX_SESSION_PATHS },
-	{ tool: "session", at: "text", bound: "maxLength", value: MAX_MESSAGE_TEXT },
-	{ tool: "session", at: "to", bound: "maxLength", value: MAX_LABEL },
-	{ tool: "job", at: "command", bound: "maxLength", value: MAX_COMMAND },
-	{ tool: "job", at: "label", bound: "maxLength", value: JOB_LABEL },
-	{ tool: "job", at: "input", bound: "maxLength", value: MAX_STDIN },
-	{ tool: "watch", at: "path", bound: "maxLength", value: MAX_SOURCE },
-	{ tool: "watch", at: "command", bound: "maxLength", value: MAX_SOURCE },
-	{ tool: "watch", at: "pattern", bound: "maxLength", value: MAX_PATTERN },
-	{ tool: "watch", at: "label", bound: "maxLength", value: WATCH_LABEL },
-	{ tool: "watch", at: "exclude", bound: "maxItems", value: MAX_EXCLUDE },
-	{ tool: "watch", at: "exclude[items]", bound: "maxLength", value: MAX_PATTERN },
-	{ tool: "memory", at: "note", bound: "maxLength", value: MAX_ENTRY_CHARS },
-	{ tool: "memory", at: "to", bound: "maxLength", value: MAX_ENTRY_CHARS },
-	{ tool: "memory", at: "merged", bound: "maxLength", value: MAX_ENTRY_CHARS },
-	{ tool: "memory", at: "key", bound: "maxLength", value: MAX_KEY_CHARS },
+	{ tool: "card", at: "to", bound: "maxLength", value: MAX_LABEL, class: "published" },
+	{ tool: "card", at: "from", bound: "maxLength", value: MAX_LABEL, class: "published" },
+	{ tool: "session", at: "paths", bound: "minItems", value: MIN_PATHS, class: "published" },
+	{ tool: "session", at: "paths", bound: "maxItems", value: MAX_SESSION_PATHS, class: "published" },
+	{ tool: "session", at: "text", bound: "maxLength", value: MAX_MESSAGE_TEXT, class: "published" },
+	{ tool: "session", at: "to", bound: "maxLength", value: MAX_LABEL, class: "published" },
+	{ tool: "job", at: "command", bound: "maxLength", value: MAX_COMMAND, class: "published" },
+	{ tool: "job", at: "label", bound: "maxLength", value: JOB_LABEL, class: "published" },
+	{ tool: "job", at: "input", bound: "maxLength", value: MAX_STDIN, class: "published" },
+	{ tool: "watch", at: "path", bound: "maxLength", value: MAX_SOURCE, class: "published" },
+	{ tool: "watch", at: "command", bound: "maxLength", value: MAX_SOURCE, class: "published" },
+	{ tool: "watch", at: "pattern", bound: "maxLength", value: MAX_PATTERN, class: "published" },
+	{ tool: "watch", at: "label", bound: "maxLength", value: WATCH_LABEL, class: "published" },
+	{ tool: "watch", at: "exclude", bound: "maxItems", value: MAX_EXCLUDE, class: "published" },
+	{ tool: "watch", at: "exclude[items]", bound: "maxLength", value: MAX_PATTERN, class: "published" },
+	{ tool: "memory", at: "note", bound: "maxLength", value: MAX_ENTRY_CHARS, class: "published" },
+	{ tool: "memory", at: "to", bound: "maxLength", value: MAX_ENTRY_CHARS, class: "published" },
+	{ tool: "memory", at: "merged", bound: "maxLength", value: MAX_ENTRY_CHARS, class: "published" },
+	{ tool: "memory", at: "key", bound: "maxLength", value: MAX_KEY_CHARS, class: "published" },
 	// `web_fetch`'s three constants, and the body's installable ceiling: the enforced body cap is a
 	// project's `fetch.maxBodyChars`, which no schema can state at registration, so the schema publishes
 	// the widest body it can accept and the description names the configured one (#898).
-	{ tool: "web_fetch", at: "url", bound: "maxLength", value: MAX_URL_LENGTH },
-	{ tool: "web_fetch", at: "body", bound: "maxLength", value: MAX_BODY_CHARS },
-	{ tool: "web_fetch", at: "headers", bound: "maxProperties", value: MAX_HEADERS },
-	{ tool: "web_fetch", at: "headers[value]", bound: "maxLength", value: MAX_HEADER_VALUE },
+	{ tool: "web_fetch", at: "url", bound: "maxLength", value: MAX_URL_LENGTH, class: "published" },
+	{ tool: "web_fetch", at: "body", bound: "maxLength", value: MAX_BODY_CHARS, class: "published" },
+	{ tool: "web_fetch", at: "headers", bound: "maxProperties", value: MAX_HEADERS, class: "published" },
+	{ tool: "web_fetch", at: "headers[value]", bound: "maxLength", value: MAX_HEADER_VALUE, class: "published" },
+	// The bounds the walk found with no row (#1351). Each number was already published, so the host
+	// refused it for free and nothing was broken — what was missing was the record of which constant
+	// owns it, which is the fact that stops the schema and the constant drifting apart.
+	{ tool: "board", at: "title", bound: "maxLength", value: MAX_TITLE, class: "published" },
+	{ tool: "board", at: "note", bound: "maxLength", value: MAX_NOTE, class: "published" },
+	{ tool: "board", at: "paths[items]", bound: "maxLength", value: MAX_PATH, class: "published" },
+	{ tool: "code_review", at: "from", bound: "maxLength", value: MAX_BASE_LENGTH, class: "published" },
+	{ tool: "code_review", at: "to", bound: "maxLength", value: MAX_BASE_LENGTH, class: "published" },
+	{ tool: "git", at: "ref", bound: "maxLength", value: GIT_REF, class: "published" },
+	{ tool: "git", at: "other", bound: "maxLength", value: GIT_REF, class: "published" },
+	{ tool: "git", at: "path", bound: "maxLength", value: GIT_PATH, class: "published" },
+	{ tool: "open_path", at: "path", bound: "maxLength", value: OPEN_PATH, class: "published" },
+	{ tool: "read_doc", at: "path", bound: "maxLength", value: READ_PATH, class: "published" },
+	{ tool: "send_wechat", at: "text", bound: "maxLength", value: MAX_TEXT, class: "published" },
+	{ tool: "send_wechat", at: "image", bound: "maxLength", value: MAX_MEDIA_PATH, class: "published" },
+	{ tool: "send_wechat", at: "file", bound: "maxLength", value: MAX_MEDIA_PATH, class: "published" },
+	{ tool: "session", at: "key", bound: "maxLength", value: MAX_REFERENCE, class: "published" },
+	{ tool: "session", at: "replyTo", bound: "maxLength", value: MAX_REFERENCE, class: "published" },
+	{ tool: "session", at: "about", bound: "maxLength", value: MAX_REFERENCE, class: "published" },
+	{ tool: "session", at: "after", bound: "maxLength", value: MAX_AFTER, class: "published" },
+	{ tool: "watch", at: "cwd", bound: "maxLength", value: MAX_SOURCE, class: "published" },
+	{ tool: "watch", at: "id", bound: "maxLength", value: WATCH_ID, class: "published" },
+	{ tool: "web_search", at: "query", bound: "maxLength", value: MAX_QUERY_LENGTH, class: "published" },
 ];
 
 /**
  * The one cap a schema cannot state, and the sentence that carries it instead.
  *
- * `job.timeoutMs` is a ceiling for `wait` and a floor of 1 for `start`, so one number cannot
- * be the field's bound, and it stays in its own description naming its verb. `memory`'s note
- * used to be the second — `text` was the note `add` wrote and the selector `update` and
- * `forget` name a stored note by, and a capped selector makes a hand-written note past the
- * cap unreachable by the one string that matches it (`schema.ts`, `normalizeNoteSelector`).
- * The role is split now: `add` writes `note`, which carries the cap, and `text` selects.
+ * `job.timeoutMs` is a ceiling for `wait` and a floor of 1 for `start`, so one number cannot be the
+ * field's bound, and it stays in its own description naming its verb. `memory`'s note used to be the
+ * second — `text` was the note `add` wrote and the selector `update` and `forget` name a stored note
+ * by, and a capped selector makes a hand-written note past the cap unreachable by the one string that
+ * matches it (`schema.ts`, `normalizeNoteSelector`). The role is split now: `add` writes `note`, which
+ * carries the cap, and `text` selects.
  */
-const PROSE_ONLY: readonly { tool: string; at: string; value: number }[] = [
-	{ tool: "job", at: "timeoutMs", value: MAX_WAIT_MS },
+const PROSE_ONLY: readonly Carried[] = [{ tool: "job", at: "timeoutMs", value: MAX_WAIT_MS, class: "prose" }];
+
+/**
+ * The numbers that are not bounds: nothing refuses at them, so display text is shortened or counted.
+ *
+ * They live in their own list because they are facts about the other half of the same rule — a number
+ * clamps, a string refuses, a display line elides — and a reader looking for "what happens at 20 000"
+ * should not have to read the schema rows to find out.
+ */
+const CLIPPED: readonly Carried[] = [
+	// `git`'s output is shortened at 20 000 with a marker, and a plan step at 200: display caps, so
+	// nothing refuses at them — and neither number may appear as a published bound anywhere in its tool.
+	{ tool: "git", at: "output", value: MAX_GIT_OUTPUT, class: "clip" },
+	{ tool: "plan", at: "step", value: MAX_STEP_LENGTH, class: "clip" },
 ];
 
 describe("the tool surface's schema", () => {
@@ -158,9 +224,30 @@ describe("the tool surface's schema", () => {
 		expect(offenders, "use StringEnum from lib/tool-schema.ts").toEqual([]);
 	});
 
+	test("every published maxLength is held by a row, and the row names the constant that owns it", async () => {
+		// The other half of the table: the equality test below proves a row's number is its constant's,
+		// and this walk proves no published bound exists without a row. A bound with no row is the
+		// drift a hand-kept schema loses one field at a time, and the failure names the field rather
+		// than the schema, because the edit belongs where the constant lives.
+		const held = new Set(CARRIED.filter((row) => row.class === "published").map((row) => `${row.tool}.${row.at}`));
+		const offenders: string[] = [];
+		for (const tool of await registeredTools()) {
+			if (tool.parameters === undefined) continue;
+			for (const { at, node } of nodes(tool.parameters)) {
+				if (node.maxLength === undefined) continue;
+				if (held.has(`${tool.name}.${at}`)) continue;
+				offenders.push(
+					`${tool.name}.${at}: publishes maxLength ${node.maxLength} and CARRIED does not hold it — bind it to the constant that owns it, or say which class it is`,
+				);
+			}
+		}
+		expect(offenders, "a published bound is a row of its own").toEqual([]);
+	});
+
 	test("every carried bound is the constant that owns it", async () => {
 		const offenders: string[] = [];
-		for (const { tool, at, bound, value } of CARRIED) {
+		for (const { tool, at, bound, value, class: kind } of CARRIED) {
+			if (kind !== "published" || bound === undefined) continue;
 			const registration = (await registeredTools()).find((candidate) => candidate.name === tool);
 			const node = nodes(registration?.parameters ?? {}).find((walked) => walked.at === at)?.node;
 			if (node === undefined) {
@@ -179,7 +266,8 @@ describe("the tool surface's schema", () => {
 
 	test("the one cap the schema cannot state is stated where it is read", async () => {
 		const offenders: string[] = [];
-		for (const { tool, at, value } of PROSE_ONLY) {
+		for (const { tool, at, value, class: kind } of PROSE_ONLY) {
+			if (kind !== "prose") offenders.push(`${tool}.${at}: is not a prose row`);
 			const registration = (await registeredTools()).find((candidate) => candidate.name === tool);
 			const node = nodes(registration?.parameters ?? {}).find((walked) => walked.at === at)?.node;
 			if (node === undefined) {
@@ -194,5 +282,22 @@ describe("the tool surface's schema", () => {
 			}
 		}
 		expect(offenders, "a prose-only cap names its number in the description").toEqual([]);
+	});
+
+	test("a clip row's number is published nowhere, so a clip cannot become a bound", async () => {
+		// The invariant the class exists for: nothing refuses at a clip, so a schema that starts
+		// publishing the same number turns display behaviour into a refusal without anyone deciding it.
+		const offenders: string[] = [];
+		for (const { tool, at, value, class: kind } of CLIPPED) {
+			if (kind !== "clip") offenders.push(`${tool}.${at}: is not a clip row`);
+			const registration = (await registeredTools()).find((candidate) => candidate.name === tool);
+			for (const node of nodes(registration?.parameters ?? {})) {
+				const bounds = [node.node.maxLength, node.node.maxItems];
+				if (bounds.includes(value)) {
+					offenders.push(`${tool}.${at}: ${value} is published at ${node.at}, so it refuses rather than clips`);
+				}
+			}
+		}
+		expect(offenders, "a clipped number is never a published bound").toEqual([]);
 	});
 });
