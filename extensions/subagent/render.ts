@@ -17,7 +17,7 @@
 
 import { getMarkdownTheme, type Theme } from "@earendil-works/pi-coding-agent";
 import type { AgentToolResult } from "@earendil-works/pi-agent-core";
-import { Container, Markdown, Spacer, Text, visibleWidth, type Component } from "@earendil-works/pi-tui";
+import { Container, Markdown, Text, visibleWidth, type Component } from "@earendil-works/pi-tui";
 import { formatDuration, sanitizeLine, shortenPath, stripControlChars } from "../../lib/core/text.ts";
 
 import { reuseText, toolDetails } from "../../lib/tui/tool.ts";
@@ -272,9 +272,8 @@ function callText(args: StreamedSubagentArgs, theme: Theme, context?: { cwd?: st
 	return text;
 }
 
-/** A blank line and one faint row: the shape every expanded footnote takes. */
+/** One faint footnote row: the block opens no blank row for it, since nothing separates a footnote from the row above. */
 function addFaintRow(container: Container, theme: Theme, text: string): void {
-	container.addChild(new Spacer(1));
 	container.addChild(new Text(paint(theme, "faint", text), 0, 0));
 }
 
@@ -300,15 +299,15 @@ function addExpandedResult(
 	isPartial = false,
 ): void {
 	const status = resultStatus(result, isPartial);
-	container.addChild(new Text(resultHeader(result, status, theme, "Step", now), 0, 0));
+	// The task rides the header. The call line has already printed it, so a `Task` rule here would
+	// name one string twice, and the header is what would otherwise leave the section unnamed.
+	const header = resultHeader(result, status, theme, "Step", now);
+	const task = clip(sanitizeLine(stripControlChars(result.taskTemplate ?? result.task)), 60);
+	container.addChild(
+		new Text(task === "" ? header : `${header}${paint(theme, "faint", ` ${SEPARATORS.item} ${task}`)}`, 0, 0),
+	);
 	const error = renderError(result, status, theme);
 	if (error) container.addChild(new Text(error, 0, 0));
-
-	container.addChild(new Spacer(1));
-	container.addChild(
-		new Text(centeredRule(theme, visibleWidth("Task") + SECTION_RULE_PAD, "Task", SECTION_RULE_STYLE), 0, 0),
-	);
-	container.addChild(new Text(paint(theme, "faint", stripControlChars(result.taskTemplate ?? result.task)), 0, 0));
 
 	const displayItems = result.items;
 	const lastItem = displayItems[displayItems.length - 1];
@@ -317,7 +316,6 @@ function addExpandedResult(
 	// otherwise render the items in order and never surface a stale earlier message.
 	const trailingOutput = lastItem?.type === "text" ? result.finalOutput : "";
 	const shownItems = trailingOutput ? displayItems.slice(0, -1) : displayItems;
-	container.addChild(new Spacer(1));
 	container.addChild(
 		new Text(centeredRule(theme, visibleWidth("Output") + SECTION_RULE_PAD, "Output", SECTION_RULE_STYLE), 0, 0),
 	);
@@ -334,7 +332,6 @@ function addExpandedResult(
 		}
 	}
 	if (trailingOutput.trim()) {
-		container.addChild(new Spacer(1));
 		container.addChild(new Markdown(stripControlChars(trailingOutput).trim(), 0, 0, mdTheme));
 		renderedOutput = true;
 	}
@@ -437,7 +434,6 @@ function fillExpandedMulti(container: Container, details: SubagentDetails, theme
 	container.addChild(new Text(multiHeader(details, theme, now), 0, 0));
 
 	for (const result of details.results) {
-		container.addChild(new Spacer(1));
 		addExpandedResult(container, result, theme, mdTheme, now);
 	}
 
