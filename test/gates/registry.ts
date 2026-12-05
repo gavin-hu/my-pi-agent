@@ -14,6 +14,7 @@ import type { Law } from "./law.ts";
 import { docCounts } from "./rules/doc-counts.ts";
 import { docLinks } from "./rules/doc-links.ts";
 import { docTables } from "./rules/doc-tables.ts";
+import { layout } from "./rules/layout.ts";
 import { libIndex } from "./rules/lib-index.ts";
 import { nextSkill } from "./rules/next-skill.ts";
 import { planStart } from "./rules/plan-start.ts";
@@ -30,6 +31,7 @@ export const LAWS: readonly Law[] = [
 	docCounts,
 	docLinks,
 	docTables,
+	layout,
 	libIndex,
 	nextSkill,
 	planStart,

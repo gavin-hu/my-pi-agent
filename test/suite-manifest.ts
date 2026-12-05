@@ -726,7 +726,6 @@ export const ROOT_SUITES: readonly string[] = [
 	"extension-load",
 	"gates/laws",
 	"helpers/ratchet",
-	"layout",
 	"layering",
 	"lifecycle",
 	"lock",
