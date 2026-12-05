@@ -33,6 +33,11 @@ breaks first; a rule naming a test is gated by it.
   package-level `test/` sweeps. It widens to the full sweep by itself when the change
   touches the runner.
 - `bun run check:all` is the full sweep, which CI and a release owe.
+- A package-level gate is a law: one export in `test/gates/rules/<id>.ts`, listed in
+  `test/gates/registry.ts`, and `test/gates/laws.test.ts` proves it answers nothing on the
+  tree and something on its own broken fixture. A gate that needs the runtime, git, the
+  TypeScript AST or a browser stays a root contract, named with its reason in
+  `test/gates/migration.ts`; that list may only fall.
 - `bun test <path>` is one suite, `bun test <dir>/` one area. A document or an asset reaches
   no suite, so add `bun test test/` to a docs or capture change. `PI_SLOW_TESTS=1` turns on
   the gated git suites.
