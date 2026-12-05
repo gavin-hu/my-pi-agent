@@ -21,7 +21,7 @@ import { kitNamesIn, rule, rulesClass, sourcesUnder } from "./helpers/web-classe
 import { WEB_COMPONENTS_CSS } from "../lib/web/components.ts";
 import { WEB_SHELL_CSS } from "../lib/web/shell.ts";
 import { BOARD_CSS } from "../extensions/board/view/styles.ts";
-import { REVIEW_CSS } from "../extensions/plan/web-page.ts";
+import { REVIEW_CSS } from "../extensions/plan/web/web-page.ts";
 import { REVIEW_CSS as CODE_REVIEW_CSS, REVIEW_NARROW_PX } from "../extensions/code-review/view/styles.ts";
 import { BROWSE_CSS } from "../extensions/file-browse/view/styles.ts";
 
@@ -92,7 +92,7 @@ const PAGES: readonly ServedPage[] = [
 	},
 	{
 		page: "plan",
-		dir: join(root, "extensions/plan"),
+		dir: join(root, "extensions/plan/web"),
 		skip: ["web-page.ts"],
 		// The page's markup and its sheet share a file, so the sheet is read out of the text before the
 		// scan: otherwise every class the sheet rules would be "written" by the page.
