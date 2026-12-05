@@ -15,6 +15,7 @@ import { afterAll, describe, expect, test } from "bun:test";
 import { join } from "node:path";
 import { initTheme } from "@earendil-works/pi-coding-agent";
 import { visibleWidth } from "@earendil-works/pi-tui";
+import { GLYPHS, GLYPH_SEQUENCES } from "../lib/surface/tui/glyphs.ts";
 import { FIXTURES, type ToolFixture } from "../scripts/tools/fixtures/index.ts";
 import { fixtureState } from "../scripts/tools/fixtures/state.ts";
 import { fakeTheme } from "./helpers/fakes.ts";
@@ -150,6 +151,28 @@ describe("collapsed block height", () => {
 			}
 		});
 	}
+
+	test("a narrow block keeps every verdict on its row's first line", () => {
+		// A row that does not fit wraps rather than clips — the host's `Text` takes the tail — so a
+		// verdict at the end of a task row is the first thing 40 columns loses. It leads the row
+		// instead, and the task note gives way.
+		const { frame, tools } = blockHarness();
+		const fixture = FIXTURES.find((item) => item.name === "subagent-many");
+		expect(fixture, "the eight-task fixture is the widest block the ledger holds").toBeDefined();
+		const rail = new RegExp(`^\\s*${GLYPHS.divider} ?`);
+		const lines = collapsedBlock(frame, tools, fixture as ToolFixture, 40).map((line) => line.replace(rail, ""));
+		const marks = new Set<string>([
+			GLYPHS.check,
+			GLYPHS.jobsFailure,
+			GLYPHS.stopped,
+			...GLYPH_SEQUENCES.spinner.frames,
+		]);
+		const rows = lines.filter((line) => /\d+\. /.test(line));
+		expect(rows).toHaveLength(4);
+		for (const row of rows) {
+			expect(marks.has(row.slice(0, 1)), `${JSON.stringify(row)} does not open on its verdict`).toBe(true);
+		}
+	});
 
 	test("a collapsed block stays inside its row budget", () => {
 		const { frame, tools } = blockHarness();

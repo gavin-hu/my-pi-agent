@@ -320,11 +320,7 @@ describe("runSingleAgent", () => {
 
 		// The record carries the directory only when the task named one: the block prints it beside
 		// the task, and a run at the session's own root names nothing the block's default does not.
-		expect([home.cwd, relative.cwd, absolute.cwd]).toEqual([
-			undefined,
-			resolve("/repo", "sub"),
-			resolve("/elsewhere"),
-		]);
+		expect([home.cwd, relative.cwd, absolute.cwd]).toEqual([undefined, resolve("/repo", "sub"), resolve("/elsewhere")]);
 	});
 
 	test("propagates a model error and its message", async () => {
