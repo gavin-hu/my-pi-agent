@@ -11,6 +11,7 @@ import {
 	attributeOf,
 	consideredOf,
 	itemsOf,
+	lineAttributeOf,
 	normalizeHeadingText,
 	scanDoc,
 	sectionText,
@@ -150,6 +151,41 @@ describe("a trailing attribute", () => {
 
 	test("says nothing about a line that carries none", () => {
 		expect(attributeOf("the suite passes")).toBeUndefined();
+	});
+});
+
+describe("an attribute that opens its line", () => {
+	test("reads a kind line's key and value, with no words before it", () => {
+		expect(lineAttributeOf("— keeps: `bun test` · all green → all green")).toEqual({
+			text: "",
+			key: "keeps",
+			value: "`bun test` · all green → all green",
+		});
+	});
+
+	test("takes any dash a person types", () => {
+		expect(lineAttributeOf("- reproduces: it fails now")).toEqual({
+			text: "",
+			key: "reproduces",
+			value: "it fails now",
+		});
+		expect(lineAttributeOf("— judged")).toEqual({ text: "", key: "judged" });
+	});
+
+	test("answers a key whose body is missing with no value, which is not the same as no attribute", () => {
+		expect(lineAttributeOf("— keeps:")).toEqual({ text: "", key: "keeps" });
+	});
+
+	test("hands a trailing attribute to the reader that already reads it", () => {
+		expect(lineAttributeOf("the suite passes — run: `bun test`")).toEqual({
+			text: "the suite passes",
+			key: "run",
+			value: "`bun test`",
+		});
+	});
+
+	test("says nothing about a line that carries none", () => {
+		expect(lineAttributeOf("It still works.")).toBeUndefined();
 	});
 });
 

@@ -1,5 +1,5 @@
 /**
- * The plan's contract, bound to the one table that states it (`document.ts`'s `SECTION_RULES`).
+ * The plan's contract, bound to the one table that states it (`doc/contract.ts`'s `SECTION_RULES`).
  *
  * Every surface that teaches the contract is checked against the table: the per-turn planning
  * prompt, the always-on tool description, the `content` field's own description, and the refusal a
@@ -8,61 +8,94 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import {
-	contractBullets,
-	contractSentence,
-	EXPECTED_SECTIONS,
-	REQUIRED_SECTIONS,
-	SECTION_RULES,
-} from "./doc/contract.ts";
+import { contractBullets, contractSentence, REQUIRED_SECTIONS, SECTION_RULES } from "./doc/contract.ts";
 import { planModeContext } from "./index.ts";
-import { composeSchemaTwo, MOVED_FIELDS } from "./plan-compose.ts";
+import { composeSchemaTwo, MOVED_FIELDS, stampApproval } from "./plan-compose.ts";
+import { readPlanDocument } from "./doc/projections.ts";
+import { signatureMap, signaturesAgree } from "./signature.ts";
 import { DESCRIPTION, PlanParams } from "./tools.ts";
 
-/** The five required sections as a body a composer accepts, with one of them left out. */
+/**
+ * Every required section with a body a compose accepts, in the order the contract fixes.
+ *
+ * The order is the fixture's own statement: a body out of it is refused, so this list is what
+ * `bodyWithout` slices and what `kindBody` swaps one entry of.
+ */
+const SECTION_BODIES: ReadonlyArray<readonly [string, string]> = [
+	["Outcome", "It still works."],
+	["Context", "Why it is needed."],
+	["Not doing", "- Nothing else."],
+	["Changes", "### API\n\n- `fetch(url, { limit })` — one option, defaulted"],
+	["Risks", "- A bucket per host could leak — the suite shows it"],
+	["Verification", "- It still shows — run: `bun test`."],
+	["Approach", "- One move."],
+	["File changes", "- ~ `src/fetch.ts` — a bucket per host"],
+];
+
+/** The required sections as a body a composer accepts, with one of them left out. */
 function bodyWithout(title: string): string {
-	const sections: ReadonlyArray<readonly [string, string]> = [
-		["Outcome", "It works."],
-		["Context", "Why it is needed."],
-		["Approach", "- One step."],
-		["Verification", "- It shows — run: `bun test`."],
-		["Not doing", "- Nothing else."],
-	];
-	return sections
-		.filter(([name]) => name !== title)
+	return SECTION_BODIES.filter(([name]) => name !== title)
 		.map(([name, text]) => `## ${name}\n\n${text}`)
 		.join("\n\n");
+}
+
+/**
+ * A refactor's body: the sections this build requires, with a kind line as `## Verification`'s
+ * first line. The kind is a line and not a list item, so the close's `extractChecks` never reads
+ * it as a claim — it is the plan's own statement about what must stay true.
+ */
+function kindBody(kind: string): string {
+	return SECTION_BODIES.map(([name, text]) =>
+		name === "Verification"
+			? `## Verification\n\n— ${kind}: \`bun test\` · all green → all green\n\n- It still shows — run: \`bun test\`.`
+			: `## ${name}\n\n${text}`,
+	).join("\n\n");
+}
+
+/** A composed, approved file whose `## Verification` opens with a kind line. */
+function approvedKindFile(kind: string): string {
+	const composed = composeSchemaTwo({ content: kindBody(kind), given: [] });
+	expect(composed.ok).toBe(true);
+	if (!composed.ok) return "";
+	const stamped = stampApproval(composed.text, "2026-12-05T12:00:00.000Z");
+	expect(stamped.ok).toBe(true);
+	return stamped.ok ? stamped.text : "";
 }
 
 /** The prompt a planning session reads each turn, and one parameter's published description. */
 const prompt = planModeContext();
 const content = (PlanParams.properties.content as { description?: string }).description ?? "";
 
+/** Whether every entry of `positions` is ascending: the order a table reads in. */
+function ascending(positions: readonly number[]): boolean {
+	return positions.every((position, at) => at === 0 || position > (positions[at - 1] ?? -1));
+}
+
 describe("the contract table", () => {
-	test("derives both title lists from its own rows", () => {
-		expect(REQUIRED_SECTIONS).toEqual(SECTION_RULES.filter((rule) => rule.required).map((rule) => rule.title));
-		expect(EXPECTED_SECTIONS).toEqual(SECTION_RULES.filter((rule) => !rule.required).map((rule) => rule.title));
-		expect(SECTION_RULES.length).toBe(REQUIRED_SECTIONS.length + EXPECTED_SECTIONS.length);
+	test("derives the required list from its own rows, in the order a reviewer reads", () => {
+		expect(REQUIRED_SECTIONS).toEqual(SECTION_RULES.map((rule) => rule.title));
+		expect(REQUIRED_SECTIONS).toEqual([
+			"Outcome",
+			"Context",
+			"Not doing",
+			"Changes",
+			"Risks",
+			"Verification",
+			"Approach",
+			"File changes",
+		]);
 	});
 
-	test("gives every row what its reader needs: a refusal when required, a gap when expected", () => {
-		for (const rule of SECTION_RULES) {
-			if (rule.required) {
-				expect(rule.refusal.trim()).not.toBe("");
-			} else {
-				expect(rule.gap ?? "").not.toBe("");
-			}
-		}
+	test("gives every row the refusal a missing section earns", () => {
+		for (const rule of SECTION_RULES) expect(rule.refusal.trim()).not.toBe("");
 	});
 });
 
 describe("the planning prompt", () => {
-	test("names every required section", () => {
-		for (const title of REQUIRED_SECTIONS) expect(prompt).toContain(`## ${title}`);
-	});
-
-	test("names every expected section as one a review wants", () => {
-		for (const title of EXPECTED_SECTIONS) expect(prompt).toContain(`## ${title}`);
+	test("names every required section, in the table's own order", () => {
+		const at = REQUIRED_SECTIONS.map((title) => prompt.indexOf(`## ${title}`));
+		for (const [index, position] of at.entries()) expect(position, `## ${REQUIRED_SECTIONS[index]}`).toBeGreaterThan(-1);
+		expect(ascending(at)).toBe(true);
 	});
 
 	test("is the table's own bullets", () => {
@@ -92,12 +125,36 @@ describe("the tool's own schema and description", () => {
 		for (const title of REQUIRED_SECTIONS) expect(content).toContain(`## ${title}`);
 	});
 
-	test("names every required and expected section in the description", () => {
-		for (const title of [...REQUIRED_SECTIONS, ...EXPECTED_SECTIONS]) expect(DESCRIPTION).toContain(`## ${title}`);
+	test("names every required and no expected section in the description", () => {
+		for (const title of REQUIRED_SECTIONS) expect(DESCRIPTION).toContain(`## ${title}`);
+		// The four headings this build retired must not be taught as sections anywhere.
+		for (const retired of ["Design", "Visual", "Considered"]) {
+			expect(contractSentence()).not.toContain(`## ${retired}`);
+		}
 	});
 
 	test("is the table's own sentence, so the two emitters cannot drift", () => {
 		expect(DESCRIPTION).toContain(contractSentence());
+	});
+});
+
+describe("the kind a plan declares", () => {
+	// The overturn, and the reason the kind lives in the body rather than in a ledger key: the
+	// signature is per section, so the section that carries the kind is the section that pins it.
+	test("a kind line edited after approval voids the signature", () => {
+		const file = approvedKindFile("keeps");
+		const read = readPlanDocument(file);
+		expect(read.ok).toBe(true);
+		if (!read.ok) return;
+		const signed = read.document.approved?.sections ?? {};
+		expect(signaturesAgree(signed, signatureMap(read.document.body))).toBe(true);
+
+		// A hand edit, not a write: the words of `## Verification` move and nothing else does.
+		const flipped = file.replace("— keeps:", "— reproduces:");
+		const after = readPlanDocument(flipped);
+		expect(after.ok).toBe(true);
+		if (!after.ok) return;
+		expect(signaturesAgree(signed, signatureMap(after.document.body))).toBe(false);
 	});
 });
 

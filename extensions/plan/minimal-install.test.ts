@@ -22,7 +22,7 @@ import { readPlanDocument } from "./doc/projections.ts";
 import { createPlanRuntime, PLAN_TOOL } from "./runtime.ts";
 import { registerTools } from "./tools.ts";
 
-/** The smallest plan a review can be held to: the five required sections, and two steps. */
+/** The smallest plan a review can be held to: the eight required sections, and two steps. */
 const MINIMAL = [
 	"# Minimal",
 	"",
@@ -32,19 +32,33 @@ const MINIMAL = [
 	"## Context",
 	"Why now.",
 	"",
-	"## Approach",
+	"## Not doing",
 	"",
-	"- [ ] One",
-	"- [ ] Two",
+	"- Not changing the default",
+	"",
+	"## Changes",
+	"",
+	"### Store",
+	"",
+	"- the sweep removes 20 plans in one pass and leaves the rest",
+	"",
+	"## Risks",
+	"",
+	"- A plan at the boundary is kept — the prune suite names it",
 	"",
 	"## Verification",
 	"",
 	"- [ ] The 20 removed are named — run: `bun test prune.test.ts`",
 	"- [ ] Nothing else changes — judged",
 	"",
-	"## Not doing",
+	"## Approach",
 	"",
-	"- Not changing the default",
+	"- [ ] One",
+	"- [ ] Two",
+	"",
+	"## File changes",
+	"",
+	"- ~ `extensions/plan/prune.ts` — one pass instead of a loop",
 ].join("\n");
 
 /** One agent directory for this suite: a minimal install still keeps its plans somewhere. */
