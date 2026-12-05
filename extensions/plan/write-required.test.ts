@@ -1,5 +1,6 @@
 /**
- * What `write` refuses before it writes: a promise field, a missing section, an empty list.
+ * What `write` refuses before it writes: a promise field, a missing section, an empty list, and a
+ * body that spells the ledger's frame opener.
  *
  * Every refusal is one sentence a model can act on in one call — the section it names, or the
  * field whose sentence belongs in a section — because a refusal that only says "invalid" costs the
@@ -8,7 +9,7 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import { LEDGER_SCHEMA, readLedger } from "./ledger.ts";
+import { LEGACY_LEDGER_MARKER, LEDGER_MARKER, LEDGER_SCHEMA, readLedger } from "./ledger.ts";
 import { composeSchemaTwo, type ComposeInput } from "./plan-compose.ts";
 import { signatureMap } from "./signature.ts";
 
@@ -117,6 +118,76 @@ describe("a plan a review cannot be held to", () => {
 
 	test("a refusal says nothing was written", () => {
 		expect(missing("## Context")).toContain("Nothing was written");
+	});
+});
+
+describe("a body that spells the ledger's frame", () => {
+	/** The body with one paragraph swapped for the line under test: line 7 of `BODY`. */
+	const withLine = (line: string): string => BODY.replace("`server.ts` has no per-client bound.", line);
+
+	test("the opener this build writes is refused, at the line it sits on", () => {
+		const message = refusalOf({ content: withLine(LEDGER_MARKER) });
+		expect(message).toContain("`content` line 7 spells the ledger's frame opener");
+		expect(message).toContain("Nothing was written");
+	});
+
+	test("the opener a previous build wrote is refused the same way", () => {
+		// A second opener is a second string a writer can type that no build writes any more.
+		expect(refusalOf({ content: withLine(LEGACY_LEDGER_MARKER) })).toContain(
+			"`content` line 7 spells the ledger's frame opener",
+		);
+	});
+
+	test("a quote inside a fence is refused too, because the reader cannot tell it from the frame", () => {
+		// The design answer this card owes: `readLedger` takes the first opener in a file for the
+		// frame's, and honouring a fenced one means a markdown reader inside the codec — plus a body
+		// whose fence is left open swallowing the real frame. So a plan *about* the frame names the
+		// constant instead of spelling it, which is what the refusal says.
+		const message = refusalOf({ content: withLine(["```text", LEDGER_MARKER, "```"].join("\n")) });
+		// Line 8, not 7: the refusal names the line the opener sits on, fence line included.
+		expect(message).toContain("`content` line 8 spells the ledger's frame opener");
+		expect(message).toContain("`LEDGER_SENTINEL`");
+	});
+
+	test("a body that names the frame composes: the refusal is the opener, not the word", () => {
+		const composed = composeSchemaTwo({
+			content: withLine("The frame is the `plan-ledger` comment a renderer leaves out."),
+			given: [],
+		});
+		expect(composed.ok).toBe(true);
+	});
+
+	test("a whole file handed back still composes, its own frame being no body", () => {
+		const first = composeSchemaTwo({ content: BODY, given: [] });
+		expect(first.ok).toBe(true);
+		if (!first.ok) return;
+		expect(composeSchemaTwo({ content: first.text, given: [] }).ok).toBe(true);
+	});
+
+	test("a v1 file still composes, its promise block migrated above the body", () => {
+		// The reader asks the opener last for a v1 file: `migrateV1` owns that refusal, and a body
+		// with a block above it is the shape the migration exists for.
+		const v1 = [
+			"---",
+			"plan: 1",
+			'outcome: "The API answers 429."',
+			"checks:",
+			'  - claim: "it lands"',
+			"    run: bun test",
+			"not_doing:",
+			'  - "nothing"',
+			"alternatives:",
+			"revision: 3",
+			"deviations:",
+			"---",
+			"",
+			BODY,
+		].join("\n");
+		const composed = composeSchemaTwo({ content: v1, given: [] });
+		expect(composed.ok).toBe(true);
+		if (!composed.ok) return;
+		expect(composed.body.startsWith("# Add rate limiting\n")).toBe(true);
+		expect(composed.body).not.toContain("plan: 1");
 	});
 });
 
