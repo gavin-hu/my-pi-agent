@@ -19,7 +19,8 @@
  * remembers one.
  */
 
-import { nextTab, type ScreenHint, type TabPlace } from "../../../lib/surface/tui/frame.ts";
+import type { ScreenHint } from "../../../lib/surface/tui/frame.ts";
+import { nextTab, type TabPlace } from "../../../lib/surface/tui/strip.ts";
 import { plainDoor } from "../../../lib/kernel/core/text.ts";
 import { sessionRows, watchWords } from "../rows.ts";
 import type { BoardSnapshot, BusMessage, SessionStatus } from "../types.ts";

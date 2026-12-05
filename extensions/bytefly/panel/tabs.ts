@@ -22,7 +22,7 @@
  * nothing here remembers one.
  */
 
-import type { TabPlace } from "../../../lib/surface/tui/frame.ts";
+import type { TabPlace } from "../../../lib/surface/tui/strip.ts";
 import type { EmptyState } from "../../../lib/surface/tui/rows.ts";
 import type { ViewSource } from "./tui/section-view.ts";
 import type { PanelSection } from "./types.ts";

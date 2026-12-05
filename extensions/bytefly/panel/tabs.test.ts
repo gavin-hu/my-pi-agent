@@ -10,7 +10,7 @@
 import { describe, expect, test } from "bun:test";
 import { visibleWidth } from "@earendil-works/pi-tui";
 import { BODY_INDENT } from "../../../lib/surface/tui/fit.ts";
-import { nextTab, tabRow } from "../../../lib/surface/tui/frame.ts";
+import { nextTab, tabRow } from "../../../lib/surface/tui/strip.ts";
 import { ROLE_SGR, fakeTheme, roleSgrTheme } from "../../../test/helpers/fakes.ts";
 import { enabledItem } from "../../../test/helpers/fixtures/panel.ts";
 import { fakeSettingsSurface } from "../../../test/helpers/fixtures/settings.ts";

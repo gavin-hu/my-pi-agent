@@ -11,7 +11,7 @@
  * four edits and a forgotten one.
  */
 
-import { nextTab, type TabPlace } from "../../../lib/surface/tui/frame.ts";
+import { nextTab, type TabPlace } from "../../../lib/surface/tui/strip.ts";
 import { unreported } from "../format.ts";
 import type { JobRecord } from "../types.ts";
 

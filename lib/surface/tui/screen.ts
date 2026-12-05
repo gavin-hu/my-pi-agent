@@ -22,13 +22,12 @@ import {
 	type ScreenHint,
 	screenHint,
 	summaryRow,
-	type TabPlace,
-	tabRow,
 	type ViewportRowsSource,
 	viewportRows,
 } from "./frame.ts";
 import { asLines } from "./fit.ts";
 import { emptyState } from "./rows.ts";
+import { type TabPlace, tabRow } from "./strip.ts";
 
 /** The body rows a screen shows when the terminal height is unknown, unless it says otherwise. */
 export const DEFAULT_BODY_ROWS = 14;

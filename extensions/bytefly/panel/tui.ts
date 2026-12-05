@@ -17,7 +17,8 @@
 
 import type { Theme } from "@earendil-works/pi-coding-agent";
 import type { Component } from "@earendil-works/pi-tui";
-import { headerLine, nextTab, tabRow, type ViewportRowsSource } from "../../../lib/surface/tui/frame.ts";
+import { headerLine, type ViewportRowsSource } from "../../../lib/surface/tui/frame.ts";
+import { nextTab, tabRow } from "../../../lib/surface/tui/strip.ts";
 import { BODY_INDENT } from "../../../lib/surface/tui/fit.ts";
 import { ListCursor } from "../../../lib/surface/tui/cursor.ts";
 import type { PickerRuntime } from "../picker/runtime.ts";
