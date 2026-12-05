@@ -165,6 +165,46 @@ describe.skipIf(CHROME === undefined)("a session's activity word", () => {
 		expect(cards.map((card) => card.state)).not.toContain("working");
 	});
 
+	test("says the same word on the ask row that names the session", async () => {
+		const page = await board.reuse();
+		await page.click("#tab-team");
+		await page.waitForSelector("#board-team .board-owner", { timeout: PAINT_MS });
+		await drawn(page);
+		const read = await page.evaluate(() => {
+			const document = (globalThis as unknown as { document: Doc }).document;
+			/** The word a pill or a cell starts with: `working 4m` reads as `working`. */
+			const wordOf = (node: { textContent: string | null } | null) =>
+				(node?.textContent ?? "").trim().split(" ")[0] ?? "";
+			/** Every agent card's word, by the name the card prints. */
+			const pills: Record<string, string> = {};
+			for (const card of Array.from(document.querySelectorAll("#board-team .board-agent")) as unknown as Array<{
+				querySelector(selector: string): { textContent: string | null } | null;
+			}>) {
+				const name = (card.querySelector(".board-agent__name")?.textContent ?? "").trim();
+				pills[name] = wordOf(card.querySelector(".board-agent__state"));
+			}
+			const cells = (
+				Array.from(document.querySelectorAll("#board-team .board-owner")) as unknown as Array<{
+					textContent: string | null;
+					getAttribute(name: string): string | null;
+				}>
+			)
+				.map((cell) => ({ label: (cell.textContent ?? "").trim(), title: cell.getAttribute("title") ?? "" }))
+				.filter((cell) => cell.title !== "");
+			return { cells, pills };
+		});
+		expect(read.cells.length, "owner cells carrying a state").toBeGreaterThan(0);
+		for (const cell of read.cells) {
+			const word = read.pills[cell.label];
+			expect(word, `an agent card for ${cell.label}`).toBeDefined();
+			// One word, read by both columns: the cell's title is the name and the word its card prints.
+			expect(cell.title, `owner cell for ${cell.label}`).toBe(`${cell.label}, ${word}`);
+		}
+		// The one session inside a turn says so in the column that names it as well as on its card: the
+		// row used to read `free` off the state table while the card read `working 4m` (#1357).
+		expect(read.cells.find((cell) => cell.label === "billing-core")?.title).toBe("billing-core, working");
+	});
+
 	test("rings the card a turn is running on, and no other", async () => {
 		const page = await board.reuse();
 		await page.click("#tab-team");

@@ -166,15 +166,12 @@ describe.skipIf(CHROME === undefined)("the ask row's facts", () => {
 		});
 	}
 
-	test("says the owner's state in the table's words, on both columns that print it", async () => {
+	test("says the owner's state in the resolver's words, on both columns that print it", async () => {
 		const page = await board.reuse();
 		await page.click("#tab-team");
 		await page.waitForSelector("#board-team .board-owner", { timeout: PAINT_MS });
 		const read = await page.evaluate(() => {
 			const document = (globalThis as unknown as { document: Doc }).document;
-			// The published table itself, so neither expectation below restates a word: a second map in
-			// either surface fails against this, which is the drift this case exists to stop.
-			const word = (globalThis as unknown as { bfBoard: { stateWord: Record<string, string> } }).bfBoard.stateWord;
 			const text = (node: Boxed | null) => (node?.textContent ?? "").trim();
 			const cells = Array.from(document.querySelectorAll("#board-team .board-queue__row .board-owner"), (node) => {
 				const cell = node as unknown as Boxed;
@@ -196,6 +193,14 @@ describe.skipIf(CHROME === undefined)("the ask row's facts", () => {
 					word: text(pill),
 				};
 			});
+			// The page's own resolver, asked one state at a time, so neither expectation below restates a
+			// word and no test-side map can drift from what the two columns draw (#1357).
+			const resolve = (globalThis as unknown as { bfBoard: { wordOf: (row: unknown) => { word: string } } }).bfBoard
+				.wordOf;
+			const word: Record<string, string> = {};
+			for (const state of new Set([...cells.map((cell) => cell.state), ...pills.map((pill) => pill.state)])) {
+				if (state !== "") word[state] = resolve({ state }).word;
+			}
 			return { word, cells, pills };
 		});
 		// The rows carrying no owner render an empty placeholder, which says nothing and is left be.
