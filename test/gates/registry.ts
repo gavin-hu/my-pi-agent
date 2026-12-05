@@ -15,6 +15,7 @@ import { configDocs } from "./rules/config-docs.ts";
 import { docCounts } from "./rules/doc-counts.ts";
 import { docLinks } from "./rules/doc-links.ts";
 import { docTables } from "./rules/doc-tables.ts";
+import { drift } from "./rules/drift.ts";
 import { layout } from "./rules/layout.ts";
 import { libIndex } from "./rules/lib-index.ts";
 import { nextSkill } from "./rules/next-skill.ts";
@@ -34,6 +35,7 @@ export const LAWS: readonly Law[] = [
 	docCounts,
 	docLinks,
 	docTables,
+	drift,
 	layout,
 	libIndex,
 	nextSkill,
