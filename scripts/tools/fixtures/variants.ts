@@ -84,4 +84,15 @@ export const VARIANT_FIXTURES: ToolFixture[] = [
 			},
 		},
 	},
+	{
+		name: "open_path-revealed",
+		tool: "open_path",
+		group: "package",
+		label: "revealed, and the path was already absolute",
+		args: { path: "/home/u/repo/project/README.md", reveal: true },
+		result: {
+			content: [{ type: "text", text: "Revealed /home/u/repo/project/README.md" }],
+			details: { target: "/home/u/repo/project/README.md", reveal: true },
+		},
+	},
 ];
