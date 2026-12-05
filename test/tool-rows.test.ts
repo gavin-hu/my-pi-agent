@@ -50,6 +50,9 @@ const SHAPES: Record<string, string> = {
 	// The chosen label survives every clip; the header and the question count give way first.
 	question: "Exponential + jitter",
 	subagent: "Total:",
+	// The eight-task block keeps its verdict and its failure count at every width: the fraction is
+	// the run, the count is what went wrong, and neither may fold away.
+	"subagent-many": "1 failed",
 	todo: "Adding the retry wrapper",
 	// The worktree's name survives every clip; the branch is what a narrow terminal shortens.
 	worktree: "tool-gallery",
@@ -167,7 +170,10 @@ describe("collapsed block height", () => {
 		// sentence, so a rewrite that keeps the facts passes.
 		const readme = textOf(join(import.meta.dir, "../lib/surface/tui/README.md"));
 		const count = /(\d+) blocks/.exec(readme)?.[1];
-		const tallest = /`(\w+)` is the tallest at (\d+)/.exec(readme);
+		// A block's name may carry a hyphen (`subagent-many`, `board-gated`), so the pattern does:
+		// the sentence named a block the ledger knew, not the shape of the name that happened to be
+		// tallest when it was written.
+		const tallest = /`([\w-]+)` is the tallest at (\d+)/.exec(readme);
 		expect(count, "the kit README no longer says how many blocks the ledger covers").toBeDefined();
 		expect(tallest, "the kit README no longer names the tallest block").not.toBeNull();
 		const ranked = Object.entries(COLLAPSED_ROWS).sort(([, left], [, right]) => right - left);
