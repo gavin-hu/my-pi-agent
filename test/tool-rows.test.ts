@@ -44,6 +44,8 @@ afterAll(() => env.restore());
 const SHAPES: Record<string, string> = {
 	"board-gated": "not approved",
 	goal: "goal → set",
+	// A job's row keeps its verdict when its label gives way: the outcome, and the word it is owed by.
+	job: "exit 1 · unreported",
 	memory: "Added to project memory",
 	plan: "plan enter",
 	"plan-exit": "steps",

@@ -14,9 +14,9 @@
 
 import type { Theme } from "@earendil-works/pi-coding-agent";
 import { boundedTail, formatDuration, sanitizeUntrustedLine } from "../../lib/kernel/core/text.ts";
-import { clip, label, LABEL_WIDTH } from "../../lib/surface/tui/fit.ts";
+import { label } from "../../lib/surface/tui/fit.ts";
 import { GLYPHS, SEPARATORS } from "../../lib/surface/tui/glyphs.ts";
-import { statusRow, type StatusRow } from "../../lib/surface/tui/rows.ts";
+import { statusRow, paintCell, type StatusRow } from "../../lib/surface/tui/rows.ts";
 import { paint, type TuiRole } from "../../lib/surface/tui/tokens.ts";
 import type { JobDetails, JobRecord, JobStatus } from "./types.ts";
 
@@ -74,37 +74,76 @@ export function shortLabel(job: JobRecord): string {
 	return label(job.label || job.command, { kind: "program" });
 }
 
-/** One row for the `/jobs` screen and its transcript mirror: selection marker,
- *  status glyph, id, label, and a right-aligned cell that states what the row is —
- *  the elapsed clock while it runs, the outcome once it settled, and one tag.
- *  `statusRow` owns the clipping and alignment. */
+/** One line of a verdict, and the design role it is drawn in. */
+export interface VerdictPart {
+	text: string;
+	role: TuiRole;
+}
+
+/** A job's verdict: the mark that judges, what it ended as, and the one word it is owed by. */
+export interface Verdict {
+	/** The one-column status mark, painted as the status judges it. */
+	mark: VerdictPart;
+	/** What a row's trailing cell draws: the clock while it runs, else the outcome, then the tag. */
+	row: readonly VerdictPart[];
+	/** What a pane's lead draws: what ended it and how long it took — or the clock and the pid — then the tag. */
+	lead: readonly VerdictPart[];
+}
+
+/**
+ * A job's verdict, built once for every surface that draws it.
+ *
+ * The mark judges, the outcome states, and the tag warns: three facts a single painted cell
+ * could not keep apart, which is how a held job came to take its ink from its exit code. The
+ * row and the pane read one build and differ only in what they have room for — a row has one
+ * cell, a pane has a line.
+ */
+export function verdictOf(job: JobRecord, now = Date.now(), me?: string): Verdict {
+	const running = job.status === "running";
+	const clock: VerdictPart = { text: formatDuration(elapsedMs(job, now)), role: "meta" };
+	const outcome: VerdictPart = { text: jobOutcome(job), role: job.status === "failed" ? "bad" : "faint" };
+	const tag = jobTag(job, me);
+	const owed = tag === undefined ? [] : [tag];
+	const pid = job.pid ? [{ text: `pid ${job.pid}`, role: "faint" } as VerdictPart] : [];
+	return {
+		mark: { text: statusGlyphChar(job.status), role: statusRole(job.status) },
+		row: running ? [clock, ...owed] : [outcome, ...owed],
+		lead: running ? [...pid, clock, ...owed] : [outcome, { ...clock, role: "faint" }, ...owed],
+	};
+}
+
+/**
+ * The one word a row is owed by, if any: `held` outranks `peer`, which outranks `unreported`.
+ *
+ * Its role is the difference between the two kinds of word: a loss warns, and ownership is a
+ * fact, so a peer's row is not painted as a problem it is nobody's to fix.
+ */
+function jobTag(job: JobRecord, me?: string): VerdictPart | undefined {
+	if (job.held) return { text: "held", role: "warn" };
+	if (me !== undefined && job.sessionId !== me) return { text: "peer", role: "meta" };
+	return unreported(job, me) ? { text: "unreported", role: "warn" } : undefined;
+}
+
+/** One row for the `/jobs` screen and its transcript mirror: selection marker, status
+ *  glyph, id, label, and a right-aligned cell that states what the row is — the elapsed
+ *  clock while it runs, the outcome once it settled, and the word it is owed by, each in
+ *  its own role. `statusRow` owns the clipping and alignment. */
 export function jobRow(
 	job: JobRecord,
 	theme: Theme,
 	width: number,
-	options: Pick<StatusRow, "selected" | "marker"> & { foreign?: boolean; held?: boolean; unreported?: boolean } = {},
+	options: Pick<StatusRow, "selected" | "marker"> & { me?: string } = {},
 ): string {
-	// While it runs, the clock is the fact; once it settled, the outcome is.
-	const value = job.status === "running" ? formatDuration(elapsedMs(job, Date.now())) : jobOutcome(job);
-	const tag = jobTag(options);
+	const verdict = verdictOf(job, Date.now(), options.me);
 	return statusRow(theme, width, {
-		...options,
-		glyph: statusGlyphChar(job.status),
-		glyphRole: statusRole(job.status),
+		selected: options.selected,
+		marker: options.marker,
+		glyph: verdict.mark.text,
+		glyphRole: verdict.mark.role,
 		label: `${job.id}  ${shortLabel(job)}`,
 		labelRole: options.selected ? "accent" : "label",
-		// The tag rides the right-aligned cell, which survives a narrow terminal, and it is one word:
-		// a held row is nobody's and is owed the loudest, then a peer's, then one nobody was told.
-		trailing: tag === undefined ? value : `${value}${SEPARATORS.item}${tag}`,
-		trailingRole: job.status === "failed" ? "bad" : job.status === "running" ? "meta" : "faint",
+		trailing: verdict.row,
 	});
-}
-
-/** The one word a row's trailing cell carries, if any: `held`, `peer`, or `unreported`. */
-function jobTag(options: { foreign?: boolean; held?: boolean; unreported?: boolean }): string | undefined {
-	if (options.held === true) return "held";
-	if (options.foreign === true) return "peer";
-	return options.unreported === true ? "unreported" : undefined;
 }
 
 /** One-line job summary shared by the model output and the `/jobs` screen. */
@@ -184,16 +223,17 @@ export function formatCallText(action: string, args: Record<string, unknown>, ar
 		case "start": {
 			const command = typeof args.command === "string" ? sanitizeUntrustedLine(args.command.trim()) : "";
 			if (!command) return argsComplete ? "start" : "start …";
-			const preview = clip(command, LABEL_WIDTH);
-			return `start${SEPARATORS.arrow}${preview}`;
+			// The command goes over whole: the call line is fitted to the terminal it is drawn at, and a
+			// preview clipped here would spend a fixed budget the reader never chose — and lose the
+			// tail, which is where a pipe or a flag usually is.
+			return `start${SEPARATORS.arrow}${command}`;
 		}
 		case "kill":
 			return `kill ${target ?? ""}`.trim();
 		case "send": {
 			if (!target) return "send";
 			const input = typeof args.input === "string" ? sanitizeUntrustedLine(args.input) : "";
-			const preview = input ? clip(input, LABEL_WIDTH) : "";
-			const parts = [preview, args.eof === true ? "EOF" : ""].filter(Boolean).join(" + ");
+			const parts = [input, args.eof === true ? "EOF" : ""].filter(Boolean).join(" + ");
 			return parts ? `send ${target}${SEPARATORS.arrow}${parts}` : `send ${target}`;
 		}
 		case "logs":
@@ -244,25 +284,6 @@ export function byNeed(jobs: Iterable<JobRecord>, ownSessionId?: string): JobRec
 	);
 }
 
-export interface JobCounts {
-	total: number;
-	running: number;
-	failed: number;
-}
-
-/** One-pass status counts for the `/jobs` summary. */
-export function jobCounts(jobs: Iterable<JobRecord>): JobCounts {
-	let total = 0;
-	let running = 0;
-	let failed = 0;
-	for (const job of jobs) {
-		total++;
-		if (job.status === "running") running++;
-		else if (job.status === "failed") failed++;
-	}
-	return { total, running, failed };
-}
-
 /**
  * Finished failures this session has not been told about. A peer's failures are its own to report, so
  * passing the reader's id is what keeps the chip a count of the work in this pane.
@@ -290,29 +311,22 @@ export function jobOutcome(job: JobRecord): string {
 }
 
 /** One-line outcome for a single job, themed for the transcript result. */
-export function formatJobOutcomeLine(job: JobRecord, theme: Theme, now = Date.now()): string {
-	const sep = paint(theme, "faint", SEPARATORS.item);
-	const outcome =
-		job.status === "failed" ? paint(theme, "bad", jobOutcome(job)) : paint(theme, "faint", jobOutcome(job));
+export function formatJobOutcomeLine(job: JobRecord, theme: Theme, now = Date.now(), me?: string): string {
+	const verdict = verdictOf(job, now, me);
 	return (
-		paint(theme, statusRole(job.status), statusGlyphChar(job.status)) +
+		paint(theme, verdict.mark.role, verdict.mark.text) +
 		" " +
 		paint(theme, "accent", job.id) +
 		" " +
 		paint(theme, "meta", shortLabel(job)) +
-		sep +
-		outcome +
-		sep +
-		paint(theme, "faint", formatDuration(elapsedMs(job, now)))
+		paint(theme, "faint", SEPARATORS.item) +
+		paintCell(theme, verdict.lead)
 	);
 }
 
-/** The two lines every surface prints first: what the job runs, and where, with how it went. */
-function jobHeader(job: JobRecord, now: number): string[] {
-	return [
-		sanitizeUntrustedLine(`command: ${job.command}`),
-		sanitizeUntrustedLine(`cwd: ${job.cwd} \u00b7 ${jobOutcome(job)} \u00b7 ${formatDuration(elapsedMs(job, now))}`),
-	];
+/** The two lines every surface prints first: what the job runs, and where. */
+function jobHeader(job: JobRecord): string[] {
+	return [sanitizeUntrustedLine(`command: ${job.command}`), sanitizeUntrustedLine(`cwd: ${job.cwd}`)];
 }
 
 /**
@@ -320,20 +334,23 @@ function jobHeader(job: JobRecord, now: number): string[] {
  *
  * Three lines at most, because every line here costs the list a row — the record's other facts
  * (its owner, its flags, and what dropping an untold outcome costs) are the pane's, where a person
- * has opened the job to read them.
+ * has opened the job to read them. The outcome is not here: the focused row above already states
+ * it in its own cell, and a line that restates the row above it is noise.
  */
-export function formatJobBlock(job: JobRecord, now = Date.now()): string[] {
-	const lines = jobHeader(job, now);
+export function formatJobBlock(job: JobRecord): string[] {
+	const lines = jobHeader(job);
 	const last = sanitizeUntrustedLine(job.lastLine);
 	if (last !== "") lines.push(`last: ${last}`);
 	return lines;
 }
 
 /** Unstyled, sanitized detail lines for the `/jobs` focus pane: the block's, then everything else. */
-export function formatJobDetail(job: JobRecord, now = Date.now(), ownSessionId?: string): string[] {
-	const lines = jobHeader(job, now);
+export function formatJobDetail(job: JobRecord, ownSessionId?: string): string[] {
+	const lines = jobHeader(job);
 	if (ownSessionId !== undefined && job.sessionId !== ownSessionId) lines.push("owner: another session");
-	if (job.held) lines.push("held: its session is gone, so this one was not told");
+	// The word itself is the verdict's tag, so these two lines carry only what a tag cannot: who may
+	// take a job nobody owns, and what dropping an outcome nobody was told costs.
+	if (job.held) lines.push("held: its session is gone, so any session may take it");
 	// The flags a caller chose are facts about how the job runs, and the warning after them is what
 	// dropping it costs — the same thing the key's question says in one line.
 	const flags = [job.stdin ? "stdin" : undefined, job.wake ? "wake" : undefined, job.detached ? "detached" : undefined]
@@ -341,7 +358,7 @@ export function formatJobDetail(job: JobRecord, now = Date.now(), ownSessionId?:
 		.join(" \u00b7 ");
 	if (flags !== "") lines.push(`flags: ${flags}`);
 	if (unreported(job, ownSessionId)) {
-		lines.push("unreported: the agent has not been told, so dropping it discards the outcome");
+		lines.push("unreported: no turn was told, so dropping it discards it");
 	}
 	const last = sanitizeUntrustedLine(job.lastLine);
 	if (last !== "") lines.push(`last: ${last}`);

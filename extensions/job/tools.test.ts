@@ -1,5 +1,4 @@
 import { afterEach, describe, expect, jest, test } from "bun:test";
-import { visibleWidth } from "@earendil-works/pi-tui";
 import {
 	formatCallText,
 	formatCompletion,
@@ -275,13 +274,10 @@ describe("job format", () => {
 	});
 
 	test("jobRow tags a held row where a peer's says peer, and the tag survives a narrow width", () => {
-		expect(jobRow(record({ status: "exited", finishedAt: 2000 }), theme, 80, { foreign: true, held: true })).toContain(
-			"held",
-		);
-		expect(jobRow(record({ status: "exited", finishedAt: 2000 }), theme, 80, { foreign: true })).toContain("peer");
-		expect(jobRow(record({ status: "exited", finishedAt: 2000 }), theme, 40, { foreign: true, held: true })).toContain(
-			"held",
-		);
+		const settled = { status: "exited" as const, finishedAt: 2000 };
+		expect(jobRow(record({ ...settled, held: true }), theme, 80, { me: "me" })).toContain("held");
+		expect(jobRow(record(settled), theme, 80, { me: "me" })).toContain("peer");
+		expect(jobRow(record({ ...settled, held: true }), theme, 40, { me: "me" })).toContain("held");
 	});
 
 	test("pendingFailures counts only this session's failures when an id is given", async () => {
@@ -310,19 +306,45 @@ describe("job format", () => {
 		expect(formatJobOutcomeLine(record({ status: "running", pid: 1234 }), theme, 4200)).toBe(
 			"▸ j1 tests · pid 1234 · 3.2s",
 		);
+		// `seen: true` is a job this session was already told about, so its line is its outcome alone.
 		expect(
-			formatJobOutcomeLine(record({ status: "exited", exitCode: 0, pid: null, finishedAt: 3000 }), theme, 3000),
+			formatJobOutcomeLine(
+				record({ status: "exited", exitCode: 0, pid: null, seen: true, finishedAt: 3000 }),
+				theme,
+				3000,
+			),
 		).toBe("✓ j1 tests · exit 0 · 2.0s");
 		expect(
-			formatJobOutcomeLine(record({ status: "failed", exitCode: 1, pid: null, finishedAt: 3000 }), theme, 3000),
+			formatJobOutcomeLine(
+				record({ status: "failed", exitCode: 1, pid: null, seen: true, finishedAt: 3000 }),
+				theme,
+				3000,
+			),
 		).toBe("✗ j1 tests · exit 1 · 2.0s");
 		expect(
-			formatJobOutcomeLine(record({ status: "killed", signal: "SIGTERM", pid: null, finishedAt: 3000 }), theme, 3000),
+			formatJobOutcomeLine(
+				record({ status: "killed", signal: "SIGTERM", pid: null, seen: true, finishedAt: 3000 }),
+				theme,
+				3000,
+			),
 		).toBe("⊝ j1 tests · SIGTERM · 2.0s");
+		// An outcome no turn was told about says so, exactly as the row's tag does.
+		expect(
+			formatJobOutcomeLine(record({ status: "exited", exitCode: 0, pid: null, finishedAt: 3000 }), theme, 3000, "s1"),
+		).toBe("✓ j1 tests · exit 0 · 2.0s · unreported");
 	});
 
 	test("formatCallText previews a start command", async () => {
 		expect(formatCallText("start", { command: "bun test" })).toBe("start → bun test");
+	});
+
+	test("formatCallText hands a long command over whole, for the renderer to fit", async () => {
+		// A preview clipped at a fixed width spent a budget the reader never chose and lost the tail,
+		// where a pipe or a flag is; the call line fits the terminal it is drawn at instead.
+		const command = `cd /repo && bun run check 2>&1 | tail -40`;
+		expect(formatCallText("start", { command })).toBe(`start → ${command}`);
+		expect(formatCallText("start", { command })).not.toContain("…");
+		expect(formatCallText("send", { id: "j3", input: "x".repeat(80) })).toBe(`send j3 → ${"x".repeat(80)}`);
 	});
 
 	test("formatCallText names the target for status/logs/kill/wait", async () => {
@@ -340,10 +362,11 @@ describe("job format", () => {
 		expect(formatCallText("send", { id: "j3", input: "one\ntwo\u001b[31m" })).toBe("send j3 → one two");
 	});
 
-	test("formatCallText clips a wide-character command by display column", async () => {
-		const text = formatCallText("start", { command: "界".repeat(40) });
-		expect(text.startsWith("start → ")).toBe(true);
-		expect(visibleWidth(text.slice("start → ".length))).toBeLessThanOrEqual(48);
+	test("formatCallText keeps a wide-character command whole, and the call line fits it by column", async () => {
+		// The clip moved to the renderer, so the subject is the command: a wide command is no longer
+		// half-drawn here, and the call line is what spends the terminal's columns.
+		const command = "界".repeat(40);
+		expect(formatCallText("start", { command })).toBe(`start → ${command}`);
 	});
 });
 

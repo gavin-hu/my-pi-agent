@@ -151,6 +151,15 @@ describe("watch formatting", () => {
 		expect(formatCallText("clear", {})).toBe("clear stopped");
 	});
 
+	test("formatCallText hands a long source and pattern over whole, for the renderer to fit", () => {
+		// A preview clipped here spent a fixed budget the reader never chose and lost the tail, where a
+		// pattern's flags and closing delimiter are; the call line fits the width instead.
+		const path = `/var/log/${"nested/".repeat(8)}app.log`;
+		const pattern = `/(error|fail|reject|timeout|retry)/i`;
+		expect(formatCallText("add", { path, pattern })).toBe(`add ${path} ${pattern}`);
+		expect(formatCallText("add", { path, pattern })).not.toContain("…");
+	});
+
 	test("formatWatchDetail names the source, pattern, and counts", () => {
 		const lines = formatWatchDetail(record(), 5000);
 		expect(lines[0]).toBe("/tmp/app.log · /error/i");

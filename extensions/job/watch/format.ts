@@ -12,7 +12,7 @@
 
 import type { Theme } from "@earendil-works/pi-coding-agent";
 import { boundedTail, sanitizeLine } from "../../../lib/kernel/core/text.ts";
-import { clip, label } from "../../../lib/surface/tui/fit.ts";
+import { label } from "../../../lib/surface/tui/fit.ts";
 import { GLYPHS, SEPARATORS } from "../../../lib/surface/tui/glyphs.ts";
 import { byRunningFirst, statusRow, type StatusRow } from "../../../lib/surface/tui/rows.ts";
 import { paint, type TuiRole } from "../../../lib/surface/tui/tokens.ts";
@@ -230,9 +230,11 @@ export function formatCallText(action: string, args: Record<string, unknown>, ar
 			const command = typeof args.command === "string" ? args.command.trim() : "";
 			const source = path ? path : command ? `$ ${command}` : "";
 			if (!source) return argsComplete ? "add" : "add …";
-			const preview = label(source);
+			// Both halves go over whole for the reason `job start` does: the call line is fitted to the
+			// terminal it is drawn at, and a preview clipped here would lose the tail — for a pattern,
+			// the flags and the closing delimiter live there.
 			const pattern = typeof args.pattern === "string" ? args.pattern.trim() : "";
-			return pattern ? `add ${preview} ${clip(sanitizeLine(pattern), 24)}` : `add ${preview}`;
+			return pattern ? `add ${sanitizeLine(source)} ${sanitizeLine(pattern)}` : `add ${sanitizeLine(source)}`;
 		}
 		case "status":
 		case "matches":

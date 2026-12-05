@@ -8,12 +8,12 @@ to the next turn, one set of chips.
 
 <img src="../../assets/screens/watch.png" alt="The /watchers screen: a Watchers title rule with a running and match summary, a selected file watcher and a finished command watcher, the focused watcher's path and pattern with its line and match counts, and the key hints" width="1680" height="436">
 
-<img src="../../assets/screens/job.png" alt="The /jobs screen: a summary counting one unreported, one failed, two running, one peer and four jobs; the held row j4 first with its exit code, then two running rows with their clocks and a finished one with exit 0; the focused job's command, working directory, outcome and last output line; and the close, select, logs and drop hints" width="1600" height="576">
+<img src="../../assets/screens/job.png" alt="The /jobs board: a title rule naming the Needs you lane above a strip counting Needs you two, Running two, Settled one and Others one; the held row j4 with exit 1 and held, then the failed row j6 with exit 2 and unreported; the focused job's command, working directory and last output line; and the close, select, drop, logs and Tab hints" width="1600" height="576">
 
 - **Started immediately, in the background**, with stdout and stderr streamed to a
   log that rotates instead of filling the disk.
-- **Two screens**: `/jobs` lists what needs you first, then recent ones; `/watchers`
-  lists each watcher with its match count and its last match.
+- **Two screens**: `/jobs` is a board of lanes — what needs you, running, settled, another
+  session's — opening on the one that needs you; `/watchers` lists each watcher with its matches.
 - **A finish or a match can reach you**: the next turn opens with a count and the
   command that expands it, or — with `wake` — it raises a turn as soon as the agent
   is idle.
@@ -43,7 +43,7 @@ Run the full test suite in the background, and watch its log for FAIL.
 `/jobs` shows the run; `/watchers` shows the matches as they land, each with its line. On
 either screen `↑`/`↓` or `j`/`k` select, `g`/`G` jump to the ends, `Enter` opens, and `x` ends
 the row after a `y`/`N` prompt: stop it while it runs, drop it once it stopped, and on a held
-row take its outcome over first.
+row take its outcome over first. On `/jobs`, `Tab` rings its lanes.
 [Run long work in the background](../tutorials/first-background.md) walks the pair.
 
 ## Reference

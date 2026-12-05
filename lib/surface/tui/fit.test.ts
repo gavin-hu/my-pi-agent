@@ -22,7 +22,9 @@ import {
 describe("clip", () => {
 	test("keeps text that fits and marks a cut with an ellipsis", () => {
 		expect(clip("Extensions", 10)).toBe("Extensions");
-		expect(stripTerminalSequences(clip("Extensions", 6))).toBe("Exten…");
+		// A plain input gives plain text back: the resets a terminal library adds around the mark are
+		// what a later sanitizer turns into printable `[0m`, so they never leave this function.
+		expect(clip("Extensions", 6)).toBe("Exten…");
 	});
 
 	test("never exceeds the width, even for wide and themed characters", () => {
