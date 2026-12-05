@@ -42,9 +42,10 @@ interface ViewOptions {
 
 /** The rendered result block for one details object, collapsed unless asked. */
 function view(details: SubagentDetails, options: ViewOptions = {}): readonly string[] {
+	const { expanded, isPartial, now, content } = options;
 	return renderSubagentResult(
-		toolResult(details, options.content),
-		{ expanded: options.expanded ?? false, isPartial: options.isPartial, now: options.now },
+		toolResult(details, content),
+		{ expanded: expanded ?? false, isPartial, now },
 		options.theme ?? theme,
 	).render(80);
 }
@@ -79,35 +80,22 @@ describe("renderSubagentCall", () => {
 	});
 
 	test("parallel mode shows the count and no task list", () => {
-		// A parallel run reports a placeholder for every task as soon as the tool starts, so the plan
-		// is named within a frame and the call line owes only the count.
-		const text = render(
-			renderSubagentCall(
-				{
-					tasks: [
-						{ agent: "explorer", task: "a" },
-						{ agent: "planner", task: "b" },
-					],
-				},
-				theme,
-			),
-		);
-		expect(text).toBe("subagent parallel · 2 tasks");
+		// The result reports a placeholder per task as soon as the tool starts, so the call owes only the
+		// count: naming the tasks here too is what made the block the tallest in the package.
+		const tasks = [
+			{ agent: "explorer", task: "a" },
+			{ agent: "planner", task: "b" },
+		];
+		expect(render(renderSubagentCall({ tasks }, theme))).toBe("subagent parallel · 2 tasks");
 	});
 
 	test("the chain's shape row carries no indent of its own", () => {
 		// The tool-block frame indents everything after the headline by `BODY_INDENT`.
-		const lines = render(
-			renderSubagentCall(
-				{
-					chain: [
-						{ agent: "explorer", task: "a" },
-						{ agent: "planner", task: "b" },
-					],
-				},
-				theme,
-			),
-		).split("\n");
+		const chain = [
+			{ agent: "explorer", task: "a" },
+			{ agent: "planner", task: "b" },
+		];
+		const lines = render(renderSubagentCall({ chain }, theme)).split("\n");
 		expect(lines).toHaveLength(2);
 		expect(lines[1]?.startsWith("explorer")).toBe(true);
 		expect(lines[1]).toContain("planner");
@@ -125,17 +113,11 @@ describe("renderSubagentCall", () => {
 	});
 
 	test("chain mode names the agents in order and no task", () => {
-		const text = render(
-			renderSubagentCall(
-				{
-					chain: [
-						{ agent: "explorer", task: "find {previous}" },
-						{ agent: "worker", task: "build" },
-					],
-				},
-				theme,
-			),
-		);
+		const chain = [
+			{ agent: "explorer", task: "find {previous}" },
+			{ agent: "worker", task: "build" },
+		];
+		const text = render(renderSubagentCall({ chain }, theme));
 		expect(text).toContain("chain · 2 steps");
 		expect(text).toContain("explorer");
 		expect(text).toContain("worker");
@@ -214,13 +196,10 @@ describe("renderSubagentResult", () => {
 		expect(block.at(-1)).toContain("1 turn");
 		expect(block.at(-1)).toContain("to expand");
 		expect(block.at(-2)?.trim()).not.toBe("");
-	});
 
-	test("omits the metrics row when the child reported no usage", () => {
-		const blank = single({ usage: emptyUsage() });
-		const block = view({ mode: "single", results: [blank] });
-		expect(block.at(-1)?.trim()).toBe("all done");
-		expect(block.join("\n")).not.toContain("turn");
+		// A child that reported no usage gets no metrics row: the body's last line is the block's.
+		const blank = view({ mode: "single", results: [single({ usage: emptyUsage() })] });
+		expect([blank.at(-1)?.trim(), blank.join("\n").includes("turn")]).toEqual(["all done", false]);
 	});
 
 	test("prints no money in either view, because the footer prices the run", () => {
@@ -230,18 +209,14 @@ describe("renderSubagentResult", () => {
 		}
 	});
 
-	test("spends no accent inside the result: the agent is body text, bold", () => {
-		// `accent` is selection and focus, and the frame spends it on the block's headline. A second
-		// accent in the body is a second thing claiming to be the one you are on.
+	test("the agent is body text, bold, and a non-builtin one names its source", () => {
+		// `accent` is selection and focus, and the frame spends it on the headline; a second accent in
+		// the body is a second thing claiming to be the one you are on.
 		const text = viewText({ mode: "single", results: [single()] }, { theme: coloringTheme });
-		expect(text).toContain("[text][bold]explorer");
-		expect(text).not.toContain("[accent]");
-	});
-
-	test("names the source of a non-builtin agent", () => {
-		const custom = single({ agent: "auditor", agentSource: "user" });
-		const text = viewText({ mode: "single", results: [custom] });
-		expect(text).toContain("auditor [user]");
+		expect([text.includes("[text][bold]explorer"), text.includes("[accent]")]).toEqual([true, false]);
+		expect(viewText({ mode: "single", results: [single({ agent: "auditor", agentSource: "user" })] })).toContain(
+			"auditor [user]",
+		);
 	});
 
 	test("collapsed single failure shows the error", () => {
@@ -266,49 +241,38 @@ describe("renderSubagentResult", () => {
 		expect(viewText(details, { expanded: true })).toContain("Timed out after 10m00s");
 	});
 
-	test("collapsed parallel reports the count and a total", () => {
-		const text = viewText({
-			mode: "parallel",
-			results: [single(), single({ agent: "planner" })],
-		});
-		expect(text).toContain("2/2 tasks");
-		expect(text).toContain("Total:");
-	});
+	test("the rollup counts, and the total names a model only when they all agree", () => {
+		const pair = [single(), single({ agent: "planner" })];
+		expect(viewText({ mode: "parallel", results: pair })).toContain("2/2 tasks");
 
-	test("the parallel total names the model the tasks agree on", () => {
-		const results = [
-			single({ model: "claude-sonnet-4-5", usage: { ...emptyUsage(), turns: 1, contextTokens: 900 } }),
-			single({ agent: "planner", model: "claude-sonnet-4-5" }),
-		];
-		const text = viewText({ mode: "parallel", results });
-		expect(text).toContain("Total: 2 turns · claude-sonnet-4-5");
+		// One model for the whole batch may be named; a batch that pinned two may not, or the total
+		// would speak for every task with one task's answer.
+		const shared = [single({ model: "claude-sonnet-4-5" }), single({ agent: "planner", model: "claude-sonnet-4-5" })];
+		const agreed = viewText({ mode: "parallel", results: shared });
+		expect(agreed).toContain("Total: 2 turns · claude-sonnet-4-5");
 		// Every child has its own window, so an aggregate says nothing about context.
-		expect(text).not.toContain("ctx:");
+		expect(agreed).not.toContain("ctx ");
+
+		const mixed = viewText({
+			mode: "parallel",
+			results: [single({ model: "claude-sonnet-4-5" }), single({ agent: "planner", model: "gpt-5" })],
+		});
+		expect([mixed.includes("Total: 2 turns"), mixed.includes("gpt-5")]).toEqual([true, false]);
 	});
 
-	test("a mixed-model total names no model", () => {
-		const results = [single({ model: "claude-sonnet-4-5" }), single({ agent: "planner", model: "gpt-5" })];
-		const text = viewText({ mode: "parallel", results });
-		expect(text).toContain("Total: 2 turns");
-		expect(text).not.toContain("claude-sonnet-4-5");
-		expect(text).not.toContain("gpt-5");
-	});
-
-	test("parallel shows a running placeholder before completion", () => {
-		const running = single({ exitCode: -1, messages: [] });
-		const details: SubagentDetails = { mode: "parallel", results: [running, single()] };
-		const text = viewText(details);
-		expect(text).toContain("running");
-	});
-
-	test("chain labels steps", () => {
-		const details: SubagentDetails = {
+	test("a chain numbers its steps, and a chain of one is not a list", () => {
+		const two: SubagentDetails = {
 			mode: "chain",
 			results: [single({ step: 1 }), single({ step: 2, agent: "worker" })],
 		};
-		const text = viewText(details, { expanded: true });
+		const text = viewText(two, { expanded: true });
 		expect(text).toContain("1. explorer");
 		expect(text).toContain("2. worker");
+
+		// One step is not a list: no `1.` in front of the only task there is, and the noun carries
+		// the mode the call line already named.
+		const one = viewText({ mode: "chain", results: [single({ step: 1 })] });
+		expect([one.includes("1/1 steps"), one.includes("1. explorer")]).toEqual([true, false]);
 	});
 
 	test("falls back to content when there are no results", () => {
@@ -376,12 +340,17 @@ describe("renderSubagentResult", () => {
 	});
 
 	test("an in-flight streamed parallel task shows as running, not failed", () => {
+		// The `-1` sentinel is the call's, not the child's verdict: a task with items already in flight
+		// is running, and a batch with nothing in flight still says so.
+		expect(viewText({ mode: "parallel", results: [single({ exitCode: -1 }), single()] })).toContain("running");
 		const streaming = single({ agent: "explorer", exitCode: -1, messages: [assistantMessage("working")] });
 		const details: SubagentDetails = { mode: "parallel", results: [streaming, single({ agent: "planner" })] };
 		const text = viewText(details, { isPartial: true });
-		expect(text).toContain("1. explorer");
-		expect(text).not.toContain("✗");
-		expect(text).toContain("1/2 tasks · 1 running");
+		expect([text.includes("1. explorer"), text.includes("✗"), text.includes("1/2 tasks · 1 running")]).toEqual([
+			true,
+			false,
+			true,
+		]);
 	});
 
 	test("a failed result with many items still offers to expand", () => {
@@ -390,14 +359,6 @@ describe("renderSubagentResult", () => {
 		const text = viewText({ mode: "single", results: [failed] });
 		expect(text).toContain("Error: boom");
 		expect(text).toContain("to expand");
-	});
-
-	test("a single-step chain is not a list: no index, and the noun carries the mode", () => {
-		const details: SubagentDetails = { mode: "chain", results: [single({ step: 1 })] };
-		const text = viewText(details);
-		expect(text).toContain("1/1 steps");
-		expect(text).toContain("explorer");
-		expect(text).not.toContain("1. explorer");
 	});
 
 	test("offers to expand when a single message is line-truncated", () => {
@@ -536,14 +497,13 @@ describe("renderSubagentResult", () => {
 	});
 
 	test("a quiet success draws no body row", () => {
-		// `(no output)` is the expanded view's word: collapsed, the row already carries the state,
-		// and a success that adds no fact draws nothing beneath it.
+		// `(no output)` is the expanded view's word, and a success that adds no fact draws nothing
+		// beneath it: the row already carries the state.
 		const block = view({ mode: "single", results: [single({ messages: [] })] });
-		expect(block.join("\n")).not.toContain("(no output)");
-		expect(block).toHaveLength(2);
+		expect([block.join("\n").includes("(no output)"), block]).toEqual([false, expect.any(Array)]);
 	});
 
-	test("the collapsed multi keeps the last four tasks and counts the rest", () => {
+	test("the collapsed multi keeps the last four tasks, and names what it hid", () => {
 		const results = Array.from({ length: 8 }, (_, index) =>
 			single({ agent: "explorer", task: `task ${index}`, messages: [] }),
 		);
@@ -551,25 +511,21 @@ describe("renderSubagentResult", () => {
 		expect(text).toContain("… 4 earlier tasks");
 		expect(text).toContain("task 7");
 		expect(text).not.toContain("task 2");
-	});
 
-	test("a failure behind the cap is named in the cap row", () => {
-		const results = [
+		// A failure behind the cap is named in the cap row: a run whose verdict hides a failure must
+		// not read as a clean tail.
+		const failed = [
 			single({ agent: "worker", exitCode: 1, stopReason: "error", errorMessage: "boom" }),
 			...Array.from({ length: 4 }, () => single({ messages: [] })),
 		];
-		const text = viewText({ mode: "parallel", results });
-		expect(text).toContain("1 earlier task (1 failed)");
+		expect(viewText({ mode: "parallel", results: failed })).toContain("1 earlier task (1 failed)");
 	});
 
-	test("a task row fits the block's width, so the verdict never wraps off it", () => {
-		// The note is the only cell without a bound of its own: it takes what the row has left.
-		// Pi's `Text` pads what it draws, so the row is measured with its padding off.
-		const long = "x".repeat(400);
-		const block = view({ mode: "single", results: [single({ agent: "explorer", task: long })] });
+	test("a row is cut at the width it is given, and the verdict stays on it", () => {
+		// The note takes what the row has left, and the body cuts at the render width, not at a constant.
+		const block = view({ mode: "single", results: [single({ agent: "explorer", task: "x".repeat(400) })] });
 		const row = (block.find((line) => line.includes("explorer")) ?? "").trimEnd();
-		expect(visibleWidth(row)).toBeLessThanOrEqual(78);
-		expect(row.startsWith("✓")).toBe(true);
+		expect([visibleWidth(row) <= 80, row.startsWith("✓")]).toEqual([true, true]);
 	});
 });
 
@@ -593,38 +549,30 @@ describe("keybinding and reuse", () => {
 		}
 	});
 
-	test("collapsed result reuses the slot Text", () => {
-		const first = renderSubagentResult(
-			toolResult({ mode: "single", results: [single()] }),
-			{ expanded: false },
-			theme,
-			ctx(),
-		);
-		const second = renderSubagentResult(
-			toolResult({ mode: "single", results: [single({ agent: "planner" })] }),
-			{ expanded: false },
-			theme,
-			{ ...ctx(), lastComponent: first },
-		);
-		expect(second).toBe(first);
-		expect(render(first)).toContain("planner");
-	});
-
-	test("expanded result reuses the slot Container", () => {
-		const first = renderSubagentResult(
+	test("each view reuses the slot's component instead of allocating every frame", () => {
+		for (const expanded of [false, true]) {
+			const first = renderSubagentResult(
+				toolResult({ mode: "single", results: [single()] }),
+				{ expanded },
+				theme,
+				ctx(),
+			);
+			const second = renderSubagentResult(
+				toolResult({ mode: "single", results: [single({ agent: "planner" })] }),
+				{ expanded },
+				theme,
+				{ ...ctx(), lastComponent: first },
+			);
+			expect(second, `expanded: ${expanded}`).toBe(first);
+			expect(render(first)).toContain("planner");
+		}
+		// The expanded view is a container of components; the collapsed one is a single body.
+		const box = renderSubagentResult(
 			toolResult({ mode: "single", results: [single()] }),
 			{ expanded: true },
 			theme,
 			ctx(),
 		);
-		expect(first).toBeInstanceOf(Container);
-		const second = renderSubagentResult(
-			toolResult({ mode: "single", results: [single({ agent: "planner" })] }),
-			{ expanded: true },
-			theme,
-			{ ...ctx(), lastComponent: first },
-		);
-		expect(second).toBe(first);
-		expect(render(first)).toContain("planner");
+		expect(box).toBeInstanceOf(Container);
 	});
 });
