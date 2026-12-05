@@ -266,17 +266,23 @@ describe("a landing this build never heard is caught up from the card", () => {
 		expect(readFileSync(path, "utf-8")).toBe(settledText);
 	});
 
-	test("a card already archived is caught up too, which is what #1303's record needs", async () => {
+	test("a filed-away card's close is the one the live path writes: same merge, instant, hand and digests", async () => {
 		const first = await planSession();
-		const path = await signedPlan(first.tool, first.ctx);
-		// Archiving is a hand's step, and it can come before any session has started over the merge:
-		// the pile a finished card is set aside in still names the plan and the merge.
-		writeCard(dirname(path), landed("1303", basename(path)), "archive");
+		// Two plans saying the same words, signed the same way: the only difference is the pile the
+		// card naming each one sits in. Archiving is a hand's step, and it can come before any session
+		// has started over the merge, so `archive/` still names the plan and the merge.
+		const inRound = await signedPlan(first.tool, first.ctx);
+		const filed = await signedPlan(first.tool, first.ctx);
+		writeCard(dirname(inRound), landed("1304", basename(inRound)));
+		writeCard(dirname(filed), landed("1303", basename(filed)), "archive");
 
 		await planSession();
-		await waitFor(() => closed(path));
+		await waitFor(() => closed(inRound) && closed(filed));
 
-		expect(ledgerAt(path).closed?.merge).toBe(MERGE);
+		// An archived record is read-only, so this is the first write that path has ever had: it must
+		// carry what the live path carries, not a weaker stamp. #1362 could not prove this.
+		expect(ledgerAt(filed).closed).toEqual(ledgerAt(inRound).closed);
+		expect(ledgerAt(filed).closed?.merge).toBe(MERGE);
 	});
 
 	test("a plan nobody signed is left alone, because that is not the state a missing seam makes", async () => {
