@@ -41,7 +41,7 @@ import { registerPlansCommand } from "./plans-command.ts";
 import { createPlanPolicy, planMode as planRecord } from "./policy.ts";
 import { createPlanRuntime } from "./runtime.ts";
 import { registerTools } from "./tools.ts";
-import { createLazyPlanWebReview } from "./web-lazy.ts";
+import { createLazyPlanWebReview } from "./web/web-lazy.ts";
 
 import type { MountSource } from "../../lib/http/mount.ts";
 

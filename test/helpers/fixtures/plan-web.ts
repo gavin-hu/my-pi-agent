@@ -14,10 +14,10 @@ import type { RepeatTimer } from "../../../lib/core/timer.ts";
 import { testMountSource } from "../serve.ts";
 import { formatFeedback, type PlanAnnotation } from "../../../extensions/plan/feedback.ts";
 import type { PlanStore, StoredPlan } from "../../../extensions/plan/plans.ts";
-import { REVIEW_CLIENT_JS } from "../../../extensions/plan/web-client.ts";
-import { WEB_OUTLINE_JS } from "../../../extensions/plan/web-outline.ts";
-import { renderReviewPage, type ReviewPageData } from "../../../extensions/plan/web-page.ts";
-import { handleReviewRequest, type ReviewContext, type SaveResult } from "../../../extensions/plan/web-router.ts";
+import { REVIEW_CLIENT_JS } from "../../../extensions/plan/web/web-client.ts";
+import { WEB_OUTLINE_JS } from "../../../extensions/plan/web/web-outline.ts";
+import { renderReviewPage, type ReviewPageData } from "../../../extensions/plan/web/web-page.ts";
+import { handleReviewRequest, type ReviewContext, type SaveResult } from "../../../extensions/plan/web/web-router.ts";
 import type { LoopbackRequest, ServeResponse } from "../../../lib/http/index.ts";
 import {
 	createPlanWebReview,
@@ -25,7 +25,7 @@ import {
 	type PlanReviewSession,
 	type PlanWebReviewDeps,
 } from "../../../extensions/plan/web.ts";
-import type { NetworkInterfaces, ShareLink } from "../../../extensions/plan/web-share.ts";
+import type { NetworkInterfaces, ShareLink } from "../../../extensions/plan/web/web-share.ts";
 
 export const PLAN = "# Title\n\n## Steps\n- [ ] one\n- [ ] two\n";
 export const PATH = "~/.pi/agent/plans/a1f9c02/2026-10-14-1600-demo.md";
@@ -334,11 +334,11 @@ export function fakeClientDom(): {
  * page does, minus the browser.
  */
 export function shippedRenderOutline(): ReturnType<typeof fakeClientDom> & {
-	renderOutline: typeof import("../../../extensions/plan/web-outline.ts").renderOutline;
+	renderOutline: typeof import("../../../extensions/plan/web/web-outline.ts").renderOutline;
 } {
 	const dom = fakeClientDom();
 	const runtime = new Function("el", `${WEB_OUTLINE_JS}\nreturn { renderOutline: renderOutline };`)(dom.build) as {
-		renderOutline: typeof import("../../../extensions/plan/web-outline.ts").renderOutline;
+		renderOutline: typeof import("../../../extensions/plan/web/web-outline.ts").renderOutline;
 	};
 	return { ...dom, renderOutline: runtime.renderOutline };
 }

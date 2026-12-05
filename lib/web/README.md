@@ -2,7 +2,7 @@
 
 The tokens, the reset and the device answers, the app shell, the `bf-*` components and the sheet
 that lays them down: the look, and nothing that assembles it. The two loopback pages draw with it —
-the plan review ([`../../extensions/plan/web-page.ts`](../../extensions/plan/web-page.ts)) and
+the plan review ([`../../extensions/plan/web/web-page.ts`](../../extensions/plan/web/web-page.ts)) and
 file browse ([`../../extensions/file-browse/view/styles.ts`](../../extensions/file-browse/view/styles.ts))
 — and the three directories beside this one answer the other three questions: [`../page/`](../page/)
 assembles a document, [`../stream/`](../stream/) keeps it current, and [`../markdown/`](../markdown/)

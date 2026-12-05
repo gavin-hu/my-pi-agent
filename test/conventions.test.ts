@@ -160,7 +160,7 @@ const WEB_SURFACE: readonly string[] = [
 	"extensions/code-review/view/",
 	"extensions/file-browse/view/html",
 	"extensions/file-browse/view/styles",
-	"extensions/plan/web-",
+	"extensions/plan/web/web-",
 ];
 
 /** One file's bans: the glyph case skips its own owner and the browser surfaces. */
@@ -261,7 +261,7 @@ describe("source conventions", () => {
 		// so the exclusion cannot widen into the sweep it replaced.
 		expect(bansFor(join(libDir, "tui", "glyphs.ts"))).not.toContain(GLYPH_BAN);
 		expect(bansFor(join(extensionsDir, "board", "view", "face.ts"))).not.toContain(GLYPH_BAN);
-		expect(bansFor(join(extensionsDir, "plan", "web-page.ts"))).not.toContain(GLYPH_BAN);
+		expect(bansFor(join(extensionsDir, "plan", "web", "web-page.ts"))).not.toContain(GLYPH_BAN);
 		expect(bansFor(join(extensionsDir, "question", "view", "question-screen.ts"))).toContain(GLYPH_BAN);
 		expect(bansFor(join(extensionsDir, "file-browse", "view", "html.ts"))).not.toContain(GLYPH_BAN);
 		expect(bansFor(join(libDir, "workflow", "reason.ts"))).toContain(GLYPH_BAN);
