@@ -34,7 +34,6 @@ export const NOT_YET_LAWS: readonly Pending[] = [
 	{ id: "deferrals", why: "reads the tree and proves a deferral on a temp module" },
 	{ id: "dependencies", why: "resolves the import graph per entry, through TypeScript" },
 	{ id: "design-skill", why: "reads the skill's page and its rules" },
-	{ id: "doc-counts", why: "counts what the docs state against the tree" },
 	{ id: "docs-parity", why: "compares the two entry READMEs row by row" },
 	{ id: "doctor-skill", why: "reads the skill's page and its tables" },
 	{ id: "drift", why: "holds the reserved-path tables to their page" },
