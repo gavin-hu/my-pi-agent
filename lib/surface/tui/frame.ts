@@ -300,6 +300,11 @@ export interface ScreenFrame {
 	height?: number;
 	/** The screen's name, drawn as the opening rule's title. */
 	title: string;
+	/**
+	 * A judgement about the whole store, drawn at the rule's right edge: the run `headerLine` fits and
+	 * drops whole. Absent is a bare title rule.
+	 */
+	attention?: readonly ScreenHint[];
 	summary?: string;
 	/** Rows the screen places itself under the title rule, before the body. */
 	lead?: readonly string[];
@@ -334,7 +339,7 @@ export function screenFrame(input: ScreenFrame): FrameResult {
 	const lines = placeSections({
 		theme: input.theme,
 		width: input.width,
-		header: titleRule(input.theme, input.width, input.title),
+		header: headerLine(input.theme, input.width, input.title, input.attention ?? []),
 		summary: input.summary,
 		lead: input.lead,
 		body,

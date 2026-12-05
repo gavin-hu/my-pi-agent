@@ -19,10 +19,9 @@
  * remembers one.
  */
 
-import type { Theme } from "@earendil-works/pi-coding-agent";
-import { paint } from "../../../lib/surface/tui/tokens.ts";
+import { nextTab, type ScreenHint, type TabPlace } from "../../../lib/surface/tui/frame.ts";
 import { plainDoor } from "../../../lib/kernel/core/text.ts";
-import { sessionRows, watchChip } from "../rows.ts";
+import { sessionRows, watchWords } from "../rows.ts";
 import type { BoardSnapshot, BusMessage, SessionStatus } from "../types.ts";
 import type { BoardRow } from "./verbs.ts";
 import { unheldMessages } from "./store.ts";
@@ -101,31 +100,36 @@ export function firstScope(board: BoardSnapshot | undefined): BoardScope {
 
 /** The scope `delta` tabs away from `scope`, the ring wrapping at both ends. */
 export function nextScope(scope: BoardScope, delta: number): BoardScope {
-	const at = BOARD_SCOPES.indexOf(scope);
-	const length = BOARD_SCOPES.length;
-	return BOARD_SCOPES[(((at + delta) % length) + length) % length] ?? "here";
+	return nextTab(BOARD_SCOPES, scope, delta);
 }
 
 /**
- * The strip: every scope with what it lists, the one on screen accented so the row reads as a
- * position rather than three labels.
+ * The strip's places: every scope with what it lists, in the order a reader asks for them.
  *
- * The cells after the three tabs are not scopes and are not offered as one: a start step the bus
- * skipped, and — the one watch mode the footer's own key cannot say, because `w` is a switch between
- * on and off and `wake` is `/team join`'s. Both appear only when true, so the common strip is three
- * cells, and the base's fit drops them before it drops a tab.
+ * The count is the scope's own — a claim is a row under a session, not a scope's size — so a scope a
+ * reader is not on still answers. The ink is the kit's: `accent` on the scope on screen, `faint` on
+ * the rest, name and count together.
  */
-export function tabCells(theme: Theme, board: BoardSnapshot | undefined, active: BoardScope): string[] {
-	const cells = BOARD_SCOPES.map((scope) => {
-		const count = scopeCount(board, scope);
-		const name = paint(theme, scope === active ? "accent" : "faint", SCOPE_LABEL[scope]);
-		// Mail nobody can read is the one count a reader acts on from a tab they are not looking at.
-		const tone = scope === "unheld" && count > 0 ? "warn" : "faint";
-		return `${name} ${paint(theme, tone, String(count))}`;
-	});
+export function tabPlaces(board: BoardSnapshot | undefined): TabPlace<BoardScope>[] {
+	return BOARD_SCOPES.map((scope) => ({ key: scope, label: SCOPE_LABEL[scope], count: scopeCount(board, scope) }));
+}
+
+/**
+ * What the rule above the strip says at its right edge, when the bus owes a reader something.
+ *
+ * None of these is a scope, so none of them is a cell: a start step the bus skipped, a degraded bus,
+ * and the one watch mode the footer's key cannot say — `w` switches on and off, `wake` is
+ * `/team join`'s. A judgement about the whole screen belongs on the rule that names the screen,
+ * where it is measured as one run and leaves whole rather than losing to a count.
+ */
+export function attentionSegments(board: BoardSnapshot | undefined): ScreenHint[] {
 	const status: SessionStatus | undefined = board?.status;
-	if (status?.onBus === false) cells.push(paint(theme, "warn", "not on the bus"));
-	for (const word of status?.degraded ?? []) cells.push(paint(theme, "warn", word));
-	if (status?.watching?.wake) cells.push(watchChip(theme, status.watching));
-	return cells;
+	const segments: ScreenHint[] = [];
+	if (status?.onBus === false) segments.push({ text: "not on the bus", color: "warn" });
+	for (const word of status?.degraded ?? []) segments.push({ text: word, color: "warn" });
+	if (status?.watching?.wake) {
+		const watching = status.watching;
+		segments.push({ text: `you: ${watchWords(watching)}`, color: watching.armed ? "ok" : "warn" });
+	}
+	return segments;
 }
