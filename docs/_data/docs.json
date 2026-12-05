@@ -149,6 +149,12 @@
       "summary": "Start from the sentence your terminal printed: the cause, the fix, and the page that owns it."
     },
     {
+      "path": "articles/black-box-programming.md",
+      "title": "Black-box programming",
+      "group": "Guides",
+      "summary": "A builder's log of the five things read instead of a diff, and what each one cost to learn."
+    },
+    {
       "path": "extensions/plan.md",
       "title": "plan",
       "group": "Plan and delegate",
