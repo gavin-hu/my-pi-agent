@@ -456,7 +456,9 @@ export function instructionFor(options: {
 /** The verdict for a proof the caller already read. */
 export function landingVerdict(proof: LandingProof, reviewed: string, id: string, declared?: string): LandingVerdict {
 	const check = resolveLanding(proof, reviewed, id, declared);
-	return "error" in check ? { refusal: check.error } : { landing: { sha: check.sha } };
+	// The shape travels with the refusal, because the doors it opens do not depend on which caller read
+	// the chain: a write that dropped it would answer a squash with an instruction `landingGate` refuses.
+	return "error" in check ? { refusal: check.error, shape: check.shape } : { landing: { sha: check.sha } };
 }
 
 /**
