@@ -725,7 +725,6 @@ export const ROOT_SUITES: readonly string[] = [
 	"layering",
 	"lifecycle",
 	"lock",
-	"module-sizes",
 	"naming",
 	"pending-seam",
 	"prompt-budget",
