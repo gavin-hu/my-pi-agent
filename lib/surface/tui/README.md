@@ -54,6 +54,13 @@ key-hint row, and the closing rule. The frame owns that
 spacing, so a screen never hand-rolls it — including the blank line above the detail
 block, which keeps a footnote from reading as one more row.
 
+**The dock's slot is a value, not a screen's guess.** [`dock.ts`](./dock.ts) holds the
+height the pack draws below the editor slot: a surface registers what it draws there
+(bytefly's two-line bar, or nothing when `pi config` turns its chrome off), the mount
+hands the screen `dockSlot(terminal − that chrome − the dock's own edge)` on every frame,
+and no screen reads `terminal.rows` itself. The entries live on the process, because a
+`lib/` module may hold no state and Pi gives each extension its own module cache.
+
 **The frame owns the height too, and it is the only thing that does.** A surface
 describes a `Screen` — title, attention, strip or summary, lead rows, body, range,
 detail, hint — and [`placeScreen`](./screen.ts) prices it, windows the body and draws

@@ -47,6 +47,8 @@ async function openStore(door: StoreDoor): Promise<void> {
 	// What a key does to the store loads with the screen, not with the command: a registration that
 	// carried the sweep would pay for a surface this session may never open.
 	const { removePlan, sweepAnswer, viewPlan } = await import("./store-actions.ts");
+	// The slot, resolved where the screen is mounted: the registration graph pays for nothing.
+	const { dockSlot } = await import("../../lib/surface/tui/dock.ts");
 	await withRailsSuppressed(pi, () =>
 		ctx.ui.custom<void>((tui, theme, _keybindings, done) => {
 			const component: PlanIndexComponent = new Screen({
@@ -69,7 +71,7 @@ async function openStore(door: StoreDoor): Promise<void> {
 				onClose: () => done(),
 				reload: summarise,
 				requestRender: () => tui.requestRender(),
-				viewportRows: () => tui.terminal?.rows,
+				viewportRows: () => dockSlot(tui.terminal?.rows),
 			});
 			return component;
 		}),

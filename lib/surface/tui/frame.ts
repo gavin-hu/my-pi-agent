@@ -162,6 +162,8 @@ export function screenFooter(theme: Theme, width: number, hint: string): string[
 export interface FrameSections {
 	/** Draw a summary line under the title, and the blank after it. Two rows. */
 	summary?: boolean;
+	/** Draw the blank under the summary. Default true; the ladder sheds it before the strip itself. */
+	summaryBlank?: boolean;
 	/**
 	 * Rows the screen places itself between the title rule and the body — a gauge, a budget
 	 * line, the blank under them. The frame cannot see them, so the screen counts them.
@@ -201,7 +203,7 @@ export function detailBlockRows(lines: number, blank = true): number {
  * appears only when the list scrolls, and `placeScreen` prices it in a second pass.
  */
 export function frameCost(sections: FrameSections = {}): number {
-	const summary = sections.summary === true ? 2 : 0;
+	const summary = sections.summary !== true ? 0 : sections.summaryBlank === false ? 1 : 2;
 	const lead = Math.max(0, Math.floor(sections.lead ?? 0));
 	const lines = Math.max(0, Math.floor(sections.detail ?? 0));
 	const detail = detailBlockRows(lines, sections.detailBlank !== false);
@@ -222,6 +224,8 @@ export interface ScreenFrame {
 	 */
 	attention?: readonly ScreenHint[];
 	summary?: string;
+	/** Draw the blank under the summary. Default true. */
+	summaryBlank?: boolean;
 	/** Rows the screen places itself under the title rule, before the body. */
 	lead?: readonly string[];
 	body: string[];
@@ -274,6 +278,8 @@ export interface PlacedSections {
 	/** The opening line: a title rule from `screenFrame`, or a line the surface built itself. */
 	header: string;
 	summary?: string;
+	/** Draw the blank under the summary. Default true. */
+	summaryBlank?: boolean;
 	lead?: readonly string[];
 	body: readonly string[];
 	range?: string;
@@ -293,7 +299,8 @@ export interface PlacedSections {
  */
 export function placeSections(input: PlacedSections): string[] {
 	const lines: string[] = [input.header];
-	if (input.summary !== undefined) lines.push(input.summary, "");
+	if (input.summary !== undefined)
+		lines.push(...(input.summaryBlank === false ? [input.summary] : [input.summary, ""]));
 	lines.push(...(input.lead ?? []), ...input.body);
 	if (input.range !== undefined) lines.push(input.range);
 	if (input.detail !== undefined && input.detail.length > 0) {

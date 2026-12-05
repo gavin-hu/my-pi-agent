@@ -16,6 +16,7 @@ import { PathPickerComponent } from "../view/path-picker.ts";
 import type { ChangedPath } from "../text/paths.ts";
 import type { RewindRuntime } from "../state/runtime.ts";
 import { rewindScopes, type RewindPoint, type RewindScope } from "../state/timeline.ts";
+import { loadDockSlot } from "./commands.ts";
 
 /** Human labels for the scope picker, in menu order. */
 const SCOPE_LABELS: Record<RewindScope, string> = {
@@ -88,6 +89,8 @@ export async function choosePaths(
 	if (choice === undefined) return { kind: "cancel" };
 	if (choice !== SOME_LABEL) return { kind: "all" };
 
+	// The slot, resolved where the screen is mounted: the registration graph pays for nothing.
+	const { dockSlot } = await loadDockSlot();
 	const selected = await withRailsSuppressed(pi, () =>
 		ctx.ui.custom<string[] | undefined>(
 			(tui, theme, _keybindings, done) =>
@@ -96,7 +99,7 @@ export async function choosePaths(
 					theme,
 					onClose: (subset) => done(subset),
 					requestRender: () => tui.requestRender(),
-					viewportRows: () => tui.terminal?.rows,
+					viewportRows: () => dockSlot(tui.terminal?.rows),
 				}),
 		),
 	);

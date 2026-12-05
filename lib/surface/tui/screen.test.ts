@@ -177,3 +177,52 @@ describe("screenComponent", () => {
 		expect(mount.placed).toBeUndefined();
 	});
 });
+
+/**
+ * The ladder: what the frame gives up, in one order, when the slot is too short.
+ *
+ * The detail block goes first, then the summary's blank, then the range row. The hint row and the
+ * closing rule are never shed — they are the dock's bottom edge, and a screen that loses them is a
+ * screen whose keys a reader cannot find (#1386).
+ */
+describe("the ladder", () => {
+	const rows = Array.from({ length: 40 }, (_, at) => row(`j${at}`));
+	const screen = bare({
+		body: bodyOf(rows),
+		summary: ["3 worktrees"],
+		detail: ["path  /repo", "branch  worktree-a"],
+		range: (from: number, shown: number) =>
+			from > 0 || from + shown < rows.length ? `showing ${from + 1}-${from + shown}` : undefined,
+	});
+
+	test("keeps everything when the slot has room", () => {
+		const placed = placeScreen(screen, { theme: fakeTheme, width: 40, height: 24 });
+		const text = placed.lines.join("\n");
+		expect(text).toContain("path  /repo");
+		expect(text).toContain("3 worktrees");
+		expect(text).toContain("showing");
+	});
+
+	test("sheds the detail block first, and nothing else", () => {
+		const placed = placeScreen(screen, { theme: fakeTheme, width: 40, height: 9 });
+		const text = placed.lines.join("\n");
+		expect(text).not.toContain("path  /repo");
+		expect(text).toContain("3 worktrees");
+		expect(placed.lines.length).toBeLessThanOrEqual(9);
+	});
+
+	test("sheds the summary's blank next, and keeps the strip", () => {
+		const placed = placeScreen(screen, { theme: fakeTheme, width: 40, height: 7 });
+		const text = placed.lines.join("\n");
+		expect(text).not.toContain("path  /repo");
+		expect(text).toContain("3 worktrees");
+	});
+
+	test("drops the range row last, and never the hint row or the closing rule", () => {
+		const placed = placeScreen(screen, { theme: fakeTheme, width: 40, height: 6 });
+		const text = placed.lines.join("\n");
+		expect(text).not.toContain("showing");
+		expect(text).toContain("Esc");
+		expect(placed.lines.at(-1)).toMatch(/^─+$/);
+	});
+});

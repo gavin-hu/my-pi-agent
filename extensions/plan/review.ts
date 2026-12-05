@@ -118,6 +118,7 @@ async function askPlanReview(
 	const language = dialogLanguage(ctx);
 	return askHuman<PlanReviewChoice>(ctx, {
 		custom: async () => {
+			// The slot, resolved where the screen is mounted: the registration graph pays for nothing.
 			const choice = await ctx.ui.custom<PlanReviewChoice | undefined>(
 				(tui, theme, _keybindings, done) =>
 					new PlanViewComponent({
@@ -126,6 +127,7 @@ async function askPlanReview(
 						theme,
 						onClose: (action, refinement) => done({ action, refinement }),
 						requestRender: () => tui.requestRender(),
+						// A full-screen overlay owns the terminal: the dock's slot arithmetic is not its input.
 						viewportRows: () => tui.terminal?.rows,
 						tui,
 					}),

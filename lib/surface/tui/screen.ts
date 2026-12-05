@@ -32,6 +32,9 @@ import { type TabPlace, tabRow } from "./strip.ts";
 /** The body rows a screen shows when the terminal height is unknown, unless it says otherwise. */
 export const DEFAULT_BODY_ROWS = 14;
 
+/** The fewest body rows a screen keeps before the frame sheds anything of its own. */
+const MIN_BODY_ROWS = 3;
+
 /**
  * Rows a surface draws itself, priced by the kit.
  *
@@ -164,19 +167,37 @@ export function placeScreen<Row>(
 	const strip = screen.strip ? tabRow(at.theme, w, screen.strip.places, screen.strip.active) : undefined;
 	const summary = strip ?? (screen.summary ? summaryRow(at.theme, screen.summary, w) : undefined);
 	const lead = screen.lead ? windowBody(screen.lead, w, 0, Number.POSITIVE_INFINITY).lines : [];
-	const detail = screen.detail ?? [];
-	const cost = frameCost({
-		summary: summary !== undefined,
-		lead: lead.length,
-		detail: detail.length,
-		detailBlank: screen.detailBlank,
-	});
+	const price = (detail: readonly string[], summaryBlank: boolean): number =>
+		frameCost({
+			summary: summary !== undefined,
+			summaryBlank,
+			lead: lead.length,
+			detail: detail.length,
+			detailBlank: screen.detailBlank,
+		});
+	// The ladder, in one order for every screen: the detail block goes first, then the summary's blank,
+	// then the range row. The hint row and the closing rule are never shed — they are the dock's bottom
+	// edge, and a screen that loses them is a screen whose keys a reader cannot find.
+	const measured =
+		at.height === undefined ? Number.POSITIVE_INFINITY : (viewportRows(at.height, { chrome: 0, fallback }) ?? 0);
+	// The range row is reserved in both checks, because it is what a scrolled list owes a reader and
+	// the ladder sheds it only when the body would starve without it.
+	const reserve = screen.range === undefined ? 0 : 1;
+	let detail = screen.detail ?? [];
+	let summaryBlank = true;
+	if (measured - price(detail, summaryBlank) - reserve < MIN_BODY_ROWS) {
+		detail = [];
+		if (measured - price(detail, summaryBlank) - reserve < MIN_BODY_ROWS) summaryBlank = false;
+	}
+	const cost = price(detail, summaryBlank);
 
 	// Two passes: the first asks what the body gets with no range row, and the second pays for one once
 	// the screen says it has something to say about the window it got. A one-pass price would be asked
 	// to count a row it cannot check — the defect this walk replaces.
 	let body = placeBody(screen.body, w, viewportRows(at.height, { chrome: cost, fallback }));
 	let range = typeof screen.range === "function" ? screen.range(body.from, body.shown) : screen.range;
+	// The range row is the ladder's third step: it is honest to drop it and keep the body.
+	if (range !== undefined && measured - cost - 1 < MIN_BODY_ROWS) range = undefined;
 	if (range !== undefined && screen.body.rows.length > 0) {
 		body = placeBody(screen.body, w, viewportRows(at.height, { chrome: cost + 1, fallback }));
 		range = typeof screen.range === "function" ? screen.range(body.from, body.shown) : screen.range;
@@ -201,6 +222,7 @@ export function placeScreen<Row>(
 		width: w,
 		header: headerLine(at.theme, w, screen.title, screen.attention ?? []),
 		summary,
+		summaryBlank,
 		lead,
 		body: padded,
 		range,

@@ -44,19 +44,6 @@ import type { LineSpec, Segment, StatusSnapshot } from "../types.ts";
  * bottom: the hint row and the closing rule.
  */
 export const FOOTER_ROWS = 2;
-
-/**
- * The rows a docked screen above this bar may fill: the terminal, less the bar.
- *
- * The panel is bytefly's own screen, so it is the one board that can do this subtraction here — the
- * bar and the screen are the same package's, and the number is this file's. Every other board budgets
- * the terminal, and which rows are the dock's is #1384's question.
- */
-export function slotRows(terminalRows: number | undefined): number | undefined {
-	if (terminalRows === undefined || !Number.isFinite(terminalRows)) return undefined;
-	return Math.max(1, terminalRows - FOOTER_ROWS);
-}
-
 function defined(segments: Array<Segment | null>): Segment[] {
 	return segments.filter((segment): segment is Segment => segment !== null);
 }
