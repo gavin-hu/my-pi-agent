@@ -53,7 +53,7 @@ export const DELEGATION_FIXTURES: ToolFixture[] = [
 		args: {
 			tasks: [
 				{ agent: "explorer", task: "find the retry logic" },
-				{ agent: "worker", task: "run the failing build" },
+				{ agent: "worker", task: "run the failing check" },
 			],
 		},
 		result: {
@@ -94,13 +94,13 @@ export const DELEGATION_FIXTURES: ToolFixture[] = [
 					{
 						agent: "worker",
 						agentSource: "project",
-						task: "run the failing build",
+						task: "run the failing check",
 						exitCode: 1,
 						omittedItems: 0,
-						items: [{ type: "toolCall", name: "bash", args: { command: "bun run build" } }],
+						items: [{ type: "toolCall", name: "bash", args: { command: "bun run check:all" } }],
 						finalOutput: "",
 						stderrExcerpt: 'error: Could not resolve "./lib/surface/tui/watcher.ts"',
-						errorMessage: "build failed: unresolved import",
+						errorMessage: "check failed: unresolved import",
 						usage: {
 							input: 3100,
 							output: 90,
@@ -127,7 +127,7 @@ export const DELEGATION_FIXTURES: ToolFixture[] = [
 		args: {
 			tasks: [
 				{ agent: "explorer", task: "find the retry logic" },
-				{ agent: "worker", task: "run the failing build" },
+				{ agent: "worker", task: "run the failing check" },
 				{ agent: "planner", task: "map the auth middleware and its call sites" },
 				{ agent: "reviewer", task: "check the diff for races" },
 				{ agent: "explorer", task: "locate the retry constants" },
@@ -150,12 +150,12 @@ export const DELEGATION_FIXTURES: ToolFixture[] = [
 						finalOutput: "`withRetry` in `src/http.ts:42`.",
 						finishedAt: 1_700_000_008_000,
 					}),
-					run("worker", "run the failing build", {
+					run("worker", "run the failing check", {
 						agentSource: "project",
 						exitCode: 1,
 						stopReason: "error",
 						errorMessage: "build failed: unresolved import",
-						items: [call("bash", { command: "bun run build" })],
+						items: [call("bash", { command: "bun run check:all" })],
 						finishedAt: 1_700_000_009_000,
 					}),
 					// A note longer than the 80-column budget: the block clips it, and the ceiling counts

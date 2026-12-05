@@ -41,8 +41,8 @@ export const JOB_RECORDS: JobRecord[] = [
 	},
 	{
 		id: "j2",
-		label: "bun run build",
-		command: "bun run build",
+		label: "bun run check:all",
+		command: "bun run check:all",
 		cwd: CWD,
 		pid: 41300,
 		status: "failed",
@@ -72,7 +72,7 @@ export const JOB_FIXTURES: ToolFixture[] = [
 		label: "a finished and a failed background job",
 		args: { action: "list" },
 		result: {
-			content: [{ type: "text", text: "j1 exited 0 · bun test\nj2 failed 1 · bun run build" }],
+			content: [{ type: "text", text: "j1 exited 0 · bun test\nj2 failed 1 · bun run check:all" }],
 			details: {
 				action: "list",
 				jobs: JOB_RECORDS,
@@ -106,8 +106,8 @@ export const JOB_FIXTURES: ToolFixture[] = [
 					},
 					{
 						id: "w2",
-						label: "dev server",
-						source: { kind: "command", command: "bun run dev", cwd: CWD },
+						label: "load bench",
+						source: { kind: "command", command: "bun run bench:load", cwd: CWD },
 						pattern: "listening",
 						exclude: [],
 						caseSensitive: false,
