@@ -8,8 +8,8 @@ that declares `disable-model-invocation`.
 
 - [`init`](./init.md) — create or refresh the project's agent instructions through
   an interview and a plan you approve.
-- [`design`](./design.md) — decide a change's design — structural and visual — and
-  return it as one document, writing nothing.
+- [`design`](./design.md) — decide a change's design as one document — the pick, the
+  parts it is built from, and what would overturn it — writing nothing.
 - [`refactor`](./refactor.md) — audit for duplication, oversized modules, coupling,
   and drift, then carry the refactor you pick.
 - [`next`](./next.md) — suggest what to do next from this conversation, or from the
