@@ -6,13 +6,28 @@
  * the tool arguments/details, so tests can call `.render(width)` directly; the
  * optional render context only drives the running elapsed-time repaint.
  *
- * Status and error rendering is shared across single- and multi-result modes so
- * a failed task never loses its message, regardless of how many tasks ran.
+ * **One row per task, and the result owns it.** Pi draws the call and the result as
+ * two components, so each can stand alone; naming every task in both is what made
+ * this block the tallest in the package, and the call's copy was the one capped at
+ * three. The result holds every task and its verdict, so it draws the row:
+ * `<mark> <n>. <agent> <duration> · <task>`. The call line keeps the mode and the
+ * count, plus one row naming the agents in order where the result cannot — a chain
+ * holds only the steps it has started, so a running chain would otherwise name no
+ * step at all.
  *
- * The usage footnote follows the same grammar in every mode: a blank line, the
- * faint metrics row, then the expand hint, so the affordance is always the
- * block's last line. `format.ts` owns the row's text; it carries no money,
- * because a price needs the footer's currency and tariff.
+ * The verdict leads the row because a row that does not fit wraps: the body is one
+ * `Text` at `width - 2`, and a wrap takes the row's tail, so a mark at the end is
+ * the first thing a narrow terminal loses.
+ *
+ * The preview is budgeted in rows rather than in lines: one item's text keeps
+ * `PREVIEW_CHARS`, every item under a task row keeps `BODY_CHARS` between them, and
+ * the multi view keeps the last few tasks. A ceiling that is the product of three
+ * constants is not a ceiling.
+ *
+ * The usage footnote follows the same grammar in every mode: a faint metrics row,
+ * then the expand hint beside it, so the affordance is always the block's last
+ * line. `format.ts` owns the row's text; it carries no money, because a price needs
+ * the footer's currency and tariff.
  */
 
 import { getMarkdownTheme, type Theme } from "@earendil-works/pi-coding-agent";
@@ -29,8 +44,7 @@ import {
 	toolCallTitle,
 } from "../../lib/surface/tui/tool.ts";
 import { ARROW, expandHint, GLYPH_SEQUENCES, GLYPHS, SEPARATORS } from "../../lib/surface/tui/glyphs.ts";
-import { centeredRule } from "../../lib/surface/tui/rules.ts";
-import { BODY_INDENT } from "../../lib/surface/tui/fit.ts";
+import { cells } from "../../lib/surface/tui/fit.ts";
 import { paint, type TuiRole } from "../../lib/surface/tui/tokens.ts";
 import { clip, formatToolCall, totalUsageLine, usageLine } from "./format.ts";
 import { COLLAPSED_ERROR_MAX, COLLAPSED_ITEM_COUNT, COLLAPSED_TEXT_LINES, type SubagentArgs } from "./schema.ts";
@@ -39,21 +53,26 @@ import type { RecordItem, RunRecord, SubagentDetails } from "./types.ts";
 
 type ResultStatus = "running" | "aborted" | "failed" | "success";
 
-/** Columns a section rule adds around its label: a space and three dashes each side. */
-const SECTION_RULE_PAD = 8;
-/** A section rule keeps the `meta` colour the hand-rolled `─── label ───` used. */
-const SECTION_RULE_STYLE = { pad: 1, fillRole: "meta", labelRole: "meta" } as const;
+/** The text columns an 80-column block leaves after its indent and rail. */
+const BLOCK_COLUMNS = 78;
+/** The columns a row aims to fit, leaving two spare so one wide glyph cannot wrap it. */
+const ROW_BUDGET = BLOCK_COLUMNS - 2;
+/** The columns one preview line keeps at the block's own width. */
+const PREVIEW_COLUMN = 72;
+/** Characters one item's whole text keeps: its rows at the block's own width. */
+const PREVIEW_CHARS = PREVIEW_COLUMN * COLLAPSED_TEXT_LINES;
+/** Characters everything under one task row keeps between them: the body's budget. */
+const BODY_CHARS = PREVIEW_CHARS * 2;
+/** The columns a task note keeps even when the row's other cells are wide. */
+const NOTE_FLOOR = 12;
+/** Tasks the collapsed multi view draws; the rest are counted, never drawn. */
+const COLLAPSED_RESULT_COUNT = 4;
 
-/** Whether a collapsed result hides items or lines that expanding would reveal. */
+/** Whether a collapsed result hides items that expanding would reveal. */
 function hasExpandableContent(items: RecordItem[]): boolean {
 	return (
-		items.length > COLLAPSED_ITEM_COUNT ||
-		items.some(
-			(item) =>
-				item.type === "text" &&
-				(item.text.split("\n").length > COLLAPSED_TEXT_LINES ||
-					item.text.split("\n").some((line) => line.length > COLLAPSED_LINE_MAX)),
-		)
+		previewItems(items).hidden > 0 ||
+		items.some((item) => item.type === "text" && previewText(item.text) !== stripControlChars(item.text))
 	);
 }
 
@@ -93,11 +112,6 @@ function statusIcon(status: ResultStatus, theme: Theme, now: number): string {
 	return paint(theme, STATUS_ROLE[status], statusGlyph(status, now));
 }
 
-/** The role the status uses, so the `[stopReason]` bracket matches its icon. */
-function statusRole(status: ResultStatus): TuiRole {
-	return STATUS_ROLE[status];
-}
-
 /** The message a failed/aborted result should show, falling back to stderr. */
 function errorDetail(result: RunRecord, status: ResultStatus, max?: number): string | undefined {
 	if (status !== "failed" && status !== "aborted") return undefined;
@@ -123,20 +137,19 @@ function hasClippedError(result: RunRecord, status: ResultStatus): boolean {
 	return clip(clean, COLLAPSED_ERROR_MAX) !== clean;
 }
 
-/** The lines under a collapsed result header: error, output preview, or a placeholder. */
-function collapsedBody(result: RunRecord, status: ResultStatus, items: RecordItem[], theme: Theme): string {
-	const error = renderError(result, status, theme, COLLAPSED_ERROR_MAX);
-	if (error) return error;
-	if (items.length === 0) return paint(theme, "meta", status === "running" ? "(running…)" : "(no output)");
-	return renderDisplayItems(items, theme, COLLAPSED_ITEM_COUNT);
+/** The rows under a task row: the failure's message, or the preview of what the run produced. */
+function collapsedBody(result: RunRecord, theme: Theme): string[] {
+	const error = renderError(result, resultStatus(result), theme, COLLAPSED_ERROR_MAX);
+	if (error) return [error];
+	return previewLines(result.items, theme);
 }
 
 /** Whether expanding a collapsed result would reveal more than its preview. */
-function isExpandable(result: RunRecord, status: ResultStatus, items: RecordItem[]): boolean {
-	return hasExpandableContent(items) || hasClippedError(result, status);
+function isExpandable(result: RunRecord, items: RecordItem[]): boolean {
+	return hasExpandableContent(items) || hasClippedError(result, resultStatus(result));
 }
 
-/** " 12s" while running or once finished, or "" when no start time was recorded. */
+/** Elapsed time, unless no start time was recorded or the run has not finished. */
 function durationSuffix(result: RunRecord, status: ResultStatus, now: number): string {
 	if (!result.startedAt) return "";
 	const end = result.finishedAt ?? (status === "running" ? now : undefined);
@@ -144,64 +157,90 @@ function durationSuffix(result: RunRecord, status: ResultStatus, now: number): s
 	return ` ${formatDuration(end - result.startedAt)}`;
 }
 
-/** Characters one collapsed text line keeps; a single 50 k line must not take the block. */
-const COLLAPSED_LINE_MAX = 240;
-
-/** Elapsed time plus a `[stopReason]` bracket, unless the result is clean or still running. */
-function statusSuffix(result: RunRecord, status: ResultStatus, theme: Theme, now: number): string {
-	let suffix = "";
-	const duration = durationSuffix(result, status, now);
-	if (duration) suffix += paint(theme, "faint", duration);
-	const showReason = status === "failed" || status === "aborted";
-	const stop = showReason && result.stopReason && result.stopReason !== "end" ? result.stopReason : undefined;
-	const reason = stop ?? (status === "failed" ? `exit ${result.exitCode}` : undefined);
-	// `stopReason` is the child's own string, like the agent name above it.
-	if (reason) suffix += ` ${paint(theme, statusRole(status), `[${sanitizeLine(reason)}]`)}`;
-	return suffix;
-}
-
-/** A result header line: status icon, agent, and status suffix. */
-function resultHeader(result: RunRecord, status: ResultStatus, theme: Theme, stepPrefix: string, now: number): string {
-	let header = `${statusIcon(status, theme, now)} ${paint(theme, "accent", theme.bold(sanitizeLine(result.agent)))}`;
-	if (result.agentSource && result.agentSource !== "builtin" && result.agentSource !== "unknown") {
-		header += paint(theme, "faint", ` [${sanitizeLine(result.agentSource)}]`);
+/**
+ * One task's row: the verdict first, then what identifies it, then what it was asked.
+ *
+ * The note is the only cell without a bound of its own, so it takes what the row has
+ * left. A row built to `ROW_BUDGET` cannot wrap, and a row that does not wrap cannot
+ * move the mark off its first line — which is the whole reason the mark is first.
+ */
+function taskRow(result: RunRecord, theme: Theme, now: number, index?: number, isPartial = false): string {
+	const status = resultStatus(result, isPartial);
+	const source = result.agentSource;
+	const duration = durationSuffix(result, status, now).trim();
+	const cwd = result.cwd ? `in ${shortenPath(result.cwd)}` : "";
+	const tail = cwd ? `${SEPARATORS.item}${cwd}` : "";
+	let row = statusIcon(status, theme, now);
+	let spent = 1;
+	if (index !== undefined) {
+		const number = `${index}.`;
+		row += ` ${paint(theme, "meta", number)}`;
+		spent += visibleWidth(number) + 1;
 	}
-	if (result.step) header = `${paint(theme, "meta", `${stepPrefix} ${result.step} `)}` + header;
-	return header + statusSuffix(result, status, theme, now);
+	const agent = sanitizeLine(result.agent);
+	row += ` ${paint(theme, "label", theme.bold(agent))}`;
+	spent += visibleWidth(agent) + 1;
+	if (source && source !== "builtin" && source !== "unknown") {
+		const tag = `[${sanitizeLine(source)}]`;
+		row += ` ${paint(theme, "faint", tag)}`;
+		spent += visibleWidth(tag) + 1;
+	}
+	if (duration) {
+		row += ` ${paint(theme, "faint", duration)}`;
+		spent += visibleWidth(duration) + 1;
+	}
+	const room = Math.max(NOTE_FLOOR, ROW_BUDGET - spent - visibleWidth(tail) - visibleWidth(SEPARATORS.item));
+	const note = clip(sanitizeLine(stripControlChars(result.taskTemplate ?? result.task)), room);
+	if (note) row += paint(theme, "label", `${SEPARATORS.item}${note}`);
+	if (tail) row += paint(theme, "faint", tail);
+	return row;
 }
 
-/** Prefix each line of intermediate assistant text with the block's body indent. */
-function indentBody(text: string, theme: Theme): string {
-	const indent = " ".repeat(BODY_INDENT);
-	return stripControlChars(text)
-		.trim()
-		.split("\n")
-		.map((line) => indent + paint(theme, "toolOutput", line))
-		.join("\n");
+/** One item's text as the preview draws it: its rows' worth of characters, and its lines. */
+function previewText(text: string): string {
+	const kept: string[] = [];
+	let left = PREVIEW_CHARS;
+	for (const line of stripControlChars(text).split("\n")) {
+		if (kept.length >= COLLAPSED_TEXT_LINES || left <= 0) break;
+		const drawn = clip(line, left);
+		kept.push(drawn);
+		left -= visibleWidth(drawn);
+	}
+	return kept.join("\n");
 }
 
-function renderDisplayItems(items: RecordItem[], theme: Theme, limit?: number, preview = true): string {
-	const shown = limit ? items.slice(-limit) : items;
-	const skipped = limit && items.length > limit ? items.length - limit : 0;
+/** What one item costs the body's budget: a text part's preview, or one row for a tool call. */
+function itemCost(item: RecordItem): number {
+	return item.type === "text" ? visibleWidth(previewText(item.text)) : PREVIEW_COLUMN;
+}
+
+/** The items the collapsed body draws, taken from the tail, and how many it left behind. */
+function previewItems(items: RecordItem[]): { shown: RecordItem[]; hidden: number } {
+	let start = items.length;
+	let left = BODY_CHARS;
+	while (start > 0 && items.length - start < COLLAPSED_ITEM_COUNT) {
+		const item = items[start - 1];
+		if (!item) break;
+		const cost = itemCost(item);
+		// The first item is kept whatever it costs, so a single huge part is one clipped row rather
+		// than a block that opens on nothing.
+		if (start < items.length && cost > left) break;
+		left -= cost;
+		start--;
+	}
+	return { shown: items.slice(start), hidden: start };
+}
+
+/** The preview rows for one task: its tool calls and the tail of what it said. */
+function previewLines(items: RecordItem[], theme: Theme): string[] {
+	const { shown, hidden } = previewItems(items);
 	const lines: string[] = [];
-	if (skipped > 0) lines.push(paint(theme, "meta", `… ${skipped} earlier items`));
+	if (hidden > 0) lines.push(paint(theme, "meta", `… ${hidden} earlier item${hidden > 1 ? "s" : ""}`));
 	for (const item of shown) {
-		if (item.type === "text") {
-			const safe = stripControlChars(item.text);
-			const kept = preview ? safe.split("\n").slice(0, COLLAPSED_TEXT_LINES) : safe.split("\n");
-			const text = (preview ? kept.map((line) => clip(line, COLLAPSED_LINE_MAX)) : kept).join("\n");
-			lines.push(paint(theme, "toolOutput", text));
-		} else {
-			lines.push(paint(theme, "meta", `${ARROW} `) + formatToolCall(item.name, item.args, theme, preview));
-		}
+		if (item.type === "text") lines.push(paint(theme, "toolOutput", previewText(item.text)));
+		else lines.push(paint(theme, "meta", `${ARROW} `) + formatToolCall(item.name, item.args, theme, true));
 	}
-	return lines.join("\n");
-}
-
-/** "2. explorer" for a parallel task, or "Step 2: explorer" for a chain step. */
-function resultLabel(result: RunRecord, index: number): string {
-	const prefix = result.step ? `Step ${result.step}: ` : `${index + 1}. `;
-	return prefix + result.agent;
+	return lines;
 }
 
 /** The call-line context: the session cwd and the slot's previous component. */
@@ -249,33 +288,30 @@ function callText(args: StreamedSubagentArgs, theme: Theme, context?: { cwd?: st
 	};
 	const chain = Array.isArray(args.chain) ? args.chain : [];
 	if (chain.length > 0) {
-		let text =
-			title + paint(theme, "label", `chain${SEPARATORS.item}${chain.length} step${chain.length > 1 ? "s" : ""}`);
-		for (let i = 0; i < Math.min(chain.length, 3); i++) {
-			const step = chain[i];
-			const task = (streamedText(step, "task") ?? "…").replace(/\{previous\}/g, "");
-			text += `\n${paint(theme, "meta", `${i + 1}.`)} ${paint(theme, "label", sanitizeLine(streamedText(step, "agent") || "…"))}${paint(theme, "meta", ` ${clip(sanitizeLine(task), 40)}`)}${cwdNote(streamedText(step, "cwd"))}`;
-		}
-		if (chain.length > 3) text += `\n${paint(theme, "meta", `… +${chain.length - 3} more`)}`;
-		return text;
+		// The result names a step only once it has started, so the plan's shape — which agents, in
+		// what order — is the one thing the call line must keep. One row, whatever the count: the
+		// tasks themselves are the result's to name, and naming them here was the duplicate.
+		const names = chain.map((step) => sanitizeLine(streamedText(step, "agent") || "…"));
+		const kept = names.length > 3 ? [...names.slice(0, 3), `+${names.length - 3}`] : names;
+		return (
+			title +
+			paint(theme, "label", `chain${SEPARATORS.item}${chain.length} step${chain.length > 1 ? "s" : ""}`) +
+			`\n${paint(theme, "meta", clip(kept.join(` ${ARROW} `), 60))}`
+		);
 	}
 
 	const tasks = Array.isArray(args.tasks) ? args.tasks : [];
 	if (tasks.length > 0) {
-		let text =
-			title + paint(theme, "label", `parallel${SEPARATORS.item}${tasks.length} task${tasks.length > 1 ? "s" : ""}`);
-		for (let i = 0; i < Math.min(tasks.length, 3); i++) {
-			const task = tasks[i];
-			text += `\n${paint(theme, "meta", `${i + 1}.`)} ${paint(theme, "label", sanitizeLine(streamedText(task, "agent") || "…"))}${paint(theme, "meta", ` ${clip(sanitizeLine(streamedText(task, "task") ?? "…"), 40)}`)}${cwdNote(streamedText(task, "cwd"))}`;
-		}
-		if (tasks.length > 3) text += `\n${paint(theme, "meta", `… +${tasks.length - 3} more`)}`;
-		return text;
+		// A parallel run reports its placeholders as soon as the tool starts, so the result names
+		// every task within a frame and the call line owes only the count.
+		return (
+			title + paint(theme, "label", `parallel${SEPARATORS.item}${tasks.length} task${tasks.length > 1 ? "s" : ""}`)
+		);
 	}
 
+	// One run: the agent is what the call asked for, and the task rides the result's row.
 	const agentName = sanitizeLine(streamedText(args, "agent") || "…");
-	let text = title + paint(theme, "label", agentName) + cwdNote(streamedText(args, "cwd"));
-	text += `\n${paint(theme, "meta", clip(sanitizeLine(streamedText(args, "task") ?? "…"), 60))}`;
-	return text;
+	return title + paint(theme, "label", agentName) + cwdNote(streamedText(args, "cwd"));
 }
 
 /** One faint footnote row: the block opens no blank row for it, since nothing separates a footnote from the row above. */
@@ -284,48 +320,52 @@ function addFaintRow(container: Container, theme: Theme, text: string): void {
 }
 
 /**
- * The collapsed block's footnote: one faint row carrying the metrics and, when there is
- * more behind the hint, the affordance beside them. Both collapsed views end through
- * here, so the two cannot swap places again — and they share a row because a block does
- * not spend one on a key it can print at the end of another.
+ * The block's last row: the metrics and, when there is more behind the key, the affordance beside
+ * them on one row. Both collapsed views end through here, so the two cannot swap places again —
+ * and they share a row because a block does not spend one on a key it can print at the end of
+ * another.
  */
-function collapsedFooter(theme: Theme, metrics: string, hinted: boolean): string {
-	const parts: string[] = metrics === "" ? [] : [paint(theme, "faint", metrics)];
-	if (hinted) parts.push(expandHint(theme));
-	return parts.length === 0 ? "" : `\n${parts.join(" ")}`;
+function collapsedFooter(theme: Theme, metrics: string, hinted: boolean): string[] {
+	const hint = hinted ? expandHint(theme) : "";
+	// One row, always: the hint is the block's last line, so the metrics give way to it rather
+	// than the two wrapping apart and splitting the affordance across two rows.
+	const room = ROW_BUDGET - (hint ? visibleWidth(hint) + 1 : 0);
+	const parts: string[] = [];
+	// Whole facts, dropped from the end, so a cut lands between them: a metrics row clipped
+	// mid-word reads as a bug rather than as a row that had no room for the model's name.
+	if (metrics && room > 0) {
+		const kept = cells(metrics.split(SEPARATORS.item), room, { align: "drop", separator: SEPARATORS.item });
+		parts.push(paint(theme, "faint", kept));
+	}
+	if (hint) parts.push(hint);
+	return parts.length === 0 ? [] : [parts.join(" ")];
 }
 
-/** Append one result's expanded block: header, error, task, output, usage. */
+/** Append one result's expanded block: its row, the error, everything the run produced, the usage. */
 function addExpandedResult(
 	container: Container,
 	result: RunRecord,
 	theme: Theme,
 	mdTheme: ReturnType<typeof getMarkdownTheme>,
 	now: number,
+	index?: number,
 	isPartial = false,
 ): void {
 	const status = resultStatus(result, isPartial);
-	// The task rides the header. The call line has already printed it, so a `Task` rule here would
-	// name one string twice, and the header is what would otherwise leave the section unnamed.
-	const header = resultHeader(result, status, theme, "Step", now);
-	const task = clip(sanitizeLine(stripControlChars(result.taskTemplate ?? result.task)), 60);
-	container.addChild(
-		new Text(task === "" ? header : `${header}${paint(theme, "faint", ` ${SEPARATORS.item} ${task}`)}`, 0, 0),
-	);
+	container.addChild(new Text(taskRow(result, theme, now, index, isPartial), 0, 0));
 	const error = renderError(result, status, theme);
 	if (error) container.addChild(new Text(error, 0, 0));
 
-	const displayItems = result.items;
-	const lastItem = displayItems[displayItems.length - 1];
+	const items = result.items;
+	const lastItem = items[items.length - 1];
 	// The record's final output is clipped separately from the items, so the hoisted block is
 	// the longer of the two. Hoist it only when the last part the agent emitted was text;
 	// otherwise render the items in order and never surface a stale earlier message.
 	const trailingOutput = lastItem?.type === "text" ? result.finalOutput : "";
-	const shownItems = trailingOutput ? displayItems.slice(0, -1) : displayItems;
-	container.addChild(
-		new Text(centeredRule(theme, visibleWidth("Output") + SECTION_RULE_PAD, "Output", SECTION_RULE_STYLE), 0, 0),
-	);
+	const shownItems = trailingOutput ? items.slice(0, -1) : items;
 	let renderedOutput = false;
+	// One treatment per part: what a child said is Markdown everywhere it is drawn. Rendering the
+	// last part as Markdown and the earlier ones as raw text showed one sentence two ways.
 	for (const item of shownItems) {
 		if (item.type === "toolCall") {
 			container.addChild(
@@ -333,7 +373,7 @@ function addExpandedResult(
 			);
 			renderedOutput = true;
 		} else if (item.text.trim()) {
-			container.addChild(new Text(indentBody(item.text, theme), 0, 0));
+			container.addChild(new Markdown(stripControlChars(item.text).trim(), 0, 0, mdTheme));
 			renderedOutput = true;
 		}
 	}
@@ -355,16 +395,14 @@ function addExpandedResult(
 	if (usage) addFaintRow(container, theme, usage);
 }
 
-/** The collapsed single result: header, a word, body, and the shared footer. */
-function collapsedSingleText(result: RunRecord, theme: Theme, isPartial: boolean, now: number): string {
-	const status = resultStatus(result, isPartial);
-	// The leading blank line separates the result block from the call line, matching
-	// the built-in renderers and the `job`/`todo`/`goal` results.
-	let text = `\n${resultHeader(result, status, theme, "Step", now)}`;
-
-	const displayItems = result.items;
-	text += `\n${collapsedBody(result, status, displayItems, theme)}`;
-	return text + collapsedFooter(theme, usageLine(result), isExpandable(result, status, displayItems));
+/** The collapsed single result: its row, its preview, and the shared footer. */
+function collapsedSingleText(result: RunRecord, theme: Theme, isPartial: boolean, now: number): string[] {
+	const items = result.items;
+	return [
+		taskRow(result, theme, now, undefined, isPartial),
+		...collapsedBody(result, theme),
+		...collapsedFooter(theme, usageLine(result), isExpandable(result, items)),
+	];
 }
 
 function summarizeResults(results: RunRecord[]) {
@@ -377,71 +415,75 @@ function summarizeResults(results: RunRecord[]) {
 	};
 }
 
-/** Shared header for parallel/chain results, with a failure count when present. */
-function multiHeader(details: SubagentDetails, theme: Theme, now: number): string {
+/**
+ * The multi view's summary row: the fraction first, then what went wrong.
+ *
+ * A cross in `warn` is a failure that did not sink the run; in `bad` it is one that did. The mark
+ * says what happened and the role says how much of the run it sank, which is the vocabulary's own
+ * split between a glyph and a role. The mode word is not here: the block's headline is one row
+ * above, and the noun already carries it.
+ */
+function rollupRow(details: SubagentDetails, theme: Theme, now: number): string {
 	const { running, failed, aborted, succeeded } = summarizeResults(details.results);
 	const total = details.total ?? details.results.length;
 	const noun = details.mode === "chain" ? "steps" : "tasks";
+	const bad = failed + aborted;
 
-	let status: string;
-	if (running > 0) {
-		// Parallel findings are placeholder-backed, so `total - running` really are
-		// finished. A chain only holds started steps, so report the current step.
-		status =
-			details.mode === "chain"
-				? `${succeeded}/${total} ${noun} done, step ${details.results.length} running`
-				: `${total - running}/${total} ${noun} done, ${running} running`;
-	} else {
-		status = `${succeeded}/${total} ${noun}`;
-	}
+	let mark: string;
+	if (running > 0) mark = paint(theme, "warn", statusGlyph("running", now));
+	else if (bad > 0) mark = paint(theme, bad === total ? "bad" : "warn", GLYPHS.jobsFailure);
+	else mark = paint(theme, "ok", GLYPHS.check);
+
+	let counts = `${succeeded}/${total} ${noun}`;
+	if (running > 0) counts += `${SEPARATORS.item}${running} running`;
 	const issues: string[] = [];
 	if (failed) issues.push(`${failed} failed`);
 	if (aborted) issues.push(`${aborted} aborted`);
 	if (details.mode === "chain" && running === 0 && details.results.length < total) {
 		issues.push(`stopped at step ${details.results.length}`);
 	}
-	if (issues.length) status += ` (${issues.join(", ")})`;
-
-	const bad = failed + aborted;
-	const icon =
-		running > 0
-			? paint(theme, "warn", statusGlyph("running", now))
-			: bad > 0
-				? paint(theme, bad === total ? "bad" : "warn", bad === total ? GLYPHS.jobsFailure : GLYPHS.half)
-				: paint(theme, "ok", GLYPHS.check);
-	return `${icon} ${paint(theme, "toolTitle", theme.bold(`${details.mode} · `))}${paint(theme, "accent", status)}`;
+	let row = `${mark} ${paint(theme, "label", counts)}`;
+	if (issues.length) {
+		row += paint(theme, bad === total && bad > 0 ? "bad" : "warn", `${SEPARATORS.item}${issues.join(", ")}`);
+	}
+	return row;
 }
 
-function collapsedMultiText(details: SubagentDetails, theme: Theme, now: number): string {
+/** The collapsed multi view: the rollup, one row per task, and the shared footer. */
+function collapsedMultiText(details: SubagentDetails, theme: Theme, now: number): string[] {
 	const results = details.results;
 	const { running } = summarizeResults(results);
-	let text = `\n${multiHeader(details, theme, now)}`;
-
-	let hasHidden = false;
-	for (let i = 0; i < results.length; i++) {
-		const result = results[i];
-		const status = resultStatus(result);
-		const displayItems = result.items;
-		if (isExpandable(result, status, displayItems)) hasHidden = true;
-		const taskText = result.taskTemplate ?? result.task;
-		const taskNote = taskText ? paint(theme, "faint", ` ${clip(sanitizeLine(taskText), 50)}`) : "";
-		// One line per task: the section rule already separates this task from the last, so a
-		// blank row above it would be a row the block cannot say anything with.
-		text += `\n${paint(theme, "meta", `${GLYPHS.ruleFill.repeat(3)} `)}${paint(theme, "accent", resultLabel(result, i))}${taskNote} ${statusIcon(status, theme, now)}`;
-		text += statusSuffix(result, status, theme, now);
-		text += `\n${collapsedBody(result, status, displayItems, theme)}`;
+	const hidden = Math.max(0, results.length - COLLAPSED_RESULT_COUNT);
+	const shown = results.slice(hidden);
+	const lines = [rollupRow(details, theme, now)];
+	if (hidden > 0) {
+		// The rows the block does not draw are counted, and a failure among them is named: a run
+		// whose verdict is `3 failed` behind the key must not read as a clean tail.
+		const earlier = results.slice(0, hidden);
+		const failed = earlier.filter((result) => isFailedResult(result) || result.stopReason === "aborted").length;
+		const noun = details.mode === "chain" ? "steps" : "tasks";
+		const one = hidden === 1 ? noun.slice(0, -1) : noun;
+		lines.push(paint(theme, "meta", `… ${hidden} earlier ${one}${failed ? ` (${failed} failed)` : ""}`));
 	}
-	const metrics = running === 0 ? totalUsageLine(results) : "";
-	return text + collapsedFooter(theme, metrics, running > 0 || hasHidden);
+	let expandable = hidden > 0 || running > 0;
+	shown.forEach((result, offset) => {
+		const items = result.items;
+		if (isExpandable(result, items)) expandable = true;
+		// A run of one is not a list: it draws no `1.` in front of the only task there is.
+		lines.push(taskRow(result, theme, now, results.length > 1 ? hidden + offset + 1 : undefined));
+		lines.push(...collapsedBody(result, theme));
+	});
+	return [...lines, ...collapsedFooter(theme, running === 0 ? totalUsageLine(results) : "", expandable)];
 }
 
 function fillExpandedMulti(container: Container, details: SubagentDetails, theme: Theme, now: number): void {
 	const mdTheme = getMarkdownTheme();
-	container.addChild(new Text(multiHeader(details, theme, now), 0, 0));
-
-	for (const result of details.results) {
-		addExpandedResult(container, result, theme, mdTheme, now);
-	}
+	container.addChild(new Text(rollupRow(details, theme, now), 0, 0));
+	// A run of one is not a list: it draws no `1.` in front of the only task there is.
+	const numbered = details.results.length > 1;
+	details.results.forEach((result, index) => {
+		addExpandedResult(container, result, theme, mdTheme, now, numbered ? index + 1 : undefined);
+	});
 
 	const { running } = summarizeResults(details.results);
 	if (running === 0) {
@@ -488,7 +530,7 @@ export function renderSubagentResult(
 		const container = context?.lastComponent instanceof Container ? context.lastComponent : new Container();
 		container.clear();
 		if (details.mode === "single") {
-			addExpandedResult(container, details.results[0], theme, getMarkdownTheme(), now, isPartial);
+			addExpandedResult(container, details.results[0], theme, getMarkdownTheme(), now, undefined, isPartial);
 		} else {
 			fillExpandedMulti(container, details, theme, now);
 		}
@@ -497,9 +539,10 @@ export function renderSubagentResult(
 
 	const text = reuseText(context?.lastComponent);
 	text.setText(
-		details.mode === "single"
+		(details.mode === "single"
 			? collapsedSingleText(details.results[0], theme, isPartial, now)
-			: collapsedMultiText(details, theme, now),
+			: collapsedMultiText(details, theme, now)
+		).join("\n"),
 	);
 	return text;
 }
