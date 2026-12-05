@@ -14,16 +14,7 @@ import { describe, expect, test } from "bun:test";
 import { makeRecordingTheme } from "../../../test/helpers/fakes.ts";
 import { notesOf } from "../../../test/helpers/fixtures/memory.ts";
 import type { MemoryEntries } from "../format.ts";
-import {
-	MEMORY_TABS,
-	nextTab,
-	tabCells,
-	tabCount,
-	tabEmpty,
-	tabLabel,
-	tabsFor,
-	writeScope,
-} from "./tabs.ts";
+import { MEMORY_TABS, nextTab, tabCells, tabCount, tabEmpty, tabLabel, tabsFor, writeScope } from "./tabs.ts";
 
 /** A store read: the texts a case writes, unattributed. */
 function store(project: string[], global: string[]): MemoryEntries {
