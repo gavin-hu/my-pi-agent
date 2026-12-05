@@ -18,7 +18,7 @@ import {
 	SAMPLE_USAGE,
 	sampleCompaction,
 	sampleMessages,
-} from "../../test/helpers/fixtures/context.ts";
+} from "../../test/helpers/fixtures/context-inputs.ts";
 
 /** A fake Pi with the sample tool surface and compaction settings. */
 function makePi() {

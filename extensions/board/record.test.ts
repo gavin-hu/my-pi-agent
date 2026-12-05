@@ -16,7 +16,7 @@ import { formatRound } from "./domain/round-text.ts";
 import type { BoardSession } from "./domain/session.ts";
 import { boardHarness } from "../../test/helpers/board.ts";
 import { advance } from "../../test/helpers/board-flow.ts";
-import { boardCard, numberedCard, resultText } from "../../test/helpers/fixtures/board.ts";
+import { boardCard, numberedCard, boardResultText } from "../../test/helpers/fixtures/board-cards.ts";
 import { makeTempTracker } from "../../test/helpers/git.ts";
 import { sweepFinished, sweepText } from "./domain/archive.ts";
 import { formatBoard, formatCard } from "./domain/row.ts";
@@ -238,7 +238,7 @@ describe("the archive result", () => {
 		const again = await callCard({ action: "archive", id: card.id });
 		expect(again.details.archive).toEqual({ moved: [], kept: [], held: [], failed: [], already: card.id });
 		const empty = await call({ action: "archive" });
-		expect(resultText(empty)).toBe("No finished cards to archive.");
+		expect(boardResultText(empty)).toBe("No finished cards to archive.");
 		expect(empty.details.archive).toEqual({ moved: [], kept: [], held: [], failed: [] });
 	});
 
@@ -251,7 +251,7 @@ describe("the archive result", () => {
 		const swept = await call({ action: "archive" });
 		// The hold is a fact the block draws, not only a sentence in the text.
 		expect(swept.details.archive).toEqual({ moved: [], kept: [kept.id], held: [], failed: [] });
-		expect(resultText(swept)).toContain(`1 card kept: an open card still waits on #${kept.id}.`);
+		expect(boardResultText(swept)).toContain(`1 card kept: an open card still waits on #${kept.id}.`);
 	});
 
 	test("refuses by name the card a live link kept, so the two doors agree", async () => {

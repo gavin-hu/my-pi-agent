@@ -7,7 +7,7 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import { numberedCard } from "../../../test/helpers/fixtures/board.ts";
+import { numberedCard } from "../../../test/helpers/fixtures/board-cards.ts";
 import {
 	accepted,
 	applyOp,

@@ -11,7 +11,7 @@
 import { describe, expect, test } from "bun:test";
 import { type Card, matchesQuery, MATCH_RANK_JS, matchRank } from "./card.ts";
 // A card that passes, so each case changes exactly one field.
-import { billingCard as card } from "../../../test/helpers/fixtures/board.ts";
+import { billingCard as card } from "../../../test/helpers/fixtures/board-cards.ts";
 
 describe("matchesQuery", () => {
 	test("matches a title, a path hint, or the holder, case-insensitively", () => {

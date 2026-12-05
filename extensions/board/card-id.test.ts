@@ -15,7 +15,7 @@ import { boardTool } from "../../test/helpers/board.ts";
 import { actorOf } from "./domain/session.ts";
 import { advance } from "../../test/helpers/board-flow.ts";
 import { fakeTheme } from "../../test/helpers/fakes.ts";
-import { resultText } from "../../test/helpers/fixtures/board.ts";
+import { boardResultText } from "../../test/helpers/fixtures/board-cards.ts";
 import { makeTempTracker } from "../../test/helpers/git.ts";
 
 const temps = makeTempTracker();
@@ -38,13 +38,13 @@ describe("a zero-padded card id", () => {
 		await seedLane(board, "2", "done");
 		const open = await callCard({ action: "show", id: "0001" });
 		expect(open.details.card?.id).toBe("1");
-		expect(resultText(open)).toContain("#1 backlog · Open one");
+		expect(boardResultText(open)).toContain("#1 backlog · Open one");
 		await callCard({ action: "archive", id: "2" });
 		const aside = await callCard({ action: "show", id: "0002" });
 		expect(aside.details.card?.id).toBe("2");
-		expect(resultText(aside)).toContain("#2 done · Finished one");
+		expect(boardResultText(aside)).toContain("#2 done · Finished one");
 		// A read of the archive says the card is there rather than denying it: the record is read-only.
-		expect(resultText(aside)).toContain("archived: the record is read-only");
+		expect(boardResultText(aside)).toContain("archived: the record is read-only");
 	});
 
 	test("writes the card its digits name", async () => {

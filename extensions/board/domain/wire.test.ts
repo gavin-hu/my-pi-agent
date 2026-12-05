@@ -9,7 +9,7 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import { boardCard } from "../../../test/helpers/fixtures/board.ts";
+import { boardCard } from "../../../test/helpers/fixtures/board-cards.ts";
 import { boardWire, buildView } from "./view.ts";
 
 const NOW = 5_000;

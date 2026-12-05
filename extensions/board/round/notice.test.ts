@@ -9,7 +9,7 @@
 
 import { describe, expect, test } from "bun:test";
 import type { Card } from "../../../lib/shared/board/card.ts";
-import { boardCard as cardFixture } from "../../../test/helpers/fixtures/board.ts";
+import { boardCard as cardFixture } from "../../../test/helpers/fixtures/board-cards.ts";
 import { MAX_MESSAGE_TEXT } from "../../../lib/shared/session/mail.ts";
 import { actorFor, noticeText, offerText } from "../domain/notice.ts";
 

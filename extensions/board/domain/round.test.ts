@@ -7,7 +7,7 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import { boardCard as cardFixture } from "../../../test/helpers/fixtures/board.ts";
+import { boardCard as cardFixture } from "../../../test/helpers/fixtures/board-cards.ts";
 import { type Card, laneSince } from "../../../lib/shared/board/card.ts";
 import { promiseEvidence } from "../../../lib/shared/board/sign.ts";
 import { LANES } from "../../../lib/shared/board/lane.ts";

@@ -12,7 +12,7 @@ import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { boardHarness } from "../../test/helpers/board.ts";
 import { advance } from "../../test/helpers/board-flow.ts";
-import { drawnOf } from "../../test/helpers/fixtures/board.ts";
+import { drawnOf } from "../../test/helpers/fixtures/board-cards.ts";
 import { makeTempTracker } from "../../test/helpers/git.ts";
 import { viewOf } from "./snapshot.ts";
 import { stubDeferred } from "../../test/helpers/board.ts";
