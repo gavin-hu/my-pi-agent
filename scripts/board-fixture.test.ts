@@ -55,12 +55,12 @@ describe("the board fixture's seed", () => {
 			expect(cards.map((card) => card.owner?.label)).toEqual([
 				undefined,
 				undefined,
-				"billing-core",
+				"jack",
 				"ops-relay",
-				"billing-core",
-				"billing-core",
-				"billing-core",
-				"billing-core",
+				"jack",
+				"jack",
+				"jack",
+				"jack",
 				"billing-other",
 			]);
 			// Six plans, each written where its record says and nowhere else.

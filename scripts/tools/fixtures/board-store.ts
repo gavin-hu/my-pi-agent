@@ -27,8 +27,8 @@ import { resolvePlanArg } from "../../../lib/shared/plans/paths.ts";
 import { fixturePlanDir, fixturePlanPath } from "./board.ts";
 
 /** The two sessions the fixture's cards belong to, each with the id its record and its mail share. */
-export const LEAD: Actor & { id: string } = { id: "s-lead", label: "billing-lead" };
-export const CORE: Actor & { id: string } = { id: "s-core", label: "billing-core" };
+export const LEAD: Actor & { id: string } = { id: "s-lead", label: "gavin" };
+export const CORE: Actor & { id: string } = { id: "s-core", label: "jack" };
 export const OTHER: Actor & { id: string } = { id: "s-other", label: "billing-other" };
 
 /** The cards the fixture publishes, in the order they are created. */
@@ -302,7 +302,7 @@ export async function seedStore(directory: string, planDir: string, now = Date.n
  * The bus sessions a capture shows, so the Team tab is photographed with every state
  * in it: the serving session with mail and listening, one that went quiet after
  * finishing, one live but not listening, one whose process is gone, and one owner with
- * no record at all (`billing-core` is left out on purpose). Nothing here reads a real
+ * no record at all (`jack` is left out on purpose). Nothing here reads a real
  * bus, and the gone row's pid is one no host is running.
  */
 export function fixtureRoster(now: number): RosterSession[] {
@@ -344,7 +344,7 @@ export function fixtureRoster(now: number): RosterSession[] {
  * The mail a capture shows waiting: one row per clause the pane draws, in the reader's own order.
  *
  * A debt is somebody's to answer, so the rows are addressed to the fixture's own sessions — `ops-relay`
- * is the one the roster calls gone, and mail waiting on it alone is nobody's to read. `billing-core`
+ * is the one the roster calls gone, and mail waiting on it alone is nobody's to read. `jack`
  * keeps cards and no record at all, which is the Agents column's other new row: work whose owner the
  * bus cannot answer for.
  */
