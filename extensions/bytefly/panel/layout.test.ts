@@ -11,6 +11,7 @@ import { ROLE_SGR, coloringTheme, fakeTheme, roleSgrTheme } from "../../../test/
 import { enabledItem, pathRow } from "../../../test/helpers/fixtures/panel.ts";
 import { settingsSnapshot, settingView } from "../../../test/helpers/fixtures/settings.ts";
 import { resourceKey } from "../picker/resources.ts";
+import { FOOTER_ROWS } from "../footer/render/lines.ts";
 import { attentionSegments } from "./format.ts";
 import { buildPanelModel } from "./join.ts";
 import { MAX_SETTING_ROWS, settingViews } from "./settings.ts";
@@ -25,7 +26,7 @@ import {
 	selectableRange,
 	settingEntries,
 } from "./tui/entries.ts";
-import { groupLine, headerLine, noticeLine, panelFrame } from "./tui/frame.ts";
+import { groupLine, headerLine, noticeLine, panelFrame, panelRows } from "./tui/frame.ts";
 import { clampSelection, firstRow, lastRow, moveRows, retainFocus } from "./tui/nav.ts";
 import { settingRow } from "./tui/settings-view.ts";
 
@@ -271,7 +272,8 @@ describe("the one height the sections share", () => {
 	}) =>
 		panelFrame({
 			theme: fakeTheme,
-			viewportRows: options.rows,
+			// `rows` is a terminal height, so the frame is drawn in the slot the dock leaves it.
+			viewportRows: options.rows === undefined ? undefined : panelRows(options.rows),
 			cursor: new ListCursor(() => {}),
 			width: options.width,
 			header: "Bytefly",
@@ -289,8 +291,9 @@ describe("the one height the sections share", () => {
 		const tall = frame({ rows: 24, width: 120, entries: entries(16), tallest: 16 });
 
 		expect(short).toHaveLength(tall.length);
-		// Nine rows of chrome — the title, the tabs, the fact block and the footer — and no more.
-		expect(short).toHaveLength(24);
+		// Nine rows of chrome — the title, the tabs, the fact block and the footer — and no more:
+		// the panel stops two rows short of the terminal, where the dock's footer begins.
+		expect(short).toHaveLength(panelRows(24)!);
 		// The padding is blank body rows, so the list's own content is unchanged.
 		expect(short.filter((line) => line === "").length).toBeGreaterThan(1);
 	});
@@ -299,7 +302,7 @@ describe("the one height the sections share", () => {
 		const populated = frame({ rows: 24, width: 80, entries: entries(2), tallest: 16 });
 		const empty = panelFrame({
 			theme: fakeTheme,
-			viewportRows: 24,
+			viewportRows: panelRows(24),
 			cursor: new ListCursor(() => {}),
 			width: 80,
 			header: panelTitle("skills"),
@@ -324,9 +327,31 @@ describe("the one height the sections share", () => {
 			for (const width of [46, 80, 120]) {
 				const lines = frame({ rows, width, entries: entries(16), tallest: 16 });
 				expect({ rows, width, fits: lines.length <= rows }).toEqual({ rows, width, fits: true });
+				// A terminal with room for the chrome leaves the footer its own rows: under 12 the
+				// frame's nine rows cannot all be promised, and `viewportRows` floors the body at one.
+				if (rows >= 12) expect(lines.length).toBeLessThanOrEqual(panelRows(rows)!);
 				for (const line of lines) expect(visibleWidth(line)).toBeLessThanOrEqual(width);
 			}
 		}
+	});
+
+	test("fills its slot exactly, and closes on the rule above the footer", () => {
+		const rows = 24;
+		const lines = frame({ rows, width: 80, entries: entries(40), tallest: 40 });
+
+		// The line this screen used to lose is its last one: the closing rule, on the row just
+		// above the footer, with the hint row above it.
+		expect(lines).toHaveLength(panelRows(rows)!);
+		expect(lines.at(-1)).toContain("─");
+		expect(lines.at(-2)).toContain("hint");
+	});
+
+	test("passes an unmeasured terminal through, and never asks for no rows", () => {
+		expect(panelRows(undefined)).toBeUndefined();
+		expect(panelRows(Number.NaN)).toBeUndefined();
+		expect(panelRows(25)).toBe(25 - FOOTER_ROWS);
+		// A terminal shorter than the bar still leaves the frame its one row.
+		expect(panelRows(3)).toBe(1);
 	});
 
 	test("sheds the fact block before the body goes under three rows", () => {
@@ -338,7 +363,7 @@ describe("the one height the sections share", () => {
 	test("scrolls a section longer than the shared height and says so", () => {
 		const lines = frame({ rows: 24, width: 120, entries: entries(40), tallest: 16 });
 
-		expect(lines).toHaveLength(24);
+		expect(lines).toHaveLength(panelRows(24)!);
 		expect(lines.some((line) => /\d+–\d+ of 40/.test(line))).toBe(true);
 	});
 });

@@ -211,10 +211,11 @@ describe("the mission control's contracts", () => {
 	test("gives every state a word beside its dot, never a colour alone", () => {
 		expect(BOARD_CLIENT_JS).toContain('live: "free"');
 		expect(BOARD_CLIENT_JS).toContain('absent: "no record"');
-		expect(BOARD_CLIENT_JS).toContain("if (agent.working)");
+		expect(BOARD_CLIENT_JS).toContain("if (row.working)");
 		// A quiet session's pill carries the age a lead needs to decide whether to reclaim — the group
-		expect(BOARD_CLIENT_JS).toContain("board.stamp(agent.seen, undefined, true)");
-		expect(BOARD_CLIENT_JS).toContain('setAttribute("data-at-label", "quiet {age}")');
+		expect(BOARD_CLIENT_JS).toContain("board.stamp(said.at, undefined, true)");
+		expect(BOARD_CLIENT_JS).toContain('setAttribute("data-at-label", said.wording)');
+		expect(BOARD_CLIENT_JS).toContain('wording: "quiet {age}"');
 		expect(BOARD_CLIENT_JS).toContain("board.speak(pill)");
 		// The dot is coloured by the state, and a state with no record is a hollow ring.
 		for (const state of ["live", "quiet", "gone"]) {

@@ -119,10 +119,10 @@ listed in both scopes. A heading names a job, not a section, so the pen sits und
 beside the names it draws from — **Who signs**, **Spot-check waiver**, **Teammates** — and
 **Board** holds the three WIP limits. One row above the catalogue is the screen's own —
 **Where changes are written**, the scope every write uses, not a preference any file
-holds. It is capped at sixteen rows so the screen fits a 31-row terminal: nine rows of
-frame, the scope row, and sixteen settings under five headings. A shorter terminal
-scrolls the list, not the frame. The text listing keeps its own headline, `bytefly:
-Settings · Project · 16 settings`.
+holds. It is capped at sixteen rows so the screen fits a 33-row terminal: nine rows of
+frame, the scope row, sixteen settings under five headings, and the two rows the footer
+under it keeps. A shorter terminal scrolls the list, not the frame. The text listing keeps
+its own headline, `bytefly: Settings · Project · 16 settings`.
 
 To switch the extension off, toggle `bytefly` in `/bytefly`: Pi's own header,
 footer, and tool blocks take over, and every other extension keeps working.
