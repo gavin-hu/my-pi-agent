@@ -31,14 +31,40 @@ const fleetTemplate = String.raw`(function () {
   var unreadableText = board.unreadableText;
 
   /**
-   * The word a session's state is read as; a colour never carries it alone.
+   * The words a session's state can be read as; a colour never carries it alone.
    *
-   * Published, because two columns say it: the Agents column prints it beside the dot, and the
-   * queue's owner cell reads it for its own dot. The roster's words are the page's words, so this
-   * is the one table — a second map is how the same state starts reading two ways.
+   * The fallback table, not the answer: "wordOf" is what both columns draw, because a session
+   * inside a turn reads "working" and no state the roster files says that. Local rather than
+   * published, because the resolver is the only reader — a published table is a second door for
+   * a surface to take instead (#1357).
    */
   var STATE_WORD = { live: "free", quiet: "quiet", gone: "gone", absent: "no record", unknown: "\u2014" };
-  board.stateWord = STATE_WORD;
+
+  /**
+   * The one word a session's state is read as, and the moment it carries.
+   *
+   * Published, because two columns say it: the Agents card prints it beside the dot, and the
+   * queue's owner cell reads it for the row it names. A turn outranks the state — a live session
+   * inside one is "working", not "free" — so a resolver each column called itself is how one
+   * session started reading two ways on one page (#1357). The moment comes back with the word, so
+   * the cell with room for an age draws "working {age}" and the one without prints the word alone,
+   * both from one decision.
+   */
+  function wordOf(row) {
+    if (row === undefined) return { word: STATE_WORD.unknown };
+    // A turn is a different fact from a heartbeat, and the one a lead picking a card up needs:
+    // "working" is a session that will read the handoff at the end of its turn.
+    if (row.working) {
+      return row.turnAt === undefined
+        ? { word: "working" }
+        : { word: "working", at: row.turnAt, wording: "working {age}" };
+    }
+    if (row.state === "quiet" && row.seen !== undefined) {
+      return { word: "quiet", at: row.seen, wording: "quiet {age}" };
+    }
+    return { word: STATE_WORD[row.state] || row.state };
+  }
+  board.wordOf = wordOf;
 
   /** How many missions one card prints before it counts the rest. */
   var MISSIONS = 3;
@@ -63,35 +89,22 @@ const fleetTemplate = String.raw`(function () {
     dot.setAttribute("data-state", agent.state);
     dot.setAttribute("aria-hidden", "true");
     pill.appendChild(dot);
-    if (agent.working) {
-      // A turn is a different fact from a heartbeat, and the one a lead picking a card up needs:
-      // "working" is a session that will read the handoff at the end of its turn. The turn's age is
-      // what tells a long think from a stuck one, and it is a stamp rather than text: the ticker
-      // rewrites it, so a minute passing costs no frame and the column keeps the reader's place.
-      if (agent.turnAt === undefined) {
-        // A record written before the clock was carried: the word alone, never an age guessed at.
-        pill.appendChild(document.createTextNode("working"));
-        pill.setAttribute("aria-label", "working, inside a turn");
-        return pill;
-      }
-      pill.appendChild(document.createTextNode("working "));
-      // The stamp is the clock and nothing else: the words belong to the group, so the drawn age and
-      // the spoken one cannot drift into two grammars. The template takes the age the eye reads.
-      pill.appendChild(board.stamp(agent.turnAt, undefined, true));
-      pill.setAttribute("data-at-label", "working {age}");
-      board.speak(pill);
+    var said = wordOf(agent);
+    // No stamp, no age: a record written before the clock was carried says the word and never
+    // guesses one, and a turn without it is the one case that needs the longer spoken form.
+    if (said.at === undefined) {
+      pill.appendChild(document.createTextNode(said.word));
+      if (agent.working) pill.setAttribute("aria-label", "working, inside a turn");
       return pill;
     }
-    var word = STATE_WORD[agent.state] || agent.state;
-    if (agent.state === "quiet" && agent.seen !== undefined) {
-      pill.appendChild(document.createTextNode("quiet "));
-      // The working branch's shape, for the same reason: the group names the age, the stamp dates it.
-      pill.appendChild(board.stamp(agent.seen, undefined, true));
-      pill.setAttribute("data-at-label", "quiet {age}");
-      board.speak(pill);
-      return pill;
-    }
-    pill.appendChild(document.createTextNode(word));
+    pill.appendChild(document.createTextNode(said.word + " "));
+    // The turn's age is what tells a long think from a stuck one, and it is a stamp rather than
+    // text: the ticker rewrites it, so a minute passing costs no frame and the column keeps the
+    // reader's place. The stamp is the clock and nothing else — the words belong to the group, so
+    // the drawn age and the spoken one cannot drift into two grammars.
+    pill.appendChild(board.stamp(said.at, undefined, true));
+    pill.setAttribute("data-at-label", said.wording);
+    board.speak(pill);
     return pill;
   }
 
