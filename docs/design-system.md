@@ -32,7 +32,9 @@ the expand hint rather than appearing at every rejection.
 
 A **list screen** arrives in the dock, in the same frame every time: a header rule
 naming the screen, an optional summary, the rows, the focused row's detail, a hint row
-of keys, and a closing rule. Nothing is drawn as a box; a heading is a plain `─` rule
+of keys, and a closing rule. It budgets the dock's slot and never the terminal: the rows
+under the editor slot are the footer's, and a screen that claims them loses its own
+closing rule to them. Nothing is drawn as a box; a heading is a plain `─` rule
 with a title.
 
 The focused row is accented, not merely marked — the `❯` says where the keys are, and
