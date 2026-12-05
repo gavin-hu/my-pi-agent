@@ -59,7 +59,7 @@ describe("registering", () => {
 		await tom.bus.start(tom.ctx);
 
 		await expect(tom.bus.register({ details: { big: "x".repeat(MAX_DETAIL_CHARS + 1) } })).rejects.toThrow(
-			/characters/,
+			/characters.*drop a key or shorten one/,
 		);
 
 		// Never half-applied: the block is refused before the merge, so the row carries no details and

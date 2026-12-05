@@ -32,7 +32,7 @@ describe("offerText", () => {
 		const text = offerText(card());
 		expect(text).toContain('Offer: #4 "Billing webhook accepts orders" is unclaimed.');
 		expect(text).toContain("Paths: src/billing");
-		expect(text).toContain('action "claim"');
+		expect(text).toContain("`card` action `take`");
 		// An offer names no owner: a peer that read "yours" would not claim at all.
 		expect(text).not.toContain("is yours,");
 	});
