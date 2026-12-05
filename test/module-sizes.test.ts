@@ -8,9 +8,9 @@
  * tree happens to hold. The suites have their own bar, in `suite-sizes.test.ts`.
  */
 
-import { existsSync } from "node:fs";
-import { dirname, join } from "node:path";
+import { dirname } from "node:path";
 import { describe, expect, test } from "bun:test";
+import { drifted, type Heights, over, type Row, rowsFrom, stale, total } from "./helpers/ratchet.ts";
 import { extensionsDir, libDir, lineCount, relative, repo, scriptsDir, sourceFiles } from "./helpers/scan.ts";
 
 /** The line bar: one job per module, and no module past this height without a row. */
@@ -39,6 +39,13 @@ const LONG_MODULES: Record<string, { lines: number; why: string }> = {
 	// rows and their signature now, and the total below falls by this file's old height.
 };
 
+/** The line bar's rows, as the one ratchet reads them: a module's path, its height and its reason. */
+const LONG_ROWS: readonly Row[] = Object.entries(LONG_MODULES).map(([key, entry]) => ({
+	key,
+	height: entry.lines,
+	why: entry.why,
+}));
+
 /**
  * The named modules' total, written down so raising one height has to lower
  * another. It falls whenever a module shrinks, and it moves only when a module joins
@@ -62,18 +69,25 @@ function modules(): ModuleSize[] {
 	return found;
 }
 
+/** Every module's height as the ratchet reads it: the key a row names, and the height it found. */
+function heightsOfModules(scanned: readonly ModuleSize[]): Heights {
+	return new Map(scanned.map((module) => [module.relative, module.lines]));
+}
+
 /**
  * Modules over the bar that no entry names, in the words the bar uses.
  *
  * Pure over a scan so the boundary is exercised on a fixture: 600 asks nothing, 601 must be named.
  */
 function overBar(scanned: readonly ModuleSize[], named: Readonly<Record<string, { lines: number }>>): string[] {
-	return scanned
-		.filter((module) => module.lines > MAX_MODULE_LINES && named[module.relative] === undefined)
-		.map(
-			(module) =>
-				`${module.relative}: ${module.lines} lines; split it, or name it in LONG_MODULES with the one responsibility`,
-		);
+	const heights = heightsOfModules(scanned);
+	return over(
+		Object.entries(named).map(([key, entry]) => ({ key, height: entry.lines })),
+		heights,
+		MAX_MODULE_LINES,
+	).map(
+		(key) => `${key}: ${heights.get(key) ?? 0} lines; split it, or name it in LONG_MODULES with the one responsibility`,
+	);
 }
 
 describe("module sizes", () => {
@@ -84,26 +98,21 @@ describe("module sizes", () => {
 	test("a named module keeps its own height, never headroom", () => {
 		// A height above the file would pass a few new lines through, which is the
 		// growth this gate exists to stop.
-		const slack = Object.entries(LONG_MODULES)
-			.filter(([relative, entry]) => lineCount(join(repo, relative)) !== entry.lines)
-			.map(
-				([relative, entry]) =>
-					`${relative}: named ${entry.lines}, file ${lineCount(join(repo, relative))}; set it to the file's height`,
-			);
+		const heights = heightsOfModules(modules());
+		const slack = drifted(LONG_ROWS, heights, "exact").map(
+			(key) =>
+				`${key}: named ${LONG_MODULES[key]?.lines ?? 0}, file ${heights.get(key) ?? 0}; set it to the file's height`,
+		);
 		expect(slack).toEqual([]);
 	});
 
 	test("LONG_MODULES carries no stale entry", () => {
-		const stale = Object.keys(LONG_MODULES).filter((relative) => {
-			const path = join(repo, relative);
-			return !existsSync(path) || lineCount(path) <= MAX_MODULE_LINES;
-		});
-		expect(stale, "delete the entry: that module fits the bar again").toEqual([]);
+		const staleEntries = stale(LONG_ROWS, heightsOfModules(modules()), MAX_MODULE_LINES);
+		expect(staleEntries, "delete the entry: that module fits the bar again").toEqual([]);
 	});
 
 	test("the named modules cannot grow in total", () => {
-		const total = Object.values(LONG_MODULES).reduce((sum, entry) => sum + entry.lines, 0);
-		expect(total, "lower LONG_MODULE_TOTAL with the file: a split lowers it, nothing raises it").toBe(
+		expect(total(LONG_ROWS), "lower LONG_MODULE_TOTAL with the file: a split lowers it, nothing raises it").toBe(
 			LONG_MODULE_TOTAL,
 		);
 	});
@@ -183,36 +192,33 @@ function allFanOut(): DirCount[] {
 	return [extensionsDir, libDir, scriptsDir].flatMap(fanOut);
 }
 
+/** Every directory's count as the ratchet reads it: the key a row names, and the count it found. */
+function heightsOfDirs(scanned: readonly DirCount[]): Heights {
+	return new Map(scanned.map((entry) => [entry.dir, entry.modules]));
+}
+
 /** Directories over the bar that no row names, in the words the bar uses. */
 function overFanOut(scanned: readonly DirCount[], named: Readonly<Record<string, number>>): string[] {
-	return scanned
-		.filter((entry) => entry.modules > MAX_DIR_MODULES && named[entry.dir] === undefined)
-		.map(
-			(entry) =>
-				`${entry.dir}: ${entry.modules} modules; split it, or name it in FAN_OUT at that count, which may only fall`,
-		);
+	const heights = heightsOfDirs(scanned);
+	return over(rowsFrom(named), heights, MAX_DIR_MODULES).map(
+		(key) =>
+			`${key}: ${heights.get(key) ?? 0} modules; split it, or name it in FAN_OUT at that count, which may only fall`,
+	);
 }
 
 /** Rows whose directory does not hold the count the row claims, a directory that is gone included. */
 function driftedFanOut(scanned: readonly DirCount[], named: Readonly<Record<string, number>>): string[] {
-	const counts = new Map(scanned.map((entry) => [entry.dir, entry.modules]));
-	return Object.entries(named)
-		.filter(([dir, modules]) => counts.get(dir) !== modules)
-		.map(
-			([dir, modules]) =>
-				`${dir}: named ${modules}, holds ${counts.get(dir) ?? 0}; set it to the directory's own count`,
-		);
+	const heights = heightsOfDirs(scanned);
+	return drifted(rowsFrom(named), heights, "exact").map(
+		(key) => `${key}: named ${named[key] ?? 0}, holds ${heights.get(key) ?? 0}; set it to the directory's own count`,
+	);
 }
 
 /** Rows outliving their reason: a directory back under the bar, or gone from the tree. */
 function staleFanOut(scanned: readonly DirCount[], named: Readonly<Record<string, number>>): string[] {
-	const counts = new Map(scanned.map((entry) => [entry.dir, entry.modules]));
-	return Object.entries(named)
-		.filter(([dir]) => {
-			const holds = counts.get(dir);
-			return holds !== undefined && holds <= MAX_DIR_MODULES;
-		})
-		.map(([dir]) => `${dir}: delete the entry, that directory fits the bar again`);
+	return stale(rowsFrom(named), heightsOfDirs(scanned), MAX_DIR_MODULES).map(
+		(key) => `${key}: delete the entry, that directory fits the bar again`,
+	);
 }
 
 describe("directory fan-out", () => {

@@ -34,6 +34,7 @@ import { pathToFileURL } from "node:url";
 import { describe, expect, test } from "bun:test";
 import { asRecord } from "../lib/kernel/core/value.ts";
 import { lineCount, relative, sourceFiles, testDir, textOf } from "./helpers/scan.ts";
+import { drifted, type Heights, over, type Row, stale, total } from "./helpers/ratchet.ts";
 import { declaredRootSuites, declaredSuiteFiles } from "./suite-manifest.ts";
 
 /** The bar `test/README.md` states, in lines. */
@@ -140,24 +141,33 @@ const named = Object.entries(LONG_SUITES).sort(([left], [right]) => left.localeC
 /** One fact about a suite — its height, or its setups — injectable so a check runs on a fixture. */
 type FactOf = (file: string) => number;
 
+/** A table of named suites as the one ratchet reads it, over the one fact a check is about. */
+function rowsFor(named: Readonly<Record<string, NamedSuite>>, fact: "lines" | "setups"): Row[] {
+	return Object.entries(named).map(([key, entry]) => ({ key, height: entry[fact] }));
+}
+
+/** What the scan answers for the keys a table names, so a row's drift is read against the tree. */
+function heightsFor(files: Iterable<string>, sizeOf: FactOf): Heights {
+	return new Map([...files].map((file) => [file, sizeOf(file)]));
+}
+
 /** Suites past the bar with no entry, which is how a new oversized suite is written. */
 function unnamedSuites(
 	suites: readonly string[],
 	sizeOf: FactOf,
 	named: Readonly<Record<string, NamedSuite>>,
 ): string[] {
-	return suites
-		.filter((file) => sizeOf(file) > SUITE_BAR && named[file] === undefined)
-		.map((file) => `${file}: ${sizeOf(file)} lines; split it by capability, or name it in LONG_SUITES`);
+	const heights = heightsFor(suites, sizeOf);
+	return over(rowsFor(named, "lines"), heights, SUITE_BAR).map(
+		(file) => `${file}: ${sizeOf(file)} lines; split it by capability, or name it in LONG_SUITES`,
+	);
 }
 
 /** Entries whose file no longer measures what the entry claims. */
 function driftedHeights(named: Readonly<Record<string, NamedSuite>>, sizeOf: FactOf): string[] {
-	return Object.entries(named)
-		.filter(([file, entry]) => sizeOf(file) !== entry.lines)
-		.map(
-			([file, entry]) => `${file}: named ${entry.lines}, file ${sizeOf(file)}; split the suite, then lower the number`,
-		);
+	return drifted(rowsFor(named, "lines"), heightsFor(Object.keys(named), sizeOf), "exact").map(
+		(file) => `${file}: named ${named[file]?.lines ?? 0}, file ${sizeOf(file)}; split the suite, then lower the number`,
+	);
 }
 
 /**
@@ -167,12 +177,10 @@ function driftedHeights(named: Readonly<Record<string, NamedSuite>>, sizeOf: Fac
  * answers; a suite that loses one was split, and the entry says how much is left to do.
  */
 function driftedSetups(named: Readonly<Record<string, NamedSuite>>, setupsOf: FactOf): string[] {
-	return Object.entries(named)
-		.filter(([file, entry]) => setupsOf(file) !== entry.setups)
-		.map(
-			([file, entry]) =>
-				`${file}: named ${entry.setups} setups, file ${setupsOf(file)}; a split is what lowers this, never a raised number`,
-		);
+	return drifted(rowsFor(named, "setups"), heightsFor(Object.keys(named), setupsOf), "exact").map(
+		(file) =>
+			`${file}: named ${named[file]?.setups ?? 0} setups, file ${setupsOf(file)}; a split is what lowers this, never a raised number`,
+	);
 }
 
 /** Entries for a suite that is gone, undeclared, or back under the bar. */
@@ -181,14 +189,16 @@ function staleEntries(
 	declared: ReadonlySet<string>,
 	sizeOf: FactOf,
 ): string[] {
-	return Object.entries(named)
-		.filter(([file, entry]) => !declared.has(file) || entry.lines <= SUITE_BAR || sizeOf(file) <= SUITE_BAR)
-		.map(([file, entry]) => `${file}: named ${entry.lines}; delete the entry, the suite fits the bar again or is gone`);
+	const staleRows = stale(rowsFor(named, "lines"), heightsFor(Object.keys(named), sizeOf), SUITE_BAR);
+	const undeclared = Object.keys(named).filter((file) => !declared.has(file) || (named[file]?.lines ?? 0) <= SUITE_BAR);
+	return [...new Set([...staleRows, ...undeclared])].map(
+		(file) => `${file}: named ${named[file]?.lines ?? 0}; delete the entry, the suite fits the bar again or is gone`,
+	);
 }
 
 /** The named suites' total, which only a split may move. */
 function namedTotal(named: Readonly<Record<string, NamedSuite>>): number {
-	return Object.values(named).reduce((sum, entry) => sum + entry.lines, 0);
+	return total(rowsFor(named, "lines"));
 }
 
 describe("suite sizes", () => {

@@ -37,6 +37,7 @@ import {
 	type Node,
 } from "typescript";
 import { tempDir } from "./helpers/env.ts";
+import { drifted, rowsFrom } from "./helpers/ratchet.ts";
 import {
 	cachedSpecifiers,
 	entrypoints,
@@ -305,8 +306,8 @@ const DEFERRED_FROM_REGISTRATION: Readonly<Record<string, string>> = {
  * has to justify the raise here, and a deferral that lands lowers it. The budget
  * is per entry rather than one total because Pi imports each extension with its
  * own module cache — a shared `lib/` module is paid once *per importing entry* —
- * so a total lets one entry balloon while another's deferral pays for it — and a total
- * nothing asserts is a fact with nothing holding it, so the rows are the fact.
+ * so a total lets one entry balloon while another's deferral pays for it, and a total nothing
+ * asserts is a fact with nothing holding it: the rows are the fact.
  *
  * `board` 62 -> 63, `team` 52 -> 53, `job` 45 -> 46 and `session-bus` 44 -> 45 for
  * `lib/shared/session/layout.ts`: the bus's layout, its one stored-name rule and its two publishes are the
@@ -322,13 +323,12 @@ const DEFERRED_FROM_REGISTRATION: Readonly<Record<string, string>> = {
  * constants, `workflow/session.ts`'s `BUS_DIR_NAME` and `session-mail.ts`'s four imports were each
  * a static import used only inside functions, and the one genuine blocker was `idOfFile`, a
  * synchronous rule over the bus's suffix — it moved to its only caller, `session-bus`'s
- * `mail-store.ts`, where the suffix is already imported. `session-bus` keeps 45: its
+ * `mail-store.ts`, which already imports it. `session-bus` keeps 45: its
  * `createBusStore` and `createMailStore` are synchronous factories whose methods close over
  * `busPaths`, so deferring there means an async factory, which is a refactor of the writer for a
  * budget three other rows are about. The lesson for a later reader is the one this note exists
  * to carry: "reached through X" names one carrier, and a static import is a graph edge that can be
  * moved into a function without changing what any caller waits on.
- *
  * `plan` went 56 -> 57 for the transcript's preview drawing the review's task box through the
  * kit's `checkbox`, and 53 -> 54 for `plans-command.ts`: a command's completer is synchronous, so
  * a `/plans` line's four words exist before the first turn while its verbs load behind the handler.
@@ -506,11 +506,11 @@ describe("registration module budget", () => {
 	});
 
 	test("every entry's registration graph stays inside its budget", () => {
-		const offenders = ENTRIES.filter((entry) => staticGraph(entry).size > (ENTRY_BUDGET[extensionOf(entry)] ?? 0)).map(
-			(entry) => {
-				const name = extensionOf(entry);
-				return `${name}: ${staticGraph(entry).size} static modules, budget ${ENTRY_BUDGET[name] ?? 0}; defer a surface or raise the row`;
-			},
+		const sizes = new Map(ENTRIES.map((entry) => [extensionOf(entry), staticGraph(entry).size]));
+		const rows = rowsFrom(ENTRY_BUDGET).filter((row) => sizes.has(row.key));
+		const offenders = drifted(rows, sizes, "atMost").map(
+			(name) =>
+				`${name}: ${sizes.get(name) ?? 0} static modules, budget ${ENTRY_BUDGET[name] ?? 0}; defer a surface or raise the row`,
 		);
 		expect(offenders, "static module evaluations per entry; each row in ENTRY_BUDGET may only fall").toEqual([]);
 	});
