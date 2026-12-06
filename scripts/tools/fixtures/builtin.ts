@@ -180,9 +180,9 @@ export const BUILTIN_FIXTURES: ToolFixture[] = [
 		tool: "bash",
 		group: "builtin",
 		label: "a command still running (live elapsed)",
-		args: { command: "bun run build", timeout: 120 },
+		args: { command: "bun run check:all", timeout: 120 },
 		options: { isPartial: true, elapsedMs: 600 },
-		result: { content: [{ type: "text", text: "bundling 3 modules…" }] },
+		result: { content: [{ type: "text", text: "checking 3 suites…" }] },
 	},
 	{
 		name: "grep",

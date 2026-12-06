@@ -14,6 +14,7 @@
  */
 
 import type { RosterState } from "../../lib/shared/session/roster.ts";
+import type { DiscardResult } from "./types.ts";
 import type { BusStore } from "./store.ts";
 import type { SessionRecord } from "./types.ts";
 
@@ -24,6 +25,21 @@ export interface RemoveSeams {
 	self: SessionRecord;
 	/** One record as its heartbeat and process read it. */
 	stateOf(session: SessionRecord): RosterState;
+}
+
+/**
+ * End an ask this session sent, on the copies no live record can read.
+ *
+ * A reply is a file in the asker's inbox, so a copy held by a session the bus has pruned can never be
+ * answered — the state the seat's line names `peer gone`. The liveness is read here, at the write, in
+ * the same call that removes: a peer that came back holds its copy again, so this door and the debt
+ * line cannot disagree. A copy a live record holds is left and named; an ask this session did not send
+ * is refused on the file's own `from`, before anything is removed.
+ */
+export async function withdrawAskOf(seams: RemoveSeams, id: string): Promise<DiscardResult> {
+	const records = await seams.store.sessions();
+	const live = new Set(records.filter((session) => seams.stateOf(session) !== "gone").map((session) => session.id));
+	return seams.store.withdrawAsk({ id, from: seams.self.id, live });
 }
 
 /** Remove the record `id` names, or refuse it with the sentence a person reads. */

@@ -14,7 +14,7 @@ import { buildReport } from "../report.ts";
 import { ContextComponent, type ContextCompactCallbacks, type ContextScreenOptions } from "./context-report.ts";
 import type { ContextReport } from "../types.ts";
 import { bracketedTheme, coloringTheme, fakeTheme, unpaintedText } from "../../../test/helpers/fakes.ts";
-import { sampleContext } from "../../../test/helpers/fixtures/context.ts";
+import { sampleContext } from "../../../test/helpers/fixtures/context-inputs.ts";
 import { GLYPHS } from "../../../lib/surface/tui/glyphs.ts";
 import { TUI_TOKENS } from "../../../lib/surface/tui/tokens.ts";
 

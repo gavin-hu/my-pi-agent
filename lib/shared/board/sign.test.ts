@@ -8,7 +8,7 @@
 
 import { describe, expect, test } from "bun:test";
 import { isSign, isSignRequest, promiseEvidence, type SignRecord } from "./sign.ts";
-import { billingCard as card } from "../../../test/helpers/fixtures/board.ts";
+import { billingCard as card } from "../../../test/helpers/fixtures/board-cards.ts";
 
 /** A complete contract, so a case that changes one line reads as a change to the promise. */
 const CONTRACT = {

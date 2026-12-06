@@ -37,7 +37,7 @@ const MODEL_LOG_CHARS = 16 * 1024;
 
 type Listener = (job: JobRecord) => void;
 
-export interface FakeJobRuntimeOptions {
+interface FakeJobRuntimeOptions {
 	config?: Partial<JobsConfig>;
 	/** Fixed session id; the fixture context's `s1` otherwise. */
 	sessionId?: string;

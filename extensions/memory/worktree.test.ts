@@ -145,7 +145,7 @@ describe.skipIf(!runSlowSuites)("the store of a real linked worktree", () => {
 
 			const checkout = createMemoryRuntime(realPi);
 			await checkout.load(repo, true);
-			expect(checkout.entries().project).toEqual([{ text: "written in a worktree" }]);
+			expect(checkout.entries().project.map((note) => note.text)).toEqual(["written in a worktree"]);
 			checkout.reset();
 		});
 	});

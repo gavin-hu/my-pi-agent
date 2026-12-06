@@ -11,7 +11,7 @@ import { join } from "node:path";
 import { shortId } from "../../lib/shared/session/who.ts";
 import { boardHarness, seatedHarness, signAsPerson } from "../../test/helpers/board.ts";
 import { tempDir } from "../../test/helpers/env.ts";
-import { resultText } from "../../test/helpers/fixtures/board.ts";
+import { boardResultText } from "../../test/helpers/fixtures/board-cards.ts";
 import { makeTempTracker } from "../../test/helpers/git.ts";
 import { registerTools } from "./tools.ts";
 import type { BoardDetails } from "./domain/answer.ts";
@@ -77,10 +77,10 @@ describe("the whole flow, two sessions", () => {
 		// The claim is the last call with no plan behind it, and it says so.
 		const claimed = await peer.callCard({ action: "take", id: "1" });
 		expect(claimed.details.card?.lane).toBe("plan");
-		expect(resultText(claimed)).toContain("next: design it in plan mode");
+		expect(boardResultText(claimed)).toContain("next: design it in plan mode");
 
 		// No contract yet: `execute` names the contract, not the plan.
-		expect(resultText(await peer.callCard({ action: "advance", id: "1" }))).toContain(
+		expect(boardResultText(await peer.callCard({ action: "advance", id: "1" }))).toContain(
 			"its contract needs goal, acceptance, scopeOut, and verify",
 		);
 
@@ -95,19 +95,21 @@ describe("the whole flow, two sessions", () => {
 			verify: "bun run check",
 		});
 		expect(contracted.details.card?.planPath).toBe("the-plan.md");
-		expect(resultText(contracted)).toContain("approved: nobody yet");
+		expect(boardResultText(contracted)).toContain("approved: nobody yet");
 
 		// The holder presents, the person signs: the tool is the ask, the store the signature.
 		expect((await peer.callCard({ action: "present", id: "1" })).details.card?.contract?.request?.by).toBe(
 			shortId("s-peer"),
 		);
-		expect(resultText(await peer.callCard({ action: "advance", id: "1" }))).toContain("is not approved yet");
+		expect(boardResultText(await peer.callCard({ action: "advance", id: "1" }))).toContain("is not approved yet");
 		await peer.sign("1");
 		expect((await peer.callCard({ action: "show", id: "1" })).details.card?.contract?.approved?.by).toBe(SIGNED);
 		expect((await peer.callCard({ action: "advance", id: "1" })).details.card?.lane).toBe("execute");
 
 		// Finished work needs somebody else's look, and the plan must have survived.
-		expect(resultText(await peer.callCard({ action: "advance", id: "1" }))).toContain("has no spot-check recorded");
+		expect(boardResultText(await peer.callCard({ action: "advance", id: "1" }))).toContain(
+			"has no spot-check recorded",
+		);
 		expect((await board.callCard({ action: "present", id: "1" })).details.card?.review).toBeUndefined();
 		await peer.sign("1", "review");
 		const done = await peer.callCard({ action: "advance", id: "1" });

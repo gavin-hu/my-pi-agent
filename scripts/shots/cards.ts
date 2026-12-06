@@ -44,6 +44,7 @@ export const CARDS: Record<string, Card> = {
 	triage: { page: "board-triage.html", png: "board-triage.png" },
 	wechat: { page: "wechat.html", png: "wechat.png" },
 	ends: { page: "ends.html", png: "ends.png" },
+	release: { page: "release.html", png: "release.png" },
 };
 
 /** `assets/cards/`, anchored to this script so a capture does not depend on the cwd. */

@@ -1,0 +1,100 @@
+/**
+ * The tree a law reads, instead of the disk.
+ *
+ * A law is pure over a `Tree`, which is what lets one loop hand it the repository and another hand
+ * it a tree with one thing put back. Production reads through the same interface, so a law cannot
+ * quietly reach the filesystem for a path its fixture never had — and a fixture is
+ * `treeOf({ "lib/x.ts": "…" })` rather than a temp directory.
+ *
+ * The tree is a text seam on purpose. A law that needs bytes (a PNG's header), a process (`git tag`)
+ * or a loaded module (a registered tool) is not a law — it stays a root contract, and
+ * `test/gates/migration.ts` names it with the reason.
+ */
+
+import { readFileSync, readdirSync, statSync } from "node:fs";
+import { join } from "node:path";
+import { posixPath } from "../helpers/files.ts";
+import { filesIn, relative, repo } from "../helpers/scan.ts";
+
+/** What a law reads: every file the tree holds, and each one's text. */
+export interface Tree {
+	/** One file's text, or `undefined` when the tree holds no such path. */
+	text(path: string): string | undefined;
+	/** Every path the tree holds, repository-relative and posix, sorted. */
+	paths(): readonly string[];
+}
+
+/** A tree as a case writes one: the files it holds, and nothing else. */
+export function treeOf(files: Readonly<Record<string, string>>): Tree {
+	const paths = Object.keys(files).sort();
+	return { text: (path) => files[path], paths: () => paths };
+}
+
+/** The same tree with the named files added or replaced: what a law's broken fixture is made of. */
+export function withFiles(tree: Tree, changed: Readonly<Record<string, string>>): Tree {
+	const paths = [...new Set([...tree.paths(), ...Object.keys(changed)])].sort();
+	return { text: (path) => changed[path] ?? tree.text(path), paths: () => paths };
+}
+
+/**
+ * The trees a law may read, and the root's own files beside them.
+ *
+ * It is the directory set the layout and documentation gates already walk, not the whole checkout:
+ * a build's cache, a `node_modules` and this tooling's own state are not the repository's text.
+ */
+const ROOTS = ["assets", "docs", "extensions", "lib", "scripts", "skills", "test", "themes", ".github"] as const;
+
+/** Every root-level file, as the repository holds them: the manifests, the entry docs, the changelog. */
+function rootFiles(): string[] {
+	return readdirSync(repo)
+		.filter((name) => statSync(join(repo, name)).isFile())
+		.sort();
+}
+
+/** One path's text, or `undefined` when the tree cannot answer for it. */
+function readMaybe(path: string): string | undefined {
+	try {
+		if (!statSync(join(repo, path)).isFile()) return undefined;
+		return readFileSync(join(repo, path), "utf-8");
+	} catch {
+		return undefined;
+	}
+}
+
+/**
+ * The repository, read on demand and cached per path.
+ *
+ * Lazy rather than eager so a law that reads two files does not pay for the tree, and cached so two
+ * laws reading the changelog read it once.
+ */
+export function realTree(): Tree {
+	const cache = new Map<string, string | undefined>();
+	let paths: readonly string[] | undefined;
+	return {
+		text(path) {
+			if (!cache.has(path)) cache.set(path, readMaybe(path));
+			return cache.get(path);
+		},
+		paths() {
+			paths ??= [
+				...rootFiles(),
+				...ROOTS.flatMap((root) => filesIn(join(repo, root)).map((file) => posixPath(relative(file)))),
+			];
+			return paths;
+		},
+	};
+}
+
+/** The roots a renderer rule scans: every extension's own sources, and `lib/`'s. */
+export const SCANNED_ROOTS: readonly string[] = ["extensions/", "lib/"] as const;
+
+/** The roots an extension-only rule scans. */
+export const EXTENSION_ROOTS: readonly string[] = ["extensions/"] as const;
+
+/** Every source module under the named roots — `.ts`, suites excluded — sorted. */
+export function sourcePaths(tree: Tree, roots: readonly string[] = SCANNED_ROOTS): string[] {
+	return tree
+		.paths()
+		.filter((path) => roots.some((root) => path.startsWith(root)))
+		.filter((path) => path.endsWith(".ts") && !path.endsWith(".test.ts"));
+}

@@ -10,7 +10,7 @@ import { describe, expect, test } from "bun:test";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { tempDir } from "../../../test/helpers/env.ts";
-import { billingCard } from "../../../test/helpers/fixtures/board.ts";
+import { billingCard } from "../../../test/helpers/fixtures/board-cards.ts";
 import { boardBesidePlanStore, livePlanPaths } from "./live-plans.ts";
 
 /** One board beside a plan store, the way the layout files them: `repos/<id>/board` and `plans`. */

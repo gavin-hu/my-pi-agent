@@ -181,6 +181,9 @@ const CARRIED: readonly Carried[] = [
 	{ tool: "session", at: "about", bound: "maxLength", value: MAX_REFERENCE, class: "published" },
 	{ tool: "session", at: "after", bound: "maxLength", value: MAX_CURSOR, class: "published" },
 	{ tool: "session", at: "before", bound: "maxLength", value: MAX_CURSOR, class: "published" },
+	// `withdraw` takes one message id, which is the alphabet a cursor is: the bound it publishes is the
+	// cursor's own, read from the one constant that owns it.
+	{ tool: "session", at: "id", bound: "maxLength", value: MAX_CURSOR, class: "published" },
 	{ tool: "watch", at: "cwd", bound: "maxLength", value: MAX_SOURCE, class: "published" },
 	{ tool: "watch", at: "id", bound: "maxLength", value: WATCH_ID, class: "published" },
 	{ tool: "web_search", at: "query", bound: "maxLength", value: MAX_QUERY_LENGTH, class: "published" },

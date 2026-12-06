@@ -14,7 +14,7 @@
 
 import { afterAll, describe, expect, test } from "bun:test";
 import { takeSeat } from "./domain/seat-lease.ts";
-import { resultText } from "../../test/helpers/fixtures/board.ts";
+import { boardResultText } from "../../test/helpers/fixtures/board-cards.ts";
 import {
 	bench,
 	flushFixture,
@@ -90,7 +90,7 @@ describe("a contract that became approvable", () => {
 		expect(sent[0]?.text).toContain('Contract ready: #1 "One"');
 		expect(sent[0]?.text).toContain("present it with `card` action `present`");
 		expect(sent[0]?.text).toContain("`/board sign 1`");
-		expect(resultText(done)).toContain(`told ${LEAD}`);
+		expect(boardResultText(done)).toContain(`told ${LEAD}`);
 		// The transcript block reads the same clause without the body's continuation indent.
 		expect(done.details.told).toBe(`told ${LEAD}`);
 	});
@@ -151,7 +151,7 @@ describe("a contract that became approvable", () => {
 		expect(done.isError).toBeFalsy();
 		// The contract is on the card, which is the durable half; the message is the wake-up.
 		expect(done.details.card?.contract?.verify).toBe(VERIFY);
-		expect(resultText(done)).toContain("was not told (the session bus is not loaded)");
+		expect(boardResultText(done)).toContain("was not told (the session bus is not loaded)");
 		expect(done.details.told).toContain("was not told");
 	});
 
@@ -165,7 +165,7 @@ describe("a contract that became approvable", () => {
 		const plan = await halfContract(who);
 		const done = await who.peer.callCard({ action: "contract", id: "1", path: plan, verify: VERIFY });
 		expect(sent[0]?.to).toBe("s-new");
-		expect(resultText(done)).toContain("not listening: it reads this at its next turn");
+		expect(boardResultText(done)).toContain("not listening: it reads this at its next turn");
 	});
 
 	test("reaches the lead through the seat when no record answers its name", async () => {
@@ -180,7 +180,7 @@ describe("a contract that became approvable", () => {
 
 		const done = await who.peer.callCard({ action: "contract", id: "1", path: plan, verify: VERIFY });
 		expect(sent[0]?.to).toBe(ADDRESS);
-		expect(resultText(done)).toContain(`told ${ADDRESS}`);
+		expect(boardResultText(done)).toContain(`told ${ADDRESS}`);
 		expect(done.details.told).toBe(`told ${ADDRESS}`);
 	});
 });
