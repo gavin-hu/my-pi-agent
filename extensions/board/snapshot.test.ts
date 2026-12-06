@@ -25,6 +25,9 @@ import { tempDir } from "../../test/helpers/env.ts";
 import { drawnOf } from "../../test/helpers/fixtures/board-cards.ts";
 import { makeTempTracker } from "../../test/helpers/git.ts";
 import { settle } from "../../test/helpers/process.ts";
+
+/** A gap between two writes, so the second moves the stamp the first left: a clock, not a wait. */
+const MTIME_GAP_MS = 2;
 import { createSnapshot, PILE_RESYNC_FRAMES, stampBus } from "./snapshot.ts";
 import { stubDeferred } from "../../test/helpers/board.ts";
 import { seatPlaceOf } from "./domain/seat-lease.ts";
@@ -279,7 +282,7 @@ describe("stampBus", () => {
 		mailIn(dir, "one", "1");
 		const one = await stampBus(dir);
 		expect(one).not.toBe(before);
-		await settle(2);
+		await settle(MTIME_GAP_MS);
 		mailIn(dir, "one", "2");
 		expect(await stampBus(dir)).not.toBe(one);
 	});
