@@ -208,7 +208,12 @@ const CEILINGS: readonly Ceiling[] = [
 	// as inputs; and the description gained the one authoring fact the file's readers need (one fact per
 	// line). Guidelines 580 -> 578 by the shorter precondition. The hatch is a refusal string, not a
 	// surface this row pays for, and the injected context did not grow.
-	{ tool: "plan", max: 3_398, guidelines: 578, longest: 151 },
+	// 3,398 → 2,253 when the four schema-1 promise fields left the schema (#1458): they were published so a
+	// caller could be told to write their section instead, and every request paid ~1,145 characters of schema and
+	// prose for inputs a model had to read in order to dismiss. The sentence survives below the schema, at the
+	// stray-field boundary where a field the verb does not read is refused anyway, so the decoys #1441 added are
+	// what this row no longer buys. Guidelines and the longest bullet did not move.
+	{ tool: "plan", max: 2_253, guidelines: 578, longest: 151 },
 	{ tool: "subagent", max: 2_757, guidelines: 602, longest: 137 },
 	{ tool: "job", max: 2_670, guidelines: 431, longest: 128 },
 	{ tool: "watch", max: 2_509, guidelines: 382, longest: 116 },
