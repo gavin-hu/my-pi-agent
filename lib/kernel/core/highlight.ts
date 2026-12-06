@@ -14,8 +14,8 @@
  * `detectLanguage` and are rendered plain.
  */
 
-import { extname } from "node:path";
 import { escapeHtml } from "./escape.ts";
+import type { HighlightLanguage } from "./highlight/languages.ts";
 import { createState, span, type ScanState, type TokenClass } from "./highlight/markup.ts";
 import {
 	createBudget,
@@ -30,78 +30,12 @@ import {
 	spendStep,
 } from "./highlight-scan.ts";
 
-/** The languages the first-party tokenizer understands. */
-export type HighlightLanguage = "js" | "ts" | "json" | "css" | "html" | "shell" | "python" | "java" | "yaml" | "sql";
+/** Which language a file or a fence asks for: `./highlight/languages.ts`. */
+export { detectLanguage, fenceLanguage } from "./highlight/languages.ts";
+export type { HighlightLanguage };
 
+/** The token classes a scan emits: `./highlight/markup.ts`. */
 export type { TokenClass };
-
-const EXTENSIONS: Record<string, HighlightLanguage> = {
-	js: "js",
-	mjs: "js",
-	cjs: "js",
-	jsx: "js",
-	ts: "ts",
-	mts: "ts",
-	cts: "ts",
-	tsx: "ts",
-	json: "json",
-	jsonc: "json",
-	json5: "json",
-	css: "css",
-	scss: "css",
-	sass: "css",
-	less: "css",
-	html: "html",
-	htm: "html",
-	xml: "html",
-	vue: "html",
-	svelte: "html",
-	sh: "shell",
-	bash: "shell",
-	zsh: "shell",
-	py: "python",
-	pyw: "python",
-	pyi: "python",
-	java: "java",
-	yaml: "yaml",
-	yml: "yaml",
-	sql: "sql",
-};
-
-/** The highlighter language for a filename, or `undefined` for plain text. */
-export function detectLanguage(name: string): HighlightLanguage | undefined {
-	const base = name.slice(name.lastIndexOf("/") + 1);
-	return EXTENSIONS[extname(base).replace(/^\./, "").toLowerCase()];
-}
-
-/** Long-form and extra aliases used in fenced code blocks, not filenames. */
-const FENCE_ALIASES: Record<string, HighlightLanguage> = {
-	javascript: "js",
-	node: "js",
-	typescript: "ts",
-	shell: "shell",
-	shellscript: "shell",
-	console: "shell",
-	python: "python",
-	python3: "python",
-	yaml: "yaml",
-	svg: "html",
-	postgres: "sql",
-	postgresql: "sql",
-	mysql: "sql",
-	sqlite: "sql",
-};
-
-/**
- * The highlighter language for a fenced code block's info string, or
- * `undefined` when the fence has no language or an unknown one. Accepts both
- * extension-style (`ts`) and long-form (`typescript`) tokens, ignoring the
- * rest of the info string.
- */
-export function fenceLanguage(info: string): HighlightLanguage | undefined {
-	const token = (info.trim().split(/\s+/)[0] ?? "").replace(/^\./, "").toLowerCase();
-	return token.length > 0 ? (EXTENSIONS[token] ?? FENCE_ALIASES[token]) : undefined;
-}
 
 const JS_KEYWORDS = new Set([
 	"abstract",
