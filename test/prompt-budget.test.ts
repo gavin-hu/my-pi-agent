@@ -172,7 +172,9 @@ const CEILINGS: readonly Ceiling[] = [
 	// owned, which paid for the rest. The guidelines fell with them: 316 → 297, the longest bullet 127 → 125.
 	// 4,521 → 4,510 for #1418: `paths` says it replaces the list, paid by `type` giving up "absent draws
 	// nothing" — `add`'s fact, and wrong on `edit`, where absent keeps the kind the card already has.
-	{ tool: "card", max: 4_510, guidelines: 297, longest: 125 },
+	// 4,510 → 4,508 for #1426: the five fields a verb refuses when absent say so, paid by `action`'s third
+	// copy of the id rule and by `hand`'s duplicate of `to` — a marker costs less than a restatement.
+	{ tool: "card", max: 4_508, guidelines: 297, longest: 125 },
 	// Measured at the commit that added the seat's reader: the description, snippet, two bullets,
 	// and the whole `GitParams` schema. It may only fall.
 	{ tool: "git", max: 2_095, guidelines: 137, longest: 69 },

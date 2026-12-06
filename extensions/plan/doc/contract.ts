@@ -141,8 +141,17 @@ function holdsSection(body: string, rule: SectionRule): boolean {
 	return hasSection(body, rule.title) || (rule.legacy ?? []).some((title) => hasSection(body, title));
 }
 
-/** A `## File changes` line's marker: what happens to the file it names. */
-const FILE_MARK = /^[-*+]\s+`?([+~−-])`?\s+`([^`]+)`/;
+/**
+ * A `## File changes` line: the marker, then the path — backticked, or the first run of non-space.
+ *
+ * Both forms are read because the refusal, the contract row and the page all say "then the path",
+ * and three voices that never name the markup cannot require it (#1434). A path with a space is
+ * backticked; a bare one stops where the space is, which is the one caveat the form carries.
+ */
+const FILE_MARK = /^[-*+]\s+`?([+~−-])`?\s+(?:`([^`]+)`|([^\s`]+))/;
+
+/** A line that opens with a marker and names nothing after it: the path is what it lacks. */
+const MARKER_ONLY = /^[-*+]\s+`?([+~−-])`?\s*$/;
 
 /** The keys a `## Verification` first line may open with, and what each declares. */
 export const KIND_KEYS = ["keeps", "reproduces"] as const;
@@ -354,9 +363,12 @@ export function sectionProblems(body: string): string[] {
 	problems.push(...surfaceProblems(body));
 
 	const files = sectionText(body, "File changes");
-	if (files !== undefined && itemsOf(files).length > 0 && !itemsOf(files).every(isFileLine)) {
+	for (const item of files === undefined ? [] : itemsOf(files)) {
+		if (isFileLine(item)) continue;
 		problems.push(
-			"`## File changes` has a line with no marker and path: `+` added, `~` changed, `−` removed, then the file",
+			MARKER_ONLY.test(`- ${item.raw}`)
+				? "`## File changes` line `—` names no file: the path follows the marker, `- ~ src/a.ts` or with the path backticked"
+				: "`## File changes` has a line with no marker and path: `- ~ src/a.ts` — `+` added, `~` changed, `−` removed, then the path",
 		);
 	}
 	if (files !== undefined && itemsOf(files).length === 0 && !hasStructure(files)) {
@@ -387,7 +399,10 @@ export function declaredFiles(body: string): string[] {
 	const section = sectionText(body, "File changes");
 	if (section === undefined) return [];
 	return itemsOf(section)
-		.map((item) => FILE_MARK.exec(`- ${item.raw}`)?.[2] ?? "")
+		.map((item) => {
+			const match = FILE_MARK.exec(`- ${item.raw}`);
+			return match?.[2] ?? match?.[3] ?? "";
+		})
 		.filter((path) => path !== "");
 }
 

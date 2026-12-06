@@ -33,12 +33,12 @@ import {
 	type PlanModeRequest,
 } from "../../lib/kernel/host/mode-entry.ts";
 import { stack } from "../../lib/kernel/host/policy.ts";
-import { QUESTION_TOOL, TODO_TOOL } from "../../lib/kernel/host/tool-names.ts";
+import { BASH_TOOL, QUESTION_TOOL, TODO_TOOL } from "../../lib/kernel/host/tool-names.ts";
 import { clip } from "../../lib/surface/tui/fit.ts";
 import { setChip, STATUS_KEYS } from "../../lib/surface/tui/glyphs.ts";
 import { planModeNotice, registerCommands } from "./commands.ts";
 import { contractBullets, declaredFiles, filesDeviation, LANDING_FILES_ARGV } from "./doc/contract.ts";
-import { unprovenClaims, extractPlanSteps } from "./doc/projections.ts";
+import { checkMarks, unprovenClaims, extractPlanSteps } from "./doc/projections.ts";
 import { registerPlansCommand } from "./plans-command.ts";
 import { createPlanPolicy, planMode as planRecord } from "./policy.ts";
 import { createPlanRuntime } from "./runtime.ts";
@@ -463,7 +463,40 @@ export default function planMode(pi: ExtensionAPI, deps: PlanDeps = {}): void {
 		}
 	});
 
+	// The command a bash call is running, by call id: the end event carries the result and not the
+	// args, so the ask is recorded where it is made and the tick judged where it returns.
+	const bashCommands = new Map<string, string>();
+	pi.on("tool_execution_start", (event) => {
+		if (event.toolName !== BASH_TOOL) return;
+		const command = (event.args as { command?: unknown } | undefined)?.command;
+		if (typeof command === "string" && command.trim() !== "") bashCommands.set(event.toolCallId, command);
+	});
+	// The claim's own `-- run:` command ticks it once it has run: the evidence the plan named was
+	// run, which is what the line asserts — never that the claim holds. Judged claims have no
+	// command, so they stay a person's tick. The session's own plan only: a store walk per command
+	// would be a hundred reads for one box.
+	pi.on("tool_execution_end", async (event, ctx) => {
+		const command = bashCommands.get(event.toolCallId);
+		if (command === undefined) return;
+		bashCommands.delete(event.toolCallId);
+		if (event.isError || event.toolName !== BASH_TOOL || runtime.isEnabled()) return;
+		const path = runtime.lastPlanPath();
+		if (path === undefined) return;
+		const file = await runtime.plans.read(ctx.cwd, path);
+		const { stateOf } = await runtime.deferred.planFile.get();
+		if (file === undefined || stateOf(file.content).state !== "approved") return;
+		const marks = checkMarks(file.content, command);
+		if (marks.length === 0) return;
+		try {
+			await runtime.plans.markChecks(ctx.cwd, file.path, marks);
+		} catch (error) {
+			const message = error instanceof Error ? error.message : String(error);
+			ctx.ui.notify(`plan: could not tick ${marks.length} claim(s) in ${file.relativePath}: ${message}`, "warning");
+		}
+	});
+
 	pi.on("session_shutdown", (_event, ctx) => {
+		bashCommands.clear();
 		// The close is bounded and backgrounded; the host gets nothing to await (#1201).
 		void web.closeAll().catch(() => {});
 		for (const unsubscribe of unsubscribes) unsubscribe();

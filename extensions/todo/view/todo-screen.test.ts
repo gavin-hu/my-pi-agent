@@ -309,4 +309,40 @@ describe("TodoListComponent", () => {
 		expect(component.render(60).join("\n")).toContain("second");
 		expect(component.render(60).join("\n")).not.toContain("first");
 	});
+
+	test("draws the list a live update shrank under the reader", () => {
+		let current: Todo[] = many;
+		const component = new TodoListComponent(
+			() => current,
+			theme,
+			() => {},
+			() => {},
+		);
+		component.render(60);
+		component.handleInput("G");
+		expect(component.render(60).join("\n")).toContain("showing 19–30 of 30");
+		current = [{ content: "Rewritten the plan", status: "pending" }];
+		const frame = component.render(60).join("\n");
+		expect(frame).toContain("Rewritten the plan");
+		expect(frame).not.toContain("showing");
+	});
+
+	test("fills the room when the terminal grows under a scrolled reader", () => {
+		let rows = 15;
+		const component = new TodoListComponent(
+			() => many,
+			theme,
+			() => {},
+			() => {},
+			() => rows,
+		);
+		component.render(60);
+		component.handleInput("G");
+		expect(component.render(60).join("\n")).toContain("showing 23–30 of 30");
+		rows = 60;
+		const frame = component.render(60).join("\n");
+		expect(frame).toContain("item 0");
+		expect(frame).toContain("item 29");
+		expect(frame).not.toContain("showing");
+	});
 });
