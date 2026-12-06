@@ -412,28 +412,7 @@ __RUNTIME__
     return section;
   }
 
-  /**
-   * What one face is drawn from: the inputs its builder reads, and nothing the ticker moves.
-   *
-   * The card's own revision carries every field its file writes, and the two edges carry what the
-   * rest of the board decides — a blocker finished in another lane moves this face's sentence
-   * without moving this file. The holder's two words are the frame's rather than the card's: a
-   * session renamed on the bus changes the word this face prints and no card file at all, so a key
-   * of revisions alone left the old name standing until a neighbour moved.
-   *
-   * The age is deliberately absent: the meta line prints one and refreshAges rewrites it in place
-   * every tick, so a key that covered the drawn text would rebuild every card a minute. The rule
-   * for any fact added here is the same — name the input, never the sentence.
-   */
-  function faceSig(view, card) {
-    var holder =
-      card.owner === undefined
-        ? ""
-        : board.nameOf(view, card.owner) + "\u0000" + board.addressOf(view, card.owner);
-    return card.id + ":" + card.rev + "|" + (card.waits || "") + "|" + (card.dependents || "") + "|" + holder;
-  }
-
-  /** Draw the lanes, rebuilding only one whose faces actually moved. */
+  /** Draw the lanes: each column decides for itself which of its faces moved. */
   function renderLanes(view) {
     var lanes = document.getElementById("board-lanes");
     if (!lanes) return;
@@ -467,27 +446,11 @@ __RUNTIME__
       section.style.setProperty("--lane-count", String(lane.cards.length));
       var shown = lane.cards.filter(function (card) { return rank(card, query) !== undefined; });
       shownTotal += shown.length;
-      var sig = lane.cards
-        .map(function (card) {
-          return board.faceSig(view, card);
-        })
-        .join(",") + "|" + query;
-      if (section.getAttribute("data-sig") !== sig) {
-        section.setAttribute("data-sig", sig);
-        var list = section.querySelector('.' + N.laneList);
-        // A rebuilt list empties, so the node the reader was on goes with it and focus falls to
-        // the document: j reads the focused card, so it would restart at the first one. The id
-        // outlives the node, so the reader is put back on their card and j moves on from it.
-        var here = document.activeElement;
-        var held = here && here.closest && list.contains(here) ? here.closest(".board-row") : null;
-        var heldId = held ? held.getAttribute("data-card") : null;
-        list.textContent = "";
-        for (var j = 0; j < shown.length; j++) list.appendChild(board.cardNode(shown[j]));
-        if (heldId !== null) {
-          var back = list.querySelector('.board-row[data-card="' + heldId + '"] .bf-row__title');
-          if (back) back.focus();
-        }
-      }
+      // The list is drawn from the frame, not rebuilt: a card whose own key moved is the only node
+      // replaced, so a neighbour's write cannot take the reader's selection, hover or focus (see
+      // board.drawFaces). The lane's head, count, rail and fold are painted below, every frame.
+      var list = section.querySelector('.' + N.laneList);
+      if (list) board.drawFaces(list, shown);
       var count = section.querySelector(".bf-lane__count");
       var head = section.querySelector(".bf-lane__head");
       if (count) {
@@ -583,6 +546,7 @@ __RUNTIME__
   board.el = el;
   board.chipNode = chipNode;
   board.typing = typing;
+  board.drawKeyed = drawKeyed;
   board.paneHead = paneHead;
   board.kindLabel = kindLabel;
   board.ago = ago;

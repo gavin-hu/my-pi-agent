@@ -21,6 +21,7 @@ import {
 	type BoardBrowser,
 	openBoardBrowser,
 } from "../../../test/helpers/board-browser.ts";
+import { advance } from "../../../test/helpers/board-flow.ts";
 import { CORE, LEAD, seedWorkingBoard } from "../../../test/helpers/board-fixture.ts";
 
 /** A fixed clock: the page prints ages, and a case that read the wall clock would drift. */
@@ -44,6 +45,67 @@ function roster(now: number): RosterSession[] {
 	];
 }
 
+/** The browser's document, as much of it as this suite reads: a query, the selection, and a flag. */
+interface HoldDoc {
+	querySelector(selector: string): HoldNode | null;
+	querySelectorAll(selector: string): ArrayLike<HoldNode>;
+	getSelection(): HoldSelection | null;
+	createRange(): { selectNodeContents(node: HoldNode): void };
+}
+
+/** One drawn node, with the flag a case uses to ask whether it is the same object it marked. */
+interface HoldNode {
+	__held?: boolean;
+	textContent: string | null;
+	getAttribute(name: string): string | null;
+}
+
+/** The selection, as far as a case needs it: what it reads, and the two calls that set it. */
+interface HoldSelection {
+	toString(): string;
+	removeAllRanges(): void;
+	addRange(range: unknown): void;
+}
+
+/** Mark every drawn card's title, so a later read can ask whether the node is the one it marked. */
+async function markTitles(page: Page): Promise<void> {
+	await page.evaluate(() => {
+		const doc = (globalThis as unknown as { document: HoldDoc }).document;
+		const titles = doc.querySelectorAll(".board-row .bf-row__title");
+		for (let index = 0; index < titles.length; index += 1) titles[index].__held = true;
+	});
+}
+
+/** Whether the title the case marked on one card is still the node drawn under that card. */
+async function heldTitle(page: Page, id: string): Promise<boolean> {
+	return page.evaluate((card) => {
+		const doc = (globalThis as unknown as { document: HoldDoc }).document;
+		return doc.querySelector(`[data-card="${card}"] .bf-row__title`)?.__held === true;
+	}, id);
+}
+
+/** Select one card's title, the way a reader copies it. */
+async function selectTitle(page: Page, id: string): Promise<void> {
+	await page.evaluate((card) => {
+		const doc = (globalThis as unknown as { document: HoldDoc }).document;
+		const title = doc.querySelector(`[data-card="${card}"] .bf-row__title`);
+		const selection = doc.getSelection();
+		if (title === null || selection === null) throw new Error("no title to select");
+		const range = doc.createRange();
+		range.selectNodeContents(title);
+		selection.removeAllRanges();
+		selection.addRange(range);
+	}, id);
+}
+
+/** What the reader's selection reads now. */
+async function selectedText(page: Page): Promise<string> {
+	return page.evaluate(() => {
+		const doc = (globalThis as unknown as { document: HoldDoc }).document;
+		return doc.getSelection()?.toString() ?? "";
+	});
+}
+
 /** The word the held card draws for its holder. */
 async function holder(page: Page): Promise<string | null> {
 	return page.textContent(`${HELD} .board-row__owner`);
@@ -59,26 +121,75 @@ afterAll(async () => {
 }, CASE_MS);
 
 describe.skipIf(BOARD_CHROME === undefined)("what a frame leaves alone", () => {
-	test("repaints a renamed holder's word with no write to the card", async () => {
-		const page = await board.reuse();
-		expect(await holder(page)).toBe("kate");
-		// The team's record is renamed on the bus. No card file moves, so the roster is the whole of
-		// what the next frame carries that this face prints.
-		names.set(CORE.label, "katherine");
-		// A write in another lane is what makes that frame land: the card this case watches is untouched.
-		await board.store.create({ title: "A card nobody holds", paths: [] }, LEAD, clock.now() + 1_000);
-		await page.waitForFunction(
-			(selector) => {
-				const dom = globalThis as unknown as {
-					document: { querySelector(by: string): { textContent: string | null } | null };
-				};
-				return dom.document.querySelector(selector)?.textContent === "katherine";
-			},
-			`${HELD} .board-row__owner`,
-			{ timeout: PAINT_MS },
-		);
-		expect(await holder(page)).toBe("katherine");
-		// The shared map outlives the document: put the word back for the case after this one.
-		names.set(CORE.label, "kate");
-	}, CASE_MS);
+	test(
+		"repaints a renamed holder's word with no write to the card",
+		async () => {
+			const page = await board.reuse();
+			expect(await holder(page)).toBe("kate");
+			// The team's record is renamed on the bus. No card file moves, so the roster is the whole of
+			// what the next frame carries that this face prints.
+			names.set(CORE.label, "katherine");
+			// A write in another lane is what makes that frame land: the card this case watches is untouched.
+			await board.store.create({ title: "A card nobody holds", paths: [] }, LEAD, clock.now() + 1_000);
+			await page.waitForFunction(
+				(selector) => {
+					const dom = globalThis as unknown as {
+						document: { querySelector(by: string): { textContent: string | null } | null };
+					};
+					return dom.document.querySelector(selector)?.textContent === "katherine";
+				},
+				`${HELD} .board-row__owner`,
+				{ timeout: PAINT_MS },
+			);
+			expect(await holder(page)).toBe("katherine");
+			// The shared map outlives the document: put the word back for the case after this one.
+			names.set(CORE.label, "kate");
+		},
+		CASE_MS,
+	);
+
+	test(
+		"leaves a neighbour's node and selection where a peer writes",
+		async () => {
+			const page = await board.reuse();
+			// The pool's two cards are siblings: a write to one is the neighbour's frame, not its own.
+			await markTitles(page);
+			await selectTitle(page, "2");
+			const before = await selectedText(page);
+			expect(before.length).toBeGreaterThan(0);
+			await board.store.mutate("1", { kind: "note", text: "read by a peer" }, LEAD, clock.now() + 2_000);
+			// The written card's own face says the frame landed: its note count is one now.
+			await page.waitForFunction(
+				(card) => {
+					const doc = globalThis as unknown as { document: HoldDoc };
+					const notes = doc.document.querySelector(`[data-card="${card}"] .board-row__notes`);
+					return notes?.textContent === "1 note";
+				},
+				"1",
+				{ timeout: PAINT_MS },
+			);
+			// The neighbour is the node it was, and the reader's selection is still on it.
+			expect(await heldTitle(page, "2")).toBe(true);
+			expect(await selectedText(page)).toBe(before);
+		},
+		CASE_MS,
+	);
+
+	test(
+		"moves a card out of a lane without redrawing the one it leaves",
+		async () => {
+			const page = await board.reuse();
+			await markTitles(page);
+			await selectTitle(page, "2");
+			const before = await selectedText(page);
+			// A card leaves the pool for `plan`: the frame removes one node and inserts another, and the
+			// pool's other card is not the frame's business.
+			await advance(board.store, "1", "plan", { owner: LEAD }, clock.now() + 3_000);
+			await page.waitForSelector('#lane-plan .board-row[data-card="1"]', { timeout: PAINT_MS });
+			expect(await page.$('#lane-backlog .board-row[data-card="1"]')).toBeNull();
+			expect(await heldTitle(page, "2")).toBe(true);
+			expect(await selectedText(page)).toBe(before);
+		},
+		CASE_MS,
+	);
 });

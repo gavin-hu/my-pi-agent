@@ -9,7 +9,7 @@
 
 import { moduleSource, pageSource } from "../../kernel/core/text.ts";
 import { liveStream, next } from "../stream/client.ts";
-import { chipNode, el, tabItemNode } from "./client/dom.ts";
+import { chipNode, drawKeyed, el, tabItemNode } from "./client/dom.ts";
 import { typing } from "./client/keys.ts";
 import { paintLive, paintLiveState, paintStatus } from "./client/status.ts";
 import { postJson } from "./client/http.ts";
@@ -21,7 +21,19 @@ import { postJson } from "./client/http.ts";
  * `test/spliced-bodies.test.ts` holds each to its module body and proves the string is safe to
  * splice.
  */
-const RUNTIME = [el, chipNode, tabItemNode, typing, paintStatus, paintLive, paintLiveState, postJson, next, liveStream];
+const RUNTIME = [
+	el,
+	chipNode,
+	tabItemNode,
+	drawKeyed,
+	typing,
+	paintStatus,
+	paintLive,
+	paintLiveState,
+	postJson,
+	next,
+	liveStream,
+];
 
 /** The names the runtime binds in a page's scope, in the order its bodies are spliced. */
 export const RUNTIME_PROVIDES: readonly string[] = RUNTIME.map((body) => body.name);
