@@ -2,6 +2,8 @@
 
 *A builder's log of the five things I read instead of a diff — and what each one cost me to learn.*
 
+<img src="../../assets/cards/black-box-hero.png" alt="A poster headed Five things, none of them code: on the left a box labelled the model, the diff and the internals, and the line the part nobody reads at the sign; on the right five arrows pointing back out to a column headed what I actually read — contract, run line, note, tree and boundary, each with the words that say what it settles" width="1200" height="560">
+
 The question I get every time someone opens this repo: "who reviewed all this code?"
 
 I did not. That is the point of this post.
@@ -11,8 +13,6 @@ I did not. That is the point of this post.
 What I do not do is read the diff.
 
 What I read instead is five things, and none of them is code: a contract, a run line, a note, a tree, a boundary. Below is the builder's log of discovering them — in the order I lost each habit, each with the failure that cost me the habit.
-
-<p class="reads" aria-hidden="true"><span>contract</span><span>run line</span><span>note</span><span>tree</span><span>boundary</span></p>
 
 Two boundaries before you are disappointed. I don't read the diff at the sign; I do read the merge conflict, by hand, every time `main` comes back into a branch. And of the five failures below, not one was a bug in the code — all five were failures of the *oracle*.
 
@@ -62,13 +62,7 @@ I ran the suite like this: `bun test extensions/… | tail -40`. A suite failed.
 
 So a red gate read green, an over-budget ratchet row (the module-count ceiling) sat behind it, and I presented the card on top of a lie I had constructed myself.
 
-```text
-$ bun test extensions/… | tail -40
-…
-1 fail
-$ echo $?
-0
-```
+<img src="../../assets/cards/black-box-tail.png" alt="A terminal band: bun test extensions/… | tail -40 shows the tail of a red run, 1 fail, and then echo $? answers 0 — the pipeline returns its last command's status, the tail's, not the suite's" width="1200" height="400">
 
 *"The code-review block draws the review, not the model's sentence."* The fix worth having was not in my discipline. It was in the gate:
 
