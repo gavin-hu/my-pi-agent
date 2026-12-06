@@ -52,7 +52,7 @@ own tool roster, the `[MEMORY]` block's tail. Anything else is not a check.
 ## 4. Report
 
 ```text
-doctor — session ✕ · repo ?        pi 1.8.0 · pack 0.32.0
+doctor — session ✕ · repo ?        pi 1.8.0
 ──────────────────────────────────────────────────────────
 ✓ host        pi 1.8.0 meets the range package.json declares
 ✕ load        board is absent and not in PI_DISABLED_EXTENSIONS
@@ -65,7 +65,7 @@ doctor — session ✕ · repo ?        pi 1.8.0 · pack 0.32.0
 ```
 
 - **Header** names the scope, each half with the worst mark among its rows — `✕` over `!` over `?` over
-  `✓`, and a half out of scope absent rather than `✓` — and the versions the checks read.
+  `✓`, and a half out of scope absent rather than `✓` — and the host version the checks read.
 - **One row per check** in the table's order: the mark, then the check's name lowercased with spaces
   as `-`, then its word — `✓` clear, `✕` broken, `!` degraded, `?` unread. The row names its check,
   so the mark is never the only thing said.
