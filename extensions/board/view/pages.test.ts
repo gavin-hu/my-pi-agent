@@ -452,8 +452,7 @@ describe("the client bundle", () => {
 	});
 
 	test("publishes nothing nobody reads", () => {
-		// A helper published for a caller that stopped calling it stays forever in a string
-		// no compiler reads: `board.laneLabel` outlived the dialog's move buttons.
+		// A helper published for a caller that stopped calling it stays forever in a string no compiler reads: `board.laneLabel` outlived the dialog's move buttons.
 		expect(unreadPublications(BOARD_CLIENT_JS)).toEqual([]);
 	});
 });
@@ -525,7 +524,8 @@ describe("the class contract", () => {
 		"data-lane": "a lane section and a card carry the lane they are in",
 		"data-value": "a strip's item names the place it selects, which the picker and its filter read",
 		"data-rev": "the revision a lane's signature carries, so a face is drawn once per move",
-		"data-sig": "a lane remembers what it last drew",
+		"data-sig": "a column remembers the faces it last drew, so an unchanged one is not drawn again",
+		"data-key": "a drawn node names the inputs it was built from, which is what a frame keeps it by",
 		"data-skeleton": "the placeholders are removed once the first frame lands",
 		"data-view": "the tab switch writes which panel is current",
 		"data-you": "a teammate row marks the reader",
