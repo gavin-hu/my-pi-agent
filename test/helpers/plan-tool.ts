@@ -23,6 +23,7 @@ import { join } from "node:path";
 import { afterAll, afterEach, beforeEach, expect } from "bun:test";
 import { asRecord } from "../../lib/kernel/core/value.ts";
 import { GOAL_TOOL, TODO_TOOL } from "../../lib/kernel/host/tool-names.ts";
+import { PLAN_ENTER_ONCE } from "../../lib/kernel/host/mode-entry.ts";
 import { repoKeyOf } from "../../lib/shared/repo-key.ts";
 import { readPlanDocument } from "../../extensions/plan/doc/projections.ts";
 import { sectionText } from "../../extensions/plan/doc/scan.ts";
@@ -324,7 +325,9 @@ export function planApprovingWeb(annotations: PlanAnnotation[]): { web: PlanWebR
 
 /** Enter plan mode through the real tool, in a repository rooted at `cwd`. */
 export async function enterPlanThroughTool(enter: BoundTool, runtime: PlanRuntime, cwd: string): Promise<void> {
-	const { ctx } = planCtx({ confirm: true, cwd });
+	// "Allow once": this helper turns the mode on, and a case that cares what the ask remembers
+	// answers it itself rather than inheriting a session grant from here.
+	const { ctx } = planCtx({ select: PLAN_ENTER_ONCE, cwd });
 	await callTool(enter, {}, ctx);
 	expect(runtime.isEnabled()).toBe(true);
 }

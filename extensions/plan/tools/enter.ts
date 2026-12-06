@@ -7,11 +7,10 @@
 
 import type { AgentToolResult, ExtensionToolContext, Theme } from "@earendil-works/pi-coding-agent";
 import { isRemoteTurn } from "../../../lib/kernel/host/interaction.ts";
-import { planConsent, READ_ONLY_SUMMARY } from "../../../lib/kernel/host/mode-entry.ts";
+import { planConsent, planEnterOptions, READ_ONLY_SUMMARY } from "../../../lib/kernel/host/mode-entry.ts";
 import { failedResult, type ToolFailure } from "../../../lib/kernel/host/tool-result.ts";
 import { paint } from "../../../lib/surface/tui/tokens.ts";
 import { callLine, type ToolCallText } from "../../../lib/surface/tui/tool.ts";
-import { loadPlanConfig } from "../config.ts";
 import { PLAN_TOOL, type PlanRuntime } from "../runtime.ts";
 import type { EnterPlanModeDetails } from "../types.ts";
 
@@ -31,9 +30,14 @@ export async function executeEnter(
 		};
 	}
 	// The person's standing answer, read per call so a `bytefly.json` edit lands at the next
-	// `enter` rather than needing a reload. Ahead of the UI guard on purpose: `auto` is the one
-	// value that lets a session with no interactive UI — a headless run, a subagent — plan.
+	// `enter` rather than needing a reload, and loaded here so registration pays nothing for a
+	// module only this branch reads. Ahead of the UI guard on purpose: `auto` is the one value
+	// that lets a session with no interactive UI — a headless run, a subagent — plan.
+	const { loadPlanConfig } = await import("../config.ts");
 	if (loadPlanConfig(ctx.cwd).enter === "auto") return enterNow(runtime, ctx);
+	// The session's own grant, which a `/resume` or a `/tree` hop after it replays: the person
+	// already answered this question for this session, so it is not put again.
+	if (runtime.enterAllowed()) return enterNow(runtime, ctx);
 	if (!ctx.hasUI) {
 		return failedResult(
 			"No interactive UI is available to confirm entering plan mode. Ask the user whether they want a plan.",
@@ -41,14 +45,18 @@ export async function executeEnter(
 		);
 	}
 
-	const consent = planConsent(ctx);
-	const approved = await ctx.ui.confirm("Enter plan mode?", consent);
-	if (!approved) {
+	const options = planEnterOptions(ctx);
+	const answer = await ctx.ui.select(planConsent(ctx), options);
+	// A dismissal decides nothing; any other answer is a yes. Only the session label is a grant —
+	// including the free-form "Other" entry the remote adapter appends, which is why the weaker
+	// answer is what an unrecognised one falls to.
+	if (answer === undefined) {
 		return {
 			content: [{ type: "text", text: "Stayed in normal mode. Proceed, or ask the user how to continue." }],
 			details: { action: "enter", entered: false } satisfies EnterPlanModeDetails,
 		};
 	}
+	if (answer === options[1]) runtime.rememberEnter();
 	return enterNow(runtime, ctx);
 }
 
