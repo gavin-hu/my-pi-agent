@@ -11,7 +11,8 @@
  * Value-only: a type, a file label, and formatting over one.
  */
 
-import { relative } from "node:path";
+import { isAbsolute, relative } from "node:path";
+import { posixPath } from "../../../lib/kernel/core/path.ts";
 import { shortenPath } from "../../../lib/kernel/core/text.ts";
 import type { WriteScope } from "./types.ts";
 
@@ -42,8 +43,11 @@ export interface PendingWrite {
  */
 export function writeFileLabel(scope: WriteScope, path: string, root: string): string {
 	if (scope === "project") {
-		const relativePath = relative(root, path);
-		if (relativePath !== "" && !relativePath.startsWith("..") && !relativePath.startsWith("/")) return relativePath;
+		// One spelling on both branches: a label is a path a person reads, and `shortenPath` below
+		// prints `/` on every platform. `isAbsolute` is the question `startsWith("/")` only answers
+		// on POSIX — `relative` hands back `D:\elsewhere` for a root on another drive.
+		const relativePath = posixPath(relative(root, path));
+		if (relativePath !== "" && !relativePath.startsWith("..") && !isAbsolute(relativePath)) return relativePath;
 	}
 	return shortenPath(path);
 }

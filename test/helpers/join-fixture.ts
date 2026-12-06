@@ -16,6 +16,7 @@
  */
 
 import { type RosterSession } from "../../lib/shared/session/roster.ts";
+import type { MembershipSeams } from "../../lib/shared/session/membership.ts";
 import { readRoster } from "../../lib/shared/session/roster-read.ts";
 import { type Register, type RegisterInput } from "../../lib/shared/session/client.ts";
 import type { JoinSession } from "../../extensions/board/domain/join.ts";
@@ -44,6 +45,15 @@ export const LABEL = "billing-core";
  */
 export const HOST = "this-machine";
 
+/**
+ * This process's start token, as a case states it.
+ *
+ * The real read spawns `ps`, and a host without one (Windows) cannot answer at all: the roster then
+ * leaves an aged row `quiet` rather than asking, so a case about the token has to say what it is.
+ * This is the fixture's stand-in, and a case overrides it to say "another process".
+ */
+export const START_TOKEN = "started-here";
+
 /** What a case may vary about the session its claim joins as. */
 export interface JoinHarnessOptions {
 	/** The standing the session already carries, or none when it has not asked yet. */
@@ -54,6 +64,11 @@ export interface JoinHarnessOptions {
 	refuses?: string;
 	/** The host-named roster the session reads; absence is the temp bus directory this harness writes. */
 	roster?: () => Promise<RosterSession[] | undefined>;
+	/**
+	 * The roster's process reads, so a case states a start time this host may not be able to answer.
+	 * Carried to `membershipOf`, which is the only reader of it; defaulted to {@link START_TOKEN}.
+	 */
+	seams?: MembershipSeams;
 }
 
 /** The session, the bus it asks, what it asked, and the record directory a case may seed. */
@@ -66,6 +81,11 @@ export interface JoinHarness {
 	busDir: string;
 	/** The standing the session carries now, after the join recorded its answer. */
 	standing: () => TeamState | undefined;
+	/**
+	 * The start token the roster states for a row, so a case says "this process's" without naming the
+	 * fixture's own constant: the value the harness's `seams.token` answers with.
+	 */
+	startToken: string;
 }
 
 /** One session, one recorded join, and a bus directory, seeded by the case. */
@@ -94,9 +114,10 @@ export function joinHarness(temps: TempTracker, options: JoinHarnessOptions = {}
 		} satisfies TeamStanding,
 		ownRoster: options.roster ?? (() => readRoster(busDir, { host: HOST })),
 		now: () => NOW,
+		seams: { token: () => START_TOKEN, ...options.seams },
 	};
 	const { ctx } = fakeCtx({ cwd: "/repo/billing", sessionId: ID });
-	return { session, team, ctx, asked, busDir, standing: () => standing };
+	return { session, team, ctx, asked, busDir, standing: () => standing, startToken: START_TOKEN };
 }
 
 /** The joined standing, as a case seeds it: on the team, and armed unless it says not. */

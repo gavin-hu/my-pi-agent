@@ -50,7 +50,9 @@ describe("job daemon", () => {
 
 	test("a store too deep for a unix socket binds under the temp directory, and Windows pipes by hash", () => {
 		const deep = `/${"x".repeat(120)}/jobs`;
-		const fallback = jobdSocketPath(deep);
+		// The fallback is a unix socket's answer, so the platform is named: on a Windows host the function
+		// answers with a pipe name and there is no length left to test.
+		const fallback = jobdSocketPath(deep, "linux");
 		expect(fallback.startsWith(tmpdir())).toBe(true);
 		expect(Buffer.byteLength(fallback)).toBeLessThanOrEqual(SOCKET_PATH_LIMIT);
 		expect(jobdSocketPath("C:/repo/jobs", "win32").startsWith(String.raw`\\.\pipe\pi-jobs-`)).toBe(true);
@@ -273,7 +275,9 @@ describe("job daemon", () => {
 		await daemon.listen();
 		expect(arms).toHaveLength(1);
 		const client = await connectTo(daemon.socketPath);
-		expect(arms[0]?.cancelled).toBe(true);
+		// The cancel happens on the server's accept, and a client's connect completing is not the same
+		// turn on every platform: a named pipe hands the instance over before the server's callback runs.
+		await waitFor(() => arms[0]?.cancelled === true);
 		client.close();
 		await waitFor(() => arms.length === 2);
 		await settle();

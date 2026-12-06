@@ -58,7 +58,13 @@ describe("the shell reader", () => {
 
 	test("expands a path it can, and reports the one it cannot instead of guessing", () => {
 		expect(expandShellPath("~")).toEqual({ path: homedir(), unresolved: false });
-		expect(expandShellPath("$HOME/x").path).toBe(join(homedir(), "x"));
+		// A `$VAR/` expansion is substituted in place, so the separator it keeps is the literal's; and a
+		// host whose environment has no `HOME` — CI's Windows runner sets `USERPROFILE` — is unresolved
+		// rather than guessed at, which is the same answer an unknown name gets below.
+		const home = process.env.HOME;
+		expect(expandShellPath("$HOME/x")).toEqual(
+			home === undefined ? { path: "$HOME/x", unresolved: true } : { path: `${home}/x`, unresolved: false },
+		);
 		expect(expandShellPath("$NO_SUCH_VARIABLE/x").unresolved).toBe(true);
 		expect(expandShellPath("$(pwd)/x").unresolved).toBe(true);
 	});

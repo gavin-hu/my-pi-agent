@@ -8,7 +8,7 @@
  */
 
 import { afterAll, describe, expect, test } from "bun:test";
-import { mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, rmSync, utimesSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { tempDir } from "../../../test/helpers/env.ts";
 import { makeTempTracker } from "../../../test/helpers/git.ts";
@@ -208,11 +208,14 @@ describe("boardConfigReader", () => {
 	});
 
 	test("obeys a document rewritten to the same length", () => {
-		// A size would answer the stale number here. The stamp reads the mtime in nanoseconds.
+		// A size would answer the stale number here, and the stamp's other half is the write time —
+		// which the filesystem records under its clock's tick, so the case states the second write's
+		// time rather than racing two writes into the same tick.
 		const cwd = projectWith({ board: { wip: { plan: 3 } } });
 		const read = boardConfigReader(cwd, { agentDir: temps.track(tempDir("pi-board-agent-")) });
 		expect(read().wip.plan).toBe(3);
 		writeFileSync(join(cwd, ".pi", "bytefly.json"), JSON.stringify({ board: { wip: { plan: 4 } } }));
+		utimesSync(join(cwd, ".pi", "bytefly.json"), 0, 0);
 		expect(read().wip.plan).toBe(4);
 	});
 
