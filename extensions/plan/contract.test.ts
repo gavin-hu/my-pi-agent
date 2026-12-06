@@ -105,6 +105,11 @@ describe("the planning prompt", () => {
 	test("teaches the verification attributes the close asks about", () => {
 		expect(prompt).toContain("— run:");
 		expect(prompt).toContain("— judged");
+		// The command is the area's: #1424's claim 3 and #1434's claims 2 and 4 each named one test
+		// file after its case moved, and the tick matches the command's text, so no box could tick.
+		const note = SECTION_RULES.find((rule) => rule.title === "Verification")?.note ?? "";
+		expect(note).toContain("<the area's command>");
+		expect(prompt).toContain("<the area's command>");
 	});
 
 	test("teaches the heading this build writes, and no field it refuses", () => {
