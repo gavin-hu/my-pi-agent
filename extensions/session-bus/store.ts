@@ -410,7 +410,11 @@ export function createBusStore(options: BusStoreOptions): BusStore {
 			const file = sessionFile(record.id);
 			// Presence first: `writeJsonAtomic` creates the row a peer's prune took, and a create is the join's.
 			// What is left is the one syscall between this read and the rename.
-			if (!(await stat(file).then(() => true, () => false))) return false;
+			const held = await stat(file).then(
+				() => true,
+				() => false,
+			);
+			if (!held) return false;
 			await writeJsonAtomic(file, record);
 			return true;
 		},

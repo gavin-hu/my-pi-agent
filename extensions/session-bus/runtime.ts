@@ -369,9 +369,8 @@ export function createSessionBus(pi: ExtensionAPI, options: SessionBusOptions = 
 		await ensureReady();
 		if (!store || record === undefined) return { removed: false as const, released: [] };
 		const mine = record;
-		// The heartbeat goes first because it is the one writer that would put the row back between the
-		// two calls below; `close()` then drains what either it or the watch already queued, so a
-		// removal cannot be undone by a write that was still in flight.
+		// The heartbeat goes first, so no write lands between the release below and the removal; `close()`
+		// then drains what either it or the watch already queued, so nothing is written after them either.
 		stopHeartbeat?.();
 		stopHeartbeat = undefined;
 		await writer?.close();
