@@ -34,7 +34,14 @@ import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-a
 
 import type { Policy } from "../../lib/kernel/host/policy.ts";
 
-import type { PlanDeferred, PlanModeEntry, PresentedEntry, ReviewBaselineEntry, SeededStepsEntry } from "./types.ts";
+import type {
+	PlanDeferred,
+	PlanEnterConsentEntry,
+	PlanModeEntry,
+	PresentedEntry,
+	ReviewBaselineEntry,
+	SeededStepsEntry,
+} from "./types.ts";
 
 /** The one model-facing tool: every planning verb is one of its actions. */
 export const PLAN_TOOL = PLAN_TOOL_NAME;
@@ -77,6 +84,8 @@ export const BASELINE_TYPE = "plan-baseline";
 export const PRESENTED_TYPE = "plan-presented";
 /** Custom-entry type used for the steps one approval seeded, so a re-approval can replace them. */
 export const SEEDED_TYPE = "plan-seeded";
+/** Custom-entry type used for the person's once-per-session grant to the model's `enter`. */
+export const ENTER_CONSENT_TYPE = "plan-enter-consent";
 
 /** Longest plan-file basename shown in the footer chip. */
 const STATUS_NAME_LENGTH = 28;
@@ -99,6 +108,13 @@ const PLAN_OWNER = "plan";
 export interface PlanRuntime {
 	/** Whether plan mode is currently on. */
 	isEnabled(): boolean;
+	/**
+	 * Whether the person allowed the model's `enter` for this session — a grant the branch carries,
+	 * so `/resume` and a hop after it keep the answer while a hop before it asks again.
+	 */
+	enterAllowed(): boolean;
+	/** Record that grant for the rest of this session, and on the branch for the next process. */
+	rememberEnter(): void;
 	/**
 	 * Turn plan mode on, and answer the sentence a refusal would carry.
 	 *
@@ -156,6 +172,8 @@ interface BranchState {
 	presented: Map<string, SectionDigest[]>;
 	/** The step texts each approval appended, per plan path. */
 	seeded: Map<string, string[]>;
+	/** Whether the branch carries the person's grant for this session's `enter`. */
+	enterAllowed: boolean;
 }
 
 /** Well-formed `{ title, digest }` pairs from untrusted branch data, or undefined. */
@@ -187,6 +205,7 @@ function readSections(value: unknown): SectionDigest[] | undefined {
 function readBranchState(ctx: ExtensionContext): BranchState {
 	let mode: PlanModeEntry | undefined;
 	let lastPlan: string | undefined;
+	let enterAllowed = false;
 	const baselines = new Map<string, SectionDigest[]>();
 	const presented = new Map<string, SectionDigest[]>();
 	const seeded = new Map<string, string[]>();
@@ -211,6 +230,13 @@ function readBranchState(ctx: ExtensionContext): BranchState {
 				? data.removed.filter((name): name is string => typeof name === "string")
 				: undefined;
 			mode = removed ? { enabled: data.enabled, removed } : { enabled: data.enabled };
+			continue;
+		}
+		if (entry.customType === ENTER_CONSENT_TYPE) {
+			const data = entry.data as { allow?: unknown } | null | undefined;
+			// Branch data is untrusted: only the one word this build wrote is a grant, and a branch
+			// that carries none reads as a session that was never asked.
+			if (data?.allow === "session") enterAllowed = true;
 			continue;
 		}
 		if (entry.customType === SEEDED_TYPE) {
@@ -240,7 +266,7 @@ function readBranchState(ctx: ExtensionContext): BranchState {
 		// still answers a lookup for the plan it names.
 		if (sections) baselines.set(resolve(data.path), sections);
 	}
-	return { mode, lastPlan, baselines, presented, seeded };
+	return { mode, lastPlan, baselines, presented, seeded, enterAllowed };
 }
 
 /** One terminal-safe line for the footer chip. */
@@ -274,6 +300,8 @@ export function createPlanRuntime(
 	options: { entryPath?: string } = {},
 ): PlanRuntime {
 	let enabled = false;
+	/** The person's grant for this session's `enter`, replayed from the branch (#1455). */
+	let enterGranted = false;
 	let lastPlanPath: string | undefined;
 	// The section digests each plan path last showed in a review, so the next review
 	// can mark what changed. Persisted with the branch, so `/resume` and `/tree`
@@ -352,6 +380,14 @@ export function createPlanRuntime(
 
 	return {
 		isEnabled: () => enabled,
+		enterAllowed: () => enterGranted,
+		rememberEnter: () => {
+			// Written once: the closure answers the rest of the session, and the entry answers the next
+			// process that resumes this branch.
+			if (enterGranted) return;
+			enterGranted = true;
+			pi.appendEntry(ENTER_CONSENT_TYPE, { allow: "session" } satisfies PlanEnterConsentEntry);
+		},
 		enable: (ctx) => enterPlan(ctx),
 		disable: (ctx) => setEnabled(false, ctx, true),
 		toggle: (ctx) => {
@@ -367,6 +403,8 @@ export function createPlanRuntime(
 		restore: (ctx) => {
 			const branch = readBranchState(ctx);
 			lastPlanPath = branch.lastPlan;
+			// The grant belongs to the branch too: a hop that lands before it asks again.
+			enterGranted = branch.enterAllowed;
 			// The baseline belongs to the branch that was reviewed: a plan this branch
 			// never showed has no digest here, so nothing looks changed until it does.
 			reviewedPlans.clear();

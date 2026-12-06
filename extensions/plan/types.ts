@@ -52,6 +52,16 @@ export interface ReviewCaller {
  */
 export type ReviewFrame = "comment" | "plan" | "closed";
 
+/**
+ * Persisted (custom entry) grant: the person allowed the model's `enter` for this session.
+ *
+ * Its own entry rather than a field on {@link PlanModeEntry}: that one is a snapshot the branch
+ * keeps only the last of, so every mode toggle would have to restate a grant it does not own.
+ */
+export interface PlanEnterConsentEntry {
+	allow: "session";
+}
+
 /** Persisted (custom entry) plan-mode state. */
 export interface PlanModeEntry {
 	enabled: boolean;
