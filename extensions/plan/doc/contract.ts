@@ -17,13 +17,12 @@
  * Value-only: the caller brings the body.
  */
 
-import { FENCE, hasSection, itemsOf, lineAttributeOf, scanDoc, sectionRange, sectionText } from "./scan.ts";
-import type { PlanDocument, PlanPromise } from "./projections.ts";
-
 import { isFileLine, isMarkerOnly, markedFiles, writtenFiles } from "./files.ts";
+import type { PlanDocument, PlanPromise } from "./projections.ts";
+import { FENCE, hasSection, itemsOf, lineAttributeOf, scanDoc, sectionRange, sectionText } from "./scan.ts";
 
-export { declaredFiles, filesDeviation, LANDING_FILES_ARGV } from "./files.ts";
 export type { MarkedFile } from "./files.ts";
+export { declaredFiles, filesDeviation, LANDING_FILES_ARGV } from "./files.ts";
 
 /** One section a plan owes, and what a missing one earns from the reviewer. */
 export interface SectionRule {
@@ -303,13 +302,33 @@ function hasStructure(text: string): boolean {
 }
 
 /**
+ * Whether a section holds a table row outside a fence: a `|` at the start of a line.
+ *
+ * The renderers draw a GFM table, and none of this mode's readers sees one — every projection is
+ * `itemsOf(section)` — so a table is the one shape that looks right and reads as nothing. A fenced
+ * `|` is a sketch and stays free.
+ */
+function holdsTableRow(text: string): boolean {
+	let fenced = false;
+	for (const line of text.split("\n")) {
+		if (FENCE.test(line)) {
+			fenced = !fenced;
+			continue;
+		}
+		if (!fenced && line.trim().startsWith("|")) return true;
+	}
+	return false;
+}
+
+/**
  * What a body says that its own shape cannot carry, section by section, in the order a reader
  * meets it.
  *
- * Four rules live here rather than in the composer, because the review reads them too: `## Outcome`
+ * Five rules live here rather than in the composer, because the review reads them too: `## Outcome`
  * holds the claim, every surface under `## Changes` shows something, every line of `## File changes`
- * names a file and what happens to it, and `## Risks` is either a risk or the line that says there is
- * none. Each message names the thing to fix, since that is the whole cost of a refusal.
+ * names a file and what happens to it, `## Risks` is either a risk or the line that says there is
+ * none, and the three sections a reader parses as items hold no table. Each message names the thing
+ * to fix, since that is the whole cost of a refusal.
  *
  * The Outcome rule is first among the four because the claim is what every other section is read
  * against — and what the session goal is set from — so a body whose Outcome says nothing is the one
@@ -366,6 +385,17 @@ export function sectionProblems(body: string): string[] {
 	}
 	if (files !== undefined && itemsOf(files).length === 0 && !hasStructure(files)) {
 		problems.push("`## File changes` names no file: a marked line each, or `— none: why`");
+	}
+
+	// The three sections a reader parses as items. A table renders in both review surfaces and is
+	// invisible to every projection — `extractChecks`, `extractPlanSteps`, `writtenFiles` — so a plan
+	// whose Verification is a table lands with "every check proven" over rows nobody read.
+	for (const title of ["Verification", "Steps", "File changes"] as const) {
+		const section = sectionText(body, title);
+		if (section === undefined || !holdsTableRow(section)) continue;
+		problems.push(
+			`\`## ${title}\` holds a table: the readers read bullets, not rows — write one bullet per line, or a row once the projection lands`,
+		);
 	}
 
 	// Two spellings of one list: the section a writer typed, and the marks on the surfaces. A

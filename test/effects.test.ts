@@ -12,6 +12,7 @@
 
 import { describe, expect, test } from "bun:test";
 import type { ExtensionAPI, ToolAnnotations } from "@earendil-works/pi-coding-agent";
+import { planMode } from "../extensions/plan/policy.ts";
 import {
 	classOfTool,
 	EFFECTS,
@@ -24,8 +25,6 @@ import {
 	stack,
 	takesPath,
 } from "../lib/kernel/host/policy.ts";
-import { planMode } from "../extensions/plan/policy.ts";
-import { BOARD_ACTIONS, CARD_ACTIONS } from "../lib/shared/workflow/actions.ts";
 import {
 	BASH_TOOL,
 	BOARD_TOOL,
@@ -42,6 +41,7 @@ import {
 	WATCH_TOOL,
 	WRITE_TOOL,
 } from "../lib/kernel/host/tool-names.ts";
+import { BOARD_ACTIONS, CARD_ACTIONS } from "../lib/shared/workflow/actions.ts";
 import { registeredTools } from "./helpers/registered.ts";
 
 /** The built-in tools this package's modes judge, which no extension registers. */
@@ -164,9 +164,9 @@ describe("the modes", () => {
 	const plan = planMode(piWith([]));
 
 	/** The sets, frozen: the names each hand-kept list carried, written out, so this file is the
-	 * record of what those lists were. Plan's thirteen plus git. */
+	 * record of what those lists were. Plan's eleven plus git. */
 	const FROZEN = {
-		plan: "read grep find ls read_doc todo goal question web_search web_fetch subagent board card git",
+		plan: "read grep find ls read_doc todo goal question web_search web_fetch subagent git",
 		rewind: "read grep find ls read_doc web_search web_fetch todo goal question git",
 	};
 	const frozen = (names: string): string[] => names.split(" ").sort();
@@ -193,8 +193,8 @@ describe("the modes", () => {
 		[WRITE_TOOL, false, false], // tree
 		[EDIT_TOOL, false, false], // tree
 		[SUBAGENT_TOOL, true, false], // tree, judged and pinned
-		[BOARD_TOOL, true, false], // board
-		[CARD_TOOL, true, false], // board
+		[BOARD_TOOL, false, false], // board: one tool, read and write verbs
+		[CARD_TOOL, false, false], // board, the same shape
 		["memory", false, false], // session
 		["open_path", false, false], // session
 		["code_review", false, false], // board
@@ -216,13 +216,13 @@ describe("the cell: planning beside a second record", () => {
 	const both = stack([planMode(piWith([])), REWIND]);
 
 	test("keeps plan's own sentence and the readers both records grant", () => {
-		expect(both.admits(BOARD_TOOL, { action: "read" })).toBe(true);
+		expect(both.admits(BOARD_TOOL, { action: "read" })).toBe(false);
 		expect(both.check(CARD_TOOL, { action: "take" })?.reason).toBe(
-			"Plan mode: `take` changes the card — only `show` reads it; take the card before you plan, and record its plan once the plan is approved. Call `plan` action `present`, then `approve` the answer, before using it.",
+			'"card" is not read-only. Reads still work (`read`, `grep`, `ls`, and the `git` tool). Leave the mode with `plan` action `cancel`.',
 		);
 		// Neither record grants a process, so the shell is the class's to refuse, in the mode's hatch.
 		expect(both.check(BASH_TOOL, { command: "git log" })?.reason).toBe(
-			'"bash" is not read-only. Call `plan` action `present`, then `approve` the answer, before using it.',
+			'"bash" is not read-only. Reads still work (`read`, `grep`, `ls`, and the `git` tool). Leave the mode with `plan` action `cancel`.',
 		);
 	});
 
@@ -259,24 +259,24 @@ describe("the refusals, to the byte", () => {
 
 	test("the shell's refusal is the class's, with the hatch every refusal ends on", () => {
 		expect(plan.check(BASH_TOOL, { command: "git log" })?.reason).toBe(
-			'"bash" is not read-only. Call `plan` action `present`, then `approve` the answer, before using it.',
+			'"bash" is not read-only. Reads still work (`read`, `grep`, `ls`, and the `git` tool). Leave the mode with `plan` action `cancel`.',
 		);
 		expect(plan.allows(BASH_TOOL)).toBe(false);
 	});
 
-	test("the board's two verb refusals, and the hatch one space after the full stop", () => {
-		// An empty guidance left two spaces before the hatch; `boardJudge`'s `.trimEnd()` is the fix.
-		const reasons = [
-			plan.check(BOARD_TOOL, { action: "add" })?.reason,
-			plan.check(CARD_TOOL, { action: "take" })?.reason,
-		];
-		expect(reasons[0]).toBe(
-			"Plan mode: `add` changes the board — only `read` or `state` read it; take the card before you plan, and record its plan once the plan is approved. Call `plan` action `present`, then `approve` the answer, before using it.",
-		);
-		expect(reasons[1]).toBe(
-			"Plan mode: `take` changes the card — only `show` reads it; take the card before you plan, and record its plan once the plan is approved. Call `plan` action `present`, then `approve` the answer, before using it.",
-		);
-		for (const reason of reasons) expect(reason).not.toContain("  ");
+	test("the board and the card are refused by class, in the mode's hatch and no verb of theirs", () => {
+		// The mode knows no board or card verb any more: both tools are one mutating tool each, so
+		// the class sentence is the whole refusal, and the exit it names is the one always legal.
+		for (const [toolName, input] of [
+			[BOARD_TOOL, { action: "add" }],
+			[CARD_TOOL, { action: "take" }],
+		] as const) {
+			const reason = plan.check(toolName, input)?.reason ?? "";
+			expect(reason).toBe(
+				`"${toolName}" is not read-only. Reads still work (\`read\`, \`grep\`, \`ls\`, and the \`git\` tool). Leave the mode with \`plan\` action \`cancel\`.`,
+			);
+			expect(reason).not.toContain("changes the");
+		}
 	});
 });
 
@@ -292,7 +292,7 @@ describe("the annotation door and the schema", () => {
 		});
 		expect(policy.allows("mcp__fs__read")).toBe(false);
 		expect(policy.check("mcp__fs__read")?.reason).toBe(
-			'"mcp__fs__read" takes a file path and is not a known reader. Call `plan` action `present`, then `approve` the answer, before using it.',
+			'"mcp__fs__read" takes a file path and is not a known reader. Reads still work (`read`, `grep`, `ls`, and the `git` tool). Leave the mode with `plan` action `cancel`.',
 		);
 	});
 

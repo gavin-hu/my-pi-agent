@@ -92,7 +92,19 @@ describe("plan policy", () => {
 		expect(annotated.check("write")?.block).toBe(true);
 	});
 
-	test("names the sign hatch in a refused call", () => {
-		expect(createPlanPolicy(piWith([])).check("write")?.reason).toContain("action `present`");
+	test("the hatch names the exit that is legal in every state, and no forward door", () => {
+		const reason = createPlanPolicy(piWith([])).check("write")?.reason ?? "";
+		expect(reason).toContain("action `cancel`");
+		for (const verb of ["enter", "write", "present", "approve"]) {
+			expect(reason).not.toContain(`action \`${verb}\``);
+		}
+	});
+
+	test("refuses the board and the card by class, and keeps no verb of theirs", () => {
+		const policy = createPlanPolicy(piWith([]));
+		for (const name of ["board", "card"]) {
+			expect(policy.check(name)?.block).toBe(true);
+			expect(PLAN_ALLOWED_TOOLS).not.toContain(name);
+		}
 	});
 });

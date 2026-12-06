@@ -10,23 +10,23 @@
 import { describe, expect, test } from "bun:test";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { basename, join } from "node:path";
-import { callTool } from "../../../test/helpers/tools.ts";
-import { planCtx } from "../../../test/helpers/fixtures/plan.ts";
-import { fakeTheme } from "../../../test/helpers/fakes.ts";
-import { REVIEW_TUI } from "../../../test/helpers/plan-view.ts";
 import { shortenPath } from "../../../lib/kernel/core/text.ts";
-import { readPlanDocument, MAX_STEPS } from "../doc/projections.ts";
-import { composeSchemaTwo } from "../plan-compose.ts";
+import { fakeTheme } from "../../../test/helpers/fakes.ts";
+import { planCtx } from "../../../test/helpers/fixtures/plan.ts";
 import {
+	enterPlanThroughTool,
 	planAgentScope,
 	planStepsFixture,
 	planTodoBranch,
 	planToolWorld,
 	planWithStepCount,
-	enterPlanThroughTool,
 	savePlanThroughTool,
 	signPlan,
 } from "../../../test/helpers/plan-tool.ts";
+import { REVIEW_TUI } from "../../../test/helpers/plan-view.ts";
+import { callTool, resultText } from "../../../test/helpers/tools.ts";
+import { MAX_STEPS, readPlanDocument } from "../doc/projections.ts";
+import { composeSchemaTwo } from "../plan-compose.ts";
 
 /** The agent-dir scope is registered by the helper, so this suite holds one home for its plans. */
 const { plansDir } = planAgentScope("pi-plan-present-agent-");
@@ -118,6 +118,12 @@ describe("plan present", () => {
 		expect(result.isError).toBe(true);
 		expect(result.details.unavailable).toBe(true);
 		expect(runtime.isEnabled()).toBe(true);
+		// No approval can be recorded from a session without a UI, so the result names the exit that
+		// is legal here instead of promising a signature `approve` would refuse.
+		const text = resultText(result);
+		expect(text).toContain("action `cancel`");
+		expect(text).not.toContain("action `approve`");
+		expect(text).not.toContain("ask the user to approve it in their reply");
 	});
 
 	test("refuses to present a plan file over the step cap", async () => {
