@@ -122,7 +122,7 @@ describe("plan write", () => {
 
 	test("names the required sections, and refuses the promise fields by name", () => {
 		const { plan } = harness();
-		for (const section of ["`## Outcome`", "`## Approach`", "`## Verification`", "`## Not doing`"]) {
+		for (const section of ["`## Outcome`", "`## Steps`", "`## Verification`", "`## Not doing`"]) {
 			expect(plan.description).toContain(section);
 		}
 		// The promise is the document: the four fields that used to hold it are refused outright.

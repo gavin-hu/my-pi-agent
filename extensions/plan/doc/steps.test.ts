@@ -183,9 +183,12 @@ describe("step extraction — the Steps section", () => {
 		expect(extractPlanSteps(plan)).toEqual([pending("Real step")]);
 	});
 
-	test("a plan with no Steps heading has no steps, whatever its other lists say", () => {
-		const plan = ["## Goal", "- first", "## Approach", "- second"].join("\n");
-		expect(extractPlanSteps(plan)).toEqual([]);
+	test("reads an `## Approach` list, and finds none when neither heading is there", () => {
+		// The stored spelling is read; anything else is another section's bullets, never steps.
+		expect(extractPlanSteps(["## Goal", "- first", "## Approach", "- second"].join("\n"))).toEqual([
+			{ content: "second", status: "pending" },
+		]);
+		expect(extractPlanSteps(["## Goal", "- first", "## Risks", "- two"].join("\n"))).toEqual([]);
 	});
 
 	test("matches the heading case-insensitively and through emphasis", () => {
