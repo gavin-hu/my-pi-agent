@@ -7,6 +7,7 @@
  */
 
 import { describe, expect, test } from "bun:test";
+import { sectionProblems } from "./contract.ts";
 import { checkMarks, extractChecks } from "./projections.ts";
 
 /** A plan body holding one `## Verification` section. */
@@ -106,5 +107,30 @@ describe("the command a claim names", () => {
 
 	test("an empty command matches nothing", () => {
 		expect(checkMarks(body("- [ ] One — run: `bun test`\n"), "   ")).toEqual([]);
+	});
+});
+
+describe("the shape a table cannot take", () => {
+	const withSection = (title: string, list: string): string =>
+		`# A plan\n\n## Outcome\nlands\n\n## ${title}\n\n${list}\n`;
+
+	test("refuses a table where a reader parses items, and names the section", () => {
+		// The renderers draw a GFM table; no projection sees one — `extractChecks`, `extractPlanSteps`
+		// and `writtenFiles` all read `itemsOf` — so a table closes as "every check proven" over rows
+		// nobody read. That asymmetry is the whole reason this rule exists.
+		for (const title of ["Verification", "Steps", "File changes"]) {
+			const problems = sectionProblems(withSection(title, "| one | two |\n| --- | --- |\n| claim | proof |"));
+			expect(problems.join("\n")).toContain(`\`## ${title}\` holds a table`);
+		}
+	});
+
+	test("a fenced row is a sketch, not a table", () => {
+		const problems = sectionProblems(withSection("Verification", "- one — judged\n\n```text\n| a | b |\n```"));
+		expect(problems.join("\n")).not.toContain("holds a table");
+	});
+
+	test("a bullet list is untouched", () => {
+		const problems = sectionProblems(withSection("Verification", "- the area is green — run: `bun run check`"));
+		expect(problems.join("\n")).not.toContain("holds a table");
 	});
 });
