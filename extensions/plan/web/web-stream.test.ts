@@ -18,6 +18,9 @@ import {
 } from "../../../test/helpers/fixtures/plan-web.ts";
 const { startShared } = reviewSuite();
 
+/** The window a stream is given to stay silent: the absence a case asserts, and the number is the bet. */
+const SILENT_MS = 60;
+
 describe("review stream", () => {
 	test("tells an open page when a comment arrives", async () => {
 		const { review, session } = await startShared({ mount: testMountSource("127.0.0.1") }, { canApprove: true });
@@ -73,7 +76,7 @@ describe("plan poll", () => {
 		await store.saveFeedback("/repo", PATH, [{ anchor: 1, comment: "a note", author: "alice" }]);
 		manual.fire();
 
-		expect(await Promise.race([frame, settle(60).then(() => "silent")])).toBe("silent");
+		expect(await Promise.race([frame, settle(SILENT_MS).then(() => "silent")])).toBe("silent");
 	});
 
 	test("treats a deleted plan as no news rather than a failure", async () => {
@@ -85,7 +88,7 @@ describe("plan poll", () => {
 		remove();
 		manual.fire();
 
-		expect(await Promise.race([frame, settle(60).then(() => "silent")])).toBe("silent");
+		expect(await Promise.race([frame, settle(SILENT_MS).then(() => "silent")])).toBe("silent");
 	});
 
 	test("stops polling when the review closes", async () => {
