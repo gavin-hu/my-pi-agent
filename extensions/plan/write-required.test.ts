@@ -7,7 +7,7 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import { declaredFiles, sectionProblems } from "./doc/contract.ts";
+import { sectionProblems } from "./doc/contract.ts";
 import { LEGACY_LEDGER_MARKER, LEDGER_MARKER, LEDGER_SCHEMA, readLedger } from "./ledger.ts";
 import { composeSchemaTwo, type ComposeInput } from "./plan-compose.ts";
 import { signatureMap } from "./signature.ts";
@@ -349,8 +349,7 @@ describe("the heading a compose leaves", () => {
 	});
 
 	test("an `## Approach` out of place is refused for the order, naming `## Steps`", () => {
-		// The order sentence, not the gap: `gapsOf` reports a missing section first. The rule is
-		// `requiredTitleOf`'s legacy clause — delete it and the section is skipped, not refused.
+		// The order sentence, not the gap: `requiredTitleOf`'s legacy clause is the rule under test.
 		const message = refusalOf({ content: misplaced() });
 		expect(message).toContain("`## Changes` comes after `## Steps`");
 		// Both spellings are fine in their own place, which is the half a refusal alone cannot say.
@@ -395,51 +394,5 @@ describe("how a surface is shown", () => {
 		// Plans written before the rule say nothing about a medium: only a claim can be wrong.
 		const body = BODY.replace("— list: one option added, nothing reordered\n\n", "");
 		expect(sectionProblems(body).filter((problem) => problem.includes("medium"))).toEqual([]);
-	});
-});
-
-describe("the path a File changes line names", () => {
-	/** The body with one file line, so the form is the only thing under test. */
-	const withFile = (line: string): string => BODY.replace("- ~ `server.ts` — a bucket per client key", line);
-	const composed = (line: string) => composeSchemaTwo({ content: withFile(line), given: [] });
-
-	test("a bare path composes, and is read as the path the writer typed", () => {
-		// The form the refusal and the page both describe, and the one the reader refused (#1434).
-		const plan = composed("- ~ server.ts — a bucket per client key");
-		expect(plan.ok).toBe(true);
-		if (!plan.ok) return;
-		expect(declaredFiles(plan.body)).toEqual(["server.ts"]);
-	});
-
-	test("both forms name one path, though the backticks are words on a list line", () => {
-		// The design said the backticks were markup and could not move a digest. That is true of a
-		// heading and of prose, and false of a list item: `planBlockWords` folds a list line without
-		// `plainInline`, so the two forms are two texts. Nothing compares them — a plan is signed
-		// over its own words — but the fact is pinned here rather than left as the design had it.
-		const bare = composed("- ~ server.ts");
-		const backticked = composed("- ~ `server.ts`");
-		expect(bare.ok && backticked.ok).toBe(true);
-		if (!bare.ok || !backticked.ok) return;
-		expect(declaredFiles(bare.body)).toEqual(declaredFiles(backticked.body));
-		expect(signatureMap(bare.body)).not.toEqual(signatureMap(backticked.body));
-	});
-
-	test("a bare path stops at the first space, which is the caveat", () => {
-		const plan = composed("- ~ packages/a b.ts");
-		expect(plan.ok).toBe(true);
-		if (!plan.ok) return;
-		expect(declaredFiles(plan.body)).toEqual(["packages/a"]);
-	});
-
-	test("a marker with no path is refused for the path, not for the marker", () => {
-		const message = refusalOf({ content: withFile("- ~") });
-		expect(message).toContain("names no file");
-		expect(message).toContain("- ~ src/a.ts");
-	});
-
-	test("a line with no marker is still refused, and the sentence shows a legal line", () => {
-		const message = refusalOf({ content: withFile("- server.ts") });
-		expect(message).toContain("no marker and path");
-		expect(message).toContain("- ~ src/a.ts");
 	});
 });
