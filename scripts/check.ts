@@ -60,12 +60,13 @@ export const PARALLEL_HINT_MS = 30_000;
 export const WORKER_CAP = 4;
 
 /**
- * The selection a plan must reach before workers buy more than they cost.
+ * The run a plan must reach before workers buy more than they cost.
  *
- * `test/README.md` measures the boundary: below it a whole change is under a second, so the only
- * thing four workers add is four processes starting up.
+ * Twenty, measured on this tree: `test/` is 41 files and takes 20.1 s at one worker against 9.9 s at
+ * four, while a nine-file leaf change is 0.8 s either way — so the boundary sits between the two, and
+ * `test/README.md`'s numbers say the same thing about the same sweep.
  */
-export const WORKER_MIN_FILES = 50;
+export const WORKER_MIN_FILES = 20;
 
 /** What `--parallel=<n>` asked for, or the one sentence that refuses the spelling. */
 export function parseParallel(argv: readonly string[]): { parallel?: number; refusal?: string } {
