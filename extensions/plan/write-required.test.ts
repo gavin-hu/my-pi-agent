@@ -349,8 +349,7 @@ describe("the heading a compose leaves", () => {
 	});
 
 	test("an `## Approach` out of place is refused for the order, naming `## Steps`", () => {
-		// The order sentence, not the gap: `gapsOf` reports a missing section first. The rule is
-		// `requiredTitleOf`'s legacy clause — delete it and the section is skipped, not refused.
+		// The order sentence, not the gap: `requiredTitleOf`'s legacy clause is the rule under test.
 		const message = refusalOf({ content: misplaced() });
 		expect(message).toContain("`## Changes` comes after `## Steps`");
 		// Both spellings are fine in their own place, which is the half a refusal alone cannot say.
