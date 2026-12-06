@@ -33,3 +33,19 @@ export async function focusedClass(page: Page): Promise<string> {
 			).document.activeElement?.getAttribute("class") ?? "",
 	);
 }
+
+/**
+ * Whether the element at `selector` holds a descendant matching `descendant`.
+ *
+ * The mark a live frame paints is a node the document grew after the paint: its presence is the
+ * only evidence the page has, and it is invisible to the server's markup, so a suite that renders
+ * one has to ask here. The inner selector is an argument rather than a second read, because the
+ * question — "does this row carry that mark" — is one question however many rows ask it.
+ */
+export async function holds(page: Page, selector: string, descendant: string): Promise<boolean> {
+	return page.$eval(
+		selector,
+		(node, inner) => (node as unknown as { querySelector(name: string): unknown }).querySelector(inner) !== null,
+		descendant,
+	);
+}
