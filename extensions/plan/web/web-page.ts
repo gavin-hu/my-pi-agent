@@ -60,15 +60,7 @@ export const MORE_ACTIONS_MAX = 640;
 
 /** Page styles: the kit's four layers, then the review's own rules. */
 export const REVIEW_CSS = pageSheet(
-	`.review-share__list{list-style:none;margin:0 0 var(--space-3);padding:0;display:flex;flex-direction:column;gap:var(--space-2)}
-.review-share__row{display:flex;align-items:center;gap:var(--space-2);padding:var(--space-2) var(--space-3);border:1px solid var(--border);border-radius:var(--radius-md)}
-.review-share__url{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:var(--fs-sm) var(--font-mono);color:var(--text)}
-.review-share__who{flex:0 0 auto;font:var(--fs-xs) var(--font-ui);color:var(--muted)}
-.review-share__who--bound{color:var(--accent)}
-.review-share__actions{display:flex;flex:0 0 auto;gap:4px}
-.review-share__qr{display:flex;justify-content:center;margin:0 0 var(--space-3)}
-.review-share__qr svg{width:168px;height:168px;background:#fff;border-radius:var(--radius-md);padding:var(--space-1)}
-.bf-review{--review-measure:1012px;--review-rail:26px;--review-gutter:34px;flex:1 1 auto;padding:var(--space-5) var(--space-6) 120px}
+	`.bf-review{--review-measure:1012px;--review-rail:26px;--review-gutter:34px;flex:1 1 auto;padding:var(--space-5) var(--space-6) 120px}
 /* The document is the kit's Markdown body: one prose vocabulary for every page that renders a
    file. Only its box is this page's — the measure comes from the blocks, which keep the comment
    rail in their gutter, and the scroll box stays the shell's main pane. */
@@ -90,11 +82,6 @@ export const REVIEW_CSS = pageSheet(
    button names in the text colour, and the sentence around them quiet. */
 .review-finish{margin:0;padding:var(--space-2) var(--space-3);border:1px solid var(--border);border-radius:var(--radius-md);background:var(--surface);color:var(--muted);font-size:var(--fs-xs);line-height:var(--lh-snug)}
 .review-finish strong{color:var(--text);font-weight:var(--fw-semibold)}
-/* A reviewer's identity is a fact about them, not one of the page's actions: the name control
-   wears the quiet chrome the toolbar gives a control that is not the page's own. */
-.review-identity{display:flex;align-items:center;gap:var(--space-2)}
-.review-identity .bf-btn--ghost{font-size:var(--fs-xs);color:var(--muted)}
-.review-identity .bf-btn--ghost:disabled{opacity:1;color:var(--text)}
 /* Review panel: the facts that role is owed, the view switch with its caption and count, the
    reader's finish block, the section outline, then the keys. */
 .bf-app__body--single{grid-template-columns:minmax(0,1fr)}
@@ -248,7 +235,6 @@ export const REVIEW_CSS = pageSheet(
    adds only what its own card carries — the head row its controls sit in, the badge a moved note
    wears, and the quiet plane a settled one takes. */
 .bf-comment__head{display:flex;align-items:center;gap:var(--space-2);margin-bottom:6px}
-/* A reviewer's name is a name, not a label: keep its own capitalisation. */
 /* A note a refinement carried off its own block: muted, because the complaint is the guess, not the text. */
 .bf-comment__moved{font:var(--fw-medium) var(--fs-xs) var(--font-ui);color:var(--muted);border:1px solid var(--border);border-radius:var(--radius-sm);padding:0 6px}
 .bf-comment__spacer{flex:1 1 auto}
@@ -320,9 +306,9 @@ ${hoverless(".bf-block__add{opacity:1}")}
 );
 
 /**
- * The sidebar's one-line keyboard reminder. It names the keys a reviewer reaches
- * for first and defers to the shortcut sheet (`?`) for the rest, so the line does
- * not have to grow every time a binding is added.
+ * The sidebar's one-line keyboard reminder. It names the keys a reader reaches for
+ * first and defers to the shortcut sheet (`?`) for the rest, so the line does not
+ * have to grow every time a binding is added.
  */
 function reviewHints(role: ReviewRole, canApprove: boolean): string {
 	const surface: KeySurface = { role, canApprove, hasCommentWalk: true, hasViewCycle: true };
@@ -357,7 +343,7 @@ function approveDialog(): string {
 }
 
 /**
- * The one confirmation the page's own actions share: Save, Post and Back to Pi open it while
+ * The one confirmation the page's own actions share: Save and Back to Pi open it while
  * the review has comments the file does not have. The client sets the title, sentence and
  * accept label per action; the cancel button is also the dialog's close, so Keep reviewing is
  * the safe default the runtime focuses.
@@ -373,33 +359,6 @@ function confirmDialog(): string {
 }
 
 /**
- * The owner's Share dialog: one row per reviewer link, the QR of the link just
- * minted, and the two actions that change the set. The list is empty on purpose —
- * the client fills it after the server mints a token, so a link never travels in
- * the page source.
- */
-function shareDialog(): string {
-	return `<div class="bf-dialog" id="share-dialog" hidden>
-<div class="bf-dialog__panel" role="dialog" aria-modal="true" aria-labelledby="share-title">
-<div class="bf-dialog__head"><h2 id="share-title">Share this review</h2><span class="bf-spacer"></span><button type="button" class="bf-btn" id="share-close">Close</button></div>
-<div class="bf-dialog__body"><ul class="review-share__list" id="share-links"></ul><div class="review-share__qr" id="share-qr"></div><p class="bf-dialog__hint" id="share-note"></p></div>
-<div class="bf-dialog__actions"><button type="button" class="bf-btn" id="share-stop">Stop sharing</button><button type="button" class="bf-btn bf-btn--primary" id="share-new">New link</button></div>
-</div>
-</div>`;
-}
-
-/** The reviewer's name dialog: one line, which the link keeps after the first post. */
-function nameDialog(): string {
-	return `<div class="bf-dialog" id="name-dialog" hidden>
-<div class="bf-dialog__panel" role="dialog" aria-modal="true" aria-labelledby="name-title">
-<div class="bf-dialog__head"><h2 id="name-title">Your name</h2></div>
-<div class="bf-dialog__body"><p>Your comments are signed with this name, and this link keeps it after your first post.</p><p class="bf-field"><input class="bf-input" id="name-input" maxlength="40" placeholder="alice" aria-labelledby="name-title"></p></div>
-<div class="bf-dialog__actions"><button type="button" class="bf-btn" id="name-cancel">Cancel</button><button type="button" class="bf-btn bf-btn--primary" id="name-save">Save name</button></div>
-</div>
-</div>`;
-}
-
-/**
  * The finish block: one sentence naming the decisions this reader's role has, because the
  * buttons are the same weight and the difference was only ever in the docs. It sits in the
  * panel, not the sticky header: a taller header would hide the section an outline link just
@@ -410,8 +369,6 @@ function finishBlock(role: ReviewRole, canApprove: boolean): string {
 	// button: there is nothing to press, and saying what is absent is the only useful fact.
 	if (role === "viewer")
 		return `<p class="review-finish"><strong>View only</strong> — reading the plan in the browser. Open it again to keep up as the plan changes.</p>`;
-	if (role === "reviewer")
-		return `<p class="review-finish"><strong>Post comments</strong> signs them with your name and returns them to the plan.</p>`;
 	if (canApprove)
 		return `<p class="review-finish"><strong>Approve &amp; run</strong> runs the plan and returns these comments; <strong>Save feedback</strong> keeps planning.</p>`;
 	return `<p class="review-finish"><strong>Save feedback</strong> returns these comments to the plan and keeps planning.</p>`;
@@ -426,17 +383,9 @@ export function renderReviewPage(data: ReviewPageData): string {
 	const island = JSON.stringify(data).replace(/</g, "\\u003c");
 	const hasOutline = data.outline.length > 0;
 	const bodyClass = hasOutline ? "bf-app__body" : "bf-app__body bf-app__body--single";
-	// The panel is the reader's own. A reviewer is named there, sees what their comments are
-	// signed with, and the comment count; the plan's step progress is the owner's and a
-	// viewer's, because approval seeds it and a reader is reading the same steps. The switch
-	// and the outline are the plan's, so every role gets them. A reviewer's name is a fact
-	// about them, not one of the page's actions, so it lives here rather than in the control
-	// bar.
-	const identity =
-		data.role === "reviewer"
-			? `
-<div class="review-identity"><button type="button" class="bf-btn bf-btn--ghost" id="reviewer-name" hidden></button></div>`
-			: "";
+	// The panel is the reader's own: the comment count, and the plan's step progress, because
+	// approval seeds it and a viewer is reading the same steps. The switch and the outline are
+	// the plan's, so every role gets them.
 	// The rail is one fold, not a head above a fold: a 1180-wide window used to spend 170px of its
 	// band on chrome no reader could put away, so the head joined the outline inside the details.
 	// The summary carries what the rail showed above it — the pressed view and both counts — which
@@ -448,7 +397,7 @@ export function renderReviewPage(data: ReviewPageData): string {
 <details class="review-sections" id="review-sections" open>
 <summary class="bf-panel__summary"><span class="review-sections__name">Sections</span><span class="review-band"><span class="review-band__chip review-band__chip--view" id="band-view">All</span><span class="review-band__chip" id="band-steps"></span><span class="review-band__chip" id="band-comments">0</span></span></summary>
 <div class="bf-panel review-panel review-panel--head">
-${reviewFacts(data.role)}
+${reviewFacts()}
 ${tabStrip({
 	mode: "filter",
 	id: "review-view",
@@ -462,7 +411,7 @@ ${tabStrip({
 	],
 })}
 <p class="review-note" id="review-note"><span id="review-note-view" aria-live="polite"></span> <span id="review-view-why" hidden></span></p>
-${finishBlock(data.role, data.canApprove)}${identity}
+${finishBlock(data.role, data.canApprove)}
 </div>
 <div class="bf-panel review-panel">
 <nav class="review-nav" aria-labelledby="outline-title"><p class="review-nav__title" id="outline-title">Sections</p><ul id="outline-list"></ul></nav>
@@ -472,10 +421,9 @@ ${reviewHints(data.role, data.canApprove)}
 </div>
 `
 		: "";
-	// Approve is the decisive action, so it takes the primary button and the
-	// owner's Save is demoted; a comment-only review has no approve button and
-	// keeps Save primary. A reviewer's one write action is Post, and nothing on
-	// their page closes the review or mints another link.
+	// Approve is the decisive action, so it takes the primary button and the owner's
+	// Save is demoted; a review that cannot approve keeps Save primary. A viewer's page
+	// writes nothing, so it draws neither.
 	const isOwner = data.role === "owner";
 	const isViewer = data.role === "viewer";
 	const approveButton = data.canApprove
@@ -486,18 +434,14 @@ ${reviewHints(data.role, data.canApprove)}
 	// itself is left out below when every control in it is absent.
 	const saveControl = isOwner
 		? `<button type="button" class="${data.canApprove ? "bf-btn" : "bf-btn bf-btn--primary"}" id="save" data-keyshortcut="s">Save feedback</button>`
-		: isViewer
-			? ""
-			: `<button type="button" class="bf-btn bf-btn--primary" id="post" data-keyshortcut="s">Post comments</button>`;
+		: "";
 	const closeControl = isOwner
 		? `<button type="button" class="bf-btn" id="cancel" data-keyshortcut="Escape">Back to Pi</button>`
 		: "";
-	// Sharing belongs to the owner; a reviewer's identity is a row in the panel.
-	const shareControl = isOwner ? `<button type="button" class="bf-btn" id="share">Share</button>` : "";
-	// Sharing and closing are the two actions a phone can afford to put behind one control: the
-	// details is transparent above 640 (see REVIEW_CSS), so the wide row keeps both buttons, and
-	// below it they open over the document instead of growing the header.
-	const aside = `${shareControl}${closeControl}`;
+	// Closing is the one action a phone puts behind a second control: the details is
+	// transparent above 640 (see REVIEW_CSS), so the wide row keeps the button, and below it
+	// the menu opens over the document instead of growing the header.
+	const aside = closeControl;
 	const moreControl =
 		aside === ""
 			? ""
@@ -538,7 +482,6 @@ ${pageFooter({ facts: `plan ${data.path}` })}
 ${keysSheet(reviewKeys(data.role, data.canApprove))}
 ${isViewer ? "" : confirmDialog()}
 ${data.canApprove ? approveDialog() : ""}
-${data.role === "owner" ? shareDialog() : data.role === "reviewer" ? nameDialog() : ""}
 <script type="application/json" id="review-data">${island}</script>
 <script type="module" src="${data.base}/client.js"></script>
 </body>
@@ -549,14 +492,11 @@ ${data.role === "owner" ? shareDialog() : data.role === "reviewer" ? nameDialog(
 /**
  * The review facts panel: the step progress an owner or a viewer is owed — approval is what
  * an owner's list is seeded from, and a viewer is reading the same steps — and the comment
- * total every role is. Static placeholders; the client fills them from the blocks it
- * rendered and skips a fact the markup does not carry.
+ * total. Static placeholders; the client fills them from the blocks it rendered and skips a
+ * fact the markup does not carry.
  */
-function reviewFacts(role: ReviewRole): string {
-	const steps =
-		role === "reviewer"
-			? ""
-			: `
+function reviewFacts(): string {
+	const steps = `
 <div class="review-fact" id="step-fact"><span>Plan steps</span><span class="review-steps"><span class="review-steps__track"><span class="review-steps__fill" id="step-fill"></span></span><span class="review-fact__value" id="step-count">0/0</span></span></div>`;
 	return `<div class="review-facts" id="review-facts">${steps}
 <div class="review-fact"><span>Comments</span><span class="review-fact__value" id="comment-total">0</span></div>
