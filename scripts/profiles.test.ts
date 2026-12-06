@@ -12,7 +12,7 @@ import { basename, join } from "node:path";
 import { afterAll, describe, expect, test } from "bun:test";
 import { slotDir, slotsRoot } from "../test/helpers/slots/dir.ts";
 import { PROFILE_PREFIX, withTempDir } from "./capture/profile.ts";
-import { STALE_AFTER_MS, sweep } from "./sweep-profiles.ts";
+import { STALE_AFTER_MS, reclaimLine, sweep } from "./sweep-profiles.ts";
 
 const dirs: string[] = [];
 afterAll(() => {
@@ -108,5 +108,20 @@ describe("the sweep", () => {
 			[basename(slots), "chromium-profile", "measure-run", `${PROFILE_PREFIX}fresh`].sort(),
 		);
 		for (const path of fresh) expect(readdirSync(path)).toContain("file");
+	});
+});
+
+describe("the line a gate prints", () => {
+	test("says nothing when there was nothing to reclaim", () => {
+		// The happy path of every gate: a quiet run adds no line to a transcript a person reads.
+		expect(reclaimLine([])).toBeUndefined();
+	});
+
+	test("names the count and the bytes, and no candidate path", () => {
+		const line = reclaimLine([
+			{ path: "/tmp/playwright_chromiumdev_profile-a", bytes: 6_700_369 },
+			{ path: "/tmp/playwright_chromiumdev_profile-b", bytes: 1_048_576 },
+		]);
+		expect(line).toBe("reclaimed 2 browser profile(s), 7.4 MB");
 	});
 });
