@@ -45,7 +45,8 @@ temp root: the boot points the temp directory at `slot-<n>/` for the length of o
 (`scripts/capture/profile.ts`), and a slot whose record is judged dead has its profile removed with
 the record. A cleanly released slot leaves no record, so `bun scripts/sweep-profiles.ts` reclaims a
 profile older than a day there as well as loose in the temp root — by name and age only, never a
-process, never a `chrom*` glob.
+process, never a `chrom*` glob. The gate runs that sweep before every `check` and prints one line
+when it reclaimed something, so nobody has to remember the command.
 
 ### What a change costs
 
