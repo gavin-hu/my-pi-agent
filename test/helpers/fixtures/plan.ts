@@ -212,3 +212,23 @@ export function planWorktreePi(main: string, worktree: string): any {
 		},
 	}).pi;
 }
+
+/**
+ * A pi whose `git` answers `stdout` and records every command it was asked to run.
+ *
+ * The seat of a case that is about the *argv* a store spends rather than about the file list it
+ * gets back: `calls` is what the caller actually asked git for.
+ */
+export function planRecordingPi(
+	stdout: string,
+	code = 0,
+): { pi: ReturnType<typeof createFakePi>["pi"]; calls: string[][] } {
+	const calls: string[][] = [];
+	const fake = createFakePi({
+		exec: async (command: string, args: string[]) => {
+			calls.push([command, ...args]);
+			return { stdout, stderr: "", code };
+		},
+	});
+	return { pi: fake.pi, calls };
+}
