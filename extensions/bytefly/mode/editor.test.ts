@@ -8,14 +8,14 @@
  */
 
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
-import type { ExtensionContext } from "@earendil-works/pi-coding-agent";
+import type { ExtensionContext, Theme } from "@earendil-works/pi-coding-agent";
 import { getKeybindings, KeybindingsManager, setKeybindings, type TUI, TUI_KEYBINDINGS } from "@earendil-works/pi-tui";
 import type { KeybindingDefinitions } from "@earendil-works/pi-tui";
 import { PLAN_TOGGLE_REQUEST } from "../../../lib/kernel/host/mode-entry.ts";
 import { PLAN_TOOL } from "../../../lib/kernel/host/tool-names.ts";
 import { editorTheme } from "../../../lib/surface/tui/tokens.ts";
 import { isShiftTab } from "../../../lib/surface/tui/cursor.ts";
-import { coloringTheme, createFakePi } from "../../../test/helpers/fakes.ts";
+import { coloringTheme, createFakePi, ROLE_SGR, roleSgrTheme } from "../../../test/helpers/fakes.ts";
 import { stateEntry } from "../../../test/helpers/fixtures/plan.ts";
 import { attachModeKey, ModeEditor } from "./editor.ts";
 
@@ -24,11 +24,6 @@ type EditorFactory = NonNullable<ReturnType<ExtensionContext["ui"]["getEditorCom
 
 /** The editor only needs a repaint hook and a row count from the TUI. */
 const tui = { requestRender: () => {}, terminal: { rows: 24 } } as unknown as TUI;
-
-/** Every ink a rendered row carries, in the order it first appears: one role is one border. */
-function rolesOf(row: string): string[] {
-	return [...new Set([...row.matchAll(/\[(\w+)\]/g)].map((match) => match[1] ?? ""))];
-}
 
 /** Definitions with the one app action this suite takes over. */
 const DEFINITIONS = {
@@ -82,12 +77,32 @@ describe("Shift+Tab", () => {
 });
 
 describe("ModeEditor", () => {
-	function editor(isPlanning: () => boolean, onToggle: () => void): ModeEditor {
-		return new ModeEditor(tui, editorTheme(coloringTheme), getKeybindings(), {
+	function editor(isPlanning: () => boolean, onToggle: () => void, theme: Theme = coloringTheme): ModeEditor {
+		return new ModeEditor(tui, editorTheme(theme), getKeybindings(), {
 			onToggle,
 			isPlanning,
-			theme: () => coloringTheme,
+			theme: () => theme,
 		});
+	}
+
+	/** A status row as Pi caches it: the ink is baked into the string before the border is drawn. */
+	function cachedStatus(text: string, ink: string): string {
+		return `${ink}${text}\u001b[39m`;
+	}
+
+	/** Hand the editor a status the way Pi's indicator does, and return what it asked to repaint. */
+	function withStatus(subject: ModeEditor, row: () => string): { repaints: () => number } {
+		let repaints = 0;
+		subject.setWorkingStatusIndicator({
+			kind: "working",
+			renderInBorder: row,
+			renderSpinnerInBorder: row,
+			invalidate: () => {
+				repaints += 1;
+			},
+			dispose: () => {},
+		} as unknown as Parameters<ModeEditor["setWorkingStatusIndicator"]>[0]);
+		return { repaints: () => repaints };
 	}
 
 	test("consumes Shift+Tab instead of inserting it and leaves other keys alone", () => {
@@ -145,38 +160,70 @@ describe("ModeEditor", () => {
 
 	test("keeps one role in the row the working line rides when the mode flips", () => {
 		let planning = false;
-		let paints = 0;
+		// The host paints the embedded segment with the editor's OWN field, at the instant the
+		// loader paints it, and keeps the painted string until something invalidates it. This
+		// stub is that cache, and nothing else — it is real SGR because a `coloringTheme` tag is
+		// not an escape, so it would survive the strip and hide the bug this case exists for.
 		const subject = editor(
 			() => planning,
 			() => {},
+			roleSgrTheme,
 		);
-		// The host paints the embedded segment with the editor's OWN field, at the instant the
-		// loader paints it (`interactive-mode.js:1900-1904`), and keeps the painted string until
-		// `invalidate` (`loader.js:78-88`). This stub is that cache, and nothing else.
-		let cached = "";
-		const paint = () => {
-			cached = subject.borderColor("◐ working");
-			paints += 1;
-		};
-		subject.setWorkingStatusIndicator({
-			kind: "working",
-			renderInBorder: () => cached,
-			renderSpinnerInBorder: () => cached,
-			invalidate: paint,
-			dispose: () => {},
-		} as unknown as Parameters<ModeEditor["setWorkingStatusIndicator"]>[0]);
-
-		// A frame first, so the field holds the mode's role before the segment is painted.
+		// A frame first, so the field holds the mode's ink before the loader paints its line; the
+		// painted string is then what the border has to work from, however stale it turns.
 		subject.render(60);
-		paint();
-		const settled = paints;
-		expect(rolesOf(subject.render(60)[0] ?? "")).toEqual(["accent"]);
-		// A frame nobody raced asks for no repaint: the ink did not move.
-		expect(paints).toBe(settled);
+		const painted = subject.borderColor("◐ working");
+		const { repaints } = withStatus(subject, () => painted);
 
-		// The flip lands between the segment's paint and the frame that draws the rule.
+		const settled = subject.render(60)[0] ?? "";
+		expect(settled).toContain(ROLE_SGR.accent);
+		expect(settled).not.toContain(ROLE_SGR.other);
+		expect(repaints()).toBe(0);
+
+		// The flip lands between the segment's paint and the frame that draws the rule: the row
+		// is repainted whole, so the stale accent cannot survive in it.
 		planning = true;
-		expect(rolesOf(subject.render(60)[0] ?? "")).toEqual(["warning"]);
+		const flipped = subject.render(60)[0] ?? "";
+		expect(flipped).toContain(ROLE_SGR.other);
+		expect(flipped).not.toContain(ROLE_SGR.accent);
+		// Nothing asks the host to repaint its cache: the row is not assembled from it.
+		expect(repaints()).toBe(0);
+	});
+
+	test("repaints the rule Pi's `/new` ink left behind, in the frame that follows", () => {
+		// `updateEditorBorderColor()` writes the thinking level's ink onto whichever editor is
+		// installed, and `/new` runs it after this extension installed one. The working line Pi
+		// starts for the first turn is then painted with that field, and cached — so the stamp
+		// outlives the field it came from unless the row is repainted whole.
+		const subject = editor(
+			() => false,
+			() => {},
+			roleSgrTheme,
+		);
+		subject.borderColor = (text) => `${ROLE_SGR.other}${text}\u001b[39m`;
+		const painted = subject.borderColor("◐ working");
+		withStatus(subject, () => painted);
+
+		const row = subject.render(60)[0] ?? "";
+		expect(row).toContain("◐ working");
+		expect(row).toContain(ROLE_SGR.accent);
+		expect(row).not.toContain(ROLE_SGR.other);
+	});
+
+	test("takes a fixed-role status, like a retry's warning, into the row's own ink", () => {
+		// `RetryStatusIndicator` is built with `warning` and `muted` and no colorFn at all, and Pi
+		// embeds it here because this editor asked for the working line in its border.
+		const subject = editor(
+			() => false,
+			() => {},
+			roleSgrTheme,
+		);
+		withStatus(subject, () => cachedStatus("Retrying (1/3) in 5s…", ROLE_SGR.other));
+
+		const row = subject.render(60)[0] ?? "";
+		expect(row).toContain("Retrying (1/3) in 5s…");
+		expect(row).toContain(ROLE_SGR.accent);
+		expect(row).not.toContain(ROLE_SGR.other);
 	});
 });
 
