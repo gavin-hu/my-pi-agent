@@ -31,11 +31,9 @@ import { SectionDigest } from "./doc/digest.ts";
 import { ReviewCaller } from "./types.ts";
 import { handleReviewRequest, type ReviewContext, type SaveResult } from "./web/web-router.ts";
 import { reviewPageData, type ReviewPageData } from "./web/web-payload.ts";
-import { postReviewerAnnotations, saveOwnerAnnotations } from "./web/web-write.ts";
-import { createShareSession, type ShareSession } from "./web/web-share-session.ts";
+import { saveOwnerAnnotations } from "./web/web-write.ts";
 import { createStreams } from "../../lib/surface/stream/server.ts";
 import { createTokens } from "./web/web-tokens.ts";
-import { NetworkInterfaces, ShareResult, ShareState } from "./web/web-share.ts";
 
 // The leaf, not a kit barrel: plan's entry budget counts static module evaluations, and the
 // registry is one module — a barrel over the shared directories would put every one of them in
@@ -103,12 +101,6 @@ export interface PlanReviewOptions {
 	 * and where to paste — instead of letting the decision time out in silence.
 	 */
 	onOpenFailure?: (reason: string, url: string) => void;
-	/**
-	 * Called when a shared reviewer's post lands, so the owner's terminal can say so:
-	 * an open page updates itself, and whoever is waiting in the TUI is told nothing
-	 * until this fires.
-	 */
-	onReviewerComment?: (author: string, count: number) => void;
 }
 
 /** Starts and tracks review sessions. */
@@ -116,12 +108,6 @@ export interface PlanWebReview {
 	start(cwd: string, plan: StoredPlan, options?: PlanReviewOptions): Promise<PlanStart>;
 	/** The session currently serving a review, if any. */
 	current(): PlanReviewSession | undefined;
-	/** Start (or re-read) the share link for the running review, if one is open. */
-	share(): Promise<ShareResult | undefined>;
-	/** Revoke every reviewer token and stop accepting reviewers. */
-	stopSharing(): Promise<ShareResult | undefined>;
-	/** The running review's share state, without changing it. */
-	shareState(): ShareState | undefined;
 	/** Stop every running session (session shutdown). */
 	closeAll(): Promise<void>;
 }
@@ -165,8 +151,6 @@ export interface PlanWebReviewDeps {
 	tick?: RepeatTimer;
 	/** How often to check the plan file for an edit this review did not make. */
 	pollMs?: number;
-	/** Override the machine's network interfaces (tests), never read live in a test. */
-	networkInterfaces?: () => NetworkInterfaces;
 }
 
 /** Largest feedback body accepted, in bytes. */
@@ -195,9 +179,6 @@ export function createPlanWebReview(store: PlanStore, deps: PlanWebReviewDeps): 
 	const sessions = new Set<PlanReviewSession>();
 	/** The close seam: a review server stops behind the deadline, never on the host's clock. */
 	const teardown = createTeardown();
-	// What each running review can do about sharing; the session itself stays the
-	// four things a caller awaits and closes.
-	const shares = new Map<PlanReviewSession, ShareSession>();
 
 	/**
 	 * Ask for one page, and answer the session it bound or the reason it did not.
@@ -234,12 +215,9 @@ export function createPlanWebReview(store: PlanStore, deps: PlanWebReviewDeps): 
 		// review is everything it was.
 		const viewing = options.mode === "view";
 		const canApprove = !viewing && options.canApprove === true;
-		// One cap for both listeners: a reviewer's page posts the same bodies as the
-		// owner's, so the shared one cannot be the stricter or the looser of the two.
 		const bodyLimit = deps.maxBodyBytes ?? MAX_BODY_BYTES;
-		// One token per holder: the page's own is minted here and never shared, and a reviewer
-		// token is minted by `share()`. The table owns the collision rule and the name each link
-		// has bound. A view's token is a viewer's, which is the whole of its write policy.
+		// One token per holder: the page's own is minted here. The table owns the collision
+		// rule. A view's token is a viewer's, which is the whole of its write policy.
 		const tokens = createTokens(deps.token);
 		const token = tokens.mint(viewing ? "viewer" : "owner");
 		// The review's own path segment: short, opaque, and stable for this review's life.
@@ -249,8 +227,8 @@ export function createPlanWebReview(store: PlanStore, deps: PlanWebReviewDeps): 
 		const done = new Promise<PlanReviewResult>((resolve) => {
 			resolveDone = resolve;
 		});
-		// Live event streams, used only to notice a closed owner tab: a reviewer's
-		// tab is not the review's lifetime. The explicit Cancel button and the abort
+		// Live event streams, used only to notice a closed owner tab. The explicit Cancel
+		// button and the abort
 		// signal are the deterministic paths. A view has no decision to make, so its
 		// abandoned tab ends the session: nothing awaits `done` there, and only `close`
 		// releases the mount — see `abandon`, set once `close` exists.
@@ -329,9 +307,8 @@ export function createPlanWebReview(store: PlanStore, deps: PlanWebReviewDeps): 
 		};
 
 		/**
-		 * The island for one request, built from the token that request carried: the owner's
-		 * page echoes the owner's token and a reviewer's page her own link's, which is what
-		 * makes each page's posts and event stream answer as the role it was served for.
+		 * The island for one request, built from the token that request carried, which is
+		 * what makes each page's posts and event stream answer as the role it was served for.
 		 */
 		const page = async (caller: ReviewCaller, pageToken: string): Promise<ReviewPageData> => {
 			const stored = await refreshPageText();
@@ -345,47 +322,28 @@ export function createPlanWebReview(store: PlanStore, deps: PlanWebReviewDeps): 
 				caller,
 				token: pageToken,
 				canApprove,
-				share: () => shareSession.state(),
 			});
 		};
 
 		/**
-		 * The owner's save decides the review; a reviewer's post only writes.
-		 * Both replace the comments of the writer they carry — the owner's are
-		 * untagged, a reviewer's are tagged with the name bound to that link — so
-		 * neither touches another writer's markers, and both refuse a plan that
-		 * changed since the page was rendered.
+		 * The owner's save decides the review.
+		 *
+		 * It replaces the comments the page carries — the owner's are untagged — so it never
+		 * touches a marker another writer left, and it refuses a plan that changed since the
+		 * page was rendered.
 		 */
 		const save = async (
 			annotations: PlanAnnotation[],
 			notes: readonly FieldNote[],
-			caller: ReviewCaller,
 			rev: string,
 		): Promise<SaveResult> => {
-			const { role } = caller;
 			// The revision the request named travels with the write, so the store checks it and
 			// writes in one turn instead of trusting a value the session kept for other pages.
-			const write = { store, cwd, path: plan.path, rev };
-			if (role === "owner") {
-				const saved = await saveOwnerAnnotations(write, annotations, notes);
-				if (!saved.ok) return saved;
-				savedPlan = saved.plan;
-				streams.broadcast("comment");
-				return { ok: true };
-			}
-			// The saved plan is deliberately not recorded for a reviewer: a post is not a
-			// result the session can return, so there is nothing for a later flush to resolve.
-			const posted = await postReviewerAnnotations(
-				{ ...write, caller, taken: tokens.namesExcept(caller) },
-				annotations,
-				notes,
-			);
-			if (!posted.save.ok) return posted.save;
-			caller.name ??= posted.save.author;
+			const saved = await saveOwnerAnnotations({ store, cwd, path: plan.path, rev }, annotations, notes);
+			if (!saved.ok) return saved;
+			savedPlan = saved.plan;
 			streams.broadcast("comment");
-			// The page is told the name its link stored, and the terminal is told a peer wrote.
-			if (posted.count > 0) options.onReviewerComment?.(posted.save.author ?? "", posted.count);
-			return posted.save;
+			return { ok: true };
 		};
 
 		// One review, one prefix on the session's server: the id is the review's, so two
@@ -416,35 +374,11 @@ export function createPlanWebReview(store: PlanStore, deps: PlanWebReviewDeps): 
 		onMount(mount);
 		const port = mount.port;
 
-		// The second listener, its reviewer token, and the state the page reads. It
-		// is handed the request handler, the role map, and the frame hooks, so
-		// sharing stays one concern instead of five fields here. A view builds it too,
-		// for the one thing it needs from it — `hosts()`, which answers with the loopback
-		// names until something is shared, and a view can never share: no page of its role
-		// reaches a share route, and it never joins `shares` below, so `web.shareState()`
-		// cannot describe a view either.
-		const shareSession = createShareSession({
-			mount,
-			base,
-			mintReviewer: () => tokens.mint("reviewer"),
-			revokeReviewer: (value) => tokens.revoke(value),
-			nameOf: (value) => tokens.get(value)?.name,
-			// The share session names a role; the kit addresses a record by key, so the word crosses here.
-			broadcast: (kind, only) => streams.broadcast(kind, only === undefined ? undefined : { key: only }),
-			endStreams: (kind, only) => streams.end(kind, only),
-		});
-		const hosts = (): readonly string[] => shareSession.hosts();
-
 		const context: ReviewContext = {
 			caller: (value) => tokens.get(value),
-			hosts,
 			canApprove,
 			page,
 			save,
-			share: () => shareSession.share(),
-			invite: () => shareSession.invite(),
-			revoke: (id) => shareSession.revoke(id),
-			stopShare: () => shareSession.stop(),
 			onSaved: (annotations) => {
 				pendingResult = savedPlan ? { status: "saved", plan: savedPlan, annotations } : { status: "cancelled" };
 			},
@@ -456,7 +390,7 @@ export function createPlanWebReview(store: PlanStore, deps: PlanWebReviewDeps): 
 			},
 		};
 
-		/** One request, on either listener: the loopback page or a shared one. */
+		/** One request on the review's page. */
 		async function handleRequest(request: LoopbackRequest): Promise<LoopbackReply> {
 			let result: ServeResponse;
 			try {
@@ -466,7 +400,6 @@ export function createPlanWebReview(store: PlanStore, deps: PlanWebReviewDeps): 
 					request.url,
 					request.headers,
 					request.body,
-					request.remoteAddress,
 				);
 			} catch {
 				result = {
@@ -509,22 +442,16 @@ export function createPlanWebReview(store: PlanStore, deps: PlanWebReviewDeps): 
 			closed = true;
 			if (signal && abortHandler) signal.removeEventListener("abort", abortHandler);
 			sessions.delete(session);
-			shares.delete(session);
 			// `finish` ends every open stream with its last frame, so it runs before
 			// the set is cleared rather than after it.
 			finish({ status: "cancelled" });
 			stopTicker();
 			streams.clear();
-			await shareSession.close();
 			await mount.release();
 		};
 
 		const session: PlanReviewSession = { url, port, path: plan.path, done, close };
 		sessions.add(session);
-		// A view has no share surface, so it never joins the map the share controls read: the
-		// page that would offer them is a review's, and a view's role is refused on every route
-		// that would mint one.
-		if (!viewing) shares.set(session, shareSession);
 		// Now that `close` exists, an abandoned tab can end a view. A review keeps the old
 		// path: its abandonment is a decision, and the caller that awaits `done` closes it.
 		abandon = viewing ? () => void close() : () => finish({ status: "cancelled" });
@@ -552,17 +479,10 @@ export function createPlanWebReview(store: PlanStore, deps: PlanWebReviewDeps): 
 	};
 
 	const current = (): PlanReviewSession | undefined => [...sessions].at(-1);
-	const controls = () => {
-		const session = current();
-		return session ? shares.get(session) : undefined;
-	};
 
 	return {
 		start,
 		current,
-		share: async () => controls()?.share(),
-		stopSharing: async () => controls()?.stop(),
-		shareState: () => controls()?.state(),
 		closeAll: async () => {
 			await teardown.close("plan", () =>
 				Promise.all([...sessions].map((session) => session.close())).then(() => undefined),

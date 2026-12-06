@@ -169,11 +169,6 @@ export interface BrowserReviewOptions {
 	onOpened?: (session: PlanReviewSession) => void;
 	/** Called once when the page is up but no tab opened, with the launcher's reason and the URL. */
 	onOpenFailure?: (reason: string, url: string) => void;
-	/**
-	 * Called when a shared reviewer's post lands, so the owner learns about it where
-	 * they are waiting: the page updates itself, the terminal has to be told.
-	 */
-	onReviewerComment?: (author: string, count: number) => void;
 }
 
 /** What a browser review answered: its decision, or why no page started to make one. */
@@ -198,7 +193,6 @@ export async function runBrowserReview(
 			baseline: options.baseline,
 			signal: options.signal,
 			...(options.remote === undefined ? {} : { remote: options.remote }),
-			...(options.onReviewerComment === undefined ? {} : { onReviewerComment: options.onReviewerComment }),
 			...(options.onOpenFailure === undefined ? {} : { onOpenFailure: options.onOpenFailure }),
 		});
 	} catch (error) {
@@ -266,8 +260,6 @@ export async function reviewPlan(options: ReviewPlanOptions): Promise<ReviewDeci
 			// and the address go to the terminal the person is actually at.
 			onOpenFailure: (reason, url) =>
 				ctx.ui.notify(`Plan review: could not open the browser (${reason}) — open ${url}`, "warning"),
-			onReviewerComment: (author, count) =>
-				ctx.ui.notify(`Plan review: @${author} posted ${count === 1 ? "a comment" : `${count} comments`}.`, "info"),
 		});
 		if (run.kind === "refused") {
 			ctx.ui.notify(`Plan review: the browser review server did not start (${run.reason}).`, "error");
