@@ -12,7 +12,7 @@ import { fakeCtx } from "../../test/helpers/context.ts";
 import { createFakePi, emit } from "../../test/helpers/fakes.ts";
 import { tempDir, withEnv } from "../../test/helpers/env.ts";
 import { makeTempTracker } from "../../test/helpers/git.ts";
-import { settle } from "../../test/helpers/process.ts";
+import { waitFor } from "../../test/helpers/process.ts";
 import { portIsFree } from "../../test/helpers/serve.ts";
 import {
 	type LoopbackHandler,
@@ -104,7 +104,7 @@ describe("the project's port", () => {
 		await emit(first.fake.pi, "session_shutdown", {}, first.harness.ctx);
 		// The socket closes behind a deadline, so the restart a bookmark sees is the one that
 		// comes after the number is free: waiting for it here is the model, not a reprieve.
-		for (let wait = 0; wait < 40 && !(await portIsFree(project.port)); wait++) await settle(10);
+		await waitFor(() => portIsFree(project.port));
 		// A session started again in the same project is the restart a bookmark sees, and the
 		// number is the repository's rather than a fresh draw.
 		const second = fakeCtx({ sessionId: "s2", cwd: first.cwd });
