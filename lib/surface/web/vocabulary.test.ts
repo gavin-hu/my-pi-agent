@@ -20,9 +20,10 @@
 import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { rulesClass } from "../../../test/helpers/web-classes.ts";
 import { WEB_COMPONENTS_CSS } from "./components.ts";
 import { WEB_SHELL_CSS } from "./shell.ts";
-import { rulesClass } from "../../../test/helpers/web-classes.ts";
+import { WEB_THEME_TOKENS } from "./tokens.ts";
 
 /** One component the sheet rules, and the word the vocabulary sentence names it by. */
 interface Term {
@@ -186,5 +187,42 @@ describe("the kit's vocabulary", () => {
 		const sentence = "brand and mark, tabs, and a card";
 		expect(TERMS.filter((term) => !saysWord(sentence, term.word)).map((term) => term.root)).toContain("bf-tag");
 		expect(rulesClass(WEB_COMPONENTS_CSS, "bf-card")).toBe(false);
+	});
+});
+
+/** The document's own rules: the ladder, the two widths, and the ink a done item wears. */
+describe("the document's rules", () => {
+	test("steps the heading ladder six times, and never down", () => {
+		// Four levels were set and two were left to the user agent, so a README's h3 read quieter than
+		// its h4 and its h6 was 10px — under the kit's own smallest size.
+		for (const [tag, size, weight] of [
+			["h1", "1.5em", "--fw-semibold"],
+			["h2", "1.25em", "--fw-semibold"],
+			["h3", "1.1em", "--fw-semibold"],
+			["h5", ".95em", "--fw-semibold"],
+			["h6", ".9em", "--fw-medium"],
+		] as const) {
+			expect(WEB_COMPONENTS_CSS, tag).toContain(`.bf-md ${tag}{font-size:${size};font-weight:var(${weight})`);
+		}
+		expect(WEB_COMPONENTS_CSS).toContain(".bf-md h4{font-size:1em;font-weight:var(--fw-semibold)}");
+	});
+
+	test("lets data take the wide column while prose reads at the measure", () => {
+		// The measure is on the blocks, not the box: a container with a max-width centres the text and
+		// cannot let a table past it, which is how both pages became one 1012px column of 120-char lines.
+		expect(WEB_COMPONENTS_CSS).toContain(
+			".bf-md>.md-table-frame,.bf-md>.bf-row,.bf-md>pre{max-width:var(--measure-wide)}",
+		);
+		expect(WEB_COMPONENTS_CSS).toContain("@container (max-width:600px){.bf-md td{min-width:14em}}");
+	});
+
+	test("strokes the tick in the appearance's canvas, not a literal white", () => {
+		// The image cannot read a token, so it is derived per appearance in tokens.ts: a literal white
+		// on the dark theme's success green measured 2.54:1, under the 3 a drawn control owes.
+		expect(WEB_COMPONENTS_CSS).toContain("background:var(--success) var(--tick) center/11px 11px no-repeat");
+		expect(WEB_THEME_TOKENS.dark["--tick"]).toContain(encodeURIComponent(WEB_THEME_TOKENS.dark["--canvas"] as string));
+		expect(WEB_THEME_TOKENS.light["--tick"]).toContain(
+			encodeURIComponent(WEB_THEME_TOKENS.light["--canvas"] as string),
+		);
 	});
 });
