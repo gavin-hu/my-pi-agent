@@ -19,21 +19,20 @@ import { basename } from "node:path";
 import type { AgentToolResult, ExtensionAPI, ExtensionToolContext, Theme } from "@earendil-works/pi-coding-agent";
 import { GOAL_TOOL } from "../../../lib/kernel/host/tool-names.ts";
 import { failedResult, textResult } from "../../../lib/kernel/host/tool-result.ts";
-import { GLYPHS, expandHint, SEPARATORS } from "../../../lib/surface/tui/glyphs.ts";
+import { expandHint, GLYPHS, SEPARATORS } from "../../../lib/surface/tui/glyphs.ts";
 import { checkbox } from "../../../lib/surface/tui/rows.ts";
 import { paint } from "../../../lib/surface/tui/tokens.ts";
 import { callLine, type ToolCallText, type WidthLine } from "../../../lib/surface/tui/tool.ts";
-import { feedbackSummary } from "../feedback.ts";
-import { overCap } from "../format.ts";
 import { sanitizePlanText, taskMarker } from "../doc/digest.ts";
 import { extractPlanSteps, MAX_STEPS, planStepSummary, setStepStatuses } from "../doc/projections.ts";
+import { feedbackSummary } from "../feedback.ts";
+import { overCap } from "../format.ts";
 import { PLAN_TOOL, type PlanRuntime } from "../runtime.ts";
+import type { ApproveDetails, PlanDetails, PresentDetails } from "../types.ts";
+import type { PlanWebReview } from "../web.ts";
+import type { ApprovePlanArgs } from "./approve.ts";
 import { planRefusal } from "./refusal.ts";
 import { completedSteps, seededCount } from "./todo-seed.ts";
-
-import type { ApproveDetails, PlanDetails, PresentDetails } from "../types.ts";
-import type { ApprovePlanArgs } from "./approve.ts";
-import type { PlanWebReview } from "../web.ts";
 
 /** The fields `action: "present"` reads. */
 export interface PresentPlanArgs {
@@ -105,7 +104,7 @@ export async function executePresent(
 
 	if (!ctx.hasUI) {
 		return failedResult(
-			`Error: No interactive UI is available to review the plan. It is saved at ${file.relativePath}; present it and ask the user to approve it in their reply.`,
+			`Error: No interactive UI is available to review the plan. It is saved at ${file.relativePath}. No approval can be recorded from this session: ask the user to approve it in their reply and leave plan mode with \`plan\` action \`cancel\`, or present it from a session with a UI.`,
 			{
 				action: "present",
 				approved: false,
