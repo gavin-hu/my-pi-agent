@@ -20,6 +20,8 @@ Two boundaries before you are disappointed. I don't read the diff at the sign; I
 
 A card cannot leave `plan` until it promises four things: **goal**, **acceptance**, **scopeOut**, **verify**. Verify is not a description. It is a command whose failure is this card's own half-done case — for a broad card, `bun run check`; for a narrow one, the suite that would have caught it.
 
+<img src="../../assets/screens/card-dialog.png" alt="The card dialog over the board: the card's title with its type, owner, lane and age; its reason line under it; the contract with goal, acceptance, scope out and verify named on the left and the words that answer each on the right; the approval line naming the pen that signed it and how long ago; then the plan it is started from, the paths that bound it, and the record's last write" width="1280" height="480">
+
 Four, not one, because each line refuses a different lie. *Goal* refuses work nobody wanted. *Acceptance* refuses work that only handles the author's case. *ScopeOut* refuses work that quietly grew. *Verify* refuses work that isn't done — and it is the only one a machine can argue with.
 
 Read those four lines instead of a 400-line diff and you are reading the same decision in a form you can check in ninety seconds.
@@ -30,7 +32,7 @@ The repair is one line, and its commit message is better than any explanation I 
 
 You stop reading the diff, and the diff becomes the thing you must be most careful about. Not its content. Its identity.
 
-<!-- Image 2, under this section, a 4:5 crop of `docs/assets/screens/board.png`: one card's four contract lines legible. Caption: "The card that cannot leave plan." -->
+<!-- Image 2: no brief left — the card dialog above is the picture it asked for. -->
 
 ## 2. I stopped reading the internals. I read one line of a plan.
 
