@@ -53,6 +53,7 @@ import {
 import { MAX_LABEL } from "../lib/shared/session/who.ts";
 import {
 	MAX_CURSOR,
+	MAX_DISCARD,
 	MAX_PATHS as MAX_SESSION_PATHS,
 	MAX_REFERENCE,
 	MIN_PATHS,
