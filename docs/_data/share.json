@@ -1,0 +1,16 @@
+{
+  "default": {
+    "image": "/assets/screens/chrome.png",
+    "width": 1678,
+    "height": 1264,
+    "alt": "A Pi session wearing the my-pi-agent header, footer, and transcript blocks."
+  },
+  "pages": {
+    "articles/black-box-programming.md": {
+      "image": "/assets/cards/black-box-hero.png",
+      "width": 2400,
+      "height": 1256,
+      "alt": "A poster headed Five things, none of them code: on the left a box labelled the model, the diff and the internals, and the line the part nobody reads at the sign; on the right five arrows pointing back out to a column headed what I actually read — contract, run line, note, tree and boundary, each with the words that say what it settles"
+    }
+  }
+}
