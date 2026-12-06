@@ -1,8 +1,8 @@
 /**
  * The `enter` action of the `plan` tool.
  *
- * It asks for confirmation, then turns the runtime's enabled flag on; the tool
- * gating and persistence belong to `runtime.ts`.
+ * It asks the person first unless `plan.enter` says `auto`, then turns the runtime's
+ * enabled flag on; the tool gating and persistence belong to `runtime.ts`.
  */
 
 import type { AgentToolResult, ExtensionToolContext, Theme } from "@earendil-works/pi-coding-agent";
@@ -11,6 +11,7 @@ import { planConsent, READ_ONLY_SUMMARY } from "../../../lib/kernel/host/mode-en
 import { failedResult, type ToolFailure } from "../../../lib/kernel/host/tool-result.ts";
 import { paint } from "../../../lib/surface/tui/tokens.ts";
 import { callLine, type ToolCallText } from "../../../lib/surface/tui/tool.ts";
+import { loadPlanConfig } from "../config.ts";
 import { PLAN_TOOL, type PlanRuntime } from "../runtime.ts";
 import type { EnterPlanModeDetails } from "../types.ts";
 
@@ -29,6 +30,10 @@ export async function executeEnter(
 			details: { action: "enter", entered: true, already: true } satisfies EnterPlanModeDetails,
 		};
 	}
+	// The person's standing answer, read per call so a `bytefly.json` edit lands at the next
+	// `enter` rather than needing a reload. Ahead of the UI guard on purpose: `auto` is the one
+	// value that lets a session with no interactive UI — a headless run, a subagent — plan.
+	if (loadPlanConfig(ctx.cwd).enter === "auto") return enterNow(runtime, ctx);
 	if (!ctx.hasUI) {
 		return failedResult(
 			"No interactive UI is available to confirm entering plan mode. Ask the user whether they want a plan.",
@@ -44,6 +49,14 @@ export async function executeEnter(
 			details: { action: "enter", entered: false } satisfies EnterPlanModeDetails,
 		};
 	}
+	return enterNow(runtime, ctx);
+}
+
+/**
+ * Turn the mode on, once something has settled that it should be: `plan.enter` said `auto`, or
+ * the person answered yes.
+ */
+function enterNow(runtime: PlanRuntime, ctx: ExtensionToolContext): AgentToolResult<EnterPlanModeDetails> {
 	// One door, one rule: a consent that was given is the mode turning on. Nothing here can refuse
 	// it — the board's own gate refuses a model `enter` long before this runs, and `enable` answers
 	// nothing to branch on.
