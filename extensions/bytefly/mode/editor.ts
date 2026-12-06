@@ -13,6 +13,16 @@
  * the top border, as Pi's own editor asks for. Without it the indicator falls back
  * to a row above the composer, and the border would carry the mode colour alone.
  *
+ * That handover is why the top rule is repainted rather than trusted. The host
+ * splices a *painted* status into it — a string painted from `borderColor` at
+ * whatever moment the loader last painted it — and it owns that field in a
+ * vocabulary of its own: the thinking level and bash mode's green, restamped on
+ * every session bind (`/new`, `/resume`), thinking-level change, model cycle and
+ * theme change. A retry's `warning`, a compaction's `muted`, and the ink a `/new`
+ * stamp leaves are all strings that outlive the field they were painted with, so a
+ * row could hold the mode at its ends and a guest in the middle. `render` writes
+ * the field; {@link ModeEditor.renderTopBorder} paints the finished row in it.
+ *
  * The mode is plan's to own; this module only asks over the shared channel and
  * reads the branch for the border. Attach once per session and release with the
  * returned cleanup, which reverts only the editor and binding it still owns.
@@ -27,7 +37,13 @@ import {
 	type KeybindingsManager as AppKeybindingsManager,
 	type Theme,
 } from "@earendil-works/pi-coding-agent";
-import { type EditorTheme, getKeybindings, type KeybindingsManager, type TUI } from "@earendil-works/pi-tui";
+import {
+	type EditorTheme,
+	getKeybindings,
+	type KeybindingsManager,
+	stripTerminalSequences,
+	type TUI,
+} from "@earendil-works/pi-tui";
 import { isPlanExtensionLoaded, requestPlanToggle } from "../../../lib/kernel/host/mode-entry.ts";
 import { isPlanModeEnabled } from "../../../lib/kernel/host/mode-state.ts";
 import { isShiftTab } from "../../../lib/surface/tui/cursor.ts";
@@ -43,17 +59,16 @@ interface ModeEditorOptions {
 	theme: () => Theme;
 }
 
+/** The role the composer's border wears: planning's, or the composer's own highlight. */
+type BorderRole = "warn" | "accent";
+
 /** The composer with Shift+Tab bound to plan mode and its border to the mode's own colour. */
 export class ModeEditor extends CustomEditor {
 	/**
-	 * The working line, as the host handed it over: its ink is painted when it is cached, so a
-	 * role change has to reach it rather than the field alone.
+	 * The border's ink and the role it paints. Replaced only when the role moves, so the field
+	 * keeps one identity between frames while `theme()` is still read on every paint.
 	 */
-	private indicator: Parameters<CustomEditor["setWorkingStatusIndicator"]>[0];
-	/** The function this editor last wrote into `borderColor`; anything else there is foreign. */
-	private ink: ((text: string) => string) | undefined;
-	/** The role {@link ink} paints, so a flip is one repaint however many frames follow. */
-	private role: "warn" | "accent" | undefined;
+	private ink: { role: BorderRole; color: (text: string) => string } | undefined;
 
 	constructor(
 		tui: TUI,
@@ -76,29 +91,29 @@ export class ModeEditor extends CustomEditor {
 		super.handleInput(data);
 	}
 
-	override setWorkingStatusIndicator(indicator: Parameters<CustomEditor["setWorkingStatusIndicator"]>[0]): void {
-		this.indicator = indicator;
-		super.setWorkingStatusIndicator(indicator);
-	}
-
 	override render(width: number): string[] {
 		// Planning's role, so the border and the bar's `≡ plan` chip agree. At rest the
 		// border keeps `accent`: that is the composer's own highlight, not a mode read.
-		const role = this.options.isPlanning() ? "warn" : "accent";
-		// The host writes this field behind the editor's back — it copies the default editor's
-		// ink onto a freshly installed one (`interactive-mode.js:2312-2314`) and stamps the
-		// thinking ink on every session rebind (`:3760-3771`). Its embedded working line is a
-		// *painted* string: the ink is whatever this field held when the line was cached
-		// (`:1900-1904`, `loader.js:78-88`), so a row can come to hold the rule in one role and
-		// the line in another. Repainting the line only when the ink actually moved is what keeps
-		// one role per row without asking for a render on every frame.
-		if (this.ink === undefined || this.borderColor !== this.ink || role !== this.role) {
-			this.ink = (text: string) => paint(this.options.theme(), role, text);
-			this.borderColor = this.ink;
-			this.role = role;
-			this.indicator?.invalidate();
+		const role: BorderRole = this.options.isPlanning() ? "warn" : "accent";
+		let ink = this.ink;
+		if (ink?.role !== role) {
+			ink = { role, color: (text: string) => paint(this.options.theme(), role, text) };
+			this.ink = ink;
 		}
+		// Rewritten every frame, not once: the host restamps this field on its own schedule
+		// (a session bind, a thinking-level change, a model cycle, a theme change, bash mode),
+		// and the last writer before a paint is not one this editor can choose.
+		this.borderColor = ink.color;
 		return super.render(width);
+	}
+
+	/**
+	 * The row arrives in three pieces — a rule painted with the field, a status string painted
+	 * earlier with whatever the field held then, and the rest of the rule. Stripping it and
+	 * painting it whole is what makes the row one role: the status keeps its words, not its ink.
+	 */
+	protected override renderTopBorder(width: number, hiddenLineCount: number): string {
+		return this.borderColor(stripTerminalSequences(super.renderTopBorder(width, hiddenLineCount)));
 	}
 }
 
