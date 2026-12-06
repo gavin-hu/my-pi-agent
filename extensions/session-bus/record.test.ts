@@ -172,6 +172,48 @@ describe("the record's one write", () => {
 		await next.save();
 		expect((await store.session(me.id))?.lastSeen).toBe(9_000);
 	});
+
+	test("settles the beat's writes before the callback a fixture awaits them with", async () => {
+		// A seam that holds the beat's callback is how a case knows the writes landed (`after-new.test.ts`
+		// holds one). A callback that returns before its body is a promise nobody kept, so the case has to
+		// guess with a sleep — which is what made the two `/new` cases fail under load (#1406).
+		const { store, me, writer } = await harness();
+		let release = (): void => {};
+		const gate = new Promise<void>((done) => {
+			release = done;
+		});
+		const ticks: Array<() => void | Promise<void>> = [];
+		writer.startBeat(
+			10,
+			(_ms, callback) => {
+				ticks.push(callback);
+				return () => {};
+			},
+			async () => {
+				await gate;
+				me.lastSeen = 2_000;
+				await writer.save();
+			},
+		);
+
+		const [tick] = ticks;
+		expect(tick).toBeDefined();
+		const settled = (async () => tick?.())();
+		let done = false;
+		void settled.then(() => {
+			done = true;
+		});
+		await Promise.resolve();
+		await Promise.resolve();
+		// The body is still at its gate, so a callback that is the body's promise cannot have settled.
+		expect(done).toBe(false);
+
+		release();
+		await settled;
+		expect(done).toBe(true);
+		// And the await was the whole of it: the row reads what the beat wrote, with no sleep anywhere.
+		expect((await store.session(me.id))?.lastSeen).toBe(2_000);
+	});
 });
 
 /**
