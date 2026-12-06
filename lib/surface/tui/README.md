@@ -59,9 +59,13 @@ block, which keeps a footnote from reading as one more row.
 **The dock's slot is a value, not a screen's guess.** [`dock.ts`](./dock.ts) holds the
 height the pack draws below the editor slot: a surface registers what it draws there
 (bytefly's two-line bar, or nothing when bytefly is not loaded, and then Pi's own footer is
-what the slot keeps — `HOST_FOOTER_ROWS` is the floor), the mount hands the screen
+what the slot keeps — `HOST_FOOTER_ROWS` is the floor, plus the one row Pi folds every
+extension status into while one of the pack's chips is up), the mount hands the screen
 `dockSlot(terminal − the larger of that chrome and the host's footer − the dock's own edge)`
-on every frame, and no screen reads `terminal.rows` itself. The entries live on the process,
+on every frame, and no screen reads `terminal.rows` itself. The chip row is recorded where
+the keys live: `setChip` beside `STATUS_KEYS` in [`glyphs.ts`](./glyphs.ts) writes a chip and
+says it is up in one call, `chipRows()` answers one row however many chips are up, and a
+registered bar is not charged for it. The entries live on the process,
 because a `lib/` module may hold no state and Pi gives each extension its own module cache.
 
 **The frame owns the height too, and it is the only thing that does.** A surface

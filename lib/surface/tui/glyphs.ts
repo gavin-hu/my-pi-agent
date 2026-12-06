@@ -236,6 +236,68 @@ export const STATUS_KEYS = {
  */
 export const MODE_STATUS_KEYS = [STATUS_KEYS.planMode, STATUS_KEYS.leadMode] as const;
 
+/**
+ * The chips that are up right now, as one fact the dock can read.
+ *
+ * Pi draws one row for extension statuses however many keys are set, so the dock's question is
+ * "is any chip up", never "how many": a count would spend a row per chip the host never draws.
+ * `setChip` is the only writer, and it sets the key and records it in the same call, because a
+ * writer that had to remember a second line is a writer that forgets it (#1401).
+ *
+ * The record lives on `globalThis`: Pi loads each extension with its own module cache, so a module
+ * variable would be one copy per entry, and the dock that reads this may be another entry's copy.
+ *
+ * Two chips stay out of the record, and both are named where the price is decided
+ * (`dock.ts`): a key written with a bare `ui.setStatus`, and a chip from outside this pack.
+ */
+const CHIPS = Symbol.for("pi.pack.tui.chipsUp");
+
+/** The live keys, created on first use: one set per process, whichever module cache asked. */
+function chipsUp(): Set<string> {
+	const host = globalThis as unknown as Record<symbol, Set<string> | undefined>;
+	const existing = host[CHIPS];
+	if (existing !== undefined) return existing;
+	const created = new Set<string>();
+	host[CHIPS] = created;
+	return created;
+}
+
+/** What {@link setChip} writes to: the host's status surface, narrowed to the one call it makes. */
+export interface ChipTarget {
+	setStatus(key: string, text: string | undefined): void;
+}
+
+/**
+ * Set one chip's key and record whether it is up: `undefined` clears it.
+ *
+ * The two halves are one call so a published chip cannot be invisible to the row budget. A write
+ * that throws records nothing, so a headless UI leaves the row unsold rather than spent; a target
+ * that is gone (`undefined`, a session shutting down) cannot draw a chip, so its claim goes.
+ */
+export function setChip(target: ChipTarget | undefined, key: string, value: string | undefined): void {
+	if (target !== undefined) {
+		try {
+			target.setStatus(key, value);
+		} catch {
+			// A host without a status line still gets its boards; the row it draws is not this call's.
+			return;
+		}
+	}
+	const live = chipsUp();
+	if (value === undefined || target === undefined) live.delete(key);
+	else live.add(key);
+}
+
+/**
+ * The rows Pi folds the pack's chips into: one while any key is live, none otherwise.
+ *
+ * One, never `live.size`: the host draws a single row for every extension status it holds, so a
+ * second chip costs nothing and this must not ask the dock for a second row.
+ */
+export function chipRows(): 0 | 1 {
+	return chipsUp().size > 0 ? 1 : 0;
+}
+
 /** Keybinding id for Pi's built-in expand toggle (`ctrl+o` by default). Bind a
  * collapse hint to it through `keyText` rather than retyping the key, so a
  * rebound key is respected. */

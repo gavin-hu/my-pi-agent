@@ -8,7 +8,7 @@
  */
 
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
-import { STATUS_KEYS } from "../../lib/surface/tui/glyphs.ts";
+import { setChip, STATUS_KEYS } from "../../lib/surface/tui/glyphs.ts";
 import { ENV_ROOT } from "../../lib/kernel/host/env.ts";
 import { WORKTREE_CHANGED_CHANNEL, type WorktreeChangedEvent } from "../../lib/kernel/host/events.ts";
 import { loadConfig, type WorktreeConfig } from "./config.ts";
@@ -115,11 +115,7 @@ export function getSkipOverrides(): string[] {
 }
 
 export function setStatus(ctx: ExtensionContext, text: string | undefined): void {
-	try {
-		ctx.ui.setStatus(STATUS_KEY, text);
-	} catch {
-		// UI may be unavailable (print/json modes, shutdown).
-	}
+	setChip(ctx.ui, STATUS_KEY, text);
 }
 
 /** The pid and session id a lock written by this session carries: one source for the pair. */
