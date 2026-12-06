@@ -1,17 +1,20 @@
 /**
  * First-party, escape-first syntax highlighting for the browse code view.
  *
- * A deliberately small tokenizer for the file types that dominate a repository
- * (JavaScript/TypeScript, JSON, CSS, HTML/XML, shell, Python, Java, YAML, and
- * SQL). It has no
- * dependency and no third-party asset: every literal is escaped with
- * `escapeHtml` as it is emitted, so a highlighted line is exactly as safe as
- * the plain one it replaces. Only a token class name ever reaches the markup.
+ * This file is the entry and the public surface: it dispatches, and re-exports the names a caller
+ * needs. The tokenizer itself is one module per language in `./highlight/` — `languages.ts` answers
+ * which scan a file or a fence asks for, `markup.ts` holds the token classes and the one
+ * escape-first emitter, and each language has the module its name says.
  *
- * `highlightLines` walks a whole file, so the tokenizers can carry state across
- * lines (block comments, template literals, open HTML tags) without the caller
- * tracking anything. Unknown file types return `undefined` from
- * `detectLanguage` and are rendered plain.
+ * A deliberately small tokenizer for the file types that dominate a repository
+ * (JavaScript/TypeScript, JSON, CSS, HTML/XML, shell, Python, Java, YAML, and SQL). It has no
+ * dependency and no third-party asset: every literal is escaped with `escapeHtml` as it is emitted,
+ * so a highlighted line is exactly as safe as the plain one it replaces. Only a token class name
+ * ever reaches the markup.
+ *
+ * `highlightLines` walks a whole file, so the tokenizers can carry state across lines (block
+ * comments, template literals, open HTML tags) without the caller tracking anything. Unknown file
+ * types return `undefined` from `detectLanguage` and are rendered plain.
  */
 
 import { escapeHtml } from "./escape.ts";
