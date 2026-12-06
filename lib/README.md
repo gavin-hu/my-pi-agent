@@ -67,7 +67,7 @@ than a row in a table.
 | [`kernel/host/teardown.ts`](./kernel/host/teardown.ts) | A shutdown that hands the host nothing: `createTeardown`, `TEARDOWN_MS`, `StartHandle`, `CloseOptions`, `Teardown`. |
 | [`kernel/host/pending.ts`](./kernel/host/pending.ts) | The drain's contract: `PENDING_CONTEXT_MARKER`, `PENDING_NUDGE_CHANNEL`, `PENDING_COLLECT_CHANNEL`, `PENDING_SETTLE_CHANNEL`, `PendingBurst`, `PendingCollectEvent`, `PendingSettleEvent`, `pendingText`, `pendingDetails`, `pendingNotice`. |
 | [`kernel/host/pi-invocation.ts`](./kernel/host/pi-invocation.ts) | `getPiInvocation`: how to launch a nested `pi` process, shared by `subagent`. |
-| [`kernel/host/policy.ts`](./kernel/host/policy.ts) | A call's effect: `EFFECTS`, `effectOf`, `classOfTool`, `isClassified`, `WORKSPACE_READERS`, `takesPath`, `isReadCall`, `isBoardWork`, `isSubagentWork`, `isWork`, `isFileWrite`, `stack`, `Mode`, `Judge`, `Policy`. |
+| [`kernel/host/policy.ts`](./kernel/host/policy.ts) | A call's effect: `EFFECTS`, `effectOf`, `classOfTool`, `isClassified`, `WORKSPACE_READERS`, `takesPath`, `isBoardWork`, `isSubagentWork`, `isWork`, `isFileWrite`, `stack`, `Mode`, `Judge`, `Policy`. |
 | [`kernel/host/rails.ts`](./kernel/host/rails.ts) | Above-editor widget ordering (`goal` → `todo`) and dock-screen suppression, carried on `pi.events`. |
 | [`kernel/host/pending-source.ts`](./kernel/host/pending-source.ts) | The drain's source half: `registerPendingChannel`, `PendingSourceOptions`, `PendingSource` — arm, answer, settle. |
 | [`kernel/host/serve-config.ts`](./kernel/host/serve-config.ts) | The `serve` section of `bytefly.json`: `ServeConfig`, `DEFAULT_SERVE_CONFIG`, `normalizeServeConfig`, `loadServeConfig`. |
