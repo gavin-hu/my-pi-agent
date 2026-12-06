@@ -249,6 +249,7 @@ export const EXTENSION_SUITES: Record<string, readonly string[]> = {
 		"view/chrome",
 		"view/palette",
 		"view/subject-behaviour",
+		"view/tree-marks",
 		"transport/router",
 		"transport/api-errors",
 		"transport/root-move",
