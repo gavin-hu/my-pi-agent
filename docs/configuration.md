@@ -1,8 +1,9 @@
 # Configuration
 
 Most extensions need no configuration. Everything that can be changed lives
-under one top-level section of one document, `bytefly.json`, named for the
-extension — bytefly itself owns three (`price`, `notify`, `chrome`).
+under one top-level section of one document, `bytefly.json`, named for its
+owner or the concept it holds — bytefly itself owns three (`price`, `notify`,
+`chrome`).
 
 This page is the how-to: where a setting lives and how to change it. Every key,
 with its type, default, and bounds, is in
