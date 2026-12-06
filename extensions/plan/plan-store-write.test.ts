@@ -203,6 +203,8 @@ describe("a step tick", () => {
 		"",
 		"### `plans.ts`",
 		"",
+		"— list: one seam, and a third caller",
+		"",
 		"- One body-write seam, a third caller",
 		"",
 		"## Risks",

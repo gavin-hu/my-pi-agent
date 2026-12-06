@@ -1,11 +1,9 @@
 /**
- * What `write` refuses before it writes: a promise field, a missing section, an empty list, and a
- * body that spells the ledger's frame opener.
+ * What `write` refuses before it writes: a promise field, a missing section, an empty list, a
+ * surface that does not say how it is shown, and a body that spells the ledger's frame opener.
  *
- * Every refusal is one sentence a model can act on in one call — the section it names, or the
- * field whose sentence belongs in a section — because a refusal that only says "invalid" costs the
- * same round trip and teaches nothing. The last group is the one that matters to a reviewer: a
- * plan approved with no claim and no exclusion is a plan nobody can be held to.
+ * Every refusal is one sentence a model can act on in one call — the section it names — because a
+ * refusal that only says "invalid" costs the same round trip and teaches nothing.
  */
 
 import { describe, expect, test } from "bun:test";
@@ -31,6 +29,8 @@ const BODY = [
 	"## Changes",
 	"",
 	"### API",
+	"",
+	"— list: one option added, nothing reordered",
 	"",
 	"- `GET /items` answers 429 after ten a second",
 	"",
@@ -341,22 +341,59 @@ describe("the heading a compose leaves", () => {
 	}
 
 	test("a `## Steps` body comes back saying `## Steps`, and nothing renames it", () => {
-		// The rule is that the compose path names nothing. Rename a `Steps` heading on the way
-		// through — the shape `renamedSteps` had — and this is red; the read and migrate cases
-		// (`migrate.test.ts`, `plan-file.test.ts`) hold their half and cannot see this one.
+		// The rule is that the compose path names nothing: rename a `Steps` heading on the way through
+		// and this is red, where the read and migrate cases cannot see it.
 		const text = composed(BODY);
 		expect(text).toContain("## Steps");
 		expect(text).not.toContain("## Approach");
 	});
 
 	test("an `## Approach` out of place is refused for the order, naming `## Steps`", () => {
-		// The order sentence, not the gap sentence: `gapsOf` reports a missing section first, so a
-		// looser assertion would pass on the wrong refusal. `requiredTitleOf`'s legacy clause is what
-		// maps the stored spelling to its place — delete it and the section is skipped, not refused.
+		// The order sentence, not the gap: `gapsOf` reports a missing section first. The rule is
+		// `requiredTitleOf`'s legacy clause — delete it and the section is skipped, not refused.
 		const message = refusalOf({ content: misplaced() });
 		expect(message).toContain("`## Changes` comes after `## Steps`");
 		// Both spellings are fine in their own place, which is the half a refusal alone cannot say.
 		expect(composed(BODY)).toContain("## Steps");
 		expect(composed(BODY.replace("## Steps", "## Approach"))).toContain("## Approach");
+	});
+});
+
+describe("how a surface is shown", () => {
+	const surface = (lines: readonly string[]): string =>
+		BODY.replace(
+			"— list: one option added, nothing reordered\n\n",
+			lines.length === 0 ? "" : `${lines.join("\n")}\n\n`,
+		);
+
+	test("a surface saying neither its medium nor why a list is enough is refused, naming both", () => {
+		const message = refusalOf({ content: surface([]) });
+		expect(message).toContain("states how it is shown");
+		expect(message).toContain("— medium:");
+		expect(message).toContain("— list:");
+	});
+
+	test("a medium claimed over bullets is refused for the drawing it does not have", () => {
+		const message = refusalOf({ content: surface(["— medium: sequence"]) });
+		expect(message).toContain("draws nothing");
+		expect(message).toContain("`text` fence");
+	});
+
+	test("a word that is not one of the seven names them", () => {
+		const message = refusalOf({ content: surface(["— medium: diagram"]) });
+		expect(message).toContain("is not a medium");
+		expect(message).toContain("component-graph");
+	});
+
+	test("a drawn medium composes, and so does a list with its reason", () => {
+		const drawing = ["— medium: sequence", "", "```text", "a ──▶ b", "```"];
+		expect(composeSchemaTwo({ content: surface(drawing), given: [] }).ok).toBe(true);
+		expect(composeSchemaTwo({ content: surface(["— list: two edits, in order"]), given: [] }).ok).toBe(true);
+	});
+
+	test("a stored body that claims no medium earns no row", () => {
+		// Plans written before the rule say nothing about a medium: only a claim can be wrong.
+		const body = BODY.replace("— list: one option added, nothing reordered\n\n", "");
+		expect(sectionProblems(body).filter((problem) => problem.includes("medium"))).toEqual([]);
 	});
 });

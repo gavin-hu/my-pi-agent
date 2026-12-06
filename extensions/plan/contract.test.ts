@@ -23,15 +23,12 @@ import { readPlanDocument } from "./doc/projections.ts";
 import { signatureMap, signaturesAgree } from "./signature.ts";
 import { DESCRIPTION, PlanParams } from "./tools.ts";
 
-/**
- * Every required section with a body a compose accepts, in the order the contract fixes: what
- * `bodyWithout` slices and what `kindBody` swaps one entry of.
- */
+/** Every required section with a body a compose accepts, in the order the contract fixes. */
 const SECTION_BODIES: ReadonlyArray<readonly [string, string]> = [
 	["Outcome", "It still works."],
 	["Context", "Why it is needed."],
 	["Not doing", "- Nothing else."],
-	["Changes", "### API\n\n- `fetch(url, { limit })` — one option, defaulted"],
+	["Changes", "### API\n\n— list: one option, defaulted\n\n- `fetch(url, { limit })` — one option, defaulted"],
 	["Risks", "- A bucket per host could leak — the suite shows it"],
 	["Verification", "- It still shows — run: `bun test`."],
 	["Steps", "- One move."],
@@ -45,10 +42,7 @@ function bodyWithout(title: string): string {
 		.join("\n\n");
 }
 
-/**
- * A refactor's body: the required sections, with a kind line as `## Verification`'s first line — a
- * line and not a list item, so the close's `extractChecks` never reads it as a claim.
- */
+/** A refactor's body: the required sections, with a kind line as `## Verification`'s first line. */
 function kindBody(kind: string): string {
 	return SECTION_BODIES.map(([name, text]) =>
 		name === "Verification"
@@ -203,10 +197,13 @@ describe("the rules a section's own shape earns", () => {
 
 	test("refuses `## Changes` with no surface, and names the two ways to give it one", () => {
 		const message = refusal(
-			bodyWithout("none").replace("### API\n\n- `fetch(url, { limit })` — one option, defaulted", ""),
+			bodyWithout("none").replace(
+				"### API\n\n— list: one option, defaulted\n\n- `fetch(url, { limit })` — one option, defaulted",
+				"",
+			),
 		);
 		expect(message).toContain("`## Changes` holds no `###`");
-		expect(message).toContain("— none: why");
+		expect(message).toContain("— list:");
 	});
 
 	test("refuses a surface that shows nothing, and takes any name a writer gives it", () => {
@@ -221,19 +218,18 @@ describe("the rules a section's own shape earns", () => {
 			"### API",
 			[
 				"### API",
+				"— list: one option, defaulted",
 				"",
 				"- one option",
-				"",
 				"### Data",
+				"— list: one column",
 				"",
 				"- one column",
-				"",
 				"### Config",
+				"— list: one flag",
 				"",
 				"- one flag",
-				"",
 				"### Visual",
-				"",
 				"— none: nothing a person sees",
 			].join("\n"),
 		);

@@ -19,7 +19,7 @@ import { LEDGER_SCHEMA, renderLedger, spellsOpener, type LedgerClose } from "./l
 import { readPlanFile } from "./plan-file.ts";
 import { extractChecks, extractPlanSteps } from "./doc/projections.ts";
 import { HEADING, normalizeHeadingText } from "./doc/scan.ts";
-import { sectionGaps, sectionProblems, sectionRule } from "./doc/contract.ts";
+import { missingMedium, sectionGaps, sectionProblems, sectionRule } from "./doc/contract.ts";
 import { signatureMap, signaturesAgree } from "./signature.ts";
 
 /**
@@ -81,6 +81,11 @@ function gapsOf(body: string): string | undefined {
 	if (extractChecks(body).length === 0) {
 		return "`## Verification` holds no claim: each top-level item is a claim, ending `— run: `command`` or `— judged`. Nothing was written.";
 	}
+	// How a surface is shown: a medium and its drawing, `— list:` with its reason, or `— none: why`.
+	// The write path only — every plan written before this rule says nothing about a medium, and the
+	// review asking would light up the whole store for a rule it predates.
+	const how = missingMedium(body);
+	if (how !== undefined) return `${how}. Nothing was written.`;
 	// The rules a section's own content earns: a surface that shows nothing, a file line with no
 	// marker, a `## Risks` that states none. They live in the contract because the review reads
 	// the same rows above a hand-edited file.
