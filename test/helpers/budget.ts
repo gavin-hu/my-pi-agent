@@ -18,8 +18,15 @@
  * deadline in another session; both were green alone and on the re-run, and neither reproduced
  * once the machine-wide gate lock was in place, which is why this is time rather than retries.
  * Raising it is one edit here rather than a third bump of one surface's constant.
+ *
+ * It came down to 60 s on 2026-12-06, and the reason is the lock rather than a faster case: the
+ * 55.11 s spawn above happened beside a second gate, which `scripts/gate-lock.ts` now makes
+ * impossible, and the worst case measured with the lock in place is 25.6 s. So 60 s is ~2.3x
+ * headroom, and the bound that stops it climbing back is not this comment — `test/gates/rules/
+ * case-budget.ts` refuses a budget above a minute or below the 30 s the browser layer's own hooks
+ * already ask for.
  */
-export const CASE_BUDGET_MS = 90_000;
+export const CASE_BUDGET_MS = 60_000;
 
 /**
  * What a watchdog leaves its case: room to print the failure, land a trap's write, and tear down.

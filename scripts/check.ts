@@ -38,8 +38,8 @@ import { reclaimLine, sweep } from "./sweep-profiles.ts";
 /** One command in the chain: what to run, as `spawnSync` takes it. */
 export type Command = readonly string[];
 
-/** `--timeout 90000`, which is `CASE_BUDGET_MS`. See the note above: it cannot live in a config file. */
-const BUDGET: readonly string[] = ["--timeout", "90000"];
+/** `--timeout 60000`, which is `CASE_BUDGET_MS`. See the note above: it cannot live in a config file. */
+const BUDGET: readonly string[] = ["--timeout", "60000"];
 
 /** The flag as the wrapper takes it: `--parallel=<n>`, and never a value of its own choosing. */
 const PARALLEL_FLAG = "--parallel=";

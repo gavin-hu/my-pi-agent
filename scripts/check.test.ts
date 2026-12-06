@@ -71,8 +71,8 @@ describe("the ordinary gate", () => {
 		expect(display(plan.commands[1] ?? [])).toBe("bun run check:types");
 		// No tier and no ignore flag: the selection the graph makes is the selection that runs, and a
 		// page suite the change reaches is a suite the gate pays for.
-		expect(display(plan.commands[2] ?? [])).toBe("bun test --timeout 90000 --changed=main");
-		expect(display(plan.commands[3] ?? [])).toBe("bun test --timeout 90000 test/");
+		expect(display(plan.commands[2] ?? [])).toBe(`bun test --timeout ${CASE_BUDGET_MS} --changed=main`);
+		expect(display(plan.commands[3] ?? [])).toBe(`bun test --timeout ${CASE_BUDGET_MS} test/`);
 	});
 
 	test("says nothing about widening, because it did not widen", () => {
@@ -115,28 +115,28 @@ describe("what widens the gate", () => {
 		expect(lines({ all: true, changed: ["lib/shared/workflow/verify.ts"] })).toEqual([
 			"bun run check:format",
 			"bun run check:types",
-			"bun test --timeout 90000 --parallel=4",
+			`bun test --timeout ${CASE_BUDGET_MS} --parallel=4`,
 		]);
 		expect(planFor({ all: true, changed: [] }).why).toContain("check:all");
 	});
 
 	test("a tree with no branch to narrow against runs the full sweep", () => {
-		expect(testLines({ changed: [] })).toEqual(["bun test --timeout 90000 --parallel=4"]);
+		expect(testLines({ changed: [] })).toEqual([`bun test --timeout ${CASE_BUDGET_MS} --parallel=4`]);
 		expect(planFor({ changed: [] }).why).toContain("no branch to narrow against");
 	});
 
 	test("a runner file runs the full sweep, naming the file", () => {
 		const facts: Facts = { changed: ["docs/tutorials/first-board.md", "test/helpers/preload.ts"] };
-		expect(testLines(facts)).toEqual(["bun test --timeout 90000 --parallel=4"]);
+		expect(testLines(facts)).toEqual([`bun test --timeout ${CASE_BUDGET_MS} --parallel=4`]);
 		expect(planFor(facts).why).toContain("`test/helpers/preload.ts`");
 	});
 
 	test("a diff that could not be read runs the full sweep rather than guessing narrow", () => {
 		// A shallow clone, a detached HEAD, or a repository whose default branch is elsewhere has no
 		// `main`. Narrowing here would skip exactly the suites the change reaches.
-		expect(testLines({ changed: undefined })).toEqual(["bun test --timeout 90000 --parallel=4"]);
+		expect(testLines({ changed: undefined })).toEqual([`bun test --timeout ${CASE_BUDGET_MS} --parallel=4`]);
 		expect(planFor({ changed: undefined }).why).toContain("could not be read");
-		expect(testLines({})).toEqual(["bun test --timeout 90000 --parallel=4"]);
+		expect(testLines({})).toEqual([`bun test --timeout ${CASE_BUDGET_MS} --parallel=4`]);
 	});
 
 	test("the runner is the files the test invocation is made of", () => {
@@ -153,7 +153,8 @@ describe("what widens the gate", () => {
 		// The layer's declaration is the one path in the union that is *data*: it plans the layer it
 		// declares, and its own answer is the next describe block.
 		const logic = RUNNER_FILES.filter((path) => !SELECTION_FILES.includes(path));
-		for (const path of logic) expect(testLines({ changed: [path] })).toEqual(["bun test --timeout 90000 --parallel=4"]);
+		for (const path of logic)
+			expect(testLines({ changed: [path] })).toEqual([`bun test --timeout ${CASE_BUDGET_MS} --parallel=4`]);
 	});
 });
 
@@ -167,8 +168,8 @@ describe("a declaration change", () => {
 		// declaration adds nothing the gate is not already paying for.
 		const plan = planFor({ changed: [DECLARATION, ADDED_SUITE] });
 		expect(plan.commands).toHaveLength(4);
-		expect(display(plan.commands[2] ?? [])).toBe("bun test --timeout 90000 --changed=main");
-		expect(display(plan.commands[3] ?? [])).toBe("bun test --timeout 90000 test/");
+		expect(display(plan.commands[2] ?? [])).toBe(`bun test --timeout ${CASE_BUDGET_MS} --changed=main`);
+		expect(display(plan.commands[3] ?? [])).toBe(`bun test --timeout ${CASE_BUDGET_MS} test/`);
 		expect(plan.why).toContain("adds rows");
 	});
 
@@ -181,7 +182,7 @@ describe("a declaration change", () => {
 		for (const line of plan.commands.slice(2).map((command) => display(command))) {
 			expect(line).toContain(`--timeout ${CASE_BUDGET_MS}`);
 		}
-		expect(display(plan.commands[4] ?? [])).toBe("bun test --timeout 90000 test/");
+		expect(display(plan.commands[4] ?? [])).toBe(`bun test --timeout ${CASE_BUDGET_MS} test/`);
 		expect(plan.why).toContain("lost a row");
 	});
 
@@ -191,7 +192,7 @@ describe("a declaration change", () => {
 		const plan = planFor({ changed: [DECLARATION, "scripts/check.ts", ADDED_SUITE], selectionRemoved: true });
 		expect(plan.commands).toHaveLength(3);
 		expect(testLines({ changed: [DECLARATION, "scripts/check.ts"] })).toEqual([
-			"bun test --timeout 90000 --parallel=4",
+			`bun test --timeout ${CASE_BUDGET_MS} --parallel=4`,
 		]);
 		expect(plan.why).toContain("scripts/check.ts");
 	});
@@ -200,7 +201,9 @@ describe("a declaration change", () => {
 		// A law row added to the registry is run by `test/gates/laws.test.ts`, and a law that never ran
 		// is worse than a slow sweep — so the registry keeps the full sweep.
 		expect(SELECTION_FILES).not.toContain("test/gates/registry.ts");
-		expect(testLines({ changed: ["test/gates/registry.ts"] })).toEqual(["bun test --timeout 90000 --parallel=4"]);
+		expect(testLines({ changed: ["test/gates/registry.ts"] })).toEqual([
+			`bun test --timeout ${CASE_BUDGET_MS} --parallel=4`,
+		]);
 	});
 
 	test("names the layer it declares, so its command cannot drift from the law's list", () => {
@@ -213,7 +216,9 @@ describe("a declaration change", () => {
 describe("the line a reader sees", () => {
 	test("names bun rather than the interpreter's path", () => {
 		// The gate prints its chain as it runs, so this is what a transcript shows.
-		expect(display([process.execPath, "test", "--timeout", "90000"])).toBe("bun test --timeout 90000");
+		expect(display([process.execPath, "test", "--timeout", String(CASE_BUDGET_MS)])).toBe(
+			`bun test --timeout ${CASE_BUDGET_MS}`,
+		);
 	});
 
 	test("prints a command that is its own binary as it is", () => {
@@ -226,13 +231,13 @@ describe("a worker count a caller asks for", () => {
 		const plan = planFor({ ...LEAF, parallel: 4 });
 		expect(display(plan.commands[0] ?? [])).toBe("bun run check:format");
 		expect(display(plan.commands[1] ?? [])).toBe("bun run check:types");
-		expect(display(plan.commands[2] ?? [])).toBe("bun test --timeout 90000 --parallel=4 --changed=main");
-		expect(display(plan.commands[3] ?? [])).toBe("bun test --timeout 90000 --parallel=4 test/");
+		expect(display(plan.commands[2] ?? [])).toBe(`bun test --timeout ${CASE_BUDGET_MS} --parallel=4 --changed=main`);
+		expect(display(plan.commands[3] ?? [])).toBe(`bun test --timeout ${CASE_BUDGET_MS} --parallel=4 test/`);
 	});
 
 	test("is carried by a widened plan too, because only a human asked for it", () => {
 		expect(display(planFor({ all: true, parallel: 4 }).commands[2] ?? [])).toBe(
-			"bun test --timeout 90000 --parallel=4",
+			`bun test --timeout ${CASE_BUDGET_MS} --parallel=4`,
 		);
 	});
 
@@ -242,10 +247,10 @@ describe("a worker count a caller asks for", () => {
 		expect(lines({ changed: [LEAF_SUITE] }).some((line) => line.includes("--parallel"))).toBe(false);
 		// A hub-shaped diff and a full sweep both take the machine's count, inside the cap.
 		expect(testLines(HUB)).toEqual([
-			"bun test --timeout 90000 --parallel=4 --changed=main",
-			"bun test --timeout 90000 --parallel=4 test/",
+			`bun test --timeout ${CASE_BUDGET_MS} --parallel=4 --changed=main`,
+			`bun test --timeout ${CASE_BUDGET_MS} --parallel=4 test/`,
 		]);
-		expect(testLines({ all: true })).toEqual(["bun test --timeout 90000 --parallel=4"]);
+		expect(testLines({ all: true })).toEqual([`bun test --timeout ${CASE_BUDGET_MS} --parallel=4`]);
 	});
 
 	test("a caller's count is clamped to the cap rather than dropped", () => {
@@ -277,8 +282,8 @@ describe("the two lanes", () => {
 		const lanes = lanesOf(planFor({ ...BOX, ...LEAF }).commands);
 		expect(lanes.static.map((command) => display(command))).toEqual(["bun run check:format", "bun run check:types"]);
 		expect(lanes.tests.map((command) => display(command))).toEqual([
-			"bun test --timeout 90000 --changed=main",
-			"bun test --timeout 90000 test/",
+			`bun test --timeout ${CASE_BUDGET_MS} --changed=main`,
+			`bun test --timeout ${CASE_BUDGET_MS} test/`,
 		]);
 	});
 
