@@ -149,6 +149,7 @@
     "capture:screens": "bun run scripts/screenshots.ts",
     "capture:board": "bun run scripts/shots/board.ts",
     "capture:cards": "bun run scripts/shots/cards.ts",
+    "capture:covers": "bun run scripts/shots/covers.ts",
     "capture:code-review": "bun run scripts/shots/code-review.ts",
     "capture:file-browse": "bun run scripts/shots/file-browse.ts",
     "capture:plan": "bun run scripts/shots/plan-review.ts",

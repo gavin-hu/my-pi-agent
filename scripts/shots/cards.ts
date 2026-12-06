@@ -17,7 +17,7 @@
 
 import { fileURLToPath } from "node:url";
 import { captureFullPage, readyWhen } from "../capture/chrome.ts";
-import { parseShotArgs, runCli } from "../cli.ts";
+import { listNames, parseShotArgs, runCli } from "../cli.ts";
 
 /**
  * The window the capture opens at. A card sizes itself in `cards.css`, so this is a
@@ -45,7 +45,6 @@ export const CARDS: Record<string, Card> = {
 	wechat: { page: "wechat.html", png: "wechat.png" },
 	ends: { page: "ends.html", png: "ends.png" },
 	release: { page: "release.html", png: "release.png" },
-	"black-box-cover": { page: "black-box-cover.html", png: "black-box-cover.png" },
 	"black-box-hero": { page: "black-box-hero.html", png: "black-box-hero.png" },
 	"black-box-tail": { page: "black-box-tail.html", png: "black-box-tail.png" },
 };
@@ -63,12 +62,6 @@ export interface ShotOptions {
 	scale: number;
 	/** How long to wait for the page to settle, in milliseconds. */
 	waitMs: number;
-}
-
-/** `a`, `a and b`, or `a, b, and c` — the card names as the usage line reads them. */
-function listNames(names: string[]): string {
-	if (names.length <= 2) return names.join(" and ");
-	return `${names.slice(0, -1).join(", ")}, and ${names[names.length - 1]}`;
 }
 
 /** Parse the command line; throws a message the caller prints as usage. */
