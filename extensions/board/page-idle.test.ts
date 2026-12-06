@@ -16,7 +16,8 @@ import { afterAll, describe, expect, test } from "bun:test";
 import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { boardHarness } from "../../test/helpers/board.ts";
 import { graceTimer } from "../../test/helpers/fixtures/http.ts";
-import { settle, waitFor } from "../../test/helpers/process.ts";
+import { settle, waitFor, ATTACH_MS } from "../../test/helpers/process.ts";
+
 import { testMountSource } from "../../test/helpers/serve.ts";
 import { makeTempTracker } from "../../test/helpers/git.ts";
 import { createBoardPage, IDLE_FIRST_MS, IDLE_STOP_MS } from "./page.ts";
@@ -57,7 +58,7 @@ describe("the idle grace", () => {
 		const stream = await fetch(`http://127.0.0.1:${status.port}/board/events?token=${token}`);
 		expect(stream.status).toBe(200);
 		// The page has a reader; the grace must not be armed yet.
-		await settle(150);
+		await settle(ATTACH_MS);
 		expect((await page.status()).running).toBe(true);
 		await stream.body?.cancel();
 		// The first arm was stood down by the tab that attached, so the second is the one this

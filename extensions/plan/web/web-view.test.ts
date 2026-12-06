@@ -15,7 +15,7 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import type { ArmTimer } from "../../../lib/kernel/core/timer.ts";
 import { type TestBrowser } from "../../../test/helpers/browser.ts";
-import { settle, waitFor } from "../../../test/helpers/process.ts";
+import { settle, waitFor, WINDOW_MS } from "../../../test/helpers/process.ts";
 import { testMountSource } from "../../../test/helpers/serve.ts";
 import { eventsUrl, islandOf, reviewPage, reviewSuite, router } from "../../../test/helpers/fixtures/plan-web.ts";
 import {
@@ -149,7 +149,7 @@ describe("a view session", () => {
 		// A view has no decision to settle, so its closed page is the session's end — and the
 		// grace a reload needs still runs first.
 		await waitFor(() => armed !== undefined);
-		const outcome = await Promise.race([session.done.then(() => "settled"), settle(20).then(() => "pending")]);
+		const outcome = await Promise.race([session.done.then(() => "settled"), settle(WINDOW_MS).then(() => "pending")]);
 		expect(outcome).toBe("pending");
 		armed?.();
 		expect((await session.done).status).toBe("cancelled");
