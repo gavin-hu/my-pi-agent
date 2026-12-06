@@ -6,12 +6,12 @@
  * merges the plan's steps into the list `lib/shared/todo/replay.ts` replays from the
  * session branch: existing items keep their place and status, a step whose text
  * is already present is skipped, and the tool's item cap is respected without
- * dropping anything the user had. Progress after approval is the todo list's alone: the
- * plan file is never written for it, so nothing here mirrors a file's tick into a row.
+ * dropping anything the user had. Progress after approval is the todo list's: the plan file's boxes
+ * are a projection of it, written when a row completes, never the other way round.
  */
 
 import { MAX_TODOS, type PlanStepRef, type TodoItem } from "../../lib/shared/todo/item.ts";
-import { normalizeStepText, type PlanStep } from "./doc/projections.ts";
+import { normalizeStepText, elideStep, type PlanStep } from "./doc/projections.ts";
 
 /**
  * A step as the bridge seeds it: the plan's own words, and the marker its row should carry.
@@ -148,10 +148,10 @@ export function mergeTodos(
 /**
  * The step numbers of `path` whose todo rows are completed, in step order.
  *
- * Progress after approval is the todo list's, not the plan file's: a row records the plan
- * step it came from, so a surface joins the plan's steps to these numbers and draws the tick
- * the file no longer holds. A row marked in progress is not done, and a row another plan
- * seeded is not this plan's — the marker is compared as the store key `plan` wrote.
+ * A row records the plan step it came from, so a surface joins the plan's steps to these numbers —
+ * and the store writes the file's boxes from the same list, so a later session reads them without a
+ * branch. A row in progress is not done, and a row another plan seeded is not this plan's: the
+ * marker is compared as the store key `plan` wrote.
  */
 export function completedStepNumbers(path: string, todos: readonly TodoItem[]): number[] {
 	const numbers = new Set<number>();
@@ -160,4 +160,48 @@ export function completedStepNumbers(path: string, todos: readonly TodoItem[]): 
 		numbers.add(todo.planStep.step);
 	}
 	return [...numbers].sort((a, b) => a - b);
+}
+
+/** A step the plan file does not yet show as done, and the row's words that asked for it. */
+export interface StepMarkToWrite {
+	step: number;
+	/** The row's text as the list reads it, so the write can guard the number it ticks. */
+	expected: string;
+}
+
+/**
+ * The steps a list reports done that the plan file does not yet show, in step order.
+ *
+ * Two filters, both about not writing a tick nobody asked for. The row's words guard the number: a
+ * plan refined under the list may have moved a step, and ticking the sentence that moved into that
+ * number is the wrong write, so a disagreement is left to a person rather than guessed at. And a
+ * step the file already shows is left alone, which is what makes a whole-list write idempotent —
+ * the list is replaced whole on every call, so the same completed row arrives again and again.
+ */
+export function unmarkedSteps(path: string, steps: readonly PlanStep[], todos: readonly TodoItem[]): StepMarkToWrite[] {
+	const asked = new Map<number, string>();
+	for (const todo of todos) {
+		if (todo.status !== "completed" || todo.planStep?.path !== path) continue;
+		asked.set(todo.planStep.step, elideStep(todo.content));
+	}
+	const marks: StepMarkToWrite[] = [];
+	for (const [step, expected] of [...asked].sort(([left], [right]) => left - right)) {
+		const listed = steps[step - 1];
+		if (listed === undefined || listed.status === "completed") continue;
+		if (normalizeStepText(elideStep(listed.content)) !== normalizeStepText(expected)) continue;
+		marks.push({ step, expected });
+	}
+	return marks;
+}
+
+/**
+ * The todo list a branch published, through this entry's one deferral of the fold.
+ *
+ * `lib/shared/todo/replay.ts` is deferred rather than registered: a session that never approves a
+ * plan should not pay for it, and a second `import()` of it in another module of this entry could
+ * read a half-initialised namespace (`test/deferrals.test.ts`). So every caller awaits this.
+ */
+export async function branchTodos(entries: Iterable<unknown>): Promise<TodoItem[]> {
+	const { lastList } = await import("../../lib/shared/todo/replay.ts");
+	return lastList(entries);
 }

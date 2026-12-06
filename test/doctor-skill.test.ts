@@ -266,3 +266,127 @@ describe("the check table", () => {
 		expect(offenders, "a check the session cannot run is the failure this skill reports").toEqual([]);
 	});
 });
+
+/** One row of the specimen: the mark it carries, and the label it gives its check. */
+interface SampleRow {
+	mark: string;
+	label: string;
+}
+
+/** The report §4 prints: the header above the first rule, the rows between, the closing line under the last. */
+interface ReportSample {
+	header: string;
+	rows: SampleRow[];
+	actions: number;
+	closing: string;
+}
+
+/** The marks from worst to best, as §4's **Header** bullet orders them: `✕` over `!` over `?` over `✓`. */
+const SEVERITY = ["✓", "?", "!", "✕"];
+
+/** The half each table section speaks for, in the word §4's header prints for it. */
+const HALVES: ReadonlyArray<{ section: string; word: string }> = [
+	{ section: "## Session", word: "session" },
+	{ section: "## Repo", word: "repo" },
+];
+
+/** A check's label in the report: its name lowercased, spaces as `-`, so `Doc set` reads `doc-set`. */
+function labelOfCheck(name: string): string {
+	return name.toLowerCase().replaceAll(" ", "-");
+}
+
+/** The worst mark among a set of ranks: the one a half's header carries. */
+function worstOf(ranks: readonly number[]): string | undefined {
+	return ranks.length === 0 ? undefined : SEVERITY[Math.max(...ranks)];
+}
+
+/**
+ * The fenced block under `## 4. Report`: the header above the first rule, the rows between the two,
+ * the closing line below the last. A block that moved answers `undefined`, so the case fails loudly.
+ */
+function reportSampleOf(text: string): ReportSample | undefined {
+	const start = text.indexOf("## 4. Report");
+	if (start < 0) return undefined;
+	const body = text.slice(start).split("\n## ")[0] ?? "";
+	const fenced = /```text\n([\s\S]*?)```/u.exec(body)?.[1];
+	if (fenced === undefined) return undefined;
+	const lines = fenced.split("\n");
+	const rules = lines.flatMap((line, at) => (/^─{3,}$/u.test(line.trim()) ? [at] : []));
+	const first = rules[0];
+	const last = rules.at(-1);
+	if (first === undefined || last === undefined || last - first < 2) return undefined;
+	const inner = lines.slice(first + 1, last);
+	const rows = inner.flatMap((line) => {
+		const matched = /^([✓✕!?])\s+(\S+)\s+\S/u.exec(line);
+		if (matched?.[1] === undefined || matched[2] === undefined) return [];
+		return [{ mark: matched[1], label: matched[2] }];
+	});
+	return {
+		header: lines[first - 1] ?? "",
+		rows,
+		actions: inner.filter((line) => /^\s+→/u.test(line)).length,
+		closing: lines[last + 1] ?? "",
+	};
+}
+
+/** Every check's label, with the half that owns it, as `checks.md` states both. */
+function halvesOfChecks(): Map<string, string> {
+	const halves = new Map<string, string>();
+	for (const { section, word } of HALVES) {
+		for (const [name] of rowsOf(checks, section)) {
+			if (name !== undefined) halves.set(labelOfCheck(name), word);
+		}
+	}
+	return halves;
+}
+
+describe("the report sample", () => {
+	const halves = halvesOfChecks();
+	const sample = (): ReportSample => {
+		const found = reportSampleOf(skill);
+		if (found === undefined) throw new Error("§4 prints no fenced specimen to read");
+		return found;
+	};
+
+	test("finds the specimen, so every case below is not vacuous", () => {
+		const found = reportSampleOf(skill);
+		expect(found, "the fenced block §4 prints").toBeDefined();
+		expect(found?.rows.length ?? 0, "a specimen with no row shows nothing").toBeGreaterThanOrEqual(4);
+		expect(found?.closing ?? "", "the closing line under the last rule").toMatch(/^\d+ findings/u);
+	});
+
+	test("labels every row with a check the table names", () => {
+		const unknown = sample()
+			.rows.filter((row) => !halves.has(row.label))
+			.map((row) => row.label);
+		expect(unknown, "a label no check answers to is a row the table cannot rank or place").toEqual([]);
+	});
+
+	test("marks each half with the worst of its own rows", () => {
+		const { header, rows } = sample();
+		// An unroutable row drops out of the worst-of below, letting a contradicted header pass.
+		const unroutable = rows.filter((row) => !halves.has(row.label)).map((row) => row.label);
+		expect(unroutable, "a row no half can claim cannot be counted into one").toEqual([]);
+		const stated = [...header.matchAll(/\b(session|repo)\s+([✓✕!?])/gu)].flatMap((matched) =>
+			matched[1] === undefined || matched[2] === undefined ? [] : [{ word: matched[1], mark: matched[2] }],
+		);
+		expect(stated.length, "a header naming no half carries no mark to check").toBeGreaterThan(0);
+		const offenders = stated.flatMap(({ word, mark }) => {
+			const ranks = rows.flatMap((row) => (halves.get(row.label) === word ? [SEVERITY.indexOf(row.mark)] : []));
+			const want = worstOf(ranks) ?? "✓";
+			return want === mark ? [] : [`${word} reads ${mark}, and its own rows make it ${want}`];
+		});
+		expect(offenders, "the header is the worst mark of the half's rows, as §4 states").toEqual([]);
+	});
+
+	test("counts the rows in its closing line", () => {
+		const { rows, actions, closing } = sample();
+		const counts = /^(\d+) findings · (\d+) actions · (\d+) check unread/u.exec(closing);
+		expect(counts?.length ?? 0, "the closing line states findings, actions and unread checks").toBe(4);
+		const findings = rows.filter((row) => row.mark === "✕" || row.mark === "!").length;
+		const unread = rows.filter((row) => row.mark === "?").length;
+		expect(Number(counts?.[1] ?? -1), "findings").toBe(findings);
+		expect(Number(counts?.[2] ?? -1), "actions").toBe(actions);
+		expect(Number(counts?.[3] ?? -1), "unread").toBe(unread);
+	});
+});

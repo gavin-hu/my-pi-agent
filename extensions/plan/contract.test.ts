@@ -24,9 +24,7 @@ import { signatureMap, signaturesAgree } from "./signature.ts";
 import { DESCRIPTION, PlanParams } from "./tools.ts";
 
 /**
- * Every required section with a body a compose accepts, in the order the contract fixes.
- *
- * The order is the fixture's own statement: a body out of it is refused, so this list is what
+ * Every required section with a body a compose accepts, in the order the contract fixes: what
  * `bodyWithout` slices and what `kindBody` swaps one entry of.
  */
 const SECTION_BODIES: ReadonlyArray<readonly [string, string]> = [
@@ -36,7 +34,7 @@ const SECTION_BODIES: ReadonlyArray<readonly [string, string]> = [
 	["Changes", "### API\n\n- `fetch(url, { limit })` — one option, defaulted"],
 	["Risks", "- A bucket per host could leak — the suite shows it"],
 	["Verification", "- It still shows — run: `bun test`."],
-	["Approach", "- One move."],
+	["Steps", "- One move."],
 	["File changes", "- ~ `src/fetch.ts` — a bucket per host"],
 ];
 
@@ -48,9 +46,8 @@ function bodyWithout(title: string): string {
 }
 
 /**
- * A refactor's body: the sections this build requires, with a kind line as `## Verification`'s
- * first line. The kind is a line and not a list item, so the close's `extractChecks` never reads
- * it as a claim — it is the plan's own statement about what must stay true.
+ * A refactor's body: the required sections, with a kind line as `## Verification`'s first line — a
+ * line and not a list item, so the close's `extractChecks` never reads it as a claim.
  */
 function kindBody(kind: string): string {
 	return SECTION_BODIES.map(([name, text]) =>
@@ -89,7 +86,7 @@ describe("the contract table", () => {
 			"Changes",
 			"Risks",
 			"Verification",
-			"Approach",
+			"Steps",
 			"File changes",
 		]);
 	});
@@ -116,8 +113,10 @@ describe("the planning prompt", () => {
 		expect(prompt).toContain("— judged");
 	});
 
-	test("teaches no heading or field this build refuses", () => {
-		expect(prompt).not.toContain("## Steps");
+	test("teaches the heading this build writes, and no field it refuses", () => {
+		// The heading moved: the prompt names the one a writer types, never the alias a stored plan kept.
+		expect(prompt).toContain("## Steps");
+		expect(prompt).not.toContain("## Approach");
 		// Present is not enough: a field named anywhere the prompt is read could be read as a
 		// field to pass. Every line that names one has to forbid it, and `MOVED_FIELDS` says
 		// which fields those are, so a fifth cannot appear untaught.
@@ -191,7 +190,7 @@ describe("the kind a plan declares", () => {
 describe("the rules a section's own shape earns", () => {
 	/** The same sections, in an order the contract does not fix. */
 	function reordered(): string {
-		const wanted = ["Outcome", "Verification", "Context", "Not doing", "Changes", "Risks", "Approach", "File changes"];
+		const wanted = ["Outcome", "Verification", "Context", "Not doing", "Changes", "Risks", "Steps", "File changes"];
 		return wanted
 			.map((title) => `## ${title}\n\n${SECTION_BODIES.find(([name]) => name === title)?.[1] ?? ""}`)
 			.join("\n\n");
