@@ -46,6 +46,7 @@ than a row in a table.
 | [`kernel/core/highlight/languages.ts`](./kernel/core/highlight/languages.ts) | Which tokenizer a file or a fence asks for: `HighlightLanguage`, `EXTENSIONS`, `detectLanguage`, `FENCE_ALIASES`, `fenceLanguage`. |
 | [`kernel/core/highlight/clike.ts`](./kernel/core/highlight/clike.ts) | The C-like scan, `scanCLike`, and the `js`/`ts`/`json`/`java` tables it reads. |
 | [`kernel/core/highlight/css.ts`](./kernel/core/highlight/css.ts) | The `css`/`scss`/`sass`/`less` scan, `scanCss`, which reads brace depth across lines. |
+| [`kernel/core/highlight/html.ts`](./kernel/core/highlight/html.ts) | The `html`/`xml`/`vue`/`svelte` scan: `isTagName`, `isAttrName`, `scanTagTail`, `scanHtml`. |
 | [`kernel/core/lazy.ts`](./kernel/core/lazy.ts) | Deferred module loading and its freshness: `lazy`, `digestOfFiles` (a list of paths, in order), `keyedSpecifier` (the relative `./x.ts?v=<digest>` a second evaluation is imported under), `assertDeferredPresent`, `deferredSpecifiers`. |
 | [`kernel/core/lines.ts`](./kernel/core/lines.ts) | `LineSplitter`: a byte-safe splitter for program output, capping an over-long line. Shared by `job`, `watch`, `subagent`. |
 | [`kernel/core/markdown.ts`](./kernel/core/markdown.ts) | A markdown link: `linksIn`, `resolveDocLink`, `withoutTargets`, `rewrittenTarget`, `anchorsIn` — the rule the doc gate and the landing door read. |
