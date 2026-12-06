@@ -11,7 +11,7 @@
  */
 
 import { Key, matchesKey } from "@earendil-works/pi-tui";
-import { isCloseKey } from "./cursor.ts";
+import { isDismissKey } from "./cursor.ts";
 
 /** What a resolved key asked for. */
 export type ConfirmOutcome = "accept" | "dismiss";
@@ -56,7 +56,7 @@ export class ConfirmState {
 			request.accept();
 			return "accept";
 		}
-		if (data === "n" || data === "N" || isCloseKey(data) || data === "q") {
+		if (data === "n" || data === "N" || isDismissKey(data)) {
 			this.request = undefined;
 			return "dismiss";
 		}
