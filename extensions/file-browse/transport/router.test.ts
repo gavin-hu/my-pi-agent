@@ -326,7 +326,9 @@ describe("live path revision", () => {
 	test("moves when the file is rewritten, and answers null for a path that is gone", async () => {
 		fixture = makeFixture();
 		const drawn = async (path: string) =>
-			JSON.parse(text(await handleRequest({ ...context(), live: idleStatus() }, "GET", `/api/path-rev?path=${path}`, {})));
+			JSON.parse(
+				text(await handleRequest({ ...context(), live: idleStatus() }, "GET", `/api/path-rev?path=${path}`, {})),
+			);
 
 		const before = await drawn("a.txt");
 		writeFileSync(join(fixture.root, "a.txt"), "hello\nworld\nagain\n");
