@@ -19,6 +19,7 @@
  */
 
 import { spawnSync } from "node:child_process";
+import { BROWSER_SUITES } from "../test/helpers/browser-suites.ts";
 import { acquireGate } from "./gate-lock.ts";
 
 /** One command in the chain: what to run, as `spawnSync` takes it. */
@@ -83,21 +84,35 @@ function parallelFlag(facts: Facts): readonly string[] {
 }
 
 /**
- * The files a change to which makes the run a change to the *runner*: the test invocation, its
- * preload, the compiler's options, the lockfile. `test/README.md` states the rule; this is what
- * enforces it, so nobody has to remember it on the one morning it matters.
+ * The files a change to which changes the *runner*: the invocation, its preload, the compiler's
+ * options, the lockfile, and the law registry.
+ *
+ * The registry is logic rather than selection: a law row added to it is run by
+ * `test/gates/laws.test.ts`, and a law that never ran is worse than a slow sweep — so a registry
+ * edit keeps the full sweep (`#1439`'s condition on this split).
  */
-export const RUNNER_FILES: readonly string[] = [
+export const RUNNER_LOGIC: readonly string[] = [
 	"package.json",
 	"tsconfig.json",
 	"bun.lock",
 	"bunfig.toml",
 	"test/helpers/preload.ts",
-	// The layer's declaration is the gate's selection too: a change to it changes what `check` runs.
-	"test/helpers/browser-suites.ts",
-	// A law is run by one suite, so the registry is the gate's own selection: an edit to it is a runner edit.
 	"test/gates/registry.ts",
+	// The gate's own file: a change to the chain is a change to the runner.
+	"scripts/check.ts",
 ];
+
+/**
+ * The one list whose rows are *data*: the browser layer's declaration.
+ *
+ * A row added for a suite the branch's own diff names costs the gate nothing — `--changed=main`
+ * already runs that suite — while a removed or moved row changes coverage and plans the layer it
+ * declares, whole. The gate reads these rows rather than treating the list as behaviour.
+ */
+export const SELECTION_FILES: readonly string[] = ["test/helpers/browser-suites.ts"];
+
+/** The runner's paths, the selection list included, for a caller that only asks "is this the runner". */
+export const RUNNER_FILES: readonly string[] = [...RUNNER_LOGIC, ...SELECTION_FILES];
 
 /** What the gate knows before it starts. */
 export interface Facts {
@@ -113,6 +128,14 @@ export interface Facts {
 	 * change under test.
 	 */
 	parallel?: number;
+	/**
+	 * Whether the selection list's own diff removed a row.
+	 *
+	 * `changed` carries names, so it cannot say this: an addition costs nothing the branch does not
+	 * already pay, and a removal changes what the layer covers. Asked only when a selection file is in
+	 * the diff; absent reads as "nothing was removed", the narrow answer.
+	 */
+	selectionRemoved?: boolean;
 }
 
 /** The chain to run, and the line that says why it has that shape (`undefined` for the ordinary one). */
@@ -124,9 +147,9 @@ export interface Plan {
 /**
  * The chain one `check` makes.
  *
- * Four answers, and each of the three wider ones says why: a gate that got bigger silently is as
- * confusing as one that got smaller. The last answer is the only narrow one, and it is narrow only
- * because the first three did not apply.
+ * Six answers, and every widened one says why: a gate that got bigger silently is as confusing as
+ * one that got smaller. The last two are the narrow ones, and the selection list's answer is the one
+ * that reads a diff's content rather than its names.
  */
 export function planFor(facts: Facts): Plan {
 	const full = (why: string): Plan => ({ commands: [FORMAT, TYPES, tests(facts)], why });
@@ -137,8 +160,29 @@ export function planFor(facts: Facts): Plan {
 	if (facts.changed === undefined) return full("the branch diff could not be read, so the full sweep runs");
 	// No branch to compare with: the same tree a person gates before a release, where everything is owed.
 	if (facts.changed.length === 0) return full("there is no branch to narrow against, so the full sweep runs");
-	const runner = facts.changed.find((path) => RUNNER_FILES.includes(path));
-	if (runner !== undefined) return full(`\`${runner}\` is the runner, so the full sweep runs`);
+	// Any runner-logic file wins over a selection list, in either order the diff hands them over: a
+	// branch that adds a suite row and edits the runner must run everything.
+	const logic = facts.changed.find((path) => RUNNER_LOGIC.includes(path));
+	if (logic !== undefined) return full(`\`${logic}\` is the runner, so the full sweep runs`);
+	const selection = facts.changed.find((path) => SELECTION_FILES.includes(path));
+	if (selection !== undefined) {
+		if (facts.selectionRemoved !== true) {
+			return {
+				commands: [FORMAT, TYPES, tests(facts, "--changed=main"), tests(facts, "test/")],
+				why: `\`${selection}\` only adds rows, and this branch's own suites are in the diff`,
+			};
+		}
+		return {
+			commands: [
+				FORMAT,
+				TYPES,
+				tests(facts, "--changed=main"),
+				tests(facts, ...[...BROWSER_SUITES].sort()),
+				tests(facts, "test/"),
+			],
+			why: `\`${selection}\` lost a row, so the browser layer it declares runs whole`,
+		};
+	}
 	return {
 		commands: [FORMAT, TYPES, tests(facts, "--changed=main"), tests(facts, "test/")],
 	};
@@ -155,6 +199,19 @@ export function display(command: Command): string {
 	const parts: string[] = [command[0] === process.execPath ? "bun" : (command[0] ?? "")];
 	for (const argument of command.slice(1)) parts.push(argument);
 	return parts.join(" ");
+}
+
+/**
+ * Whether the layer's declaration lost a row, by reading its own diff.
+ *
+ * `--name-only` cannot say: an addition and a removal are the same path. A rename shows as a
+ * removal, which is the safe side — the layer running whole can cost time, never coverage — and a
+ * read that fails answers the same way, for the same reason.
+ */
+function declarationLostRow(cwd: string): boolean {
+	const read = spawnSync("git", ["diff", "-U0", "main", "--", ...SELECTION_FILES], { cwd, encoding: "utf8" });
+	if (read.error !== undefined || read.status !== 0) return true;
+	return read.stdout.split("\n").some((line) => line.startsWith("-") && !line.startsWith("---"));
 }
 
 /** `git diff --name-only main`, or `undefined` when git cannot answer. */
@@ -206,9 +263,15 @@ if (import.meta.main && asked.refusal !== undefined) {
 	console.error(`check: ${asked.refusal}`);
 	process.exit(2);
 }
+const changed = changedSince(process.cwd());
 const plan = planFor({
 	all: process.argv.includes("--all"),
-	changed: changedSince(process.cwd()),
+	changed,
 	parallel: asked.parallel,
+	// One `git diff` for the one file whose diff says more than its name — and only when that file is
+	// in the branch's own list.
+	...(changed?.some((path) => SELECTION_FILES.includes(path)) === true
+		? { selectionRemoved: declarationLostRow(process.cwd()) }
+		: {}),
 });
 if (import.meta.main) run(plan);
