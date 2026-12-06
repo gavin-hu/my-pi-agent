@@ -136,8 +136,7 @@ export function registerTools(
 			"While plan mode is active, write the full plan with action write, show it with action present, and sign the answer the person gave with action approve.",
 			"When refining with plan_path, keep every section heading as it was: the review marks changed sections by heading, " +
 				"so a rename reads as an edit.",
-			"After a plan is approved, its steps are in the todo list: mark each one completed there as you finish it, never in " +
-				"the plan file.",
+			"After a plan is approved, its steps are in the todo list: mark each one completed there as you finish it.",
 			"Call action cancel when the user asks to leave without approving a plan.",
 		],
 		parameters: PlanParams,
