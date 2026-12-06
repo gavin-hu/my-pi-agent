@@ -9,7 +9,7 @@ import { visibleWidth } from "@earendil-works/pi-tui";
 import { ROLE_SGR, roleSgrTheme } from "../../../test/helpers/fakes.ts";
 import { buildPanel, enabledItem, focusPanel, selectedLine } from "../../../test/helpers/fixtures/panel.ts";
 import { fakeSettingsSurface, settingsSnapshot } from "../../../test/helpers/fixtures/settings.ts";
-import { settle } from "../../../test/helpers/process.ts";
+import { settle, waitFor } from "../../../test/helpers/process.ts";
 import { MAX_SETTING_ROWS, settingViews } from "./settings.ts";
 import { type SettingsSurface } from "./settings-runtime.ts";
 import { groupAt, settingEntries } from "./tui/entries.ts";
@@ -130,8 +130,7 @@ describe("PanelComponent sections", () => {
 
 		focusPanel(component, "Desktop notifications");
 		component.handleInput(" ");
-		await settle();
-		await settle();
+		await waitFor(() => component.render(80).join("\n").includes("disk full"));
 
 		const text = component.render(80).join("\n");
 		expect(text).toContain("disk full");
@@ -161,8 +160,7 @@ describe("PanelComponent sections", () => {
 		component.render(80);
 		focusPanel(component, "Desktop notifications");
 		component.handleInput(" ");
-		await settle();
-		await settle();
+		await waitFor(() => component.render(80).join("\n").includes(" pending"));
 
 		const lines = component.render(80);
 		expect(lines.join("\n")).toContain(" pending");
@@ -175,9 +173,7 @@ describe("PanelComponent sections", () => {
 
 		focusPanel(component, "Desktop notifications");
 		component.handleInput(" ");
-		await settle();
-		await settle();
-
+		await waitFor(() => settings.changes.length === 1);
 		expect(settings.changes).toEqual(["project:notify.enabled"]);
 		expect(settings.isDirty()).toBe(true);
 		const text = component.render(80).join("\n");

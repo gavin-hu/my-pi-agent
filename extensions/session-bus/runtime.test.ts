@@ -7,7 +7,7 @@ import { fakeCtx } from "../../test/helpers/context.ts";
 import { scratchDir } from "../../test/helpers/env.ts";
 import { execP, makeRepo, makeTempTracker } from "../../test/helpers/git.ts";
 import { canCreateSymlinks } from "../../test/helpers/platform.ts";
-import { settle } from "../../test/helpers/process.ts";
+import { waitFor } from "../../test/helpers/process.ts";
 import { runSlowSuites } from "../../test/helpers/slow-suite.ts";
 import { namedFrom } from "../../test/helpers/team-names.ts";
 import { createSessionBus, type SessionBus, type SessionBusOptions } from "./runtime.ts";
@@ -744,13 +744,7 @@ describe.skipIf(!canCreateSymlinks())("symlinked paths", () => {
 
 describe("heartbeat", () => {
 	/** A heartbeat writes without being awaited, so a test waits for the record instead. */
-	async function until(read: () => Promise<boolean>): Promise<void> {
-		for (let attempt = 0; attempt < 100; attempt += 1) {
-			if (await read()) return;
-			await settle(2);
-		}
-		throw new Error("the heartbeat's write did not land");
-	}
+	const until = (read: () => Promise<boolean>): Promise<void> => waitFor(read);
 
 	test("a session whose heartbeat fires outlives a TTL a silent one does not", async () => {
 		const dir = scratchDir(temps, "pi-session-bus-");

@@ -12,7 +12,7 @@ import { coloringTheme, mouseEvent } from "../../../test/helpers/fakes.ts";
 import { buildPanel, enabledItem, selectedLine } from "../../../test/helpers/fixtures/panel.ts";
 import { fakeSettingsSurface } from "../../../test/helpers/fixtures/settings.ts";
 import { makeItem } from "../../../test/helpers/fixtures/picker.ts";
-import { settle } from "../../../test/helpers/process.ts";
+import { settle, waitFor } from "../../../test/helpers/process.ts";
 import type { ResourceItem } from "../picker/types.ts";
 import { PanelComponent } from "./tui.ts";
 
@@ -24,7 +24,7 @@ describe("PanelComponent input", () => {
 
 		component.handleInput("j");
 		component.handleInput(" ");
-		await settle();
+		await waitFor(() => projectStore.calls.setProjectExtensionPaths.length === 1);
 
 		// The screen opens on Project, so the write is the project document's.
 		expect(projectStore.calls.setProjectExtensionPaths.at(-1)).toContain("-/agent/extensions/auto.ts");
@@ -35,8 +35,7 @@ describe("PanelComponent input", () => {
 
 		expect(component.render(80).join("\n")).not.toContain("Pending");
 		component.handleInput(" ");
-		await settle();
-		await settle();
+		await waitFor(() => component.render(80).join("\n").includes("saved, not applied"));
 
 		expect(component.render(80).join("\n")).toContain("saved, not applied");
 	});
@@ -72,16 +71,14 @@ describe("PanelComponent input", () => {
 		const { component, projectStore } = buildPanel({ items: [item] });
 
 		component.handleInput(" ");
-		await settle();
-		await settle();
+		await waitFor(() => projectStore.calls.setProjectExtensionPaths.at(-1)?.length === 2);
 		expect(projectStore.calls.setProjectExtensionPaths.at(-1)).toEqual([
 			"/agent/extensions/auto.ts",
 			"-/agent/extensions/auto.ts",
 		]);
 
 		component.handleInput("u");
-		await settle();
-		await settle();
+		await waitFor(() => projectStore.calls.setProjectExtensionPaths.at(-1)?.length === 0);
 
 		expect(projectStore.calls.setProjectExtensionPaths.at(-1)).toEqual([]);
 		const row = component
