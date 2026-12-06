@@ -40,7 +40,7 @@ describe("the asks nobody answered", () => {
 		landMessage(dir, storedName("s-1"), { id: "a-new", kind: "ask" }, NOW + ASK_BOUND_MS);
 		const ledger = await readMailLedger(dir, [record("s-1")]);
 		// The bound is exclusive: a message exactly on it is still a peer's turn in flight.
-		expect(overdue(ledger, "s-1", NOW + ASK_BOUND_MS)).toEqual({ count: 1, since: NOW });
+		expect(overdue(ledger, "s-1", NOW + ASK_BOUND_MS)).toEqual({ count: 1, since: NOW, gone: 0 });
 		expect(overdue(ledger, "s-1", NOW)).toBeUndefined();
 	});
 
@@ -59,8 +59,8 @@ describe("the asks nobody answered", () => {
 		landMessage(dir, storedName("s-1"), { id: "a-1", kind: "ask" }, NOW);
 		landMessage(dir, storedName("s-2"), { id: "b-1", kind: "ask" }, NOW + 5_000);
 		const ledger = await readMailLedger(dir, [record("s-1"), record("s-2")]);
-		expect(overdue(ledger, "s-1", NOW + 60_000)).toEqual({ count: 1, since: NOW });
-		expect(overdue(ledger, "s-2", NOW + 60_000)).toEqual({ count: 1, since: NOW + 5_000 });
+		expect(overdue(ledger, "s-1", NOW + 60_000)).toEqual({ count: 1, since: NOW, gone: 0 });
+		expect(overdue(ledger, "s-2", NOW + 60_000)).toEqual({ count: 1, since: NOW + 5_000, gone: 0 });
 		// An inbox no record holds, and one the bus holds but nobody wrote to: both owe nothing.
 		expect(overdue(ledger, "nobody", NOW + 60_000)).toBeUndefined();
 		const empty = await readMailLedger(busDir(), [record("s-3")]);
@@ -72,6 +72,22 @@ describe("the asks nobody answered", () => {
 		landMessage(dir, storedName("s-1"), { id: "h-1" }, NOW);
 		const ledger = await readMailLedger(dir, [record("s-1")]);
 		expect(overdue(ledger, "s-1", NOW + 60_000)).toBeUndefined();
+	});
+
+	test("names an ask whose asker left as gone, not as a debt nobody can pay", async () => {
+		// An answer is a file in the asker's inbox, so an ask from a session the bus has pruned is one
+		// no reply can reach. It is still counted, and counted apart (#1395).
+		const dir = busDir();
+		landMessage(dir, storedName("s-1"), { id: "a-departed", kind: "ask", from: "s-9" }, NOW);
+		landMessage(dir, storedName("s-1"), { id: "a-live", kind: "ask", from: "s-2" }, NOW + 5_000);
+		const ledger = await readMailLedger(dir, [record("s-1"), record("s-2")]);
+		expect(overdue(ledger, "s-1", NOW + 60_000, new Set(["s-1", "s-2"]))).toEqual({
+			count: 1,
+			since: NOW,
+			gone: 1,
+		});
+		// With no liveness read every ask is a debt, which is the answer for a caller that read no records.
+		expect(overdue(ledger, "s-1", NOW + 60_000)).toEqual({ count: 2, since: NOW, gone: 0 });
 	});
 });
 

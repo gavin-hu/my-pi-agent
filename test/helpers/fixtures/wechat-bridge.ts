@@ -86,7 +86,7 @@ export function updates(msgs: WeixinMessage[], buf = "c1"): UpdatesResponse {
 	return { ret: 0, msgs, buf };
 }
 
-export interface ClientOptions {
+interface ClientOptions {
 	/** URL -> ciphertext bytes for downloadCdn. */
 	media?: Record<string, Uint8Array>;
 	/** Omit the typing ticket, disabling the indicator. */
@@ -176,14 +176,14 @@ export function makeClient(
 	};
 }
 
-export interface Script {
+interface Script {
 	/** Hold the first turn of each session until `release` is called. */
 	hold?: boolean;
 	/** Answers, in order; a session with none answers "pong". */
 	answers?: string[];
 }
 
-export interface FakePeer {
+interface FakePeer {
 	chatTurn: ChatTurn;
 	session: {
 		prompt: (text: string, options?: { images?: unknown }) => Promise<void>;
@@ -197,7 +197,7 @@ export interface FakePeer {
 }
 
 /** A chat-turn double: records the prompt and answers with the script. */
-export function fakePeer(script: Script): FakePeer {
+function fakePeer(script: Script): FakePeer {
 	const prompts: Array<{ text: string; images?: unknown }> = [];
 	const answers = [...(script.answers ?? ["pong"])];
 	let last = "";

@@ -6,261 +6,77 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.33.0] - 2026-12-05
+
 ### Added
 
-- `goal`: one displayed objective, two states, three verbs
+- `board`: **the seat is a lease, and the pen is its office** — `/lead` takes and drops the seat and reports it on a bare word, so the lead is read from the store and not from a configured name; a seat may hold one card under an explicit work grant; the pool says which cards are ready to execute; the Waiting pane lists what is owed and the Agents column who is here; the Team tab names the slot that holds a session, and says when nobody holds the seat; an unanswered ask reaches the lead's round line after a bound; the turn line is a four-line contract with counted clipping; one tool per noun is left — `board`, `card`, `session`
 
-- `docs`: plan file schema 2: markdown sections over a bottom ledger, signed per section
+- `session-bus`: **`/sessions` is a board, not a mailbox** — Mail, Here and Unheld are scopes on its summary row, so one screen answers who is busy, who owes me and what nobody holds; a session registers under a generic details block, and a refused block names what to drop; the bus opens and clears what nobody holds without a membership; `/team join` takes a standing with liveness, never a config name; a message's kind owns the reference it names; a teammate's name lives in its slot, and a join writes no title
+
+- `plan`: **the promise is a file, and its sections are what a person signs** — schema 2 puts markdown sections over a bottom ledger and signs each one; eight ordered sections, a composed title, and a close that compares the tree; the store gets its own `/plans` door and `/plan` takes only tasks; `/plans` takes no words and keeps no board fact; an item remembers the step it came from; the review page serves its model as a module, and a field comment can be written from it; `/plans` draws the store as a lane strip — unsigned, approved, closed, unrecorded
+
+- `bytefly`: **the panel is a place, not a prompt** — the control centre is a tabbed board whose title names it, one list, a two-line fact block and six keys; `Enter` shows a row's facts — writes, doc, JSON — under one growth; pending changes are a list and the confirm names them; one pointer map routes tab, scope and checkbox clicks through one hit test; settings gain a waiver row under the row ceiling's one owner; the transcript stops drawing a Thinking row per assistant message
+
+- `memory`: **the store says which of its scopes it is writing** — `/memory` draws them as a tab strip on the summary row; a note refused for its shape is refused before the call, and the rule that refused it is named; the command surface names a store or a target, never a note
+
+- `goal`: one displayed objective, two states and three verbs
+
+- `job`: one verdict builder, each part keeping its own ink, every summary count naming a row, and the list drawn through one screen value; `/jobs` acts on the focused row with one drop key, scopes by lifecycle and states each row's outcome
+
+- `subagent`: one row per task, and the verdict first
 
 - `notices`: one session-wide pending drain — counts to the model, bodies to the tool
 
-- `board`: /lead reports the seat on a bare word, and take/drop name the writes
-
-- `board`: an unanswered ask reaches the lead's round line after a bound
-
-- `board`: the lead is required, and the pen is its office
-
-- `board`: a seat may hold one card under an explicit work grant
-
-- `board`: the Waiting pane lists what is owed, the Agents column who is here
-
-- `board`: one tool per noun — `board`, `card`, `session` — and the `team` tool is gone
-
-- `plan`: /plans takes no words, and the store keeps no board fact
-
-- `board`: /lead takes and drops the seat
-
-- `plan`: an item remembers the step it came from
-
-- `plan`: the store gets its own /plans door, and /plan takes only tasks
-
-- `session-bus`: the board clears mail and claims, and `/sessions` takes no words
-
-- `session-bus`: register a session under a generic details block
-
-- `team`: a message's kind owns the reference it names
-
-- `board`: the pool says which cards are ready to execute
-
-- `board`: the seat's turn line is a four-line contract with counted clipping
-
-- `board`: the Team tab names a session from the slot that holds it
-
-- `board`: an unattended seat requests a signature; only a person grants one
-
-- `board`: /lead opens and closes the lead mode, and /board is only the page
-
-- `session-bus`: an address is derived from the session, never chosen for it
-
-- `team`: the teammate's name lives in its slot, and a join writes no title
-
-- `board`: the seat reads git as a tool and holds no shell
-
-- `team`: /team join takes a standing with liveness, not a config name
-
-- `board`: a seat is a leased role in the store, not a mode on the branch
+- `skills`: two that decide before anything is written — `design`, which picks a change's shape before it is planned, and `doctor`, one read-only checkup of the live session and this package
 
 ### Changed
 
-- `board`: the board and team REQUIREMENTS rows land unformatted, so main's format gate is red
+- `board`: **the board is a record over the branch, and every door is judged** — the card's record is `lib/board` and the lifecycle is what stays above it; the domain comes home to `extensions/board` behind `api.ts`; the round moves in beside the cards; one effect-class table decides what any role may call, and every registered tool is judged by the lane or exempt with a reason; one tab strip carries three semantics in one paint; the bare word is a screen, clipped and lane-grouped; print mode's absent rail and its notice belong to the funnel; a card's lane is derived from its facts, one park, and a sign bound to its evidence; an empty changelog is refused, and the race that emptied it is named; the landing is a fenced push-CAS transaction in a scratch arena, and it keeps no changelog — the release derives the section instead
 
-- `board`: the round moves in beside the cards
+- `session-bus`: **a name is derived at read** — only a join makes a session addressable, and `/team join` is the only word that opens the bus; a name is the record's id, resolved from the live record, so a standing's outlived holder cannot answer; the bus and the team are two directories over one identity shape; the session API answers over one typed transport; `/sessions` is one list with five keys, not four tabs with eight; a claim names a card, and only the board makes one; the leave is one body, shared by `/team exit` and `/lead`; the round lists the team, and `/team` keeps two words
 
-- `job`: watch moves in as a second line source
+- `plan`: **one parser, and the promise is a projection of it** — one dialect migrated on read, and a ledger the body cannot spoof; progress leaves the signed plan, so the signature needs no exceptions; approve and close are two facts, and the card owns the second; one review model, so the screen and the remote digest draw facts instead of deriving them; the 29 `web-*` modules and their 31 suites move under `extensions/plan/web/`; `tools.test.ts` splits into a suite per tool
 
-- `refactor`: the git tool moves to its own extension and plan mode drops bash
+- `bytefly`: **one vocabulary, for every screen that docks** — one tab strip for the five boards, places only, the title rule carrying the judgement; one walk, one strip and one place vocabulary for every docked board; the frame owns its height, so no screen keeps chrome arithmetic; the tool-block accent is rebuilt from the call line's plain text, not from the theme's escapes; five suites of a thousand lines split into suites that ask one question each
 
-- `board`: the tool set is membership's, and a card's lane refuses in words, so no tool is hidden
+- `job`: **each tool owns its record** — the todo list is a domain and its rules live in `lib/todo`; the goal record is one entry and the phase has one owner; `/watchers` lists and manages them, and `watch` moves in as a second line source beside them; a per-store daemon owns every job and a session is its lease; a subagent run keeps a bounded record in the details and its full stream in a log, and the live-child pool owns every child
 
-- `refactor`: plan and lead are records over that judge, stacked by intersection
+- `test`: **the ring is the path, and a count may only fall** — `lib/` splits into `core/` and `host/`, both rungs gated, and `core` splits into value, files, text and copy; `lib/web` splits into web, page, stream and markdown; a module's home is derived from who imports it; `AT_THE_BAR` is deleted, so no trim lands on 599; `FAN_OUT` names a directory at its module count and a named height records its setups; every module an entry defers twice goes through one memoised loader; the cap table covers every published bound; the fixture directory is curated, one harness each
 
-- `docs`: the landing clause states what the door accepts now
+- `docs`: the black-box programming article is published under `docs/articles/`, and the doors it quotes are the ones that exist — the landing clause states what the door accepts now, `card.md` states park and resume once, the first-board tutorial teaches the card verbs that replaced `contract`, `move` and `shelve`, and the front page's hero is a lead's turn — the round, one card, and the chip that says who holds the seat — where it used to show a plan-mode diff
 
-- `docs`: lib/tui/README.md names the wrong suite for the design page's tables
+- `skills`: `init` gives each artifact one owner — a tables-only bank, an interview derived from the sheet, and draft rules with their examples; `next` keeps its process page behind a cap gate; `refactor`'s findings are falsifiable, with a confirm column, an outlier ledger and a surface check; `board-triage` hands off with the real verbs and bounds its report by class
 
-- `test`: the changelog plan is proven through its own seam
+### Removed
 
-- `subagent`: a run keeps a bounded record in the details and its full stream in a log
+- `bytefly`: the doctor, entirely — its tool, its command, its notice, its panel verdicts, its prerequisites table, and the per-extension doctor commands
 
-- `plan`: the read-only hint cannot admit a tool whose schema takes a path
+- `subagent`: background runs and `/agents` are removed, and the live-child pool owns every child
 
-- `job`: a per-store daemon owns every job, and a session is a lease
-
-- `subagent`: background runs and /agents are removed, and the live-child pool owns every child
-
-- `plan`: plan artifact: a promise block the model and the person both read
-
-- `tui`: the frame owns its height, so no screen keeps chrome arithmetic
-
-- `plan`: the review page's client splits so the promise bands can be drawn
-
-- `test`: lib/core/ splits into value, files, text and copy, and the budget pays
-
-- `test`: lib/ is split into core/ and host/, both rungs gated
-
-- `board`: the lead is the seat, not a configured name
-
-- `watch`: /watchers lists and manages the watchers
-
-- `board`: the /board surface is one word per authority — sign, lend, next, stop
-
-- `board`: the card's record is lib/board, and the lifecycle is what stays above it
-
-- `team`: the round lists the team, and /team keeps two words
-
-- `todo`: the work table is policy's, not the nudge's
-
-- `goal`: the record is one entry, and the phase has one owner
-
-- `session-bus`: the three unsplit floor modules, priced against the entry graph
-
-- `todo`: the list is a domain, its rules live in lib/todo
-
-- `session-bus`: a session's identity has one shape, and the bus and the team are two directories
-
-- `team`: a name lives on the session's record, so a /sessions row prints it
-
-- `session-bus`: answer the session API over one typed transport
-
-- `session-bus`: the slot join moves to the floor, so a bus row can name a session
-
-- `board`: the Needs-you column's cases wait on the ask row, and assert the card it names
-
-- `board`: an empty changelog is refused, and the race that emptied it is named
-
-- `board`: the page reads the team and names /team join instead of joining
-
-- `session-bus`: a name is the record's id, derived at read
-
-- `session-bus`: the label module is named for the address it holds
-
-- `team`: the leave is one body, shared by /team exit and /lead
-
-- `session-bus`: a claim names a card, and only the board makes one
-
-- `session-bus`: only a join makes a session addressable
-
-- `session-bus`: the /sessions watch toggle toggles listening, never joins
-
-- `board`: one effect-class table decides what any role may call
-
-- `session-bus`: /team join is the only word that opens the bus
-
-- `highlight`: a tokenizer loop that stops advancing should fail a case, not hang the suite
+- `board`: the `team` tool is gone, and membership is the `session` tool's
 
 ### Fixed
 
-- `job`: one deferred config load per entry, so /jobs cannot read a half-built module
+- `board`: **a signature covers a commit, and the tree its gate ran on** — a present records that tree, so a dirty one refuses instead of attesting an edit; an approval covers the plan's text, so one rule decides a stale sign; a re-sign is an operation, so parked means waiting on a person; a moved base says whether the sign's tree merges clean; a card released to the pool keeps its present, and a landed card's path claims end with it
 
-- `docs`: the init skill drafts a plan the plan tool now refuses
+- `board`: **a landing names the merge it made, and a close runs the code on disk** — a hand merge older than execute can still name the close, and a landed card closes by override when the chain names its merge; a landing that names two surfaces refuses by name, not by path order; a card with two `test/` paths lands `merge(test)` over the extension it names; a `.pi/worktrees/…` path no longer votes in the merge scope, and a directory hint no longer under-counts; a landing that dies before the card write leaves a card only an instruction can close
 
-- `tui`: a docked detail pane draws one row more than the terminal holds
+- `board`: **a refusal names the door that frees it** — a claim's refusal lists the doors that actually free it; a word another door owns is answered with that door; the pen's refusal names the seat that holds it, and the action the tool really has; the offer and contract notices name board actions that exist; `/lead` names `/team join` on every word but `drop`, and a teamless refusal names its cause — absent, gone, elsewhere, unknown; a batch session's refusal names the card it is about; a state refusal carries the error it swallowed, and a state line with a row and no record prints instead of throwing
 
-- `board`: the turn clause and the write refusal stale through two seams, and one failed preload is cached as a rejection
+- `board`: **a card with no paths spends nobody's boundary, and says so** — an execute card with no paths stops spending a sibling's boundary silently; a card with no paths stops exempting every write silently; the write gate guards the shell and the files, so a plan-lane session can still move the memory store; an execute holder gets no shell, a reload restores the narrow set, and a narrowed session is told its set and the move that widens it; plan mode and the envelope share one tool set; a card take refuses a card that both `show` and `release` call unowned
 
-- `board`: a reload restores the narrow tool set, so an execute holder has no shell
+- `board`: **the page prints the record, not the note** — one word for a session's state, on the card and on the ask row that names it; the owner dot compares an address with a name, a listing names a card's owner by the team's name, and the owner hover survives the label being resolved twice; the pill's spoken age no longer freezes at build, and no longer reads "working for 18m ago"; a working agent is boxed by the page's activity ring; an ask to a peer that has left is withdrawn instead of overdue for ever; a presented ask row prints its sentence, not an object
 
-- `job`: an outcome is addressed to the owning session, and an orphan is claimed, not broadcast
+- `session-bus`: **a read pages from the oldest, and a name never yields** — every join keys on the id, and a name that resolves to nothing is not live; a dead local holder is not live in the round or in a join decision; membership finds the row this process owns, so a resumed pane keeps its tools and a checkout-loaded pane survives a landing; a `/reload` no longer leaves the pane off the bus until `/team join` is typed again; a read reaches past the first page of a busy inbox, an unusable cursor continues the page, and `remaining` counts unread files; a rejected mail-store load is not cached for the process
 
-- `scripts`: the plan review screen's fixture is a plan in neither schema, so the docs shot draws nothing
+- `plan`: **the review draws the promise it approves** — the gauge names its section at the top when a schema-2 plan draws gap rows; a page `serve` refuses names the reason it refused; the store's bound never takes a plan a live card waits on; a landing cannot close the plan it was landed for when the seam arrived with it, and the catch-up reads the archive too; the rule's footprint is the store's, so every tab reports the same 1.1 MB; a body that spells the ledger frame is saved, and no build can read the file
 
-- `web-access`: a call settles within one budget and names the stage it lost to
+- `bytefly`: **a renderer that never returns no longer wedges the agent** — page rendering stops running synchronously on the only event loop; the YAML tokenizer stops spinning on a sign before a digit in `pnpm-lock.yaml`; a docked detail pane draws the row count the terminal holds, and the control centre keeps its bottom rule above Pi's footer; the questionnaire is docked and stops reprinting options its call line drew; `file-open` and `code-review` draw their own block instead of the model's sentence; nine commands print bare because a terminal line carries no markdown, and a captured fold hint names its key
 
-- `board`: a presented ask row prints its sentence, not an object
+- `job`: **a call settles, and an outcome is addressed** — a call settles within one budget and names the stage it lost to; extraction is one bounded pass, so a quote flood cannot freeze the pane; a link that ends settles its calls, so a socket closed mid-handshake cannot hang a pane for good; a job's outcome is addressed to the owning session and an orphan is claimed, not broadcast; one body per source in `pending`, and a source that failed reports itself; one deferred config load per entry, so `/jobs` cannot read a half-built module; rewind sweeps a snapshot it cannot read; the pen's setting is read when the pen is spent; a belief that appeared is reported as a reassertion, not a peer's edit; a refused ref names the shape it must have, not its regular expression
 
-- `bytefly`: the footer's team chip is a read of the session's row, so a reset cannot lose it
-
-- `session-bus`: a `/reload` leaves the pane off the bus until `/team join` is typed again
-
-- `board`: the stale-rules guard speaks at the first write, so a session can work twenty turns on moved rules
-
-- `board`: the turn line names `defaultTools`, and an invented door is a red suite
-
-- `board`: a landing that dies before the card write leaves a card only an instruction can close
-
-- `board`: a landing adds its bullet twice when the section already names it
-
-- `board`: a narrowing survives the process that made it, and an `execute` holder with no `bash` is told `/tools`
-
-- `board`: a narrowed session is told its set and the move that widens it
-
-- `session-bus`: a read that cannot reach past the first page of a busy inbox
-
-- `plan`: the review reads and draws the promise it approves
-
-- `board`: plan mode and the envelope share one tool set
-
-- `board`: an execute holder gets no shell, so a card cannot open its own worktree
-
-- `board`: a landing accepts a changelog link the move left behind
-
-- `session-bus`: an ask survives the inbox that read it, so a reply can name it
-
-- `board`: the rollup's no-write clock is `untouched` on every surface
-
-- `board`: a review whose root names no checkout says so, not `spawn /bin/sh ENOENT`
-
-- `board`: the seat's word is the holder's name, resolved from the roster
-
-- `team`: a dead local holder is not live in the round or in a join decision
-
-- `rewind`: the ref store sweeps a snapshot it cannot read
-
-- `board`: a state line with a row and no record prints instead of throwing
-
-- `board`: a crashed local owner's cards are pooled at once, not at the TTL's end
-
-- `board`: a bus read through a session names this machine, so a local row is not foreign
-
-- `board`: a reload re-seats the lead at session start, not its first turn
-
-- `team`: a join holds one name, drawn from the team's list, never from the id
-
-- `board`: a card edited after it landed has no door to done
-
-- `board`: the page's owner dot compares an address with a name
-
-- `board`: a sign request tells the lead by address, not by name
-
-- `board`: a state refusal carries the error it swallowed
-
-- `board`: the owner hover survives the label being resolved twice
-
-- `board`: a listing names a card's owner by the team's name, not the record's label
-
-- `team`: a name resolves to the live record, not a standing's outlived holder
-
-- `board`: a moved base says whether the sign's tree merges clean
-
-- `board`: a bookkeeping edit does not drop a live spot-check
-
-- `board`: a claim's refusal names the doors that actually free it
-
-- `board`: a close runs the code on disk, or names the process that predates it
-
-- `session-bus`: a name never yields, and every join keys on the id
-
-- `team`: a join draws its footer chip on the frame the command returns
-
-- `board`: a hand merge older than execute can still name the close
-
-- `board`: land asks the seat's lease, not the mode entry
-
-- `team`: a /new pane on a served row keeps the board and the /team verbs
-
-- `board`: a landed card closes by override when the chain names its merge
-
-- `board`: /lead joins the team before it takes the seat
-
-- `board`: a batch session's refusal names an arbitrary card, not the one it is about
-
-- `scripts`: site hero: chrome.webp prints the pack version and no command writes it — stale since 0.29.0
-
-- `file-browse`: a renderer that never returns wedges the whole agent: page rendering runs synchronously on the only event loop
-
-- `file-browse`: YAML highlight spins forever on a sign before a digit, wedging the agent on pnpm-lock.yaml
-
-- `scripts`: main's CI is green on Windows and against the newest published Pi again
+- `test`: **main's gate runs, on the tip that lands** — the two suites still asserting the old tab ids are green again; `render.ts` and `index.ts` are off the 600-line bar after two landings each trimmed to it; `page.test.ts` is formatted; main's CI is green on Windows and against the newest published Pi; a shutdown or start that never settles no longer freezes the box, and `worktree exit` renders its handoff; the site hero prints the pack version and one command writes both copies of it; the plan review shot draws a schema-2 plan; the `init` skill no longer drafts a plan the plan tool refuses; `/plans` is captured at last
 
 ## [0.32.0] - 2026-11-28
 
@@ -9790,7 +9606,8 @@ one installable Pi package.
   the worktree it ran in, and the rewind end-to-end test seeds its snapshot with
   the native repo root.
 
-[Unreleased]: https://github.com/gavin-hu/my-pi-agent/compare/v0.32.0...HEAD
+[Unreleased]: https://github.com/gavin-hu/my-pi-agent/compare/v0.33.0...HEAD
+[0.33.0]: https://github.com/gavin-hu/my-pi-agent/compare/v0.32.0...v0.33.0
 [0.32.0]: https://github.com/gavin-hu/my-pi-agent/compare/v0.31.0...v0.32.0
 [0.31.0]: https://github.com/gavin-hu/my-pi-agent/compare/v0.30.0...v0.31.0
 [0.30.0]: https://github.com/gavin-hu/my-pi-agent/compare/v0.29.0...v0.30.0

@@ -20,7 +20,7 @@ import { boardHarness, takeSeatFor } from "../../test/helpers/board.ts";
 import { pageWithNoRecording } from "../../test/helpers/board-command.ts";
 import { writeJoinedRecord } from "../../test/helpers/bus.ts";
 import { fakeCtx } from "../../test/helpers/context.ts";
-import { boardCard } from "../../test/helpers/fixtures/board.ts";
+import { boardCard } from "../../test/helpers/fixtures/board-cards.ts";
 import { promiseEvidence } from "../../lib/shared/board/sign.ts";
 import { makeTempTracker } from "../../test/helpers/git.ts";
 import { named } from "../../test/helpers/team-names.ts";

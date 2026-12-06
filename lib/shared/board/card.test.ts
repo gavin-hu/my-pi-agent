@@ -31,7 +31,7 @@ import {
 import { cardRef, normalizeCardId } from "./card.ts";
 import { DEFAULT_PRIORITY, normalizePriority, PRIORITIES, priorityOf, priorityRank } from "./mark.ts";
 // A card that passes, so each refusal case changes exactly one field.
-import { billingCard as card } from "../../../test/helpers/fixtures/board.ts";
+import { billingCard as card } from "../../../test/helpers/fixtures/board-cards.ts";
 
 describe("normalizeTitle", () => {
 	test("keeps one sanitized line", () => {

@@ -15,7 +15,7 @@ This page is the catalog and the setup instructions. Each feature's own page
 under [`docs/extensions/`](./docs/extensions/) carries the keys, the commands, and
 what you should see.
 
-![A terminal window running the Pi TUI: the bytefly header naming Pi and bytefly's versions, three key-hint rows, a nameplated message with its answer and an edit diff behind the rail, a notice that two background jobs finished, naming the test run that passed and the build that failed, the turn rule, the goal and todo rails, the input editor with a half-typed request between its two rules, and the two-line footer — the plan chip and the branch above, the context gauge, the priced cost, and the model below](assets/screens/chrome.png)
+![A terminal window running the Pi TUI in lead mode: the bytefly header naming Pi and bytefly's versions, three key-hint rows, a nameplated question — what needs my pen? — with its answer naming the card to sign, the card parked on a decision and the card in flight, the board's round reading 6 cards with one awaiting approval and one blocked, the one card that turn read behind the rail, a notice that two background jobs finished, the turn rule counting two tools, the goal and todo rails, the input editor with a half-typed request between its two rules, and the two-line footer — the lead chip and the branch with the teammate's name above, the context gauge, the priced cost, and the model below](assets/screens/chrome.png)
 
 ## Contents
 
@@ -53,7 +53,7 @@ Requires a working [Pi](https://pi.dev) installation.
 
 ```bash
 pi install npm:@gavin-hu/my-pi-agent                        # the latest release
-pi install git:github.com/gavin-hu/my-pi-agent@v0.32.0      # a pinned release
+pi install git:github.com/gavin-hu/my-pi-agent@v0.33.0      # a pinned release
 ```
 
 `git` on `PATH` is needed by [`worktree`](./docs/extensions/worktree.md) and

@@ -27,7 +27,7 @@ import {
 } from "./links.ts";
 
 // A card that passes, so each case changes one field.
-import { numberedCard as card } from "../../../test/helpers/fixtures/board.ts";
+import { numberedCard as card } from "../../../test/helpers/fixtures/board-cards.ts";
 
 /** A card somebody holds, which is the only way one leaves the pool. */
 function held(id: string, lane: "execute" | "blocked" | "done" = "execute", overrides: Partial<Card> = {}): Card {

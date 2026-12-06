@@ -17,7 +17,7 @@ export interface NotifyHarness {
 	handle: { notify: (body: string) => void };
 }
 
-export interface DeliveryRecorder {
+interface DeliveryRecorder {
 	written: string[];
 	ran: Array<{ command: string; args: string[] }>;
 	seams: NotifySeams;

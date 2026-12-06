@@ -6,7 +6,7 @@ import { tempDir, withAgentDir } from "../../test/helpers/env.ts";
 import { writeConfig } from "../../test/helpers/fixtures/footer.ts";
 import { planDeferred } from "../../test/helpers/fixtures/plan.ts";
 import { createFakePi } from "../../test/helpers/fakes.ts";
-import { billingCard } from "../../test/helpers/fixtures/board.ts";
+import { billingCard } from "../../test/helpers/fixtures/board-cards.ts";
 import { repoKeyOf } from "../../lib/shared/repo-key.ts";
 import { loadPlanConfig } from "./config.ts";
 import { pruneAll, type PruneReport, pruneText, sweepOne, sweepQuestion, sweepQuietly } from "./prune.ts";

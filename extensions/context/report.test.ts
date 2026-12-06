@@ -10,7 +10,7 @@ import type { AgentMessage } from "@earendil-works/pi-agent-core";
 import { describe, expect, test } from "bun:test";
 import { formatBudget, formatCompaction, formatDrift, formatHeadline, formatReport } from "./format.ts";
 import { buildReport, compactTimestamp, estimateText, resolveCompactionSettings } from "./report.ts";
-import { SAMPLE_USAGE, sampleCompaction, sampleContext } from "../../test/helpers/fixtures/context.ts";
+import { SAMPLE_USAGE, sampleCompaction, sampleContext } from "../../test/helpers/fixtures/context-inputs.ts";
 
 /** The default fixture's composition: 100 + 200 + 10 + 20 + 200 + 10 + 5. */
 const ESTIMATE = 545;

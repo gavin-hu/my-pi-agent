@@ -13,7 +13,7 @@ import { boardWire, buildView, type BoardWire } from "../domain/view.ts";
 import type { BoardRouterContext } from "./router.ts";
 import { handleBoardRequest } from "./router.ts";
 // A card that passes, so a case can change one thing.
-import { billingCard as card } from "../../../test/helpers/fixtures/board.ts";
+import { billingCard as card } from "../../../test/helpers/fixtures/board-cards.ts";
 
 const TOKEN = "0123456789abcdef0123456789abcdef";
 

@@ -18,14 +18,14 @@ export const BASE = "0f00d00000000000000000000000000000000000";
 export const PLAIN = "e0a1c0000000000000000000000000000000000";
 
 /** The moments those commits were made at, and the moment the card's work began between two of them. */
-export const DAY = 86_400_000;
-export const T0 = 1_700_000_000_000;
+const DAY = 86_400_000;
+const T0 = 1_700_000_000_000;
 export const BASE_AT = T0;
 export const REVIEWED_AT = T0 + 2 * DAY;
 export const CARRIED_AT = T0 + 3 * DAY;
 export const LATER_AT = T0 + 4 * DAY;
 /** The card entered `execute` after the base commit and before the merge that carried its work. */
-export const SINCE = T0 + DAY;
+const SINCE = T0 + DAY;
 
 /**
  * A chain of one base commit, the merge that carried `REVIEWED`, and a later merge on top.

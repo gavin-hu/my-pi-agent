@@ -12,7 +12,7 @@ import { boardHarness, boardTool } from "../../test/helpers/board.ts";
 import { pageWithNoRecording } from "../../test/helpers/board-command.ts";
 import { fakeCtx } from "../../test/helpers/context.ts";
 import { createFakePi } from "../../test/helpers/fakes.ts";
-import { numberedCard } from "../../test/helpers/fixtures/board.ts";
+import { numberedCard } from "../../test/helpers/fixtures/board-cards.ts";
 import { makeTempTracker } from "../../test/helpers/git.ts";
 import type { Card } from "../../lib/shared/board/card.ts";
 import type { BoardSession } from "./domain/session.ts";
