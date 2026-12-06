@@ -4,8 +4,8 @@
  * `board-team.html`, `board-parallel.html`, and `board-triage.html` — `wechat.html`, the one session
  * drawn with both of its windows — `ends.html`, the product poster that shows
  * its three ends — `release.html`, the version poster whose five panels are
- * what the writer reads instead of a diff — and the black-box article's cover, hero
- * and tail. Every card is captured by
+ * what the writer reads instead of a diff — and the black-box article's hero and
+ * tail. Every card is captured by
  * `capture:cards` at 1200×675, except the ends card, which takes the 1200×1500
  * portrait a timeline shows uncropped, and the article's tail figure, a 1200×400
  * band that holds five lines of a shell.
@@ -1090,12 +1090,6 @@ body {
 
 .card--band {
 	height: 400px;
-}
-
-/* The cover's title block, centred in the card: an article header is cropped by the
- * reader that shows it, and a block in the middle survives a wide crop. */
-.cover {
-	margin: auto 0;
 }
 
 .term {
