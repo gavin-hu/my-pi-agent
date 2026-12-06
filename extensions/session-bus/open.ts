@@ -38,7 +38,8 @@ import type { SessionRecord } from "./types.ts";
  * The words the board draws for a step a start skipped.
  *
  * A sentence, not a flag: the summary row and `session status` print this same string, and two words
- * for one state is how a footer and a transcript come to disagree.
+ * for one state is how a footer and a transcript come to disagree. `token` is a read that was *refused*
+ * — a host with no `ps` at all answers nothing, and that is `rosterStateOf`'s `quiet`, not this.
  */
 export const DEGRADED_WORDS = {
 	identity: "no host identity",
@@ -129,16 +130,32 @@ interface Step<T> {
 }
 
 /**
+ * What an undefined answer means to a step: a missed step, or the answer itself.
+ *
+ * `answer` is for a value the host may legitimately not have — the start token on a platform with no
+ * `ps` — where the absence is `rosterStateOf`'s business (`quiet`, never `gone`) rather than a
+ * degradation. A throw is a refusal in both readings, and keeps the stderr line.
+ */
+interface SoftOptions {
+	absent?: "miss" | "answer";
+}
+
+/**
  * Run a step that may not be there.
  *
- * Absent and refused answer the same way here — the board opens either way — but only a refusal has a
- * sentence for stderr, so a host file that cannot be written is reported once rather than swallowed
- * along with the word that says it was not.
+ * An absent value is a missed step unless the caller says its absence is the answer; either way the
+ * board opens, and only a refusal has a sentence for stderr — so a host file that cannot be written is
+ * reported once rather than swallowed along with the word that says it was not.
  */
-async function soft<T>(missed: string, run: () => Promise<T | undefined>): Promise<Step<T>> {
+async function soft<T>(
+	missed: string,
+	run: () => Promise<T | undefined>,
+	options: SoftOptions = {},
+): Promise<Step<T>> {
 	try {
 		const value = await run();
-		return value === undefined ? { missed } : { value };
+		if (value !== undefined) return { value };
+		return options.absent === "answer" ? {} : { missed };
 	} catch (error) {
 		return { missed, reason: messageOf(error) };
 	}
@@ -202,8 +219,12 @@ export async function openBus(input: OpenInput): Promise<BusOpening> {
 		throw new Error(`the session bus store could not be opened: ${messageOf(error)}`);
 	}
 	// Asked once, when the bus starts: a reused pid is settled from the record afterwards, so no
-	// heartbeat tick spawns `ps`, and a session that never joins pays nothing in its factory.
-	const tokenStep = await soft(DEGRADED_WORDS.token, async () => (seams.token ?? startTokenOf)(input.pid));
+	// heartbeat tick spawns `ps`, and a session that never joins pays nothing in its factory. A host
+	// with no `ps` answers nothing — `rosterStateOf` reads an undated pid as `quiet` — so only a read
+	// that was refused is a step this start skipped.
+	const tokenStep = await soft(DEGRADED_WORDS.token, async () => (seams.token ?? startTokenOf)(input.pid), {
+		absent: "answer",
+	});
 	keep(tokenStep);
 	const self: PaneFacts = {
 		pane: {
