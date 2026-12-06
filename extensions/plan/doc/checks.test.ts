@@ -7,7 +7,7 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import { extractChecks } from "./projections.ts";
+import { checkMarks, extractChecks } from "./projections.ts";
 
 /** A plan body holding one `## Verification` section. */
 function body(list: string): string {
@@ -80,5 +80,31 @@ describe("what is not a check", () => {
 	test("a heading after the list ends it", () => {
 		const checks = extractChecks("## Verification\n\n- [ ] One — judged\n## Not doing\n\n- [ ] not this\n");
 		expect(checks.length).toBe(1);
+	});
+});
+
+describe("the command a claim names", () => {
+	/** A body whose `## Verification` holds `list`. */
+	const body = (list: string): string => `# A plan\n\n## Verification\n\n${list}\n`;
+
+	test("matches a claim's own command, after trimming and backtick-stripping", () => {
+		const plan = body("- [ ] The area is green — run: `bun test extensions/plan/`\n- [ ] A person reads it — judged\n");
+		expect(checkMarks(plan, "bun test extensions/plan/")).toEqual([1]);
+		expect(checkMarks(plan, "  bun   test extensions/plan/ ")).toEqual([1]);
+	});
+
+	test("does not match a different command, and never matches a judged claim", () => {
+		const plan = body("- [ ] The area is green — run: `bun test extensions/plan/`\n- [ ] Reads well — judged\n");
+		expect(checkMarks(plan, "bun test")).toEqual([]);
+		expect(checkMarks(plan, "bun run check")).toEqual([]);
+		expect(checkMarks(plan, "judged")).toEqual([]);
+	});
+
+	test("matches every claim that names the same command", () => {
+		expect(checkMarks(body("- [ ] One — run: `bun test`\n- [ ] Two — run: `bun test`\n"), "bun test")).toEqual([1, 2]);
+	});
+
+	test("an empty command matches nothing", () => {
+		expect(checkMarks(body("- [ ] One — run: `bun test`\n"), "   ")).toEqual([]);
 	});
 });
