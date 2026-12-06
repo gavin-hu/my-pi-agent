@@ -8,7 +8,9 @@
  * a template string — so the split is by job and the class-contract test reads the
  * result: `render.ts` paints a whole frame, `card.ts` draws one card's face, `team.ts`
  * draws the round, `dialog.ts` opens one card, `keys.ts` binds, and `live.ts` owns the
- * tabs and the stream.
+ * tabs and the stream. The frame's own source is four chunks — `vocabulary`, `chrome`, `lanes`,
+ * `frame` — which `render.ts` joins inside its one IIFE; the fragment is still one fragment,
+ * because the runtime has to stay in that IIFE's scope and a body may not splice into a body.
  *
  * Load order is a dependency: `card` and `team` take helpers from `render`, and `live`
  * starts last, after every `board.*` handler it wires exists.
