@@ -38,6 +38,12 @@ describe("the review bundle", () => {
 		expect(REVIEW_CLIENT_JS).toContain("postJson(base + path, payload)");
 	});
 
+	test("reads the revision it compares against through the kit's one GET", () => {
+		// The compose box's stale check is a read, and a read carries no body, so `postJson` is not
+		// it: the kit's `getJson` is, and a second hand-rolled chain here is what this pins against.
+		expect(REVIEW_CLIENT_JS).toContain('getJson(base + "/rev?token="');
+	});
+
 	test("reads its mount prefix from the page, not from the origin's root", () => {
 		expect(REVIEW_CLIENT_JS).toContain("var base = pageBase();");
 	});
