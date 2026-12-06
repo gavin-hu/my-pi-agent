@@ -76,7 +76,15 @@ export interface SessionBusOptions {
 	/** Test seam: the repeating timer behind the heartbeat and the poll. */
 	interval?: RepeatTimer;
 	sessionTtlMs?: number;
+	/**
+	 * Test seam: the message TTL, over the `session-bus` section a start read.
+	 *
+	 * A suite shortens an age here instead of writing a settings file; a product leaves both unset, so
+	 * the section is what decides and the constants are its last fallback.
+	 */
 	messageTtlMs?: number;
+	/** Test seam: the grace mail gets after the record that could read it dies, over the section's. */
+	unheldTtlMs?: number;
 }
 
 /**

@@ -11,10 +11,12 @@ import { rm } from "node:fs/promises";
 import {
 	dropIfEmpty,
 	ensureDir,
+	JSON_SUFFIX,
+	listJson,
 	publishNew,
 	type ReadDocuments,
-	readDocuments,
 	readDocument,
+	readDocuments,
 	replaceJson,
 	writeJsonAtomic,
 } from "../../lib/kernel/core/files.ts";
@@ -23,6 +25,7 @@ import { type HostIdentity, type HostRecord } from "../../lib/shared/session/hos
 import { type BusMessage, holdsMessage } from "../../lib/shared/session/mail.ts";
 import type { ClaimsStore } from "./claims-store.ts";
 import type { MailStore } from "./mail-store.ts";
+import { MESSAGE_TTL_MS, UNHELD_GRACE_MS } from "./protocol.ts";
 import type {
 	ClaimConflict,
 	ClaimRecord,
@@ -60,6 +63,14 @@ export interface BusStoreOptions {
 	 * ask again — `BoardSessionOptions.open`'s shape. The product supplies nothing.
 	 */
 	openMailStore?: () => Promise<typeof import("./mail-store.ts")>;
+	/**
+	 * The ages the mail is swept at, as a start read them from `bytefly.json`.
+	 *
+	 * The store is what holds them because it is what sweeps: a caller may override either per call
+	 * (a suite's short age), and the constants are the last fallback — so a bus started outside this
+	 * package's entry still ends its mail on the same clock as one that was not.
+	 */
+	config?: { messageTtlMs: number; unheldGraceMs: number };
 }
 
 export interface BusStore {
@@ -161,7 +172,20 @@ export interface BusStore {
 	 * to sweep, which is the rule the ledger states as "unheld": one session no longer walks a
 	 * peer's mail on every tick, and mail nobody owns still finds its way out.
 	 */
-	pruneMail(input: { now: number; messageTtlMs: number; own: string }): Promise<void>;
+	pruneMail(input: { now: number; ttl?: MailTtl; own: string }): Promise<void>;
+}
+
+/**
+ * The two ages a sweep spends, in milliseconds: the message TTL, and the grace mail gets after the
+ * record that could read it dies.
+ *
+ * Both optional, because a caller states only what it overrides: the store fills the rest from the
+ * section a start read, and the constants are the last answer — so the order is stated once, in the
+ * sweep that spends them.
+ */
+export interface MailTtl {
+	messageTtlMs?: number;
+	unheldTtlMs?: number;
 }
 
 /** The seam a claim batch offers a suite: where inside the batch a rival can be put. */
@@ -216,6 +240,24 @@ export function createBusStore(options: BusStoreOptions): BusStore {
 		const directory = inboxDir(target);
 		if (await holdsMessage(directory, message)) return;
 		await writeJsonAtomic(paths.messageOf(target, message.id), message);
+	}
+
+	/**
+	 * Record the moment an inbox stopped being anybody's, before its record file goes.
+	 *
+	 * The grace the sweep measures runs from here and not from the record's `lastSeen`, because a
+	 * message that landed while the pane was alive was still its pane's to read on a `/resume`. An
+	 * inbox with no mail left needs no marker: there is nothing to age, and the directory goes with
+	 * the record. A stale marker is harmless — the sweep reads it only while the inbox is unheld, and
+	 * the next death overwrites it.
+	 */
+	async function markUnheld(id: string, at: number): Promise<void> {
+		const directory = inboxDir(id);
+		if ((await listJson(directory)).length === 0) {
+			await rm(paths.unheldOf(directory), { force: true });
+			return;
+		}
+		await writeJsonAtomic(paths.unheldOf(directory), { at });
 	}
 
 	/**
@@ -458,6 +500,9 @@ export function createBusStore(options: BusStoreOptions): BusStore {
 			const { records, refused } = await readSessionFiles();
 			for (const session of records) {
 				if (at - session.lastSeen > sessionTtlMs && !live.has(session.id)) {
+					// The death is this deletion rather than the row's last beat, so the grace an unheld
+					// inbox's mail is measured against starts here — written while the record still names it.
+					await markUnheld(session.id, at);
 					await rm(sessionFile(session.id), { force: true });
 					await dropIfEmpty(inboxDir(session.id));
 					live.delete(session.id);
@@ -483,11 +528,19 @@ export function createBusStore(options: BusStoreOptions): BusStore {
 			return { claims: lapsed, refused };
 		},
 
-		async pruneMail(input) {
+		async pruneMail({ now: at, ttl, own }) {
 			// Who holds an inbox, read at the sweep: a record pruned a moment ago leaves its mail
-			// unheld, and an inbox nobody holds is what this session may end.
-			const held = new Set((await readSessions()).map((session) => storedName(session.id)));
-			return (await mailStore()).pruneMail(input, held);
+			// unheld, and an inbox nobody holds is what this session may end. A record this build cannot
+			// parse holds one too — its file name is already the inbox's name, so the digest settles it
+			// without reading a word — because a newer build's peer may be alive behind that file.
+			const { records, refused } = await readSessionFiles();
+			const held = new Set([
+				...records.map((session) => storedName(session.id)),
+				...refused.map((name) => name.slice(0, -JSON_SUFFIX.length)),
+			]);
+			const messageTtlMs = ttl?.messageTtlMs ?? options.config?.messageTtlMs ?? MESSAGE_TTL_MS;
+			const unheldTtlMs = ttl?.unheldTtlMs ?? options.config?.unheldGraceMs ?? UNHELD_GRACE_MS;
+			return (await mailStore()).pruneMail({ now: at, ttl: { messageTtlMs, unheldTtlMs }, own }, held);
 		},
 	};
 }
