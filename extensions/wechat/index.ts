@@ -17,7 +17,7 @@ import { join } from "node:path";
 import { isExtensionEnabled } from "../../lib/kernel/host/env.ts";
 import { lazy } from "../../lib/kernel/core/lazy.ts";
 import { isPidAlive } from "../../lib/kernel/host/spawn.ts";
-import { GLYPHS, STATUS_KEYS } from "../../lib/surface/tui/glyphs.ts";
+import { GLYPHS, setChip, STATUS_KEYS } from "../../lib/surface/tui/glyphs.ts";
 import { paint } from "../../lib/surface/tui/tokens.ts";
 import type { Bridge, BridgeState } from "./bridge.ts";
 import type { StartHandle, Teardown } from "../../lib/kernel/host/teardown.ts";
@@ -244,7 +244,7 @@ export default function wechat(pi: ExtensionAPI, deps: WechatDeps = {}): void {
 				const ui = ctxRef?.ui;
 				if (!ui) return;
 				try {
-					ui.setStatus(STATUS_KEYS.wechat, wechatChip(ui.theme, state));
+					setChip(ui, STATUS_KEYS.wechat, wechatChip(ui.theme, state));
 				} catch {
 					// The chip is best-effort; a headless or themeless UI must not break open/close.
 				}
@@ -506,7 +506,7 @@ export default function wechat(pi: ExtensionAPI, deps: WechatDeps = {}): void {
 
 	pi.on("session_shutdown", () => {
 		// Shutdown is emitted before the host resets the UI, so the chip is still ours to clear.
-		ctxRef?.ui.setStatus(STATUS_KEYS.wechat, undefined);
+		setChip(ctxRef?.ui, STATUS_KEYS.wechat, undefined);
 		stopped = true;
 		const ui = ctxRef?.ui;
 		// A session can end while its deferred start is still opening: abort it synchronously,
