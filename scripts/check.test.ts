@@ -14,6 +14,10 @@
  *   `CASE_BUDGET_MS` states.
  * - **each widening has its own case**: `--all`, no branch diff, a runner file, and a `git` read that
  *   failed. The last is the one where a wrong answer silently skips the suites a change selects.
+ * - **the closing line is the run's own**, and it is the case with no process: `run` ends in
+ *   `process.exit`, so the seam is `summaryLine`, driven with the step that would have red'd. A
+ *   closing line naming the wrong gate is what is held here, because a transcript read through `tail`
+ *   keeps that line and nothing above it.
  */
 
 import { describe, expect, test } from "bun:test";
@@ -29,8 +33,10 @@ import {
 	PARALLEL_HINT_MS,
 	parseParallel,
 	planFor,
+	type Plan,
 	RUNNER_FILES,
 	SELECTION_FILES,
+	summaryLine,
 	WORKER_CAP,
 	workersFor,
 } from "./check.ts";
@@ -337,5 +343,55 @@ describe("the runner's own answer", () => {
 		// Honoured, not merely tolerated: the banner names the worker count the flag asked for, which is
 		// the half a green run cannot show — a flag that parsed and was then ignored looks identical.
 		expect(run.stdout).toContain("PARALLEL");
+	});
+});
+
+describe("the line a run ends with", () => {
+	/** The ordinary gate, which is the plan every landing is compared against. */
+	const ordinary = (): Plan => planFor({ ...BOX, ...LEAF });
+
+	test("says which gate ran, how many commands, how long, and that it was green", () => {
+		expect(summaryLine(ordinary(), { ms: 108_000 })).toBe(
+			"narrowed (this branch's suites + test/) — 4 commands, 1m48s, green",
+		);
+	});
+
+	test("carries the widening reason the top of the run gave, so the end names the same widen", () => {
+		const plan = planFor({ ...BOX, changed: ["package.json"] });
+		const line = summaryLine(plan, { ms: 127_000 });
+		expect(line.startsWith("widened (")).toBe(true);
+		expect(line).toContain(plan.why ?? "");
+		expect(line).toContain("3 commands");
+		expect(line.endsWith(", 2m07s, green")).toBe(true);
+	});
+
+	test("names the step that red'd, since the command is the half a truncated tail never saw", () => {
+		// The failing step is the plan's own command rather than a hand-typed string: a chain that
+		// changes shape has to change this line with it.
+		const plan = ordinary();
+		const failed = plan.commands[2] ?? [];
+		expect(summaryLine(plan, { ms: 52_400, failed })).toBe(
+			`narrowed (this branch's suites + test/) — 4 commands, 52s, red at \`${display(failed)}\``,
+		);
+	});
+
+	test("rounds to the second and pads the minutes, so two runs of one gate compare", () => {
+		expect(summaryLine(ordinary(), { ms: 0 })).toContain(", 0s, green");
+		expect(summaryLine(ordinary(), { ms: 59_600 })).toContain(", 1m00s, green");
+		expect(summaryLine(ordinary(), { ms: 600_000 })).toContain(", 10m00s, green");
+	});
+
+	test("says narrowed only for the plan that did not widen", () => {
+		const widened: Facts[] = [
+			{ all: true, changed: ["lib/shared/workflow/verify.ts"] },
+			{ changed: [] },
+			{ changed: ["package.json"] },
+			{ changed: undefined },
+			{},
+		];
+		for (const facts of widened) {
+			expect(summaryLine(planFor({ ...BOX, ...facts }), { ms: 9000 }).startsWith("widened (")).toBe(true);
+		}
+		expect(summaryLine(ordinary(), { ms: 9000 }).startsWith("narrowed (")).toBe(true);
 	});
 });
