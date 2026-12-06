@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import type { AutocompleteItem } from "@earendil-works/pi-tui";
+import { type AutocompleteItem, getKeybindings } from "@earendil-works/pi-tui";
 import { ENV_DISABLED_EXTENSIONS } from "../../lib/kernel/host/env.ts";
 import { NOTICE_TYPE } from "../../lib/kernel/host/notice.ts";
 import { PLAN_TOOL } from "../../lib/kernel/host/tool-names.ts";
@@ -165,6 +165,62 @@ describe("bytefly interactive surfaces", () => {
 
 		await emit(withPlan.pi, "session_shutdown", {}, ctx);
 		expect(installed).toBeUndefined();
+	});
+
+	test("installs the mode editor again after a session switch", async () => {
+		// `/new`, `/resume` and `/fork` clear the extension editor at teardown (`resetExtensionUI`)
+		// and re-emit `session_start` on the new session, so the install has to run a second time in
+		// one process — the case nothing drove before, and the one the card was minted from.
+		const { ctx } = fakeFooterCtx({ mode: "tui" });
+		let current: unknown;
+		ctx.ui.setEditorComponent = (factory?: unknown) => {
+			current = factory;
+		};
+		ctx.ui.getEditorComponent = () => current;
+		const chord = () => getKeybindings().getUserBindings()["app.thinking.cycle"];
+
+		const { pi } = createFakePi({ allTools: [{ name: PLAN_TOOL }] });
+		bootBytefly(pi);
+
+		await emit(pi, "session_start", { reason: "startup" }, ctx);
+		expect(current).toBeFunction();
+		expect(chord()).toEqual([]);
+
+		await emit(pi, "session_shutdown", {}, ctx);
+		expect(current).toBeUndefined();
+		expect(chord()).toBeUndefined();
+
+		await emit(pi, "session_start", { reason: "new" }, ctx);
+		expect(current).toBeFunction();
+		expect(chord()).toEqual([]);
+
+		await emit(pi, "session_shutdown", {}, ctx);
+	});
+
+	test("installs once when two starts race, because the superseded one drops", async () => {
+		// The install awaits a dynamic import and drops itself when a newer start bumped the epoch
+		// meanwhile. Driving the handler twice without awaiting is the only way that branch is
+		// reached, and the fact it protects is one editor rather than two.
+		const { ctx } = fakeFooterCtx({ mode: "tui" });
+		let installs = 0;
+		let current: unknown;
+		ctx.ui.setEditorComponent = (factory?: unknown) => {
+			current = factory;
+			if (factory !== undefined) installs += 1;
+		};
+		ctx.ui.getEditorComponent = () => current;
+
+		const { pi } = createFakePi({ allTools: [{ name: PLAN_TOOL }] });
+		bootBytefly(pi);
+		// The mode key registers after every surface, so its handler is the last `session_start`.
+		const start = (pi.handlers.get("session_start") ?? []).at(-1);
+		const handler = start as unknown as (payload: unknown, context: unknown) => Promise<void>;
+
+		await Promise.all([handler({}, ctx), handler({}, ctx)]);
+
+		expect(installs).toBe(1);
+		expect(current).toBeFunction();
+		await emit(pi, "session_shutdown", {}, ctx);
 	});
 });
 
