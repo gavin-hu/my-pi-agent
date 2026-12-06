@@ -263,13 +263,17 @@ export function createBoardPage(runtime: BoardSession, deps: BoardPageDeps): Boa
 			// One snapshot for this page's life: the watch pushes on every event, so the pile it holds is
 			// read again only when `cards/` moved, and the cache goes with the page. A teammate's name is on
 			// its record since #1099, so the frame reads no directory for one.
+			// The seat's two functions come off one module resolved here rather than lazily per frame: the
+			// seam was `import()`ed once per read, and a page's ticker asks it once a second for its life.
+			const seatLease = await deps.defer.seatLease.get();
 			const snapshot = createSnapshot({
 				store,
 				now,
 				bus: () => runtime.bus(ctx.cwd),
 				host: () => runtime.host(),
 				planDir: () => runtime.planDir(ctx.cwd),
-				readSeat: async (dir) => (await deps.defer.seatLease.get()).readSeat(dir),
+				readSeat: seatLease.readSeat,
+				seatPlaceOf: seatLease.seatPlaceOf,
 				namedRows: async (rows) => (await deps.defer.teammate.get()).namedRows(rows),
 			});
 			const started = await createBoardServer({
