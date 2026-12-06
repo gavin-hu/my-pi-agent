@@ -196,8 +196,7 @@ export async function openBus(input: OpenInput): Promise<BusOpening> {
 	let store: BusStore;
 	try {
 		store =
-			options.store ??
-			createBusStore(identity === undefined ? { dir, config } : { dir, host: identity.id, config });
+			options.store ?? createBusStore(identity === undefined ? { dir, config } : { dir, host: identity.id, config });
 		await store.ensure();
 	} catch (error) {
 		throw new Error(`the session bus store could not be opened: ${messageOf(error)}`);

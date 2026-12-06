@@ -265,10 +265,7 @@ export function registerTools(pi: ExtensionAPI, bus: SessionChannel): void {
 						const named = Array.isArray(args.ids) ? args.ids : [];
 						const ids = named.map((entry) => normalizeCursor(entry));
 						if (ids.length === 0 || ids.some((id) => id === undefined))
-							return errorResult(
-								action,
-								"discard names the ids `status` or `read` printed: `ids` is a list of them.",
-							);
+							return errorResult(action, "discard names the ids `status` or `read` printed: `ids` is a list of them.");
 						const result = await bus.discard(ids as string[]);
 						return textResult(discardLine(result), { action, discarded: result.discarded, kept: result.kept });
 					}
