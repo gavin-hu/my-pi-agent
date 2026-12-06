@@ -19,7 +19,8 @@ import { LEDGER_SCHEMA, renderLedger, spellsOpener, type LedgerClose } from "./l
 import { readPlanFile } from "./plan-file.ts";
 import { extractChecks, extractPlanSteps } from "./doc/projections.ts";
 import { HEADING, normalizeHeadingText, sectionText } from "./doc/scan.ts";
-import { markedFiles, missingMedium, sectionGaps, sectionProblems, sectionRule } from "./doc/contract.ts";
+import { markedFiles } from "./doc/files.ts";
+import { missingMedium, sectionGaps, sectionProblems, sectionRule } from "./doc/contract.ts";
 import { signatureMap, signaturesAgree } from "./signature.ts";
 
 /**
