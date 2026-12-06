@@ -1,0 +1,226 @@
+/**
+ * The machine's capacity, driven through its seams.
+ *
+ * No case starts a second process and none waits on a real clock: `now`, `alive`, `answers` and
+ * `sleep` are injected, so a ten-minute TTL, a pane that died and a browser that stopped answering
+ * are all answerable here in a millisecond. Every case takes a directory of its own, because the
+ * real preload is leasing the real machine while this suite runs.
+ *
+ * What each case is really asking is one of the three things a naive slot directory gets wrong: two
+ * panes claiming one slot between the read and the write, a reclaim deleting a lease somebody has
+ * since taken, and a release unlinking a record that is no longer its own.
+ */
+
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { describe, expect, test } from "bun:test";
+import { DEFAULT_BUDGET, readBudget, recordPath, slotDir, slotsRoot } from "./helpers/slots/dir.ts";
+import { type LeaseRecord, leaseSlot, processAlive, readRecord, type Seams } from "./helpers/slots/lease.ts";
+
+/** A machine of the case's own, cleaned up by the caller. */
+function machine(): string {
+	return mkdtempSync(join(tmpdir(), "pi-slots-test-"));
+}
+
+/** A budget short enough that a wait costs no wall time. */
+const BUDGET = { slots: 4, leaseTtlMs: 1_000, pollMs: 100, waitMs: 500 };
+
+/** The seams one case drives: a clock, a liveness, an endpoint answer, and the lines a lease wrote. */
+function world(): {
+	seams: () => Seams;
+	lines: string[];
+	living: Set<number>;
+	answering: Set<string>;
+} {
+	let at = 0;
+	let fences = 0;
+	const living = new Set<number>([process.pid]);
+	const answering = new Set<string>();
+	const lines: string[] = [];
+	return {
+		lines,
+		living,
+		answering,
+		seams: () => ({
+			now: () => at,
+			alive: (pid) => living.has(pid),
+			answers: (ws) => answering.has(ws),
+			sleep: async (ms) => void (at += ms),
+			fence: () => `fence-${(fences += 1)}`,
+			log: (line) => lines.push(line),
+		}),
+	};
+}
+
+/** A record some other pane left in a slot. */
+function left(root: string, index: number, record: Partial<LeaseRecord>): void {
+	mkdirSync(slotDir(root, index), { recursive: true });
+	const whole: LeaseRecord = { fence: "theirs", pid: 999, purpose: "browser", tookAt: 0, ...record };
+	writeFileSync(recordPath(root, index), `${JSON.stringify(whole)}\n`);
+}
+
+describe("a lease", () => {
+	test("takes the first free slot, records its fence, and gives it back", async () => {
+		const root = machine();
+		const { seams } = world();
+		const slot = await leaseSlot("browser", { root, budget: BUDGET, ...seams() });
+		expect(slot.index).toBe(0);
+		expect(slot.outside).toBe(false);
+		expect(readRecord(recordPath(root, 0))).toMatchObject({ pid: process.pid, purpose: "browser", tookAt: 0 });
+		slot.release();
+		expect(readRecord(recordPath(root, 0))).toBeUndefined();
+		slot.release();
+		rmSync(root, { recursive: true, force: true });
+	});
+
+	test("a second pane takes the next slot while the first is still drawing", async () => {
+		const root = machine();
+		const { seams } = world();
+		const first = await leaseSlot("browser", { root, budget: BUDGET, ...seams() });
+		const second = await leaseSlot("browser", { root, budget: BUDGET, ...seams() });
+		expect([first.index, second.index]).toEqual([0, 1]);
+		first.release();
+		second.release();
+		rmSync(root, { recursive: true, force: true });
+	});
+
+	test("reclaims a slot whose pid is gone, and says which", async () => {
+		const root = machine();
+		const { seams, lines } = world();
+		left(root, 0, { pid: 999, tookAt: 0 });
+		const slot = await leaseSlot("browser", { root, budget: BUDGET, ...seams() });
+		expect(slot.index).toBe(0);
+		expect(lines[0]).toContain("reclaimed slot 0 from pid 999");
+		expect(lines[0]).toContain("pid 999 is gone");
+		slot.release();
+		rmSync(root, { recursive: true, force: true });
+	});
+
+	test("reclaims a record that outlived its lease, though its pid answers", async () => {
+		// The pid-reuse case: the OS handed 999 to something else, so liveness alone would hold the
+		// machine for ever. The record's age is what says the holder is not this run.
+		const root = machine();
+		const { seams, lines, living } = world();
+		living.add(999);
+		left(root, 0, { pid: 999, tookAt: -BUDGET.leaseTtlMs - 1 });
+		const slot = await leaseSlot("browser", { root, budget: BUDGET, ...seams() });
+		expect(slot.index).toBe(0);
+		expect(lines[0]).toContain("outlived its lease");
+		slot.release();
+		rmSync(root, { recursive: true, force: true });
+	});
+
+	test("reclaims a slot whose pid answers while its browser does not", async () => {
+		const root = machine();
+		const { seams, lines, living } = world();
+		living.add(999);
+		left(root, 0, { pid: 999, tookAt: 0, wsEndpoint: "ws://hung" });
+		const slot = await leaseSlot("browser", { root, budget: BUDGET, ...seams() });
+		expect(slot.index).toBe(0);
+		expect(lines[0]).toContain("its browser no longer answers");
+		slot.release();
+		rmSync(root, { recursive: true, force: true });
+	});
+
+	test("joins the browser a reclaimed slot left behind instead of booting a second", async () => {
+		const root = machine();
+		const { seams, lines, answering } = world();
+		answering.add("ws://alive");
+		left(root, 0, { pid: 999, tookAt: 0, wsEndpoint: "ws://alive", browserPid: 998 });
+		const slot = await leaseSlot("browser", { root, budget: BUDGET, ...seams() });
+		expect(slot.index).toBe(0);
+		expect(slot.joined).toBe("ws://alive");
+		expect(lines.some((line) => line.includes("joined slot 0's browser"))).toBe(true);
+		slot.release();
+		rmSync(root, { recursive: true, force: true });
+	});
+
+	test("leaves a record another fence has since claimed", async () => {
+		// A release is a delete, so it must ask whose the record is first: a reclaim can hand the slot
+		// to a third pane between the lease's last write and its release.
+		const root = machine();
+		const { seams } = world();
+		const slot = await leaseSlot("browser", { root, budget: BUDGET, ...seams() });
+		left(root, slot.index, { fence: "somebody-else" });
+		slot.release();
+		expect(readRecord(recordPath(root, slot.index))?.fence).toBe("somebody-else");
+		rmSync(root, { recursive: true, force: true });
+	});
+
+	test("records the browser it booted, and only while its fence still owns the slot", async () => {
+		const root = machine();
+		const { seams } = world();
+		const slot = await leaseSlot("browser", { root, budget: BUDGET, ...seams() });
+		slot.own({ ws: "ws://mine", browserPid: 4242 });
+		expect(readRecord(recordPath(root, 0))).toMatchObject({ wsEndpoint: "ws://mine", browserPid: 4242 });
+		left(root, 0, { fence: "theirs" });
+		slot.own({ ws: "ws://late", browserPid: 4243 });
+		expect(readRecord(recordPath(root, 0))?.wsEndpoint).toBeUndefined();
+		rmSync(root, { recursive: true, force: true });
+	});
+
+	test("waits out its budget and runs outside the lease, saying so", async () => {
+		const root = machine();
+		const { seams, lines } = world();
+		left(root, 0, { pid: process.pid, tookAt: 0 });
+		const slot = await leaseSlot("browser", { root, budget: { ...BUDGET, slots: 1, waitMs: 200 }, ...seams() });
+		expect(slot.outside).toBe(true);
+		expect(slot.index).toBe(-1);
+		expect(lines.some((line) => line.includes("running outside the lease"))).toBe(true);
+		// A run outside the lease owns nothing, so neither verb may touch the holder's record.
+		slot.own({ ws: "ws://not-mine" });
+		slot.release();
+		expect(readRecord(recordPath(root, 0))?.wsEndpoint).toBeUndefined();
+		rmSync(root, { recursive: true, force: true });
+	});
+
+	test("announces the wait once, naming the slot and the pid it is behind", async () => {
+		const root = machine();
+		const { seams, lines } = world();
+		left(root, 0, { pid: process.pid, tookAt: 0 });
+		await leaseSlot("browser", { root, budget: { ...BUDGET, slots: 1, waitMs: 300, pollMs: 100 }, ...seams() });
+		expect(lines.filter((line) => line.includes("waiting for slot 0"))).toHaveLength(1);
+		rmSync(root, { recursive: true, force: true });
+	});
+});
+
+describe("the machine's directory", () => {
+	test("names the user and the schema, so two builds do not read one another", () => {
+		const root = slotsRoot("/base");
+		expect(root.startsWith("/base/pi-")).toBe(true);
+		expect(root).toContain("-slots-v1");
+	});
+
+	test("honours a budget file, so a machine states its own slot count", () => {
+		const root = machine();
+		writeFileSync(join(root, "budget.json"), `${JSON.stringify({ slots: 2 })}\n`);
+		expect(readBudget(root).slots).toBe(2);
+		// A field the file leaves out keeps the default rather than becoming zero.
+		expect(readBudget(root).leaseTtlMs).toBe(DEFAULT_BUDGET.leaseTtlMs);
+		rmSync(root, { recursive: true, force: true });
+	});
+
+	test("falls back to the default for a directory with no budget, and for nonsense in one", () => {
+		const root = machine();
+		expect(readBudget(root)).toEqual(DEFAULT_BUDGET);
+		writeFileSync(join(root, "budget.json"), `${JSON.stringify({ slots: -1, pollMs: "soon" })}\n`);
+		expect(readBudget(root)).toEqual(DEFAULT_BUDGET);
+		rmSync(root, { recursive: true, force: true });
+	});
+});
+
+describe("process liveness", () => {
+	test("answers for this process and for a pid that cannot be running", () => {
+		expect(processAlive(process.pid)).toBe(true);
+		// 2**22 is above macOS's default maximum pid, so the OS answers ESRCH.
+		expect(processAlive(4_194_304)).toBe(false);
+	});
+
+	test("answers no for a pid of zero without asking the OS", () => {
+		// `process.kill(0, 0)` signals the caller's own process group and answers happily, so a record
+		// that somehow named zero would read as a live holder for ever.
+		expect(processAlive(0)).toBe(false);
+		expect(processAlive(-1)).toBe(false);
+	});
+});
