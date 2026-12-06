@@ -53,8 +53,9 @@ the keys.
 
 ## Section index
 
-One top-level key per extension. `worktree` reads its project document from the
-repository root rather than the active working directory.
+Each section is named for its owner or the concept it holds.
+`worktree` reads its project document from the repository root rather than the
+active working directory.
 
 | Extension | Section | Covers |
 |---|---|---|
