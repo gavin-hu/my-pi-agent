@@ -29,6 +29,21 @@ describe("note problems", () => {
 		expect(problems.map((problem) => [problem.line, problem.length])).toEqual([[2, 1539]]);
 	});
 
+	test("counts the note and not its trailer, even when the note quotes an opener", () => {
+		// A legal note whose own text quotes an unclosed opener used to read as its text plus its
+		// trailer: 480 characters reported as 507, and named as a cap it never passed. What is past
+		// the cap is still the text alone — opener at its head or not.
+		const quoted = "a note quoting `<!--`";
+		const legal = `${quoted} ${"w".repeat(MAX_ENTRY_CHARS - quoted.length - 1)}`;
+		const over = `<!-- ${"x".repeat(MAX_ENTRY_CHARS + 1 - 5)}`;
+		const content = [`- ${legal} <!-- id: a1b2c3 key: quoted-opener -->`, `- ${over} <!-- id: b2c3d4 -->`].join("\n");
+
+		expect(legal.length).toBe(MAX_ENTRY_CHARS);
+		expect(
+			noteProblems(parseNoteLines(content), MAX_ENTRY_CHARS).map((problem) => [problem.line, problem.length]),
+		).toEqual([[2, over.length]]);
+	});
+
 	test("a note with no trailer is not a problem", () => {
 		const content = "- hand written, with no trailer at all";
 		expect(noteProblems(parseNoteLines(content), MAX_ENTRY_CHARS)).toEqual([]);
