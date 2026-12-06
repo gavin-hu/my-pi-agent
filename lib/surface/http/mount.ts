@@ -15,7 +15,6 @@
  * Value-only, as `lib/` must be: the state is the caller's bus and its closures.
  */
 
-import type { NetworkInterfaceInfo } from "node:os";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import type { BusAnswer } from "../../kernel/host/bus-request.ts";
 import { messageOf } from "../../kernel/core/errors.ts";
@@ -72,56 +71,6 @@ export interface HttpMount {
 	 * that is done does not hold the session's port.
 	 */
 	release(): Promise<void>;
-	/**
-	 * Serve this same page on one LAN address, for a review shared with a teammate.
-	 * `undefined` when the machine has no address to offer or the bind failed, so the
-	 * caller keeps the sentence that explains it.
-	 */
-	share(): Promise<SharedListener | undefined>;
-	/** Stop serving on the LAN address; the loopback mount keeps answering. */
-	unshare(): Promise<void>;
-}
-
-/** The LAN address a shared page answers on. */
-export interface SharedListener {
-	/** The address a link names, e.g. `192.168.1.24`. */
-	address: string;
-	/** `http://<address>:<port>`, which may differ from the loopback port. */
-	origin: string;
-}
-
-/** The machine's interfaces, as `os.networkInterfaces()` reports them. */
-export type NetworkInterfaces = Record<string, NetworkInterfaceInfo[] | undefined>;
-
-/**
- * The addresses a teammate could reach this machine on: one per non-internal IPv4
- * interface, ordered so a link is stable between calls.
- *
- * This is what a shared page is offered, never `0.0.0.0`: a review opens exactly
- * one address, so the link the owner sends is the whole surface. Link-local
- * (`169.254.*`) addresses are left out because they reach nothing.
- */
-export function lanAddresses(interfaces: NetworkInterfaces): string[] {
-	const addresses = new Set<string>();
-	for (const entries of Object.values(interfaces)) {
-		for (const entry of entries ?? []) {
-			if (entry.family !== "IPv4" || entry.internal) continue;
-			if (entry.address === "0.0.0.0" || entry.address.startsWith("169.254.")) continue;
-			addresses.add(entry.address);
-		}
-	}
-	return [...addresses].sort(byAddress);
-}
-
-/** Numeric IPv4 comparison, so `…1.9` sorts before `…1.24`. */
-function byAddress(a: string, b: string): number {
-	const left = a.split(".").map(Number);
-	const right = b.split(".").map(Number);
-	for (let index = 0; index < 4; index++) {
-		const difference = (left[index] ?? 0) - (right[index] ?? 0);
-		if (difference !== 0) return difference;
-	}
-	return a.localeCompare(b);
 }
 
 /** What a mount request answers with: the page's place, or the reason it has none. */
