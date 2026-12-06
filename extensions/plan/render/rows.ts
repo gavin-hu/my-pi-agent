@@ -17,7 +17,8 @@
 
 import { Markdown, truncateToWidth, visibleWidth, wrapTextWithAnsi, type MarkdownTheme } from "@earendil-works/pi-tui";
 import type { Theme } from "@earendil-works/pi-coding-agent";
-import { paint } from "../../../lib/surface/tui/tokens.ts";
+import { paintCell } from "../../../lib/surface/tui/rows.ts";
+import type { TuiRole } from "../../../lib/surface/tui/tokens.ts";
 import { planBlocks, type PlanBlock } from "../blocks.ts";
 import { primitiveFor, ROW_GAP, rowColumns, rowOf, type PrimitiveRule, type Row } from "./primitives.ts";
 
@@ -41,14 +42,14 @@ export function markdownLines(text: string, width: number, padding: number, them
 	return new Markdown(text, padding, 0, theme).render(width).map((line) => truncateToWidth(line.trimEnd(), width));
 }
 
-/** One cell of a row, painted by what it says rather than by the section it sits in. */
-function paintCell(theme: Theme, row: Row, side: 0 | 1): string {
-	const cell = row.cells[side];
+/** The role a cell is painted in, by what it says rather than by the section it sits in. */
+function cellRole(row: Row, side: 0 | 1): TuiRole {
 	// A file row's first cell is the mark the file carries: the same `+ ~ −` the close reads.
 	if (row.from === "file" && side === 0) {
-		return paint(theme, cell === "+" ? "ok" : cell === "−" ? "warn" : "accent", cell);
+		const mark = row.cells[0];
+		return mark === "+" ? "ok" : mark === "−" ? "warn" : "accent";
 	}
-	return paint(theme, side === 0 ? "label" : "meta", cell);
+	return side === 0 ? "label" : "meta";
 }
 
 /**
@@ -61,7 +62,10 @@ function paintCell(theme: Theme, row: Row, side: 0 | 1): string {
 export function rowLines(theme: Theme, row: Row, rule: PrimitiveRule, width: number, padding: number): string[] {
 	const lead = " ".repeat(Math.min(padding, Math.max(0, width - 1)));
 	const body = Math.max(1, width - lead.length);
-	const cells: readonly [string, string] = [paintCell(theme, row, 0), paintCell(theme, row, 1)];
+	const cells: readonly [string, string] = [
+		paintCell(theme, row.cells[0], cellRole(row, 0)),
+		paintCell(theme, row.cells[1], cellRole(row, 1)),
+	];
 	// A mark watches a path rather than heading a column: `+ path` is one fact, and a reader scans
 	// the marks down the left edge. Two columns would strand a `+` a line's width away from the file
 	// it adds, which is why this row is drawn inline at every width.
