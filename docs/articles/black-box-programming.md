@@ -20,7 +20,7 @@ Two boundaries before you are disappointed. I don't read the diff at the sign; I
 
 A card cannot leave `plan` until it promises four things: **goal**, **acceptance**, **scopeOut**, **verify**. Verify is not a description. It is a command whose failure is this card's own half-done case — for a broad card, `bun run check`; for a narrow one, the suite that would have caught it.
 
-<img src="../../assets/screens/card-dialog.png" alt="The card dialog over the board: the card's title with its type, owner, lane and age; its reason line under it; the contract with goal, acceptance, scope out and verify named on the left and the words that answer each on the right; the approval line naming the pen that signed it and how long ago; then the plan it is started from, the paths that bound it, and the record's last write" width="1280" height="480">
+<img src="../../assets/screens/card-dialog.png" alt="The card dialog over the board: the card's title with its kind, owner, lane and age; the state line saying who finished it; the contract with goal, acceptance, scope out and verify named on the left and the words that answer each on the right; the approval line naming the pen and how long ago; then the plan it starts from, the paths that bound it, and the record's last write, review and landing" width="1280" height="799">
 
 Four, not one, because each line refuses a different lie. *Goal* refuses work nobody wanted. *Acceptance* refuses work that only handles the author's case. *ScopeOut* refuses work that quietly grew. *Verify* refuses work that isn't done — and it is the only one a machine can argue with.
 
