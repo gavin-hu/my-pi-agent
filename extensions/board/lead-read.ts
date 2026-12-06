@@ -14,8 +14,8 @@
 import {
 	holderText,
 	refusalLine,
-	sameSeat,
 	type SeatHolder,
+	seatPlaceOf,
 	type SeatNamer,
 	type SeatRead,
 	termText,
@@ -49,28 +49,33 @@ export function seatReport(input: SeatReport): LeadAnswer {
 		const fact = refusalLine({ kind: "unreadable", why: read.why }, namer, now);
 		return { text: `seat: ${fact} · no session holds it`, tone: "warning" };
 	}
+	const place = seatPlaceOf(read, holder, now);
 	const left = termText(read.lease.leaseUntil - now);
+	const word = namer(read.lease.holder.id);
 	// Seated: the office is this session's, and the two words that move it are the two a lead types. The
 	// lease is checked again because it was read after the reconcile: a peer that took it in between leaves
 	// the chip on and another holder in the file, and the file is the one that acts.
-	if (seated && (holder === undefined || sameSeat(read.lease.holder, holder))) {
+	if (place === "mine" && seated) {
 		return {
-			text: `seat: ${namer(read.lease.holder.id)} · ${left} left · \`/lead drop\` gives it back · \`/lead hand <peer>\` passes it on`,
+			text: `seat: ${word} · ${left} left · \`/lead drop\` gives it back · \`/lead hand <peer>\` passes it on`,
 			tone: "info",
 		};
 	}
-	// The record names this session while the runtime stands it down — plan mode, or a membership the seat
-	// needs. Its own sentence says which; the line without one says the office is not in force here.
-	if (holder !== undefined && sameSeat(read.lease.holder, holder)) {
+	// The record names this session and the office is not in force here: a lapse, or a mode that stood it
+	// down. The two are told apart because their doors differ in cost, and `holderText` words the lapse as a
+	// lapse — `termText` clamps at a minute, which used to read an expired lease as "1m left" (#1407).
+	if (place === "mine" || place === "mine-lapsed") {
 		return {
 			text:
-				aside === undefined
-					? `seat: ${namer(holder.id)} · ${left} left · not in force here — \`/lead take\` resumes it`
-					: `seat: ${aside}`,
+				aside !== undefined
+					? `seat: ${aside}`
+					: place === "mine-lapsed"
+						? `seat: ${holderText(read.lease, namer, now)} · \`/lead take\` resumes it`
+						: `seat: ${word} · ${left} left · not in force here — \`/lead take\` resumes it`,
 			tone: aside === undefined ? "info" : "warning",
 		};
 	}
 	// Somebody else's, lapsed or live: the record's own word decides which door is open.
-	const door = read.lease.leaseUntil <= now ? "`/lead take` takes it" : "`/lead steal` takes it over";
+	const door = place === "lapsed" ? "`/lead take` takes it" : "`/lead steal` takes it over";
 	return { text: `seat: ${holderText(read.lease, namer, now)} · ${door}`, tone: "info" };
 }
