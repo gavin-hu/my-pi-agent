@@ -67,6 +67,26 @@ describe("parseNote", () => {
 		expect(parseNote("- bare")?.id).toBeUndefined();
 	});
 
+	test("reads the trailer behind a run of unclosed openers the note itself quotes", () => {
+		// The store's own line: a note about the plan ledger's openers, written at 423 characters and
+		// read as 506 with id, key, kind and at dropped until the trailer was found from the right.
+		const prose =
+			'A plan\'s ledger frame has two openers since #1298: the writer emits `<!-- __PLAN_LEDGER__` (the hole shape a body may not spell), and the reader still accepts the legacy `<!-- plan-ledger: …` opener every stored plan carries. The legacy one nests its JSON inside a second `<!--`, so a slice from the opener must skip that one fixed nested opener — the brace hunt (`lastIndexOf("{")`) is gone, not replaced by a quieter one.';
+		const line = `- ${prose} <!-- id: 0b5de3 key: plan-ledger-frame kind: fact at: 2026-12-04T15:21:46.692Z -->`;
+		const note = parseNote(line);
+
+		expect(note).toEqual({
+			text: prose,
+			id: "0b5de3",
+			key: "plan-ledger-frame",
+			kind: "fact",
+			at: "2026-12-04T15:21:46.692Z",
+		});
+		// The line a writer produced is the line a reader reproduces: no migration, no rewrite.
+		expect(noteLine(note!)).toBe(line);
+		expect(note!.text.length).toBe(423);
+	});
+
 	test("keeps a comment that is prose, and a by: trailer with no label, as text", () => {
 		expect(parseNote("- a note <!-- not a trailer -->")?.text).toBe("a note <!-- not a trailer -->");
 		expect(parseNote("- a note <!-- by: @ 2026-11-18T05:12:00.000Z -->")?.text).toBe(
