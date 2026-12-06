@@ -71,10 +71,9 @@ function world() {
 		advance: (ms: number) => {
 			now += ms;
 		},
-		/** One heartbeat, landed: the interval's callback is not awaited by anything. */
+		/** One heartbeat, landed: the callback is the beat's promise, so awaiting it awaits the writes. */
 		beat: async () => {
 			for (const tick of ticks.splice(0)) await tick();
-			await Bun.sleep(1);
 		},
 	};
 }
