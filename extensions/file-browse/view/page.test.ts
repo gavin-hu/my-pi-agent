@@ -99,6 +99,20 @@ describe("page chrome", () => {
 		expect(CLIENT_JS).toContain("window.bfPalette.isOpen()");
 	});
 
+	test("parses every fragment it greps, which a splice's escaping can undo", () => {
+		// The greps above are token checks, and a token check is green on a bundle that throws: one
+		// written for a fragment here was, when an escaped slash in a regex was eaten by the template
+		// literal carrying it and the whole script stopped parsing. A parse is the only assertion a
+		// broken bundle cannot survive.
+		for (const [name, source] of [
+			["client", CLIENT_JS],
+			["tree", TREE_CLIENT_JS],
+			["palette", PALETTE_CLIENT_JS],
+		] as const) {
+			expect(() => new Function(source), name).not.toThrow();
+		}
+	});
+
 	test("keeps a phone's card head to whole controls, wrapped rather than scrolled", () => {
 		// The download belongs to the action group so one narrow rule covers the file
 		// and diff heads together. Below 520px the group takes the head's own rows: one
