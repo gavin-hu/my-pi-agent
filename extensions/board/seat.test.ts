@@ -384,7 +384,7 @@ describe("a session that starts holding the office", () => {
 		// The office is the record, so there is no view of it to correct: a session that is not the lead
 		// draws no chip — and draws none, rather than clearing one nobody saw — and the branch is left
 		// exactly as the transcript had it (#1133, #1407).
-		expect(harness.ctx.statusCalls.filter((call) => call.key === STATUS_KEYS.leadMode)).toEqual([]);
+		expect(harness.ctx.statusCalls.filter((call: { key: string }) => call.key === STATUS_KEYS.leadMode)).toEqual([]);
 		expect(harness.fake.entries.length).toBe(before);
 	});
 });
