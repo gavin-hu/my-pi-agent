@@ -12,18 +12,19 @@
 import { basename } from "node:path";
 import { fenceLanguage, highlightLines } from "../../../lib/kernel/core/highlight.ts";
 import { codeBody, fenceInfo, type PlanBlock } from "../blocks.ts";
+import { type BandLine } from "../doc/contract.ts";
+import { blockChangeMarks, pageRevision, planBody, type SectionDigest, sanitizePlanText } from "../doc/digest.ts";
 import {
 	MAX_ANNOTATIONS,
 	MAX_COMMENT_LENGTH,
 	MAX_QUOTE_LENGTH,
-	readFeedback,
 	type PlanAnnotation,
+	readFeedback,
 } from "../feedback.ts";
-import { planBody, sanitizePlanText, blockChangeMarks, pageRevision, type SectionDigest } from "../doc/digest.ts";
 import type { PlanComment } from "../ledger.ts";
-import { type BandLine } from "../doc/contract.ts";
 import { planTitle } from "../plans.ts";
-import { reviewModel, type ReviewSection } from "../review/model.ts";
+import { type Primitive, primitiveFor, rowOf } from "../render/primitives.ts";
+import { type ReviewSection, reviewModel } from "../review/model.ts";
 
 import type { ReviewCaller, ReviewRole } from "../types.ts";
 import type { ShareState } from "./web-share.ts";
@@ -44,6 +45,14 @@ export interface ReviewOutlineItem {
 	removed?: number;
 }
 
+/** One block as the page is given it: its source range, and the drawing the server decided. */
+export interface PageBlock extends PlanBlock {
+	/** How the block's section is drawn, when it is a required section. */
+	primitive?: Primitive;
+	/** The cells a single-line block already spells — a claim and its proof, a mark and its path. */
+	rowCells?: readonly [string, string];
+}
+
 /** Everything the browser needs to render one plan review. */
 export interface ReviewPageData {
 	/** The mount prefix the review answers under, so its own script is named from there. */
@@ -53,7 +62,7 @@ export interface ReviewPageData {
 	/** The plan file as a reader sees it (`~`-shortened): the header's hover and the footer's line. */
 	path: string;
 	/** Source-line blocks of the feedback-stripped plan. */
-	blocks: PlanBlock[];
+	blocks: PageBlock[];
 	/** Absolute start lines of the blocks that are new or edited since the previous review. */
 	changed?: number[];
 	/** Whether the previous review's baseline carried block digests, so `changed` means something. */
@@ -169,6 +178,26 @@ export function reviewPageData(input: ReviewPayloadInput): ReviewPageData {
 	const outline = model.sections.flatMap((section) =>
 		section.title === "" || section.line === heading?.line ? [] : [outlineItem(section)],
 	);
+	// What each block is drawn as, and the cells a single line already spells. The page is a drawer of
+	// the fields it is handed and parses no plan text, so the decision travels with the data: computed
+	// once, from the section the block sits under. A block of more than one line never becomes a row,
+	// because a comment anchored to it would move onto the line the cells were not read from.
+	const spans = model.sections.map((section) => ({ title: section.title, line: section.line }));
+	const titleAt = (start: number): string => {
+		let title = "";
+		for (const span of spans) {
+			if (span.line > start) break;
+			title = span.title;
+		}
+		return title;
+	};
+	const pageBlocks: PageBlock[] = blocks.map((block) => {
+		const rule = primitiveFor(titleAt(block.start));
+		if (rule === undefined) return block;
+		const rows = rule.kind === "claim-rows" || rule.kind === "by-mark";
+		const row = rows && block.lines.length === 1 ? rowOf(block.lines[0] ?? "") : undefined;
+		return { ...block, primitive: rule.kind, ...(row === undefined ? {} : { rowCells: row.cells }) };
+	});
 	// Highlight code blocks once, at the boundary: the client copies only the tok-*
 	// spans out of the server-escaped HTML.
 	const code: Record<string, string[]> = {};
@@ -183,7 +212,7 @@ export function reviewPageData(input: ReviewPayloadInput): ReviewPageData {
 		// still the fallback for a plan that starts with something else.
 		title: heading?.title || planTitle(basename(input.path)),
 		path: input.path,
-		blocks,
+		blocks: pageBlocks,
 		...(blockMarks.starts.length === 0 ? {} : { changed: blockMarks.starts }),
 		...(blockMarks.compared ? { blockMarks: true } : {}),
 		annotations: read.annotations,
