@@ -88,8 +88,26 @@ export const WEB_MARKDOWN_JS = String.raw`  // Copy only text and tok-* spans ou
     wrap.appendChild(frame);
   }
 
+  // A line the file already spells as two cells — a claim and the proof beside it, a mark and the
+  // path it changes — drawn in the row's own frame. The server decided the primitive and the cells,
+  // so the page lays out what it was handed and parses no plan text; a block of two lines never
+  // arrives as a row, which is what keeps a comment anchored to the line it was written on.
+  function renderRow(wrap, block) {
+    var cells = block.rowCells;
+    var row = el("div", "bf-row");
+    row.setAttribute("data-primitive", String(block.primitive || ""));
+    if (block.primitive === "by-mark") row.setAttribute("data-mark", String(cells[0] || ""));
+    for (var index = 0; index < cells.length; index++) {
+      var cell = el("span", index === 0 ? "bf-row__cell bf-row__cell--lead" : "bf-row__cell bf-row__cell--proof");
+      renderInline(cell, String(cells[index] === undefined ? "" : cells[index]));
+      row.appendChild(cell);
+    }
+    wrap.appendChild(row);
+  }
+
   function renderBlockContent(wrap, block) {
     var lines = Array.isArray(block.lines) ? block.lines : [];
+    if (Array.isArray(block.rowCells) && block.rowCells.length === 2) { renderRow(wrap, block); return; }
     if (block.kind === "heading") {
       var level = Math.min(6, Math.max(1, Number(block.level) || 1));
       var heading = el("h" + level);
