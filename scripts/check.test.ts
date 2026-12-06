@@ -25,22 +25,37 @@ import {
 	display,
 	type Facts,
 	hintFor,
+	lanesOf,
 	PARALLEL_HINT_MS,
 	parseParallel,
 	planFor,
 	RUNNER_FILES,
 	SELECTION_FILES,
+	WORKER_CAP,
+	WORKER_MIN_FILES,
+	workersFor,
 } from "./check.ts";
 
 /** A branch that changed one leaf module. */
 const LEAF: Facts = { changed: ["lib/shared/workflow/verify.ts"] };
 
+/** A diff large enough that workers buy something, as `WORKER_MIN_FILES` is the boundary itself. */
+const HUB: Facts = { changed: Array.from({ length: WORKER_MIN_FILES }, (_, index) => `lib/hub${index}.ts`) };
+
 /** A suite no other suite imports, so the case that runs the runner recurses into nothing. */
 const LEAF_SUITE = "lib/kernel/core/files.test.ts";
 
+/**
+ * The machine every case measures against.
+ *
+ * A worker count is read off the box, so a plan that chose it from the box would make every case here
+ * depend on the machine that ran it. Eight cores, so the cap is what a large plan hits.
+ */
+const BOX: Facts = { cores: 8 };
+
 /** The commands as `display` spells them, which is what a reader sees and what a case can read. */
 function lines(facts: Facts): string[] {
-	return planFor(facts).commands.map((command) => display(command));
+	return planFor({ ...BOX, ...facts }).commands.map((command) => display(command));
 }
 
 /** Every `bun test` line in a plan, so the budget can be asked of all of them. */
@@ -100,28 +115,28 @@ describe("what widens the gate", () => {
 		expect(lines({ all: true, changed: ["lib/shared/workflow/verify.ts"] })).toEqual([
 			"bun run check:format",
 			"bun run check:types",
-			"bun test --timeout 90000",
+			"bun test --timeout 90000 --parallel=4",
 		]);
 		expect(planFor({ all: true, changed: [] }).why).toContain("check:all");
 	});
 
 	test("a tree with no branch to narrow against runs the full sweep", () => {
-		expect(testLines({ changed: [] })).toEqual(["bun test --timeout 90000"]);
+		expect(testLines({ changed: [] })).toEqual(["bun test --timeout 90000 --parallel=4"]);
 		expect(planFor({ changed: [] }).why).toContain("no branch to narrow against");
 	});
 
 	test("a runner file runs the full sweep, naming the file", () => {
 		const facts: Facts = { changed: ["docs/tutorials/first-board.md", "test/helpers/preload.ts"] };
-		expect(testLines(facts)).toEqual(["bun test --timeout 90000"]);
+		expect(testLines(facts)).toEqual(["bun test --timeout 90000 --parallel=4"]);
 		expect(planFor(facts).why).toContain("`test/helpers/preload.ts`");
 	});
 
 	test("a diff that could not be read runs the full sweep rather than guessing narrow", () => {
 		// A shallow clone, a detached HEAD, or a repository whose default branch is elsewhere has no
 		// `main`. Narrowing here would skip exactly the suites the change reaches.
-		expect(testLines({ changed: undefined })).toEqual(["bun test --timeout 90000"]);
+		expect(testLines({ changed: undefined })).toEqual(["bun test --timeout 90000 --parallel=4"]);
 		expect(planFor({ changed: undefined }).why).toContain("could not be read");
-		expect(testLines({})).toEqual(["bun test --timeout 90000"]);
+		expect(testLines({})).toEqual(["bun test --timeout 90000 --parallel=4"]);
 	});
 
 	test("the runner is the files the test invocation is made of", () => {
@@ -138,7 +153,7 @@ describe("what widens the gate", () => {
 		// The layer's declaration is the one path in the union that is *data*: it plans the layer it
 		// declares, and its own answer is the next describe block.
 		const logic = RUNNER_FILES.filter((path) => !SELECTION_FILES.includes(path));
-		for (const path of logic) expect(testLines({ changed: [path] })).toEqual(["bun test --timeout 90000"]);
+		for (const path of logic) expect(testLines({ changed: [path] })).toEqual(["bun test --timeout 90000 --parallel=4"]);
 	});
 });
 
@@ -175,7 +190,9 @@ describe("a declaration change", () => {
 		// the runner in one branch must run everything, whatever the declaration says.
 		const plan = planFor({ changed: [DECLARATION, "scripts/check.ts", ADDED_SUITE], selectionRemoved: true });
 		expect(plan.commands).toHaveLength(3);
-		expect(testLines({ changed: [DECLARATION, "scripts/check.ts"] })).toEqual(["bun test --timeout 90000"]);
+		expect(testLines({ changed: [DECLARATION, "scripts/check.ts"] })).toEqual([
+			"bun test --timeout 90000 --parallel=4",
+		]);
 		expect(plan.why).toContain("scripts/check.ts");
 	});
 
@@ -183,7 +200,7 @@ describe("a declaration change", () => {
 		// A law row added to the registry is run by `test/gates/laws.test.ts`, and a law that never ran
 		// is worse than a slow sweep — so the registry keeps the full sweep.
 		expect(SELECTION_FILES).not.toContain("test/gates/registry.ts");
-		expect(testLines({ changed: ["test/gates/registry.ts"] })).toEqual(["bun test --timeout 90000"]);
+		expect(testLines({ changed: ["test/gates/registry.ts"] })).toEqual(["bun test --timeout 90000 --parallel=4"]);
 	});
 
 	test("names the layer it declares, so its command cannot drift from the law's list", () => {
@@ -219,15 +236,61 @@ describe("a worker count a caller asks for", () => {
 		);
 	});
 
-	test("is absent from every plan nobody asked, which is the default this card keeps", () => {
-		const wider: Facts[] = [
-			LEAF,
-			{ all: true, changed: ["lib/shared/workflow/verify.ts"] },
-			{ changed: [] },
-			{ changed: undefined },
-			{},
-		];
-		for (const facts of wider) expect(lines(facts).some((line) => line.includes("--parallel"))).toBe(false);
+	test("is chosen from the selection when nobody asked, and never above the cap", () => {
+		// A leaf change is under a second either way, so four processes would only start up.
+		expect(lines(LEAF).some((line) => line.includes("--parallel"))).toBe(false);
+		expect(lines({ changed: [LEAF_SUITE] }).some((line) => line.includes("--parallel"))).toBe(false);
+		// A hub-shaped diff and a full sweep both take the machine's count, inside the cap.
+		expect(testLines(HUB)).toEqual([
+			"bun test --timeout 90000 --parallel=4 --changed=main",
+			"bun test --timeout 90000 --parallel=4 test/",
+		]);
+		expect(testLines({ all: true })).toEqual(["bun test --timeout 90000 --parallel=4"]);
+	});
+
+	test("a caller's count is clamped to the cap rather than dropped", () => {
+		// A cap that silently discarded the flag would look exactly like one that honoured it.
+		expect(workersFor({ ...BOX, parallel: 8 })).toBe(WORKER_CAP);
+		expect(workersFor({ ...BOX, parallel: 2 })).toBe(2);
+		expect(workersFor({ ...BOX, parallel: 1 })).toBe(1);
+	});
+});
+
+describe("the workers a plan chooses", () => {
+	test("is one below the box's cores for a large selection, and never above the cap", () => {
+		expect(workersFor({ ...HUB, cores: 8 })).toBe(4);
+		expect(workersFor({ ...HUB, cores: 4 })).toBe(3);
+		expect(workersFor({ all: true, cores: 32 })).toBe(WORKER_CAP);
+		// A box with nothing to spare keeps the serial default rather than asking for zero.
+		expect(workersFor({ all: true, cores: 2 })).toBe(1);
+	});
+
+	test("is one for a selection small enough that workers buy nothing", () => {
+		expect(workersFor({ ...BOX, changed: ["a.ts"] })).toBe(1);
+		// No branch to narrow against is the full sweep, which is the one run always worth workers.
+		expect(workersFor({ ...BOX, changed: [] }, true)).toBe(4);
+	});
+});
+
+describe("the two lanes", () => {
+	test("splits the chain by what a command is, keeping each lane's order", () => {
+		const lanes = lanesOf(planFor({ ...BOX, ...LEAF }).commands);
+		expect(lanes.static.map((command) => display(command))).toEqual(["bun run check:format", "bun run check:types"]);
+		expect(lanes.tests.map((command) => display(command))).toEqual([
+			"bun test --timeout 90000 --changed=main",
+			"bun test --timeout 90000 test/",
+		]);
+	});
+
+	test("keeps a widened plan's extra test command in the test lane", () => {
+		// The declaration's own removal runs the whole layer as one more `bun test`: a lane that put it
+		// with format and types would run it before the suites it belongs with.
+		const lanes = lanesOf(
+			planFor({ ...BOX, changed: ["test/helpers/browser-suites.ts"], selectionRemoved: true }).commands,
+		);
+		expect(lanes.static).toHaveLength(2);
+		expect(lanes.tests).toHaveLength(3);
+		for (const command of lanes.tests) expect(display(command)).toContain(`--timeout ${CASE_BUDGET_MS}`);
 	});
 });
 
