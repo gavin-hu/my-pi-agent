@@ -40,7 +40,9 @@ Anything only a keyboard can type is an action, never a check: the report names 
 decide.
 
 **The marks.** `✓` clear · `✕` breaks a surface now · `!` degrades one silently · `?` unread, with
-the reason. `?` is never a pass, and the closing line counts it separately.
+the reason. `?` is never a pass, and the closing line counts it separately. A half's mark in the
+header is the worst among its own rows — `✕` over `!` over `?` over `✓` — and a half the request
+never reached is left out rather than shown `✓`. A row's label is its check's name, lowercased.
 
 **The actions.** At most three per report, one per finding, each naming an existing door: restart Pi,
 `/bytefly` to switch an extension on, `worktree prune`, `card release`, `pi update`. A fourth finding
