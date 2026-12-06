@@ -18,6 +18,12 @@ PI_SLOW_TESTS=1 bun test    # with the gated git suites turned on
 bun test <path>             # one file, at the same case budget as the gate
 ```
 
+The gate picks its own worker count: the machine's cores less one, capped at four, on every test
+command. There is no run it costs — one file is 0.19 s at four workers against 0.20 s at one, and
+the full sweep is 76.9 s against 150.5 s — and a machine with one core to spare keeps the serial
+chain. `--parallel=<n>` overrides it, is clamped to four, and the printed chain names the count
+that ran.
+
 Selection is Bun's, not ours: a slice is a directory argument and a change is
 `--changed=<ref>`. The one thing a flag cannot say is that a run should include the
 package-level tests, because they read the tree rather than import a module — so a
@@ -86,6 +92,14 @@ One row is a habit rather than a number. A document or an asset reaches no suite
 imports one, so a narrow run says nothing about it: add `bun test test/` (11.4 s, 39 files) for the
 sweeps that read the tree.
 
+**Structure follows the fixture, not the line count.** A split is not free: the runner charges per
+file — one `realTree()` walk is 272 ms, and a browser file pays its slot's connect and a tab (~270 ms)
+before its first case — so a suite is split when a capability needs a different fixture, and the
+400-line bar in `test/gates/rules/suite-sizes.ts` is a ceiling on one file rather than a reason to
+split it. The mirror trade does not pay either: merging the browser layer's 49 files back into
+families would save about 13 s of per-file setup against 83 s of case time, and `test/ledger/` pins
+the result anyway.
+
 ### A red that will not reproduce
 
 One red in the real-repository suites is neither proof nor nothing. Rerun that file on its own,
@@ -108,7 +122,9 @@ therefore budgeted the same under `bun test <path>` and `bun run check` — the 
 5 s default is why one suite used to pass under the gate and fail on its own. The spawn watchdog is that budget less the
 margin a failure needs to report in, so a starved `git` call or shell names
 itself just before the case gives up rather than after. Raising one number raises
-all of them.
+all of them — up to a bound: `test/gates/rules/case-budget.ts` refuses a case budget above a minute
+or below the 30 s the browser layer's hooks already ask for, so the number cannot creep back to the
+quarter of an hour a stuck case would then hold the run for.
 
 A suite that boots a browser states its hooks' budget — `}, 30_000);` on its
 `beforeAll`/`afterAll` — because `setDefaultTimeout` does not reach a hook, and
