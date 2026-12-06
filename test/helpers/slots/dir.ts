@@ -60,8 +60,11 @@ export function slotsRoot(base?: string): string {
 }
 
 /** The directory one slot owns: the record and, when it boots one, the browser's own files. */
+/** The name a slot's own directory takes: one seat per index, beside its record. */
+export const SLOT_PREFIX = "slot-";
+
 export function slotDir(root: string, index: number): string {
-	return join(root, `slot-${index}`);
+	return join(root, `${SLOT_PREFIX}${index}`);
 }
 
 /** The lease record a slot writes, and the one file a claimant touches. */

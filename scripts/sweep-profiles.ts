@@ -4,13 +4,19 @@
  * Playwright removes a profile for a browser it closed; a SIGKILL, a reaped pool entry or a
  * timed-out hook leaves it, and nothing swept them — 3,111 directories holding 9.3 GB on one
  * machine, measured 2026-12-06. A boot now writes its profile inside the slot that owns it
- * (`capture/profile.ts`), so what this reclaims is the debt already on disk rather than a leak
- * still running: the slot-local ones settle with the slot, and these are the loose ones.
+ * (`capture/profile.ts`), so these come from two places: a profile loose in the temp root, left by
+ * a run before the slot held it, and one inside `<tmpdir>/pi-<uid>-slots-v<n>/slot-<n>/`, left by a
+ * run after.
+ *
+ * A dead slot's profile settles with its record (`slots/lease.ts`), which is a stronger fact than
+ * an mtime — but a cleanly released slot leaves no record, and the next run boots a fresh browser
+ * into that directory without ever judging the old one, so the age is the only evidence left. It is
+ * a fair one: a live browser touches its own profile every second.
  *
  * What it may touch is a name and an age, and nothing else: a directory called
- * `playwright_chromiumdev_profile-*` directly under the temp root, old enough that no live browser
- * is writing it. Never a process and never a `chrom*` glob — a person's own Chrome, and the
- * deliberate `measure-*` instances beside these, are not this script's to end.
+ * `playwright_chromiumdev_profile-*` under the temp root or inside one of the machine's slots, old
+ * enough that no live browser is writing it. Never a process and never a `chrom*` glob — a person's
+ * own Chrome, and the deliberate `measure-*` instances beside these, are not this script's to end.
  *
  * Dry run unless `--apply`, because a delete wants to be read first. Run it as
  * `bun scripts/sweep-profiles.ts`: a sweep is not one of the scripts surface's verbs, so it takes
@@ -20,6 +26,7 @@
 import { readdirSync, rmSync, statSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { SLOT_PREFIX, slotsRoot } from "../test/helpers/slots/dir.ts";
 import { PROFILE_PREFIX } from "./capture/profile.ts";
 
 /** The age a profile must reach before it is debris: a live browser touches its own every second. */
@@ -48,6 +55,23 @@ export function profileDirs(root: string): string[] {
 		} catch {
 			// A directory that went between the read and the stat was somebody else's sweep.
 		}
+	}
+	return found;
+}
+
+/** Every profile directory the machine's slots hold, one `slot-<n>` at a time. */
+export function slottedProfileDirs(root: string): string[] {
+	const slots = slotsRoot(root);
+	let names: string[];
+	try {
+		names = readdirSync(slots);
+	} catch {
+		return [];
+	}
+	const found: string[] = [];
+	for (const name of names) {
+		if (!name.startsWith(SLOT_PREFIX)) continue;
+		found.push(...profileDirs(join(slots, name)));
 	}
 	return found;
 }
@@ -98,7 +122,8 @@ export function sizeOf(path: string): number {
  * directories, and the bytes are read before anything goes.
  */
 export function sweep(options: { root: string; now: number; olderThanMs?: number; apply?: boolean }): Candidate[] {
-	const candidates = stale(profileDirs(options.root), options).map((path) => ({ path, bytes: sizeOf(path) }));
+	const dirs = [...profileDirs(options.root), ...slottedProfileDirs(options.root)];
+	const candidates = stale(dirs, options).map((path) => ({ path, bytes: sizeOf(path) }));
 	if (options.apply !== true) return candidates;
 	const removed: Candidate[] = [];
 	for (const candidate of candidates) {

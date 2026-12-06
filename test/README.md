@@ -42,9 +42,10 @@ skips the lease entirely, for a repro that needs its own process — `browser-be
 
 A browser's Playwright profile is created inside the slot that owns the browser, not in the machine's
 temp root: the boot points the temp directory at `slot-<n>/` for the length of one launch
-(`scripts/capture/profile.ts`), so a run leaves nothing loose behind it, and a slot whose record is
-judged dead has its profile removed with the record. `bun scripts/sweep-profiles.ts` reclaims what
-earlier runs left loose, by name and age only — never a process, never a `chrom*` glob.
+(`scripts/capture/profile.ts`), and a slot whose record is judged dead has its profile removed with
+the record. A cleanly released slot leaves no record, so `bun scripts/sweep-profiles.ts` reclaims a
+profile older than a day there as well as loose in the temp root — by name and age only, never a
+process, never a `chrom*` glob.
 
 ### What a change costs
 
