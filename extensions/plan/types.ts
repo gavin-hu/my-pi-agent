@@ -27,6 +27,8 @@ export interface PlanDeferred {
 	prune: Lazy<typeof import("./prune.ts")>;
 	/** The store's directory, resolved by the one body every owner shares. */
 	storePaths: Lazy<typeof import("../../lib/shared/store-paths.ts")>;
+	/** The section's leaves: the store's bound, and the model's entry door. */
+	planConfig: Lazy<typeof import("./config.ts")>;
 }
 
 /**
@@ -51,6 +53,16 @@ export interface ReviewCaller {
  * state of its own, so the island stays the one contract.
  */
 export type ReviewFrame = "comment" | "plan" | "closed";
+
+/**
+ * Persisted (custom entry) grant: the person allowed the model's `enter` for this session.
+ *
+ * Its own entry rather than a field on {@link PlanModeEntry}: that one is a snapshot the branch
+ * keeps only the last of, so every mode toggle would have to restate a grant it does not own.
+ */
+export interface PlanEnterConsentEntry {
+	allow: "session";
+}
 
 /** Persisted (custom entry) plan-mode state. */
 export interface PlanModeEntry {
