@@ -59,7 +59,8 @@ export const SECTION_RULES: readonly SectionRule[] = [
 	{ title: "Not doing", refusal: "what this deliberately leaves out" },
 	{
 		title: "Changes",
-		refusal: "one `###` per surface the change has, each with a sketch, a list, or `— none: why`",
+		refusal:
+			"one `###` per surface the change has, each stating its medium and drawing it, or `— list: why bullets carry it`",
 		note: "one `###` per surface; the set is the writer's",
 	},
 	{ title: "Risks", refusal: "how it could go wrong and what would show it, or `— none: why`" },
@@ -195,6 +196,94 @@ export function kindOf(body: string): { kind: PlanKind; readings: Readings } | u
 }
 
 /**
+ * The media a surface's change can be drawn in, in the design skill's names.
+ *
+ * One list, because three readers quote it: the refusal a writer sees, the review's row, and the
+ * page. `skills/design/references/shape.md` is the source — a name that changes there changes here
+ * in the same commit, or the test that names the list fails.
+ */
+export const MEDIA = [
+	"component-graph",
+	"sequence",
+	"frame",
+	"action-table",
+	"protocol-delta",
+	"record",
+	"page-outline",
+] as const;
+
+/** The medium a surface says it is drawn in: its `— medium:` attribute, lowercased, or undefined. */
+export function mediumOf(text: string): string | undefined {
+	for (const line of text.split("\n")) {
+		const attribute = lineAttributeOf(line.trim());
+		if (attribute?.key === "medium") return attribute.value?.toLowerCase();
+	}
+	return undefined;
+}
+
+/** Whether a surface holds a drawing: a fence opened with `text`, which a code quote is not. */
+export function hasDrawing(text: string): boolean {
+	return text.split("\n").some((line) => {
+		const fence = FENCE.exec(line);
+		return fence !== null && line.slice(fence[0].length).trim().toLowerCase() === "text";
+	});
+}
+
+/**
+ * Whether a surface says how it is shown: a medium, a drawing of it, the line that bullets carry the
+ * change, or `— none: why` for a surface the change does not touch.
+ */
+function statesHow(text: string): boolean {
+	if (mediumOf(text) !== undefined) return true;
+	if (hasDrawing(text)) return true;
+	for (const line of text.split("\n")) {
+		const attribute = lineAttributeOf(line.trim());
+		if (attribute?.key === "list" || attribute?.key === "none") return true;
+	}
+	return false;
+}
+
+/**
+ * Every surface's own claim, as a reviewer reads it: a medium that is not one of the seven, or a
+ * medium claimed with no drawing under it.
+ *
+ * A lie is always a row, in any file: no stored plan claims a medium, so this lights nothing up
+ * that was written before the rule.
+ */
+export function surfaceProblems(body: string): string[] {
+	const problems: string[] = [];
+	for (const surface of subsectionsOf(body, "Changes")) {
+		const medium = mediumOf(surface.text);
+		if (medium === undefined) continue;
+		if (!(MEDIA as readonly string[]).includes(medium)) {
+			problems.push(`\`### ${surface.title}\`: \`— medium: ${medium}\` is not a medium: ${MEDIA.join(", ")}`);
+			continue;
+		}
+		if (!hasDrawing(surface.text)) {
+			problems.push(
+				`\`### ${surface.title}\` says \`— medium: ${medium}\` and draws nothing: a \`text\` fence is the sketch`,
+			);
+		}
+	}
+	return problems;
+}
+
+/**
+ * The first surface that states neither how it is shown nor why bullets are enough — the write
+ * path's rule, and only the write path's.
+ *
+ * It is not a review row: every plan written before the rule says nothing about a medium, and a
+ * review that asked would light up the whole store for a rule it predates.
+ */
+export function missingMedium(body: string): string | undefined {
+	for (const surface of subsectionsOf(body, "Changes")) {
+		if (statesHow(surface.text)) continue;
+		return `\`### ${surface.title}\` states how it is shown — \`— medium: <${MEDIA.join(" | ")}>\` — or says \`— list: why bullets carry the change\`, or \`— none: why\``;
+	}
+	return undefined;
+}
+
+/**
  * Whether a section holds something a reviewer can look at: a list, a fenced block, a capture, or
  * the one line that says there is nothing to look at.
  *
@@ -255,13 +344,14 @@ export function sectionProblems(body: string): string[] {
 	const surfaces = subsectionsOf(body, "Changes");
 	if (surfaces.length === 0) {
 		problems.push(
-			"`## Changes` holds no `###`: one per surface the change has, each with a sketch, a list, or `— none: why`",
+			"`## Changes` holds no `###`: one per surface the change has, each stating its medium and drawing it, or `— list: why bullets carry it`",
 		);
 	}
 	for (const surface of surfaces) {
 		if (hasStructure(surface.text)) continue;
 		problems.push(`\`### ${surface.title}\` shows nothing: a fenced sketch, a list, or \`— none: why\``);
 	}
+	problems.push(...surfaceProblems(body));
 
 	const files = sectionText(body, "File changes");
 	if (files !== undefined && itemsOf(files).length > 0 && !itemsOf(files).every(isFileLine)) {

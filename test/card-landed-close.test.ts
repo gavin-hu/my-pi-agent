@@ -64,6 +64,8 @@ const PLAN = [
 	"",
 	"### Close",
 	"",
+	"— list: one flag flips on the landing",
+	"",
 	"- the landing stamps `closed`, and nothing else writes it",
 	"",
 	"## Risks",

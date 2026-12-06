@@ -30,6 +30,8 @@ const BODY = [
 	"## Changes",
 	"",
 	"### API",
+	"— list: the change is a list of edits",
+	"",
 	"",
 	"- `GET /items` answers 429 after ten a second",
 	"",

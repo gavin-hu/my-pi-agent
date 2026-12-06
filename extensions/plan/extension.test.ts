@@ -280,6 +280,7 @@ describe("the step tick follows the list", () => {
 		"- Not touching the claims",
 		"## Changes",
 		"### `plans.ts`",
+		"— list: one seam, and a third caller",
 		"- One body-write seam, a third caller",
 		"## Risks",
 		"- A tick could move a digest; it does not",

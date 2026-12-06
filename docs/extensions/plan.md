@@ -66,8 +66,8 @@ renderer draws and no person edits.
 ## Outcome         the claim; becomes the session goal
 ## Context         why now, what exists, what else was on the table
 ## Not doing       the boundary of the buy
-## Changes         one ### per surface the change has, any name you like, each
-                   showing a sketch, a list, a capture, or `— none: why`
+## Changes         one ### per surface, each `— medium:` drawn in a text fence, or
+                   `— list: why`, or `— none: why`
 ## Risks           a bullet each, or `— none: why`
 ## Verification    claims ending `— run: cmd` or `— judged`, and the kind first:
                      — reproduces: <case> · <command> · <before> → <after>   a fix
@@ -109,13 +109,13 @@ delegated agent runs with writing forced off. The mode is one record in a stack,
 ## Limits
 
 - Read-only is a guard rail against accidents, not a sandbox — extensions share Pi's permissions.
-- A plan holds at most 50 steps and 256 KiB; a bigger one is refused, not trimmed. Steps are the list under
-  `## Steps`, or under the `## Approach` a stored plan kept — read as the same section, never rewritten. A
-  missing required section, or one out of order, is refused before it is written, as are the promise fields
-  (`outcome`, `checks`, `not_doing`, `alternatives`), each naming its section — and a body that spells the
-  ledger's opener, naming its line. An empty `## Outcome` is refused too, `— none: why` included, since the
-  goal is read from it. The board's seat cannot enter plan mode — planning strips the contract and its
-  signature — so `/lead drop` first.
+- A plan holds at most 50 steps and 256 KiB; bigger is refused. Steps are the list under `## Steps`, or under
+  the `## Approach` a stored plan kept — read as the same section, never rewritten. A missing required
+  section, or one out of order, is refused before it is written, as are the promise fields (`outcome`,
+  `checks`, `not_doing`, `alternatives`), each naming its section — and a body that spells the ledger's
+  opener, naming its line. A `###` under `## Changes` states its medium and draws it, or says why a list
+  carries the change. An empty `## Outcome` is refused too, since the goal is read from it. The board's
+  seat cannot enter plan mode; `/lead drop` first.
 - The board refuses the model's `plan` `enter` while the session holds no card of its own: claim one first, so
   the plan has a card to record it against, or the refusal names the way out. `/plan` and Shift+Tab are the
   person's doors and are not gated.
