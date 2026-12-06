@@ -50,7 +50,7 @@ const BODY = [
 
 /** A stored plan's content: the body plus the ledger `write` would put on it. */
 function plan(body: string): string {
-	const composed = composeSchemaTwo({ content: body, given: [] });
+	const composed = composeSchemaTwo({ content: body });
 	if (!composed.ok) throw new Error(composed.message);
 	return composed.text;
 }

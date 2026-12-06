@@ -14,11 +14,12 @@ import {
 	declaredFiles,
 	filesDeviation,
 	kindOf,
+	MOVED_FIELDS,
 	REQUIRED_SECTIONS,
 	SECTION_RULES,
 } from "./doc/contract.ts";
 import { planModeContext } from "./index.ts";
-import { composeSchemaTwo, MOVED_FIELDS, stampApproval, stampClose } from "./plan-compose.ts";
+import { composeSchemaTwo, stampApproval, stampClose } from "./plan-compose.ts";
 import { readPlanDocument } from "./doc/projections.ts";
 import { signatureMap, signaturesAgree } from "./signature.ts";
 import { DESCRIPTION, PlanParams } from "./tools.ts";
@@ -53,7 +54,7 @@ function kindBody(kind: string): string {
 
 /** A composed, approved file whose `## Verification` opens with a kind line. */
 function approvedKindFile(kind: string): string {
-	const composed = composeSchemaTwo({ content: kindBody(kind), given: [] });
+	const composed = composeSchemaTwo({ content: kindBody(kind) });
 	expect(composed.ok).toBe(true);
 	if (!composed.ok) return "";
 	const stamped = stampApproval(composed.text, "2026-12-05T12:00:00.000Z");
@@ -177,7 +178,6 @@ describe("the kind a plan declares", () => {
 	test("refuses a kind line that names only one reading", () => {
 		const composed = composeSchemaTwo({
 			content: kindBody("keeps").replace(" · all green → all green", ""),
-			given: [],
 		});
 		expect(composed.ok).toBe(false);
 		if (composed.ok) return;
@@ -196,7 +196,7 @@ describe("the rules a section's own shape earns", () => {
 	}
 
 	const refusal = (content: string): string => {
-		const composed = composeSchemaTwo({ content, given: [] });
+		const composed = composeSchemaTwo({ content });
 		return composed.ok ? "" : composed.message;
 	};
 
@@ -268,17 +268,16 @@ describe("the rules a section's own shape earns", () => {
 	});
 
 	test("composes the title as the file's H1, keeps a body's own, and refuses a title that disagrees", () => {
-		const titled = composeSchemaTwo({ content: bodyWithout("none"), given: [], title: "A plan" });
+		const titled = composeSchemaTwo({ content: bodyWithout("none"), title: "A plan" });
 		expect(titled.ok).toBe(true);
 		if (!titled.ok) return;
 		expect(titled.body.startsWith("# A plan\n")).toBe(true);
 
-		const kept = composeSchemaTwo({ content: `# A plan\n\n${bodyWithout("none")}`, given: [], title: "A plan" });
+		const kept = composeSchemaTwo({ content: `# A plan\n\n${bodyWithout("none")}`, title: "A plan" });
 		expect(kept.ok && kept.body.split("# A plan").length).toBe(2);
 
 		const disagreed = composeSchemaTwo({
 			content: `# Another plan\n\n${bodyWithout("none")}`,
-			given: [],
 			title: "A plan",
 		});
 		expect(disagreed.ok).toBe(false);
@@ -303,7 +302,7 @@ describe("three plans of three kinds", () => {
 			ofKind("— reproduces: `bun test` · fails at readLedger → passes"),
 			ofKind("— keeps: `bun test` · all green → all green"),
 		].map((content) => {
-			const composed = composeSchemaTwo({ content, given: [], title: "One change" });
+			const composed = composeSchemaTwo({ content, title: "One change" });
 			expect(composed.ok).toBe(true);
 			return composed.ok ? composed.body : "";
 		});
@@ -350,7 +349,7 @@ describe("what the close compares", () => {
 	});
 
 	test("a close carries the deviation the landing found, beside what it left unproven", () => {
-		const composed = composeSchemaTwo({ content: bodyWithout("none"), given: [], title: "A plan" });
+		const composed = composeSchemaTwo({ content: bodyWithout("none"), title: "A plan" });
 		expect(composed.ok).toBe(true);
 		if (!composed.ok) return;
 		const stamped = stampClose(
@@ -372,29 +371,14 @@ describe("what the close compares", () => {
 
 describe("the refusal a missing section earns", () => {
 	test("accepts the body every case below removes one section from", () => {
-		expect(composeSchemaTwo({ content: bodyWithout("none"), given: [] }).ok).toBe(true);
+		expect(composeSchemaTwo({ content: bodyWithout("none") }).ok).toBe(true);
 	});
 
 	test("names each required section, one at a time", () => {
 		for (const title of REQUIRED_SECTIONS) {
-			const composed = composeSchemaTwo({ content: bodyWithout(title), given: [] });
+			const composed = composeSchemaTwo({ content: bodyWithout(title) });
 			expect(composed.ok).toBe(false);
 			if (!composed.ok) expect(composed.message).toContain(`## ${title}`);
-		}
-	});
-
-	test("refuses every retired promise field, naming the section that replaced it", () => {
-		for (const field of MOVED_FIELDS) {
-			const composed = composeSchemaTwo({ content: bodyWithout("none"), given: [field.name] });
-			expect(composed.ok).toBe(false);
-			if (composed.ok) continue;
-			expect(composed.message).toContain(field.section);
-			// A message that listed every heading would satisfy the line above while naming
-			// nothing: the refusal is this field's own section, so no other one may appear.
-			for (const other of MOVED_FIELDS) {
-				if (other.name === field.name) continue;
-				expect(composed.message).not.toContain(other.section);
-			}
 		}
 	});
 });

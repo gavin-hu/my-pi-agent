@@ -94,6 +94,38 @@ export function sectionRule(title: string): SectionRule | undefined {
 	return SECTION_RULES.find((rule) => rule.title === title);
 }
 
+/**
+ * A promise field schema 1 published, and the section a plan spells it in now.
+ *
+ * `write` takes the document, so a promise field is a stray the tool refuses by name — and the
+ * section is the retry, one call away. `alternatives` names `## Context` rather than the retired
+ * `## Considered`: this is the sentence a writer acts on, so it never points at a heading this
+ * build reads but refuses to teach.
+ */
+export interface MovedField {
+	name: string;
+	section: string;
+}
+
+export const MOVED_FIELDS: readonly MovedField[] = [
+	{ name: "outcome", section: "## Outcome" },
+	{ name: "checks", section: "## Verification" },
+	{ name: "not_doing", section: "## Not doing" },
+	{ name: "alternatives", section: "## Context" },
+];
+
+/**
+ * The refusal a schema-1 promise field earns, naming the one section that holds it now.
+ *
+ * A message that listed every heading would name nothing to do next, so this one names the field's
+ * own section and no other.
+ */
+export function movedFieldRefusal(fields: readonly string[]): string | undefined {
+	const moved = MOVED_FIELDS.find((field) => fields.includes(field.name));
+	if (moved === undefined) return undefined;
+	return `\`${moved.name}\` is \`${moved.section}\` now: a plan's promise is its sections, so write it in \`content\` and pass no promise field.`;
+}
+
 /** Every required section as its heading, with what it does when it has a note: `` `## Outcome` (the claim; …) ``. */
 function owedSections(): string {
 	return SECTION_RULES.map((rule) =>
