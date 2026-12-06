@@ -123,6 +123,14 @@ async function railFocus(page: Page): Promise<string | null> {
 	});
 }
 
+/** Whether the contract line the open record drew is still the node the case marked. */
+async function dialogHeld(page: Page): Promise<boolean> {
+	return page.evaluate(() => {
+		const doc = (globalThis as unknown as { document: HoldDoc }).document;
+		return doc.querySelector("#card-dialog-goal")?.__held === true;
+	});
+}
+
 /** The word the held card draws for its holder. */
 async function holder(page: Page): Promise<string | null> {
 	return page.textContent(`${HELD} .board-row__owner`);
@@ -249,6 +257,59 @@ describe.skipIf(BOARD_CHROME === undefined)("what a frame leaves alone", () => {
 				{ timeout: PAINT_MS },
 			);
 			expect(await railFocus(page)).toBe("execute");
+		},
+		CASE_MS,
+	);
+
+	test(
+		"keeps the open record's selection, and follows a write to its own card",
+		async () => {
+			const page = await board.reuse();
+			await page.click('[data-card="3"] .bf-row__title');
+			await page.waitForSelector("#board-card-dialog:not([hidden])", { timeout: PAINT_MS });
+			await page.waitForSelector("#card-dialog-goal:not([hidden])", { timeout: PAINT_MS });
+			// The contract's first line is prose a reader copies, so the panel must not be rewritten
+			// under them while the frame carries somebody else's news.
+			const before = await page.evaluate(() => {
+				const doc = (globalThis as unknown as { document: HoldDoc }).document;
+				const goal = doc.querySelector("#card-dialog-goal");
+				const selection = doc.getSelection();
+				if (goal === null || selection === null) throw new Error("no contract line to select");
+				goal.__held = true;
+				const range = doc.createRange();
+				range.selectNodeContents(goal);
+				selection.removeAllRanges();
+				selection.addRange(range);
+				return selection.toString();
+			});
+			expect(before.length).toBeGreaterThan(0);
+			// A note on another card is the board's news, not this record's. The store is the suite's, so
+			// the count is read before the write rather than assumed: an earlier case may have written here.
+			const notesBefore = await page.textContent('[data-card="1"] .board-row__notes');
+			await board.store.mutate("1", { kind: "note", text: "read by a peer" }, LEAD, clock.now() + 6_000);
+			await page.waitForFunction(
+				(was) => {
+					const doc = globalThis as unknown as { document: HoldDoc };
+					return doc.document.querySelector('[data-card="1"] .board-row__notes')?.textContent !== was;
+				},
+				notesBefore,
+				{ timeout: PAINT_MS },
+			);
+			expect(await dialogHeld(page)).toBe(true);
+			expect(await selectedText(page)).toBe(before);
+			// A note on the open card is the record's own: the panel follows it.
+			await board.store.mutate("3", { kind: "note", text: "the record follows its card" }, CORE, clock.now() + 7_000);
+			await page.waitForFunction(
+				() => {
+					const doc = globalThis as unknown as { document: HoldDoc };
+					return (
+						doc.document.querySelector("#card-dialog-notes")?.textContent?.includes("the record follows its card") ===
+						true
+					);
+				},
+				undefined,
+				{ timeout: PAINT_MS },
+			);
 		},
 		CASE_MS,
 	);
