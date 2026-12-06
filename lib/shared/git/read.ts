@@ -421,15 +421,13 @@ export async function defaultBranch(
 	cwd: string,
 	options: DefaultBranchOptions = {},
 ): Promise<string | undefined> {
-	const remote = await runGit(["symbolic-ref", "--quiet", "--short", "refs/remotes/origin/HEAD"], { cwd });
-	if (remote.code === 0) {
-		const name = remote.stdout.trim().replace(/^origin\//, "");
-		if (name !== "") return name;
-	}
+	const pointed = await askGit(runGit, cwd, ["symbolic-ref", "--quiet", "--short", "refs/remotes/origin/HEAD"]);
+	const name = pointed?.replace(/^origin\//, "");
+	if (name !== undefined && name !== "") return name;
 	if (options.fallback !== true) return undefined;
-	for (const name of ["main", "master"]) {
-		const local = await runGit(["rev-parse", "--verify", "--quiet", `refs/heads/${name}`], { cwd });
-		if (local.code === 0) return name;
+	for (const fallback of ["main", "master"]) {
+		// The question is whether the ref exists, and `revParse` already spells that read.
+		if ((await revParse(runGit, cwd, `refs/heads/${fallback}`)) !== undefined) return fallback;
 	}
 	return undefined;
 }
