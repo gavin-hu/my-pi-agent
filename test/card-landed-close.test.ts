@@ -21,6 +21,7 @@ import { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSy
 import { tmpdir } from "node:os";
 import { basename, dirname, join } from "node:path";
 import { CARD_LANDED_CHANNEL } from "../lib/kernel/host/events.ts";
+import { PLAN_ENTER_ONCE } from "../lib/kernel/host/mode-entry.ts";
 import { PLAN_TOOL } from "../lib/kernel/host/tool-names.ts";
 import planMode from "../extensions/plan/index.ts";
 import { claimDigest } from "../extensions/plan/doc/digest.ts";
@@ -106,7 +107,7 @@ async function planSession(): Promise<{
 
 /** Save a plan through the real tool in plan mode, and hand back its path. */
 async function savedPlan(tool: unknown, ctx: FakeCtxResult["ctx"]): Promise<string> {
-	await callTool(tool, { action: "enter" }, planCtx({ confirm: true, cwd: ROOT }).ctx);
+	await callTool(tool, { action: "enter" }, planCtx({ select: PLAN_ENTER_ONCE, cwd: ROOT }).ctx);
 	const saved = await callTool(tool, { action: "write", title: "Landed", content: PLAN }, ctx);
 	return (saved.details as { path: string }).path;
 }
