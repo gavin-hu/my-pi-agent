@@ -28,6 +28,14 @@ export interface SectionRule {
 	refusal: string;
 	/** What the section does, in the words a surface that describes it uses: the goal, the todo list. */
 	note?: string;
+	/**
+	 * Another spelling a plan this build did not write may hold, read as this section.
+	 *
+	 * One rename is enough to need it: the step list was `## Approach` before `## Steps`, and the
+	 * stored plans that say so are signed, with their approvals keyed by the old heading. A legacy
+	 * spelling is read and never written — `write` names the title.
+	 */
+	legacy?: readonly string[];
 }
 
 /**
@@ -61,7 +69,8 @@ export const SECTION_RULES: readonly SectionRule[] = [
 		note: "a claim each, ending `— run: <command>` or `— judged`; the close answers these",
 	},
 	{
-		title: "Approach",
+		title: "Steps",
+		legacy: ["Approach"],
 		refusal: "the steps, one outcome per top-level item",
 		note: "one outcome per top-level item; these become the todo list",
 	},
@@ -117,7 +126,18 @@ export interface SectionGaps {
  * `## Risks` clears it with no tool write, and a section renamed is a gap again.
  */
 export function sectionGaps(body: string): SectionGaps {
-	return { required: REQUIRED_SECTIONS.filter((title) => !hasSection(body, title)) };
+	return { required: SECTION_RULES.filter((rule) => !holdsSection(body, rule)).map((rule) => rule.title) };
+}
+
+/**
+ * Whether a body holds a section, in the spelling this build writes or one a stored plan kept.
+ *
+ * The one rule both readers of the table ask: a gap is a section nobody wrote, and an order is a
+ * sequence of the sections that are there — so a plan whose step list still says `## Approach` is
+ * neither missing a section nor out of order, while the words a writer is given name `## Steps`.
+ */
+function holdsSection(body: string, rule: SectionRule): boolean {
+	return hasSection(body, rule.title) || (rule.legacy ?? []).some((title) => hasSection(body, title));
 }
 
 /** A `## File changes` line's marker: what happens to the file it names. */
@@ -333,11 +353,19 @@ function firstLineOf(body: string, title: string): string | undefined {
  * refusal instead of a second complaint about order. The order is the reviewer's, and it is fixed,
  * which is what lets a reader who has read one plan read the next one the same way.
  */
+function requiredTitleOf(heading: string): string | undefined {
+	const wanted = heading.toLowerCase();
+	return SECTION_RULES.find(
+		(rule) =>
+			rule.title.toLowerCase() === wanted || (rule.legacy ?? []).some((title) => title.toLowerCase() === wanted),
+	)?.title;
+}
+
 function orderProblem(body: string): string | undefined {
 	const present = scanDoc(body)
 		.headings.filter((heading) => heading.level === 2)
 		.map((heading) => ({
-			title: REQUIRED_SECTIONS.find((title) => title.toLowerCase() === heading.title.toLowerCase()),
+			title: requiredTitleOf(heading.title),
 			line: heading.line,
 		}))
 		.filter((entry): entry is { title: string; line: number } => entry.title !== undefined);

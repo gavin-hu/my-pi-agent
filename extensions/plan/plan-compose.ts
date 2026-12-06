@@ -75,8 +75,8 @@ function gapsOf(body: string): string | undefined {
 	if (missing.length > 0) {
 		return `a plan a review can be held to needs ${missing.join("; ")}. Nothing was written; add the section${missing.length === 1 ? "" : "s"} to \`content\` and call \`plan\` action \`write\` again.`;
 	}
-	if (extractPlanSteps(body, "approach").length === 0) {
-		return "`## Approach` holds no step: one outcome per top-level item, nested bullets for detail. Nothing was written.";
+	if (extractPlanSteps(body).length === 0) {
+		return "`## Steps` holds no step: one outcome per top-level item, nested bullets for detail. Nothing was written.";
 	}
 	if (extractChecks(body).length === 0) {
 		return "`## Verification` holds no claim: each top-level item is a claim, ending `— run: `command`` or `— judged`. Nothing was written.";

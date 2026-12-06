@@ -48,14 +48,14 @@ describe("the one shape a file is read as", () => {
 		expect(read.file.body).toBe(BODY.trimEnd());
 	});
 
-	test("a promise block is migrated: its promise becomes sections and its steps are Approach", () => {
+	test("a promise block is migrated: its promise becomes sections and its list keeps its heading", () => {
 		const read = readPlanFile(V1);
 		expect(read.ok).toBe(true);
 		if (!read.ok) return;
 		expect(read.file.body).toContain("## Outcome");
 		expect(read.file.body).toContain("The API answers 429.");
-		expect(read.file.body).toContain("## Approach");
-		expect(read.file.body).not.toContain("## Steps");
+		expect(read.file.body).toContain("## Steps");
+		expect(read.file.body).not.toContain("## Approach");
 		expect(read.file.body).toContain("## Not doing");
 		expect(read.file.ledger.revision).toBe(1);
 		expect(Object.keys(read.file.ledger.sections).length).toBeGreaterThan(0);
