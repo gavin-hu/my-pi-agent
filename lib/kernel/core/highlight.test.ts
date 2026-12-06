@@ -59,8 +59,19 @@ function scanLoops(source: string): ScanLoop[] {
 	return loops;
 }
 
-/** The tokenizer's two modules: the scans, and the character reads they walk a line with. */
-const TOKENIZER_MODULES = ["highlight.ts", "highlight-scan.ts"];
+/** The tokenizer's modules: the scans that walk a line, the vocabulary, and the character reads. */
+const TOKENIZER_MODULES = [
+	"highlight.ts",
+	"highlight-scan.ts",
+	"highlight/css.ts",
+	"highlight/html.ts",
+	"highlight/python.ts",
+	"highlight/sql.ts",
+	"highlight/yaml.ts",
+	"highlight/shell.ts",
+	"highlight/languages.ts",
+	"highlight/markup.ts",
+];
 
 /** Highlight and join lines so token assertions read as one string. */
 function highlighted(lines: string[], language: HighlightLanguage): string {
@@ -302,7 +313,7 @@ describe("the scan loops' guard", () => {
 			.filter((loop) => !loop.guarded)
 			.map(
 				(loop) =>
-					`lib/${loop.module}:${loop.line}: a loop that repeats over a line without \`spendStep\`, so a branch that forgets to advance spins for ever; add the guard to its condition, or advance in its own header`,
+					`lib/kernel/core/${loop.module}:${loop.line}: a loop that repeats over a line without \`spendStep\`, so a branch that forgets to advance spins for ever; add the guard to its condition, or advance in its own header`,
 			);
 		expect(unguarded, "an unguarded scan loop hangs the run instead of failing a case").toEqual([]);
 	});

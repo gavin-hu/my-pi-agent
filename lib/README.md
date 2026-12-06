@@ -41,7 +41,16 @@ than a row in a table.
 | [`kernel/core/html.ts`](./kernel/core/html.ts) | `Html`, `raw`, `escaped`. |
 | [`kernel/core/escape.ts`](./kernel/core/escape.ts) | `escapeHtml`: the one HTML text/attribute escape, plus `decodeCodePoint`, one numeric character reference as text. |
 | [`kernel/core/files.ts`](./kernel/core/files.ts) | Documents on disk: `readJson`, `readJsonResult`, `readJsonAs`, `readDocuments`, `listJson`, `writeJsonFile`, `writeJsonAtomic`, `publishNew`, `replaceJson`, `writeTextAtomic`, `tempPathFor`, `ensureDir`, `dropIfEmpty`, `ensurePrivateDir`, `tightenMode`, `fileStamp`, `sameStamp`, `FileStamp`, `DIR_MODE`, `FILE_MODE`. |
-| [`kernel/core/highlight.ts`](./kernel/core/highlight.ts), [`kernel/core/highlight-scan.ts`](./kernel/core/highlight-scan.ts) | The escape-first tokenizer (`detectLanguage`, `fenceLanguage`, `highlightLines`) for `js/ts`, `json`, `css`, `html`, `shell`, `python`, `java`, `yaml` and `sql`, and the scan budget (`createBudget`, `spendStep`). |
+| [`kernel/core/highlight.ts`](./kernel/core/highlight.ts), [`kernel/core/highlight-scan.ts`](./kernel/core/highlight-scan.ts), [`kernel/core/highlight/`](./kernel/core/highlight/) | The escape-first tokenizer: the entry is `highlightLines`' dispatch, `detectLanguage`/`fenceLanguage` answer for a file or a fence, `createBudget`/`spendStep` are the scan budget, and one module per language scans. |
+| [`kernel/core/highlight/markup.ts`](./kernel/core/highlight/markup.ts) | The token vocabulary and the emitter five scans share: `TokenClass`, `ScanState`, `createState`, `span`. |
+| [`kernel/core/highlight/languages.ts`](./kernel/core/highlight/languages.ts) | Which tokenizer a file or a fence asks for: `HighlightLanguage`, `EXTENSIONS`, `detectLanguage`, `FENCE_ALIASES`, `fenceLanguage`. |
+| [`kernel/core/highlight/clike.ts`](./kernel/core/highlight/clike.ts) | The C-like scan, `scanCLike`, and the `js`/`ts`/`json`/`java` tables it reads. |
+| [`kernel/core/highlight/css.ts`](./kernel/core/highlight/css.ts) | The `css`/`scss`/`sass`/`less` scan, `scanCss`, which reads brace depth across lines. |
+| [`kernel/core/highlight/html.ts`](./kernel/core/highlight/html.ts) | The `html`/`xml`/`vue`/`svelte` scan: `isTagName`, `isAttrName`, `scanTagTail`, `scanHtml`. |
+| [`kernel/core/highlight/shell.ts`](./kernel/core/highlight/shell.ts) | The `sh`/`bash`/`zsh` scan, `scanShell`: quotes are per line, heredocs are not parsed. |
+| [`kernel/core/highlight/python.ts`](./kernel/core/highlight/python.ts) | The Python scan, `scanPython`: a triple-quoted string carries across lines. |
+| [`kernel/core/highlight/yaml.ts`](./kernel/core/highlight/yaml.ts) | The YAML scan, `scanYaml`: a key before `:` is a property, and no block scalar is carried. |
+| [`kernel/core/highlight/sql.ts`](./kernel/core/highlight/sql.ts) | The SQL scan, `scanSql`: case-insensitive keywords, `--` and block comments. |
 | [`kernel/core/lazy.ts`](./kernel/core/lazy.ts) | Deferred module loading and its freshness: `lazy`, `digestOfFiles` (a list of paths, in order), `keyedSpecifier` (the relative `./x.ts?v=<digest>` a second evaluation is imported under), `assertDeferredPresent`, `deferredSpecifiers`. |
 | [`kernel/core/lines.ts`](./kernel/core/lines.ts) | `LineSplitter`: a byte-safe splitter for program output, capping an over-long line. Shared by `job`, `watch`, `subagent`. |
 | [`kernel/core/markdown.ts`](./kernel/core/markdown.ts) | A markdown link: `linksIn`, `resolveDocLink`, `withoutTargets`, `rewrittenTarget`, `anchorsIn` — the rule the doc gate and the landing door read. |
