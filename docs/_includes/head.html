@@ -23,12 +23,13 @@
 {%- if doc_summary != "" %}
 <meta name="description" content="{{ doc_summary | escape }}">
 {%- endif %}
-{%- assign share_alt = "A Pi session wearing the my-pi-agent header, footer, and transcript blocks." %}
 {%- comment -%}
   What a share of this page looks like in the chat it is pasted into: a title, one
   sentence, and a picture the unfurler can render. The picture is the PNG rather than the
   page's lighter WebP, because an unfurler older than the format ignores it, and its size
-  is declared so the card is laid out before the image arrives. `twitter:*` repeats the
+  is declared so the card is laid out before the image arrives. The picture is the row
+  `_data/share.json` gives this page, or the site's default — one table, so a page whose
+  own figure fits a card can say so without a second template. `twitter:*` repeats the
   og values instead of carrying its own copy: a card and a preview of the same URL should
   not disagree. The home page is the site, so it alone declares `og:type` website; every
   other page is a document on it.
@@ -39,16 +40,16 @@
 <meta property="og:title" content="{{ page_title | escape }}">
 <meta property="og:description" content="{{ doc_summary | escape }}">
 <meta property="og:url" content="{{ page.url | absolute_url }}">
-<meta property="og:image" content="{{ '/assets/screens/chrome.png' | absolute_url }}">
+<meta property="og:image" content="{{ share.image | absolute_url }}">
 <meta property="og:image:type" content="image/png">
-<meta property="og:image:width" content="1678">
-<meta property="og:image:height" content="1264">
-<meta property="og:image:alt" content="{{ share_alt }}">
+<meta property="og:image:width" content="{{ share.width }}">
+<meta property="og:image:height" content="{{ share.height }}">
+<meta property="og:image:alt" content="{{ share.alt | escape }}">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="{{ page_title | escape }}">
 <meta name="twitter:description" content="{{ doc_summary | escape }}">
-<meta name="twitter:image" content="{{ '/assets/screens/chrome.png' | absolute_url }}">
-<meta name="twitter:image:alt" content="{{ share_alt }}">
+<meta name="twitter:image" content="{{ share.image | absolute_url }}">
+<meta name="twitter:image:alt" content="{{ share.alt | escape }}">
 <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0d1117" media="(prefers-color-scheme: dark)">
 {%- comment -%}

@@ -1080,10 +1080,11 @@ body {
 }
 
 /* The hero is a diagram, not a poster: one drawing and one foot line, so it needs
- * less box than the card the set posts. The tail is a band: five lines of a shell,
- * and the two numbers that disagree. */
+ * less box than the card the set posts. It is 1200×628 because that is the size an
+ * X card renders at — the page's figure and the article's share card are one file.
+ * The tail is a band: five lines of a shell, and the two numbers that disagree. */
 .card--hero {
-	height: 560px;
+	height: 628px;
 }
 
 .card--band {

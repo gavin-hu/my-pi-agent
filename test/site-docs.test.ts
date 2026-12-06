@@ -373,33 +373,32 @@ describe("the meta the site emits", () => {
 		return new RegExp(`<meta (?:property|name)="${key}" content="([\\s\\S]*?)">`).exec(head)?.[1] ?? "";
 	}
 
-	/** The site file `og:image` names, as a path under `docs/`. */
-	function shareImage(): string {
-		return /<meta property="og:image" content="\{\{ '\/([^']+)' \| absolute_url \}\}">/.exec(head)?.[1] ?? "";
-	}
+	/** The share cards `_data/share.json` declares: the site's, and any page's own. */
+	type ShareCard = { image: string; width: number; height: number; alt: string };
+	const share = JSON.parse(readFileSync(join(docs, "_data", "share.json"), "utf-8")) as {
+		default: ShareCard;
+		pages: Record<string, ShareCard>;
+	};
 
-	test("shares the screenshot as a raster image, at the size the file reports", () => {
-		// An unfurler older than WebP renders nothing for the page's own lighter copy, and the
-		// width and height are what the card reserves before the image arrives: a recapture that
-		// changes the frame has to move them in the same commit.
-		const image = shareImage();
-		const file = join(docs, image);
-		expect(image, "head.html: og:image names no site asset").toMatch(/\.(?:png|jpe?g)$/);
-		expect(existsSync(file), `head.html: og:image names ${image}, which is not under docs/`).toBe(true);
-		const size = imageSize(file);
-		expect(size, `${image}: no readable pixel size`).toBeDefined();
-		expect(
-			{ width: meta("og:image:width"), height: meta("og:image:height"), type: meta("og:image:type") },
-			`head.html: the declared og:image size is not ${image}'s`,
-		).toEqual({
-			width: String(size?.width),
-			height: String(size?.height),
-			type: image.endsWith(".png") ? "image/png" : "image/jpeg",
-		});
-		// The card and the preview are one picture, so a re-point moves both or neither.
-		expect(meta("twitter:image"), "head.html: twitter:image disagrees with og:image").toContain(`'/${image}'`);
-		// Alt text describes the frame; the page's summary is already on the description tags.
-		expect(head, "head.html: the share image carries no alt text").toMatch(/assign share_alt = "[^"]{20,}"/);
+	test("declares a raster every card can render, at the size the file reports", () => {
+		for (const [who, card] of [["the default", share.default] as const, ...Object.entries(share.pages)]) {
+			const file = join(docs, card.image.replace(/^\//, ""));
+			const size = existsSync(file) ? imageSize(file) : undefined;
+			expect(
+				[card.image.endsWith(".png"), card.alt.length >= 20, size?.width, size?.height],
+				`${who}: a PNG, an alt of a sentence, and the size the file reports`,
+			).toEqual([true, true, card.width, card.height]);
+		}
+		expect(share.default.image).toBe("/assets/screens/chrome.png");
+		const listed = new Set(nav.pages.map((row) => row.path));
+		expect(Object.keys(share.pages).filter((path) => !listed.has(path))).toEqual([]);
+		// The literal this replaced could not be overridden: the card is the page's own where
+		// the table declares one, and the site's where it does not.
+		for (const key of ["og:image", "og:image:width", "og:image:height", "og:image:alt", "twitter:image"]) {
+			expect(meta(key), `head.html: ${key} names one picture`).toContain("share.");
+		}
+		const layout = pageText("_layouts/default.html");
+		expect(layout, "default.html: the share table is never read").toContain("site.data.share.pages[page.path]");
 	});
 
 	test("calls the home page a website, and every other page an article", () => {
