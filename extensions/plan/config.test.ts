@@ -39,6 +39,12 @@ describe("normalizePlanConfig", () => {
 		expect(normalizePlanConfig({ enabled: "no" }, DEFAULT_PLAN_CONFIG).enabled).toBe(true);
 		expect(normalizePlanConfig({ enabled: false }, { ...DEFAULT_PLAN_CONFIG, enabled: false }).enabled).toBe(false);
 	});
+
+	test("takes enter only from its two values, and a project document can turn the ask back on", () => {
+		expect(normalizePlanConfig({ enter: "auto" }, DEFAULT_PLAN_CONFIG).enter).toBe("auto");
+		expect(normalizePlanConfig({ enter: "yes" }, DEFAULT_PLAN_CONFIG).enter).toBe("manual");
+		expect(normalizePlanConfig({ enter: "manual" }, { ...DEFAULT_PLAN_CONFIG, enter: "auto" }).enter).toBe("manual");
+	});
 });
 
 describe("loadPlanConfig", () => {
