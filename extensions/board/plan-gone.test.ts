@@ -16,6 +16,7 @@ import { drawnOf } from "../../test/helpers/fixtures/board-cards.ts";
 import { makeTempTracker } from "../../test/helpers/git.ts";
 import { viewOf } from "./snapshot.ts";
 import { stubDeferred } from "../../test/helpers/board.ts";
+import { seatPlaceOf } from "./domain/seat-lease.ts";
 
 const temps = makeTempTracker();
 afterAll(() => temps.flush());
@@ -36,6 +37,7 @@ describe("a plan that is gone", () => {
 		const snapshot = () =>
 			viewOf({
 				readSeat: async (dir) => (await stubDeferred().seatLease.get()).readSeat(dir),
+				seatPlaceOf: (read, holder, at) => seatPlaceOf(read, holder, at),
 				namedRows: async (rows) => (await stubDeferred().teammate.get()).namedRows(rows),
 				store,
 				now: () => NOW,
@@ -71,6 +73,7 @@ describe("a plan that is gone", () => {
 
 		const view = await viewOf({
 			readSeat: async (dir) => (await stubDeferred().seatLease.get()).readSeat(dir),
+			seatPlaceOf: (read, holder, at) => seatPlaceOf(read, holder, at),
 			namedRows: async (rows) => (await stubDeferred().teammate.get()).namedRows(rows),
 			store,
 			now: () => NOW,

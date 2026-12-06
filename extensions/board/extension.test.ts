@@ -192,7 +192,7 @@ describe("the board extension", () => {
 			// so the turn still finds the seat where it was.
 			await turn({}, ctx);
 			expect(await guard(CALL, ctx)).toBeUndefined();
-			expect(ctx.statusCalls.at(-1)).toEqual({ key: STATUS_KEYS.leadMode, text: `${GLYPHS.lead} lead` });
+			expect(ctx.statusCalls.at(-1)).toEqual({ key: STATUS_KEYS.leadMode, text: `${GLYPHS.lead} lead · 10m` });
 		});
 	});
 
@@ -216,7 +216,7 @@ describe("the board extension", () => {
 			branch.splice(0);
 			await tree({}, ctx);
 			expect(await guard(CALL, ctx)).toBeUndefined();
-			expect(ctx.statusCalls.at(-1)).toEqual({ key: STATUS_KEYS.leadMode, text: `${GLYPHS.lead} lead` });
+			expect(ctx.statusCalls.at(-1)).toEqual({ key: STATUS_KEYS.leadMode, text: `${GLYPHS.lead} lead · 10m` });
 		});
 	});
 

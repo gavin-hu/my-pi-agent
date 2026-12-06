@@ -360,7 +360,9 @@ describe("a session that starts holding the office", () => {
 		const harness = await reloaded();
 		await emit(harness, "session_start");
 
-		expect(harness.ctx.statusCalls.at(-1)).toEqual({ key: STATUS_KEYS.leadMode, text: `${GLYPHS.lead} lead` });
+		// The chip carries the term, because the lease is what it draws: a bare `lead` is the word that
+		// outlived a lapse (#1407).
+		expect(harness.ctx.statusCalls.at(-1)).toEqual({ key: STATUS_KEYS.leadMode, text: `${GLYPHS.lead} lead · 10m` });
 		// A reload re-activates the loadout the host carried, and the seat takes none of it away: there is
 		// no narrow to strand, which is the whole of #1156 and #1171's short set (#1173).
 		expect(harness.fake.pi.getActiveTools()).toContain("job");
@@ -371,7 +373,7 @@ describe("a session that starts holding the office", () => {
 		const harness = await reloaded();
 		await emit(harness, "session_tree");
 
-		expect(harness.ctx.statusCalls.at(-1)).toEqual({ key: STATUS_KEYS.leadMode, text: `${GLYPHS.lead} lead` });
+		expect(harness.ctx.statusCalls.at(-1)).toEqual({ key: STATUS_KEYS.leadMode, text: `${GLYPHS.lead} lead · 10m` });
 	});
 
 	test("a reload whose lease a peer took starts unseated, and writes nothing to the branch", async () => {
@@ -380,8 +382,9 @@ describe("a session that starts holding the office", () => {
 		await emit(harness, "session_start");
 
 		// The office is the record, so there is no view of it to correct: a session that is not the lead
-		// simply draws no chip, and the branch is left exactly as the transcript had it (#1133).
-		expect(harness.ctx.statusCalls.at(-1)).toEqual({ key: STATUS_KEYS.leadMode, text: undefined });
+		// draws no chip — and draws none, rather than clearing one nobody saw — and the branch is left
+		// exactly as the transcript had it (#1133, #1407).
+		expect(harness.ctx.statusCalls.filter((call: { key: string }) => call.key === STATUS_KEYS.leadMode)).toEqual([]);
 		expect(harness.fake.entries.length).toBe(before);
 	});
 });
