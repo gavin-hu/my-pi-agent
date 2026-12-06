@@ -25,7 +25,7 @@ describe("browser script", () => {
 		// page's root once the prefix moves.
 		expect(CLIENT_JS).toContain('fetch(pageBase() + "/api/tree?path="');
 		expect(CLIENT_JS).toContain('fetch(pageBase() + "/api/files?q="');
-		expect(CLIENT_JS).toContain('fetch(pageBase() + "/api/dir-rev?path="');
+		expect(CLIENT_JS).toContain('fetch(pageBase() + "/api/path-rev?path="');
 		expect(CLIENT_JS).toContain('url: pageBase() + "/events"');
 		expect(CLIENT_JS).toContain('window.location.assign(pageBase() + "/view/"');
 	});
@@ -59,19 +59,20 @@ describe("browser script", () => {
 	test("names the live state instead of counting it", () => {
 		// The chip is a state, not a stopwatch: no label carries an elapsed time, and
 		// nothing repaints it between frames. Staleness is one timeout armed per
-		// frame, and the fragment's one interval checks the folder's revision — it
-		// never paints the chip. The words themselves are the kit's one table.
+		// frame, and the fragment's one interval checks the identity of the path this
+		// page drew — it never paints the chip. The words themselves are the kit's one table.
 		expect(LIVE_CLIENT_JS).toContain("paintLiveState(liveChip, state");
 		expect(LIVE_CLIENT_JS).toContain('paintLive(liveChip, "warn", "stale", STALE_TITLE)');
 		expect(LIVE_CLIENT_JS).not.toMatch(/setInterval\([^)]*paint/);
 	});
 
-	test("asks the server about the folder it drew before offering a reload", () => {
-		// A page that lists a folder carries what it drew; a difference is the only
-		// thing that reveals the control, and the control is what fixes the page.
-		expect(LIVE_CLIENT_JS).toContain('getAttribute("data-dir")');
+	test("asks the server about the one path it drew before offering a reload", () => {
+		// Every page carries what it drew — the file it rendered or the folder it listed — and
+		// a difference is the only thing that reveals the control; the control is what fixes
+		// the page.
+		expect(LIVE_CLIENT_JS).toContain('getAttribute("data-path")');
 		expect(LIVE_CLIENT_JS).toContain('getAttribute("data-rev")');
-		expect(LIVE_CLIENT_JS).toContain("/api/dir-rev?path=");
+		expect(LIVE_CLIENT_JS).toContain("/api/path-rev?path=");
 		expect(LIVE_CLIENT_JS).toContain('getElementById("reload-hint")');
 		expect(LIVE_CLIENT_JS).toContain("window.location.reload()");
 	});

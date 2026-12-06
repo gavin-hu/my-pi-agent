@@ -29,7 +29,7 @@ import {
 	type TreeNode,
 } from "./files.ts";
 import { createGitDiff, createGitStatus } from "../git/git.ts";
-import { listingRevision } from "../live/rev.ts";
+import { pathRevision } from "../live/rev.ts";
 import { FOLDER_ICON, iconHref, languageOf, SPRITE } from "../view/icons.ts";
 import { fuzzyMatch, fuzzySearch, type FuzzyResult } from "../text/fuzzy.ts";
 import { HttpError, encodePath, relativePath, resolveDecodedPath, resolveRequestPath } from "./paths.ts";
@@ -221,22 +221,27 @@ describe("directory listings", () => {
 	});
 });
 
-describe("listing revisions", () => {
-	test("is independent of the order the names arrived in", () => {
-		expect(listingRevision(["b.txt", "a.txt", "sub"])).toBe(listingRevision(["sub", "b.txt", "a.txt"]));
+describe("path revisions", () => {
+	test("names a file by its size and mtime, and a folder by its own mtime", () => {
+		expect(pathRevision({ isDir: false, size: 12, mtimeMs: 1700 })).toBe("f:12:1700");
+		// A folder's size is not part of it: a listing changed when its entries did, not when its
+		// directory block did.
+		expect(pathRevision({ isDir: true, size: 4096, mtimeMs: 1700 })).toBe("d:1700");
 	});
 
-	test("moves when a name appears or goes, and stays for the same names", () => {
-		const before = listingRevision(["a.txt", "sub"]);
-		expect(listingRevision(["a.txt", "sub"])).toBe(before);
-		expect(listingRevision(["a.txt", "sub", "new.ts"])).not.toBe(before);
-		expect(listingRevision(["a.txt"])).not.toBe(before);
+	test("moves when the file it names is rewritten", () => {
+		const before = pathRevision({ isDir: false, size: 12, mtimeMs: 1700 });
+		expect(pathRevision({ isDir: false, size: 12, mtimeMs: 1700 })).toBe(before);
+		expect(pathRevision({ isDir: false, size: 18, mtimeMs: 1700 })).not.toBe(before);
+		expect(pathRevision({ isDir: false, size: 12, mtimeMs: 1800 })).not.toBe(before);
 	});
 
-	test("does not run adjacent names together into one digest", () => {
-		// The NUL separator is what a filename cannot contain, so a split cannot
-		// collide with a different split of the same text.
-		expect(listingRevision(["ab", "c"])).not.toBe(listingRevision(["a", "bc"]));
+	test("keeps a path that changed kind apart, even where its numbers agree", () => {
+		// A file replaced by a folder is a change the page has to see, and the kind is the only
+		// part of the identity that can say so when the numbers happen to match.
+		expect(pathRevision({ isDir: false, size: 0, mtimeMs: 1700 })).not.toBe(
+			pathRevision({ isDir: true, size: 0, mtimeMs: 1700 }),
+		);
 	});
 });
 

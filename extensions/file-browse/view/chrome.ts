@@ -30,18 +30,18 @@ export function renderGit(git: GitStatus | undefined): string {
 	});
 }
 
-/** The live chrome a page renders: how often its stream is sent a frame. */
+/** The live chrome a page renders: how often its stream is sent a frame, and what it drew. */
 export interface LivePage {
 	intervalMs: number;
-	/** Root-relative folder the page listed; absent on a page with no listing to check. */
-	dir?: string;
-	/** Revision of the names that listing drew, which the reload control compares against. */
+	/** Root-relative path the page drew: the file it rendered, or the folder it listed. */
+	path?: string;
+	/** The identity of that path, which the reload control compares against the disk. */
 	rev?: string;
 }
 
 /**
  * The header's live chrome: the connection chip, and the reload control the client reveals
- * once the page stops being true — the folder it drew changed on disk, or the stream it reads
+ * once the page stops being true — the path it drew changed on disk, or the stream it reads
  * has gone. Both start hidden, so a page with JS off — or with live status disabled — never
  * shows a state or a control it cannot keep true.
  *
@@ -51,16 +51,16 @@ export interface LivePage {
  */
 export function renderLiveChrome(live: LivePage | undefined): string {
 	if (!live) return "";
-	const rev: Record<string, string> =
-		live.rev === undefined ? {} : { "data-dir": live.dir ?? "", "data-rev": live.rev };
+	const identity: Record<string, string> =
+		live.rev === undefined ? {} : { "data-path": live.path ?? "", "data-rev": live.rev };
 	return (
 		liveChip({
 			id: "live-state",
 			label: "connecting",
 			title: "Live status from the browse server",
 			hidden: true,
-			attrs: { "data-interval": String(live.intervalMs), ...rev },
-		}) + reloadChip({ title: "This folder changed on disk" })
+			attrs: { "data-interval": String(live.intervalMs), ...identity },
+		}) + reloadChip({ title: "This page changed on disk" })
 	);
 }
 

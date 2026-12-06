@@ -12,11 +12,12 @@
  * state *says* is this page's; the states themselves, and the retry count that
  * turns one into the next, are the shared stream client's.
  *
- * The folder check is the other half: the stream is shared by every open page, so
- * it cannot say what *this* page's rows show. A page that lists a folder carries
- * the revision of what it drew, and asks the server for the folder's current one
- * once per interval; a difference reveals a reload control instead of touching
- * the document, because a reload is the only honest way to add a row.
+ * The path check is the other half: the stream is shared by every open page, so
+ * it cannot say what *this* page's rows show. Every page carries the identity of the
+ * one path it drew — the file it rendered, or the folder it listed — and asks the
+ * server for that path's current one once per interval; a difference reveals a reload
+ * control instead of touching the document, because a reload is the only honest way to
+ * add a row.
  */
 
 export const LIVE_CLIENT_JS = `	// Live status: one event stream feeds the header chips, the tree and listing
@@ -37,10 +38,10 @@ export const LIVE_CLIENT_JS = `	// Live status: one event stream feeds the heade
 		 * exists, which is the guard loadChildren reads.
 		 */
 		var liveAfterRows = null;
-		var liveDir = liveChip.getAttribute("data-dir");
-		var liveDirRev = liveChip.getAttribute("data-rev");
+		var livePath = liveChip.getAttribute("data-path");
+		var livePathRev = liveChip.getAttribute("data-rev");
 		var liveReload = document.getElementById("reload-hint");
-		var liveDirTimer = 0;
+		var livePathTimer = 0;
 		/** The stream's own accounting of itself, which the chip's hover carries. */
 		var liveServer = "";
 
@@ -195,28 +196,28 @@ export const LIVE_CLIENT_JS = `	// Live status: one event stream feeds the heade
 			paintLiveChanges(snapshot.changes);
 		}
 
-		// The folder the page drew, checked against the disk on the frame cadence. It
+		// The path the page drew, checked against the disk on the frame cadence. It
 		// waits for the first frame, never runs in a hidden tab, and stops as soon as
 		// it has something to say: the control is the fix, and a reload ends the
 		// question.
 		function showLiveReload() {
-			window.clearInterval(liveDirTimer);
-			liveDirTimer = 0;
+			window.clearInterval(livePathTimer);
+			livePathTimer = 0;
 			if (!liveReload || !liveReload.hidden) return;
 			liveReload.hidden = false;
 			liveReload.addEventListener("click", function () { window.location.reload(); });
 		}
 
-		function checkLiveDir() {
+		function checkLivePath() {
 			if (document.hidden || liveState !== "live") return;
-			fetch(pageBase() + "/api/dir-rev?path=" + encodeURIComponent(liveDir))
+			fetch(pageBase() + "/api/path-rev?path=" + encodeURIComponent(livePath))
 				.then(function (response) {
 					if (!response.ok) throw new Error("check failed");
 					return response.json();
 				})
 				.then(function (answer) {
-					var rev = answer.rev;
-					if (typeof rev === "string" && rev !== liveDirRev) showLiveReload();
+					var rev = answer && answer.rev;
+					if (typeof rev === "string" && rev !== livePathRev) showLiveReload();
 				})
 				.catch(function () { /* the stream already reports a dead server */ });
 		}
@@ -243,10 +244,10 @@ export const LIVE_CLIENT_JS = `	// Live status: one event stream feeds the heade
 		});
 		window.addEventListener("pagehide", function () {
 			window.clearTimeout(liveStale);
-			window.clearInterval(liveDirTimer);
+			window.clearInterval(livePathTimer);
 		});
-		if (liveDir !== null && liveDirRev && liveReload) {
-			liveDirTimer = window.setInterval(checkLiveDir, liveInterval);
+		if (livePath !== null && livePathRev && liveReload) {
+			livePathTimer = window.setInterval(checkLivePath, liveInterval);
 		}
 	}
 `;
