@@ -28,7 +28,7 @@ import { linkSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, wri
 import { dirname, join } from "node:path";
 import { PROFILE_PREFIX } from "../../../scripts/capture/profile.ts";
 import { type Budget, DEFAULT_BUDGET, recordPath, readBudget, slotsRoot } from "./dir.ts";
-import { joinedLine, outsideLine, reclaimedLine, waitingLine } from "./lines.ts";
+import { droppedLine, joinedLine, outsideLine, reclaimedLine, waitingLine } from "./lines.ts";
 
 /** What a lease is being taken for: a browser, or a file whose suite spawns children. */
 export type Purpose = "browser" | "spawn";
@@ -74,6 +74,8 @@ export interface Seams {
 	sleep?: (ms: number) => Promise<void>;
 	/** A fresh fence, so a case can name it. */
 	fence?: () => string;
+	/** Kill a browser a dead run left standing. SIGKILL by default; a case asserts the call. */
+	kill?: (pid: number) => void;
 	/** One line per wait, reclaim or lapse. */
 	log?: (line: string) => void;
 }
@@ -233,6 +235,25 @@ function settleProfiles(dir: string): void {
 	}
 }
 
+/**
+ * Kill the browser a dead run left standing.
+ *
+ * A browser closes with the run that booted it — `slotHandle.close()` calls `browser.close()`, and
+ * measured after a file exits there are none left — so one still running belongs to a run that was
+ * killed before it could close it. The record's `browserPid` is the only handle on it, and sweeping the
+ * profile without killing the process would leave it writing to a directory that no longer exists.
+ */
+function dropBrowser(index: number, pid: number | undefined, seams: Seams): void {
+	if (pid === undefined) return;
+	const kill = seams.kill ?? ((target: number) => process.kill(target, "SIGKILL"));
+	try {
+		kill(pid);
+	} catch {
+		return; // Already gone, which is the ordinary case: the profile is swept either way.
+	}
+	seams.log?.(droppedLine(index, pid));
+}
+
 /** A record that is this run's only while its fence is; every write checks it. */
 function slotOf(index: number, path: string, record: LeaseRecord, joined: string | undefined): Slot {
 	let held: LeaseRecord = record;
@@ -277,6 +298,9 @@ function attempt(root: string, index: number, mine: () => LeaseRecord, budget: B
 		const record = mine();
 		if (!claim(path, record)) return { kind: "busy", held };
 		if (joined !== undefined) seams.log?.(joinedLine(index, held.pid));
+		// A browser whose run is gone answers on nothing, so it is debris: kill it, then sweep the profile
+		// it was writing to. The join above is the case where the endpoint still answers and is kept.
+		if (joined === undefined) dropBrowser(index, held.browserPid, seams);
 		return { kind: "taken", slot: slotOf(index, path, record, joined) };
 	}
 	const record = mine();

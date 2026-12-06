@@ -11,9 +11,11 @@
  * The launch and its kill live in `scripts/capture/chrome.ts`, because a capture pays the same four
  * seconds for Chrome's own shutdown and has the same reason to skip it: a SIGKILL drops the browser
  * and its helper processes in ten milliseconds, with Playwright still removing the profile. That is
- * why a slot's browser is left running rather than killed: the next file in that slot joins it for
- * the ~40 ms a connect costs against the ~285 ms a boot costs, and the machine's `slots` is the
- * bound on how many of them exist.
+ * A slot's browser does not outlive the run that booted it: `close()` below closes it, so there is
+ * nothing for a later file to join — measured, none is left once a file exits, and the endpoint its
+ * record named answers ECONNREFUSED. The browser that does outlive its run is the one whose run was
+ * killed before it could close it, and the next lease kills that pid from the slot's record rather
+ * than inheriting a browser nothing can reach. The machine's `slots` is what bounds how many exist.
  *
  * `PI_NO_LEASE=1` boots a browser this file owns and kills, with no slot: the repro that needs its
  * own process, and the escape a person uses when the lease itself is what they are debugging.

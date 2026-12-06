@@ -34,8 +34,9 @@ reason to run everything.
 
 Two runs on one machine starve each other's spawns, and the suites that wait on a child are
 the ones that break — so capacity is leased per expensive child, not per run (`helpers/slots/`).
-A browser suite takes a seat before it boots a browser and gives it back when its file is done; a
-suite that only reads strings takes nothing and never waits. A machine allows the seats its
+A browser suite takes a seat before it boots a browser and gives it back when its file is done, and
+its browser closes with it; a suite that only reads strings takes nothing and never waits. A run
+killed before it could close leaves its browser standing, and the next lease kills that pid. A machine allows the seats its
 `budget.json` states — in `<tmpdir>/pi-<uid>-slots-v<schema>/`, resting on 8, the workers one pane
 runs, because each file boots its own browser now that no machine-wide Chrome is shared. A run that
 cannot be seated waits five seconds, announces it once, and then runs outside the lease saying so.
@@ -49,9 +50,9 @@ skips the lease entirely, for a repro that needs its own process — `browser-be
 A browser's Playwright profile is created inside the slot that owns the browser, not in the machine's
 temp root: the boot points the temp directory at `slot-<n>/` for the length of one launch
 (`scripts/capture/profile.ts`), and a slot whose record is judged dead has its profile removed with
-the record. A cleanly released slot leaves no record, so `bun scripts/sweep-profiles.ts` reclaims a
-profile older than a day there as well as loose in the temp root — by name and age only, never a
-process, never a `chrom*` glob. The gate runs that sweep before every `check` and prints one line
+the record. A run that died holding a slot leaves a record naming its browser, so the next lease kills that pid
+and sweeps the profile beside it; `bun scripts/sweep-profiles.ts` is the backstop for the profile of a
+machine nobody runs again — by name and age only, never a process, never a `chrom*` glob. The gate runs that sweep before every `check` and prints one line
 when it reclaimed something, so nobody has to remember the command.
 
 ### What a change costs
