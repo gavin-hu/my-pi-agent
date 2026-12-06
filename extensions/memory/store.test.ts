@@ -211,6 +211,17 @@ describe("applyUpdate", () => {
 		expect(result.content).toContain("- one, corrected <!-- id: a1b2c3 key: k by: jack @ 2026-12-04T00:00:00.000Z -->");
 	});
 
+	test("reads back a key-led trailer, which a hand-written line rewritten keeps", () => {
+		// A line nobody's tool wrote has no handle, so the rewrite writes `key:` first: a trailer led
+		// by any field the grammar writes has to be metadata, not the tail of the note.
+		const content = "- bar margin <!-- key: bar-margin -->\n";
+		const result = applyUpdate(content, "bar-margin", { to: "bar margin is 12%" });
+
+		expect(result.changed).toBe(true);
+		expect(result.note?.key).toBe("bar-margin");
+		expect(result.content).toBe("- bar margin is 12% <!-- key: bar-margin -->\n");
+	});
+
 	test("an update that says the same thing leaves the store alone", () => {
 		const content = "- one <!-- id: a1b2c3 -->\n";
 		const result = applyUpdate(content, "a1b2c3", { to: "one" });
