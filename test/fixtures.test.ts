@@ -81,15 +81,16 @@ function candidateReaders(): string[] {
 
 /** The modules a fixture directory holds: `.ts` files directly under it, sorted. */
 function fixtureModules(dir: string): string[] {
+	const at = posixPath(dir);
 	return filesIn(dir).filter(
 		(file) =>
-			posixPath(file).startsWith(`${dir}/`) && relativeTo(dir, file).split("/").length === 1 && file.endsWith(".ts"),
+			posixPath(file).startsWith(`${at}/`) && relativeTo(at, file).split("/").length === 1 && file.endsWith(".ts"),
 	);
 }
 
 /** A path relative to one directory, posix-spelled so a split compares on every host. */
 function relativeTo(dir: string, file: string): string {
-	return posixPath(file).slice(dir.length + 1);
+	return posixPath(file).slice(posixPath(dir).length + 1);
 }
 
 /** Every module a set of entries reaches by static import, never leaving `within`. */
@@ -102,7 +103,9 @@ function reachedFrom(entries: readonly string[], read: Reader, within: string): 
 		seen.add(file);
 		for (const specifier of read(file)) {
 			const target = resolveFile(file, specifier);
-			if (target !== null && posixPath(target).startsWith(`${within}/`)) queue.push(target);
+			// The queue holds the spelling the walk uses, so a reached module and a listed one compare:
+			// `resolveFile` answers with the host's separators.
+			if (target !== null && posixPath(target).startsWith(`${within}/`)) queue.push(posixPath(target));
 		}
 	}
 	return seen;
@@ -113,8 +116,10 @@ function bindingsInto(files: readonly string[]): Map<string, { names: Set<string
 	const read = new Map<string, { names: Set<string>; namespace: boolean }>();
 	for (const file of files) {
 		for (const binding of importBindings(file)) {
-			const target = resolveFile(file, binding.specifier);
-			if (target === null) continue;
+			const resolved = resolveFile(file, binding.specifier);
+			if (resolved === null) continue;
+			// Keyed by the walk's spelling, because the lookup is `fixtureModules`' answer.
+			const target = posixPath(resolved);
 			const seen = read.get(target) ?? { names: new Set<string>(), namespace: false };
 			for (const name of binding.names) seen.names.add(name);
 			seen.namespace = seen.namespace || binding.namespace;
@@ -303,7 +308,9 @@ describe("the fixture rules", () => {
 		// is a gate whose shape nobody knows, which is how `fixtures/context.ts` sat shadowing
 		// `test/helpers/context.ts` for as long as it did.
 		const root = posixPath(tempDir("fixture-rules-"));
-		const dir = join(root, "helpers", "fixtures");
+		// Posix like every path the rules compare: `join` would re-spell it with the host's separator,
+		// and the walk's answer is spelled the other way.
+		const dir = posixPath(join(root, "helpers", "fixtures"));
 		mkdirSync(join(dir, BINARIES), { recursive: true });
 		writeFileSync(join(root, "helpers", "context.ts"), "export function sharedThing(): number {\n\treturn 1;\n}\n");
 		writeFileSync(
@@ -326,7 +333,7 @@ describe("the fixture rules", () => {
 		const readers = suites.filter((file) => textOf(file).includes("fixtures/"));
 
 		expect(unreached(dir, suites, (file) => importBindings(file).map((binding) => binding.specifier), root)).toEqual([
-			join(dir, "dead.ts"),
+			posixPath(join(dir, "dead.ts")),
 		]);
 		expect(unread(dir, readers)).toEqual([
 			`${relativeTo(posixPath(testDir), join(dir, "context.ts"))}: counter`,

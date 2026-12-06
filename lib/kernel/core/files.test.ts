@@ -4,7 +4,7 @@
  * A document arrives by rename, and the mode rides on the temp file it publishes.
  */
 
-import { mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import { mkdirSync, readdirSync, readFileSync, statSync, utimesSync, writeFileSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
 import { describe, expect, test } from "bun:test";
 import { tempDir } from "../../../test/helpers/env.ts";
@@ -324,12 +324,16 @@ describe("fileStamp", () => {
 	});
 
 	test("sees a rewrite that keeps the file's length", () => {
-		// The stamp is nanoseconds and not a size: an in-place edit of the same length is a
-		// different document, and a size check would keep reading the stale one.
+		// The stamp is the write time and not a size: an in-place edit of the same length is a
+		// different document, and a size check would keep reading the stale one. The write time is the
+		// filesystem's to record, and two writes cannot be made to land in different clock ticks without
+		// a sleep the tree bans — so the case states the second document's write time, as
+		// `lib/shared/board/lock.test.ts` does, and keeps the length equal.
 		const path = join(tempDir("file-stamp-"), "notes.md");
 		writeFileSync(path, "- one\n");
 		const first = fileStamp(path);
 		writeFileSync(path, "- two\n");
+		utimesSync(path, 0, 0);
 		expect(sameStamp(fileStamp(path), first)).toBe(false);
 	});
 

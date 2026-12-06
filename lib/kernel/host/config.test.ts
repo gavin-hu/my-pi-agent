@@ -8,7 +8,7 @@
  */
 
 import { afterAll, describe, expect, test } from "bun:test";
-import { mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, utimesSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { tempDir } from "../../../test/helpers/env.ts";
 import { makeTempTracker } from "../../../test/helpers/git.ts";
@@ -47,9 +47,13 @@ describe("configStamp", () => {
 	});
 
 	test("moves when a document is rewritten to the same length", () => {
+		// The stamp is the write time beside the size, and the write time is the filesystem's to record:
+		// two writes microseconds apart are one tick there, so the case states the second document's
+		// time and keeps the length equal, which is the half a size cannot answer.
 		const { cwd, agentDir, projectPath } = documents(undefined, { board: { authority: "lead" } });
 		const before = configStamp(cwd, { agentDir });
 		writeFileSync(projectPath, JSON.stringify({ board: { authority: "leax" } }));
+		utimesSync(projectPath, 0, 0);
 		expect(sameConfigStamp(before, configStamp(cwd, { agentDir }))).toBe(false);
 	});
 

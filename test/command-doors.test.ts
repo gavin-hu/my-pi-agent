@@ -26,6 +26,7 @@
 import { join } from "node:path";
 import { describe, expect, test } from "bun:test";
 import { walkFiles } from "./helpers/files.ts";
+import { posixPath } from "../lib/kernel/core/path.ts";
 import { sectionOf, tablesOf } from "./helpers/docs.ts";
 import { extensionsDir, filesIn, libDir, relative, repo, textOf } from "./helpers/scan.ts";
 import { BOARD_VERBS, CARD_VERBS } from "../lib/shared/workflow/actions.ts";
@@ -203,9 +204,10 @@ describe("a door we print is one that a person can type", () => {
 
 	test("the scan reaches the tree it judges", () => {
 		const files = scannedFiles();
-		expect(files).toContain(join(repo, "docs", "extensions", "board.md"));
-		expect(files).toContain(join(libDir, "kernel/host", "tool-set.ts"));
-		expect(proseFiles()).toContain(join(repo, "test", "README.md"));
+		// The walk answers in the tree's spelling, so the expectations are spelled that way too.
+		expect(files).toContain(posixPath(join(repo, "docs", "extensions", "board.md")));
+		expect(files).toContain(posixPath(join(libDir, "kernel/host", "tool-set.ts")));
+		expect(proseFiles()).toContain(posixPath(join(repo, "test", "README.md")));
 	});
 
 	test("names a tool verb whose table does not have it", () => {

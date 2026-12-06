@@ -104,8 +104,8 @@ describe("the focused row's facts", () => {
 		expect(lines).toContain("Path");
 		expect(lines).toContain("Writes");
 		expect(lines).toContain("packages[npm:pkg] extensions +plan/index.ts");
-		// The file a toggle lands in is the scope's, built with the platform's joiner.
-		expect(lines).toContain(join("/agent", "settings.json"));
+		// The label is a path a person reads, and the global branch prints `/` on every platform.
+		expect(lines).toContain("/agent/settings.json");
 	});
 
 	test("says nothing twice: the block has no name, source, or state line", () => {
