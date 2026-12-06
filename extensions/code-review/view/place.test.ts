@@ -7,9 +7,9 @@
  * band under the pinned head — the scroll the page chose, the file the rail marks, and the words a
  * key that has nothing left to reach answers with.
  *
- * The suite is a page suite (it boots Chrome) and is declared in `BROWSER_SUITES` and the local
- * smoke tier, so `bun run check` runs it: the review page's navigation is the page's behaviour,
- * not a corner a landing can skip. The fixture and its waits are `test/helpers/review-browser.ts`.
+ * The suite is a page suite (it boots Chrome) and is declared in `BROWSER_SUITES`, so `bun run
+ * check` reaches it whenever the change does: the review page's navigation is the page's
+ * behaviour, not a corner a landing can skip. The fixture and its waits are `test/helpers/review-browser.ts`.
  */
 
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";

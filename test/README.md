@@ -148,16 +148,17 @@ that used to own a fifth of that sweep is `extensions/plan/web/web-outline-live.
 widens
 to that sweep by itself when the change is the runner's, when there is no branch to narrow against,
 or when `git` cannot say — `scripts/check.ts` decides and `scripts/check.test.ts` holds each answer.
-The ordinary plan carries the browser tier: it runs the smoke four — `code-review/view/interaction`,
-`code-review/view/place`, `plan/web/web-behaviour`, `board/view/queue`, one served page each — and
-ignores the layer's other 43 with an exact `--path-ignore-patterns` path apiece, while `check:all`
-and every widened answer run all forty-seven. The tier is the runner's because `test/suite-sizes.test.ts` names four of those suites at
-their exact heights, so a `describe.skipIf` line per suite is refused. A suite added to the layer
-runs locally until someone names it smoke: **an addition costs time, never coverage.**
+There is no browser tier. There was — four smoke suites run locally with the layer's other 43
+ignored, one exact `--path-ignore-patterns` path apiece — and it bought a fast local gate by letting
+a suite the landing never ran go red on `main`, which is a trade a gate cannot make. The ordinary
+plan now runs whatever `--changed=main` reaches, all 47 page suites included, so a slow local gate
+after a new page suite is a fact about the layer rather than a list to curate. `check:all` and every
+widened answer still run the full sweep, and the cost of a hub change is the cost of the layer.
 
-The trade that buys is a local gate that can be green while the layer is red: `card land` pushes before CI
-runs, so a landing that reaches a page watches the run and says what it did, and a non-smoke suite red on
-`main` is this trade being paid rather than a mystery flake. It is 40.60 s to 14.18 s on a hub change's
+What that used to buy, and no longer does, was a local gate that could be green while the layer was
+red: `card land` pushes before CI runs, so a landing that reaches a page watched the run and said
+what it did, and a non-smoke suite red on `main` was that trade being paid. It was 40.60 s to 14.18 s
+on a hub change's
 `--changed=main` line, while the `test/` sweep stays 26.61 s either way because no browser suite lives under
 `test/`; when the change is a view layer's, `check:all` is the local gate that covers it.
 
