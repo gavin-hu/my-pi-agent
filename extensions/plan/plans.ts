@@ -39,7 +39,7 @@ import {
 import { carryFeedback, formatFeedback, normalizeAuthor, type PlanAnnotation } from "./feedback.ts";
 import { pageRevision } from "./doc/digest.ts";
 import { scanDoc } from "./doc/scan.ts";
-import { extractChecks, extractPlanSteps, stepMarks, type StepMark } from "./doc/projections.ts";
+import { extractChecks, extractPlanSteps, setCheckStatuses, stepMarks, type StepMark } from "./doc/projections.ts";
 import type { PlanState } from "./ledger.ts";
 
 import type { FieldNote } from "./field-note.ts";
@@ -172,11 +172,10 @@ export interface PlanStore {
 		closed: LedgerClose,
 		deviation?: { section: string; did: string; because: string },
 	): Promise<StoredPlan>;
-	/**
-	 * Mark steps done in the body: the durable projection of the rows that completed them. A box is
-	 * not a word, so no digest moves and no approval drops; nothing here clears one.
-	 */
+	/** Mark steps done in the body: the projection of the completed rows — a box is not a word. */
 	markSteps(cwd: string, planPath: string, marks: readonly StepMark[]): Promise<StoredPlan>;
+	/** Tick the claims a session's command answered, by index: additive, and no digest moves. */
+	markChecks(cwd: string, planPath: string, checks: readonly number[]): Promise<StoredPlan>;
 	/**
 	 * Replace the comments of `options.author` (the owner when absent) and keep every other
 	 * writer's, writing only into the revision `options.expect` names when it is given — the
@@ -448,10 +447,14 @@ export function createPlanStore(pi: ExtensionAPI, options: { now?: () => Date; d
 		);
 	};
 
-	/**
-	 * Mark steps done in the body: the durable projection of the todo rows that completed them. A box
-	 * is not a word, so no digest moves and the approval stands; nothing here clears one.
-	 */
+	/** Tick the steps a list completed: the body's projection, and no digest moves. */
+	const markChecks = async (cwd: string, planPath: string, checks: readonly number[]): Promise<StoredPlan> =>
+		writeBody(cwd, planPath, (plan) => {
+			const ticked = setCheckStatuses(plan.content, checks);
+			if (ticked === undefined) throw new Error("Could not tick the plan's claims; pass the claims the file holds.");
+			return ticked;
+		});
+
 	const markSteps = async (cwd: string, planPath: string, marks: readonly StepMark[]): Promise<StoredPlan> =>
 		writeBody(cwd, planPath, (plan) => {
 			const marked = stepMarks(plan.content, marks, plan.relativePath);
@@ -585,5 +588,5 @@ export function createPlanStore(pi: ExtensionAPI, options: { now?: () => Date; d
 		return summaries;
 	};
 
-	return { dirFor, write, read, remove, index, setApproval, close, saveFeedback, markSteps, takeNotice };
+	return { dirFor, write, read, remove, index, setApproval, close, saveFeedback, markSteps, markChecks, takeNotice };
 }

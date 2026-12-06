@@ -304,6 +304,46 @@ export function setStepStatuses(plan: string, updates: readonly StepEdit[]): str
 	return lines.join("\n");
 }
 
+/** The command a claim names, normalised: backticks off, one space between words, trimmed. */
+export function commandOf(run: string): string {
+	return run.replace(/`/g, " ").replace(/\s+/g, " ").trim();
+}
+
+/**
+ * The 1-based indices of the `## Verification` claims whose `— run:` command is this one.
+ *
+ * Equality after normalisation, never a fuzzy match: a claim naming `bun test` is not answered by
+ * `bun test one.test.ts`, and a command run with an extra flag is not ticked by guesswork (#1424).
+ */
+export function checkMarks(content: string, command: string): number[] {
+	const wanted = commandOf(command);
+	if (wanted === "") return [];
+	return extractChecks(content)
+		.filter((check) => check.run !== undefined && commandOf(check.run) === wanted)
+		.map((check) => check.index);
+}
+
+/** The `## Verification` items, in order: the region a claim's tick edits. */
+function checkItems(content: string): DocItem[] {
+	const range = sectionRange(content, "Verification");
+	if (range === undefined) return [];
+	return topLevel(scanDoc(content).items.filter((item) => item.line > range.start && item.line < range.end));
+}
+
+/** Tick the claims at these 1-based indices, or undefined when one is out of range. */
+export function setCheckStatuses(content: string, marks: readonly number[]): string | undefined {
+	const items = checkItems(content);
+	const lines = content.split("\n");
+	for (const mark of marks) {
+		const target = items[mark - 1];
+		if (target === undefined) return undefined;
+		const existing = target.raw.match(CHECKBOX);
+		const text = existing === null ? target.raw : existing[1];
+		lines[target.line] = `${" ".repeat(target.indent)}${target.lead}[x] ${text}`;
+	}
+	return lines.join("\n");
+}
+
 /** One step a completed todo row asks the plan to tick, and the words the row still reads. */
 export interface StepMark {
 	/** 1-based step number, as the plan's own list numbers it. */
