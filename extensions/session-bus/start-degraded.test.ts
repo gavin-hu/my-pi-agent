@@ -34,6 +34,8 @@ function bus(dir: string, overrides: Parameters<typeof createSessionBus>[1] = {}
 		heartbeatMs: 0,
 		watchMs: 0,
 		alive: () => true,
+		// This process's start token, so a case about another step is not also a case about `ps`.
+		startTokenFn: () => "started-here",
 		...overrides,
 	});
 }
