@@ -19,8 +19,10 @@
  */
 
 import { spawnSync } from "node:child_process";
+import { tmpdir } from "node:os";
 import { BROWSER_SUITES } from "../test/helpers/browser-suites.ts";
 import { acquireGate } from "./gate-lock.ts";
+import { reclaimLine, sweep } from "./sweep-profiles.ts";
 
 /** One command in the chain: what to run, as `spawnSync` takes it. */
 export type Command = readonly string[];
@@ -227,6 +229,11 @@ function changedSince(cwd: string): readonly string[] | undefined {
 /**
  * Run the plan, holding the gate's lock, and leave with the first failure's code.
  *
+ * Before the chain it reclaims the machine's stale browser profiles (`sweep-profiles.ts`): the gate
+ * is what leaves them, so the gate is what collects them, and a day of debris no longer waits on
+ * somebody remembering a command. The rule is the sweep's own — a name and an age — and a quiet run
+ * prints nothing, so the only new line a transcript carries is the one that reclaimed something.
+ *
  * `process.exit` is deliberately outside the `try`: it ends the process without unwinding, so a
  * failing gate would leave its lock behind for the next pane to reclaim.
  *
@@ -238,6 +245,11 @@ export function run(plan: Plan, now: () => number = (): number => performance.no
 	const lock = acquireGate();
 	let code = 0;
 	try {
+		// Inside the lock, so two panes cannot sweep at once; the wall clock is the sweep's, not the
+		// step timer's. A reclaim that throws would be the sweep's own bug, and it has none to throw:
+		// every read there swallows a directory that went, and the wrapper only prints.
+		const reclaimed = reclaimLine(sweep({ root: tmpdir(), now: Date.now(), apply: true }));
+		if (reclaimed !== undefined) console.error(`check: ${reclaimed}`);
 		for (const command of plan.commands) {
 			console.error(`check: ${display(command)}`);
 			const [executable, ...args] = command;
