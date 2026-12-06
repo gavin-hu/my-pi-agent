@@ -113,9 +113,9 @@ delegated agent runs with writing forced off. The mode is one record in a stack,
   section, or one out of order, is refused before it is written, as are the promise fields (`outcome`,
   `checks`, `not_doing`, `alternatives`), each naming its section — and a body that spells the ledger's
   opener, naming its line. A `###` under `## Changes` states its medium and draws it, or says why a list
-  carries the change. A `## Verification` claim ending `— run:` ticks itself when that command runs, so
-  the close can say its evidence was run. An empty `## Outcome` is refused too, since the goal is read
-  from it. The board's seat cannot enter plan mode; `/lead drop` first.
+  carries the change. A `## Verification` claim ending `— run:` ticks itself when that command runs, and a
+  card's `verify` is one of those claims, named at the present. An empty `## Outcome` is refused too,
+  since the goal is read from it. The board's seat cannot enter plan mode; `/lead drop` first.
 - The board refuses the model's `plan` `enter` while the session holds no card of its own: claim one first, so
   the plan has a card to record it against, or the refusal names the way out. `/plan` and Shift+Tab are the
   person's doors and are not gated.
