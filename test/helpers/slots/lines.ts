@@ -40,3 +40,13 @@ export function outsideLine(slots: number, waitedMs: number): string {
 export function joinedLine(index: number, pid: number): string {
 	return `${SLOT_PREFIX} joined slot ${index}'s browser, booted by pid ${pid}`;
 }
+
+/**
+ * A dead run's browser: the next lease killed it, because nothing else can.
+ *
+ * A browser closes with the run that booted it, so one still standing belongs to a run that was killed
+ * before it could — and its pid in the slot's record is the only handle anybody has on it.
+ */
+export function droppedLine(index: number, pid: number): string {
+	return `${SLOT_PREFIX} dropped slot ${index}'s browser (pid ${pid}), left by a run that did not close it`;
+}
