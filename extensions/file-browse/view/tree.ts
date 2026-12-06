@@ -205,6 +205,9 @@ export const TREE_CLIENT_JS = `	var tree = document.querySelector("nav.bf-tree")
 				setOpen(li, true);
 				if (link) link.setAttribute("aria-busy", "false");
 				applyFilter();
+				// The frame that carried these rows' marks was painted before they existed, so the
+				// live fragment repaints from the change set it kept. Absent on a page with no chip.
+				if (typeof liveAfterRows === "function") liveAfterRows();
 			})
 			.catch(function () {
 				delete li.dataset.loading;
