@@ -28,8 +28,6 @@ function fakeMount(): HttpMount {
 		origin: "http://127.0.0.1:4780",
 		port: 4780,
 		release: async () => {},
-		share: async () => undefined,
-		unshare: async () => {},
 	};
 }
 

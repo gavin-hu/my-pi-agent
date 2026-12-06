@@ -1,7 +1,7 @@
 /**
  * The review's deliberate endings, and the shortcut switch that makes a stray key harmless.
  *
- * Save, Post and Back to Pi used to run on one click or one letter, and the approval dialog
+ * Save and Back to Pi used to run on one click or one letter, and the approval dialog
  * let `s` and `?` act behind it. These cases drive the shipped page: a dirty review asks
  * first and Keep reviewing leaves it whole, a clean one acts directly, a modal swallows the
  * content keys, and the `?` sheet's Keyboard shortcuts row persists off across a reload while
@@ -23,7 +23,6 @@ import {
 	REVIEW_PAINT_MS,
 	launchReviewBrowser,
 } from "../../../test/helpers/plan-browser.ts";
-import type { SaveResult } from "./web-router.ts";
 
 let browser: TestBrowser;
 
@@ -119,36 +118,6 @@ describe.skipIf(REVIEW_CHROME === undefined)("the review's deliberate endings", 
 			expect(await page.textContent("#confirm-title")).toBe("Leave without saving?");
 			await page.click("#confirm-cancel");
 			expect(await page.$eval("#plan", (node) => node.isConnected)).toBe(true);
-		} finally {
-			await local.close();
-		}
-	});
-
-	test("Post asks first, and posting keeps the review open", async () => {
-		const saves: unknown[][] = [];
-		const local = await mountReview(
-			{ ...REVIEW_PAGE, role: "reviewer", canApprove: false, annotations: [] },
-			{
-				caller: (token) => (token === "tok" ? { role: "reviewer" } : undefined),
-				save: async (annotations): Promise<SaveResult> => {
-					saves.push(annotations.map((annotation) => ({ ...annotation })));
-					return { ok: true, author: "alice" };
-				},
-			},
-		);
-		const page = await openReview(browser, local.url);
-		try {
-			await page.click("#reviewer-name");
-			await page.fill("#name-input", "alice");
-			await page.click("#name-save");
-			await addComment(page);
-
-			await page.click("#post");
-			expect(await page.textContent("#confirm-title")).toBe("Post comments?");
-			await page.click("#confirm-accept");
-			await awaitStatus(page, /posted/);
-			expect(saves).toHaveLength(1);
-			expect(await page.$eval("#post", (node) => (node as unknown as { disabled: boolean }).disabled)).toBe(false);
 		} finally {
 			await local.close();
 		}

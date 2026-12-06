@@ -37,10 +37,11 @@ export const WEB_COMMENTS_JS = String.raw`  function selectionIn(wrap) {
     return box;
   }
 
-  // Whether a note is this writer's own: the owner's carry no author, a reviewer's carry hers.
+  // Whether a note is this writer's own: the owner's carry no author, and a note written
+  // through a link that no longer exists carries one, so it is nobody's to change here.
   function isMineNote(note) {
     var who = note && typeof note.author === "string" ? note.author : "";
-    return role === "reviewer" ? who !== "" && who === reviewerName : who === "";
+    return who === "";
   }
 
   // Whether a note is about the row this element names.
@@ -224,7 +225,6 @@ export const WEB_COMMENTS_JS = String.raw`  function selectionIn(wrap) {
       // A settled review takes no new comment: the note could never reach the plan, so
       // adding it would report "Comment added" about something nobody will read.
       if (saved || approved || closed) { setStatus("This review has ended; the comment was not added.", "error"); return; }
-      if (role === "reviewer" && !reviewerName) { askName(); return; }
       var comment = area.value.replace(/\s+/g, " ").trim();
       if (!comment) { area.focus(); return; }
       if (annotations.length + fieldNotes.length >= limits.comments) { setStatus("Comment limit reached (" + limits.comments + ").", "error"); return; }
@@ -233,7 +233,6 @@ export const WEB_COMMENTS_JS = String.raw`  function selectionIn(wrap) {
       if (target.field !== undefined) {
         var note = { field: target.field, text: comment };
         if (target.index !== undefined) note.index = target.index;
-        if (role === "reviewer") note.author = reviewerName;
         fieldNotes = fieldNotes.filter(function (existing) {
           return !(isMineNote(existing) && existing.field === note.field && existing.index === note.index);
         });
@@ -244,7 +243,6 @@ export const WEB_COMMENTS_JS = String.raw`  function selectionIn(wrap) {
         return;
       }
       var entry = quote ? { anchor: block.start, quote: quote, comment: comment } : { anchor: block.start, comment: comment };
-      if (role === "reviewer") entry.author = reviewerName;
       annotations.push(entry);
       // The repaint closes the composer; the frame's hint is what puts the tab stop on the
       // new card rather than on the block's control.
@@ -367,20 +365,17 @@ export const WEB_COMMENTS_JS = String.raw`  function selectionIn(wrap) {
     setStatus("Comment deleted.");
   }
 
-  // A comment belongs to whoever wrote it: an untagged one is the owner's, a
-  // tagged one is that reviewer's. Everyone else's is read-only on this page, and a
-  // viewer's is read-only to everyone: the name in this browser's storage may match a
-  // note's author, and that is not a claim to the note.
+  // A comment belongs to whoever wrote it: an untagged one is the owner's, and a tagged one
+  // was written through a link, so it is read-only on every page now. A viewer's is read-only
+  // to everyone.
   function isMine(annotation) {
     if (role === "viewer") return false;
-    if (role === "owner") return !annotation.author;
-    return !!reviewerName && annotation.author === reviewerName;
+    return !annotation.author;
   }
 
-  // Resolve is the owner's to give as well as the writer's: the owner answers a teammate's
-  // note. Rewriting and deleting stay the writer's, so the button's permission is not isMine.
+  // Resolve is the owner's to give: the owner is the only writer left.
   function canSettle(annotation) {
-    return isMine(annotation) || role === "owner";
+    return role === "owner" && !annotation.author;
   }
 
   function renderCommentCards(box, list) {
@@ -391,14 +386,14 @@ export const WEB_COMMENTS_JS = String.raw`  function selectionIn(wrap) {
       // A write's focus lands here; the card joins no tab order of its own.
       card.setAttribute("tabindex", "-1");
       var head = el("div", "bf-comment__head");
-      // Every card names a person: "Review" was a category, and on a reviewer's page it
-      // could be anybody — including the reader.
+      // Every card names a person: a note written through a link keeps the name it was
+      // signed with, and an untagged one is this page's writer.
       var label = el("span", "bf-comment__label");
       label.textContent = annotation.author ? "@" + annotation.author : role === "owner" ? "You" : "The owner";
       head.appendChild(label);
       if (annotation.moved) {
         // A refinement carried this note off the text it was written on: the placement is
-        // this build's best guess, and saying so is the difference between the reviewer's
+        // this build's best guess, and saying so is the difference between the writer's
         // anchor and ours.
         var moved = el("span", "bf-comment__moved");
         moved.textContent = "moved";

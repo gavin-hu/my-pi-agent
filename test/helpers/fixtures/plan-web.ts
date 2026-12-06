@@ -1,15 +1,15 @@
 /**
  * The plan web review's fixtures: the plan and its data island, a recording router
  * context, the client-source extractors and the fake element builder a fragment's
- * document rule is driven through, the share routes and the LAN interfaces, and the
- * session harness the suites that open a real listener share.
+ * document rule is driven through, and the session harness the suites that open a real
+ * listener share.
  *
  * A review session owns a loopback socket, so `reviewSuite()` hands out `start` and
- * `startShared` and closes whatever they opened after every test.
+ * `startWithStore` — the same start, plus the store handles a case drives by hand — and
+ * closes whatever they opened after every test.
  */
 
 import { afterEach, expect } from "bun:test";
-import { LOOPBACK_HOSTS } from "../../../lib/surface/http/index.ts";
 import type { RepeatTimer } from "../../../lib/kernel/core/timer.ts";
 import { testMountSource } from "../serve.ts";
 import { formatFeedback, type PlanAnnotation } from "../../../extensions/plan/feedback.ts";
@@ -25,7 +25,6 @@ import {
 	type PlanReviewSession,
 	type PlanWebReviewDeps,
 } from "../../../extensions/plan/web.ts";
-import type { NetworkInterfaces, ShareLink } from "../../../extensions/plan/web/web-share.ts";
 
 export const PLAN = "# Title\n\n## Steps\n- [ ] one\n- [ ] two\n";
 export const PATH = "~/.pi/agent/plans/a1f9c02/2026-10-14-1600-demo.md";
@@ -34,9 +33,7 @@ const RELATIVE = "~/.pi/agent/plans/a1f9c02/2026-10-14-1600-demo.md";
 interface ReviewIsland {
 	title: string;
 	token: string;
-	role: "owner" | "reviewer" | "viewer";
-	/** The reviewer's bound name, once this link has posted. */
-	author?: string;
+	role: "owner" | "viewer";
 	/** Digest of the plan text the page rendered, which keys a tab's draft. */
 	rev: string;
 	canApprove: boolean;
@@ -96,29 +93,12 @@ export function router(overrides: Partial<ReviewContext> = {}) {
 	let nextSave: SaveResult = { ok: true };
 	const ctx: ReviewContext = {
 		caller: (token) => (token === "tok" ? { role: "owner" } : undefined),
-		hosts: () => [...LOOPBACK_HOSTS],
 		canApprove: true,
 		page: async () => PAGE_DATA,
 		save: async (annotations) => {
 			saved.push(annotations);
 			return nextSave;
 		},
-		share: async () => ({
-			state: {
-				sharing: true,
-				origin: "http://192.168.1.24:1",
-				links: [{ id: "link-1", address: "192.168.1.24", url: "http://x" }],
-			},
-		}),
-		invite: async () => ({
-			state: {
-				sharing: true,
-				origin: "http://192.168.1.24:1",
-				links: [{ id: "link-2", address: "192.168.1.24", url: "http://y" }],
-			},
-		}),
-		revoke: async () => ({ state: { sharing: false, origin: "", links: [] } }),
-		stopShare: async () => ({ state: { sharing: false, origin: "", links: [] } }),
 		onSaved: (annotations) => ownerSaves.push(annotations),
 		onApprove: (annotations) => approved.push(annotations),
 		onCancel: () => cancelled.push(1),
@@ -136,10 +116,7 @@ export function router(overrides: Partial<ReviewContext> = {}) {
 	};
 }
 
-/** The peer these helpers speak as: the owner's own browser, on this machine. */
-export const LOOPBACK_PEER = "127.0.0.1";
-
-export const get = (url: string) => handleReviewRequest(router().ctx, "GET", url, HOST, "", LOOPBACK_PEER);
+export const get = (url: string) => handleReviewRequest(router().ctx, "GET", url, HOST);
 /**
  * One POST the way the page makes it: every body-taking route is sent JSON.
  *
@@ -164,7 +141,6 @@ export const post = (ctx: ReviewContext, url: string, body = "", rev = "01234567
 		url,
 		{ ...HOST, "content-type": "application/json" },
 		named === undefined ? body : JSON.stringify(named),
-		LOOPBACK_PEER,
 	);
 };
 
@@ -175,7 +151,7 @@ export const post = (ctx: ReviewContext, url: string, body = "", rev = "01234567
  * spreads it the same way instead of restating the five fields and forgetting the sixth.
  */
 export function reviewAt(request: LoopbackRequest, ctx: ReviewContext): Promise<ServeResponse> {
-	return handleReviewRequest(ctx, request.method, request.url, request.headers, request.body, request.remoteAddress);
+	return handleReviewRequest(ctx, request.method, request.url, request.headers, request.body);
 }
 
 export function reviewPage(overrides: Partial<ReviewPageData> = {}): string {
@@ -350,60 +326,6 @@ export function shippedRenderOutline(): ReturnType<typeof fakeClientDom> & {
 
 export const linkFor = (url: string): string | null => shippedSafeHref()(url, REVIEW_ORIGIN);
 
-/** The same URL with its path replaced, for a reviewer's API call. */
-export function apiOf(link: string, route: string): string {
-	const url = new URL(link);
-	// The link names the review's own mount (`/plan/<id>/`), so the route goes inside it
-	// rather than replacing the whole path.
-	url.pathname = `${url.pathname.replace(/\/+$/, "")}${route}`;
-	return url.toString();
-}
-
-/** One owner action on the share surface, as the page's own buttons drive it. */
-export function ownerShares(session: PlanReviewSession, route: string, body?: unknown): Promise<Response> {
-	return fetch(at(session, route), {
-		method: "POST",
-		headers: { "content-type": "application/json" },
-		body: JSON.stringify(body ?? {}),
-	});
-}
-
-/**
- * A reviewer's comment through her own link's route.
- *
- * The body names the revision her page renders, read from that page. A link that no longer
- * answers has no page to read and no revision to name — and it does not need one: a revoked
- * token is refused before the body is parsed, which is what the case that posts through one
- * is asserting.
- */
-export async function reviewerPost(link: ShareLink, author: string, comment: string): Promise<Response> {
-	const page = await fetch(link.url).then(
-		(response) => (response.ok ? response.text() : ""),
-		() => "",
-	);
-	const annotations = [{ anchor: 1, comment, author }];
-	const body = page.includes('id="review-data"') ? { annotations, rev: islandOf(page).rev } : { annotations };
-	return fetch(apiOf(link.url, "/api/comment"), {
-		method: "POST",
-		headers: { "content-type": "application/json", origin: new URL(link.url).origin },
-		body: JSON.stringify(body),
-	});
-}
-
-/** A machine that reports one reachable IPv4 address, as a LAN laptop does. */
-export const LAN = (): NetworkInterfaces => ({
-	en0: [
-		{
-			address: "127.0.0.1",
-			netmask: "255.255.255.0",
-			family: "IPv4",
-			mac: "00:00:00:00:00:00",
-			internal: false,
-			cidr: "127.0.0.1/24",
-		},
-	],
-});
-
 /** Read the next `data:` frame from an event stream, decoded. */
 export async function nextFrame(body: ReadableStream<Uint8Array> | null | undefined): Promise<string> {
 	if (!body) throw new Error("no stream body");
@@ -515,8 +437,8 @@ export function reviewSuite() {
 		return session;
 	}
 
-	/** A started review plus its server, for the tests that drive sharing. */
-	async function startShared(
+	/** A started review plus the store handles its own start would hide: drive one plan twice. */
+	async function startWithStore(
 		deps: Partial<PlanWebReviewDeps> = {},
 		options: PlanReviewOptions = {},
 		plan = "# Plan\n- [ ] one\n- [ ] two\n",
@@ -536,7 +458,7 @@ export function reviewSuite() {
 		return { review, session, content, store, rewrite, remove };
 	}
 
-	return { start, startShared };
+	return { start, startWithStore };
 }
 
 /** One review route, on the page's own mount: `…/plan/<id>/api/feedback?token=…`. */

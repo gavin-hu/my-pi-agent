@@ -1,12 +1,10 @@
 /**
  * A review a capture can photograph (dev tooling).
  *
- * The plan shot needs three things the shipped review does not do on its own: a
- * store that keeps a post in memory instead of on disk, a reviewer who has
- * already posted so the page shows the name bound to its link, and a draft that
- * is in the tab before the client boots. Chrome, the arg parsing, and the
- * readiness condition stay in `plan-review.ts`; this module is the state the
- * frame needs.
+ * The plan shot needs two things the shipped review does not do on its own: a store
+ * that keeps a write in memory instead of on disk, and a draft that is in the tab
+ * before the client boots. Chrome, the arg parsing, and the readiness condition stay
+ * in `plan-review.ts`; this module is the state the frame needs.
  *
  * A capture's store is not a test double: it accepts one write and serves the
  * result, while every other write still refuses, so nothing can be written to
@@ -75,23 +73,6 @@ export function captureStore(plan: StoredPlan): { store: PlanStore; content: () 
 /** The first block's source line: where a capture's own comment anchors. */
 export function anchorOf(content: string): number {
 	return planBlocks(content)[0]?.start ?? 0;
-}
-
-/**
- * Post one comment as `author` through the reviewer's own route, so the link's
- * name is bound by the shipped code rather than by the frame.
- */
-export async function postAsReviewer(url: string, author: string, anchor: number): Promise<void> {
-	const base = new URL(url);
-	const target = new URL("/api/comment", base);
-	// The token is the link's own; an absolute path does not inherit the base query.
-	target.search = base.search;
-	const response = await fetch(target, {
-		method: "POST",
-		headers: { "Content-Type": "application/json" },
-		body: JSON.stringify({ annotations: [{ anchor, comment: POST_COMMENT, author }] }),
-	});
-	if (!response.ok) throw new Error(`the reviewer post was refused: ${await response.text()}`);
 }
 
 /**

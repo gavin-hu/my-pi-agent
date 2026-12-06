@@ -30,30 +30,19 @@ import type { ReviewCaller } from "../types.ts";
 import { reviewPageData, type ReviewPageData } from "./web-payload.ts";
 import { handleReviewRequest, REVIEW_ROUTES } from "./web-router.ts";
 
-const { startShared } = reviewSuite();
+const { startWithStore } = reviewSuite();
 
 /** The caller a view's page is served for. */
 const VIEWER: ReviewCaller = { role: "viewer" };
 
 /** The island a reader's page is built from: the fixture's plan, read by a viewer. */
-const VIEWER_PAGE: Partial<ReviewPageData> = { role: "viewer", canApprove: false, share: undefined };
+const VIEWER_PAGE: Partial<ReviewPageData> = { role: "viewer", canApprove: false };
 
 /** Every control, dialog, and region a page that writes carries, and a view must not. */
-const WRITE_MARKUP = [
-	'id="approve"',
-	'id="save"',
-	'id="post"',
-	'id="cancel"',
-	'id="share"',
-	'id="reviewer-name"',
-	'class="bf-app__bar',
-	'id="approve-dialog"',
-	'id="share-dialog"',
-	'id="name-dialog"',
-];
+const WRITE_MARKUP = ['id="approve"', 'id="save"', 'id="cancel"', 'class="bf-app__bar', 'id="approve-dialog"'];
 
 describe("a viewer's island", () => {
-	test("names the viewer, and gives it no decision and no share", () => {
+	test("names the viewer, and gives it no decision", () => {
 		const content = formatFeedback("# Plan\n\nBody\n", [{ anchor: 2, comment: "why" }]);
 		const data = reviewPageData({
 			base: "",
@@ -64,12 +53,10 @@ describe("a viewer's island", () => {
 			// The page it *could* have had, said out loud: a view is not an approval flow, and
 			// the flag the server passes cannot change that.
 			canApprove: true,
-			share: () => ({ sharing: true, origin: "http://192.168.1.24:1", links: [] }),
 		});
 
 		expect(data.role).toBe("viewer");
 		expect(data.canApprove).toBe(false);
-		expect(data.share).toBeUndefined();
 		// Reading a plan includes the notes already in it: they are the file's own text.
 		expect(data.annotations.map((annotation) => annotation.comment)).toEqual(["why"]);
 	});
@@ -99,15 +86,14 @@ describe("a viewer's token", () => {
 		const { ctx } = router({ caller: (token) => (token === "tok" ? VIEWER : undefined) });
 		expect(REVIEW_ROUTES.length).toBeGreaterThan(0);
 		for (const route of REVIEW_ROUTES) {
-			// The role in the table is the whole guard: no route names a viewer, so every one of
-			// them refuses it — the approving ones and a reviewer's post alike.
+			// The role in the table is the whole guard: every route names the owner, so this
+			// caller is refused by each one.
 			const refused = await handleReviewRequest(
 				ctx,
 				"POST",
 				`${route.path}?token=tok`,
 				{ host: "127.0.0.1:1234", "content-type": "application/json" },
 				"{}",
-				"127.0.0.1",
 			);
 			expect({ path: route.path, status: refused.status }).toEqual({ path: route.path, status: 403 });
 		}
@@ -116,17 +102,12 @@ describe("a viewer's token", () => {
 });
 
 describe("a view session", () => {
-	test("serves the page a viewer's island, and no share surface", async () => {
-		const { review, session } = await startShared({}, { mode: "view" });
+	test("serves the page a viewer's island", async () => {
+		const { session } = await startWithStore({}, { mode: "view" });
 		const data = islandOf(await (await fetch(session.url)).text());
 
 		expect(data.role).toBe("viewer");
 		expect(data.canApprove).toBe(false);
-		// A view is not the session's shareable review, so the controls that mint links answer
-		// nothing for it — there is no page of its role that could ask.
-		expect(review.shareState()).toBeUndefined();
-		expect(await review.share()).toBeUndefined();
-		expect(await review.stopSharing()).toBeUndefined();
 	});
 
 	test("ends itself when its only page goes away, releasing the port", async () => {
@@ -137,7 +118,7 @@ describe("a view session", () => {
 				if (armed === fn) armed = undefined;
 			};
 		};
-		const { session } = await startShared({ schedule }, { mode: "view" });
+		const { session } = await startWithStore({ schedule }, { mode: "view" });
 
 		// The reader's tab loads the page and its stream, then closes.
 		const reader = new AbortController();
@@ -173,7 +154,7 @@ describe("a view session", () => {
 				if (armed === fn) armed = undefined;
 			};
 		};
-		const { session } = await startShared({ mountTimer: timer, mount: testMountSource() }, { mode: "view" });
+		const { session } = await startWithStore({ mountTimer: timer, mount: testMountSource() }, { mode: "view" });
 
 		// No page, and no stream: the mount's first grace is what the session waits on.
 		expect(armed).toBeDefined();
@@ -188,7 +169,7 @@ describe("a view session", () => {
 	});
 
 	test("is closed by closeAll at session shutdown", async () => {
-		const { review, session } = await startShared({}, { mode: "view" });
+		const { review, session } = await startWithStore({}, { mode: "view" });
 		await review.closeAll();
 		expect((await session.done).status).toBe("cancelled");
 	});
@@ -232,7 +213,7 @@ describe.skipIf(REVIEW_CHROME === undefined)("the served view", () => {
 		expect(await page.textContent(".review-finish")).toContain("View only");
 
 		// And nothing that writes: no control, no bar to hold one, no dialog behind a key.
-		for (const selector of ["#approve", "#save", "#post", "#cancel", "#share", "#reviewer-name"]) {
+		for (const selector of ["#approve", "#save", "#cancel"]) {
 			expect(await page.locator(selector).count()).toBe(0);
 		}
 		expect(await page.locator(".bf-app__actions").count()).toBe(0);

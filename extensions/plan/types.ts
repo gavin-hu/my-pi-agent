@@ -31,33 +31,26 @@ export interface PlanDeferred {
 
 /**
  * Who is looking at a plan page: the session that opened it (`owner`, the only
- * role that can approve), someone the link was shared with (`reviewer`, who may
- * comment), or a reader who opened it to read (`viewer`, who may do neither).
+ * role that can approve), or a reader who opened it to read (`viewer`, who may
+ * write nothing).
  *
  * The router's role check is what refuses a viewer every write route: no route's
  * access is `viewer`, so the page's own surface is the only thing a view needs to
  * omit — nothing here guards it a second time.
  */
-export type ReviewRole = "owner" | "reviewer" | "viewer";
+export type ReviewRole = "owner" | "viewer";
 
-/**
- * What a review token names: its role, and — for a reviewer — the name it posts
- * under, bound the first time that link writes.
- */
+/** What a review token names: the role its holder may act as. */
 export interface ReviewCaller {
 	role: ReviewRole;
-	/** The reviewer's name, once this link has written; absent for the owner and
-	 * for a reviewer that has not commented yet. */
-	name?: string;
 }
 
 /**
- * One frame on the review's event stream. `comment`, `plan`, and `share` say a
- * page should re-read the island; `closed` ends the review for everyone, and
- * `revoked` tells a reviewer the owner stopped sharing. The frame carries no
+ * One frame on the review's event stream. `comment` and `plan` say a page should
+ * re-read the island; `closed` ends the review for everyone. The frame carries no
  * state of its own, so the island stays the one contract.
  */
-export type ReviewFrame = "comment" | "plan" | "share" | "closed" | "revoked";
+export type ReviewFrame = "comment" | "plan" | "closed";
 
 /** Persisted (custom entry) plan-mode state. */
 export interface PlanModeEntry {

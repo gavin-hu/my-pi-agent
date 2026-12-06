@@ -5,24 +5,20 @@
 
 import { describe, expect, test } from "bun:test";
 import type { ArmTimer } from "../../../lib/kernel/core/timer.ts";
-import { settle, waitFor, WINDOW_MS, TEARDOWN_MS } from "../../../test/helpers/process.ts";
-import { testMountSource } from "../../../test/helpers/serve.ts";
+import { settle, waitFor, WINDOW_MS } from "../../../test/helpers/process.ts";
 import {
-	apiOf,
 	approveUrl,
 	cancelUrl,
 	eventsUrl,
 	feedbackUrl,
 	islandOf,
-	LAN,
-	nextFrame,
 	pagePost,
 	reviewSuite,
 	servedRev,
 } from "../../../test/helpers/fixtures/plan-web.ts";
 import { MAX_ANNOTATIONS, MAX_COMMENT_LENGTH, MAX_QUOTE_LENGTH } from "../feedback.ts";
 import { sectionDigests } from "../doc/digest.ts";
-const { start, startShared } = reviewSuite();
+const { start } = reviewSuite();
 
 describe("review session", () => {
 	test("serves the review page from the plan", async () => {
@@ -295,92 +291,6 @@ describe("review session", () => {
 		await waitFor(() => armed !== undefined);
 		armed?.();
 		expect((await session.done).status).toBe("cancelled");
-	});
-
-	test("a reviewer's dropped stream neither arms nor ends the review", async () => {
-		let armed: (() => void) | undefined;
-		const schedule: ArmTimer = (_ms, fn) => {
-			armed = fn;
-			return () => {
-				if (armed === fn) armed = undefined;
-			};
-		};
-		const { review, session } = await startShared({ networkInterfaces: LAN, schedule }, {});
-		const link = (await review.share())?.state.links[0];
-		if (!link) throw new Error("no share link");
-
-		// The reviewer's page loads, then that tab closes.
-		const reviewer = new AbortController();
-		const page = await fetch(apiOf(link.url, "/events"), { signal: reviewer.signal });
-		expect(page.status).toBe(200);
-		await page.body?.getReader().read();
-		reviewer.abort();
-		await settle(TEARDOWN_MS);
-
-		// The review's lifetime is the owner's page, not the reviewer's.
-		expect(armed).toBeUndefined();
-		const outcome = await Promise.race([session.done.then(() => "settled"), settle(WINDOW_MS).then(() => "pending")]);
-		expect(outcome).toBe("pending");
-	});
-
-	test("a reviewer's reconnect does not cancel the owner's pending teardown", async () => {
-		let armed: (() => void) | undefined;
-		const schedule: ArmTimer = (_ms, fn) => {
-			armed = fn;
-			return () => {
-				if (armed === fn) armed = undefined;
-			};
-		};
-		const { review, session } = await startShared({ networkInterfaces: LAN, schedule }, {});
-		const link = (await review.share())?.state.links[0];
-		if (!link) throw new Error("no share link");
-
-		// The owner's tab closes, arming the teardown.
-		const owner = new AbortController();
-		const page = await fetch(eventsUrl(session), { signal: owner.signal });
-		expect(page.status).toBe(200);
-		await page.body?.getReader().read();
-		owner.abort();
-		await waitFor(() => armed !== undefined);
-		const pending = armed;
-
-		// A reviewer opens the shared link before the grace fires.
-		const reviewer = new AbortController();
-		expect((await fetch(apiOf(link.url, "/events"), { signal: reviewer.signal })).status).toBe(200);
-		await settle(WINDOW_MS);
-		expect(armed).toBe(pending);
-
-		pending?.();
-		expect((await session.done).status).toBe("cancelled");
-		reviewer.abort();
-	});
-
-	test("stop sharing tells a reviewer why and leaves the review open", async () => {
-		const { review, session } = await startShared({ mount: testMountSource("127.0.0.1") }, {});
-		const link = (await review.share())?.state.links[0];
-		if (!link) throw new Error("no share link");
-
-		const stream = await fetch(apiOf(link.url, "/events"));
-		const frame = nextFrame(stream.body);
-
-		await review.stopSharing();
-		expect(await frame).toBe("revoked");
-		// Revoking the link is not a decision about the plan.
-		const outcome = await Promise.race([session.done.then(() => "settled"), settle(WINDOW_MS).then(() => "pending")]);
-		expect(outcome).toBe("pending");
-		expect((await fetch(session.url)).status).toBe(200);
-	});
-
-	test("closing the review tells a reviewer why it stopped", async () => {
-		const { review, session } = await startShared({ mount: testMountSource("127.0.0.1") }, {});
-		const link = (await review.share())?.state.links[0];
-		if (!link) throw new Error("no share link");
-
-		const stream = await fetch(apiOf(link.url, "/events"));
-		const frame = nextFrame(stream.body);
-
-		await session.close();
-		expect(await frame).toBe("closed");
 	});
 
 	test("rejects an oversize body with a JSON 413, not a dropped connection", async () => {

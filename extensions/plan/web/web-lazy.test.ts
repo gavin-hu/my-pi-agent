@@ -23,15 +23,6 @@ function fakeReview(calls: string[]): PlanWebReview {
 			};
 		},
 		current: () => undefined,
-		share: async () => {
-			calls.push("share");
-			return undefined;
-		},
-		stopSharing: async () => {
-			calls.push("stopSharing");
-			return undefined;
-		},
-		shareState: () => undefined,
 		closeAll: async () => {
 			calls.push("closeAll");
 		},
@@ -55,7 +46,6 @@ describe("the lazy plan review", () => {
 			return moduleOf(fakeReview(calls));
 		});
 		expect(review.current()).toBeUndefined();
-		expect(review.shareState()).toBeUndefined();
 		await review.closeAll();
 		expect(loads).toBe(0);
 		await review.start("/repo", plan);
@@ -63,19 +53,5 @@ describe("the lazy plan review", () => {
 		await review.closeAll();
 		expect(loads).toBe(1);
 		expect(calls).toEqual(["start", "closeAll"]);
-	});
-
-	test("delegates the share path to the one loaded review", async () => {
-		const calls: string[] = [];
-		let loads = 0;
-		const review = createLazyPlanWebReview(store, deps, async () => {
-			loads += 1;
-			return moduleOf(fakeReview(calls));
-		});
-		await review.share();
-		await review.stopSharing();
-		await review.share();
-		expect(loads).toBe(1);
-		expect(calls).toEqual(["share", "stopSharing", "share"]);
 	});
 });

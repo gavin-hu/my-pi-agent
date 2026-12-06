@@ -117,8 +117,6 @@ function fakeMount() {
 			release: async () => {
 				releases += 1;
 			},
-			share: async () => undefined,
-			unshare: async () => {},
 		};
 		return { kind: "mounted", mount };
 	};

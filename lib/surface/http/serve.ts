@@ -14,8 +14,8 @@
  * another's, so a mount carries its own open-stream registry and release, and the
  * socket closes when its last mount leaves.
  *
- * The `Host` rule stays with each router: the allowlist is per extension, and for a
- * shared review it grows while the server is up, so it cannot be passed in once.
+ * The `Host` rule stays with each router: the allowlist is per extension, so one page's
+ * names never widen another's.
  *
  * Value-only: the only state is what a returned closure carries.
  */
@@ -44,13 +44,6 @@ export interface LoopbackRequest {
 	headers: IncomingHttpHeaders;
 	/** The body, read up to the cap; `""` for every method when no cap was set. */
 	body: string;
-	/**
-	 * The socket's peer address, so a route can tell this machine from the network.
-	 *
-	 * Absent only when the runtime does not report one; `isLoopbackAddress` refuses that,
-	 * which is the fail-closed direction for a route that needs it.
-	 */
-	remoteAddress?: string;
 }
 
 /** What a route answers with. */
@@ -93,7 +86,7 @@ export interface Mount {
 	base: string;
 	/** The port the server bound. */
 	port: number;
-	/** `http://<host>:<port>`, the address this mount is reached on. */
+	/** `http://127.0.0.1:<port>`, the address this mount is reached on. */
 	origin: string;
 	/**
 	 * End this mount's streams and free its prefix. Idempotent, and the server closes
@@ -103,8 +96,6 @@ export interface Mount {
 }
 
 export interface ServeOptions {
-	/** The address to bind; defaults to `127.0.0.1`. */
-	host?: string;
 	/** Ports tried in order, so a remembered port can fall back to an OS-chosen one. */
 	ports: readonly number[];
 }
@@ -113,7 +104,7 @@ export interface ServeOptions {
 export interface ServedServer {
 	/** The port it actually bound. */
 	port: number;
-	/** `http://<host>:<port>`, the address the caller prints. */
+	/** `http://127.0.0.1:<port>`, the address the caller prints. */
 	origin: string;
 	/**
 	 * Add one prefix. `undefined` means the prefix is already taken, which a caller
@@ -153,19 +144,19 @@ const NOT_FOUND: ServeResponse = textResponse(404, "Nothing is served at this pa
 const MALFORMED: ServeResponse = textResponse(400, "Malformed request URL.");
 
 /**
- * Bind the first port that answers, falling back in order. Rejects with the last
+ * Bind the first loopback port that answers, falling back in order. Rejects with the last
  * bind error, so a caller can still name the reason (`EADDRINUSE` and friends).
  */
-async function bindFirst(server: Server, host: string, ports: readonly number[]): Promise<number> {
+async function bindFirst(server: Server, ports: readonly number[]): Promise<number> {
 	let failure: unknown;
 	for (const port of ports.length === 0 ? [0] : ports) {
 		try {
-			return await bindHost(server, host, port);
+			return await bindHost(server, "127.0.0.1", port);
 		} catch (error) {
 			failure = error;
 		}
 	}
-	throw failure instanceof Error ? failure : new Error(`could not bind ${host}`);
+	throw failure instanceof Error ? failure : new Error("could not bind 127.0.0.1");
 }
 
 /** One prefix, spelled the way dispatch compares it: no trailing slash, a leading one. */
@@ -278,7 +269,6 @@ async function answer(
 			url,
 			headers: request.headers,
 			body,
-			remoteAddress: request.socket.remoteAddress,
 		});
 	} catch {
 		reply = { result: INTERNAL_ERROR };
@@ -322,9 +312,9 @@ async function answer(
 	response.on("close", () => settle?.());
 }
 
-/** Start a server on the first port that binds, and close it idempotently. */
+/** Start a loopback server on the first port that binds, and close it idempotently. */
 export async function serveHttp(options: ServeOptions): Promise<ServedServer> {
-	const host = options.host ?? "127.0.0.1";
+	const host = "127.0.0.1";
 	const routes = new Map<string, Route>();
 	let closed = false;
 	let closeServer: (() => Promise<void>) | undefined;
@@ -348,7 +338,7 @@ export async function serveHttp(options: ServeOptions): Promise<ServedServer> {
 			if (!response.writableEnded) response.end();
 		});
 	});
-	const port = await bindFirst(server, host, options.ports);
+	const port = await bindFirst(server, options.ports);
 	closeServer = createCloser(server);
 	const origin = `http://${host}:${port}`;
 

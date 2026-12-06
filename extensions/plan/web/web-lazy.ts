@@ -7,8 +7,8 @@
  * `web.ts` once, and `closeAll` on shutdown only closes a review that was already
  * opened, so a session that never reviewed a plan imports none of the server.
  *
- * The synchronous reads (`current`, `shareState`) answer `undefined` until the
- * module is loaded, which is the truth: no review can be open before a load.
+ * The synchronous read (`current`) answers `undefined` until the module is loaded,
+ * which is the truth: no review can be open before a load.
  *
  * `start` forwards the answer unchanged — a `refused` arm is the loaded module's reason, and a
  * load that throws is still a throw, so this proxy neither swallows nor renames either one.
@@ -44,9 +44,6 @@ export function createLazyPlanWebReview(
 	return {
 		start: async (cwd, plan, options) => (await review.get()).start(cwd, plan, options),
 		current: () => review.peek()?.current(),
-		share: async () => (await review.get()).share(),
-		stopSharing: async () => (await review.get()).stopSharing(),
-		shareState: () => review.peek()?.shareState(),
 		// Shutdown must not start a load: a review that never opened has nothing to close.
 		closeAll: async () => {
 			const opened = review.peek();

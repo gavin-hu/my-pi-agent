@@ -201,8 +201,8 @@ describe.skipIf(REVIEW_CHROME === undefined)("the narrow review", () => {
 		viewTop: number;
 		viewInSection: boolean;
 		noteInSection: boolean;
-		shareTop: number;
-		shareVisible: boolean;
+		closeTop: number;
+		closeVisible: boolean;
 		rowTop: number;
 		rowBottom: number;
 	}
@@ -251,7 +251,7 @@ describe.skipIf(REVIEW_CHROME === undefined)("the narrow review", () => {
 			const sections = doc.getElementById("review-sections");
 			const view = doc.getElementById("review-view");
 			const note = doc.getElementById("review-note");
-			const share = doc.getElementById("share");
+			const close = doc.getElementById("cancel");
 			const row = doc.querySelector(".bf-app__actions");
 			const top = (node: DomNode | null): number => box(present(node)).top;
 			const heightOf = (node: DomNode | null): number => box(present(node)).height;
@@ -262,8 +262,8 @@ describe.skipIf(REVIEW_CHROME === undefined)("the narrow review", () => {
 				viewTop: view ? top(view) : -1,
 				viewInSection: view ? present(sections).contains(view) : true,
 				noteInSection: note ? present(sections).contains(note) : true,
-				shareTop: share ? top(share) : -1,
-				shareVisible: share ? heightOf(share) > 0 : false,
+				closeTop: close ? top(close) : -1,
+				closeVisible: close ? heightOf(close) > 0 : false,
 				rowTop: top(row),
 				rowBottom: box(present(row)).bottom,
 			};
@@ -305,27 +305,27 @@ describe.skipIf(REVIEW_CHROME === undefined)("the narrow review", () => {
 		expect(size, "the kit inherits the 15px body size; the field names 16").toBe(16);
 	});
 
-	test("folds sharing and closing behind one control at 640, and shows them when it opens", async () => {
+	test("folds closing behind one control at 640, and shows it when it opens", async () => {
 		const page = await open(640);
 		const shut = await skin(page);
 		expect(shut.moreOpen, "the row starts folded").toBe(false);
-		expect(shut.shareVisible, "a folded action draws nothing").toBe(false);
+		expect(shut.closeVisible, "a folded action draws nothing").toBe(false);
 
 		await page.click("#review-more > summary");
 		const openShape = await skin(page);
 		expect(openShape.moreOpen).toBe(true);
-		expect(openShape.shareVisible, "the menu draws the action once opened").toBe(true);
-		expect(openShape.shareTop, "the menu covers the document rather than the header's height").toBeGreaterThanOrEqual(
+		expect(openShape.closeVisible, "the menu draws the action once opened").toBe(true);
+		expect(openShape.closeTop, "the menu covers the document rather than the header's height").toBeGreaterThanOrEqual(
 			shut.rowTop,
 		);
 	});
 
-	test("keeps both actions in the row at 1280", async () => {
+	test("keeps the close action in the row at 1280", async () => {
 		const page = await open(1280);
 		const shape = await skin(page);
 		expect(shape.moreOpen, "the wide row is not a menu").toBe(true);
-		expect(shape.shareVisible, "the action is drawn without opening anything").toBe(true);
-		expect(shape.shareTop, "and it sits in the control row").toBeGreaterThanOrEqual(shape.rowTop);
-		expect(shape.shareTop).toBeLessThan(shape.rowBottom);
+		expect(shape.closeVisible, "the action is drawn without opening anything").toBe(true);
+		expect(shape.closeTop, "and it sits in the control row").toBeGreaterThanOrEqual(shape.rowTop);
+		expect(shape.closeTop).toBeLessThan(shape.rowBottom);
 	});
 });

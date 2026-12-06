@@ -39,9 +39,7 @@ export const WEB_CHROME_JS = String.raw`  // Set once the page has been told it 
     if (!stateEl) return;
     var count = annotations.length;
     var suffix = " \u00b7 " + count + (count === 1 ? " comment" : " comments");
-    if (dirty && !saved && !approved && !closed) {
-      suffix += " \u00b7 " + (role === "reviewer" ? "unposted" : "unsaved");
-    }
+    if (dirty && !saved && !approved && !closed) suffix += " \u00b7 unsaved";
     // A settled review says so whatever the connection is doing: settling ends the stream, and
     // none of these three is a stream state.
     var settled = approved || saved || closed;
@@ -59,7 +57,6 @@ export const WEB_CHROME_JS = String.raw`  // Set once the page has been told it 
   function lockActions() {
     if (approveButton) approveButton.disabled = true;
     if (saveButton) saveButton.disabled = true;
-    if (postButton) postButton.disabled = true;
     if (cancelButton) cancelButton.disabled = true;
     // The rail's comment controls go with them: a settled review takes no new comment, and
     // the frame renderer is the one rule that decides that, so this asks for a repaint

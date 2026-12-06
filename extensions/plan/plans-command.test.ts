@@ -44,9 +44,6 @@ function fakeWeb() {
 			};
 		},
 		current: () => undefined,
-		share: async () => undefined,
-		stopSharing: async () => undefined,
-		shareState: () => undefined,
 		closeAll: async () => {},
 	};
 	return { web, started, starts };

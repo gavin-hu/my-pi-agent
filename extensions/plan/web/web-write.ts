@@ -1,23 +1,19 @@
 /**
- * The review's two write paths, over the plan store.
+ * The review's one write path, over the plan store.
  *
- * An owner's save decides the review and returns to Pi; a reviewer's post only writes,
- * under the name its link has bound. Both write markers through the one codec
- * (`feedback.ts`), both refuse a file that changed under the page, and neither touches
- * another writer's markers — the store replaces exactly the writer it is handed.
+ * An owner's save decides the review and returns to Pi. It writes markers through the one
+ * codec (`feedback.ts`) and refuses a file that changed under the page, so a save lands
+ * only against the text the person read.
  *
- * Splitting them out of `web.ts` is what leaves that module the session and its sockets:
+ * Splitting it out of `web.ts` is what leaves that module the session and its sockets:
  * every request that writes the plan comes through here, so a change to the marker
  * grammar or to the refusal wording has one file to land in.
  */
 
-import { claimAuthor, normalizeAuthor, type PlanAnnotation } from "../feedback.ts";
+import type { PlanAnnotation } from "../feedback.ts";
 import { FieldNoteRefused, type FieldNote } from "../field-note.ts";
 import { pageRevision } from "../doc/digest.ts";
 import { PlanMovedError, PlanTooLargeError, type PlanStore, type StoredPlan } from "../plans.ts";
-
-import type { ReviewCaller } from "../types.ts";
-import type { SaveResult } from "./web-router.ts";
 
 /** What a write path reads: the store, and the anchor a save is validated against. */
 export interface WriteDeps {
@@ -100,46 +96,5 @@ export async function saveOwnerAnnotations(
 		return { ok: true, plan };
 	} catch (error) {
 		return refused(error);
-	}
-}
-
-/** What a reviewer's post additionally needs: who posted, and which names are taken. */
-export interface ReviewerWriteDeps extends WriteDeps {
-	/** The caller the link names; its `name` is the one the link has bound, if any. */
-	caller: ReviewCaller;
-	/** Names other live links hold, so a first post cannot claim one of them. */
-	taken: readonly string[];
-}
-
-/** A reviewer's post: the name it stored under, so a page can adopt it. */
-export type ReviewerWrite = { save: SaveResult; count: number };
-
-/**
- * Write one reviewer's comments, signed and scoped to that link.
- *
- * The link, not the payload, decides whose markers this replaces: a page that signs
- * another name is a stale or foreign tab, and re-signing it would move markers that
- * belong to whoever picked that name. Only that writer's annotations are written, so a
- * post cannot disturb the owner's notes or a second reviewer's.
- */
-export async function postReviewerAnnotations(
-	deps: ReviewerWriteDeps,
-	annotations: readonly PlanAnnotation[],
-	notes: readonly FieldNote[] = [],
-): Promise<ReviewerWrite> {
-	const check = await verified(deps);
-	if (!check.ok) return { save: check, count: 0 };
-	const claim = claimAuthor({ bound: deps.caller.name, taken: deps.taken }, annotations);
-	if (!("name" in claim)) return { save: { ok: false, status: claim.status, message: claim.message }, count: 0 };
-	const own = annotations.filter((annotation) => normalizeAuthor(annotation.author) === claim.name);
-	try {
-		await deps.store.saveFeedback(deps.cwd, deps.path, own, {
-			author: claim.name,
-			expect: deps.rev,
-			...(notes.length === 0 ? {} : { notes }),
-		});
-		return { save: { ok: true, author: claim.name }, count: own.length };
-	} catch (error) {
-		return { save: refused(error), count: 0 };
 	}
 }

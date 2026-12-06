@@ -24,9 +24,9 @@ import type { ServeResponse } from "./response.ts";
  * the OS to pick one). Rejects when the bind fails, so a caller that wants a
  * fallback can retry with another port.
  *
- * `host` is the address the caller is about to print, never a wildcard by
- * default: a review shared on a LAN opens exactly one address, so the link the
- * owner sees is the whole surface.
+ * `host` is the address the caller is about to print, and every caller in this package
+ * names loopback: a page opens one address on this machine, so the URL a reader sees is
+ * the whole surface.
  */
 export async function bindHost(server: Server, host: string, port: number): Promise<number> {
 	await new Promise<void>((resolve, reject) => {

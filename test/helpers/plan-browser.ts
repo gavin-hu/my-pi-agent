@@ -14,7 +14,6 @@
 
 import { type Page } from "playwright-core";
 import { findChrome } from "../../scripts/capture/chrome.ts";
-import { LOOPBACK_HOSTS } from "../../lib/surface/http/index.ts";
 import { launchBrowser, suiteTab, type TestBrowser } from "./browser.ts";
 import type { PlanAnnotation } from "../../extensions/plan/feedback.ts";
 import type { ReviewPageData } from "../../extensions/plan/web/web-page.ts";
@@ -85,14 +84,9 @@ export interface ReviewMount {
 function context(page: () => ReviewPageData): ReviewContext {
 	return {
 		caller: (token) => (token === "tok" ? { role: "owner" } : undefined),
-		hosts: () => [...LOOPBACK_HOSTS],
 		canApprove: true,
 		page: async () => page(),
 		save: async (): Promise<SaveResult> => ({ ok: true }),
-		share: async () => ({ state: { sharing: false, origin: "", links: [] } }),
-		invite: async () => ({ state: { sharing: false, origin: "", links: [] } }),
-		revoke: async () => ({ state: { sharing: false, origin: "", links: [] } }),
-		stopShare: async () => ({ state: { sharing: false, origin: "", links: [] } }),
 		onSaved: () => {},
 		onApprove: () => {},
 		onCancel: () => {},

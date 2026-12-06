@@ -49,26 +49,10 @@ describe("plan shot arguments", () => {
 		expect(options.waitMs).toBe(100);
 	});
 
-	test("--as captures the reviewer's page, or the read-only view", () => {
+	test("--as captures the owner's page or the read-only view", () => {
 		expect(parsePlanReviewArgs(["plan.md"]).role).toBe("owner");
-		expect(parsePlanReviewArgs(["plan.md", "--as", "reviewer"]).role).toBe("reviewer");
 		// The page `/plan list`'s Enter opens: it renders the plan with nothing that writes.
 		expect(parsePlanReviewArgs(["plan.md", "--as", "viewer"]).role).toBe("viewer");
-	});
-
-	test("--post binds a reviewer link before the capture", () => {
-		// The frame shows the state after a teammate's first post, which is what binds
-		// her name to the link.
-		expect(parsePlanReviewArgs(["plan.md", "--as", "reviewer", "--post", "alice"]).post).toBe("alice");
-		expect(parsePlanReviewArgs(["plan.md"]).post).toBeUndefined();
-	});
-
-	test("--share captures the owner's dialog, where a name may also be bound", () => {
-		// The dialog is the owner's own surface, and binding one of its links needs a
-		// post through that link rather than through the page being captured.
-		expect(parsePlanReviewArgs(["plan.md"]).share).toBeUndefined();
-		expect(parsePlanReviewArgs(["plan.md", "--share"]).share).toBe(true);
-		expect(parsePlanReviewArgs(["plan.md", "--share", "--post", "alice"]).post).toBe("alice");
 	});
 
 	test("--draft starts the tab with an unsaved comment", () => {
@@ -99,15 +83,9 @@ describe("plan shot arguments", () => {
 			[["plan.md", "--scale", "0"], "--scale must be positive"],
 			[["plan.md", "--wait", "-1"], "--wait must not be negative"],
 			[["plan.md", "--width"], "--width needs a value"],
-			[["plan.md", "--as", "admin"], "--as must be owner, reviewer, or viewer"],
-			[["plan.md", "--as", "viewer", "--share"], "--share captures the owner's Share dialog"],
-			[["plan.md", "--as", "viewer", "--post", "alice"], "--post needs --as reviewer or --share"],
+			[["plan.md", "--as", "admin"], "--as must be owner or viewer"],
 			[["plan.md", "--as", "viewer", "--draft", "x"], "--draft needs a page that can write"],
-			[["plan.md", "--post", "alice"], "--post needs --as reviewer or --share"],
-			[["plan.md", "--as", "reviewer", "--share"], "--share captures the owner's Share dialog"],
-			[["plan.md", "--as", "reviewer", "--post", "  "], "--post needs a reviewer name"],
 			[["plan.md", "--draft", "  "], "--draft needs the comment text"],
-			[["plan.md", "--as", "reviewer", "--post", "alice", "--draft", "x"], "--draft cannot be combined with --post"],
 		];
 		for (const [argv, message] of invalid) {
 			expect(() => parsePlanReviewArgs(argv), argv.join(" ")).toThrow(message);

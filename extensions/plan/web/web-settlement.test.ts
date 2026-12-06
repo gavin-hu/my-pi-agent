@@ -5,14 +5,7 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import {
-	approveReview,
-	cancelReview,
-	postReviewComments,
-	saveReview,
-	submitAnnotations,
-	WEB_SETTLE_JS,
-} from "./web-settle.ts";
+import { approveReview, cancelReview, saveReview, submitAnnotations, WEB_SETTLE_JS } from "./web-settle.ts";
 import { handleKey, rememberSelection, WEB_KEYS_JS } from "./web-keys.ts";
 
 describe("review settlement", () => {
@@ -25,19 +18,16 @@ describe("review settlement", () => {
 			reload: 0,
 			lock: 0,
 			settled: [] as string[],
-			adopted: [] as string[],
 			sent: [] as string[],
 		};
-		const buttons = { approve: { disabled: false }, save: { disabled: false }, post: { disabled: false } };
+		const buttons = { approve: { disabled: false }, save: { disabled: false } };
 		const deps = {
 			token: () => "s3cret",
 			// The fixture's review answers at the origin's root.
 			base: () => "",
 			role: () => "owner",
-			mine: () => [{ anchor: 1 }],
 			annotations: () => [{ anchor: 1 }, { anchor: 2 }],
 			notes: () => [{ field: "outcome", text: "say more" }],
-			mineNotes: () => [{ field: "outcome", text: "say more" }],
 			// The revision this page rendered: every write posts it back.
 			rev: () => "7cfd09448eea",
 			settled: () => false,
@@ -45,7 +35,6 @@ describe("review settlement", () => {
 			buttons: () => buttons,
 			clearDraft: () => (calls.draft += 1),
 			markClean: () => (calls.clean += 1),
-			adoptName: (name: string) => calls.adopted.push(name),
 			offerReload: () => (calls.reload += 1),
 			markSettled: (kind: string) => calls.settled.push(kind),
 			settleStream: () => calls.settled.push("stream"),
@@ -64,30 +53,9 @@ describe("review settlement", () => {
 	};
 
 	test("carries the source, safe to splice into the client bundle", () => {
-		for (const fn of [submitAnnotations, saveReview, postReviewComments, approveReview, cancelReview]) {
+		for (const fn of [submitAnnotations, saveReview, approveReview, cancelReview]) {
 			expect(WEB_SETTLE_JS.split(String(fn)).length, String(fn).slice(0, 40)).toBe(2);
 		}
-	});
-
-	test("a reviewer posts only her own comments, and an owner posts all of them", async () => {
-		const owner = harness({ ok: true, status: 200, body: null });
-		await submitAnnotations(owner.deps, "/api/comment", "posted", "failed: ", null);
-		expect(owner.calls.sent).toEqual(["/api/comment?token=s3cret"]);
-
-		const reviewer = harness({ ok: true, status: 200, body: null }, { role: () => "reviewer" });
-		let sent: unknown = null;
-		reviewer.deps.post = async (_url: string, body: unknown) => {
-			sent = body;
-			return { ok: true, status: 200, body: null };
-		};
-		await submitAnnotations(reviewer.deps, "/api/comment", "posted", "failed: ", null);
-		// The reviewer's payload is her own write, not the page's whole comment list — and it
-		// names the revision her page rendered, which is what the server anchors the write to.
-		expect(sent).toEqual({
-			annotations: [{ anchor: 1 }],
-			notes: [{ field: "outcome", text: "say more" }],
-			rev: "7cfd09448eea",
-		});
 	});
 
 	test("a success clears the draft, paints the sentence, and reports it once", async () => {
@@ -99,14 +67,6 @@ describe("review settlement", () => {
 		expect(calls.draft).toBe(1);
 		expect(onOk).toBe(1);
 		expect(painted).toEqual([{ text: "Saved.", kind: "saved" }]);
-		// An owner posts untagged comments; the name the server bound is a reviewer's.
-		expect(calls.adopted).toEqual([]);
-	});
-
-	test("a reviewer adopts the name the server bound to her link", async () => {
-		const { deps, calls } = harness({ ok: true, status: 200, body: { author: "mei" } }, { role: () => "reviewer" });
-		await submitAnnotations(deps, "/api/comment", "posted", "failed: ", null);
-		expect(calls.adopted).toEqual(["mei"]);
 	});
 
 	test("a conflict disables the writes, offers a reload, and says the server's reason", async () => {
@@ -117,7 +77,7 @@ describe("review settlement", () => {
 		});
 		const result = await submitAnnotations(deps, "/api/comment", "posted", "failed: ", null);
 		expect(result.outcome).toBe("conflict");
-		expect(buttons).toEqual({ approve: { disabled: true }, save: { disabled: true }, post: { disabled: true } });
+		expect(buttons).toEqual({ approve: { disabled: true }, save: { disabled: true } });
 		expect(calls.reload).toBe(1);
 		expect(painted).toEqual([{ text: "a link is bound to @mei", kind: "error" }]);
 	});
@@ -139,7 +99,6 @@ describe("review settlement", () => {
 		const { deps, calls } = harness({ ok: true, status: 200, body: null }, { settled: () => true });
 		expect(saveReview(deps)).toBeNull();
 		expect(approveReview(deps)).toBeNull();
-		expect(postReviewComments(deps)).toBeNull();
 		expect(cancelReview(deps)).toBeNull();
 		expect(calls.sent).toEqual([]);
 	});
@@ -160,15 +119,14 @@ describe("review settlement", () => {
 		expect(close.calls.sent).toEqual(["/api/cancel?token=s3cret"]);
 		expect(close.painted.at(-1)).toEqual({ text: "Closed \u2014 return to Pi.", kind: undefined });
 
-		const reviewer = harness({ ok: true, status: 200, body: null }, { role: () => "reviewer" });
-		expect(cancelReview(reviewer.deps)).toBeNull();
-		expect(reviewer.calls.sent).toEqual([]);
+		const viewer = harness({ ok: true, status: 200, body: null }, { role: () => "viewer" });
+		expect(cancelReview(viewer.deps)).toBeNull();
+		expect(viewer.calls.sent).toEqual([]);
 	});
 
 	test("a half-written comment refuses the way out before anything is sent", async () => {
 		const { deps, calls } = harness({ ok: true, status: 200, body: null }, { confirmNoDraft: () => true });
 		expect(saveReview(deps)).toBeNull();
-		expect(postReviewComments(deps)).toBeNull();
 		expect(cancelReview(deps)).toBeNull();
 		expect(calls.sent).toEqual([]);
 	});
@@ -194,7 +152,6 @@ describe("review keyboard", () => {
 			commentOnActive: () => calls.push("comment"),
 			askApprove: () => calls.push("approve"),
 			save: () => calls.push("save"),
-			postComments: () => calls.push("post"),
 			hasSaveControl: () => true,
 			hasApproveControl: () => true,
 			typing: () => false,
@@ -307,16 +264,16 @@ describe("review keyboard", () => {
 		expect(calls).toEqual(["move1", "move-1", "comment", "approve"]);
 	});
 
-	test("s saves for an owner and posts for a reviewer", () => {
-		// The same key means "write my work down": the owner's save ends the review, a
-		// reviewer's post does not, and the page has one button at a time.
+	test("s saves for an owner and does nothing for a viewer", () => {
+		// The key means "write my work down": an owner's save ends the review, and a viewer
+		// has no save control for the key to stand for.
 		const owner = harness();
 		handleKey({ key: "s", preventDefault() {} }, owner.deps);
 		expect(owner.calls).toEqual(["save"]);
 
-		const reviewer = harness({ role: "reviewer", hasSaveControl: () => false });
-		handleKey({ key: "s", preventDefault() {} }, reviewer.deps);
-		expect(reviewer.calls).toEqual(["post"]);
+		const viewer = harness({ role: "viewer", hasSaveControl: () => false });
+		handleKey({ key: "s", preventDefault() {} }, viewer.deps);
+		expect(viewer.calls).toEqual([]);
 	});
 
 	test("a release remembers the selection, and forgets it outside a block", () => {

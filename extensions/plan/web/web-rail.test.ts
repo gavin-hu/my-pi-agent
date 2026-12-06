@@ -287,9 +287,9 @@ describe.skipIf(REVIEW_CHROME === undefined)("the rail's geometry and colours", 
 	});
 
 	test("draws the switch's caption on every role's page, not only the owner's", async () => {
-		// The caption names the document this reader is looking at, so a reviewer and a viewer get
-		// it too: the three roles' rails are one order, and only the facts differ.
-		for (const role of ["reviewer", "viewer"] as const) {
+		// The caption names the document this reader is looking at, so a viewer gets it too:
+		// both roles' rails are one order, and only the facts differ.
+		for (const role of ["viewer"] as const) {
 			const review = await mountReview({ ...REVIEW_PAGE, role, canApprove: false });
 			const page = await openReview(browser, review.url);
 			try {
@@ -297,7 +297,7 @@ describe.skipIf(REVIEW_CHROME === undefined)("the rail's geometry and colours", 
 				expect(await page.$eval("#review-view", (node) => node.getAttribute("aria-labelledby"))).toBe(
 					"review-view-label",
 				);
-				// A reviewer's page has no step fact to draw, and the rail still leads with the count.
+				// A viewer's page has no step fact to draw, and the rail still leads with the count.
 				expect(islandOf(await page.content()).role).toBe(role);
 			} finally {
 				await review.close();

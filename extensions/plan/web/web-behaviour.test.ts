@@ -26,7 +26,6 @@ import {
 	launchReviewBrowser,
 } from "../../../test/helpers/plan-browser.ts";
 import type { ReviewPageData } from "./web-page.ts";
-import type { SaveResult } from "./web-router.ts";
 
 let browser: TestBrowser;
 /** The page's own address, prefix included, and how a case gives the mount back. */
@@ -129,63 +128,6 @@ describe.skipIf(REVIEW_CHROME === undefined)("the served review", () => {
 			// Nothing visible is left past it, so the reader stays where they are.
 			await page.keyboard.press("j");
 			expect(await page.$eval(active, (node) => node.getAttribute("data-line"))).toBe("3");
-		} finally {
-			// The tab outlives this case's mount: park it before the server goes.
-			await page.goto("about:blank");
-			await local.close();
-		}
-	});
-
-	test("a reviewer's second post keeps the name the server bound to her link", async () => {
-		// She types `@alice`, the server stores and answers `alice`. If the page kept the
-		// typed form, her first comment would stop being hers to edit and her next post —
-		// which carries only what she still calls hers — would replace it with nothing.
-		const saves: unknown[][] = [];
-		const local = await mountReview(
-			{ ...REVIEW_PAGE, role: "reviewer", canApprove: false, annotations: [] },
-			{
-				caller: (token) => (token === "tok" ? { role: "reviewer" } : undefined),
-				save: async (annotations): Promise<SaveResult> => {
-					saves.push(annotations.map((annotation) => ({ ...annotation })));
-					return { ok: true, author: "alice" };
-				},
-			},
-		);
-		const page = await openPlanTab(browser, local.url, { width: 1280, height: 900 });
-		const post = async (text: string): Promise<void> => {
-			await page.click('#plan .bf-block[data-line="1"] .bf-block__add');
-			await page.fill(".bf-composer textarea", text);
-			await page.click(".bf-composer .bf-btn--primary");
-			await page.click("#post").then(() => page.click("#confirm-accept"));
-			await page.waitForFunction(
-				() =>
-					/Posted/i.test(
-						(globalThis as unknown as { document: Doc }).document.querySelector("#status")?.textContent ?? "",
-					),
-				undefined,
-				{ timeout: REVIEW_PAINT_MS },
-			);
-		};
-		try {
-			await page.waitForSelector("#plan .bf-block", { timeout: REVIEW_PAINT_MS });
-			await page.click("#reviewer-name");
-			await page.fill("#name-input", "@alice");
-			await page.click("#name-save");
-
-			await post("first note");
-			// The router normalised the typed name on the way through, which is the whole reason
-			// the page has to take its answer rather than keep what it was typed.
-			expect(saves[0]).toEqual([{ anchor: 1, comment: "first note", author: "alice" }]);
-			// The page now posts as the name the file uses, and shows it.
-			expect(await page.textContent("#reviewer-name")).toContain("alice");
-			expect(await page.textContent("#reviewer-name")).not.toContain("@alice");
-
-			await post("second note");
-			// Both comments, one author: nothing she wrote earlier was dropped from the post.
-			expect(saves[1]).toEqual([
-				{ anchor: 1, comment: "first note", author: "alice" },
-				{ anchor: 1, comment: "second note", author: "alice" },
-			]);
 		} finally {
 			// The tab outlives this case's mount: park it before the server goes.
 			await page.goto("about:blank");
@@ -308,8 +250,8 @@ describe.skipIf(REVIEW_CHROME === undefined)("the served review", () => {
 		try {
 			await page.waitForSelector("#plan .bf-comment", { timeout: REVIEW_PAINT_MS });
 			expect(await page.textContent("#comment-total")).toBe("2");
-			// Both notes carry an action: the owner settles either; the reviewer's gets Resolve alone.
-			expect(await page.$$eval(".bf-comment__actions", (nodes) => nodes.length)).toBe(2);
+			// Only the writer's own note carries an action: a note signed through a link is read-only.
+			expect(await page.$$eval(".bf-comment__actions", (nodes) => nodes.length)).toBe(1);
 
 			await page.click(".bf-comment__actions .bf-btn");
 			expect(await page.$eval(".bf-comment", (node) => node.className)).toContain("bf-comment--resolved");

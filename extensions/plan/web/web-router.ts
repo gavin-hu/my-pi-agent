@@ -7,23 +7,21 @@
  * without a socket. The `/events` route is a marker: the node server in `web.ts` keeps
  * that response open as a Server-Sent Events stream.
  *
- * The token is a per-session secret carried in the page URL, and on a shared
- * review it is the only credential a reviewer has: it names the caller — the
- * role it holds, and the name it posts under — and the router refuses an
- * owner-only route for a reviewer however the request was built.
+ * The token is a per-session secret carried in the page URL: it names the caller's
+ * role, and the router refuses a write route to a viewer however the request was built.
  *
- * The routes live by role beside this module — `web-routes-owner.ts` and
- * `web-routes-reviewer.ts` — and each is a row here: what it answers, who may call it,
- * and whether it reads a body. What a route may *not* do is compose its own guards, because
- * that is the thing a new route gets wrong: it declares its access and {@link routeRefusal}
- * decides once, in the one order the contract has.
+ * The routes live by role beside this module — `web-routes-owner.ts` — and each is a row
+ * here: what it answers, who may call it, and whether it reads a body. What a route may
+ * *not* do is compose its own guards, because that is the thing a new route gets wrong: it
+ * declares its access and {@link routeRefusal} decides once, in the one order the contract
+ * has.
  */
 
 import {
 	envelopeRefusal,
 	eventHeaders,
-	isLoopbackAddress,
 	jsonError,
+	LOOPBACK_HOSTS,
 	pageHeaders,
 	parseRequestUrl,
 	postOnly,
@@ -38,25 +36,17 @@ import type { ReviewCaller, ReviewRole } from "../types.ts";
 import { REVIEW_CLIENT_JS, REVIEW_MODULE_FILES } from "./web-client.ts";
 import { renderReviewPage, type ReviewPageData } from "./web-page.ts";
 import { OWNER_ROUTES } from "./web-routes-owner.ts";
-import { REVIEWER_ROUTES } from "./web-routes-reviewer.ts";
-import type { ShareResult } from "./web-share.ts";
-
-/** What an owner-only route says to a request that came from the network. */
-const OFF_LOOPBACK = "This route answers only on the machine serving the review.";
 
 /** The review script's own path, beside `THEME_JS_PATH` in the page's markup. */
 export const CLIENT_JS_PATH = "/client.js";
 
-/** What a save callback reports back. A reviewer's post reports the name it was
- * stored under, so a page created before the first write can adopt it. */
-export type SaveResult = { ok: true; author?: string } | { ok: false; status: number; message: string };
+/** What a save callback reports back. */
+export type SaveResult = { ok: true } | { ok: false; status: number; message: string };
 
 /** Everything the router needs from the running session. */
 export interface ReviewContext {
 	/** The caller a token names, or undefined when it is not one of this session's. */
 	caller: (token: string) => ReviewCaller | undefined;
-	/** The host names this server answers to now, so a rebound page is refused. */
-	hosts: () => readonly string[];
 	/** Whether the browser may approve the plan (only the `plan` tool's `present` flow). */
 	canApprove: boolean;
 	/**
@@ -74,20 +64,7 @@ export interface ReviewContext {
 	 * `notes` are the field notes the same page wrote, and they ride the same write: one save,
 	 * one revision guard, one byte cap, and neither channel can land without the other.
 	 */
-	save: (
-		annotations: PlanAnnotation[],
-		notes: readonly FieldNote[],
-		caller: ReviewCaller,
-		rev: string,
-	) => Promise<SaveResult>;
-	/** Start sharing the review, or report why it cannot be shared. */
-	share: () => Promise<ShareResult>;
-	/** Mint one more reviewer link, so each teammate holds their own. */
-	invite: () => Promise<ShareResult>;
-	/** Revoke one link by id; undefined when this review does not hold it. */
-	revoke: (id: string) => Promise<ShareResult | undefined>;
-	/** Revoke reviewer tokens and stop accepting reviewers. */
-	stopShare: () => Promise<ShareResult>;
+	save: (annotations: PlanAnnotation[], notes: readonly FieldNote[], rev: string) => Promise<SaveResult>;
 	/** Called after the owner's save; the server resolves the session once the response has flushed. */
 	onSaved: (annotations: PlanAnnotation[]) => void;
 	/** Called after a successful approve; the server resolves the session once the response has flushed. */
@@ -105,9 +82,9 @@ export type Settled =
 export interface RouteRequest {
 	/** The running session the review belongs to. */
 	ctx: ReviewContext;
-	/** The role and the name the token gave the caller. */
+	/** The role the token gave the caller. */
 	caller: ReviewCaller;
-	/** The raw body, for the one route that names a link rather than annotations. */
+	/** The raw body, for a route that reads one. */
 	body: string;
 	/**
 	 * Parse the body as annotations and save them as the caller, or report the refusal.
@@ -135,8 +112,8 @@ export interface ReviewRoute {
 	run(request: RouteRequest): Promise<ServeResponse>;
 }
 
-/** Every route behind the token: the owner's, then the reviewer's one. */
-export const REVIEW_ROUTES: readonly ReviewRoute[] = [...OWNER_ROUTES, ...REVIEWER_ROUTES];
+/** Every route behind the token: the owner's. */
+export const REVIEW_ROUTES: readonly ReviewRoute[] = [...OWNER_ROUTES];
 
 /**
  * The shape a revision may have: the island's digest, and nothing that could be a body.
@@ -155,7 +132,7 @@ const REVISION = /^[A-Za-z0-9_-]{1,64}$/;
  * a save with no page to check against cannot be anchored, so it is refused rather than
  * written into whatever the file holds now.
  */
-async function settleAnnotations(ctx: ReviewContext, caller: ReviewCaller, body: string): Promise<Settled> {
+async function settleAnnotations(ctx: ReviewContext, body: string): Promise<Settled> {
 	let parsed: unknown;
 	try {
 		parsed = JSON.parse(body);
@@ -171,7 +148,7 @@ async function settleAnnotations(ctx: ReviewContext, caller: ReviewCaller, body:
 	if (rev === undefined) {
 		return { response: jsonError(400, "The page did not say which revision it rendered; reload it and review again.") };
 	}
-	const result = await ctx.save(annotations, notes, caller, rev);
+	const result = await ctx.save(annotations, notes, rev);
 	if (!result.ok) return { response: jsonError(result.status, result.message) };
 	return { annotations, notes, result };
 }
@@ -183,28 +160,22 @@ function roleOnly(caller: ReviewCaller, access: ReviewRole, message: string): Se
 
 /**
  * The refusal for a route, or nothing when the request may run it: method, then body type,
- * then role, then — on an owner's route — that the request came from this machine.
+ * then role.
  *
  * The order is the whole contract: a form-encoded GET is refused as a method before its body
- * is ever read, a body that is not JSON never reaches the parser, and a reviewer is refused
- * as a role before the review's own files are touched. Loopback follows from access, because
- * an owner-only route is exactly the one that answers on the machine serving the review: a
- * shared link is a reviewer's link whatever token it carries, so the peer address — not
- * `Host`, which the client chooses — decides whether approve, cancel, save, revoke, and the
- * share controls are reachable at all.
+ * is ever read, a body that is not JSON never reaches the parser, and a viewer is refused as
+ * a role before the review's own files are touched.
  */
 function routeRefusal(
 	route: ReviewRoute,
 	method: string,
 	contentType: string | string[] | undefined,
 	caller: ReviewCaller,
-	offLoopback: boolean,
 ): ServeResponse | undefined {
 	return (
 		postOnly(method, route.phrase) ??
 		(route.body === "json" ? requireJsonBody(contentType) : undefined) ??
-		roleOnly(caller, route.access, route.refusal) ??
-		(route.access === "owner" && offLoopback ? jsonError(403, OFF_LOOPBACK) : undefined)
+		roleOnly(caller, route.access, route.refusal)
 	);
 }
 
@@ -218,9 +189,8 @@ export async function handleReviewRequest(
 	rawUrl: string,
 	headers: Record<string, string | string[] | undefined> = {},
 	body = "",
-	remoteAddress?: string,
 ): Promise<ServeResponse> {
-	const envelope = envelopeRefusal({ method, headers, hosts: ctx.hosts() });
+	const envelope = envelopeRefusal({ method, headers, hosts: LOOPBACK_HOSTS });
 	if (envelope) return envelope;
 
 	const parsed = parseRequestUrl(rawUrl);
@@ -239,9 +209,8 @@ export async function handleReviewRequest(
 	const caller = ctx.caller(token);
 	if (caller === undefined) return jsonError(403, "Invalid or missing token.");
 
-	// The page and its stream are the same for either role: a reviewer reads the plan she was
-	// invited to, and the island she is given is built for her role — and for her own token,
-	// which is the only credential her page will echo back.
+	// The page and its stream are the same for either role: the island is built for the
+	// caller's role — and for its own token, which is the only credential the page echoes back.
 	if (pathname === "/" || pathname === "/index.html") {
 		return { status: 200, headers: pageHeaders(), body: renderReviewPage(await ctx.page(caller, token)) };
 	}
@@ -249,7 +218,7 @@ export async function handleReviewRequest(
 
 	const route = REVIEW_ROUTES.find((candidate) => candidate.path === pathname);
 	if (!route) return jsonError(404, "That page does not exist.");
-	const refusal = routeRefusal(route, method, headers["content-type"], caller, !isLoopbackAddress(remoteAddress));
+	const refusal = routeRefusal(route, method, headers["content-type"], caller);
 	if (refusal) return refusal;
-	return route.run({ ctx, caller, body, settle: () => settleAnnotations(ctx, caller, body) });
+	return route.run({ ctx, caller, body, settle: () => settleAnnotations(ctx, body) });
 }
