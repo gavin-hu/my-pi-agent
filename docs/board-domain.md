@@ -302,13 +302,9 @@ one verb whose call is work, because it merges and publishes; `card present` is 
 because only its review gate runs the contract's command, and `isPresentedRun` reads that
 answer back off the result. `verbHelp` is the table said once for the tool description,
 `verbsOf` picks a table by tool name, and the `normalize*` functions answer an unknown
-string as no verb at all. `readActions` and `readActionsText` name the reads, and
-`readActionsText` is the phrase `writeRefusal` builds its sentence from — a sentence the
-board's own gate no longer prints, because plan mode stopped judging these verbs (#1441), so
-it lives here beside the table and is held by its suite rather than by a caller.
-`isReadAction` and `isWorkAction` answer for one unnormalized value, where anything unknown
-is not a read and not work. `SEAT_VERBS` is the seat's own list, beside them because a card's
-seat verbs move through the same `card` tool.
+string as no verb at all. `isReadAction` and `isWorkAction` answer for one unnormalized value,
+where anything unknown is not a read and not work. `SEAT_VERBS` is the seat's own list,
+beside them because a card's seat verbs move through the same `card` tool.
 
 One table, so the tool's enum and the read-only policy cannot disagree: `board`'s own schema
 publishes `BOARD_VERBS.actions` through `verbHelp`, and `lib/kernel/host/policy.ts` classifies
