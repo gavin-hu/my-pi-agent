@@ -80,8 +80,10 @@ export type BoardArgs = Static<typeof BoardParams>;
 /** The `card` parameters: one card, by the id every verb names. */
 export const CardParams = Type.Object({
 	action: StringEnum(CARD_ACTIONS, {
-		// The verbs and their meanings live in the tool description, built from `CARD_VERBS.docs`.
-		description: "Every verb acts on the one card `id` names.",
+		// The field publishes the choice and the description publishes the meanings, as the board's does: the
+		// id rule has its own two homes, the description and the required `id`, so a third copy here is paid
+		// on every request for nothing (#1426).
+		description: "One of the verbs the description lists.",
 	}),
 	id: Type.String({
 		description: 'The card id, e.g. "4" or "#4".',
@@ -95,7 +97,7 @@ export const CardParams = Type.Object({
 	why: Type.Optional(
 		Type.String({
 			maxLength: MAX_WAITING,
-			description: "`park`: what it waits on, one line; `resume`: the ruling, when one is given.",
+			description: "`park`, required: what it waits on, one line; `resume`: the ruling, when one is given.",
 		}),
 	),
 	override: Type.Optional(
@@ -123,12 +125,12 @@ export const CardParams = Type.Object({
 		}),
 	),
 	goal: Type.Optional(
-		Type.String({ maxLength: MAX_CONTRACT, description: "`contract`: what the feature is for, one line." }),
+		Type.String({ maxLength: MAX_CONTRACT, description: "`contract`, required: what the feature is for, one line." }),
 	),
 	acceptance: Type.Optional(
 		Type.String({
 			maxLength: MAX_CONTRACT,
-			description: "`contract`: how a reader can tell it is done, one line.",
+			description: "`contract`, required: how a reader can tell it is done, one line.",
 		}),
 	),
 	verify: Type.Optional(
@@ -140,7 +142,7 @@ export const CardParams = Type.Object({
 	scopeOut: Type.Optional(
 		Type.String({
 			maxLength: MAX_CONTRACT,
-			description: "`contract`: what this deliberately does not do, one line.",
+			description: "`contract`, required: what this deliberately does not do, one line.",
 		}),
 	),
 	title: Type.Optional(Type.String({ maxLength: MAX_TITLE, description: "`edit`: the feature's outcome, one line." })),
@@ -167,7 +169,7 @@ export const CardParams = Type.Object({
 	to: Type.Optional(
 		Type.String({
 			maxLength: MAX_LABEL,
-			description: "`hand`: a peer's name or id, or `*` for every live session.",
+			description: "`hand`, required: a peer's name or id, or `*` for every live session.",
 		}),
 	),
 	root: Type.Optional(
