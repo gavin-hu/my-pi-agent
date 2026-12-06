@@ -114,11 +114,11 @@ export const PlanParams = Type.Object({
 });
 
 export const DESCRIPTION =
-	"Plan mode and the plan file it is built around, in one tool. `enter` enters read-only plan mode, asking the user first " +
+	"Plan mode and the plan file it is built around, in one tool. `enter` enters read-only plan mode, asking " +
 	"unless `plan.enter` is `auto`; " +
 	"`write` saves the plan you designed; `present` shows it for review; `approve` writes the signature the person gave; " +
-	"`cancel` leaves plan mode without approving. One fact per line; a fence where a claim belongs is not read.\n\n" +
-	`${contractSentence()} A plan with more than ${MAX_STEPS} top-level steps is refused, so approval never drops steps it cannot track.`;
+	"`cancel` leaves plan mode, unapproved. One fact per line; a fence where a claim belongs is not read.\n\n" +
+	`${contractSentence()} Past ${MAX_STEPS} top-level steps a plan is refused, so approval drops no untracked step.`;
 
 /** The verb a call names, or undefined for a transcript recorded before the fold. */
 function planActionOf(raw: unknown): PlanAction | undefined {
