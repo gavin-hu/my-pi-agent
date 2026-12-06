@@ -29,7 +29,7 @@ const MAX_MODULE_LINES = 600;
  */
 const LONG_MODULES: Readonly<Record<string, { lines: number; why: string }>> = {
 	"lib/kernel/core/highlight.ts": {
-		lines: 862,
+		lines: 657,
 		why: "one tokenizer per language over a shared escape-first scan",
 	},
 	// 804 -> 803 with #1144: the `git` extension's row is one new line, and the docblock it shares
@@ -48,7 +48,7 @@ const LONG_ROWS: readonly Row[] = Object.entries(LONG_MODULES).map(([key, entry]
 }));
 
 /** The named modules' total, written down so raising one height has to lower another. */
-const LONG_MODULE_TOTAL = 1478;
+const LONG_MODULE_TOTAL = 1273;
 
 /** The fan-out bar: how many source modules one directory holds, at its first level. */
 const MAX_DIR_MODULES = 25;
