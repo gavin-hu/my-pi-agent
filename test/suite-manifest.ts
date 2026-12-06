@@ -371,6 +371,7 @@ export const EXTENSION_SUITES: Record<string, readonly string[]> = {
 		"policy",
 		"plans-command",
 		"plan-store-write",
+		"claim-tick",
 		"plan-index",
 		"plan-lane",
 		"plan-files",
