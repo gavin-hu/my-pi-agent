@@ -241,45 +241,6 @@ export function normalizeCardAction(raw: unknown): CardAction | undefined {
 }
 
 /**
- * The verbs that only read, in the tool's own order.
- *
- * Plan mode names them in its refusal, so the sentence a model reads is built from the table rather
- * than from a second list of what counts as reading.
- */
-export function readActions<Action extends string>(verbs: Verbs<Action>): readonly Action[] {
-	return verbs.actions.filter((action) => verbs.kind[action] === "read");
-}
-
-/**
- * The reads as one phrase — `` `read` or `state` read `` — for the refusal that tells a model which
- * verbs it may still use.
- *
- * The list is a parameter so both branches are testable, and the singular is the live form for `card`:
- * one read verb needs "reads", not "read".
- */
-export function readActionsText<Action extends string>(verbs: Verbs<Action>, actions = readActions(verbs)): string {
-	const named = actions.map((action) => `\`${action}\``).join(" or ");
-	return `${named} ${actions.length === 1 ? "reads" : "read"}`;
-}
-
-/**
- * The refusal a write meets while plan mode is on.
- *
- * Plan mode owns the rule and supplies its own exit guidance; the sentence is here because it is
- * {@link readActionsText}'s sentence, and because the order it names is the board's: a card is taken
- * before it is planned, and the plan is recorded once it is approved. Written once so the refusal and
- * the docs cannot teach two different orders.
- */
-export function writeRefusal<Action extends string>(
-	verbs: Verbs<Action>,
-	rawAction: unknown,
-	guidance: string,
-): string {
-	const verb = known(verbs, rawAction) ?? verbs.tool;
-	return `Plan mode: \`${verb}\` changes ${verbs.subject} — only ${readActionsText(verbs)} it; take the card before you plan, and record its plan once the plan is approved. ${guidance}`;
-}
-
-/**
  * Whether a call's action only reads.
  *
  * A call's `action` is whatever the model sent, so an unknown string is not a read: the answer has to be
