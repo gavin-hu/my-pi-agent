@@ -18,13 +18,7 @@
  */
 
 import { lazy } from "../../lib/kernel/core/lazy.ts";
-import type {
-	HttpMount,
-	MountOutcome,
-	MountRequest,
-	ServedMount,
-	ServedServer,
-} from "../../lib/surface/http/index.ts";
+import type { HttpMount, MountOutcome, MountRequest, ServedMount, ServedServer } from "../../lib/surface/http/index.ts";
 
 /** One prefix as this session's server holds it: the mount, and the spec that remounts it. */
 interface Held {

@@ -5,7 +5,14 @@
 
 import { describe, expect, test } from "bun:test";
 import { settle, SILENT_MS } from "../../../test/helpers/process.ts";
-import { eventsUrl, manualTick, nextFrame, pagePost, PATH, reviewSuite } from "../../../test/helpers/fixtures/plan-web.ts";
+import {
+	eventsUrl,
+	manualTick,
+	nextFrame,
+	pagePost,
+	PATH,
+	reviewSuite,
+} from "../../../test/helpers/fixtures/plan-web.ts";
 const { startShared } = reviewSuite();
 
 describe("review stream", () => {

@@ -243,7 +243,6 @@ describe("the panel each role is owed", () => {
 		expect(html).toContain("<strong>Save feedback</strong>");
 		expect(html).not.toContain("<strong>Approve &amp; run</strong>");
 	});
-
 });
 
 describe("the client bundle", () => {

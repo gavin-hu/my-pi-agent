@@ -149,7 +149,8 @@ const WEB_SURFACE: readonly string[] = [
  */
 const NON_LOOPBACK_BIND: Ban = {
 	name: "non-loopback bind",
-	matches: (line) => /\bserveHttp\s*\(\s*\{[^}]*\bhost\s*:/.test(line) || /\b(?:SharedListener|lanAddresses)\b/.test(line),
+	matches: (line) =>
+		/\bserveHttp\s*\(\s*\{[^}]*\bhost\s*:/.test(line) || /\b(?:SharedListener|lanAddresses)\b/.test(line),
 	reason: "serveHttp binds 127.0.0.1; a page opens one address on this machine (#1452)",
 };
 
