@@ -12,9 +12,9 @@ What I do not do is read the diff.
 
 What I read instead is five things, and none of them is code: a contract, a run line, a note, a tree, a boundary. Below is the builder's log of discovering them — in the order I lost each habit, each with the failure that cost me the habit.
 
-Two boundaries before you are disappointed. I don't read the diff at the sign; I do read the merge conflict, by hand, every time `main` comes back into a branch. And of the five failures below, not one was a bug in the code — all five were failures of the *oracle*.
+<p class="reads" aria-hidden="true"><span>contract</span><span>run line</span><span>note</span><span>tree</span><span>boundary</span></p>
 
-<!-- Image 1, hero, 4:5: the box (the model · the diff · the internals) with five labelled arrows out of a band labelled "what I actually read": contract · run line · signed tree · boundary · note. Caption: "Five things. None of them code." No asset exists yet; a capture replaces this comment. -->
+Two boundaries before you are disappointed. I don't read the diff at the sign; I do read the merge conflict, by hand, every time `main` comes back into a branch. And of the five failures below, not one was a bug in the code — all five were failures of the *oracle*.
 
 ## 1. I stopped reading the diff. I read the contract's four lines.
 
@@ -62,6 +62,14 @@ I ran the suite like this: `bun test extensions/… | tail -40`. A suite failed.
 
 So a red gate read green, an over-budget ratchet row (the module-count ceiling) sat behind it, and I presented the card on top of a lie I had constructed myself.
 
+```text
+$ bun test extensions/… | tail -40
+…
+1 fail
+$ echo $?
+0
+```
+
 *"The code-review block draws the review, not the model's sentence."* The fix worth having was not in my discipline. It was in the gate:
 
 - `present` runs the contract's verify command itself, in the tree the card names, and refuses when the command fails, when the tree is dirty, or when the module or suite size bars are red.
@@ -72,8 +80,6 @@ So a red gate read green, an over-budget ratchet row (the module-count ceiling) 
 I did not invent that last one from paranoia. I signed a card, merged `main` in to land it, and the signature no longer covered what would merge.
 
 One honest asymmetry remains, and it's the most useful thing in this post: **two gates refuse, one habit only hopes.** `present` and the landing refuse. But `bun run check` itself is a habit — a landing runs neither the gate nor the formatter. If I skip it, nothing stops me. The machine gates are real gates. The rest is character.
-
-<!-- Image 3, under this section: the `| tail -40` pipeline and the `exit=0` it reported, a 60-column, 13px capture. Caption: "The gate that lied, and the pipe that made it lie." -->
 
 ## 5. I stopped trusting my checkout. I read the boundary.
 
