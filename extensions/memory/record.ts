@@ -29,11 +29,14 @@ const BULLET = /^\s*[-*]\s+(.+?)\s*$/;
 /** A bullet line as its marker, note, and trailing whitespace. */
 const BULLET_PARTS = /^(\s*[-*]\s+)(.+?)(\s*)$/;
 
-/** The trailing comment a machine reads, anchored so a `>` inside a field cannot close it early. */
-const TRAILER = /<!--\s*([^>]*?)\s*-->\s*$/;
+/** The comment opener: four characters a trailer starts with, and a note's own prose may quote too. */
+const OPEN = "<!--";
 
-/** A trailer only counts when it opens with a field this grammar knows. */
-const TRAILER_START = /^(?:id:|at:|by:)/;
+/** One trailing comment, anchored at the line's end so a `>` inside a field cannot close it early. */
+const TRAILER = /^<!--\s*([^>]*?)\s*-->\s*$/;
+
+/** A trailer only counts when it opens with a field this grammar writes, as `noteLine` writes them. */
+const TRAILER_START = /^(?:id|key|kind|expires|at|by):/;
 
 const FIELD_ID = /(?:^|\s)id:\s*([0-9a-f]{6})(?=\s|$)/;
 const FIELD_KEY = /(?:^|\s)key:\s*([a-z0-9][a-z0-9-]*)(?=\s|$)/;
@@ -63,30 +66,42 @@ interface Trailer {
 	fields: Partial<MemoryNote>;
 }
 
-/** The fields a trailer names, or `undefined` when the comment is prose rather than a trailer. */
+/**
+ * The trailer a note's line carries, or `undefined` when it carries none.
+ *
+ * The **last** comment whose body leads with a field wins, and every comment before it is the
+ * note's own text: the writer appends its trailer last (`noteLine`), so reading from the right is
+ * that guarantee read back, and a note that quotes an unclosed opener — one about this store's own
+ * grammar does — still keeps its fields. A candidate this function goes on to reject is not retried
+ * further left: a malformed last comment means the line carries no trailer at all, and walking left
+ * from it would let a note's prose claim metadata.
+ */
 function parseTrailer(body: string): Trailer | undefined {
-	const trailer = TRAILER.exec(body);
-	if (trailer === null || !TRAILER_START.test(trailer[1])) return undefined;
-	const fields = trailer[1];
-	const author = FIELD_AUTHOR.exec(fields);
-	// A `by:` trailer without a label is not one: the note reads as text and keeps its words.
-	if (fields.startsWith("by:") && (author === null || sanitizeLine(author[1]) === "")) return undefined;
-	const note: Partial<MemoryNote> = {};
-	const id = FIELD_ID.exec(fields)?.[1];
-	const key = FIELD_KEY.exec(fields)?.[1];
-	const kind = FIELD_KIND.exec(fields)?.[1] as MemoryKind | undefined;
-	const expires = FIELD_EXPIRES.exec(fields)?.[1];
-	const at = FIELD_AT.exec(fields)?.[1];
-	if (id !== undefined) note.id = id;
-	if (key !== undefined) note.key = key;
-	if (kind !== undefined) note.kind = kind;
-	if (expires !== undefined) note.expires = expires;
-	if (at !== undefined) note.at = at;
-	if (author !== null) {
-		note.by = sanitizeLine(author[1]);
-		note.at = author[2];
+	for (let index = body.lastIndexOf(OPEN); index >= 0; index = index === 0 ? -1 : body.lastIndexOf(OPEN, index - 1)) {
+		const trailer = TRAILER.exec(body.slice(index));
+		if (trailer === null || !TRAILER_START.test(trailer[1])) continue;
+		const fields = trailer[1];
+		const author = FIELD_AUTHOR.exec(fields);
+		// A `by:` trailer without a label is not one: the note reads as text and keeps its words.
+		if (fields.startsWith("by:") && (author === null || sanitizeLine(author[1]) === "")) return undefined;
+		const note: Partial<MemoryNote> = {};
+		const id = FIELD_ID.exec(fields)?.[1];
+		const key = FIELD_KEY.exec(fields)?.[1];
+		const kind = FIELD_KIND.exec(fields)?.[1] as MemoryKind | undefined;
+		const expires = FIELD_EXPIRES.exec(fields)?.[1];
+		const at = FIELD_AT.exec(fields)?.[1];
+		if (id !== undefined) note.id = id;
+		if (key !== undefined) note.key = key;
+		if (kind !== undefined) note.kind = kind;
+		if (expires !== undefined) note.expires = expires;
+		if (at !== undefined) note.at = at;
+		if (author !== null) {
+			note.by = sanitizeLine(author[1]);
+			note.at = author[2];
+		}
+		return { index, fields: note };
 	}
-	return { index: trailer.index, fields: note };
+	return undefined;
 }
 
 /** One bullet line as a note, or `undefined` when the line is not a bullet with text. */

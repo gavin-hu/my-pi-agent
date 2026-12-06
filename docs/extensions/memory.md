@@ -50,25 +50,24 @@ subdirectory, every worktree and a second machine read the same file; it is read
 only while the project is trusted. Either store is written owner-only (`0600`), because a note
 is instruction the next session trusts.
 
-**The record.** One bullet, human text first, machine fields in one trailing comment:
+**The record.** One bullet, human text first, machine fields in one trailing comment — the **last**
+comment on the line, opened with a field — so a note may quote an opener and keep its `id` and `key`:
 `- Run tests with bun <!-- id: a1b2c3 key: test-command kind: fact by: jack @ 2026-11-18T05:12:00.000Z -->`.
 
 - `id` is six hex characters, minted on the first write and never changed: the handle
   `update`, `forget` and `merge` take, so a matched write names six characters instead of a
   paragraph. A line written by an older build or by hand has none until something rewrites it.
-- `key` names the belief the note is the **current value** of, one live value per key. An
-  `add` whose key is stored replaces that value in place and answers with what it replaced,
-  so the pane that held the old one learns it moved. Without a key a note is loose, and only
-  a near-duplicate check applies.
+- `key` names the belief the note is the **current value** of, one live value per key. An `add`
+  whose key is stored replaces it in place and answers with what it replaced, so the pane that
+  held the old one learns it moved; without one a note is loose — only a near-duplicate check.
 - `kind` is `policy`, `fact` or `status`; absent reads as `fact`. `expires` is an instant,
   written for a `status` from its `ttl` (default `statusTtlDays`).
 - `by` and `at` are who asserted it and when. The label is a hint, not a signature: any
   session can claim any name, and the file is yours to edit by hand.
 
-**Naming a note.** `update`, `forget` and `merge` take an `id`, then a `key`, then the exact
-text (or the `[jack] text` a listing shows), in that order — and `text` is a selector only, so it
-carries no cap. `add` writes the note itself in `note`, whose 500-character ceiling is in the
-tool's schema: an over-long note is refused before the call instead of costing a turn.
+**Naming a note.** `update`, `forget` and `merge` take an `id`, then a `key`, then the exact text
+(or the `[jack] text` a listing shows) — `text` is a selector only, so it carries no cap. `add`
+writes the note in `note`, whose 500-character ceiling is in the schema: refused before the call.
 
 **Kinds and expiry.** A `policy` is a rule recall must never lose; a `fact` is durable
 knowledge; a `status` is a state of the tree that will go stale — an open question, a line
