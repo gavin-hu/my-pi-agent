@@ -23,6 +23,9 @@ import { tempDir } from "../../test/helpers/env.ts";
 import type { FakePiOptions } from "../../test/helpers/fakes.ts";
 import { makeTempTracker } from "../../test/helpers/git.ts";
 import { settle, waitFor } from "../../test/helpers/process.ts";
+
+/** The window a driven tick is given to prove it added no second notice: an absence. */
+const QUIET_AFTER_TICK_MS = 30;
 import { testMountSource } from "../../test/helpers/serve.ts";
 import { createBoardPage, type PageStart } from "./page.ts";
 
@@ -474,13 +477,13 @@ describe("a board the page cannot read", () => {
 		expect((await page.status()).running).toBe(true);
 		// One notice, not one per tick: a failure that persists must not fill the transcript.
 		ticks.at(-1)?.();
-		await settle(30);
+		await settle(QUIET_AFTER_TICK_MS);
 		expect(notifications.filter((line) => line.includes("cannot read the board"))).toHaveLength(1);
 		// The board comes back, and so does the page's reading of it: no `/board` needed.
 		rmSync(cards, { force: true });
 		mkdirSync(cards, { recursive: true });
 		ticks.at(-1)?.();
-		await settle(30);
+		await settle(QUIET_AFTER_TICK_MS);
 		expect((await page.status()).running).toBe(true);
 		await reader?.cancel();
 		await page.stop();

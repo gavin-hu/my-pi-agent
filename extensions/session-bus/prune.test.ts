@@ -289,14 +289,13 @@ describe("the heartbeat's sweep", () => {
 		);
 		await session.register({ listen: false });
 		broken.on = true;
-		const tick = ticks[0] as () => void;
+		// The callback is the beat's own promise, so awaiting it awaits the writes it makes (#1406).
+		const tick = ticks[0] as () => void | Promise<void>;
 
 		// Two failing ticks are one line: the streak is the fact, never the tick.
-		tick();
-		await settle(20);
+		await tick();
 		expect(lines).toEqual(["session-bus: heartbeat failed: disk full\n"]);
-		tick();
-		await settle(20);
+		await tick();
 		expect(lines).toHaveLength(1);
 
 		// Waited for, not drained: two panes red this line in one and not the other.
@@ -306,8 +305,7 @@ describe("the heartbeat's sweep", () => {
 		expect(lines).toEqual(["session-bus: heartbeat failed: disk full\n", "session-bus: heartbeat recovered\n"]);
 
 		// And a healthy tick after that is ordinary: one line per transition, not per tick.
-		tick();
-		await settle(20);
+		await tick();
 		expect(lines).toHaveLength(2);
 		await session.stop();
 	});

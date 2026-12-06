@@ -19,6 +19,12 @@ import { assistantMessage, detailsOf, makeFakeSpawn } from "../../test/helpers/f
 import { makeTempTracker } from "../../test/helpers/git.ts";
 import { settle, waitFor } from "../../test/helpers/process.ts";
 
+/** A delay inside the probe's own work: the concurrency limit is the subject, not a write. */
+const WORK_DELAY_MS = 1;
+
+/** The window a cleared deadline is given to show it cannot fire. */
+const DEADLINE_QUIET_MS = 20;
+
 const temps = makeTempTracker();
 afterAll(() => temps.flush());
 
@@ -227,7 +233,7 @@ describe("mapWithConcurrencyLimit", () => {
 		await mapWithConcurrencyLimit([1, 2, 3, 4, 5, 6], 2, async () => {
 			active++;
 			peak = Math.max(peak, active);
-			await settle(1);
+			await settle(WORK_DELAY_MS);
 			active--;
 		});
 		expect(peak).toBeLessThanOrEqual(2);
@@ -431,7 +437,7 @@ describe("runSingleAgent", () => {
 
 		const result = await runSingleAgent(options({ spawn, timeoutMs: 5 }));
 		expect(result.timedOut).toBeUndefined();
-		await settle(20);
+		await settle(DEADLINE_QUIET_MS);
 		expect(children[0].killSignals).toEqual([]);
 	});
 
@@ -442,7 +448,7 @@ describe("runSingleAgent", () => {
 
 		const promise = runSingleAgent(options({ spawn, timeoutMs: 0, agentName: "mute", agents: [MUTE_AGENT] }));
 		await waitFor(() => children.length === 1);
-		await settle(20);
+		await settle(DEADLINE_QUIET_MS);
 		expect(children[0].killSignals).toEqual([]);
 
 		children[0].close(0);

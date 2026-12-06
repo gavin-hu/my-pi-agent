@@ -13,6 +13,9 @@ import { createFakePi, emit, type FakePi } from "../../test/helpers/fakes.ts";
 import { fileBrowseCtx, makeFixture, runCommand, type Fixture } from "../../test/helpers/fixtures/file-browse.ts";
 import { recordingLaunch } from "../../test/helpers/launcher.ts";
 import { settle, waitFor } from "../../test/helpers/process.ts";
+
+/** The window an unrelated worktree event is given to prove it did not reroot the page. */
+const REROOT_QUIET_MS = 25;
 import fileBrowser from "./index.ts";
 import type { FileServer, FileServerOptions, FileServerResult } from "./transport/server.ts";
 
@@ -393,7 +396,7 @@ describe("browse command", () => {
 		const target = other.root;
 		await withEnv({ [ENV_ROOT]: target }, async () => {
 			pi.events.emit("worktree:changed", { active: true, path: target });
-			await settle(25);
+			await settle(REROOT_QUIET_MS);
 		});
 		expect(page.reroots).toEqual([]);
 	});
