@@ -60,7 +60,7 @@ function scanLoops(source: string): ScanLoop[] {
 }
 
 /** The tokenizer's modules: the scans that walk a line, the vocabulary, and the character reads. */
-const TOKENIZER_MODULES = ["highlight.ts", "highlight-scan.ts", "highlight/languages.ts", "highlight/markup.ts"];
+const TOKENIZER_MODULES = ["highlight.ts", "highlight-scan.ts", "highlight/css.ts", "highlight/languages.ts", "highlight/markup.ts"];
 
 /** Highlight and join lines so token assertions read as one string. */
 function highlighted(lines: string[], language: HighlightLanguage): string {
