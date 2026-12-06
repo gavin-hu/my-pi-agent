@@ -147,11 +147,7 @@ interface SoftOptions {
  * board opens, and only a refusal has a sentence for stderr — so a host file that cannot be written is
  * reported once rather than swallowed along with the word that says it was not.
  */
-async function soft<T>(
-	missed: string,
-	run: () => Promise<T | undefined>,
-	options: SoftOptions = {},
-): Promise<Step<T>> {
+async function soft<T>(missed: string, run: () => Promise<T | undefined>, options: SoftOptions = {}): Promise<Step<T>> {
 	try {
 		const value = await run();
 		if (value !== undefined) return { value };
