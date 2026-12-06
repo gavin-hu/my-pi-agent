@@ -37,7 +37,7 @@ import { QUESTION_TOOL, TODO_TOOL } from "../../lib/kernel/host/tool-names.ts";
 import { clip } from "../../lib/surface/tui/fit.ts";
 import { STATUS_KEYS } from "../../lib/surface/tui/glyphs.ts";
 import { planModeNotice, registerCommands } from "./commands.ts";
-import { contractBullets, declaredFiles, filesDeviation } from "./doc/contract.ts";
+import { contractBullets, declaredFiles, filesDeviation, LANDING_FILES_ARGV } from "./doc/contract.ts";
 import { unprovenClaims, extractPlanSteps } from "./doc/projections.ts";
 import { registerPlansCommand } from "./plans-command.ts";
 import { createPlanPolicy, planMode as planRecord } from "./policy.ts";
@@ -147,7 +147,7 @@ interface LandedClose {
  * in between is silent: no `pi`, no merge this build can read, or a git that answers nothing is not
  * evidence that the plan was wrong — and a fabricated deviation is worse than a missing one.
  */
-async function filesDeviationAt(
+export async function filesDeviationAt(
 	pi: ExtensionAPI | undefined,
 	cwd: string,
 	content: string,
@@ -158,7 +158,7 @@ async function filesDeviationAt(
 	try {
 		const { createExecRunner, runGitOrThrow } = await import("../../lib/shared/git/runner.ts");
 		const runGit = createExecRunner(pi);
-		const out = await runGitOrThrow(runGit, ["show", "--name-only", "--format=", sha], { cwd });
+		const out = await runGitOrThrow(runGit, LANDING_FILES_ARGV(sha), { cwd });
 		const landed = out
 			.split("\n")
 			.map((line) => line.trim())

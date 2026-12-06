@@ -306,6 +306,18 @@ export function filesDeviation(
 	return { section: "File changes", did: parts.join("; "), because: `the diff of merge ${sha.slice(0, 7)}` };
 }
 
+/**
+ * The argv that names the files a landing touched.
+ *
+ * `-m` because a merge carries no diff without it: `git show --name-only` on a `--no-ff` merge
+ * prints nothing, which is how a close came to record every declared file as untouched (#1416).
+ * `--first-parent` because a landing's delta is its first parent's — the other parent is the trunk
+ * as it stood, so a conflict resolution that pulled a trunk file in is not the card's own work.
+ */
+export function LANDING_FILES_ARGV(sha: string): string[] {
+	return ["show", "-m", "--first-parent", "--name-only", "--format=", sha];
+}
+
 /** The first non-blank line of a section, trimmed, or undefined when the section is not there. */
 function firstLineOf(body: string, title: string): string | undefined {
 	return (sectionText(body, title) ?? "")
