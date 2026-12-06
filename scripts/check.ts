@@ -24,9 +24,8 @@
  * anything starts, so a transcript still names every command.
  *
  * Workers ride the plan. A caller's `--parallel` is clamped to `WORKER_CAP`, and a plan nobody asked
- * for takes the machine's count when its selection is large enough for workers to buy anything —
- * measured, the full sweep is 150.5 s at one worker and 94.6 s at four, while a nine-file change is
- * 0.8 s either way.
+ * for takes the machine's count, one below its cores and never above four — measured, the full sweep
+ * is 150.5 s at one worker and 94.6 s at four, and even a one-file run is no slower for it.
  */
 
 import { spawn, spawnSync } from "node:child_process";
@@ -59,15 +58,6 @@ export const PARALLEL_HINT_MS = 30_000;
 /** The most workers any plan may ask for, whatever the machine has. */
 export const WORKER_CAP = 4;
 
-/**
- * The run a plan must reach before workers buy more than they cost.
- *
- * Twenty, measured on this tree: `test/` is 41 files and takes 20.1 s at one worker against 9.9 s at
- * four, while a nine-file leaf change is 0.8 s either way — so the boundary sits between the two, and
- * `test/README.md`'s numbers say the same thing about the same sweep.
- */
-export const WORKER_MIN_FILES = 20;
-
 /** What `--parallel=<n>` asked for, or the one sentence that refuses the spelling. */
 export function parseParallel(argv: readonly string[]): { parallel?: number; refusal?: string } {
 	const argument = argv.find((value) => value === "--parallel" || value.startsWith(PARALLEL_FLAG));
@@ -98,20 +88,14 @@ export function hintFor(step: { command: Command; ms: number }): string | undefi
 const FORMAT: Command = [process.execPath, "run", "check:format"];
 const TYPES: Command = [process.execPath, "run", "check:types"];
 
-/**
- * `bun test` under the case budget, over the selection asked for.
- *
- * `whole` says the plan runs the entire tree — no selection at all, or a widening that ignores the
- * diff — because the worker count is a question about how large the run is, and the plan is what
- * knows that: the facts alone cannot tell a runner-file widening from a one-file edit.
- */
-function tests(facts: Facts, whole: boolean, selection: readonly string[] = []): Command {
-	return [process.execPath, "test", ...BUDGET, ...parallelFlag(facts, whole), ...selection];
+/** `bun test` under the case budget and the plan's workers, over the selection asked for. */
+function tests(facts: Facts, ...selection: readonly string[]): Command {
+	return [process.execPath, "test", ...BUDGET, ...parallelFlag(facts), ...selection];
 }
 
 /** The flag a plan carries, in the position the runner reads it: after the budget. */
-function parallelFlag(facts: Facts, whole: boolean): readonly string[] {
-	const workers = workersFor(facts, whole);
+function parallelFlag(facts: Facts): readonly string[] {
+	const workers = workersFor(facts);
 	return workers === 1 ? [] : [`${PARALLEL_FLAG}${workers}`];
 }
 
@@ -119,14 +103,15 @@ function parallelFlag(facts: Facts, whole: boolean): readonly string[] {
  * How many workers a plan should use.
  *
  * A caller's number is clamped rather than refused — `--parallel=8` on a sixteen-core box runs four and
- * the printed chain says so, which is the difference between a cap and a lie. Nobody's number is
- * answered from the machine alone: a run of fewer than `WORKER_MIN_FILES` files takes one worker,
- * because the whole change is under a second and four processes would only start up.
+ * the printed chain says so, which is the difference between a cap and a lie.
+ *
+ * Workers are not gated on the selection's size, because there is no run they cost: measured on this
+ * tree, one file is 0.19 s at four against 0.20 s at one, nine files are 0.34 s against 0.68 s, and
+ * the full sweep is 94.6 s against 150.5 s. A machine with one core to spare is the only one that
+ * keeps the serial chain.
  */
-export function workersFor(facts: Facts, whole = facts.all === true): number {
+export function workersFor(facts: Facts): number {
 	if (facts.parallel !== undefined) return clampWorkers(facts.parallel);
-	const large = whole || (facts.changed?.length ?? 0) >= WORKER_MIN_FILES;
-	if (!large) return 1;
 	return Math.max(1, Math.min(WORKER_CAP, (facts.cores ?? availableParallelism()) - 1));
 }
 
@@ -230,7 +215,7 @@ export interface Plan {
  * that reads a diff's content rather than its names.
  */
 export function planFor(facts: Facts): Plan {
-	const full = (why: string): Plan => ({ commands: [FORMAT, TYPES, tests(facts, true)], why });
+	const full = (why: string): Plan => ({ commands: [FORMAT, TYPES, tests(facts)], why });
 	if (facts.all === true) return full("check:all — the full sweep, asked for");
 	// A failed read is not "nothing changed": a shallow clone, a detached HEAD, or a repository whose
 	// default branch is elsewhere has no `main`, and guessing narrow there would skip the very suites
@@ -246,7 +231,7 @@ export function planFor(facts: Facts): Plan {
 	if (selection !== undefined) {
 		if (facts.selectionRemoved !== true) {
 			return {
-				commands: [FORMAT, TYPES, tests(facts, false, ["--changed=main"]), tests(facts, false, ["test/"])],
+				commands: [FORMAT, TYPES, tests(facts, "--changed=main"), tests(facts, "test/")],
 				why: `\`${selection}\` only adds rows, and this branch's own suites are in the diff`,
 			};
 		}
@@ -254,15 +239,15 @@ export function planFor(facts: Facts): Plan {
 			commands: [
 				FORMAT,
 				TYPES,
-				tests(facts, false, ["--changed=main"]),
-				tests(facts, false, [...BROWSER_SUITES].sort()),
-				tests(facts, false, ["test/"]),
+				tests(facts, "--changed=main"),
+				tests(facts, ...[...BROWSER_SUITES].sort()),
+				tests(facts, "test/"),
 			],
 			why: `\`${selection}\` lost a row, so the browser layer it declares runs whole`,
 		};
 	}
 	return {
-		commands: [FORMAT, TYPES, tests(facts, false, ["--changed=main"]), tests(facts, false, ["test/"])],
+		commands: [FORMAT, TYPES, tests(facts, "--changed=main"), tests(facts, "test/")],
 	};
 }
 
