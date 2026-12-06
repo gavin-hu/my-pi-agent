@@ -35,7 +35,7 @@ import {
 	heldWindow,
 	heldOrdinal,
 	IdCursor,
-	isCloseKey,
+	isDismissKey,
 	isShiftTab,
 	navIntent,
 	wheelDelta,
@@ -390,7 +390,7 @@ export abstract class DockListScreen<T> implements Component {
 	}
 
 	private handleListKey(data: string): void {
-		if (isCloseKey(data) || data === "q") {
+		if (isDismissKey(data)) {
 			this.options.onClose();
 			return;
 		}
@@ -436,6 +436,8 @@ export abstract class DockListScreen<T> implements Component {
 	}
 
 	private handleDetailKey(data: string): void {
+		// A detail layer closes the pane and not the screen, so it is not a screen whose whole state is on
+		// it: it keeps its own two ways back, and `q` with them because a reader will try it.
 		if (matchesKey(data, Key.escape) || matchesKey(data, Key.backspace) || data === "q") {
 			this.closeDetail();
 			this.options.requestRender();

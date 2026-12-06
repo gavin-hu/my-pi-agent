@@ -19,7 +19,7 @@ import { formatTokens } from "../../../lib/kernel/core/text.ts";
 import { screenHint, type ViewportRowsSource } from "../../../lib/surface/tui/frame.ts";
 import { placeScreen } from "../../../lib/surface/tui/screen.ts";
 import { ConfirmState } from "../../../lib/surface/tui/confirm.ts";
-import { clampScroll, formatRange, isCloseKey, navigateScroll } from "../../../lib/surface/tui/cursor.ts";
+import { clampScroll, formatRange, isDismissKey, navigateScroll } from "../../../lib/surface/tui/cursor.ts";
 import { gaugeBar, gaugeRole } from "../../../lib/surface/tui/gauge.ts";
 import { BODY_INDENT } from "../../../lib/surface/tui/fit.ts";
 import { paint, type TuiRole } from "../../../lib/surface/tui/tokens.ts";
@@ -315,7 +315,7 @@ export class ContextComponent implements Component {
 			this.refresh();
 			return;
 		}
-		if (isCloseKey(data) || data === "q") this.options.close();
+		if (isDismissKey(data)) this.options.close();
 	}
 
 	/** A read-only report caches nothing, so a theme change has nothing to drop. */
