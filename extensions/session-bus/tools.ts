@@ -100,7 +100,7 @@ export const SESSION_SNIPPET = "Coordinate parallel sessions: status, send, read
 
 /** When, in what order, and what never to put on the wire. */
 export const SESSION_GUIDELINES = [
-	"Mail waits for the peer's next turn: end the turn after a send.",
+	"Mail waits for the peer's next turn: a `sleep` holds that turn. End the turn after a send.",
 	"`event` for a change a peer needs; `ask` when you need an answer.",
 	"Never put credentials or secrets in a session-bus message.",
 	"A discarded message cannot be recovered: read it first.",
