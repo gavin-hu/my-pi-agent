@@ -298,7 +298,7 @@ describe("fixed sleeps", () => {
 		const named = files.flatMap((path) =>
 			namedSettleArguments({ path, text: readFileSync(join(repo, path), "utf-8") }),
 		);
-		expect(named).toHaveLength(30);
+		expect(named).toHaveLength(24);
 	});
 
 	test("every exception still names a sleep that is there", () => {

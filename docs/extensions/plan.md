@@ -19,7 +19,6 @@ On that screen `◼` is a done step, `◻` a pending one, a dot marks what chang
 | Read the plan | the review screen: `n`/`p` between sections, scroll keys for the body |
 | Approve and start | `a`, then `y` — steps become your todo list |
 | Ask for a change | `r` to refine, or comment in the browser |
-| Review with a teammate | `w` for the browser page, then **Share** for a QR or link on this Wi-Fi |
 | Leave without approving | `Esc` sends it back for another round; `x` leaves plan mode — the plan file stays either way |
 | Move between the store's lanes | `/plans`, then `Tab`/`Shift+Tab` — `Unsigned`, `Approved`, `Closed`, `Unrecorded`, each with its count — and `Enter` to read one. A lane is a view, never a selection: `d` and `s` still reach the plan under the cursor and the store |
 | Keep the store small | `/plans`, then `s` — this store — or `S` for every store; each asks with the counts it would take |
@@ -93,8 +92,8 @@ file, and a plan no card records is never closed, nor one closed by instruction.
 without approving, `w` the browser review, `n`/`p` jump sections; `Ctrl+C` interrupts and approves nothing.
 
 **Browser review.** `w` opens the plan as a page: comment in the margin, or on a promise row with the `+`
-beside it, then send feedback or share a link. Only the machine that opened the review approves, cancels,
-saves, or shares; the tab is the step, so `serve.autoOpen` does not gate it, and a launcher that cannot
+beside it, then send feedback. Only the page the review opened approves, cancels, or saves; the tab is
+the step, so `serve.autoOpen` does not gate it, and a launcher that cannot
 start is named with the URL to paste. A section jump puts the keyboard on the section it scrolled to, and a
 view the page cannot offer says why under the switch.
 
@@ -121,8 +120,8 @@ delegated agent runs with writing forced off. The mode is one record in a stack,
   person's doors and are not gated.
 - Plan mode has no shell on any platform: `bash` and PowerShell are both refused, and the `git` tool is how the mode reads the repository; read files with `read`, `grep`, `find`, and `ls`.
 - The browser review needs `serve` and a local browser, and a start it refused says why — serve's
-  own reason, or the error a deferred module threw. A reviewer's page is reachable only while its link
-  is shared. Below 1180px the sections list folds above the document; below 640, four actions become two and a **More** menu.
+  own reason, or the error a deferred module threw. Below 1180px the sections list folds above the
+  document; below 640, three actions become two and a **More** menu.
 
 ## Settings
 
@@ -136,4 +135,4 @@ the only door; plan mode itself has no key, only `plan` in `/bytefly`.
 
 - [Your first plan](../tutorials/first-plan.md) — the walkthrough.
 - [`todo`](../extensions/todo.md) — where the steps land.
-- [Security](../security.md) — what a shared review link is.
+- [Security](../security.md) — what the review page's token guards.

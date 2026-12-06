@@ -115,9 +115,6 @@ export function router(overrides: Partial<ReviewContext> = {}) {
 	};
 }
 
-/** The peer these helpers speak as: the owner's own browser, on this machine. */
-export const LOOPBACK_PEER = "127.0.0.1";
-
 export const get = (url: string) => handleReviewRequest(router().ctx, "GET", url, HOST);
 /**
  * One POST the way the page makes it: every body-taking route is sent JSON.
@@ -327,15 +324,6 @@ export function shippedRenderOutline(): ReturnType<typeof fakeClientDom> & {
 }
 
 export const linkFor = (url: string): string | null => shippedSafeHref()(url, REVIEW_ORIGIN);
-
-/** The same URL with its path replaced, for a reviewer's API call. */
-export function apiOf(link: string, route: string): string {
-	const url = new URL(link);
-	// The link names the review's own mount (`/plan/<id>/`), so the route goes inside it
-	// rather than replacing the whole path.
-	url.pathname = `${url.pathname.replace(/\/+$/, "")}${route}`;
-	return url.toString();
-}
 
 /** Read the next `data:` frame from an event stream, decoded. */
 export async function nextFrame(body: ReadableStream<Uint8Array> | null | undefined): Promise<string> {
