@@ -28,10 +28,8 @@ async function askGit(runGit: RunGit, cwd: string, args: string[]): Promise<stri
 
 /** Absolute repository root containing `cwd`, or undefined when not a git repo. */
 export async function repoRoot(runGit: RunGit, cwd: string): Promise<string | undefined> {
-	const result = await runGit(["rev-parse", "--show-toplevel"], { cwd });
-	if (result.code !== 0) return undefined;
-	const root = result.stdout.trim();
-	if (!root) return undefined;
+	const root = await askGit(runGit, cwd, ["rev-parse", "--show-toplevel"]);
+	if (root === undefined) return undefined;
 	// git prints forward slashes on Windows even for `--show-toplevel`, so resolve
 	// to the native real path: it then compares equal to fs paths and to a
 	// snapshot root recorded elsewhere. Fall back to git's string when the path
@@ -303,10 +301,8 @@ export async function remoteUrl(runGit: RunGit, cwd: string): Promise<string | u
  * stable order is one; "the only root" is a stronger claim than the answer supports.
  */
 export async function rootCommit(runGit: RunGit, cwd: string): Promise<string | undefined> {
-	const result = await runGit(["rev-list", "--max-parents=0", "HEAD"], { cwd });
-	if (result.code !== 0) return undefined;
-	const [first] = result.stdout.trim().split("\n");
-	return first === undefined || first === "" ? undefined : first.trim();
+	const roots = await askGit(runGit, cwd, ["rev-list", "--max-parents=0", "HEAD"]);
+	return roots?.split("\n")[0];
 }
 
 /** Resolve a revision to a full object id, or undefined when it does not exist. */
@@ -401,10 +397,8 @@ export async function hasCommits(runGit: RunGit, cwd: string): Promise<boolean> 
 
 /** Branch checked out at `cwd`, or undefined when HEAD is detached. */
 export async function currentBranch(runGit: RunGit, cwd: string): Promise<string | undefined> {
-	const result = await runGit(["rev-parse", "--abbrev-ref", "HEAD"], { cwd });
-	if (result.code !== 0) return undefined;
-	const branch = result.stdout.trim();
-	return branch && branch !== "HEAD" ? branch : undefined;
+	const branch = await askGit(runGit, cwd, ["rev-parse", "--abbrev-ref", "HEAD"]);
+	return branch === "HEAD" ? undefined : branch;
 }
 
 export interface DefaultBranchOptions {
