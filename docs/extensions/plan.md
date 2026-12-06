@@ -87,8 +87,7 @@ landing writes it — the board announces the merge, and a session that starts w
 announcement stamps the same close from that record. Where the plan declared its files, that close compares
 them with the merge's own list and records any difference as a deviation. A plan no card records is never
 closed, nor one closed by instruction.
-**Progress.** The todo list is what is next during a run, and a completed row ticks its step in the plan file:
-a box is not a word, so the approval stands, and a later session reads where the run got to.
+**Progress.** The todo list is what is next; a completed row ticks its step in the plan file, and a box is not a word.
 
 **Review screen keys.** `a` approve (`y`/`Enter` confirms), `r` refine inline, `Esc` keep planning, `x` exit
 without approving, `w` the browser review, `n`/`p` jump sections; `Ctrl+C` interrupts and approves nothing.
@@ -114,8 +113,9 @@ delegated agent runs with writing forced off. The mode is one record in a stack,
   section, or one out of order, is refused before it is written, as are the promise fields (`outcome`,
   `checks`, `not_doing`, `alternatives`), each naming its section — and a body that spells the ledger's
   opener, naming its line. A `###` under `## Changes` states its medium and draws it, or says why a list
-  carries the change. An empty `## Outcome` is refused too, since the goal is read from it. The board's
-  seat cannot enter plan mode; `/lead drop` first.
+  carries the change. A card's `verify` is one of these claims, and `card present` names which. An empty
+  `## Outcome` is refused too, since the goal is read from it. The board's seat cannot enter plan mode;
+  `/lead drop` first.
 - The board refuses the model's `plan` `enter` while the session holds no card of its own: claim one first, so
   the plan has a card to record it against, or the refusal names the way out. `/plan` and Shift+Tab are the
   person's doors and are not gated.
