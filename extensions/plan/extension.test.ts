@@ -315,7 +315,7 @@ describe("the step tick follows the list", () => {
 		const scoped = useEnv({ PI_CODING_AGENT_DIR: AGENT });
 		try {
 			const store = createPlanStore(planRepoPi(root), { now: () => fixedPlanDate(), deferred: planDeferred() });
-			const composed = composeSchemaTwo({ content: PLAN_BODY, given: [] });
+			const composed = composeSchemaTwo({ content: PLAN_BODY });
 			if (!composed.ok) throw new Error(composed.message);
 			const file = await store.write(root, { title: "Tick a step", content: composed.text });
 			if (approve) await store.setApproval(root, file.path, "2026-12-06T03:00:00.000Z");

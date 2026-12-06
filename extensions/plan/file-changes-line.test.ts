@@ -42,7 +42,7 @@ const BODY = [
 const withFile = (line: string): string => BODY.replace("- ~ `server.ts` — a bucket per client key", line);
 
 /** A composed plan for that form, or the refusal. */
-const composed = (line: string) => composeSchemaTwo({ content: withFile(line), given: [] });
+const composed = (line: string) => composeSchemaTwo({ content: withFile(line) });
 
 describe("the path a File changes line names", () => {
 	test("a bare path composes, and is read as the path the writer typed", () => {

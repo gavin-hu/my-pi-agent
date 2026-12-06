@@ -8,6 +8,7 @@
 
 import { describe, expect, test } from "bun:test";
 import { planRuntimeSetup } from "../../test/helpers/fixtures/plan.ts";
+import { MOVED_FIELDS } from "./doc/contract.ts";
 import { PLAN_FIELDS, PLAN_TOOL } from "./runtime.ts";
 import { PlanParams, registerTools } from "./tools.ts";
 
@@ -45,6 +46,35 @@ describe("plan tool: a stray field", () => {
 		);
 		// It refuses for the missing plan, not for a field it was never sent.
 		expect(refused.content[0]?.text).not.toContain("does not act on");
+	});
+
+	test("refuses a schema-1 promise field, naming the one section that holds it", async () => {
+		const { tool, ctx } = setup();
+		for (const field of MOVED_FIELDS) {
+			const refused = await tool.execute("t", { action: "write", [field.name]: "x" }, undefined, undefined, ctx);
+			expect(refused.isError).toBe(true);
+			const text = refused.content[0]?.text ?? "";
+			expect(text).toContain(`\`${field.name}\` is \`${field.section}\` now`);
+			// A sentence that listed every heading would name nothing to do next: it is this
+			// field's own section, so no other one may appear.
+			for (const other of MOVED_FIELDS) {
+				if (other.name !== field.name) expect(text).not.toContain(other.section);
+			}
+		}
+	});
+
+	test("a moved field beside a stranger answers with its section, not the stranger", async () => {
+		const { tool, ctx } = setup();
+		const refused = await tool.execute(
+			"t",
+			{ action: "write", outcome: "x", ...{ bogus: "y" } },
+			undefined,
+			undefined,
+			ctx,
+		);
+		expect(refused.isError).toBe(true);
+		// The section is the retry, one call away; the second call names what is left.
+		expect(refused.content[0]?.text).toContain("`outcome` is `## Outcome` now");
 	});
 
 	test("publishes no field that no action acts on, and invents none", () => {
