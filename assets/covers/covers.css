@@ -1,0 +1,148 @@
+/*
+ * The covers: one 1600×900 header per article, drawn for the slot an X article
+ * puts it in and captured by `capture:covers`.
+ *
+ * A cover is not a posting card. The cards are 1200×675 and posted as a set; this
+ * is a header a reader sees above the article's own title, often in a wider crop,
+ * so the block is centred and the edges carry nothing a crop can take. The palette
+ * is the browser kit's, copied for the same reason the cards copy it — a page
+ * opened from `file://` cannot import TypeScript — and `scripts/covers.test.ts`
+ * holds this block to the cards' own, which is held to the kit.
+ */
+
+:root {
+	--canvas: #0d1117;
+	--surface: #161b22;
+	--raised: #21262d;
+	/* The kit's `border`, `accent`, `accent-alt`, `success`, `warn`, and `danger` as
+	 * channels, so a tint below is one alpha away from the colour it belongs to
+	 * rather than a hand-copied triple that can quietly stop matching it. */
+	--border-rgb: 43, 48, 54;
+	--accent-rgb: 88, 166, 255;
+	--accent-alt-rgb: 188, 140, 255;
+	--success-rgb: 63, 185, 80;
+	--warn-rgb: 210, 153, 34;
+	--danger-rgb: 248, 81, 73;
+	/* The kit's border is a hairline now — a step off the canvas rather than a terminal's 3:1
+	 * cell rule — so the same drawn line needs a higher alpha to keep the weight a poster is
+	 * read at. These are the alphas that land on the line main drew. */
+	--line: rgba(var(--border-rgb), 0.85);
+	--line-strong: rgba(var(--border-rgb), 1);
+	--text: #c9d1d9;
+	--muted: #8b949e;
+	--dim: #868f99;
+	--accent: #58a6ff;
+	--accent-alt: #bc8cff;
+	--accent-2: #f778ba;
+	--success: #3fb950;
+	--warn: #d29922;
+	--danger: #f85149;
+	--font-sans:
+		-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, "PingFang SC", "Hiragino Sans GB",
+		"Noto Sans CJK SC", "Microsoft YaHei", sans-serif;
+	--font-mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+}
+
+* {
+	box-sizing: border-box;
+}
+
+html,
+body {
+	margin: 0;
+	padding: 0;
+	background: var(--canvas);
+	color: var(--text);
+	font-family: var(--font-sans);
+	-webkit-font-smoothing: antialiased;
+}
+
+/* The header box. Its size is stated once, here: the capture opens a window at least
+ * this wide and `scripts/covers.test.ts` compares the PNG it wrote with this block. */
+.cover {
+	position: relative;
+	width: 1600px;
+	height: 900px;
+	padding: 0 112px;
+	display: flex;
+	flex-direction: column;
+	justify-content: center;
+	background:
+		radial-gradient(820px 640px at 6% -14%, rgba(var(--accent-rgb), 0.17), rgba(var(--accent-rgb), 0) 70%),
+		var(--canvas);
+	overflow: hidden;
+}
+
+/* One hairline, inset: the card's frame at header scale, so the picture reads as a
+ * panel on a page rather than a full-bleed photograph the crop will eat. */
+.cover::after {
+	content: "";
+	position: absolute;
+	inset: 28px;
+	border: 1px solid var(--line);
+	border-radius: 22px;
+	pointer-events: none;
+}
+
+.kicker {
+	margin: 0;
+	font-family: var(--font-mono);
+	font-size: 19px;
+	letter-spacing: 0.16em;
+	text-transform: uppercase;
+	color: var(--accent);
+}
+
+.headline {
+	margin: 32px 0 0;
+	font-size: 132px;
+	line-height: 0.98;
+	letter-spacing: -0.035em;
+	font-weight: 700;
+	color: var(--text);
+}
+
+.headline__accent {
+	color: var(--accent);
+}
+
+.deck {
+	margin: 36px 0 0;
+	max-width: 1080px;
+	font-size: 31px;
+	line-height: 1.4;
+	color: var(--muted);
+}
+
+/* The five reads, on one line under a rule: the method, in the same breath as the
+ * claim. Mono, because these are the page's five words rather than prose. */
+.reads {
+	margin: 62px 0 0;
+	padding-top: 30px;
+	border-top: 1px solid var(--line);
+	display: flex;
+	align-items: baseline;
+	gap: 56px;
+	font-family: var(--font-mono);
+	font-size: 26px;
+	color: var(--text);
+}
+
+.reads__label {
+	font-size: 18px;
+	letter-spacing: 0.16em;
+	text-transform: uppercase;
+	color: var(--dim);
+}
+
+.connect {
+	position: absolute;
+	left: 112px;
+	right: 112px;
+	bottom: 66px;
+	display: flex;
+	justify-content: space-between;
+	font-family: var(--font-mono);
+	font-size: 18px;
+	color: var(--dim);
+}
