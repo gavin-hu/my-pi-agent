@@ -15,6 +15,7 @@
  * page loads only same-origin scripts.
  */
 
+import { raw } from "../../../lib/kernel/core/html.ts";
 import {
 	appHead,
 	baseAttribute,
@@ -28,12 +29,11 @@ import {
 	tabTitle,
 } from "../../../lib/surface/page/atoms.ts";
 import { coarsePointer, hoverless, motionAllowed } from "../../../lib/surface/web/media.ts";
-import { collapsedShell, SIDEBAR_COLLAPSE_MAX } from "../../../lib/surface/web/shell.ts";
 import { pageSheet } from "../../../lib/surface/web/sheet.ts";
-import { keyRows, type KeySurface } from "./web-keys.ts";
+import { collapsedShell, SIDEBAR_COLLAPSE_MAX } from "../../../lib/surface/web/shell.ts";
 import type { ReviewRole } from "../types.ts";
+import { type KeySurface, keyRows } from "./web-keys.ts";
 import type { ReviewPageData } from "./web-payload.ts";
-import { raw } from "../../../lib/kernel/core/html.ts";
 
 // The island's two types live with the code that builds it (`web-payload.ts`); they are
 // re-exported here because a page's data and the page's markup are read from the same
@@ -60,7 +60,11 @@ export const MORE_ACTIONS_MAX = 640;
 
 /** Page styles: the kit's four layers, then the review's own rules. */
 export const REVIEW_CSS = pageSheet(
-	`.bf-review{--review-measure:1012px;--review-rail:26px;--review-gutter:34px;flex:1 1 auto;padding:var(--space-5) var(--space-6) 120px}
+	`/* The document is the kit's Markdown body: text reads at the kit's measure, data may take the wide
+   column, and this page adds the rail's gutter to the one box that carries it. --review-measure is
+   this page's name for the kit's wide width, so the promise and the comment threads line up with
+   the document without a second number. */
+.bf-review{--review-measure:var(--measure-wide);--review-rail:26px;--review-gutter:34px;flex:1 1 auto;padding:var(--space-5) var(--space-6) 120px}
 /* The document is the kit's Markdown body: one prose vocabulary for every page that renders a
    file. Only its box is this page's — the measure comes from the blocks, which keep the comment
    rail in their gutter, and the scroll box stays the shell's main pane. */
@@ -187,8 +191,11 @@ export const REVIEW_CSS = pageSheet(
 /* The thread hangs under the row it is about, indented with the sub-lines it sits beside. */
 .bf-comments--field{margin:2px 0 var(--space-2) calc(1ch + var(--space-2))}
 .bf-comment--note .bf-comment__text{font:var(--fs-sm)/1.5 var(--font-ui);color:var(--text);overflow-wrap:break-word}
-/* The document: one measure, centred, with a comment rail in its left margin. */
-.bf-review>.bf-block{position:relative;width:100%;max-width:var(--review-measure);margin:0 auto;padding:3px 8px 3px var(--review-gutter);border-radius:var(--radius-md);overflow-wrap:break-word}
+/* The document: the wide column centred, with a comment rail in its left margin, and the text
+   inside it stopping at the kit's reading measure — a plan's sentences are read, its tables and
+   rows are compared. */
+.bf-review>.bf-block{position:relative;width:100%;max-width:var(--measure-wide);margin:0 auto;padding:3px 8px 3px var(--review-gutter);border-radius:var(--radius-md);overflow-wrap:break-word}
+.bf-review>.bf-block>:is(p,ul,ol,blockquote,h1,h2,h3,h4,h5,h6,figure,hr,details){max-width:var(--measure-prose)}
 /* The kit gaps one list from the next, which would put a blank line between every two steps: a
    run is drawn item by block, so its items sit flush and the gap belongs to the item that ends
    the run. */
