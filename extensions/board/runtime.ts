@@ -42,7 +42,7 @@ import { causeOf } from "./domain/join.ts";
 import { type TeammateRow, wordFor } from "../../lib/shared/team/teammate.ts";
 import { lastModeState } from "../../lib/kernel/host/mode-state.ts";
 import { defaultInterval, type RepeatTimer } from "../../lib/kernel/core/timer.ts";
-import { GLYPHS, STATUS_KEYS } from "../../lib/surface/tui/glyphs.ts";
+import { GLYPHS, setChip, STATUS_KEYS } from "../../lib/surface/tui/glyphs.ts";
 import {
 	dropSeat,
 	holderText,
@@ -250,7 +250,7 @@ export function createLeadRuntime(deps: LeadDeps): LeadRuntime {
 		const next = chipOf(read, holder, now);
 		if (next === chip) return;
 		chip = next;
-		ctx.ui.setStatus(STATUS_KEYS.leadMode, next);
+		setChip(ctx.ui, STATUS_KEYS.leadMode, next);
 	};
 
 	/**
