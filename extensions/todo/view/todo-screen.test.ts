@@ -1,6 +1,19 @@
 import { describe, expect, test } from "bun:test";
 import { stripTerminalSequences, visibleWidth } from "@earendil-works/pi-tui";
-import { fakeTheme as theme, mouseEvent } from "../../../test/helpers/fakes.ts";
+import { fakeTheme as theme } from "../../../test/helpers/fakes.ts";
+import {
+	KEY_CTRL_C,
+	KEY_DOWN,
+	KEY_END,
+	KEY_ESCAPE,
+	KEY_HOME,
+	KEY_PAGE_DOWN,
+	KEY_PAGE_UP,
+	KEY_Q,
+	KEY_UP,
+	clickEvent,
+	wheelEvent,
+} from "../../../test/helpers/input.ts";
 import { formatCallText, formatTodoList, formatTodoText, progressSummary, todoRailLines } from "../format.ts";
 import { TodoResult } from "../render.ts";
 import { TodoWidget } from "../widget.ts";
@@ -145,6 +158,9 @@ describe("TodoWidget", () => {
 });
 
 describe("TodoListComponent", () => {
+	/** A screen over `rows`, with the close callback a case watches and a repaint it does not. */
+	const screen = (rows: () => Todo[], onClose: () => void = () => {}): TodoListComponent =>
+		new TodoListComponent(rows, theme, onClose, () => {});
 	test("renders an empty-state hint", () => {
 		const lines = new TodoListComponent(
 			() => [],
@@ -155,18 +171,20 @@ describe("TodoListComponent", () => {
 		expect(lines.join("\n")).toContain("No todos yet");
 	});
 
-	test("closes on Escape", () => {
-		let closed = 0;
-		const component = new TodoListComponent(
-			() => todos,
-			theme,
-			() => closed++,
-			() => {},
-		);
-		component.handleInput("\u001b");
-		expect(closed).toBe(1);
-		component.handleInput("x");
-		expect(closed).toBe(1);
+	test("closes on Escape, Ctrl+C and q, and on no other key", () => {
+		for (const [key, closes] of [
+			[KEY_ESCAPE, 1],
+			[KEY_CTRL_C, 1],
+			[KEY_Q, 1],
+			["x", 0],
+		] as const) {
+			let closed = 0;
+			screen(
+				() => todos,
+				() => closed++,
+			).handleInput(key);
+			expect(closed, key).toBe(closes);
+		}
 	});
 
 	test("keeps the close hint on a narrow screen", () => {
@@ -228,10 +246,10 @@ describe("TodoListComponent", () => {
 			() => renders++,
 		);
 		component.render(60);
-		expect(component.handleMouse(mouseEvent({ type: "wheel", wheelDelta: 2 }))).toEqual({ handled: true });
+		expect(component.handleMouse(wheelEvent(2))).toEqual({ handled: true });
 		expect(renders).toBe(1);
 		expect(component.render(60).join("\n")).toContain("item 2");
-		expect(component.handleMouse(mouseEvent({ type: "click", button: "left" }))).toBeUndefined();
+		expect(component.handleMouse(clickEvent())).toBeUndefined();
 	});
 
 	test("drops the title instead of ellipsizing the border when very narrow", () => {
@@ -259,12 +277,34 @@ describe("TodoListComponent", () => {
 		expect(first).not.toContain("item 12");
 		expect(first).toContain("showing 1–12 of 30");
 
-		component.handleInput("\u001b[B");
+		component.handleInput(KEY_DOWN);
 		expect(renders).toBe(1);
 		expect(component.render(60).join("\n")).toContain("showing 2–13 of 30");
 
-		component.handleInput("\u001b[6~");
+		component.handleInput(KEY_PAGE_DOWN);
 		expect(component.render(60).join("\n")).toContain("item 13");
+	});
+
+	test("the eight keys a reader is promised, on the constants the family shares", () => {
+		// One screen per row, so each key is the only thing that moved it: the pair each spelling names,
+		// a page at a time, and the two ends.
+		const cases = [
+			{ before: [], key: KEY_DOWN, drawn: "showing 2–13 of 30" },
+			{ before: [], key: "j", drawn: "showing 2–13 of 30" },
+			{ before: [KEY_DOWN, KEY_DOWN], key: KEY_UP, drawn: "showing 2–13 of 30" },
+			{ before: [KEY_DOWN, KEY_DOWN], key: "k", drawn: "showing 2–13 of 30" },
+			{ before: [], key: KEY_PAGE_DOWN, drawn: "showing 13–24 of 30" },
+			{ before: [KEY_PAGE_DOWN], key: KEY_PAGE_UP, drawn: "showing 1–12 of 30" },
+			{ before: [], key: KEY_END, drawn: "item 29" },
+			{ before: [], key: KEY_HOME, drawn: "item 0" },
+		];
+		for (const { before, key, drawn } of cases) {
+			const component = screen(() => many);
+			component.render(60);
+			for (const step of before) component.handleInput(step);
+			component.handleInput(key);
+			expect(component.render(60).join("\n"), key).toContain(drawn);
+		}
 	});
 
 	test("clips a long row with a single-character ellipsis", () => {

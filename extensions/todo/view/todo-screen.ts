@@ -15,7 +15,7 @@ import type { Theme } from "@earendil-works/pi-coding-agent";
 import { type Component, type TuiMouseEvent, type TuiMouseEventResult } from "@earendil-works/pi-tui";
 import { screenHint, type ViewportRowsSource } from "../../../lib/surface/tui/frame.ts";
 import { placeScreen, type DrawnBody, type Screen } from "../../../lib/surface/tui/screen.ts";
-import { clampScroll, formatRange, isCloseKey, navigateScroll, wheelDelta } from "../../../lib/surface/tui/cursor.ts";
+import { clampScroll, formatRange, isDismissKey, navigateScroll, wheelDelta } from "../../../lib/surface/tui/cursor.ts";
 import { paint } from "../../../lib/surface/tui/tokens.ts";
 import { progressSummary, todoRow } from "../format.ts";
 import type { Todo } from "../types.ts";
@@ -51,7 +51,7 @@ export class TodoListComponent implements Component {
 	}
 
 	handleInput(data: string): void {
-		if (isCloseKey(data)) {
+		if (isDismissKey(data)) {
 			this.onClose();
 			return;
 		}
