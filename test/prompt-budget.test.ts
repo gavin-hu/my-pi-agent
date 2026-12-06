@@ -153,7 +153,10 @@ const CEILINGS: readonly Ceiling[] = [
 	// enum, the caps moved from prose into the schema, `approve` and `review` merged into one `present`,
 	// and each verb gave up the sentences its own fields state. The history stays in git; what a reader
 	// needs here is the number and the fact that it may only fall.
-	{ tool: "board", max: 3_136, guidelines: 262, longest: 102 },
+	// 3,136 → 2,588 for #1418: the `action` field stopped printing the verb list a second time — the
+	// description carries it, as `card`'s always has — and three field sentences gained the fact the
+	// boundary enforces, which cost less than the copy did. Guidelines 262 → 228, the longest 102 → 91.
+	{ tool: "board", max: 2_588, guidelines: 228, longest: 91 },
 	// A new row, and the whole of what a card costs: sixteen verbs, one required id, and the workflow
 	// order no single verb doc can state. 4,902 → 4,896 when `hand` gained the clause that says why it
 	// needs a team where `take` does not: the cost was paid by `release`, whose doc restated the `from`
@@ -167,7 +170,9 @@ const CEILINGS: readonly Ceiling[] = [
 	// 4,591 → 4,521 for #1411: the prompt named `move` three times and `shelve` twice, verbs no schema
 	// accepts, so the five strings are repaired — and `note` gave up the clause a verb that never read it
 	// owned, which paid for the rest. The guidelines fell with them: 316 → 297, the longest bullet 127 → 125.
-	{ tool: "card", max: 4_521, guidelines: 297, longest: 125 },
+	// 4,521 → 4,510 for #1418: `paths` says it replaces the list, paid by `type` giving up "absent draws
+	// nothing" — `add`'s fact, and wrong on `edit`, where absent keeps the kind the card already has.
+	{ tool: "card", max: 4_510, guidelines: 297, longest: 125 },
 	// Measured at the commit that added the seat's reader: the description, snippet, two bullets,
 	// and the whole `GitParams` schema. It may only fall.
 	{ tool: "git", max: 2_095, guidelines: 137, longest: 69 },
