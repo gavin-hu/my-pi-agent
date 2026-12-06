@@ -307,4 +307,30 @@ describe("a step tick", () => {
 		await expect(store.saveFeedback(root, file.path, [], { expect: page })).rejects.toBeInstanceOf(PlanMovedError);
 		expect(readFileSync(file.path, "utf-8")).toContain("- [x] Fold the writers");
 	});
+	describe("a claim tick", () => {
+		test("leaves the approval and the ledger's revision where they were", async () => {
+			// The box is not a word, so nothing the person signed may move — the same fact a step tick
+			// rests on, asserted here because the claim writer is new code.
+			const root = tempDir("pi-plan-tick-");
+			const { store, file } = await signed(root);
+			const before = ledgerOf(file.path);
+
+			const ticked = await store.markChecks(root, file.path, [1]);
+
+			expect(ticked.content).toContain("- [x] A tick leaves the approval byte-identical");
+			const after = ledgerOf(file.path);
+			expect(after.sections).toEqual(before.sections);
+			expect(after.approved).toEqual(before.approved);
+			expect(after.revision).toBe(before.revision);
+		});
+
+		test("refuses an index past the claims the file holds", async () => {
+			const root = tempDir("pi-plan-tick-");
+			const { store, file } = await signed(root);
+			const before = readFileSync(file.path, "utf-8");
+
+			await expect(store.markChecks(root, file.path, [9])).rejects.toThrow(/claims/);
+			expect(readFileSync(file.path, "utf-8")).toBe(before);
+		});
+	});
 });
