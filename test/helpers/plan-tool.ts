@@ -224,6 +224,8 @@ export function planStepsFixture(content: string): string {
 		"",
 		"### API",
 		"",
+		"— list: one option added, nothing else moves",
+		"",
 		"- `plan` takes a title and a body, and nothing else changes",
 		"",
 		"## Risks",

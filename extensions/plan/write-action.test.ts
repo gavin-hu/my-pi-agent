@@ -73,6 +73,8 @@ function planBody(steps: string): string {
 		"",
 		"### Suite layout",
 		"",
+		"— list: two suites move and no helper changes",
+		"",
 		"- one suite per capability, and the helpers stay where they are",
 		"",
 		"## Risks",

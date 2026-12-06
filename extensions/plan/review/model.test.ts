@@ -27,6 +27,8 @@ const BODY = [
 	"## Changes",
 	"",
 	"### Model",
+	"— list: the change is a list of edits",
+	"",
 	"",
 	"- one reading of the file, drawn by every surface",
 	"",

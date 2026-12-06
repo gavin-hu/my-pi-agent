@@ -77,6 +77,8 @@ function planBody(content: string): string {
 		"## Changes",
 		"",
 		"### API",
+		"— list: the change is a list of edits",
+		"",
 		"",
 		"- the response shape is unchanged",
 		"",
