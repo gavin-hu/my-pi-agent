@@ -16,6 +16,7 @@ import type { Card } from "../../lib/shared/board/card.ts";
 import type { Skip } from "../../lib/shared/board/mark.ts";
 import { CARDS_DIR_NAME } from "../../lib/shared/board/path.ts";
 import { type BoardStore, plansGone } from "./domain/door.ts";
+import type { SeatHolder, SeatPlace, SeatRead } from "./domain/seat-lease.ts";
 import { type BoardWire, boardWire, buildView, type TeammateRow } from "./domain/view.ts";
 
 /** What a snapshot needs, all of it supplied by the page's lifecycle. */
@@ -51,6 +52,14 @@ export interface SnapshotContext {
 	 * second `import()` here would be a second deferred site for a module the record already loads.
 	 */
 	readSeat: (dir: string) => ReturnType<typeof import("./domain/seat-lease.ts").readSeat>;
+	/**
+	 * The seat's one expiry test, from the same module and the same seam.
+	 *
+	 * A frame asks it with nobody: the page draws the office, and a holder is a session's question. It
+	 * is handed in for the reason {@link readSeat} is — a static import here would put the lease's
+	 * module, its lock and its `node:crypto` into the page's graph for one ternary's worth of rule.
+	 */
+	seatPlaceOf: (read: SeatRead, holder: SeatHolder | undefined, now: number) => SeatPlace;
 	/** The team's rows, again from the record: the page and the transcript must name a session one way. */
 	namedRows: (rows: readonly RosterSession[]) => Promise<TeammateRow[]>;
 }
@@ -81,8 +90,11 @@ export async function viewOf(context: SnapshotContext, pile?: Pile): Promise<Boa
 	// ten minutes after the holder stops renewing, and a page that could only say the first made the
 	// seat look taken by nobody and owed by everyone (#1329).
 	const lease = read?.kind === "lease" ? read.lease : undefined;
-	const seat = lease !== undefined && lease.leaseUntil > context.now() ? lease.holder.id : undefined;
-	const seatLapsedAt = seat === undefined && lease !== undefined ? lease.leaseUntil : undefined;
+	// One rule, shared with the chip and `/lead`: `live` is a holder, `lapsed` is a vacancy whose age
+	// is worth drawing, and every other answer draws no holder at all.
+	const place = read === undefined ? "none" : context.seatPlaceOf(read, undefined, context.now());
+	const seat = place === "live" ? lease?.holder.id : undefined;
+	const seatLapsedAt = place === "lapsed" ? lease?.leaseUntil : undefined;
 	const config = context.store.config();
 	// The rollup names its cards instead of repeating them: the lanes inside the view are the
 	// one copy a frame carries, and the browser expands the names against them.

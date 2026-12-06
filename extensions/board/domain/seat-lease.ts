@@ -120,6 +120,18 @@ export type SeatRead = { kind: "none" } | { kind: "lease"; lease: SeatLease } | 
 export type SeatState = "none" | "mine" | "live" | "expired";
 
 /**
+ * Where the seat stands, for a surface that draws it: the read, the id asking, and the clock.
+ *
+ * Separate from {@link SeatState} because the two answer different questions. A door asks *may this
+ * holder act*, and a lapsed lease is the same `no` whoever held it; a surface that draws the office
+ * asks *who holds it now*, and there `mine-lapsed` is not `lapsed` — the reader is the one session
+ * that may renew it with a keystroke (`/lead take`), and a chip that said nothing would hide the
+ * one fact it exists for. `unreadable` rides the same read for the page's sake: a record nobody can
+ * use is no seat, and it is a different sentence from an empty one.
+ */
+export type SeatPlace = "none" | "unreadable" | "mine" | "mine-lapsed" | "live" | "lapsed";
+
+/**
  * Why a verb wrote nothing, as one closed set of reasons.
  *
  * Data rather than a sentence: the fact is the module's, and the advice a reader needs after it —
@@ -208,6 +220,23 @@ export function sameSeat(a: SeatHolder, b: SeatHolder): boolean {
 }
 
 /**
+ * The one expiry test: where the record stands at one moment, for the id asking or for nobody.
+ *
+ * A lease lapsing is the whole of the liveness rule (`leaseUntil`), and `holder` is optional because
+ * a surface that draws the office is not a session: the page asks with nobody, the chip and `/lead`
+ * ask with this session's id, and both get one answer from one clock. Every other seat question is
+ * read from here — {@link seatState} derives the door's four words from it — so a second copy of
+ * `now < leaseUntil` is the drift this function exists to prevent.
+ */
+export function seatPlaceOf(read: SeatRead, holder: SeatHolder | undefined, now: number): SeatPlace {
+	if (read.kind === "unreadable") return "unreadable";
+	if (read.kind === "none") return "none";
+	const live = now < read.lease.leaseUntil;
+	if (holder !== undefined && sameSeat(read.lease.holder, holder)) return live ? "mine" : "mine-lapsed";
+	return live ? "live" : "lapsed";
+}
+
+/**
  * What the record says about one holder at one moment.
  *
  * `expired` is nobody's, and that is the whole of the lapse rule: a run-out record is free to take,
@@ -215,8 +244,11 @@ export function sameSeat(a: SeatHolder, b: SeatHolder): boolean {
  */
 export function seatState(lease: SeatLease | undefined, holder: SeatHolder, now: number): SeatState {
 	if (lease === undefined) return "none";
-	if (now >= lease.leaseUntil) return "expired";
-	return sameSeat(lease.holder, holder) ? "mine" : "live";
+	// The door's four words, read off the one expiry test: a lapse is `expired` whether or not this
+	// holder is its former one, because `/lead take` is the open word either way.
+	const place = seatPlaceOf({ kind: "lease", lease }, holder, now);
+	if (place === "mine") return "mine";
+	return place === "live" ? "live" : "expired";
 }
 
 /**

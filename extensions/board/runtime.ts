@@ -41,6 +41,7 @@ import type { Membership } from "../../lib/shared/session/membership.ts";
 import { causeOf } from "./domain/join.ts";
 import { type TeammateRow, wordFor } from "../../lib/shared/team/teammate.ts";
 import { lastModeState } from "../../lib/kernel/host/mode-state.ts";
+import { defaultInterval, type RepeatTimer } from "../../lib/kernel/core/timer.ts";
 import { GLYPHS, STATUS_KEYS } from "../../lib/surface/tui/glyphs.ts";
 import {
 	dropSeat,
@@ -55,9 +56,12 @@ import {
 	type SeatNamer,
 	sameSeat,
 	seatLine,
+	seatPlaceOf,
+	type SeatRead,
 	takeRefusedLine,
 	takeSeat,
 	tellDisplaced,
+	termText,
 } from "./domain/seat-lease.ts";
 
 /**
@@ -124,6 +128,14 @@ export interface LeadDeps {
 	membership(ctx: ExtensionContext): Promise<Membership>;
 	/** The session's clock, so a suite owns the lease's term. */
 	now(): number;
+	/**
+	 * How the chip's tick is armed, because a lease lapses with no write and a status is a string.
+	 *
+	 * The production default is `lib/kernel/core/timer.ts`'s ticker: cancelled on demand and unref'd,
+	 * so a session that stops drawing leaves nothing pending. A suite hands in its own, because a
+	 * lapse is one call there and fifteen seconds here.
+	 */
+	interval?: RepeatTimer;
 }
 
 /** What giving the seat back answered: whether this session had it to give. */
@@ -166,7 +178,17 @@ export interface LeadRuntime {
 	 * here, because the line says that instead.
 	 */
 	situation(): string | undefined;
+	/**
+	 * Stop drawing the chip: the session's shutdown calls it, and nothing it armed outlives the process.
+	 *
+	 * Synchronous on purpose — Pi awaits every `session_shutdown` handler with no timeout, so a handler
+	 * that returned a promise could wedge `/reload` and `/resume` (`test/lifecycle.test.ts`).
+	 */
+	disarm(): void;
 }
+
+/** How often the chip asks the record what it says: the term moves in minutes, so seconds are plenty. */
+export const CHIP_TICK_MS = 15_000;
 
 /**
  * The seat's runtime: a lease, a chip, and the doors that write them.
@@ -180,6 +202,11 @@ export function createLeadRuntime(deps: LeadDeps): LeadRuntime {
 	let seated = false;
 	/** The store's last word on a seat this session does not hold, for the turn line. */
 	let aside: string | undefined;
+	/** The chip as the footer last took it, so a tick that changed nothing writes nothing. */
+	let chip: string | undefined;
+	/** The context the tick draws into, and the ticker itself: armed by the first door, stopped at the end. */
+	let chipCtx: ExtensionContext | undefined;
+	let stopTick: (() => void) | undefined;
 
 	/**
 	 * How a sentence spells a holder's id: the name the roster carries, else the id's tail.
@@ -194,19 +221,79 @@ export function createLeadRuntime(deps: LeadDeps): LeadRuntime {
 	};
 
 	/**
-	 * Draw the chip for the seat as the record last answered.
+	 * The chip's word for where the record stands, or nothing when the chip is not this session's.
 	 *
-	 * Nothing is written to the branch. The office is the lease on disk and `who()` reads it live, so
-	 * a door that wants to know whether it may act asks the file — and a `/resume` onto a branch that
-	 * once said `lead` cannot revive an office nobody holds (#1133).
+	 * The drawing only, and it is `seatPlaceOf`'s answer that decides it: `mine` is the office with a
+	 * term left, `mine-lapsed` is an office this session is still the one that renews with a keystroke,
+	 * and every other place is no chip at all — a live peer's seat and a record nobody can read are not
+	 * this session's to wear. The term is `termText`'s, the same minute the page and `holderText` print.
 	 */
-	const setStatus = (ctx: ExtensionContext): void => {
-		ctx.ui.setStatus(STATUS_KEYS.leadMode, seated ? `${GLYPHS.lead} lead` : undefined);
+	const chipOf = (read: SeatRead, holder: SeatHolder | undefined, now: number): string | undefined => {
+		if (read.kind !== "lease") return undefined;
+		const plan = seatPlaceOf(read, holder, now);
+		const term = read.lease.leaseUntil - now;
+		if (plan === "mine") return `${GLYPHS.lead} lead · ${termText(term)}`;
+		if (plan === "mine-lapsed") return `${GLYPHS.lead} lead · lapsed ${termText(-term)}`;
+		return undefined;
 	};
 
-	const setSeat = (next: boolean, ctx: ExtensionContext): void => {
+	/**
+	 * Draw the chip from a read the caller already made, and only when the word changed.
+	 *
+	 * A footer repaints from the string it was given, never from a file, so the write is the only way
+	 * this surface can move; skipping an unchanged write keeps a fifteen-second tick out of the TUI.
+	 */
+	const paint = (ctx: ExtensionContext, read: SeatRead, holder: SeatHolder | undefined, now: number): void => {
+		// Every draw arms the tick that will draw the next one: a surface that drew once and then stopped
+		// asking is exactly the chip this replaces, and the call is a no-op after the first.
+		arm(ctx);
+		const next = chipOf(read, holder, now);
+		if (next === chip) return;
+		chip = next;
+		ctx.ui.setStatus(STATUS_KEYS.leadMode, next);
+	};
+
+	/**
+	 * The chip from a read of its own: the tick's one question, and the seats that have no read in hand.
+	 *
+	 * A store that cannot be read draws nothing rather than writing `undefined` over a chip: the draw
+	 * fails closed on its own state, and the next tick asks again — the gate is what a refusal is for.
+	 */
+	const paintNow = async (ctx: ExtensionContext): Promise<void> => {
+		const found = await seatOr(ctx);
+		if ("error" in found) return;
+		paint(ctx, found.seat.read, found.seat.holder, deps.now());
+	};
+
+	/**
+	 * Draw the chip on a clock, because a lease lapses without a write and a status is a string.
+	 *
+	 * Armed by the first door — `session_start`'s reconcile — and stopped by `disarm` at shutdown, so
+	 * the tick lives exactly as long as the session and nothing is left pending (#1407). The draws
+	 * never write the lease: a heartbeat here would let an abandoned pane hold the office for ever and
+	 * refuse every `/lead take`, which is the one thing the term exists to prevent.
+	 */
+	const arm = (ctx: ExtensionContext): void => {
+		if (stopTick !== undefined) return;
+		chipCtx = ctx;
+		stopTick = (deps.interval ?? defaultInterval)(CHIP_TICK_MS, () => {
+			const into = chipCtx;
+			// The draw's promise leaves the tick unwaited — a timer has nobody to hand it to — and a suite's
+			// own ticker takes it, so a case awaits one lapse instead of flushing a queue and hoping.
+			return into === undefined ? undefined : paintNow(into);
+		});
+	};
+
+	/** Stop drawing: the shutdown's one write, synchronous because the host awaits it with no timeout. */
+	const disarm = (): void => {
+		stopTick?.();
+		stopTick = undefined;
+		chipCtx = undefined;
+	};
+
+	/** The seat's boolean, and nothing drawn from it: the chip is the record's word, not this flag's. */
+	const setSeat = (next: boolean): void => {
 		seated = next;
-		setStatus(ctx);
 	};
 
 	/** The store and the lease as it lies — one read for one door. */
@@ -281,11 +368,16 @@ export function createLeadRuntime(deps: LeadDeps): LeadRuntime {
 			const answer = await takeSeat({ ...board, now, holder, steal: options.steal === true });
 			const namer = await namerOf(ctx);
 			if (!answer.ok) {
-				setSeat(false, ctx);
+				setSeat(false);
+				// The record is unchanged by a refused take, so the read in hand is what the chip draws:
+				// somebody else's live lease is no chip, and this session's own lapsed one says so.
+				paint(ctx, read, holder, now);
 				return { kind: "refused", text: `seat: ${takeRefusedLine(answer.refusal, namer, now)}` };
 			}
-			setSeat(true, ctx);
+			setSeat(true);
 			aside = undefined;
+			// The lease this call wrote, not the one it read: a take's chip carries the new term.
+			paint(ctx, { kind: "lease", lease: answer.lease as SeatLease }, holder, now);
 			const told = await tell(ctx, answer.displaced, namer(holder.id), namer);
 			// What the call did: the seat it wrote, and who it told.
 			return { kind: "taken", text: `${seatLine(answer.lease as SeatLease, namer, now)}${told}` };
@@ -294,7 +386,9 @@ export function createLeadRuntime(deps: LeadDeps): LeadRuntime {
 			const was = seated;
 			const found = await seatOr(ctx);
 			if ("error" in found) {
-				setSeat(false, ctx);
+				setSeat(false);
+				// No record could be read, so there is none to draw: the chip leaves rather than lying.
+				paint(ctx, { kind: "none" }, undefined, deps.now());
 				return { was: false };
 			}
 			const { board, holder, read } = found.seat;
@@ -305,7 +399,10 @@ export function createLeadRuntime(deps: LeadDeps): LeadRuntime {
 			// A refusal leaves the record where it is, but this session is still not the seat: the
 			// mode follows this session, and the record is the next holder's business.
 			aside = read.kind === "lease" && !mine ? holderText(read.lease, await namerOf(ctx), deps.now()) : undefined;
-			setSeat(false, ctx);
+			setSeat(false);
+			// A drop that landed leaves no record to draw; one the store refused leaves the record standing,
+			// and it is somebody else's now — which draws no chip either way.
+			paint(ctx, answer.ok ? { kind: "none" } : read, holder, deps.now());
 			// The seat goes back and nothing else moves: membership is `/team join`'s and `/team leave`'s,
 			// and a drop that changed it was one door doing two jobs (#1133).
 			return { was: answer.ok && was };
@@ -316,13 +413,16 @@ export function createLeadRuntime(deps: LeadDeps): LeadRuntime {
 			// the lease waits — leaving plan re-arms the same record on the next turn.
 			if (branch.mode === "plan") {
 				aside = undefined;
-				setSeat(false, ctx);
+				setSeat(false);
+				// A branch that is planning is not a seat: the chip leaves with the mode, not with the record.
+				paint(ctx, { kind: "none" }, undefined, deps.now());
 				return;
 			}
 			const found = await seatOr(ctx);
 			if ("error" in found) {
 				aside = `the board could not be read (${found.error}), so no session holds the seat`;
-				setSeat(false, ctx);
+				setSeat(false);
+				paint(ctx, { kind: "none" }, undefined, deps.now());
 				return;
 			}
 			const { board, holder, read } = found.seat;
@@ -353,7 +453,11 @@ export function createLeadRuntime(deps: LeadDeps): LeadRuntime {
 				aside = `this session is on no team, and the seat is a role over one — ${noTeamRefusal(roster)}`;
 				next = false;
 			}
-			setSeat(next, ctx);
+			// The record's own standing, drawn from the read this reconcile already made: `mine-lapsed` says a
+			// lapse rather than an office, which is the fact the chip used to lose. The draw arms the tick.
+			paint(ctx, read, holder, now);
+			setSeat(next);
 		},
+		disarm,
 	};
 }

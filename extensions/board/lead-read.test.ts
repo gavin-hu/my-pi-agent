@@ -102,6 +102,18 @@ describe("the seat's line", () => {
 		});
 	});
 
+	test("a lease of this session's that ran out reads as a lapse, never as a minute left", () => {
+		// The chip and the page call this state `nobody holds it`; the record is still this session's, so the
+		// word that puts it back is its own — and `termText` clamps at a minute, which used to turn an
+		// expired lease into `1m left` (#1407).
+		const answer = report({ read: { kind: "lease", lease: leaseOf(ME, -21 * 60_000) }, seated: true });
+
+		expect(answer).toEqual({
+			text: "seat: gavin held it, lapsed 21m ago · `/lead take` resumes it",
+			tone: "info",
+		});
+	});
+
 	test("a holder the roster has no word for reads as the door resolved it", () => {
 		// The namer is the door's, so a peer the roster cannot name is its id's tail — the record never
 		// prints an id of its own choosing.
