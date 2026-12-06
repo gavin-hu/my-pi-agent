@@ -1,11 +1,10 @@
 /**
- * The review page's settlement: the four ways a review ends, and the one POST they share.
+ * The review page's settlement: the three ways a review ends, and the one POST they share.
  *
  * The eighth capability out of the review client's template literal. Every write has the
  * same shape — POST the annotations, read the answer, report it in the status line — and
- * what differs is whether the review settles: the owner's save and approve finish it, a
- * reviewer's post does not (the server keeps the review open so she can keep editing), and
- * cancel is the owner's own decision and carries no body at all.
+ * what differs is whether the review settles: save and approve finish it, and cancel is
+ * the owner's own decision and carries no body at all.
  *
  * The page owns its flags, its buttons, and its stream; this module owns the rules about
  * them, so it reads through getters and reports changes through the callbacks it is given.
@@ -20,16 +19,12 @@ export interface SettleDeps {
 	/** The review's mount on the session's server, e.g. `/plan/3f9c21aa`. */
 	base(): string;
 	role(): string;
-	/** The comments this writer may write: her own when she is a reviewer, all when owner. */
-	mine(): readonly { author?: string }[];
 	annotations(): readonly { author?: string }[];
 	/**
 	 * The field notes the page holds: the plan's own plus this tab's, sent with every save so the
 	 * store replaces this writer's notes at the rows they name rather than appending twice.
 	 */
 	notes(): readonly { field: string; index?: number; text: string; author?: string }[];
-	/** The field notes this writer may write: her own, when she is a reviewer. */
-	mineNotes(): readonly { field: string; index?: number; text: string; author?: string }[];
 	/**
 	 * The revision this page rendered, which every write posts back.
 	 *
@@ -45,14 +40,11 @@ export interface SettleDeps {
 	buttons(): {
 		approve: { disabled: boolean } | null;
 		save: { disabled: boolean } | null;
-		post: { disabled: boolean } | null;
 	};
 	/** The draft this tab's work lives in: cleared once the server has it. */
 	clearDraft(): void;
 	/** The page is no longer dirty: the server has everything this tab wrote. */
 	markClean(): void;
-	/** The server bound this reviewer's name to her link: adopt it. */
-	adoptName(name: string): void;
 	/** Put a reload button beside the controls: the page cannot recover on its own. */
 	offerReload(): void;
 	/** Record how the review ended, stop following it, and stop offering to change it. */
@@ -90,11 +82,11 @@ export function submitAnnotations(
 	failText: string,
 	onOk: (() => void) | null,
 ): Promise<SettleResult> {
-	const payload = deps.role() === "reviewer" ? deps.mine() : deps.annotations();
+	const payload = deps.annotations();
 	return deps
 		.post(url + "?token=" + encodeURIComponent(deps.token()), {
 			annotations: payload,
-			notes: deps.role() === "reviewer" ? deps.mineNotes() : deps.notes(),
+			notes: deps.notes(),
 			rev: deps.rev(),
 		})
 		.then((result) => {
@@ -104,24 +96,12 @@ export function submitAnnotations(
 				deps.setStatus(okText, "saved");
 				if (onOk) onOk();
 				deps.updateState();
-				// The server binds a reviewer's name to her link on the first post, so a
-				// second tab of the same link posts under the same name — and it may normalise
-				// what she typed (`@alice` is stored as `alice`). The comments she just posted
-				// are in the file under the bound name, so the page's copy has to say that too:
-				// otherwise they stop being hers to edit, and her next post would replace
-				// markers it never sent.
-				const body = result.body as { author?: unknown } | null;
-				if (deps.role() === "reviewer" && body && typeof body.author === "string" && body.author) {
-					for (const annotation of payload) if (annotation.author !== undefined) annotation.author = body.author;
-					deps.adoptName(body.author);
-				}
 				return { outcome: "ok" as const };
 			}
 			if (result.status === 409) {
 				const buttons = deps.buttons();
 				if (buttons.approve) buttons.approve.disabled = true;
 				if (buttons.save) buttons.save.disabled = true;
-				if (buttons.post) buttons.post.disabled = true;
 				deps.offerReload();
 				const body = result.body as { error?: unknown } | null;
 				const reason = body && typeof body.error === "string" ? body.error : deps.planMoved;
@@ -153,25 +133,6 @@ export function saveReview(deps: SettleDeps): Promise<SettleResult> | null {
 			deps.settleStream();
 			deps.lockActions();
 		},
-	);
-}
-
-/**
- * Post a reviewer's comments and keep the review open.
- *
- * A reviewer's write never settles the page: the server keeps the review open so she can
- * keep editing her own comments, and closing the stream here would strand her.
- */
-export function postReviewComments(deps: SettleDeps): Promise<SettleResult> | null {
-	if (deps.settled()) return null;
-	if (deps.confirmNoDraft()) return null;
-	deps.setStatus("Posting\u2026");
-	return submitAnnotations(
-		deps,
-		deps.base() + "/api/comment",
-		"Comments posted \u2014 the owner sees them now.",
-		"Could not post: ",
-		null,
 	);
 }
 
@@ -220,6 +181,6 @@ export function cancelReview(deps: SettleDeps): Promise<void> | null {
 }
 
 /** The settlement rules as source, for the client bundle. */
-export const WEB_SETTLE_JS = [submitAnnotations, saveReview, postReviewComments, approveReview, cancelReview]
+export const WEB_SETTLE_JS = [submitAnnotations, saveReview, approveReview, cancelReview]
 	.map(pageSource)
 	.join("\n\n");
