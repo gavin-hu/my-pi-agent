@@ -1,24 +1,24 @@
 /**
- * A headless browser for a suite: one per run, connected per file.
+ * A headless browser for a suite: one per slot, connected per file.
  *
- * The launch and its kill live in `scripts/capture/chrome.ts`, because a capture pays the same
- * four seconds for Chrome's own shutdown and has the same reason to skip it: a SIGKILL drops
- * the browser and its helper processes in ten milliseconds, with Playwright still removing the
- * profile. This is the test-facing half — a machine with no browser is a skip rather than a
- * throw, so the suites name `PI_CHROME` instead of reading a Playwright build error.
+ * A machine used to keep one Chrome in a temp-dir record, "so two checkouts share one browser" — and
+ * that shared record is what made two panes red each other: both joined the one browser, and a file's
+ * close dropped contexts it did not own. Measured, two panes: 56 and 50 failures, every one a browser
+ * case, against 0 for a single pane on the same tree. So a browser now belongs to a **slot**: a file
+ * leases one, joins the Chrome that slot still holds or boots it, and gives the slot back when the
+ * file is done. At most `slots` browsers exist on a machine, which is what the lease is for.
  *
- * A suite used to launch one browser per file: 285 ms of Chrome plus 145 ms of `playwright-core`
- * import, forty times, for a run that is one process. Now the run keeps one, recorded in a temp
- * file, and a file connects to it — measured at ~40 ms — and drops the connection when it is done.
- * The process outlives the file that started it, which is the price of Bun's test process not
- * running an exit handler (the fact `./lock.ts` records): the next run's first suite reaps it by
- * pid liveness, the same way a stale lock is taken over. `PI_NO_BROWSER_POOL=1` restores the
- * launch-and-kill behaviour for a repro that needs its own process.
+ * The launch and its kill live in `scripts/capture/chrome.ts`, because a capture pays the same four
+ * seconds for Chrome's own shutdown and has the same reason to skip it: a SIGKILL drops the browser
+ * and its helper processes in ten milliseconds, with Playwright still removing the profile. That is
+ * why a slot's browser is left running rather than killed: the next file in that slot joins it for
+ * the ~40 ms a connect costs against the ~285 ms a boot costs, and the machine's `slots` is the
+ * bound on how many of them exist.
+ *
+ * `PI_NO_LEASE=1` boots a browser this file owns and kills, with no slot: the repro that needs its
+ * own process, and the escape a person uses when the lease itself is what they are debugging.
  */
 
-import { readFileSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
 import { type Browser, type Page, chromium } from "playwright-core";
 import {
 	type BrowserExit,
@@ -27,127 +27,13 @@ import {
 	launchChrome,
 	launchChromeServer,
 } from "../../scripts/capture/chrome.ts";
-import { processAlive } from "./lock.ts";
+import { leaseSlot, type Purpose, type Slot } from "./slots/lease.ts";
 
 /** One browser a suite drives, and the close that does not wait on Chrome. */
 export type TestBrowser = BrowserHandle;
 
-/** What a run leaves for the next one: whose browser it is, which process, and its socket. */
-interface PoolRecord {
-	ownerPid: number;
-	browserPid: number | undefined;
-	wsEndpoint: string;
-}
-
-/**
- * The record's path: the machine's temp directory, so two checkouts share one browser.
- *
- * `PI_BROWSER_POOL_FILE` points the pool somewhere else, for a suite that has to create the live-pool
- * condition rather than hope for it: a file of its own keeps that browser out of every other checkout's
- * run, where writing the machine's record would hand them this suite's process and then take it away.
- */
-function poolRecordPath(): string {
-	return process.env.PI_BROWSER_POOL_FILE ?? join(tmpdir(), "my-pi-agent-browser.json");
-}
-
-/** The record the pool wrote last, or nothing when there is none or it is not readable. */
-function readPoolRecord(): PoolRecord | undefined {
-	let text: string;
-	try {
-		text = readFileSync(poolRecordPath(), "utf-8");
-	} catch {
-		return undefined;
-	}
-	const value = ((): unknown => {
-		try {
-			return JSON.parse(text);
-		} catch {
-			return undefined;
-		}
-	})();
-	if (typeof value !== "object" || value === null) return undefined;
-	const { ownerPid, browserPid, wsEndpoint } = value as Partial<Record<keyof PoolRecord, unknown>>;
-	if (typeof ownerPid !== "number" || typeof wsEndpoint !== "string") return undefined;
-	return { ownerPid, browserPid: typeof browserPid === "number" ? browserPid : undefined, wsEndpoint };
-}
-
-/** End a browser no file can reach any more, and drop the record that named it. */
-function reap(record: PoolRecord): void {
-	if (record.browserPid !== undefined && processAlive(record.browserPid)) {
-		try {
-			process.kill(record.browserPid, "SIGKILL");
-		} catch {
-			// It went between the check and the kill, which is the answer we wanted.
-		}
-	}
-	rmSync(poolRecordPath(), { force: true });
-}
-
-/** The exit a pooled browser left, when this file did not spawn it and cannot name a code. */
+/** The exit a browser this file did not spawn leaves, when it cannot name a code. */
 const UNKNOWN_DEATH: BrowserExit = { code: null, signal: null };
-
-/** Whether the recorded browser is still up, as far as a pid can say. */
-function browserAlive(record: PoolRecord): boolean {
-	return record.browserPid === undefined || processAlive(record.browserPid);
-}
-
-/**
- * A connected handle: the process belongs to the run, the connection to this file.
- *
- * `close()` drops this file's contexts and its connection, never the process — that is what makes
- * the next file's boot cheap, and what a `PI_NO_BROWSER_POOL=1` run opts out of.
- */
-async function sharedHandle(record: PoolRecord, browser: Browser, server?: ChromeServer): Promise<BrowserHandle> {
-	let closed = false;
-	return {
-		newPage: (options) => browser.newPage(options),
-		close: async () => {
-			if (closed) return;
-			closed = true;
-			// A disconnect leaves the contexts behind in a browser that stays up, so a run of forty
-			// files would accumulate forty of them. Closing them here is this file's own cleanup.
-			for (const context of browser.contexts()) await context.close().catch(() => undefined);
-			await browser.close().catch(() => undefined);
-		},
-		exited: () => {
-			if (closed) return undefined;
-			const reported = server?.exited();
-			if (reported !== undefined) return reported;
-			return browserAlive(record) ? undefined : UNKNOWN_DEATH;
-		},
-		pid: () => record.browserPid,
-	};
-}
-
-/** Connect to the recorded browser, or nothing when it is gone. */
-async function connectTo(record: PoolRecord): Promise<Browser | undefined> {
-	if (!browserAlive(record)) return undefined;
-	try {
-		return await chromium.connect(record.wsEndpoint);
-	} catch {
-		return undefined;
-	}
-}
-
-/** The run's one browser: reconnect to it when it is up, boot it when it is not. */
-async function pooledBrowser(executablePath: string): Promise<BrowserHandle> {
-	const kept = readPoolRecord();
-	if (kept !== undefined) {
-		const shared = await connectTo(kept);
-		if (shared !== undefined) return sharedHandle(kept, shared);
-		reap(kept);
-	}
-	const server = await launchChromeServer(executablePath);
-	const browser = await chromium.connect(server.wsEndpoint);
-	const record: PoolRecord = { ownerPid: process.pid, browserPid: server.pid(), wsEndpoint: server.wsEndpoint };
-	writeFileSync(poolRecordPath(), `${JSON.stringify(record)}\n`);
-	// Best effort: Bun's test process may not run this, and the next run's reap is what actually
-	// bounds the process. It costs nothing when it does run.
-	process.on("exit", () => {
-		if (record.ownerPid === process.pid) server.kill();
-	});
-	return sharedHandle(record, browser, server);
-}
 
 /**
  * The window a browser case opens at, and the tab it opens in.
@@ -160,7 +46,7 @@ async function pooledBrowser(executablePath: string): Promise<BrowserHandle> {
  */
 export const SUITE_VIEWPORT = { width: 1280, height: 900 } as const;
 
-/** The tab each suite's browser keeps. One browser per run, so this is one per suite. */
+/** The tab each suite's browser keeps. One browser per suite, so this is one per suite. */
 const tabs = new WeakMap<TestBrowser, Page>();
 
 /** The suite's tab at the suite's window: the one it already has, or a first one. */
@@ -186,20 +72,86 @@ function requireBrowser(executablePath: string | undefined): string {
 	return executablePath;
 }
 
-/** Boot or join the run's browser from `executablePath`, or say why a suite cannot. */
-export async function launchBrowser(executablePath: string | undefined): Promise<TestBrowser> {
+/** Connect to a browser a slot still holds, or nothing when its endpoint has gone. */
+async function connectTo(ws: string): Promise<Browser | undefined> {
+	try {
+		return await chromium.connect(ws);
+	} catch {
+		return undefined;
+	}
+}
+
+/**
+ * The contexts a browser is carrying when this file arrives.
+ *
+ * A slot's Chrome outlives the run that booted it, so the first file to join it inherits whatever
+ * that run left open. Dropping them is the file's own cleanup rather than a courtesy: a page whose
+ * stream still polls a dead origin makes the next navigation pay for the backoff.
+ */
+async function dropContexts(browser: Browser): Promise<void> {
+	for (const context of browser.contexts()) await context.close().catch(() => undefined);
+}
+
+/** A connected browser, reported as alive until its connection or its process goes. */
+function slotHandle(browser: Browser, slot: Slot, server?: ChromeServer): BrowserHandle {
+	const browserPid = server?.pid();
+	let closed = false;
+	return {
+		newPage: (options) => browser.newPage(options),
+		close: async () => {
+			if (closed) return;
+			closed = true;
+			await dropContexts(browser);
+			await browser.close().catch(() => undefined);
+			slot.release();
+		},
+		exited: () => {
+			if (closed) return undefined;
+			const reported = server?.exited();
+			if (reported !== undefined) return reported;
+			return browser.isConnected() ? undefined : UNKNOWN_DEATH;
+		},
+		pid: () => browserPid,
+	};
+}
+
+/** Boot or join the browser a slot holds, and record it so the next file can join it too. */
+async function fromSlot(binary: string, slot: Slot): Promise<BrowserHandle> {
+	if (slot.joined !== undefined) {
+		const joined = await connectTo(slot.joined);
+		if (joined !== undefined) {
+			await dropContexts(joined);
+			return slotHandle(joined, slot);
+		}
+	}
+	const server = await launchChromeServer(binary);
+	const browser = await chromium.connect(server.wsEndpoint);
+	slot.own({ ws: server.wsEndpoint, ...(server.pid() === undefined ? {} : { browserPid: server.pid() }) });
+	return slotHandle(browser, slot, server);
+}
+
+/**
+ * Boot or join the run's browser from `executablePath`, or say why a suite cannot.
+ *
+ * `purpose` is `browser` for a suite that draws pages and `spawn` for one that only shells out: both
+ * are an expensive child, so both take a seat, and a case that reads a string takes none.
+ */
+export async function launchBrowser(
+	executablePath: string | undefined,
+	purpose: Purpose = "browser",
+): Promise<TestBrowser> {
 	const binary = requireBrowser(executablePath);
-	if (process.env.PI_NO_BROWSER_POOL === "1") return launchChrome(binary);
-	return pooledBrowser(binary);
+	if (process.env.PI_NO_LEASE === "1") return launchChrome(binary);
+	return fromSlot(binary, await leaseSlot(purpose));
 }
 
 /**
  * Boot a browser this file owns, for a case that has to read *how* it went.
  *
- * A handle joined to the pool carries no child process, so its `exited()` can only ever be
+ * A browser joined to a slot carries no child process of its own, so its `exited()` can only ever be
  * `UNKNOWN_DEATH` (`{ code: null, signal: null }`): the exit event reaches the process that spawned the
- * child and no other. A case asserting a signal therefore must not join the run's browser — and a case
- * that kills a browser it does not own takes the run's browser down with it.
+ * child and no other. A case asserting a signal therefore must not join a slot — and a case that kills
+ * a browser it does not own takes the machine's browser down with it.
  */
 export async function launchOwnBrowser(executablePath: string | undefined): Promise<TestBrowser> {
 	return launchChrome(requireBrowser(executablePath));

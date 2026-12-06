@@ -14,7 +14,7 @@
  * map that only ever rises is not a budget. The total is held too, so forty small regressions
  * cannot hide behind forty green files.
  *
- * Each file is run without the pool (`PI_NO_BROWSER_POOL=1`) on purpose: the ceiling is what that
+ * Each file is run without a lease (`PI_NO_LEASE=1`) on purpose: the ceiling is what that
  * file costs with its own launch, because that is the cost a new case adds to and the one a
  * reader comparing two runs is looking at.
  */
@@ -36,7 +36,7 @@ function timed(path: string): Reading {
 	const run = spawnSync(process.execPath, ["test", path], {
 		// No machine lock and no pooled browser: this process is the only thing running, and the
 		// number is the file's own cost rather than a share of the run's.
-		env: { ...process.env, PI_NO_LOCK: "1", PI_NO_BROWSER_POOL: "1" },
+		env: { ...process.env, PI_NO_LOCK: "1", PI_NO_LEASE: "1" },
 		stdio: ["ignore", "ignore", "inherit"],
 	});
 	const seconds = (performance.now() - started) / 1000;
