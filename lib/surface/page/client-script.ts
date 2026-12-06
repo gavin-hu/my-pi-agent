@@ -12,7 +12,7 @@ import { liveStream, next } from "../stream/client.ts";
 import { chipNode, drawKeyed, el, tabItemNode } from "./client/dom.ts";
 import { typing } from "./client/keys.ts";
 import { paintLive, paintLiveState, paintStatus } from "./client/status.ts";
-import { postJson } from "./client/http.ts";
+import { getJson, postJson } from "./client/http.ts";
 
 /**
  * The runtime's bodies, in the order a client reads them.
@@ -31,6 +31,7 @@ const RUNTIME = [
 	paintLive,
 	paintLiveState,
 	postJson,
+	getJson,
 	next,
 	liveStream,
 ];
