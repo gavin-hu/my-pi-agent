@@ -9,7 +9,7 @@ import { GLYPHS } from "../../../lib/surface/tui/glyphs.ts";
 import { coloringTheme } from "../../../test/helpers/fakes.ts";
 import { SKILLS_INDEX, buildPanel, enabledItem, selectedLine } from "../../../test/helpers/fixtures/panel.ts";
 import { makeItem, skillItem } from "../../../test/helpers/fixtures/picker.ts";
-import { settle } from "../../../test/helpers/process.ts";
+import { settle, waitFor } from "../../../test/helpers/process.ts";
 
 describe("PanelComponent rendering", () => {
 	test("draws the Bytefly header and a checkbox column", () => {
@@ -176,8 +176,7 @@ describe("PanelComponent skills", () => {
 		component.render(80);
 
 		component.handleInput(" ");
-		await settle();
-		await settle();
+		await waitFor(() => projectStore.calls.setProjectSkillPaths.at(-1)?.length === 2);
 
 		// Project is the scope the screen opens on, so the skill is written there.
 		expect(projectStore.calls.setProjectSkillPaths.at(-1)).toEqual([
@@ -198,16 +197,14 @@ describe("PanelComponent skills", () => {
 		component.render(80);
 
 		component.handleInput(" ");
-		await settle();
-		await settle();
+		await waitFor(() => projectStore.calls.setProjectSkillPaths.length === 1);
 		expect(projectStore.calls.setProjectSkillPaths.at(-1)).toEqual([
 			"/agent/skills/pdf/SKILL.md",
 			"-/agent/skills/pdf/SKILL.md",
 		]);
 
 		component.handleInput("u");
-		await settle();
-		await settle();
+		await waitFor(() => JSON.stringify(projectStore.calls.setProjectSkillPaths.at(-1)) === "[]");
 		expect(projectStore.calls.setProjectSkillPaths.at(-1)).toEqual([]);
 	});
 

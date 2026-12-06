@@ -17,7 +17,7 @@ import {
 	selectedLine,
 } from "../../../test/helpers/fixtures/panel.ts";
 import { fakeSettingsSurface, settingsSnapshot } from "../../../test/helpers/fixtures/settings.ts";
-import { settle } from "../../../test/helpers/process.ts";
+import { settle, waitFor } from "../../../test/helpers/process.ts";
 import type { Settings } from "../picker/types.ts";
 import { MAX_SETTING_ROWS, settingViews } from "./settings.ts";
 import { type SettingsSurface } from "./settings-runtime.ts";
@@ -47,7 +47,7 @@ describe("PanelComponent settings actions", () => {
 
 		focusPanel(component, "Resume after a job");
 		component.handleInput("u");
-		await settle();
+		await waitFor(() => component.render(80).join("\n").includes("not applied"));
 
 		const text = component.render(80).join("\n");
 		const row = text.split("\n").find((line) => line.includes("Resume after a job")) ?? "";
@@ -73,7 +73,7 @@ describe("PanelComponent settings actions", () => {
 
 		focusPanel(component, "Startup screen");
 		component.handleInput("u");
-		await settle();
+		await waitFor(() => component.render(80).join("\n").includes("read-only file"));
 
 		expect(component.render(80).join("\n")).toContain("read-only file");
 	});
@@ -236,8 +236,7 @@ describe("PanelComponent theme setting", () => {
 		expect(component.render(80).join("\n")).toContain("Theme");
 
 		component.handleInput(" ");
-		await settle();
-		await settle();
+		await waitFor(() => component.render(80).join("\n").includes("bytefly-dark"));
 
 		const after = component.render(80).join("\n");
 		expect(after).toContain("bytefly-dark");
