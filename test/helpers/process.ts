@@ -274,3 +274,37 @@ export async function waitFor(
 function hostLoad(): { load1: number; cores: number } {
 	return { load1: loadavg()[0] ?? 0, cores: cpus().length };
 }
+
+/**
+ * The windows the tree's cases declare: a `settle` whose length is a decision, named once here.
+ *
+ * A window asserts that something has *not* arrived, which no predicate can wait for, so it stays a
+ * clock — but a bare number is the copy-paste form the wait gate refuses. Each name says what the
+ * window is for, and `wait-budget.test.ts` holds the count of sites that use them (#1436).
+ */
+/** A review that must stay open: the case reads `pending` rather than a settle. */
+export const WINDOW_MS = 20;
+/** The same window where the review waits on a decision that is slower to arrive. */
+export const PENDING_MS = 50;
+/** A torn-down stream given time to finish closing before the case reads an absence. */
+export const TEARDOWN_MS = 50;
+/** A stream given time to stay silent: the absence a frame makes when nothing is posted. */
+export const SILENT_MS = 60;
+/** A driven tick's quiet: it settled nothing more, or added no second notice. */
+export const QUIET_MS = 30;
+/** A tab that just attached, given time to show it did not arm the idle grace. */
+export const ATTACH_MS = 150;
+/** The gap between driven ticks, so each tick's async read lands before the next is fired. */
+export const TICK_MS = 5;
+/** The window after a failed stamp, so the retry one tick later is news again. */
+export const STAMP_MS = 10;
+/** A gap between two writes, so the second moves the stamp the first left: a clock, not a wait. */
+export const MTIME_MS = 2;
+/** An unrelated worktree event, given time to prove it did not reroot the page. */
+export const REROOT_MS = 25;
+/** A probe's own work delay: the concurrency limit is the subject, not a write. */
+export const WORK_MS = 1;
+/** A cleared deadline, given time to show it cannot fire. */
+export const DEADLINE_MS = 20;
+/** An armed escalation past a closed child, given time to show it does not fire. */
+export const ESCALATION_MS = 60;

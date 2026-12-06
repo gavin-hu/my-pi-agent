@@ -5,7 +5,7 @@
 
 import { describe, expect, test } from "bun:test";
 import type { ArmTimer } from "../../../lib/kernel/core/timer.ts";
-import { settle, waitFor } from "../../../test/helpers/process.ts";
+import { settle, waitFor, WINDOW_MS, TEARDOWN_MS } from "../../../test/helpers/process.ts";
 import { testMountSource } from "../../../test/helpers/serve.ts";
 import {
 	apiOf,
@@ -23,12 +23,6 @@ import {
 import { MAX_ANNOTATIONS, MAX_COMMENT_LENGTH, MAX_QUOTE_LENGTH } from "../feedback.ts";
 import { sectionDigests } from "../doc/digest.ts";
 const { start, startShared } = reviewSuite();
-
-/** The window a case gives a review that must stay open: it reads `pending`, and the number is the bet. */
-const NOTHING_YET_MS = 20;
-
-/** How long a torn-down stream is given to finish closing before a case reads an absence. */
-const TEARDOWN_MS = 50;
 
 describe("review session", () => {
 	test("serves the review page from the plan", async () => {
@@ -80,8 +74,7 @@ describe("review session", () => {
 		const session = await start(plan, { baseline: sectionDigests(previous) });
 		const data = islandOf(await (await fetch(session.url)).text());
 
-		// The heading is line 0, "Kept." line 2, the edited paragraph line 4: only the
-		// paragraph is new to this review, and the mark names the line the page draws.
+		// The heading is line 0, "Kept." line 2, the edited paragraph line 4: only that paragraph is new, and the mark names the line the page draws.
 		expect(data.changed).toEqual([4]);
 		expect(data.blockMarks).toBe(true);
 	});
@@ -96,8 +89,7 @@ describe("review session", () => {
 	});
 
 	test("marks no blocks against a baseline written before block marks", async () => {
-		// A baseline with section digests but no block digests is honoured at the depth it
-		// can be: the section dot, and no guessed block marks.
+		// A baseline with section digests but no block digests is honoured at the depth it can be: the section dot, no guessed block marks.
 		const digests = sectionDigests("# Plan\n\n## Goal\n\nOld body\n");
 		const aged = digests.map(({ title, digest }) => ({ title, digest }));
 		const session = await start("# Plan\n\n## Goal\n\nNew body\n", { baseline: aged });
@@ -295,10 +287,7 @@ describe("review session", () => {
 
 		// The reload got in: the grace that was armed for the first stream is gone.
 		pending?.();
-		const outcome = await Promise.race([
-			session.done.then(() => "settled"),
-			settle(NOTHING_YET_MS).then(() => "pending"),
-		]);
+		const outcome = await Promise.race([session.done.then(() => "settled"), settle(WINDOW_MS).then(() => "pending")]);
 		expect(outcome).toBe("pending");
 
 		// Closing the tab for real is a drop nobody answers.
@@ -330,10 +319,7 @@ describe("review session", () => {
 
 		// The review's lifetime is the owner's page, not the reviewer's.
 		expect(armed).toBeUndefined();
-		const outcome = await Promise.race([
-			session.done.then(() => "settled"),
-			settle(NOTHING_YET_MS).then(() => "pending"),
-		]);
+		const outcome = await Promise.race([session.done.then(() => "settled"), settle(WINDOW_MS).then(() => "pending")]);
 		expect(outcome).toBe("pending");
 	});
 
@@ -361,7 +347,7 @@ describe("review session", () => {
 		// A reviewer opens the shared link before the grace fires.
 		const reviewer = new AbortController();
 		expect((await fetch(apiOf(link.url, "/events"), { signal: reviewer.signal })).status).toBe(200);
-		await settle(NOTHING_YET_MS);
+		await settle(WINDOW_MS);
 		expect(armed).toBe(pending);
 
 		pending?.();
@@ -380,10 +366,7 @@ describe("review session", () => {
 		await review.stopSharing();
 		expect(await frame).toBe("revoked");
 		// Revoking the link is not a decision about the plan.
-		const outcome = await Promise.race([
-			session.done.then(() => "settled"),
-			settle(NOTHING_YET_MS).then(() => "pending"),
-		]);
+		const outcome = await Promise.race([session.done.then(() => "settled"), settle(WINDOW_MS).then(() => "pending")]);
 		expect(outcome).toBe("pending");
 		expect((await fetch(session.url)).status).toBe(200);
 	});

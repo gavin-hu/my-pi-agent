@@ -7,11 +7,9 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import { settle, waitFor } from "../../../test/helpers/process.ts";
+import { settle, waitFor, QUIET_MS } from "../../../test/helpers/process.ts";
 import { abortableSleep, defaultInterval, defaultTimer } from "./timer.ts";
 
-/** The window a stopped timer is given to show it runs nothing more: a longer one is a stronger absence. */
-const QUIET_MS = 40;
 
 describe("defaultTimer", () => {
 	test("fires once, and a cancel before the deadline fires nothing", async () => {

@@ -12,10 +12,7 @@ import { CHILD_ENV, runSingleAgent, type RunOptions } from "./run.ts";
 import { tempDir, withEnv } from "../../test/helpers/env.ts";
 import { detailsOf, makeFakeSpawn } from "../../test/helpers/fixtures/subagent.ts";
 import { makeTempTracker } from "../../test/helpers/git.ts";
-import { settle, waitFor } from "../../test/helpers/process.ts";
-
-/** The window an armed escalation is given past a closed child, to show it does not fire. */
-const ESCALATION_QUIET_MS = 60;
+import { settle, waitFor, ESCALATION_MS } from "../../test/helpers/process.ts";
 
 const temps = makeTempTracker();
 afterAll(() => temps.flush());
@@ -54,7 +51,7 @@ describe("the kill escalation", () => {
 		children[0]?.close(143);
 		await promise;
 		// A closed child is settled, so the armed escalation must not fire.
-		await settle(ESCALATION_QUIET_MS);
+		await settle(ESCALATION_MS);
 		expect(children[0]?.killSignals).toEqual(["SIGTERM"]);
 	});
 });

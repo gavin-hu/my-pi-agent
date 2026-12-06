@@ -7,10 +7,8 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import { settle } from "../../../test/helpers/process.ts";
+import { settle, DEADLINE_MS } from "../../../test/helpers/process.ts";
 
-/** The window a spent deadline is given to show it cannot fire: the clock is the subject here. */
-const DEADLINE_PASSED_MS = 20;
 import { BudgetExpired, createBudget, withDeadline } from "./budget.ts";
 
 const LIMIT = "web-access.fetch.timeoutMs";
@@ -26,7 +24,7 @@ describe("createBudget", () => {
 		try {
 			budget.stage("read");
 			expect(await budget.race(Promise.resolve("text"))).toBe("text");
-			await settle(DEADLINE_PASSED_MS);
+			await settle(DEADLINE_MS);
 			// The deadline passed with the budget spent and disposed; nothing threw.
 			expect(budget.timeline()).toEqual(["read"]);
 		} finally {
@@ -180,7 +178,7 @@ describe("createBudget", () => {
 		budget.stage("read");
 		const pending = budget.race(stalled<string>());
 		budget.dispose();
-		await settle(DEADLINE_PASSED_MS);
+		await settle(DEADLINE_MS);
 		expect(budget.signal.aborted).toBe(false);
 		// The race is still the caller's to end: dispose releases time, it does not fail the call.
 		expect(budget.timeline()).toEqual(["read"]);
