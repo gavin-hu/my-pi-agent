@@ -27,6 +27,8 @@ export interface PlanDeferred {
 	prune: Lazy<typeof import("./prune.ts")>;
 	/** The store's directory, resolved by the one body every owner shares. */
 	storePaths: Lazy<typeof import("../../lib/shared/store-paths.ts")>;
+	/** The section's leaves: the store's bound, and the model's entry door. */
+	planConfig: Lazy<typeof import("./config.ts")>;
 }
 
 /**
