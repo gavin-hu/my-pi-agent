@@ -10,7 +10,15 @@
 
 import { describe, expect, test } from "bun:test";
 import { SECTION_RULES } from "../doc/contract.ts";
-import { type Primitive, primitiveFor, ROW_SECTIONS, rowOf, SECTION_PRIMITIVES } from "./primitives.ts";
+import {
+	type Primitive,
+	primitiveFor,
+	ROW_GAP,
+	ROW_SECTIONS,
+	rowColumns,
+	rowOf,
+	SECTION_PRIMITIVES,
+} from "./primitives.ts";
 
 /** Every kind the table may name, so a typo is a failing case rather than a silent miss. */
 const KINDS: readonly Primitive[] = [
@@ -49,6 +57,37 @@ describe("the section table", () => {
 	test("answers a title it is given, and nothing for a title it is not", () => {
 		expect(primitiveFor("Verification")?.kind).toBe("claim-rows");
 		expect(primitiveFor("Appendix")).toBeUndefined();
+	});
+});
+
+describe("the columns a row is drawn in", () => {
+	test("sits the cells side by side while the claim keeps a readable floor", () => {
+		// A proof is a column, never the line: a long command is capped at its share and wraps there.
+		expect(rowColumns(24, 20, 80)).toEqual({ left: 80 - ROW_GAP - 20, right: 20 });
+		const capped = rowColumns(24, 70, 80);
+		expect(capped?.right).toBe(33);
+		expect(capped?.left).toBe(80 - ROW_GAP - 33);
+	});
+
+	test("stacks the cells once the claim would be squeezed below its floor", () => {
+		// 30 columns cannot hold a 16-column claim and a 12-column proof with the gap between them.
+		expect(rowColumns(24, 20, 30)).toBeUndefined();
+		expect(rowColumns(24, 20, 32)?.left).toBe(16);
+	});
+
+	test("never draws more columns than the width holds", () => {
+		for (const width of [16, 24, 31, 40, 60, 80, 120]) {
+			const columns = rowColumns(30, 30, width);
+			if (columns === undefined) continue;
+			expect(columns.left + columns.right + ROW_GAP).toBeLessThanOrEqual(width);
+		}
+	});
+
+	test("stacks a claim's proof under it, and keeps a mark beside its path", () => {
+		// The two row sections collapse differently on purpose: a proof is a column, so it stacks
+		// under a claim too narrow to sit beside; a file's mark belongs on its path's line.
+		expect(primitiveFor("Verification")?.narrow).toBe("stack");
+		expect(primitiveFor("File changes")?.narrow).toBe("inline");
 	});
 });
 
