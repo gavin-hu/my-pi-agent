@@ -9,11 +9,14 @@
 
 import { describe, expect, test } from "bun:test";
 import {
+	KEY_CTRL_C,
 	KEY_DOWN,
 	KEY_END,
+	KEY_ESCAPE,
 	KEY_HOME,
 	KEY_PAGE_DOWN,
 	KEY_PAGE_UP,
+	KEY_Q,
 	KEY_UP,
 	clickEvent,
 	wheelEvent,
@@ -26,6 +29,8 @@ import {
 	focusHeld,
 	heldIndices,
 	heldOrdinal,
+	isCloseKey,
+	isDismissKey,
 	keepVisible,
 	navIntent,
 	navigateList,
@@ -171,6 +176,27 @@ describe("navigateScroll", () => {
 
 	test("returns undefined for an action key", () => {
 		expect(navigateScroll("d", 0, 10, 3)).toBeUndefined();
+	});
+});
+
+describe("the close keys", () => {
+	test("isCloseKey is Escape and Ctrl+C, and not the dock family's q", () => {
+		expect(isCloseKey(KEY_ESCAPE)).toBe(true);
+		expect(isCloseKey(KEY_CTRL_C)).toBe(true);
+		expect(isCloseKey(KEY_Q)).toBe(false);
+	});
+
+	test("isDismissKey adds q: the key a screen whose whole state is on it closes on", () => {
+		expect(isDismissKey(KEY_ESCAPE)).toBe(true);
+		expect(isDismissKey(KEY_CTRL_C)).toBe(true);
+		expect(isDismissKey(KEY_Q)).toBe(true);
+	});
+
+	test("a key that closes nothing is neither", () => {
+		for (const key of ["x", "d", "\r", KEY_DOWN]) {
+			expect(isDismissKey(key), key).toBe(false);
+			expect(isCloseKey(key), key).toBe(false);
+		}
 	});
 });
 

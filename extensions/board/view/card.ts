@@ -122,6 +122,27 @@ export const BOARD_CARD_JS = String.raw`(function () {
 
   board.reasonNode = reasonNode;
 
+  /**
+   * What one face is drawn from: the inputs its builder reads, and nothing the ticker moves.
+   *
+   * The card's own revision carries every field its file writes, and the two edges carry what the
+   * rest of the board decides — a blocker finished in another lane moves this face's sentence
+   * without moving this file. The holder's two words are the frame's rather than the card's: a
+   * session renamed on the bus changes the word this face prints and no card file at all, so a key
+   * of revisions alone left the old name standing until a neighbour moved.
+   *
+   * The age is deliberately absent: the meta line prints one and refreshAges rewrites it in place
+   * every tick, so a key that covered the drawn text would rebuild every card a minute. The rule
+   * for any fact added below is the same — name the input, never the sentence.
+   */
+  function faceSig(view, card) {
+    var holder =
+      card.owner === undefined
+        ? ""
+        : board.nameOf(view, card.owner) + "\u0000" + board.addressOf(view, card.owner);
+    return card.id + ":" + card.rev + "|" + (card.waits || "") + "|" + (card.dependents || "") + "|" + holder;
+  }
+
   /** The one line under a card's meta: why it sits where it does. */
   function reasonOf(card) {
     // An order is the strongest reason a card is not being worked on, and the one a
@@ -182,6 +203,9 @@ export const BOARD_CARD_JS = String.raw`(function () {
   function cardNode(card) {
     var item = el("li", "bf-row " + N.row);
     item.setAttribute("data-card", card.id);
+    // The key this face was drawn from, read by board.drawFaces: the node a frame keeps is the one
+    // whose key did not move, and with the node the reader keeps their selection, hover and focus.
+    item.setAttribute("data-key", faceSig(board.view, card));
     item.setAttribute("data-lane", card.lane);
     item.setAttribute("data-rev", String(card.rev));
     // A note draws no mark of its own: the column says the lane, the paper says it again, and
@@ -307,6 +331,30 @@ export const BOARD_CARD_JS = String.raw`(function () {
   }
 
   board.cardNode = cardNode;
+
+  /**
+   * Draw one lane's cards: the faces' own key decides, and a column whose keys did not move is not
+   * touched at all.
+   *
+   * The signature is the same expression each face carries, so the guard and the nodes cannot
+   * disagree about what moved; it is kept on the list rather than the lane, because a column of
+   * faces is this module's business and the lane's head is the renderer's. A filter or a fold
+   * changes the shown set, so it moves the signature too.
+   */
+  board.drawFaces = function (list, cards) {
+    var keys = [];
+    for (var i = 0; i < cards.length; i++) keys.push(faceSig(board.view, cards[i]));
+    var sig = keys.join(",");
+    if (list.getAttribute("data-sig") === sig) return;
+    list.setAttribute("data-sig", sig);
+    board.drawKeyed(list, cards, cardNode, { refocus: focusFace, focusKey: "data-card" });
+  };
+
+  /** Put the keyboard back where a replaced face left it: the title is the card's one control. */
+  function focusFace(node) {
+    var title = node.querySelector(".bf-row__title");
+    if (title) title.focus();
+  }
   board.stamp = stamp;
   board.sentence = sentence;
   board.speak = speak;

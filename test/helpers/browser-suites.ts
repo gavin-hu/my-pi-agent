@@ -30,6 +30,7 @@ export const BROWSER_SUITES: readonly string[] = [
 	"extensions/board/view/fields-behaviour.test.ts",
 	"extensions/board/view/filter-behaviour.test.ts",
 	"extensions/board/view/header-behaviour.test.ts",
+	"extensions/board/view/hold.test.ts",
 	"extensions/board/view/kind.test.ts",
 	"extensions/board/view/lane-heads.test.ts",
 	"extensions/board/view/machines.test.ts",

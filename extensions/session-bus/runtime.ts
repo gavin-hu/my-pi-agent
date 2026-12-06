@@ -16,7 +16,7 @@ import {
 } from "../../lib/shared/session/roster.ts";
 import { isPidAlive, startTokenOf } from "../../lib/kernel/host/spawn.ts";
 import { defaultInterval } from "../../lib/kernel/core/timer.ts";
-import type { SessionBus, SessionBusOptions } from "./api.ts";
+import type { SessionBus, SessionBusOptions, Unregistration } from "./api.ts";
 import type { MailDoors } from "./mail-doors.ts";
 import { createMailWatch, recordWatch, storedWatchMode, type WatchingState } from "./mail-watch.ts";
 import { continues, mintRecord, type PaneFacts } from "./own-record.ts";
@@ -25,7 +25,6 @@ import {
 	lapseNotice,
 	MAX_LIMIT,
 	NOT_ON_BUS,
-	normalizePaths,
 	resolveRecipients,
 	settleSend,
 	type ReadCursor,
@@ -214,7 +213,11 @@ export function createSessionBus(pi: ExtensionAPI, options: SessionBusOptions = 
 			// stopped listening polls nothing: this write is where that set is trimmed, so it cannot
 			// grow with every message the session ever read.
 			await writer.trim();
-			await writer.save();
+			// A replace, never a create: a row a peer's prune took is a membership that ended.
+			if (!(await writer.save())) {
+				await unregister();
+				return;
+			}
 			// The machine's row beats with the session: a claim lapses on it.
 			if (identity) await store.writeHost(identity, now());
 			// The one prune that opens inbox files rides the clock the mail ages are measured in, so no
@@ -320,12 +323,7 @@ export function createSessionBus(pi: ExtensionAPI, options: SessionBusOptions = 
 	}
 
 	async function storedPaths(me: SessionRecord, raw: unknown): Promise<string[]> {
-		const { claimPathMessage, resolveClaimPaths } = await import("./resolve.ts");
-		const normalized = normalizePaths(me.repoRoot, me.cwd, raw);
-		if ("error" in normalized) throw new Error(normalized.error);
-		const keyed = resolveClaimPaths(me.repoRoot, normalized.paths);
-		if ("error" in keyed) throw new Error(claimPathMessage(keyed.error));
-		return keyed.paths;
+		return (await import("./resolve.ts")).storedPaths(me, raw);
 	}
 
 	/** The store, for a closure that cannot see the check its caller made. */
@@ -363,6 +361,38 @@ export function createSessionBus(pi: ExtensionAPI, options: SessionBusOptions = 
 				doorLoad = undefined;
 				throw error;
 			}));
+
+	// A leave: the row, its claims and the watch that would speak for it all go — while the start and its
+	// store stay, so the next join re-adds the same id (a card is owned by it) rather than minting a
+	// stranger's. A beat whose row a peer's prune took ends it the same way, so this is a named function.
+	async function unregister(): Promise<Unregistration> {
+		await ensureReady();
+		if (!store || record === undefined) return { removed: false as const, released: [] };
+		const mine = record;
+		// The heartbeat goes first, so no write lands between the release below and the removal; `close()`
+		// then drains what either it or the watch already queued, so nothing is written after them either.
+		stopHeartbeat?.();
+		stopHeartbeat = undefined;
+		await writer?.close();
+		writer = undefined;
+		record = undefined;
+		let released: string[];
+		try {
+			released = await store.releaseAll(mine.id);
+			await store.removeSession(mine.id);
+		} catch (error) {
+			// A failed leave leaves the membership as it was rather than as a row nobody beats.
+			record = mine;
+			writer = await newWriter();
+			armHeartbeat();
+			throw error;
+		}
+		// The watch stops only once the row is gone: across the removal there is no row and no writer,
+		// so a poll writes nothing, and a disarm taken before it would hand back a session on the bus
+		// whose mail nothing polls.
+		mailWatch.stop();
+		return { removed: true as const, record: mine, released };
+	}
 
 	return {
 		async start(context) {
@@ -427,14 +457,15 @@ export function createSessionBus(pi: ExtensionAPI, options: SessionBusOptions = 
 				const { labelOf } = await import("../../lib/shared/team/teammate.ts");
 				target.label = labelOf(target);
 			}
-			// The row exists from here, and it is this pane's: one write carries the row, its block and its
-			// watch, and the beat that follows is what a peer reads as membership.
+			// The row exists from here, and it is this pane's: this write mints it, and the watch follows in
+			// the next one — a watch write that fails is repaired by the next beat, which writes it whole.
 			record = target;
 			if (writer === undefined) {
 				writer = await newWriter();
 				await writer.adopt();
 			}
 			target.lastSeen = now();
+			await store.writeSession(target);
 			await applyWatch(target, input.listen === false ? { stop: true } : { wake: input.wake });
 			if (identity) await store.writeHost(identity, now());
 			armHeartbeat();
@@ -456,38 +487,7 @@ export function createSessionBus(pi: ExtensionAPI, options: SessionBusOptions = 
 			mailWatch.onWake = callback;
 		},
 
-		// A leave: the row, its claims and the watch that would speak for it all go — while the start and
-		// its store stay, so the next join re-adds the same id (a card is owned by it) rather than
-		// minting a stranger's.
-		async unregister() {
-			await ensureReady();
-			if (!store || record === undefined) return { removed: false as const, released: [] };
-			const mine = record;
-			// The heartbeat goes first because it is the one writer that would put the row back between the
-			// two calls below; `close()` then drains what either it or the watch already queued, so a
-			// removal cannot be undone by a write that was still in flight.
-			stopHeartbeat?.();
-			stopHeartbeat = undefined;
-			await writer?.close();
-			writer = undefined;
-			record = undefined;
-			let released: string[];
-			try {
-				released = await store.releaseAll(mine.id);
-				await store.removeSession(mine.id);
-			} catch (error) {
-				// A failed leave leaves the membership as it was rather than as a row nobody beats.
-				record = mine;
-				writer = await newWriter();
-				armHeartbeat();
-				throw error;
-			}
-			// The watch stops only once the row is gone: across the removal there is no row and no writer,
-			// so a poll writes nothing, and a disarm taken before it would hand back a session on the bus
-			// whose mail nothing polls.
-			mailWatch.stop();
-			return { removed: true as const, record: mine, released };
-		},
+		unregister,
 
 		async status() {
 			if (!store || !self) throw new Error("session bus is not started.");
