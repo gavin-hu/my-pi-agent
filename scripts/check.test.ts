@@ -268,10 +268,11 @@ describe("the runner's own answer", () => {
 		// The one case here that starts a second process, and the reason is the card: a flag the runner
 		// ignored would make every `verify` in the repository a no-op, and one it rejected would break
 		// them all at once. Neither is visible from a green run, so the flag is spent here — once, over a
-		// leaf suite. `PI_NO_LOCK` because this suite already holds the machine's lock.
+		// leaf suite. `PI_NO_LEASE` because a nested run that booted a browser would wait on a seat this
+		// suite's pane may already be holding, and the flag under test has nothing to do with capacity.
 		const run = spawnSync(process.execPath, ["test", "--timeout", String(CASE_BUDGET_MS), "--parallel=4", LEAF_SUITE], {
 			cwd: join(import.meta.dir, ".."),
-			env: { ...process.env, PI_NO_LOCK: "1" },
+			env: { ...process.env, PI_NO_LEASE: "1" },
 			encoding: "utf8",
 		});
 		expect(run.status).toBe(0);

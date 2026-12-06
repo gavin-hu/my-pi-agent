@@ -36,7 +36,7 @@ function timed(path: string): Reading {
 	const run = spawnSync(process.execPath, ["test", path], {
 		// No machine lock and no pooled browser: this process is the only thing running, and the
 		// number is the file's own cost rather than a share of the run's.
-		env: { ...process.env, PI_NO_LOCK: "1", PI_NO_LEASE: "1" },
+		env: { ...process.env, PI_NO_LEASE: "1" },
 		stdio: ["ignore", "ignore", "inherit"],
 	});
 	const seconds = (performance.now() - started) / 1000;

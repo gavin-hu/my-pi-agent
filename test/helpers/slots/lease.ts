@@ -87,6 +87,24 @@ function isTaken(error: unknown): boolean {
 	return error instanceof Error && (error as { code?: string }).code === "EEXIST";
 }
 
+/**
+ * Whether a process still runs, which is the only liveness a lock can ask for.
+ *
+ * `EPERM` is the interesting answer: the OS refuses a signal to a process that exists but belongs to
+ * another user, which is alive, where `ESRCH` is one that is gone. It lives here now that the lease is
+ * the machine's only lock. A pid of zero is answered before it is asked, because `process.kill(0, 0)`
+ * signals the caller's own group and answers happily — which would read as a live holder for ever.
+ */
+export function processAlive(pid: number): boolean {
+	if (pid <= 0) return false;
+	try {
+		process.kill(pid, 0);
+		return true;
+	} catch (error) {
+		return error instanceof Error && (error as { code?: string }).code === "EPERM";
+	}
+}
+
 /** Whether an error is the OS saying the name is no longer there. */
 function isGone(error: unknown): boolean {
 	return error instanceof Error && (error as { code?: string }).code === "ENOENT";
@@ -175,7 +193,7 @@ function reclaim(path: string, judged: LeaseRecord): boolean {
 
 /** Why a record is dead, or `undefined` while its holder is still working. */
 function deathOf(record: LeaseRecord, now: number, budget: Budget, seams: Seams): string | undefined {
-	const alive = seams.alive ?? (() => true);
+	const alive = seams.alive ?? processAlive;
 	const answers = seams.answers ?? (() => true);
 	if (!alive(record.pid)) return `pid ${record.pid} is gone`;
 	if (record.wsEndpoint !== undefined && !answers(record.wsEndpoint)) return "its browser no longer answers";
@@ -253,12 +271,12 @@ export async function leaseSlot(purpose: Purpose, options: LeaseOptions = {}): P
 	const mine = (): LeaseRecord => ({ fence: fence(), pid: process.pid, purpose, tookAt: now() });
 	const started = now();
 	let announced = false;
-	let first: LeaseRecord | undefined;
+	let first: { index: number; held: LeaseRecord } | undefined;
 	for (;;) {
 		for (let index = 0; index < budget.slots; index += 1) {
 			const result = attempt(root, index, mine, budget, seams);
 			if (result.kind === "taken") return result.slot;
-			first ??= result.held;
+			if (result.held !== undefined) first ??= { index, held: result.held };
 		}
 		const waitedMs = now() - started;
 		if (waitedMs >= budget.waitMs) {
@@ -267,7 +285,7 @@ export async function leaseSlot(purpose: Purpose, options: LeaseOptions = {}): P
 		}
 		if (!announced) {
 			announced = true;
-			if (first !== undefined) options.log?.(waitingLine(0, first.pid, first.tookAt, now()));
+			if (first !== undefined) options.log?.(waitingLine(first.index, first.held.pid, first.held.tookAt, now()));
 		}
 		await sleep(budget.pollMs);
 	}

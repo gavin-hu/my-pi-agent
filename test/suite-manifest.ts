@@ -733,7 +733,6 @@ export const ROOT_SUITES: readonly string[] = [
 	"helpers/ratchet",
 	"layering",
 	"lifecycle",
-	"lock",
 	"naming",
 	"pending-seam",
 	"prompt-budget",
