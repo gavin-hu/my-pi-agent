@@ -28,7 +28,7 @@ function row(line: string): Row {
 const PADDING = 2;
 
 /** The section rule a row is drawn under. */
-function rule(title: string) {
+function primitive(title: string) {
 	const found = primitiveFor(title);
 	if (found === undefined) throw new Error(`no primitive for ${title}`);
 	return found;
@@ -38,7 +38,7 @@ describe("a claim and its proof", () => {
 	const claim = row("- a claim line and a marked file line draw as two cells — run: `bun test extensions/plan/`");
 
 	test("sits the proof beside the claim at the review's width", () => {
-		const lines = rowLines(theme, claim, rule("Verification"), 100, PADDING).map((line) =>
+		const lines = rowLines(theme, claim, primitive("Verification"), 100, PADDING).map((line) =>
 			line.replace(/\u001b\[[0-9;]*m/g, "").trimEnd(),
 		);
 		expect(lines).toHaveLength(1);
@@ -49,7 +49,7 @@ describe("a claim and its proof", () => {
 	});
 
 	test("stacks the proof under a claim too narrow to sit beside it", () => {
-		const lines = rowLines(theme, claim, rule("Verification"), 30, PADDING).map((line) =>
+		const lines = rowLines(theme, claim, primitive("Verification"), 30, PADDING).map((line) =>
 			line.replace(/\u001b\[[0-9;]*m/g, "").trimEnd(),
 		);
 		expect(lines.length).toBeGreaterThan(1);
@@ -62,7 +62,13 @@ describe("a claim and its proof", () => {
 describe("a mark and its path", () => {
 	test("keeps the mark on the path's line at every width", () => {
 		for (const width of [100, 60, 40, 20]) {
-			const lines = rowLines(theme, row("- + extensions/plan/render/rows.ts"), rule("File changes"), width, PADDING);
+			const lines = rowLines(
+				theme,
+				row("- + extensions/plan/render/rows.ts"),
+				primitive("File changes"),
+				width,
+				PADDING,
+			);
 			expect(
 				lines[0]
 					?.replace(/\u001b\[[0-9;]*m/g, "")
@@ -77,7 +83,7 @@ describe("a row section", () => {
 	const section = ["## Verification", "", "- a claim — run: `bun test a`", "", "- another claim — judged"].join("\n");
 
 	test("draws the rows and leaves the heading the markdown it was", () => {
-		const lines = sectionLines(theme, markdown, section, 80, PADDING, rule("Verification")).map((line) =>
+		const lines = sectionLines(theme, markdown, section, 80, PADDING, primitive("Verification")).map((line) =>
 			line.replace(/\u001b\[[0-9;]*m/g, "").trimEnd(),
 		);
 		expect(lines[0]?.trim()).toBe("Verification");
@@ -90,7 +96,7 @@ describe("a row section", () => {
 
 	test("keeps a block of two lines a block, so no comment anchor moves", () => {
 		const wrapped = ["## Verification", "", "- a claim that wraps", "  onto its own line — run: `x`"].join("\n");
-		const lines = sectionLines(theme, markdown, wrapped, 80, PADDING, rule("Verification")).map((line) =>
+		const lines = sectionLines(theme, markdown, wrapped, 80, PADDING, primitive("Verification")).map((line) =>
 			line.replace(/\u001b\[[0-9;]*m/g, "").trimEnd(),
 		);
 		// Two source lines, so no row: the item is drawn as the markdown it was, marker and all.
@@ -106,7 +112,7 @@ describe("a row section", () => {
 
 	test("stays inside the width it is drawn in", () => {
 		for (const width of [100, 60, 40, 20, 8, 3]) {
-			for (const line of sectionLines(theme, markdown, section, width, PADDING, rule("Verification"))) {
+			for (const line of sectionLines(theme, markdown, section, width, PADDING, primitive("Verification"))) {
 				expect(visibleWidth(line), `${width}: ${line}`).toBeLessThanOrEqual(width);
 			}
 			for (const line of markdownLines(section, width, PADDING, markdown)) {
