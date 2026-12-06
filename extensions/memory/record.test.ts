@@ -71,7 +71,7 @@ describe("parseNote", () => {
 		// The store's own line: a note about the plan ledger's openers, written at 423 characters and
 		// read as 506 with id, key, kind and at dropped until the trailer was found from the right.
 		const prose =
-			"A plan's ledger frame has two openers since #1298: the writer emits `<!-- __PLAN_LEDGER__` (the hole shape a body may not spell), and the reader still accepts the legacy `<!-- plan-ledger: …` opener every stored plan carries. The legacy one nests its JSON inside a second `<!--`, so a slice from the opener must skip that one fixed nested opener — the brace hunt (`lastIndexOf(\"{\")`) is gone, not replaced by a quieter one.";
+			'A plan\'s ledger frame has two openers since #1298: the writer emits `<!-- __PLAN_LEDGER__` (the hole shape a body may not spell), and the reader still accepts the legacy `<!-- plan-ledger: …` opener every stored plan carries. The legacy one nests its JSON inside a second `<!--`, so a slice from the opener must skip that one fixed nested opener — the brace hunt (`lastIndexOf("{")`) is gone, not replaced by a quieter one.';
 		const line = `- ${prose} <!-- id: 0b5de3 key: plan-ledger-frame kind: fact at: 2026-12-04T15:21:46.692Z -->`;
 		const note = parseNote(line);
 
