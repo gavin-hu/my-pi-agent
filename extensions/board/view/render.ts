@@ -479,28 +479,55 @@ __RUNTIME__
     renderPicker(view);
   }
 
-  /** The lane selector the narrow layout shows instead of four columns. */
+  /**
+   * The lane selector the narrow layout shows instead of five columns.
+   *
+   * The rail is a table of lanes rather than a view of the cards: a frame that moves no count, no
+   * limit, and not the pressed place has nothing to say here, and at this width the rail is where a
+   * reader's focus sits more often than anywhere else — so it is rebuilt only when the table moved,
+   * and the focus is put back on the place it names when it is.
+   */
   function renderPicker(view) {
     var picker = document.getElementById("board-picker");
     if (!picker) return;
-    picker.textContent = "";
-    for (var i = 0; i < view.lanes.length; i++) {
-      (function (lane) {
-        // A lane switch, not a tablist: it shows one lane and there is no tabpanel behind
-        // each button, so the pressed state is the honest one rather than a tab without its
-        // panel. The counts stay on the face, where a reader chooses by them.
-        // The lane switch is a filter, so it asks the kit for one: the count is the kit's own slot
-        // and the pressed place is the attribute the paint reads, which no page spells for itself.
-        var item = tabItemNode({
-          id: "board-picker-" + lane.key,
-          label: lane.label,
-          value: lane.key,
-          count: headCount(lane),
-          pressed: lane.key === board.shown
-        });
-        item.addEventListener("click", function () { board.showLane(lane.key); });
-        picker.appendChild(item);
-      })(view.lanes[i]);
+    var parts = [];
+    for (var laneIndex = 0; laneIndex < view.lanes.length; laneIndex++) {
+      var described = view.lanes[laneIndex];
+      parts.push(described.key + ":" + described.label + ":" + headCount(described));
+    }
+    parts.push(board.shown || "");
+    var sig = parts.join("|");
+    if (picker.getAttribute("data-sig") !== sig) {
+      // Where the reader is, read before the buttons go: the place is the button's name, and it is
+      // what the rebuilt rail is asked for. A click on a lane sets the shown place itself, so the restore
+      // only matters for a reader who was Tab-walking the rail when a frame landed.
+      var here = document.activeElement;
+      var pressed = here && here.closest ? here.closest("#board-picker [data-value]") : null;
+      var held = pressed ? pressed.getAttribute("data-value") : null;
+      picker.setAttribute("data-sig", sig);
+      picker.textContent = "";
+      for (var i = 0; i < view.lanes.length; i++) {
+        (function (lane) {
+          // A lane switch, not a tablist: it shows one lane and there is no tabpanel behind
+          // each button, so the pressed state is the honest one rather than a tab without its
+          // panel. The counts stay on the face, where a reader chooses by them.
+          // The lane switch is a filter, so it asks the kit for one: the count is the kit's own slot
+          // and the pressed place is the attribute the paint reads, which no page spells for itself.
+          var item = tabItemNode({
+            id: "board-picker-" + lane.key,
+            label: lane.label,
+            value: lane.key,
+            count: headCount(lane),
+            pressed: lane.key === board.shown
+          });
+          item.addEventListener("click", function () { board.showLane(lane.key); });
+          picker.appendChild(item);
+        })(view.lanes[i]);
+      }
+      if (held !== null) {
+        var back = picker.querySelector('[data-value="' + held + '"]');
+        if (back) back.focus();
+      }
     }
     board.applyLane();
   }
