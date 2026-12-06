@@ -36,10 +36,9 @@ One loopback server per session serves every page, and each page mounts a path p
   no token at all: `/theme.js` and `/app.js` are the same bytes to every reader and can
   neither read nor change a card. `plan`'s review page serves the same two kinds of asset
   the same way — `/theme.js` and `/client.js` are compile-time constants, answered before
-  the token is read, and neither can see a plan. Its owner-only routes — approve, cancel,
-  save feedback, and the share controls — answer only on the machine serving the review: a
-  shared link is a reviewer's link whatever token it carries, so a request whose socket peer
-  is not loopback is refused before the route runs. Because a page is one per repository, a second
+  the token is read, and neither can see a plan. Its write routes — approve, cancel, and
+  save feedback — answer only to the token the page was served with, and a view's token is a
+  reader's, which every write route refuses. Because a page is one per repository, a second
   session reaches it through the note the serving page leaves beside the cards
   (`page.json`, owner-only): the port, the seat, and that token. The page closes on
   `/board close`, a minute after its last tab leaves, or at session shutdown. Writing a
@@ -48,17 +47,12 @@ One loopback server per session serves every page, and each page mounts a path p
   not an identity.
 - [`plan`](extensions/plan.md)'s browser review mounts `/plan/<id>`, is
   tokenized, and gives its prefix back on the owner's save or cancel, the owner's page
-  going away, or session shutdown. Sharing asks that mount for a second listener on one address
-  this machine has, only while the owner has sharing on; it serves the same routes
-  under reviewer tokens that may comment and nothing else. Each token is one link
-  and binds the one name its comments are signed with on its first post, so a link
-  cannot write under another reviewer's markers. A link is revoked alone, and
-  **Stop sharing** closes the listener and revokes every link.
+  going away, or session shutdown. One token per page is the whole credential: the owner's
+  writes, and a view's reads, and nothing on the network can reach either.
 
-The loopback socket never leaves `127.0.0.1`; the only wider bind is the share
-listener the owner starts and can revoke, and it answers only the one address the
-share dialog printed, carrying that one page's prefix. All three answer from one shared
-policy in `lib/http` — the
+Every socket this package opens stays on `127.0.0.1`, and a conventions ban refuses a
+page server that names another address, so a link cannot outlive the machine it was
+printed on. All three answer from one shared policy in `lib/http` — the
 same CSP (which refuses to be framed), the same `Host` allowlist shape, the same
 event-stream headers, and the same bind/close rules. The pages that can write
 share more than that: `envelopeRefusal` orders the method, `Host`, and origin

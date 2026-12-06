@@ -25,7 +25,6 @@ function built(content: string, baseline?: readonly ReturnType<typeof sectionDig
 		caller: { role: "owner" },
 		token: "tok",
 		canApprove: true,
-		share: () => undefined,
 	});
 	return { data, html: renderReviewPage(data) };
 }

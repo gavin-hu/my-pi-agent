@@ -86,19 +86,17 @@ describe.skipIf(REVIEW_CHROME === undefined)("the review's controls", () => {
 	});
 
 	test("spaces the header's actions evenly, the pair in a group included", async () => {
-		// The row's gap sits between flex items, and the two actions inside the More details are one
-		// item: `display:contents` on that group handed the gap to the group's outside only, so Share
-		// and Back to Pi touched while every other pair was 8px apart.
+		// The row's gap sits between flex items, so every pair of actions is 8px apart.
 		const local = await mountReview(REVIEW_PAGE);
 		const page = await openReview(browser, local.url);
 		try {
-			const gaps = await page.$$eval("#approve, #save, #share, #cancel", (nodes) =>
+			const gaps = await page.$$eval("#approve, #save, #cancel", (nodes) =>
 				nodes.slice(1).map((node, index) => {
 					const before = nodes[index]?.getBoundingClientRect();
 					return before ? Math.round(node.getBoundingClientRect().left - before.right) : null;
 				}),
 			);
-			expect(gaps).toEqual([8, 8, 8]);
+			expect(gaps).toEqual([8, 8]);
 		} finally {
 			await local.close();
 		}
@@ -152,26 +150,10 @@ describe.skipIf(REVIEW_CHROME === undefined)("the review's controls", () => {
 		}
 	});
 
-	test("offers the owner Resolve on a teammate's note and nothing else", async () => {
-		const local = await mountReview({ ...REVIEW_PAGE, annotations: [{ anchor: 1, comment: "hers", author: "priya" }] });
-		const page = await openReview(browser, local.url);
-		try {
-			expect(
-				await page.$$eval(".bf-comment__actions .bf-btn", (nodes) => nodes.map((node) => node.textContent)),
-			).toEqual(["Resolve"]);
-			// Resolve is the owner's to give; it flips the card and no text is offered for editing.
-			await page.click(".bf-comment__actions .bf-btn");
-			expect(await page.$eval(".bf-comment", (node) => node.className)).toContain("bf-comment--resolved");
-			expect(await page.textContent(".bf-comment__actions .bf-btn")).toBe("Reopen");
-		} finally {
-			await local.close();
-		}
-	});
-
-	test("offers a reviewer no action on somebody else's note", async () => {
+	test("offers a viewer no action on somebody else's note", async () => {
 		const local = await mountReview({
 			...REVIEW_PAGE,
-			role: "reviewer",
+			role: "viewer",
 			canApprove: false,
 			annotations: [{ anchor: 1, comment: "hers", author: "priya" }],
 		});

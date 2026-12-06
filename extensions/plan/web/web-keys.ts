@@ -37,7 +37,7 @@ export interface KeyDeps {
 	modalOpen(): boolean;
 	/** Whether this reader has the single-key shortcuts on. */
 	shortcutsOn(): boolean;
-	/** Close the review without saving: the owner's, and a no-op for a reviewer. */
+	/** Close the review without saving: the owner's. */
 	cancel(): void;
 	/** The shortcut sheet: whether it is open (it then owns the keyboard) and its toggle. */
 	sheetOpen(): boolean;
@@ -53,7 +53,6 @@ export interface KeyDeps {
 	/** Approve, through its confirmation; and the two writes `s` can stand for. */
 	askApprove(): void;
 	save(): void;
-	postComments(): void;
 	/** Whether a control exists for the key to stand for. */
 	hasSaveControl(): boolean;
 	hasApproveControl(): boolean;
@@ -73,7 +72,7 @@ export interface KeyEvent {
 
 /** What the page offers, for the rows whose sentence or availability depends on it. */
 export interface KeySurface {
-	/** Whose page it is: the owner saves and closes, a reviewer posts. */
+	/** Whose page it is: the owner writes and closes, a viewer reads. */
 	role: ReviewRole;
 	/** Whether this review may approve the plan. */
 	canApprove: boolean;
@@ -170,18 +169,17 @@ export function webKeys(): readonly WebKey[] {
 			id: "settle",
 			keys: ["s"],
 			offered: (surface) => surface.role !== "viewer",
-			label: (surface) =>
-				surface.role === "owner" ? "Save feedback and return to Pi" : "Post your comments to the plan",
-			hint: (surface) => (surface.role === "owner" ? "to save" : "to post"),
-			run: (deps) => (deps.hasSaveControl() ? deps.save() : deps.postComments()),
+			label: () => "Save feedback and return to Pi",
+			hint: () => "to save",
+			run: (deps) => {
+				if (deps.hasSaveControl()) deps.save();
+			},
 		},
 		{
 			id: "close",
 			keys: ["Esc"],
-			label: (surface) => {
-				if (surface.role === "owner") return "Close the composer, the sheet, or the review";
-				return surface.role === "reviewer" ? "Close the composer or this sheet" : "Close this sheet";
-			},
+			label: (surface) =>
+				surface.role === "owner" ? "Close the composer, the sheet, or the review" : "Close this sheet",
 		},
 		{
 			id: "sheet",
@@ -202,7 +200,7 @@ export function keyRows(surface: KeySurface): WebKey[] {
  * page actually wired.
  *
  * The role is passed rather than inferred from which buttons exist: a viewer's page has no
- * save control, and inferring `reviewer` from that absence is exactly how a reader would be
+ * save control, and inferring a writer from that absence is exactly how a reader would be
  * told to post a comment the page cannot send. The controls still answer for `hasSaveControl`
  * and `hasApproveControl`, which are about this page's wiring, not about who is looking.
  */

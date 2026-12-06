@@ -12,7 +12,6 @@
  * Load with:  pi --extension ./extensions/serve
  */
 
-import { networkInterfaces } from "node:os";
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { isExtensionEnabled } from "../../lib/kernel/host/env.ts";
 import { HTTP_MOUNT_CHANNEL, type MountRequest } from "../../lib/surface/http/mount.ts";
@@ -62,7 +61,6 @@ export default function serve(pi: ExtensionAPI): void {
 			]);
 			return projectPort((await repoKeyFor(pi, cwdOf(session))).key);
 		},
-		interfaces: () => networkInterfaces(),
 		onPort: publishChip,
 	});
 

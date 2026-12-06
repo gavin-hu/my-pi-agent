@@ -27,7 +27,6 @@ import { type Primitive, primitiveFor, rowOf } from "../render/primitives.ts";
 import { type ReviewSection, reviewModel } from "../review/model.ts";
 
 import type { ReviewCaller, ReviewRole } from "../types.ts";
-import type { ShareState } from "./web-share.ts";
 
 /** A heading the outline can jump to. */
 export interface ReviewOutlineItem {
@@ -94,22 +93,13 @@ export interface ReviewPageData {
 	/** Whether the review may approve the plan (only the `plan` tool's `present` flow). */
 	canApprove: boolean;
 	/**
-	 * Who is looking: `owner` may approve, `reviewer` may only comment, and `viewer`
-	 * may do neither — the page is a reader's, so it carries no control that writes.
+	 * Who is looking: `owner` may approve and write, and `viewer` may do neither — the
+	 * page is a reader's, so it carries no control that writes.
 	 */
 	role: ReviewRole;
 	/**
-	 * The name a reviewer's link posts under, once it has been bound. Absent for the
-	 * owner and for a reviewer that has not written yet, which is what tells the page
-	 * whether its name control is still a choice.
-	 */
-	author?: string;
-	/** A running share, so a reload re-renders the link the owner already minted. */
-	share?: ShareState;
-	/**
-	 * The token this page carries, which the client echoes on every request: the owner's,
-	 * or the reviewer link's that opened the page, so its stream and its posts answer as
-	 * the role the page was served for.
+	 * The token this page carries, which the client echoes on every request, so its stream
+	 * and its posts answer as the role the page was served for.
 	 */
 	token: string;
 	/**
@@ -136,8 +126,6 @@ export interface ReviewPayloadInput {
 	token: string;
 	/** Whether this review may approve the plan. */
 	canApprove: boolean;
-	/** The running share, read lazily: sharing can start after the page is first served. */
-	share: () => ShareState | undefined;
 }
 
 /**
@@ -228,9 +216,7 @@ export function reviewPageData(input: ReviewPayloadInput): ReviewPageData {
 		// What the page keys this tab's unsaved draft on, and what every save posts back: the
 		// revision this page rendered, computed the way the save guard computes it.
 		rev: pageRevision(input.content),
-		...(caller.name === undefined ? {} : { author: caller.name }),
 		canApprove: role === "owner" && input.canApprove,
-		share: role === "owner" ? input.share() : undefined,
 	};
 }
 

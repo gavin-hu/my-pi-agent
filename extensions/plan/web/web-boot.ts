@@ -3,12 +3,12 @@
  *
  * The tail of the client template `web-client.ts` ships: `WEB_BOOT_JS` is interpolated into
  * `REVIEW_CLIENT_JS` after the adapters and the one repaint, so every rule and every handler
- * it names is already defined. It attaches the four dialogs and their buttons — approve, the
- * one Save, Post and Back to Pi share, share, and name — remembers the selection a rail button
- * would collapse, wires the keys sheet and the reader's shortcut switch, the key and view
- * listeners, the reload chip, the live stream, and the theme toggle; then at boot it restores
- * the draft, folds the sections list and the row's quieter actions on their narrow widths, and
- * paints the name and the frame, reopening the composer a reload left holding text.
+ * it names is already defined. It attaches the two dialogs and their buttons — approve and the
+ * one Save and Back to Pi share — remembers the selection a rail button would collapse, wires
+ * the keys sheet and the reader's shortcut switch, the key and view listeners, the reload chip,
+ * the live stream, and the theme toggle; then at boot it restores the draft, folds the sections
+ * list and the row's quieter actions on their narrow widths, and paints the frame, reopening
+ * the composer a reload left holding text.
  *
  * The order is the page's: the dialogs open before anything attaches to them, the stream
  * starts before the first paint reads its state, and the folds run once, here, so a repaint
@@ -41,8 +41,8 @@ export const WEB_BOOT_JS = String.raw`  // Approving runs the plan and cannot be
   var approveConfirm = document.getElementById("approve-confirm");
   if (approveConfirm) approveConfirm.addEventListener("click", confirmApprove);
 
-  // Save, Post and Back to Pi share one confirmation: the review has comments the file does
-  // not have, and the action they end would drop them. The words and the action behind the
+  // Save and Back to Pi share one confirmation: the review has comments the file does not
+  // have, and the action they end would drop them. The words and the action behind the
   // accept button change; the dialog runtime, the Tab trap and the Esc are the shared one.
   ${dialogScript({ dialogId: "confirm-dialog", closeId: "confirm-cancel", globalName: "bfConfirm" })}
   var confirmDialog = document.getElementById("confirm-dialog");
@@ -51,28 +51,6 @@ export const WEB_BOOT_JS = String.raw`  // Approving runs the plan and cannot be
   var confirmAccept = document.getElementById("confirm-accept");
 
 ${WEB_CONFIRM_JS}
-
-  // The share and name dialogs. The fragment above holds their behaviour; this
-  // is the wiring, which needs the page's own element handles.
-  var shareButton = document.getElementById("share");
-  var shareDialogNode = document.getElementById("share-dialog");
-  var shareLinksEl = document.getElementById("share-links");
-  var shareQrEl = document.getElementById("share-qr");
-  var shareStop = document.getElementById("share-stop");
-  var shareNew = document.getElementById("share-new");
-  var shareNote = document.getElementById("share-note");
-  var nameButton = document.getElementById("reviewer-name");
-  var nameInput = document.getElementById("name-input");
-
-  if (shareButton) shareButton.addEventListener("click", shareNow);
-  if (shareStop) shareStop.addEventListener("click", stopSharing);
-  if (shareNew) shareNew.addEventListener("click", newLink);
-  ${dialogScript({ dialogId: "share-dialog", closeId: "share-close", globalName: "bfShare" })}
-
-  if (nameButton) nameButton.addEventListener("click", askName);
-  var nameSave = document.getElementById("name-save");
-  if (nameSave) nameSave.addEventListener("click", saveName);
-  ${dialogScript({ dialogId: "name-dialog", closeId: "name-cancel", globalName: "bfName" })}
 
   // Remember a selection made inside a block so clicking the rail button can
   // still quote it after the button press has collapsed the selection.
@@ -152,9 +130,7 @@ ${WEB_CONFIRM_JS}
       closeEdit: closeOpenEdit,
       modalOpen: function () {
         return !!((window.bfApprove && window.bfApprove.isOpen()) ||
-          (window.bfConfirm && window.bfConfirm.isOpen()) ||
-          (window.bfShare && window.bfShare.isOpen()) ||
-          (window.bfName && window.bfName.isOpen()));
+          (window.bfConfirm && window.bfConfirm.isOpen()));
       },
       shortcutsOn: function () { return shortcutsOn; },
       cancel: askCancel,
@@ -169,7 +145,6 @@ ${WEB_CONFIRM_JS}
       commentOnActive: function () { activeIndex = commentOnActive(composer(), activeIndex, blocks()); },
       askApprove: askApprove,
       save: askSave,
-      postComments: askPost,
       hasSaveControl: function () { return !!saveButton; },
       hasApproveControl: function () { return !!approveButton; },
       typing: typing,
@@ -228,7 +203,6 @@ ${WEB_CONFIRM_JS}
     if (fold && window.matchMedia && window.matchMedia("(max-width:" + folds[foldId] + "px)").matches) fold.open = false;
   }
   setupShortcuts();
-  renderName();
   renderAll();
   if (role !== "viewer")
     reopenComposer(composer(), restoredTyping, { saved: saved, approved: approved, closed: closed }, blocks());`;

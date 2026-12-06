@@ -57,7 +57,7 @@ const MAX_DIR_MODULES = 25;
 const FAN_OUT: Readonly<Record<string, number>> = {
 	"extensions/board/domain": 52,
 	"extensions/plan": 28,
-	"extensions/plan/web": 29,
+	"extensions/plan/web": 26,
 };
 
 /** Every source module's height, and every directory's module count, from the tree. */

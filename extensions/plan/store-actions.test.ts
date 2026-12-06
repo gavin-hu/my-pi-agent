@@ -44,9 +44,6 @@ function door(options: PlanCommandOptions & { open?: string } = {}, mode: "tui" 
 			return { kind: "open", session: page(candidate.path) };
 		},
 		current: () => (options.open === undefined ? undefined : page(options.open)),
-		share: async () => undefined,
-		stopSharing: async () => undefined,
-		shareState: () => undefined,
 		closeAll: async () => {},
 	};
 	const { ctx, notifications } = mode === "tui" ? planCtx({ cwd: "/repo" }) : remoteCtx({ cwd: "/repo" });

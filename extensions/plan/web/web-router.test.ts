@@ -5,7 +5,6 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import { LOOPBACK_HOSTS } from "../../../lib/surface/http/index.ts";
 import { THEME_JS } from "../../../lib/surface/page/theme.ts";
 import {
 	coerceAnnotations,
@@ -16,7 +15,7 @@ import {
 	parseFeedback,
 	stripFeedback,
 } from "../feedback.ts";
-import { get, HOST, LOOPBACK_PEER, PLAN, post, router } from "../../../test/helpers/fixtures/plan-web.ts";
+import { get, HOST, PLAN, post, router } from "../../../test/helpers/fixtures/plan-web.ts";
 import { REVIEW_CLIENT_JS, REVIEW_MODULE_FILES } from "./web-client.ts";
 import { handleReviewRequest } from "./web-router.ts";
 describe("browser comment codec", () => {
@@ -221,7 +220,7 @@ describe("review router", () => {
 
 	test("refuses a body a form could send, on every route that reads one", async () => {
 		const { ctx, saved, approved, cancelled } = router();
-		const routes = ["/api/comment", "/api/feedback", "/api/approve", "/api/share/revoke"];
+		const routes = ["/api/feedback", "/api/approve"];
 		for (const route of routes) {
 			for (const contentType of ["text/plain", "application/x-www-form-urlencoded", undefined]) {
 				const headers = contentType === undefined ? HOST : { ...HOST, "content-type": contentType };
@@ -282,55 +281,14 @@ describe("review router", () => {
 		expect(approved).toEqual([]);
 	});
 
-	test("a reviewer posts comments but never saves, approves, or closes the review", async () => {
-		const { ctx, saved, approved, ownerSaves, cancelled } = router({
-			caller: (token) => (token === "tok" ? { role: "reviewer" } : undefined),
-		});
-		const posted = await post(ctx, "/api/comment?token=tok", JSON.stringify({ annotations: [] }));
-		expect(posted.status).toBe(200);
-		expect(saved).toHaveLength(1);
-		// Posting writes comments; it never resolves the review.
-		expect(ownerSaves).toEqual([]);
-
-		expect((await post(ctx, "/api/feedback?token=tok")).status).toBe(403);
-		expect((await post(ctx, "/api/approve?token=tok")).status).toBe(403);
-		expect((await post(ctx, "/api/cancel?token=tok")).status).toBe(403);
-		expect(approved).toEqual([]);
-		expect(cancelled).toEqual([]);
-	});
-
-	test("a reviewer's route still answers from the network, where the owner's do not", async () => {
-		// The asymmetry is the point: sharing exists so a reviewer works from another machine,
-		// and only the owner's routes are bound to the serving one (see #187, #194). Without
-		// this case, declaring `/api/comment` as the owner's access would pass every other test.
-		const { ctx, saved } = router({
-			caller: (token) => (token === "tok" ? { role: "reviewer", name: "rina" } : undefined),
-		});
-		const headers = { ...HOST, "content-type": "application/json" };
-		const posted = await handleReviewRequest(
-			ctx,
-			"POST",
-			"/api/comment?token=tok",
-			headers,
-			JSON.stringify({ annotations: [{ anchor: 1, comment: "from the office" }], rev: "0123456789ab" }),
-			"10.0.0.7",
-		);
-
-		expect(posted.status).toBe(200);
-		expect(saved).toEqual([[{ anchor: 1, comment: "from the office" }]]);
-		// The same peer gets the page, so a shared link is worth its name.
-		expect((await handleReviewRequest(ctx, "GET", "/?token=tok", HOST, "", "10.0.0.7")).status).toBe(200);
-	});
-
-	test("the owner saves the review and cannot post to the reviewer route", async () => {
+	test("the owner saves the review", async () => {
 		const { ctx, saved, ownerSaves } = router();
 
-		expect((await post(ctx, "/api/comment?token=tok", JSON.stringify({ annotations: [] }))).status).toBe(403);
-		expect(saved).toEqual([]);
 		expect(
 			(await post(ctx, "/api/feedback?token=tok", JSON.stringify({ annotations: [{ anchor: 0, comment: "m" }] })))
 				.status,
 		).toBe(200);
+		expect(saved).toEqual([[{ anchor: 0, comment: "m" }]]);
 		expect(ownerSaves).toHaveLength(1);
 	});
 
@@ -339,12 +297,6 @@ describe("review router", () => {
 		const response = await handleReviewRequest(ctx, "GET", "/?token=tok", { host: "evil.example" });
 		expect(response.status).toBe(403);
 		expect(response.body).toContain("Unexpected Host header");
-	});
-
-	test("serves a LAN Host once the review is shared to that address", async () => {
-		const { ctx } = router({ hosts: () => [...LOOPBACK_HOSTS, "192.168.1.24"] });
-		const response = await handleReviewRequest(ctx, "GET", "/?token=tok", { host: "192.168.1.24:51789" });
-		expect(response.status).toBe(200);
 	});
 
 	test("refuses a cross-origin POST and accepts the page's own", async () => {
@@ -373,26 +325,7 @@ describe("review router", () => {
 				"content-type": "application/json",
 			},
 			JSON.stringify({ annotations: [], rev: "0123456789ab" }),
-			LOOPBACK_PEER,
 		);
 		expect(own.status).toBe(200);
-
-		// The same request from the network is refused whatever its origin says: the owner's
-		// routes answer on this machine only (see #187).
-		const fromNetwork = await handleReviewRequest(
-			ctx,
-			"POST",
-			"/api/feedback?token=tok",
-			{
-				...HOST,
-				origin: "http://127.0.0.1:1234",
-				"sec-fetch-site": "same-origin",
-				"content-type": "application/json",
-			},
-			JSON.stringify({ annotations: [] }),
-			"10.0.0.7",
-		);
-		expect(fromNetwork.status).toBe(403);
-		expect(fromNetwork.body).toContain("answers only on the machine serving the review");
 	});
 });

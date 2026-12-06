@@ -298,19 +298,16 @@ ${WEB_MARKDOWN_JS}
       token: function () { return token; },
       base: pageBase,
       role: function () { return role; },
-      mine: function () { return annotations.filter(isMine); },
       annotations: function () { return annotations; },
       // The plan's notes plus this tab's: a save replaces this writer's at the rows it names.
       notes: function () { return fieldNotes; },
-      mineNotes: function () { return fieldNotes.filter(isMineNote); },
       // The island's own revision: the server writes only into the plan this page read.
       rev: function () { return typeof data.rev === "string" ? data.rev : ""; },
       settled: function () { return saved || approved || closed; },
       setStatus: setStatus,
-      buttons: function () { return { approve: approveButton, save: saveButton, post: postButton }; },
+      buttons: function () { return { approve: approveButton, save: saveButton }; },
       clearDraft: clearDraft,
       markClean: function () { dirty = false; },
-      adoptName: adoptName,
       offerReload: offerReload,
       markSettled: function (kind) {
         if (kind === "saved") saved = true;
@@ -329,10 +326,6 @@ ${WEB_MARKDOWN_JS}
 
   function save() {
     saveReview(settlement());
-  }
-
-  function postComments() {
-    postReviewComments(settlement());
   }
 
   function approve() {

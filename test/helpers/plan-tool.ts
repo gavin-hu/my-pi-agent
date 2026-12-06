@@ -279,9 +279,6 @@ export function planSavingWeb(annotations: PlanAnnotation[]): PlanWebReview {
 			},
 		}),
 		current: () => undefined,
-		share: async () => undefined,
-		stopSharing: async () => undefined,
-		shareState: () => undefined,
 		closeAll: async () => {},
 	};
 }
@@ -299,9 +296,6 @@ export function planCancellingWeb(): PlanWebReview {
 			},
 		}),
 		current: () => undefined,
-		share: async () => undefined,
-		stopSharing: async () => undefined,
-		shareState: () => undefined,
 		closeAll: async () => {},
 	};
 }
@@ -323,9 +317,6 @@ export function planApprovingWeb(annotations: PlanAnnotation[]): { web: PlanWebR
 			};
 		},
 		current: () => undefined,
-		share: async () => undefined,
-		stopSharing: async () => undefined,
-		shareState: () => undefined,
 		closeAll: async () => {},
 	};
 	return { web, starts };

@@ -136,6 +136,24 @@ const WEB_SURFACE: readonly string[] = [
 	"extensions/plan/web/web-",
 ];
 
+/**
+ * The capability that produced a wider bind: an address handed to the page server, and the
+ * vocabulary of the LAN listener that used to lend a review one.
+ *
+ * A `.listen(` ban cannot be green here: the shipped-source list reaches `extensions/`, `lib/`
+ * and `scripts/`, and `extensions/job` binds a unix socket and its daemon on purpose. What this
+ * names instead is what #1452 deleted — `serveHttp` carrying a `host`, and the two names a
+ * re-added seam has to import — so a page cannot widen its own reach without a red line. The
+ * line matcher cannot see a call wrapped across lines; there the type is the brace, because
+ * `ServeOptions` has no `host` left to pass.
+ */
+const NON_LOOPBACK_BIND: Ban = {
+	name: "non-loopback bind",
+	matches: (line) =>
+		/\bserveHttp\s*\(\s*\{[^}]*\bhost\s*:/.test(line) || /\b(?:SharedListener|lanAddresses)\b/.test(line),
+	reason: "serveHttp binds 127.0.0.1; a page opens one address on this machine (#1452)",
+};
+
 /** The bans shipped source breaks. */
 const SOURCE_BANS: readonly Ban[] = [
 	{
@@ -165,6 +183,7 @@ const SOURCE_BANS: readonly Ban[] = [
 	},
 	TYPED_SEPARATOR,
 	GLYPH_BAN,
+	NON_LOOPBACK_BIND,
 ];
 
 /** One file's bans: the glyph case skips its own owner and the browser surfaces. */
@@ -205,6 +224,12 @@ export const conventions: Law = {
 			problems.push("the `any` ban matches nothing: every suite would pass regardless");
 		if (!GLYPH_BAN.matches(`text: "${GLYPHS.check} done"`))
 			problems.push("the glyph ban matches nothing: every source would pass regardless");
+		if (!NON_LOOPBACK_BIND.matches("lan ??= await serveHttp({ host: address, ports: [0] });"))
+			problems.push("the bind ban matches no call carrying a host: a second listener would pass");
+		if (!NON_LOOPBACK_BIND.matches("import type { SharedListener } from './mount.ts';"))
+			problems.push("the bind ban matches no LAN vocabulary: a re-added seam would pass");
+		if (NON_LOOPBACK_BIND.matches("const server = await serveHttp({ ports: [0] });"))
+			problems.push("the bind ban matches a loopback call: every page server would red");
 
 		const suites = filesUnder(tree, ["extensions/", "lib/"], (path) => path.endsWith(".test.ts"));
 		const sources = filesUnder(
