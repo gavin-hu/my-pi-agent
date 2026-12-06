@@ -7,6 +7,11 @@
  * site that kept the old invocation — or never called it — goes red here, which a pin on a
  * constant can never do. The gated case is the behaviour both stand for, on a real `--no-ff`
  * merge; it skips on a default run, which is why it is not the only proof.
+ *
+ * The marks are the other half of the same promise: a surface names its files (`— files:`), the
+ * section is composed from them, and the close's row says which surface promised a file — or that
+ * none did. Those cases are here because this is the suite whose subject is "where the plan
+ * declared its files", and the parser they drive is the one the close reads.
  */
 
 import { describe, expect, test } from "bun:test";
@@ -17,7 +22,10 @@ import { join } from "node:path";
 import { planRecordingPi } from "../../../test/helpers/fixtures/plan.ts";
 import { runSlowSuites } from "../../../test/helpers/slow-suite.ts";
 import { filesDeviationAt } from "../index.ts";
-import { LANDING_FILES_ARGV } from "./contract.ts";
+import { composeSchemaTwo } from "../plan-compose.ts";
+import { declaredFiles, filesDeviation, LANDING_FILES_ARGV, markedFiles } from "./files.ts";
+import { sectionProblems } from "./contract.ts";
+import { sectionText } from "./scan.ts";
 
 const SHA = "43c49fb48563f828b77c85a513db7879ad57d3bd";
 /** A plan that declared two files, so a landing can touch one and leave one. */
@@ -28,6 +36,46 @@ const PLAN = [
 	"- ~ `docs/extensions/plan.md`",
 	"",
 ].join("\n");
+
+/** The surface a case marks its files on. */
+const SURFACE = "### The plan reader";
+
+/** A mark line, as a writer types it: a marker, then a bare or backticked path. */
+function marks(...files: string[]): string {
+	return `— files: ${files.join(" · ")}`;
+}
+
+/**
+ * A whole plan whose files live on its surface, with no `## File changes` section at all — the
+ * shape the composition exists for.
+ *
+ * `marks` is written outside the surface so a case can also hand a section that disagrees with it.
+ */
+function markedBody(marked: string): string {
+	return [
+		"# A plan",
+		"## Outcome",
+		"It still works.",
+		"## Context",
+		"Why it is needed.",
+		"## Not doing",
+		"- Nothing else.",
+		"## Changes",
+		SURFACE,
+		"",
+		"— list: one case carries it",
+		marked,
+		"",
+		"- one case",
+		"## Risks",
+		"- A bucket per host could leak — the suite shows it",
+		"## Verification",
+		"- It still shows — run: `bun test`.",
+		"## Steps",
+		"- One move.",
+		"",
+	].join("\n");
+}
 
 describe("the argv", () => {
 	test("asks a merge for its first parent's delta, with no header line to parse as a path", () => {
@@ -53,7 +101,9 @@ describe("the call site that spends it", () => {
 		const deviation = await filesDeviationAt(pi, "/repo", PLAN, SHA);
 
 		expect(deviation?.section).toBe("File changes");
-		expect(deviation?.did).toBe("left 1 file(s) of the plan untouched: docs/extensions/plan.md");
+		expect(deviation?.did).toBe(
+			"left 1 file(s) of the plan untouched: docs/extensions/plan.md (no surface claimed it)",
+		);
 		expect(deviation?.did).not.toContain("extensions/plan/index.ts");
 	});
 
@@ -62,6 +112,56 @@ describe("the call site that spends it", () => {
 		const { pi } = planRecordingPi("", 1);
 
 		expect(await filesDeviationAt(pi, "/repo", PLAN, SHA)).toBeUndefined();
+	});
+});
+
+describe("the surfaces' marks", () => {
+	test("are read off a surface's own line, with the markers the section takes", () => {
+		const body = markedBody(marks("+ extensions/plan/doc/contract.ts", "~ `a path/with a space.md`"));
+		expect(markedFiles(body)).toEqual([
+			{ mark: "~", path: "a path/with a space.md", surface: "The plan reader" },
+			{ mark: "+", path: "extensions/plan/doc/contract.ts", surface: "The plan reader" },
+		]);
+		// Nothing is written as a section yet, so the declared list is the marks' own paths.
+		expect(declaredFiles(body)).toEqual(["a path/with a space.md", "extensions/plan/doc/contract.ts"]);
+	});
+
+	test("compose the section a plan no longer types, in path order with the markers kept", () => {
+		const body = markedBody(marks("~ extensions/plan/doc/landing-files.test.ts", "+ extensions/plan/doc/contract.ts"));
+		const composed = composeSchemaTwo({ content: body, given: [] });
+		expect(composed.ok).toBe(true);
+		if (!composed.ok) return;
+		const section = sectionText(composed.body, "File changes") ?? "";
+		expect(section).toContain("- + `extensions/plan/doc/contract.ts`");
+		expect(section).toContain("- ~ `extensions/plan/doc/landing-files.test.ts`");
+		// Path order, not the order the writer named them in: the same marks compose one section.
+		expect(section.indexOf("contract.ts")).toBeLessThan(section.indexOf("landing-files.test.ts"));
+		expect(sectionProblems(composed.body)).toEqual([]);
+	});
+
+	test("leave a written section alone when it agrees, and refuse a body where it disagrees", () => {
+		const agreeing = markedBody(marks("~ docs/x.md")) + "## File changes\n\n- ~ `docs/x.md` — the page\n";
+		const kept = composeSchemaTwo({ content: agreeing, given: [] });
+		expect(kept.ok).toBe(true);
+		if (kept.ok) expect(sectionText(kept.body, "File changes")).toContain("`docs/x.md` — the page");
+
+		// A file the marks name and the section does not is a row a reviewer can act on, not a
+		// preference: `write` refuses it, and a stored plan hand-edited so carries the same row.
+		const disagreeing = markedBody(marks("~ docs/x.md")) + "## File changes\n\n- ~ `src/other.ts`\n";
+		const refused = composeSchemaTwo({ content: disagreeing, given: [] });
+		expect(refused.ok).toBe(false);
+		if (!refused.ok) expect(refused.message).toContain("only the marks: docs/x.md");
+		expect(sectionProblems(disagreeing).join("\n")).toContain("only the section: src/other.ts");
+	});
+
+	test("name the surface a landing promised a file on, or say no surface claimed it", () => {
+		const surfaces = markedFiles(markedBody(marks("~ docs/x.md")));
+		const untouched = filesDeviation(["docs/x.md", "src/gone.ts"], [], SHA, surfaces);
+		expect(untouched?.did).toContain("docs/x.md (promised by ### The plan reader)");
+		expect(untouched?.did).toContain("src/gone.ts (no surface claimed it)");
+
+		// Without the marks a caller gets the bare paths, which is what a plan predating them earns.
+		expect(filesDeviation(["docs/x.md"], [], SHA)?.did).toBe("left 1 file(s) of the plan untouched: docs/x.md");
 	});
 });
 

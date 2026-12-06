@@ -20,6 +20,11 @@
 import { FENCE, hasSection, itemsOf, lineAttributeOf, scanDoc, sectionRange, sectionText } from "./scan.ts";
 import type { PlanDocument, PlanPromise } from "./projections.ts";
 
+import { isFileLine, isMarkerOnly, markedFiles, writtenFiles } from "./files.ts";
+
+export { declaredFiles, filesDeviation, LANDING_FILES_ARGV } from "./files.ts";
+export type { MarkedFile } from "./files.ts";
+
 /** One section a plan owes, and what a missing one earns from the reviewer. */
 export interface SectionRule {
 	/** The heading a plan writes, without its hashes: `## Outcome`. */
@@ -60,7 +65,7 @@ export const SECTION_RULES: readonly SectionRule[] = [
 	{
 		title: "Changes",
 		refusal:
-			"one `###` per surface the change has, each stating its medium and drawing it, or `— list: why bullets carry it`",
+			"one `###` per surface the change has, each naming its files (`— files: ~ a.ts · + b.ts`) and stating its medium in a line of its own, or `— list: why bullets carry it`",
 		note: "one `###` per surface; the set is the writer's",
 	},
 	{ title: "Risks", refusal: "how it could go wrong and what would show it, or `— none: why`" },
@@ -140,18 +145,6 @@ export function sectionGaps(body: string): SectionGaps {
 function holdsSection(body: string, rule: SectionRule): boolean {
 	return hasSection(body, rule.title) || (rule.legacy ?? []).some((title) => hasSection(body, title));
 }
-
-/**
- * A `## File changes` line: the marker, then the path — backticked, or the first run of non-space.
- *
- * Both forms are read because the refusal, the contract row and the page all say "then the path",
- * and three voices that never name the markup cannot require it (#1434). A path with a space is
- * backticked; a bare one stops where the space is, which is the one caveat the form carries.
- */
-const FILE_MARK = /^[-*+]\s+`?([+~−-])`?\s+(?:`([^`]+)`|([^\s`]+))/;
-
-/** A line that opens with a marker and names nothing after it: the path is what it lacks. */
-const MARKER_ONLY = /^[-*+]\s+`?([+~−-])`?\s*$/;
 
 /** The keys a `## Verification` first line may open with, and what each declares. */
 export const KIND_KEYS = ["keeps", "reproduces"] as const;
@@ -287,7 +280,7 @@ export function surfaceProblems(body: string): string[] {
 export function missingMedium(body: string): string | undefined {
 	for (const surface of subsectionsOf(body, "Changes")) {
 		if (statesHow(surface.text)) continue;
-		return `\`### ${surface.title}\` states how it is shown — \`— medium: <${MEDIA.join(" | ")}>\` — or says \`— list: why bullets carry the change\`, or \`— none: why\``;
+		return `\`### ${surface.title}\` states how it is shown — on a line of its own under the \`###\`, never in the heading: \`— medium: <${MEDIA.join(" | ")}>\` with a \`\`\`text fence under it, or \`— list: why bullets carry the change\`, or \`— none: why\``;
 	}
 	return undefined;
 }
@@ -366,7 +359,7 @@ export function sectionProblems(body: string): string[] {
 	for (const item of files === undefined ? [] : itemsOf(files)) {
 		if (isFileLine(item)) continue;
 		problems.push(
-			MARKER_ONLY.test(`- ${item.raw}`)
+			isMarkerOnly(item)
 				? "`## File changes` line `—` names no file: the path follows the marker, `- ~ src/a.ts` or with the path backticked"
 				: "`## File changes` has a line with no marker and path: `- ~ src/a.ts` — `+` added, `~` changed, `−` removed, then the path",
 		);
@@ -375,72 +368,30 @@ export function sectionProblems(body: string): string[] {
 		problems.push("`## File changes` names no file: a marked line each, or `— none: why`");
 	}
 
+	// Two spellings of one list: the section a writer typed, and the marks on the surfaces. A
+	// refine can leave both, so a review that silently preferred one would hide the disagreement
+	// from the only reader who can settle it.
+	const written = writtenFiles(body);
+	const marked = markedFiles(body);
+	if (written.length > 0 && marked.length > 0) {
+		const onlyWritten = written.filter((path) => !marked.some((file) => file.path === path));
+		const onlyMarked = marked.filter((file) => !written.includes(file.path));
+		if (onlyWritten.length > 0 || onlyMarked.length > 0) {
+			problems.push(
+				`\`## File changes\` and the surfaces' \`— files:\` marks disagree: ${[
+					...(onlyWritten.length === 0 ? [] : [`only the section: ${onlyWritten.join(", ")}`]),
+					...(onlyMarked.length === 0 ? [] : [`only the marks: ${onlyMarked.map((file) => file.path).join(", ")}`]),
+				].join("; ")}`,
+			);
+		}
+	}
+
 	const risks = sectionText(body, "Risks");
 	if (risks !== undefined && !hasStructure(risks)) {
 		problems.push("`## Risks` states no risk: a bullet each, or `— none: why`");
 	}
 
 	return problems;
-}
-
-/** Whether one `## File changes` item says what happens to which file. */
-function isFileLine(item: { raw: string }): boolean {
-	return FILE_MARK.test(`- ${item.raw}`);
-}
-
-/**
- * The paths a plan's `## File changes` section names, in file order.
- *
- * The close compares this with the merge's own list, so what a plan promised to touch and what it
- * actually touched are the same fact told twice — the prediction is signed with its section, the
- * record is written beside it.
- */
-export function declaredFiles(body: string): string[] {
-	const section = sectionText(body, "File changes");
-	if (section === undefined) return [];
-	return itemsOf(section)
-		.map((item) => {
-			const match = FILE_MARK.exec(`- ${item.raw}`);
-			return match?.[2] ?? match?.[3] ?? "";
-		})
-		.filter((path) => path !== "");
-}
-
-/**
- * A landing's difference from the list its plan declared, as one deviation, or undefined when the
- * two agree — or when the plan declared nothing to compare.
- *
- * Named paths on both sides, because "a deviation" a person cannot act on is a line they learn to
- * skip: the sentence says which files the landing added and which the plan never touched.
- */
-export function filesDeviation(
-	declared: readonly string[],
-	landed: readonly string[],
-	sha: string,
-): { section: string; did: string; because: string } | undefined {
-	if (declared.length === 0) return undefined;
-	const undeclared = landed.filter((path) => !declared.includes(path));
-	const untouched = declared.filter((path) => !landed.includes(path));
-	if (undeclared.length === 0 && untouched.length === 0) return undefined;
-	const parts = [
-		undeclared.length === 0
-			? ""
-			: `landed ${undeclared.length} file(s) the plan did not declare: ${undeclared.join(", ")}`,
-		untouched.length === 0 ? "" : `left ${untouched.length} file(s) of the plan untouched: ${untouched.join(", ")}`,
-	].filter((part) => part !== "");
-	return { section: "File changes", did: parts.join("; "), because: `the diff of merge ${sha.slice(0, 7)}` };
-}
-
-/**
- * The argv that names the files a landing touched.
- *
- * `-m` because a merge carries no diff without it: `git show --name-only` on a `--no-ff` merge
- * prints nothing, which is how a close came to record every declared file as untouched (#1416).
- * `--first-parent` because a landing's delta is its first parent's — the other parent is the trunk
- * as it stood, so a conflict resolution that pulled a trunk file in is not the card's own work.
- */
-export function LANDING_FILES_ARGV(sha: string): string[] {
-	return ["show", "-m", "--first-parent", "--name-only", "--format=", sha];
 }
 
 /** The first non-blank line of a section, trimmed, or undefined when the section is not there. */

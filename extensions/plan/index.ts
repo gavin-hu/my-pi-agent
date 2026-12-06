@@ -37,7 +37,8 @@ import { BASH_TOOL, QUESTION_TOOL, TODO_TOOL } from "../../lib/kernel/host/tool-
 import { clip } from "../../lib/surface/tui/fit.ts";
 import { setChip, STATUS_KEYS } from "../../lib/surface/tui/glyphs.ts";
 import { planModeNotice, registerCommands } from "./commands.ts";
-import { contractBullets, declaredFiles, filesDeviation, LANDING_FILES_ARGV } from "./doc/contract.ts";
+import { contractBullets } from "./doc/contract.ts";
+import { declaredFiles, filesDeviation, LANDING_FILES_ARGV, markedFiles } from "./doc/files.ts";
 import { checkMarks, unprovenClaims, extractPlanSteps } from "./doc/projections.ts";
 import { registerPlansCommand } from "./plans-command.ts";
 import { createPlanPolicy, planMode as planRecord } from "./policy.ts";
@@ -143,9 +144,11 @@ interface LandedClose {
  * The deviation a landing's own file list earns against the plan's declared one.
  *
  * The declared paths come from the file the person signed; the landed ones from the merge's own
- * diff, read through the host's exec because a landing is the only moment both exist. Every path
- * in between is silent: no `pi`, no merge this build can read, or a git that answers nothing is not
- * evidence that the plan was wrong — and a fabricated deviation is worse than a missing one.
+ * diff, read through the host's exec because a landing is the only moment both exist. The plan's
+ * own marks travel with them, so a file the plan never landed is named with the surface that
+ * promised it — or as one no surface claimed. Every path in between is silent: no `pi`, no merge
+ * this build can read, or a git that answers nothing is not evidence that the plan was wrong — and
+ * a fabricated deviation is worse than a missing one.
  */
 export async function filesDeviationAt(
 	pi: ExtensionAPI | undefined,
@@ -163,7 +166,7 @@ export async function filesDeviationAt(
 			.split("\n")
 			.map((line) => line.trim())
 			.filter((line) => line !== "");
-		return filesDeviation(declared, landed, sha);
+		return filesDeviation(declared, landed, sha, markedFiles(content));
 	} catch {
 		return undefined;
 	}
