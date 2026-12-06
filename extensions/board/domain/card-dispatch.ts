@@ -3,9 +3,9 @@
  * and the result the transcript prints.
  *
  * Sixteen verbs, and every one of them names one card: `show` reads it, `take` and `release` change
- * who holds it, `move` changes its lane, `contract` and `present` write the promises a gate reads,
+ * who holds it, `advance` changes its lane, `contract` and `present` write the promises a gate reads,
  * `resign` drops a spot-check the trunk outgrew, `hand` gives it away, and
- * `shelve`/`unshelve`/`archive`/`drop` take it out of the round. The
+ * `park`/`resume`/`archive`/`drop` take it out of the round. The
  * collection is `dispatch.ts`'s, and the preamble both share — the actor, the store, the writer, the
  * proofs — is `call.ts`'s, so this module is one switch and the bodies only a card verb has.
  *

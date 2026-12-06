@@ -46,7 +46,7 @@ export const CARD_DESCRIPTION =
  * ceiling in `test/prompt-budget.test.ts` is for: one idea per bullet, and none of them already said.
  */
 export const CARD_GUIDELINES = [
-	"`take` a card, design it in plan mode, `contract` it, `present` it, then `move` it to `execute`; `present` again before `done`.",
+	"`take` a card, design it in plan mode, `contract` it, `present` it, `advance` it to `execute`; `present` again before `done`.",
 	"Never edit a card you do not hold: `hand` it on, or `release` it — `release from` takes back a stopped owner's.",
 	"An offer in your mail is nobody's: `take` it, then plan it.",
 ];
