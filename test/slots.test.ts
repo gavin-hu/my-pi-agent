@@ -16,7 +16,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, test } from "bun:test";
 import { DEFAULT_BUDGET, readBudget, recordPath, slotDir, slotsRoot } from "./helpers/slots/dir.ts";
-import { type LeaseRecord, leaseSlot, readRecord, type Seams } from "./helpers/slots/lease.ts";
+import { type LeaseRecord, leaseSlot, processAlive, readRecord, type Seams } from "./helpers/slots/lease.ts";
 
 /** A machine of the case's own, cleaned up by the caller. */
 function machine(): string {
@@ -207,5 +207,20 @@ describe("the machine's directory", () => {
 		writeFileSync(join(root, "budget.json"), `${JSON.stringify({ slots: -1, pollMs: "soon" })}\n`);
 		expect(readBudget(root)).toEqual(DEFAULT_BUDGET);
 		rmSync(root, { recursive: true, force: true });
+	});
+});
+
+describe("process liveness", () => {
+	test("answers for this process and for a pid that cannot be running", () => {
+		expect(processAlive(process.pid)).toBe(true);
+		// 2**22 is above macOS's default maximum pid, so the OS answers ESRCH.
+		expect(processAlive(4_194_304)).toBe(false);
+	});
+
+	test("answers no for a pid of zero without asking the OS", () => {
+		// `process.kill(0, 0)` signals the caller's own process group and answers happily, so a record
+		// that somehow named zero would read as a live holder for ever.
+		expect(processAlive(0)).toBe(false);
+		expect(processAlive(-1)).toBe(false);
 	});
 });

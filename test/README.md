@@ -26,18 +26,18 @@ narrow run is `bun test --changed=main` **and** `bun test test/`, and a change t
 to the runner rather than to the code, which is a reason to run everything.
 
 Two runs on one machine starve each other's spawns, and the suites that wait on a child are
-the ones that break — so the test preload takes a machine-wide lock before any case runs
-(`helpers/lock.ts`, registered in `bunfig.toml`). A second run prints who holds it and for how
-long, waits up to ten minutes, and then runs beside it and says so. `PI_NO_LOCK=1` skips the
-lock entirely. A `--parallel` run shares one lock: its workers are spawned by Bun itself, so they
-never inherit the holder's `PI_LOCKED` marker — measured on 1.4.3, they queued on each other for
-the whole ten minutes — which is why the record carries the invocation's parent pid, `root`, and a
-worker whose parent holds the lock goes on with it rather than waiting.
+the ones that break — so capacity is leased per expensive child, not per run (`helpers/slots/`).
+A browser suite takes a seat before it boots a browser and gives it back when its file is done; a
+suite that only reads strings takes nothing and never waits. A machine allows the seats its
+`budget.json` states — in `<tmpdir>/pi-<uid>-slots-v<schema>/`, resting on 8, the workers one pane
+runs, because each file boots its own browser now that no machine-wide Chrome is shared. A run that
+cannot be seated waits five seconds, announces it once, and then runs outside the lease saying so.
 
-The record a run leaves behind is deliberate rather than a bug: bun's test process does not run
-an `exit` handler, so a release is best effort and the *next* run replaces a dead holder by pid,
-silently. Liveness decides, not the file's presence — and a record older than five minutes is
-stale whatever its pid says, so a reused pid cannot inherit the machine.
+A seat is a record in its own slot directory, claimed by `link` and reclaimed by renaming the exact
+record judged dead, so one pane acts on a stale seat and a release can never unlink a record a third
+pane has since taken. Liveness decides, not the record's presence: a dead pid, an endpoint that
+stopped answering, or a record older than the TTL is reclaimable whatever it says. `PI_NO_LEASE=1`
+skips the lease entirely, for a repro that needs its own process — `browser-bench.ts` is one.
 
 ### What a change costs
 
@@ -84,10 +84,11 @@ keep its output, and say in the handover that it did not reproduce — which bea
 a second full run. Never pipe a gate through `tail` while doing it: a truncated run cannot name
 the case it lost, and a red nobody can name is a red nobody can file.
 
-The lock above is the first thing to check. A line saying it waited means another run was on this
-machine, which is the ordinary cause of a starved spawn: the same suite, failing alone at the
-wrong moment and green on the re-run. Nothing about the first red is a regression until it comes
-back, and then it is a card.
+A `slots:` line saying it waited means another pane was on this machine, which is the ordinary
+cause of a starved spawn: the same suite, failing alone at the wrong moment and green on the
+re-run. Check `pgrep -fl "[b]un test"` and `uptime` first — a load seen while a known sweep runs is
+that sweep — and if a gate refused rather than reddened, read `scripts/gate-lock.ts`'s own line.
+Nothing about the first red is a regression until it comes back, and then it is a card.
 
 One case budget reaches both invocations. `helpers/budget.ts` states
 `CASE_BUDGET_MS`; `helpers/preload.ts` hands it to every case with
@@ -520,6 +521,7 @@ test/
   helpers/                 # ALL shared doubles and fixtures
     fakes.ts  context.ts  process.ts  env.ts  entries.ts  config.ts
     git.ts    platform.ts  preload.ts  clock.ts  files.ts  comments.ts
+    slots/                 # the machine's capacity: dir.ts, lease.ts, lines.ts
     surface.ts             # the catalog and the registered surface, counted from the tree
     docs.ts                # the Markdown readers the page contract shares (headings, sections, tables)
     board-page.ts          # the shipped board page, served over a fixture store
