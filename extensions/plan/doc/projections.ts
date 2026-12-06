@@ -275,8 +275,9 @@ export function planStepSummary(plan: string, schema?: StepSchema): PlanStepSumm
 /**
  * One checkbox change: a 1-based step number and the state to set.
  *
- * A display projection, not a write: the review draws a plan with the rows' progress laid over
- * it, and the file itself is never touched (the todo list owns progress).
+ * A display projection, not a write: the review draws a plan with the rows' progress laid over it.
+ * The file's own boxes are written from the list, by the store, when a row completes — see
+ * `index.ts`'s tick, which is the one writer of them.
  */
 export interface StepEdit {
 	step: number;

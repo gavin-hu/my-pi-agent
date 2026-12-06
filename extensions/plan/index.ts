@@ -43,7 +43,7 @@ import { registerPlansCommand } from "./plans-command.ts";
 import { createPlanPolicy, planMode as planRecord } from "./policy.ts";
 import { createPlanRuntime } from "./runtime.ts";
 import { registerTools } from "./tools.ts";
-import { unmarkedSteps } from "./todos.ts";
+import { branchTodos, unmarkedSteps } from "./todos.ts";
 import { createLazyPlanWebReview } from "./web/web-lazy.ts";
 
 import type { MountSource } from "../../lib/surface/http/mount.ts";
@@ -445,8 +445,7 @@ export default function planMode(pi: ExtensionAPI, deps: PlanDeps = {}): void {
 	 */
 	pi.on("tool_execution_end", async (event, ctx) => {
 		if (event.isError || event.toolName !== TODO_TOOL || runtime.isEnabled()) return;
-		const { lastList } = await import("../../lib/shared/todo/replay.ts");
-		const todos = lastList(ctx.sessionManager.getBranch());
+		const todos = await branchTodos(ctx.sessionManager.getBranch());
 		const paths = new Set(todos.flatMap((todo) => (todo.planStep === undefined ? [] : [todo.planStep.path])));
 		if (paths.size === 0) return;
 		const { stateOf } = await runtime.deferred.planFile.get();
