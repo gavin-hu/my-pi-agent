@@ -26,7 +26,7 @@ import { realPathOfNearest } from "../../lib/kernel/core/path.ts";
 import { toolResultDetails } from "../../lib/kernel/host/tool-result.ts";
 import { GIT_TOOL, PLAN_TOOL as PLAN_TOOL_NAME } from "../../lib/kernel/host/tool-names.ts";
 import { createToolSetNarrowings } from "../../lib/kernel/host/tool-set.ts";
-import { GLYPHS, STATUS_KEYS } from "../../lib/surface/tui/glyphs.ts";
+import { GLYPHS, setChip, STATUS_KEYS } from "../../lib/surface/tui/glyphs.ts";
 import { createPlanStore, type PlanStore } from "./plans.ts";
 import { sameSections, sectionDigests, type SectionDigest } from "./doc/digest.ts";
 
@@ -318,7 +318,7 @@ export function createPlanRuntime(
 	const setStatus = (ctx: ExtensionContext): void => {
 		// Published unstyled: the chip's text is what a footer without bytefly shows, and
 		// bytefly's mode segment paints the mode by role instead of reading this pill.
-		ctx.ui.setStatus(STATUS_KEYS.planMode, enabled ? statusText() : undefined);
+		setChip(ctx.ui, STATUS_KEYS.planMode, enabled ? statusText() : undefined);
 	};
 
 	const setEnabled = (next: boolean, ctx: ExtensionContext | undefined, persist: boolean): void => {

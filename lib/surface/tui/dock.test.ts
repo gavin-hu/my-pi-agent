@@ -6,15 +6,61 @@
 
 import { describe, expect, test } from "bun:test";
 import { chromeBelow, dockSlot, registerChromeBelow } from "./dock.ts";
+import { chipRows, setChip, STATUS_KEYS } from "./glyphs.ts";
+
+/** A target that draws nothing: these cases are about the price, not the host's status line. */
+const QUIET = { setStatus: (): void => undefined };
 
 describe("dockSlot", () => {
 	test("keeps the host's two footer rows when nothing is registered", () => {
 		// The regression this suite exists for: an unregistered height is Pi's own footer, not nothing,
 		// so a 36-row terminal still spends the path row, the status row and the dock's edge.
 		expect(chromeBelow()).toBe(0);
+		// A suite that painted a chip gives the record back, so this price cannot be read off it.
+		expect(chipRows()).toBe(0);
 		expect(dockSlot(36)).toBe(33);
 		expect(dockSlot(24)).toBe(21);
 		expect(dockSlot(18)).toBe(15);
+	});
+
+	test("prices the host's third row while a chip is up, and gives it back on the clear", () => {
+		// Pi draws one more row under its footer while any extension chip is up (#1401): a board that
+		// does not price it draws over its own closing rule, which is what the live sweep measures.
+		setChip(QUIET, STATUS_KEYS.planMode, "≡ plan");
+		try {
+			expect(chipRows()).toBe(1);
+			expect(dockSlot(36)).toBe(32);
+			expect(dockSlot(24)).toBe(20);
+			expect(dockSlot(18)).toBe(14);
+		} finally {
+			setChip(QUIET, STATUS_KEYS.planMode, undefined);
+		}
+		expect(dockSlot(36)).toBe(33);
+	});
+
+	test("one row however many chips are up", () => {
+		setChip(QUIET, STATUS_KEYS.planMode, "≡ plan");
+		setChip(QUIET, STATUS_KEYS.jobs, "▸ 2");
+		try {
+			expect(chipRows()).toBe(1);
+			expect(dockSlot(36)).toBe(32);
+		} finally {
+			setChip(QUIET, STATUS_KEYS.planMode, undefined);
+			setChip(QUIET, STATUS_KEYS.jobs, undefined);
+		}
+	});
+
+	test("a bar replaces the host's rows whole, chip or no chip", () => {
+		// bytefly's bar is drawn in the footer's place, and the sweep reads `bar 2` with a chip up: a
+		// registered bar must not be charged for a host row it covers (#1401).
+		const clear = registerChromeBelow("test.footer", 2);
+		setChip(QUIET, STATUS_KEYS.planMode, "≡ plan");
+		try {
+			expect(dockSlot(36)).toBe(33);
+		} finally {
+			setChip(QUIET, STATUS_KEYS.planMode, undefined);
+			clear();
+		}
 	});
 
 	test("prices the same slot for a bar as tall as the host's footer", () => {
