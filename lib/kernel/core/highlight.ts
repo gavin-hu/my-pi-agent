@@ -16,6 +16,7 @@
 
 import { extname } from "node:path";
 import { escapeHtml } from "./escape.ts";
+import { createState, span, type ScanState, type TokenClass } from "./highlight/markup.ts";
 import {
 	createBudget,
 	findQuote,
@@ -32,8 +33,7 @@ import {
 /** The languages the first-party tokenizer understands. */
 export type HighlightLanguage = "js" | "ts" | "json" | "css" | "html" | "shell" | "python" | "java" | "yaml" | "sql";
 
-/** A token class; the CSS uses it as `tok-<class>`. */
-export type TokenClass = "comment" | "string" | "number" | "keyword" | "literal" | "tag" | "attr" | "prop" | "var";
+export type { TokenClass };
 
 const EXTENSIONS: Record<string, HighlightLanguage> = {
 	js: "js",
@@ -101,33 +101,6 @@ const FENCE_ALIASES: Record<string, HighlightLanguage> = {
 export function fenceLanguage(info: string): HighlightLanguage | undefined {
 	const token = (info.trim().split(/\s+/)[0] ?? "").replace(/^\./, "").toLowerCase();
 	return token.length > 0 ? (EXTENSIONS[token] ?? FENCE_ALIASES[token]) : undefined;
-}
-
-/** Mutable carry state; only the fields a language uses are read or written. */
-interface ScanState {
-	/** Inside a block comment. */
-	comment: boolean;
-	/** Inside a backtick-delimited template literal. */
-	template: boolean;
-	/** Brace depth, so CSS can tell selectors from declarations. */
-	depth: number;
-	/** Inside an HTML comment. */
-	htmlComment: boolean;
-	/** Inside an HTML tag (past the tag name). */
-	htmlTag: boolean;
-	/** The active Python triple-quote delimiter (`"""` or `'''`), or `""`. */
-	tripleQuote: string;
-	/** The pass's step budget; see `./highlight-scan.ts` for what a spent one means. */
-	budget: ScanBudget;
-}
-
-function createState(budget: ScanBudget): ScanState {
-	return { comment: false, template: false, depth: 0, htmlComment: false, htmlTag: false, tripleQuote: "", budget };
-}
-
-/** Wrap already-escaped-safe text in a token span. */
-function span(tokenClass: TokenClass, text: string): string {
-	return text.length > 0 ? `<span class="tok-${tokenClass}">${escapeHtml(text)}</span>` : "";
 }
 
 const JS_KEYWORDS = new Set([
