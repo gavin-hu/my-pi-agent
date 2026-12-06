@@ -16,7 +16,8 @@ import { makeClock } from "../../../test/helpers/clock.ts";
 import { tempDir } from "../../../test/helpers/env.ts";
 import { jobFacts } from "../../../test/helpers/fixtures/job.ts";
 import { makeTempTracker } from "../../../test/helpers/git.ts";
-import { settle, waitFor } from "../../../test/helpers/process.ts";
+import { settle, waitFor, QUIET_MS } from "../../../test/helpers/process.ts";
+
 import { statusPathFor } from "../paths.ts";
 import { SETTLE_TICK_MS, createSettler, ownsPid, type Settler } from "./adopt.ts";
 import { createRecords, type JobRecords, type StoredJob } from "./records.ts";
@@ -122,7 +123,7 @@ describe("the settle tick", () => {
 		expect(bench.settled.map((job) => job.facts.id)).toEqual([id]);
 
 		// Nothing reads running now, so the pass after the settle armed nothing: one push, one exit.
-		await settle(30);
+		await settle(QUIET_MS);
 		expect(bench.ticks).toHaveLength(2);
 		expect(bench.settled).toHaveLength(1);
 	});
@@ -133,7 +134,7 @@ describe("the settle tick", () => {
 
 		await bench.settler.watch();
 		await bench.tick(() => bench.ticks.length === 2);
-		await settle(30);
+		await settle(QUIET_MS);
 
 		expect(bench.settled).toEqual([]);
 		expect((await bench.records.read(id))?.exit).toBeNull();
@@ -145,7 +146,7 @@ describe("the settle tick", () => {
 
 		await bench.settler.watch();
 		await bench.tick(() => bench.ticks.length === 2);
-		await settle(30);
+		await settle(QUIET_MS);
 
 		expect(bench.settled).toEqual([]);
 		expect((await bench.records.read(held))?.exit).toBeNull();
@@ -163,7 +164,7 @@ describe("the settle tick", () => {
 		bench.settler.stop();
 		expect(bench.ticks[0]?.cancelled).toBe(true);
 		await bench.tick(() => true);
-		await settle(30);
+		await settle(QUIET_MS);
 		expect(bench.settled).toEqual([]);
 		expect((await bench.records.read(id))?.exit).toBeNull();
 	});

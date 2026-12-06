@@ -19,8 +19,18 @@
 import { describe, expect, test } from "bun:test";
 import { spawnSync } from "node:child_process";
 import { join } from "node:path";
+import { BROWSER_SUITES } from "../test/helpers/browser-suites.ts";
 import { CASE_BUDGET_MS } from "../test/helpers/budget.ts";
-import { display, type Facts, hintFor, PARALLEL_HINT_MS, parseParallel, planFor, RUNNER_FILES } from "./check.ts";
+import {
+	display,
+	type Facts,
+	hintFor,
+	PARALLEL_HINT_MS,
+	parseParallel,
+	planFor,
+	RUNNER_FILES,
+	SELECTION_FILES,
+} from "./check.ts";
 
 /** A branch that changed one leaf module. */
 const LEAF: Facts = { changed: ["lib/shared/workflow/verify.ts"] };
@@ -119,12 +129,67 @@ describe("what widens the gate", () => {
 			"bun.lock",
 			"bunfig.toml",
 			"package.json",
+			"scripts/check.ts",
 			"test/gates/registry.ts",
 			"test/helpers/browser-suites.ts",
 			"test/helpers/preload.ts",
 			"tsconfig.json",
 		]);
-		for (const path of RUNNER_FILES) expect(testLines({ changed: [path] })).toEqual(["bun test --timeout 90000"]);
+		// The layer's declaration is the one path in the union that is *data*: it plans the layer it
+		// declares, and its own answer is the next describe block.
+		const logic = RUNNER_FILES.filter((path) => !SELECTION_FILES.includes(path));
+		for (const path of logic) expect(testLines({ changed: [path] })).toEqual(["bun test --timeout 90000"]);
+	});
+});
+
+describe("a declaration change", () => {
+	/** The layer's list, and a suite file a branch adding a row would carry beside it. */
+	const DECLARATION = "test/helpers/browser-suites.ts";
+	const ADDED_SUITE = "extensions/board/view/hold.test.ts";
+
+	test("adding a row for a suite this branch names keeps the ordinary chain", () => {
+		// The branch's own diff carries the suite the row declares, so `--changed=main` runs it: the
+		// declaration adds nothing the gate is not already paying for.
+		const plan = planFor({ changed: [DECLARATION, ADDED_SUITE] });
+		expect(plan.commands).toHaveLength(4);
+		expect(display(plan.commands[2] ?? [])).toBe("bun test --timeout 90000 --changed=main");
+		expect(display(plan.commands[3] ?? [])).toBe("bun test --timeout 90000 test/");
+		expect(plan.why).toContain("adds rows");
+	});
+
+	test("removing or moving a row runs the layer it declares, under the one budget", () => {
+		// A removal changes coverage, not just the diff: the suites the declaration still names are the
+		// honest set, and they ride the fourth command as the paths the law reads.
+		const plan = planFor({ changed: [DECLARATION], selectionRemoved: true });
+		expect(plan.commands).toHaveLength(5);
+		expect((plan.commands[3] ?? []).slice(4)).toEqual([...BROWSER_SUITES].sort());
+		for (const line of plan.commands.slice(2).map((command) => display(command))) {
+			expect(line).toContain(`--timeout ${CASE_BUDGET_MS}`);
+		}
+		expect(display(plan.commands[4] ?? [])).toBe("bun test --timeout 90000 test/");
+		expect(plan.why).toContain("lost a row");
+	});
+
+	test("a runner-logic file in the same diff wins over the selection list", () => {
+		// The case the split can get wrong while looking right: a card that adds a suite row and edits
+		// the runner in one branch must run everything, whatever the declaration says.
+		const plan = planFor({ changed: [DECLARATION, "scripts/check.ts", ADDED_SUITE], selectionRemoved: true });
+		expect(plan.commands).toHaveLength(3);
+		expect(testLines({ changed: [DECLARATION, "scripts/check.ts"] })).toEqual(["bun test --timeout 90000"]);
+		expect(plan.why).toContain("scripts/check.ts");
+	});
+
+	test("the law registry is logic, not selection", () => {
+		// A law row added to the registry is run by `test/gates/laws.test.ts`, and a law that never ran
+		// is worse than a slow sweep — so the registry keeps the full sweep.
+		expect(SELECTION_FILES).not.toContain("test/gates/registry.ts");
+		expect(testLines({ changed: ["test/gates/registry.ts"] })).toEqual(["bun test --timeout 90000"]);
+	});
+
+	test("names the layer it declares, so its command cannot drift from the law's list", () => {
+		expect([...BROWSER_SUITES].length).toBeGreaterThan(40);
+		const layer = planFor({ changed: [DECLARATION], selectionRemoved: true }).commands[3] ?? [];
+		for (const path of BROWSER_SUITES) expect(layer).toContain(path);
 	});
 });
 

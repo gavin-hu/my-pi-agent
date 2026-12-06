@@ -4,7 +4,7 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import { settle } from "../../../test/helpers/process.ts";
+import { settle, SILENT_MS } from "../../../test/helpers/process.ts";
 import { testMountSource } from "../../../test/helpers/serve.ts";
 import {
 	apiOf,
@@ -73,7 +73,7 @@ describe("plan poll", () => {
 		await store.saveFeedback("/repo", PATH, [{ anchor: 1, comment: "a note", author: "alice" }]);
 		manual.fire();
 
-		expect(await Promise.race([frame, settle(60).then(() => "silent")])).toBe("silent");
+		expect(await Promise.race([frame, settle(SILENT_MS).then(() => "silent")])).toBe("silent");
 	});
 
 	test("treats a deleted plan as no news rather than a failure", async () => {
@@ -85,7 +85,7 @@ describe("plan poll", () => {
 		remove();
 		manual.fire();
 
-		expect(await Promise.race([frame, settle(60).then(() => "silent")])).toBe("silent");
+		expect(await Promise.race([frame, settle(SILENT_MS).then(() => "silent")])).toBe("silent");
 	});
 
 	test("stops polling when the review closes", async () => {

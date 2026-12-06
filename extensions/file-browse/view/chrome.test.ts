@@ -85,6 +85,11 @@ describe("the live script", () => {
 		// through the kit's one table rather than a word of this page's.
 		expect(LIVE_CLIENT_JS).toContain("paintLiveState(liveChip, state");
 		expect(LIVE_CLIENT_JS).not.toContain('paintLiveState("reconnecting"');
+		// Every paint's first argument is the chip: a string there is a receiver the kit cannot
+		// write to, and the snapshot handler threw on its first line — no branch, no marks, no
+		// hover — while every assertion above stayed green.
+		expect(LIVE_CLIENT_JS).toContain('paintLiveState(liveChip, "live", "", liveTitle("live"))');
+		expect(LIVE_CLIENT_JS).not.toContain('paintLiveState("');
 		expect(LIVE_CLIENT_JS).toContain("liveServer =");
 		expect(LIVE_CLIENT_JS).toContain("showLiveReload();");
 		// The page's own copy of the pill, and of its word, are gone: a second shape is how the
