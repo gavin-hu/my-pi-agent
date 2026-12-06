@@ -139,6 +139,7 @@ const CARRIED: readonly Carried[] = [
 	{ tool: "card", at: "from", bound: "maxLength", value: MAX_LABEL, class: "published" },
 	{ tool: "session", at: "paths", bound: "minItems", value: MIN_PATHS, class: "published" },
 	{ tool: "session", at: "paths", bound: "maxItems", value: MAX_SESSION_PATHS, class: "published" },
+	{ tool: "session", at: "ids", bound: "maxItems", value: MAX_DISCARD, class: "published" },
 	{ tool: "session", at: "text", bound: "maxLength", value: MAX_MESSAGE_TEXT, class: "published" },
 	{ tool: "session", at: "to", bound: "maxLength", value: MAX_LABEL, class: "published" },
 	{ tool: "job", at: "command", bound: "maxLength", value: MAX_COMMAND, class: "published" },
