@@ -26,6 +26,8 @@ export type PlanFileRead = { ok: true; file: PlanFile } | { ok: false; error: Le
 export interface PlanStateRead {
 	state: PlanState;
 	record?: { line: number; message: string };
+	/** What the landing answered, when the record carries a close: the merge, and the claims it left open. */
+	close?: { merge?: string; unproven: number };
 }
 
 /**
@@ -86,7 +88,15 @@ export function stateOf(content: string): PlanStateRead {
 	const read = readPlanFile(content);
 	if (!read.ok) return { state: "unrecorded", record: read.error };
 	const { ledger } = read.file;
-	if (ledger.closed !== undefined) return { state: "closed" };
+	if (ledger.closed !== undefined) {
+		return {
+			state: "closed",
+			close: {
+				unproven: ledger.closed.unproven.length,
+				...(ledger.closed.merge === undefined ? {} : { merge: ledger.closed.merge }),
+			},
+		};
+	}
 	if (ledger.approved !== undefined) return { state: "approved" };
 	return { state: "unsigned" };
 }

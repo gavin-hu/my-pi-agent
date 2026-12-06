@@ -28,6 +28,14 @@ export interface SectionRule {
 	refusal: string;
 	/** What the section does, in the words a surface that describes it uses: the goal, the todo list. */
 	note?: string;
+	/**
+	 * Another spelling a plan this build did not write may hold, read as this section.
+	 *
+	 * One rename is enough to need it: the step list was `## Approach` before `## Steps`, and the
+	 * stored plans that say so are signed, with their approvals keyed by the old heading. A legacy
+	 * spelling is read and never written — `write` names the title.
+	 */
+	legacy?: readonly string[];
 }
 
 /**
@@ -61,7 +69,8 @@ export const SECTION_RULES: readonly SectionRule[] = [
 		note: "a claim each, ending `— run: <command>` or `— judged`; the close answers these",
 	},
 	{
-		title: "Approach",
+		title: "Steps",
+		legacy: ["Approach"],
 		refusal: "the steps, one outcome per top-level item",
 		note: "one outcome per top-level item; these become the todo list",
 	},
@@ -117,7 +126,18 @@ export interface SectionGaps {
  * `## Risks` clears it with no tool write, and a section renamed is a gap again.
  */
 export function sectionGaps(body: string): SectionGaps {
-	return { required: REQUIRED_SECTIONS.filter((title) => !hasSection(body, title)) };
+	return { required: SECTION_RULES.filter((rule) => !holdsSection(body, rule)).map((rule) => rule.title) };
+}
+
+/**
+ * Whether a body holds a section, in the spelling this build writes or one a stored plan kept.
+ *
+ * The one rule both readers of the table ask: a gap is a section nobody wrote, and an order is a
+ * sequence of the sections that are there — so a plan whose step list still says `## Approach` is
+ * neither missing a section nor out of order, while the words a writer is given name `## Steps`.
+ */
+function holdsSection(body: string, rule: SectionRule): boolean {
+	return hasSection(body, rule.title) || (rule.legacy ?? []).some((title) => hasSection(body, title));
 }
 
 /** A `## File changes` line's marker: what happens to the file it names. */
@@ -195,16 +215,30 @@ function hasStructure(text: string): boolean {
  * What a body says that its own shape cannot carry, section by section, in the order a reader
  * meets it.
  *
- * Three rules live here rather than in the composer, because the review reads them too: every
- * surface under `## Changes` shows something, every line of `## File changes` names a file and what
- * happens to it, and `## Risks` is either a risk or the line that says there is none. Each message
- * names the thing to fix, since that is the whole cost of a refusal.
+ * Four rules live here rather than in the composer, because the review reads them too: `## Outcome`
+ * holds the claim, every surface under `## Changes` shows something, every line of `## File changes`
+ * names a file and what happens to it, and `## Risks` is either a risk or the line that says there is
+ * none. Each message names the thing to fix, since that is the whole cost of a refusal.
+ *
+ * The Outcome rule is first among the four because the claim is what every other section is read
+ * against — and what the session goal is set from — so a body whose Outcome says nothing is the one
+ * problem a writer should fix before the rest.
  */
 export function sectionProblems(body: string): string[] {
 	const problems: string[] = [];
 
 	const order = orderProblem(body);
 	if (order !== undefined) problems.push(order);
+
+	// The claim, and the one section with no `— none` escape: a plan may not honestly claim nothing,
+	// and `planObjective` would fall back to the H1, setting the session goal from the plan's title
+	// (`tools/approve.ts:147`). A section that is not there earns the missing-section refusal instead,
+	// and a claim that merely mentions the word is a claim: only a line that is the escape alone counts.
+	const claim = firstLineOf(body, "Outcome");
+	const escape = claim === undefined ? undefined : lineAttributeOf(claim);
+	if (hasSection(body, "Outcome") && (claim === undefined || (escape?.key === "none" && escape.text === ""))) {
+		problems.push("`## Outcome` is empty: one paragraph — what lands, and what this deliberately does not");
+	}
 
 	const first = firstLineOf(body, "Verification");
 	const declared = first === undefined ? undefined : lineAttributeOf(first);
@@ -292,6 +326,18 @@ export function filesDeviation(
 	return { section: "File changes", did: parts.join("; "), because: `the diff of merge ${sha.slice(0, 7)}` };
 }
 
+/**
+ * The argv that names the files a landing touched.
+ *
+ * `-m` because a merge carries no diff without it: `git show --name-only` on a `--no-ff` merge
+ * prints nothing, which is how a close came to record every declared file as untouched (#1416).
+ * `--first-parent` because a landing's delta is its first parent's — the other parent is the trunk
+ * as it stood, so a conflict resolution that pulled a trunk file in is not the card's own work.
+ */
+export function LANDING_FILES_ARGV(sha: string): string[] {
+	return ["show", "-m", "--first-parent", "--name-only", "--format=", sha];
+}
+
 /** The first non-blank line of a section, trimmed, or undefined when the section is not there. */
 function firstLineOf(body: string, title: string): string | undefined {
 	return (sectionText(body, title) ?? "")
@@ -307,11 +353,19 @@ function firstLineOf(body: string, title: string): string | undefined {
  * refusal instead of a second complaint about order. The order is the reviewer's, and it is fixed,
  * which is what lets a reader who has read one plan read the next one the same way.
  */
+function requiredTitleOf(heading: string): string | undefined {
+	const wanted = heading.toLowerCase();
+	return SECTION_RULES.find(
+		(rule) =>
+			rule.title.toLowerCase() === wanted || (rule.legacy ?? []).some((title) => title.toLowerCase() === wanted),
+	)?.title;
+}
+
 function orderProblem(body: string): string | undefined {
 	const present = scanDoc(body)
 		.headings.filter((heading) => heading.level === 2)
 		.map((heading) => ({
-			title: REQUIRED_SECTIONS.find((title) => title.toLowerCase() === heading.title.toLowerCase()),
+			title: requiredTitleOf(heading.title),
 			line: heading.line,
 		}))
 		.filter((entry): entry is { title: string; line: number } => entry.title !== undefined);

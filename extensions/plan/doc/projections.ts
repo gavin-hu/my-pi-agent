@@ -18,15 +18,12 @@
 
 import type { LedgerError, PlanComment, PlanLedger } from "../ledger.ts";
 import type { PlanRecord } from "../migrate.ts";
-import { hasLedger } from "../ledger.ts";
 import { readPlanFile } from "../plan-file.ts";
 import { claimDigest } from "./digest.ts";
 import {
 	attributeOf,
 	consideredOf,
-	FENCE,
 	hasSection,
-	HEADING,
 	itemsOf,
 	normalizeHeadingText,
 	scanDoc,
@@ -197,33 +194,20 @@ function promiseOf(body: string): { promise: PlanPromise; checks: PromiseCheck[]
 }
 
 /**
- * Which schema's heading a caller means, when the text cannot say for itself.
+ * The source range of the plan's step list: `## Steps`, or the `## Approach` a stored plan kept.
  *
- * A stored file answers by holding a ledger or a promise block; a body being composed answers
- * nothing, so the caller states it rather than the reader guessing.
- */
-export type StepSchema = "approach" | "steps";
-
-/** The heading a schema-2 plan's step list sits under. */
-const APPROACH = "approach";
-/** The heading a schema-1 plan's step list sits under. */
-const STEPS = "steps";
-
-/**
- * The source range of the plan's step list: `## Approach` in a schema-2 plan, `## Steps` in a
- * schema-1 one.
- *
- * The schema, not the first heading found, decides. A v1 plan may carry both — `## Approach` as
- * prose about the plan and `## Steps` as the list — and reading its prose bullets as steps is
- * exactly the migration accident this rule exists to prevent. A v2 plan naming both means the
- * name it moved to.
+ * `Steps` is tried first, and that is the whole rule. A v1 plan may carry both — `## Approach` as
+ * prose about the plan and `## Steps` as the list — so reading whichever comes first would hand a
+ * reader the prose bullets as steps, which is the migration accident this ordering prevents.
  *
  * This is the one section that reads *through* a deeper heading: a step list groups its items
  * under `###`, and a group heading does not end the list.
  */
-function stepsSection(markdown: string, schema?: StepSchema): { start: number; end: number } | undefined {
-	const title = schema === "approach" ? APPROACH : schema === "steps" ? STEPS : hasLedger(markdown) ? APPROACH : STEPS;
-	return sectionRange(markdown, title, { throughDeeper: true });
+function stepsSection(markdown: string): { start: number; end: number } | undefined {
+	return (
+		sectionRange(markdown, "Steps", { throughDeeper: true }) ??
+		sectionRange(markdown, "Approach", { throughDeeper: true })
+	);
 }
 
 /** The plan's top-level steps in order: the shallowest list level of the step-list section, capped. */
@@ -248,8 +232,8 @@ export function elideStep(content: string): string {
 }
 
 /** Top-level steps from a plan, in order, as the file words them: the cap's view. */
-export function extractPlanSteps(plan: string, schema?: StepSchema): PlanStep[] {
-	return topLevelItems(plan, MAX_STEPS, stepsSection(plan, schema)).map((item) => ({
+export function extractPlanSteps(plan: string): PlanStep[] {
+	return topLevelItems(plan, MAX_STEPS, stepsSection(plan)).map((item) => ({
 		content: item.text,
 		status: item.status,
 	}));
@@ -264,8 +248,8 @@ export interface PlanStepSummary {
 }
 
 /** Uncapped step count, elision count, and the source those counts came from. */
-export function planStepSummary(plan: string, schema?: StepSchema): PlanStepSummary {
-	const items = topLevelItems(plan, Number.POSITIVE_INFINITY, stepsSection(plan, schema));
+export function planStepSummary(plan: string): PlanStepSummary {
+	const items = topLevelItems(plan, Number.POSITIVE_INFINITY, stepsSection(plan));
 	return {
 		total: items.length,
 		elided: items.filter((item) => item.text.length > MAX_STEP_LENGTH).length,
@@ -275,8 +259,9 @@ export function planStepSummary(plan: string, schema?: StepSchema): PlanStepSumm
 /**
  * One checkbox change: a 1-based step number and the state to set.
  *
- * A display projection, not a write: the review draws a plan with the rows' progress laid over
- * it, and the file itself is never touched (the todo list owns progress).
+ * A display projection, not a write: the review draws a plan with the rows' progress laid over it.
+ * The file's own boxes are written from the list, by the store, when a row completes — see
+ * `index.ts`'s tick, which is the one writer of them.
  */
 export interface StepEdit {
 	step: number;
@@ -317,6 +302,50 @@ export function setStepStatuses(plan: string, updates: readonly StepEdit[]): str
 		lines[target.line] = `${" ".repeat(target.indent)}${target.lead}${checkbox} ${text}`;
 	}
 	return lines.join("\n");
+}
+
+/** One step a completed todo row asks the plan to tick, and the words the row still reads. */
+export interface StepMark {
+	/** 1-based step number, as the plan's own list numbers it. */
+	step: number;
+	/** The row's words. Absent: the number alone is trusted. */
+	expected?: string;
+}
+
+/** A body with the marked steps ticked, or the sentence that refused the whole batch. */
+export type StepMarkResult = { ok: true; text: string } | { ok: false; message: string };
+
+/**
+ * Tick the steps a todo list completed, refusing the whole batch when one has moved.
+ *
+ * The row's words guard the number: a refinement that renumbered the list would otherwise tick the
+ * sentence that moved into that number. Both sides are compared as the elided text a row is read
+ * as — the list shortens a step to one line when it seeds it — and markdown, case and spacing are
+ * a projection of the words rather than part of them.
+ */
+export function stepMarks(content: string, marks: readonly StepMark[], relativePath: string): StepMarkResult {
+	const steps = extractPlanSteps(content);
+	for (const mark of marks) {
+		const step = steps[mark.step - 1];
+		if (step === undefined) {
+			const range = steps.length === 0 ? "it has no steps" : `valid steps are 1 to ${steps.length}`;
+			return { ok: false, message: `Step ${mark.step} is out of range in ${relativePath}; ${range}.` };
+		}
+		if (mark.expected === undefined) continue;
+		const fileText = elideStep(step.content);
+		if (normalizeStepText(fileText) === normalizeStepText(mark.expected)) continue;
+		return {
+			ok: false,
+			message: `Step ${mark.step} no longer reads "${mark.expected}" in ${relativePath}; the plan now reads "${fileText}". Markdown, case and spacing are ignored, so pass the plan's own line for that step.`,
+		};
+	}
+	const updated = setStepStatuses(
+		content,
+		marks.map((mark) => ({ step: mark.step, status: "completed" as const })),
+	);
+	return updated === undefined
+		? { ok: false, message: "Could not update the plan steps; pass steps from the plan file." }
+		: { ok: true, text: updated };
 }
 
 /**
@@ -388,31 +417,6 @@ function transposed(record: PlanRecord, body: string): string[] {
 }
 
 /**
- * A body with its `## Steps` heading renamed, when the plan has not moved to `## Approach` yet.
- *
- * One heading, outside a fence: a `## Steps` written inside an example is the example's.
- */
-function renamedSteps(body: string): string {
-	if (hasSection(body, "Approach")) return body;
-	let fence: string | undefined;
-	let renamed = false;
-	const lines = body.split("\n").map((line) => {
-		const fenceMatch = line.match(FENCE);
-		if (fenceMatch) {
-			if (fence === undefined) fence = fenceMatch[1][0];
-			else if (fence === fenceMatch[1][0]) fence = undefined;
-			return line;
-		}
-		if (fence !== undefined || renamed) return line;
-		const heading = line.match(HEADING);
-		if (heading === null || normalizeHeadingText(heading[2]).toLowerCase() !== "steps") return line;
-		renamed = true;
-		return line.replace(HEADING, (_whole: string, hashes: string) => `${hashes} Approach`);
-	});
-	return lines.join("\n");
-}
-
-/**
  * A v1 file's promise written into the body it came with: the sections it lacks, added around the
  * body — `## Outcome` under the title, where a reader starts, and the rest at the end.
  */
@@ -423,9 +427,8 @@ export function upgradePromiseSections(record: PlanRecord, body: string): string
 /** The sections a v1 promise becomes, written into the body it came with. */
 function upgrade(record: PlanRecord, body: string): string {
 	const blocks = transposed(record, body);
-	if (blocks.length === 0) return renamedSteps(body);
 	const [outcome, ...rest] = blocks;
-	let text = renamedSteps(body);
+	let text = body;
 	if (outcome !== undefined) {
 		const title = /^#\s+.+$/m.exec(text);
 		text =

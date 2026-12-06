@@ -366,6 +366,7 @@ export const EXTENSION_SUITES: Record<string, readonly string[]> = {
 		"plans-replay",
 		"doc/digest",
 		"doc/words",
+		"doc/landing-files",
 		"plan-list",
 		"policy",
 		"plans-command",

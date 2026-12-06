@@ -33,16 +33,17 @@ import {
 	type PlanModeRequest,
 } from "../../lib/kernel/host/mode-entry.ts";
 import { stack } from "../../lib/kernel/host/policy.ts";
-import { QUESTION_TOOL } from "../../lib/kernel/host/tool-names.ts";
+import { QUESTION_TOOL, TODO_TOOL } from "../../lib/kernel/host/tool-names.ts";
 import { clip } from "../../lib/surface/tui/fit.ts";
 import { setChip, STATUS_KEYS } from "../../lib/surface/tui/glyphs.ts";
 import { planModeNotice, registerCommands } from "./commands.ts";
-import { contractBullets, declaredFiles, filesDeviation } from "./doc/contract.ts";
-import { unprovenClaims } from "./doc/projections.ts";
+import { contractBullets, declaredFiles, filesDeviation, LANDING_FILES_ARGV } from "./doc/contract.ts";
+import { unprovenClaims, extractPlanSteps } from "./doc/projections.ts";
 import { registerPlansCommand } from "./plans-command.ts";
 import { createPlanPolicy, planMode as planRecord } from "./policy.ts";
 import { createPlanRuntime } from "./runtime.ts";
 import { registerTools } from "./tools.ts";
+import { branchTodos, unmarkedSteps } from "./todos.ts";
 import { createLazyPlanWebReview } from "./web/web-lazy.ts";
 
 import type { MountSource } from "../../lib/surface/http/mount.ts";
@@ -146,7 +147,7 @@ interface LandedClose {
  * in between is silent: no `pi`, no merge this build can read, or a git that answers nothing is not
  * evidence that the plan was wrong — and a fabricated deviation is worse than a missing one.
  */
-async function filesDeviationAt(
+export async function filesDeviationAt(
 	pi: ExtensionAPI | undefined,
 	cwd: string,
 	content: string,
@@ -157,7 +158,7 @@ async function filesDeviationAt(
 	try {
 		const { createExecRunner, runGitOrThrow } = await import("../../lib/shared/git/runner.ts");
 		const runGit = createExecRunner(pi);
-		const out = await runGitOrThrow(runGit, ["show", "--name-only", "--format=", sha], { cwd });
+		const out = await runGitOrThrow(runGit, LANDING_FILES_ARGV(sha), { cwd });
 		const landed = out
 			.split("\n")
 			.map((line) => line.trim())
@@ -433,6 +434,35 @@ export default function planMode(pi: ExtensionAPI, deps: PlanDeps = {}): void {
 		void catchUpCloses(runtime, ctx, pi).catch(() => undefined);
 	});
 	pi.on("session_tree", (_event, ctx) => runtime.restore(ctx));
+	/**
+	 * The tick follows the list.
+	 *
+	 * A plan's step boxes are written from the todo rows that completed them, so the file says how far
+	 * a run got after the session that ran it is gone. Additive, and only for a plan this build
+	 * approved: nothing here clears a box, so a tick another session wrote is never erased by this
+	 * one's list, and nothing here wakes an unsigned plan. The branch fold is loaded inside the
+	 * handler, so registration does not pay a module for a list most sessions never complete.
+	 */
+	pi.on("tool_execution_end", async (event, ctx) => {
+		if (event.isError || event.toolName !== TODO_TOOL || runtime.isEnabled()) return;
+		const todos = await branchTodos(ctx.sessionManager.getBranch());
+		const paths = new Set(todos.flatMap((todo) => (todo.planStep === undefined ? [] : [todo.planStep.path])));
+		if (paths.size === 0) return;
+		const { stateOf } = await runtime.deferred.planFile.get();
+		for (const path of paths) {
+			const file = await runtime.plans.read(ctx.cwd, path);
+			if (file === undefined || stateOf(file.content).state !== "approved") continue;
+			const marks = unmarkedSteps(path, extractPlanSteps(file.content), todos);
+			if (marks.length === 0) continue;
+			try {
+				await runtime.plans.markSteps(ctx.cwd, file.path, marks);
+			} catch (error) {
+				const message = error instanceof Error ? error.message : String(error);
+				ctx.ui.notify(`plan: could not mark ${marks.length} step(s) in ${file.relativePath}: ${message}`, "warning");
+			}
+		}
+	});
+
 	pi.on("session_shutdown", (_event, ctx) => {
 		// The close is bounded and backgrounded; the host gets nothing to await (#1201).
 		void web.closeAll().catch(() => {});
