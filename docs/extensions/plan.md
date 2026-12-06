@@ -67,13 +67,13 @@ renderer draws and no person edits.
 ## Context         why now, what exists, what else was on the table
 ## Not doing       the boundary of the buy
 ## Changes         one ### per surface, each `— medium:` drawn in a text fence, or
-                   `— list: why`, or `— none: why`
+                   `— list: why`, or `— none: why`, and its `— files: ~ a.ts · + b.ts`
 ## Risks           a bullet each, or `— none: why`
 ## Verification    claims ending `— run: cmd` or `— judged`, and the kind first:
                      — reproduces: <case> · <command> · <before> → <after>   a fix
                      — keeps: <invariant> · <command> · <before> → <after>  a refactor
 ## Steps           the steps, one outcome per top-level item; your todo list
-## File changes    one line per file: + added, ~ changed, − removed, then the path
+## File changes    composed from those marks: + added, ~ changed, − removed, then the path
 ```
 
 The two readings on `## Verification` are the before-and-after a reviewer compares, and they are signed with
@@ -85,8 +85,8 @@ while one edited sentence names the section that moved. The ledger also records 
 landing left unproven, each by the digest of its words, and the merge that answered them. Your card's
 landing writes it — the board announces the merge, and a session that starts without having heard the
 announcement stamps the same close from that record. Where the plan declared its files, that close compares
-them with the merge's own list and records any difference as a deviation. A plan no card records is never
-closed, nor one closed by instruction.
+them with the merge's own list, records any difference as a deviation naming the surface that promised the
+file, and a plan no card records is never closed, nor one closed by instruction.
 **Progress.** The todo list is what is next; a completed row ticks its step in the plan file, and a box is not a word.
 
 **Review screen keys.** `a` approve (`y`/`Enter` confirms), `r` refine inline, `Esc` keep planning, `x` exit
