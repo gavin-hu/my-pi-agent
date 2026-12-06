@@ -44,6 +44,18 @@ describe("sessions", () => {
 		expect(await untoldOf(store.dir, "missing")).toBe(0);
 	});
 
+	test("replaces a row the bus holds, and never creates one it lost", async () => {
+		const { store } = busStoreFixture(temps);
+		await store.ensure();
+		// Nothing there is nothing to replace: the create is the join's, and a beat is not a join.
+		expect(await store.replaceSession(sessionRecord("s1", 100))).toBe(false);
+		expect(await store.session("s1")).toBeUndefined();
+
+		await store.writeSession(sessionRecord("s1", 100));
+		expect(await store.replaceSession(sessionRecord("s1", 900))).toBe(true);
+		expect((await store.session("s1"))?.lastSeen).toBe(900);
+	});
+
 	test("removes a session, and its inbox directory once it holds no mail", async () => {
 		const { dir, store } = busStoreFixture(temps);
 		await store.ensure();
