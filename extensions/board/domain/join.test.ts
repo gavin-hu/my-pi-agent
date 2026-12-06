@@ -14,7 +14,6 @@ import { makeTempTracker } from "../../../test/helpers/git.ts";
 import { ID, joinedStanding, joinHarness, LABEL, liveRecord, NOW } from "../../../test/helpers/join-fixture.ts";
 import { type RosterSession, SESSION_TTL_MS } from "../../../lib/shared/session/roster.ts";
 import { NO_BUS_ERROR } from "../../../lib/shared/session/client.ts";
-import { startTokenOf } from "../../../lib/kernel/host/spawn.ts";
 import { createMemberTools, joinTeam, onTeam, teamStatus } from "./join.ts";
 import { stateOfRecord } from "./session.ts";
 
@@ -183,15 +182,8 @@ describe("joinTeam", () => {
 	});
 
 	test("holds the record whose start token is this process's", async () => {
-		const token = startTokenOf(process.pid);
-		const { session, team, ctx, asked } = joinHarness(temps, {
-			roster: async () => [
-				liveRow({
-					pid: process.pid,
-					...(token === undefined ? {} : { startToken: token }),
-					watching: { armed: true, wake: true },
-				}),
-			],
+		const { session, team, ctx, asked, startToken } = joinHarness(temps, {
+			roster: async () => [liveRow({ pid: process.pid, startToken, watching: { armed: true, wake: true } })],
 		});
 		await joinTeam(session, team, ctx);
 		expect(asked).toEqual([]);
