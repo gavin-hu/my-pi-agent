@@ -18,7 +18,8 @@
 import { LEDGER_SCHEMA, renderLedger, spellsOpener, type LedgerClose } from "./ledger.ts";
 import { readPlanFile } from "./plan-file.ts";
 import { extractChecks, extractPlanSteps } from "./doc/projections.ts";
-import { HEADING, normalizeHeadingText } from "./doc/scan.ts";
+import { HEADING, normalizeHeadingText, sectionText } from "./doc/scan.ts";
+import { markedFiles } from "./doc/files.ts";
 import { missingMedium, sectionGaps, sectionProblems, sectionRule } from "./doc/contract.ts";
 import { signatureMap, signaturesAgree } from "./signature.ts";
 
@@ -157,6 +158,23 @@ function bodyOf(input: ComposeInput, previousBody: string | undefined): { body: 
 }
 
 /**
+ * The body with `## File changes` composed from the surfaces' `— files:` marks.
+ *
+ * A writer names a file once, on the surface that changes it, and the section is written from those
+ * marks in path order with the markers kept — so the plan says what it touches in one place and the
+ * close still compares it with the merge. A body that already holds the section is left alone: a
+ * refine of a stored plan keeps its own words, and a section that disagrees with the marks earns the
+ * review's row rather than a silent correction here.
+ */
+function withFileChanges(body: string): string {
+	if (sectionText(body, "File changes") !== undefined) return body;
+	const marked = markedFiles(body);
+	if (marked.length === 0) return body;
+	const lines = marked.map((file) => `- ${file.mark} \`${file.path}\``);
+	return `${body.trimEnd()}\n\n## File changes\n\n${lines.join("\n")}`;
+}
+
+/**
  * A composed plan file, or the refusal that stopped it.
  *
  * An approval survives a refinement only while every section it signed still agrees. A v1 approval
@@ -180,7 +198,7 @@ export function composeSchemaTwo(input: ComposeInput): ComposeResult {
 	if ("message" in bodyRead) return refusalOf(bodyRead.message);
 	const titled = withTitle(bodyRead.body, input.title);
 	if ("message" in titled) return refusalOf(titled.message);
-	const body = titled.body;
+	const body = withFileChanges(titled.body);
 
 	const gaps = gapsOf(body);
 	if (gaps !== undefined) return refusalOf(gaps);
