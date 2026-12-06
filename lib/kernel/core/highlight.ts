@@ -19,20 +19,12 @@ import { JAVA_KEYWORDS, JAVA_LITERALS, JS_KEYWORDS, JS_LITERALS, NO_KEYWORDS, sc
 import { scanCss } from "./highlight/css.ts";
 import { scanHtml } from "./highlight/html.ts";
 import { scanPython } from "./highlight/python.ts";
-import { scanYaml } from "./highlight/yaml.ts";
 import { scanShell } from "./highlight/shell.ts";
+import { scanSql } from "./highlight/sql.ts";
+import { scanYaml } from "./highlight/yaml.ts";
 import type { HighlightLanguage } from "./highlight/languages.ts";
-import { createState, span, type ScanState, type TokenClass } from "./highlight/markup.ts";
-import {
-	createBudget,
-	findQuote,
-	isDigit,
-	isIdentPart,
-	isIdentStart,
-	readNumber,
-	type ScanBudget,
-	spendStep,
-} from "./highlight-scan.ts";
+import { createState, type TokenClass } from "./highlight/markup.ts";
+import { createBudget, type ScanBudget } from "./highlight-scan.ts";
 
 /** Which language a file or a fence asks for: `./highlight/languages.ts`. */
 export { detectLanguage, fenceLanguage } from "./highlight/languages.ts";
@@ -40,150 +32,6 @@ export type { HighlightLanguage };
 
 /** The token classes a scan emits: `./highlight/markup.ts`. */
 export type { TokenClass };
-
-
-const SQL_KEYWORDS = new Set([
-	"ALL",
-	"ALTER",
-	"AND",
-	"AS",
-	"ASC",
-	"BEGIN",
-	"BETWEEN",
-	"BY",
-	"CASE",
-	"CAST",
-	"COMMIT",
-	"CONSTRAINT",
-	"CREATE",
-	"CROSS",
-	"DEFAULT",
-	"DELETE",
-	"DESC",
-	"DISTINCT",
-	"DROP",
-	"ELSE",
-	"END",
-	"EXISTS",
-	"FOREIGN",
-	"FROM",
-	"FULL",
-	"GROUP",
-	"HAVING",
-	"IN",
-	"INDEX",
-	"INNER",
-	"INSERT",
-	"INTO",
-	"IS",
-	"JOIN",
-	"KEY",
-	"LEFT",
-	"LIKE",
-	"LIMIT",
-	"NOT",
-	"OFFSET",
-	"ON",
-	"OR",
-	"ORDER",
-	"OUTER",
-	"PRIMARY",
-	"REFERENCES",
-	"RETURNING",
-	"RIGHT",
-	"ROLLBACK",
-	"SELECT",
-	"SET",
-	"TABLE",
-	"THEN",
-	"TRANSACTION",
-	"UNION",
-	"UNIQUE",
-	"UPDATE",
-	"USING",
-	"VALUES",
-	"VIEW",
-	"WHEN",
-	"WHERE",
-	"WITH",
-]);
-
-const SQL_LITERALS = new Set(["TRUE", "FALSE", "NULL"]);
-
-/** SQL. Keywords are case-insensitive; `--` and block comments are supported. */
-function scanSql(line: string, state: ScanState): string {
-	let out = "";
-	let i = 0;
-	while (i < line.length && spendStep(state.budget)) {
-		if (state.comment) {
-			const end = line.indexOf("*/", i);
-			if (end === -1) return out + span("comment", line.slice(i));
-			out += span("comment", line.slice(i, end + 2));
-			state.comment = false;
-			i = end + 2;
-			continue;
-		}
-		const ch = line[i];
-		const next = line[i + 1];
-		if (ch === "-" && next === "-") return out + span("comment", line.slice(i));
-		if (ch === "/" && next === "*") {
-			const end = line.indexOf("*/", i + 2);
-			if (end === -1) {
-				state.comment = true;
-				return out + span("comment", line.slice(i));
-			}
-			out += span("comment", line.slice(i, end + 2));
-			i = end + 2;
-			continue;
-		}
-		if (ch === "'") {
-			// SQL escapes a quote by doubling it.
-			let j = i + 1;
-			while (j < line.length && spendStep(state.budget)) {
-				if (line[j] !== "'") {
-					j++;
-					continue;
-				}
-				if (line[j + 1] === "'") {
-					j += 2;
-					continue;
-				}
-				break;
-			}
-			const end = j < line.length ? j + 1 : line.length;
-			out += span("string", line.slice(i, end));
-			i = end;
-			continue;
-		}
-		if (ch === '"' || ch === "`") {
-			const end = findQuote(line, i + 1, ch);
-			if (end === -1) return out + span("string", line.slice(i));
-			out += span("string", line.slice(i, end + 1));
-			i = end + 1;
-			continue;
-		}
-		if (isDigit(ch) || (ch === "." && isDigit(next))) {
-			const start = i;
-			i = readNumber(line, i);
-			out += span("number", line.slice(start, i));
-			continue;
-		}
-		if (isIdentStart(ch)) {
-			const start = i;
-			i++;
-			while (i < line.length && isIdentPart(line[i])) i++;
-			const word = line.slice(start, i);
-			const upper = word.toUpperCase();
-			if (SQL_LITERALS.has(upper)) out += span("literal", word);
-			else if (SQL_KEYWORDS.has(upper)) out += span("keyword", word);
-			else out += escapeHtml(word);
-			continue;
-		}
-		out += escapeHtml(ch);
-		i++;
-	}
-	return out;
-}
 
 /**
  * Highlight a file's lines, carrying state (block comments, template literals,

@@ -50,6 +50,7 @@ than a row in a table.
 | [`kernel/core/highlight/shell.ts`](./kernel/core/highlight/shell.ts) | The `sh`/`bash`/`zsh` scan, `scanShell`: quotes are per line, heredocs are not parsed. |
 | [`kernel/core/highlight/python.ts`](./kernel/core/highlight/python.ts) | The Python scan, `scanPython`: a triple-quoted string carries across lines. |
 | [`kernel/core/highlight/yaml.ts`](./kernel/core/highlight/yaml.ts) | The YAML scan, `scanYaml`: a key before `:` is a property, and no block scalar is carried. |
+| [`kernel/core/highlight/sql.ts`](./kernel/core/highlight/sql.ts) | The SQL scan, `scanSql`: case-insensitive keywords, `--` and block comments. |
 | [`kernel/core/lazy.ts`](./kernel/core/lazy.ts) | Deferred module loading and its freshness: `lazy`, `digestOfFiles` (a list of paths, in order), `keyedSpecifier` (the relative `./x.ts?v=<digest>` a second evaluation is imported under), `assertDeferredPresent`, `deferredSpecifiers`. |
 | [`kernel/core/lines.ts`](./kernel/core/lines.ts) | `LineSplitter`: a byte-safe splitter for program output, capping an over-long line. Shared by `job`, `watch`, `subagent`. |
 | [`kernel/core/markdown.ts`](./kernel/core/markdown.ts) | A markdown link: `linksIn`, `resolveDocLink`, `withoutTargets`, `rewrittenTarget`, `anchorsIn` — the rule the doc gate and the landing door read. |
