@@ -275,8 +275,9 @@ export function planStepSummary(plan: string, schema?: StepSchema): PlanStepSumm
 /**
  * One checkbox change: a 1-based step number and the state to set.
  *
- * A display projection, not a write: the review draws a plan with the rows' progress laid over
- * it, and the file itself is never touched (the todo list owns progress).
+ * A display projection, not a write: the review draws a plan with the rows' progress laid over it.
+ * The file's own boxes are written from the list, by the store, when a row completes — see
+ * `index.ts`'s tick, which is the one writer of them.
  */
 export interface StepEdit {
 	step: number;
@@ -317,6 +318,50 @@ export function setStepStatuses(plan: string, updates: readonly StepEdit[]): str
 		lines[target.line] = `${" ".repeat(target.indent)}${target.lead}${checkbox} ${text}`;
 	}
 	return lines.join("\n");
+}
+
+/** One step a completed todo row asks the plan to tick, and the words the row still reads. */
+export interface StepMark {
+	/** 1-based step number, as the plan's own list numbers it. */
+	step: number;
+	/** The row's words. Absent: the number alone is trusted. */
+	expected?: string;
+}
+
+/** A body with the marked steps ticked, or the sentence that refused the whole batch. */
+export type StepMarkResult = { ok: true; text: string } | { ok: false; message: string };
+
+/**
+ * Tick the steps a todo list completed, refusing the whole batch when one has moved.
+ *
+ * The row's words guard the number: a refinement that renumbered the list would otherwise tick the
+ * sentence that moved into that number. Both sides are compared as the elided text a row is read
+ * as — the list shortens a step to one line when it seeds it — and markdown, case and spacing are
+ * a projection of the words rather than part of them.
+ */
+export function stepMarks(content: string, marks: readonly StepMark[], relativePath: string): StepMarkResult {
+	const steps = extractPlanSteps(content);
+	for (const mark of marks) {
+		const step = steps[mark.step - 1];
+		if (step === undefined) {
+			const range = steps.length === 0 ? "it has no steps" : `valid steps are 1 to ${steps.length}`;
+			return { ok: false, message: `Step ${mark.step} is out of range in ${relativePath}; ${range}.` };
+		}
+		if (mark.expected === undefined) continue;
+		const fileText = elideStep(step.content);
+		if (normalizeStepText(fileText) === normalizeStepText(mark.expected)) continue;
+		return {
+			ok: false,
+			message: `Step ${mark.step} no longer reads "${mark.expected}" in ${relativePath}; the plan now reads "${fileText}". Markdown, case and spacing are ignored, so pass the plan's own line for that step.`,
+		};
+	}
+	const updated = setStepStatuses(
+		content,
+		marks.map((mark) => ({ step: mark.step, status: "completed" as const })),
+	);
+	return updated === undefined
+		? { ok: false, message: "Could not update the plan steps; pass steps from the plan file." }
+		: { ok: true, text: updated };
 }
 
 /**

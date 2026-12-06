@@ -12,6 +12,8 @@ import { afterAll, afterEach, beforeEach, describe, expect, test } from "bun:tes
 import { readFileSync, readdirSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { pageRevision } from "./doc/digest.ts";
+import { readLedger } from "./ledger.ts";
+import { composeSchemaTwo } from "./plan-compose.ts";
 import { createPlanStore, MAX_PLAN_BYTES, PlanMovedError, PlanTooLargeError } from "./plans.ts";
 import { readFeedback, stripFeedback } from "./feedback.ts";
 import { saveOwnerAnnotations } from "./web/web-write.ts";
@@ -179,5 +181,128 @@ describe("an owner's save of a reviewer's note", () => {
 
 		const saved = await store.saveFeedback(root, file.path, [{ ...note!, comment: "rewritten", resolved: true }]);
 		expect(saved.content).toBe(posted);
+	});
+});
+
+describe("a step tick", () => {
+	/** A plan body the composer accepts, with a two-item step list to tick. */
+	const BODY = [
+		"# Tick a step",
+		"",
+		"## Outcome",
+		"The plan's steps show which are done.",
+		"",
+		"## Context",
+		"Steps are read from the todo list and nowhere else.",
+		"",
+		"## Not doing",
+		"",
+		"- Not touching the claims",
+		"",
+		"## Changes",
+		"",
+		"### `plans.ts`",
+		"",
+		"- One body-write seam, a third caller",
+		"",
+		"## Risks",
+		"",
+		"- A tick could move a digest; it does not",
+		"",
+		"## Verification",
+		"",
+		"- A tick leaves the approval byte-identical — run: `bun test extensions/plan/plan-store-write.test.ts`",
+		"",
+		"## Approach",
+		"",
+		"- Fold the writers",
+		"- Land the tick",
+		"",
+		"## File changes",
+		"",
+		"- ~ `extensions/plan/plans.ts`",
+		"",
+	].join("\n");
+
+	/** A composed plan, written and signed: the state a tick arrives into. */
+	async function signed(root: string) {
+		const store = createPlanStore(planRepoPi(root), { now: () => FIXED, deferred: planDeferred() });
+		const composed = composeSchemaTwo({ content: BODY, given: [] });
+		if (!composed.ok) throw new Error(composed.message);
+		const file = await store.write(root, { title: "Tick a step", content: composed.text });
+		await store.setApproval(root, file.path, "2026-12-06T03:00:00.000Z");
+		return { store, file };
+	}
+
+	/** The ledger the file carries, or a failure naming the line that would not read. */
+	function ledgerOf(path: string) {
+		const read = readLedger(readFileSync(path, "utf-8"));
+		if (!read.ok) throw new Error(read.error.message);
+		return read.ledger;
+	}
+
+	test("marks the step and leaves the approval byte-identical", async () => {
+		// The whole design rests on this: a box is not a word, so the digests a person signed cannot
+		// move — and the revision does not either, because a tick is not an edit.
+		const root = tempDir("pi-plan-tick-");
+		const { store, file } = await signed(root);
+		const before = ledgerOf(file.path);
+
+		const ticked = await store.markSteps(root, file.path, [{ step: 1, expected: "Fold the writers" }]);
+
+		expect(ticked.content).toContain("- [x] Fold the writers");
+		expect(ticked.content).toContain("- Land the tick");
+		const after = ledgerOf(file.path);
+		expect(after.sections).toEqual(before.sections);
+		expect(after.approved).toEqual(before.approved);
+		expect(after.revision).toBe(before.revision);
+	});
+
+	test("refuses a step whose words moved, and writes nothing", async () => {
+		// A refinement renumbers the list; ticking the sentence that moved into that number is the
+		// wrong write, so the whole batch is refused rather than half applied.
+		const root = tempDir("pi-plan-tick-");
+		const { store, file } = await signed(root);
+		const before = readFileSync(file.path, "utf-8");
+
+		await expect(store.markSteps(root, file.path, [{ step: 1, expected: "Fold something else" }])).rejects.toThrow(
+			/no longer reads/,
+		);
+		expect(readFileSync(file.path, "utf-8")).toBe(before);
+	});
+
+	test("refuses a step past the list", async () => {
+		const root = tempDir("pi-plan-tick-");
+		const { store, file } = await signed(root);
+
+		await expect(store.markSteps(root, file.path, [{ step: 9 }])).rejects.toThrow(/out of range/);
+	});
+
+	test("and a save in the same instant leave both", async () => {
+		// The per-file queue is what makes this true: without it one write lands on the other's read.
+		const root = tempDir("pi-plan-tick-");
+		const { store, file } = await signed(root);
+
+		await Promise.all([
+			store.markSteps(root, file.path, [{ step: 2, expected: "Land the tick" }]),
+			store.saveFeedback(root, file.path, [{ anchor: 2, comment: "a note" }]),
+		]);
+
+		const text = readFileSync(file.path, "utf-8");
+		expect(text).toContain("- [x] Land the tick");
+		expect(text).toContain("a note");
+	});
+
+	test("a save whose revision a tick overtook refuses rather than writing over it", async () => {
+		// The page's own guard, stated as the cost the design accepts: a reviewer reloads, and the
+		// tick he did not see is not silently undone by his save.
+		const root = tempDir("pi-plan-tick-");
+		const { store, file } = await signed(root);
+		const page = pageRevision(readFileSync(file.path, "utf-8"));
+
+		await store.markSteps(root, file.path, [{ step: 1 }]);
+
+		await expect(store.saveFeedback(root, file.path, [], { expect: page })).rejects.toBeInstanceOf(PlanMovedError);
+		expect(readFileSync(file.path, "utf-8")).toContain("- [x] Fold the writers");
 	});
 });

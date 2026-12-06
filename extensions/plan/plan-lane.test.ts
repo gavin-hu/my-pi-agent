@@ -64,7 +64,11 @@ describe("the state a plan file is in", () => {
 	});
 
 	test("a close outranks the approval that opened its run", () => {
-		expect(stateOf(file({ approved: APPROVAL, closed: CLOSED }))).toEqual({ state: "closed" });
+		// The close rides with the state: a row can say what the landing answered without parsing again.
+		expect(stateOf(file({ approved: APPROVAL, closed: CLOSED }))).toEqual({
+			state: "closed",
+			close: { unproven: 1 },
+		});
 	});
 
 	test("a schema-1 file is migrated on read, so its lane comes from the same record", () => {
