@@ -18,6 +18,8 @@ import { join } from "node:path";
 import type { Page } from "playwright-core";
 import { findChrome } from "../../../scripts/capture/chrome.ts";
 import { launchBrowser, type TestBrowser } from "../../../test/helpers/browser.ts";
+import { rowBox } from "../../../test/helpers/dom/reads/geometry.ts";
+import { textOf } from "../../../test/helpers/dom/reads/text.ts";
 import { testMountSource } from "../../../test/helpers/serve.ts";
 import { DEFAULT_CONFIG } from "../config/config.ts";
 import { createFileServer, type FileServer } from "../transport/server.ts";
@@ -37,6 +39,9 @@ interface Status {
 	/** The line's own height, so a wrapped sentence is visible as one. */
 	height: number;
 }
+
+/** The line whose words and fit this suite judges. */
+const STATUS = ".bf-dialog__status";
 
 let browser: TestBrowser | undefined;
 let skippedRoot: FileServer | undefined;
@@ -58,13 +63,7 @@ async function statusAt(server: FileServer | undefined, query: string): Promise<
 			(globalThis as unknown as { bfPalette: { open(): void } }).bfPalette.open();
 		});
 		await page.waitForSelector("#palette-input");
-		const read = () =>
-			page.evaluate(
-				() =>
-					(
-						globalThis as unknown as { document: { querySelector(s: string): { textContent: string } | null } }
-					).document.querySelector(".bf-dialog__status")?.textContent ?? "",
-			);
+		const read = () => textOf(page, STATUS);
 		const before = await read();
 		await page.fill("#palette-input", query);
 		// The dialog answers once per keystroke burst, so the read waits for the line the query
@@ -80,21 +79,10 @@ async function statusAt(server: FileServer | undefined, query: string): Promise<
 			before,
 			{ timeout: CASE_MS },
 		);
-		return await page.evaluate(() => {
-			const el = (globalThis as unknown as { document: { querySelector(s: string): unknown } }).document.querySelector(
-				".bf-dialog__status",
-			) as unknown as {
-				textContent: string;
-				scrollWidth: number;
-				clientWidth: number;
-				getBoundingClientRect(): { height: number };
-			};
-			return {
-				text: el.textContent,
-				clipped: el.scrollWidth > el.clientWidth + 1,
-				height: Math.round(el.getBoundingClientRect().height),
-			};
-		});
+		// Two reads rather than one cast: the words are the dialog's, the fit is the row's, and the
+		// one-pixel slack is the browser's own rounding rather than this suite's opinion.
+		const [text, row] = await Promise.all([textOf(page, STATUS), rowBox(page, STATUS)]);
+		return { text, clipped: row.clipped > 1, height: Math.round(row.height) };
 	} finally {
 		await page.close();
 	}
