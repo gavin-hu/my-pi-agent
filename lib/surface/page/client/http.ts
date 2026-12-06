@@ -27,3 +27,18 @@ export function postJson(url: string, payload: unknown): Promise<PostResult> {
 		),
 	);
 }
+
+/**
+ * GET JSON and read the reply's body, or `null` when there is nothing to read.
+ *
+ * `postJson` is not this: a read carries no body. What a read *is* used for is a comparison — has
+ * this moved? — and every way that question can fail means the same thing: a refused status, an
+ * unreachable server, and an unparsable body are all "cannot tell". So none of them rejects;
+ * each resolves `null`, and the caller checks the one shape it expects.
+ */
+export function getJson(url: string): Promise<unknown> {
+	return fetch(url, { headers: { Accept: "application/json" } }).then(
+		(response: { ok: boolean; json(): Promise<unknown> }) => (response.ok ? response.json().catch(() => null) : null),
+		() => null,
+	);
+}
