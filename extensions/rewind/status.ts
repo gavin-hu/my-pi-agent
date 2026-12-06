@@ -8,7 +8,7 @@
  */
 
 import type { ExtensionContext } from "@earendil-works/pi-coding-agent";
-import { GLYPHS, STATUS_KEYS } from "../../lib/surface/tui/glyphs.ts";
+import { GLYPHS, setChip, STATUS_KEYS } from "../../lib/surface/tui/glyphs.ts";
 import { paint } from "../../lib/surface/tui/tokens.ts";
 import type { RewindConfig } from "./config/config.ts";
 import { userMessagesFromBranch } from "./state/timeline.ts";
@@ -37,7 +37,7 @@ export function createStatusChip(deps: StatusChipDeps): StatusChip {
 			if (!deps.configFor(root).showStatus) return;
 			const count = userMessagesFromBranch(ctx.sessionManager.getBranch()).length;
 			if (count === 0) {
-				ctx.ui.setStatus(STATUS_KEY, undefined);
+				setChip(ctx.ui, STATUS_KEY, undefined);
 				return;
 			}
 			// The status bar compacts a two-token icon+count badge (`↺ 2`) to
@@ -50,7 +50,7 @@ export function createStatusChip(deps: StatusChipDeps): StatusChip {
 			} catch {
 				// No initialized theme in a headless run.
 			}
-			ctx.ui.setStatus(STATUS_KEY, themed);
+			setChip(ctx.ui, STATUS_KEY, themed);
 		} catch {
 			// Status is best-effort.
 		}
@@ -58,7 +58,7 @@ export function createStatusChip(deps: StatusChipDeps): StatusChip {
 
 	const clear = (ctx: ExtensionContext): void => {
 		try {
-			ctx.ui.setStatus(STATUS_KEY, undefined);
+			setChip(ctx.ui, STATUS_KEY, undefined);
 		} catch {
 			// UI may be unavailable.
 		}

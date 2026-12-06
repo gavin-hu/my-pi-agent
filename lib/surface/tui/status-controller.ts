@@ -12,6 +12,7 @@
  */
 
 import type { ExtensionContext, Theme } from "@earendil-works/pi-coding-agent";
+import { setChip } from "./glyphs.ts";
 import { paint, type TuiRole } from "./tokens.ts";
 
 /** One chip a controller publishes. */
@@ -93,7 +94,7 @@ export function createStatusController(options: StatusControllerOptions): Status
 		if (!target) return;
 		try {
 			if (!options.enabled()) {
-				for (const key of options.keys) target.ui.setStatus(key, undefined);
+				for (const key of options.keys) setChip(target.ui, key, undefined);
 				return;
 			}
 			const theme = themeOf(target);
@@ -101,7 +102,7 @@ export function createStatusController(options: StatusControllerOptions): Status
 				// A space before the count keeps the compact chrome form (`▸2`),
 				// while the two chips stay separate segments in the full form.
 				const text = `${chip.glyph} ${chip.count}`;
-				target.ui.setStatus(chip.key, chip.count > 0 ? safePaint(theme, chip.role, text) : undefined);
+				setChip(target.ui, chip.key, chip.count > 0 ? safePaint(theme, chip.role, text) : undefined);
 			}
 		} catch {
 			// UI may be unavailable in non-interactive modes.
@@ -127,7 +128,7 @@ export function createStatusController(options: StatusControllerOptions): Status
 			ctx = undefined;
 			if (!target) return;
 			try {
-				for (const key of options.keys) target.ui.setStatus(key, undefined);
+				for (const key of options.keys) setChip(target.ui, key, undefined);
 			} catch {
 				// UI is already gone during shutdown.
 			}
