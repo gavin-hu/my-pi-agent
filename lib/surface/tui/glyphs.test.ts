@@ -12,7 +12,17 @@
 import { describe, expect, test } from "bun:test";
 import { visibleWidth } from "@earendil-works/pi-tui";
 import { eastAsianWidthType } from "get-east-asian-width";
-import { ARROW, chipRows, GLYPH_SPECS, GLYPH_SEQUENCES, GLYPHS, MODE_GLYPHS, SEPARATORS, setChip, STATUS_KEYS } from "./glyphs.ts";
+import {
+	ARROW,
+	chipRows,
+	GLYPH_SPECS,
+	GLYPH_SEQUENCES,
+	GLYPHS,
+	MODE_GLYPHS,
+	SEPARATORS,
+	setChip,
+	STATUS_KEYS,
+} from "./glyphs.ts";
 
 describe("GLYPHS", () => {
 	test("every glyph is exactly one visible column", () => {

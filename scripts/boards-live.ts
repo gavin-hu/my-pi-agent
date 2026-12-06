@@ -237,7 +237,9 @@ function main(): void {
 	}
 	// A capture is only evidence if it exists: say where a reader can look.
 	const first = join(OUT, "plans-p0.txt");
-	console.log(`ok — ${heights.join(", ")} rows, bar ${bar ?? (chip ? "none, the host's 3 with a chip up" : "the host's")}; captures in ${OUT}`);
+	console.log(
+		`ok — ${heights.join(", ")} rows, bar ${bar ?? (chip ? "none, the host's 3 with a chip up" : "the host's")}; captures in ${OUT}`,
+	);
 	if (readFileSync(first, "utf8").trim() === "") console.error(`${first} is empty`);
 }
 
