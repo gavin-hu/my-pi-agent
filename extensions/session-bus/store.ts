@@ -7,7 +7,7 @@
  * nothing about models or UI; it only reads and writes validated JSON.
  */
 
-import { rm } from "node:fs/promises";
+import { rm, stat } from "node:fs/promises";
 import {
 	dropIfEmpty,
 	ensureDir,
@@ -76,7 +76,21 @@ export interface BusStoreOptions {
 export interface BusStore {
 	readonly dir: string;
 	ensure(): Promise<void>;
+	/**
+	 * Write a session's row, creating it.
+	 *
+	 * The join is this call's one caller (`register`): a row's existence *is* a membership, so every
+	 * other write replaces one the bus already holds ({@link replaceSession}).
+	 */
 	writeSession(record: SessionRecord): Promise<void>;
+	/**
+	 * Replace a row the bus already holds, and answer whether it still held one.
+	 *
+	 * The beat's write, and every door's: a row a peer's prune took is a membership that ended, and its
+	 * claims and its inbox's grace went with it — so a write in flight must not put the row back
+	 * without them. One `stat` is the presence read, and a create is `writeSession`'s.
+	 */
+	replaceSession(record: SessionRecord): Promise<boolean>;
 	sessions(): Promise<SessionRecord[]>;
 	/** One session's record, or undefined when it is not on disk. */
 	session(id: string): Promise<SessionRecord | undefined>;
@@ -390,6 +404,19 @@ export function createBusStore(options: BusStoreOptions): BusStore {
 
 		async writeSession(record) {
 			await writeJsonAtomic(sessionFile(record.id), record);
+		},
+
+		async replaceSession(record) {
+			const file = sessionFile(record.id);
+			// Presence first: `writeJsonAtomic` creates the row a peer's prune took, and a create is the join's.
+			// What is left is the one syscall between this read and the rename.
+			const held = await stat(file).then(
+				() => true,
+				() => false,
+			);
+			if (!held) return false;
+			await writeJsonAtomic(file, record);
+			return true;
 		},
 
 		sessions: readSessions,
