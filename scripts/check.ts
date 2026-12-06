@@ -16,10 +16,20 @@
  * The budget rides the command a person types: `bunfig.toml` has no key for `--timeout` and
  * `setDefaultTimeout` does not reach a hook, so the number is written here and
  * `test/wait-budget.test.ts` holds it to `CASE_BUDGET_MS`.
+ *
+ * The chain runs as two lanes. The static half — format, then types — is started once and runs
+ * *beside* the test commands rather than before them, so a landing pays the slower lane instead of
+ * the sum of both. Its output is one line each when it is green, so it is buffered and printed when
+ * the lane is done rather than interleaved with a test run's: the chain is still printed before
+ * anything starts, so a transcript still names every command.
+ *
+ * Workers ride the plan. A caller's `--parallel` is clamped to `WORKER_CAP`, and a plan nobody asked
+ * for takes the machine's count, one below its cores and never above four — measured, the full sweep
+ * is 150.5 s at one worker and 94.6 s at four, and even a one-file run is no slower for it.
  */
 
-import { spawnSync } from "node:child_process";
-import { tmpdir } from "node:os";
+import { spawn, spawnSync } from "node:child_process";
+import { availableParallelism, tmpdir } from "node:os";
 import { BROWSER_SUITES } from "../test/helpers/browser-suites.ts";
 import { acquireGate } from "./gate-lock.ts";
 import { reclaimLine, sweep } from "./sweep-profiles.ts";
@@ -27,8 +37,8 @@ import { reclaimLine, sweep } from "./sweep-profiles.ts";
 /** One command in the chain: what to run, as `spawnSync` takes it. */
 export type Command = readonly string[];
 
-/** `--timeout 90000`, which is `CASE_BUDGET_MS`. See the note above: it cannot live in a config file. */
-const BUDGET: readonly string[] = ["--timeout", "90000"];
+/** `--timeout 60000`, which is `CASE_BUDGET_MS`. See the note above: it cannot live in a config file. */
+const BUDGET: readonly string[] = ["--timeout", "60000"];
 
 /** The flag as the wrapper takes it: `--parallel=<n>`, and never a value of its own choosing. */
 const PARALLEL_FLAG = "--parallel=";
@@ -44,6 +54,9 @@ const PARALLEL_REFUSAL = "`--parallel` wants a worker count: `bun run check --pa
  * slower machine, and either way it is the one a reader wants named.
  */
 export const PARALLEL_HINT_MS = 30_000;
+
+/** The most workers any plan may ask for, whatever the machine has. */
+export const WORKER_CAP = 4;
 
 /** What `--parallel=<n>` asked for, or the one sentence that refuses the spelling. */
 export function parseParallel(argv: readonly string[]): { parallel?: number; refusal?: string } {
@@ -75,14 +88,56 @@ export function hintFor(step: { command: Command; ms: number }): string | undefi
 const FORMAT: Command = [process.execPath, "run", "check:format"];
 const TYPES: Command = [process.execPath, "run", "check:types"];
 
-/** `bun test` under the case budget, over the selection asked for. No selection is the full sweep. */
+/** `bun test` under the case budget and the plan's workers, over the selection asked for. */
 function tests(facts: Facts, ...selection: readonly string[]): Command {
 	return [process.execPath, "test", ...BUDGET, ...parallelFlag(facts), ...selection];
 }
 
-/** The flag a caller asked for, in the position the runner reads it: after the budget. */
+/** The flag a plan carries, in the position the runner reads it: after the budget. */
 function parallelFlag(facts: Facts): readonly string[] {
-	return facts.parallel === undefined ? [] : [`${PARALLEL_FLAG}${facts.parallel}`];
+	const workers = workersFor(facts);
+	return workers === 1 ? [] : [`${PARALLEL_FLAG}${workers}`];
+}
+
+/**
+ * How many workers a plan should use.
+ *
+ * A caller's number is clamped rather than refused — `--parallel=8` on a sixteen-core box runs four and
+ * the printed chain says so, which is the difference between a cap and a lie.
+ *
+ * Workers are not gated on the selection's size, because there is no run they cost: measured on this
+ * tree, one file is 0.19 s at four against 0.20 s at one, nine files are 0.34 s against 0.68 s, and
+ * the full sweep is 94.6 s against 150.5 s. A machine with one core to spare is the only one that
+ * keeps the serial chain.
+ */
+export function workersFor(facts: Facts): number {
+	if (facts.parallel !== undefined) return clampWorkers(facts.parallel);
+	return Math.max(1, Math.min(WORKER_CAP, (facts.cores ?? availableParallelism()) - 1));
+}
+
+/** One worker count, inside the cap. */
+function clampWorkers(asked: number): number {
+	return Math.max(1, Math.min(WORKER_CAP, asked));
+}
+
+/** One plan's commands, split into the lane that can run beside the tests and the lane that is them. */
+export interface Lanes {
+	/** Format and types: the half a landing owes whether or not a test runs. */
+	readonly static: readonly Command[];
+	/** The `bun test` commands, in plan order. */
+	readonly tests: readonly Command[];
+}
+
+/**
+ * The two lanes of a chain.
+ *
+ * The split is by what a command *is* — a `bun test` invocation or not — rather than by position, so a
+ * plan that gains or loses a step cannot silently land in the wrong lane. Order inside each lane is
+ * the plan's own.
+ */
+export function lanesOf(commands: readonly Command[]): Lanes {
+	const isTest = (command: Command): boolean => command[0] === process.execPath && command[1] === "test";
+	return { static: commands.filter((command) => !isTest(command)), tests: commands.filter(isTest) };
 }
 
 /**
@@ -125,11 +180,17 @@ export interface Facts {
 	/**
 	 * The worker count a caller asked for with `--parallel=<n>`, or `undefined`.
 	 *
-	 * Forwarded, never chosen: the gate has no opinion about the machine it is on, and a plan that
-	 * changed shape with the size of its own selection would make every card's `verify` depend on the
-	 * change under test.
+	 * A caller's number wins over the machine's, clamped to `WORKER_CAP`: the flag exists so a person
+	 * can ask for fewer, and a count the plan chose for itself is never printed as if it were asked for.
 	 */
 	parallel?: number;
+	/**
+	 * The machine's cores, or `undefined` for the one this process is on.
+	 *
+	 * Injected so a plan is a function of its facts: how many workers a plan chooses must not depend
+	 * on the box a case happens to run on, which is why the suite hands it one.
+	 */
+	cores?: number;
 	/**
 	 * Whether the selection list's own diff removed a row.
 	 *
@@ -229,6 +290,10 @@ function changedSince(cwd: string): readonly string[] | undefined {
 /**
  * Run the plan, holding the gate's lock, and leave with the first failure's code.
  *
+ * The static lane is started here and joined after the test lane, so the two overlap and a landing
+ * pays the slower lane rather than the sum. Its output is collected and printed once it is done —
+ * the chain itself is printed before either lane starts, so a transcript still names every command.
+ *
  * Before the chain it reclaims the machine's stale browser profiles (`sweep-profiles.ts`): the gate
  * is what leaves them, so the gate is what collects them, and a day of debris no longer waits on
  * somebody remembering a command. The rule is the sweep's own — a name and an age — and a quiet run
@@ -240,7 +305,7 @@ function changedSince(cwd: string): readonly string[] | undefined {
  * `now` is the clock a step is timed with, injected so a case can drive the advice line without
  * waiting for a slow suite: the same seam `createReviewPage`'s `schedule` replaced a fixed sleep with.
  */
-export function run(plan: Plan, now: () => number = (): number => performance.now()): never {
+export async function run(plan: Plan, now: () => number = (): number => performance.now()): Promise<never> {
 	if (plan.why !== undefined) console.error(`check: ${plan.why}`);
 	const lock = acquireGate();
 	let code = 0;
@@ -250,8 +315,10 @@ export function run(plan: Plan, now: () => number = (): number => performance.no
 		// every read there swallows a directory that went, and the wrapper only prints.
 		const reclaimed = reclaimLine(sweep({ root: tmpdir(), now: Date.now(), apply: true }));
 		if (reclaimed !== undefined) console.error(`check: ${reclaimed}`);
-		for (const command of plan.commands) {
-			console.error(`check: ${display(command)}`);
+		const lanes = lanesOf(plan.commands);
+		for (const command of plan.commands) console.error(`check: ${display(command)}`);
+		const statics = startLane(lanes.static);
+		for (const command of lanes.tests) {
 			const [executable, ...args] = command;
 			const started = now();
 			const step = spawnSync(executable ?? "", args, { stdio: "inherit" });
@@ -262,10 +329,48 @@ export function run(plan: Plan, now: () => number = (): number => performance.no
 				break;
 			}
 		}
+		const lane = await statics;
+		if (lane.output !== "") process.stdout.write(lane.output);
+		if (code === 0) code = lane.code;
 	} finally {
 		lock?.release();
 	}
 	process.exit(code);
+}
+
+/**
+ * Start a lane's commands, one after another, with their output collected.
+ *
+ * A pipe nobody reads fills at 64 KB, so the collection is a `data` listener rather than a pipe left
+ * to buffer: a failing `tsc` prints past that, and a child blocked on a full pipe is a lane that
+ * never finishes. The listener cannot run while the test lane sits inside `spawnSync`, so a very
+ * loud failure waits for the tests to end — the output is kept, only its arrival is late.
+ */
+function startLane(commands: readonly Command[]): Promise<{ code: number; output: string }> {
+	let output = "";
+	let code = 0;
+	const step = (index: number): Promise<{ code: number; output: string }> => {
+		const command = commands[index];
+		if (command === undefined || code !== 0) return Promise.resolve({ code, output });
+		const [executable, ...args] = command;
+		return new Promise((settle) => {
+			const child = spawn(executable ?? "", args, { stdio: ["ignore", "pipe", "pipe"] });
+			const collect = (chunk: Buffer): void => {
+				output += chunk.toString();
+			};
+			child.stdout?.on("data", collect);
+			child.stderr?.on("data", collect);
+			child.on("error", () => {
+				code = 1;
+				settle({ code, output });
+			});
+			child.on("close", (status) => {
+				if (status !== 0) code = status ?? 1;
+				void step(index + 1).then(settle);
+			});
+		});
+	};
+	return step(0);
 }
 
 // The import this file's own suite makes must not start a gate: `planFor` is what a case asks, and a
@@ -286,4 +391,4 @@ const plan = planFor({
 		? { selectionRemoved: declarationLostRow(process.cwd()) }
 		: {}),
 });
-if (import.meta.main) run(plan);
+if (import.meta.main) void run(plan);
