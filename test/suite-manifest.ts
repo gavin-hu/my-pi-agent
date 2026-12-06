@@ -745,6 +745,7 @@ export const ROOT_SUITES: readonly string[] = [
 	"shared-helpers",
 	"site-docs",
 	"skill-bank",
+	"slots",
 	"spliced-bodies",
 	"theme",
 	"tool-caps",
