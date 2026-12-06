@@ -268,9 +268,9 @@ describe("the beat's report", () => {
 		const broken = { on: false };
 		const store: BusStore = {
 			...base,
-			async writeSession(target) {
+			async replaceSession(target) {
 				if (broken.on) throw new Error("disk full");
-				await base.writeSession(target);
+				return await base.replaceSession(target);
 			},
 		};
 		const writer = createRecordWriter({ store: () => store, record: () => me }, (line) => lines.push(line));

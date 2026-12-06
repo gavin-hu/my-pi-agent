@@ -263,9 +263,9 @@ describe("the heartbeat's sweep", () => {
 		const broken = { on: false };
 		const store: BusStore = {
 			...base,
-			async writeSession(target) {
+			async replaceSession(target) {
 				if (broken.on) throw new Error("disk full");
-				await base.writeSession(target);
+				return await base.replaceSession(target);
 			},
 		};
 		const session = createSessionBus({} as ExtensionAPI, {
