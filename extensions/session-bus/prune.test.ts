@@ -17,7 +17,7 @@ import { fakeCtx } from "../../test/helpers/context.ts";
 import { busMessage, busStoreFixture, sessionRecord, untoldOf } from "../../test/helpers/bus.ts";
 import { tempDir } from "../../test/helpers/env.ts";
 import { makeTempTracker } from "../../test/helpers/git.ts";
-import { settle, waitFor } from "../../test/helpers/process.ts";
+import { waitFor } from "../../test/helpers/process.ts";
 import { createSessionBus } from "./runtime.ts";
 import { type BusStore, createBusStore } from "./store.ts";
 import { storedName } from "../../lib/shared/session/layout.ts";
@@ -249,7 +249,8 @@ describe("the heartbeat's sweep", () => {
 		expect(await untoldOf(dir, "h1")).toBe(1);
 
 		for (const tick of ticks) tick();
-		for (let attempt = 0; attempt < 100 && (await untoldOf(dir, "h1")) > 0; attempt += 1) await settle(2);
+		// The heartbeat's write is not awaited, so the case waits on the row the prune reads.
+		await waitFor(async () => (await untoldOf(dir, "h1")) === 0);
 		expect(await untoldOf(dir, "h1")).toBe(0);
 		await session.stop();
 	});
@@ -288,14 +289,13 @@ describe("the heartbeat's sweep", () => {
 		);
 		await session.register({ listen: false });
 		broken.on = true;
-		const tick = ticks[0] as () => void;
+		// The callback is the beat's own promise, so awaiting it awaits the writes it makes (#1406).
+		const tick = ticks[0] as () => void | Promise<void>;
 
 		// Two failing ticks are one line: the streak is the fact, never the tick.
-		tick();
-		await settle(20);
+		await tick();
 		expect(lines).toEqual(["session-bus: heartbeat failed: disk full\n"]);
-		tick();
-		await settle(20);
+		await tick();
 		expect(lines).toHaveLength(1);
 
 		// Waited for, not drained: two panes red this line in one and not the other.
@@ -305,8 +305,7 @@ describe("the heartbeat's sweep", () => {
 		expect(lines).toEqual(["session-bus: heartbeat failed: disk full\n", "session-bus: heartbeat recovered\n"]);
 
 		// And a healthy tick after that is ordinary: one line per transition, not per tick.
-		tick();
-		await settle(20);
+		await tick();
 		expect(lines).toHaveLength(2);
 		await session.stop();
 	});

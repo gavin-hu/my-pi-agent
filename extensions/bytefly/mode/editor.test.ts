@@ -25,6 +25,11 @@ type EditorFactory = NonNullable<ReturnType<ExtensionContext["ui"]["getEditorCom
 /** The editor only needs a repaint hook and a row count from the TUI. */
 const tui = { requestRender: () => {}, terminal: { rows: 24 } } as unknown as TUI;
 
+/** Every ink a rendered row carries, in the order it first appears: one role is one border. */
+function rolesOf(row: string): string[] {
+	return [...new Set([...row.matchAll(/\[(\w+)\]/g)].map((match) => match[1] ?? ""))];
+}
+
 /** Definitions with the one app action this suite takes over. */
 const DEFINITIONS = {
 	...TUI_KEYBINDINGS,
@@ -127,6 +132,8 @@ describe("ModeEditor", () => {
 			kind: "working",
 			renderInBorder: () => "◐ working · 3 tools · 12s",
 			renderSpinnerInBorder: () => "◐",
+			// The host's indicator extends `Loader`, so the ink it painted can always be repainted.
+			invalidate: () => {},
 			dispose: () => {},
 		} as unknown as Parameters<ModeEditor["setWorkingStatusIndicator"]>[0]);
 
@@ -134,6 +141,42 @@ describe("ModeEditor", () => {
 		expect(top).toContain("◐ working · 3 tools · 12s");
 		// The rules around it take the mode's role, the same one the border paints with.
 		expect(top).toContain("[accent]");
+	});
+
+	test("keeps one role in the row the working line rides when the mode flips", () => {
+		let planning = false;
+		let paints = 0;
+		const subject = editor(
+			() => planning,
+			() => {},
+		);
+		// The host paints the embedded segment with the editor's OWN field, at the instant the
+		// loader paints it (`interactive-mode.js:1900-1904`), and keeps the painted string until
+		// `invalidate` (`loader.js:78-88`). This stub is that cache, and nothing else.
+		let cached = "";
+		const paint = () => {
+			cached = subject.borderColor("◐ working");
+			paints += 1;
+		};
+		subject.setWorkingStatusIndicator({
+			kind: "working",
+			renderInBorder: () => cached,
+			renderSpinnerInBorder: () => cached,
+			invalidate: paint,
+			dispose: () => {},
+		} as unknown as Parameters<ModeEditor["setWorkingStatusIndicator"]>[0]);
+
+		// A frame first, so the field holds the mode's role before the segment is painted.
+		subject.render(60);
+		paint();
+		const settled = paints;
+		expect(rolesOf(subject.render(60)[0] ?? "")).toEqual(["accent"]);
+		// A frame nobody raced asks for no repaint: the ink did not move.
+		expect(paints).toBe(settled);
+
+		// The flip lands between the segment's paint and the frame that draws the rule.
+		planning = true;
+		expect(rolesOf(subject.render(60)[0] ?? "")).toEqual(["warning"]);
 	});
 });
 

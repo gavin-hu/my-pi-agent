@@ -5,7 +5,7 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import { settle } from "../../../test/helpers/process.ts";
+import { settle, SILENT_MS } from "../../../test/helpers/process.ts";
 import { testMountSource } from "../../../test/helpers/serve.ts";
 import {
 	apiOf,
@@ -127,7 +127,7 @@ describe("share links", () => {
 		expect((await fetch(first.url)).status).toBe(403);
 		expect((await reviewerPost(first, "alice", "stale")).status).toBe(403);
 		// The link that was not revoked is told nothing and can still post.
-		expect(await Promise.race([frame, settle(60).then(() => "silent")])).toBe("silent");
+		expect(await Promise.race([frame, settle(SILENT_MS).then(() => "silent")])).toBe("silent");
 		expect((await reviewerPost(second, "bob", "still here")).status).toBe(200);
 	});
 
