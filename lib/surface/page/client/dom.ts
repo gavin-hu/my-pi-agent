@@ -101,6 +101,14 @@ export function tabItemNode(options: TabItemNodeOptions): ClientNode {
 export interface DrawKeyedOptions {
 	/** Focus a replaced node that held the reader's focus, once the new node is in place. */
 	refocus?: (node: ClientNode) => void;
+	/**
+	 * The attribute that names what a node is, for that focus: the key by default.
+	 *
+	 * A key names what was drawn, and a node replaced because its face moved still holds the same
+	 * thing — so a page names its identity attribute here (the board's `data-card`) and the focus
+	 * follows the card rather than the words on it.
+	 */
+	focusKey?: string;
 	/** Called for every placed node after the list settles: a page's marks, painted after the frame. */
 	after?: (node: ClientNode) => void;
 }
@@ -117,8 +125,8 @@ export interface DrawKeyedOptions {
  *
  * Everything a reader holds lives on the node, so this is the one loop that decides whether it
  * survives a frame: a kept node keeps its selection, its hover and its focus; a replaced node that
- * held the focus gets it back through `refocus`, found by `data-focus-key` — the node's identity,
- * which a key that moved cannot name, and which a node without one takes from its key. Placement
+ * held the focus gets it back through `refocus`, found by the identity attribute the page names —
+ * which a key that moved cannot name, and which is the key when the page names none. Placement
  * runs in one pass by index and removal is by key from a snapshot taken before it, so an insertion
  * cannot shift a node already decided. No box is measured: a folded list is drawn but hidden, and a
  * hidden node measures as nothing.
@@ -134,7 +142,7 @@ export function drawKeyed<T>(
 	options: DrawKeyedOptions = {},
 ): void {
 	const KEY = "data-key";
-	const FOCUS = "data-focus-key";
+	const FOCUS = options.focusKey ?? KEY;
 	const active = (): ClientNode | null => {
 		const doc = (globalThis as unknown as { document?: { activeElement?: ClientNode | null } }).document;
 		return doc?.activeElement ?? null;

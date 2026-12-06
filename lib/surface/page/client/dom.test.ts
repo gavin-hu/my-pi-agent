@@ -74,12 +74,12 @@ function fakeList(): FakeNode & {
 }
 
 /** A drawn node, keyed by the item it was drawn from — what a page's builder answers. */
-function drawn(key: string): FakeNode {
+function drawnNode(key: string): FakeNode {
 	const node = new FakeNode(key);
 	node.setAttribute("data-key", key);
 	// The board's own shape: the identity is the key up to its first colon, so a face that moved keeps
 	// the thing it belongs to. The loop reads it only to give a replaced node's focus back.
-	node.setAttribute("data-focus-key", key.split(":")[0]);
+	node.setAttribute("data-card", key.split(":")[0]);
 	return node;
 }
 
@@ -114,14 +114,17 @@ function draw(
 	items: readonly string[],
 	options: { refocus?: (node: ClientNode) => void; after?: (node: ClientNode) => void } = {},
 ): void {
-	drawKeyed(list as unknown as ClientNode, items, (item) => drawn(item) as unknown as ClientNode, options);
+	drawKeyed(list as unknown as ClientNode, items, (item) => drawnNode(item) as unknown as ClientNode, {
+		focusKey: "data-card",
+		...options,
+	});
 }
 
 describe("drawKeyed", () => {
 	test("keeps the node whose key held and replaces the one whose key moved", () => {
 		const list = fakeList();
-		const first = placed(list, drawn("1:4|"));
-		const moved = placed(list, drawn("2:4|"));
+		const first = placed(list, drawnNode("1:4|"));
+		const moved = placed(list, drawnNode("2:4|"));
 		draw(list, ["1:4|", "2:5|"]);
 		expect(list.children[0]).toBe(first);
 		expect(list.children[1]).not.toBe(moved);
@@ -132,8 +135,8 @@ describe("drawKeyed", () => {
 
 	test("places an arrival where the frame puts it and removes the one that left", () => {
 		const list = fakeList();
-		const one = placed(list, drawn("1"));
-		const three = placed(list, drawn("3"));
+		const one = placed(list, drawnNode("1"));
+		const three = placed(list, drawnNode("3"));
 		draw(list, ["1", "2", "3"]);
 		expect(keysOf(list)).toEqual(["1", "2", "3"]);
 		expect(list.children[0]).toBe(one);
@@ -144,8 +147,8 @@ describe("drawKeyed", () => {
 
 	test("moves a node rather than drawing it again when only the order changed", () => {
 		const list = fakeList();
-		const one = placed(list, drawn("1"));
-		const two = placed(list, drawn("2"));
+		const one = placed(list, drawnNode("1"));
+		const two = placed(list, drawnNode("2"));
 		draw(list, ["2", "1"]);
 		expect(keysOf(list)).toEqual(["2", "1"]);
 		// The same objects, reordered: a reader's hover on either survives.
@@ -157,7 +160,7 @@ describe("drawKeyed", () => {
 		const refocused: ClientNode[] = [];
 		// Focus inside a node the frame keeps: nothing to restore, and nothing to take.
 		const quiet = fakeList();
-		const kept = placed(quiet, drawn("1:1|"));
+		const kept = placed(quiet, drawnNode("1:1|"));
 		const heldTitle = new FakeNode("title");
 		kept.children.push(heldTitle);
 		withFocus(heldTitle, () => {
@@ -167,8 +170,8 @@ describe("drawKeyed", () => {
 
 		// Focus inside the node whose face moved: the card is the same card, so the new node gets it.
 		const moved = fakeList();
-		placed(moved, drawn("1:1|"));
-		const replaced = placed(moved, drawn("2:1|"));
+		placed(moved, drawnNode("1:1|"));
+		const replaced = placed(moved, drawnNode("2:1|"));
 		const goneTitle = new FakeNode("title");
 		replaced.children.push(goneTitle);
 		withFocus(goneTitle, () => {
@@ -178,7 +181,7 @@ describe("drawKeyed", () => {
 
 		// Focus somewhere else entirely is not the list's to move.
 		const elsewhere = fakeList();
-		placed(elsewhere, drawn("3:1|"));
+		placed(elsewhere, drawnNode("3:1|"));
 		withFocus(undefined, () => {
 			draw(elsewhere, ["3:2|"], { refocus: (node) => refocused.push(node) });
 		});
@@ -187,7 +190,7 @@ describe("drawKeyed", () => {
 
 	test("calls the page's hook once per placed node, after the list settled", () => {
 		const list = fakeList();
-		placed(list, drawn("1"));
+		placed(list, drawnNode("1"));
 		const seen: string[] = [];
 		const settled: string[] = [];
 		draw(list, ["1", "2"], {
@@ -203,7 +206,7 @@ describe("drawKeyed", () => {
 
 	test("draws an item with no key every time rather than matching it to something", () => {
 		const list = fakeList();
-		const first = placed(list, drawn(""));
+		const first = placed(list, drawnNode(""));
 		draw(list, [""]);
 		// An unkeyed node is never kept: a builder that forgot its key repaints instead of lying.
 		expect(list.children[0]).not.toBe(first);

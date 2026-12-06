@@ -206,9 +206,6 @@ export const BOARD_CARD_JS = String.raw`(function () {
     // The key this face was drawn from, read by board.drawFaces: the node a frame keeps is the one
     // whose key did not move, and with the node the reader keeps their selection, hover and focus.
     item.setAttribute("data-key", faceSig(board.view, card));
-    // What the node *is*, for the focus a replacement owes back: a card whose face moved is the same
-    // card to the reader, and its key is exactly what moved, so the identity is named apart.
-    item.setAttribute("data-focus-key", card.id);
     item.setAttribute("data-lane", card.lane);
     item.setAttribute("data-rev", String(card.rev));
     // A note draws no mark of its own: the column says the lane, the paper says it again, and
@@ -350,7 +347,7 @@ export const BOARD_CARD_JS = String.raw`(function () {
     var sig = keys.join(",");
     if (list.getAttribute("data-sig") === sig) return;
     list.setAttribute("data-sig", sig);
-    board.drawKeyed(list, cards, cardNode, { refocus: focusFace });
+    board.drawKeyed(list, cards, cardNode, { refocus: focusFace, focusKey: "data-card" });
   };
 
   /** Put the keyboard back where a replaced face left it: the title is the card's one control. */
