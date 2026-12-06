@@ -12,7 +12,10 @@ import { resolve } from "node:path";
 import { GLYPHS } from "../../lib/surface/tui/glyphs.ts";
 import { planCtx, planRuntimeSetup, stateEntry, writeEntry } from "../../test/helpers/fixtures/plan.ts";
 import { toolResultEntry } from "../../test/helpers/entries.ts";
-import { PLAN_TOOL } from "./runtime.ts";
+import { ENTER_CONSENT_TYPE, PLAN_TOOL } from "./runtime.ts";
+
+/** The entry a granted session writes, as the writer at the bottom of `runtime.ts` spells it. */
+const grantedEntry = { type: "custom", customType: ENTER_CONSENT_TYPE, data: { allow: "session" } };
 
 describe("plan runtime — branch restore", () => {
 	test("names the plan the branch last wrote, so the chip survives a resume", () => {
@@ -95,6 +98,38 @@ describe("plan runtime — branch restore", () => {
 
 		expect(activeTools()).not.toContain("write");
 		expect(activeTools()).toContain("grep");
+	});
+});
+
+describe("plan runtime — the session's entry grant", () => {
+	test("replays a grant the branch carries, so a resume does not ask again", () => {
+		const { runtime, ctx } = planRuntimeSetup({ branch: [grantedEntry] });
+
+		runtime.restore(ctx);
+
+		expect(runtime.enterAllowed()).toBe(true);
+		expect(runtime.isEnabled()).toBe(false);
+	});
+
+	test("a `/tree` hop that lands before the grant asks again", () => {
+		const { runtime, ctx } = planRuntimeSetup({ branch: [stateEntry(true), grantedEntry] });
+		runtime.restore(ctx);
+		expect(runtime.enterAllowed()).toBe(true);
+
+		// The hop's branch stops at the mode entry: the grant is after it, so it is not this branch's.
+		runtime.restore(planCtx({ branch: [stateEntry(true)] }).ctx);
+
+		expect(runtime.enterAllowed()).toBe(false);
+	});
+
+	test("a branch with no entry, and one with a word this build never wrote, both read as unasked", () => {
+		const { runtime, ctx } = planRuntimeSetup({ branch: [stateEntry(true)] });
+		runtime.restore(ctx);
+		expect(runtime.enterAllowed()).toBe(false);
+
+		const forged = { type: "custom", customType: ENTER_CONSENT_TYPE, data: { allow: "forever" } };
+		runtime.restore(planCtx({ branch: [forged] }).ctx);
+		expect(runtime.enterAllowed()).toBe(false);
 	});
 });
 

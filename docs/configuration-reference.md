@@ -19,7 +19,7 @@ resolves, and how to change one, is in [Configuration](./configuration.md).
 - [`code-review` — what a review compares](#code-review--what-a-review-compares)
 - [`job` — background jobs](#job--background-jobs)
 - [`watch` — file and command watchers](#watch--file-and-command-watchers)
-- [`plan` — the plan store's bound](#plan--the-plan-stores-bound)
+- [`plan` — the store's bound and the entry door](#plan--the-stores-bound-and-the-entry-door)
 - [`memory` — durable notes](#memory--durable-notes)
 - [`rewind` — snapshots](#rewind--snapshots)
 - [`subagent` — delegated runs](#subagent--delegated-runs)
@@ -69,7 +69,7 @@ active working directory.
 | [`code-review`](extensions/code-review.md) | `code-review` | The diff a review reads and the page's limits. |
 | [`job`](extensions/job.md) | `job` | Log-tail size and other job limits. |
 | [`watch`](extensions/job.md#settings) | `watch` | Watch limits, wake behaviour, and poll interval. |
-| [`plan`](extensions/plan.md) | `plan` | The stored plans' bound: how many are kept, and for how long. |
+| [`plan`](extensions/plan.md) | `plan` | The stored plans' bound, and whether the model's `enter` asks first. |
 | [`memory`](extensions/memory.md) | `memory` | Note injection limits. |
 | [`rewind`](extensions/rewind.md) | `rewind` | Snapshot scope and retention. |
 | [`subagent`](extensions/subagent.md) | `subagent` | Run deadline, transcript retention. |
@@ -274,12 +274,13 @@ The settings screen has no row for it; `wakeOnMatch` is a `bytefly.json` edit.
 | `matchChars` | integer | `4096` | `1024`–`262144` | Longest prefix of a line a pattern or exclude is run against — the bound on what one line can cost, because the work grows with the square of the prefix: one unselective line measured ~150 ms at 16 KiB and ~9 ms at this default, while every surface prints at most 200 characters of a line. A pattern `add` accepts is bounded by this number per line: that is the other half of the budget, and not a proof the pattern is safe. |
 | `pollMs` | integer | `500` | `100`–`60000` | File poll interval; watchers do not use `fs.watch`. |
 
-## `plan` — the plan store's bound
+## `plan` — the store's bound and the entry door
 
 The settings screen has no row for it; each key is a `bytefly.json` edit.
 
 | Key | Type | Default | Values | What it does |
 |---|---|---|---|---|
+| `enter` | string | `"manual"` | `auto`, `manual` | Whether the model's `enter` takes write access away silently. `auto` opens no dialog, and is the only value that lets a session with no interactive UI — a headless run, a subagent — plan at all; `manual` asks once per entry. Read at each `enter`, so an edit lands at the next one. Set it in your personal `bytefly.json` when a project's other sessions should keep asking. |
 | `enabled` | boolean | `true` | | Sweep the stored plans after a write and at session start. `false` makes both no-ops and leaves the `/plans` screen's `s`/`S` the only door. |
 | `keep` | integer | `100` | `1`–`5000` | Newest plans kept per repository, whatever their age. |
 | `maxAgeDays` | integer | `180` | `0`–`3650` | Age past which a plan is removed even inside the count bound — a second deletion trigger, not a protection; `0` makes every plan older than today old enough, a large value makes the trigger inert. |

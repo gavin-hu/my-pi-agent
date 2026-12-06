@@ -14,6 +14,7 @@ import { join } from "node:path";
 import { describe, expect, test } from "bun:test";
 import { useEnv } from "../../test/helpers/env.ts";
 import { planCtx, makePlanPi } from "../../test/helpers/fixtures/plan.ts";
+import { PLAN_ENTER_ONCE } from "../../lib/kernel/host/mode-entry.ts";
 import { createPlanPolicy } from "./policy.ts";
 import { createPlanRuntime, PLAN_ACTIONS, PLAN_TOOL } from "./runtime.ts";
 import { registerTools } from "./tools.ts";
@@ -34,7 +35,12 @@ function setup() {
 	const fake = makePlanPi({ active: ["read", PLAN_TOOL], allTools: [] });
 	const runtime = createPlanRuntime(fake.pi, createPlanPolicy(fake.pi));
 	registerTools(fake.pi, runtime);
-	return { runtime, root, plan: fake.tools.get(PLAN_TOOL), ctx: planCtx({ confirm: true, cwd: root }).ctx };
+	return {
+		runtime,
+		root,
+		plan: fake.tools.get(PLAN_TOOL),
+		ctx: planCtx({ select: PLAN_ENTER_ONCE, cwd: root }).ctx,
+	};
 }
 
 describe("plan tool registration", () => {
