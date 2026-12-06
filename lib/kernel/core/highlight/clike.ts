@@ -7,7 +7,15 @@
  */
 
 import { escapeHtml } from "../escape.ts";
-import { findQuote, isDigit, isIdentPart, isIdentStart, nextNonSpace, readNumber, spendStep } from "../highlight-scan.ts";
+import {
+	findQuote,
+	isDigit,
+	isIdentPart,
+	isIdentStart,
+	nextNonSpace,
+	readNumber,
+	spendStep,
+} from "../highlight-scan.ts";
 import { span, type ScanState } from "./markup.ts";
 
 export const JS_KEYWORDS = new Set([
