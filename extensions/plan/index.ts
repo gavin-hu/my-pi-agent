@@ -510,7 +510,7 @@ export default function planMode(pi: ExtensionAPI, deps: PlanDeps = {}): void {
 	/**
 	 * Why a tool call is blocked while planning, or undefined when it may proceed. One answer: the
 	 * record's `check` — the classes, the `readOnlyHint` door read beside the tool's own schema, and
-	 * the four judges the model's own prompt states.
+	 * the one judge that pins delegation read-only.
 	 */
 	const blockedReason = (toolName: string, input: unknown): string | undefined => {
 		// Plan's own tool is the sanctioned exception: it is the mode's vocabulary —
@@ -521,9 +521,9 @@ export default function planMode(pi: ExtensionAPI, deps: PlanDeps = {}): void {
 		if (runtime.isOwnTool(toolName)) return undefined;
 		const refusal = gate.check(toolName, input);
 		if (refusal === undefined) return undefined;
-		// The board's verbs word their whole line — mode and hatch included — so only a bare reason
-		// takes the prefix, and no refusal says the mode twice.
-		return refusal.reason.startsWith(REFUSAL_PREFIX) ? refusal.reason : `${REFUSAL_PREFIX}${refusal.reason}`;
+		// One sentence: the mode's name, the record's reason, and the hatch it ends with. No judge
+		// words its own prefix any more, so there is nothing to branch on.
+		return `${REFUSAL_PREFIX}${refusal.reason}`;
 	};
 
 	// Block anything that is not read-only while planning. The active-set gating

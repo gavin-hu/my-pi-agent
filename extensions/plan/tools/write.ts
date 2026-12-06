@@ -11,12 +11,11 @@ import { textResult } from "../../../lib/kernel/host/tool-result.ts";
 import { GLYPHS } from "../../../lib/surface/tui/glyphs.ts";
 import { paint } from "../../../lib/surface/tui/tokens.ts";
 import { callLine, type ToolCallText } from "../../../lib/surface/tui/tool.ts";
+import { MAX_STEPS, planStepSummary } from "../doc/projections.ts";
 import { overCap, stepElisionNote } from "../format.ts";
 import { PLAN_TOOL, type PlanRuntime } from "../runtime.ts";
-import { MAX_STEPS, planStepSummary } from "../doc/projections.ts";
-import { planRefusal } from "./refusal.ts";
-
 import type { PlanDetails, WritePlanDetails } from "../types.ts";
+import { planRefusal } from "./refusal.ts";
 
 /** The fields `action: "write"` reads. */
 export interface WritePlanArgs {
@@ -108,9 +107,9 @@ export async function executeWrite(
 		const reseed =
 			runtime.seeded(file.path) === undefined
 				? ""
-				: " This plan was approved before: its todo items are the ones that approval seeded, and approving it again replaces the steps that changed (an item you started or finished is left alone and named).";
+				: " This plan was approved before: its todo items are the ones that approval seeded, and approving it again replaces the steps that changed (an item you started or finished is left alone and named), and the plan is presented and signed again — a signature covers only the words it was shown.";
 		return textResult(
-			`Wrote the plan to ${file.relativePath}${kept}. Call \`plan\` action \`exit\` with plan_path: ${file.path}${stepElisionNote(summary.elided)}${reseed}`,
+			`Wrote the plan to ${file.relativePath}${kept}. Call \`plan\` action \`present\` with plan_path: ${file.path}${stepElisionNote(summary.elided)}${reseed}`,
 			{
 				action: "write",
 				path: file.path,
