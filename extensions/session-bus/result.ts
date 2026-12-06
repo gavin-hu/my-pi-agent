@@ -151,5 +151,12 @@ export function collapsedLine(theme: Theme, details: SessionDetails): string {
 			// whole promise is that nothing was taken from a peer.
 			return paint(theme, "ok", "Withdrawn");
 		}
+		case "discard": {
+			// Counted, not named: the ids are the answer's own words, and a bar that listed them would push
+			// the one number a caller acts on off the line.
+			const discarded = details.discarded ?? [];
+			if (discarded.length === 0) return paint(theme, "meta", "Nothing discarded");
+			return paint(theme, "ok", `Discarded ${discarded.length}`);
+		}
 	}
 }

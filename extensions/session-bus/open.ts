@@ -22,13 +22,15 @@ import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-a
 import { getAgentDir } from "@earendil-works/pi-coding-agent";
 import { messageOf } from "../../lib/kernel/core/errors.ts";
 import { realPathOfNearest } from "../../lib/kernel/core/path.ts";
+import { clampInteger } from "../../lib/kernel/core/value.ts";
+import { loadConfigSection } from "../../lib/kernel/host/config.ts";
 import { startTokenOf } from "../../lib/kernel/host/spawn.ts";
 import type { HostIdentity } from "../../lib/shared/session/hosts.ts";
 import { BUS_DIR_NAME, legacyBusDir } from "../../lib/shared/session/layout.ts";
 import type { RosterSeams } from "../../lib/shared/session/roster.ts";
 import type { SessionBusOptions } from "./api.ts";
 import { type PaneFacts, rowOfPane } from "./own-record.ts";
-import { sessionMode } from "./protocol.ts";
+import { MESSAGE_TTL_MS, sessionMode, UNHELD_GRACE_MS } from "./protocol.ts";
 import { type BusStore, createBusStore, hostTypes } from "./store.ts";
 import type { SessionRecord } from "./types.ts";
 
@@ -54,6 +56,59 @@ export interface BusOpening {
 	record: SessionRecord | undefined;
 	/** The steps this start skipped, in {@link DEGRADED_WORDS}' words; empty is the ordinary case. */
 	degraded: readonly string[];
+}
+
+/**
+ * The `session-bus` section of `bytefly.json`: how long the mail is kept.
+ *
+ * Minutes, because that is the unit a person sets, and the store spends milliseconds —
+ * {@link loadSessionBusConfig} converts once so no caller converts twice. The defaults are the two
+ * constants in `protocol.ts`, which is what keeps this object, the reference page's table and the
+ * sweep from disagreeing about "the default": the docs gate holds the page to this object.
+ */
+export interface SessionBusConfig {
+	/** Age past which a message ends, in the inbox it was sent to and in the ones no record holds. */
+	messageTtlMinutes: number;
+	/**
+	 * Grace after the record that could read an inbox dies: its `message` and `event` mail ends when
+	 * this lapses, while an `ask`, a `handoff` and a file this build cannot parse wait for the age above.
+	 */
+	unheldGraceMinutes: number;
+}
+
+/** The ages nobody stated: a day for a message, an hour after the record that could read it is gone. */
+export const DEFAULT_SESSION_BUS_CONFIG: SessionBusConfig = {
+	messageTtlMinutes: MESSAGE_TTL_MS / 60_000,
+	unheldGraceMinutes: UNHELD_GRACE_MS / 60_000,
+};
+
+/** A week: no bus keeps mail past one, and both keys clamp here. A message's own age is never 0. */
+const MAX_AGE_MINUTES = 7 * 24 * 60;
+
+/** One stated section over the defaults: integers, clamped, a value that is not a number falling back. */
+export function normalizeSessionBusConfig(
+	raw: Record<string, unknown> | undefined,
+	base: SessionBusConfig = DEFAULT_SESSION_BUS_CONFIG,
+): SessionBusConfig {
+	return {
+		messageTtlMinutes: clampInteger(raw?.messageTtlMinutes, base.messageTtlMinutes, 1, MAX_AGE_MINUTES),
+		unheldGraceMinutes: clampInteger(raw?.unheldGraceMinutes, base.unheldGraceMinutes, 0, MAX_AGE_MINUTES),
+	};
+}
+
+/**
+ * The section as this start reads it, in the unit the store spends.
+ *
+ * Read once, at the start: an age governs a sweep rather than a state, so a change lands on the next
+ * start or `/reload`. A stamp-gated re-read would buy a heartbeat's freshness and cost the runtime
+ * lines it does not have.
+ */
+export function loadSessionBusConfig(cwd: string): { messageTtlMs: number; unheldGraceMs: number } {
+	const config = loadConfigSection(cwd, "session-bus", DEFAULT_SESSION_BUS_CONFIG, normalizeSessionBusConfig);
+	return {
+		messageTtlMs: config.messageTtlMinutes * 60_000,
+		unheldGraceMs: config.unheldGraceMinutes * 60_000,
+	};
 }
 
 /** Everything a start reads, taken from the runtime's own closure so the two cannot disagree. */
@@ -101,6 +156,8 @@ export async function openBus(input: OpenInput): Promise<BusOpening> {
 	// Canonical once, here: the root git reports is a real path, so an unresolved cwd does not contain
 	// the paths a caller resolves against it.
 	const cwd = realPathOfNearest(input.context.cwd);
+	// The ages this bus sweeps at, read with the rest of what a start resolves: once, from this cwd.
+	const config = loadSessionBusConfig(cwd);
 	// Filed beside the board, under the identity two machines agree on, with a bus an older build wrote
 	// at the flat spelling taken across once.
 	const agentDir = getAgentDir();
@@ -138,7 +195,9 @@ export async function openBus(input: OpenInput): Promise<BusOpening> {
 	// The one step whose failure is the read's: a bus whose files cannot be made is not a bus.
 	let store: BusStore;
 	try {
-		store = options.store ?? createBusStore(identity === undefined ? { dir } : { dir, host: identity.id });
+		store =
+			options.store ??
+			createBusStore(identity === undefined ? { dir, config } : { dir, host: identity.id, config });
 		await store.ensure();
 	} catch (error) {
 		throw new Error(`the session bus store could not be opened: ${messageOf(error)}`);
