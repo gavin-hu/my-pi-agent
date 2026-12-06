@@ -9,6 +9,7 @@
  */
 
 import { describe, expect, test } from "bun:test";
+import { sectionProblems } from "./doc/contract.ts";
 import { LEGACY_LEDGER_MARKER, LEDGER_MARKER, LEDGER_SCHEMA, readLedger } from "./ledger.ts";
 import { composeSchemaTwo, type ComposeInput } from "./plan-compose.ts";
 import { signatureMap } from "./signature.ts";
@@ -110,6 +111,48 @@ describe("a plan a review cannot be held to", () => {
 			content: BODY.replace("- [ ] Ten pass, the eleventh is refused — run: `bun test test/limit.test.ts`\n", ""),
 		});
 		expect(message).toContain("`## Verification` holds no claim");
+	});
+
+	/** The body with its Outcome paragraph removed: the heading alone, which is what a writer leaves. */
+	const withoutOutcome = (): string => BODY.replace("The API answers 429 after ten requests a second per key.\n", "");
+
+	test("`## Outcome` holding no paragraph is refused for the claim, not the heading", () => {
+		// The heading is there, so the missing-section refusal cannot catch this one: the goal set at
+		// approval would be the plan's own H1 (`tools/approve.ts:147`).
+		const message = refusalOf({ content: withoutOutcome() });
+		expect(message).toContain("`## Outcome` is empty");
+		expect(message).toContain("Nothing was written");
+	});
+
+	test("`— none: why` is not an answer `## Outcome` takes", () => {
+		// The escape every other section has is refused here: no plan honestly claims nothing.
+		const message = refusalOf({
+			content: BODY.replace("The API answers 429 after ten requests a second per key.", "— none: nothing to claim"),
+		});
+		expect(message).toContain("`## Outcome` is empty");
+	});
+
+	test("a claim that mentions `none` is a claim, not the escape", () => {
+		// Only a line that is the escape and nothing else is refused: an Outcome may honestly say
+		// "none of the clients retries", and a rule that read the word would refuse an honest plan.
+		const composed = composeSchemaTwo({
+			content: BODY.replace(
+				"The API answers 429 after ten requests a second per key.",
+				"The API answers 429 after ten a second — none of the clients retries",
+			),
+			given: [],
+		});
+		expect(composed.ok).toBe(true);
+	});
+
+	test("an empty Outcome does not mask the section's other problems", () => {
+		// The review reads every row of `sectionProblems`, so the rule is one row beside the rest and
+		// never a first refusal that hides them.
+		const problems = sectionProblems(
+			withoutOutcome().replace("- A burst from one key is refused — the suite names the boundary", "Nothing much."),
+		);
+		expect(problems.some((problem) => problem.includes("`## Outcome` is empty"))).toBe(true);
+		expect(problems.some((problem) => problem.includes("`## Risks` states no risk"))).toBe(true);
 	});
 
 	test("an empty write with nothing to refine is refused", () => {

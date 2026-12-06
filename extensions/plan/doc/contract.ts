@@ -195,16 +195,30 @@ function hasStructure(text: string): boolean {
  * What a body says that its own shape cannot carry, section by section, in the order a reader
  * meets it.
  *
- * Three rules live here rather than in the composer, because the review reads them too: every
- * surface under `## Changes` shows something, every line of `## File changes` names a file and what
- * happens to it, and `## Risks` is either a risk or the line that says there is none. Each message
- * names the thing to fix, since that is the whole cost of a refusal.
+ * Four rules live here rather than in the composer, because the review reads them too: `## Outcome`
+ * holds the claim, every surface under `## Changes` shows something, every line of `## File changes`
+ * names a file and what happens to it, and `## Risks` is either a risk or the line that says there is
+ * none. Each message names the thing to fix, since that is the whole cost of a refusal.
+ *
+ * The Outcome rule is first among the four because the claim is what every other section is read
+ * against — and what the session goal is set from — so a body whose Outcome says nothing is the one
+ * problem a writer should fix before the rest.
  */
 export function sectionProblems(body: string): string[] {
 	const problems: string[] = [];
 
 	const order = orderProblem(body);
 	if (order !== undefined) problems.push(order);
+
+	// The claim, and the one section with no `— none` escape: a plan may not honestly claim nothing,
+	// and `planObjective` would fall back to the H1, setting the session goal from the plan's title
+	// (`tools/approve.ts:147`). A section that is not there earns the missing-section refusal instead,
+	// and a claim that merely mentions the word is a claim: only a line that is the escape alone counts.
+	const claim = firstLineOf(body, "Outcome");
+	const escape = claim === undefined ? undefined : lineAttributeOf(claim);
+	if (hasSection(body, "Outcome") && (claim === undefined || (escape?.key === "none" && escape.text === ""))) {
+		problems.push("`## Outcome` is empty: one paragraph — what lands, and what this deliberately does not");
+	}
 
 	const first = firstLineOf(body, "Verification");
 	const declared = first === undefined ? undefined : lineAttributeOf(first);
