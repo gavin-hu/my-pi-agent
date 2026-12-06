@@ -9,7 +9,8 @@
  * object fails git's whole read and a failed read is not a failed message.
  */
 
-import { afterAll, describe, expect, test } from "bun:test";
+import { afterAll, afterEach, describe, expect, test } from "bun:test";
+import { clearChips } from "../../../test/helpers/chips.ts";
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { commitTree, revParse, updateRef, type RunGit } from "./git.ts";
@@ -38,6 +39,9 @@ import { emit } from "../../../test/helpers/fakes.ts";
 const NS = "refs/pi/rewind";
 const temps = makeTempTracker();
 afterAll(() => temps.flush());
+// A prune repaints the rewind chip through a fake context, which never clears itself: the process
+// record is given back here, so a later suite prices no row this one left up (#1401).
+afterEach(() => clearChips());
 
 /**
  * A message another rewind version wrote. Only the version is this build's business: a

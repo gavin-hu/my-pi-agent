@@ -55,7 +55,11 @@ it publishes its height (`lib/surface/tui/dock.ts`) and the mount hands the scre
 re-read every frame so a footer appearing or a terminal resizing is the next frame's
 business. With no pack footer up those rows are still spent: Pi draws its own path and
 status rows there, so a pack without bytefly budgets for them rather than for the whole
-terminal. Nothing is drawn as a box; a heading
+terminal — **two rows, and a third while any of the pack's status chips is up**. That third
+row is Pi's, folded out of every extension status at once, so it is one row however many
+chips are up, and a registered bar covers all three in its own rows rather than adding to
+them. A chip this pack did not write — another extension's, or the host's own — is a row the
+dock cannot see, and the price it can prove is the one it charges. Nothing is drawn as a box; a heading
 is a plain `─` rule with a title.
 
 The focused row is accented, not merely marked — the `❯` says where the keys are, and

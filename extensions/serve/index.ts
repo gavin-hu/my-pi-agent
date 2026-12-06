@@ -17,7 +17,7 @@ import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-a
 import { isExtensionEnabled } from "../../lib/kernel/host/env.ts";
 import { HTTP_MOUNT_CHANNEL, type MountRequest } from "../../lib/surface/http/mount.ts";
 import { loadServeConfig } from "../../lib/kernel/host/serve-config.ts";
-import { GLYPHS, STATUS_KEYS } from "../../lib/surface/tui/glyphs.ts";
+import { GLYPHS, setChip, STATUS_KEYS } from "../../lib/surface/tui/glyphs.ts";
 import { paint } from "../../lib/surface/tui/tokens.ts";
 import { createServeRegistry } from "./registry.ts";
 
@@ -35,18 +35,20 @@ export default function serve(pi: ExtensionAPI): void {
 	 * Publish the session's port, or clear the chip with `undefined`. The chip belongs
 	 * to the server, not to a page: one number, shown while anything is served on it.
 	 */
-	const setChip = (session: string, port: number | undefined): void => {
+	const publishChip = (session: string, port: number | undefined): void => {
 		const ctx = contexts.get(session);
-		if (ctx === undefined) return;
-		try {
-			const value =
-				port === undefined
-					? undefined
-					: `${paint(ctx.ui.theme, "ok", GLYPHS.http)} ${paint(ctx.ui.theme, "accent", String(port))}`;
-			ctx.ui.setStatus(STATUS_KEYS.http, value);
-		} catch {
-			// A host without a status line is not a reason to keep a page from starting.
+		let value: string | undefined;
+		if (ctx !== undefined && port !== undefined) {
+			try {
+				value = `${paint(ctx.ui.theme, "ok", GLYPHS.http)} ${paint(ctx.ui.theme, "accent", String(port))}`;
+			} catch {
+				// A host without a status line is not a reason to keep a page from starting.
+				return;
+			}
 		}
+		// A session whose context is already gone cannot draw the chip, and `setChip` clears the claim
+		// with it: releasing a port is a clear whether or not there is a UI left (#1401).
+		setChip(ctx?.ui, STATUS_KEYS.http, value);
 	};
 
 	const registry = createServeRegistry({
@@ -61,7 +63,7 @@ export default function serve(pi: ExtensionAPI): void {
 			return projectPort((await repoKeyFor(pi, cwdOf(session))).key);
 		},
 		interfaces: () => networkInterfaces(),
-		onPort: setChip,
+		onPort: publishChip,
 	});
 
 	pi.events.on(HTTP_MOUNT_CHANNEL, (data) => {

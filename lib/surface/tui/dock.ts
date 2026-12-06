@@ -18,9 +18,18 @@
  * shared across those caches can live, and it is why nothing here holds module-level state
  * (`test/boundaries.test.ts` states the rule).
  *
- * This module imports nothing, so an entry can reach it without paying for a closure: every mount
- * defers it (`ENTRY_BUDGET` may only fall), once per entry, from the entry's own loader.
+ * This module imports one thing — the status keys' table, for the row a chip adds below the footer
+ * (`glyphs.ts`) — and that is already in every entry that mounts a screen, so a mount still pays
+ * no new module for this:
+ *
+ * The host's footer is not always two rows: Pi folds every extension `setStatus` into one more row
+ * beneath it while any chip is up, and a pack that publishes a chip is the only thing that can say
+ * so (#1401). A chip the pack did not write — another extension's, or the host's own — is a row
+ * this module cannot see, and the limit is stated where it is paid: nothing here invents a row it
+ * has not been told about.
  */
+
+import { chipRows } from "./glyphs.ts";
 
 const REGISTRY = Symbol.for("pi.pack.dock.chromeBelow");
 
@@ -74,7 +83,8 @@ export function chromeBelow(): number {
 const DOCK_EDGE = 1;
 
 /**
- * The rows Pi's own footer keeps under the editor slot: two, whoever draws them.
+ * The rows Pi's own footer keeps under the editor slot: two, whoever draws them, and a third while
+ * any of the pack's status chips is up.
  *
  * Measured, not assumed. Every terminal the live sweep drives draws a path row and a status row under
  * a docked screen — 120x36, 120x24, 120x40, and 80x24, where the path clips rather than wrapping — and
@@ -82,18 +92,26 @@ const DOCK_EDGE = 1;
  * off is not handed the whole terminal: `/plans`' closed place drew 35 rows at a 36-row terminal, its
  * closing rule landed under Pi's path row, and the status row went off the screen. Subtracting these
  * two rows is what makes that frame end on its rule at every height (#1399).
+ *
+ * The third row is the one Pi folds every extension `setStatus` into, and it is not this module's to
+ * assume: `chipRows()` answers only while one of the pack's own chips is up (#1401), because a chip
+ * this pack cannot see must not be invented — and one it can see must not be ignored.
  */
 const HOST_FOOTER_ROWS = 2;
 
 /**
  * The rows a docked screen may fill: the terminal, less what draws under it and the dock's own edge.
  *
- * The larger of the pack's chrome and the host's footer, because the two want the same rows: a bar
- * taller than Pi's footer moves the slot up, and a bar shorter than it still leaves the footer's rows
- * unclaimed. `undefined` in, `undefined` out — a terminal nobody has measured is the screen's own
- * fallback, not this module's guess.
+ * The larger of the pack's chrome and the host's rows, because the two want the same rows: a bar
+ * taller than Pi's footer moves the slot up, and a bar shorter than it still leaves the footer's
+ * rows unclaimed. The host's rows are two, plus the one Pi draws while a chip is up — but only
+ * when nothing is registered, because a bar is drawn in the footer's place and its own measurement
+ * reads `bar 2` with a chip up. `undefined` in, `undefined` out — a terminal nobody has measured is
+ * the screen's own fallback, not this module's guess.
  */
 export function dockSlot(terminalRows: number | undefined): number | undefined {
 	if (terminalRows === undefined || !Number.isFinite(terminalRows)) return undefined;
-	return Math.max(1, Math.floor(terminalRows) - Math.max(chromeBelow(), HOST_FOOTER_ROWS) - DOCK_EDGE);
+	const chrome = chromeBelow();
+	const footer = chrome > 0 ? HOST_FOOTER_ROWS : HOST_FOOTER_ROWS + chipRows();
+	return Math.max(1, Math.floor(terminalRows) - Math.max(chrome, footer) - DOCK_EDGE);
 }
