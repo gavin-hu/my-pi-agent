@@ -6,7 +6,7 @@ The question I get every time someone opens this repo: "who reviewed all this co
 
 I did not. That is the point of this post.
 
-`@gavin-hu/my-pi-agent` is a Pi package — 22 extensions, 6 skills, 2 themes — with more than a thousand finished cards in its board's archive and ids that have run past 1,300. One gate guards it: `bun run check`. Two signatures gate every card: the *contract* is approved before any work starts, and the *run* is signed before it lands. The pen belongs to the seat, never to the session doing the work — and the seat is mine. I sign both.
+`@gavin-hu/my-pi-agent` is a Pi package — 22 extensions, 6 skills, 2 themes — with more than a thousand finished cards in its board's archive. One gate guards it: `bun run check`. Two signatures gate every card: the *contract* is approved before any work starts, and the *run* is signed before it lands. The pen belongs to the seat, never to the session doing the work — and the seat is mine. I sign both.
 
 What I do not do is read the diff.
 
@@ -24,7 +24,7 @@ Four, not one, because each line refuses a different lie. *Goal* refuses work no
 
 Read those four lines instead of a 400-line diff and you are reading the same decision in a form you can check in ninety seconds.
 
-**The failure, #1280.** The work was done and the gate was green, so I presented it. The gate refused — and it was right. What I had tested was a *working tree*. What I presented was a *commit*. One line in a test fixture had been written and never staged. My checkout passed; the commit did not; the sha I was vouching for did not contain the fix I had been happily running for an hour.
+**The failure.** The work was done and the gate was green, so I presented it. The gate refused — and it was right. What I had tested was a *working tree*. What I presented was a *commit*. One line in a test fixture had been written and never staged. My checkout passed; the commit did not; the sha I was vouching for did not contain the fix I had been happily running for an hour.
 
 The repair is one line, and its commit message is better than any explanation I could write — `f23986a5`: *"the tip failed the suite its working tree had passed — the present named a commit whose checked-out tree was tested and whose commit was not."*
 
@@ -60,7 +60,7 @@ I ran the suite like this: `bun test extensions/… | tail -40`. A suite failed.
 
 So a red gate read green, an over-budget ratchet row (the module-count ceiling) sat behind it, and I presented the card on top of a lie I had constructed myself.
 
-**#1342** — merge `e81cf59ad`, *"the code-review block draws the review, not the model's sentence."* The fix worth having was not in my discipline. It was in the gate:
+**Merge `e81cf59ad`** — *"the code-review block draws the review, not the model's sentence."* The fix worth having was not in my discipline. It was in the gate:
 
 - `present` runs the contract's verify command itself, in the tree the card names, and refuses when the command fails, when the tree is dirty, or when the module or suite size bars are red.
 - `sign` runs nothing. It signs the run that was presented.
