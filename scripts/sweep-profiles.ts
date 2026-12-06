@@ -11,7 +11,9 @@
  * A dead slot's profile settles with its record (`slots/lease.ts`), which is a stronger fact than
  * an mtime — but a cleanly released slot leaves no record, and the next run boots a fresh browser
  * into that directory without ever judging the old one, so the age is the only evidence left. It is
- * a fair one: a live browser touches its own profile every second.
+ * a fair one, and the size of the floor is measured rather than assumed: a headless browser writes
+ * its profile as it boots and works, but an idle one wrote nothing for ten seconds of sampling, so
+ * a floor in hours would rest on a claim the machine does not support. The floor stays at a day.
  *
  * What it may touch is a name and an age, and nothing else: a directory called
  * `playwright_chromiumdev_profile-*` under the temp root or inside one of the machine's slots, old
@@ -20,7 +22,9 @@
  *
  * Dry run unless `--apply`, because a delete wants to be read first. Run it as
  * `bun scripts/sweep-profiles.ts`: a sweep is not one of the scripts surface's verbs, so it takes
- * a Layout row rather than a `bun run` name.
+ * a Layout row rather than a `bun run` name. The gate calls {@link sweep} directly before every
+ * `check`, so the debt a day of gating leaves is reclaimed without anybody remembering this file;
+ * {@link reclaimLine} is the one line it prints, and a quiet run prints nothing.
  */
 
 import { readdirSync, rmSync, statSync } from "node:fs";
@@ -29,7 +33,14 @@ import { join } from "node:path";
 import { SLOT_PREFIX, slotsRoot } from "../test/helpers/slots/dir.ts";
 import { PROFILE_PREFIX } from "./capture/profile.ts";
 
-/** The age a profile must reach before it is debris: a live browser touches its own every second. */
+/**
+ * The age a profile must reach before it is debris.
+ *
+ * Measured 2026-12-06: a booting browser wrote its profile within the first seconds, then an idle one
+ * wrote nothing for the next ten, so "a live browser touches it every second" is not a fact the
+ * machine supports and an hours-long floor would not be safe. A day is the conservative floor that
+ * keeps a live browser's files out of reach while still bounding a machine that stopped gating.
+ */
 export const STALE_AFTER_MS = 24 * 60 * 60_000;
 
 /** One profile directory the sweep would remove, and the bytes it holds. */
@@ -140,6 +151,18 @@ export function sweep(options: { root: string; now: number; olderThanMs?: number
 /** The megabytes one reading states, so a report and a person's `du` read the same way. */
 export function megabytes(bytes: number): string {
 	return `${(bytes / 1024 / 1024).toFixed(1)} MB`;
+}
+
+/**
+ * The one line a gate prints when the sweep reclaimed something, and `undefined` on a quiet run.
+ *
+ * A count and the bytes, never the candidate paths: `main` lists paths for a person who asked, and a
+ * gate runs before every change, so a listing there would be noise nobody learns to scan.
+ */
+export function reclaimLine(found: readonly Candidate[]): string | undefined {
+	if (found.length === 0) return undefined;
+	const bytes = found.reduce((sum, candidate) => sum + candidate.bytes, 0);
+	return `reclaimed ${found.length} browser profile(s), ${megabytes(bytes)}`;
 }
 
 /** The command: a dry run by default, `--apply` to delete, `--root` to sweep a directory of one's own. */
