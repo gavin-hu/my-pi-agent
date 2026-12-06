@@ -23,7 +23,8 @@ import { planRecordingPi } from "../../../test/helpers/fixtures/plan.ts";
 import { runSlowSuites } from "../../../test/helpers/slow-suite.ts";
 import { filesDeviationAt } from "../index.ts";
 import { composeSchemaTwo } from "../plan-compose.ts";
-import { declaredFiles, filesDeviation, LANDING_FILES_ARGV, markedFiles, sectionProblems } from "./contract.ts";
+import { declaredFiles, filesDeviation, LANDING_FILES_ARGV, markedFiles } from "./files.ts";
+import { sectionProblems } from "./contract.ts";
 import { sectionText } from "./scan.ts";
 
 const SHA = "43c49fb48563f828b77c85a513db7879ad57d3bd";

@@ -37,7 +37,8 @@ import { BASH_TOOL, QUESTION_TOOL, TODO_TOOL } from "../../lib/kernel/host/tool-
 import { clip } from "../../lib/surface/tui/fit.ts";
 import { setChip, STATUS_KEYS } from "../../lib/surface/tui/glyphs.ts";
 import { planModeNotice, registerCommands } from "./commands.ts";
-import { contractBullets, declaredFiles, filesDeviation, LANDING_FILES_ARGV, markedFiles } from "./doc/contract.ts";
+import { contractBullets } from "./doc/contract.ts";
+import { declaredFiles, filesDeviation, LANDING_FILES_ARGV, markedFiles } from "./doc/files.ts";
 import { checkMarks, unprovenClaims, extractPlanSteps } from "./doc/projections.ts";
 import { registerPlansCommand } from "./plans-command.ts";
 import { createPlanPolicy, planMode as planRecord } from "./policy.ts";
