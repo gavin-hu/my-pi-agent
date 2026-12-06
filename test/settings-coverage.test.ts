@@ -210,7 +210,7 @@ const SECTIONS: readonly SectionCase[] = [
 		section: "plan",
 		defaults: DEFAULT_PLAN_CONFIG,
 		normalize: (raw) => normalizePlanConfig(raw, DEFAULT_PLAN_CONFIG),
-		jsonOnly: { enabled: "a switch for a pass that deletes", keep: "a store limit", maxAgeDays: "a store limit" },
+		jsonOnly: { enabled: "a deleting pass", keep: "a store limit", maxAgeDays: "a store limit", enter: "the door" },
 	},
 	{
 		section: "memory",
