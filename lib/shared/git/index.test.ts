@@ -21,6 +21,7 @@ import {
 	gitCommonDir,
 	gitDir,
 	GitError,
+	headSha,
 	type GitResult,
 	hasCommits,
 	remoteUrl,
@@ -278,6 +279,21 @@ describe("revParseMany", () => {
 		const { run, calls } = recordingRunner(new Map());
 		expect(await revParseMany(run, "/repo", [])).toEqual([]);
 		expect(calls).toEqual([]);
+	});
+});
+
+describe("headSha", () => {
+	test("is the commit HEAD is on, trimmed, and absence is not a failure", async () => {
+		const found = recordingRunner(new Map([["rev-parse HEAD", { stdout: " abc123 \n" }]]));
+		expect(await headSha(found.run, "/repo")).toBe("abc123");
+
+		// Outside a repository or on an unborn branch: git exits non-zero, and the read is absent.
+		const failed = recordingRunner(new Map([["rev-parse HEAD", { code: 128, stderr: "unknown revision\n" }]]));
+		expect(await headSha(failed.run, "/repo")).toBeUndefined();
+
+		// A zero exit with nothing on stdout is still no answer, the way `revParse` treats it.
+		const blank = recordingRunner(new Map([["rev-parse HEAD", { stdout: "\n" }]]));
+		expect(await headSha(blank.run, "/repo")).toBeUndefined();
 	});
 });
 
