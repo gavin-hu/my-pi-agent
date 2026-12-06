@@ -77,7 +77,7 @@ One honest asymmetry remains, and it's the most useful thing in this post: **two
 
 A task moves onto its own branch in a `git worktree` before I touch it, and while a card is in `execute` its `paths` bound what may be written. The shell is closed entirely while a card sits in `plan`.
 
-**The failure is my favourite, because it is arithmetic.** There is a bar: no module past 600 lines, measured on the tip you present. I trimmed a module to exactly 600 — proud of myself, standing on the line — and merged into a `main` that had added a line to the same file. A clean merge keeps both sides, because that is what a clean merge does. It was 601.
+**The failure is my favourite, because it is arithmetic.** There is a bar: no module past an agreed number of lines, measured on the tip you present. I trimmed a module to exactly the bar — proud of myself, standing on the line — and merged into a `main` that had added a line to the same file. A clean merge keeps both sides, because that is what a clean merge does. It was one line over.
 
 A landing runs neither the gate nor the formatter, so nothing caught it in the merge itself.
 
