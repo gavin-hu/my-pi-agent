@@ -1,11 +1,17 @@
 import { afterEach, describe, expect, test } from "bun:test";
 import { makeHarnessSuite, runtimeHarness, settle } from "../../../test/helpers/fixtures/watch.ts";
+import { clearChips } from "../../../test/helpers/chips.ts";
 import { DEFAULT_CONFIG, normalizeConfig } from "./config.ts";
 import { MAX_ID, MAX_LABEL, MAX_SOURCE, normalizeCall } from "./schema.ts";
 import { overLimit } from "../../../lib/kernel/core/copy.ts";
 
 const suite = makeHarnessSuite();
-afterEach(() => suite.cleanup());
+// The harness paints the watch chip through a fake context, which never clears itself: the process
+// record is given back here, so a suite that runs later prices no row this one left up (#1401).
+afterEach(() => {
+	suite.cleanup();
+	clearChips();
+});
 
 describe("watch config", () => {
 	test("returns the base for an absent section", () => {

@@ -6,7 +6,8 @@
  * its fallback are the shipped ones rather than a test's impression of them.
  */
 
-import { afterAll, describe, expect, test } from "bun:test";
+import { afterAll, afterEach, describe, expect, test } from "bun:test";
+import { clearChips } from "../../test/helpers/chips.ts";
 import { fakeCtx } from "../../test/helpers/context.ts";
 import { createFakePi, emit } from "../../test/helpers/fakes.ts";
 import { tempDir, withEnv } from "../../test/helpers/env.ts";
@@ -26,6 +27,9 @@ import serveExtension from "./index.ts";
 
 const temps = makeTempTracker();
 afterAll(() => temps.flush());
+// A page's port outlives the case that opened it only as a record the dock prices: the harness's
+// fake UI cannot clear itself, so the chip record is given back after each case (#1401).
+afterEach(() => clearChips());
 
 /** A page that answers nothing in particular; the suite is about its place, not its body. */
 const handler: LoopbackHandler = async () => ({ result: textResponse(200, "ok") });
