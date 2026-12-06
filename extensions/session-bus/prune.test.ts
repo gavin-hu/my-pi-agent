@@ -249,7 +249,8 @@ describe("the heartbeat's sweep", () => {
 		expect(await untoldOf(dir, "h1")).toBe(1);
 
 		for (const tick of ticks) tick();
-		for (let attempt = 0; attempt < 100 && (await untoldOf(dir, "h1")) > 0; attempt += 1) await settle(2);
+		// The heartbeat's write is not awaited, so the case waits on the row the prune reads.
+		await waitFor(async () => (await untoldOf(dir, "h1")) === 0);
 		expect(await untoldOf(dir, "h1")).toBe(0);
 		await session.stop();
 	});
