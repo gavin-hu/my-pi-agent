@@ -134,7 +134,7 @@ describe("plan present", () => {
 		const store = plansDir(root);
 		mkdirSync(store, { recursive: true });
 		const planPath = join(store, "big.md");
-		const composed = composeSchemaTwo({ content: planWithStepCount(MAX_STEPS + 1), given: [] });
+		const composed = composeSchemaTwo({ content: planWithStepCount(MAX_STEPS + 1) });
 		if (!composed.ok) throw new Error(composed.message);
 		writeFileSync(planPath, composed.text);
 

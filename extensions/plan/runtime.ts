@@ -62,16 +62,20 @@ export type PlanAction = (typeof PLAN_ACTIONS)[number];
  * The fields each action reads.
  *
  * The parameters are one flat object, so every field is published to every action at once and
- * only this table stops one reaching an action that would drop it — a `title` on `enter`, an
- * `updates` batch on `write`. It lives beside the action list so a new verb adds its row where the
- * verb is declared; `lib/stray-fields.ts` words the refusal, and `stray-field.test.ts` holds the
- * other direction, so a published field cannot go unclaimed.
+ * only this table stops one reaching an action that would drop it — a `title` on `enter`, a
+ * `plan_path` on `cancel`. It lives beside the action list so a new verb adds its row where the
+ * verb is declared; `lib/kernel/host/stray-fields.ts` words the refusal, and `stray-field.test.ts`
+ * holds the other direction, so a published field cannot go unclaimed.
+ *
+ * The four promise fields schema 1 published are absent, not refused here: the schema does not
+ * offer them, and `movedFieldRefusal` answers a caller that sends one anyway with the section
+ * that holds it now.
  *
  * `enter` and `cancel` read none: their executors are handed no params.
  */
 export const PLAN_FIELDS: Record<PlanAction, readonly string[]> = {
 	enter: [],
-	write: ["title", "content", "outcome", "checks", "not_doing", "alternatives", "plan_path"],
+	write: ["title", "content", "plan_path"],
 	present: ["plan_path"],
 	approve: ["plan_path"],
 	cancel: [],

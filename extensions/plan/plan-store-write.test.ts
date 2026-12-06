@@ -229,7 +229,7 @@ describe("a step tick", () => {
 	/** A composed plan, written and signed: the state a tick arrives into. */
 	async function signed(root: string) {
 		const store = createPlanStore(planRepoPi(root), { now: () => FIXED, deferred: planDeferred() });
-		const composed = composeSchemaTwo({ content: BODY, given: [] });
+		const composed = composeSchemaTwo({ content: BODY });
 		if (!composed.ok) throw new Error(composed.message);
 		const file = await store.write(root, { title: "Tick a step", content: composed.text });
 		await store.setApproval(root, file.path, "2026-12-06T03:00:00.000Z");

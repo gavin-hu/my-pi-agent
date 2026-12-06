@@ -34,7 +34,7 @@ import {
 	reuseText,
 	toolDetails,
 } from "../../lib/surface/tui/tool.ts";
-import { contractSentence, REQUIRED_SECTIONS } from "./doc/contract.ts";
+import { contractSentence, movedFieldRefusal, REQUIRED_SECTIONS } from "./doc/contract.ts";
 import { MAX_STEPS } from "./doc/projections.ts";
 import { PLAN_ACTIONS, PLAN_FIELDS, PLAN_TOOL, type PlanAction, type PlanRuntime } from "./runtime.ts";
 import { callCancel, executeCancel, textCancel } from "./tools/cancel.ts";
@@ -63,47 +63,6 @@ export const PlanParams = Type.Object({
 			// so this field states the body it takes and nothing about the write it feeds.
 			description: `\`write\`: the plan's body — ${REQUIRED_SECTIONS.map((title) => `\`## ${title}\``).join(", ")}.`,
 		}),
-	),
-	outcome: Type.Optional(
-		Type.String({
-			description: "`write`: refused — the promise is the sections. Write `## Outcome`.",
-		}),
-	),
-	checks: Type.Optional(
-		Type.Array(
-			Type.Object({
-				claim: Type.String({ description: "How a person would know it is done, in their words." }),
-				run: Type.Optional(
-					Type.String({ description: "The command that shows it, when one can. Omitted: judged at the close." }),
-				),
-			}),
-			{
-				minItems: 1,
-				maxItems: 20,
-				description: "`write`: refused — write `## Verification` instead.",
-			},
-		),
-	),
-	not_doing: Type.Optional(
-		Type.Array(Type.String(), {
-			minItems: 1,
-			maxItems: 20,
-			description: "`write`: refused — the promise is the sections. Write `## Not doing`.",
-		}),
-	),
-	alternatives: Type.Optional(
-		Type.Array(
-			Type.Object({
-				chose: Type.String({ description: "The approach taken." }),
-				over: Type.Optional(Type.String({ description: "The one it was chosen over, when there was one." })),
-				because: Type.String({ description: "Why — the sentence a reviewer would ask for." }),
-			}),
-			{
-				minItems: 1,
-				maxItems: 10,
-				description: "`write`: refused — write the sections. `## Context` holds what else was on the table.",
-			},
-		),
 	),
 	plan_path: Type.Optional(
 		Type.String({
@@ -163,7 +122,9 @@ export function registerTools(
 			// only a refused call needs.
 			const { strayField } = await import("../../lib/kernel/host/stray-fields.ts");
 			const stray = strayField(action, params, PLAN_FIELDS);
-			if (stray !== undefined) return planRefusal(action, stray);
+			// A schema-1 promise field is a stray now, and the sentence naming the section that holds it
+			// is the retry — the plan does hold the promise, just not in a field.
+			if (stray !== undefined) return planRefusal(action, movedFieldRefusal(Object.keys(params)) ?? stray);
 			switch (action) {
 				case "enter":
 					return await executeEnter(runtime, ctx);

@@ -128,7 +128,7 @@ describe("the surfaces' marks", () => {
 
 	test("compose the section a plan no longer types, in path order with the markers kept", () => {
 		const body = markedBody(marks("~ extensions/plan/doc/landing-files.test.ts", "+ extensions/plan/doc/contract.ts"));
-		const composed = composeSchemaTwo({ content: body, given: [] });
+		const composed = composeSchemaTwo({ content: body });
 		expect(composed.ok).toBe(true);
 		if (!composed.ok) return;
 		const section = sectionText(composed.body, "File changes") ?? "";
@@ -141,14 +141,14 @@ describe("the surfaces' marks", () => {
 
 	test("leave a written section alone when it agrees, and refuse a body where it disagrees", () => {
 		const agreeing = markedBody(marks("~ docs/x.md")) + "## File changes\n\n- ~ `docs/x.md` — the page\n";
-		const kept = composeSchemaTwo({ content: agreeing, given: [] });
+		const kept = composeSchemaTwo({ content: agreeing });
 		expect(kept.ok).toBe(true);
 		if (kept.ok) expect(sectionText(kept.body, "File changes")).toContain("`docs/x.md` — the page");
 
 		// A file the marks name and the section does not is a row a reviewer can act on, not a
 		// preference: `write` refuses it, and a stored plan hand-edited so carries the same row.
 		const disagreeing = markedBody(marks("~ docs/x.md")) + "## File changes\n\n- ~ `src/other.ts`\n";
-		const refused = composeSchemaTwo({ content: disagreeing, given: [] });
+		const refused = composeSchemaTwo({ content: disagreeing });
 		expect(refused.ok).toBe(false);
 		if (!refused.ok) expect(refused.message).toContain("only the marks: docs/x.md");
 		expect(sectionProblems(disagreeing).join("\n")).toContain("only the section: src/other.ts");
