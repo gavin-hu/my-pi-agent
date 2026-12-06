@@ -325,3 +325,38 @@ describe("the file a good write leaves", () => {
 		expect(read.ledger.approved).toBeDefined();
 	});
 });
+
+describe("the heading a compose leaves", () => {
+	/** A composed plan, or a failure naming the sentence that refused it. */
+	function composed(content: string): string {
+		const result = composeSchemaTwo({ content, given: [] });
+		if (!result.ok) throw new Error(result.message);
+		return result.text;
+	}
+
+	/** The body with its step list moved ahead of `## Changes`, under the stored spelling. */
+	function misplaced(): string {
+		const list = "- [ ] Add the bucket\n- [ ] Wire the middleware";
+		return BODY.replace(`## Steps\n\n${list}\n\n`, "").replace("## Changes", `## Approach\n\n${list}\n\n## Changes`);
+	}
+
+	test("a `## Steps` body comes back saying `## Steps`, and nothing renames it", () => {
+		// The rule is that the compose path names nothing. Rename a `Steps` heading on the way
+		// through — the shape `renamedSteps` had — and this is red; the read and migrate cases
+		// (`migrate.test.ts`, `plan-file.test.ts`) hold their half and cannot see this one.
+		const text = composed(BODY);
+		expect(text).toContain("## Steps");
+		expect(text).not.toContain("## Approach");
+	});
+
+	test("an `## Approach` out of place is refused for the order, naming `## Steps`", () => {
+		// The order sentence, not the gap sentence: `gapsOf` reports a missing section first, so a
+		// looser assertion would pass on the wrong refusal. `requiredTitleOf`'s legacy clause is what
+		// maps the stored spelling to its place — delete it and the section is skipped, not refused.
+		const message = refusalOf({ content: misplaced() });
+		expect(message).toContain("`## Changes` comes after `## Steps`");
+		// Both spellings are fine in their own place, which is the half a refusal alone cannot say.
+		expect(composed(BODY)).toContain("## Steps");
+		expect(composed(BODY.replace("## Steps", "## Approach"))).toContain("## Approach");
+	});
+});
