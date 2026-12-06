@@ -12,7 +12,7 @@
 import { describe, expect, test } from "bun:test";
 import { visibleWidth } from "@earendil-works/pi-tui";
 import { eastAsianWidthType } from "get-east-asian-width";
-import { ARROW, GLYPH_SPECS, GLYPH_SEQUENCES, GLYPHS, MODE_GLYPHS, SEPARATORS } from "./glyphs.ts";
+import { ARROW, chipRows, GLYPH_SPECS, GLYPH_SEQUENCES, GLYPHS, MODE_GLYPHS, SEPARATORS, setChip, STATUS_KEYS } from "./glyphs.ts";
 
 describe("GLYPHS", () => {
 	test("every glyph is exactly one visible column", () => {
@@ -113,5 +113,71 @@ describe("SEPARATORS", () => {
 		expect(`billing-core${SEPARATORS.arrow}#12`).toBe("billing-core → #12");
 		expect(`start${SEPARATORS.arrow}${"npm test"}`).toBe("start → npm test");
 		expect(`${ARROW} clear list`).toBe("→ clear list");
+	});
+});
+
+/** A target that draws nothing, and the writes it was asked for: the record is what is under test. */
+function recorder(): { target: { setStatus(key: string, text: string | undefined): void }; calls: string[] } {
+	const calls: string[] = [];
+	return {
+		calls,
+		target: {
+			setStatus: (key, text) => {
+				calls.push(`${key}=${text ?? ""}`);
+			},
+		},
+	};
+}
+
+describe("the chip surface", () => {
+	test("a chip is up while its key holds text, and down when it is cleared", () => {
+		const { target, calls } = recorder();
+		try {
+			setChip(target, STATUS_KEYS.planMode, `${GLYPHS.plan} plan`);
+			expect(chipRows()).toBe(1);
+			setChip(target, STATUS_KEYS.planMode, undefined);
+			expect(chipRows()).toBe(0);
+			// The value reaches the host unchanged: the record is a second fact, never a rewrite.
+			expect(calls).toEqual([`plan-mode=${GLYPHS.plan} plan`, "plan-mode="]);
+		} finally {
+			setChip(target, STATUS_KEYS.planMode, undefined);
+		}
+	});
+
+	test("two chips are still one row, and one clearing leaves the row up", () => {
+		// Pi folds every extension status into one row, so a count would ask the dock for rows the
+		// host never draws — the price is a question, not a sum (#1401).
+		const { target } = recorder();
+		try {
+			setChip(target, STATUS_KEYS.planMode, "plan");
+			setChip(target, STATUS_KEYS.jobs, "▸ 2");
+			expect(chipRows()).toBe(1);
+			setChip(target, STATUS_KEYS.planMode, undefined);
+			expect(chipRows()).toBe(1);
+			setChip(target, STATUS_KEYS.jobs, undefined);
+			expect(chipRows()).toBe(0);
+		} finally {
+			setChip(target, STATUS_KEYS.planMode, undefined);
+			setChip(target, STATUS_KEYS.jobs, undefined);
+		}
+	});
+
+	test("a host that cannot draw the chip leaves no row claimed", () => {
+		// A session shutting down has no UI left: the chip is gone, so the row it would have spent is.
+		const { target } = recorder();
+		setChip(target, STATUS_KEYS.wechat, "wechat");
+		expect(chipRows()).toBe(1);
+		setChip(undefined, STATUS_KEYS.wechat, undefined);
+		expect(chipRows()).toBe(0);
+	});
+
+	test("a write the host refuses publishes nothing", () => {
+		const throwing = {
+			setStatus: (): void => {
+				throw new Error("no ui");
+			},
+		};
+		setChip(throwing, STATUS_KEYS.rewind, "↺ 2");
+		expect(chipRows()).toBe(0);
 	});
 });
