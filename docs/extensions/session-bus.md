@@ -24,7 +24,7 @@ editing — and the board refuses a write outside the card's `paths` in `execute
 | Broadcast an event | `session send to "*" kind "event" text "…"` |
 | End an ask nobody can answer | `session withdraw <id>` |
 | Read your mail | `session read` — the newest page, marked told; every file stays, and the tail names the `before` that walks back from it; a cursor the inbox cannot use continues your own last page and says so |
-| Clear one message | `x` on its row, after a y/N — in your mail, or in `Unheld` where no record can read it again |
+| Clear one message | `x` on its row, after a y/N — in your mail, or in `Unheld` where no record can read it again; `session discard ids: ["…"]` ends the ones a model was shown, naming the holder of any copy a live record still has |
 | Answer an ask | `Enter` on the ask's row — one line, sent back as a reply the asker reads at its next turn |
 | Lock the files a card names | `card advance <id>` — the card's `paths` are claimed as it enters, and released as it leaves: by the move, by the landing that closes it, and at the holder's next turn when a peer landed it |
 | Release a claim | `x` on the claim's row, under your own session |
@@ -72,13 +72,18 @@ It also carries what its session was told, and that is what unread counts: `sess
 burst told, so the number falls with nothing deleted, and both surfaces draw that one number. Told is not read — the notice that announces a burst settles it too, so the set cannot say where a session's reading stopped; the position a page continues from is the session's own, kept in memory and scoped to its record — it remembers which way the page walked — which is why a stale cursor costs a line and not a refusal.
 The next turn opens with one line from [`pending`](./pending.md) — `session-bus: N new
 messages — session read` — and a handoff carries its own head, because that is work; a file this build
-cannot parse is named rather than counted, and its TTL is the only thing that ends it. Mail whose
+cannot parse is named rather than counted, and the clock is the only thing that ends it. Mail whose
 recipient's record was pruned has no row to hang a number on: `session status` names it under
 `Unaccounted (N)`, and the board rows it under `Unheld`, `x` to end one — needing no membership: a
-copy no record holds has no reader, so no peer's mail is taken. A heartbeat ends expired mail in the
-ones no record holds, and a stopped inbox is swept once its record ages out, each file still ending
-at its own TTL. None of that is a `session` action: a message is evidence, and the store refuses
-another session's mail.
+copy no record holds has no reader, so no peer's mail is taken. A session with no dock ends the same
+ones by id, `session discard ids: ["<id>"]`, which answers with each id it kept and why.
+
+A stopped inbox is swept once its record ages out, and the sweep is the clock a session does not have
+to call: a `message` and an `event` end a grace (`unheldGraceMinutes`, an hour by default) after that
+record dies, while an `ask`, a `handoff` and a file this build cannot parse wait for the message TTL
+(`messageTtlMinutes`, a day) — a debt and an unknown are not a note. Both ages are the `session-bus`
+section of `bytefly.json` ([reference](../configuration-reference.md#session-bus--mail-retention)),
+read once at the start, so a change lands on the next session or `/reload`.
 
 **Addresses.** A record's label is the bus's own word for a session: the name a team door put on it (`/team
 join`), else the **tail of its id**, which cannot be forgotten, guessed or shared. No register, command or tool
@@ -115,7 +120,8 @@ authentication between sessions; the [agent directory](../security.md#the-agent-
 - Pull-based for a session that joined without `wake`: a message waits for it. A board
 or team join asks for `wake`, so a handoff, an ask, or a sign starts a turn in an idle teammate.
 - Reading is not joining: `/sessions` shows a board you are not on until you join or act.
-- Mail is kept, not consumed: a `read` marks it told so the count falls, and the files stay until a person clears one or the TTL ends it. Neither of those is the caller's fault, so an unusable `after` or `before` continues from the last page rather than refusing the read.
+- Mail is kept, not consumed: a `read` marks it told so the count falls, and the files stay until a person clears one or the clock ends it. Neither of those is the caller's fault, so an unusable `after` or `before` continues from the last page rather than refusing the read.
+- Mail a `/resume` could still read is the reason for the grace: an unresumed inbox ends an hour after the record dies, not the moment it goes. A transcript resumed inside that hour reads what it was sent.
 - Membership belongs to the process, not the transcript: a `/new` and a `/reload` keep the record — its name, its watch, its claims, its unread count — so a reloaded pane is still on the bus and its next start beats it, while a quit, a `/resume` and a `/fork` give the row up. A join then takes back the id a process that died left under the transcript, so a resumed pane's address resolves again; every read names the row this process serves rather than a dead one its transcript id still names, and a record whose process has ended is nobody's membership, so no surface draws its name.
 - A pane that loads this package from a checkout can hold modules from either side of a landing: the entry imports `status.ts`, `open.ts`, the record writer, the mail family and `overlap.ts` on first use, so one of those is read from disk *later* than the `runtime.ts` that hands it its arguments. Nothing shows until a landing changes what one expects of the other, and then it is one sentence — `recordTypes is not a function` on the first `session status` after it, and on a `send` of an `ask`, which reads status first. Nothing is broken and no suite can see it: `/reload`, or a restart, re-imports the entry as one commit, and a pane started after the landing cannot hit it. The [troubleshooting index](../troubleshooting.md) keys the sentence.
 - The board acts on your own state only — it never consumes mail or touches a peer's claims.
@@ -124,9 +130,11 @@ or team join asks for `wake`, so a handoff, an ask, or a sign starts a turn in a
 
 ## Settings
 
-The bus has no keys in this version: the heartbeat (10 s), watch poll (2 s), session TTL (10 min),
-message TTL (24 h), text cap, and inbox limits are fixed. Off, in `/bytefly`, the team goes and the
-cards stay workable ([what that costs](../minimal-install.md#what-switching-one-off-costs)).
+The `session-bus` section states the two mail ages — `messageTtlMinutes` (a day) and
+`unheldGraceMinutes` (an hour) — read once at the start, so a change takes effect on the next session
+or `/reload`. They are the only keys: the heartbeat (10 s), watch poll (2 s), session TTL (10 min),
+text cap and inbox limits are fixed. Off, in `/bytefly`, the team goes and the cards stay workable
+([what that costs](../minimal-install.md#what-switching-one-off-costs)).
 
 ## Learn more
 

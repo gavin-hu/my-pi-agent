@@ -173,7 +173,7 @@ export const UNACCOUNTED_PREVIEW = 60;
 export function unaccountedLines(page: UnaccountedPage, now: number): string[] {
 	if (page.count === 0) return [];
 	const lines = [
-		`Unaccounted (${page.count}): mail for a record the bus no longer holds \u2014 the board's Unaccounted tab clears one`,
+		`Unaccounted (${page.count}): mail for a record the bus no longer holds \u2014 \`session discard <ids>\` or the board's tab ends one`,
 	];
 	for (const { message, at } of page.messages.slice(0, UNACCOUNTED_LINES)) {
 		const preview = clipText(sanitizeLine(message.text), UNACCOUNTED_PREVIEW);
