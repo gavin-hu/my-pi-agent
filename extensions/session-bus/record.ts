@@ -182,12 +182,15 @@ export function createRecordWriter(
 		beat,
 
 		startBeat(ms, interval, body) {
-			return interval(ms, () => {
-				void body().then(
+			// The callback is the body's promise, not a call whose result is dropped: a seam that holds it can
+			// then await the writes it makes, which is how a case knows a beat landed. `setInterval` ignores
+			// what a callback returns, so a real host behaves exactly as it did (#1406).
+			return interval(ms, () =>
+				body().then(
 					() => beat(),
 					(error) => beat(error),
-				);
-			});
+				),
+			);
 		},
 
 		async writeTurn(at) {
