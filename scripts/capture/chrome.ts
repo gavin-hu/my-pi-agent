@@ -15,6 +15,7 @@
 
 import { existsSync, writeFileSync } from "node:fs";
 import { type Browser, type Page, chromium } from "playwright-core";
+import { withTempDir } from "./profile.ts";
 
 /**
  * Where Chrome usually lives, plus the `PI_CHROME` override.
@@ -124,8 +125,16 @@ export interface ChromeServer {
  * own teardown. {@link ChromeServer.kill} raises the flag before it kills, so only an unasked
  * exit lands in {@link ChromeServer.exited}.
  */
-export async function launchChromeServer(executablePath: string, args: readonly string[] = []): Promise<ChromeServer> {
-	const launched = await chromium.launchServer({ executablePath, headless: true, args: [...args] });
+export async function launchChromeServer(
+	executablePath: string,
+	args: readonly string[] = [],
+	options: { profileRoot?: string } = {},
+): Promise<ChromeServer> {
+	const launch = () => chromium.launchServer({ executablePath, headless: true, args: [...args] });
+	// The profile Playwright keeps for this browser's life is created under the temp directory it
+	// reads at launch, so the caller who owns the browser owns its profile too — `profile.ts` holds
+	// the window and the reason it is a window rather than a variable assignment.
+	const launched = options.profileRoot === undefined ? await launch() : await withTempDir(options.profileRoot, launch);
 	const child = launched.process();
 	let exit: BrowserExit | undefined;
 	let closing = false;

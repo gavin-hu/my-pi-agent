@@ -40,6 +40,12 @@ pane has since taken. Liveness decides, not the record's presence: a dead pid, a
 stopped answering, or a record older than the TTL is reclaimable whatever it says. `PI_NO_LEASE=1`
 skips the lease entirely, for a repro that needs its own process — `browser-bench.ts` is one.
 
+A browser's Playwright profile is created inside the slot that owns the browser, not in the machine's
+temp root: the boot points the temp directory at `slot-<n>/` for the length of one launch
+(`scripts/capture/profile.ts`), so a run leaves nothing loose behind it, and a slot whose record is
+judged dead has its profile removed with the record. `bun scripts/sweep-profiles.ts` reclaims what
+earlier runs left loose, by name and age only — never a process, never a `chrom*` glob.
+
 ### What a change costs
 
 Measured on an 8-core laptop, one file at a time, after a one-line edit — `bun test
