@@ -151,4 +151,3 @@ export function scanSql(line: string, state: ScanState): string {
 	}
 	return out;
 }
-

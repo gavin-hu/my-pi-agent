@@ -6,7 +6,16 @@
  */
 
 import { escapeHtml } from "../escape.ts";
-import { findQuote, isDigit, isIdentPart, isIdentStart, nextNonSpace, readCssName, readNumber, spendStep } from "../highlight-scan.ts";
+import {
+	findQuote,
+	isDigit,
+	isIdentPart,
+	isIdentStart,
+	nextNonSpace,
+	readCssName,
+	readNumber,
+	spendStep,
+} from "../highlight-scan.ts";
 import { span, type ScanState } from "./markup.ts";
 
 const CSS_AT = /^[a-z-]+/i;
