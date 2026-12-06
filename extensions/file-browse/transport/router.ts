@@ -43,7 +43,7 @@ import { fuzzySearch } from "../text/fuzzy.ts";
 import { renderDirectoryPage, renderErrorPage, renderFilePage, hrefFor } from "../view/html.ts";
 import type { ChangeSummary } from "../view/html.ts";
 import { HttpError, relativePath, resolveDecodedPath, resolveRequestPath } from "../files/paths.ts";
-import { listingRevision } from "../live/rev.ts";
+import { pathRevision } from "../live/rev.ts";
 
 export interface ServeContext {
 	root: string;
@@ -112,12 +112,11 @@ function summaryOf(list: DiffList): ChangeSummary {
 }
 
 /**
- * The live chrome a page renders, or `undefined` when live status is off. A
- * listing page also passes the revision of what it drew, which is what its
- * reload control compares against; every other page has nothing to compare.
+ * The live chrome a page renders, or `undefined` when live status is off. A page also passes
+ * the identity of the path it drew, which its reload control compares against the disk.
  */
-function liveOf(ctx: ServeContext, folder?: { dir: string; rev: string }): LivePage | undefined {
-	return ctx.config.live && ctx.live ? { intervalMs: ctx.config.liveIntervalMs, ...folder } : undefined;
+function liveOf(ctx: ServeContext, page?: { path: string; rev: string }): LivePage | undefined {
+	return ctx.config.live && ctx.live ? { intervalMs: ctx.config.liveIntervalMs, ...page } : undefined;
 }
 
 /** The `head` change summary: the header chip's numbers and the tree's markers. */
@@ -193,7 +192,7 @@ async function renderPath(ctx: ServeContext, rawRel: string, raw: boolean): Prom
 	const abs = await resolveRequestPath(ctx.root, rawRel);
 	const rel = relativePath(ctx.root, abs);
 	const info: Stats | undefined = await stat(abs).catch(() => undefined);
-	if (info?.isDirectory()) return directoryResponse(ctx, rel);
+	if (info?.isDirectory()) return directoryResponse(ctx, rel, info);
 	if (!info) throw new HttpError(404, "That path does not exist.");
 	return fileResponse(ctx, rel, raw);
 }
@@ -206,7 +205,7 @@ async function view(ctx: ServeContext, rawRel: string, raw: boolean): Promise<Se
 	return renderPath(ctx, rawRel, raw);
 }
 
-async function directoryResponse(ctx: ServeContext, rel: string): Promise<ServeResponse> {
+async function directoryResponse(ctx: ServeContext, rel: string, info: Stats): Promise<ServeResponse> {
 	const { listing, tree } = await directoryView(ctx.root, rel, ctx.config.maxDirEntries);
 	const git = await gitFor(ctx);
 	const changes = await changed(ctx);
@@ -222,10 +221,9 @@ async function directoryResponse(ctx: ServeContext, rel: string): Promise<ServeR
 			maxThumbBytes: ctx.config.maxThumbBytes,
 			git,
 			summary: changes,
-			live: liveOf(
-				ctx,
-				listing.truncated ? undefined : { dir: rel, rev: listingRevision(listing.entries.map((entry) => entry.name)) },
-			),
+			// The folder's own mtime is the listing's identity: it moves when a name appears,
+			// leaves or is renamed over, and a truncated listing is as comparable as a full one.
+			live: liveOf(ctx, { path: rel, rev: pathRevision({ isDir: true, size: info.size, mtimeMs: info.mtimeMs }) }),
 		}),
 	);
 }
@@ -248,7 +246,12 @@ async function fileResponse(ctx: ServeContext, rel: string, raw: boolean): Promi
 			markdownRaw: raw,
 			markdownHtml: ctx.config.markdownHtml,
 			summary: changes,
-			live: liveOf(ctx),
+			// A file page has an identity too: the bytes it rendered are `size` and an mtime apart
+			// from the next rewrite, which is the case this page could not see at all.
+			live: liveOf(ctx, {
+				path: rel,
+				rev: pathRevision({ isDir: false, size: file.size, mtimeMs: file.mtimeMs }),
+			}),
 		}),
 	);
 }
@@ -300,15 +303,13 @@ async function treeApi(ctx: ServeContext, decodedPath: string): Promise<ServeRes
 	return jsonResponse(200, { path: rel, entries: listing.entries.map((entry) => treeApiEntry(entry, ctx.base)) });
 }
 
-/** The revision of one folder's listing: what a page's reload control compares against. */
-async function dirRevApi(ctx: ServeContext, decodedPath: string): Promise<ServeResponse> {
+/** The identity of one path, as a page's reload control compares it: one `stat`, any kind. */
+async function pathRevApi(ctx: ServeContext, decodedPath: string): Promise<ServeResponse> {
 	const abs = await resolveDecodedPath(ctx.root, decodedPath);
 	const rel = relativePath(ctx.root, abs);
-	const listing = await listDirectory(ctx.root, rel, ctx.config.maxDirEntries);
-	// A truncated listing is a prefix whose boundary moves, so its revision is not
-	// comparable with what the page drew: `null` says "cannot tell".
-	const names = listing.entries.map((entry) => entry.name);
-	return jsonResponse(200, { path: rel, rev: listing.truncated ? null : listingRevision(names) });
+	const info = await stat(abs).catch(() => undefined);
+	const rev = info ? pathRevision({ isDir: info.isDirectory(), size: info.size, mtimeMs: info.mtimeMs }) : null;
+	return jsonResponse(200, { path: rel, rev });
 }
 
 /** Fuzzy file search for the quick-open palette, over the cached index. */
@@ -360,7 +361,7 @@ export async function handleRequest(
 		if (pathname === "/app.js") return { status: 200, headers: scriptHeaders(), body: CLIENT_JS };
 		if (pathname === THEME_JS_PATH) return { status: 200, headers: scriptHeaders(), body: THEME_JS };
 		if (pathname === "/api/tree") return await treeApi(ctx, search.get("path") ?? "");
-		if (pathname === "/api/dir-rev") return await dirRevApi(ctx, search.get("path") ?? "");
+		if (pathname === "/api/path-rev") return await pathRevApi(ctx, search.get("path") ?? "");
 		if (pathname === "/api/files") return await filesApi(ctx, search.get("q") ?? "");
 		if (pathname === "/events") return liveEvents(ctx);
 		if (pathname === "/" || pathname === "/browse" || pathname === "/browse/") return await browse(ctx, "");

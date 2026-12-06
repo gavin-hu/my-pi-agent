@@ -36,7 +36,16 @@ export function changeRevision(changes: RevisionInput): string {
 	return digest([`${changes.count}:${changes.insertions}:${changes.deletions}`, ...changes.files, ...changes.dirs]);
 }
 
-/** The revision of a listing's names, independent of the order they arrived in. */
-export function listingRevision(names: readonly string[]): string {
-	return digest([...names].sort());
+/**
+ * The identity of the one path a page drew: a file's size and modified time, a
+ * folder's own modified time.
+ *
+ * The page renders it, the reload-check route answers it from a single `stat`, and the
+ * client compares the two. The kind is part of it, so a path replaced by the other kind
+ * reads as a change even where the numbers happen to agree; and a folder answers with its
+ * own mtime because that is the fact a listing has — it moves when an entry appears,
+ * leaves, or is renamed over, and not when a child is rewritten in place.
+ */
+export function pathRevision(entry: { isDir: boolean; size: number; mtimeMs: number }): string {
+	return entry.isDir ? `d:${entry.mtimeMs}` : `f:${entry.size}:${entry.mtimeMs}`;
 }
