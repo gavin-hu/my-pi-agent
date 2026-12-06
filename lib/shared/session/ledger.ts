@@ -364,8 +364,9 @@ export interface UnaccountedPage {
  * A message names its recipient by session id, and an inbox belongs to that id alone — but the id
  * outlives the *record* that lists it, and the roster counts mail per record. So once a record is
  * pruned its mail keeps both its reader's absence and its own silence: no row, no count, and no way
- * to consume it, until the message TTL ends it. A session resumed on that id can still read it,
- * which is why it is not deleted the moment the record goes.
+ * to consume it, until the clock ends it. A session resumed on that id can still read it, and that is
+ * why it is not deleted the moment the record goes: it ends a grace after the death, or at the message
+ * TTL — the two ages a `session-bus` section states — and a session may end one sooner by its id.
  *
  * An inbox is named after the session it serves, and the bus files both with one rule
  * (`storedName`), so the answer is the inboxes no record names: those files are read, and a

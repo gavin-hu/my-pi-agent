@@ -220,7 +220,7 @@ export interface BoardSnapshot {
 
 /** Structured result carried in the `session` tool's details. */
 export interface SessionDetails {
-	action: "status" | "send" | "read" | "withdraw";
+	action: "status" | "send" | "read" | "withdraw" | "discard";
 	status?: SessionStatus;
 	delivered?: string[];
 	/** With send: the recipients no message file could be written for. */
@@ -238,5 +238,9 @@ export interface SessionDetails {
 	after?: string;
 	/** With read: the id an older page continues from, when the page walked back into history. */
 	before?: string;
+	/** With discard: the ids this call ended. */
+	discarded?: string[];
+	/** With discard: the ids it kept, each with the reason it stayed. */
+	kept?: KeptMail[];
 	error?: string;
 }

@@ -48,14 +48,34 @@ const DEFAULT_LIMIT = 20;
 export const MAX_LIMIT = 50;
 
 /**
- * How long a message lives, when nobody says otherwise: a day.
+ * The most ids one `discard` may name.
  *
- * It is here rather than in `runtime.ts` because two surfaces read it — the heartbeat that ends the
- * mail this age has taken, and `clean`, whose default cutoff is the same age — and the door's
- * sentence spells the cutoff it applies. A second copy beside it is how the sentence and the sweep
- * come to disagree about what "the default" means.
+ * `session status` lists six unheld rows per call (`UNACCOUNTED_LINES`) and an inbox page is twenty,
+ * so fifty is several of the first and more than two of the second, and still one array the schema
+ * bounds before any file is opened.
+ */
+export const MAX_DISCARD = 50;
+
+/**
+ * How long a message lives when nobody says otherwise: a day.
+ *
+ * The constant is the default and the sweep's fallback, never the policy: the `session-bus` section
+ * of `bytefly.json` states the age in minutes, and `open.ts` reads it over `DEFAULT_SESSION_BUS_CONFIG`,
+ * whose number this is — so the page, the loader and the sweep cannot come to disagree about what
+ * "the default" means.
  */
 export const MESSAGE_TTL_MS = 24 * 60 * 60_000;
+
+/**
+ * How long mail survives the record that could read it, when nobody says otherwise: an hour.
+ *
+ * Counted from the death, not from the message's arrival: the record of a stopped session is pruned
+ * ten minutes after its process is gone, and mail that landed before that was still its pane's to
+ * read on a `/resume`. A `message` or an `event` ends when this lapses; an `ask`, a `handoff` and a
+ * file this build cannot parse wait for `MESSAGE_TTL_MS`, because a debt and an unknown are not a
+ * note.
+ */
+export const UNHELD_GRACE_MS = 60 * 60_000;
 
 import type { SessionMode } from "../../lib/shared/session/record.ts";
 
@@ -68,7 +88,7 @@ export type { SessionMode };
 /** The refusal every door says when this session has no record on the bus. */
 export const NOT_ON_BUS = "this session is not on the bus — `/team join` puts it on.";
 
-type SessionAction = "status" | "send" | "read" | "withdraw";
+type SessionAction = "status" | "send" | "read" | "withdraw" | "discard";
 
 /**
  * The mail's kinds, and the field they are written in, are `lib/shared/session/mail.ts`'s — the one
@@ -77,7 +97,7 @@ type SessionAction = "status" | "send" | "read" | "withdraw";
  */
 export type { MessageKind } from "../../lib/shared/session/mail.ts";
 
-const ACTIONS: readonly SessionAction[] = ["status", "send", "read", "withdraw"];
+const ACTIONS: readonly SessionAction[] = ["status", "send", "read", "withdraw", "discard"];
 
 /** The session mode as the record stores it. */
 export function sessionMode(mode: string | undefined): SessionMode {
@@ -106,6 +126,7 @@ export const ACTION_FIELDS: Record<SessionAction, readonly string[]> = {
 	send: ["to", "text", "kind", "key", "replyTo", "about", "paths"],
 	read: ["limit", "after", "before"],
 	withdraw: ["id"],
+	discard: ["ids"],
 };
 
 /** A message kind; `message` is the default, which is this protocol's fact rather than a lookup's. */

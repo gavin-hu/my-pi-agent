@@ -13,10 +13,13 @@
  */
 
 import { afterAll, describe, expect, test } from "bun:test";
-import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
+import { mkdirSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { CONFIG_DIR_NAME, type ExtensionAPI, type ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { fakeCtx } from "../../test/helpers/context.ts";
-import { scratchDir } from "../../test/helpers/env.ts";
+import { scratchDir, tempDir, withAgentDir } from "../../test/helpers/env.ts";
 import { makeTempTracker } from "../../test/helpers/git.ts";
+import { DEFAULT_SESSION_BUS_CONFIG, loadSessionBusConfig, normalizeSessionBusConfig } from "./open.ts";
 import { createSessionBus, type SessionBus } from "./runtime.ts";
 import { type BusStore, createBusStore } from "./store.ts";
 
@@ -122,5 +125,45 @@ describe("a start that cannot have its optional steps", () => {
 		);
 		// Retryable, as a start that failed at the store always was: the next call asks the store again.
 		await expect(started.status()).rejects.toThrow("session bus is not started.");
+	});
+});
+
+/**
+ * The one section a start reads, and the only statement of the mail's two ages.
+ *
+ * Here rather than in a suite of its own because `runtime.test.ts` and `extension.test.ts` are named
+ * in `LONG_SUITES` at heights that may only fall, and this file is the start's spare room.
+ */
+describe("the mail's two ages", () => {
+	test("states the protocol's constants as its defaults, in minutes", () => {
+		expect(DEFAULT_SESSION_BUS_CONFIG).toEqual({ messageTtlMinutes: 1_440, unheldGraceMinutes: 60 });
+	});
+
+	test("clamps a stated age, and keeps the default when the value is not a number", () => {
+		const base = DEFAULT_SESSION_BUS_CONFIG;
+		expect(normalizeSessionBusConfig({ messageTtlMinutes: 30, unheldGraceMinutes: 0 }, base)).toEqual({
+			messageTtlMinutes: 30,
+			unheldGraceMinutes: 0,
+		});
+		// A message must live some time, a week is the most either age may be, and a grace of 0 is legal.
+		expect(normalizeSessionBusConfig({ messageTtlMinutes: 0, unheldGraceMinutes: 99_999 }, base)).toEqual({
+			messageTtlMinutes: 1,
+			unheldGraceMinutes: 10_080,
+		});
+		expect(normalizeSessionBusConfig({ messageTtlMinutes: "a day", unheldGraceMinutes: null }, base)).toEqual(base);
+	});
+
+	test("reads the project's document over the defaults and answers in milliseconds", async () => {
+		await withAgentDir(async (agentDir) => {
+			const cwd = tempDir("pi-session-bus-cwd-");
+			mkdirSync(join(cwd, CONFIG_DIR_NAME), { recursive: true });
+			writeFileSync(
+				join(cwd, CONFIG_DIR_NAME, "bytefly.json"),
+				JSON.stringify({ "session-bus": { messageTtlMinutes: 90 } }),
+			);
+			expect(loadSessionBusConfig(cwd)).toEqual({ messageTtlMs: 90 * 60_000, unheldGraceMs: 60 * 60_000 });
+			// The agent directory the write above did not touch is the global layer: absent, defaults.
+			expect(agentDir).not.toBe(cwd);
+		});
 	});
 });

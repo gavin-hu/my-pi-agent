@@ -38,6 +38,14 @@ export const INBOX_DIR_NAME = "inbox";
 export const CLAIMS_DIR_NAME = "claims";
 /** One file per machine that has written to the bus: the heartbeat a foreign claim lapses on. */
 export const HOSTS_DIR_NAME = "hosts";
+/**
+ * The marker an inbox nobody holds carries, bare: `inbox/<id>/unheld`.
+ *
+ * No `.json` suffix on purpose. It is the one file in an inbox that is not a message, so `listJson`
+ * neither lists it nor lets a reader count it, and the directory's own emptiness still says when the
+ * inbox is done.
+ */
+export const UNHELD_MARKER_NAME = "unheld";
 
 /** Hex characters the bus keeps from the digest: short on every filesystem, unique in practice. */
 const STORED_NAME_LENGTH = 32;
@@ -79,6 +87,16 @@ export interface BusPaths {
 	recordOf(id: string): string;
 	/** A session's inbox directory, where its mail lands. */
 	inboxOf(id: string): string;
+	/**
+	 * The marker an inbox nobody holds carries: when the record that could read it died.
+	 *
+	 * Takes the inbox's own directory, which both callers already hold — the store that writes the
+	 * marker has just pruned the record, and the sweep that reads it is walking `inbox/`. The clock
+	 * the grace is measured from: a record's `lastSeen` is not its death, and its file is gone by the
+	 * time the sweep looks. Written when the record is pruned, removed with the inbox's last message,
+	 * so one lifetime serves both.
+	 */
+	unheldOf(inbox: string): string;
 	/** The file holding the claim on one path. */
 	claimOf(path: string): string;
 	/** One message's file in its recipient's inbox. */
@@ -106,6 +124,7 @@ export function busPaths(dir: string): BusPaths {
 		hosts,
 		recordOf: (id) => join(sessions, `${storedName(id)}${JSON_SUFFIX}`),
 		inboxOf: (id) => join(inbox, storedName(id)),
+		unheldOf: (inbox) => join(inbox, UNHELD_MARKER_NAME),
 		claimOf: (path) => join(claims, `${storedName(path)}.json`),
 		messageOf: (to, id) => join(inbox, storedName(to), `${id}${JSON_SUFFIX}`),
 		hostOf: (host) => join(hosts, `${host}${JSON_SUFFIX}`),

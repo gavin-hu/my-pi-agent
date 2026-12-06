@@ -76,7 +76,15 @@ export interface SessionBusOptions {
 	/** Test seam: the repeating timer behind the heartbeat and the poll. */
 	interval?: RepeatTimer;
 	sessionTtlMs?: number;
+	/**
+	 * Test seam: the message TTL, over the `session-bus` section a start read.
+	 *
+	 * A suite shortens an age here instead of writing a settings file; a product leaves both unset, so
+	 * the section is what decides and the constants are its last fallback.
+	 */
 	messageTtlMs?: number;
+	/** Test seam: the grace mail gets after the record that could read it dies, over the section's. */
+	unheldTtlMs?: number;
 }
 
 /**
@@ -168,12 +176,12 @@ export interface SessionChannel {
 	 */
 	inboxDepth(): number;
 	/**
-	 * Discard mail by message id — the door the board's `x` opens on a message row.
+	 * Discard mail by message id — the door the board's `x` opens on a message row, and `session discard`
+	 * opens by naming the ids `status` or `read` printed.
 	 *
-	 * No tool action calls this: a person clears evidence, a session does not. It reaches this
-	 * session's own inbox and the inboxes no record holds, never another session's, and the store
-	 * refuses an id one of those holds, so a mistaken id costs a sentence rather than somebody's mail.
-	 * A pane that has not joined has no inbox here and ends only the copies nobody holds — the Store
+	 * It reaches this session's own inbox and the inboxes no record holds, never another session's, and
+	 * the store refuses an id one of those holds, so a mistaken id costs a sentence rather than somebody's
+	 * mail. A pane that has not joined has no inbox here and ends only the copies nobody holds — the Store
 	 * tab's rows, which is what makes them reachable from a board read without a membership.
 	 */
 	discard(ids: readonly string[]): Promise<DiscardResult>;
