@@ -45,15 +45,13 @@ export const REVIEW_LIVE_JS = String.raw`  // Live frames: the review's state fr
    * differs counts as moved — a refused or unreachable check says "not moved" so the composer
    * opens as it always did, and the write's own 409 stays the guarantee behind the courtesy.
    *
-   * Not the kit's postJson: a read carries no body, and the day a second page needs a GET is the
-   * day a shared helper earns its place there rather than a second copy here.
+   * The read is the kit's getJson, which resolves null for every way this cannot tell rather
+   * than rejecting into a chain nothing awaits.
    */
   function staleCheck(done) {
-    fetch(base + "/rev?token=" + encodeURIComponent(token), { headers: { Accept: "application/json" } })
-      .then(function (response) { return response.ok ? response.json() : null; }, function () { return null; })
-      .then(function (body) {
-        done(!!(body && typeof body.rev === "string" && body.rev !== rev));
-      }, function () { done(false); });
+    getJson(base + "/rev?token=" + encodeURIComponent(token)).then(function (body) {
+      done(!!(body && typeof body.rev === "string" && body.rev !== rev));
+    });
   }
 
   /** One sink for both a frame that could apply and one that had to wait. */

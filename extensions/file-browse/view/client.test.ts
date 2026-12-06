@@ -25,7 +25,7 @@ describe("browser script", () => {
 		// page's root once the prefix moves.
 		expect(CLIENT_JS).toContain('fetch(pageBase() + "/api/tree?path="');
 		expect(CLIENT_JS).toContain('fetch(pageBase() + "/api/files?q="');
-		expect(CLIENT_JS).toContain('fetch(pageBase() + "/api/path-rev?path="');
+		expect(CLIENT_JS).toContain('getJson(pageBase() + "/api/path-rev?path="');
 		expect(CLIENT_JS).toContain('url: pageBase() + "/events"');
 		expect(CLIENT_JS).toContain('window.location.assign(pageBase() + "/view/"');
 	});

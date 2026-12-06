@@ -210,16 +210,10 @@ export const LIVE_CLIENT_JS = `	// Live status: one event stream feeds the heade
 
 		function checkLivePath() {
 			if (document.hidden || liveState !== "live") return;
-			fetch(pageBase() + "/api/path-rev?path=" + encodeURIComponent(livePath))
-				.then(function (response) {
-					if (!response.ok) throw new Error("check failed");
-					return response.json();
-				})
-				.then(function (answer) {
-					var rev = answer && answer.rev;
-					if (typeof rev === "string" && rev !== livePathRev) showLiveReload();
-				})
-				.catch(function () { /* the stream already reports a dead server */ });
+			getJson(pageBase() + "/api/path-rev?path=" + encodeURIComponent(livePath)).then(function (answer) {
+				var rev = answer && answer.rev;
+				if (typeof rev === "string" && rev !== livePathRev) showLiveReload();
+			});
 		}
 
 		// The stream: one state machine for every served page, in this page's words. A root
