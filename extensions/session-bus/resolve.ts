@@ -6,15 +6,18 @@
  * spelling inside the repository and the file it names are one claim, and a path
  * that leaves the repository is refused before anything is written.
  *
- * The caller hands in paths that are already relative to the repository (the
- * spelling rule is `protocol.ts`'s), so what is decided here is what they *resolve*
- * to: the root itself, a target outside it, or a claim.
+ * The caller hands in what a person typed — relative to the session's own directory or
+ * to the repository — and what is decided here is what it *resolves* to: the root
+ * itself, a target outside it, or a claim. `protocol.ts` owns the spelling rule, and
+ * this calls it rather than restating it: a path spelled one way and stored another is
+ * one claim in two files.
  *
  * `lib/path.ts` owns the containment predicates; this owns the claim's shape.
  */
 
 import { join, relative, sep } from "node:path";
 import { isInside, realPathOfNearest } from "../../lib/kernel/core/path.ts";
+import { normalizePaths } from "./protocol.ts";
 
 /** A path this module declined, with the reason a caller can print. */
 export interface ClaimPathError {
@@ -43,6 +46,21 @@ const ROOT_ITSELF = "is the repository, not a path in it";
 
 /** What a path outside the root resolves to. */
 const OUTSIDE = "does not resolve to a file in the repository";
+
+/**
+ * The paths a door is about to store, from the caller's spelling to the claim's.
+ *
+ * `me` is the record's two roots: a relative path resolves against the session's own directory, and
+ * the claim it becomes is relative to the repository. Two rules meet here — `protocol.ts`'s spelling
+ * and this module's containment — and the sentence a refusal prints is this module's own.
+ */
+export async function storedPaths(me: { repoRoot: string; cwd: string }, raw: unknown): Promise<string[]> {
+	const normalized = normalizePaths(me.repoRoot, me.cwd, raw);
+	if ("error" in normalized) throw new Error(normalized.error);
+	const keyed = resolveClaimPaths(me.repoRoot, normalized.paths);
+	if ("error" in keyed) throw new Error(claimPathMessage(keyed.error));
+	return keyed.paths;
+}
 
 /**
  * Resolve `paths` against `root`, or refuse the first one that is not in it.

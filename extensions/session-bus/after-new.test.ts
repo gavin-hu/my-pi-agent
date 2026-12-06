@@ -281,7 +281,9 @@ describe("a row a peer's prune took", () => {
 		expect(await peer.session("s-old")).toBeUndefined();
 		expect(lines).toEqual(["session-bus: a peer pruned this session's row; it is off the bus until /team join\n"]);
 		expect((await before.bus.status()).onBus).toBe(false);
+		// And the membership is over: the next beat has nothing to write, because none was armed.
+		const writes = issued.length;
 		await land.beat();
-		expect(issued).toHaveLength(1);
+		expect(issued).toHaveLength(writes);
 	});
 });
