@@ -29,6 +29,12 @@ describe("the header", () => {
 		const live = directoryPage({ live: { intervalMs: 3000 } });
 		expect(live).toContain('id="live-state"');
 		expect(live).toContain('data-interval="3000"');
+		// The reload control has one comparison — the identity of the path the page drew — and
+		// the chip carries it: a file page has one exactly as a folder page does.
+		const identified = directoryPage({ live: { intervalMs: 3000, path: "sub", rev: "d:1700000000000" } });
+		expect(identified).toContain('data-path="sub"');
+		expect(identified).toContain('data-rev="d:1700000000000"');
+		expect(identified).toContain('title="This page changed on disk"');
 		// The chip is the kit's, and the server's accounting of the stream is its hover.
 		expect(live).toContain('class="bf-live bf-tone--accent" id="live-state"');
 		expect(live).toContain('<span class="bf-live__text">connecting</span>');
