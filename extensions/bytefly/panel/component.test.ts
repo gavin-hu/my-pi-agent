@@ -9,7 +9,7 @@ import { GLYPHS } from "../../../lib/surface/tui/glyphs.ts";
 import { coloringTheme } from "../../../test/helpers/fakes.ts";
 import { SKILLS_INDEX, buildPanel, enabledItem, selectedLine } from "../../../test/helpers/fixtures/panel.ts";
 import { makeItem, skillItem } from "../../../test/helpers/fixtures/picker.ts";
-import { settle, waitFor } from "../../../test/helpers/process.ts";
+import { waitFor } from "../../../test/helpers/process.ts";
 
 describe("PanelComponent rendering", () => {
 	test("draws the Bytefly header and a checkbox column", () => {

@@ -10,7 +10,6 @@ import { describe, expect, test } from "bun:test";
 import { settle, waitFor, QUIET_MS } from "../../../test/helpers/process.ts";
 import { abortableSleep, defaultInterval, defaultTimer } from "./timer.ts";
 
-
 describe("defaultTimer", () => {
 	test("fires once, and a cancel before the deadline fires nothing", async () => {
 		let fired = 0;
