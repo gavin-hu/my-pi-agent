@@ -12,8 +12,7 @@ import { failedResult, type ToolFailure } from "../../../lib/kernel/host/tool-re
 import { paint } from "../../../lib/surface/tui/tokens.ts";
 import { callLine, type ToolCallText } from "../../../lib/surface/tui/tool.ts";
 import { PLAN_TOOL, type PlanRuntime } from "../runtime.ts";
-import type { EnterPlanModeDetails, RefusedPlanDetails } from "../types.ts";
-import { planRefusal } from "./refusal.ts";
+import type { EnterPlanModeDetails } from "../types.ts";
 
 const ENTERED_TEXT =
 	"You are now in plan mode. Explore read-only, then save the full plan with `plan` action `write` (a short title and the " +
@@ -23,7 +22,7 @@ const ENTERED_TEXT =
 export async function executeEnter(
 	runtime: PlanRuntime,
 	ctx: ExtensionToolContext,
-): Promise<ToolFailure<RefusedPlanDetails> | AgentToolResult<EnterPlanModeDetails>> {
+): Promise<ToolFailure<EnterPlanModeDetails> | AgentToolResult<EnterPlanModeDetails>> {
 	if (runtime.isEnabled()) {
 		return {
 			content: [{ type: "text", text: "Already in plan mode." }],
@@ -45,12 +44,10 @@ export async function executeEnter(
 			details: { action: "enter", entered: false } satisfies EnterPlanModeDetails,
 		};
 	}
-	const refusal = runtime.enable(ctx);
-	if (refusal !== undefined) {
-		// The runtime has already notified this sentence, and the result carries the same one: the person
-		// hears why, and the model is told not to proceed rather than that it is planning.
-		return planRefusal("enter", refusal);
-	}
+	// One door, one rule: a consent that was given is the mode turning on. Nothing here can refuse
+	// it — the board's own gate refuses a model `enter` long before this runs, and `enable` answers
+	// nothing to branch on.
+	runtime.enable(ctx);
 	if (isRemoteTurn(ctx)) {
 		// The peer UI has no footer chip; say the mode and its exit in the chat.
 		ctx.ui.notify("Plan mode on — write access is off. Say “exit plan mode” to leave without approving.", "info");

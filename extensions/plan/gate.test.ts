@@ -8,11 +8,11 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import planMode from "./index.ts";
-import { PLAN_TOOL } from "./runtime.ts";
-import { SUBAGENT_READ_ONLY_PARAM, GIT_TOOL } from "../../lib/kernel/host/tool-names.ts";
+import { GIT_TOOL, SUBAGENT_READ_ONLY_PARAM } from "../../lib/kernel/host/tool-names.ts";
 import { emitCollect as emit } from "../../test/helpers/fakes.ts";
 import { enabledPlanPi, makePlanPi, planCtx, stateEntry } from "../../test/helpers/fixtures/plan.ts";
+import planMode from "./index.ts";
+import { PLAN_TOOL } from "./runtime.ts";
 
 describe("plan-mode tool guard", () => {
 	test("blocks write and edit while enabled", async () => {
@@ -89,42 +89,29 @@ describe("plan-mode tool guard", () => {
 		expect(input.readOnly).toBe(true);
 	});
 
-	test("keeps board active so planning can read it, and refuses every other verb", async () => {
-		// A session that had the board before it started planning: the filter keeps the
-		// tools it may expose, so this is the set the model actually sees.
+	test("removes the board and the card, and refuses them by class with the exit that works", async () => {
+		// A session that had the board before it started planning: the filter keeps the tools it
+		// may expose, so this is the set the model actually sees. The board and the card are one
+		// mutating tool each — read and write verbs together — so plan mode knows no verb of theirs
+		// and removes them rather than teaching itself the board's vocabulary.
 		const fakePi = makePlanPi({ active: ["read", "board", "card", "write"] });
 		planMode(fakePi.pi);
 		const { ctx } = planCtx({ branch: [stateEntry(true)] });
 		await emit(fakePi.pi, "session_start", { reason: "startup" }, ctx);
 
-		// The board is not "another mutating tool": the same tool reads, and the action
-		// in the call is what says which. Without this the model is told the tool does
-		// not exist, because plan mode removed it from the active set.
-		expect(fakePi.activeTools()).toContain("board");
-		// Two tools now, one noun each: the collection reads with `board`, and one card with `card`.
-		expect(fakePi.activeTools()).toContain("card");
+		expect(fakePi.activeTools()).not.toContain("board");
+		expect(fakePi.activeTools()).not.toContain("card");
 
-		const [read] = await emit(fakePi.pi, "tool_call", { toolName: "board", input: { action: "read" } }, ctx);
-		expect(read).toBeUndefined();
-		const [shown] = await emit(fakePi.pi, "tool_call", { toolName: "card", input: { action: "show", id: "1" } }, ctx);
-		expect(shown).toBeUndefined();
-
-		const [write] = await emit(
-			fakePi.pi,
-			"tool_call",
-			{ toolName: "board", input: { action: "add", title: "x" } },
-			ctx,
-		);
-		expect(write.block).toBe(true);
-		expect(write.reason).toContain("`add` changes the board");
-		expect(write.reason).toContain("only `read` or `state` read it");
-		expect(write.reason).toContain("action `present`");
-
-		// The card's own verbs are judged the same way: `show` reads, `take` changes the board.
-		const [taken] = await emit(fakePi.pi, "tool_call", { toolName: "card", input: { action: "take", id: "1" } }, ctx);
-		expect(taken.block).toBe(true);
-		expect(taken.reason).toContain("`take` changes the card");
-		expect(taken.reason).toContain("only `show` reads it");
+		for (const [toolName, input] of [
+			["board", { action: "read" }],
+			["card", { action: "show", id: "1" }],
+		] as const) {
+			const [refusal] = await emit(fakePi.pi, "tool_call", { toolName, input }, ctx);
+			expect(refusal.block).toBe(true);
+			expect(refusal.reason).toContain(`"${toolName}" is not read-only`);
+			expect(refusal.reason).toContain("action `cancel`");
+			expect(refusal.reason).not.toContain("action `present`");
+		}
 	});
 
 	test("refuses a subagent that does not declare readOnly", async () => {

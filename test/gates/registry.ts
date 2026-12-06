@@ -19,13 +19,14 @@ import { docCounts } from "./rules/doc-counts.ts";
 import { docLinks } from "./rules/doc-links.ts";
 import { docTables } from "./rules/doc-tables.ts";
 import { domReads } from "./rules/dom-reads.ts";
-import { entryBudget } from "./rules/entry-budget.ts";
 import { drift } from "./rules/drift.ts";
+import { entryBudget } from "./rules/entry-budget.ts";
 import { layout } from "./rules/layout.ts";
 import { libIndex } from "./rules/lib-index.ts";
 import { moduleSizes } from "./rules/module-sizes.ts";
 import { nextSkill } from "./rules/next-skill.ts";
 import { planStart } from "./rules/plan-start.ts";
+import { planVerbs } from "./rules/plan-verbs.ts";
 import { refactorSkill } from "./rules/refactor-skill.ts";
 import { scriptsSurface } from "./rules/scripts-surface.ts";
 import { sharedHome } from "./rules/shared-home.ts";
@@ -55,6 +56,7 @@ export const LAWS: readonly Law[] = [
 	moduleSizes,
 	nextSkill,
 	planStart,
+	planVerbs,
 	refactorSkill,
 	scriptsSurface,
 	sharedHome,
