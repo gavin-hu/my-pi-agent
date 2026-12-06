@@ -84,8 +84,6 @@ describe("the review's mount", () => {
 			release: async () => {
 				released.push(1);
 			},
-			share: async () => undefined,
-			unshare: async () => {},
 		};
 		const review = createPlanWebReview(storeOf(plan), {
 			open: () => {},

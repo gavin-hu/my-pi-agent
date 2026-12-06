@@ -3,8 +3,7 @@
  *
  * Every case binds real sockets on `127.0.0.1`, because the facts under test are a
  * port that exists once, a second session that must not share it, and a socket that
- * closes with its last page. Nothing leaves the host, and the LAN address a share
- * uses is `127.0.0.1` injected as a non-internal interface.
+ * closes with its last page. Nothing leaves the host.
  */
 
 import { afterEach, describe, expect, test } from "bun:test";
@@ -32,7 +31,6 @@ function registryWith(deps: Partial<ServeRegistryDeps> = {}): ServeRegistry {
 	const registry = createServeRegistry({
 		portFor: () => 0,
 		pickPort: () => 0,
-		interfaces: () => ({}),
 		...deps,
 	});
 	registries.push({ registry, sessions: new Set() });
@@ -67,20 +65,6 @@ async function mounted(registry: ServeRegistry, spec: Omit<MountSpec, "handler">
 	if (outcome.kind !== "mounted") throw new Error(`expected a mount, got: ${outcome.reason}`);
 	return outcome.mount;
 }
-
-/** An address this machine can bind, reported as the LAN one. */
-const LAN = {
-	en0: [
-		{
-			address: "127.0.0.1",
-			netmask: "255.0.0.0",
-			family: "IPv4" as const,
-			mac: "00:00:00:00:00:00",
-			internal: false,
-			cidr: "127.0.0.1/8",
-		},
-	],
-};
 
 describe("the session's server", () => {
 	test("serves two pages of one session on one port", async () => {
@@ -192,61 +176,5 @@ describe("the pinned port", () => {
 		expect(outcome.kind).toBe("refused");
 		// A bookmark must not move silently: the refusal names the key that chose the port.
 		expect(outcome.kind === "refused" ? outcome.reason : "").toContain('"port" in the bytefly.json serve section');
-	});
-});
-
-describe("sharing one page on the LAN", () => {
-	test("binds the address a link names, and stops when the page stops sharing", async () => {
-		const registry = registryWith({ interfaces: () => LAN });
-		const board = await mounted(registry, { session: "s1", prefix: "/board" });
-		const shared = await board.share();
-		expect(shared?.address).toBe("127.0.0.1");
-		// The port is the listener's own, reported rather than assumed: the loopback address
-		// of this fixture cannot also take the session's number, so the origin is the only
-		// thing a link may be built from.
-		expect(shared?.origin).toMatch(/^http:\/\/127\.0\.0\.1:\d+$/);
-		expect((await fetch(`${shared?.origin}/board/?token=r`)).status).toBe(200);
-
-		await board.unshare();
-		await expect(fetch(`${shared?.origin}/board/?token=r`)).rejects.toThrow();
-		// The loopback page is untouched: unsharing is not stopping.
-		expect((await fetch(`${board.origin}/board/`)).status).toBe(200);
-	});
-
-	test("shares only the page that asked, never the whole session", async () => {
-		const registry = registryWith({ interfaces: () => LAN });
-		const board = await mounted(registry, { session: "s1", prefix: "/board" });
-		await mounted(registry, { session: "s1", prefix: "/files" });
-		const shared = await board.share();
-		expect((await fetch(`${shared?.origin}/board/`)).status).toBe(200);
-		expect((await fetch(`${shared?.origin}/files/`)).status).toBe(404);
-	});
-
-	test("keeps the listener while another page still shares it, and closes it with the last", async () => {
-		const registry = registryWith({ interfaces: () => LAN });
-		const board = await mounted(registry, { session: "s1", prefix: "/board" });
-		const review = await mounted(registry, { session: "s1", prefix: "/plan/a" });
-		// Both pages ask the session's one server for a LAN listener, and both get the same
-		// one: a session has one address, not one per page.
-		const first = await board.share();
-		const second = await review.share();
-		expect(second?.origin).toBe(first?.origin);
-
-		await board.unshare();
-		// The board stopped sharing; the review on the same listener is still reachable, and
-		// the page that left is gone from it.
-		expect((await fetch(`${second?.origin}/plan/a/`)).status).toBe(200);
-		expect((await fetch(`${second?.origin}/board/`)).status).toBe(404);
-
-		await review.unshare();
-		// The last page leaving closes the listener, so a link that outlived it fails fast
-		// rather than hanging on a port nobody answers.
-		await expect(fetch(`${second?.origin}/plan/a/`)).rejects.toThrow();
-	});
-
-	test("reports no address instead of inventing one", async () => {
-		const registry = registryWith({ interfaces: () => ({}) });
-		const board = await mounted(registry, { session: "s1", prefix: "/board" });
-		expect(await board.share()).toBeUndefined();
 	});
 });

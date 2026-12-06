@@ -13,13 +13,12 @@
 
 import { describe, expect, test } from "bun:test";
 import { feedbackUrl, pagePost, reviewSuite, servedRev } from "../../../test/helpers/fixtures/plan-web.ts";
-import { testMountSource } from "../../../test/helpers/serve.ts";
 
 const { startShared } = reviewSuite();
 
 describe("a save is anchored to its own page", () => {
 	test("refuses a page whose plan moved, even after another tab refreshed the session", async () => {
-		const { session, content, rewrite } = await startShared({ mount: testMountSource("127.0.0.1") });
+		const { session, content, rewrite } = await startShared();
 		// The tab rendered this revision.
 		const stale = await servedRev(session.url);
 		rewrite("# Plan\n\nA body the reader never saw.\n");
@@ -41,7 +40,7 @@ describe("a save is anchored to its own page", () => {
 	});
 
 	test("writes from a page that is still the plan's own revision", async () => {
-		const { session, content, rewrite } = await startShared({ mount: testMountSource("127.0.0.1") });
+		const { session, content, rewrite } = await startShared();
 		rewrite("# Plan\n\nA post the plan already carries.\n");
 		const current = await servedRev(session.url);
 
@@ -57,7 +56,7 @@ describe("a save is anchored to its own page", () => {
 	});
 
 	test("refuses a body that names no revision, and says what to do", async () => {
-		const { session, content } = await startShared({ mount: testMountSource("127.0.0.1") });
+		const { session, content } = await startShared();
 
 		const response = await fetch(feedbackUrl(session), {
 			method: "POST",

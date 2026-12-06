@@ -11,14 +11,7 @@ import { splitModule } from "../../../test/helpers/bundle.ts";
 import { REVIEW_CLIENT_JS } from "./web-client.ts";
 import { WEB_NOTE_JS } from "./web-note.ts";
 import { WEB_VIEWS_JS } from "./web-views.ts";
-import {
-	approveReview,
-	cancelReview,
-	postReviewComments,
-	saveReview,
-	submitAnnotations,
-	WEB_SETTLE_JS,
-} from "./web-settle.ts";
+import { approveReview, cancelReview, saveReview, submitAnnotations, WEB_SETTLE_JS } from "./web-settle.ts";
 import { RUNTIME_PROVIDES } from "../../../lib/surface/page/client-script.ts";
 
 describe("review client", () => {
@@ -52,7 +45,6 @@ describe("review client", () => {
 		// Every route a settlement writes to is in one module now; the stream stays in the
 		// bundle, because it is wiring rather than a rule.
 		expect(WEB_SETTLE_JS).toContain('deps.base() + "/api/feedback"');
-		expect(WEB_SETTLE_JS).toContain('deps.base() + "/api/comment"');
 		expect(WEB_SETTLE_JS).toContain('deps.base() + "/api/approve"');
 		expect(WEB_SETTLE_JS).toContain('deps.base() + "/api/cancel?token="');
 		expect(WEB_SETTLE_JS).toContain('"?token=" + encodeURIComponent(deps.token())');
@@ -61,24 +53,16 @@ describe("review client", () => {
 		expect(REVIEW_CLIENT_JS).not.toContain("/events?token=");
 	});
 
-	test("a reviewer's post keeps the page live and an owner's save settles it", () => {
-		// The two are read apart because the difference is which flags they touch: posting
-		// is transient, saving ends the review.
-		const post = String(postReviewComments);
-		expect(post).toContain('deps.base() + "/api/comment"');
-		expect(post).not.toContain("markSettled");
-		expect(post).not.toContain("settleStream");
-		expect(post).not.toContain("lockActions");
-
+	test("an owner's save settles the page, and so does an approve", () => {
 		const save = String(saveReview);
 		expect(save).toContain('deps.base() + "/api/feedback"');
 		expect(save).toContain('deps.markSettled("saved")');
 		expect(String(approveReview)).toContain('deps.markSettled("approved")');
 	});
 
-	test("shows the server's own reason when a post conflicts", () => {
-		// A 409 is either a plan that moved or a link already bound to a name; the
-		// server's sentence says which, so the page must not assume the first.
+	test("shows the server's own reason when a write conflicts", () => {
+		// A 409 is the plan having moved on disk, and the server's sentence says so, so the
+		// page must not assume anything else.
 		const submit = String(submitAnnotations);
 		expect(submit).toContain("function submitAnnotations(");
 		// The parsed body carries the server's sentence, so a conflict says which of the two
@@ -203,8 +187,6 @@ describe("review client", () => {
 		expect(String(cancelReview)).toContain('deps.role() !== "owner" || deps.settled()');
 		// The terminal frames the bundle reads off the stream.
 		expect(REVIEW_CLIENT_JS).toContain('kind === "closed"');
-		expect(REVIEW_CLIENT_JS).toContain('kind === "revoked"');
-		expect(String(submitAnnotations)).toContain("buttons.post.disabled = !0");
 	});
 
 	test("never assigns plan or comment text as markup", () => {
@@ -303,14 +285,6 @@ describe("review client", () => {
 		expect(REVIEW_CLIENT_JS).not.toContain(">= 200");
 	});
 
-	test("mints and revokes single links from the owner's dialog", () => {
-		expect(REVIEW_CLIENT_JS).toContain('shareAction(pageBase() + "/api/share/link"');
-		expect(REVIEW_CLIENT_JS).toContain('shareAction(pageBase() + "/api/share/revoke", { id: id }');
-		expect(REVIEW_CLIENT_JS).toContain("shareLinksEl.appendChild(row)");
-		// A row's name is the bound one, so the owner can tell two links apart.
-		expect(REVIEW_CLIENT_JS).toContain('"@" + link.name');
-	});
-
 	test("settles on a terminal state instead of Offline", () => {
 		// The kit's pill carries the page's own words, lowercased like the other served pages'.
 		expect(REVIEW_CLIENT_JS).toContain('"approved" + suffix');
@@ -330,11 +304,6 @@ describe("review client", () => {
 		expect(REVIEW_CLIENT_JS).toContain('paintLive(stateEl, "success", "approved" + suffix)');
 		expect(REVIEW_CLIENT_JS).toContain("function offerReload()");
 		expect(REVIEW_CLIENT_JS).not.toContain(".review-controls");
-	});
-
-	test("shows the server's own reason when a save is rejected", () => {
-		expect(REVIEW_CLIENT_JS).toContain("payload.error");
-		expect(REVIEW_CLIENT_JS).toContain("response.json()");
 	});
 
 	test("ignores Enter while an IME composition is open", () => {
