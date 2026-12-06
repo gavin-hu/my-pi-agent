@@ -14,6 +14,9 @@ export const WEB_MEDIA_CSS = `/* A printed page is not a viewport: the shell un-
 .bf-app__head,.bf-app__sidebar,.bf-app__foot,.bf-gauge,.skip,.bf-dialog{display:none!important}
 .bf-app__head{position:static!important;border:0!important}
 .bf-app__main{padding:0!important}
+/* A table prints whole: no scroller, and no edge fade — the cover layers would paint two false
+   edges onto the paper, where nothing is out of view. */
+.bf-md .md-table-wrap{overflow:visible!important;background-image:none!important}
 }
 /* Windows High Contrast replaces colour but not a drawn control, so the one
    hand-drawn box names a system colour and the ring stays visible. A filled
@@ -24,6 +27,11 @@ a{color:LinkText}
 :focus-visible{outline-color:CanvasText}
 .bf-md .md-check{border-color:CanvasText}
 .bf-md .md-check:checked{forced-color-adjust:none;background:Highlight;border-color:Highlight}
+/* The shorthand carries the image: the tick goes with the colour, because a token image cannot
+   follow the system's pair, and the filled box is the state a High Contrast reader keeps. */
+/* The table's fade is a plane colour painted over the cells' edges: in High Contrast that is
+   Canvas over text, so the shadow layers go and the table keeps its own scroll. */
+.bf-md .md-table-wrap{background-image:none}
 .bf-tabs--fill .bf-tabs__item:where([aria-pressed="true"],[aria-selected="true"]){forced-color-adjust:none;background:Highlight;color:HighlightText}
 }`;
 

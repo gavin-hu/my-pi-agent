@@ -97,9 +97,9 @@ describe("web components", () => {
 		}
 	});
 
-	test("gives Markdown one measure inside the page's width", () => {
-		expect(WEB_COMPONENTS_CSS).toContain(".bf-md{min-width:0;min-height:0;");
-		expect(WEB_COMPONENTS_CSS).toContain("max-width:var(--measure-prose)");
+	test("gives Markdown two widths: prose reads, data reaches", () => {
+		expect(WEB_COMPONENTS_CSS).toContain(".bf-md>*{max-width:var(--measure-prose)");
+		expect(WEB_COMPONENTS_CSS).toContain("max-width:var(--measure-wide)");
 	});
 
 	test("styles the Markdown extras the renderer emits", () => {
@@ -129,9 +129,9 @@ describe("web components", () => {
 		}
 		// Columns size to content and the wrapper scrolls, rather than a fixed layout.
 		expect(WEB_COMPONENTS_CSS).toContain(
-			".bf-md table{margin:0;border-collapse:collapse;table-layout:auto;width:auto;",
+			".bf-md table{margin:0;border-collapse:collapse;table-layout:auto;width:100%;",
 		);
-		expect(WEB_COMPONENTS_CSS).toContain(".bf-md .md-table-frame{position:relative}");
+		expect(WEB_COMPONENTS_CSS).toContain(".md-table-frame{position:relative");
 		expect(WEB_COMPONENTS_CSS).toContain(".bf-md .md-table-wrap{overflow-x:auto;");
 	});
 

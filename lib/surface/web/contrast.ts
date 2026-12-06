@@ -59,6 +59,10 @@ export const PAIRS: readonly Pair[] = [
 		floor: AA_LARGE,
 	})),
 	{ on: "on-accent on accent", fg: "--on-accent", bg: "--accent", floor: AA },
+	// The drawn task tick: a graphical object, so it owes AA_LARGE rather than AA. The image is
+	// `--tick`, stroked in the canvas colour, which is why the pair is worth stating at all — a
+	// literal white reached 2.54:1 on the dark theme's success green and nothing measured it.
+	{ on: "canvas on success", fg: "--canvas", bg: "--success", floor: AA_LARGE },
 ];
 
 /** `#rrggbb` (or `#rgb`) and `rgba(r,g,b,a)` as channels. */

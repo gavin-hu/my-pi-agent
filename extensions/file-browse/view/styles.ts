@@ -6,8 +6,8 @@
  * findable as one block; the `bf-*` kit itself lives in `lib/web`.
  */
 
-import { SIDEBAR_COLLAPSE_MAX } from "../../../lib/surface/web/shell.ts";
 import { pageSheet } from "../../../lib/surface/web/sheet.ts";
+import { SIDEBAR_COLLAPSE_MAX } from "../../../lib/surface/web/shell.ts";
 
 /** The kit's four layers, then the page-only `browse-*` rules. */
 export const BROWSE_CSS = pageSheet(`.browse-side{padding:var(--space-3)}
@@ -35,40 +35,10 @@ body.palette-open{overflow:hidden}
 .browse-change{color:var(--warn);font-size:9px;line-height:1;flex:0 0 auto}
 .browse-diff-add{color:var(--success)}
 .browse-diff-del{color:var(--danger)}
-/* File pages: a measured reading column inside the card. */
-/* The document is one column: the head, then the body, and the shell's scroll box
-   scrolls both, so the record takes its content's height and never clips the file
-   it holds. The measure lives on the blocks themselves: on .bf-md it would be a
-   flex item with auto inline margins, which is shrink-to-fit, so a short document
-   collapsed to its widest line. */
-.browse-measure{--browse-measure:1012px}
-.browse-measure .bf-md{--browse-gutter:max(0px,calc((100% - var(--browse-measure)) / 2));max-width:none;margin-inline:0;padding-inline:var(--space-5);padding-block:var(--space-4) var(--space-6)}
-.browse-measure .bf-md>*{max-width:var(--browse-measure);margin-inline:auto}
-/* Tables start at the prose column and take only the gutter to its right, so a
-   wide window widens them without a dead band on their left. Code stays inside
-   the measure with the rest of the prose. The frame is also the container a
-   squeezed table asks about: it is the pane, not the window, that narrows one. */
-.browse-measure .bf-md>.md-table-frame{max-width:none;padding-left:var(--browse-gutter);container-type:inline-size}
-/* A table spans the reading column rather than stopping at its own content: a
-   shrink-wrapped table leaves a ragged band beside itself — 254px on a 2560px
-   screen, and 300px beside the three-column tables at 1440 — which the reader
-   cannot tell from a column that failed to draw. The card is wider than the text
-   it holds, so the measure is the ceiling: a table ends where the prose does, and
-   below the floor's threshold the minimum still wins and the wrapper scrolls. */
-.browse-measure .bf-md .md-table-frame table{width:100%;max-width:var(--browse-measure)}
-/* In a pane this narrow, auto layout gives the prose cell whatever an unbreakable
-   code span leaves — one word per line, and a four-column table read as a
-   300px-tall row. A floor on the cells makes the table wider than the pane
-   instead, so every column keeps a readable width and the wrapper scrolls them;
-   a table that still fits is left as it was. */
-@container (max-width:600px){
-.browse-measure .bf-md .md-table-frame td{min-width:14em}
-}
-/* A table wider than the pane scrolls, but an overlay scrollbar is invisible
-   until it moves; a gradient on the frame marks the columns still out of view.
-   It has to be the frame: the scroller clips its own content, so a pseudo-element
-   inside it would scroll away with the table. */
-.browse-measure .bf-md>.md-table-frame.browse-table-more::after{content:"";position:absolute;top:0;right:0;bottom:0;width:40px;pointer-events:none;background:linear-gradient(to left,var(--surface) 12%,transparent)}
+/* File pages: the card owns its plane and its padding. The reading measure, the wide column, the
+   table's cell floor and its edge fade are the kit's now — the review needed every one of them, and
+   a second copy is how two pages that render the same document stop matching. */
+.browse-measure .bf-md{--md-plane:var(--surface);padding-inline:var(--space-5);padding-block:var(--space-4) var(--space-6)}
 /* The card is the kit's record and its head is the record's row, so this page owns
    only the action group: a gap the kit cannot know, and the one line a phone keeps
    instead of a wrapped stack of buttons. */
@@ -101,8 +71,7 @@ body.palette-open{overflow:hidden}
 .browse-listing .bf-table__when{display:none}
 }
 /* A printed page scrolls nothing: the card and its body open up, and the progress
-   hairline belongs to the screen. */
-@media print{
+   hairline belongs to the screen. */@media print{
 .bf-record{border:0}
 .bf-record,.bf-app__main,.bf-code,.bf-md,.browse-listing{height:auto!important;max-height:none!important;overflow:visible!important}
 }`);
