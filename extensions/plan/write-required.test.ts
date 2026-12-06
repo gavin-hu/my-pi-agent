@@ -42,7 +42,7 @@ const BODY = [
 	"",
 	"- [ ] Ten pass, the eleventh is refused — run: `bun test test/limit.test.ts`",
 	"",
-	"## Approach",
+	"## Steps",
 	"",
 	"- [ ] Add the bucket",
 	"- [ ] Wire the middleware",
@@ -89,8 +89,18 @@ describe("a plan a review cannot be held to", () => {
 		expect(missing("## Context")).toContain("`## Context`");
 	});
 
-	test("no `## Approach`", () => {
-		expect(missing("## Approach")).toContain("`## Approach`");
+	test("no `## Steps`", () => {
+		expect(missing("## Steps")).toContain("`## Steps`");
+	});
+
+	test("a body spelling the list `## Approach` composes, and is not renamed", () => {
+		// The alias is read, not rewritten: a stored plan keeps its author's word, and the file a
+		// writer hands back is the file the review shows.
+		const legacy = composeSchemaTwo({ content: BODY.replace("## Steps", "## Approach"), given: [] });
+		expect(legacy.ok).toBe(true);
+		if (!legacy.ok) return;
+		expect(legacy.text).toContain("## Approach");
+		expect(legacy.text).not.toContain("## Steps");
 	});
 
 	test("no `## Verification`", () => {
@@ -101,9 +111,9 @@ describe("a plan a review cannot be held to", () => {
 		expect(missing("## Not doing")).toContain("`## Not doing`");
 	});
 
-	test("`## Approach` holding no step is refused for the list, not the heading", () => {
+	test("`## Steps` holding no step is refused for the list, not the heading", () => {
 		const message = refusalOf({ content: BODY.replace("- [ ] Add the bucket\n- [ ] Wire the middleware\n", "") });
-		expect(message).toContain("`## Approach` holds no step");
+		expect(message).toContain("`## Steps` holds no step");
 	});
 
 	test("`## Verification` holding no claim is refused for the same reason", () => {

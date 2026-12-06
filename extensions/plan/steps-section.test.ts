@@ -29,7 +29,7 @@ describe("the step list's heading", () => {
 		expect(extractPlanSteps(plan).map((step) => step.content)).toEqual(["Add the bucket"]);
 	});
 
-	test("a schema-2 plan naming both means the name it moved to", () => {
+	test("a plan naming both reads `Steps`, because that is the list the contract names", () => {
 		const plan = [
 			"# T",
 			"",
@@ -41,7 +41,9 @@ describe("the step list's heading", () => {
 			"",
 			LEDGER,
 		].join("\n");
-		expect(extractPlanSteps(plan).map((step) => step.content)).toEqual(["the list now"]);
+		// The old ordering read `Approach` first for a schema-2 file; with one title there is no
+		// schema to consult, and the prose accident is what `Steps`-first guards against.
+		expect(extractPlanSteps(plan).map((step) => step.content)).toEqual(["the old list"]);
 	});
 
 	test("a schema-1 plan naming both keeps `Steps` as its list, so prose bullets never become steps", () => {

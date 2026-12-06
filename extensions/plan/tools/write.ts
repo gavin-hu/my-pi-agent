@@ -80,7 +80,7 @@ export async function executeWrite(
 	try {
 		const composed = await compose(deferred, args, content, previous);
 		if ("refusal" in composed) return planRefusal("write", composed.refusal);
-		const summary = planStepSummary(composed.body, "approach");
+		const summary = planStepSummary(composed.body);
 		if (summary.total > MAX_STEPS) {
 			// Refuse before writing: a note after the fact arrives once the file exists and
 			// the review has listed every step, so the overflow is already lost.
