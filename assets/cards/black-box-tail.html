@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=1200" />
+		<title>The gate that lied — black-box programming</title>
+		<link rel="stylesheet" href="./cards.css" />
+	</head>
+	<body>
+		<main class="card card--glow card--band">
+			<div class="brand">
+				<span><span class="brand__chip">the gate that lied</span></span>
+				<span class="brand__state">exit 0</span>
+			</div>
+
+			<div class="term">
+				<span class="term__line"><span class="term__dim">$</span> bun test extensions/… | tail -40</span>
+				<span class="term__line term__dim">…</span>
+				<span class="term__line term__bad">1 fail</span>
+				<span class="term__line"><span class="term__dim">$</span> echo $?</span>
+				<span class="term__line term__good">0</span>
+			</div>
+
+			<div class="foot">
+				<div>a pipeline returns the status of its last command — <span class="term__dim">tail</span>'s, not the suite's</div>
+				<div class="foot__right">one red run, read as green</div>
+			</div>
+		</main>
+	</body>
+</html>
