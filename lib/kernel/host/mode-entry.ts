@@ -43,9 +43,9 @@ export const READ_ONLY_SUMMARY =
 	"`write` action in the agent directory";
 
 /**
- * The consent question, as the user sees it. Shown by the `plan` tool's `enter`
+ * The consent question, as the user sees it. Asked by the `plan` tool's `enter`
  * action and by any caller that offers plan mode itself, so both describe the same
- * guarantee.
+ * guarantee; with `enter` answered by two labels, it is the question the select puts.
  */
 export const PLAN_CONSENT =
 	`Plan mode is read-only exploration: ${READ_ONLY_SUMMARY}. ` +
@@ -55,6 +55,22 @@ export const PLAN_CONSENT =
 export const PLAN_CONSENT_SHORT =
 	"Enter read-only plan mode? Writes and mutating tools are disabled until you approve a plan.";
 export const PLAN_CONSENT_SHORT_ZH = "进入只读 plan 模式？批准计划前会禁用写入和修改。";
+
+/** The one-entry answer to the ask; the entry is not remembered. */
+export const PLAN_ENTER_ONCE = "Allow once";
+/** The answer that stops the ask for the rest of the session. */
+export const PLAN_ENTER_SESSION = "Allow for this session";
+export const PLAN_ENTER_ONCE_ZH = "仅本次";
+export const PLAN_ENTER_SESSION_ZH = "本会话内允许";
+
+/**
+ * The ask's two answers, in the language the turn is answered in, so a phone reads
+ * them in the same language as the question.
+ */
+export function planEnterOptions(ctx: UIContextCarrier): [string, string] {
+	if (dialogLanguage(ctx) !== "zh") return [PLAN_ENTER_ONCE, PLAN_ENTER_SESSION];
+	return [PLAN_ENTER_ONCE_ZH, PLAN_ENTER_SESSION_ZH];
+}
 
 /**
  * The consent sentence to ask with: the full one at the terminal, the short one in

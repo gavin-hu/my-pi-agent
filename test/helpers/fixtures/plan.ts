@@ -2,6 +2,7 @@ import { mkdtempSync, realpathSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { PLAN_TOOL } from "../../../lib/kernel/host/tool-names.ts";
+import { PLAN_ENTER_ONCE } from "../../../lib/kernel/host/mode-entry.ts";
 import { createPlanPolicy } from "../../../extensions/plan/policy.ts";
 import { type StoredPlan, createPlanStore } from "../../../extensions/plan/plans.ts";
 import planMode from "../../../extensions/plan/index.ts";
@@ -83,7 +84,9 @@ export function planAct(plan: unknown, action: PlanAction, params: Record<string
 
 /** Enter plan mode through the real tool in the repository `root` names, and refuse to go quiet. */
 export async function planEnter(plan: unknown, runtime: { isEnabled(): boolean }, root: string): Promise<void> {
-	await planAct(plan, "enter", {}, planCtx({ confirm: true, cwd: root }).ctx);
+	// "Allow once" rather than the session label: this helper turns the mode on, and a case that
+	// cares what the ask remembers answers it itself.
+	await planAct(plan, "enter", {}, planCtx({ select: PLAN_ENTER_ONCE, cwd: root }).ctx);
 	if (!runtime.isEnabled()) throw new Error("plan mode did not come on");
 }
 

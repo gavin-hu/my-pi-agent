@@ -15,7 +15,7 @@ On that screen `◼` is a done step, `◻` a pending one, a dot marks what chang
 |---|---|
 | Start a task read-only | `/plan add rate limiting to the public API` |
 | Switch plan mode on or off | `/plan`, or `Shift+Tab` with bytefly |
-| Let the model start plan mode | it asks first unless `plan.enter` is `auto`; declining keeps write access |
+| Let the model start plan mode | it asks once per session: “allow for this session” stops it asking, and `plan.enter: auto` skips the ask |
 | Read the plan | the review screen: `n`/`p` between sections, scroll keys for the body |
 | Approve and start | `a`, then `y` — steps become your todo list |
 | Ask for a change | `r` to refine, or comment in the browser |
@@ -43,7 +43,7 @@ sharing: [Your first plan](../tutorials/first-plan.md).
 
 | Action | What it does |
 |---|---|
-| `enter` | take write access away, asking first unless `plan.enter` is `auto` |
+| `enter` | take write access away, asking once per session unless `plan.enter` is `auto` |
 | `write` | save the plan as sections; pass the file it returned to refine it |
 | `present` | show the plan for review and record the answer; writes no plan file |
 | `approve` | sign the plan the person approved: stamp the ledger, seed the steps, end plan mode |
@@ -128,8 +128,8 @@ delegated agent runs with writing forced off. The mode is one record in a stack,
 **The store's bound** is `bytefly.json`'s `plan` section: `keep` (the newest 100 per repository) and
 `maxAgeDays` (180), both over the plans no card waits on. It counts plans, not bytes: the report names what
 a sweep cannot remove, by kind, beside the store's size — the keys are in the
-[reference](../configuration-reference.md#plan--the-stores-bound-and-the-entry-door). `enabled: false` leaves `s`/`S` as
-the only door; plan mode itself has no key, only `plan` in `/bytefly`.
+[reference](../configuration-reference.md#plan--the-stores-bound-and-the-entry-door), which also carries `enter`: whether the
+model's `enter` asks, and how long your answer lasts. `enabled: false` leaves `s`/`S` the only door.
 
 ## Learn more
 
