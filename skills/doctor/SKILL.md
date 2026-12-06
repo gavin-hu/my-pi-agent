@@ -52,21 +52,23 @@ own tool roster, the `[MEMORY]` block's tail. Anything else is not a check.
 ## 4. Report
 
 ```text
-doctor — session ✕ · repo ✓        pi 1.8.0 · pack 0.32.0
+doctor — session ✕ · repo ?        pi 1.8.0 · pack 0.32.0
 ──────────────────────────────────────────────────────────
 ✓ host        pi 1.8.0 meets the range package.json declares
 ✕ load        board is absent and not in PI_DISABLED_EXTENSIONS
               → /bytefly → board → enable, then restart Pi
 ! isolation   two clean worktrees older than the prune age
               → worktree prune
-? repo        shell closed by the board round; git status not run
+? branch      shell closed by the board round; git status not run
 ──────────────────────────────────────────────────────────
 2 findings · 2 actions · 1 check unread
 ```
 
-- **Header** names the scope, the marks it carries, and the versions the checks read.
-- **One row per check** in the table's order, the mark first: `✓` clear, `✕` broken, `!` degraded,
-  `?` unread. The row carries its word, so the mark is never the only thing said.
+- **Header** names the scope, each half with the worst mark among its rows — `✕` over `!` over `?` over
+  `✓`, and a half out of scope absent rather than `✓` — and the versions the checks read.
+- **One row per check** in the table's order: the mark, then the check's name lowercased with spaces
+  as `-`, then its word — `✓` clear, `✕` broken, `!` degraded, `?` unread. The row names its check,
+  so the mark is never the only thing said.
 - **The action** sits under the row it answers, indented, and starts with `→`.
 - **The closing line** counts findings, actions and unread checks, and names every check not reached.
 - **Narrow** — a reply over a bridge, 40 columns — drops the label column, puts the action on its
