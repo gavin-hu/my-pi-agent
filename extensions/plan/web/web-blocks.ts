@@ -22,6 +22,10 @@ export interface IslandBlock {
 	lines?: readonly string[];
 	/** A heading's own text, when the block is one. */
 	text?: string;
+	/** How the block's section is drawn, when it is a required section. */
+	primitive?: string;
+	/** The cells a single-line block already spells: a claim and its proof, a mark and its path. */
+	rowCells?: readonly string[];
 }
 
 /**

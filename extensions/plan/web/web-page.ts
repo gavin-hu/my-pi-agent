@@ -207,6 +207,24 @@ export const REVIEW_CSS = pageSheet(
    the run. */
 .bf-review>.bf-block[data-kind="list"]>ul,.bf-review>.bf-block[data-kind="list"]>ol{margin:0}
 .bf-review>.bf-block[data-run-end]>ul,.bf-review>.bf-block[data-run-end]>ol{margin:0 0 1em}
+/* A line the file already spells as two cells — a claim and the proof that shows it, a mark and the
+   path it changes — is drawn as a row rather than as prose: the proof is a column at the measure's
+   right, never a suffix on the claim. A page too narrow for both stacks it under, which is the same
+   collapse the terminal's review makes, because both read the primitive's own narrow form. */
+.bf-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,42%);column-gap:var(--space-3);align-items:baseline}
+.bf-row__cell{min-width:0;overflow-wrap:break-word}
+.bf-row__cell--proof{color:var(--muted)}
+/* A mark is a column watch, not a field: it sits at the left edge with the path beside it, one fact
+   per row, and its colour is the change's own rather than the page's. */
+.bf-row[data-primitive="by-mark"]{grid-template-columns:1.2em minmax(0,1fr);column-gap:6px}
+.bf-row[data-primitive="by-mark"] .bf-row__cell--lead{color:var(--muted);text-align:center}
+.bf-row[data-mark="+"] .bf-row__cell--lead{color:var(--success)}
+.bf-row[data-mark="−"] .bf-row__cell--lead{color:var(--warn)}
+.bf-row[data-mark="~"] .bf-row__cell--lead{color:var(--accent)}
+@media (max-width:${MORE_ACTIONS_MAX}px){
+.bf-row{grid-template-columns:minmax(0,1fr);row-gap:2px}
+.bf-row__cell--proof{padding-left:2ch}
+}
 .bf-block[id]{scroll-margin-top:88px}
 .bf-block__rail{position:absolute;left:0;top:6px;display:flex;flex-direction:column;align-items:center;gap:6px;width:var(--review-rail)}
 .bf-block__add{appearance:none;width:24px;height:24px;min-width:24px;padding:0;border:1px solid var(--border);border-radius:var(--radius-badge);background:var(--surface);color:var(--muted);font:var(--fs-md)/1 var(--font-ui);cursor:pointer;opacity:0;transition:opacity var(--motion-fast) var(--motion-ease)}
