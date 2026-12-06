@@ -67,7 +67,7 @@ export const SECTION_RULES: readonly SectionRule[] = [
 	{
 		title: "Verification",
 		refusal: "the claims that show it is done, each `— run: `command`` or `— judged`",
-		note: "a claim each, ending `— run: <command>` or `— judged`; the close answers these",
+		note: "a claim each, ending `— run: <the area's command>` or `— judged`; the close answers these",
 	},
 	{
 		title: "Steps",
