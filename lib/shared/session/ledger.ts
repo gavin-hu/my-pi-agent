@@ -124,7 +124,7 @@ export interface MailLedger {
  * How long an ask may sit unanswered before the seat counts it as a debt rather than a turn in
  * flight.
  *
- * A turn is minutes — the test lock waits ten, and `SESSION_TTL_MS` treats a stopped session as gone
+ * A turn is minutes — a browser file can take a minute, and `SESSION_TTL_MS` treats a stopped session as gone
  * within half an hour — so an hour is several turns long: a peer that has had that much time and has
  * not answered is not going to answer because the seat asked again. A shorter bound nags a peer that
  * is mid-run; a longer one lets the debt outlive the session that owed it.

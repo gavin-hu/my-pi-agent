@@ -20,7 +20,6 @@
 
 import { spawnSync } from "node:child_process";
 import { acquireGate } from "./gate-lock.ts";
-import { BROWSER_SUITES, SMOKE_SUITES } from "../test/helpers/browser-suites.ts";
 
 /** One command in the chain: what to run, as `spawnSync` takes it. */
 export type Command = readonly string[];
@@ -83,22 +82,6 @@ function parallelFlag(facts: Facts): readonly string[] {
 	return facts.parallel === undefined ? [] : [`${PARALLEL_FLAG}${facts.parallel}`];
 }
 
-/** The one spelling of the tier's flag, shared by the builder above and the printer below. */
-const IGNORE_PREFIX = "--path-ignore-patterns=";
-
-/**
- * The browser tier: the layer's suites a local gate does not run, one exact path at a time.
- *
- * A landing pays this gate on every branch, so `bun run check` keeps the smoke four and ignores the
- * rest; `check:all`, the widened answers below and CI pass no tier and run all of `BROWSER_SUITES`.
- * Exact paths rather than a glob: a mistyped entry then ignores nothing and the gate is slow rather
- * than wrong. A suite added to the layer runs locally until it is named smoke, so an addition costs
- * time and never coverage.
- */
-export const BROWSER_TIER: readonly string[] = BROWSER_SUITES.filter((suite) => !SMOKE_SUITES.includes(suite)).map(
-	(suite) => `${IGNORE_PREFIX}${suite}`,
-);
-
 /**
  * The files a change to which makes the run a change to the *runner*: the test invocation, its
  * preload, the compiler's options, the lockfile. `test/README.md` states the rule; this is what
@@ -157,26 +140,20 @@ export function planFor(facts: Facts): Plan {
 	const runner = facts.changed.find((path) => RUNNER_FILES.includes(path));
 	if (runner !== undefined) return full(`\`${runner}\` is the runner, so the full sweep runs`);
 	return {
-		commands: [FORMAT, TYPES, tests(facts, "--changed=main", ...BROWSER_TIER), tests(facts, "test/", ...BROWSER_TIER)],
+		commands: [FORMAT, TYPES, tests(facts, "--changed=main"), tests(facts, "test/")],
 	};
 }
 
 /**
  * One command as the gate prints it: `bun` for the running interpreter, then its arguments.
  *
- * The browser tier prints as one token, `--path-ignore-patterns=<n> browser suites`, while the argv
- * keeps every exact path: this line is the transcript of what is running, not a command to paste,
- * and thirty-seven flags a line twice a run made it unreadable. The count is the command's own — a
- * line describes the command it prints, never the two lists it came from.
+ * The transcript is the argv, because the argv is what runs: an argument this line collapsed into a
+ * token could stop matching the thing it described, which is what a gate's own transcript must never
+ * do.
  */
 export function display(command: Command): string {
 	const parts: string[] = [command[0] === process.execPath ? "bun" : (command[0] ?? "")];
-	let ignored = 0;
-	for (const argument of command.slice(1)) {
-		if (argument.startsWith(IGNORE_PREFIX)) ignored += 1;
-		else parts.push(argument);
-	}
-	if (ignored > 0) parts.push(`${IGNORE_PREFIX}<${ignored} browser suites>`);
+	for (const argument of command.slice(1)) parts.push(argument);
 	return parts.join(" ");
 }
 

@@ -17,7 +17,7 @@ import { fakeCtx } from "../../test/helpers/context.ts";
 import { busMessage, busStoreFixture, sessionRecord, untoldOf } from "../../test/helpers/bus.ts";
 import { tempDir } from "../../test/helpers/env.ts";
 import { makeTempTracker } from "../../test/helpers/git.ts";
-import { settle } from "../../test/helpers/process.ts";
+import { settle, waitFor } from "../../test/helpers/process.ts";
 import { createSessionBus } from "./runtime.ts";
 import { type BusStore, createBusStore } from "./store.ts";
 import { storedName } from "../../lib/shared/session/layout.ts";
@@ -298,10 +298,10 @@ describe("the heartbeat's sweep", () => {
 		await settle(20);
 		expect(lines).toHaveLength(1);
 
-		// The third writes, so the whole tick finishes and the beat says it is back.
+		// Waited for, not drained: two panes red this line in one and not the other.
 		broken.on = false;
 		tick();
-		await settle(20);
+		await waitFor(() => lines.length >= 2);
 		expect(lines).toEqual(["session-bus: heartbeat failed: disk full\n", "session-bus: heartbeat recovered\n"]);
 
 		// And a healthy tick after that is ordinary: one line per transition, not per tick.

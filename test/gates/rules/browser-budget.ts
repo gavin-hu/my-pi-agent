@@ -9,12 +9,13 @@
  * naming it once.
  *
  * The second half is the layer itself: `test/helpers/browser-suites.ts` must name every extension
- * suite that boots a browser and only those, and the smoke tier must be a strict subset, because the
- * local gate runs the tier and ignores the rest.
+ * suite that boots a browser and only those. There is no tier under it — a gate that ran four suites
+ * and ignored forty-three could be green while the layer was red, which is the trade this card took
+ * away.
  */
 
 import ts from "typescript";
-import { BROWSER_SUITES, SMOKE_SUITES } from "../../helpers/browser-suites.ts";
+import { BROWSER_SUITES } from "../../helpers/browser-suites.ts";
 import type { Law } from "../law.ts";
 import { type Tree, withFiles } from "../tree.ts";
 
@@ -129,14 +130,6 @@ export const browserBudget: Law = {
 			);
 		for (const path of stale)
 			problems.push(`${path}: declared as a browser suite but imports no boot helper — drop the entry or the import`);
-		if (SMOKE_SUITES.length === 0 || SMOKE_SUITES.length >= BROWSER_SUITES.length) {
-			problems.push(
-				`the smoke tier holds ${SMOKE_SUITES.length} of ${BROWSER_SUITES.length}: it must be a strict subset of the layer`,
-			);
-		}
-		for (const suite of SMOKE_SUITES) {
-			if (!BROWSER_SUITES.includes(suite)) problems.push(`${suite}: the smoke tier names a suite the layer does not`);
-		}
 		return problems;
 	},
 	broken(tree: Tree): Tree {
