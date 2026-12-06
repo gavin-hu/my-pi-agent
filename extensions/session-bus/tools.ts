@@ -25,6 +25,7 @@ import { formatAsk, formatRead, formatSend, formatStatus, cursorNote } from "./f
 import {
 	ACTION_FIELDS,
 	MAX_CURSOR,
+	MAX_DISCARD,
 	MAX_LABEL,
 	MAX_LIMIT,
 	MAX_PATHS,
@@ -56,8 +57,8 @@ export { TOOL_NAME };
 const REFERENCE_SCHEMA = { maxLength: MAX_REFERENCE, pattern: REFERENCE_PATTERN.source } as const;
 
 export const SessionParams = Type.Object({
-	action: StringEnum(["status", "send", "read", "withdraw"] as const, {
-		description: "`read` marks the mail told; `withdraw` takes the ask's `id`.",
+	action: StringEnum(["status", "send", "read", "withdraw", "discard"] as const, {
+		description: "`read` marks the mail told; `withdraw` takes the ask's `id`; `discard` ends the `ids` named.",
 	}),
 	to: Type.Optional(Type.String({ maxLength: MAX_LABEL, description: "`send`: an address/id, or `*`." })),
 	text: Type.Optional(Type.String({ maxLength: MAX_MESSAGE_TEXT, description: "`send`: required." })),
@@ -85,6 +86,13 @@ export const SessionParams = Type.Object({
 	after: Type.Optional(Type.String({ maxLength: MAX_CURSOR, description: "`read`: newer." })),
 	before: Type.Optional(Type.String({ maxLength: MAX_CURSOR, description: "`read`: older." })),
 	id: Type.Optional(Type.String({ maxLength: MAX_CURSOR })),
+	ids: Type.Optional(
+		Type.Array(Type.String({ maxLength: MAX_CURSOR }), {
+			minItems: 1,
+			maxItems: MAX_DISCARD,
+			description: "`discard`: the ids `status` or `read` printed.",
+		}),
+	),
 });
 
 type SessionArgs = Static<typeof SessionParams>;
@@ -92,17 +100,19 @@ type SessionArgs = Static<typeof SessionParams>;
 /** What the tool is and what it guarantees: the verbs and their objects, and the door it does not open. */
 export const SESSION_DESCRIPTION =
 	"Sessions: `status` (unread, claims), " +
-	'`send` (a label/id, `*`, or `kind: "ask"`), `read` (the mail, told), `withdraw` (an ask you sent). ' +
+	'`send` (a label/id, `*`, or `kind: "ask"`), `read` (the mail, told), `withdraw` (an ask you sent), ' +
+	"`discard` (the `ids` `status` printed, on mail no live record holds). " +
 	"Join is a person's (`/team join`); a card claims its paths.";
 
 /** The one line in the system prompt's tools list, not a copy of the description. */
-export const SESSION_SNIPPET = "Coordinate parallel sessions: status, send, read.";
+export const SESSION_SNIPPET = "Coordinate parallel sessions: status, send, read, discard.";
 
 /** When, in what order, and what never to put on the wire. */
 export const SESSION_GUIDELINES = [
 	"Mail waits for the peer's next turn, so end the turn after a send — a `sleep` holds that turn.",
 	'Send `kind: "event"` for a change another session needs; `kind: "ask"` when you need an answer.',
 	"Never put credentials or secrets in a session-bus message.",
+	"A discarded message is not recoverable: `session read` it first, and clear only what nobody else holds.",
 ];
 
 /**
@@ -139,6 +149,21 @@ function withdrawLine(result: DiscardResult): string {
 	const taken = result.discarded.length === 0 ? "no copy to take" : `withdrew ${result.discarded.join(", ")}`;
 	const held = result.kept.flatMap((entry) => (entry.reason === "held" ? [entry.holder] : []));
 	return held.length === 0 ? taken : `${taken}${SEPARATORS.item}left ${held.join(", ")} (live)`;
+}
+
+/**
+ * What a discard answers with: how many it ended, and every id it kept with the reason it stayed.
+ *
+ * The kept side is per id, because the reason is per file — a copy a live peer holds and a stale id
+ * are two different sentences, and one count would collapse them. What it ended is a count: those
+ * ids are the caller's own words, and a page of them is not an answer anyone reads.
+ */
+function discardLine(result: DiscardResult): string {
+	if (result.kept.length === 0) return `Discarded ${result.discarded.length}.`;
+	const kept = result.kept.map((entry) =>
+		entry.reason === "held" ? `${entry.id} held by ${entry.holder} (live)` : `${entry.id} not on this bus`,
+	);
+	return `Discarded ${result.discarded.length}${SEPARATORS.item}kept ${result.kept.length}: ${kept.join(", ")}`;
 }
 
 export function registerTools(pi: ExtensionAPI, bus: SessionChannel): void {
@@ -233,6 +258,19 @@ export function registerTools(pi: ExtensionAPI, bus: SessionChannel): void {
 						if (id === undefined)
 							return errorResult(action, "withdraw names one ask: `id` is what `send` answered with.");
 						return textResult(withdrawLine(await bus.withdraw(id)), { action });
+					}
+					case "discard": {
+						// The ids come from `status` or `read`; the store, never this door, decides whether a copy is
+						// somebody's, so a mistaken id costs a sentence instead of a peer's mail.
+						const named = Array.isArray(args.ids) ? args.ids : [];
+						const ids = named.map((entry) => normalizeCursor(entry));
+						if (ids.length === 0 || ids.some((id) => id === undefined))
+							return errorResult(
+								action,
+								"discard names the ids `status` or `read` printed: `ids` is a list of them.",
+							);
+						const result = await bus.discard(ids as string[]);
+						return textResult(discardLine(result), { action, discarded: result.discarded, kept: result.kept });
 					}
 					case "read": {
 						// Marks what it shows as told, so the count falls and no notice repeats it — and keeps every
