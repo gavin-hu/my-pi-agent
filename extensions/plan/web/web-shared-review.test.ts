@@ -5,7 +5,7 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import { settle, waitFor } from "../../../test/helpers/process.ts";
+import { settle, waitFor, PENDING_MS } from "../../../test/helpers/process.ts";
 import { testMountSource } from "../../../test/helpers/serve.ts";
 import {
 	apiOf,
@@ -21,9 +21,6 @@ import {
 } from "../../../test/helpers/fixtures/plan-web.ts";
 import type { ShareState } from "./web-share.ts";
 const { startShared } = reviewSuite();
-
-/** The window a review that must stay open is given: it reads `pending`, and the number is the bet. */
-const NOTHING_YET_MS = 50;
 
 describe("shared review", () => {
 	test("a share started while the listener is going down binds one of its own", async () => {
@@ -137,10 +134,7 @@ describe("shared review", () => {
 		expect(content()).toContain("@alice: name the ceiling");
 		expect(await frame).toBe("comment");
 		// A post is not a decision: the review is still waiting for its owner.
-		const outcome = await Promise.race([
-			session.done.then(() => "settled"),
-			settle(NOTHING_YET_MS).then(() => "pending"),
-		]);
+		const outcome = await Promise.race([session.done.then(() => "settled"), settle(PENDING_MS).then(() => "pending")]);
 		expect(outcome).toBe("pending");
 		expect((await fetch(session.url)).status).toBe(200);
 	});

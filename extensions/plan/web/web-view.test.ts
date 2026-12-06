@@ -15,7 +15,7 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import type { ArmTimer } from "../../../lib/kernel/core/timer.ts";
 import { type TestBrowser } from "../../../test/helpers/browser.ts";
-import { settle, waitFor } from "../../../test/helpers/process.ts";
+import { settle, waitFor, WINDOW_MS } from "../../../test/helpers/process.ts";
 import { testMountSource } from "../../../test/helpers/serve.ts";
 import { eventsUrl, islandOf, reviewPage, reviewSuite, router } from "../../../test/helpers/fixtures/plan-web.ts";
 import {
@@ -31,9 +31,6 @@ import { reviewPageData, type ReviewPageData } from "./web-payload.ts";
 import { handleReviewRequest, REVIEW_ROUTES } from "./web-router.ts";
 
 const { startShared } = reviewSuite();
-
-/** The window a case gives a review that must stay open: it reads `pending`, and the number is the bet. */
-const NOTHING_YET_MS = 20;
 
 /** The caller a view's page is served for. */
 const VIEWER: ReviewCaller = { role: "viewer" };
@@ -152,10 +149,7 @@ describe("a view session", () => {
 		// A view has no decision to settle, so its closed page is the session's end — and the
 		// grace a reload needs still runs first.
 		await waitFor(() => armed !== undefined);
-		const outcome = await Promise.race([
-			session.done.then(() => "settled"),
-			settle(NOTHING_YET_MS).then(() => "pending"),
-		]);
+		const outcome = await Promise.race([session.done.then(() => "settled"), settle(WINDOW_MS).then(() => "pending")]);
 		expect(outcome).toBe("pending");
 		armed?.();
 		expect((await session.done).status).toBe("cancelled");

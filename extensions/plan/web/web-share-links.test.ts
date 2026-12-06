@@ -5,7 +5,7 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import { settle } from "../../../test/helpers/process.ts";
+import { settle, SILENT_MS } from "../../../test/helpers/process.ts";
 import { testMountSource } from "../../../test/helpers/serve.ts";
 import {
 	apiOf,
@@ -18,9 +18,6 @@ import {
 } from "../../../test/helpers/fixtures/plan-web.ts";
 import { MAX_SHARE_LINKS, type ShareState } from "./web-share.ts";
 const { startShared } = reviewSuite();
-
-/** The window a stream is given to stay silent: the absence a case asserts, and the number is the bet. */
-const SILENT_MS = 60;
 
 describe("share links", () => {
 	test("mints a reviewer link with a QR and keeps the owner's page working", async () => {

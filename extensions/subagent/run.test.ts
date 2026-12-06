@@ -17,13 +17,7 @@ import {
 import type { RunRecord, SingleResult, SubagentDetails } from "./types.ts";
 import { assistantMessage, detailsOf, makeFakeSpawn } from "../../test/helpers/fixtures/subagent.ts";
 import { makeTempTracker } from "../../test/helpers/git.ts";
-import { settle, waitFor } from "../../test/helpers/process.ts";
-
-/** A delay inside the probe's own work: the concurrency limit is the subject, not a write. */
-const WORK_DELAY_MS = 1;
-
-/** The window a cleared deadline is given to show it cannot fire. */
-const DEADLINE_QUIET_MS = 20;
+import { settle, waitFor, WORK_MS, DEADLINE_MS } from "../../test/helpers/process.ts";
 
 const temps = makeTempTracker();
 afterAll(() => temps.flush());
@@ -233,7 +227,7 @@ describe("mapWithConcurrencyLimit", () => {
 		await mapWithConcurrencyLimit([1, 2, 3, 4, 5, 6], 2, async () => {
 			active++;
 			peak = Math.max(peak, active);
-			await settle(WORK_DELAY_MS);
+			await settle(WORK_MS);
 			active--;
 		});
 		expect(peak).toBeLessThanOrEqual(2);
@@ -324,8 +318,7 @@ describe("runSingleAgent", () => {
 		const absolute = await runSingleAgent(options({ spawn, defaultCwd: "/repo", cwd: "/elsewhere" }));
 		expect(children[2].options?.cwd).toBe(resolve("/elsewhere"));
 
-		// The record carries the directory only when the task named one: the block prints it beside
-		// the task, and a run at the session's own root names nothing the block's default does not.
+		// The record carries the directory only when the task named one: the block prints it beside the task, and a run at the session's own root names nothing the default does not.
 		expect([home.cwd, relative.cwd, absolute.cwd]).toEqual([undefined, resolve("/repo", "sub"), resolve("/elsewhere")]);
 	});
 
@@ -437,7 +430,7 @@ describe("runSingleAgent", () => {
 
 		const result = await runSingleAgent(options({ spawn, timeoutMs: 5 }));
 		expect(result.timedOut).toBeUndefined();
-		await settle(DEADLINE_QUIET_MS);
+		await settle(DEADLINE_MS);
 		expect(children[0].killSignals).toEqual([]);
 	});
 
@@ -448,7 +441,7 @@ describe("runSingleAgent", () => {
 
 		const promise = runSingleAgent(options({ spawn, timeoutMs: 0, agentName: "mute", agents: [MUTE_AGENT] }));
 		await waitFor(() => children.length === 1);
-		await settle(DEADLINE_QUIET_MS);
+		await settle(DEADLINE_MS);
 		expect(children[0].killSignals).toEqual([]);
 
 		children[0].close(0);

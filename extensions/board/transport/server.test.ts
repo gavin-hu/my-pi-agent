@@ -11,13 +11,8 @@ import { describe, expect, test } from "bun:test";
 import { boardWire, buildView, type BoardWire } from "../domain/view.ts";
 import type { EventSink, HttpMount, LoopbackHandler, MountSource } from "../../../lib/surface/http/index.ts";
 import type { ArmTimer, RepeatTimer } from "../../../lib/kernel/core/timer.ts";
-import { settle, waitFor } from "../../../test/helpers/process.ts";
+import { settle, waitFor, TICK_MS, STAMP_MS } from "../../../test/helpers/process.ts";
 
-/** The gap between driven ticks, so each tick's async read lands before the next fires. */
-const TICK_GAP_MS = 5;
-
-/** The window after a failed stamp, so the retry one tick later is news again. */
-const FAILED_STAMP_MS = 10;
 import { billingCard } from "../../../test/helpers/fixtures/board-cards.ts";
 import { createBoardServer } from "./server.ts";
 import type { WatchDirs } from "./watch.ts";
@@ -241,7 +236,7 @@ describe("when a frame is read", () => {
 		// stamp is the whole question, and it is unchanged.
 		for (let tick = 0; tick < 4; tick += 1) {
 			page.interval.tick();
-			await settle(TICK_GAP_MS);
+			await settle(TICK_MS);
 		}
 		expect(page.reads()).toBe(1);
 		// The fifth is the sweep, which reads even when no file moved: the clock decides some facts.
@@ -260,7 +255,7 @@ describe("when a frame is read", () => {
 		page.fail(1);
 		page.interval.tick();
 		await waitFor(() => page.reads() === 2);
-		await settle(FAILED_STAMP_MS);
+		await settle(STAMP_MS);
 		// The stamp that failed was not recorded, so the same stamp is news again one tick later:
 		// a bus nobody could read must not have to wait five seconds to be asked again.
 		page.interval.tick();

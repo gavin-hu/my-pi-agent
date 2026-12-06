@@ -22,10 +22,8 @@ import { type BusRecord, writeBusRecord } from "../../test/helpers/bus.ts";
 import { tempDir } from "../../test/helpers/env.ts";
 import type { FakePiOptions } from "../../test/helpers/fakes.ts";
 import { makeTempTracker } from "../../test/helpers/git.ts";
-import { settle, waitFor } from "../../test/helpers/process.ts";
+import { settle, waitFor, QUIET_MS } from "../../test/helpers/process.ts";
 
-/** The window a driven tick is given to prove it added no second notice: an absence. */
-const QUIET_AFTER_TICK_MS = 30;
 import { testMountSource } from "../../test/helpers/serve.ts";
 import { createBoardPage, type PageStart } from "./page.ts";
 
@@ -132,8 +130,7 @@ describe("start", () => {
 
 		const document = await fetch(base);
 		expect(document.status).toBe(200);
-		// The toolbar names the repository the page is a board of, so the document is readable
-		// before the first frame; nothing in it names a seat.
+		// The toolbar names the repository the page is a board of, so the document is readable before the first frame; nothing names a seat.
 		const html = await document.text();
 		expect(html).toContain('data-view="board"');
 		expect(html).toContain('id="board-repo"');
@@ -477,13 +474,13 @@ describe("a board the page cannot read", () => {
 		expect((await page.status()).running).toBe(true);
 		// One notice, not one per tick: a failure that persists must not fill the transcript.
 		ticks.at(-1)?.();
-		await settle(QUIET_AFTER_TICK_MS);
+		await settle(QUIET_MS);
 		expect(notifications.filter((line) => line.includes("cannot read the board"))).toHaveLength(1);
 		// The board comes back, and so does the page's reading of it: no `/board` needed.
 		rmSync(cards, { force: true });
 		mkdirSync(cards, { recursive: true });
 		ticks.at(-1)?.();
-		await settle(QUIET_AFTER_TICK_MS);
+		await settle(QUIET_MS);
 		expect((await page.status()).running).toBe(true);
 		await reader?.cancel();
 		await page.stop();

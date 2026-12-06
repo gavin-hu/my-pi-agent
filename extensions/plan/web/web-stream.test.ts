@@ -4,7 +4,7 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import { settle } from "../../../test/helpers/process.ts";
+import { settle, SILENT_MS } from "../../../test/helpers/process.ts";
 import { testMountSource } from "../../../test/helpers/serve.ts";
 import {
 	apiOf,
@@ -17,9 +17,6 @@ import {
 	servedRev,
 } from "../../../test/helpers/fixtures/plan-web.ts";
 const { startShared } = reviewSuite();
-
-/** The window a stream is given to stay silent: the absence a case asserts, and the number is the bet. */
-const SILENT_MS = 60;
 
 describe("review stream", () => {
 	test("tells an open page when a comment arrives", async () => {
