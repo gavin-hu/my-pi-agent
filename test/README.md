@@ -18,9 +18,11 @@ PI_SLOW_TESTS=1 bun test    # with the gated git suites turned on
 bun test <path>             # one file, at the same case budget as the gate
 ```
 
-The gate picks its own worker count: four for the full sweep and for any selection of twenty
-files or more, one below that, because a leaf change is under a second either way. `--parallel=<n>`
-overrides it and is clamped to four, and the printed chain names the count that ran.
+The gate picks its own worker count: the machine's cores less one, capped at four, on every test
+command. There is no run it costs — one file is 0.19 s at four workers against 0.20 s at one, and
+the full sweep is 76.9 s against 150.5 s — and a machine with one core to spare keeps the serial
+chain. `--parallel=<n>` overrides it, is clamped to four, and the printed chain names the count
+that ran.
 
 Selection is Bun's, not ours: a slice is a directory argument and a change is
 `--changed=<ref>`. The one thing a flag cannot say is that a run should include the
