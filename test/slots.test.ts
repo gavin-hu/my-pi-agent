@@ -33,22 +33,26 @@ function world(): {
 	lines: string[];
 	living: Set<number>;
 	answering: Set<string>;
+	killed: number[];
 } {
 	let at = 0;
 	let fences = 0;
 	const living = new Set<number>([process.pid]);
 	const answering = new Set<string>();
 	const lines: string[] = [];
+	const killed: number[] = [];
 	return {
 		lines,
 		living,
 		answering,
+		killed,
 		seams: () => ({
 			now: () => at,
 			alive: (pid) => living.has(pid),
 			answers: (ws) => answering.has(ws),
 			sleep: async (ms) => void (at += ms),
 			fence: () => `fence-${(fences += 1)}`,
+			kill: (pid) => killed.push(pid),
 			log: (line) => lines.push(line),
 		}),
 	};
@@ -126,13 +130,35 @@ describe("a lease", () => {
 
 	test("joins the browser a reclaimed slot left behind instead of booting a second", async () => {
 		const root = machine();
-		const { seams, lines, answering } = world();
+		const { seams, lines, answering, killed } = world();
 		answering.add("ws://alive");
 		left(root, 0, { pid: 999, tookAt: 0, wsEndpoint: "ws://alive", browserPid: 998 });
 		const slot = await leaseSlot("browser", { root, budget: BUDGET, ...seams() });
 		expect(slot.index).toBe(0);
 		expect(slot.joined).toBe("ws://alive");
 		expect(lines.some((line) => line.includes("joined slot 0's browser"))).toBe(true);
+		// A browser that answers is inherited, not killed: the kill is for the one nobody can reach.
+		expect(killed).toEqual([]);
+		slot.release();
+		rmSync(root, { recursive: true, force: true });
+	});
+
+	test("kills the browser a dead run left standing, and sweeps its profile with it", async () => {
+		// A browser closes with the run that booted it, so one still running belongs to a run that was
+		// killed — and the record's pid is the only handle: sweeping the profile without killing it
+		// would leave a browser writing to a directory that no longer exists.
+		const root = machine();
+		const { seams, lines, killed } = world();
+		left(root, 0, { pid: 999, tookAt: 0, wsEndpoint: "ws://hung", browserPid: 4242 });
+		const profile = join(slotDir(root, 0), `${PROFILE_PREFIX}debris`);
+		mkdirSync(profile, { recursive: true });
+
+		const slot = await leaseSlot("browser", { root, budget: BUDGET, ...seams() });
+
+		expect(slot.joined).toBeUndefined();
+		expect(killed).toEqual([4242]);
+		expect(lines.some((line) => line.includes("did not close it"))).toBe(true);
+		expect(readdirSync(slot.dir)).not.toContain(`${PROFILE_PREFIX}debris`);
 		slot.release();
 		rmSync(root, { recursive: true, force: true });
 	});
