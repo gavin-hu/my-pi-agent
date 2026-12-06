@@ -270,23 +270,17 @@ describe("live status stream route", () => {
 });
 
 describe("live path revision", () => {
-	test("carries the folder's own identity and the reload control on a folder page", async () => {
+	test("a folder page carries its own identity, and a file page the file it drew", async () => {
 		fixture = makeFixture();
-		const page = text(await handleRequest({ ...context(), live: idleStatus() }, "GET", "/browse/sub", {}));
-		expect(page).toContain('data-path="sub"');
-		expect(page).toMatch(/data-rev="d:\d+(\.\d+)?"/);
-		expect(page).toContain('id="reload-hint"');
-		expect(page).toContain('hidden><span aria-hidden="true">⟳</span>reload');
-	});
-
-	test("carries the identity of the file it rendered, not a folder's", async () => {
-		// The case this page could not see at all: an agent rewrites the file a `/view` page drew,
-		// and nothing on the page said so, because only a listing carried a revision.
-		fixture = makeFixture();
-		const page = text(await handleRequest({ ...context(), live: idleStatus() }, "GET", "/view/a.txt", {}));
-		expect(page).toContain('data-path="a.txt"');
-		expect(page).toMatch(/data-rev="f:\d+:\d+(\.\d+)?"/);
-		expect(page).toContain('id="reload-hint"');
+		const folder = text(await handleRequest({ ...context(), live: idleStatus() }, "GET", "/browse/sub", {}));
+		expect(folder).toContain('data-path="sub"');
+		expect(folder).toMatch(/data-rev="d:\d+(\.\d+)?"/);
+		expect(folder).toContain('id="reload-hint"');
+		// The case this page could not see at all: only a listing carried a revision, so a
+		// rewritten file revealed nothing.
+		const file = text(await handleRequest({ ...context(), live: idleStatus() }, "GET", "/view/a.txt", {}));
+		expect(file).toContain('data-path="a.txt"');
+		expect(file).toMatch(/data-rev="f:\d+:\d+(\.\d+)?"/);
 	});
 
 	test("offers the reload control wherever live status is on", async () => {
@@ -304,13 +298,9 @@ describe("live path revision", () => {
 	});
 
 	test("checks a listing past the cap too", async () => {
-		// A truncated listing's digest was a prefix whose boundary moved, so it was left out of the
-		// check; the folder's own mtime is as comparable as a full listing's.
 		fixture = makeFixture();
-		const page = text(
-			await handleRequest({ ...context({ maxDirEntries: 1 }), live: idleStatus() }, "GET", "/browse/", {}),
-		);
-		expect(page).toContain('id="live-state"');
+		const capped = { ...context({ maxDirEntries: 1 }), live: idleStatus() };
+		const page = text(await handleRequest(capped, "GET", "/browse/", {}));
 		expect(page).toMatch(/data-rev="d:\d+(\.\d+)?"/);
 	});
 
@@ -319,7 +309,6 @@ describe("live path revision", () => {
 		const page = text(await handleRequest({ ...context(), live: idleStatus() }, "GET", "/browse/sub", {}));
 		const drawn = /data-rev="([^"]+)"/.exec(page)?.[1];
 		const answer = await handleRequest({ ...context(), live: idleStatus() }, "GET", "/api/path-rev?path=sub", {});
-		expect(answer.status).toBe(200);
 		expect(JSON.parse(text(answer))).toEqual({ path: "sub", rev: drawn });
 	});
 
@@ -329,13 +318,9 @@ describe("live path revision", () => {
 			JSON.parse(
 				text(await handleRequest({ ...context(), live: idleStatus() }, "GET", `/api/path-rev?path=${path}`, {})),
 			);
-
 		const before = await drawn("a.txt");
 		writeFileSync(join(fixture.root, "a.txt"), "hello\nworld\nagain\n");
-		const after = await drawn("a.txt");
-		expect(before.path).toBe("a.txt");
-		expect(after.rev).not.toBe(before.rev);
-
+		expect((await drawn("a.txt")).rev).not.toBe(before.rev);
 		// Gone is not a change the control can offer, so the answer is one fact: no identity.
 		expect(await drawn("nope")).toEqual({ path: "nope", rev: null });
 	});

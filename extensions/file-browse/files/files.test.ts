@@ -224,8 +224,6 @@ describe("directory listings", () => {
 describe("path revisions", () => {
 	test("names a file by its size and mtime, and a folder by its own mtime", () => {
 		expect(pathRevision({ isDir: false, size: 12, mtimeMs: 1700 })).toBe("f:12:1700");
-		// A folder's size is not part of it: a listing changed when its entries did, not when its
-		// directory block did.
 		expect(pathRevision({ isDir: true, size: 4096, mtimeMs: 1700 })).toBe("d:1700");
 	});
 
@@ -236,12 +234,9 @@ describe("path revisions", () => {
 		expect(pathRevision({ isDir: false, size: 12, mtimeMs: 1800 })).not.toBe(before);
 	});
 
-	test("keeps a path that changed kind apart, even where its numbers agree", () => {
-		// A file replaced by a folder is a change the page has to see, and the kind is the only
-		// part of the identity that can say so when the numbers happen to match.
-		expect(pathRevision({ isDir: false, size: 0, mtimeMs: 1700 })).not.toBe(
-			pathRevision({ isDir: true, size: 0, mtimeMs: 1700 }),
-		);
+	test("keeps a path that changed kind apart", () => {
+		const entry = { isDir: false, size: 0, mtimeMs: 1 };
+		expect(pathRevision(entry)).not.toBe(pathRevision({ ...entry, isDir: true }));
 	});
 });
 
