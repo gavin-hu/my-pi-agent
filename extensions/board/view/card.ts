@@ -142,7 +142,6 @@ export const BOARD_CARD_JS = String.raw`(function () {
         : board.nameOf(view, card.owner) + "\u0000" + board.addressOf(view, card.owner);
     return card.id + ":" + card.rev + "|" + (card.waits || "") + "|" + (card.dependents || "") + "|" + holder;
   }
-  board.faceSig = faceSig;
 
   /** The one line under a card's meta: why it sits where it does. */
   function reasonOf(card) {
@@ -204,6 +203,12 @@ export const BOARD_CARD_JS = String.raw`(function () {
   function cardNode(card) {
     var item = el("li", "bf-row " + N.row);
     item.setAttribute("data-card", card.id);
+    // The key this face was drawn from, read by board.drawFaces: the node a frame keeps is the one
+    // whose key did not move, and with the node the reader keeps their selection, hover and focus.
+    item.setAttribute("data-key", faceSig(board.view, card));
+    // What the node *is*, for the focus a replacement owes back: a card whose face moved is the same
+    // card to the reader, and its key is exactly what moved, so the identity is named apart.
+    item.setAttribute("data-focus-key", card.id);
     item.setAttribute("data-lane", card.lane);
     item.setAttribute("data-rev", String(card.rev));
     // A note draws no mark of its own: the column says the lane, the paper says it again, and
@@ -329,6 +334,30 @@ export const BOARD_CARD_JS = String.raw`(function () {
   }
 
   board.cardNode = cardNode;
+
+  /**
+   * Draw one lane's cards: the faces' own key decides, and a column whose keys did not move is not
+   * touched at all.
+   *
+   * The signature is the same expression each face carries, so the guard and the nodes cannot
+   * disagree about what moved; it is kept on the list rather than the lane, because a column of
+   * faces is this module's business and the lane's head is the renderer's. A filter or a fold
+   * changes the shown set, so it moves the signature too.
+   */
+  board.drawFaces = function (list, cards) {
+    var keys = [];
+    for (var i = 0; i < cards.length; i++) keys.push(faceSig(board.view, cards[i]));
+    var sig = keys.join(",");
+    if (list.getAttribute("data-sig") === sig) return;
+    list.setAttribute("data-sig", sig);
+    board.drawKeyed(list, cards, cardNode, { refocus: focusFace });
+  };
+
+  /** Put the keyboard back where a replaced face left it: the title is the card's one control. */
+  function focusFace(node) {
+    var title = node.querySelector(".bf-row__title");
+    if (title) title.focus();
+  }
   board.stamp = stamp;
   board.sentence = sentence;
   board.speak = speak;
