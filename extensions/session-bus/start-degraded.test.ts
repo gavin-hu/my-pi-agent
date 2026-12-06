@@ -86,6 +86,20 @@ describe("a start that cannot have its optional steps", () => {
 		await started.stop();
 	});
 
+	test("says nothing when the host simply cannot date a process", async () => {
+		const dir = scratchDir(temps, "pi-session-bus-");
+		const lines: string[] = [];
+		// A host with no `ps` answers nothing rather than failing, and `rosterStateOf` reads an undated pid
+		// as `quiet` — so nothing here is a step a start skipped, and nothing is refused either.
+		const started = bus(dir, { startTokenFn: () => undefined, stderr: (line) => lines.push(line) });
+		await started.start(pane());
+		expect((await started.status()).degraded).toBeUndefined();
+		const record = await started.register({ details: { team: { name: "frontend" } } });
+		expect(record.startToken).toBeUndefined();
+		expect(lines).toEqual([]);
+		await started.stop();
+	});
+
 	test("draws the mail nobody holds, so the case this card came from is reachable", async () => {
 		const dir = scratchDir(temps, "pi-session-bus-");
 		const started = bus(dir, {
