@@ -19,6 +19,9 @@ import {
 import { MAX_SHARE_LINKS, type ShareState } from "./web-share.ts";
 const { startShared } = reviewSuite();
 
+/** The window a stream is given to stay silent: the absence a case asserts, and the number is the bet. */
+const SILENT_MS = 60;
+
 describe("share links", () => {
 	test("mints a reviewer link with a QR and keeps the owner's page working", async () => {
 		const { review, session } = await startShared({ mount: testMountSource("127.0.0.1") }, { canApprove: true });
@@ -127,7 +130,7 @@ describe("share links", () => {
 		expect((await fetch(first.url)).status).toBe(403);
 		expect((await reviewerPost(first, "alice", "stale")).status).toBe(403);
 		// The link that was not revoked is told nothing and can still post.
-		expect(await Promise.race([frame, settle(60).then(() => "silent")])).toBe("silent");
+		expect(await Promise.race([frame, settle(SILENT_MS).then(() => "silent")])).toBe("silent");
 		expect((await reviewerPost(second, "bob", "still here")).status).toBe(200);
 	});
 

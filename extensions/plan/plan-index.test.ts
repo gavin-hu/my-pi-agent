@@ -121,7 +121,7 @@ describe("the row Enter opens", () => {
 		component.handleInput("\u001b[B");
 		component.handleInput("r");
 		// A reload re-reads the directory off the render path: the rows land a tick later.
-		await settle(0);
+		await settle();
 		component.handleInput("\r");
 
 		expect(picked).toEqual([older.relativePath]);
@@ -134,7 +134,7 @@ describe("the row Enter opens", () => {
 
 		component.handleInput("\u001b[B");
 		component.handleInput("r");
-		await settle(0);
+		await settle();
 		component.handleInput("\r");
 
 		// The plan is gone, so the row it occupied is the closest truthful answer.
@@ -196,7 +196,7 @@ describe("d", () => {
 
 		component.handleInput("d");
 		component.handleInput("y");
-		await settle(0);
+		await settle();
 		expect(removed).toEqual([rows[0]?.path]);
 	});
 
@@ -208,7 +208,7 @@ describe("d", () => {
 
 		component.handleInput("d");
 		component.handleInput("y");
-		await settle(0);
+		await settle();
 
 		expect(component.render(80).join("\n")).toContain("[warning]its review is open in a browser tab");
 	});
@@ -232,16 +232,16 @@ describe("s and S", () => {
 		});
 
 		component.handleInput("s");
-		await settle(0);
+		await settle();
 		expect(component.render(80).join("\n")).toContain("Sweep this store: remove 1 plan");
 		// `n` answers the question and runs nothing: the store is untouched.
 		component.handleInput("n");
 		expect(runs).toBe(0);
 
 		component.handleInput("s");
-		await settle(0);
+		await settle();
 		component.handleInput("y");
-		await settle(0);
+		await settle();
 		expect(runs).toBe(1);
 		expect(component.render(80).join("\n")).toContain("plan: removed 1 plan from 1 store");
 		expect(asked).toEqual(["store", "store"]);
@@ -253,7 +253,7 @@ describe("s and S", () => {
 		});
 
 		component.handleInput("s");
-		await settle(0);
+		await settle();
 
 		// A question whose only honest answer is `n` is noise, so the counts are the whole news.
 		expect(component.render(80).join("\n")).toContain("nothing to remove");
@@ -276,7 +276,7 @@ describe("s and S", () => {
 		});
 
 		component.handleInput("S");
-		await settle(0);
+		await settle();
 		expect(scopes).toEqual(["machine"]);
 		expect(component.render(80).join("\n")).toContain("Sweep every store");
 
