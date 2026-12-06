@@ -32,7 +32,7 @@ disk changes.
 **Two halves.** The session half runs everywhere: host version, the tool roster against the package's
 manifest and your disabled set, both `bytefly.json` files, the recall block, the board and the
 sessions, and the worktrees. The repo half runs only where `package.json` names this package: the
-branch, a card whose work already landed, leftover worktrees, and the doc set. Its landing rules are
+branch, a card whose work already landed, and leftover worktrees. Its landing rules are
 this package's, not a project's.
 
 **A check is a probe the session can run** — a tool call, a file read, or a fact it already holds.
