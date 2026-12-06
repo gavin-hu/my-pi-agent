@@ -124,7 +124,7 @@ async function fromSlot(binary: string, slot: Slot): Promise<BrowserHandle> {
 			return slotHandle(joined, slot);
 		}
 	}
-	const server = await launchChromeServer(binary);
+	const server = await launchChromeServer(binary, [], { profileRoot: slot.dir });
 	const browser = await chromium.connect(server.wsEndpoint);
 	slot.own({ ws: server.wsEndpoint, ...(server.pid() === undefined ? {} : { browserPid: server.pid() }) });
 	return slotHandle(browser, slot, server);
