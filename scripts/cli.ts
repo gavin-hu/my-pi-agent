@@ -97,6 +97,17 @@ export function numberArg(args: string[], flag: string, fallback?: number): numb
 }
 
 /** Run a script body, printing its message and, when it adds anything, the usage line. */
+/**
+ * `a`, `a and b`, or `a, b, and c` — the names a usage line reads them as.
+ *
+ * Two shot CLIs take a list of asset names on the command line and refuse an unknown
+ * one by naming the set, so the sentence is one function rather than a copy per CLI.
+ */
+export function listNames(names: string[]): string {
+	if (names.length <= 2) return names.join(" and ");
+	return `${names.slice(0, -1).join(", ")}, and ${names[names.length - 1]}`;
+}
+
 export function runCli(usage: string, main: () => Promise<void>): void {
 	void main().catch((error: unknown) => {
 		const message = error instanceof Error ? error.message : String(error);
