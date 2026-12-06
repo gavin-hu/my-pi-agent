@@ -49,26 +49,10 @@ describe("plan shot arguments", () => {
 		expect(options.waitMs).toBe(100);
 	});
 
-	test("--as captures the reviewer's page, or the read-only view", () => {
+	test("--as captures the owner's page or the read-only view", () => {
 		expect(parsePlanReviewArgs(["plan.md"]).role).toBe("owner");
-		expect(parsePlanReviewArgs(["plan.md", "--as", "reviewer"]).role).toBe("reviewer");
 		// The page `/plan list`'s Enter opens: it renders the plan with nothing that writes.
 		expect(parsePlanReviewArgs(["plan.md", "--as", "viewer"]).role).toBe("viewer");
-	});
-
-	test("--post binds a reviewer link before the capture", () => {
-		// The frame shows the state after a teammate's first post, which is what binds
-		// her name to the link.
-		expect(parsePlanReviewArgs(["plan.md", "--as", "reviewer", "--post", "alice"]).post).toBe("alice");
-		expect(parsePlanReviewArgs(["plan.md"]).post).toBeUndefined();
-	});
-
-	test("--share captures the owner's dialog, where a name may also be bound", () => {
-		// The dialog is the owner's own surface, and binding one of its links needs a
-		// post through that link rather than through the page being captured.
-		expect(parsePlanReviewArgs(["plan.md"]).share).toBeUndefined();
-		expect(parsePlanReviewArgs(["plan.md", "--share"]).share).toBe(true);
-		expect(parsePlanReviewArgs(["plan.md", "--share", "--post", "alice"]).post).toBe("alice");
 	});
 
 	test("--draft starts the tab with an unsaved comment", () => {

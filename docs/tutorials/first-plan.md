@@ -66,7 +66,7 @@ the quoted text, so another reader sees the note without it. The `+` is
 announced by its block — *Comment on “Approach”* — and it is drawn only while the
 review can still take a comment — a settled review has none.
 
-<img src="../../assets/screens/plan-review.png" alt="The review page in a browser, showing a plan from this repository's own store: a plan title bar with the live chip, the shortcut key and the theme toggle; the page's own actions — Approve and run, Save feedback, Share, Back to Pi — in a second header row under it; a rail holding the plan's step progress as pips beside its count, the comment total at zero, the Show in the plan caption over the All, Changed and Comments switch, the note under the switch saying there is no earlier review of this plan to compare against, the finish sentence, a seam, the sections list naming the plan's own headings, and the shortcut hints; and the plan body — Outcome, Context, Not doing, Changes with its three surfaces, Risks, Verification, Approach and File changes" width="1280" height="3379">
+<img src="../../assets/screens/plan-review.png" alt="The review page in a browser, showing a plan from this repository's own store: a plan title bar with the live chip, the shortcut key and the theme toggle; the page's own actions — Approve and run, Save feedback, Back to Pi — in a second header row under it; a rail holding the plan's step progress as pips beside its count, the comment total at zero, the Show in the plan caption over the All, Changed and Comments switch, the note under the switch saying there is no earlier review of this plan to compare against, the finish sentence, a seam, the sections list naming the plan's own headings, and the shortcut hints; and the plan body — Outcome, Context, Not doing, Changes with its three surfaces, Risks, Verification, Approach and File changes" width="1280" height="3379">
 
 *The review page: a plan from this repository's own store — its sections in the rail,
 the body with its surfaces, and the approval at the top.*
@@ -89,12 +89,9 @@ off for this browser — the buttons, `Esc` and `?` still answer, and a reload
 keeps them off. Paper is always the whole plan: with a shorter view the switch
 and its count go, and every block returns.
 
-For a teammate, **Share** prints a reviewer link and a QR code a phone can scan —
-one per teammate, at most eight. Each person gets a link of their own (**New
-link**), a reviewer's first post binds her name to that link, and **Revoke**
-drops one link without touching the rest. Only the machine that opened the
-review may approve; a reviewer's page reads and comments and draws no
-**Approve & run**.
+The page is this machine's alone: its link carries a token minted when the review
+opened, and only the page that token served draws **Approve & run**. To read a plan
+later without writing to it, `/plans` and `Enter` open the same document as a view.
 
 ## Read only what changed
 

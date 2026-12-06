@@ -9,8 +9,7 @@ it back.
   remember are one thing.
 - **The port is the project's own** — its repository name hashed into
   `4780`–`5779` — so a page you bookmarked still opens after a restart.
-- **Loopback only.** The one exception is a review you share, which borrows a
-  single LAN address on request.
+- **Loopback only**, on every page it serves.
 - **A chip while it runs**: `◉ <port>` in the footer, gone when the last page
   closes.
 
@@ -24,7 +23,6 @@ it back.
 | Find the port the session is on | the `◉ <port>` chip in the footer |
 | Keep a URL across restarts | nothing — the port is the project's own |
 | Pin a specific port | set `serve.port` in `bytefly.json` |
-| Share one review with a teammate | **Share** on the review page, not here |
 | Free the port | close the last page, or stop it from its own command |
 
 ## Try it
@@ -68,9 +66,7 @@ so being on one server does not share a policy. `board` and a plan review add a
 on their stream like any other route. `file-browse` mints none: it serves a
 directory you already own and read, `GET` and `HEAD` only, so the root it resolves
 against and the OS permissions behind it are its boundary — any process running as
-you can read what it serves, exactly as it could from the filesystem. The other
-exception is a shared review, which asks for a listener on one LAN address and
-carries only that review's prefixes.
+you can read what it serves, exactly as it could from the filesystem.
 
 ## Limits
 
@@ -80,8 +76,7 @@ carries only that review's prefixes.
   OS-chosen one, so its bookmark moves until one of them sets `serve.port`.
 - Two checkouts of one repository at once share the number, so only the first
   keeps the address a bookmark names.
-- It is not a general web server: loopback, a page's own routes, and one optional
-  LAN address per shared page, nothing else.
+- It is not a general web server: loopback, a page's own routes, and nothing else.
 - It serves no page of its own and registers no tool or command.
 - A session's socket closes behind a 250 ms deadline; if it misses, one notice
   says so and the next session reclaims the port.
@@ -103,5 +98,5 @@ instead of opening.
 - [`file-browse`](../extensions/file-browse.md) — the page on `/files/`.
 - [`board`](../extensions/board.md) — the page on `/board/`.
 - [`plan`](../extensions/plan.md) — the review page.
-- [Security](../security.md) — what a shared link exposes.
+- [Security](../security.md) — what each page's token guards.
 - [Troubleshooting](../troubleshooting.md) — when a page does not open at all.
