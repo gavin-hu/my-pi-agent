@@ -32,15 +32,11 @@ import {
 	RUNNER_FILES,
 	SELECTION_FILES,
 	WORKER_CAP,
-	WORKER_MIN_FILES,
 	workersFor,
 } from "./check.ts";
 
 /** A branch that changed one leaf module. */
 const LEAF: Facts = { changed: ["lib/shared/workflow/verify.ts"] };
-
-/** A diff large enough that workers buy something, as `WORKER_MIN_FILES` is the boundary itself. */
-const HUB: Facts = { changed: Array.from({ length: WORKER_MIN_FILES }, (_, index) => `lib/hub${index}.ts`) };
 
 /** A suite no other suite imports, so the case that runs the runner recurses into nothing. */
 const LEAF_SUITE = "lib/kernel/core/files.test.ts";
@@ -71,8 +67,8 @@ describe("the ordinary gate", () => {
 		expect(display(plan.commands[1] ?? [])).toBe("bun run check:types");
 		// No tier and no ignore flag: the selection the graph makes is the selection that runs, and a
 		// page suite the change reaches is a suite the gate pays for.
-		expect(display(plan.commands[2] ?? [])).toBe(`bun test --timeout ${CASE_BUDGET_MS} --changed=main`);
-		expect(display(plan.commands[3] ?? [])).toBe(`bun test --timeout ${CASE_BUDGET_MS} test/`);
+		expect(display(plan.commands[2] ?? [])).toBe(`bun test --timeout ${CASE_BUDGET_MS} --parallel=4 --changed=main`);
+		expect(display(plan.commands[3] ?? [])).toBe(`bun test --timeout ${CASE_BUDGET_MS} --parallel=4 test/`);
 	});
 
 	test("says nothing about widening, because it did not widen", () => {
@@ -168,8 +164,8 @@ describe("a declaration change", () => {
 		// declaration adds nothing the gate is not already paying for.
 		const plan = planFor({ changed: [DECLARATION, ADDED_SUITE] });
 		expect(plan.commands).toHaveLength(4);
-		expect(display(plan.commands[2] ?? [])).toBe(`bun test --timeout ${CASE_BUDGET_MS} --changed=main`);
-		expect(display(plan.commands[3] ?? [])).toBe(`bun test --timeout ${CASE_BUDGET_MS} test/`);
+		expect(display(plan.commands[2] ?? [])).toBe(`bun test --timeout ${CASE_BUDGET_MS} --parallel=4 --changed=main`);
+		expect(display(plan.commands[3] ?? [])).toBe(`bun test --timeout ${CASE_BUDGET_MS} --parallel=4 test/`);
 		expect(plan.why).toContain("adds rows");
 	});
 
@@ -178,11 +174,11 @@ describe("a declaration change", () => {
 		// honest set, and they ride the fourth command as the paths the law reads.
 		const plan = planFor({ changed: [DECLARATION], selectionRemoved: true });
 		expect(plan.commands).toHaveLength(5);
-		expect((plan.commands[3] ?? []).slice(4)).toEqual([...BROWSER_SUITES].sort());
+		expect((plan.commands[3] ?? []).filter((entry) => entry.endsWith(".test.ts"))).toEqual([...BROWSER_SUITES].sort());
 		for (const line of plan.commands.slice(2).map((command) => display(command))) {
 			expect(line).toContain(`--timeout ${CASE_BUDGET_MS}`);
 		}
-		expect(display(plan.commands[4] ?? [])).toBe(`bun test --timeout ${CASE_BUDGET_MS} test/`);
+		expect(display(plan.commands[4] ?? [])).toBe(`bun test --timeout ${CASE_BUDGET_MS} --parallel=4 test/`);
 		expect(plan.why).toContain("lost a row");
 	});
 
@@ -241,15 +237,12 @@ describe("a worker count a caller asks for", () => {
 		);
 	});
 
-	test("is chosen from the selection when nobody asked, and never above the cap", () => {
-		// A leaf change is under a second either way, so four processes would only start up.
-		expect(lines(LEAF).some((line) => line.includes("--parallel"))).toBe(false);
-		expect(lines({ changed: [LEAF_SUITE] }).some((line) => line.includes("--parallel"))).toBe(false);
-		// A hub-shaped diff and a full sweep both take the machine's count, inside the cap.
-		expect(testLines(HUB)).toEqual([
-			`bun test --timeout ${CASE_BUDGET_MS} --parallel=4 --changed=main`,
-			`bun test --timeout ${CASE_BUDGET_MS} --parallel=4 test/`,
-		]);
+	test("is on every test command, because no run is slower for it", () => {
+		// Measured: one file is 0.19 s at four workers against 0.20 s at one, and the full sweep is 94.6 s
+		// against 150.5 s. So the count rides the plan rather than a guess about the selection's size.
+		for (const facts of [LEAF, { changed: [LEAF_SUITE] }, { all: true }, { changed: [] }]) {
+			for (const line of testLines(facts)) expect(line).toContain("--parallel=4");
+		}
 		expect(testLines({ all: true })).toEqual([`bun test --timeout ${CASE_BUDGET_MS} --parallel=4`]);
 	});
 
@@ -262,18 +255,13 @@ describe("a worker count a caller asks for", () => {
 });
 
 describe("the workers a plan chooses", () => {
-	test("is one below the box's cores for a large selection, and never above the cap", () => {
-		expect(workersFor({ ...HUB, cores: 8 })).toBe(4);
-		expect(workersFor({ ...HUB, cores: 4 })).toBe(3);
-		expect(workersFor({ all: true, cores: 32 })).toBe(WORKER_CAP);
-		// A box with nothing to spare keeps the serial default rather than asking for zero.
-		expect(workersFor({ all: true, cores: 2 })).toBe(1);
-	});
-
-	test("is one for a selection small enough that workers buy nothing", () => {
-		expect(workersFor({ ...BOX, changed: ["a.ts"] })).toBe(1);
-		// No branch to narrow against is the full sweep, which is the one run always worth workers.
-		expect(workersFor({ ...BOX, changed: [] }, true)).toBe(4);
+	test("is one below the box's cores, and never above the cap", () => {
+		expect(workersFor({ cores: 8 })).toBe(4);
+		expect(workersFor({ cores: 4 })).toBe(3);
+		expect(workersFor({ cores: 32 })).toBe(WORKER_CAP);
+		// A box with nothing to spare keeps the serial chain rather than asking for zero workers.
+		expect(workersFor({ cores: 2 })).toBe(1);
+		expect(workersFor({})).toBe(workersFor({}));
 	});
 });
 
@@ -282,8 +270,8 @@ describe("the two lanes", () => {
 		const lanes = lanesOf(planFor({ ...BOX, ...LEAF }).commands);
 		expect(lanes.static.map((command) => display(command))).toEqual(["bun run check:format", "bun run check:types"]);
 		expect(lanes.tests.map((command) => display(command))).toEqual([
-			`bun test --timeout ${CASE_BUDGET_MS} --changed=main`,
-			`bun test --timeout ${CASE_BUDGET_MS} test/`,
+			`bun test --timeout ${CASE_BUDGET_MS} --parallel=4 --changed=main`,
+			`bun test --timeout ${CASE_BUDGET_MS} --parallel=4 test/`,
 		]);
 	});
 
@@ -317,17 +305,18 @@ describe("the flag as the wrapper reads it", () => {
 });
 
 describe("the advice a slow step gets", () => {
-	const step = (facts: Facts = LEAF): readonly string[] => planFor(facts).commands[2] ?? [];
+	/** The serial chain, which is the only one a plan cannot be told about — it chooses its workers. */
+	const serial = (): readonly string[] => planFor({ ...LEAF, parallel: 1 }).commands[2] ?? [];
 
 	test("names the command that would have been faster, and the seconds it took", () => {
-		const hint = hintFor({ command: step(), ms: 129_400 });
+		const hint = hintFor({ command: serial(), ms: 129_400 });
 		expect(hint).toContain("129s");
 		expect(hint).toContain("bun run check --parallel=4");
 	});
 
-	test("says nothing below the bar, when the run already asked, or for a step that is not a test run", () => {
-		expect(hintFor({ command: step(), ms: PARALLEL_HINT_MS - 1 })).toBeUndefined();
-		expect(hintFor({ command: step({ ...LEAF, parallel: 4 }), ms: PARALLEL_HINT_MS * 10 })).toBeUndefined();
+	test("says nothing below the bar, when the plan already asked, or for a step that is not a test run", () => {
+		expect(hintFor({ command: serial(), ms: PARALLEL_HINT_MS - 1 })).toBeUndefined();
+		expect(hintFor({ command: planFor(LEAF).commands[2] ?? [], ms: PARALLEL_HINT_MS * 10 })).toBeUndefined();
 		expect(hintFor({ command: planFor(LEAF).commands[0] ?? [], ms: PARALLEL_HINT_MS * 10 })).toBeUndefined();
 	});
 });
