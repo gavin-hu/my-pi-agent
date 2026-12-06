@@ -70,8 +70,9 @@ browser. The toolbar copies a path, the contents, or a `path:12-30` reference fo
 a selection, and toggles line wrapping — a narrow window wraps by default.
 
 **Live status.** While a page is open it patches its own tags and row markers
-from `/files/events`: branch, change markers, and the reload hint. The root
-moving — a worktree switch — reloads the page onto the new tree.
+from `/files/events`: branch, change markers, and the reload hint it shows when
+the file or folder it drew changed on disk. The root moving — a worktree switch
+— reloads the page onto the new tree.
 
 ## Limits
 
@@ -80,8 +81,9 @@ moving — a worktree switch — reloads the page onto the new tree.
   directory it is rooted at, a server that answers only `GET` and `HEAD`, and the
   `Host` allowlist, with no CORS headers; there is no LAN exposure.
 - Live status patches what the page already has. A new file on disk needs the
-  page's `⟳ reload`; the check covers the listed folder by name, not the folders
-  inside it, or a listed file's contents.
+  page's `⟳ reload`; the check covers the one path the page drew — a file's size
+  and modified time, a folder's own entries — and not what is nested inside a
+  listed folder.
 - The changes tag is a count: the changed files and their totals. It links nowhere, so
   the page works with `code-review` switched off, and a diff is asked for where a diff
   lives (`/review`).
