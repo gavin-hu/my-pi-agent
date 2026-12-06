@@ -6,6 +6,7 @@
 {%- assign doc_title = site.title -%}
 {%- assign doc_summary = site.description -%}
 {%- assign doc_group = "" -%}
+{%- assign share = site.data.share.default -%}
 {%- for doc in site.data.docs.pages -%}
   {%- if doc.path == page.path -%}
     {%- assign doc_title = doc.title -%}
@@ -13,6 +14,10 @@
     {%- assign doc_group = doc.group -%}
   {%- endif -%}
 {%- endfor -%}
+{%- assign override = site.data.share.pages[page.path] -%}
+{%- if override -%}
+  {%- assign share = override -%}
+{%- endif -%}
 <!doctype html>
 <html lang="en">
   <head>

@@ -8,10 +8,11 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { CARDS, fitsExpression, VIEWPORT_WIDTH } from "./shots/cards.ts";
 import { repo } from "./theme.ts";
+import { imageSize } from "../test/helpers/image.ts";
 import { WEB_THEME_TOKENS } from "../lib/surface/web/tokens.ts";
 
 /** The cards' directory, where both the pages and their one stylesheet live. */
@@ -178,6 +179,65 @@ describe("posting card pages", () => {
 			height: "675",
 		});
 		expect(VIEWPORT_WIDTH).toBeGreaterThanOrEqual(Number(/\bwidth: (\d+)px/.exec(block)?.[1]));
+	});
+
+	/**
+	 * What X accepts of a posted photo: 5 MB, and 4096 pixels on the longest side. A card is
+	 * posted as a picture, so the set that cannot be posted is a set the capture has outgrown.
+	 */
+	const PHOTO_BYTES = 5 * 1024 * 1024;
+	const PHOTO_SIDE = 4096;
+
+	/** The scale every card is captured at, because the PNG is what X scales down from. */
+	const SCALE = 2;
+
+	/** The box one card's page gives it: the `.card` block, overridden by a height modifier. */
+	function boxOf(page: string): { width: number; height: number } {
+		const css = stylesheet();
+		const base = /\.card \{([^}]*)\}/.exec(css)?.[1] ?? "";
+		const worn = /class="(card[^"]*)"/.exec(page)?.[1]?.split(/\s+/) ?? [];
+		const heights = worn
+			.filter((name) => name !== "card")
+			.map((name) => new RegExp(`\\.${name} \\{([^}]*)\\}`).exec(css)?.[1] ?? "")
+			.map((rule) => Number(/\bheight: (\d+)px/.exec(rule)?.[1]))
+			.filter((value) => Number.isFinite(value));
+		return {
+			width: Number(/\bwidth: (\d+)px/.exec(base)?.[1]),
+			height: heights.length > 0 ? Math.max(...heights) : Number(/\bheight: (\d+)px/.exec(base)?.[1]),
+		};
+	}
+
+	test("every card is a PNG X can post, at twice the box its page gives it", () => {
+		// The capture checks that a card's content fits, not that the PNG it wrote can be
+		// posted: a `--scale 3` or a modifier with no height beside it is a picture no feed
+		// takes, and nothing else reads these numbers.
+		const problems = Object.entries(CARDS).flatMap(([name, card]) => {
+			const file = join(cardsDir, card.png);
+			if (!existsSync(file)) return [`${name}: ${card.png} is not in assets/cards/`];
+			const size = imageSize(file);
+			if (size === undefined) return [`${name}: ${card.png} has no readable size`];
+			const box = boxOf(pageText(card.page));
+			const found: string[] = [];
+			const bytes = statSync(file).size;
+			if (bytes > PHOTO_BYTES) found.push(`${name}: ${Math.round(bytes / 1024)} KB is past X's 5 MB`);
+			if (size.width > PHOTO_SIDE || size.height > PHOTO_SIDE) {
+				found.push(`${name}: ${size.width}×${size.height} is past X's ${PHOTO_SIDE} px side`);
+			}
+			if (size.width !== box.width * SCALE || size.height !== box.height * SCALE) {
+				found.push(`${name}: ${size.width}×${size.height} is not ${SCALE}× the ${box.width}×${box.height} card`);
+			}
+			return found;
+		});
+		expect(problems).toEqual([]);
+	});
+
+	test("the box a page gives itself is the one a modifier states, not a second copy", () => {
+		// The parse above is held to the three cards whose height is not the default, so a
+		// modifier renamed in the stylesheet fails here rather than silently measuring 675.
+		expect(boxOf(pageText("black-box-hero.html"))).toEqual({ width: 1200, height: 628 });
+		expect(boxOf(pageText("black-box-tail.html"))).toEqual({ width: 1200, height: 400 });
+		expect(boxOf(pageText("ends.html"))).toEqual({ width: 1200, height: 1500 });
+		expect(boxOf(pageText("board.html"))).toEqual({ width: 1200, height: 675 });
 	});
 
 	test("the overflow gate measures the page, not a number of its own", () => {
