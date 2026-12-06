@@ -39,7 +39,7 @@ import {
 import { carryFeedback, formatFeedback, normalizeAuthor, type PlanAnnotation } from "./feedback.ts";
 import { pageRevision } from "./doc/digest.ts";
 import { scanDoc } from "./doc/scan.ts";
-import { extractPlanSteps, stepMarks, type StepMark } from "./doc/projections.ts";
+import { extractChecks, extractPlanSteps, stepMarks, type StepMark } from "./doc/projections.ts";
 import type { PlanState } from "./ledger.ts";
 
 import type { FieldNote } from "./field-note.ts";
@@ -112,6 +112,8 @@ export interface PlanSummary {
 	bytes: number;
 	/** Steps done and total, or undefined for a file the store would not have written. */
 	steps?: { done: number; total: number };
+	/** What the landing answered, for a closed plan: the merge, the claims left unproven, and how many it holds. */
+	close?: { merge?: string; unproven: number; checks: number };
 	/** True when the file is over {@link MAX_PLAN_BYTES} and was listed without a read. */
 	oversize?: boolean;
 	/**
@@ -171,12 +173,8 @@ export interface PlanStore {
 		deviation?: { section: string; did: string; because: string },
 	): Promise<StoredPlan>;
 	/**
-	 * Mark steps done in the plan's body — the durable projection of the todo rows that completed
-	 * them.
-	 *
-	 * A box is not a word, so this moves no digest and drops no approval: it is not an edit, and the
-	 * revision stays where it was. It only marks; nothing here clears a box, so a tick another
-	 * session wrote is never erased by this one's list.
+	 * Mark steps done in the body: the durable projection of the rows that completed them. A box is
+	 * not a word, so no digest moves and no approval drops; nothing here clears one.
 	 */
 	markSteps(cwd: string, planPath: string, marks: readonly StepMark[]): Promise<StoredPlan>;
 	/**
@@ -565,6 +563,8 @@ export function createPlanStore(pi: ExtensionAPI, options: { now?: () => Date; d
 					steps: { done: steps.filter((step) => step.status === "completed").length, total: steps.length },
 					state: state.state,
 					...(state.record === undefined ? {} : { record: state.record }),
+					// Both halves of the close: a count of claims the plan no longer holds is not a fact about it.
+					...(state.close === undefined ? {} : { close: { ...state.close, checks: extractChecks(content).length } }),
 				});
 			} catch (error) {
 				// An unreadable plan is still a file the user may want to see; list the row from

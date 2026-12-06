@@ -63,6 +63,21 @@ function stepsText(summary: PlanSummary): string {
 	return `${summary.steps.done}/${summary.steps.total} steps`;
 }
 
+/**
+ * Where a plan got to, as one row states it.
+ *
+ * A closed plan's step count is history rather than progress, so the close leads beside it: the merge
+ * that landed the work and the claims it left unproven, which is the one durable answer this record
+ * has for the run.
+ */
+function rowFacts(summary: PlanSummary): string {
+	const steps = stepsText(summary);
+	const close = summary.close;
+	if (close === undefined) return steps;
+	const merge = close.merge === undefined ? "" : ` ${close.merge.slice(0, 7)}`;
+	return `${steps} · closed${merge} · ${close.unproven}/${close.checks} unproven`;
+}
+
 /** Local `YYYY-MM-DD HH:mm`, matching the stamp the file name carries. */
 function localTime(ms: number): string {
 	const date = new Date(ms);
@@ -112,7 +127,7 @@ export function formatPlanIndex(summaries: readonly PlanSummary[], dir: string, 
 		lines.push(`  ${placeLabel(PLAN_PLACES, state)} (${rows.length})`);
 		for (const summary of rows) {
 			lines.push(
-				`    ${sanitizeLine(basename(summary.path))} — ${sanitizeLine(summary.title)} — ${stepsText(summary)} — ${localTime(summary.modified)}`,
+				`    ${sanitizeLine(basename(summary.path))} — ${sanitizeLine(summary.title)} — ${rowFacts(summary)} — ${localTime(summary.modified)}`,
 			);
 		}
 	}
@@ -233,7 +248,7 @@ export class PlanIndexComponent extends DockListScreen<PlanSummary> {
 			// cap cut a long title while half a wide terminal sat empty.
 			label: sanitizeLine(row.title),
 			labelRole: selected ? "accent" : "label",
-			trailing: `${stepsText(row)} · ${relativeAge(row.modified, now)}`,
+			trailing: `${rowFacts(row)} · ${relativeAge(row.modified, now)}`,
 			trailingRole: "meta",
 		});
 	}
