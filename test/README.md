@@ -81,16 +81,15 @@ heaviest call sites are each surface's own formatter (`session-bus/format.ts` 30
 sanitizer only through the code under test. So a hub change is expensive by nature, and the two things that look
 like fixes are not: splitting the file by concept leaves the worst module at 282 of 407 (measured),
 and a content cache cannot help when every importer's input genuinely changed. The one outlet is
-parallelism, for a change that must touch a hub, and it is now one command: `bun run check
---parallel=4` carries the flag into both test commands and runs the whole gate, while a bare run
-builds exactly what it always did. At four workers this tree's `test/` sweep is 4.7–5.1 s against
-8.8 s serial. That is worth it there and nowhere else — a serial run is the default because it
-leaves the machine to the other sessions on it — and a step that took 30 s or more says so on its
-way past, naming the flag rather than switching it on.
+parallelism, for a change that must touch a hub, and the gate chooses it now: every test command
+carries `--parallel` at the machine's cores less one, capped at four, so a bare `bun run check`
+runs four workers and a serial run is what `--parallel=1` asks for. The flag is the override,
+clamped to the same cap and printed in the chain, and a step that took 30 s or more still says so
+on its way past. Measured on this tree: `test/` is 19.0 s serial against 8.4 s at four workers.
 
 One row is a habit rather than a number. A document or an asset reaches no suite, because nothing
-imports one, so a narrow run says nothing about it: add `bun test test/` (11.4 s, 39 files) for the
-sweeps that read the tree.
+imports one, so a narrow run says nothing about it: add `bun test test/` (41 files, 19 s serial) for
+the sweeps that read the tree.
 
 **Structure follows the fixture, not the line count.** A split is not free: the runner charges per
 file — one `realTree()` walk is 272 ms, and a browser file pays its slot's connect and a tab (~270 ms)
