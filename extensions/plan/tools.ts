@@ -17,8 +17,8 @@
  * together, and the approval-time helpers they share live next to them. This
  * module only composes them, in the order the description names them.
  *
- * Without an interactive UI the two actions that need one (`enter`, `present`) fail
- * with an actionable message instead of deciding for the user.
+ * Without an interactive UI the actions that need one (`enter` under `plan.enter: "manual"`,
+ * `present`) fail with an actionable message instead of deciding for the user.
  */
 
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
@@ -114,7 +114,8 @@ export const PlanParams = Type.Object({
 });
 
 export const DESCRIPTION =
-	"Plan mode and the plan file it is built around, in one tool. `enter` asks the user to enter read-only plan mode; " +
+	"Plan mode and the plan file it is built around, in one tool. `enter` enters read-only plan mode, asking the user first " +
+	"unless `plan.enter` is `auto`; " +
 	"`write` saves the plan you designed; `present` shows it for review; `approve` writes the signature the person gave; " +
 	"`cancel` leaves plan mode without approving. One fact per line; a fence where a claim belongs is not read.\n\n" +
 	`${contractSentence()} A plan with more than ${MAX_STEPS} top-level steps is refused, so approval never drops steps it cannot track.`;

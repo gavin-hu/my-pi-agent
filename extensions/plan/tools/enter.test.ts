@@ -6,7 +6,10 @@
  * `tools.test.ts` when that suite was split one tool per file (#1241).
  */
 
+import { mkdirSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
 import { describe, expect, test } from "bun:test";
+import { CONFIG_DIR_NAME } from "@earendil-works/pi-coding-agent";
 import { fakeTheme } from "../../../test/helpers/fakes.ts";
 import { callTool } from "../../../test/helpers/tools.ts";
 import { planCtx } from "../../../test/helpers/fixtures/plan.ts";
@@ -16,6 +19,12 @@ import { planAgentScope, planToolWorld, enterPlanThroughTool } from "../../../te
 
 /** The agent-dir scope is registered by the helper, so this suite holds one home for its plans. */
 planAgentScope("pi-plan-enter-agent-");
+
+/** State the model's entry door, the way a person would: one leaf in the project document. */
+function writeEnterMode(root: string, enter: "auto" | "manual"): void {
+	mkdirSync(join(root, CONFIG_DIR_NAME), { recursive: true });
+	writeFileSync(join(root, CONFIG_DIR_NAME, "bytefly.json"), JSON.stringify({ plan: { enter } }));
+}
 
 describe("plan enter and its cancel", () => {
 	test("enables plan mode, keeps the plan tool, and names the folded calls", async () => {
@@ -51,6 +60,32 @@ describe("plan enter and its cancel", () => {
 		const text = enter.renderResult(result, { expanded: false }, fakeTheme).render(80).join("\n");
 		expect(text).toContain("Already in plan mode");
 		expect(text).not.toContain("Plan mode enabled");
+	});
+
+	test("under `auto`, enters with no UI and records no dialog at all", async () => {
+		const { enter, runtime, activeTools, root } = planToolWorld();
+		writeEnterMode(root, "auto");
+		const { ctx, confirms, selects } = planCtx({ hasUI: false, cwd: root });
+		const result = await callTool(enter, {}, ctx);
+
+		// Not "did not throw": the dialog counts are the claim, and the mode is really on.
+		expect(confirms).toEqual([]);
+		expect(selects).toEqual([]);
+		expect(result.details).toEqual({ action: "enter", entered: true });
+		expect(runtime.isEnabled()).toBe(true);
+		expect(activeTools()).not.toContain("write");
+	});
+
+	test("under `auto`, a UI that would have refused is never asked", async () => {
+		const { enter, runtime, root } = planToolWorld();
+		writeEnterMode(root, "auto");
+		// A `false` answer would keep the mode off, so entering proves nothing was asked.
+		const { ctx, confirms } = planCtx({ confirm: false, cwd: root });
+		const result = await callTool(enter, {}, ctx);
+
+		expect(confirms).toEqual([]);
+		expect(result.details).toEqual({ action: "enter", entered: true });
+		expect(runtime.isEnabled()).toBe(true);
 	});
 
 	test("reports an error without a UI", async () => {
