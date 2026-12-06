@@ -176,7 +176,7 @@ describe("plan write", () => {
 			[{ not_doing: ["not changing the default"] }, "`## Not doing`"],
 			[
 				{ alternatives: [{ chose: "a count bound", over: "a byte bound", because: "bytes cannot be measured" }] },
-				"`## Considered`",
+				"`## Context`",
 			],
 		];
 

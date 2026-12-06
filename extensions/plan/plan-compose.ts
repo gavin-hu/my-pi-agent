@@ -6,8 +6,9 @@
  * person reads, then a ledger a machine reads — so the rules live here rather than in the tool:
  *
  * - The promise *is* the sections. A caller passing `outcome`, `checks`, `not_doing` or
- *   `alternatives` is refused and told the section that replaced it, because a field and a
- *   section holding the same sentence in different words is the drift this format ends.
+ *   `alternatives` is refused at the tool boundary, by the sentence `MOVED_FIELDS` states, because a
+ *   field and a section holding the same sentence in different words is the drift this format ends.
+ *   Nothing here has to say it twice: a composer is reached by a document, never by a field.
  * - A plan a review cannot be held without is refused **before** it is written: `## Outcome`,
  *   `## Context`, a step under `## Approach`, a claim under `## Verification`, `## Not doing`.
  * - A v1 plan arrives here already migrated: `readPlanFile` transposes its promise block into the
@@ -23,33 +24,12 @@ import { markedFiles } from "./doc/files.ts";
 import { missingMedium, sectionGaps, sectionProblems, sectionRule } from "./doc/contract.ts";
 import { signatureMap, signaturesAgree } from "./signature.ts";
 
-/**
- * A promise field, and the section schema 2 puts it in.
- *
- * The test in `contract.test.ts` reads this list rather than keeping its own, so a field added here
- * without a case that checks where it points fails that suite.
- */
-export interface MovedField {
-	name: string;
-	section: string;
-}
-
-/** The four fields the schema-1 block held, each with the section that replaced it. */
-export const MOVED_FIELDS: readonly MovedField[] = [
-	{ name: "outcome", section: "## Outcome" },
-	{ name: "checks", section: "## Verification" },
-	{ name: "not_doing", section: "## Not doing" },
-	{ name: "alternatives", section: "## Considered" },
-];
-
 /** What `write` was given, and what it found on disk. */
 export interface ComposeInput {
 	/** The content the caller passed: a whole file, a body, or `""` for a body-only refinement. */
 	content: string;
 	/** The file already on disk, when this write refines one. */
 	previous?: string;
-	/** The promise fields the caller passed, by name, so the refusal can name the section. */
-	given: readonly string[];
 	/**
 	 * The plan's name, when the caller has one. The file's H1 is composed from it, because the
 	 * document that names itself is the one a person can paste into a PR body — and a writer who
@@ -182,13 +162,6 @@ function withFileChanges(body: string): string {
  * no longer has, and a stamp over words nobody read in that shape is worse than none.
  */
 export function composeSchemaTwo(input: ComposeInput): ComposeResult {
-	const moved = MOVED_FIELDS.find((field) => input.given.includes(field.name));
-	if (moved !== undefined) {
-		return refusalOf(
-			`\`${moved.name}\` is \`${moved.section}\` now: a plan's promise is its sections, so write it in \`content\` and pass no promise field.`,
-		);
-	}
-
 	// The stored file is the base for a refinement, and reading it is also the check that the
 	// plan being refined is still one this build can read.
 	const stored = input.previous === undefined ? undefined : readPlanFile(input.previous);

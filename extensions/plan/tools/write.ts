@@ -21,38 +21,7 @@ import { planRefusal } from "./refusal.ts";
 export interface WritePlanArgs {
 	title?: string;
 	content?: string;
-	outcome?: string;
-	checks?: Array<{ claim: string; run?: string }>;
-	not_doing?: string[];
-	alternatives?: Array<{ chose: string; over?: string; because: string }>;
 	plan_path?: string;
-}
-
-/** The plan as the store keeps it: the file composed from what was passed, or the refusal. */
-type Composed = { text: string; body: string } | { refusal: string };
-
-/**
- * The schema-2 file `write` saves: the body the caller passed, plus the ledger that records what it
- * signs and who approved it. `plan-compose.ts` owns the rules — the required sections, the refusal
- * of a promise field, and the upgrade of a stored schema-1 plan — and is reached lazily because
- * registration does not need it.
- */
-async function compose(
-	deferred: PlanRuntime["deferred"],
-	args: WritePlanArgs,
-	content: string,
-	previous: string | undefined,
-): Promise<Composed> {
-	const { composeSchemaTwo } = await deferred.planCompose.get();
-	const given = [
-		args.outcome === undefined ? "" : "outcome",
-		args.checks === undefined ? "" : "checks",
-		args.not_doing === undefined ? "" : "not_doing",
-		args.alternatives === undefined ? "" : "alternatives",
-	].filter((name) => name !== "");
-	const composed = composeSchemaTwo({ content, previous, given, title: args.title });
-	if (!composed.ok) return { refusal: composed.message };
-	return { text: composed.text, body: composed.body };
 }
 
 export async function executeWrite(
@@ -72,13 +41,15 @@ export async function executeWrite(
 		return planRefusal("write", "`write` needs a title: a short name for the plan, used as the file-name slug.");
 	}
 	const content = args.content ?? "";
-	// A refinement may patch one promise field and leave the body as it is; a first write
-	// has nothing to copy a body from.
+	// A refinement may pass no body and keep the one on disk; a first write has nothing to copy it
+	// from. `plan-compose.ts` owns the rest of the rules and is reached lazily, because registration
+	// does not need it.
 	const previous =
 		args.plan_path === undefined ? undefined : (await runtime.plans.read(ctx.cwd, args.plan_path))?.content;
 	try {
-		const composed = await compose(deferred, args, content, previous);
-		if ("refusal" in composed) return planRefusal("write", composed.refusal);
+		const { composeSchemaTwo } = await deferred.planCompose.get();
+		const composed = composeSchemaTwo({ content, previous, title: args.title });
+		if (!composed.ok) return planRefusal("write", composed.message);
 		const summary = planStepSummary(composed.body);
 		if (summary.total > MAX_STEPS) {
 			// Refuse before writing: a note after the fact arrives once the file exists and
