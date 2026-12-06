@@ -23,7 +23,8 @@ import { createFakePi, emit } from "../../test/helpers/fakes.ts";
 import { makeTempTracker } from "../../test/helpers/git.ts";
 import sessionBus from "./index.ts";
 import { createSessionBus } from "./runtime.ts";
-import { createBusStore } from "./store.ts";
+import { type BusStore, createBusStore } from "./store.ts";
+import type { SessionBusOptions } from "./api.ts";
 
 const temps = makeTempTracker();
 afterAll(() => temps.flush());
@@ -44,7 +45,7 @@ function world() {
 	const dir = scratchDir(temps, "pi-session-bus-");
 	// The title is the address's first fact (card #1059), so a case names the transcript it opens: a
 	// session with no title is addressed by its directory, which no case here means.
-	const open = (sessionId: string, pid = PID, name = "tom") => {
+	const open = (sessionId: string, pid = PID, name = "tom", overrides: SessionBusOptions = {}) => {
 		const fake = createFakePi();
 		const bus = createSessionBus(fake.pi, {
 			dir,
@@ -59,6 +60,7 @@ function world() {
 				return () => {};
 			},
 			repo: { root: "/repo", key: "shared" },
+			...overrides,
 		});
 		sessionBus(fake.pi, { bus });
 		return { ...fake, bus, ctx: fakeCtx({ cwd: "/repo", sessionId, sessionName: name }).ctx };
@@ -224,5 +226,62 @@ describe("a `/reload` on a running bus", () => {
 
 		expect((await store.session("s-one"))?.id).toBe("s-one");
 		expect((await store.claims()).map((claim) => [claim.path, claim.owner])).toEqual([["src/a.ts", "s-one"]]);
+	});
+});
+
+describe("a row a peer's prune took", () => {
+	test("is not put back by a beat in flight, and the pane ends its membership", async () => {
+		const land = world();
+		const lines: string[] = [];
+		const issued: string[] = [];
+		const base = createBusStore({ dir: land.dir });
+		let release = (): void => {};
+		const gate = new Promise<void>((done) => {
+			release = done;
+		});
+		let holding = false;
+		// The pause sits on the write itself, which is where production's race lands: after the beat decided
+		// to write, before the write. Both writers are paused, so the case is about the same call either way.
+		const pause = async (id: string): Promise<void> => {
+			issued.push(id);
+			if (holding) await gate;
+		};
+		const store: BusStore = {
+			...base,
+			async writeSession(target) {
+				await pause(target.id);
+				await base.writeSession(target);
+			},
+			async replaceSession(target) {
+				await pause(target.id);
+				return await base.replaceSession(target);
+			},
+		};
+		const before = land.open("s-old", PID, "tom", { store, stderr: (line) => lines.push(line) });
+		await emit(before.pi, "session_start", { type: "session_start", reason: "startup" }, before.ctx);
+		await before.bus.register({ listen: false });
+		await before.bus.claim(["/repo/src/a.ts"]);
+
+		land.advance(SESSION_TTL_MS + 1);
+		holding = true;
+		const beaten = land.beat();
+		while (issued.length === 0) await Promise.resolve();
+
+		// A peer's prune from a store of its own: the row it reads is the one the held write has not replaced.
+		const peer = createBusStore({ dir: land.dir });
+		await peer.pruneRecords({ now: land.now(), activeIds: new Set(), sessionTtlMs: SESSION_TTL_MS });
+		expect(await peer.session("s-old")).toBeUndefined();
+		expect(await peer.claims()).toEqual([]);
+
+		holding = false;
+		release();
+		await beaten;
+
+		// The beat found the row gone: nothing is put back, the pane says so once, and it is a reader.
+		expect(await peer.session("s-old")).toBeUndefined();
+		expect(lines).toEqual(["session-bus: a peer pruned this session's row; it is off the bus until /team join\n"]);
+		expect((await before.bus.status()).onBus).toBe(false);
+		await land.beat();
+		expect(issued).toHaveLength(1);
 	});
 });
