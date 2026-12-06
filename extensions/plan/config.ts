@@ -2,12 +2,16 @@
  * Behaviour config for the plan extension.
  *
  * The `plan` section of the shared `bytefly.json` (global then project, project
- * wins). It configures the plan store's bound and nothing else: how a plan is
- * named, written and revised is `plans.ts`'s, and plan mode has its own switch.
+ * wins). It configures the plan store's bound and the model's entry door: how a
+ * plan is named, written and revised is `plans.ts`'s, and plan mode has its own
+ * switch.
  */
 
 import { clampInteger } from "../../lib/kernel/core/value.ts";
 import { loadConfigSection } from "../../lib/kernel/host/config.ts";
+
+/** Whether the model's `enter` asks the person first. */
+export type PlanEnterMode = "auto" | "manual";
 
 export interface PlanConfig {
 	/**
@@ -29,9 +33,16 @@ export interface PlanConfig {
 	 * large value is how the age trigger is made inert.
 	 */
 	maxAgeDays: number;
+	/**
+	 * The model's `enter`: `manual` asks the person once per entry, and `auto` takes
+	 * write access away without a dialog — which is also the only value that lets a
+	 * session with no interactive UI enter. The person's standing answer, not the
+	 * model's, so it is read from the file rather than from a call.
+	 */
+	enter: PlanEnterMode;
 }
 
-export const DEFAULT_PLAN_CONFIG: PlanConfig = { enabled: true, keep: 100, maxAgeDays: 180 };
+export const DEFAULT_PLAN_CONFIG: PlanConfig = { enabled: true, keep: 100, maxAgeDays: 180, enter: "manual" };
 
 const MIN_KEEP = 1;
 const MAX_KEEP = 5_000;
@@ -45,6 +56,9 @@ export function normalizePlanConfig(raw: Record<string, unknown> | undefined, ba
 		enabled: typeof raw.enabled === "boolean" ? raw.enabled : base.enabled,
 		keep: clampInteger(raw.keep, base.keep, MIN_KEEP, MAX_KEEP),
 		maxAgeDays: clampInteger(raw.maxAgeDays, base.maxAgeDays, MIN_AGE_DAYS, MAX_AGE_DAYS),
+		// Either known value is taken, so a project document can turn the ask back on over
+		// a global `auto`; anything else inherits, rather than guessing at consent.
+		enter: raw.enter === "auto" || raw.enter === "manual" ? raw.enter : base.enter,
 	};
 }
 
