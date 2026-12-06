@@ -41,7 +41,7 @@ The board shows one of three scopes at a time, and the strip under the title say
 
 `Enter` is the row's own door — a pane for a session or a message, one line for an ask — `x` ends the row under the cursor (your claim, a message, a gone record) after a y/N, `w` switches listening, `Tab` changes scope, and `Esc` closes. It joins nothing by itself.
 
-The board is the bus's whole door, and `/sessions` takes no argument. `x` releases a claim you hold, discards a message from this inbox, or clears one no record holds — the copy another session still has is refused, with its holder named. Neither key touches a live session's row, and the board opens even when a step was skipped, saying which: `no host identity`.
+The board is the bus's whole door, and `/sessions` takes no argument. `x` releases a claim you hold, discards a message from this inbox, or clears one no record holds — the copy another session still has is refused, with its holder named. Neither key touches a live session's row, and the board opens even when a step was skipped, saying which: `no host identity`, or `no start token` when the host refused to date the process — a platform with no `ps` at all answers nothing, and that absence is not a skipped step.
 
 ## Reference
 
