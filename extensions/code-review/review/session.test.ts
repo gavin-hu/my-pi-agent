@@ -66,8 +66,6 @@ function fakeMount() {
 					release: async () => {
 						state.released += 1;
 					},
-					share: async () => undefined,
-					unshare: async () => {},
 				},
 			};
 		},

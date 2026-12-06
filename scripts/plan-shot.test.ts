@@ -83,15 +83,9 @@ describe("plan shot arguments", () => {
 			[["plan.md", "--scale", "0"], "--scale must be positive"],
 			[["plan.md", "--wait", "-1"], "--wait must not be negative"],
 			[["plan.md", "--width"], "--width needs a value"],
-			[["plan.md", "--as", "admin"], "--as must be owner, reviewer, or viewer"],
-			[["plan.md", "--as", "viewer", "--share"], "--share captures the owner's Share dialog"],
-			[["plan.md", "--as", "viewer", "--post", "alice"], "--post needs --as reviewer or --share"],
+			[["plan.md", "--as", "admin"], "--as must be owner or viewer"],
 			[["plan.md", "--as", "viewer", "--draft", "x"], "--draft needs a page that can write"],
-			[["plan.md", "--post", "alice"], "--post needs --as reviewer or --share"],
-			[["plan.md", "--as", "reviewer", "--share"], "--share captures the owner's Share dialog"],
-			[["plan.md", "--as", "reviewer", "--post", "  "], "--post needs a reviewer name"],
 			[["plan.md", "--draft", "  "], "--draft needs the comment text"],
-			[["plan.md", "--as", "reviewer", "--post", "alice", "--draft", "x"], "--draft cannot be combined with --post"],
 		];
 		for (const [argv, message] of invalid) {
 			expect(() => parsePlanReviewArgs(argv), argv.join(" ")).toThrow(message);
