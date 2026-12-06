@@ -37,7 +37,7 @@
 
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { messageOf } from "../../../lib/kernel/core/errors.ts";
-import { type Membership, membershipOf } from "../../../lib/shared/session/membership.ts";
+import { type Membership, type MembershipSeams, membershipOf } from "../../../lib/shared/session/membership.ts";
 import { type RosterSession, rosterStateOf } from "../../../lib/shared/session/roster.ts";
 import { teammateOf } from "../../../lib/shared/team/teammate.ts";
 import {
@@ -63,7 +63,13 @@ export type { TeamState } from "./session.ts";
  * liveness is judged by, and the records are the bus's word for this repository — read with this
  * machine named, so the pid in one of them can be compared with this process at all.
  */
-export type JoinSession = Pick<BoardSession, "team" | "ownRoster" | "now" | "defer">;
+export type JoinSession = Pick<BoardSession, "team" | "ownRoster" | "now" | "defer"> & {
+	/**
+	 * Test seam: the roster's process reads, so a case can say a pid was reused where this host
+	 * cannot answer a start time. The product supplies nothing, and `membershipAt` is the only reader.
+	 */
+	seams?: MembershipSeams;
+};
 
 /**
  * The names a take may choose from, read from this repository in one pass.
@@ -369,7 +375,7 @@ export async function membershipAt(session: JoinSession, ctx: ExtensionContext):
 	} catch {
 		return { kind: "unknown", why: "unreadable" };
 	}
-	return membershipOf(roster, { id, pid: process.pid }, session.now());
+	return membershipOf(roster, { id, pid: process.pid }, session.now(), session.seams);
 }
 
 /**

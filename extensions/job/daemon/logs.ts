@@ -10,7 +10,7 @@
  * the window once instead of a running ledger of the same loss.
  */
 
-import { closeSync, existsSync, ftruncateSync, openSync, readSync, statSync, writeSync } from "node:fs";
+import { closeSync, existsSync, openSync, readSync, statSync, truncateSync, writeSync } from "node:fs";
 import { join } from "node:path";
 import { messageOf } from "../../../lib/kernel/core/errors.ts";
 import { sanitizeUntrustedText } from "../../../lib/kernel/core/text.ts";
@@ -148,9 +148,12 @@ export function openJobLog(dir: string, maxLogBytes: () => number): JobLog {
 			} finally {
 				closeSync(source);
 			}
-			// Truncate through the descriptor the child still appends to, so its next write lands
-			// at the front of the live segment instead of at an offset nobody will read.
-			ftruncateSync(fd, 0);
+			// Truncated by name rather than through the append descriptor: on Windows an `O_APPEND`
+			// handle carries `FILE_APPEND_DATA` and not the write access `SetEndOfFile` needs, so a
+			// truncate by descriptor is refused there and the catch below reports nothing was trimmed.
+			// The child's own handle appends at the end of file on both platforms, so the emptied
+			// segment is where its next write lands.
+			truncateSync(path, 0);
 		} catch {
 			return 0;
 		}

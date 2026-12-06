@@ -194,9 +194,12 @@ export function readJsonResult(path: string): JsonReadResult {
 /**
  * Identity of a file as a re-read would find it, for cheap change detection.
  *
- * The stamp is nanoseconds, not milliseconds: an edit that keeps the file's size is otherwise
- * invisible for a whole millisecond, which is long enough for an editor that writes in place.
- * `size` stays a number so a byte count read off a stamp is the same number everywhere.
+ * The stamp is the write time in nanoseconds beside the size, because a size alone misses an edit
+ * that keeps a document's length. The precision is the filesystem's, not this module's: a write is
+ * recorded under the host clock's tick — nanoseconds on a modern POSIX volume, the clock's ~15.6 ms
+ * tick on NTFS — so two writes inside one tick stamp the same, and the size is what separates them
+ * when it differs. A caller that cannot tolerate that window must read the document rather than ask
+ * this. `size` stays a number so a byte count read off a stamp is the same number everywhere.
  */
 export interface FileStamp {
 	mtimeNs: bigint;
