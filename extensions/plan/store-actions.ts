@@ -113,7 +113,7 @@ export async function sweepAnswer(door: StoreDoor, scope: SweepScope): Promise<S
 			run: async () => pruneText(await pruneAll(door.pi, door.ctx.cwd, { nowMs, review }), false),
 		};
 	}
-	const { loadPlanConfig } = await import("./config.ts");
+	const { loadPlanConfig } = await door.runtime.deferred.planConfig.get();
 	const config = loadPlanConfig(door.ctx.cwd);
 	const dir = await door.runtime.plans.dirFor(door.ctx.cwd);
 	const planned = await sweepOne(dir, { config, dryRun: true, nowMs, review });

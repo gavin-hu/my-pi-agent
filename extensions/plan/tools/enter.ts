@@ -33,7 +33,7 @@ export async function executeEnter(
 	// `enter` rather than needing a reload, and loaded here so registration pays nothing for a
 	// module only this branch reads. Ahead of the UI guard on purpose: `auto` is the one value
 	// that lets a session with no interactive UI — a headless run, a subagent — plan.
-	const { loadPlanConfig } = await import("../config.ts");
+	const { loadPlanConfig } = await runtime.deferred.planConfig.get();
 	if (loadPlanConfig(ctx.cwd).enter === "auto") return enterNow(runtime, ctx);
 	// The session's own grant, which a `/resume` or a `/tree` hop after it replays: the person
 	// already answered this question for this session, so it is not put again.
