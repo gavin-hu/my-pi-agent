@@ -62,12 +62,14 @@ describe("a v1 file migrated into the document", () => {
 		expect(body).toContain("**a per-key bucket** over a per-ip one — because the abuse is per key");
 	});
 
-	test("`## Steps` becomes `## Approach`, once, outside a fence", () => {
+	test("the author's `## Steps` heading is left as it is", () => {
+		// Nothing renames a heading now: a stored plan's word is its author's, and `Approach` is read
+		// as the same section rather than migrated away.
 		const read = readPlanFile(V1);
 		expect(read.ok).toBe(true);
 		if (!read.ok) return;
-		expect(read.file.body).toContain("## Approach");
-		expect(read.file.body).not.toContain("## Steps");
+		expect(read.file.body).toContain("## Steps");
+		expect(read.file.body).not.toContain("## Approach");
 	});
 
 	test("a section the body already holds is not added a second time", () => {
