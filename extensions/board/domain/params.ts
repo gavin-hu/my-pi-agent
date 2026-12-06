@@ -18,14 +18,15 @@ import { CARD_TYPES, PRIORITIES } from "../../../lib/shared/board/mark.ts";
 import { MAX_CONTRACT } from "../../../lib/shared/board/contract.ts";
 import { MAX_LABEL } from "../../../lib/shared/session/who.ts";
 import { StringEnum } from "../../../lib/kernel/host/tool-schema.ts";
-import { BOARD_ACTIONS, BOARD_VERBS, CARD_ACTIONS, verbHelp } from "../../../lib/shared/workflow/actions.ts";
+import { BOARD_ACTIONS, CARD_ACTIONS } from "../../../lib/shared/workflow/actions.ts";
 
 /** The `board` parameters: the collection. */
 export const BoardParams = Type.Object({
 	action: StringEnum(BOARD_ACTIONS, {
-		// The same sentence the tool description prints, from the same table: a hand-written copy here
-		// offered `seat` for a while, which no verb table has ever carried (#1315).
-		description: verbHelp(BOARD_VERBS),
+		// The field publishes the choice; the meanings are the description's, once. The same list in both
+		// places is a copy paid on every request, and this one offered `seat` for a while (#1315). `card`
+		// has always read this way, and `tool-caps.test.ts` still fails if a verb leaves the description.
+		description: "One of the verbs the description lists.",
 	}),
 	lane: Type.Optional(
 		StringEnum(LANES, {
@@ -49,11 +50,13 @@ export const BoardParams = Type.Object({
 				"`read`: read the archive — the finished cards `archive` set aside; `query` and `mine` narrow it, `lane` and `round` do not.",
 		}),
 	),
-	title: Type.Optional(Type.String({ maxLength: MAX_TITLE, description: "`add`: the feature's outcome, one line." })),
+	title: Type.Optional(
+		Type.String({ maxLength: MAX_TITLE, description: "`add`, required: the feature's outcome, one line." }),
+	),
 	paths: Type.Optional(
 		Type.Array(Type.String({ maxLength: MAX_PATH }), {
 			maxItems: MAX_PATHS,
-			description: "`add`: repository-relative hints (prefixes); in `execute` they are the write boundary.",
+			description: "`add`: repository-relative hints (prefixes), replacing the list; in `execute` the write boundary.",
 		}),
 	),
 	note: Type.Optional(Type.String({ maxLength: MAX_NOTE, description: "`add`: a first note." })),
@@ -144,15 +147,13 @@ export const CardParams = Type.Object({
 	paths: Type.Optional(
 		Type.Array(Type.String({ maxLength: MAX_PATH }), {
 			maxItems: MAX_PATHS,
-			description: "`edit`: repository-relative hints (prefixes); in `execute` they are the write boundary.",
+			description: "`edit`: repository-relative hints (prefixes), replacing the list; in `execute` the write boundary.",
 		}),
 	),
 	priority: Type.Optional(
 		StringEnum(PRIORITIES, { description: "`edit`: how urgent the feature is; `normal` is the default." }),
 	),
-	type: Type.Optional(
-		StringEnum(CARD_TYPES, { description: "`edit`: what the card changes about the package; absent draws nothing." }),
-	),
+	type: Type.Optional(StringEnum(CARD_TYPES, { description: "`edit`: what the card changes about the package." })),
 	breaking: Type.Optional(
 		Type.Boolean({ description: "`edit`: an existing user must change something; `false` clears it." }),
 	),

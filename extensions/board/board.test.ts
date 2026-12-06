@@ -52,7 +52,9 @@ describe("the registration", () => {
 			expect(tool.description, verb).toContain(`\`${verb}\` `);
 			expect(tool.promptSnippet).toContain(verb);
 		}
-		expect(tool.parameters.properties.action.description).toContain("`read` shows the board");
+		// The field publishes the choice, and the description publishes the meanings — one list, in one
+		// place, because the copy that stood here offered a verb no table carried (#1315, #1418).
+		expect(tool.parameters.properties.action.description).toBe("One of the verbs the description lists.");
 	});
 
 	test("publishes every verb the domain's own list names", () => {
