@@ -8,8 +8,9 @@
 
 import { mkdirSync, mkdtempSync, readdirSync, rmSync, utimesSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { basename, join } from "node:path";
 import { afterAll, describe, expect, test } from "bun:test";
+import { slotDir, slotsRoot } from "../test/helpers/slots/dir.ts";
 import { PROFILE_PREFIX, withTempDir } from "./capture/profile.ts";
 import { STALE_AFTER_MS, sweep } from "./sweep-profiles.ts";
 
@@ -63,33 +64,49 @@ describe("the temp-directory window", () => {
 });
 
 describe("the sweep", () => {
-	/** A temp root holding two profiles of different ages, a person's Chrome and an experiment. */
-	function machine(): { root: string; old: string; fresh: string } {
+	/**
+	 * A temp root holding stale and fresh profiles both loose and inside the machine's slots, a
+	 * person's Chrome and an experiment.
+	 */
+	function machine(): { root: string; slots: string; old: string[]; fresh: string[] } {
 		const root = scratch("sweep");
-		const old = join(root, `${PROFILE_PREFIX}old`);
-		const fresh = join(root, `${PROFILE_PREFIX}fresh`);
-		for (const path of [old, fresh, join(root, "chromium-profile"), join(root, "measure-run")]) {
+		const slots = slotsRoot(root);
+		const looseOld = join(root, `${PROFILE_PREFIX}old`);
+		const looseFresh = join(root, `${PROFILE_PREFIX}fresh`);
+		const slottedOld = join(slotDir(slots, 0), `${PROFILE_PREFIX}old`);
+		const slottedFresh = join(slotDir(slots, 1), `${PROFILE_PREFIX}fresh`);
+		const paths = [
+			looseOld,
+			looseFresh,
+			slottedOld,
+			slottedFresh,
+			join(root, "chromium-profile"),
+			join(root, "measure-run"),
+		];
+		for (const path of paths) {
 			mkdirSync(path, { recursive: true });
 			writeFileSync(join(path, "file"), "x".repeat(10));
 		}
 		const at = new Date(Date.now() - STALE_AFTER_MS - 60_000);
-		utimesSync(old, at, at);
-		return { root, old, fresh };
+		for (const path of [looseOld, slottedOld]) utimesSync(path, at, at);
+		return { root, slots, old: [looseOld, slottedOld], fresh: [looseFresh, slottedFresh] };
 	}
 
-	test("selects by the profile name and by age, and by nothing else", () => {
+	test("selects by the profile name and by age, loose or inside a slot, and by nothing else", () => {
 		const { root, old } = machine();
 		const found = sweep({ root, now: Date.now() });
-		expect(found.map((candidate) => candidate.path)).toEqual([old]);
+		expect(found.map((candidate) => candidate.path).sort()).toEqual([...old].sort());
 		// The bytes are read before anything goes, so a dry run states what a delete would reclaim.
-		expect(found[0]?.bytes).toBeGreaterThan(0);
+		for (const candidate of found) expect(candidate.bytes).toBeGreaterThan(0);
 	});
 
-	test("removes only what it selected: the person's Chrome and the experiment survive", () => {
-		const { root, fresh } = machine();
+	test("removes only what it selected: the person's Chrome, the experiment and the fresh profiles survive", () => {
+		const { root, slots, fresh } = machine();
 		const removed = sweep({ root, now: Date.now(), apply: true });
-		expect(removed).toHaveLength(1);
-		expect(readdirSync(root).sort()).toEqual(["chromium-profile", "measure-run", `${PROFILE_PREFIX}fresh`]);
-		expect(readdirSync(fresh)).toContain("file");
+		expect(removed).toHaveLength(2);
+		expect(readdirSync(root).sort()).toEqual(
+			[basename(slots), "chromium-profile", "measure-run", `${PROFILE_PREFIX}fresh`].sort(),
+		);
+		for (const path of fresh) expect(readdirSync(path)).toContain("file");
 	});
 });
