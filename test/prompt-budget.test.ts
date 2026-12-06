@@ -203,7 +203,12 @@ const CEILINGS: readonly Ceiling[] = [
 	// 5,132 -> 3,576 at #1303: `exit` became the ask and the sign, so the paragraph describing its
 	// review screen and the two sentences the guidelines already state left the description. The
 	// bullets paid their own 624 -> 604 by dropping `cancel`'s restatement of the action enum.
-	{ tool: "plan", max: 3_576, guidelines: 604, longest: 151 },
+	// 3,384 -> 3,398 when plan's record stopped knowing the board's verbs (#1441): the meta sentence and
+	// the board clause's refusal went with the judges; two decoy fields say "refused" instead of reading
+	// as inputs; and the description gained the one authoring fact the file's readers need (one fact per
+	// line). Guidelines 580 -> 578 by the shorter precondition. The hatch is a refusal string, not a
+	// surface this row pays for, and the injected context did not grow.
+	{ tool: "plan", max: 3_398, guidelines: 578, longest: 151 },
 	{ tool: "subagent", max: 2_757, guidelines: 602, longest: 137 },
 	{ tool: "job", max: 2_670, guidelines: 431, longest: 128 },
 	{ tool: "watch", max: 2_509, guidelines: 382, longest: 116 },

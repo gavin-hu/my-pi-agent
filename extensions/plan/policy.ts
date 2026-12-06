@@ -1,10 +1,12 @@
 /**
- * Plan mode as one record: the grants, the judges a class cannot express, the annotation door, and
+ * Plan mode as one record: the grants, the one judge a class cannot express, the annotation door, and
  * the hatch a refusal ends with.
  *
- * The three branches the gate used to carry — the child's pin and the board's two read verbs — are the
- * record's judges now, and `stack` (`lib/kernel/host/policy.ts`) answers a call from them, so the rule that
- * refuses and the line the model is told are written once each.
+ * The record admits by capability and names no other surface's verbs. A tool is admitted because its
+ * class is granted, because it is the one capability pinned read-only (`subagent`), or because it
+ * carries the MCP `readOnlyHint` and a schema with no path in it. `board` and `card` are one tool each,
+ * carrying both the read and the write verbs, so admitting their read half would mean keeping their
+ * verb list here — the coupling this record refuses — and they are refused by class instead.
  *
  * The read-only *filter* is the same record through `stack`: `createPlanPolicy` builds one and answers
  * the tool-set question with its `allows`, so the rule that keeps a tool active and the rule that
@@ -13,18 +15,8 @@
  */
 
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
+import { type Mode, type Policy, pinReadOnlySubagent, stack, WORKSPACE_READERS } from "../../lib/kernel/host/policy.ts";
 import {
-	isReadCall,
-	type Judge,
-	type Mode,
-	type Policy,
-	pinReadOnlySubagent,
-	stack,
-	WORKSPACE_READERS,
-} from "../../lib/kernel/host/policy.ts";
-import {
-	BOARD_TOOL,
-	CARD_TOOL,
 	EDIT_TOOL,
 	GOAL_TOOL,
 	QUESTION_TOOL,
@@ -34,16 +26,14 @@ import {
 	WEB_SEARCH_TOOL,
 	WRITE_TOOL,
 } from "../../lib/kernel/host/tool-names.ts";
-import { BOARD_VERBS, CARD_VERBS, type Verbs, writeRefusal } from "../../lib/shared/workflow/actions.ts";
 
 /**
- * Tools that may stay active while planning. Two of them are here so they are not filtered out
- * without being readers: the `tool_call` guard narrows each before it runs. `subagent` is forced
- * read-only per call, and the board's `board` and `card` admit only their read verb — `read` and
- * `show` — because a model planning work should be able to read the board it is about to move cards
- * on, and the hint cannot say that because the same tool writes. Every shell is deliberately absent,
- * `powershell` as much as `bash`, and the three tools no list carries — the git reader, the doctor,
- * and the others every mode admits — are admitted by their `none` class instead.
+ * Tools that may stay active while planning: the readers, the two trackers this mode works with, the
+ * ask, the two web readers, and the one delegation it pins. Every one of them is admitted by its class
+ * or by the pin beside the record — this list is the effect-table suite's frozen copy of that answer,
+ * not a second way to admit a tool. Every shell is deliberately absent, `powershell` as much as `bash`,
+ * and the tools no list carries — the git reader, the doctor, and the others every mode admits — are
+ * admitted by their `none` class instead.
  */
 export const PLAN_ALLOWED_TOOLS = [
 	...WORKSPACE_READERS,
@@ -53,8 +43,6 @@ export const PLAN_ALLOWED_TOOLS = [
 	WEB_SEARCH_TOOL,
 	WEB_FETCH_TOOL,
 	SUBAGENT_TOOL,
-	BOARD_TOOL,
-	CARD_TOOL,
 ];
 
 /**
@@ -65,41 +53,14 @@ export const PLAN_ALLOWED_TOOLS = [
 export const ALWAYS_BLOCKED_TOOLS = [WRITE_TOOL, EDIT_TOOL];
 
 /** Shown when a tool call is refused while planning: the hatch every refusal of this mode ends with. */
-export const BLOCKED_GUIDANCE = "Call `plan` action `present`, then `approve` the answer, before using it.";
+export const BLOCKED_GUIDANCE =
+	"Reads still work (`read`, `grep`, `ls`, and the `git` tool). Leave the mode with `plan` action `cancel`.";
 
 /**
- * What each judge adds to the line the model reads, in the record's own order.
- *
- * Nothing, today: every rule here is already stated above — the board's two tools state their verbs
- * themselves, and the child's pin is in `READ_ONLY_SUMMARY` — so a judge contributes no prose, and a
- * clause added to one is a line the model is told rather than a note beside it.
- */
-const NO_CLAUSE = "";
-
-/**
- * One of the board's two tools, judged by its verb: every read verb passes, every write verb is
- * refused.
- *
- * The refusal is the board's own sentence and nothing else: the guidance slot is filled with the
- * empty string, because `stack` appends the mode's hatch to whatever a judge answers, and one exit
- * line is the whole point of the hatch. The separator that empty guidance would leave is trimmed so
- * the hatch follows the full stop with one space.
- */
-function boardJudge(verbs: Verbs<string>, clause: string): Judge {
-	return {
-		tools: [verbs.tool],
-		clause,
-		admit: (input) => {
-			if (isReadCall(verbs, input)) return undefined;
-			return writeRefusal(verbs, (input as { action?: unknown } | undefined)?.action, "").trimEnd();
-		},
-	};
-}
-
-/**
- * Plan mode as data: `none` and nothing else granted, write and edit denied outright, one judge per
- * call a class cannot read, the hint door open (this mode is a read-only *tool* gate, and the door
- * reads the published schema beside the hint), and the exit hatch every refusal ends with.
+ * Plan mode as data: `none` and nothing else granted, write and edit denied outright, one judge for the
+ * only capability that can write and can be constrained, the hint door open (this mode is a read-only
+ * *tool* gate, and the door reads the published schema beside the hint), and the exit hatch every
+ * refusal ends with.
  *
  * Nothing a shell could reach is granted or judged: with the `git` tool active, a mode that reads the
  * repository has no use for one, and the class refusal is the whole answer. Each `admit` answers the
@@ -112,11 +73,7 @@ export function planMode(pi: Pick<ExtensionAPI, "getAllTools">): Mode {
 		deny: ALWAYS_BLOCKED_TOOLS,
 		annotations: true,
 		hatch: BLOCKED_GUIDANCE,
-		judges: [
-			{ tools: [SUBAGENT_TOOL], clause: NO_CLAUSE, admit: (input) => pinReadOnlySubagent(pi, input) },
-			boardJudge(BOARD_VERBS, NO_CLAUSE),
-			boardJudge(CARD_VERBS, NO_CLAUSE),
-		],
+		judges: [{ tools: [SUBAGENT_TOOL], clause: "", admit: (input) => pinReadOnlySubagent(pi, input) }],
 	};
 }
 

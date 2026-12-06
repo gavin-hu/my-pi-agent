@@ -22,29 +22,28 @@
  */
 
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
+import { Text } from "@earendil-works/pi-tui";
 import { Type } from "typebox";
 import { StringEnum } from "../../lib/kernel/host/tool-schema.ts";
-import { Text } from "@earendil-works/pi-tui";
+import { paint } from "../../lib/surface/tui/tokens.ts";
 import {
-	reuseText,
-	toolDetails,
+	callLine,
 	detailsOrLine,
 	messageText,
-	callLine,
 	reuseLines,
+	reuseText,
+	toolDetails,
 } from "../../lib/surface/tui/tool.ts";
-import { paint } from "../../lib/surface/tui/tokens.ts";
-import { MAX_STEPS } from "./doc/projections.ts";
 import { contractSentence, REQUIRED_SECTIONS } from "./doc/contract.ts";
-import { planRefusal } from "./tools/refusal.ts";
+import { MAX_STEPS } from "./doc/projections.ts";
 import { PLAN_ACTIONS, PLAN_FIELDS, PLAN_TOOL, type PlanAction, type PlanRuntime } from "./runtime.ts";
 import { callCancel, executeCancel, textCancel } from "./tools/cancel.ts";
 import { callEnter, executeEnter, textEnter } from "./tools/enter.ts";
 import { callApprove, callPresent, executePresent, verdictText } from "./tools/present.ts";
+import { planRefusal } from "./tools/refusal.ts";
 import { callWrite, executeWrite, textWrite } from "./tools/write.ts";
-import { createLazyPlanWebReview, NO_SERVER_DEPS } from "./web/web-lazy.ts";
-
 import type { PlanDetails } from "./types.ts";
+import { createLazyPlanWebReview, NO_SERVER_DEPS } from "./web/web-lazy.ts";
 
 import type { PlanWebReview } from "./web.ts";
 
@@ -89,7 +88,7 @@ export const PlanParams = Type.Object({
 		Type.Array(Type.String(), {
 			minItems: 1,
 			maxItems: 20,
-			description: "`write`: what this deliberately leaves out.",
+			description: "`write`: refused — the promise is the sections. Write `## Not doing`.",
 		}),
 	),
 	alternatives: Type.Optional(
@@ -99,7 +98,11 @@ export const PlanParams = Type.Object({
 				over: Type.Optional(Type.String({ description: "The one it was chosen over, when there was one." })),
 				because: Type.String({ description: "Why — the sentence a reviewer would ask for." }),
 			}),
-			{ minItems: 1, maxItems: 10, description: "`write`: what else was on the table, and why it was not taken." },
+			{
+				minItems: 1,
+				maxItems: 10,
+				description: "`write`: refused — write the sections. `## Context` holds what else was on the table.",
+			},
 		),
 	),
 	plan_path: Type.Optional(
@@ -113,7 +116,7 @@ export const PlanParams = Type.Object({
 export const DESCRIPTION =
 	"Plan mode and the plan file it is built around, in one tool. `enter` asks the user to enter read-only plan mode; " +
 	"`write` saves the plan you designed; `present` shows it for review; `approve` writes the signature the person gave; " +
-	"`cancel` leaves plan mode without approving. Each action refuses outside its mode, and every field but `action` says which action reads it.\n\n" +
+	"`cancel` leaves plan mode without approving. One fact per line; a fence where a claim belongs is not read.\n\n" +
 	`${contractSentence()} A plan with more than ${MAX_STEPS} top-level steps is refused, so approval never drops steps it cannot track.`;
 
 /** The verb a call names, or undefined for a transcript recorded before the fold. */
@@ -132,7 +135,7 @@ export function registerTools(
 		description: DESCRIPTION,
 		promptSnippet: "Enter read-only plan mode, save the plan, present it for approval, or leave it.",
 		promptGuidelines: [
-			"Call plan with action enter before a non-trivial implementation task; skip it for small, obvious changes.",
+			"Call plan with action enter for non-trivial work, once its worktree and card exist; skip small changes.",
 			"While plan mode is active, write the full plan with action write, show it with action present, and sign the answer the person gave with action approve.",
 			"When refining with plan_path, keep every section heading as it was: the review marks changed sections by heading, " +
 				"so a rename reads as an edit.",
