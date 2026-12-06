@@ -170,12 +170,12 @@ export const EFFECTS: Readonly<Record<string, Effect>> = {
 	// The board's and the bus's records, in the agent directory.
 	[BOARD_TOOL]: {
 		class: "board",
-		// The board is one tool over five verbs: `read` and `state` read, the rest write it.
+		// The board is one tool over four verbs: `read` and `state` read, the rest write it.
 		byAction: (raw) => (isReadAction(BOARD_VERBS, raw) ? "none" : "board"),
 	},
 	[CARD_TOOL]: {
 		class: "board",
-		// A card is one tool over fifteen verbs: `show` reads, the rest write it.
+		// A card is one tool over sixteen verbs: `show` reads, the rest write it.
 		byAction: (raw) => (isReadAction(CARD_VERBS, raw) ? "none" : "board"),
 	},
 	[SESSION_TOOL]: { class: "board" },
