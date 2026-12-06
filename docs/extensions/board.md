@@ -90,12 +90,11 @@ renewing. It carries no `steal` field — handing a model the word would hand it
 work are exclusive: it holds no card (a take is refused to a session holding one in `execute`, naming
 it), because the session that approves a contract must not be the one that works it. The seat is a
 licence and refuses nothing, so a lead runs the build it lands; `board.authority` decides whether that pen
-is the lead's at all — on a `person` board only a keyboard spends it. The chip beside the mode says the
-same standing the record does and asks it again every fifteen seconds, so a term that runs out while its
-session sits idle reads `lead · lapsed 2m` rather than a bare `lead`; the tick draws and never renews, and
-only a door takes the seat back. Each turn carries one `[LEAD
-MODE]` block of four lines: the **standing**, **OWED** (what the seat alone can finish), **DECIDE** (each
-card parked on a person), and **MORE**.
+is the lead's at all — on a `person` board only a keyboard spends it. The chip beside the mode draws the
+record's own standing and asks it again every fifteen seconds, so a lapsed term reads `lead · lapsed 2m`
+and not a bare `lead`; the tick draws, never renews. Each turn carries one `[LEAD MODE]` block of four
+lines: the **standing**, **OWED** (what the seat alone can finish), **DECIDE** (each card parked on a
+person), and **MORE**.
 
 **The commands.** `/board` prints the board as a screen — a lane heading with its count, then a row per card: number, holder, owed, and a title clipped into what is left; a fold at twelve names `/board open` for the rest. `board read` is unchanged — the report a model reads — and `/board open` serves its page while `/board close` ends it; `/board sign <id>` writes the one signature the card owes — its contract in `plan`, its spot-check everywhere else; `hold <id> --why` parks a card no session may lift. A word refuses a flag it does not declare, and a word another door owns is answered with that door — `/board lead` with `/lead take`, `/board land` with `card land <id>`, `/board team` with `/team`; a retired flag is simply not there.
 
