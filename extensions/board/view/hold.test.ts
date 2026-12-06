@@ -58,6 +58,7 @@ interface HoldNode {
 	__held?: boolean;
 	textContent: string | null;
 	getAttribute(name: string): string | null;
+	querySelector(selector: string): HoldNode | null;
 }
 
 /** The selection, as far as a case needs it: what it reads, and the two calls that set it. */
@@ -103,6 +104,22 @@ async function selectedText(page: Page): Promise<string> {
 	return page.evaluate(() => {
 		const doc = (globalThis as unknown as { document: HoldDoc }).document;
 		return doc.getSelection()?.toString() ?? "";
+	});
+}
+
+/** Whether the rail button the reader focused is still the node it was. */
+async function railHeld(page: Page): Promise<boolean> {
+	return page.evaluate(() => {
+		const doc = (globalThis as unknown as { document: { activeElement: HoldNode | null } }).document;
+		return doc.activeElement?.__held === true;
+	});
+}
+
+/** The place the focused rail button names, or null when the focus is somewhere else. */
+async function railFocus(page: Page): Promise<string | null> {
+	return page.evaluate(() => {
+		const doc = (globalThis as unknown as { document: { activeElement: HoldNode | null } }).document;
+		return doc.activeElement?.getAttribute("data-value") ?? null;
 	});
 }
 
@@ -189,6 +206,49 @@ describe.skipIf(BOARD_CHROME === undefined)("what a frame leaves alone", () => {
 			expect(await page.$('#lane-backlog .board-row[data-card="1"]')).toBeNull();
 			expect(await heldTitle(page, "2")).toBe(true);
 			expect(await selectedText(page)).toBe(before);
+		},
+		CASE_MS,
+	);
+
+	test(
+		"keeps the rail's focus across a frame at the width that shows it",
+		async () => {
+			const page = await board.reuse();
+			// The rail is the narrow layout's only way to change lane, so this is the width where a
+			// reader's focus lives on it.
+			await page.setViewportSize({ width: 760, height: 900 });
+			await page.waitForSelector('#board-picker [data-value="execute"]', { timeout: PAINT_MS });
+			await page.focus('#board-picker [data-value="execute"]');
+			await page.evaluate(() => {
+				const doc = (globalThis as unknown as { document: { activeElement: HoldNode | null } }).document;
+				if (doc.activeElement !== null) doc.activeElement.__held = true;
+			});
+			// A note in another lane moves no count on the rail: the rail is not rebuilt, so the button
+			// the reader is on is the node it was.
+			await board.store.mutate("2", { kind: "note", text: "read by a peer" }, LEAD, clock.now() + 4_000);
+			await page.waitForFunction(
+				(card) => {
+					const doc = globalThis as unknown as { document: HoldDoc };
+					const notes = doc.document.querySelector(`[data-card="${card}"] .board-row__notes`);
+					return notes?.textContent === "1 note";
+				},
+				"2",
+				{ timeout: PAINT_MS },
+			);
+			expect(await railHeld(page)).toBe(true);
+			// A card arrives in the pool: the count moves, the rail is rebuilt, and the focus comes back
+			// to the place the reader was on rather than to the top of the page.
+			await board.store.create({ title: "One more to do", paths: [] }, LEAD, clock.now() + 5_000);
+			await page.waitForFunction(
+				() => {
+					const doc = globalThis as unknown as { document: HoldDoc };
+					const backlog = doc.document.querySelector('#board-picker [data-value="backlog"]');
+					return backlog?.querySelector(".bf-tabs__count")?.textContent === "3";
+				},
+				undefined,
+				{ timeout: PAINT_MS },
+			);
+			expect(await railFocus(page)).toBe("execute");
 		},
 		CASE_MS,
 	);
