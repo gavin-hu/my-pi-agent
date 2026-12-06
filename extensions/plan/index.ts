@@ -35,7 +35,7 @@ import {
 import { stack } from "../../lib/kernel/host/policy.ts";
 import { QUESTION_TOOL } from "../../lib/kernel/host/tool-names.ts";
 import { clip } from "../../lib/surface/tui/fit.ts";
-import { STATUS_KEYS } from "../../lib/surface/tui/glyphs.ts";
+import { setChip, STATUS_KEYS } from "../../lib/surface/tui/glyphs.ts";
 import { planModeNotice, registerCommands } from "./commands.ts";
 import { contractBullets, declaredFiles, filesDeviation } from "./doc/contract.ts";
 import { unprovenClaims } from "./doc/projections.ts";
@@ -438,7 +438,7 @@ export default function planMode(pi: ExtensionAPI, deps: PlanDeps = {}): void {
 		void web.closeAll().catch(() => {});
 		for (const unsubscribe of unsubscribes) unsubscribe();
 		unsubscribes.length = 0;
-		ctx.ui.setStatus(STATUS_KEYS.planMode, undefined);
+		setChip(ctx.ui, STATUS_KEYS.planMode, undefined);
 	});
 
 	/**
