@@ -172,7 +172,7 @@ that used to own a fifth of that sweep is `extensions/plan/web/web-outline-live.
 5.6 s alone, before and after it stopped waiting on frames that could not answer. The narrow gate
 widens
 to that sweep by itself when the change is the runner's, when there is no branch to narrow against,
-or when `git` cannot say — `scripts/check.ts` decides and `scripts/check.test.ts` holds each answer.
+or when `git` cannot say — `scripts/check.ts` decides and `scripts/check.test.ts` holds each answer. So that the answer survives a reader who only sees the end of a run, the gate prints its chain before either lane starts and its own line again at the end: `narrowed` or the widen's reason, the command count, the elapsed time, and the step that went red.
 The browser layer's declaration is the one runner path that is data rather than logic: a row added
 for a suite the branch's own diff names keeps the ordinary chain, and a row removed or moved plans
 the layer it declares — the 49 declared suites as one command — because coverage moved. A change to
