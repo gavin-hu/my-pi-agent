@@ -281,11 +281,7 @@ interface ReportSample {
 	closing: string;
 }
 
-/**
- * The marks from worst to best, as §4's **Header** bullet orders a half's mark: `✕` over `!` over
- * `?` over `✓`. A half reads the worst mark among its own rows, and `?` outranks `✓` so an unread
- * row is never shown as clear.
- */
+/** The marks from worst to best, as §4's **Header** bullet orders them: `✕` over `!` over `?` over `✓`. */
 const SEVERITY = ["✓", "?", "!", "✕"];
 
 /** The half each table section speaks for, in the word §4's header prints for it. */
@@ -299,22 +295,14 @@ function labelOfCheck(name: string): string {
 	return name.toLowerCase().replaceAll(" ", "-");
 }
 
-/** The rank a mark carries, in the order `SEVERITY` states. */
-function rankOf(mark: string): number {
-	return SEVERITY.indexOf(mark);
-}
-
 /** The worst mark among a set of ranks: the one a half's header carries. */
 function worstOf(ranks: readonly number[]): string | undefined {
 	return ranks.length === 0 ? undefined : SEVERITY[Math.max(...ranks)];
 }
 
 /**
- * The fenced block under `## 4. Report`, read as the specimen it shows.
- *
- * The rules are the frame: the header is the line above the first, the rows sit between the two,
- * and the closing line is the one below the last. A block that has moved or lost its rules is not a
- * specimen, and answering `undefined` is what makes the case below fail loudly rather than pass.
+ * The fenced block under `## 4. Report`: the header above the first rule, the rows between the two,
+ * the closing line below the last. A block that moved answers `undefined`, so the case fails loudly.
  */
 function reportSampleOf(text: string): ReportSample | undefined {
 	const start = text.indexOf("## 4. Report");
@@ -345,8 +333,7 @@ function reportSampleOf(text: string): ReportSample | undefined {
 function halvesOfChecks(): Map<string, string> {
 	const halves = new Map<string, string>();
 	for (const { section, word } of HALVES) {
-		for (const cells of rowsOf(checks, section)) {
-			const name = cells[0];
+		for (const [name] of rowsOf(checks, section)) {
 			if (name !== undefined) halves.set(labelOfCheck(name), word);
 		}
 	}
@@ -377,8 +364,7 @@ describe("the report sample", () => {
 
 	test("marks each half with the worst of its own rows", () => {
 		const { header, rows } = sample();
-		// A row whose label names no check belongs to no half, so it would drop out of the worst-of
-		// below and let the case pass on a header nothing contradicts — the vacuity this asserts away.
+		// An unroutable row drops out of the worst-of below, letting a contradicted header pass.
 		const unroutable = rows.filter((row) => !halves.has(row.label)).map((row) => row.label);
 		expect(unroutable, "a row no half can claim cannot be counted into one").toEqual([]);
 		const stated = [...header.matchAll(/\b(session|repo)\s+([✓✕!?])/gu)].flatMap((matched) =>
@@ -386,7 +372,7 @@ describe("the report sample", () => {
 		);
 		expect(stated.length, "a header naming no half carries no mark to check").toBeGreaterThan(0);
 		const offenders = stated.flatMap(({ word, mark }) => {
-			const ranks = rows.flatMap((row) => (halves.get(row.label) === word ? [rankOf(row.mark)] : []));
+			const ranks = rows.flatMap((row) => (halves.get(row.label) === word ? [SEVERITY.indexOf(row.mark)] : []));
 			const want = worstOf(ranks) ?? "✓";
 			return want === mark ? [] : [`${word} reads ${mark}, and its own rows make it ${want}`];
 		});
@@ -399,8 +385,7 @@ describe("the report sample", () => {
 		expect(counts?.length ?? 0, "the closing line states findings, actions and unread checks").toBe(4);
 		const findings = rows.filter((row) => row.mark === "✕" || row.mark === "!").length;
 		const unread = rows.filter((row) => row.mark === "?").length;
-		expect(Number(counts?.[1] ?? -1), "findings")
-			.toBe(findings);
+		expect(Number(counts?.[1] ?? -1), "findings").toBe(findings);
 		expect(Number(counts?.[2] ?? -1), "actions").toBe(actions);
 		expect(Number(counts?.[3] ?? -1), "unread").toBe(unread);
 	});
