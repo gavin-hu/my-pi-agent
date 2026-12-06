@@ -312,6 +312,18 @@ export function isCloseKey(data: string): boolean {
 	return matchesKey(data, Key.escape) || matchesKey(data, Key.ctrl("c"));
 }
 
+/**
+ * Whether `data` dismisses the screen: Escape, Ctrl+C, or `q`.
+ *
+ * `q` is the dock family's own close key — `/memory`, `/worktree` and the boards name it on their
+ * pages — so a screen that binds it closes the way its siblings do. Only for a screen whose whole
+ * state is on it: a detail layer closes a pane, and a surface that ends something longer-lived than
+ * the screen keeps {@link isCloseKey}, or tests {@link isInterruptKey} first.
+ */
+export function isDismissKey(data: string): boolean {
+	return isCloseKey(data) || data === "q";
+}
+
 /** Whether `data` is the interrupt key, Ctrl+C, which stops the turn itself. */
 export function isInterruptKey(data: string): boolean {
 	return matchesKey(data, Key.ctrl("c"));

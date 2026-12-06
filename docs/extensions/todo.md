@@ -56,7 +56,7 @@ The list is session state, not a file: a new session starts empty, and
 `/resume` or `/tree` restores the list for that point in history.
 
 On the `/todos` screen: `↑`/`↓` or `j`/`k` scroll one row, `PgUp`/`PgDn` page,
-`g`/`G` jump to the ends, and `Esc` closes it. The rail and the screen need the
+`g`/`G` jump to the ends, and `Esc`, `q` or Ctrl+C closes it. The rail and the screen need the
 interactive terminal; a scripted run gets the tool result only.
 
 ## Limits

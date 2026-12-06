@@ -19,6 +19,9 @@ export const KEY_PAGE_UP = "\x1b[5~";
 export const KEY_PAGE_DOWN = "\x1b[6~";
 export const KEY_HOME = "\x1b[H";
 export const KEY_END = "\x1b[F";
+export const KEY_ESCAPE = "\x1b";
+export const KEY_CTRL_C = "\x03";
+export const KEY_Q = "q";
 
 /** A complete wheel event, as the host delivers it. */
 export function wheelEvent(delta: number): TuiMouseEvent {

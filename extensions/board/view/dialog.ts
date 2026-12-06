@@ -341,17 +341,47 @@ __INLINE_MARKDOWN__
   }
 
   /**
+   * What the open record is drawn from: the card's revision, where it sits among the drawn cards,
+   * and the two words the frame holds for whoever holds it.
+   *
+   * A frame fills the panel only when one of these moved. Everything else the panel prints is
+   * either the card's own record — which the revision covers, because a write moves it — or a
+   * stamp the ticker rewrites in place. The drawn ids are here because the record names its
+   * position ("card 3 of 9"), and a card arriving in front of it moves that number without moving
+   * this card; the two holder words are the frame's, not the card's, the same as on the face.
+   */
+  function panelSig(view, card) {
+    var drawn = board.drawnCards();
+    var ids = [];
+    for (var i = 0; i < drawn.length; i++) ids.push(drawn[i].getAttribute("data-card"));
+    var holder =
+      card.owner === undefined
+        ? ""
+        : board.nameOf(view, card.owner) + "\u0000" + board.addressOf(view, card.owner);
+    return card.id + "|" + card.rev + "|" + ids.join(",") + "|" + holder;
+  }
+
+  /**
    * Keep an open record current: fill it from the frame, or close it when its card left.
    *
    * The frame owns this rather than the open handler: a peer's note moves the card's
    * revision, and a panel left showing the record it was opened with is a page that lies
-   * for as long as the tab stays open.
+   * for as long as the tab stays open. What it must not do is rewrite the panel while a reader
+   * has a selection in it: a provenance sentence, a contract line or a note is text a reader
+   * copies, and a fill every frame destroyed that selection every five seconds and re-announced
+   * the panel's live region with it.
    */
   board.syncDialog = function (view) {
     if (board.openId === undefined) return;
     var card = board.findCard(view, board.openId);
-    if (card) fillDialog(card, view);
-    else board.closeCard();
+    if (card === undefined) {
+      board.closeCard();
+      return;
+    }
+    var sig = panelSig(view, card);
+    if (board.openSig === sig) return;
+    board.openSig = sig;
+    fillDialog(card, view);
   };
 
   /** Fill and open the card dialog. */
@@ -366,6 +396,7 @@ __INLINE_MARKDOWN__
     board.visited[id] = true;
     board.current = id;
     fillDialog(card, view);
+    board.openSig = panelSig(view, card);
     board.markCards();
     window.bfCard.open();
   };
@@ -381,7 +412,9 @@ __INLINE_MARKDOWN__
   var cardDialog = document.getElementById("board-card-dialog");
   if (cardDialog) {
     new MutationObserver(function () {
-      if (cardDialog.hidden) board.openId = undefined;
+      if (!cardDialog.hidden) return;
+      board.openId = undefined;
+      board.openSig = undefined;
     }).observe(cardDialog, { attributes: true, attributeFilter: ["hidden"] });
   }
 })();`;
