@@ -45,6 +45,16 @@ interface ModeEditorOptions {
 
 /** The composer with Shift+Tab bound to plan mode and its border to the mode's own colour. */
 export class ModeEditor extends CustomEditor {
+	/**
+	 * The working line, as the host handed it over: its ink is painted when it is cached, so a
+	 * role change has to reach it rather than the field alone.
+	 */
+	private indicator: Parameters<CustomEditor["setWorkingStatusIndicator"]>[0];
+	/** The function this editor last wrote into `borderColor`; anything else there is foreign. */
+	private ink: ((text: string) => string) | undefined;
+	/** The role {@link ink} paints, so a flip is one repaint however many frames follow. */
+	private role: "warn" | "accent" | undefined;
+
 	constructor(
 		tui: TUI,
 		theme: EditorTheme,
@@ -66,11 +76,28 @@ export class ModeEditor extends CustomEditor {
 		super.handleInput(data);
 	}
 
+	override setWorkingStatusIndicator(indicator: Parameters<CustomEditor["setWorkingStatusIndicator"]>[0]): void {
+		this.indicator = indicator;
+		super.setWorkingStatusIndicator(indicator);
+	}
+
 	override render(width: number): string[] {
 		// Planning's role, so the border and the bar's `≡ plan` chip agree. At rest the
 		// border keeps `accent`: that is the composer's own highlight, not a mode read.
 		const role = this.options.isPlanning() ? "warn" : "accent";
-		this.borderColor = (text) => paint(this.options.theme(), role, text);
+		// The host writes this field behind the editor's back — it copies the default editor's
+		// ink onto a freshly installed one (`interactive-mode.js:2312-2314`) and stamps the
+		// thinking ink on every session rebind (`:3760-3771`). Its embedded working line is a
+		// *painted* string: the ink is whatever this field held when the line was cached
+		// (`:1900-1904`, `loader.js:78-88`), so a row can come to hold the rule in one role and
+		// the line in another. Repainting the line only when the ink actually moved is what keeps
+		// one role per row without asking for a render on every frame.
+		if (this.ink === undefined || this.borderColor !== this.ink || role !== this.role) {
+			this.ink = (text: string) => paint(this.options.theme(), role, text);
+			this.borderColor = this.ink;
+			this.role = role;
+			this.indicator?.invalidate();
+		}
 		return super.render(width);
 	}
 }
