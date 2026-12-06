@@ -399,6 +399,7 @@ export const EXTENSION_SUITES: Record<string, readonly string[]> = {
 		"review-mount",
 		"review/model",
 		"render/dialog",
+		"render/primitives",
 		"render/tui",
 		"web/web-lazy",
 		"web/web-anchor",
