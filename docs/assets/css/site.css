@@ -539,6 +539,27 @@ body.is-nav-open {
 	margin: 1.75rem 0;
 }
 
+/* The five reads, as a band: the article's own words in five cells, so a reader who
+   scans only this still gets the argument. A cell wraps rather than shrinking past
+   its label on a phone, and the tokens are the palette's, never a value. */
+.prose .reads {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.5rem;
+	margin: 1.75rem 0;
+}
+
+.prose .reads span {
+	flex: 1 1 6rem;
+	padding: 0.7rem 0.5rem;
+	color: var(--text);
+	font-weight: 600;
+	text-align: center;
+	background: var(--canvas-subtle);
+	border: 1px solid var(--border);
+	border-radius: var(--radius-large);
+}
+
 .prose figcaption {
 	margin-top: 0.5rem;
 	color: var(--muted);
