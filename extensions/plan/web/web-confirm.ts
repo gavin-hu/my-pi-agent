@@ -32,20 +32,12 @@ export const WEB_CONFIRM_JS = String.raw`  var pendingConfirm = null;
   });
 
   // With nothing unsaved the action runs as before; with comments the file does not have,
-  // the dialog says what the action ends. A reviewer has no way to end the review, so only
-  // the owner's Back to Pi asks.
+  // the dialog says what the action ends.
   function askSave() {
     if (saved || approved || closed) return;
     if (confirmNoDraft()) return;
     if (!dirty) return save();
     openConfirm("save", save);
-  }
-
-  function askPost() {
-    if (saved || approved || closed) return;
-    if (confirmNoDraft()) return;
-    if (!dirty) return postComments();
-    openConfirm("post", postComments);
   }
 
   function askCancel() {
@@ -56,7 +48,6 @@ export const WEB_CONFIRM_JS = String.raw`  var pendingConfirm = null;
     openConfirm("leave", cancel);
   }
 
-  if (postButton) postButton.addEventListener("click", askPost);
   if (saveButton) saveButton.addEventListener("click", askSave);
   if (cancelButton) cancelButton.addEventListener("click", askCancel);
 `;

@@ -21,19 +21,13 @@ export const WEB_STATE_JS = String.raw`  var dataNode = document.getElementById(
   }
   var token = typeof data.token === "string" ? data.token : "";
   var limits = data.limits || fallback.limits;
-  // Who the server says is looking: the owner approves, a reviewer comments, a viewer reads.
+  // Who the server says is looking: the owner approves, a viewer reads.
   // A role this page does not know is an owner's, which is the stricter guess: it draws the
   // controls, and the server refuses every write the browser then sends.
-  var role = data.role === "reviewer" || data.role === "viewer" ? data.role : "owner";
-  var reviewerName = typeof data.author === "string" ? data.author : "";
-  if (!reviewerName) {
-    try { reviewerName = window.localStorage.getItem("bf-review-name") || ""; } catch (error) { reviewerName = ""; }
-  }
-  // Set once the server has bound a name to this link, which makes it final.
-  var reviewerBound = typeof data.author === "string" && !!data.author;
+  var role = data.role === "viewer" ? "viewer" : "owner";
   var DRAFT_REFUSAL = "Add or discard the comment you are writing.";
   // What a body-less conflict says. A 409 the server explained is reported in its
-  // own words: a plan that moved and a link bound to another name both land here.
+  // own words: a plan that moved under the page lands here.
   var PLAN_MOVED = "The plan changed on disk \u2014 reload to review again.";
   var annotations = Array.isArray(data.annotations) ? data.annotations.slice() : [];
   /**
@@ -109,7 +103,6 @@ export const WEB_STATE_JS = String.raw`  var dataNode = document.getElementById(
   var stateEl = document.getElementById("review-state");
   var approveButton = document.getElementById("approve");
   var saveButton = document.getElementById("save");
-  var postButton = document.getElementById("post");
   var cancelButton = document.getElementById("cancel");
   var outlineList = document.getElementById("outline-list");
   var viewSwitch = {
