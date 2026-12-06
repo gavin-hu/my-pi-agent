@@ -122,6 +122,28 @@ export const BOARD_CARD_JS = String.raw`(function () {
 
   board.reasonNode = reasonNode;
 
+  /**
+   * What one face is drawn from: the inputs its builder reads, and nothing the ticker moves.
+   *
+   * The card's own revision carries every field its file writes, and the two edges carry what the
+   * rest of the board decides — a blocker finished in another lane moves this face's sentence
+   * without moving this file. The holder's two words are the frame's rather than the card's: a
+   * session renamed on the bus changes the word this face prints and no card file at all, so a key
+   * of revisions alone left the old name standing until a neighbour moved.
+   *
+   * The age is deliberately absent: the meta line prints one and refreshAges rewrites it in place
+   * every tick, so a key that covered the drawn text would rebuild every card a minute. The rule
+   * for any fact added below is the same — name the input, never the sentence.
+   */
+  function faceSig(view, card) {
+    var holder =
+      card.owner === undefined
+        ? ""
+        : board.nameOf(view, card.owner) + "\u0000" + board.addressOf(view, card.owner);
+    return card.id + ":" + card.rev + "|" + (card.waits || "") + "|" + (card.dependents || "") + "|" + holder;
+  }
+  board.faceSig = faceSig;
+
   /** The one line under a card's meta: why it sits where it does. */
   function reasonOf(card) {
     // An order is the strongest reason a card is not being worked on, and the one a

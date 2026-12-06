@@ -214,6 +214,7 @@ export const EXTENSION_SUITES: Record<string, readonly string[]> = {
 		"view/machines",
 		"view/fields-behaviour",
 		"view/header-behaviour",
+		"view/hold",
 		"view/filter-behaviour",
 		"view/kind",
 		"view/lane-heads",

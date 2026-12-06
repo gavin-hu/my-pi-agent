@@ -413,17 +413,24 @@ __RUNTIME__
   }
 
   /**
-   * What one face is drawn from: the card's own revision, and the two facts about it that
-   * the rest of the board decides.
+   * What one face is drawn from: the inputs its builder reads, and nothing the ticker moves.
    *
-   * A face prints what the card waits for and what it holds up, both derived from other
-   * cards, so a blocker finished in another lane moves nothing in this card's record — and
-   * a lane keyed on revisions alone kept a sentence the board had already left behind. The
-   * Team tab's queue carries its rows' reasons the same way: a signature lists the facts a
-   * row prints, not just the row's own file.
+   * The card's own revision carries every field its file writes, and the two edges carry what the
+   * rest of the board decides — a blocker finished in another lane moves this face's sentence
+   * without moving this file. The holder's two words are the frame's rather than the card's: a
+   * session renamed on the bus changes the word this face prints and no card file at all, so a key
+   * of revisions alone left the old name standing until a neighbour moved.
+   *
+   * The age is deliberately absent: the meta line prints one and refreshAges rewrites it in place
+   * every tick, so a key that covered the drawn text would rebuild every card a minute. The rule
+   * for any fact added here is the same — name the input, never the sentence.
    */
-  function faceSig(card) {
-    return card.id + ":" + card.rev + "|" + (card.waits || "") + "|" + (card.dependents || "");
+  function faceSig(view, card) {
+    var holder =
+      card.owner === undefined
+        ? ""
+        : board.nameOf(view, card.owner) + "\u0000" + board.addressOf(view, card.owner);
+    return card.id + ":" + card.rev + "|" + (card.waits || "") + "|" + (card.dependents || "") + "|" + holder;
   }
 
   /** Draw the lanes, rebuilding only one whose faces actually moved. */
@@ -460,7 +467,11 @@ __RUNTIME__
       section.style.setProperty("--lane-count", String(lane.cards.length));
       var shown = lane.cards.filter(function (card) { return rank(card, query) !== undefined; });
       shownTotal += shown.length;
-      var sig = lane.cards.map(faceSig).join(",") + "|" + query;
+      var sig = lane.cards
+        .map(function (card) {
+          return board.faceSig(view, card);
+        })
+        .join(",") + "|" + query;
       if (section.getAttribute("data-sig") !== sig) {
         section.setAttribute("data-sig", sig);
         var list = section.querySelector('.' + N.laneList);
