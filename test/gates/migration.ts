@@ -57,6 +57,7 @@ export const NOT_YET_LAWS: readonly Pending[] = [
 	{ id: "shared-helpers", why: "parses sources with the TypeScript AST to find a copied body" },
 	{ id: "site-docs", why: "reads PNG headers and the site's bytes beside the pages" },
 	{ id: "skill-bank", why: "reads the skills' bank page" },
+	{ id: "slots", why: "drives the lease over a real temp directory and an injected clock" },
 	{ id: "spliced-bodies", why: "imports the page sources to splice their bodies" },
 	{ id: "theme", why: "does the palette maths over the shipped theme JSON" },
 	{ id: "tool-caps", why: "walks the registered schemas through the fake runtime" },

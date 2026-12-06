@@ -33,16 +33,18 @@ export interface Budget {
 /**
  * The budget a machine gets when it has written none.
  *
- * `slots` is half the cores an eight-core laptop has, because a browser file costs a core and a
- * half while it draws and the suites that spawn beside it need the rest. It is a starting number
- * rather than a measurement: `budget.json` in the same directory is what a person who measured
- * writes, and `test/slots.test.ts` holds the fallback to this value.
+ * `slots` is one per worker an eight-core box runs, because the pool this replaced kept exactly one
+ * browser for the machine and every file now boots its own: two panes at `--parallel=4` measured a
+ * suite's hook timing out at four. `waitMs` is a fifth of the shortest hook budget (10 s), so a
+ * waiter that cannot be seated runs outside the lease rather than dying against its own hook — that
+ * failure is what the first two-pane run after the pool went produced, and it cost a whole suite.
+ * `budget.json` in the same directory is what a person who measured writes.
  */
 export const DEFAULT_BUDGET: Budget = {
-	slots: 4,
+	slots: 8,
 	leaseTtlMs: 10 * 60_000,
 	pollMs: 250,
-	waitMs: 30_000,
+	waitMs: 5_000,
 };
 
 /**
