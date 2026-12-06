@@ -36,15 +36,12 @@ describe("note problems", () => {
 		const quoted = "a note quoting `<!--`";
 		const legal = `${quoted} ${"w".repeat(MAX_ENTRY_CHARS - quoted.length - 1)}`;
 		const over = `<!-- ${"x".repeat(MAX_ENTRY_CHARS + 1 - 5)}`;
-		const content = [
-			`- ${legal} <!-- id: a1b2c3 key: quoted-opener -->`,
-			`- ${over} <!-- id: b2c3d4 -->`,
-		].join("\n");
+		const content = [`- ${legal} <!-- id: a1b2c3 key: quoted-opener -->`, `- ${over} <!-- id: b2c3d4 -->`].join("\n");
 
 		expect(legal.length).toBe(MAX_ENTRY_CHARS);
-		expect(noteProblems(parseNoteLines(content), MAX_ENTRY_CHARS).map((problem) => [problem.line, problem.length])).toEqual([
-			[2, over.length],
-		]);
+		expect(
+			noteProblems(parseNoteLines(content), MAX_ENTRY_CHARS).map((problem) => [problem.line, problem.length]),
+		).toEqual([[2, over.length]]);
 	});
 
 	test("a note with no trailer is not a problem", () => {
