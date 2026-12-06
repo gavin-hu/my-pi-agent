@@ -6,7 +6,8 @@
  * its three ends — and `release.html`, the version poster whose five panels are
  * what the writer reads instead of a diff. Every card is captured by
  * `capture:cards` at 1200×675, except the ends card, which takes the 1200×1500
- * portrait a timeline shows uncropped.
+ * portrait a timeline shows uncropped, and the article's tail figure, a 1200×400
+ * band that holds five lines of a shell.
  *
  * The palette is the browser kit's — `lib/surface/web/tokens.ts`, the one the served pages
  * draw from — copied here because a page opened from `file://` cannot import
@@ -992,4 +993,127 @@ body {
 .strip--poster .chip {
 	font-size: 16px;
 	padding: 6px 12px;
+}
+
+/* ------------------------------------------------- the black-box article's two */
+
+/* The hero: the box a reader thinks they must open, and the five things actually
+ * read in its place. Left column is the box, right column the reads, one arrow
+ * per read — so the picture says "five", not "one".
+ */
+.split {
+	margin-top: 26px;
+	display: flex;
+	gap: 40px;
+	align-items: stretch;
+}
+
+.box {
+	flex: 0 0 300px;
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+	padding: 20px 22px;
+	background: var(--canvas);
+	border: 1px solid var(--line-strong);
+	border-radius: 14px;
+}
+
+.box__label,
+.reads__label {
+	font-family: var(--font-mono);
+	font-size: 13px;
+	letter-spacing: 0.08em;
+	text-transform: uppercase;
+	color: var(--dim);
+}
+
+.box__item {
+	font-size: 22px;
+	font-weight: 650;
+	color: var(--muted);
+}
+
+/* The box's own punchline, at the foot of the column it fills: the panel is tall
+ * because the five reads are, and an empty half says the box is smaller than it looks. */
+.box__note {
+	margin-top: auto;
+	padding-top: 12px;
+	border-top: 1px solid var(--line);
+	font-size: 15px;
+	color: var(--dim);
+}
+
+.reads {
+	flex: 1 1 auto;
+	display: flex;
+	flex-direction: column;
+	gap: 10px;
+}
+
+.read {
+	display: flex;
+	align-items: baseline;
+	gap: 14px;
+	padding: 9px 16px 9px 12px;
+	background: var(--surface);
+	border: 1px solid var(--line);
+	border-radius: 10px;
+}
+
+.read::before {
+	content: "←";
+	font-family: var(--font-mono);
+	color: var(--accent);
+}
+
+.read__name {
+	font-size: 20px;
+	font-weight: 650;
+	color: var(--text);
+}
+
+.read__why {
+	margin-left: auto;
+	font-size: 15px;
+	color: var(--dim);
+}
+
+/* The hero is a diagram, not a poster: one drawing and one foot line, so it needs
+ * less box than the card the set posts. The tail is a band: five lines of a shell,
+ * and the two numbers that disagree. */
+.card--hero {
+	height: 560px;
+}
+
+.card--band {
+	height: 400px;
+}
+
+.term {
+	margin-top: 24px;
+	padding: 18px 22px;
+	background: var(--canvas);
+	border: 1px solid var(--line-strong);
+	border-radius: 14px;
+	font-family: var(--font-mono);
+	font-size: 20px;
+	line-height: 1.6;
+	color: var(--text);
+}
+
+.term__line {
+	display: block;
+}
+
+.term__dim {
+	color: var(--dim);
+}
+
+.term__bad {
+	color: var(--danger);
+}
+
+.term__good {
+	color: var(--success);
 }

@@ -2,11 +2,13 @@
 
 *A builder's log of the five things I read instead of a diff — and what each one cost me to learn.*
 
+<img src="../../assets/cards/black-box-hero.png" alt="A poster headed Five things, none of them code: on the left a box labelled the model, the diff and the internals, and the line the part nobody reads at the sign; on the right five arrows pointing back out to a column headed what I actually read — contract, run line, note, tree and boundary, each with the words that say what it settles" width="1200" height="560">
+
 The question I get every time someone opens this repo: "who reviewed all this code?"
 
 I did not. That is the point of this post.
 
-`@gavin-hu/my-pi-agent` is a Pi package — 22 extensions, 6 skills, 2 themes — and its board archive holds 1,142 finished cards; ids now run past 1,340. One gate guards it: `bun run check`. Two signatures gate every card: a person approves the *contract* before any work starts, and a person signs the *run* before it lands. I am that person, twice.
+`@gavin-hu/my-pi-agent` is a Pi package — 22 extensions, 6 skills, 2 themes — with more than a thousand finished cards in its board's archive. One gate guards it: `bun run check`. Two signatures gate every card: the *contract* is approved before any work starts, and the *run* is signed before it lands. The pen belongs to the seat, never to the session doing the work — and the seat is mine. I sign both.
 
 What I do not do is read the diff.
 
@@ -14,33 +16,33 @@ What I read instead is five things, and none of them is code: a contract, a run 
 
 Two boundaries before you are disappointed. I don't read the diff at the sign; I do read the merge conflict, by hand, every time `main` comes back into a branch. And of the five failures below, not one was a bug in the code — all five were failures of the *oracle*.
 
-> **Image 1 — hero, 4:5.** The box (the model · the diff · the internals) with five labelled arrows out of a band labelled "what I actually read": contract · run line · signed tree · boundary · note. Caption: *"Five things. None of them code."*
-
 ## 1. I stopped reading the diff. I read the contract's four lines.
 
-A card cannot leave `plan` until it promises four things: **goal**, **acceptance**, **scopeOut**, **verify**. Verify is not a description. It is a command — here, `bun run check`.
+A card cannot leave `plan` until it promises four things: **goal**, **acceptance**, **scopeOut**, **verify**. Verify is not a description. It is a command whose failure is this card's own half-done case — for a broad card, `bun run check`; for a narrow one, the suite that would have caught it.
+
+<img src="../../assets/screens/card-dialog.png" alt="The card dialog over the board: the card's title with its type, owner, lane and age; its reason line under it; the contract with goal, acceptance, scope out and verify named on the left and the words that answer each on the right; the approval line naming the pen that signed it and how long ago; then the plan it is started from, the paths that bound it, and the record's last write" width="1280" height="480">
 
 Four, not one, because each line refuses a different lie. *Goal* refuses work nobody wanted. *Acceptance* refuses work that only handles the author's case. *ScopeOut* refuses work that quietly grew. *Verify* refuses work that isn't done — and it is the only one a machine can argue with.
 
 Read those four lines instead of a 400-line diff and you are reading the same decision in a form you can check in ninety seconds.
 
-**The failure, #1280.** The work was done and the gate was green, so I presented it. The gate refused — and it was right. What I had tested was a *working tree*. What I presented was a *commit*. One line in a test fixture had been written and never staged. My checkout passed; the commit did not; the sha I was vouching for did not contain the fix I had been happily running for an hour.
+**The failure.** The work was done and the gate was green, so I presented it. The gate refused — and it was right. What I had tested was a *working tree*. What I presented was a *commit*. One line in a test fixture had been written and never staged. My checkout passed; the commit did not; the sha I was vouching for did not contain the fix I had been happily running for an hour.
 
-The repair is one line, and its commit message is better than any explanation I could write — `f23986a5`: *"the tip failed the suite its working tree had passed — the present named a commit whose checked-out tree was tested and whose commit was not."*
+The repair is one line, and its commit message is better than any explanation I could write: *"the tip failed the suite its working tree had passed — the present named a commit whose checked-out tree was tested and whose commit was not."*
 
 You stop reading the diff, and the diff becomes the thing you must be most careful about. Not its content. Its identity.
 
-> **Image 2 — under this section, 4:5 crop of `assets/screens/board.png`**, one card's four contract lines legible. Caption: *"The card that cannot leave plan."*
+<!-- Image 2: no brief left — the card dialog above is the picture it asked for. -->
 
 ## 2. I stopped reading the internals. I read one line of a plan.
 
-Every plan here ends with a section called Verification, and every item in it is one of two shapes: `— run: <command>` or `— judged`. That is the entire design. A claim is either proven by a machine or admitted to be a human's opinion, and there is no third shape for "probably fine".
+Every plan here carries a section called Verification — the sixth of eight, between the risks and the steps — and every item in it is one of two shapes: `— run: <command>` or `— judged`. That is the entire design. A claim is either proven by a machine or admitted to be a human's opinion, and there is no third shape for "probably fine".
 
 It is the smallest gate I own. It fits in a diff of a plan. It survives `/compact`. When a 60-line plan arrives for approval and something in me wants to skim, I read that section and the Outcome line, and nothing else.
 
 **The failure is the quiet one.** `— judged` is a word that gets copy-pasted. On its own item it is honest — "this looks right at 40 columns in the settings pane" is a real judgement nobody can script. It goes dishonest by *drift*: a change nobody looked at inherits a `judged` from the item above it, because the shape of the section looked right.
 
-Nobody diffs a plan. That is exactly why the word has to be checked, and why I landed a rule instead of a habit: an item is `judged` only if I can name who judged it. Everything else names a command.
+Nobody diffs a plan. That is exactly why the word has to be checked — and the tool will not check it for me: a claim that names no command is read as `judged` at the close, because the close asks a person either way. So the rule is mine rather than the tool's: an item is `judged` only when I can name who judged it, and everything else names a command.
 
 ## 3. I stopped trusting my memory. I read a note.
 
@@ -60,7 +62,9 @@ I ran the suite like this: `bun test extensions/… | tail -40`. A suite failed.
 
 So a red gate read green, an over-budget ratchet row (the module-count ceiling) sat behind it, and I presented the card on top of a lie I had constructed myself.
 
-**#1342** — merge `e81cf59ad`, *"the code-review block draws the review, not the model's sentence."* The fix worth having was not in my discipline. It was in the gate:
+<img src="../../assets/cards/black-box-tail.png" alt="A terminal band: bun test extensions/… | tail -40 shows the tail of a red run, 1 fail, and then echo $? answers 0 — the pipeline returns its last command's status, the tail's, not the suite's" width="1200" height="400">
+
+*"The code-review block draws the review, not the model's sentence."* The fix worth having was not in my discipline. It was in the gate:
 
 - `present` runs the contract's verify command itself, in the tree the card names, and refuses when the command fails, when the tree is dirty, or when the module or suite size bars are red.
 - `sign` runs nothing. It signs the run that was presented.
@@ -71,13 +75,11 @@ I did not invent that last one from paranoia. I signed a card, merged `main` in 
 
 One honest asymmetry remains, and it's the most useful thing in this post: **two gates refuse, one habit only hopes.** `present` and the landing refuse. But `bun run check` itself is a habit — a landing runs neither the gate nor the formatter. If I skip it, nothing stops me. The machine gates are real gates. The rest is character.
 
-> **Image 3 — under this section.** The `| tail -40` pipeline and the `exit=0` it reported, as a 60-column, 13px image. Caption: *"The gate that lied, and the pipe that made it lie."*
-
 ## 5. I stopped trusting my checkout. I read the boundary.
 
 A task moves onto its own branch in a `git worktree` before I touch it, and while a card is in `execute` its `paths` bound what may be written. The shell is closed entirely while a card sits in `plan`.
 
-**The failure is my favourite, because it is arithmetic.** There is a bar: no module past 600 lines, measured on the tip you present. I trimmed a module to exactly 600 — proud of myself, standing on the line — and another branch trimmed the same module to exactly 600. They merged. It was 601.
+**The failure is my favourite, because it is arithmetic.** There is a bar: no module past an agreed number of lines, measured on the tip you present. I trimmed a module to exactly the bar — proud of myself, standing on the line — and merged into a `main` that had added a line to the same file. A clean merge keeps both sides, because that is what a clean merge does. It was one line over.
 
 A landing runs neither the gate nor the formatter, so nothing caught it in the merge itself.
 
@@ -99,7 +101,7 @@ The bill, since the argument is only as good as the bill:
 
 ## Close
 
-1,142 cards. No diff review. Five things I read instead.
+A thousand cards. No diff review. Five things I read instead.
 
 If you want the mechanism rather than the story, [`card`](../extensions/card.md) is the whole practice in one page: the four contract lines, the two signatures, and what a refusal says.
 
