@@ -64,6 +64,12 @@ dropped on `agent_settled` and counted only beside a fresh heartbeat — it is t
 A record that cannot be written says so: one `session-bus: heartbeat failed: …` line on stderr when
 a streak starts, and one `… recovered` when a whole tick beats again — never one per tick, so a
 failing write is visible without owning the terminal.
+**A write replaces a row; only a join creates one.** The beat, a turn's two edges and the mail cursor
+all write through the same replace, so a row a peer's prune took cannot come back without the claims
+that lapsed with it. The write answers that the row is gone, and the pane says so once —
+`session-bus: a peer pruned this session's row; it is off the bus until /team join` — and ends its
+membership the way a leave does: the store and the id stay, the watch stops, and the pane reads as a
+guest until a join mints the row again and a card's advance re-takes its paths.
 It names the machine that wrote it: another machine's record — a store can live where a sync client
 replicates it — is judged by its heartbeat alone, so it reads `quiet`, never `gone`, once that ages.
 The Team tab draws a row per machine saying when it was last seen, and names it on a session there.
@@ -117,7 +123,7 @@ authentication between sessions; the [agent directory](../security.md#the-agent-
 or team join asks for `wake`, so a handoff, an ask, or a sign starts a turn in an idle teammate.
 - Reading is not joining: `/sessions` shows a board you are not on until you join or act.
 - Mail is kept, not consumed: a `read` marks it told so the count falls, and the files stay until a person clears one or the clock ends it. An unusable `after` or `before` continues from the last page rather than refusing the read.
-- Membership belongs to the process, not the transcript: a `/new` and a `/reload` keep the record — its name, its watch, its claims, its unread count — so a reloaded pane is still on the bus and its next start beats it, while a quit, a `/resume` and a `/fork` give the row up. A join then takes back the id a process that died left under the transcript, so a resumed pane's address resolves again; every read names the row this process serves rather than a dead one its transcript id still names, and a record whose process has ended is nobody's membership, so no surface draws its name.
+- Membership belongs to the process, not the transcript: a `/new` and a `/reload` keep the record — its name, its watch, its claims, its unread count — so a reloaded pane is still on the bus and its next start beats it, while a quit, a `/resume` and a `/fork` give the row up. A row a peer's prune takes ends it the same way a quit does: the pane keeps its store, its id and what a card names, reads as a guest, and its next beat says so once instead of putting the row back. A join then takes back the id a process that died left under the transcript, so a resumed pane's address resolves again; every read names the row this process serves rather than a dead one its transcript id still names, and a record whose process has ended is nobody's membership, so no surface draws its name.
 - A pane that loads this package from a checkout can hold modules from either side of a landing: the entry imports `status.ts`, `open.ts`, the record writer, the mail family and `overlap.ts` on first use, so one of those is read from disk *later* than the `runtime.ts` that hands it its arguments. Nothing shows until a landing changes what one expects of the other, and then it is one sentence — `recordTypes is not a function` on the first `session status` after it, and on a `send` of an `ask`, which reads status first. Nothing is broken and no suite can see it: `/reload`, or a restart, re-imports the entry as one commit, and a pane started after the landing cannot hit it. The [troubleshooting index](../troubleshooting.md) keys the sentence.
 - The board acts on your own state only — it never consumes mail or touches a peer's claims.
 - Two listening peers can wake each other in a loop; stop listening on one.
