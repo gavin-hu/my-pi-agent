@@ -187,7 +187,7 @@ export const CARD_VERBS: Verbs<CardAction> = {
 		present: "asks for the signature its lane owes — the contract in `plan`, the run past `execute`; `sign` answers it",
 		sign: "writes the signature its gate owes, as the hand the pen allows — `override` waives the check on a `lead` board",
 		resign: "drops the spot-check a moved trunk outgrew, keeping contract and approval",
-		hand: "offers it to a peer, who claims it — `to` names one, or `*` for every live session; the card stays nobody's",
+		hand: "offers it to a peer, who claims it; the card stays nobody's",
 		archive: "sets one finished card aside",
 		drop: "deletes a `backlog` or a `done` card, or one you hold",
 		land: "lands a reviewed card from the seat",
