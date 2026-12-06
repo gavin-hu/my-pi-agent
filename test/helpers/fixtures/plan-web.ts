@@ -5,7 +5,8 @@
  * listener share.
  *
  * A review session owns a loopback socket, so `reviewSuite()` hands out `start` and
- * `startShared` and closes whatever they opened after every test.
+ * `startWithStore` — the same start, plus the store handles a case drives by hand — and
+ * closes whatever they opened after every test.
  */
 
 import { afterEach, expect } from "bun:test";
@@ -437,7 +438,7 @@ export function reviewSuite() {
 	}
 
 	/** A started review plus the store handles its own start would hide: drive one plan twice. */
-	async function startShared(
+	async function startWithStore(
 		deps: Partial<PlanWebReviewDeps> = {},
 		options: PlanReviewOptions = {},
 		plan = "# Plan\n- [ ] one\n- [ ] two\n",
@@ -457,7 +458,7 @@ export function reviewSuite() {
 		return { review, session, content, store, rewrite, remove };
 	}
 
-	return { start, startShared };
+	return { start, startWithStore };
 }
 
 /** One review route, on the page's own mount: `…/plan/<id>/api/feedback?token=…`. */

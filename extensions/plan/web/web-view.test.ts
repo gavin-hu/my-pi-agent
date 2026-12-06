@@ -30,7 +30,7 @@ import type { ReviewCaller } from "../types.ts";
 import { reviewPageData, type ReviewPageData } from "./web-payload.ts";
 import { handleReviewRequest, REVIEW_ROUTES } from "./web-router.ts";
 
-const { startShared } = reviewSuite();
+const { startWithStore } = reviewSuite();
 
 /** The caller a view's page is served for. */
 const VIEWER: ReviewCaller = { role: "viewer" };
@@ -103,7 +103,7 @@ describe("a viewer's token", () => {
 
 describe("a view session", () => {
 	test("serves the page a viewer's island", async () => {
-		const { session } = await startShared({}, { mode: "view" });
+		const { session } = await startWithStore({}, { mode: "view" });
 		const data = islandOf(await (await fetch(session.url)).text());
 
 		expect(data.role).toBe("viewer");
@@ -118,7 +118,7 @@ describe("a view session", () => {
 				if (armed === fn) armed = undefined;
 			};
 		};
-		const { session } = await startShared({ schedule }, { mode: "view" });
+		const { session } = await startWithStore({ schedule }, { mode: "view" });
 
 		// The reader's tab loads the page and its stream, then closes.
 		const reader = new AbortController();
@@ -154,7 +154,7 @@ describe("a view session", () => {
 				if (armed === fn) armed = undefined;
 			};
 		};
-		const { session } = await startShared({ mountTimer: timer, mount: testMountSource() }, { mode: "view" });
+		const { session } = await startWithStore({ mountTimer: timer, mount: testMountSource() }, { mode: "view" });
 
 		// No page, and no stream: the mount's first grace is what the session waits on.
 		expect(armed).toBeDefined();
@@ -169,7 +169,7 @@ describe("a view session", () => {
 	});
 
 	test("is closed by closeAll at session shutdown", async () => {
-		const { review, session } = await startShared({}, { mode: "view" });
+		const { review, session } = await startWithStore({}, { mode: "view" });
 		await review.closeAll();
 		expect((await session.done).status).toBe("cancelled");
 	});
