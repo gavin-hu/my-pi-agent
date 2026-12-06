@@ -10,6 +10,7 @@
 
 import { afterAll, describe, expect, test } from "bun:test";
 import { readRoster } from "../../lib/shared/session/roster-read.ts";
+import { SESSION_TTL_MS } from "../../lib/shared/session/roster.ts";
 import { scratchDir } from "../../test/helpers/env.ts";
 import { makeTempTracker } from "../../test/helpers/git.ts";
 import { createRecordWriter } from "./record.ts";
@@ -55,14 +56,24 @@ async function heldWrites() {
 	const dir = scratchDir(temps, "pi-record-");
 	const base = createBusStore({ dir });
 	await base.ensure();
+	// The row exists before the beat does: a write replaces one the bus holds, and only a join creates.
+	const me = record();
+	await base.writeSession(me);
 	const snapshots: SessionRecord[] = [];
 	const open: Array<() => void> = [];
+	const pause = async (target: SessionRecord): Promise<void> => {
+		snapshots.push(structuredClone(target));
+		await new Promise<void>((done) => open.push(done));
+	};
 	const store: BusStore = {
 		...base,
-		async writeSession(record) {
-			snapshots.push(structuredClone(record));
-			await new Promise<void>((done) => open.push(done));
-			await base.writeSession(record);
+		async writeSession(target) {
+			await pause(target);
+			await base.writeSession(target);
+		},
+		async replaceSession(target) {
+			await pause(target);
+			return await base.replaceSession(target);
 		},
 	};
 	/** Wait until `count` writes have been issued, which is a microtask, never a clock. */
@@ -74,7 +85,7 @@ async function heldWrites() {
 		while (open.length === 0) await Promise.resolve();
 		open.shift()?.();
 	};
-	return { dir, store, snapshots, issued, finishOne };
+	return { dir, store, me, snapshots, issued, finishOne };
 }
 
 describe("the record's turn", () => {
@@ -119,8 +130,7 @@ describe("the record's turn", () => {
 
 describe("the record's one write", () => {
 	test("a turn that lands while a write is open waits for it instead of reordering it", async () => {
-		const { store, snapshots, issued, finishOne } = await heldWrites();
-		const me = record();
+		const { store, me, snapshots, issued, finishOne } = await heldWrites();
 		const writer = createRecordWriter({ store: () => store, record: () => me });
 
 		// The heartbeat's write is issued and held open, so the turn arrives with a write in flight.
@@ -142,6 +152,30 @@ describe("the record's one write", () => {
 		const last = snapshots.at(-1);
 		expect(last?.turnAt).toBe(5_000);
 		expect(last?.lastSeen).toBe(2_000);
+	});
+
+	test("a beat whose row a peer pruned does not put it back", async () => {
+		const { dir, store, me, issued, finishOne } = await heldWrites();
+		const writer = createRecordWriter({ store: () => store, record: () => me });
+		// The beat's write is issued and held, so the row a peer's prune reads is still the one on disk.
+		const beat = writer.save();
+		await issued(1);
+		const peer = createBusStore({ dir });
+		await peer.claimAll(["src/a.ts"], me.id, me.label, me.lastSeen);
+		await peer.pruneRecords({
+			now: me.lastSeen + SESSION_TTL_MS + 1,
+			activeIds: new Set(),
+			sessionTtlMs: SESSION_TTL_MS,
+		});
+		// The prune takes the row and the claim together: that pair is the membership.
+		expect(await peer.session(me.id)).toBeUndefined();
+		expect(await peer.claims()).toEqual([]);
+
+		// The write lands after that, and it is a replace: the row is not put back without them.
+		await finishOne();
+		expect(await beat).toBe(false);
+		expect(await peer.session(me.id)).toBeUndefined();
+		expect(await peer.claims()).toEqual([]);
 	});
 
 	test("drains before the row can be removed, so a queued write cannot recreate it", async () => {
@@ -234,9 +268,9 @@ describe("the beat's report", () => {
 		const broken = { on: false };
 		const store: BusStore = {
 			...base,
-			async writeSession(target) {
+			async replaceSession(target) {
 				if (broken.on) throw new Error("disk full");
-				await base.writeSession(target);
+				return await base.replaceSession(target);
 			},
 		};
 		const writer = createRecordWriter({ store: () => store, record: () => me }, (line) => lines.push(line));

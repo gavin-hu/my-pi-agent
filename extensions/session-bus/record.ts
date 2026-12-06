@@ -15,7 +15,9 @@
  * `close()` is the other half of the same rule: the row is removed on the way out, and a write
  * still queued at that moment would re-create it — an atomic write even makes the directory. So
  * both doors that end a membership drain first, and a membership is one writer: a join after a
- * leave makes another rather than re-opening a chain that was closed.
+ * leave makes another rather than re-opening a chain that was closed. A peer's prune is the same
+ * fact seen from outside the chain: every write here replaces a row the bus holds and never creates
+ * one, so a beat that was in flight cannot put back a membership the prune ended.
  */
 
 import { messageOf } from "../../lib/kernel/core/errors.ts";
@@ -45,12 +47,13 @@ export interface RecordWriter {
 	/** Drop the ids whose mail the inbox no longer holds, without writing: the caller saves. */
 	trim(): Promise<void>;
 	/**
-	 * Write the record as it stands when the write runs.
+	 * Write the record as it stands when the write runs, and say whether the bus still held the row.
 	 *
 	 * The answer is the whole chain, so a caller that awaits it has its own write on disk — the
-	 * join and the prune both need the row before they read the bus again.
+	 * join and the prune both need the row before they read the bus again. `false` is the one answer
+	 * a caller acts on: the row the write was about is gone, so the membership it described ended.
 	 */
-	save(): Promise<void>;
+	save(): Promise<boolean>;
 	/** A run began, or settled: the turn's two edges, one field. */
 	writeTurn(at: number | undefined): Promise<void>;
 	/**
@@ -85,7 +88,7 @@ export function createRecordWriter(
 	sink?: (line: string) => void,
 ): RecordWriter {
 	const { store, record } = options;
-	let writing: Promise<void> = Promise.resolve();
+	let writing: Promise<boolean> = Promise.resolve(true);
 	let accepting = true;
 	const report = sink ?? ((line: string) => void process.stderr.write(line));
 	let failing = false;
@@ -96,6 +99,8 @@ export function createRecordWriter(
 	 * this, its end would call a failing tick clean. One clean tick after it is what recovers.
 	 */
 	let failedWrite = false;
+	/** Whether this membership's end — the row a peer's prune took — has been said. */
+	let pruned = false;
 
 	/**
 	 * The beat's transition: a failure starts a streak, a finished tick ends it.
@@ -121,25 +126,35 @@ export function createRecordWriter(
 	}
 
 	/**
-	 * Queue one write of the record as it stands when the write runs.
+	 * Queue one write of the record as it stands when the write runs, and answer whether the bus still
+	 * held the row once it ran.
 	 *
 	 * Reading it late is the point: a mutation made after this call still lands, because the
 	 * flush has serialized nothing yet. Two writes cannot land out of order for the same reason —
 	 * the second is not issued until the first has finished. Nothing ever rejects: a write that
-	 * fails costs the frame it describes, never the run or the membership it was written for.
+	 * fails costs the frame it describes, never the run or the membership it was written for — and
+	 * answers `true`, because a write that did not happen lost no row.
 	 */
-	function flush(): Promise<void> {
-		if (!accepting) return Promise.resolve();
+	function flush(): Promise<boolean> {
+		if (!accepting) return Promise.resolve(true);
 		writing = writing
 			.then(async () => {
 				const bus = store();
 				const target = record();
-				if (bus === undefined || target === undefined) return;
-				await bus.writeSession(target);
+				if (bus === undefined || target === undefined) return true;
+				const written = await bus.replaceSession(target);
+				// The other silence a session on the bus must not have: the row this write was about is gone,
+				// because a peer's prune took it with its claims. Said once per membership, like the beat's.
+				if (!written && !pruned) {
+					pruned = true;
+					report("session-bus: a peer pruned this session's row; it is off the bus until /team join\n");
+				}
+				return written;
 			})
 			.catch((error: unknown) => {
 				failedWrite = true;
 				beat(error);
+				return true;
 			});
 		return writing;
 	}
