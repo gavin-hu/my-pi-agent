@@ -5,7 +5,7 @@
 
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 import type { HostIdentity } from "../../lib/shared/session/hosts.ts";
-import { messageId, rememberAsks, type ShownAsk } from "../../lib/shared/session/mail.ts";
+import { messageId, type ShownAsk } from "../../lib/shared/session/mail.ts";
 import {
 	peerRowOf,
 	type RosterSeams,
@@ -17,6 +17,7 @@ import {
 import { isPidAlive, startTokenOf } from "../../lib/kernel/host/spawn.ts";
 import { defaultInterval } from "../../lib/kernel/core/timer.ts";
 import type { SessionBus, SessionBusOptions } from "./api.ts";
+import type { MailDoors } from "./mail-doors.ts";
 import { createMailWatch, recordWatch, storedWatchMode, type WatchingState } from "./mail-watch.ts";
 import { continues, mintRecord, type PaneFacts } from "./own-record.ts";
 import {
@@ -25,10 +26,8 @@ import {
 	MAX_LIMIT,
 	MESSAGE_TTL_MS,
 	NOT_ON_BUS,
-	normalizeLimit,
 	normalizePaths,
 	resolveRecipients,
-	settleReadCursor,
 	settleSend,
 	type ReadCursor,
 	shortId,
@@ -335,6 +334,36 @@ export function createSessionBus(pi: ExtensionAPI, options: SessionBusOptions = 
 		return store;
 	}
 
+	/** The four mail doors, loaded at the first call that needs one: a failure is not kept. */
+	let doorLoad: Promise<MailDoors> | undefined;
+	const mailDoors = (): Promise<MailDoors> =>
+		(doorLoad ??= import("./mail-doors.ts")
+			.then(({ createMailDoors }) =>
+				createMailDoors(
+					{
+						store: () => store,
+						record: () => record,
+						self: () => self,
+						member,
+						stateOf,
+						pageFor,
+						remember,
+						shownFor,
+						rememberAsks: (id: string, asks: ShownAsk[]) => {
+							shown = { id, asks };
+						},
+						refresh: () => mailWatch.refresh(),
+						markReported: (ids: readonly string[]) => mailWatch.markReported(ids),
+						remove: () => import("./remove.ts"),
+					},
+					MAX_LIMIT,
+				),
+			)
+			.catch((error: unknown) => {
+				doorLoad = undefined;
+				throw error;
+			}));
+
 	return {
 		async start(context) {
 			await ensureStarted(context);
@@ -472,22 +501,14 @@ export function createSessionBus(pi: ExtensionAPI, options: SessionBusOptions = 
 			return readStatus(me(), true);
 		},
 
+		// The four mail doors are bodies over `mail-doors.ts`: they read the store, the row and the watch
+		// through the seams below, so what is left here is the load and the call.
 		async peek() {
-			if (!store || !self) throw new Error("session bus is not started.");
-			// The inbox is the id's, not the row's: a pane that is not a member still has the mail waiting
-			// under the id it would join as, which is what a `/resume` reads before it rejoins.
-			return store.peek(record?.id ?? self.id, { limit: MAX_LIMIT });
+			return (await mailDoors()).peek();
 		},
-		/** Discard mail by id: this session's inbox, and the copies no record holds. */
+
 		async discard(ids) {
-			if (!store) throw new Error("session bus is not started.");
-			// No record is a pane that only read the bus: the copies nobody holds are still its to end, and
-			// the store's holder rule — not this condition — is what keeps a live peer's mail.
-			const result = await store.discard({ ids, ...(record === undefined ? {} : { own: record.id }) });
-			// A discarded file may be one this session's own watch still counts, so the depth it reports
-			// is read again rather than left to the next poll.
-			await mailWatch.refresh();
-			return result;
+			return (await mailDoors()).discard(ids);
 		},
 		/**
 		 * Release a claim by its stored path.
@@ -545,6 +566,9 @@ export function createSessionBus(pi: ExtensionAPI, options: SessionBusOptions = 
 			return { delivered, failed, messageId: id };
 		},
 
+		async withdraw(id) {
+			return (await mailDoors()).withdraw(id);
+		},
 		/** Remove a record whose process is gone, and nobody else's: `remove.ts` holds the rule. */
 		async removeRecord(id) {
 			if (!store || !record) throw new Error("session bus is not started.");
@@ -552,31 +576,8 @@ export function createSessionBus(pi: ExtensionAPI, options: SessionBusOptions = 
 			return removeRecordOf({ store, self: record, stateOf: (session) => stateOf(session) }, id);
 		},
 
-		/**
-		 * Show the mail without deleting it, and count it told.
-		 *
-		 * A read is a telling, so the number a peer draws falls and the files stay.
-		 */
 		async read(limit, after, before) {
-			const me = await member();
-			if (!store) throw new Error("session bus is not started.");
-			const settled = settleReadCursor({ after, before });
-			if ("error" in settled) throw new Error(settled.error);
-			// The remembered position rescues a cursor that named nothing; a bare read is the newest page.
-			const resume = after === undefined && before === undefined ? undefined : pageFor(me.id);
-			const page = await store.peek(me.id, {
-				limit: normalizeLimit(limit),
-				...(settled.cursor === undefined ? {} : { cursor: settled.cursor }),
-				...(resume === undefined ? {} : { resume }),
-			});
-			// The position, before the door refines it to the row it printed: only the formatter knows
-			// which row the byte budget left the model with.
-			const row = page.mail.at(-1)?.id;
-			remember(row === undefined ? undefined : { field: page.direction === "newer" ? "after" : "before", id: row });
-			// The page is what this session may answer from: the files stay until a person ends them.
-			shown = { id: me.id, asks: rememberAsks(shownFor(me.id), page.mail) };
-			mailWatch.markReported(page.mail.map((message) => message.id));
-			return page;
+			return (await mailDoors()).read(limit, after, before);
 		},
 
 		/** The cursor the page this caller printed ended on, so a later cursor it cannot use continues there. */

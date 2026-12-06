@@ -178,6 +178,15 @@ export interface SessionChannel {
 	 */
 	discard(ids: readonly string[]): Promise<DiscardResult>;
 	/**
+	 * End an ask this session sent, on the copies no live record can read.
+	 *
+	 * A reply is a file in the asker's inbox, so a copy held by a session the bus has pruned can never
+	 * be answered — this is the door that ends those, and it is the answer to a `N peer gone` debt. A
+	 * copy a live peer holds is left where it is and named in the answer, because that peer may still
+	 * read it; an ask another session sent is refused, with nothing removed.
+	 */
+	withdraw(id: string): Promise<DiscardResult>;
+	/**
 	 * Remove a record nobody owns: a session whose process is gone.
 	 *
 	 * No tool action calls this: a record is the evidence of who was here, and a person clears it in a

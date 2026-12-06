@@ -146,5 +146,10 @@ export function collapsedLine(theme: Theme, details: SessionDetails): string {
 			if (cells.length > 0) return cells.join(paint(theme, "faint", sep));
 			return paint(theme, "meta", details.action === "read" ? "Nothing to read" : "Inbox empty");
 		}
+		case "withdraw": {
+			// The line the call already answered with: this surface adds no second sentence for a verb whose
+			// whole promise is that nothing was taken from a peer.
+			return paint(theme, "ok", "Withdrawn");
+		}
 	}
 }

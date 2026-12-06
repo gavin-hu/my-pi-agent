@@ -49,6 +49,19 @@ export type MailStore = Pick<BusStore, "peek"> & {
 	 * mail of its own to clear, and the copies nobody holds are not a member's to be unable to end.
 	 */
 	discard(input: { ids: readonly string[]; own?: string }, held: ReadonlyMap<string, string>): Promise<DiscardResult>;
+	/**
+	 * End the copies of one ask that no live record can read: the sender's own door.
+	 *
+	 * A reply is a file in the asker's inbox, so a copy held by a session the bus has pruned can never
+	 * be answered — that is the copy this takes. A copy a live record holds is left exactly where it is
+	 * and handed back with its holder's label, because that session may still read it. The asker is
+	 * checked here, on the file, rather than by the caller: a copy this session did not send is refused
+	 * before anything is removed, and the refusal is the sentence.
+	 */
+	withdrawAsk(
+		input: { id: string; from: string; live: ReadonlySet<string> },
+		held: ReadonlyMap<string, string>,
+	): Promise<DiscardResult>;
 };
 
 /** The sweep that clears the temp files a crashed writer leaves, which the store owns the one
@@ -294,6 +307,48 @@ export function createMailStore(dir: string, tempSweep: TempSweep): MailStore {
 				if (!discarded.includes(id) && !kept.some((entry) => entry.id === id)) kept.push({ id, reason: "missing" });
 			}
 			return { discarded: discarded.sort(), kept: kept.sort((a, b) => a.id.localeCompare(b.id)) };
+		},
+
+		/**
+		 * End an ask this session sent, on the copies no live record can read.
+		 *
+		 * The two facts that make it safe are read here, at the write: the file's own `from` — the asker,
+		 * never a claim the caller makes — and each holder's liveness, so a session that came back keeps
+		 * its mail and one that stopped does not. A different rule from `discard`'s, which is why it is a
+		 * second function rather than a mode: that one guards a *record*, this one guards a *reader*.
+		 */
+		async withdrawAsk(
+			{ id, from, live }: { id: string; from: string; live: ReadonlySet<string> },
+			held: ReadonlyMap<string, string>,
+		): Promise<DiscardResult> {
+			const holders = new Map([...held].map(([holder, label]) => [storedName(holder), label]));
+			// An inbox is filed under the hash of its recipient's id, so the liveness the caller read by id is
+			// matched against the directory the same way `discard` matches a holder.
+			const alive = new Set([...live].map((holder) => storedName(holder)));
+			const kept: KeptMail[] = [];
+			let found = false;
+			let removed = false;
+			for (const name of await readdir(inboxRoot).catch(() => [] as string[])) {
+				const directory = join(inboxRoot, name);
+				const path = join(directory, `${id}${JSON_SUFFIX}`);
+				const message = readJsonAs(path, isBusMessage);
+				if (message === undefined) continue;
+				found = true;
+				if (message.from !== from)
+					throw new Error("that ask was not sent by this session, so it is not this session's to withdraw.");
+				if (alive.has(name)) {
+					kept.push({ id, reason: "held", holder: holders.get(name) ?? name });
+					continue;
+				}
+				await rm(path, { force: true });
+				removed = true;
+				await dropIfEmpty(directory);
+			}
+			if (!found)
+				throw new Error(
+					`no ask "${sanitizeLine(id)}" is on this bus: it may have expired, or a person may have cleared it.`,
+				);
+			return { discarded: removed ? [id] : [], kept };
 		},
 
 		async pruneMail(
