@@ -292,23 +292,27 @@ is the same question asked of another verb.
 
 ### actions.ts
 
-The actions and which of them only read the board, as one table. `BOARD_ACTIONS` /
-`BoardAction` is the list the tool publishes, in its description order, and
-`BOARD_ACTION_KIND` is a `Record` over every one of them, so an action added to the tuple
-does not compile until somebody says whether it reads. `BOARD_ACTION_EFFECT` is the same
-device for the other question a call raises — whether it can change a working tree — with
-`review` the one action that can, because it runs the contract's verify command in the tree
-the card names, while every other action writes the board in the agent directory. Every
-action but `list` writes, yet only `review` is work, which is why the two answers are two
-tables rather than one with three values. `BOARD_READ_ACTIONS` is the same
-answer for a reader that has to name the reads, `readActionsText` is that list as the phrase
-plan mode's refusal prints, `boardWriteRefusal` is the refusal a write action gets there,
-and `isBoardReadAction` answers for one unnormalized value, where anything unknown is not a
-read. `isBoardWorkAction` answers the same way for the effect, where anything unknown is not
-work.
+The actions and which of them only read, as one record per tool. `BOARD_ACTIONS` /
+`BoardAction` and `CARD_ACTIONS` / `CardAction` are the lists each tool publishes, in its
+description order, and `Verbs` is the record they are published with: `kind` says whether a
+verb reads or writes, `effect` whether a call can touch a working tree, `docs` what the verb
+does in one sentence, and `fields` what it acts on — each a `Record` over the tuple, so a
+verb added to a list does not compile until somebody answers all four. `card land` is the
+one verb whose call is work, because it merges and publishes; `card present` is `depends`,
+because only its review gate runs the contract's command, and `isPresentedRun` reads that
+answer back off the result. `verbHelp` is the table said once for the tool description,
+`verbsOf` picks a table by tool name, and the `normalize*` functions answer an unknown
+string as no verb at all. `readActions` and `readActionsText` name the reads, and
+`readActionsText` is the phrase `writeRefusal` builds its sentence from — a sentence the
+board's own gate no longer prints, because plan mode stopped judging these verbs (#1441), so
+it lives here beside the table and is held by its suite rather than by a caller.
+`isReadAction` and `isWorkAction` answer for one unnormalized value, where anything unknown
+is not a read and not work. `SEAT_VERBS` is the seat's own list, beside them because a card's
+seat verbs move through the same `card` tool.
 
-One table, so the tool's enum and the read-only policy cannot disagree: `lib/policy.ts`'s
-`isBoardRead` and `board`'s own schema both read this one, so a second read action cannot be
+One table, so the tool's enum and the read-only policy cannot disagree: `board`'s own schema
+publishes `BOARD_VERBS.actions` through `verbHelp`, and `lib/kernel/host/policy.ts` classifies
+a board or card call with `isReadAction` in its `byAction`, so a second read verb cannot be
 admitted by one and refused by the other.
 
 ## Storage and identity
@@ -687,7 +691,7 @@ snapshot's.
 - **One writer.** `store.ts` is the only code that writes a card file; a rule that seems to
   need a write belongs in an operation, and the store applies it with a re-read.
 - **One action table.** `actions.ts` answers both "what may be called" and "what only reads",
-  and `lib/policy.ts` reads it rather than keeping a list.
+  and `lib/kernel/host/policy.ts` reads it rather than keeping a list.
 - **One lane vocabulary.** `board/lane.ts` holds the record, `transitions.ts` the moves out of
   it, and `tone.ts` the words and colour; the tool's enum, the page, and `steps.ts` all read them.
 - **One body per page rule.** Anything the browser bundle needs is a `*_JS` export here,
