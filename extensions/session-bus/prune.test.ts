@@ -17,7 +17,7 @@ import { fakeCtx } from "../../test/helpers/context.ts";
 import { busMessage, busStoreFixture, sessionRecord, untoldOf } from "../../test/helpers/bus.ts";
 import { tempDir } from "../../test/helpers/env.ts";
 import { makeTempTracker } from "../../test/helpers/git.ts";
-import { settle, waitFor } from "../../test/helpers/process.ts";
+import { waitFor } from "../../test/helpers/process.ts";
 import { createSessionBus } from "./runtime.ts";
 import { type BusStore, createBusStore } from "./store.ts";
 import { storedName } from "../../lib/shared/session/layout.ts";

@@ -17,7 +17,7 @@ import {
 	selectedLine,
 } from "../../../test/helpers/fixtures/panel.ts";
 import { fakeSettingsSurface, settingsSnapshot } from "../../../test/helpers/fixtures/settings.ts";
-import { settle, waitFor } from "../../../test/helpers/process.ts";
+import { waitFor } from "../../../test/helpers/process.ts";
 import type { Settings } from "../picker/types.ts";
 import { MAX_SETTING_ROWS, settingViews } from "./settings.ts";
 import { type SettingsSurface } from "./settings-runtime.ts";
