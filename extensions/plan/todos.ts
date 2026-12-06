@@ -11,7 +11,7 @@
  */
 
 import { MAX_TODOS, type PlanStepRef, type TodoItem } from "../../lib/shared/todo/item.ts";
-import { normalizeStepText, type PlanStep } from "./doc/projections.ts";
+import { normalizeStepText, elideStep, type PlanStep } from "./doc/projections.ts";
 
 /**
  * A step as the bridge seeds it: the plan's own words, and the marker its row should carry.
@@ -160,4 +160,36 @@ export function completedStepNumbers(path: string, todos: readonly TodoItem[]): 
 		numbers.add(todo.planStep.step);
 	}
 	return [...numbers].sort((a, b) => a - b);
+}
+
+/** A step the plan file does not yet show as done, and the row's words that asked for it. */
+export interface StepMarkToWrite {
+	step: number;
+	/** The row's text as the list reads it, so the write can guard the number it ticks. */
+	expected: string;
+}
+
+/**
+ * The steps a list reports done that the plan file does not yet show, in step order.
+ *
+ * Two filters, both about not writing a tick nobody asked for. The row's words guard the number: a
+ * plan refined under the list may have moved a step, and ticking the sentence that moved into that
+ * number is the wrong write, so a disagreement is left to a person rather than guessed at. And a
+ * step the file already shows is left alone, which is what makes a whole-list write idempotent —
+ * the list is replaced whole on every call, so the same completed row arrives again and again.
+ */
+export function unmarkedSteps(path: string, steps: readonly PlanStep[], todos: readonly TodoItem[]): StepMarkToWrite[] {
+	const asked = new Map<number, string>();
+	for (const todo of todos) {
+		if (todo.status !== "completed" || todo.planStep?.path !== path) continue;
+		asked.set(todo.planStep.step, elideStep(todo.content));
+	}
+	const marks: StepMarkToWrite[] = [];
+	for (const [step, expected] of [...asked].sort(([left], [right]) => left - right)) {
+		const listed = steps[step - 1];
+		if (listed === undefined || listed.status === "completed") continue;
+		if (normalizeStepText(elideStep(listed.content)) !== normalizeStepText(expected)) continue;
+		marks.push({ step, expected });
+	}
+	return marks;
 }
