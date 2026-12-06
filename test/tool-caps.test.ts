@@ -1,6 +1,6 @@
 /**
- * The shape of the tool surface: every bound is in the schema, and every enum is a plain
- * string enum.
+ * The shape of the tool surface: every bound is in the schema, every enum is a plain string
+ * enum, and every description names only verbs the tool's own table publishes.
  *
  * Pi validates a call against the parameter schema before `execute`, so a bound written
  * there is refused by the host and reads in the definition the model gets every request;
@@ -27,7 +27,7 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import { MAX_WAITING } from "../lib/shared/board/lane.ts";
+import { LANES, MAX_WAITING } from "../lib/shared/board/lane.ts";
 import { MAX_BASE_LENGTH } from "../extensions/code-review/scope.ts";
 import { MAX_GIT_OUTPUT, MAX_PATH as GIT_PATH, MAX_REF as GIT_REF } from "../extensions/git/tool.ts";
 import { MAX_STEP_LENGTH } from "../extensions/plan/doc/projections.ts";
@@ -59,6 +59,7 @@ import {
 	MIN_PATHS,
 } from "../extensions/session-bus/protocol.ts";
 import { MAX_CONTENT, MAX_PLAN_PATH } from "../lib/shared/todo/item.ts";
+import { type Verbs, verbsOf } from "../lib/shared/workflow/actions.ts";
 import { MAX_OBJECTIVE } from "../extensions/goal/schema.ts";
 import { MAX_MESSAGE_TEXT } from "../lib/shared/session/mail.ts";
 import { MAX_BODY_CHARS } from "../extensions/web-access/fetch/config.ts";
@@ -80,6 +81,37 @@ function nodes(node: SchemaNode, at = "", out: Walked[] = []): Walked[] {
 		nodes(child, `${at}[${name}]`, out);
 	}
 	return out;
+}
+
+/** The backticked spans of a text: the words a model reads as a name it could type. */
+function spans(text: string): string[] {
+	return [...text.matchAll(/`([^`]+)`/g)].map((match) => match[1] ?? "");
+}
+
+/**
+ * The verbs one field's description claims, from the clause heads it states them in.
+ *
+ * A description names the verbs that read its field one clause each — "`park`: what it waits on;
+ * `resume`: the ruling" — so the head of a clause is the text before its first `:`. A clause with no
+ * colon is prose about the same verb (`[]` removes every link) and claims nothing, and a lane is
+ * dropped because "`advance` to `done`" names the verb and where it goes.
+ */
+function claimedVerbs(description: string, lanes: readonly string[]): string[] {
+	return description
+		.split(";")
+		.flatMap((clause) => {
+			const at = clause.indexOf(":");
+			return at === -1 ? [] : spans(clause.slice(0, at));
+		})
+		.filter((span) => !lanes.includes(span));
+}
+
+/** The verbs whose `fields` row names each field, read from the tool's own table. */
+function readersOf(verbs: Verbs<string>): Map<string, readonly string[]> {
+	const readers = new Map<string, string[]>();
+	for (const action of verbs.actions)
+		for (const field of verbs.fields[action] ?? []) readers.set(field, [...(readers.get(field) ?? []), action]);
+	return readers;
 }
 
 /** One bound a schema is expected to carry, and where the value comes from. */
@@ -305,5 +337,64 @@ describe("the tool surface's schema", () => {
 			}
 		}
 		expect(offenders, "a clipped number is never a published bound").toEqual([]);
+	});
+
+	test("every field's description names the verbs that read it, and no other", async () => {
+		// A description that names a verb the schema refuses costs a whole turn: the model sends the word,
+		// validation rejects it before dispatch, and nothing says what the right one was. `move` and
+		// `shelve` stood in this text for `advance` and `park` (#1411). The other direction is quieter and
+		// just as wrong: a verb that reads the field and is never named hides the capability, which
+		// `note` did with `sign`.
+		const offenders: string[] = [];
+		for (const tool of await registeredTools()) {
+			const verbs = verbsOf(tool.name);
+			if (verbs === undefined) continue;
+			const readers = readersOf(verbs);
+			for (const [field, node] of Object.entries(tool.parameters?.properties ?? {})) {
+				// `action`'s description is `verbHelp`'s generated list, so its heads are the tool's verbs
+				// rather than one field's readers; `prompt-budget.test.ts` holds that list to the table.
+				if (field === "action") continue;
+				const claimed = claimedVerbs(node.description ?? "", LANES);
+				// A field that names no verb claims nothing: `id` is read by every verb and says only what
+				// shape it takes.
+				if (claimed.length === 0) continue;
+				const expected = [...(readers.get(field) ?? [])].sort();
+				if ([...new Set(claimed)].sort().join() !== expected.join()) {
+					offenders.push(
+						`${tool.name}.${field}: says ${claimed.join(", ")}; the table reads it with ${expected.join(", ") || "no verb"}`,
+					);
+				}
+			}
+		}
+		expect(offenders, "a field's description names the verbs its `fields` row names").toEqual([]);
+	});
+
+	test("a guideline names only verbs, fields and lanes", async () => {
+		// A guideline names a verb with no field to tie it to a table row, so the weaker question is the
+		// only one askable: is this word a name the tool publishes at all? `move` stood in the workflow
+		// bullet for `advance`, and a model that follows a bullet cannot know it is refused until it tries.
+		const offenders: string[] = [];
+		for (const tool of await registeredTools()) {
+			const verbs = verbsOf(tool.name);
+			if (verbs === undefined) continue;
+			const known = new Set([...verbs.actions, ...readersOf(verbs).keys(), ...LANES]);
+			for (const guideline of tool.promptGuidelines) {
+				for (const span of spans(guideline)) {
+					// A slash-form is a door (`/lead take`), a command a person types, not a name here.
+					if (span.startsWith("/")) continue;
+					for (const word of span.split(" "))
+						if (!known.has(word)) offenders.push(`${tool.name}: \`${span}\` names "${word}"`);
+				}
+			}
+		}
+		expect(offenders, "a guideline names a verb, a field or a lane").toEqual([]);
+	});
+
+	test("both rules bite on a literal, so a green tree is not a rule that matches nothing", () => {
+		// The walk above can only be trusted if its two rules answer: a repair that made both vacuous
+		// would leave this suite green and the prompt free to lie again.
+		expect(claimedVerbs("`move` to `done`: the merge the chain cannot name.", LANES)).toEqual(["move"]);
+		expect(claimedVerbs("`advance` to `done`: the merge the chain cannot name.", LANES)).toEqual(["advance"]);
+		expect(spans("`sign`, `present` and `hand`: a line")).toEqual(["sign", "present", "hand"]);
 	});
 });

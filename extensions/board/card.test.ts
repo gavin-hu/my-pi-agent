@@ -2,7 +2,7 @@
  * The `card` tool: one card, by the id every one of its verbs names.
  *
  * `show` reads it, `edit` and `note` change what it says, `take`/`release` change who holds it,
- * `move` changes its lane, `drop` and `shelve` take it out of the round, and a refusal here hands
+ * `advance` changes its lane, `drop` and `park` take it out of the round, and a refusal here hands
  * back the card it did not change. The gates a signature ends are `card-gates.test.ts`'s; the
  * collection is `board.test.ts`'s.
  */
@@ -47,7 +47,7 @@ describe("a listing narrowed to one card", () => {
 	});
 });
 
-describe("claim, release, and move", () => {
+describe("claim, release, and advance", () => {
 	test("claim takes the card for this session", async () => {
 		const { call, ctx, callCard } = harness();
 		await call({ action: "add", title: "One" });

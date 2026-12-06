@@ -98,20 +98,19 @@ export const CardParams = Type.Object({
 	override: Type.Optional(
 		Type.String({
 			maxLength: MAX_CONTRACT,
-			description: "`sign`: why the gate was overridden; `move` to `done`: why, when no merge can be named.",
+			description: "`sign`: why the gate was overridden; `advance` to `done`: why, when no merge can be named.",
 		}),
 	),
 	landed: Type.Optional(
 		Type.String({
 			maxLength: 40,
-			description: "`move` to `done`: the merge the chain cannot name.",
+			description: "`advance` to `done`: the merge the chain cannot name.",
 		}),
 	),
 	note: Type.Optional(
 		Type.String({
 			maxLength: MAX_NOTE,
-			description:
-				"`note`: the note to append; `shelve`: the reason it is set aside; `present` and `hand`: a line to include.",
+			description: "`note`: the note to append; `sign`, `present` and `hand`: a line to include.",
 		}),
 	),
 	path: Type.Optional(
@@ -177,7 +176,7 @@ export const CardParams = Type.Object({
 	),
 	until: Type.Optional(
 		Type.String({
-			description: "`shelve`: how long it stays aside, in the same ages (`30d`, `12h`, `90m`).",
+			description: "`park`: how long it stays aside, in the same ages (`30d`, `12h`, `90m`).",
 		}),
 	),
 });
