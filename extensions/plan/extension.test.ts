@@ -7,21 +7,29 @@
  * the suite proves the wiring rather than the runtime's own state machine.
  */
 
-import { describe, expect, test } from "bun:test";
+import { afterAll, describe, expect, test } from "bun:test";
+import { readFileSync, rmSync } from "node:fs";
 import planMode, { PLAN_MODE_MARKER } from "./index.ts";
 import { PLAN_TOOL } from "./runtime.ts";
+import { composeSchemaTwo } from "./plan-compose.ts";
+import { createPlanStore } from "./plans.ts";
 import { ENV_DISABLED_EXTENSIONS } from "../../lib/kernel/host/env.ts";
 import { requestPlanToggle } from "../../lib/kernel/host/mode-entry.ts";
+import { TODO_TOOL } from "../../lib/kernel/host/tool-names.ts";
 import { GLYPHS } from "../../lib/surface/tui/glyphs.ts";
 import { otherMessage } from "../../test/helpers/entries.ts";
-import { withEnv } from "../../test/helpers/env.ts";
+import { tempDir, useEnv, withEnv } from "../../test/helpers/env.ts";
 import { emitCollect as emit } from "../../test/helpers/fakes.ts";
 import { olderGoalEntry, resultEntry } from "../../test/helpers/fixtures/goal.ts";
 import {
 	enabledPlanPi as enabledPi,
+	fixedPlanDate,
 	planCtx,
 	makePlanPi,
+	planDeferred,
+	planExec,
 	planModeMessage,
+	planRepoPi,
 	stateEntry,
 } from "../../test/helpers/fixtures/plan.ts";
 
@@ -252,5 +260,127 @@ describe("/plan command", () => {
 		expect(fakePi.activeTools()).not.toContain("write");
 		expect(notifications).toHaveLength(noticesAfterToggle);
 		expect(fakePi.sentMessages).toEqual([{ content: "refactor auth", options: undefined }]);
+	});
+});
+
+describe("the step tick follows the list", () => {
+	const AGENT = tempDir("pi-plan-tick-agent-");
+	afterAll(() => {
+		rmSync(AGENT, { recursive: true, force: true });
+	});
+
+	const PLAN_BODY = [
+		"# Tick a step",
+		"## Outcome",
+		"The plan's steps show which are done.",
+		"## Context",
+		"Steps are read from the todo list and nowhere else.",
+		"## Not doing",
+		"",
+		"- Not touching the claims",
+		"## Changes",
+		"### `plans.ts`",
+		"- One body-write seam, a third caller",
+		"## Risks",
+		"- A tick could move a digest; it does not",
+		"## Verification",
+		"- A tick leaves the approval byte-identical — run: `bun test extensions/plan/extension.test.ts`",
+		"## Approach",
+		"",
+		"- Fold the writers",
+		"- Land the tick",
+		"## File changes",
+		"- ~ `extensions/plan/plans.ts`",
+		"",
+	].join("\n");
+
+	/** The branch a session holds after one `todo` write completed step 1 of `path`. */
+	function todoBranch(path: string): unknown[] {
+		return [
+			{
+				type: "message",
+				message: {
+					role: "toolResult",
+					toolName: TODO_TOOL,
+					details: { todos: [{ content: "Fold the writers", status: "completed", planStep: { path, step: 1 } }] },
+				},
+			},
+		];
+	}
+
+	/** A composed plan in a temporary store, signed or not, and the tree the session works in. */
+	async function plan(approve: boolean) {
+		const root = tempDir("pi-plan-tick-root-");
+		const scoped = useEnv({ PI_CODING_AGENT_DIR: AGENT });
+		try {
+			const store = createPlanStore(planRepoPi(root), { now: () => fixedPlanDate(), deferred: planDeferred() });
+			const composed = composeSchemaTwo({ content: PLAN_BODY, given: [] });
+			if (!composed.ok) throw new Error(composed.message);
+			const file = await store.write(root, { title: "Tick a step", content: composed.text });
+			if (approve) await store.setApproval(root, file.path, "2026-12-06T03:00:00.000Z");
+			return { root, file, scoped };
+		} catch (error) {
+			scoped.restore();
+			throw error;
+		}
+	}
+
+	test("an approved plan's completed row ticks that step", async () => {
+		const { root, file, scoped } = await plan(true);
+		try {
+			const fakePi = makePlanPi({ active: ["read", "todo", PLAN_TOOL], exec: planExec(root) });
+			planMode(fakePi.pi);
+			const { ctx } = planCtx({ branch: todoBranch(file.path), cwd: root });
+
+			await emit(
+				fakePi.pi,
+				"tool_execution_end",
+				{ toolName: TODO_TOOL, isError: false, result: { details: {} } },
+				ctx,
+			);
+
+			const text = readFileSync(file.path, "utf-8");
+			expect(text).toContain("- [x] Fold the writers");
+			expect(text).toContain("- Land the tick");
+		} finally {
+			scoped.restore();
+		}
+	});
+
+	test("an unsigned plan is left alone, and so is a failed call", async () => {
+		const { root, file, scoped } = await plan(false);
+		try {
+			const fakePi = makePlanPi({ active: ["read", "todo", PLAN_TOOL], exec: planExec(root) });
+			planMode(fakePi.pi);
+			const { ctx } = planCtx({ branch: todoBranch(file.path), cwd: root });
+
+			await emit(fakePi.pi, "tool_execution_end", { toolName: TODO_TOOL, isError: true, result: {} }, ctx);
+			await emit(fakePi.pi, "tool_execution_end", { toolName: TODO_TOOL, isError: false, result: {} }, ctx);
+
+			expect(readFileSync(file.path, "utf-8")).not.toContain("- [x]");
+		} finally {
+			scoped.restore();
+		}
+	});
+
+	test("a planning turn writes nothing, however complete the list is", async () => {
+		const { root, file, scoped } = await plan(true);
+		try {
+			const fakePi = makePlanPi({ active: ["read", "todo", PLAN_TOOL], exec: planExec(root) });
+			planMode(fakePi.pi);
+			const { ctx } = planCtx({ branch: [stateEntry(true), ...todoBranch(file.path)], cwd: root });
+			await emit(fakePi.pi, "session_start", { reason: "startup" }, ctx);
+
+			await emit(
+				fakePi.pi,
+				"tool_execution_end",
+				{ toolName: TODO_TOOL, isError: false, result: { details: {} } },
+				ctx,
+			);
+
+			expect(readFileSync(file.path, "utf-8")).not.toContain("- [x]");
+		} finally {
+			scoped.restore();
+		}
 	});
 });
