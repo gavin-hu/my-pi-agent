@@ -11,12 +11,25 @@ import { realpathSync } from "node:fs";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { createExecRunner, runGitOrThrow, type RunGit } from "./runner.ts";
 
+/**
+ * One read-only query, and the answer every one of them gives: git's trimmed stdout, or `undefined`
+ * when the call exits non-zero or says nothing.
+ *
+ * Failure is *absence* here rather than an error — "no remote", "not a repository" and "nothing to
+ * resolve" are answers a caller branches on — so the rule is written once, and a new query cannot
+ * forget the non-zero check. {@link runGitOrThrow} is the other door, for the reads a caller must
+ * not guess at.
+ */
+async function askGit(runGit: RunGit, cwd: string, args: string[]): Promise<string | undefined> {
+	const result = await runGit(args, { cwd });
+	if (result.code !== 0) return undefined;
+	return result.stdout.trim() || undefined;
+}
+
 /** Absolute repository root containing `cwd`, or undefined when not a git repo. */
 export async function repoRoot(runGit: RunGit, cwd: string): Promise<string | undefined> {
-	const result = await runGit(["rev-parse", "--show-toplevel"], { cwd });
-	if (result.code !== 0) return undefined;
-	const root = result.stdout.trim();
-	if (!root) return undefined;
+	const root = await askGit(runGit, cwd, ["rev-parse", "--show-toplevel"]);
+	if (root === undefined) return undefined;
 	// git prints forward slashes on Windows even for `--show-toplevel`, so resolve
 	// to the native real path: it then compares equal to fs paths and to a
 	// snapshot root recorded elsewhere. Fall back to git's string when the path
@@ -48,9 +61,7 @@ export async function repoRootFor(
 
 /** The commit `cwd` is on, or undefined outside a repository and on a failed call. */
 export async function headSha(runGit: RunGit, cwd: string): Promise<string | undefined> {
-	const result = await runGit(["rev-parse", "HEAD"], { cwd });
-	if (result.code !== 0) return undefined;
-	return result.stdout.trim() || undefined;
+	return askGit(runGit, cwd, ["rev-parse", "HEAD"]);
 }
 
 /**
@@ -176,9 +187,7 @@ export async function carriedBy(
  * the question here is the fork, not the merge: `worktree`'s own `mergeBase` asks a ref against HEAD.
  */
 async function forkPoint(runGit: RunGit, cwd: string, a: string, b: string): Promise<string | undefined> {
-	const result = await runGit(["merge-base", a, b], { cwd });
-	if (result.code !== 0) return undefined;
-	return result.stdout.trim() || undefined;
+	return askGit(runGit, cwd, ["merge-base", a, b]);
 }
 
 /**
@@ -264,18 +273,12 @@ async function changedLines(
 
 /** Absolute path of the repository's git directory. */
 export async function gitDir(runGit: RunGit, cwd: string): Promise<string | undefined> {
-	const result = await runGit(["rev-parse", "--absolute-git-dir"], { cwd });
-	if (result.code !== 0) return undefined;
-	const dir = result.stdout.trim();
-	return dir || undefined;
+	return askGit(runGit, cwd, ["rev-parse", "--absolute-git-dir"]);
 }
 
 /** Absolute path of the repository's common git directory, shared by its worktrees. */
 export async function gitCommonDir(runGit: RunGit, cwd: string): Promise<string | undefined> {
-	const result = await runGit(["rev-parse", "--path-format=absolute", "--git-common-dir"], { cwd });
-	if (result.code !== 0) return undefined;
-	const dir = result.stdout.trim();
-	return dir || undefined;
+	return askGit(runGit, cwd, ["rev-parse", "--path-format=absolute", "--git-common-dir"]);
 }
 
 /**
@@ -286,10 +289,7 @@ export async function gitCommonDir(runGit: RunGit, cwd: string): Promise<string 
  * all. `undefined` is "no answer", which a repository without a remote is rather than a failure.
  */
 export async function remoteUrl(runGit: RunGit, cwd: string): Promise<string | undefined> {
-	const result = await runGit(["config", "--get", "remote.origin.url"], { cwd });
-	if (result.code !== 0) return undefined;
-	const url = result.stdout.trim();
-	return url || undefined;
+	return askGit(runGit, cwd, ["config", "--get", "remote.origin.url"]);
 }
 
 /**
@@ -301,18 +301,13 @@ export async function remoteUrl(runGit: RunGit, cwd: string): Promise<string | u
  * stable order is one; "the only root" is a stronger claim than the answer supports.
  */
 export async function rootCommit(runGit: RunGit, cwd: string): Promise<string | undefined> {
-	const result = await runGit(["rev-list", "--max-parents=0", "HEAD"], { cwd });
-	if (result.code !== 0) return undefined;
-	const [first] = result.stdout.trim().split("\n");
-	return first === undefined || first === "" ? undefined : first.trim();
+	const roots = await askGit(runGit, cwd, ["rev-list", "--max-parents=0", "HEAD"]);
+	return roots?.split("\n")[0];
 }
 
 /** Resolve a revision to a full object id, or undefined when it does not exist. */
 export async function revParse(runGit: RunGit, cwd: string, rev: string): Promise<string | undefined> {
-	const result = await runGit(["rev-parse", "--verify", "--quiet", rev], { cwd });
-	if (result.code !== 0) return undefined;
-	const id = result.stdout.trim();
-	return id || undefined;
+	return askGit(runGit, cwd, ["rev-parse", "--verify", "--quiet", rev]);
 }
 
 /**
@@ -402,10 +397,8 @@ export async function hasCommits(runGit: RunGit, cwd: string): Promise<boolean> 
 
 /** Branch checked out at `cwd`, or undefined when HEAD is detached. */
 export async function currentBranch(runGit: RunGit, cwd: string): Promise<string | undefined> {
-	const result = await runGit(["rev-parse", "--abbrev-ref", "HEAD"], { cwd });
-	if (result.code !== 0) return undefined;
-	const branch = result.stdout.trim();
-	return branch && branch !== "HEAD" ? branch : undefined;
+	const branch = await askGit(runGit, cwd, ["rev-parse", "--abbrev-ref", "HEAD"]);
+	return branch === "HEAD" ? undefined : branch;
 }
 
 export interface DefaultBranchOptions {
@@ -428,15 +421,13 @@ export async function defaultBranch(
 	cwd: string,
 	options: DefaultBranchOptions = {},
 ): Promise<string | undefined> {
-	const remote = await runGit(["symbolic-ref", "--quiet", "--short", "refs/remotes/origin/HEAD"], { cwd });
-	if (remote.code === 0) {
-		const name = remote.stdout.trim().replace(/^origin\//, "");
-		if (name !== "") return name;
-	}
+	const pointed = await askGit(runGit, cwd, ["symbolic-ref", "--quiet", "--short", "refs/remotes/origin/HEAD"]);
+	const name = pointed?.replace(/^origin\//, "");
+	if (name !== undefined && name !== "") return name;
 	if (options.fallback !== true) return undefined;
-	for (const name of ["main", "master"]) {
-		const local = await runGit(["rev-parse", "--verify", "--quiet", `refs/heads/${name}`], { cwd });
-		if (local.code === 0) return name;
+	for (const fallback of ["main", "master"]) {
+		// The question is whether the ref exists, and `revParse` already spells that read.
+		if ((await revParse(runGit, cwd, `refs/heads/${fallback}`)) !== undefined) return fallback;
 	}
 	return undefined;
 }
