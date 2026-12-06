@@ -60,7 +60,7 @@ export const SECTION_RULES: readonly SectionRule[] = [
 	{
 		title: "Changes",
 		refusal:
-			"one `###` per surface the change has, each stating its medium and drawing it, or `— list: why bullets carry it`",
+			"one `###` per surface the change has, each naming its files (`— files: ~ a.ts · + b.ts`) and stating its medium in a line of its own, or `— list: why bullets carry it`",
 		note: "one `###` per surface; the set is the writer's",
 	},
 	{ title: "Risks", refusal: "how it could go wrong and what would show it, or `— none: why`" },
@@ -287,7 +287,7 @@ export function surfaceProblems(body: string): string[] {
 export function missingMedium(body: string): string | undefined {
 	for (const surface of subsectionsOf(body, "Changes")) {
 		if (statesHow(surface.text)) continue;
-		return `\`### ${surface.title}\` states how it is shown — \`— medium: <${MEDIA.join(" | ")}>\` — or says \`— list: why bullets carry the change\`, or \`— none: why\``;
+		return `\`### ${surface.title}\` states how it is shown — on a line of its own under the \`###\`, never in the heading: \`— medium: <${MEDIA.join(" | ")}>\` with a \`\`\`text fence under it, or \`— list: why bullets carry the change\`, or \`— none: why\``;
 	}
 	return undefined;
 }
@@ -375,6 +375,24 @@ export function sectionProblems(body: string): string[] {
 		problems.push("`## File changes` names no file: a marked line each, or `— none: why`");
 	}
 
+	// Two spellings of one list: the section a writer typed, and the marks on the surfaces. A
+	// refine can leave both, so a review that silently preferred one would hide the disagreement
+	// from the only reader who can settle it.
+	const written = writtenFiles(body);
+	const marked = markedFiles(body);
+	if (written.length > 0 && marked.length > 0) {
+		const onlyWritten = written.filter((path) => !marked.some((file) => file.path === path));
+		const onlyMarked = marked.filter((file) => !written.includes(file.path));
+		if (onlyWritten.length > 0 || onlyMarked.length > 0) {
+			problems.push(
+				`\`## File changes\` and the surfaces' \`— files:\` marks disagree: ${[
+					...(onlyWritten.length === 0 ? [] : [`only the section: ${onlyWritten.join(", ")}`]),
+					...(onlyMarked.length === 0 ? [] : [`only the marks: ${onlyMarked.map((file) => file.path).join(", ")}`]),
+				].join("; ")}`,
+			);
+		}
+	}
+
 	const risks = sectionText(body, "Risks");
 	if (risks !== undefined && !hasStructure(risks)) {
 		problems.push("`## Risks` states no risk: a bullet each, or `— none: why`");
@@ -388,14 +406,73 @@ function isFileLine(item: { raw: string }): boolean {
 	return FILE_MARK.test(`- ${item.raw}`);
 }
 
+/** One file a surface named, and the surface that named it. */
+export interface MarkedFile {
+	/** `~` changed, `+` added, `−` removed: the markers `## File changes` takes too. */
+	mark: string;
+	/** Root-relative path, as the surface wrote it. */
+	path: string;
+	/** The `###` heading of the surface that named it. */
+	surface: string;
+}
+
+/** One entry of a `— files:` value: a marker, then a bare or backticked path. */
+const FILE_MARK_ITEM = /^([+~−-])\s+(?:`([^`]+)`|(\S+))$/;
+
+/**
+ * The files one surface names, from its `— files:` attribute: `~ a.ts · + b.ts`.
+ *
+ * The line is the surface's own body, beside the `— medium:` that says how the change is drawn, so
+ * a surface states its change and the files it lands in one place. A path with a space is
+ * backticked; the marker is the one `## File changes` takes, so the section composed from these is
+ * the marks with nothing added.
+ */
+export function filesMarkOf(text: string): Array<{ mark: string; path: string }> {
+	const files: Array<{ mark: string; path: string }> = [];
+	for (const line of text.split("\n")) {
+		const attribute = lineAttributeOf(line.trim());
+		if (attribute?.key !== "files" || attribute.value === undefined) continue;
+		for (const part of attribute.value.split("·")) {
+			const item = FILE_MARK_ITEM.exec(part.trim());
+			if (item === null) continue;
+			const path = item[2] ?? item[3];
+			if (path !== undefined && path !== "") files.push({ mark: item[1] ?? "~", path });
+		}
+	}
+	return files;
+}
+
+/**
+ * Every file the plan's surfaces name, with the surface that named it, in path order.
+ *
+ * Path order rather than surface order, because this is what `## File changes` is composed from:
+ * the same marks have to compose the same section however the writer ordered the change, and the
+ * close's deviation names one of these by path.
+ */
+export function markedFiles(body: string): MarkedFile[] {
+	const files: MarkedFile[] = [];
+	for (const surface of subsectionsOf(body, "Changes")) {
+		for (const file of filesMarkOf(surface.text)) files.push({ ...file, surface: surface.title });
+	}
+	return files.sort((a, b) => a.path.localeCompare(b.path));
+}
+
 /**
  * The paths a plan's `## File changes` section names, in file order.
  *
  * The close compares this with the merge's own list, so what a plan promised to touch and what it
  * actually touched are the same fact told twice — the prediction is signed with its section, the
- * record is written beside it.
+ * record is written beside it. A plan this build wrote carries its files on the surfaces, and the
+ * section is composed from those marks, so the fallback is for a file written by hand or refined
+ * before the composition: the written section wins while it says anything.
  */
 export function declaredFiles(body: string): string[] {
+	const written = writtenFiles(body);
+	return written.length > 0 ? written : markedFiles(body).map((file) => file.path);
+}
+
+/** The paths a written `## File changes` section names, in file order. */
+function writtenFiles(body: string): string[] {
 	const section = sectionText(body, "File changes");
 	if (section === undefined) return [];
 	return itemsOf(section)
@@ -412,21 +489,34 @@ export function declaredFiles(body: string): string[] {
  *
  * Named paths on both sides, because "a deviation" a person cannot act on is a line they learn to
  * skip: the sentence says which files the landing added and which the plan never touched.
+ *
+ * `surfaces` is the plan's own marks, and passing it — even empty — is what makes the row answer
+ * "who promised this": the surface that named the path, or the fact that no surface did. A caller
+ * that leaves it out gets the bare paths, which is what a plan written before the marks earns.
  */
 export function filesDeviation(
 	declared: readonly string[],
 	landed: readonly string[],
 	sha: string,
+	surfaces?: readonly MarkedFile[],
 ): { section: string; did: string; because: string } | undefined {
 	if (declared.length === 0) return undefined;
 	const undeclared = landed.filter((path) => !declared.includes(path));
 	const untouched = declared.filter((path) => !landed.includes(path));
 	if (undeclared.length === 0 && untouched.length === 0) return undefined;
+	/** A path, and the surface that named it when the plan's marks were read. */
+	const named = (path: string): string => {
+		if (surfaces === undefined) return path;
+		const surface = surfaces.find((file) => file.path === path);
+		return `${path} (${surface === undefined ? "no surface claimed it" : `promised by ### ${surface.surface}`})`;
+	};
 	const parts = [
 		undeclared.length === 0
 			? ""
-			: `landed ${undeclared.length} file(s) the plan did not declare: ${undeclared.join(", ")}`,
-		untouched.length === 0 ? "" : `left ${untouched.length} file(s) of the plan untouched: ${untouched.join(", ")}`,
+			: `landed ${undeclared.length} file(s) the plan did not declare: ${undeclared.map(named).join(", ")}`,
+		untouched.length === 0
+			? ""
+			: `left ${untouched.length} file(s) of the plan untouched: ${untouched.map(named).join(", ")}`,
 	].filter((part) => part !== "");
 	return { section: "File changes", did: parts.join("; "), because: `the diff of merge ${sha.slice(0, 7)}` };
 }
