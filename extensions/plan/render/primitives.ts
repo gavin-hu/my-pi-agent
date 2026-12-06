@@ -68,7 +68,9 @@ export const SECTION_PRIMITIVES: Readonly<Record<string, PrimitiveRule>> = {
 	Risks: { kind: "falsifier", narrow: "stack" },
 	Verification: { kind: "claim-rows", narrow: "stack" },
 	Steps: { kind: "rail", narrow: "stack" },
-	"File changes": { kind: "by-mark", narrow: "stack" },
+	// A mark and its path are one fact on one line — `+ path` is how the close reads it — so this
+	// section never splits into columns, whatever the width.
+	"File changes": { kind: "by-mark", narrow: "inline" },
 };
 
 /** One section's rule, or nothing for a title that is not a required section. */
@@ -80,6 +82,45 @@ export function primitiveFor(title: string): PrimitiveRule | undefined {
 export const ROW_SECTIONS: readonly string[] = SECTION_RULES.map((rule) => rule.title).filter(
 	(title) => primitiveFor(title)?.kind === "claim-rows" || primitiveFor(title)?.kind === "by-mark",
 );
+
+/** The gap between a row's two columns, in columns, so both surfaces leave the same breath. */
+export const ROW_GAP = 3;
+
+/** The narrowest a row's claim may be drawn before the cells stack instead of sitting beside it. */
+const ROW_MIN_LEFT = 16;
+
+/** The most of a row's width its proof may claim: a proof is a column, never the line. */
+const ROW_RIGHT_SHARE = 0.42;
+
+/** The two column widths a row is drawn in. */
+export interface RowColumns {
+	/** Columns the first cell is wrapped into. */
+	readonly left: number;
+	/** Columns the second cell is wrapped into, at the row's right edge. */
+	readonly right: number;
+}
+
+/**
+ * The columns a row's two cells may be drawn side by side in, or nothing when the width cannot.
+ *
+ * The widths come in measured rather than as text, because only the caller knows what a column is:
+ * the terminal counts terminal cells, and a browser column is a style. What the table owns is the
+ * *decision*, so the terminal and the page collapse a row at the same width — the left cell keeps a
+ * readable floor, the right cell never takes more than its share, and `narrow` decides what happens
+ * when both cannot hold: a `stack` primitive puts the proof under the claim, an `inline` one keeps
+ * them on one line.
+ */
+export function rowColumns(left: number, right: number, width: number): RowColumns | undefined {
+	const room = width - ROW_GAP;
+	if (room < ROW_MIN_LEFT + 1 || right < 1) return undefined;
+	// A proof that leaves its claim a readable line keeps its own width; one that would crowd it out
+	// gives way to the claim and wraps inside its share.
+	const held = Math.min(right, Math.max(1, Math.floor(width * ROW_RIGHT_SHARE)));
+	const rightWidth = left + ROW_GAP + right <= width ? right : held;
+	const leftWidth = room - rightWidth;
+	if (leftWidth < ROW_MIN_LEFT) return undefined;
+	return { left: leftWidth, right: rightWidth };
+}
 
 /** A line's cells, and which grammar they came from. */
 export interface Row {
