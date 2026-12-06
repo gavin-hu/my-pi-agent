@@ -590,6 +590,8 @@ export default function board(pi: ExtensionAPI, deps: BoardDeps = {}): void {
 	});
 
 	pi.on("session_shutdown", () => {
+		// The chip's tick stops first, and synchronously: nothing the seat armed outlives this call (#1407).
+		leadRuntime?.disarm();
 		// The close is bounded and backgrounded; the host gets nothing to await (#1201).
 		void page.closeAll().catch(() => {});
 	});

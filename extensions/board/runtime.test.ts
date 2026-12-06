@@ -17,6 +17,7 @@ import { join } from "node:path";
 import { readSeat, type SeatHolder, type SeatLease, takeSeat } from "./domain/seat-lease.ts";
 import { fakeCtx } from "../../test/helpers/context.ts";
 import { createFakePi } from "../../test/helpers/fakes.ts";
+import { GLYPHS, STATUS_KEYS } from "../../lib/surface/tui/glyphs.ts";
 import type { Membership } from "../../lib/shared/session/membership.ts";
 import { causeOf, JOIN_DOORS, notOnTeam } from "./domain/join.ts";
 import { noTeamLine } from "./domain/hand-text.ts";
@@ -82,6 +83,10 @@ interface CaseDeps extends LeadDeps {
 	seatAt(holder: SeatHolder, now: number): Promise<void>;
 	/** Move the clock this case's store answers with. */
 	at(next: number): void;
+	/** Every tick the runtime armed, as the promise it draws: a case runs the clock instead of waiting for it. */
+	ticks: (() => Promise<void>)[];
+	/** How many stops the runtime asked for: one disarm, one stop. */
+	stops(): number;
 }
 
 let cases = 0;
@@ -101,6 +106,8 @@ function caseDeps(
 	const lockDir = join(ROOT, `presence-${n}`);
 	const told: string[] = [];
 	const clock = { now: NOW };
+	const ticks: (() => Promise<void>)[] = [];
+	let stops = 0;
 	const deps: CaseDeps = {
 		board: async () => {
 			if (options.broken === true) throw new Error("no store here");
@@ -124,6 +131,14 @@ function caseDeps(
 				state: "live",
 			} as Membership),
 		now: () => clock.now,
+		// The chip's tick, recorded rather than armed: fifteen seconds is a clock a case never waits on. The
+		// product hands a void callback to the timer and this one returns its draw, so the case awaits it.
+		interval: (_ms, tick) => {
+			ticks.push(tick as () => Promise<void>);
+			return () => {
+				stops += 1;
+			};
+		},
 		dir,
 		seatPath: join(dir, "seat.json"),
 		told,
@@ -134,6 +149,8 @@ function caseDeps(
 		at: (next) => {
 			clock.now = next;
 		},
+		ticks,
+		stops: () => stops,
 	};
 	const fake = makePi(options);
 	const ctx = fakeCtx({ mode: "tui", hasUI: true, branch: options.branch ?? [] });
@@ -142,6 +159,7 @@ function caseDeps(
 		deps,
 		ctx: ctx.ctx,
 		statusCalls: ctx.statusCalls,
+		statuses: ctx.statuses,
 		runtime: createLeadRuntime(deps),
 	};
 }
@@ -151,6 +169,49 @@ async function leaseOf(dir: string): Promise<SeatLease | undefined> {
 	const read = await readSeat(dir);
 	return read.kind === "lease" ? read.lease : undefined;
 }
+
+describe("lead runtime — the chip", () => {
+	// The chip is a string a footer repaints, and a lease lapses with no write: these are the cases that
+	// keep the two from telling a third story (#1407). The page and `/lead` read the same rule.
+	test("lapses with the lease on its own tick, and says so instead of claiming the office", async () => {
+		const { runtime, ctx, statuses, deps } = caseDeps();
+		await runtime.acquire(ctx);
+		expect(statuses.get(STATUS_KEYS.leadMode)).toBe(`${GLYPHS.lead} lead · 10m`);
+		// Thirty-one minutes later the record has been free for twenty-one, and no door has run: the page
+		// already says `unheld 21m`, and the chip is the surface that used to keep saying `lead`.
+		deps.at(NOW + 31 * 60_000);
+		expect(deps.ticks.length).toBe(1);
+		await deps.ticks[0]?.();
+		expect(statuses.get(STATUS_KEYS.leadMode)).toBe(`${GLYPHS.lead} lead · lapsed 21m`);
+	});
+
+	test("writes nothing to the lease: it draws, and renewal stays the doors' work", async () => {
+		const { runtime, ctx, deps } = caseDeps();
+		await runtime.acquire(ctx);
+		const taken = await leaseOf(deps.dir);
+		deps.at(NOW + 31 * 60_000);
+		await deps.ticks[0]?.();
+		// A tick that renewed would let an abandoned pane hold the office for ever and refuse every take.
+		expect(await leaseOf(deps.dir)).toEqual(taken);
+	});
+
+	test("draws nothing for a seat that is not this session's", async () => {
+		const { runtime, ctx, statuses } = caseDeps();
+		await runtime.reconcile(ctx);
+		expect(statuses.has(STATUS_KEYS.leadMode)).toBe(false);
+	});
+
+	test("arms one tick however many doors ask, and stops it at shutdown", async () => {
+		const { runtime, ctx, deps } = caseDeps();
+		await runtime.reconcile(ctx);
+		await runtime.reconcile(ctx);
+		await runtime.reconcile(ctx);
+		expect(deps.ticks.length).toBe(1);
+		runtime.disarm();
+		runtime.disarm();
+		expect(deps.stops()).toBe(1);
+	});
+});
 
 describe("lead runtime — the lease", () => {
 	test("acquire takes the lease, and writes no seat to the branch", async () => {
