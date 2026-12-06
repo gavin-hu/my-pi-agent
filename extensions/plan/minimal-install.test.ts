@@ -39,6 +39,8 @@ const MINIMAL = [
 	"## Changes",
 	"",
 	"### Store",
+	"— list: the change is a list of edits",
+	"",
 	"",
 	"- the sweep removes 20 plans in one pass and leaves the rest",
 	"",

@@ -62,6 +62,8 @@ describe("the promise a built page carries", () => {
 			"## Changes",
 			"",
 			"### Store",
+			"— list: the change is a list of edits",
+			"",
 			"",
 			"- the sweep removes what it names and keeps the rest",
 			"",
