@@ -22,8 +22,9 @@ Selection is Bun's, not ours: a slice is a directory argument and a change is
 `--changed=<ref>`. The one thing a flag cannot say is that a run should include the
 package-level tests, because they read the tree rather than import a module — so a
 narrow run is `bun test --changed=main` **and** `bun test test/`, and a change to
-`package.json`, `tsconfig.json`, `bun.lock` or `test/helpers/preload.ts` is a change
-to the runner rather than to the code, which is a reason to run everything.
+`package.json`, `tsconfig.json`, `bun.lock`, `test/helpers/preload.ts` or
+`test/gates/registry.ts` is a change to the runner rather than to the code, which is a
+reason to run everything.
 
 Two runs on one machine starve each other's spawns, and the suites that wait on a child are
 the ones that break — so capacity is leased per expensive child, not per run (`helpers/slots/`).
@@ -148,6 +149,11 @@ that used to own a fifth of that sweep is `extensions/plan/web/web-outline-live.
 widens
 to that sweep by itself when the change is the runner's, when there is no branch to narrow against,
 or when `git` cannot say — `scripts/check.ts` decides and `scripts/check.test.ts` holds each answer.
+The browser layer's declaration is the one runner path that is data rather than logic: a row added
+for a suite the branch's own diff names keeps the ordinary chain, and a row removed or moved plans
+the layer it declares — the 49 declared suites as one command — because coverage moved. A change to
+the registry or to `check.ts` itself still widens, since a law that never ran is worse than a slow
+sweep.
 There is no browser tier. There was — four smoke suites run locally with the layer's other 43
 ignored, one exact `--path-ignore-patterns` path apiece — and it bought a fast local gate by letting
 a suite the landing never ran go red on `main`, which is a trade a gate cannot make. The ordinary

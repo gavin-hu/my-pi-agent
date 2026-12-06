@@ -30,6 +30,13 @@ export const LIVE_CLIENT_JS = `	// Live status: one event stream feeds the heade
 		/** The state the shared stream client reported, and the tone painted for it. */
 		var liveState = "connecting";
 		var liveRev = "";
+		/** The change set the last frame carried, so a row drawn after it can be painted from it. */
+		var liveMarkData = null;
+		/**
+		 * Repaint the marks after a folder the frame never saw draws its rows. Null until the chip
+		 * exists, which is the guard loadChildren reads.
+		 */
+		var liveAfterRows = null;
 		var liveDir = liveChip.getAttribute("data-dir");
 		var liveDirRev = liveChip.getAttribute("data-rev");
 		var liveReload = document.getElementById("reload-hint");
@@ -130,10 +137,14 @@ export const LIVE_CLIENT_JS = `	// Live status: one event stream feeds the heade
 			});
 		}
 
+		liveAfterRows = function () { paintLiveMarks(liveMarkData); };
+
 		// One revision covers the chip and the markers: a frame that did not move the
 		// change set is not painted at all, so a tick on an idle tree costs no DOM
-		// work however many rows the page drew.
+		// work however many rows the page drew. The set is kept either way, because a
+		// folder expanded by hand draws rows after the frame that carries their marks.
 		function paintLiveChanges(changes) {
+			liveMarkData = changes || null;
 			if (changes && changes.rev === liveRev) return;
 			liveRev = changes && changes.rev ? changes.rev : "";
 			var count = changes ? changes.count : 0;
@@ -176,7 +187,9 @@ export const LIVE_CLIENT_JS = `	// Live status: one event stream feeds the heade
 			liveServer =
 				"up " + formatSpan(Number(snapshot.uptimeMs) || 0) + " \u00B7 " + requests +
 				(requests === 1 ? " request" : " requests");
-			paintLiveState("live", "success", "live");
+			// The chip is the kit's table and this page's hover: the snapshot just moved the
+			// server's accounting, so the word is repainted with the figure it now carries.
+			paintLiveState(liveChip, "live", "", liveTitle("live"));
 			armLiveStale();
 			paintLiveGit(snapshot.git);
 			paintLiveChanges(snapshot.changes);

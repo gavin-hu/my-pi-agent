@@ -13,7 +13,7 @@ import { tempDir } from "../../test/helpers/env.ts";
 import { makeTempTracker, type TempTracker } from "../../test/helpers/git.ts";
 import { fakeCtx } from "../../test/helpers/context.ts";
 import { scratchDir } from "../../test/helpers/env.ts";
-import { settle } from "../../test/helpers/process.ts";
+import { waitFor } from "../../test/helpers/process.ts";
 import type { ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { createSessionBus, type SessionBusOptions } from "./runtime.ts";
 import { createBusStore } from "./store.ts";
@@ -134,11 +134,8 @@ describe("the bus's own machine", () => {
 		now = 11_000;
 		for (const tick of ticks) tick();
 		const store = createBusStore({ dir, host: STUDIO.id });
-		for (let attempt = 0; attempt < 100; attempt += 1) {
-			if ((await store.hosts())[0]?.lastSeen === 11_000) return;
-			await settle(2);
-		}
-		throw new Error("the heartbeat did not reach the machine's row");
+		// The heartbeat's write is not awaited: the machine's row is the condition, not a turn count.
+		await waitFor(async () => (await store.hosts())[0]?.lastSeen === 11_000);
 	});
 
 	test("writes no host at all when it was given no identity, as an older build did", async () => {
