@@ -13,11 +13,11 @@ import {
 	PATH,
 	reviewSuite,
 } from "../../../test/helpers/fixtures/plan-web.ts";
-const { startShared } = reviewSuite();
+const { startWithStore } = reviewSuite();
 
 describe("review stream", () => {
 	test("tells an open page when a comment arrives", async () => {
-		const { session } = await startShared();
+		const { session } = await startWithStore();
 
 		// The owner's page is open on the loopback stream when the comment lands.
 		const stream = await fetch(eventsUrl(session));
@@ -32,7 +32,7 @@ describe("review stream", () => {
 describe("plan poll", () => {
 	test("reaches an open page when the plan is rewritten on disk", async () => {
 		const manual = manualTick();
-		const { session, content, rewrite } = await startShared({ tick: manual.tick });
+		const { session, content, rewrite } = await startWithStore({ tick: manual.tick });
 		const stream = await fetch(eventsUrl(session));
 		const frame = nextFrame(stream.body);
 
@@ -44,7 +44,7 @@ describe("plan poll", () => {
 
 	test("says nothing when the file changed only in its stored comments", async () => {
 		const manual = manualTick();
-		const { session, store } = await startShared({ tick: manual.tick });
+		const { session, store } = await startWithStore({ tick: manual.tick });
 		const stream = await fetch(eventsUrl(session));
 		const frame = nextFrame(stream.body);
 
@@ -57,7 +57,7 @@ describe("plan poll", () => {
 
 	test("treats a deleted plan as no news rather than a failure", async () => {
 		const manual = manualTick();
-		const { session, remove } = await startShared({ tick: manual.tick });
+		const { session, remove } = await startWithStore({ tick: manual.tick });
 		const stream = await fetch(eventsUrl(session));
 		const frame = nextFrame(stream.body);
 
@@ -69,7 +69,7 @@ describe("plan poll", () => {
 
 	test("stops polling when the review closes", async () => {
 		const manual = manualTick();
-		const { session } = await startShared({ tick: manual.tick });
+		const { session } = await startWithStore({ tick: manual.tick });
 		expect(manual.armed()).toBe(true);
 
 		await session.close();
