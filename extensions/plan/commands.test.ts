@@ -101,9 +101,6 @@ function webThatWaits() {
 			return { kind: "open", session: { url: "http://127.0.0.1:1/?token=t", port: 1, done, close } };
 		},
 		current: () => undefined,
-		share: async () => undefined,
-		stopSharing: async () => undefined,
-		shareState: () => undefined,
 		closeAll: async () => {},
 	};
 	return { web, starts, closes };
@@ -129,9 +126,6 @@ function webThatResolves(result: PlanReviewResult) {
 			};
 		},
 		current: () => undefined,
-		share: async () => undefined,
-		stopSharing: async () => undefined,
-		shareState: () => undefined,
 		closeAll: async () => {},
 	};
 	return { web, starts, closes };
@@ -142,9 +136,6 @@ function webThatFails(): PlanWebReview {
 	return {
 		start: async () => ({ kind: "refused", reason: "bind failed" }),
 		current: () => undefined,
-		share: async () => undefined,
-		stopSharing: async () => undefined,
-		shareState: () => undefined,
 		closeAll: async () => {},
 	};
 }

@@ -31,54 +31,6 @@ describe("the review's tab", () => {
 	});
 });
 
-describe("review page roles", () => {
-	test("gives the owner Share, the link list, and the matching dialog", () => {
-		const html = reviewPage();
-		expect(html).toContain('id="share"');
-		expect(html).toContain('id="share-dialog"');
-		expect(html).toContain('id="share-qr"');
-		// One row per teammate: the list is filled on request, and New link adds one.
-		expect(html).toContain('id="share-links"');
-		expect(html).toContain('id="share-new"');
-		expect(html).toContain('id="share-stop"');
-		expect(html).not.toContain('id="name-dialog"');
-	});
-
-	test("gives a reviewer a name dialog and only the post action", () => {
-		const html = reviewPage({ role: "reviewer", canApprove: false });
-		expect(html).toContain('id="reviewer-name"');
-		expect(html).toContain('id="name-dialog"');
-		expect(html).toContain('id="post"');
-		expect(html).toContain("Post comments");
-		// Nothing that decides the review, closes it, or mints another link.
-		expect(html).not.toContain('id="share"');
-		expect(html).not.toContain('id="share-dialog"');
-		expect(html).not.toContain('id="save"');
-		expect(html).not.toContain('id="cancel"');
-		expect(html).not.toContain('id="approve"');
-		expect(html).not.toContain('id="approve-dialog"');
-		expect(html).not.toContain("Back to Pi");
-	});
-
-	test("names the reviewer's write action as posting, not saving", () => {
-		const reviewer = reviewPage({ role: "reviewer", canApprove: false });
-		expect(reviewer).toContain("Post your comments to the plan");
-		expect(reviewer).not.toContain("Save feedback and return to Pi");
-		expect(reviewer).not.toContain("or the review");
-
-		const owner = reviewPage();
-		expect(owner).toContain("Save feedback and return to Pi");
-		expect(owner).not.toContain('id="post"');
-	});
-
-	test("never puts a reviewer token in the page source", () => {
-		// The share link is minted on request; the page only knows its own token.
-		const html = reviewPage({ role: "reviewer", canApprove: false, token: "reviewer-token" });
-		expect(html).toContain('id="review-data"');
-		expect(html).not.toContain("share-link?token=");
-	});
-});
-
 describe("review page", () => {
 	test("ships each shared stylesheet block once", () => {
 		// The kit cannot check this: it does not know which page concatenates it.
@@ -262,22 +214,9 @@ describe("the page's chrome", () => {
 		expect(REVIEW_CSS).toContain(".review-bar .bf-context--subject{direction:ltr;text-align:left}");
 	});
 
-	test("wears the kit's inline button and quiet control instead of sizing its own", () => {
-		for (const rule of [
-			".review-share__actions .bf-btn{",
-			".bf-comment__actions .bf-btn{",
-			".review-identity .bf-btn{",
-		]) {
-			expect(REVIEW_CSS, rule).not.toContain(rule);
-		}
-		// What is the page's own: the name a reviewer signs with is smaller than a control, and
-		// a bound link must not fade the name it holds.
-		expect(REVIEW_CSS).toContain(".review-identity .bf-btn--ghost{font-size:var(--fs-xs);color:var(--muted)}");
-		expect(REVIEW_CSS).toContain(".review-identity .bf-btn--ghost:disabled{opacity:1;color:var(--text)}");
-		expect(reviewPage({ role: "reviewer" })).toContain('class="bf-btn bf-btn--ghost" id="reviewer-name"');
-		// The row actions are the small button, and the composer's own row is not: it is a
-		// dialog-sized action, not one inside a line of text.
-		expect(REVIEW_CLIENT_JS).toContain('"bf-btn bf-btn--sm"');
+	test("wears the kit's inline button instead of sizing its own", () => {
+		const rule = ".bf-comment__actions .bf-btn{";
+		expect(REVIEW_CSS, rule).not.toContain(rule);
 	});
 
 	test("draws the view switch as the kit's tabs, with the current view marked", () => {
@@ -297,7 +236,6 @@ describe("the panel each role is owed", () => {
 		expect(html).toContain("Plan steps");
 		expect(html).toContain("<strong>Approve &amp; run</strong>");
 		expect(html).toContain("<strong>Save feedback</strong>");
-		expect(html).not.toContain('id="reviewer-name"');
 	});
 
 	test("names only Save when this review cannot approve", () => {
@@ -306,16 +244,6 @@ describe("the panel each role is owed", () => {
 		expect(html).not.toContain("<strong>Approve &amp; run</strong>");
 	});
 
-	test("gives a reviewer their name and the comment count, and no approval facts", () => {
-		const html = reviewPage({ role: "reviewer", canApprove: false });
-		expect(html).toContain('<div class="review-identity">');
-		expect(html).toContain('id="reviewer-name"');
-		expect(html).toContain("<strong>Post comments</strong>");
-		expect(html).toContain('id="comment-total"');
-		// The plan's step progress is what approval seeds, so it is the owner's fact alone.
-		expect(html).not.toContain('id="step-fact"');
-		expect(html).not.toContain("<span>Plan steps</span>");
-	});
 });
 
 describe("the client bundle", () => {
@@ -362,15 +290,9 @@ describe("the page's own design rules", () => {
 	/** The page's own rules: everything after the last kit block, which is where its sheet starts. */
 	const own = () => REVIEW_CSS.split(WEB_COMPONENTS_CSS)[1] ?? "";
 
-	test("leaves the kit's face and case alone, and keeps mono for a URL and code", () => {
-		// The page wears the kit's language: a label is the UI's, and mono survives only where the text
-		// is something a reader copies or reads character by character.
+	test("leaves the kit's face and case alone", () => {
+		// The page wears the kit's language: a label is the UI's.
 		expect(own()).not.toContain("text-transform");
-		for (const rule of own()
-			.split("\n")
-			.filter((line) => line.includes("var(--font-mono)"))) {
-			expect(rule, rule).toMatch(/^\.(review-share__url)\{/);
-		}
 	});
 
 	test("writes no class the kit and the page do not both answer for", () => {

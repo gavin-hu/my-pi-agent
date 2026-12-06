@@ -40,8 +40,7 @@ export function request(
 			...headers,
 		},
 		body: body === undefined ? "" : JSON.stringify(body),
-		remoteAddress: "127.0.0.1",
-	};
+		};
 }
 
 /** The response one request answered. */

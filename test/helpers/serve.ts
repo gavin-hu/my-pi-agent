@@ -13,13 +13,7 @@
 
 import { createServer } from "node:net";
 import { hasErrorCode, messageOf } from "../../lib/kernel/core/errors.ts";
-import {
-	type HttpMount,
-	type MountSource,
-	type ServedServer,
-	serveHttp,
-	type SharedListener,
-} from "../../lib/surface/http/index.ts";
+import { type HttpMount, type MountSource, type ServedServer, serveHttp } from "../../lib/surface/http/index.ts";
 
 /**
  * Whether `port` is free on loopback right now; the probe holds it only for the bind.
@@ -62,12 +56,10 @@ export function freePort(): Promise<number> {
  * A mount source for one page under test.
  *
  * The server starts on the first request, so a fixture stays synchronous and a case that
- * never opens a page holds no port. `share()` binds a second server on `address`, which is
- * what `serve` does with a machine's LAN address; the mount's release closes both.
+ * never opens a page holds no port.
  */
-export function testMountSource(address = "127.0.0.1"): MountSource {
+export function testMountSource(): MountSource {
 	let server: Promise<ServedServer> | undefined;
-	let lan: ServedServer | undefined;
 	return async (spec) => {
 		// One server per suite fixture, on an OS-chosen port: the socket `serve` would give it.
 		server ??= serveHttp({ ports: [0] });
@@ -89,18 +81,7 @@ export function testMountSource(address = "127.0.0.1"): MountSource {
 			origin: mounted.origin,
 			port: mounted.port,
 			release: async () => {
-				await lan?.close();
-				lan = undefined;
 				await mounted.release();
-			},
-			share: async (): Promise<SharedListener | undefined> => {
-				lan ??= await serveHttp({ host: address, ports: [0] });
-				if (lan.mount({ ...spec, prefix: spec.prefix }) === undefined) return undefined;
-				return { address, origin: lan.origin };
-			},
-			unshare: async () => {
-				await lan?.close();
-				lan = undefined;
 			},
 		};
 		return { kind: "mounted", mount };

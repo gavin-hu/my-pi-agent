@@ -81,7 +81,6 @@ async function ask(handler: LoopbackHandler, method: string, url: string, body?:
 		url,
 		headers: { host: "127.0.0.1:4781", ...(body === undefined ? {} : { "content-type": "application/json" }) },
 		body: body === undefined ? "" : JSON.stringify(body),
-		remoteAddress: "127.0.0.1",
 	};
 	const answered = (await handler(req)) as LoopbackReply;
 	return answered.result;
