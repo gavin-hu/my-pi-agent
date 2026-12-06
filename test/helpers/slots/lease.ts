@@ -1,0 +1,276 @@
+/**
+ * The machine's capacity, leased per expensive child instead of per run.
+ *
+ * A run used to take one file before any case and hold it until its last one, so a card's two
+ * files queued behind a five-hundred-file sweep. What actually contends is a child process — a
+ * browser drawing a page, a `git` born by a suite — so the unit is that child's life: a slot is
+ * claimed before it is born and given back when it dies, and a case that only reads a string takes
+ * nothing at all.
+ *
+ * Three facts decide the protocol, and each one is a bug a naive version had:
+ *
+ * - A claim is `link`, which fails when the name exists, so two panes cannot both take a slot. A
+ *   leaf written in place would let both read a stale record and both write over it.
+ * - A reclaim is a `rename` of the exact record it judged dead, so the winner of the rename is the
+ *   only pane that acts on it, and a pane that lost the race rescans instead of deleting a live
+ *   lease. The renamed file's fence is compared before anything is removed; a mismatch means the
+ *   record was replaced between the read and the rename, and it is put back for its owner.
+ * - A record is released only by the fence that wrote it, so a reclaim can never unlink a lease a
+ *   third pane has since claimed.
+ *
+ * `now`, `alive` and `answers` are seams. The first two are how a case drives a ten-minute TTL
+ * without waiting ten minutes; the third is what tells a live pid from a live browser, and only
+ * the caller knows how to ask it.
+ */
+
+import { randomBytes } from "node:crypto";
+import { linkSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import { dirname } from "node:path";
+import { type Budget, DEFAULT_BUDGET, recordPath, readBudget, slotsRoot } from "./dir.ts";
+import { joinedLine, outsideLine, reclaimedLine, waitingLine } from "./lines.ts";
+
+/** What a lease is being taken for: a browser, or a file whose suite spawns children. */
+export type Purpose = "browser" | "spawn";
+
+/** What a slot's record holds. The fence is the right to act; the rest is what a waiter reads. */
+export interface LeaseRecord {
+	fence: string;
+	pid: number;
+	purpose: Purpose;
+	tookAt: number;
+	/** The Chrome this slot owns, once one has been booted into it. */
+	wsEndpoint?: string;
+	browserPid?: number;
+}
+
+/** One held seat, or a run that never got one. */
+export interface Slot {
+	/** The slot's index, or `-1` for a run that ran outside the lease. */
+	readonly index: number;
+	/** The browser the previous holder left in this slot, when it still answered. */
+	readonly joined: string | undefined;
+	/** Whether this run holds no seat at all. */
+	readonly outside: boolean;
+	/** Record the Chrome this slot now owns. Ignored for a run outside the lease. */
+	own(endpoint: { ws: string; browserPid?: number }): void;
+	/** Give the seat back. Idempotent, and a no-op once another pane's fence owns the record. */
+	release(): void;
+}
+
+/** Where a lease reads its clock, its liveness and its patience from. */
+export interface Seams {
+	now?: () => number;
+	/** Whether a pid is still running. */
+	alive?: (pid: number) => boolean;
+	/** Whether a websocket endpoint still answers. A caller that cannot ask answers `true`. */
+	answers?: (ws: string) => boolean;
+	sleep?: (ms: number) => Promise<void>;
+	/** A fresh fence, so a case can name it. */
+	fence?: () => string;
+	/** One line per wait, reclaim or lapse. */
+	log?: (line: string) => void;
+}
+
+/** Where a lease looks for its slots, and how many it may take. */
+export interface LeaseOptions extends Seams {
+	root?: string;
+	budget?: Budget;
+}
+
+/** A fence nothing else will mint: a case that asserts on it passes its own. */
+function defaultFence(): string {
+	return randomBytes(8).toString("hex");
+}
+
+/** Whether an error is the OS refusing a name that is taken. */
+function isTaken(error: unknown): boolean {
+	return error instanceof Error && (error as { code?: string }).code === "EEXIST";
+}
+
+/** Whether an error is the OS saying the name is no longer there. */
+function isGone(error: unknown): boolean {
+	return error instanceof Error && (error as { code?: string }).code === "ENOENT";
+}
+
+/** What a record says, or nothing when there is none or it is not readable as one. */
+export function readRecord(path: string): LeaseRecord | undefined {
+	let text: string;
+	try {
+		text = readFileSync(path, "utf-8");
+	} catch {
+		return undefined;
+	}
+	const value = ((): unknown => {
+		try {
+			return JSON.parse(text);
+		} catch {
+			return undefined;
+		}
+	})();
+	if (typeof value !== "object" || value === null) return undefined;
+	const held = value as Partial<Record<keyof LeaseRecord, unknown>>;
+	if (typeof held.fence !== "string" || typeof held.pid !== "number" || typeof held.tookAt !== "number") {
+		return undefined;
+	}
+	if (held.purpose !== "browser" && held.purpose !== "spawn") return undefined;
+	return {
+		fence: held.fence,
+		pid: held.pid,
+		purpose: held.purpose,
+		tookAt: held.tookAt,
+		...(typeof held.wsEndpoint === "string" ? { wsEndpoint: held.wsEndpoint } : {}),
+		...(typeof held.browserPid === "number" ? { browserPid: held.browserPid } : {}),
+	};
+}
+
+/** Take the slot's name, atomically: the temp file is written whole and linked into place. */
+function claim(path: string, record: LeaseRecord): boolean {
+	mkdirSync(dirname(path), { recursive: true });
+	const temp = `${path}.${record.fence}.tmp`;
+	writeFileSync(temp, `${JSON.stringify(record)}\n`);
+	try {
+		linkSync(temp, path);
+		return true;
+	} catch (error) {
+		if (!isTaken(error)) throw error;
+		return false;
+	} finally {
+		rmSync(temp, { force: true });
+	}
+}
+
+/** Replace the record under our fence, and only while it is still ours. */
+function rewrite(path: string, record: LeaseRecord): void {
+	const held = readRecord(path);
+	if (held === undefined || held.fence !== record.fence) return;
+	writeFileSync(path, `${JSON.stringify(record)}\n`);
+}
+
+/**
+ * Move aside the exact record judged dead, so exactly one pane acts on it.
+ *
+ * `rename` is the compare: whichever pane wins it owns the decision, and the loser rescans. The
+ * content is then checked against the fence that was judged — a record replaced between the read
+ * and the rename is not the one that was judged, so it goes back rather than being deleted.
+ */
+function reclaim(path: string, judged: LeaseRecord): boolean {
+	const moved = `${path}.stale-${judged.fence}`;
+	try {
+		renameSync(path, moved);
+	} catch (error) {
+		if (isGone(error)) return false;
+		throw error;
+	}
+	const found = readRecord(moved);
+	if (found !== undefined && found.fence !== judged.fence) {
+		try {
+			linkSync(moved, path);
+		} catch {
+			// Its owner's next read finds it absent and re-claims, which is the same answer.
+		}
+	}
+	rmSync(moved, { force: true });
+	return true;
+}
+
+/** Why a record is dead, or `undefined` while its holder is still working. */
+function deathOf(record: LeaseRecord, now: number, budget: Budget, seams: Seams): string | undefined {
+	const alive = seams.alive ?? (() => true);
+	const answers = seams.answers ?? (() => true);
+	if (!alive(record.pid)) return `pid ${record.pid} is gone`;
+	if (record.wsEndpoint !== undefined && !answers(record.wsEndpoint)) return "its browser no longer answers";
+	if (now - record.tookAt > budget.leaseTtlMs) return "the record outlived its lease";
+	return undefined;
+}
+
+/** One attempt at one slot: the seat taken, or the record that is still somebody's. */
+type Attempt = { kind: "taken"; slot: Slot } | { kind: "busy"; held: LeaseRecord | undefined };
+
+/** A record that is this run's only while its fence is; every write checks it. */
+function slotOf(index: number, path: string, record: LeaseRecord, joined: string | undefined): Slot {
+	let held: LeaseRecord = record;
+	let released = false;
+	return {
+		index,
+		joined,
+		outside: false,
+		own: (endpoint) => {
+			if (released) return;
+			held = {
+				...held,
+				wsEndpoint: endpoint.ws,
+				...(endpoint.browserPid === undefined ? {} : { browserPid: endpoint.browserPid }),
+			};
+			rewrite(path, held);
+		},
+		release: () => {
+			if (released) return;
+			released = true;
+			const now = readRecord(path);
+			if (now === undefined || now.fence !== held.fence) return;
+			rmSync(path, { force: true });
+		},
+	};
+}
+
+/** Try one slot once: take it when it is free or dead, and say so when somebody else is working. */
+function attempt(root: string, index: number, mine: () => LeaseRecord, budget: Budget, seams: Seams): Attempt {
+	const path = recordPath(root, index);
+	const held = readRecord(path);
+	if (held !== undefined) {
+		const now = (seams.now ?? Date.now)();
+		const why = deathOf(held, now, budget, seams);
+		if (why === undefined) return { kind: "busy", held };
+		if (!reclaim(path, held)) return { kind: "busy", held };
+		seams.log?.(reclaimedLine(index, held.pid, held.tookAt, now, why));
+		const answers = seams.answers ?? (() => true);
+		const joined = held.wsEndpoint !== undefined && answers(held.wsEndpoint) ? held.wsEndpoint : undefined;
+		const record = mine();
+		if (!claim(path, record)) return { kind: "busy", held };
+		if (joined !== undefined) seams.log?.(joinedLine(index, held.pid));
+		return { kind: "taken", slot: slotOf(index, path, record, joined) };
+	}
+	const record = mine();
+	if (!claim(path, record)) return { kind: "busy", held: readRecord(path) };
+	return { kind: "taken", slot: slotOf(index, path, record, undefined) };
+}
+
+/**
+ * Take a seat on the machine, waiting for one and then running outside the lease.
+ *
+ * The wait is bounded by `budget.waitMs` and every second of it is announced once: a wait that
+ * never says who it is behind is a run a reader kills instead of reading. A run that never gets a
+ * seat boots its child anyway and says so, because a pane that never starts is worse than one that
+ * runs into contention it was told about.
+ */
+export async function leaseSlot(purpose: Purpose, options: LeaseOptions = {}): Promise<Slot> {
+	const root = options.root ?? slotsRoot();
+	const budget = options.budget ?? readBudget(root);
+	const now = options.now ?? Date.now;
+	const sleep = options.sleep ?? ((ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms)));
+	const fence = options.fence ?? defaultFence;
+	const seams: Seams = { ...options, now };
+	const mine = (): LeaseRecord => ({ fence: fence(), pid: process.pid, purpose, tookAt: now() });
+	const started = now();
+	let announced = false;
+	let first: LeaseRecord | undefined;
+	for (;;) {
+		for (let index = 0; index < budget.slots; index += 1) {
+			const result = attempt(root, index, mine, budget, seams);
+			if (result.kind === "taken") return result.slot;
+			first ??= result.held;
+		}
+		const waitedMs = now() - started;
+		if (waitedMs >= budget.waitMs) {
+			options.log?.(outsideLine(budget.slots, waitedMs));
+			return { index: -1, joined: undefined, outside: true, own: () => {}, release: () => {} };
+		}
+		if (!announced) {
+			announced = true;
+			if (first !== undefined) options.log?.(waitingLine(0, first.pid, first.tookAt, now()));
+		}
+		await sleep(budget.pollMs);
+	}
+}
+
+export { DEFAULT_BUDGET, slotsRoot, readBudget, recordPath };
