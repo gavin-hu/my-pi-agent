@@ -164,7 +164,10 @@ const CEILINGS: readonly Ceiling[] = [
 	// gives up the sentence the verb beside it now owns.
 	// 4,591 → 4,549 for `resign` (#1258), paid by `show` giving up its restatement of the description's
 	// own field list, and by `advance`, `take`, `park`, `sign` and `hand` each saying their field again.
-	{ tool: "card", max: 4_591, guidelines: 316, longest: 127 },
+	// 4,591 → 4,521 for #1411: the prompt named `move` three times and `shelve` twice, verbs no schema
+	// accepts, so the five strings are repaired — and `note` gave up the clause a verb that never read it
+	// owned, which paid for the rest. The guidelines fell with them: 316 → 297, the longest bullet 127 → 125.
+	{ tool: "card", max: 4_521, guidelines: 297, longest: 125 },
 	// Measured at the commit that added the seat's reader: the description, snippet, two bullets,
 	// and the whole `GitParams` schema. It may only fall.
 	{ tool: "git", max: 2_095, guidelines: 137, longest: 69 },
