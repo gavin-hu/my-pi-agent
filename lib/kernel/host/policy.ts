@@ -230,20 +230,6 @@ export function isClassified(toolName: string): boolean {
 export const WORKSPACE_READERS = ["read", "grep", "find", "ls", READ_DOC_TOOL] as const;
 
 /**
- * Whether a call to one of the board's two tools only reads it.
- *
- * Each is a tool over many verbs, so its `readOnlyHint` says "may write" and cannot answer this. The
- * verb can, and it travels in the call's input — and in the result's `details`, which is all a
- * `tool_execution_end` event carries. Plan mode asks before the call and the todo nudge after it, so
- * the answer lives here once — and the answer is the tool's own table, because a verb list kept here
- * is a list that drifts.
- */
-export function isReadCall(verbs: Verbs<string>, call: unknown): boolean {
-	if (typeof call !== "object" || call === null) return false;
-	return isReadAction(verbs, (call as { action?: unknown }).action);
-}
-
-/**
  * The table one of the board's two tools owns, or nothing for any other tool.
  *
  * The two are asked the same two questions — does this read, did it do work — and both answers come
@@ -292,9 +278,9 @@ export function pinReadOnlySubagent(pi: Pick<ExtensionAPI, "getAllTools">, input
 /**
  * Whether a call to one of the board's two tools can have changed a working tree.
  *
- * Not the complement of {@link isReadCall}: plan mode must admit a `read` and refuse a card write,
- * while the todo nudge needs to know whether a call did work — and a card write did none, because the
- * board lives in the agent directory. `present` at the review gate and `land` are the two on the
+ * Not the complement of {@link isReadAction}: a verb that writes need not have done work, and the
+ * todo nudge needs to know whether a call did work — a card write did none, because the board lives
+ * in the agent directory. `present` at the review gate and `land` are the two on the
  * other side, and the review's answer is the result's own `sign`. The answer is the tool's effect
  * table, read from the same place a `tool_execution_end` event carries: the result's `details`.
  */
