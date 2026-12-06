@@ -38,7 +38,7 @@ describe("the store's two halves", () => {
 			activeIds: new Set(),
 			sessionTtlMs: 500,
 		});
-		await store.pruneMail({ now: 1_000, messageTtlMs: 500, own: "s1" });
+		await store.pruneMail({ now: 1_000, ttl: { messageTtlMs: 500 }, own: "s1" });
 		expect(claims.map((claim) => claim.path)).toEqual(["src/a.ts"]);
 		expect(await store.sessions()).toEqual([]);
 		expect(await store.claims()).toEqual([]);
@@ -102,7 +102,7 @@ describe("the store's two halves", () => {
 		const { dir, store } = busStoreFixture(temps);
 		await store.writeMessage("s2", busMessage("100-a", "s2", 100));
 		await store.writeMessage("s3", busMessage("900-b", "s3", 900));
-		await store.pruneMail({ now: 1_000, messageTtlMs: 500, own: "s1" });
+		await store.pruneMail({ now: 1_000, ttl: { messageTtlMs: 500 }, own: "s1" });
 		expect(await readdir(join(dir, "inbox"))).toHaveLength(1);
 		expect((await store.peek("s3", { limit: 10 })).mail).toHaveLength(1);
 	});
@@ -136,7 +136,7 @@ describe("the store's two halves", () => {
 
 		// And the mail half is the heartbeat's alone, so it must not expire a record or a claim
 		// the action path has not judged: only `pruneRecords` knows which ids are still live.
-		await store.pruneMail({ now: 1_000, messageTtlMs: 500, own: "s1" });
+		await store.pruneMail({ now: 1_000, ttl: { messageTtlMs: 500 }, own: "s1" });
 		expect((await store.sessions()).map((entry) => entry.id)).toEqual(["s1"]);
 		expect(await store.claims()).toHaveLength(1);
 	});
@@ -149,7 +149,7 @@ describe("the store's two halves", () => {
 		await store.writeMessage("s3", busMessage("3-old", "s3", 0));
 		// No record holds this one, so it is mail nobody owns and any sweep may end it.
 		await store.writeMessage("s2", busMessage("2-old", "s2", 0));
-		await store.pruneMail({ now: 1_000, messageTtlMs: 500, own: "s1" });
+		await store.pruneMail({ now: 1_000, ttl: { messageTtlMs: 500 }, own: "s1" });
 		expect(await untoldOf(dir, "s1")).toBe(0);
 		expect(await untoldOf(dir, "s3")).toBe(1);
 		expect(await untoldOf(dir, "s2")).toBe(0);
@@ -163,7 +163,53 @@ describe("the store's two halves", () => {
 		// No readable `at`, so the mtime is the clock: a file this build cannot parse is still
 		// ended by a cutoff instead of sitting in the inbox forever.
 		await utimes(join(inbox, "100-junk.json"), 1, 1);
-		await store.pruneMail({ now: 1_000_000, messageTtlMs: 500, own: "s1" });
+		await store.pruneMail({ now: 1_000_000, ttl: { messageTtlMs: 500 }, own: "s1" });
+		expect(await readdir(join(dir, "inbox"))).toEqual([]);
+	});
+
+	test("ends an unheld note on its grace and a debt on the message TTL", async () => {
+		const { dir, store } = busStoreFixture(temps);
+		const graceful = { messageTtlMs: 24 * 60 * 60_000, unheldTtlMs: 60 * 60_000 };
+		await store.writeSession(sessionRecord("s2", 100));
+		for (const kind of ["message", "event", "ask", "handoff"] as const)
+			await store.writeMessage("s2", { ...busMessage(kind, "s2", 0), kind });
+		// The record dies and the marker is written as its file goes: that moment is the clock.
+		const death = 1_000;
+		await store.pruneRecords({ now: death, activeIds: new Set(), sessionTtlMs: 500 });
+		expect(await readdir(join(dir, "inbox", storedName("s2")))).toContain("unheld");
+		await store.pruneMail({ now: death + 59 * 60_000, ttl: graceful, own: "s1" });
+		expect(await untoldOf(dir, "s2")).toBe(4);
+
+		// Past it a note and an event are gone, and the two that carry work are not: an ask is a debt and a handoff
+		// is work, so both wait for the age a message gets in an inbox somebody holds.
+		await store.pruneMail({ now: death + 61 * 60_000, ttl: graceful, own: "s1" });
+		const left = (await store.peek("s2", { limit: 10 })).mail.map((message) => message.id).sort();
+		expect(left).toEqual(["ask", "handoff"]);
+		// The last message takes the marker with it, and an inbox with neither goes.
+		await store.pruneMail({ now: death + 24 * 60 * 60_000 + 1, ttl: graceful, own: "s1" });
+		expect(await readdir(join(dir, "inbox"))).toEqual([]);
+	});
+
+	test("a record this build cannot read still holds its inbox", async () => {
+		const { dir, store } = busStoreFixture(temps);
+		await store.ensure();
+		await store.writeMessage("s2", busMessage("2-old", "s2", 0));
+		const inbox = join(dir, "inbox", storedName("s2"));
+		// A newer build's record: its file name is the digest the inbox is filed under, so it keeps its mail.
+		await writeFile(join(dir, "sessions", `${storedName("s2")}.json`), JSON.stringify({ newer: true }));
+		await store.pruneMail({ now: 61 * 60_000, ttl: { messageTtlMs: 24 * 60 * 60_000, unheldTtlMs: 0 }, own: "s1" });
+		expect(await readdir(inbox)).toHaveLength(1);
+	});
+
+	test("sweeps at the ages the store was opened with", async () => {
+		const dir = temps.track(tempDir("pi-session-bus-"));
+		const store = createBusStore({ dir, config: { messageTtlMs: 60_000, unheldGraceMs: 0 } });
+		await store.ensure();
+		await store.writeSession(sessionRecord("s2", 100));
+		await store.writeMessage("s2", busMessage("2-old", "s2", 0));
+		await store.pruneRecords({ now: 1_000, activeIds: new Set(), sessionTtlMs: 500 });
+		// A minute for a message and no grace at all, with no seam over either.
+		await store.pruneMail({ now: 1_001, own: "s1" });
 		expect(await readdir(join(dir, "inbox"))).toEqual([]);
 	});
 });

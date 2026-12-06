@@ -21,6 +21,7 @@ import { DEFAULT_CONFIG as DEFAULT_FILE_READ_CONFIG } from "../../../extensions/
 import { DEFAULT_CONFIG as DEFAULT_JOB_CONFIG } from "../../../extensions/job/config.ts";
 import { DEFAULT_CONFIG as DEFAULT_WATCH_CONFIG } from "../../../extensions/job/watch/config.ts";
 import { DEFAULT_MEMORY_CONFIG } from "../../../extensions/memory/config.ts";
+import { DEFAULT_SESSION_BUS_CONFIG } from "../../../extensions/session-bus/open.ts";
 import { DEFAULT_PLAN_CONFIG } from "../../../extensions/plan/config.ts";
 import { DEFAULT_CONFIG as DEFAULT_REWIND_CONFIG } from "../../../extensions/rewind/config/config.ts";
 import { DEFAULT_SUBAGENT_CONFIG } from "../../../extensions/subagent/config.ts";
@@ -59,6 +60,7 @@ const SECTIONS: Readonly<Record<string, SectionDefaults>> = {
 	"file-browse": DEFAULT_FILE_BROWSE_CONFIG,
 	"code-review": DEFAULT_REVIEW_CONFIG,
 	serve: DEFAULT_SERVE_CONFIG,
+	"session-bus": DEFAULT_SESSION_BUS_CONFIG,
 	job: DEFAULT_JOB_CONFIG,
 	watch: DEFAULT_WATCH_CONFIG,
 	memory: DEFAULT_MEMORY_CONFIG,

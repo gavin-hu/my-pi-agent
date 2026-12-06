@@ -16,6 +16,7 @@
 import { readdir, rm, stat } from "node:fs/promises";
 import { join } from "node:path";
 import { sanitizeLine } from "../../lib/kernel/core/text.ts";
+import { asRecord } from "../../lib/kernel/core/value.ts";
 import { busPaths, storedName } from "../../lib/shared/session/layout.ts";
 import { dropIfEmpty, JSON_SUFFIX, listJson, readJsonAs } from "../../lib/kernel/core/files.ts";
 import { type BusMessage, isBusMessage, listMessages } from "../../lib/shared/session/mail.ts";
@@ -38,8 +39,15 @@ export type MailStore = Pick<BusStore, "peek"> & {
 	/**
 	 * End the mail past its TTL, in this session's inbox and in the ones no record holds — with the
 	 * held inboxes given, because the records are the store's to read and this module never loads it.
+	 *
+	 * Two ages and two instants: a message ends a `ttl.messageTtlMs` after it landed, and — in an inbox
+	 * whose record has died — a note ends `ttl.unheldTtlMs` after that death, which the caller reads
+	 * from the inbox's marker.
 	 */
-	pruneMail(input: { now: number; messageTtlMs: number; own: string }, held: ReadonlySet<string>): Promise<void>;
+	pruneMail(
+		input: { now: number; ttl: { messageTtlMs: number; unheldTtlMs: number }; own: string },
+		held: ReadonlySet<string>,
+	): Promise<void>;
 	/**
 	 * Remove the mail `ids` name from this session's inbox and from the inboxes no record holds — with
 	 * the holders given, because the records are the store's to read and this module never loads
@@ -73,6 +81,39 @@ export function createMailStore(dir: string, tempSweep: TempSweep): MailStore {
 	const paths = busPaths(dir);
 	const inboxRoot = paths.inbox;
 	const inboxDir = paths.inboxOf;
+	const unheldOf = paths.unheldOf;
+
+	/**
+	 * The clocks one inbox is swept by: the message TTL, and — for an inbox no record holds — the
+	 * grace its mail gets after the death, counted from `diedAt` rather than from when a file landed.
+	 */
+	interface InboxClock {
+		ttlMs: number;
+		graceMs: number;
+		/** When the record that could read this inbox died; absent while a record still holds it. */
+		diedAt?: number;
+	}
+
+	/**
+	 * Whether one file has waited past its end.
+	 *
+	 * A `message` and an `event` are a note, so the grace takes them: an hour after the death is enough
+	 * for a `/resume` that is coming. An `ask` is a debt and a `handoff` is work, and a file this build
+	 * cannot parse might be either — all three wait for the message TTL, because the sweep can decide
+	 * an age and not what it is ending.
+	 */
+	function expired(clock: InboxClock, message: BusMessage | undefined, at: number, written: number): boolean {
+		if (at - written > clock.ttlMs) return true;
+		if (clock.diedAt === undefined || message === undefined) return false;
+		if (message.kind !== "message" && message.kind !== "event") return false;
+		return at - clock.diedAt > clock.graceMs;
+	}
+
+	/** One inbox's marker: when the record that could read it died, as `markUnheld` wrote it. */
+	function isUnheldMarker(value: unknown): value is { at: number } {
+		const record = asRecord(value);
+		return record !== undefined && typeof record.at === "number" && Number.isFinite(record.at);
+	}
 
 	/** One page's start: the field it walks from, and the index it begins at. */
 	interface Start {
@@ -222,15 +263,17 @@ export function createMailStore(dir: string, tempSweep: TempSweep): MailStore {
 	}
 
 	/**
-	 * End the mail in one inbox that is older than `cutoffMs`, and answer how many files went.
+	 * End the mail in one inbox that has waited past its clock, and answer how many files went.
 	 *
-	 * One body for both doors that remove mail by age: the heartbeat's TTL sweep, over this session's
-	 * inbox and every inbox no record holds, and `clean`, which takes one inbox and a cutoff a person
-	 * chose. A file with no readable `at` has no clock of its own, so its mtime is the one it gets:
-	 * the cutoff still ends mail this build cannot read instead of keeping it forever.
+	 * The one body behind the heartbeat's sweep: this session's inbox at the message TTL, an inbox no
+	 * record holds at its grace as well, and a file with no readable `at` aged by its mtime — so the
+	 * sweep ends mail this build cannot read instead of keeping it forever. The marker goes with the
+	 * last message: it is the inbox's lifetime, not a file's, and an inbox left holding one would never
+	 * be empty enough for `dropIfEmpty`.
 	 */
-	async function sweepInbox(directory: string, at: number, cutoffMs: number): Promise<number> {
+	async function sweepInbox(directory: string, at: number, clock: InboxClock): Promise<number> {
 		let removed = 0;
+		let remaining = 0;
 		for (const file of await listJson(directory)) {
 			const path = join(directory, file);
 			const message = readJsonAs(path, isBusMessage);
@@ -240,10 +283,14 @@ export function createMailStore(dir: string, tempSweep: TempSweep): MailStore {
 						(info) => info.mtimeMs,
 						() => at,
 					);
-			if (at - written <= cutoffMs) continue;
+			if (!expired(clock, message, at, written)) {
+				remaining += 1;
+				continue;
+			}
 			await rm(path, { force: true });
 			removed++;
 		}
+		if (clock.diedAt !== undefined && remaining === 0) await rm(unheldOf(directory), { force: true });
 		// The sweep is the store's to load: it hands this family the thunk rather than a literal (#1211).
 		await (await tempSweep()).dropStaleTemps(directory);
 		await dropIfEmpty(directory);
@@ -352,15 +399,23 @@ export function createMailStore(dir: string, tempSweep: TempSweep): MailStore {
 		},
 
 		async pruneMail(
-			{ now: at, messageTtlMs, own }: { now: number; messageTtlMs: number; own: string },
+			{ now: at, ttl, own }: { now: number; ttl: { messageTtlMs: number; unheldTtlMs: number }; own: string },
 			held: ReadonlySet<string>,
 		) {
 			const mine = storedName(own);
 			for (const name of await readdir(inboxRoot).catch(() => [] as string[])) {
-				// This session's inbox, and every inbox no record holds: a live peer's is its own to
-				// sweep, which is the ledger's "unheld" rule applied to the clock.
+				const directory = join(inboxRoot, name);
+				// This session's inbox at the message TTL, and every inbox no record holds at its grace as
+				// well: a live peer's is its own to sweep, which is the ledger's "unheld" rule applied to
+				// the clock. An inbox an older build left, with no marker to say when its record died, has
+				// no grace to measure: its mail ends at the TTL that build promised it.
 				if (name !== mine && held.has(name)) continue;
-				await sweepInbox(join(inboxRoot, name), at, messageTtlMs);
+				const marker = name === mine ? undefined : readJsonAs(unheldOf(directory), isUnheldMarker);
+				await sweepInbox(directory, at, {
+					ttlMs: ttl.messageTtlMs,
+					graceMs: ttl.unheldTtlMs,
+					...(marker === undefined ? {} : { diedAt: marker.at }),
+				});
 			}
 		},
 	};

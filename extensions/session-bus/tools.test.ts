@@ -1,10 +1,13 @@
 import { afterAll, describe, expect, test } from "bun:test";
 import { visibleWidth } from "@earendil-works/pi-tui";
 import { scratchDir } from "../../test/helpers/env.ts";
+import { busMessage } from "../../test/helpers/bus.ts";
 import { busToolSession as session, joinBusSession as joins } from "../../test/helpers/fixtures/session-bus-tool.ts";
 import { fakeTheme } from "../../test/helpers/fakes.ts";
 import { makeTempTracker } from "../../test/helpers/git.ts";
+import { ACTION_FIELDS } from "./protocol.ts";
 import { createBusStore } from "./store.ts";
+import { SESSION_DESCRIPTION } from "./tools.ts";
 
 const temps = makeTempTracker();
 afterAll(() => temps.flush());
@@ -264,5 +267,88 @@ describe("session tool", () => {
 		const line = (details: unknown): string =>
 			frontend.tool.renderResult({ content: [], details }, { expanded: false }, fakeTheme).render(80).join("\n");
 		expect(line({ action: "send", delivered: [] })).toContain("Delivered to nobody");
+	});
+
+	test("discard ends mail no record holds and counts what went", async () => {
+		const dir = scratchDir(temps, "pi-session-bus-");
+		const frontend = session(dir, "/repo/frontend", "s1", "frontend");
+		await joins(frontend);
+		const store = createBusStore({ dir });
+		await store.writeMessage("gone", busMessage("900-orphan", "gone"));
+
+		const result = await frontend.tool.execute(
+			"call",
+			{ action: "discard", ids: ["900-orphan"] },
+			undefined,
+			undefined,
+			frontend.ctx,
+		);
+		expect(result.content[0]?.text).toContain("Discarded 1.");
+		expect(result.details.discarded).toEqual(["900-orphan"]);
+		expect((await store.peek("gone", { limit: 10 })).mail).toEqual([]);
+		await frontend.bus.stop();
+	});
+
+	test("discard leaves a copy a live peer holds, and names the peer", async () => {
+		const dir = scratchDir(temps, "pi-session-bus-");
+		const frontend = session(dir, "/repo/frontend", "s1", "frontend");
+		const backend = session(dir, "/repo/backend", "s2", "backend");
+		await joins(frontend);
+		await joins(backend);
+		const store = createBusStore({ dir });
+		await store.writeMessage("s2", busMessage("900-held", "s2"));
+
+		const result = await frontend.tool.execute(
+			"call",
+			{ action: "discard", ids: ["900-held"] },
+			undefined,
+			undefined,
+			frontend.ctx,
+		);
+		const said = result.content[0]?.text ?? "";
+		expect(said).toContain("Discarded 0");
+		expect(said).toContain("900-held held by backend (live)");
+		expect((await store.peek("s2", { limit: 10 })).mail).toHaveLength(1);
+		await frontend.bus.stop();
+		await backend.bus.stop();
+	});
+
+	test("a stale id is its own sentence, and a pane that never joined may still clear one", async () => {
+		const dir = scratchDir(temps, "pi-session-bus-");
+		// No join: a reader's door, which is what a `-p` run's status call leaves it as.
+		const reader = session(dir, "/repo/frontend", "s1", "frontend");
+		const store = createBusStore({ dir });
+		await store.writeMessage("gone", busMessage("900-orphan", "gone"));
+
+		const gone = await reader.tool.execute(
+			"call",
+			{ action: "discard", ids: ["900-orphan"] },
+			undefined,
+			undefined,
+			reader.ctx,
+		);
+		expect(gone.content[0]?.text).toContain("Discarded 1.");
+
+		const stale = await reader.tool.execute(
+			"call",
+			{ action: "discard", ids: ["900-orphan"] },
+			undefined,
+			undefined,
+			reader.ctx,
+		);
+		expect(stale.content[0]?.text).toContain("900-orphan not on this bus");
+		await reader.bus.stop();
+	});
+
+	test("discard without an id is refused before anything is opened", async () => {
+		const frontend = session(scratchDir(temps, "pi-session-bus-"), "/repo/frontend", "s1", "frontend");
+		const result = await frontend.tool.execute("call", { action: "discard" }, undefined, undefined, frontend.ctx);
+		expect(result.isError).toBe(true);
+		expect(result.content[0]?.text).toContain("discard names the ids");
+		await frontend.bus.stop();
+	});
+
+	test("the description names every verb the protocol accepts", () => {
+		for (const action of Object.keys(ACTION_FIELDS)) expect(SESSION_DESCRIPTION).toContain(`\`${action}\``);
 	});
 });

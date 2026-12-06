@@ -26,6 +26,7 @@ resolves, and how to change one, is in [Configuration](./configuration.md).
 - [`todo` — the todo widget](#todo--the-todo-widget)
 - [`web-access` — search and fetch](#web-access--search-and-fetch)
 - [`wechat` — the WeChat bridge](#wechat--the-wechat-bridge)
+- [`session-bus` — mail retention](#session-bus--mail-retention)
 - [`worktree` — isolated worktrees](#worktree--isolated-worktrees)
 
 ## Look up a key
@@ -61,6 +62,7 @@ repository root rather than the active working directory.
 | [`board`](extensions/board.md) | `team` | The team a project names: the names a bare join draws from. |
 | [`bytefly`](extensions/bytefly.md) | `price`, `notify`, `chrome` | Cost rates/currency/peak schedule, OS notifications, and the transcript rail glyph. |
 | [`serve`](extensions/serve.md) | `serve` | The port every page of a session shares. |
+| [`session-bus`](extensions/session-bus.md) | `session-bus` | Mail retention: the message TTL and the grace after a record dies. |
 | [`file-read`](extensions/file-read.md) | `file-read` | Read limits, enabled formats. |
 | [`file-browse`](extensions/file-browse.md) | `file-browse` | Page limits. |
 | [`code-review`](extensions/code-review.md) | `code-review` | The diff a review reads and the page's limits. |
@@ -75,7 +77,7 @@ repository root rather than the active working directory.
 | [`wechat`](extensions/wechat.md) | `wechat` | Bridge, media, and peer-feedback settings. |
 | [`worktree`](extensions/worktree.md) | `worktree` | Worktree directory name and behaviour. |
 
-`context`, `file-open`, `question`, and `session-bus` read no configuration.
+`context`, `file-open`, and `question` read no configuration.
 
 ## Document metadata
 
@@ -416,3 +418,15 @@ is a `bytefly.json` edit.
 | `guard.blockSymlinkEscapes` | boolean | `true` | | Block writes whose real path leaves the worktree through a symlink. |
 | `guard.blockUnparsableCommands` | boolean | `false` | | Block shell commands whose git behaviour cannot be verified. |
 | `guard.blockPowershell` | boolean | `true` | | Refuse the `powershell` tool while isolated; it is not re-rooted or guarded, so its relative paths would resolve at the main checkout. `false` allows it and is reported as a gap by `/worktree`. |
+
+## `session-bus` — mail retention
+
+The bus keeps mail rather than consuming it: a `read` marks it told and the files stay. This
+section says how long they stay. `/bytefly settings` has no row for it; both keys are a
+`bytefly.json` edit, read once at the start of a session, so a change takes effect on the next
+session or from `/reload`.
+
+| Key | Type | Default | Values | What it does |
+|---|---|---|---|---|
+| `messageTtlMinutes` | integer | `1440` | `1`–`10080` | Age past which a message ends, in the inbox it was sent to and in those no record holds. |
+| `unheldGraceMinutes` | integer | `60` | `0`–`10080` | Grace after the record that could read an inbox dies: its `message` and `event` mail ends when this lapses, while an `ask`, a `handoff` and a file this build cannot parse wait for `messageTtlMinutes`. `0` ends that mail on the first tick after the death. |

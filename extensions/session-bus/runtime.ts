@@ -24,7 +24,6 @@ import {
 	lapsedOwners,
 	lapseNotice,
 	MAX_LIMIT,
-	MESSAGE_TTL_MS,
 	NOT_ON_BUS,
 	normalizePaths,
 	resolveRecipients,
@@ -70,7 +69,8 @@ export function createSessionBus(pi: ExtensionAPI, options: SessionBusOptions = 
 		return rosterStateOf(recordFacts(session, host), at, sessionTtlMs, seams);
 	}
 	const sessionTtlMs = options.sessionTtlMs ?? SESSION_TTL_MS;
-	const messageTtlMs = options.messageTtlMs ?? MESSAGE_TTL_MS;
+	// Seams only: the store resolves each over the section a start read, then over the constant.
+	const ttl = { messageTtlMs: options.messageTtlMs, unheldTtlMs: options.unheldTtlMs };
 
 	let host: string | undefined;
 	let identity: HostIdentity | undefined;
@@ -217,9 +217,9 @@ export function createSessionBus(pi: ExtensionAPI, options: SessionBusOptions = 
 			await writer.save();
 			// The machine's row beats with the session: a claim lapses on it.
 			if (identity) await store.writeHost(identity, now());
-			// The one prune that opens inbox files rides the clock the message TTL is measured in, so no
+			// The one prune that opens inbox files rides the clock the mail ages are measured in, so no
 			// action pays for mail nobody waits on; a peer's inbox is that peer's to end.
-			await store.pruneMail({ now: now(), messageTtlMs, own: record.id });
+			await store.pruneMail({ now: now(), ttl, own: record.id });
 		});
 	}
 
