@@ -357,6 +357,7 @@ const liveTemplate = String.raw`(function () {
   board.start = function () {
     board.shown = undefined;
     board.openId = undefined;
+    board.openSig = undefined;
     board.query = "";
     board.collapsed = {};
     // The fold a reader just moved, and the panels' remembered signatures: both belong to the
