@@ -12,6 +12,7 @@ import { EventEmitter } from "node:events";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { posixPath } from "../../../lib/kernel/core/path.ts";
 import { createChildSupervisor } from "../../../lib/kernel/host/child.ts";
 import { verifyCard } from "../../../test/helpers/fixtures/board-cards.ts";
 import type { SpawnedProcess, SpawnFn } from "../../../lib/kernel/host/spawn.ts";
@@ -199,7 +200,8 @@ describe("a run in a tree that is not there", () => {
 	test("names the path and says nothing ran, and leaves a directory alone", () => {
 		const dir = mkdtempSync(join(tmpdir(), "pi-verify-tree-"));
 		const absent = noTreeSentence(join(dir, "gone"), "bun run check") ?? "";
-		expect(absent).toContain(join(dir, "gone"));
+		// The sentence prints the path the way the board prints every path: `/` on every platform.
+		expect(absent).toContain(posixPath(join(dir, "gone")));
 		expect(absent).toContain("is not there");
 		// The sentence a spawn's `-1` used to stand for: the command was never the one that answered.
 		expect(absent).toContain("was not run");

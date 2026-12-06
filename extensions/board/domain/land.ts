@@ -23,6 +23,7 @@ import { existsSync, rmSync } from "node:fs";
 import { dirname, join } from "node:path";
 import type { Card } from "../../../lib/shared/board/card.ts";
 import { messageOf } from "../../../lib/kernel/core/errors.ts";
+import { posixPath } from "../../../lib/kernel/core/path.ts";
 import { gitCommonDir } from "../../../lib/shared/git/read.ts";
 import type { RunGit } from "../../../lib/shared/git/runner.ts";
 import { type Call, firstLine, short } from "./git-call.ts";
@@ -326,7 +327,10 @@ async function openArena(options: ArenaOpen): Promise<ArenaAnswer> {
 		return { error: "could not find the repository's git directory: a landing needs a checkout." };
 	}
 	const repo = dirname(common);
-	const path = join(repo, ARENA_DIR);
+	// Git printed this path, and git prints `/` on every platform: a `join` here would re-spell the
+	// arena with the platform's separator and hand `worktree add` a path spelled differently from the
+	// one the rest of the tree (and the card's own output) names.
+	const path = posixPath(join(repo, ARENA_DIR));
 	await callAt(run, repo, ["worktree", "prune"]);
 	await callAt(run, repo, ["worktree", "remove", "--force", path]);
 	if (existsSync(path)) rmSync(path, { recursive: true, force: true });

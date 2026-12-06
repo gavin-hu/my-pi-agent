@@ -443,7 +443,7 @@ describe("board fixture plan paths", () => {
 		expect(plans.length).toBe(7);
 		for (const spelled of plans) {
 			// One file directly in the store: `plan` action `write` makes no subdirectory of it.
-			const name = spelled.slice(spelled.lastIndexOf("/") + 1);
+			const name = basename(spelled);
 			expect(name.endsWith(".md"), spelled).toBe(true);
 			writeFileSync(join(dir, name), "# A fixture plan\n- [ ] one\n");
 			expect(planForContract(dir, spelled), spelled).toEqual({ record: name });
