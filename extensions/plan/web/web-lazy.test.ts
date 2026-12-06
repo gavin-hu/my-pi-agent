@@ -54,5 +54,4 @@ describe("the lazy plan review", () => {
 		expect(loads).toBe(1);
 		expect(calls).toEqual(["start", "closeAll"]);
 	});
-
 });

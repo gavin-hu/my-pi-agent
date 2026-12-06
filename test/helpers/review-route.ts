@@ -40,7 +40,7 @@ export function request(
 			...headers,
 		},
 		body: body === undefined ? "" : JSON.stringify(body),
-		};
+	};
 }
 
 /** The response one request answered. */

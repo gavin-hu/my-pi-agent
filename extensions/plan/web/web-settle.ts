@@ -181,6 +181,4 @@ export function cancelReview(deps: SettleDeps): Promise<void> | null {
 }
 
 /** The settlement rules as source, for the client bundle. */
-export const WEB_SETTLE_JS = [submitAnnotations, saveReview, approveReview, cancelReview]
-	.map(pageSource)
-	.join("\n\n");
+export const WEB_SETTLE_JS = [submitAnnotations, saveReview, approveReview, cancelReview].map(pageSource).join("\n\n");

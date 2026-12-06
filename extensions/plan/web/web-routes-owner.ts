@@ -67,4 +67,3 @@ async function approvePlan({ ctx, settle }: RouteRequest): Promise<ServeResponse
 	ctx.onApprove(settled.annotations);
 	return jsonResponse(200, { ok: true });
 }
-
