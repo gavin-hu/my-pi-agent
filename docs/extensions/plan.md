@@ -87,9 +87,8 @@ landing writes it — the board announces the merge, and a session that starts w
 announcement stamps the same close from that record. Where the plan declared its files, that close compares
 them with the merge's own list and records any difference as a deviation. A plan no card records is never
 closed, nor one closed by instruction.
-**Progress.** The file stops carrying it at approval: `approve` seeds each step into the todo list, and the
-list is the one record from then on. A step is marked done with the `todo` tool — the file is never rewritten
-for progress, so its approval stays true, and the review and the close draw a tick from those rows.
+**Progress.** The file stops carrying it at approval: `approve` seeds the steps into the todo list, which is
+the one record from then on, and a step is done with the `todo` tool — the file is never rewritten for it.
 
 **Review screen keys.** `a` approve (`y`/`Enter` confirms), `r` refine inline, `Esc` keep planning, `x` exit
 without approving, `w` the browser review, `n`/`p` jump sections; `Ctrl+C` interrupts and approves nothing.
@@ -98,8 +97,8 @@ without approving, `w` the browser review, `n`/`p` jump sections; `Ctrl+C` inter
 beside it, then send feedback or share a link. Only the machine that opened the review approves, cancels,
 saves, or shares; the tab is the step, so `serve.autoOpen` does not gate it, and a launcher that cannot
 start is named with the URL to paste. A section jump puts the keyboard on the section it scrolled to, and a
-view the page cannot offer says why under the switch. The rules that hold while you comment — the draft,
-`Esc`, the sections switch — are in [the walkthrough](../tutorials/first-plan.md).
+view the page cannot offer says why under the switch. The rules that hold while you comment are in
+[the walkthrough](../tutorials/first-plan.md).
 
 **Read-only means:** the model keeps what reads and loses what writes. It can still look at the
 repository's git status and history through the [`git`](./git.md) tool, which plan mode activates because a
@@ -114,8 +113,9 @@ delegated agent runs with writing forced off. The mode is one record in a stack,
 - A plan holds at most 50 steps and 256 KiB; a bigger one is refused, not trimmed. Steps are the list under
   `## Approach`; a plan missing one of the eight required sections, or out of order, is refused before it is
   written, as are the promise fields (`outcome`, `checks`, `not_doing`, `alternatives`), each naming its
-  section — and a body that spells the ledger's opener, naming its line. A session holding the board's seat
-  cannot enter plan mode: planning strips the contract and the signature the seat is for, so `/lead drop` first.
+  section — and a body that spells the ledger's opener, naming its line. An empty `## Outcome` is refused too,
+  `— none: why` included, since the goal is read from it. The board's seat cannot enter plan mode: planning
+  strips the contract and the signature it is for, so `/lead drop` first.
 - The board refuses the model's `plan` `enter` while the session holds no card of its own: claim one first, so
   the plan has a card to record it against, or the refusal names the way out. `/plan` and Shift+Tab are the
   person's doors and are not gated.
