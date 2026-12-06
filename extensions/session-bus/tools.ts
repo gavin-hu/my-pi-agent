@@ -58,7 +58,7 @@ const REFERENCE_SCHEMA = { maxLength: MAX_REFERENCE, pattern: REFERENCE_PATTERN.
 
 export const SessionParams = Type.Object({
 	action: StringEnum(["status", "send", "read", "withdraw", "discard"] as const, {
-		description: "`read` marks the mail told; `withdraw` takes the ask's `id`; `discard` ends the `ids` named.",
+		description: "`read` marks the mail told; `withdraw` and `discard` take ids.",
 	}),
 	to: Type.Optional(Type.String({ maxLength: MAX_LABEL, description: "`send`: an address/id, or `*`." })),
 	text: Type.Optional(Type.String({ maxLength: MAX_MESSAGE_TEXT, description: "`send`: required." })),
@@ -86,33 +86,24 @@ export const SessionParams = Type.Object({
 	after: Type.Optional(Type.String({ maxLength: MAX_CURSOR, description: "`read`: newer." })),
 	before: Type.Optional(Type.String({ maxLength: MAX_CURSOR, description: "`read`: older." })),
 	id: Type.Optional(Type.String({ maxLength: MAX_CURSOR })),
-	ids: Type.Optional(
-		Type.Array(Type.String({ maxLength: MAX_CURSOR }), {
-			minItems: 1,
-			maxItems: MAX_DISCARD,
-			description: "`discard`: the ids `status` or `read` printed.",
-		}),
-	),
+	ids: Type.Optional(Type.Array(Type.String(), { maxItems: MAX_DISCARD })),
 });
 
 type SessionArgs = Static<typeof SessionParams>;
 
-/** What the tool is and what it guarantees: the verbs and their objects, and the door it does not open. */
+/** What the tool is and what it guarantees: the verbs, and the door it does not open. */
 export const SESSION_DESCRIPTION =
-	"Sessions: `status` (unread, claims), " +
-	'`send` (a label/id, `*`, or `kind: "ask"`), `read` (the mail, told), `withdraw` (an ask you sent), ' +
-	"`discard` (the `ids` `status` printed, on mail no live record holds). " +
-	"Join is a person's (`/team join`); a card claims its paths.";
+	"Sessions: `status`, `send`, `read`, `withdraw`, `discard`. Join is a person's (`/team join`).";
 
 /** The one line in the system prompt's tools list, not a copy of the description. */
 export const SESSION_SNIPPET = "Coordinate parallel sessions: status, send, read, discard.";
 
 /** When, in what order, and what never to put on the wire. */
 export const SESSION_GUIDELINES = [
-	"Mail waits for the peer's next turn, so end the turn after a send — a `sleep` holds that turn.",
-	'Send `kind: "event"` for a change another session needs; `kind: "ask"` when you need an answer.',
+	"Mail waits for the peer's next turn: end the turn after a send.",
+	"`event` for a change a peer needs; `ask` when you need an answer.",
 	"Never put credentials or secrets in a session-bus message.",
-	"A discarded message is not recoverable: `session read` it first, and clear only what nobody else holds.",
+	"A discarded message cannot be recovered: read it first.",
 ];
 
 /**
