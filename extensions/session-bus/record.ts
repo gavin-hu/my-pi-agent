@@ -99,6 +99,8 @@ export function createRecordWriter(
 	 * this, its end would call a failing tick clean. One clean tick after it is what recovers.
 	 */
 	let failedWrite = false;
+	/** Whether this membership's end — the row a peer's prune took — has been said. */
+	let pruned = false;
 
 	/**
 	 * The beat's transition: a failure starts a streak, a finished tick ends it.
@@ -140,7 +142,14 @@ export function createRecordWriter(
 				const bus = store();
 				const target = record();
 				if (bus === undefined || target === undefined) return true;
-				return await bus.replaceSession(target);
+				const written = await bus.replaceSession(target);
+				// The other silence a session on the bus must not have: the row this write was about is gone,
+				// because a peer's prune took it with its claims. Said once per membership, like the beat's.
+				if (!written && !pruned) {
+					pruned = true;
+					report("session-bus: a peer pruned this session's row; it is off the bus until /team join\n");
+				}
+				return written;
 			})
 			.catch((error: unknown) => {
 				failedWrite = true;
