@@ -20,36 +20,35 @@
 import { basename } from "node:path";
 import { getMarkdownTheme, type Theme } from "@earendil-works/pi-coding-agent";
 import {
+	type Component,
 	Editor,
 	Key,
-	Markdown,
-	matchesKey,
-	truncateToWidth,
-	visibleWidth,
-	wrapTextWithAnsi,
-	type Component,
 	type MarkdownTheme,
+	matchesKey,
 	type TUI,
 	type TuiMouseEvent,
 	type TuiMouseEventResult,
+	truncateToWidth,
+	visibleWidth,
+	wrapTextWithAnsi,
 } from "@earendil-works/pi-tui";
 import { sanitizeLine } from "../../../lib/kernel/core/text.ts";
-import { clipLine } from "../../../lib/surface/tui/fit.ts";
-import { screenHint, viewportRows, type ScreenHint, type ViewportRowsSource } from "../../../lib/surface/tui/frame.ts";
-import { editorTheme, paint } from "../../../lib/surface/tui/tokens.ts";
-import { isCloseKey, isInterruptKey } from "../../../lib/surface/tui/cursor.ts";
 import { ConfirmState } from "../../../lib/surface/tui/confirm.ts";
+import { isCloseKey, isInterruptKey } from "../../../lib/surface/tui/cursor.ts";
+import { clipLine } from "../../../lib/surface/tui/fit.ts";
+import { type ScreenHint, screenHint, type ViewportRowsSource, viewportRows } from "../../../lib/surface/tui/frame.ts";
 import { gaugeBar } from "../../../lib/surface/tui/gauge.ts";
 import { GLYPHS } from "../../../lib/surface/tui/glyphs.ts";
+import { checkbox, emptyState } from "../../../lib/surface/tui/rows.ts";
 import { plainRule, titleRule } from "../../../lib/surface/tui/rules.ts";
-import { emptyState, checkbox } from "../../../lib/surface/tui/rows.ts";
-import { planTitle, type StoredPlan } from "../plans.ts";
+import { editorTheme, paint } from "../../../lib/surface/tui/tokens.ts";
+import type { BandLine } from "../doc/contract.ts";
 import { taskMarker } from "../doc/digest.ts";
 import type { PlanComment } from "../ledger.ts";
-import type { BandLine } from "../doc/contract.ts";
+import { planTitle, type StoredPlan } from "../plans.ts";
 import type { ReviewModel } from "../review/model.ts";
-
 import type { ApprovalEffects } from "../types.ts";
+import { markdownLines, rowRuleFor, sectionLines } from "./rows.ts";
 
 /** What the user chose from the read/review screen. */
 export type PlanViewAction = "approve" | "refine" | "keep" | "browser" | "cancel" | "interrupt";
@@ -154,8 +153,7 @@ function markChanged(theme: Theme, rendered: string[], width: number): void {
 }
 
 /** Columns the promise block hangs its groups, marks, and text in. */
-const PROMISE_LABEL_COLUMN = "  ";
-/** Where a promise row's text starts, and where its continuations hang. */
+const PROMISE_LABEL_COLUMN = "  "; /** Where a promise row's text starts, and where its continuations hang. */
 const PROMISE_TEXT_COLUMN = "    ";
 /** Where a command sits: under the claim it would prove. */
 const PROMISE_RUN_COLUMN = "       ";
@@ -346,11 +344,13 @@ export class PlanViewComponent implements Component {
 		const sections: SectionOffset[] = [];
 		chunks.forEach((chunk, index) => {
 			const moved = chunk.changed;
-			// Markdown pads every line to the full width for backgrounds; this screen
-			// draws no background, so the padding is dropped.
-			const rendered = new Markdown(chunk.text, padding, 0, theme)
-				.render(width)
-				.map((line) => truncateToWidth(line.trimEnd(), width));
+			// Two sections are a matrix of the lines they already hold; every other section is the
+			// markdown it was, so a drawing never costs a section its words.
+			const rows = rowRuleFor(chunk.title);
+			const rendered =
+				rows === undefined
+					? markdownLines(chunk.text, width, padding, theme)
+					: sectionLines(this.theme, theme, chunk.text, width, padding, rows);
 			sections.push({
 				title: chunk.title,
 				offset: lines.length,
