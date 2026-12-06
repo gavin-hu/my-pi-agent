@@ -11,7 +11,7 @@
 import { describe, expect, test } from "bun:test";
 import { mkdirSync, symlinkSync } from "node:fs";
 import { homedir } from "node:os";
-import { join, resolve } from "node:path";
+import { join } from "node:path";
 import { tempDir } from "../../test/helpers/env.ts";
 import { testConfig } from "../../test/helpers/fixtures/worktree.ts";
 import { analyzeBashCommand } from "./guard.ts";
@@ -58,9 +58,13 @@ describe("the shell reader", () => {
 
 	test("expands a path it can, and reports the one it cannot instead of guessing", () => {
 		expect(expandShellPath("~")).toEqual({ path: homedir(), unresolved: false });
-		// A `$VAR/` expansion is substituted in place, so its separator is the literal's, not the
-		// platform's: the case is the directory the two spellings name, not one joiner's output.
-		expect(resolve(expandShellPath("$HOME/x").path ?? "")).toBe(resolve(homedir(), "x"));
+		// A `$VAR/` expansion is substituted in place, so the separator it keeps is the literal's; and a
+		// host whose environment has no `HOME` — CI's Windows runner sets `USERPROFILE` — is unresolved
+		// rather than guessed at, which is the same answer an unknown name gets below.
+		const home = process.env.HOME;
+		expect(expandShellPath("$HOME/x")).toEqual(
+			home === undefined ? { path: "$HOME/x", unresolved: true } : { path: `${home}/x`, unresolved: false },
+		);
 		expect(expandShellPath("$NO_SUCH_VARIABLE/x").unresolved).toBe(true);
 		expect(expandShellPath("$(pwd)/x").unresolved).toBe(true);
 	});
