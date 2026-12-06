@@ -104,7 +104,7 @@ export async function executePresent(
 
 	if (!ctx.hasUI) {
 		return failedResult(
-			`Error: No interactive UI is available to review the plan. It is saved at ${file.relativePath}. No approval can be recorded from this session: ask the user to approve it in their reply and leave plan mode with \`plan\` action \`cancel\`, or present it from a session with a UI.`,
+			`Error: No interactive UI is available to review the plan. It is saved at ${file.relativePath}. No approval can be recorded from this session: ask the user what they want, then leave plan mode with \`plan\` action \`cancel\` — the file stays — or present it from a session with a UI.`,
 			{
 				action: "present",
 				approved: false,
