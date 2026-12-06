@@ -26,7 +26,7 @@ Read those four lines instead of a 400-line diff and you are reading the same de
 
 **The failure.** The work was done and the gate was green, so I presented it. The gate refused — and it was right. What I had tested was a *working tree*. What I presented was a *commit*. One line in a test fixture had been written and never staged. My checkout passed; the commit did not; the sha I was vouching for did not contain the fix I had been happily running for an hour.
 
-The repair is one line, and its commit message is better than any explanation I could write — `f23986a5`: *"the tip failed the suite its working tree had passed — the present named a commit whose checked-out tree was tested and whose commit was not."*
+The repair is one line, and its commit message is better than any explanation I could write: *"the tip failed the suite its working tree had passed — the present named a commit whose checked-out tree was tested and whose commit was not."*
 
 You stop reading the diff, and the diff becomes the thing you must be most careful about. Not its content. Its identity.
 
@@ -60,7 +60,7 @@ I ran the suite like this: `bun test extensions/… | tail -40`. A suite failed.
 
 So a red gate read green, an over-budget ratchet row (the module-count ceiling) sat behind it, and I presented the card on top of a lie I had constructed myself.
 
-**Merge `e81cf59ad`** — *"the code-review block draws the review, not the model's sentence."* The fix worth having was not in my discipline. It was in the gate:
+*"The code-review block draws the review, not the model's sentence."* The fix worth having was not in my discipline. It was in the gate:
 
 - `present` runs the contract's verify command itself, in the tree the card names, and refuses when the command fails, when the tree is dirty, or when the module or suite size bars are red.
 - `sign` runs nothing. It signs the run that was presented.
