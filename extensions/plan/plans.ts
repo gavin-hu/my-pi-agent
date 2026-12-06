@@ -13,12 +13,9 @@
  * extension tool sees the session cwd rather than the worktree the user entered,
  * so the active worktree is applied before any path is resolved.
  *
- * Plans are outside the project, so they are never untracked files and never
- * appear in a rewind snapshot. A store written by an older version, under
- * `<repo>/.pi/plans`, is moved in once, and nothing is deleted before its plans
- * have arrived.
- *
- * This module owns paths and bytes only; tool wiring lives in `tools.ts`.
+ * Plans are outside the project, so they are never untracked files and never appear in a rewind
+ * snapshot. A store an older version kept under `<repo>/.pi/plans` is moved in once, and nothing is
+ * deleted before its plans have arrived. Paths and bytes only; tool wiring lives in `tools.ts`.
  */
 
 import { existsSync, lstatSync, readFileSync, readdirSync, statSync } from "node:fs";
@@ -42,7 +39,7 @@ import {
 import { carryFeedback, formatFeedback, normalizeAuthor, type PlanAnnotation } from "./feedback.ts";
 import { pageRevision } from "./doc/digest.ts";
 import { scanDoc } from "./doc/scan.ts";
-import { extractPlanSteps } from "./doc/projections.ts";
+import { extractChecks, extractPlanSteps, stepMarks, type StepMark } from "./doc/projections.ts";
 import type { PlanState } from "./ledger.ts";
 
 import type { FieldNote } from "./field-note.ts";
@@ -115,6 +112,8 @@ export interface PlanSummary {
 	bytes: number;
 	/** Steps done and total, or undefined for a file the store would not have written. */
 	steps?: { done: number; total: number };
+	/** What the landing answered, for a closed plan: the merge, the claims left unproven, and how many it holds. */
+	close?: { merge?: string; unproven: number; checks: number };
 	/** True when the file is over {@link MAX_PLAN_BYTES} and was listed without a read. */
 	oversize?: boolean;
 	/**
@@ -173,6 +172,11 @@ export interface PlanStore {
 		closed: LedgerClose,
 		deviation?: { section: string; did: string; because: string },
 	): Promise<StoredPlan>;
+	/**
+	 * Mark steps done in the body: the durable projection of the rows that completed them. A box is
+	 * not a word, so no digest moves and no approval drops; nothing here clears one.
+	 */
+	markSteps(cwd: string, planPath: string, marks: readonly StepMark[]): Promise<StoredPlan>;
 	/**
 	 * Replace the comments of `options.author` (the owner when absent) and keep every other
 	 * writer's, writing only into the revision `options.expect` names when it is given — the
@@ -384,69 +388,84 @@ export function createPlanStore(pi: ExtensionAPI, options: { now?: () => Date; d
 	const queueKey = async (cwd: string, planPath: string): Promise<string> =>
 		resolvePlanArg(await dirFor(cwd), planPath);
 
-	const setApproval = async (cwd: string, planPath: string, at: string): Promise<StoredPlan> => {
+	/**
+	 * One body write: read the plan under the per-file queue, hand it to `transform`, write what comes
+	 * back. The transform gets the plan as the store read it, so a caller's guard — the page's
+	 * revision, a step's own words — is answered against the text the write lands on.
+	 */
+	const writeBody = async (
+		cwd: string,
+		planPath: string,
+		transform: (plan: StoredPlan) => string | Promise<string>,
+		missing = "No plan file there; pass a plan_path written by `plan` action `write`.",
+	): Promise<StoredPlan> => {
 		const { writeAtomic } = await deferred.planFiles.get();
-		const { stampApproval } = await deferred.planCompose.get();
 		const resolved = await queueKey(cwd, planPath);
 		return withFileMutationQueue(resolved, async () => {
 			const plan = await read(cwd, planPath);
-			if (!plan) throw new Error("No plan file there; pass a plan_path written by `plan` action `write`.");
-			const stamped = stampApproval(plan.content, at);
-			if (!stamped.ok) throw new Error(`${plan.relativePath} is not a plan this build can approve: ${stamped.message}`);
-			writeAtomic(plan.path, stamped.text);
+			if (!plan) throw new Error(missing);
+			const content = await transform(plan);
+			writeAtomic(plan.path, content);
 			return {
 				path: plan.path,
 				relativePath: plan.relativePath,
-				content: stamped.text,
-				bytes: Buffer.byteLength(stamped.text, "utf-8"),
+				content,
+				bytes: Buffer.byteLength(content, "utf-8"),
 			};
 		});
 	};
 
-	/**
-	 * Stamp a close into a plan's ledger: the landing that closed it, and the claims it left open.
-	 *
-	 * The same per-plan queue as every other write, so a landing that stamps while a refinement
-	 * saves cannot lose one of the two — and the file is read under that queue, so the digest the
-	 * caller decided about is the digest the record is written over.
-	 */
+	const setApproval = async (cwd: string, planPath: string, at: string): Promise<StoredPlan> => {
+		const { stampApproval } = await deferred.planCompose.get();
+		return writeBody(cwd, planPath, (plan) => {
+			const stamped = stampApproval(plan.content, at);
+			if (!stamped.ok) {
+				throw new Error(`${plan.relativePath} is not a plan this build can approve: ${stamped.message}`);
+			}
+			return stamped.text;
+		});
+	};
+
+	/** Stamp a close into the ledger: the landing that closed the plan, and the claims it left open. */
 	const close = async (
 		cwd: string,
 		planPath: string,
 		closed: LedgerClose,
 		deviation?: { section: string; did: string; because: string },
 	): Promise<StoredPlan> => {
-		const { writeAtomic } = await deferred.planFiles.get();
 		const { stampClose } = await deferred.planCompose.get();
-		const resolved = await queueKey(cwd, planPath);
-		return withFileMutationQueue(resolved, async () => {
-			const plan = await read(cwd, planPath);
-			if (!plan) throw new Error("No plan file there; the card's plan name resolved to nothing.");
-			const stamped = stampClose(plan.content, closed, deviation);
-			if (!stamped.ok) throw new Error(`${plan.relativePath} is not a plan this build can close: ${stamped.message}`);
-			writeAtomic(plan.path, stamped.text);
-			return {
-				path: plan.path,
-				relativePath: plan.relativePath,
-				content: stamped.text,
-				bytes: Buffer.byteLength(stamped.text, "utf-8"),
-			};
-		});
+		return writeBody(
+			cwd,
+			planPath,
+			(plan) => {
+				const stamped = stampClose(plan.content, closed, deviation);
+				if (!stamped.ok) {
+					throw new Error(`${plan.relativePath} is not a plan this build can close: ${stamped.message}`);
+				}
+				return stamped.text;
+			},
+			"No plan file there; the card's plan name resolved to nothing.",
+		);
 	};
+
+	/**
+	 * Mark steps done in the body: the durable projection of the todo rows that completed them. A box
+	 * is not a word, so no digest moves and the approval stands; nothing here clears one.
+	 */
+	const markSteps = async (cwd: string, planPath: string, marks: readonly StepMark[]): Promise<StoredPlan> =>
+		writeBody(cwd, planPath, (plan) => {
+			const marked = stepMarks(plan.content, marks, plan.relativePath);
+			if (!marked.ok) throw new Error(marked.message);
+			return marked.text;
+		});
 
 	const saveFeedback = async (
 		cwd: string,
 		planPath: string,
 		annotations: PlanAnnotation[],
 		options: { author?: string; expect?: string; notes?: readonly FieldNote[] } = {},
-	): Promise<StoredPlan> => {
-		const { writeAtomic } = await deferred.planFiles.get();
-		const resolved = await queueKey(cwd, planPath);
-		// The same per-plan turn a save takes: a refinement that lands between this read and
-		// its write would be discarded, which is how a comment vanished under a tick.
-		return withFileMutationQueue(resolved, async () => {
-			const plan = await read(cwd, planPath);
-			if (!plan) throw new Error("No plan file there; pass a plan_path written by `plan` action `write`.");
+	): Promise<StoredPlan> =>
+		writeBody(cwd, planPath, async (plan) => {
 			// The anchor, taken in the same turn as the write it guards: a save names the revision
 			// its page rendered, and a file that hashes to anything else is a page that would put
 			// its comments under text nobody read.
@@ -474,19 +493,14 @@ export function createPlanStore(pi: ExtensionAPI, options: { now?: () => Date; d
 			// stuck behind its own comments. Checked here, inside the queue and before the write.
 			const bytes = Buffer.byteLength(content, "utf-8");
 			if (bytes > MAX_PLAN_BYTES) throw new PlanTooLargeError(bytes);
-			writeAtomic(plan.path, content);
-			return { path: plan.path, relativePath: plan.relativePath, content, bytes };
+			return content;
 		});
-	};
 
 	/**
-	 * Every plan in the directory, newest first: the directory is the index.
-	 *
-	 * One `readdir`, one `lstat`/`stat` per entry, and one `readFileSync` per plan
-	 * that fits {@link MAX_PLAN_BYTES}. A larger file is listed as `oversize`
-	 * without being read — the store would never have written it, and pulling it
-	 * into memory to print one row is not worth the risk. A symlinked entry, a
-	 * dotfile, or a file that vanishes mid-walk is simply not a plan.
+	 * Every plan in the directory, newest first: one `readdir`, one `stat` per entry, and one
+	 * bounded read per plan. A file past {@link MAX_PLAN_BYTES} is listed `oversize` without being
+	 * read — the store would never have written it — and a symlink, a dotfile or a file that
+	 * vanishes mid-walk is simply not a plan.
 	 */
 	const index = async (cwd: string): Promise<PlanSummary[]> => {
 		const base = baseOf(cwd);
@@ -549,6 +563,8 @@ export function createPlanStore(pi: ExtensionAPI, options: { now?: () => Date; d
 					steps: { done: steps.filter((step) => step.status === "completed").length, total: steps.length },
 					state: state.state,
 					...(state.record === undefined ? {} : { record: state.record }),
+					// Both halves of the close: a count of claims the plan no longer holds is not a fact about it.
+					...(state.close === undefined ? {} : { close: { ...state.close, checks: extractChecks(content).length } }),
 				});
 			} catch (error) {
 				// An unreadable plan is still a file the user may want to see; list the row from
@@ -569,5 +585,5 @@ export function createPlanStore(pi: ExtensionAPI, options: { now?: () => Date; d
 		return summaries;
 	};
 
-	return { dirFor, write, read, remove, index, setApproval, close, saveFeedback, takeNotice };
+	return { dirFor, write, read, remove, index, setApproval, close, saveFeedback, markSteps, takeNotice };
 }

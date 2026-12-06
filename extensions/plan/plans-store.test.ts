@@ -9,6 +9,7 @@ import { afterAll, afterEach, beforeEach, describe, expect, test } from "bun:tes
 import { existsSync, mkdirSync, readFileSync, rmSync, symlinkSync, utimesSync, writeFileSync } from "node:fs";
 import { basename, join } from "node:path";
 import { createPlanStore, MAX_PLAN_BYTES } from "./plans.ts";
+import { LEDGER_SCHEMA, renderLedger } from "./ledger.ts";
 import { ENV_ROOT } from "../../lib/kernel/host/env.ts";
 import { useEnv } from "../../test/helpers/env.ts";
 import { repoKeyOf } from "../../lib/shared/repo-key.ts";
@@ -250,5 +251,40 @@ describe("plan store — index", () => {
 	test("lists nothing before any plan is written", async () => {
 		const root = planTempRoot();
 		expect(await planStoreFor(root).index(root)).toEqual([]);
+	});
+});
+
+describe("the close a row states", () => {
+	test("is the merge and the claims left unproven, with the claims the plan holds", async () => {
+		const root = planTempRoot();
+		const store = planStoreFor(root);
+		// A ledger written by hand: what a landing stamps, without needing a landing.
+		const content = [
+			"# A closed plan",
+			"",
+			"## Outcome",
+			"It landed.",
+			"",
+			"## Verification",
+			"",
+			"- One claim — judged",
+			"- Another claim — judged",
+			"",
+			renderLedger({
+				schema: LEDGER_SCHEMA,
+				revision: 1,
+				sections: {},
+				deviations: [],
+				closed: { at: "2026-12-06T03:00:00.000Z", unproven: ["aaaaaaa"], merge: "6982455d7e1" },
+			}),
+		].join("\n");
+		const file = await store.write(root, { title: "A closed plan", content });
+
+		const [row] = await store.index(root);
+
+		expect(row?.state).toBe("closed");
+		expect(row?.close).toEqual({ unproven: 1, merge: "6982455d7e1", checks: 2 });
+		// The plan owns those bytes; the row names the file the store wrote.
+		expect(row?.path).toBe(file.path);
 	});
 });

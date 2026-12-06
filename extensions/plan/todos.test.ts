@@ -10,7 +10,7 @@
 
 import { describe, expect, test } from "bun:test";
 import { MAX_TODOS, type TodoItem } from "../../lib/shared/todo/item.ts";
-import { completedStepNumbers, mergeTodos } from "./todos.ts";
+import { completedStepNumbers, mergeTodos, unmarkedSteps } from "./todos.ts";
 
 /** The plan path the provenance cases record. */
 const PATH = "/plans/2026-01-01-add-cache.md";
@@ -199,5 +199,57 @@ describe("completed step numbers", () => {
 		expect(
 			completedStepNumbers(PATH, [{ content: "One", status: "pending", planStep: { path: PATH, step: 1 } }]),
 		).toEqual([]);
+	});
+});
+
+describe("the steps a list asks the file to tick", () => {
+	const steps = [
+		{ content: "Fold the writers", status: "pending" as const },
+		{ content: "Land the tick", status: "pending" as const },
+	];
+	const row = (step: number, content: string, status: "pending" | "completed", path = PATH) => ({
+		content,
+		status,
+		planStep: { path, step },
+	});
+
+	test("is the completed row the file does not show, with the row's words as its guard", () => {
+		expect(unmarkedSteps(PATH, steps, [row(1, "Fold the writers", "completed")])).toEqual([
+			{ step: 1, expected: "Fold the writers" },
+		]);
+	});
+
+	test("is nothing when the row is still pending, another plan's, or already ticked", () => {
+		expect(unmarkedSteps(PATH, steps, [row(1, "Fold the writers", "pending")])).toEqual([]);
+		expect(unmarkedSteps(PATH, steps, [row(1, "Fold the writers", "completed", "/plans/other.md")])).toEqual([]);
+		expect(
+			unmarkedSteps(
+				PATH,
+				[{ content: "Fold the writers", status: "completed" }, steps[1] as never],
+				[row(1, "Fold the writers", "completed")],
+			),
+		).toEqual([]);
+	});
+
+	test("is nothing when the plan's step no longer reads like the row", () => {
+		// A refinement renumbered or reworded the list: the plan is the promise, so the disagreement
+		// waits for a person rather than ticking the sentence that moved into that number.
+		expect(unmarkedSteps(PATH, steps, [row(1, "Fold everything", "completed")])).toEqual([]);
+	});
+
+	test("answers in step order however the list is ordered", () => {
+		const marks = unmarkedSteps(PATH, steps, [
+			row(2, "Land the tick", "completed"),
+			row(1, "Fold the writers", "completed"),
+		]);
+		expect(marks.map((mark) => mark.step)).toEqual([1, 2]);
+	});
+
+	test("reads a row the list shortened against the step it shortened", () => {
+		// The seed elides a step to one line; the file keeps the whole sentence, so both sides are
+		// compared the way the row was read rather than as two strings that cannot match.
+		const long = { content: `${"a".repeat(260)} tail`, status: "pending" as const };
+		const marks = unmarkedSteps(PATH, [long], [row(1, `${"a".repeat(199)}…`, "completed")]);
+		expect(marks).toHaveLength(1);
 	});
 });

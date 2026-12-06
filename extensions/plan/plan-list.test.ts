@@ -90,6 +90,20 @@ describe("plan index — age and notice", () => {
 		);
 	});
 
+	test("states a closed plan's merge and the claims it left unproven", () => {
+		const text = formatPlanIndex(
+			[
+				summary({
+					state: "closed",
+					steps: { done: 2, total: 2 },
+					close: { merge: "6982455d7e1", unproven: 1, checks: 3 },
+				}),
+			],
+			"~/.pi/agent/plans/a1f9c02",
+		);
+		expect(text).toContain("2/2 steps · closed 6982455 · 1/3 unproven");
+	});
+
 	test("reports a file it did not read as unknown steps and sanitizes a title", () => {
 		const unknown = formatPlanIndex([summary({ steps: undefined, oversize: true })], "~/.pi/agent/plans/a1f9c02");
 		expect(unknown).toContain("steps unknown");

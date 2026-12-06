@@ -87,8 +87,8 @@ landing writes it — the board announces the merge, and a session that starts w
 announcement stamps the same close from that record. Where the plan declared its files, that close compares
 them with the merge's own list and records any difference as a deviation. A plan no card records is never
 closed, nor one closed by instruction.
-**Progress.** The file stops carrying it at approval: `approve` seeds the steps into the todo list, which is
-the one record from then on, and a step is done with the `todo` tool — the file is never rewritten for it.
+**Progress.** The todo list is what is next during a run, and a completed row ticks its step in the plan file:
+a box is not a word, so the approval stands, and a later session reads where the run got to.
 
 **Review screen keys.** `a` approve (`y`/`Enter` confirms), `r` refine inline, `Esc` keep planning, `x` exit
 without approving, `w` the browser review, `n`/`p` jump sections; `Ctrl+C` interrupts and approves nothing.
