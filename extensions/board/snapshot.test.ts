@@ -24,7 +24,8 @@ import { writeBusRecord } from "../../test/helpers/bus.ts";
 import { tempDir } from "../../test/helpers/env.ts";
 import { drawnOf } from "../../test/helpers/fixtures/board-cards.ts";
 import { makeTempTracker } from "../../test/helpers/git.ts";
-import { settle } from "../../test/helpers/process.ts";
+import { settle, MTIME_MS } from "../../test/helpers/process.ts";
+
 import { createSnapshot, PILE_RESYNC_FRAMES, stampBus } from "./snapshot.ts";
 import { stubDeferred } from "../../test/helpers/board.ts";
 import { seatPlaceOf } from "./domain/seat-lease.ts";
@@ -279,7 +280,7 @@ describe("stampBus", () => {
 		mailIn(dir, "one", "1");
 		const one = await stampBus(dir);
 		expect(one).not.toBe(before);
-		await settle(2);
+		await settle(MTIME_MS);
 		mailIn(dir, "one", "2");
 		expect(await stampBus(dir)).not.toBe(one);
 	});

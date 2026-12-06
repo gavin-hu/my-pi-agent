@@ -3,4 +3,4 @@
  */
 
 /** The row the suite-size ledger reads; a split deletes this file and edits nothing else. */
-export const row = { file: "extensions/session-bus/runtime.test.ts", lines: 941, setups: 12 } as const;
+export const row = { file: "extensions/session-bus/runtime.test.ts", lines: 935, setups: 12 } as const;

@@ -7,7 +7,7 @@
 import { describe, expect, test } from "bun:test";
 import { buildPanel, focusPanel, selectedLine } from "../../../test/helpers/fixtures/panel.ts";
 import { fakeSettingsSurface } from "../../../test/helpers/fixtures/settings.ts";
-import { settle } from "../../../test/helpers/process.ts";
+import { settle, waitFor } from "../../../test/helpers/process.ts";
 import { type SettingsSurface } from "./settings-runtime.ts";
 import { applyEditKey, type EditingState } from "./tui/editing.ts";
 import type { PanelComponent } from "./tui.ts";
@@ -132,8 +132,7 @@ describe("PanelComponent text editing", () => {
 		clear(component, "gavin".length);
 		component.handleInput("sam");
 		component.handleInput("\r");
-		await settle();
-		await settle();
+		await waitFor(() => settings.changes.includes("project:team.teammates=sam"));
 
 		expect(settings.changes).toContain("project:team.teammates=sam");
 		expect(component.render(80).join("\n")).toContain(" pending");
@@ -205,8 +204,7 @@ describe("PanelComponent text editing", () => {
 		expect(text).not.toContain("[200~");
 
 		component.handleInput("\r");
-		await settle();
-		await settle();
+		await waitFor(() => settings.changes.includes("project:team.teammates=a.b"));
 		expect(settings.changes).toContain("project:team.teammates=a.b");
 	});
 });

@@ -13,7 +13,7 @@ import { join } from "node:path";
 import type { ArmTimer } from "../../../lib/kernel/core/timer.ts";
 import { tempDir } from "../../../test/helpers/env.ts";
 import { makeTempTracker } from "../../../test/helpers/git.ts";
-import { settle } from "../../../test/helpers/process.ts";
+import { waitFor } from "../../../test/helpers/process.ts";
 import { COALESCE_MS, defaultWatchDirs } from "./watch.ts";
 
 const temps = makeTempTracker();
@@ -48,11 +48,13 @@ function windows() {
  * reaches the seam; the platform's promise about the very first one is not the subject.
  */
 async function writeUntilHeard(dir: string, arms: readonly unknown[]): Promise<void> {
-	for (let attempt = 0; attempt < 200 && arms.length === 0; attempt++) {
-		writeFileSync(join(dir, `${attempt}.json`), "{}");
-		if (arms.length === 0) await settle(25);
-	}
-	if (arms.length === 0) throw new Error("the platform reported no write within five seconds");
+	let attempt = 0;
+	// The write is the condition's own cause, so the predicate keeps writing until the seam hears one:
+	// the platform may miss a file written in the first milliseconds after `watch()` on a loaded box.
+	await waitFor(() => {
+		if (arms.length === 0 && attempt < 200) writeFileSync(join(dir, `${attempt++}.json`), "{}");
+		return arms.length > 0;
+	}, 5000);
 }
 
 describe("the cards directory watch", () => {

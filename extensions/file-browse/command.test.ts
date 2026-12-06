@@ -12,12 +12,12 @@ import { tempDir, useEnv, withEnv } from "../../test/helpers/env.ts";
 import { createFakePi, emit, type FakePi } from "../../test/helpers/fakes.ts";
 import { fileBrowseCtx, makeFixture, runCommand, type Fixture } from "../../test/helpers/fixtures/file-browse.ts";
 import { recordingLaunch } from "../../test/helpers/launcher.ts";
-import { settle, waitFor } from "../../test/helpers/process.ts";
+import { settle, waitFor, REROOT_MS } from "../../test/helpers/process.ts";
+
 import fileBrowser from "./index.ts";
 import type { FileServer, FileServerOptions, FileServerResult } from "./transport/server.ts";
 
-// The opener's switch lives in `serve`, which is read from the agent directory as well as
-// the project: an isolated one keeps a developer's global `serve.autoOpen` out of the suite.
+// The opener's switch lives in `serve`, read from the agent directory as well as the project: an isolated one keeps a developer's global `serve.autoOpen` out of the suite.
 const agentDir = tempDir("pi-agent-");
 const env = useEnv({ [ENV_ROOT]: undefined, PI_CODING_AGENT_DIR: agentDir });
 afterAll(() => {
@@ -393,7 +393,7 @@ describe("browse command", () => {
 		const target = other.root;
 		await withEnv({ [ENV_ROOT]: target }, async () => {
 			pi.events.emit("worktree:changed", { active: true, path: target });
-			await settle(25);
+			await settle(REROOT_MS);
 		});
 		expect(page.reroots).toEqual([]);
 	});

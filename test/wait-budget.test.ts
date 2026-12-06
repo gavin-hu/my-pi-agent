@@ -1,38 +1,11 @@
-/**
- * Wait-budget guard: the deadlines a test states.
+/** Wait-budget guard: the deadlines a test states, the fixed waits it may not take, and the named
+ * windows that are allowed to read as a clock.
  *
- * `waitFor` (`helpers/process.ts`) polls a predicate and throws when the budget
- * runs out. Its default is 2000 ms, and a budget only bounds a *failure* — it
- * never makes a passing case faster. A literal below a second therefore buys
- * nothing and costs a red run on a loaded machine, which is what happened twice:
- * fifteen 200 ms waits in the job log-rotation suite and one 100 ms wait on a
- * timeout kill.
- *
- * The same rule covers a suite's hooks. `bun test` gives a `beforeAll` five seconds
- * unless the test script's `--timeout` says otherwise, so a suite that boots a
- * browser — a temp store, a seeded board, a loopback socket, and Chromium — is
- * dropped whole when it is run as `bun test <path>`, and every case under it goes
- * with it: one run of `bun test extensions/board` lost all 30 cases
- * to "a hook timed out". A browser suite therefore states its hooks' budget, so
- * what it needs does not depend on how it was invoked.
- *
- * Rules are checked on the AST rather than the text, because a call's predicate
- * nests its own parentheses and a regex over it is guesswork. A named constant is
- * allowed: it keeps the decision visible at its declaration, which is how
- * `ROTATE_BUDGET_MS` is written. A literal is the copy-paste form this catches.
- *
- * The same file owns what the throw says: a timeout that names no
- * test is a re-run waiting to happen, so `helpers/wait-site.ts` reports the test,
- * its site, and the time it spent, and the cases below hold that message.
- *
- * It also owns the run's clocks. A budget only bounds a failure, so the numbers
- * are few and derived: `helpers/budget.ts` states one case budget, and the spawn
- * watchdog is that budget less the margin a failure needs to report in. The
- * preload hands the budget to every case and `bun run check` passes it as
- * `--timeout` for the hooks, so a case is budgeted the same however the suite was
- * invoked. A case that states its own budget names a constant rather than
- * writing a number here.
- */
+ * A budget bounds only a *failure*, never a passing case's speed, so a literal under the floor buys
+ * nothing and a fixed wait buys less: it asserts the machine was fast enough. Hooks state their own
+ * budget because bun's 5 s default drops a browser suite whole, and rules are read on the AST because
+ * a call's predicate nests its own parentheses. `settle` is the helper's yield and `settle(20)` a
+ * sleep, read through the import from `helpers/process.ts` — a dozen other modules export one too. */
 
 import { readFileSync } from "node:fs";
 import { join, relative as relativePath } from "node:path";
@@ -46,20 +19,10 @@ import { CONTENTION_HINT, type WaitTimeout, waitTimeoutMessage } from "./helpers
 
 const repo = join(import.meta.dir, "..");
 
-/**
- * The shortest budget a `waitFor` call may state as a literal. `waitFor`'s own
- * default is 2000 ms (`helpers/process.ts`); a second is the floor a loaded
- * parallel run can meet.
- */
+/** The shortest budget a `waitFor` call may state as a literal: a second is the floor a loaded parallel run can meet. */
 export const MIN_BUDGET_MS = 1000;
 
-/**
- * The shortest budget a browser suite's hooks may state.
- *
- * Bun's own hook default is 5000 ms. Above the page-paint budget every browser
- * suite already carries (10 s) as well, so a slow paint is reported by the wait that
- * paints, naming its page, rather than by the hook around it.
- */
+/** The shortest budget a browser suite's hooks may state: above bun's 5000 ms default, and below the page-paint budget. */
 export const MIN_HOOK_BUDGET_MS = 10_000;
 
 /** The hooks whose budget a browser suite states. */
@@ -85,15 +48,8 @@ function hookOffence(path: string, line: number, budget: number | undefined): st
 	return `${path}:${line}: a hook that boots a browser states its budget (${stated}); stay above ${MIN_HOOK_BUDGET_MS} ms — the 30_000 ms the browser suites use — because bun's hook default is 5000 ms`;
 }
 
-/**
- * The suites that boot a browser, named rather than detected.
- *
- * A scan for the launcher cannot be trusted to be complete — a suite may import
- * `openBoardBrowser` under another name, or reach Chromium through a helper of its own — so
- * this is the one list, in `helpers/browser-suites.ts`, where the tier reads it too: a new browser
- * suite is declared there and the rule below covers it, and a path no longer a test, or no longer
- * booting a browser, fails as stale.
- */
+/** The suites that boot a browser, named rather than detected: `helpers/browser-suites.ts` is the one
+ * list, and a path no longer a test, or no longer booting one, fails as stale. */
 
 /** Every `beforeAll`/`afterAll` in the file that states no usable budget. */
 export function hookBudgetProblems(source: Source): string[] {
@@ -170,17 +126,7 @@ export function budgetProblems(source: Source): string[] {
 	return found;
 }
 
-/**
- * The fixed sleeps a suite may still take, and why — empty, and it stays that way.
- *
- * A fixed wait is not a budget: no floor makes it safe, because what it waits for may not have
- * happened yet — a case that sleeps is asserting that the machine was fast enough, which is how the
- * board suites reddened on a loaded four-worker gate. The one entry this list held was a case
- * asserting an *absence* of change over an interval, which read as a condition nobody could wait
- * for; it turned out the page counts its own age ticks, so the case waits for one (#901). An entry
- * names the call's line and a stale entry fails, so a case that reintroduces a sleep has to argue
- * for it here rather than by leaving one in.
- */
+/** The fixed sleeps a suite may still take, and why — empty, and an entry names the call's line so a stale one fails. */
 const FIXED_SLEEP_EXCEPTIONS: readonly { at: string; why: string }[] = [];
 
 /** The message one fixed sleep reports. */
@@ -188,10 +134,49 @@ function fixedSleepOffence(path: string, line: number): string {
 	return `${path}:${line}: a case waits on a fixed sleep; wait on the condition the assertion reads — a sleep asserts that this machine was fast enough, which is what reddens a gate under load`;
 }
 
-/** Every `.waitForTimeout(...)` a test file takes, except the ones {@link FIXED_SLEEP_EXCEPTIONS} names. */
+/** The local names a file binds to the process helper's `settle`, the only `settle` here that sleeps:
+ * a dozen other modules export one that takes a body, a link or an answer. */
+function settleNames(file: ts.SourceFile): Set<string> {
+	const names = new Set<string>();
+	for (const statement of file.statements) {
+		if (!ts.isImportDeclaration(statement) || !ts.isStringLiteral(statement.moduleSpecifier)) continue;
+		if (!statement.moduleSpecifier.text.endsWith("helpers/process.ts")) continue;
+		const bindings = statement.importClause?.namedBindings;
+		if (bindings === undefined || !ts.isNamedImports(bindings)) continue;
+		for (const element of bindings.elements)
+			if ((element.propertyName ?? element.name).text === "settle") names.add(element.name.text);
+	}
+	return names;
+}
+
+/** The calls a file makes to the helper's `settle`: the literal arguments' lines, and the named windows. */
+function settleCalls(source: Source): { literals: number[]; named: string[] } {
+	const file = ts.createSourceFile(source.path, source.text, ts.ScriptTarget.Latest, true, ts.ScriptKind.TS);
+	const sleeps = settleNames(file);
+	const literals: number[] = [];
+	const named: string[] = [];
+	const visit = (node: ts.Node): void => {
+		const first = ts.isCallExpression(node) ? node.arguments[0] : undefined;
+		if (ts.isCallExpression(node) && ts.isIdentifier(node.expression) && sleeps.has(node.expression.text)) {
+			if (first !== undefined && ts.isNumericLiteral(first))
+				literals.push(file.getLineAndCharacterOfPosition(first.getStart(file)).line + 1);
+			else if (first !== undefined) named.push(first.getText(file));
+		}
+		ts.forEachChild(node, visit);
+	};
+	visit(file);
+	return { literals, named };
+}
+
+/** Every named window a file passes to the helper's `settle`: a declared bet, and the count below holds how many. */
+export function namedSettleArguments(source: Source): string[] {
+	return settleCalls(source).named;
+}
+
+/** Every fixed wait a test file takes — `.waitForTimeout(...)`, or the helper's literal `settle(<number>)` — except the ones {@link FIXED_SLEEP_EXCEPTIONS} names. */
 export function fixedSleepProblems(source: Source): string[] {
 	const file = ts.createSourceFile(source.path, source.text, ts.ScriptTarget.Latest, true, ts.ScriptKind.TS);
-	const found: string[] = [];
+	const found = settleCalls(source).literals.map((line) => fixedSleepOffence(source.path, line));
 	const visit = (node: ts.Node): void => {
 		if (
 			ts.isCallExpression(node) &&
@@ -309,6 +294,11 @@ describe("fixed sleeps", () => {
 			fixedSleepProblems({ path, text: readFileSync(join(repo, path), "utf-8") }),
 		);
 		expect(offenders).toEqual([]);
+		// A named window is a declared bet, so the set is closed: a new one reds here (#1436).
+		const named = files.flatMap((path) =>
+			namedSettleArguments({ path, text: readFileSync(join(repo, path), "utf-8") }),
+		);
+		expect(named).toHaveLength(30);
 	});
 
 	test("every exception still names a sleep that is there", () => {
@@ -330,13 +320,23 @@ describe("fixed sleeps", () => {
 
 	test("names a fixed sleep with its line, and lets a condition wait through", () => {
 		const text = [
+			'import { settle } from "./helpers/process.ts";',
 			'test("x", async () => {',
 			"\tawait page.waitForTimeout(100);",
 			"\tawait drawn(page);",
+			"\tawait settle(20);",
+			"\tawait settle(RACE_MS);",
+			"\tawait settle();",
 			"\tawait waitFor(async () => ready(), 5000);",
 			"});",
 		].join("\n");
-		expect(fixedSleepProblems({ path: "example.test.ts", text })).toEqual([fixedSleepOffence("example.test.ts", 2)]);
+		expect(fixedSleepProblems({ path: "example.test.ts", text })).toEqual([
+			fixedSleepOffence("example.test.ts", 5),
+			fixedSleepOffence("example.test.ts", 3),
+		]);
+		// `settle` is also exported by a dozen modules that take a body, a link or an answer.
+		const other = 'import { settle } from "./compress.ts";\nconst seen = settle(buffered(body), "gzip", "GET");';
+		expect(fixedSleepProblems({ path: "example.test.ts", text: other })).toEqual([]);
 	});
 });
 
