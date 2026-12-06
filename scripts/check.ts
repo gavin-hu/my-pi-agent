@@ -26,6 +26,13 @@
  * Workers ride the plan. A caller's `--parallel` is clamped to `WORKER_CAP`, and a plan nobody asked
  * for takes the machine's count, one below its cores and never above four — measured, the full sweep
  * is 150.5 s at one worker and 94.6 s at four, and even a one-file run is no slower for it.
+ *
+ * The chain is printed before a lane starts, and the run's identity is printed again when it ends.
+ * Two lines for one plan is deliberate: the first is what a transcript read whole carries, and the
+ * second is what a transcript read through `tail` carries — which gate ran, how many commands that
+ * was, how long it took, and the step that red'd. Both are derived from the plan and the measured
+ * steps rather than from a runner's rendering, which this file never sees: a child inherits stdio,
+ * and a gate that parsed that output would be one whose advice depends on a format.
  */
 
 import { spawn, spawnSync } from "node:child_process";
@@ -264,6 +271,42 @@ export function display(command: Command): string {
 	return parts.join(" ");
 }
 
+/** What a run did, as the gate can know it without reading a test runner's rendering. */
+export interface Outcome {
+	/** The run's elapsed time, measured by the gate's own clock. */
+	readonly ms: number;
+	/** The command that failed, or `undefined` when every step was green. */
+	readonly failed?: Command;
+}
+
+/**
+ * A duration as a person reads one: `52s`, and `1m00s` or `1m48s` past a minute.
+ *
+ * Rounded, because a gate is read to the second and never to the millisecond — the number is a
+ * verdict on the run rather than a measurement of it.
+ */
+function spellDuration(ms: number): string {
+	const total = Math.round(ms / 1000);
+	const minutes = Math.floor(total / 60);
+	const seconds = total % 60;
+	return minutes === 0 ? `${seconds}s` : `${minutes}m${String(seconds).padStart(2, "0")}s`;
+}
+
+/**
+ * The line a run ends with: which gate ran, how many commands it ran, how long that took, and how it
+ * went.
+ *
+ * The widening reason is `planFor`'s own sentence, so the line a truncating `tail` keeps is the same
+ * one the top of the run printed — a reader who sees only the end still learns that the full sweep ran
+ * because a file in the diff is the runner, rather than guessing it from a file count.
+ */
+export function summaryLine(plan: Plan, outcome: Outcome): string {
+	const count = `${plan.commands.length} command${plan.commands.length === 1 ? "" : "s"}`;
+	const scope = plan.why === undefined ? "narrowed (this branch's suites + test/)" : `widened (${plan.why})`;
+	const verdict = outcome.failed === undefined ? "green" : `red at \`${display(outcome.failed)}\``;
+	return `${scope} — ${count}, ${spellDuration(outcome.ms)}, ${verdict}`;
+}
+
 /**
  * Whether the layer's declaration lost a row, by reading its own diff.
  *
@@ -309,6 +352,9 @@ export async function run(plan: Plan, now: () => number = (): number => performa
 	if (plan.why !== undefined) console.error(`check: ${plan.why}`);
 	const lock = acquireGate();
 	let code = 0;
+	/** The step that red'd, in the order the plan ran it, for the closing line to name. */
+	let failed: Command | undefined;
+	const startedAt = now();
 	try {
 		// Inside the lock, so two panes cannot sweep at once; the wall clock is the sweep's, not the
 		// step timer's. A reclaim that throws would be the sweep's own bug, and it has none to throw:
@@ -322,20 +368,35 @@ export async function run(plan: Plan, now: () => number = (): number => performa
 			const [executable, ...args] = command;
 			const started = now();
 			const step = spawnSync(executable ?? "", args, { stdio: "inherit" });
-			const hint = hintFor({ command, ms: now() - started });
+			const ms = now() - started;
+			const hint = hintFor({ command, ms });
 			if (hint !== undefined) console.error(`check: ${hint}`);
 			if (step.status !== 0) {
 				code = step.status ?? 1;
+				failed = command;
 				break;
 			}
 		}
 		const lane = await statics;
 		if (lane.output !== "") process.stdout.write(lane.output);
-		if (code === 0) code = lane.code;
+		if (code === 0) {
+			code = lane.code;
+			failed = lane.failed;
+		}
 	} finally {
 		lock?.release();
 	}
+	// The run's identity, last: a transcript is read through `tail`, so the line that says which gate
+	// ran has to survive the end of the run, rather than only sit above the chain it describes.
+	console.error(`check: ${summaryLine(plan, { ms: now() - startedAt, failed })}`);
 	process.exit(code);
+}
+
+/** What a lane left: its exit code, its collected output, and the command that red'd when one did. */
+interface LaneResult {
+	readonly code: number;
+	readonly output: string;
+	readonly failed?: Command;
 }
 
 /**
@@ -346,12 +407,13 @@ export async function run(plan: Plan, now: () => number = (): number => performa
  * never finishes. The listener cannot run while the test lane sits inside `spawnSync`, so a very
  * loud failure waits for the tests to end — the output is kept, only its arrival is late.
  */
-function startLane(commands: readonly Command[]): Promise<{ code: number; output: string }> {
+function startLane(commands: readonly Command[]): Promise<LaneResult> {
 	let output = "";
 	let code = 0;
-	const step = (index: number): Promise<{ code: number; output: string }> => {
+	let failed: Command | undefined;
+	const step = (index: number): Promise<LaneResult> => {
 		const command = commands[index];
-		if (command === undefined || code !== 0) return Promise.resolve({ code, output });
+		if (command === undefined || code !== 0) return Promise.resolve({ code, output, failed });
 		const [executable, ...args] = command;
 		return new Promise((settle) => {
 			const child = spawn(executable ?? "", args, { stdio: ["ignore", "pipe", "pipe"] });
@@ -362,10 +424,14 @@ function startLane(commands: readonly Command[]): Promise<{ code: number; output
 			child.stderr?.on("data", collect);
 			child.on("error", () => {
 				code = 1;
-				settle({ code, output });
+				failed = command;
+				settle({ code, output, failed });
 			});
 			child.on("close", (status) => {
-				if (status !== 0) code = status ?? 1;
+				if (status !== 0) {
+					code = status ?? 1;
+					failed = command;
+				}
 				void step(index + 1).then(settle);
 			});
 		});
