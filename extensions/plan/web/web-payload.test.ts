@@ -11,6 +11,7 @@ import { describe, expect, test } from "bun:test";
 import { v1File } from "../../../test/helpers/plan-files.ts";
 import { sectionDigests } from "../doc/digest.ts";
 import { LEDGER_SCHEMA, renderLedger } from "../ledger.ts";
+import { REVIEW_CLIENT_JS } from "./web-client.ts";
 import { renderReviewPage } from "./web-page.ts";
 import { reviewPageData } from "./web-payload.ts";
 
@@ -55,6 +56,10 @@ describe("the promise a built page carries", () => {
 		const row = data.blocks.find((block) => block.lines.some((line) => line.includes("the hatch")));
 		expect(row?.primitive).toBe("claim-rows");
 		expect(row?.rowCells).toEqual(["the hatch names only cancel", "`bun test policy.test.ts`"]);
+		// The page lays the cells out and parses nothing: the drawer reads the block it was handed, so a
+		// block of two lines can never arrive as a row and no comment anchor moves.
+		expect(REVIEW_CLIENT_JS).toContain("renderRow(wrap, block)");
+		expect(REVIEW_CLIENT_JS).toContain('el("span", index === 0 ? "bf-row__cell bf-row__cell--lead"');
 	});
 
 	test("a schema-2 plan hands the page its gaps, not a second copy of its sections", () => {
