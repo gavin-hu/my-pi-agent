@@ -24,8 +24,9 @@
  */
 
 import { randomBytes } from "node:crypto";
-import { linkSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
-import { dirname } from "node:path";
+import { linkSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { PROFILE_PREFIX } from "../../../scripts/capture/profile.ts";
 import { type Budget, DEFAULT_BUDGET, recordPath, readBudget, slotsRoot } from "./dir.ts";
 import { joinedLine, outsideLine, reclaimedLine, waitingLine } from "./lines.ts";
 
@@ -47,6 +48,12 @@ export interface LeaseRecord {
 export interface Slot {
 	/** The slot's index, or `-1` for a run that ran outside the lease. */
 	readonly index: number;
+	/**
+	 * The slot's own directory: the record, and the browser files a boot puts beside it.
+	 *
+	 * Empty for a run outside the lease, which owns no directory to put anything in.
+	 */
+	readonly dir: string;
 	/** The browser the previous holder left in this slot, when it still answered. */
 	readonly joined: string | undefined;
 	/** Whether this run holds no seat at all. */
@@ -204,12 +211,35 @@ function deathOf(record: LeaseRecord, now: number, budget: Budget, seams: Seams)
 /** One attempt at one slot: the seat taken, or the record that is still somebody's. */
 type Attempt = { kind: "taken"; slot: Slot } | { kind: "busy"; held: LeaseRecord | undefined };
 
+/**
+ * Remove the browser files a dead slot left in its own directory.
+ *
+ * A slotted browser is left running for the next file, so the Playwright profile it booted with
+ * outlives the run that started it. The record's death is what says those files are debris, and
+ * `PROFILE_PREFIX` is what says which of them belong to the browser — one owner for that name, so
+ * this and `sweep-profiles.ts` cannot drift apart. A live slot never reaches here: its record never
+ * passes {@link deathOf}.
+ */
+function settleProfiles(dir: string): void {
+	let names: string[];
+	try {
+		names = readdirSync(dir);
+	} catch {
+		return;
+	}
+	for (const name of names) {
+		if (!name.startsWith(PROFILE_PREFIX)) continue;
+		rmSync(join(dir, name), { recursive: true, force: true });
+	}
+}
+
 /** A record that is this run's only while its fence is; every write checks it. */
 function slotOf(index: number, path: string, record: LeaseRecord, joined: string | undefined): Slot {
 	let held: LeaseRecord = record;
 	let released = false;
 	return {
 		index,
+		dir: dirname(path),
 		joined,
 		outside: false,
 		own: (endpoint) => {
@@ -240,6 +270,7 @@ function attempt(root: string, index: number, mine: () => LeaseRecord, budget: B
 		const why = deathOf(held, now, budget, seams);
 		if (why === undefined) return { kind: "busy", held };
 		if (!reclaim(path, held)) return { kind: "busy", held };
+		settleProfiles(dirname(path));
 		seams.log?.(reclaimedLine(index, held.pid, held.tookAt, now, why));
 		const answers = seams.answers ?? (() => true);
 		const joined = held.wsEndpoint !== undefined && answers(held.wsEndpoint) ? held.wsEndpoint : undefined;
@@ -281,7 +312,7 @@ export async function leaseSlot(purpose: Purpose, options: LeaseOptions = {}): P
 		const waitedMs = now() - started;
 		if (waitedMs >= budget.waitMs) {
 			options.log?.(outsideLine(budget.slots, waitedMs));
-			return { index: -1, joined: undefined, outside: true, own: () => {}, release: () => {} };
+			return { index: -1, dir: "", joined: undefined, outside: true, own: () => {}, release: () => {} };
 		}
 		if (!announced) {
 			announced = true;

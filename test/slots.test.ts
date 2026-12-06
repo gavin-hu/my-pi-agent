@@ -11,10 +11,11 @@
  * since taken, and a release unlinking a record that is no longer its own.
  */
 
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, test } from "bun:test";
+import { PROFILE_PREFIX } from "../scripts/capture/profile.ts";
 import { DEFAULT_BUDGET, readBudget, recordPath, slotDir, slotsRoot } from "./helpers/slots/dir.ts";
 import { type LeaseRecord, leaseSlot, processAlive, readRecord, type Seams } from "./helpers/slots/lease.ts";
 
@@ -172,6 +173,40 @@ describe("a lease", () => {
 		slot.own({ ws: "ws://not-mine" });
 		slot.release();
 		expect(readRecord(recordPath(root, 0))?.wsEndpoint).toBeUndefined();
+		rmSync(root, { recursive: true, force: true });
+	});
+
+	test("hands the slot its own directory, and settles the browser files a dead slot left there", async () => {
+		const root = machine();
+		const { seams } = world();
+		left(root, 0, { pid: 999, tookAt: 0 });
+		// A browser booted into the slot put its profile beside the record, because the boot is told `slot.dir`.
+		const profile = join(slotDir(root, 0), `${PROFILE_PREFIX}abc123`);
+		mkdirSync(profile, { recursive: true });
+		writeFileSync(join(profile, "Preferences"), "{}");
+
+		const slot = await leaseSlot("browser", { root, budget: BUDGET, ...seams() });
+
+		expect(slot.dir).toBe(slotDir(root, 0));
+		// The record was judged dead, so the files its browser left are debris and go with it.
+		expect(readdirSync(slot.dir)).toEqual(["lease.json"]);
+		slot.release();
+		rmSync(root, { recursive: true, force: true });
+	});
+
+	test("leaves a live slot's browser files where they are", async () => {
+		const root = machine();
+		const { seams } = world();
+		const first = await leaseSlot("browser", { root, budget: BUDGET, ...seams() });
+		const profile = join(first.dir, `${PROFILE_PREFIX}live`);
+		mkdirSync(profile, { recursive: true });
+
+		const second = await leaseSlot("browser", { root, budget: BUDGET, ...seams() });
+
+		expect(second.index).toBe(1);
+		expect(readdirSync(first.dir)).toContain(`${PROFILE_PREFIX}live`);
+		first.release();
+		second.release();
 		rmSync(root, { recursive: true, force: true });
 	});
 
