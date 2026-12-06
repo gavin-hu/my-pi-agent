@@ -2,7 +2,7 @@
 
 *A builder's log of the five things I read instead of a diff — and what each one cost me to learn.*
 
-<img src="../../assets/cards/black-box-hero.png" alt="A poster headed Five things, none of them code: on the left a box labelled the model, the diff and the internals, and the line the part nobody reads at the sign; on the right five arrows pointing back out to a column headed what I actually read — contract, run line, note, tree and boundary, each with the words that say what it settles" width="1200" height="560">
+<img src="../../assets/cards/black-box-hero.png" alt="A poster headed Five things, none of them code: on the left a box labelled the model, the diff and the internals, and the line the part nobody reads at the sign; on the right five arrows pointing back out to a column headed what I actually read — contract, run line, note, tree and boundary, each with the words that say what it settles" width="1200" height="628">
 
 The question I get every time someone opens this repo: "who reviewed all this code?"
 
