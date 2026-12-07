@@ -21,6 +21,16 @@ describe("Markdown inline", () => {
 		expect(renderMarkdown("foo_bar_baz")).not.toContain("<em>");
 	});
 
+	test("reads a triple delimiter as bold italic, and never emphasises inside a word", () => {
+		expect(renderMarkdown("***x***")).toContain("<strong><em>x</em></strong>");
+		expect(renderMarkdown("***x***")).not.toContain("*");
+		// The `**`/`__` branch kept none of the boundary rules its single-delimiter neighbour applies.
+		expect(renderMarkdown("a__b__c")).toContain("a__b__c");
+		expect(renderMarkdown("a__b__c")).not.toContain("<strong>");
+		expect(renderMarkdown("_x_")).toContain("<em>x</em>");
+		expect(renderMarkdown("**a *b* c**")).toContain("<strong>a <em>b</em> c</strong>");
+	});
+
 	test("renders safe links and rewrites local ones", () => {
 		expect(renderMarkdown("[x](https://example.com)")).toContain(
 			'<a href="https://example.com" target="_blank" rel="noopener noreferrer">x</a>',
@@ -177,6 +187,33 @@ describe("one emitter for both renderers", () => {
 	});
 });
 
+describe("a line is not a width", () => {
+	const long = "x".repeat(5000);
+
+	test("writes a source line whole in a paragraph, a table cell and a list item", () => {
+		// The renderer is handed no width and folds nothing: a row that does not fit is CSS's
+		// question, and this half must not answer it with a break or an ellipsis.
+		for (const source of [long, `| a |\n|---|\n| ${long} |`, `- ${long}`]) {
+			const html = renderMarkdown(source);
+			expect(html.split(long)).toHaveLength(2);
+			expect(html).not.toContain("…");
+		}
+	});
+
+	test("writes a setext heading's text whole, in its body and in the id it anchors", () => {
+		const html = renderMarkdown(`Title ${long}\n=====`);
+		expect(html).toContain(`<h1 id="title-${long}">Title ${long}</h1>`);
+		expect(html).not.toContain("…");
+	});
+
+	test("keeps every line of a fence, so the highlighter cannot fold two rows into one", () => {
+		const body = Array.from({ length: 40 }, (_, index) => `const value${index} = ${index};`);
+		const html = renderMarkdown(["```js", ...body, "```"].join("\n"));
+		expect(html.split("\n")).toHaveLength(40);
+		expect(html).toContain("value39");
+	});
+});
+
 describe("the headings a document renders", () => {
 	test("lists every heading with the id its own html carries, at the level it was written", () => {
 		// The outline reads this list rather than parsing the fragment: one pass writes an id and
@@ -194,6 +231,20 @@ describe("the headings a document renders", () => {
 		const { headings } = renderMarkdownDocument("## The [bus](x.md) and `wake`\n\n## Same\n\n## Same\n");
 		expect(headings.map((heading) => heading.text)).toEqual(["The bus and wake", "Same", "Same"]);
 		expect(headings.map((heading) => heading.id)).toEqual(["the-bus-and-wake", "same", "same-1"]);
+	});
+
+	test("labels a heading with the text it draws, not the markup that draws it", () => {
+		const { headings } = renderMarkdownDocument("## A &amp; B\n\n## `x < y`\n");
+		expect(headings.map((heading) => heading.text)).toEqual(["A & B", "x < y"]);
+		expect(headings.map((heading) => heading.id)).toEqual(["a-amp-b", "x-y"]);
+	});
+
+	test("hands out an id no other heading already holds", () => {
+		// A heading may be labelled with the suffix a repeat would take: the walk has to look at the
+		// ids it handed out, not at the bases it counted.
+		const { headings, html } = renderMarkdownDocument("## Same\n\n## Same\n\n## Same-1");
+		expect(headings.map((heading) => heading.id)).toEqual(["same", "same-1", "same-1-1"]);
+		for (const heading of headings) expect(html.split(`id="${heading.id}"`)).toHaveLength(2);
 	});
 
 	test("renders the same fragment as renderMarkdown, which is the fragment alone", () => {
