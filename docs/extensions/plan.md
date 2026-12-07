@@ -110,11 +110,12 @@ delegated agent runs with writing forced off. The mode is one record in a stack,
 - A plan holds at most 50 steps and 256 KiB. Steps are the list under `## Steps`, or the `## Approach` a stored plan
   kept — read as one section, never rewritten. A missing or out-of-order section is refused before writing, as is a
   schema-1 promise field (`outcome`, `checks`, `not_doing`, `alternatives`), naming the section that holds it — and a
-  body spelling the ledger's opener, naming its line. A `###` under `## Changes` states its medium and draws it, or why
-  a list carries the change. A `## Verification` claim ending `— run:` ticks itself when that command runs, and names
-  the area's command — `bun test extensions/plan/`, not a file's, since a moved case strands it. A card's `verify` is
-  one of those claims, named at the present. An empty `## Outcome` is refused too: the goal is read from it. The
-  board's seat cannot enter plan mode; `/lead drop` first.
+  body spelling the ledger's opener, naming its line. Every shape fault is named at once and counted, never one per
+  write. A `###` under `## Changes` states its medium and draws it, or why a list carries the change; `— none:` names
+  its reason. A `## Verification` claim ending `— run:` ticks itself when that command runs, and names the area's
+  command — `bun test extensions/plan/`, not a file's, since a moved case strands it. A card's `verify` is one of
+  those claims, named at the present. An empty `## Outcome` is refused too: the goal is read from it. The board's
+  seat cannot enter plan mode; `/lead drop` first.
 - The board refuses the model's `plan` `enter` while the session holds no card of its own: claim one first, so
   the plan has a card to record it against, or the refusal names the way out. `/plan` and Shift+Tab are the
   person's doors and are not gated.
