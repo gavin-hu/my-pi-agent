@@ -10,7 +10,9 @@ who may say it is finished.
 `my-pi-agent` answers those three with a board, a bus and one seat. Two sessions are enough to need
 all of it.
 
-## One picture
+<img src="../../assets/cards/agent-team-hero.png" alt="A poster headed A board, a bus, one pen: three columns — the board, with a card's id, its title, its paths and its owner; the bus, with three teammates and what each holds; the seat, with the four counts a lead acts on — over a strip reading two signatures, one pen, no lock." width="1200" height="628">
+
+## The four moves
 
 ```text
   idea ──▶ backlog ──card take──▶ plan ──/board sign──▶ execute ──card land──▶ done
@@ -73,6 +75,8 @@ approve it, and the seat that approves cannot do the work.
 The seat reads the board in four lines and lands what has been signed. It holds no card, and no
 session can lift a hold. A manager who starts contributing becomes the bottleneck, so this is a rule
 rather than a matter of discipline.
+
+<img src="../../assets/screens/team.png" alt="The Team tab as three columns: AGENTS with the lead pinned first and one card per session, NEEDS YOU as the moves only the seat can finish over the board's swimlanes, and ACTIVITY with the debts waiting and a recent rail." width="1280" height="1114">
 
 ## 5. Three gates, three jobs
 

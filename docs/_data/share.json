@@ -11,6 +11,12 @@
       "width": 2400,
       "height": 1256,
       "alt": "A poster headed Five things, none of them code: on the left a box labelled the model, the diff and the internals, and the line the part nobody reads at the sign; on the right five arrows pointing back out to a column headed what I actually read — contract, run line, note, tree and boundary, each with the words that say what it settles"
+    },
+    "articles/agent-team.md": {
+      "image": "/assets/cards/agent-team-hero.png",
+      "width": 2400,
+      "height": 1256,
+      "alt": "A poster headed A board, a bus, one pen: three columns — the board, with a card's id, its title, its paths and its owner; the bus, with three teammates and what each holds; the seat, with the four counts a lead acts on — over a strip reading two signatures, one pen, no lock."
     }
   }
 }
