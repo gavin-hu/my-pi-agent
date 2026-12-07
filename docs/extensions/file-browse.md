@@ -4,8 +4,12 @@
 tree, file previews, a fuzzy quick open, and the change list its tags and markers
 come from. Nothing on the page writes.
 
-In a wide window the page is three panes: the tree, the document, and a rail
-holding the file's facts and — for a document — its sections.
+In a wide window the page is a rail and a pane: the tree on the left — its path filter
+above the rows it narrows — and the document on the right, whose facts ride the row
+above it and whose sections, for a document, sit at the rail's foot. The header is the
+shell's two rows as the board draws them: what the page is serving, then the page's one
+control, the quick open. The filter's row and the document's row below it are one height,
+so the hairline under them runs unbroken from the window's left edge to its right.
 
 <img src="../../assets/screens/file-browse.png" alt="The file browser: a path filter above a collapsible tree, and a rendered Markdown file in the right pane" width="1280" height="991">
 
