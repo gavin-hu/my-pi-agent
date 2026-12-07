@@ -375,10 +375,13 @@ describe("the line a run ends with", () => {
 		);
 	});
 
-	test("rounds to the second and pads the minutes, so two runs of one gate compare", () => {
+	test("rounds to the second, pads the minutes, and reads the number it is given", () => {
 		expect(summaryLine(ordinary(), { ms: 0 })).toContain(", 0s, green");
 		expect(summaryLine(ordinary(), { ms: 59_600 })).toContain(", 1m00s, green");
 		expect(summaryLine(ordinary(), { ms: 600_000 })).toContain(", 10m00s, green");
+		// The duration is the outcome's, not the plan's: two spans over one plan read apart. `run`'s own
+		// call site, behind `process.exit`, is the half this suite cannot see.
+		expect(summaryLine(ordinary(), { ms: 52_400 })).not.toBe(summaryLine(ordinary(), { ms: 108_000 }));
 	});
 
 	test("says narrowed only for the plan that did not widen", () => {
