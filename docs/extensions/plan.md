@@ -101,8 +101,8 @@ view the page cannot offer says why under the switch.
 repository's git status and history through the [`git`](./git.md) tool, which plan mode activates because a
 shell is refused outright here, redirects included. Reads are not confined — the readers reach whatever the
 process can, as the Limits below say — and a worktree's `guard.blockReadEscapes` is where that changes. A
-delegated agent runs with writing forced off. The mode is one record in a stack, and its `allows` and
-`check` are the tool set kept and the gate (`lib/kernel/host/policy.ts`).
+delegated agent runs with writing forced off. The mode is one record in a stack: it keeps a list of
+tools and refuses every call that is not on it.
 
 ## Limits
 
