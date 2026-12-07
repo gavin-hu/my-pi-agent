@@ -220,7 +220,7 @@ function stripIndent(line: string, columns: number): string {
 function renderBlocks(lines: string[], ctx: Context, unwrap = false): string {
 	// A raw-HTML block runs as far as the allowlist says, and a suppressed element swallows
 	// its body across blank lines. The scan asks; `raw-html.ts` answers.
-	const blocks = scanBlocks(lines, ctx.html ? { htmlEnd: htmlBlockExtent } : {});
+	const blocks = setextHeadings(scanBlocks(lines, ctx.html ? { htmlEnd: htmlBlockExtent } : {}));
 	const out: string[] = [];
 	let i = 0;
 	while (i < blocks.length) {
@@ -275,6 +275,44 @@ function renderBlocks(lines: string[], ctx: Context, unwrap = false): string {
 		}
 	}
 	return out.join("\n");
+}
+
+/** A setext underline: one or more `=` (level 1) or `-` (level 2) and nothing else. */
+const SETEXT = /^ {0,3}(=+|-+)\s*$/;
+
+/**
+ * A heading written as two lines — `Title` over `=====` or `-----` — is one heading, not a paragraph
+ * and a rule. The scan keeps the two blocks it must (every source line is accounted for, and `---`
+ * alone is a break), so the page reads them back here: the underline under a paragraph's own last
+ * line, or a rule that is nothing but dashes under the paragraph above it.
+ */
+function setextHeadings(blocks: readonly MarkdownBlock[]): MarkdownBlock[] {
+	const out: MarkdownBlock[] = [];
+	for (let i = 0; i < blocks.length; i += 1) {
+		const block = blocks[i] as MarkdownBlock;
+		if (block.kind === "paragraph") {
+			const last = block.lines[block.lines.length - 1] ?? "";
+			const under = block.lines.length > 1 ? SETEXT.exec(last) : null;
+			const rule = under === null ? blocks[i + 1] : undefined;
+			const ruled = rule?.kind === "hr" && SETEXT.test(rule.lines[0] ?? "");
+			if (under !== null || ruled) {
+				const lines = under === null ? block.lines : block.lines.slice(0, -1);
+				const end = ruled ? (rule as MarkdownBlock).end : block.end;
+				out.push({
+					...block,
+					kind: "heading",
+					level: under !== null && under[1].startsWith("=") ? 1 : 2,
+					text: lines.map((line) => line.trim()).join("\n"),
+					end,
+					lines: ruled ? [...block.lines, ...((rule as MarkdownBlock).lines ?? [])] : block.lines,
+				});
+				if (ruled) i += 1;
+				continue;
+			}
+		}
+		out.push(block);
+	}
+	return out;
 }
 
 /**

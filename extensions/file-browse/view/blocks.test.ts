@@ -99,6 +99,20 @@ describe("Markdown blocks", () => {
 		expect(nested).toContain("<li>a\n<ul><li>b\nmore</li></ul></li>");
 	});
 
+	test("reads a setext heading as a heading, not a paragraph and a rule", () => {
+		expect(renderMarkdown("Title\n=====")).toContain('<h1 id="title">Title</h1>');
+		expect(renderMarkdown("Section\n-----")).toContain('<h2 id="section">Section</h2>');
+		// The underline is a *one*-line construct no longer: a run of text over it is the heading.
+		expect(renderMarkdown("Two\nlines\n=====")).toContain('<h1 id="two-lines">Two\nlines</h1>');
+		// A rule that is not only dashes is still a rule, and so is a dash rule under a blank line.
+		for (const source of ["Text\n- - -", "Text\n***", "Text\n\n---"]) {
+			const html = renderMarkdown(source);
+			expect(html).toContain("<p>Text</p>");
+			expect(html).toContain("<hr>");
+			expect(html).not.toContain("<h2");
+		}
+	});
+
 	test("renders tables with alignment, a scroll wrapper, and column scopes", () => {
 		const html = renderMarkdown("| a | b |\n| :--- | ---: |\n| 1 | 2 |");
 		expect(html).toContain('<div class="md-table-frame"><div class="md-table-wrap"><table>');
