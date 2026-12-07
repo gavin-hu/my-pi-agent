@@ -205,9 +205,11 @@ function fileSection(input: FileSectionInput): string {
 	}
 	const body = rows.length === 0 ? "" : diffPre(file.rel, rows);
 	// The last section carries the room a row in the last screenful needs to reach the reading
-	// line. It is the section's own child, not a sibling, so the file stays `:last-child` — the
-	// bar's inset rule and the cases that query it keep the box they measure (#930).
-	const tail = last && body !== "" ? '\n<div class="rv-tail" id="rv-tail" aria-hidden="true"></div>' : "";
+	// line, whatever that section drew: a scope whose last file is binary, unmerged or empty would
+	// otherwise leave the rows above it unable to reach the line the page places them on. It is the
+	// section's own child, not a sibling, so the file stays `:last-child` — the bar's inset rule and
+	// the cases that query it keep the box they measure (#930).
+	const tail = last ? '\n<div class="rv-tail" id="rv-tail" aria-hidden="true"></div>' : "";
 	return `<section class="rv-file" id="rv-file-${index}" data-path="${escapeHtml(file.rel)}" data-state="${state}">
 ${head}
 ${notes.join("\n")}
@@ -342,8 +344,9 @@ ${tabStrip({
 	],
 })}
 <span class="bf-tag bf-tag--mono rv-count" id="rv-file-count" aria-live="polite">${files.length} of ${all.length} files</span>`;
-	// The rail's list. `rv-side-scroll` stays the box a client reads its rows from, so the page names
-	// the region while the shell owns the scroll.
+	// The rail's list. `rv-side-scroll` is the page's own padding inside the shell's list, and the box
+	// that scrolls it is the shell's: a client walks up from a row to the ancestor whose overflow made
+	// it a scroller (`railBox`), because the fold moves that box from the list to the sidebar.
 	const railList = `<div class="rv-side-scroll">
         ${focused === undefined ? "" : backToAll({ scope: snapshot.scope, preset: input.preset }, all.length)}
         <div class="rv-side-head"><span>${focused === undefined ? "changed" : "changed in scope"}</span><span class="rv-progress" id="rv-progress" aria-live="polite">${done} of ${all.length} reviewed</span><span id="rv-totals">+${snapshot.insertions} −${snapshot.deletions}</span></div>
@@ -403,7 +406,6 @@ ${keysSheet(REVIEW_KEYS)}
 				rail: {
 					label: "Changed files",
 					summary: raw("Files"),
-					maxWidth: REVIEW_NARROW_PX,
 					head: raw(railHead),
 					list: raw(railList),
 				},

@@ -198,6 +198,84 @@ describe("the page's GETs", () => {
 		expect(harnessed.sent).toHaveLength(1);
 	});
 
+	test("prunes a mark whose file left the diff, so the page never counts past its total", async () => {
+		const harnessed = harness({ files: [stubFile("a.ts"), stubFile("b.ts")] });
+		const token = await openedPage(harnessed);
+		await reply(harnessed.handler, request("POST", "/api/reviewed", { token, rel: "a.ts", reviewed: true }));
+		// The tree moves: a.ts is committed away, so the diff lists b.ts alone and the mark names a
+		// path no section can draw — a mark with no checkbox to clear it.
+		harnessed.snapshot().files.splice(0, 1);
+		harnessed.state.rev = "rev-2";
+		const page = await reply(harnessed.handler, request("GET", "/new?scope=branch"));
+		expect(page.status).toBe(200);
+		expect(page.body).toContain("0 of 1 reviewed");
+		expect(harnessed.store.current()?.review?.reviewed).toEqual([]);
+	});
+
+	test("prunes before a scope-change refusal, so a mark the page cannot show cannot hold it", async () => {
+		const harnessed = harness({ files: [stubFile("a.ts"), stubFile("b.ts")] });
+		const token = await openedPage(harnessed);
+		await reply(harnessed.handler, request("POST", "/api/reviewed", { token, rel: "a.ts", reviewed: true }));
+		harnessed.snapshot().files.splice(0, 1);
+		harnessed.state.rev = "rev-2";
+		// No render of the held scope in between: the refusal is the first reader of the moved diff.
+		const switched = await reply(harnessed.handler, request("GET", "/new?scope=last"));
+		expect(switched.status).toBe(200);
+		expect(switched.body).toContain('aria-current="page">last</a>');
+	});
+
+	test("keeps a mark whose file the diff still lists", async () => {
+		const harnessed = harness({ files: [stubFile("a.ts"), stubFile("b.ts")] });
+		const token = await openedPage(harnessed);
+		await reply(harnessed.handler, request("POST", "/api/reviewed", { token, rel: "a.ts", reviewed: true }));
+		// b.ts left instead, so the mark is still the page's work and the refusal still names it.
+		harnessed.snapshot().files.splice(1, 1);
+		harnessed.state.rev = "rev-2";
+		const refused = await reply(harnessed.handler, request("GET", "/new?scope=last"));
+		expect(refused.status).toBe(409);
+		expect(refused.body).toContain("1 file marked reviewed");
+		expect(harnessed.store.current()?.review?.reviewed).toEqual(["a.ts"]);
+	});
+
+	test("refuses a mark for a path the diff does not draw, and allows clearing one", async () => {
+		const harnessed = harness();
+		const token = await openedPage(harnessed);
+		const refused = await reply(
+			harnessed.handler,
+			request("POST", "/api/reviewed", { token, rel: "gone.ts", reviewed: true }),
+		);
+		expect(refused.status).toBe(400);
+		// Clearing is always allowed, so a page that draws a mark can always let it go.
+		const cleared = await reply(
+			harnessed.handler,
+			request("POST", "/api/reviewed", { token, rel: "gone.ts", reviewed: false }),
+		);
+		expect(cleared.status).toBe(200);
+	});
+
+	test("the id route keeps the comparison the page advertised", async () => {
+		const harnessed = harness();
+		await reply(harnessed.handler, request("GET", "/new?scope=staged"));
+		const token = pageToken(harnessed.store);
+		await reply(
+			harnessed.handler,
+			request("POST", "/api/comment", {
+				token,
+				rev: "rev-1",
+				comment: { rel: "a.ts", line: 1, side: "new", body: "hi" },
+			}),
+		);
+		const held = harnessed.store.current();
+		if (held?.review === undefined) throw new Error("the review was not minted");
+		// The address the mount advertises is `newHref(held.scope, held.preset)` (server.ts), and the
+		// page it serves at its own id has to read the same comparison as current.
+		const advertised = new URL(newHref(held.scope, held.preset), "http://127.0.0.1").searchParams.get("scope");
+		expect(advertised).toBe("staged");
+		const resumed = await reply(harnessed.handler, request("GET", `/${held.review.id}?token=${token}`));
+		expect(resumed.status).toBe(200);
+		expect(resumed.body).toContain(`aria-current="page">${advertised}</a>`);
+	});
+
 	test("serves the client and the shared theme without a token", async () => {
 		const harnessed = harness();
 		const script = await reply(harnessed.handler, request("GET", "/client.js"));

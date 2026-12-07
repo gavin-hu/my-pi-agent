@@ -51,7 +51,14 @@ export const REVIEW_KEYS_JS = String.raw`  function setWrap(on) {
   byId("rv-filter-clear").addEventListener("click", clearFilter);
   byId("rv-wrap").addEventListener("click", toggleWrap);
   byId("rv-copy").addEventListener("click", function () {
-    var text = (data.comments || []).map(function (comment) { return comment.rel + ":" + comment.line + "\n" + comment.body; }).join("\n\n");
+    // The one reference body the bar, a thread and the dialog print, so an old-side line and a span
+    // copy the anchor the page itself would name — never a hand-joined rel:line.
+    var text = (data.comments || [])
+      .map(function (comment) {
+        var ref = pathRef(comment.rel, comment.line, comment.endLine, comment.side === "old" ? "old" : undefined);
+        return ref + "\n" + comment.body;
+      })
+      .join("\n\n");
     var done = function () { toast(text ? "Copied every comment as Markdown" : "No comments yet"); };
     try { navigator.clipboard.writeText(text || "no comments yet").then(done, done); } catch (error) { toast("The clipboard is blocked here"); }
   });
@@ -130,6 +137,12 @@ export const REVIEW_KEYS_JS = String.raw`  function setWrap(on) {
       return;
     }
     if (typing(event.target) || event.metaKey || event.ctrlKey || event.altKey) return;
+    // A dialog owns the keyboard. The send dialog's own Escape and Tab are the kit's, and no
+    // content key acts behind its scrim — the sheet is the layer under it, so "?" is its toggle
+    // and every other key waits for it to close.
+    if (window.rvSend && window.rvSend.isOpen()) return;
+    if (event.key === "?") { event.preventDefault(); if (window.bfKeys) window.bfKeys.toggle(); return; }
+    if (window.bfKeys && window.bfKeys.isOpen()) return;
     if (event.key === "/") { event.preventDefault(); byId("rv-filter").focus(); return; }
     if (event.key === "w") { toggleWrap(); return; }
     if (event.key === "j" || event.key === "ArrowDown") { event.preventDefault(); moveCursor(1, event.shiftKey); return; }
