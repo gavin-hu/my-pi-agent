@@ -1,14 +1,10 @@
 # How to manage your agent team
 
-I once ran two coding agents on one repository. Both read the same file, both decided it needed the
-same refactor, both wrote it. One of them won, and I found out at the merge.
+I once ran two coding agents on one repository. Both read the same file, both decided it needed the same refactor, both wrote it. One of them won, and I found out at the merge.
 
-That is the problem with a team of agents. It is not intelligence: each session is good on its own.
-What they lack is a shared answer to three questions — who owns this work, what did we promise, and
-who may say it is finished.
+That is the problem with a team of agents. It is not intelligence: each session is good on its own. What they lack is a shared answer to three questions — who owns this work, what did we promise, and who may say it is finished.
 
-`my-pi-agent` answers those three with a board, a bus and one seat. Two sessions are enough to need
-all of it.
+`my-pi-agent` answers those three with a board, a bus and one seat. Two sessions are enough to need all of it.
 
 <img src="../../assets/cards/agent-team-hero.png" alt="A poster headed A board, a bus, one pen: three columns — the board, with a card's id, its title, its paths and its owner; the bus, with three teammates and what each holds; the seat, with the four counts a lead acts on — over a strip reading two signatures, one pen, no lock." width="1200" height="628">
 
@@ -32,9 +28,7 @@ Every section below is one moving part of that line.
   name   tom        from team.teammates, and what I type
 ```
 
-A session joins under a name from the team's own list: `/team join tom`. From then on I address Tom,
-never the id. A session that has not joined is offered neither the board nor the card tool, so it
-cannot move a board it was never taught to read.
+A session joins under a name from the team's own list: `/team join tom`. From then on I address Tom, never the id. A session that has not joined is offered neither the board nor the card tool, so it cannot move a board it was never taught to read.
 
 ## One board, one owner
 
@@ -46,9 +40,7 @@ cannot move a board it was never taught to read.
   done      merged, and out of the way
 ```
 
-A card has exactly one owner, and that is what stops work from drifting between agents as a
-suggestion. `card take 4` moves a card to `plan` for this session. A take past the cap is refused,
-and the refusal says what is already in the lane.
+A card has exactly one owner, and that is what stops work from drifting between agents as a suggestion. `card take 4` moves a card to `plan` for this session. A take past the cap is refused, and the refusal says what is already in the lane.
 
 ## Two signatures
 
@@ -59,10 +51,7 @@ and the refusal says what is already in the lane.
   seat           ──▶ lands what was signed    no card in execute
 ```
 
-A card leaves `plan` when its owner records what it promises and a person — or the seat, where the
-board grants it — approves it. It is `done` when the run has been checked. The separation is the
-rule: the session that does the work cannot approve it, and the seat that approves cannot do the
-work.
+A card leaves `plan` when its owner records what it promises and a person — or the seat, where the board grants it — approves it. It is `done` when the run has been checked. The separation is the rule: the session that does the work cannot approve it, and the seat that approves cannot do the work.
 
 ## One seat, on a lease
 
@@ -73,9 +62,7 @@ work.
   brake          /board hold 4 --why "waiting on legal"
 ```
 
-The seat reads the board in four lines and lands what has been signed. It holds no card, and no
-session can lift a hold. A manager who starts contributing becomes the bottleneck, so this is a rule
-rather than a matter of discipline.
+The seat reads the board in four lines and lands what has been signed. It holds no card, and no session can lift a hold. A manager who starts contributing becomes the bottleneck, so this is a rule rather than a matter of discipline.
 
 ## Three gates, three jobs
 
@@ -85,9 +72,7 @@ rather than a matter of discipline.
   merge   enforcement   the only cross-session refusal   proves the overlap afterwards
 ```
 
-Only the merge enforces anything between sessions. A claim tells me who is in the file before I edit
-it. The card's paths keep my own session inside its lane. The merge is where a collision is finally
-refused, and the only place it can be.
+Only the merge enforces anything between sessions. A claim tells me who is in the file before I edit it. The card's paths keep my own session inside its lane. The merge is where a collision is finally refused, and the only place it can be.
 
 ## Mail that waits
 
@@ -97,8 +82,7 @@ refused, and the only place it can be.
   debt    an ask nobody answers, on the lead's line
 ```
 
-Join with `wake`, and a handoff, a question or a signature arrives on its own. Let the rest queue: a
-session woken mid-thought comes back with half a mailbox in its context.
+Join with `wake`, and a handoff, a question or a signature arrives on its own. Let the rest queue: a session woken mid-thought comes back with half a mailbox in its context.
 
 ## Context at the card boundary
 
@@ -116,26 +100,21 @@ Clearing mid-card is how an agent redoes finished work by a slightly different p
   a person     ──▶ /lead take ──▶ the seat releases it ──▶ fresh present, fresh sign
 ```
 
-Sessions die and panes close. The board never implies a free slot: it prints what is still held and
-names the way to free it. Recovering from a crash costs one keystroke, and it keeps a dead session's
-card from going to whoever asks loudest.
+Sessions die and panes close. The board never implies a free slot: it prints what is still held and names the way to free it. Recovering from a crash costs one keystroke, and it keeps a dead session's card from going to whoever asks loudest.
 
 ## What it does not promise
 
 - **No authentication.** The bus is files under your agent directory.
 - **No lock.** Two sessions can still open one file; a claim only makes that visible.
-- **No forced takeover.** Reclaiming a card returns it to the pool, and no path is taken from a
-  running session.
+- **No forced takeover.** Reclaiming a card returns it to the pool, and no path is taken from a running session.
 
 ## The shape
 
-A board holds the work. A bus carries the messages. Claims make collisions visible before the edit.
-One seat signs, so no session approves itself.
+A board holds the work. A bus carries the messages. Claims make collisions visible before the edit. One seat signs, so no session approves itself.
 
 That is a smaller job than writing the code: four lines, a run, and a diff of decisions.
 
-**Start here:** [take one card from backlog to done](../tutorials/first-board.md) ·
-[install the pack](../install.md)
+**Start here:** [take one card from backlog to done](../tutorials/first-board.md) · [install the pack](../install.md)
 
 ```text
   pi install npm:@gavin-hu/my-pi-agent
