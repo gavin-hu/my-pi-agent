@@ -43,10 +43,11 @@ const WORKTREE: WorktreeState = {
 describe("injected prompt budget", () => {
 	test("plan mode context stays within its ceiling", () => {
 		// 960 -> 1,470 when the plan's shape moved out of the tool description and into the
-		// context injected while planning: the description is paid every request, and the shape
-		// is read only by a session that is writing a plan.
+		// context injected while planning; 1,360 for #1466, which spends the shape on the rule
+		// table's own lines and gives up the two sentences that restated the tool's guidelines or
+		// the policy's own refusals. The ceiling fell with the text rather than staying above it.
 		const context = planModeContext();
-		expect(context.length).toBeLessThanOrEqual(1_470);
+		expect(context.length).toBeLessThanOrEqual(1_360);
 		expect(context).toContain(PLAN_MODE_MARKER);
 	});
 
@@ -59,7 +60,7 @@ describe("injected prompt budget", () => {
 		expect(context).toContain("…");
 		// The ceiling already leaves room for this bullet: the goal is clipped to 64 characters,
 		// so one active goal costs the same lines whatever it says.
-		expect(context.length).toBeLessThanOrEqual(1_470);
+		expect(context.length).toBeLessThanOrEqual(1_360);
 	});
 
 	test("a finished goal is not restated", () => {

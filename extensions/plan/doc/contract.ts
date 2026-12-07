@@ -1,28 +1,58 @@
 /**
- * The plan's contract, written once: the sections a plan owes, and what a missing one costs.
+ * The plan's contract: the sections a plan owes, what a missing one costs, and what each owes.
  *
- * Four surfaces teach it — the always-on tool description, the per-turn planning prompt, the
- * refusal `write` hands back, and the review's gap row above the document — and each reads these
- * rows instead of spelling a copy. A section added, renamed or retired is one line.
+ * Four surfaces teach it — the always-on tool description, the per-turn planning prompt, the refusal
+ * `write` hands back, and the review's gap row above the document — and each reads these rows instead
+ * of spelling a copy. A section added, renamed or retired is one line.
  *
- * All eight are required and none is merely "expected": a heading a review only hopes for is a
- * prompt a writer skips and a gap the reader then works through. Where a section may honestly say
- * nothing, its own rule says so — `— none: why` — which is a statement a reviewer can read, not an
- * absence they have to interpret.
+ * Two tables, one question each. `SECTION_RULES` here answers *which* sections a plan holds, and what
+ * a missing one earns; `SHAPE_RULES` in `./shape.ts` answers *what each body owes*, and holds every
+ * fault a body can have. Presence can be read from the headings alone, which is why it stays beside
+ * the order and the legacy spellings; the shape needs the parser, so it lives beside the marks and
+ * the projections. `shape.test.ts` holds the two to the same titles in the same order.
  *
- * The table sits inside `doc/` rather than in a leaf of its own: the parser's modules are already
- * in the entry's static graph, so naming this table from the entry costs no module against
- * `test/dependencies.test.ts`'s budget — and the table is what the parser's sections are for.
+ * All eight are required and none is merely "expected": a heading a review only hopes for is a prompt
+ * a writer skips and a gap the reader then works through. Where a section may honestly say nothing,
+ * its own rule says so — `— none: why` — which is a statement a reviewer can read, not an absence
+ * they have to interpret.
+ *
+ * The tables sit inside `doc/` rather than in a leaf of their own: the parser's modules are already
+ * in the entry's static graph, so naming them from the entry costs no module against
+ * `test/dependencies.test.ts`'s budget — and they are what the parser's sections are for.
  *
  * Value-only: the caller brings the body.
  */
 
-import { isFileLine, isMarkerOnly, markedFiles, writtenFiles } from "./files.ts";
 import type { PlanDocument, PlanPromise } from "./projections.ts";
-import { FENCE, hasSection, itemsOf, lineAttributeOf, scanDoc, sectionRange, sectionText } from "./scan.ts";
+import { hasSection, lineAttributeOf, scanDoc, sectionText } from "./scan.ts";
+import {
+	KIND_KEYS,
+	type PlanKind,
+	type Readings,
+	readingsOf,
+	SHAPE_RULES,
+	type ShapeReader,
+	shapeProblems,
+} from "./shape.ts";
 
 export type { MarkedFile } from "./files.ts";
 export { declaredFiles, filesDeviation, LANDING_FILES_ARGV } from "./files.ts";
+export {
+	hasDrawing,
+	KIND_KEYS,
+	MEDIA,
+	mediumOf,
+	missingMedium,
+	type PlanKind,
+	type Readings,
+	readingsOf,
+	SHAPE_RULES,
+	type ShapeReader,
+	type ShapeRule,
+	shapeProblems,
+	type Surface,
+	surfaceProblem,
+} from "./shape.ts";
 
 /** One section a plan owes, and what a missing one earns from the reviewer. */
 export interface SectionRule {
@@ -30,8 +60,6 @@ export interface SectionRule {
 	title: string;
 	/** What the section is for, in the words the refusal a missing one names. */
 	refusal: string;
-	/** What the section does, in the words a surface that describes it uses: the goal, the todo list. */
-	note?: string;
 	/**
 	 * Another spelling a plan this build did not write may hold, read as this section.
 	 *
@@ -49,15 +77,12 @@ export interface SectionRule {
  * a writer skips and a gap the reader then works through, which is the boilerplate this table
  * exists to refuse. The order is the reviewer's, not the writer's — the claim, the constraint,
  * the boundary, the delta, the risks, the proof, the steps, the tree — and it is fixed, so the
- * same reader meets the same one twice. Everything a writer has to say grows underneath: a
- * surface is a `###` under `## Changes`, a kind of work is a key on `## Verification`, a fact is
- * a bullet.
+ * same reader meets the same one twice. What each section's body owes is `SHAPE_RULES`' row for it.
  */
 export const SECTION_RULES: readonly SectionRule[] = [
 	{
 		title: "Outcome",
 		refusal: "one paragraph: what lands, and what this deliberately does not",
-		note: "the claim; it becomes the session goal",
 	},
 	{ title: "Context", refusal: "why now, what exists, and what else was on the table" },
 	{ title: "Not doing", refusal: "what this deliberately leaves out" },
@@ -65,24 +90,20 @@ export const SECTION_RULES: readonly SectionRule[] = [
 		title: "Changes",
 		refusal:
 			"one `###` per surface the change has, each naming its files (`— files: ~ a.ts · + b.ts`) and stating its medium in a line of its own, or `— list: why bullets carry it`",
-		note: "one `###` per surface; the set is the writer's",
 	},
 	{ title: "Risks", refusal: "how it could go wrong and what would show it, or `— none: why`" },
 	{
 		title: "Verification",
 		refusal: "the claims that show it is done, each `— run: `command`` or `— judged`",
-		note: "a claim each, ending `— run: <the area's command>` or `— judged`; the close answers these",
 	},
 	{
 		title: "Steps",
 		legacy: ["Approach"],
 		refusal: "the steps, one outcome per top-level item",
-		note: "one outcome per top-level item; these become the todo list",
 	},
 	{
 		title: "File changes",
 		refusal: "a marked line per file — `+` added, `~` changed, `−` removed — then the path",
-		note: "one line per file; the close compares it with the merge",
 	},
 ];
 
@@ -126,26 +147,34 @@ export function movedFieldRefusal(fields: readonly string[]): string | undefined
 	return `\`${moved.name}\` is \`${moved.section}\` now: a plan's promise is its sections, so write it in \`content\` and pass no promise field.`;
 }
 
-/** Every required section as its heading, with what it does when it has a note: `` `## Outcome` (the claim; …) ``. */
-function owedSections(): string {
-	return SECTION_RULES.map((rule) =>
-		rule.note === undefined ? `\`## ${rule.title}\`` : `\`## ${rule.title}\` (${rule.note})`,
-	).join(", ");
-}
-
-/** The planning prompt's lines: the contract a planner is held to, in the order it needs it. */
+/**
+ * The planning prompt's lines: the contract a planner is held to, in the order it needs it.
+ *
+ * The sections' own lines are `SHAPE_RULES`' `teaches`, one per row, so the prompt and the table
+ * cannot say two different things about the same section — the drift that made this prompt name
+ * titles and nothing a writer could type.
+ */
 export function contractBullets(): string[] {
 	return [
 		"- The plan is a document, and its promise is its sections: pass `title` and `content`, never `outcome`, `checks`, `not_doing` or `alternatives` — each is refused and names the section to write instead.",
-		`- \`content\` owes ${owedSections()}.`,
+		"- `content` owes, in this order, refused by name when missing:",
+		...SHAPE_RULES.map((rule) => `- \`## ${rule.section}\` — ${rule.teaches}`),
 	];
 }
 
-/** The same contract as one sentence, for the always-on tool description. */
+/**
+ * The same contract as one sentence, for the always-on tool description.
+ *
+ * Two jobs, and no third: the eight titles a body is made of, and the grammar a writer gets wrong —
+ * the marks a surface is declared with, and the file line a hand-written section takes. The grammar's
+ * own wording is the shape rows'; this names the three marks and leaves the teaching to them, because
+ * a description that reprinted eight rows would cost every request a second copy of the prompt.
+ */
 export function contractSentence(): string {
 	return (
-		"`write` saves the plan as markdown over a ledger. A plan owes these sections, in this order, each refused by name when missing: " +
+		"`write` saves the plan as markdown over a ledger. A plan owes these sections, in this order, refused by name when missing: " +
 		`${SECTION_RULES.map((rule) => `\`## ${rule.title}\``).join(", ")}. ` +
+		"Under `## Changes` each `###` names its files (`— files:`) and how it is shown: `— medium:` over a `text` fence, `— list: why`, or `— none: why`; `## File changes` is composed from those marks — hand-written, a line is `- ~ path`. " +
 		"The promise is the document, so `outcome`, `checks`, `not_doing` and `alternatives` are refused — write the section."
 	);
 }
@@ -177,39 +206,6 @@ function holdsSection(body: string, rule: SectionRule): boolean {
 	return hasSection(body, rule.title) || (rule.legacy ?? []).some((title) => hasSection(body, title));
 }
 
-/** The keys a `## Verification` first line may open with, and what each declares. */
-export const KIND_KEYS = ["keeps", "reproduces"] as const;
-
-/** The work a plan declares, or undefined for a plan that declares nothing — a feature. */
-export type PlanKind = (typeof KIND_KEYS)[number];
-
-/** A claimed reading and the reading it must become: the pair a reviewer compares. */
-export interface Readings {
-	/** What the command or the case shows now. */
-	before: string;
-	/** What it must show once the plan has landed. */
-	after: string;
-}
-
-/**
- * The two readings a kind line carries, split on the arrow a person types.
- *
- * `→` is the frame's, and `->` is what a keyboard produces when the habit wins; both are read, and
- * a side that is blank is not a reading. This is the whole of what is checked in a kind line's
- * value: whether the reading is honest is the reviewer's question, never a parser's.
- */
-export function readingsOf(value: string | undefined): Readings | undefined {
-	if (value === undefined) return undefined;
-	const at = value.search(/→|->/);
-	if (at < 0) return undefined;
-	const before = value.slice(0, at).trim();
-	const after = value
-		.slice(at)
-		.replace(/^(→|->)/, "")
-		.trim();
-	return before === "" || after === "" ? undefined : { before, after };
-}
-
 /**
  * The kind a plan declares, and the line that declared it.
  *
@@ -218,7 +214,10 @@ export function readingsOf(value: string | undefined): Readings | undefined {
  * plan whose first line is a claim declares nothing, which is the default every stored plan has.
  */
 export function kindOf(body: string): { kind: PlanKind; readings: Readings } | undefined {
-	const first = firstLineOf(body, "Verification");
+	const first = (sectionText(body, "Verification") ?? "")
+		.split("\n")
+		.map((line) => line.trim())
+		.find((line) => line !== "");
 	if (first === undefined) return undefined;
 	const attribute = lineAttributeOf(first);
 	if (attribute === undefined) return undefined;
@@ -229,239 +228,23 @@ export function kindOf(body: string): { kind: PlanKind; readings: Readings } | u
 }
 
 /**
- * The media a surface's change can be drawn in, in the design skill's names.
+ * What a body says that its own shape cannot carry, section by section, in the order a reader meets
+ * it: the order a plan reads in, then every fault `SHAPE_RULES` finds.
  *
- * One list, because three readers quote it: the refusal a writer sees, the review's row, and the
- * page. `skills/design/references/shape.md` is the source — a name that changes there changes here
- * in the same commit, or the test that names the list fails.
- */
-export const MEDIA = [
-	"component-graph",
-	"sequence",
-	"frame",
-	"action-table",
-	"protocol-delta",
-	"record",
-	"page-outline",
-] as const;
-
-/** The medium a surface says it is drawn in: its `— medium:` attribute, lowercased, or undefined. */
-export function mediumOf(text: string): string | undefined {
-	for (const line of text.split("\n")) {
-		const attribute = lineAttributeOf(line.trim());
-		if (attribute?.key === "medium") return attribute.value?.toLowerCase();
-	}
-	return undefined;
-}
-
-/** Whether a surface holds a drawing: a fence opened with `text`, which a code quote is not. */
-export function hasDrawing(text: string): boolean {
-	return text.split("\n").some((line) => {
-		const fence = FENCE.exec(line);
-		return fence !== null && line.slice(fence[0].length).trim().toLowerCase() === "text";
-	});
-}
-
-/**
- * Whether a surface says how it is shown: a medium, a drawing of it, the line that bullets carry the
- * change, or `— none: why` for a surface the change does not touch.
- */
-function statesHow(text: string): boolean {
-	if (mediumOf(text) !== undefined) return true;
-	if (hasDrawing(text)) return true;
-	for (const line of text.split("\n")) {
-		const attribute = lineAttributeOf(line.trim());
-		if (attribute?.key === "list" || attribute?.key === "none") return true;
-	}
-	return false;
-}
-
-/**
- * Every surface's own claim, as a reviewer reads it: a medium that is not one of the seven, or a
- * medium claimed with no drawing under it.
+ * The order comes first because it is a fact about the document rather than any one section, and the
+ * claim comes first among the rows because what every other section is read against is the claim —
+ * and what the session goal is set from.
  *
- * A lie is always a row, in any file: no stored plan claims a medium, so this lights nothing up
- * that was written before the rule.
+ * Every fault, not the first: `write` put one refusal per fault in front of a writer four times, and
+ * the list both this and the composer already compute is what the review draws. A caller that wants
+ * one sentence per fault gets one; a caller that wants the cost appends it.
  */
-export function surfaceProblems(body: string): string[] {
+export function sectionProblems(body: string, reader: ShapeReader = "review"): string[] {
 	const problems: string[] = [];
-	for (const surface of subsectionsOf(body, "Changes")) {
-		const medium = mediumOf(surface.text);
-		if (medium === undefined) continue;
-		if (!(MEDIA as readonly string[]).includes(medium)) {
-			problems.push(`\`### ${surface.title}\`: \`— medium: ${medium}\` is not a medium: ${MEDIA.join(", ")}`);
-			continue;
-		}
-		if (!hasDrawing(surface.text)) {
-			problems.push(
-				`\`### ${surface.title}\` says \`— medium: ${medium}\` and draws nothing: a \`text\` fence is the sketch`,
-			);
-		}
-	}
-	return problems;
-}
-
-/**
- * The first surface that states neither how it is shown nor why bullets are enough — the write
- * path's rule, and only the write path's.
- *
- * It is not a review row: every plan written before the rule says nothing about a medium, and a
- * review that asked would light up the whole store for a rule it predates.
- */
-export function missingMedium(body: string): string | undefined {
-	for (const surface of subsectionsOf(body, "Changes")) {
-		if (statesHow(surface.text)) continue;
-		return `\`### ${surface.title}\` states how it is shown — on a line of its own under the \`###\`, never in the heading: \`— medium: <${MEDIA.join(" | ")}>\` with a \`\`\`text fence under it, or \`— list: why bullets carry the change\`, or \`— none: why\``;
-	}
-	return undefined;
-}
-
-/**
- * Whether a section holds something a reviewer can look at: a list, a fenced block, a capture, or
- * the one line that says there is nothing to look at.
- *
- * The distinction is the frame's whole point — a surface a change touches is *shown* — so a
- * paragraph standing in for a sketch is the one thing `## Changes` refuses. Prose around the
- * structure is free: a subsection may say whatever it likes beside the block that carries it.
- */
-function hasStructure(text: string): boolean {
-	if (itemsOf(text).length > 0) return true;
-	return text.split("\n").some((line) => {
-		if (FENCE.test(line)) return true;
-		if (/^\s*!\[/.test(line)) return true;
-		return lineAttributeOf(line)?.key === "none";
-	});
-}
-
-/**
- * Whether a section holds a table row outside a fence: a `|` at the start of a line.
- *
- * The renderers draw a GFM table, and none of this mode's readers sees one — every projection is
- * `itemsOf(section)` — so a table is the one shape that looks right and reads as nothing. A fenced
- * `|` is a sketch and stays free.
- */
-function holdsTableRow(text: string): boolean {
-	let fenced = false;
-	for (const line of text.split("\n")) {
-		if (FENCE.test(line)) {
-			fenced = !fenced;
-			continue;
-		}
-		if (!fenced && line.trim().startsWith("|")) return true;
-	}
-	return false;
-}
-
-/**
- * What a body says that its own shape cannot carry, section by section, in the order a reader
- * meets it.
- *
- * Five rules live here rather than in the composer, because the review reads them too: `## Outcome`
- * holds the claim, every surface under `## Changes` shows something, every line of `## File changes`
- * names a file and what happens to it, `## Risks` is either a risk or the line that says there is
- * none, and the three sections a reader parses as items hold no table. Each message names the thing
- * to fix, since that is the whole cost of a refusal.
- *
- * The Outcome rule is first among the four because the claim is what every other section is read
- * against — and what the session goal is set from — so a body whose Outcome says nothing is the one
- * problem a writer should fix before the rest.
- */
-export function sectionProblems(body: string): string[] {
-	const problems: string[] = [];
-
 	const order = orderProblem(body);
 	if (order !== undefined) problems.push(order);
-
-	// The claim, and the one section with no `— none` escape: a plan may not honestly claim nothing,
-	// and `planObjective` would fall back to the H1, setting the session goal from the plan's title
-	// (`tools/approve.ts:147`). A section that is not there earns the missing-section refusal instead,
-	// and a claim that merely mentions the word is a claim: only a line that is the escape alone counts.
-	const claim = firstLineOf(body, "Outcome");
-	const escape = claim === undefined ? undefined : lineAttributeOf(claim);
-	if (hasSection(body, "Outcome") && (claim === undefined || (escape?.key === "none" && escape.text === ""))) {
-		problems.push("`## Outcome` is empty: one paragraph — what lands, and what this deliberately does not");
-	}
-
-	const first = firstLineOf(body, "Verification");
-	const declared = first === undefined ? undefined : lineAttributeOf(first);
-	if (declared !== undefined && (KIND_KEYS as readonly string[]).includes(declared.key)) {
-		// A key with no pair is the one refusal this line earns: the readings are what a reviewer
-		// compares, and an empty side is a comparison against nothing.
-		if (readingsOf(declared.value) === undefined) {
-			problems.push(
-				`\`— ${declared.key}:\` names both readings: what it shows now, \`→\`, and what it must show after`,
-			);
-		}
-	}
-
-	const surfaces = subsectionsOf(body, "Changes");
-	if (surfaces.length === 0) {
-		problems.push(
-			"`## Changes` holds no `###`: one per surface the change has, each stating its medium and drawing it, or `— list: why bullets carry it`",
-		);
-	}
-	for (const surface of surfaces) {
-		if (hasStructure(surface.text)) continue;
-		problems.push(`\`### ${surface.title}\` shows nothing: a fenced sketch, a list, or \`— none: why\``);
-	}
-	problems.push(...surfaceProblems(body));
-
-	const files = sectionText(body, "File changes");
-	for (const item of files === undefined ? [] : itemsOf(files)) {
-		if (isFileLine(item)) continue;
-		problems.push(
-			isMarkerOnly(item)
-				? "`## File changes` line `—` names no file: the path follows the marker, `- ~ src/a.ts` or with the path backticked"
-				: "`## File changes` has a line with no marker and path: `- ~ src/a.ts` — `+` added, `~` changed, `−` removed, then the path",
-		);
-	}
-	if (files !== undefined && itemsOf(files).length === 0 && !hasStructure(files)) {
-		problems.push("`## File changes` names no file: a marked line each, or `— none: why`");
-	}
-
-	// The three sections a reader parses as items. A table renders in both review surfaces and is
-	// invisible to every projection — `extractChecks`, `extractPlanSteps`, `writtenFiles` — so a plan
-	// whose Verification is a table lands with "every check proven" over rows nobody read.
-	for (const title of ["Verification", "Steps", "File changes"] as const) {
-		const section = sectionText(body, title);
-		if (section === undefined || !holdsTableRow(section)) continue;
-		problems.push(
-			`\`## ${title}\` holds a table: the readers read bullets, not rows — write one bullet per line, or a row once the projection lands`,
-		);
-	}
-
-	// Two spellings of one list: the section a writer typed, and the marks on the surfaces. A
-	// refine can leave both, so a review that silently preferred one would hide the disagreement
-	// from the only reader who can settle it.
-	const written = writtenFiles(body);
-	const marked = markedFiles(body);
-	if (written.length > 0 && marked.length > 0) {
-		const onlyWritten = written.filter((path) => !marked.some((file) => file.path === path));
-		const onlyMarked = marked.filter((file) => !written.includes(file.path));
-		if (onlyWritten.length > 0 || onlyMarked.length > 0) {
-			problems.push(
-				`\`## File changes\` and the surfaces' \`— files:\` marks disagree: ${[
-					...(onlyWritten.length === 0 ? [] : [`only the section: ${onlyWritten.join(", ")}`]),
-					...(onlyMarked.length === 0 ? [] : [`only the marks: ${onlyMarked.map((file) => file.path).join(", ")}`]),
-				].join("; ")}`,
-			);
-		}
-	}
-
-	const risks = sectionText(body, "Risks");
-	if (risks !== undefined && !hasStructure(risks)) {
-		problems.push("`## Risks` states no risk: a bullet each, or `— none: why`");
-	}
-
+	problems.push(...shapeProblems(body, reader));
 	return problems;
-}
-
-/** The first non-blank line of a section, trimmed, or undefined when the section is not there. */
-function firstLineOf(body: string, title: string): string | undefined {
-	return (sectionText(body, title) ?? "")
-		.split("\n")
-		.map((line) => line.trim())
-		.find((line) => line !== "");
 }
 
 /**
@@ -496,23 +279,6 @@ function orderProblem(body: string): string | undefined {
 		return `\`## ${here.title}\` comes after \`## ${earlier.title}\`: a plan reads ${REQUIRED_SECTIONS.map((title) => `## ${title}`).join(", ")}`;
 	}
 	return undefined;
-}
-
-/**
- * The `###` subsections of one `##` section: where each starts and what it holds.
- *
- * The step list is the other reader that runs on through a deeper heading; this one is the same
- * question of a text whose subsections are the point rather than a grouping of it.
- */
-function subsectionsOf(body: string, title: string): Array<{ title: string; text: string }> {
-	const scan = scanDoc(body);
-	const range = sectionRange(body, title, { throughDeeper: true });
-	if (range === undefined) return [];
-	const heads = scan.headings.filter((head) => head.line > range.start && head.line < range.end && head.level === 3);
-	return heads.map((head, at) => {
-		const end = heads[at + 1]?.line ?? range.end;
-		return { title: head.title, text: scan.lines.slice(head.line + 1, end).join("\n") };
-	});
 }
 
 /**
