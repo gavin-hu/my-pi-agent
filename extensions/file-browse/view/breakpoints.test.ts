@@ -55,7 +55,7 @@ const PANE_INSET = 308;
 /** Where the pane's content starts: the rail's width plus its one gutter. */
 const PANE_START = 284;
 
-/** How far the pane's gutter sits inside the head's, from 1440 up. */
+/** How far the pane's gutter sits inside the header's identity row, from 1440 up. */
 const GUTTER_APART = 8;
 
 /** A fence's 2px border plus its 16px padding: how far its ink sits inside the paragraph's. */
@@ -77,7 +77,7 @@ interface Frame {
 	columnLeft: number;
 	columnWidth: number;
 	paneGutter: number;
-	headGutter: number;
+	idGutter: number;
 }
 
 let browser: TestBrowser | undefined;
@@ -185,7 +185,7 @@ function readFrame(): Frame {
 		columnLeft: column === null ? 0 : column.left,
 		columnWidth: column === null ? 0 : column.width,
 		paneGutter: number(".browse-page", "padding-left"),
-		headGutter: number(".bf-app__id", "padding-left"),
+		idGutter: number(".bf-app__id", "padding-left"),
 	};
 }
 
@@ -341,16 +341,18 @@ describe.skipIf(CHROME === undefined)("the frame's breakpoints", () => {
 	});
 
 	describe("the edges", () => {
-		test("moves the pane's gutter 8px inside the head's from 1440", () => {
+		test("moves the pane's gutter 8px inside the header's from 1440", () => {
+			// The shell's own gutter is the header's identity row — `.bf-app__id`, not the pane head #1492
+			// removed — so the disagreement this pins is the header's 32 against the page's 24.
 			// Documented, not fixed: the shell steps `.bf-app__id` to `--space-7` at 1440, while the
 			// page's own `padding` lives in the `page` layer — after `shell` — and stays at 24.
 			const frame = frameAt("file", WIDE);
-			expect(frame.headGutter).toBe(32);
+			expect(frame.idGutter).toBe(32);
 			expect(frame.paneGutter).toBe(24);
-			expect(frame.headGutter - frame.paneGutter).toBe(GUTTER_APART);
+			expect(frame.idGutter - frame.paneGutter).toBe(GUTTER_APART);
 			// Below the step both are 24, so the disagreement is the breakpoint's, not a constant.
 			const narrow = frameAt("file", FOLD + 1);
-			expect(narrow.headGutter - narrow.paneGutter).toBe(0);
+			expect(narrow.idGutter - narrow.paneGutter).toBe(0);
 		});
 
 		test("sets the fence's ink 18px into the paragraph's edge", async () => {
