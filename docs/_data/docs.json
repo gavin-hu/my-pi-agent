@@ -131,12 +131,6 @@
       "summary": "Coordinate two or more sessions on one repository: the cards, the bus, and the lead's round."
     },
     {
-      "path": "minimal-install.md",
-      "title": "A minimal install",
-      "group": "Guides",
-      "summary": "What each part costs while it is on, and how to run the pack with most of it switched off."
-    },
-    {
       "path": "troubleshooting.md",
       "title": "Troubleshooting",
       "group": "Guides",

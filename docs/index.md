@@ -91,8 +91,6 @@ about the session is sent, and `PI_OFFLINE` skips the check —
   its default and bounds.
 - [Several sessions](./multi-session.md) — one repository, more than one session,
   and the round the cards, the bus, and the lead's turns make together.
-- [A minimal install](./minimal-install.md) — what each part costs while it is on,
-  and how to run the pack with most of it switched off.
 - [Troubleshooting](./troubleshooting.md) — when a surface does not work: the sentence
   it printed, why, the fix, and the page that owns it.
 - [All extensions](./extensions/README.md) — one page per extension, opening with

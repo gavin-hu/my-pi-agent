@@ -4,6 +4,9 @@
 manifest and loads each extension, skill, and theme from it; the pack writes no
 installed file, so an upgrade is a package upgrade and nothing else.
 
+Every extension is on by default and none of them has to be. This page installs the
+pack, says what each part costs while it is on, and how to switch one off.
+
 ## Requirements
 
 | Requirement | Why |
@@ -12,11 +15,10 @@ installed file, so an upgrade is a package upgrade and nothing else.
 | `git` on `PATH` | `worktree` creates real worktrees and `rewind` keeps real snapshots. Without it both refuse cleanly; every other extension still loads. |
 | Windows, macOS, or Linux | All three are supported and the whole test suite runs on each in CI. |
 
-Everything else is optional and degrades on its own: `web-access` fetches without
-a key, `file-browse` and `board` need only a loopback socket, `wechat` installs
-nothing extra (its `/wechat login` scans a QR code, which needs the interactive
-terminal UI), and `notify` falls back to no notification when the OS has no
-channel.
+Everything else is optional and degrades on its own: `web-access` fetches without a
+key, `file-browse` and `board` need only a loopback socket, `wechat` installs nothing
+extra (its `/wechat login` scans a QR code, which needs the interactive terminal UI),
+and `notify` falls back to no notification when the OS has no channel.
 
 ## Install
 
@@ -37,19 +39,9 @@ To pin a release, install from the tag:
 pi install git:github.com/gavin-hu/my-pi-agent@v0.33.0
 ```
 
-## Check it works
-
-Start Pi and run:
-
-```text
-/bytefly
-```
-
-The control center opens on its Extensions section: every loaded extension by
-name, with a checkbox and, at most, one verdict word, and two lines under the list
-naming the focused row's file and the write `Space` makes. `Space` toggles one, `Tab`
-moves to Skills and Settings, `/` filters the rows, and `Esc` closes — applying what
-changed after one confirmation.
+Start Pi and run `/bytefly`: the control center opens on its Extensions section, where
+every loaded extension is a row with a checkbox, `Space` toggles one, `Tab` moves to
+Skills and Settings, `/` filters, and `Esc` closes.
 
 ## Upgrade
 
@@ -59,31 +51,57 @@ Pi's package manager does it:
 pi update --extensions
 ```
 
-Once per interactive session the pack also asks Pi's package manager which
-configured packages are behind and posts one themed notice naming that command;
-`PI_OFFLINE` skips the check and nothing about the session is sent, and
+Once per interactive session the pack also asks Pi's package manager which configured
+packages are behind and posts one themed notice naming that command; `PI_OFFLINE` skips
+the check and nothing about the session is sent, and
 [`bytefly`](./extensions/bytefly.md) has the mechanics.
 
-## Remove, or switch parts off
+## What a part costs
 
-Removal is Pi's own:
+| Cost | What brings it | Without it |
+|---|---|---|
+| a loopback port, bound while a page is open | `serve`, with `file-browse`, `board`, and a plan review on it | `/browse`, `/board`, and the browser review |
+| a child `pi` process per delegation | `subagent` | delegation |
+| a branch and a `git` call | `worktree`, `rewind` | isolation and snapshots |
+| a network request | `web-access`, and `bytefly`'s once-a-session update check | search, fetch, and the update notice |
+| an OS notification channel | `notify` | desktop alerts |
+| a WeChat account, long-polled | `wechat` | the chat bridge |
+| state under `~/.pi/agent/` | `memory`, `board`, `plan`, `session-bus`, `job` | what each keeps between runs |
 
-```bash
-pi remove npm:@gavin-hu/my-pi-agent
-```
+`PI_OFFLINE` turns off the update check alone, without switching `bytefly` off.
 
-To keep the package and switch a part off, use `/bytefly` — an extension's
-checkbox applies to the global scope, or to the project scope with `s` — or set
-`PI_DISABLED_EXTENSIONS` for one run. Every extension, skill, and theme can be
-turned off without touching the others, and
-[A minimal install](./minimal-install.md) is the page that says which to keep.
+## Switch a part off
 
-## Next steps
+- **One checkbox.** `Space` on an extension's row in `/bytefly` turns it off; `s`
+  switches the scope, so a row can be off for this project only, and `x` drops that
+  project override again.
+- **For one run.** `PI_DISABLED_EXTENSIONS=todo,job pi` loads the pack without those
+  extensions, and [Configuration](./configuration.md#environment-variables) has the
+  variable's rules; nothing is written.
+- **The whole package.** Pi's `--no-extensions` loads no extension at all, and
+  `pi remove npm:@gavin-hu/my-pi-agent` uninstalls the pack.
+
+What a shape needs, for three of them:
+
+| If you want | Keep | Turn off |
+|---|---|---|
+| plan first, change nothing by accident | `plan`, `todo`, `goal`, `question` | the browser surfaces, `wechat`, `subagent` |
+| one window, hand edits, a safe undo | `plan`, `worktree`, `rewind` | `serve`, `file-browse`, `board`, `team`, `session-bus` |
+| a team on one repository | `session-bus`, `board`, `team`, `serve` | `wechat`, `web-access`, `subagent` |
+
+Three things hold when a part is off:
+
+- **A missing part says so.** A page whose extension is switched off refuses with a
+  sentence naming the extension rather than binding a rival socket.
+- **The files stay.** Settings live in `bytefly.json`, and notes, cards, plans, and jobs
+  are files under the agent directory, so switching one back on finds what it saw before.
+- **Some parts need another.** The board's page needs `serve` for its port, and the lead's
+  round needs `session-bus`. With the bus off the cards are still files and `board` still
+  reads and writes them, but `team`'s verbs refuse and a sign is recorded without being
+  announced to the card's owner.
+
+## Learn more
 
 - [Configuration](./configuration.md) — where a setting lives, and how to change one.
-- [Configuration keys](./configuration-reference.md) — every `bytefly.json` key, with
-  its default and bounds.
-- [All extensions](./extensions/README.md) — what each one does, and the tools and
-  commands that deliver it.
-- [Security](./security.md) — the loopback surfaces, tokens, and the trust
-  boundaries behind them.
+- [All extensions](./extensions/README.md) — what each one does before you decide.
+- [Security](./security.md) — the loopback surfaces, tokens, and the trust boundaries.

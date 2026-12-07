@@ -128,7 +128,7 @@ or team join asks for `wake`, so a handoff, an ask, or a sign starts a turn in a
 The `session-bus` section states the two mail ages — `messageTtlMinutes` (a day) and
 `unheldGraceMinutes` (an hour) — read once at the start, so a change lands on the next session or
 `/reload`. Every other limit is fixed: heartbeat (10 s), poll (2 s), session TTL (10 min). Off, in
-`/bytefly`, the team goes ([what that costs](../minimal-install.md#what-switching-one-off-costs)).
+`/bytefly`, the team goes ([what that costs](../install.md#switch-a-part-off)).
 
 ## Learn more
 
