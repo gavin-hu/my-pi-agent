@@ -38,19 +38,13 @@
       "path": "tutorials/first-task.md",
       "title": "Track a task",
       "group": "Tutorials",
-      "summary": "Watch the task list work on a real job, and change the plan in words."
+      "summary": "Watch the task list work on a real job, change the plan in words, and set the goal above it."
     },
     {
       "path": "tutorials/first-plan.md",
       "title": "Plan a change",
       "group": "Tutorials",
       "summary": "Take one change from a read-only investigation to an approved plan."
-    },
-    {
-      "path": "tutorials/first-goal.md",
-      "title": "Set a goal",
-      "group": "Tutorials",
-      "summary": "Give the session one objective, answer the planning question, and finish it against the task list."
     },
     {
       "path": "tutorials/first-board.md",
@@ -71,28 +65,10 @@
       "summary": "Hand one task to a specialist agent in its own context, alone, in parallel, or in a chain."
     },
     {
-      "path": "tutorials/first-background.md",
-      "title": "Run work in the background",
-      "group": "Tutorials",
-      "summary": "Start a long command as a job, be told when it ends, and watch a log for the line that matters."
-    },
-    {
       "path": "tutorials/first-browse.md",
       "title": "Browse files",
       "group": "Tutorials",
       "summary": "Read the project in a browser: quick open, previews, a diff, and a line reference."
-    },
-    {
-      "path": "tutorials/first-web.md",
-      "title": "Search the web",
-      "group": "Tutorials",
-      "summary": "Ask for a fact, read one page, and pull out only the section you need."
-    },
-    {
-      "path": "tutorials/first-rewind.md",
-      "title": "Rewind a prompt",
-      "group": "Tutorials",
-      "summary": "Go back to an earlier prompt and restore the code, the conversation, or both."
     },
     {
       "path": "tutorials/first-wechat.md",
