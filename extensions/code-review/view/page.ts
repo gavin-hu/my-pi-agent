@@ -205,9 +205,11 @@ function fileSection(input: FileSectionInput): string {
 	}
 	const body = rows.length === 0 ? "" : diffPre(file.rel, rows);
 	// The last section carries the room a row in the last screenful needs to reach the reading
-	// line. It is the section's own child, not a sibling, so the file stays `:last-child` — the
-	// bar's inset rule and the cases that query it keep the box they measure (#930).
-	const tail = last && body !== "" ? '\n<div class="rv-tail" id="rv-tail" aria-hidden="true"></div>' : "";
+	// line, whatever that section drew: a scope whose last file is binary, unmerged or empty would
+	// otherwise leave the rows above it unable to reach the line the page places them on. It is the
+	// section's own child, not a sibling, so the file stays `:last-child` — the bar's inset rule and
+	// the cases that query it keep the box they measure (#930).
+	const tail = last ? '\n<div class="rv-tail" id="rv-tail" aria-hidden="true"></div>' : "";
 	return `<section class="rv-file" id="rv-file-${index}" data-path="${escapeHtml(file.rel)}" data-state="${state}">
 ${head}
 ${notes.join("\n")}

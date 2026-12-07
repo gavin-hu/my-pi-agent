@@ -381,6 +381,14 @@ export const REVIEW_COMMENTS_JS = String.raw`  // ── threads ─────
         }
         if (openArea) openArea.setAttribute("aria-label", "Reply on " + path + ":" + line);
       }
+      // A press that names one line takes a span away: the box is one per line, and the reader's
+      // newest pick is what Save comments on, so a rectangle it was opened for cannot outlive it.
+      if (opts.endLine === undefined && open.getAttribute("data-end-line") !== null) {
+        open.removeAttribute("data-end-line");
+        open.removeAttribute("data-quote");
+        open.querySelector(".rv-compose__head").textContent =
+          (open.getAttribute("data-parent") ? "reply on " : "comment on ") + splitPath(path).name + ":" + line;
+      }
       if (opts.endLine !== undefined && open.getAttribute("data-end-line") !== String(opts.endLine)) {
         open.setAttribute("data-end-line", String(opts.endLine));
         if (opts.quote !== undefined) open.setAttribute("data-quote", opts.quote);
