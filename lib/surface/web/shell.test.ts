@@ -140,6 +140,9 @@ describe("the shell's two rows", () => {
 		expect(WEB_COMPONENTS_CSS).toContain(".bf-pane__column .bf-md>*{margin-inline:0;max-width:var(--prose-cap,32rem)}");
 		expect(WEB_COMPONENTS_CSS).toContain(".bf-pane__column .bf-md>pre,.bf-pane__column .bf-md>.md-table-frame");
 		expect(WEB_SHELL_CSS).not.toContain(".bf-pane__column .bf-md");
+		// The head row is on the same two verticals as the document it heads.
+		expect(rule(WEB_SHELL_CSS, ".bf-pane__head{")).toContain("justify-content:center");
+		expect(WEB_SHELL_CSS).toContain(".bf-pane__head>*{width:100%;max-width:var(--pane-column)}");
 		// The main stays the scroller: a page's client reads `#<mainId>` for its scroll.
 		expect(rule(WEB_SHELL_CSS, ".bf-app__main{")).toContain("overflow-y:auto");
 	});
