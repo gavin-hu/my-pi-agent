@@ -18,7 +18,66 @@ import {
 	changeSummary,
 } from "../../../test/helpers/file-browse-view.ts";
 
+/**
+ * The card head's boxes: the row that sits beside the file's name, the disclosure that ends it,
+ * and the list that disclosure holds. A case reads them apart because the count on the row is the
+ * point — the actions still exist, one click in. The page carries the rail's own disclosure above
+ * the card, so the menu's close tag is the first one after its open tag.
+ */
+function headParts(html: string): { row: string; menu: string; list: string } {
+	const start = html.indexOf('<details class="browse-menu"');
+	expect(start).toBeGreaterThan(-1);
+	const end = html.indexOf("</details>", start);
+	expect(end).toBeGreaterThan(start);
+	return {
+		row: html.slice(html.indexOf('<span class="browse-head-actions">'), start),
+		menu: html.slice(start, end),
+		list: html.slice(html.indexOf('<div class="browse-menu__list">', start), end),
+	};
+}
+
 describe("file page", () => {
+	test("folds the copies and the download into the head's one menu, in their order", () => {
+		// Six words beside a file's name was the row: the two copies, a reference and the download
+		// are actions a reader asks for once, so they sit behind one trigger and keep their
+		// attributes — the client binds by id and attribute, not by position.
+		const { row, menu, list } = headParts(filePage("sub/b.md", markdownView(["# hi", "", "text"])));
+		expect(menu).toContain('id="file-menu"');
+		expect(menu).toContain('aria-label="More file actions"');
+		expect(row).not.toContain("data-copy=");
+		expect(row).not.toContain("download");
+		expect(list).toMatch(
+			/data-copy="content"[^>]*>copy contents<\/button><button[^>]*data-copy="path"[^>]*>copy path<\/button><a class="bf-btn" href="\/raw\/sub\/b\.md" download>download<\/a><\/div>/,
+		);
+	});
+
+	test("keeps the two mode controls on the row, and the menu to the actions", () => {
+		// The view strip and the wrap toggle change what is drawn, so they are the row; the
+		// disclosure is what a reader acts with.
+		const rendered = headParts(filePage("sub/b.md", markdownView(["# hi"])));
+		expect(rendered.row).toContain('id="browse-view"');
+		expect(rendered.row).not.toContain('id="wrap-toggle"');
+		expect(rendered.list).not.toContain('id="wrap-toggle"');
+
+		const raw = headParts(filePage("sub/b.md", markdownView(["# hi"]), { markdownRaw: true }));
+		expect(raw.row).toContain('id="wrap-toggle"');
+		expect(raw.list).not.toContain('id="wrap-toggle"');
+
+		const text = headParts(filePage("a.txt", textView(["x"])));
+		expect(text.row).toContain('id="wrap-toggle"');
+		expect(text.row).not.toContain('id="browse-view"');
+	});
+
+	test("gives an image the menu's two actions and no copy of contents", () => {
+		const { row, menu, list } = headParts(
+			filePage("image.png", { kind: "image", size: 68, mtimeMs: MTIME_MS, mime: "image/png" }),
+		);
+		expect(menu).toContain('id="file-menu"');
+		expect(list).not.toContain('data-copy="content"');
+		expect(list).toContain('data-copy="path"');
+		expect(list).toContain('href="/raw/image.png" download');
+	});
+
 	test("renders text lines with line numbers and a download link", () => {
 		const html = filePage("a.txt", textView(["hello", ""]));
 		expect(html).toContain('<span class="bf-code__line">hello</span>');
@@ -56,10 +115,11 @@ describe("file page", () => {
 
 	test("offers a code reference where lines are numbered", () => {
 		// The button and the key both need the file's path and its line spans, which is
-		// why the numbered pre names the file and the sheet lists `y`.
+		// why the numbered pre names the file and the sheet lists `y`. It sits in the menu,
+		// disabled until a selection gives it a range.
 		const text = filePage("a.txt", textView(["hello", "world"]));
 		expect(text).toContain('data-path="a.txt"');
-		expect(text).toContain('id="copy-reference"');
+		expect(headParts(text).list).toContain('id="copy-reference" disabled');
 		expect(text).toContain("Copy a reference to the selected lines");
 
 		const raw = filePage("sub/b.md", markdownView(["# hi"]), { markdownRaw: true });
