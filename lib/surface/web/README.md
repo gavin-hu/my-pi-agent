@@ -127,7 +127,7 @@ pays for itself: `.browse-measure .bf-md>.md-table-frame{container-type:inline-s
 [`../../extensions/file-browse/view/styles.ts`](../../../extensions/file-browse/view/styles.ts) — a
 box that really can be narrower than the window, because that page's sidebar takes the rest, with
 a browse case pinning both strings. Neither number is derived, and saying so beats arithmetic:
-`--measure-prose` is `78ch`, so 860 is a judgement written once in `SIDEBAR_COLLAPSE_MAX`, and
+`--measure-prose` is `46rem`, so 860 is a judgement written once in `SIDEBAR_COLLAPSE_MAX`, and
 1180 is a product judgement written once in `PLAN_COLLAPSE_MAX` — the review needs the measure
 more than it needs its outline beside it.
 
@@ -156,10 +156,14 @@ another family's selector is the drift the split exists to make visible.
 ### The document has two widths
 
 A Markdown block is one of two kinds, and the prose family answers each in one rule: text reads at
-`--measure-prose` (78ch), while a table, a fence or a claim/proof row may take `--measure-wide`
+`--measure-prose` (46rem), while a table, a fence or a claim/proof row may take `--measure-wide`
 (1012px). The measure is on the blocks rather than on `.bf-md`, because a container with a max-width
-centres the text and cannot let a table past it — which is how both served documents came to be one
-1012px column of ~120-character lines while the kit stated 78ch. The table itself carries the rest:
+cannot let a table past it — and because the width a document reads at is the page's call, not the
+kit's: `file-browse` caps its prose at 32rem inside a column of `--measure-wide` and anchors every
+block to that column's left edge, so a fence and the paragraph above it start on one vertical. The
+measure is a length for the same reason: `ch` is the advance of the font's zero and re-resolves
+against every element's own font, so one token gave a 15px paragraph 737px and an 18.75px heading
+971px — three right edges for one document. The table itself carries the rest:
 the frame is a `container-type:inline-size`, so a pane under 600px floors every cell at 14em and the
 wrapper scrolls instead of stacking one word per line; the wrapper fades both edges from
 `--md-plane` (a page sets it when its document sits on something other than the canvas) using local
