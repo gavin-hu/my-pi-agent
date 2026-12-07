@@ -311,6 +311,12 @@
       "summary": "Decide a change's design before it is planned: the pick, the constraints with their authority, the parts it is built from, and the test that would overturn it."
     },
     {
+      "path": "skills/preview.md",
+      "title": "preview",
+      "group": "Skills",
+      "summary": "Render real UI options from the project's own components and styles, and return one pick."
+    },
+    {
       "path": "skills/init.md",
       "title": "init",
       "group": "Skills",
