@@ -76,8 +76,6 @@ The seat reads the board in four lines and lands what has been signed. It holds 
 session can lift a hold. A manager who starts contributing becomes the bottleneck, so this is a rule
 rather than a matter of discipline.
 
-<img src="../../assets/screens/team.png" alt="The Team tab as three columns: AGENTS with the lead pinned first and one card per session, NEEDS YOU as the moves only the seat can finish over the board's swimlanes, and ACTIVITY with the debts waiting and a recent rail." width="1280" height="1114">
-
 ## 5. Three gates, three jobs
 
 ```text
