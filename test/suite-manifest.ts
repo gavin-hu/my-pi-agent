@@ -681,6 +681,7 @@ export const LIB_SUITES: readonly string[] = [
 	"surface/page/bundle-pages",
 	"surface/page/client/dom",
 	"surface/page/keys",
+	"surface/page/file",
 	"surface/page/frame",
 	"surface/page/tabs",
 	"surface/stream/client",
