@@ -88,11 +88,7 @@ export interface MarkdownOptions {
  * is what an outline links to, taken from the pass that writes the ids rather than from a second
  * parse of the fragment.
  */
-export function renderMarkdownDocument(
-	source: string,
-	baseDir = "",
-	options: MarkdownOptions = {},
-): MarkdownDocument {
+export function renderMarkdownDocument(source: string, baseDir = "", options: MarkdownOptions = {}): MarkdownDocument {
 	const html = options.html ?? true;
 	const { defs, body } = collectDefinitions(source.split(/\r\n|\r|\n/), html);
 	const context = createContext({ dir: baseDir, base: options.base ?? "" }, defs, html);
