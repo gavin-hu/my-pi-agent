@@ -27,8 +27,8 @@ const ENTRY_BUDGET: readonly Row[] = [
 	{ key: "git", height: 5, why: "#1144: the tool, its schema, the shared names, the cwd reader and the result type" },
 	{
 		key: "plan",
-		height: 55,
-		why: "#719/#720: sixteen modules run at registration, the git cluster defers to the first write; #1421: `doc/files.ts` splits the file list out of a `contract.ts` that crossed the 600-line bar, and the section rules cannot import it lazily",
+		height: 56,
+		why: "#719/#720: sixteen modules run at registration, the git cluster defers to the first write; #1421/#1466: `doc/files.ts` and then `doc/shape.ts` split the file list and the shape rules out of a `contract.ts` that crossed the 600-line bar, and neither can load lazily — the always-on description is built from them at registration",
 	},
 	{
 		key: "job",
