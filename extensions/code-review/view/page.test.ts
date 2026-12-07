@@ -154,13 +154,15 @@ describe("the review page", () => {
 		expect(one.match(/1 drafts/g)).toBeNull();
 	});
 
-	test("wears the kit's sidebar, its panel and a flush search, never the control row's field", () => {
-		// The rail is the shell's own sidebar: a <details> the kit folds into a band at this page's
-		// width, a summary the kit hides on a desk, and a panel that scrolls on its own box.
+	test("wears the shell's rail and a flush search, never the control row's field", () => {
+		// The rail is the frame's: the shell's sidebar with the kit's summary and panel, three parts
+		// under it, and no page class of its own on either box.
 		const html = renderReviewPage(input());
-		expect(html).toContain('<details class="bf-app__sidebar rv-sidebar" open>');
+		expect(html).toContain('<details class="bf-app__sidebar" open>');
 		expect(html).toContain('<summary class="bf-panel__summary">Files</summary>');
-		expect(html).toContain('<aside class="bf-panel rv-side">');
+		expect(html).toContain('<aside class="bf-panel bf-rail" aria-label="Changed files">');
+		expect(html).not.toContain("rv-sidebar");
+		expect(html).not.toContain('class="bf-panel rv-side"');
 		// The search is the kit's plain field: `bf-field--filter` is the control row's variant, and
 		// its auto margin is what pushed the field right and left the blank space beside it. The
 		// sheet still ships that rule (the kit's), so the read is the sidebar's markup alone.

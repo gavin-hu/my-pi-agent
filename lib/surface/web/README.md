@@ -1,9 +1,10 @@
 # lib/web — how a page looks
 
 The tokens, the reset and the device answers, the app shell, the `bf-*` components and the sheet
-that lays them down: the look, and nothing that assembles it. The two loopback pages draw with it —
-the plan review ([`../../extensions/plan/web/web-page.ts`](../../../extensions/plan/web/web-page.ts)) and
+that lays them down: the look, and nothing that assembles it. The served pages draw with it — the plan review
+([`../../extensions/plan/web/web-page.ts`](../../../extensions/plan/web/web-page.ts)),
 file browse ([`../../extensions/file-browse/view/styles.ts`](../../../extensions/file-browse/view/styles.ts))
+and the code review ([`../../extensions/code-review/view/styles.ts`](../../../extensions/code-review/view/styles.ts))
 — and the three directories beside this one answer the other three questions: [`../page/`](../page/)
 assembles a document, [`../stream/`](../stream/) keeps it current, and [`../markdown/`](../../shared/markdown/)
 reads what it says. The module-by-module inventory is the `web/` row of
@@ -131,10 +132,28 @@ a browse case pinning both strings. Neither number is derived, and saying so bea
 1180 is a product judgement written once in `PLAN_COLLAPSE_MAX` — the review needs the measure
 more than it needs its outline beside it.
 
-A `<details>` lays its content out in a wrapper with no definite height, so a
-sidebar that must scroll on its own box positions its panel absolutely rather
-than making the panel a flex child. `file-browse` does this; the rule and its
-reason are in `shell.ts`.
+A `<details>` lays its content out in a wrapper with no definite height, so the rail is
+positioned in the sidebar rather than laid out as a flex child: `.bf-app__sidebar` is
+`position:relative;overflow:hidden` and `.bf-rail` fills it. The rail is three parts —
+`__head` (filters and counts, the only chrome above the fold), `__list` (the page's rows,
+the box that scrolls) and an optional `__foot` — and the fold releases the pinning in its
+own query, so a band scrolls as one page and still keeps the head's chrome. The pane is
+`.bf-app__main.bf-pane`: one optional `__head` row over `.bf-pane__content`, which is also
+the document's one column.
+
+**The document has one column.** A page that renders prose sets `--pane-column` on its own
+class (`var(--measure-wide)`, centred in the pane); the column caps itself at that width and
+every block inside starts on its left edge, prose capped on its right. That is what keeps a
+paragraph and the table under it on one vertical: the prose family centres each block on its
+own width, which is right for a document whose blocks are all one width and wrong for one
+that mixes a paragraph with a 1012px table.
+
+**A page supplies rows and content only.** `pageFrame()`
+([`../page/frame.ts`](../page/frame.ts)) writes the body: the skip link, the page's `h1`, the
+markup that must precede the shell, `appHead`, the rail and the pane, the footer, and the
+page's own tail. The rule that decides what goes where: a filter or a count that scopes the
+list lives in the rail's head, an action or a mode that changes what the pane *is* lives in
+the control row.
 
 ## The `bf-*` kit
 

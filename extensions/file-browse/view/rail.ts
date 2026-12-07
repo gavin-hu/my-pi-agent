@@ -1,7 +1,8 @@
 /**
- * The file rail: what the file is, and — for a document — where its sections are.
+ * The file's facts and its outline: two parts of the rail a document has.
  *
- * Two lines of facts and one list, which is the whole rail. The facts are already formatted by the
+ * The facts are one line on the pane's head, beside the breadcrumbs; the outline is the rail's
+ * foot, under the tree. The facts are already formatted by the
  * page: this module decides only what the rail says and in what order, because the wording of a
  * number is the page's and a second copy of `formatSize` is how two places start disagreeing.
  *
@@ -35,19 +36,17 @@ export const OUTLINE_MIN_HEADINGS = 4;
 /** One trailing separator, so a line of facts reads as one line rather than a run of words. */
 const SEP = `<span class="browse-facts__sep">·</span>`;
 
-/** The rail for one file: its facts, then its outline when it has enough sections to need one. */
-export function renderFileRail(facts: RailFacts, headings: readonly MarkdownHeading[]): string {
+/** The file's facts, as the pane's head row says them: one line, escaped, separated by a middot. */
+export function renderFileFacts(facts: RailFacts): string {
 	const line = [escapeHtml(facts.kind), escapeHtml(facts.size)];
 	if (facts.lines !== undefined) line.push(`${facts.lines} ${facts.lines === 1 ? "line" : "lines"}`);
 	const state = facts.changed ? `<span class="browse-facts__state browse-facts__state--dirty">changed</span>` : "clean";
-	const outline = headings.length >= OUTLINE_MIN_HEADINGS ? renderOutline(headings) : "";
-	return `<aside class="bf-panel browse-rail" aria-label="File">
-    <div class="browse-facts">
-      <p>${line.join(SEP)}</p>
-      <p class="browse-facts__when">${escapeHtml(facts.when)}${SEP}${state}</p>
-    </div>
-    ${outline}
-  </aside>`;
+	return `<span>${line.join(SEP)}</span>${SEP}<span>${escapeHtml(facts.when)}</span>${SEP}${state}`;
+}
+
+/** The outline for the rail's foot, or `""` when the document has too few sections to need one. */
+export function renderFileOutline(headings: readonly MarkdownHeading[]): string {
+	return headings.length >= OUTLINE_MIN_HEADINGS ? renderOutline(headings) : "";
 }
 
 /** The sections, as links to the ids the renderer wrote. */
