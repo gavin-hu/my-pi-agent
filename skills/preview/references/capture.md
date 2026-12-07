@@ -30,7 +30,7 @@ Seven rules, and they are the whole of what a shooter owes:
 
 1. Serve the product's own stylesheet and components; never copy a style into the harness.
 2. One device scale for every shot in a round.
-3. Reduced motion on, so a transition cannot be caught mid-flight.
+3. `reduced motion` on, so a transition cannot be caught mid-flight.
 4. Wait for `document.fonts.ready`, not for a timer.
 5. A ready expression per shot — a selector that exists only once the state is painted.
 6. `resize` and two rAFs after anything that grows the frame. An expansion need not fire `resize`, and a
