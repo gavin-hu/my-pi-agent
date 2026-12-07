@@ -19,6 +19,7 @@ import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { DEFAULT_REVIEW_CONFIG } from "../../extensions/code-review/config/config.ts";
+import { newHref } from "../../extensions/code-review/links.ts";
 import { createReviewCurrent, type ReviewCurrent } from "../../extensions/code-review/review/current.ts";
 import { createReviewStore } from "../../extensions/code-review/review/store.ts";
 import { createReviewPage } from "../../extensions/code-review/transport/server.ts";
@@ -151,6 +152,60 @@ export function fixtureReview(dir: string): { store: ReturnType<typeof createRev
 	return { store, current };
 }
 
+/**
+ * The marks a drawn review page carries — the state island, a file rail, a comment thread — as the
+ * list of the ones that are missing.
+ *
+ * A refusal page draws none of them, and `readyWhen` resolving `false` at its timeout cannot fail a
+ * capture: `captureFullPage` photographs anyway. So this one expression is what `ready` waits on and
+ * what the `before` step throws on, and neither can drift from the other (#1472).
+ */
+const MISSING = `(function () {
+	var missing = [];
+	if (!document.getElementById("rv-data")) missing.push("the state island");
+	if (!document.querySelector(".rv-rail")) missing.push("the file rail");
+	if (!document.querySelector(".rv-thread")) missing.push("the comment thread");
+	return missing;
+})()`;
+
+/**
+ * Let the page re-measure the shell it is now in.
+ *
+ * `EXPAND_SHELL_EXPRESSION` grows the shell to its content without a resize event, so the review
+ * client keeps the tail it sized for the viewport it loaded in (`fitTail`/`measureHeads`, re-run
+ * from `view/client.ts`'s `resize` listener): the shot would photograph that stale tail as an
+ * empty band under the footer — 481px of canvas at 1280 wide. Two frames after the event is the
+ * client's own re-measure, and the height measured after it is the document's.
+ */
+const SETTLE = `new Promise(function (resolve) {
+	window.dispatchEvent(new Event("resize"));
+	requestAnimationFrame(function () {
+		requestAnimationFrame(function () { resolve(true); });
+	});
+})`;
+
+/**
+ * Refuse to photograph a page that is not the review.
+ *
+ * The address is read before any browser opens, so a refusal is named as what the page answered
+ * rather than as what the picture happened to contain. The two markers checked here are the ones
+ * the server's own markup carries (`renderReviewPage` writes `rv-data` and `rv-diff`, and
+ * `renderReviewProblem` writes neither); the client-painted rail and thread are the `before` step's.
+ */
+async function requireReviewPage(address: URL): Promise<void> {
+	const answer = await fetch(address);
+	const body = await answer.text();
+	if (!answer.ok) {
+		throw new Error(`the review page answered ${answer.status} at ${address.pathname}${address.search}`);
+	}
+	const absent = ["rv-data", "rv-diff"].filter((mark) => !body.includes(mark));
+	if (absent.length > 0) {
+		throw new Error(
+			`the page at ${address.pathname}${address.search} draws no ${absent.join(" or ")}: it is not the review`,
+		);
+	}
+}
+
 /** The capture: a repository, the shipped page over it, two comments, one PNG. */
 export async function capture(options: ShotOptions): Promise<void> {
 	const dir = buildFixture();
@@ -169,14 +224,20 @@ export async function capture(options: ShotOptions): Promise<void> {
 	const scope = presetScope("change", "main");
 	if (scope === undefined) throw new Error("the change preset has no default to resolve");
 	await current.openPage(scope, "change");
+	// The page's own address builder, never the bare mount: `page.url` names no scope, so a browser
+	// opening it asks for the default pair (`baseRef → HEAD`) while this page holds `main → working
+	// tree` — and a review with a draft refuses the difference (#1472). The preset keeps the tab
+	// strip reading `change`, which is the view `/review` opens.
+	const address = new URL(newHref(scope, "change"), page.url);
 	const held = page.store.current();
 	const snapshot = await page.snapshot();
 	if (held === undefined || snapshot.kind !== "snapshot") throw new Error("the fixture has no diff to review");
 	const frame = { token: held.token, rev: snapshot.snapshot.fingerprint };
-	const ready = `(function () {
-		var rail = document.querySelector(".rv-rail");
-		var thread = document.querySelector(".rv-thread");
-		return !!document.getElementById("rv-data") && !!rail && !!thread;
+	const ready = `${MISSING}.length === 0`;
+	const drew = `(function () {
+		var missing = ${MISSING};
+		if (missing.length > 0) throw new Error("the review page drew no " + missing.join(", ") + "; this shot would photograph a refusal");
+		return true;
 	})()`;
 	try {
 		await post(page, "/api/comment", {
@@ -198,14 +259,19 @@ export async function capture(options: ShotOptions): Promise<void> {
 			},
 		});
 		await post(page, "/api/reviewed", { ...frame, rel: "limits.ts", reviewed: true });
+		// After the writes, never before them: a GET to a different scope with no work yet re-opens
+		// the page and mints a new token, so a guard that ran first would break the writes it precedes.
+		// Once the review holds a draft and a mark, a wrong scope answers 409 instead.
+		await requireReviewPage(address);
 		await capturePage({
-			url: page.url,
+			url: address.href,
 			out: options.out,
 			width: options.width,
 			scale: options.scale,
 			theme: options.theme,
 			waitMs: options.waitMs,
 			ready,
+			before: [drew, SETTLE],
 		});
 	} finally {
 		await page.close();
