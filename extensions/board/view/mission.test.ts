@@ -166,7 +166,7 @@ describe("the snapshot the mission control reads", () => {
 		const ask = { ...handoff, id: "m-2", kind: "ask" as const, key: "a1", text: "which lane?" };
 		const roster = [{ id: "s-me", label: "me", mode: "tui", lastSeen: NOW, mail: 0 }];
 		const none = view({ roster });
-		expect(none.waiting).toEqual({ messages: [], dropped: 0 });
+		expect(none.waiting).toEqual({ messages: [], dropped: 0, unheld: 0 });
 		expect(view({ waiting: { messages: [handoff], replies: new Set<string>() }, roster }).sig).not.toBe(none.sig);
 		// A reply naming the ask settles it, so the row leaves and the frame moves back.
 		expect(view({ waiting: { messages: [ask], replies: new Set<string>() }, roster }).sig).not.toBe(none.sig);
