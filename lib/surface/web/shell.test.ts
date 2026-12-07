@@ -11,6 +11,7 @@ import { describe, expect, test } from "bun:test";
 import { WEB_MEDIA_CSS } from "./media.ts";
 import { WEB_COMPONENTS_CSS } from "./components.ts";
 import { SIDEBAR_COLLAPSE_MAX, collapsedShell, narrowShell, narrowWarning, WEB_SHELL_CSS } from "./shell.ts";
+import { WEB_THEME_CSS } from "./tokens.ts";
 import { rule } from "../../../test/helpers/web-classes.ts";
 
 describe("the shell's two rows", () => {
@@ -155,5 +156,19 @@ describe("the shell's two rows", () => {
 		expect(WEB_SHELL_CSS).toContain(".bf-pane__head>*{width:100%;max-width:var(--pane-column)}");
 		// The main stays the scroller: a page's client reads `#<mainId>` for its scroll.
 		expect(rule(WEB_SHELL_CSS, ".bf-app__main{")).toContain("overflow-y:auto");
+	});
+
+	test("puts the rail's head and the pane's head on one chrome row", () => {
+		// The two rows wear the same height, so the hairline under each lands on one y and reads as one
+		// rule across the window. The rail's head is a column: it centres with `justify-content`, and
+		// `align-items` there would shrink the filter row to its content. The pane's head is a row.
+		expect(rule(WEB_SHELL_CSS, ".bf-rail__head{")).toContain("min-height:var(--chrome-row)");
+		expect(rule(WEB_SHELL_CSS, ".bf-rail__head{")).toContain("justify-content:center");
+		expect(rule(WEB_SHELL_CSS, ".bf-rail__head{")).not.toContain("align-items:center");
+		expect(rule(WEB_SHELL_CSS, ".bf-pane__head{")).toContain("min-height:var(--chrome-row)");
+		expect(rule(WEB_SHELL_CSS, ".bf-pane__head{")).toContain("align-items:center");
+		// One number, on the scale the rest of the kit's sizes live on, so a page reads it rather than
+		// restating a height of its own.
+		expect(WEB_THEME_CSS).toContain("--chrome-row:48px");
 	});
 });

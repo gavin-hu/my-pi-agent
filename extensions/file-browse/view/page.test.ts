@@ -43,7 +43,12 @@ describe("page chrome", () => {
 		expect(html).toContain('src="/theme.js"');
 		expect(html).toContain('id="keys-open"');
 		expect(html).toContain('id="keys-dialog" hidden');
-		expect(html).not.toContain('<div class="bf-app__rule">');
+		// Two rows, as the board's header draws them: the identity row, a rule, then the page's own
+		// control — the quick open. The path filter stays in the rail head, above the tree it narrows.
+		expect(html).toContain('<div class="bf-app__rule"></div><div class="bf-app__ctl browse-bar">');
+		expect(html).toContain('id="quick-open"');
+		expect(html).toContain('<div class="bf-rail__head"><div class="browse-side__filters">');
+		expect(html).toContain('id="filter"');
 		expect(html).toContain('<details class="bf-app__sidebar" open>');
 		expect(html).toContain("<noscript>");
 		expect(html).toContain('<span class="bf-tree__tw bf-tree__tw--spacer" aria-hidden="true"></span>');

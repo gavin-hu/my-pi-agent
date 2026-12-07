@@ -140,14 +140,21 @@ describe("the kit's names", () => {
 	});
 });
 
-describe("the sidebar", () => {
+describe("the header's control row", () => {
 	test("draws the quick-open as the kit's prompt line, not a box of its own", () => {
-		// The panel speaks in prompt lines (the filter one row below); a bordered control would
-		// read as an action beside that field. The shape is the kit's `bf-field--button` now, and
-		// the page keeps only the gap under it.
+		// The bar speaks in prompt lines, as the board's does: one control that finds a file. A bordered
+		// control would read as an action beside that field.
 		expect(directoryPage()).toContain('class="bf-field bf-field--button" id="quick-open"');
 		expect(BROWSE_CSS).not.toContain(".browse-quick-open");
 		expect(BROWSE_CSS).toContain("#quick-open{gap:var(--space-2)}");
+	});
+
+	test("leaves the tree's own filter above the rows it narrows", () => {
+		const html = directoryPage();
+		expect(html).toContain('<div class="bf-app__ctl browse-bar">');
+		// The rail head is the filter's, because typing there must answer over the rows it edits.
+		expect(html).toContain('<div class="bf-rail__head"><div class="browse-side__filters">');
+		expect(BROWSE_CSS).toContain(".browse-side__filters{");
 	});
 });
 
@@ -160,6 +167,16 @@ describe("the rail and the column", () => {
 		// 148 columns of 13px mono, and no further: past it the code reads sparse.
 		expect(BROWSE_CSS).toContain("@media (min-width:2000px){");
 		expect(BROWSE_CSS).toContain("--column:1200px");
+	});
+
+	test("keeps the breadcrumb whole, and gives the facts the next line instead of squeezing it", () => {
+		// A path squeezed to fit wraps inside its own segments — `home` became `hom`/`e` at the phone
+		// width — which reads as a broken row and grows the head. The crumb keeps its width and the row
+		// wraps; the crumb's own bottom padding goes, because it is the row and not a crumb above content.
+		expect(BROWSE_CSS).toContain(
+			".browse-pane-head{display:flex;align-items:baseline;gap:var(--space-1) var(--space-3);flex-wrap:wrap}",
+		);
+		expect(BROWSE_CSS).toContain(".browse-pane-head .bf-crumbs{flex:0 0 auto;padding-bottom:0}");
 	});
 
 	test("leaves the collapse and its band to the shell", () => {
@@ -175,8 +192,12 @@ describe("the rail and the column", () => {
 		// The column is the page's, not the document's: a folder's table wants a line a reader can
 		// follow as much as a paragraph does, and at 2k an uncapped listing ran 1692px.
 		expect(BROWSE_CSS).toContain(
-			".browse-page{--column:var(--measure-wide);--prose-cap:32rem;--pane-column:var(--column);padding:var(--space-5) var(--space-6)}",
+			".browse-page{--column:var(--measure-wide);--prose-cap:32rem;--pane-column:var(--column);padding:0 var(--space-6) var(--space-5)}",
 		);
+		// The head row above the document is the shell's chrome row, flush with the rail's head, so the
+		// one hairline under both lands on one y; the pane's air moves onto the content it heads.
+		expect(BROWSE_CSS).toContain(".browse-page .bf-pane__content{padding-top:var(--space-5)}");
+		expect(BROWSE_CSS).toContain(".browse-file-facts{margin-top:0;");
 		// A document's card is the prose measure plus its gutters, so the text fills the card and a
 		// fence or a table takes the paragraph's width; a listing keeps the wide column.
 		expect(BROWSE_CSS).toContain(
