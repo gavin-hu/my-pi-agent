@@ -7,7 +7,7 @@
  */
 
 import { pageSheet } from "../../../lib/surface/web/sheet.ts";
-import { SIDEBAR_COLLAPSE_MAX } from "../../../lib/surface/web/shell.ts";
+import { SIDEBAR_COLLAPSE_MAX, collapsedShell } from "../../../lib/surface/web/shell.ts";
 
 /** The kit's four layers, then the page-only `browse-*` rules. */
 export const BROWSE_CSS = pageSheet(`.browse-side{padding:var(--space-3)}
@@ -74,4 +74,57 @@ body.palette-open{overflow:hidden}
    hairline belongs to the screen. */@media print{
 .bf-record{border:0}
 .bf-record,.bf-app__main,.bf-code,.bf-md,.browse-listing{height:auto!important;max-height:none!important;overflow:visible!important}
+}
+/* The document's column, and the one edge everything in it starts on. Two widths, because a code
+   review wants the code wide and a paragraph wants a line a reader can follow: the column is the
+   page's to give, the prose is capped inside it, and nothing is centred on its own axis — a fence
+   and the paragraph above it begin on the same vertical, which is the line a reviewer scans. */
+.browse-doc{--column:var(--measure-wide);--prose-cap:32rem}
+.browse-doc .bf-md{--measure-prose:var(--prose-cap)}
+/* One edge, and it is the fence's own text edge: a fence draws a 2px border and 16px of padding, so
+   the prose starts exactly where its code does and the plane bleeds left of both. */
+.browse-doc .bf-md>*{max-width:var(--prose-cap);margin-left:calc(2px + var(--space-4));margin-right:0}
+.browse-doc .bf-md>.md-table-frame,.browse-doc .bf-md>.bf-row,.browse-doc .bf-md>pre{max-width:var(--column);margin-left:0}
+/* The rail beside the document: the kit's panel for the box, this page for its plane. */
+.browse-rail{min-height:0;border-left:1px solid var(--border);background:var(--raised)}
+.browse-facts{margin:0;padding:var(--space-4) var(--space-5) var(--space-3);font:var(--fs-sm)/var(--lh-snug) var(--font-ui)}
+.browse-facts p{margin:0}
+/* The date and the state are the second line, quieter: a reader looks for them, not past them. */
+.browse-facts__when{margin-top:2px!important;color:var(--muted);font-size:var(--fs-xs)}
+.browse-facts__sep{color:var(--dim);padding:0 5px}
+.browse-facts__state--dirty{color:var(--warn)}
+/* The seam has to read: --border on the rail measures 1.05:1, which is the gap of nothing that lets
+   a label read as part of the list under it. */
+.browse-rail .bf-outline{padding:var(--space-3) var(--space-5) var(--space-4);border-top:1px solid var(--border-strong)}
+${collapsedShell(
+	SIDEBAR_COLLAPSE_MAX,
+	`/* The band is one row and it is the fold, so it carries the chrome that makes it one: the kit's
+   shell copy of this collapse lives in the shell layer, where the components layer's
+   \`.bf-panel__summary{display:none}\` beats it at any specificity — which is why the tree was
+   unreachable below 860 with every suite green. A page-layer copy wins, and this is the page that
+   needs it. */
+.bf-app__sidebar .bf-panel__summary{min-height:44px;padding:0 var(--space-4);position:sticky;top:0;z-index:1;background:var(--raised)}`,
+)}
+/* 1600 is where a 1012px column and a 260px rail still leave the tree its own 260: below it the rail
+   is worth less than the width it costs. This is its own query, not the collapse's: the rail is gone
+   long before the sidebar becomes a band. */
+@media (max-width:1599px){
+.browse-rail{display:none}
+}
+@media (min-width:1600px){
+/* Three panes: the tree, the document, and the file's own facts. The record stops being a card
+   inside a pane and becomes the pane — one frame for one sheet, with the sidebar's border-right and
+   the rail's border-left as the only verticals. */
+.bf-app__body{grid-template-columns:260px minmax(0,1fr) 260px}
+.bf-record{max-width:none;border:0;border-radius:0}
+/* The head is the document's ceiling rather than the pane's toolbar: it spans the column, so the
+   file's name and the actions it offers sit over the thing they act on. */
+.browse-doc .bf-record__head{width:100%;max-width:calc(var(--column) + 32px);margin-inline:auto}
+/* The facts have a home now, and a head that repeats them word for word is the same fact twice. */
+.browse-doc .bf-record__meta{display:none}
+}
+@media (min-width:2000px){
+/* 148 columns of 13px mono: a diff reads without a horizontal scroll, and past this the code looks
+   sparse more than it looks roomy. */
+.browse-doc{--column:1200px}
 }`);

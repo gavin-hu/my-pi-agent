@@ -11,8 +11,18 @@ import { paintLive } from "../../../lib/surface/page/client/status.ts";
 import { NARROW_MAX_PX } from "../../../lib/surface/web/components/code.ts";
 import { kitNamesIn, rulesClass, sourcesUnder } from "../../../test/helpers/web-classes.ts";
 import { CLIENT_JS } from "./client.ts";
-import { directoryPage } from "../../../test/helpers/file-browse-view.ts";
+import {
+	changeSummary,
+	changedFile,
+	directoryPage,
+	filePage,
+	imageView,
+	markdownView,
+	MTIME_MS,
+	textView,
+} from "../../../test/helpers/file-browse-view.ts";
 import { LIVE_CLIENT_JS } from "./live-client.ts";
+import { formatDate } from "./html.ts";
 import { BROWSE_CSS } from "./styles.ts";
 
 describe("the header", () => {
@@ -137,5 +147,91 @@ describe("the sidebar", () => {
 		expect(directoryPage()).toContain('class="bf-field bf-field--button" id="quick-open"');
 		expect(BROWSE_CSS).not.toContain(".browse-quick-open");
 		expect(BROWSE_CSS).toContain(".browse-side .bf-field--button{gap:var(--space-2);margin-bottom:var(--space-2)}");
+	});
+});
+
+describe("the rail and the column", () => {
+	test("takes a third track above 1600 and gives it up below", () => {
+		// 1600 is where a 1012px column and a 260px rail still leave the tree its own 260.
+		expect(BROWSE_CSS).toContain("@media (min-width:1600px){");
+		expect(BROWSE_CSS).toContain(".bf-app__body{grid-template-columns:260px minmax(0,1fr) 260px}");
+		// Its own query, not the collapse's: the rail goes long before the sidebar becomes a band.
+		expect(BROWSE_CSS).toContain("@media (max-width:1599px){\n.browse-rail{display:none}");
+		// 148 columns of 13px mono, and no further: past it the code reads sparse.
+		expect(BROWSE_CSS).toContain("@media (min-width:2000px){");
+		expect(BROWSE_CSS).toContain("--column:1200px");
+	});
+
+	test("re-declares the collapse in the page layer, where the band's summary can win", () => {
+		// The shell's copy of this collapse lives in the shell layer, and the components layer's
+		// `.bf-panel__summary{display:none}` beats it at any specificity — which is why below 860 the
+		// file tree was a 1px band with nothing to open. Same rule, page layer, wins.
+		expect(BROWSE_CSS).toContain(".bf-app__sidebar .bf-panel__summary{min-height:44px");
+		expect(BROWSE_CSS).toContain("position:sticky;top:0;z-index:1;background:var(--raised)");
+	});
+
+	test("holds one edge: the column caps the prose and lets the data fill", () => {
+		expect(BROWSE_CSS).toContain(".browse-doc{--column:var(--measure-wide);--prose-cap:32rem}");
+		// The prose starts where the fence's own text does: 2px of border and 16px of padding in.
+		expect(BROWSE_CSS).toContain(
+			".browse-doc .bf-md>*{max-width:var(--prose-cap);margin-left:calc(2px + var(--space-4));margin-right:0}",
+		);
+		expect(BROWSE_CSS).toContain(
+			".browse-doc .bf-md>.md-table-frame,.browse-doc .bf-md>.bf-row,.browse-doc .bf-md>pre{max-width:var(--column);margin-left:0}",
+		);
+	});
+
+	test("seams the facts from the outline in a line that reads", () => {
+		// --border measures 1.05:1 on the rail; a label above a list needs a visible break.
+		expect(BROWSE_CSS).toContain(
+			".browse-rail .bf-outline{padding:var(--space-3) var(--space-5) var(--space-4);border-top:1px solid var(--border-strong)}",
+		);
+	});
+});
+describe("the file rail", () => {
+	test("states the file in two lines, with no label and no path", () => {
+		const html = filePage("sub/b.md", markdownView(["# hi"]));
+		expect(html).toContain('<aside class="bf-panel browse-rail" aria-label="File">');
+		// One line of amounts and one line of when and whether, both already worded by the page.
+		const sep = '<span class="browse-facts__sep">·</span>';
+		expect(html).toContain(`<p>Markdown${sep}12 B${sep}1 line</p>`);
+		expect(html).toContain('class="browse-facts__when"');
+		expect(html).toContain(formatDate(MTIME_MS));
+		expect(html).toContain("clean");
+		// The path is in the breadcrumbs, the footer and `copy path`; the branch is the header chip.
+		expect(html).not.toContain("browse-facts__path");
+	});
+
+	test("says `changed` only when the served tree has a change to this path", () => {
+		const html = filePage("sub/b.md", markdownView(["# hi"]), {
+			summary: changeSummary([changedFile({ rel: "sub/b.md" })]),
+		});
+		expect(html).toContain("browse-facts__state--dirty");
+		expect(html).toContain("changed");
+	});
+
+	test("draws the outline from four headings, and links only to ids the document carries", () => {
+		const html = filePage("sub/b.md", markdownView(["# One", "", "## Two", "", "## Three", "", "## Four"]));
+		const hrefs = [...html.matchAll(/class="bf-outline__link" href="#([^"]+)"/g)].map((match) => match[1]);
+		expect(hrefs).toEqual(["one", "two", "three", "four"]);
+		// The link and its target come from the same pass, so every href is an id in the body.
+		for (const id of hrefs) expect(html).toContain(`id="${id}"`);
+	});
+
+	test("says nothing where an outline would be one entry: three headings is a document", () => {
+		const html = filePage("sub/b.md", markdownView(["# One", "", "## Two", "", "## Three"]));
+		expect(html).toContain('<aside class="bf-panel browse-rail"');
+		// The page inlines its own sheet, so a class name proves nothing: the markup has to be absent.
+		expect(html).not.toContain('<a class="bf-outline__link"');
+	});
+
+	test("gives a source page the facts and no outline, and a picture no rail at all", () => {
+		// A source file renders no headings, so the rail is the two lines and nothing beside them.
+		const source = filePage("sub/b.ts", textView(["const a = 1;"]));
+		expect(source).toContain('<aside class="bf-panel browse-rail"');
+		expect(source).toContain("bf-code--numbered");
+		expect(source).not.toContain('<a class="bf-outline__link"');
+		// An image says its whole story in the empty state; a rail would repeat half of it.
+		expect(filePage("sub/i.png", imageView())).not.toContain('<aside class="bf-panel browse-rail"');
 	});
 });

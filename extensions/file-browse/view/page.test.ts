@@ -161,7 +161,8 @@ describe("page chrome", () => {
 		expect(listingHtml).not.toMatch(/max-width:1[24]00px/);
 
 		const prose = filePage("sub/b.md", markdownView(["# hi"]));
-		expect(prose).toContain('class="bf-app__main browse-page browse-measure"');
+		// `browse-doc` is the column's: the measure, the one edge and the rail's own facts live on it.
+		expect(prose).toContain('class="bf-app__main browse-page browse-measure browse-doc"');
 		// The document's plane is the record's, which is the one thing this page still says about its
 		// own Markdown: the measure, the wide column, the cell floor and the fade are the kit's.
 		expect(prose).toContain("--md-plane:var(--surface)");
