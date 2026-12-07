@@ -189,6 +189,12 @@ const LOAD_TIMEOUT_MS = 15_000;
 /** How many buffered shots a capture may take before it writes the last one it has. */
 const STABLE_SHOTS = 3;
 
+/** How long two height samples are spaced, so a client that re-measures on `resize` lands in the next one. */
+const HEIGHT_SAMPLE_GAP_MS = 120;
+
+/** How many samples a page gets before the height it ends on is the height it is photographed at. */
+const HEIGHT_SAMPLES = 20;
+
 /**
  * Evaluate in the page, retrying while the document is replaced. Playwright
  * opens the tab before the first document commits, so an immediate evaluate can
@@ -262,6 +268,27 @@ async function agreedShot(page: Page): Promise<Uint8Array> {
 }
 
 /**
+ * Set the window to the document's own height, and keep re-setting it while the document grows.
+ *
+ * The shell's client re-measures on `resize` (`fitTail`, `measureHeads`), so a height read once and
+ * set once is a number the page may already have left: `#1472` photographed 481px of blank canvas
+ * under a footer that had moved. Two samples 120ms apart that agree are a layout the page has
+ * stopped changing, which is what a full-page shot is a picture of. A page that never agrees — a
+ * live board — is photographed at the sample the cap allows rather than failing the capture; such a
+ * page's own `ready` gate is where it is held.
+ */
+async function settleHeight(page: Page, width: number): Promise<void> {
+	let previous = Number.NaN;
+	for (let sample = 0; sample < HEIGHT_SAMPLES; sample++) {
+		const height = Math.max(1, await page.evaluate<number>("Math.ceil(document.documentElement.scrollHeight)"));
+		if (height === previous) return;
+		previous = height;
+		await page.setViewportSize({ width, height });
+		await page.waitForTimeout(HEIGHT_SAMPLE_GAP_MS);
+	}
+}
+
+/**
  * Capture `options.url` as one full-page PNG, at the requested device scale.
  *
  * The document is awaited at its own origin rather than at the tab
@@ -297,8 +324,9 @@ export async function captureFullPage(options: ChromeShotOptions): Promise<void>
 		const contentWidth = await page.evaluate<number>("Math.ceil(document.documentElement.scrollWidth)");
 		const width = Math.max(options.width, contentWidth);
 		if (width !== options.width) await page.setViewportSize({ width, height: VIEWPORT_HEIGHT });
-		const contentHeight = await page.evaluate<number>("Math.ceil(document.body.getBoundingClientRect().height)");
-		await page.setViewportSize({ width, height: Math.max(1, contentHeight) });
+		// The height is the document's, and it is read until it stops moving: the resize that sets it is
+		// also what makes the shell's client re-measure, so one read is a measurement of the page mid-step.
+		await settleHeight(page, width);
 		// The resize re-lays out the page and re-rasterizes its text, so the image
 		// waits for fonts and frames rather than for a number of milliseconds.
 		await settled(page);
