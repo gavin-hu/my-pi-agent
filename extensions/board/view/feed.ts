@@ -13,6 +13,10 @@
  *   exactly like one to a live peer otherwise, and picking the first up is the lead's work.
  * - **A broadcast is one row.** The bus writes one file per recipient sharing one message id;
  *   the row names them once, `all (3)`, and keeps every name and state in its tooltip.
+ * - **Mail nobody holds is a line, not a row.** A copy sitting in an inbox no session record names
+ *   is no one's to answer: it waits for a session that may never resume that id, and the bus's own
+ *   `Unheld` scope ends it. The pane draws none of it and says the count instead, because rows a
+ *   reader cannot act on are how the real debts get missed — they spend the pane's six slots too.
  *
  * Neither pane writes: the bus owns the inbox, and a page that marked mail read would eat the
  * queue it was describing.
@@ -146,6 +150,11 @@ const feedTemplate = String.raw`(function () {
     return row;
   }
 
+  /** What the queue says about the mail it drew none of: where it sits, and the door that ends it. */
+  function unheldText(count) {
+    return plural(count, "message") + " in " + (count === 1 ? "an inbox" : "inboxes") + " nobody holds \u2014 /sessions \u00b7 Unheld ends " + (count === 1 ? "it" : "them");
+  }
+
   /**
    * The two panes, as separate signatures and builders.
    *
@@ -156,8 +165,11 @@ const feedTemplate = String.raw`(function () {
   board.feedPanes = function (view) {
     // The queue arrives with the count its cap left out, so a repository with twenty unread
     // messages does not read like a quiet one.
-    var queue = view.waiting === undefined ? { messages: [], dropped: 0 } : view.waiting;
+    var queue = view.waiting === undefined ? { messages: [], dropped: 0, unheld: 0 } : view.waiting;
     var waiting = queue.messages;
+    // A frame from a build that did not count it says nothing about mail nobody holds, so the pane
+    // draws no line for it rather than claiming a zero.
+    var unheld = queue.unheld === undefined ? 0 : queue.unheld;
     var recent = view.activity === undefined ? { events: [], dropped: 0 } : view.activity;
     var events = recent.events;
 
@@ -177,6 +189,7 @@ const feedTemplate = String.raw`(function () {
         sig: mailSig.join("|"),
         count: waiting.length,
         total: waiting.length,
+        unheld: unheld,
         build: function (slot) {
           // The pane says how deep the queue is, the way RECENT says how much history it left
           // out: a cap that dropped rows must not read like a quiet board.
@@ -194,11 +207,15 @@ const feedTemplate = String.raw`(function () {
           if (refused.length > 0) slot.appendChild(el("p", N.teamEmpty, unreadableText(refused)));
           if (waiting.length === 0) {
             slot.appendChild(el("p", N.teamEmpty, "nothing is owed"));
-            return;
+          } else {
+            var list = el("ul", N.waiting);
+            for (var i = 0; i < waiting.length; i++) list.appendChild(mailRow(waiting[i]));
+            slot.appendChild(list);
           }
-          var list = el("ul", N.waiting);
-          for (var i = 0; i < waiting.length; i++) list.appendChild(mailRow(waiting[i]));
-          slot.appendChild(list);
+          // Under the queue rather than above it: the debts are the pane's subject, and this is the
+          // footnote a reader meets after them — still drawn when nothing is owed, because the mail it
+          // names is the only thing on the pane that is not quiet.
+          if (unheld > 0) slot.appendChild(el("p", N.teamEmpty, unheldText(unheld)));
         }
       },
       recent: {
