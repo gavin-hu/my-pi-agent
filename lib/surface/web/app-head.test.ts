@@ -77,8 +77,8 @@ describe("the app head", () => {
 	});
 
 	test("leaves the key sheet's trigger out for a page that serves no sheet", () => {
-		// The file view and the problem page ship no client and no sheet: a trigger for a dialog
-		// neither includes is a control that does nothing.
+		// The file view and the problem page serve no key sheet: a trigger for a dialog neither
+		// includes is a control that does nothing.
 		const bare = appHead({ ...ROW, keys: false });
 		expect(bare).not.toContain('id="keys-open"');
 		expect(bare).toContain('id="theme-toggle"');

@@ -94,6 +94,46 @@ gated("the file view's chrome", () => {
 	);
 
 	test(
+		"on a phone the button starts pressed, and off means no wrap there too",
+		async () => {
+			await withFilePage(
+				browser,
+				async (page) => {
+					// The kit wraps a code panel at and below NARROW_MAX_PX without being asked, so the button is
+					// seeded from the same media query — and pressing it off adds `bf-code--nowrap`, which wins
+					// over the media block. This is the width where a single-class control would have lied.
+					await page.setViewportSize({ width: 390, height: 900 });
+					await page.reload({ waitUntil: "load" });
+					await page.waitForSelector("pre.bf-code--numbered", { timeout: REVIEW_PAINT_MS });
+					const panel = page.locator("pre.bf-code");
+					const pressed = () => page.locator("#rv-wrap").getAttribute("aria-pressed");
+					const lineWhiteSpace = () =>
+						page
+							.locator(".bf-code__line")
+							.first()
+							.evaluate(
+								(element) =>
+									(
+										globalThis as unknown as { getComputedStyle: (n: unknown) => { whiteSpace: string } }
+									).getComputedStyle(element).whiteSpace,
+							);
+
+					expect(await pressed()).toBe("true");
+					expect(await panel.evaluate((element) => element.classList.contains("bf-code--wrap"))).toBe(true);
+					expect(await lineWhiteSpace()).toBe("pre-wrap");
+
+					await page.locator("#rv-wrap").click();
+					expect(await pressed()).toBe("false");
+					expect(await panel.evaluate((element) => element.classList.contains("bf-code--nowrap"))).toBe(true);
+					expect(await lineWhiteSpace()).toBe("pre");
+				},
+				{ fileText: TEXT },
+			);
+		},
+		CASE_MS,
+	);
+
+	test(
 		"a whole file draws one numbered row per line, with no sign and no pick",
 		async () => {
 			await withFilePage(

@@ -8,8 +8,10 @@
  *
  * The classes it emits (`bf-diff-hunk`, `bf-diff-line`, and the `browse-diff-no` /
  * `browse-diff-sign` pair) are the page's stylesheet's, and a page that serves a
- * diff supplies those rules. Loading this module loads `lib/highlight.ts`, which is
- * why a registration graph imports `modes.ts` or `status.ts` instead of the barrel.
+ * diff supplies those rules. The gutter is the comparison's alone: a whole file is
+ * not a diff, and its body is `lib/surface/page/file.ts` — one counted column, no
+ * sign. Loading this module loads `lib/kernel/core/highlight.ts`, which is why a
+ * registration graph imports `modes.ts` or `status.ts` instead of the barrel.
  */
 
 import { escapeHtml } from "../../kernel/core/escape.ts";
