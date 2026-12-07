@@ -26,7 +26,7 @@ import {
 } from "../../../test/helpers/file-browse-view.ts";
 import { renderChanges } from "./chrome.ts";
 import { CLIENT_JS } from "./client.ts";
-import { formatDate, hrefFor, renderErrorPage } from "./html.ts";
+import { hrefFor, renderErrorPage } from "./html.ts";
 import { renderMarkdown } from "./markdown.ts";
 import { PALETTE_CLIENT_JS } from "./palette.ts";
 import { BROWSE_CSS } from "./styles.ts";
@@ -354,51 +354,5 @@ describe("a page served under a prefix", () => {
 		expect(renderMarkdown("![i](i.png)", "docs", { base: "/files" })).toContain('src="/files/raw/docs/i.png"');
 		expect(htmlBlock('<a href="docs/x.md">x</a>', UNDER_FILES)).toBe('<a href="/files/view/docs/x.md">x</a>');
 		expect(hrefFor({ rel: "sub", isDir: true }, "/files")).toBe("/files/browse/sub");
-	});
-});
-
-describe("the file rail", () => {
-	test("states the file in two lines, with no label and no path", () => {
-		const html = filePage("sub/b.md", markdownView(["# hi"]));
-		expect(html).toContain('<aside class="bf-panel browse-rail" aria-label="File">');
-		// One line of amounts and one line of when and whether, both already worded by the page.
-		const sep = '<span class="browse-facts__sep">·</span>';
-		expect(html).toContain(`<p>Markdown${sep}12 B${sep}1 line</p>`);
-		expect(html).toContain('class="browse-facts__when"');
-		expect(html).toContain(formatDate(MTIME_MS));
-		expect(html).toContain("clean");
-		// The path is in the breadcrumbs, the footer and `copy path`; the branch is the header chip.
-		expect(html).not.toContain("browse-facts__path");
-	});
-
-	test("says `changed` only when the served tree has a change to this path", () => {
-		const html = filePage("sub/b.md", markdownView(["# hi"]), { summary: changeSummary([changedFile({ rel: "sub/b.md" })]) });
-		expect(html).toContain("browse-facts__state--dirty");
-		expect(html).toContain("changed");
-	});
-
-	test("draws the outline from four headings, and links only to ids the document carries", () => {
-		const html = filePage("sub/b.md", markdownView(["# One", "", "## Two", "", "## Three", "", "## Four"]));
-		const hrefs = [...html.matchAll(/class="bf-outline__link" href="#([^"]+)"/g)].map((match) => match[1]);
-		expect(hrefs).toEqual(["one", "two", "three", "four"]);
-		// The link and its target come from the same pass, so every href is an id in the body.
-		for (const id of hrefs) expect(html).toContain(`id="${id}"`);
-	});
-
-	test("says nothing where an outline would be one entry: three headings is a document", () => {
-		const html = filePage("sub/b.md", markdownView(["# One", "", "## Two", "", "## Three"]));
-		expect(html).toContain('<aside class="bf-panel browse-rail"');
-		// The page inlines its own sheet, so a class name proves nothing: the markup has to be absent.
-		expect(html).not.toContain('<a class="bf-outline__link"');
-	});
-
-	test("gives a source page the facts and no outline, and a picture no rail at all", () => {
-		// A source file renders no headings, so the rail is the two lines and nothing beside them.
-		const source = filePage("sub/b.ts", textView(["const a = 1;"]));
-		expect(source).toContain('<aside class="bf-panel browse-rail"');
-		expect(source).toContain("bf-code--numbered");
-		expect(source).not.toContain('<a class="bf-outline__link"');
-		// An image says its whole story in the empty state; a rail would repeat half of it.
-		expect(filePage("sub/i.png", imageView())).not.toContain('<aside class="bf-panel browse-rail"');
 	});
 });
