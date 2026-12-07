@@ -221,8 +221,8 @@ export async function mountReviewPage(
 		reader: () => reader,
 		page: () => store.current(),
 		snapshotOf: () => reader.snapshot(),
-		pruneMarks: async (page) => {
-			const outcome = await reader.snapshot(page.scope);
+		pruneMarks: async () => {
+			const outcome = await reader.snapshot();
 			if (outcome.kind !== "snapshot") return;
 			store.keep(outcome.snapshot.files.map((file) => file.rel));
 		},

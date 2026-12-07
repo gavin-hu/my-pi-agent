@@ -11,7 +11,6 @@
 import { type KeyHint, keysSheet, tabStrip, tabTitle } from "../../../lib/surface/page/atoms.ts";
 import { renderFileBody } from "../../../lib/surface/page/file.ts";
 import { pageFrame } from "../../../lib/surface/page/frame.ts";
-import { SIDEBAR_COLLAPSE_MAX } from "../../../lib/surface/web/shell.ts";
 import { escapeHtml } from "../../../lib/kernel/core/escape.ts";
 import { renderChanges, renderGit, renderLiveChrome, type LivePage } from "./chrome.ts";
 import { type DirEntry, type FileView, type Listing, type TreeNode } from "../files/files.ts";
@@ -117,7 +116,6 @@ ${SPRITE}`),
 				rail: {
 					label: "File tree",
 					summary: raw("Files"),
-					maxWidth: SIDEBAR_COLLAPSE_MAX,
 					head: raw(`<button type="button" class="bf-field bf-field--button" id="quick-open" aria-haspopup="dialog"><span>quick open</span><kbd class="bf-kbd">/</kbd></button>
 <div class="browse-side__filters">
   <label class="bf-field">⌕ <input class="bf-input" id="filter" type="search" placeholder="filter paths…" aria-label="Filter paths"></label>

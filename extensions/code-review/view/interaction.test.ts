@@ -334,16 +334,16 @@ gated("the review page's reading", () => {
 					await startComment(page, "is this ceiling right?");
 					await page.locator("#rv-send").click();
 					await page.locator("#rv-send-dialog").waitFor({ state: "visible", timeout: REVIEW_PAINT_MS });
-					expect(await page.evaluate("document.activeElement.id")).toBe("rv-send-confirm");
-					const hash = await page.evaluate("location.hash");
+					expect((await page.evaluate("document.activeElement.id")) as string).toBe("rv-send-confirm");
+					const hash = (await page.evaluate("location.hash")) as string;
 					const picked = await page.locator("[data-picked='true']").count();
 					await page.keyboard.press("m");
 					await page.keyboard.press("c");
 					await page.keyboard.press("j");
 					// Nothing behind the scrim moved while it was open.
-					expect(await page.evaluate("location.hash")).toBe(hash);
+					expect((await page.evaluate("location.hash")) as string).toBe(hash);
 					expect(await page.locator("[data-picked='true']").count()).toBe(picked);
-					expect(await page.evaluate("document.activeElement.id")).toBe("rv-send-confirm");
+					expect((await page.evaluate("document.activeElement.id")) as string).toBe("rv-send-confirm");
 					// The dialog closes on the kit's own Escape, and then the same key does move: the place
 					// crosses into b.ts, which is what makes the silence above the layer's and not the key's.
 					await page.keyboard.press("Escape");
