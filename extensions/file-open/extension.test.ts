@@ -157,13 +157,13 @@ describe("file-open extension", () => {
 		expect(commands.has("open")).toBe(true);
 	});
 
-	test("completes the /open -r flag", () => {
+	test("completes the /open -r flag", async () => {
 		const { pi, commands } = createFakePi();
 		fileOpen(pi);
-		const complete = (prefix: string): string[] =>
-			(commands.get("open").getArgumentCompletions(prefix) ?? []).map((item: { label: string }) => item.label);
-		expect(complete("-")).toEqual(["reveal in file manager"]);
-		expect(complete("-x")).toEqual([]);
+		const complete = async (prefix: string): Promise<string[]> =>
+			((await commands.get("open").getArgumentCompletions(prefix)) ?? []).map((item: { label: string }) => item.label);
+		expect(await complete("-")).toEqual(["reveal in file manager"]);
+		expect(await complete("-x")).toEqual([]);
 	});
 });
 
@@ -312,13 +312,13 @@ describe("path completion", () => {
 	test("answers from the worktree root the session publishes", async () => {
 		const { pi, commands } = createFakePi();
 		fileOpen(pi);
-		const complete = (prefix: string): string[] =>
-			(commands.get("open").getArgumentCompletions(prefix) ?? []).map((item: { label: string }) => item.label);
+		const complete = async (prefix: string): Promise<string[]> =>
+			((await commands.get("open").getArgumentCompletions(prefix)) ?? []).map((item: { label: string }) => item.label);
 
 		// The checkout this suite runs in has no `open.ts` at its root, so a cwd-rooted list is empty.
-		expect(complete("@open")).toEqual([]);
-		await withEnv({ PI_WORKTREE_ROOT: CWD }, () => {
-			expect(complete("@open")).toContain("open.ts");
+		expect(await complete("@open")).toEqual([]);
+		await withEnv({ PI_WORKTREE_ROOT: CWD }, async () => {
+			expect(await complete("@open")).toContain("open.ts");
 		});
 	});
 
@@ -326,8 +326,8 @@ describe("path completion", () => {
 		const { pi, commands } = createFakePi();
 		fileOpen(pi);
 
-		await withEnv({ PI_WORKTREE_ROOT: CWD }, () => {
-			const items = commands.get("open").getArgumentCompletions("-r @op") ?? [];
+		await withEnv({ PI_WORKTREE_ROOT: CWD }, async () => {
+			const items = (await commands.get("open").getArgumentCompletions("-r @op")) ?? [];
 			expect(items.map((item: { value: string }) => item.value)).toContain("-r @open.ts ");
 		});
 	});

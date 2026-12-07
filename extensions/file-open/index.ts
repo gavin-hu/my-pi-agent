@@ -15,7 +15,6 @@ import { isExtensionEnabled, resolveEffectiveCwd } from "../../lib/kernel/host/e
 import { paint } from "../../lib/surface/tui/tokens.ts";
 import { callLine, messageText, rejectionLine, reuseText, toolDetails } from "../../lib/surface/tui/tool.ts";
 import type { OpenMode } from "./open.ts";
-import { completePaths } from "./completions.ts";
 import { OpenPathOutput, OpenPathParams, TOOL_NAME, type OpenPathArgs, type OpenPathResult } from "./schema.ts";
 
 /** The path a call asked for, when its arguments carry one. */
@@ -134,7 +133,7 @@ export default function fileOpen(pi: ExtensionAPI, deps: FileOpenDeps = {}): voi
 
 	pi.registerCommand("open", {
 		description: "Open a file or directory in the native app (/open . or /open -r src)",
-		getArgumentCompletions: (prefix) => {
+		getArgumentCompletions: async (prefix) => {
 			const text = prefix.trimStart();
 			// The flag is completed on its own; once it is spent, the path is listed from the
 			// root the handler will resolve against, which is the worktree when the session
@@ -148,6 +147,9 @@ export default function fileOpen(pi: ExtensionAPI, deps: FileOpenDeps = {}): voi
 					: null;
 			}
 			const rest = flag ? text.slice(flag[0].length) : text;
+			// Loaded on the first completion: listing a directory is a call-time surface, and an
+			// entry's registration graph pays for every module it holds statically.
+			const { completePaths } = await import("./completions.ts");
 			const items = completePaths(resolveEffectiveCwd(process.cwd()), rest);
 			if (items.length === 0) return null;
 			// A completion writes the whole argument, so a spent flag is put back in front of it.
