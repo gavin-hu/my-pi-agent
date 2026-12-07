@@ -15,7 +15,10 @@ export const WEB_PANEL_CSS = `/* A quantity is literal: ten fixed cells, then th
 /* The only rounded shape in the kit. */
 .bf-badge{display:inline-block;min-width:1.4em;padding:0 4px;border-radius:var(--radius-badge);background:var(--canvas);color:var(--muted);font:var(--fs-xs) var(--font-ui);text-align:center}
 .bf-panel{min-width:0;overflow:auto;overscroll-behavior:contain}
-.bf-panel__summary{display:none}
+/* The panel's summary is the shell's disclosure, so its default lives with the shell rather than
+   with the panel's box: the collapse that turns it into a row is a shell rule in the same layer, and
+   a rule in the components layer — laid down later — used to beat it whatever the specificity, which
+   left the band with no handle to open (card 1494). shell.ts states the default beside its collapse. */
 .bf-status{color:var(--muted);font-size:var(--fs-sm)}
 .bf-status--saved{color:var(--success)}
 .bf-status--error{color:var(--danger)}

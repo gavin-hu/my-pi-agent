@@ -146,6 +146,11 @@ export const WEB_SHELL_CSS = `.bf-app{--pane-column:100%;--prose-cap:32rem;displ
    <details> lays its content out in a wrapper with no definite height, which is why the rail is
    positioned rather than laid out as a flex child (see the header comment). */
 .bf-app__sidebar{position:relative;display:flex;flex-direction:column;min-width:0;min-height:0;overflow:hidden;background:var(--raised);border-right:1px solid var(--border)}
+/* The panel's summary is hidden until a collapse turns it into the band's row, and that default is
+   stated here rather than in the components layer: the collapse below is a shell rule, and a rule in
+   a later layer beats it whatever the specificity — which is how the band shipped with no handle to
+   open its tree (card 1494). The page layer can still take the collapse again, as the review page does. */
+.bf-panel__summary{display:none}
 .bf-app__main{flex:1 1 auto;min-width:0;min-height:0;display:flex;flex-direction:column;overflow-x:hidden;overflow-y:auto;padding:var(--space-5) var(--space-6)}
 /* The rail: head, list, optional foot. The head is the only chrome above the fold, so a filter that
    lives there survives the sidebar becoming a band; the list is the box that scrolls; the foot sits
