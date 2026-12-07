@@ -11,7 +11,7 @@ shell's two rows as the board draws them: what the page is serving, then the pag
 control, the quick open. The filter's row and the document's row below it are one height,
 so the hairline under them runs unbroken from the window's left edge to its right.
 
-<img src="../../assets/screens/file-browse.png" alt="The file browser: a path filter above a collapsible tree, and a rendered Markdown file in the right pane" width="1280" height="991">
+<img src="../../assets/screens/file-browse.png" alt="The file browser: a path filter above a collapsible tree, and a rendered Markdown file in the right pane" width="1280" height="1121">
 
 - **Read-only.** The server answers `GET` and `HEAD`, binds `127.0.0.1`, and
   never edits a file.
