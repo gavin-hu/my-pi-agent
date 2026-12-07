@@ -204,15 +204,19 @@ because a browser cannot load a TypeScript module. The table is a vocabulary and
 measurement — `markdown.test.ts` proves each name has a rule in the sheet that serves it, and that
 neither host types a name again.
 
-### A fence never folds
+### A fence folds at its spaces
 
-A fence's line leaves the renderer whole and the prose family states `white-space:pre` (with
-`overflow:auto` on the same box, so the row becomes a scrollbox rather than an overflow past the
-card). That is the document's answer at every width: a folded row is a row a reader cannot compare —
-a table drawn in a fence lands its columns on different lines. The one query that folds is the file
-body's, `CODE_WRAP_MAX_PX` at 720, and it is scoped to `.bf-code` (`components/code.ts`), so a code panel keeps the answer
-`page/file.ts` states while a document's fence keeps this one. A page's own `overflow-wrap` still
-serves prose: under `pre` it cannot act, which is why the two rules do not argue.
+A fence's line leaves the renderer whole and the prose family folds it: `white-space:pre-wrap` on
+`.bf-md pre`, with `overflow:auto` on the same box for the row that has no space in it at all — a
+five-thousand-character token has nowhere to fold, so the box scrolls it rather than cutting it.
+`overflow-wrap:normal` on that box is what keeps the promise, because the document's own
+`overflow-wrap:anywhere` is inherited into the fence and would otherwise break a token mid-way,
+which is the prose box's rule and not a fence's.
+
+A folded row still reads: the box breaks at a space, which is where a command's arguments already
+end, and a fence drawn as a table reflows instead of scrolling the whole document sideways. The one
+query that folds on a *width* is the file body's, `CODE_WRAP_MAX_PX` at 720, and it is scoped to
+`.bf-code` (`components/code.ts`), so a code panel keeps the answer `page/file.ts` states.
 
 wrapper and forced colours drop the layers: on paper there is nothing out of view, and in High
 Contrast the covers would paint Canvas over the cells.

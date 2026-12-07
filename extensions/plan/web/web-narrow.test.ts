@@ -35,6 +35,9 @@ import type { TestBrowser } from "../../../test/helpers/browser.ts";
 const LONG =
 	"/Users/someone/.pi/agent/plans/8872d3adda0e/2026-11-11-1453-instant-board-frames/snapshots/2026-11-12T201200Z/workspaces/my-pi-agent/.pi/worktrees/instant-board-frames/extensions/plan/web/web-narrow.test.ts";
 
+/** A run with no break opportunity in it at all: no space, no hyphen, no slash. */
+const RUN = "x".repeat(400);
+
 /** The panel's box and its content, as the page measures them. */
 interface Panel {
 	scrollWidth: number;
@@ -86,7 +89,7 @@ async function measured(page: Page, at: number, relation: "fits" | "outgrows"): 
 	}
 }
 
-/** Wait until the panel's content outgrows its box: what an unwrapped line looks like. */
+/** Wait until the panel's content outgrows its box: what a line nothing can fold looks like. */
 async function outgrows(page: Page, at: number): Promise<void> {
 	await measured(page, at, "outgrows");
 }
@@ -119,6 +122,15 @@ describe.skipIf(REVIEW_CHROME === undefined)("a fenced line at a narrow width", 
 					fence: { char: "`", length: 3, info: "text" },
 					body: ["GET " + LONG],
 				},
+				// A fence with one run and nothing to fold it at: the box scrolls it, at any width.
+				{
+					start: 8,
+					end: 8,
+					kind: "code",
+					lines: ["```text", RUN, "```"],
+					fence: { char: "`", length: 3, info: "text" },
+					body: [RUN],
+				},
 			],
 			code: { "5": [`<span class="tok-key">GET</span> ${LONG}`] },
 		});
@@ -137,29 +149,35 @@ describe.skipIf(REVIEW_CHROME === undefined)("a fenced line at a narrow width", 
 		return page;
 	}
 
-	test("keeps the line whole at 420 too, and the box scrolls it", async () => {
+	test("folds the line at its spaces, and keeps every character of it", async () => {
 		const page = await open(420);
-		for (const at of [0, 1]) {
-			// A document's fence never folds, at any width: the row is the fact.
-			await outgrows(page, at);
-			const drawn = await panel(page, at);
-			// Whole, and reachable: the box scrolls, so nothing is clipped out of reach.
-			expect(drawn.textContent).toContain(LONG);
+		// A folded row is a box taller than one line: the range over the code's own text gives one
+		// rect per row it occupies, which is the fold a reader sees and a font cannot fake.
+		const rows = await page.$$eval("#plan .bf-block pre code", (nodes) =>
+			nodes.slice(0, 2).map((node) => {
+				const range = (
+					globalThis as unknown as {
+						document: { createRange(): { selectNodeContents(n: unknown): void; getClientRects(): ArrayLike<unknown> } };
+					}
+				).document.createRange();
+				range.selectNodeContents(node);
+				return {
+					rows: Array.from(range.getClientRects()).length,
+					text: (node as unknown as { textContent: string }).textContent,
+				};
+			}),
+		);
+		for (const drawn of rows) {
+			expect(drawn.rows).toBeGreaterThan(1);
+			expect(drawn.text).toContain(LONG);
 		}
-		const scrolled = await page.$$eval("#plan .bf-block pre", (nodes) => {
-			const node = nodes[0] as unknown as { scrollLeft: number; clientWidth: number };
-			node.scrollLeft = Math.round(node.clientWidth / 2) + 40;
-			return node.scrollLeft;
-		});
-		expect(scrolled).toBeGreaterThan(0);
 	});
 
-	test("keeps the line whole at 1280, where there is room to scroll", async () => {
+	test("scrolls a run that has no space in it, rather than breaking it mid-token", async () => {
 		const page = await open(1280);
-		for (const at of [0, 1]) {
-			await outgrows(page, at);
-			expect((await panel(page, at)).textContent).toContain(LONG);
-		}
+		// The third fence is one unbroken run: it has nowhere to fold, so the box scrolls it.
+		await outgrows(page, 2);
+		expect((await panel(page, 2)).textContent).toContain(RUN);
 	});
 });
 
