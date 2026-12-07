@@ -71,9 +71,14 @@ tokenizer is first-party and carries state across lines, so a block comment or a
 template literal colours correctly. A document reads at the kit's one measure,
 while its tables, fences and rows may take the wider column the card gives them.
 
+The code panel is the one every page that reads a file draws — the review's file view included —
+so a long line behaves the same on both: it wraps at the phone width and scrolls above it, and the
+panel takes focus so a keyboard can scroll it.
+
 **Sorting and copying.** Directories come first; the sort is remembered per
 browser. The toolbar copies a path, the contents, or a `path:12-30` reference for
-a selection, and toggles line wrapping — a narrow window wraps by default.
+a selection, and toggles line wrapping — a narrow window wraps by default, and
+the button asks for it above that.
 
 **Live status.** While a page is open it patches its own tags and row markers
 from `/files/events`: branch, change markers, and the reload hint it shows when
