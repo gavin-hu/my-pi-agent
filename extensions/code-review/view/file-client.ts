@@ -20,7 +20,7 @@
 import { pageSource } from "../../../lib/kernel/core/text.ts";
 import { bundle, type Fragment } from "../../../lib/surface/page/bundle.ts";
 import { CLIENT_BASE_JS } from "../../../lib/surface/page/client/base.ts";
-import { NARROW_MAX_PX } from "../../../lib/surface/web/components/code.ts";
+import { CODE_WRAP_MAX_PX } from "../../../lib/surface/web/components/code.ts";
 import { liveStream, next } from "../../../lib/surface/stream/client.ts";
 import { THEME_TOGGLE_JS } from "../../../lib/surface/page/theme.ts";
 
@@ -80,7 +80,7 @@ __LIVE_STREAM__
   var panels = document.querySelectorAll("pre.bf-code");
   /** Whether the window is narrow enough that the kit wraps a code panel on its own. */
   function narrowWindow() {
-    return !!(window.matchMedia && window.matchMedia("(max-width:${NARROW_MAX_PX}px)").matches);
+    return !!(window.matchMedia && window.matchMedia("(max-width:${CODE_WRAP_MAX_PX}px)").matches);
   }
   function setWrap(on) {
     if (button) button.setAttribute("aria-pressed", String(on));
