@@ -61,6 +61,11 @@ What a theme cannot state, the kit derives, so no appearance can hand-pick it an
   read as a plane above the page rather than as an outline. The step is per appearance because one
   that reads on a dark canvas is invisible on a white one, and the light accent drops under AA at
   the dark one.
+- `--tick` — the check mark a done task wears, as an image stroked in the appearance's own
+  `--canvas`: a data URI cannot read a token, and the literal white it replaced measured 2.54:1 on
+  dark's `--success`. `contrast.ts` states the pair it is made of, `canvas on success`, at the 3:1 a
+  drawn control owes; print carries the light image because the print block re-declares every light
+  token, and forced colours drop it with the `background` shorthand.
 - `--dim` — `--muted` mixed 4% (dark) or 8% (light) toward `--canvas`. The theme's own `dim` is a
   terminal's 3:1 grey and reaches 4.08:1 on a raised plane, so this row is a step rather than a
   copy; the test holds the step to its inputs, because dark clears the floor by 0.14:1.
@@ -146,6 +151,20 @@ and its states), control (what a reader acts with), panel (what a thing sits in)
 list is drawn), code (how code is read), prose (how a document reads) and comment (how a comment is
 written). [`components.ts`](./components.ts) composes them in the sheet's order; a rule that needs
 another family's selector is the drift the split exists to make visible.
+
+### The document has two widths
+
+A Markdown block is one of two kinds, and the prose family answers each in one rule: text reads at
+`--measure-prose` (78ch), while a table, a fence or a claim/proof row may take `--measure-wide`
+(1012px). The measure is on the blocks rather than on `.bf-md`, because a container with a max-width
+centres the text and cannot let a table past it — which is how both served documents came to be one
+1012px column of ~120-character lines while the kit stated 78ch. The table itself carries the rest:
+the frame is a `container-type:inline-size`, so a pane under 600px floors every cell at 14em and the
+wrapper scrolls instead of stacking one word per line; the wrapper fades both edges from
+`--md-plane` (a page sets it when its document sits on something other than the canvas) using local
+covers over scroll-attached shadows, so no client watches a scroll box. Print un-constrains the
+wrapper and forced colours drop the layers: on paper there is nothing out of view, and in High
+Contrast the covers would paint Canvas over the cells.
 
 Four of those are renames: what the kit called a chip is a tag, a segmented control is a
 tab, progress is a gauge, and a card is a record.

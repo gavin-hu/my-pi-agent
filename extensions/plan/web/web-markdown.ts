@@ -105,6 +105,73 @@ export const WEB_MARKDOWN_JS = String.raw`  // Copy only text and tok-* spans ou
     wrap.appendChild(row);
   }
 
+  // A step's continuation and a quote's body arrive as lines, and a block can still begin inside
+  // them: a fence is a block, and a blank line ends a paragraph. The page splits on those two things
+  // rather than on every construct, because a plan's step is a sentence with a command under it, not
+  // a document of its own.
+  // Three backticks, spelled so this fragment can stay a template literal: no backtick may appear in
+  // one, which is the rule the inline renderer beside this file already keeps.
+  var FENCE_MARK = String.fromCharCode(96, 96, 96);
+
+  function isFence(line) {
+    if (line.indexOf(FENCE_MARK) !== 0) return false;
+    return /^[\w-]*$/.test(line.slice(3));
+  }
+
+  function renderLines(wrap, lines) {
+    var run = [];
+    var fence = null;
+    function flush() {
+      var text = run.join(" ").trim();
+      run = [];
+      if (text === "") return;
+      var paragraph = el("p");
+      renderInline(paragraph, text);
+      wrap.appendChild(paragraph);
+    }
+    function drawFence() {
+      var pre = el("pre");
+      var code = el("code");
+      code.textContent = fence.join("\n");
+      pre.appendChild(code);
+      wrap.appendChild(pre);
+      fence = null;
+    }
+    lines.forEach(function (line) {
+      var trimmed = String(line).trim();
+      var opens = isFence(trimmed);
+      if (fence === null && opens) {
+        flush();
+        fence = [];
+        return;
+      }
+      if (fence !== null) {
+        if (opens) drawFence();
+        else fence.push(String(line));
+        return;
+      }
+      if (trimmed === "") {
+        flush();
+        return;
+      }
+      run.push(trimmed);
+    });
+    if (fence !== null) drawFence();
+    flush();
+  }
+
+  // Whether a continuation holds a block of its own: a fence, or a paragraph break. A step that is one
+  // sentence with a wrapped line keeps the single run it always had, so nothing gains a paragraph gap.
+  function holdsBlocks(lines) {
+    var fence = false;
+    for (var index = 0; index < lines.length; index++) {
+      var trimmed = String(lines[index]).trim();
+      if (isFence(trimmed)) fence = true;
+      else if (!fence && trimmed === "") return true;
+    }
+    return fence;
+  }
+
   function renderBlockContent(wrap, block) {
     var lines = Array.isArray(block.lines) ? block.lines : [];
     if (Array.isArray(block.rowCells) && block.rowCells.length === 2) { renderRow(wrap, block); return; }
@@ -121,7 +188,9 @@ export const WEB_MARKDOWN_JS = String.raw`  // Copy only text and tok-* spans ou
     if (block.kind === "quote") {
       var quote = el("blockquote");
       var quoted = Array.isArray(block.quote) ? block.quote : lines;
-      renderInline(quote, quoted.join("\n"));
+      // A quoted command or a quoted paragraph list is a block inside the quote, not a sentence with
+      // fence marks in it: the quote is drawn from the same splitter a step's continuation uses.
+      renderLines(quote, quoted);
       wrap.appendChild(quote);
       return;
     }
@@ -136,9 +205,13 @@ export const WEB_MARKDOWN_JS = String.raw`  // Copy only text and tok-* spans ou
       wrap.appendChild(open);
       var rest = String(item.content === undefined ? lines.join(" ") : item.content);
       // A continuation line is the item's own text, so it hangs under it rather than opening
-      // a paragraph of its own.
-      for (var n = 1; n < lines.length; n++) {
-        if (String(lines[n]).trim()) rest += " " + String(lines[n]).trim();
+      // a paragraph of its own — until it holds a block of its own.
+      var continuation = lines.slice(1);
+      var split = holdsBlocks(continuation);
+      if (!split) {
+        for (var n = 0; n < continuation.length; n++) {
+          if (String(continuation[n]).trim()) rest += " " + String(continuation[n]).trim();
+        }
       }
       var row = el("li");
       // A split list restarts at 1, so an item carries the number its own marker wrote — a step
@@ -149,9 +222,10 @@ export const WEB_MARKDOWN_JS = String.raw`  // Copy only text and tok-* spans ou
         if (number > 0) row.value = number;
       }
       // Only a nested item states an indent: a top-level one leaves the marker where the kit
-      // puts it, so a plain bullet's text and a task's own text keep the one left edge.
+      // puts it, so a plain bullet's text and a task's own text keep the one left edge. The step is
+      // the kit's list indent (1.4em), so a plan and a README nest by the same amount.
       var depth = Math.floor(Number(item.indent) / 2);
-      if (depth > 0) row.style.marginLeft = String(depth * 16) + "px";
+      if (depth > 0) row.style.marginLeft = String(depth * 1.4) + "em";
       if (item.task === "done" || item.task === "open") {
         var done = item.task === "done";
         row.className = done ? "task done" : "task";
@@ -162,6 +236,7 @@ export const WEB_MARKDOWN_JS = String.raw`  // Copy only text and tok-* spans ou
         row.appendChild(check);
       }
       renderInline(row, rest);
+      if (split) renderLines(row, continuation);
       open.appendChild(row);
       return;
     }
