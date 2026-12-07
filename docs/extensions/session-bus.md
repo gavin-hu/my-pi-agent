@@ -74,8 +74,7 @@ The next turn opens with one line from [`pending`](./pending.md) — `session-bu
 messages — session read` — and a handoff carries its own head, because that is work; a file this build
 cannot parse is named rather than counted, and the clock is the only thing that ends it. Mail whose
 recipient's record was pruned has no row to hang a number on: `session status` names it under
-`Unaccounted (N)`, and the board rows it under `Unheld`, `x` to end one — needing no membership: a
-copy no record holds has no reader, so no peer's mail is taken. A session with no dock ends the same
+`Unaccounted (N)`, and the bus's `/sessions` board rows it under `Unheld`, `x` to end one — needing no membership: a copy no record holds has no reader, so no peer's mail is taken. The Team tab leaves them out of its own queue and names how many, under it, pointing back here. A session with no dock ends the same
 ones by id, `session discard`.
 
 A stopped inbox is swept once its record ages out: a `message` and an `event` end a grace an hour after
