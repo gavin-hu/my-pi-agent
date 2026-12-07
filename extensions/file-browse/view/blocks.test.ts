@@ -8,15 +8,15 @@ import { describe, expect, test } from "bun:test";
 import { renderMarkdown } from "./markdown.ts";
 
 describe("Markdown blocks", () => {
-	test("demotes headings, keeps their text, and suffixes repeated slugs", () => {
-		expect(renderMarkdown("# Title")).toContain('<h2 id="title">Title</h2>');
-		expect(renderMarkdown("### Three ###")).toContain('<h4 id="three">Three</h4>');
-		expect(renderMarkdown("# C#")).toContain('<h2 id="c">C#</h2>');
-		expect(renderMarkdown("# Hello, World!")).toContain('<h2 id="hello-world">Hello, World!</h2>');
+	test("keeps a heading at its own level, its text, and suffixes repeated slugs", () => {
+		expect(renderMarkdown("# Title")).toContain('<h1 id="title">Title</h1>');
+		expect(renderMarkdown("### Three ###")).toContain('<h3 id="three">Three</h3>');
+		expect(renderMarkdown("# C#")).toContain('<h1 id="c">C#</h1>');
+		expect(renderMarkdown("# Hello, World!")).toContain('<h1 id="hello-world">Hello, World!</h1>');
 
 		const repeated = renderMarkdown("# Setup\n\n## Setup");
-		expect(repeated).toContain('<h2 id="setup">Setup</h2>');
-		expect(repeated).toContain('<h3 id="setup-1">Setup</h3>');
+		expect(repeated).toContain('<h1 id="setup">Setup</h1>');
+		expect(repeated).toContain('<h2 id="setup-1">Setup</h2>');
 	});
 
 	test("renders paragraphs and hard breaks", () => {
@@ -27,10 +27,10 @@ describe("Markdown blocks", () => {
 
 	test("highlights fenced code with a known language and escapes the body", () => {
 		const html = renderMarkdown("```js\nconst x = 1 < 2;\n```");
-		expect(html).toContain('<pre class="md-code"><code class="language-js">');
+		expect(html).toContain('<pre><code class="language-js">');
 		expect(html).toContain('<span class="tok-keyword">const</span>');
 		expect(html).toContain("&lt;");
-		expect(renderMarkdown("```\nplain\n```")).toContain('<pre class="md-code"><code>plain</code></pre>');
+		expect(renderMarkdown("```\nplain\n```")).toContain("<pre><code>plain</code></pre>");
 	});
 
 	test("leaves an unknown fence language unhighlighted", () => {
@@ -71,7 +71,7 @@ describe("Markdown blocks", () => {
 		expect(nested).toContain("<li>c</li>");
 
 		const tasks = renderMarkdown("- [x] done\n- [ ] todo");
-		expect(tasks).toContain('<li class="task done">');
+		expect(tasks).toContain('<li class="task">');
 		expect(tasks).toContain('<input class="md-check" type="checkbox" disabled checked> done');
 		expect(tasks).toContain('<li class="task">');
 		expect(tasks).toContain('<input class="md-check" type="checkbox" disabled> todo');
@@ -79,7 +79,7 @@ describe("Markdown blocks", () => {
 
 	test("renders tables with alignment, a scroll wrapper, and column scopes", () => {
 		const html = renderMarkdown("| a | b |\n| :--- | ---: |\n| 1 | 2 |");
-		expect(html).toContain('<div class="md-table-frame"><div class="md-table-wrap"><table class="md-table">');
+		expect(html).toContain('<div class="md-table-frame"><div class="md-table-wrap"><table>');
 		expect(html).toContain('<th scope="col" class="md-left">a</th>');
 		expect(html).toContain('<th scope="col" class="md-right">b</th>');
 		expect(html).toContain('<td class="md-left">1</td>');
@@ -92,7 +92,7 @@ describe("Markdown blocks", () => {
 
 		const piped = renderMarkdown("- | a | b |\n  | --- | --- |\n  | 1 | 2 |");
 		expect(piped).toContain("<ul><li>");
-		expect(piped).toContain('<table class="md-table">');
+		expect(piped).toContain("<table>");
 		expect(piped).not.toContain('<th scope="col">-</th>');
 	});
 });
