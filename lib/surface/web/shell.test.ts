@@ -129,11 +129,11 @@ describe("the shell's two rows", () => {
 	});
 
 	test("gives the document one column, centred, with one left edge", () => {
-		expect(rule(WEB_SHELL_CSS, ".bf-pane__column{")).toContain("max-width:var(--pane-column,100%)");
+		expect(rule(WEB_SHELL_CSS, ".bf-pane__column{")).toContain("max-width:var(--pane-column)");
 		expect(rule(WEB_SHELL_CSS, ".bf-pane__column{")).toContain("margin-inline:auto");
 		// A block is left-aligned inside the column and capped on its right; only the wide blocks
 		// (a fence, a table frame, a row) take the column's whole width.
-		expect(WEB_SHELL_CSS).toContain(".bf-pane__column .bf-md>*{margin-inline:0;max-width:var(--prose-cap,32rem)}");
+		expect(WEB_SHELL_CSS).toContain(".bf-pane__column .bf-md>*{margin-inline:0;max-width:var(--prose-cap)}");
 		expect(WEB_SHELL_CSS).toContain(".bf-pane__column .bf-md>pre,.bf-pane__column .bf-md>.md-table-frame");
 		// The main stays the scroller: a page's client reads `#<mainId>` for its scroll.
 		expect(rule(WEB_SHELL_CSS, ".bf-app__main{")).toContain("overflow-y:auto");

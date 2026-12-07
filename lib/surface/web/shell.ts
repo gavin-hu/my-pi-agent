@@ -85,7 +85,7 @@ export function narrowShell(maxWidth: number): string {
 }`;
 }
 
-export const WEB_SHELL_CSS = `.bf-app{display:flex;flex-direction:column;height:100vh;min-height:0;overflow:hidden;background:var(--canvas);color:var(--text);font:var(--fs-base)/var(--lh-normal) var(--font-ui)}
+export const WEB_SHELL_CSS = `.bf-app{--pane-column:100%;--prose-cap:32rem;display:flex;flex-direction:column;height:100vh;min-height:0;overflow:hidden;background:var(--canvas);color:var(--text);font:var(--fs-base)/var(--lh-normal) var(--font-ui)}
 .bf-app{height:100dvh}
 /* The header is two rows and one hairline, on the page's own canvas: a bar that shares the
    page's plane needs no elevation to sit above it, and a shadow here was a second edge under a
@@ -138,8 +138,8 @@ export const WEB_SHELL_CSS = `.bf-app{display:flex;flex-direction:column;height:
 /* The document's one column, centred in the pane. Every block inside starts on its left edge — prose
    is capped on its right, never re-centred — so a paragraph and the table under it share one
    vertical instead of each centring on its own width (which the prose family does, per block). */
-.bf-pane__column{max-width:var(--pane-column,100%);margin-inline:auto}
-.bf-pane__column .bf-md>*{margin-inline:0;max-width:var(--prose-cap,32rem)}
+.bf-pane__column{max-width:var(--pane-column);margin-inline:auto}
+.bf-pane__column .bf-md>*{margin-inline:0;max-width:var(--prose-cap)}
 .bf-pane__column .bf-md>pre,.bf-pane__column .bf-md>.md-table-frame,.bf-pane__column .bf-md>table,.bf-pane__column .bf-md>.bf-row{max-width:none}
 .bf-app__foot{flex:0 0 auto;background:var(--canvas);border-top:1px solid var(--border);color:var(--dim);font-size:var(--fs-xs);padding:var(--space-3) var(--space-6)}
 /* One gutter, two verticals: the identity row, the control row, the content and the footer all
