@@ -318,6 +318,37 @@ export const TREE_CLIENT_JS = `	var tree = document.querySelector("nav.bf-tree")
 	// The current page's row, else the first one, is the way into the tree.
 	setTabStop(tree && tree.querySelector(".bf-tree__row[aria-current]") || (tree ? treeRows()[0] : null));
 
+	// The rail's scroll box is whichever ancestor actually scrolls: the list above the fold, the
+	// sidebar itself in the band, where the list stops scrolling. Which one is the shell's rule, so
+	// it is found by walking rather than named — a page that named .bf-rail__list would scroll
+	// nothing below the fold, and a closed disclosure has no box at all.
+	function railBox(node) {
+		var box = node && node.parentElement;
+		while (box && box !== document.body) {
+			var overflow = window.getComputedStyle(box).overflowY;
+			if ((overflow === "auto" || overflow === "scroll") && box.scrollHeight > box.clientHeight) return box;
+			box = box.parentElement;
+		}
+		return null;
+	}
+
+	// A click is a whole document, so the rail is thrown away and rebuilt on every navigation and
+	// opens at the top — but the ancestors are drawn open, so the page's own row is already in the
+	// tree. Revealing it is what keeps a reader's place: the row they clicked, or arrived at by
+	// quick open or a link, is where the sidebar starts. A row already in view is left alone, so a
+	// top-level file does not warp a tree that fits. The box's own offset is written rather than
+	// scrollIntoView called, which would also move every scrollable ancestor the row has.
+	function revealCurrent() {
+		var row = tree && tree.querySelector(".bf-tree__row[aria-current]");
+		if (!row) return;
+		var box = railBox(row);
+		if (!box) return;
+		var outer = box.getBoundingClientRect();
+		var inner = row.getBoundingClientRect();
+		if (inner.top >= outer.top && inner.bottom <= outer.bottom) return;
+		box.scrollTop += inner.top - outer.top - (outer.height - inner.height) / 2;
+	}
+
 	var panel = document.querySelector("details.bf-app__sidebar");
 	if (panel && window.matchMedia) {
 		var mq = window.matchMedia("(max-width: ${SIDEBAR_COLLAPSE_MAX}px)");
@@ -326,6 +357,9 @@ export const TREE_CLIENT_JS = `	var tree = document.querySelector("nav.bf-tree")
 		if (mq.addEventListener) mq.addEventListener("change", syncSide);
 		else if (mq.addListener) mq.addListener(syncSide);
 	}
+	// Below the fold the panel starts closed, so there is no box to reveal into until a reader
+	// opens it: the toggle is where the band gets the same place the rail got on load.
+	if (panel) panel.addEventListener("toggle", function () { if (panel.open) revealCurrent(); });
 
 	if (foldAllButton) {
 		foldAllButton.addEventListener("click", function () {
@@ -340,4 +374,8 @@ export const TREE_CLIENT_JS = `	var tree = document.querySelector("nav.bf-tree")
 
 	// The control starts in the state the rendered tree implies.
 	syncFoldButton();
+
+	// The page opens on the file it draws, whichever width it was read at — and nothing above the
+	// fold moved, since the panel is open there and the list is the box.
+	revealCurrent();
 `;
