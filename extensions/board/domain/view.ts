@@ -113,10 +113,18 @@ export type MailDebt = "answer" | "start" | "nobody" | "read";
 /** The most debts one page draws: the bus has no cap, so this surface spends one and says what it left out. */
 export const WAITING_LIMIT = 6;
 
-/** The debts the page draws, oldest first, and what the cap left out. */
+/** The debts the page draws, oldest first, what the cap left out, and the mail no inbox holds. */
 export interface ViewWaitingPage {
 	messages: ViewWaiting[];
 	dropped: number;
+	/**
+	 * How many messages sit only in inboxes no session record holds, counted apart from `dropped`.
+	 *
+	 * Not debts the pane was too small for: these are copies nothing on this machine can read again
+	 * until a session resumes that id, and the bus's own `Unheld` scope ends them — `/sessions`, or
+	 * `session discard` off a dock. The pane draws none of them and says the number instead.
+	 */
+	unheld: number;
 	/** Message files the queue cannot draw, because this build cannot parse them. */
 	refused?: readonly string[];
 }
@@ -396,11 +404,21 @@ export function buildView(input: ViewInput): BoardView {
 	// peer — resolved by the recipient's id, not its name, because an inbox outlives its record and the
 	// name it was addressed by may since have been taken by a session the mail does not belong to.
 	const since = new Map(input.cards.map((card) => [card.id, laneSince(card)]));
+	// Messages the pane declines to draw because no record holds their inbox.
+	let unheld = 0;
 	const debts = (input.waiting?.messages ?? []).flatMap((message) => {
 		const to = message.to.map((recipient) => {
 			const state = presenceOf(input.roster, recipient, input.now);
 			return state === undefined ? recipient : { ...recipient, state };
 		});
+		// A copy no record holds is not this pane's debt: the inbox outlives the record the bus pruned,
+		// and the door that ends the file is the bus's own `Unheld` scope. Counted, never drawn — and
+		// counted here, before the cap, so a run of unreadable copies cannot spend the six slots a live
+		// ask needs.
+		if (to.length > 0 && to.every((recipient) => recipient.held === false)) {
+			unheld += 1;
+			return [];
+		}
 		const owed = owedOf(message, to, since, input.waiting?.replies);
 		return owed === "read" ? [] : [{ ...message, to, owed }];
 	});
@@ -428,6 +446,7 @@ export function buildView(input: ViewInput): BoardView {
 		waiting: {
 			messages: drawn,
 			dropped,
+			unheld,
 			...(refused.length === 0 ? {} : { refused }),
 		},
 		activity: activityOf(cards),
@@ -446,7 +465,7 @@ export function buildView(input: ViewInput): BoardView {
 			// along because a broadcast that reaches one more mailbox keeps every id and draws one name more.
 			`|waiting:${drawn
 				.map((message) => `${message.id}/${message.owed}@${message.to.map((recipient) => recipient.id).join("+")}`)
-				.join(",")}/${String(dropped)}${refusedSuffix(refused)}` +
+				.join(",")}/${String(dropped)}/unheld:${String(unheld)}${refusedSuffix(refused)}` +
 			`|skipped:${(input.skipped ?? []).map((entry) => `${entry.file}:${entry.why}`).join(",")}` +
 			`|untold:${round.untold.map((card) => card.id).join(",")}` +
 			`|requested:${round.requested.map((card) => card.id).join(",")}` +
