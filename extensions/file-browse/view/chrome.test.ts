@@ -198,11 +198,9 @@ describe("the rail and the column", () => {
 		// one hairline under both lands on one y; the pane's air moves onto the content it heads.
 		expect(BROWSE_CSS).toContain(".browse-page .bf-pane__content{padding-top:var(--space-5)}");
 		expect(BROWSE_CSS).toContain(".browse-file-facts{margin-top:0;");
-		// A document's card is the prose measure plus its gutters, so the text fills the card and a
-		// fence or a table takes the paragraph's width; a listing keeps the wide column.
-		expect(BROWSE_CSS).toContain(
-			".browse-doc{--prose-cap:var(--measure-prose);--column:calc(var(--prose-cap) + 2 * var(--space-5))}",
-		);
+		// A document reads at the prose measure while its fences and tables reach the page's wide
+		// column; a listing keeps that wide column throughout.
+		expect(BROWSE_CSS).toContain(".browse-doc{--prose-cap:var(--measure-prose);--column:var(--measure-wide)}");
 		// 148 columns of 13px mono at 2k, and no further, for the listing alone.
 		expect(BROWSE_CSS).toContain(".browse-page:not(.browse-doc){--column:1200px}");
 		// The page no longer states an edge of its own: one wrapper, one left edge, the shell's.
