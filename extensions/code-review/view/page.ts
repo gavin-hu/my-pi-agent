@@ -11,7 +11,7 @@
  * read, not an empty one.
  */
 
-import { renderDiffLines, type DiffGutter } from "../../../lib/surface/diff/render.ts";
+import { renderDiffLines } from "../../../lib/surface/diff/render.ts";
 import type { DiffLine } from "../../../lib/surface/diff/parse.ts";
 import { detectLanguage } from "../../../lib/kernel/core/highlight.ts";
 import { escapeHtml } from "../../../lib/kernel/core/escape.ts";
@@ -226,8 +226,6 @@ ${body}${tail}
 export function diffPre(options: {
 	rel: string;
 	lines: DiffLine[];
-	/** One column for a whole file, two sides for a comparison. */
-	gutter?: DiffGutter;
 	/** Extra attributes for the pre, their values escaped here. */
 	attrs?: Readonly<Record<string, string>>;
 	/** One extra class, after the three every diff pre wears. */
@@ -238,7 +236,7 @@ export function diffPre(options: {
 		.join("");
 	const klass =
 		options.className === undefined ? "bf-code bf-diff rv-diff" : `bf-code bf-diff rv-diff ${options.className}`;
-	const inner = renderDiffLines(options.lines, detectLanguage(options.rel), { gutter: options.gutter ?? "diff" });
+	const inner = renderDiffLines(options.lines, detectLanguage(options.rel));
 	return `<pre class="${klass}" data-path="${escapeHtml(options.rel)}"${extra}><code>${inner}</code></pre>`;
 }
 

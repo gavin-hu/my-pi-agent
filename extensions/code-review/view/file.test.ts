@@ -25,13 +25,14 @@ const input = (over: Partial<Parameters<typeof renderReviewFile>[0]> = {}) => ({
 });
 
 describe("the file view", () => {
-	test("draws the whole file on one numbered gutter, with a way back to the comparison", () => {
+	test("draws the whole file in the kit's one counted panel, with a way back to the comparison", () => {
 		const html = renderReviewFile(input());
 		expect(html).toContain('data-path="lib/surface/http/mount.ts"');
-		expect(html).toContain("rv-diff--file");
-		// One number per row: a file's old and new sides are the same number, and its rows carry no sign.
+		// One row per line, numbered by the kit's counter: a file's rows carry no sign and no second column.
 		const pre = html.slice(html.indexOf('<pre class="bf-code'), html.indexOf("</pre>"));
-		expect([...pre.matchAll(/browse-diff-no/g)]).toHaveLength(2);
+		expect(pre).toStartWith('<pre class="bf-code bf-code--numbered"');
+		expect([...pre.matchAll(/class="bf-code__line"/g)]).toHaveLength(2);
+		expect(pre).not.toContain("browse-diff-no");
 		expect(pre).not.toContain("browse-diff-sign");
 		expect(html).toContain("mount(prefix, grace);");
 		// The way back names the comparison, so the reader lands on the review they were in.
@@ -40,11 +41,16 @@ describe("the file view", () => {
 		expect(html).not.toContain('href="/files');
 	});
 
-	test("wraps by default, and draws only the controls its own script wires", () => {
+	test("does not hard-wrap, and draws only the controls its own script wires", () => {
 		const html = renderReviewFile(input());
-		expect(html).toContain('data-wrap="true"');
+		// The kit wraps at the phone width by itself; above it a long line scrolls, and wrapping is the
+		// reader's to ask for through the button — which starts unpressed. The sheet carries the class,
+		// so the panel is what is read for it.
+		const pre = html.slice(html.indexOf('<pre class="bf-code'), html.indexOf("</pre>"));
+		expect(pre).not.toContain("bf-code--wrap");
+		expect(pre).not.toContain("bf-code--nowrap");
 		expect(html).toContain('id="rv-wrap"');
-		expect(html).toContain('aria-pressed="true"');
+		expect(html).toContain('aria-pressed="false"');
 		expect(html).toContain('src="/review/file.js"');
 		// A page that serves no key sheet draws no trigger for one; the toggle is the header's.
 		expect(html).not.toContain('id="keys-open"');
