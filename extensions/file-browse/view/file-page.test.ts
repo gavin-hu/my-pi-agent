@@ -122,9 +122,11 @@ describe("file page", () => {
 		);
 	});
 
-	test("drops the octet-stream metadata and escapes the footer path", () => {
+	test("states the file's facts once, on the pane's head, and escapes the footer path", () => {
 		const html = filePage("a<b>.txt", textView(["x"]));
-		expect(html).toContain("Text ·");
+		// The pane's head is the one place the facts are said: the record's head repeats none of it.
+		expect(html).toContain('<span class="bf-note browse-file-facts">');
+		expect(html).not.toContain('class="bf-record__meta"');
 		expect(html).not.toContain("application/octet-stream");
 		expect(html).not.toContain('<div class="bf-app__rule">');
 		expect(html).toContain("a&lt;b&gt;.txt</span></footer>");

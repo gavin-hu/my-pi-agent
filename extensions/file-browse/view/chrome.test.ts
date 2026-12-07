@@ -174,8 +174,10 @@ describe("the rail and the column", () => {
 	test("sets the one document column the shell's blocks align in", () => {
 		// The column is the page's value and the shell's rule: the measure the document is capped
 		// at, centred in the pane, with every block on that column's left edge.
-		expect(BROWSE_CSS).toContain("--pane-column:var(--measure-wide)");
+		expect(BROWSE_CSS).toContain("--pane-column:var(--column)");
 		expect(BROWSE_CSS).toContain("--prose-cap:32rem");
+		// The page names the pane's gutter itself: a listing brings no card to absorb it.
+		expect(BROWSE_CSS).toContain(".browse-page{padding:var(--space-5) var(--space-6)}");
 		// The page no longer states an edge of its own: one wrapper, one left edge, the shell's.
 		expect(BROWSE_CSS).not.toContain(".browse-doc .bf-md>*");
 	});
@@ -221,6 +223,15 @@ describe("the file rail", () => {
 		expect(html).toContain("browse-file-facts");
 		// The page inlines its own sheet, so a class name proves nothing: the markup has to be absent.
 		expect(html).not.toContain('<a class="bf-outline__link"');
+	});
+
+	test("draws no foot box where the outline would be one entry", () => {
+		// The frame draws the foot for anything it is handed, so an empty outline has to be absent:
+		// an empty string left a 17px band with a rule over it at the bottom of the rail.
+		expect(filePage("sub/b.md", markdownView(["# One", "", "## Two"]))).not.toContain('<div class="bf-rail__foot">');
+		expect(filePage("sub/b.md", markdownView(["# One", "", "## Two", "", "## Three", "", "## Four"]))).toContain(
+			'<div class="bf-rail__foot">',
+		);
 	});
 
 	test("gives a source page the facts and no outline, and a picture no rail at all", () => {

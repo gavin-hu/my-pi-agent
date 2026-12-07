@@ -249,6 +249,7 @@ ${page.listing.entries.map((entry) => renderRow(entry, page.maxThumbBytes, page.
 	return renderLayout({
 		base: page.base,
 		title: tabTitle("browse", page.rel || folderName),
+		mainClass: "browse-page",
 		rootLabel: page.rootLabel,
 		tree: page.tree,
 		currentRel: page.rel,
@@ -369,11 +370,15 @@ export function renderFilePage(page: FilePage): string {
 	const name = page.rel.slice(page.rel.lastIndexOf("/") + 1);
 	const spec = languageOf(name);
 	const language = page.file.kind === "text" ? detectLanguage(name) : undefined;
-	// Text is always served as octet-stream, so the response type says nothing
-	// about the file; the language label, size, and date are the useful metadata.
+	// Text is always served as octet-stream, so the response type says nothing about the file; the
+	// language label, size, and date are the useful metadata.
 	const meta = `${spec.label} · ${formatSize(page.file.size)} · ${formatDate(page.file.mtimeMs)}`;
 	const download = `<a class="bf-btn" href="${page.base}/raw/${encodePath(page.rel)}" download>download</a>`;
-	const head = `<div class="bf-record__head">${iconMarkup(spec)}<h1 class="bf-record__title">${escapeHtml(name)}</h1><span class="bf-record__meta">${escapeHtml(meta)}</span><span class="bf-spacer"></span>${renderFileActions(page, download)}</div>`;
+	// A document states its facts on the pane's head, so its record says the name and nothing twice;
+	// an image or a binary has no facts row, so the meta line is the only place they are said.
+	const documented = page.file.kind === "text" || page.file.kind === "markdown";
+	const metaLine = documented ? "" : `<span class="bf-record__meta">${escapeHtml(meta)}</span>`;
+	const head = `<div class="bf-record__head">${iconMarkup(spec)}<h1 class="bf-record__title">${escapeHtml(name)}</h1>${metaLine}<span class="bf-spacer"></span>${renderFileActions(page, download)}</div>`;
 
 	const isMarkdown = page.file.kind === "markdown";
 	const rendered = isMarkdown && !page.markdownRaw;
@@ -424,7 +429,6 @@ export function renderFilePage(page: FilePage): string {
 	};
 	// A page with no document to outline — an image, a binary, an oversize file — says its whole story
 	// in the empty state, so it states no facts twice and has no foot.
-	const documented = page.file.kind === "text" || page.file.kind === "markdown";
 	const foot = documented ? renderFileOutline(headings) : undefined;
 
 	return renderLayout({
@@ -466,6 +470,7 @@ export function renderErrorPage(page: ErrorPage): string {
 		tree: page.tree,
 		currentRel: "",
 		breadcrumbs: renderBreadcrumbs("", page.base),
+		mainClass: "browse-page",
 		main: `    <div class="bf-empty"><div class="bf-empty__code">${page.status}</div><p class="bf-empty__title">${escapeHtml(page.message)}</p><p class="bf-empty__sub"><a href="${page.base}/browse/">back to the served folder</a></p></div>`,
 		footerNote: "error",
 		git: page.git,

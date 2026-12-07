@@ -155,6 +155,8 @@ describe("page chrome", () => {
 	test("keeps the listing and the Markdown column inside their panes", () => {
 		const listingHtml = directoryPage();
 		expect(listingHtml).toContain("table-layout:fixed");
+		// A listing brings no card, so the page's own gutter is what keeps it off the rail's rule.
+		expect(listingHtml).toContain('<main class="bf-app__main bf-pane browse-page" id="main"');
 		// The rail's pinning and its scroll box are the shell's: this page names neither.
 		expect(listingHtml).not.toContain(".browse-side{position:absolute");
 		expect(listingHtml).not.toContain("browse-rail");
@@ -163,7 +165,7 @@ describe("page chrome", () => {
 		const prose = filePage("sub/b.md", markdownView(["# hi"]));
 		// `browse-doc` is the column's: the measure the document is capped at, on the page's class.
 		expect(prose).toContain('class="bf-app__main bf-pane browse-page browse-measure browse-doc"');
-		expect(prose).toContain("--pane-column:var(--measure-wide)");
+		expect(prose).toContain("--pane-column:var(--column)");
 		// The document's plane is the record's, which is the one thing this page still says about its
 		// own Markdown: the measure, the wide column, the cell floor and the fade are the kit's.
 		expect(prose).toContain("--md-plane:var(--surface)");
