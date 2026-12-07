@@ -22,7 +22,15 @@
 
 import { escapeHtml } from "../../kernel/core/escape.ts";
 import { type Html, raw } from "../../kernel/core/html.ts";
-import { appHead, type AppHeadOptions, type PageFooterOptions, baseAttribute, docHead, pageFooter } from "./atoms.ts";
+import {
+	appHead,
+	type AppHeadOptions,
+	type PageFooterOptions,
+	baseAttribute,
+	docHead,
+	pageFooter,
+	widthWarning,
+} from "./atoms.ts";
 
 /** The document itself: the tab's title, the page's sheet, and its one `h1`. */
 export interface PageFrameDoc {
@@ -144,6 +152,7 @@ export function pageFrame(options: PageFrameOptions): Html {
 ${docHead({ title: doc.title, css: doc.css, base: doc.base })}
 </head>
 <body class="bf-app">
+${widthWarning()}
 <a class="skip" href="#${escapeHtml(options.body.pane.mainId)}">Skip to ${escapeHtml(options.body.pane.label)}</a>
 ${doc.heading ?? ""}
 ${options.body.before ?? ""}
