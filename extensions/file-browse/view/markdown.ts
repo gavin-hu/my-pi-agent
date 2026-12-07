@@ -16,7 +16,10 @@
  * and non-http(s) schemes such as `javascript:` are dropped.
  *
  * Headings get a stable anchor id and are drawn at their own level: a document's ladder is the
- * kit's, and the card the page gives it carries no `h1` of its own for a heading to defer to.
+ * kit's, and the card the page gives it carries no `h1` of its own for a heading to defer to. The id
+ * is the heading's own slug, never a namespaced one, so a fragment an author writes (`#usage`) and a
+ * raw HTML `id=` both resolve as written — at the cost that a heading whose slug matches one of the
+ * page's own ids draws a duplicate id, and its outline link lands on the chrome.
  *
  * Kept free of the page renderer: it imports only `lib/escape.ts`,
  * `lib/highlight.ts`, `lib/shared/markdown/scan.ts`, and this directory's
