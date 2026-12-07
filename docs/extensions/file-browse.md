@@ -18,6 +18,9 @@ quick open.
 - **The session's one port**, so a bookmark survives a restart.
 - **It follows the session**: enter or leave a worktree and the open page
   re-roots itself on the same URL.
+- **It opens where you are.** The tree scrolls itself to the file the page is reading, so a
+  click deep in the tree, a quick open, or a pasted link never leaves the sidebar at its top
+  — and below 861, where the tree is a band above the document, opening the band does the same.
 
 ## What you can do
 

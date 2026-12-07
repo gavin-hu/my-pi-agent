@@ -251,6 +251,7 @@ export const EXTENSION_SUITES: Record<string, readonly string[]> = {
 		"view/breakpoints",
 		"view/chrome",
 		"view/palette",
+		"view/reveal",
 		"view/subject-behaviour",
 		"view/tree-marks",
 		"transport/router",
