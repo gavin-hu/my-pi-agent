@@ -49,11 +49,11 @@ body.palette-open{overflow:hidden}
    one hairline under both lands on one y — and the document's air moves onto the content below it. */
 .browse-page{--column:var(--measure-wide);--prose-cap:32rem;--pane-column:var(--column);padding:0 var(--space-6) var(--space-5)}
 .browse-page .bf-pane__content{padding-top:var(--space-5)}
-/* A document is read in the kit's prose measure, and its card is that measure plus the card's own
-   gutters: the text fills the card instead of running as a ribbon down the left of a wider box, and
-   a fence or a table takes exactly the width the paragraph has. The listing keeps the wide column —
-   a table of names wants the room the prose does not. */
-.browse-doc{--prose-cap:var(--measure-prose);--column:calc(var(--prose-cap) + 2 * var(--space-5))}
+/* A document reads at the kit's prose measure and its data takes the page's column: the paragraph
+   stops where a sentence is read, while a fence or a table runs to the column the pane gives it —
+   the same two widths the review page's document draws, because both read one document. The
+   listing keeps the wide column throughout: a table of names wants the room the prose does not. */
+.browse-doc{--prose-cap:var(--measure-prose);--column:var(--measure-wide)}
 /* The card is the kit's record and its head is the record's row, so this page owns
    only the action group: a gap the kit cannot know, and the one line a phone keeps
    instead of a wrapped stack of buttons. */

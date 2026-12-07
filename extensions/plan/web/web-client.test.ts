@@ -23,9 +23,10 @@ describe("review client", () => {
 			'import { pageBase } from "./kit/base.js";',
 			'import { el, paintLive, paintLiveState, paintStatus, postJson, liveStream, typing } from "./kit/runtime.js";',
 			'import { renderInline } from "./kit/inline.js";',
+			'import { shape } from "./kit/shape.js";',
 		]);
 		expect(() => new Function(body)).not.toThrow();
-		const undeclared = [...RUNTIME_PROVIDES, "pageBase", "renderInline"].filter(
+		const undeclared = [...RUNTIME_PROVIDES, "pageBase", "renderInline", "shape"].filter(
 			(name) =>
 				!new RegExp(`\\b${name}\\b`).test(imports.join(" ")) &&
 				!new RegExp(`(?:function|var|let|const)\\s+${name}\\b`).test(body) &&

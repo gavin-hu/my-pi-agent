@@ -15,8 +15,8 @@
  * External images are rendered as links (the page CSP is `img-src 'self' data:`)
  * and non-http(s) schemes such as `javascript:` are dropped.
  *
- * Headings get a stable anchor id and are demoted one level so the embedding
- * page keeps the only `h1`.
+ * Headings get a stable anchor id and are drawn at their own level: a document's ladder is the
+ * kit's, and the card the page gives it carries no `h1` of its own for a heading to defer to.
  *
  * Kept free of the page renderer: it imports only `lib/escape.ts`,
  * `lib/highlight.ts`, `lib/shared/markdown/scan.ts`, and this directory's
@@ -36,6 +36,7 @@ import {
 	scanBlocks,
 } from "../../../lib/shared/markdown/scan.ts";
 import { fenceLanguage, highlightLines } from "../../../lib/kernel/core/highlight.ts";
+import { MARKDOWN_SHAPE } from "../../../lib/surface/web/markdown.ts";
 import { type InlineContext, type LinkDefinition, referenceLabel, renderInline } from "./markdown-inline.ts";
 import {
 	closesSuppressed,
@@ -60,7 +61,7 @@ interface Context extends InlineContext {
 
 /** One heading a rendered document carries, as the page's outline needs it. */
 export interface MarkdownHeading {
-	/** The level the page renders: demoted one, so the embedding page keeps the only `h1`. */
+	/** The level the page renders: the document's own, so an outline and its headings cannot disagree. */
 	level: number;
 	/** The anchor id the heading carries, unique within the document. */
 	id: string;
@@ -84,7 +85,7 @@ export interface MarkdownOptions {
 
 /**
  * Render a Markdown source string to a safe HTML fragment and the headings it rendered. Headings
- * carry an anchor id and are demoted one level, so the embedding page keeps the only `h1`; the list
+ * carry an anchor id and are drawn at their own level, so an outline and its sections agree; the list
  * is what an outline links to, taken from the pass that writes the ids rather than from a second
  * parse of the fragment.
  */
@@ -321,15 +322,15 @@ function renderFence(block: MarkdownBlock): string {
 	const info = block.fence?.info ?? "";
 	const body = block.body ?? [];
 	const language = info.split(/\s+/)[0] ?? "";
-	const cls = language === "" ? "" : ` class="language-${escapeHtml(language)}"`;
+	const cls = language === "" ? "" : ` class="${MARKDOWN_SHAPE.fence.languagePrefix}${escapeHtml(language)}"`;
 	const highlighter = fenceLanguage(info);
 	const code = highlighter === undefined ? escapeHtml(body.join("\n")) : highlightLines(body, highlighter).join("\n");
-	return `<pre class="md-code"><code${cls}>${code}</code></pre>`;
+	return `<pre><code${cls}>${code}</code></pre>`;
 }
 
-/** A heading is demoted one level so the page keeps the only `h1`, and gets a stable anchor. */
+/** A heading is drawn at its own level and gets a stable anchor. */
 function renderHeadingBlock(block: MarkdownBlock, ctx: Context): string {
-	const level = Math.min((block.level ?? 1) + 1, 6);
+	const level = Math.min(block.level ?? 1, 6);
 	const text = block.text ?? "";
 	const id = ctx.slug(text);
 	ctx.headings.push({ level, id, text: headingLabel(text) });
@@ -345,9 +346,9 @@ function headingLabel(text: string): string {
 }
 
 function alignmentClass(align: MarkdownAlign): string {
-	if (align === "center") return ' class="md-center"';
-	if (align === "right") return ' class="md-right"';
-	if (align === "left") return ' class="md-left"';
+	if (align === "center") return ` class="${MARKDOWN_SHAPE.table.align.center}"`;
+	if (align === "right") return ` class="${MARKDOWN_SHAPE.table.align.right}"`;
+	if (align === "left") return ` class="${MARKDOWN_SHAPE.table.align.left}"`;
 	return "";
 }
 
@@ -370,10 +371,10 @@ function renderTable(block: MarkdownBlock, ctx: Context): string {
 		}
 		return `<tr>${tds.join("")}</tr>`;
 	});
-	const table = `<table class="md-table"><thead><tr>${head}</tr></thead><tbody>${body.join("")}</tbody></table>`;
+	const table = `<table><thead><tr>${head}</tr></thead><tbody>${body.join("")}</tbody></table>`;
 	// The frame is the positioning context for the right-edge fade the client adds when the
 	// table scrolls; the scroller clips its own content, so the fade cannot live inside it.
-	return `<div class="md-table-frame"><div class="md-table-wrap">${table}</div></div>`;
+	return `<div class="${MARKDOWN_SHAPE.table.frame}"><div class="${MARKDOWN_SHAPE.table.wrap}">${table}</div></div>`;
 }
 
 /**
@@ -419,7 +420,7 @@ function renderListItem(item: MarkdownListItem, content: string[], ctx: Context)
 	const mark =
 		item.task === null
 			? ""
-			: `<input class="md-check" type="checkbox" disabled${item.task === "done" ? " checked" : ""}> `;
-	const cls = item.task === null ? "" : item.task === "done" ? ' class="task done"' : ' class="task"';
+			: `<input class="${MARKDOWN_SHAPE.task.check}" type="checkbox" disabled${item.task === "done" ? " checked" : ""}> `;
+	const cls = item.task === null ? "" : ` class="${MARKDOWN_SHAPE.task.item}"`;
 	return `<li${cls}>${mark}${body}</li>`;
 }

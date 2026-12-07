@@ -670,6 +670,7 @@ export const LIB_SUITES: readonly string[] = [
 	"surface/tui/tool",
 	"surface/web/app-head",
 	"surface/web/contrast",
+	"surface/web/markdown",
 	"surface/web/media",
 	"surface/web/sheet",
 	"surface/web/shell",
