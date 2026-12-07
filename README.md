@@ -78,7 +78,7 @@ Then, from inside Pi:
 
 ## What you get
 
-22 extensions, 6 packaged skills, and 2 themes, grouped by the work they serve.
+22 extensions, 7 packaged skills, and 2 themes, grouped by the work they serve.
 Each extension's own page in `docs/extensions/` has the full tool
 and command surface, opening with its capabilities.
 
@@ -91,11 +91,11 @@ and command surface, opening with its capabilities.
 | [`todo`](./docs/extensions/todo.md) | `todo`, `/todos` | A persistent task list, one in progress, in one line. |
 | [`goal`](./docs/extensions/goal.md) | `goal`, `/goal` | An objective kept in a widget and restated each turn. |
 | [`question`](./docs/extensions/question.md) | `question` | Ask a question with labelled options, and wait for the answer. |
-| [`job`](./docs/extensions/job.md) | `job`, `/jobs`, `watch`, `/watchers` | Run long commands in the background and tail a file or command; a job's outcome reaches only its session. |
+| [`job`](./docs/extensions/job.md) | `job`, `/jobs`, `watch`, `/watchers` | Run long commands in the background and tail a file or command; a job's outcome reaches its session. |
 | [`pending`](./docs/extensions/pending.md) | — | A count per source for pending work, and how to expand it. |
 | [`session-bus`](./docs/extensions/session-bus.md) | `session`, `/sessions` (screen) | Coordinate parallel sessions on one repository: peers, mail, claims. |
 | [`serve`](./docs/extensions/serve.md) | — | One loopback server for `/board`, `/browse`, and a plan review. |
-| [`board`](./docs/extensions/board.md) | `board`, `card`, `/board`, `/lead`, `/team` | One board per repository: cards by id, a lead who signs, and the round over who holds what. |
+| [`board`](./docs/extensions/board.md) | `board`, `card`, `/board`, `/lead`, `/team` | One board per repository: cards by id, a lead who signs, and who holds what. |
 | [`git`](./docs/extensions/git.md) | `git` | Read-only git inspection, with no shell. |
 | [`context`](./docs/extensions/context.md) | `/context` | Show where the context window goes, and compact from it. |
 
@@ -103,7 +103,7 @@ and command surface, opening with its capabilities.
 
 | Extension | Tools and commands | What it does |
 |---|---|---|
-| [`worktree`](./docs/extensions/worktree.md) | `worktree`, `/worktree` (screen, `enter\|exit\|prune`), `--worktree` | Work in an isolated `git worktree` on its own branch; the tools follow. |
+| [`worktree`](./docs/extensions/worktree.md) | `worktree`, `/worktree` (screen, `enter\|exit\|prune`), `--worktree` | Work in an isolated `git worktree` on its own branch; tools follow. |
 | [`rewind`](./docs/extensions/rewind.md) | `/rewind`, `↺ N` status chip | Snapshot before each prompt's first change; restore code, conversation, both. |
 | [`memory`](./docs/extensions/memory.md) | `memory`, `/memory` | Durable cross-session notes as markdown you can edit. |
 
@@ -116,13 +116,13 @@ and command surface, opening with its capabilities.
 | [`code-review`](./docs/extensions/code-review.md) | `code_review`, `/review` | A diff review page: comment on a line, send the notes back. |
 | [`file-read`](./docs/extensions/file-read.md) | `read_doc` | Extract text from a PDF, DOCX, DOC, ODT, RTF, or XLSX, paged. |
 | [`file-open`](./docs/extensions/file-open.md) | `/open`, `open_path` | Open or reveal a file or directory in the OS app. |
-| [`wechat`](./docs/extensions/wechat.md) | `/wechat`, `send_wechat` | Bridge a WeChat chat to this session: message in, answer out. |
+| [`wechat`](./docs/extensions/wechat.md) | `/wechat`, `send_wechat` | Bridge a WeChat chat to the session: message in, answer out. |
 
 ### Chrome and upkeep
 
 | Extension | Tools and commands | What it does |
 |---|---|---|
-| [`bytefly`](./docs/extensions/bytefly.md) | `/bytefly` (with the `settings`, `skills`, `update`, and `upgrade` subcommands) | Header, footer, blocks, settings and notifications, plus `bytefly.json`, which every extension reads. |
+| [`bytefly`](./docs/extensions/bytefly.md) | `/bytefly` (with `settings`, `skills`, `update`, `upgrade` subcommands) | Header, footer, blocks, settings and notifications, plus `bytefly.json`. |
 
 ### Skills
 
@@ -134,8 +134,9 @@ advertised to the model, and its instructions load only when the task matches
 |---|---|
 | [`init`](./skills/init/SKILL.md) | Creates or updates the instruction file Pi reads, through an interview and a reviewed plan. |
 | [`design`](./skills/design/SKILL.md) | Decides a change's design as one document. |
+| [`preview`](./skills/preview/SKILL.md) | Renders real UI options and returns the one you pick. |
 | [`refactor`](./skills/refactor/SKILL.md) | Audits for duplication, oversized modules, coupling, and drift, then carries the refactor you pick. |
-| [`next`](./skills/next/SKILL.md) | Suggests what to do next from this conversation, or from the tree when empty. |
+| [`next`](./skills/next/SKILL.md) | Suggests what to do next from this conversation, or the tree when empty. |
 | [`board-triage`](./skills/board-triage/SKILL.md) | Turns a board's open cards into a prioritized wave plan. |
 | [`doctor`](./skills/doctor/SKILL.md) | Checks the live session and this package for what is broken or degraded. |
 

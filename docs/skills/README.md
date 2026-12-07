@@ -10,6 +10,8 @@ that declares `disable-model-invocation`.
   an interview and a plan you approve.
 - [`design`](./design.md) — decide a change's design as one document — the pick, the
   parts it is built from, and what would overturn it — writing nothing.
+- [`preview`](./preview.md) — render real UI options from the project's own components
+  and styles, and return the one you pick.
 - [`refactor`](./refactor.md) — audit for duplication, oversized modules, coupling,
   and drift, then carry the refactor you pick.
 - [`next`](./next.md) — suggest what to do next from this conversation, or from the
