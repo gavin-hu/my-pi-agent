@@ -10,9 +10,11 @@ import { pageSheet } from "../../../lib/surface/web/sheet.ts";
 
 /** The kit's four layers, then the page-only `browse-*` rules. */
 export const BROWSE_CSS = pageSheet(`.browse-git{font-family:var(--font-mono)}
-/* The quick-open wears the kit's prompt line; the head owns the gap under it, and the filter row
-   is the field plus its one control. */
+/* The quick-open wears the kit's prompt line and rides the header's control row, as the board's
+   filter does; the path filter stays above the tree it narrows, where its rows answer back. */
 #quick-open{gap:var(--space-2)}
+.browse-bar{gap:var(--space-3)}
+.browse-bar .bf-field{width:15rem}
 .browse-side__filters{display:flex;align-items:center;gap:var(--space-2)}
 .browse-side__filters .bf-field{flex:1 1 auto;min-width:0}
 .browse-side__filters .bf-btn{flex:0 0 auto;white-space:nowrap}

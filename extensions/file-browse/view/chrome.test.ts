@@ -140,14 +140,21 @@ describe("the kit's names", () => {
 	});
 });
 
-describe("the sidebar", () => {
+describe("the header's control row", () => {
 	test("draws the quick-open as the kit's prompt line, not a box of its own", () => {
-		// The panel speaks in prompt lines (the filter one row below); a bordered control would
-		// read as an action beside that field. The shape is the kit's `bf-field--button` now, and
-		// the page keeps only the gap under it.
+		// The bar speaks in prompt lines, as the board's does: one control that finds a file. A bordered
+		// control would read as an action beside that field.
 		expect(directoryPage()).toContain('class="bf-field bf-field--button" id="quick-open"');
 		expect(BROWSE_CSS).not.toContain(".browse-quick-open");
 		expect(BROWSE_CSS).toContain("#quick-open{gap:var(--space-2)}");
+	});
+
+	test("leaves the tree's own filter above the rows it narrows", () => {
+		const html = directoryPage();
+		expect(html).toContain('<div class="bf-app__ctl browse-bar">');
+		// The rail head is the filter's, because typing there must answer over the rows it edits.
+		expect(html).toContain('<div class="bf-rail__head"><div class="browse-side__filters">');
+		expect(BROWSE_CSS).toContain(".browse-side__filters{");
 	});
 });
 
