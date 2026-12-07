@@ -139,3 +139,36 @@ describe("the sidebar", () => {
 		expect(BROWSE_CSS).toContain(".browse-side .bf-field--button{gap:var(--space-2);margin-bottom:var(--space-2)}");
 	});
 });
+
+describe("the rail and the column", () => {
+	test("takes a third track above 1600 and gives it up below", () => {
+		// 1600 is where a 1012px column and a 260px rail still leave the tree its own 260.
+		expect(BROWSE_CSS).toContain("@media (min-width:1600px){");
+		expect(BROWSE_CSS).toContain(".bf-app__body{grid-template-columns:260px minmax(0,1fr) 260px}");
+		expect(BROWSE_CSS).toContain(".browse-rail{display:none}");
+		// 148 columns of 13px mono, and no further: past it the code reads sparse.
+		expect(BROWSE_CSS).toContain("@media (min-width:2000px){");
+		expect(BROWSE_CSS).toContain("--column:1200px");
+	});
+
+	test("re-declares the collapse in the page layer, where the band's summary can win", () => {
+		// The shell's copy of this collapse lives in the shell layer, and the components layer's
+		// `.bf-panel__summary{display:none}` beats it at any specificity — which is why below 860 the
+		// file tree was a 1px band with nothing to open. Same rule, page layer, wins.
+		expect(BROWSE_CSS).toContain(".bf-app__sidebar .bf-panel__summary{min-height:44px");
+		expect(BROWSE_CSS).toContain("position:sticky;top:0;z-index:1;background:var(--raised)");
+	});
+
+	test("holds one edge: the column caps the prose and lets the data fill", () => {
+		expect(BROWSE_CSS).toContain(".browse-doc{--column:var(--measure-wide);--prose-cap:32rem}");
+		expect(BROWSE_CSS).toContain(".browse-doc .bf-md>*{max-width:var(--prose-cap);margin-left:0;margin-right:0}");
+		expect(BROWSE_CSS).toContain(
+			".browse-doc .bf-md>.md-table-frame,.browse-doc .bf-md>.bf-row,.browse-doc .bf-md>pre{max-width:var(--column)}",
+		);
+	});
+
+	test("seams the facts from the outline in a line that reads", () => {
+		// --border measures 1.05:1 on the rail; a label above a list needs a visible break.
+		expect(BROWSE_CSS).toContain(".browse-rail .bf-outline{padding:var(--space-3) var(--space-5) var(--space-4);border-top:1px solid var(--border-strong)}");
+	});
+});
