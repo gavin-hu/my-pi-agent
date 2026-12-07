@@ -12,6 +12,7 @@ import { WEB_MEDIA_CSS } from "./media.ts";
 import { WEB_COMPONENTS_CSS } from "./components.ts";
 import { SIDEBAR_COLLAPSE_MAX, collapsedShell, narrowShell, narrowWarning, WEB_SHELL_CSS } from "./shell.ts";
 import { WEB_THEME_CSS } from "./tokens.ts";
+import { WIDTH_WARNING_TEXT } from "../page/atoms.ts";
 import { rule } from "../../../test/helpers/web-classes.ts";
 
 describe("the shell's two rows", () => {
@@ -23,6 +24,14 @@ describe("the shell's two rows", () => {
 		// Hidden until then, and painted in the kit's warning tone rather than a colour of its own.
 		expect(WEB_SHELL_CSS).toContain(".bf-app__width-warning{display:none");
 		expect(WEB_SHELL_CSS).toContain("background:var(--search-soft)");
+	});
+
+	test("says the width its own warning fires at, and derives it", () => {
+		// One floor, two statements: the query is the collapse minus two hundredths, and the sentence
+		// every served page prints is the collapse itself. A literal in either half is the drift the
+		// browser case in `file-browse` closed (#1496), held here without needing a browser.
+		expect(WIDTH_WARNING_TEXT).toContain(`${SIDEBAR_COLLAPSE_MAX}px`);
+		expect(narrowWarning(SIDEBAR_COLLAPSE_MAX)).toContain(`max-width:${SIDEBAR_COLLAPSE_MAX - 0.02}px`);
 	});
 
 	test("draws identity over controls, with a plain rule between and under them", () => {
