@@ -1,9 +1,8 @@
 # Troubleshooting — start from what you see
 
-Every page here has a Limits section for the failures of its own surface. This is the index to
-them: the sentence your terminal printed, why it happened, the fix, and the page that owns the
-detail. Match the sentence before the explanation — the row is written from the wording the
-shipped code uses.
+The sentence your terminal printed, why it happened, the fix, and the page that owns the
+detail. Match the wording before the explanation: every row is written from the sentence the
+code actually prints.
 
 | What you see | Why | Fix | Detail |
 |---|---|---|---|
@@ -15,20 +14,18 @@ shipped code uses.
 | the footer chip says `lead` while the board's page says `no one holds the seat` | the lease lapses ten minutes after its last renewal, and the chip is the surface that used to keep the word it was last given | read `/lead`: it re-reads the record and names the lapse, and `take` renews it — the chip follows within fifteen seconds | [`board`](./extensions/board.md) |
 | `the plan recorded for #N is gone` on `move`, or `its plan is gone` on the card | the plan the card recorded is no longer in the plan store, and the gate re-reads it where the write lands | move the card back to `plan` and record the plan again with `contract` | [`board`](./extensions/board.md), [`plan`](./extensions/plan.md) |
 | ``#N cannot be offered to yourself: `claim` takes one.`` on `hand` | an offer writes a message to one peer, so offering a card to yourself is mail in your own inbox without the claim's next step | use `claim` for a card you mean to take | [`board`](./extensions/board.md) |
-| a commit deletes a whole file that the checkout still holds, and nothing in the diff says why | the edit that wrote the file and a `git add` of it were issued in one parallel tool block: the edit truncates first, so the add staged the empty file and the write landed after the commit | issue two calls that must be ordered in order, never side by side | the staging rule in `CONTRIBUTING.md` § Branch flow, `test/changelog-growth.test.ts` |
+| a commit deletes a whole file that the checkout still holds, and nothing in the diff says why | the edit that wrote the file and a `git add` of it were issued in one parallel tool block: the edit truncates first, so the add staged the empty file and the write landed after the commit | issue two calls that must be ordered in order, never side by side | `CONTRIBUTING.md` § Branch flow |
 | a board write answers `… changed since this process imported them: … therefore restart Pi` | the process imported `lib/workflow`'s rules before they changed on disk, so its next write would apply last night's rule while the card is answered from this morning's | restart Pi: a reload and a new session keep the `lib/` modules the process already holds, so neither re-imports them | [`board`](./extensions/board.md) |
-| `recordTypes is not a function` on `session status`, or on a `send` of an `ask` | the pane loads its extensions from a checkout, and `status.ts` is imported on the first status read: that read opened a `status.ts` from after a landing into a `runtime.ts` from before it, so the seam the reader asks for is not passed | `/reload`, or restart Pi — the entry then re-imports as one commit | [`session-bus`](./extensions/session-bus.md#limits) |
+| `recordTypes is not a function` on `session status`, or on the `send` of an `ask` | the pane loads its extensions from a checkout, and a file imported on the first status read came from a later landing than the one beside it | `/reload`, or restart Pi — the entry then re-imports whole | [`session-bus`](./extensions/session-bus.md#limits) |
 
 ## If no row fits
 
 An extension's own refusal sentence is the first thing to read when the symptom is not in the
-table, because it names what is absent and what that stops. A surface that draws wrong is worth an
-[issue](https://github.com/gavin-hu/my-pi-agent/issues) with the sentence it printed: each message
-above names the setting or the extension it is about, and an issue that carries it needs no
-translation.
+table, because it names what is absent and what that stops. A surface that draws wrong is worth
+an [issue](https://github.com/gavin-hu/my-pi-agent/issues) with the sentence it printed.
 
 ## Learn more
 
-- [Install](./install.md) — requirements and pinning a release.
+- [Install](./install.md) — requirements, and what each part costs while it is on.
 - [`bytefly`](./extensions/bytefly.md) — the control center and the switches.
-- [Install](./install.md#what-a-part-costs) — what each part costs while it is on.
+- [All extensions](./extensions/README.md) — the page that owns each surface and its limits.

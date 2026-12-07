@@ -2,156 +2,81 @@
 
 ## Reporting a vulnerability
 
-Only the newest tagged release is supported, so reproduce a report against that
-tag first. Use GitHub's private security advisories (`Security` → `Report a
-vulnerability`) rather than a public issue, and include the affected extension or
-surface, the package version, your OS, reproduction steps, and the impact you
-believe it has. The boundaries below are what is in scope; a problem in Pi itself
-or in a third-party dependency belongs upstream.
+Only the newest tagged release is supported, so reproduce a report against that tag first.
+Use GitHub's private security advisories (`Security` → `Report a vulnerability`) rather than
+a public issue, and include the affected surface, the package version, your OS, the steps,
+and the impact you believe it has. The boundaries below are what is in scope; a problem in
+Pi itself or in a third-party dependency belongs upstream.
 
-## Trust boundaries
+## What listens on your machine
 
-The package stays inside a Pi session, but several surfaces listen, spawn, or
-read from outside it. Each one is built around an explicit boundary.
+One loopback server per session serves every page, and each page mounts a path on it
+([`serve`](./extensions/serve.md) binds `127.0.0.1` once), so the unit of exposure is the
+mount, not the socket.
 
-### Loopback HTTP servers
+- **`/files`** ([`file-browse`](./extensions/file-browse.md)) — read-only, rooted at the
+  working directory, and the one mount with no token: it serves a directory its readers
+  already own, so the boundary is the root it resolves against and the OS permissions behind
+  it.
+- **`/board`** ([`board`](./extensions/board.md)) — a **read view**: `GET` and `HEAD` only,
+  so a `POST` is refused before the token is read and no route reaches the board's files. The
+  page mints one 128-bit token at start and compares it in constant time; the URL the browser
+  opened at is the whole credential, with no cookie and no CORS. Writing a card is a tool's
+  work, made as the session that called it, never as the page.
+- **`/plan/<id>`** ([`plan`](./extensions/plan.md)) — tokenized, and its mount is given back
+  on the owner's save or cancel, when the owner's page goes away, or at shutdown.
 
-One loopback server per session serves every page, and each page mounts a path prefix on
-  it: [`serve`](extensions/serve.md) binds `127.0.0.1` once and hands out those prefixes,
-  so the unit of exposure is the mount rather than the socket.
+Every socket stays on `127.0.0.1`, the three pages answer from one shared policy (the same
+CSP, `Host` allowlist, event-stream headers, and bind and close rules), and the two mutating
+pages refuse a body a form could send. A remote turn — over WeChat, say — cannot reach them.
 
-- [`file-browse`](extensions/file-browse.md) holds the `/files` prefix, is
-  read-only, and is rooted at the working directory. It is the one mount with no
-  token: it serves a directory its readers already own, so its boundary is the
-  root it resolves against and the OS permissions behind it, and any process
-  running as you can read what it serves — as it could from the filesystem.
-  Its `/events` stream carries the same status the page already renders — a
-  branch, changed paths, an uptime, a request count — and can only be read; at
-  most eight pages may hold it.
-- [`board`](extensions/board.md)'s page mounts `/board` and is a **read view**: the
-  method list is `GET` and `HEAD`, so a `POST` or a `DELETE` is refused by the envelope
-  before the token is even read, and no route reaches the board store. It mints one
-  128-bit token when it starts, compared in constant time, and the URL the browser was
-  opened at is the whole credential — there is no cookie and no CORS. Two routes need
-  no token at all: `/theme.js` and `/app.js` are the same bytes to every reader and can
-  neither read nor change a card. `plan`'s review page serves the same two kinds of asset
-  the same way — `/theme.js` and `/client.js` are compile-time constants, answered before
-  the token is read, and neither can see a plan. Its write routes — approve, cancel, and
-  save feedback — answer only to the token the page was served with, and a view's token is a
-  reader's, which every write route refuses. Because a page is one per repository, a second
-  session reaches it through the note the serving page leaves beside the cards
-  (`page.json`, owner-only): the port, the seat, and that token. The page closes on
-  `/board close`, a minute after its last tab leaves, or at session shutdown. Writing a
-  card is the tools' work, made as the session that called them, never as the page:
-  `claim`, `reclaim`, `drop`, and `assign` confirm in the terminal because a browser is
-  not an identity.
-- [`plan`](extensions/plan.md)'s browser review mounts `/plan/<id>`, is
-  tokenized, and gives its prefix back on the owner's save or cancel, the owner's page
-  going away, or session shutdown. One token per page is the whole credential: the owner's
-  writes, and a view's reads, and nothing on the network can reach either.
+## What runs a process
 
-Every socket this package opens stays on `127.0.0.1`, and a conventions ban refuses a
-page server that names another address, so a link cannot outlive the machine it was
-printed on. All three answer from one shared policy in `lib/http` — the
-same CSP (which refuses to be framed), the same `Host` allowlist shape, the same
-event-stream headers, and the same bind/close rules. The pages that can write
-share more than that: `envelopeRefusal` orders the method, `Host`, and origin
-checks once, `requireJsonBody` refuses a body a form could send, and `mintToken`
-with `tokenMatches` is the one credential, compared in constant time — so the two
-mutating pages cannot drift into different envelopes. A remote turn (for example
-over WeChat) cannot reach them; `/plans`' Enter refuses there instead of opening a
-server nobody can use.
+- **[`worktree`](./extensions/worktree.md)** rebinds the session's working root and refuses a
+  write, an edit, or an output redirection that resolves outside the checkout. It never
+  discards a worktree that still holds work.
+- **[`plan`](./extensions/plan.md)** classifies tools with a default-deny policy: unknown
+  tools are denied, `powershell` is blocked outright, and shell access is limited to
+  read-only git commands. The only permitted write is the plan file, created inside the plans
+  directory and never through a symlink.
+- **[`subagent`](./extensions/subagent.md)** launches a child `pi` process. Its `readOnly`
+  mode grants the workspace readers and `read_doc` — no writing tool and nothing that leaves
+  the machine. That narrows what a child may do; it is not a sandbox.
 
-### Worktree and shell isolation
+## What leaves the machine
 
-[`worktree`](extensions/worktree.md) rebinds the session's working root and
-guards against paths that escape it. Its parser reads the shell-escape rule
-(`lib/kernel/core/shell.ts`), so a command that would leave the sandbox is rejected
-rather than run. Cleanup never discards a worktree that still holds work.
+- **[`web-access`](./extensions/web-access.md)** resolves a host before connecting and
+  re-validates every redirect, refusing loopback, private, link-local, unique-local,
+  multicast, and metadata addresses. `fetch.allowPrivateHosts` turns the guard off.
+- **[`bytefly`](./extensions/bytefly.md)** asks Pi's package manager which configured
+  packages are behind, so it runs the same npm and git checks Pi would, and makes one fixed
+  `GET` of npm's `latest` document to name the version and the release URL. Neither path
+  carries session data, and `PI_OFFLINE` turns both off.
+- **[`wechat`](./extensions/wechat.md)** answers only the stored account's owner: the chat is
+  that Pi session, with its tools. Anyone else is refused and counted, and `send_wechat` can
+  message only the owner.
 
-### Read-only plan mode
+## What it reads and writes
 
-[`plan`](extensions/plan.md) classifies tools with a default-deny policy
-(`lib/kernel/host/policy.ts`) driven by the MCP `readOnlyHint`. Unknown tools are denied,
-`powershell` is blocked outright, and shell access is limited to read-only git
-commands. The only permitted write is the plan file itself, which can only be
-created inside the plans directory and never through a symlink.
+`~/.pi/agent` (or wherever `PI_CODING_AGENT_DIR` points) is input a session **trusts**, and
+most of it is read as instruction: `memory.md` is injected into every run, a bus message is a
+message to act on, a card and its notes are work a session picks up, a plan under `plans/` is
+reviewed and approved, an agent definition is a prompt a subagent runs, and `bytefly.json`
+decides what is on and what it may do.
 
-### Local file confinement
+File modes separate **users, not processes**: every store is created `0700` with `0600`
+files, which stops another account on this machine and nothing else. A process running as you
+can rewrite any of them, and can read the page token and the WeChat credentials. So the
+boundary is the OS account, not the pack: run it under an account you would trust with those
+files, and treat a message, a card, or a note as unauthenticated however it arrived.
 
-[`file-browse`](extensions/file-browse.md) serves only from its root, and that
-root is its boundary. The readers are not confined: the built-in `read`, `grep`,
-`find`, and `ls`, and [`file-read`](extensions/file-read.md)'s `read_doc`, read
-whatever the process can, with symlinks resolved first. `read_doc` is why that
-reach is deliberate — a document another extension wrote outside the checkout, a
-WeChat attachment under the agent directory say, is otherwise unreachable — but the
-boundary is the same for all of them: the OS file permissions.
+Text the model or a file wrote is neutralized before it reaches a widget, so a log line, a
+filename, or a search result cannot move the cursor, repaint the screen, or hide what follows
+it. What a screen may draw, and what a trusted line looks like, is the terminal kit's rule
+set ([the design rules](https://github.com/gavin-hu/my-pi-agent/blob/main/lib/surface/tui/README.md#what-a-screen-must-do)).
 
-Inside an active worktree, [`worktree`](extensions/worktree.md) refuses a `write`,
-an `edit`, or an output redirection that resolves outside the checkout, and
-`guard.blockReadEscapes` — off by default — extends that to the readers and input
-redirection. The containment predicates those surfaces share live in `lib/kernel/core/path.ts`.
+## Learn more
 
-### Outbound web access
-
-[`web-access`](extensions/web-access.md) resolves a host before connecting and
-re-validates every redirect hop, refusing loopback, private, link-local,
-unique-local, multicast, and metadata addresses. It guards against a mistaken or
-steered link rather than a sandbox: DNS can change between the check and the
-connection, and `fetch.allowPrivateHosts` turns the guard off.
-
-[`bytefly`](extensions/bytefly.md) asks Pi's package manager which configured
-packages are behind, so it runs the same npm/git checks Pi would run. When this
-package is one of them, it also makes one fixed `GET` of npm's `latest`
-document to name the version and release URL. Neither path carries session data,
-and `PI_OFFLINE` turns both off.
-
-### Child processes and remote control
-
-- [`subagent`](extensions/subagent.md) launches a child `pi` process; its
-  `readOnly` mode grants the workspace readers and `read_doc` — no writing tool and
-  nothing that leaves the machine, because a fetch and a search query are both
-  outbound channels. That narrows what a child may do; it is not a sandbox:
-  `read_doc` still reads any document the process can, with the OS permissions that
-  go with it.
-- [`wechat`](extensions/wechat.md) answers only the stored account's owner — the
-  chat is that Pi session, with its tools — and keeps its state under
-  `<agent-dir>/wechat/` with mode `0600`: the credentials, the cursor and reply token
-  in `state.json`, and the inbound media. Anyone else is refused and counted, and the
-  `send_wechat` tool can message only the owner.
-- [`memory`](extensions/memory.md) injects notes into the model context; note
-  text is sanitized at the boundary like any other model- or file-authored
-  text.
-
-### The agent directory
-
-Everything under `<agent-dir>` — `~/.pi/agent`, or wherever `PI_CODING_AGENT_DIR`
-points — is input a session trusts, and most of it is read as instruction: `memory.md`
-is injected into every run, a session-bus message is a message to act on, a board card
-and its notes are work a session picks up, a plan under `plans/` is reviewed and
-approved, an agent definition under `agents/` is a prompt a subagent runs, and
-`bytefly.json` decides which extensions are on and what they may do.
-
-File modes separate **users, not processes**. Every store this package owns is created `0700` with
-`0600` files — `memory.md`, the bus, the board and its `page.json`, `plans/`, `jobs/`, `wechat/`,
-and `bytefly/` — which stops another account on this machine and nothing else. A job's log counts:
-a command can print a token into it. A process running as you — a second tool, a compromised
-dependency, a lifecycle script — can rewrite any of those files, and can read the page token in
-`page.json` and the credentials under `wechat/`. It does not have to defeat a loopback token when
-the token sits in a file it can read.
-
-So the boundary is the OS account, not the pack: run it under an account you would
-trust with those files, and do not treat a message, a card, or a note as authenticated
-because it arrived in a file you own. Nothing in the pack checks who wrote one.
-
-A store a sync client replicates is another machine's input on the same terms. A card file
-may arrive from the other host at any moment, which is why the store reads back what it wrote
-and replays its operation instead of overwriting a rival revision, and why a file whose name
-is not a card id is reported with its reason rather than parsed. That is damage control, not
-authentication: the store can say a file changed under it, never who changed it.
-
-### Model- and file-authored text
-
-Any text that reaches a widget or the terminal passes through `sanitizeLine`
-(or `stripControlChars` for multi-line text) in `lib/kernel/core/text.ts` first, so control
-characters cannot inject terminal sequences.
+- [Configuration](./configuration.md) — where a setting lives, and every key.
+- [`bytefly`](./extensions/bytefly.md) — the control center, and the switches it writes.
+- [Several sessions](./multi-session.md) — what the bus promises, and what it does not.
