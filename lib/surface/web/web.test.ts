@@ -207,11 +207,11 @@ describe("web layout", () => {
 		expect(WEB_SHELL_CSS).toContain(".bf-app{height:100dvh}");
 	});
 
-	test("scrolls the sidebar on its own box", () => {
+	test("pins the rail in the sidebar, which never scrolls itself", () => {
 		// A `<details>` gives its content a block wrapper with no definite height,
-		// so a `.bf-panel` inside cannot shrink to the sidebar and scroll itself;
-		// the sidebar has to be the scroll container.
-		expect(WEB_SHELL_CSS).toContain("overflow-x:hidden;overflow-y:auto;background:var(--raised)");
+		// so the rail is positioned inside the sidebar and the rail's list is the scroll box.
+		expect(WEB_SHELL_CSS).toContain(".bf-app__sidebar{position:relative;display:flex");
+		expect(WEB_SHELL_CSS).toContain("overflow:hidden;background:var(--raised)");
 	});
 
 	test("keeps the pane the only page scroll when the sidebar collapses", () => {

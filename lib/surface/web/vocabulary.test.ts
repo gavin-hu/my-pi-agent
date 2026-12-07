@@ -89,6 +89,14 @@ const OUT_OF_SCOPE: readonly { root: string; why: string }[] = [
 		root: "bf-app",
 		why: "the shell's own column, drawn by layout.ts and described in its own section; the sentence lists the components a page composes",
 	},
+	{
+		root: "bf-pane",
+		why: "the shell's main pane and its one document column: anatomy, named in the shell's own section beside `.bf-app`",
+	},
+	{
+		root: "bf-rail",
+		why: "the shell's sidebar list — head, list and foot — named in the shell's own section beside `.bf-app`",
+	},
 ];
 
 /** A selector that is one root class and nothing else: no `__part`, no `--modifier`. */
