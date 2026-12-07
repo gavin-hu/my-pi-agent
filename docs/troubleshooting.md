@@ -31,4 +31,4 @@ translation.
 
 - [Install](./install.md) — requirements and pinning a release.
 - [`bytefly`](./extensions/bytefly.md) — the control center and the switches.
-- [A minimal install](./minimal-install.md) — what each part costs while it is on.
+- [Install](./install.md#what-a-part-costs) — what each part costs while it is on.

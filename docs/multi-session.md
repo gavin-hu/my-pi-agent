@@ -178,7 +178,7 @@ reason, rather than parsed.
 `/lead take` puts the leading session in the seat, and `session status` reads the bus without
 joining it. To stop coordinating, toggle `session-bus` in `/bytefly`: the team goes,
 and the cards stay workable without it. What that costs, and what the other
-extensions cost while they run, is [A minimal install](./minimal-install.md).
+extensions cost while they run, is [Install](./install.md#what-a-part-costs).
 
 ## Learn more
 
