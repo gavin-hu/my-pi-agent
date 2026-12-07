@@ -11,9 +11,7 @@ import { paintLive } from "../../../lib/surface/page/client/status.ts";
 import { NARROW_MAX_PX } from "../../../lib/surface/web/components/code.ts";
 import { kitNamesIn, rulesClass, sourcesUnder } from "../../../test/helpers/web-classes.ts";
 import { CLIENT_JS } from "./client.ts";
-import {
-	directoryPage,
-} from "../../../test/helpers/file-browse-view.ts";
+import { directoryPage } from "../../../test/helpers/file-browse-view.ts";
 import { LIVE_CLIENT_JS } from "./live-client.ts";
 import { BROWSE_CSS } from "./styles.ts";
 import { WEB_SHELL_CSS } from "../../../lib/surface/web/shell.ts";
@@ -195,4 +193,3 @@ describe("the rail and the column", () => {
 		expect(BROWSE_CSS).not.toContain(".browse-doc .bf-md>*");
 	});
 });
-
