@@ -1,0 +1,374 @@
+/**
+ * The frame's breakpoints, measured on the served page: the 860 fold, the two columns, and the edges.
+ *
+ * The page's widths are the ones its own stylesheet declares, and every number here was first read
+ * off a served page in a round of shots before it was written down — `web/`'s exact-string pins say
+ * what the CSS says, and a browser is what says where a box landed. Three of the numbers this
+ * suite holds were wrong in the card that asked for it (a third pane, a 1600 query, a 1360 rail),
+ * and two of the cases below pin a *disagreement* on purpose: the band draws no `Files` row though
+ * its collapse rule asks for one, and the fence's ink sits 18px inside the paragraph's though the
+ * page's own comment says one edge. Both are documented here and fixed by their own cards, so a
+ * change to either is a decision rather than a regression.
+ *
+ * The settle is the card's hard-won part: `documentElement.scrollHeight` equal on two observations
+ * 120ms apart, because one re-measure gave the same cell 853 and 880 points. It spells no timer —
+ * the interval is Playwright's `polling` — since the wait scan reads the AST of every suite and
+ * helper, and the page's own first paint is the condition, never `networkidle`.
+ *
+ * It needs a browser; where the machine has none it skips, naming `PI_CHROME`.
+ */
+
+import { afterAll, beforeAll, describe, expect, test } from "bun:test";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join } from "node:path";
+import type { Page } from "playwright-core";
+import { findChrome } from "../../../scripts/capture/chrome.ts";
+import { launchBrowser, type TestBrowser } from "../../../test/helpers/browser.ts";
+import { contentLeft } from "../../../test/helpers/dom/reads/geometry.ts";
+import { testMountSource } from "../../../test/helpers/serve.ts";
+import { DEFAULT_CONFIG } from "../config/config.ts";
+import { createFileServer, type FileServer } from "../transport/server.ts";
+
+/** The browser this machine has; absent means the suite is skipped, naming `PI_CHROME`. */
+const CHROME = findChrome();
+
+/** How long one case may take: a boot, a load, and one read. */
+const CASE_MS = 30_000;
+
+/** The shell's sidebar collapse, and the 0.02px its warning aims under it (`shell.ts`). */
+const FOLD = 860;
+const UNDER = 859;
+
+/** The columns the page declares: `--measure-wide`, the 2k step, and the document's own column. */
+const LISTED = 1012;
+const LISTED_2K = 1200;
+const DOCUMENTED = 776;
+
+/** The widths where the shell steps its gutter, and where the listing's column steps. */
+const WIDE = 1440;
+const TWO_K = 2000;
+const TALLEST = 2560;
+
+/** Rail 260 + the pane's two gutters of 24: what the centred column is measured inside. */
+const PANE_INSET = 308;
+
+/** Where the pane's content starts: the rail's width plus its one gutter. */
+const PANE_START = 284;
+
+/** How far the pane's gutter sits inside the head's, from 1440 up. */
+const GUTTER_APART = 8;
+
+/** A fence's 2px border plus its 16px padding: how far its ink sits inside the paragraph's. */
+const FENCE_OFFSET = 18;
+
+/** The tolerance for a subpixel: both boxes are read at `deviceScaleFactor: 1`. */
+const AT = 1;
+
+/** One page's frame, as the browser painted it. */
+interface Frame {
+	tracks: string;
+	sidebarDisplay: string;
+	sidebarMaxHeight: string;
+	summaryDisplay: string;
+	summaryHeight: number;
+	warningDisplay: string;
+	warningText: string;
+	columnToken: string;
+	columnLeft: number;
+	columnWidth: number;
+	paneGutter: number;
+	headGutter: number;
+}
+
+let browser: TestBrowser | undefined;
+let server: FileServer | undefined;
+let base = "";
+/** One load per (view, width): the cases read a table, so no width is loaded twice. */
+const frames = new Map<string, Frame>();
+
+/** The fixture: a document with the shapes the frame has to carry, and a folder for the listing. */
+const FILES: Record<string, string> = {
+	"README.md": [
+		"# Aurora Gateway",
+		"",
+		"A small, dependency-free API gateway that fronts a handful of internal services.",
+		"",
+		"## Quick start",
+		"",
+		"Install the binary:",
+		"",
+		"```bash",
+		"aurora serve --config ./aurora.toml",
+		"```",
+		"",
+		"## License",
+		"",
+		"MIT.",
+	].join("\n"),
+	"docs/guide.md": "# Operations guide\n\n## Rollout\n\n1. Drain the pool.\n",
+	"src/gateway.ts": "export const port = 8787;\n",
+};
+
+/**
+ * The page's DOM as this project's TypeScript sees it.
+ *
+ * There is no DOM lib — the client is a string and nothing here ships one — so the slice these
+ * predicates touch is declared instead of assumed, the way the kit's own reads do it.
+ */
+interface Declared {
+	querySelector(selector: string): Declared | null;
+	getBoundingClientRect(): { left: number; width: number; height: number };
+	getComputedStyle(node: Declared): { getPropertyValue(property: string): string };
+	textContent: string | null;
+	dispatchEvent(event: unknown): boolean;
+	dataset: Record<string, string | undefined>;
+	scrollHeight: number;
+	fonts?: { ready: Promise<unknown> };
+	documentElement: Declared;
+}
+
+/** The page the predicates run in, with its document, its styles and its `Event` constructor. */
+type Viewed = {
+	document: Declared;
+	getComputedStyle(node: Declared): { getPropertyValue(property: string): string };
+	Event: new (name: string) => unknown;
+};
+
+/** The page has stopped growing: `scrollHeight` equal on two observations 120ms apart. */
+async function untilStable(page: Page): Promise<void> {
+	await page.evaluate(() => {
+		const viewed = globalThis as unknown as { document: { fonts?: { ready: Promise<unknown> } } };
+		return viewed.document.fonts === undefined ? true : viewed.document.fonts.ready.then(() => true);
+	});
+	await page.waitForFunction(
+		() => {
+			const viewed = globalThis as unknown as Viewed;
+			const root = viewed.document.documentElement;
+			const height = root.scrollHeight;
+			const last = Number(root.dataset.settleHeight ?? -1);
+			root.dataset.settleHeight = String(height);
+			root.dispatchEvent(new viewed.Event("resize"));
+			return height === last;
+		},
+		undefined,
+		{ polling: 120, timeout: 10_000 },
+	);
+}
+
+/** Every declared number the cases judge, read from one settled page. */
+function readFrame(): Frame {
+	const viewed = globalThis as unknown as Viewed;
+	const doc = viewed.document;
+	const element = (selector: string): Declared | null => doc.querySelector(selector);
+	const style = (selector: string): { getPropertyValue(property: string): string } => {
+		const node = element(selector);
+		if (node === null) return { getPropertyValue: () => "" };
+		return viewed.getComputedStyle(node);
+	};
+	const box = (selector: string): { left: number; width: number; height: number } | null => {
+		const node = element(selector);
+		return node === null ? null : node.getBoundingClientRect();
+	};
+	const column = box(".bf-pane__column");
+	const summary = box(".bf-panel__summary");
+	const number = (selector: string, property: string): number =>
+		Number.parseFloat(style(selector).getPropertyValue(property));
+	return {
+		tracks: style(".bf-app__body").getPropertyValue("grid-template-columns"),
+		sidebarDisplay: style(".bf-app__sidebar").getPropertyValue("display"),
+		sidebarMaxHeight: style(".bf-app__sidebar").getPropertyValue("max-height"),
+		summaryDisplay: style(".bf-panel__summary").getPropertyValue("display"),
+		summaryHeight: summary === null ? 0 : summary.height,
+		warningDisplay: style(".bf-app__width-warning").getPropertyValue("display"),
+		warningText: element(".bf-app__width-warning")?.textContent ?? "",
+		columnToken: style(".browse-page").getPropertyValue("--column").trim(),
+		columnLeft: column === null ? 0 : column.left,
+		columnWidth: column === null ? 0 : column.width,
+		paneGutter: number(".browse-page", "padding-left"),
+		headGutter: number(".bf-app__id", "padding-left"),
+	};
+}
+
+/** The frame at one width, loaded once and remembered. */
+function frameAt(view: "file" | "listing", width: number): Frame {
+	const key = `${view}@${width}`;
+	const cached = frames.get(key);
+	if (cached === undefined) throw new Error(`the suite measured no frame at ${key}`);
+	return cached;
+}
+
+/** Load one page at one width, settle it, and keep what the frame says. */
+async function measure(view: "file" | "listing", width: number): Promise<void> {
+	if (server === undefined || browser === undefined) throw new Error("the suite's page was not served");
+	const key = `${view}@${width}`;
+	if (frames.has(key)) return;
+	const url =
+		view === "file" ? new URL("view/README.md", server.url).toString() : new URL("browse/", server.url).toString();
+	const page = await browser.newPage({ viewport: { width, height: 900 }, deviceScaleFactor: 1 });
+	try {
+		await page.goto(url, { waitUntil: "load" });
+		await page.waitForSelector(".bf-pane__column", { state: "visible" });
+		await untilStable(page);
+		frames.set(key, await page.evaluate(readFrame));
+	} finally {
+		await page.close();
+	}
+}
+
+/** The widths every describe reads, measured once for the whole file. */
+const FILE_WIDTHS = [UNDER, FOLD, FOLD + 1, WIDE, TWO_K, TALLEST] as const;
+const LISTING_WIDTHS = [WIDE, TWO_K - 1, TWO_K, TALLEST] as const;
+
+describe.skipIf(CHROME === undefined)("the frame's breakpoints", () => {
+	beforeAll(async () => {
+		base = mkdtempSync(join(tmpdir(), "pi-browse-breakpoints-"));
+		for (const [rel, content] of Object.entries(FILES)) {
+			const path = join(base, ...rel.split("/"));
+			mkdirSync(dirname(path), { recursive: true });
+			writeFileSync(path, content);
+		}
+		const outcome = await createFileServer({
+			root: base,
+			config: { ...DEFAULT_CONFIG, live: false },
+			mount: testMountSource(),
+			session: "breakpoints",
+		});
+		if (outcome.kind !== "served") throw new Error(outcome.reason);
+		server = outcome.server;
+		browser = await launchBrowser(CHROME);
+		for (const width of FILE_WIDTHS) await measure("file", width);
+		for (const width of LISTING_WIDTHS) await measure("listing", width);
+	}, CASE_MS);
+
+	afterAll(async () => {
+		await browser?.close();
+		await server?.close();
+		if (base !== "") rmSync(base, { recursive: true, force: true });
+	}, CASE_MS);
+
+	test("draws a page before any number is judged", () => {
+		// A suite that reads a frame which never painted passes by comparing zeros.
+		const frame = frameAt("file", WIDE);
+		expect(frame.columnWidth).toBeGreaterThan(0);
+		expect(frame.tracks).not.toBe("");
+	});
+
+	describe("the fold at 860", () => {
+		test("keeps two tracks above the fold and one below it", () => {
+			// Above the fold the rail is a track of its own; below it the body is one column and the
+			// sidebar is a band stacked above the pane.
+			expect(frameAt("file", FOLD + 1).tracks).toBe("260px 601px");
+			expect(frameAt("file", FOLD).tracks).toBe(`${FOLD}px`);
+		});
+
+		test("bounds the band, and pins the rail above it", () => {
+			// The band is the page scrolling: its own 50vh cap and the sidebar's bottom hairline are
+			// what keep a deep tree from pushing the document off the screen.
+			const band = frameAt("file", FOLD);
+			expect(band.sidebarDisplay).toBe("block");
+			expect(band.sidebarMaxHeight).toBe("450px");
+			// Above the fold the sidebar is the rail's positioning context, not a scroller.
+			const rail = frameAt("file", FOLD + 1);
+			expect(rail.sidebarDisplay).toBe("flex");
+			expect(rail.sidebarMaxHeight).toBe("none");
+		});
+
+		test("draws no Files row in the band, though its collapse rule asks for one", () => {
+			// Documented, not fixed: `collapsedShell` gives `.bf-app__sidebar .bf-panel__summary` a
+			// 44px flex row, but the components layer's `.bf-panel__summary{display:none}` is laid
+			// down after the shell's, and a later layer wins whatever the selector's specificity.
+			// The band therefore has no disclosure row and the tree hangs from its head.
+			for (const width of [UNDER, FOLD, FOLD + 1]) {
+				const frame = frameAt("file", width);
+				expect(frame.summaryDisplay).toBe("none");
+				expect(frame.summaryHeight).toBe(0);
+			}
+		});
+	});
+
+	describe("the width warning", () => {
+		test("shows below 860 and not at it", () => {
+			// The query is `max-width: 859.98px`, so an integer 859 shows it and 860 does not: the
+			// 0.02px exists to keep a device-width window from straddling both rules.
+			expect(frameAt("file", UNDER).warningDisplay).toBe("block");
+			expect(frameAt("file", FOLD).warningDisplay).toBe("none");
+		});
+
+		test("asks for 720 while its own query fires at 859.98", () => {
+			// Documented, not fixed: the sentence and the rule disagree by 140px, and the page is
+			// also `code.ts`'s `NARROW_MAX_PX = 720`, so three numbers describe one floor.
+			const frame = frameAt("file", UNDER);
+			expect(frame.warningDisplay).toBe("block");
+			expect(frame.warningText).toContain("720");
+		});
+	});
+
+	describe("the columns", () => {
+		test("gives the listing --measure-wide until 2000 and 1200 from it", () => {
+			// The listing is the one page that takes the wide column, and the 2k step names it:
+			// `.browse-page:not(.browse-doc){--column:1200px}`.
+			const below = frameAt("listing", TWO_K - 1);
+			expect(below.columnToken).toBe(`${LISTED}px`);
+			expect(Math.round(below.columnWidth)).toBe(LISTED);
+			const at = frameAt("listing", TWO_K);
+			expect(at.columnToken).toBe(`${LISTED_2K}px`);
+			expect(Math.round(at.columnWidth)).toBe(LISTED_2K);
+		});
+
+		test("keeps the document's column at 776 at every width", () => {
+			// A reader's line does not grow with the screen: the 2k rule is the listing's alone, so
+			// the document is `46rem + 2 × 20` wherever it is read.
+			for (const width of [WIDE, TWO_K, TALLEST]) {
+				const frame = frameAt("file", width);
+				expect(frame.columnToken).toBe(`calc(46rem + 2 * 20px)`);
+				expect(Math.round(frame.columnWidth)).toBe(DOCUMENTED);
+			}
+		});
+
+		test("centres the fixed column in the pane, on the rail's own inset", () => {
+			// The column is `min(token, W − 308)` and centred, so its left edge is where the pane starts
+			// plus half the slack: 344 for the listing at 1440, 810 at 2560.
+			for (const [width, column] of [
+				[WIDE, LISTED],
+				[TALLEST, LISTED_2K],
+			] as const) {
+				const frame = frameAt("listing", width);
+				const expected = PANE_START + (width - PANE_INSET - column) / 2;
+				expect(Math.abs(frame.columnLeft - expected)).toBeLessThanOrEqual(AT);
+			}
+		});
+	});
+
+	describe("the edges", () => {
+		test("moves the pane's gutter 8px inside the head's from 1440", () => {
+			// Documented, not fixed: the shell steps `.bf-app__id` to `--space-7` at 1440, while the
+			// page's own `padding` lives in the `page` layer — after `shell` — and stays at 24.
+			const frame = frameAt("file", WIDE);
+			expect(frame.headGutter).toBe(32);
+			expect(frame.paneGutter).toBe(24);
+			expect(frame.headGutter - frame.paneGutter).toBe(GUTTER_APART);
+			// Below the step both are 24, so the disagreement is the breakpoint's, not a constant.
+			const narrow = frameAt("file", FOLD + 1);
+			expect(narrow.headGutter - narrow.paneGutter).toBe(0);
+		});
+
+		test("sets the fence's ink 18px into the paragraph's edge", async () => {
+			// Documented, not fixed: `styles.ts` says the prose and its code start on one edge, and
+			// a fence draws a 2px border and 16px of padding, so its text starts 18px inside. The
+			// boxes agree; the ink does not.
+			if (server === undefined || browser === undefined) throw new Error("the suite's page was not served");
+			const page = await browser.newPage({ viewport: { width: WIDE, height: 900 }, deviceScaleFactor: 1 });
+			try {
+				await page.goto(new URL("view/README.md", server.url).toString(), { waitUntil: "load" });
+				await page.waitForSelector(".bf-md > pre code", { state: "visible" });
+				await untilStable(page);
+				const paragraph = await contentLeft(page, ".bf-md > p");
+				const fence = await contentLeft(page, ".bf-md > pre code");
+				expect(fence - paragraph).toBe(FENCE_OFFSET);
+			} finally {
+				await page.close();
+			}
+		});
+	});
+});
