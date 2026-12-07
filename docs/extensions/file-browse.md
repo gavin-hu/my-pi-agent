@@ -25,11 +25,11 @@ quick open.
 |---|---|
 | Open the page | `/browse` — at the working directory, `/browse <path>` for a subdirectory, `/browse @<file>` to open that file |
 | Jump to a file | `Ctrl+K` (`Cmd+K`), then type part of the path |
-| Read Markdown as a page | click the file; the toolbar has a raw view |
+| Read Markdown as a page | click the file; the head's strip switches to the raw view |
 | See what a file is | the card's head: its kind, size and date |
 | Look at an image | click it — thumbnails are inline in the listing |
 | See how much is uncommitted | the **changes** tag in the header, which counts the changed files and their totals |
-| Paste a line reference | select lines, then copy the `path:12-30` form |
+| Paste a line reference | select lines, then the `⋯` menu's copy reference |
 | Sort a folder | the Name / Size / Modified headers |
 | See every key on the page | `?` opens the shortcut sheet |
 | Find the address again | `/browse status` |
@@ -42,7 +42,8 @@ quick open.
 ```
 
 The URL is printed and the page opens on the project's port. `Ctrl+K` finds a
-file, and the toolbar copies a path, the contents, or a line reference.
+file, and the `⋯` menu at the end of a file's head copies its path, its contents, or
+a line reference.
 
 [Browse your working directory](../tutorials/first-browse.md) walks the page.
 
@@ -79,9 +80,9 @@ so a long line behaves the same on both: it wraps at the phone width and scrolls
 panel takes focus so a keyboard can scroll it.
 
 **Sorting and copying.** Directories come first; the sort is remembered per
-browser. The toolbar copies a path, the contents, or a `path:12-30` reference for
-a selection, and toggles line wrapping — a narrow window wraps by default, and
-the button asks for it above that.
+browser. A file's head holds the rendered/raw strip and the wrap toggle, and one `⋯`
+menu at its end: copy the path, contents, or a `path:12-30` reference, or download
+the file. The toggle asks for wrapping above the phone width, which wraps anyway.
 
 **Live status.** While a page is open it patches its own tags and row markers
 from `/files/events`: branch, change markers, and the reload hint it shows when
