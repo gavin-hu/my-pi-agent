@@ -129,7 +129,7 @@ names `/skill:<name>` and how the skill starts instead of a tool table — liste
 ## Conventions
 
 A TUI surface is built from Pi's built-in design system and `lib/surface/tui/`, and neither
-keeps its list here: [`docs/design-system.md`](./docs/design-system.md) is what a screen
+keeps its list here: [`lib/surface/tui/README.md`](./lib/surface/tui/README.md) is what a screen
 must do, and [`lib/README.md`](./lib/README.md)'s `surface/tui/` row is every module in the kit.
 
 ## Tool and prompt surface

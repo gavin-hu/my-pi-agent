@@ -2,8 +2,8 @@
  * The first-party browser script, served as `/app.js`.
  *
  * It is intentionally tiny and dependency-free: it only progressively enhances
- * what the server already rendered. The sidebar (filter, fold, lazy tree,
- * keyboard) is `tree.ts` and the quick-open palette is `palette.ts`; both are
+ * what the server already rendered. The sidebar (its fold control, the lazy tree,
+ * the keyboard) is `tree.ts` and the quick-open palette is `palette.ts`; both are
  * fragments of this same IIFE, interpolated below. What stays here is the shell:
  * sorting, wrapping, copying, the reading progress, and the page's keymap.
  * Navigation works without any of it.
@@ -17,7 +17,7 @@ import { CLIENT_BASE_JS } from "../../../lib/surface/page/client/base.ts";
 import { CLIENT_RUNTIME_JS, RUNTIME_PROVIDES } from "../../../lib/surface/page/client-script.ts";
 import { keysDialogScript } from "../../../lib/surface/page/keys.ts";
 import { THEME_TOGGLE_JS } from "../../../lib/surface/page/theme.ts";
-import { NARROW_MAX_PX } from "../../../lib/surface/web/components/code.ts";
+import { CODE_WRAP_MAX_PX } from "../../../lib/surface/web/components/code.ts";
 import { LIVE_CLIENT_JS } from "./live-client.ts";
 import { PALETTE_CLIENT_JS } from "./palette.ts";
 import { TREE_CLIENT_JS } from "./tree.ts";
@@ -123,7 +123,7 @@ ${TREE_CLIENT_JS}
 	var code = document.querySelector("pre.bf-code");
 	/** Whether the window is narrow enough that the kit wraps a code panel on its own. */
 	function narrowWindow() {
-		return !!(window.matchMedia && window.matchMedia("(max-width:${NARROW_MAX_PX}px)").matches);
+		return !!(window.matchMedia && window.matchMedia("(max-width:${CODE_WRAP_MAX_PX}px)").matches);
 	}
 	function applyWrap(on) {
 		if (!code) return;

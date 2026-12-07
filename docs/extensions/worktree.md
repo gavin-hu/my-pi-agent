@@ -12,7 +12,7 @@ relative paths; only the root they resolve against changes.
 - **Writes may not leave the checkout** by the path a tool is given, through a symlink, or by a
   shell redirect; a command that writes through its own arguments is not parsed (see
   [Limits](#limits)), and reads stay put only with `guard.blockReadEscapes` in
-  [configuration](../configuration-reference.md#worktree--isolated-worktrees).
+  [configuration](../configuration.md#worktree--isolated-worktrees).
 - **It never commits, merges, or pushes** — the exit handoff prints those commands.
 
 ## What you can do
@@ -119,7 +119,7 @@ it behind your back.
 
 The rest — `branchPrefix`, `fetchRemote`, `fetchTimeoutMs`, `skipOverrides`, and
 the six `guard.*` switches — are in
-[configuration](../configuration-reference.md#worktree--isolated-worktrees). To switch the
+[configuration](../configuration.md#worktree--isolated-worktrees). To switch the
 extension off, toggle `worktree` in `/bytefly`; the session then works in the
 main checkout.
 

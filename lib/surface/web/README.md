@@ -132,6 +132,13 @@ a browse case pinning both strings. Neither number is derived, and saying so bea
 1180 is a product judgement written once in `PLAN_COLLAPSE_MAX` — the review needs the measure
 more than it needs its outline beside it.
 
+**The warning is the collapse's own sentence.** `narrowWarning` shows `.bf-app__width-warning` at
+`SIDEBAR_COLLAPSE_MAX - 0.02` — `max-width` is inclusive, so a window exactly at the collapse is not
+told it is narrow — and the sentence every served page prints (`WIDTH_WARNING_TEXT`, in
+[`../page/atoms.ts`](../page/atoms.ts)) is built from that same constant. It used to name 720, a
+number 140px under the rule it described; what 720 does is
+[`CODE_WRAP_MAX_PX`](./components/code.ts), and that is a code panel's question, not the page's.
+
 A `<details>` lays its content out in a wrapper with no definite height, so the rail is
 positioned in the sidebar rather than laid out as a flex child: `.bf-app__sidebar` is
 `position:relative;overflow:hidden` and `.bf-rail` fills it. The rail is three parts —
@@ -208,8 +215,8 @@ which is the prose box's rule and not a fence's.
 
 A folded row still reads: the box breaks at a space, which is where a command's arguments already
 end, and a fence drawn as a table reflows instead of scrolling the whole document sideways. The one
-query that folds on a *width* is the file body's, scoped to `.bf-code` (`components/code.ts`), so a
-code panel keeps the answer `page/file.ts` states.
+query that folds on a *width* is the file body's, `CODE_WRAP_MAX_PX` at 720, and it is scoped to
+`.bf-code` (`components/code.ts`), so a code panel keeps the answer `page/file.ts` states.
 
 wrapper and forced colours drop the layers: on paper there is nothing out of view, and in High
 Contrast the covers would paint Canvas over the cells.

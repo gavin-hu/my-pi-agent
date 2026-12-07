@@ -4,7 +4,7 @@
  *
  * The cases sit together because the rule does, not the code: a sender's id arrives
  * in a polled message, an account's id in a login response, and a status or URL in a
- * QR poll, and each one reaches a different surface. `docs/design-system.md` is the
+ * QR poll, and each one reaches a different surface. `lib/surface/tui/README.md` is the
  * rule they hold — untrusted text never reaches a widget — and `lib/surface/tui/README.md`
  * names the function, `sanitizeLine`.
  *

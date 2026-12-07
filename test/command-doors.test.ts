@@ -10,7 +10,7 @@
  * exists.
  *
  * The commands this pack registers are *derived*, not listed again: they are read from the
- * Commands table in `docs/tools-and-commands.md`, which `test/extension-docs.test.ts:177-193`
+ * Commands table in `docs/extensions/README.md`, which `test/extension-docs.test.ts:177-193`
  * already holds equal to the live surface, so a command that moves moves here for free. What stays
  * literal is the part that is not ours — Pi's own commands, and the spans that begin at a root and
  * are not doors at all.
@@ -167,14 +167,14 @@ function doorsOf(line: string): string[] {
  * surface: one list, one owner (`test/extension-docs.test.ts`).
  */
 function registeredCommands(): string[] {
-	const page = textOf(join(repo, "docs", "tools-and-commands.md"));
+	const page = textOf(join(repo, "docs", "extensions", "README.md"));
 	const command = /^`\/([a-z][a-z0-9]*)`$/;
 	const names = tablesOf(sectionOf(page, "Commands"))
 		.flat()
 		.map((cells) => command.exec(cells[0] ?? "")?.[1])
 		.filter((name): name is string => name !== undefined);
 	// A parse that stopped matching would leave every case below comparing against nothing.
-	expect(names.length, "docs/tools-and-commands.md: the Commands table").toBeGreaterThanOrEqual(19);
+	expect(names.length, "docs/extensions/README.md: the Commands table").toBeGreaterThanOrEqual(19);
 	return names;
 }
 

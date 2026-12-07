@@ -1,7 +1,7 @@
 /**
  * The design page against the code it describes.
  *
- * `docs/design-system.md` is where a reader learns what a role and a mark mean, so it is also the
+ * `README.md` is where a reader learns what a role and a mark mean (§ What a screen must do), so it
  * one place either could outlive the table it came from: both of the page's tables are read back
  * and held to the constants that own them — the glyph table to `GLYPHS`, the colour table to
  * `TUI_TOKENS`, role for role and token for token. Both cases live here rather than in
@@ -15,13 +15,13 @@ import { type TuiRole, TUI_TOKENS } from "./tokens.ts";
 import { textOf } from "../../../test/helpers/scan.ts";
 
 describe("the design system page", () => {
-	const page = textOf(join(import.meta.dir, "../../../docs/design-system.md"));
+	const page = textOf(join(import.meta.dir, "README.md"));
 
-	/** A `## ` section's body, up to the heading after it. */
+	/** A `### ` section's body, up to the heading after it. */
 	function section(heading: string): string {
-		const at = page.indexOf(`## ${heading}`);
+		const at = page.indexOf(`### ${heading}`);
 		if (at < 0) return "";
-		const end = page.indexOf("\n## ", at + 1);
+		const end = page.indexOf("\n### ", at + 1);
 		return page.slice(at, end < 0 ? undefined : end);
 	}
 

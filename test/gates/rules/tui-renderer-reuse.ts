@@ -1,7 +1,7 @@
 /**
  * A tool renderer reuses `context.lastComponent` instead of rebuilding a frame.
  *
- * The rule behind it is `docs/design-system.md`: a frame is expensive, and Pi hands a renderer the
+ * The rule behind it is `lib/surface/tui/README.md`: a frame is expensive, and Pi hands a renderer the
  * component it drew last so an unchanged frame is not rebuilt from scratch. A `renderCall(` /
  * `renderResult(` definition without that reuse is the shape this law refuses.
  */

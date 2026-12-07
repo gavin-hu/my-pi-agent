@@ -75,7 +75,7 @@ A landing is a merge, not a rebase and not a release.
   `peerDependencies` with a `"*"` range (`test/dependencies.test.ts`).
 - State that must survive `/resume` and `/tree` lives in tool-result `details` or a custom
   entry, rebuilt from the branch; a widget is derived, never authoritative
-  ([`test/README.md`](./test/README.md), [`docs/design-system.md`](./docs/design-system.md)).
+  ([`test/README.md`](./test/README.md), [`lib/surface/tui/README.md`](./lib/surface/tui/README.md)).
 - Past 600 lines a module, past 400 a suite, or past 25 source modules a directory is named
   in the ratchet that owns it, at its exact height or count, which may only fall; a split
   deletes the row. The bar is a ceiling, not a shelf, and it is measured on the tip you
