@@ -1,11 +1,10 @@
 /**
  * The review page's own stylesheet, appended after the kit's four layers.
  *
- * The diff body is `lib/diff`'s markup, so its rules live here: a page that
- * draws `renderDiffLines` supplies the `.bf-diff-line*` and `.browse-diff-*`
- * rules, exactly as `file-browse` does. Everything else is `rv-` — this page's
- * sidebar, file section, thread and composer placement — or a kit class the kit
- * already rules.
+ * The diff body is `lib/diff`'s markup, so its rules live here: this is the one page that draws
+ * `renderDiffLines`, so it supplies the `.bf-diff-line*` and `.browse-diff-*` rules. Everything
+ * else is `rv-` — this page's sidebar, file section, thread and composer placement — or a kit
+ * class the kit already rules.
  */
 
 import { collapsedShell } from "../../../lib/surface/web/shell.ts";

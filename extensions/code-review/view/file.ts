@@ -2,9 +2,10 @@
  * One file's whole text, as the review draws it.
  *
  * The diff shows the hunks; this shows the file they came from, so a line number a comment
- * names can be found here too. It is a reader: the kit's one numbered panel, unwrapped so a long
- * line scrolls where it stands, and the comparison it belongs to named in the footer — the view of
- * the review's own list, carrying a way back rather than a way into another page.
+ * names can be found here too. It is a reader: the kit's one numbered panel, unwrapped above the
+ * phone width so a long line scrolls where it stands and wrapped below it, and the comparison it
+ * belongs to named in the footer — the view of the review's own list, carrying a way back rather
+ * than a way into another page.
  *
  * It serves its own small client (`file-client.ts`) because the review page's does the work of
  * a page that writes — comments, the place, the stream — and none of that belongs here.

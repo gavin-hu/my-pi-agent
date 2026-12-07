@@ -1,7 +1,7 @@
 /**
  * The review's document: the rail, the diff, and the review's own controls.
  *
- * The diff is drawn by `lib/diff` — the one renderer both diff pages use — and
+ * The diff is drawn by `lib/diff` — the one renderer the page's diff uses — and
  * the page carries the review state as a JSON island; comments are painted by the
  * client from that island, so a comment body reaches the document as a
  * `textContent` write rather than as markup. Every file section names its path,
@@ -203,7 +203,7 @@ function fileSection(input: FileSectionInput): string {
 	} else if (file.truncated) {
 		notes.push(`<p class="rv-file__note">Showing the first ${rows.length} diff lines for this file.</p>`);
 	}
-	const body = rows.length === 0 ? "" : diffPre({ rel: file.rel, lines: rows });
+	const body = rows.length === 0 ? "" : diffPre(file.rel, rows);
 	// The last section carries the room a row in the last screenful needs to reach the reading
 	// line. It is the section's own child, not a sibling, so the file stays `:last-child` — the
 	// bar's inset rule and the cases that query it keep the box they measure (#930).
@@ -216,28 +216,16 @@ ${body}${tail}
 }
 
 /**
- * The `<pre>` a diff or a whole file is drawn in.
+ * The `<pre>` the diff is drawn in.
  *
- * One body for the classes the renderer's rules and the page's stylesheet both read, and for
- * the one `<code>` the rendered rows go inside. A page that draws rows supplies those rules,
- * so a second copy of the opening tag is how the class list drifts from them — and the file
- * view is that second page.
+ * One body for the classes the renderer's rules and the page's stylesheet both read, and for the
+ * one `<code>` the rendered rows go inside: a second copy of the opening tag is how the class list
+ * drifts from the rules that draw it. A whole file is not a diff and has its own body —
+ * `lib/surface/page/file.ts` — so the two gutters this page draws are the comparison's only.
  */
-export function diffPre(options: {
-	rel: string;
-	lines: DiffLine[];
-	/** Extra attributes for the pre, their values escaped here. */
-	attrs?: Readonly<Record<string, string>>;
-	/** One extra class, after the three every diff pre wears. */
-	className?: string;
-}): string {
-	const extra = Object.entries(options.attrs ?? {})
-		.map(([key, value]) => ` ${key}="${escapeHtml(value)}"`)
-		.join("");
-	const klass =
-		options.className === undefined ? "bf-code bf-diff rv-diff" : `bf-code bf-diff rv-diff ${options.className}`;
-	const inner = renderDiffLines(options.lines, detectLanguage(options.rel));
-	return `<pre class="${klass}" data-path="${escapeHtml(options.rel)}"${extra}><code>${inner}</code></pre>`;
+function diffPre(rel: string, lines: DiffLine[]): string {
+	const inner = renderDiffLines(lines, detectLanguage(rel));
+	return `<pre class="bf-code bf-diff rv-diff" data-path="${escapeHtml(rel)}"><code>${inner}</code></pre>`;
 }
 
 /** The scope switch: one link per preset, the one this page was opened by current. */
