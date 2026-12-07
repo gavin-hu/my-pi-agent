@@ -111,7 +111,7 @@ mail and a live claim, so no key offers it.
 ## Limits
 
 - Same machine and OS user only: any process with your file access can read or rewrite it, with no
-authentication between sessions; the [agent directory](../security.md#the-agent-directory) is trusted input.
+authentication between sessions; the [agent directory](../security.md#what-it-reads-and-writes) is trusted input.
 - A replicated store shows another machine's sessions and machines, and nothing more: mail reaches the sessions here.
 - Pull-based for a session that joined without `wake`: a message waits for it. A board
 or team join asks for `wake`, so a handoff, an ask, or a sign starts a turn in an idle teammate.
