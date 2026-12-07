@@ -140,7 +140,7 @@ export const WEB_SHELL_CSS = `.bf-app{--pane-column:100%;--prose-cap:32rem;displ
    lives there survives the sidebar becoming a band; the list is the box that scrolls; the foot sits
    under it and never scrolls away. It is the kit's panel, pinned in the sidebar. */
 .bf-rail{position:absolute;inset:0;display:flex;flex-direction:column;min-height:0;overflow:hidden;padding:0;border:0;border-radius:0;background:var(--raised)}
-.bf-rail__head{flex:0 0 auto;display:flex;flex-direction:column;gap:var(--space-2);padding:var(--space-2) var(--space-3);border-bottom:1px solid var(--border)}
+.bf-rail__head{flex:0 0 auto;display:flex;flex-direction:column;gap:var(--space-2);padding:var(--space-2) var(--space-3);min-height:var(--chrome-row);justify-content:center;border-bottom:1px solid var(--border)}
 .bf-rail__list{flex:1 1 auto;min-height:0;overflow:auto;padding:var(--space-2)}
 .bf-rail__foot{flex:0 0 auto;max-height:40vh;overflow:auto;padding:var(--space-2) var(--space-3);border-top:1px solid var(--border)}
 /* The pane: one optional row above the document, then the document's box. The scroller stays the
@@ -150,7 +150,7 @@ export const WEB_SHELL_CSS = `.bf-app{--pane-column:100%;--prose-cap:32rem;displ
    at the pane's column, so a breadcrumb starts where the paragraph under it starts and the file's
    facts end where the table ends. Un-capped, the head is the pane's full width and at 2k its two ends
    disagreed with the column by 230px on both sides. */
-.bf-pane__head{flex:0 0 auto;display:flex;justify-content:center;border-bottom:1px solid var(--border);padding:var(--space-2) var(--space-4)}
+.bf-pane__head{flex:0 0 auto;display:flex;justify-content:center;align-items:center;min-height:var(--chrome-row);border-bottom:1px solid var(--border);padding:var(--space-2) var(--space-4)}
 .bf-pane__head>*{width:100%;max-width:var(--pane-column)}
 .bf-pane__content{flex:1 1 auto;min-height:0}
 /* The document's one column, centred in the pane. The blocks inside it align on its left edge, which

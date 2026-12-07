@@ -107,17 +107,23 @@ function renderLayout(layout: Layout): string {
 				facts: raw(`${renderGit(layout.git)}
     ${renderChanges(layout.summary, layout.live)}
     ${renderLiveChrome(layout.live)}`),
+				// The board's two rows, and the board's prompt line for the same reason: the quick open is the
+				// page's one control, so it rides the header; the path filter stays above the tree it narrows,
+				// where a reader typing in it can see the rows change.
+				controlsClass: "browse-bar",
+				controls: raw(`<div class="bf-app__group">
+    <button type="button" class="bf-field bf-field--button" id="quick-open" aria-haspopup="dialog"><span>quick open</span><kbd class="bf-kbd">/</kbd></button>
+  </div>`),
 			},
 			body: {
 				// The icon sprite, the copy status and the no-script rules must precede the shell.
 				before: raw(`<p class="sr-only" id="copy-status" role="status" aria-live="polite"></p>
-<noscript><style>.bf-field{display:none}.browse-side__filters{display:none}.bf-tree__tw--toggle{visibility:hidden}.bf-btn{display:none}.browse-quick-open{display:none}th .bf-sort{pointer-events:none;cursor:default}</style></noscript>
+<noscript><style>.bf-field{display:none}.browse-side__filters{display:none}.browse-bar{display:none}.bf-tree__tw--toggle{visibility:hidden}.bf-btn{display:none}th .bf-sort{pointer-events:none;cursor:default}</style></noscript>
 ${SPRITE}`),
 				rail: {
 					label: "File tree",
 					summary: raw("Files"),
-					head: raw(`<button type="button" class="bf-field bf-field--button" id="quick-open" aria-haspopup="dialog"><span>quick open</span><kbd class="bf-kbd">/</kbd></button>
-<div class="browse-side__filters">
+					head: raw(`<div class="browse-side__filters">
   <label class="bf-field">⌕ <input class="bf-input" id="filter" type="search" placeholder="filter paths…" aria-label="Filter paths"></label>
   <button type="button" class="bf-btn" id="fold-all" title="Fold or expand every folder">fold all</button>
 </div>`),

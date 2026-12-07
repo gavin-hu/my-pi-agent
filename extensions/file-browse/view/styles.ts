@@ -10,9 +10,11 @@ import { pageSheet } from "../../../lib/surface/web/sheet.ts";
 
 /** The kit's four layers, then the page-only `browse-*` rules. */
 export const BROWSE_CSS = pageSheet(`.browse-git{font-family:var(--font-mono)}
-/* The quick-open wears the kit's prompt line; the head owns the gap under it, and the filter row
-   is the field plus its one control. */
+/* The quick-open wears the kit's prompt line and rides the header's control row, as the board's
+   filter does; the path filter stays above the tree it narrows, where its rows answer back. */
 #quick-open{gap:var(--space-2)}
+.browse-bar{gap:var(--space-3)}
+.browse-bar .bf-field{width:15rem}
 .browse-side__filters{display:flex;align-items:center;gap:var(--space-2)}
 .browse-side__filters .bf-field{flex:1 1 auto;min-width:0}
 .browse-side__filters .bf-btn{flex:0 0 auto;white-space:nowrap}
@@ -42,8 +44,11 @@ body.palette-open{overflow:hidden}
    padding for the pages that bring a card and a listing brings none, so without this the title and
    the table sit flush on the rail's rule. The column is the page's, not the document's: a folder's
    table wants a line a reader can follow as much as a paragraph does, and at 2k an uncapped one ran
-   1692px. Same gutter as the shell's rows, so a card and a table share one inset. */
-.browse-page{--column:var(--measure-wide);--prose-cap:32rem;--pane-column:var(--column);padding:var(--space-5) var(--space-6)}
+   1692px. Same gutter as the shell's rows, so a card and a table share one inset. The head above it
+   takes no top padding: the pane's row is the shell's chrome row, flush with the rail's head, so the
+   one hairline under both lands on one y — and the document's air moves onto the content below it. */
+.browse-page{--column:var(--measure-wide);--prose-cap:32rem;--pane-column:var(--column);padding:0 var(--space-6) var(--space-5)}
+.browse-page .bf-pane__content{padding-top:var(--space-5)}
 /* A document is read in the kit's prose measure, and its card is that measure plus the card's own
    gutters: the text fills the card instead of running as a ribbon down the left of a wider box, and
    a fence or a table takes exactly the width the paragraph has. The listing keeps the wide column —
@@ -83,8 +88,14 @@ body.palette-open{overflow:hidden}
    the prose starts exactly where its code does and the plane bleeds left of both. */
 /* The facts ride the pane's head row, right of the breadcrumbs: the values the record's own meta
    line used to repeat. */
-.browse-pane-head{display:flex;align-items:baseline;gap:var(--space-3)}
-.browse-file-facts{margin-left:auto;display:flex;align-items:baseline;gap:0;font-size:var(--fs-xs);color:var(--dim)}
+/* The head row: the path on the left, the facts on the right, on the pane's own inset — the
+   breadcrumb's own bottom padding belongs to a crumb that stands above content, not to one that is
+   the row. It wraps rather than squeezing, and the crumb never shrinks: a path squeezed to fit
+   wraps inside its own segments, which reads as a broken row and grows the head instead of giving
+   the facts a line. */
+.browse-pane-head{display:flex;align-items:baseline;gap:var(--space-1) var(--space-3);flex-wrap:wrap}
+.browse-pane-head .bf-crumbs{flex:0 0 auto;padding-bottom:0}
+.browse-file-facts{margin-top:0;margin-left:auto;display:flex;align-items:baseline;gap:0;font-size:var(--fs-xs);color:var(--dim)}
 .browse-facts__sep{color:var(--dim);padding:0 5px}
 .browse-facts__state--dirty{color:var(--warn)}
 /* The outline is the rail's foot, under the tree: the shell owns the band's chrome and the pinning
