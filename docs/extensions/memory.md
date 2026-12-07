@@ -129,7 +129,7 @@ added the next time a line is rewritten, and the header moves to `v2`, by hand, 
 | `statusTtlDays` | `30` | Days a `status` is recalled without a fresh assertion (1–365). |
 
 They live in the `memory` section of `bytefly.json`
-([configuration](../configuration-reference.md#memory--durable-notes)). To switch the
+([configuration](../configuration.md#memory--durable-notes)). To switch the
 extension off, toggle `memory` in `/bytefly`; the files stay on disk.
 
 ## Learn more

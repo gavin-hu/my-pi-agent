@@ -125,7 +125,7 @@ every write, so it converges rather than serializing ([two machines, one store](
 ## Settings
 
 `board.wip` — `plan` (3), `execute` (5), `perOwner` (1), each clamped 1–20 — live in `bytefly.json`
-([configuration](../configuration-reference.md#board--the-shared-feature-board)).
+([configuration](../configuration.md#board--the-shared-feature-board)).
 Toggle `board` in `/bytefly` to switch the tool off; a session on no team is offered neither it nor `card`.
 
 ## Learn more

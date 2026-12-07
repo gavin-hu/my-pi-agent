@@ -110,14 +110,14 @@ mail and a live claim, so no key offers it.
 ## Limits
 
 - Same machine and OS user only: any process with your file access can read or rewrite it, with no
-authentication between sessions; the [agent directory](../security.md#the-agent-directory) is trusted input.
+authentication between sessions; the [agent directory](../security.md#what-it-reads-and-writes) is trusted input.
 - A replicated store shows another machine's sessions and machines, and nothing more: mail reaches the sessions here.
 - Pull-based for a session that joined without `wake`: a message waits for it. A board
 or team join asks for `wake`, so a handoff, an ask, or a sign starts a turn in an idle teammate.
 - Reading is not joining: `/sessions` shows a board you are not on until you join or act.
 - Mail is kept, not consumed: a `read` marks it told so the count falls, and the files stay until a person clears one or the clock ends it. An unusable `after` or `before` continues from the last page rather than refusing the read.
 - Membership belongs to the process, not the transcript: a `/new` and a `/reload` keep the record — its name, its watch, its claims, its unread count — so a reloaded pane is still on the bus and its next start beats it, while a quit, a `/resume` and a `/fork` give the row up. A row a peer's prune takes ends it the same way a quit does, and a later beat cannot put it back — a join is the only write that creates a row, and every other one replaces — so the pane says so once, `session-bus: a peer pruned this session's row; it is off the bus until /team join`, and keeps its store and id for the next join. A join then takes back the id a process that died left under the transcript, so a resumed pane's address resolves again; every read names the row this process serves rather than a dead one its transcript id still names, and a record whose process has ended is nobody's membership, so no surface draws its name.
-- A pane that loads this package from a checkout can hold modules from either side of a landing: the entry imports `status.ts`, `open.ts`, the record writer, the mail family and `overlap.ts` on first use, so one of those is read from disk *later* than the `runtime.ts` that hands it its arguments. Nothing shows until a landing changes what one expects of the other, and then it is one sentence — `recordTypes is not a function` on the first `session status` after it, and on a `send` of an `ask`, which reads status first. Nothing is broken and no suite can see it: `/reload`, or a restart, re-imports the entry as one commit, and a pane started after the landing cannot hit it. The [troubleshooting index](../troubleshooting.md) keys the sentence.
+- A pane that loads this package from a checkout can read two halves of the code from either side of a landing, and then its first read fails with a sentence about a function that is not there. Nothing is broken: `/reload`, or a restart, loads the entry whole, and a pane started after the landing cannot hit it. The [troubleshooting index](../troubleshooting.md) keys the sentence.
 - The board acts on your own state only — it never consumes mail or touches a peer's claims.
 - Two listening peers can wake each other in a loop; stop listening on one.
 - A fan-out is one file per inbox, so it can be partial; the result names the delivered and the missed.
@@ -127,7 +127,7 @@ or team join asks for `wake`, so a handoff, an ask, or a sign starts a turn in a
 The `session-bus` section states the two mail ages — `messageTtlMinutes` (a day) and
 `unheldGraceMinutes` (an hour) — read once at the start, so a change lands on the next session or
 `/reload`. Every other limit is fixed: heartbeat (10 s), poll (2 s), session TTL (10 min). Off, in
-`/bytefly`, the team goes ([what that costs](../minimal-install.md#what-switching-one-off-costs)).
+`/bytefly`, the team goes ([what that costs](../install.md#switch-a-part-off)).
 
 ## Learn more
 

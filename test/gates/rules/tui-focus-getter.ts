@@ -4,7 +4,7 @@
  * Pi's `isFocusable` is `"focused" in component`, and TUI then writes `component.focused = true`
  * when focus moves. A read-only accessor under that name crashes the process on the way back to the
  * editor, so declaring it means declaring both halves — or naming the getter for what it returns.
- * The rule behind it is `docs/design-system.md`, and the modules that carry it are
+ * The rule behind it is `lib/surface/tui/README.md`, and the modules that carry it are
  * `lib/surface/tui/README.md`.
  */
 
