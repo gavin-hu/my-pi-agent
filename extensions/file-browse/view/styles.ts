@@ -80,12 +80,13 @@ body.palette-open{overflow:hidden}
 .bf-record{border:0}
 .bf-record,.bf-code,.bf-md,.browse-listing{height:auto!important;max-height:none!important;overflow:visible!important}
 }
-/* The document's column, and the one edge everything in it starts on. Two widths, because a code
-   review wants the code wide and a paragraph wants a line a reader can follow: the column is the
-   page's to give, the prose is capped inside it, and nothing is centred on its own axis — a fence
-   and the paragraph above it begin on the same vertical, which is the line a reviewer scans. */
-/* One edge, and it is the fence's own text edge: a fence draws a 2px border and 16px of padding, so
-   the prose starts exactly where its code does and the plane bleeds left of both. */
+/* The document's column, and the one edge its text starts on. Two widths, because a code review
+   wants the code wide and a paragraph wants a line a reader can follow: the column is the page's to
+   give, the prose is capped inside it, and nothing is centred on its own axis — a fence's code and
+   the paragraph above it share one vertical, which is the line a reviewer scans. */
+/* The fence's ink is that vertical because the kit makes it so: the fence's frame hangs into the
+   card's gutter by its own 2px rule and 16px of padding, so the plane bleeds and the code does not
+   (components/prose.ts owns the arithmetic; this page only has to leave the gutter wide enough). */
 /* The facts ride the record's own head, beside the title: the pane's row above the document went with
    the breadcrumbs, so a file states what it is once and in one place. */
 @media (min-width:2000px){
