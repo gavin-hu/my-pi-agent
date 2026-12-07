@@ -9,6 +9,7 @@
  */
 
 import { type KeyHint, keysSheet, tabStrip, tabTitle } from "../../../lib/surface/page/atoms.ts";
+import { renderFileBody } from "../../../lib/surface/page/file.ts";
 import { pageFrame } from "../../../lib/surface/page/frame.ts";
 import { SIDEBAR_COLLAPSE_MAX } from "../../../lib/surface/web/shell.ts";
 import { escapeHtml } from "../../../lib/kernel/core/escape.ts";
@@ -18,8 +19,7 @@ import { formatSize } from "../../../lib/kernel/core/text.ts";
 import { lastSegment } from "../../../lib/kernel/core/path.ts";
 import type { GitStatus } from "../git/git.ts";
 import type { ChangeIndex } from "../live/live.ts";
-import { detectLanguage, highlightLines, type HighlightLanguage } from "../../../lib/kernel/core/highlight.ts";
-import { createBudget, HIGHLIGHT_PLAIN_NOTE } from "../../../lib/kernel/core/highlight-scan.ts";
+import { HIGHLIGHT_PLAIN_NOTE } from "../../../lib/kernel/core/highlight-scan.ts";
 import { FOLDER_ICON, iconHref, languageOf, SPRITE, type IconSpec } from "./icons.ts";
 import { type MarkdownHeading, renderMarkdownDocument } from "./markdown.ts";
 import { type RailFacts, renderFileFacts, renderFileOutline } from "./rail.ts";
@@ -289,23 +289,6 @@ function markdownBaseDir(rel: string): string {
 	return slash === -1 ? "" : rel.slice(0, slash);
 }
 
-/**
- * A code block's inner HTML, and whether the pass that drew it went plain.
- *
- * `steps` is the pass's step allowance: absent is the shared default, and a case names `1` to drive
- * the fallback a page gets instead of a render that never returns.
- */
-function renderCodeLines(
-	lines: string[],
-	language: HighlightLanguage | undefined,
-	steps: number | undefined,
-): { html: string; plain: boolean } {
-	const budget = createBudget(steps);
-	const rendered = language ? highlightLines(lines, language, budget) : lines.map((line) => escapeHtml(line));
-	const html = rendered.map((line) => `<span class="bf-code__line">${line.length > 0 ? line : " "}</span>`).join("");
-	return { html, plain: budget.spent };
-}
-
 /** The shortcuts every page shares, plus whatever the page adds. */
 function pageKeys(...extra: KeyHint[]): KeyHint[] {
 	return [
@@ -369,7 +352,6 @@ function renderFileActions(page: FilePage, download: string): string {
 export function renderFilePage(page: FilePage): string {
 	const name = page.rel.slice(page.rel.lastIndexOf("/") + 1);
 	const spec = languageOf(name);
-	const language = page.file.kind === "text" ? detectLanguage(name) : undefined;
 	// Text is always served as octet-stream, so the response type says nothing about the file; the
 	// language label, size, and date are the useful metadata.
 	const meta = `${spec.label} · ${formatSize(page.file.size)} · ${formatDate(page.file.mtimeMs)}`;
@@ -403,8 +385,8 @@ export function renderFilePage(page: FilePage): string {
 			headings = document.headings;
 			content = `<article class="bf-md">${document.html}</article>`;
 		} else {
-			const code = renderCodeLines(page.file.lines, language, page.highlightSteps);
-			content = `<pre class="bf-code bf-code--numbered" data-path="${escapeHtml(page.rel)}"><code>${code.html}</code></pre>`;
+			const code = renderFileBody({ rel: page.rel, lines: page.file.lines }, { steps: page.highlightSteps });
+			content = code.html;
 			if (code.plain) notes.push(HIGHLIGHT_PLAIN_NOTE);
 		}
 		if (page.file.truncated)

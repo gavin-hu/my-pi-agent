@@ -3,7 +3,8 @@
  * sits on.
  *
  * {@link NARROW_MAX_PX} is one number for both sides of the wrap rule — the media query here and
- * `file-browse`'s own control, which has to know what the page is already doing.
+ * the two page controls that have to know what the page is already doing: `file-browse`'s, which
+ * seeds from it, and the review file route's, which seeds from it too.
  */
 
 /** Viewport width, in px, at and below which a code panel wraps its lines. */

@@ -25,12 +25,19 @@ function stage(root: string) {
 describe("the whole-file route", () => {
 	const root = temps.track(mkdtempSync(join(tmpdir(), "pi-review-file-")));
 
-	test("serves a listed file's whole text, with the diff's own gutter", async () => {
+	test("serves a listed file's whole text, in the kit's counted panel", async () => {
 		const { handler } = stage(root);
 		const response = await reply(handler, request("GET", "/file?scope=base&path=a.ts"));
 		expect(response.status).toBe(200);
-		expect(String(response.body)).toContain('data-path="a.ts"');
-		expect(String(response.body)).toContain("browse-diff-no");
+		const html = String(response.body);
+		// Read from the body, not the sheet: `REVIEW_CSS` is inlined in a `<style>` above it and rules
+		// the diff's gutters, so a bare `toContain` would pass on a page that drew no body at all.
+		const body = html.slice(html.indexOf("<body"));
+		expect(body).toContain('<pre class="bf-code bf-code--numbered" data-path="a.ts"');
+		expect(body).toContain('class="bf-code__line"');
+		// A whole file is not a comparison: no sign, and no second number column.
+		expect(body).not.toContain("browse-diff-no");
+		expect(body).not.toContain("browse-diff-sign");
 	});
 
 	test("refuses a path the review does not list, and a request that names none", async () => {

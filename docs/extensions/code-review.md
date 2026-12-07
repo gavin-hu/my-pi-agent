@@ -85,10 +85,12 @@ rail shows that file and an **all files** link back, while the count and the pro
 still name the whole scope — `1 of 2 files` for a page drawing one of two — and the
 snapshot and its token stay the whole scope's. The head's **view file** serves the
 whole file at `/review/file?<the comparison>&path=<rel>`: only a listed path, read under the
-reviewed checkout, on its own one-number gutter — a file's two sides are the same number, so
-the second column and the sign would be blanks — wrapping by default, with the diff's own
-**wrap** button, the comparison in its footer and a way back. A file past the line cap says how
-many of how many lines it showed, when the read was whole; a binary or empty file says so.
+reviewed checkout, in the kit's counted code panel — the same body the browse file page draws, so a
+long line scrolls here exactly as it does there, and wrapping is the **wrap** button's to ask for
+or the phone width's to give — with the comparison in its footer and a way back. A file past the
+line cap says how
+many of how many lines it showed, when the read was whole; a binary or empty file says so, and a
+highlight pass that ran out of steps says that too.
 `n` and `p` step this file's
 hunks and `[` and `]` the whole review's, each moving the place to the hunk's first
 changed line, a third down the diff so the lines above it are read too; a deep link
