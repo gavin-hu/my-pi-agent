@@ -62,6 +62,7 @@ const TERMS: readonly Term[] = [
 	{ root: "bf-md", word: "Markdown body" },
 	{ root: "bf-media", word: "media" },
 	{ root: "bf-note", word: "note" },
+	{ root: "bf-outline", word: "outline" },
 	{ root: "bf-panel", word: "panel" },
 	{ root: "bf-quote-chip", word: "quote chip" },
 	{ root: "bf-record", word: "record" },
@@ -214,6 +215,16 @@ describe("the document's rules", () => {
 			".bf-md>.md-table-frame,.bf-md>.bf-row,.bf-md>pre{max-width:var(--measure-wide)}",
 		);
 		expect(WEB_COMPONENTS_CSS).toContain("@container (max-width:600px){.bf-md td{min-width:14em}}");
+	});
+
+	test("keeps the inline margins a page sets, and hangs a bullet instead of indenting it", () => {
+		// `margin:0 0 1em` reset the `margin-inline:auto` above it at higher specificity, so centring
+		// never worked and a page could not anchor its own column either. A list item starts on the
+		// prose edge, so the bullet hangs; a paragraph opening on a code span starts there too.
+		expect(WEB_COMPONENTS_CSS).toContain(".bf-md>*{max-width:var(--measure-prose);margin-inline:auto}");
+		expect(WEB_COMPONENTS_CSS).toContain("margin-block:0 1em}");
+		expect(WEB_COMPONENTS_CSS).toContain(".bf-md ul,.bf-md ol{padding-left:0}");
+		expect(WEB_COMPONENTS_CSS).toContain(".bf-md p>code:first-child{padding-left:0}");
 	});
 
 	test("strokes the tick in the appearance's canvas, not a literal white", () => {

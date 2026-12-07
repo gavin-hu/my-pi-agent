@@ -140,8 +140,12 @@ const SCALES =
 	"--space-1:4px;--space-2:8px;--space-3:12px;--space-4:16px;--space-5:20px;--space-6:24px;--space-7:32px;--space-8:48px;" +
 	"--radius-sm:4px;--radius-md:6px;--radius-lg:8px;--radius-badge:4px;" +
 	// Two widths, because a document reads at one and compares at the other: prose obeys the
-	// measure, while a table, a fence or a claim/proof row may take the wide column.
-	"--measure-prose:78ch;--measure-wide:1012px;" +
+	// measure, while a table, a fence or a claim/proof row may take the wide column. The measure is
+	// a length and not a `ch` count: `ch` is the advance of the font's zero, and it re-resolves
+	// against every element's own font and weight, so one token gave a 15px paragraph 737px and an
+	// 18.75px heading 971px — three right edges for one document. 46rem is the 736px body text
+	// measured today, written once.
+	"--measure-prose:46rem;--measure-wide:1012px;" +
 	// The plane a document sits on, so the kit's table fades toward the page rather than a guessed
 	// colour. A page that is not the canvas sets it (`file-browse` sets --surface on its record).
 	"--md-plane:var(--canvas);" +
