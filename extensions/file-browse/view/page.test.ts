@@ -33,24 +33,30 @@ import { BROWSE_CSS } from "./styles.ts";
 import { TREE_CLIENT_JS } from "./tree.ts";
 
 describe("page chrome", () => {
-	test("renders the skip link, tree, filter, theme toggle, and keyboard sheet", () => {
+	test("renders the skip link, tree, theme toggle, and keyboard sheet", () => {
 		const html = directoryPage();
 		expect(html).toContain('href="#main"');
 		expect(html).toContain('id="main"');
 		expect(html).toContain('id="copy-status"');
-		expect(html).toContain('id="tree-empty"');
 		expect(html).toContain('id="theme-toggle"');
 		expect(html).toContain('src="/theme.js"');
 		expect(html).toContain('id="keys-open"');
 		expect(html).toContain('id="keys-dialog" hidden');
 		// Two rows, as the board's header draws them: the identity row, a rule, then the page's own
-		// control — the quick open. The path filter stays in the rail head, above the tree it narrows.
+		// control — the quick open.
 		expect(html).toContain('<div class="bf-app__rule"></div><div class="bf-app__ctl browse-bar">');
 		expect(html).toContain('id="quick-open"');
-		expect(html).toContain('<div class="bf-rail__head"><div class="browse-side__filters">');
-		expect(html).toContain('id="filter"');
 		expect(html).toContain('<details class="bf-app__sidebar" open>');
-		expect(html).toContain("<noscript>");
+		// The rail and the pane start at the top of their own boxes: the rail's head row — the path
+		// filter — and the pane's head row — crumbs and facts — both went, so no chrome line stands
+		// above either.
+		expect(html).not.toContain('<div class="bf-rail__head">');
+		expect(html).not.toContain('<div class="bf-pane__head">');
+		expect(html).not.toContain('<div class="bf-rail__foot">');
+		expect(html).not.toContain('id="filter"');
+		expect(html).not.toContain('id="tree-empty"');
+		expect(html).not.toContain('<nav class="bf-crumbs" aria-label="Breadcrumb">');
+		expect(html).not.toContain('<nav class="bf-outline" aria-label="On this page">');
 		expect(html).toContain('<span class="bf-tree__tw bf-tree__tw--spacer" aria-hidden="true"></span>');
 		expect(html).toContain('aria-expanded="true"');
 		expect(html).toContain('<div class="bf-app__id">');
@@ -258,13 +264,18 @@ describe("directory page", () => {
 		expect(html).not.toContain('href="/view/dangling"');
 	});
 
-	test("publishes the fold-all control and the quick-open trigger", () => {
+	test("publishes the fold-all control on the tree's root row, and the quick-open trigger", () => {
 		const html = directoryPage();
 		expect(html).toContain('id="fold-all"');
 		expect(html).toContain('title="Fold or expand every folder"');
 		expect(html).toContain("<dd>Fold or expand every folder</dd>");
 		expect(html).toContain('id="quick-open"');
 		expect(html).toContain('aria-haspopup="dialog"');
+		// The control is the root row's and no other's: it sits after the root's own path and before
+		// the first child's, so the tree folds from the row the tree is rooted at.
+		const fold = html.indexOf('id="fold-all"');
+		expect(fold).toBeGreaterThan(html.indexOf('data-path=""'));
+		expect(fold).toBeLessThan(html.indexOf('data-path="sub"'));
 	});
 
 	test("shows the changes chip with its totals, or a hidden shell when live", () => {

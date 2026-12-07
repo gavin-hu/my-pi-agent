@@ -208,10 +208,10 @@ function execApi(): Pick<ExtensionAPI, "exec"> {
 	};
 }
 
-/** The page is ready once the sidebar and the rendered Markdown are both drawn. */
+/** The page is ready once the tree's fold control and the rendered Markdown are both drawn. */
 const READY = `(function () {
 	var article = document.querySelector("article.bf-md");
-	return !!document.getElementById("filter") && !!article && (article.textContent || "").trim().length > 0;
+	return !!document.getElementById("fold-all") && !!article && (article.textContent || "").trim().length > 0;
 })()`;
 
 /** Serve one directory and capture one file page. */

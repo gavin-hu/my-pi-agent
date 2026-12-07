@@ -20,8 +20,7 @@ import type { GitStatus } from "../git/git.ts";
 import type { ChangeIndex } from "../live/live.ts";
 import { HIGHLIGHT_PLAIN_NOTE } from "../../../lib/kernel/core/highlight-scan.ts";
 import { FOLDER_ICON, iconHref, languageOf, SPRITE, type IconSpec } from "./icons.ts";
-import { type MarkdownHeading, renderMarkdownDocument } from "./markdown.ts";
-import { type RailFacts, renderFileFacts, renderFileOutline } from "./rail.ts";
+import { renderMarkdownDocument } from "./markdown.ts";
 import { encodePath } from "../files/paths.ts";
 import { BROWSE_CSS } from "./styles.ts";
 import { raw } from "../../../lib/kernel/core/html.ts";
@@ -78,7 +77,6 @@ interface Layout {
 	rootLabel: string;
 	tree: TreeNode;
 	currentRel: string;
-	breadcrumbs: string;
 	main: string;
 	footerNote: string;
 	/** Extra classes on `main`, for page-scoped rules. */
@@ -90,10 +88,6 @@ interface Layout {
 	summary?: ChangeSummary;
 	/** Live status chrome; omitted when the channel is off. */
 	live?: LivePage;
-	/** The rail's foot: the document's outline; omitted when the file has too few sections. */
-	foot?: string;
-	/** The file's facts, on the pane's head row beside the breadcrumbs; omitted for a listing. */
-	facts?: string;
 }
 
 /** A full page: one rail, one pane, and the page's own lead and tail. */
@@ -108,8 +102,7 @@ function renderLayout(layout: Layout): string {
     ${renderChanges(layout.summary, layout.live)}
     ${renderLiveChrome(layout.live)}`),
 				// The board's two rows, and the board's prompt line for the same reason: the quick open is the
-				// page's one control, so it rides the header; the path filter stays above the tree it narrows,
-				// where a reader typing in it can see the rows change.
+				// page's one control, so it rides the header and the tree below it is only rows.
 				controlsClass: "browse-bar",
 				controls: raw(`<div class="bf-app__group">
     <button type="button" class="bf-field bf-field--button" id="quick-open" aria-haspopup="dialog"><span>quick open</span><kbd class="bf-kbd">/</kbd></button>
@@ -118,26 +111,19 @@ function renderLayout(layout: Layout): string {
 			body: {
 				// The icon sprite, the copy status and the no-script rules must precede the shell.
 				before: raw(`<p class="sr-only" id="copy-status" role="status" aria-live="polite"></p>
-<noscript><style>.bf-field{display:none}.browse-side__filters{display:none}.browse-bar{display:none}.bf-tree__tw--toggle{visibility:hidden}.bf-btn{display:none}th .bf-sort{pointer-events:none;cursor:default}</style></noscript>
+<noscript><style>.bf-field{display:none}.browse-bar{display:none}.bf-tree__tw--toggle{visibility:hidden}.bf-btn{display:none}th .bf-sort{pointer-events:none;cursor:default}</style></noscript>
 ${SPRITE}`),
 				rail: {
 					label: "File tree",
 					summary: raw("Files"),
-					head: raw(`<div class="browse-side__filters">
-  <label class="bf-field">⌕ <input class="bf-input" id="filter" type="search" placeholder="filter paths…" aria-label="Filter paths"></label>
-  <button type="button" class="bf-btn" id="fold-all" title="Fold or expand every folder">fold all</button>
-</div>`),
-					list: raw(`<nav class="bf-tree" aria-label="File tree">${renderTree(layout.tree, layout.currentRel, layout.base, layout.summary)}</nav>
-<p class="bf-note" id="tree-empty" hidden>No matches.</p>`),
-					...(layout.foot === undefined ? {} : { foot: raw(layout.foot) }),
+					list: raw(
+						`<nav class="bf-tree" aria-label="File tree">${renderTree(layout.tree, layout.currentRel, layout.base, layout.summary)}</nav>`,
+					),
 				},
 				pane: {
 					mainId: "main",
 					label: "content",
 					...(layout.mainClass === undefined ? {} : { mainClass: layout.mainClass }),
-					head: raw(
-						`<div class="browse-pane-head"><nav class="bf-crumbs" aria-label="Breadcrumb">${layout.breadcrumbs}</nav>${layout.facts === undefined ? "" : `<span class="bf-note browse-file-facts">${layout.facts}</span>`}</div>`,
-					),
 					body: raw(layout.main),
 				},
 			},
@@ -153,26 +139,28 @@ ${SPRITE}`),
 	);
 }
 
-/** The breadcrumb trail for a root-relative path, up to (not including) the current page. */
-export function renderBreadcrumbs(rel: string, base: string): string {
-	const segments = rel.split("/").filter(Boolean);
-	if (segments.length === 0) return `<span aria-current="page">home</span>`;
-	// The last segment is the current page, which the heading or card title names;
-	// the trail stops at its parent so the name is not shown twice.
-	const parts = [`<a href="${base}/browse/">home</a>`];
-	let accumulated = "";
-	for (const segment of segments.slice(0, -1)) {
-		accumulated = accumulated ? `${accumulated}/${segment}` : segment;
-		parts.push(`<a href="${base}/browse/${encodePath(accumulated)}">${escapeHtml(segment)}</a>`);
-	}
-	return parts.join(`<span class="bf-crumbs__sep">/</span>`);
-}
-
 function renderTree(node: TreeNode, currentRel: string, base: string, summary?: ChangeSummary): string {
-	return `<ul>${renderTreeNode(node, currentRel, base, summary)}</ul>`;
+	return `<ul>${renderTreeNode(node, currentRel, base, summary, true)}</ul>`;
 }
 
-function renderTreeNode(node: TreeNode, currentRel: string, base: string, summary?: ChangeSummary): string {
+/**
+ * The tree's one control, at the right end of the root's row.
+ *
+ * It rides the row the tree is rooted at rather than a row of its own above the tree: the rail's head
+ * was a second line of chrome for one button and one field, and the root's row is the tree's own
+ * header. The client finds it by id, so where it sits changes nothing it does.
+ */
+function foldAllControl(): string {
+	return `<button type="button" class="bf-btn bf-tree__fold" id="fold-all" title="Fold or expand every folder">fold all</button>`;
+}
+
+function renderTreeNode(
+	node: TreeNode,
+	currentRel: string,
+	base: string,
+	summary?: ChangeSummary,
+	root = false,
+): string {
 	const expanded = node.children.length > 0;
 	const isDir = node.isDir;
 	const spec = isDir ? FOLDER_ICON : languageOf(node.name);
@@ -191,7 +179,7 @@ function renderTreeNode(node: TreeNode, currentRel: string, base: string, summar
 		: isDir
 			? `<a href="${href}" aria-expanded="${expanded}" title="${escapeHtml(node.rel)}">${name}</a>`
 			: `<a href="${href}" title="${escapeHtml(node.rel)}">${name}</a>`;
-	return `<li data-open="${expanded}"><div class="bf-tree__row"${current}${dataPath}>${twisty}${iconMarkup(spec)}${label}${changeMark(summary, node.rel, isDir)}</div>${children}</li>`;
+	return `<li data-open="${expanded}"><div class="bf-tree__row"${current}${dataPath}>${twisty}${iconMarkup(spec)}${label}${changeMark(summary, node.rel, isDir)}${root ? foldAllControl() : ""}</div>${children}</li>`;
 }
 
 function renderRow(
@@ -257,7 +245,6 @@ ${page.listing.entries.map((entry) => renderRow(entry, page.maxThumbBytes, page.
 		rootLabel: page.rootLabel,
 		tree: page.tree,
 		currentRel: page.rel,
-		breadcrumbs: renderBreadcrumbs(page.rel, page.base),
 		keys: pageKeys(),
 		main: `    ${heading}\n    ${body}`,
 		footerNote: `${page.listing.total} entr${page.listing.total === 1 ? "y" : "ies"}`,
@@ -360,10 +347,9 @@ export function renderFilePage(page: FilePage): string {
 	// language label, size, and date are the useful metadata.
 	const meta = `${spec.label} · ${formatSize(page.file.size)} · ${formatDate(page.file.mtimeMs)}`;
 	const download = `<a class="bf-btn" href="${page.base}/raw/${encodePath(page.rel)}" download>download</a>`;
-	// A document states its facts on the pane's head, so its record says the name and nothing twice;
-	// an image or a binary has no facts row, so the meta line is the only place they are said.
-	const documented = page.file.kind === "text" || page.file.kind === "markdown";
-	const metaLine = documented ? "" : `<span class="bf-record__meta">${escapeHtml(meta)}</span>`;
+	// The record's head is the one place a file states what it is: every kind says the same line,
+	// there being no second row above the card to say it on.
+	const metaLine = `<span class="bf-record__meta">${escapeHtml(meta)}</span>`;
 	const head = `<div class="bf-record__head">${iconMarkup(spec)}<h1 class="bf-record__title">${escapeHtml(name)}</h1>${metaLine}<span class="bf-spacer"></span>${renderFileActions(page, download)}</div>`;
 
 	const isMarkdown = page.file.kind === "markdown";
@@ -377,16 +363,12 @@ export function renderFilePage(page: FilePage): string {
 
 	let content: string;
 	const notes: string[] = [];
-	// The rail's outline comes from the pass that writes the headings' ids, so a link and its target
-	// cannot disagree; a source page renders no headings and gets the facts alone.
-	let headings: readonly MarkdownHeading[] = [];
 	if (page.file.kind === "text" || page.file.kind === "markdown") {
 		if (page.file.kind === "markdown" && !page.markdownRaw) {
 			const document = renderMarkdownDocument(page.file.lines.join("\n"), markdownBaseDir(page.rel), {
 				html: page.markdownHtml !== false,
 				base: page.base,
 			});
-			headings = document.headings;
 			content = `<article class="bf-md">${document.html}</article>`;
 		} else {
 			const code = renderFileBody({ rel: page.rel, lines: page.file.lines }, { steps: page.highlightSteps });
@@ -403,31 +385,15 @@ export function renderFilePage(page: FilePage): string {
 		content = `<div class="bf-empty"><p class="bf-empty__title">Looks like a binary file.</p><p class="bf-empty__sub">${escapeHtml(formatSize(page.file.size))} · ${escapeHtml(page.file.mime)}</p>${download}</div>`;
 	}
 
-	// The facts the pane's head states, in the page's own words. A file read as lines states how
-	// many; an image or a binary has no line count to state.
-	const lineCount = page.file.kind === "text" || page.file.kind === "markdown" ? page.file.totalLines : undefined;
-	const facts: RailFacts = {
-		kind: spec.label,
-		size: formatSize(page.file.size),
-		...(lineCount === undefined ? {} : { lines: lineCount }),
-		when: formatDate(page.file.mtimeMs),
-		changed: isChanged(page.summary, page.rel, false),
-	};
-	// A page with no document to outline — an image, a binary, an oversize file — says its whole story
-	// in the empty state, so it states no facts twice and has no foot.
-	const foot = documented ? renderFileOutline(headings) : undefined;
-
+	// The facts the record's head states, in the page's own words, and nothing twice.
 	return renderLayout({
 		base: page.base,
 		title: tabTitle("browse", page.rel),
 		rootLabel: page.rootLabel,
 		tree: page.tree,
 		currentRel: page.rel,
-		breadcrumbs: renderBreadcrumbs(page.rel, page.base),
 		mainClass: rendered ? "browse-page browse-measure browse-doc" : "browse-page browse-doc browse-doc--code",
 		keys,
-		...(foot === undefined ? {} : { foot }),
-		...(documented ? { facts: renderFileFacts(facts) } : {}),
 		main: `<div class="bf-record">${head}${content}</div>\n    ${notes.map((note) => `<p class="bf-note">${escapeHtml(note)}</p>`).join("\n    ")}`,
 		footerNote: page.rel,
 		git: page.git,
@@ -455,7 +421,6 @@ export function renderErrorPage(page: ErrorPage): string {
 		rootLabel: page.rootLabel,
 		tree: page.tree,
 		currentRel: "",
-		breadcrumbs: renderBreadcrumbs("", page.base),
 		mainClass: "browse-page",
 		main: `    <div class="bf-empty"><div class="bf-empty__code">${page.status}</div><p class="bf-empty__title">${escapeHtml(page.message)}</p><p class="bf-empty__sub"><a href="${page.base}/browse/">back to the served folder</a></p></div>`,
 		footerNote: "error",
