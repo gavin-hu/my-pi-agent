@@ -130,7 +130,8 @@ describe("file page", () => {
 		expect(html).toContain('<span class="bf-note browse-file-facts">');
 		expect(html).not.toContain('class="bf-record__meta"');
 		expect(html).not.toContain("application/octet-stream");
-		expect(html).not.toContain('<div class="bf-app__rule">');
+		// The control row is the header's, so the record's head carries none of the page's controls.
+		expect(html).toContain('<div class="bf-app__ctl browse-bar">');
 		expect(html).toContain("a&lt;b&gt;.txt</span></footer>");
 	});
 });
