@@ -44,6 +44,11 @@ body.palette-open{overflow:hidden}
    table wants a line a reader can follow as much as a paragraph does, and at 2k an uncapped one ran
    1692px. Same gutter as the shell's rows, so a card and a table share one inset. */
 .browse-page{--column:var(--measure-wide);--prose-cap:32rem;--pane-column:var(--column);padding:var(--space-5) var(--space-6)}
+/* A document is read in the kit's prose measure, and its card is that measure plus the card's own
+   gutters: the text fills the card instead of running as a ribbon down the left of a wider box, and
+   a fence or a table takes exactly the width the paragraph has. The listing keeps the wide column —
+   a table of names wants the room the prose does not. */
+.browse-doc{--prose-cap:var(--measure-prose);--column:calc(var(--prose-cap) + 2 * var(--space-5))}
 /* The card is the kit's record and its head is the record's row, so this page owns
    only the action group: a gap the kit cannot know, and the one line a phone keeps
    instead of a wrapped stack of buttons. */
@@ -88,8 +93,8 @@ body.palette-open{overflow:hidden}
 .bf-rail__foot .bf-outline{padding:0}
 .bf-rail__foot .bf-outline__title{margin:0 0 var(--space-1)}
 @media (min-width:2000px){
-/* 148 columns of 13px mono: a diff reads without a horizontal scroll, and past this the code looks
-   sparse more than it looks roomy. The whole page takes it, so a listing and a document centre on
-   the same two verticals. */
-.browse-page{--column:1200px}
+/* 148 columns of 13px mono: a listing reads without a horizontal scroll, and past this it looks
+   sparse more than it looks roomy. A document keeps its prose measure: a wider card is the ribbon
+   again, and a reader's line does not grow with the screen. */
+.browse-page:not(.browse-doc){--column:1200px}
 }`);
