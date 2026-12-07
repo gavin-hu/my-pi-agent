@@ -467,7 +467,6 @@ ${reloadChip({ title: isViewer ? "Reload to read the plan again" : "Reload to re
 								id: "review-sections",
 								label: "Plan sections",
 								summary: raw(band),
-								maxWidth: PLAN_COLLAPSE_MAX,
 								head: raw(railHead ?? ""),
 								list: raw(railList),
 								foot: raw(reviewHints(data.role, data.canApprove)),

@@ -54,13 +54,10 @@ export interface PageFrameDoc {
 export interface PageFrameRail {
 	/** The list's accessible name, e.g. "Changed files". */
 	label: string;
-	/** What the band says when the rail folds, at maxWidth and below. */
+	/** What the band says when the rail folds: the shell's collapse, which the page's sheet states. */
 	summary: Html;
 	/** The page's own id for its fold, where a client toggles it at the fold width. */
 	id?: string;
-	/** The viewport width this page folds its rail at, and the page's rules for it. */
-	maxWidth: number;
-	own?: string;
 	/** Filters and counts, above the fold; absent for a rail that is only a list. */
 	head?: Html;
 	/** The page's rows. */

@@ -403,7 +403,6 @@ ${keysSheet(REVIEW_KEYS)}
 				rail: {
 					label: "Changed files",
 					summary: raw("Files"),
-					maxWidth: REVIEW_NARROW_PX,
 					head: raw(railHead),
 					list: raw(railList),
 				},
