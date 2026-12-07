@@ -10,6 +10,7 @@
 import { describe, expect, test } from "bun:test";
 import { WEB_COMPONENTS_CSS } from "./components.ts";
 import { WEB_SHELL_CSS } from "./shell.ts";
+import { WEB_THEME_CSS } from "./tokens.ts";
 import { appHead, chip, keysButton, liveChip, pageFooter, reloadChip, themeToggle } from "../page/atoms.ts";
 import { CLIENT_RUNTIME_JS } from "../page/client-script.ts";
 import { paintLive } from "../page/client/status.ts";
@@ -309,5 +310,18 @@ describe("the kit's grammar", () => {
 		expect(WEB_COMPONENTS_CSS).toContain(".bf-md pre{border:0;border-left:2px solid var(--border)");
 		expect(WEB_COMPONENTS_CSS).not.toContain(".bf-md pre{border:1px solid var(--border)");
 		expect(WEB_COMPONENTS_CSS).toContain("max-width:var(--measure-prose)");
+	});
+
+	test("draws the document's code on a wash the page cannot lose", () => {
+		// A fence, a code span and a kbd each sat on `--surface`, which is the record's own plane: the
+		// block had no plane on the page it was written for, and the span stepped up to `--raised` and
+		// read louder than the block holding it. One wash, translucent so it contrasts against
+		// whichever plane a page chose, stated once beside `--md-plane`.
+		expect(WEB_COMPONENTS_CSS).toContain(
+			".bf-md code{font-family:var(--font-mono);font-size:.9em;background:var(--md-code)",
+		);
+		expect(WEB_COMPONENTS_CSS).toContain("background:var(--md-code);font:var(--fs-code)/1.55 var(--font-mono)");
+		expect(WEB_COMPONENTS_CSS).toContain("background:var(--md-code);font:var(--fs-xs)/1.6 var(--font-mono)");
+		expect(WEB_THEME_CSS).toContain("--md-code:rgba(");
 	});
 });

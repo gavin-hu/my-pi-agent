@@ -175,19 +175,6 @@ describe("web components", () => {
 		expect(WEB_COMPONENTS_CSS).not.toMatch(/#[0-9a-fA-F]{3,8}\b/);
 		expect(WEB_COMPONENTS_CSS).not.toContain("rgba(");
 	});
-
-	test("draws the document's code on a wash the page cannot lose", () => {
-		// A fence, a code span and a kbd each sat on `--surface`, which is the record's own plane: the
-		// block had no plane on the page it was written for, and the span stepped up to `--raised` and
-		// read louder than the block holding it. One wash, translucent so it contrasts against
-		// whichever plane a page chose, stated once beside `--md-plane`.
-		expect(WEB_COMPONENTS_CSS).toContain(
-			".bf-md code{font-family:var(--font-mono);font-size:.9em;background:var(--md-code)",
-		);
-		expect(WEB_COMPONENTS_CSS).toContain("background:var(--md-code);font:var(--fs-code)/1.55 var(--font-mono)");
-		expect(WEB_COMPONENTS_CSS).toContain("background:var(--md-code);font:var(--fs-xs)/1.6 var(--font-mono)");
-		expect(WEB_THEME_CSS).toContain("--md-code:rgba(");
-	});
 });
 
 describe("web layout", () => {
