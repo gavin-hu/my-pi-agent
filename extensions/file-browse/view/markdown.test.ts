@@ -187,6 +187,33 @@ describe("one emitter for both renderers", () => {
 	});
 });
 
+describe("a line is not a width", () => {
+	const long = "x".repeat(5000);
+
+	test("writes a source line whole in a paragraph, a table cell and a list item", () => {
+		// The renderer is handed no width and folds nothing: a row that does not fit is CSS's
+		// question, and this half must not answer it with a break or an ellipsis.
+		for (const source of [long, `| a |\n|---|\n| ${long} |`, `- ${long}`]) {
+			const html = renderMarkdown(source);
+			expect(html.split(long)).toHaveLength(2);
+			expect(html).not.toContain("…");
+		}
+	});
+
+	test("writes a setext heading's text whole, in its body and in the id it anchors", () => {
+		const html = renderMarkdown(`Title ${long}\n=====`);
+		expect(html).toContain(`<h1 id="title-${long}">Title ${long}</h1>`);
+		expect(html).not.toContain("…");
+	});
+
+	test("keeps every line of a fence, so the highlighter cannot fold two rows into one", () => {
+		const body = Array.from({ length: 40 }, (_, index) => `const value${index} = ${index};`);
+		const html = renderMarkdown(["```js", ...body, "```"].join("\n"));
+		expect(html.split("\n")).toHaveLength(40);
+		expect(html).toContain("value39");
+	});
+});
+
 describe("the headings a document renders", () => {
 	test("lists every heading with the id its own html carries, at the level it was written", () => {
 		// The outline reads this list rather than parsing the fragment: one pass writes an id and
