@@ -130,6 +130,12 @@ export const REVIEW_KEYS_JS = String.raw`  function setWrap(on) {
       return;
     }
     if (typing(event.target) || event.metaKey || event.ctrlKey || event.altKey) return;
+    // A dialog owns the keyboard. The send dialog's own Escape and Tab are the kit's, and no
+    // content key acts behind its scrim — the sheet is the layer under it, so "?" is its toggle
+    // and every other key waits for it to close.
+    if (window.rvSend && window.rvSend.isOpen()) return;
+    if (event.key === "?") { event.preventDefault(); if (window.bfKeys) window.bfKeys.toggle(); return; }
+    if (window.bfKeys && window.bfKeys.isOpen()) return;
     if (event.key === "/") { event.preventDefault(); byId("rv-filter").focus(); return; }
     if (event.key === "w") { toggleWrap(); return; }
     if (event.key === "j" || event.key === "ArrowDown") { event.preventDefault(); moveCursor(1, event.shiftKey); return; }

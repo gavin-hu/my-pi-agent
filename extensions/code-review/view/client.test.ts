@@ -116,4 +116,27 @@ describe("the review bundle", () => {
 		expect(duplicateDeclarations(REVIEW_CLIENT_JS)).toEqual([]);
 		expect(unfilledPlaceholders(REVIEW_CLIENT_JS)).toEqual([]);
 	});
+
+	/**
+	 * The keyboard's layers, in the order the page applies them.
+	 *
+	 * The sheet's first row documents `?`, and the kit's dialog script wires only the button's
+	 * click — so the key is this handler's to answer. A modal outranks it: the send dialog's own
+	 * Escape and Tab are the kit's, and no content key acts behind its scrim; the sheet is the
+	 * layer under it, so `?` toggles it and every other key waits for it to close.
+	 */
+	test("lets a dialog own the keyboard, and opens the sheet from the key it documents", () => {
+		const handler = REVIEW_CLIENT_JS.slice(REVIEW_CLIENT_JS.indexOf('document.addEventListener("keydown"'));
+		const send = handler.indexOf("window.rvSend && window.rvSend.isOpen()");
+		const sheetKey = handler.indexOf('event.key === "?"');
+		const sheet = handler.indexOf("window.bfKeys && window.bfKeys.isOpen()");
+		// Each layer is present, and they are applied in that order: dialog, then `?`, then sheet.
+		expect(send).toBeGreaterThan(-1);
+		expect(sheetKey).toBeGreaterThan(-1);
+		expect(sheet).toBeGreaterThan(-1);
+		expect(send).toBeLessThan(sheetKey);
+		expect(sheetKey).toBeLessThan(sheet);
+		// The sheet's toggle is the kit's own dialog runtime, exposed by its script.
+		expect(handler).toContain("window.bfKeys.toggle()");
+	});
 });
