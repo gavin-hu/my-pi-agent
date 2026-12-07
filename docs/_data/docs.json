@@ -125,18 +125,6 @@
       "summary": "Start from the sentence your terminal printed: the cause, the fix, and the page that owns it."
     },
     {
-      "path": "articles/black-box-programming.md",
-      "title": "Black-box programming",
-      "group": "Guides",
-      "summary": "A builder's log of the five things read instead of a diff, and what each one cost to learn."
-    },
-    {
-      "path": "articles/agent-team.md",
-      "title": "How to manage your agent team",
-      "group": "Guides",
-      "summary": "How to run several Pi sessions on one repository without collisions: a board, a bus, two signatures, and one seat that never approves its own work."
-    },
-    {
       "path": "extensions/plan.md",
       "title": "plan",
       "group": "Plan and delegate",
@@ -321,12 +309,6 @@
       "title": "doctor",
       "group": "Skills",
       "summary": "Check a live session and this package for what is broken or degraded, without writing."
-    },
-    {
-      "path": "board-domain.md",
-      "title": "The board's domain",
-      "group": "Guides",
-      "summary": "The modules behind the board: what each one owns, and the couple it must not drift out of."
     }
   ]
 }
