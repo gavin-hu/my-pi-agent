@@ -158,6 +158,26 @@ describe("the shell's two rows", () => {
 		expect(rule(WEB_SHELL_CSS, ".bf-app__main{")).toContain("overflow-y:auto");
 	});
 
+	test("gives a page with no rail the whole body, at the desk and inside the collapse", () => {
+		// `pageFrame` writes this class on every body with no rail (`frame.ts`): the review's file route
+		// and its refusal page, and plan's single-column page. The body has one child, so without the rule
+		// it lands in the railed body's 260px track — a 1280 window drew a 260px pane beside 1020px of
+		// canvas.
+		expect(rule(WEB_SHELL_CSS, ".bf-app__body--single{")).toBe(
+			".bf-app__body--single{grid-template-columns:minmax(0,1fr)",
+		);
+		// The collapsed width states both tracks, and states them for this body too: a page may take the
+		// collapse again in the `page` layer (the review's file route does, plan's page does), which no
+		// rule of the shell's can outrank, so the answer has to ship inside the collapse it must obey.
+		// Without it the single body kept the railed `auto minmax(0,1fr)` rows and its pane stopped at
+		// 280px of a 727px body.
+		const collapse = collapsedShell(900);
+		expect(rule(collapse, ".bf-app__body--single{")).toBe(
+			".bf-app__body--single{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr)",
+		);
+		expect(collapse.indexOf(".bf-app__body--single{")).toBeGreaterThan(collapse.indexOf(".bf-app__body{"));
+	});
+
 	test("puts the rail's head and the pane's head on one chrome row", () => {
 		// The two rows wear the same height, so the hairline under each lands on one y and reads as one
 		// rule across the window. The rail's head is a column: it centres with `justify-content`, and
