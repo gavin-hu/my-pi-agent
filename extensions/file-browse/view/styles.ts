@@ -38,10 +38,12 @@ body.palette-open{overflow:hidden}
    table's cell floor and its edge fade are the kit's now — the review needed every one of them, and
    a second copy is how two pages that render the same document stop matching. */
 .browse-measure .bf-md{--md-plane:var(--surface);padding-inline:var(--space-5);padding-block:var(--space-4) var(--space-6)}
-/* The page's own gutter on the pane. The pane zeroes its padding for the pages that bring a card, and
-   a listing brings none: without this the title and the table sit flush on the rail's rule. It is the
-   shell's row padding, so a file page's card keeps the same inset a folder's table does. */
-.browse-page{padding:var(--space-5) var(--space-6)}
+/* The page's own gutter on the pane, and the one column every page is read in. The pane zeroes its
+   padding for the pages that bring a card and a listing brings none, so without this the title and
+   the table sit flush on the rail's rule. The column is the page's, not the document's: a folder's
+   table wants a line a reader can follow as much as a paragraph does, and at 2k an uncapped one ran
+   1692px. Same gutter as the shell's rows, so a card and a table share one inset. */
+.browse-page{--column:var(--measure-wide);--prose-cap:32rem;--pane-column:var(--column);padding:var(--space-5) var(--space-6)}
 /* The card is the kit's record and its head is the record's row, so this page owns
    only the action group: a gap the kit cannot know, and the one line a phone keeps
    instead of a wrapped stack of buttons. */
@@ -72,7 +74,6 @@ body.palette-open{overflow:hidden}
    review wants the code wide and a paragraph wants a line a reader can follow: the column is the
    page's to give, the prose is capped inside it, and nothing is centred on its own axis — a fence
    and the paragraph above it begin on the same vertical, which is the line a reviewer scans. */
-.browse-doc{--column:var(--measure-wide);--prose-cap:32rem;--pane-column:var(--column)}
 /* One edge, and it is the fence's own text edge: a fence draws a 2px border and 16px of padding, so
    the prose starts exactly where its code does and the plane bleeds left of both. */
 /* The facts ride the pane's head row, right of the breadcrumbs: the values the record's own meta
@@ -88,6 +89,7 @@ body.palette-open{overflow:hidden}
 .bf-rail__foot .bf-outline__title{margin:0 0 var(--space-1)}
 @media (min-width:2000px){
 /* 148 columns of 13px mono: a diff reads without a horizontal scroll, and past this the code looks
-   sparse more than it looks roomy. */
-.browse-doc{--column:1200px}
+   sparse more than it looks roomy. The whole page takes it, so a listing and a document centre on
+   the same two verticals. */
+.browse-page{--column:1200px}
 }`);
