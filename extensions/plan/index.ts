@@ -26,12 +26,7 @@ import { isExtensionEnabled } from "../../lib/kernel/host/env.ts";
 import { assertDeferredPresent } from "../../lib/kernel/core/lazy.ts";
 import { sanitizeLine } from "../../lib/kernel/core/text.ts";
 import { isPursued, type Goal } from "../../lib/shared/goal/record.ts";
-import {
-	READ_ONLY_SUMMARY,
-	PLAN_LEAVE_REQUEST,
-	PLAN_TOGGLE_REQUEST,
-	type PlanModeRequest,
-} from "../../lib/kernel/host/mode-entry.ts";
+import { PLAN_LEAVE_REQUEST, PLAN_TOGGLE_REQUEST, type PlanModeRequest } from "../../lib/kernel/host/mode-entry.ts";
 import { stack } from "../../lib/kernel/host/policy.ts";
 import { BASH_TOOL, QUESTION_TOOL, TODO_TOOL } from "../../lib/kernel/host/tool-names.ts";
 import { clip } from "../../lib/surface/tui/fit.ts";
@@ -71,13 +66,15 @@ export function planModeContext(goal?: Goal | null): string {
 	const lines = [
 		PLAN_MODE_MARKER,
 		"",
-		`- Do not modify anything except the plan file: while planning, ${READ_ONLY_SUMMARY}.`,
-		"- Read the repository with the `git` tool: it is active while planning and takes no shell, which is refused here.",
-		"- Investigate and design a concrete plan, then save it with `plan` action `write` and call `plan` action `present` with the returned plan_path, then sign the answer with `approve`.",
+		"- Do not modify anything except the plan file: writes, edits and shells are refused while planning.",
+		"- Read the repository with the `git` tool: it is active here and takes no shell.",
+		// One line, not the 170 the old one spent: `write` → `present` → `approve` is the tool's own
+		// guideline, and the shape below is what a planning turn actually gets wrong.
+		"- Save it with `plan` action `write`, then `present` it and sign the answer with `approve`.",
 		// The shape is document.ts's one table, not prose here: a prompt that spells its own copy is how
 		// this line came to teach promise fields and `## Steps` that `write` refuses.
 		...contractBullets(),
-		"- Delegate broad exploration with subagent.",
+		"- Delegate exploration with subagent.",
 		`- To choose between approaches, ask with ${QUESTION_TOOL} before finalizing.`,
 	];
 	if (goal && isPursued(goal)) {
