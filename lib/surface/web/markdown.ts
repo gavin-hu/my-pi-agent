@@ -10,9 +10,9 @@
  *
  * **A line is not a width.** No emitter is handed one, and nothing here splits, folds or truncates a
  * source line: the renderer writes the scan's line whole, and whether a row folds is CSS's decision
- * alone — `components/code.ts` states the fence's answer (a document's fence scrolls, and only the
- * file body's panel folds) and `components/prose.ts` states the box prose reads in. A name here is a
- * class or an id prefix, never a measurement.
+ * alone — `components/prose.ts` states the fence's answer (a row folds at its spaces, and one with no
+ * space in it scrolls) and the box prose reads in, while `components/code.ts` states the file body's
+ * panel. A name here is a class or an id prefix, never a measurement.
  */
 export const MARKDOWN_SHAPE = {
 	/** The plan's per-block wrapper: the element a comment is anchored to. */
