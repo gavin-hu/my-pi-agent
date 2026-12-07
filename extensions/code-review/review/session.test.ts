@@ -19,6 +19,7 @@ import { useEnv } from "../../../test/helpers/env.ts";
 import { TOOL_NAME } from "../schema.ts";
 import { registerReviewTool } from "../tools.ts";
 import { comparisonOf } from "../../../test/helpers/review-scope.ts";
+import { REVIEW_BASE } from "../links.ts";
 import { createReviewSession } from "./session.ts";
 
 import { scopeRefusal } from "./scope-work.ts";
@@ -101,10 +102,10 @@ describe("opening the page", () => {
 		const first = await session.open({}, ctx);
 		expect(first.kind).toBe("open");
 		if (first.kind !== "open") return;
-		expect(first.status.url).toBe("http://127.0.0.1:4781/review/new");
+		expect(first.status.url).toBe("http://127.0.0.1:4781/review/new?from=main&to=HEAD");
 		expect(first.status.label).toBe("main...HEAD");
 		expect(first.status.files).toBe(1);
-		expect(opened).toEqual(["http://127.0.0.1:4781/review/new"]);
+		expect(opened).toEqual(["http://127.0.0.1:4781/review/new?from=main&to=HEAD"]);
 
 		const second = await session.open({}, ctx);
 		expect(second.kind === "open" && second.status.url).toBe(first.status.url);
@@ -114,6 +115,38 @@ describe("opening the page", () => {
 		expect(mounted.state.released).toBe(1);
 		await session.close();
 		expect(mounted.state.released).toBe(1);
+	});
+
+	test("reports an address naming its comparison, so a tab opened from it lands on this page", async () => {
+		const repo = await featureRepo();
+		// A staged edit gives the page a diff to hold, which is what makes the GET below a real read.
+		writeFileSync(join(repo, "a.ts"), "const a = 2;\n");
+		await execP("git", ["add", "a.ts"], { cwd: repo });
+		const mounted = fakeMount();
+		const opened: string[] = [];
+		const ctx = fakeCtx({ cwd: repo }).ctx;
+		const session = createReviewSession({ pi: host, ctx, open: (url) => opened.push(url), mount: mounted.mount });
+		const staged = await session.open({ scope: "staged" }, ctx);
+		if (staged.kind !== "open") throw new Error("the page did not open");
+		const reported = new URL(staged.status.url);
+		expect(reported.searchParams.get("scope")).toBe("staged");
+		// The tab is opened at the address the page reports, not a bare one that would ask again.
+		expect(opened).toEqual([staged.status.url]);
+		const handler = mounted.state.specs[0].handler;
+		// The page reports the mounted address; the handler is asked for what follows its prefix.
+		const body = `${reported.pathname.slice(REVIEW_BASE.length)}${reported.search}`;
+		const page = reviewIsland(String((await ask(handler, "GET", body)).body ?? ""));
+		const written = await ask(handler, "POST", "/api/comment", {
+			token: page.token,
+			rev: page.rev,
+			comment: { rel: "a.ts", line: 1, side: "new", body: "name the constant" },
+		});
+		expect(written.status).toBe(200);
+		// A draft is on the page, so an address that read as the default pair would 409 or replace it.
+		const again = await ask(handler, "GET", body);
+		expect(again.status).toBe(200);
+		expect(reviewIsland(String(again.body ?? "")).token).toBe(page.token);
+		await session.close();
 	});
 
 	test("re-scopes a page that holds no comment", async () => {
