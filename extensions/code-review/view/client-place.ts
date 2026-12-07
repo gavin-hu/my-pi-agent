@@ -142,11 +142,27 @@ export const REVIEW_PLACE_JS = String.raw`  // ── the cursor ─────
     }
   }
 
+  /**
+   * The box that scrolls the rail: the nearest ancestor whose own overflow makes it one.
+   *
+   * The shell owns the scroll, and it owns two boxes for it: above the fold the rail's list scrolls
+   * (.bf-rail__list), and in the band the sidebar itself does. A page class names neither, so the
+   * page finds the box by walking up from the row it wants to show; a box whose scrollHeight exceeds
+   * its clientHeight is a scroller, and one that merely says overflow: auto is not.
+   */
+  function railBox(row) {
+    for (var node = row.parentNode; node && node.nodeType === 1; node = node.parentNode) {
+      var overflow = window.getComputedStyle(node).overflowY;
+      if ((overflow === "auto" || overflow === "scroll") && node.scrollHeight > node.clientHeight) return node;
+    }
+    return null;
+  }
+
   /** The rail's own scroll follows the place: a key move brings its row into the rail's box. */
   function scrollRailTo(path) {
     var row = railFor(path);
-    var box = document.querySelector(".rv-side-scroll");
-    if (!row || !box) return;
+    var box = row ? railBox(row) : null;
+    if (!box) return;
     var rect = row.getBoundingClientRect();
     var bounds = box.getBoundingClientRect();
     if (rect.top < bounds.top) box.scrollTop += rect.top - bounds.top;

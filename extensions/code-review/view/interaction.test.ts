@@ -180,18 +180,24 @@ gated("the review page's reading", () => {
 						undefined,
 						{ timeout: REVIEW_PAINT_MS },
 					);
+					// The box that clips the rail, not the one the client used to scroll: `.rv-side-scroll`
+					// spans the whole list, so a row is "inside" it at any scroll. `.bf-rail__list` is the
+					// shell's scroll box, and its rect is the band a reader can actually see.
 					const row = (await page.evaluate(`(function () {
 						var rail = Array.prototype.filter.call(document.querySelectorAll(".rv-rail"), function (r) {
 							return r.getAttribute("aria-current") === "true";
 						})[0];
-						var box = document.querySelector(".rv-side-scroll").getBoundingClientRect();
+						var box = document.querySelector(".bf-rail__list");
+						var bounds = box.getBoundingClientRect();
 						var rect = rail.getBoundingClientRect();
 						return {
 							path: rail.getAttribute("data-path"),
-							inside: rect.top >= box.top - 1 && rect.bottom <= box.bottom + 1
+							inside: rect.top >= bounds.top - 1 && rect.bottom <= bounds.bottom + 1,
+							scrolled: box.scrollTop > 0
 						};
-					})()`)) as { path: string; inside: boolean };
+					})()`)) as { path: string; inside: boolean; scrolled: boolean };
 					expect(row.path).toBe("f23.ts");
+					expect(row.scrolled, "the rail's own box scrolls, rather than a box inside it").toBe(true);
 					expect(row.inside, "the rail scrolled to its current row").toBe(true);
 				},
 				{ files: 24 },
