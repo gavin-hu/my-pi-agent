@@ -74,9 +74,7 @@ the record, its name and its claims, refusing while a card or the seat is yours 
 frees it (`card release 4`, `/lead drop`). A name an earlier release retired stays retired in
 `<board>/team.json`.
 
-**A debt that waits.** An ask nobody answers is a debt once an hour has passed (`ASK_BOUND_MS`), and the
-lead's line counts it — `1 overdue (2h)` — in place of the unread mail it arrived in. A `replyTo` naming
-its id, or the key its asker minted, settles it. Nothing is stored: it is read from the bus each turn.
+**A debt that waits, and the mail nobody holds.** An ask nobody answers is a debt once an hour has passed (`ASK_BOUND_MS`), and the lead's line counts it — `1 overdue (2h)` — in place of the mail it arrived in; a `replyTo` naming its id or the key its asker minted settles it, and nothing is stored. ACTIVITY · WAITING draws only mail in an inbox a session record holds — a stopped session's row waits for the resume that can read it — and a copy whose record the bus pruned is one grey line under the queue naming `/sessions · Unheld`, where `x` ends it.
 
 **Who gets the tools.** `board`, `card`, `git` and `session` go with the team: a session the bus holds a
 record of is offered them the turn after a join lands, and loses them the turn after a leave. With no bus
