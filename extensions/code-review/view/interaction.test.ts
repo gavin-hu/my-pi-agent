@@ -20,6 +20,7 @@ import {
 	CASE_MS,
 	REVIEW_CHROME,
 	REVIEW_PAINT_MS,
+	startComment,
 	type ReviewDom,
 	type ReviewPageFixture,
 	type SnapshotOptions,
@@ -180,18 +181,24 @@ gated("the review page's reading", () => {
 						undefined,
 						{ timeout: REVIEW_PAINT_MS },
 					);
+					// The box that clips the rail, not the one the client used to scroll: `.rv-side-scroll`
+					// spans the whole list, so a row is "inside" it at any scroll. `.bf-rail__list` is the
+					// shell's scroll box, and its rect is the band a reader can actually see.
 					const row = (await page.evaluate(`(function () {
 						var rail = Array.prototype.filter.call(document.querySelectorAll(".rv-rail"), function (r) {
 							return r.getAttribute("aria-current") === "true";
 						})[0];
-						var box = document.querySelector(".rv-side-scroll").getBoundingClientRect();
+						var box = document.querySelector(".bf-rail__list");
+						var bounds = box.getBoundingClientRect();
 						var rect = rail.getBoundingClientRect();
 						return {
 							path: rail.getAttribute("data-path"),
-							inside: rect.top >= box.top - 1 && rect.bottom <= box.bottom + 1
+							inside: rect.top >= bounds.top - 1 && rect.bottom <= bounds.bottom + 1,
+							scrolled: box.scrollTop > 0
 						};
-					})()`)) as { path: string; inside: boolean };
+					})()`)) as { path: string; inside: boolean; scrolled: boolean };
 					expect(row.path).toBe("f23.ts");
+					expect(row.scrolled, "the rail's own box scrolls, rather than a box inside it").toBe(true);
 					expect(row.inside, "the rail scrolled to its current row").toBe(true);
 				},
 				{ files: 24 },
@@ -288,6 +295,78 @@ gated("the review page's reading", () => {
 					expect(await numbers.nth(1).getAttribute("title")).toBeNull();
 				},
 				{ start: 17, paired: true },
+			);
+		},
+		CASE_MS,
+	);
+
+	/**
+	 * The sheet's first row is `?`, so the key is the page's to answer: the kit's dialog script wires
+	 * only its button's click. Escape is the sheet's own layer, captured by that same script.
+	 */
+	test(
+		"? opens the shortcut sheet, and Escape closes it",
+		async () => {
+			await withPage(async (page) => {
+				await page.keyboard.type("?");
+				await page.locator("#keys-dialog").waitFor({ state: "visible", timeout: REVIEW_PAINT_MS });
+				await page.keyboard.press("Escape");
+				await page.locator("#keys-dialog").waitFor({ state: "hidden", timeout: REVIEW_PAINT_MS });
+			});
+		},
+		CASE_MS,
+	);
+
+	/**
+	 * A dialog owns the keyboard. On the send dialog the focus sits on a button, and `typing()` only
+	 * guards fields, so nothing but this handler stops `m` from writing, `c` from opening a composer
+	 * behind the scrim and taking its focus, or `j` from moving the place under the reader.
+	 *
+	 * The proof is a pair: the place does not move under the dialog, and the same key moves it once
+	 * the dialog is closed — so the silence is the layer's, not a key that stopped working.
+	 */
+	test(
+		"the send dialog owns the keyboard: m, c and j act on nothing behind it",
+		async () => {
+			await withPage(
+				async (page) => {
+					// A comment to send is the dialog's precondition: Send flushes the composer and opens.
+					await startComment(page, "is this ceiling right?");
+					await page.locator("#rv-send").click();
+					await page.locator("#rv-send-dialog").waitFor({ state: "visible", timeout: REVIEW_PAINT_MS });
+					expect((await page.evaluate("document.activeElement.id")) as string).toBe("rv-send-confirm");
+					const hash = (await page.evaluate("location.hash")) as string;
+					const picked = await page.locator("[data-picked='true']").count();
+					await page.keyboard.press("m");
+					await page.keyboard.press("c");
+					await page.keyboard.press("j");
+					// Nothing behind the scrim moved while it was open.
+					expect((await page.evaluate("location.hash")) as string).toBe(hash);
+					expect(await page.locator("[data-picked='true']").count()).toBe(picked);
+					expect((await page.evaluate("document.activeElement.id")) as string).toBe("rv-send-confirm");
+					// The dialog closes on the kit's own Escape, and then the same key does move: the place
+					// crosses into b.ts, which is what makes the silence above the layer's and not the key's.
+					await page.keyboard.press("Escape");
+					await page.locator("#rv-send-dialog").waitFor({ state: "hidden", timeout: REVIEW_PAINT_MS });
+					await page.keyboard.press("j");
+					await page.waitForFunction(
+						() =>
+							(
+								globalThis as unknown as {
+									document: {
+										getElementById(id: string): { textContent: string | null } | null;
+									};
+								}
+							).document.getElementById("rv-selbar-ref")?.textContent === "b.ts:40",
+						undefined,
+						{ timeout: REVIEW_PAINT_MS },
+					);
+					// The key that would have marked the file wrote nothing, and the one that would have
+					// commented opened no box: both had the whole dialog to land in.
+					expect(await page.locator("[data-reviewed='a.ts']").isChecked()).toBe(false);
+					expect(await page.locator(".rv-compose").count()).toBe(0);
+				},
+				{ second: true },
 			);
 		},
 		CASE_MS,

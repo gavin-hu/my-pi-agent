@@ -35,6 +35,14 @@ export interface ReviewCurrent {
 	page(): ReviewPageState | undefined;
 	/** One page's snapshot, or the sentence a scope with no answer owes. */
 	snapshotOf(page: ReviewPageState): Promise<SnapshotOutcome>;
+	/**
+	 * Drop the marks naming a file this page's diff no longer holds.
+	 *
+	 * The reader is the authority on what a path names now, so the prune lives here rather than in
+	 * each refusal: a read that fails prunes nothing, which leaves the caller's answer exactly as it
+	 * was before the marks could be checked.
+	 */
+	pruneMarks(page: ReviewPageState): Promise<void>;
 	/** The open page's snapshot, or the sentence a session with no page owes. */
 	snapshot(): Promise<SnapshotOutcome>;
 	/** Mint the page for a scope — and the preset that names it, when one does. */
@@ -73,6 +81,11 @@ export function createReviewCurrent(deps: ReviewCurrentDeps): ReviewCurrent {
 		reader,
 		page: () => deps.store.current(),
 		snapshotOf: (page) => reader().snapshot(page.scope),
+		async pruneMarks(page) {
+			const outcome = await reader().snapshot(page.scope);
+			if (outcome.kind !== "snapshot") return;
+			deps.store.keep(outcome.snapshot.files.map((file) => file.rel));
+		},
 		async snapshot() {
 			const page = deps.store.current();
 			return page === undefined ? { kind: "failed", message: NO_PAGE } : reader().snapshot(page.scope);

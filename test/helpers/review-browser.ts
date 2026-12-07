@@ -221,6 +221,11 @@ export async function mountReviewPage(
 		reader: () => reader,
 		page: () => store.current(),
 		snapshotOf: () => reader.snapshot(),
+		pruneMarks: async () => {
+			const outcome = await reader.snapshot();
+			if (outcome.kind !== "snapshot") return;
+			store.keep(outcome.snapshot.files.map((file) => file.rel));
+		},
 		snapshot: () => reader.snapshot(),
 		openPage: async (scope, preset) => store.open(scope, preset),
 	};
@@ -415,8 +420,8 @@ export const CASE_MS = 30_000;
 /**
  * One fixture and the suite's tab: the document is replaced for the case, the fixture is not kept.
  *
- * Two suites drive this page — the reading (cursor, place, spill) and the chrome (filter, switch,
- * band, wrap) — so the launch and the ownership live here rather than in either of them. The tab
+ * Two suites drive this page — the reading (cursor, place, keys, spill) and the chrome (filter,
+ * switch, band, wrap) — so the launch and the ownership live here rather than in either of them. The tab
  * outlives the case and `browser.close()` takes it; a case never closes it, because the next one
  * in the file would pay a fresh context for it.
  */

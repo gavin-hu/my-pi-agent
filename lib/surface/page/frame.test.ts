@@ -9,7 +9,7 @@
 import { describe, expect, test } from "bun:test";
 import { raw } from "../../kernel/core/html.ts";
 import { WIDTH_WARNING_TEXT } from "./atoms.ts";
-import { pageFrame, type PageFrameOptions } from "./frame.ts";
+import { pageFrame, type PageFrameOptions, type PageFrameRail } from "./frame.ts";
 
 /** The smallest frame a page can hand over: no rail, one document. */
 function frame(overrides: Partial<PageFrameOptions> = {}): string {
@@ -59,7 +59,7 @@ describe("the frame", () => {
 		expect(frame()).toContain('<div class="bf-app__body bf-app__body--single">');
 		const railed = frame({
 			body: {
-				rail: { label: "Changed files", summary: raw("Files"), maxWidth: 900, list: raw("ROWS") },
+				rail: { label: "Changed files", summary: raw("Files"), list: raw("ROWS") },
 				pane: { mainId: "rv-main", label: "diff", body: raw("DOC") },
 			},
 		});
@@ -74,7 +74,6 @@ describe("the frame", () => {
 					rail: {
 						label: "Changed files",
 						summary: raw("Files"),
-						maxWidth: 900,
 						list: raw("ROWS"),
 						...(rail.head === undefined ? {} : { head: raw(rail.head) }),
 						...(rail.foot === undefined ? {} : { foot: raw(rail.foot) }),
@@ -97,7 +96,7 @@ describe("the frame", () => {
 	test("puts the pane's head above its column, and the page's ids on the boxes a client reads", () => {
 		const page = frame({
 			body: {
-				rail: { label: "Files", summary: raw("Files"), maxWidth: 860, list: raw("ROWS") },
+				rail: { label: "Files", summary: raw("Files"), list: raw("ROWS") },
 				pane: {
 					mainId: "main",
 					label: "content",
@@ -127,5 +126,21 @@ describe("the frame", () => {
 		expect(page).toContain("Skip to a &amp; &lt;b&gt;");
 		expect(page).toContain("<em>kept</em>");
 		expect(page).not.toContain('data-base=""');
+	});
+
+	/**
+	 * The rail's options are the ones its markup reads, and nothing more.
+	 *
+	 * `maxWidth` and `own` were declared and documented and read by nobody, so a page that passed one
+	 * believed the frame folded its rail — while the fold is the page's own sheet's
+	 * (`collapsedShell`), and no page can hand the frame a rule. The type has dropped both, and tsc is
+	 * what proves a caller cannot pass them; this holds the drawing side, so the next page to reach
+	 * for a field the frame ignores gets a type error rather than a quiet no-op.
+	 */
+	test("draws a rail from the fields it reads, whatever else it is handed", () => {
+		const pane = { mainId: "rv-main", label: "diff", body: raw("DOC") };
+		const rail = { label: "Changed files", summary: raw("Files"), list: raw("ROWS") };
+		const extra = { ...rail, maxWidth: 900, own: ".rv-rail{display:none}" } as unknown as PageFrameRail;
+		expect(frame({ body: { rail: extra, pane } })).toBe(frame({ body: { rail, pane } }));
 	});
 });

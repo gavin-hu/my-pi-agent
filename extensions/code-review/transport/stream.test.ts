@@ -140,6 +140,11 @@ async function harness(options: { schedule?: ArmTimer; onAbandoned?: () => void 
 		reader: () => reader,
 		page: () => store.current(),
 		snapshotOf: (page) => reader.snapshot(page.scope),
+		async pruneMarks(page) {
+			const outcome = await reader.snapshot(page.scope);
+			if (outcome.kind !== "snapshot") return;
+			store.keep(outcome.snapshot.files.map((file) => file.rel));
+		},
 		async snapshot() {
 			const page = store.current();
 			return page === undefined ? { kind: "failed" as const, message: "no page" } : reader.snapshot(page.scope);

@@ -119,6 +119,14 @@ export interface ReviewStore {
 	 * a send name no line, so they land whatever the tree did since.
 	 */
 	write(token: string, rev: string, current: string, op: WriteOp): WriteOutcome;
+	/**
+	 * Drop the marks naming a file the diff no longer holds, against the paths this diff lists.
+	 *
+	 * Called wherever a snapshot is read: the marks a page prints and the marks a scope-change
+	 * refusal names are then the ones that diff made. Nothing is pruned when the review holds no
+	 * marks, so a session that never marked a file pays a filter over an empty array.
+	 */
+	keep(rels: readonly string[]): void;
 	/** End the page; idempotent. */
 	close(): void;
 }
@@ -172,6 +180,23 @@ export function createReviewStore(options: ReviewStoreOptions = {}): ReviewStore
 			if (!page?.review) return undefined;
 			if (page.review.id !== id) return undefined;
 			return tokenMatches(page.token, token) ? page : undefined;
+		},
+		/**
+		 * Keep the marks that name a file this diff holds, and drop the ones it does not.
+		 *
+		 * A mark is a path, and a path stops naming this diff the moment the tree moves: a file that is
+		 * committed away leaves a mark no section can show, so the page cannot print an honest count and
+		 * no control can clear it — while the mark still counts as work that refuses a scope change. The
+		 * snapshot the page or the refusal just read is the authority, and a caller that pruned nothing
+		 * leaves the review's clock alone.
+		 */
+		keep(rels: readonly string[]): void {
+			if (!page?.review) return;
+			const held = new Set(rels);
+			const kept = page.review.reviewed.filter((rel) => held.has(rel));
+			if (kept.length === page.review.reviewed.length) return;
+			page.review.reviewed = kept;
+			page.review.updatedAt = now();
 		},
 		write(token, rev, current, op) {
 			const held = byToken(token);

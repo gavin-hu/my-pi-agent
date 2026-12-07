@@ -209,6 +209,9 @@ describe("the review page", () => {
 		expect(html).toContain("This file is unmerged");
 		expect(html).not.toContain("No text change is shown");
 		expect(html).not.toContain('<pre class="bf-code');
+		// The last section carries the tail whatever it drew, so a scope ending in a binary or unmerged
+		// file still leaves the rows above it the room to reach the reading line (#930).
+		expect(html).toContain('id="rv-tail"');
 	});
 
 	test("says when the file cap left files out, and when the tree moved", () => {
