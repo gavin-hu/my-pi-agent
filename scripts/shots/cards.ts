@@ -47,6 +47,7 @@ export const CARDS: Record<string, Card> = {
 	release: { page: "release.html", png: "release.png" },
 	"black-box-hero": { page: "black-box-hero.html", png: "black-box-hero.png" },
 	"black-box-tail": { page: "black-box-tail.html", png: "black-box-tail.png" },
+	"agent-team-hero": { page: "agent-team-hero.html", png: "agent-team-hero.png" },
 };
 
 /** `assets/cards/`, anchored to this script so a capture does not depend on the cwd. */

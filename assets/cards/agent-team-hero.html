@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=1200" />
+		<title>One board, one pen — how to manage your agent team</title>
+		<link rel="stylesheet" href="./cards.css" />
+	</head>
+	<body>
+		<main class="card card--glow card--hero">
+			<div class="brand">
+				<span><span class="brand__chip">my-pi-agent</span></span>
+				<span class="brand__state">two sessions is a team</span>
+			</div>
+
+			<h1 class="title title--compact">A board, a bus, <span class="title__accent">one pen.</span></h1>
+			<p class="lede">
+				Three pieces and four moves, so that no session ever approves its own work.
+			</p>
+
+			<div class="facets">
+				<div class="panel panel--facet">
+					<div class="panel__head"><span class="panel__no">1</span> the board</div>
+					<div class="panel__body">
+						<span class="chip">card take 4</span>
+						<span class="note note--poster">one owner per card</span>
+						<span class="note note--poster">lanes are capped</span>
+						<div class="mini">
+							<div class="mini__id">#4 · plan</div>
+							<div class="mini__title">Billing webhook accepts orders</div>
+							<div class="mini__paths"><span class="chip">src/billing</span></div>
+							<div class="mini__meta"><span class="chip chip--owner">tom</span>contract signed</div>
+						</div>
+					</div>
+					<div class="panel__gloss">what the work is, and who holds it</div>
+				</div>
+
+				<div class="panel panel--facet">
+					<div class="panel__head"><span class="panel__no">2</span> the bus</div>
+					<div class="panel__body">
+						<span class="chip chip--accent">/team join tom</span>
+						<span class="note note--poster">a name from team.teammates</span>
+						<div class="roll">
+							<span class="roll__row"><span class="dot dot--live"></span> tom<span class="roll__num">#4 plan</span></span>
+							<span class="roll__row"><span class="dot dot--quiet"></span> jack<span class="roll__num">#2 execute</span></span>
+							<span class="roll__row"><span class="dot"></span> sam<span class="roll__num">idle</span></span>
+						</div>
+						<span class="note note--poster">an ask nobody answers becomes a debt</span>
+						<span class="note note--poster">mail waits for its session</span>
+					</div>
+					<div class="panel__gloss">who is here, and what waits for them</div>
+				</div>
+
+				<div class="panel panel--facet">
+					<div class="panel__head"><span class="panel__no">3</span> the seat</div>
+					<div class="panel__body">
+						<span class="chip chip--success">/board sign 4</span>
+						<span class="note note--poster">the pen is a person's</span>
+						<div class="tally">
+							<span><b>1</b>owed</span>
+							<span><b>2</b>decide</span>
+							<span><b>1</b>parked</span>
+							<span><b>7</b>landed</span>
+						</div>
+						<span class="note note--poster">holds no card in execute</span>
+						<span class="note note--poster">and lapses when it stops renewing</span>
+					</div>
+					<div class="panel__gloss">the one that signs, and works no card</div>
+				</div>
+			</div>
+
+			<div class="strip">
+				<span><b>two signatures</b> the contract, then the run</span>
+				<span><b>one pen</b> never the session's</span>
+				<span><b>no lock</b> a claim is visibility</span>
+			</div>
+
+			<div class="foot">
+				<div>Four moves: a name, a card, a signature, a landing.</div>
+				<div class="foot__right">github.com/gavin-hu/my-pi-agent</div>
+			</div>
+		</main>
+	</body>
+</html>
