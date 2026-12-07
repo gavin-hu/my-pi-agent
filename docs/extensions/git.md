@@ -77,4 +77,4 @@ being enabled makes it available to a mode, not present in every session.
 
 - [`plan`](./plan.md) — the read-only mode that keeps this tool active.
 - [`board`](./board.md) — the round that offers it to a narrowed member.
-- [Tools and commands](../tools-and-commands.md) — every tool in the pack, on its page.
+- [Tools and commands](./README.md#tools-and-commands) — every tool in the pack, on its page.

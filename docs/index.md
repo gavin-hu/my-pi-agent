@@ -95,7 +95,7 @@ about the session is sent, and `PI_OFFLINE` skips the check —
   it printed, why, the fix, and the page that owns it.
 - [All extensions](./extensions/README.md) — one page per extension, opening with
   what it does and the tools and commands that deliver it.
-- [Tools and commands](./tools-and-commands.md) — every tool and slash command the
+- [Tools and commands](./extensions/README.md#tools-and-commands) — every tool and slash command the
   pack registers, by name, with the page that owns it.
 - [Tutorials](./tutorials/README.md) — eleven walkthroughs, the three to read first,
   and the rest grouped by what you are doing.
