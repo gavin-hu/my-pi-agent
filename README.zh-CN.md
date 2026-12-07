@@ -179,11 +179,11 @@ PI_DISABLED_EXTENSIONS=todo,job pi -e .
 |---|---|
 | [文档站点](https://gavin-hu.github.io/my-pi-agent/) | 浏览器版本：首页、安装与配置，以及覆盖每个扩展页面的侧边栏。 |
 | [安装](./docs/install.md) | 添加本包、固定版本、升级与移除。 |
-| [配置](./docs/configuration.md) | 解析规则与设置界面；[`configuration-reference.md`](./docs/configuration-reference.md) 列出 `bytefly.json` 每个键的默认值与取值范围。 |
+| [配置](./docs/configuration.md) | 解析规则、设置界面，以及每个键的默认值与取值范围。 |
 | [扩展文档](./docs/extensions/) | 每个扩展一页：它做什么、如何上手，以及参考部分；每个工作流各配一篇教程。 |
-| [工具与命令](./docs/tools-and-commands.md) | 本包注册的每个工具、斜杠命令与界面，按名称列出，并指向拥有它的页面。 |
+| [工具与命令](./docs/extensions/README.md#tools-and-commands) | 本包注册的每个工具、斜杠命令与界面，按名称列出，并指向拥有它的页面。 |
 | [安全](./docs/security.md) | 回环与远程界面的信任边界。 |
-| [设计系统](./docs/design-system.md) | 屏幕上的颜色、字形与区块各表示什么，以及任何界面都要遵守的规则。 |
+| [设计系统](./lib/surface/tui/README.md) | 屏幕上的颜色、字形与区块各表示什么，以及任何界面都要遵守的规则。 |
 | [参与贡献](./CONTRIBUTING.md) | 本地设置、分支流程、检查项与发布流程。 |
 
 ## 参与贡献

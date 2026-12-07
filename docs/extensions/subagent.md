@@ -95,7 +95,7 @@ trusted, so a repository cannot inject a prompt by adding a file.
 | `timeoutMs` | five minutes | Deadline per child run (`0` disables); on expiry the whole process group is killed. |
 
 It lives in the `subagent` section of `bytefly.json`
-([configuration](../configuration-reference.md#subagent--delegated-runs)). To switch the
+([configuration](../configuration.md#subagent--delegated-runs)). To switch the
 extension off, toggle `subagent` in `/bytefly`; the tool goes with it.
 
 ## Learn more

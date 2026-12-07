@@ -123,13 +123,13 @@ the file or folder it drew changed on disk. The root moving — a worktree switc
 | `live` | `true` | Stream live status to open pages. |
 
 The rest — thumbnail, listing, and text caps, `maxIndexEntries`, and `liveIntervalMs` —
-are in [configuration](../configuration-reference.md#file-browse--the-local-file-server).
+are in [configuration](../configuration.md#file-browse--the-local-file-server).
 The diff's own two caps (`diffContext`, `maxDiffLines`) belong to `code-review` now, whose
 page reads them. To switch the extension off, toggle `file-browse` in `/bytefly`.
 
 Whether `/browse` opens a tab is `serve.autoOpen`, not a `file-browse` key: the same
 switch governs `/board`, and it is documented with the page server
-([configuration](../configuration-reference.md#serve--the-sessions-page-server)).
+([configuration](../configuration.md#serve--the-sessions-page-server)).
 
 ## Learn more
 

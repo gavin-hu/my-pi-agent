@@ -11,7 +11,7 @@
  *   command was added and the page was not;
  * - a page that outgrows the index, or an extension whose page is a file beside
  *   the code instead of one page in `docs/extensions/`;
- * - a name `docs/tools-and-commands.md` lists that no extension registers, one it
+ * - a name `docs/extensions/README.md` lists that no extension registers, one it
  *   leaves out, or a row filed under the wrong extension;
  * - a store under the agent directory with no page that says where it lives.
  *
@@ -46,7 +46,7 @@ const names = manifest.map(nameOf).sort();
  * `board` registers two tools, and `card` — one card, by id — answers a different question
  * from the collection, so it has a page of its own. The manifest can only name an extension, so
  * the page set says it here, and the page is held to the same template, links, and length as
- * the rest; the surface index in `docs/tools-and-commands.md` is the list a reader finds it in.
+ * the rest; the surface index in `docs/extensions/README.md` is the list a reader finds it in.
  */
 const TOOL_PAGES = ["card"];
 
@@ -156,7 +156,7 @@ function surfaceRows(page: string, section: string): SurfaceRow[] {
 	return table.slice(1).map((cells) => ({
 		spelled: cells[0] ?? "",
 		name: /^`\/?([^`]+)`$/.exec(cells[0] ?? "")?.[1] ?? "",
-		service: /^\[[^\]]*\]\(\.\/extensions\/([^)/]+)\.md\)$/.exec(cells[1] ?? "")?.[1] ?? "",
+		service: /^\[[^\]]*\]\(\.\/([^)/]+)\.md\)$/.exec(cells[1] ?? "")?.[1] ?? "",
 		cells,
 	}));
 }
@@ -171,7 +171,7 @@ function surfaceRows(page: string, section: string): SurfaceRow[] {
  * sentence about where to look, not a second copy of what each tool does.
  */
 describe("the surface index", () => {
-	const page = readFileSync(join(root, "docs", "tools-and-commands.md"), "utf-8");
+	const page = readFileSync(join(root, "docs", "extensions", "README.md"), "utf-8");
 	const tables = { Tools: surfaceRows(page, "Tools"), Commands: surfaceRows(page, "Commands") };
 
 	test("names every registered tool and command, on the page that registers it", async () => {
@@ -185,10 +185,10 @@ describe("the surface index", () => {
 		// nothing registers, and a row filed under the wrong extension each name themselves.
 		const listed = (rows: SurfaceRow[]) => rows.map((row): [string, string] => [row.name, row.service]);
 		const byName = (left: [string, string], right: [string, string]) => left[0].localeCompare(right[0]);
-		expect(listed(tables.Tools).sort(byName), "docs/tools-and-commands.md: the tool list drifted").toEqual(
+		expect(listed(tables.Tools).sort(byName), "docs/extensions/README.md: the tool list drifted").toEqual(
 			expected.Tools.sort(byName),
 		);
-		expect(listed(tables.Commands).sort(byName), "docs/tools-and-commands.md: the command list drifted").toEqual(
+		expect(listed(tables.Commands).sort(byName), "docs/extensions/README.md: the command list drifted").toEqual(
 			expected.Commands.sort(byName),
 		);
 	});

@@ -7,7 +7,7 @@
  * the literals here and import them, never re-type them.
  *
  * The rules — one column with its class recorded, one meaning, one ink per family,
- * one shape allowed to serve several jobs — are [`docs/design-system.md`](../../docs/design-system.md#a-glyph-is-one-column-and-one-meaning),
+ * one shape allowed to serve several jobs — are [`README.md`](./README.md#a-glyph-is-one-column-and-one-meaning),
  * and each is a gate here rather than a wish: `glyphs.test.ts` holds the recorded
  * class and the meaning, `test/conventions.test.ts` fails a re-typed literal.
  *
