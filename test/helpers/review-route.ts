@@ -124,6 +124,11 @@ function currentOf(store: ReviewStore, reader: ReviewReader, place: { root: stri
 		reader: () => reader,
 		page: () => store.current(),
 		snapshotOf: (page) => reader.snapshot(page.scope),
+		async pruneMarks(page) {
+			const outcome = await reader.snapshot(page.scope);
+			if (outcome.kind !== "snapshot") return;
+			store.keep(outcome.snapshot.files.map((file) => file.rel));
+		},
 		async snapshot() {
 			const page = store.current();
 			return page === undefined ? { kind: "failed", message: NO_PAGE } : reader.snapshot(page.scope);
