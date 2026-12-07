@@ -15,6 +15,7 @@ import { basename, join } from "node:path";
 import { readJsonAs } from "../../kernel/core/files.ts";
 import { sanitizeLine } from "../../kernel/core/text.ts";
 import { busPaths, storedName } from "./layout.ts";
+import type { SessionPresence } from "./roster.ts";
 import { type BusMessage, isBusMessage, type MessageKind, listArrivals } from "./mail.ts";
 
 /**
@@ -54,6 +55,15 @@ export interface WaitingRecipient {
 	id: string;
 	/** The name the sender addressed it by, as display text. */
 	label: string;
+	/**
+	 * Whether a session record holds this inbox.
+	 *
+	 * `false` is the copy nothing can read again until a session resumes that id: the inbox outlives
+	 * the record the bus pruned, so the file is still there and nobody's. Optional rather than always
+	 * stated, because a caller assembling a page by hand says nothing about holding, and a surface must
+	 * read that as "not said" rather than as nobody's mail.
+	 */
+	held?: boolean;
 }
 
 /** One message waiting anywhere on the bus, as the page shows it. */
@@ -193,7 +203,11 @@ export async function readMailLedger(busDir: string, records: readonly MailRecor
 			// addressed, while an inbox belongs to one session id and its record names it. An inbox
 			// no record holds still says whose mail it is through the files inside it, which is the
 			// id a resumed session can adopt.
-			const recipient = { id: record?.id ?? message.to, label: record?.label ?? message.toLabel };
+			const recipient = {
+				id: record?.id ?? message.to,
+				label: record?.label ?? message.toLabel,
+				held: record !== undefined,
+			};
 			if (record === undefined) {
 				inbox.id = recipient.id;
 				inbox.label = recipient.label;
@@ -234,6 +248,40 @@ export async function readMailLedger(busDir: string, records: readonly MailRecor
 /** How much mail one session's inbox holds that its record has not been told about. */
 export function untoldIn(ledger: MailLedger, id: string): number {
 	return ledger.inboxes.find((inbox) => inbox.id === id)?.untold ?? 0;
+}
+
+/** What a message owes the person reading it — or `read`, the absence of a debt; `nobody` is mail everyone has left. */
+export type MailDebt = "answer" | "start" | "nobody" | "read";
+
+/**
+ * What one message owes the person reading the pane, or `read` when nothing is owed.
+ *
+ * `nobody` leads: mail every reader has left is no longer anyone's to answer, so the row is a
+ * clearing job before it is a debt of content. Then the two kinds that assign work — an `ask` no
+ * reply names, and a `handoff` whose card has not moved since it landed. Everything else was
+ * delivered and read: it is news, and news is the Agents card's `N mail`, not a row here.
+ *
+ * A reply names an ask by the ask's own id or by the `key` its asker minted, so both are asked. A
+ * handoff whose card the board no longer holds was archived, which is a card that finished.
+ */
+export function owedOf(
+	message: Pick<WaitingMail, "id" | "kind" | "about" | "at" | "key">,
+	to: readonly { state?: SessionPresence }[],
+	since: ReadonlyMap<string, number | undefined>,
+	replies: ReadonlySet<string> | undefined,
+): MailDebt {
+	// `nobody` needs a known answer for every recipient: a machine with no roster has recorded nobody,
+	// which is a question rather than an absence, so its rows are judged by what they are instead.
+	const answeredFor = to.every((recipient) => recipient.state !== undefined);
+	const nobody =
+		to.length > 0 && answeredFor && to.every((recipient) => recipient.state === "gone" || recipient.state === "absent");
+	if (nobody) return "nobody";
+	if (message.kind === "ask") return answered(message, replies) ? "read" : "answer";
+	if (message.kind === "handoff") {
+		const moved = message.about === undefined ? undefined : since.get(message.about);
+		return moved !== undefined && moved > message.at ? "read" : "start";
+	}
+	return "read";
 }
 
 /**

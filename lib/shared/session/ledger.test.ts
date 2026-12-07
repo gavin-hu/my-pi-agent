@@ -154,9 +154,11 @@ describe("the waiting queue", () => {
 		const page = await busPage(dir);
 		expect(page.messages).toHaveLength(1);
 		expect(page.messages[0]?.to).toEqual([
-			{ id: "s-2", label: "billing-core" },
-			{ id: "s-3", label: "ops-helper" },
-			{ id: "s-4", label: "team-lead" },
+			// No record holds any of these inboxes, so every copy is `held: false` — the fact the Waiting
+			// pane leaves a message out by (#1491).
+			{ id: "s-2", label: "billing-core", held: false },
+			{ id: "s-3", label: "ops-helper", held: false },
+			{ id: "s-4", label: "team-lead", held: false },
 		]);
 		expect(page.messages[0]?.kind).toBe("event");
 	});
@@ -172,10 +174,10 @@ describe("the waiting queue", () => {
 		const page = await busPage(dir);
 		expect(page.messages.map((row) => row.to)).toEqual([
 			[
-				{ id: "s-2", label: "billing-core" },
-				{ id: "s-3", label: "billing-core" },
+				{ id: "s-2", label: "billing-core", held: false },
+				{ id: "s-3", label: "billing-core", held: false },
 			],
-			[{ id: "s-5", label: "ops-helper" }],
+			[{ id: "s-5", label: "ops-helper", held: false }],
 		]);
 	});
 
