@@ -116,7 +116,9 @@ ${SPRITE}`),
 				rail: {
 					label: "File tree",
 					summary: raw("Files"),
-					list: raw(`<nav class="bf-tree" aria-label="File tree">${renderTree(layout.tree, layout.currentRel, layout.base, layout.summary)}</nav>`),
+					list: raw(
+						`<nav class="bf-tree" aria-label="File tree">${renderTree(layout.tree, layout.currentRel, layout.base, layout.summary)}</nav>`,
+					),
 				},
 				pane: {
 					mainId: "main",
