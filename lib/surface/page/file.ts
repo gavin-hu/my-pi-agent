@@ -7,7 +7,7 @@
  * same text stop matching, so the body lives here and both pages pass their lines.
  *
  * **Nothing is hard-wrapped.** The kit already states the rule and its reason
- * (`web/components/code.ts`): a line wraps at and below `NARROW_MAX_PX`, where a path or a command
+ * (`web/components/code.ts`): a line wraps at and below `CODE_WRAP_MAX_PX`, where a path or a command
  * is the fact the reader came for and an overlay scrollbar is no way to reach it, and above that
  * width the line scrolls inside the panel. A page that wants the other answer says so with the
  * kit's own class — `bf-code--wrap` for a reader who asks, `bf-code--nowrap` for one who refuses —
