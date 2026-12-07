@@ -8,6 +8,7 @@
 
 import { describe, expect, test } from "bun:test";
 import { raw } from "../../kernel/core/html.ts";
+import { WIDTH_WARNING_TEXT } from "./atoms.ts";
 import { pageFrame, type PageFrameOptions } from "./frame.ts";
 
 /** The smallest frame a page can hand over: no rail, one document. */
@@ -24,6 +25,15 @@ function frame(overrides: Partial<PageFrameOptions> = {}): string {
 }
 
 describe("the frame", () => {
+	test("says the window is too narrow, above everything the page draws", () => {
+		const page = frame();
+		expect(page).toContain(`<div class="bf-app__width-warning" role="status">${WIDTH_WARNING_TEXT}</div>`);
+		// Once, because a second copy would be a page disagreeing with the shell about its own width.
+		expect(page.split('class="bf-app__width-warning"').length - 1).toBe(1);
+		// Before the skip link, so a reader's first stop is the page's own control and not the notice.
+		expect(page.indexOf('class="bf-app__width-warning"')).toBeLessThan(page.indexOf('class="skip"'));
+	});
+
 	test("writes the document in order, from the skip link to the page's own tail", () => {
 		const page = frame();
 		const order = [
