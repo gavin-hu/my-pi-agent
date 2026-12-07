@@ -155,7 +155,8 @@ describe("the rail and the column", () => {
 		// 1600 is where a 1012px column and a 260px rail still leave the tree its own 260.
 		expect(BROWSE_CSS).toContain("@media (min-width:1600px){");
 		expect(BROWSE_CSS).toContain(".bf-app__body{grid-template-columns:260px minmax(0,1fr) 260px}");
-		expect(BROWSE_CSS).toContain(".browse-rail{display:none}");
+		// Its own query, not the collapse's: the rail goes long before the sidebar becomes a band.
+		expect(BROWSE_CSS).toContain("@media (max-width:1599px){\n.browse-rail{display:none}");
 		// 148 columns of 13px mono, and no further: past it the code reads sparse.
 		expect(BROWSE_CSS).toContain("@media (min-width:2000px){");
 		expect(BROWSE_CSS).toContain("--column:1200px");
@@ -171,9 +172,12 @@ describe("the rail and the column", () => {
 
 	test("holds one edge: the column caps the prose and lets the data fill", () => {
 		expect(BROWSE_CSS).toContain(".browse-doc{--column:var(--measure-wide);--prose-cap:32rem}");
-		expect(BROWSE_CSS).toContain(".browse-doc .bf-md>*{max-width:var(--prose-cap);margin-left:0;margin-right:0}");
+		// The prose starts where the fence's own text does: 2px of border and 16px of padding in.
 		expect(BROWSE_CSS).toContain(
-			".browse-doc .bf-md>.md-table-frame,.browse-doc .bf-md>.bf-row,.browse-doc .bf-md>pre{max-width:var(--column)}",
+			".browse-doc .bf-md>*{max-width:var(--prose-cap);margin-left:calc(2px + var(--space-4));margin-right:0}",
+		);
+		expect(BROWSE_CSS).toContain(
+			".browse-doc .bf-md>.md-table-frame,.browse-doc .bf-md>.bf-row,.browse-doc .bf-md>pre{max-width:var(--column);margin-left:0}",
 		);
 	});
 

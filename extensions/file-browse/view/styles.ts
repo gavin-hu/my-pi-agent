@@ -81,8 +81,10 @@ body.palette-open{overflow:hidden}
    and the paragraph above it begin on the same vertical, which is the line a reviewer scans. */
 .browse-doc{--column:var(--measure-wide);--prose-cap:32rem}
 .browse-doc .bf-md{--measure-prose:var(--prose-cap)}
-.browse-doc .bf-md>*{max-width:var(--prose-cap);margin-left:0;margin-right:0}
-.browse-doc .bf-md>.md-table-frame,.browse-doc .bf-md>.bf-row,.browse-doc .bf-md>pre{max-width:var(--column)}
+/* One edge, and it is the fence's own text edge: a fence draws a 2px border and 16px of padding, so
+   the prose starts exactly where its code does and the plane bleeds left of both. */
+.browse-doc .bf-md>*{max-width:var(--prose-cap);margin-left:calc(2px + var(--space-4));margin-right:0}
+.browse-doc .bf-md>.md-table-frame,.browse-doc .bf-md>.bf-row,.browse-doc .bf-md>pre{max-width:var(--column);margin-left:0}
 /* The rail beside the document: the kit's panel for the box, this page for its plane. */
 .browse-rail{min-height:0;border-left:1px solid var(--border);background:var(--raised)}
 .browse-facts{margin:0;padding:var(--space-4) var(--space-5) var(--space-3);font:var(--fs-sm)/var(--lh-snug) var(--font-ui)}
@@ -94,15 +96,21 @@ body.palette-open{overflow:hidden}
 /* The seam has to read: --border on the rail measures 1.05:1, which is the gap of nothing that lets
    a label read as part of the list under it. */
 .browse-rail .bf-outline{padding:var(--space-3) var(--space-5) var(--space-4);border-top:1px solid var(--border-strong)}
-${collapsedShell(SIDEBAR_COLLAPSE_MAX, `/* The band is one row and it is the fold, so it carries the chrome that makes it one: the kit's
+${collapsedShell(
+	SIDEBAR_COLLAPSE_MAX,
+	`/* The band is one row and it is the fold, so it carries the chrome that makes it one: the kit's
    shell copy of this collapse lives in the shell layer, where the components layer's
    \`.bf-panel__summary{display:none}\` beats it at any specificity — which is why the tree was
    unreachable below 860 with every suite green. A page-layer copy wins, and this is the page that
    needs it. */
-.bf-app__sidebar .bf-panel__summary{min-height:44px;padding:0 var(--space-4);position:sticky;top:0;z-index:1;background:var(--raised)}
-/* 1600 is where a 1012px column and a 260px rail still leave the tree its own 260: below it the
-   rail is worth less than the width it costs. */
-.browse-rail{display:none}`)}
+.bf-app__sidebar .bf-panel__summary{min-height:44px;padding:0 var(--space-4);position:sticky;top:0;z-index:1;background:var(--raised)}`,
+)}
+/* 1600 is where a 1012px column and a 260px rail still leave the tree its own 260: below it the rail
+   is worth less than the width it costs. This is its own query, not the collapse's: the rail is gone
+   long before the sidebar becomes a band. */
+@media (max-width:1599px){
+.browse-rail{display:none}
+}
 @media (min-width:1600px){
 /* Three panes: the tree, the document, and the file's own facts. The record stops being a card
    inside a pane and becomes the pane — one frame for one sheet, with the sidebar's border-right and
