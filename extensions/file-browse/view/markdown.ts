@@ -119,9 +119,11 @@ function headingSlug(text: string): string {
 	return plain || "section";
 }
 
-/** Build the per-document render state, suffixing repeated heading slugs. */
+/** Build the per-document render state, handing out the ids a heading's outline points at. */
 function createContext(link: LinkBase, defs: Map<string, LinkDefinition>, html: boolean): Context {
-	const seen = new Map<string, number>();
+	// The ids already handed out. Counting bases is not enough: a document may hold a heading
+	// labelled `Same-1` of its own, and a repeat must not hand a second heading that same id.
+	const used = new Set<string>();
 	return {
 		link,
 		defs,
@@ -130,9 +132,10 @@ function createContext(link: LinkBase, defs: Map<string, LinkDefinition>, html: 
 		headings: [],
 		slug(text: string): string {
 			const base = headingSlug(text);
-			const count = seen.get(base) ?? 0;
-			seen.set(base, count + 1);
-			return count === 0 ? base : `${base}-${count}`;
+			let id = base;
+			for (let count = 1; used.has(id); count += 1) id = `${base}-${count}`;
+			used.add(id);
+			return id;
 		},
 	};
 }
@@ -387,21 +390,29 @@ function renderFence(block: MarkdownBlock): string {
 	return `<pre><code${cls}>${code}</code></pre>`;
 }
 
-/** A heading is drawn at its own level and gets a stable anchor. */
+/** A heading is drawn at its own level and gets a stable anchor; the outline reads what it draws. */
 function renderHeadingBlock(block: MarkdownBlock, ctx: Context): string {
 	const level = Math.min(block.level ?? 1, 6);
 	const text = block.text ?? "";
 	const id = ctx.slug(text);
-	ctx.headings.push({ level, id, text: headingLabel(text) });
-	return `<h${level} id="${id}">${renderInline(text, ctx)}</h${level}>`;
+	const inline = renderInline(text, ctx);
+	ctx.headings.push({ level, id, text: headingText(inline) });
+	return `<h${level} id="${id}">${inline}</h${level}>`;
 }
 
-/** A heading's text as a label: its inline markup dropped, its words and punctuation kept. */
-function headingLabel(text: string): string {
-	return text
-		.replace(/\[([^\]]*)\]\([^)]*\)/g, "$1")
-		.replace(/[`*_~]/g, "")
-		.trim();
+/**
+ * A heading's drawn text: its inline HTML with the tags dropped and the page's own references
+ * decoded — the words the heading shows, so the rail cannot read `A &amp; B` under a heading that
+ * reads `A & B`. Markup belongs to the heading, not to its label.
+ */
+function headingText(html: string): string {
+	return html
+		.replace(/<[^>]*>/g, "")
+		.replace(/&lt;/g, "<")
+		.replace(/&gt;/g, ">")
+		.replace(/&quot;/g, '"')
+		.replace(/&#39;/g, "'")
+		.replace(/&amp;/g, "&");
 }
 
 function alignmentClass(align: MarkdownAlign): string {

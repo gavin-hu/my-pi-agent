@@ -196,6 +196,20 @@ describe("the headings a document renders", () => {
 		expect(headings.map((heading) => heading.id)).toEqual(["the-bus-and-wake", "same", "same-1"]);
 	});
 
+	test("labels a heading with the text it draws, not the markup that draws it", () => {
+		const { headings } = renderMarkdownDocument("## A &amp; B\n\n## `x < y`\n");
+		expect(headings.map((heading) => heading.text)).toEqual(["A & B", "x < y"]);
+		expect(headings.map((heading) => heading.id)).toEqual(["a-amp-b", "x-y"]);
+	});
+
+	test("hands out an id no other heading already holds", () => {
+		// A heading may be labelled with the suffix a repeat would take: the walk has to look at the
+		// ids it handed out, not at the bases it counted.
+		const { headings, html } = renderMarkdownDocument("## Same\n\n## Same\n\n## Same-1");
+		expect(headings.map((heading) => heading.id)).toEqual(["same", "same-1", "same-1-1"]);
+		for (const heading of headings) expect(html.split(`id="${heading.id}"`)).toHaveLength(2);
+	});
+
 	test("renders the same fragment as renderMarkdown, which is the fragment alone", () => {
 		const source = "# a\n\n> quote\n\n| a | b |\n|---|---|\n| 1 | 2 |\n";
 		expect(renderMarkdownDocument(source).html).toBe(renderMarkdown(source));
