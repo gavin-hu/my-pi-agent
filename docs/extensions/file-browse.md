@@ -16,9 +16,8 @@ quick open.
 - **Read-only.** The server answers `GET` and `HEAD`, binds `127.0.0.1`, and
   never edits a file.
 - **The session's one port**, so a bookmark survives a restart.
-- **It follows the session**: enter or leave a worktree and the open page
-  re-roots itself on the same URL.
-- **It opens where you are.** The tree scrolls to the file you are reading.
+- **It follows the session**: enter or leave a worktree and the open page re-roots itself on the
+  same URL. **It also opens where you are**: the tree scrolls to the file the page is reading.
 
 ## What you can do
 
