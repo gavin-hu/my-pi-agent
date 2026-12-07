@@ -77,6 +77,42 @@ describe("Markdown blocks", () => {
 		expect(tasks).toContain('<input class="md-check" type="checkbox" disabled> todo');
 	});
 
+	test("stitches a loose run into one list, keeping its numbers and its paragraphs", () => {
+		// A blank line between two items is the run's, not a gap: the scan keeps it as a block, and
+		// two `<ol>`s numbered the reader's 1, 2, 3 as 1, 1, 1.
+		const loose = renderMarkdown("1. first\n\n2. second\n\n3. third");
+		expect(loose.split("<ol>")).toHaveLength(2);
+		expect(loose).toContain("<li><p>first</p></li><li><p>second</p></li><li><p>third</p></li>");
+		// A tight run states no paragraphs at all.
+		expect(renderMarkdown("1. first\n2. second")).toContain("<ol><li>first</li><li>second</li></ol>");
+		// The blank that ends a run is still a blank: the paragraph after it is not swallowed.
+		expect(renderMarkdown("- a\n\ntext")).toContain("</ul>\n<p>text</p>");
+	});
+
+	test("carries an ordered list's own start number, and a nested item's continuation", () => {
+		expect(renderMarkdown("3. third\n4. fourth")).toContain('<ol start="3"><li>third</li><li>fourth</li></ol>');
+		expect(renderMarkdown("1. first\n2. second")).toContain("<ol>");
+
+		// The nested item's continuation line is shifted with it, so the scan one level down keeps
+		// it in the item it belongs to rather than handing it to the item above.
+		const nested = renderMarkdown("- a\n    - b\n      more");
+		expect(nested).toContain("<li>a\n<ul><li>b\nmore</li></ul></li>");
+	});
+
+	test("reads a setext heading as a heading, not a paragraph and a rule", () => {
+		expect(renderMarkdown("Title\n=====")).toContain('<h1 id="title">Title</h1>');
+		expect(renderMarkdown("Section\n-----")).toContain('<h2 id="section">Section</h2>');
+		// The underline is a *one*-line construct no longer: a run of text over it is the heading.
+		expect(renderMarkdown("Two\nlines\n=====")).toContain('<h1 id="two-lines">Two\nlines</h1>');
+		// A rule that is not only dashes is still a rule, and so is a dash rule under a blank line.
+		for (const source of ["Text\n- - -", "Text\n***", "Text\n\n---"]) {
+			const html = renderMarkdown(source);
+			expect(html).toContain("<p>Text</p>");
+			expect(html).toContain("<hr>");
+			expect(html).not.toContain("<h2");
+		}
+	});
+
 	test("renders tables with alignment, a scroll wrapper, and column scopes", () => {
 		const html = renderMarkdown("| a | b |\n| :--- | ---: |\n| 1 | 2 |");
 		expect(html).toContain('<div class="md-table-frame"><div class="md-table-wrap"><table>');

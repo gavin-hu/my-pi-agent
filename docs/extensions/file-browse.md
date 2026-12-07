@@ -60,19 +60,19 @@ status, as those calls do; every other unmatched path answers the error page.
 `/files/events` carries the live status frames.
 
 `/files/diff[/<rel>]?mode=head|staged|worktree` is gone: it moved onto the review page
-when that page took over drawing a diff, and it is not kept alive to advertise a page this
-extension cannot reach. The review page is its own entry — `/review`, or the `code_review`
-tool — and nothing here links into it.
+when that page took over drawing a diff, and nothing here links into that page (`/review`).
 
 In a repository with no commits yet there is no `HEAD` to compare against, so the tag counts
 **staged** if you have added something and **worktree** — the files you have written — if not.
 
 **Previews.** Markdown renders as headings, lists, tables, code, and links, with
-raw HTML allowlisted; code files are tokenized for JavaScript/TypeScript, JSON,
-CSS, HTML and template components, shell, Python, Java, YAML, and SQL. The
-tokenizer is first-party and carries state across lines, so a block comment or a
-template literal colours correctly. A document reads at the kit's one measure,
-while its tables, fences and rows may take the wider column the card gives them.
+raw HTML allowlisted: a list with a blank line between its items is still one
+list and keeps its start number, a setext heading (`Title` over `-----`) is a
+heading, and a multi-line HTML comment is dropped whole. A fence's long row folds
+at its spaces, and a run with none in it scrolls. Code files are tokenized for
+JavaScript/TypeScript, JSON, CSS, HTML and templates, shell, Python, Java, YAML,
+and SQL; the tokenizer carries state across lines. A document reads at the kit's
+measure, while its tables, fences and rows take the card's wider column.
 
 The code panel is the one every page that reads a file draws — the review's file view included —
 so a long line behaves the same on both: it wraps at the phone width and scrolls above it, and the

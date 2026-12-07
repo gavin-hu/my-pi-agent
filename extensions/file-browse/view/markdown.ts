@@ -16,7 +16,10 @@
  * and non-http(s) schemes such as `javascript:` are dropped.
  *
  * Headings get a stable anchor id and are drawn at their own level: a document's ladder is the
- * kit's, and the card the page gives it carries no `h1` of its own for a heading to defer to.
+ * kit's, and the card the page gives it carries no `h1` of its own for a heading to defer to. The id
+ * is the heading's own slug, never a namespaced one, so a fragment an author writes (`#usage`) and a
+ * raw HTML `id=` both resolve as written — at the cost that a heading whose slug matches one of the
+ * page's own ids draws a duplicate id, and its outline link lands on the chrome.
  *
  * Kept free of the page renderer: it imports only `lib/escape.ts`,
  * `lib/highlight.ts`, `lib/shared/markdown/scan.ts`, and this directory's
@@ -39,11 +42,13 @@ import { fenceLanguage, highlightLines } from "../../../lib/kernel/core/highligh
 import { MARKDOWN_SHAPE } from "../../../lib/surface/web/markdown.ts";
 import { type InlineContext, type LinkDefinition, referenceLabel, renderInline } from "./markdown-inline.ts";
 import {
+	closesComment,
 	closesSuppressed,
 	closeHtmlSink,
 	createHtmlSink,
-	type HtmlSink,
 	htmlBlockStart,
+	type HtmlSink,
+	opensComment,
 	sanitizeHtmlBlock,
 } from "./raw-html.ts";
 import type { LinkBase } from "./urls.ts";
@@ -117,9 +122,11 @@ function headingSlug(text: string): string {
 	return plain || "section";
 }
 
-/** Build the per-document render state, suffixing repeated heading slugs. */
+/** Build the per-document render state, handing out the ids a heading's outline points at. */
 function createContext(link: LinkBase, defs: Map<string, LinkDefinition>, html: boolean): Context {
-	const seen = new Map<string, number>();
+	// The ids already handed out. Counting bases is not enough: a document may hold a heading
+	// labelled `Same-1` of its own, and a repeat must not hand a second heading that same id.
+	const used = new Set<string>();
 	return {
 		link,
 		defs,
@@ -128,9 +135,10 @@ function createContext(link: LinkBase, defs: Map<string, LinkDefinition>, html: 
 		headings: [],
 		slug(text: string): string {
 			const base = headingSlug(text);
-			const count = seen.get(base) ?? 0;
-			seen.set(base, count + 1);
-			return count === 0 ? base : `${base}-${count}`;
+			let id = base;
+			for (let count = 1; used.has(id); count += 1) id = `${base}-${count}`;
+			used.add(id);
+			return id;
 		},
 	};
 }
@@ -146,7 +154,7 @@ function collectDefinitions(lines: string[], html: boolean): { defs: Map<string,
 	const defs = new Map<string, LinkDefinition>();
 	const body: string[] = [];
 	let fence: { char: string; length: number } | undefined;
-	let inHtml: "block" | { suppressed: string } | undefined;
+	let inHtml: "block" | "comment" | { suppressed: string } | undefined;
 	for (const line of lines) {
 		if (fence) {
 			const close = /^ {0,3}(`{3,}|~{3,})\s*$/.exec(line);
@@ -157,6 +165,8 @@ function collectDefinitions(lines: string[], html: boolean): { defs: Map<string,
 		if (inHtml) {
 			if (inHtml === "block") {
 				if (isBlank(line)) inHtml = undefined;
+			} else if (inHtml === "comment") {
+				if (closesComment(line)) inHtml = undefined;
 			} else if (closesSuppressed(line, inHtml.suppressed)) {
 				inHtml = undefined;
 			}
@@ -173,6 +183,10 @@ function collectDefinitions(lines: string[], html: boolean): { defs: Map<string,
 		if (start) {
 			if (start.kind === "suppressed") {
 				inHtml = closesSuppressed(line, start.name) ? undefined : { suppressed: start.name };
+			} else if (opensComment(line)) {
+				// A comment ends at its own close, blank lines included, so a `[id]: dest` line inside a
+				// commented-out block is read as text rather than lifted out as a definition.
+				inHtml = closesComment(line) ? undefined : "comment";
 			} else {
 				inHtml = "block";
 			}
@@ -217,10 +231,10 @@ function stripIndent(line: string, columns: number): string {
  * that are the page's rather than Markdown's: a delimiter row that does not match its header
  * is a paragraph, and a quote run crosses one blank line.
  */
-function renderBlocks(lines: string[], ctx: Context): string {
+function renderBlocks(lines: string[], ctx: Context, unwrap = false): string {
 	// A raw-HTML block runs as far as the allowlist says, and a suppressed element swallows
 	// its body across blank lines. The scan asks; `raw-html.ts` answers.
-	const blocks = scanBlocks(lines, ctx.html ? { htmlEnd: htmlBlockExtent } : {});
+	const blocks = setextHeadings(scanBlocks(lines, ctx.html ? { htmlEnd: htmlBlockExtent } : {}));
 	const out: string[] = [];
 	let i = 0;
 	while (i < blocks.length) {
@@ -268,16 +282,57 @@ function renderBlocks(lines: string[], ctx: Context): string {
 				i += 1;
 				break;
 			default:
-				out.push(renderParagraph(block, ctx));
+				// A tight item states no paragraph of its own: its text is the item's, and only a
+				// block the item holds keeps its wrapper.
+				out.push(unwrap ? paragraphBody(block.lines, ctx) : renderParagraph(block, ctx));
 				i += 1;
 		}
 	}
 	return out.join("\n");
 }
 
+/** A setext underline: one or more `=` (level 1) or `-` (level 2) and nothing else. */
+const SETEXT = /^ {0,3}(=+|-+)\s*$/;
+
 /**
- * How far a raw-HTML block runs from `index`: to the next blank line for an allowed block, and
- * to its matching close tag for a suppressed one, blank lines included.
+ * A heading written as two lines — `Title` over `=====` or `-----` — is one heading, not a paragraph
+ * and a rule. The scan keeps the two blocks it must (every source line is accounted for, and `---`
+ * alone is a break), so the page reads them back here: the underline under a paragraph's own last
+ * line, or a rule that is nothing but dashes under the paragraph above it.
+ */
+function setextHeadings(blocks: readonly MarkdownBlock[]): MarkdownBlock[] {
+	const out: MarkdownBlock[] = [];
+	for (let i = 0; i < blocks.length; i += 1) {
+		const block = blocks[i] as MarkdownBlock;
+		if (block.kind === "paragraph") {
+			const last = block.lines[block.lines.length - 1] ?? "";
+			const under = block.lines.length > 1 ? SETEXT.exec(last) : null;
+			const rule = under === null ? blocks[i + 1] : undefined;
+			const ruled = rule?.kind === "hr" && SETEXT.test(rule.lines[0] ?? "");
+			if (under !== null || ruled) {
+				const lines = under === null ? block.lines : block.lines.slice(0, -1);
+				const end = ruled ? (rule as MarkdownBlock).end : block.end;
+				out.push({
+					...block,
+					kind: "heading",
+					level: under !== null && under[1].startsWith("=") ? 1 : 2,
+					text: lines.map((line) => line.trim()).join("\n"),
+					end,
+					lines: ruled ? [...block.lines, ...((rule as MarkdownBlock).lines ?? [])] : block.lines,
+				});
+				if (ruled) i += 1;
+				continue;
+			}
+		}
+		out.push(block);
+	}
+	return out;
+}
+
+/**
+ * How far a raw-HTML block runs from `index`: to the next blank line for an allowed block, to its
+ * matching close tag for a suppressed one, and to its `-->` for a comment — the last two blank
+ * lines included.
  */
 function htmlBlockExtent(lines: readonly string[], index: number): number | undefined {
 	const start = htmlBlockStart(lines[index] ?? "");
@@ -287,14 +342,20 @@ function htmlBlockExtent(lines: readonly string[], index: number): number | unde
 		while (i < lines.length && !closesSuppressed(lines[i] ?? "", start.name)) i += 1;
 		return Math.min(i, lines.length - 1);
 	}
+	if (opensComment(lines[index] ?? "")) {
+		// A comment is not a `<div>`: it runs to its own close, blank lines included.
+		let i = index;
+		while (i < lines.length && !closesComment(lines[i] ?? "")) i += 1;
+		return Math.min(i, lines.length - 1);
+	}
 	let i = index;
 	while (i + 1 < lines.length && (lines[i + 1] ?? "").trim() !== "") i += 1;
 	return i;
 }
 
-/** A paragraph's lines, escaped and joined: inline Markdown in, one `<p>` out. */
-function renderParagraphOf(lines: string[], ctx: Context): string {
-	const html = lines
+/** A paragraph's lines, escaped and joined: inline Markdown in, the body of a `<p>` out. */
+function paragraphBody(lines: string[], ctx: Context): string {
+	return lines
 		.map((line) => {
 			let text = line.trimEnd();
 			const hard = / {2}$/.test(line) || /\\$/.test(text);
@@ -303,7 +364,11 @@ function renderParagraphOf(lines: string[], ctx: Context): string {
 			return hard ? `${rendered}<br>` : rendered;
 		})
 		.join("\n");
-	return `<p>${html}</p>`;
+}
+
+/** The same lines, in the paragraph a block keeps. */
+function renderParagraphOf(lines: string[], ctx: Context): string {
+	return `<p>${paragraphBody(lines, ctx)}</p>`;
 }
 
 function renderParagraph(block: MarkdownBlock, ctx: Context): string {
@@ -328,21 +393,29 @@ function renderFence(block: MarkdownBlock): string {
 	return `<pre><code${cls}>${code}</code></pre>`;
 }
 
-/** A heading is drawn at its own level and gets a stable anchor. */
+/** A heading is drawn at its own level and gets a stable anchor; the outline reads what it draws. */
 function renderHeadingBlock(block: MarkdownBlock, ctx: Context): string {
 	const level = Math.min(block.level ?? 1, 6);
 	const text = block.text ?? "";
 	const id = ctx.slug(text);
-	ctx.headings.push({ level, id, text: headingLabel(text) });
-	return `<h${level} id="${id}">${renderInline(text, ctx)}</h${level}>`;
+	const inline = renderInline(text, ctx);
+	ctx.headings.push({ level, id, text: headingText(inline) });
+	return `<h${level} id="${id}">${inline}</h${level}>`;
 }
 
-/** A heading's text as a label: its inline markup dropped, its words and punctuation kept. */
-function headingLabel(text: string): string {
-	return text
-		.replace(/\[([^\]]*)\]\([^)]*\)/g, "$1")
-		.replace(/[`*_~]/g, "")
-		.trim();
+/**
+ * A heading's drawn text: its inline HTML with the tags dropped and the page's own references
+ * decoded — the words the heading shows, so the rail cannot read `A &amp; B` under a heading that
+ * reads `A & B`. Markup belongs to the heading, not to its label.
+ */
+function headingText(html: string): string {
+	return html
+		.replace(/<[^>]*>/g, "")
+		.replace(/&lt;/g, "<")
+		.replace(/&gt;/g, ">")
+		.replace(/&quot;/g, '"')
+		.replace(/&#39;/g, "'")
+		.replace(/&amp;/g, "&");
 }
 
 function alignmentClass(align: MarkdownAlign): string {
@@ -377,16 +450,30 @@ function renderTable(block: MarkdownBlock, ctx: Context): string {
 	return `<div class="${MARKDOWN_SHAPE.table.frame}"><div class="${MARKDOWN_SHAPE.table.wrap}">${table}</div></div>`;
 }
 
+/** One item of a run, with the lines of its own body, before the run says whether it is loose. */
+interface ListEntry {
+	item: MarkdownListItem;
+	content: string[];
+}
+
+/** Whether `block` continues the run opened at `baseIndent` with the same marker kind. */
+function sameRun(block: MarkdownBlock | undefined, baseIndent: number, ordered: boolean): boolean {
+	return block?.kind === "list" && block.item?.indent === baseIndent && block.item.ordered === ordered;
+}
+
 /**
  * Draw one list: a run of item blocks at the same indent and marker kind. A deeper item is its
  * own block from the scan, so it joins the item above it as content and is drawn by the same
- * scan one level down.
+ * scan one level down. A blank line between two items is the run's, not a gap — the scan keeps it
+ * as a block of its own, so the run is stitched here and reads as the one loose list a reader
+ * wrote, which is also what keeps each item's own paragraph.
  */
 function renderList(blocks: readonly MarkdownBlock[], start: number, ctx: Context): [string, number] {
 	const first = blocks[start]?.item;
 	const baseIndent = first?.indent ?? 0;
 	const ordered = first?.ordered === true;
-	const items: string[] = [];
+	const entries: ListEntry[] = [];
+	let loose = false;
 	let i = start;
 	while (i < blocks.length) {
 		const block = blocks[i] as MarkdownBlock;
@@ -400,23 +487,29 @@ function renderList(blocks: readonly MarkdownBlock[], start: number, ctx: Contex
 		while (i < blocks.length) {
 			const nested = blocks[i] as MarkdownBlock;
 			if (nested.kind !== "list" || (nested.item?.indent ?? 0) <= baseIndent) break;
-			// Keep the item's own indentation so the scan one level down sees the same nesting.
-			const indent = Math.max(0, (nested.item?.indent ?? 0) - contentIndent);
-			content.push(" ".repeat(indent) + (nested.lines[0] ?? ""));
-			content.push(...nested.lines.slice(1));
+			// Shift the whole item, not just its marker: a continuation line left at its old
+			// indentation reads as the outer item's body when the scan one level down reads it.
+			const shift = Math.max(0, (nested.item?.indent ?? 0) - contentIndent);
+			for (const line of nested.lines) content.push(" ".repeat(shift) + line);
 			i += 1;
 		}
-		items.push(renderListItem(item, content, ctx));
+		entries.push({ item, content });
+		while (blocks[i]?.kind === "blank" && sameRun(blocks[i + 1], baseIndent, ordered)) {
+			loose = true;
+			i += 1;
+		}
 	}
+	// A list that starts above one says so on its own element, so `3.` is three.
+	const number = ordered ? Number.parseInt(entries[0]?.item.marker ?? "", 10) : Number.NaN;
+	const attrs = number > 1 ? ` start="${number}"` : "";
+	const items = entries.map((entry) => renderListItem(entry.item, entry.content, ctx, !loose)).join("");
 	const tag = ordered ? "ol" : "ul";
-	return [`<${tag}>${items.join("")}</${tag}>`, i];
+	return [`<${tag}${attrs}>${items}</${tag}>`, i];
 }
 
 /** One list item: its task box from the scan, and its body drawn as blocks of its own. */
-function renderListItem(item: MarkdownListItem, content: string[], ctx: Context): string {
-	const tight = !content.some(isBlank);
-	let body = renderBlocks(content, ctx);
-	if (tight) body = body.replace(/<\/?p>/g, "");
+function renderListItem(item: MarkdownListItem, content: string[], ctx: Context, tight: boolean): string {
+	const body = renderBlocks(content, ctx, tight);
 	const mark =
 		item.task === null
 			? ""

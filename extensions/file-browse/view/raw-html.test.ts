@@ -24,6 +24,16 @@ describe("Markdown raw HTML", () => {
 		expect(html).not.toContain("<strong>");
 	});
 
+	test("keeps a comment whole across a blank line, so its tail cannot leak", () => {
+		// A comment ends at `-->`, not at the next blank line: a commented-out block used to lose its
+		// close to the prose below it.
+		expect(renderMarkdown("<!-- hidden\n\nnote\n\n-->")).toBe("");
+		expect(renderMarkdown("<!-- hidden\n\nnote\n\n-->\n\ntext")).toContain("<p>text</p>");
+		expect(renderMarkdown("<!-- hidden\n\nnote\n\n-->\n\ntext")).not.toContain("-->");
+		// A definition inside one is text, not a definition.
+		expect(renderMarkdown("<!--\n[p]: https://pi.dev\n\n-->\n\n[p]")).not.toContain("<a href");
+	});
+
 	test("accepts phrasing HTML in a paragraph and escapes a block tag there", () => {
 		expect(renderMarkdown("press <kbd>Ctrl</kbd> + <kbd>C</kbd>")).toContain("press <kbd>Ctrl</kbd> + <kbd>C</kbd>");
 		expect(renderMarkdown("x <b>bold</b> y")).toContain("x <b>bold</b> y");

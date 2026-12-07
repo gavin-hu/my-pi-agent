@@ -84,10 +84,22 @@ describe("the line contract", () => {
 		expect(html.split(long).length).toBe(2);
 	});
 
-	test("the fence's box scrolls it, rather than the row overflowing the card", () => {
+	test("the fence's box folds the row at its spaces, and scrolls one with none", () => {
 		const pre = rule(WEB_COMPONENTS_CSS, ".bf-md pre{border:0");
+		expect(pre).toContain("white-space:pre-wrap");
+		// A run with no space in it has nowhere to fold: the box scrolls it instead of cutting it, and
+		// the document's inherited `anywhere` is switched off so it cannot break mid-token.
 		expect(pre).toContain("overflow:auto");
-		expect(pre).toContain("white-space:pre");
+		expect(pre).toContain("overflow-wrap:normal");
+	});
+
+	test("the fold is the sheet's, not the fragment's", () => {
+		// Presentation moved; the renderer wrote nothing. The same source is the same bytes with no
+		// width, no style and no class carrying either — which is what makes the case above a CSS
+		// change and not a second renderer.
+		expect(renderMarkdownDocument(["```text", long, "second row", "```", ""].join("\n"), "", {}).html).toBe(
+			`<pre><code class="language-text">${long}\nsecond row</code></pre>`,
+		);
 	});
 
 	test("the kit's remaining fold is the file body's, not a document's", () => {
