@@ -17,8 +17,8 @@
 import { homedir } from "node:os";
 import type { HostRecord } from "../../../lib/shared/session/hosts.ts";
 import { presenceOf, SESSION_TTL_MS, type SessionPresence } from "../../../lib/shared/session/roster.ts";
-import type { WaitingMail, WaitingPage, WaitingRecipient } from "../../../lib/shared/session/ledger.ts";
-import { answered } from "../../../lib/shared/session/ledger.ts";
+import type { WaitingPage, WaitingRecipient } from "../../../lib/shared/session/ledger.ts";
+import { type MailDebt, owedOf } from "../../../lib/shared/session/ledger.ts";
 import { type ActivityFeed, activityOf } from "./activity.ts";
 import { type Card, laneSince, signatureOf } from "../../../lib/shared/board/card.ts";
 import { priorityOf, type Priority } from "../../../lib/shared/board/mark.ts";
@@ -106,9 +106,6 @@ export interface ViewWaiting extends Omit<WaitingPage["messages"][number], "to">
 	to: ViewRecipient[];
 	owed: MailDebt;
 }
-
-/** What a message owes the reader — or `read`, the absence of a debt; `nobody` is mail everyone has left. */
-export type MailDebt = "answer" | "start" | "nobody" | "read";
 
 /** The most debts one page draws: the bus has no cap, so this surface spends one and says what it left out. */
 export const WAITING_LIMIT = 6;
@@ -407,9 +404,9 @@ export function buildView(input: ViewInput): BoardView {
 	// Messages the pane declines to draw because no record holds their inbox.
 	let unheld = 0;
 	const debts = (input.waiting?.messages ?? []).flatMap((message) => {
-		const to = message.to.map((recipient) => {
+		const to: ViewRecipient[] = message.to.map((recipient) => {
 			const state = presenceOf(input.roster, recipient, input.now);
-			return state === undefined ? recipient : { ...recipient, state };
+			return state === undefined ? { ...recipient } : { ...recipient, state };
 		});
 		// A copy no record holds is not this pane's debt: the inbox outlives the record the bus pruned,
 		// and the door that ends the file is the bus's own `Unheld` scope. Counted, never drawn — and
@@ -482,37 +479,6 @@ export function buildView(input: ViewInput): BoardView {
 		// to `homedir` would throw in the browser.
 		home: input.home ?? homedir(),
 	};
-}
-
-/**
- * What one message owes the person reading the pane, or `read` when nothing is owed.
- *
- * `nobody` leads: mail every reader has left is no longer anyone's to answer, so the row is a
- * clearing job before it is a debt of content. Then the two kinds that assign work — an `ask` no
- * reply names, and a `handoff` whose card has not moved since it landed. Everything else was
- * delivered and read: it is news, and news is the Agents card's `N mail`, not a row here.
- *
- * A reply names an ask by the ask's own id or by the `key` its asker minted, so both are asked. A
- * handoff whose card the board no longer holds was archived, which is a card that finished.
- */
-function owedOf(
-	message: WaitingMail,
-	to: readonly ViewRecipient[],
-	since: ReadonlyMap<string, number | undefined>,
-	replies: ReadonlySet<string> | undefined,
-): MailDebt {
-	// `nobody` needs a known answer for every recipient: a machine with no roster has recorded nobody,
-	// which is a question rather than an absence, so its rows are judged by what they are instead.
-	const answeredFor = to.every((recipient) => recipient.state !== undefined);
-	const nobody =
-		to.length > 0 && answeredFor && to.every((recipient) => recipient.state === "gone" || recipient.state === "absent");
-	if (nobody) return "nobody";
-	if (message.kind === "ask") return answered(message, replies) ? "read" : "answer";
-	if (message.kind === "handoff") {
-		const moved = message.about === undefined ? undefined : since.get(message.about);
-		return moved !== undefined && moved > message.at ? "read" : "start";
-	}
-	return "read";
 }
 
 /**
