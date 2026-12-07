@@ -10,6 +10,10 @@ through the `open_path` tool.
   the isolated checkout.
 - **A pasted path works**: the editor's `@` prefix, quotes, and control
   characters are stripped before it is used.
+- **The list is the session's own**: `/open @` lists the directory the call will
+  resolve against, so under a [worktree](./worktree.md) it offers the isolated
+  checkout's files — the editor's own `@` completion still walks the main
+  checkout.
 - **It outlives the session** — the handler runs detached.
 
 ## What you can do
@@ -35,7 +39,9 @@ worktree root rather than the main checkout.
 ## Reference
 
 **The command.** `/open [path]` opens, `/open -r [path]` reveals. No path means
-the working directory.
+the working directory. Its argument completion lists one directory under the
+effective root — a directory ending in `/`, a file ending the argument, a name
+with a space quoted — and hides dot entries until the dot is typed.
 
 **The tool.** `open_path` takes `path` and `reveal`. It is exposed to codemode
 scripts only, so the model cannot call it in a normal turn; a script that wants a
@@ -54,6 +60,10 @@ silently ignored.
   launch, and the failure is reported.
 - The tool is codemode-only; your own `/open` is the everyday path.
 - Nothing is read or parsed: opening a 2 GB file is the OS's problem, not Pi's.
+- The list is one directory deep and knows only the session's root. A path the
+  editor completed from the main checkout is resolved against the worktree, so a
+  file that exists only in the checkout refuses with the worktree path named
+  rather than opening the checkout's copy.
 
 ## Learn more
 
