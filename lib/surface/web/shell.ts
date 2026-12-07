@@ -135,12 +135,10 @@ export const WEB_SHELL_CSS = `.bf-app{--pane-column:100%;--prose-cap:32rem;displ
 .bf-pane{display:flex;flex-direction:column;min-height:0;padding:0;gap:0}
 .bf-pane__head{flex:0 0 auto;border-bottom:1px solid var(--border);padding:var(--space-2) var(--space-4)}
 .bf-pane__content{flex:1 1 auto;min-height:0}
-/* The document's one column, centred in the pane. Every block inside starts on its left edge — prose
-   is capped on its right, never re-centred — so a paragraph and the table under it share one
-   vertical instead of each centring on its own width (which the prose family does, per block). */
-.bf-pane__column{max-width:var(--pane-column);margin-inline:auto}
-.bf-pane__column .bf-md>*{margin-inline:0;max-width:var(--prose-cap)}
-.bf-pane__column .bf-md>pre,.bf-pane__column .bf-md>.md-table-frame,.bf-pane__column .bf-md>table,.bf-pane__column .bf-md>.bf-row{max-width:none}
+/* The document's one column, centred in the pane. The blocks inside it align on its left edge, which
+   is the prose family's rule: it lives beside the per-block centring it overrides, because the
+   components layer wins over the shell's whatever a selector's specificity. */
+.bf-pane__column{width:100%;max-width:var(--pane-column);margin-inline:auto}
 .bf-app__foot{flex:0 0 auto;background:var(--canvas);border-top:1px solid var(--border);color:var(--dim);font-size:var(--fs-xs);padding:var(--space-3) var(--space-6)}
 /* One gutter, two verticals: the identity row, the control row, the content and the footer all
    start and end on the same pair, and the separator rules are full-bleed by definition. */

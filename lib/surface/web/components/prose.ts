@@ -25,6 +25,11 @@ export const WEB_PROSE_CSS = `/* The document is prose in the UI face: sans head
    anchors its column left sets margin-inline:0 on the blocks. What the kit must not do is let the
    margin rules below reset the inline pair, which is why they are written as margin-block. */
 .bf-md>*{max-width:var(--measure-prose);margin-inline:auto}
+/* A page's document column (the frame's) aligns its blocks instead of centring each on its own width:
+   one left edge for the paragraph, the fence and the table's first column. A block is capped on its
+   right by the page's prose measure; the data blocks take the column's whole width. */
+.bf-pane__column .bf-md>*{margin-inline:0;max-width:var(--prose-cap,32rem)}
+.bf-pane__column .bf-md>pre,.bf-pane__column .bf-md>.md-table-frame,.bf-pane__column .bf-md>table,.bf-pane__column .bf-md>.bf-row{max-width:none}
 .bf-md>.md-table-frame,.bf-md>.bf-row,.bf-md>pre{max-width:var(--measure-wide)}
 .bf-md h1,.bf-md h2,.bf-md h3,.bf-md h4,.bf-md h5,.bf-md h6{margin-block:1.2em .5em;font-family:var(--font-ui);letter-spacing:-.01em;line-height:var(--lh-tight)}
 .bf-md h1{font-size:1.5em;font-weight:var(--fw-semibold)}
