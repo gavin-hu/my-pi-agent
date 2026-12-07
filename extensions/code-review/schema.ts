@@ -82,7 +82,7 @@ export const ReviewOutput = Type.Object({
 	comments: Type.Integer(),
 	sent: Type.Integer(),
 	reviewed: Type.Integer(),
-	url: Type.Optional(Type.String()),
+	url: Type.Optional(Type.String({ description: "The page's address, naming the comparison it shows." })),
 	problem: Type.Optional(
 		Type.String({ description: "Why the page has no diff, when the snapshot it read failed; absent when it has one." }),
 	),

@@ -18,7 +18,7 @@ import type { MountOutcome, MountSpec } from "../../../lib/surface/http/index.ts
 import { type ArmTimer, defaultTimer } from "../../../lib/kernel/core/timer.ts";
 import { createStreams } from "../../../lib/surface/stream/server.ts";
 import type { SnapshotOutcome } from "../git/diff.ts";
-import { REVIEW_BASE } from "../links.ts";
+import { newHref, REVIEW_BASE } from "../links.ts";
 import type { ReviewCurrent } from "../review/current.ts";
 import type { ReviewStore } from "../review/store.ts";
 import type { ReviewScope } from "../scope.ts";
@@ -56,7 +56,7 @@ export interface ReviewServerDeps {
 
 /** A running review page. */
 export interface ReviewServer {
-	/** The address to open, `/review/new` on the session's origin. */
+	/** The address to open: the page's comparison, on the session's origin. */
 	url: string;
 	base: string;
 	store: ReviewStore;
@@ -108,10 +108,19 @@ export async function createReviewPage(
 	});
 	if (outcome.kind === "refused") return { kind: "refused", reason: outcome.reason };
 	const mount = outcome.mount;
+	// What a mounted page with nothing in the store falls back to: the bare page a reader who has
+	// opened no comparison yet sees.
+	const bare = `${mount.origin}${REVIEW_BASE}/new`;
 	return {
 		kind: "page",
 		page: {
-			url: `${mount.origin}${REVIEW_BASE}/new`,
+			// The address names the comparison, so a tab opened from it lands on this page instead of
+			// asking for the default pair — which `pageFor` reads as a scope change and answers with a
+			// 409 or a replacement over the session's own page.
+			get url() {
+				const held = deps.store.current();
+				return held === undefined ? bare : new URL(newHref(held.scope, held.preset), bare).toString();
+			},
 			base: REVIEW_BASE,
 			store: deps.store,
 			current: deps.current,
