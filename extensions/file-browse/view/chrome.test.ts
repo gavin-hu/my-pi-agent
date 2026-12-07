@@ -192,8 +192,12 @@ describe("the rail and the column", () => {
 		// The column is the page's, not the document's: a folder's table wants a line a reader can
 		// follow as much as a paragraph does, and at 2k an uncapped listing ran 1692px.
 		expect(BROWSE_CSS).toContain(
-			".browse-page{--column:var(--measure-wide);--prose-cap:32rem;--pane-column:var(--column);padding:var(--space-5) var(--space-6)}",
+			".browse-page{--column:var(--measure-wide);--prose-cap:32rem;--pane-column:var(--column);padding:0 var(--space-6) var(--space-5)}",
 		);
+		// The head row above the document is the shell's chrome row, flush with the rail's head, so the
+		// one hairline under both lands on one y; the pane's air moves onto the content it heads.
+		expect(BROWSE_CSS).toContain(".browse-page .bf-pane__content{padding-top:var(--space-5)}");
+		expect(BROWSE_CSS).toContain(".browse-file-facts{margin-top:0;");
 		// A document's card is the prose measure plus its gutters, so the text fills the card and a
 		// fence or a table takes the paragraph's width; a listing keeps the wide column.
 		expect(BROWSE_CSS).toContain(
