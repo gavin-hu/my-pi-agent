@@ -142,13 +142,24 @@ describe("plan enter and its cancel", () => {
 		expect(runtime.isEnabled()).toBe(true);
 	});
 
-	test("reports an error without a UI", async () => {
+	/**
+	 * The refusal is `manual`'s alone: `auto` and a session grant are ruled out above it, and each has its
+	 * own case in this file. So the sentence matters as much as the flag — it is what the model acts on
+	 * (ask the user) — and a body that read only the flag would stay green while the instruction went
+	 * missing. The name says which value refuses, so a change that widens it breaks a case whose name is
+	 * the claim.
+	 */
+	test("under `manual`, refuses a no-UI enter and tells the model to ask the user", async () => {
 		const { enter, runtime, root } = planToolWorld();
 		const { ctx } = planCtx({ hasUI: false, cwd: root });
 		const result = await callTool(enter, {}, ctx);
 
 		expect(result.isError).toBe(true);
 		expect(result.details.unavailable).toBe(true);
+		// The precondition that makes `manual` the reason it was refused, rather than a missing grant.
+		expect(runtime.enterAllowed()).toBe(false);
+		// The instruction the model is handed, which the flag alone cannot hold.
+		expect(result.content[0].text).toContain("Ask the user whether they want a plan");
 		expect(runtime.isEnabled()).toBe(false);
 	});
 
