@@ -57,7 +57,11 @@ export function collapsedShell(maxWidth: number, own = ""): string {
    is bounded, so a deep tree still releases the pane below it. */
 .bf-app__body{grid-template-columns:1fr;grid-template-rows:auto minmax(0,1fr)}
 .bf-app__sidebar{display:block;position:static;max-height:50vh;overflow-y:auto;border-right:0;border-bottom:1px solid var(--border)}
-.bf-app__sidebar .bf-panel__summary{display:flex;align-items:center;gap:var(--space-2);padding:var(--space-2) var(--space-4);cursor:pointer;list-style:none;font-family:var(--font-ui);font-size:var(--fs-sm);color:var(--muted)}
+/* A band is the page scrolling, so the rail returns to the flow and its list stops scrolling on its
+   own box; the summary above it is the band's chrome, which this collapse owns for every width. */
+.bf-app__sidebar .bf-rail{position:static;inset:auto;overflow:visible;background:transparent;border:0}
+.bf-rail__list,.bf-rail__foot{overflow:visible;max-height:none}
+.bf-app__sidebar .bf-panel__summary{display:flex;align-items:center;gap:var(--space-2);min-height:44px;padding:0 var(--space-4);cursor:pointer;list-style:none;font-family:var(--font-ui);font-size:var(--fs-sm);color:var(--muted);position:sticky;top:0;z-index:1;background:var(--raised)}
 .bf-panel__summary::-webkit-details-marker{display:none}
 .bf-panel__summary::before{content:"\\25B8";color:var(--muted)}
 .bf-app__sidebar[open] .bf-panel__summary::before{content:"\\25BE"}${page}
@@ -114,8 +118,29 @@ export const WEB_SHELL_CSS = `.bf-app{display:flex;flex-direction:column;height:
 .bf-app__chrome .bf-btn{border-width:1px;border-color:transparent;color:var(--muted)}
 .bf-app__chrome .bf-btn:hover{border-color:var(--border);color:var(--text);background:none}
 .bf-app__body{flex:1 1 auto;min-height:0;display:grid;grid-template-columns:260px minmax(0,1fr)}
-.bf-app__sidebar{display:flex;flex-direction:column;min-width:0;min-height:0;overflow-x:hidden;overflow-y:auto;background:var(--raised);border-right:1px solid var(--border)}
+/* The rail is pinned inside this box, so the sidebar itself never scrolls: the rail's list does. A
+   <details> lays its content out in a wrapper with no definite height, which is why the rail is
+   positioned rather than laid out as a flex child (see the header comment). */
+.bf-app__sidebar{position:relative;display:flex;flex-direction:column;min-width:0;min-height:0;overflow:hidden;background:var(--raised);border-right:1px solid var(--border)}
 .bf-app__main{flex:1 1 auto;min-width:0;min-height:0;display:flex;flex-direction:column;overflow-x:hidden;overflow-y:auto;padding:var(--space-5) var(--space-6)}
+/* The rail: head, list, optional foot. The head is the only chrome above the fold, so a filter that
+   lives there survives the sidebar becoming a band; the list is the box that scrolls; the foot sits
+   under it and never scrolls away. It is the kit's panel, pinned in the sidebar. */
+.bf-rail{position:absolute;inset:0;display:flex;flex-direction:column;min-height:0;overflow:hidden;padding:0;border:0;border-radius:0;background:var(--raised)}
+.bf-rail__head{flex:0 0 auto;display:flex;flex-direction:column;gap:var(--space-2);padding:var(--space-2) var(--space-3);border-bottom:1px solid var(--border)}
+.bf-rail__list{flex:1 1 auto;min-height:0;overflow:auto;padding:var(--space-2)}
+.bf-rail__foot{flex:0 0 auto;max-height:40vh;overflow:auto;padding:var(--space-2) var(--space-3);border-top:1px solid var(--border)}
+/* The pane: one optional row above the document, then the document's box. The scroller stays the
+   app main, as it was: a page's client reads its own id for the scroll, so this changes no client. */
+.bf-pane{display:flex;flex-direction:column;min-height:0;padding:0;gap:0}
+.bf-pane__head{flex:0 0 auto;border-bottom:1px solid var(--border);padding:var(--space-2) var(--space-4)}
+.bf-pane__content{flex:1 1 auto;min-height:0}
+/* The document's one column, centred in the pane. Every block inside starts on its left edge — prose
+   is capped on its right, never re-centred — so a paragraph and the table under it share one
+   vertical instead of each centring on its own width (which the prose family does, per block). */
+.bf-pane__column{max-width:var(--pane-column,100%);margin-inline:auto}
+.bf-pane__column .bf-md>*{margin-inline:0;max-width:var(--prose-cap,32rem)}
+.bf-pane__column .bf-md>pre,.bf-pane__column .bf-md>.md-table-frame,.bf-pane__column .bf-md>table,.bf-pane__column .bf-md>.bf-row{max-width:none}
 .bf-app__foot{flex:0 0 auto;background:var(--canvas);border-top:1px solid var(--border);color:var(--dim);font-size:var(--fs-xs);padding:var(--space-3) var(--space-6)}
 /* One gutter, two verticals: the identity row, the control row, the content and the footer all
    start and end on the same pair, and the separator rules are full-bleed by definition. */

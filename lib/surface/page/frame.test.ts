@@ -1,0 +1,121 @@
+/**
+ * The one body a served page is: four slots, the shell's anatomy, and the page's own tail.
+ *
+ * A page supplies the document head, the head's rows, the rail and the pane, and whatever must follow
+ * the footer; this suite holds the envelope they land in — the order, the ids the skip link and the
+ * clients read, and the one branch the frame owns (a page with no rail).
+ */
+
+import { describe, expect, test } from "bun:test";
+import { raw } from "../../kernel/core/html.ts";
+import { pageFrame, type PageFrameOptions } from "./frame.ts";
+
+/** The smallest frame a page can hand over: no rail, one document. */
+function frame(overrides: Partial<PageFrameOptions> = {}): string {
+	return String(
+		pageFrame({
+			doc: { title: "review · repo", css: raw(""), base: "/review", heading: raw('<h1 class="sr-only">review</h1>') },
+			head: { product: "review", subject: { label: "repo", title: "/tmp/repo" }, facts: raw("") },
+			body: { pane: { mainId: "rv-main", label: "diff", body: raw("DOC") } },
+			tail: { footer: { facts: "review" }, after: raw("<script>TAIL</script>") },
+			...overrides,
+		}),
+	);
+}
+
+describe("the frame", () => {
+	test("writes the document in order, from the skip link to the page's own tail", () => {
+		const page = frame();
+		const order = [
+			'<html lang="en" data-base="/review">',
+			'<a class="skip" href="#rv-main">Skip to diff</a>',
+			'<h1 class="sr-only">review</h1>',
+			'<header class="bf-app__head">',
+			'<div class="bf-app__body bf-app__body--single">',
+			'<main class="bf-app__main bf-pane" id="rv-main"',
+			'<footer class="bf-app__foot">',
+			"<script>TAIL</script>",
+			"</body>",
+		];
+		let at = -1;
+		for (const piece of order) {
+			const found = page.indexOf(piece);
+			expect(found, `${piece} is missing or out of order`).toBeGreaterThan(at);
+			at = found;
+		}
+	});
+
+	test("gives a page with no rail one column, and a page with a rail the two", () => {
+		expect(frame()).toContain('<div class="bf-app__body bf-app__body--single">');
+		const railed = frame({
+			body: {
+				rail: { label: "Changed files", summary: raw("Files"), maxWidth: 900, list: raw("ROWS") },
+				pane: { mainId: "rv-main", label: "diff", body: raw("DOC") },
+			},
+		});
+		expect(railed).toContain('<div class="bf-app__body">');
+		expect(railed).not.toContain("--single");
+	});
+
+	test("draws the rail's three parts in order, and only the ones a page passes", () => {
+		const railed = (rail: { head?: string; foot?: string }): string =>
+			frame({
+				body: {
+					rail: {
+						label: "Changed files",
+						summary: raw("Files"),
+						maxWidth: 900,
+						list: raw("ROWS"),
+						...(rail.head === undefined ? {} : { head: raw(rail.head) }),
+						...(rail.foot === undefined ? {} : { foot: raw(rail.foot) }),
+					},
+					pane: { mainId: "rv-main", label: "diff", body: raw("DOC") },
+				},
+			});
+		const bare = railed({});
+		expect(bare).toContain('<details class="bf-app__sidebar" open>');
+		expect(bare).toContain('<summary class="bf-panel__summary">Files</summary>');
+		expect(bare).toContain('<aside class="bf-panel bf-rail" aria-label="Changed files">');
+		expect(bare).not.toContain("bf-rail__head");
+		expect(bare).not.toContain("bf-rail__foot");
+
+		const full = railed({ head: "FILTERS", foot: "OUTLINE" });
+		expect(full.indexOf("FILTERS")).toBeLessThan(full.indexOf("ROWS"));
+		expect(full.indexOf("ROWS")).toBeLessThan(full.indexOf("OUTLINE"));
+	});
+
+	test("puts the pane's head above its column, and the page's ids on the boxes a client reads", () => {
+		const page = frame({
+			body: {
+				rail: { label: "Files", summary: raw("Files"), maxWidth: 860, list: raw("ROWS") },
+				pane: {
+					mainId: "main",
+					label: "content",
+					mainClass: "browse-page",
+					head: raw("CRUMBS"),
+					contentId: "browse-body",
+					body: raw("DOC"),
+				},
+			},
+		});
+		expect(page).toContain('<main class="bf-app__main bf-pane browse-page" id="main"');
+		expect(page.indexOf("CRUMBS")).toBeLessThan(page.indexOf('id="browse-body"'));
+		expect(page).toContain('<div class="bf-pane__content bf-pane__column" id="browse-body">DOC</div>');
+	});
+
+	test("escapes what a page names, and leaves the page's own markup alone", () => {
+		const page = frame({
+			doc: {
+				title: 'plan "x"',
+				css: raw(""),
+				base: "",
+				heading: raw('<h1 class="sr-only">plan &amp; code</h1>'),
+			},
+			body: { pane: { mainId: "plan", label: "a & <b>", body: raw("<em>kept</em>") } },
+		});
+		expect(page).toContain("<title>plan &quot;x&quot;</title>");
+		expect(page).toContain("Skip to a &amp; &lt;b&gt;");
+		expect(page).toContain("<em>kept</em>");
+		expect(page).not.toContain('data-base=""');
+	});
+});

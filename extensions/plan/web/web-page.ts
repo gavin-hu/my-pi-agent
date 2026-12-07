@@ -16,18 +16,8 @@
  */
 
 import { raw } from "../../../lib/kernel/core/html.ts";
-import {
-	appHead,
-	baseAttribute,
-	docHead,
-	type KeyHint,
-	keysSheet,
-	liveChip,
-	pageFooter,
-	reloadChip,
-	tabStrip,
-	tabTitle,
-} from "../../../lib/surface/page/atoms.ts";
+import { type KeyHint, keysSheet, liveChip, reloadChip, tabStrip, tabTitle } from "../../../lib/surface/page/atoms.ts";
+import { pageFrame } from "../../../lib/surface/page/frame.ts";
 import { coarsePointer, hoverless, motionAllowed } from "../../../lib/surface/web/media.ts";
 import { pageSheet } from "../../../lib/surface/web/sheet.ts";
 import { collapsedShell, SIDEBAR_COLLAPSE_MAX } from "../../../lib/surface/web/shell.ts";
@@ -88,7 +78,6 @@ export const REVIEW_CSS = pageSheet(
 .review-finish strong{color:var(--text);font-weight:var(--fw-semibold)}
 /* Review panel: the facts that role is owed, the view switch with its caption and count, the
    reader's finish block, the section outline, then the keys. */
-.bf-app__body--single{grid-template-columns:minmax(0,1fr)}
 .review-panel{display:flex;flex-direction:column;gap:var(--space-3);padding:var(--space-4) var(--space-4) var(--space-2)}
 /* The rail is two parts: what a reader can still reach with the outline shut — the facts, the
    switch and its count, the finish block — and then the sections list they fold away. The shell
@@ -102,7 +91,6 @@ export const REVIEW_CSS = pageSheet(
 .review-outline .review-sections>.review-panel+.review-panel{padding-top:var(--space-3)}
 /* The kit's open glyph reads the sidebar's own open attribute; here the disclosure is the nested
    list, and above the collapse the summary is hidden either way. */
-.review-outline .review-sections[open]>.bf-panel__summary::before{content:"\\25BE"}
 /* The facts are the rail's state, so they lead it: the progress a reader is here to read is the
    first thing in the column, not a muted line under three lines of help. Both rows share one
    geometry — a whole label, a value flush right, and never a second line: the step group used
@@ -263,7 +251,6 @@ ${collapsedShell(
    and the outline back. Sticky, because a long outline would otherwise scroll the only way to shut
    it off the top of the band. 44px is the touch target; the desk keeps its own rhythm because
    this rule lives in the collapse. */
-.bf-app__sidebar .bf-panel__summary{min-height:44px;padding:0 var(--space-4);gap:var(--space-2);position:sticky;top:0;z-index:1;background:var(--raised);border-bottom:0}
 .review-sections__name{flex:1 1 auto;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--text);font-weight:var(--fw-medium)}
 .review-band{display:flex;flex:0 0 auto;align-items:center;gap:var(--space-1)}
 .review-band__chip{padding:0 6px;border:1px solid var(--border);border-radius:var(--radius-sm);background:var(--surface);color:var(--text);font:var(--fs-xs)/20px var(--font-ui);font-variant-numeric:tabular-nums}
@@ -389,7 +376,6 @@ function finishBlock(role: ReviewRole, canApprove: boolean): string {
 export function renderReviewPage(data: ReviewPageData): string {
 	const island = JSON.stringify(data).replace(/</g, "\\u003c");
 	const hasOutline = data.outline.length > 0;
-	const bodyClass = hasOutline ? "bf-app__body" : "bf-app__body bf-app__body--single";
 	// The panel is the reader's own: the comment count, and the plan's step progress, because
 	// approval seeds it and a viewer is reading the same steps. The switch and the outline are
 	// the plan's, so every role gets them.
@@ -399,11 +385,10 @@ export function renderReviewPage(data: ReviewPageData): string {
 	// is the row a shut band costs, and the chips are painted from `web-client.ts` beside the
 	// rail's own facts. At the desk the summary is the kit's hidden element and the details is
 	// open, so the rail is unchanged there.
-	const outlinePanel = hasOutline
-		? `<div class="bf-app__sidebar review-outline">
-<details class="review-sections" id="review-sections" open>
-<summary class="bf-panel__summary"><span class="review-sections__name">Sections</span><span class="review-band"><span class="review-band__chip review-band__chip--view" id="band-view">All</span><span class="review-band__chip" id="band-steps"></span><span class="review-band__chip" id="band-comments">0</span></span></summary>
-<div class="bf-panel review-panel review-panel--head">
+	// The rail's three parts: the shell's head carries the facts and the switch (so the band keeps
+	// them), the list is the outline, and the foot is the key row. The band's one row is the summary.
+	const railHead = hasOutline
+		? `<div class="bf-panel review-panel review-panel--head">
 ${reviewFacts()}
 ${tabStrip({
 	mode: "filter",
@@ -419,18 +404,10 @@ ${tabStrip({
 })}
 <p class="review-note" id="review-note"><span id="review-note-view" aria-live="polite"></span> <span id="review-view-why" hidden></span></p>
 ${finishBlock(data.role, data.canApprove)}
-</div>
-<div class="bf-panel review-panel">
-<nav class="review-nav" aria-labelledby="outline-title"><p class="review-nav__title" id="outline-title">Sections</p><ul id="outline-list"></ul></nav>
-${reviewHints(data.role, data.canApprove)}
-</div>
-</details>
-</div>
-`
-		: "";
-	// Approve is the decisive action, so it takes the primary button and the owner's
-	// Save is demoted; a review that cannot approve keeps Save primary. A viewer's page
-	// writes nothing, so it draws neither.
+</div>`
+		: undefined;
+	const railList = `<nav class="review-nav" aria-labelledby="outline-title"><p class="review-nav__title" id="outline-title">Sections</p><ul id="outline-list"></ul></nav>`;
+	const band = `<span class="review-sections__name">Sections</span><span class="review-band"><span class="review-band__chip review-band__chip--view" id="band-view">All</span><span class="review-band__chip" id="band-steps"></span><span class="review-band__chip" id="band-comments">0</span></span>`;
 	const isOwner = data.role === "owner";
 	const isViewer = data.role === "viewer";
 	const approveButton = data.canApprove
@@ -465,35 +442,51 @@ ${reviewHints(data.role, data.canApprove)}
 	// One name for the page, read from the role: a view is not a review, and the tab, the
 	// toolbar lockup, and the section of the docs that explains it must not disagree.
 	const pageName = isViewer ? "plan view" : "plan review";
-	return `<!doctype html>
-<html lang="en"${baseAttribute(data.base)}>
-<head>
-${docHead({ title: tabTitle(pageName, data.title), css: REVIEW_CSS, base: data.base })}
-</head>
-<body class="bf-app">
-<a class="skip" href="#plan">Skip to the plan</a>
-${appHead({
-	product: pageName,
-	subject: { id: "plan-title", label: data.title, title: data.path },
-	facts: raw(`${liveChip({ id: "review-state", label: "connecting\u2026" })}
-${reloadChip({ title: isViewer ? "Reload to read the plan again" : "Reload to review the plan again" })}
-<span class="bf-status" id="status"></span>
-<p class="sr-only" id="review-announce" role="status" aria-live="polite"></p>`),
-	controls: actions === "" ? undefined : raw(actions),
-	identityClass: "review-bar",
-})}
-<div class="${bodyClass}">
-${outlinePanel}<main class="bf-app__main bf-review bf-md" id="plan" aria-label="Plan"></main>
-</div>
-${pageFooter({ facts: `plan ${data.path}` })}
-${keysSheet(reviewKeys(data.role, data.canApprove))}
+	const tail = `${keysSheet(reviewKeys(data.role, data.canApprove))}
 ${isViewer ? "" : confirmDialog()}
 ${data.canApprove ? approveDialog() : ""}
 <script type="application/json" id="review-data">${island}</script>
-<script type="module" src="${data.base}/client.js"></script>
-</body>
-</html>
-`;
+<script type="module" src="${data.base}/client.js"></script>`;
+	return String(
+		pageFrame({
+			doc: { title: tabTitle(pageName, data.title), css: REVIEW_CSS, base: data.base },
+			head: {
+				product: pageName,
+				subject: { id: "plan-title", label: data.title, title: data.path },
+				facts: raw(`${liveChip({ id: "review-state", label: "connecting\u2026" })}
+${reloadChip({ title: isViewer ? "Reload to read the plan again" : "Reload to review the plan again" })}
+<span class="bf-status" id="status"></span>
+<p class="sr-only" id="review-announce" role="status" aria-live="polite"></p>`),
+				controls: actions === "" ? undefined : raw(actions),
+				identityClass: "review-bar",
+			},
+			body: {
+				...(hasOutline
+					? {
+							rail: {
+								id: "review-sections",
+								label: "Plan sections",
+								summary: raw(band),
+								maxWidth: PLAN_COLLAPSE_MAX,
+								head: raw(railHead ?? ""),
+								list: raw(railList),
+								foot: raw(reviewHints(data.role, data.canApprove)),
+							},
+						}
+					: {}),
+				// The document's column is where the client writes; `bf-review` gives it the page's
+				// measure and its gutter.
+				pane: {
+					mainId: "plan-main",
+					label: "the plan",
+					contentId: "plan",
+					contentClass: "bf-review bf-md",
+					body: raw(""),
+				},
+			},
+			tail: { footer: { facts: `plan ${data.path}` }, after: raw(tail) },
+		}),
+	);
 }
 
 /**
