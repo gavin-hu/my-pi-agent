@@ -171,13 +171,14 @@ describe("the rail and the column", () => {
 		expect(WEB_SHELL_CSS).toContain(".bf-app__sidebar .bf-panel__summary{display:flex");
 	});
 
-	test("sets the one document column the shell's blocks align in", () => {
-		// The column is the page's value and the shell's rule: the measure the document is capped
-		// at, centred in the pane, with every block on that column's left edge.
-		expect(BROWSE_CSS).toContain("--pane-column:var(--column)");
-		expect(BROWSE_CSS).toContain("--prose-cap:32rem");
-		// The page names the pane's gutter itself: a listing brings no card to absorb it.
-		expect(BROWSE_CSS).toContain(".browse-page{padding:var(--space-5) var(--space-6)}");
+	test("sets the one column every page of the browse is read in", () => {
+		// The column is the page's, not the document's: a folder's table wants a line a reader can
+		// follow as much as a paragraph does, and at 2k an uncapped listing ran 1692px.
+		expect(BROWSE_CSS).toContain(
+			".browse-page{--column:var(--measure-wide);--prose-cap:32rem;--pane-column:var(--column);padding:var(--space-5) var(--space-6)}",
+		);
+		// 148 columns of 13px mono at 2k, and no further: the listing and the document share it.
+		expect(BROWSE_CSS).toContain(".browse-page{--column:1200px}");
 		// The page no longer states an edge of its own: one wrapper, one left edge, the shell's.
 		expect(BROWSE_CSS).not.toContain(".browse-doc .bf-md>*");
 	});
