@@ -36,6 +36,7 @@ export interface Cover {
 /** The covers, keyed by the name the command line takes; the suite reads this map. */
 export const COVERS: Record<string, Cover> = {
 	"black-box": { page: "black-box-cover.html", png: "black-box-cover.png" },
+	team: { page: "team-cover.html", png: "team-cover.png" },
 };
 
 /** `assets/covers/`, anchored to this script so a capture does not depend on the cwd. */
