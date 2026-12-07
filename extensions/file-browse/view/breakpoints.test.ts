@@ -298,12 +298,14 @@ describe.skipIf(CHROME === undefined)("the frame's breakpoints", () => {
 			expect(frameAt("file", FOLD).warningDisplay).toBe("none");
 		});
 
-		test("asks for 720 while its own query fires at 859.98", () => {
-			// Documented, not fixed: the sentence and the rule disagree by 140px, and the page is
-			// also `code.ts`'s `NARROW_MAX_PX = 720`, so three numbers describe one floor.
+		test("names the number its own query fires at", () => {
+			// The sentence is the rule's number now, built from `SIDEBAR_COLLAPSE_MAX` (#1496): the
+			// query fires at 859.98, so a reader at 859 is told the width that would stop it. Read off
+			// the rendered page, so a literal typed back between the constant and the DOM fails here.
 			const frame = frameAt("file", UNDER);
 			expect(frame.warningDisplay).toBe("block");
-			expect(frame.warningText).toContain("720");
+			expect(frame.warningText).toContain(String(FOLD));
+			expect(frame.warningText).not.toContain("720");
 		});
 	});
 
