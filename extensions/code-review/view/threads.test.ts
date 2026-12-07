@@ -240,7 +240,9 @@ gated("the review page's threads", () => {
 							globalThis as unknown as {
 								document: { querySelector(selector: string): { getAttribute(name: string): string | null } | null };
 							}
-						).document.querySelector(".rv-compose")?.getAttribute("data-end-line") === null,
+						).document
+							.querySelector(".rv-compose")
+							?.getAttribute("data-end-line") === null,
 					undefined,
 					{ timeout: REVIEW_PAINT_MS },
 				);

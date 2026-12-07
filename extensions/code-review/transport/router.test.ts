@@ -259,7 +259,11 @@ describe("the page's GETs", () => {
 		const token = pageToken(harnessed.store);
 		await reply(
 			harnessed.handler,
-			request("POST", "/api/comment", { token, rev: "rev-1", comment: { rel: "a.ts", line: 1, side: "new", body: "hi" } }),
+			request("POST", "/api/comment", {
+				token,
+				rev: "rev-1",
+				comment: { rel: "a.ts", line: 1, side: "new", body: "hi" },
+			}),
 		);
 		const held = harnessed.store.current();
 		if (held?.review === undefined) throw new Error("the review was not minted");
