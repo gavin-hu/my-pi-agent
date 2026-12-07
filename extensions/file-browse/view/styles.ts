@@ -85,7 +85,13 @@ body.palette-open{overflow:hidden}
    the prose starts exactly where its code does and the plane bleeds left of both. */
 /* The facts ride the pane's head row, right of the breadcrumbs: the values the record's own meta
    line used to repeat. */
-.browse-pane-head{display:flex;align-items:baseline;gap:var(--space-3)}
+/* The head row: the path on the left, the facts on the right, on the pane's own inset — the
+   breadcrumb's own bottom padding belongs to a crumb that stands above content, not to one that is
+   the row. It wraps rather than squeezing, and the crumb never shrinks: a path squeezed to fit
+   wraps inside its own segments, which reads as a broken row and grows the head instead of giving
+   the facts a line. */
+.browse-pane-head{display:flex;align-items:baseline;gap:var(--space-1) var(--space-3);flex-wrap:wrap}
+.browse-pane-head .bf-crumbs{flex:0 0 auto;padding-bottom:0}
 .browse-file-facts{margin-left:auto;display:flex;align-items:baseline;gap:0;font-size:var(--fs-xs);color:var(--dim)}
 .browse-facts__sep{color:var(--dim);padding:0 5px}
 .browse-facts__state--dirty{color:var(--warn)}

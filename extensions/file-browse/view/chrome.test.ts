@@ -169,6 +169,16 @@ describe("the rail and the column", () => {
 		expect(BROWSE_CSS).toContain("--column:1200px");
 	});
 
+	test("keeps the breadcrumb whole, and gives the facts the next line instead of squeezing it", () => {
+		// A path squeezed to fit wraps inside its own segments — `home` became `hom`/`e` at the phone
+		// width — which reads as a broken row and grows the head. The crumb keeps its width and the row
+		// wraps; the crumb's own bottom padding goes, because it is the row and not a crumb above content.
+		expect(BROWSE_CSS).toContain(
+			".browse-pane-head{display:flex;align-items:baseline;gap:var(--space-1) var(--space-3);flex-wrap:wrap}",
+		);
+		expect(BROWSE_CSS).toContain(".browse-pane-head .bf-crumbs{flex:0 0 auto;padding-bottom:0}");
+	});
+
 	test("leaves the collapse and its band to the shell", () => {
 		// The shell's collapse owns the summary chrome now, in the shell layer, so the band keeps its
 		// one row at every page's width and this page stops copying a kit rule into its own layer.
