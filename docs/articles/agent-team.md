@@ -15,14 +15,16 @@ rather than the reference: every mechanism is a link away, in the page that owns
 
 Two sessions are enough to need all of it. The round is not a crowd.
 
-## 1. Name every teammate, and address people rather than sessions
+## 1. Name every teammate, then address the name, not the id
 
-A session joins under a word a person can say out loud — `/team join billing-core` — and that word
-is the only address I use afterwards.
+A session joins under a teammate's name — `/team join tom` — drawn from the roster the project
+states in `team.teammates`, and that name is the only address I use afterwards. A bare join takes
+the first name nobody is wearing.
 
 The id is the trap. Ownership is a session id, and an id is durable: it survives a reload, it looks
-like an address, and it is exactly the thing I misremember when three panes look alike. A label is
-what a peer answers to and what a person types.
+like an address, and it is exactly the thing I misremember when three panes look alike. A name is
+what a peer answers to and what a person types, and it is a word you chose: the roster is
+[the project's own team](../configuration-reference.md#team--the-projects-own-team).
 
 The other half is protective. A session that has not joined is offered neither the board nor the
 `card` tool, so it cannot move a board whose state nobody has taught it to read. Small, and it
