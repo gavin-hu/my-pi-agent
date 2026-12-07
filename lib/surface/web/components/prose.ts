@@ -20,19 +20,25 @@ export const WEB_PROSE_CSS = `/* The document is prose in the UI face: sans head
    the text but cannot let a table past it. */
 .bf-md{min-width:0;min-height:0;overflow:auto;padding:6px var(--space-5) var(--space-5);line-height:var(--lh-relaxed);overflow-wrap:anywhere}
 .bf-md>*:first-child{margin-top:0}
-/* Text reads at the prose measure; data may take the wide column. Both centre in the pane, so a
-   document keeps one left edge whatever kind its next block is. */
+/* Text reads at the prose measure; data may take the wide column. Where a block sits on that width
+   is the page's own choice — the margins here are the kit's default (centred), and a page that
+   anchors its column left sets margin-inline:0 on the blocks. What the kit must not do is let the
+   margin rules below reset the inline pair, which is why they are written as margin-block. */
 .bf-md>*{max-width:var(--measure-prose);margin-inline:auto}
 .bf-md>.md-table-frame,.bf-md>.bf-row,.bf-md>pre{max-width:var(--measure-wide)}
-.bf-md h1,.bf-md h2,.bf-md h3,.bf-md h4,.bf-md h5,.bf-md h6{margin:1.2em 0 .5em;font-family:var(--font-ui);letter-spacing:-.01em;line-height:var(--lh-tight)}
+.bf-md h1,.bf-md h2,.bf-md h3,.bf-md h4,.bf-md h5,.bf-md h6{margin-block:1.2em .5em;font-family:var(--font-ui);letter-spacing:-.01em;line-height:var(--lh-tight)}
 .bf-md h1{font-size:1.5em;font-weight:var(--fw-semibold)}
 .bf-md h2{font-size:1.25em;font-weight:var(--fw-semibold)}
 .bf-md h3{font-size:1.1em;font-weight:var(--fw-semibold)}
 .bf-md h4{font-size:1em;font-weight:var(--fw-semibold)}
 .bf-md h5{font-size:.95em;font-weight:var(--fw-semibold);color:var(--muted)}
 .bf-md h6{font-size:.9em;font-weight:var(--fw-medium);color:var(--muted)}
-.bf-md p,.bf-md ul,.bf-md ol,.bf-md blockquote,.bf-md table,.bf-md pre{margin:0 0 1em}
-.bf-md ul,.bf-md ol{padding-left:1.4em}
+.bf-md p,.bf-md ul,.bf-md ol,.bf-md blockquote,.bf-md table,.bf-md pre{margin-block:0 1em}
+/* A bullet hangs in the gutter rather than indenting its text: a list item then starts on the same
+   vertical as the paragraph above it, which is the edge a reader follows down the page. */
+.bf-md ul,.bf-md ol{padding-left:0}
+/* A paragraph that opens on a code span starts on the prose edge too, not 5px into it. */
+.bf-md p>code:first-child{padding-left:0}
 .bf-md li{margin:.25em 0}
 .bf-md li>ul,.bf-md li>ol{margin:.25em 0 0}
 .bf-md code{font-family:var(--font-mono);font-size:.9em;background:var(--surface);padding:.1em .35em}
