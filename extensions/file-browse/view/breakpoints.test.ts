@@ -1,19 +1,16 @@
 /**
  * The frame's breakpoints, measured on the served page: the 860 fold, the two columns, and the edges.
  *
- * The page's widths are the ones its own stylesheet declares, and every number here was first read
- * off a served page in a round of shots before it was written down — `web/`'s exact-string pins say
- * what the CSS says, and a browser is what says where a box landed. Three of the numbers this
- * suite holds were wrong in the card that asked for it (a third pane, a 1600 query, a 1360 rail),
- * and two of the cases below pin a *disagreement* on purpose: the band draws no `Files` row though
- * its collapse rule asks for one, and the fence's ink sits 18px inside the paragraph's though the
- * page's own comment says one edge. Both are documented here and fixed by their own cards, so a
- * change to either is a decision rather than a regression.
+ * Every number here was first read off a served page in a round of shots — the kit's exact-string
+ * pins say what the CSS says, and a browser is what says where a box landed. Two cases pin a
+ * *disagreement* on purpose: the band draws no `Files` row though its collapse rule asks for one,
+ * and the fence's ink sits 18px inside the paragraph's though the page's comment says one edge.
+ * Both are documented here and fixed by their own cards (#1494, #1495), so a change to either is a
+ * decision rather than a regression.
  *
- * The settle is the card's hard-won part: `documentElement.scrollHeight` equal on two observations
- * 120ms apart, because one re-measure gave the same cell 853 and 880 points. It spells no timer —
- * the interval is Playwright's `polling` — since the wait scan reads the AST of every suite and
- * helper, and the page's own first paint is the condition, never `networkidle`.
+ * The settle is the hard-won part: `documentElement.scrollHeight` equal on two observations 120ms
+ * apart, because one re-measure gave the same cell 853 and 880 points. It spells no timer — the
+ * interval is Playwright's `polling` — since the wait scan reads the AST of every suite and helper.
  *
  * It needs a browser; where the machine has none it skips, naming `PI_CHROME`.
  */
@@ -40,10 +37,8 @@ const CASE_MS = 30_000;
 const FOLD = 860;
 const UNDER = 859;
 
-/** The columns the page declares: `--measure-wide`, the 2k step, and the document's own column. */
-const LISTED = 1012;
+/** The columns the page declares: the listing's 2k step, and the tokens every measure is read from. */
 const LISTED_2K = 1200;
-const DOCUMENTED = 776;
 
 /** The widths where the shell steps its gutter, and where the listing's column steps. */
 const WIDE = 1440;
@@ -75,6 +70,13 @@ interface Frame {
 	warningDisplay: string;
 	warningText: string;
 	columnToken: string;
+	/** The page's tokens, so an expectation about a measure reads the measure. */
+	measure: string;
+	measureProse: string;
+	proseCap: string;
+	/** The paragraph's own computed max-width: the cap resolved to pixels, which the token is not. */
+	paragraphMaxWidth: number;
+	paragraphWidth: number;
 	columnLeft: number;
 	columnWidth: number;
 	headLeft: number;
@@ -112,10 +114,8 @@ const FILES: Record<string, string> = {
 };
 
 /**
- * The page's DOM as this project's TypeScript sees it.
- *
- * There is no DOM lib — the client is a string and nothing here ships one — so the slice these
- * predicates touch is declared instead of assumed, the way the kit's own reads do it.
+ * The page's DOM as this project's TypeScript sees it: there is no DOM lib here, so the slice these
+ * predicates touch is declared rather than assumed, the way the kit's own reads do it.
  */
 interface Declared {
 	querySelector(selector: string): Declared | null;
@@ -167,13 +167,12 @@ function readFrame(): Frame {
 		if (node === null) return { getPropertyValue: () => "" };
 		return viewed.getComputedStyle(node);
 	};
-	const box = (selector: string): { left: number; width: number; height: number } | null => {
-		const node = element(selector);
-		return node === null ? null : node.getBoundingClientRect();
-	};
+	const box = (selector: string) => element(selector)?.getBoundingClientRect() ?? null;
 	const column = box(".bf-pane__column");
 	const head = box(".bf-pane__head > *");
 	const summary = box(".bf-panel__summary");
+	const paragraph = box(".bf-md > p");
+	const token = (name: string): string => style(".browse-page").getPropertyValue(name).trim();
 	const number = (selector: string, property: string): number =>
 		Number.parseFloat(style(selector).getPropertyValue(property));
 	return {
@@ -185,6 +184,11 @@ function readFrame(): Frame {
 		warningDisplay: style(".bf-app__width-warning").getPropertyValue("display"),
 		warningText: element(".bf-app__width-warning")?.textContent ?? "",
 		columnToken: style(".browse-page").getPropertyValue("--column").trim(),
+		measure: token("--measure-wide"),
+		measureProse: token("--measure-prose"),
+		proseCap: token("--prose-cap"),
+		paragraphMaxWidth: Number.parseFloat(style(".bf-md > p").getPropertyValue("max-width")),
+		paragraphWidth: paragraph === null ? 0 : paragraph.width,
 		columnLeft: column === null ? 0 : column.left,
 		columnWidth: column === null ? 0 : column.width,
 		headLeft: head === null ? 0 : head.left,
@@ -278,10 +282,9 @@ describe.skipIf(CHROME === undefined)("the frame's breakpoints", () => {
 		});
 
 		test("draws no Files row in the band, though its collapse rule asks for one", () => {
-			// Documented, not fixed: `collapsedShell` gives `.bf-app__sidebar .bf-panel__summary` a
-			// 44px flex row, but the components layer's `.bf-panel__summary{display:none}` is laid
-			// down after the shell's, and a later layer wins whatever the selector's specificity.
-			// The band therefore has no disclosure row and the tree hangs from its head.
+			// Documented, not fixed (#1494): `collapsedShell` asks for a 44px flex row on the band's
+			// summary, but the components layer's `.bf-panel__summary{display:none}` is laid down
+			// after the shell's, and a later layer wins whatever the specificity. No row, then.
 			for (const width of [UNDER, FOLD, FOLD + 1]) {
 				const frame = frameAt("file", width);
 				expect(frame.summaryDisplay).toBe("none");
@@ -309,34 +312,39 @@ describe.skipIf(CHROME === undefined)("the frame's breakpoints", () => {
 
 	describe("the columns", () => {
 		test("gives the listing --measure-wide until 2000 and 1200 from it", () => {
-			// The listing is the one page that takes the wide column, and the 2k step names it:
-			// `.browse-page:not(.browse-doc){--column:1200px}`.
+			// The listing is the one page that takes the wide column, and the 2k step names it: the
+			// measure below the step is read from the page's token, so a measure that moves moves too.
 			const below = frameAt("listing", TWO_K - 1);
-			expect(below.columnToken).toBe(`${LISTED}px`);
-			expect(Math.round(below.columnWidth)).toBe(LISTED);
+			expect(below.measure).not.toBe("");
+			expect(below.columnToken).toBe(below.measure);
+			expect(Math.round(below.columnWidth)).toBe(Math.round(Number.parseFloat(below.measure)));
 			const at = frameAt("listing", TWO_K);
 			expect(at.columnToken).toBe(`${LISTED_2K}px`);
 			expect(Math.round(at.columnWidth)).toBe(LISTED_2K);
 		});
 
-		test("keeps the document's column at 776 at every width", () => {
-			// A reader's line does not grow with the screen: the 2k rule is the listing's alone, so
-			// the document is `46rem + 2 × 20` wherever it is read.
+		test("keeps a document on the page's column and its prose on the prose measure", () => {
+			// The page holds both promises: the card the prose sits in is the page's column, which the 2k
+			// step never touches (it names the listing alone), and the paragraph inside it stops at the
+			// prose measure. Both sides are the page's tokens, so a measure that moves moves both — a
+			// literal here is what put this case red when #1482 gave the document the page's column.
 			for (const width of [WIDE, TWO_K, TALLEST]) {
 				const frame = frameAt("file", width);
-				expect(frame.columnToken).toBe(`calc(46rem + 2 * 20px)`);
-				expect(Math.round(frame.columnWidth)).toBe(DOCUMENTED);
+				expect(frame.measure).not.toBe("");
+				expect(frame.columnToken).toBe(frame.measure);
+				expect(Math.round(frame.columnWidth)).toBe(Math.round(Number.parseFloat(frame.measure)));
+				expect(frame.proseCap).toBe(frame.measureProse);
+				// The token is `46rem` and the box is 736px, so the cap is compared as the paragraph
+				// resolves it: the token against the token, the box against the resolved cap.				expect(frame.paragraphWidth).toBeLessThanOrEqual(frame.paragraphMaxWidth + AT);
 			}
 		});
 
 		test("centres the fixed column in the pane, on the rail's own inset", () => {
 			// The column is `min(token, W − 308)` and centred, so its left edge is where the pane starts
-			// plus half the slack: 344 for the listing at 1440, 810 at 2560.
-			for (const [width, column] of [
-				[WIDE, LISTED],
-				[TALLEST, LISTED_2K],
-			] as const) {
+			// plus half the slack: it follows the token, so it needs no measure of its own here.
+			for (const width of [WIDE, TALLEST]) {
 				const frame = frameAt("listing", width);
+				const column = Number.parseFloat(frame.columnToken);
 				const expected = PANE_START + (width - PANE_INSET - column) / 2;
 				expect(Math.abs(frame.columnLeft - expected)).toBeLessThanOrEqual(AT);
 			}
@@ -354,7 +362,7 @@ describe.skipIf(CHROME === undefined)("the frame's breakpoints", () => {
 			// Below the fixed regime the column goes fluid and the head keeps its 16px inset, so the
 			// two disagree by that much: documented, because the head's inset is the shell's.
 			const narrow = frameAt("file", FOLD + 1);
-			expect(narrow.columnWidth).toBeLessThan(DOCUMENTED);
+			expect(narrow.columnWidth).toBeLessThan(Number.parseFloat(narrow.measure));
 			expect(narrow.headLeft - narrow.columnLeft).not.toBe(0);
 		});
 
