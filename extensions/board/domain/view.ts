@@ -465,7 +465,7 @@ export function buildView(input: ViewInput): BoardView {
 			// along because a broadcast that reaches one more mailbox keeps every id and draws one name more.
 			`|waiting:${drawn
 				.map((message) => `${message.id}/${message.owed}@${message.to.map((recipient) => recipient.id).join("+")}`)
-				.join(",")}/${String(dropped)}/unheld:${String(unheld)}${refusedSuffix(refused)}` +
+				.join(",")}/${String(dropped)}${refusedSuffix(refused)}${unheldSuffix(unheld)}` +
 			`|skipped:${(input.skipped ?? []).map((entry) => `${entry.file}:${entry.why}`).join(",")}` +
 			`|untold:${round.untold.map((card) => card.id).join(",")}` +
 			`|requested:${round.requested.map((card) => card.id).join(",")}` +
@@ -607,6 +607,16 @@ function machinesOf(hosts: readonly HostRecord[] | undefined, host: string | und
 			state: now - entry.lastSeen <= SESSION_TTL_MS ? ("live" as const) : ("quiet" as const),
 		}))
 		.sort((a, b) => a.name.localeCompare(b.name));
+}
+
+/**
+ * The pruned-copies term, or nothing: a busy queue signs what it signed before this existed.
+ *
+ * The idiom `refusedSuffix` states — absent rather than empty — kept here too, so a board whose every
+ * inbox somebody holds keeps the signature it had and only a prune moves it.
+ */
+function unheldSuffix(unheld: number): string {
+	return unheld === 0 ? "" : `/unheld:${String(unheld)}`;
 }
 
 /** The machines' term in the signature, or nothing: a bus with one machine signs what it signed before. */

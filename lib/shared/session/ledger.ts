@@ -202,7 +202,11 @@ export async function readMailLedger(busDir: string, records: readonly MailRecor
 			// addressed, while an inbox belongs to one session id and its record names it. An inbox
 			// no record holds still says whose mail it is through the files inside it, which is the
 			// id a resumed session can adopt.
-			const recipient = { id: record?.id ?? message.to, label: record?.label ?? message.toLabel, held: record !== undefined };
+			const recipient = {
+				id: record?.id ?? message.to,
+				label: record?.label ?? message.toLabel,
+				held: record !== undefined,
+			};
 			if (record === undefined) {
 				inbox.id = recipient.id;
 				inbox.label = recipient.label;
