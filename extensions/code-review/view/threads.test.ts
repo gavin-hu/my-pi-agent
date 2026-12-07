@@ -213,4 +213,43 @@ gated("the review page's threads", () => {
 		},
 		CASE_MS,
 	);
+
+	/**
+	 * A press that names one line takes the span away from the composer it finds: one box per line, so
+	 * the newest pick is what Save comments on. A rectangle's end line outliving the press would send a
+	 * comment on lines the reader had already left.
+	 */
+	test(
+		"a press on one line takes the span away from the composer already open",
+		async () => {
+			await withPage(async (page) => {
+				const rows = page.locator(".bf-diff-line--ctx");
+				await rows.nth(0).locator(".browse-diff-no").nth(1).click();
+				await page.keyboard.press("Shift+ArrowDown");
+				await page.keyboard.press("Enter");
+				await page.locator(".rv-compose").waitFor({ timeout: REVIEW_PAINT_MS });
+				expect(await page.locator(".rv-compose").getAttribute("data-end-line")).toBe("2");
+				expect(await page.locator(".rv-compose__head").textContent()).toContain("a.ts:1-2");
+				// A plain click on the first row clears the selection's anchor and stands the cursor there, so
+				// the next press names one line — and the box it finds is the one already open on it.
+				await rows.nth(0).locator(".browse-diff-no").nth(1).click();
+				await page.keyboard.press("c");
+				await page.waitForFunction(
+					() =>
+						(
+							globalThis as unknown as {
+								document: { querySelector(selector: string): { getAttribute(name: string): string | null } | null };
+							}
+						).document.querySelector(".rv-compose")?.getAttribute("data-end-line") === null,
+					undefined,
+					{ timeout: REVIEW_PAINT_MS },
+				);
+				expect(await page.locator(".rv-compose").count()).toBe(1);
+				expect(await page.locator(".rv-compose__head").textContent()).toContain("a.ts:1");
+				expect(await page.locator(".rv-compose__head").textContent()).not.toContain("-2");
+				expect(await page.locator(".rv-compose").getAttribute("data-quote")).toBeNull();
+			});
+		},
+		CASE_MS,
+	);
 });

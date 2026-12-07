@@ -125,6 +125,13 @@ describe("the review bundle", () => {
 	 * Escape and Tab are the kit's, and no content key acts behind its scrim; the sheet is the
 	 * layer under it, so `?` toggles it and every other key waits for it to close.
 	 */
+	test("copies a comment's reference from the one body that prints it", () => {
+		// Copy-all prints the reference the bar, a thread and the dialog print, so a comment on an
+		// old-side line or a span does not copy one the page itself would never name.
+		expect(REVIEW_CLIENT_JS).toContain("pathRef(comment.rel, comment.line, comment.endLine");
+		expect(REVIEW_CLIENT_JS).not.toContain('comment.rel + ":" + comment.line');
+	});
+
 	test("lets a dialog own the keyboard, and opens the sheet from the key it documents", () => {
 		const handler = REVIEW_CLIENT_JS.slice(REVIEW_CLIENT_JS.indexOf('document.addEventListener("keydown"'));
 		const send = handler.indexOf("window.rvSend && window.rvSend.isOpen()");

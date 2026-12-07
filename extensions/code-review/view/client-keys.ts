@@ -51,7 +51,14 @@ export const REVIEW_KEYS_JS = String.raw`  function setWrap(on) {
   byId("rv-filter-clear").addEventListener("click", clearFilter);
   byId("rv-wrap").addEventListener("click", toggleWrap);
   byId("rv-copy").addEventListener("click", function () {
-    var text = (data.comments || []).map(function (comment) { return comment.rel + ":" + comment.line + "\n" + comment.body; }).join("\n\n");
+    // The one reference body the bar, a thread and the dialog print, so an old-side line and a span
+    // copy the anchor the page itself would name — never a hand-joined rel:line.
+    var text = (data.comments || [])
+      .map(function (comment) {
+        var ref = pathRef(comment.rel, comment.line, comment.endLine, comment.side === "old" ? "old" : undefined);
+        return ref + "\n" + comment.body;
+      })
+      .join("\n\n");
     var done = function () { toast(text ? "Copied every comment as Markdown" : "No comments yet"); };
     try { navigator.clipboard.writeText(text || "no comments yet").then(done, done); } catch (error) { toast("The clipboard is blocked here"); }
   });
