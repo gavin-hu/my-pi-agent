@@ -128,13 +128,15 @@ describe("opening the page", () => {
 		const session = createReviewSession({ pi: host, ctx, open: (url) => opened.push(url), mount: mounted.mount });
 		const staged = await session.open({ scope: "staged" }, ctx);
 		if (staged.kind !== "open") throw new Error("the page did not open");
-		const reported = new URL(staged.status.url);
-		expect(reported.searchParams.get("scope")).toBe("staged");
+		const reported = staged.status.url;
+		if (reported === undefined) throw new Error("the page reported no address");
+		const address = new URL(reported);
+		expect(address.searchParams.get("scope")).toBe("staged");
 		// The tab is opened at the address the page reports, not a bare one that would ask again.
-		expect(opened).toEqual([staged.status.url]);
+		expect(opened).toEqual([reported]);
 		const handler = mounted.state.specs[0].handler;
 		// The page reports the mounted address; the handler is asked for what follows its prefix.
-		const body = `${reported.pathname.slice(REVIEW_BASE.length)}${reported.search}`;
+		const body = `${address.pathname.slice(REVIEW_BASE.length)}${address.search}`;
 		const page = reviewIsland(String((await ask(handler, "GET", body)).body ?? ""));
 		const written = await ask(handler, "POST", "/api/comment", {
 			token: page.token,
