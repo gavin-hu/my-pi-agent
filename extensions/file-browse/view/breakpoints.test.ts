@@ -40,10 +40,9 @@ const CASE_MS = 30_000;
 const FOLD = 860;
 const UNDER = 859;
 
-/** The columns the page declares: `--measure-wide`, the 2k step, and the document's own column. */
+/** The columns the page declares: `--measure-wide`, and the 2k step the listing alone takes. */
 const LISTED = 1012;
 const LISTED_2K = 1200;
-const DOCUMENTED = 776;
 
 /** The widths where the shell steps its gutter, and where the listing's column steps. */
 const WIDE = 1440;
@@ -316,13 +315,14 @@ describe.skipIf(CHROME === undefined)("the frame's breakpoints", () => {
 			expect(Math.round(at.columnWidth)).toBe(LISTED_2K);
 		});
 
-		test("keeps the document's column at 776 at every width", () => {
-			// A reader's line does not grow with the screen: the 2k rule is the listing's alone, so
-			// the document is `46rem + 2 × 20` wherever it is read.
+		test("keeps the document on the wide column at every width, its prose capped inside it", () => {
+			// #1482 gave a document two widths: the card takes `--measure-wide` — the listing's own column,
+			// which the 2k rule does not step — and the paragraph inside it is capped at `--measure-prose`,
+			// which is why this reads the token and not the prose's `46rem`.
 			for (const width of [WIDE, TWO_K, TALLEST]) {
 				const frame = frameAt("file", width);
-				expect(frame.columnToken).toBe(`calc(46rem + 2 * 20px)`);
-				expect(Math.round(frame.columnWidth)).toBe(DOCUMENTED);
+				expect(frame.columnToken).toBe(`${LISTED}px`);
+				expect(Math.round(frame.columnWidth)).toBe(LISTED);
 			}
 		});
 
