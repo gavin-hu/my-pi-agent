@@ -139,7 +139,7 @@ describe("Markdown safety", () => {
 
 	test("handles CRLF and empty input", () => {
 		const html = renderMarkdown("# a\r\n\r\nb");
-		expect(html).toContain('<h2 id="a">a</h2>');
+		expect(html).toContain('<h1 id="a">a</h1>');
 		expect(html).toContain("<p>b</p>");
 		expect(renderMarkdown("")).toBe("");
 	});
@@ -178,14 +178,14 @@ describe("one emitter for both renderers", () => {
 });
 
 describe("the headings a document renders", () => {
-	test("lists every heading with the id its own html carries, demoted one level", () => {
+	test("lists every heading with the id its own html carries, at the level it was written", () => {
 		// The outline reads this list rather than parsing the fragment: one pass writes an id and
 		// reports it, so a link and its target cannot disagree.
 		const { html, headings } = renderMarkdownDocument("# One\n\ntext\n\n## Two\n\n### Three\n");
 		expect(headings.map((heading) => [heading.level, heading.id, heading.text])).toEqual([
-			[2, "one", "One"],
-			[3, "two", "Two"],
-			[4, "three", "Three"],
+			[1, "one", "One"],
+			[2, "two", "Two"],
+			[3, "three", "Three"],
 		]);
 		for (const heading of headings) expect(html).toContain(`<h${heading.level} id="${heading.id}">`);
 	});

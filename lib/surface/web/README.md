@@ -178,8 +178,9 @@ A Markdown block is one of two kinds, and the prose family answers each in one r
 `--measure-prose` (46rem), while a table, a fence or a claim/proof row may take `--measure-wide`
 (1012px). The measure is on the blocks rather than on `.bf-md`, because a container with a max-width
 cannot let a table past it — and because the width a document reads at is the page's call, not the
-kit's: `file-browse` caps its prose at 32rem inside a column of `--measure-wide` and anchors every
-block to that column's left edge, so a fence and the paragraph above it start on one vertical. The
+kit's: `file-browse` reads its prose at the measure inside a column of `--measure-wide`, so a fence
+and the table under it reach the column while the paragraph above them stops where a sentence is
+read, and every block keeps the column's one left edge. The
 measure is a length for the same reason: `ch` is the advance of the font's zero and re-resolves
 against every element's own font, so one token gave a 15px paragraph 737px and an 18.75px heading
 971px — three right edges for one document. The table itself carries the rest:
@@ -187,6 +188,25 @@ the frame is a `container-type:inline-size`, so a pane under 600px floors every 
 wrapper scrolls instead of stacking one word per line; the wrapper fades both edges from
 `--md-plane` (a page sets it when its document sits on something other than the canvas) using local
 covers over scroll-attached shadows, so no client watches a scroll box. Print un-constrains the
+### One table of names, two hosts
+
+Both pages that render a document write the same class names, and they read them from
+[`markdown.ts`](./markdown.ts)'s `MARKDOWN_SHAPE` instead of typing them twice: the browse page
+imports the table, and the review page's spliced body imports the served copy (`kit/shape.js`),
+because a browser cannot load a TypeScript module. The table is a vocabulary and never a
+measurement — `markdown.test.ts` proves each name has a rule in the sheet that serves it, and that
+neither host types a name again.
+
+### A fence never folds
+
+A fence's line leaves the renderer whole and the prose family states `white-space:pre` (with
+`overflow:auto` on the same box, so the row becomes a scrollbox rather than an overflow past the
+card). That is the document's answer at every width: a folded row is a row a reader cannot compare —
+a table drawn in a fence lands its columns on different lines. The one query that folds is the file
+body's, and it is scoped to `.bf-code` (`components/code.ts`), so a code panel keeps the answer
+`page/file.ts` states while a document's fence keeps this one. A page's own `overflow-wrap` still
+serves prose: under `pre` it cannot act, which is why the two rules do not argue.
+
 wrapper and forced colours drop the layers: on paper there is nothing out of view, and in High
 Contrast the covers would paint Canvas over the cells.
 
