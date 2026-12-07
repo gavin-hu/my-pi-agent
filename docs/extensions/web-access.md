@@ -37,7 +37,7 @@ Fetch https://pi.dev/ and tell me the install command.
 The first call searches and opens a result; the second reads one page. In the
 transcript each call leads with its line and folds its result underneath.
 
-[Search and read the web](../tutorials/first-web.md) walks both.
+A search costs one request; a fetch reads one page, and `find` takes only the passage you name.
 
 ## Reference
 
@@ -101,5 +101,5 @@ extension off, toggle `web-access` in `/bytefly`; the two tools go with it.
 
 ## Learn more
 
-- [Search and read the web](../tutorials/first-web.md) — the walkthrough.
+- [Security](../security.md) — which addresses a fetch refuses, and why.
 - [Security](../security.md) — the address rules and what a fetch refuses.
