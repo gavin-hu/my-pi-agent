@@ -17,6 +17,7 @@ import {
 	MOVED_FIELDS,
 	REQUIRED_SECTIONS,
 	SECTION_RULES,
+	SHAPE_RULES,
 } from "./doc/contract.ts";
 import { planModeContext } from "./index.ts";
 import { composeSchemaTwo, stampApproval, stampClose } from "./plan-compose.ts";
@@ -108,8 +109,8 @@ describe("the planning prompt", () => {
 		expect(prompt).toContain("— judged");
 		// The command is the area's: #1424's claim 3 and #1434's claims 2 and 4 each named one test
 		// file after its case moved, and the tick matches the command's text, so no box could tick.
-		const note = SECTION_RULES.find((rule) => rule.title === "Verification")?.note ?? "";
-		expect(note).toContain("<the area's command>");
+		const teaches = SHAPE_RULES.find((rule) => rule.section === "Verification")?.teaches ?? "";
+		expect(teaches).toContain("<the area's command>");
 		expect(prompt).toContain("<the area's command>");
 	});
 

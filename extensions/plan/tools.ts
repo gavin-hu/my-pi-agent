@@ -73,10 +73,11 @@ export const PlanParams = Type.Object({
 });
 
 export const DESCRIPTION =
-	"Plan mode and the plan file it is built around, in one tool. `enter` enters read-only plan mode, asking " +
-	"unless `plan.enter` is `auto`; " +
-	"`write` saves the plan you designed; `present` shows it for review; `approve` writes the signature the person gave; " +
-	"`cancel` leaves plan mode, unapproved. One fact per line; a fence where a claim belongs is not read.\n\n" +
+	// The five verbs are the `action` field's own description and the guidelines' subject: this
+	// surface states what the file is and the one authoring rule a reader cannot infer, and spends
+	// the rest on the shape a body owes.
+	"Plan mode and the plan file it is built around, in one tool. One fact per line; a fence where a " +
+	"claim belongs is not read.\n\n" +
 	`${contractSentence()} Past ${MAX_STEPS} top-level steps a plan is refused, so approval drops no untracked step.`;
 
 /** The verb a call names, or undefined for a transcript recorded before the fold. */

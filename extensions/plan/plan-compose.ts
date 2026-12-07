@@ -18,10 +18,9 @@
 
 import { LEDGER_SCHEMA, renderLedger, spellsOpener, type LedgerClose } from "./ledger.ts";
 import { readPlanFile } from "./plan-file.ts";
-import { extractChecks, extractPlanSteps } from "./doc/projections.ts";
 import { HEADING, normalizeHeadingText, sectionText } from "./doc/scan.ts";
 import { markedFiles } from "./doc/files.ts";
-import { missingMedium, sectionGaps, sectionProblems, sectionRule } from "./doc/contract.ts";
+import { sectionGaps, sectionProblems, sectionRule } from "./doc/contract.ts";
 import { signatureMap, signaturesAgree } from "./signature.ts";
 
 /** What `write` was given, and what it found on disk. */
@@ -47,8 +46,12 @@ function refusalOf(message: string): ComposeResult {
 }
 
 /**
- * The refusal a body earns before it is written: a missing required section, or a list that
- * carries nothing. Both name the section and say what it is for.
+ * The refusal a body earns before it is written: a missing required section, then every fault its
+ * shape has.
+ *
+ * Both name the section and say what it is for. Every fault is named and the count is stated: `write`
+ * used to stop at the first one the walk reached, which is how one plan cost four writes — and `— list:`
+ * with nothing under it used to pass one rule and fail the next.
  */
 function gapsOf(body: string): string | undefined {
 	const gaps = sectionGaps(body);
@@ -56,22 +59,13 @@ function gapsOf(body: string): string | undefined {
 	if (missing.length > 0) {
 		return `a plan a review can be held to needs ${missing.join("; ")}. Nothing was written; add the section${missing.length === 1 ? "" : "s"} to \`content\` and call \`plan\` action \`write\` again.`;
 	}
-	if (extractPlanSteps(body).length === 0) {
-		return "`## Steps` holds no step: one outcome per top-level item, nested bullets for detail. Nothing was written.";
+	// One fault reads as it always has; several are counted and then named, because a refusal that
+	// hides a second fault is the second write.
+	const problems = sectionProblems(body, "write");
+	if (problems.length === 1) return `${problems[0]}. Nothing was written.`;
+	if (problems.length > 1) {
+		return `the plan has ${problems.length} shape faults — ${problems.join("; ")}. Nothing was written.`;
 	}
-	if (extractChecks(body).length === 0) {
-		return "`## Verification` holds no claim: each top-level item is a claim, ending `— run: `command`` or `— judged`. Nothing was written.";
-	}
-	// How a surface is shown: a medium and its drawing, `— list:` with its reason, or `— none: why`.
-	// The write path only — every plan written before this rule says nothing about a medium, and the
-	// review asking would light up the whole store for a rule it predates.
-	const how = missingMedium(body);
-	if (how !== undefined) return `${how}. Nothing was written.`;
-	// The rules a section's own content earns: a surface that shows nothing, a file line with no
-	// marker, a `## Risks` that states none. They live in the contract because the review reads
-	// the same rows above a hand-edited file.
-	const [problem] = sectionProblems(body);
-	if (problem !== undefined) return `${problem}. Nothing was written.`;
 	return undefined;
 }
 
