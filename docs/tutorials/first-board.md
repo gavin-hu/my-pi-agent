@@ -11,17 +11,30 @@ Two kinds of line appear below. What you **type** is a command — `/board`, or
 turns it into a tool call: `board` is the list and carries no id, `card` is one of
 its cards and takes one, and neither is a shell command.
 
+## Join the team
+
+```text
+/team join gavin
+```
+
+A card's owner is the name this session joined under, and with the session bus
+loaded — how the pack ships — the `board` and `card` tools are offered only to a
+session on the team. A bare `/team join` draws the first free name from
+`team.teammates`; the label is what a peer addresses and what a card prints as its
+owner. `/team leave` ends it.
+
 ## Open the board
 
 ```text
-/board
+/board open
 ```
 
 The first session in a repository serves the page on `127.0.0.1`; every other
 session opens the same page instead of a second one. The command prints the
-address, so a machine with no default browser still has the way in, and `/board
-status` prints it again. The page is a **view** — it reads the cards and cannot
-change them, so the terminal and the browser cannot disagree.
+address, so a machine with no default browser still has the way in, and running it
+again prints the address again. A bare `/board` prints the same board as a screen
+in the terminal — the read, not the page. The page is a **view** — it reads the
+cards and cannot change them, so the terminal and the browser cannot disagree.
 
 Two tabs: **Board**, the five lanes, and **Team**, the queue of decisions and the
 people holding cards. Opening a card shows its contract, the plan it is executed
@@ -43,7 +56,9 @@ back as one line:
 A new card lands in `backlog` — the pool nobody holds. `paths` are hints about
 where the work lives; `priority` is `high`, `normal`, or `low`; `type` is
 `feature`, `bug`, `refactor`, `docs`, `test`, or `chore`; `breaking` marks a change
-an existing user must act on. `edit` links one card to another with `dependsOn`.
+an existing user must act on; `note` records the first line the card explains
+itself with. After the card exists, `card edit` is how its own fields change, and
+how it records a `dependsOn` link to another card.
 
 ## Take it and design it
 
@@ -53,9 +68,10 @@ Claim card 1 and design the change before writing anything.
 
 The card is yours, in `plan` — and "yours" means this session's. Ownership is a
 session id, so a session that ends leaves a card another session can take back once
-its record says it stopped, or that the seat reclaims at once; a reclaim keeps a
-spot-check the reclaimer did not sign. A claim also names the next step: design the
-change in plan mode, save the plan, then record what the card promises.
+its record reads `quiet` or `gone`, and the seat takes one back from anyone; a
+reclaim keeps a spot-check the reclaimer did not sign. A claim also names the next
+step: design the change in plan mode, save the plan, then record what the card
+promises.
 
 ```text
 /plan add the webhook endpoint and its signature check
@@ -89,32 +105,40 @@ be there when the card moves to `execute`: a plan deleted after it was recorded
 refuses the move.
 
 `plan` and `execute` hold a limited number of cards: three in `plan` and five in
-`execute` by default. A `take` past either is refused and says how many are already
-there; finish, block, or release one first.
+`execute` by default. A `take` past the plan cap is refused, and so is the
+signature that would open `execute` past its cap; each says how many are already
+there, so finish, block, or release one first.
 
 ## Pass the two gates
 
 A card cannot enter `execute` until its contract is approved, and cannot finish
-until the work is spot-checked. Both signatures are the person's at the keyboard, and the
-seat presents each ask to them:
+until the work is spot-checked. Both signatures are the person's, and each answers
+an ask a session presented first:
+
+```text
+card({ action: "present", id: "1" })
+```
+
+`present` records the ask — the plan proof, or the run it just made — and writes
+nothing else to the card. In `plan` it presents the contract and the plan file
+behind it; past `execute` it runs the contract's `verify` command in the tree that
+will land — refusing an uncommitted tree, which it names by path — and presents
+that run. Then the person signs:
 
 ```text
 /board sign 1
 ```
 
 ```text
-board: #1 contract signed by you · told gavin
+board: #1 contract signed by the person · told gavin
 ```
 
-The clause after the sign names the owner the bus reached, or says it could not.
-Then the work itself starts — the holder advances the card, and `advance` refuses
-until the contract is approved, naming the one fact missing:
+The clause after the sign names the owner the bus reached — the label it joined
+under — or says it could not. The signature is the crossing: the card is in
+`execute` the moment it is approved, and the `paths` it names are what this session
+may write until the work is released or landed. There is nothing to advance.
 
-```text
-card({ action: "advance", id: "1" })
-```
-
-A card that is not ready to execute can be blocked instead. `blocked` waits on a
+A card that is not ready to be worked can be blocked instead. `blocked` waits on a
 person, and the card records the one line it waits on — a decision, a dependency,
 or a contract that is not written yet:
 `card({ action: "park", id: "1", why: "<the decision>" })`. Resuming it goes back
@@ -132,25 +156,45 @@ Notes are how the card explains itself while it is worked:
 Note on card 1 that the signature check covers the retry path, and that the fixture is in.
 ```
 
-When the work is done, the person — or the seat that presents it — looks at it once:
+When the work is done and committed, the session presents the run — `root` names
+the tree it belongs to — and the person looks at it once:
+
+```text
+card({ action: "present", id: "1", root: "<the worktree>" })
+```
 
 ```text
 /board sign 1
 ```
 
 ```text
-board: #1 work signed by you
+board: #1 work signed by the person · ran `bun test test/webhook.test.ts && bun run check` in /Users/you/.pi/worktrees/webhook (exit 0, worktree-webhook @ 3ccd9cda)
 ```
 
-Then the holder advances it — `card({ action: "advance", id: "1" })` — and the
-card is `done`; one the seat lands closes itself. A session never signs a card it
-holds: it releases the card before signing. You can sign your own, because the
-slash commands above write the person's signature, not the session's. Every sign
-tells the owner over the session bus, so the person waiting knows the lane opened.
+The line adds what ran, where, and its exit code, because that is the one fact a
+person at a keyboard cannot read off the card. A session signs with the `card` tool
+only a card it does not hold — it releases it first — and only where
+`board.authority` is `lead`; the slash command above needs neither, because it
+writes the person's signature. Every sign tells the owner over the session bus, so
+the person waiting knows the lane opened.
+
+## Land it, and the card closes
+
+`done` is not a lane the holder moves into: a card is `done` once its work is
+landed, so the seat runs
+
+```text
+card({ action: "land", id: "1" })
+```
+
+which merges the reviewed branch on `main` and closes the card in the same act.
+`card({ action: "advance", id: "1" })` is the close for a card whose merge the
+branch already carries; it is refused for one that is not landed yet, and names
+the merge it wants.
 
 ## Look at it from the page
 
-`/board` stays live: a card a session claimed, moved, or noted shows up without a
+The page stays live: a card a session claimed, moved, or noted shows up without a
 reload. Filter the cards, fold `done` away, or open the **Team** tab to see who
 is live, quiet, or gone — and which cards are waiting on a decision.
 
@@ -175,4 +219,5 @@ says which.
 - [`board`](../extensions/board.md) — the list's four verbs, the lanes, and the limits.
 - [`card`](../extensions/card.md) — one card's sixteen verbs, its contract, and its two gates.
 - [`plan`](../extensions/plan.md) — the plan the contract points at.
+- [`worktree`](../extensions/worktree.md) — the checkout the work is done in, and the tree the spot-check names.
 - [`session-bus`](../extensions/session-bus.md) — the bus every sign travels on.
