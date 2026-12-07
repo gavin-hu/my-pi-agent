@@ -135,5 +135,5 @@ footer, and tool blocks take over, and every other extension keeps working.
   [`price`](../configuration-reference.md#price--cost-calculation), and [`notify`](../configuration-reference.md#notify--os-notifications).
 - [`serve`](../extensions/serve.md) — the chip in the footer while a page is open.
 - [`plan`](../extensions/plan.md) — the `Shift+Tab` chord the editor binds.
-- [Design system](../design-system.md) — the vocabulary these blocks and screens are drawn with.
+- [Design system](https://github.com/gavin-hu/my-pi-agent/blob/main/lib/surface/tui/README.md) — the vocabulary these blocks and screens are drawn with.
 - [Install](../install.md) — what to do after a fresh install.

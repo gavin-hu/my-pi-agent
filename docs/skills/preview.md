@@ -78,5 +78,5 @@ is never a rung on that ladder.
 
 - [design](./design.md) — the pass that decides a screen and names the capture preview takes.
 - [plan](../extensions/plan.md) — the approval the pick's change travels through.
-- [Design system](../design-system.md) — the roles, marks and blocks a screen is built from.
+- [Design system](https://github.com/gavin-hu/my-pi-agent/blob/main/lib/surface/tui/README.md#what-a-screen-must-do) — the roles, marks and blocks a screen is built from.
 - [next](./next.md) — what to do when no UI choice is on the table yet.

@@ -4,7 +4,7 @@
  * A list row already carries the name, the verdict and the value, so the block holds only what it
  * cannot: for a resource, where it lives and what `Space` writes; for a setting, the file whose value
  * is on screen and what the setting does; for the scope row, the directory a change lands under. Two
- * lines because a third has to earn itself — the screen is the list, and `docs/design-system.md` is
+ * lines because a third has to earn itself — the screen is the list, and `lib/surface/tui/README.md` is
  * the rule that a row which restates the row above it is noise.
  *
  * A write waiting for the reload replaces the second line: the change is the more urgent fact than
