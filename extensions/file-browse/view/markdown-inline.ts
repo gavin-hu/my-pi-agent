@@ -178,20 +178,27 @@ function matchRun(text: string, start: number, char: string): number {
 	return length;
 }
 
-/** The closing delimiter for `*`/`_`, honouring intraword rules for `_`. */
-function findEmphasisClose(text: string, start: number, char: string): number {
-	const next = text[start + 1];
+/**
+ * The index of the closing run of `length` delimiters for the opener at `start`, or -1. A closer may
+ * not follow whitespace, `_` may sit inside a word on neither side, and a run of another length is
+ * stepped over: it opens or closes something at its own weight.
+ */
+function findEmphasisClose(text: string, start: number, char: string, length: number): number {
+	const next = text[start + length];
 	if (next === undefined || /\s/.test(next)) return -1;
-	if (char === "_") {
-		const before = start > 0 ? text[start - 1] : "";
-		if (before && /[\w]/.test(before)) return -1;
-	}
-	for (let i = start + 1; i < text.length; i++) {
+	if (char === "_" && start > 0 && /\w/.test(text[start - 1] ?? "")) return -1;
+	for (let i = start + length; i < text.length; i++) {
 		if (text[i] !== char) continue;
+		let run = 1;
+		while (text[i + run] === char) run += 1;
+		if (run !== length) {
+			i += run - 1;
+			continue;
+		}
 		const before = text[i - 1];
 		if (before === undefined || /\s/.test(before)) continue;
-		const after = text[i + 1];
-		if (char === "_" && after !== undefined && /[\w]/.test(after)) continue;
+		const after = text[i + length];
+		if (char === "_" && after !== undefined && /\w/.test(after)) continue;
 		return i;
 	}
 	return -1;
@@ -359,7 +366,16 @@ export function renderInline(text: string, ctx: InlineContext): string {
 		}
 
 		if ((char === "*" || char === "_") && text[i + 1] === char) {
-			const close = text.indexOf(char + char, i + 2);
+			// A triple run is bold italic in one delimiter, not a strong and a stray star.
+			if (text[i + 2] === char) {
+				const triple = findEmphasisClose(text, i, char, 3);
+				if (triple > i + 3) {
+					out += `<strong><em>${renderInline(text.slice(i + 3, triple), ctx)}</em></strong>`;
+					i = triple + 3;
+					continue;
+				}
+			}
+			const close = findEmphasisClose(text, i, char, 2);
 			if (close > i + 2) {
 				out += `<strong>${renderInline(text.slice(i + 2, close), ctx)}</strong>`;
 				i = close + 2;
@@ -377,7 +393,7 @@ export function renderInline(text: string, ctx: InlineContext): string {
 		}
 
 		if (char === "*" || char === "_") {
-			const close = findEmphasisClose(text, i, char);
+			const close = findEmphasisClose(text, i, char, 1);
 			if (close > i + 1) {
 				out += `<em>${renderInline(text.slice(i + 1, close), ctx)}</em>`;
 				i = close + 1;

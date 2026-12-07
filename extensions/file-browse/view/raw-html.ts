@@ -187,6 +187,19 @@ export function closeInlineTags(stack: string[]): string {
 	return closeTo(stack, 0);
 }
 
+/**
+ * Whether `line` opens an HTML comment: the one block that runs to its own close tag and not to the
+ * next blank line, so a commented-out section cannot leak its tail into the page as text.
+ */
+export function opensComment(line: string): boolean {
+	return COMMENT_OPEN.test(line);
+}
+
+/** Whether `line` carries the close of a comment. */
+export function closesComment(line: string): boolean {
+	return line.includes("-->");
+}
+
 /** Where `line` opens an HTML block, if it does. */
 export function htmlBlockStart(line: string): HtmlBlockStart | undefined {
 	if (COMMENT_OPEN.test(line) || DECLARATION_OPEN.test(line)) return { kind: "html" };
