@@ -56,6 +56,11 @@ export function collapsedShell(maxWidth: number, own = ""): string {
 /* The sidebar becomes a band above main rather than the page becoming a document: its own box
    is bounded, so a deep tree still releases the pane below it. */
 .bf-app__body{grid-template-columns:1fr;grid-template-rows:auto minmax(0,1fr)}
+/* A body with no rail takes no band: the single column and the whole height are the page, so the
+   auto row the railed body puts its band in is not stated here. Beside the railed rule because
+   this query is the only place the body's tracks change width, and a page's own collapse (the
+   review's, plan's) is emitted in a later layer where a shell rule could not reach it. */
+.bf-app__body--single{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr)}
 .bf-app__sidebar{display:block;position:static;max-height:50vh;overflow-y:auto;border-right:0;border-bottom:1px solid var(--border)}
 /* A band is the page scrolling, so the rail returns to the flow and its list stops scrolling on its
    own box; the summary above it is the band's chrome, which this collapse owns for every width. */
@@ -131,6 +136,12 @@ export const WEB_SHELL_CSS = `.bf-app{--pane-column:100%;--prose-cap:32rem;displ
 .bf-app__chrome .bf-btn{border-width:1px;border-color:transparent;color:var(--muted)}
 .bf-app__chrome .bf-btn:hover{border-color:var(--border);color:var(--text);background:none}
 .bf-app__body{flex:1 1 auto;min-height:0;display:grid;grid-template-columns:260px minmax(0,1fr)}
+/* A page with no rail is one column and no sidebar to sit beside: the body has a single child, so
+   the railed rule above would put the pane in the 260px track and 1020px of canvas beside it at a
+   1280 window. Same minmax(0,1fr) floor as the railed body's second track, so a long fence shrinks
+   instead of widening the grid. The collapsed width's answer is the collapse's own, because a page
+   layer may take the collapse again later. */
+.bf-app__body--single{grid-template-columns:minmax(0,1fr)}
 /* The rail is pinned inside this box, so the sidebar itself never scrolls: the rail's list does. A
    <details> lays its content out in a wrapper with no definite height, which is why the rail is
    positioned rather than laid out as a flex child (see the header comment). */
