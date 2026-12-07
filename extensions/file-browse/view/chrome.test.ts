@@ -192,4 +192,13 @@ describe("the rail and the column", () => {
 		// The page no longer states an edge of its own: one wrapper, one left edge, the shell's.
 		expect(BROWSE_CSS).not.toContain(".browse-doc .bf-md>*");
 	});
+
+	test("leaves the document's code plane to the kit", () => {
+		// The record is the `--surface` plane and the kit drew a code block in `--surface` too, so this
+		// page stepped the block and the span both up to `--raised`. The kit draws them on `--md-code`
+		// now, which is visible over whichever plane the document sits on, so a page copy is a second
+		// answer to a question the kit owns.
+		expect(BROWSE_CSS).not.toContain(".browse-page .bf-md code{");
+		expect(BROWSE_CSS).not.toContain(".browse-page .bf-md pre code{");
+	});
 });

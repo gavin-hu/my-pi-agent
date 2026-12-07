@@ -52,7 +52,7 @@ export const WEB_PROSE_CSS = `/* The document is prose in the UI face: sans head
 .bf-md p>code:first-child{padding-left:0}
 .bf-md li{margin:.25em 0}
 .bf-md li>ul,.bf-md li>ol{margin:.25em 0 0}
-.bf-md code{font-family:var(--font-mono);font-size:.9em;background:var(--surface);padding:.1em .35em}
+.bf-md code{font-family:var(--font-mono);font-size:.9em;background:var(--md-code);padding:.1em .35em}
 /* A fence's row folds at its spaces: a long command, a path, or a table drawn in a fence reads to
    the card's edge and continues on the next line, where before it left the reader scrolling a box
    with no visible end. The overflow stays for the row that has no space in it at all — it has
@@ -67,7 +67,7 @@ export const WEB_PROSE_CSS = `/* The document is prose in the UI face: sans head
    does); print has no gutter to hang into, so the reset keeps a printed fence on the paper's edge. */
 .bf-md pre,.bf-pane__column .bf-md>pre{margin-left:calc(-2px - var(--space-4))}
 @media print{.bf-md pre,.bf-pane__column .bf-md>pre{margin-left:0}}
-.bf-md pre{border:0;border-left:2px solid var(--border);padding:var(--space-3) var(--space-4);overflow:auto;overflow-wrap:normal;white-space:pre-wrap;background:var(--surface);font:var(--fs-code)/1.55 var(--font-mono);tab-size:4}
+.bf-md pre{border:0;border-left:2px solid var(--border);padding:var(--space-3) var(--space-4);overflow:auto;overflow-wrap:normal;white-space:pre-wrap;background:var(--md-code);font:var(--fs-code)/1.55 var(--font-mono);tab-size:4}
 .bf-md pre code{background:none;padding:0}
 .bf-md blockquote{margin-left:0;padding-left:1em;border-left:2px solid var(--dim);color:var(--muted)}
 .bf-md a{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:2px;text-decoration-color:var(--border-strong)}
@@ -102,7 +102,7 @@ export const WEB_PROSE_CSS = `/* The document is prose in the UI face: sans head
 .bf-md summary{cursor:pointer;font-weight:var(--fw-medium)}
 .bf-md figure{margin:0 0 1em}
 .bf-md figcaption{color:var(--muted);font-size:var(--fs-sm)}
-.bf-md kbd{display:inline-block;padding:0 5px;border:1px solid var(--border);border-radius:var(--radius-sm);background:var(--surface);font:var(--fs-xs)/1.6 var(--font-mono);color:var(--text)}
+.bf-md kbd{display:inline-block;padding:0 5px;border:1px solid var(--border);border-radius:var(--radius-sm);background:var(--md-code);font:var(--fs-xs)/1.6 var(--font-mono);color:var(--text)}
 /* A mark is the highlighter's paper, not the selection wash: --accent-soft already means "selected"
    on a nav row and on a card's face. */
 .bf-md mark{background:var(--search-soft);color:inherit;padding:0 .1em}

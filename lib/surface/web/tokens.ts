@@ -153,6 +153,12 @@ const SCALES =
 	// The plane a document sits on, so the kit's table fades toward the page rather than a guessed
 	// colour. A page that is not the canvas sets it (`file-browse` sets --surface on its record).
 	"--md-plane:var(--canvas);" +
+	// The plane a document's code sits on: a neutral wash rather than a named surface, because a
+	// fence, a code span and a kbd have to be visible over whatever plane the page put the document
+	// on. `--canvas` and `--surface` are one step apart, so a fence drawn in `--surface` on a record
+	// drawn in `--surface` had no plane at all, and an inline span stepping up to `--raised` read
+	// louder than the block holding it. One translucent value serves dark and light both.
+	"--md-code:rgba(110,118,129,.18);" +
 	"--motion-fast:80ms;--motion-base:140ms;--motion-ease:cubic-bezier(.2,.6,.2,1);--focus-ring:2px";
 
 /** A theme colour value — a hex or the name of one of its vars — as a colour. */
