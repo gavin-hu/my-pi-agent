@@ -2,13 +2,20 @@
  * Code and media: the numbered, wrapping panel a file or a diff is read in, and the plane an image
  * sits on.
  *
- * {@link NARROW_MAX_PX} is one number for both sides of the wrap rule — the media query here and
+ * {@link CODE_WRAP_MAX_PX} is one number for both sides of the wrap rule — the media query here and
  * the two page controls that have to know what the page is already doing: `file-browse`'s, which
  * seeds from it, and the review file route's, which seeds from it too.
  */
 
-/** Viewport width, in px, at and below which a code panel wraps its lines. */
-export const NARROW_MAX_PX = 720;
+/**
+ * Viewport width, in px, at and below which a code panel wraps its lines.
+ *
+ * A phone's answer, not the shell's floor: `SIDEBAR_COLLAPSE_MAX` decides when the rail becomes a
+ * band and the page stops being the page it was drawn as, and this decides when a path or a command
+ * would scroll out of sight inside the panel that is left. The query is on the viewport because a
+ * media query cannot read a pane, which is why the two numbers read as one and are not (#1496).
+ */
+export const CODE_WRAP_MAX_PX = 720;
 
 export const WEB_CODE_CSS = `.bf-code{margin:0;padding:var(--space-3) 0 var(--space-4);flex:1 1 auto;min-height:0;overflow:auto;font:var(--fs-code)/1.55 var(--font-mono);counter-reset:line;tab-size:4;background:var(--canvas)}
 .bf-code__line{display:block;padding:0 var(--space-4) 0 0;white-space:pre;min-height:1.55em}
@@ -18,7 +25,7 @@ export const WEB_CODE_CSS = `.bf-code{margin:0;padding:var(--space-3) 0 var(--sp
    command is a fact the reader came for, and an overlay scrollbar is no way to reach it.
    The same declaration the opt-in class states, so a page that asks for wrap and a phone
    that does not cannot break a line differently. */
-@media (max-width:${NARROW_MAX_PX}px){
+@media (max-width:${CODE_WRAP_MAX_PX}px){
   /* The panel only — .bf-code, which the file body is (page/file.ts). A document's fence is not a
      panel: it keeps its line whole at every width and scrolls inside its own box (prose.ts states
      the pre), because a folded row is a row a reader cannot compare — a fence's table columns land

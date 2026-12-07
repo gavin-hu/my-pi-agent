@@ -175,7 +175,7 @@ pages that read one compose it — the review's file route and the browse file p
 says so; the panel is focusable, because a box that scrolls has to be reachable from the keyboard.
 
 **It hard-wraps nothing.** The kit already states the rule (`web/components/code.ts`): a line wraps
-at and below `NARROW_MAX_PX`, where a path or a command is the fact the reader came for, and above
+at and below `CODE_WRAP_MAX_PX`, where a path or a command is the fact the reader came for, and above
 that width it scrolls inside the panel. A reader who wants the other answer asks with the kit's own
 `bf-code--wrap`, which is why the wrap control is a button and not a default. A second body is how
 two pages reading one file stop matching — the review's file route used to carry one, a diff gutter
