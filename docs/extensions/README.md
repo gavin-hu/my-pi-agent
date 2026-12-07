@@ -5,28 +5,28 @@ One page per extension, in the order the
 opens with what you can do with it, then how to try it, then one reference half — the
 commands, the keys, the limits, and the settings worth changing.
 
-- [`plan`](./plan.md) — Read-only planning: investigate, save a plan, approve it before anything is written.
-- [`subagent`](./subagent.md) — Delegate a task to a specialist Pi process, alone or in parallel.
-- [`todo`](./todo.md) — A persistent task list with a one-line widget.
-- [`goal`](./goal.md) — A session objective kept in view and restated before each turn.
-- [`question`](./question.md) — Structured questions with labelled options, answered before the turn continues.
-- [`job`](./job.md) — Long-lived shell commands in the background, and watchers over the lines they write.
-- [`pending`](./pending.md) — One notice for what the session owes the model: a count per source, and the command that expands it.
-- [`session-bus`](./session-bus.md) — Coordinate parallel Pi sessions on one repository.
-- [`serve`](./serve.md) — The session's one loopback server, shared by every browser surface.
-- [`board`](./board.md) — One shared feature board per repository, with the two signs a card needs.
-- [`git`](./git.md) — Read-only git inspection with no shell: ten verbs, and nothing that writes.
-- [`context`](./context.md) — See where the context window goes, and compact from the report.
-- [`worktree`](./worktree.md) — Work in an isolated git worktree on its own branch.
-- [`rewind`](./rewind.md) — Snapshot before each prompt's first change, then restore code or conversation.
-- [`memory`](./memory.md) — Durable cross-session notes as human-editable markdown.
-- [`web-access`](./web-access.md) — Search the web and fetch a page as readable text.
-- [`file-browse`](./file-browse.md) — A loopback, read-only browser rooted at the working directory.
-- [`code-review`](./code-review.md) — Review a diff as a page, comment line by line, and send the notes to the session.
-- [`file-read`](./file-read.md) — Extract text from a local PDF, DOCX, DOC, ODT, RTF, or XLSX.
-- [`file-open`](./file-open.md) — Open or reveal a file or directory in the OS-native app.
-- [`wechat`](./wechat.md) — Bridge one WeChat conversation to the live session.
-- [`bytefly`](./bytefly.md) — The visible layer: header, footer, transcript blocks, and the control center.
+- [`plan`](./plan.md) — read-only planning: investigate, save a plan, approve it before anything is written.
+- [`subagent`](./subagent.md) — delegate a task to a specialist Pi process, alone or in parallel.
+- [`todo`](./todo.md) — a persistent task list with a one-line widget.
+- [`goal`](./goal.md) — a session objective kept in view and restated before each turn.
+- [`question`](./question.md) — structured questions with labelled options, answered before the turn continues.
+- [`job`](./job.md) — long-lived shell commands in the background, and watchers over the lines they write.
+- [`pending`](./pending.md) — one notice for what the session owes the model: a count per source, and the command that expands it.
+- [`session-bus`](./session-bus.md) — coordinate parallel Pi sessions on one repository.
+- [`serve`](./serve.md) — the session's one loopback server, shared by every browser surface.
+- [`board`](./board.md) — one shared feature board per repository, with the two signs a card needs.
+- [`git`](./git.md) — read-only git inspection with no shell: ten verbs, and nothing that writes.
+- [`context`](./context.md) — see where the context window goes, and compact from the report.
+- [`worktree`](./worktree.md) — work in an isolated git worktree on its own branch.
+- [`rewind`](./rewind.md) — snapshot before each prompt's first change, then restore code or conversation.
+- [`memory`](./memory.md) — durable cross-session notes as human-editable markdown.
+- [`web-access`](./web-access.md) — search the web and fetch a page as readable text.
+- [`file-browse`](./file-browse.md) — a loopback, read-only browser rooted at the working directory.
+- [`code-review`](./code-review.md) — review a diff as a page, comment line by line, and send the notes to the session.
+- [`file-read`](./file-read.md) — extract text from a local PDF, DOCX, DOC, ODT, RTF, or XLSX.
+- [`file-open`](./file-open.md) — open or reveal a file or directory in the OS-native app.
+- [`wechat`](./wechat.md) — bridge one WeChat conversation to the live session.
+- [`bytefly`](./bytefly.md) — the visible layer: header, footer, transcript blocks, and the control center.
 
 The template every page follows is
 [`CONTRIBUTING.md`](https://github.com/gavin-hu/my-pi-agent/blob/main/CONTRIBUTING.md#writing-an-extension-page).
