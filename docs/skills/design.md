@@ -89,7 +89,7 @@ line says which of its headings the document follows; saving it is that project'
 
 ## Learn more
 
-- [Design system](../design-system.md) — this pack's own vocabulary of roles, marks and blocks, which a
+- [Design system](https://github.com/gavin-hu/my-pi-agent/blob/main/lib/surface/tui/README.md#what-a-screen-must-do) — this pack's own vocabulary of roles, marks and blocks, which a
   design pass reads rather than restates.
 - [`plan`](../extensions/plan.md) — the read-only mode and the plan file a design can become.
 - [`next`](./next.md) — what to do next, from this conversation or from the tree.

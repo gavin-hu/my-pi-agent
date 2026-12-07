@@ -1,23 +1,16 @@
 /**
- * The browse page's sidebar: the path filter, the fold-all control, the lazy
- * tree, and the tree's keyboard model.
+ * The browse page's sidebar: the fold control, the lazy tree, and the tree's keyboard model.
  *
  * It is a fragment of the same IIFE `client.ts` ships (`TREE_CLIENT_JS` is
  * interpolated into `CLIENT_JS`), kept in its own module because the sidebar is
- * one concern with its own state: the filter query, each folder's `data-open`
- * intent, and the one row the keyboard is on.
+ * one concern with its own state: each folder's `data-open` intent, and the one
+ * row the keyboard is on.
  */
 
 import { SIDEBAR_COLLAPSE_MAX } from "../../../lib/surface/web/shell.ts";
 
 export const TREE_CLIENT_JS = `	var tree = document.querySelector("nav.bf-tree");
-	var filter = document.getElementById("filter");
 	var foldAllButton = document.getElementById("fold-all");
-	var query = "";
-
-	function matches(text) {
-		return !query || text.toLowerCase().indexOf(query) !== -1;
-	}
 
 	// A row is found from inside it (an event target) or from its own list item:
 	// closest() only looks upwards, so paint() cannot start from the li.
@@ -94,47 +87,13 @@ export const TREE_CLIENT_JS = `	var tree = document.querySelector("nav.bf-tree")
 		return li;
 	}
 
-	function filterNode(li) {
-		var row = li.querySelector(":scope > .bf-tree__row");
-		var own = matches(row ? row.getAttribute("data-path") || row.textContent : "");
-		var childMatch = false;
-		Array.prototype.forEach.call(li.querySelectorAll(":scope > ul > li"), function (child) {
-			if (filterNode(child)) childMatch = true;
-		});
-		var visible = own || childMatch;
-		li.hidden = !visible;
-		return visible;
-	}
-
-	function applyFilter() {
-		var empty = document.getElementById("tree-empty");
-		var anyTree = false;
-		if (tree) {
-			Array.prototype.forEach.call(tree.querySelectorAll(":scope > ul > li"), function (li) {
-				if (filterNode(li)) anyTree = true;
-			});
-		}
-		if (empty) empty.hidden = !tree || anyTree;
-		Array.prototype.forEach.call(document.querySelectorAll("table.bf-table tbody tr"), function (row) {
-			var path = row.getAttribute("data-path") || row.getAttribute("data-name") || "";
-			row.hidden = !matches(path);
-		});
-		// Lists are repainted too: while a query is active every list is shown, and
-		// clearing the query brings the folds back.
+	function repaint() {
 		if (tree) Array.prototype.forEach.call(tree.querySelectorAll("li[data-open]"), paint);
 	}
 
-	if (filter) {
-		filter.addEventListener("input", function () {
-			query = filter.value.trim().toLowerCase();
-			applyFilter();
-		});
-	}
-
-	// Visibility is derived: the intent in data-open, opened up while a filter is
-	// active so a fold cannot hide a match.
+	// Visibility is derived from the intent in data-open, and from nothing else.
 	function isOpen(li) {
-		return query !== "" || li.dataset.open === "true";
+		return li.dataset.open === "true";
 	}
 
 	function paint(li) {
@@ -204,7 +163,7 @@ export const TREE_CLIENT_JS = `	var tree = document.querySelector("nav.bf-tree")
 				delete li.dataset.error;
 				setOpen(li, true);
 				if (link) link.setAttribute("aria-busy", "false");
-				applyFilter();
+				repaint();
 				// The frame that carried these rows' marks was painted before they existed, so the
 				// live fragment repaints from the change set it kept. Absent on a page with no chip.
 				if (typeof liveAfterRows === "function") liveAfterRows();
@@ -236,7 +195,7 @@ export const TREE_CLIENT_JS = `	var tree = document.querySelector("nav.bf-tree")
 			}
 			if (list) {
 				setOpen(li, true);
-				applyFilter();
+				repaint();
 				return;
 			}
 			var row = li.querySelector(":scope > .bf-tree__row");
@@ -305,7 +264,7 @@ export const TREE_CLIENT_JS = `	var tree = document.querySelector("nav.bf-tree")
 		if (!list) return;
 		if (!isOpen(li)) {
 			setOpen(li, true);
-			applyFilter();
+			repaint();
 			return;
 		}
 		var rows = visibleRows();
@@ -317,7 +276,7 @@ export const TREE_CLIENT_JS = `	var tree = document.querySelector("nav.bf-tree")
 		var li = row.parentNode;
 		if (li && li.querySelector(":scope > ul") && isOpen(li)) {
 			setOpen(li, false);
-			applyFilter();
+			repaint();
 			return;
 		}
 		focusRow(parentRowOf(row));
@@ -328,7 +287,7 @@ export const TREE_CLIENT_JS = `	var tree = document.querySelector("nav.bf-tree")
 		if (!li || !row.querySelector(".bf-tree__tw--toggle")) return;
 		if (!openFolder(row)) return;
 		setOpen(li, li.dataset.open !== "true");
-		applyFilter();
+		repaint();
 	}
 
 	if (tree) {

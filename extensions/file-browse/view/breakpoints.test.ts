@@ -51,7 +51,7 @@ const PANE_INSET = 308;
 /** Where the pane's content starts: the rail's width plus its one gutter. */
 const PANE_START = 284;
 
-/** How far the pane's gutter sits inside the head's, from 1440 up. */
+/** How far the pane's gutter sits inside the header's identity row, from 1440 up. */
 const GUTTER_APART = 8;
 
 /** A fence's 2px border plus its 16px padding: how far its ink sits inside the paragraph's. */
@@ -79,9 +79,8 @@ interface Frame {
 	paragraphWidth: number;
 	columnLeft: number;
 	columnWidth: number;
-	headLeft: number;
 	paneGutter: number;
-	headGutter: number;
+	idGutter: number;
 }
 
 let browser: TestBrowser | undefined;
@@ -169,7 +168,6 @@ function readFrame(): Frame {
 	};
 	const box = (selector: string) => element(selector)?.getBoundingClientRect() ?? null;
 	const column = box(".bf-pane__column");
-	const head = box(".bf-pane__head > *");
 	const summary = box(".bf-panel__summary");
 	const paragraph = box(".bf-md > p");
 	const token = (name: string): string => style(".browse-page").getPropertyValue(name).trim();
@@ -191,9 +189,8 @@ function readFrame(): Frame {
 		paragraphWidth: paragraph === null ? 0 : paragraph.width,
 		columnLeft: column === null ? 0 : column.left,
 		columnWidth: column === null ? 0 : column.width,
-		headLeft: head === null ? 0 : head.left,
 		paneGutter: number(".browse-page", "padding-left"),
-		headGutter: number(".bf-app__id", "padding-left"),
+		idGutter: number(".bf-app__id", "padding-left"),
 	};
 }
 
@@ -301,12 +298,14 @@ describe.skipIf(CHROME === undefined)("the frame's breakpoints", () => {
 			expect(frameAt("file", FOLD).warningDisplay).toBe("none");
 		});
 
-		test("asks for 720 while its own query fires at 859.98", () => {
-			// Documented, not fixed: the sentence and the rule disagree by 140px, and the page is
-			// also `code.ts`'s `NARROW_MAX_PX = 720`, so three numbers describe one floor.
+		test("names the number its own query fires at", () => {
+			// The sentence is the rule's number now, built from `SIDEBAR_COLLAPSE_MAX` (#1496): the
+			// query fires at 859.98, so a reader at 859 is told the width that would stop it. Read off
+			// the rendered page, so a literal typed back between the constant and the DOM fails here.
 			const frame = frameAt("file", UNDER);
 			expect(frame.warningDisplay).toBe("block");
-			expect(frame.warningText).toContain("720");
+			expect(frame.warningText).toContain(String(FOLD));
+			expect(frame.warningText).not.toContain("720");
 		});
 	});
 
@@ -335,7 +334,8 @@ describe.skipIf(CHROME === undefined)("the frame's breakpoints", () => {
 				expect(Math.round(frame.columnWidth)).toBe(Math.round(Number.parseFloat(frame.measure)));
 				expect(frame.proseCap).toBe(frame.measureProse);
 				// The token is `46rem` and the box is 736px, so the cap is compared as the paragraph
-				// resolves it: the token against the token, the box against the resolved cap.				expect(frame.paragraphWidth).toBeLessThanOrEqual(frame.paragraphMaxWidth + AT);
+				// resolves it: the token against the token, the box against the resolved cap.
+				expect(frame.paragraphWidth).toBeLessThanOrEqual(frame.paragraphMaxWidth + AT);
 			}
 		});
 
@@ -352,30 +352,18 @@ describe.skipIf(CHROME === undefined)("the frame's breakpoints", () => {
 	});
 
 	describe("the edges", () => {
-		test("starts the head's row on the document's column", () => {
-			// The row above the document sits on the document's own verticals, at the widths where
-			// the column is fixed: a breadcrumb starts where the paragraph under it starts.
-			for (const width of [WIDE, TALLEST]) {
-				const frame = frameAt("file", width);
-				expect(Math.abs(frame.headLeft - frame.columnLeft)).toBeLessThanOrEqual(AT);
-			}
-			// Below the fixed regime the column goes fluid and the head keeps its 16px inset, so the
-			// two disagree by that much: documented, because the head's inset is the shell's.
-			const narrow = frameAt("file", FOLD + 1);
-			expect(narrow.columnWidth).toBeLessThan(Number.parseFloat(narrow.measure));
-			expect(narrow.headLeft - narrow.columnLeft).not.toBe(0);
-		});
-
-		test("moves the pane's gutter 8px inside the head's from 1440", () => {
+		test("moves the pane's gutter 8px inside the header's from 1440", () => {
+			// The shell's own gutter is the header's identity row — `.bf-app__id`, not the pane head #1492
+			// removed — so the disagreement this pins is the header's 32 against the page's 24.
 			// Documented, not fixed: the shell steps `.bf-app__id` to `--space-7` at 1440, while the
 			// page's own `padding` lives in the `page` layer — after `shell` — and stays at 24.
 			const frame = frameAt("file", WIDE);
-			expect(frame.headGutter).toBe(32);
+			expect(frame.idGutter).toBe(32);
 			expect(frame.paneGutter).toBe(24);
-			expect(frame.headGutter - frame.paneGutter).toBe(GUTTER_APART);
+			expect(frame.idGutter - frame.paneGutter).toBe(GUTTER_APART);
 			// Below the step both are 24, so the disagreement is the breakpoint's, not a constant.
 			const narrow = frameAt("file", FOLD + 1);
-			expect(narrow.headGutter - narrow.paneGutter).toBe(0);
+			expect(narrow.idGutter - narrow.paneGutter).toBe(0);
 		});
 
 		test("sets the fence's ink 18px into the paragraph's edge", async () => {

@@ -37,7 +37,7 @@ Fetch https://pi.dev/ and tell me the install command.
 The first call searches and opens a result; the second reads one page. In the
 transcript each call leads with its line and folds its result underneath.
 
-[Search and read the web](../tutorials/first-web.md) walks both.
+A search costs one request; a fetch reads one page, and `find` takes only the passage you name.
 
 ## Reference
 
@@ -96,10 +96,10 @@ out; DNS rebinding remains a residual risk.
 
 The rest — result caps, timeouts, user agent, language, `allowPrivateHosts`, and
 the cache knobs — are in
-[configuration](../configuration-reference.md#web-access--search-and-fetch). To switch the
+[configuration](../configuration.md#web-access--search-and-fetch). To switch the
 extension off, toggle `web-access` in `/bytefly`; the two tools go with it.
 
 ## Learn more
 
-- [Search and read the web](../tutorials/first-web.md) — the walkthrough.
+- [Security](../security.md) — which addresses a fetch refuses, and why.
 - [Security](../security.md) — the address rules and what a fetch refuses.

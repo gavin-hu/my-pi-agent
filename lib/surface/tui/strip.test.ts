@@ -2,7 +2,7 @@
  * The strip: the cells, the ring, and the one word the hint row gives `Tab`.
  *
  * The rule these cases hold is
- * [`docs/design-system.md`](../../../docs/design-system.md#a-tab-strip-is-the-summary-row): a cell is
+ * [`./README.md`](./README.md#a-tab-strip-is-the-summary-row): a cell is
  * a place and its count and never a verdict, one ink per cell, the strip still drawn at zero, and the
  * loss marked when the width runs out. The frame's arithmetic is `frame.test.ts`'s; this is the row
  * that arithmetic spends.

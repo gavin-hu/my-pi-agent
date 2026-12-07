@@ -94,7 +94,7 @@ account), `state.json` (cursor, owner, reply token, recently handled ids; mode
 | `maxTurnsPerHour` | `0` | Caps turns per rolling hour; `0` is unlimited. |
 
 The rest — `maxMediaBytes`, `botAgent`, `channelVersion`, and the CDN base — are
-in [configuration](../configuration-reference.md#wechat--the-wechat-bridge). To switch the
+in [configuration](../configuration.md#wechat--the-wechat-bridge). To switch the
 extension off, toggle `wechat` in `/bytefly`; the bridge closes and the chat
 stops being answered.
 

@@ -1,8 +1,8 @@
 /**
- * Contract guard for `docs/configuration-reference.md`.
+ * Contract guard for the key half of `docs/configuration.md`.
  *
- * The reference replaced `assets/bytefly.schema.json`, so it is now the list a hand edit is checked
- * against; `docs/configuration.md` is the how-to beside it and states no keys. This law pins every
+ * The key list replaced `assets/bytefly.schema.json`, so it is now the list a hand edit is checked
+ * against, and it lives on the how-to page rather than beside it. This law pins every
  * section to the defaults its loader exports: a documented key must exist in the defaults, a default
  * key must be documented, and a scalar or empty-container default must match the JSON literal in the
  * table.
@@ -41,7 +41,7 @@ import type { Law } from "../law.ts";
 import { type Tree, withFiles } from "../tree.ts";
 
 /** The page this law reads. */
-const REFERENCE = "docs/configuration-reference.md";
+const REFERENCE = "docs/configuration.md";
 
 /** A documented key whose loader has no default. */
 const NO_DEFAULT = new Set(["pollHoldMs"]);

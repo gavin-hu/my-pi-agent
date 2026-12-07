@@ -4,14 +4,14 @@
 tree, file previews, a fuzzy quick open, and the change list its tags and markers
 come from. Nothing on the page writes.
 
-In a wide window the page is a rail and a pane: the tree on the left — its path filter
-above the rows it narrows — and the document on the right, whose facts ride the row
-above it and whose sections, for a document, sit at the rail's foot. The header is the
-shell's two rows as the board draws them: what the page is serving, then the page's one
-control, the quick open. The filter's row and the document's row below it are one height,
-so the hairline under them runs unbroken from the window's left edge to its right.
+In a wide window the page is a rail and a pane: the tree on the left, folded from the
+control at the end of its root row, and the document on the right, its kind, size and
+date stated once on the card's own head. Nothing stands between the tree and the window's
+edge above it, or between the document and its card: the header is the shell's two rows
+as the board draws them — what the page is serving, then the page's one control, the
+quick open.
 
-<img src="../../assets/screens/file-browse.png" alt="The file browser: a path filter above a collapsible tree, and a rendered Markdown file in the right pane" width="1280" height="1121">
+<img src="../../assets/screens/file-browse.png" alt="The file browser: a collapsible tree beside a rendered Markdown file" width="1280" height="1121">
 
 - **Read-only.** The server answers `GET` and `HEAD`, binds `127.0.0.1`, and
   never edits a file.
@@ -26,8 +26,7 @@ so the hairline under them runs unbroken from the window's left edge to its righ
 | Open the page | `/browse` — at the working directory, `/browse <path>` for a subdirectory, `/browse @<file>` to open that file |
 | Jump to a file | `Ctrl+K` (`Cmd+K`), then type part of the path |
 | Read Markdown as a page | click the file; the toolbar has a raw view |
-| Find a section of a long document | the **On this page** outline at the rail's foot, under the tree |
-| See what a file is | the rail's two lines: kind, size and lines, then when it changed and whether it is uncommitted |
+| See what a file is | the card's head: its kind, size and date |
 | Look at an image | click it — thumbnails are inline in the listing |
 | See how much is uncommitted | the **changes** tag in the header, which counts the changed files and their totals |
 | Paste a line reference | select lines, then copy the `path:12-30` form |
@@ -124,13 +123,13 @@ the file or folder it drew changed on disk. The root moving — a worktree switc
 | `live` | `true` | Stream live status to open pages. |
 
 The rest — thumbnail, listing, and text caps, `maxIndexEntries`, and `liveIntervalMs` —
-are in [configuration](../configuration-reference.md#file-browse--the-local-file-server).
+are in [configuration](../configuration.md#file-browse--the-local-file-server).
 The diff's own two caps (`diffContext`, `maxDiffLines`) belong to `code-review` now, whose
 page reads them. To switch the extension off, toggle `file-browse` in `/bytefly`.
 
 Whether `/browse` opens a tab is `serve.autoOpen`, not a `file-browse` key: the same
 switch governs `/board`, and it is documented with the page server
-([configuration](../configuration-reference.md#serve--the-sessions-page-server)).
+([configuration](../configuration.md#serve--the-sessions-page-server)).
 
 ## Learn more
 

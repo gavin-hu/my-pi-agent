@@ -1,12 +1,12 @@
 /**
- * One file's page: the content it prints, the error page that stands in for one, the
- * breadcrumbs above it, and the dates it carries.
+ * One file's page: the content it prints, the error page that stands in for one, and the
+ * dates it carries.
  */
 
 import { describe, expect, test } from "bun:test";
 import { localTimeMs } from "../../../test/helpers/fixtures/file-browse.ts";
 import { CLIENT_JS } from "./client.ts";
-import { formatDate, renderBreadcrumbs, renderErrorPage } from "./html.ts";
+import { formatDate, renderErrorPage } from "./html.ts";
 import {
 	MTIME_MS,
 	ROOT_LABEL,
@@ -124,11 +124,12 @@ describe("file page", () => {
 		);
 	});
 
-	test("states the file's facts once, on the pane's head, and escapes the footer path", () => {
+	test("states the file's facts once, on the record's head, and escapes the footer path", () => {
 		const html = filePage("a<b>.txt", textView(["x"]));
-		// The pane's head is the one place the facts are said: the record's head repeats none of it.
-		expect(html).toContain('<span class="bf-note browse-file-facts">');
-		expect(html).not.toContain('class="bf-record__meta"');
+		// The record's head is the one place a file states what it is: no row stands above the card.
+		expect(html).toContain('<span class="bf-record__meta">Text · ');
+		expect(html).not.toContain("browse-file-facts");
+		expect(html).not.toContain('<div class="bf-pane__head">');
 		expect(html).not.toContain("application/octet-stream");
 		// The control row is the header's, so the record's head carries none of the page's controls.
 		expect(html).toContain('<div class="bf-app__ctl browse-bar">');
@@ -161,18 +162,6 @@ describe("error page", () => {
 		});
 		expect(html).not.toContain("<script>alert");
 		expect(html).toContain("&lt;script&gt;");
-	});
-});
-
-describe("breadcrumbs", () => {
-	test("renders ancestor segments as links and stops before the current page", () => {
-		const html = renderBreadcrumbs("sub/extensions", "");
-		expect(html).toContain('<a href="/browse/sub">sub</a>');
-		expect(html).not.toContain("extensions</span>");
-	});
-
-	test("marks home current at the root", () => {
-		expect(renderBreadcrumbs("", "")).toContain(`aria-current="page">home</span>`);
 	});
 });
 

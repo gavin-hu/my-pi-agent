@@ -44,7 +44,8 @@ Run the full test suite in the background, and watch its log for FAIL.
 either screen `↑`/`↓` or `j`/`k` select, `g`/`G` jump to the ends, `Enter` opens, and `x` ends
 the row after a `y`/`N` prompt: stop it while it runs, drop it once it stopped, and on a held
 row take its outcome over first. On `/jobs`, `Tab` rings its lanes.
-[Run long work in the background](../tutorials/first-background.md) walks the pair.
+A job you are told about when it ends is `job start` with `wake: true`; a watcher that wakes
+the turn on a matched line is `watch.wakeOnMatch`.
 
 ## Reference
 
@@ -128,12 +129,11 @@ one that is gone is replaced.
 The rest — `job`'s `enabled`, `detachedByDefault`, `maxLogLines`, `maxRunning`,
 `repaintMs`, `daemonIdleMs` and `registryDir`, and `watch`'s `enabled`, `maxRecords`,
 `maxLogLines`, `maxLogBytes`, `matchLines` and `matchChars` — are in
-[configuration](../configuration-reference.md). The two halves keep their own switch:
+[configuration](../configuration.md). The two halves keep their own switch:
 toggle `job` or `watch` in `/bytefly`, and `PI_DISABLED_EXTENSIONS` names either.
 
 ## Learn more
 
-- [Run long work in the background](../tutorials/first-background.md) — the
-  walkthrough.
+- [Several sessions](../multi-session.md) — the mail and claims a background job wakes into.
 - [`pending`](./pending.md) — the one line a turn opens with.
 - [`subagent`](./subagent.md) — hand a long task to another agent.

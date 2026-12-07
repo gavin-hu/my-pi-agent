@@ -6,7 +6,7 @@
  * that row and nothing else: the cells, the ring `Tab` turns, and the word the hint row prints. The
  * frame's arithmetic is [`frame.ts`](./frame.ts)'s, and the rule the cells keep — a place and not a
  * verdict, one ink per cell, the rule above it naming the place — is
- * [`docs/design-system.md`](../../../docs/design-system.md#a-tab-strip-is-the-summary-row).
+ * [`README.md`](./README.md#a-tab-strip-is-the-summary-row).
  *
  * Value-only: every function takes the table it reads, so a screen owns its places and nothing here
  * remembers one.

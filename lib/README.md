@@ -167,8 +167,8 @@ than a row in a table.
   the table above names what another module can reach, not what the file happens to
   declare. No test reads whether an export has an importer, so a review does.
 - **A color is a role, not a token.** The rule is
-  [`design-system.md`](../docs/design-system.md#color-is-a-role) and the primitives are in
-  [`surface/tui/README.md`](./surface/tui/README.md#color-roles): draw through
+  [`surface/tui/README.md`](./surface/tui/README.md#color-is-a-role), and the primitives are in
+  the same file's [`Primitives`](./surface/tui/README.md#primitives): draw through
   [`surface/tui/tokens.ts`](./surface/tui/tokens.ts) (`paint(theme, role, text)`) so a theme swap
   re-skins every surface. `TUI_TOKENS` is the one place a Pi token is named, Pi's
   tool vocabulary (`toolTitle`, `toolOutput`) included — a renderer names the

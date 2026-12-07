@@ -101,8 +101,8 @@ view the page cannot offer says why under the switch.
 repository's git status and history through the [`git`](./git.md) tool, which plan mode activates because a
 shell is refused outright here, redirects included. Reads are not confined — the readers reach whatever the
 process can, as the Limits below say — and a worktree's `guard.blockReadEscapes` is where that changes. A
-delegated agent runs with writing forced off. The mode is one record in a stack, and its `allows` and
-`check` are the tool set kept and the gate (`lib/kernel/host/policy.ts`).
+delegated agent runs with writing forced off. The mode is one record in a stack: it keeps a list of
+tools and refuses every call that is not on it.
 
 ## Limits
 
@@ -129,7 +129,7 @@ delegated agent runs with writing forced off. The mode is one record in a stack,
 **The store's bound** is `bytefly.json`'s `plan` section: `keep` (the newest 100 per repository) and
 `maxAgeDays` (180), both over the plans no card waits on. It counts plans, not bytes: the report names what
 a sweep cannot remove, by kind, beside the store's size — the keys are in the
-[reference](../configuration-reference.md#plan--the-stores-bound-and-the-entry-door), which also carries `enter`: whether the
+[reference](../configuration.md#plan--the-stores-bound-and-the-entry-door), which also carries `enter`: whether the
 model's `enter` asks, and how long your answer lasts. `enabled: false` leaves `s`/`S` the only door.
 
 ## Learn more

@@ -65,6 +65,7 @@ and an abandoned branch never leaks in.
 
 ## Learn more
 
-- [Give the session a goal](../tutorials/first-goal.md) — the walkthrough.
+- [Track your first task](../tutorials/first-task.md) — the task list under a goal, and what
+  `/goal done` reads.
 - [`todo`](../extensions/todo.md) — the steps under the objective.
 - [`plan`](../extensions/plan.md) — where the design is written and approved.
