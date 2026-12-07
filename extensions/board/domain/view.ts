@@ -17,8 +17,8 @@
 import { homedir } from "node:os";
 import type { HostRecord } from "../../../lib/shared/session/hosts.ts";
 import { presenceOf, SESSION_TTL_MS, type SessionPresence } from "../../../lib/shared/session/roster.ts";
-import type { WaitingMail, WaitingPage, WaitingRecipient } from "../../../lib/shared/session/ledger.ts";
-import { answered } from "../../../lib/shared/session/ledger.ts";
+import type { WaitingPage, WaitingRecipient } from "../../../lib/shared/session/ledger.ts";
+import { type MailDebt, owedOf } from "../../../lib/shared/session/ledger.ts";
 import { type ActivityFeed, activityOf } from "./activity.ts";
 import { type Card, laneSince, signatureOf } from "../../../lib/shared/board/card.ts";
 import { priorityOf, type Priority } from "../../../lib/shared/board/mark.ts";
@@ -107,16 +107,21 @@ export interface ViewWaiting extends Omit<WaitingPage["messages"][number], "to">
 	owed: MailDebt;
 }
 
-/** What a message owes the reader — or `read`, the absence of a debt; `nobody` is mail everyone has left. */
-export type MailDebt = "answer" | "start" | "nobody" | "read";
-
 /** The most debts one page draws: the bus has no cap, so this surface spends one and says what it left out. */
 export const WAITING_LIMIT = 6;
 
-/** The debts the page draws, oldest first, and what the cap left out. */
+/** The debts the page draws, oldest first, what the cap left out, and the mail no inbox holds. */
 export interface ViewWaitingPage {
 	messages: ViewWaiting[];
 	dropped: number;
+	/**
+	 * How many messages sit only in inboxes no session record holds, counted apart from `dropped`.
+	 *
+	 * Not debts the pane was too small for: these are copies nothing on this machine can read again
+	 * until a session resumes that id, and the bus's own `Unheld` scope ends them — `/sessions`, or
+	 * `session discard` off a dock. The pane draws none of them and says the number instead.
+	 */
+	unheld: number;
 	/** Message files the queue cannot draw, because this build cannot parse them. */
 	refused?: readonly string[];
 }
@@ -396,11 +401,21 @@ export function buildView(input: ViewInput): BoardView {
 	// peer — resolved by the recipient's id, not its name, because an inbox outlives its record and the
 	// name it was addressed by may since have been taken by a session the mail does not belong to.
 	const since = new Map(input.cards.map((card) => [card.id, laneSince(card)]));
+	// Messages the pane declines to draw because no record holds their inbox.
+	let unheld = 0;
 	const debts = (input.waiting?.messages ?? []).flatMap((message) => {
-		const to = message.to.map((recipient) => {
+		const to: ViewRecipient[] = message.to.map((recipient) => {
 			const state = presenceOf(input.roster, recipient, input.now);
-			return state === undefined ? recipient : { ...recipient, state };
+			return state === undefined ? { ...recipient } : { ...recipient, state };
 		});
+		// A copy no record holds is not this pane's debt: the inbox outlives the record the bus pruned,
+		// and the door that ends the file is the bus's own `Unheld` scope. Counted, never drawn — and
+		// counted here, before the cap, so a run of unreadable copies cannot spend the six slots a live
+		// ask needs.
+		if (to.length > 0 && to.every((recipient) => recipient.held === false)) {
+			unheld += 1;
+			return [];
+		}
 		const owed = owedOf(message, to, since, input.waiting?.replies);
 		return owed === "read" ? [] : [{ ...message, to, owed }];
 	});
@@ -428,6 +443,7 @@ export function buildView(input: ViewInput): BoardView {
 		waiting: {
 			messages: drawn,
 			dropped,
+			unheld,
 			...(refused.length === 0 ? {} : { refused }),
 		},
 		activity: activityOf(cards),
@@ -446,7 +462,7 @@ export function buildView(input: ViewInput): BoardView {
 			// along because a broadcast that reaches one more mailbox keeps every id and draws one name more.
 			`|waiting:${drawn
 				.map((message) => `${message.id}/${message.owed}@${message.to.map((recipient) => recipient.id).join("+")}`)
-				.join(",")}/${String(dropped)}${refusedSuffix(refused)}` +
+				.join(",")}/${String(dropped)}${refusedSuffix(refused)}${unheldSuffix(unheld)}` +
 			`|skipped:${(input.skipped ?? []).map((entry) => `${entry.file}:${entry.why}`).join(",")}` +
 			`|untold:${round.untold.map((card) => card.id).join(",")}` +
 			`|requested:${round.requested.map((card) => card.id).join(",")}` +
@@ -463,37 +479,6 @@ export function buildView(input: ViewInput): BoardView {
 		// to `homedir` would throw in the browser.
 		home: input.home ?? homedir(),
 	};
-}
-
-/**
- * What one message owes the person reading the pane, or `read` when nothing is owed.
- *
- * `nobody` leads: mail every reader has left is no longer anyone's to answer, so the row is a
- * clearing job before it is a debt of content. Then the two kinds that assign work — an `ask` no
- * reply names, and a `handoff` whose card has not moved since it landed. Everything else was
- * delivered and read: it is news, and news is the Agents card's `N mail`, not a row here.
- *
- * A reply names an ask by the ask's own id or by the `key` its asker minted, so both are asked. A
- * handoff whose card the board no longer holds was archived, which is a card that finished.
- */
-function owedOf(
-	message: WaitingMail,
-	to: readonly ViewRecipient[],
-	since: ReadonlyMap<string, number | undefined>,
-	replies: ReadonlySet<string> | undefined,
-): MailDebt {
-	// `nobody` needs a known answer for every recipient: a machine with no roster has recorded nobody,
-	// which is a question rather than an absence, so its rows are judged by what they are instead.
-	const answeredFor = to.every((recipient) => recipient.state !== undefined);
-	const nobody =
-		to.length > 0 && answeredFor && to.every((recipient) => recipient.state === "gone" || recipient.state === "absent");
-	if (nobody) return "nobody";
-	if (message.kind === "ask") return answered(message, replies) ? "read" : "answer";
-	if (message.kind === "handoff") {
-		const moved = message.about === undefined ? undefined : since.get(message.about);
-		return moved !== undefined && moved > message.at ? "read" : "start";
-	}
-	return "read";
 }
 
 /**
@@ -588,6 +573,16 @@ function machinesOf(hosts: readonly HostRecord[] | undefined, host: string | und
 			state: now - entry.lastSeen <= SESSION_TTL_MS ? ("live" as const) : ("quiet" as const),
 		}))
 		.sort((a, b) => a.name.localeCompare(b.name));
+}
+
+/**
+ * The pruned-copies term, or nothing: a busy queue signs what it signed before this existed.
+ *
+ * The idiom `refusedSuffix` states — absent rather than empty — kept here too, so a board whose every
+ * inbox somebody holds keeps the signature it had and only a prune moves it.
+ */
+function unheldSuffix(unheld: number): string {
+	return unheld === 0 ? "" : `/unheld:${String(unheld)}`;
 }
 
 /** The machines' term in the signature, or nothing: a bus with one machine signs what it signed before. */
