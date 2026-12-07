@@ -217,7 +217,7 @@ function stripIndent(line: string, columns: number): string {
  * that are the page's rather than Markdown's: a delimiter row that does not match its header
  * is a paragraph, and a quote run crosses one blank line.
  */
-function renderBlocks(lines: string[], ctx: Context): string {
+function renderBlocks(lines: string[], ctx: Context, unwrap = false): string {
 	// A raw-HTML block runs as far as the allowlist says, and a suppressed element swallows
 	// its body across blank lines. The scan asks; `raw-html.ts` answers.
 	const blocks = scanBlocks(lines, ctx.html ? { htmlEnd: htmlBlockExtent } : {});
@@ -268,7 +268,9 @@ function renderBlocks(lines: string[], ctx: Context): string {
 				i += 1;
 				break;
 			default:
-				out.push(renderParagraph(block, ctx));
+				// A tight item states no paragraph of its own: its text is the item's, and only a
+				// block the item holds keeps its wrapper.
+				out.push(unwrap ? paragraphBody(block.lines, ctx) : renderParagraph(block, ctx));
 				i += 1;
 		}
 	}
@@ -292,9 +294,9 @@ function htmlBlockExtent(lines: readonly string[], index: number): number | unde
 	return i;
 }
 
-/** A paragraph's lines, escaped and joined: inline Markdown in, one `<p>` out. */
-function renderParagraphOf(lines: string[], ctx: Context): string {
-	const html = lines
+/** A paragraph's lines, escaped and joined: inline Markdown in, the body of a `<p>` out. */
+function paragraphBody(lines: string[], ctx: Context): string {
+	return lines
 		.map((line) => {
 			let text = line.trimEnd();
 			const hard = / {2}$/.test(line) || /\\$/.test(text);
@@ -303,7 +305,11 @@ function renderParagraphOf(lines: string[], ctx: Context): string {
 			return hard ? `${rendered}<br>` : rendered;
 		})
 		.join("\n");
-	return `<p>${html}</p>`;
+}
+
+/** The same lines, in the paragraph a block keeps. */
+function renderParagraphOf(lines: string[], ctx: Context): string {
+	return `<p>${paragraphBody(lines, ctx)}</p>`;
 }
 
 function renderParagraph(block: MarkdownBlock, ctx: Context): string {
@@ -377,16 +383,30 @@ function renderTable(block: MarkdownBlock, ctx: Context): string {
 	return `<div class="${MARKDOWN_SHAPE.table.frame}"><div class="${MARKDOWN_SHAPE.table.wrap}">${table}</div></div>`;
 }
 
+/** One item of a run, with the lines of its own body, before the run says whether it is loose. */
+interface ListEntry {
+	item: MarkdownListItem;
+	content: string[];
+}
+
+/** Whether `block` continues the run opened at `baseIndent` with the same marker kind. */
+function sameRun(block: MarkdownBlock | undefined, baseIndent: number, ordered: boolean): boolean {
+	return block?.kind === "list" && block.item?.indent === baseIndent && block.item.ordered === ordered;
+}
+
 /**
  * Draw one list: a run of item blocks at the same indent and marker kind. A deeper item is its
  * own block from the scan, so it joins the item above it as content and is drawn by the same
- * scan one level down.
+ * scan one level down. A blank line between two items is the run's, not a gap — the scan keeps it
+ * as a block of its own, so the run is stitched here and reads as the one loose list a reader
+ * wrote, which is also what keeps each item's own paragraph.
  */
 function renderList(blocks: readonly MarkdownBlock[], start: number, ctx: Context): [string, number] {
 	const first = blocks[start]?.item;
 	const baseIndent = first?.indent ?? 0;
 	const ordered = first?.ordered === true;
-	const items: string[] = [];
+	const entries: ListEntry[] = [];
+	let loose = false;
 	let i = start;
 	while (i < blocks.length) {
 		const block = blocks[i] as MarkdownBlock;
@@ -400,23 +420,29 @@ function renderList(blocks: readonly MarkdownBlock[], start: number, ctx: Contex
 		while (i < blocks.length) {
 			const nested = blocks[i] as MarkdownBlock;
 			if (nested.kind !== "list" || (nested.item?.indent ?? 0) <= baseIndent) break;
-			// Keep the item's own indentation so the scan one level down sees the same nesting.
-			const indent = Math.max(0, (nested.item?.indent ?? 0) - contentIndent);
-			content.push(" ".repeat(indent) + (nested.lines[0] ?? ""));
-			content.push(...nested.lines.slice(1));
+			// Shift the whole item, not just its marker: a continuation line left at its old
+			// indentation reads as the outer item's body when the scan one level down reads it.
+			const shift = Math.max(0, (nested.item?.indent ?? 0) - contentIndent);
+			for (const line of nested.lines) content.push(" ".repeat(shift) + line);
 			i += 1;
 		}
-		items.push(renderListItem(item, content, ctx));
+		entries.push({ item, content });
+		while (blocks[i]?.kind === "blank" && sameRun(blocks[i + 1], baseIndent, ordered)) {
+			loose = true;
+			i += 1;
+		}
 	}
+	// A list that starts above one says so on its own element, so `3.` is three.
+	const number = ordered ? Number.parseInt(entries[0]?.item.marker ?? "", 10) : Number.NaN;
+	const attrs = number > 1 ? ` start="${number}"` : "";
+	const items = entries.map((entry) => renderListItem(entry.item, entry.content, ctx, !loose)).join("");
 	const tag = ordered ? "ol" : "ul";
-	return [`<${tag}>${items.join("")}</${tag}>`, i];
+	return [`<${tag}${attrs}>${items}</${tag}>`, i];
 }
 
 /** One list item: its task box from the scan, and its body drawn as blocks of its own. */
-function renderListItem(item: MarkdownListItem, content: string[], ctx: Context): string {
-	const tight = !content.some(isBlank);
-	let body = renderBlocks(content, ctx);
-	if (tight) body = body.replace(/<\/?p>/g, "");
+function renderListItem(item: MarkdownListItem, content: string[], ctx: Context, tight: boolean): string {
+	const body = renderBlocks(content, ctx, tight);
 	const mark =
 		item.task === null
 			? ""
