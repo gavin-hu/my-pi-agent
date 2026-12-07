@@ -54,6 +54,15 @@ export interface WaitingRecipient {
 	id: string;
 	/** The name the sender addressed it by, as display text. */
 	label: string;
+	/**
+	 * Whether a session record holds this inbox.
+	 *
+	 * `false` is the copy nothing can read again until a session resumes that id: the inbox outlives
+	 * the record the bus pruned, so the file is still there and nobody's. Optional rather than always
+	 * stated, because a caller assembling a page by hand says nothing about holding, and a surface must
+	 * read that as "not said" rather than as nobody's mail.
+	 */
+	held?: boolean;
 }
 
 /** One message waiting anywhere on the bus, as the page shows it. */
@@ -193,7 +202,7 @@ export async function readMailLedger(busDir: string, records: readonly MailRecor
 			// addressed, while an inbox belongs to one session id and its record names it. An inbox
 			// no record holds still says whose mail it is through the files inside it, which is the
 			// id a resumed session can adopt.
-			const recipient = { id: record?.id ?? message.to, label: record?.label ?? message.toLabel };
+			const recipient = { id: record?.id ?? message.to, label: record?.label ?? message.toLabel, held: record !== undefined };
 			if (record === undefined) {
 				inbox.id = recipient.id;
 				inbox.label = recipient.label;
