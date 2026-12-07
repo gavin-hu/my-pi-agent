@@ -62,7 +62,7 @@ body.palette-open{overflow:hidden}
 /* A printed page scrolls nothing: the card and its body open up, and the progress
    hairline belongs to the screen. */@media print{
 .bf-record{border:0}
-.bf-record,.bf-app__main,.bf-code,.bf-md,.browse-listing{height:auto!important;max-height:none!important;overflow:visible!important}
+.bf-record,.bf-code,.bf-md,.browse-listing{height:auto!important;max-height:none!important;overflow:visible!important}
 }
 /* The document's column, and the one edge everything in it starts on. Two widths, because a code
    review wants the code wide and a paragraph wants a line a reader can follow: the column is the
