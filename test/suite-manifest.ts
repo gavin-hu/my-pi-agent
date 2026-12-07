@@ -134,6 +134,7 @@ export const EXTENSION_SUITES: Record<string, readonly string[]> = {
 		"domain/verify",
 		"domain/verify-tree",
 		"domain/view",
+		"domain/waiting-held",
 		"domain/who",
 		"domain/wire",
 		"archive",

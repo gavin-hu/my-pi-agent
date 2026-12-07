@@ -113,7 +113,11 @@ const teamTemplate = String.raw`(function () {
     var active = board.activeColumn(view, decisions, query, filtering);
     var feed = board.feedPanes(view);
 
-    var barren = view.total === 0 && fleet.count === 0 && feed.waiting.total === 0 && feed.recent.total === 0;
+    // Barren is nothing to read at all, and mail nobody holds is still something to read: the queue's
+    // footnote names it, so a board with no cards and no debts but three pruned copies must not say
+    // there is no mail. The drawn rows and the count beside them are what the three columns answer.
+    var barren =
+      view.total === 0 && fleet.count === 0 && feed.waiting.total === 0 && feed.waiting.unheld === 0 && feed.recent.total === 0;
     shell.grid.hidden = barren;
     // The tab's own statement is the root's direct child. A column inside it draws its own
     // "nothing matches" paragraph with the same class, and an unscoped lookup reached into the
