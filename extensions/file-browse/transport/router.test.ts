@@ -97,16 +97,16 @@ describe("request routing", () => {
 	test("renders Markdown with a raw toggle and honors the disabled config", async () => {
 		const rendered = await handleRequest(context(), "GET", "/view/sub/b.md", {});
 		expect(rendered.status).toBe(200);
-		expect(text(rendered)).toContain('<h2 id="hi">hi</h2>');
+		expect(text(rendered)).toContain('<h1 id="hi">hi</h1>');
 		expect(text(rendered)).toContain('href="/view/sub/b.md?raw=1"');
 
 		const raw = await handleRequest(context(), "GET", "/view/sub/b.md?raw=1", {});
 		const panel = 'bf-code--numbered" data-path="sub/b.md" tabindex="0" aria-label="sub/b.md"';
 		expect(text(raw)).toContain(panel);
-		expect(text(raw)).not.toContain('<h2 id="hi">');
+		expect(text(raw)).not.toContain('<h1 id="hi">');
 		const disabled = await handleRequest(context({ markdown: false }), "GET", "/view/sub/b.md", {});
 		expect(text(disabled)).toContain(panel);
-		expect(text(disabled)).not.toContain('<h2 id="hi">');
+		expect(text(disabled)).not.toContain('<h1 id="hi">');
 	});
 
 	test("shows the git chip and ignores a failing provider", async () => {

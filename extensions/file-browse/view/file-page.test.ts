@@ -35,7 +35,7 @@ describe("file page", () => {
 	test("renders a Markdown page with a raw toggle and copy actions", () => {
 		const html = filePage("sub/b.md", markdownView(["# hi", "", "some **bold** text"]));
 		expect(html).toContain('<article class="bf-md">');
-		expect(html).toContain('<h2 id="hi">hi</h2>');
+		expect(html).toContain('<h1 id="hi">hi</h1>');
 		expect(html).toContain("<strong>bold</strong>");
 		expect(html).toContain('href="/view/sub/b.md?raw=1"');
 		expect(html).toContain('data-copy="content"');

@@ -22,6 +22,7 @@
  */
 
 import { INLINE_MODULE_JS } from "../../../lib/shared/markdown/inline.ts";
+import { MARKDOWN_SHAPE_MODULE_JS } from "../../../lib/surface/web/markdown.ts";
 import { RUNTIME_MODULE_JS } from "../../../lib/surface/page/client-script.ts";
 import { BASE_MODULE_JS } from "../../../lib/surface/page/client/base.ts";
 import { WEB_STATE_JS } from "./web-state.ts";
@@ -49,15 +50,19 @@ export const KIT_JS_PREFIX = "/kit/";
  * The kit this page imports, by the path it is served at.
  *
  * A module page has an import graph, so the kit's bodies are no longer spliced into the page's
- * closure: the router answers these three paths beside the page's own script, and the page names
+ * closure: the router answers these four paths beside the page's own script, and the page names
  * them with a relative specifier, which is why the base a page was served under does not enter
  * into it. The table lives here rather than in a module of its own because `ENTRY_BUDGET` counts
- * static modules and may only fall (`d00008`), and because these are the imports two lines below.
+ * static modules (`d00008` raised it for this file already), and because these are the imports two
+ * lines below. `shape.js` is the document's vocabulary — the lib module it is built from is
+ * `lib/surface/web/markdown.ts`, and this page reaches it statically because a served string cannot
+ * import a TypeScript one.
  */
 export const REVIEW_MODULE_FILES: Readonly<Record<string, string>> = {
 	[`${KIT_JS_PREFIX}base.js`]: BASE_MODULE_JS,
 	[`${KIT_JS_PREFIX}runtime.js`]: RUNTIME_MODULE_JS,
 	[`${KIT_JS_PREFIX}inline.js`]: INLINE_MODULE_JS,
+	[`${KIT_JS_PREFIX}shape.js`]: MARKDOWN_SHAPE_MODULE_JS,
 };
 
 /**
@@ -72,6 +77,7 @@ const KIT_IMPORTS = [
 	'import { pageBase } from "./kit/base.js";',
 	'import { el, paintLive, paintLiveState, paintStatus, postJson, liveStream, typing } from "./kit/runtime.js";',
 	'import { renderInline } from "./kit/inline.js";',
+	'import { shape } from "./kit/shape.js";',
 ].join("\n");
 
 const reviewSource = String.raw`${KIT_IMPORTS}

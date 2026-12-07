@@ -10,6 +10,11 @@
  *
  * Every value it writes is a DOM text node: plan and comment text never becomes markup,
  * and the only HTML it copies is the server's own `tok-*` spans.
+ *
+ * The names it writes are not its own: they come from `shape` (`kit/shape.js`), the served copy of
+ * `lib/surface/web/markdown.ts`'s one table, so the browse page's server renderer and this body cannot
+ * drift into two documents. Nothing here is handed a width — a line is written whole, and CSS decides
+ * whether a row folds.
  */
 
 export const WEB_MARKDOWN_JS = String.raw`  // Copy only text and tok-* spans out of server-highlighted HTML, so a code
@@ -34,7 +39,7 @@ export const WEB_MARKDOWN_JS = String.raw`  // Copy only text and tok-* spans ou
     var code = el("code");
     if (Array.isArray(highlighted)) {
       body.forEach(function (line, index) {
-        var span = el("span", "bf-code__line");
+        var span = el("span", shape.fence.line);
         var html = highlighted[index];
         if (html) {
           try { copyTokens(new DOMParser().parseFromString(html, "text/html").body, span); }
@@ -63,7 +68,7 @@ export const WEB_MARKDOWN_JS = String.raw`  // Copy only text and tok-* spans ou
     var headRow = el("tr");
     header.forEach(function (cell, index) {
       var th = el("th");
-      if (align[index]) th.style.textAlign = align[index];
+      if (align[index]) th.className = shape.table.align[align[index]] || "";
       renderInline(th, cell);
       headRow.appendChild(th);
     });
@@ -74,15 +79,15 @@ export const WEB_MARKDOWN_JS = String.raw`  // Copy only text and tok-* spans ou
       var tr = el("tr");
       header.forEach(function (unused, index) {
         var td = el("td");
-        if (align[index]) td.style.textAlign = align[index];
+        if (align[index]) td.className = shape.table.align[align[index]] || "";
         renderInline(td, cells[index] || "");
         tr.appendChild(td);
       });
       tbody.appendChild(tr);
     });
     table.appendChild(tbody);
-    var frame = el("div", "md-table-frame");
-    var scroll = el("div", "md-table-wrap");
+    var frame = el("div", shape.table.frame);
+    var scroll = el("div", shape.table.wrap);
     scroll.appendChild(table);
     frame.appendChild(scroll);
     wrap.appendChild(frame);
@@ -228,8 +233,8 @@ export const WEB_MARKDOWN_JS = String.raw`  // Copy only text and tok-* spans ou
       if (depth > 0) row.style.marginLeft = String(depth * 1.4) + "em";
       if (item.task === "done" || item.task === "open") {
         var done = item.task === "done";
-        row.className = done ? "task done" : "task";
-        var check = el("input", "md-check");
+        row.className = shape.task.item;
+        var check = el("input", shape.task.check);
         check.type = "checkbox";
         check.setAttribute("disabled", "");
         if (done) check.setAttribute("checked", "");
