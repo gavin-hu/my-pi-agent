@@ -22,7 +22,7 @@ import { dirname, join } from "node:path";
 import type { Page } from "playwright-core";
 import { findChrome } from "../../../scripts/capture/chrome.ts";
 import { launchBrowser, type TestBrowser } from "../../../test/helpers/browser.ts";
-import { contentLeft } from "../../../test/helpers/dom/reads/geometry.ts";
+import { boxLeft, contentLeft } from "../../../test/helpers/dom/reads/geometry.ts";
 import { testMountSource } from "../../../test/helpers/serve.ts";
 import { DEFAULT_CONFIG } from "../config/config.ts";
 import { createFileServer, type FileServer } from "../transport/server.ts";
@@ -377,9 +377,7 @@ describe.skipIf(CHROME === undefined)("the frame's breakpoints", () => {
 				await untilStable(page);
 				const paragraph = await contentLeft(page, ".bf-md > p");
 				const fence = await contentLeft(page, ".bf-md > pre code");
-				const plane = await page.evaluate(
-					() => document.querySelector(".bf-md > pre")?.getBoundingClientRect().left ?? Number.NaN,
-				);
+				const plane = await boxLeft(page, ".bf-md > pre");
 				expect(Math.abs(fence - paragraph)).toBeLessThanOrEqual(AT);
 				expect(Math.abs(paragraph - plane - FENCE_OFFSET)).toBeLessThanOrEqual(AT);
 			} finally {

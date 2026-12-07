@@ -90,6 +90,16 @@ export async function contentLeft(page: Page, selector: string): Promise<number>
 	});
 }
 
+/**
+ * The left edge of the element's own box: the plane it paints, where `contentLeft` reads its ink.
+ *
+ * A box that bleeds and content that does not are one element apart, which is why the pair exists:
+ * a fence hangs its plane into the gutter so its code starts on the column's edge.
+ */
+export async function boxLeft(page: Page, selector: string): Promise<number> {
+	return page.$eval(selector, (node) => (node as unknown as Measurable).getBoundingClientRect().left);
+}
+
 /** One row's subject: what it says, and where its first and last glyph landed in the row. */
 export interface Reading {
 	text: string;
