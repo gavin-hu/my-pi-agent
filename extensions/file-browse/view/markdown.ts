@@ -50,10 +50,28 @@ import type { LinkBase } from "./urls.ts";
 /** A link reference definition: `[id]: dest "title"`. */
 const DEFINITION = /^ {0,3}\[([^\]]+)\]:\s*(\S+)(?:\s+["'(]([^"')]*)["')])?\s*$/;
 
-/** Per-document render state: what a span may read, the raw-HTML sink, and the heading slugs. */
+/** Per-document render state: what a span may read, the raw-HTML sink, the heading slugs. */
 interface Context extends InlineContext {
 	sink: HtmlSink;
 	slug(text: string): string;
+	/** Every heading the pass rendered, in document order, for the page's outline. */
+	headings: MarkdownHeading[];
+}
+
+/** One heading a rendered document carries, as the page's outline needs it. */
+export interface MarkdownHeading {
+	/** The level the page renders: demoted one, so the embedding page keeps the only `h1`. */
+	level: number;
+	/** The anchor id the heading carries, unique within the document. */
+	id: string;
+	/** The heading's text with its inline markup removed, so a link reads as a label. */
+	text: string;
+}
+
+/** A rendered document: the fragment a page embeds, and the headings it points an outline at. */
+export interface MarkdownDocument {
+	html: string;
+	headings: readonly MarkdownHeading[];
 }
 
 /** Render options; every field has the behaviour the browse page uses. */
@@ -65,16 +83,25 @@ export interface MarkdownOptions {
 }
 
 /**
- * Render a Markdown source string to a safe HTML fragment. Headings carry an
- * anchor id and are demoted one level, so the embedding page keeps the only
- * `h1`.
+ * Render a Markdown source string to a safe HTML fragment and the headings it rendered. Headings
+ * carry an anchor id and are demoted one level, so the embedding page keeps the only `h1`; the list
+ * is what an outline links to, taken from the pass that writes the ids rather than from a second
+ * parse of the fragment.
  */
-export function renderMarkdown(source: string, baseDir = "", options: MarkdownOptions = {}): string {
+export function renderMarkdownDocument(source: string, baseDir = "", options: MarkdownOptions = {}): MarkdownDocument {
 	const html = options.html ?? true;
 	const { defs, body } = collectDefinitions(source.split(/\r\n|\r|\n/), html);
 	const context = createContext({ dir: baseDir, base: options.base ?? "" }, defs, html);
 	const rendered = renderBlocks(body, context);
-	return html ? rendered + closeHtmlSink(context.sink) : rendered;
+	return {
+		html: html ? rendered + closeHtmlSink(context.sink) : rendered,
+		headings: context.headings,
+	};
+}
+
+/** The fragment alone, for a caller with no outline to point at it. */
+export function renderMarkdown(source: string, baseDir = "", options: MarkdownOptions = {}): string {
+	return renderMarkdownDocument(source, baseDir, options).html;
 }
 
 /** Turn heading text into a stable anchor id, dropping Markdown punctuation. */
@@ -97,6 +124,7 @@ function createContext(link: LinkBase, defs: Map<string, LinkDefinition>, html: 
 		defs,
 		html,
 		sink: createHtmlSink(),
+		headings: [],
 		slug(text: string): string {
 			const base = headingSlug(text);
 			const count = seen.get(base) ?? 0;
@@ -304,7 +332,16 @@ function renderHeadingBlock(block: MarkdownBlock, ctx: Context): string {
 	const level = Math.min((block.level ?? 1) + 1, 6);
 	const text = block.text ?? "";
 	const id = ctx.slug(text);
+	ctx.headings.push({ level, id, text: headingLabel(text) });
 	return `<h${level} id="${id}">${renderInline(text, ctx)}</h${level}>`;
+}
+
+/** A heading's text as a label: its inline markup dropped, its words and punctuation kept. */
+function headingLabel(text: string): string {
+	return text
+		.replace(/\[([^\]]*)\]\([^)]*\)/g, "$1")
+		.replace(/[`*_~]/g, "")
+		.trim();
 }
 
 function alignmentClass(align: MarkdownAlign): string {

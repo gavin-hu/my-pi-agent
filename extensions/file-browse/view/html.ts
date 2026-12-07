@@ -28,7 +28,8 @@ import type { ChangeIndex } from "../live/live.ts";
 import { detectLanguage, highlightLines, type HighlightLanguage } from "../../../lib/kernel/core/highlight.ts";
 import { createBudget, HIGHLIGHT_PLAIN_NOTE } from "../../../lib/kernel/core/highlight-scan.ts";
 import { FOLDER_ICON, iconHref, languageOf, SPRITE, type IconSpec } from "./icons.ts";
-import { renderMarkdown } from "./markdown.ts";
+import { type MarkdownHeading, renderMarkdownDocument } from "./markdown.ts";
+import { type RailFacts, renderFileRail } from "./rail.ts";
 import { encodePath } from "../files/paths.ts";
 import { BROWSE_CSS } from "./styles.ts";
 import { raw } from "../../../lib/kernel/core/html.ts";
@@ -97,6 +98,8 @@ interface Layout {
 	summary?: ChangeSummary;
 	/** Live status chrome; omitted when the channel is off. */
 	live?: LivePage;
+	/** The file rail, beside the document; omitted on a page with no facts to state. */
+	rail?: string;
 }
 
 /** A full two-pane page. */
@@ -135,6 +138,7 @@ ${appHead({
     <nav class="bf-crumbs" aria-label="Breadcrumb">${layout.breadcrumbs}</nav>
 ${layout.main}
   </main>
+${layout.rail ?? ""}
 </div>
 ${pageFooter({ facts: `served from ${layout.rootLabel} · ${layout.footerNote}` })}
 ${layout.keys && layout.keys.length > 0 ? keysSheet(layout.keys) : ""}
@@ -381,13 +385,17 @@ export function renderFilePage(page: FilePage): string {
 
 	let content: string;
 	const notes: string[] = [];
+	// The rail's outline comes from the pass that writes the headings' ids, so a link and its target
+	// cannot disagree; a source page renders no headings and gets the facts alone.
+	let headings: readonly MarkdownHeading[] = [];
 	if (page.file.kind === "text" || page.file.kind === "markdown") {
 		if (page.file.kind === "markdown" && !page.markdownRaw) {
-			const html = renderMarkdown(page.file.lines.join("\n"), markdownBaseDir(page.rel), {
+			const document = renderMarkdownDocument(page.file.lines.join("\n"), markdownBaseDir(page.rel), {
 				html: page.markdownHtml !== false,
 				base: page.base,
 			});
-			content = `<article class="bf-md">${html}</article>`;
+			headings = document.headings;
+			content = `<article class="bf-md">${document.html}</article>`;
 		} else {
 			const code = renderCodeLines(page.file.lines, language, page.highlightSteps);
 			content = `<pre class="bf-code bf-code--numbered" data-path="${escapeHtml(page.rel)}"><code>${code.html}</code></pre>`;
@@ -403,6 +411,24 @@ export function renderFilePage(page: FilePage): string {
 		content = `<div class="bf-empty"><p class="bf-empty__title">Looks like a binary file.</p><p class="bf-empty__sub">${escapeHtml(formatSize(page.file.size))} · ${escapeHtml(page.file.mime)}</p>${download}</div>`;
 	}
 
+	// The facts the rail states, in the page's own words: the head's meta line no longer names them
+	// above 1600, and these are the same values it carried.
+	// A file read as lines states how many; an image or a binary has no line count to state.
+	const lineCount = page.file.kind === "text" || page.file.kind === "markdown" ? page.file.totalLines : undefined;
+	const facts: RailFacts = {
+		kind: spec.label,
+		size: formatSize(page.file.size),
+		...(lineCount === undefined ? {} : { lines: lineCount }),
+		when: formatDate(page.file.mtimeMs),
+		changed: isChanged(page.summary, page.rel, false),
+	};
+	// A page with no document beside the facts — an image, a binary, an oversize file — says its whole
+	// story in the empty state, and a rail would only say half of it twice.
+	const rail =
+		page.file.kind === "image" || page.file.kind === "binary" || page.file.kind === "tooLarge"
+			? undefined
+			: renderFileRail(facts, headings);
+
 	return renderLayout({
 		base: page.base,
 		title: tabTitle("browse", page.rel),
@@ -410,8 +436,9 @@ export function renderFilePage(page: FilePage): string {
 		tree: page.tree,
 		currentRel: page.rel,
 		breadcrumbs: renderBreadcrumbs(page.rel, page.base),
-		mainClass: rendered ? "browse-page browse-measure" : "browse-page",
+		mainClass: rendered ? "browse-page browse-measure browse-doc" : "browse-page browse-doc browse-doc--code",
 		keys,
+		rail,
 		main: `    <div class="bf-record">${head}${content}</div>\n    ${notes.map((note) => `<p class="bf-note">${escapeHtml(note)}</p>`).join("\n    ")}`,
 		footerNote: page.rel,
 		git: page.git,
