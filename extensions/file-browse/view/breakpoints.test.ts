@@ -57,6 +57,13 @@ const GUTTER_APART = 8;
 /** A fence's 2px rule plus its 16px padding: how far its plane hangs left of the ink it holds. */
 const FENCE_OFFSET = 18;
 
+/**
+ * How far the fence's plane starts inside the document column's own edge: the card's 1px border plus
+ * the document's 20px padding, less the 18px the plane hangs into the gutter. The plane reaches the
+ * gutter; only this much of it is inside the column.
+ */
+const PLANE_INSET = 3;
+
 /** The tolerance for a subpixel: both boxes are read at `deviceScaleFactor: 1`. */
 const AT = 1;
 
@@ -340,7 +347,7 @@ describe.skipIf(CHROME === undefined)("the frame's breakpoints", () => {
 				expect(frame.columnToken).toBe(frame.measure);
 				expect(Math.round(frame.columnWidth)).toBe(Math.round(Number.parseFloat(frame.measure)));
 				expect(frame.proseCap).toBe(frame.measureProse);
-				// The token is `46rem` and the box is 736px, so the cap is compared as the paragraph
+				// The token is `36rem` and the box is 576px, so the cap is compared as the paragraph
 				// resolves it: the token against the token, the box against the resolved cap.
 				expect(frame.paragraphWidth).toBeLessThanOrEqual(frame.paragraphMaxWidth + AT);
 			}
@@ -373,12 +380,14 @@ describe.skipIf(CHROME === undefined)("the frame's breakpoints", () => {
 			expect(narrow.idGutter - narrow.paneGutter).toBe(0);
 		});
 
-		test("starts the fence's ink on the paragraph's edge, with its plane hanging 18px left", async () => {
-			// The fence's frame is 2px of rule and 16px of padding, and the plane hangs by that inset so the
-			// code lands where the paragraph's text does. `contentLeft` reads laid-out content, so the plane
-			// has to be read from its own box: read the fence with the same helper and the case would pass on
-			// the 18px gap it exists to rule out (#1495).
+		test("centres the prose in the column and spans it with the fence's plane", async () => {
+			// #1495's law, restated for a centred column. The prose reads at the page's measure and is
+			// centred in the column, so its two margins are equal; the fence across it still hangs its
+			// plane into the gutter, so the ink it holds keeps its own inset inside that plane.
+			// `contentLeft` reads laid-out content, so the plane has to be read from its own box: read the
+			// fence with the same helper and the case would pass on the 18px gap it exists to rule out.
 			if (server === undefined || browser === undefined) throw new Error("the suite's page was not served");
+			const frame = frameAt("file", WIDE);
 			const page = await browser.newPage({ viewport: { width: WIDE, height: 900 }, deviceScaleFactor: 1 });
 			try {
 				await page.goto(new URL("view/README.md", server.url).toString(), { waitUntil: "load" });
@@ -387,8 +396,14 @@ describe.skipIf(CHROME === undefined)("the frame's breakpoints", () => {
 				const paragraph = await contentLeft(page, ".bf-md > p");
 				const fence = await contentLeft(page, ".bf-md > pre code");
 				const plane = await boxLeft(page, ".bf-md > pre");
-				expect(Math.abs(fence - paragraph)).toBeLessThanOrEqual(AT);
-				expect(Math.abs(paragraph - plane - FENCE_OFFSET)).toBeLessThanOrEqual(AT);
+				// Centred: half the column's slack, on the column's own left edge.
+				expect(
+					Math.abs(paragraph - frame.columnLeft - (frame.columnWidth - frame.paragraphWidth) / 2),
+				).toBeLessThanOrEqual(AT);
+				// The plane reaches the card's gutter, `PLANE_INSET` inside the column's edge.
+				expect(Math.abs(plane - frame.columnLeft - PLANE_INSET)).toBeLessThanOrEqual(AT);
+				// And the ink keeps its own inset inside that plane.
+				expect(Math.abs(fence - plane - FENCE_OFFSET)).toBeLessThanOrEqual(AT);
 			} finally {
 				await page.close();
 			}
