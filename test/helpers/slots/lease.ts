@@ -28,7 +28,7 @@ import { linkSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, wri
 import { dirname, join } from "node:path";
 import { PROFILE_PREFIX } from "../../../scripts/capture/profile.ts";
 import { type Budget, DEFAULT_BUDGET, recordPath, readBudget, slotsRoot } from "./dir.ts";
-import { droppedLine, joinedLine, outsideLine, reclaimedLine, waitingLine } from "./lines.ts";
+import { droppedLine, joinedLine, outsideLine, reclaimedLine, runLine, waitingLine } from "./lines.ts";
 
 /** What a lease is being taken for: a browser, or a file whose suite spawns children. */
 export type Purpose = "browser" | "spawn";
@@ -306,6 +306,133 @@ function attempt(root: string, index: number, mine: () => LeaseRecord, budget: B
 	const record = mine();
 	if (!claim(path, record)) return { kind: "busy", held: readRecord(path) };
 	return { kind: "taken", slot: slotOf(index, path, record, undefined) };
+}
+
+/** One live run's record: the process that claimed it, the run it belongs to, and when it started. */
+export interface RunRecord {
+	/** The process that wrote the record — the first of this run to load the preload. */
+	pid: number;
+	/** The run's identity: the runner's pid under `--parallel`, or a serial run's own pid. */
+	runId: number;
+	tookAt: number;
+}
+
+/** Where a machine's run records live, beside the slots and never inside them. */
+export function runsRoot(root: string): string {
+	return join(root, "runs");
+}
+
+/** One run's record, named by the run rather than by the process that wrote it. */
+export function runRecordPath(root: string, runId: number): string {
+	return join(runsRoot(root), `run-${runId}.json`);
+}
+
+/**
+ * Which run a process belongs to.
+ *
+ * Bun says it: a `--parallel` run is one runner plus worker processes, and only a worker carries
+ * `BUN_TEST_WORKER_ID` — measured, serial `pid=63579 ppid=63577 parent=/bin/bash`, parallel
+ * `pid=63586 ppid=63582 parent=bun`. So a worker answers the runner's pid, which every worker of one
+ * run shares and which outlives them all; a whole serial run answers its own pid, which no other run
+ * shares.
+ */
+export function runIdOf(
+	env: Readonly<Record<string, string | undefined>> = process.env,
+	pid: number = process.pid,
+	ppid: number = process.ppid,
+): number {
+	return env.BUN_TEST_WORKER_ID === undefined ? pid : ppid;
+}
+
+/** What a run has to say: whether it announced another one. */
+export interface RunNotice {
+	/** The run this process announced, or `undefined` when it was alone or not the first to speak. */
+	announced: RunRecord | undefined;
+}
+
+/** The seams a run's announcement reads, so a case drives it without a machine. */
+export interface RunOptions {
+	root?: string;
+	now?: () => number;
+	/** Whether a pid is still running — asked of a run's `runId`, which outlives its workers. */
+	alive?: (pid: number) => boolean;
+	log?: (line: string) => void;
+	pid?: number;
+	ppid?: number;
+	env?: Readonly<Record<string, string | undefined>>;
+}
+
+/** What a record says, or nothing when the file is not one. */
+function readRun(path: string): RunRecord | undefined {
+	try {
+		const value: unknown = JSON.parse(readFileSync(path, "utf-8"));
+		if (typeof value !== "object" || value === null) return undefined;
+		const held = value as Partial<Record<keyof RunRecord, unknown>>;
+		if (typeof held.pid !== "number" || typeof held.runId !== "number" || typeof held.tookAt !== "number") {
+			return undefined;
+		}
+		return { pid: held.pid, runId: held.runId, tookAt: held.tookAt };
+	} catch {
+		return undefined;
+	}
+}
+
+/** Take a run's record exclusively: `link` fails when this run already has one. */
+function claimRun(path: string, record: RunRecord): boolean {
+	mkdirSync(dirname(path), { recursive: true });
+	const temp = `${path}.${record.pid}.tmp`;
+	writeFileSync(temp, `${JSON.stringify(record)}\n`);
+	try {
+		linkSync(temp, path);
+		return true;
+	} catch (error) {
+		if (!isTaken(error)) throw error;
+		return false;
+	} finally {
+		rmSync(temp, { force: true });
+	}
+}
+
+/**
+ * Announce another run holding the box, once per run, and take nothing from it.
+ *
+ * A run is not an expensive child, so it claims no seat: it writes one record under `runs/` and reads the
+ * others, which is why four browser files and a bare run can coexist without the pool moving. The record
+ * is claimed by `link` and named by the run, so a `--parallel` run's own workers meet it and stay silent —
+ * one line per run rather than one per file, which the first measurement of this feature proved the hard
+ * way: 22 files announced 22 times.
+ */
+export function beginRun(options: RunOptions = {}): RunNotice {
+	const root = options.root ?? slotsRoot();
+	const now = (options.now ?? Date.now)();
+	const alive = options.alive ?? processAlive;
+	const log = options.log ?? ((line: string) => console.error(line));
+	const pid = options.pid ?? process.pid;
+	const runId = runIdOf(options.env ?? process.env, pid, options.ppid ?? process.ppid);
+	const dir = runsRoot(root);
+	try {
+		mkdirSync(dir, { recursive: true });
+		// A record whose run is gone is debris, and reaping it here is what keeps the directory from
+		// growing one file per run of the machine's life.
+		for (const name of readdirSync(dir)) {
+			const record = readRun(join(dir, name));
+			if (record !== undefined && record.runId !== runId && !alive(record.runId))
+				rmSync(join(dir, name), { force: true });
+		}
+		if (!claimRun(runRecordPath(root, runId), { pid, runId, tookAt: now })) return { announced: undefined };
+		const first = readdirSync(dir)
+			.map((name) => readRun(join(dir, name)))
+			.filter((record): record is RunRecord => record !== undefined)
+			.filter((record) => record.runId !== runId)
+			.filter((record) => alive(record.runId) && now - record.tookAt < readBudget(root).leaseTtlMs)
+			.sort((left, right) => left.tookAt - right.tookAt)[0];
+		if (first === undefined) return { announced: undefined };
+		log(runLine(first.runId, first.tookAt, now));
+		return { announced: first };
+	} catch {
+		// A machine that cannot be written to is not a reason to fail a suite: the line is a report.
+		return { announced: undefined };
+	}
 }
 
 /**
