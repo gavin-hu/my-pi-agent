@@ -39,11 +39,13 @@ import { fenceLanguage, highlightLines } from "../../../lib/kernel/core/highligh
 import { MARKDOWN_SHAPE } from "../../../lib/surface/web/markdown.ts";
 import { type InlineContext, type LinkDefinition, referenceLabel, renderInline } from "./markdown-inline.ts";
 import {
+	closesComment,
 	closesSuppressed,
 	closeHtmlSink,
 	createHtmlSink,
-	type HtmlSink,
 	htmlBlockStart,
+	type HtmlSink,
+	opensComment,
 	sanitizeHtmlBlock,
 } from "./raw-html.ts";
 import type { LinkBase } from "./urls.ts";
@@ -146,7 +148,7 @@ function collectDefinitions(lines: string[], html: boolean): { defs: Map<string,
 	const defs = new Map<string, LinkDefinition>();
 	const body: string[] = [];
 	let fence: { char: string; length: number } | undefined;
-	let inHtml: "block" | { suppressed: string } | undefined;
+	let inHtml: "block" | "comment" | { suppressed: string } | undefined;
 	for (const line of lines) {
 		if (fence) {
 			const close = /^ {0,3}(`{3,}|~{3,})\s*$/.exec(line);
@@ -157,6 +159,8 @@ function collectDefinitions(lines: string[], html: boolean): { defs: Map<string,
 		if (inHtml) {
 			if (inHtml === "block") {
 				if (isBlank(line)) inHtml = undefined;
+			} else if (inHtml === "comment") {
+				if (closesComment(line)) inHtml = undefined;
 			} else if (closesSuppressed(line, inHtml.suppressed)) {
 				inHtml = undefined;
 			}
@@ -173,6 +177,10 @@ function collectDefinitions(lines: string[], html: boolean): { defs: Map<string,
 		if (start) {
 			if (start.kind === "suppressed") {
 				inHtml = closesSuppressed(line, start.name) ? undefined : { suppressed: start.name };
+			} else if (opensComment(line)) {
+				// A comment ends at its own close, blank lines included, so a `[id]: dest` line inside a
+				// commented-out block is read as text rather than lifted out as a definition.
+				inHtml = closesComment(line) ? undefined : "comment";
 			} else {
 				inHtml = "block";
 			}
@@ -316,8 +324,9 @@ function setextHeadings(blocks: readonly MarkdownBlock[]): MarkdownBlock[] {
 }
 
 /**
- * How far a raw-HTML block runs from `index`: to the next blank line for an allowed block, and
- * to its matching close tag for a suppressed one, blank lines included.
+ * How far a raw-HTML block runs from `index`: to the next blank line for an allowed block, to its
+ * matching close tag for a suppressed one, and to its `-->` for a comment — the last two blank
+ * lines included.
  */
 function htmlBlockExtent(lines: readonly string[], index: number): number | undefined {
 	const start = htmlBlockStart(lines[index] ?? "");
@@ -325,6 +334,12 @@ function htmlBlockExtent(lines: readonly string[], index: number): number | unde
 	if (start.kind === "suppressed") {
 		let i = index;
 		while (i < lines.length && !closesSuppressed(lines[i] ?? "", start.name)) i += 1;
+		return Math.min(i, lines.length - 1);
+	}
+	if (opensComment(lines[index] ?? "")) {
+		// A comment is not a `<div>`: it runs to its own close, blank lines included.
+		let i = index;
+		while (i < lines.length && !closesComment(lines[i] ?? "")) i += 1;
 		return Math.min(i, lines.length - 1);
 	}
 	let i = index;
