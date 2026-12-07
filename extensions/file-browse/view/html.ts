@@ -295,17 +295,32 @@ function numberedLines(page: FilePage): boolean {
 	return page.file.kind === "text" || (page.file.kind === "markdown" && page.markdownRaw === true);
 }
 
-/** The card-head controls: Markdown mode, line wrapping, and the copy actions,
- * plus the download it keeps in the same group. */
+/**
+ * The card head's one disclosure: the actions a reader asks for once rather than on every visit.
+ *
+ * A `<details>` opens with no script, so the control is there before the client loads; the client
+ * only teaches it to close. The items keep the ids and attributes the client binds to, so folding
+ * the row into a menu is a change of position and of nothing else.
+ */
+function moreActions(items: string[]): string {
+	return `<details class="browse-menu" id="file-menu"><summary class="bf-btn bf-btn--icon browse-menu__trigger" id="file-menu-trigger" title="More file actions" aria-label="More file actions">⋯</summary><div class="browse-menu__list">${items.join("")}</div></details>`;
+}
+
+/**
+ * The card-head controls: the two a reader switches mode with ride the row, and the four an action
+ * — the two copies, the reference, the download — sit in one menu, so the row stays the width of
+ * a control or two beside the file's name.
+ */
 function renderFileActions(page: FilePage, download: string): string {
 	const isMarkdown = page.file.kind === "markdown";
 	const rawHref = `${page.base}/raw/${encodePath(page.rel)}`;
 	const viewHref = `${page.base}/view/${encodePath(page.rel)}`;
-	const groups: string[] = [];
+	const row: string[] = [];
+	const items: string[] = [];
 	if (isMarkdown) {
 		// Two routes over one file: rendered and raw are addresses this page serves, so the strip is a
 		// group of links and the one being read says so through aria-current.
-		groups.push(
+		row.push(
 			tabStrip({
 				mode: "links",
 				id: "browse-view",
@@ -319,24 +334,25 @@ function renderFileActions(page: FilePage, download: string): string {
 		);
 	}
 	if (numberedLines(page)) {
-		groups.push(
+		row.push(
 			`<button type="button" class="bf-btn" id="wrap-toggle" aria-pressed="false" title="Toggle line wrapping">wrap</button>`,
 		);
 	}
 	if (page.file.kind === "text" || isMarkdown) {
-		groups.push(
+		items.push(
 			`<button type="button" class="bf-btn" data-copy="content" data-href="${escapeHtml(rawHref)}" title="Copy the file contents">copy contents</button>`,
 		);
 	}
-	groups.push(
+	items.push(
 		`<button type="button" class="bf-btn" data-copy="path" data-value="${escapeHtml(page.rel)}" title="Copy the root-relative path">copy path</button>`,
 	);
 	if (numberedLines(page)) {
-		groups.push(
+		items.push(
 			`<button type="button" class="bf-btn" id="copy-reference" disabled title="Select lines in the file first">copy reference</button>`,
 		);
 	}
-	return `<span class="browse-head-actions">${groups.join("")}${download}</span>`;
+	items.push(download);
+	return `<span class="browse-head-actions">${row.join("")}${moreActions(items)}</span>`;
 }
 
 /** Render a file page (text, Markdown, image, binary, or over-size). */
