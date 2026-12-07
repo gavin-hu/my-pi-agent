@@ -20,9 +20,8 @@ export const WEB_CODE_CSS = `.bf-code{margin:0;padding:var(--space-3) 0 var(--sp
    that does not cannot break a line differently. */
 @media (max-width:${NARROW_MAX_PX}px){
   /* The panel only — .bf-code, which the file body is (page/file.ts). A document's fence is not a
-     panel: it keeps its line whole at every width and scrolls inside its own box (prose.ts states
-     the pre), because a folded row is a row a reader cannot compare — a fence's table columns land
-     on different lines, and the row is the fact the reader came for. */
+     panel: prose.ts already folds it at its spaces at every width, and never breaks a run with no
+     space in it. This query is the panel's own switch, at the width a phone gets. */
   .bf-code .bf-code__line,.bf-code>code{white-space:pre-wrap;overflow-wrap:anywhere}
 }
 /* The other answer, for a page with its own control: its "no wrap" has to mean no on a

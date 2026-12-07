@@ -47,11 +47,13 @@ export const WEB_PROSE_CSS = `/* The document is prose in the UI face: sans head
 .bf-md li{margin:.25em 0}
 .bf-md li>ul,.bf-md li>ol{margin:.25em 0 0}
 .bf-md code{font-family:var(--font-mono);font-size:.9em;background:var(--surface);padding:.1em .35em}
-/* A fence's line is never folded by the kit, at any width: the row is the fact — a table drawn in a
-   fence, a command, a path — and folding it lands a row's columns on different lines. The box scrolls
-   instead (the overflow here is what makes it a scrollbox and not an overflow past the card), and
-   overflow-wrap cannot act under pre, so that decision is left to prose. */
-.bf-md pre{border:0;border-left:2px solid var(--border);padding:var(--space-3) var(--space-4);overflow:auto;white-space:pre;background:var(--surface);font:var(--fs-code)/1.55 var(--font-mono);tab-size:4}
+/* A fence's row folds at its spaces: a long command, a path, or a table drawn in a fence reads to
+   the card's edge and continues on the next line, where before it left the reader scrolling a box
+   with no visible end. The overflow stays for the row that has no space in it at all — it has
+   nowhere to fold, so it is scrolled rather than cut — and overflow-wrap:normal is what keeps that
+   promise, because the document's own overflow-wrap:anywhere is inherited into the fence and would
+   otherwise break a token mid-way. */
+.bf-md pre{border:0;border-left:2px solid var(--border);padding:var(--space-3) var(--space-4);overflow:auto;overflow-wrap:normal;white-space:pre-wrap;background:var(--surface);font:var(--fs-code)/1.55 var(--font-mono);tab-size:4}
 .bf-md pre code{background:none;padding:0}
 .bf-md blockquote{margin-left:0;padding-left:1em;border-left:2px solid var(--dim);color:var(--muted)}
 .bf-md a{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:2px;text-decoration-color:var(--border-strong)}
