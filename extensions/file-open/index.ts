@@ -15,6 +15,7 @@ import { isExtensionEnabled, resolveEffectiveCwd } from "../../lib/kernel/host/e
 import { paint } from "../../lib/surface/tui/tokens.ts";
 import { callLine, messageText, rejectionLine, reuseText, toolDetails } from "../../lib/surface/tui/tool.ts";
 import type { OpenMode } from "./open.ts";
+import { completePaths } from "./completions.ts";
 import { OpenPathOutput, OpenPathParams, TOOL_NAME, type OpenPathArgs, type OpenPathResult } from "./schema.ts";
 
 /** The path a call asked for, when its arguments carry one. */
@@ -135,10 +136,22 @@ export default function fileOpen(pi: ExtensionAPI, deps: FileOpenDeps = {}): voi
 		description: "Open a file or directory in the native app (/open . or /open -r src)",
 		getArgumentCompletions: (prefix) => {
 			const text = prefix.trimStart();
-			// Only the leading `-r` flag is completed; the path is left to the user.
-			if (!text.startsWith("-") || text.includes(" ")) return null;
-			const items = ["-r"].filter((option) => option.startsWith(text));
-			return items.length > 0 ? items.map((value) => ({ value: `${value} `, label: "reveal in file manager" })) : null;
+			// The flag is completed on its own; once it is spent, the path is listed from the
+			// root the handler will resolve against, which is the worktree when the session
+			// is isolated. The cross-extension seam gives no context here, so the root comes
+			// from the environment the worktree extension publishes.
+			const flag = /^-r\b\s*/.exec(text);
+			if (text.startsWith("-") && !flag) {
+				const items = ["-r"].filter((option) => option.startsWith(text));
+				return items.length > 0
+					? items.map((value) => ({ value: `${value} `, label: "reveal in file manager" }))
+					: null;
+			}
+			const rest = flag ? text.slice(flag[0].length) : text;
+			const items = completePaths(resolveEffectiveCwd(process.cwd()), rest);
+			if (items.length === 0) return null;
+			// A completion writes the whole argument, so a spent flag is put back in front of it.
+			return items.map((item) => ({ ...item, value: `${flag ? "-r " : ""}${item.value}` }));
 		},
 		handler: async (args, ctx) => {
 			const trimmed = args.trim();
