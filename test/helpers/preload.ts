@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, setDefaultTimeout } from "bun:test";
 import { CASE_BUDGET_MS } from "./budget.ts";
+import { beginRun } from "./slots/lease.ts";
 
 /**
  * The run's one budget, and the seven env vars a case may not leak.
@@ -12,6 +13,16 @@ import { CASE_BUDGET_MS } from "./budget.ts";
  * between files that `--isolate` gives fresh module registries.
  */
 setDefaultTimeout(CASE_BUDGET_MS);
+
+/**
+ * Two bare runs on one box announce each other, once.
+ *
+ * A run is not an expensive child, so this claims no seat and cannot starve the browser pool: it writes
+ * one record beside the slots, reads the others, and prints one line when another run is live. The line
+ * is a report, never a gate — a machine that cannot be written to, or a suite run somewhere with no slot
+ * directory, must not fail because of it.
+ */
+beginRun();
 
 /**
  * Restore environment variables that tests mutate.

@@ -17,6 +17,7 @@ import { join } from "node:path";
 import { describe, expect, test } from "bun:test";
 import { PROFILE_PREFIX } from "../scripts/capture/profile.ts";
 import { DEFAULT_BUDGET, readBudget, recordPath, slotDir, slotsRoot } from "./helpers/slots/dir.ts";
+import { beginRun, runRecordPath, runsRoot } from "./helpers/slots/lease.ts";
 import { type LeaseRecord, leaseSlot, processAlive, readRecord, type Seams } from "./helpers/slots/lease.ts";
 
 /** A machine of the case's own, cleaned up by the caller. */
@@ -242,6 +243,66 @@ describe("a lease", () => {
 		left(root, 0, { pid: process.pid, tookAt: 0 });
 		await leaseSlot("browser", { root, budget: { ...BUDGET, slots: 1, waitMs: 300, pollMs: 100 }, ...seams() });
 		expect(lines.filter((line) => line.includes("waiting for slot 0"))).toHaveLength(1);
+		rmSync(root, { recursive: true, force: true });
+	});
+});
+
+describe("a bare run", () => {
+	test("announces another run holding the box, and takes no seat from the browser pool", async () => {
+		// A run is not an expensive child: it must not compete with the browser layer for the eight seats,
+		// which is why its record lives in `runs/` and the slot directory is untouched.
+		const root = machine();
+		const { seams, lines, living } = world();
+		living.add(999);
+		mkdirSync(runsRoot(root), { recursive: true });
+		writeFileSync(runRecordPath(root, 999), `${JSON.stringify({ pid: 999, runId: 999, tookAt: 0 })}\n`);
+
+		const notice = beginRun({ root, ...seams() });
+
+		expect(lines[0]).toContain("another gate run holds this box (pid 999");
+		expect(notice.announced?.runId).toBe(999);
+		const slot = await leaseSlot("browser", { root, budget: BUDGET, ...seams() });
+		expect(slot.index).toBe(0);
+		slot.release();
+		rmSync(root, { recursive: true, force: true });
+	});
+
+	test("says nothing when alone, and speaks once for a run whose workers share its id", () => {
+		// A `--parallel` run is one runner plus workers, all loading this preload; they answer the runner's
+		// pid, so the first of them claims the record and its siblings meet it and stay silent.
+		const root = machine();
+		const { seams, lines, living } = world();
+		living.add(50);
+		const worker = { BUN_TEST_WORKER_ID: "1" };
+		const first = beginRun({ root, ...seams(), pid: 100, ppid: 50, env: worker });
+		const second = beginRun({ root, ...seams(), pid: 101, ppid: 50, env: worker });
+		expect(first.announced).toBeUndefined();
+		expect(second.announced).toBeUndefined();
+		expect(lines).toEqual([]);
+		// One record for the run, not one per worker: the second worker met the first's and stayed silent.
+		expect(readdirSync(runsRoot(root))).toEqual(["run-50.json"]);
+		// A serial run is a run of its own, so it is a different identity from the same box's parallel run.
+		const whole = beginRun({ root, ...seams(), pid: 200, ppid: 50, env: {} });
+		expect(whole.announced?.runId).toBe(50);
+		expect(lines).toHaveLength(1);
+		rmSync(root, { recursive: true, force: true });
+	});
+
+	test("reaps the record of a run that is gone, and announces only a live one", () => {
+		const root = machine();
+		const { seams, lines } = world();
+		mkdirSync(runsRoot(root), { recursive: true });
+		writeFileSync(runRecordPath(root, 111), `${JSON.stringify({ pid: 111, runId: 111, tookAt: 0 })}\n`);
+
+		beginRun({ root, ...seams() });
+
+		// 111 is not alive, so it is debris rather than a run to name: no line, and its record is reaped.
+		expect(lines).toEqual([]);
+		const left = readdirSync(runsRoot(root));
+		expect(left).not.toContain("run-111.json");
+		// This suite's own run keeps its record, and its name is the run's rather than the process's: under
+		// `--parallel` a worker answers the runner's pid, which is the whole point of `runIdOf`.
+		expect(left).toHaveLength(1);
 		rmSync(root, { recursive: true, force: true });
 	});
 });

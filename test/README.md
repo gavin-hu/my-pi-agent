@@ -36,8 +36,11 @@ Two runs on one machine starve each other's spawns, and the suites that wait on 
 the ones that break — so capacity is leased per expensive child, not per run (`helpers/slots/`).
 A browser suite takes a seat before it boots a browser and gives it back when its file is done, and
 its browser closes with it; a suite that only reads strings takes nothing and never waits. A run
-killed before it could close leaves its browser standing, and the next lease kills that pid. A machine allows the seats its
-`budget.json` states — in `<tmpdir>/pi-<uid>-slots-v<schema>/`, resting on 8, the workers one pane
+killed before it could close leaves its browser standing, and the next lease kills that pid. Two bare runs on one
+box announce each other in one line — the second names the first's pid and how long it has held the box —
+and nothing is throttled: a run claims no seat, so it never competes with a browser for one. That line
+speaks for the test lane only, because a gate's format and types run beside the tests without loading the
+preload. A machine allows the seats its `budget.json` states — in `<tmpdir>/pi-<uid>-slots-v<schema>/`, resting on 8, the workers one pane
 runs, because each file boots its own browser now that no machine-wide Chrome is shared. A run that
 cannot be seated waits five seconds, announces it once, and then runs outside the lease saying so.
 
