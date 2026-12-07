@@ -11,13 +11,13 @@ import { pageSheet } from "../../../lib/surface/web/sheet.ts";
 /** The kit's four layers, then the page-only `browse-*` rules. */
 export const BROWSE_CSS = pageSheet(`.browse-git{font-family:var(--font-mono)}
 /* The quick-open wears the kit's prompt line and rides the header's control row, as the board's
-   filter does; the path filter stays above the tree it narrows, where its rows answer back. */
+   filter does: it is the page's one control, and the tree below it is only rows. */
 #quick-open{gap:var(--space-2)}
 .browse-bar{gap:var(--space-3)}
 .browse-bar .bf-field{width:15rem}
-.browse-side__filters{display:flex;align-items:center;gap:var(--space-2)}
-.browse-side__filters .bf-field{flex:1 1 auto;min-width:0}
-.browse-side__filters .bf-btn{flex:0 0 auto;white-space:nowrap}
+/* The tree's fold control rides the root's row and takes its far end: the row is the tree's own
+   header, so the rail needs no row above it. */
+.bf-tree__fold{margin-left:auto}
 .browse-cat{width:16px;height:16px;flex:0 0 16px;color:var(--accent)}
 .browse-cat.doc{color:var(--muted)}.browse-cat.img{color:var(--success)}.browse-cat.cfg{color:var(--warn)}.browse-cat.arc{color:var(--warn)}
 .browse-heading{margin:0 0 var(--space-3);font-size:var(--fs-lg)}
@@ -44,9 +44,9 @@ body.palette-open{overflow:hidden}
    padding for the pages that bring a card and a listing brings none, so without this the title and
    the table sit flush on the rail's rule. The column is the page's, not the document's: a folder's
    table wants a line a reader can follow as much as a paragraph does, and at 2k an uncapped one ran
-   1692px. Same gutter as the shell's rows, so a card and a table share one inset. The head above it
-   takes no top padding: the pane's row is the shell's chrome row, flush with the rail's head, so the
-   one hairline under both lands on one y — and the document's air moves onto the content below it. */
+   1692px. Same gutter as the shell's rows, so a card and a table share one inset. There is no head
+   row above the pane any more, so the shell's chrome row is gone from both sides and the air the
+   document needs sits on the content it heads. */
 .browse-page{--column:var(--measure-wide);--prose-cap:32rem;--pane-column:var(--column);padding:0 var(--space-6) var(--space-5)}
 .browse-page .bf-pane__content{padding-top:var(--space-5)}
 /* A document reads at the kit's prose measure and its data takes the page's column: the paragraph
@@ -86,23 +86,8 @@ body.palette-open{overflow:hidden}
    and the paragraph above it begin on the same vertical, which is the line a reviewer scans. */
 /* One edge, and it is the fence's own text edge: a fence draws a 2px border and 16px of padding, so
    the prose starts exactly where its code does and the plane bleeds left of both. */
-/* The facts ride the pane's head row, right of the breadcrumbs: the values the record's own meta
-   line used to repeat. */
-/* The head row: the path on the left, the facts on the right, on the pane's own inset — the
-   breadcrumb's own bottom padding belongs to a crumb that stands above content, not to one that is
-   the row. It wraps rather than squeezing, and the crumb never shrinks: a path squeezed to fit
-   wraps inside its own segments, which reads as a broken row and grows the head instead of giving
-   the facts a line. */
-.browse-pane-head{display:flex;align-items:baseline;gap:var(--space-1) var(--space-3);flex-wrap:wrap}
-.browse-pane-head .bf-crumbs{flex:0 0 auto;padding-bottom:0}
-.browse-file-facts{margin-top:0;margin-left:auto;display:flex;align-items:baseline;gap:0;font-size:var(--fs-xs);color:var(--dim)}
-.browse-facts__sep{color:var(--dim);padding:0 5px}
-.browse-facts__state--dirty{color:var(--warn)}
-/* The outline is the rail's foot, under the tree: the shell owns the band's chrome and the pinning
-   of the rail above it, so this page says nothing about either. One seam reads between the list and
-   the foot, because --border on the rail measures 1.05:1. */
-.bf-rail__foot .bf-outline{padding:0}
-.bf-rail__foot .bf-outline__title{margin:0 0 var(--space-1)}
+/* The facts ride the record's own head, beside the title: the pane's row above the document went with
+   the breadcrumbs, so a file states what it is once and in one place. */
 @media (min-width:2000px){
 /* 148 columns of 13px mono: a listing reads without a horizontal scroll, and past this it looks
    sparse more than it looks roomy. A document keeps its prose measure: a wider card is the ribbon
