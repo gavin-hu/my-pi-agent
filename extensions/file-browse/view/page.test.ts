@@ -4,33 +4,33 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import { WEB_RESET_CSS } from "../../../lib/surface/web/reset.ts";
 import { WEB_COMPONENTS_CSS } from "../../../lib/surface/web/components.ts";
+import { WEB_RESET_CSS } from "../../../lib/surface/web/reset.ts";
 import { WEB_SHELL_CSS } from "../../../lib/surface/web/shell.ts";
 import { WEB_THEME_CSS } from "../../../lib/surface/web/tokens.ts";
+import {
+	changedFile,
+	changeSummary,
+	directoryPage,
+	dirEntry as entry,
+	filePage,
+	htmlBlock,
+	imageView,
+	listing,
+	MTIME_MS,
+	markdownView,
+	ROOT_LABEL,
+	TREE,
+	textView,
+	UNDER_FILES,
+} from "../../../test/helpers/file-browse-view.ts";
+import { renderChanges } from "./chrome.ts";
 import { CLIENT_JS } from "./client.ts";
 import { hrefFor, renderErrorPage } from "./html.ts";
-import { renderChanges } from "./chrome.ts";
 import { renderMarkdown } from "./markdown.ts";
 import { PALETTE_CLIENT_JS } from "./palette.ts";
 import { BROWSE_CSS } from "./styles.ts";
 import { TREE_CLIENT_JS } from "./tree.ts";
-import {
-	MTIME_MS,
-	ROOT_LABEL,
-	TREE,
-	dirEntry as entry,
-	directoryPage,
-	listing,
-	textView,
-	markdownView,
-	imageView,
-	filePage,
-	changedFile,
-	changeSummary,
-	UNDER_FILES,
-	htmlBlock,
-} from "../../../test/helpers/file-browse-view.ts";
 
 describe("page chrome", () => {
 	test("renders the skip link, tree, filter, theme toggle, and keyboard sheet", () => {
@@ -136,12 +136,11 @@ describe("page chrome", () => {
 	});
 
 	test("spans the card with every table instead of leaving a ragged band", () => {
-		// A shrink-wrapped table stops at its own content, which leaves card beside it —
-		// 254px at 2560px wide, 300px beside the three-column tables at 1440 — and a
-		// reader cannot tell that from a column that failed to draw. Below the floor's
-		// threshold the table's min-content wins, so it still scrolls.
-		const prose = filePage("sub/b.md", markdownView(["# hi"]));
-		expect(prose).toContain(".browse-measure .bf-md .md-table-frame table{width:100%;max-width:var(--browse-measure)}");
+		// A shrink-wrapped table stops at its own content, which leaves card beside it — 254px at
+		// 2560px wide, 300px beside the three-column tables at 1440 — and a reader cannot tell that
+		// from a column that failed to draw. The kit spans the column now, so both pages answer it once.
+		expect(WEB_COMPONENTS_CSS).toContain("table-layout:auto;width:100%");
+		expect(BROWSE_CSS).not.toContain("--browse-measure");
 	});
 
 	test("prints the page without its clipping", () => {
@@ -163,21 +162,20 @@ describe("page chrome", () => {
 
 		const prose = filePage("sub/b.md", markdownView(["# hi"]));
 		expect(prose).toContain('class="bf-app__main browse-page browse-measure"');
-		expect(prose).toContain("--browse-measure");
-		expect(prose).toMatch(/\.browse-measure \.bf-md>\*\{max-width:var\(--browse-measure\)/);
-		expect(prose).toContain(".md-table-frame.browse-table-more::after{");
+		// The document's plane is the record's, which is the one thing this page still says about its
+		// own Markdown: the measure, the wide column, the cell floor and the fade are the kit's.
+		expect(prose).toContain("--md-plane:var(--surface)");
+		expect(prose).not.toContain("--browse-measure");
+		expect(prose).not.toContain("browse-table-more");
 	});
 
 	test("floors a table's cells so a narrow pane scrolls instead of stacking", () => {
-		// Auto layout starves the prose column against a nowrapped code span, and a
-		// cell of one word per line turns a ten-row table into a 2000px strip. The
-		// floor only applies to a pane narrower than 600px, so a table that still
-		// fits keeps sizing its columns to the content.
-		const prose = filePage("sub/b.md", markdownView(["# hi"]));
-		expect(prose).toContain(".browse-measure .bf-md>.md-table-frame{max-width:none;");
-		expect(prose).toContain("container-type:inline-size");
-		expect(prose).toContain("@container (max-width:600px){");
-		expect(prose).toContain(".browse-measure .bf-md .md-table-frame td{min-width:14em}");
+		// Auto layout starves the prose column against a nowrapped code span, and a cell of one word per
+		// line turns a ten-row table into a 2000px strip. The floor is the kit's now, keyed on the
+		// frame — the pane — and not on the window, which is what a sidebar makes different.
+		expect(WEB_COMPONENTS_CSS).toContain(".bf-md .md-table-frame{position:relative;container-type:inline-size}");
+		expect(WEB_COMPONENTS_CSS).toContain("@container (max-width:600px){.bf-md td{min-width:14em}}");
+		expect(BROWSE_CSS).not.toContain(".browse-measure .bf-md .md-table-frame");
 	});
 
 	test("renders the git chip with the branch alone", () => {

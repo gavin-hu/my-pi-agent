@@ -63,7 +63,8 @@ In a repository with no commits yet there is no `HEAD` to compare against, so th
 raw HTML allowlisted; code files are tokenized for JavaScript/TypeScript, JSON,
 CSS, HTML and template components, shell, Python, Java, YAML, and SQL. The
 tokenizer is first-party and carries state across lines, so a block comment or a
-template literal colours correctly.
+template literal colours correctly. A document reads at the kit's one measure,
+while its tables, fences and rows may take the wider column the card gives them.
 
 **Sorting and copying.** Directories come first; the sort is remembered per
 browser. The toolbar copies a path, the contents, or a `path:12-30` reference for

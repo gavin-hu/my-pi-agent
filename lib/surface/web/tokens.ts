@@ -139,7 +139,12 @@ const SCALES =
 	"--fw-normal:400;--fw-medium:500;--fw-semibold:600;--fw-bold:700;" +
 	"--space-1:4px;--space-2:8px;--space-3:12px;--space-4:16px;--space-5:20px;--space-6:24px;--space-7:32px;--space-8:48px;" +
 	"--radius-sm:4px;--radius-md:6px;--radius-lg:8px;--radius-badge:4px;" +
-	"--measure-prose:78ch;" +
+	// Two widths, because a document reads at one and compares at the other: prose obeys the
+	// measure, while a table, a fence or a claim/proof row may take the wide column.
+	"--measure-prose:78ch;--measure-wide:1012px;" +
+	// The plane a document sits on, so the kit's table fades toward the page rather than a guessed
+	// colour. A page that is not the canvas sets it (`file-browse` sets --surface on its record).
+	"--md-plane:var(--canvas);" +
 	"--motion-fast:80ms;--motion-base:140ms;--motion-ease:cubic-bezier(.2,.6,.2,1);--focus-ring:2px";
 
 /** A theme colour value — a hex or the name of one of its vars — as a colour. */
@@ -161,6 +166,19 @@ export function mix(a: string, b: string, t: number): string {
 	const g = between(channel(a, 2), channel(b, 2));
 	const bl = between(channel(a, 4), channel(b, 4));
 	return `#${[r, g, bl].map((value) => value.toString(16).padStart(2, "0")).join("")}`;
+}
+
+/**
+ * The check mark a done task wears, stroked in the appearance's own canvas colour.
+ *
+ * A component cannot read a token from inside a data URI, and a literal white on the dark theme's
+ * success green measures 2.54:1 — under the 3 a drawn control owes. So the image is derived here,
+ * per appearance, the way `--on-accent` derives a label's ink on the accent fill. `contrast.ts`
+ * holds the pair that promise is made of: `canvas on success`.
+ */
+function tickOf(appearance: Appearance): string {
+	const stroke = encodeURIComponent(THEMES[appearance].vars.canvas ?? "");
+	return `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3.5 8.5l3 3 6-7' fill='none' stroke='${stroke}' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")`;
 }
 
 /** `#rrggbb` (or `#rgb`) plus alpha -> `rgba(r,g,b,a)`. */
@@ -209,6 +227,8 @@ function paletteOf(appearance: Appearance): Record<string, string> {
 	// A label on the accent fill is the canvas colour: the light theme's dark blue takes white,
 	// and the dark theme's light blue takes the canvas it sits on.
 	tokens["--on-accent"] = theme.vars.canvas ?? "";
+	// The one token whose value is an image: a drawn control's tick, stroked in the canvas above.
+	tokens["--tick"] = tickOf(appearance);
 	tokens["--scrim"] = steps.scrim;
 	tokens["--shadow-1"] = steps.shadow1;
 	tokens["--shadow-2"] = steps.shadow2;

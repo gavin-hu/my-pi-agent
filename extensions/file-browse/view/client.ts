@@ -13,8 +13,8 @@
  */
 
 import { bundle, type Fragment } from "../../../lib/surface/page/bundle.ts";
-import { CLIENT_RUNTIME_JS, RUNTIME_PROVIDES } from "../../../lib/surface/page/client-script.ts";
 import { CLIENT_BASE_JS } from "../../../lib/surface/page/client/base.ts";
+import { CLIENT_RUNTIME_JS, RUNTIME_PROVIDES } from "../../../lib/surface/page/client-script.ts";
 import { keysDialogScript } from "../../../lib/surface/page/keys.ts";
 import { THEME_TOGGLE_JS } from "../../../lib/surface/page/theme.ts";
 import { NARROW_MAX_PX } from "../../../lib/surface/web/components/code.ts";
@@ -259,24 +259,6 @@ ${PALETTE_CLIENT_JS}
 		var next = document.querySelector(".browse-head-actions .bf-tabs .bf-tabs__item:not([aria-current])");
 		if (next) window.location.assign(next.getAttribute("href") || next.href);
 	}
-
-	// A table wider than the pane scrolls sideways, but an overlay scrollbar is
-	// invisible until it moves; the class fades the frame's right edge while
-	// columns are still out of view, and drops at the end so the last stays crisp.
-	function markTableOverflow() {
-		var frames = document.querySelectorAll(".md-table-frame");
-		Array.prototype.forEach.call(frames, function (frame) {
-			var wrap = frame.querySelector(".md-table-wrap");
-			if (!wrap) return;
-			var hidden = wrap.scrollWidth - wrap.clientWidth;
-			frame.classList.toggle("browse-table-more", hidden > 1 && wrap.scrollLeft < hidden - 1);
-		});
-	}
-
-	window.addEventListener("resize", markTableOverflow);
-	window.addEventListener("load", markTableOverflow);
-	document.addEventListener("scroll", markTableOverflow, true);
-	markTableOverflow();
 
 	document.addEventListener("keydown", function (event) {
 		if (window.bfPalette && window.bfPalette.isOpen()) {
