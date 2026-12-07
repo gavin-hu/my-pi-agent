@@ -72,6 +72,13 @@ async function refusedLine(page: Page): Promise<string> {
 	return ((await page.textContent("#board-team [data-pane=waiting] .board-team__empty")) ?? "").trim();
 }
 
+/** Every sentence the Waiting pane prints under its rows: the refused files, and the mail nobody holds. */
+async function paneLines(page: Page): Promise<string[]> {
+	return page.$$eval("#board-team [data-pane=waiting] .board-team__empty", (nodes) =>
+		Array.from(nodes as ArrayLike<{ textContent: string | null }>, (node) => (node.textContent ?? "").trim()),
+	);
+}
+
 /** The number in one column's or pane's caption, as the page paints it. */
 async function headCount(page: Page, selector: string): Promise<string> {
 	return (await page.textContent(`${selector} .bf-section__count`)) ?? "";
@@ -185,6 +192,29 @@ describe.skipIf(CHROME === undefined)("the Team tab's mail, over a real bus", ()
 			const page = await board.reuse();
 			expect(await waitingTo(page)).toContain(CORE.label);
 			expect(await waitingTo(page)).not.toContain(PEER.label);
+		},
+		CASE_MS,
+	);
+
+	test(
+		"leaves a copy nobody holds out of the queue, and names it under the rows",
+		async () => {
+			// An inbox whose record the bus pruned: the file is still on disk and no session can read it
+			// again. The pane drew it as a `nobody to read` row that spent one of its six slots, and the
+			// bus's own `Unheld` scope is where a person ends it (#1491).
+			await landMessage(
+				bus,
+				message({ id: "m-pruned", to: "s-pruned", toLabel: "ops-pruned", kind: "ask" }),
+				clock.now() - 15_000,
+			);
+			const page = await board.reuse();
+			expect(await waitingTo(page)).not.toContain("ops-pruned");
+			// The caption counts the rows the pane drew, and the row that is not drawn is not one of them.
+			const rows = await page.$$eval("#board-team [data-pane=waiting] .bf-row", (nodes) => nodes.length);
+			expect(Number(await headCount(page, "#board-team [data-pane=waiting] .bf-section__cap"))).toBe(rows);
+			expect(await paneLines(page)).toContain(
+				"1 message in an inbox nobody holds \u2014 /sessions \u00b7 Unheld ends it",
+			);
 		},
 		CASE_MS,
 	);
