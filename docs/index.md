@@ -30,7 +30,7 @@ or off and its settings changed.
 
 ## What you get
 
-22 extensions, 6 packaged skills, and 2 themes, grouped by the work they serve.
+22 extensions, 7 packaged skills, and 2 themes, grouped by the work they serve.
 The [extension index](./extensions/README.md) and the
 [skill index](./skills/README.md) list every one, and the
 [README](https://github.com/gavin-hu/my-pi-agent#what-you-get) carries the same
