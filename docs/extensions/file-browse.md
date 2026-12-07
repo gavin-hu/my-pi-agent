@@ -80,10 +80,9 @@ so a long line behaves the same on both: it wraps at the phone width and scrolls
 panel takes focus so a keyboard can scroll it.
 
 **Sorting and copying.** Directories come first; the sort is remembered per
-browser. A file's head holds what a reader switches with — the rendered/raw strip and
-the wrap toggle — and one `⋯` menu at its end: copy the path, copy the contents, copy
-a `path:12-30` reference for a selection, or download the file. The wrap toggle asks
-for wrapping above the phone width, which wraps on its own.
+browser. A file's head holds the rendered/raw strip and the wrap toggle, and one `⋯`
+menu at its end: copy the path, contents, or a `path:12-30` reference, or download
+the file. The toggle asks for wrapping above the phone width, which wraps anyway.
 
 **Live status.** While a page is open it patches its own tags and row markers
 from `/files/events`: branch, change markers, and the reload hint it shows when
