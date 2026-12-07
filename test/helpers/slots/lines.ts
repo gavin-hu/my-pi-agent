@@ -50,3 +50,14 @@ export function joinedLine(index: number, pid: number): string {
 export function droppedLine(index: number, pid: number): string {
 	return `${SLOT_PREFIX} dropped slot ${index}'s browser (pid ${pid}), left by a run that did not close it`;
 }
+
+/**
+ * A second bare run meeting the first: which run holds the box, for how long, and what that means.
+ *
+ * It names the pid and the age rather than the load, because a load average is the symptom and the
+ * other run is the cause — and it says what to do with a red, since the red itself already named its
+ * own test and its own wait.
+ */
+export function runLine(pid: number, tookAt: number, now: number): string {
+	return `${SLOT_PREFIX} another gate run holds this box (pid ${pid}, ${age(tookAt, now)} in) — waits on this machine may starve, and a red under it is the machine rather than the case`;
+}
