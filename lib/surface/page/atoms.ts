@@ -293,7 +293,13 @@ export function appHead(options: AppHeadOptions): Html {
  * survives. `factsId` is for a page whose client keeps the line true after a frame; the
  * facts ride the document so a slow frame never leaves the footer blank.
  */
-export function pageFooter(options: { facts: string; factsId?: string }): Html {
+/** The footer's inputs: one line of facts, and the id a client keeps it true through. */
+export interface PageFooterOptions {
+	facts: string;
+	factsId?: string;
+}
+
+export function pageFooter(options: PageFooterOptions): Html {
 	const id = options.factsId === undefined ? "" : ` id="${escapeHtml(options.factsId)}"`;
 	return raw(
 		`<footer class="bf-app__foot"><span class="bf-footer__facts"${id}>${escapeHtml(options.facts)}</span></footer>`,

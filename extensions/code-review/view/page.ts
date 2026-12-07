@@ -16,18 +16,8 @@ import type { DiffLine } from "../../../lib/surface/diff/parse.ts";
 import { detectLanguage } from "../../../lib/kernel/core/highlight.ts";
 import { escapeHtml } from "../../../lib/kernel/core/escape.ts";
 import { plural } from "../../../lib/kernel/core/text.ts";
-import {
-	appHead,
-	baseAttribute,
-	button,
-	docHead,
-	keysSheet,
-	liveChip,
-	pageFooter,
-	reloadChip,
-	tabStrip,
-	tabTitle,
-} from "../../../lib/surface/page/atoms.ts";
+import { button, keysSheet, liveChip, reloadChip, tabStrip, tabTitle } from "../../../lib/surface/page/atoms.ts";
+import { pageFrame } from "../../../lib/surface/page/frame.ts";
 import { pageSheet } from "../../../lib/surface/web/sheet.ts";
 import type { ReviewSnapshot } from "../git/diff.ts";
 import type { Review, ReviewComment } from "../review/store.ts";
@@ -315,11 +305,11 @@ export function renderReviewPage(input: ReviewPageInput): string {
 	const stale = input.review !== undefined && input.review.rev !== snapshot.fingerprint;
 	// One home per fact: the rail's head carries everything about files (shown/total, the totals and
 	// how far the review has got), the footer carries only the comparison, and the draft count is on
-	// the Send button. The facts zone is the page's state, which is two things now: the stream it
-	// follows, and the way out of a page the tree moved under — the live chip took its place beside
-	// the reload because the kit puts the live state in the header, and a sixth slot for one cell
-	// would be a row for a fact this row already holds.
+	// the Send button. The facts zone is the page's state: the stream it follows, and the way out of a
+	// page the tree moved under.
 	const facts = `${liveChip({ id: "rv-live", label: "connecting…" })}${reloadChip({ title: "The diff moved — reload the page" })}`;
+	// The control row is the page's actions and its mode: the six comparisons change what the pane
+	// *is*, and a filter that narrows the rail inside it lives in the rail's head.
 	const controls = `<div class="bf-app__group">
     ${scopeSegments({ scope: snapshot.scope, preset: input.preset })}
   </div>
@@ -352,63 +342,38 @@ export function renderReviewPage(input: ReviewPageInput): string {
 	const banner = stale
 		? `<p class="rv-banner" role="status"><b>The diff moved</b> since this review started — comments stay on the line they named.</p>`
 		: "";
-	return `<!doctype html>
-<html lang="en"${baseAttribute(base)}>
-<head>
-${docHead({ title: tabTitle("review", input.repo, drafts.length > 0 ? plural(drafts.length, "draft") : undefined), css: pageSheet(REVIEW_CSS), base })}
-</head>
-<body class="bf-app">
-<h1 class="sr-only">review — a code review of ${escapeHtml(input.repo)}</h1>
-<a class="skip" href="#rv-main">Skip to the diff</a>
-${appHead({
-	product: "review",
-	subject: { id: "rv-repo", label: input.repo, title: input.root },
-	facts: raw(facts),
-	controls: raw(controls),
+	// The rail's head: the only chrome above the fold, so the filter and the count survive the fold.
+	const railHead = `<label class="bf-field"><span class="bf-field__prompt" aria-hidden="true"></span><span class="sr-only">Filter files</span><input class="bf-input" id="rv-filter" type="search" placeholder="filter files" autocomplete="off"></label>
+${tabStrip({
+	mode: "filter",
+	id: "rv-view",
+	label: "Show",
+	caption: "Show",
+	selected: "all",
+	items: [
+		{ label: "All", value: "all" },
+		{ label: "Commented", value: "commented" },
+	],
 })}
-<div class="bf-app__body">
-  <details class="bf-app__sidebar rv-sidebar" open>
-    <summary class="bf-panel__summary">Files</summary>
-    <aside class="bf-panel rv-side">
-      <div class="rv-side-top">
-        <label class="bf-field"><span class="bf-field__prompt" aria-hidden="true"></span><span class="sr-only">Filter files</span><input class="bf-input" id="rv-filter" type="search" placeholder="filter files" autocomplete="off"></label>
-        ${tabStrip({
-					mode: "filter",
-					id: "rv-view",
-					label: "Show",
-					caption: "Show",
-					selected: "all",
-					items: [
-						{ label: "All", value: "all" },
-						{ label: "Commented", value: "commented" },
-					],
-				})}
-        <span class="bf-tag bf-tag--mono rv-count" id="rv-file-count" aria-live="polite">${files.length} of ${all.length} files</span>
-      </div>
-      <div class="rv-side-scroll">
+<span class="bf-tag bf-tag--mono rv-count" id="rv-file-count" aria-live="polite">${files.length} of ${all.length} files</span>`;
+	// The rail's list. `rv-side-scroll` stays the box a client reads its rows from, so the page names
+	// the region while the shell owns the scroll.
+	const railList = `<div class="rv-side-scroll">
         ${focused === undefined ? "" : backToAll({ scope: snapshot.scope, preset: input.preset }, all.length)}
         <div class="rv-side-head"><span>${focused === undefined ? "changed" : "changed in scope"}</span><span class="rv-progress" id="rv-progress" aria-live="polite">${done} of ${all.length} reviewed</span><span id="rv-totals">+${snapshot.insertions} −${snapshot.deletions}</span></div>
         <nav class="rv-files" id="rv-rail" aria-label="Changed files">${files.map((file, index) => railRow(file, index, comments, reviewed)).join("\n")}</nav>
         <p class="bf-note" id="rv-rail-empty" hidden><span id="rv-rail-empty-text"></span> <button type="button" class="bf-btn bf-btn--sm" id="rv-rail-clear">Clear filter</button></p>
-      </div>
-    </aside>
-  </details>
-  <main class="bf-app__main rv-main" id="rv-main" tabindex="-1">
-    <div class="rv-files-scroll" id="rv-diff">
-      <p class="rv-filter-note" id="rv-filter-note" hidden><span id="rv-filter-note-text"></span> <button type="button" class="bf-btn" id="rv-filter-clear">Clear</button></p>
+      </div>`;
+	const paneBody = `<p class="rv-filter-note" id="rv-filter-note" hidden><span id="rv-filter-note-text"></span> <button type="button" class="bf-btn" id="rv-filter-clear">Clear</button></p>
       ${banner}
       <div class="rv-orphans" id="rv-orphans" hidden>
         <p class="rv-orphans__head" id="rv-orphans-head" role="status"></p>
         <div class="rv-orphans__list" id="rv-orphans-list"></div>
       </div>
       ${omitted}
-      ${main}
-    </div>
-  </main>
-</div>
-${pageFooter({ facts: comparisonLine(snapshot), factsId: "rv-facts" })}
-
-<div class="rv-selbar" id="rv-selbar" data-open="false" role="toolbar" aria-label="Selected lines">
+      ${main}`;
+	// The page's tail: the floating bar, the toast, the dialog, the key sheet, the island, the client.
+	const after = `<div class="rv-selbar" id="rv-selbar" data-open="false" role="toolbar" aria-label="Selected lines">
   <span class="rv-selbar__ref" id="rv-selbar-ref"></span>
   <button type="button" class="bf-btn" id="rv-sel-comment">comment</button>
   <button type="button" class="bf-btn" id="rv-sel-copy" title="Copy as path:line">copy ref</button>
@@ -433,9 +398,43 @@ ${pageFooter({ facts: comparisonLine(snapshot), factsId: "rv-facts" })}
 
 ${keysSheet(REVIEW_KEYS)}
 <script type="application/json" id="rv-data">${island}</script>
-<script src="${escapeHtml(base)}/client.js" defer></script>
-</body>
-</html>`;
+<script src="${escapeHtml(base)}/client.js" defer></script>`;
+	return String(
+		pageFrame({
+			doc: {
+				title: tabTitle("review", input.repo, drafts.length > 0 ? plural(drafts.length, "draft") : undefined),
+				css: pageSheet(REVIEW_CSS),
+				base,
+				heading: raw(`<h1 class="sr-only">review — a code review of ${escapeHtml(input.repo)}</h1>`),
+			},
+			head: {
+				product: "review",
+				subject: { id: "rv-repo", label: input.repo, title: input.root },
+				facts: raw(facts),
+				controls: raw(controls),
+			},
+			body: {
+				rail: {
+					label: "Changed files",
+					summary: raw("Files"),
+					maxWidth: REVIEW_NARROW_PX,
+					head: raw(railHead),
+					list: raw(railList),
+				},
+				pane: {
+					mainId: "rv-main",
+					label: "diff",
+					mainClass: "rv-main",
+					contentId: "rv-diff",
+					body: raw(paneBody),
+				},
+			},
+			tail: {
+				footer: { facts: comparisonLine(snapshot), factsId: "rv-facts" },
+				after: raw(after),
+			},
+		}),
+	);
 }
 
 /**
@@ -461,27 +460,30 @@ export function renderReviewDocument(options: {
 	main: string;
 }): string {
 	const { base, subject } = options;
-	return `<!doctype html>
-<html lang="en"${baseAttribute(base)}>
-<head>
-${docHead({ title: tabTitle("review", subject), css: pageSheet(REVIEW_CSS), base })}
-</head>
-<body class="bf-app">
-<h1 class="sr-only">review — ${escapeHtml(subject)}</h1>
-${appHead({
-	product: "review",
-	subject: { label: subject, title: subject },
-	facts: raw(options.facts),
-	keys: false,
-	...(options.controls === undefined ? {} : { controls: raw(options.controls) }),
-})}
-<main class="bf-app__main" id="rv-main">
-${options.main}
-</main>
-${pageFooter({ facts: options.footer })}
-<script src="${escapeHtml(base)}${FILE_CLIENT_JS_PATH}" defer></script>
-</body>
-</html>`;
+	return String(
+		pageFrame({
+			doc: {
+				title: tabTitle("review", subject),
+				css: pageSheet(REVIEW_CSS),
+				base,
+				heading: raw(`<h1 class="sr-only">review — ${escapeHtml(subject)}</h1>`),
+			},
+			// Neither page serves a key sheet, so the chrome carries no trigger for one.
+			head: {
+				product: "review",
+				subject: { label: subject, title: subject },
+				facts: raw(options.facts),
+				keys: false,
+				...(options.controls === undefined ? {} : { controls: raw(options.controls) }),
+			},
+			// No rail: the frame gives a page without a list one column, and the file view is that page.
+			body: { pane: { mainId: "rv-main", label: "review", mainClass: "rv-document", body: raw(options.main) } },
+			tail: {
+				footer: { facts: options.footer },
+				after: raw(`<script src="${escapeHtml(base)}${FILE_CLIENT_JS_PATH}" defer></script>`),
+			},
+		}),
+	);
 }
 
 /** The document a scope with no answer serves: the reason, and how to leave it. */

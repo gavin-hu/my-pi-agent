@@ -77,7 +77,7 @@ describe("review page", () => {
 		const html = reviewPage();
 		expect(html).toContain('id="outline-list"');
 		expect(html).toContain('id="plan"');
-		expect(html).toContain('href="#plan"');
+		expect(html).toContain('href="#plan-main"');
 		expect(html).toContain("bf-review");
 	});
 
@@ -187,7 +187,7 @@ describe("the page's chrome", () => {
 		// One document vocabulary (lib/web): a plan and a file rendered as Markdown read at the same
 		// size, with the same rules for a heading, a paragraph, a fence and a table. A page rule for
 		// one of those is the second vocabulary this case exists to prevent.
-		expect(reviewPage()).toContain('<main class="bf-app__main bf-review bf-md" id="plan"');
+		expect(reviewPage()).toContain('<div class="bf-pane__content bf-pane__column bf-review bf-md" id="plan"');
 		for (const rule of [
 			".bf-block h1{",
 			".bf-block h2{",

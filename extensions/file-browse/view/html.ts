@@ -8,16 +8,9 @@
  * the page-only `browse-*` rules from `styles.ts`.
  */
 
-import {
-	appHead,
-	baseAttribute,
-	docHead,
-	type KeyHint,
-	keysSheet,
-	pageFooter,
-	tabStrip,
-	tabTitle,
-} from "../../../lib/surface/page/atoms.ts";
+import { type KeyHint, keysSheet, tabStrip, tabTitle } from "../../../lib/surface/page/atoms.ts";
+import { pageFrame } from "../../../lib/surface/page/frame.ts";
+import { SIDEBAR_COLLAPSE_MAX } from "../../../lib/surface/web/shell.ts";
 import { escapeHtml } from "../../../lib/kernel/core/escape.ts";
 import { renderChanges, renderGit, renderLiveChrome, type LivePage } from "./chrome.ts";
 import { type DirEntry, type FileView, type Listing, type TreeNode } from "../files/files.ts";
@@ -29,7 +22,7 @@ import { detectLanguage, highlightLines, type HighlightLanguage } from "../../..
 import { createBudget, HIGHLIGHT_PLAIN_NOTE } from "../../../lib/kernel/core/highlight-scan.ts";
 import { FOLDER_ICON, iconHref, languageOf, SPRITE, type IconSpec } from "./icons.ts";
 import { type MarkdownHeading, renderMarkdownDocument } from "./markdown.ts";
-import { type RailFacts, renderFileRail } from "./rail.ts";
+import { type RailFacts, renderFileFacts, renderFileOutline } from "./rail.ts";
 import { encodePath } from "../files/paths.ts";
 import { BROWSE_CSS } from "./styles.ts";
 import { raw } from "../../../lib/kernel/core/html.ts";
@@ -98,54 +91,62 @@ interface Layout {
 	summary?: ChangeSummary;
 	/** Live status chrome; omitted when the channel is off. */
 	live?: LivePage;
-	/** The file rail, beside the document; omitted on a page with no facts to state. */
-	rail?: string;
+	/** The rail's foot: the document's outline; omitted when the file has too few sections. */
+	foot?: string;
+	/** The file's facts, on the pane's head row beside the breadcrumbs; omitted for a listing. */
+	facts?: string;
 }
 
-/** A full two-pane page. */
+/** A full page: one rail, one pane, and the page's own lead and tail. */
 function renderLayout(layout: Layout): string {
-	return `<!doctype html>
-<html lang="en"${baseAttribute(layout.base)}>
-<head>
-${docHead({ title: layout.title, css: BROWSE_CSS, base: layout.base })}
-</head>
-<body class="bf-app">
-<a class="skip" href="#main">Skip to content</a>
-<p class="sr-only" id="copy-status" role="status" aria-live="polite"></p>
-<noscript><style>.bf-field{display:none}.browse-side__filters{display:none}.bf-tree__tw--toggle{visibility:hidden}.bf-btn{display:none}.browse-quick-open{display:none}th .bf-sort{pointer-events:none;cursor:default}</style></noscript>
-${SPRITE}
-${appHead({
-	product: "browse",
-	subject: { label: layout.rootLabel, title: layout.rootLabel },
-	facts: raw(`${renderGit(layout.git)}
+	return String(
+		pageFrame({
+			doc: { title: layout.title, css: BROWSE_CSS, base: layout.base },
+			head: {
+				product: "browse",
+				subject: { label: layout.rootLabel, title: layout.rootLabel },
+				facts: raw(`${renderGit(layout.git)}
     ${renderChanges(layout.summary, layout.live)}
     ${renderLiveChrome(layout.live)}`),
-})}
-<div class="bf-app__body">
-  <details class="bf-app__sidebar browse-sidebar" open>
-    <summary class="bf-panel__summary">Files</summary>
-    <aside class="bf-panel browse-side">
-      <button type="button" class="bf-field bf-field--button" id="quick-open" aria-haspopup="dialog"><span>quick open</span><kbd class="bf-kbd">/</kbd></button>
-      <div class="browse-side__filters">
-        <label class="bf-field">⌕ <input class="bf-input" id="filter" type="search" placeholder="filter paths…" aria-label="Filter paths"></label>
-        <button type="button" class="bf-btn" id="fold-all" title="Fold or expand every folder">fold all</button>
-      </div>
-      <nav class="bf-tree" aria-label="File tree">${renderTree(layout.tree, layout.currentRel, layout.base, layout.summary)}</nav>
-      <p class="bf-note" id="tree-empty" hidden>No matches.</p>
-    </aside>
-  </details>
-  <main class="bf-app__main${layout.mainClass ? ` ${layout.mainClass}` : ""}" id="main" tabindex="-1">
-    <nav class="bf-crumbs" aria-label="Breadcrumb">${layout.breadcrumbs}</nav>
-${layout.main}
-  </main>
-${layout.rail ?? ""}
-</div>
-${pageFooter({ facts: `served from ${layout.rootLabel} · ${layout.footerNote}` })}
-${layout.keys && layout.keys.length > 0 ? keysSheet(layout.keys) : ""}
-<script src="${layout.base}/app.js" defer></script>
-</body>
-</html>
-`;
+			},
+			body: {
+				// The icon sprite, the copy status and the no-script rules must precede the shell.
+				before: raw(`<p class="sr-only" id="copy-status" role="status" aria-live="polite"></p>
+<noscript><style>.bf-field{display:none}.browse-side__filters{display:none}.bf-tree__tw--toggle{visibility:hidden}.bf-btn{display:none}.browse-quick-open{display:none}th .bf-sort{pointer-events:none;cursor:default}</style></noscript>
+${SPRITE}`),
+				rail: {
+					label: "File tree",
+					summary: raw("Files"),
+					maxWidth: SIDEBAR_COLLAPSE_MAX,
+					head: raw(`<button type="button" class="bf-field bf-field--button" id="quick-open" aria-haspopup="dialog"><span>quick open</span><kbd class="bf-kbd">/</kbd></button>
+<div class="browse-side__filters">
+  <label class="bf-field">⌕ <input class="bf-input" id="filter" type="search" placeholder="filter paths…" aria-label="Filter paths"></label>
+  <button type="button" class="bf-btn" id="fold-all" title="Fold or expand every folder">fold all</button>
+</div>`),
+					list: raw(`<nav class="bf-tree" aria-label="File tree">${renderTree(layout.tree, layout.currentRel, layout.base, layout.summary)}</nav>
+<p class="bf-note" id="tree-empty" hidden>No matches.</p>`),
+					...(layout.foot === undefined ? {} : { foot: raw(layout.foot) }),
+				},
+				pane: {
+					mainId: "main",
+					label: "content",
+					...(layout.mainClass === undefined ? {} : { mainClass: layout.mainClass }),
+					head: raw(
+						`<div class="browse-pane-head"><nav class="bf-crumbs" aria-label="Breadcrumb">${layout.breadcrumbs}</nav>${layout.facts === undefined ? "" : `<span class="bf-note browse-file-facts">${layout.facts}</span>`}</div>`,
+					),
+					body: raw(layout.main),
+				},
+			},
+			tail: {
+				footer: { facts: `served from ${layout.rootLabel} · ${layout.footerNote}` },
+				after:
+					layout.keys && layout.keys.length > 0
+						? raw(`${keysSheet(layout.keys)}
+<script src="${escapeHtml(layout.base)}/app.js" defer></script>`)
+						: raw(`<script src="${escapeHtml(layout.base)}/app.js" defer></script>`),
+			},
+		}),
+	);
 }
 
 /** The breadcrumb trail for a root-relative path, up to (not including) the current page. */
@@ -411,9 +412,8 @@ export function renderFilePage(page: FilePage): string {
 		content = `<div class="bf-empty"><p class="bf-empty__title">Looks like a binary file.</p><p class="bf-empty__sub">${escapeHtml(formatSize(page.file.size))} · ${escapeHtml(page.file.mime)}</p>${download}</div>`;
 	}
 
-	// The facts the rail states, in the page's own words: the head's meta line no longer names them
-	// above 1600, and these are the same values it carried.
-	// A file read as lines states how many; an image or a binary has no line count to state.
+	// The facts the pane's head states, in the page's own words. A file read as lines states how
+	// many; an image or a binary has no line count to state.
 	const lineCount = page.file.kind === "text" || page.file.kind === "markdown" ? page.file.totalLines : undefined;
 	const facts: RailFacts = {
 		kind: spec.label,
@@ -422,12 +422,10 @@ export function renderFilePage(page: FilePage): string {
 		when: formatDate(page.file.mtimeMs),
 		changed: isChanged(page.summary, page.rel, false),
 	};
-	// A page with no document beside the facts — an image, a binary, an oversize file — says its whole
-	// story in the empty state, and a rail would only say half of it twice.
-	const rail =
-		page.file.kind === "image" || page.file.kind === "binary" || page.file.kind === "tooLarge"
-			? undefined
-			: renderFileRail(facts, headings);
+	// A page with no document to outline — an image, a binary, an oversize file — says its whole story
+	// in the empty state, so it states no facts twice and has no foot.
+	const documented = page.file.kind === "text" || page.file.kind === "markdown";
+	const foot = documented ? renderFileOutline(headings) : undefined;
 
 	return renderLayout({
 		base: page.base,
@@ -438,8 +436,9 @@ export function renderFilePage(page: FilePage): string {
 		breadcrumbs: renderBreadcrumbs(page.rel, page.base),
 		mainClass: rendered ? "browse-page browse-measure browse-doc" : "browse-page browse-doc browse-doc--code",
 		keys,
-		rail,
-		main: `    <div class="bf-record">${head}${content}</div>\n    ${notes.map((note) => `<p class="bf-note">${escapeHtml(note)}</p>`).join("\n    ")}`,
+		...(foot === undefined ? {} : { foot }),
+		...(documented ? { facts: renderFileFacts(facts) } : {}),
+		main: `<div class="bf-record">${head}${content}</div>\n    ${notes.map((note) => `<p class="bf-note">${escapeHtml(note)}</p>`).join("\n    ")}`,
 		footerNote: page.rel,
 		git: page.git,
 		summary: page.summary,

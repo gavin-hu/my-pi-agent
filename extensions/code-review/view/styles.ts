@@ -19,16 +19,10 @@ import { collapsedShell } from "../../../lib/surface/web/shell.ts";
 export const REVIEW_NARROW_PX = 900;
 
 export const REVIEW_CSS = `
-/* The sidebar is the kit's: a <details> that folds into a band at this page's own width, and a
-   panel that scrolls on its own box rather than as a flex child of it (lib/surface/web/README.md). */
-.rv-sidebar{position:relative;overflow:hidden}
-.rv-side{position:absolute;inset:0;display:flex;flex-direction:column;overflow:hidden}
-/* The panel's head: the search, the view switch, and the line saying what the switch hides.
-   Three stacked pieces, and no borrowed control-row rule — the kit's plain field spans the
-   panel, so it sits flush on both edges. */
-.rv-side-top{display:flex;flex-direction:column;gap:var(--space-2);padding:var(--space-2) var(--space-3);border-bottom:1px solid var(--border)}
+/* The rail's head and list are the shell's; this page owns only what sits inside them: the
+   count's alignment, and the list's own padding. */
 .rv-count{align-self:flex-start}
-.rv-side-scroll{overflow:auto;min-height:0;padding:var(--space-2)}
+.rv-side-scroll{min-height:0;padding:var(--space-2)}
 .rv-side__back{margin:0 0 var(--space-2)}
 .rv-side-head{display:flex;align-items:center;gap:var(--space-2);padding:var(--space-1) var(--space-2) var(--space-2);color:var(--dim);font:var(--fw-medium) var(--fs-xs) var(--font-ui);text-transform:uppercase;letter-spacing:.06em}
 .rv-side-head span:last-child{margin-left:auto;font-family:var(--font-mono);text-transform:none;letter-spacing:0}
@@ -58,8 +52,8 @@ export const REVIEW_CSS = `
 .rv-rail__meta{display:flex;gap:5px;font:var(--fs-xs)/1.5 var(--font-mono);font-variant-numeric:tabular-nums}
 .rv-add{color:var(--success)}
 .rv-del{color:var(--danger)}
-.rv-main{padding:0;gap:0}
-.rv-files-scroll{min-height:0}
+/* The file view and a refusal: the pane is one document with the page's own gutter. */
+.rv-document{padding:var(--space-5) var(--space-6)}
 /* The bar floats over the diff's bottom edge, so the last section carries the bar's height as room.
    Not the scrolling box itself: it is a flex child whose height is the line's, and padding-bottom
    on a flex child is spent inside that height, so the box would give back nothing to scroll. On
@@ -156,11 +150,8 @@ export const REVIEW_CSS = `
    the fact (#814): absent or true wraps here, and only a reader's own "no" unwraps. */
 ${collapsedShell(
 	REVIEW_NARROW_PX,
-	`/* The band: the kit's summary row over a panel that scrolls under it. The panel is static
-   here, so the sticky summary is not covered by the desk's absolutely positioned one. */
-.rv-sidebar{display:flex;flex-direction:column;position:relative;max-height:50vh;overflow:hidden}
-.rv-sidebar .bf-panel__summary{position:sticky;top:0;z-index:1;background:var(--raised);border-bottom:1px solid var(--border)}
-.rv-side{position:static;flex:1 1 auto;min-height:0}
+	`/* A comment and its reply keep their inset inside the band too, and a line wraps there as it
+   does at the desk. */
 .rv-thread,.rv-compose{margin-left:var(--space-4);max-width:100%}
 /* A reply sits one step in from the comment it answers. It is the only mark of depth, because one
    level is all the store holds: a reply to a reply is refused, not drawn deeper. */
