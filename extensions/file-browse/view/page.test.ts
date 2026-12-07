@@ -44,7 +44,7 @@ describe("page chrome", () => {
 		expect(html).toContain('id="keys-open"');
 		expect(html).toContain('id="keys-dialog" hidden');
 		expect(html).not.toContain('<div class="bf-app__rule">');
-		expect(html).toContain('<details class="bf-app__sidebar browse-sidebar" open>');
+		expect(html).toContain('<details class="bf-app__sidebar" open>');
 		expect(html).toContain("<noscript>");
 		expect(html).toContain('<span class="bf-tree__tw bf-tree__tw--spacer" aria-hidden="true"></span>');
 		expect(html).toContain('aria-expanded="true"');
@@ -155,14 +155,15 @@ describe("page chrome", () => {
 	test("keeps the listing and the Markdown column inside their panes", () => {
 		const listingHtml = directoryPage();
 		expect(listingHtml).toContain("table-layout:fixed");
-		expect(listingHtml).toContain("@media not (max-width:860px){");
-		expect(listingHtml).toContain(".browse-sidebar{position:relative;overflow:hidden}");
-		expect(listingHtml).toContain(".browse-side .bf-tree{flex:1 1 auto;min-height:0;overflow:auto}");
+		// The rail's pinning and its scroll box are the shell's: this page names neither.
+		expect(listingHtml).not.toContain(".browse-side{position:absolute");
+		expect(listingHtml).not.toContain("browse-rail");
 		expect(listingHtml).not.toMatch(/max-width:1[24]00px/);
 
 		const prose = filePage("sub/b.md", markdownView(["# hi"]));
-		// `browse-doc` is the column's: the measure, the one edge and the rail's own facts live on it.
-		expect(prose).toContain('class="bf-app__main browse-page browse-measure browse-doc"');
+		// `browse-doc` is the column's: the measure the document is capped at, on the page's class.
+		expect(prose).toContain('class="bf-app__main bf-pane browse-page browse-measure browse-doc"');
+		expect(prose).toContain("--pane-column:var(--measure-wide)");
 		// The document's plane is the record's, which is the one thing this page still says about its
 		// own Markdown: the measure, the wide column, the cell floor and the fade are the kit's.
 		expect(prose).toContain("--md-plane:var(--surface)");
