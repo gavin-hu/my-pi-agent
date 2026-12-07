@@ -127,14 +127,25 @@ describe("page chrome", () => {
 	test("keeps a phone's card head to whole controls, wrapped rather than scrolled", () => {
 		// The download belongs to the action group so one narrow rule covers the file
 		// and diff heads together. Below 520px the group takes the head's own rows: one
-		// line scrolled instead, and the last control was clipped mid-label.
+		// line scrolled instead, and the last control was clipped mid-label. The four
+		// actions are one disclosure now, so the row is a mode control and a trigger —
+		// and the panel still ends on the card's edge however the row wrapped.
 		const html = filePage("sub/b.md", markdownView(["# hi"]));
-		expect(html).toContain('title="Copy the root-relative path">copy path</button>');
-		expect(html).toMatch(
-			/copy path<\/button><a class="bf-btn" href="\/raw\/sub\/b\.md" download>download<\/a><\/span>/,
-		);
+		const menuAt = html.indexOf('<details class="browse-menu"');
+		const row = html.slice(html.indexOf('<span class="browse-head-actions">'), menuAt);
+		const menu = html.slice(menuAt, html.indexOf("</details>", menuAt));
+		expect(menu).toContain('aria-label="More file actions"');
+		expect(row).not.toContain("data-copy=");
+		expect(row).not.toContain("download>");
+		expect(html).toMatch(/<a class="bf-btn" href="\/raw\/sub\/b\.md" download>download<\/a><\/div>/);
 		expect(BROWSE_CSS).toContain(".browse-head-actions{max-width:100%;flex-wrap:wrap;overflow-x:visible}");
 		expect(BROWSE_CSS).toContain(".browse-head-actions>*{flex:0 0 auto}");
+		// The panel hangs off the head's right edge, not the trigger's: a trigger that lands at
+		// the left end of a wrapped line would otherwise put the panel off the window's edge.
+		expect(BROWSE_CSS).toContain(".browse-page .bf-record__head{position:relative}");
+		expect(BROWSE_CSS).toContain(".browse-menu__list{position:absolute;top:100%;right:0;");
+		// A display on the panel would out-rank the UA's hiding of a closed disclosure's contents.
+		expect(BROWSE_CSS).toContain(".browse-menu:not([open]) .browse-menu__list{display:none}");
 	});
 
 	test("drops a phone's trailing table column so the name keeps the room", () => {
