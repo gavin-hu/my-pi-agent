@@ -25,7 +25,7 @@ all of it.
 
 Every section below is one moving part of that line.
 
-## 1. Names, not ids
+## Names, not ids
 
 ```text
   id     f3a9c1     survives a reload, means nothing to me
@@ -36,7 +36,7 @@ A session joins under a name from the team's own list: `/team join tom`. From th
 never the id. A session that has not joined is offered neither the board nor the card tool, so it
 cannot move a board it was never taught to read.
 
-## 2. One board, one owner
+## One board, one owner
 
 ```text
   backlog   nobody holds it
@@ -50,7 +50,7 @@ A card has exactly one owner, and that is what stops work from drifting between 
 suggestion. `card take 4` moves a card to `plan` for this session. A take past the cap is refused,
 and the refusal says what is already in the lane.
 
-## 3. Two signatures
+## Two signatures
 
 ```text
   card's session ──▶ presents the plan        never signs it
@@ -59,11 +59,12 @@ and the refusal says what is already in the lane.
   seat           ──▶ lands what was signed    no card in execute
 ```
 
-A card leaves `plan` when its owner records what it promises and a person approves it. It is `done`
-when the run has been checked. The separation is the rule: the session that does the work cannot
-approve it, and the seat that approves cannot do the work.
+A card leaves `plan` when its owner records what it promises and a person — or the seat, where the
+board grants it — approves it. It is `done` when the run has been checked. The separation is the
+rule: the session that does the work cannot approve it, and the seat that approves cannot do the
+work.
 
-## 4. One seat, on a lease
+## One seat, on a lease
 
 ```text
   /lead take     one session at the head of the round
@@ -76,19 +77,19 @@ The seat reads the board in four lines and lands what has been signed. It holds 
 session can lift a hold. A manager who starts contributing becomes the bottleneck, so this is a rule
 rather than a matter of discipline.
 
-## 5. Three gates, three jobs
+## Three gates, three jobs
 
 ```text
   claim   visibility    who holds a path      refuses nothing
   paths   scope         this card's tools     does not bound a peer
-  merge   enforcement   the only refusal      proves the overlap afterwards
+  merge   enforcement   the only cross-session refusal   proves the overlap afterwards
 ```
 
-Only the merge enforces. A claim tells me who is in the file before I edit it. The card's paths keep
-my own session inside its lane. The merge is where a collision is finally refused, and the only
-place it can be.
+Only the merge enforces anything between sessions. A claim tells me who is in the file before I edit
+it. The card's paths keep my own session inside its lane. The merge is where a collision is finally
+refused, and the only place it can be.
 
-## 6. Mail that waits
+## Mail that waits
 
 ```text
   wake    a handoff, a question or a signature starts an idle session
@@ -96,10 +97,10 @@ place it can be.
   debt    an ask nobody answers, on the lead's line
 ```
 
-Join with `wake` and the three things that matter arrive on their own. Let the rest queue: a session
-woken mid-thought comes back with half a mailbox in its context.
+Join with `wake`, and a handoff, a question or a signature arrives on its own. Let the rest queue: a
+session woken mid-thought comes back with half a mailbox in its context.
 
-## 7. Context at the card boundary
+## Context at the card boundary
 
 ```text
   card closes   /new    plan and diagnosis go; name, mail, claims and card stay
@@ -108,11 +109,11 @@ woken mid-thought comes back with half a mailbox in its context.
 
 Clearing mid-card is how an agent redoes finished work by a slightly different path.
 
-## 8. A stopped owner
+## A stopped owner
 
 ```text
   session dies ──▶ its claims stay ──▶ the board says how many
-  a person     ──▶ /lead take ──▶ release the card ──▶ fresh present, fresh sign
+  a person     ──▶ /lead take ──▶ the seat releases it ──▶ fresh present, fresh sign
 ```
 
 Sessions die and panes close. The board never implies a free slot: it prints what is still held and
@@ -132,6 +133,9 @@ A board holds the work. A bus carries the messages. Claims make collisions visib
 One seat signs, so no session approves itself.
 
 That is a smaller job than writing the code: four lines, a run, and a diff of decisions.
+
+**Start here:** [take one card from backlog to done](../tutorials/first-board.md) ·
+[install the pack](../install.md)
 
 ```text
   pi install npm:@gavin-hu/my-pi-agent

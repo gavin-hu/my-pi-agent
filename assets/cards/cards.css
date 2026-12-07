@@ -996,6 +996,12 @@ body {
 	padding: 6px 12px;
 }
 
+/* The agent-team hero's notes are its argument, not captions: a card is drawn at half
+ * width in a timeline, so they are 18px where the other cards' notes stay at 16. */
+.note--poster {
+	font-size: 18px;
+}
+
 /* ------------------------------------------------- the black-box article's two */
 
 /* The hero: the box a reader thinks they must open, and the five things actually
