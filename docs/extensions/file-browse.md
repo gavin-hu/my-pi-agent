@@ -26,7 +26,7 @@ so the hairline under them runs unbroken from the window's left edge to its righ
 | Open the page | `/browse` — at the working directory, `/browse <path>` for a subdirectory, `/browse @<file>` to open that file |
 | Jump to a file | `Ctrl+K` (`Cmd+K`), then type part of the path |
 | Read Markdown as a page | click the file; the toolbar has a raw view |
-| Find a section of a long document | the **On this page** outline in the rail, in a window 1600px or wider |
+| Find a section of a long document | the **On this page** outline at the rail's foot, under the tree |
 | See what a file is | the rail's two lines: kind, size and lines, then when it changed and whether it is uncommitted |
 | Look at an image | click it — thumbnails are inline in the listing |
 | See how much is uncommitted | the **changes** tag in the header, which counts the changed files and their totals |
