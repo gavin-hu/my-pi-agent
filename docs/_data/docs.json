@@ -155,6 +155,12 @@
       "summary": "A builder's log of the five things read instead of a diff, and what each one cost to learn."
     },
     {
+      "path": "articles/agent-team.md",
+      "title": "How to manage your agent team",
+      "group": "Guides",
+      "summary": "How to run several Pi sessions on one repository without collisions: a board, a bus, two signatures, and one seat that never approves its own work."
+    },
+    {
       "path": "extensions/plan.md",
       "title": "plan",
       "group": "Plan and delegate",
