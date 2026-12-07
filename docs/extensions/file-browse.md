@@ -4,6 +4,9 @@
 tree, file previews, a fuzzy quick open, and the change list its tags and markers
 come from. Nothing on the page writes.
 
+In a wide window the page is three panes: the tree, the document, and a rail
+holding the file's facts and — for a document — its sections.
+
 <img src="../../assets/screens/file-browse.png" alt="The file browser: a path filter above a collapsible tree, and a rendered Markdown file in the right pane" width="1280" height="991">
 
 - **Read-only.** The server answers `GET` and `HEAD`, binds `127.0.0.1`, and
@@ -19,6 +22,8 @@ come from. Nothing on the page writes.
 | Open the page | `/browse` — at the working directory, `/browse <path>` for a subdirectory, `/browse @<file>` to open that file |
 | Jump to a file | `Ctrl+K` (`Cmd+K`), then type part of the path |
 | Read Markdown as a page | click the file; the toolbar has a raw view |
+| Find a section of a long document | the **On this page** outline in the rail, in a window 1600px or wider |
+| See what a file is | the rail's two lines: kind, size and lines, then when it changed and whether it is uncommitted |
 | Look at an image | click it — thumbnails are inline in the listing |
 | See how much is uncommitted | the **changes** tag in the header, which counts the changed files and their totals |
 | Paste a line reference | select lines, then copy the `path:12-30` form |

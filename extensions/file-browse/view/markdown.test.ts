@@ -4,7 +4,7 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import { renderMarkdown } from "./markdown.ts";
+import { renderMarkdown, renderMarkdownDocument } from "./markdown.ts";
 import { htmlBlock } from "../../../test/helpers/file-browse-view.ts";
 
 describe("Markdown inline", () => {
@@ -174,5 +174,31 @@ describe("one emitter for both renderers", () => {
 		const link = '<a href="https://e/i.png" target="_blank" rel="noopener noreferrer">b</a>';
 		expect(renderMarkdown("![b](https://e/i.png)")).toContain(link);
 		expect(htmlBlock('<p><img src="https://e/i.png" alt="b"></p>')).toContain(link);
+	});
+});
+
+describe("the headings a document renders", () => {
+	test("lists every heading with the id its own html carries, demoted one level", () => {
+		// The outline reads this list rather than parsing the fragment: one pass writes an id and
+		// reports it, so a link and its target cannot disagree.
+		const { html, headings } = renderMarkdownDocument("# One\n\ntext\n\n## Two\n\n### Three\n");
+		expect(headings.map((heading) => [heading.level, heading.id, heading.text])).toEqual([
+			[2, "one", "One"],
+			[3, "two", "Two"],
+			[4, "three", "Three"],
+		]);
+		for (const heading of headings) expect(html).toContain(`<h${heading.level} id="${heading.id}">`);
+	});
+
+	test("labels a heading by its words, not its markup, and suffixes a repeated slug", () => {
+		const { headings } = renderMarkdownDocument("## The [bus](x.md) and `wake`\n\n## Same\n\n## Same\n");
+		expect(headings.map((heading) => heading.text)).toEqual(["The bus and wake", "Same", "Same"]);
+		expect(headings.map((heading) => heading.id)).toEqual(["the-bus-and-wake", "same", "same-1"]);
+	});
+
+	test("renders the same fragment as renderMarkdown, which is the fragment alone", () => {
+		const source = "# a\n\n> quote\n\n| a | b |\n|---|---|\n| 1 | 2 |\n";
+		expect(renderMarkdownDocument(source).html).toBe(renderMarkdown(source));
+		expect(renderMarkdownDocument(source, "", { html: false }).headings).toHaveLength(1);
 	});
 });
