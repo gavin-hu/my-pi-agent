@@ -69,7 +69,7 @@ describe("file page", () => {
 	});
 
 	test("gives an image the menu's two actions and no copy of contents", () => {
-		const { row, menu, list } = headParts(
+		const { menu, list } = headParts(
 			filePage("image.png", { kind: "image", size: 68, mtimeMs: MTIME_MS, mime: "image/png" }),
 		);
 		expect(menu).toContain('id="file-menu"');
