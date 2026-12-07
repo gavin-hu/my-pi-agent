@@ -44,9 +44,13 @@ export function renderFileFacts(facts: RailFacts): string {
 	return `<span>${line.join(SEP)}</span>${SEP}<span>${escapeHtml(facts.when)}</span>${SEP}${state}`;
 }
 
-/** The outline for the rail's foot, or `""` when the document has too few sections to need one. */
-export function renderFileOutline(headings: readonly MarkdownHeading[]): string {
-	return headings.length >= OUTLINE_MIN_HEADINGS ? renderOutline(headings) : "";
+/**
+ * The outline for the rail's foot, or nothing at all when the document has too few sections to need
+ * one. `undefined` rather than `""`: the frame draws the foot for anything it is handed, so an empty
+ * string is a 17px band with a rule over it at the bottom of the rail.
+ */
+export function renderFileOutline(headings: readonly MarkdownHeading[]): string | undefined {
+	return headings.length >= OUTLINE_MIN_HEADINGS ? renderOutline(headings) : undefined;
 }
 
 /** The sections, as links to the ids the renderer wrote. */
