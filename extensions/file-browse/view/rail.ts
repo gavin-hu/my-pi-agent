@@ -39,9 +39,7 @@ const SEP = `<span class="browse-facts__sep">·</span>`;
 export function renderFileRail(facts: RailFacts, headings: readonly MarkdownHeading[]): string {
 	const line = [escapeHtml(facts.kind), escapeHtml(facts.size)];
 	if (facts.lines !== undefined) line.push(`${facts.lines} ${facts.lines === 1 ? "line" : "lines"}`);
-	const state = facts.changed
-		? `<span class="browse-facts__state browse-facts__state--dirty">changed</span>`
-		: "clean";
+	const state = facts.changed ? `<span class="browse-facts__state browse-facts__state--dirty">changed</span>` : "clean";
 	const outline = headings.length >= OUTLINE_MIN_HEADINGS ? renderOutline(headings) : "";
 	return `<aside class="bf-panel browse-rail" aria-label="File">
     <div class="browse-facts">

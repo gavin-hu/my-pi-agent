@@ -414,8 +414,7 @@ export function renderFilePage(page: FilePage): string {
 	// The facts the rail states, in the page's own words: the head's meta line no longer names them
 	// above 1600, and these are the same values it carried.
 	// A file read as lines states how many; an image or a binary has no line count to state.
-	const lineCount =
-		page.file.kind === "text" || page.file.kind === "markdown" ? page.file.totalLines : undefined;
+	const lineCount = page.file.kind === "text" || page.file.kind === "markdown" ? page.file.totalLines : undefined;
 	const facts: RailFacts = {
 		kind: spec.label,
 		size: formatSize(page.file.size),
