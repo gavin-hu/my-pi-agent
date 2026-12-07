@@ -12,17 +12,9 @@ import { NARROW_MAX_PX } from "../../../lib/surface/web/components/code.ts";
 import { kitNamesIn, rulesClass, sourcesUnder } from "../../../test/helpers/web-classes.ts";
 import { CLIENT_JS } from "./client.ts";
 import {
-	changeSummary,
-	changedFile,
 	directoryPage,
-	filePage,
-	imageView,
-	markdownView,
-	MTIME_MS,
-	textView,
 } from "../../../test/helpers/file-browse-view.ts";
 import { LIVE_CLIENT_JS } from "./live-client.ts";
-import { formatDate } from "./html.ts";
 import { BROWSE_CSS } from "./styles.ts";
 import { WEB_SHELL_CSS } from "../../../lib/surface/web/shell.ts";
 
@@ -149,12 +141,17 @@ describe("the header's control row", () => {
 		expect(BROWSE_CSS).toContain("#quick-open{gap:var(--space-2)}");
 	});
 
-	test("leaves the tree's own filter above the rows it narrows", () => {
+	test("puts nothing above the tree, and no outline below it", () => {
 		const html = directoryPage();
-		expect(html).toContain('<div class="bf-app__ctl browse-bar">');
-		// The rail head is the filter's, because typing there must answer over the rows it edits.
-		expect(html).toContain('<div class="bf-rail__head"><div class="browse-side__filters">');
-		expect(BROWSE_CSS).toContain(".browse-side__filters{");
+		// The rail's head was the path filter's row and its foot the document's outline: both went with
+		// the rows they served, so the rail is the tree and one control.
+		expect(html).not.toContain('<div class="bf-rail__head">');
+		expect(html).not.toContain('<div class="bf-rail__foot">');
+		expect(BROWSE_CSS).not.toContain(".browse-side__filters{");
+		expect(BROWSE_CSS).not.toContain(".bf-rail__foot .bf-outline");
+		// What the rail keeps is the fold control, and it rides the root row's far end: the row is the
+		// tree's own header, so a head row above the tree would be chrome for one button.
+		expect(BROWSE_CSS).toContain(".bf-tree__fold{margin-left:auto}");
 	});
 });
 
@@ -167,16 +164,6 @@ describe("the rail and the column", () => {
 		// 148 columns of 13px mono, and no further: past it the code reads sparse.
 		expect(BROWSE_CSS).toContain("@media (min-width:2000px){");
 		expect(BROWSE_CSS).toContain("--column:1200px");
-	});
-
-	test("keeps the breadcrumb whole, and gives the facts the next line instead of squeezing it", () => {
-		// A path squeezed to fit wraps inside its own segments — `home` became `hom`/`e` at the phone
-		// width — which reads as a broken row and grows the head. The crumb keeps its width and the row
-		// wraps; the crumb's own bottom padding goes, because it is the row and not a crumb above content.
-		expect(BROWSE_CSS).toContain(
-			".browse-pane-head{display:flex;align-items:baseline;gap:var(--space-1) var(--space-3);flex-wrap:wrap}",
-		);
-		expect(BROWSE_CSS).toContain(".browse-pane-head .bf-crumbs{flex:0 0 auto;padding-bottom:0}");
 	});
 
 	test("leaves the collapse and its band to the shell", () => {
@@ -194,10 +181,11 @@ describe("the rail and the column", () => {
 		expect(BROWSE_CSS).toContain(
 			".browse-page{--column:var(--measure-wide);--prose-cap:32rem;--pane-column:var(--column);padding:0 var(--space-6) var(--space-5)}",
 		);
-		// The head row above the document is the shell's chrome row, flush with the rail's head, so the
-		// one hairline under both lands on one y; the pane's air moves onto the content it heads.
+		// The pane has no head row — the breadcrumbs and the facts that rode it went — so the document's
+		// air is the content's own: there is no chrome row above it to be flush with.
 		expect(BROWSE_CSS).toContain(".browse-page .bf-pane__content{padding-top:var(--space-5)}");
-		expect(BROWSE_CSS).toContain(".browse-file-facts{margin-top:0;");
+		expect(BROWSE_CSS).not.toContain(".browse-pane-head{");
+		expect(BROWSE_CSS).not.toContain(".browse-file-facts{");
 		// A document reads at the prose measure while its fences and tables reach the page's wide
 		// column; a listing keeps that wide column throughout.
 		expect(BROWSE_CSS).toContain(".browse-doc{--prose-cap:var(--measure-prose);--column:var(--measure-wide)}");
@@ -206,66 +194,5 @@ describe("the rail and the column", () => {
 		// The page no longer states an edge of its own: one wrapper, one left edge, the shell's.
 		expect(BROWSE_CSS).not.toContain(".browse-doc .bf-md>*");
 	});
-
-	test("hangs the outline in the rail's foot, under the tree", () => {
-		// The foot is the shell's; this page only says that the outline inside it has no padding of
-		// its own and that its title leads the list.
-		expect(BROWSE_CSS).toContain(".bf-rail__foot .bf-outline{padding:0}");
-		expect(BROWSE_CSS).toContain(".bf-rail__foot .bf-outline__title{");
-	});
 });
-describe("the file rail", () => {
-	test("states the file on the pane's head, with no label and no path", () => {
-		const html = filePage("sub/b.md", markdownView(["# hi"]));
-		// One line of amounts, then when and whether, both already worded by the page.
-		expect(html).toContain('<span class="bf-note browse-file-facts">');
-		const sep = '<span class="browse-facts__sep">·</span>';
-		expect(html).toContain(`<span>Markdown${sep}12 B${sep}1 line</span>`);
-		expect(html).toContain(formatDate(MTIME_MS));
-		expect(html).toContain("clean");
-		// The path is in the breadcrumbs, the footer and `copy path`; the branch is the header chip.
-		expect(html).not.toContain("browse-facts__path");
-	});
 
-	test("says `changed` only when the served tree has a change to this path", () => {
-		const html = filePage("sub/b.md", markdownView(["# hi"]), {
-			summary: changeSummary([changedFile({ rel: "sub/b.md" })]),
-		});
-		expect(html).toContain("browse-facts__state--dirty");
-		expect(html).toContain("changed");
-	});
-
-	test("draws the outline from four headings, and links only to ids the document carries", () => {
-		const html = filePage("sub/b.md", markdownView(["# One", "", "## Two", "", "## Three", "", "## Four"]));
-		const hrefs = [...html.matchAll(/class="bf-outline__link" href="#([^"]+)"/g)].map((match) => match[1]);
-		expect(hrefs).toEqual(["one", "two", "three", "four"]);
-		// The link and its target come from the same pass, so every href is an id in the body.
-		for (const id of hrefs) expect(html).toContain(`id="${id}"`);
-	});
-
-	test("says nothing where an outline would be one entry: three headings is a document", () => {
-		const html = filePage("sub/b.md", markdownView(["# One", "", "## Two", "", "## Three"]));
-		expect(html).toContain("browse-file-facts");
-		// The page inlines its own sheet, so a class name proves nothing: the markup has to be absent.
-		expect(html).not.toContain('<a class="bf-outline__link"');
-	});
-
-	test("draws no foot box where the outline would be one entry", () => {
-		// The frame draws the foot for anything it is handed, so an empty outline has to be absent:
-		// an empty string left a 17px band with a rule over it at the bottom of the rail.
-		expect(filePage("sub/b.md", markdownView(["# One", "", "## Two"]))).not.toContain('<div class="bf-rail__foot">');
-		expect(filePage("sub/b.md", markdownView(["# One", "", "## Two", "", "## Three", "", "## Four"]))).toContain(
-			'<div class="bf-rail__foot">',
-		);
-	});
-
-	test("gives a source page the facts and no outline, and a picture no rail at all", () => {
-		// A source file renders no headings, so the rail is the two lines and nothing beside them.
-		const source = filePage("sub/b.ts", textView(["const a = 1;"]));
-		expect(source).toContain("browse-file-facts");
-		expect(source).toContain("bf-code--numbered");
-		expect(source).not.toContain('<a class="bf-outline__link"');
-		// An image says its whole story in the empty state; a facts line would repeat half of it.
-		expect(filePage("sub/i.png", imageView())).not.toContain('class="bf-note browse-file-facts"');
-	});
-});

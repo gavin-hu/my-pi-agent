@@ -2,8 +2,8 @@
  * The first-party browser script, served as `/app.js`.
  *
  * It is intentionally tiny and dependency-free: it only progressively enhances
- * what the server already rendered. The sidebar (filter, fold, lazy tree,
- * keyboard) is `tree.ts` and the quick-open palette is `palette.ts`; both are
+ * what the server already rendered. The sidebar (its fold control, the lazy tree,
+ * the keyboard) is `tree.ts` and the quick-open palette is `palette.ts`; both are
  * fragments of this same IIFE, interpolated below. What stays here is the shell:
  * sorting, wrapping, copying, the reading progress, and the page's keymap.
  * Navigation works without any of it.
