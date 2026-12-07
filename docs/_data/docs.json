@@ -113,12 +113,6 @@
       "summary": "Where a setting lives, and how to change one."
     },
     {
-      "path": "configuration-reference.md",
-      "title": "Configuration keys",
-      "group": "Guides",
-      "summary": "Every bytefly.json key, section by section, with its type, default, and bounds."
-    },
-    {
       "path": "security.md",
       "title": "Security",
       "group": "Guides",

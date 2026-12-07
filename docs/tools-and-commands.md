@@ -54,6 +54,6 @@ it, and Pi's own built-in tools are not repeated here.
 
 Flags (`--plan`, `--worktree`), subcommands (`/board sign`, `/worktree enter`),
 and the keys each screen answers stay on the page that owns them, and a setting is in
-[Configuration keys](./configuration-reference.md). A packaged skill is not a command
+[Configuration keys](./configuration.md). A packaged skill is not a command
 with its own row: it runs as `/skill:<name>`, and the
 [skill index](./skills/README.md) lists them.

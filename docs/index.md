@@ -87,7 +87,7 @@ about the session is sent, and `PI_OFFLINE` skips the check —
 
 - [Install](./install.md) — add the pack to Pi, pin a version, upgrade it.
 - [Configuration](./configuration.md) — where a setting lives, and how to change one.
-- [Configuration keys](./configuration-reference.md) — every `bytefly.json` key, with
+- [Configuration keys](./configuration.md) — every `bytefly.json` key, with
   its default and bounds.
 - [Several sessions](./multi-session.md) — one repository, more than one session,
   and the round the cards, the bus, and the lead's turns make together.

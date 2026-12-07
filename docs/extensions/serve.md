@@ -89,7 +89,7 @@ you can read what it serves, exactly as it could from the filesystem.
 | `autoOpen` | `true` | Whether `/browse` and `/board` open the page in the default browser; `false` prints the URL and asks no launcher, and a turn answered from outside the terminal never opens one. |
 
 It lives in the `serve` section of `bytefly.json`
-([configuration](../configuration-reference.md#serve--the-sessions-page-server)). To switch
+([configuration](../configuration.md#serve--the-sessions-page-server)). To switch
 `serve` off, toggle it in `/bytefly` — every page that needs it then says so
 instead of opening.
 

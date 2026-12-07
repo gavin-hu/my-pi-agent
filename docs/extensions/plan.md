@@ -129,7 +129,7 @@ delegated agent runs with writing forced off. The mode is one record in a stack,
 **The store's bound** is `bytefly.json`'s `plan` section: `keep` (the newest 100 per repository) and
 `maxAgeDays` (180), both over the plans no card waits on. It counts plans, not bytes: the report names what
 a sweep cannot remove, by kind, beside the store's size — the keys are in the
-[reference](../configuration-reference.md#plan--the-stores-bound-and-the-entry-door), which also carries `enter`: whether the
+[reference](../configuration.md#plan--the-stores-bound-and-the-entry-door), which also carries `enter`: whether the
 model's `enter` asks, and how long your answer lasts. `enabled: false` leaves `s`/`S` the only door.
 
 ## Learn more
