@@ -111,16 +111,45 @@ const FILES: Record<string, string> = {
 	"src/gateway.ts": "export const port = 8787;\n",
 };
 
+/**
+ * The page's DOM as this project's TypeScript sees it.
+ *
+ * There is no DOM lib — the client is a string and nothing here ships one — so the slice these
+ * predicates touch is declared instead of assumed, the way the kit's own reads do it.
+ */
+interface Declared {
+	querySelector(selector: string): Declared | null;
+	getBoundingClientRect(): { left: number; width: number; height: number };
+	getComputedStyle(node: Declared): { getPropertyValue(property: string): string };
+	textContent: string | null;
+	dispatchEvent(event: unknown): boolean;
+	dataset: Record<string, string | undefined>;
+	scrollHeight: number;
+	fonts?: { ready: Promise<unknown> };
+	documentElement: Declared;
+}
+
+/** The page the predicates run in, with its document, its styles and its `Event` constructor. */
+type Viewed = {
+	document: Declared;
+	getComputedStyle(node: Declared): { getPropertyValue(property: string): string };
+	Event: new (name: string) => unknown;
+};
+
 /** The page has stopped growing: `scrollHeight` equal on two observations 120ms apart. */
-async function settle(page: Page): Promise<void> {
-	await page.evaluate(() => (document.fonts ? document.fonts.ready.then(() => true) : true));
+async function untilStable(page: Page): Promise<void> {
+	await page.evaluate(() => {
+		const viewed = globalThis as unknown as { document: { fonts?: { ready: Promise<unknown> } } };
+		return viewed.document.fonts === undefined ? true : viewed.document.fonts.ready.then(() => true);
+	});
 	await page.waitForFunction(
 		() => {
-			const root = document.documentElement;
+			const viewed = globalThis as unknown as Viewed;
+			const root = viewed.document.documentElement;
 			const height = root.scrollHeight;
 			const last = Number(root.dataset.settleHeight ?? -1);
 			root.dataset.settleHeight = String(height);
-			window.dispatchEvent(new Event("resize"));
+			root.dispatchEvent(new viewed.Event("resize"));
 			return height === last;
 		},
 		undefined,
@@ -130,32 +159,37 @@ async function settle(page: Page): Promise<void> {
 
 /** Every declared number the cases judge, read from one settled page. */
 function readFrame(): Frame {
-	const element = (selector: string): Element | null => document.querySelector(selector);
-	const style = (selector: string, property: string): string => {
+	const viewed = globalThis as unknown as Viewed;
+	const doc = viewed.document;
+	const element = (selector: string): Declared | null => doc.querySelector(selector);
+	const style = (selector: string): { getPropertyValue(property: string): string } => {
 		const node = element(selector);
-		return node === null ? "" : getComputedStyle(node).getPropertyValue(property);
+		if (node === null) return { getPropertyValue: () => "" };
+		return viewed.getComputedStyle(node);
 	};
-	const box = (selector: string): DOMRect | null => {
+	const box = (selector: string): { left: number; width: number; height: number } | null => {
 		const node = element(selector);
 		return node === null ? null : node.getBoundingClientRect();
 	};
 	const column = box(".bf-pane__column");
 	const head = box(".bf-pane__head > *");
 	const summary = box(".bf-panel__summary");
+	const number = (selector: string, property: string): number =>
+		Number.parseFloat(style(selector).getPropertyValue(property));
 	return {
-		tracks: style(".bf-app__body", "grid-template-columns"),
-		sidebarDisplay: style(".bf-app__sidebar", "display"),
-		sidebarMaxHeight: style(".bf-app__sidebar", "max-height"),
-		summaryDisplay: style(".bf-panel__summary", "display"),
+		tracks: style(".bf-app__body").getPropertyValue("grid-template-columns"),
+		sidebarDisplay: style(".bf-app__sidebar").getPropertyValue("display"),
+		sidebarMaxHeight: style(".bf-app__sidebar").getPropertyValue("max-height"),
+		summaryDisplay: style(".bf-panel__summary").getPropertyValue("display"),
 		summaryHeight: summary === null ? 0 : summary.height,
-		warningDisplay: style(".bf-app__width-warning", "display"),
+		warningDisplay: style(".bf-app__width-warning").getPropertyValue("display"),
 		warningText: element(".bf-app__width-warning")?.textContent ?? "",
-		columnToken: style(".browse-page", "--column").trim(),
+		columnToken: style(".browse-page").getPropertyValue("--column").trim(),
 		columnLeft: column === null ? 0 : column.left,
 		columnWidth: column === null ? 0 : column.width,
 		headLeft: head === null ? 0 : head.left,
-		paneGutter: Number.parseFloat(style(".browse-page", "padding-left")),
-		headGutter: Number.parseFloat(style(".bf-app__id", "padding-left")),
+		paneGutter: number(".browse-page", "padding-left"),
+		headGutter: number(".bf-app__id", "padding-left"),
 	};
 }
 
@@ -172,12 +206,13 @@ async function measure(view: "file" | "listing", width: number): Promise<void> {
 	if (server === undefined || browser === undefined) throw new Error("the suite's page was not served");
 	const key = `${view}@${width}`;
 	if (frames.has(key)) return;
-	const url = view === "file" ? new URL("view/README.md", server.url).toString() : new URL("browse/", server.url).toString();
+	const url =
+		view === "file" ? new URL("view/README.md", server.url).toString() : new URL("browse/", server.url).toString();
 	const page = await browser.newPage({ viewport: { width, height: 900 }, deviceScaleFactor: 1 });
 	try {
 		await page.goto(url, { waitUntil: "load" });
 		await page.waitForSelector(".bf-pane__column", { state: "visible" });
-		await settle(page);
+		await untilStable(page);
 		frames.set(key, await page.evaluate(readFrame));
 	} finally {
 		await page.close();
@@ -344,7 +379,7 @@ describe.skipIf(CHROME === undefined)("the frame's breakpoints", () => {
 			try {
 				await page.goto(new URL("view/README.md", server.url).toString(), { waitUntil: "load" });
 				await page.waitForSelector(".bf-md > pre code", { state: "visible" });
-				await settle(page);
+				await untilStable(page);
 				const paragraph = await contentLeft(page, ".bf-md > p");
 				const fence = await contentLeft(page, ".bf-md > pre code");
 				expect(fence - paragraph).toBe(FENCE_OFFSET);
