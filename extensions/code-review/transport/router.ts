@@ -175,6 +175,10 @@ export function createReviewHandler(deps: ReviewHandlerDeps): LoopbackHandler {
 	): Promise<ServeResponse> => {
 		const held = store.current();
 		if (held !== undefined && !sameScope(held.scope, asked.scope) && held.review !== undefined) {
+			// The marks a refusal names are the marks this diff still holds: a file the tree moved away
+			// leaves a mark no section can show, so refusing on it would be a dead end with no control
+			// to clear. A read that fails prunes nothing, and the refusal stands as it did.
+			await current.pruneMarks(held);
 			const work = scopeWork(held.review);
 			if (work.drafts + work.marks > 0) {
 				return {
@@ -201,6 +205,9 @@ export function createReviewHandler(deps: ReviewHandlerDeps): LoopbackHandler {
 			};
 		}
 		const { repo, root } = current.place();
+		// The page prints the progress and the marks it can show, so it keeps the marks this snapshot
+		// holds before it draws either.
+		store.keep(outcome.snapshot.files.map((file) => file.rel));
 		return {
 			status: 200,
 			headers: pageHeaders(),
@@ -334,6 +341,16 @@ export function createReviewHandler(deps: ReviewHandlerDeps): LoopbackHandler {
 				(op.endLine === undefined || anchorDrawn(snapshot.snapshot.files, rel, op.side, op.endLine));
 			if (!drawn) return jsonError(400, "a comment anchors to a line this diff draws");
 		}
+		// The marks this review holds are the marks this diff still draws: a path the snapshot no
+		// longer lists cannot be marked, the symmetry the comment anchor above already keeps. Clearing
+		// one is always allowed, so a page that draws a stale mark can still let it go.
+		store.keep(snapshot.snapshot.files.map((file) => file.rel));
+		if (op.kind === "reviewed" && op.reviewed && tokenMatches(page.token, token)) {
+			const rel = op.rel.trim();
+			if (!snapshot.snapshot.files.some((file) => file.rel === rel)) {
+				return jsonError(400, "a mark names a file this diff draws");
+			}
+		}
 		const outcome = store.write(token, typeof body.rev === "string" ? body.rev : "", snapshot.snapshot.fingerprint, op);
 		if (!outcome.ok) {
 			// The tree moving is news for every tab, not only for the one that wrote and was refused:
@@ -452,6 +469,7 @@ export function createReviewHandler(deps: ReviewHandlerDeps): LoopbackHandler {
 					root,
 					token: held.token,
 					snapshot: outcome.snapshot,
+					...(held.preset === undefined ? {} : { preset: held.preset }),
 					...(file === undefined ? {} : { file }),
 					...(held.review === undefined ? {} : { review: held.review }),
 				}),

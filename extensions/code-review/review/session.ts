@@ -203,6 +203,9 @@ export function createReviewSession(deps: ReviewSessionDeps): ReviewSession {
 					return { kind: "open", status: await describe() };
 				}
 				if (held.review !== undefined) {
+					// The sentence this notice prints names the marks that diff still holds: a file the tree
+					// moved away leaves a mark the page cannot show, so it must not refuse the switch either.
+					await current.pruneMarks(held);
 					const work = scopeWork(held.review);
 					if (work.drafts + work.marks > 0) {
 						// The address is appended here rather than at each door, so a notice, a tool's
