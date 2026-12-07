@@ -56,6 +56,7 @@ export const BROWSER_SUITES: readonly string[] = [
 	"extensions/code-review/view/writes.test.ts",
 	"extensions/file-browse/view/breakpoints.test.ts",
 	"extensions/file-browse/view/palette.test.ts",
+	"extensions/file-browse/view/reveal.test.ts",
 	"extensions/file-browse/view/subject-behaviour.test.ts",
 	"extensions/file-browse/view/tree-marks.test.ts",
 	"extensions/plan/web/web-band.test.ts",
