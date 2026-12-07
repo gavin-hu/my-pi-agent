@@ -50,6 +50,19 @@ describe("browser script", () => {
 		expect(LIVE_CLIENT_JS).toContain("textContent");
 	});
 
+	test("closes the card head's menu from any of its three doors", () => {
+		// The disclosure opens itself; what a menu owes is its exits — choosing an item, Escape, and
+		// a click elsewhere — and the first two hand focus back to the trigger, which is where a
+		// reader's hand already is. The items keep their ids and attributes, so folding the row
+		// moved them and rebound nothing.
+		expect(CLIENT_JS).toContain('getElementById("file-menu")');
+		expect(CLIENT_JS).toContain("function closeMenu(refocus)");
+		expect(CLIENT_JS).toContain('target.closest(".browse-menu__list")');
+		expect(CLIENT_JS).toContain("!menu.contains(event.target)");
+		expect(CLIENT_JS).toContain('event.key !== "Escape"');
+		expect(CLIENT_JS).toContain("menuTrigger.focus()");
+	});
+
 	test("leaves the shortcut sheet's Esc to the shared dialog runtime", () => {
 		// The kit's capture listener closes the sheet; a second copy in the page
 		// keymap is the drift this shared runtime exists to prevent.
