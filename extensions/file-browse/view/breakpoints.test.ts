@@ -67,6 +67,7 @@ interface Frame {
 	sidebarMaxHeight: string;
 	summaryDisplay: string;
 	summaryHeight: number;
+	summaryPosition: string;
 	warningDisplay: string;
 	warningText: string;
 	columnToken: string;
@@ -179,6 +180,7 @@ function readFrame(): Frame {
 		sidebarMaxHeight: style(".bf-app__sidebar").getPropertyValue("max-height"),
 		summaryDisplay: style(".bf-panel__summary").getPropertyValue("display"),
 		summaryHeight: summary === null ? 0 : summary.height,
+		summaryPosition: style(".bf-panel__summary").getPropertyValue("position"),
 		warningDisplay: style(".bf-app__width-warning").getPropertyValue("display"),
 		warningText: element(".bf-app__width-warning")?.textContent ?? "",
 		columnToken: style(".browse-page").getPropertyValue("--column").trim(),
@@ -278,15 +280,20 @@ describe.skipIf(CHROME === undefined)("the frame's breakpoints", () => {
 			expect(rail.sidebarMaxHeight).toBe("none");
 		});
 
-		test("draws no Files row in the band, though its collapse rule asks for one", () => {
-			// Documented, not fixed (#1494): `collapsedShell` asks for a 44px flex row on the band's
-			// summary, but the components layer's `.bf-panel__summary{display:none}` is laid down
-			// after the shell's, and a later layer wins whatever the specificity. No row, then.
-			for (const width of [UNDER, FOLD, FOLD + 1]) {
+		test("draws the Files row in the band, and only there", () => {
+			// The band is a closed disclosure, so this row is the page's only way into the tree below
+			// 861: it has to draw. The panel's default `display:none` sits in the shell layer now,
+			// which is what lets the collapse's row win — before #1494 the row lost to a later layer.
+			for (const width of [UNDER, FOLD]) {
 				const frame = frameAt("file", width);
-				expect(frame.summaryDisplay).toBe("none");
-				expect(frame.summaryHeight).toBe(0);
+				expect(frame.summaryDisplay).toBe("flex");
+				expect(frame.summaryHeight).toBe(44);
+				expect(frame.summaryPosition).toBe("sticky");
 			}
+			// Above the fold the summary is the panel's hidden element, not a stray row on the desk.
+			const rail = frameAt("file", FOLD + 1);
+			expect(rail.summaryDisplay).toBe("none");
+			expect(rail.summaryHeight).toBe(0);
 		});
 	});
 
