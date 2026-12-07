@@ -128,7 +128,7 @@ one that is gone is replaced.
 The rest — `job`'s `enabled`, `detachedByDefault`, `maxLogLines`, `maxRunning`,
 `repaintMs`, `daemonIdleMs` and `registryDir`, and `watch`'s `enabled`, `maxRecords`,
 `maxLogLines`, `maxLogBytes`, `matchLines` and `matchChars` — are in
-[configuration](../configuration-reference.md). The two halves keep their own switch:
+[configuration](../configuration.md). The two halves keep their own switch:
 toggle `job` or `watch` in `/bytefly`, and `PI_DISABLED_EXTENSIONS` names either.
 
 ## Learn more

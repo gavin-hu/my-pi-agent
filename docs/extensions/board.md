@@ -128,7 +128,7 @@ serializing — [two machines, one store](../multi-session.md#two-machines-one-s
 | `wip.execute` | `5` | Cards a repository may hold in `execute` at once (1–20). |
 | `team.teammates` | `["gavin","tom","jack","mike","sam"]` | Who is on the team: names a bare join draws from, at most 20. |
 
-The limits live in `board` and the names in `team`, both edited by `/bytefly settings` ([configuration](../configuration-reference.md#team--the-projects-own-team)); toggle either half off.
+The limits live in `board` and the names in `team`, both edited by `/bytefly settings` ([configuration](../configuration.md#team--the-projects-own-team)); toggle either half off.
 
 ## Learn more
 

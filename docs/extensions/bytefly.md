@@ -130,9 +130,9 @@ footer, and tool blocks take over, and every other extension keeps working.
 
 ## Learn more
 
-- [Configuration keys](../configuration-reference.md) — every key, with its default.
-- The sections behind the screen: [`chrome`](../configuration-reference.md#chrome--transcript-chrome),
-  [`price`](../configuration-reference.md#price--cost-calculation), and [`notify`](../configuration-reference.md#notify--os-notifications).
+- [Configuration keys](../configuration.md) — every key, with its default.
+- The sections behind the screen: [`chrome`](../configuration.md#chrome--transcript-chrome),
+  [`price`](../configuration.md#price--cost-calculation), and [`notify`](../configuration.md#notify--os-notifications).
 - [`serve`](../extensions/serve.md) — the chip in the footer while a page is open.
 - [`plan`](../extensions/plan.md) — the `Shift+Tab` chord the editor binds.
 - [Design system](https://github.com/gavin-hu/my-pi-agent/blob/main/lib/surface/tui/README.md) — the vocabulary these blocks and screens are drawn with.

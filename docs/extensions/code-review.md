@@ -124,7 +124,7 @@ anyway. A surviving row anchors to its marked new number; a deleted line's ref s
 
 `base`, `diffContext`, `maxDiffLines`, and `maxFiles` come from the `code-review` section of
 `bytefly.json` — `maxDiffLines` caps the diff and the whole-file view alike. See
-[Configuration reference](../configuration-reference.md#code-review--what-a-review-compares).
+[Configuration reference](../configuration.md#code-review--what-a-review-compares).
 
 ## Learn more
 
