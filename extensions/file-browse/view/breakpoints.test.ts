@@ -6,7 +6,8 @@
  * *disagreement* on purpose: the band draws no `Files` row though its collapse rule asks for one,
  * and the fence's ink sits 18px inside the paragraph's though the page's comment says one edge.
  * Both are documented here and fixed by their own cards (#1494, #1495), so a change to either is a
- * decision rather than a regression.
+ * decision rather than a regression. The last case is the card head's menu: a disclosure whose
+ * panel is anchored to the card rather than to the trigger, which only a box can prove.
  *
  * The settle is the hard-won part: `documentElement.scrollHeight` equal on two observations 120ms
  * apart, because one re-measure gave the same cell 853 and 880 points. It spells no timer — the
@@ -22,7 +23,8 @@ import { dirname, join } from "node:path";
 import type { Page } from "playwright-core";
 import { findChrome } from "../../../scripts/capture/chrome.ts";
 import { launchBrowser, type TestBrowser } from "../../../test/helpers/browser.ts";
-import { contentLeft } from "../../../test/helpers/dom/reads/geometry.ts";
+import { contentLeft, rowBox } from "../../../test/helpers/dom/reads/geometry.ts";
+import { focusedId } from "../../../test/helpers/dom/reads/state.ts";
 import { testMountSource } from "../../../test/helpers/serve.ts";
 import { DEFAULT_CONFIG } from "../config/config.ts";
 import { createFileServer, type FileServer } from "../transport/server.ts";
@@ -44,6 +46,9 @@ const LISTED_2K = 1200;
 const WIDE = 1440;
 const TWO_K = 2000;
 const TALLEST = 2560;
+
+/** A phone's window: where the card head wraps, and where the menu's panel has least room. */
+const PHONE = 390;
 
 /** Rail 260 + the pane's two gutters of 24: what the centred column is measured inside. */
 const PANE_INSET = 308;
@@ -386,6 +391,44 @@ describe.skipIf(CHROME === undefined)("the frame's breakpoints", () => {
 				const paragraph = await contentLeft(page, ".bf-md > p");
 				const fence = await contentLeft(page, ".bf-md > pre code");
 				expect(fence - paragraph).toBe(FENCE_OFFSET);
+			} finally {
+				await page.close();
+			}
+		});
+	});
+
+	describe("the card head's menu", () => {
+		test("opens on the trigger, reaches the keyboard, and closes inside the card", async () => {
+			// Four actions became one disclosure, so the row that had six words beside a file's name at
+			// 390px has two controls — the height the CSS promises and a box is the only thing that
+			// proves it. The panel hangs off the head's right edge rather than the trigger's, so it
+			// still lands on the card when the row wraps; Escape is the keyboard's own exit.
+			if (server === undefined || browser === undefined) throw new Error("the suite's page was not served");
+			const page = await browser.newPage({ viewport: { width: PHONE, height: 800 }, deviceScaleFactor: 1 });
+			try {
+				await page.goto(new URL("view/README.md", server.url).toString(), { waitUntil: "load" });
+				await page.waitForSelector("#file-menu", { state: "visible" });
+				await untilStable(page);
+
+				const row = await rowBox(page, ".browse-head-actions");
+				expect(row.clipped).toBe(0);
+
+				await page.focus("#file-menu-trigger");
+				await page.keyboard.press("Enter");
+				await page.waitForSelector(".browse-menu__list", { state: "visible" });
+
+				const panel = await rowBox(page, ".browse-menu__list");
+				const card = await rowBox(page, ".bf-record");
+				expect(panel.clipped).toBe(0);
+				expect(panel.left).toBeGreaterThanOrEqual(card.left);
+				expect(panel.right).toBeLessThanOrEqual(card.right + AT);
+				expect(panel.right).toBeLessThanOrEqual(PHONE);
+				// The panel is drawn under the trigger, not over a row of the head it belongs to.
+				expect(panel.width).toBeGreaterThan(0);
+
+				await page.keyboard.press("Escape");
+				expect(await page.isVisible(".browse-menu__list")).toBe(false);
+				expect(await focusedId(page)).toBe("file-menu-trigger");
 			} finally {
 				await page.close();
 			}
