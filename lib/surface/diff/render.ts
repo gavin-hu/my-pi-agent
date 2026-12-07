@@ -8,8 +8,10 @@
  *
  * The classes it emits (`bf-diff-hunk`, `bf-diff-line`, and the `browse-diff-no` /
  * `browse-diff-sign` pair) are the page's stylesheet's, and a page that serves a
- * diff supplies those rules. Loading this module loads `lib/highlight.ts`, which is
- * why a registration graph imports `modes.ts` or `status.ts` instead of the barrel.
+ * diff supplies those rules. The gutter is the comparison's alone: a whole file is
+ * not a diff, and its body is `lib/surface/page/file.ts` — one counted column, no
+ * sign. Loading this module loads `lib/kernel/core/highlight.ts`, which is why a
+ * registration graph imports `modes.ts` or `status.ts` instead of the barrel.
  */
 
 import { escapeHtml } from "../../kernel/core/escape.ts";
@@ -76,17 +78,9 @@ function highlightDiffText(lines: DiffLine[], language: HighlightLanguage | unde
 }
 
 /**
- * How a row's numbers are drawn: the diff's two sides, or the one column a whole file has.
- *
- * A whole file's old and new number are the same number, and its rows carry no sign, so the
- * second column and the sign would be a gutter of blanks. The choice is the caller's because
- * only it knows whether it is drawing a comparison or a file.
+ * Options for {@link renderDiffLines}.
  */
-export type DiffGutter = "diff" | "file";
-
-/** Options for {@link renderDiffLines}; absent is the diff's two-column gutter. */
 export interface DiffRenderOptions {
-	gutter?: DiffGutter;
 	/** Steps the highlight pass may take; absent is the shared default, `1` is a case. */
 	highlightSteps?: number;
 }
@@ -94,8 +88,8 @@ export interface DiffRenderOptions {
 /**
  * Render unified-diff lines with a gutter and per-kind styling.
  *
- * The gutter is two number columns and a sign by default; `gutter: "file"` is the whole-file
- * reading, one number and no sign, for a caller that is not drawing a comparison.
+ * The gutter is always the comparison's: two number columns and a sign. A whole file is not a
+ * comparison, and its body is `lib/surface/page/file.ts`'s — one counted column, no sign.
  */
 export function renderDiffLines(
 	lines: DiffLine[],
@@ -104,7 +98,6 @@ export function renderDiffLines(
 ): string {
 	const budget = createBudget(options.highlightSteps);
 	const html = highlightDiffText(lines, language, budget);
-	const file = options.gutter === "file";
 	// Every hunk is a section so its sticky header is bounded by its own body;
 	// the section also gives the keyboard a stable, non-sticky scroll target.
 	const out: string[] = [];
@@ -118,10 +111,8 @@ export function renderDiffLines(
 			open = true;
 		}
 		const sign = line.kind === "add" ? "+" : line.kind === "del" ? "-" : line.kind === "ctx" ? " " : "";
-		const gutter = file
-			? `<span class="browse-diff-no" aria-hidden="true">${line.newNo ?? ""}</span>`
-			: `<span class="browse-diff-no" aria-hidden="true">${line.oldNo ?? ""}</span><span class="browse-diff-no" aria-hidden="true">${line.newNo ?? ""}</span>`;
-		const marker = file ? "" : `<span class="browse-diff-sign" aria-hidden="true">${sign}</span>`;
+		const gutter = `<span class="browse-diff-no" aria-hidden="true">${line.oldNo ?? ""}</span><span class="browse-diff-no" aria-hidden="true">${line.newNo ?? ""}</span>`;
+		const marker = `<span class="browse-diff-sign" aria-hidden="true">${sign}</span>`;
 		out.push(
 			`<span class="bf-code__line bf-diff-line bf-diff-line--${line.kind}">${gutter}${marker}${html[index]}</span>`,
 		);

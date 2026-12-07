@@ -62,6 +62,12 @@ interface ServedPage {
 	 * renderer moved into `lib/` is still measured as the one writer it is.
 	 */
 	extraSources?: readonly string[];
+	/**
+	 * Single modules outside the extension that write this page's markup. The narrowest honest
+	 * answer is sometimes one file of a ring, not the ring: `lib/surface/page/file.ts` draws both
+	 * file pages' body, while its neighbours draw the frame and the strip door.
+	 */
+	extraFiles?: readonly string[];
 	/** The files in that directory that are not sources: the sheet itself, and any other. */
 	skip: readonly string[];
 	/** The stylesheet it serves, kit blocks included. */
@@ -105,9 +111,10 @@ const PAGES: readonly ServedPage[] = [
 	{
 		page: "code-review",
 		dir: join(root, "extensions/code-review/view"),
-		// The diff body is lib/surface/diff's markup: the page supplies its rules, so the renderer
-		// is read as this page's second writer.
+		// The diff body is `lib/surface/diff`'s markup and the file body is `lib/surface/page/file.ts`'s:
+		// the page supplies the diff's rules, so both are read as this page's other writers.
 		extraSources: [join(root, "lib/surface/diff")],
+		extraFiles: [join(root, "lib/surface/page/file.ts")],
 		skip: ["styles.ts"],
 		css: CODE_REVIEW_CSS,
 		exceptions: [],
@@ -115,6 +122,9 @@ const PAGES: readonly ServedPage[] = [
 	{
 		page: "file-browse",
 		dir: join(root, "extensions/file-browse/view"),
+		// The file page's body is the same module's markup now, so the guard reads it as this page's
+		// second writer too — the file, not the ring, which also draws the frame and the strip's door.
+		extraFiles: [join(root, "lib/surface/page/file.ts")],
 		skip: ["styles.ts"],
 		css: BROWSE_CSS,
 		exceptions: [],
@@ -128,8 +138,10 @@ function shippedCss(page: ServedPage): string {
 
 /** The names one page writes, with its own sheet taken out of the text when the two share a file. */
 function namesOf(page: ServedPage): string[] {
-	const source = [page.dir, ...(page.extraSources ?? [])]
-		.map((dir) => sourcesUnder(dir, page.skip))
+	const source = [
+		...[page.dir, ...(page.extraSources ?? [])].map((dir) => sourcesUnder(dir, page.skip)),
+		...(page.extraFiles ?? []).map((file) => readFileSync(file, "utf-8")),
+	]
 		.join("\n")
 		.split(page.css)
 		.join("");
@@ -250,15 +262,18 @@ const STRIP_IN_MARKUP = /(?:class="[^"]*|el\(\s*"[a-z][a-z0-9]*"\s*,\s*"[^"]*)\b
 
 /** Every line of one page's sources, with the file it came from, test files aside. */
 function sourceLines(page: ServedPage): Array<{ file: string; at: number; line: string }> {
-	const dirs = [page.dir, ...(page.extraSources ?? [])];
-	return dirs.flatMap((dir) =>
-		readdirSync(dir)
-			.filter((file) => file.endsWith(".ts") && !file.endsWith(".test.ts"))
-			.flatMap((file) =>
-				readFileSync(join(dir, file), "utf-8")
-					.split("\n")
-					.map((line, index) => ({ file: join(dir, file).slice(root.length + 1), at: index + 1, line })),
-			),
+	const files = [
+		...[page.dir, ...(page.extraSources ?? [])].flatMap((dir) =>
+			readdirSync(dir)
+				.filter((file) => file.endsWith(".ts") && !file.endsWith(".test.ts"))
+				.map((file) => join(dir, file)),
+		),
+		...(page.extraFiles ?? []),
+	];
+	return files.flatMap((file) =>
+		readFileSync(file, "utf-8")
+			.split("\n")
+			.map((line, index) => ({ file: file.slice(root.length + 1), at: index + 1, line })),
 	);
 }
 

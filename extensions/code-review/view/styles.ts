@@ -1,11 +1,10 @@
 /**
  * The review page's own stylesheet, appended after the kit's four layers.
  *
- * The diff body is `lib/diff`'s markup, so its rules live here: a page that
- * draws `renderDiffLines` supplies the `.bf-diff-line*` and `.browse-diff-*`
- * rules, exactly as `file-browse` does. Everything else is `rv-` — this page's
- * sidebar, file section, thread and composer placement — or a kit class the kit
- * already rules.
+ * The diff body is `lib/diff`'s markup, so its rules live here: this is the one page that draws
+ * `renderDiffLines`, so it supplies the `.bf-diff-line*` and `.browse-diff-*` rules. Everything
+ * else is `rv-` — this page's sidebar, file section, thread and composer placement — or a kit
+ * class the kit already rules.
  */
 
 import { collapsedShell } from "../../../lib/surface/web/shell.ts";
@@ -87,9 +86,6 @@ export const REVIEW_CSS = `
 .bf-diff{display:block;tab-size:4}
 .bf-tag--mono{font-family:var(--font-mono);font-size:var(--fs-xs)}
 .rv-diff{--rv-no:46px;--rv-gutter:108px;margin:0;padding:0;background:var(--canvas)}
-/* A whole file's gutter: one number column and no sign, so the text starts one column in and the
-   numbers stop offering a pick this page never wired. */
-.rv-diff--file{--rv-gutter:calc(var(--rv-no) + var(--space-2))}
 .rv-diff .bf-diff-hunk{display:block}
 /* A line owns the gutter as a positioned column, so its text starts past it and a wrapped line
    hangs under the code it continues rather than at the left edge. A hunk head, a meta line, and a
@@ -99,7 +95,6 @@ export const REVIEW_CSS = `
 .rv-diff .browse-diff-no{position:absolute;top:0;display:inline-block;width:var(--rv-no);padding-right:var(--space-2);text-align:right;color:var(--dim);user-select:none;cursor:pointer}
 .rv-diff .browse-diff-no:nth-of-type(1){left:0}
 .rv-diff .browse-diff-no:nth-of-type(2){left:var(--rv-no)}
-.rv-diff--file .browse-diff-no{cursor:default}
 .rv-diff .browse-diff-no:hover{color:var(--text);background:var(--accent-soft)}
 /* The number the bar names is the one marked: a row that survives anchors to its new number, so a
    click on the old column still selects the row and the ref names the column the comment will use. */

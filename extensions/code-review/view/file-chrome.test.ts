@@ -13,7 +13,6 @@
  */
 
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
-import type { Page } from "playwright-core";
 import type { DiffLine } from "../../../lib/surface/diff/parse.ts";
 import { launchBrowser, type TestBrowser } from "../../../test/helpers/browser.ts";
 import { waitFor } from "../../../test/helpers/process.ts";
@@ -37,18 +36,6 @@ const TEXT: DiffLine[] = [
 
 /** The fixture's own closed-tab grace, short enough that a case can outlive it. */
 const GRACE_MS = 500;
-
-/** One element's computed cursor: the browser's answer, not the sheet's. */
-function cursorOf(page: Page, selector: string): Promise<string> {
-	return page
-		.locator(selector)
-		.first()
-		.evaluate(
-			(node) =>
-				(globalThis as unknown as { getComputedStyle: (n: unknown) => { cursor: string } }).getComputedStyle(node)
-					.cursor,
-		);
-}
 
 gated("the file view's chrome", () => {
 	let browser: TestBrowser;
@@ -84,19 +71,21 @@ gated("the file view's chrome", () => {
 			await withFilePage(
 				browser,
 				async (page) => {
-					const wrap = () => page.locator("pre.rv-diff").getAttribute("data-wrap");
+					const wrap = () =>
+						page.locator("pre.bf-code").evaluate((element) => element.classList.contains("bf-code--wrap"));
 					const pressed = () => page.locator("#rv-wrap").getAttribute("aria-pressed");
-					// The file view wraps by default, at every width: the server rendered the state.
-					expect(await wrap()).toBe("true");
-					expect(await pressed()).toBe("true");
-
-					await page.locator("#rv-wrap").click();
-					expect(await wrap()).toBe("false");
+					// Nothing hard-wraps by default: the kit wraps at the phone width by itself, and above it a long
+					// line scrolls until the reader asks otherwise.
+					expect(await wrap()).toBe(false);
 					expect(await pressed()).toBe("false");
 
 					await page.locator("#rv-wrap").click();
-					expect(await wrap()).toBe("true");
+					expect(await wrap()).toBe(true);
 					expect(await pressed()).toBe("true");
+
+					await page.locator("#rv-wrap").click();
+					expect(await wrap()).toBe(false);
+					expect(await pressed()).toBe("false");
 				},
 				{ fileText: TEXT },
 			);
@@ -105,17 +94,57 @@ gated("the file view's chrome", () => {
 	);
 
 	test(
-		"a whole file draws one number per row, with no sign and no pick",
+		"on a phone the button starts pressed, and off means no wrap there too",
 		async () => {
 			await withFilePage(
 				browser,
 				async (page) => {
-					const row = page.locator(".bf-diff-line").first();
-					expect(await row.locator(".browse-diff-no").count()).toBe(1);
-					expect(await row.locator(".browse-diff-sign").count()).toBe(0);
-					// The diff page's gutter is a pick target; this page has no pick handler, so the
-					// cursor must not promise one.
-					expect(await cursorOf(page, ".browse-diff-no")).toBe("default");
+					// The kit wraps a code panel at and below NARROW_MAX_PX without being asked, so the button is
+					// seeded from the same media query — and pressing it off adds `bf-code--nowrap`, which wins
+					// over the media block. This is the width where a single-class control would have lied.
+					await page.setViewportSize({ width: 390, height: 900 });
+					await page.reload({ waitUntil: "load" });
+					await page.waitForSelector("pre.bf-code--numbered", { timeout: REVIEW_PAINT_MS });
+					const panel = page.locator("pre.bf-code");
+					const pressed = () => page.locator("#rv-wrap").getAttribute("aria-pressed");
+					const lineWhiteSpace = () =>
+						page
+							.locator(".bf-code__line")
+							.first()
+							.evaluate(
+								(element) =>
+									(
+										globalThis as unknown as { getComputedStyle: (n: unknown) => { whiteSpace: string } }
+									).getComputedStyle(element).whiteSpace,
+							);
+
+					expect(await pressed()).toBe("true");
+					expect(await panel.evaluate((element) => element.classList.contains("bf-code--wrap"))).toBe(true);
+					expect(await lineWhiteSpace()).toBe("pre-wrap");
+
+					await page.locator("#rv-wrap").click();
+					expect(await pressed()).toBe("false");
+					expect(await panel.evaluate((element) => element.classList.contains("bf-code--nowrap"))).toBe(true);
+					expect(await lineWhiteSpace()).toBe("pre");
+				},
+				{ fileText: TEXT },
+			);
+		},
+		CASE_MS,
+	);
+
+	test(
+		"a whole file draws one numbered row per line, with no sign and no pick",
+		async () => {
+			await withFilePage(
+				browser,
+				async (page) => {
+					// The kit numbers by CSS counter, so a row is one span with no gutter of its own: no sign, no
+					// second column, and nothing that looks like the diff page's pick target.
+					expect(await page.locator("pre.bf-code--numbered").count()).toBe(1);
+					expect(await page.locator(".bf-code__line").count()).toBe(TEXT.length);
+					expect(await page.locator(".browse-diff-no").count()).toBe(0);
+					expect(await page.locator(".browse-diff-sign").count()).toBe(0);
 				},
 				{ fileText: TEXT },
 			);
@@ -132,7 +161,7 @@ gated("the file view's chrome", () => {
 					// The review page serves a key sheet; this one does not, so it draws no trigger.
 					expect(await page.locator("#keys-open").count()).toBe(0);
 					// The text is a named tab stop: the scroll region is reachable by keyboard.
-					await page.locator("pre.rv-diff").focus();
+					await page.locator("pre.bf-code").focus();
 					expect(
 						await page.evaluate(
 							() =>
@@ -161,7 +190,7 @@ gated("the file view's chrome", () => {
 					});
 					await page.goto(fileAddress(fixture.url, "a.ts", token), { waitUntil: "load" });
 					await streamed;
-					await page.waitForSelector("pre.rv-diff", { timeout: REVIEW_PAINT_MS });
+					await page.waitForSelector("pre.bf-code--numbered", { timeout: REVIEW_PAINT_MS });
 
 					// The diff page's departure armed a grace; the file page's stream stood it down, so firing
 					// it does nothing. Before this fix the same fire abandoned the review.
