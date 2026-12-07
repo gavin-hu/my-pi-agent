@@ -37,7 +37,7 @@ describe("Markdown raw HTML", () => {
 	test("keeps a raw heading and leaves a definition inside an HTML block literal", () => {
 		const html = renderMarkdown("<h2>Raw</h2>\n\n# Markdown");
 		expect(html).toContain("<h2>Raw</h2>");
-		expect(html).toContain('<h2 id="markdown">Markdown</h2>');
+		expect(html).toContain('<h1 id="markdown">Markdown</h1>');
 
 		const definition = renderMarkdown("<pre>\n[p]: https://pi.dev\n</pre>\n\n[p]");
 		expect(definition).toContain("[p]: https://pi.dev");

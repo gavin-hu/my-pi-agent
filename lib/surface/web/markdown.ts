@@ -1,0 +1,35 @@
+/**
+ * The document's vocabulary: the names a Markdown emitter writes, in one place.
+ *
+ * Two pages render one document — the review page draws it in the browser from a JSON island, the
+ * browse page writes it on the server from a file — and each kept its own copy of these names, so a
+ * page's sheet styled one document while two emitters typed the other. The names live here. The
+ * browser cannot import this module (there is no build step, `web-client.ts` serves JS-source
+ * bodies), so {@link MARKDOWN_SHAPE_MODULE_JS} is the same object as the module it imports — one
+ * source, two hosts, and a suite that fails if either host types a name again.
+ *
+ * **A line is not a width.** No emitter is handed one, and nothing here splits, folds or truncates a
+ * source line: the renderer writes the scan's line whole, and whether a row folds is CSS's decision
+ * alone — `components/code.ts` states the fence's answer (a document's fence scrolls, and only the
+ * file body's panel folds) and `components/prose.ts` states the box prose reads in. A name here is a
+ * class or an id prefix, never a measurement.
+ */
+export const MARKDOWN_SHAPE = {
+	/** The plan's per-block wrapper: the element a comment is anchored to. */
+	block: { wrapper: "bf-block" },
+	/** A table, the box that scrolls it, and the three alignment classes a cell can carry. */
+	table: {
+		frame: "md-table-frame",
+		wrap: "md-table-wrap",
+		align: { left: "md-left", center: "md-center", right: "md-right" },
+	},
+	/** A fence: the per-line span the review's highlighter copies into, and a language tag's prefix. */
+	fence: { line: "bf-code__line", languagePrefix: "language-" },
+	/** A task list's item — one class for both states, because the drawn checkbox carries which — and its box. */
+	task: { item: "task", check: "md-check" },
+	/** A heading's anchor id, so a document's outline and its sections cannot disagree. */
+	heading: { anchor: "s-" },
+} as const;
+
+/** {@link MARKDOWN_SHAPE} as the served module a page's spliced body imports. */
+export const MARKDOWN_SHAPE_MODULE_JS = `export const shape = ${JSON.stringify(MARKDOWN_SHAPE)};\n`;

@@ -19,10 +19,11 @@ export const WEB_CODE_CSS = `.bf-code{margin:0;padding:var(--space-3) 0 var(--sp
    The same declaration the opt-in class states, so a page that asks for wrap and a phone
    that does not cannot break a line differently. */
 @media (max-width:${NARROW_MAX_PX}px){
-  .bf-code__line,.bf-code>code{white-space:pre-wrap;overflow-wrap:anywhere}
-  /* A fence in prose is a document's too, and a phone wraps it for the same reason: the
-     command is the fact, and a scrollbar is no way to reach it. */
-  .bf-md pre,.bf-md pre code,.bf-md pre .bf-code__line{white-space:pre-wrap;overflow-wrap:anywhere}
+  /* The panel only — .bf-code, which the file body is (page/file.ts). A document's fence is not a
+     panel: it keeps its line whole at every width and scrolls inside its own box (prose.ts states
+     the pre), because a folded row is a row a reader cannot compare — a fence's table columns land
+     on different lines, and the row is the fact the reader came for. */
+  .bf-code .bf-code__line,.bf-code>code{white-space:pre-wrap;overflow-wrap:anywhere}
 }
 /* The other answer, for a page with its own control: its "no wrap" has to mean no on a
    narrow screen too, and it is more specific than the media rule above so it wins there. */

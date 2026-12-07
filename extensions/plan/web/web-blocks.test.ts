@@ -109,7 +109,7 @@ describe.skipIf(REVIEW_CHROME === undefined)("the review's blocks", () => {
 			);
 			expect(items).toEqual([
 				{ cls: "", box: null },
-				{ cls: "task done", box: { checked: true, disabled: true } },
+				{ cls: "task", box: { checked: true, disabled: true } },
 				{ cls: "", box: null },
 				{ cls: "", box: null },
 			]);

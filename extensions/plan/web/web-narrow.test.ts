@@ -86,11 +86,6 @@ async function measured(page: Page, at: number, relation: "fits" | "outgrows"): 
 	}
 }
 
-/** Wait until the panel's content fits its box: what wrapping looks like. */
-async function fits(page: Page, at: number): Promise<void> {
-	await measured(page, at, "fits");
-}
-
 /** Wait until the panel's content outgrows its box: what an unwrapped line looks like. */
 async function outgrows(page: Page, at: number): Promise<void> {
 	await measured(page, at, "outgrows");
@@ -142,14 +137,21 @@ describe.skipIf(REVIEW_CHROME === undefined)("a fenced line at a narrow width", 
 		return page;
 	}
 
-	test("wraps the line at 420, in a plain fence and a highlighted one", async () => {
+	test("keeps the line whole at 420 too, and the box scrolls it", async () => {
 		const page = await open(420);
 		for (const at of [0, 1]) {
-			await fits(page, at);
+			// A document's fence never folds, at any width: the row is the fact.
+			await outgrows(page, at);
 			const drawn = await panel(page, at);
-			// The whole path is in the panel, so wrapping did not clip what it could not fit.
+			// Whole, and reachable: the box scrolls, so nothing is clipped out of reach.
 			expect(drawn.textContent).toContain(LONG);
 		}
+		const scrolled = await page.$$eval("#plan .bf-block pre", (nodes) => {
+			const node = nodes[0] as unknown as { scrollLeft: number; clientWidth: number };
+			node.scrollLeft = Math.round(node.clientWidth / 2) + 40;
+			return node.scrollLeft;
+		});
+		expect(scrolled).toBeGreaterThan(0);
 	});
 
 	test("keeps the line whole at 1280, where there is room to scroll", async () => {
