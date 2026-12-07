@@ -30,7 +30,7 @@ is written to your tree.
 ```text
 /review
 review: my-pi-agent vs origin/main — 5 files
-review: http://127.0.0.1:4781/review/new
+review: http://127.0.0.1:4781/review/new?from=origin%2Fmain&to=HEAD
 ```
 
 Press **Send feedback** in the page; the session's next turn opens with one line from
@@ -64,8 +64,10 @@ is the `base` key, else the default branch — `origin/HEAD`'s, else local `main
 characters, or no default branch at all is refused by name.
 
 **The page.** One page per session, at `/review/`. Its id is minted by the first write, so
-looking costs nothing; the token rides the query and the id the address. A comment is a draft
-until **Send feedback** marks it sent, which also writes the one you are typing; **reply**
+looking costs nothing; the token rides the query and the id the address. The address it reports
+names the comparison, so a tab opened from it lands on this page: a `/review staged` page does
+not ask for the default pair and replace itself. A comment is a draft until **Send feedback**
+marks it sent, which also writes the one you are typing; **reply**
 keeps a comment under its comment, one level deep, and one whose comment was deleted reads as
 one. The files are the shell's sidebar — a search, **All** / **Commented**, one row per file
 — folding below 900px; `wrap` wraps at any width, and narrowing hides rows, never sections.
