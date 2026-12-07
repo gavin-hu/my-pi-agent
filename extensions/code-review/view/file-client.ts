@@ -76,12 +76,12 @@ __LIVE_STREAM__
   }
 
   var button = document.getElementById("rv-wrap");
-  var diffs = document.querySelectorAll(".rv-diff");
-  if (button && diffs.length > 0) {
+  var panels = document.querySelectorAll("pre.bf-code");
+  if (button && panels.length > 0) {
     var setWrap = function (on) {
       button.setAttribute("aria-pressed", String(on));
-      for (var index = 0; index < diffs.length; index++) {
-        diffs[index].setAttribute("data-wrap", String(on));
+      for (var index = 0; index < panels.length; index++) {
+        panels[index].classList.toggle("bf-code--wrap", on);
       }
     };
     button.addEventListener("click", function () {

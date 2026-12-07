@@ -2,18 +2,18 @@
  * One file's whole text, as the review draws it.
  *
  * The diff shows the hunks; this shows the file they came from, so a line number a comment
- * names can be found here too. It is a reader: one number column instead of the diff's two,
- * wrapping by default, and the comparison it belongs to named in the footer — the view of the
- * review's own list, carrying a way back rather than a way into another page.
+ * names can be found here too. It is a reader: the kit's one numbered panel, unwrapped so a long
+ * line scrolls where it stands, and the comparison it belongs to named in the footer — the view of
+ * the review's own list, carrying a way back rather than a way into another page.
  *
  * It serves its own small client (`file-client.ts`) because the review page's does the work of
  * a page that writes — comments, the place, the stream — and none of that belongs here.
  */
 
-import { renderDiffLines } from "../../../lib/surface/diff/render.ts";
+import { HIGHLIGHT_PLAIN_NOTE } from "../../../lib/kernel/core/highlight-scan.ts";
 import type { DiffLine } from "../../../lib/surface/diff/parse.ts";
 import { escapeHtml } from "../../../lib/kernel/core/escape.ts";
-import { detectLanguage } from "../../../lib/kernel/core/highlight.ts";
+import { renderFileBody } from "../../../lib/surface/page/file.ts";
 import { newHref } from "../links.ts";
 import type { ReviewPreset, ReviewScope } from "../scope.ts";
 import { renderReviewDocument } from "./page.ts";
@@ -42,41 +42,47 @@ export interface ReviewFileView {
 }
 
 /**
- * The one sentence a file's state owes, or none.
+ * The sentences a file's state owes, in the order they are read.
  *
  * Binary, truncated and empty are exclusive — a binary file has no lines, and an empty one is
- * never truncated — so the three are one switch rather than a list of notes that can stack.
+ * never truncated — so the three are one switch. A text file that was drawn may add one more: the
+ * sentence a highlight pass that ran out of steps earns.
  */
-function noteFor(input: ReviewFileView): string {
-	if (input.binary) return "A binary file; there is no text to show.";
-	if (input.truncated) {
+function notesFor(input: ReviewFileView, plain: boolean): string[] {
+	const notes: string[] = [];
+	if (input.binary) notes.push("A binary file; there is no text to show.");
+	else if (input.truncated) {
 		// A read cut at the byte cap knows how much it showed and not how much there is.
 		if (input.totalLines === undefined) {
 			const shown = `${input.lines.length} line${input.lines.length === 1 ? "" : "s"}`;
-			return `Showing the first ${shown} of a larger file.`;
+			notes.push(`Showing the first ${shown} of a larger file.`);
+		} else {
+			const last = input.totalLines === 1 ? "line" : "lines";
+			notes.push(`Showing the first ${input.lines.length} of ${input.totalLines} ${last}.`);
 		}
-		const last = input.totalLines === 1 ? "line" : "lines";
-		return `Showing the first ${input.lines.length} of ${input.totalLines} ${last}.`;
-	}
-	if (input.lines.length === 0) return "This file is empty.";
-	return "";
+	} else if (input.lines.length === 0) notes.push("This file is empty.");
+	if (plain) notes.push(HIGHLIGHT_PLAIN_NOTE);
+	return notes;
 }
 
 /** The document, ready to serve. */
 export function renderReviewFile(input: ReviewFileView): string {
 	const { base, rel } = input;
-	const note = noteFor(input);
-	const body =
+	// The body is the kit's one file panel, so a long line scrolls here exactly as it does on the
+	// browse file page; wrapping is the reader's to ask for, and the button below starts unpressed.
+	const code =
 		input.binary || input.lines.length === 0
-			? ""
-			: `<pre class="bf-code bf-diff rv-diff rv-diff--file" data-path="${escapeHtml(rel)}" data-wrap="true" tabindex="0" aria-label="${escapeHtml(rel)}"><code>${renderDiffLines(input.lines, detectLanguage(rel), { gutter: "file" })}</code></pre>`;
+			? undefined
+			: renderFileBody({ rel, lines: input.lines.map((line) => line.text ?? "") });
+	const notes = notesFor(input, code?.plain === true);
+	const note = notes.map((sentence) => `  <p class="rv-file__note">${escapeHtml(sentence)}</p>\n`).join("");
 	return renderReviewDocument({
 		base,
 		subject: rel,
 		facts: escapeHtml(input.repo),
 		footer: input.comparison,
-		controls: `<div class="bf-app__actions">${wrapButton({ pressed: true })}</div>`,
+		controls: `<div class="bf-app__actions">${wrapButton({ pressed: false })}</div>`,
 		main: `  <p class="rv-side__back"><a class="bf-btn" id="rv-back" href="${escapeHtml(newHref(input.scope, input.preset))}">back to the review</a></p>
-${note === "" ? "" : `  <p class="rv-file__note">${escapeHtml(note)}</p>\n`}  ${body}`,
+${note}  ${code?.html ?? ""}`,
 	});
 }

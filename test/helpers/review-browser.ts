@@ -494,7 +494,8 @@ export async function withFilePage(
 			await page.goto(fileAddress(fixture.url, options.rel ?? "a.ts", token === "" ? undefined : token), {
 				waitUntil: "load",
 			});
-			await page.waitForSelector("pre.rv-diff, .rv-file__note", { timeout: REVIEW_PAINT_MS });
+			// The body is the kit's file panel now, and a state page draws a note instead of one.
+			await page.waitForSelector("pre.bf-code--numbered, .rv-file__note", { timeout: REVIEW_PAINT_MS });
 			await run(page, fixture, token);
 		},
 		{},
