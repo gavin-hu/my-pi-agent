@@ -2,11 +2,11 @@
  * The frame's breakpoints, measured on the served page: the 860 fold, the two columns, and the edges.
  *
  * Every number here was first read off a served page in a round of shots — the kit's exact-string
- * pins say what the CSS says, and a browser is what says where a box landed. Two cases pin a
- * *disagreement* on purpose: the band draws no `Files` row though its collapse rule asks for one,
- * and the fence's ink sits 18px inside the paragraph's though the page's comment says one edge.
- * Both are documented here and fixed by their own cards (#1494, #1495), so a change to either is a
- * decision rather than a regression.
+ * pins say what the CSS says, and a browser is what says where a box landed. One case pins a
+ * *disagreement* on purpose: the band draws no `Files` row though its collapse rule asks for one.
+ * It is documented here and fixed by its own card (#1494), so a change to it is a decision rather
+ * than a regression. The other disagreement this suite carried — a fence's ink 18px inside the
+ * paragraph's edge — is aligned now (#1495), so that case proves the edge it used to report missing.
  *
  * The settle is the hard-won part: `documentElement.scrollHeight` equal on two observations 120ms
  * apart, because one re-measure gave the same cell 853 and 880 points. It spells no timer — the
@@ -54,7 +54,7 @@ const PANE_START = 284;
 /** How far the pane's gutter sits inside the header's identity row, from 1440 up. */
 const GUTTER_APART = 8;
 
-/** A fence's 2px border plus its 16px padding: how far its ink sits inside the paragraph's. */
+/** A fence's 2px rule plus its 16px padding: how far its plane hangs left of the ink it holds. */
 const FENCE_OFFSET = 18;
 
 /** The tolerance for a subpixel: both boxes are read at `deviceScaleFactor: 1`. */
@@ -364,10 +364,11 @@ describe.skipIf(CHROME === undefined)("the frame's breakpoints", () => {
 			expect(narrow.idGutter - narrow.paneGutter).toBe(0);
 		});
 
-		test("sets the fence's ink 18px into the paragraph's edge", async () => {
-			// Documented, not fixed: `styles.ts` says the prose and its code start on one edge, and
-			// a fence draws a 2px border and 16px of padding, so its text starts 18px inside. The
-			// boxes agree; the ink does not.
+		test("starts the fence's ink on the paragraph's edge, with its plane hanging 18px left", async () => {
+			// The fence's frame is 2px of rule and 16px of padding, and the plane hangs by that inset so the
+			// code lands where the paragraph's text does. `contentLeft` reads laid-out content, so the plane
+			// has to be read from its own box: read the fence with the same helper and the case would pass on
+			// the 18px gap it exists to rule out (#1495).
 			if (server === undefined || browser === undefined) throw new Error("the suite's page was not served");
 			const page = await browser.newPage({ viewport: { width: WIDE, height: 900 }, deviceScaleFactor: 1 });
 			try {
@@ -376,7 +377,11 @@ describe.skipIf(CHROME === undefined)("the frame's breakpoints", () => {
 				await untilStable(page);
 				const paragraph = await contentLeft(page, ".bf-md > p");
 				const fence = await contentLeft(page, ".bf-md > pre code");
-				expect(fence - paragraph).toBe(FENCE_OFFSET);
+				const plane = await page.evaluate(
+					() => document.querySelector(".bf-md > pre")?.getBoundingClientRect().left ?? Number.NaN,
+				);
+				expect(Math.abs(fence - paragraph)).toBeLessThanOrEqual(AT);
+				expect(Math.abs(paragraph - plane - FENCE_OFFSET)).toBeLessThanOrEqual(AT);
 			} finally {
 				await page.close();
 			}

@@ -26,8 +26,10 @@ export const WEB_PROSE_CSS = `/* The document is prose in the UI face: sans head
    margin rules below reset the inline pair, which is why they are written as margin-block. */
 .bf-md>*{max-width:var(--measure-prose);margin-inline:auto}
 /* A page's document column (the frame's) aligns its blocks instead of centring each on its own width:
-   one left edge for the paragraph, the fence and the table's first column. A block is capped on its
-   right by the page's prose measure; the data blocks take the column's whole width. */
+   one left edge for the paragraph's text, a bullet's text and a fence's code — the fence's plane hangs
+   into the gutter by its own inset so that its ink lands there, and a table's cells keep their own
+   5px/10px. A block is capped on its right by the page's prose measure; the data blocks take the
+   column's whole width. */
 .bf-pane__column .bf-md>*{margin-inline:0;max-width:var(--prose-cap,32rem)}
 .bf-pane__column .bf-md>pre,.bf-pane__column .bf-md>.md-table-frame,.bf-pane__column .bf-md>table,.bf-pane__column .bf-md>.bf-row{max-width:none}
 .bf-md>.md-table-frame,.bf-md>.bf-row,.bf-md>pre{max-width:var(--measure-wide)}
@@ -51,6 +53,15 @@ export const WEB_PROSE_CSS = `/* The document is prose in the UI face: sans head
    fence, a command, a path — and folding it lands a row's columns on different lines. The box scrolls
    instead (the overflow here is what makes it a scrollbox and not an overflow past the card), and
    overflow-wrap cannot act under pre, so that decision is left to prose. */
+/* A fence's frame hangs into the gutter by its own inset — 2px of rule and 16px of padding — so its
+   code starts on the column's left edge with the paragraph above it: the plane is what bleeds, not
+   the ink. Its selector repeats the column's, because that rule's margin-inline:0 would otherwise
+   win the inset back on a fence that is the column's direct child; the frame itself keeps the rule
+   below, so a fence reads as it always has. The host must leave it the room (a 2rem article gutter or
+   a 34px block one does); print has no gutter to hang into, so the reset keeps a printed fence on the
+   paper's edge. */
+.bf-md pre,.bf-pane__column .bf-md>pre{margin-left:calc(-2px - var(--space-4))}
+@media print{.bf-md pre,.bf-pane__column .bf-md>pre{margin-left:0}}
 .bf-md pre{border:0;border-left:2px solid var(--border);padding:var(--space-3) var(--space-4);overflow:auto;white-space:pre;background:var(--surface);font:var(--fs-code)/1.55 var(--font-mono);tab-size:4}
 .bf-md pre code{background:none;padding:0}
 .bf-md blockquote{margin-left:0;padding-left:1em;border-left:2px solid var(--dim);color:var(--muted)}
