@@ -7,6 +7,7 @@
  */
 
 import { afterAll, describe, expect, test } from "bun:test";
+import { newHref, REVIEW_BASE } from "../links.ts";
 import { NO_PAGE } from "../review/store.ts";
 import { makeTempTracker } from "../../../test/helpers/git.ts";
 import {
@@ -28,6 +29,32 @@ describe("the page's GETs", () => {
 		expect(result.status).toBe(200);
 		expect(result.body).toContain('id="rv-data"');
 		expect(harnessed.store.current()?.preset).toBe("staged");
+	});
+
+	test("answers the address the page itself advertises, so a reported address is no scope change", async () => {
+		const harnessed = harness();
+		const opened = await reply(harnessed.handler, request("GET", "/new?scope=staged"));
+		expect(opened.status).toBe(200);
+		const held = harnessed.store.current();
+		if (held === undefined) throw new Error("the page was not opened");
+		const token = pageToken(harnessed.store);
+		const written = await reply(
+			harnessed.handler,
+			request("POST", "/api/comment", {
+				token,
+				rev: "rev-1",
+				comment: { rel: "a.ts", line: 1, side: "new", body: "hi" },
+			}),
+		);
+		expect(written.status).toBe(200);
+		// The address a page advertises is the one its own builder makes, and a draft is on it now,
+		// so a GET that disagreed with the page would be refused or would replace it. The mount's
+		// prefix is the server's, so the handler is asked for what follows it.
+		const advertised = newHref(held.scope, held.preset).slice(REVIEW_BASE.length);
+		const again = await reply(harnessed.handler, request("GET", advertised));
+		expect(again.status).toBe(200);
+		expect(again.body).toContain(`"token":"${token}"`);
+		expect(harnessed.store.current()?.review?.comments.length).toBe(1);
 	});
 
 	test("draws one file when the address names it, on both page routes", async () => {
