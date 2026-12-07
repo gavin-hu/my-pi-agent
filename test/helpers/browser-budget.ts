@@ -58,6 +58,7 @@ export const BROWSER_FILE_BUDGET_S: Readonly<Record<string, number>> = {
 	"extensions/code-review/view/threads.test.ts": 3.4,
 	"extensions/code-review/view/writes.test.ts": 3.9,
 	"extensions/file-browse/view/breakpoints.test.ts": 10.5,
+	"extensions/file-browse/view/head-menu.test.ts": 2.9,
 	"extensions/file-browse/view/palette.test.ts": 3.0,
 	"extensions/file-browse/view/subject-behaviour.test.ts": 2.1,
 	"extensions/plan/web/web-band.test.ts": 2.9,

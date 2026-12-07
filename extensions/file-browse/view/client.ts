@@ -191,6 +191,34 @@ ${TREE_CLIENT_JS}
 		});
 	});
 
+	// The card head's menu: a closed disclosure opens and closes itself, so what this adds is the
+	// three ways a menu is expected to go away. Choosing an item closes it and hands focus back to
+	// the trigger, because the trigger is where a reader's hand already is; Escape does the same;
+	// a click elsewhere closes it and leaves focus where the reader put it.
+	var menu = document.getElementById("file-menu");
+	if (menu) {
+		var menuTrigger = menu.querySelector("summary");
+		function closeMenu(refocus) {
+			if (!menu.open) return;
+			menu.open = false;
+			if (refocus && menuTrigger) menuTrigger.focus();
+		}
+		menu.addEventListener("click", function (event) {
+			var target = event.target;
+			if (!target || !target.closest) return;
+			if (target.closest("summary")) return;
+			if (target.closest(".browse-menu__list")) closeMenu(true);
+		});
+		document.addEventListener("click", function (event) {
+			if (menu.open && !menu.contains(event.target)) closeMenu(false);
+		});
+		document.addEventListener("keydown", function (event) {
+			if (event.key !== "Escape" || !menu.open) return;
+			event.preventDefault();
+			closeMenu(true);
+		});
+	}
+
 ${PALETTE_CLIENT_JS}
 
 	// A code reference: the file's path and the lines the reader selected. A click on

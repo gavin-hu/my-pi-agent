@@ -249,6 +249,7 @@ export const EXTENSION_SUITES: Record<string, readonly string[]> = {
 		"view/plain-page",
 		"view/blocks",
 		"view/breakpoints",
+		"view/head-menu",
 		"view/chrome",
 		"view/palette",
 		"view/reveal",

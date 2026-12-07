@@ -33,8 +33,9 @@ The right pane then shows:
   theme;
 - **images** as thumbnails, and too-large or binary files as a download card.
 
-The toolbar copies the file's path, its contents, or a `path:12-30` reference for
-the lines you selected — which is the form you can paste back into a prompt.
+The `⋯` menu at the end of the file's head copies its path, its contents, or a
+`path:12-30` reference for the lines you selected — which is the form you can paste
+back into a prompt.
 
 ## Check what changed
 
