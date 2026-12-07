@@ -23,6 +23,7 @@ import {
 	reloadChip,
 	tabStrip,
 	tabTitle,
+	widthWarning,
 } from "../../../lib/surface/page/atoms.ts";
 import { raw } from "../../../lib/kernel/core/html.ts";
 import { BOARD_KEYS } from "./keys.ts";
@@ -59,6 +60,7 @@ export function renderBoardPage(input: {
 ${docHead({ title: tabTitle("board"), css: BOARD_CSS, base })}
 </head>
 <body class="bf-app">
+${widthWarning()}
 <h1 class="sr-only">board — the shared feature list for this repository</h1>
 <a class="skip" href="#main">Skip to the cards</a>
 ${appHead({

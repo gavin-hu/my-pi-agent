@@ -10,10 +10,20 @@
 import { describe, expect, test } from "bun:test";
 import { WEB_MEDIA_CSS } from "./media.ts";
 import { WEB_COMPONENTS_CSS } from "./components.ts";
-import { SIDEBAR_COLLAPSE_MAX, collapsedShell, narrowShell, WEB_SHELL_CSS } from "./shell.ts";
+import { SIDEBAR_COLLAPSE_MAX, collapsedShell, narrowShell, narrowWarning, WEB_SHELL_CSS } from "./shell.ts";
 import { rule } from "../../../test/helpers/web-classes.ts";
 
 describe("the shell's two rows", () => {
+	test("warns below the collapse it speaks for, and stays quiet at the collapse itself", () => {
+		// 859.98 and not 860: `max-width` is inclusive, and a window exactly at the collapse is not
+		// narrower than it. The number in the sentence is one a reader is meant to reach.
+		expect(narrowWarning(SIDEBAR_COLLAPSE_MAX)).toContain(`@media (max-width:${SIDEBAR_COLLAPSE_MAX - 0.02}px)`);
+		expect(narrowWarning(860)).toContain("@media (max-width:859.98px){.bf-app__width-warning{display:block}}");
+		// Hidden until then, and painted in the kit's warning tone rather than a colour of its own.
+		expect(WEB_SHELL_CSS).toContain(".bf-app__width-warning{display:none");
+		expect(WEB_SHELL_CSS).toContain("background:var(--search-soft)");
+	});
+
 	test("draws identity over controls, with a plain rule between and under them", () => {
 		for (const selector of [".bf-app__id{", ".bf-app__rule{", ".bf-app__ctl{", ".bf-app__foot{"]) {
 			expect(WEB_SHELL_CSS, selector).toContain(selector);

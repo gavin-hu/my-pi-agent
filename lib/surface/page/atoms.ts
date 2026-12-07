@@ -27,6 +27,27 @@ export interface DocHeadOptions {
 }
 
 /**
+ * The sentence every served page says when the window is too narrow for it.
+ *
+ * The number is the reader's instruction, not the rule's: the rule fires below the shell's own
+ * collapse (`SIDEBAR_COLLAPSE_MAX`), where the page stops being the page it was drawn as — the
+ * rail becomes a band and the header gives up its single line. Exported so a case can hold the
+ * rendered page to one sentence rather than to a copy of it.
+ */
+export const WIDTH_WARNING_TEXT = "This page needs a device width above 720px";
+
+/**
+ * The warning a served page carries above its shell; the stylesheet shows it below the collapse.
+ *
+ * `role="status"` and not `alert`: it is not an error and must not interrupt a reader who arrived
+ * on a narrow window on purpose. It is present at first paint whether or not it is displayed, so a
+ * screen reader meets it in document order — and it says its piece without a client script.
+ */
+export function widthWarning(): Html {
+	return raw(`<div class="bf-app__width-warning" role="status">${escapeHtml(WIDTH_WARNING_TEXT)}</div>`);
+}
+
+/**
  * A page's browser-tab title: `<page> · <subject> · <count>`.
  *
  * One convention across the served pages, so a strip of tabs reads as one product. The

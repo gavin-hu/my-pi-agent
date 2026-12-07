@@ -85,6 +85,19 @@ export function narrowShell(maxWidth: number): string {
 }`;
 }
 
+/**
+ * The warning a page shows when the window is narrower than the shell's own collapse.
+ *
+ * The rule fires at `maxWidth` minus two hundredths, so a window exactly at the collapse is not
+ * told it is too narrow: `max-width` is inclusive, and the sentence names a number a reader is
+ * meant to reach. Derived from the shell's constant rather than spelled again, so the warning and
+ * the collapse it speaks for cannot drift apart.
+ */
+export function narrowWarning(maxWidth: number): string {
+	return `.bf-app__width-warning{display:none;padding:var(--space-2) var(--space-6);background:var(--search-soft);color:var(--text);border-bottom:1px solid var(--border)}
+@media (max-width:${maxWidth - 0.02}px){.bf-app__width-warning{display:block}}`;
+}
+
 export const WEB_SHELL_CSS = `.bf-app{--pane-column:100%;--prose-cap:32rem;display:flex;flex-direction:column;height:100vh;min-height:0;overflow:hidden;background:var(--canvas);color:var(--text);font:var(--fs-base)/var(--lh-normal) var(--font-ui)}
 .bf-app{height:100dvh}
 /* The header is two rows and one hairline, on the page's own canvas: a bar that shares the
@@ -151,4 +164,5 @@ export const WEB_SHELL_CSS = `.bf-app{--pane-column:100%;--prose-cap:32rem;displ
 .bf-app__id,.bf-app__ctl,.bf-app__main,.bf-app__foot{padding-left:var(--space-7);padding-right:var(--space-7)}
 }
 ${collapsedShell(SIDEBAR_COLLAPSE_MAX)}
-${narrowShell(SIDEBAR_COLLAPSE_MAX)}`;
+${narrowShell(SIDEBAR_COLLAPSE_MAX)}
+${narrowWarning(SIDEBAR_COLLAPSE_MAX)}`;

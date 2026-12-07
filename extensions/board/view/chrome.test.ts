@@ -23,6 +23,7 @@ import {
 } from "../../../test/helpers/board-browser.ts";
 import { serveBoardPage } from "../../../test/helpers/board-page.ts";
 import { boardDocument as pageOf, REPO, ROOT, WHERE } from "../../../test/helpers/board-document.ts";
+import { WIDTH_WARNING_TEXT } from "../../../lib/surface/page/atoms.ts";
 import { renderBoardPage } from "./page.ts";
 import { BOARD_CLIENT_JS } from "./client.ts";
 import { BOARD_CSS, LANE_PAPER } from "./styles.ts";
@@ -31,6 +32,16 @@ import { BOARD_CSS, LANE_PAPER } from "./styles.ts";
 const clock = makeClock(1_760_000_000_000);
 
 describe("the toolbar", () => {
+	test("says the window is too narrow, above the toolbar it speaks for", () => {
+		// The board draws no frame — the frame's own scope leaves it out — so this page places the
+		// atom itself: one copy, above the toolbar, in the sentence the framed pages carry.
+		const page = pageOf("board");
+		expect(page).toContain(`>${WIDTH_WARNING_TEXT}</div>`);
+		// The markup once: the sheet names the class too, so the count is of the element, not the word.
+		expect(page.split('class="bf-app__width-warning"').length - 1).toBe(1);
+		expect(page.indexOf('class="bf-app__width-warning"')).toBeLessThan(page.indexOf('class="bf-app__head"'));
+	});
+
 	test("carries the page's state as chips, and the app's chrome last", () => {
 		// One owner per fact: read-only and the stream's state are the header's chips, the way
 		// browse wears them, and the reload control is the one action a dropped stream offers.
