@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, test } from "bun:test";
 import { EventEmitter } from "node:events";
 import { join } from "node:path";
 import fileOpen from "./index.ts";
+import { completePaths, type Listing } from "./completions.ts";
 import { buildCommand, openTarget, resolveTarget, type LauncherChild } from "./open.ts";
 import type { OpenTargetOptions } from "./open.ts";
 import { TOOL_NAME } from "./schema.ts";
@@ -162,7 +163,7 @@ describe("file-open extension", () => {
 		const complete = (prefix: string): string[] =>
 			(commands.get("open").getArgumentCompletions(prefix) ?? []).map((item: { label: string }) => item.label);
 		expect(complete("-")).toEqual(["reveal in file manager"]);
-		expect(complete("src")).toEqual([]);
+		expect(complete("-x")).toEqual([]);
 	});
 });
 
@@ -250,5 +251,84 @@ describe("/open", () => {
 
 		expect(notices.at(-1)?.kind).toBe("error");
 		expect(notices.at(-1)?.message).toContain("does not exist");
+	});
+
+	test("opens a mention against the worktree, not the checkout the editor listed it from", async () => {
+		const { pi, commands } = createFakePi();
+		const { calls, open } = recordingLauncher();
+		fileOpen(pi, { open });
+		// The session cwd is the parent; only the published root names `open.ts`.
+		const { ctx } = fakeCtx({ cwd: join(CWD, "..") });
+
+		await withEnv({ PI_WORKTREE_ROOT: CWD }, () => commands.get("open").handler("@open.ts", ctx));
+
+		expect(calls).toEqual([{ mode: "open", target: join(CWD, "open.ts") }]);
+	});
+});
+
+describe("path completion", () => {
+	/** A listing double: the entries a directory holds, without touching the disk. */
+	const listingOf = (entries: Array<{ name: string; directory: boolean }>): Listing => ({ readdir: () => entries });
+
+	test("lists the tail under the root", () => {
+		const labels = completePaths(CWD, "@op").map((item) => item.label);
+		expect(labels).toContain("open.ts");
+	});
+
+	test("ends a directory in a slash and a file in a space", () => {
+		const [directory] = completePaths(join(CWD, ".."), "@file").filter((item) => item.label === "file-open/");
+		expect(directory.value).toBe("@file-open/");
+		const [file] = completePaths(CWD, "@open").filter((item) => item.label === "open.ts");
+		expect(file.value).toBe("@open.ts ");
+	});
+
+	test("lists nothing for a path that would leave the root", () => {
+		expect(completePaths(CWD, "@../")).toEqual([]);
+		expect(completePaths(CWD, "@/etc")).toEqual([]);
+	});
+
+	test("hides a dot entry until the dot is typed", () => {
+		const listing = listingOf([
+			{ name: ".env", directory: false },
+			{ name: "src", directory: true },
+		]);
+		expect(completePaths(CWD, "@", listing).map((item) => item.label)).toEqual(["src/"]);
+		expect(completePaths(CWD, "@.", listing).map((item) => item.label)).toEqual([".env"]);
+	});
+
+	test("quotes a name a space would otherwise split", () => {
+		const listing = listingOf([{ name: "my file.txt", directory: false }]);
+		expect(completePaths(CWD, "@my", listing).map((item) => item.value)).toEqual(['@"my file.txt" ']);
+	});
+
+	test("caps one directory", () => {
+		const many = Array.from({ length: 60 }, (_entry, index) => ({
+			name: `file-${String(index).padStart(2, "0")}.ts`,
+			directory: false,
+		}));
+		expect(completePaths(CWD, "@", listingOf(many))).toHaveLength(50);
+	});
+
+	test("answers from the worktree root the session publishes", async () => {
+		const { pi, commands } = createFakePi();
+		fileOpen(pi);
+		const complete = (prefix: string): string[] =>
+			(commands.get("open").getArgumentCompletions(prefix) ?? []).map((item: { label: string }) => item.label);
+
+		// The checkout this suite runs in has no `open.ts` at its root, so a cwd-rooted list is empty.
+		expect(complete("@open")).toEqual([]);
+		await withEnv({ PI_WORKTREE_ROOT: CWD }, () => {
+			expect(complete("@open")).toContain("open.ts");
+		});
+	});
+
+	test("puts a spent flag back in front of the completed path", async () => {
+		const { pi, commands } = createFakePi();
+		fileOpen(pi);
+
+		await withEnv({ PI_WORKTREE_ROOT: CWD }, () => {
+			const items = commands.get("open").getArgumentCompletions("-r @op") ?? [];
+			expect(items.map((item: { value: string }) => item.value)).toContain("-r @open.ts ");
+		});
 	});
 });
