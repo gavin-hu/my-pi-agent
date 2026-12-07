@@ -21,6 +21,16 @@ describe("Markdown inline", () => {
 		expect(renderMarkdown("foo_bar_baz")).not.toContain("<em>");
 	});
 
+	test("reads a triple delimiter as bold italic, and never emphasises inside a word", () => {
+		expect(renderMarkdown("***x***")).toContain("<strong><em>x</em></strong>");
+		expect(renderMarkdown("***x***")).not.toContain("*");
+		// The `**`/`__` branch kept none of the boundary rules its single-delimiter neighbour applies.
+		expect(renderMarkdown("a__b__c")).toContain("a__b__c");
+		expect(renderMarkdown("a__b__c")).not.toContain("<strong>");
+		expect(renderMarkdown("_x_")).toContain("<em>x</em>");
+		expect(renderMarkdown("**a *b* c**")).toContain("<strong>a <em>b</em> c</strong>");
+	});
+
 	test("renders safe links and rewrites local ones", () => {
 		expect(renderMarkdown("[x](https://example.com)")).toContain(
 			'<a href="https://example.com" target="_blank" rel="noopener noreferrer">x</a>',
