@@ -133,12 +133,27 @@ export default function fileOpen(pi: ExtensionAPI, deps: FileOpenDeps = {}): voi
 
 	pi.registerCommand("open", {
 		description: "Open a file or directory in the native app (/open . or /open -r src)",
-		getArgumentCompletions: (prefix) => {
+		getArgumentCompletions: async (prefix) => {
 			const text = prefix.trimStart();
-			// Only the leading `-r` flag is completed; the path is left to the user.
-			if (!text.startsWith("-") || text.includes(" ")) return null;
-			const items = ["-r"].filter((option) => option.startsWith(text));
-			return items.length > 0 ? items.map((value) => ({ value: `${value} `, label: "reveal in file manager" })) : null;
+			// The flag is completed on its own; once it is spent, the path is listed from the
+			// root the handler will resolve against, which is the worktree when the session
+			// is isolated. The cross-extension seam gives no context here, so the root comes
+			// from the environment the worktree extension publishes.
+			const flag = /^-r\b\s*/.exec(text);
+			if (text.startsWith("-") && !flag) {
+				const items = ["-r"].filter((option) => option.startsWith(text));
+				return items.length > 0
+					? items.map((value) => ({ value: `${value} `, label: "reveal in file manager" }))
+					: null;
+			}
+			const rest = flag ? text.slice(flag[0].length) : text;
+			// Loaded on the first completion: listing a directory is a call-time surface, and an
+			// entry's registration graph pays for every module it holds statically.
+			const { completePaths } = await import("./completions.ts");
+			const items = completePaths(resolveEffectiveCwd(process.cwd()), rest);
+			if (items.length === 0) return null;
+			// A completion writes the whole argument, so a spent flag is put back in front of it.
+			return items.map((item) => ({ ...item, value: `${flag ? "-r " : ""}${item.value}` }));
 		},
 		handler: async (args, ctx) => {
 			const trimmed = args.trim();
