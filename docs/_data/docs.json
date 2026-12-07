@@ -1,38 +1,67 @@
 {
   "groups": [
-    "Get started",
+    "Start here",
     "Tutorials",
-    "Guides",
+    "Skills",
     "Plan and delegate",
     "Keep your work safe",
     "Reach the world",
-    "Chrome and upkeep",
-    "Skills"
+    "Chrome and upkeep"
   ],
   "pages": [
     {
       "path": "index.md",
       "title": "Welcome",
-      "group": "Get started",
+      "group": "Start here",
       "summary": "A Pi package of extensions, skills, and themes for working in a terminal."
     },
     {
       "path": "install.md",
       "title": "Install",
-      "group": "Get started",
-      "summary": "Add the pack to Pi, pin a release, upgrade it, and check what it needs."
+      "group": "Start here",
+      "summary": "Add the pack to Pi, pin a release, upgrade it, and see what each part costs while it is on."
+    },
+    {
+      "path": "configuration.md",
+      "title": "Configuration",
+      "group": "Start here",
+      "summary": "Where a setting lives, how to change one, and every bytefly.json key with its type, default, and bounds."
+    },
+    {
+      "path": "security.md",
+      "title": "Security",
+      "group": "Start here",
+      "summary": "What the pack opens on your machine, what it runs, and what each surface is gated by."
+    },
+    {
+      "path": "troubleshooting.md",
+      "title": "Troubleshooting",
+      "group": "Start here",
+      "summary": "Start from the sentence your terminal printed: the cause, the fix, and the page that owns it."
+    },
+    {
+      "path": "multi-session.md",
+      "title": "Several sessions",
+      "group": "Start here",
+      "summary": "Two or more sessions on one repository: the round, the two signatures, and who holds what."
     },
     {
       "path": "extensions/README.md",
       "title": "All extensions",
-      "group": "Get started",
-      "summary": "One page per extension: capabilities, the tool surface, and its keys."
+      "group": "Start here",
+      "summary": "One page per extension, plus every tool and slash command the pack registers."
     },
     {
       "path": "tutorials/README.md",
       "title": "All tutorials",
       "group": "Tutorials",
-      "summary": "Eleven walkthroughs in the order a new reader meets them, and which one to start with."
+      "summary": "Seven walkthroughs in the order a new reader meets them."
+    },
+    {
+      "path": "skills/README.md",
+      "title": "All skills",
+      "group": "Skills",
+      "summary": "The packaged workflows, loaded on demand and forced with /skill:<name>."
     },
     {
       "path": "tutorials/first-task.md",
@@ -77,28 +106,46 @@
       "summary": "Pair an account, answer the session from your phone, and approve a plan there."
     },
     {
-      "path": "configuration.md",
-      "title": "Configuration",
-      "group": "Guides",
-      "summary": "Where a setting lives, and how to change one."
+      "path": "skills/design.md",
+      "title": "design",
+      "group": "Skills",
+      "summary": "Decide a change's design before it is planned: the pick, the constraints with their authority, the parts it is built from, and the test that would overturn it."
     },
     {
-      "path": "security.md",
-      "title": "Security",
-      "group": "Guides",
-      "summary": "What the pack opens on your machine, and how each surface is gated."
+      "path": "skills/preview.md",
+      "title": "preview",
+      "group": "Skills",
+      "summary": "Render real UI options from the project's own components and styles, and return one pick."
     },
     {
-      "path": "multi-session.md",
-      "title": "Several sessions",
-      "group": "Guides",
-      "summary": "Coordinate two or more sessions on one repository: the cards, the bus, and the lead's round."
+      "path": "skills/init.md",
+      "title": "init",
+      "group": "Skills",
+      "summary": "Write or refresh the project's agent instructions through an interview and an approved plan."
     },
     {
-      "path": "troubleshooting.md",
-      "title": "Troubleshooting",
-      "group": "Guides",
-      "summary": "Start from the sentence your terminal printed: the cause, the fix, and the page that owns it."
+      "path": "skills/next.md",
+      "title": "next",
+      "group": "Skills",
+      "summary": "Suggest what to do next from this conversation, or from the tree when it is empty."
+    },
+    {
+      "path": "skills/refactor.md",
+      "title": "refactor",
+      "group": "Skills",
+      "summary": "Audit for duplication, size, coupling, and drift, then carry the refactor you pick."
+    },
+    {
+      "path": "skills/board-triage.md",
+      "title": "board-triage",
+      "group": "Skills",
+      "summary": "Turn a board's open cards into a prioritized wave plan with evidence, without writing."
+    },
+    {
+      "path": "skills/doctor.md",
+      "title": "doctor",
+      "group": "Skills",
+      "summary": "Check a live session and this package for what is broken or degraded, without writing."
     },
     {
       "path": "extensions/plan.md",
@@ -237,54 +284,6 @@
       "title": "bytefly",
       "group": "Chrome and upkeep",
       "summary": "The visible layer: header, footer, transcript blocks, and the control center."
-    },
-    {
-      "path": "skills/README.md",
-      "title": "All skills",
-      "group": "Skills",
-      "summary": "The packaged workflows, loaded on demand and forced with /skill:<name>."
-    },
-    {
-      "path": "skills/design.md",
-      "title": "design",
-      "group": "Skills",
-      "summary": "Decide a change's design before it is planned: the pick, the constraints with their authority, the parts it is built from, and the test that would overturn it."
-    },
-    {
-      "path": "skills/preview.md",
-      "title": "preview",
-      "group": "Skills",
-      "summary": "Render real UI options from the project's own components and styles, and return one pick."
-    },
-    {
-      "path": "skills/init.md",
-      "title": "init",
-      "group": "Skills",
-      "summary": "Write or refresh the project's agent instructions through an interview and an approved plan."
-    },
-    {
-      "path": "skills/next.md",
-      "title": "next",
-      "group": "Skills",
-      "summary": "Suggest what to do next from this conversation, or from the tree when it is empty."
-    },
-    {
-      "path": "skills/refactor.md",
-      "title": "refactor",
-      "group": "Skills",
-      "summary": "Audit for duplication, size, coupling, and drift, then carry the refactor you pick."
-    },
-    {
-      "path": "skills/board-triage.md",
-      "title": "board-triage",
-      "group": "Skills",
-      "summary": "Turn a board's open cards into a prioritized wave plan with evidence, without writing."
-    },
-    {
-      "path": "skills/doctor.md",
-      "title": "doctor",
-      "group": "Skills",
-      "summary": "Check a live session and this package for what is broken or degraded, without writing."
     }
   ]
 }
