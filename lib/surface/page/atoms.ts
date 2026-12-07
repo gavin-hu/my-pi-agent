@@ -10,6 +10,7 @@ import { escapeHtml } from "../../kernel/core/escape.ts";
 import { type Html, raw } from "../../kernel/core/html.ts";
 import { pageSource } from "../../kernel/core/text.ts";
 import { THEME_JS_PATH } from "./theme.ts";
+import { SIDEBAR_COLLAPSE_MAX } from "../web/shell.ts";
 import { WEB_THEME_TOKENS } from "../web/tokens.ts";
 
 /** Options for {@link docHead}. */
@@ -27,14 +28,17 @@ export interface DocHeadOptions {
 }
 
 /**
+/**
  * The sentence every served page says when the window is too narrow for it.
  *
- * The number is the reader's instruction, not the rule's: the rule fires below the shell's own
- * collapse (`SIDEBAR_COLLAPSE_MAX`), where the page stops being the page it was drawn as — the
+ * The number is the rule's, derived rather than typed: the warning fires at
+ * `SIDEBAR_COLLAPSE_MAX - 0.02` (`narrowWarning`), so a sentence stating a second number was
+ * 140px under the width it described — a reader told 720 saw the warning at 859 (#1496). The
+ * rule's own reason: below the collapse the page stops being the page it was drawn as — the
  * rail becomes a band and the header gives up its single line. Exported so a case can hold the
  * rendered page to one sentence rather than to a copy of it.
  */
-export const WIDTH_WARNING_TEXT = "This page needs a device width above 720px";
+export const WIDTH_WARNING_TEXT = `This page needs a device width above ${SIDEBAR_COLLAPSE_MAX}px`;
 
 /**
  * The warning a served page carries above its shell; the stylesheet shows it below the collapse.

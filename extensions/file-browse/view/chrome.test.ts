@@ -8,7 +8,7 @@
 
 import { describe, expect, test } from "bun:test";
 import { paintLive } from "../../../lib/surface/page/client/status.ts";
-import { NARROW_MAX_PX } from "../../../lib/surface/web/components/code.ts";
+import { CODE_WRAP_MAX_PX } from "../../../lib/surface/web/components/code.ts";
 import { kitNamesIn, rulesClass, sourcesUnder } from "../../../test/helpers/web-classes.ts";
 import { CLIENT_JS } from "./client.ts";
 import { directoryPage } from "../../../test/helpers/file-browse-view.ts";
@@ -63,7 +63,7 @@ describe("the wrap control", () => {
 		expect(CLIENT_JS).toContain('saved === null ? narrowWindow() : saved === "1"');
 		// The width is the kit's number, not a second copy of it: the media rule that wraps the
 		// panel and this query must move together, or the button describes a rule that changed.
-		expect(CLIENT_JS).toContain(`matchMedia("(max-width:${NARROW_MAX_PX}px)")`);
+		expect(CLIENT_JS).toContain(`matchMedia("(max-width:${CODE_WRAP_MAX_PX}px)")`);
 	});
 });
 

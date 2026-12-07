@@ -99,7 +99,7 @@ gated("the file view's chrome", () => {
 			await withFilePage(
 				browser,
 				async (page) => {
-					// The kit wraps a code panel at and below NARROW_MAX_PX without being asked, so the button is
+					// The kit wraps a code panel at and below CODE_WRAP_MAX_PX without being asked, so the button is
 					// seeded from the same media query — and pressing it off adds `bf-code--nowrap`, which wins
 					// over the media block. This is the width where a single-class control would have lied.
 					await page.setViewportSize({ width: 390, height: 900 });
