@@ -18,16 +18,17 @@ const NOW = 1_000_000;
 /** A card in a given lane, held by `owner` unless it is a todo. */
 function card(id: string, overrides: Partial<Card> = {}): Card {
 	const base = cardFixture(id, { updatedAt: NOW, by: "lead", ...overrides });
-	// A sign a fixture states carries the evidence it was shown, as `readCard` stamps one.
+	// A sign a fixture states is stamped with the evidence it was shown, as `readCard` stamps one: the
+	// promise covers the four lines, the plan path and the plan digest. No case here states a stale sign
+	// on purpose, so it is stamped whatever it carried — a helper that skipped a record already holding
+	// one stamped a card the caller then gave a plan path, and read as outgrown.
 	const promise = promiseEvidence(base);
+	const approved = base.contract?.approved;
 	const contract =
-		base.contract?.approved === undefined || base.contract.approved.evidence !== undefined
+		base.contract === undefined || approved === undefined
 			? base.contract
-			: { ...base.contract, approved: { ...base.contract.approved, evidence: promise } };
-	const review =
-		base.review === undefined || base.review.evidence !== undefined
-			? base.review
-			: { ...base.review, evidence: promise };
+			: { ...base.contract, approved: { ...approved, evidence: promise } };
+	const review = base.review === undefined ? undefined : { ...base.review, evidence: promise };
 	return { ...base, ...(contract === undefined ? {} : { contract }), ...(review === undefined ? {} : { review }) };
 }
 
@@ -47,7 +48,8 @@ function planning(id: string, contract: Card["contract"] = undefined): Card {
 
 /** A card in `plan` with its plan recorded, which is what `execute` asks for. */
 function planned(id: string, contract: Card["contract"] = undefined): Card {
-	return { ...planning(id, contract), planPath: `plans/${id}.md` };
+	// Stamped through `card`, because the path added here is part of the promise a sign covers.
+	return card(id, { ...planning(id, contract), planPath: `plans/${id}.md` });
 }
 
 const COMPLETE = { goal: "g", acceptance: "a", scopeOut: "s", verify: "bun run check" };
