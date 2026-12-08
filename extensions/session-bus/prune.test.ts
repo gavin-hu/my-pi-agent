@@ -3,10 +3,11 @@
  *
  * An action prunes records and claims, which is two small directory reads, because a peer that
  * died must free the paths it held the moment a claimant looks. The inbox sweep — the one walk
- * whose cost is every message on the bus — belongs to the heartbeat instead, where a day-long
- * message TTL does not care about ten seconds. Both layers are here because the split is one
- * decision: the store cases hold that neither half does the other's work, and the last case
- * holds that the heartbeat is what actually runs the mail half.
+ * whose cost is every message on the bus — has two carriers rather than an action's: the heartbeat
+ * spends it on the member's own inbox, and the standing walk a reader prunes at spends it on the
+ * mail no record holds (`standing-sweep.test.ts`). Both layers are here because the split is one
+ * decision: the store cases hold that neither half does the other's work, and the last case holds
+ * the heartbeat is what actually runs the member's half.
  */
 
 import { afterAll, describe, expect, test } from "bun:test";
@@ -130,11 +131,11 @@ describe("the store's two halves", () => {
 		await store.writeMessage("s2", busMessage("100-a", "s2", 100));
 
 		// The records half runs before every action, so it must not pay for the mail: an expired
-		// message is still there until a heartbeat sweeps it.
+		// message is still there until the clock's sweep ends it.
 		await store.pruneRecords({ now: 1_000, activeIds: new Set(["s1"]), sessionTtlMs: 500 });
 		expect(await readdir(join(dir, "inbox"))).toHaveLength(1);
 
-		// And the mail half is the heartbeat's alone, so it must not expire a record or a claim
+		// And the mail half is the clock's, not the action's, so it must not expire a record or a claim
 		// the action path has not judged: only `pruneRecords` knows which ids are still live.
 		await store.pruneMail({ now: 1_000, ttl: { messageTtlMs: 500 }, own: "s1" });
 		expect((await store.sessions()).map((entry) => entry.id)).toEqual(["s1"]);

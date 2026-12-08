@@ -220,8 +220,7 @@ export function createSessionBus(pi: ExtensionAPI, options: SessionBusOptions = 
 			}
 			// The machine's row beats with the session: a claim lapses on it.
 			if (identity) await store.writeHost(identity, now());
-			// The one prune that opens inbox files rides the clock the mail ages are measured in, so no
-			// action pays for mail nobody waits on; a peer's inbox is that peer's to end.
+			// The member's half: this session's own inbox, never a peer's.
 			await store.pruneMail({ now: now(), ttl, own: record.id });
 		});
 	}
@@ -254,9 +253,8 @@ export function createSessionBus(pi: ExtensionAPI, options: SessionBusOptions = 
 	 * the prune runs with the fetch that refuses a pane with no row, which is what leaves a name
 	 * free and its row gone at the same moment.
 	 *
-	 * Records and claims only: this runs before every action, and the inbox sweep is the one part
-	 * of the prune whose cost is the whole bus, so the heartbeat carries that half instead. A read
-	 * here writes nothing: the beat is what keeps a member's row alive.
+	 * Records and claims, then the standing walk: the sweep's cost is the mail on the bus, so it is spent
+	 * at the pane's window, not per call. A read here writes no row — the beat keeps one alive.
 	 */
 	async function prune(): Promise<void> {
 		if (!store) throw new Error("session bus is not started.");
@@ -268,6 +266,8 @@ export function createSessionBus(pi: ExtensionAPI, options: SessionBusOptions = 
 			sessionTtlMs,
 		});
 		await reportLapses(lapsed).catch(() => {});
+		// The standing half, after the records: an inbox this call just lost is one the walk may now end.
+		await store.sweepStanding({ now: now(), ttl });
 	}
 
 	/**
