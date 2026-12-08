@@ -37,6 +37,9 @@ import type {
 	SessionRecord,
 } from "./types.ts";
 
+/** When this store last ran the standing walk: one a minute, which is what keeps it off every call. */
+const STANDING_SWEEP_MS = 60_000;
+
 /**
  * The three `lib/` modules this entry defers: one `import()` literal each, so every site awaits one
  * load. This file is the entry's one statically-loaded module with room for them — `open.ts` and
@@ -180,13 +183,23 @@ export interface BusStore {
 	/**
 	 * Remove the mail past its TTL from this session's inbox and from every inbox no record holds.
 	 *
-	 * The one call here whose cost grows with the mail on the bus, so it belongs to the clock the
-	 * TTL is measured in — the heartbeat — rather than to every action. A day-old message reading
-	 * as one for another ten seconds costs nobody. An inbox a live record holds is that session's
-	 * to sweep, which is the rule the ledger states as "unheld": one session no longer walks a
-	 * peer's mail on every tick, and mail nobody owns still finds its way out.
+	 * The one call here whose cost grows with the mail on the bus, so it is spent on a clock rather than
+	 * on every action: the heartbeat calls it every ten seconds with its own inbox — a day-old message
+	 * reading as one for another ten seconds costs nobody — and {@link sweepStanding} calls it a minute
+	 * apart with no `own` at all. Either way an inbox a live record holds is that session's to sweep,
+	 * which is the rule the ledger states as "unheld": no session walks a peer's mail, and mail nobody
+	 * owns still finds its way out.
+	 *
+	 * `own` is this session's inbox, absent for a caller that never joined: such a pane has nothing of
+	 * its own to keep, so the copies no record holds are the whole of what its walk may end.
 	 */
-	pruneMail(input: { now: number; ttl?: MailTtl; own: string }): Promise<void>;
+	pruneMail(input: { now: number; ttl?: MailTtl; own?: string }): Promise<void>;
+	/**
+	 * The standing walk: {@link pruneMail} with no `own`, at most once a minute — the door a pane that never
+	 * joined passes, so mail whose reader is gone ages out on a bus nobody is beating while a live peer's
+	 * inbox stays that peer's. The window keeps the walk off every call.
+	 */
+	sweepStanding(input: { now: number; ttl?: MailTtl }): Promise<void>;
 }
 
 /**
@@ -396,6 +409,25 @@ export function createBusStore(options: BusStoreOptions): BusStore {
 				throw error;
 			}));
 
+	/** {@link BusStore.pruneMail}'s body, shared with the standing walk that passes no `own`. */
+	async function pruneMailAt(input: { now: number; ttl?: MailTtl; own?: string }): Promise<void> {
+		// Who holds an inbox, read at the sweep: a record pruned a moment ago leaves its mail
+		// unheld, and an inbox nobody holds is what this session may end. A record this build cannot
+		// parse holds one too — its file name is already the inbox's name, so the digest settles it
+		// without reading a word — because a newer build's peer may be alive behind that file.
+		const { records, refused } = await readSessionFiles();
+		const held = new Set([
+			...records.map((session) => storedName(session.id)),
+			...refused.map((name) => name.slice(0, -JSON_SUFFIX.length)),
+		]);
+		const messageTtlMs = input.ttl?.messageTtlMs ?? options.config?.messageTtlMs ?? MESSAGE_TTL_MS;
+		const unheldTtlMs = input.ttl?.unheldTtlMs ?? options.config?.unheldGraceMs ?? UNHELD_GRACE_MS;
+		const ttl = { messageTtlMs, unheldTtlMs };
+		return (await mailStore()).pruneMail({ now: input.now, ttl, own: input.own }, held);
+	}
+
+	let sweptAt: number | undefined;
+
 	return {
 		dir,
 		async ensure() {
@@ -555,19 +587,13 @@ export function createBusStore(options: BusStoreOptions): BusStore {
 			return { claims: lapsed, refused };
 		},
 
-		async pruneMail({ now: at, ttl, own }) {
-			// Who holds an inbox, read at the sweep: a record pruned a moment ago leaves its mail
-			// unheld, and an inbox nobody holds is what this session may end. A record this build cannot
-			// parse holds one too — its file name is already the inbox's name, so the digest settles it
-			// without reading a word — because a newer build's peer may be alive behind that file.
-			const { records, refused } = await readSessionFiles();
-			const held = new Set([
-				...records.map((session) => storedName(session.id)),
-				...refused.map((name) => name.slice(0, -JSON_SUFFIX.length)),
-			]);
-			const messageTtlMs = ttl?.messageTtlMs ?? options.config?.messageTtlMs ?? MESSAGE_TTL_MS;
-			const unheldTtlMs = ttl?.unheldTtlMs ?? options.config?.unheldGraceMs ?? UNHELD_GRACE_MS;
-			return (await mailStore()).pruneMail({ now: at, ttl: { messageTtlMs, unheldTtlMs }, own }, held);
+		pruneMail: pruneMailAt,
+
+		async sweepStanding({ now: at, ttl }) {
+			if (sweptAt !== undefined && at - sweptAt < STANDING_SWEEP_MS) return;
+			sweptAt = at;
+			// Maintenance, not the read's to fail: the door that pruned still answers.
+			await pruneMailAt({ now: at, ttl }).catch(() => {});
 		},
 	};
 }
