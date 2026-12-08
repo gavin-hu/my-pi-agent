@@ -153,12 +153,19 @@ describe("the shell's two rows", () => {
 		// shrank to its widest line would centre a narrow document in a wide pane.
 		expect(rule(WEB_SHELL_CSS, ".bf-pane__column{")).toContain("width:100%;max-width:var(--pane-column)");
 		expect(rule(WEB_SHELL_CSS, ".bf-pane__column{")).toContain("margin-inline:auto");
-		// A block is left-aligned inside the column and capped on its right; only the wide blocks
-		// (a fence, a table frame, a row) take the column's whole width. The rules are the prose
-		// family's, beside the per-block centring they override: the components layer wins over the
-		// shell's whatever the selector's specificity.
-		expect(WEB_COMPONENTS_CSS).toContain(".bf-pane__column .bf-md>*{margin-inline:0;max-width:var(--prose-cap,32rem)}");
-		expect(WEB_COMPONENTS_CSS).toContain(".bf-pane__column .bf-md>pre,.bf-pane__column .bf-md>.md-table-frame");
+		// The prose is centred inside the column and capped on both sides; only the wide blocks
+		// (a fence, a table frame, a row) take the column's whole width, and they state their own
+		// margin because the prose rule no longer sets one for them. That list is written out rather
+		// than `:is()`: a class inside `:is()` outranks the fence's bleed rule and would take the ink
+		// off the column's edge (#1495). The rules are the prose family's, beside the per-block
+		// centring they override: the components layer wins over the shell's whatever the selector's
+		// specificity.
+		expect(WEB_COMPONENTS_CSS).toContain(
+			".bf-pane__column .bf-md>:is(p,ul,ol,blockquote,h1,h2,h3,h4,h5,h6,figure,hr,details){margin-inline:auto;max-width:var(--prose-cap,32rem)}",
+		);
+		expect(WEB_COMPONENTS_CSS).toContain(
+			".bf-pane__column .bf-md>pre,.bf-pane__column .bf-md>.md-table-frame,.bf-pane__column .bf-md>table,.bf-pane__column .bf-md>.bf-row{margin-inline:0;max-width:none}",
+		);
 		expect(WEB_SHELL_CSS).not.toContain(".bf-pane__column .bf-md");
 		// The head row is on the same two verticals as the document it heads.
 		expect(rule(WEB_SHELL_CSS, ".bf-pane__head{")).toContain("justify-content:center");

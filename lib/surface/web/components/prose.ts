@@ -21,17 +21,21 @@ export const WEB_PROSE_CSS = `/* The document is prose in the UI face: sans head
 .bf-md{min-width:0;min-height:0;overflow:auto;padding:6px var(--space-5) var(--space-5);line-height:var(--lh-relaxed);overflow-wrap:anywhere}
 .bf-md>*:first-child{margin-top:0}
 /* Text reads at the prose measure; data may take the wide column. Where a block sits on that width
-   is the page's own choice — the margins here are the kit's default (centred), and a page that
-   anchors its column left sets margin-inline:0 on the blocks. What the kit must not do is let the
+   is the page's own choice — the margins here are the kit's default (centred) — and a page that
+   hands its document a column takes the rules below, which centre the prose on the page's own
+   measure and let a fence or a table span the column instead. What the kit must not do is let the
    margin rules below reset the inline pair, which is why they are written as margin-block. */
 .bf-md>*{max-width:var(--measure-prose);margin-inline:auto}
-/* A page's document column (the frame's) aligns its blocks instead of centring each on its own width:
-   one left edge for the paragraph's text, a bullet's text and a fence's code — the fence's plane hangs
-   into the gutter by its own inset so that its ink lands there, and a table's cells keep their own
-   5px/10px. A block is capped on its right by the page's prose measure; the data blocks take the
-   column's whole width. */
-.bf-pane__column .bf-md>*{margin-inline:0;max-width:var(--prose-cap,32rem)}
-.bf-pane__column .bf-md>pre,.bf-pane__column .bf-md>.md-table-frame,.bf-pane__column .bf-md>table,.bf-pane__column .bf-md>.bf-row{max-width:none}
+/* A page's document column (the frame's) centres its prose and spans it with the data: a paragraph,
+   a bullet's text and a heading share one centred edge at the page's own measure, while a fence, a
+   table or a claim/proof row takes the column's whole width — so the fence's plane reaches the
+   card's gutter and its ink keeps the inset that starts it where the code above it starts.
+   The data blocks state their margin because the rule under this one no longer sets one for them.
+   That rule is a written-out list and never :is(): :is() takes its most specific argument, and
+   .md-table-frame is a class, so a :is() here would outrank the fence's bleed rule below whatever
+   the order — and the ink would leave the edge it is supposed to start on (card 1495). */
+.bf-pane__column .bf-md>:is(p,ul,ol,blockquote,h1,h2,h3,h4,h5,h6,figure,hr,details){margin-inline:auto;max-width:var(--prose-cap,32rem)}
+.bf-pane__column .bf-md>pre,.bf-pane__column .bf-md>.md-table-frame,.bf-pane__column .bf-md>table,.bf-pane__column .bf-md>.bf-row{margin-inline:0;max-width:none}
 .bf-md>.md-table-frame,.bf-md>.bf-row,.bf-md>pre{max-width:var(--measure-wide)}
 .bf-md h1,.bf-md h2,.bf-md h3,.bf-md h4,.bf-md h5,.bf-md h6{margin-block:1.2em .5em;font-family:var(--font-ui);letter-spacing:-.01em;line-height:var(--lh-tight)}
 .bf-md h1{font-size:1.5em;font-weight:var(--fw-semibold)}
@@ -48,7 +52,7 @@ export const WEB_PROSE_CSS = `/* The document is prose in the UI face: sans head
 .bf-md p>code:first-child{padding-left:0}
 .bf-md li{margin:.25em 0}
 .bf-md li>ul,.bf-md li>ol{margin:.25em 0 0}
-.bf-md code{font-family:var(--font-mono);font-size:.9em;background:var(--surface);padding:.1em .35em}
+.bf-md code{font-family:var(--font-mono);font-size:.9em;background:var(--md-code);padding:.1em .35em}
 /* A fence's row folds at its spaces: a long command, a path, or a table drawn in a fence reads to
    the card's edge and continues on the next line, where before it left the reader scrolling a box
    with no visible end. The overflow stays for the row that has no space in it at all — it has
@@ -63,7 +67,7 @@ export const WEB_PROSE_CSS = `/* The document is prose in the UI face: sans head
    does); print has no gutter to hang into, so the reset keeps a printed fence on the paper's edge. */
 .bf-md pre,.bf-pane__column .bf-md>pre{margin-left:calc(-2px - var(--space-4))}
 @media print{.bf-md pre,.bf-pane__column .bf-md>pre{margin-left:0}}
-.bf-md pre{border:0;border-left:2px solid var(--border);padding:var(--space-3) var(--space-4);overflow:auto;overflow-wrap:normal;white-space:pre-wrap;background:var(--surface);font:var(--fs-code)/1.55 var(--font-mono);tab-size:4}
+.bf-md pre{border:0;border-left:2px solid var(--border);padding:var(--space-3) var(--space-4);overflow:auto;overflow-wrap:normal;white-space:pre-wrap;background:var(--md-code);font:var(--fs-code)/1.55 var(--font-mono);tab-size:4}
 .bf-md pre code{background:none;padding:0}
 .bf-md blockquote{margin-left:0;padding-left:1em;border-left:2px solid var(--dim);color:var(--muted)}
 .bf-md a{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:2px;text-decoration-color:var(--border-strong)}
@@ -98,7 +102,7 @@ export const WEB_PROSE_CSS = `/* The document is prose in the UI face: sans head
 .bf-md summary{cursor:pointer;font-weight:var(--fw-medium)}
 .bf-md figure{margin:0 0 1em}
 .bf-md figcaption{color:var(--muted);font-size:var(--fs-sm)}
-.bf-md kbd{display:inline-block;padding:0 5px;border:1px solid var(--border);border-radius:var(--radius-sm);background:var(--surface);font:var(--fs-xs)/1.6 var(--font-mono);color:var(--text)}
+.bf-md kbd{display:inline-block;padding:0 5px;border:1px solid var(--border);border-radius:var(--radius-sm);background:var(--md-code);font:var(--fs-xs)/1.6 var(--font-mono);color:var(--text)}
 /* A mark is the highlighter's paper, not the selection wash: --accent-soft already means "selected"
    on a nav row and on a card's face. */
 .bf-md mark{background:var(--search-soft);color:inherit;padding:0 .1em}
