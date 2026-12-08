@@ -83,7 +83,9 @@ async function view(page: Page, name: "All" | "Changed"): Promise<void> {
 	await page.waitForFunction(
 		(wanted: string) => {
 			const doc = globalThis as unknown as {
-				document: { querySelectorAll(selector: string): { length: number } & Record<number, { hidden: boolean } | undefined> };
+				document: {
+					querySelectorAll(selector: string): { length: number } & Record<number, { hidden: boolean } | undefined>;
+				};
 			};
 			const nodes = doc.document.querySelectorAll(".bf-diff--old");
 			if (nodes.length === 0) return false;
@@ -143,7 +145,9 @@ describe.skipIf(REVIEW_CHROME === undefined)("the old half of a moved block", ()
 		await page.waitForFunction(
 			() => {
 				const doc = globalThis as unknown as {
-					document: { querySelectorAll(selector: string): { length: number } & Record<number, { hidden: boolean } | undefined> };
+					document: {
+						querySelectorAll(selector: string): { length: number } & Record<number, { hidden: boolean } | undefined>;
+					};
 				};
 				const nodes = doc.document.querySelectorAll(".bf-diff--old");
 				if (nodes.length === 0) return false;

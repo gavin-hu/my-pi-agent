@@ -195,13 +195,11 @@ describe("review outline", () => {
 });
 
 describe("review block navigation", () => {
-	/** A block node with the members the rules touch, recording what it was told. */
+	/** A block node with the two members the rules touch, recording what it was told. */
 	const block = (line: number) => ({
 		line,
 		active: false,
 		scrolled: 0,
-		// The half a moved block replaced is a child, and a view decides whether to show it.
-		querySelectorAll: () => [],
 		classList: {
 			toggle(name: string, on?: boolean) {
 				if (name === "bf-block--active") this.owner.active = on === true;
@@ -297,8 +295,6 @@ describe("review view filter", () => {
 		className,
 		hidden: false,
 		getAttribute: (name: string) => attrs[name] ?? null,
-		// A moved block's old half is its child, and the filter decides whether it shows.
-		querySelectorAll: () => [],
 	});
 	/** One page: its blocks, and the comment threads drawn under them. */
 	const page = (blocks: ReturnType<typeof node>[], threads: ReturnType<typeof node>[] = []) =>

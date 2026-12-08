@@ -45,9 +45,15 @@ describe("beforeByBlock", () => {
 
 	test("pairs a run of edited paragraphs positionally, and says nothing about what it only added", () => {
 		const previous = ["## Steps", "", "First thing.", "", "Second thing."].join("\n");
-		const current = ["## Steps", "", "First thing, rewritten.", "", "Second thing, rewritten.", "", "A new thing."].join(
-			"\n",
-		);
+		const current = [
+			"## Steps",
+			"",
+			"First thing, rewritten.",
+			"",
+			"Second thing, rewritten.",
+			"",
+			"A new thing.",
+		].join("\n");
 
 		expect(before(previous, current, 2)).toEqual(["First thing."]);
 		expect(before(previous, current, 4)).toEqual(["Second thing."]);

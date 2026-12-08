@@ -287,7 +287,8 @@ function readBranchState(ctx: ExtensionContext): BranchState {
 		// The words travel beside the digests, and a baseline written before they did simply
 		// carries none: a review then draws no diff rather than one it cannot stand behind.
 		const text = (data as { text?: unknown }).text;
-		if (typeof text === "string" && Buffer.byteLength(text, "utf8") <= MAX_BASELINE_TEXT) shown.set(resolve(data.path), text);
+		if (typeof text === "string" && Buffer.byteLength(text, "utf8") <= MAX_BASELINE_TEXT)
+			shown.set(resolve(data.path), text);
 	}
 	return { mode, lastPlan, baselines, shown, presented, seeded, enterAllowed };
 }
@@ -510,7 +511,9 @@ export function createPlanRuntime(
 			else shownTexts.set(key, kept);
 			pi.appendEntry(
 				BASELINE_TYPE,
-				(kept === undefined ? { path: key, sections } : { path: key, sections, text: kept }) satisfies ReviewBaselineEntry,
+				(kept === undefined
+					? { path: key, sections }
+					: { path: key, sections, text: kept }) satisfies ReviewBaselineEntry,
 			);
 		},
 	};
