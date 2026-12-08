@@ -3,7 +3,7 @@
  *
  * The two surfaces are one screen, so their keys are one table with one difference — a read has no
  * `a`, `r` or `x`. A signature outside plan mode would owe the effects an approval carries (the mode
- * off, the steps into `/todo`, the goal), and a key that is drawn but signs nothing is worse than a
+ * off, the steps into the todo list, the goal), and a key that is drawn but signs nothing is worse than a
  * key that is absent. Keeping the tiers here rather than in the screen is what makes the mode a
  * parameter instead of a second copy of the footer.
  *
