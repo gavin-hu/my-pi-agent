@@ -1,7 +1,8 @@
 /**
- * The bus's mail, as files: paging an inbox, discarding what a person clears, and ending what the
- * message TTL has taken. Counting is not here — `lib/shared/session/mail.ts`'s ledger is the one reader of
- * "written and not told", so a number and the queue it describes agree.
+ * The bus's mail, as files: paging an inbox, discarding what a person clears, ending the notes a read
+ * told when the section says so, and ending what the message TTL has taken. Counting is not here —
+ * `lib/shared/session/mail.ts`'s ledger is the one reader of "written and not told", so a number and the
+ * queue it describes agree.
  *
  * Split out of `store.ts` when that module reached the line bar, and reached through a deferred
  * import rather than a static one — that entry has exactly the static module budget it is allowed,
@@ -60,6 +61,15 @@ export type MailStore = Pick<BusStore, "peek"> & {
 	 * mail of its own to clear, and the copies nobody holds are not a member's to be unable to end.
 	 */
 	discard(input: { ids: readonly string[]; own?: string }, held: ReadonlyMap<string, string>): Promise<DiscardResult>;
+	/**
+	 * End the notes a read told: a `message` and an `event` in this inbox, and nothing else.
+	 *
+	 * An `ask` is a debt a peer still expects an answer to and a `handoff` is work, so both outlive the
+	 * read — the rule `expired` applies to the grace, applied here to a clearing. A file this build cannot
+	 * parse is left for the same reason `walk` names it rather than eating it. `own` is the reader's own
+	 * inbox, so no peer's copy is reachable, and the ids it answers are the ones it ended.
+	 */
+	clear(input: { ids: readonly string[]; own: string }): Promise<readonly string[]>;
 	/**
 	 * End the copies of one ask that no live record can read: the sender's own door.
 	 *
@@ -358,6 +368,25 @@ export function createMailStore(dir: string, tempSweep: TempSweep): MailStore {
 				if (!discarded.includes(id) && !kept.some((entry) => entry.id === id)) kept.push({ id, reason: "missing" });
 			}
 			return { discarded: discarded.sort(), kept: kept.sort((a, b) => a.id.localeCompare(b.id)) };
+		},
+
+		/**
+		 * End the notes a read told, in this session's own inbox: {@link MailStore.clear}'s body.
+		 */
+		async clear({ ids, own }: { ids: readonly string[]; own: string }): Promise<readonly string[]> {
+			const directory = inboxDir(own);
+			const ended: string[] = [];
+			for (const id of ids) {
+				const path = join(directory, `${id}${JSON_SUFFIX}`);
+				const message = readJsonAs(path, isBusMessage);
+				if (message === undefined) continue;
+				if (message.kind !== "message" && message.kind !== "event") continue;
+				await rm(path, { force: true });
+				ended.push(id);
+			}
+			// An inbox a clear emptied is gone, rather than kept as one empty directory per dead id.
+			if (ended.length > 0) await dropIfEmpty(directory);
+			return ended;
 		},
 
 		/**

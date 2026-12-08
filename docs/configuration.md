@@ -534,14 +534,15 @@ is a `bytefly.json` edit.
 ## `session-bus` — mail retention
 
 The bus keeps mail rather than consuming it: a `read` marks it told and the files stay. This
-section says how long they stay. `/bytefly settings` has no row for it; both keys are a
-`bytefly.json` edit, read once at the start of a session, so a change takes effect on the next
-session or from `/reload`.
+section says how long they stay, and whether a read may end them. `/bytefly settings` has no row for
+it; each key is a `bytefly.json` edit, read once at the start of a session, so a change takes effect
+on the next session or from `/reload`.
 
 | Key | Type | Default | Values | What it does |
 |---|---|---|---|---|
 | `messageTtlMinutes` | integer | `1440` | `1`–`10080` | Age past which a message ends, in the inbox it was sent to and in those no record holds. |
 | `unheldGraceMinutes` | integer | `60` | `0`–`10080` | Grace after the record that could read an inbox dies: its `message` and `event` mail ends when this lapses, while an `ask`, a `handoff` and a file this build cannot parse wait for `messageTtlMinutes`. `0` ends that mail on the first tick after the death. |
+| `clearOnRead` | boolean | `false` | | A `session read` ends the notes it marked told — a `message` and an `event` — in the reader's own inbox, so the page it printed is gone. An `ask` is a debt and a `handoff` is work, so both outlive the read either way. |
 ## Migrating from older versions
 
 Before the shared document, each extension read its own `<name>.json`
