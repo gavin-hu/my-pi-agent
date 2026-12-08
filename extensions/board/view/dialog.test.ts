@@ -179,9 +179,16 @@ describe("the dialog's client", () => {
 		expect(BOARD_CLIENT_JS).toContain('why.setAttribute("data-tone", board.reasonTone(reason.kind))');
 		expect(BOARD_CLIENT_JS).toContain("!drawnBelow(card, reason.kind)");
 		expect(BOARD_CLIENT_JS).toContain('if (kind === "approval") return card.contract !== undefined');
-		// The approval is the signature under the three lines, in the tone the board gives a sign.
+		// The approval is the signature under the three lines, in the tone the board gives a sign. A sign the
+		// card has outgrown keeps its name and says so, because the drawer asks the one staleness rule: a row
+		// that printed the name alone read as a signature the gate then refuses (#1532).
 		expect(BOARD_CLIENT_JS).toContain('"approved by " + approved.by + " \\u00b7 "');
 		expect(BOARD_CLIENT_JS).toContain('board.stamp(approved.at, "approved {age}")');
+		expect(BOARD_CLIENT_JS).toContain(
+			'var current = approved === undefined ? undefined : board.speaks(card, "approve")',
+		);
+		expect(BOARD_CLIENT_JS).toContain('" \\u00b7 the wording changed"');
+		expect(BOARD_CLIENT_JS).toContain("board.speaks = speaks");
 		expect(BOARD_CLIENT_JS).toContain('board.reasonTone("approval")');
 		// A spot-check says who and when, and says so when the close was made by instruction: the
 		// reason itself is the reason line above it, which is the shared body.

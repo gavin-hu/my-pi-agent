@@ -14,6 +14,8 @@ import { numberedCard } from "../../../test/helpers/fixtures/board-cards.ts";
 import { type Card } from "../../../lib/shared/board/card.ts";
 import type { Contract } from "../../../lib/shared/board/contract.ts";
 import { promiseEvidence, speaks } from "../../../lib/shared/board/sign.ts";
+import { laneOf } from "../../../lib/shared/board/lane.ts";
+import { gateOf } from "./round.ts";
 
 /** The contract every case signs, so a changed line is a changed promise. */
 const CONTRACT = {
@@ -78,6 +80,22 @@ describe("speaks", () => {
 			contract: { ...signed.contract, approved: { by: "the person", at: NOW, person: true } } as Card["contract"],
 		};
 		expect(speaks(bare, "approve")).toBeUndefined();
+	});
+});
+
+describe("the gate agrees with the rule", () => {
+	test("a re-worded contract is back in plan owing its approval, and asks for the same through the gate", () => {
+		// #1532: the record survived the re-record and the sign stopped, so the lane derivation and the
+		// gate every count inherits are the two readers a printed name contradicted.
+		const signed = approvedOn();
+		const changed: Card = {
+			...signed,
+			lane: "plan",
+			contract: { ...signed.contract, acceptance: "an order is accepted twice" } as Card["contract"],
+		};
+		expect(speaks(changed, "approve")).toBeUndefined();
+		expect(laneOf(changed)).toBe("plan");
+		expect(gateOf(changed)).toBe("approval");
 	});
 });
 

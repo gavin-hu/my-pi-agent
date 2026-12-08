@@ -129,6 +129,22 @@ describe("reasonFor", () => {
 		});
 	});
 
+	test("a plan card whose contract was re-worded asks for the pen again", () => {
+		// The record survives a re-record (`mergedContract`) and the sign stops, so the sentence named a
+		// signature the gate would refuse — the line #1532 was filed against (#1531 read it live).
+		const signed = card({
+			lane: "plan",
+			owner,
+			planPath: "p.md",
+			contract: { ...COMPLETE, approved: { by: "lead", at: NOW } },
+		});
+		const reworded: Card = { ...signed, contract: { ...signed.contract, goal: "another promise" } as Card["contract"] };
+		expect(reasonFor(reworded, ago)).toEqual({
+			kind: "approval",
+			text: "approved by lead — the wording changed, approve it again",
+		});
+	});
+
 	test("an executing card says whether anybody has spot-checked it", () => {
 		expect(reasonFor(card({ lane: "execute", owner }), ago)).toEqual({
 			kind: "contract",
