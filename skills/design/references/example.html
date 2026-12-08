@@ -1,0 +1,140 @@
+<article class="doc">
+  <p class="eyebrow">Design · feature</p>
+  <h1>A draft survives a crash, a closed tab and an offline hour, by replaying a journal on open.</h1>
+  <p class="evidence">Evidence: read the save path and the crash reports · not read the sync worker's retry policy · at <code>9f1c2ab</code></p>
+
+  <div class="strip">
+    <div class="cell lead"><h3>The pick</h3><p>B: the editor owns an append-only journal, a debounce checkpoints the buffer, and open replays it before the sync worker drains it.</p></div>
+    <div class="cell"><h3>What it costs</h3><p>Every keystroke now allocates, the journal grows until a sync confirms it, and two tabs on one draft need a rule that did not exist.</p></div>
+    <div class="cell"><h3>What would overturn it</h3><p>That the crash takes the journal with it. Cheapest test: kill the process mid-type twenty times and count the buffers that come back.</p></div>
+  </div>
+  <p class="ask"><b>Asked of the reader:</b> approve the journal as the only new state · by the sprint's start · <b>Done when</b> a killed process loses no more than the last 400 ms · <b>Riskiest</b> that the journal's own write is inside the crash window.</p>
+
+  <h2 id="feature"><span class="n">1</span>The feature</h2>
+  <p>A person types with no network, closes the tab, and reopens the buffer exactly where it was; the draft reaches the server when the network returns.</p>
+  <div class="scroll"><table>
+    <thead><tr><th>Step</th><th>Who</th><th>Does</th></tr></thead>
+    <tbody>
+      <tr><td>1</td><td>the writer</td><td>types, with the connection down</td></tr>
+      <tr><td>2</td><td>the writer</td><td>closes the tab, or the process dies</td></tr>
+      <tr><td>3</td><td>the writer</td><td>reopens the draft and finds the text</td></tr>
+      <tr><td>4</td><td>the sync worker</td><td>sends it when the network returns</td></tr>
+    </tbody>
+  </table></div>
+  <div class="scroll"><table>
+    <thead><tr><th>State</th><th>What the reader sees</th><th>What can be done</th></tr></thead>
+    <tbody>
+      <tr><td>empty</td><td>the recovered buffer, if one exists</td><td>restore, or discard and start clean</td></tr>
+      <tr><td>loading</td><td>the buffer, with “recovering” in the status line</td><td>keep typing; the recovery does not block</td></tr>
+      <tr><td>partial</td><td>the last checkpoint, clearly marked</td><td>keep it or discard it</td></tr>
+      <tr><td>error</td><td>a journal that will not parse</td><td>download it as text; the file is never deleted</td></tr>
+      <tr><td>permission-denied</td><td>the buffer, read-only, after a share is revoked</td><td>copy the text out</td></tr>
+      <tr><td>long</td><td>a 2 MB buffer, recovered on the same budget</td><td>the same, with the status line unchanged</td></tr>
+    </tbody>
+  </table></div>
+  <p><b>Recovery.</b> Reopening re-offers the recovered buffer; a failed sync retries with the same key; a journal that will not parse is offered as a download.</p>
+  <p><b>Done when.</b> A killed process loses no more than 400 ms of typing · a closed tab reopens with its buffer · an offline hour syncs once on return · two tabs on one draft lose neither buffer · a 2 MB buffer recovers inside 300 ms.</p>
+  <p><b>Not in this feature.</b> Merging two divergent buffers, version history, and recovering a draft on a different machine.</p>
+
+  <h2 id="why"><span class="n">2</span>Why now</h2>
+  <p>Three incidents in a quarter lost a written draft each, and support answers the same “I lost my text” ticket twice a week; the status quo is a beforeunload prompt that a crash never fires.</p>
+  <p><b>Measured by.</b> <code>draft.recovered</code> and <code>draft.lost</code>, read weekly by the editor's owner · <b>Guardrail</b> keystroke p95 stays under 16 ms.</p>
+
+  <h2 id="constraints"><span class="n">3</span>Constraints and invariants</h2>
+  <div class="scroll"><table>
+    <thead><tr><th class="id">#</th><th>Must remain true</th><th>Authority · source</th></tr></thead>
+    <tbody>
+      <tr><td class="id">C1</td><td>no draft text leaves the machine before the user saves</td><td><span class="badge mandated">mandated</span> the data policy, §3.2</td></tr>
+      <tr><td class="id">C2</td><td>nothing is written synchronously on the keystroke path</td><td><span class="badge chosen">chosen</span> the typing budget test</td></tr>
+      <tr><td class="id">C3</td><td>the journal is append-only, so a crash leaves a readable tail</td><td><span class="badge chosen">chosen</span> the crash-forensics note</td></tr>
+      <tr><td class="id">C4</td><td>a recovered draft is dropped after 30 days</td><td><span class="badge mandated">mandated</span> the retention schedule</td></tr>
+      <tr><td class="id">C5</td><td>an existing tab's save path is unchanged</td><td><span class="badge chosen">chosen</span> the save contract test</td></tr>
+    </tbody>
+  </table></div>
+
+  <h2 id="decision"><span class="n">4</span>The decision</h2>
+  <div class="scroll"><table>
+    <thead><tr><th class="id"></th><th>Placement</th><th>Answers</th><th>Cost · forecloses</th><th>Deletes</th><th>Blast</th><th>Effort · wrong</th></tr></thead>
+    <tbody>
+      <tr class="out"><td class="id">A</td><td>checkpoint the whole buffer on every keystroke</td><td>C3</td><td>the keystroke path allocates the buffer</td><td>—</td><td>the editor</td><td>M · a lag nobody can type through</td></tr>
+      <tr class="pick"><td class="id">B</td><td>an append-only journal the editor owns, a debounce to checkpoint it, replay on open, drain on reconnect</td><td>C1 C2 C3 C4 C5</td><td>new local state; growth until confirmed; two tabs need a rule</td><td>the beforeunload prompt</td><td>editor, sync worker, recovery prompt</td><td>M · a journal written inside the crash window</td></tr>
+      <tr class="out"><td class="id">C</td><td>autosave to the server on a timer</td><td>C3</td><td>the network sits on the typing path</td><td>—</td><td>editor, service</td><td>S · offline loss, the common case</td></tr>
+      <tr class="out"><td class="id">D</td><td>keep the prompt, add a local draft on close</td><td>—</td><td>a crash fires no close event, so C3 is nobody's</td><td>—</td><td>the editor</td><td>S · the same ticket next week</td></tr>
+    </tbody>
+  </table></div>
+  <p><b>Chosen B, over A, C and D</b> — decisive <b>C2</b> and <b>C3</b>: the journal moves the work off the keystroke path and leaves a tail a crash cannot truncate, which the prompt and the server timer both fail.</p>
+  <p><b>Overturned if</b> the crash takes the journal with it — cheapest test: kill the process mid-type twenty times and count the buffers that come back. That test is the work's first step.</p>
+  <p><b>Unmet.</b> none.</p>
+  <div class="scroll"><table>
+    <thead><tr><th>Finding</th><th>Disposition</th><th>Why</th></tr></thead>
+    <tbody>
+      <tr><td>two tabs, one journal</td><td>folded</td><td>a per-tab journal, and the recovery prompt offers both</td></tr>
+      <tr><td>the journal grows without end</td><td>folded</td><td>compacted on a confirmed sync, and by C4</td></tr>
+      <tr><td>a journal is a second source of truth</td><td>accepted</td><td>it is deleted on confirm, so it never outlives a save</td></tr>
+    </tbody>
+  </table></div>
+
+  <h2 id="mechanism"><span class="n">5</span>The mechanism</h2>
+  <div class="scroll"><table>
+    <thead><tr><th>Part</th><th>Medium</th><th>Owner · lifetime</th><th>Fails how</th><th>Repaired how</th><th>Proved by</th></tr></thead>
+    <tbody>
+      <tr><td>the journal</td><td><span class="badge media">record</span></td><td>the editor · until a confirmed save</td><td>a tail that will not parse</td><td>offered as a download, never rewritten</td><td><code>journal.test.ts</code></td></tr>
+      <tr><td>the checkpoint scheduler</td><td><span class="badge media">sequence</span></td><td>the editor · one buffer</td><td>a debounce starved by fast typing</td><td>a ceiling every 2 s regardless</td><td><code>checkpoint.test.ts</code></td></tr>
+      <tr><td>the sync worker</td><td><span class="badge media">sequence</span></td><td>the service · one tab</td><td>a drain that repeats, or skips</td><td>an idempotency key per journal</td><td><code>sync.test.ts</code></td></tr>
+      <tr><td>the recovery prompt</td><td><span class="badge media">frame</span></td><td>the editor · one open</td><td>a prompt over a buffer already restored</td><td>it offers, it does not apply</td><td>the capture at the floor width</td></tr>
+      <tr><td>the two-tab rule</td><td><span class="badge media">action table</span></td><td>the editor · one draft</td><td>the later tab overwriting the earlier</td><td>the prompt names both, and neither is dropped</td><td><code>tabs.test.ts</code></td></tr>
+    </tbody>
+  </table></div>
+  <p><i>Not applicable:</i> interface — no caller passes anything new; <i>data</i> — nothing is stored server-side that is not already; <i>trust</i> — C1 keeps the text local until a save, and the journal is not logged.</p>
+  <figure><figcaption><span class="badge media">sequence</span>one keystroke to one confirmed save, and where the debounce sits</figcaption>
+<pre>1 editor    keystroke ──▶ buffer in memory                 no write (C2)
+2 editor    debounce 400ms, ceiling 2s ──▶ append to journal
+3 open      journal tail ──▶ buffer ──▶ the prompt offers it
+4 reconnect sync worker drains ──▶ service.save(key) ──▶ journal deleted
+  fails at 2   the crash loses ≤400ms; the tail is still readable (C3)
+  fails at 4   the journal stays; the retry reads the same key
+  two tabs     one journal each; the prompt offers both, and drops neither</pre></figure>
+
+  <h2 id="rollout"><span class="n">6</span>Rollout and operations</h2>
+  <div class="scroll"><table>
+    <thead><tr><th>Move</th><th>Who</th><th>When</th><th>If it goes wrong</th></tr></thead>
+    <tbody>
+      <tr><td>behind <code>draft-journal</code>, writers only</td><td>the editor's owner</td><td>the release day</td><td>the flag off; the journal is ignored, not deleted</td></tr>
+      <tr><td>all writers</td><td>the editor's owner</td><td>one week, if recovery holds</td><td>the flag off, and the journals are kept for forensics</td></tr>
+      <tr><td>drop the old prompt</td><td>the editor's owner</td><td>two weeks</td><td><b>cannot be undone</b>: the prompt is a screen, so it returns by flag</td></tr>
+    </tbody>
+  </table></div>
+  <p><b>Turn it off if</b> recovered buffers disagree with their journals in more than 1% of recoveries · <b>Runbook</b> the on-call reads <code>draft.lost</code>, turns the flag off, and asks for the journal directory.</p>
+
+  <h2 id="risks"><span class="n">7</span>Risks and assumptions</h2>
+  <div class="scroll"><table>
+    <thead><tr><th>Kind</th><th>What</th><th>Impact</th><th>Mitigation</th><th>Owner</th></tr></thead>
+    <tbody>
+      <tr><td>risk</td><td>a debounce starved by continuous typing</td><td>medium</td><td>the 2 s ceiling</td><td>editor</td></tr>
+      <tr><td>risk</td><td>a second tab overwriting the first</td><td>high</td><td>a journal per tab, and both offered</td><td>editor</td></tr>
+      <tr><td>assumption</td><td>Append is cheaper than a full write at 2 MB</td><td>falsifier: a p95 above 16 ms</td><td>measured in week one</td><td>editor</td></tr>
+      <tr><td>assumption</td><td>A crash leaves the last appended line readable</td><td>falsifier: a truncated tail</td><td>the kill test, in <code>journal.test.ts</code></td><td>editor</td></tr>
+    </tbody>
+  </table></div>
+
+  <h2 id="verification"><span class="n">8</span>Verification</h2>
+  <div class="scroll"><table>
+    <thead><tr><th>What it settles</th><th>Proof</th><th>Where it lives</th></tr></thead>
+    <tbody>
+      <tr><td>the overturn: the journal dies with the crash</td><td>kill mid-type twenty times, count recoveries</td><td>step one of the work</td></tr>
+      <tr><td>C2: nothing on the keystroke path</td><td>a p95 keystroke under 16 ms while checkpointing</td><td><code>checkpoint.test.ts</code></td></tr>
+      <tr><td>C4: a recovered draft ages out</td><td>a journal at 31 days is gone after the sweep</td><td><code>retention.test.ts</code></td></tr>
+      <tr><td>the states</td><td>one capture per row, at the floor width, in both themes</td><td>the capture beside the suite</td></tr>
+    </tbody>
+  </table></div>
+
+  <h2 id="scope"><span class="n">9</span>Out of scope</h2>
+  <ul class="notes">
+    <li>Merging two divergent buffers — revisit when a share link is in the same draft.</li>
+    <li>Recovery on another machine — revisit when the account, not the machine, holds the draft.</li>
+    <li>Version history — a different feature; the journal is not a log of versions.</li>
+  </ul>
+
+  <h2 id="appendix"><span class="n">10</span>Appendix</h2>
+  <p>The three incidents, the save contract test's cases, and the review log: two findings folded, one accepted, one risk carried to the rollout flag.</p>
+</article>

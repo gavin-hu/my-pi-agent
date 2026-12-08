@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Design — &lt;the claim, one line&gt;</title>
+<style>
+  :root{
+    color-scheme: light dark;
+    --bg:#fbfbfa; --panel:#fff; --ink:#16181d; --muted:#5c6470; --line:#e3e5e9;
+    --accent:#2f5fe0; --accent-soft:#eef2fd;
+    --ok:#1d7a4c; --ok-soft:#e8f5ee; --warn:#8a5a00; --warn-soft:#fdf3e0; --stop:#a8261f; --stop-soft:#fdecea;
+    --mono:ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,monospace;
+    --sans:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Inter,Roboto,Helvetica,Arial,sans-serif;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#0f1116; --panel:#151821; --ink:#e8eaef; --muted:#98a1b0; --line:#272c38;
+      --accent:#8aa9ff; --accent-soft:#1a2135;
+      --ok:#6fd3a0; --ok-soft:#14251d; --warn:#e0b169; --warn-soft:#241d10; --stop:#f08c86; --stop-soft:#2a1513;
+    }
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 var(--sans)}
+  .doc{max-width:82ch;margin:0 auto;padding:clamp(1.5rem,4vw,4rem) clamp(1rem,4vw,2rem) 6rem}
+  .eyebrow{font:600 .72rem/1 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--accent);margin:0 0 1rem}
+  h1{font-size:clamp(1.6rem,3.4vw,2.35rem);line-height:1.15;letter-spacing:-.02em;margin:0 0 1rem;text-wrap:balance}
+  h2{font-size:clamp(1.05rem,1.8vw,1.25rem);letter-spacing:-.01em;margin:3rem 0 .9rem;padding-bottom:.5rem;border-bottom:1px solid var(--line)}
+  h2 .n{font:600 .72rem/1 var(--mono);color:var(--muted);margin-right:.6rem}
+  p{margin:0 0 1rem}
+  .evidence{font:400 .8rem/1.5 var(--mono);color:var(--muted);margin:0 0 1.5rem;padding-left:.85rem;border-left:2px solid var(--line)}
+  .scroll{overflow-x:auto;border:1px solid var(--line);border-radius:10px;background:var(--panel);margin:0 0 1rem}
+  table{border-collapse:collapse;width:100%;font-size:.9rem}
+  th,td{text-align:left;vertical-align:top;padding:.6rem .75rem;border-bottom:1px solid var(--line)}
+  thead th{font:600 .7rem/1.3 var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--muted);background:var(--bg)}
+  tbody tr:last-child td{border-bottom:0}
+  .id{font:600 .8rem/1.4 var(--mono);white-space:nowrap;width:2.6rem}
+  .pick{background:var(--accent-soft)}
+  .out{color:var(--muted)}
+  code{font:.86em/1.4 var(--mono);background:var(--bg);border:1px solid var(--line);border-radius:5px;padding:.05em .35em}
+  .badge{display:inline-block;font:600 .68rem/1 var(--mono);letter-spacing:.05em;text-transform:uppercase;padding:.28em .5em;border-radius:999px;white-space:nowrap}
+  .mandated{color:var(--stop);background:var(--stop-soft)}
+  .chosen{color:var(--ok);background:var(--ok-soft)}
+  .assumed{color:var(--warn);background:var(--warn-soft)}
+  .media{color:var(--accent);background:var(--accent-soft)}
+  .strip{display:grid;grid-template-columns:repeat(auto-fit,minmax(13rem,1fr));gap:.75rem;margin:0 0 1rem}
+  .cell{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:.9rem 1rem}
+  .cell.lead{border-color:var(--accent);box-shadow:inset 3px 0 0 var(--accent)}
+  .cell h3{margin:0 0 .45rem;font:600 .68rem/1 var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+  .cell p{margin:0;font-size:.92rem}
+  .ask{font-size:.9rem;background:var(--panel);border:1px solid var(--line);border-left:3px solid var(--accent);border-radius:10px;padding:.9rem 1rem}
+  figure{margin:1.25rem 0}
+  figcaption{font:600 .72rem/1.4 var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:0 0 .5rem}
+  pre{margin:0;padding:.95rem 1.1rem;overflow-x:auto;background:var(--panel);border:1px solid var(--line);border-radius:10px;font:400 .8rem/1.65 var(--mono)}
+  ul.notes{list-style:none;padding:0}
+  ul.notes li{position:relative;padding-left:1.1rem;margin-bottom:.55rem}
+  ul.notes li::before{content:"—";position:absolute;left:0;color:var(--muted)}
+  @media print{
+    :root{--bg:#fff;--panel:#fff;--ink:#000;--muted:#444;--line:#bbb;--accent:#000;--accent-soft:#fff;--ok:#000;--ok-soft:#fff;--warn:#000;--warn-soft:#fff;--stop:#000;--stop-soft:#fff}
+    body{font-size:10.5pt}
+    .doc{max-width:none;padding:0}
+    .cell,.scroll,.ask,pre{break-inside:avoid}
+    h2{break-after:avoid}
+    .strip{grid-template-columns:repeat(3,1fr)}
+  }
+</style>
+</head>
+<body>
+<article class="doc">
+  <p class="eyebrow">Design · feature</p>
+  <h1>&lt;the claim, one line: this feature will do Y, given Z&gt;</h1>
+  <p class="evidence">Evidence: read &lt;what&gt; · not read &lt;what&gt; · at &lt;revision&gt;</p>
+
+  <div class="strip">
+    <div class="cell lead"><h3>The pick</h3><p>B: &lt;the placement, named&gt;</p></div>
+    <div class="cell"><h3>What it costs</h3><p>&lt;the always-on cost, and what it forecloses&gt;</p></div>
+    <div class="cell"><h3>What would overturn it</h3><p>&lt;the fact that would make it wrong&gt;</p></div>
+  </div>
+  <p class="ask"><b>Asked of the reader:</b> &lt;approve · pick A or B · advise · FYI&gt; by &lt;date&gt; · <b>Done when</b> &lt;one line&gt; · <b>Riskiest</b> &lt;the assumption the pick leans on&gt;</p>
+
+  <h2 id="feature"><span class="n">1</span>The feature</h2>
+  <p>&lt;What a person can now do that they could not, in one sentence.&gt;</p>
+  <div class="scroll"><table>
+    <thead><tr><th>Step</th><th>Who</th><th>Does</th></tr></thead>
+    <tbody><tr><td>1</td><td>&lt;the actor&gt;</td><td>&lt;what a person watches happen&gt;</td></tr></tbody>
+  </table></div>
+  <div class="scroll"><table>
+    <thead><tr><th>State</th><th>What the reader sees</th><th>What can be done</th></tr></thead>
+    <tbody>
+      <tr><td>empty</td><td></td><td></td></tr>
+      <tr><td>loading</td><td></td><td></td></tr>
+      <tr><td>partial</td><td></td><td></td></tr>
+      <tr><td>error</td><td></td><td></td></tr>
+      <tr><td>permission-denied</td><td></td><td></td></tr>
+      <tr><td>long</td><td></td><td></td></tr>
+    </tbody>
+  </table></div>
+  <p><b>Recovery.</b> &lt;retry · undo · the support path a person is sent down&gt;</p>
+  <p><b>Done when.</b> &lt;three to seven criteria, observable, one per line&gt;</p>
+  <p><b>Not in this feature.</b> &lt;what a person would expect, and will not get&gt;</p>
+
+  <h2 id="why"><span class="n">2</span>Why now</h2>
+  <p>&lt;Who has the problem, what they do today, what the status quo costs.&gt;</p>
+  <p><b>Measured by.</b> &lt;the event or counter, who reads it, when they would act&gt; · <b>Guardrail</b> &lt;what must not get worse&gt;</p>
+
+  <h2 id="constraints"><span class="n">3</span>Constraints and invariants</h2>
+  <div class="scroll"><table>
+    <thead><tr><th class="id">#</th><th>Must remain true</th><th>Authority · source</th></tr></thead>
+    <tbody>
+      <tr><td class="id">C1</td><td>&lt;the constraint&gt;</td><td><span class="badge mandated">mandated</span> &lt;the contract, regulation or platform limit&gt;</td></tr>
+      <tr><td class="id">C2</td><td>&lt;the constraint&gt;</td><td><span class="badge chosen">chosen</span> &lt;the file or test that says so&gt;</td></tr>
+      <tr><td class="id">C3</td><td>&lt;the constraint&gt;</td><td><span class="badge assumed">assumed</span> &lt;why nobody sourced it&gt;</td></tr>
+    </tbody>
+  </table></div>
+
+  <h2 id="decision"><span class="n">4</span>The decision</h2>
+  <div class="scroll"><table>
+    <thead><tr><th class="id"></th><th>Placement</th><th>Answers</th><th>Cost · forecloses</th><th>Deletes</th><th>Blast</th><th>Effort · wrong</th></tr></thead>
+    <tbody>
+      <tr class="pick"><td class="id">B</td><td>&lt;where the decision sits&gt;</td><td>C1</td><td>&lt;what it makes harder&gt;</td><td>&lt;what goes&gt;</td><td>&lt;surfaces&gt;</td><td>M · &lt;how it looks wrong&gt;</td></tr>
+      <tr class="out"><td class="id">C</td><td>&lt;the smallest reversible move&gt;</td><td>—</td><td>&lt;what waiting costs&gt;</td><td>&lt;what goes&gt;</td><td>&lt;surfaces&gt;</td><td>S · &lt;how it looks wrong&gt;</td></tr>
+    </tbody>
+  </table></div>
+  <p><b>Chosen B, over C</b> — decisive <b>C1</b> (&lt;its authority&gt;): &lt;the evidence for the margin&gt;.</p>
+  <p><b>Overturned if</b> &lt;the fact&gt; — cheapest test: &lt;the test&gt;. That test is the work's first step.</p>
+  <p><b>Unmet.</b> &lt;C# — accepted by &lt;a name or a role&gt;, because &lt;why&gt;. Or: none.&gt;</p>
+  <div class="scroll"><table>
+    <thead><tr><th>Finding</th><th>Disposition</th><th>Why</th></tr></thead>
+    <tbody><tr><td>&lt;the red team's finding&gt;</td><td>folded</td><td>&lt;what changed&gt;</td></tr></tbody>
+  </table></div>
+
+  <h2 id="mechanism"><span class="n">5</span>The mechanism</h2>
+  <div class="scroll"><table>
+    <thead><tr><th>Part</th><th>Medium</th><th>Owner · lifetime</th><th>Fails how</th><th>Repaired how</th><th>Proved by</th></tr></thead>
+    <tbody><tr><td>&lt;the part&gt;</td><td><span class="badge media">sequence</span></td><td>&lt;who holds it&gt; · &lt;how long it lives&gt;</td><td>&lt;what a reader observes&gt;</td><td>&lt;what puts it back, or —&gt;</td><td>&lt;the suite or capture&gt;</td></tr></tbody>
+  </table></div>
+  <p>&lt;Then only the blocks that apply — data · interface · order · trust · envelope · people — each filled, or <i>not applicable, because…</i>&gt;</p>
+  <figure><figcaption><span class="badge media">sequence</span>&lt;what the drawing carries that the row cannot&gt;</figcaption>
+<pre class="mermaid">sequenceDiagram
+  A-&gt;&gt;B: &lt;the hop&gt;</pre></figure>
+
+  <h2 id="rollout"><span class="n">6</span>Rollout and operations</h2>
+  <div class="scroll"><table>
+    <thead><tr><th>Move</th><th>Who</th><th>When</th><th>If it goes wrong</th></tr></thead>
+    <tbody><tr><td>&lt;the flag, cohort or migration step&gt;</td><td>&lt;who flips it&gt;</td><td>&lt;when&gt;</td><td>&lt;the rollback, or <b>cannot be undone</b>: &lt;the repair&gt;&gt;</td></tr></tbody>
+  </table></div>
+  <p><b>Turn it off if.</b> &lt;the signal, and who watches it&gt; · <b>Runbook</b> &lt;what on-call does in the first hour&gt;</p>
+
+  <h2 id="risks"><span class="n">7</span>Risks and assumptions</h2>
+  <div class="scroll"><table>
+    <thead><tr><th>Kind</th><th>What</th><th>Impact</th><th>Mitigation</th><th>Owner</th></tr></thead>
+    <tbody>
+      <tr><td>risk</td><td>&lt;what could happen&gt;</td><td>&lt;high · medium · low&gt;</td><td>&lt;the mitigation&gt;</td><td>&lt;who&gt;</td></tr>
+      <tr><td>assumption</td><td>&lt;what we take as true&gt;</td><td>falsifier: &lt;the fact&gt;</td><td>&lt;the check, and its date&gt;</td><td>&lt;who&gt;</td></tr>
+    </tbody>
+  </table></div>
+
+  <h2 id="verification"><span class="n">8</span>Verification</h2>
+  <div class="scroll"><table>
+    <thead><tr><th>What it settles</th><th>Proof</th><th>Where it lives</th></tr></thead>
+    <tbody><tr><td>the overturn: &lt;the fact&gt;</td><td>&lt;the cheapest test&gt;</td><td>step one of the work</td></tr></tbody>
+  </table></div>
+
+  <h2 id="scope"><span class="n">9</span>Out of scope</h2>
+  <ul class="notes"><li>&lt;the dropped option or deferred part&gt; — revisit if &lt;the trigger&gt;</li></ul>
+
+  <h2 id="appendix"><span class="n">10</span>Appendix</h2>
+  <p>&lt;Alternatives in full, prior art, the API listing, the review log.&gt;</p>
+</article>
+</body>
+</html>

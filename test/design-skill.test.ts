@@ -1,16 +1,19 @@
 /**
  * Structure guards for the `design` skill.
  *
- * The page is a pass and the references are what it reads while running: the media a part is drawn in, the
- * record rules a part that moves money owes, the option schema and the pick, and the document template with
- * one worked example. Five kinds of drift are mechanical and therefore gated:
+ * The page is a pass and the references are what it reads while running: the states a feature owes, the
+ * media a part is drawn in, the record rules a part that moves money owes, the option schema and the pick,
+ * and the document template with one worked example. Six kinds of drift are mechanical and therefore gated:
  *
  * - a file growing past its measured ceiling, which is how a pass page starts carrying facts its
  *   references already own;
  * - a reference nobody links, which is a fact no design pass reads;
  * - the pass losing its order, which is what makes "pick first, then draw" possible to get wrong quietly;
- * - the document losing a cell the pass demands — the strip, the authority, the five obligations, `Unmet`,
- *   the dispositions — which is how the skeleton and the gate drifted apart before;
+ * - the document losing a cell the pass demands — the strip, the feature's states, the authority, the five
+ *   obligations, `Unmet`, the dispositions, the rollout signal — which is how the skeleton and the gate
+ *   drifted apart before;
+ * - the document ceasing to be self-contained: a script, a fetch, or a second style block turns the one
+ *   file a pass returns into something that needs a network;
  * - the skill naming this repository's own paths and commands, which would make it a document about one
  *   project rather than a packaged workflow.
  *
@@ -28,10 +31,10 @@ import { descriptionOf, positions, skillTextIn } from "./helpers/skill.ts";
 const skillDir = posixPath(join(import.meta.dir, "..", "skills", "design"));
 
 const skill = skillTextIn(skillDir, "SKILL.md");
-const document = skillTextIn(skillDir, "references/doc.md");
+const document = skillTextIn(skillDir, "references/doc.html");
+const example = skillTextIn(skillDir, "references/example.html");
 const shape = skillTextIn(skillDir, "references/shape.md");
 const money = skillTextIn(skillDir, "references/money.md");
-const example = skillTextIn(skillDir, "references/example.md");
 
 /** A measured ceiling, which may only fall. */
 interface Cap {
@@ -41,36 +44,43 @@ interface Cap {
 }
 
 const CAPS: readonly Cap[] = [
-	{ path: "SKILL.md", lines: 101, why: "the pass only; the media, the options and the document live below it" },
+	{ path: "SKILL.md", lines: 101, why: "the pass only; the states, the media, the options live below it" },
 	{ path: "references/feature.md", lines: 42, why: "the states table and the criteria rules, read at step three" },
 	{ path: "references/shape.md", lines: 59, why: "one decision tree, six media and their checks, read once" },
 	{ path: "references/money.md", lines: 27, why: "the record rules, opened only when a part writes money" },
 	{ path: "references/options.md", lines: 51, why: "one schema, one bar, one pick, read once" },
-	{ path: "references/doc.md", lines: 113, why: "one template, read while writing" },
-	{ path: "references/example.md", lines: 103, why: "the worked example, opened on demand and not with the template" },
+	{ path: "references/doc.html", lines: 172, why: "the template: the style is copied, the body is written" },
+	{
+		path: "references/example.html",
+		lines: 141,
+		why: "the worked example, opened on demand and not with the template",
+	},
 ];
 
 /**
- * What a session pays to draft a document: the pass and the four references it needs, without the example and
- * without the money rules. The trunk's four measured files summed to 340; the feature reference and the
- * section it serves are what bought 388, and that is the only rise this number takes — the criteria table and
- * the money annex it replaced are gone from the sum. From here it may only fall.
+ * The template's two halves, measured apart.
+ *
+ * A drafting session copies the style block and reads the body, so the CSS is a ceiling of its own: counting
+ * it as prompt text would let a design pass pay for colours it never has to understand, and excluding the
+ * whole file would let the body grow unbounded behind a pretty sheet.
  */
-const DRAFTING_BUDGET = 388;
+const DOC_STYLE_CAP = 60;
+const DOC_BODY_CAP = 106;
 
 /**
- * The files a drafting session reads, which are every capped file but the example.
- *
- * The example is outside the drafting budget on purpose: it may grow as long as the document needs, while the
- * set a session reads before drafting stays bounded. Its own cap still holds it — it is the file no request
- * pays for, not a file nobody measures.
+ * What a session pays to draft a document: the pass and the four references it needs, without the example and
+ * without the money rules, with the template counted at its body rather than its sheet. The trunk's four
+ * measured files summed to 340; the feature reference and the section it serves bought 388, and folding the
+ * template's CSS out of the sum brings it to 366. From here it may only fall.
  */
+const DRAFTING_BUDGET = 366;
+
 const DRAFTING_FILES = [
 	"SKILL.md",
 	"references/feature.md",
 	"references/shape.md",
 	"references/options.md",
-	"references/doc.md",
+	"references/doc.html",
 ];
 
 /** The frontmatter line a model pays on every request, whatever task it is on. */
@@ -86,7 +96,7 @@ const DESCRIPTION_LIMIT = 400;
  */
 const THIS_REPOSITORY = ["bun run check", "extensions/", "lib/", "AGENTS.md", ".pi/", "bytefly"];
 
-/** The pass, in the order a design runs it: the pick cannot come after the drawing. */
+/** The pass, in the order a design runs it: the feature cannot come after the mechanism. */
 const STEPS = [
 	"## 1. State the claim",
 	"## 2. Read the evidence",
@@ -99,27 +109,41 @@ const STEPS = [
 ];
 
 /** The document's sections, in the order a reader judges the choice. */
-const SECTIONS = ["## Problem", "## Decision", "## Shape", "## Proof", "## Not doing"];
+const SECTIONS = [
+	'<h2 id="feature">',
+	'<h2 id="why">',
+	'<h2 id="constraints">',
+	'<h2 id="decision">',
+	'<h2 id="mechanism">',
+	'<h2 id="rollout">',
+	'<h2 id="risks">',
+	'<h2 id="verification">',
+	'<h2 id="scope">',
+	'<h2 id="appendix">',
+];
 
 /** Every fact the pass demands has a cell, and these are the cells. */
 const CELLS = [
-	"| The pick | What it costs | What would overturn it |",
-	"## The feature",
-	"| State | What the reader sees | What can be done |",
-	"**Recovery.**",
-	"**Done when.**",
-	"**Not in this feature.**",
+	"The pick",
+	"What it costs",
+	"What would overturn it",
+	"What the reader sees",
+	"What can be done",
+	"Recovery.",
+	"Done when.",
+	"Not in this feature.",
 	"Must remain true",
-	"Authority",
+	"Authority · source",
 	"mandated",
 	"chosen",
 	"assumed",
-	"Unmet",
-	"| Finding | Disposition | Why |",
+	"Unmet.",
+	"<th>Finding</th><th>Disposition</th>",
 	"Owner · lifetime",
 	"Fails how",
 	"Repaired how",
 	"Proved by",
+	"Turn it off if.",
 ];
 
 /** The media a part may be drawn in: the pass has no list of kinds to classify by. */
@@ -128,9 +152,30 @@ const MEDIA = ["component graph", "sequence", "frame", "action table", "protocol
 /** The skills this one hands to, and the tool that gates the result where a project has it. */
 const NEIGHBOURS = ["`next`", "`board-triage`", "`refactor`", "`plan`"];
 
+/** A file's lines, the way the ceilings have always counted them. */
+function linesOf(text: string): number {
+	return text.split("\n").length;
+}
+
+/** The lines between two markers, both included: a block a reader copies rather than reads. */
+function between(text: string, open: string, close: string): string[] {
+	const lines = text.split("\n");
+	const start = lines.findIndex((line) => line.includes(open));
+	if (start < 0) return [];
+	const end = lines.findIndex((line, at) => at > start && line.includes(close));
+	return lines.slice(start, end < 0 ? lines.length : end + 1);
+}
+
+/** The template's body: what a drafting session reads, without the sheet it copies. */
+function bodyOfTemplate(): string[] {
+	const lines = document.split("\n");
+	const start = lines.findIndex((line) => line.includes("<body>"));
+	return lines.slice(start < 0 ? 0 : start);
+}
+
 describe("the design skill's ceilings", () => {
 	test("every file stays under its cap", () => {
-		const offenders = CAPS.map((cap) => ({ cap, lines: skillTextIn(skillDir, cap.path).split("\n").length }))
+		const offenders = CAPS.map((cap) => ({ cap, lines: linesOf(skillTextIn(skillDir, cap.path)) }))
 			.filter(({ cap, lines }) => lines > cap.lines)
 			.map(({ cap, lines }) => `${cap.path}: ${lines} > ${cap.lines} (${cap.why})`);
 		expect(offenders, "split the file, or move a fact between them; never raise the number").toEqual([]);
@@ -143,15 +188,30 @@ describe("the design skill's ceilings", () => {
 	});
 
 	test("a session drafting a document stays inside the trunk's budget", () => {
-		const total = CAPS.filter((cap) => DRAFTING_FILES.includes(cap.path)).reduce((sum, cap) => sum + cap.lines, 0);
+		const total = CAPS.filter((cap) => DRAFTING_FILES.includes(cap.path)).reduce(
+			(sum, cap) => sum + (cap.path === "references/doc.html" ? DOC_BODY_CAP : cap.lines),
+			0,
+		);
 		expect(total, "a file that grows owes its lines to one that shrank, or it is not paid for").toBeLessThanOrEqual(
 			DRAFTING_BUDGET,
 		);
 	});
 });
 
+describe("the template's two halves", () => {
+	test("the sheet is a ceiling of its own, because it is copied and never read", () => {
+		const style = between(document, "<style>", "</style>");
+		expect(style.length, "one style block, and it stays inside its cap").toBeLessThanOrEqual(DOC_STYLE_CAP + 1);
+		expect(document.split("<style>").length - 1, "a second style block would double what a pass returns").toBe(1);
+	});
+
+	test("the body stays inside the cap a drafting session pays for", () => {
+		expect(bodyOfTemplate().length).toBeLessThanOrEqual(DOC_BODY_CAP);
+	});
+});
+
 describe("the design skill's references", () => {
-	const references = readdirSync(join(skillDir, "references")).filter((file) => file.endsWith(".md"));
+	const references = readdirSync(join(skillDir, "references")).filter((file) => /\.(md|html)$/.test(file));
 
 	test("finds the references", () => {
 		expect(references, "a scan that stopped matching would make every case below vacuous").not.toEqual([]);
@@ -193,7 +253,7 @@ describe("the design skill's pass", () => {
 });
 
 describe("the design document", () => {
-	test("has its five sections, in the order a reader judges the choice", () => {
+	test("has its ten sections, in the order a reader judges the choice", () => {
 		const at = positions(document, SECTIONS);
 		expect(at, "a section is missing").not.toContain(-1);
 		expect(at, "the document is about to be reordered").toEqual([...at].sort((left, right) => left - right));
@@ -206,19 +266,32 @@ describe("the design document", () => {
 		);
 	});
 
-	test("ships a worked example, beside the template rather than inside it", () => {
-		expect(example, "the example is what teaches the skeleton").toContain("take a card payment once per order");
-		expect(example, "an example that reads as a prescription becomes the template").toContain(
-			"the layers below are the example's",
+	test("is one self-contained file: no script, no network, one sheet, a print page", () => {
+		expect(document, "a script would be a runtime inside a pass that writes nothing").not.toMatch(/<script/i);
+		expect(document, "an external reference needs a network, and the document must open from disk").not.toMatch(
+			/(href|src)=/,
 		);
+		expect(document, "a document that prints must say how").toContain("@media print");
+	});
+
+	test("gives every constraint an authority badge, so `assumed` cannot hide", () => {
+		const table = between(document, '<h2 id="constraints">', "</table>").join("\n");
+		for (const badge of ["mandated", "chosen", "assumed"]) {
+			expect(table, `no constraint row can be ${badge}`).toContain(`badge ${badge}`);
+		}
+	});
+
+	test("ships a worked example, beside the template rather than inside it", () => {
+		expect(example, "the example is what teaches the skeleton").toContain("A draft survives a crash");
+		expect(example, "a fragment pasted into the template's body carries no sheet of its own").not.toContain("<style");
 		expect(document, "the template is what a drafting session pays for; the example is opened on demand").not.toContain(
-			"take a card payment once per order",
+			"A draft survives a crash",
 		);
 	});
 
-	test("draws a graph and a walk, in the media's own characters", () => {
-		expect(example, "the component graph lost its edges").toContain("─▶");
-		expect(example, "the sequence lost its label").toContain("`sequence`");
+	test("draws a walk, in the medium's own label", () => {
+		expect(example, "the sequence lost its label").toContain("sequence");
+		expect(example, "the sequence lost its hops").toContain("──▶");
 	});
 });
 
@@ -241,7 +314,7 @@ describe("the media a part is drawn in", () => {
 describe("the design skill stays generic", () => {
 	test("names no path, command or config file that only this repository has", () => {
 		const offenders = ["SKILL.md", ...readdirSync(join(skillDir, "references")).map((file) => `references/${file}`)]
-			.filter((path) => path.endsWith(".md"))
+			.filter((path) => /\.(md|html)$/.test(path))
 			.filter((path) => THIS_REPOSITORY.some((token) => skillTextIn(skillDir, path).includes(token)))
 			.map((path) => path);
 		expect(offenders, "a packaged skill must run where these do not exist").toEqual([]);

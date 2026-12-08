@@ -6,9 +6,9 @@ description: "Decide a feature's design before it is planned: what a person can 
 # Design a feature before it is planned
 
 Goal: decide the expensive-to-reverse part of a change and write it down as one document — a strip of three
-cells over six sections, drawn or not — so the person approving it and the person building it read the same
-decision. It is a thinking pass: it reads, argues, and returns the document in the reply; saving it is the
-person's own act.
+cells over ten sections, drawn or not — so the person approving it and the person building it read the same
+decision. It is a thinking pass: it reads, argues, and returns one self-contained HTML document in the reply;
+saving it is the person's own act.
 
 Who does what: `next` and `board-triage` choose what work comes next, this skill decides the design of the
 work chosen, `plan` sequences the result and approves it, `refactor` moves structure while behaviour stands
@@ -71,10 +71,10 @@ disposition. Skip it only when one option survived and nothing is stored.
 
 ## 8. Return the document
 
-The whole document, as the reply, on the skeleton in [`references/doc.md`](./references/doc.md); its worked
-example sits beside it in [`references/example.md`](./references/example.md). If the project has its own plan,
-ADR or page template, add one line naming which of its headings this follows and use its words. Say the
-document is unsaved and name the project's own way to keep it; then stop.
+The whole document, as the reply: fill [`references/doc.html`](./references/doc.html) — one self-contained
+file, CSS inline, no script — and leave the section order alone; [`references/example.html`](./references/example.html)
+is the worked example. Draw a part only where step 6 earned it. Name the project's own headings if it has a
+template, say the document is unsaved, and say the project's own way to keep it.
 
 ## Quality gate
 
