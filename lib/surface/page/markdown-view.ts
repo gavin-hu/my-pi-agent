@@ -76,6 +76,11 @@ export const MARKDOWN_VIEW_JS = String.raw`  // Copy only text and tok-* spans o
 
   function renderCode(wrap, block, source, policy) {
     var body = Array.isArray(block.body) ? block.body : [];
+    // The language the fence declared, above the box: the block's own fact, so the walk writes it and
+    // the server emitter writes the same caption from the same reading.
+    var info = block.fence && typeof block.fence.info === "string" ? block.fence.info : "";
+    var language = info.split(/\s+/)[0] || "";
+    if (language !== "") wrap.appendChild(el("div", shape.fence.label, language));
     var highlighted = source && source.code ? source.code[String(block.start)] : null;
     var pre = el("pre");
     var code = el("code");

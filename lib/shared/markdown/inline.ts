@@ -13,8 +13,9 @@
  * credentials, and no protocol-relative or disguised relative target.
  *
  * It is the inline half only. A card note is one sanitized line, so inline is the whole of
- * it; the review page's blocks, tables, fenced code, and lists are its own half, and they
- * call `renderInline` for the text inside each.
+ * it; the block half — headings, tables, fenced code, lists, and the caption a fence's own
+ * language earns — is `lib/surface/page/markdown-view.ts`, which calls `renderInline` for the
+ * text inside each block.
  *
  * The body is JavaScript: no annotation survives into a string, and no backtick or `${`
  * may appear in one. `base` is the page's own URL at call time, which is what makes a

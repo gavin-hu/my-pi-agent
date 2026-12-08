@@ -149,9 +149,12 @@ function reviewFragment(): PlanFragments {
 		shape: typeof MARKDOWN_SHAPE,
 		island: { code: Record<string, readonly string[]> },
 	) => PlanFragments;
-	const el = (tag: string, className?: string): ReviewNode => {
+	const el = (tag: string, className?: string, text?: string | null): ReviewNode => {
 		const node = new ReviewNode(tag);
 		node.className = className ?? "";
+		// The real `el` takes an optional text and writes it as `textContent`; a fence's caption is
+		// written that way, so the fake has to keep it or the two hosts' labels compare unequal.
+		if (text !== undefined && text !== null) node.textContent = text;
 		return node;
 	};
 	const doc = {
@@ -263,7 +266,7 @@ describe("the line contract", () => {
 		// width, no style and no class carrying either — which is what makes the case above a CSS
 		// change and not a second renderer.
 		expect(renderMarkdownDocument(["```text", long, "second row", "```", ""].join("\n"), "", {}).html).toBe(
-			`<pre><code class="language-text">${long}\nsecond row</code></pre>`,
+			`<div class="md-fence-label">text</div><pre><code class="language-text">${long}\nsecond row</code></pre>`,
 		);
 	});
 
