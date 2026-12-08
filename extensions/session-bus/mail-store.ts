@@ -43,9 +43,12 @@ export type MailStore = Pick<BusStore, "peek"> & {
 	 * Two ages and two instants: a message ends a `ttl.messageTtlMs` after it landed, and — in an inbox
 	 * whose record has died — a note ends `ttl.unheldTtlMs` after that death, which the caller reads
 	 * from the inbox's marker.
+	 *
+	 * `own` is the inbox this session reads, absent for a pane that never joined: that caller is on no
+	 * record's behalf, so the copies nobody holds are the whole of what its walk may end.
 	 */
 	pruneMail(
-		input: { now: number; ttl: { messageTtlMs: number; unheldTtlMs: number }; own: string },
+		input: { now: number; ttl: { messageTtlMs: number; unheldTtlMs: number }; own?: string },
 		held: ReadonlySet<string>,
 	): Promise<void>;
 	/**
@@ -265,7 +268,8 @@ export function createMailStore(dir: string, tempSweep: TempSweep): MailStore {
 	/**
 	 * End the mail in one inbox that has waited past its clock, and answer how many files went.
 	 *
-	 * The one body behind the heartbeat's sweep: this session's inbox at the message TTL, an inbox no
+	 * The one body behind both carriers of the sweep — the heartbeat's, for this session's inbox, and the
+	 * standing walk a pane runs on the doors it prunes at: an inbox no
 	 * record holds at its grace as well, and a file with no readable `at` aged by its mtime — so the
 	 * sweep ends mail this build cannot read instead of keeping it forever. The marker goes with the
 	 * last message: it is the inbox's lifetime, not a file's, and an inbox left holding one would never
@@ -399,10 +403,12 @@ export function createMailStore(dir: string, tempSweep: TempSweep): MailStore {
 		},
 
 		async pruneMail(
-			{ now: at, ttl, own }: { now: number; ttl: { messageTtlMs: number; unheldTtlMs: number }; own: string },
+			{ now: at, ttl, own }: { now: number; ttl: { messageTtlMs: number; unheldTtlMs: number }; own?: string },
 			held: ReadonlySet<string>,
 		) {
-			const mine = storedName(own);
+			// No `own` is a caller on no record's behalf: nothing is this pane's to keep, so every inbox a
+			// record still holds is left, and the copies nobody holds are the whole of what this walk ends.
+			const mine = own === undefined ? undefined : storedName(own);
 			for (const name of await readdir(inboxRoot).catch(() => [] as string[])) {
 				const directory = join(inboxRoot, name);
 				// This session's inbox at the message TTL, and every inbox no record holds at its grace as
