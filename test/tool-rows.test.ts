@@ -14,17 +14,17 @@
 import { afterAll, describe, expect, test } from "bun:test";
 import { initTheme } from "@earendil-works/pi-coding-agent";
 import { visibleWidth } from "@earendil-works/pi-tui";
-import { GLYPHS, GLYPH_SEQUENCES } from "../lib/surface/tui/glyphs.ts";
+import { GLYPH_SEQUENCES, GLYPHS } from "../lib/surface/tui/glyphs.ts";
 import { FIXTURES, type ToolFixture } from "../scripts/tools/fixtures/index.ts";
 import { fixtureState } from "../scripts/tools/fixtures/state.ts";
-import { fakeTheme } from "./helpers/fakes.ts";
 import { ALL_EXTENSIONS_ENV, useEnv } from "./helpers/env.ts";
+import { fakeTheme } from "./helpers/fakes.ts";
 import {
 	BUDGET_WIDTH,
-	COLLAPSED_ROWS,
-	OWNED_BUILTINS,
 	baseRendererFor,
 	blockHarness,
+	COLLAPSED_ROWS,
+	OWNED_BUILTINS,
 	toolBlockContext,
 } from "./helpers/tool-block.ts";
 
@@ -50,8 +50,9 @@ afterAll(() => env.restore());
 const SHAPES: Record<string, string> = {
 	"board-gated": "not approved",
 	goal: "goal → set",
-	// A job's row keeps its verdict when its label gives way: the outcome, and the word it is owed by.
-	job: "exit 1 · unreported",
+	// A job's row keeps its outcome at every width: past the label's floor the cell spends the word
+	// it is owed by (`unreported`) rather than half of `bun run check:all` — `lib/surface/tui/rows.ts`.
+	job: "exit 1",
 	memory: "Added to project memory",
 	plan: "plan enter",
 	"plan-exit": "steps",
@@ -186,6 +187,24 @@ describe("collapsed block height", () => {
 		for (const row of rows) {
 			expect(marks.has(row.slice(0, 1)), `${JSON.stringify(row)} does not open on its verdict`).toBe(true);
 		}
+	});
+
+	test("a narrow row spends its last fact before its label", () => {
+		// The rule `lib/surface/tui/rows.ts` states: a row's label keeps a floor, and a trailing cell
+		// of parts yields its last one first. Before it, 40 columns drew `bun run che…` and kept
+		// `exit 1 · unreported`, which is the command given away to keep a footnote.
+		const { frame, tools } = blockHarness();
+		const fixture = collapsedFixtures().find((item) => item.name === "job");
+		expect(fixture, "the job fixture draws two rows").toBeDefined();
+		const flatten = (width: number) =>
+			collapsedBlock(frame, tools, fixture as ToolFixture, width)
+				.join(" ")
+				.replace(/╎/g, " ");
+		const narrow = flatten(40);
+		expect(narrow, "the command is whole at 40").toContain("bun run check:all");
+		expect(narrow, "the outcome survives").toContain("exit 1");
+		expect(narrow, "the word it is owed by is what gives way").not.toContain("unreported");
+		expect(flatten(48), "nothing is spent while both cells fit").toContain("exit 1 · unreported");
 	});
 
 	test("a collapsed block offers its expand key on the last row, at every width", () => {
