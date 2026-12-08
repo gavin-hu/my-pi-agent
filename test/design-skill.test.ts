@@ -41,20 +41,22 @@ interface Cap {
 }
 
 const CAPS: readonly Cap[] = [
-	{ path: "SKILL.md", lines: 102, why: "the pass only; the media, the options and the document live below it" },
+	{ path: "SKILL.md", lines: 101, why: "the pass only; the media, the options and the document live below it" },
+	{ path: "references/feature.md", lines: 42, why: "the states table and the criteria rules, read at step three" },
 	{ path: "references/shape.md", lines: 59, why: "one decision tree, six media and their checks, read once" },
 	{ path: "references/money.md", lines: 27, why: "the record rules, opened only when a part writes money" },
 	{ path: "references/options.md", lines: 51, why: "one schema, one bar, one pick, read once" },
-	{ path: "references/doc.md", lines: 93, why: "one template, read while writing" },
+	{ path: "references/doc.md", lines: 113, why: "one template, read while writing" },
 	{ path: "references/example.md", lines: 103, why: "the worked example, opened on demand and not with the template" },
 ];
 
 /**
- * What a session pays to draft a document: the pass and the three references it needs, without the example.
- * The trunk's four measured files summed to 340, so this may only fall — a file that grows owes its lines to
- * one that shrank, or it is not paid for.
+ * What a session pays to draft a document: the pass and the four references it needs, without the example and
+ * without the money rules. The trunk's four measured files summed to 340; the feature reference and the
+ * section it serves are what bought 388, and that is the only rise this number takes — the criteria table and
+ * the money annex it replaced are gone from the sum. From here it may only fall.
  */
-const DRAFTING_BUDGET = 340;
+const DRAFTING_BUDGET = 388;
 
 /**
  * The files a drafting session reads, which are every capped file but the example.
@@ -63,7 +65,13 @@ const DRAFTING_BUDGET = 340;
  * set a session reads before drafting stays bounded. Its own cap still holds it — it is the file no request
  * pays for, not a file nobody measures.
  */
-const DRAFTING_FILES = ["SKILL.md", "references/shape.md", "references/options.md", "references/doc.md"];
+const DRAFTING_FILES = [
+	"SKILL.md",
+	"references/feature.md",
+	"references/shape.md",
+	"references/options.md",
+	"references/doc.md",
+];
 
 /** The frontmatter line a model pays on every request, whatever task it is on. */
 const DESCRIPTION_LIMIT = 400;
@@ -82,14 +90,12 @@ const THIS_REPOSITORY = ["bun run check", "extensions/", "lib/", "AGENTS.md", ".
 const STEPS = [
 	"## 1. State the claim",
 	"## 2. Read the evidence",
-	"## 3. List what must remain true",
-	"## 4. Sketch two to four placements",
-	"## 5. Pick one",
-	"## 6. Break it into parts",
-	"## 7. Draw what prose would blur",
-	"## 8. Prove it",
-	"## 9. Red team once",
-	"## 10. Return the document",
+	"## 3. State the feature",
+	"## 4. List what must remain true",
+	"## 5. Place two to four options, and pick one",
+	"## 6. Break it into parts, and draw what prose would blur",
+	"## 7. Prove it, and red-team once",
+	"## 8. Return the document",
 ];
 
 /** The document's sections, in the order a reader judges the choice. */
@@ -98,6 +104,11 @@ const SECTIONS = ["## Problem", "## Decision", "## Shape", "## Proof", "## Not d
 /** Every fact the pass demands has a cell, and these are the cells. */
 const CELLS = [
 	"| The pick | What it costs | What would overturn it |",
+	"## The feature",
+	"| State | What the reader sees | What can be done |",
+	"**Recovery.**",
+	"**Done when.**",
+	"**Not in this feature.**",
 	"Must remain true",
 	"Authority",
 	"mandated",
@@ -158,7 +169,7 @@ describe("the design skill's references", () => {
 });
 
 describe("the design skill's pass", () => {
-	test("runs the ten steps in order", () => {
+	test("runs the eight steps in order", () => {
 		const at = positions(skill, STEPS);
 		expect(at, "a step is missing").not.toContain(-1);
 		expect(at, "the pass is about to be reordered").toEqual([...at].sort((left, right) => left - right));
