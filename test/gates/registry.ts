@@ -26,6 +26,7 @@ import { layout } from "./rules/layout.ts";
 import { libIndex } from "./rules/lib-index.ts";
 import { moduleSizes } from "./rules/module-sizes.ts";
 import { nextSkill } from "./rules/next-skill.ts";
+import { noMeasure } from "./rules/no-measure.ts";
 import { pageShell } from "./rules/page-shell.ts";
 import { planStart } from "./rules/plan-start.ts";
 import { planVerbs } from "./rules/plan-verbs.ts";
@@ -59,6 +60,7 @@ export const LAWS: readonly Law[] = [
 	libIndex,
 	moduleSizes,
 	nextSkill,
+	noMeasure,
 	pageShell,
 	planStart,
 	planVerbs,
