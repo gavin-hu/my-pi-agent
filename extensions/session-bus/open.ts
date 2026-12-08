@@ -75,12 +75,20 @@ export interface SessionBusConfig {
 	 * this lapses, while an `ask`, a `handoff` and a file this build cannot parse wait for the age above.
 	 */
 	unheldGraceMinutes: number;
+	/**
+	 * Whether a `session read` ends the notes it marked told: a `message` and an `event`, in the reader's
+	 * own inbox. An `ask` is a debt a peer still expects an answer to and a `handoff` is work, so both
+	 * outlive the read either way. Off, which is what keeps "mail is kept, not consumed" the shipped
+	 * behaviour and the default the page states.
+	 */
+	clearOnRead: boolean;
 }
 
 /** The ages nobody stated: a day for a message, an hour after the record that could read it is gone. */
 export const DEFAULT_SESSION_BUS_CONFIG: SessionBusConfig = {
 	messageTtlMinutes: MESSAGE_TTL_MS / 60_000,
 	unheldGraceMinutes: UNHELD_GRACE_MS / 60_000,
+	clearOnRead: false,
 };
 
 /** A week: no bus keeps mail past one, and both keys clamp here. A message's own age is never 0. */
@@ -94,6 +102,8 @@ export function normalizeSessionBusConfig(
 	return {
 		messageTtlMinutes: clampInteger(raw?.messageTtlMinutes, base.messageTtlMinutes, 1, MAX_AGE_MINUTES),
 		unheldGraceMinutes: clampInteger(raw?.unheldGraceMinutes, base.unheldGraceMinutes, 0, MAX_AGE_MINUTES),
+		// A switch, so only the literal `true` turns it on: a typo keeps the mail, which is the safe end.
+		clearOnRead: raw?.clearOnRead === true,
 	};
 }
 
@@ -104,11 +114,16 @@ export function normalizeSessionBusConfig(
  * start or `/reload`. A stamp-gated re-read would buy a heartbeat's freshness and cost the runtime
  * lines it does not have.
  */
-export function loadSessionBusConfig(cwd: string): { messageTtlMs: number; unheldGraceMs: number } {
+export function loadSessionBusConfig(cwd: string): {
+	messageTtlMs: number;
+	unheldGraceMs: number;
+	clearOnRead: boolean;
+} {
 	const config = loadConfigSection(cwd, "session-bus", DEFAULT_SESSION_BUS_CONFIG, normalizeSessionBusConfig);
 	return {
 		messageTtlMs: config.messageTtlMinutes * 60_000,
 		unheldGraceMs: config.unheldGraceMinutes * 60_000,
+		clearOnRead: config.clearOnRead,
 	};
 }
 

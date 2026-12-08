@@ -91,9 +91,10 @@ export function createMailDoors(seams: MailDoorSeams, limit: number = MAX_LIMIT)
 		},
 
 		/**
-		 * Show the mail without deleting it, and count it told.
+		 * Show the mail, count it told, and — when the section clears on read — end the notes it told.
 		 *
-		 * A read is a telling, so the number a peer draws falls and the files stay.
+		 * A read is a telling: the number a peer draws falls on it. The files stay unless `clearOnRead` is
+		 * stated, and then only a `message` and an `event` go; an `ask` and a `handoff` outlive it.
 		 */
 		async read(pageLimit, after, before) {
 			const me = await seams.member();
@@ -113,9 +114,12 @@ export function createMailDoors(seams: MailDoorSeams, limit: number = MAX_LIMIT)
 			seams.remember(
 				row === undefined ? undefined : { field: page.direction === "newer" ? "after" : "before", id: row },
 			);
-			// The page is what this session may answer from: the files stay until a person ends them.
+			// The page is what this session may answer from: the asks are remembered before any file goes.
 			seams.rememberAsks(me.id, rememberAsks(seams.shownFor(me.id), page.mail));
-			seams.markReported(page.mail.map((message) => message.id));
+			const ids = page.mail.map((message) => message.id);
+			seams.markReported(ids);
+			// A section that clears ends the notes it just told; an ask and a handoff are never this call's.
+			if ((await store.clearTold({ ids, own: me.id })).length > 0) await seams.refresh();
 			return page;
 		},
 	};
