@@ -39,9 +39,9 @@ export interface MontageFrame {
  * The storyboard, in order.
  *
  * It grows breadth-first: the whole window, then planning, the widgets, the
- * board page, the file browser, and the tool gallery. A frame that is wider than
- * it is tall is drawn whole; the gallery is 12466 pixels tall, so the last slide
- * pans it rather than shrinking it into a stamp.
+ * board page, and the file browser. A frame that is wider than it is tall is
+ * drawn whole; the two pages that run past a screen pan rather than shrink into
+ * a stamp.
  */
 export const MONTAGE: readonly MontageFrame[] = [
 	{ frame: "chrome", caption: "The turn, the tools, and the chrome", seconds: 2.4, mode: "contain" },
@@ -49,7 +49,6 @@ export const MONTAGE: readonly MontageFrame[] = [
 	{ frame: "todo", caption: "Todos and a goal, kept in view", seconds: 1.6, mode: "contain" },
 	{ frame: "plan-review", caption: "Review the plan in a browser, or as a teammate", seconds: 2.2, mode: "pan" },
 	{ frame: "file-browse", caption: "Browse and preview inside the session", seconds: 2.0, mode: "pan" },
-	{ frame: "tool-renderings", caption: "Every tool block, rendered", seconds: 2.0, mode: "pan" },
 ];
 
 /** How long one slide takes to fade in over the one before it, in seconds. */

@@ -152,10 +152,9 @@ uses `bytefly-dark`.
 
 Frames come from [`assets/screens/`](./assets/screens/), and the pages under
 [`docs/extensions/`](./docs/extensions/) use them where a screen shows what the
-extension does. The tools are one gallery,
-[`assets/screens/tool-renderings.png`](./assets/screens/tool-renderings.png):
-`bun run capture:tools` regenerates it, and `bun run capture:tool-pngs` writes one
-PNG per tool into [`assets/tools/`](./assets/tools).
+extension does. Every tool block is one PNG under
+[`assets/tools/`](./assets/tools/): `bun run capture:tool-pngs` writes them, each
+block drawn by the renderer that ships with it.
 
 ## What runs on its own
 

@@ -3,7 +3,7 @@
  *
  * `scripts/shots/video.ts` encodes the `pi.video` montage, and it does so by
  * driving a browser, which no test here opens: what is checkable without one is
- * the input — the six slides, their captions, the file's length, and the flags —
+ * the input — the five slides, their captions, the file's length, and the flags —
  * plus the one thing the page is told to do, which is record H.264. A frame that
  * went missing would encode without it, and the video would assert a picture the
  * package does not ship.

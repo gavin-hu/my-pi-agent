@@ -190,8 +190,8 @@ const PAGE_IMAGE = /\.(?:png|jpe?g|gif|svg|webp)$/i;
  * Both shapes count, because both are what a reader opens: the gallery rewrites a
  * Markdown `![…](path)` to the npm CDN, and a raw `<img src>` in `docs/extensions/`
  * resolves inside the unpacked package. A *link* to an image is not one of them — a
- * reader can follow it to GitHub, but the page never loads it, which is why the 2 MB
- * `tool-renderings.png` sheet stays out of the pack.
+ * reader can follow it to GitHub, but the page never loads it, which is why a sheet
+ * as large as `assets/screens/`'s frame gallery stays a link rather than an image.
  */
 function packagedPageImages(): PageImage[] {
 	const pages = [
