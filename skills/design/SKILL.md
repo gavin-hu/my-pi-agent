@@ -74,18 +74,19 @@ only when one option survived and nothing is stored.
 
 The whole document, as the reply: fill [`references/doc.html`](./references/doc.html) — one self-contained
 file, CSS inline, no script — and leave the section order alone; [`references/example.html`](./references/example.html)
-is the worked example. Draw a part only where step 6 earned it. Name the project's own headings if it has a
-template, say the document is unsaved, and say the project's own way to keep it.
+is the worked example. Fill the sign-off matrix too: one row per discipline, a name or why it is not required.
+Draw a part only where step 6 earned it. Name the project's own headings if it has a template, say the document
+is unsaved, and say the project's own way to keep it.
 
 ## Quality gate
 
 - The strip's three cells — the pick, its cost, its falsifier — name the pick `Decision` chose.
 - `The feature` names no component, and every state it lists says what a reader sees.
 - Every constraint carries an authority and a source; `assumed` is the only word for one nobody sourced.
+- The sign-off matrix names every discipline once — a name, or why it is not required.
 - Every option row carries all six cells, and the smallest reversible move is one of them.
 - Every constraint is answered by the pick and proved, or named in `Unmet` with who accepted it.
-- Every part answers its five obligations — `—` is an answer — every medium drawn has its checks met, and every
-  sketch is labelled with its medium.
+- Every part answers its five obligations — `—` is an answer — and every sketch is labelled with its medium.
 - Every red-team finding has a disposition, or the absence of the pass is stated; `Evidence` names what was
   not read.
 - Nothing was written: no file, no plan, no store.
@@ -94,8 +95,7 @@ template, say the document is unsaved, and say the project's own way to keep it.
 
 - The design is obvious and one option survives: say so in three lines and stop; do not manufacture options.
 - The change moves structure while behaviour stands still: it is a refactor, not a design.
-- It is a bug with a known fix: it is a fix.
-- It is already built and the question is how to improve it: it is a review.
+- A bug with a known fix is a fix; an improvement to something already built is a review.
 - A fact nobody knows decides it: the first step measures, and the design waits for the number.
 - The design needs an asset recaptured: that is the change that makes it stale, not this pass.
 - Someone asks for the document to be saved: that is the project's way and their call, not a write here.

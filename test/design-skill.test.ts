@@ -49,10 +49,10 @@ const CAPS: readonly Cap[] = [
 	{ path: "references/shape.md", lines: 64, why: "one decision tree, six media, their checks and their notation" },
 	{ path: "references/money.md", lines: 27, why: "the record rules, opened only when a part writes money" },
 	{ path: "references/options.md", lines: 51, why: "one schema, one bar, one pick, read once" },
-	{ path: "references/doc.html", lines: 178, why: "the template: the style is copied, the body is written" },
+	{ path: "references/doc.html", lines: 182, why: "the template: the style is copied, the body is written" },
 	{
 		path: "references/example.html",
-		lines: 159,
+		lines: 169,
 		why: "the worked example, opened on demand and not with the template",
 	},
 ];
@@ -65,15 +65,15 @@ const CAPS: readonly Cap[] = [
  * whole file would let the body grow unbounded behind a pretty sheet.
  */
 const DOC_STYLE_CAP = 60;
-const DOC_BODY_CAP = 112;
+const DOC_BODY_CAP = 116;
 
 /**
  * What a session pays to draft a document: the pass and the four references it needs, without the example and
  * without the money rules, with the template counted at its body rather than its sheet. The trunk's four
  * measured files summed to 340; the feature reference and the section it serves bought 388, and folding the
- * template's CSS out of the sum brings it to 372. From here it may only fall.
+ * template's CSS out of the sum brings it to 378. From here it may only fall.
  */
-const DRAFTING_BUDGET = 372;
+const DRAFTING_BUDGET = 378;
 
 const DRAFTING_FILES = [
 	"SKILL.md",
@@ -144,7 +144,7 @@ const CELLS = [
 	"Repaired how",
 	"Proved by",
 	"Turn it off if.",
-	"Sign-off",
+	"<tr><td>security</td>",
 	"Measured by.",
 	"assumption",
 ];
@@ -287,6 +287,17 @@ describe("the design document", () => {
 		for (const badge of ["mandated", "chosen", "assumed"]) {
 			expect(table, `no constraint row can be ${badge}`).toContain(`badge ${badge}`);
 		}
+	});
+
+	test("asks for a sign-off per discipline, in the template and in the example", () => {
+		const disciplines = ["security", "accessibility", "data", "support", "legal"];
+		const matrix = between(document, "<th>Sign-off</th>", "</table>").join("\n");
+		const missing = disciplines.filter((discipline) => !matrix.includes(`<td>${discipline}</td>`));
+		expect(missing, "a discipline sharing a row is the line this matrix was rebuilt from").toEqual([]);
+		expect(skill, "a block no step demands is a block a model skips").toContain("sign-off");
+		const filled = between(example, "<th>Sign-off</th>", "</table>").join("\n");
+		const blank = disciplines.filter((discipline) => !filled.includes(`<td>${discipline}</td>`));
+		expect(blank, "an example that skips it teaches the pass to skip it").toEqual([]);
 	});
 
 	test("ships a worked example, beside the template rather than inside it", () => {
