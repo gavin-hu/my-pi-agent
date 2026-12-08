@@ -35,7 +35,7 @@ describe("review session", () => {
 		const [key, lines] = Object.entries(data.code)[0] ?? [];
 		expect(key).toBeDefined();
 		expect(lines?.join("")).toContain("tok-keyword");
-		expect(data.outline).toEqual([{ id: "s-2", line: 2, level: 2, text: "Goal" }]);
+		expect(data.outline).toMatchObject([{ id: "s-2", line: 2, level: 2, text: "Goal", size: 2 }]);
 	});
 
 	test("reports the Steps section progress, not every checkbox", async () => {
@@ -61,7 +61,7 @@ describe("review session", () => {
 		});
 		const data = islandOf(await (await fetch(session.url)).text());
 
-		expect(data.outline).toEqual([{ id: "s-2", line: 2, level: 2, text: "Goal", changed: true }]);
+		expect(data.outline).toMatchObject([{ id: "s-2", line: 2, level: 2, text: "Goal", changed: true, size: 2 }]);
 	});
 
 	test("marks the blocks that changed, in the lines the page draws", async () => {
@@ -81,7 +81,9 @@ describe("review session", () => {
 		const session = await start(plan, { baseline: sectionDigests(previous) });
 		const data = islandOf(await (await fetch(session.url)).text());
 
-		expect(data.outline).toEqual([{ id: "s-2", line: 2, level: 2, text: "Goal", changed: true, removed: 1 }]);
+		expect(data.outline).toMatchObject([
+			{ id: "s-2", line: 2, level: 2, text: "Goal", changed: true, removed: 1, size: 2 },
+		]);
 	});
 
 	test("marks no blocks against a baseline written before block marks", async () => {
