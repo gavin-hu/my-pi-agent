@@ -186,11 +186,11 @@ export function applyView(planEl: ClientNode | null, view: ReviewView): ViewCoun
 		if (!block) continue;
 		block.hidden = !empty && kept[index] !== true;
 		if (!block.hidden) visible[block.getAttribute("data-line") ?? ""] = true;
-		const halves = block.querySelectorAll(".bf-diff");
-		for (let half = 0; half < halves.length; half++) {
-			const node = halves[half];
-			if (node !== undefined) node.hidden = !showHalf;
-		}
+	}
+	const halves = planEl.querySelectorAll("[data-diff]");
+	for (let half = 0; half < halves.length; half++) {
+		const node = halves[half];
+		if (node !== undefined) node.hidden = !showHalf;
 	}
 	const threads = planEl.querySelectorAll(".bf-comments");
 	for (let i = 0; i < threads.length; i++) {
