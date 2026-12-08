@@ -98,9 +98,13 @@ function webThatWaits() {
 				settle({ status: "cancelled" });
 			};
 			options?.signal?.addEventListener("abort", () => void close());
-			return { kind: "open", session: { url: "http://127.0.0.1:1/?token=t", port: 1, done, close } };
+			return {
+				kind: "open",
+				session: { url: "http://127.0.0.1:1/?token=t", port: 1, done, parked: false, close },
+			};
 		},
 		current: () => undefined,
+		closeFor: async () => {},
 		closeAll: async () => {},
 	};
 	return { web, starts, closes };
@@ -119,6 +123,7 @@ function webThatResolves(result: PlanReviewResult) {
 					url: "http://127.0.0.1:1/?token=t",
 					port: 1,
 					done: Promise.resolve(result),
+					parked: false,
 					close: async () => {
 						closes.push(1);
 					},
@@ -126,6 +131,7 @@ function webThatResolves(result: PlanReviewResult) {
 			};
 		},
 		current: () => undefined,
+		closeFor: async () => {},
 		closeAll: async () => {},
 	};
 	return { web, starts, closes };
@@ -136,6 +142,7 @@ function webThatFails(): PlanWebReview {
 	return {
 		start: async () => ({ kind: "refused", reason: "bind failed" }),
 		current: () => undefined,
+		closeFor: async () => {},
 		closeAll: async () => {},
 	};
 }

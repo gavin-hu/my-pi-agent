@@ -58,6 +58,8 @@ class FakeStream {
 interface Booted {
 	states: LiveState[];
 	frames: StreamEvent[];
+	/** One entry per re-open the shell reported, which is one catch-up the page owes. */
+	syncs: number[];
 	handle: { close(): void };
 	stream: FakeStream;
 	/** The page going away, which the browser announces as `pagehide`. */
@@ -85,15 +87,17 @@ function boot(options: Partial<LiveStreamOptions> = {}, Source: unknown = FakeSt
 	};
 	const states: LiveState[] = [];
 	const frames: StreamEvent[] = [];
+	const syncs: number[] = [];
 	const handle = bundle.liveStream({
 		url: "/files/events",
 		token: "t",
 		words: (state) => states.push(state),
 		frame: (event) => frames.push(event),
+		sync: () => syncs.push(syncs.length + 1),
 		...options,
 	});
 	const stream = FakeStream.last as FakeStream;
-	return { states, frames, handle, stream, hide: () => teardown.forEach((listener) => listener()) };
+	return { states, frames, syncs, handle, stream, hide: () => teardown.forEach((listener) => listener()) };
 }
 
 describe("the shared live state table", () => {
@@ -240,6 +244,40 @@ describe("the live-stream client", () => {
 		booted.stream.fail(5);
 		expect(booted.states).toEqual(["live"]);
 		expect(booted.frames).toEqual([]);
+		// A page that has left has nothing to reconcile, so a socket that answers anyway asks
+		// for no catch-up either.
+		expect(booted.syncs).toEqual([]);
+	});
+
+	test("asks for no catch-up on the first open, and one on every re-open", () => {
+		// The hook exists for what a drop hid: a page that has just booted was sent every frame it
+		// has, so boot is silent — and a stream that came back asks once, not once per frame after.
+		const booted = boot();
+		booted.stream.open();
+		expect(booted.syncs).toEqual([]);
+		booted.stream.fail();
+		booted.stream.open();
+		expect(booted.syncs).toEqual([1]);
+		booted.stream.send("message", "plan");
+		expect(booted.syncs).toEqual([1]);
+	});
+
+	test("counts a frame as the first connection, so an open after one is a re-open", () => {
+		// An open event and a first frame are two ways to learn the page is connected, and the
+		// browser may deliver the frame first: an open after one is a re-open whatever it says.
+		const booted = boot();
+		booted.stream.send("message", "one");
+		booted.stream.fail();
+		booted.stream.open();
+		expect(booted.syncs).toEqual([1]);
+	});
+
+	test("asks again when a stream that went dead comes back", () => {
+		const booted = boot({ attempts: 2 });
+		booted.stream.open();
+		booted.stream.fail(2);
+		booted.stream.open();
+		expect(booted.syncs).toEqual([1]);
 	});
 
 	test("leaves a page with no event source alone, and still answers close", () => {

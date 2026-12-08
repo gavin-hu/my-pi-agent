@@ -24,14 +24,15 @@ import {
 } from "../../lib/surface/http/index.ts";
 import { type ArmTimer, defaultInterval, defaultTimer, type RepeatTimer } from "../../lib/kernel/core/timer.ts";
 import { createTeardown } from "../../lib/kernel/host/teardown.ts";
-import { stripFeedback, type PlanAnnotation } from "./feedback.ts";
+import { parseFeedback, type PlanAnnotation } from "./feedback.ts";
 import { FieldNote } from "./field-note.ts";
 import { PlanStore, StoredPlan } from "./plans.ts";
-import { SectionDigest } from "./doc/digest.ts";
-import { ReviewCaller } from "./types.ts";
+import { pageRevision, SectionDigest } from "./doc/digest.ts";
+import { ReviewCaller, ReviewFrame } from "./types.ts";
 import { handleReviewRequest, type ReviewContext, type SaveResult } from "./web/web-router.ts";
+import { frameText } from "./web/web-payload.ts";
 import { reviewPageData, type ReviewPageData } from "./web/web-payload.ts";
-import { saveOwnerAnnotations } from "./web/web-write.ts";
+import { PLAN_POLL_MS, planWatch, saveOwnerAnnotations } from "./web/web-write.ts";
 import { createStreams } from "../../lib/surface/stream/server.ts";
 import { createTokens } from "./web/web-tokens.ts";
 
@@ -56,8 +57,23 @@ export interface PlanReviewSession {
 	 * open. Optional because a double may model no plan; the real session always names one.
 	 */
 	path?: string;
-	/** Resolves once, when the review ends. */
-	done: Promise<PlanReviewResult>;
+	/**
+	 * Resolves once per round, when the page answers the ask it is showing.
+	 *
+	 * A save answers the round and parks the page — the model has comments to work from and the tab
+	 * is still there — so `done` is read again for the next ask. Approve, cancel, a closed tab and
+	 * shutdown are the results that end the review.
+	 */
+	readonly done: Promise<PlanReviewResult>;
+	/**
+	 * Whether the page is standing between rounds: a save answered, and the revision it asked for
+	 * has not been written yet. Absent on a session that never parks — a double, a view.
+	 *
+	 * A parked page is still open, still on its stream, and still this plan's review — the next
+	 * `start` for the same path answers through it. A caller that would close the session after a
+	 * round checks this first, or it strands a tab that is about to be told the revision.
+	 */
+	readonly parked?: boolean;
 	/** Stop the server(s). Safe to call more than once. */
 	close(): Promise<void>;
 }
@@ -113,6 +129,13 @@ export interface PlanWebReview {
 	start(cwd: string, plan: StoredPlan, options?: PlanReviewOptions): Promise<PlanStart>;
 	/** The session currently serving a review, if any. */
 	current(): PlanReviewSession | undefined;
+	/**
+	 * End every page kept open for one plan: a decision that leaves the page behind.
+	 *
+	 * Optional because a review that never parks — a double, a build with no rounds — has no page to
+	 * end, and a caller that required it would make every such seam spell an empty promise.
+	 */
+	closeFor?(path: string): Promise<void>;
 	/** Stop every running session (session shutdown). */
 	closeAll(): Promise<void>;
 }
@@ -172,16 +195,29 @@ const DROP_GRACE_MS = 1500;
  */
 const VIEW_FIRST_IDLE_MS = 30_000;
 /**
- * How often a running review checks the plan file.
+ * One round's answer: the promise a caller awaits, and the one call that settles it.
  *
- * One stat and one read of a small markdown file, only while a page is open: a
- * second is fast enough that an edit under an open page reaches it while the
- * reader is still looking, and slow enough to be free.
+ * A review outlives its save now, so its `done` is a promise per round rather than per session —
+ * the round a page is asking about, which a parking save replaces with the next one.
  */
-const PLAN_POLL_MS = 1000;
+function awaiting(): { promise: Promise<PlanReviewResult>; resolve(result: PlanReviewResult): void } {
+	let answer!: (result: PlanReviewResult) => void;
+	const promise = new Promise<PlanReviewResult>((resolve) => {
+		answer = resolve;
+	});
+	return { promise, resolve: (result) => answer(result) };
+}
 
 export function createPlanWebReview(store: PlanStore, deps: PlanWebReviewDeps): PlanWebReview {
 	const sessions = new Set<PlanReviewSession>();
+	/**
+	 * How a parked page answers the next ask, per session.
+	 *
+	 * A save leaves the page standing between rounds, and the session that owns it is the only thing
+	 * that knows how to point it at the revision the model just wrote. Kept beside the set rather
+	 * than on the interface, because a caller has no business reviving a page.
+	 */
+	const revivable = new Map<PlanReviewSession, (plan: StoredPlan, options: PlanReviewOptions) => void>();
 	/** The close seam: a review server stops behind the deadline, never on the host's clock. */
 	const teardown = createTeardown();
 
@@ -194,6 +230,15 @@ export function createPlanWebReview(store: PlanStore, deps: PlanWebReviewDeps): 
 	 * `/plan/<id>` answering nobody with its poll ticker running for the session's life.
 	 */
 	const start = async (cwd: string, plan: StoredPlan, options: PlanReviewOptions = {}): Promise<PlanStart> => {
+		// A page a save parked is still open on this plan: the next ask about the same file is the
+		// same review, so the revision goes to that tab instead of a second mount beside it.
+		if (options.mode !== "view") {
+			for (const [session, revive] of revivable) {
+				if (!session.parked || session.path !== plan.path) continue;
+				revive(plan, options);
+				return { kind: "open", session };
+			}
+		}
 		// The prefix this call took, so a throw after the mount gives it back rather than leaving
 		// `/plan/<id>` answering nobody with its poll ticker running for the session's life.
 		let taken: HttpMount | undefined;
@@ -210,7 +255,7 @@ export function createPlanWebReview(store: PlanStore, deps: PlanWebReviewDeps): 
 	/** One attempt: bind the review and hand back its session, or throw why it did not. */
 	const serve = async (
 		cwd: string,
-		plan: StoredPlan,
+		opening: StoredPlan,
 		options: PlanReviewOptions,
 		onMount: (mount: HttpMount) => void,
 	): Promise<PlanStart> => {
@@ -219,7 +264,11 @@ export function createPlanWebReview(store: PlanStore, deps: PlanWebReviewDeps): 
 		// table refuses because no route's access is a viewer's, and it never approves. A
 		// review is everything it was.
 		const viewing = options.mode === "view";
-		const canApprove = !viewing && options.canApprove === true;
+		let canApprove = !viewing && options.canApprove === true;
+		// What this round compares against: the previous review's sections and words, so the page can
+		// mark what moved. A later round replaces both — it is a new ask about a new revision.
+		let baseline = options.baseline;
+		let baselineText = options.baselineText;
 		const bodyLimit = deps.maxBodyBytes ?? MAX_BODY_BYTES;
 		// One token per holder: the page's own is minted here. The table owns the collision
 		// rule. A view's token is a viewer's, which is the whole of its write policy.
@@ -228,10 +277,15 @@ export function createPlanWebReview(store: PlanStore, deps: PlanWebReviewDeps): 
 		// The review's own path segment: short, opaque, and stable for this review's life.
 		const id = mintToken().slice(0, 8);
 		let settled = false;
-		let resolveDone!: (result: PlanReviewResult) => void;
-		const done = new Promise<PlanReviewResult>((resolve) => {
-			resolveDone = resolve;
-		});
+		//
+		// A save ends a *round*, not the review: the page stays where it is while the model revises,
+		// and the next `present` for this plan answers through the same tab. So the promise the
+		// caller awaits is a round's, and a parking save opens the next one.
+		let parked = false;
+		let round = awaiting();
+		// The plan this round answers about: the model rewrites the same file, so a later round
+		// replaces the content and the revision, never the path.
+		let plan = opening;
 		// Live event streams, used only to notice a closed owner tab. The explicit Cancel
 		// button and the abort
 		// signal are the deterministic paths. A view has no decision to make, so its
@@ -254,62 +308,55 @@ export function createPlanWebReview(store: PlanStore, deps: PlanWebReviewDeps): 
 		let stopTicker: () => void = () => {};
 		const finish = (result: PlanReviewResult): void => {
 			if (settled) return;
+			// A save parks the page: the plan is about to be rewritten and the next ask about it reuses
+			// this tab, its token and its stream. Everything else — approve, cancel, a closed tab, a
+			// shutdown — ends the review for good.
+			if (result.status === "saved" && !viewing) {
+				// The round is answered and the page stays. The next round is opened by the ask that
+				// reuses this tab, so a caller still holding this promise sees the answer it asked for.
+				parked = true;
+				round.resolve(result);
+				return;
+			}
 			settled = true;
+			parked = false;
 			streams.cancelDrop();
 			stopTicker();
 			// A page still open has no decision to make, so it is told why it stops
 			// updating, and its stream is ended with that frame rather than after it.
-			streams.end("closed");
-			resolveDone(result);
+			streams.end(frameText({ kind: "closed" }));
+			round.resolve(result);
 		};
 
-		// The stripped plan the page last rendered; a save must anchor against a file
-		// that still matches it, or the comments land beside the wrong text.
-		let pageText = stripFeedback(plan.content);
+		// The file this page renders, and the poll that notices it changing: the watch owns the text
+		// the session last announced, which is why nothing here keeps a second copy of it.
+		const watch = planWatch({
+			read: () => store.read(cwd, plan.path),
+			announce: (rev) => announce({ kind: "plan", rev }),
+			text: plan.content,
+		});
 		let savedPlan: StoredPlan | undefined;
 		// Set by `onSaved`/`onCancel`; resolved once the HTTP response has flushed,
 		// so the caller cannot close the socket before the browser sees the reply.
 		let pendingResult: PlanReviewResult | undefined;
 
 		/**
-		 * Re-read the plan into `pageText` and return it. Named apart from the page
-		 * build because it writes the state a later save validates against, so a `GET`
-		 * does not hide that write inside what looks like a read.
+		 * Re-read the plan and return it, announcing the revision when the file moved.
+		 *
+		 * Named apart from the page build because it writes the state the next save validates
+		 * against, so a `GET` does not hide that write inside what looks like a read.
 		 */
 		const refreshPageText = async (): Promise<StoredPlan> => {
 			const current = (await store.read(cwd, plan.path)) ?? plan;
-			const next = stripFeedback(current.content);
-			// Someone saved the plan outside this page: the readers must see the new
-			// body, and the next save must anchor against it rather than 409.
-			if (next !== pageText) notifyPlanChange();
-			pageText = next;
+			// Someone saved the plan outside this page: the readers must see the new body, and the
+			// next save must anchor against it rather than 409.
+			watch.notice(current.content);
 			return current;
 		};
 		// Set below, once the stream set exists; a page load before that has no
-		// reader to notify and nothing to notify it about.
-		let notifyPlanChange: () => void = () => {};
-		notifyPlanChange = () => streams.broadcast("plan");
-
-		/**
-		 * Notice a plan file this review did not write.
-		 *
-		 * A review owns the page, not the file: a browser page opens in normal mode, and
-		 * the plan is a markdown file a user or another tool can rewrite while the page
-		 * is open. The check compares the stripped text with what this session last rendered
-		 * and only announces — it never writes `pageText`, which is this poll's own baseline
-		 * and nothing else: a save is anchored to the revision its page named, not to the
-		 * session's text. So an edit under an open page reaches every reader, and the review's
-		 * own save, whose text is unchanged, says nothing.
-		 *
-		 * A poll rather than an `fs.watch`: the house rule, and one stat plus one read
-		 * per interval costs less than the watcher's platform-dependent event
-		 * semantics (see `file-browse`'s note). It stops with the session.
-		 */
-		const checkPlanFile = async (): Promise<void> => {
-			const current = await store.read(cwd, plan.path);
-			if (!current) return;
-			if (stripFeedback(current.content) !== pageText) notifyPlanChange();
-		};
+		// reader to announce to and nothing to announce.
+		let announce: (frame: ReviewFrame) => void = () => {};
+		announce = (frame) => streams.broadcast(frameText(frame));
 
 		/**
 		 * The island for one request, built from the token that request carried, which is
@@ -323,8 +370,8 @@ export function createPlanWebReview(store: PlanStore, deps: PlanWebReviewDeps): 
 				base,
 				path: plan.relativePath,
 				content: stored.content,
-				baseline: options.baseline,
-				...(options.baselineText === undefined ? {} : { baselineText: options.baselineText }),
+				baseline,
+				...(baselineText === undefined ? {} : { baselineText }),
 				caller,
 				token: pageToken,
 				canApprove,
@@ -348,7 +395,9 @@ export function createPlanWebReview(store: PlanStore, deps: PlanWebReviewDeps): 
 			const saved = await saveOwnerAnnotations({ store, cwd, path: plan.path, rev }, annotations, notes);
 			if (!saved.ok) return saved;
 			savedPlan = saved.plan;
-			streams.broadcast("comment");
+			// A comment frame names how many comments the plan now carries: a tab that already
+			// lists that many has nothing to fetch, and one that lists fewer re-reads.
+			announce({ kind: "comment", count: parseFeedback(saved.plan.content).length });
 			return { ok: true };
 		};
 
@@ -432,7 +481,7 @@ export function createPlanWebReview(store: PlanStore, deps: PlanWebReviewDeps): 
 
 		// Armed only now: a review whose listener never bound has no page to keep current,
 		// and an interval started for it would outlive the session that failed to start.
-		stopTicker = (deps.tick ?? defaultInterval)(deps.pollMs ?? PLAN_POLL_MS, () => void checkPlanFile());
+		stopTicker = (deps.tick ?? defaultInterval)(deps.pollMs ?? PLAN_POLL_MS, () => void watch.check());
 
 		const url = `${mount.origin}${base}/?token=${token}`;
 		let closed = false;
@@ -450,18 +499,55 @@ export function createPlanWebReview(store: PlanStore, deps: PlanWebReviewDeps): 
 			await mount.release();
 		};
 
-		const session: PlanReviewSession = { url, port, path: plan.path, done, close };
+		const session: PlanReviewSession = {
+			url,
+			port,
+			path: plan.path,
+			// Both are read per round: a parked page answers the next ask with the same object.
+			get done() {
+				return round.promise;
+			},
+			get parked() {
+				return parked;
+			},
+			close,
+		};
 		sessions.add(session);
-		// Now that `close` exists, an abandoned tab can end a view. A review keeps the old
-		// path: its abandonment is a decision, and the caller that awaits `done` closes it.
-		abandon = viewing ? () => void close() : () => finish({ status: "cancelled" });
+		// Now that `close` exists, an abandoned tab ends a page nobody is waiting on: a view, and a
+		// review parked between rounds. A review being answered keeps the old path — its abandonment
+		// is a decision, and the caller awaiting `done` closes it.
+		abandon = () => (viewing || parked ? void close() : finish({ status: "cancelled" }));
 		endView = () => void close();
 
-		if (signal) {
+		const armAbort = (signal: AbortSignal | undefined): void => {
+			if (signal === undefined) return;
 			abortHandler = (): void => void close();
 			if (signal.aborted) void close();
 			else signal.addEventListener("abort", abortHandler, { once: true });
-		}
+		};
+		armAbort(signal);
+
+		/**
+		 * Answer the next ask about this plan through this page: the model's revision replaces the one
+		 * the reader answered, and the tab follows it rather than a second mount opening beside it.
+		 */
+		const revive = (next: StoredPlan, options_: PlanReviewOptions): void => {
+			if (signal !== undefined && abortHandler !== undefined) signal.removeEventListener("abort", abortHandler);
+			plan = next;
+			canApprove = !viewing && options_.canApprove === true;
+			baseline = options_.baseline;
+			baselineText = options_.baselineText;
+			watch.adopt(next.content);
+			parked = false;
+			round = awaiting();
+			savedPlan = undefined;
+			pendingResult = undefined;
+			armAbort(options_.signal);
+			// The page is told the revision that replaced its own: its next frame is one it has not
+			// rendered, so it re-reads and repaints without the reader asking.
+			announce({ kind: "plan", rev: pageRevision(watch.text()) });
+		};
+		revivable.set(session, revive);
 
 		// The tab is the step, so the switch does not gate it — only the turn's locality does. The
 		// failure is reported when it happens, not read back off the session: a launcher fails on
@@ -480,9 +566,23 @@ export function createPlanWebReview(store: PlanStore, deps: PlanWebReviewDeps): 
 
 	const current = (): PlanReviewSession | undefined => [...sessions].at(-1);
 
+	/**
+	 * End a page this session kept open for a plan.
+	 *
+	 * A parked page outlives the round that parked it, so a decision made afterwards — approving or
+	 * cancelling at the screen, leaving plan mode — has to take it down rather than leave a tab
+	 * showing "Pi is revising" over a review that is over.
+	 */
+	const closeFor = async (path: string): Promise<void> => {
+		for (const session of [...sessions]) {
+			if (session.path === path) await session.close();
+		}
+	};
+
 	return {
 		start,
 		current,
+		closeFor,
 		closeAll: async () => {
 			await teardown.close("plan", () =>
 				Promise.all([...sessions].map((session) => session.close())).then(() => undefined),

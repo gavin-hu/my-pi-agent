@@ -14,13 +14,13 @@ export const WEB_CONFIRM_JS = String.raw`  var pendingConfirm = null;
     pendingConfirm = action;
     var saving = kind === "save";
     var posting = kind === "post";
-    confirmTitle.textContent = saving ? "Save and return?" : posting ? "Post comments?" : "Leave without saving?";
+    confirmTitle.textContent = saving ? "Save and send?" : posting ? "Post comments?" : "Leave without saving?";
     confirmBody.textContent = saving
-      ? "These comments go into the plan and the review ends."
+      ? "These comments go into the plan and Pi revises it. This page stays open and shows the revision."
       : posting
         ? "Your comments go to the plan now. The review stays open."
         : "This review has comments you have not saved. Leaving now discards them.";
-    confirmAccept.textContent = saving ? "Save and return" : posting ? "Post comments" : "Leave without saving";
+    confirmAccept.textContent = saving ? "Save and send" : posting ? "Post comments" : "Leave without saving";
     window.bfConfirm.open();
   }
 
