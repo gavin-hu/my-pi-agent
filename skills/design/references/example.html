@@ -9,6 +9,16 @@
     <div class="cell"><h3>What would overturn it</h3><p>That the crash takes the journal with it. Cheapest test: kill the process mid-type twenty times and count the buffers that come back.</p></div>
   </div>
   <p class="ask"><b>Asked of the reader:</b> approve the journal as the only new state · by the sprint's start · <b>Done when</b> a killed process loses no more than the last 400 ms · <b>Riskiest</b> that the journal's own write is inside the crash window.</p>
+  <div class="scroll"><table>
+    <thead><tr><th>Sign-off</th><th>From</th><th>Or not required, because</th></tr></thead>
+    <tbody>
+      <tr><td>security</td><td>—</td><td>no draft text leaves the machine before a save (C1)</td></tr>
+      <tr><td>accessibility</td><td>the editor's a11y owner</td><td>the recovery prompt is a new screen, and it is the first thing a person meets</td></tr>
+      <tr><td>data</td><td>the data owner</td><td>a local journal with a 30-day retention (C4)</td></tr>
+      <tr><td>support</td><td>the support lead</td><td>the runbook's first line is what they will say</td></tr>
+      <tr><td>legal</td><td>—</td><td>nothing new is collected, and nothing leaves the machine unsaved</td></tr>
+    </tbody>
+  </table></div>
 
   <h2 id="feature"><span class="n">1</span>The feature</h2>
   <p>A person types with no network, closes the tab, and reopens the buffer exactly where it was; the draft reaches the server when the network returns.</p>
