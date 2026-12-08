@@ -157,7 +157,9 @@ const SCALES =
 	// fence, a code span and a kbd have to be visible over whatever plane the page put the document
 	// on. `--canvas` and `--surface` are one step apart, so a fence drawn in `--surface` on a record
 	// drawn in `--surface` had no plane at all, and an inline span stepping up to `--raised` read
-	// louder than the block holding it. One translucent value serves dark and light both.
+	// louder than the block holding it. One translucent value serves dark and light both — it is
+	// the surface family's one literal rgba(), so a theme that moves --surface or --canvas leaves
+	// this wash where it is and only an eye re-measures it.
 	"--md-code:rgba(110,118,129,.18);" +
 	"--motion-fast:80ms;--motion-base:140ms;--motion-ease:cubic-bezier(.2,.6,.2,1);--focus-ring:2px";
 
