@@ -149,7 +149,7 @@ own query, so a band scrolls as one page and still keeps the head's chrome. The 
 the document's one column.
 
 **The document has one column, the pane's width.** The kit states no measure: a page that wants
-one caps its own content box (file-browse gives its pages `--measure-wide` and its code page none).
+one caps its own content box, and `file-browse` caps none: its pages take the pane.
 The column is centred in the pane and every block inside starts on its left edge, prose capped on
 its right. That is what keeps a paragraph and the table under it on one vertical: the prose family
 centres each block on its own width, which is right for a document whose blocks are all one width

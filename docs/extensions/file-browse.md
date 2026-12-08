@@ -71,8 +71,8 @@ list and keeps its start number, a setext heading (`Title` over `-----`) is a
 heading, and a multi-line HTML comment is dropped whole. A fence's long row folds at its spaces, a run
 with none in it scrolls, and a fence that declared a language says which one above it. Code files are
 tokenized for JavaScript/TypeScript, JSON, CSS, HTML and templates, shell, Python, Java, YAML, and SQL;
-the tokenizer carries state across lines. A document's prose is centred in the card at the kit's measure,
-while its tables, fences and rows span the card inside its padding.
+the tokenizer carries state across lines. A document's prose fills the card the pane gives it, and so do
+its tables, fences and rows.
 
 The code panel is the one every page that reads a file draws — the review's file view included —
 so a long line behaves the same on both: it wraps, a folded row resumes on the code column, and the

@@ -214,7 +214,6 @@ describe("file page", () => {
 		// The row is the kit's pane head, narrowed by this page: no inset of its own, and no hairline
 		// over a card that already draws the frame's edge.
 		expect(BROWSE_CSS).toContain(".browse-page .bf-pane__head{padding-inline:0;border-bottom:0}");
-		expect(BROWSE_CSS).toContain(".browse-page .bf-pane__head>*{max-width:var(--column,none);margin-inline:auto}");
 		expect(BROWSE_CSS).toContain(".browse-content-head__name{color:var(--text)}");
 	});
 });
