@@ -78,6 +78,8 @@ interface Layout {
 	tree: TreeNode;
 	currentRel: string;
 	main: string;
+	/** One row above the document, inside the pane: the file's path and its facts. */
+	paneHead?: string;
 	footerNote: string;
 	/** Extra classes on `main`, for page-scoped rules. */
 	mainClass?: string;
@@ -124,6 +126,7 @@ ${SPRITE}`),
 					mainId: "main",
 					label: "content",
 					...(layout.mainClass === undefined ? {} : { mainClass: layout.mainClass }),
+					...(layout.paneHead === undefined ? {} : { head: raw(layout.paneHead) }),
 					body: raw(layout.main),
 				},
 			},
@@ -357,7 +360,9 @@ function renderFileActions(page: FilePage, download: string, wrap: boolean): str
 
 /** Render a file page (text, Markdown, image, binary, or over-size). */
 export function renderFilePage(page: FilePage): string {
-	const name = page.rel.slice(page.rel.lastIndexOf("/") + 1);
+	const slash = page.rel.lastIndexOf("/");
+	const dir = slash === -1 ? "" : page.rel.slice(0, slash + 1);
+	const name = page.rel.slice(slash + 1);
 	const spec = languageOf(name);
 	// Text is always served as octet-stream, so the response type says nothing about the file; the
 	// language label, size, and date are the useful metadata.
@@ -367,10 +372,16 @@ export function renderFilePage(page: FilePage): string {
 	// lines can never disagree. A file reads across the pane, so wrapped is the answer a first visit
 	// gets; the reader's stored choice replaces it, in the client.
 	const wrap = true;
-	// The record's head is the one place a file states what it is: every kind says the same line,
-	// there being no second row above the card to say it on.
-	const metaLine = `<span class="bf-record__meta">${escapeHtml(meta)}</span>`;
-	const head = `<div class="bf-record__head">${iconMarkup(spec)}<h1 class="bf-record__title">${escapeHtml(name)}</h1>${metaLine}<span class="bf-spacer"></span>${renderFileActions(page, download, wrap)}</div>`;
+	// The pane's row states the file once: where it is, then what it is. The card below is the record —
+	// its icon, its name and the actions — so the facts are not said again there, and a deep path is a
+	// line a reader reads instead of the tree's title attribute. The directory is quiet and the name is
+	// in ink, because the same name heads the card and the row has to agree with it rather than repeat it.
+	// A directory is also the page it names: the prefix is the one way back up from a deep file.
+	const parent = dir
+		? `<a class="browse-content-head__dir" href="${page.base}/browse/${encodePath(dir.slice(0, -1))}" title="${escapeHtml(`Browse ${dir}`)}">${escapeHtml(dir)}</a>`
+		: `<span class="browse-content-head__dir"></span>`;
+	const contentHead = `<p class="browse-content-head"><span class="browse-content-head__path" title="${escapeHtml(page.rel)}">${parent}<span class="browse-content-head__name">${escapeHtml(name)}</span></span><span class="bf-record__meta">${escapeHtml(meta)}</span></p>`;
+	const head = `<div class="bf-record__head">${iconMarkup(spec)}<h1 class="bf-record__title">${escapeHtml(name)}</h1><span class="bf-spacer"></span>${renderFileActions(page, download, wrap)}</div>`;
 
 	const isMarkdown = page.file.kind === "markdown";
 	const rendered = isMarkdown && !page.markdownRaw;
@@ -405,14 +416,15 @@ export function renderFilePage(page: FilePage): string {
 		content = `<div class="bf-empty"><p class="bf-empty__title">Looks like a binary file.</p><p class="bf-empty__sub">${escapeHtml(formatSize(page.file.size))} · ${escapeHtml(page.file.mime)}</p>${download}</div>`;
 	}
 
-	// The facts the record's head states, in the page's own words, and nothing twice.
+	// The facts the pane's row states, in the page's own words, and nothing twice.
 	return renderLayout({
 		base: page.base,
 		title: tabTitle("browse", page.rel),
 		rootLabel: page.rootLabel,
 		tree: page.tree,
 		currentRel: page.rel,
-		mainClass: rendered ? "browse-page browse-measure" : "browse-page",
+		mainClass: rendered ? "browse-page browse-measure browse-file" : "browse-page browse-file",
+		paneHead: contentHead,
 		keys,
 		main: `<div class="bf-record">${head}${content}</div>\n    ${notes.map((note) => `<p class="bf-note">${escapeHtml(note)}</p>`).join("\n    ")}`,
 		footerNote: page.rel,

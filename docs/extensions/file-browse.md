@@ -5,13 +5,12 @@ tree, file previews, a fuzzy quick open, and the change list its tags and marker
 come from. Nothing on the page writes.
 
 In a wide window the page is a rail and a pane: the tree on the left, folded from the
-control at the end of its root row, and the document on the right, its kind, size and
-date stated once on the card's own head. Nothing stands between the tree and the window's
-edge above it, or between the document and its card: the header is the shell's two rows
-as the board draws them — what the page is serving, then the page's one control, the
-quick open.
+control at the end of its root row, and the document on the right, its path, kind, size
+and date stated once on the row above its card. Nothing stands between the tree and the
+window's edge above it: the header is the shell's two rows as the board draws them — what
+the page is serving, then the page's one control, the quick open.
 
-<img src="../../assets/screens/file-browse.png" alt="The file browser: a collapsible tree beside a rendered Markdown file" width="1280" height="1072">
+<img src="../../assets/screens/file-browse.png" alt="The file browser: a collapsible tree beside a rendered Markdown file" width="1280" height="1099">
 
 - **Read-only.** The server answers `GET` and `HEAD`, binds `127.0.0.1`, and
   never edits a file.
@@ -26,7 +25,7 @@ quick open.
 | Open the page | `/browse` — at the working directory, `/browse <path>` for a subdirectory, `/browse @<file>` to open that file |
 | Jump to a file | `Ctrl+K` (`Cmd+K`), then type part of the path |
 | Read Markdown as a page | click the file; the head's strip switches to the raw view |
-| See what a file is | the card's head: its kind, size and date |
+| See what a file is | the row above it: its path, kind, size and date; click a folder there to list it |
 | Look at an image | click it — thumbnails are inline in the listing |
 | See how much is uncommitted | the **changes** tag in the header, which counts the changed files and their totals |
 | Paste a line reference | select lines, then the `⋯` menu's copy reference |

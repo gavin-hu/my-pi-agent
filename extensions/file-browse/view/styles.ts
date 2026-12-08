@@ -45,14 +45,27 @@ body.palette-open{overflow:hidden}
    gutter as the shell's rows, so a card and a table share one inset. There is no head row above the
    pane any more, so the shell's chrome row is gone from both sides and the air the document needs
    sits on the content it heads.
-   No column is declared: the kit states no measure and this page states none either, so a listing, a
-   document and a code panel all read across the pane. The 2k step that capped a listing at 1200px
+   No column is declared: the kit states no measure and this page states none either, so a listing,
+   a document and a code panel all read across the pane. The 2k step that capped a listing at 1200px
    went with the cap — a measurement a reader could only meet by scrolling less. */
 .browse-page{padding:0 var(--space-6) var(--space-5)}
 .browse-page .bf-pane__content{padding-top:var(--space-5)}
 /* A document fills the card the pane gives it, and a fence or a table fills the same line — the two
    widths this page used to declare (a reading measure and a wide one) are the kit's levers for a page
    that wants them, and this page asks for neither. */
+/* A file's header: where it is, then what it is, on the shell's row above the card. It spans the
+   content box's two edges because the card below does: the gutter is the main element's, so the row
+   states no inset of its own — and no hairline either, because the card below already draws the
+   frame's edge. The kit sizes this row as a chrome band; a file names itself in one line, so the row
+   takes its own height and the card follows it closely instead of after a band and a gap. */
+.browse-file .bf-pane__head{min-height:0;padding:var(--space-3) 0 var(--space-2);border-bottom:0}
+.browse-file .bf-pane__content{padding-top:var(--space-3)}
+.browse-content-head{display:flex;align-items:baseline;flex-wrap:wrap;gap:var(--space-3);margin:0;min-width:0;font-family:var(--font-mono);font-size:var(--fs-sm);color:var(--muted)}
+.browse-content-head__path{min-width:0;overflow-wrap:anywhere}
+.browse-content-head__dir{color:var(--muted);text-decoration:none}
+.browse-content-head__dir:hover,.browse-content-head__dir:focus-visible{color:var(--text);text-decoration:underline}
+.browse-content-head__name{color:var(--text)}
+.browse-content-head .bf-record__meta{margin-left:auto}
 /* The card is the kit's record and its head is the record's row, so this page owns
    only the action group: a gap the kit cannot know, and the one line a phone keeps
    instead of a wrapped stack of buttons. */
