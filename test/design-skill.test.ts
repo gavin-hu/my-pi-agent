@@ -106,7 +106,7 @@ const STEPS = [
 	"## 5. Place two to four options, and pick one",
 	"## 6. Break it into parts, and draw what prose would blur",
 	"## 7. Bind the rollout, and prove it",
-	"## 8. Return the document",
+	"## 8. Write the document, and open it",
 ];
 
 /** The document's sections, in the order a reader judges the choice. */
@@ -291,8 +291,19 @@ describe("the design skill's pass", () => {
 		expect(missing, "a neighbour this skill never mentions").toEqual([]);
 	});
 
-	test("says it writes nothing, because a design pass is read-only", () => {
-		expect(skill, "the one rule a reader must be able to trust").toContain("writes nothing");
+	test("writes one file and opens it, because the reply's markup is not the document", () => {
+		expect(skill, "a pass that leaves the file unsaved hands back markup a client will strip").toContain(
+			"Write `<date>-<slug>.html` beside the plans the host keeps",
+		);
+		for (const opener of ["`open`", "`xdg-open`", "`start`", "`/open`"]) {
+			expect(skill, `${opener} is one door the pass has to name`).toContain(opener);
+		}
+		expect(skill, "the file lands beside the plans, never in the project").toContain("beside the plans");
+		expect(skill, "the reply carries the strip and the path, not a second document").toContain(
+			"reply with the strip and the path",
+		);
+		expect(skill, "the gate holds the write to one file").toContain("One file was written and opened");
+		expect(skill, "the contract that left the file unsaved is what this replaced").not.toContain("writes nothing");
 	});
 });
 
