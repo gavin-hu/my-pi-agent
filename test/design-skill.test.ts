@@ -1,9 +1,9 @@
 /**
  * Structure guards for the `design` skill.
  *
- * The page is a pass and the three references are what it reads while running: the media a part is drawn
- * in, the option schema and the pick, and the document template with one worked example. Five kinds of
- * drift are mechanical and therefore gated:
+ * The page is a pass and the references are what it reads while running: the media a part is drawn in, the
+ * record rules a part that moves money owes, the option schema and the pick, and the document template with
+ * one worked example. Five kinds of drift are mechanical and therefore gated:
  *
  * - a file growing past its measured ceiling, which is how a pass page starts carrying facts its
  *   references already own;
@@ -30,6 +30,7 @@ const skillDir = posixPath(join(import.meta.dir, "..", "skills", "design"));
 const skill = skillTextIn(skillDir, "SKILL.md");
 const document = skillTextIn(skillDir, "references/doc.md");
 const shape = skillTextIn(skillDir, "references/shape.md");
+const money = skillTextIn(skillDir, "references/money.md");
 const example = skillTextIn(skillDir, "references/example.md");
 
 /** A measured ceiling, which may only fall. */
@@ -41,10 +42,11 @@ interface Cap {
 
 const CAPS: readonly Cap[] = [
 	{ path: "SKILL.md", lines: 102, why: "the pass only; the media, the options and the document live below it" },
-	{ path: "references/shape.md", lines: 71, why: "one decision tree, seven media and their checks, read once" },
-	{ path: "references/options.md", lines: 52, why: "one schema, one bar, one pick, read once" },
-	{ path: "references/doc.md", lines: 110, why: "the criteria and one template, read while writing" },
-	{ path: "references/example.md", lines: 104, why: "the worked example, opened on demand and not with the template" },
+	{ path: "references/shape.md", lines: 59, why: "one decision tree, six media and their checks, read once" },
+	{ path: "references/money.md", lines: 27, why: "the record rules, opened only when a part writes money" },
+	{ path: "references/options.md", lines: 51, why: "one schema, one bar, one pick, read once" },
+	{ path: "references/doc.md", lines: 93, why: "one template, read while writing" },
+	{ path: "references/example.md", lines: 103, why: "the worked example, opened on demand and not with the template" },
 ];
 
 /**
@@ -110,7 +112,7 @@ const CELLS = [
 ];
 
 /** The media a part may be drawn in: the pass has no list of kinds to classify by. */
-const MEDIA = ["component graph", "sequence", "frame", "action table", "protocol delta", "record", "page outline"];
+const MEDIA = ["component graph", "sequence", "frame", "action table", "protocol delta", "record"];
 
 /** The skills this one hands to, and the tool that gates the result where a project has it. */
 const NEIGHBOURS = ["`next`", "`board-triage`", "`refactor`", "`plan`"];
@@ -210,16 +212,18 @@ describe("the design document", () => {
 });
 
 describe("the media a part is drawn in", () => {
-	test("names all seven, so the pass can ask for any of them", () => {
+	test("names all six, so the pass can ask for any of them", () => {
 		const missing = MEDIA.filter((medium) => !shape.includes(medium));
 		expect(missing, "a medium the reference cannot name is one no part is drawn in").toEqual([]);
 	});
 
 	test("asks the one question that replaces a classification", () => {
 		expect(shape).toContain("would a competent builder misbuild this part");
-		expect(shape, "the repair obligation is owed only where money or an outside party is involved").toContain(
-			"minor units",
+		expect(shape, "a part that writes money is sent to the record rules rather than told them twice").toContain(
+			"references/money.md",
 		);
+		expect(money, "the money rules are owed by the record medium and live in one place").toContain("minor units");
+		expect(money, "a correction is a reversal, never an update").toContain("reversal");
 	});
 });
 
