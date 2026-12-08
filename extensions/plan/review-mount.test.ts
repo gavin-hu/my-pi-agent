@@ -6,9 +6,9 @@
  * the remembered port, and the pin by that id, and draws the port chip in the context it
  * filed with it, so an id the session did not give it is a port nobody names.
  *
- * The shipped door — `/plans`'s Enter, which opens the read-only view — is driven with
- * the mount substituted: the refusal stops the start before it would bind a socket or open
- * a browser, and the reason it refused is what the person reads.
+ * The shipped door — `/plans`'s read, whose `w` opens the page — is driven with the mount
+ * substituted: the refusal stops the start before it would bind a socket or open a browser, and
+ * the reason it refused is what the person reads.
  */
 
 import { describe, expect, test } from "bun:test";
@@ -39,7 +39,10 @@ describe("the review's mount", () => {
 				},
 			});
 			await emit(fakePi.pi, "session_start", { reason: "startup" }, ctx);
-			// The list's Enter selects the plan, which is what opens the view.
+			// The list's Enter opens the read on the terminal; `w` on the read asks for the page, which is
+			// the only door left that mounts a server. The third mount is the list the read returned to,
+			// and it presses nothing, so the command ends there rather than reading again.
+			let mounts = 0;
 			ctx.ui.custom = async (
 				factory: (tui: unknown, theme: unknown, keys: unknown, done: () => void) => { handleInput(data: string): void },
 			) => {
@@ -49,7 +52,9 @@ describe("the review's mount", () => {
 					{},
 					() => {},
 				);
-				component.handleInput("\r");
+				if (mounts === 0) component.handleInput("\r");
+				else if (mounts === 1) component.handleInput("w");
+				mounts += 1;
 				return undefined;
 			};
 

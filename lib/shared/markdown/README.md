@@ -6,7 +6,7 @@ Markdown, read twice and owned once: [`scan.ts`](./scan.ts) finds where a block 
 turns text into text and reaches nothing that paints or serves it, which the layer gate holds.
 The module-by-module inventory is the `shared/markdown/` row of [`../../README.md`](../../README.md).
 
-## One block scan, two renderers
+## One block scan, and the pages that draw it
 
 Two surfaces render a Markdown document — the review page (`extensions/plan`) and the browse file
 view (`extensions/file-browse`) — and both need the same answer to "where does a block begin and
@@ -31,7 +31,7 @@ Two served pages read Markdown written by a model or a person: the plan review's
 board's card notes. Both need the same two answers — what an inline token is, and which target a
 link may point at — so `inline.ts` holds one body of each and exports `INLINE_MARKDOWN_JS` for a
 bundle to splice. The review page's block half
-([`../../../extensions/plan/web/web-markdown.ts`](../../../extensions/plan/web/web-markdown.ts)) calls
+([`../../../lib/surface/page/markdown-view.ts`](../../../lib/surface/page/markdown-view.ts)) calls
 `renderInline` for the text inside a block; the board calls it for each note. A page that writes its
 own is how one of them starts accepting a `javascript:` target the other refuses.
 

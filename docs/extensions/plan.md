@@ -20,7 +20,7 @@ On that screen `◼` is a done step, `◻` a pending one, a dot marks what chang
 | Approve and start | `a`, then `y` — steps become your todo list |
 | Ask for a change | `r` to refine, or comment in the browser |
 | Leave without approving | `Esc` sends it back for another round; `x` leaves plan mode — the plan file stays either way |
-| Move between the store's lanes | `/plans`, then `Tab`/`Shift+Tab` — `Unsigned`, `Approved`, `Closed`, `Unrecorded`, each with its count — and `Enter` to read one. A lane is a view, never a selection: `d` and `s` still reach the plan under the cursor and the store |
+| Move between the store's lanes | `/plans`, then `Tab`/`Shift+Tab` — `Unsigned`, `Approved`, `Closed`, `Unrecorded`, each with its count — and `Enter` to read one on the terminal screen, read-only: no `a`/`r`/`x`, and `w` inside it is the page. A lane is a view, never a selection: `d` and `s` still reach the plan under the cursor and the store |
 | Keep the store small | `/plans`, then `s` — this store — or `S` for every store; each asks with the counts it would take |
 | Remove one plan | `/plans`, then `d` on the row |
 

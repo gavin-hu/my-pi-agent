@@ -96,7 +96,8 @@ and its count go, and every block returns.
 
 The page is this machine's alone: its link carries a token minted when the review
 opened, and only the page that token served draws **Approve & run**. To read a plan
-later without writing to it, `/plans` and `Enter` open the same document as a view.
+later without writing to it, `/plans` and `Enter` open the same document on the terminal,
+read-only; `w` inside that read is this page.
 
 ## Read only what changed
 
@@ -120,7 +121,8 @@ approved.
 ```
 
 The list shows every saved plan with its file name, title, when it last changed, and
-its step progress, newest first; `Enter` opens one in the browser to read. Plans live under
+its step progress, newest first; `Enter` reads one on the review screen with the signing
+keys gone, and `w` opens it in the browser to comment. Plans live under
 `~/.pi/agent/repos/<repo-id>/plans/`, so every worktree of a repository shares the same
 store.
 

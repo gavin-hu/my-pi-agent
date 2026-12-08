@@ -8,8 +8,9 @@
  * it used to fill are gone from the document, and the only way a card changes is a tool.
  *
  * A note is the one field that is not a `textContent` write: its prose is Markdown, read by
- * the kit's one inline renderer (`lib/shared/markdown/inline.ts`), which appends text nodes and the
- * four inline atoms and never parses markup. That renderer is spliced into this fragment
+ * the kit's one walk (`lib/surface/page/markdown-view.ts`), which draws the note's lines as
+ * paragraphs and a fence in it as a fence, and whose inline half appends text nodes and the four
+ * atoms and never parses markup. That renderer is spliced into this fragment
  * rather than the bundle's top level — it is only ever read here, and inside this closure it
  * resolves `el` to `board.el` instead of making the page's builder a `window` global.
  * Everything else here is set as text, like the rest of the page.
@@ -30,7 +31,9 @@
  *
  * The source crosses the boundary as text, because `lib/shared/markdown/inline.ts` and
  * `lib/shared/workflow/round-text.ts` are not importable from a page's bundle; `__INLINE_MARKDOWN__`,
- * `__SHORTEN_PATH__` and `__RAN_CLAUSE__` are rules a served script must never carry twice.
+ * `__SHORTEN_PATH__` and `__RAN_CLAUSE__` are rules a served script must never carry twice, and
+ * `__MARKDOWN_SHAPE__`, `__MARKDOWN_VIEW__` and `__NOTE_POLICY__` are the document's walk, whose own
+ * three holes are filled the same way.
  */
 
 import type { Fragment } from "../../../lib/surface/page/bundle.ts";
@@ -39,7 +42,7 @@ export function dialogFragment(): Fragment {
 	return {
 		name: "dialog",
 		provides: [],
-		needs: ["N", "renderInline", "shortenPath", "ranClause"],
+		needs: ["N", "renderInline", "shape", "renderProse", "notePolicy", "shortenPath", "ranClause"],
 		source: dialogTemplate,
 	};
 }
@@ -91,6 +94,12 @@ __RAN_CLAUSE__
   }
 
 __INLINE_MARKDOWN__
+
+__MARKDOWN_SHAPE__
+
+__MARKDOWN_VIEW__
+
+__NOTE_POLICY__
 
   /** Fill the dialog's contents from a card, without opening or closing it. */
   function fillDialog(card, view) {
@@ -286,11 +295,13 @@ __INLINE_MARKDOWN__
       // The prose is the record and reads at body size; who wrote it and when is its
       // footnote, so it follows the sentence instead of standing over it.
       var row = el("li", N.dialogNote);
-      // A note is Markdown, read by the kit's one inline renderer: a backtick, a bold word,
-      // or an ordinary URL reads as what it says, a target the policy refuses stays text,
-      // and nothing a person typed can become markup.
-      var text = el("p", N.dialogNoteText);
-      renderInline(text, note.text);
+      // A note is Markdown, read by the kit's one walk: its lines are paragraphs, a fence in it is
+      // drawn as one, and the inline atoms inside are the shared renderer's, so a backtick, a bold
+      // word or an ordinary URL reads as what it says, a target the policy refuses stays text, and
+      // nothing a person typed can become markup. A note refuses a heading ladder and has no plan
+      // row, so it passes the note policy rather than the document default.
+      var text = el("div", N.dialogNoteText);
+      renderProse(text, note.text, notePolicy);
       row.appendChild(text);
       var foot = el("p", N.dialogNoteFoot);
       foot.appendChild(el("span", N.dialogNoteBy, note.by));

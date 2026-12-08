@@ -11,14 +11,17 @@
 import { describe, expect, test } from "bun:test";
 import { mkdirSync, utimesSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { CONFIG_DIR_NAME } from "@earendil-works/pi-coding-agent";
+import { CONFIG_DIR_NAME, type ExtensionContext, type KeybindingsManager } from "@earendil-works/pi-coding-agent";
+import { FULL_SCREEN_OVERLAY } from "../../lib/surface/tui/frame.ts";
+import type { MountedComponent } from "../../test/helpers/context.ts";
 import { tempDir, withAgentDir } from "../../test/helpers/env.ts";
+import { fakeTui } from "../../test/helpers/fakes.ts";
 import { writeConfig } from "../../test/helpers/fixtures/footer.ts";
 import { planCtx, storedSamplePlan } from "../../test/helpers/fixtures/plan.ts";
 import { type FakePlanRuntime, type PlanCommandOptions, fakePlanRuntime } from "../../test/helpers/plan-command.ts";
 import { remoteCtx } from "../../test/helpers/remote-ui.ts";
 import type { PlanReviewResult, PlanWebReview } from "./web.ts";
-import { type StoreDoor, removePlan, sweepAnswer, viewPlan } from "./store-actions.ts";
+import { type StoreDoor, removePlan, sweepAnswer, viewPlan, viewPlanInTerminal } from "./store-actions.ts";
 
 const DAY = 24 * 60 * 60 * 1000;
 const NOW = Date.parse("2026-11-22T12:00:00.000Z");
@@ -48,7 +51,7 @@ function door(options: PlanCommandOptions & { open?: string } = {}, mode: "tui" 
 		closeFor: async () => {},
 		closeAll: async () => {},
 	};
-	const { ctx, notifications } = mode === "tui" ? planCtx({ cwd: "/repo" }) : remoteCtx({ cwd: "/repo" });
+	const { ctx, notifications } = mode === "tui" ? planCtx({ mode: "tui", cwd: "/repo" }) : remoteCtx({ cwd: "/repo" });
 	const store: StoreDoor = { pi: undefined as never, runtime: runtime.runtime, web, ctx };
 	return { store, opened, notifications, removeCalls: runtime.removeCalls };
 }
@@ -63,6 +66,27 @@ function planStore(prefix: string, names: Array<[string, number]>): string {
 		utimesSync(path, (NOW - days * DAY) / 1_000, (NOW - days * DAY) / 1_000);
 	}
 	return dir;
+}
+
+/** The factory the host's `ui.custom` takes, as the host declares it. */
+type CustomFactory = Parameters<ExtensionContext["ui"]["custom"]>[0];
+
+/**
+ * Mount the terminal read the way the host does, pressing `keys` once the screen has focus.
+ *
+ * The overlay is recorded rather than argued about: a full-screen read that mounted into the dock
+ * would still answer its keys, so the suite has to see what the door asked the host for.
+ */
+function mountRead(store: StoreDoor, keys: readonly string[]): Array<{ overlay: unknown }> {
+	const mounts: Array<{ overlay: unknown }> = [];
+	const keybindings = {} as KeybindingsManager;
+	const install = async (factory: CustomFactory, overlay?: unknown): Promise<void> => {
+		const component = factory(fakeTui(24), store.ctx.ui.theme, keybindings, () => {}) as MountedComponent;
+		for (const key of keys) component.handleInput(key);
+		mounts.push({ overlay });
+	};
+	store.ctx.ui.custom = install as ExtensionContext["ui"]["custom"];
+	return mounts;
 }
 
 describe("viewPlan", () => {
@@ -83,6 +107,40 @@ describe("viewPlan", () => {
 		expect(opened).toEqual([]);
 		expect(notifications.at(-1)).toContain("needs a browser on this machine");
 		expect(notifications.at(-1)).toContain(storedSamplePlan().relativePath);
+	});
+});
+
+describe("viewPlanInTerminal", () => {
+	test("mounts the screen in the full overlay and starts no page", async () => {
+		const { store, opened } = door({ file: storedSamplePlan() });
+		const mounts = mountRead(store, ["\x1b"]);
+
+		await viewPlanInTerminal(store, storedSamplePlan());
+
+		expect(mounts).toHaveLength(1);
+		expect(mounts[0]?.overlay).toBe(FULL_SCREEN_OVERLAY);
+		expect(opened).toEqual([]);
+	});
+
+	test("w closes the read and opens the page instead", async () => {
+		const { store, opened, notifications } = door({ file: storedSamplePlan() });
+		mountRead(store, ["w"]);
+
+		await viewPlanInTerminal(store, storedSamplePlan());
+
+		expect(opened).toEqual([storedSamplePlan().path]);
+		expect(notifications.at(-1)).toContain("Plan view: opened");
+	});
+
+	test("a session with no terminal gets the page, the reader it always had", async () => {
+		const { store, opened, notifications } = door({ file: storedSamplePlan() }, "remote");
+		const mounts = mountRead(store, []);
+
+		await viewPlanInTerminal(store, storedSamplePlan());
+
+		expect(mounts).toEqual([]);
+		expect(opened).toEqual([]);
+		expect(notifications.at(-1)).toContain("needs a browser on this machine");
 	});
 });
 
