@@ -12,7 +12,7 @@
 
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import type { Page } from "playwright-core";
-import { launchReviewBrowser, mountReview, openPlanTab, REVIEW_CHROME, type TestBrowser } from "../../../test/helpers/plan-browser.ts";
+import { launchReviewBrowser, mountReview, openPlanTab, REVIEW_CHROME } from "../../../test/helpers/plan-browser.ts";
 import { sectionDigests } from "../doc/digest.ts";
 import { reviewPageData } from "./web-payload.ts";
 
@@ -40,9 +40,20 @@ interface Halves {
 	text: string;
 }
 
+/** The little of a node this read touches, so the case needs no DOM lib. */
+interface HalfNode {
+	hidden: boolean;
+	textContent: string | null;
+	querySelector(selector: string): HalfNode | null;
+	firstElementChild: HalfNode | null;
+}
+
 /** Every old half in the document, and whether the page is showing it. */
 function halves(): Halves {
-	const doc = globalThis as unknown as { document: Document; getComputedStyle(node: Element): { textDecorationLine: string } };
+	const doc = globalThis as unknown as {
+		document: { querySelectorAll(selector: string): { length: number } & Record<number, HalfNode | undefined> };
+		getComputedStyle(node: HalfNode): { textDecorationLine: string };
+	};
 	const nodes = doc.document.querySelectorAll(".bf-diff--old");
 	let shown = 0;
 	let struck = false;
@@ -51,7 +62,7 @@ function halves(): Halves {
 		const node = nodes[index];
 		if (node === undefined) continue;
 		// `hidden` is a property the view sets, so a parent's rule cannot be mistaken for a view's.
-		if (!(node as unknown as { hidden: boolean }).hidden) shown += 1;
+		if (!node.hidden) shown += 1;
 		const body = node.querySelector(".bf-diff__body");
 		if (body !== null) {
 			text += body.textContent ?? "";
@@ -71,11 +82,12 @@ async function view(page: Page, name: "All" | "Changed"): Promise<void> {
 	await page.getByRole("button", { name }).first().click();
 	await page.waitForFunction(
 		(wanted: string) => {
-			const doc = globalThis as unknown as { document: Document };
+			const doc = globalThis as unknown as {
+				document: { querySelectorAll(selector: string): { length: number } & Record<number, { hidden: boolean } | undefined> };
+			};
 			const nodes = doc.document.querySelectorAll(".bf-diff--old");
 			if (nodes.length === 0) return false;
-			const first = nodes[0] as unknown as { hidden: boolean };
-			return first.hidden === (wanted === "All");
+			return nodes[0]?.hidden === (wanted === "All");
 		},
 		name,
 		{ timeout: 10_000 },
@@ -83,7 +95,7 @@ async function view(page: Page, name: "All" | "Changed"): Promise<void> {
 }
 
 describe.skipIf(REVIEW_CHROME === undefined)("the old half of a moved block", () => {
-	let browser: TestBrowser;
+	let browser: Awaited<ReturnType<typeof launchReviewBrowser>>;
 	let mount: Awaited<ReturnType<typeof mountReview>>;
 
 	beforeAll(async () => {
@@ -130,10 +142,12 @@ describe.skipIf(REVIEW_CHROME === undefined)("the old half of a moved block", ()
 		// halves are back, which is the fact this case is about.
 		await page.waitForFunction(
 			() => {
-				const doc = globalThis as unknown as { document: Document };
+				const doc = globalThis as unknown as {
+					document: { querySelectorAll(selector: string): { length: number } & Record<number, { hidden: boolean } | undefined> };
+				};
 				const nodes = doc.document.querySelectorAll(".bf-diff--old");
 				if (nodes.length === 0) return false;
-				return (nodes[0] as unknown as { hidden: boolean }).hidden === false;
+				return nodes[0]?.hidden === false;
 			},
 			undefined,
 			{ timeout: 10_000 },
