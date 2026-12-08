@@ -97,11 +97,6 @@ describe("web components", () => {
 		}
 	});
 
-	test("gives Markdown two widths: prose reads, data reaches", () => {
-		expect(WEB_COMPONENTS_CSS).toContain(".bf-md>*{max-width:var(--measure-prose)");
-		expect(WEB_COMPONENTS_CSS).toContain("max-width:var(--measure-wide)");
-	});
-
 	test("styles the Markdown extras the renderer emits", () => {
 		for (const selector of [
 			".bf-md li.task{",
@@ -201,7 +196,7 @@ describe("web layout", () => {
 		// A definite height is what bounds the panes; min-height alone lets the
 		// document scroll instead, which breaks the sticky headers and the panes.
 		expect(WEB_SHELL_CSS).toContain(
-			".bf-app{--pane-column:100%;--prose-cap:32rem;display:flex;flex-direction:column;height:100vh;min-height:0;overflow:hidden;",
+			".bf-app{--pane-column:100%;display:flex;flex-direction:column;height:100vh;min-height:0;overflow:hidden;",
 		);
 		// The fallback first, then the unit that follows a phone's visible viewport.
 		expect(WEB_SHELL_CSS).toContain(".bf-app{height:100dvh}");

@@ -58,7 +58,7 @@ export const REVIEW_CSS = pageSheet(
 /* The document is the kit's Markdown body: one prose vocabulary for every page that renders a
    file. Only its box is this page's — the measure comes from the blocks, which keep the comment
    rail in their gutter, and the scroll box stays the shell's main pane. */
-.bf-review.bf-md{max-width:none;overflow-x:hidden;overflow-y:auto}
+.bf-review.bf-md{overflow-x:hidden;overflow-y:auto}
 /* Sticky header: the kit's toolbar says who the page is of and how it is doing, and the
    control row under it holds the page's own actions (the kit's shape; see lib/surface/web/README.md). */
 /* The subject is the plan's title, so it is read from its head — the kit cuts a path's head
@@ -200,8 +200,7 @@ export const REVIEW_CSS = pageSheet(
 /* The document: the wide column centred, with a comment rail in its left margin, and the text
    inside it stopping at the kit's reading measure — a plan's sentences are read, its tables and
    rows are compared. */
-.bf-review>.bf-block{position:relative;width:100%;max-width:var(--measure-wide);margin:0 auto;padding:3px 8px 3px var(--review-gutter);border-radius:var(--radius-md);overflow-wrap:break-word}
-.bf-review>.bf-block>:is(p,ul,ol,blockquote,h1,h2,h3,h4,h5,h6,figure,hr,details){max-width:var(--measure-prose)}
+.bf-review>.bf-block{position:relative;width:100%;padding:3px 8px 3px var(--review-gutter);border-radius:var(--radius-md);overflow-wrap:break-word}
 /* The kit gaps one list from the next, which would put a blank line between every two steps: a
    run is drawn item by block, so its items sit flush and the gap belongs to the item that ends
    the run. */
@@ -329,7 +328,7 @@ ${hoverless(".bf-block__add{opacity:1}")}
    no reading progress, and the comments stay with the blocks they belong to. */
 @media print{
 .bf-review{padding:0}
-.bf-review>.bf-block{max-width:none;padding:0 0 6px}
+.bf-review>.bf-block{padding:0 0 6px}
 .bf-block__rail,.bf-composer,.bf-block__add,.bf-tabs--fill,.review-note{display:none}
 /* A printed review is the whole plan, never the view the reader had on screen: the
    base layer's hidden rule is !important, so the un-hide has to be too, and a thread

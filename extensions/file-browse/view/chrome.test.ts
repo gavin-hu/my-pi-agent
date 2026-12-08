@@ -177,7 +177,7 @@ describe("the rail and the column", () => {
 		// The column is the page's, not the document's: a folder's table wants a line a reader can
 		// follow as much as a paragraph does, and at 2k an uncapped listing ran 1692px.
 		expect(BROWSE_CSS).toContain(
-			".browse-page{--column:var(--measure-wide);--prose-cap:32rem;--pane-column:var(--column);padding:0 var(--space-6) var(--space-5)}",
+			".browse-page{--column:var(--measure-wide);--pane-column:var(--column);padding:0 var(--space-6) var(--space-5)}",
 		);
 		// The pane has no head row — the breadcrumbs and the facts that rode it went — so the document's
 		// air is the content's own: there is no chrome row above it to be flush with.
@@ -186,7 +186,7 @@ describe("the rail and the column", () => {
 		expect(BROWSE_CSS).not.toContain(".browse-file-facts{");
 		// A document reads at the prose measure while its fences and tables reach the page's wide
 		// column; a listing keeps that wide column throughout.
-		expect(BROWSE_CSS).toContain(".browse-doc{--prose-cap:var(--measure-prose);--column:var(--measure-wide)}");
+		expect(BROWSE_CSS).toContain(".browse-doc{--column:var(--measure-wide)}");
 		// 148 columns of 13px mono at 2k, and no further, for the listing alone.
 		expect(BROWSE_CSS).toContain(".browse-page:not(.browse-doc){--column:1200px}");
 		// The page no longer states an edge of its own: one wrapper, one left edge, the shell's.
