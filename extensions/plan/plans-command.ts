@@ -7,11 +7,13 @@
  * guessed at, because a word is data the screen owns and the command would only spell it twice.
  *
  * The screen takes the dock to itself while it is open, like the other list screens, because it
- * shares the editor slot with the goal and todo rails. A view opened from it runs after the
- * screen closes, so the input focus is free again.
+ * shares the editor slot with the goal and todo rails. A read opened from it runs after the screen
+ * closes — so the input focus is free again — and it returns to the list on the lane and row it was
+ * opened from, because the list is where a reader compares plans rather than a door they leave by.
  */
 
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
+import type { PlanState } from "./ledger.ts";
 import type { PlanIndexComponent } from "./plan-index.ts";
 import type { PlanSummary } from "./plans.ts";
 import type { PlanRuntime } from "./runtime.ts";
@@ -33,7 +35,9 @@ async function openStore(door: StoreDoor): Promise<void> {
 	const moved = runtime.plans.takeNotice();
 	if (moved) ctx.ui.notify(moved, "info");
 	const summarise = (): Promise<PlanSummary[]> => runtime.plans.index(ctx.cwd);
-	const summaries = await summarise();
+	// The loop's copy of the walk: `r` on the screen replaces it, so a list re-mounted after a read
+	// draws the rows the reader last saw rather than the ones the command started with.
+	let summaries = await summarise();
 
 	if (ctx.mode !== "tui") {
 		const { formatPlanIndex } = await import("./plan-index.ts");
@@ -41,49 +45,63 @@ async function openStore(door: StoreDoor): Promise<void> {
 		return;
 	}
 
-	let selected: PlanSummary | undefined;
 	const { withRailsSuppressed } = await import("../../lib/kernel/host/rails.ts");
 	const { PlanIndexComponent: Screen } = await import("./plan-index.ts");
 	// What a key does to the store loads with the screen, not with the command: a registration that
 	// carried the sweep would pay for a surface this session may never open.
-	const { removePlan, sweepAnswer, viewPlan } = await import("./store-actions.ts");
+	const { removePlan, sweepAnswer, viewPlanInTerminal } = await import("./store-actions.ts");
 	// The slot, resolved where the screen is mounted: the registration graph pays for nothing.
 	const { dockSlot } = await import("../../lib/surface/tui/dock.ts");
-	await withRailsSuppressed(pi, () =>
-		ctx.ui.custom<void>((tui, theme, _keybindings, done) => {
-			const component: PlanIndexComponent = new Screen({
-				summaries,
-				dir,
-				theme,
-				onDelete: async (summary) => {
-					const plan = await runtime.plans.read(ctx.cwd, summary.path);
-					if (!plan) {
-						const { sanitizeLine } = await import("../../lib/kernel/core/text.ts");
-						return { refused: `No plan at ${sanitizeLine(summary.relativePath)}; it moved since the list.` };
-					}
-					return removePlan(door, plan);
-				},
-				onSweep: (scope) => sweepAnswer(door, scope),
-				onSelect: (summary) => {
-					selected = summary;
-					done();
-				},
-				onClose: () => done(),
-				reload: summarise,
-				requestRender: () => tui.requestRender(),
-				viewportRows: () => dockSlot(tui.terminal?.rows),
-			});
-			return component;
-		}),
-	);
-	if (!selected) return;
-	const plan = await runtime.plans.read(ctx.cwd, selected.path);
-	if (!plan) {
-		const { sanitizeLine } = await import("../../lib/kernel/core/text.ts");
-		ctx.ui.notify(`No plan at ${sanitizeLine(selected.relativePath)}; it moved since the list.`, "warning");
-		return;
+
+	// One plan open at a time, and the list is what a read returns to: its lane and its row are
+	// carried back into the next mount, so returning is returning rather than landing on row one.
+	let lane: PlanState | undefined;
+	let startAt: string | undefined;
+	for (;;) {
+		let selected: PlanSummary | undefined;
+		await withRailsSuppressed(pi, () =>
+			ctx.ui.custom<void>((tui, theme, _keybindings, done) => {
+				const component: PlanIndexComponent = new Screen({
+					summaries,
+					dir,
+					...(lane === undefined ? {} : { lane }),
+					...(startAt === undefined ? {} : { startAt }),
+					theme,
+					onDelete: async (summary) => {
+						const plan = await runtime.plans.read(ctx.cwd, summary.path);
+						if (!plan) {
+							const { sanitizeLine } = await import("../../lib/kernel/core/text.ts");
+							return { refused: `No plan at ${sanitizeLine(summary.relativePath)}; it moved since the list.` };
+						}
+						return removePlan(door, plan);
+					},
+					onSweep: (scope) => sweepAnswer(door, scope),
+					onSelect: (summary) => {
+						selected = summary;
+						done();
+					},
+					onClose: () => done(),
+					reload: async () => {
+						summaries = await summarise();
+						return summaries;
+					},
+					requestRender: () => tui.requestRender(),
+					viewportRows: () => dockSlot(tui.terminal?.rows),
+				});
+				return component;
+			}),
+		);
+		if (!selected) return;
+		lane = selected.state;
+		startAt = selected.relativePath;
+		const plan = await runtime.plans.read(ctx.cwd, selected.path);
+		if (!plan) {
+			const { sanitizeLine } = await import("../../lib/kernel/core/text.ts");
+			ctx.ui.notify(`No plan at ${sanitizeLine(selected.relativePath)}; it moved since the list.`, "warning");
+			continue;
+		}
+		await viewPlanInTerminal(door, plan);
 	}
-	await viewPlan(door, plan);
 }
 
 export function registerPlansCommand(
