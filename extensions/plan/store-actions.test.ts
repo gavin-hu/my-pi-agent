@@ -11,7 +11,7 @@
 import { describe, expect, test } from "bun:test";
 import { mkdirSync, utimesSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { CONFIG_DIR_NAME, type ExtensionContext } from "@earendil-works/pi-coding-agent";
+import { CONFIG_DIR_NAME, type ExtensionContext, type KeybindingsManager } from "@earendil-works/pi-coding-agent";
 import { FULL_SCREEN_OVERLAY } from "../../lib/surface/tui/frame.ts";
 import type { MountedComponent } from "../../test/helpers/context.ts";
 import { tempDir, withAgentDir } from "../../test/helpers/env.ts";
@@ -66,6 +66,9 @@ function planStore(prefix: string, names: Array<[string, number]>): string {
 	return dir;
 }
 
+/** The factory the host's `ui.custom` takes, as the host declares it. */
+type CustomFactory = Parameters<ExtensionContext["ui"]["custom"]>[0];
+
 /**
  * Mount the terminal read the way the host does, pressing `keys` once the screen has focus.
  *
@@ -74,8 +77,9 @@ function planStore(prefix: string, names: Array<[string, number]>): string {
  */
 function mountRead(store: StoreDoor, keys: readonly string[]): Array<{ overlay: unknown }> {
 	const mounts: Array<{ overlay: unknown }> = [];
-	const install = async (factory: any, overlay?: unknown): Promise<void> => {
-		const component = factory(fakeTui(24), store.ctx.ui.theme, {}, () => {}) as MountedComponent;
+	const keybindings = {} as KeybindingsManager;
+	const install = async (factory: CustomFactory, overlay?: unknown): Promise<void> => {
+		const component = factory(fakeTui(24), store.ctx.ui.theme, keybindings, () => {}) as MountedComponent;
 		for (const key of keys) component.handleInput(key);
 		mounts.push({ overlay });
 	};
@@ -133,6 +137,7 @@ describe("viewPlanInTerminal", () => {
 		await viewPlanInTerminal(store, storedSamplePlan());
 
 		expect(mounts).toEqual([]);
+		expect(opened).toEqual([]);
 		expect(notifications.at(-1)).toContain("needs a browser on this machine");
 	});
 });
