@@ -12,6 +12,7 @@
 import { basename } from "node:path";
 import { fenceLanguage, highlightLines } from "../../../lib/kernel/core/highlight.ts";
 import { codeBody, fenceInfo, type PlanBlock } from "../blocks.ts";
+import { beforeByBlock } from "../doc/diff.ts";
 import { type BandLine } from "../doc/contract.ts";
 import { blockChangeMarks, pageRevision, planBody, type SectionDigest, sanitizePlanText } from "../doc/digest.ts";
 import {
@@ -50,6 +51,14 @@ export interface PageBlock extends PlanBlock {
 	primitive?: Primitive;
 	/** The cells a single-line block already spells — a claim and its proof, a mark and its path. */
 	rowCells?: readonly [string, string];
+	/**
+	 * The blocks this one replaced, as the last review drew them.
+	 *
+	 * Blocks, not markup: two surfaces read one island, the client renders them through the same
+	 * markdown half that draws the plan, and plan text never becomes HTML on its way to the page.
+	 * Absent when the baseline carried no text, which is a page that draws today's mark and no diff.
+	 */
+	before?: PlanBlock[];
 }
 
 /** Everything the browser needs to render one plan review. */
@@ -120,6 +129,13 @@ export interface ReviewPayloadInput {
 	content: string;
 	/** The section digests the previous review showed, so this page can mark what moved. */
 	baseline?: readonly SectionDigest[];
+	/**
+	 * The plan's words as that review showed them, so this page can draw what a block replaced.
+	 *
+	 * Both come from the branch's baseline entry: the digests say where it moved and this says what it
+	 * said. Absent on a baseline an earlier build wrote, or one past the entry's text bound.
+	 */
+	baselineText?: string;
 	/** Who is asking; the role decides what the page offers. */
 	caller: ReviewCaller;
 	/** The token the request that asked for this page carried: the page's own credential. */
@@ -159,6 +175,9 @@ export function reviewPageData(input: ReviewPayloadInput): ReviewPageData {
 	// Which blocks moved, in the document's own numbering: the page draws these, and the model's
 	// sections already carry the shrinkage a document cannot place in its own flow.
 	const blockMarks = blockChangeMarks(input.baseline, current);
+	// What each of those replaced, when the baseline still holds the words: an empty answer for a
+	// text that did not change, a baseline an earlier build wrote, or a plan past the entry's bound.
+	const replaced = input.baselineText === undefined ? new Map<number, PlanBlock[]>() : beforeByBlock(input.baselineText, current);
 	// The heading that names the page is the document, not one of its sections: the rail lists
 	// what a reader can jump between below it. The same model feeds both, so the header and the
 	// list cannot disagree, and a plan whose only heading is its title has no rail at all.
@@ -181,10 +200,14 @@ export function reviewPageData(input: ReviewPayloadInput): ReviewPageData {
 	};
 	const pageBlocks: PageBlock[] = blocks.map((block) => {
 		const rule = primitiveFor(titleAt(block.start));
-		if (rule === undefined) return block;
+		// The text the last review showed, by the block that replaced it: one pairing for the page,
+		// over the body it is already drawing, so the diff and the marks read the same document.
+		const before = replaced.get(block.start);
+		const replacedField = before === undefined ? {} : { before };
+		if (rule === undefined) return { ...block, ...replacedField };
 		const rows = rule.kind === "claim-rows" || rule.kind === "by-mark";
 		const row = rows && block.lines.length === 1 ? rowOf(block.lines[0] ?? "") : undefined;
-		return { ...block, primitive: rule.kind, ...(row === undefined ? {} : { rowCells: row.cells }) };
+		return { ...block, ...replacedField, primitive: rule.kind, ...(row === undefined ? {} : { rowCells: row.cells }) };
 	});
 	// Highlight code blocks once, at the boundary: the client copies only the tok-*
 	// spans out of the server-escaped HTML.
