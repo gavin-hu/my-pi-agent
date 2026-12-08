@@ -356,9 +356,22 @@ describe("the review page", () => {
 		expect(url.searchParams.get("scope")).toBe("branch");
 		// The page's own token rides along, so the view it opens can hold the page's stream.
 		expect(url.searchParams.get("token")).toBe("tok-123");
+		// The link names where it opens and where it returns: the fixture's first changed row, and this
+		// page's own first section. The client sharpens the line to the cursor as it moves; the page
+		// draws the least it can promise, so a stale link still lands somewhere true.
+		expect(url.searchParams.get("line")).toBe("2");
+		expect(url.searchParams.get("back")).toBe("0");
 		expect(href).toBe(
-			fileHref("lib/surface/http/mount.ts", comparisonOf("branch", "origin/main"), "branch", "tok-123"),
+			fileHref("lib/surface/http/mount.ts", comparisonOf("branch", "origin/main"), "branch", "tok-123", {
+				back: "0",
+				line: 2,
+			}),
 		);
+		// A focused page draws one section, so its link must come back to that page rather than to
+		// section 0 of the full review — which is a different file's section entirely.
+		const only = renderReviewPage({ ...input(), file: "lib/surface/http/mount.ts" });
+		const focusedHref = (/class="bf-btn" href="([^"]*\/review\/file\?[^"]*)"/.exec(only)?.[1] ?? "").replaceAll("&amp;", "&");
+		expect(new URL(focusedHref, "http://127.0.0.1").searchParams.get("back")).toBe("focus");
 		expect(html).not.toContain('href="/files');
 		expect(html).not.toContain(" download");
 	});
