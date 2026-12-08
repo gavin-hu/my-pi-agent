@@ -40,24 +40,19 @@ body.palette-open{overflow:hidden}
    table's cell floor and its edge fade are the kit's now — the review needed every one of them, and
    a second copy is how two pages that render the same document stop matching. */
 .browse-measure .bf-md{--md-plane:var(--surface);padding-inline:var(--space-5);padding-block:var(--space-4) var(--space-6)}
-/* The page's own gutter on the pane, and the one column every page is read in. The pane zeroes its
-   padding for the pages that bring a card and a listing brings none, so without this the title and
-   the table sit flush on the rail's rule. The column is the page's, not the document's: a folder's
-   table wants a line a reader can follow as much as a paragraph does, and at 2k an uncapped one ran
-   1692px. Same gutter as the shell's rows, so a card and a table share one inset. There is no head
-   row above the pane any more, so the shell's chrome row is gone from both sides and the air the
-   document needs sits on the content it heads. */
-.browse-page{--column:var(--measure-wide);padding:0 var(--space-6) var(--space-5)}
-/* The measure is the page's own box, now that the kit states none: the content box the frame draws
-   takes this page's column. The code page takes the pane instead — width is what a long line is read
-   across, and the cap was width the wrap rule spent before it drew anything. */
-.browse-page .bf-pane__content{padding-top:var(--space-5);max-width:var(--column);margin-inline:auto}
-.browse-doc--code .bf-pane__content{max-width:none}
-/* A document reads at the kit's prose measure and its data takes the page's column: the paragraph
-   stops where a sentence is read, while a fence or a table runs to the column the pane gives it —
-   the same two widths the review page's document draws, because both read one document. The
-   listing keeps the wide column throughout: a table of names wants the room the prose does not. */
-.browse-doc{--column:var(--measure-wide)}
+/* The page's own gutter on the pane. The pane zeroes its padding for the pages that bring a card and
+   a listing brings none, so without this the title and the table sit flush on the rail's rule. Same
+   gutter as the shell's rows, so a card and a table share one inset. There is no head row above the
+   pane any more, so the shell's chrome row is gone from both sides and the air the document needs
+   sits on the content it heads.
+   No column is declared: the kit states no measure and this page states none either, so a listing, a
+   document and a code panel all read across the pane. The 2k step that capped a listing at 1200px
+   went with the cap — a measurement a reader could only meet by scrolling less. */
+.browse-page{padding:0 var(--space-6) var(--space-5)}
+.browse-page .bf-pane__content{padding-top:var(--space-5)}
+/* A document fills the card the pane gives it, and a fence or a table fills the same line — the two
+   widths this page used to declare (a reading measure and a wide one) are the kit's levers for a page
+   that wants them, and this page asks for neither. */
 /* The card is the kit's record and its head is the record's row, so this page owns
    only the action group: a gap the kit cannot know, and the one line a phone keeps
    instead of a wrapped stack of buttons. */
@@ -102,9 +97,4 @@ body.palette-open{overflow:hidden}
    (components/prose.ts owns the arithmetic; this page only has to leave the gutter wide enough). */
 /* The facts ride the record's own head, beside the title: the pane's row above the document went with
    the breadcrumbs, so a file states what it is once and in one place. */
-@media (min-width:2000px){
-/* 148 columns of 13px mono: a listing reads without a horizontal scroll, and past this it looks
-   sparse more than it looks roomy. A document keeps its prose measure: a wider card is the ribbon
-   again, and a reader's line does not grow with the screen. */
-.browse-page:not(.browse-doc){--column:1200px}
 }`);

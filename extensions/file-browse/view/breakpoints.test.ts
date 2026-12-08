@@ -22,7 +22,7 @@ import { dirname, join } from "node:path";
 import type { Page } from "playwright-core";
 import { findChrome } from "../../../scripts/capture/chrome.ts";
 import { launchBrowser, type TestBrowser } from "../../../test/helpers/browser.ts";
-import { boxLeft, contentLeft } from "../../../test/helpers/dom/reads/geometry.ts";
+import { boxLeft, contentLeft, rowBox } from "../../../test/helpers/dom/reads/geometry.ts";
 import { testMountSource } from "../../../test/helpers/serve.ts";
 import { DEFAULT_CONFIG } from "../config/config.ts";
 import { createFileServer, type FileServer } from "../transport/server.ts";
@@ -37,10 +37,7 @@ const CASE_MS = 30_000;
 const FOLD = 860;
 const UNDER = 859;
 
-/** The columns the page declares: the listing's 2k step, and the tokens every measure is read from. */
-const LISTED_2K = 1200;
-
-/** The widths where the shell steps its gutter, and where the listing's column steps. */
+/** The widths where the shell steps its gutter, and where the pane's width is judged. */
 const WIDE = 1440;
 const TWO_K = 2000;
 const TALLEST = 2560;
@@ -80,7 +77,6 @@ interface Frame {
 	proseCap: string;
 	/** The paragraph's own computed max-width: the cap resolved to pixels, which the token is not. */
 	paragraphMaxWidth: number;
-	paragraphWidth: number;
 	columnLeft: number;
 	columnWidth: number;
 	paneGutter: number;
@@ -173,7 +169,6 @@ function readFrame(): Frame {
 	const box = (selector: string) => element(selector)?.getBoundingClientRect() ?? null;
 	const column = box(".bf-pane__column");
 	const summary = box(".bf-panel__summary");
-	const paragraph = box(".bf-md > p");
 	const token = (name: string): string => style(".browse-page").getPropertyValue(name).trim();
 	const number = (selector: string, property: string): number =>
 		Number.parseFloat(style(selector).getPropertyValue(property));
@@ -191,7 +186,6 @@ function readFrame(): Frame {
 		measureProse: token("--measure-prose"),
 		proseCap: token("--prose-cap"),
 		paragraphMaxWidth: Number.parseFloat(style(".bf-md > p").getPropertyValue("max-width")),
-		paragraphWidth: paragraph === null ? 0 : paragraph.width,
 		columnLeft: column === null ? 0 : column.left,
 		columnWidth: column === null ? 0 : column.width,
 		paneGutter: number(".browse-page", "padding-left"),
@@ -320,41 +314,28 @@ describe.skipIf(CHROME === undefined)("the frame's breakpoints", () => {
 	});
 
 	describe("the columns", () => {
-		test("gives the listing --measure-wide until 2000 and 1200 from it", () => {
-			// The listing is the one page that takes the wide column, and the 2k step names it: the
-			// measure below the step is read from the page's token, so a measure that moves moves too.
-			const below = frameAt("listing", TWO_K - 1);
-			expect(below.measure).not.toBe("");
-			expect(below.columnToken).toBe(below.measure);
-			expect(Math.round(below.columnWidth)).toBe(Math.round(Number.parseFloat(below.measure)));
-			const at = frameAt("listing", TWO_K);
-			expect(at.columnToken).toBe(`${LISTED_2K}px`);
-			expect(Math.round(at.columnWidth)).toBe(LISTED_2K);
-		});
-
-		test("keeps a document on the page's column, with no cap inside it", () => {
-			// The card the prose sits in is the page's column, which the 2k step never touches (it names
-			// the listing alone). Since card 1522 the document states no width of its own, so the page
-			// sets no prose cap and the paragraph's own box is the column's: the one measure the page
-			// keeps is the column, and it is the page's token on both sides.
-			for (const width of [WIDE, TWO_K, TALLEST]) {
-				const frame = frameAt("file", width);
-				expect(frame.measure).not.toBe("");
-				expect(frame.columnToken).toBe(frame.measure);
-				expect(Math.round(frame.columnWidth)).toBe(Math.round(Number.parseFloat(frame.measure)));
-				expect(frame.proseCap, "the page sets no prose cap").toBe("");
-				expect(Number.isNaN(frame.paragraphMaxWidth), "the paragraph carries no width").toBe(true);
+		test("gives the listing the pane's width at every window", () => {
+			// The page states no column: the column is the pane's inner width at every width this suite
+			// loads, and its left edge is the pane's start — nothing is centred, because nothing is
+			// narrower than the box it sits in. The 2k step that capped the listing went with the cap.
+			for (const width of [WIDE, TWO_K - 1, TWO_K, TALLEST]) {
+				const frame = frameAt("listing", width);
+				expect(frame.columnToken, "the page declares no column").toBe("");
+				expect(Math.round(frame.columnWidth)).toBe(width - PANE_INSET);
+				expect(Math.round(frame.columnLeft)).toBe(PANE_START);
 			}
 		});
 
-		test("centres the fixed column in the pane, on the rail's own inset", () => {
-			// The column is `min(token, W − 308)` and centred, so its left edge is where the pane starts
-			// plus half the slack: it follows the token, so it needs no measure of its own here.
-			for (const width of [WIDE, TALLEST]) {
-				const frame = frameAt("listing", width);
-				const column = Number.parseFloat(frame.columnToken);
-				const expected = PANE_START + (width - PANE_INSET - column) / 2;
-				expect(Math.abs(frame.columnLeft - expected)).toBeLessThanOrEqual(AT);
+		test("keeps a document on the pane's column, with no cap inside it", () => {
+			// Since card 1522 the document states no width of its own, and since this card the page does
+			// not either: the paragraph carries no max-width and its own box is the column's, at every
+			// width — the measure is a lever the kit leaves to a page that wants one.
+			for (const width of [WIDE, TWO_K, TALLEST]) {
+				const frame = frameAt("file", width);
+				expect(frame.columnToken).toBe("");
+				expect(Math.round(frame.columnWidth)).toBe(width - PANE_INSET);
+				expect(frame.proseCap, "the page sets no prose cap").toBe("");
+				expect(Number.isNaN(frame.paragraphMaxWidth), "the paragraph carries no width").toBe(true);
 			}
 		});
 	});
@@ -374,20 +355,22 @@ describe.skipIf(CHROME === undefined)("the frame's breakpoints", () => {
 			expect(narrow.idGutter - narrow.paneGutter).toBe(0);
 		});
 
-		test("centres the prose in the column and keeps the fence's plane on the card's padding", async () => {
-			// Card 1511's law: the prose is centred on the column, the plane starts on the card's own
-			// padding like the table and the paragraph do, the ink keeps the frame's 18px inside it.
+		test("lets the prose fill the column and keeps the fence's plane on the card's padding", async () => {
+			// Card 1511's law, with the cap gone: the paragraph is as wide as the column less its two
+			// insets — nothing is centred, because nothing is narrower — the plane starts on the card's
+			// own padding like the table does, and the ink keeps the frame's 18px inside it.
 			if (server === undefined || browser === undefined) throw new Error("the suite's page was not served");
-			const { columnLeft, columnWidth, paragraphWidth } = frameAt("file", WIDE);
+			const { columnLeft, columnWidth } = frameAt("file", WIDE);
 			const page = await browser.newPage({ viewport: { width: WIDE, height: 900 }, deviceScaleFactor: 1 });
 			try {
 				await page.goto(new URL("view/README.md", server.url).toString(), { waitUntil: "load" });
 				await page.waitForSelector(".bf-md > pre code", { state: "visible" });
 				await untilStable(page);
-				const paragraph = await contentLeft(page, ".bf-md > p");
+				const paragraph = await rowBox(page, ".bf-md > p");
 				const fence = await contentLeft(page, ".bf-md > pre code");
 				const plane = await boxLeft(page, ".bf-md > pre");
-				expect(Math.abs(paragraph - columnLeft - (columnWidth - paragraphWidth) / 2)).toBeLessThanOrEqual(AT);
+				// One inset on both sides: the card's padding, which the prose now shares with the plane.
+				expect(Math.abs(paragraph.width - (columnWidth - 2 * (paragraph.left - columnLeft)))).toBeLessThanOrEqual(AT);
 				expect(Math.abs(plane - columnLeft - PLANE_INSET)).toBeLessThanOrEqual(AT);
 				expect(Math.abs(fence - plane - FENCE_OFFSET)).toBeLessThanOrEqual(AT);
 			} finally {
