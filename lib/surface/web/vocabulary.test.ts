@@ -217,17 +217,12 @@ describe("the document's rules", () => {
 		expect(WEB_COMPONENTS_CSS).toContain(".bf-md h4{font-size:1em;font-weight:var(--fw-semibold)}");
 	});
 
-	test("states no width on a block at all", () => {
-		// Card 1522: a document fills the box that holds it, so the prose family states no width on a
-		// block. Two mentions survive and both are named — a container *condition* and an image
-		// fitting its own box — so a reintroduced cap has to argue with this list, not join it.
-		const widths = WEB_PROSE_CSS.split("\n")
-			.filter((line) => line.includes("max-width"))
-			.map((line) => line.trim());
-		expect(widths).toEqual([
-			"@container (max-width:600px){.bf-md td{min-width:14em}}",
-			".bf-md img{max-width:100%;height:auto;border-radius:var(--radius-sm)}",
-		]);
+	test("states no width on a block at all — the token is not in the family, anywhere", () => {
+		// Card 1524 finished what 1522 started: the two survivors were spelled as a range condition
+		// and a logical property, so the family does not contain the token at all. That is the whole
+		// assertion, and it covers the comments in this string too — an explanation has to be written
+		// without naming the property it explains.
+		expect(WEB_PROSE_CSS).not.toContain("max-width");
 	});
 
 	test("states no width on a block, and keeps the table's own floor", () => {
@@ -236,7 +231,7 @@ describe("the document's rules", () => {
 		// on a block: it floors a cell where the *box* is narrow, which is the opposite promise.
 		expect(WEB_COMPONENTS_CSS).not.toContain("max-width:var(--measure-wide)");
 		expect(WEB_COMPONENTS_CSS).not.toContain("max-width:var(--measure-prose)");
-		expect(WEB_COMPONENTS_CSS).toContain("@container (max-width:600px){.bf-md td{min-width:14em}}");
+		expect(WEB_COMPONENTS_CSS).toContain("@container (width <= 600px){.bf-md td{min-width:14em}}");
 	});
 
 	test("hangs a bullet instead of indenting it, and starts a code span on the same edge", () => {
