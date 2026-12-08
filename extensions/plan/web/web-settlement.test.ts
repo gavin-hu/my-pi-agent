@@ -15,12 +15,11 @@ describe("review settlement", () => {
 			clean: 0,
 			draft: 0,
 			state: 0,
-			reload: 0,
+			reload: [] as string[],
 			lock: 0,
 			settled: [] as string[],
 			sent: [] as string[],
 		};
-		const buttons = { approve: { disabled: false }, save: { disabled: false } };
 		const deps = {
 			token: () => "s3cret",
 			// The fixture's review answers at the origin's root.
@@ -32,10 +31,9 @@ describe("review settlement", () => {
 			rev: () => "7cfd09448eea",
 			settled: () => false,
 			setStatus: (text: string, kind?: string) => painted.push({ text, kind }),
-			buttons: () => buttons,
+			reload: (say: string) => calls.reload.push(say),
 			clearDraft: () => (calls.draft += 1),
 			markClean: () => (calls.clean += 1),
-			offerReload: () => (calls.reload += 1),
 			markSettled: (kind: string) => calls.settled.push(kind),
 			settleStream: () => calls.settled.push("stream"),
 			lockActions: () => (calls.lock += 1),
@@ -49,7 +47,7 @@ describe("review settlement", () => {
 			planMoved: "The plan changed on disk \u2014 reload to review again.",
 			...over,
 		} as Parameters<typeof submitAnnotations>[0];
-		return { deps, painted, calls, buttons };
+		return { deps, painted, calls };
 	};
 
 	test("carries the source, safe to splice into the client bundle", () => {
@@ -69,16 +67,17 @@ describe("review settlement", () => {
 		expect(painted).toEqual([{ text: "Saved.", kind: "saved" }]);
 	});
 
-	test("a conflict disables the writes, offers a reload, and says the server's reason", async () => {
-		const { deps, buttons, calls, painted } = harness({
+	test("a conflict re-reads the revision that landed, carrying the draft, and says the server's reason", async () => {
+		const { deps, calls, painted } = harness({
 			ok: false,
 			status: 409,
 			body: { error: "a link is bound to @mei" },
 		});
 		const result = await submitAnnotations(deps, "/api/comment", "posted", "failed: ", null);
 		expect(result.outcome).toBe("conflict");
-		expect(buttons).toEqual({ approve: { disabled: true }, save: { disabled: true } });
-		expect(calls.reload).toBe(1);
+		// The press is not the draft's end: the page re-reads and carries it, so the reader presses
+		// once more against text they can now see.
+		expect(calls.reload).toEqual(["The plan changed; your comments are kept \u2014 check them, then save again."]);
 		expect(painted).toEqual([{ text: "a link is bound to @mei", kind: "error" }]);
 	});
 

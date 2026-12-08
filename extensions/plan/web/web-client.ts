@@ -314,10 +314,11 @@ ${WEB_MARKDOWN_JS}
       rev: function () { return typeof data.rev === "string" ? data.rev : ""; },
       settled: function () { return saved || approved || closed; },
       setStatus: setStatus,
-      buttons: function () { return { approve: approveButton, save: saveButton }; },
+      // Both islands are in this page's hands, so a conflict is answered by re-reading and carrying
+      // the draft onto the revision that landed, not by disabling the writes.
+      reload: function (say) { reloadIsland(say); },
       clearDraft: clearDraft,
       markClean: function () { dirty = false; },
-      offerReload: offerReload,
       markSettled: function (kind) {
         if (kind === "saved") saved = true;
         else if (kind === "approved") approved = true;
