@@ -18,7 +18,7 @@
  */
 
 import type { Theme } from "@earendil-works/pi-coding-agent";
-import { type Component, Text } from "@earendil-works/pi-tui";
+import { type Component, Text, wrapTextWithAnsi } from "@earendil-works/pi-tui";
 import { formatDuration, sanitizeLine, stripControlChars } from "../../kernel/core/text.ts";
 import { asLines, clip, clipLine, type LineClip } from "./fit.ts";
 import { expandHint, SEPARATORS } from "./glyphs.ts";
@@ -140,6 +140,11 @@ export class ToolCallText implements Component {
 export interface WidthLine {
 	text: string;
 	clip?: LineClip;
+	/**
+	 * How the line spends a width it does not fit: `clip` (the default) is a row — a label, one
+	 * line, the cut marked — and `wrap` is prose, whose words are what the reader came for.
+	 */
+	fold?: "clip" | "wrap";
 }
 
 /**
@@ -153,10 +158,17 @@ export interface WidthLine {
  *
  * `body` is whatever the result already drew below the identity (a plan's text, a row list): it
  * is a component, so it keeps its own wrapping, and the memo compares it by identity.
+ *
+ * A line whose *content* depends on the width — a summary that drops cells, a row whose tail
+ * yields to its note — is not a line to hand in: it is a builder ({@link LinesAtWidth.building}),
+ * so the block builds it at the width it is drawn at instead of at a constant chosen for an
+ * 80-column terminal and then cut. `fold` is the one distinction a builder needs: a row clips, a
+ * paragraph wraps.
  */
 export class LinesAtWidth implements Component {
 	private lines: readonly WidthLine[];
 	private body: Component | undefined;
+	private build: ((width: number) => readonly WidthLine[]) | undefined;
 	private readonly cache = new RenderCache();
 
 	constructor(lines: readonly WidthLine[], body?: Component) {
@@ -164,10 +176,25 @@ export class LinesAtWidth implements Component {
 		this.body = body;
 	}
 
+	/** A body built at the width, for the lines only the width can write. */
+	static building(build: (width: number) => readonly WidthLine[]): LinesAtWidth {
+		return new LinesAtWidth([]).setBuilding(build);
+	}
+
 	setLines(lines: readonly WidthLine[], body?: Component): void {
 		this.lines = lines;
 		this.body = body;
+		this.build = undefined;
 		this.cache.invalidate();
+	}
+
+	/** Replace the builder: its identity is the version the memo keys on. */
+	setBuilding(build: (width: number) => readonly WidthLine[]): this {
+		this.lines = [];
+		this.body = undefined;
+		this.build = build;
+		this.cache.invalidate();
+		return this;
 	}
 
 	invalidate(): void {
@@ -176,8 +203,10 @@ export class LinesAtWidth implements Component {
 
 	render(width: number): string[] {
 		const w = Math.max(1, Math.floor(width));
-		return this.cache.keyed([w, this.lines, this.body], () => [
-			...this.lines.map((line) => clipLine(line.text, w, line.clip ?? "end")),
+		return this.cache.keyed([w, this.lines, this.body, this.build], () => [
+			...(this.build ? this.build(w) : this.lines).flatMap((line) =>
+				line.fold === "wrap" ? wrapTextWithAnsi(line.text, w) : [clipLine(line.text, w, line.clip ?? "end")],
+			),
 			...(this.body?.render(w) ?? []),
 		]);
 	}
@@ -186,6 +215,11 @@ export class LinesAtWidth implements Component {
 /** Reuse the previous result component when it is one that builds lines at a width. */
 export function reuseLines(last: unknown, lines: readonly WidthLine[], body?: Component): LinesAtWidth {
 	return last instanceof LinesAtWidth ? (last.setLines(lines, body), last) : new LinesAtWidth(lines, body);
+}
+
+/** Reuse a width-built body, replacing its builder so the memo drops with the new content. */
+export function reuseBuilding(last: unknown, build: (width: number) => readonly WidthLine[]): LinesAtWidth {
+	return last instanceof LinesAtWidth ? last.setBuilding(build) : LinesAtWidth.building(build);
 }
 
 /** Reuse the previous call component when it is one with the same clip mode. */
