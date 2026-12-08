@@ -92,27 +92,24 @@ export async function viewPlanInTerminal(door: StoreDoor, plan: StoredPlan): Pro
 		import("../../lib/surface/tui/frame.ts"),
 	]);
 	let chosen: PlanViewAction | undefined;
-	await ctx.ui.custom<PlanViewAction | undefined>(
-		(tui, theme, _keybindings, done) => {
-			chosen = undefined;
-			return new PlanViewComponent({
-				plan,
-				theme,
-				mode: "view",
-				// No approval and no baseline: a store read is not a review, and it compares itself to
-				// nothing — the change marks belong to the screen the plan was presented on.
-				model: reviewModel({ content: plan.content }),
-				onClose: (action) => {
-					chosen = action;
-					done();
-				},
-				requestRender: () => tui.requestRender(),
-				// A full-screen overlay owns the terminal, so it takes the rows it draws in.
-				viewportRows: () => tui.terminal?.rows,
-			});
-		},
-		FULL_SCREEN_OVERLAY,
-	);
+	await ctx.ui.custom<PlanViewAction | undefined>((tui, theme, _keybindings, done) => {
+		chosen = undefined;
+		return new PlanViewComponent({
+			plan,
+			theme,
+			mode: "view",
+			// No approval and no baseline: a store read is not a review, and it compares itself to
+			// nothing — the change marks belong to the screen the plan was presented on.
+			model: reviewModel({ content: plan.content }),
+			onClose: (action) => {
+				chosen = action;
+				done(action);
+			},
+			requestRender: () => tui.requestRender(),
+			// A full-screen overlay owns the terminal, so it takes the rows it draws in.
+			viewportRows: () => tui.terminal?.rows,
+		});
+	}, FULL_SCREEN_OVERLAY);
 	if (chosen === "browser") await viewPlan(door, plan);
 }
 

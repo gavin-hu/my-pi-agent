@@ -7,6 +7,8 @@
  */
 
 import { describe, expect, test } from "bun:test";
+import type { ExtensionContext } from "@earendil-works/pi-coding-agent";
+import { mountCustom } from "../../test/helpers/context.ts";
 import { makePlanPi, planCtx, storedSamplePlan } from "../../test/helpers/fixtures/plan.ts";
 import { fakePlanRuntime, type PlanCommandOptions } from "../../test/helpers/plan-command.ts";
 import type { PlanSummary, StoredPlan } from "./plans.ts";
@@ -54,18 +56,14 @@ function fakeWeb() {
  * the read it opens, and the list the read returns to. A mount with no script presses nothing, which
  * is how the loop is told it has nowhere else to go.
  */
-function mountScript(ctx: any, scripts: ReadonlyArray<readonly string[]>): { mounts: () => number } {
+function mountScript(ctx: ExtensionContext, scripts: ReadonlyArray<readonly string[]>): { mounts: () => number } {
 	let mounted = 0;
-	ctx.ui.custom = async (factory: any) => {
-		const component = factory(
-			{ requestRender: () => {}, terminal: { rows: 24, columns: 80 } },
-			ctx.ui.theme,
-			{},
-			() => {},
-		);
-		for (const key of scripts[mounted] ?? []) component.handleInput(key);
-		mounted += 1;
-	};
+	mountCustom(ctx, {
+		mounted: (component) => {
+			for (const key of scripts[mounted] ?? []) component.handleInput(key);
+			mounted += 1;
+		},
+	});
 	return { mounts: () => mounted };
 }
 
@@ -146,7 +144,8 @@ describe("the listing", () => {
 
 		await send("", tuiCtx);
 
-		expect(readCalls).toEqual([second.path, second.path]);	});
+		expect(readCalls).toEqual([second.path, second.path]);
+	});
 
 	test("w opens the page, and the list comes back under it", async () => {
 		const { started, starts, send } = setup({ file: storedSamplePlan(), summaries });
