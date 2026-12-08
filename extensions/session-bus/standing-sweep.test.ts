@@ -3,8 +3,8 @@
  *
  * A repo whose team stopped has no heartbeat to spend the mail ages, so the only walk that can end a
  * dead inbox's mail is the one a pane runs when it prunes — and `session status` is that door. Three
- * cases hold it: the grace either side of its minute, a live peer's inbox left alone beside an inbox no
- * record holds, and the window — one walk a minute per pane, read from the files rather than waited for.
+ * cases hold it: the hour's grace either side, a live peer's inbox left alone beside an inbox no record
+ * holds, and the window — one walk a minute per store, read from the files rather than waited for.
  *
  * The bus here is a reader: it starts, never joins, and calls `status`. Nothing beats, which is the
  * whole point — a case that joined would be proving the heartbeat's half.
@@ -90,7 +90,7 @@ describe("the standing sweep", () => {
 		await bus.stop();
 	});
 
-	test("walks once a minute per pane, read from the files rather than waited for", async () => {
+	test("walks once a minute per store, read from the files rather than waited for", async () => {
 		const { dir, store } = busStoreFixture(temps);
 		const clock = { now: 1_000_000 };
 		const bus = await reader(dir, clock);

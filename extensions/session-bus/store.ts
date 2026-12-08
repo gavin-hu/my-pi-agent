@@ -183,12 +183,12 @@ export interface BusStore {
 	/**
 	 * Remove the mail past its TTL from this session's inbox and from every inbox no record holds.
 	 *
-	 * The one call here whose cost grows with the mail on the bus, so it has two carriers rather than
-	 * a call per action: the heartbeat sweeps the member's own inbox — a day-old message reading as one
-	 * for another ten seconds costs nobody — and the standing walk `runtime.ts` runs on the doors a
-	 * reader prunes at spends the same ages on the mail nobody holds. An inbox a live record holds is
-	 * that session's to sweep, which is the rule the ledger states as "unheld": one session no longer
-	 * walks a peer's mail on every tick, and mail nobody owns still finds its way out.
+	 * The one call here whose cost grows with the mail on the bus, so it is spent on a clock rather than
+	 * on every action: the heartbeat calls it every ten seconds with its own inbox — a day-old message
+	 * reading as one for another ten seconds costs nobody — and {@link sweepStanding} calls it a minute
+	 * apart with no `own` at all. Either way an inbox a live record holds is that session's to sweep,
+	 * which is the rule the ledger states as "unheld": no session walks a peer's mail, and mail nobody
+	 * owns still finds its way out.
 	 *
 	 * `own` is this session's inbox, absent for a caller that never joined: such a pane has nothing of
 	 * its own to keep, so the copies no record holds are the whole of what its walk may end.

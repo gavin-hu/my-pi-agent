@@ -1,13 +1,13 @@
 /**
  * The bus's prune, split where its cost splits.
  *
- * An action prunes records and claims, which is two small directory reads, because a peer that
- * died must free the paths it held the moment a claimant looks. The inbox sweep — the one walk
- * whose cost is every message on the bus — has two carriers rather than an action's: the heartbeat
- * spends it on the member's own inbox, and the standing walk a reader prunes at spends it on the
- * mail no record holds (`standing-sweep.test.ts`). Both layers are here because the split is one
- * decision: the store cases hold that neither half does the other's work, and the last case holds
- * the heartbeat is what actually runs the member's half.
+ * An action prunes records and claims, which is two small directory reads, so a peer that died
+ * must free the paths it held the moment a claimant looks. The inbox sweep — the one walk whose
+ * cost is every message on the bus — is the clock's, not an action's: the heartbeat spends it every
+ * ten seconds on its own inbox and on the mail no record holds, and a pane that never joined spends
+ * the unheld half alone, a minute apart (`standing-sweep.test.ts`). Both layers are here because the
+ * split is one decision: the store cases hold that neither half does the other's work, and the last
+ * case holds the heartbeat is what runs the member's half.
  */
 
 import { afterAll, describe, expect, test } from "bun:test";
@@ -243,8 +243,8 @@ describe("the heartbeat's sweep", () => {
 		const store = createBusStore({ dir });
 		await store.writeMessage("h1", busMessage("1-old", "h1", 0));
 
-		// An addressable action still prunes the records — a dead peer's claim frees there — but
-		// the inbox sweep is the heartbeat's, so nothing on disk moves yet.
+		// An addressable action still prunes the records — a dead peer's claim frees there — and its standing
+		// walk leaves this inbox alone: `h1`'s own record holds it, so only the heartbeat may end its mail.
 		now += 1_000;
 		expect((await session.claim(["src/a.ts"])).claimed).toEqual(["src/a.ts"]);
 		expect(await untoldOf(dir, "h1")).toBe(1);
