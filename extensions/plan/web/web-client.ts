@@ -319,6 +319,7 @@ ${WEB_MARKDOWN_JS}
       reload: function (say) { reloadIsland(say); },
       clearDraft: clearDraft,
       markClean: function () { dirty = false; },
+      markParked: markParked,
       markSettled: function (kind) {
         if (kind === "saved") saved = true;
         else if (kind === "approved") approved = true;

@@ -218,7 +218,10 @@ export async function runBrowserReview(
 	try {
 		return { kind: "reviewed", result: await session.done };
 	} finally {
-		await session.close();
+		// A save parks the page: the comments are the model's to work from, the tab stays where the
+		// reader left it, and the next `present` answers through it. Closing here would strand a
+		// page that is about to be told the revision — so only a round that ended it is closed.
+		if (session.parked !== true) await session.close();
 	}
 }
 
@@ -231,9 +234,20 @@ export async function runBrowserReview(
 export async function reviewPlan(options: ReviewPlanOptions): Promise<ReviewDecision> {
 	const { ctx, web, plans, baselines, signal } = options;
 	let plan = options.plan;
+	/**
+	 * Every way off the screen ends the review.
+	 *
+	 * A page a browser round parked is still open, waiting for a revision; a decision made at the
+	 * screen instead is that review's end, so the page goes with it rather than sitting on "Pi is
+	 * revising" over a plan nobody is asking about.
+	 */
+	const leave = async (decision: ReviewDecision): Promise<ReviewDecision> => {
+		await web.closeFor?.(plan.path);
+		return decision;
+	};
 	for (;;) {
 		// An aborted turn has nobody left to answer the screen.
-		if (signal?.aborted) return { action: "keep", plan };
+		if (signal?.aborted) return leave({ action: "keep", plan });
 		// Read the baseline before the screen and mark it after, so what the next
 		// review compares against is the content this one actually showed. The words ride
 		// with the digests: they are what a moved block is drawn against.
@@ -248,12 +262,12 @@ export async function reviewPlan(options: ReviewPlanOptions): Promise<ReviewDeci
 		const choice = await askPlanReview(ctx, plan, model);
 		baselines.markReviewed(plan.path, plan.content);
 
-		if (choice.action === "approve") return { action: "approve", plan, comments: [] };
-		if (choice.action === "keep") return { action: "keep", plan };
-		if (choice.action === "cancel") return { action: "cancel", plan };
+		if (choice.action === "approve") return leave({ action: "approve", plan, comments: [] });
+		if (choice.action === "keep") return leave({ action: "keep", plan });
+		if (choice.action === "cancel") return leave({ action: "cancel", plan });
 		// An interrupt ends the turn, so it settles nothing: plan mode stays on and
 		// the plan is neither approved nor rewritten.
-		if (choice.action === "interrupt") return { action: "interrupt", plan };
+		if (choice.action === "interrupt") return leave({ action: "interrupt", plan });
 		if (choice.action === "refine") {
 			const refinement = choice.refinement ?? (await askRefinement(ctx, dialogLanguage(ctx)));
 			// An empty or cancelled editor returns to the review screen instead of
@@ -281,7 +295,9 @@ export async function reviewPlan(options: ReviewPlanOptions): Promise<ReviewDeci
 			continue;
 		}
 		const result = run.result;
-		if (result.status === "approved") return { action: "approve", plan: result.plan, comments: result.annotations };
+		if (result.status === "approved") {
+			return leave({ action: "approve", plan: result.plan, comments: result.annotations });
+		}
 		if (result.status === "saved") {
 			// A save with no comments asks for nothing, so it returns to the screen the
 			// way an empty refine editor does, instead of reporting a refinement nobody
@@ -294,7 +310,8 @@ export async function reviewPlan(options: ReviewPlanOptions): Promise<ReviewDeci
 			return { action: "refine", plan: result.plan, refinement, comments: result.annotations, fromBrowser: true };
 		}
 		// Cancelled or the tab closed: the file may have been rewritten underneath,
-		// so re-read it before showing the screen again.
+		// so re-read it before showing the screen again, and end any page left for it.
+		await web.closeFor?.(plan.path);
 		plan = (await plans.read(ctx.cwd, plan.path)) ?? plan;
 	}
 }

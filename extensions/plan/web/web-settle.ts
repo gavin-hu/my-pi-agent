@@ -3,8 +3,8 @@
  *
  * The eighth capability out of the review client's template literal. Every write has the
  * same shape — POST the annotations, read the answer, report it in the status line — and
- * what differs is whether the review settles: save and approve finish it, and cancel is
- * the owner's own decision and carries no body at all.
+ * what differs is what the answer means: approve and cancel end the review, while a save
+ * hands the comments to the model and leaves the page standing for the revision it asked for.
  *
  * The page owns its flags, its buttons, and its stream; this module owns the rules about
  * them, so it reads through getters and reports changes through the callbacks it is given.
@@ -54,6 +54,13 @@ export interface SettleDeps {
 	 * open field follow the revision that landed and the reader presses once more.
 	 */
 	reload(say: string): void;
+	/**
+	 * Record that the save answered and the review is not over.
+	 *
+	 * The page waits for the revision the model writes next: its stream stays open, its writes are
+	 * off, and the frame that carries the new revision turns it back into a review.
+	 */
+	markParked(): void;
 	/** Record how the review ended, stop following it, and stop offering to change it. */
 	markSettled(kind: "saved" | "approved" | "closed"): void;
 	settleStream(): void;
@@ -125,7 +132,13 @@ export function submitAnnotations(
 		});
 }
 
-/** Save the annotations and finish the review: the owner's way to close an approved plan. */
+/**
+ * Save the annotations and park the page: the model has the comments, and the tab waits.
+ *
+ * A save is a round, not an ending. The plan is about to be rewritten from what the reader just
+ * sent, and the page is the place to read it, so nothing closes here: the writes go off, the stream
+ * stays, and the revision the next `present` broadcasts turns the page back into a review.
+ */
 export function saveReview(deps: SettleDeps): Promise<SettleResult> | null {
 	if (deps.settled()) return null;
 	if (deps.confirmNoDraft()) return null;
@@ -133,11 +146,10 @@ export function saveReview(deps: SettleDeps): Promise<SettleResult> | null {
 	return submitAnnotations(
 		deps,
 		deps.base() + "/api/feedback",
-		"Saved \u2014 return to Pi to continue.",
+		"Saved \u2014 Pi is revising; this page follows it.",
 		"Could not save: ",
 		function () {
-			deps.markSettled("saved");
-			deps.settleStream();
+			deps.markParked();
 			deps.lockActions();
 		},
 	);

@@ -17,6 +17,7 @@ describe("review settlement", () => {
 			state: 0,
 			reload: [] as string[],
 			lock: 0,
+			parked: 0,
 			settled: [] as string[],
 			sent: [] as string[],
 		};
@@ -34,6 +35,7 @@ describe("review settlement", () => {
 			reload: (say: string) => calls.reload.push(say),
 			clearDraft: () => (calls.draft += 1),
 			markClean: () => (calls.clean += 1),
+			markParked: () => (calls.parked += 1),
 			markSettled: (kind: string) => calls.settled.push(kind),
 			settleStream: () => calls.settled.push("stream"),
 			lockActions: () => (calls.lock += 1),
@@ -102,10 +104,13 @@ describe("review settlement", () => {
 		expect(calls.sent).toEqual([]);
 	});
 
-	test("saving and approving mark the review settled; cancelling is the owner's alone", async () => {
+	test("a save parks the page and leaves its stream open; approving and cancelling end it", async () => {
 		const save = harness({ ok: true, status: 200, body: null });
 		await saveReview(save.deps);
-		expect(save.calls.settled).toEqual(["saved", "stream"]);
+		// A save is a round: the comments are the model's, the page waits for the revision, and the
+		// stream is the thing that will carry it — so nothing is marked settled and nothing closes.
+		expect(save.calls.parked).toBe(1);
+		expect(save.calls.settled).toEqual([]);
 		expect(save.calls.lock).toBe(1);
 
 		const approve = harness({ ok: true, status: 200, body: null });

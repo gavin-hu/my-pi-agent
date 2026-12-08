@@ -36,11 +36,19 @@ export const WEB_COLLAB_JS = String.raw`  /**
     if (saved || approved || closed) return;
     // The frame's own news: a plan this page already renders, or a count it already lists.
     if (!frameIsNews(frame, { rev: typeof data.rev === "string" ? data.rev : "", count: annotations.length })) return;
+    var say = frame.kind === "plan" ? "The plan changed on disk; showing the new version." : "Updated with a new comment.";
+    // A page waiting on its own save has one question left: has the revision it asked for arrived?
+    // A comment frame is not it — those are the notes this page just sent.
+    if (parked) {
+      if (frame.kind !== "plan") return;
+      unpark();
+      say = "The revision is here; read it, then save or approve.";
+    }
     if (editingCard(planEl)) {
       setStatus("A change arrived; finish or discard the comment you are editing to see it.");
       return;
     }
-    reloadIsland(frame.kind === "plan" ? "The plan changed on disk; showing the new version." : "Updated with a new comment.");
+    reloadIsland(say);
   }
 
   /**
