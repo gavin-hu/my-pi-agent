@@ -86,14 +86,32 @@
     </tbody>
   </table></div>
   <p><i>Not applicable:</i> interface — no caller passes anything new; <i>data</i> — nothing is stored server-side that is not already; <i>trust</i> — C1 keeps the text local until a save, and the journal is not logged.</p>
+  <figure><figcaption><span class="badge media">component graph</span>who owns what on the save path</figcaption>
+<pre class="mermaid">graph LR
+  key[keystroke] --> buf[buffer in memory]
+  buf --> deb[debounce 400 ms · ceiling 2 s]
+  deb --> jrn[journal · append-only]
+  jrn --> sync[sync worker]
+  sync --> svc[the service]
+  svc -. confirmed .-> jrn</pre></figure>
   <figure><figcaption><span class="badge media">sequence</span>one keystroke to one confirmed save, and where the debounce sits</figcaption>
-<pre>1 editor    keystroke ──▶ buffer in memory                 no write (C2)
-2 editor    debounce 400ms, ceiling 2s ──▶ append to journal
-3 open      journal tail ──▶ buffer ──▶ the prompt offers it
-4 reconnect sync worker drains ──▶ service.save(key) ──▶ journal deleted
-  fails at 2   the crash loses ≤400ms; the tail is still readable (C3)
-  fails at 4   the journal stays; the retry reads the same key
-  two tabs     one journal each; the prompt offers both, and drops neither</pre></figure>
+<pre class="mermaid">sequenceDiagram
+  participant E as editor
+  participant J as journal
+  participant W as sync worker
+  participant S as service
+  Note over E: nothing is written on the keystroke path (C2)
+  E->>J: append the buffer, 400 ms after the last key
+  Note over J: a crash here loses 400 ms and the tail still parses (C3)
+  E->>J: on open, read the tail and offer it
+  W->>J: drain when the network returns
+  W->>S: save(key)
+  S-->>J: confirmed — the journal is deleted</pre></figure>
+  <figure><figcaption><span class="badge media">record</span>the journal a recovery reads</figcaption>
+<pre class="mermaid">erDiagram
+  DRAFT ||--o{ JOURNAL : checkpoints
+  DRAFT { string id string buffer }
+  JOURNAL { string id datetime appendedAt string delta boolean confirmed }</pre></figure>
 
   <h2 id="rollout"><span class="n">6</span>Rollout and operations</h2>
   <div class="scroll"><table>

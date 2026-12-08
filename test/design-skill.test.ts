@@ -46,13 +46,13 @@ interface Cap {
 const CAPS: readonly Cap[] = [
 	{ path: "SKILL.md", lines: 101, why: "the pass only; the states, the media, the options live below it" },
 	{ path: "references/feature.md", lines: 42, why: "the states table and the criteria rules, read at step three" },
-	{ path: "references/shape.md", lines: 59, why: "one decision tree, six media and their checks, read once" },
+	{ path: "references/shape.md", lines: 64, why: "one decision tree, six media, their checks and their notation" },
 	{ path: "references/money.md", lines: 27, why: "the record rules, opened only when a part writes money" },
 	{ path: "references/options.md", lines: 51, why: "one schema, one bar, one pick, read once" },
 	{ path: "references/doc.html", lines: 172, why: "the template: the style is copied, the body is written" },
 	{
 		path: "references/example.html",
-		lines: 141,
+		lines: 159,
 		why: "the worked example, opened on demand and not with the template",
 	},
 ];
@@ -289,9 +289,11 @@ describe("the design document", () => {
 		);
 	});
 
-	test("draws a walk, in the medium's own label", () => {
-		expect(example, "the sequence lost its label").toContain("sequence");
-		expect(example, "the sequence lost its hops").toContain("──▶");
+	test("draws each sketch as Mermaid source, so a renderer draws it and a reader reads it", () => {
+		expect(example, "the sketch is a mermaid block, not a picture nobody can edit").toContain('<pre class="mermaid">');
+		expect(example, "the sequence is the drawing").toContain("sequenceDiagram");
+		expect(example, "a graph is where the media ask for one").toContain("graph LR");
+		expect(example, "the record medium draws its shape").toContain("erDiagram");
 	});
 });
 
@@ -299,6 +301,12 @@ describe("the media a part is drawn in", () => {
 	test("names all six, so the pass can ask for any of them", () => {
 		const missing = MEDIA.filter((medium) => !shape.includes(medium));
 		expect(missing, "a medium the reference cannot name is one no part is drawn in").toEqual([]);
+	});
+
+	test("names the dialect each medium is drawn in, or says it has none", () => {
+		const dialects = ["graph LR", "sequenceDiagram", "stateDiagram-v2", "erDiagram"];
+		const missing = dialects.filter((dialect) => !shape.includes(dialect));
+		expect(missing, "a medium with a dialect must name it, or the pass draws in characters nobody renders").toEqual([]);
 	});
 
 	test("asks the one question that replaces a classification", () => {
