@@ -49,7 +49,7 @@ import {
 	scopeLabel,
 } from "../scope.ts";
 import { REVIEW_CLIENT_JS } from "../view/client.ts";
-import { renderReviewFile } from "../view/file.ts";
+import { renderReviewFile, type ReviewBack } from "../view/file.ts";
 import { FILE_CLIENT_JS, FILE_CLIENT_JS_PATH } from "../view/file-client.ts";
 import { renderReviewPage, renderReviewProblem, comparisonLine } from "../view/page.ts";
 
@@ -158,6 +158,45 @@ export function anchorDrawn(files: ReviewSnapshot["files"], rel: string, side: "
 	const file = files.find((entry) => entry.rel === rel);
 	if (file === undefined) return false;
 	return file.lines.some((entry) => (side === "new" ? entry.newNo === line : entry.oldNo === line));
+}
+
+/**
+ * A line an address names, when it is one the file drew; otherwise nothing.
+ *
+ * The clamp is the address's own courtesy: a stale or hand-edited `line` marks nothing rather than
+ * naming a row the file does not have, and the view opens where it would have without one.
+ */
+function namedLine(asked: string | null, drawn: number): number | undefined {
+	if (asked === null || !/^\d+$/.test(asked)) return undefined;
+	const line = Number(asked);
+	return line >= 1 && line <= drawn ? line : undefined;
+}
+
+/**
+ * The row a whole-file link opens on when the address names no line: the file's first changed row,
+ * and only when the file drew that row.
+ */
+function firstChanged(file: ReviewSnapshot["files"][number] | undefined, drawn: number): number | undefined {
+	for (const row of file?.lines ?? []) {
+		if (row.kind !== "add" && row.kind !== "del") continue;
+		const number = row.newNo ?? row.oldNo;
+		if (number !== undefined && number >= 1 && number <= drawn) return number;
+	}
+	return undefined;
+}
+
+/**
+ * Where a file view returns to: the focused page, or a section index this review still draws.
+ *
+ * Absent, a malformed or a stale index all answer the same — the full review's first section — which
+ * is where the view returned before it carried a way back at all, so the worst case is the old one.
+ */
+function namedBack(asked: string | null, files: number): ReviewBack {
+	if (asked !== "focus" && asked !== null && /^\d+$/.test(asked)) {
+		const index = Number(asked);
+		if (index >= 0 && index < files) return { to: "section", index };
+	}
+	return asked === "focus" ? { to: "focus" } : { to: "section", index: 0 };
 }
 
 /** The handler for one mounted review page. */
@@ -275,13 +314,14 @@ export function createReviewHandler(deps: ReviewHandlerDeps): LoopbackHandler {
 	 * the comparison the page is on, never the one the address asked with: the query only records
 	 * where the link came from, and a stale one must not draw one comparison on another's page.
 	 */
-	const filePage = async (path: string | null): Promise<ServeResponse> => {
+	const filePage = async (search: URLSearchParams): Promise<ServeResponse> => {
 		const page = store.current();
 		if (page === undefined) return problem(409, "No review page is open", NO_PAGE);
 		const outcome = await current.snapshotOf(page);
 		if (outcome.kind === "failed") return problem(409, "No diff to review", outcome.message);
-		const rel = path ?? "";
-		if (rel === "" || !outcome.snapshot.files.some((entry) => entry.rel === rel)) {
+		const rel = search.get("path") ?? "";
+		const listed = outcome.snapshot.files.find((entry) => entry.rel === rel);
+		if (rel === "" || listed === undefined) {
 			return problem(404, "That file is not in this review", "Only a file this comparison changes has a text view.");
 		}
 		const { root, repo } = current.place();
@@ -294,6 +334,9 @@ export function createReviewHandler(deps: ReviewHandlerDeps): LoopbackHandler {
 		}
 		const text = await current.reader().text(rel);
 		if (text.kind === "failed") return problem(404, "That file could not be read", text.message);
+		// Where the view opens and where it returns, read off the address the link carried: the row the
+		// reader was on, or the file's first changed one, and the page they left.
+		const line = namedLine(search.get("line"), text.lines.length) ?? firstChanged(listed, text.lines.length);
 		return {
 			status: 200,
 			headers: pageHeaders(),
@@ -307,7 +350,9 @@ export function createReviewHandler(deps: ReviewHandlerDeps): LoopbackHandler {
 				lines: text.lines,
 				binary: text.binary,
 				truncated: text.truncated,
+				back: namedBack(search.get("back"), outcome.snapshot.files.length),
 				...(text.totalLines === undefined ? {} : { totalLines: text.totalLines }),
+				...(line === undefined ? {} : { line }),
 			}),
 		};
 	};
@@ -443,7 +488,7 @@ export function createReviewHandler(deps: ReviewHandlerDeps): LoopbackHandler {
 			if ("reason" in asked) return { result: problem(400, "No comparison to show", asked.reason) };
 			return { result: await pageFor(asked, file) };
 		}
-		if (pathname === "/file") return { result: await filePage(search.get("path")) };
+		if (pathname === "/file") return { result: await filePage(search) };
 		const id = pathname.replace(/^\//, "").replace(/\/$/, "");
 		const token = search.get("token") ?? "";
 		const held = store.resume(id, token);

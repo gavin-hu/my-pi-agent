@@ -84,10 +84,11 @@ asks the revision the page would render now, so a moved diff opens no box; the w
 rail shows that file and an **all files** link back, while the count and the progress
 still name the whole scope — `1 of 2 files` for a page drawing one of two — and the
 snapshot and its token stay the whole scope's. The head's **view file** serves the
-whole file at `/review/file?<the comparison>&path=<rel>`: only a listed path, read under the
-reviewed checkout, in the kit's counted code panel — the same body the browse file page draws, so a
-long line wraps here exactly as it does there, and the **wrap** button is what turns it off —
-with the comparison in its footer and a way back. A file past the
+whole file at `/review/file?<the comparison>&path=<rel>&line=<n>`: only a listed path, read
+under the reviewed checkout, in the kit's counted code panel — the same body the browse file
+page draws, so a long line wraps here exactly as it does there, and the **wrap** button is what
+turns it off — landing on the line the link names, with the comparison in its footer and a way
+back to the page it left, at that line. A file past the
 line cap says how
 many of how many lines it showed, when the read was whole; a binary or empty file says so, and a
 highlight pass that ran out of steps says that too.

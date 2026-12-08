@@ -157,14 +157,15 @@ describe("the header's control row", () => {
 });
 
 describe("the rail and the column", () => {
-	test("takes no third track and keeps its one wide column", () => {
+	test("takes no third track and states no column of its own", () => {
 		// The file's facts are a row on the pane's head, so the page has no third column to own and
 		// no body grid to re-declare: the shell ships one body, with one or two tracks.
 		expect(BROWSE_CSS).not.toContain("260px minmax(0,1fr) 260px");
 		expect(BROWSE_CSS).not.toContain(".browse-rail{");
-		// 148 columns of 13px mono, and no further: past it the code reads sparse.
-		expect(BROWSE_CSS).toContain("@media (min-width:2000px){");
-		expect(BROWSE_CSS).toContain("--column:1200px");
+		// No measure and no 2k step: the page takes the pane's width at every window, which is the
+		// card's, the table's and the code panel's one answer.
+		expect(BROWSE_CSS).not.toContain("--column");
+		expect(BROWSE_CSS).not.toContain("min-width:2000px");
 	});
 
 	test("leaves the collapse and its band to the shell", () => {
@@ -176,24 +177,18 @@ describe("the rail and the column", () => {
 		expect(WEB_SHELL_CSS).toContain(".bf-app__sidebar .bf-panel__summary{display:flex");
 	});
 
-	test("sets the one column every page of the browse is read in", () => {
-		// The column is the page's, not the document's: a folder's table wants a line a reader can
-		// follow as much as a paragraph does, and at 2k an uncapped listing ran 1692px. The kit states
-		// no measure, so the cap is this page's own content box; the code page asks for the pane.
-		expect(BROWSE_CSS).toContain(".browse-page{--column:var(--measure-wide);padding:0 var(--space-6) var(--space-5)}");
-		expect(BROWSE_CSS).toContain(
-			".browse-page .bf-pane__content{padding-top:var(--space-5);max-width:var(--column);margin-inline:auto}",
-		);
-		expect(BROWSE_CSS).toContain(".browse-doc--code .bf-pane__content{max-width:none}");
+	test("sets no column: every page of the browse is read across the pane", () => {
+		// The kit states no measure and this page states none either: a folder's table, a rendered
+		// document and a code panel all read across whatever the window gives them, and the cap that
+		// once narrowed two of the three is gone with the step that held it.
+		expect(BROWSE_CSS).toContain(".browse-page{padding:0 var(--space-6) var(--space-5)}");
+		expect(BROWSE_CSS).toContain(".browse-page .bf-pane__content{padding-top:var(--space-5)}");
+		expect(BROWSE_CSS).not.toContain("max-width:var(--column)");
+		expect(BROWSE_CSS).not.toContain("--column:");
 		// The pane has no head row — the breadcrumbs and the facts that rode it went — so the document's
 		// air is the content's own: there is no chrome row above it to be flush with.
 		expect(BROWSE_CSS).not.toContain(".browse-pane-head{");
 		expect(BROWSE_CSS).not.toContain(".browse-file-facts{");
-		// A document reads at the prose measure while its fences and tables reach the page's wide
-		// column; a listing keeps that wide column throughout.
-		expect(BROWSE_CSS).toContain(".browse-doc{--column:var(--measure-wide)}");
-		// 148 columns of 13px mono at 2k, and no further, for the listing alone.
-		expect(BROWSE_CSS).toContain(".browse-page:not(.browse-doc){--column:1200px}");
 		// The page no longer states an edge of its own: one wrapper, one left edge, the shell's.
 		expect(BROWSE_CSS).not.toContain(".browse-doc .bf-md>*");
 	});
