@@ -93,9 +93,9 @@ without approving, `w` the browser review, `n`/`p` jump sections; `Ctrl+C` inter
 
 **Browser review.** `w` opens the plan as a page: comment in the margin, or on a promise row with the `+`
 beside it, then send feedback. Only the page the review opened approves, cancels, or saves; the tab is
-the step, so `serve.autoOpen` does not gate it, and a launcher that cannot
-start is named with the URL to paste. A section jump puts the keyboard on the section it scrolled to, and a
-view the page cannot offer says why under the switch.
+the step, so `serve.autoOpen` does not gate it, and a launcher that cannot start is named with the URL to
+paste. A section jump puts the keyboard on the section it scrolled to, and a view the page cannot offer says
+why under the switch. `Changed` draws what a moved block replaced, struck above it, from the words you last read.
 
 **Read-only means:** the model keeps what reads and loses what writes. It can still look at the
 repository's git status and history through the [`git`](./git.md) tool, which plan mode activates because a

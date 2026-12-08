@@ -86,6 +86,11 @@ export interface PlanReviewOptions {
 	/** The section digests the previous review showed, so this page can mark changed sections. */
 	baseline?: SectionDigest[];
 	/**
+	 * The plan's words as that review showed them, so a moved block can be drawn against what it
+	 * replaced. Absent when the baseline kept digests only, and then the page draws its mark alone.
+	 */
+	baselineText?: string;
+	/**
 	 * Whether this turn is answered from outside the terminal.
 	 *
 	 * A remote turn is skipped by the opener before any launcher runs: the tab would open on
@@ -319,6 +324,7 @@ export function createPlanWebReview(store: PlanStore, deps: PlanWebReviewDeps): 
 				path: plan.relativePath,
 				content: stored.content,
 				baseline: options.baseline,
+				...(options.baselineText === undefined ? {} : { baselineText: options.baselineText }),
 				caller,
 				token: pageToken,
 				canApprove,
