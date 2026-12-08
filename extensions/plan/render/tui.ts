@@ -12,7 +12,9 @@
  * the plan stays mounted, and `Esc` backs out of the question before it backs
  * out of the review. `Ctrl+C` is the one key that ends the turn instead: it
  * closes the screen with `interrupt`, whatever layer has the keyboard, so an
- * interrupt is never answered as if the reader had dismissed something. It
+ * interrupt is never answered as if the reader had dismissed something. `mode: "view"` is the store's
+ * read: the same drawing, with `a`, `r` and `x` gone rather than inert — a key that is drawn and signs
+ * nothing is worse than a missing one — and `Esc` back to the list or `w` the page as its ways out. It
  * returns the chosen action through `onClose` so the caller can act only after
  * the screen is gone and input focus is free again.
  */
@@ -44,6 +46,7 @@ import { plainRule, titleRule } from "../../../lib/surface/tui/rules.ts";
 import { editorTheme, paint } from "../../../lib/surface/tui/tokens.ts";
 import type { BandLine } from "../doc/contract.ts";
 import { taskMarker } from "../doc/digest.ts";
+import { actionHints, endingHints, type PlanViewMode, SCROLL_HINTS, SECTION_HINTS } from "./hints.ts";
 import type { PlanComment } from "../ledger.ts";
 import { planTitle, type StoredPlan } from "../plans.ts";
 import type { ReviewModel } from "../review/model.ts";
@@ -86,6 +89,11 @@ export interface PlanViewOptions {
 	tui?: TUI;
 	/** Markdown theme for the body; defaults to Pi's active theme. */
 	markdownTheme?: MarkdownTheme;
+	/**
+	 * What the screen is for: the review that can sign (`a`, `r`, `w`, `x`), or the read `/plans`
+	 * opens, which keeps `Esc` and `w` and has no key that signs. Defaults to `"review"`.
+	 */
+	mode?: PlanViewMode;
 }
 
 /** Rows the screen shows when the terminal height is unknown. */
@@ -98,25 +106,6 @@ const MIN_PADDED_WIDTH = 6;
 const BODY_PADDING = 2;
 /** Segments in the scroll gauge. */
 const GAUGE_SEGMENTS = 10;
-/**
- * The review footer's first tier: the three ways the review ends. `screenHint`
- * drops the tail, so they lead whatever the width: at 60 columns a reader still
- * sees how to approve and how to leave the mode.
- */
-const ENDING_HINTS: ScreenHint[] = [
-	"Esc keep plan",
-	{ text: "a approve", color: "ok" },
-	{ text: "x exit plan", color: "warn" },
-];
-/** Second tier: what opens another surface, kept while the ends and the jump fit. */
-const ACTION_HINTS: ScreenHint[] = [
-	{ text: "r refine", color: "accent" },
-	{ text: "w browser", color: "accent" },
-];
-/** Section-jump hint, shown when the plan has more than one heading section. */
-const SECTION_HINTS: ScreenHint[] = ["n/p section"];
-/** Last tier: while the plan overflows, before the keys a reader tries anyway. */
-const SCROLL_HINTS: ScreenHint[] = ["j/k scroll", "space page", "g/G ends"];
 
 /**
  * Wrap the Markdown theme so task checkboxes read at a glance with the shared
@@ -325,6 +314,16 @@ export class PlanViewComponent implements Component {
 		return this.options.theme;
 	}
 
+	/** What this screen is for: a review that can sign, or the read `/plans` opens. */
+	private get mode(): PlanViewMode {
+		return this.options.mode ?? "review";
+	}
+
+	/** True for a read, which draws no key that signs and signs nothing if one is pressed. */
+	private get viewing(): boolean {
+		return this.mode === "view";
+	}
+
 	/**
 	 * Styled, width-safe body lines for the given outer width, plus where each
 	 * heading section starts. Sections are rendered independently because Pi's
@@ -454,7 +453,8 @@ export class PlanViewComponent implements Component {
 		// Ctrl+C interrupts the turn, so it answers whatever layer holds the keyboard:
 		// the reader asked for the review to stop, not for the plan to be kept.
 		if (isInterruptKey(data)) {
-			this.options.onClose("interrupt");
+			// A review's interrupt ends the turn it was asked on; a read has no turn to end, so it leaves.
+			this.options.onClose(this.viewing ? "keep" : "interrupt");
 			return;
 		}
 		if (this.editing) {
@@ -488,12 +488,12 @@ export class PlanViewComponent implements Component {
 		else if (matchesKey(data, Key.end) || data === "G") this.scrollTo(this.maxOffset);
 		else if (data === "n") this.jumpSection(1);
 		else if (data === "p") this.jumpSection(-1);
-		else if (data === "a") {
+		else if (!this.viewing && data === "a") {
 			this.confirm.ask(approvalQuestion(this.options.model.approval), () => this.options.onClose("approve"));
 			this.options.requestRender();
-		} else if (data === "r") this.startRefine();
+		} else if (!this.viewing && data === "r") this.startRefine();
 		else if (data === "w") this.options.onClose("browser");
-		else if (data === "x") this.options.onClose("cancel");
+		else if (!this.viewing && data === "x") this.options.onClose("cancel");
 	}
 
 	/** Wheel scrolling in fullscreen; regular mode leaves the wheel to the terminal. */
@@ -535,7 +535,9 @@ export class PlanViewComponent implements Component {
 		this.offset = Math.min(Math.max(0, this.offset), maxOffset);
 		const sectionLabel = this.currentSection(sections);
 
-		const lines: string[] = [titleRule(theme, w, truncateToWidth(`Plan Review · ${title}`, Math.max(1, w - 6)))];
+		// A read is the same screen without the word a review earns, and nothing on it signs.
+		const rule = this.viewing ? `Plan · ${title}` : `Plan Review · ${title}`;
+		const lines: string[] = [titleRule(theme, w, truncateToWidth(rule, Math.max(1, w - 6)))];
 		lines.push("");
 		if (changedCount > 0) {
 			const noun = changedCount === 1 ? "section" : "sections";
@@ -564,10 +566,10 @@ export class PlanViewComponent implements Component {
 			// Rated, not appended: the jump sits above the actions and the scroll keys,
 			// because a key that opens nothing else has no way to be found.
 			const jump: ScreenHint[] = sections.length > 1 ? SECTION_HINTS : [];
+			const ending = endingHints(this.mode);
+			const action = actionHints(this.mode);
 			const hints: ScreenHint[] =
-				this.maxOffset > 0
-					? [...ENDING_HINTS, ...jump, ...ACTION_HINTS, ...SCROLL_HINTS]
-					: [...ENDING_HINTS, ...ACTION_HINTS];
+				this.maxOffset > 0 ? [...ending, ...jump, ...action, ...SCROLL_HINTS] : [...ending, ...action];
 			lines.push(
 				pending ? truncateToWidth(`  ${paint(theme, "warn", pending.prompt)}`, w) : screenHint(theme, w, hints),
 			);

@@ -13,6 +13,7 @@ import { sectionDigests } from "../../extensions/plan/doc/digest.ts";
 import { planStepSummary } from "../../extensions/plan/doc/projections.ts";
 import { reviewModel } from "../../extensions/plan/review/model.ts";
 import { PlanViewComponent, type PlanViewAction, type PlanViewOptions } from "../../extensions/plan/render/tui.ts";
+import type { PlanViewMode } from "../../extensions/plan/render/hints.ts";
 import { fakeMarkdownTheme, fakeTheme } from "./fakes.ts";
 import type { StoredPlan } from "../../extensions/plan/plans.ts";
 
@@ -50,6 +51,8 @@ export interface PlanReviewOptions {
 	baseline?: string;
 	/** What the review says approving will do; the fixture's own steps and a goal by default. */
 	approval?: ApprovalEffects;
+	/** What the screen is for: a review that can sign, or the store's read. */
+	mode?: PlanViewMode;
 }
 
 /** A review over `content`, recording the actions and refinements it closes with. */
@@ -78,6 +81,7 @@ export function planReview(
 			renders += 1;
 		},
 		viewportRows: options.rows,
+		mode: options.mode,
 		tui: options.tui as NonNullable<PlanViewOptions["tui"]> | undefined,
 	});
 	return { component, actions, refinements, renders: () => renders };
