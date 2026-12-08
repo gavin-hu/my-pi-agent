@@ -236,7 +236,7 @@ __NOTE_POLICY__
     if (approved !== undefined) {
       sign.appendChild(document.createTextNode("approved by " + approved.by + " \u00b7 "));
       sign.appendChild(board.stamp(approved.at, "approved {age}"));
-      if (current === undefined) sign.appendChild(document.createTextNode(" · the wording changed"));
+      if (current === undefined) sign.appendChild(document.createTextNode(" \u00b7 the wording changed"));
     }
     if (approved === undefined) sign.removeAttribute("data-tone");
     else sign.setAttribute("data-tone", board.reasonTone("approval"));
