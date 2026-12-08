@@ -104,7 +104,7 @@ const STEPS = [
 	"## 4. List what must remain true",
 	"## 5. Place two to four options, and pick one",
 	"## 6. Break it into parts, and draw what prose would blur",
-	"## 7. Prove it, and red-team once",
+	"## 7. Bind the rollout, and prove it",
 	"## 8. Return the document",
 ];
 

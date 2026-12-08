@@ -6,9 +6,8 @@ description: "Decide a feature's design before it is planned: what a person can 
 # Design a feature before it is planned
 
 Goal: decide the expensive-to-reverse part of a change and write it down as one document — a strip of three
-cells over ten sections, drawn or not — so the person approving it and the person building it read the same
-decision. It is a thinking pass: it reads, argues, and returns one self-contained HTML document in the reply;
-saving it is the person's own act.
+cells over ten sections — so the person approving it and the person building it read the same decision. It
+reads, argues, and returns one self-contained HTML document in the reply; saving it is the person's own act.
 
 Who does what: `next` and `board-triage` choose what work comes next, this skill decides the design of the
 work chosen, `plan` sequences the result and approves it, `refactor` moves structure while behaviour stands
@@ -62,13 +61,14 @@ record rules. Then ask, per part, whether a competent builder could misbuild it 
 draw it in the medium that carries the answer; if no, the row is the design and the document says which part it
 meant — never a sketch to satisfy a name, never a section per kind of thing.
 
-## 7. Prove it, and red-team once
+## 7. Bind the rollout, and prove it
 
 `Proof`: the falsifier first, then one row per part, each naming where the proof lives — the suite, the
-capture, the run. A proof with no home is a promise. Then hand the document, and nothing else, to the
-project's reviewer, or read it cold after a break: ask the checks of every medium drawn, and for anything a
-person reads ask the narrow width, the empty state and the light theme first. Fold each finding, or record its
-disposition. Skip it only when one option survived and nothing is stored.
+capture, the run. A proof with no home is a promise. Bind the rollout too: who flips the flag, what cannot be
+rolled back, and the signal that turns it off. Then hand the document, and nothing else, to the project's
+reviewer, or read it cold: ask the checks of every medium drawn, and for anything a person reads ask the narrow
+width, the empty state and the light theme first. Fold each finding, or record its disposition — skip the pass
+only when one option survived and nothing is stored.
 
 ## 8. Return the document
 
