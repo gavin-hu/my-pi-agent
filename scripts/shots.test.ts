@@ -12,10 +12,14 @@
  * "the page cannot emit this name at all". That question is answered by reading the page: its
  * served document, its client bundle (which is where a row is painted), and, for the pages
  * whose shell is a template literal, the module that writes it.
+ *
+ * It also holds the other thing a shot script may not do: start its work at import. `runCli`
+ * runs `main()` when it is called, so a top-level call captures whenever anything imports the
+ * module — one suite did that and rewrote a committed asset on every `bun test` (#183).
  */
 
 import { describe, expect, test } from "bun:test";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { BOARD_CLIENT_JS } from "../extensions/board/view/client.ts";
 import { REVIEW_CLIENT_JS as CODE_REVIEW_CLIENT_JS } from "../extensions/code-review/view/client.ts";
@@ -102,5 +106,21 @@ describe("the shot scripts' selectors", () => {
 		const nested = "document.querySelector('.board-row[data-card=\\\"1\\\"] .bf-row__title')";
 		expect(selectorsIn(nested)).toEqual(['.board-row[data-card="1"] .bf-row__title']);
 		expect(namesIn(selectorsIn(nested)[0] ?? "")).toEqual(["board-row", "bf-row__title"]);
+	});
+});
+
+describe("the shot scripts' entry point", () => {
+	test("a script starts its work only when it is run, never when it is imported", () => {
+		// `runCli` runs `main()` the moment it is called, so a top-level call captures whenever
+		// anything imports the module — a suite importing one helper launched Chrome and rewrote
+		// a committed asset on every `bun test` (see #183). An unindented call is the bug.
+		const dir = join(import.meta.dir, "shots");
+		const scripts = readdirSync(dir).filter((name) => name.endsWith(".ts") && !name.endsWith(".test.ts"));
+		expect(scripts.length).toBeGreaterThan(1);
+		for (const name of scripts) {
+			const source = readFileSync(join(dir, name), "utf8");
+			if (!source.includes("runCli(")) continue;
+			expect(/^runCli\(/m.test(source), `${name} calls runCli at top level`).toBe(false);
+		}
 	});
 });
