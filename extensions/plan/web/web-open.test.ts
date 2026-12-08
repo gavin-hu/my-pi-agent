@@ -39,11 +39,13 @@ function webThatReports(report: boolean): PlanWebReview {
 					url: URL,
 					port: 1,
 					done: Promise.resolve({ status: "cancelled" } as PlanReviewResult),
+					parked: false,
 					close: async () => {},
 				},
 			};
 		},
 		current: () => undefined,
+		closeFor: async () => {},
 		closeAll: async () => {},
 	};
 }

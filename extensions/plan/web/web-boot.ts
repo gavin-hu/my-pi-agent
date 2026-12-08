@@ -185,6 +185,10 @@ ${WEB_CONFIRM_JS}
     token: token,
     words: function (state) { liveState = state; updateState(); },
     frame: refreshFromServer,
+    // A drop is a hole in what this page was told: the frames sent while the tab slept, lost
+    // its network, or sat in the background landed nowhere, so a stream that comes back asks
+    // for one re-read rather than leaving the chip live over a document nobody sent.
+    sync: catchUp,
   });
 
   ${THEME_TOGGLE_JS}

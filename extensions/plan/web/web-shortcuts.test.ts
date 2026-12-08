@@ -66,7 +66,7 @@ describe.skipIf(REVIEW_CHROME === undefined)("the review's deliberate endings", 
 			await addComment(page);
 			await page.click("#save");
 			expect(await page.isVisible("#confirm-dialog")).toBe(true);
-			expect(await page.textContent("#confirm-title")).toBe("Save and return?");
+			expect(await page.textContent("#confirm-title")).toBe("Save and send?");
 
 			// Keep reviewing is the dialog's first control and the safe default: the review
 			// stays, and the comment with it.
@@ -78,7 +78,8 @@ describe.skipIf(REVIEW_CHROME === undefined)("the review's deliberate endings", 
 			await page.click("#save");
 			await page.click("#confirm-accept");
 			await awaitStatus(page, /Saved/);
-			expect(await page.textContent("#review-state")).toContain("saved");
+			// The page does not leave: it stays for the revision the model writes next.
+			expect(await page.textContent("#review-state")).toContain("with Pi");
 		} finally {
 			await local.close();
 		}
@@ -130,7 +131,7 @@ describe.skipIf(REVIEW_CHROME === undefined)("the review's deliberate endings", 
 			await page.click("#save");
 			expect(await page.isVisible("#confirm-dialog")).toBe(false);
 			await awaitStatus(page, /Saved/);
-			expect(await page.textContent("#review-state")).toContain("saved");
+			expect(await page.textContent("#review-state")).toContain("with Pi");
 		} finally {
 			await local.close();
 		}

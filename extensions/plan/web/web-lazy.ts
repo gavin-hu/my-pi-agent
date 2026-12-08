@@ -44,6 +44,12 @@ export function createLazyPlanWebReview(
 	return {
 		start: async (cwd, plan, options) => (await review.get()).start(cwd, plan, options),
 		current: () => review.peek()?.current(),
+		// A closed page is a decided review: a plan's pages end with the decision, so this one
+		// reaches the loaded review the same way the shutdown does — never a load of its own.
+		closeFor: async (path) => {
+			const opened = review.peek();
+			if (opened !== undefined) await opened.closeFor?.(path);
+		},
 		// Shutdown must not start a load: a review that never opened has nothing to close.
 		closeAll: async () => {
 			const opened = review.peek();

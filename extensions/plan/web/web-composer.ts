@@ -67,14 +67,16 @@ export function closeComposer(deps: ComposerDeps): void {
 }
 
 /**
- * Reopen the composer a reload interrupted, once its block has rendered.
+ * Reopen the composer a reload or a repaint interrupted, once its block has rendered.
  *
  * A review that has settled, been approved, or been closed has no draft to restore: the
  * text belonged to a page that is no longer asking.
  */
 export function reopenComposer(
 	deps: ComposerDeps,
-	typing: { anchor?: number; field?: string; index?: number; quote?: string; text?: string } | undefined,
+	typing:
+		| { anchor?: number; field?: string; index?: number; quote?: string; text?: string; caret?: number }
+		| undefined,
 	settled: { saved: boolean; approved: boolean; closed: boolean },
 	blocks: readonly IslandBlock[],
 ): void {
@@ -84,14 +86,24 @@ export function reopenComposer(
 	if (typing.anchor !== undefined) {
 		const target = blockAtLine(deps.planEl, blocks, typing.anchor);
 		if (target) deps.open({ wrap: target.wrap, block: target.block }, quote, typing.text);
+	} else if (typing.field !== undefined) {
+		// A note the tab was typing reopens on its row: the row carries the field and the item, so a
+		// repaint lands the caret back where it was rather than on the block above it.
+		const at = typing.index === undefined ? "" : `[data-index="${typing.index}"]`;
+		const row = deps.planEl ? deps.planEl.querySelector(`[data-field="${typing.field}"]${at}`) : null;
+		if (row) deps.openField?.(row, typing.text || "");
+	} else {
 		return;
 	}
-	// A note the tab was typing reopens on its row: the row carries the field and the item, so a
-	// reload lands the caret back where it was rather than on the block above it.
-	if (typing.field === undefined) return;
-	const at = typing.index === undefined ? "" : `[data-index="${typing.index}"]`;
-	const row = deps.planEl ? deps.planEl.querySelector(`[data-field="${typing.field}"]${at}`) : null;
-	if (row) deps.openField?.(row, typing.text || "");
+	// A field reopened at its first character reads as a different sentence, so the caret goes back
+	// where the reader left it — once the field exists again, which is after the open above.
+	if (typing.caret === undefined) return;
+	const area = deps.planEl
+		? (deps.planEl.querySelector(".bf-composer textarea") as unknown as {
+				setSelectionRange?(start: number, end: number): void;
+			} | null)
+		: null;
+	area?.setSelectionRange?.(typing.caret, typing.caret);
 }
 
 /**
