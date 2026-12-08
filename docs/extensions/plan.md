@@ -72,7 +72,7 @@ renderer draws and no person edits.
                      — reproduces: <case> · <command> · <before> → <after>   a fix
                      — keeps: <invariant> · <command> · <before> → <after>  a refactor
 ## Steps           the steps, one outcome per top-level item; your todo list
-## File changes    composed from those marks: + added, ~ changed, − removed, then the path
+## File changes    composed from those marks: + added, ~ changed, − removed, then the path — grouped in the page
 ```
 
 The two readings on `## Verification` are the before-and-after a reviewer compares, and they are signed with

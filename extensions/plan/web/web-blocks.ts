@@ -26,6 +26,8 @@ export interface IslandBlock {
 	primitive?: string;
 	/** The cells a single-line block already spells: a claim and its proof, a mark and its path. */
 	rowCells?: readonly string[];
+	/** The head this row opens, when it is the first of a file group: the mark, its word and its count. */
+	group?: { mark: string; label: string; count: number };
 	/**
 	 * The blocks this one replaced, as the last review drew them.
 	 *

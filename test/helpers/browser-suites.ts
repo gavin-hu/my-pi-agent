@@ -67,6 +67,7 @@ export const BROWSER_SUITES: readonly string[] = [
 	"extensions/plan/web/web-diff.test.ts",
 	"extensions/plan/web/web-drafts.test.ts",
 	"extensions/plan/web/web-field-note.test.ts",
+	"extensions/plan/web/web-files.test.ts",
 	"extensions/plan/web/web-jump.test.ts",
 	"extensions/plan/web/web-live.test.ts",
 	"extensions/plan/web/web-narrow.test.ts",
