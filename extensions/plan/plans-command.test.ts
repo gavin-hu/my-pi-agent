@@ -41,11 +41,13 @@ function fakeWeb() {
 					port: 1234,
 					path: candidate.path,
 					done: Promise.resolve({ status: "cancelled" } as PlanReviewResult),
+					parked: false,
 					close: async () => {},
 				},
 			};
 		},
 		current: () => undefined,
+		closeFor: async () => {},
 		closeAll: async () => {},
 	};
 	return { web, started, starts };
