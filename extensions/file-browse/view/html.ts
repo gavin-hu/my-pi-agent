@@ -412,7 +412,7 @@ export function renderFilePage(page: FilePage): string {
 		rootLabel: page.rootLabel,
 		tree: page.tree,
 		currentRel: page.rel,
-		mainClass: rendered ? "browse-page browse-measure browse-doc" : "browse-page browse-doc browse-doc--code",
+		mainClass: rendered ? "browse-page browse-measure" : "browse-page",
 		keys,
 		main: `<div class="bf-record">${head}${content}</div>\n    ${notes.map((note) => `<p class="bf-note">${escapeHtml(note)}</p>`).join("\n    ")}`,
 		footerNote: page.rel,

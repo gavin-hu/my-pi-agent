@@ -37,6 +37,21 @@ export function newHref(scope: ReviewScope, preset?: ReviewPreset, file?: string
 }
 
 /**
+ * What a view-file link carries beyond the path: the line it lands on, and where the reader left.
+ *
+ * `back` is one field naming the page to return to — `"focus"` for a focused page, else that
+ * section's index — rather than two flags restating what the linking page looked like. It rides
+ * the address the way a comparison does, so the file view rebuilds its way back from what it was
+ * given instead of from a page path a server would then have to trust.
+ */
+export interface FileLink {
+	/** The line the view lands on. */
+	line?: number;
+	/** Where the reader left: `"focus"` or a section index. */
+	back?: string;
+}
+
+/**
  * One listed file's whole text, as the view that draws it.
  *
  * The token is the page's, and the view carries it so the page can hold its own stream: a file
@@ -44,8 +59,16 @@ export function newHref(scope: ReviewScope, preset?: ReviewPreset, file?: string
  * the mount like a tab that left. A link with no token still reads the file; it just holds no
  * page, which is what a pasted or stale address deserves.
  */
-export function fileHref(rel: string, scope: ReviewScope, preset?: ReviewPreset, token?: string): string {
+export function fileHref(
+	rel: string,
+	scope: ReviewScope,
+	preset?: ReviewPreset,
+	token?: string,
+	link: FileLink = {},
+): string {
 	const query = new URLSearchParams({ ...scopeQuery(scope, preset), path: rel });
 	if (token !== undefined) query.set("token", token);
+	if (link.back !== undefined) query.set("back", link.back);
+	if (link.line !== undefined) query.set("line", String(link.line));
 	return `${REVIEW_BASE}/file?${query.toString()}`;
 }

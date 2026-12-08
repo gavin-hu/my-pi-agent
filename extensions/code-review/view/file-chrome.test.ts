@@ -187,7 +187,7 @@ gated("the file view's chrome", () => {
 					const streamed = page.waitForResponse((response) => response.url().includes("/events?token="), {
 						timeout: REVIEW_PAINT_MS,
 					});
-					await page.goto(fileAddress(fixture.url, "a.ts", token), { waitUntil: "load" });
+					await page.goto(fileAddress(fixture.url, "a.ts", { token }), { waitUntil: "load" });
 					await streamed;
 					await page.waitForSelector("pre.bf-code--numbered", { timeout: REVIEW_PAINT_MS });
 

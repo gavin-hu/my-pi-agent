@@ -26,6 +26,10 @@
  * #1520 added two cases to `plan/web/web-live` — a frame over an open composer, and a note carried
  * onto a reworded block — and the file read 2.26 s on a loaded box, so the ceiling is that at about
  * half again, the same arithmetic as every entry above.
+ *
+ * #1529 added `code-review/view/file-place`, five cases over two page loads and a reload each: the
+ * file ran 1.41 s and 1.48 s alone on this machine, so the ceiling is 2.2 — the larger reading at
+ * half again, and no raise to the total, which the five cases do not straddle.
  */
 
 /** Each file's ceiling in seconds. A file with no entry fails the bench. */
@@ -55,6 +59,7 @@ export const BROWSER_FILE_BUDGET_S: Readonly<Record<string, number>> = {
 	"extensions/code-review/view/drafts.test.ts": 5.1,
 	"extensions/code-review/view/face.test.ts": 1.5,
 	"extensions/code-review/view/file-chrome.test.ts": 2.0,
+	"extensions/code-review/view/file-place.test.ts": 2.2,
 	"extensions/code-review/view/interaction.test.ts": 6.3,
 	"extensions/code-review/view/live.test.ts": 1.9,
 	"extensions/code-review/view/place.test.ts": 1.9,

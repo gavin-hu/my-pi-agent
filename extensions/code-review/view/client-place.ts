@@ -233,6 +233,8 @@ export const REVIEW_PLACE_JS = String.raw`  // ── the cursor ─────
    * Replace rather than push, so a key move does not leave one history entry per line.
    */
   function writePlace() {
+    // The head's whole-file link is the place as an address too, and it moves with the cursor.
+    syncViewFile();
     var hash = "";
     if (cursor) {
       var at = cursorAnchor();

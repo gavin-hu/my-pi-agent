@@ -20,6 +20,15 @@ import type { ReviewPreset, ReviewScope } from "../scope.ts";
 import { renderReviewDocument } from "./page.ts";
 import { wrapButton } from "./wrap.ts";
 
+/**
+ * Where the file view's way back lands: the page the reader left.
+ *
+ * A section index on the full review is the file's own section there; `focus` is the one-file page,
+ * whose single section is 0 by construction. Two pages, two shapes, one field on the address — it says
+ * where to go rather than restating what the linking page looked like.
+ */
+export type ReviewBack = { to: "focus" } | { to: "section"; index: number };
+
 /** What the file view knows: the path, the text, and the comparison it came from. */
 export interface ReviewFileView {
 	/** The mount prefix, `/review`. */
@@ -40,6 +49,10 @@ export interface ReviewFileView {
 	truncated: boolean;
 	/** The file's whole line count; absent when the byte cap cut the read, so it is not known. */
 	totalLines?: number;
+	/** The line the address named, which the view marks and lands on. */
+	line?: number;
+	/** Where the way back goes; absent is the full review's first section, as before. */
+	back?: ReviewBack;
 }
 
 /**
@@ -79,6 +92,14 @@ export function renderReviewFile(input: ReviewFileView): string {
 			: renderFileBody({ rel, lines: input.lines.map((line) => line.text ?? "") }, { wrap });
 	const notes = notesFor(input, code?.plain === true);
 	const note = notes.map((sentence) => `  <p class="rv-file__note">${escapeHtml(sentence)}</p>\n`).join("");
+	// The way back is the review's own place vocabulary: the page the reader left, at the line they
+	// were on. The hash is what `restorePlace` already parses, so the return trip needs no new code on
+	// the page it returns to — only an address that names a section and a line.
+	const back = input.back ?? { to: "section" as const, index: 0 };
+	const section = back.to === "focus" ? 0 : back.index;
+	const backHref = `${newHref(input.scope, input.preset, back.to === "focus" ? rel : undefined)}#rv-file-${section}${
+		input.line === undefined ? "" : `:${input.line}`
+	}`;
 	return renderReviewDocument({
 		base,
 		subject: rel,
@@ -87,7 +108,7 @@ export function renderReviewFile(input: ReviewFileView): string {
 		// No panel, no control: a binary or empty file draws no rows to wrap, and a pressed button over
 		// nothing is a claim the page cannot keep.
 		...(code === undefined ? {} : { controls: `<div class="bf-app__actions">${wrapButton({ pressed: wrap })}</div>` }),
-		main: `  <p class="rv-side__back"><a class="bf-btn" id="rv-back" href="${escapeHtml(newHref(input.scope, input.preset))}">back to the review</a></p>
+		main: `  <p class="rv-side__back"><a class="bf-btn" id="rv-back" href="${escapeHtml(backHref)}">back to the review</a></p>
 ${note}  ${code?.html ?? ""}`,
 	});
 }
