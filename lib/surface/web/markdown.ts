@@ -1,12 +1,14 @@
 /**
  * The document's vocabulary: the names a Markdown emitter writes, in one place.
  *
- * Two pages render one document — the review page draws it in the browser from a JSON island, the
- * browse page writes it on the server from a file — and each kept its own copy of these names, so a
- * page's sheet styled one document while two emitters typed the other. The names live here. The
- * browser cannot import this module (there is no build step, `web-client.ts` serves JS-source
- * bodies), so {@link MARKDOWN_SHAPE_MODULE_JS} is the same object as the module it imports — one
- * source, two hosts, and a suite that fails if either host types a name again.
+ * Three surfaces render one document — the review page draws it in the browser from a JSON island,
+ * the browse page writes it on the server from a file, and a card's note reads it in a dialog — and
+ * each kept its own copy of these names, so a page's sheet styled one document while two emitters
+ * typed the other. The names live here, with {@link MARKDOWN_WALK_SHAPE} for a page that draws with
+ * the walk and does not wear the review's wrapper. The browser cannot import this module (there is no
+ * build step, `web-client.ts` serves JS-source bodies), so {@link MARKDOWN_SHAPE_MODULE_JS} is the
+ * same object as the module it imports — one source, two hosts, and a suite that fails if either host
+ * types a name again.
  *
  * **A line is not a width.** No emitter is handed one, and nothing here splits, folds or truncates a
  * source line: the renderer writes the scan's line whole, and whether a row folds is CSS's decision
