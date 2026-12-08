@@ -8,7 +8,7 @@ import {
 	planRuntimeSetup as setup,
 	stateEntry,
 } from "../../test/helpers/fixtures/plan.ts";
-import { changedSections, sectionDigests } from "./doc/digest.ts";
+import { changedSections, reviewText, sectionDigests } from "./doc/digest.ts";
 import { createPlanPolicy } from "./policy.ts";
 import { BASELINE_TYPE, createPlanRuntime, PLAN_TOOL, STATE_TYPE } from "./runtime.ts";
 
@@ -214,6 +214,12 @@ describe("plan runtime — review baseline", () => {
 	const path = "/repo/.pi/plans/a.md";
 	const plan = ["# Plan", "## Goal", "Ship it."].join("\n");
 	const edited = ["# Plan", "## Goal", "Ship it well."].join("\n");
+	/** A baseline entry that carries the words as well as the digests, the shape this build writes. */
+	const withText = (at: string, sections: ReturnType<typeof sectionDigests>, text: string) => ({
+		type: "custom",
+		customType: BASELINE_TYPE,
+		data: { path: at, sections, text },
+	});
 
 	test("remembers the sections a review showed, per plan path", () => {
 		const { runtime } = setup();
@@ -235,9 +241,34 @@ describe("plan runtime — review baseline", () => {
 	test("persists the baseline as a session entry", () => {
 		const { runtime, entries } = setup();
 		runtime.markReviewed(path, plan);
+		// The words travel with the digests: they are what a later review draws a replaced block against.
 		expect(entries).toEqual([
-			{ type: "custom", customType: BASELINE_TYPE, data: { path: resolve(path), sections: sectionDigests(plan) } },
+			{
+				type: "custom",
+				customType: BASELINE_TYPE,
+				data: { path: resolve(path), sections: sectionDigests(plan), text: reviewText(plan) },
+			},
 		]);
+	});
+
+	test("keeps the text it showed, and restores it with the branch", () => {
+		const { runtime } = setup();
+		runtime.markReviewed(path, plan);
+		expect(runtime.shownText(path)).toBe(reviewText(plan));
+
+		// A hop replays the entry, so the words a person read survive `/resume` and `/tree`.
+		const resumed = setup({ branch: [withText(path, sectionDigests(plan), plan)] });
+		resumed.runtime.restore(resumed.ctx);
+		expect(resumed.runtime.shownText(path)).toBe(plan);
+	});
+
+	test("a baseline an earlier build wrote has no text, and says so", () => {
+		// No `text` field: the digests still mark what changed, and the page draws no diff.
+		const { runtime, ctx } = setup({ branch: [baselineEntry(path, sectionDigests(plan))] });
+		runtime.restore(ctx);
+
+		expect(runtime.reviewed(path)).toEqual(sectionDigests(plan));
+		expect(runtime.shownText(path)).toBeUndefined();
 	});
 
 	test("does not append an entry for a review that shows the same content", () => {

@@ -18,6 +18,7 @@
  */
 
 import { basename, resolve } from "node:path";
+import { Buffer } from "node:buffer";
 import { truncateToWidth } from "@earendil-works/pi-tui";
 import { sanitizeLine } from "../../lib/kernel/core/text.ts";
 import { lazy } from "../../lib/kernel/core/lazy.ts";
@@ -28,8 +29,7 @@ import { GIT_TOOL, PLAN_TOOL as PLAN_TOOL_NAME } from "../../lib/kernel/host/too
 import { createToolSetNarrowings } from "../../lib/kernel/host/tool-set.ts";
 import { GLYPHS, setChip, STATUS_KEYS } from "../../lib/surface/tui/glyphs.ts";
 import { createPlanStore, type PlanStore } from "./plans.ts";
-import { sameSections, sectionDigests, type SectionDigest } from "./doc/digest.ts";
-
+import { sameSections, reviewText, sectionDigests, type SectionDigest } from "./doc/digest.ts";
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 
 import type { Policy } from "../../lib/kernel/host/policy.ts";
@@ -84,6 +84,16 @@ export const PLAN_FIELDS: Record<PlanAction, readonly string[]> = {
 export const STATE_TYPE = PLAN_MODE_ENTRY_TYPE;
 /** Custom-entry type used for a plan's review baseline. */
 export const BASELINE_TYPE = "plan-baseline";
+/**
+ * Largest plan text one baseline may copy into the branch, in bytes.
+ *
+ * The entry carries the plan's words so the next review can draw what a block replaced, and the
+ * branch pays for every byte on `/resume`. The store's biggest plan is 37.7 KiB of review text and
+ * its ceiling is 256 KiB (`MAX_PLAN_BYTES`), so 64 KiB covers every plan this repository has while
+ * staying a quarter of one plan's limit; past it the baseline keeps its digests and the page draws
+ * no diff rather than a wrong one.
+ */
+export const MAX_BASELINE_TEXT = 64 * 1024;
 /** Custom-entry type used for the approving answer one plan is owed a signature over. */
 export const PRESENTED_TYPE = "plan-presented";
 /** Custom-entry type used for the steps one approval seeded, so a re-approval can replace them. */
@@ -147,6 +157,8 @@ export interface PlanRuntime {
 	setLastPlan(ctx: ExtensionContext, path: string): void;
 	/** The sections the last review of `path` showed, restored with the branch. */
 	reviewed(path: string): SectionDigest[] | undefined;
+	/** The words that review showed, when the branch carries them; absent for one an earlier build wrote. */
+	shownText(path: string): string | undefined;
 	/** Remember what a review just showed, as a session entry on this branch. */
 	markReviewed(path: string, content: string): void;
 	/**
@@ -172,6 +184,8 @@ interface BranchState {
 	/** The plan the branch last wrote, which is the name the footer chip shows. */
 	lastPlan: string | undefined;
 	baselines: Map<string, SectionDigest[]>;
+	/** The words each baseline saw, per plan path, when the branch carries them. */
+	shown: Map<string, string>;
 	/** The approving answer per plan path, as the sections it covered. */
 	presented: Map<string, SectionDigest[]>;
 	/** The step texts each approval appended, per plan path. */
@@ -211,6 +225,7 @@ function readBranchState(ctx: ExtensionContext): BranchState {
 	let lastPlan: string | undefined;
 	let enterAllowed = false;
 	const baselines = new Map<string, SectionDigest[]>();
+	const shown = new Map<string, string>();
 	const presented = new Map<string, SectionDigest[]>();
 	const seeded = new Map<string, string[]>();
 	for (const raw of ctx.sessionManager.getBranch()) {
@@ -269,8 +284,12 @@ function readBranchState(ctx: ExtensionContext): BranchState {
 		// canonical, so a path recorded on another platform or relative to another cwd
 		// still answers a lookup for the plan it names.
 		if (sections) baselines.set(resolve(data.path), sections);
+		// The words travel beside the digests, and a baseline written before they did simply
+		// carries none: a review then draws no diff rather than one it cannot stand behind.
+		const text = (data as { text?: unknown }).text;
+		if (typeof text === "string" && Buffer.byteLength(text, "utf8") <= MAX_BASELINE_TEXT) shown.set(resolve(data.path), text);
 	}
-	return { mode, lastPlan, baselines, presented, seeded, enterAllowed };
+	return { mode, lastPlan, baselines, shown, presented, seeded, enterAllowed };
 }
 
 /** One terminal-safe line for the footer chip. */
@@ -312,6 +331,8 @@ export function createPlanRuntime(
 	// can mark what changed. Persisted with the branch, so `/resume` and `/tree`
 	// compare against the review this branch actually showed.
 	const reviewedPlans = new Map<string, SectionDigest[]>();
+	/** The words those digests were read from, so a review can draw what a block replaced. */
+	const shownTexts = new Map<string, string>();
 	/** The approving answer each plan path is owed a signature over, spent by that signature. */
 	const presentedPlans = new Map<string, SectionDigest[]>();
 	/** The steps each approval appended, so the next approval can replace its own leftovers. */
@@ -414,6 +435,8 @@ export function createPlanRuntime(
 			// never showed has no digest here, so nothing looks changed until it does.
 			reviewedPlans.clear();
 			for (const [path, sections] of branch.baselines) reviewedPlans.set(path, sections);
+			shownTexts.clear();
+			for (const [path, text] of branch.shown) shownTexts.set(path, text);
 			presentedPlans.clear();
 			for (const [path, sections] of branch.presented) presentedPlans.set(path, sections);
 			seededPlans.clear();
@@ -440,6 +463,7 @@ export function createPlanRuntime(
 			setStatus(ctx);
 		},
 		reviewed: (path) => reviewedPlans.get(resolve(path)),
+		shownText: (path) => shownTexts.get(resolve(path)),
 		presented: (path) => {
 			const sections = presentedPlans.get(resolve(path));
 			return sections === undefined || sections.length === 0 ? undefined : sections;
@@ -473,11 +497,21 @@ export function createPlanRuntime(
 		markReviewed: (path, content) => {
 			const key = resolve(path);
 			const sections = sectionDigests(content);
+			// The words, not only where they moved: a diff needs the text a person read, and the
+			// digests cannot say it. Over the bound the branch keeps the digests alone.
+			const text = reviewText(content);
+			const kept = Buffer.byteLength(text, "utf8") <= MAX_BASELINE_TEXT ? text : undefined;
 			const previous = reviewedPlans.get(key);
+			const previousText = shownTexts.get(key);
 			// A screen shown again over the same content must not grow the branch.
-			if (previous && sameSections(previous, sections)) return;
+			if (previous !== undefined && sameSections(previous, sections) && previousText === kept) return;
 			reviewedPlans.set(key, sections);
-			pi.appendEntry(BASELINE_TYPE, { path: key, sections } satisfies ReviewBaselineEntry);
+			if (kept === undefined) shownTexts.delete(key);
+			else shownTexts.set(key, kept);
+			pi.appendEntry(
+				BASELINE_TYPE,
+				(kept === undefined ? { path: key, sections } : { path: key, sections, text: kept }) satisfies ReviewBaselineEntry,
+			);
 		},
 	};
 }
