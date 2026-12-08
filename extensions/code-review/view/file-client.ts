@@ -1,5 +1,6 @@
 /**
- * The file view's own script: the page's stream, the wrap control, and the theme toggle.
+ * The file view's own script: the page's stream, the wrap control, the theme toggle, the row the
+ * address lands on, and the two keys those controls owe.
  *
  * Served at {@link FILE_CLIENT_JS_PATH} and loaded with `src`, because the page's CSP is
  * `script-src 'self'` and refuses an inline one. The review page's client cannot come along:
@@ -65,7 +66,8 @@ const fileSource = `(function () {
 __CLIENT_BASE__
 __NEXT__
 __LIVE_STREAM__
-  var token = new URLSearchParams(location.search).get("token") || "";
+  var params = new URLSearchParams(location.search);
+  var token = params.get("token") || "";
   if (token !== "") {
     liveStream({
       url: pageBase() + "/events",
@@ -95,6 +97,42 @@ __LIVE_STREAM__
       setWrap(button.getAttribute("aria-pressed") !== "true");
     });
   }
+  /**
+   * Land on the line the address named: that row is marked, and brought where the reader can see it.
+   *
+   * A mark left off-screen is the same as no mark, so the browser does the scrolling rather than this
+   * script: a short file scrolls its panel and a long one scrolls the document, and which of the two a
+   * page needs is its own geometry, not a guess to hard-code.
+   */
+  var at = Number(params.get("line") || "");
+  var rows = document.querySelectorAll("pre.bf-code .bf-code__line");
+  if (at > 0 && at <= rows.length) {
+    var row = rows[at - 1];
+    row.setAttribute("data-at", "true");
+    if (row.scrollIntoView) row.scrollIntoView({ block: "center" });
+  }
+
+  /** Whether the event came from something a reader types into, which owns its own keys. */
+  function inField(node) {
+    var tag = node && node.tagName ? node.tagName.toLowerCase() : "";
+    return tag === "input" || tag === "textarea" || tag === "select" || (!!node && node.isContentEditable === true);
+  }
+
+  // Two keys, because the page draws a wrap button and a way back: a control a reader can only reach
+  // with a mouse is half a control. Escape loads the review's own address rather than history.back(),
+  // because a pasted link has no history behind it and the address the page names is the page to be on.
+  document.addEventListener("keydown", function (event) {
+    if (event.metaKey || event.ctrlKey || event.altKey || inField(event.target)) return;
+    if (event.key === "w") {
+      if (button && panels.length > 0) setWrap(button.getAttribute("aria-pressed") !== "true");
+      return;
+    }
+    if (event.key === "Escape") {
+      var back = document.getElementById("rv-back");
+      if (back) location.href = back.getAttribute("href");
+    }
+  });
+
   __THEME_TOGGLE__
 })();`;
 

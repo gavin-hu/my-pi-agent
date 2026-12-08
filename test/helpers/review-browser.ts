@@ -444,14 +444,30 @@ export async function withReviewPage(
 	}
 }
 
+/**
+ * What the app's view-file link carries beyond the path: its token, the line it names, and where the
+ * reader came from. A bag rather than a fourth positional, because three optional strings in a row
+ * is how a case passes one where it meant another.
+ */
+export interface FileAddressOptions {
+	/** The page's token, without which the view reads the file and holds no review. */
+	token?: string;
+	/** The line the link names, which the view lands on. */
+	line?: number;
+	/** Where the reader left: `"focus"` for a focused page, else that section's index. */
+	back?: string;
+}
+
 /** The address of one file's whole text, on the origin the review page was served from. */
-export function fileAddress(pageUrl: string, rel: string, token?: string): string {
+export function fileAddress(pageUrl: string, rel: string, extra: FileAddressOptions = {}): string {
 	const url = new URL(pageUrl);
 	url.pathname = `${REVIEW_MOUNT}/file`;
 	const query = new URLSearchParams({ path: rel });
 	// The app's view-file link carries the page's token, and the view holds the review with it; a
 	// case that wants the real address passes it.
-	if (token !== undefined) query.set("token", token);
+	if (extra.token !== undefined) query.set("token", extra.token);
+	if (extra.line !== undefined) query.set("line", String(extra.line));
+	if (extra.back !== undefined) query.set("back", extra.back);
 	url.search = `?${query.toString()}`;
 	return url.toString();
 }
@@ -475,6 +491,10 @@ export interface FilePageOptions {
 	fileText: DiffLine[];
 	/** The file the view draws; `a.ts` by default. */
 	rel?: string;
+	/** The line the address names, so the view lands on it. */
+	line?: number;
+	/** Where the address says the reader left, so the way back is the page they were on. */
+	back?: string;
 	/** Mount over the shipping page with this grace, as `withReviewPage` does. */
 	lifetime?: { graceMs: number };
 }
@@ -496,9 +516,14 @@ export async function withFilePage(
 		browser,
 		async (page, fixture) => {
 			const token = await islandToken(page);
-			await page.goto(fileAddress(fixture.url, options.rel ?? "a.ts", token === "" ? undefined : token), {
-				waitUntil: "load",
-			});
+			await page.goto(
+				fileAddress(fixture.url, options.rel ?? "a.ts", {
+					...(token === "" ? {} : { token }),
+					...(options.line === undefined ? {} : { line: options.line }),
+					...(options.back === undefined ? {} : { back: options.back }),
+				}),
+				{ waitUntil: "load" },
+			);
 			// The body is the kit's file panel now, and a state page draws a note instead of one.
 			await page.waitForSelector("pre.bf-code--numbered, .rv-file__note", { timeout: REVIEW_PAINT_MS });
 			await run(page, fixture, token);

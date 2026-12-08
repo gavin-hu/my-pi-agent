@@ -36,10 +36,26 @@ describe("the file view", () => {
 		expect(pre).not.toContain("browse-diff-no");
 		expect(pre).not.toContain("browse-diff-sign");
 		expect(html).toContain("mount(prefix, grace);");
-		// The way back names the comparison, so the reader lands on the review they were in.
-		expect(html).toContain('id="rv-back" href="/review/new?scope=branch"');
+		// The way back names the comparison, and the section the fuller page would draw: a link with no
+		// provenance still falls back to the review's first section.
+		expect(html).toContain('id="rv-back" href="/review/new?scope=branch#rv-file-0"');
 		// The review's own page: no address into another page's prefix.
 		expect(html).not.toContain('href="/files');
+	});
+
+	test("returns to the page the reader left, at the line it was given", () => {
+		// A section index on the full review, and the focused page's single section: the hash is what the
+		// review page already parses, so the way back needs no new code on the page it returns to.
+		expect(renderReviewFile(input({ back: { to: "section", index: 3 }, line: 42 }))).toContain(
+			'id="rv-back" href="/review/new?scope=branch#rv-file-3:42"',
+		);
+		expect(renderReviewFile(input({ back: { to: "focus" }, line: 42 }))).toContain(
+			'id="rv-back" href="/review/new?scope=branch&amp;file=lib%2Fsurface%2Fhttp%2Fmount.ts#rv-file-0:42"',
+		);
+		// No line named: the file's section, with no cursor to place.
+		expect(renderReviewFile(input({ back: { to: "section", index: 3 } }))).toContain(
+			'id="rv-back" href="/review/new?scope=branch#rv-file-3"',
+		);
 	});
 
 	test("draws the panel wrapped, and wires the control that says otherwise", () => {
