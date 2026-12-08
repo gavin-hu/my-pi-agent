@@ -31,7 +31,7 @@
  * they are present. A shallow clone without tags skips only that half.
  */
 
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { join, posix as pathPosix, relative } from "node:path";
 import { describe, expect, test } from "bun:test";
@@ -105,6 +105,8 @@ const packageVersion = String(packageJson.version);
 const newestChangelog = newest(changelogVersions(readFileSync(join(repo, "CHANGELOG.md"), "utf-8")));
 const newestTag = newest(tagVersions() ?? []);
 
+const trunkStatus = spawnSync("git", ["merge-base", "--is-ancestor", "HEAD", "origin/main"], { cwd: repo }).status;
+
 /** A `git:github.com/gavin-hu/my-pi-agent@vX.Y.Z` install pin. */
 const PIN = /github\.com\/gavin-hu\/my-pi-agent@(v\d+\.\d+\.\d+)/g;
 
@@ -139,12 +141,10 @@ describe("release consistency", () => {
 		expect(format(newestChangelog)).toBe(packageVersion);
 	});
 
-	test("the newest git tag is the package version", () => {
-		if (newestTag === undefined) {
-			// A shallow clone without tags cannot check this; CI fetches them.
-			return;
-		}
-		expect(format(newestTag)).toBe(packageVersion);
+	// The release tags `main` after the merge, so a branch tip cannot carry its tag yet: this skips there,
+	// in the counts. Git answering other than 0 or 1 is asked anyway — strict beats passing quietly (#1533).
+	test.skipIf(newestTag === undefined || trunkStatus === 1)("the newest git tag is the package version", () => {
+		expect(newestTag === undefined ? undefined : format(newestTag)).toBe(packageVersion);
 	});
 
 	test("every install pin names the package version", () => {

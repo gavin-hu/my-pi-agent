@@ -213,8 +213,8 @@ authenticates with npm trusted publishing (OIDC). Read
      [`scripts/README.md`](./scripts/README.md#when-an-asset-is-recaptured). An
      `assets/cards/` poster instead follows its page, recaptured in the change that makes
      it stale.
-3. Run `bun run check:all`, commit as `chore(release): X.Y.Z`, and merge the branch into
-   `main`.
+3. Run `bun run check:all`, commit as `chore(release): X.Y.Z`, and merge the branch into `main`
+   without pushing it.
 4. Tag `main`'s HEAD and push the tag with `main` — one push, never after it:
 
    ```bash
@@ -222,9 +222,8 @@ authenticates with npm trusted publishing (OIDC). Read
    git push origin vX.Y.Z main
    ```
 
-   A `main`-first push races CI's `fetch-depth: 0` checkout: a job that starts before the
-   tag arrives fails `test/release.test.ts` with "newest git tag is the package version";
-   re-running it clears that.
+   A `main` that arrives without its tag fails `test/release.test.ts` until the tag does;
+   re-running the job clears that.
 
 5. Create the GitHub release from that changelog section:
 
