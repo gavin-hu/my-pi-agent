@@ -141,10 +141,8 @@ Pi 通过 [`package.json`](./package.json) 里的 `pi` manifest 发现这些资�
 
 截图来自 [`assets/screens/`](./assets/screens/)，各扩展位于
 [`docs/extensions/`](./docs/extensions/) 下的页面在需要展示其效果时使用它们。
-工具是一张画廊图
-[`assets/screens/tool-renderings.png`](./assets/screens/tool-renderings.png)：
-`bun run capture:tools` 重新生成它，`bun run capture:tool-pngs` 则把每个工具一张的
-PNG 写入 [`assets/tools/`](./assets/tools)。
+每个工具块是 [`assets/tools/`](./assets/tools/) 下的一张 PNG：
+`bun run capture:tool-pngs` 写出它们，每个块都由其自带的渲染器绘制。
 
 ## 包会自行做的事
 
