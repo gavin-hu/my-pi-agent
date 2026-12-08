@@ -253,6 +253,7 @@ export function renderPlanFrame(
 			const old = replaced[stale];
 			if (old === undefined) continue;
 			const half = el("div", "bf-diff bf-diff--old");
+			half.setAttribute("data-diff", "old");
 			half.appendChild(el("span", "bf-diff__label", "before"));
 			const body = el("div", "bf-diff__body");
 			deps.renderBlock(body, old);
