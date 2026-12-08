@@ -153,9 +153,7 @@ describe("the shell's two rows", () => {
 		// shrank to its widest line would centre a narrow document in a wide pane.
 		// The column takes the pane's width and states no measure of its own: the width a document reads
 		// at is its page's (card 1522), so a page that wants one caps its own content box.
-		expect(rule(WEB_SHELL_CSS, ".bf-pane__column{")).toBe(
-			".bf-pane__column{width:100%;margin-inline:auto",
-		);
+		expect(rule(WEB_SHELL_CSS, ".bf-pane__column{")).toBe(".bf-pane__column{width:100%;margin-inline:auto");
 		// The prose is centred inside the column and capped on both sides; only the wide blocks
 		// (a fence, a table frame, a row) take the column's whole width, and they state their own
 		// margin because the prose rule no longer sets one for them. That list is written out rather

@@ -252,6 +252,7 @@ export const EXTENSION_SUITES: Record<string, readonly string[]> = {
 		"view/head-menu",
 		"view/chrome",
 		"view/palette",
+		"view/panel-geometry",
 		"view/reveal",
 		"view/subject-behaviour",
 		"view/tree-marks",

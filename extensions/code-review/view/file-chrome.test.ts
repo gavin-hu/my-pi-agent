@@ -74,18 +74,18 @@ gated("the file view's chrome", () => {
 					const wrap = () =>
 						page.locator("pre.bf-code").evaluate((element) => element.classList.contains("bf-code--wrap"));
 					const pressed = () => page.locator("#rv-wrap").getAttribute("aria-pressed");
-					// Nothing hard-wraps by default: the kit wraps at the phone width by itself, and above it a long
-					// line scrolls until the reader asks otherwise.
-					expect(await wrap()).toBe(false);
-					expect(await pressed()).toBe("false");
-
-					await page.locator("#rv-wrap").click();
+					// The page draws the panel wrapped and the button starts pressed: the mode is the server's,
+					// spent once on the panel and once on the control.
 					expect(await wrap()).toBe(true);
 					expect(await pressed()).toBe("true");
 
 					await page.locator("#rv-wrap").click();
 					expect(await wrap()).toBe(false);
 					expect(await pressed()).toBe("false");
+
+					await page.locator("#rv-wrap").click();
+					expect(await wrap()).toBe(true);
+					expect(await pressed()).toBe("true");
 				},
 				{ fileText: TEXT },
 			);
@@ -99,9 +99,8 @@ gated("the file view's chrome", () => {
 			await withFilePage(
 				browser,
 				async (page) => {
-					// The kit wraps a code panel at and below CODE_WRAP_MAX_PX without being asked, so the button is
-					// seeded from the same media query — and pressing it off adds `bf-code--nowrap`, which wins
-					// over the media block. This is the width where a single-class control would have lied.
+					// Off is a class of its own, so it wins over the kit's phone-width rule: the page drew the
+					// panel wrapped at every width, and this is the width where a one-class control would lie.
 					await page.setViewportSize({ width: 390, height: 900 });
 					await page.reload({ waitUntil: "load" });
 					await page.waitForSelector("pre.bf-code--numbered", { timeout: REVIEW_PAINT_MS });

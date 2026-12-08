@@ -20,7 +20,6 @@
 import { pageSource } from "../../../lib/kernel/core/text.ts";
 import { bundle, type Fragment } from "../../../lib/surface/page/bundle.ts";
 import { CLIENT_BASE_JS } from "../../../lib/surface/page/client/base.ts";
-import { CODE_WRAP_MAX_PX } from "../../../lib/surface/web/components/code.ts";
 import { liveStream, next } from "../../../lib/surface/stream/client.ts";
 import { THEME_TOGGLE_JS } from "../../../lib/surface/page/theme.ts";
 
@@ -78,10 +77,6 @@ __LIVE_STREAM__
 
   var button = document.getElementById("rv-wrap");
   var panels = document.querySelectorAll("pre.bf-code");
-  /** Whether the window is narrow enough that the kit wraps a code panel on its own. */
-  function narrowWindow() {
-    return !!(window.matchMedia && window.matchMedia("(max-width:${CODE_WRAP_MAX_PX}px)").matches);
-  }
   function setWrap(on) {
     if (button) button.setAttribute("aria-pressed", String(on));
     for (var index = 0; index < panels.length; index++) {
@@ -92,9 +87,10 @@ __LIVE_STREAM__
     }
   }
   if (button && panels.length > 0) {
-    // No stored choice here: the button starts on the answer the page is already showing — the kit's
-    // own wrap below the phone width — so it never says "wrap" over wrapped lines.
-    setWrap(narrowWindow());
+    // The server drew the mode the page was rendered in, so the button starts on the panel's own
+    // answer. This page keeps no stored choice: one reader's file route cannot speak for the browse
+    // page, and the browse page's key is its own (browse-wrap).
+    setWrap(panels[0].classList.contains("bf-code--wrap"));
     button.addEventListener("click", function () {
       setWrap(button.getAttribute("aria-pressed") !== "true");
     });

@@ -33,7 +33,7 @@ describe("the whole-file route", () => {
 		// Read from the body, not the sheet: `REVIEW_CSS` is inlined in a `<style>` above it and rules
 		// the diff's gutters, so a bare `toContain` would pass on a page that drew no body at all.
 		const body = html.slice(html.indexOf("<body"));
-		expect(body).toContain('<pre class="bf-code bf-code--numbered" data-path="a.ts"');
+		expect(body).toContain('<pre class="bf-code bf-code--numbered bf-code--wrap" data-path="a.ts"');
 		expect(body).toContain('class="bf-code__line"');
 		// A whole file is not a comparison: no sign, and no second number column.
 		expect(body).not.toContain("browse-diff-no");

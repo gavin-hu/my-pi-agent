@@ -54,16 +54,19 @@ describe("the header", () => {
 });
 
 describe("the wrap control", () => {
-	test("means no wrap on a narrow screen, where the page wraps by default", () => {
+	test("means no wrap everywhere, and starts on the mode the server drew", () => {
 		// The kit wraps a code panel below a phone's width, so "off" has to be a class of its
 		// own: dropping a class would leave the lines wrapped and the button doing nothing.
 		expect(CLIENT_JS).toContain('code.classList.toggle("bf-code--wrap", on)');
 		expect(CLIENT_JS).toContain('code.classList.toggle("bf-code--nowrap", !on)');
-		// With no choice stored, the button starts on the answer the page is already showing.
-		expect(CLIENT_JS).toContain('saved === null ? narrowWindow() : saved === "1"');
-		// The width is the kit's number, not a second copy of it: the media rule that wraps the
-		// panel and this query must move together, or the button describes a rule that changed.
-		expect(CLIENT_JS).toContain(`matchMedia("(max-width:${CODE_WRAP_MAX_PX}px)")`);
+		// With no choice stored, the button starts on the mode the page drew — the panel's own class —
+		// so it never says "wrap" over wrapped lines. The window is nobody's to read here: the page
+		// picks the mode once and the client only remembers a reader's refusal.
+		expect(CLIENT_JS).toContain('saved === null ? code.classList.contains("bf-code--wrap") : saved === "1"');
+		// The theme fragment reads the window for the reader's colour scheme, so the check is the wrap
+		// query itself: the sheet wraps a phone, and no fragment asks how wide the window is.
+		expect(CLIENT_JS).not.toContain(`(max-width:${CODE_WRAP_MAX_PX}px)`);
+		expect(CLIENT_JS).not.toContain("narrowWindow");
 	});
 });
 
