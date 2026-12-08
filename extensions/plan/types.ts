@@ -107,6 +107,16 @@ export interface ReviewBaselineEntry {
 	path: string;
 	/** One digest per heading section, in document order. */
 	sections: SectionDigest[];
+	/**
+	 * The plan's words as that review showed them, so the next review can draw what moved.
+	 *
+	 * The digests say *where* it changed and this says *what it said before*, which no digest can
+	 * answer: `plans.ts` keeps the file's revisions for the same reason, but a revision is the text a
+	 * *write* replaced, while a page shows a text a person *read* — and a plan refined twice before the
+	 * page opens has two revisions and one reader. Absent on a baseline an earlier build wrote, and on
+	 * a plan too large to copy into the branch; a review then draws no diff rather than a wrong one.
+	 */
+	text?: string;
 }
 
 /**
