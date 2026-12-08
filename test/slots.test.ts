@@ -13,10 +13,10 @@
 
 import { mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { join, sep } from "node:path";
 import { describe, expect, test } from "bun:test";
 import { PROFILE_PREFIX } from "../scripts/capture/profile.ts";
-import { DEFAULT_BUDGET, readBudget, recordPath, slotDir, slotsRoot } from "./helpers/slots/dir.ts";
+import { DEFAULT_BUDGET, readBudget, recordPath, SLOT_SCHEMA, slotDir, slotsRoot } from "./helpers/slots/dir.ts";
 import { beginRun, runRecordPath, runsRoot } from "./helpers/slots/lease.ts";
 import { type LeaseRecord, leaseSlot, processAlive, readRecord, type Seams } from "./helpers/slots/lease.ts";
 
@@ -309,9 +309,12 @@ describe("a bare run", () => {
 
 describe("the machine's directory", () => {
 	test("names the user and the schema, so two builds do not read one another", () => {
-		const root = slotsRoot("/base");
-		expect(root.startsWith("/base/pi-")).toBe(true);
-		expect(root).toContain("-slots-v1");
+		// The root is joined with the platform's separator, so the case reads it that way too: a POSIX
+		// path spelled by hand passes on two of the three systems CI runs and reds on the third.
+		const base = join(sep, "base");
+		const root = slotsRoot(base);
+		expect(root.startsWith(join(base, "pi-"))).toBe(true);
+		expect(root).toContain(`-slots-v${SLOT_SCHEMA}`);
 	});
 
 	test("honours a budget file, so a machine states its own slot count", () => {
