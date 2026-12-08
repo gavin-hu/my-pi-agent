@@ -175,13 +175,15 @@ describe("the rail and the column", () => {
 
 	test("sets the one column every page of the browse is read in", () => {
 		// The column is the page's, not the document's: a folder's table wants a line a reader can
-		// follow as much as a paragraph does, and at 2k an uncapped listing ran 1692px.
+		// follow as much as a paragraph does, and at 2k an uncapped listing ran 1692px. The kit states
+		// no measure, so the cap is this page's own content box; the code page asks for the pane.
+		expect(BROWSE_CSS).toContain(".browse-page{--column:var(--measure-wide);padding:0 var(--space-6) var(--space-5)}");
 		expect(BROWSE_CSS).toContain(
-			".browse-page{--column:var(--measure-wide);--pane-column:var(--column);padding:0 var(--space-6) var(--space-5)}",
+			".browse-page .bf-pane__content{padding-top:var(--space-5);max-width:var(--column);margin-inline:auto}",
 		);
+		expect(BROWSE_CSS).toContain(".browse-doc--code .bf-pane__content{max-width:none}");
 		// The pane has no head row — the breadcrumbs and the facts that rode it went — so the document's
 		// air is the content's own: there is no chrome row above it to be flush with.
-		expect(BROWSE_CSS).toContain(".browse-page .bf-pane__content{padding-top:var(--space-5)}");
 		expect(BROWSE_CSS).not.toContain(".browse-pane-head{");
 		expect(BROWSE_CSS).not.toContain(".browse-file-facts{");
 		// A document reads at the prose measure while its fences and tables reach the page's wide

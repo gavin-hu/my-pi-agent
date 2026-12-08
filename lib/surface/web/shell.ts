@@ -103,7 +103,7 @@ export function narrowWarning(maxWidth: number): string {
 @media (max-width:${maxWidth - 0.02}px){.bf-app__width-warning{display:block}}`;
 }
 
-export const WEB_SHELL_CSS = `.bf-app{--pane-column:100%;display:flex;flex-direction:column;height:100vh;min-height:0;overflow:hidden;background:var(--canvas);color:var(--text);font:var(--fs-base)/var(--lh-normal) var(--font-ui)}
+export const WEB_SHELL_CSS = `.bf-app{display:flex;flex-direction:column;height:100vh;min-height:0;overflow:hidden;background:var(--canvas);color:var(--text);font:var(--fs-base)/var(--lh-normal) var(--font-ui)}
 .bf-app{height:100dvh}
 /* The header is two rows and one hairline, on the page's own canvas: a bar that shares the
    page's plane needs no elevation to sit above it, and a shadow here was a second edge under a
@@ -162,17 +162,20 @@ export const WEB_SHELL_CSS = `.bf-app{--pane-column:100%;display:flex;flex-direc
 /* The pane: one optional row above the document, then the document's box. The scroller stays the
    app main, as it was: a page's client reads its own id for the scroll, so this changes no client. */
 .bf-pane{display:flex;flex-direction:column;min-height:0;padding:0;gap:0}
-/* The row above the document sits on the document's own verticals: its content is capped and centred
-   at the pane's column, so a breadcrumb starts where the paragraph under it starts and the file's
-   facts end where the table ends. Un-capped, the head is the pane's full width and at 2k its two ends
-   disagreed with the column by 230px on both sides. */
+/* The row above the document sits on the document's own verticals: it is the column's full width, so
+   a breadcrumb starts where the paragraph under it starts and the file's facts end where the table
+   ends. It states no cap of its own — the kit states no measure (see .bf-pane__column), and a page that
+   wants one caps its content box, which this row tracks because it is inside it. */
 .bf-pane__head{flex:0 0 auto;display:flex;justify-content:center;align-items:center;min-height:var(--chrome-row);border-bottom:1px solid var(--border);padding:var(--space-2) var(--space-4)}
-.bf-pane__head>*{width:100%;max-width:var(--pane-column)}
+.bf-pane__head>*{width:100%}
 .bf-pane__content{flex:1 1 auto;min-height:0}
-/* The document's one column, centred in the pane. The blocks inside it align on its left edge, which
-   is the prose family's rule: it lives beside the per-block centring it overrides, because the
-   components layer wins over the shell's whatever a selector's specificity. */
-.bf-pane__column{width:100%;max-width:var(--pane-column);margin-inline:auto}
+/* The document's one column: the pane's full width, centred. The blocks inside it align on its left
+   edge, which is the prose family's rule: it lives beside the per-block centring it overrides, because
+   the components layer wins over the shell's whatever a selector's specificity.
+   No measure is stated here. The width a document reads at is its page's (card 1522), so the kit hands
+   the column the pane and a page that wants a measure caps its own content box: file-browse's sheet
+   does, and its code page asks for the whole pane instead. */
+.bf-pane__column{width:100%;margin-inline:auto}
 .bf-app__foot{flex:0 0 auto;background:var(--canvas);border-top:1px solid var(--border);color:var(--dim);font-size:var(--fs-xs);padding:var(--space-3) var(--space-6)}
 /* One gutter, two verticals: the identity row, the control row, the content and the footer all
    start and end on the same pair, and the separator rules are full-bleed by definition. */
