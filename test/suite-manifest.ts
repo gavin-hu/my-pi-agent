@@ -445,6 +445,7 @@ export const EXTENSION_SUITES: Record<string, readonly string[]> = {
 		"render/tui-footer",
 		"interrupt",
 		"render/tui-change-marks",
+		"render/tui-view",
 		"doc/sections",
 		"doc/shape",
 		"extension",
