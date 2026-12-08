@@ -666,6 +666,7 @@ export const LIB_SUITES: readonly string[] = [
 	"surface/tui/layout",
 	"surface/tui/render-cache",
 	"surface/tui/components",
+	"surface/tui/rows",
 	"surface/tui/screen",
 	"surface/tui/cursor",
 	"surface/tui/place",
