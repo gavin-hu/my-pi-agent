@@ -143,12 +143,12 @@ const SCALES =
 	// rail's head at its own padding, which is why the rows below do not give theirs up.
 	"--chrome-row:48px;" +
 	"--radius-sm:4px;--radius-md:6px;--radius-lg:8px;--radius-badge:4px;" +
-	// Two widths, because a document reads at one and compares at the other: prose obeys the
-	// measure, while a table, a fence or a claim/proof row may take the wide column. The measure is
-	// a length and not a `ch` count: `ch` is the advance of the font's zero, and it re-resolves
-	// against every element's own font and weight, so one token gave a 15px paragraph 737px and an
-	// 18.75px heading 971px — three right edges for one document. 36rem is 576px against the 15px
-	// body, about 87 characters a line, where 46rem gave the same paragraph 104.
+	// Two numbers a page may take for its own column: a reading measure and a wide one, so a page
+	// that wants a measure does not hard-code it. The measure is a length and not a `ch` count: `ch`
+	// is the advance of the font's zero, and it re-resolves against every element's own font and
+	// weight, so one token gave a 15px paragraph 737px and an 18.75px heading 971px — three right
+	// edges for one document. 36rem is 576px against the 15px body, about 87 characters a line,
+	// where 46rem gave the same paragraph 104.
 	//
 	// Since card 1522 the *document* applies neither of them: a document has no width of its own and
 	// fills the box that holds it, so these are a page's levers. --measure-wide keeps a reader in the
