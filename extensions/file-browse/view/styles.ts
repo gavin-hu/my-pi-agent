@@ -47,8 +47,12 @@ body.palette-open{overflow:hidden}
    1692px. Same gutter as the shell's rows, so a card and a table share one inset. There is no head
    row above the pane any more, so the shell's chrome row is gone from both sides and the air the
    document needs sits on the content it heads. */
-.browse-page{--column:var(--measure-wide);--pane-column:var(--column);padding:0 var(--space-6) var(--space-5)}
-.browse-page .bf-pane__content{padding-top:var(--space-5)}
+.browse-page{--column:var(--measure-wide);padding:0 var(--space-6) var(--space-5)}
+/* The measure is the page's own box, now that the kit states none: the content box the frame draws
+   takes this page's column. The code page takes the pane instead — width is what a long line is read
+   across, and the cap was width the wrap rule spent before it drew anything. */
+.browse-page .bf-pane__content{padding-top:var(--space-5);max-width:var(--column);margin-inline:auto}
+.browse-doc--code .bf-pane__content{max-width:none}
 /* A document reads at the kit's prose measure and its data takes the page's column: the paragraph
    stops where a sentence is read, while a fence or a table runs to the column the pane gives it —
    the same two widths the review page's document draws, because both read one document. The

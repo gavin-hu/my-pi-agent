@@ -6,12 +6,13 @@
  * through a private `renderCodeLines`. Two bodies for one file is how two pages that read the
  * same text stop matching, so the body lives here and both pages pass their lines.
  *
- * **Nothing is hard-wrapped.** The kit already states the rule and its reason
- * (`web/components/code.ts`): a line wraps at and below `CODE_WRAP_MAX_PX`, where a path or a command
+ * **The page picks the mode; the body draws it.** The kit states the rule and its reason
+ * (`web/components/code.ts`): a line folds at and below `CODE_WRAP_MAX_PX`, where a path or a command
  * is the fact the reader came for and an overlay scrollbar is no way to reach it, and above that
- * width the line scrolls inside the panel. A page that wants the other answer says so with the
- * kit's own class — `bf-code--wrap` for a reader who asks, `bf-code--nowrap` for one who refuses —
- * and never with a second body.
+ * width the line scrolls inside the panel. A page that would rather read every row whole says so
+ * once — `wrap` — and the panel wears the kit's own class (`bf-code--wrap`, or `bf-code--nowrap` for
+ * the reader who refuses), so the control that flips it and the lines it flips cannot disagree and a
+ * page never grows a second body to answer the question.
  *
  * The panel is focusable (`tabindex`), because a box that scrolls has to be reachable from the
  * keyboard: an unwrapped line is only readable if something can move it. `aria-label` names the
@@ -50,19 +51,29 @@ export interface FileBodyOptions {
 	language?: HighlightLanguage;
 	/** Steps one highlight pass may take; absent is the shared default, `1` is a case. */
 	steps?: number;
+	/**
+	 * Whether the panel is drawn wrapped. Absent is `true` — a page reads code across the pane, and a
+	 * row that folds where the pane ends is the answer a first-time reader expects. The page picks it
+	 * once and gives the same value to the button that flips it, so the control and the lines cannot
+	 * disagree; `false` names the kit's own refusal class, because below a phone's width the sheet
+	 * wraps without being asked.
+	 */
+	wrap?: boolean;
 }
 
-/** One file's body: the numbered, unwrapped panel the kit's code family draws. */
+/** One file's body: the numbered panel the kit's code family draws, in the mode the page picked. */
 export function renderFileBody(file: FileBody, options: FileBodyOptions = {}): FileBodyRender {
 	const language = options.language ?? detectLanguage(file.rel);
+	const wrap = options.wrap ?? true;
 	const budget = createBudget(options.steps);
 	const drawn =
 		language === undefined
 			? file.lines.map((line) => escapeHtml(line))
 			: highlightLines([...file.lines], language, budget);
 	const rows = drawn.map((line) => `<span class="bf-code__line">${line.length > 0 ? line : " "}</span>`).join("");
+	const mode = ` ${wrap ? "bf-code--wrap" : "bf-code--nowrap"}`;
 	return {
-		html: `<pre class="bf-code bf-code--numbered" data-path="${escapeHtml(file.rel)}" tabindex="0" aria-label="${escapeHtml(file.rel)}"><code>${rows}</code></pre>`,
+		html: `<pre class="bf-code bf-code--numbered${mode}" data-path="${escapeHtml(file.rel)}" tabindex="0" aria-label="${escapeHtml(file.rel)}"><code>${rows}</code></pre>`,
 		plain: budget.spent,
 	};
 }

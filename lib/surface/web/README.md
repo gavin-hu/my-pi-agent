@@ -148,12 +148,12 @@ own query, so a band scrolls as one page and still keeps the head's chrome. The 
 `.bf-app__main.bf-pane`: one optional `__head` row over `.bf-pane__content`, which is also
 the document's one column.
 
-**The document has one column.** A page that renders prose sets `--pane-column` on its own
-class (`var(--measure-wide)`, centred in the pane); the column caps itself at that width and
-every block inside starts on its left edge, prose capped on its right. That is what keeps a
-paragraph and the table under it on one vertical: the prose family centres each block on its
-own width, which is right for a document whose blocks are all one width and wrong for one
-that mixes a paragraph with a 1012px table.
+**The document has one column, the pane's width.** The kit states no measure: a page that wants
+one caps its own content box (file-browse gives its pages `--measure-wide` and its code page none).
+The column is centred in the pane and every block inside starts on its left edge, prose capped on
+its right. That is what keeps a paragraph and the table under it on one vertical: the prose family
+centres each block on its own width, which is right for a document whose blocks are all one width
+and wrong for one that mixes a paragraph with a 1012px table.
 
 **A page supplies rows and content only.** `pageFrame()`
 ([`../page/frame.ts`](../page/frame.ts)) writes the body: the skip link, the page's `h1`, the
@@ -213,9 +213,9 @@ each page owns. A page that serves the walk's vocabulary serves `MARKDOWN_WALK_S
 table: `block.wrapper` is the review's box, and a page that does not wear it must not be made to serve
 its rule.
 
-**A width is the container's.** One property decides the width a document has — `--pane-column`, the
-column a page gives it — and no API carries a width; the `--measure-*` pair is a page's lever for its
-own column (`#1522`). The walk writes no width, nothing in the
+**A width is the container's.** The kit gives a document's column the pane's width and states no
+measure; a page that wants one caps its own content box, and the `--measure-*` pair is that lever
+(`#1522`). No API carries a width. The walk writes no width, nothing in the
 kit measures a box, and no page's client queries a document's box; `no-measure` is that law, and it
 holds the kit, every page's client and the walk at once. The table is a vocabulary and never a
 measurement — `markdown.test.ts` proves each name has a rule in the sheet that serves it, and that

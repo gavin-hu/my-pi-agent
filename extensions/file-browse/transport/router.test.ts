@@ -101,7 +101,7 @@ describe("request routing", () => {
 		expect(text(rendered)).toContain('href="/view/sub/b.md?raw=1"');
 
 		const raw = await handleRequest(context(), "GET", "/view/sub/b.md?raw=1", {});
-		const panel = 'bf-code--numbered" data-path="sub/b.md" tabindex="0" aria-label="sub/b.md"';
+		const panel = 'bf-code--numbered bf-code--wrap" data-path="sub/b.md" tabindex="0" aria-label="sub/b.md"';
 		expect(text(raw)).toContain(panel);
 		expect(text(raw)).not.toContain('<h1 id="hi">');
 		const disabled = await handleRequest(context({ markdown: false }), "GET", "/view/sub/b.md", {});

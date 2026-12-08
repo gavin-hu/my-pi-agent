@@ -151,8 +151,9 @@ describe("the shell's two rows", () => {
 	test("gives the document one column, centred, with one left edge", () => {
 		// A flex item with auto margins stops stretching, so the width is stated: a column that
 		// shrank to its widest line would centre a narrow document in a wide pane.
-		expect(rule(WEB_SHELL_CSS, ".bf-pane__column{")).toContain("width:100%;max-width:var(--pane-column)");
-		expect(rule(WEB_SHELL_CSS, ".bf-pane__column{")).toContain("margin-inline:auto");
+		// The column takes the pane's width and states no measure of its own: the width a document reads
+		// at is its page's (card 1522), so a page that wants one caps its own content box.
+		expect(rule(WEB_SHELL_CSS, ".bf-pane__column{")).toBe(".bf-pane__column{width:100%;margin-inline:auto");
 		// The prose is centred inside the column and capped on both sides; only the wide blocks
 		// (a fence, a table frame, a row) take the column's whole width, and they state their own
 		// margin because the prose rule no longer sets one for them. That list is written out rather
@@ -165,7 +166,7 @@ describe("the shell's two rows", () => {
 		expect(WEB_SHELL_CSS).not.toContain(".bf-pane__column .bf-md");
 		// The head row is on the same two verticals as the document it heads.
 		expect(rule(WEB_SHELL_CSS, ".bf-pane__head{")).toContain("justify-content:center");
-		expect(WEB_SHELL_CSS).toContain(".bf-pane__head>*{width:100%;max-width:var(--pane-column)}");
+		expect(WEB_SHELL_CSS).toContain(".bf-pane__head>*{width:100%}");
 		// The main stays the scroller: a page's client reads `#<mainId>` for its scroll.
 		expect(rule(WEB_SHELL_CSS, ".bf-app__main{")).toContain("overflow-y:auto");
 	});

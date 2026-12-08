@@ -106,7 +106,7 @@ describe("file page", () => {
 	test("renders raw Markdown with a wrap toggle and a rendered link", () => {
 		const html = filePage("sub/b.md", markdownView(["# hi"]), { markdownRaw: true });
 		expect(html).toContain(
-			'<pre class="bf-code bf-code--numbered" data-path="sub/b.md" tabindex="0" aria-label="sub/b.md">',
+			'<pre class="bf-code bf-code--numbered bf-code--wrap" data-path="sub/b.md" tabindex="0" aria-label="sub/b.md">',
 		);
 		expect(html).toContain('id="wrap-toggle"');
 		expect(html).toContain('href="/view/sub/b.md"');

@@ -156,6 +156,11 @@ const SCALES =
 	// when it wants its own column to read at a measure (~87 characters); nothing in the kit reads it,
 	// and that is deliberate rather than forgotten.
 	"--measure-prose:36rem;--measure-wide:1012px;" +
+	// The number column of a code panel, and the room a wrapped row resumes in: one lever, because the
+	// counter's box and the hanging indent have to agree to the pixel or a continuation lands beside the
+	// column instead of on it. A page moves its code panel's numbers by setting this, not by restating
+	// the arithmetic (card 1528).
+	"--code-gutter:64px;" +
 	// The plane a document sits on, so the kit's table fades toward the page rather than a guessed
 	// colour. A page that is not the canvas sets it (`file-browse` sets --surface on its record).
 	"--md-plane:var(--canvas);" +
