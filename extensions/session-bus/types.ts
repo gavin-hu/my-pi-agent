@@ -96,6 +96,14 @@ export interface InboxPeek {
 	 * resolves and the page a bare read asks for.
 	 */
 	cursor: CursorSource;
+	/**
+	 * The ids a read ended as it told them, when the section clears on read; absent when nothing went,
+	 * which is every bus that never states `clearOnRead` and every page that held no note.
+	 *
+	 * The page still carries them in {@link InboxPeek.mail}: the model read them, and what the files did
+	 * is what the tail says and what a continuation cursor must walk around.
+	 */
+	cleared?: readonly string[];
 }
 
 /** Which way a page walks: newer than its cursor, or older than it. */

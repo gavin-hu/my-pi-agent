@@ -23,7 +23,7 @@ editing — and the board refuses a write outside the card's `paths` in `execute
 | Message one session | `session send to billing-web text "the API route is free"` |
 | Broadcast an event | `session send to "*" kind "event" text "…"` |
 | End an ask nobody can answer | `session withdraw <id>` |
-| Read your mail | `session read` — the newest page, marked told; every file stays, and the tail names the `before` that walks back from it; a cursor the inbox cannot use continues your own last page and says so |
+| Read your mail | `session read` — the newest page, marked told; every file stays unless `clearOnRead` is stated, and the tail names the `before` that walks back from it; a cursor the inbox cannot use continues your own last page and says so |
 | Clear one message | `x` on its row, after a y/N — in your mail, or in `Unheld` where no record can read it again; `session discard ids: ["…"]` ends the ones a model was shown, naming the holder of any copy a live record still has |
 | Answer an ask | `Enter` on the ask's row — one line, sent back as a reply the asker reads at its next turn |
 | Lock the files a card names | `card advance <id>` — the card's `paths` are claimed as it enters, and released as it leaves: by the move, by the landing that closes it, and at the holder's next turn when a peer landed it |
@@ -55,7 +55,7 @@ block the sender, and its own id rides the envelope as the ask's `key`; a `hando
 assigns as `about`, and a `replyTo` belongs only to a `message` and must name an ask this inbox holds or one a `read` showed it.
 A broadcast is one file per recipient sharing one message id: `to "*"`, which is refused unless `kind` is `event`.
 
-**Mail is told, not taken.** The Team tab removes nothing and marks nothing told — only `session read` advances the count — and a row's state comes from its recipient's id, not its label.
+**Mail is told, not taken** — unless the section states `clearOnRead`, which ends the notes a read told. The Team tab removes nothing and marks nothing told — only `session read` advances the count — and a row's state comes from its recipient's id, not its label.
 
 **Records.** `session status` lists each session with its state — `live` while its heartbeat
 holds, `quiet` once it has aged, `gone` once its process is not running — and whether its watch
@@ -69,7 +69,7 @@ replicates it — is judged by its heartbeat alone, so it reads `quiet`, never `
 The Team tab draws a row per machine saying when it was last seen, and names it on a session there.
 
 It also carries what its session was told, and that is what unread counts: `session read` marks its
-burst told, so the number falls with nothing deleted, and both surfaces draw that one number. Told is not read — the notice that announces a burst settles it too, so the set cannot say where a session's reading stopped; the position a page continues from is the session's own, kept in memory and scoped to its record — it remembers which way the page walked — which is why a stale cursor costs a line and not a refusal.
+burst told, so the number falls with nothing deleted unless the section clears what it told, and both surfaces draw that one number. Told is not read — the notice that announces a burst settles it too, so the set cannot say where a session's reading stopped; the position a page continues from is the session's own, kept in memory and scoped to its record — it remembers which way the page walked — which is why a stale cursor costs a line and not a refusal.
 The next turn opens with one line from [`pending`](./pending.md) — `session-bus: N new
 messages — session read` — and a handoff carries its own head, because that is work; a file this build
 cannot parse is named rather than counted, and the clock is the only thing that ends it. Mail whose

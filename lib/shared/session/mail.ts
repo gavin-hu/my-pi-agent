@@ -218,8 +218,8 @@ export interface ShownAsk {
 /**
  * What a session may still answer, after one more read: this page's asks, and the older ones it keeps.
  *
- * Deduped by message id, because a read shows the same mail again — the files stay until they are
- * consumed — and an ask recorded twice would spend the bound on nothing. The oldest falls off past
+ * Deduped by message id, because a read shows the same mail again — a note may outlive the read that
+ * told it — and an ask recorded twice would spend the bound on nothing. The oldest falls off past
  * {@link MAX_SHOWN_ASKS}, so the record stays a page rather than a second inbox.
  */
 export function rememberAsks(shown: readonly ShownAsk[], messages: readonly BusMessage[]): ShownAsk[] {

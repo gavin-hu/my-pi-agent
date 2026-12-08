@@ -173,7 +173,7 @@ active working directory.
 | [`board`](extensions/board.md) | `team` | The team a project names: the names a bare join draws from. |
 | [`bytefly`](extensions/bytefly.md) | `price`, `notify`, `chrome` | Cost rates/currency/peak schedule, OS notifications, and the transcript rail glyph. |
 | [`serve`](extensions/serve.md) | `serve` | The port every page of a session shares. |
-| [`session-bus`](extensions/session-bus.md) | `session-bus` | Mail retention: the message TTL and the grace after a record dies. |
+| [`session-bus`](extensions/session-bus.md) | `session-bus` | Mail retention: the message TTL, the grace after a record dies, and whether a read ends a note. |
 | [`file-read`](extensions/file-read.md) | `file-read` | Read limits, enabled formats. |
 | [`file-browse`](extensions/file-browse.md) | `file-browse` | Page limits. |
 | [`code-review`](extensions/code-review.md) | `code-review` | The diff a review reads and the page's limits. |
@@ -533,10 +533,10 @@ is a `bytefly.json` edit.
 
 ## `session-bus` — mail retention
 
-The bus keeps mail rather than consuming it: a `read` marks it told and the files stay. This
-section says how long they stay, and whether a read may end them. `/bytefly settings` has no row for
-it; each key is a `bytefly.json` edit, read once at the start of a session, so a change takes effect
-on the next session or from `/reload`.
+The bus keeps mail rather than consuming it: a `read` marks it told and the files stay, unless
+`clearOnRead` says otherwise. This section says how long they stay, and whether a read may end them.
+`/bytefly settings` has no row for it; each key is a `bytefly.json` edit, read once at the start of a
+session, so a change takes effect on the next session or from `/reload`.
 
 | Key | Type | Default | Values | What it does |
 |---|---|---|---|---|

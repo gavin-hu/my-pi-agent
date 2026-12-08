@@ -174,7 +174,8 @@ export function createMailStore(dir: string, tempSweep: TempSweep): MailStore {
 	 *
 	 * Three questions, one each: where the page starts ({@link locate}), what it holds ({@link walk}),
 	 * and how much is left on the side it walked ({@link count}) — the last being the number the tail
-	 * prints. Nothing here deletes: a read keeps every file, so a second read shows them again.
+	 * prints. Nothing here deletes, so a second read shows the same page; ending what a read told is
+	 * `clear`'s, which the door calls once this walk has answered.
 	 */
 	async function readMessages(
 		directory: string,
@@ -375,18 +376,22 @@ export function createMailStore(dir: string, tempSweep: TempSweep): MailStore {
 		 */
 		async clear({ ids, own }: { ids: readonly string[]; own: string }): Promise<readonly string[]> {
 			const directory = inboxDir(own);
+			const wanted = new Set(ids);
 			const ended: string[] = [];
-			for (const id of ids) {
-				const path = join(directory, `${id}${JSON_SUFFIX}`);
-				const message = readJsonAs(path, isBusMessage);
+			// The file name is the id, so the path this deletes is built from one the directory listed and never
+			// from a message's own field: a file written by hand cannot point the delete at a peer's inbox.
+			for (const file of await listJson(directory)) {
+				const id = idOfFile(file);
+				if (!wanted.has(id)) continue;
+				const message = readJsonAs(join(directory, file), isBusMessage);
 				if (message === undefined) continue;
 				if (message.kind !== "message" && message.kind !== "event") continue;
-				await rm(path, { force: true });
+				await rm(join(directory, file), { force: true });
 				ended.push(id);
 			}
 			// An inbox a clear emptied is gone, rather than kept as one empty directory per dead id.
 			if (ended.length > 0) await dropIfEmpty(directory);
-			return ended;
+			return ended.sort();
 		},
 
 		/**
