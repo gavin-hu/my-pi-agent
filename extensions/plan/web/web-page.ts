@@ -203,6 +203,15 @@ export const REVIEW_CSS = pageSheet(
 .bf-row[data-mark="+"] .bf-row__cell--lead{color:var(--success)}
 .bf-row[data-mark="−"] .bf-row__cell--lead{color:var(--warn)}
 .bf-row[data-mark="~"] .bf-row__cell--lead{color:var(--accent)}
+/* A file group's head: the mark's word and how many rows it holds, above the first row of the group.
+   It repeats the row's own colour so a reader scanning the list can tell the head from the paths under
+   it, and it is drawn inside that first row, which is what makes a filtered view hide both together. */
+.bf-filegroup{display:flex;align-items:baseline;gap:var(--space-2);margin:var(--space-2) 0 2px;font:var(--fs-sm) var(--font-ui);color:var(--muted)}
+.bf-filegroup__label{color:var(--text)}
+.bf-filegroup__count{font-variant-numeric:tabular-nums}
+.bf-filegroup[data-mark="+"] .bf-filegroup__label{color:var(--success)}
+.bf-filegroup[data-mark="−"] .bf-filegroup__label{color:var(--warn)}
+.bf-filegroup[data-mark="~"] .bf-filegroup__label{color:var(--accent)}
 @media (max-width:${MORE_ACTIONS_MAX}px){
 .bf-row{grid-template-columns:minmax(0,1fr);row-gap:2px}
 .bf-row__cell--proof{padding-left:2ch}
