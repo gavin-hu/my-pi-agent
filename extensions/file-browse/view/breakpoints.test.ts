@@ -6,7 +6,7 @@
  * *disagreement* on purpose: the band draws no `Files` row though its collapse rule asks for one.
  * It is documented here and fixed by its own card (#1494), so a change to it is a decision rather
  * than a regression. The other disagreement this suite carried — a fence's ink 18px inside the
- * paragraph's edge — is aligned now (#1495), so that case proves the edge it used to report missing.
+ * paragraph's edge — was aligned by the plane's gutter hang (#1495), which card 1511 retired.
  *
  * The settle is the hard-won part: `documentElement.scrollHeight` equal on two observations 120ms
  * apart, because one re-measure gave the same cell 853 and 880 points. It spells no timer — the
@@ -54,11 +54,11 @@ const PANE_START = 284;
 /** How far the pane's gutter sits inside the header's identity row, from 1440 up. */
 const GUTTER_APART = 8;
 
-/** A fence's 2px rule plus its 16px padding: how far its plane hangs left of the ink it holds. */
+/** A fence's 2px rule plus its 16px padding: how far its ink sits inside its own plane. */
 const FENCE_OFFSET = 18;
 
-/** Card border + document padding, less the bleed: how far the plane starts inside the column's edge. */
-const PLANE_INSET = 3;
+/** Card border + the document's padding: how far the plane starts inside the column's edge. */
+const PLANE_INSET = 21;
 
 /** The tolerance for a subpixel: both boxes are read at `deviceScaleFactor: 1`. */
 const AT = 1;
@@ -376,9 +376,9 @@ describe.skipIf(CHROME === undefined)("the frame's breakpoints", () => {
 			expect(narrow.idGutter - narrow.paneGutter).toBe(0);
 		});
 
-		test("centres the prose in the column and spans it with the fence's plane", async () => {
-			// Card 1495's law, centred: equal margins, the plane on the column's edge, the ink FENCE_OFFSET
-			// inside it — and the plane read from its own box, never from contentLeft's ink.
+		test("centres the prose in the column and keeps the fence's plane on the card's padding", async () => {
+			// Card 1511's law: the prose is centred on the column, the plane starts on the card's own
+			// padding like the table and the paragraph do, the ink keeps the frame's 18px inside it.
 			if (server === undefined || browser === undefined) throw new Error("the suite's page was not served");
 			const { columnLeft, columnWidth, paragraphWidth } = frameAt("file", WIDE);
 			const page = await browser.newPage({ viewport: { width: WIDE, height: 900 }, deviceScaleFactor: 1 });

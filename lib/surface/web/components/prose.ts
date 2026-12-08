@@ -28,12 +28,12 @@ export const WEB_PROSE_CSS = `/* The document is prose in the UI face: sans head
 .bf-md>*{max-width:var(--measure-prose);margin-inline:auto}
 /* A page's document column (the frame's) centres its prose and spans it with the data: a paragraph,
    a bullet's text and a heading share one centred edge at the page's own measure, while a fence, a
-   table or a claim/proof row takes the column's whole width — so the fence's plane reaches the
-   card's gutter and its ink keeps the inset that starts it where the code above it starts.
+   table or a claim/proof row takes the column's whole width — and stops on the card's own padding,
+   which is the only edge anything in the document crosses (card 1511).
    The data blocks state their margin because the rule under this one no longer sets one for them.
    That rule is a written-out list and never :is(): :is() takes its most specific argument, and
-   .md-table-frame is a class, so a :is() here would outrank the fence's bleed rule below whatever
-   the order — and the ink would leave the edge it is supposed to start on (card 1495). */
+   .md-table-frame is a class, so a :is() here would outrank the data rule below whatever the
+   order. */
 .bf-pane__column .bf-md>:is(p,ul,ol,blockquote,h1,h2,h3,h4,h5,h6,figure,hr,details){margin-inline:auto;max-width:var(--prose-cap,32rem)}
 .bf-pane__column .bf-md>pre,.bf-pane__column .bf-md>.md-table-frame,.bf-pane__column .bf-md>table,.bf-pane__column .bf-md>.bf-row{margin-inline:0;max-width:none}
 .bf-md>.md-table-frame,.bf-md>.bf-row,.bf-md>pre{max-width:var(--measure-wide)}
@@ -59,14 +59,12 @@ export const WEB_PROSE_CSS = `/* The document is prose in the UI face: sans head
    nowhere to fold, so it is scrolled rather than cut — and overflow-wrap:normal is what keeps that
    promise, because the document's own overflow-wrap:anywhere is inherited into the fence and would
    otherwise break a token mid-way. */
-/* The frame hangs into the gutter by its own inset — 2px of rule and 16px of padding — so its code
-   starts on the column's left edge with the paragraph above it: the plane is what bleeds, not the
-   ink. Its selector repeats the column's, because that rule's margin-inline:0 would otherwise win
-   the inset back on a fence that is the column's direct child; the frame's own declarations are the
-   rule below, untouched. The host must leave it the room (a 2rem article gutter or a 34px block one
-   does); print has no gutter to hang into, so the reset keeps a printed fence on the paper's edge. */
-.bf-md pre,.bf-pane__column .bf-md>pre{margin-left:calc(-2px - var(--space-4))}
-@media print{.bf-md pre,.bf-pane__column .bf-md>pre{margin-left:0}}
+/* The frame's plane stops where every other block stops — on the card's own padding — and its code
+   starts 2px of rule and 16px of padding inside that plane. Until card 1511 the plane hung into the
+   gutter instead, by exactly that inset, so the ink landed on the column's edge; that put the plane
+   18px outside the padding on the left and not on the right, and once card 1510 centred the prose the
+   edge the ink was aligning to had moved anyway. A printed fence is on the paper's edge for the
+   same reason every other block is: the padding it sits inside belongs to the page. */
 .bf-md pre{border:0;border-left:2px solid var(--border);padding:var(--space-3) var(--space-4);overflow:auto;overflow-wrap:normal;white-space:pre-wrap;background:var(--md-code);font:var(--fs-code)/1.55 var(--font-mono);tab-size:4}
 .bf-md pre code{background:none;padding:0}
 .bf-md blockquote{margin-left:0;padding-left:1em;border-left:2px solid var(--dim);color:var(--muted)}
