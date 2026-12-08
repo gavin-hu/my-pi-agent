@@ -13,6 +13,7 @@
  *   bun run render:tools html <out.html>          write the gallery page
  *   bun run render:tools gallery <out.png>        capture the gallery full-page
  *   bun run render:tools tools <dir>              one PNG per rendering
+ *   bun run render:tools post <dir>               the posting cards, one per part of a group
  *
  * Fixtures live in `fixtures/`, one module per tool family; this module is
  * the plumbing.
@@ -60,15 +61,16 @@ import wechat from "../../extensions/wechat/index.ts";
 import { registerTools as registerWorktreeTools } from "../../extensions/worktree/tools.ts";
 import { createFakePi } from "../../test/helpers/fakes.ts";
 import { ALL_EXTENSIONS_ENV, useEnv } from "../../test/helpers/env.ts";
+import { imageSize } from "../../test/helpers/image.ts";
 import { escapeHtml } from "../../lib/kernel/core/escape.ts";
-import { ansiLinesToHtml } from "../ansi-html.ts";
 import { captureFullPage } from "../capture/chrome.ts";
 import { numberArg } from "../cli.ts";
 import { useDefaultKeybindings } from "../keybindings.ts";
 import { setThemeInstance, pageColors, theme as baseTheme } from "../theme.ts";
 import { TRANSCRIPT_NOTICE } from "../transcript-fixture.ts";
-import { FIXTURES, type ToolFixture } from "./fixtures/index.ts";
+import { FIXTURES, GALLERY_GROUPS, type ToolFixture } from "./fixtures/index.ts";
 import { fixtureState } from "./fixtures/state.ts";
+import { cardHtml, cardRows, cardWidthPx, figureHtml, postCards } from "./tool-post.ts";
 
 /**
  * The theme wrapped so the terminal's SGR decorations survive the capture.
@@ -334,12 +336,6 @@ export function renderingFor(name: string): Rendering | undefined {
 	return fixture === undefined ? undefined : renderingBuilder()(fixture);
 }
 
-/** One labelled block. */
-function blockHtml(rendering: Rendering, width: number): string {
-	const body = ansiLinesToHtml(rendering.lines(width));
-	return `<figure class="block"><figcaption>${escapeHtml(rendering.name)}<span>${escapeHtml(rendering.label)}</span></figcaption><pre>${body}</pre></figure>`;
-}
-
 /** The page chrome every capture shares: the document, the styles, and `body`. */
 function shell(title: string, width: number, body: string): string {
 	return `<!doctype html>
@@ -371,18 +367,12 @@ function page(title: string, subtitle: string, width: number, body: string): str
 /** The full gallery: one section per group. */
 export function galleryHtml(width = DEFAULT_WIDTH): string {
 	const all = renderings();
-	const groups: Array<{ key: Rendering["group"]; title: string; note: string }> = [
-		{ key: "transcript", title: "Transcript", note: "the user nameplate, a notice, and the turn rule" },
-		{ key: "builtin", title: "Pi built-ins", note: "real renderers: diffs, highlighting, previews" },
-		{ key: "package", title: "Package tools", note: "each extension's own renderer, or the generic fallback" },
-	];
-	const sections = groups
-		.map((group) => {
-			const items = all.filter((rendering) => rendering.group === group.key);
-			if (items.length === 0) return "";
-			const blocks = items.map((rendering) => blockHtml(rendering, width)).join("\n");
-			return `<section><h2>${escapeHtml(group.title)} — ${escapeHtml(group.note)}</h2>\n${blocks}\n</section>`;
-		})
+	const sections = GALLERY_GROUPS.map((group) => {
+		const items = all.filter((rendering) => rendering.group === group.key);
+		if (items.length === 0) return "";
+		const blocks = items.map((rendering) => figureHtml(rendering, width)).join("\n");
+		return `<section><h2>${escapeHtml(group.title)} — ${escapeHtml(group.note)}</h2>\n${blocks}\n</section>`;
+	})
 		.filter(Boolean)
 		.join("\n");
 	return page(
@@ -395,7 +385,7 @@ export function galleryHtml(width = DEFAULT_WIDTH): string {
 
 /** A page holding exactly one block, for a per-tool capture. */
 function singleHtml(rendering: Rendering, width = DEFAULT_WIDTH): string {
-	return shell(rendering.name, width, blockHtml(rendering, width));
+	return shell(rendering.name, width, figureHtml(rendering, width));
 }
 
 /** Write `html` to a temp file, capture it full-page, and remove the file. */
@@ -450,7 +440,34 @@ async function main(): Promise<void> {
 		}
 		return;
 	}
-	throw new Error("usage: bun run render:tools <list|render|html|gallery|tools> [name|out] [--width n]");
+	if (command === "post") {
+		const dir = resolve(args[1] ?? "assets/tool-posts");
+		mkdirSync(dir, { recursive: true });
+		const cards = postCards(renderings(), width);
+		const tooTall: string[] = [];
+		for (const card of cards) {
+			const out = join(dir, `${card.name}.png`);
+			await captureHtml(cardHtml(card, width), out, cardWidthPx(width));
+			// The page is drawn at the card's own width and its height is a row count, so the file
+			// is the check: a picture past 4:5 is one a timeline crops, whatever the split meant.
+			const size = imageSize(out);
+			const drawn = size === undefined ? "unknown size" : `${size.width}x${size.height}`;
+			if (size !== undefined && size.height * 4 > size.width * 5) tooTall.push(`${card.name} (${drawn})`);
+			console.log(`${out}\t${card.items.length} blocks\t${drawn}`);
+		}
+		const oversize = cards.flatMap((card) => card.oversize);
+		// The cards are written before either refusal, so a run that fails still leaves the set it
+		// drew: what it reports is the card to look at, not an absence.
+		if (oversize.length > 0) {
+			const named = oversize.map((block) => `${block.name} (${block.rows} rows of ${cardRows(width)})`);
+			throw new Error(`a block is taller than a card: ${named.join(", ")} — widen --width`);
+		}
+		if (tooTall.length > 0) {
+			throw new Error(`a card passed 4:5: ${tooTall.join(", ")} — the page drew taller than its rows`);
+		}
+		return;
+	}
+	throw new Error("usage: bun run render:tools <list|render|html|gallery|tools|post> [name|out|dir] [--width n]");
 }
 
 if (import.meta.main) {
