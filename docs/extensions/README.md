@@ -78,7 +78,7 @@ built-in tools are not repeated here.
 | `/plans` | [plan](./plan.md) | The saved plans as a board of four lanes, and the screen that manages them. |
 | `/review` | [code-review](./code-review.md) | Serve a diff as a review page and open it; `status` and `stop` drive it. |
 | `/rewind` | [rewind](./rewind.md) | Pick an earlier prompt and restore the code, the conversation, or both. |
-| `/sessions` | [session-bus](./session-bus.md) | Who is working in this repository, what each session holds, and the mail only a person clears. |
+| `/sessions` | [session-bus](./session-bus.md) | Who is working in this repository, what each session holds, and the mail waiting on it. |
 | `/team` | [board](./board.md) | The round: who is live, what each holds, and what waits on a signature; `join` and `leave` put you on it. |
 | `/todos` | [todo](./todo.md) | The whole task list, scrollable, when the rail's one line is not enough. |
 | `/watchers` | [job](./job.md) | List watchers, read their matches, and stop or clear them. |

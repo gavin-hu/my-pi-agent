@@ -3,8 +3,9 @@
  *
  * The default is the invariant: a read tells and the files stay. `clearOnRead` is the opt-in that ends
  * the notes a page just told — a `message` and an `event` — and never an `ask` (a debt a peer still
- * expects an answer to) or a `handoff` (work). Three cases hold the three promises that costs: the
- * kinds, the default, and the page a stale cursor lands on once its own file has gone.
+ * expects an answer to) or a `handoff` (work). Four cases hold the promises that costs: the kinds and
+ * their neighbour left alone, the default, the debt still answerable after the read that told it, and
+ * the page a stale cursor lands on once its own file has gone.
  *
  * The last two go through the real door, because the switch is a `bytefly.json` section a start reads —
  * a store opened with the flag would prove the family and not the wiring.
@@ -15,7 +16,7 @@ import { mkdir, readdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { storedName } from "../../lib/shared/session/layout.ts";
-import { busMessage } from "../../test/helpers/bus.ts";
+import { busMessage, writeBusRecord } from "../../test/helpers/bus.ts";
 import { fakeCtx } from "../../test/helpers/context.ts";
 import { tempDir } from "../../test/helpers/env.ts";
 import { makeTempTracker } from "../../test/helpers/git.ts";
@@ -121,17 +122,32 @@ describe("the read door with clearOnRead stated", () => {
 		await session.stop();
 	});
 
+	test("the ask the page told is still answerable once its file has been kept", async () => {
+		const dir = busDir();
+		const session = await clearingSession(dir);
+		// A live peer to answer, and the ask it left: a `replyTo` is read from this inbox, not from the sender.
+		await writeBusRecord(dir, { id: "s1", label: "s1", lastSeen: 1_000_000 });
+		await seedInbox(dir, "r1");
+		await session.read();
+
+		const sent = await session.send({ to: "s1", kind: "message", replyTo: "3-ask", text: "answered" });
+		expect(sent.delivered).toEqual(["s1"]);
+		await session.stop();
+	});
+
 	test("a cursor into a page the read cleared costs the one line, not a turn", async () => {
 		const dir = busDir();
 		const session = await clearingSession(dir);
 		await seedInbox(dir, "r1");
 		await session.read();
 
-		// The id a model remembers is one the last read ended: the door answers a page from the newest mail
-		// instead of refusing, which is the cost a TTL-removed id already has.
+		// The id a model remembers is one the last read ended: the door answers from the position that read
+		// kept — the last row still on disk — which is the one line a TTL-removed id already costs.
 		const page = await session.read(undefined, "1-note");
-		expect(page.cursor).not.toBe("after");
-		expect(page.mail.map((message) => message.id).sort()).toEqual(["3-ask", "4-handoff"]);
+		expect(page.cursor).toBe("resume");
+		// That page already showed what is left, so the continuation has nothing to add — not a refusal.
+		expect(page.mail).toEqual([]);
+		expect(page.remaining).toBe(0);
 		await session.stop();
 	});
 });

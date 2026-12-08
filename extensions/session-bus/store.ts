@@ -67,11 +67,11 @@ export interface BusStoreOptions {
 	 */
 	openMailStore?: () => Promise<typeof import("./mail-store.ts")>;
 	/**
-	 * The ages the mail is swept at, as a start read them from `bytefly.json`.
+	 * The section a start read: the two ages the mail is swept at, and whether a read ends what it told.
 	 *
-	 * The store is what holds them because it is what sweeps: a caller may override either per call
-	 * (a suite's short age), and the constants are the last fallback — so a bus started outside this
-	 * package's entry still ends its mail on the same clock as one that was not.
+	 * The store is what holds it because it is what sweeps and what clears: a caller may override an age
+	 * per call (a suite's short one), and the constants are the last fallback — so a bus started outside
+	 * this package's entry still ends its mail on the same clock as one that was not.
 	 */
 	config?: { messageTtlMs: number; unheldGraceMs: number; clearOnRead?: boolean };
 }

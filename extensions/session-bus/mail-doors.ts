@@ -108,19 +108,21 @@ export function createMailDoors(seams: MailDoorSeams, limit: number = MAX_LIMIT)
 				...(settled.cursor === undefined ? {} : { cursor: settled.cursor }),
 				...(resume === undefined ? {} : { resume }),
 			});
-			// The position, before the door refines it to the row it printed: only the formatter knows
-			// which row the byte budget left the model with.
-			const row = page.mail.at(-1)?.id;
-			seams.remember(
-				row === undefined ? undefined : { field: page.direction === "newer" ? "after" : "before", id: row },
-			);
 			// The page is what this session may answer from: the asks are remembered before any file goes.
 			seams.rememberAsks(me.id, rememberAsks(seams.shownFor(me.id), page.mail));
 			const ids = page.mail.map((message) => message.id);
 			seams.markReported(ids);
-			// A section that clears ends the notes it just told; an ask and a handoff are never this call's.
-			if ((await store.clearTold({ ids, own: me.id })).length > 0) await seams.refresh();
-			return page;
+			const cleared = await store.clearTold({ ids, own: me.id });
+			// The position is the last row still on disk, because only the formatter knows which row the byte
+			// budget left the model with: a cursor into a file this call ended costs the one line a TTL-removed
+			// id does, and a page with nothing left has no position to keep.
+			const kept = cleared.length === 0 ? page.mail : page.mail.filter((message) => !cleared.includes(message.id));
+			const row = kept.at(-1)?.id;
+			seams.remember(
+				row === undefined ? undefined : { field: page.direction === "newer" ? "after" : "before", id: row },
+			);
+			if (cleared.length > 0) await seams.refresh();
+			return cleared.length === 0 ? page : { ...page, cleared };
 		},
 	};
 }
