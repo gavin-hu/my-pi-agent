@@ -83,10 +83,13 @@ export const REVIEW_CSS = pageSheet(
    switch and its count, the finish block — and then the sections list they fold away. The shell
    collapses the sidebar into a band at 1180, so while the list owned the switch a folded list
    took the filter with it: the count then read as a shorter plan rather than a filtered one.
-   The seam between the two is a real line: --border on the rail measures 1.05:1, which is the
-   gap of nothing that let the heading read as a fourth segment of the switch. */
+   The parts are parted by air and nothing else: the head closes on its own padding, because a
+   rule under the finish block read as a box drawn around it rather than as a seam. */
 .review-outline{display:flex;flex-direction:column;min-width:0}
-.review-panel--head{padding-bottom:var(--space-3);border-bottom:1px solid var(--border-strong)}
+.review-panel--head{padding-bottom:var(--space-3)}
+/* The shell closes a rail's head with a rule; here the finish block is a card of its own, and a rule
+   under it read as that card's second edge. The air parts the rail's two parts instead (card 1515). */
+.bf-rail__head:has(.review-panel--head){border-bottom:0}
 .review-outline .review-sections{display:flex;flex-direction:column;min-height:0}
 .review-outline .review-sections>.review-panel+.review-panel{padding-top:var(--space-3)}
 /* The kit's open glyph reads the sidebar's own open attribute; here the disclosure is the nested
@@ -120,6 +123,21 @@ export const REVIEW_CSS = pageSheet(
 .review-nav a:hover{background:var(--surface);color:var(--text);text-decoration:none}
 .review-nav a[aria-current="true"]{background:var(--accent-soft);color:var(--text);font-weight:var(--fw-semibold)}
 .review-nav__link{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* The spine (card 1515): a section's row is as tall as the section is long, so the rail answers both
+   of a reader's questions at once — how long is this, and where am I. The floor is 24px, the row's own
+   4px padding either side of a 16px line box: a lower floor leaves the smallest section's label touching the
+   row below it, which draws the ratio at the text's expense. The ceiling is 120px, five floors, so one
+   long section cannot push the list past the rail. The rule down the left is what makes the heights
+   read as one bar rather than as gaps. */
+.review-nav{--spine-floor:24px;--spine-ceiling:120px;--size:0}
+.review-nav__size{flex:0 0 auto;margin-left:auto;font:var(--fs-xs) var(--font-ui);color:var(--muted);font-variant-numeric:tabular-nums}
+.review-nav a[aria-current="true"] .review-nav__size{color:var(--text)}
+@media (min-width:1181px){
+.review-nav ul{border-left:2px solid var(--border)}
+.review-nav li[data-size]{height:clamp(var(--spine-floor),calc(6px + var(--size) * 6px),var(--spine-ceiling))}
+.review-nav li[data-size]>a{align-items:flex-start;height:100%;padding-top:4px;border-radius:0}
+.review-nav li[data-size]>a:hover{background:transparent}
+}
 .review-nav__count{flex:0 0 auto;min-width:18px;padding:0 5px;border-radius:var(--radius-badge);background:var(--accent-soft);color:var(--text);font:var(--fs-xs)/18px var(--font-ui);text-align:center}
 /* A section that shrank since the last review: how many blocks it no longer holds. Same badge
    as the comment count, quieter, because it is a fact about the document rather than something

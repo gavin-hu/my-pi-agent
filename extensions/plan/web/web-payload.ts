@@ -43,6 +43,13 @@ export interface ReviewOutlineItem {
 	changed?: boolean;
 	/** Content blocks this section no longer holds, when the baseline can say so. */
 	removed?: number;
+	/**
+	 * How many content blocks the section holds, derived here so the rail never parses the plan.
+	 *
+	 * The rail draws a section's size as its row's height (card 1515), and a number the browser counted
+	 * would be a second reading of the document; it is counted once, beside the blocks it counts.
+	 */
+	size?: number;
 }
 
 /** One block as the page is given it: its source range, and the drawing the server decided. */
@@ -193,6 +200,14 @@ export function reviewPageData(input: ReviewPayloadInput): ReviewPageData {
 	const outline = model.sections.flatMap((section) =>
 		section.title === "" || section.line === heading?.line ? [] : [outlineItem(section)],
 	);
+	// A section's size is the content blocks between its line and the next outline item's: the rail's
+	// one fact about length, read from the blocks the island already carries.
+	outline.forEach((item, index) => {
+		const until = outline[index + 1]?.line ?? Number.POSITIVE_INFINITY;
+		item.size = blocks.filter(
+			(block) => block.start >= item.line && block.start < until && block.kind !== "blank",
+		).length;
+	});
 	// What each block is drawn as, and the cells a single line already spells. The page is a drawer of
 	// the fields it is handed and parses no plan text, so the decision travels with the data: computed
 	// once, from the section the block sits under. A block of more than one line never becomes a row,
