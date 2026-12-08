@@ -1,0 +1,83 @@
+/**
+ * The file view's place, in a browser: the line the address names, and the trip back to it.
+ *
+ * Its own suite rather than four more cases in `file-chrome.test.ts`, which is three hundred lines
+ * into a four-hundred-line bar: the chrome cases say the page draws its two controls, and these say
+ * where the reader lands in it. One suite that answered both would be the bar's next split anyway.
+ *
+ * The first case is the design's own falsifier (`#1529`): a line is only landed on if the row is
+ * *marked and in view*, and which box scrolls — the document or the panel — is the fact that decides
+ * how the client is written, so it is measured at the desk width and at the phone's rather than
+ * assumed. A mark left off-screen is the same as no mark at all.
+ */
+
+import { afterAll, beforeAll, describe, expect, test } from "bun:test";
+import type { DiffLine } from "../../../lib/surface/diff/parse.ts";
+import { launchBrowser, type TestBrowser } from "../../../test/helpers/browser.ts";
+import { CASE_MS, REVIEW_CHROME, REVIEW_PAINT_MS, withFilePage } from "../../../test/helpers/review-browser.ts";
+
+const gated = REVIEW_CHROME === undefined ? describe.skip : describe;
+
+/** The line every case names: far enough down that it cannot be on the first screenful. */
+const LINE = 30;
+
+/** A file long enough that line 30 needs scrolling at either width. */
+const LONG: DiffLine[] = Array.from({ length: 60 }, (_, index) => ({
+	kind: "ctx" as const,
+	text: `const line${index + 1} = ${index + 1};`,
+	oldNo: index + 1,
+	newNo: index + 1,
+}));
+
+gated("the file view's place", () => {
+	let browser: TestBrowser;
+
+	beforeAll(async () => {
+		browser = await launchBrowser(REVIEW_CHROME);
+	}, 30_000);
+
+	afterAll(async () => {
+		await browser?.close();
+	}, 30_000);
+
+	test(
+		"lands on the line the address names, marked and in view, at both widths",
+		async () => {
+			await withFilePage(
+				browser,
+				async (page) => {
+					// The row, its marker, and whether it is actually readable: a case that asserted the
+					// attribute alone would pass on a page that marked line 30 and left the reader at line 1.
+					const landed = () =>
+						page
+							.locator(".bf-code__line")
+							.nth(LINE - 1)
+							.evaluate((row) => {
+								const panel = row.closest("pre");
+								const box = row.getBoundingClientRect();
+								const view = globalThis as unknown as { innerHeight: number; scrollY: number };
+								return {
+									marked: row.getAttribute("data-at") === "true",
+									inView: box.top >= 0 && box.bottom <= view.innerHeight,
+									scrolled: view.scrollY > 0 || (panel !== null && panel.scrollTop > 0),
+								};
+							});
+
+					for (const width of [1440, 390]) {
+						// One address, two widths: the phone's panel wraps, so a row that is 26px tall at the
+						// desk is taller there — and the landing has to hold at both or it holds at neither.
+						await page.setViewportSize({ width, height: 900 });
+						await page.reload({ waitUntil: "load" });
+						await page.waitForSelector("pre.bf-code--numbered", { timeout: REVIEW_PAINT_MS });
+						const at = await landed();
+						expect(at.marked).toBe(true);
+						expect(at.inView).toBe(true);
+						expect(at.scrolled).toBe(true);
+					}
+				},
+				{ fileText: LONG, line: LINE },
+			);
+		},
+		CASE_MS,
+	);
+});
