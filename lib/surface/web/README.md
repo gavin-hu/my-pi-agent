@@ -124,7 +124,7 @@ container query also styles a container's descendants and never the box it queri
 own grid could not sit inside an `@container` keyed on the body; moving only the sidebar would
 leave the grid on a media query, two mechanisms for one behaviour. The frame is the shape that
 pays for itself: `.browse-measure .bf-md>.md-table-frame{container-type:inline-size}` with
-`@container (max-width:600px)` in
+`@container (width <= 600px)` in
 [`../../extensions/file-browse/view/styles.ts`](../../../extensions/file-browse/view/styles.ts) — a
 box that really can be narrower than the window, because that page's sidebar takes the rest, with
 a browse case pinning both strings. Neither number is derived, and saying so beats arithmetic:

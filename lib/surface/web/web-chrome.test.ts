@@ -9,6 +9,7 @@
 
 import { describe, expect, test } from "bun:test";
 import { WEB_COMPONENTS_CSS } from "./components.ts";
+import { WEB_PROSE_CSS } from "./components/prose.ts";
 import { WEB_SHELL_CSS } from "./shell.ts";
 import { WEB_THEME_CSS } from "./tokens.ts";
 import { appHead, chip, keysButton, liveChip, pageFooter, reloadChip, themeToggle } from "../page/atoms.ts";
@@ -309,7 +310,7 @@ describe("the kit's grammar", () => {
 		// Flush code with one rail, and the one measure the kit owns.
 		expect(WEB_COMPONENTS_CSS).toContain(".bf-md pre{border:0;border-left:2px solid var(--border)");
 		expect(WEB_COMPONENTS_CSS).not.toContain(".bf-md pre{border:1px solid var(--border)");
-		expect(WEB_COMPONENTS_CSS).not.toContain("max-width:var(--measure-prose)");
+		expect(WEB_PROSE_CSS).not.toContain("max-width");
 	});
 
 	test("draws the document's code on a wash the page cannot lose", () => {
