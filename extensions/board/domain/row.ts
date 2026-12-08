@@ -15,7 +15,7 @@ import { type Card, CLOSE_BY_INSTRUCTION, dependsOf } from "../../../lib/shared/
 import { cardRef } from "../../../lib/shared/board/card.ts";
 import { DEFAULT_PRIORITY, priorityOf } from "../../../lib/shared/board/mark.ts";
 import { LANES, type Lane, type Waiting } from "../../../lib/shared/board/lane.ts";
-import type { SignRecord } from "../../../lib/shared/board/sign.ts";
+import { type SignRecord, speaks } from "../../../lib/shared/board/sign.ts";
 import { CONTRACT_LINE_OWED } from "../../../lib/shared/board/contract.ts";
 import { gateOf } from "./round.ts";
 import { terminal } from "../../../lib/shared/board/lane.ts";
@@ -268,6 +268,18 @@ function notTold(sign: SignRecord | undefined, card: Card): string {
 }
 
 /**
+ * ` · the wording changed` on a sign the card has outgrown.
+ *
+ * A sign is a judgement about one promise, so the line that prints its name prints the one still
+ * speaking: a re-planned contract keeps the record (`mergedContract`) and the old name would read
+ * as a live signature the gate then refuses (#1532). The history is kept and the signature is not
+ * claimed — the alternative, hiding the name, would lose the fact that anybody signed at all.
+ */
+function staleMark(record: SignRecord | undefined, current: SignRecord | undefined): string {
+	return record !== undefined && current === undefined ? " · the wording changed" : "";
+}
+
+/**
  * ` · not told` on a handoff whose message the bus never took.
  *
  * The same fact as a sign's, read off the ownership record instead: present `handoff` is what says a
@@ -361,7 +373,14 @@ function detailLines(card: Card, board?: BoardIndex, now?: number, planGone = fa
 		if (card.contract.verify !== undefined) lines.push(`  verify: ${card.contract.verify}`);
 		else if (!terminal(card.lane)) lines.push(`  verify: ${CONTRACT_LINE_OWED}`);
 		const approved = card.contract.approved;
-		lines.push(`  approved: ${approved === undefined ? "nobody yet" : `${approved.by}${notTold(approved, card)}`}`);
+		// The sign that speaks for the lines above, never the record alone: the whole point of the
+		// block is that the promise and the name are one fact.
+		const current = speaks(card, "approve");
+		lines.push(
+			`  approved: ${
+				approved === undefined ? "nobody yet" : `${approved.by}${notTold(current, card)}${staleMark(approved, current)}`
+			}`,
+		);
 	}
 	if (card.review !== undefined) {
 		const reason = card.review.byInstruction;
@@ -369,8 +388,9 @@ function detailLines(card: Card, board?: BoardIndex, now?: number, planGone = fa
 		// page's dialog print too: `round-text.ts` owns the words, so three surfaces cannot disagree
 		// about which tree a spot-check proved.
 		const happened = ranClause(card.review.verified);
+		const review = speaks(card, "review");
 		lines.push(
-			`  reviewed: ${card.review.by}${reason === undefined ? "" : ` · by instruction: ${reason}`}${happened}${notTold(card.review, card)}`,
+			`  reviewed: ${card.review.by}${reason === undefined ? "" : ` · by instruction: ${reason}`}${happened}${notTold(review, card)}${staleMark(card.review, review)}`,
 		);
 	}
 	// The merge the review became, beside the sign it came from: the one question a finished card

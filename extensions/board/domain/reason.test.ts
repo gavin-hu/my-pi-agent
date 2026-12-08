@@ -10,7 +10,7 @@
 import { describe, expect, test } from "bun:test";
 import { boardCard as cardFixture } from "../../../test/helpers/fixtures/board-cards.ts";
 import { type Card } from "../../../lib/shared/board/card.ts";
-import { promiseEvidence, speaks } from "../../../lib/shared/board/sign.ts";
+import { promiseEvidence, type SignRecord, speaks } from "../../../lib/shared/board/sign.ts";
 import { REASON_FOR_JS, REASON_KINDS, reasonFor } from "./reason.ts";
 import { heldSentence } from "./round-text.ts";
 
@@ -18,8 +18,23 @@ const NOW = 1_000_000;
 /** The clock a caller supplies: the page passes its own, the transcript the snapshot's. */
 const ago = (at: number): string => `${Math.round((NOW - at) / 60_000)}m`;
 
+/** A sign a case states carries the evidence it was shown, as `readCard` stamps one: the digest covers
+ * the four lines and the plan path, so a record written without it reads stale against its own card. */
+function stamped(base: Card): Card {
+	const promise = promiseEvidence(base);
+	const sign = (record: SignRecord | undefined): SignRecord | undefined =>
+		record === undefined || record.evidence !== undefined ? record : { ...record, evidence: promise };
+	const contract = base.contract;
+	const signed = contract?.approved === undefined ? contract : { ...contract, approved: sign(contract.approved) };
+	return {
+		...base,
+		...(signed === undefined ? {} : { contract: signed }),
+		...(base.review === undefined ? {} : { review: sign(base.review) }),
+	};
+}
+
 function card(overrides: Partial<Card> = {}): Card {
-	return cardFixture("4", { title: "feature", createdAt: NOW, updatedAt: NOW, ...overrides });
+	return stamped(cardFixture("4", { title: "feature", createdAt: NOW, updatedAt: NOW, ...overrides }));
 }
 
 const COMPLETE = { goal: "g", acceptance: "a", scopeOut: "s", verify: "bun run check" };
@@ -111,6 +126,22 @@ describe("reasonFor", () => {
 		).toEqual({
 			kind: "contract",
 			text: "contract approved — no plan recorded",
+		});
+	});
+
+	test("a plan card whose contract was re-worded asks for the pen again", () => {
+		// The record survives a re-record (`mergedContract`) and the sign stops, so the sentence named a
+		// signature the gate would refuse — the line #1532 was filed against (#1531 read it live).
+		const signed = card({
+			lane: "plan",
+			owner,
+			planPath: "p.md",
+			contract: { ...COMPLETE, approved: { by: "lead", at: NOW } },
+		});
+		const reworded: Card = { ...signed, contract: { ...signed.contract, goal: "another promise" } as Card["contract"] };
+		expect(reasonFor(reworded, ago)).toEqual({
+			kind: "approval",
+			text: "approved by lead — the wording changed, approve it again",
 		});
 	});
 

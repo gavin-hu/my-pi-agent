@@ -43,7 +43,8 @@ function planned(overrides: Partial<Card> = {}): Card {
 
 /** The same card with its contract signed, so only the move is missing. */
 function signedPlan(overrides: Partial<Card> = {}): Card {
-	return planned({ contract: { ...CONTRACT, approved: { by: "gavin", at: 1 } }, ...overrides });
+	const approved = { by: "gavin", at: 1, evidence: promiseEvidence({ contract: CONTRACT }) };
+	return planned({ contract: { ...CONTRACT, approved }, ...overrides });
 }
 
 /** An execute card that names its paths. */
@@ -62,10 +63,9 @@ function gate(
 	return gateRefusal(held, { tool, input }, { root: ROOT, pinSubagent: probe, leashed });
 }
 
-/** A probe that honours the pin, the way a `subagent` tool that declares the parameter does. */
-function pin(input: unknown): string | undefined {
+/** A probe that honours the pin, the way a `subagent` tool that declares the parameter does: it answers nothing. */
+function pin(input: unknown): undefined {
 	if (typeof input === "object" && input !== null) (input as Record<string, unknown>).readOnly = true;
-	return undefined;
 }
 
 describe("a session with no card in flight", () => {

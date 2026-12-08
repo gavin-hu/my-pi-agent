@@ -85,16 +85,19 @@ describe("the transcript row", () => {
 	});
 
 	test("says nothing for a signed plan card either, which is the case `planned` was printed for", () => {
+		// The sign covers the four lines and the path, so the evidence is the promise this card is.
+		const lines = { goal: "g", acceptance: "a", scopeOut: "s", verify: "bun run check" };
 		const signed = boardRowLineFor()(
 			card({
 				lane: "plan",
 				planPath: "plans/4.md",
 				contract: {
-					goal: "g",
-					acceptance: "a",
-					scopeOut: "s",
-					verify: "bun run check",
-					approved: { by: "billing-lead", at: 2_000 },
+					...lines,
+					approved: {
+						by: "billing-lead",
+						at: 2_000,
+						evidence: promiseEvidence({ contract: lines, planPath: "plans/4.md" }),
+					},
 				},
 			}),
 			WIDTH,
