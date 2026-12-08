@@ -205,24 +205,33 @@ describe("file page", () => {
 		expect(html).toContain("a&lt;b&gt;.txt</span></footer>");
 	});
 
-	test("splits a nested path, links its folder, and keeps the row one line tall", () => {
-		const html = filePage("sub/b.md", markdownView(["# hi"]));
-		// The directory is quiet, is the folder's own page, and the name is in ink: the row agrees with
-		// the card's title instead of repeating it, and a deep file gets a way back up. The title
-		// attribute keeps the whole path a reader can copy in one piece.
-		expect(html).toContain('<span class="browse-content-head__path" title="sub/b.md">');
+	test("links every folder in the path, and never the leaf, and keeps the row one line tall", () => {
+		// Every folder is a page this server answers, so the row is one crumb per level and the hrefs
+		// accumulate: view has to point at src/view, not at view. The leaf is the file, so it is the one
+		// part that stays text — a link to the page the reader is already on is a dead control.
+		const html = filePage("src/view/html.ts", textView(["x"]));
+		expect(html).toContain('<span class="browse-content-head__path" title="src/view/html.ts">');
 		expect(html).toContain(
-			'<a class="browse-content-head__dir" href="/browse/sub" title="Browse sub/">sub/</a><span class="browse-content-head__name">b.md</span>',
+			'<a href="/browse/src" title="Browse src/">src/</a><a href="/browse/src/view" title="Browse src/view/">view/</a></span>',
 		);
+		expect(html).not.toContain(">html.ts</a>");
 		// A file at the served root has no folder to link: the row starts with the name.
-		expect(filePage("a.txt", textView(["x"]))).toContain('<span class="browse-content-head__dir"></span>');
+		expect(filePage("a.txt", textView(["x"]))).toContain(
+			'<span class="browse-content-head__dir"></span><span class="browse-content-head__name">a.txt</span>',
+		);
+		// The crumbs wear the link colour the reset gives every anchor, not the row's muted ink; the leaf
+		// is the ink the card's title wears. The hover underline is the only decoration either carries.
+		expect(BROWSE_CSS).toContain(".browse-content-head__dir{color:var(--muted)}");
+		expect(BROWSE_CSS).toContain(
+			".browse-content-head__dir a:hover,.browse-content-head__dir a:focus-visible{text-decoration:underline}",
+		);
+		expect(BROWSE_CSS).toContain(".browse-content-head__name{color:var(--text)}");
 		// The row is the kit's pane head, narrowed by this page: its own height rather than a chrome band,
 		// no inset of its own, and no hairline over a card that already draws the frame's edge.
 		expect(BROWSE_CSS).toContain(
 			".browse-file .bf-pane__head{min-height:0;padding:var(--space-3) 0 var(--space-2);border-bottom:0}",
 		);
 		expect(BROWSE_CSS).toContain(".browse-file .bf-pane__content{padding-top:var(--space-3)}");
-		expect(BROWSE_CSS).toContain(".browse-content-head__dir:hover,.browse-content-head__dir:focus-visible{");
 	});
 });
 

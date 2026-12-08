@@ -374,13 +374,18 @@ export function renderFilePage(page: FilePage): string {
 	const wrap = true;
 	// The pane's row states the file once: where it is, then what it is. The card below is the record —
 	// its icon, its name and the actions — so the facts are not said again there, and a deep path is a
-	// line a reader reads instead of the tree's title attribute. The directory is quiet and the name is
-	// in ink, because the same name heads the card and the row has to agree with it rather than repeat it.
-	// A directory is also the page it names: the prefix is the one way back up from a deep file.
-	const parent = dir
-		? `<a class="browse-content-head__dir" href="${page.base}/browse/${encodePath(dir.slice(0, -1))}" title="${escapeHtml(`Browse ${dir}`)}">${escapeHtml(dir)}</a>`
-		: `<span class="browse-content-head__dir"></span>`;
-	const contentHead = `<p class="browse-content-head"><span class="browse-content-head__path" title="${escapeHtml(page.rel)}">${parent}<span class="browse-content-head__name">${escapeHtml(name)}</span></span><span class="bf-record__meta">${escapeHtml(meta)}</span></p>`;
+	// line a reader reads instead of the tree's title attribute. Every folder in the path is a page this
+	// server answers, so each level is its own crumb; the name is the leaf, and the leaf is the one part
+	// that is not a link. The crumbs wear the link colour and the name wears the ink, so the row says
+	// which parts move without a second label.
+	let trail = "";
+	const crumbs = (dir ? dir.slice(0, -1).split("/") : [])
+		.map((part) => {
+			trail = trail ? `${trail}/${part}` : part;
+			return `<a href="${page.base}/browse/${encodePath(trail)}" title="${escapeHtml(`Browse ${trail}/`)}">${escapeHtml(part)}/</a>`;
+		})
+		.join("");
+	const contentHead = `<p class="browse-content-head"><span class="browse-content-head__path" title="${escapeHtml(page.rel)}"><span class="browse-content-head__dir">${crumbs}</span><span class="browse-content-head__name">${escapeHtml(name)}</span></span><span class="bf-record__meta">${escapeHtml(meta)}</span></p>`;
 	const head = `<div class="bf-record__head">${iconMarkup(spec)}<h1 class="bf-record__title">${escapeHtml(name)}</h1><span class="bf-spacer"></span>${renderFileActions(page, download, wrap)}</div>`;
 
 	const isMarkdown = page.file.kind === "markdown";
