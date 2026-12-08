@@ -43,6 +43,9 @@ export const FRAME_JS = String.raw`  /** Paint a whole snapshot. */
   board.drawnCards = drawnCards;
   board.rank = rank;
   board.reasonFor = reasonFor;
+  // The one staleness rule, for the drawer: its signature row asks whether the sign still speaks for
+  // the contract drawn above it, and a fragment below the render IIFE cannot see the splice.
+  board.speaks = speaks;
   board.decisionRank = decisionRank;
   board.labelMap = labelMap;
   board.decisionTone = decisionTone;

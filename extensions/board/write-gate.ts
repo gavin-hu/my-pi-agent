@@ -41,6 +41,7 @@ import { resolve } from "node:path";
 import { isInsideReal } from "../../lib/kernel/core/path.ts";
 import { type Card } from "../../lib/shared/board/card.ts";
 import { cardRef } from "../../lib/shared/board/card.ts";
+import { speaks } from "../../lib/shared/board/sign.ts";
 import { laneFacts } from "./domain/view.ts";
 import {
 	BASH_TOOL,
@@ -368,7 +369,7 @@ function subjectOf(cards: readonly Card[]): Subject {
 			exit: exitSentence(only),
 		};
 	}
-	const approved = cards.every((card) => card.contract?.approved !== undefined);
+	const approved = cards.every((card) => speaks(card, "approve") !== undefined);
 	return {
 		state: laneClause(cards),
 		route: approved ? `${ADVANCE_ASKS}.` : `${ADVANCE_ASKS}; ${NEEDS_CONTRACT}.`,
@@ -393,7 +394,10 @@ function listed(parts: readonly string[]): string {
 
 /** What still stands between the card and execute, as the one clause that ends the refusal. */
 function routeSentence(card: Card): string {
-	if (card.contract?.approved === undefined) return `${capitalized(laneFacts(card.lane).route)} Approval clears it.`;
+	// The sign that still speaks, not the record beside it: a re-planned contract keeps the approval
+	// and stops answering for it, and telling that session `card advance` clears it would print the
+	// contradiction the refusal exists to avoid (#1532).
+	if (speaks(card, "approve") === undefined) return `${capitalized(laneFacts(card.lane).route)} Approval clears it.`;
 	return `\`card advance ${card.id}\` clears it.`;
 }
 
