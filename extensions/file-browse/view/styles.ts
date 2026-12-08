@@ -58,6 +58,17 @@ body.palette-open{overflow:hidden}
    the same two widths the review page's document draws, because both read one document. The
    listing keeps the wide column throughout: a table of names wants the room the prose does not. */
 .browse-doc{--column:var(--measure-wide)}
+/* A file's own header: where it is, then what it is, on the shell's row above the card. It wears the
+   content box's column and its two edges, so the path starts on the card's left vertical and the facts
+   end on its right. The gutter is the main element's, so the row states no inset of its own — and no
+   hairline either, because the card below already draws the frame's edge. */
+.browse-page .bf-pane__head{padding-inline:0;border-bottom:0}
+.browse-page .bf-pane__head>*{max-width:var(--column,none);margin-inline:auto}
+.browse-doc--code .bf-pane__head>*{max-width:none}
+.browse-content-head{display:flex;align-items:baseline;flex-wrap:wrap;gap:var(--space-3);margin:0;min-width:0;font-family:var(--font-mono);font-size:var(--fs-sm);color:var(--muted)}
+.browse-content-head__path{min-width:0;overflow-wrap:anywhere}
+.browse-content-head__name{color:var(--text)}
+.browse-content-head .bf-record__meta{margin-left:auto}
 /* The card is the kit's record and its head is the record's row, so this page owns
    only the action group: a gap the kit cannot know, and the one line a phone keeps
    instead of a wrapped stack of buttons. */
