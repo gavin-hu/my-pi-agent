@@ -53,6 +53,10 @@ export const REVIEW_CSS = `
 .rv-del{color:var(--danger)}
 /* The file view and a refusal: the pane is one document with the page's own gutter. */
 .rv-document{padding:var(--space-5) var(--space-6)}
+/* The line the address named, in the diff's own picked paper: one visual for "this is the line", so
+   the two pages do not grow two. A row of the kit's panel is a block, so the mark is the same inset
+   left bar and soft fill the diff gives a picked row. */
+.rv-document .bf-code__line[data-at="true"]{box-shadow:inset 2px 0 0 var(--accent);background:var(--accent-soft)}
 /* The bar floats over the diff's bottom edge, so the last section carries the bar's height as room.
    Not the scrolling box itself: it is a flex child whose height is the line's, and padding-bottom
    on a flex child is spent inside that height, so the box would give back nothing to scroll. On
