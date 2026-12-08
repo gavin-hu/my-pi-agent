@@ -200,7 +200,7 @@ describe("page chrome", () => {
 		// line turns a ten-row table into a 2000px strip. The floor is the kit's now, keyed on the
 		// frame — the pane — and not on the window, which is what a sidebar makes different.
 		expect(WEB_COMPONENTS_CSS).toContain(".bf-md .md-table-frame{position:relative;container-type:inline-size}");
-		expect(WEB_COMPONENTS_CSS).toContain("@container (max-width:600px){.bf-md td{min-width:14em}}");
+		expect(WEB_COMPONENTS_CSS).toContain("@container (width <= 600px){.bf-md td{min-width:14em}}");
 		expect(BROWSE_CSS).not.toContain(".browse-measure .bf-md .md-table-frame");
 	});
 

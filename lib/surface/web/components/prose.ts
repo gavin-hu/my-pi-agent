@@ -78,7 +78,7 @@ export const WEB_PROSE_CSS = `/* The document is prose in the UI face: sans head
 /* Auto layout gives the prose cell whatever an unbreakable code span leaves, so in a narrow pane a
    ten-row table becomes a 2000px strip of one word per line. The floor makes the table wider than
    the pane instead, and the wrapper scrolls it; a table that still fits is left alone. */
-@container (max-width:600px){.bf-md td{min-width:14em}}
+@container (width <= 600px){.bf-md td{min-width:14em}}
 .bf-md th,.bf-md td{border:0;border-bottom:1px solid var(--border);padding:5px 10px;text-align:left;vertical-align:top;overflow-wrap:break-word}
 .bf-md thead th{border-bottom:2px solid var(--border);font:var(--fw-medium) var(--fs-xs) var(--font-ui);color:var(--muted)}
 .bf-md th{white-space:nowrap}
@@ -86,7 +86,7 @@ export const WEB_PROSE_CSS = `/* The document is prose in the UI face: sans head
 .bf-md .md-left{text-align:left}
 .bf-md .md-center{text-align:center}
 .bf-md .md-right{text-align:right}
-.bf-md img{max-width:100%;height:auto;border-radius:var(--radius-sm)}
+.bf-md img{max-inline-size:100%;height:auto;border-radius:var(--radius-sm)}
 .bf-md hr{border:0;border-top:1px solid var(--border);margin:1.4em 0}
 .bf-md details{margin:0 0 1em}
 .bf-md summary{cursor:pointer;font-weight:var(--fw-medium)}
