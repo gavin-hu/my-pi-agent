@@ -147,12 +147,20 @@ const SCALES =
 	// measure, while a table, a fence or a claim/proof row may take the wide column. The measure is
 	// a length and not a `ch` count: `ch` is the advance of the font's zero, and it re-resolves
 	// against every element's own font and weight, so one token gave a 15px paragraph 737px and an
-	// 18.75px heading 971px — three right edges for one document. 46rem is the 736px body text
-	// measured today, written once.
-	"--measure-prose:46rem;--measure-wide:1012px;" +
+	// 18.75px heading 971px — three right edges for one document. 36rem is 576px against the 15px
+	// body, about 87 characters a line, where 46rem gave the same paragraph 104.
+	"--measure-prose:36rem;--measure-wide:1012px;" +
 	// The plane a document sits on, so the kit's table fades toward the page rather than a guessed
 	// colour. A page that is not the canvas sets it (`file-browse` sets --surface on its record).
 	"--md-plane:var(--canvas);" +
+	// The plane a document's code sits on: a neutral wash rather than a named surface, because a
+	// fence, a code span and a kbd have to be visible over whatever plane the page put the document
+	// on. `--canvas` and `--surface` are one step apart, so a fence drawn in `--surface` on a record
+	// drawn in `--surface` had no plane at all, and an inline span stepping up to `--raised` read
+	// louder than the block holding it. One translucent value serves dark and light both — it is
+	// the surface family's one literal rgba(), so a theme that moves --surface or --canvas leaves
+	// this wash where it is and only an eye re-measures it.
+	"--md-code:rgba(110,118,129,.18);" +
 	"--motion-fast:80ms;--motion-base:140ms;--motion-ease:cubic-bezier(.2,.6,.2,1);--focus-ring:2px";
 
 /** A theme colour value — a hex or the name of one of its vars — as a colour. */

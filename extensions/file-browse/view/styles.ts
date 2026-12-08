@@ -73,11 +73,6 @@ body.palette-open{overflow:hidden}
 .browse-menu:not([open]) .browse-menu__list{display:none}
 .browse-menu__list>.bf-btn{width:100%;text-align:left}
 .browse-page .bf-record__meta{font-variant-numeric:tabular-nums}
-/* The record is the --surface plane, and the kit draws a code block and a code span
-   in --surface too: on the card they would be the same colour as what holds them,
-   so both step up to the raised plane and the nested span stays with its block. */
-.browse-page .bf-md code{background:var(--raised)}
-.browse-page .bf-md pre code{background:none}
 @media (max-width:520px){
 /* A phone has no width for four buttons beside the file name, so the actions take the head's
    own rows: one line scrolled instead, and the last control was clipped mid-label at the card's

@@ -128,7 +128,7 @@ pays for itself: `.browse-measure .bf-md>.md-table-frame{container-type:inline-s
 [`../../extensions/file-browse/view/styles.ts`](../../../extensions/file-browse/view/styles.ts) — a
 box that really can be narrower than the window, because that page's sidebar takes the rest, with
 a browse case pinning both strings. Neither number is derived, and saying so beats arithmetic:
-`--measure-prose` is `46rem`, so 860 is a judgement written once in `SIDEBAR_COLLAPSE_MAX`, and
+`--measure-prose` is `36rem`, so 860 is a judgement written once in `SIDEBAR_COLLAPSE_MAX`, and
 1180 is a product judgement written once in `PLAN_COLLAPSE_MAX` — the review needs the measure
 more than it needs its outline beside it.
 
@@ -182,14 +182,14 @@ another family's selector is the drift the split exists to make visible.
 ### The document has two widths
 
 A Markdown block is one of two kinds, and the prose family answers each in one rule: text reads at
-`--measure-prose` (46rem), while a table, a fence or a claim/proof row may take `--measure-wide`
+`--measure-prose` (36rem), while a table, a fence or a claim/proof row may take `--measure-wide`
 (1012px). The measure is on the blocks rather than on `.bf-md`, because a container with a max-width
 cannot let a table past it — and because the width a document reads at is the page's call, not the
-kit's: `file-browse` reads its prose at the measure inside a column of `--measure-wide`, so a fence
-and the table under it reach the column while the paragraph above them stops where a sentence is
-read, and the text of every block starts on the column's one left edge — a fence gets there by
-hanging its plane into the gutter by its own inset (2px of rule and 16px of padding), so its code
-begins where the paragraph does, and a table's cells keep their own inset. The
+kit's: `file-browse` centres its prose at the measure inside a column of `--measure-wide`, so a
+fence and the table under it span the column while the paragraph above them stops where a sentence
+is read — a fence reaches the column's edge by hanging its plane into the gutter by its own inset
+(2px of rule and 16px of padding), so its code keeps the inset that starts it inside that plane,
+and a table's cells keep their own inset. The
 measure is a length for the same reason: `ch` is the advance of the font's zero and re-resolves
 against every element's own font, so one token gave a 15px paragraph 737px and an 18.75px heading
 971px — three right edges for one document. The table itself carries the rest:

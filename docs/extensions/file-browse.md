@@ -11,7 +11,7 @@ edge above it, or between the document and its card: the header is the shell's t
 as the board draws them — what the page is serving, then the page's one control, the
 quick open.
 
-<img src="../../assets/screens/file-browse.png" alt="The file browser: a collapsible tree beside a rendered Markdown file" width="1280" height="1121">
+<img src="../../assets/screens/file-browse.png" alt="The file browser: a collapsible tree beside a rendered Markdown file" width="1280" height="1072">
 
 - **Read-only.** The server answers `GET` and `HEAD`, binds `127.0.0.1`, and
   never edits a file.
@@ -72,8 +72,8 @@ list and keeps its start number, a setext heading (`Title` over `-----`) is a
 heading, and a multi-line HTML comment is dropped whole. A fence's long row folds
 at its spaces, and a run with none in it scrolls. Code files are tokenized for
 JavaScript/TypeScript, JSON, CSS, HTML and templates, shell, Python, Java, YAML,
-and SQL; the tokenizer carries state across lines. A document reads at the kit's
-measure, while its tables, fences and rows take the card's wider column.
+and SQL; the tokenizer carries state across lines. A document's prose is centred in the card at the kit's
+measure, while its tables, fences and rows span the card.
 
 The code panel is the one every page that reads a file draws — the review's file view included —
 so a long line behaves the same on both: it wraps at the phone width and scrolls above it, and the
