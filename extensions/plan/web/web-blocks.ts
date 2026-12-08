@@ -26,6 +26,21 @@ export interface IslandBlock {
 	primitive?: string;
 	/** The cells a single-line block already spells: a claim and its proof, a mark and its path. */
 	rowCells?: readonly string[];
+	/**
+	 * The blocks this one replaced, as the last review drew them.
+	 *
+	 * Whole blocks, because the page renders them with the same markdown half that draws the plan: a
+	 * fragment of HTML here would be a second renderer and the one thing this page never parses.
+	 */
+	before?: readonly OldBlock[];
+}
+
+/** One block the previous review showed: the shape `renderBlock` already takes. */
+export interface OldBlock {
+	start: number;
+	end: number;
+	kind: string;
+	lines: readonly string[];
 }
 
 /**
@@ -162,11 +177,20 @@ export function applyView(planEl: ClientNode | null, view: ReviewView): ViewCoun
 	const empty: ReviewEmpty | undefined =
 		view !== "all" && blocks.length > 0 && matched === 0 ? (headingMatched ? "headings" : "nothing") : undefined;
 	const visible: Record<string, boolean> = {};
+	// The half a moved block replaced belongs to the Changed view: `All` is the whole plan, and
+	// doubling every edited block's height is not what a reader who has not asked came for. It is
+	// hidden here rather than by a rule, so the one walk that decides what a view shows decides this.
+	const showHalf = view === "changed";
 	for (let index = 0; index < blocks.length; index++) {
 		const block = blocks[index];
 		if (!block) continue;
 		block.hidden = !empty && kept[index] !== true;
 		if (!block.hidden) visible[block.getAttribute("data-line") ?? ""] = true;
+	}
+	const halves = planEl.querySelectorAll("[data-diff]");
+	for (let half = 0; half < halves.length; half++) {
+		const node = halves[half];
+		if (node !== undefined) node.hidden = !showHalf;
 	}
 	const threads = planEl.querySelectorAll(".bf-comments");
 	for (let i = 0; i < threads.length; i++) {
