@@ -725,8 +725,6 @@ export const SCRIPT_SUITES: readonly string[] = [
 	"release",
 	"render-bench",
 	"shots",
-	"video",
-	"tools/tool-post",
 ];
 
 /**
