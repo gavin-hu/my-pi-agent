@@ -64,7 +64,7 @@ function gate(
 }
 
 /** A probe that honours the pin, the way a `subagent` tool that declares the parameter does: it answers nothing. */
-function pin(input: unknown): string | undefined {
+function pin(input: unknown): undefined {
 	if (typeof input === "object" && input !== null) (input as Record<string, unknown>).readOnly = true;
 }
 

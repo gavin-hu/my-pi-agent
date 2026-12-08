@@ -110,6 +110,7 @@ export const EXTENSION_SUITES: Record<string, readonly string[]> = {
 		"domain/reason",
 		"domain/reclaim",
 		"domain/refusal-order",
+		"domain/replanned-sign",
 		"domain/resign",
 		"domain/round",
 		"domain/round-history",

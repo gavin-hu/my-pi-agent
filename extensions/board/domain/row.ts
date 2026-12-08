@@ -378,9 +378,7 @@ function detailLines(card: Card, board?: BoardIndex, now?: number, planGone = fa
 		const current = speaks(card, "approve");
 		lines.push(
 			`  approved: ${
-				approved === undefined
-					? "nobody yet"
-					: `${approved.by}${notTold(current, card)}${staleMark(approved, current)}`
+				approved === undefined ? "nobody yet" : `${approved.by}${notTold(current, card)}${staleMark(approved, current)}`
 			}`,
 		);
 	}

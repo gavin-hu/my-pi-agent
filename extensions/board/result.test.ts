@@ -93,7 +93,11 @@ describe("the transcript row", () => {
 				planPath: "plans/4.md",
 				contract: {
 					...lines,
-					approved: { by: "billing-lead", at: 2_000, evidence: promiseEvidence({ contract: lines, planPath: "plans/4.md" }) },
+					approved: {
+						by: "billing-lead",
+						at: 2_000,
+						evidence: promiseEvidence({ contract: lines, planPath: "plans/4.md" }),
+					},
 				},
 			}),
 			WIDTH,
