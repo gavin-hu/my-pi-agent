@@ -245,6 +245,18 @@ export function renderPlanFrame(
 		// The last item of a run is the one that keeps the kit's gap below a list: the items before
 		// it sit flush, which is how one list drawn block by block still reads as one.
 		if (block.kind === "list" && !nextIsList(index)) wrap.setAttribute("data-run-end", "1");
+		// The group this row opens, when the island named one: a child of the row rather than a block
+		// beside it, so a view that hides the row hides its head with it and no second walk is owed.
+		// The count is the island's, not this frame's: a filtered view cannot make the head disagree
+		// with the section it summarises.
+		const group = block.group;
+		if (group !== undefined) {
+			const head = el("div", "bf-filegroup");
+			head.setAttribute("data-mark", group.mark);
+			head.appendChild(el("span", "bf-filegroup__label", group.label));
+			head.appendChild(el("span", "bf-filegroup__count", String(group.count)));
+			wrap.appendChild(head);
+		}
 		// What this block replaced, drawn first and by the same renderer that draws the plan: the old
 		// half is the product's own markdown, never a fragment, and the block stays one anchor for a
 		// comment — the halves are its children, not blocks of their own.

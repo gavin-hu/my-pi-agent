@@ -414,6 +414,7 @@ export const EXTENSION_SUITES: Record<string, readonly string[]> = {
 		"web/web-jump",
 		"web/web-drafts",
 		"web/web-field-note",
+		"web/web-files",
 		"web/web-blocks",
 		"web/web-live",
 		"web/web-narrow",

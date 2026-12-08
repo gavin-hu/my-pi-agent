@@ -83,6 +83,32 @@ export const ROW_SECTIONS: readonly string[] = SECTION_RULES.map((rule) => rule.
 	(title) => primitiveFor(title)?.kind === "claim-rows" || primitiveFor(title)?.kind === "by-mark",
 );
 
+/** One group of a `## File changes` section: the mark its rows carry, and the word the group is named. */
+export interface FileGroup {
+	readonly mark: string;
+	readonly label: string;
+}
+
+/**
+ * The marks a file row can carry, in the order the section reads in.
+ *
+ * The grammar accepts these and no others (`isFileLine`, `doc/files.ts`), so this is the whole set, and
+ * it is one table rather than a list the page keeps beside it: a group whose word disagreed with the
+ * mark's own would be two answers to what a row says. A hand-written plan reaches for the ASCII `-`
+ * where the composer writes `−`; both mean removed, and `groupOf` answers with the one mark.
+ */
+export const FILE_GROUPS: readonly FileGroup[] = [
+	{ mark: "+", label: "added" },
+	{ mark: "~", label: "changed" },
+	{ mark: "−", label: "removed" },
+];
+
+/** The group a file row's mark belongs to, or nothing for a mark the grammar never wrote. */
+export function groupOf(mark: string): FileGroup | undefined {
+	const wanted = mark === "-" ? "−" : mark;
+	return FILE_GROUPS.find((group) => group.mark === wanted);
+}
+
 /** The gap between a row's two columns, in columns, so both surfaces leave the same breath. */
 export const ROW_GAP = 3;
 
