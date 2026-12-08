@@ -185,11 +185,13 @@ describe("page chrome", () => {
 		expect(listingHtml).not.toMatch(/max-width:1[24]00px/);
 
 		const prose = filePage("sub/b.md", markdownView(["# hi"]));
-		// `browse-doc` is the column's: the measure the document is capped at, on the page's class.
-		expect(prose).toContain('class="bf-app__main bf-pane browse-page browse-measure browse-doc"');
-		expect(prose).toContain("max-width:var(--column)");
+		// A rendered document wears the page's own plane and padding, and no class that named a column:
+		// the page states no measure, so the pane's width is the one it reads at.
+		expect(prose).toContain('class="bf-app__main bf-pane browse-page browse-measure"');
+		expect(prose).not.toContain("max-width:var(--column)");
+		expect(prose).not.toContain("--column");
 		// The document's plane is the record's, which is the one thing this page still says about its
-		// own Markdown: the measure, the wide column, the cell floor and the fade are the kit's.
+		// own Markdown: the cell floor and the fade are the kit's.
 		expect(prose).toContain("--md-plane:var(--surface)");
 		expect(prose).not.toContain("--browse-measure");
 		expect(prose).not.toContain("browse-table-more");
