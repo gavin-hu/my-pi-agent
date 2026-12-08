@@ -719,6 +719,7 @@ export const SCRIPT_SUITES: readonly string[] = [
 	"render-bench",
 	"shots",
 	"video",
+	"tools/tool-post",
 ];
 
 /**
