@@ -177,7 +177,8 @@ export function reviewPageData(input: ReviewPayloadInput): ReviewPageData {
 	const blockMarks = blockChangeMarks(input.baseline, current);
 	// What each of those replaced, when the baseline still holds the words: an empty answer for a
 	// text that did not change, a baseline an earlier build wrote, or a plan past the entry's bound.
-	const replaced = input.baselineText === undefined ? new Map<number, PlanBlock[]>() : beforeByBlock(input.baselineText, current);
+	const replaced =
+		input.baselineText === undefined ? new Map<number, PlanBlock[]>() : beforeByBlock(input.baselineText, current);
 	// The heading that names the page is the document, not one of its sections: the rail lists
 	// what a reader can jump between below it. The same model feeds both, so the header and the
 	// list cannot disagree, and a plan whose only heading is its title has no rail at all.
