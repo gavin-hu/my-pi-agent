@@ -1,10 +1,11 @@
 /**
- * The review page's client: one script, no build step, assembled here from six fragments.
+ * The review page's client: one script, no build step, assembled here from seven fragments.
  *
  * The element builder, the typing test, and the JSON POST come from the kit's runtime, and the
- * page's own code is four capabilities spliced into this one IIFE: the drafts and the comments
+ * page's own code is five capabilities spliced into this one IIFE: the drafts and the comments
  * (`client-drafts.ts`, `client-comments.ts`), the reveal and the place (`client-reveal.ts`,
- * `client-place.ts`), the wiring and keys (`client-keys.ts`), and the stream (`client-live.ts`).
+ * `client-place.ts`), the whole-file link (`client-viewfile.ts`), the wiring and keys
+ * (`client-keys.ts`), and the stream (`client-live.ts`).
  * It is one closure and not a namespace because the fragments share state — `cursor`,
  * `anchor`, `currentFile`, `restoring`, `expectedScroll` — and a second copy of any of it is
  * what a page split across `window.*` objects always drifts into. The state they share is
@@ -16,8 +17,8 @@
  * brings back every one whose line is still drawn, and a moved one says where it came from.
  * A write always carries the page's `rev`, never a record's — the server draws the line or not.
  *
- * The fragments are concatenated in load order — drafts, comments, reveal, place, keys, live —
- * because their top-level statements run in that order, and the page's start block is last for
+ * The fragments are concatenated in load order — drafts, comments, reveal, view-file, place, keys,
+ * live — because their top-level statements run in that order, and the page's start block is last for
  * the same reason: it is the first thing that reads what the fragments declare.
  */
 
@@ -33,6 +34,7 @@ import { REVIEW_KEYS_JS } from "./client-keys.ts";
 import { REVIEW_LIVE_JS } from "./client-live.ts";
 import { REVIEW_PLACE_JS } from "./client-place.ts";
 import { REVIEW_REVEAL_JS } from "./client-reveal.ts";
+import { REVIEW_VIEWFILE_JS } from "./client-viewfile.ts";
 
 /**
  * The page's fragments: its own body, and the kit pieces spliced into that closure.
@@ -170,6 +172,7 @@ __PATH_REF__
 ${REVIEW_DRAFTS_JS}
 ${REVIEW_COMMENTS_JS}
 ${REVIEW_REVEAL_JS}
+${REVIEW_VIEWFILE_JS}
 ${REVIEW_PLACE_JS}
 ${REVIEW_KEYS_JS}
 ${REVIEW_LIVE_JS}

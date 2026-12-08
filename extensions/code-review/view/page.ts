@@ -168,24 +168,46 @@ interface FileSectionInput {
 	reviewed: ReadonlySet<string>;
 	scope: ReviewScope;
 	preset?: ReviewPreset;
+	/** Whether this page draws only this file, which decides where its whole-file link returns. */
+	focused: boolean;
 	/** Whether this is the page's last section, which is the one that carries the tail's room. */
 	last: boolean;
 	/** The page's token, so the whole-file link can hold the page it belongs to. */
 	token: string;
 }
 
+/**
+ * The line a whole-file link lands on when the page has no cursor to offer: the file's first changed
+ * row.
+ *
+ * The client sharpens the link to the cursor as it moves (`client-place.ts`'s `syncViewFile`), so this
+ * is the least the link can promise rather than the most: a stale link is imprecise, never wrong.
+ */
+function firstChangedLine(file: ReviewSnapshot["files"][number]): number | undefined {
+	for (const line of file.lines) {
+		if (line.kind !== "add" && line.kind !== "del") continue;
+		const number = line.newNo ?? line.oldNo;
+		if (number !== undefined) return number;
+	}
+	return undefined;
+}
+
 /** One file's head, its diff, the two notes a cap leaves, and — last — the room the tail needs. */
 function fileSection(input: FileSectionInput): string {
-	const { file, index, comments, reviewed, scope, preset, last, token } = input;
+	const { file, index, comments, reviewed, scope, preset, focused, last, token } = input;
 	const state = fileState(file.rel, comments, reviewed);
 	const count = comments.filter((comment) => comment.rel === file.rel).length;
 	const { dir, name } = splitPath(file.rel);
+	// Where the whole file opens, and where its way back lands: `back` names the page this link sits
+	// on, so a reader who was comparing twelve files returns to twelve rather than to one.
+	const openAt = firstChangedLine(file);
+	const link = { back: focused ? "focus" : String(index), ...(openAt === undefined ? {} : { line: openAt }) };
 	const head = `<div class="rv-file__head">
   <span class="rv-file__mark" aria-hidden="true">${escapeHtml(file.status)}</span>
   <span class="rv-file__path"><span class="rv-file__dir">${escapeHtml(dir ? `${dir}/` : "")}</span>${escapeHtml(name)}</span>
   <span class="rv-file__stats"><span class="rv-add">+${file.add}</span><span class="rv-del">−${file.del}</span></span>
   <span class="rv-file__acts">
-    <a class="bf-btn" href="${escapeHtml(fileHref(file.rel, scope, preset, token))}" title="Read this file's whole text">view file</a>
+    <a class="bf-btn" href="${escapeHtml(fileHref(file.rel, scope, preset, token, link))}" title="Read this file's whole text">view file</a>
     <span class="bf-tag" data-count>${count === 0 ? escapeHtml(stateWord(state)) : `${count} comment${count === 1 ? "" : "s"}`}</span>
     <label class="rv-file__check"><input type="checkbox" data-reviewed="${escapeHtml(file.rel)}" aria-label="Mark ${escapeHtml(file.rel)} reviewed"${reviewed.has(file.rel) ? " checked" : ""}> reviewed</label>
   </span>
@@ -318,6 +340,7 @@ export function renderReviewPage(input: ReviewPageInput): string {
 							reviewed,
 							scope: snapshot.scope,
 							...(input.preset === undefined ? {} : { preset: input.preset }),
+							focused: focused !== undefined,
 							last: index === files.length - 1,
 							token: input.token,
 						}),

@@ -160,7 +160,7 @@ describe("release consistency", () => {
 
 const manifest = JSON.parse(readFileSync(join(repo, "package.json"), "utf-8")) as {
 	files?: string[];
-	pi?: { image?: string; video?: string };
+	pi?: { image?: string };
 };
 
 /** What `files` publishes, without the negations that narrow it. */
@@ -190,8 +190,8 @@ const PAGE_IMAGE = /\.(?:png|jpe?g|gif|svg|webp)$/i;
  * Both shapes count, because both are what a reader opens: the gallery rewrites a
  * Markdown `![…](path)` to the npm CDN, and a raw `<img src>` in `docs/extensions/`
  * resolves inside the unpacked package. A *link* to an image is not one of them — a
- * reader can follow it to GitHub, but the page never loads it, which is why the 2 MB
- * `tool-renderings.png` sheet stays out of the pack.
+ * reader can follow it to GitHub, but the page never loads it, which is why a sheet
+ * as large as `assets/screens/`'s frame gallery stays a link rather than an image.
  */
 function packagedPageImages(): PageImage[] {
 	const pages = [
@@ -256,21 +256,6 @@ describe("the published tarball", () => {
 			true,
 		);
 		expect(existsSync(join(repo, image.slice(prefix.length)))).toBe(true);
-	});
-
-	test("points pi.video at an absolute raw video that exists", () => {
-		// The same preview service renders both fields, so the same rule holds: a
-		// relative path or a file the repository does not carry is a preview that
-		// never plays on the gallery page.
-		const video = manifest.pi?.video ?? "";
-		const prefix = "https://raw.githubusercontent.com/gavin-hu/my-pi-agent/main/";
-		expect(video.startsWith(prefix), "the preview service requires an absolute raw.githubusercontent.com URL").toBe(
-			true,
-		);
-		expect(video.endsWith(".mp4"), "H.264 in mp4 is the container every browser the gallery targets can play").toBe(
-			true,
-		);
-		expect(existsSync(join(repo, video.slice(prefix.length)))).toBe(true);
 	});
 
 	test("has an image to publish", () => {

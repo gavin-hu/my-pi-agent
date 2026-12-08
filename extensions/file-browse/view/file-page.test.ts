@@ -7,6 +7,7 @@ import { describe, expect, test } from "bun:test";
 import { localTimeMs } from "../../../test/helpers/fixtures/file-browse.ts";
 import { CLIENT_JS } from "./client.ts";
 import { formatDate, renderErrorPage } from "./html.ts";
+import { BROWSE_CSS } from "./styles.ts";
 import {
 	MTIME_MS,
 	ROOT_LABEL,
@@ -184,16 +185,53 @@ describe("file page", () => {
 		);
 	});
 
-	test("states the file's facts once, on the record's head, and escapes the footer path", () => {
+	test("states the file's path once, on the pane's row, and escapes the footer path", () => {
 		const html = filePage("a<b>.txt", textView(["x"]));
-		// The record's head is the one place a file states what it is: no row stands above the card.
+		// The row above the card is where a file says what it is: the path it lives at, then its kind,
+		// size and date. The card's own head carries the record — its name and the actions — and none of
+		// the facts, so a reader scrolling to it never reads the same line twice.
+		expect(html).toContain('<div class="bf-pane__head">');
+		expect(html).toContain('<span class="browse-content-head__name">a&lt;b&gt;.txt</span>');
+		expect(html).toContain('<span class="browse-content-head__dir"></span>');
 		expect(html).toContain('<span class="bf-record__meta">Text · ');
+		const headAt = html.indexOf('<div class="bf-record__head">');
+		const record = html.slice(headAt, html.indexOf("</div>", headAt));
+		expect(headAt).toBeGreaterThan(-1);
+		expect(record).not.toContain("bf-record__meta");
 		expect(html).not.toContain("browse-file-facts");
-		expect(html).not.toContain('<div class="bf-pane__head">');
 		expect(html).not.toContain("application/octet-stream");
 		// The control row is the header's, so the record's head carries none of the page's controls.
 		expect(html).toContain('<div class="bf-app__ctl browse-bar">');
 		expect(html).toContain("a&lt;b&gt;.txt</span></footer>");
+	});
+
+	test("links every folder in the path, and never the leaf, and keeps the row one line tall", () => {
+		// Every folder is a page this server answers, so the row is one crumb per level and the hrefs
+		// accumulate: view has to point at src/view, not at view. The leaf is the file, so it is the one
+		// part that stays text — a link to the page the reader is already on is a dead control.
+		const html = filePage("src/view/html.ts", textView(["x"]));
+		expect(html).toContain('<span class="browse-content-head__path" title="src/view/html.ts">');
+		expect(html).toContain(
+			'<a href="/browse/src" title="Browse src/">src/</a><a href="/browse/src/view" title="Browse src/view/">view/</a></span>',
+		);
+		expect(html).not.toContain(">html.ts</a>");
+		// A file at the served root has no folder to link: the row starts with the name.
+		expect(filePage("a.txt", textView(["x"]))).toContain(
+			'<span class="browse-content-head__dir"></span><span class="browse-content-head__name">a.txt</span>',
+		);
+		// The crumbs wear the link colour the reset gives every anchor, not the row's muted ink; the leaf
+		// is the ink the card's title wears. The hover underline is the only decoration either carries.
+		expect(BROWSE_CSS).toContain(".browse-content-head__dir{color:var(--muted)}");
+		expect(BROWSE_CSS).toContain(
+			".browse-content-head__dir a:hover,.browse-content-head__dir a:focus-visible{text-decoration:underline}",
+		);
+		expect(BROWSE_CSS).toContain(".browse-content-head__name{color:var(--text)}");
+		// The row is the kit's pane head, narrowed by this page: its own height rather than a chrome band,
+		// no inset of its own, and no hairline over a card that already draws the frame's edge.
+		expect(BROWSE_CSS).toContain(
+			".browse-file .bf-pane__head{min-height:0;padding:var(--space-3) 0 var(--space-2);border-bottom:0}",
+		);
+		expect(BROWSE_CSS).toContain(".browse-file .bf-pane__content{padding-top:var(--space-3)}");
 	});
 });
 
