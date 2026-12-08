@@ -24,11 +24,11 @@ import {
 
 const gated = REVIEW_CHROME === undefined ? describe.skip : describe;
 
-/** The line every case names: far enough down that it cannot be on the first screenful. */
-const LINE = 30;
+/** The line every case names: far enough down that it cannot be on the first screenful at any width. */
+const LINE = 150;
 
-/** A file long enough that line 30 needs scrolling at either width. */
-const LONG: DiffLine[] = Array.from({ length: 60 }, (_, index) => ({
+/** A file long enough that line 150 is thousands of pixels down, so landing means scrolling. */
+const LONG: DiffLine[] = Array.from({ length: 220 }, (_, index) => ({
 	kind: "ctx" as const,
 	text: `const line${index + 1} = ${index + 1};`,
 	oldNo: index + 1,
@@ -59,13 +59,19 @@ gated("the file view's place", () => {
 							.locator(".bf-code__line")
 							.nth(LINE - 1)
 							.evaluate((row) => {
-								const panel = row.closest("pre");
 								const box = row.getBoundingClientRect();
 								const view = globalThis as unknown as { innerHeight: number; scrollY: number };
+								// Which box moved is the page's answer, not the case's: the panel on a short file, an
+								// ancestor pane on a long one, the window on neither. Walking up from the row asks the
+								// page instead of guessing which of the three it was.
+								let moved = view.scrollY > 0;
+								for (let node = row.parentNode; node !== null && !moved; node = node.parentNode) {
+									moved = node.scrollTop > 0;
+								}
 								return {
 									marked: row.getAttribute("data-at") === "true",
 									inView: box.top >= 0 && box.bottom <= view.innerHeight,
-									scrolled: view.scrollY > 0 || (panel !== null && panel.scrollTop > 0),
+									scrolled: moved,
 								};
 							});
 
@@ -94,9 +100,7 @@ gated("the file view's place", () => {
 				browser,
 				async (page) => {
 					const head = (rel: string) =>
-						page
-							.locator(`.rv-file[data-path="${rel}"] .rv-file__acts a[href*="/file?"]`)
-							.getAttribute("href");
+						page.locator(`.rv-file[data-path="${rel}"] .rv-file__acts a[href*="/file?"]`).getAttribute("href");
 					const field = (href: string | null, name: string) =>
 						new URL(href ?? "", "http://127.0.0.1").searchParams.get(name);
 
@@ -121,6 +125,84 @@ gated("the file view's place", () => {
 				[],
 				false,
 				LONG,
+			);
+		},
+		CASE_MS,
+	);
+
+	test(
+		"returns to the full review at the line, when that is where the reader came from",
+		async () => {
+			// The line has to exist in the *diff* to be placed: the whole-file text and the comparison are
+			// two fixtures, and a line only the file has would fall back to the section's first row.
+			await withFilePage(
+				browser,
+				async (page) => {
+					await page.click("#rv-back");
+					await page.waitForSelector("#rv-filter", { timeout: REVIEW_PAINT_MS });
+					const url = new URL(page.url());
+					expect(url.hash).toBe("#rv-file-0:2");
+					// The cursor is on the line the link named: the picked row, and the bar's ref over it.
+					expect(await page.locator('.bf-diff-line[data-picked="true"]').count()).toBe(1);
+					expect(await page.locator("#rv-selbar-ref").textContent()).toBe("a.ts:2");
+					// The full review is what returned, not the one-file page: no `file=` in the address, and no
+					// way out of a focus the reader was never in.
+					expect(url.searchParams.get("file")).toBeNull();
+					expect(await page.locator("#rv-all-files").count()).toBe(0);
+				},
+				{ fileText: LONG, line: 2, back: "0" },
+			);
+		},
+		CASE_MS,
+	);
+
+	test(
+		"returns to the focused page when that is where the reader came from",
+		async () => {
+			await withFilePage(
+				browser,
+				async (page) => {
+					await page.click("#rv-back");
+					await page.waitForSelector("#rv-filter", { timeout: REVIEW_PAINT_MS });
+					const url = new URL(page.url());
+					expect(url.searchParams.get("file")).toBe("a.ts");
+					expect(url.hash).toBe("#rv-file-0:2");
+					// One section, and the control that leaves it — the page the reader was on.
+					expect(await page.locator(".rv-file").count()).toBe(1);
+					expect(await page.locator("#rv-all-files").count()).toBe(1);
+					expect(await page.locator('.bf-diff-line[data-picked="true"]').count()).toBe(1);
+				},
+				{ fileText: LONG, line: 2, back: "focus" },
+			);
+		},
+		CASE_MS,
+	);
+
+	test(
+		"w wraps and Esc leaves, as the page's two controls promise",
+		async () => {
+			await withFilePage(
+				browser,
+				async (page) => {
+					const wrapped = () =>
+						page.locator("pre.bf-code").evaluate((panel) => panel.classList.contains("bf-code--wrap"));
+					const pressed = () => page.locator("#rv-wrap").getAttribute("aria-pressed");
+					// The page draws the panel wrapped, so the key starts from the covered mode rather than from
+					// a window width it would have to guess.
+					expect(await wrapped()).toBe(true);
+					expect(await pressed()).toBe("true");
+					await page.keyboard.press("w");
+					expect(await wrapped()).toBe(false);
+					expect(await pressed()).toBe("false");
+					await page.keyboard.press("w");
+					expect(await wrapped()).toBe(true);
+
+					// Escape loads the review's address, which is the page the way back names.
+					await page.keyboard.press("Escape");
+					await page.waitForSelector("#rv-filter", { timeout: REVIEW_PAINT_MS });
+					expect(new URL(page.url()).pathname).toBe("/review/new");
+				},
+				{ fileText: LONG, line: 2 },
 			);
 		},
 		CASE_MS,
