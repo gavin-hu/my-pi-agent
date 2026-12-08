@@ -24,15 +24,15 @@ import {
 } from "../../lib/surface/http/index.ts";
 import { type ArmTimer, defaultInterval, defaultTimer, type RepeatTimer } from "../../lib/kernel/core/timer.ts";
 import { createTeardown } from "../../lib/kernel/host/teardown.ts";
-import { parseFeedback, stripFeedback, type PlanAnnotation } from "./feedback.ts";
+import { parseFeedback, type PlanAnnotation } from "./feedback.ts";
 import { FieldNote } from "./field-note.ts";
 import { PlanStore, StoredPlan } from "./plans.ts";
 import { pageRevision, SectionDigest } from "./doc/digest.ts";
 import { ReviewCaller, ReviewFrame } from "./types.ts";
 import { handleReviewRequest, type ReviewContext, type SaveResult } from "./web/web-router.ts";
-import { frameText } from "./web/web-frames.ts";
+import { frameText } from "./web/web-payload.ts";
 import { reviewPageData, type ReviewPageData } from "./web/web-payload.ts";
-import { saveOwnerAnnotations } from "./web/web-write.ts";
+import { PLAN_POLL_MS, planWatch, saveOwnerAnnotations } from "./web/web-write.ts";
 import { createStreams } from "../../lib/surface/stream/server.ts";
 import { createTokens } from "./web/web-tokens.ts";
 
@@ -195,15 +195,6 @@ const DROP_GRACE_MS = 1500;
  */
 const VIEW_FIRST_IDLE_MS = 30_000;
 /**
- * How often a running review checks the plan file.
- *
- * One stat and one read of a small markdown file, only while a page is open: a
- * second is fast enough that an edit under an open page reaches it while the
- * reader is still looking, and slow enough to be free.
- */
-const PLAN_POLL_MS = 1000;
-
-/**
  * One round's answer: the promise a caller awaits, and the one call that settles it.
  *
  * A review outlives its save now, so its `done` is a promise per round rather than per session —
@@ -337,62 +328,35 @@ export function createPlanWebReview(store: PlanStore, deps: PlanWebReviewDeps): 
 			round.resolve(result);
 		};
 
-		// The stripped plan the page last rendered; a save must anchor against a file
-		// that still matches it, or the comments land beside the wrong text.
-		let pageText = stripFeedback(plan.content);
+		// The file this page renders, and the poll that notices it changing: the watch owns the text
+		// the session last announced, which is why nothing here keeps a second copy of it.
+		const watch = planWatch({
+			read: () => store.read(cwd, plan.path),
+			announce: (rev) => announce({ kind: "plan", rev }),
+			text: plan.content,
+		});
 		let savedPlan: StoredPlan | undefined;
 		// Set by `onSaved`/`onCancel`; resolved once the HTTP response has flushed,
 		// so the caller cannot close the socket before the browser sees the reply.
 		let pendingResult: PlanReviewResult | undefined;
 
 		/**
-		 * Re-read the plan into `pageText` and return it. Named apart from the page
-		 * build because it writes the state a later save validates against, so a `GET`
-		 * does not hide that write inside what looks like a read.
+		 * Re-read the plan and return it, announcing the revision when the file moved.
+		 *
+		 * Named apart from the page build because it writes the state the next save validates
+		 * against, so a `GET` does not hide that write inside what looks like a read.
 		 */
 		const refreshPageText = async (): Promise<StoredPlan> => {
 			const current = (await store.read(cwd, plan.path)) ?? plan;
-			const next = stripFeedback(current.content);
-			// Someone saved the plan outside this page: the readers must see the new
-			// body, and the next save must anchor against it rather than 409.
-			if (next !== pageText) {
-				announce({ kind: "plan", rev: pageRevision(next) });
-				pageText = next;
-			}
+			// Someone saved the plan outside this page: the readers must see the new body, and the
+			// next save must anchor against it rather than 409.
+			watch.notice(current.content);
 			return current;
 		};
 		// Set below, once the stream set exists; a page load before that has no
 		// reader to announce to and nothing to announce.
 		let announce: (frame: ReviewFrame) => void = () => {};
 		announce = (frame) => streams.broadcast(frameText(frame));
-
-		/**
-		 * Notice a plan file this review did not write.
-		 *
-		 * A review owns the page, not the file: a browser page opens in normal mode, and
-		 * the plan is a markdown file a user or another tool can rewrite while the page
-		 * is open. The check compares the stripped text with what this session last rendered
-		 * and announces the revision that replaced it. The save's own anchor is not this
-		 * text: a save is checked against the revision its page named, inside the store's
-		 * write turn, so adopting the text here cannot relax it.
-		 *
-		 * Announcing and adopting are one step. A poll that announced a change without
-		 * advancing `pageText` announced the same edit every second, so a page that declined
-		 * the refetch — a draft in progress — was told again on every tick. One change is one
-		 * frame now, and a page that reads it at its own pace is not hurried.
-		 *
-		 * A poll rather than an `fs.watch`: the house rule, and one stat plus one read
-		 * per interval costs less than the watcher's platform-dependent event
-		 * semantics (see `file-browse`'s note). It stops with the session.
-		 */
-		const checkPlanFile = async (): Promise<void> => {
-			const current = await store.read(cwd, plan.path);
-			if (!current) return;
-			const next = stripFeedback(current.content);
-			if (next === pageText) return;
-			announce({ kind: "plan", rev: pageRevision(next) });
-			pageText = next;
-		};
 
 		/**
 		 * The island for one request, built from the token that request carried, which is
@@ -517,7 +481,7 @@ export function createPlanWebReview(store: PlanStore, deps: PlanWebReviewDeps): 
 
 		// Armed only now: a review whose listener never bound has no page to keep current,
 		// and an interval started for it would outlive the session that failed to start.
-		stopTicker = (deps.tick ?? defaultInterval)(deps.pollMs ?? PLAN_POLL_MS, () => void checkPlanFile());
+		stopTicker = (deps.tick ?? defaultInterval)(deps.pollMs ?? PLAN_POLL_MS, () => void watch.check());
 
 		const url = `${mount.origin}${base}/?token=${token}`;
 		let closed = false;
@@ -573,7 +537,7 @@ export function createPlanWebReview(store: PlanStore, deps: PlanWebReviewDeps): 
 			canApprove = !viewing && options_.canApprove === true;
 			baseline = options_.baseline;
 			baselineText = options_.baselineText;
-			pageText = stripFeedback(next.content);
+			watch.adopt(next.content);
 			parked = false;
 			round = awaiting();
 			savedPlan = undefined;
@@ -581,7 +545,7 @@ export function createPlanWebReview(store: PlanStore, deps: PlanWebReviewDeps): 
 			armAbort(options_.signal);
 			// The page is told the revision that replaced its own: its next frame is one it has not
 			// rendered, so it re-reads and repaints without the reader asking.
-			announce({ kind: "plan", rev: pageRevision(pageText) });
+			announce({ kind: "plan", rev: pageRevision(watch.text()) });
 		};
 		revivable.set(session, revive);
 

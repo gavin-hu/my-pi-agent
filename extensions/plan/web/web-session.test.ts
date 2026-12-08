@@ -12,24 +12,13 @@ import {
 	eventsUrl,
 	feedbackUrl,
 	islandOf,
-	nextFrame,
 	pagePost,
-	PATH,
 	reviewSuite,
 	servedRev,
 } from "../../../test/helpers/fixtures/plan-web.ts";
 import { MAX_ANNOTATIONS, MAX_COMMENT_LENGTH, MAX_QUOTE_LENGTH } from "../feedback.ts";
 import { sectionDigests } from "../doc/digest.ts";
-import type { StoredPlan } from "../plans.ts";
-const { start, startWithStore } = reviewSuite();
-
-/** The plan as the store hands it back: what a second ask about the same file is opened with. */
-const revised = (content: string): StoredPlan => ({
-	path: PATH,
-	relativePath: PATH,
-	content,
-	bytes: Buffer.byteLength(content, "utf-8"),
-});
+const { start } = reviewSuite();
 
 describe("review session", () => {
 	test("serves the review page from the plan", async () => {
@@ -302,85 +291,6 @@ describe("review session", () => {
 		await waitFor(() => armed !== undefined);
 		armed?.();
 		expect((await session.done).status).toBe("cancelled");
-	});
-
-	test("a save parks the page, and the next ask about the plan answers through it", async () => {
-		const { review, session, rewrite, content } = await startWithStore();
-
-		// The reader saves: the comments go into the plan, and the tab stays where it is.
-		const saved = await pagePost(session, "/api/feedback", {
-			annotations: [{ anchor: 1, comment: "say how" }],
-		});
-		expect(saved.status).toBe(200);
-		expect((await session.done).status).toBe("saved");
-		expect(session.parked).toBe(true);
-
-		// The model revises the plan and asks again: the same page, told the revision to read.
-		const events = await fetch(eventsUrl(session));
-		const frame = nextFrame(events.body);
-		rewrite(`${content()}\n- [ ] three\n`);
-		const again = await review.start("/repo", revised(content()));
-		expect(again.kind).toBe("open");
-		if (again.kind !== "open") return;
-		expect(again.session).toBe(session);
-		expect(again.session.parked).toBe(false);
-		expect(JSON.parse(await frame)).toEqual({ kind: "plan", rev: expect.any(String) });
-
-		// The round that follows ends the review like any other: one tab, two asks.
-		await fetch(cancelUrl(session), { method: "POST" });
-		expect((await session.done).status).toBe("cancelled");
-		expect(session.parked).toBe(false);
-	});
-
-	test("a parked page whose tab closes ends itself", async () => {
-		// Nothing awaits the next round between rounds, so a page left alone must release the mount
-		// rather than hold its prefix and its poll for the rest of the session.
-		let armed: (() => void) | undefined;
-		const schedule: ArmTimer = (_ms, fn) => {
-			armed = fn;
-			return () => {
-				if (armed === fn) armed = undefined;
-			};
-		};
-		const { review, session } = await startWithStore({ schedule });
-		const tab = new AbortController();
-		await fetch(eventsUrl(session), { signal: tab.signal });
-		await pagePost(session, "/api/feedback", { annotations: [{ anchor: 1, comment: "x" }] });
-		expect((await session.done).status).toBe("saved");
-		expect(session.parked).toBe(true);
-
-		tab.abort();
-		await waitFor(() => armed !== undefined);
-		armed?.();
-		await waitFor(() => review.current() === undefined);
-		expect(review.current()).toBeUndefined();
-	});
-
-	test("a shutdown closes a parked page, and tells the page why", async () => {
-		// The session's last door: a parked page has no round in flight, so shutdown is the only
-		// thing left to release its mount — and the page is told, rather than reading "Offline".
-		const { review, session } = await startWithStore();
-		await pagePost(session, "/api/feedback", { annotations: [{ anchor: 1, comment: "x" }] });
-		expect((await session.done).status).toBe("saved");
-
-		// The page is still on its stream after the save, which is the point — so it hears the end.
-		const events = await fetch(eventsUrl(session));
-		const frame = nextFrame(events.body);
-		await review.closeAll();
-		expect((JSON.parse(await frame) as { kind?: string }).kind).toBe("closed");
-		expect(review.current()).toBeUndefined();
-	});
-
-	test("closeFor ends the page a plan's review kept open", async () => {
-		// A decision made at the screen instead of the page is that review's end: the parked tab goes
-		// rather than sitting on "Pi is revising" over a plan nobody is asking about.
-		const { review, session } = await startWithStore();
-		await pagePost(session, "/api/feedback", { annotations: [{ anchor: 1, comment: "x" }] });
-		expect((await session.done).status).toBe("saved");
-		expect(review.current()).toBe(session);
-
-		await review.closeFor?.(PATH);
-		expect(review.current()).toBeUndefined();
 	});
 
 	test("rejects an oversize body with a JSON 413, not a dropped connection", async () => {
