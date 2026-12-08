@@ -21,8 +21,8 @@ const ENTRY_BUDGET: readonly Row[] = [
 	{ key: "bytefly", height: 77, why: "#1388: `block/diff.ts` draws `edit`'s grid, and a tool renderer is synchronous" },
 	{
 		key: "board",
-		height: 60,
-		why: "#1182: `team` moved in beside the cards, so one entry pays the union of two graphs",
+		height: 62,
+		why: "#1182: `team` moved in beside the cards, so one entry pays the union of two graphs; #1517: a note draws with the kit's one Markdown walk (`lib/surface/page/markdown-view.ts`) and the vocabulary it writes (`lib/surface/web/markdown.ts`), both static because a page's bundle is fragments and a fragment cannot import a TypeScript module",
 	},
 	{ key: "git", height: 5, why: "#1144: the tool, its schema, the shared names, the cwd reader and the result type" },
 	{
