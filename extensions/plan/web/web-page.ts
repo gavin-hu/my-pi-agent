@@ -219,6 +219,22 @@ export const REVIEW_CSS = pageSheet(
    rule sits at the text edge, inside the gutter the rail already reserves, so it cannot
    reflow the measure or collide with a comment badge. */
 .bf-block[data-changed]{box-shadow:inset 2px 0 0 var(--accent)}
+/* The half a moved block replaced, drawn above it from the words the last review showed. The view
+   decides whether it is hidden (applyView, one walk), so a repaint keeps both halves and the All view
+   keeps its height. The ink is --muted struck through with --dim: the quietest pairing that still
+   reads as text rather than as an empty box. */
+.bf-diff{margin:0 0 var(--space-2);padding-left:var(--space-3)}
+/* No plane of its own: --surface is what a block hovers to, so an old half painted on it would
+   dissolve into the card the moment the reader pointed at the block — the same collision card 1510
+   fixed for a fence. The gutter rule and the struck ink are the two things that say what this is,
+   and neither is a background a neighbour can erase. */
+.bf-diff--old{box-shadow:inset 2px 0 0 var(--dim)}
+.bf-diff__label{display:block;margin:0 0 2px;font:var(--fs-xs) var(--font-ui);letter-spacing:.04em;color:var(--muted)}
+.bf-diff__body{color:var(--muted)}
+.bf-diff__body *{text-decoration:line-through;text-decoration-color:var(--dim);text-decoration-thickness:1px}
+/* A fence is its own plane and its lines are already a column: striking it would be a second grid
+   over the first, so the old code keeps its words and loses only its weight. */
+.bf-diff__body pre,.bf-diff__body pre *{text-decoration:none}
 .bf-block:hover,.bf-block--active{background:var(--surface)}
 .bf-block--active{box-shadow:inset 0 0 0 1px var(--border)}
 /* Comment threads sit in the document flow, aligned with the block's text. */

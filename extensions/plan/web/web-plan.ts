@@ -245,6 +245,21 @@ export function renderPlanFrame(
 		// The last item of a run is the one that keeps the kit's gap below a list: the items before
 		// it sit flush, which is how one list drawn block by block still reads as one.
 		if (block.kind === "list" && !nextIsList(index)) wrap.setAttribute("data-run-end", "1");
+		// What this block replaced, drawn first and by the same renderer that draws the plan: the old
+		// half is the product's own markdown, never a fragment, and the block stays one anchor for a
+		// comment — the halves are its children, not blocks of their own.
+		const replaced = block.before ?? [];
+		for (let stale = 0; stale < replaced.length; stale++) {
+			const old = replaced[stale];
+			if (old === undefined) continue;
+			const half = el("div", "bf-diff bf-diff--old");
+			half.setAttribute("data-diff", "old");
+			half.appendChild(el("span", "bf-diff__label", "before"));
+			const body = el("div", "bf-diff__body");
+			deps.renderBlock(body, old);
+			half.appendChild(body);
+			wrap.appendChild(half);
+		}
 		deps.renderBlock(wrap, block);
 		const mine = deps.annotations().filter((annotation) => annotation.anchor === block.start);
 		if (mine.length > 0) wrap.classList.add("bf-block--commented");
