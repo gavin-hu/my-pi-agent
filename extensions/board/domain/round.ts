@@ -24,7 +24,7 @@
  */
 
 import { type Card, dependsOf } from "../../../lib/shared/board/card.ts";
-import { contractApproved, missingContractFields } from "../../../lib/shared/board/contract.ts";
+import { missingContractFields } from "../../../lib/shared/board/contract.ts";
 import { type BoardIndex, blockersOf, indexOf } from "./links.ts";
 import { speaks } from "../../../lib/shared/board/sign.ts";
 import { isUntold } from "./answer.ts";
@@ -59,7 +59,10 @@ export function gateOf(card: Card): Gate | undefined {
 		// A complete contract still needs a file to execute against: a card planned before the
 		// artifact rule has neither, and what it owes is the contract itself, not a signature.
 		if (missingContractFields(card.contract).length > 0 || card.planPath === undefined) return "contract";
-		return contractApproved(card.contract) ? undefined : "approval";
+		// The approval gate is the sign that speaks, not the record the file keeps: a re-planned contract
+		// outgrows its signature while the record stays, and a raw read here made the card vanish from
+		// every count, queue and index line that inherits this answer (#1532).
+		return speaks(card, "approve") === undefined ? "approval" : undefined;
 	}
 	if (card.lane !== "execute") return undefined;
 	// Nothing presented is nothing to sign: the card is in flight, and a `review` word here would
@@ -74,7 +77,8 @@ export function gateOf(card: Card): Gate | undefined {
  *
  * A card released after its approval keeps the contract and the signature (`steps.ts`), so the pool
  * already holds tonight's work and only the read could not say which. A contract that is whole, one
- * a person approved, a plan file to execute against — and nothing open the card still waits on. That
+ * a person approved — by a sign that still speaks for it, since a re-planned contract outgrows the
+ * record it kept — a plan file to execute against, and nothing open the card still waits on. That
  * last fact is asked through {@link blockersOf} rather than decided again here, because a count that
  * called a card ready and a `claim` that then refused it would be one board disagreeing twice.
  *
@@ -84,7 +88,7 @@ export function gateOf(card: Card): Gate | undefined {
 function isReady(card: Card, board: BoardIndex): boolean {
 	if (card.contract === undefined || card.planPath === undefined) return false;
 	if (missingContractFields(card.contract).length > 0) return false;
-	if (!contractApproved(card.contract)) return false;
+	if (speaks(card, "approve") === undefined) return false;
 	return blockersOf(card, board).length === 0;
 }
 

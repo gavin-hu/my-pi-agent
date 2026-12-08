@@ -101,7 +101,8 @@ person), and **MORE**.
 where `board.authority` is `lead` — the seat (`/board sign <id>`, or `card sign <id>`). The `card` tool **presents**
 the evidence (plan proof or run); a session cannot sign a card it holds, a card nobody presented is refused, and
 the refusal names the missing hand. Where `board.waiver` is `lead` that pen also closes a card with no spot-check,
-naming a reason the card keeps. A sign says who heard it: quiet, not listening, or not told.
+naming a reason the card keeps. A sign says who heard it: quiet, not listening, or not told. A contract re-recorded
+under a sign keeps it as a record and stops it speaking: the card reads `approved: <name> · the wording changed`.
 
 **Where it lives.** `~/.pi/agent/repos/<repo-id>/board/` — a card per file under `cards/`, with
 `archive/` and `ended/` beside it. A shared store is compared on every write, so it converges rather than

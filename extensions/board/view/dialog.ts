@@ -223,14 +223,20 @@ __NOTE_POLICY__
     }
     // The approval closes the promise the way a signature closes a document, in the tone the
     // board gives an approval. No line when nobody has signed: the block is unsigned, and the
-    // reason line above is what says the card is waiting for a person to read it.
+    // reason line above is what says the card is waiting for a person to read it. A sign the card
+    // has outgrown keeps its name and says so instead: a re-planned contract carries the old record
+    // forward (mergedContract), and a row that dropped the clause would read as a signature the gate
+    // refuses — the contradiction #1532 was filed for. The rule is the render IIFE's, published as
+    // board.speaks because a fragment cannot see that splice.
     var sign = document.getElementById("card-dialog-sign");
     var approved = contract === undefined ? undefined : contract.approved;
+    var current = approved === undefined ? undefined : board.speaks(card, "approve");
     sign.hidden = approved === undefined;
     sign.textContent = "";
     if (approved !== undefined) {
       sign.appendChild(document.createTextNode("approved by " + approved.by + " \u00b7 "));
       sign.appendChild(board.stamp(approved.at, "approved {age}"));
+      if (current === undefined) sign.appendChild(document.createTextNode(" \u00b7 the wording changed"));
     }
     if (approved === undefined) sign.removeAttribute("data-tone");
     else sign.setAttribute("data-tone", board.reasonTone("approval"));
