@@ -58,8 +58,10 @@ describe("the promise a built page carries", () => {
 		expect(row?.primitive).toBe("claim-rows");
 		expect(row?.rowCells).toEqual(["the hatch names only cancel", "`bun test policy.test.ts`"]);
 		// The page lays the cells out and parses nothing: the drawer reads the block it was handed, so a
-		// block of two lines can never arrive as a row and no comment anchor moves.
-		expect(REVIEW_CLIENT_JS).toContain("renderRow(wrap, block)");
+		// block of two lines can never arrive as a row and no comment anchor moves. The walk is the
+		// kit's now (`lib/surface/page/markdown-view.ts`), so the row it draws is the row its policy
+		// named — the same cells, one wrapper further out.
+		expect(REVIEW_CLIENT_JS).toContain("renderRow(wrap, row)");
 		expect(REVIEW_CLIENT_JS).toContain('el("span", index === 0 ? "bf-row__cell bf-row__cell--lead"');
 	});
 
