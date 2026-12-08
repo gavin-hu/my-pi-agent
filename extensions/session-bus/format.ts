@@ -316,12 +316,13 @@ export function formatInbox(
 }
 
 /**
- * One read of the mail: the bodies, and the fact that reading them told nobody new.
+ * One read of the mail: the bodies, and what the telling did to the files behind them.
  *
- * `read` marks what it shows as told and keeps every file, so the count falls and no notice repeats
- * it — the sentence says the files are still there, because a reader who took this for a consume
- * would not know it can ask again. The cursor the page names is passed back to the caller, which is
- * what puts it in `details` as well as in the tail.
+ * `read` marks what it shows as told, so the count falls and no notice repeats it. The files stay —
+ * unless the section clears on read, which ends the notes the page told — and the last line says which
+ * happened: a reader who took this for a consume would not know it can ask again, and one told the
+ * files are kept would go looking for a page this call deleted. The cursor the page names is passed
+ * back to the caller, which is what puts it in `details` as well as in the tail.
  */
 export function formatRead(
 	messages: readonly BusMessage[],
@@ -330,10 +331,13 @@ export function formatRead(
 	next?: string,
 	note?: string,
 	direction: Direction = "newer",
+	cleared?: readonly string[],
 ): ReadPage {
 	const read = formatInbox(messages, waiting, unreadable, next, note, direction);
 	if (read.shown === 0) return read;
-	return { ...read, text: `${read.text}\nMarked told; every file is kept, so \`read\` shows them again.` };
+	const keeping = "Marked told; every file is kept, so `read` shows them again.";
+	const ended = `Marked told, and ${cleared?.length === 1 ? "one note" : `${cleared?.length} notes`} cleared — \`read\` shows what is left.`;
+	return { ...read, text: `${read.text}\n${cleared === undefined ? keeping : ended}` };
 }
 
 /** What a read asked to start from, and what the page did instead. */

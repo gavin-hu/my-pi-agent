@@ -23,7 +23,7 @@ editing — and the board refuses a write outside the card's `paths` in `execute
 | Message one session | `session send to billing-web text "the API route is free"` |
 | Broadcast an event | `session send to "*" kind "event" text "…"` |
 | End an ask nobody can answer | `session withdraw <id>` |
-| Read your mail | `session read` — the newest page, marked told; every file stays, and the tail names the `before` that walks back from it; a cursor the inbox cannot use continues your own last page and says so |
+| Read your mail | `session read` — the newest page, marked told; every file stays unless `clearOnRead` is stated, and the tail names the `before` that walks back from it; a cursor the inbox cannot use continues your own last page and says so |
 | Clear one message | `x` on its row, after a y/N — in your mail, or in `Unheld` where no record can read it again; `session discard ids: ["…"]` ends the ones a model was shown, naming the holder of any copy a live record still has |
 | Answer an ask | `Enter` on the ask's row — one line, sent back as a reply the asker reads at its next turn |
 | Lock the files a card names | `card advance <id>` — the card's `paths` are claimed as it enters, and released as it leaves: by the move, by the landing that closes it, and at the holder's next turn when a peer landed it |
@@ -48,14 +48,14 @@ The board is the bus's whole door, and `/sessions` takes no argument. `x` releas
 **Actions.** `session status` reads without joining; `session send` writes one message per
 recipient — `key` folds a resend into the waiting copy, `replyTo` names the message it answers,
 `about` is what it concerns (a card's `#673`), and `paths` names the files it is about; the id a send answers with is the message's, which its recipient holds, and not a cursor to read after;
-`session read` shows a bounded page of the inbox — `limit` is 1–50, twenty by default — and **marks it told without consuming it**: the files stay, so the count falls and a second read shows that page again. With no cursor it is the newest page, which is what a waiting notice is asking about; `after: "<id>"` walks newer from an id and `before: "<id>"` walks older, so an inbox is readable from the end a session is standing at, and a page names the cursor that continues it — the last row it printed — in the tail and in `details.after` or `details.before`. A call naming both is refused, because a page walks one way. A cursor this inbox cannot use — the id of a message it sent, which names the copy its recipient holds; an id a person's `x` or the TTL took away; a value that is not an id at all — does not refuse the read: the page continues from the position this session showed last, else from the newest page, and one line above the rows names the value it could not use and where the page started instead, so a cursor a model misremembers costs it a sentence rather than a turn. Mail is one direction per message and two-way across a pair: a reply is a `send` with `replyTo`, never a mutation of what arrived. `session withdraw <id>` ends an ask this session sent: it removes only the copies no live record can read, leaves a copy a live peer holds and names that peer, and refuses an ask this session did not send. Neither membership nor a claim is an action: `/team join` puts this session on the bus, and a path is claimed by the card that names it — `card advance <id>` takes its `paths`, `card release <id> from <owner>` takes them back from a stopped owner.
+`session read` shows a bounded page of the inbox — `limit` is 1–50, twenty by default — and **marks it told**: the count falls, and the files stay unless the section states `clearOnRead`, which ends the notes the page told (a `message` and an `event`) while every `ask` and `handoff` stays, so a second read shows what is left. With no cursor it is the newest page, which is what a waiting notice is asking about; `after: "<id>"` walks newer from an id and `before: "<id>"` walks older, so an inbox is readable from the end a session is standing at, and a page names the cursor that continues it — the last row it printed — in the tail and in `details.after` or `details.before`. A call naming both is refused, because a page walks one way. A cursor this inbox cannot use — the id of a message it sent, which names the copy its recipient holds; an id a person's `x` or the TTL took away; a value that is not an id at all — does not refuse the read: the page continues from the position this session showed last, else from the newest page, and one line above the rows names the value it could not use and where the page started instead, so a cursor a model misremembers costs it a sentence rather than a turn. Mail is one direction per message and two-way across a pair: a reply is a `send` with `replyTo`, never a mutation of what arrived. `session withdraw <id>` ends an ask this session sent: it removes only the copies no live record can read, leaves a copy a live peer holds and names that peer, and refuses an ask this session did not send. Neither membership nor a claim is an action: `/team join` puts this session on the bus, and a path is claimed by the card that names it — `card advance <id>` takes its `paths`, `card release <id> from <owner>` takes them back from a stopped owner.
 
 **Message kinds.** `message`, `event`, `ask`, and `handoff`. An `ask` does not
 block the sender, and its own id rides the envelope as the ask's `key`; a `handoff` owes the card it
 assigns as `about`, and a `replyTo` belongs only to a `message` and must name an ask this inbox holds or one a `read` showed it.
 A broadcast is one file per recipient sharing one message id: `to "*"`, which is refused unless `kind` is `event`.
 
-**Mail is told, not taken.** The Team tab removes nothing and marks nothing told — only `session read` advances the count — and a row's state comes from its recipient's id, not its label.
+**Mail is told, not taken** — unless the section states `clearOnRead`, which ends the notes a read told. The Team tab removes nothing and marks nothing told — only `session read` advances the count — and a row's state comes from its recipient's id, not its label.
 
 **Records.** `session status` lists each session with its state — `live` while its heartbeat
 holds, `quiet` once it has aged, `gone` once its process is not running — and whether its watch
@@ -69,7 +69,7 @@ replicates it — is judged by its heartbeat alone, so it reads `quiet`, never `
 The Team tab draws a row per machine saying when it was last seen, and names it on a session there.
 
 It also carries what its session was told, and that is what unread counts: `session read` marks its
-burst told, so the number falls with nothing deleted, and both surfaces draw that one number. Told is not read — the notice that announces a burst settles it too, so the set cannot say where a session's reading stopped; the position a page continues from is the session's own, kept in memory and scoped to its record — it remembers which way the page walked — which is why a stale cursor costs a line and not a refusal.
+burst told, so the number falls with nothing deleted unless the section clears what it told, and both surfaces draw that one number. Told is not read — the notice that announces a burst settles it too, so the set cannot say where a session's reading stopped; the position a page continues from is the session's own, kept in memory and scoped to its record — it remembers which way the page walked — which is why a stale cursor costs a line and not a refusal.
 The next turn opens with one line from [`pending`](./pending.md) — `session-bus: N new
 messages — session read` — and a handoff carries its own head, because that is work; a file this build
 cannot parse is named rather than counted, and the clock is the only thing that ends it. Mail whose
@@ -116,7 +116,7 @@ authentication between sessions; the [agent directory](../security.md#what-it-re
 - Pull-based for a session that joined without `wake`: a message waits for it. A board
 or team join asks for `wake`, so a handoff, an ask, or a sign starts a turn in an idle teammate.
 - Reading is not joining: `/sessions` shows a board you are not on until you join or act.
-- Mail is kept, not consumed: a `read` marks it told so the count falls, and the files stay until a person clears one or the clock ends it. An unusable `after` or `before` continues from the last page rather than refusing the read.
+- Mail is kept, not consumed: a `read` marks it told so the count falls, and the files stay until a person clears one, the clock ends it, or — with `clearOnRead` stated — the read ends the notes it told, never an `ask` or a `handoff`. An unusable `after` or `before` continues from the last page rather than refusing the read.
 - Membership belongs to the process, not the transcript: a `/new` and a `/reload` keep the record — its name, its watch, its claims, its unread count — so a reloaded pane is still on the bus and its next start beats it, while a quit, a `/resume` and a `/fork` give the row up. A row a peer's prune takes ends it the same way a quit does, and a later beat cannot put it back — a join is the only write that creates a row, and every other one replaces — so the pane says so once, `session-bus: a peer pruned this session's row; it is off the bus until /team join`, and keeps its store and id for the next join. A join then takes back the id a process that died left under the transcript, so a resumed pane's address resolves again; every read names the row this process serves rather than a dead one its transcript id still names, and a record whose process has ended is nobody's membership, so no surface draws its name.
 - A pane that loads this package from a checkout can read two halves of the code from either side of a landing, and then its first read fails with a sentence about a function that is not there. Nothing is broken: `/reload`, or a restart, loads the entry whole, and a pane started after the landing cannot hit it. The [troubleshooting index](../troubleshooting.md) keys the sentence.
 - The board acts on your own state only — it never consumes mail or touches a peer's claims.
@@ -126,9 +126,9 @@ or team join asks for `wake`, so a handoff, an ask, or a sign starts a turn in a
 ## Settings
 
 The `session-bus` section states the two mail ages — `messageTtlMinutes` (a day) and
-`unheldGraceMinutes` (an hour) — read once at the start, so a change lands on the next session or
-`/reload`. Every other limit is fixed: heartbeat (10 s), poll (2 s), session TTL (10 min). Off, in
-`/bytefly`, the team goes ([what that costs](../install.md#switch-a-part-off)).
+`unheldGraceMinutes` (an hour) — and `clearOnRead` (off), which ends the notes a read told. All are
+read once at the start, so a change lands on the next session or `/reload`. Every other limit is
+fixed: heartbeat (10 s), poll (2 s), session TTL (10 min). Off, in `/bytefly`, the team goes ([what that costs](../install.md#switch-a-part-off)).
 
 ## Learn more
 

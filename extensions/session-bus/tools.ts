@@ -269,7 +269,8 @@ export function registerTools(pi: ExtensionAPI, bus: SessionChannel): void {
 					}
 					case "read": {
 						// Marks what it shows as told, so the count falls and no notice repeats it — and keeps every
-						// file, so this is the call for a burst the notice only previewed. A bare read is the newest
+						// file unless the section clears on read, which is the call for a burst the notice only
+						// previewed. A bare read is the newest
 						// page, which is what the pending line asks a session to answer: an inbox is mostly the
 						// session's own history, so a page that started at the front spent its calls on what a landing
 						// had already answered. `after` walks newer and `before` walks older, each naming the row past
@@ -291,7 +292,21 @@ export function registerTools(pi: ExtensionAPI, bus: SessionChannel): void {
 						// An inbox with nothing in it has no direction to speak of: the page says `Inbox empty.`,
 						// not `Nothing older.`, which would answer a question nobody asked.
 						const direction = page.unread.size === 0 ? "newer" : page.direction;
-						const read = formatRead(page.mail, page.remaining, page.unreadable, page.mail.at(-1)?.id, note, direction);
+						// A row the section cleared is a file this call ended, so the tail walks from the last row that
+						// is still there: a cursor into a cleared page would name mail nobody can read again.
+						const kept =
+							page.cleared === undefined
+								? page.mail
+								: page.mail.filter((message) => !page.cleared?.includes(message.id));
+						const read = formatRead(
+							page.mail,
+							page.remaining,
+							page.unreadable,
+							kept.at(-1)?.id,
+							note,
+							direction,
+							page.cleared,
+						);
 						// The position is the last row this session *showed*: the printed cursor when the byte budget
 						// cut the page, and the last row loaded otherwise.
 						bus.rememberPage(read.cursor);
@@ -300,6 +315,7 @@ export function registerTools(pi: ExtensionAPI, bus: SessionChannel): void {
 							messages: page.mail,
 							...(read.cursor === undefined ? {} : { [read.cursor.field]: read.cursor.id }),
 							...(page.unreadable.length === 0 ? {} : { unreadable: page.unreadable }),
+							...(page.cleared === undefined ? {} : { cleared: page.cleared }),
 						});
 					}
 				}

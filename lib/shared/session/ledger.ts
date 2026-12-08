@@ -22,8 +22,8 @@ import { type BusMessage, isBusMessage, type MessageKind, listArrivals } from ".
  * The mail on one bus, as one read found it: the rows oldest first, the asks a reply already names,
  * and the files this build cannot parse.
  *
- * No cap here: the bus keeps every message until its TTL or a person ends it, so the page a surface
- * draws — and the limit it spends — belong to that surface.
+ * No cap here: the bus keeps every message until its TTL, a person ends it, or a read ends the note it
+ * told, so the page a surface draws — and the limit it spends — belong to that surface.
  */
 export interface WaitingPage {
 	/** Oldest first, uncapped: the order is when a message landed, never a sender's clock. */
