@@ -203,7 +203,19 @@ covers over scroll-attached shadows, so no client watches a scroll box. Print un
 Both pages that render a document write the same class names, and they read them from
 [`markdown.ts`](./markdown.ts)'s `MARKDOWN_SHAPE` instead of typing them twice: the browse page
 imports the table, and the review page's spliced body imports the served copy (`kit/shape.js`),
-because a browser cannot load a TypeScript module. The table is a vocabulary and never a
+because a browser cannot load a TypeScript module. The walk itself is
+[`../page/markdown-view.ts`](../page/markdown-view.ts): one body drawn into DOM, and the browse page's
+string emitter that the corpus in [`markdown.test.ts`](./markdown.test.ts) holds to it — block
+sequence, each block's primitive and its text, never the markup, which differs on the ids and wrappers
+each page owns. A page that serves the walk's vocabulary serves `MARKDOWN_WALK_SHAPE` and not the whole
+table: `block.wrapper` is the review's box, and a page that does not wear it must not be made to serve
+its rule.
+
+**A measure is the container's.** Four properties decide every width a document has —
+`--measure-prose` for text, `--measure-wide` for data, `--prose-cap` inside a page's column, and
+`--pane-column` for the column itself — and no API carries one. The walk writes no width, nothing in the
+kit measures a box, and no page's client queries a document's box; `no-measure` is that law, and it
+holds the kit, every page's client and the walk at once. The table is a vocabulary and never a
 measurement — `markdown.test.ts` proves each name has a rule in the sheet that serves it, and that
 neither host types a name again.
 

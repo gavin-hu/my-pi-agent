@@ -112,6 +112,24 @@ arrives, so one that comes in with the body is text nothing fills — and carryi
 Every `*_JS` constant crosses through it, and [`../../test/spliced-bodies.test.ts`](../../../test/spliced-bodies.test.ts)
 holds each site to that.
 
+## The document's walk is one body, and two pages import it
+
+[`markdown-view.ts`](./markdown-view.ts) is the block half of Markdown — headings, paragraphs, fences,
+tables, lists, quotes — as one body, exported twice: `MARKDOWN_VIEW_JS` for a page that splices, and
+`MARKDOWN_VIEW_MODULE_JS` for a page that imports the kit, served as `/kit/markdown.js`. The review's
+page splices it, and a card's note draws through it too, which is what makes the module a shared body
+rather than one page's private helper in a shared address: `test/gates/rules/shared-home.ts` derives a
+`lib/` module's home from who reaches it, so a second entrant is not a courtesy — it is the licence.
+
+Three things a page may differ on, and nothing else: `block`, a block the page draws itself (the plan's
+claim/proof row is its notation, not a document's), `heading`, the tag a heading takes or `null` for a
+page that refuses a ladder (a note), and `inline`, its own inline renderer. The wrapper is not among
+them: the walk writes a block's *content* into the element it is handed, so the review keeps its
+`bf-block` with the rail and the comment anchors, and a note wears none.
+
+**It writes no measure.** Nothing in the body reads a width or sets one, and `no-measure` is the law
+that says so; the fold a reader sees is the sheet's, on a row the emitter left whole.
+
 ## Name a class once, in a table
 
 A page's document is TypeScript and its client is a string inside a template literal, so
