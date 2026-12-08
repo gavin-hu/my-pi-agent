@@ -3,7 +3,7 @@
 The dev tooling: the commands `package.json` exposes and the modules they share.
 Nothing here ships — `files` in `package.json` decides that — so a change is
 judged by `bun run check` and by the assets it writes under `assets/screens/`,
-`assets/cards/`, `assets/covers/`, `assets/tools/`, and `assets/video/`.
+`assets/cards/`, `assets/covers/`, and `assets/tools/`.
 
 ## Commands
 
@@ -33,7 +33,6 @@ surface has, and the rule a value follows.
 | `bun run capture:file-browse [--root <dir>]` | Render the loopback file browser's file page and capture it as a full-page PNG with Playwright driving the local Chrome. Without `--root` it serves a generated fixture project, so the image never names a real checkout; `--file`, `-o`, `--width`, `--scale`, `--theme light\|dark`, and `--wait` tune the shot. Set `PI_CHROME` for a non-default Chrome. |
 | `bun run capture:plan` <plan.md> | Render one plan through the browser review page and capture it as a full-page PNG with Playwright driving the local Chrome, for checking a plan's Markdown layout. `-o`, `--width`, `--scale`, `--theme light\|dark`, and `--wait` tune the shot, and `--as owner\|reviewer\|viewer` picks the owner's page, the one a shared link opens, or the read-only view `/plan list`'s Enter opens — which has no composer, no dialog and no link to post through, so `--post`, `--draft` and `--share` are refused with it. `--post <name>` posts one comment as that reviewer before the capture, so the frame shows the name bound to her link, and `--draft <text>` starts the tab with one unsaved comment, the state a reload restores; `--share` opens the owner's Share dialog with two links instead of the plan, so the per-person list is what the frame shows. A plan this repository wrote is 3,379 CSS px tall, so its full-page capture passes a feed's 4,096 px limit only at `--scale 1` — which is what `assets/screens/plan-review.png` is. Set `PI_CHROME` for a non-default Chrome. |
 | `bun run capture:cards [flow\|graphic\|board\|team\|parallel\|triage\|wechat\|ends\|release\|black-box-hero\|black-box-tail\|agent-team-hero]` | Capture the posting cards at 2× by default: the plan pair — `assets/cards/plan-flow.html`, prose-led, and `plan-flow-graphic.html`, graphic-led — the board four — `board.html`, the five lanes, one card's atoms and the lead's round, `board-team.html`, the three `team` verbs, `board-parallel.html`, three cards planned side by side and then executed side by side, each row crossing the `approve` and `review` lines, and `board-triage.html`, the lead reading 17 open cards once and sorting them into the waves that card then runs — `wechat.html`, one Pi session drawn between its two windows, the terminal and the phone — and `ends.html`, the set's product poster — three windows on one session in which the browser widens what the terminal shows and WeChat widens where it takes input, and the only card drawn at 1200×1500, the tallest frame a timeline shows uncropped, so it stops a feed reader who has never run the pack. `release.html`, the version poster — the five things a signature reads instead of a diff, over the release's own counts, for the version whose announcement it posts with. `black-box-hero.html` and `black-box-tail.html` are the article's two figures: the box with five reads pointing back out of it, and the five lines in which a red suite read as a green gate. `agent-team-hero.html` is the second article's figure: three columns — the board, the bus, the seat — with the four moves a card makes under it. Naming cards captures only those, and `-o` names the output for a single card; `--scale` and `--wait` tune the shot, and a card whose content outgrows its box fails the run instead of being captured clipped. Set `PI_CHROME` for a non-default Chrome. |
-| `bun run capture:video` | Regenerate `assets/video/demo.mp4`, the `pi.video` gallery preview: five frames this repository already ships, cross-faded with one caption each, drawn on a canvas and encoded to H.264 by the local Chrome (`MediaRecorder`), so no video encoder is installed for it. `-o`, `--width`, `--height`, `--fps`, and `--bps` tune the shot; the storyboard is `MONTAGE` in `scripts/shots/video.ts`. Set `PI_CHROME` for a non-default Chrome. |
 | `bun run capture:tool-pngs` | Regenerate the one-PNG-per-tool files under `assets/tools/` from the same renderings. |
 | `bun run report:versions` | Print the Pi peer versions this tree resolves to; the compat job records them, and it writes a markdown table to `$GITHUB_STEP_SUMMARY` when GitHub sets one. |
 | `bun run report:notes X.Y.Z` | Print one changelog section for `gh release create`. |
@@ -48,7 +47,7 @@ surface has, and the rule a value follows.
 | [`screenshots.ts`](./screenshots.ts) | The capture command: `render <name>` prints one frame as ANSI on any OS, a named screen captures only it, and no argument captures every frame, the hero among them. |
 | [`screens/`](./screens/) | The frames: `index.ts` is the registry — the `Screen` type and `SCREENS`, which holds every capturable frame including the `chrome` hero — `fixtures/` is the data they draw around, one module per surface, `whole-window.ts` is the one frame that is a whole window rather than a component — the chrome hero — and `frames.ts` reads and writes `frames.json`, the fingerprint of the frame each capture was taken of. |
 | [`capture/`](./capture/) | The capture mechanisms. `terminal.ts` drives Terminal.app and `screencapture`; `chrome.ts`, `profile.ts` and `page.ts` drive Playwright against the local Chrome — `profile.ts` holds the window that puts a browser's profile where its owner says, and the one name for it; `webp.ts` encodes the front page's hero derivative from its PNG with that same Chrome, since nothing on this platform writes webp without a browser; `crop-title-bar.js` is the JXA crop, run by `osascript`. |
-| [`shots/`](./shots/) | One CLI per captured page — `board.ts`, `file-browse.ts`, `plan-review.ts`, `code-review.ts`, `cards.ts`, `covers.ts` — plus `plan-review-capture.ts` for the review page's state, and `video.ts`, the montage that is the `pi.video` gallery preview. |
+| [`shots/`](./shots/) | One CLI per captured page — `board.ts`, `file-browse.ts`, `plan-review.ts`, `code-review.ts`, `cards.ts`, `covers.ts` — plus `plan-review-capture.ts` for the review page's state. |
 | [`tools/`](./tools/) | The tool-renderings CLI (`list`, `render`, `html`, `gallery`, `tools`) and `fixtures/`, one fixture per registered tool. `fixtures/board-store.ts` is the one module that is not a fixture: it seeds a board in a temp directory, and `test/helpers/board-page.ts` serves the shipped page over it, which is why the gallery, the picture, and the browser suite describe the same cards. |
 | [`examples/`](./examples/) | Sample inputs a documented command takes, such as `plan-review.md` for `capture:plan`. |
 | [`cli.ts`](./cli.ts), [`theme.ts`](./theme.ts), [`keybindings.ts`](./keybindings.ts), [`poll.ts`](./poll.ts), [`ansi-html.ts`](./ansi-html.ts), [`transcript-fixture.ts`](./transcript-fixture.ts) | Shared: flag parsing, the capture theme and page palette, the keybindings a capture installs so a drawn chord is the one a session shows, sleep and polling, the ANSI-to-HTML bridge, the transcript fixture. |
@@ -76,14 +75,9 @@ own toggle so the header glyph and the page stay in step. Each page capture has 
 fixture or a fixture project, so a refresh reproduces the same example.
 
 Which mechanism an asset uses follows where it is drawn: a TUI component is a
-frame in `screens/`, a page the package serves is a CLI in `shots/`, and the tool
-galleries are `tools/`.
-
-A **video** is neither, and is the only asset drawn from assets rather than from a
-fixture: `shots/video.ts` is handed the frames above, one caption each, and the
-Chrome it drives draws them on a canvas and encodes the result, because the
-machine has no video encoder and the preview must be reproducible from a clean
-checkout. Its storyboard is the list that decides what the file shows.
+frame in `screens/`, a page the package serves is a CLI in `shots/`, and a tool
+block is `tools/`. No asset is assembled out of other assets: one picture drawn
+from others is stale the moment one of them is recaptured, and nothing can tell.
 
 ## Fixtures
 
@@ -117,10 +111,6 @@ is the place for that, not the capture loop.
   rails, and the footer — padded to the window a session fills.
 - A capture needs a real Terminal.app window, which is why CI cannot produce one
   and the release step names it.
-- `assets/video/demo.mp4` is made of five of those assets, so it is stale the
-  moment one of them is recaptured and nothing can tell: two encodes of the same
-  frames do not match byte for byte. `bun run capture:video` re-montages them,
-  and the storyboard names which five.
 
 ## A script a doc names
 

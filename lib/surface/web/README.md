@@ -47,9 +47,8 @@ A surface that cannot import TypeScript carries a **copy** of that palette, and 
 the owner: the documentation site ([`docs/assets/css/site.css`](../../../docs/assets/css/site.css),
 `test/theme.test.ts`) and the posting cards
 ([`assets/cards/cards.css`](../../../assets/cards/cards.css), `scripts/cards.test.ts`), where Pages
-serves the stylesheet as written and a poster opens from `file://`. The montage
-(`scripts/shots/video.ts`) imports the tokens, and the tool gallery keeps the terminal's theme,
-because its frames are the terminal.
+serves the stylesheet as written and a poster opens from `file://`. The tool blocks keep the
+terminal's theme, because their frames are the terminal.
 
 What a theme cannot state, the kit derives, so no appearance can hand-pick it and drift:
 

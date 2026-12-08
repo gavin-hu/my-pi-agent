@@ -130,8 +130,7 @@
     "themes": [
       "./themes/*.json"
     ],
-    "image": "https://raw.githubusercontent.com/gavin-hu/my-pi-agent/main/assets/screens/chrome.png",
-    "video": "https://raw.githubusercontent.com/gavin-hu/my-pi-agent/main/assets/video/demo.mp4"
+    "image": "https://raw.githubusercontent.com/gavin-hu/my-pi-agent/main/assets/screens/chrome.png"
   },
   "scripts": {
     "check": "bun run scripts/check.ts",
@@ -152,7 +151,6 @@
     "capture:code-review": "bun run scripts/shots/code-review.ts",
     "capture:file-browse": "bun run scripts/shots/file-browse.ts",
     "capture:plan": "bun run scripts/shots/plan-review.ts",
-    "capture:video": "bun run scripts/shots/video.ts",
     "capture:tool-pngs": "bun run scripts/tools/index.ts tools assets/tools",
     "report:versions": "bun run scripts/peer-versions.ts",
     "report:notes": "bun run scripts/release-notes.ts",
