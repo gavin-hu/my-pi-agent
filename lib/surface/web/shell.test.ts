@@ -160,12 +160,8 @@ describe("the shell's two rows", () => {
 		// the card's padding (#1511). The rules are the prose family's, beside the per-block
 		// centring they override: the components layer wins over the shell's whatever the selector's
 		// specificity.
-		expect(WEB_COMPONENTS_CSS).toContain(
-			".bf-pane__column .bf-md>:is(p,ul,ol,blockquote,h1,h2,h3,h4,h5,h6,figure,hr,details){margin-inline:auto;max-width:var(--prose-cap,32rem)}",
-		);
-		expect(WEB_COMPONENTS_CSS).toContain(
-			".bf-pane__column .bf-md>pre,.bf-pane__column .bf-md>.md-table-frame,.bf-pane__column .bf-md>table,.bf-pane__column .bf-md>.bf-row{margin-inline:0;max-width:none}",
-		);
+		expect(WEB_COMPONENTS_CSS).not.toContain(".bf-pane__column .bf-md>:is(");
+		expect(WEB_COMPONENTS_CSS).not.toContain("--prose-cap");
 		expect(WEB_SHELL_CSS).not.toContain(".bf-pane__column .bf-md");
 		// The head row is on the same two verticals as the document it heads.
 		expect(rule(WEB_SHELL_CSS, ".bf-pane__head{")).toContain("justify-content:center");
