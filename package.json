@@ -153,7 +153,6 @@
     "capture:file-browse": "bun run scripts/shots/file-browse.ts",
     "capture:plan": "bun run scripts/shots/plan-review.ts",
     "capture:video": "bun run scripts/shots/video.ts",
-    "capture:tools": "bun run scripts/tools/index.ts gallery assets/screens/tool-renderings.png",
     "capture:tool-pngs": "bun run scripts/tools/index.ts tools assets/tools",
     "report:versions": "bun run scripts/peer-versions.ts",
     "report:notes": "bun run scripts/release-notes.ts",
