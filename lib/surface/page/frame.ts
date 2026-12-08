@@ -9,8 +9,8 @@
  * The anatomy is the shell's (`lib/surface/web/shell.ts`), never a page's: the rail is
  * `.bf-app__sidebar` over `.bf-rail` (head, list, optional foot), the pane is `.bf-app__main.bf-pane`
  * with one optional head row over `.bf-pane__content`, and the content box is also the document's one
- * column, so a page that renders prose sets `--pane-column` on its own class and every block inside
- * it starts on that column's left edge.
+ * column: the kit gives it the pane's width, and a page that wants a measure caps it on its own
+ * class, so every block inside starts on that column's left edge.
  *
  * A page with no rail gets `--single` and one column: the review's file view and its refusal are
  * pages without a list, and neither carries a branch of the shell for it.
@@ -72,7 +72,7 @@ export interface PageFramePane {
 	mainId: string;
 	/** The pane's accessible name; the skip link reads `Skip to <label>`. */
 	label: string;
-	/** A page's own class on `<main>`, where its rules and its `--pane-column` live. */
+	/** A page's own class on `<main>`, where its rules live. */
 	mainClass?: string;
 	/** One row above the document: a record's head, a breadcrumb trail. */
 	head?: Html;

@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import type { DiffLine } from "../../../lib/surface/diff/parse.ts";
 import { liveStream } from "../../../lib/surface/stream/client.ts";
+import { CODE_WRAP_MAX_PX } from "../../../lib/surface/web/components/code.ts";
 import { duplicateDeclarations, duplicateFunctions, unfilledPlaceholders } from "../../../test/helpers/bundle.ts";
 import { comparisonOf } from "../../../test/helpers/review-scope.ts";
 import { FILE_CLIENT_JS } from "./file-client.ts";
@@ -30,7 +31,7 @@ describe("the file view", () => {
 		expect(html).toContain('data-path="lib/surface/http/mount.ts"');
 		// One row per line, numbered by the kit's counter: a file's rows carry no sign and no second column.
 		const pre = html.slice(html.indexOf('<pre class="bf-code'), html.indexOf("</pre>"));
-		expect(pre).toStartWith('<pre class="bf-code bf-code--numbered"');
+		expect(pre).toStartWith('<pre class="bf-code bf-code--numbered bf-code--wrap"');
 		expect([...pre.matchAll(/class="bf-code__line"/g)]).toHaveLength(2);
 		expect(pre).not.toContain("browse-diff-no");
 		expect(pre).not.toContain("browse-diff-sign");
@@ -41,17 +42,23 @@ describe("the file view", () => {
 		expect(html).not.toContain('href="/files');
 	});
 
-	test("does not hard-wrap, and draws only the controls its own script wires", () => {
+	test("draws the panel wrapped, and wires the control that says otherwise", () => {
 		const html = renderReviewFile(input());
-		// The kit wraps at the phone width by itself; above it a long line scrolls, and wrapping is the
-		// reader's to ask for through the button — which starts unpressed. The sheet carries the class,
-		// so the panel is what is read for it.
+		// A file reads across the pane, so the page draws the panel wrapped and the button starts
+		// pressed: the mode is spent once, on the panel and on the control, so the two cannot disagree.
 		const pre = html.slice(html.indexOf('<pre class="bf-code'), html.indexOf("</pre>"));
-		expect(pre).not.toContain("bf-code--wrap");
+		expect(pre).toContain("bf-code--wrap");
 		expect(pre).not.toContain("bf-code--nowrap");
 		expect(html).toContain('id="rv-wrap"');
-		expect(html).toContain('aria-pressed="false"');
+		expect(html).toContain('aria-pressed="true"');
 		expect(html).toContain('src="/review/file.js"');
+		// The script starts from the panel's own class: this page keeps no stored choice, and no
+		// fragment reads the window to decide what the server already drew.
+		expect(FILE_CLIENT_JS).toContain('classList.contains("bf-code--wrap")');
+		// The theme fragment reads the window for the reader's colour scheme, so the check is the wrap
+		// query itself: no fragment of this page asks how wide it is.
+		expect(FILE_CLIENT_JS).not.toContain(`(max-width:${CODE_WRAP_MAX_PX}px)`);
+		expect(FILE_CLIENT_JS).not.toContain("narrowWindow");
 		// A page that serves no key sheet draws no trigger for one; the toggle is the header's.
 		expect(html).not.toContain('id="keys-open"');
 		expect(html).toContain('id="theme-toggle"');
@@ -73,6 +80,8 @@ describe("the file view", () => {
 		const html = renderReviewFile(input({ binary: true, lines: [] }));
 		expect(html).toContain("A binary file; there is no text to show.");
 		expect(html).not.toContain('<pre class="bf-code');
+		// No rows, no wrap control: a pressed button over no panel claims a mode nothing is drawn in.
+		expect(html).not.toContain('id="rv-wrap"');
 	});
 
 	test("says how much of a file the cap left, and how much the file holds", () => {
@@ -89,6 +98,7 @@ describe("the file view", () => {
 		const html = renderReviewFile(input({ lines: [] }));
 		expect(html).toContain("This file is empty.");
 		expect(html).not.toContain('<pre class="bf-code');
+		expect(html).not.toContain('id="rv-wrap"');
 	});
 
 	test("escapes the path it prints and the text it draws", () => {

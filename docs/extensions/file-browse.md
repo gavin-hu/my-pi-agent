@@ -76,13 +76,13 @@ the tokenizer carries state across lines. A document's prose is centred in the c
 while its tables, fences and rows span the card inside its padding.
 
 The code panel is the one every page that reads a file draws — the review's file view included —
-so a long line behaves the same on both: it wraps at the phone width and scrolls above it, and the
+so a long line behaves the same on both: it wraps, a folded row resumes on the code column, and the
 panel takes focus so a keyboard can scroll it.
 
 **Sorting and copying.** Directories come first; the sort is remembered per
 browser. A file's head holds the rendered/raw strip and the wrap toggle, and one `⋯`
 menu at its end: copy the path, contents, or a `path:12-30` reference, or download
-the file. The toggle asks for wrapping above the phone width, which wraps anyway.
+the file. The toggle turns wrapping off for a reader who would rather scroll.
 
 **Live status.** While a page is open it patches its own tags and row markers
 from `/files/events`: branch, change markers, and the reload hint it shows when

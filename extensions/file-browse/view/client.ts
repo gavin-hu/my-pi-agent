@@ -17,7 +17,6 @@ import { CLIENT_BASE_JS } from "../../../lib/surface/page/client/base.ts";
 import { CLIENT_RUNTIME_JS, RUNTIME_PROVIDES } from "../../../lib/surface/page/client-script.ts";
 import { keysDialogScript } from "../../../lib/surface/page/keys.ts";
 import { THEME_TOGGLE_JS } from "../../../lib/surface/page/theme.ts";
-import { CODE_WRAP_MAX_PX } from "../../../lib/surface/web/components/code.ts";
 import { LIVE_CLIENT_JS } from "./live-client.ts";
 import { PALETTE_CLIENT_JS } from "./palette.ts";
 import { TREE_CLIENT_JS } from "./tree.ts";
@@ -121,10 +120,6 @@ ${TREE_CLIENT_JS}
 
 	var wrapButton = document.getElementById("wrap-toggle");
 	var code = document.querySelector("pre.bf-code");
-	/** Whether the window is narrow enough that the kit wraps a code panel on its own. */
-	function narrowWindow() {
-		return !!(window.matchMedia && window.matchMedia("(max-width:${CODE_WRAP_MAX_PX}px)").matches);
-	}
 	function applyWrap(on) {
 		if (!code) return;
 		// Off is a class of its own: below a phone's width the kit wraps without being asked, so
@@ -137,10 +132,10 @@ ${TREE_CLIENT_JS}
 		}
 	}
 	if (wrapButton && code) {
-		// The reader's own choice wins; with none, the button starts on the answer the page is
-		// already showing, so it never says "wrap" over wrapped lines or the other way round.
+		// The server drew the mode the page was rendered in, so with no stored choice the panel is
+		// already the answer and the button starts on it; the reader's own choice still wins.
 		var saved = store.get("browse-wrap");
-		var wrapOn = saved === null ? narrowWindow() : saved === "1";
+		var wrapOn = saved === null ? code.classList.contains("bf-code--wrap") : saved === "1";
 		applyWrap(wrapOn);
 		wrapButton.addEventListener("click", function () {
 			wrapOn = !wrapOn;

@@ -311,7 +311,7 @@ function moreActions(items: string[]): string {
  * — the two copies, the reference, the download — sit in one menu, so the row stays the width of
  * a control or two beside the file's name.
  */
-function renderFileActions(page: FilePage, download: string): string {
+function renderFileActions(page: FilePage, download: string, wrap: boolean): string {
 	const isMarkdown = page.file.kind === "markdown";
 	const rawHref = `${page.base}/raw/${encodePath(page.rel)}`;
 	const viewHref = `${page.base}/view/${encodePath(page.rel)}`;
@@ -335,7 +335,7 @@ function renderFileActions(page: FilePage, download: string): string {
 	}
 	if (numberedLines(page)) {
 		row.push(
-			`<button type="button" class="bf-btn" id="wrap-toggle" aria-pressed="false" title="Toggle line wrapping">wrap</button>`,
+			`<button type="button" class="bf-btn" id="wrap-toggle" aria-pressed="${String(wrap)}" title="Toggle line wrapping">${wrap ? "no wrap" : "wrap"}</button>`,
 		);
 	}
 	if (page.file.kind === "text" || isMarkdown) {
@@ -363,10 +363,14 @@ export function renderFilePage(page: FilePage): string {
 	// language label, size, and date are the useful metadata.
 	const meta = `${spec.label} · ${formatSize(page.file.size)} · ${formatDate(page.file.mtimeMs)}`;
 	const download = `<a class="bf-btn" href="${page.base}/raw/${encodePath(page.rel)}" download>download</a>`;
+	// The panel's mode, chosen once: the body draws it and the button wears it, so the control and the
+	// lines can never disagree. A file reads across the pane, so wrapped is the answer a first visit
+	// gets; the reader's stored choice replaces it, in the client.
+	const wrap = true;
 	// The record's head is the one place a file states what it is: every kind says the same line,
 	// there being no second row above the card to say it on.
 	const metaLine = `<span class="bf-record__meta">${escapeHtml(meta)}</span>`;
-	const head = `<div class="bf-record__head">${iconMarkup(spec)}<h1 class="bf-record__title">${escapeHtml(name)}</h1>${metaLine}<span class="bf-spacer"></span>${renderFileActions(page, download)}</div>`;
+	const head = `<div class="bf-record__head">${iconMarkup(spec)}<h1 class="bf-record__title">${escapeHtml(name)}</h1>${metaLine}<span class="bf-spacer"></span>${renderFileActions(page, download, wrap)}</div>`;
 
 	const isMarkdown = page.file.kind === "markdown";
 	const rendered = isMarkdown && !page.markdownRaw;
@@ -387,7 +391,7 @@ export function renderFilePage(page: FilePage): string {
 			});
 			content = `<article class="bf-md">${document.html}</article>`;
 		} else {
-			const code = renderFileBody({ rel: page.rel, lines: page.file.lines }, { steps: page.highlightSteps });
+			const code = renderFileBody({ rel: page.rel, lines: page.file.lines }, { steps: page.highlightSteps, wrap });
 			content = code.html;
 			if (code.plain) notes.push(HIGHLIGHT_PLAIN_NOTE);
 		}
