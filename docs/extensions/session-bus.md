@@ -79,6 +79,7 @@ ones by id, `session discard`.
 
 A stopped inbox is swept once its record ages out: a `message` and an `event` end a grace an hour after
 that record dies, while an `ask`, a `handoff` and an unparsable file wait `messageTtlMinutes` (a day).
+The walk needs no member: the first pane to prune the store sweeps them, joined or not.
 
 **Addresses.** A record's label is the bus's own word for a session: the name a team door put on it (`/team
 join`), else the **tail of its id**, which cannot be forgotten, guessed or shared. No register, command or tool
@@ -102,8 +103,8 @@ is refused — the board's [limits](board.md#limits) state all three.
 
 **Where it lives.** `~/.pi/agent/repos/<repo-id>/session-bus/`, beside the board, so never committed —
 `sessions/`, `hosts/<host>.json`, `claims/`, `inbox/`. This machine's name is `presence/host.json`,
-outside the store, because a replicated identity would arrive as the other machine's. A beating store
-needs no maintenance — the clock ends what is expired and `x` ends what is nobody's — and to empty it
+outside the store, because a replicated identity would arrive as the other machine's. A store any pane
+opens needs no maintenance — the clock ends what is expired and `x` ends what is nobody's — and to empty it
 whole, stop the sessions and delete that directory: it is the one door that can take a live peer's
 mail and a live claim, so no key offers it.
 
