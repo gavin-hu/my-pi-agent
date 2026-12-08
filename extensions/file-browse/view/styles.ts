@@ -62,8 +62,10 @@ body.palette-open{overflow:hidden}
 .browse-file .bf-pane__content{padding-top:var(--space-3)}
 .browse-content-head{display:flex;align-items:baseline;flex-wrap:wrap;gap:var(--space-3);margin:0;min-width:0;font-family:var(--font-mono);font-size:var(--fs-sm);color:var(--muted)}
 .browse-content-head__path{min-width:0;overflow-wrap:anywhere}
-.browse-content-head__dir{color:var(--muted);text-decoration:none}
-.browse-content-head__dir:hover,.browse-content-head__dir:focus-visible{color:var(--text);text-decoration:underline}
+/* Every folder in the path is a page, so every crumb is a link and wears the reset's link colour; the
+   leaf is the file, and it wears the ink the card's title wears. */
+.browse-content-head__dir{color:var(--muted)}
+.browse-content-head__dir a:hover,.browse-content-head__dir a:focus-visible{text-decoration:underline}
 .browse-content-head__name{color:var(--text)}
 .browse-content-head .bf-record__meta{margin-left:auto}
 /* The card is the kit's record and its head is the record's row, so this page owns
