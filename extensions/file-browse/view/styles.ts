@@ -47,13 +47,13 @@ body.palette-open{overflow:hidden}
    1692px. Same gutter as the shell's rows, so a card and a table share one inset. There is no head
    row above the pane any more, so the shell's chrome row is gone from both sides and the air the
    document needs sits on the content it heads. */
-.browse-page{--column:var(--measure-wide);--prose-cap:32rem;--pane-column:var(--column);padding:0 var(--space-6) var(--space-5)}
+.browse-page{--column:var(--measure-wide);--pane-column:var(--column);padding:0 var(--space-6) var(--space-5)}
 .browse-page .bf-pane__content{padding-top:var(--space-5)}
 /* A document reads at the kit's prose measure and its data takes the page's column: the paragraph
    stops where a sentence is read, while a fence or a table runs to the column the pane gives it —
    the same two widths the review page's document draws, because both read one document. The
    listing keeps the wide column throughout: a table of names wants the room the prose does not. */
-.browse-doc{--prose-cap:var(--measure-prose);--column:var(--measure-wide)}
+.browse-doc{--column:var(--measure-wide)}
 /* The card is the kit's record and its head is the record's row, so this page owns
    only the action group: a gap the kit cannot know, and the one line a phone keeps
    instead of a wrapped stack of buttons. */

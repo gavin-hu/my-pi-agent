@@ -8,7 +8,7 @@
 import { describe, expect, test } from "bun:test";
 import { visibleWidth } from "@earendil-works/pi-tui";
 import { fakeTheme } from "../../../test/helpers/fakes.ts";
-import { isTailResult, TailResult } from "./tool.ts";
+import { isTailResult, LinesAtWidth, reuseBuilding, TailResult } from "./tool.ts";
 
 describe("TailResult", () => {
 	const rowLine = (row: string, width: number): string => `${row}:${width}`;
@@ -161,5 +161,43 @@ describe("isTailResult", () => {
 		expect(isTailResult<string>({ render: () => [] })).toBe(false);
 		expect(isTailResult<string>(undefined)).toBe(false);
 		expect(isTailResult<string>("TailResult")).toBe(false);
+	});
+});
+
+describe("LinesAtWidth: a builder", () => {
+	test("builds at the width it is drawn at, once per width", () => {
+		const seen: number[] = [];
+		const view = LinesAtWidth.building((width) => {
+			seen.push(width);
+			return [{ text: `a${width}` }];
+		});
+		expect(view.render(40)).toEqual(["a40"]);
+		view.render(40);
+		expect(seen).toEqual([40]);
+		expect(view.render(48)).toEqual(["a48"]);
+		expect(seen).toEqual([40, 48]);
+	});
+
+	test("a row clips, prose wraps, and both fit the width", () => {
+		const text = "alpha beta gamma delta epsilon";
+		const view = LinesAtWidth.building(() => [{ text }, { text, fold: "wrap" }]);
+		const [row = "", ...prose] = view.render(12);
+		expect(row).toContain("…");
+		expect(prose.length).toBeGreaterThan(1);
+		expect(prose.join(" ")).toContain("epsilon");
+		for (const line of [row, ...prose]) expect(visibleWidth(line)).toBeLessThanOrEqual(12);
+	});
+
+	test("a new builder is a new version, so the memo drops", () => {
+		const view = LinesAtWidth.building(() => [{ text: "old" }]);
+		expect(view.render(40)).toEqual(["old"]);
+		view.setBuilding(() => [{ text: "new" }]);
+		expect(view.render(40)).toEqual(["new"]);
+	});
+
+	test("a reused component keeps the identity the renderer hands back", () => {
+		const last = LinesAtWidth.building(() => [{ text: "one" }]);
+		expect(reuseBuilding(last, () => [{ text: "two" }])).toBe(last);
+		expect(last.render(40)).toEqual(["two"]);
 	});
 });

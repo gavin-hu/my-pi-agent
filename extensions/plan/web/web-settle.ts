@@ -3,8 +3,8 @@
  *
  * The eighth capability out of the review client's template literal. Every write has the
  * same shape — POST the annotations, read the answer, report it in the status line — and
- * what differs is whether the review settles: save and approve finish it, and cancel is
- * the owner's own decision and carries no body at all.
+ * what differs is what the answer means: approve and cancel end the review, while a save
+ * hands the comments to the model and leaves the page standing for the revision it asked for.
  *
  * The page owns its flags, its buttons, and its stream; this module owns the rules about
  * them, so it reads through getters and reports changes through the callbacks it is given.
@@ -36,17 +36,31 @@ export interface SettleDeps {
 	/** Whether the review has already ended, by any of the three routes. */
 	settled(): boolean;
 	setStatus(text: string, kind?: string): void;
-	/** The three buttons a conflict disables, and the fourth a close does. */
-	buttons(): {
-		approve: { disabled: boolean } | null;
-		save: { disabled: boolean } | null;
-	};
+	/**
+	 * Re-read the island that replaced this page's, carrying the draft onto it, and say why.
+	 *
+	 * A conflict is not a dead end any more: the page holds both islands, so the comments and the
+	 * open field follow the revision that landed and the reader presses once more.
+	 */
+	reload(say: string): void;
 	/** The draft this tab's work lives in: cleared once the server has it. */
 	clearDraft(): void;
 	/** The page is no longer dirty: the server has everything this tab wrote. */
 	markClean(): void;
-	/** Put a reload button beside the controls: the page cannot recover on its own. */
-	offerReload(): void;
+	/**
+	 * Re-read the island that replaced this page's, carrying the draft onto it, and say why.
+	 *
+	 * A conflict is not a dead end any more: the page holds both islands, so the comments and the
+	 * open field follow the revision that landed and the reader presses once more.
+	 */
+	reload(say: string): void;
+	/**
+	 * Record that the save answered and the review is not over.
+	 *
+	 * The page waits for the revision the model writes next: its stream stays open, its writes are
+	 * off, and the frame that carries the new revision turns it back into a review.
+	 */
+	markParked(): void;
 	/** Record how the review ended, stop following it, and stop offering to change it. */
 	markSettled(kind: "saved" | "approved" | "closed"): void;
 	settleStream(): void;
@@ -71,9 +85,10 @@ export interface SettleResult {
 /**
  * POST the annotations, and read the answer on both branches.
  *
- * A 409 disables the three write buttons and offers a reload, because the page's island is
- * out of date and no retry from here can fix that; anything else surfaces the server's own
- * sentence, which is why the body is parsed on both branches rather than only on success.
+ * A 409 means the plan moved between this page's last frame and this press. The page re-reads the
+ * revision that replaced its own and carries the draft onto it, so the press costs one more press
+ * rather than the comments; anything else surfaces the server's own sentence, which is why the
+ * body is parsed on both branches rather than only on success.
  */
 export function submitAnnotations(
 	deps: SettleDeps,
@@ -99,13 +114,12 @@ export function submitAnnotations(
 				return { outcome: "ok" as const };
 			}
 			if (result.status === 409) {
-				const buttons = deps.buttons();
-				if (buttons.approve) buttons.approve.disabled = true;
-				if (buttons.save) buttons.save.disabled = true;
-				deps.offerReload();
 				const body = result.body as { error?: unknown } | null;
 				const reason = body && typeof body.error === "string" ? body.error : deps.planMoved;
 				deps.setStatus(reason, "error");
+				// The island this page rendered is out of date, and this side is the only one that can
+				// place the comments it holds onto the revision that landed.
+				deps.reload("The plan changed; your comments are kept \u2014 check them, then save again.");
 				return { outcome: "conflict" as const, reason };
 			}
 			const body = result.body as { error?: unknown } | null;
@@ -118,7 +132,13 @@ export function submitAnnotations(
 		});
 }
 
-/** Save the annotations and finish the review: the owner's way to close an approved plan. */
+/**
+ * Save the annotations and park the page: the model has the comments, and the tab waits.
+ *
+ * A save is a round, not an ending. The plan is about to be rewritten from what the reader just
+ * sent, and the page is the place to read it, so nothing closes here: the writes go off, the stream
+ * stays, and the revision the next `present` broadcasts turns the page back into a review.
+ */
 export function saveReview(deps: SettleDeps): Promise<SettleResult> | null {
 	if (deps.settled()) return null;
 	if (deps.confirmNoDraft()) return null;
@@ -126,11 +146,10 @@ export function saveReview(deps: SettleDeps): Promise<SettleResult> | null {
 	return submitAnnotations(
 		deps,
 		deps.base() + "/api/feedback",
-		"Saved \u2014 return to Pi to continue.",
+		"Saved \u2014 Pi is revising; this page follows it.",
 		"Could not save: ",
 		function () {
-			deps.markSettled("saved");
-			deps.settleStream();
+			deps.markParked();
 			deps.lockActions();
 		},
 	);

@@ -38,6 +38,7 @@ import { WEB_JUMP_JS } from "./web-jump.ts";
 import { WEB_KEYS_JS } from "./web-keys.ts";
 import { WEB_NOTE_JS } from "./web-note.ts";
 import { WEB_OUTLINE_JS } from "./web-outline.ts";
+import { WEB_FRAMES_JS } from "./web-payload.ts";
 import { WEB_PLAN_JS } from "./web-plan.ts";
 import { WEB_ROW_JS } from "./web-row.ts";
 import { WEB_SETTLE_JS } from "./web-settle.ts";
@@ -104,6 +105,8 @@ ${WEB_DRAFT_JS}
 ${WEB_CHROME_JS}
 
 ${WEB_COMMENTS_JS}
+
+${WEB_FRAMES_JS}
 
 ${WEB_COLLAB_JS}
 
@@ -321,10 +324,12 @@ ${WEB_ROW_JS}
       rev: function () { return typeof data.rev === "string" ? data.rev : ""; },
       settled: function () { return saved || approved || closed; },
       setStatus: setStatus,
-      buttons: function () { return { approve: approveButton, save: saveButton }; },
+      // Both islands are in this page's hands, so a conflict is answered by re-reading and carrying
+      // the draft onto the revision that landed, not by disabling the writes.
+      reload: function (say) { reloadIsland(say); },
       clearDraft: clearDraft,
       markClean: function () { dirty = false; },
-      offerReload: offerReload,
+      markParked: markParked,
       markSettled: function (kind) {
         if (kind === "saved") saved = true;
         else if (kind === "approved") approved = true;

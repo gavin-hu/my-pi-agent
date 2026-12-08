@@ -10,6 +10,7 @@
  */
 
 import { basename } from "node:path";
+import { pageSource } from "../../../lib/kernel/core/text.ts";
 import { fenceLanguage, highlightLines } from "../../../lib/kernel/core/highlight.ts";
 import { codeBody, fenceInfo, type PlanBlock } from "../blocks.ts";
 import { beforeByBlock } from "../doc/diff.ts";
@@ -27,7 +28,7 @@ import { planTitle } from "../plans.ts";
 import { FILE_GROUPS, type Primitive, groupOf, primitiveFor, rowOf } from "../render/primitives.ts";
 import { type ReviewSection, reviewModel } from "../review/model.ts";
 
-import type { ReviewCaller, ReviewRole } from "../types.ts";
+import type { ReviewCaller, ReviewFrame, ReviewRole } from "../types.ts";
 
 /** A heading the outline can jump to. */
 export interface ReviewOutlineItem {
@@ -43,6 +44,13 @@ export interface ReviewOutlineItem {
 	changed?: boolean;
 	/** Content blocks this section no longer holds, when the baseline can say so. */
 	removed?: number;
+	/**
+	 * How many content blocks the section holds, derived here so the rail never parses the plan.
+	 *
+	 * The rail draws a section's size as its row's height (card 1515), and a number the browser counted
+	 * would be a second reading of the document; it is counted once, beside the blocks it counts.
+	 */
+	size?: number;
 }
 
 /** One block as the page is given it: its source range, and the drawing the server decided. */
@@ -193,6 +201,14 @@ export function reviewPageData(input: ReviewPayloadInput): ReviewPageData {
 	const outline = model.sections.flatMap((section) =>
 		section.title === "" || section.line === heading?.line ? [] : [outlineItem(section)],
 	);
+	// A section's size is the content blocks between its line and the next outline item's: the rail's
+	// one fact about length, read from the blocks the island already carries.
+	outline.forEach((item, index) => {
+		const until = outline[index + 1]?.line ?? Number.POSITIVE_INFINITY;
+		item.size = blocks.filter(
+			(block) => block.start >= item.line && block.start < until && block.kind !== "blank",
+		).length;
+	});
 	// What each block is drawn as, and the cells a single line already spells. The page is a drawer of
 	// the fields it is handed and parses no plan text, so the decision travels with the data: computed
 	// once, from the section the block sits under. A block of more than one line never becomes a row,
@@ -325,3 +341,74 @@ function outlineItem(section: ReviewSection): ReviewOutlineItem {
 		...(section.removed === undefined ? {} : { removed: section.removed }),
 	};
 }
+
+/**
+ * One frame, as the bytes an event stream carries. A payload is one line, so this must not wrap.
+ *
+ * The frame is the island's other half: what the page renders, and what tells it there is something
+ * to fetch. It carries the one fact that decides that — the revision for a plan, the comment count
+ * for a comment — and never plan text, because the island stays the one contract.
+ */
+export function frameText(frame: ReviewFrame): string {
+	return JSON.stringify(frame);
+}
+
+/**
+ * A frame as the page reads it, from the payload an event carried.
+ *
+ * Answers `undefined` for anything this build does not know — an empty payload, another event name's
+ * data, a kind a later build added — and the page then does nothing, which is the one safe answer for
+ * a frame it cannot act on. A field it cannot trust is dropped rather than passed on: the page
+ * compares these values, so a revision that is not a string or a count that is not a number leaves the
+ * frame saying "something changed" without a claim it cannot keep.
+ *
+ * A bare kind is still read as that kind: a page loaded from a cached response, or a tab from before
+ * this build, must refetch rather than throw — the old behaviour is never a broken one.
+ *
+ * This function and `frameIsNews` are spliced into a page's bundle, so they are JavaScript on their
+ * own: no imports, no helper they do not carry.
+ */
+export function parseFrame(data: string | undefined): ReviewFrame | undefined {
+	if (typeof data !== "string") return undefined;
+	const text = data.trim();
+	if (text === "") return undefined;
+	if (text.charAt(0) !== "{") {
+		if (text !== "plan" && text !== "comment" && text !== "closed") return undefined;
+		return { kind: text };
+	}
+	let parsed: unknown;
+	try {
+		parsed = JSON.parse(text);
+	} catch {
+		return undefined;
+	}
+	if (!parsed || typeof parsed !== "object" || !("kind" in parsed)) return undefined;
+	const kind = parsed.kind;
+	if (kind !== "plan" && kind !== "comment" && kind !== "closed") return undefined;
+	const frame: ReviewFrame = { kind };
+	if ("rev" in parsed && typeof parsed.rev === "string" && parsed.rev !== "") frame.rev = parsed.rev;
+	if ("count" in parsed && typeof parsed.count === "number" && Number.isFinite(parsed.count) && parsed.count >= 0) {
+		frame.count = parsed.count;
+	}
+	return frame;
+}
+
+/**
+ * Whether a frame tells this page anything it does not already hold.
+ *
+ * The one rule about a frame that has to be true on both sides of the wire: a plan frame is news
+ * unless the page already renders that revision, and a comment frame is news unless the page already
+ * lists that many comments. A frame that omits its fact cannot say the page is current, so it is news;
+ * a close is always news, because it is the page's last frame.
+ *
+ * A note another tab settles changes no comment's number and no word of the plan, so a page that
+ * already lists the count is not re-read for it; the tab that settled it is the one that asked.
+ */
+export function frameIsNews(frame: ReviewFrame, held: { rev: string; count: number }): boolean {
+	if (frame.kind === "closed") return true;
+	if (frame.kind === "plan") return frame.rev === undefined || frame.rev !== held.rev;
+	return frame.count === undefined || frame.count !== held.count;
+}
+
+/** The codec as source, for the client bundle: a page parses the frame it is sent, and reads it. */
+export const WEB_FRAMES_JS = [parseFrame, frameIsNews].map(pageSource).join("\n\n");

@@ -7,38 +7,39 @@
  * transcript hands back.
  */
 
-import type { Theme, ToolDefinition } from "@earendil-works/pi-coding-agent";
-import { type Card } from "../../lib/shared/board/card.ts";
-import { cardRef, cardRefOf } from "../../lib/shared/board/card.ts";
-import { LANE_WORDS } from "./domain/tone.ts";
-import { plural, sanitizeLine } from "../../lib/kernel/core/text.ts";
-import { type RoundTally as BoardTally, roundTally } from "./domain/round-text.ts";
-import { DECISION_TONE, type DecisionKind } from "./domain/tone.ts";
-import { SEPARATORS } from "../../lib/surface/tui/glyphs.ts";
-import {
-	callLine,
-	detailsOrLine,
-	isTailResult,
-	type TailResultInput,
-	type TailSection,
-	type TailRowLine,
-	TailResult,
-} from "../../lib/surface/tui/tool.ts";
-import { reuseText, toolDetails } from "../../lib/surface/tui/tool.ts";
 import type { AgentToolResult } from "@earendil-works/pi-agent-core";
-import { paint } from "../../lib/surface/tui/tokens.ts";
-import { boardRowLineFor } from "./rows.ts";
-import { TONE_ROLE } from "./tone.ts";
+import type { Theme, ToolDefinition } from "@earendil-works/pi-coding-agent";
+import { plural, sanitizeLine } from "../../lib/kernel/core/text.ts";
 import { BOARD_TOOL, CARD_TOOL } from "../../lib/kernel/host/tool-names.ts";
-import type { RoundSummary } from "./domain/round.ts";
+import { type Card, cardRef, cardRefOf } from "../../lib/shared/board/card.ts";
 import {
 	type BoardAction,
 	type CardAction,
 	normalizeBoardAction,
 	normalizeCardAction,
 } from "../../lib/shared/workflow/actions.ts";
+import { cells, padTo } from "../../lib/surface/tui/fit.ts";
+import { SEPARATORS } from "../../lib/surface/tui/glyphs.ts";
+import { paint } from "../../lib/surface/tui/tokens.ts";
+import {
+	callLine,
+	detailsOrLine,
+	isTailResult,
+	reuseBuilding,
+	reuseText,
+	TailResult,
+	type TailResultInput,
+	type TailRowLine,
+	type TailSection,
+	toolDetails,
+} from "../../lib/surface/tui/tool.ts";
 import type { ArchiveOutcome, BoardDetails } from "./domain/answer.ts";
 import { BoardParams, CardParams } from "./domain/params.ts";
+import type { RoundSummary } from "./domain/round.ts";
+import { type RoundTally as BoardTally, roundTally } from "./domain/round-text.ts";
+import { DECISION_TONE, type DecisionKind, LANE_WORDS } from "./domain/tone.ts";
+import { boardRowLineFor } from "./rows.ts";
+import { TONE_ROLE } from "./tone.ts";
 
 /** One section of the listing, drawn as the session that asked for it. */
 function section(label: string | undefined, cards: readonly Card[], rowLine: TailRowLine<Card>): TailSection<Card> {
@@ -188,20 +189,42 @@ export function resultInput(details: BoardDetails): TailResultInput<Card> | unde
  * It states the outcome of the call — what happened, to which card, in which lane —
  * so the transcript is readable as a log. A refusal never reaches here: the shared
  * `detailsOrLine` draws that instead.
+ *
+ * `width` is the width it is drawn at: the block passes the one it was given, so a narrow terminal
+ * drops a whole clause rather than cutting one. The unbounded default is for a reader with no width
+ * to spend — a test asserting what the line says — and never for a block.
  */
-export function collapsedLine(theme: Theme, details: BoardDetails): string {
+export function collapsedLine(theme: Theme, details: BoardDetails, width = Number.POSITIVE_INFINITY): string {
+	// The rollup line has always drawn its dots in `meta`, and a captured screen pins that ink: one
+	// cell list, but the dot keeps the role its own branch gave it.
+	const rollup = details.round !== undefined && details.card === undefined && !details.dropped && !details.archive;
+	const dot = ` ${SEPARATORS.item} `;
+	return cells(collapsedParts(theme, details), width, {
+		align: "drop",
+		separator: rollup ? ` ${paint(theme, "meta", SEPARATORS.item)} ` : dot,
+	});
+}
+
+/**
+ * The same line as cells, for the block that must drop one rather than cut one.
+ *
+ * A block builds its line before the width is known (`Text` wraps, and a second row without the
+ * rail reads as part of the body), so the line is assembled here as whole clauses and spent where
+ * the width is: the actor and the side clauses are what a narrow terminal gives up, and the card
+ * keeps the columns — it is the answer.
+ */
+export function collapsedParts(theme: Theme, details: BoardDetails): string[] {
 	const me = paint(theme, "faint", sanitizeLine(details.me.label));
-	if (details.archive) return `${archiveLine(theme, details.archive)} ${SEPARATORS.item} ${me}`;
+	if (details.archive) return [archiveLine(theme, details.archive), me];
 	// A dropped card is the one answer whose clause hangs off an id rather than a card, and it is
 	// still the write's: a release the bus refused is the fact that keeps a peer off those paths.
 	if (details.dropped)
-		return `${paint(theme, "label", `${cardRef(details.dropped)} dropped`)} ${SEPARATORS.item} ${me}${sideLine(theme, details.held)}`;
+		return [paint(theme, "label", `${cardRef(details.dropped)} dropped`), me, ...sideParts(theme, details.held)];
 	const card = details.card;
-	if (card)
-		return `${cardLine(theme, card)} ${SEPARATORS.item} ${me}${sideLine(theme, details.held)}${sideLine(theme, details.told)}`;
+	if (card) return [cardLine(theme, card), me, ...sideParts(theme, details.held), ...sideParts(theme, details.told)];
 	const count = details.cards?.length ?? 0;
 	const round = details.round;
-	if (!round) return `${paint(theme, "label", plural(count, "card"))} ${SEPARATORS.item} ${me}`;
+	if (!round) return [paint(theme, "label", plural(count, "card")), me];
 	// The rollup's own counts, minus the ones that are not an ask: the model reads these words on
 	// the first line of its answer, so the block's one line and that text cannot count one board two
 	// ways. A narrowed read passes its slice for the entries this does not print, and every kinded
@@ -210,11 +233,13 @@ export function collapsedLine(theme: Theme, details: BoardDetails): string {
 		(entry): entry is BoardTally & { kind: DecisionKind } => entry.kind !== undefined && entry.count > 0,
 	);
 	if (asks.length > 0) {
-		const gap = ` ${paint(theme, "meta", SEPARATORS.item)} `;
-		const counts = asks.map((entry) => paint(theme, TONE_ROLE[DECISION_TONE[entry.kind]], entry.word));
-		return `${paint(theme, "label", plural(count, "card"))}${gap}${counts.join(gap)}${gap}${me}`;
+		return [
+			paint(theme, "label", plural(count, "card")),
+			...asks.map((entry) => paint(theme, TONE_ROLE[DECISION_TONE[entry.kind]], entry.word)),
+			me,
+		];
 	}
-	return `${paint(theme, "label", plural(count, "card"))} ${SEPARATORS.item} ${plural(round.owners.length, "owner")} ${SEPARATORS.item} ${me}`;
+	return [paint(theme, "label", plural(count, "card")), plural(round.owners.length, "owner"), me];
 }
 
 /**
@@ -252,10 +277,10 @@ function archiveLine(theme: Theme, outcome: ArchiveOutcome): string {
 /**
  * One clause after the actor: the paths a lane crossing claimed or lost, or who was told of a
  * sign. Both are written by the write that produced them, so the block and the text carry the
- * same sentence; a call has at most one of them.
+ * same sentence; a call has at most one of them. A cell, so a narrow line drops it whole.
  */
-function sideLine(theme: Theme, clause: string | undefined): string {
-	return clause === undefined ? "" : ` ${SEPARATORS.item} ${paint(theme, "meta", sanitizeLine(clause))}`;
+function sideParts(theme: Theme, clause: string | undefined): string[] {
+	return clause === undefined ? [] : [paint(theme, "meta", sanitizeLine(clause))];
 }
 
 /**
@@ -347,8 +372,9 @@ function resultBlock(input: { result: AgentToolResult<BoardDetails>; expanded: b
 	// are what expanding adds, not a second copy of the line's answer.
 	const rows = expanded ? resultInput(outcome.details) : undefined;
 	if (!rows) {
-		text.setText(collapsedLine(theme, outcome.details));
-		return text;
+		// Padded to the width, which is what Pi’s `Text` did before this line was built here: the frame
+		// draws the line it is handed, and a captured screen pins the columns a shorter one leaves.
+		return reuseBuilding(input.last, (width) => [{ text: padTo(collapsedLine(theme, outcome.details, width), width) }]);
 	}
 	const previous = input.last;
 	const view = isTailResult<Card>(previous) ? previous : new TailResult<Card>(rows, theme);

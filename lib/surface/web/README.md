@@ -179,25 +179,27 @@ prose (how a document reads) and comment (how a comment is written).
 [`components.ts`](./components.ts) composes them in the sheet's order; a rule that needs
 another family's selector is the drift the split exists to make visible.
 
-### The document has two widths
+### The document has no width of its own
 
-A Markdown block is one of two kinds, and the prose family answers each in one rule: text reads at
-`--measure-prose` (36rem), while a table, a fence or a claim/proof row may take `--measure-wide`
-(1012px). The measure is on the blocks rather than on `.bf-md`, because a container with a max-width
-cannot let a table past it — and because the width a document reads at is the page's call, not the
-kit's: `file-browse` centres its prose at the measure inside a column of `--measure-wide`, so a
-fence and the table under it span the column while the paragraph above them stops where a sentence
-is read — and a data block stops on the card's own padding, which is the only edge anything in the
-document crosses: a fence's plane sits there with its code 2px of rule and 16px of padding inside
-it, and a table's cells keep their own inset. Card #1511 retired the gutter hang that used to put
-that plane outside the padding on one side and not the other. The
-measure is a length for the same reason: `ch` is the advance of the font's zero and re-resolves
-against every element's own font, so one token gave a 15px paragraph 737px and an 18.75px heading
-971px — three right edges for one document. The table itself carries the rest:
-the frame is a `container-type:inline-size`, so a pane under 600px floors every cell at 14em and the
-wrapper scrolls instead of stacking one word per line; the wrapper fades both edges from
-`--md-plane` (a page sets it when its document sits on something other than the canvas) using local
-covers over scroll-attached shadows, so no client watches a scroll box. Print un-constrains the
+A Markdown block is as wide as the box that holds it, and the box is the page's: a page's column, a
+card's dialog, a print sheet. The prose family states no width on a block at all, and that is card
+#1522, which superseded the pair of caps this section used to describe — a reading measure for text
+(`--measure-prose`, 36rem) and a wider one for data (`--measure-wide`, 1012px) — landed by #1510
+three hours earlier.
+
+Two things bound a document now, and neither is a width on a block. A fence's row folds at its
+spaces (`white-space:pre-wrap` with `overflow-wrap:normal`) and scrolls only the row that has no
+break opportunity in it; and the table's frame is a `container-type:inline-size`, so a box under
+600px floors every cell at 14em and the wrapper scrolls instead of stacking one word per line. The
+wrapper fades both edges from `--md-plane` (a page sets it when its document sits on something other
+than the canvas) using local covers over scroll-attached shadows, so no client watches a scroll box.
+
+`--measure-prose` and `--measure-wide` stay in [`tokens.ts`](./tokens.ts) as a **page's** levers:
+`file-browse`'s column is 1012px because its page says so, and a page that wants its own column to
+read at a measure takes the 36rem number instead of hard-coding one. A document obeys neither, which
+is why the two rules that used to read them are gone rather than adjusted. Print still un-constrains
+the document, and #1511's gutter rules were retired with the centring they belonged to.
+
 ### One table of names, two hosts
 
 Both pages that render a document write the same class names, and they read them from
@@ -211,9 +213,9 @@ each page owns. A page that serves the walk's vocabulary serves `MARKDOWN_WALK_S
 table: `block.wrapper` is the review's box, and a page that does not wear it must not be made to serve
 its rule.
 
-**A measure is the container's.** Four properties decide every width a document has —
-`--measure-prose` for text, `--measure-wide` for data, `--prose-cap` inside a page's column, and
-`--pane-column` for the column itself — and no API carries one. The walk writes no width, nothing in the
+**A width is the container's.** One property decides the width a document has — `--pane-column`, the
+column a page gives it — and no API carries a width; the `--measure-*` pair is a page's lever for its
+own column (`#1522`). The walk writes no width, nothing in the
 kit measures a box, and no page's client queries a document's box; `no-measure` is that law, and it
 holds the kit, every page's client and the walk at once. The table is a vocabulary and never a
 measurement — `markdown.test.ts` proves each name has a rule in the sheet that serves it, and that

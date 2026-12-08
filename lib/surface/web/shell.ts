@@ -103,7 +103,7 @@ export function narrowWarning(maxWidth: number): string {
 @media (max-width:${maxWidth - 0.02}px){.bf-app__width-warning{display:block}}`;
 }
 
-export const WEB_SHELL_CSS = `.bf-app{--pane-column:100%;--prose-cap:32rem;display:flex;flex-direction:column;height:100vh;min-height:0;overflow:hidden;background:var(--canvas);color:var(--text);font:var(--fs-base)/var(--lh-normal) var(--font-ui)}
+export const WEB_SHELL_CSS = `.bf-app{--pane-column:100%;display:flex;flex-direction:column;height:100vh;min-height:0;overflow:hidden;background:var(--canvas);color:var(--text);font:var(--fs-base)/var(--lh-normal) var(--font-ui)}
 .bf-app{height:100dvh}
 /* The header is two rows and one hairline, on the page's own canvas: a bar that shares the
    page's plane needs no elevation to sit above it, and a shadow here was a second edge under a

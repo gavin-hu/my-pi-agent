@@ -8,9 +8,10 @@
 
 import type { Theme } from "@earendil-works/pi-coding-agent";
 import { plural, sanitizeLine } from "../../lib/kernel/core/text.ts";
+import { cells as fitCells } from "../../lib/surface/tui/fit.ts";
 import { SEPARATORS } from "../../lib/surface/tui/glyphs.ts";
-import type { TailResultInput, TailSection } from "../../lib/surface/tui/tool.ts";
 import { paint } from "../../lib/surface/tui/tokens.ts";
+import type { TailResultInput, TailSection } from "../../lib/surface/tui/tool.ts";
 import { type BusRow, busRowLine, sessionRows, summaryCells } from "./rows.ts";
 import type { SessionDetails } from "./types.ts";
 
@@ -105,8 +106,12 @@ export function resultSections(details: SessionDetails): TailResultInput<BusRow>
  * A conflict or a path this session does not own is worth the warning role; a
  * successful claim, release, or send is routine, so those stay calm.
  */
-export function collapsedLine(theme: Theme, details: SessionDetails): string {
+export function collapsedLine(theme: Theme, details: SessionDetails, width = Number.POSITIVE_INFINITY): string {
 	const sep = SEPARATORS.item;
+	// The line is a cell list, so a narrow terminal drops a whole cell rather than cutting one in
+	// half — and the width it drops at is the one it is drawn at, not an eighty chosen at build.
+	const line = (parts: readonly string[]): string =>
+		parts.length === 0 ? "" : fitCells([...parts], width, { align: "drop", separator: paint(theme, "faint", sep) });
 	switch (details.action) {
 		case "status": {
 			// The cells are the board's, so a gone session and a reader that has not joined
@@ -119,18 +124,22 @@ export function collapsedLine(theme: Theme, details: SessionDetails): string {
 				details.status?.onBus !== false,
 				details.status?.unaccounted?.count ?? 0,
 			);
-			return cells.join(paint(theme, "faint", sep));
+			return line(cells);
 		}
 		case "send": {
 			const delivered = details.delivered ?? [];
 			const failed = details.failed ?? [];
-			if (delivered.length === 0) return paint(theme, "meta", "Delivered to nobody");
-			const line = paint(theme, "ok", `Delivered to ${delivered.map((label) => sanitizeLine(label)).join(", ")}`);
+			if (delivered.length === 0) return line([paint(theme, "meta", "Delivered to nobody")]);
+			const deliveredLine = paint(
+				theme,
+				"ok",
+				`Delivered to ${delivered.map((label) => sanitizeLine(label)).join(", ")}`,
+			);
 			// A recipient the message could not be written for is the one fact the delivered list
 			// leaves out, so it is drawn rather than left to the expanded section.
 			return failed.length === 0
-				? line
-				: `${line}${paint(theme, "faint", SEPARATORS.item)}${paint(theme, "warn", `${failed.length} not delivered`)}`;
+				? line([deliveredLine])
+				: line([deliveredLine, paint(theme, "warn", `${failed.length} not delivered`)]);
 		}
 		case "read": {
 			const messages = details.messages ?? [];
@@ -143,20 +152,20 @@ export function collapsedLine(theme: Theme, details: SessionDetails): string {
 			// A refused file is not an empty inbox: it is the one fact the call leaves out,
 			// so the count is drawn here and the names are the expanded section's.
 			if (unreadable.length > 0) cells.push(paint(theme, "warn", plural(unreadable.length, "unreadable file")));
-			if (cells.length > 0) return cells.join(paint(theme, "faint", sep));
-			return paint(theme, "meta", details.action === "read" ? "Nothing to read" : "Inbox empty");
+			if (cells.length > 0) return line(cells);
+			return line([paint(theme, "meta", details.action === "read" ? "Nothing to read" : "Inbox empty")]);
 		}
 		case "withdraw": {
 			// The line the call already answered with: this surface adds no second sentence for a verb whose
 			// whole promise is that nothing was taken from a peer.
-			return paint(theme, "ok", "Withdrawn");
+			return line([paint(theme, "ok", "Withdrawn")]);
 		}
 		case "discard": {
 			// Counted, not named: the ids are the answer's own words, and a bar that listed them would push
 			// the one number a caller acts on off the line.
 			const discarded = details.discarded ?? [];
-			if (discarded.length === 0) return paint(theme, "meta", "Nothing discarded");
-			return paint(theme, "ok", `Discarded ${discarded.length}`);
+			if (discarded.length === 0) return line([paint(theme, "meta", "Nothing discarded")]);
+			return line([paint(theme, "ok", `Discarded ${discarded.length}`)]);
 		}
 	}
 }

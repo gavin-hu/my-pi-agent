@@ -33,6 +33,7 @@ function page(path: string) {
 		port: 1234,
 		path,
 		done: Promise.resolve({ status: "cancelled" } as PlanReviewResult),
+		parked: false,
 		close: async () => {},
 	};
 }
@@ -47,6 +48,7 @@ function door(options: PlanCommandOptions & { open?: string } = {}, mode: "tui" 
 			return { kind: "open", session: page(candidate.path) };
 		},
 		current: () => (options.open === undefined ? undefined : page(options.open)),
+		closeFor: async () => {},
 		closeAll: async () => {},
 	};
 	const { ctx, notifications } = mode === "tui" ? planCtx({ mode: "tui", cwd: "/repo" }) : remoteCtx({ cwd: "/repo" });

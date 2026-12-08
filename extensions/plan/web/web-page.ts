@@ -58,7 +58,7 @@ export const REVIEW_CSS = pageSheet(
 /* The document is the kit's Markdown body: one prose vocabulary for every page that renders a
    file. Only its box is this page's — the measure comes from the blocks, which keep the comment
    rail in their gutter, and the scroll box stays the shell's main pane. */
-.bf-review.bf-md{max-width:none;overflow-x:hidden;overflow-y:auto}
+.bf-review.bf-md{overflow-x:hidden;overflow-y:auto}
 /* Sticky header: the kit's toolbar says who the page is of and how it is doing, and the
    control row under it holds the page's own actions (the kit's shape; see lib/surface/web/README.md). */
 /* The subject is the plan's title, so it is read from its head — the kit cuts a path's head
@@ -83,10 +83,13 @@ export const REVIEW_CSS = pageSheet(
    switch and its count, the finish block — and then the sections list they fold away. The shell
    collapses the sidebar into a band at 1180, so while the list owned the switch a folded list
    took the filter with it: the count then read as a shorter plan rather than a filtered one.
-   The seam between the two is a real line: --border on the rail measures 1.05:1, which is the
-   gap of nothing that let the heading read as a fourth segment of the switch. */
+   The parts are parted by air and nothing else: the head closes on its own padding, because a
+   rule under the finish block read as a box drawn around it rather than as a seam. */
 .review-outline{display:flex;flex-direction:column;min-width:0}
-.review-panel--head{padding-bottom:var(--space-3);border-bottom:1px solid var(--border-strong)}
+.review-panel--head{padding-bottom:var(--space-3)}
+/* The shell closes a rail's head with a rule; here the finish block is a card of its own, and a rule
+   under it read as that card's second edge. The air parts the rail's two parts instead (card 1515). */
+.bf-rail__head:has(.review-panel--head){border-bottom:0}
 .review-outline .review-sections{display:flex;flex-direction:column;min-height:0}
 .review-outline .review-sections>.review-panel+.review-panel{padding-top:var(--space-3)}
 /* The kit's open glyph reads the sidebar's own open attribute; here the disclosure is the nested
@@ -120,6 +123,21 @@ export const REVIEW_CSS = pageSheet(
 .review-nav a:hover{background:var(--surface);color:var(--text);text-decoration:none}
 .review-nav a[aria-current="true"]{background:var(--accent-soft);color:var(--text);font-weight:var(--fw-semibold)}
 .review-nav__link{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* The spine (card 1515): a section's row is as tall as the section is long, so the rail answers both
+   of a reader's questions at once — how long is this, and where am I. The floor is 24px, the row's own
+   4px padding either side of a 16px line box: a lower floor leaves the smallest section's label touching the
+   row below it, which draws the ratio at the text's expense. The ceiling is 120px, five floors, so one
+   long section cannot push the list past the rail. The rule down the left is what makes the heights
+   read as one bar rather than as gaps. */
+.review-nav{--spine-floor:24px;--spine-ceiling:120px;--size:0}
+.review-nav__size{flex:0 0 auto;margin-left:auto;font:var(--fs-xs) var(--font-ui);color:var(--muted);font-variant-numeric:tabular-nums}
+.review-nav a[aria-current="true"] .review-nav__size{color:var(--text)}
+@media (min-width:1181px){
+.review-nav ul{border-left:2px solid var(--border)}
+.review-nav li[data-size]{height:clamp(var(--spine-floor),calc(6px + var(--size) * 6px),var(--spine-ceiling))}
+.review-nav li[data-size]>a{align-items:flex-start;height:100%;padding-top:4px;border-radius:0}
+.review-nav li[data-size]>a:hover{background:transparent}
+}
 .review-nav__count{flex:0 0 auto;min-width:18px;padding:0 5px;border-radius:var(--radius-badge);background:var(--accent-soft);color:var(--text);font:var(--fs-xs)/18px var(--font-ui);text-align:center}
 /* A section that shrank since the last review: how many blocks it no longer holds. Same badge
    as the comment count, quieter, because it is a fact about the document rather than something
@@ -182,8 +200,7 @@ export const REVIEW_CSS = pageSheet(
 /* The document: the wide column centred, with a comment rail in its left margin, and the text
    inside it stopping at the kit's reading measure — a plan's sentences are read, its tables and
    rows are compared. */
-.bf-review>.bf-block{position:relative;width:100%;max-width:var(--measure-wide);margin:0 auto;padding:3px 8px 3px var(--review-gutter);border-radius:var(--radius-md);overflow-wrap:break-word}
-.bf-review>.bf-block>:is(p,ul,ol,blockquote,h1,h2,h3,h4,h5,h6,figure,hr,details){max-width:var(--measure-prose)}
+.bf-review>.bf-block{position:relative;width:100%;padding:3px 8px 3px var(--review-gutter);border-radius:var(--radius-md);overflow-wrap:break-word}
 /* The kit gaps one list from the next, which would put a blank line between every two steps: a
    run is drawn item by block, so its items sit flush and the gap belongs to the item that ends
    the run. */
@@ -311,7 +328,7 @@ ${hoverless(".bf-block__add{opacity:1}")}
    no reading progress, and the comments stay with the blocks they belong to. */
 @media print{
 .bf-review{padding:0}
-.bf-review>.bf-block{max-width:none;padding:0 0 6px}
+.bf-review>.bf-block{padding:0 0 6px}
 .bf-block__rail,.bf-composer,.bf-block__add,.bf-tabs--fill,.review-note{display:none}
 /* A printed review is the whole plan, never the view the reader had on screen: the
    base layer's hidden rule is !important, so the un-hide has to be too, and a thread
@@ -370,9 +387,9 @@ function approveDialog(): string {
 function confirmDialog(): string {
 	return `<div class="bf-dialog" id="confirm-dialog" hidden>
 <div class="bf-dialog__panel" role="dialog" aria-modal="true" aria-labelledby="confirm-title">
-<div class="bf-dialog__head"><h2 id="confirm-title">Save and return?</h2></div>
+<div class="bf-dialog__head"><h2 id="confirm-title">Save and send?</h2></div>
 <div class="bf-dialog__body"><p id="confirm-body"></p></div>
-<div class="bf-dialog__actions"><button type="button" class="bf-btn" id="confirm-cancel">Keep reviewing</button><button type="button" class="bf-btn bf-btn--primary" id="confirm-accept">Save and return</button></div>
+<div class="bf-dialog__actions"><button type="button" class="bf-btn" id="confirm-cancel">Keep reviewing</button><button type="button" class="bf-btn bf-btn--primary" id="confirm-accept">Save and send</button></div>
 </div>
 </div>`;
 }

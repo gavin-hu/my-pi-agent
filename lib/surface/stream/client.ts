@@ -10,8 +10,16 @@
  *
  * {@link next} is the table, pure: the suite drives every transition without a stand-in for
  * the browser. {@link liveStream} is the shell — the event source, the two things no page should
- * decide twice (the URL that carries its token, and the teardown it owes the server), and the
- * `pagehide` release — and it is spliced into a page's bundle beside the fold.
+ * decide twice (the URL that carries its token, and the teardown it owes the server), the
+ * `pagehide` release, and the one moment a page must do something of its own: a stream that came
+ * back after a drop, which is the only evidence a page has that it missed a frame.
+ *
+ * **A drop is a hole in the record, and only the page knows what to put in it.** A frame the server
+ * sent while the tab slept, lost its network, or sat backgrounded on a phone lands nowhere, and the
+ * state table cannot tell a page that: `live` after a reconnect is a claim about the socket, not
+ * about the document. So the shell reports the re-open through `sync` and the page catches up its
+ * own way — a refetch, a re-read of a store, nothing for a page with no state to reconcile. The
+ * first open is not a re-open: a page that has just booted was sent everything it has.
  *
  * A body spliced into a page is JavaScript on its own: no imports, no type it names from
  * another module, and no `.replace` replacement pattern. Both functions below are spliced.
@@ -60,6 +68,13 @@ export interface LiveStreamOptions {
 	words(state: LiveState): void;
 	/** One frame arrived, named or not. */
 	frame(event: StreamEvent): void;
+	/**
+	 * The stream came back after a drop, so frames may have been sent that this page never saw.
+	 *
+	 * Called once per re-open and never on the first open. A page with nothing to reconcile omits
+	 * it; one that keeps a document re-reads it, which is the whole reason the hook exists.
+	 */
+	sync?(): void;
 }
 
 /** A running stream: the page's one way to end it. */
@@ -111,6 +126,8 @@ export function liveStream(options: LiveStreamOptions): LiveStream {
 	let state: LiveState = "connecting";
 	let misses = 0;
 	let ended = false;
+	/** Whether this page has ever been connected, by an open event or by a frame. */
+	let opened = false;
 	let source: EventStream | null = null;
 	const url = options.token ? options.url + "?token=" + encodeURIComponent(options.token) : options.url;
 
@@ -148,6 +165,8 @@ export function liveStream(options: LiveStreamOptions): LiveStream {
 
 	function arrived(event: StreamEvent): void {
 		if (ended) return;
+		// A frame is a connection, whether or not its open event reached the page first.
+		opened = true;
 		settle("open");
 		options.frame(event);
 	}
@@ -163,7 +182,11 @@ export function liveStream(options: LiveStreamOptions): LiveStream {
 	const stream = source;
 	stream.onopen = function () {
 		if (ended) return;
+		// Read before the state moves: this open is a re-open only if the page was connected before.
+		const resume = opened;
+		opened = true;
 		settle("open");
+		if (resume) options.sync?.();
 	};
 	stream.onerror = failed;
 	stream.onmessage = arrived;

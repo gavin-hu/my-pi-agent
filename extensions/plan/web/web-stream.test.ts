@@ -12,11 +12,12 @@ import {
 	pagePost,
 	PATH,
 	reviewSuite,
+	servedRev,
 } from "../../../test/helpers/fixtures/plan-web.ts";
 const { startWithStore } = reviewSuite();
 
 describe("review stream", () => {
-	test("tells an open page when a comment arrives", async () => {
+	test("tells an open page when a comment arrives, and how many the plan now carries", async () => {
 		const { session } = await startWithStore();
 
 		// The owner's page is open on the loopback stream when the comment lands.
@@ -25,7 +26,9 @@ describe("review stream", () => {
 
 		await pagePost(session, "/api/feedback", { annotations: [{ anchor: 1, comment: "hello" }] });
 
-		expect(await frame).toBe("comment");
+		// The count is the frame's news: a tab that already lists this many has nothing to fetch,
+		// and one whose island is older re-reads. One comment on a plan that had none.
+		expect(JSON.parse(await frame)).toEqual({ kind: "comment", count: 1 });
 	});
 });
 
@@ -39,7 +42,11 @@ describe("plan poll", () => {
 		rewrite(`${content()}\n- [ ] three\n`);
 		manual.fire();
 
-		expect(await frame).toBe("plan");
+		// The frame names the revision that replaced what the page renders, so the page can tell
+		// news from its own island rather than fetching to find out.
+		const parsed = JSON.parse(await frame) as { kind?: string; rev?: string };
+		expect(parsed.kind).toBe("plan");
+		expect(parsed.rev).toBe(await servedRev(session.url));
 	});
 
 	test("says nothing when the file changed only in its stored comments", async () => {
