@@ -10,6 +10,8 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- `skills`: **the design pass answers with a document, not a message** — `design` returns one self-contained HTML document built from `references/doc.html`, ten sections over one `<style>` and no script, so a feature's states, options and money are read in the format they ship in; the sign-off matrix is a row per discipline, a name or why it is not required, and `references/example.html` is a body fragment with no style of its own
+
 - `code-review`: the file view keeps the reader's place
 
 - `session-bus`: opt-in clear-on-read — end a message once a read marks it told
@@ -147,6 +149,12 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - `docs`: an article's header is its own surface, drawn for X
 
 - `docs`: the plan review capture fits the size a feed takes
+
+- `skills`: a design document's sketch is Mermaid in a `<pre class="mermaid">` captioned with its medium, and the shape reference carries the dialect column a reader checks it against
+
+### Removed
+
+- `skills`: `design`'s `references/doc.md` and `example.md` are gone — the HTML template and its body fragment answer both questions now, and a Markdown reference would be a second copy of the shape the pass returns
 
 ### Fixed
 
