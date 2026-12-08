@@ -54,7 +54,8 @@ does not read is refused rather than dropped, naming the verb that takes it; `ad
 the board.
 
 **The read.** A row per card with its id, kind, title, path hints, the state it owes somebody, and whose
-it is with its age and history. A read that names no lane leaves `done` out and says how many it hid;
+it is with its age and history. A card's notes read as the Markdown they were typed as — paragraphs, and
+a fence in one drawn as a fence — through the same walk the plan review draws its document with. A read that names no lane leaves `done` out and says how many it hid;
 `round` answers the whole board after it as one line, and `archived` reads the pile the sweep made.
 
 **The round.** `/team` prints who is here and what waits: one row per member with its name and holding

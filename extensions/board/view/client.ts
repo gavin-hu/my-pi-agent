@@ -16,41 +16,42 @@
  * starts last, after every `board.*` handler it wires exists.
  */
 
-import { ACTIVITY_LABEL_JS } from "../domain/activity.ts";
+import { AGE_WORDS_JS, FORMAT_AGE_JS, PLURAL_JS, pageSource, SHORTEN_PATH_JS } from "../../../lib/kernel/core/text.ts";
 import { MATCH_RANK_JS } from "../../../lib/shared/board/card.ts";
-import { PEN_HAND_JS, SPEAKS_JS } from "../../../lib/shared/board/sign.ts";
 import { HAND_WORDS_JS } from "../../../lib/shared/board/contract.ts";
-import { REASON_FOR_JS } from "../domain/reason.ts";
-import { HELD_SENTENCE_JS } from "../domain/round-text.ts";
-import { DECISION_LABEL_JS, DECISION_RANK_JS, DECISION_TONE_JS, REASON_TONE_JS } from "../domain/tone.ts";
 import { LANES } from "../../../lib/shared/board/lane.ts";
+import { PEN_HAND_JS, SPEAKS_JS } from "../../../lib/shared/board/sign.ts";
+import { INLINE_MARKDOWN_JS } from "../../../lib/shared/markdown/inline.ts";
+import { unreadableText } from "../../../lib/shared/session/mail.ts";
+import { LABEL_KEY_JS, SAME_WHO_JS } from "../../../lib/shared/session/who.ts";
 import { TAB_TITLE_JS } from "../../../lib/surface/page/atoms.ts";
-import { CLIENT_RUNTIME_JS, RUNTIME_PROVIDES } from "../../../lib/surface/page/client-script.ts";
+import { bundle, type Fragment } from "../../../lib/surface/page/bundle.ts";
 import { CLIENT_BASE_JS } from "../../../lib/surface/page/client/base.ts";
+import { CLIENT_RUNTIME_JS, RUNTIME_PROVIDES } from "../../../lib/surface/page/client-script.ts";
 import { dialogScript, keysDialogScript, tablistScript } from "../../../lib/surface/page/keys.ts";
+import { MARKDOWN_VIEW_JS, NOTE_POLICY_JS } from "../../../lib/surface/page/markdown-view.ts";
 import { namesScript } from "../../../lib/surface/page/names.ts";
 import { THEME_TOGGLE_JS } from "../../../lib/surface/page/theme.ts";
-import { INLINE_MARKDOWN_JS } from "../../../lib/shared/markdown/inline.ts";
-import { RAN_CLAUSE_JS } from "../domain/round-text.ts";
-import { LABEL_KEY_JS, SAME_WHO_JS } from "../../../lib/shared/session/who.ts";
-import { unreadableText } from "../../../lib/shared/session/mail.ts";
+import { MARKDOWN_WALK_SHAPE } from "../../../lib/surface/web/markdown.ts";
+import { ACTIVITY_LABEL_JS } from "../domain/activity.ts";
+import { REASON_FOR_JS } from "../domain/reason.ts";
+import { HELD_SENTENCE_JS, RAN_CLAUSE_JS } from "../domain/round-text.ts";
 import { skippedText } from "../domain/skipped.ts";
-import { AGE_WORDS_JS, FORMAT_AGE_JS, pageSource, PLURAL_JS, SHORTEN_PATH_JS } from "../../../lib/kernel/core/text.ts";
-import { bundle, type Fragment } from "../../../lib/surface/page/bundle.ts";
+import { DECISION_LABEL_JS, DECISION_RANK_JS, DECISION_TONE_JS, REASON_TONE_JS } from "../domain/tone.ts";
+import { activeJs } from "./active.ts";
 import { BOARD_CARD_JS } from "./card.ts";
-import { BOARD_CLASS } from "./names.ts";
-import { BOARD_EMPTY_JS } from "./empty.ts";
-import { BOARD_QUICK_OPEN_JS } from "./quick-open.ts";
 import { dialogFragment } from "./dialog.ts";
+import { BOARD_EMPTY_JS } from "./empty.ts";
+import { feedJs } from "./feed.ts";
+import { fleetJs } from "./fleet.ts";
 import { BOARD_KEYS_JS } from "./keys.ts";
+import { liveJs } from "./live.ts";
+import { BOARD_CLASS } from "./names.ts";
+import { BOARD_QUICK_OPEN_JS } from "./quick-open.ts";
 import { renderSource } from "./render.ts";
 import { rosterJs } from "./roster.ts";
-import { fleetJs } from "./fleet.ts";
-import { activeJs } from "./active.ts";
-import { feedJs } from "./feed.ts";
-import { teamJs } from "./team.ts";
 import { PICKER_MQ } from "./styles.ts";
-import { liveJs } from "./live.ts";
+import { teamJs } from "./team.ts";
 
 /**
  * The page's two clocks, in milliseconds.
@@ -163,6 +164,29 @@ export function boardFragments(periods: BoardPeriods = SHIPPED_PERIODS): Fragmen
 			provides: ["renderInline"],
 			source: INLINE_MARKDOWN_JS,
 			into: { host: "dialog", at: "__INLINE_MARKDOWN__" },
+		},
+		// A note reads as the document it was typed as, drawn by the same walk the review's page
+		// imports: one body of source, so a fence in a note and a fence in a plan cannot drift. The
+		// vocabulary it writes is the kit's table, handed over as a value because a page's bundle is
+		// fragments and a fragment cannot import a TypeScript module.
+		{
+			name: "markdownShape",
+			provides: ["shape"],
+			source: `var shape = ${JSON.stringify(MARKDOWN_WALK_SHAPE)};`,
+			into: { host: "dialog", at: "__MARKDOWN_SHAPE__" },
+		},
+		{
+			name: "markdownView",
+			provides: ["renderProse"],
+			needs: ["renderInline", "shape"],
+			source: MARKDOWN_VIEW_JS,
+			into: { host: "dialog", at: "__MARKDOWN_VIEW__" },
+		},
+		{
+			name: "notePolicy",
+			provides: ["notePolicy"],
+			source: NOTE_POLICY_JS,
+			into: { host: "dialog", at: "__NOTE_POLICY__" },
 		},
 		{
 			name: "shortenPath",
