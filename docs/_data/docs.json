@@ -109,7 +109,7 @@
       "path": "skills/design.md",
       "title": "design",
       "group": "Skills",
-      "summary": "Decide a software feature's design before it is planned, and return one self-contained HTML document: the states, the constraints with their authority, the placements and the pick with its falsifier, the parts, the rollout, and the proof."
+      "summary": "Decide a software feature's design before it is planned, and write it to one HTML document that opens in the browser: the states, the constraints with their authority, the placements and the pick with its falsifier, the parts, the rollout, and the proof."
     },
     {
       "path": "skills/preview.md",

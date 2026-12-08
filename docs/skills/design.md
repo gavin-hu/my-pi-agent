@@ -1,9 +1,9 @@
 # design — write a feature's design before it is planned
 
-`design` is a read-only pass over a feature you have already chosen. It returns **one self-contained HTML
-document**: a strip of three cells — the pick, what it costs, what would overturn it — over ten sections, in
-the order a reader judges a choice. It writes nothing: the document is the reply, and saving it is your own
-act.
+`design` is a pass over a feature you have already chosen. It writes **one self-contained HTML document** — a
+strip of three cells, the pick, what it costs and what would overturn it, over ten sections in the order a
+reader judges a choice — opens it in your browser, and replies with the strip and the file's path. Nothing goes
+into the project: the file lands beside the plans your session already keeps.
 
 ## What you can do
 
@@ -23,10 +23,10 @@ act.
 /skill:design an offline draft that survives a crash
 ```
 
-The reply is the document. It opens with the strip and one line saying what is being asked of you — approve,
-pick A or B, advise, or read it for information — with the date, the definition of done and the riskiest
-assumption beside it. A sign-off line names the disciplines the change touches, or why it touches none of
-them.
+The reply carries the strip and the path; the document opens in your browser, beginning with that strip and
+one line saying what is being asked of you — approve, pick A or B, advise, or read it for information — with
+the date, the definition of done and the riskiest assumption beside it. A sign-off line names the disciplines
+the change touches, or why it touches none of them.
 
 Then the ten sections:
 
@@ -73,8 +73,8 @@ stands still.
 
 ## Limits
 
-- It writes nothing — no file, no plan entry, no screenshot — so an unsaved document goes with the
-  conversation.
+- It writes exactly one file, outside the project, and opens it; a second document is a second pass, not a
+  second path.
 - It is not an implementation plan: it stops where the remaining choices are cheap to reverse.
 - It is not a refactor and not a fix: a change that moves structure while behaviour stands still is a
   refactor, and a bug with a known fix is a fix.
