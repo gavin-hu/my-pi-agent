@@ -62,6 +62,15 @@ export interface ReviewBaselines {
 	reviewed(path: string): SectionDigest[] | undefined;
 	/** Remember what a review just showed, as a session entry on this branch. */
 	markReviewed(path: string, content: string): void;
+	/**
+	 * The words that review showed, when this source keeps them beside the digests.
+	 *
+	 * Optional by design: a baseline counts at section depth without them, and a page handed none
+	 * draws today's mark and no diff rather than one it cannot stand behind. The runtime kept by a
+	 * session always answers it; only a source built for digests alone (a harness, an earlier build)
+	 * does not.
+	 */
+	shownText?(path: string): string | undefined;
 }
 
 /** Everything one review needs: whom to ask, where to ask, and what to compare against. */
@@ -161,6 +170,8 @@ export interface BrowserReviewOptions {
 	canApprove: boolean;
 	/** The section digests the previous review showed, for the changed markers. */
 	baseline?: SectionDigest[];
+	/** The words that review showed, for the half of a moved block the page draws above it. */
+	baselineText?: string;
 	/** Aborting the turn closes the session as cancelled. */
 	signal?: AbortSignal;
 	/** Whether this turn is answered from outside the terminal: no tab is opened for one. */
@@ -191,6 +202,7 @@ export async function runBrowserReview(
 		started = await web.start(cwd, plan, {
 			canApprove: options.canApprove,
 			baseline: options.baseline,
+			...(options.baselineText === undefined ? {} : { baselineText: options.baselineText }),
 			signal: options.signal,
 			...(options.remote === undefined ? {} : { remote: options.remote }),
 			...(options.onOpenFailure === undefined ? {} : { onOpenFailure: options.onOpenFailure }),
@@ -223,8 +235,10 @@ export async function reviewPlan(options: ReviewPlanOptions): Promise<ReviewDeci
 		// An aborted turn has nobody left to answer the screen.
 		if (signal?.aborted) return { action: "keep", plan };
 		// Read the baseline before the screen and mark it after, so what the next
-		// review compares against is the content this one actually showed.
+		// review compares against is the content this one actually showed. The words ride
+		// with the digests: they are what a moved block is drawn against.
 		const baseline = baselines.reviewed(plan.path);
+		const baselineText = baselines.shownText?.(plan.path);
 		const model = reviewModel({
 			content: plan.content,
 			...(options.display === undefined ? {} : { display: options.display }),
@@ -253,6 +267,7 @@ export async function reviewPlan(options: ReviewPlanOptions): Promise<ReviewDeci
 		const run = await runBrowserReview(web, ctx.cwd, plan, {
 			canApprove: true,
 			baseline,
+			...(baselineText === undefined ? {} : { baselineText }),
 			signal,
 			remote: isRemoteTurn(ctx),
 			onOpened: (session) => ctx.ui.notify(`Plan review: opened ${session.url}`, "info"),
