@@ -22,6 +22,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { rulesClass } from "../../../test/helpers/web-classes.ts";
 import { WEB_COMPONENTS_CSS } from "./components.ts";
+import { WEB_PROSE_CSS } from "./components/prose.ts";
 import { WEB_SHELL_CSS } from "./shell.ts";
 import { WEB_THEME_TOKENS } from "./tokens.ts";
 
@@ -216,22 +217,33 @@ describe("the document's rules", () => {
 		expect(WEB_COMPONENTS_CSS).toContain(".bf-md h4{font-size:1em;font-weight:var(--fw-semibold)}");
 	});
 
-	test("lets data take the wide column while prose reads at the measure", () => {
-		// The measure is on the blocks, not the box: a container with a max-width centres the text and
-		// cannot let a table past it, which is how both pages became one 1012px column of 120-char lines.
-		expect(WEB_COMPONENTS_CSS).toContain(
-			".bf-md>.md-table-frame,.bf-md>.bf-row,.bf-md>pre{max-width:var(--measure-wide)}",
-		);
+	test("states no width on a block at all", () => {
+		// Card 1522: a document fills the box that holds it, so the prose family states no width on a
+		// block. Two mentions survive and both are named — a container *condition* and an image
+		// fitting its own box — so a reintroduced cap has to argue with this list, not join it.
+		const widths = WEB_PROSE_CSS.split("\n")
+			.filter((line) => line.includes("max-width"))
+			.map((line) => line.trim());
+		expect(widths).toEqual([
+			"@container (max-width:600px){.bf-md td{min-width:14em}}",
+			".bf-md img{max-width:100%;height:auto;border-radius:var(--radius-sm)}",
+		]);
+	});
+
+	test("states no width on a block, and keeps the table's own floor", () => {
+		// Card 1522 removed the pair of caps — a read measure for prose and a wide one for data — so
+		// the document fills whatever box a page gives it. The table's container query is not a width
+		// on a block: it floors a cell where the *box* is narrow, which is the opposite promise.
+		expect(WEB_COMPONENTS_CSS).not.toContain("max-width:var(--measure-wide)");
+		expect(WEB_COMPONENTS_CSS).not.toContain("max-width:var(--measure-prose)");
 		expect(WEB_COMPONENTS_CSS).toContain("@container (max-width:600px){.bf-md td{min-width:14em}}");
 	});
 
-	test("keeps the inline margins a page sets, and hangs a bullet instead of indenting it", () => {
-		// `margin:0 0 1em` reset the `margin-inline:auto` above it at higher specificity, so centring
-		// never worked and a page could not anchor its own column either. A list item starts on the
-		// prose edge, so the bullet hangs; a paragraph opening on a code span starts there too.
-		expect(WEB_COMPONENTS_CSS).toContain(".bf-md>*{max-width:var(--measure-prose);margin-inline:auto}");
+	test("hangs a bullet instead of indenting it, and starts a code span on the same edge", () => {
+		// A list item starts on the prose edge, so the bullet hangs; a paragraph opening on a code span
+		// starts there too, not 5px into it. Both are the edges a reader follows down the page.
 		expect(WEB_COMPONENTS_CSS).toContain("margin-block:0 1em}");
-		expect(WEB_COMPONENTS_CSS).toContain(".bf-md ul,.bf-md ol{padding-left:0}");
+		expect(WEB_COMPONENTS_CSS).toContain(".bf-md ul,.bf-md ol{padding-left:1.4em}");
 		expect(WEB_COMPONENTS_CSS).toContain(".bf-md p>code:first-child{padding-left:0}");
 	});
 

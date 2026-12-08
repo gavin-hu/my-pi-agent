@@ -332,20 +332,18 @@ describe.skipIf(CHROME === undefined)("the frame's breakpoints", () => {
 			expect(Math.round(at.columnWidth)).toBe(LISTED_2K);
 		});
 
-		test("keeps a document on the page's column and its prose on the prose measure", () => {
-			// The page holds both promises: the card the prose sits in is the page's column, which the 2k
-			// step never touches (it names the listing alone), and the paragraph inside it stops at the
-			// prose measure. Both sides are the page's tokens, so a measure that moves moves both — a
-			// literal here is what put this case red when #1482 gave the document the page's column.
+		test("keeps a document on the page's column, with no cap inside it", () => {
+			// The card the prose sits in is the page's column, which the 2k step never touches (it names
+			// the listing alone). Since card 1522 the document states no width of its own, so the page
+			// sets no prose cap and the paragraph's own box is the column's: the one measure the page
+			// keeps is the column, and it is the page's token on both sides.
 			for (const width of [WIDE, TWO_K, TALLEST]) {
 				const frame = frameAt("file", width);
 				expect(frame.measure).not.toBe("");
 				expect(frame.columnToken).toBe(frame.measure);
 				expect(Math.round(frame.columnWidth)).toBe(Math.round(Number.parseFloat(frame.measure)));
-				expect(frame.proseCap).toBe(frame.measureProse);
-				// The token is `36rem` and the box is 576px, so the cap is compared as the paragraph
-				// resolves it: the token against the token, the box against the resolved cap.
-				expect(frame.paragraphWidth).toBeLessThanOrEqual(frame.paragraphMaxWidth + AT);
+				expect(frame.proseCap, "the page sets no prose cap").toBe("");
+				expect(Number.isNaN(frame.paragraphMaxWidth), "the paragraph carries no width").toBe(true);
 			}
 		});
 
