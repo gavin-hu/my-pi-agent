@@ -210,7 +210,9 @@ describe("file page", () => {
 		// The directory is quiet and the name is in ink, so the row agrees with the card's own title
 		// instead of repeating it; the title attribute keeps the path a reader can copy in one piece.
 		expect(html).toContain('<span class="browse-content-head__path" title="sub/b.md">');
-		expect(html).toContain('<span class="browse-content-head__dir">sub/</span><span class="browse-content-head__name">b.md</span>');
+		expect(html).toContain(
+			'<span class="browse-content-head__dir">sub/</span><span class="browse-content-head__name">b.md</span>',
+		);
 		// The row is the kit's pane head, narrowed by this page: no inset of its own, and no hairline
 		// over a card that already draws the frame's edge.
 		expect(BROWSE_CSS).toContain(".browse-page .bf-pane__head{padding-inline:0;border-bottom:0}");
