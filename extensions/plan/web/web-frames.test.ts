@@ -35,21 +35,21 @@ describe("the frame codec", () => {
 	});
 
 	test("answers nothing for a payload this build cannot act on", () => {
-		for (const payload of ["   ", "{\"kind\":\"other\"}", "not a frame", "{}", "[\"plan\"]"]) {
+		for (const payload of ["   ", '{"kind":"other"}', "not a frame", "{}", '["plan"]']) {
 			expect(parseFrame(payload), payload).toBeUndefined();
 		}
 		// The event's own data, which is not a string on every stream.
 		expect(parseFrame(undefined)).toBeUndefined();
-		expect(parseFrame({ kind: "plan" })).toBeUndefined();
+		expect(parseFrame(42 as unknown as string)).toBeUndefined();
 	});
 
 	test("drops a field it cannot trust rather than passing it on", () => {
 		// The page compares these values, so a revision that is not a string or a count that is
 		// not a number is dropped: the frame then says "something changed" without a claim.
-		expect(parseFrame("{\"kind\":\"plan\",\"rev\":\"\"}")).toEqual({ kind: "plan" });
-		expect(parseFrame("{\"kind\":\"plan\",\"rev\":5}")).toEqual({ kind: "plan" });
-		expect(parseFrame("{\"kind\":\"comment\",\"count\":-1}")).toEqual({ kind: "comment" });
-		expect(parseFrame("{\"kind\":\"comment\",\"count\":2.5,\"rev\":\"ab\"}")).toEqual({
+		expect(parseFrame('{"kind":"plan","rev":""}')).toEqual({ kind: "plan" });
+		expect(parseFrame('{"kind":"plan","rev":5}')).toEqual({ kind: "plan" });
+		expect(parseFrame('{"kind":"comment","count":-1}')).toEqual({ kind: "comment" });
+		expect(parseFrame('{"kind":"comment","count":2.5,"rev":"ab"}')).toEqual({
 			kind: "comment",
 			count: 2.5,
 			rev: "ab",
@@ -57,7 +57,7 @@ describe("the frame codec", () => {
 	});
 
 	test("a malformed payload whose first byte looks like JSON is nothing, not a throw", () => {
-		expect(parseFrame("{\"kind\":\"plan\"")).toBeUndefined();
+		expect(parseFrame('{"kind":"plan"')).toBeUndefined();
 	});
 });
 
