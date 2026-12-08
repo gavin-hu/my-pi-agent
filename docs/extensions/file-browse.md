@@ -11,7 +11,7 @@ edge above it, or between the document and its card: the header is the shell's t
 as the board draws them — what the page is serving, then the page's one control, the
 quick open.
 
-<img src="../../assets/screens/file-browse.png" alt="The file browser: a collapsible tree beside a rendered Markdown file" width="1280" height="1072">
+<img src="../../assets/screens/file-browse.png" alt="The file browser: a collapsible tree beside a rendered Markdown file" width="1280" height="1068">
 
 - **Read-only.** The server answers `GET` and `HEAD`, binds `127.0.0.1`, and
   never edits a file.
