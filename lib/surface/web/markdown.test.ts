@@ -17,9 +17,13 @@ import { join } from "node:path";
 import { renderMarkdownDocument } from "../../../extensions/file-browse/view/markdown.ts";
 import { WEB_MARKDOWN_JS } from "../../../extensions/plan/web/web-markdown.ts";
 import { REVIEW_CSS } from "../../../extensions/plan/web/web-page.ts";
+import { BY_MARK_ROW, CORPUS, EXPECTED_DIFFS } from "../../../test/helpers/markdown-corpus.ts";
+import { blocks, compare, type Structure, structure } from "../../../test/helpers/markdown-structure.ts";
 import { rule, rulesClass } from "../../../test/helpers/web-classes.ts";
-import { WEB_COMPONENTS_CSS } from "./components.ts";
+import { INLINE_MARKDOWN_JS } from "../../shared/markdown/inline.ts";
+import { type MarkdownBlock, scanBlocks, splitLines } from "../../shared/markdown/scan.ts";
 import { WEB_CODE_CSS } from "./components/code.ts";
+import { WEB_COMPONENTS_CSS } from "./components.ts";
 import { MARKDOWN_SHAPE, MARKDOWN_SHAPE_MODULE_JS } from "./markdown.ts";
 
 const ROOT = join(import.meta.dir, "../../..");
@@ -69,6 +73,153 @@ describe("the document's shape", () => {
 		}
 		expect(readFileSync(BROWSE, "utf8")).toContain('from "../../../lib/surface/web/markdown.ts"');
 		expect(WEB_MARKDOWN_JS).toContain("shape.table.frame");
+	});
+});
+
+/**
+ * One node the review's fragment made: an element, or a text node when the tag is `#text`.
+ *
+ * The fragment is JS source a bundle carries, so it is run here against the smallest DOM its block
+ * half touches — an element that takes a class, an attribute, a style, a value and children, and a
+ * text node. That is what makes the corpus a comparison of two *hosts* rather than of two strings.
+ */
+class ReviewNode {
+	children: ReviewNode[] = [];
+	className = "";
+	text = "";
+	style: Record<string, string> = {};
+	value = 0;
+	type = "";
+	private readonly attributes = new Map<string, string>();
+
+	constructor(readonly tag: string) {}
+
+	appendChild(child: ReviewNode): ReviewNode {
+		this.children.push(child);
+		return child;
+	}
+
+	setAttribute(name: string, value: string): void {
+		this.attributes.set(name, value);
+	}
+
+	getAttribute(name: string): string | null {
+		return this.attributes.get(name) ?? null;
+	}
+
+	set textContent(value: string) {
+		this.text = String(value);
+		this.children = [];
+	}
+
+	get textContent(): string {
+		return this.text + this.children.map((child) => child.textContent).join("");
+	}
+}
+
+/** What the fragment's `renderBlockContent` is, once its scope is handed to it. */
+type RenderBlock = (wrap: ReviewNode, block: unknown) => void;
+
+/** The fragment and the inline body it calls, run once with the fake DOM they ask for. */
+function reviewFragment(): RenderBlock {
+	const run = new Function(
+		"el",
+		"document",
+		"location",
+		"shape",
+		"data",
+		`${INLINE_MARKDOWN_JS}\n${WEB_MARKDOWN_JS}\nreturn { renderBlockContent: renderBlockContent };`,
+	) as (
+		el: (tag: string, className?: string) => ReviewNode,
+		doc: { createTextNode(value: string): ReviewNode },
+		where: { href: string },
+		shape: typeof MARKDOWN_SHAPE,
+		island: { code: Record<string, readonly string[]> },
+	) => { renderBlockContent: RenderBlock };
+	const el = (tag: string, className?: string): ReviewNode => {
+		const node = new ReviewNode(tag);
+		node.className = className ?? "";
+		return node;
+	};
+	const doc = {
+		createTextNode: (value: string): ReviewNode => {
+			const node = new ReviewNode("#text");
+			node.textContent = value;
+			return node;
+		},
+	};
+	const where = { href: "http://127.0.0.1:7000/plan?token=t" };
+	return run(el, doc, where, MARKDOWN_SHAPE, { code: {} }).renderBlockContent;
+}
+
+/** A fake node as the comparator's tree: the element's class is the `class` it was built with. */
+function treeOf(node: ReviewNode): Structure {
+	if (node.tag === "#text") return { tag: "#text", class: "", text: node.text, children: [] };
+	// An element the fragment filled with `textContent` keeps that text on the node itself: a code
+	// span and a fence's body are written that way, so it is the element's first child here.
+	const own = node.text === "" ? [] : [{ tag: "#text", class: "", text: node.text, children: [] }];
+	return { tag: node.tag, class: node.className, text: "", children: [...own, ...node.children.map(treeOf)] };
+}
+
+/** The island the review's page hands the fragment: a fence is `code` there, and the rest is the scan. */
+type IslandBlock = Omit<MarkdownBlock, "kind"> & { kind: string };
+function island(block: MarkdownBlock): IslandBlock {
+	return block.kind === "fence" ? { ...block, kind: "code" } : block;
+}
+
+/** The review's document: one wrapper per block, drawn by the fragment the page ships. */
+function renderReview(source: string): Structure {
+	const renderBlockContent = reviewFragment();
+	const root: Structure = { tag: "#root", class: "", text: "", children: [] };
+	for (const block of scanBlocks(splitLines(source))) {
+		if (block.kind === "blank" || block.kind === "html") continue;
+		const wrap = new ReviewNode("div");
+		renderBlockContent(wrap, island(block));
+		root.children.push(...wrap.children.map(treeOf));
+	}
+	return root;
+}
+
+/** The browse page's document: the server's own string, parsed back into one tree. */
+function renderBrowse(source: string): Structure {
+	return structure(renderMarkdownDocument(source, "", {}).html);
+}
+
+describe("the corpus, through both hosts", () => {
+	for (const { name, source } of CORPUS) {
+		test(name, () => {
+			expect(compare(blocks(renderBrowse(source)), blocks(renderReview(source)))).toBe("");
+		});
+	}
+
+	test("the comparator bites: a primitive, a text and a length each show up", () => {
+		// A comparator that cannot be wrong is a comparator that proves nothing, so each way a
+		// document can differ is handed to it once, with the path it must name.
+		expect(compare([{ primitive: "fence", text: "a" }], [{ primitive: "paragraph", text: "a" }])).toContain(
+			"primitive",
+		);
+		expect(compare([{ primitive: "fence", text: "a" }], [{ primitive: "fence", text: "b" }])).toContain("text");
+		expect(compare([{ primitive: "hr", text: "" }], [])).toContain("unexpected");
+	});
+
+	test("every difference the corpus allows is named, with the host that draws it", () => {
+		// The rows exist so a divergence is a decision: a construct either matches, or its row says
+		// why it may not, and never the third thing — silence.
+		expect(EXPECTED_DIFFS.length).toBeGreaterThan(0);
+		for (const row of EXPECTED_DIFFS) expect(row.why.length, row.what).toBeGreaterThan(40);
+	});
+
+	test("a plan row's cells are drawn as they were handed over", () => {
+		// A `by-mark` row is the plan's own primitive, so only the review draws it: the corpus asserts
+		// the cells and the primitive here rather than asking browse for a row it has no notation for.
+		const renderBlockContent = reviewFragment();
+		const wrap = new ReviewNode("div");
+		renderBlockContent(wrap, BY_MARK_ROW);
+		const row = wrap.children[0];
+		expect(row?.className).toBe("bf-row");
+		expect(row?.getAttribute("data-primitive")).toBe("by-mark");
+		expect(row?.getAttribute("data-mark")).toBe("+");
+		expect(row?.children.map((cell) => cell.textContent.trim())).toEqual(["+", "src/x.ts"]);
 	});
 });
 
