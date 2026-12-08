@@ -14,7 +14,13 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import type { DiffLine } from "../../../lib/surface/diff/parse.ts";
 import { launchBrowser, type TestBrowser } from "../../../test/helpers/browser.ts";
-import { CASE_MS, REVIEW_CHROME, REVIEW_PAINT_MS, withFilePage } from "../../../test/helpers/review-browser.ts";
+import {
+	CASE_MS,
+	REVIEW_CHROME,
+	REVIEW_PAINT_MS,
+	withFilePage,
+	withReviewPage,
+} from "../../../test/helpers/review-browser.ts";
 
 const gated = REVIEW_CHROME === undefined ? describe.skip : describe;
 
@@ -76,6 +82,45 @@ gated("the file view's place", () => {
 					}
 				},
 				{ fileText: LONG, line: LINE },
+			);
+		},
+		CASE_MS,
+	);
+
+	test(
+		"the head's link follows the cursor, and leaves the other files' alone",
+		async () => {
+			await withReviewPage(
+				browser,
+				async (page) => {
+					const head = (rel: string) =>
+						page
+							.locator(`.rv-file[data-path="${rel}"] .rv-file__acts a[href*="/file?"]`)
+							.getAttribute("href");
+					const field = (href: string | null, name: string) =>
+						new URL(href ?? "", "http://127.0.0.1").searchParams.get(name);
+
+					// The server draws each head at the file's first changed row — the added line of a three-row
+					// file, and of the second file's own three rows.
+					expect(field(await head("a.ts"), "line")).toBe("3");
+					expect(field(await head("b.ts"), "line")).toBe("42");
+
+					// A key move is a cursor, so the link the reader can now reach names that row — and the
+					// provenance the server drew survives the rewrite.
+					await page.keyboard.press("j");
+					expect(field(await head("a.ts"), "line")).toBe("1");
+					expect(field(await head("a.ts"), "back")).toBe("0");
+					// A cursor in one file is not the other's business: its head keeps what the server drew.
+					expect(field(await head("b.ts"), "line")).toBe("42");
+
+					// Clearing the cursor puts the seed back rather than leaving the last line behind.
+					await page.keyboard.press("Escape");
+					expect(field(await head("a.ts"), "line")).toBe("3");
+				},
+				{ second: true },
+				[],
+				false,
+				LONG,
 			);
 		},
 		CASE_MS,

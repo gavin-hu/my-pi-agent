@@ -229,10 +229,45 @@ export const REVIEW_PLACE_JS = String.raw`  // ── the cursor ─────
   }
 
   /**
+   * The link each file's head offers, kept where the reader stands.
+   *
+   * The server draws it at the file's first changed line; the cursor is where the reader actually is,
+   * so one writer keeps the two from disagreeing rather than the page growing a second place. The
+   * seed is read once, because the attribute it was read from is the one being rewritten: a link that
+   * went back to its seed on every key move would forget the line the address named.
+   */
+  var viewFileSeeds = {};
+  function syncViewFile() {
+    sections().forEach(function (section) {
+      var link = section.querySelector(".rv-file__acts a[href*='/file?']");
+      if (!link) return;
+      var path = section.getAttribute("data-path");
+      if (!Object.prototype.hasOwnProperty.call(viewFileSeeds, path)) {
+        viewFileSeeds[path] = link.getAttribute("href") || "";
+      }
+      var seed = viewFileSeeds[path];
+      var at = cursor && cursor.path === path ? cursorAnchor() : null;
+      var want = seed;
+      if (at) {
+        try {
+          var url = new URL(seed, location.href);
+          url.searchParams.set("line", String(at.line));
+          want = url.pathname + url.search;
+        } catch (error) {
+          want = seed;
+        }
+      }
+      if (link.getAttribute("href") !== want) link.setAttribute("href", want);
+    });
+  }
+
+  /**
    * The place as state: the hash names the file and, when there is one, the cursor's line.
    * Replace rather than push, so a key move does not leave one history entry per line.
    */
   function writePlace() {
+    // The head's whole-file link is the place as an address too, and it moves with the cursor.
+    syncViewFile();
     var hash = "";
     if (cursor) {
       var at = cursorAnchor();
