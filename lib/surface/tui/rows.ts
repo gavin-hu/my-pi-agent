@@ -15,7 +15,7 @@
 import type { Theme } from "@earendil-works/pi-coding-agent";
 import { visibleWidth, wrapTextWithAnsi } from "@earendil-works/pi-tui";
 import { selectionMarker } from "./cursor.ts";
-import { BODY_INDENT, cells, clip, padTo } from "./fit.ts";
+import { BODY_INDENT, cells, clip, padTo, ROW_HOLD } from "./fit.ts";
 import { GLYPHS, SEPARATORS } from "./glyphs.ts";
 import { paint, type TuiRole } from "./tokens.ts";
 
@@ -42,6 +42,7 @@ export type Cell = string | readonly CellPart[];
 export type Fold = "clip" | "wrap";
 
 /** One selectable list row. */
+
 export interface ListRow {
 	/** Draw the `❯` marker in the accent role. A blank marker column is reserved either way. */
 	selected?: boolean;
@@ -67,6 +68,12 @@ export interface ListRow {
 	trailing?: Cell;
 	/** The role a whole-string `trailing` is painted in; ignored for parts, which name their own. */
 	trailingRole?: TuiRole;
+	/**
+	 * The columns this row's label keeps when the line cannot hold both cells. Default
+	 * `ROW_HOLD`; `0` spends the label first, which is what a `pair` row asks by asking for
+	 * `pair`, so nothing has to pass it there.
+	 */
+	hold?: number;
 	/**
 	 * Where the trailing cell sits. `end` (the default) pushes it to the right
 	 * edge, which suits a column of counts. `inline` keeps it beside the label
@@ -139,13 +146,50 @@ function rowParts(theme: Theme, row: ListRow): RowParts {
  * one being written here.
  */
 function writeRow(theme: Theme, width: number, row: ListRow, fold: Fold): string[] {
-	const { prefix, label, trailing, align } = rowParts(theme, row);
+	const parts = rowParts(theme, row);
+	const { prefix, label, align } = parts;
+	const trailing = pricedTrailing(theme, row, parts, width);
 	if (fold !== "wrap") return [cells([`${prefix}${label}`, trailing], width, { align })];
 	const blank = " ".repeat(visibleWidth(prefix));
 	const room = Math.max(1, width - visibleWidth(prefix));
 	return wrapTextWithAnsi(label, room).map((text, at) =>
 		at === 0 ? cells([`${prefix}${text}`, trailing], width, { align }) : cells([`${blank}${text}`], width, { align }),
 	);
+}
+
+/**
+ * The trailing cell, priced so the label keeps its floor when the line cannot hold both.
+ *
+ * `cells` gives the anchor its columns first, which is right for a value and wrong for a row: at 40
+ * columns a job's verdict took half the line and left `bun run che…` where the command was. So the
+ * row decides, and the answer is one law rather than a floor per call site — board kept the first
+ * of those private, and `extensions/worktree/tools.ts` answered with `pair` — because a row is the
+ * only place a label exists: the label keeps `hold` columns, never more than it has (so a short
+ * label costs nothing), and the anchor yields as whole parts, its last one first, since a cut
+ * between two facts reads as fewer facts while a cut inside one reads as damage. One part is never
+ * spent: a row too narrow to divide keeps the first thing its cell says, because a floor that
+ * emptied the anchor at 20 columns would trade one silence for another.
+ *
+ * A whole-string cell keeps `cells`' rule and is not priced here. A string is one fact, so there is
+ * nothing to rank and nothing to drop, and the pack has already promised that a value at the end of
+ * a line survives (`fit.test.ts`); a caller that wants its row's label to win past that offers
+ * parts, which is also where it says which of them matter.
+ *
+ * A `pair` row is left alone: it spends the gap and then the label on purpose, so its caller has
+ * already said which cell is the answer (`extensions/worktree/tools.ts`).
+ */
+function pricedTrailing(theme: Theme, row: ListRow, parts: RowParts, width: number): string {
+	const cell = row.trailing;
+	if (parts.align === "pair" || cell === undefined || typeof cell === "string") return parts.trailing;
+	const role = row.trailingRole ?? "meta";
+	const gap = 1;
+	const head = visibleWidth(parts.prefix) + visibleWidth(parts.label);
+	if (head + gap + visibleWidth(parts.trailing) <= width) return parts.trailing;
+	const room = Math.max(1, width - gap - Math.min(head, row.hold ?? ROW_HOLD));
+	const kept = [...cell];
+	const budget = Math.max(room, visibleWidth(paintCell(theme, kept.slice(0, 1), role)));
+	while (kept.length > 1 && visibleWidth(paintCell(theme, kept, role)) > budget) kept.pop();
+	return paintCell(theme, kept, role);
 }
 
 /**
