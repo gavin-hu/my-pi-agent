@@ -2,9 +2,9 @@
  * What a store verb does to the store, and the sentences its refusals are made of (one job).
  *
  * The screen owns the keyboard and the command owns the door; neither opens a file. So the three
- * things that change a store — opening a plan's view, removing one, and sweeping — live here, and
- * both callers hand in the same `StoreDoor`: the screen's `d` and `s` are these, and a typed
- * verb cannot refuse a different plan from the one a key would.
+ * things a person does to a store — opening a plan (on the terminal's reader, or its page), removing
+ * one, and sweeping — live here, and both callers hand in the same `StoreDoor`: the screen's `d` and
+ * `s` are these, and a typed verb cannot refuse a different plan from the one a key would.
  *
  * The store keeps no board fact: the reachability set a sweep owes is read by `prune.ts` from the
  * board beside the store, so this file passes on only the one fact it holds itself — a review still
@@ -16,6 +16,7 @@ import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-a
 import { messageOf } from "../../lib/kernel/core/errors.ts";
 import { isRemoteTurn } from "../../lib/kernel/host/interaction.ts";
 import type { PlanDeleteOutcome } from "./plan-index.ts";
+import type { PlanViewAction } from "./render/tui.ts";
 import type { StoredPlan } from "./plans.ts";
 import type { SweepScope } from "./prune.ts";
 import type { PlanRuntime } from "./runtime.ts";
@@ -65,6 +66,51 @@ export async function viewPlan(door: StoreDoor, plan: StoredPlan): Promise<void>
 		return;
 	}
 	ctx.ui.notify(`Plan view: opened ${started.session.url}`, "info");
+}
+
+/**
+ * Open one plan on the terminal's own reader — the review screen with no key that signs.
+ *
+ * A read writes nothing, so it hands back no decision: the caller re-draws the list it came from and
+ * the reader is where they were. The two ways out are the screen's, and one of them is the page this
+ * function used to open unconditionally — `w` asks for it, so the browser stays a door and stops
+ * being the only one. A session with no terminal gets the page, which is the reader it always had.
+ */
+export async function viewPlanInTerminal(door: StoreDoor, plan: StoredPlan): Promise<void> {
+	const { ctx } = door;
+	// A remote turn is a terminal session with nobody at it, and a session without a terminal has no
+	// screen to draw: both get the page, which is the reader they always had.
+	if (ctx.mode !== "tui" || isRemoteTurn(ctx)) {
+		await viewPlan(door, plan);
+		return;
+	}
+	// Both the renderer and the overlay options load with the read rather than with this module: a
+	// session that only lists its plans pays for neither. Same reason the store's own verbs defer.
+	const [{ PlanViewComponent }, { reviewModel }, { FULL_SCREEN_OVERLAY }] = await Promise.all([
+		import("./render/tui.ts"),
+		import("./review/model.ts"),
+		import("../../lib/surface/tui/frame.ts"),
+	]);
+	let chosen: PlanViewAction | undefined;
+	await ctx.ui.custom<PlanViewAction | undefined>((tui, theme, _keybindings, done) => {
+		chosen = undefined;
+		return new PlanViewComponent({
+			plan,
+			theme,
+			mode: "view",
+			// No approval and no baseline: a store read is not a review, and it compares itself to
+			// nothing — the change marks belong to the screen the plan was presented on.
+			model: reviewModel({ content: plan.content }),
+			onClose: (action) => {
+				chosen = action;
+				done(action);
+			},
+			requestRender: () => tui.requestRender(),
+			// A full-screen overlay owns the terminal, so it takes the rows it draws in.
+			viewportRows: () => tui.terminal?.rows,
+		});
+	}, FULL_SCREEN_OVERLAY);
+	if (chosen === "browser") await viewPlan(door, plan);
 }
 
 /**

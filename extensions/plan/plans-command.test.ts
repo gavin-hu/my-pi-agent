@@ -7,6 +7,8 @@
  */
 
 import { describe, expect, test } from "bun:test";
+import type { ExtensionContext } from "@earendil-works/pi-coding-agent";
+import { mountCustom } from "../../test/helpers/context.ts";
 import { makePlanPi, planCtx, storedSamplePlan } from "../../test/helpers/fixtures/plan.ts";
 import { fakePlanRuntime, type PlanCommandOptions } from "../../test/helpers/plan-command.ts";
 import type { PlanSummary, StoredPlan } from "./plans.ts";
@@ -47,6 +49,22 @@ function fakeWeb() {
 		closeAll: async () => {},
 	};
 	return { web, started, starts };
+}
+
+/**
+ * Install `ui.custom` with one key script per mount, in the order the command mounts them: the list,
+ * the read it opens, and the list the read returns to. A mount with no script presses nothing, which
+ * is how the loop is told it has nowhere else to go.
+ */
+function mountScript(ctx: ExtensionContext, scripts: ReadonlyArray<readonly string[]>): { mounts: () => number } {
+	let mounted = 0;
+	mountCustom(ctx, {
+		mounted: (component) => {
+			for (const key of scripts[mounted] ?? []) component.handleInput(key);
+			mounted += 1;
+		},
+	});
+	return { mounts: () => mounted };
 }
 
 function setup(options: PlanCommandOptions = {}) {
@@ -94,35 +112,66 @@ describe("the listing", () => {
 		expect(ctx.customCalls).toHaveLength(0);
 	});
 
-	test("opens the index in the TUI and reads the chosen plan", async () => {
-		const { readCalls, started, starts, send } = setup({ file: storedSamplePlan(), summaries });
+	test("opens the index in the TUI and reads the chosen plan on the terminal", async () => {
+		const { readCalls, started, send } = setup({ file: storedSamplePlan(), summaries });
 		const { ctx: tuiCtx, notifications } = planCtx({ mode: "tui", cwd: "/repo" });
-		// The screen selects the first plan immediately, as Enter on a focused row does.
-		tuiCtx.ui.custom = async (
-			factory: (
-				tui: unknown,
-				theme: unknown,
-				keys: unknown,
-				done: () => void,
-			) => {
-				handleInput(data: string): void;
-			},
-		) => {
-			const component = factory(
-				{ requestRender: () => {}, terminal: { rows: 24, columns: 80 } },
-				tuiCtx.ui.theme,
-				{},
-				() => {},
-			);
-			component.handleInput("\r");
-			return undefined;
-		};
+		// The list's Enter picks the first plan; the read answers Esc; the third mount is the list
+		// the read returned to, which presses nothing and so ends the command.
+		const { mounts } = mountScript(tuiCtx, [["\r"], ["\u001b"], []]);
 
 		await send("", tuiCtx);
 
 		expect(readCalls).toEqual([summaries[0]?.path]);
-		expect({ started: started.length, mode: starts[0]?.mode }).toEqual({ started: 1, mode: "view" });
-		expect(notifications.some((line) => line.includes("Plan view:"))).toBe(true);
+		expect(mounts()).toBe(3);
+		expect(started).toEqual([]);
+		expect(notifications.some((line) => line.includes("Plan view:"))).toBe(false);
+	});
+
+	test("returns to the row and the lane the read was opened from", async () => {
+		const at = (name: string, extra: Partial<PlanSummary>) => {
+			const path = `~/.pi/agent/plans/a1f9c02/${name}.md`;
+			return { ...summaries[0], path, relativePath: path, title: name, ...extra };
+		};
+		const unsigned = at("unsigned-one", { state: "unsigned" });
+		const first = at("approved-one", {});
+		const second = at("approved-two", {});
+		const { readCalls, send } = setup({ file: storedSamplePlan(), summaries: [unsigned, first, second] });
+		const { ctx: tuiCtx } = planCtx({ mode: "tui", cwd: "/repo" });
+		// Tab to `Approved`, down to the second row, Enter to read it; Esc back; then Enter again. The
+		// plan read the second time is the whole proof: a restored lane and a restored row are one
+		// fact from outside, and a list re-opened on `Unsigned` row one would read a different plan.
+		mountScript(tuiCtx, [["\t", "\u001b[B", "\r"], ["\u001b"], ["\r"], ["\u001b"], []]);
+
+		await send("", tuiCtx);
+
+		expect(readCalls).toEqual([second.path, second.path]);
+	});
+
+	test("w opens the page, and the list comes back under it", async () => {
+		const { started, starts, send } = setup({ file: storedSamplePlan(), summaries });
+		const { ctx: tuiCtx, notifications } = planCtx({ mode: "tui", cwd: "/repo" });
+		const { mounts } = mountScript(tuiCtx, [["\r"], ["w"], []]);
+
+		await send("", tuiCtx);
+
+		expect({ started: started.length, mode: starts[0]?.mode, mounts: mounts() }).toEqual({
+			started: 1,
+			mode: "view",
+			mounts: 3,
+		});
+		expect(notifications.at(-1)).toContain("Plan view: opened");
+	});
+
+	test("draws the list again when the plan moved between the list and the read", async () => {
+		const { readCalls, send } = setup({ summaries });
+		const { ctx: tuiCtx, notifications } = planCtx({ mode: "tui", cwd: "/repo" });
+		const { mounts } = mountScript(tuiCtx, [["\r"], []]);
+
+		await send("", tuiCtx);
+
+		expect(readCalls).toEqual([summaries[0]?.path]);
+		expect(mounts()).toBe(2);
+		expect(notifications.at(-1)).toContain("it moved since the list");
 	});
 
 	test("hides the goal and todo rails while the index is open", async () => {
