@@ -223,10 +223,12 @@ export const REVIEW_CSS = pageSheet(
    decides whether it is hidden (applyView, one walk), so a repaint keeps both halves and the All view
    keeps its height. The ink is --muted struck through with --dim: the quietest pairing that still
    reads as text rather than as an empty box. */
-.bf-diff{margin:0 0 var(--space-2);padding-left:var(--space-3);box-shadow:inset 2px 0 0 var(--dim)}
-/* A quiet plane of its own, so the old words read as a quotation of the block rather than as text
-   the reader is meant to have read twice. */
-.bf-diff--old{background:var(--surface)}
+.bf-diff{margin:0 0 var(--space-2);padding-left:var(--space-3)}
+/* No plane of its own: --surface is what a block hovers to, so an old half painted on it would
+   dissolve into the card the moment the reader pointed at the block — the same collision card 1510
+   fixed for a fence. The gutter rule and the struck ink are the two things that say what this is,
+   and neither is a background a neighbour can erase. */
+.bf-diff--old{box-shadow:inset 2px 0 0 var(--dim)}
 .bf-diff__label{display:block;margin:0 0 2px;font:var(--fs-xs) var(--font-ui);letter-spacing:.04em;color:var(--muted)}
 .bf-diff__body{color:var(--muted)}
 .bf-diff__body *{text-decoration:line-through;text-decoration-color:var(--dim);text-decoration-thickness:1px}

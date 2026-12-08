@@ -32,6 +32,21 @@ const ISLAND = reviewPageData({
 	canApprove: true,
 });
 
+/**
+ * The same review against a baseline that kept only its digests — one an earlier build wrote, or a
+ * plan past the entry's text bound. The page must mark and must not diff: "cannot compare" is a
+ * fact it states, and inventing a comparison over no text is the one thing it may not do.
+ */
+const DIGESTS_ONLY = reviewPageData({
+	base: "/plan/probe",
+	path: "~/.pi/agent/plans/probe/rate-limiting.md",
+	content: AFTER,
+	baseline: sectionDigests(BEFORE),
+	caller: { role: "owner" },
+	token: "tok",
+	canApprove: true,
+});
+
 /** What one reading of the page says about the old halves it holds. */
 interface Halves {
 	drawn: number;
@@ -161,6 +176,30 @@ describe.skipIf(REVIEW_CHROME === undefined)("the old half of a moved block", ()
 		expect(read.drawn).toBe(1);
 		expect(read.shown).toBe(1);
 		await page.close();
+	});
+
+	test("marks without drawing a diff when the baseline kept only its digests", async () => {
+		const bare = await mountReview(DIGESTS_ONLY);
+		try {
+			const page = await openPlanTab(browser, bare.url, { width: 1280, height: 900 });
+			const read = await page.evaluate(halves);
+			// Nothing to draw, and nothing invented: no old half at all.
+			expect(read.drawn).toBe(0);
+
+			// The mark the page has always drawn is still there, which is the half of the answer a
+			// reader is owed when the words themselves are gone.
+			await page.getByRole("button", { name: "Changed" }).first().click();
+			await page.waitForFunction(() => {
+				const doc = globalThis as unknown as {
+					document: { querySelectorAll(selector: string): { length: number } };
+				};
+				return doc.document.querySelectorAll('.bf-block[data-changed="1"]').length > 0;
+			});
+			expect((await page.evaluate(halves)).drawn).toBe(0);
+			await page.close();
+		} finally {
+			await bare.close();
+		}
 	});
 
 	test("holds at the narrow floor, where the rail folds to a band", async () => {
