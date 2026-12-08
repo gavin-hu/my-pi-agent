@@ -76,40 +76,16 @@ export const WEB_COMMENTS_JS = String.raw`  function selectionIn(wrap) {
   var DRAFT_KEY = "bf-review-draft";
   var DRAFT_LIMIT = 131072;
 
-  /**
-   * The open composer's block line, text, and the selection it quotes, or null when
-   * nothing is being typed. The quote is half of what the comment will say, so a
-   * draft that keeps the text and drops the quote would restore a different note.
-   */
-  function typingOf() {
-    // Only the composer is "typing": an edit's text already lives in this tab's annotations,
-    // which the draft keeps as this writer's own. Reading the edit here would restore it as a
-    // second, empty comment after a reload and leave the edited card beside it.
-    var area = planEl ? planEl.querySelector(".bf-composer textarea") : null;
-    // The composer hangs under its block's thread box, or under a promise row's: the box is what
-    // says which, and what the composer is anchored to.
-    var box = area && area.closest ? area.closest(".bf-comments") : null;
-    if (!area || !box || area.value === "") return null;
-    var field = box.getAttribute("data-field");
-    var composer = area.closest ? area.closest(".bf-composer") : null;
-    var typing = { text: area.value, quote: (composer && composer.getAttribute("data-quote")) || "" };
-    if (field !== null && field !== "") {
-      typing.field = field;
-      var at = box.getAttribute("data-index");
-      if (at !== null) typing.index = Number(at);
-      return typing;
-    }
-    var anchor = Number(box.getAttribute("data-line"));
-    if (!(anchor >= 0)) return null;
-    typing.anchor = anchor;
-    return typing;
-  }
-
+  // The open composer's block line, text, quote and caret are read by captureComposer
+  // (web-draft.ts): one reading of an open field, so a reload and a live repaint restore the
+  // same thing. Only the composer counts as "typing": an edit's text already lives in this tab's
+  // annotations, which the draft keeps as this writer's own, and reading it here would restore
+  // it as a second, empty comment after a reload.
   function saveDraft() {
     if (saved || approved || closed) return;
     var mine = annotations.filter(isMine);
     var mineNotes = fieldNotes.filter(isMineNote);
-    var typing = typingOf();
+    var typing = captureComposer(planEl);
     if (mine.length === 0 && mineNotes.length === 0 && !typing) { clearDraft(); return; }
     try {
       var record = { rev: String(data.rev || ""), mine: mine, notes: mineNotes };
@@ -125,9 +101,12 @@ export const WEB_COMMENTS_JS = String.raw`  function selectionIn(wrap) {
   }
 
   /**
-   * Put this tab's unsaved work back: after a reload of the same plan, and after
-   * another writer's comment arrived and the island was re-read. A draft for a
-   * different plan revision is stale, so it is dropped rather than re-anchored.
+   * Put this tab's unsaved work back after a reload of the same plan.
+   *
+   * A draft for a different plan revision is dropped rather than re-anchored: this page holds no
+   * island to carry it from, and a note placed against text nobody read is worse than a note that
+   * is gone. What carries a draft across a rewrite is the live path, which still has both islands:
+   * reloadIsland re-anchors the notes and then stores the draft against the revision it settled on.
    * Returns the composer text to reopen, which needs the blocks to have rendered.
    */
   function restoreDraft() {
@@ -142,11 +121,12 @@ export const WEB_COMMENTS_JS = String.raw`  function selectionIn(wrap) {
     // Rebuilt field by field: storage is hand-editable, and a chip rendered from a
     // non-string quote would read as [object Object].
     var typing = null;
+    var caret = stored && typeof stored.caret === "number" ? stored.caret : undefined;
     if (stored && typeof stored.field === "string") {
-      typing = { field: stored.field, text: stored.text };
+      typing = { field: stored.field, text: stored.text, caret: caret };
       if (typeof stored.index === "number") typing.index = stored.index;
     } else if (stored && typeof stored.anchor === "number") {
-      typing = { anchor: stored.anchor, text: stored.text, quote: typeof stored.quote === "string" ? stored.quote : "" };
+      typing = { anchor: stored.anchor, text: stored.text, caret: caret, quote: typeof stored.quote === "string" ? stored.quote : "" };
     }
     if (!draft || draft.rev !== String(data.rev || "") || (mine.length === 0 && mineNotes.length === 0 && !typing)) {
       clearDraft();

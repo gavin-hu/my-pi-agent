@@ -18,11 +18,13 @@ function fakeReview(calls: string[]): PlanWebReview {
 					url: "http://127.0.0.1:1/?token=t",
 					port: 1,
 					done: Promise.resolve({ status: "cancelled" as const }),
+					parked: false,
 					close: async () => {},
 				},
 			};
 		},
 		current: () => undefined,
+		closeFor: async () => {},
 		closeAll: async () => {
 			calls.push("closeAll");
 		},

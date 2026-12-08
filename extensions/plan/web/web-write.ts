@@ -1,16 +1,16 @@
 /**
- * The review's one write path, over the plan store.
+ * The review's own path to the plan file: the save that writes it, and the poll that notices it moving.
  *
- * An owner's save decides the review and returns to Pi. It writes markers through the one
- * codec (`feedback.ts`) and refuses a file that changed under the page, so a save lands
- * only against the text the person read.
+ * An owner's save writes markers through the one codec (`feedback.ts`) and refuses a file that changed
+ * under the page, so a save lands only against the text the person read. The watch is the same question
+ * from the other side — has the file moved since this session last announced it — which is why the two
+ * live together: one module owns what the review knows about the file it is reviewing.
  *
- * Splitting it out of `web.ts` is what leaves that module the session and its sockets:
- * every request that writes the plan comes through here, so a change to the marker
- * grammar or to the refusal wording has one file to land in.
+ * Splitting them out of `web.ts` is what leaves that module the session and its sockets, so a change to
+ * the marker grammar, the refusal wording or the poll has one file to land in.
  */
 
-import type { PlanAnnotation } from "../feedback.ts";
+import { type PlanAnnotation, stripFeedback } from "../feedback.ts";
 import { FieldNoteRefused, type FieldNote } from "../field-note.ts";
 import { pageRevision } from "../doc/digest.ts";
 import { PlanMovedError, PlanTooLargeError, type PlanStore, type StoredPlan } from "../plans.ts";
@@ -97,4 +97,58 @@ export async function saveOwnerAnnotations(
 	} catch (error) {
 		return refused(error);
 	}
+}
+
+/**
+ * How often a running review checks the plan file.
+ *
+ * One stat and one read of a small markdown file, only while a page is open: a second is fast enough
+ * that an edit under an open page reaches it while the reader is still looking, and slow enough to be
+ * free.
+ */
+export const PLAN_POLL_MS = 1000;
+
+/** What a session knows about the file its page is showing. */
+export interface PlanWatch {
+	/** The stripped text this session last announced: what the page renders, if it is current. */
+	text(): string;
+	/** Adopt the text of a page load, saying nothing: a load is not news. */
+	adopt(content: string): void;
+	/** Adopt a text, and announce the revision when it moved. */
+	notice(content: string): void;
+	/** Read the plan once, adopting and announcing whatever it holds. */
+	check(): Promise<void>;
+}
+
+/** What the watch reads and reports. */
+export interface PlanWatchDeps {
+	/** Read the plan this review serves, or nothing when it is gone. */
+	read(): Promise<StoredPlan | undefined>;
+	/** Tell every open page the revision that replaced the one it rendered. */
+	announce(rev: string): void;
+	/** The text the review was opened with, markers and all. */
+	text: string;
+}
+
+export function planWatch(deps: PlanWatchDeps): PlanWatch {
+	let current = stripFeedback(deps.text);
+	const notice = (content: string): void => {
+		const next = stripFeedback(content);
+		if (next === current) return;
+		current = next;
+		deps.announce(pageRevision(next));
+	};
+	return {
+		text: () => current,
+		adopt: (content) => {
+			current = stripFeedback(content);
+		},
+		notice,
+		check: async () => {
+			const file = await deps.read();
+			// A deleted plan is no news rather than a failure: the page keeps what it rendered, and
+			// the save's own check is what answers a plan that is gone.
+			if (file) notice(file.content);
+		},
+	};
 }

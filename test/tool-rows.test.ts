@@ -250,3 +250,45 @@ describe("collapsed block height", () => {
 		expect(over, "trim the block, or raise its entry in COLLAPSED_ROWS and write the reason beside it").toEqual([]);
 	});
 });
+
+describe("a collapsed block at 40 columns", () => {
+	/** One gallery fixture's block: its lines, and the text flattened for a match. */
+	function block(name: string, width: number) {
+		const fixture = FIXTURES.find((item) => item.name === name);
+		expect(fixture, `${name} is a gallery fixture`).toBeDefined();
+		const { frame, tools } = blockHarness();
+		const lines = collapsedBlock(frame, tools, fixture as ToolFixture, width);
+		return { lines, shown: lines.join(" ").replace(/╎/g, " ").replace(/\s+/g, " ") };
+	}
+
+	// The root of all three: a line was built where the width was unknown and fitted where it was
+	// known, so the fit — not the line's own priority — decided what a narrow block lost. `Text`
+	// wrapped it into a second row (no rail, reads as part of the body); the subagent block priced
+	// at 78 and cut its tail. These pin the fact that survives at the floor width, not the string.
+	test("the board's card line drops the actor instead of drawing a second row", () => {
+		const wide = block("card", 80);
+		const narrow = block("card", 40);
+		expect(wide.shown, "the fixture names the actor at 80").toContain("gavin");
+		expect(narrow.lines, "one body row, not a wrap").toHaveLength(wide.lines.length);
+		expect(narrow.shown, "the card is the answer and stays").toContain("#1");
+		expect(narrow.shown, "the actor is the clause that goes").not.toContain("gavin");
+		for (const line of narrow.lines) expect(visibleWidth(line)).toBeLessThanOrEqual(40);
+	});
+
+	test("the bus's status line drops its last cell whole", () => {
+		const narrow = block("session", 40);
+		expect(narrow.lines).toHaveLength(2);
+		expect(narrow.shown, "the counts survive").toContain("1 gone");
+		expect(narrow.shown, "the last cell goes whole, never half").not.toContain("not on the bus");
+		for (const line of narrow.lines) expect(visibleWidth(line)).toBeLessThanOrEqual(40);
+	});
+
+	test("the subagent's row keeps its duration and its footer drops the model whole", () => {
+		const wide = block("subagent", 80);
+		const narrow = block("subagent", 40);
+		expect(wide.shown, "the engine is named where there is room").toContain("Total:");
+		expect(narrow.shown, "the duration is the tail 78 columns used to lose").toMatch(/\d+\.\d+s/);
+		expect(narrow.shown, "the model goes as a whole fact").not.toContain("Total:");
+		for (const line of narrow.lines) expect(visibleWidth(line)).toBeLessThanOrEqual(40);
+	});
+});
