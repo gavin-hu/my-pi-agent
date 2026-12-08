@@ -15,20 +15,21 @@ import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { renderMarkdownDocument } from "../../../extensions/file-browse/view/markdown.ts";
-import { WEB_MARKDOWN_JS } from "../../../extensions/plan/web/web-markdown.ts";
 import { REVIEW_CSS } from "../../../extensions/plan/web/web-page.ts";
+import { WEB_ROW_JS } from "../../../extensions/plan/web/web-row.ts";
 import { BY_MARK_ROW, CORPUS, EXPECTED_DIFFS } from "../../../test/helpers/markdown-corpus.ts";
 import { blocks, compare, type Structure, structure } from "../../../test/helpers/markdown-structure.ts";
 import { rule, rulesClass } from "../../../test/helpers/web-classes.ts";
 import { INLINE_MARKDOWN_JS } from "../../shared/markdown/inline.ts";
 import { type MarkdownBlock, scanBlocks, splitLines } from "../../shared/markdown/scan.ts";
+import { MARKDOWN_VIEW_JS } from "../page/markdown-view.ts";
 import { WEB_CODE_CSS } from "./components/code.ts";
 import { WEB_COMPONENTS_CSS } from "./components.ts";
 import { MARKDOWN_SHAPE, MARKDOWN_SHAPE_MODULE_JS } from "./markdown.ts";
 
 const ROOT = join(import.meta.dir, "../../..");
 const BROWSE = join(ROOT, "extensions/file-browse/view/markdown.ts");
-const PLAN = join(ROOT, "extensions/plan/web/web-markdown.ts");
+const PLAN = join(ROOT, "lib/surface/page/markdown-view.ts");
 
 /** Every class name the shape writes, in the order a reader meets them. */
 function classNames(): string[] {
@@ -72,7 +73,7 @@ describe("the document's shape", () => {
 			}
 		}
 		expect(readFileSync(BROWSE, "utf8")).toContain('from "../../../lib/surface/web/markdown.ts"');
-		expect(WEB_MARKDOWN_JS).toContain("shape.table.frame");
+		expect(MARKDOWN_VIEW_JS).toContain("shape.table.frame");
 	});
 });
 
@@ -117,25 +118,37 @@ class ReviewNode {
 	}
 }
 
-/** What the fragment's `renderBlockContent` is, once its scope is handed to it. */
-type RenderBlock = (wrap: ReviewNode, block: unknown) => void;
+/** What the walk's `renderBlock` is, and the plan's `drawRow`, once their scope is handed to them. */
+type RenderBlock = (
+	wrap: ReviewNode,
+	block: unknown,
+	source: { code: Record<string, readonly string[]> },
+	policy?: unknown,
+) => void;
+interface PlanFragments {
+	renderBlock: RenderBlock;
+	drawRow(wrap: ReviewNode, block: unknown): boolean;
+}
 
-/** The fragment and the inline body it calls, run once with the fake DOM they ask for. */
-function reviewFragment(): RenderBlock {
+/**
+ * The review page's two fragments — the kit's walk and the plan's row — run once with the fake DOM
+ * they ask for, and with the inline body the walk calls. The page splices the same three.
+ */
+function reviewFragment(): PlanFragments {
 	const run = new Function(
 		"el",
 		"document",
 		"location",
 		"shape",
 		"data",
-		`${INLINE_MARKDOWN_JS}\n${WEB_MARKDOWN_JS}\nreturn { renderBlockContent: renderBlockContent };`,
+		`${INLINE_MARKDOWN_JS}\n${MARKDOWN_VIEW_JS}\n${WEB_ROW_JS}\nreturn { renderBlock: renderBlock, drawRow: drawRow };`,
 	) as (
 		el: (tag: string, className?: string) => ReviewNode,
 		doc: { createTextNode(value: string): ReviewNode },
 		where: { href: string },
 		shape: typeof MARKDOWN_SHAPE,
 		island: { code: Record<string, readonly string[]> },
-	) => { renderBlockContent: RenderBlock };
+	) => PlanFragments;
 	const el = (tag: string, className?: string): ReviewNode => {
 		const node = new ReviewNode(tag);
 		node.className = className ?? "";
@@ -149,7 +162,7 @@ function reviewFragment(): RenderBlock {
 		},
 	};
 	const where = { href: "http://127.0.0.1:7000/plan?token=t" };
-	return run(el, doc, where, MARKDOWN_SHAPE, { code: {} }).renderBlockContent;
+	return run(el, doc, where, MARKDOWN_SHAPE, { code: {} });
 }
 
 /** A fake node as the comparator's tree: the element's class is the `class` it was built with. */
@@ -169,12 +182,13 @@ function island(block: MarkdownBlock): IslandBlock {
 
 /** The review's document: one wrapper per block, drawn by the fragment the page ships. */
 function renderReview(source: string): Structure {
-	const renderBlockContent = reviewFragment();
+	const { renderBlock, drawRow } = reviewFragment();
+	const policy = { block: (wrap: ReviewNode, block: unknown): boolean => drawRow(wrap, block) };
 	const root: Structure = { tag: "#root", class: "", text: "", children: [] };
 	for (const block of scanBlocks(splitLines(source))) {
 		if (block.kind === "blank" || block.kind === "html") continue;
 		const wrap = new ReviewNode("div");
-		renderBlockContent(wrap, island(block));
+		renderBlock(wrap, island(block), { code: {} }, policy);
 		root.children.push(...wrap.children.map(treeOf));
 	}
 	return root;
@@ -212,9 +226,9 @@ describe("the corpus, through both hosts", () => {
 	test("a plan row's cells are drawn as they were handed over", () => {
 		// A `by-mark` row is the plan's own primitive, so only the review draws it: the corpus asserts
 		// the cells and the primitive here rather than asking browse for a row it has no notation for.
-		const renderBlockContent = reviewFragment();
+		const { renderBlock, drawRow } = reviewFragment();
 		const wrap = new ReviewNode("div");
-		renderBlockContent(wrap, BY_MARK_ROW);
+		renderBlock(wrap, BY_MARK_ROW, { code: {} }, { block: (into: ReviewNode, block: unknown) => drawRow(into, block) });
 		const row = wrap.children[0];
 		expect(row?.className).toBe("bf-row");
 		expect(row?.getAttribute("data-primitive")).toBe("by-mark");

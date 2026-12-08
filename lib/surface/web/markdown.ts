@@ -31,5 +31,17 @@ export const MARKDOWN_SHAPE = {
 	heading: { anchor: "s-" },
 } as const;
 
+/** The names the walk writes: every entry of {@link MARKDOWN_SHAPE} but a page's own block wrapper.
+ *
+ * A page that hands the walk a vocabulary hands it this one: `block.wrapper` is the review's — the
+ * element its rail and its comment anchors hang off — and a page that does not wear it must not be
+ * made to serve its rule.
+ */
+export const MARKDOWN_WALK_SHAPE = {
+	table: MARKDOWN_SHAPE.table,
+	fence: MARKDOWN_SHAPE.fence,
+	task: MARKDOWN_SHAPE.task,
+} as const;
+
 /** {@link MARKDOWN_SHAPE} as the served module a page's spliced body imports. */
 export const MARKDOWN_SHAPE_MODULE_JS = `export const shape = ${JSON.stringify(MARKDOWN_SHAPE)};\n`;

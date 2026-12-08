@@ -8,18 +8,18 @@
  */
 
 import { describe, expect, test } from "bun:test";
+import { raw } from "../../../lib/kernel/core/html.ts";
 import { appHead, button, chip, keysSheet, themeToggle } from "../../../lib/surface/page/atoms.ts";
-import { WEB_RESET_CSS } from "../../../lib/surface/web/reset.ts";
 import { WEB_COMPONENTS_CSS } from "../../../lib/surface/web/components.ts";
+import { WEB_RESET_CSS } from "../../../lib/surface/web/reset.ts";
 import { WEB_SHELL_CSS } from "../../../lib/surface/web/shell.ts";
 import { WEB_THEME_CSS } from "../../../lib/surface/web/tokens.ts";
-import { raw } from "../../../lib/kernel/core/html.ts";
+import { ownRules, boardDocument as pageOf } from "../../../test/helpers/board-document.ts";
 import { duplicateDeclarations, unfilledPlaceholders, unreadPublications } from "../../../test/helpers/bundle.ts";
-import { boardDocument as pageOf, ownRules } from "../../../test/helpers/board-document.ts";
+import { DECISION_KINDS, DECISION_TONE } from "../domain/tone.ts";
 import { BOARD_CLIENT_JS } from "./client.ts";
 import { BOARD_CLASS } from "./names.ts";
 import { BOARD_CSS, PICKER_MQ } from "./styles.ts";
-import { DECISION_KINDS, DECISION_TONE } from "../domain/tone.ts";
 
 describe("the document", () => {
 	test("is a complete page under the shared head", () => {
@@ -356,13 +356,13 @@ describe("the client bundle", () => {
 		expect(BOARD_CLIENT_JS).toContain("var ageText = function formatAge(");
 	});
 
-	test("reads a note with the kit's one inline Markdown renderer, not a parser of its own", () => {
-		// A note is the one stored field that may become more than text, so the exception is
-		// named where the refusals are: the renderer is the shared one, and it appends nodes.
+	test("reads a note with the kit's one Markdown walk, not a parser of its own", () => {
+		// A note is the one stored field that may become more than text: the walk is the review's,
+		// and the inline half inside it is the shared renderer. Both append nodes.
 		expect(BOARD_CLIENT_JS).toContain("function renderInline(container, text)");
 		expect(BOARD_CLIENT_JS).toContain("function safeHref(url, base)");
-		expect(BOARD_CLIENT_JS).toContain("renderInline(text, note.text)");
-		// One body: the page carries the kit's renderer rather than a copy of the grammar.
+		expect(BOARD_CLIENT_JS).toContain("renderProse(text, note.text, notePolicy)");
+		// One body each: the walk and the grammar, not a copy of either.
 		expect(BOARD_CLIENT_JS.split("function renderInline(container, text)")).toHaveLength(2);
 	});
 
