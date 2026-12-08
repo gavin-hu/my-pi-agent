@@ -192,6 +192,13 @@ export interface PlanIndexOptions {
 	/** Directory the plans live in, for the header. */
 	dir: string;
 	theme: Theme;
+	/**
+	 * The lane to open on: the one a read was opened from, so coming back is coming back rather than
+	 * landing wherever {@link firstLane} points. Absent, the screen opens on the first lane with a row.
+	 */
+	lane?: PlanState;
+	/** The row to leave the cursor on, by `relativePath`. A lane that does not hold it falls back. */
+	startAt?: string;
 	/** Enter on the focused plan; the caller opens its view after the screen closes. */
 	onSelect: (summary: PlanSummary) => void;
 	onClose: () => void;
@@ -228,7 +235,10 @@ export class PlanIndexComponent extends DockListScreen<PlanSummary> {
 			viewportRowsSource: plan.viewportRows,
 		});
 		this.summaries = plan.summaries;
-		this.activeLane = firstLane(plan.summaries);
+		this.activeLane = plan.lane ?? firstLane(plan.summaries);
+		// The first render's `anchorHeld` clamps an id this lane does not hold onto that lane's first
+		// row, so a plan deleted while it was open lands on a row rather than on none.
+		this.cursor.id = plan.startAt;
 	}
 
 	/** The lane on screen, and nothing of the other three: what a tab buys when one lane holds most rows. */
