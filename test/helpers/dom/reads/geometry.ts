@@ -76,6 +76,40 @@ export async function glyphLeft(page: Page, selector: string, index: number): Pr
 	);
 }
 
+/**
+ * The left edge of each line box the element's text laid out — one number per folded row.
+ *
+ * A row that folds into three visual lines has three line boxes, and where each one starts is the
+ * only way to ask whether the continuation resumed on the column the row began on: the element's own
+ * box says nothing about its inner line boxes, and `contentLeft` returns the union's left edge, which
+ * a row that hangs into a gutter reports as the gutter's.
+ *
+ * A range over the row's contents answers in inline fragments, not line boxes — one rect per
+ * highlighted span per line, in the order the spans were painted — so the rects are grouped by their
+ * top edge and each group's leftmost is the line box's start.
+ */
+export async function lineLefts(page: Page, selector: string): Promise<number[]> {
+	return page.$eval(selector, (node) => {
+		const element = node as unknown as {
+			ownerDocument: {
+				createRange(): {
+					selectNodeContents(node: unknown): void;
+					getClientRects(): ArrayLike<{ left: number; top: number }>;
+				};
+			};
+		};
+		const range = element.ownerDocument.createRange();
+		range.selectNodeContents(element);
+		const rows = new Map<number, number>();
+		Array.prototype.forEach.call(range.getClientRects(), (rect: { left: number; top: number }) => {
+			const top = Math.round(rect.top);
+			const left = rows.get(top);
+			if (left === undefined || rect.left < left) rows.set(top, rect.left);
+		});
+		return [...rows.entries()].sort((a, b) => a[0] - b[0]).map((entry) => entry[1]);
+	});
+}
+
 /** The left edge of everything the element laid out, which a clipped row puts outside its box. */
 export async function contentLeft(page: Page, selector: string): Promise<number> {
 	return page.$eval(selector, (node) => {

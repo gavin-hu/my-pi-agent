@@ -69,12 +69,14 @@ function notesFor(input: ReviewFileView, plain: boolean): string[] {
 /** The document, ready to serve. */
 export function renderReviewFile(input: ReviewFileView): string {
 	const { base, rel } = input;
-	// The body is the kit's one file panel, so a long line scrolls here exactly as it does on the
-	// browse file page; wrapping is the reader's to ask for, and the button below starts unpressed.
+	// The body is the kit's one file panel, so this page reads a file exactly as the browse file page
+	// does; the mode is picked here once and spent on the panel and its button, so the control cannot
+	// contradict the lines. A file reads across the pane, so the page draws it wrapped.
+	const wrap = true;
 	const code =
 		input.binary || input.lines.length === 0
 			? undefined
-			: renderFileBody({ rel, lines: input.lines.map((line) => line.text ?? "") });
+			: renderFileBody({ rel, lines: input.lines.map((line) => line.text ?? "") }, { wrap });
 	const notes = notesFor(input, code?.plain === true);
 	const note = notes.map((sentence) => `  <p class="rv-file__note">${escapeHtml(sentence)}</p>\n`).join("");
 	return renderReviewDocument({
@@ -82,7 +84,9 @@ export function renderReviewFile(input: ReviewFileView): string {
 		subject: rel,
 		facts: escapeHtml(input.repo),
 		footer: input.comparison,
-		controls: `<div class="bf-app__actions">${wrapButton({ pressed: false })}</div>`,
+		// No panel, no control: a binary or empty file draws no rows to wrap, and a pressed button over
+		// nothing is a claim the page cannot keep.
+		...(code === undefined ? {} : { controls: `<div class="bf-app__actions">${wrapButton({ pressed: wrap })}</div>` }),
 		main: `  <p class="rv-side__back"><a class="bf-btn" id="rv-back" href="${escapeHtml(newHref(input.scope, input.preset))}">back to the review</a></p>
 ${note}  ${code?.html ?? ""}`,
 	});
