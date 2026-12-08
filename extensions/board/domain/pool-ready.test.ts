@@ -96,6 +96,15 @@ describe("the pool's ready half", () => {
 		expect(ids(round.unassigned)).toEqual([]);
 	});
 
+	test("a contract whose wording moved under its sign is not ready either", () => {
+		// The sign is what `ready` promises a night session: a card whose approval the contract outgrew
+		// would be handed out and then refused at the claim (#1532).
+		const stale = { ...signed("1"), contract: { ...SIGNED, goal: "a different promise" } };
+		const round = buildRound([stale], NOW);
+		expect(ids(round.ready)).toEqual([]);
+		expect(ids(round.unassigned)).toEqual(["1"]);
+	});
+
 	test("a board with nothing signed keeps every pool count it had", () => {
 		// The acceptance in one case: the count is additive. Four pool cards, none signed, and the
 		// groups are exactly the ones the read produced before `ready` existed.
