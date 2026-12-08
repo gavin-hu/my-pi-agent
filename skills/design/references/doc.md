@@ -3,28 +3,12 @@
 A design is a claim about a future state, argued: these constraints must survive, this is what could have
 been, this is what will be, and this is what would make it wrong. The claim is one line, the argument is
 `Decision`, and what will be is a set of **parts** — each with a medium, an owner and a lifetime, how it
-fails, how it is repaired, and what proves it. Ten criteria chose the shape; both the criteria and the
-shape come from the same question, so the document below is the one that answers them.
+fails, how it is repaired, and what proves it.
 
-## The ten criteria
-
-| # | Criterion | Met when | Answered by |
-|---|---|---|---|
-| K1 | first screen | the pick, its cost and its falsifier are read without scrolling | the strip |
-| K2 | traceable | every claim has a source or says `assumed`, and the evidence is dated | the `Evidence` line |
-| K3 | covered | every constraint is answered and proved, or named `Unmet` with who accepted it | `Unmet` |
-| K4 | buildable | every part answers owner · lifetime, failure, repair and proof unaided | the `Shape` rows |
-| K5 | falsifiable | the document says what would make it wrong, and that test is step one | `Overturned if` |
-| K6 | durable | the options that lost, their cost and blast radius, survive a change of people | the `Decision` rows |
-| K7 | reviewable | what the red team asked, folded or accepted, is in the open | the dispositions |
-| K8 | agnostic | any design way and any subject fills it with no absence, money and audit included | parts and media |
-| K9 | dense | a row where prose would do, a sketch only where the medium earns it | the conventions |
-| K10 | bounded and dated | unread sources, unmet constraints, dropped options and conflicts are declared | `Evidence`, `Not doing` |
-
-The mold this document replaced failed seven of the ten; adding a `Proof` section fixed only the proof, and
-giving each subject a block kept the absences. Parts alone answer K4 and lose K3, K7 and K10 — the three
-that decide whether a document is trusted or merely read. Hence four cheap elements: the strip, the dated
-evidence, `Unmet`, and the dispositions.
+Five sections, in the order a reader judges the choice. The strip decides in one screen. `Problem` states
+what must survive and who says so. `Decision` argues the options and names the falsifier. `Shape` shows what
+it will be built from. `Proof` says how each claim is shown. `Not doing` records what was dropped. A section
+with nothing to say says `—`; there is never a section per kind of thing.
 
 ## The document
 

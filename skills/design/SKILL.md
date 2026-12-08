@@ -50,8 +50,8 @@ first step. Anything unsatisfied goes in `Unmet` with a name who accepted it.
 ## 6. Break it into parts
 
 One row per part in `Shape`: its medium, its owner and lifetime, how it fails, how it is repaired, what proves
-it. A part that moves money, or leaves an outside party holding state only it can correct, owes a repair
-path; everything else says `—`. [`references/shape.md`](./references/shape.md) has the media.
+it. A part that writes state outside the system, or that only a person can correct, owes a repair path; else `—`.
+[`references/shape.md`](./references/shape.md) has the media, [`money.md`](./references/money.md) the money record rules.
 
 ## 7. Draw what prose would blur
 
