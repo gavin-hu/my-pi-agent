@@ -156,8 +156,8 @@ describe("the shell's two rows", () => {
 		// The prose is centred inside the column and capped on both sides; only the wide blocks
 		// (a fence, a table frame, a row) take the column's whole width, and they state their own
 		// margin because the prose rule no longer sets one for them. That list is written out rather
-		// than `:is()`: a class inside `:is()` outranks the fence's bleed rule and would take the ink
-		// off the column's edge (#1495). The rules are the prose family's, beside the per-block
+		// than `:is()`: a class inside `:is()` outranks the data rule and would take the block off
+		// the card's padding (#1511). The rules are the prose family's, beside the per-block
 		// centring they override: the components layer wins over the shell's whatever the selector's
 		// specificity.
 		expect(WEB_COMPONENTS_CSS).toContain(

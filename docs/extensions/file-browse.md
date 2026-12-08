@@ -73,7 +73,7 @@ heading, and a multi-line HTML comment is dropped whole. A fence's long row fold
 at its spaces, and a run with none in it scrolls. Code files are tokenized for
 JavaScript/TypeScript, JSON, CSS, HTML and templates, shell, Python, Java, YAML,
 and SQL; the tokenizer carries state across lines. A document's prose is centred in the card at the kit's
-measure, while its tables, fences and rows span the card.
+measure, while its tables, fences and rows span the card inside its padding.
 
 The code panel is the one every page that reads a file draws — the review's file view included —
 so a long line behaves the same on both: it wraps at the phone width and scrolls above it, and the

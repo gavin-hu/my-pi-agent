@@ -235,17 +235,16 @@ describe("the document's rules", () => {
 		expect(WEB_COMPONENTS_CSS).toContain(".bf-md p>code:first-child{padding-left:0}");
 	});
 
-	test("hangs a fence's plane by its own inset, so its ink keeps the column's edge", () => {
-		// The fence's frame is 2px of rule and 16px of padding. Without the bleed its code started 18px
-		// inside the paragraph's text while three comments promised them one edge; the plane hangs, so the
-		// ink is what lines up — and print, which has no gutter to hang into, resets it. The margin is its
-		// own rule, after the frame's, so the frame reads as it always has; its selector repeats the
-		// column's because that rule's margin-inline:0 would otherwise win the inset back.
+	test("draws a fence's plane on the card's padding, with no gutter bleed", () => {
+		// Card 1511 retired the -18px hang: the frame's 2px rule and 16px of padding sit inside the
+		// plane, the plane sits on the card's own padding like every other block, and nothing is
+		// pulled outside it. The proof that the box lands there is measured on a served page
+		// (`extensions/file-browse/view/breakpoints.test.ts`), because a string cannot say where a
+		// box landed; what a string can say is that the bleeding rule is gone and the frame's own
+		// declarations are untouched.
 		expect(WEB_COMPONENTS_CSS).toContain(".bf-md pre{border:0;border-left:2px solid var(--border)");
-		expect(WEB_COMPONENTS_CSS).toContain(
-			".bf-md pre,.bf-pane__column .bf-md>pre{margin-left:calc(-2px - var(--space-4))}",
-		);
-		expect(WEB_COMPONENTS_CSS).toContain("@media print{.bf-md pre,.bf-pane__column .bf-md>pre{margin-left:0}}");
+		expect(WEB_COMPONENTS_CSS).not.toContain("margin-left:calc(-2px - var(--space-4))");
+		expect(WEB_COMPONENTS_CSS).toContain("white-space:pre-wrap");
 	});
 
 	test("strokes the tick in the appearance's canvas, not a literal white", () => {
