@@ -13,7 +13,6 @@
  *   bun run render:tools html <out.html>          write the gallery page
  *   bun run render:tools gallery <out.png>        capture the gallery full-page
  *   bun run render:tools tools <dir>              one PNG per rendering
- *   bun run render:tools post <dir>               the posting cards, one per part of a group
  *
  * Fixtures live in `fixtures/`, one module per tool family; this module is
  * the plumbing.
@@ -61,7 +60,7 @@ import wechat from "../../extensions/wechat/index.ts";
 import { registerTools as registerWorktreeTools } from "../../extensions/worktree/tools.ts";
 import { createFakePi } from "../../test/helpers/fakes.ts";
 import { ALL_EXTENSIONS_ENV, useEnv } from "../../test/helpers/env.ts";
-import { imageSize } from "../../test/helpers/image.ts";
+import { ansiLinesToHtml } from "../ansi-html.ts";
 import { escapeHtml } from "../../lib/kernel/core/escape.ts";
 import { captureFullPage } from "../capture/chrome.ts";
 import { numberArg } from "../cli.ts";
@@ -70,7 +69,6 @@ import { setThemeInstance, pageColors, theme as baseTheme } from "../theme.ts";
 import { TRANSCRIPT_NOTICE } from "../transcript-fixture.ts";
 import { FIXTURES, GALLERY_GROUPS, type ToolFixture } from "./fixtures/index.ts";
 import { fixtureState } from "./fixtures/state.ts";
-import { cardHtml, cardRows, cardWidthPx, figureHtml, postCards } from "./tool-post.ts";
 
 /**
  * The theme wrapped so the terminal's SGR decorations survive the capture.
@@ -383,6 +381,17 @@ export function galleryHtml(width = DEFAULT_WIDTH): string {
 	);
 }
 
+/**
+ * One labelled block: the gallery's figure, and the unit a page is measured in.
+ *
+ * The block is the renderer's own output, drawn unchanged — the caption names the tool and the
+ * fixture, so a reader can tell a real renderer from the generic fallback.
+ */
+export function figureHtml(rendering: Rendering, width: number): string {
+	const body = ansiLinesToHtml(rendering.lines(width));
+	return `<figure class="block"><figcaption>${escapeHtml(rendering.name)}<span>${escapeHtml(rendering.label)}</span></figcaption><pre>${body}</pre></figure>`;
+}
+
 /** A page holding exactly one block, for a per-tool capture. */
 function singleHtml(rendering: Rendering, width = DEFAULT_WIDTH): string {
 	return shell(rendering.name, width, figureHtml(rendering, width));
@@ -440,34 +449,7 @@ async function main(): Promise<void> {
 		}
 		return;
 	}
-	if (command === "post") {
-		const dir = resolve(args[1] ?? "assets/tool-posts");
-		mkdirSync(dir, { recursive: true });
-		const cards = postCards(renderings(), width);
-		const tooTall: string[] = [];
-		for (const card of cards) {
-			const out = join(dir, `${card.name}.png`);
-			await captureHtml(cardHtml(card, width), out, cardWidthPx(width));
-			// The page is drawn at the card's own width and its height is a row count, so the file
-			// is the check: a picture past 4:5 is one a timeline crops, whatever the split meant.
-			const size = imageSize(out);
-			const drawn = size === undefined ? "unknown size" : `${size.width}x${size.height}`;
-			if (size !== undefined && size.height * 4 > size.width * 5) tooTall.push(`${card.name} (${drawn})`);
-			console.log(`${out}\t${card.items.length} blocks\t${drawn}`);
-		}
-		const oversize = cards.flatMap((card) => card.oversize);
-		// The cards are written before either refusal, so a run that fails still leaves the set it
-		// drew: what it reports is the card to look at, not an absence.
-		if (oversize.length > 0) {
-			const named = oversize.map((block) => `${block.name} (${block.rows} rows of ${cardRows(width)})`);
-			throw new Error(`a block is taller than a card: ${named.join(", ")} — widen --width`);
-		}
-		if (tooTall.length > 0) {
-			throw new Error(`a card passed 4:5: ${tooTall.join(", ")} — the page drew taller than its rows`);
-		}
-		return;
-	}
-	throw new Error("usage: bun run render:tools <list|render|html|gallery|tools|post> [name|out|dir] [--width n]");
+	throw new Error("usage: bun run render:tools <list|render|html|gallery|tools> [name|out|dir] [--width n]");
 }
 
 if (import.meta.main) {
