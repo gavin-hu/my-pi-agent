@@ -115,7 +115,7 @@ function paths(node: Structure, at = ""): { path: string; node: Structure }[] {
 }
 
 /** The first place two documents' block lists disagree, or `""` when they say the same thing. */
-export function compare(want: readonly Block[], got: readonly Block[]): string {
+export function compareBlocks(want: readonly Block[], got: readonly Block[]): string {
 	const length = Math.max(want.length, got.length);
 	for (let index = 0; index < length; index += 1) {
 		const a = want[index];

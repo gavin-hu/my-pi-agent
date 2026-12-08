@@ -18,7 +18,7 @@ import { renderMarkdownDocument } from "../../../extensions/file-browse/view/mar
 import { REVIEW_CSS } from "../../../extensions/plan/web/web-page.ts";
 import { WEB_ROW_JS } from "../../../extensions/plan/web/web-row.ts";
 import { BY_MARK_ROW, CORPUS, EXPECTED_DIFFS } from "../../../test/helpers/markdown-corpus.ts";
-import { blocks, compare, type Structure, structure } from "../../../test/helpers/markdown-structure.ts";
+import { blocks, compareBlocks, type Structure, structure } from "../../../test/helpers/markdown-structure.ts";
 import { rule, rulesClass } from "../../../test/helpers/web-classes.ts";
 import { INLINE_MARKDOWN_JS } from "../../shared/markdown/inline.ts";
 import { type MarkdownBlock, scanBlocks, splitLines } from "../../shared/markdown/scan.ts";
@@ -181,7 +181,7 @@ function island(block: MarkdownBlock): IslandBlock {
 }
 
 /** The review's document: one wrapper per block, drawn by the fragment the page ships. */
-function renderReview(source: string): Structure {
+function reviewDocument(source: string): Structure {
 	const { renderBlock, drawRow } = reviewFragment();
 	const policy = { block: (wrap: ReviewNode, block: unknown): boolean => drawRow(wrap, block) };
 	const root: Structure = { tag: "#root", class: "", text: "", children: [] };
@@ -195,25 +195,25 @@ function renderReview(source: string): Structure {
 }
 
 /** The browse page's document: the server's own string, parsed back into one tree. */
-function renderBrowse(source: string): Structure {
+function browseDocument(source: string): Structure {
 	return structure(renderMarkdownDocument(source, "", {}).html);
 }
 
 describe("the corpus, through both hosts", () => {
 	for (const { name, source } of CORPUS) {
 		test(name, () => {
-			expect(compare(blocks(renderBrowse(source)), blocks(renderReview(source)))).toBe("");
+			expect(compareBlocks(blocks(browseDocument(source)), blocks(reviewDocument(source)))).toBe("");
 		});
 	}
 
 	test("the comparator bites: a primitive, a text and a length each show up", () => {
 		// A comparator that cannot be wrong is a comparator that proves nothing, so each way a
 		// document can differ is handed to it once, with the path it must name.
-		expect(compare([{ primitive: "fence", text: "a" }], [{ primitive: "paragraph", text: "a" }])).toContain(
+		expect(compareBlocks([{ primitive: "fence", text: "a" }], [{ primitive: "paragraph", text: "a" }])).toContain(
 			"primitive",
 		);
-		expect(compare([{ primitive: "fence", text: "a" }], [{ primitive: "fence", text: "b" }])).toContain("text");
-		expect(compare([{ primitive: "hr", text: "" }], [])).toContain("unexpected");
+		expect(compareBlocks([{ primitive: "fence", text: "a" }], [{ primitive: "fence", text: "b" }])).toContain("text");
+		expect(compareBlocks([{ primitive: "hr", text: "" }], [])).toContain("unexpected");
 	});
 
 	test("every difference the corpus allows is named, with the host that draws it", () => {
