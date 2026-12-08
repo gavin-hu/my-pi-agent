@@ -138,3 +138,36 @@ describe("the outline a built page is framed with", () => {
 		expect(data.outline.find((item) => item.text === "Steps")?.removed).toBeUndefined();
 	});
 });
+
+describe("the old half a page carries", () => {
+	const before = "# Title\n\n## Goal\n\nShip the old thing.\n";
+	const after = "# Title\n\n## Goal\n\nShip the new thing.\n";
+
+	test("carries the words a moved block replaced, as blocks", () => {
+		const data = reviewPageData({
+			base: "",
+			path: "~/.pi/agent/plans/probe/plan.md",
+			content: after,
+			baseline: sectionDigests(before),
+			baselineText: before,
+			caller: { role: "owner" },
+			token: "tok",
+			canApprove: true,
+		});
+		const moved = data.blocks.find((block) => block.lines.some((line) => line.includes("Ship the new thing")));
+
+		expect(moved?.before?.map((block) => block.lines.join("\n"))).toEqual(["Ship the old thing."]);
+		// The unchanged heading says nothing: only the block that moved carries an old half.
+		expect(data.blocks.find((block) => block.kind === "heading")?.before).toBeUndefined();
+	});
+
+	test("carries none when the baseline holds only digests", () => {
+		// A baseline an earlier build wrote, and a plan past the entry's bound: both mark and neither
+		// invents a diff, which is the page's existing "cannot compare at that depth" answer.
+		const { data } = built(after, sectionDigests(before));
+		const moved = data.blocks.find((block) => block.lines.some((line) => line.includes("new thing")));
+
+		expect(data.changed).toContain(moved?.start);
+		expect(data.blocks.every((block) => block.before === undefined)).toBe(true);
+	});
+});
