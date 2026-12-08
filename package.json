@@ -155,6 +155,7 @@
     "capture:video": "bun run scripts/shots/video.ts",
     "capture:tools": "bun run scripts/tools/index.ts gallery assets/screens/tool-renderings.png",
     "capture:tool-pngs": "bun run scripts/tools/index.ts tools assets/tools",
+    "capture:tool-posts": "bun run scripts/tools/index.ts post assets/tool-posts",
     "report:versions": "bun run scripts/peer-versions.ts",
     "report:notes": "bun run scripts/release-notes.ts",
     "sync:docs": "bun run scripts/docs-assets.ts",

@@ -24,6 +24,25 @@ import { WORKTREE_FIXTURES } from "./worktree.ts";
 export { JOB_RECORDS } from "./jobs.ts";
 export type { FixtureResult, ToolFixture } from "./types.ts";
 
+/**
+ * One of the gallery's sections: a group, and the words the page and a post card head it with.
+ *
+ * The three are here rather than in the page builder because a card names its group too, and a
+ * title spelled in two modules is a title that moves in one of them.
+ */
+export interface GalleryGroup {
+	key: ToolFixture["group"];
+	title: string;
+	note: string;
+}
+
+/** The gallery's three sections, in the order the page and the committed strip use. */
+export const GALLERY_GROUPS: readonly GalleryGroup[] = [
+	{ key: "transcript", title: "Transcript", note: "the user nameplate, a notice, and the turn rule" },
+	{ key: "builtin", title: "Pi built-ins", note: "real renderers: diffs, highlighting, previews" },
+	{ key: "package", title: "Package tools", note: "each extension's own renderer, or the generic fallback" },
+];
+
 /** Every gallery entry, in the order the gallery and its committed PNG use. */
 export const FIXTURES: ToolFixture[] = [
 	...TRANSCRIPT_FIXTURES,
