@@ -15,13 +15,21 @@
 
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { type Static, Type } from "typebox";
-import { askId, askText, DEFAULT_QUESTION, MAX_MESSAGE_TEXT, MESSAGE_KINDS } from "../../lib/shared/session/mail.ts";
-import { notDeliveredLine, sendOutcome } from "../../lib/shared/session/client.ts";
 import { StringEnum } from "../../lib/kernel/host/tool-schema.ts";
-import { reuseText, toolDetails } from "../../lib/surface/tui/tool.ts";
+import { notDeliveredLine, sendOutcome } from "../../lib/shared/session/client.ts";
+import { askId, askText, DEFAULT_QUESTION, MAX_MESSAGE_TEXT, MESSAGE_KINDS } from "../../lib/shared/session/mail.ts";
 import { SEPARATORS } from "../../lib/surface/tui/glyphs.ts";
-import { callLine, detailsOrLine, isTailResult, TailResult } from "../../lib/surface/tui/tool.ts";
-import { formatAsk, formatRead, formatSend, formatStatus, cursorNote } from "./format.ts";
+import {
+	callLine,
+	detailsOrLine,
+	isTailResult,
+	reuseBuilding,
+	reuseText,
+	TailResult,
+	toolDetails,
+} from "../../lib/surface/tui/tool.ts";
+import type { SessionChannel } from "./api.ts";
+import { cursorNote, formatAsk, formatRead, formatSend, formatStatus } from "./format.ts";
 import {
 	ACTION_FIELDS,
 	MAX_CURSOR,
@@ -31,18 +39,17 @@ import {
 	MAX_PATHS,
 	MAX_REFERENCE,
 	MIN_PATHS,
+	NOT_ON_BUS,
 	normalizeAction,
 	normalizeCursor,
 	normalizeLimit,
-	NOT_ON_BUS,
 	REFERENCE_PATTERN,
 	settleReadCursor,
 	TOOL_NAME,
 } from "./protocol.ts";
 import { collapsedLine, resultSections } from "./result.ts";
 import type { BusRow } from "./rows.ts";
-import type { SessionChannel } from "./api.ts";
-import type { SessionDetails, DiscardResult } from "./types.ts";
+import type { DiscardResult, SessionDetails } from "./types.ts";
 
 export { TOOL_NAME };
 
@@ -317,8 +324,9 @@ export function registerTools(pi: ExtensionAPI, bus: SessionChannel): void {
 			const value = outcome.details;
 			const sections = options.expanded ? resultSections(value) : undefined;
 			if (!sections) {
-				text.setText(collapsedLine(theme, value));
-				return text;
+				// The summary is a cell list, so it is built at the width it is drawn at: a line handed
+				// to Text wraps, and a second row without the rail reads as part of the body.
+				return reuseBuilding(context?.lastComponent, (width) => [{ text: collapsedLine(theme, value, width) }]);
 			}
 			const previous = context?.lastComponent;
 			const view = isTailResult<BusRow>(previous) ? previous : new TailResult<BusRow>(sections, theme);

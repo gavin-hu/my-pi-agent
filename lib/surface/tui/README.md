@@ -250,6 +250,10 @@ Then the rules, in one line each:
   the label, and it yields whole parts, its last one first, so a narrow terminal loses a
   fact rather than half a word (`rows.ts`). A `pair` row is the exception its caller asked
   for, and `hold: 0` is the escape.
+- A block that builds a line builds it at the width it is drawn at: `LinesAtWidth.building`
+  turns the width into the line, so a summary drops a whole cell and a row keeps its facts,
+  instead of a string being assembled for an 80-column terminal and cut at 40. A line handed
+  to Pi's `Text` wraps, and the wrapped row has no rail — it reads as part of the body.
 - A screen never subtracts: it declares its sections and the frame returns the body rows
   it left, so no surface keeps its own count of the chrome around its body. A screen is a
   value (`lib/surface/tui/screen.ts`): a surface hands over its words and its rows, and the
