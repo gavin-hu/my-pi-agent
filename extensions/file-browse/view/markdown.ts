@@ -390,7 +390,10 @@ function renderFence(block: MarkdownBlock): string {
 	const cls = language === "" ? "" : ` class="${MARKDOWN_SHAPE.fence.languagePrefix}${escapeHtml(language)}"`;
 	const highlighter = fenceLanguage(info);
 	const code = highlighter === undefined ? escapeHtml(body.join("\n")) : highlightLines(body, highlighter).join("\n");
-	return `<pre><code${cls}>${code}</code></pre>`;
+	// The same caption the walk writes, from the same reading of the fence's info: a fence that named a
+	// language says which one above its box, and one that named none draws no label at all.
+	const label = language === "" ? "" : `<div class="${MARKDOWN_SHAPE.fence.label}">${escapeHtml(language)}</div>`;
+	return `${label}<pre><code${cls}>${code}</code></pre>`;
 }
 
 /** A heading is drawn at its own level and gets a stable anchor; the outline reads what it draws. */
