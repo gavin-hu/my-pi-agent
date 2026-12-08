@@ -205,18 +205,24 @@ describe("file page", () => {
 		expect(html).toContain("a&lt;b&gt;.txt</span></footer>");
 	});
 
-	test("splits a nested path so the name heads the row, and wears the content's column", () => {
+	test("splits a nested path, links its folder, and keeps the row one line tall", () => {
 		const html = filePage("sub/b.md", markdownView(["# hi"]));
-		// The directory is quiet and the name is in ink, so the row agrees with the card's own title
-		// instead of repeating it; the title attribute keeps the path a reader can copy in one piece.
+		// The directory is quiet, is the folder's own page, and the name is in ink: the row agrees with
+		// the card's title instead of repeating it, and a deep file gets a way back up. The title
+		// attribute keeps the whole path a reader can copy in one piece.
 		expect(html).toContain('<span class="browse-content-head__path" title="sub/b.md">');
 		expect(html).toContain(
-			'<span class="browse-content-head__dir">sub/</span><span class="browse-content-head__name">b.md</span>',
+			'<a class="browse-content-head__dir" href="/browse/sub" title="Browse sub/">sub/</a><span class="browse-content-head__name">b.md</span>',
 		);
-		// The row is the kit's pane head, narrowed by this page: no inset of its own, and no hairline
-		// over a card that already draws the frame's edge.
-		expect(BROWSE_CSS).toContain(".browse-page .bf-pane__head{padding-inline:0;border-bottom:0}");
-		expect(BROWSE_CSS).toContain(".browse-content-head__name{color:var(--text)}");
+		// A file at the served root has no folder to link: the row starts with the name.
+		expect(filePage("a.txt", textView(["x"]))).toContain('<span class="browse-content-head__dir"></span>');
+		// The row is the kit's pane head, narrowed by this page: its own height rather than a chrome band,
+		// no inset of its own, and no hairline over a card that already draws the frame's edge.
+		expect(BROWSE_CSS).toContain(
+			".browse-file .bf-pane__head{min-height:0;padding:var(--space-3) 0 var(--space-2);border-bottom:0}",
+		);
+		expect(BROWSE_CSS).toContain(".browse-file .bf-pane__content{padding-top:var(--space-3)}");
+		expect(BROWSE_CSS).toContain(".browse-content-head__dir:hover,.browse-content-head__dir:focus-visible{");
 	});
 });
 

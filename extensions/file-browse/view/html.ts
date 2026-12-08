@@ -376,7 +376,11 @@ export function renderFilePage(page: FilePage): string {
 	// its icon, its name and the actions — so the facts are not said again there, and a deep path is a
 	// line a reader reads instead of the tree's title attribute. The directory is quiet and the name is
 	// in ink, because the same name heads the card and the row has to agree with it rather than repeat it.
-	const contentHead = `<p class="browse-content-head"><span class="browse-content-head__path" title="${escapeHtml(page.rel)}"><span class="browse-content-head__dir">${escapeHtml(dir)}</span><span class="browse-content-head__name">${escapeHtml(name)}</span></span><span class="bf-record__meta">${escapeHtml(meta)}</span></p>`;
+	// A directory is also the page it names: the prefix is the one way back up from a deep file.
+	const parent = dir
+		? `<a class="browse-content-head__dir" href="${page.base}/browse/${encodePath(dir.slice(0, -1))}" title="${escapeHtml(`Browse ${dir}`)}">${escapeHtml(dir)}</a>`
+		: `<span class="browse-content-head__dir"></span>`;
+	const contentHead = `<p class="browse-content-head"><span class="browse-content-head__path" title="${escapeHtml(page.rel)}">${parent}<span class="browse-content-head__name">${escapeHtml(name)}</span></span><span class="bf-record__meta">${escapeHtml(meta)}</span></p>`;
 	const head = `<div class="bf-record__head">${iconMarkup(spec)}<h1 class="bf-record__title">${escapeHtml(name)}</h1><span class="bf-spacer"></span>${renderFileActions(page, download, wrap)}</div>`;
 
 	const isMarkdown = page.file.kind === "markdown";
@@ -419,7 +423,7 @@ export function renderFilePage(page: FilePage): string {
 		rootLabel: page.rootLabel,
 		tree: page.tree,
 		currentRel: page.rel,
-		mainClass: rendered ? "browse-page browse-measure" : "browse-page",
+		mainClass: rendered ? "browse-page browse-measure browse-file" : "browse-page browse-file",
 		paneHead: contentHead,
 		keys,
 		main: `<div class="bf-record">${head}${content}</div>\n    ${notes.map((note) => `<p class="bf-note">${escapeHtml(note)}</p>`).join("\n    ")}`,
