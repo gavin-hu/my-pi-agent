@@ -26,6 +26,18 @@ function scratch(name: string): string {
 	return dir;
 }
 
+/**
+ * The temp root a body sees.
+ *
+ * The window's promise is the variable a library resolves — `TMPDIR` — so that is the value a case
+ * reads. `os.tmpdir()` is asked as well wherever the platform derives it from that variable, because
+ * that is where the end-to-end claim is observable; Bun answers a cached root on Windows, so there the
+ * variable is the whole of what moves and this case holds the queue rather than the resolution.
+ */
+function bodyTempDir(): string {
+	return process.platform === "win32" ? (process.env.TMPDIR ?? "") : tmpdir();
+}
+
 describe("the temp-directory window", () => {
 	test("two windows never see each other's directory", async () => {
 		const first = scratch("window-a");
@@ -36,12 +48,12 @@ describe("the temp-directory window", () => {
 			open = done;
 		});
 		const one = withTempDir(first, async () => {
-			seen.push(tmpdir());
+			seen.push(bodyTempDir());
 			await gate;
-			seen.push(tmpdir());
+			seen.push(bodyTempDir());
 		});
 		const two = withTempDir(second, async () => {
-			seen.push(tmpdir());
+			seen.push(bodyTempDir());
 		});
 		await Promise.resolve();
 		open();

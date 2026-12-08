@@ -6,6 +6,232 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.34.0] - 2026-12-08
+
+### Added
+
+- `skills`: **the design pass answers with a document, not a message** — `design` returns one self-contained HTML document built from `references/doc.html`, ten sections over one `<style>` and no script, so a feature's states, options and money are read in the format they ship in; the sign-off matrix is a row per discipline, a name or why it is not required, and `references/example.html` is a body fragment with no style of its own
+
+- `code-review`: the file view keeps the reader's place
+
+- `session-bus`: opt-in clear-on-read — end a message once a read marks it told
+
+- `file-browse`: three looks for the Markdown walk, decided by preview (and the fence's label, fade and note-table floor)
+
+- `tool-renderings`: the gallery splits into per-group images sized for an X post
+
+- `web`: the document has no width of its own
+
+- `plan`: plan review: the outline says how long a section is and where the reader is
+
+- `plan`: live plan review: catch up on reconnect, carry a frame's state, keep the draft, survive a round
+
+- `plan`: /plans Enter reads a plan on the terminal reader; the browser page becomes `w`
+
+- `lib`: one MarkdownView: the review's block walk as a kit module, the board's note as second entrant
+
+- `plan`: plan review: File changes reads as an index into the change
+
+- `plan`: plan review: the Changed view shows a diff, not a mark
+
+- `web`: the document's fences and tables are inset from the card, not edge to edge
+
+- `file-browse`: the file card's four copy/download actions fold into one ⋯ menu
+
+- `file-browse`: the pane drops its filter row, outline and header; fold-all joins the root
+
+- `web`: rendered Markdown reads at one width, and its fences never wrap
+
+- `serve`: a warning below the shell's 860px width
+
+- `code-review`: the file body comes from the kit, unwrapped
+
+- `preview`: a skill that renders real UI options and returns one pick
+
+- `file-browse`: a file rail and a review-first column in the three-pane file page
+
+- `web`: the Markdown prose is redesigned from the browse page's treatment, so a plan reads like a README
+
+- `scripts`: end the run with the plan it ran, so a truncated transcript still says which gate ran
+
+- `plan`: enter asks once — plan.enter (auto|manual) plus a session-scoped grant
+
+- `plan`: draw each section's typed lines as a matrix, with no parser change
+
+- `file-browse`: the browse page says a file changed under it, not only a folder
+
+- `plan`: a plan's step progress survives the session, because the file's boxes are written from the todo list
+
+- `docs`: a page's share card can be its own picture
+
+- `session-bus`: a sender can withdraw an ask nobody can answer, and cannot take a live peer's mail
+
+### Changed
+
+- `repo`: 24 stale worktree-* branches outlived their lands
+
+- `file-browse`: no max-width token survives in the document's family
+
+- `file-browse`: browse+review: a document reads at 87 characters, prose centred, data blocks full width
+
+- `serve`: re-shoot the plan review and the code review after the frame
+
+- `board`: ship gavin's rewrite of the team article
+
+- `assets`: ground the team article in my-pi-agent rather than generic Pi
+
+- `board`: add an articles/ collection, starting with "How to manage your agent team"
+
+- `docs`: first-board tutorial — join, the page, both presents, and the landing
+
+- `docs`: curate the site — fewer pages, one job each, no internal notes
+
+- `file-browse`: a rendered browser suite pins the three-pane breakpoints
+
+- `check`: a hard-coded elapsed in the closing line would pass every duration case
+
+- `plan`: name the manual-only no-UI refusal in the case that pins it
+
+- `file-browse`: the page head matches the board's, and the chrome's hairline runs unbroken
+
+- `serve`: one rail-and-pane frame across the three served pages
+
+- `docs`: publish the agent-team article page
+
+- `plan`: one rule table teaches and reports every shape a plan owes
+
+- `file-browse`: split the code tokenizer into one module per language
+
+- `plan`: fold the tool surface to the three fields it actually reads
+
+- `board`: board/view: the frame template splits into chrome, lanes and frame chunks
+
+- `board`: drop isReadCall from the kernel/host/policy.ts exports row
+
+- `plan`: remove the review share feature entirely
+
+- `test`: test/README.md still says a serial run is the default, which #1444 made false
+
+- `scripts`: bun run check pays for its own structure: a serial chain, one worker, and a case budget with no ceiling
+
+- `code-review`: one `getJson` beside `postJson`, adopted by both GET sites
+
+- `board`: three exports #1441 orphaned — writeRefusal, readActionsText, isReadCall
+
+- `bytefly`: the Shift+Tab editor survives a session switch, and the suite proves the switch and the race
+
+- `docs`: board-domain.md names six dead exports and a moved module in its actions.ts paragraph
+
+- `browse`: a gate reclaims the browser profiles it leaves behind, with one quiet line
+
+- `file-browse`: the pane's gutter holds one statement of the facts, and an empty foot is not drawn
+
+- `check`: a declaration change plans the layer it declares, not the tree
+
+- `plan`: a claim's `— run:` names a file, and a case that moves leaves the claim stale
+
+- `tui`: `isDismissKey` names the close keys, and `/todos` adopts it
+
+- `plan`: the page says a card's verify is one of its plan's claims, read at the present
+
+- `board`: the card's required fields say so, funded by deleting two restatements
+
+- `board`: the board's prompt names only verbs the table publishes, and pays its verb list once
+
+- `doctor`: every check row's condition is one its named probe can decide
+
+- `plan`: a `## Changes` surface is drawn in its medium, or says why a list is enough
+
+- `plan`: the step list is named `Steps` in the contract, and `Approach` reads as a stored plan's own spelling
+
+- `plan`: a write renaming `Steps` back to `Approach` would leave every suite green
+
+- `docs`: an article's header is its own surface, drawn for X
+
+- `docs`: the plan review capture fits the size a feed takes
+
+- `skills`: a design document's sketch is Mermaid in a `<pre class="mermaid">` captioned with its medium, and the shape reference carries the dialect column a reader checks it against
+
+### Removed
+
+- `skills`: `design`'s `references/doc.md` and `example.md` are gone — the HTML template and its body fragment answer both questions now, and a Markdown reference would be a second copy of the shape the pass returns
+
+### Fixed
+
+- `web`: a numbered code panel wraps under its code column
+
+- `session-bus`: mail ages without a live heartbeat — a standing sweep
+
+- `rows`: a call line that does not fit at 40 columns wraps to a second row with no rail
+
+- `board`: a narrow row keeps its label, and the trailing cell yields whole parts instead of half a word
+
+- `file-browse`: browse sidebar opens on the file being read: reveal the aria-current tree row on load
+
+- `file-open`: `/open @path` completes and resolves in the worktree, not the main checkout
+
+- `file-browse`: a fence's ink starts 18px inside the paragraph edge the page promises
+
+- `file-browse`: the ≤860 band draws no Files row, though the collapse asks for one
+
+- `file-browse`: a README's lists, setext headings and HTML comments render as written
+
+- `web`: the width floor is three numbers — rule 859.98, copy 720, pre-wrap 720 on a pane
+
+- `file-browse`: the breakpoint suite pins 776 where #1482 shipped 1012
+
+- `board`: the Team tab's Waiting pane draws only mail an inbox holds
+
+- `code-review`: the rail follows the cursor, ? opens the sheet, and a stale mark can be cleared
+
+- `serve`: a rail-less page is one column
+
+- `code-review`: the page's address names its comparison
+
+- `code-review`: the capture photographs a diff, not the scope refusal
+
+- `test`: two bare gate runs oversubscribe one box, and the reds are starvation
+
+- `test`: kill a reclaimed slot's orphaned browser before sweeping its profile
+
+- `plan`: admit by capability, name only open doors, and refuse a table where a reader parses items
+
+- `bytefly`: one role on the composer's top rule
+
+- `board`: board page: a frame repaints the card that moved, not the lane it sits in
+
+- `session-bus`: a beat landing after a peer's prune re-creates the row without its claims
+
+- `todo`: `/todos` settles its window against the room the walk gave it
+
+- `plan`: a `## File changes` line reads a bare path as well as a backticked one
+
+- `session-bus`: a served row's claims are dropped intermittently in the full sweep (macOS)
+
+- `tui`: a status chip adds a row under Pi's footer, so a bytefly-off board still loses its closing rule
+
+- `doctor`: a half's mark is the worst of its rows, and every report row names a table check
+
+- `plan`: a landed plan's close says every declared file was untouched, so its File changes deviation is false
+
+- `session-bus`: on Windows every start reports "no start token" as a degraded step
+
+- `plan`: an empty `## Outcome` is accepted, so the session goal silently becomes the plan's title
+
+- `session-bus`: unheld mail ends an hour after its record dies, and session discard ends the ones a session names
+
+- `memory`: read a note's trailer from the last field-led comment, so `<!--` in the text keeps its fields
+
+- `board`: the footer's lead chip lapses with its lease, and one standing rule serves the chip, the page and `/lead`
+
+- `ci`: windows is the only red job — 32 cases, from a path joined to itself to a stamp blind to a same-length rewrite
+
+- `test`: a `settle(n)` after an async write bets the machine is fast enough, and two panes make that bet wrong
+
+- `scripts`: the gate's cases measure the box they declare, so a four-core runner plans three workers and the case still reads four
+
+- `test`: the slot root and the temp-directory window are read as the platform builds them, so Windows stops failing on `/base`
+
 ## [0.33.0] - 2026-12-05
 
 ### Added
@@ -9606,7 +9832,8 @@ one installable Pi package.
   the worktree it ran in, and the rewind end-to-end test seeds its snapshot with
   the native repo root.
 
-[Unreleased]: https://github.com/gavin-hu/my-pi-agent/compare/v0.33.0...HEAD
+[Unreleased]: https://github.com/gavin-hu/my-pi-agent/compare/v0.34.0...HEAD
+[0.34.0]: https://github.com/gavin-hu/my-pi-agent/compare/v0.33.0...v0.34.0
 [0.33.0]: https://github.com/gavin-hu/my-pi-agent/compare/v0.32.0...v0.33.0
 [0.32.0]: https://github.com/gavin-hu/my-pi-agent/compare/v0.31.0...v0.32.0
 [0.31.0]: https://github.com/gavin-hu/my-pi-agent/compare/v0.30.0...v0.31.0
