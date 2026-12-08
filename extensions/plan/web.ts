@@ -24,12 +24,13 @@ import {
 } from "../../lib/surface/http/index.ts";
 import { type ArmTimer, defaultInterval, defaultTimer, type RepeatTimer } from "../../lib/kernel/core/timer.ts";
 import { createTeardown } from "../../lib/kernel/host/teardown.ts";
-import { stripFeedback, type PlanAnnotation } from "./feedback.ts";
+import { parseFeedback, stripFeedback, type PlanAnnotation } from "./feedback.ts";
 import { FieldNote } from "./field-note.ts";
 import { PlanStore, StoredPlan } from "./plans.ts";
-import { SectionDigest } from "./doc/digest.ts";
-import { ReviewCaller } from "./types.ts";
+import { pageRevision, SectionDigest } from "./doc/digest.ts";
+import { ReviewCaller, ReviewFrame } from "./types.ts";
 import { handleReviewRequest, type ReviewContext, type SaveResult } from "./web/web-router.ts";
+import { frameText } from "./web/web-frames.ts";
 import { reviewPageData, type ReviewPageData } from "./web/web-payload.ts";
 import { saveOwnerAnnotations } from "./web/web-write.ts";
 import { createStreams } from "../../lib/surface/stream/server.ts";
@@ -259,7 +260,7 @@ export function createPlanWebReview(store: PlanStore, deps: PlanWebReviewDeps): 
 			stopTicker();
 			// A page still open has no decision to make, so it is told why it stops
 			// updating, and its stream is ended with that frame rather than after it.
-			streams.end("closed");
+			streams.end(frameText({ kind: "closed" }));
 			resolveDone(result);
 		};
 
@@ -281,14 +282,16 @@ export function createPlanWebReview(store: PlanStore, deps: PlanWebReviewDeps): 
 			const next = stripFeedback(current.content);
 			// Someone saved the plan outside this page: the readers must see the new
 			// body, and the next save must anchor against it rather than 409.
-			if (next !== pageText) notifyPlanChange();
-			pageText = next;
+			if (next !== pageText) {
+				announce({ kind: "plan", rev: pageRevision(next) });
+				pageText = next;
+			}
 			return current;
 		};
 		// Set below, once the stream set exists; a page load before that has no
-		// reader to notify and nothing to notify it about.
-		let notifyPlanChange: () => void = () => {};
-		notifyPlanChange = () => streams.broadcast("plan");
+		// reader to announce to and nothing to announce.
+		let announce: (frame: ReviewFrame) => void = () => {};
+		announce = (frame) => streams.broadcast(frameText(frame));
 
 		/**
 		 * Notice a plan file this review did not write.
@@ -296,10 +299,14 @@ export function createPlanWebReview(store: PlanStore, deps: PlanWebReviewDeps): 
 		 * A review owns the page, not the file: a browser page opens in normal mode, and
 		 * the plan is a markdown file a user or another tool can rewrite while the page
 		 * is open. The check compares the stripped text with what this session last rendered
-		 * and only announces — it never writes `pageText`, which is this poll's own baseline
-		 * and nothing else: a save is anchored to the revision its page named, not to the
-		 * session's text. So an edit under an open page reaches every reader, and the review's
-		 * own save, whose text is unchanged, says nothing.
+		 * and announces the revision that replaced it. The save's own anchor is not this
+		 * text: a save is checked against the revision its page named, inside the store's
+		 * write turn, so adopting the text here cannot relax it.
+		 *
+		 * Announcing and adopting are one step. A poll that announced a change without
+		 * advancing `pageText` announced the same edit every second, so a page that declined
+		 * the refetch — a draft in progress — was told again on every tick. One change is one
+		 * frame now, and a page that reads it at its own pace is not hurried.
 		 *
 		 * A poll rather than an `fs.watch`: the house rule, and one stat plus one read
 		 * per interval costs less than the watcher's platform-dependent event
@@ -308,7 +315,10 @@ export function createPlanWebReview(store: PlanStore, deps: PlanWebReviewDeps): 
 		const checkPlanFile = async (): Promise<void> => {
 			const current = await store.read(cwd, plan.path);
 			if (!current) return;
-			if (stripFeedback(current.content) !== pageText) notifyPlanChange();
+			const next = stripFeedback(current.content);
+			if (next === pageText) return;
+			announce({ kind: "plan", rev: pageRevision(next) });
+			pageText = next;
 		};
 
 		/**
@@ -348,7 +358,9 @@ export function createPlanWebReview(store: PlanStore, deps: PlanWebReviewDeps): 
 			const saved = await saveOwnerAnnotations({ store, cwd, path: plan.path, rev }, annotations, notes);
 			if (!saved.ok) return saved;
 			savedPlan = saved.plan;
-			streams.broadcast("comment");
+			// A comment frame names how many comments the plan now carries: a tab that already
+			// lists that many has nothing to fetch, and one that lists fewer re-reads.
+			announce({ kind: "comment", count: parseFeedback(saved.plan.content).length });
 			return { ok: true };
 		};
 
