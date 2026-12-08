@@ -20,6 +20,8 @@ One sentence: this change will do Y, given Z. A request that arrives as a soluti
 already one option; recover the problem behind it first. If the sentence cannot settle the question, ask one
 `question` call with two to four labelled options; never run an interview.
 
+Name the tier: **small** (nothing stored, one surface) returns the strip and sections 1, 4, 5, 8 and 9; above it, all ten.
+
 ## 2. Read the evidence, and say what you could not
 
 The project's own rules are constraints, not background: its tests, its size and layering bars, its design
@@ -33,8 +35,7 @@ and the revision.
 What a person can now do that they could not, in three to six steps a reader could watch happen; then the
 states of it — empty, loading, partial, error, permission-denied, long — and how a person gets out of the ones
 that strand them. Three to seven acceptance criteria, each observable and testable, and the non-goals a user
-would reasonably expect. Name no component here: [`references/feature.md`](./references/feature.md) has the
-states table and the rules.
+would reasonably expect. Name no component: [`references/feature.md`](./references/feature.md) has the rules.
 
 ## 4. List what must remain true
 
@@ -48,9 +49,9 @@ decides, and a rule the project does not state is absent rather than imported.
 Each a different *where* — where in the frame, where the code lives, which key, which field, what is stored
 and when — never a different amount of effort. One row of `Decision` each, six cells:
 [`references/options.md`](./references/options.md) has the schema and the bar. Then the decisive constraint by
-id and authority, the option it beat, the evidence for the margin, and the disconfirming fact with the
-cheapest test that would show it — that test is `Proof`'s first row and the work's first step. Anything
-unsatisfied goes in `Unmet` with a name who accepted it.
+id and authority, the option it beat, the margin, and the disconfirming fact with the cheapest test that would
+show it — that test is `Proof`'s first row and the work's first step. Anything unsatisfied goes in `Unmet`
+with a name who accepted it.
 
 ## 6. Break it into parts, and draw what prose would blur
 
@@ -58,8 +59,8 @@ One row per part in `Shape`: its medium, its owner and lifetime, how it fails, h
 it. A part that writes state outside the system, or that only a person can correct, owes a repair path; else `—`.
 [`references/shape.md`](./references/shape.md) has the media, [`money.md`](./references/money.md) the money
 record rules. Then ask, per part, whether a competent builder could misbuild it from its row alone: if yes,
-draw it in the medium that carries the answer; if no, the row is the design and the document says which part
-it meant. Never a sketch to satisfy a name, and never a section per kind of thing.
+draw it in the medium that carries the answer; if no, the row is the design and the document says which part it
+meant — never a sketch to satisfy a name, never a section per kind of thing.
 
 ## 7. Prove it, and red-team once
 
@@ -85,8 +86,8 @@ template, say the document is unsaved, and say the project's own way to keep it.
 - Every constraint is answered by the pick and proved, or named in `Unmet` with who accepted it.
 - Every part answers its five obligations — `—` is an answer — every medium drawn has its checks met, and every
   sketch is labelled with its medium.
-- Every red-team finding has a disposition, or the absence of the pass is stated; the `Evidence` line names
-  what was not read.
+- Every red-team finding has a disposition, or the absence of the pass is stated; `Evidence` names what was
+  not read.
 - Nothing was written: no file, no plan, no store.
 
 ## Stop conditions
