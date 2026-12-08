@@ -11,15 +11,20 @@
 
 export const WEB_COLLAB_JS = String.raw`  /**
    * Another open page changed the review: a comment landed, or the plan was saved.
+   *
    * The island is the one contract, so the page re-reads it and re-renders rather
-   * than growing a second update path. A draft in progress is never thrown away;
-   * the status line says what arrived instead.
+   * than growing a second update path. The frame says whether there is anything to
+   * read — the revision for a plan, the count for a comment — and a frame this page
+   * already holds is answered with nothing, which is what keeps a busy session from
+   * repainting under a reader who is looking at the page. A draft in progress is
+   * never thrown away; the status line says what arrived instead.
    */
   function refreshFromServer(event) {
-    var kind = event && event.data ? String(event.data).trim() : "";
+    var frame = parseFrame(event && event.data);
+    if (!frame) return;
     // A terminal frame is the server saying this page will not update again: being
     // told beats reading "Offline".
-    if (kind === "closed") {
+    if (frame.kind === "closed") {
       if (saved || approved || closed) return;
       closed = true;
       clearDraft();
@@ -30,11 +35,13 @@ export const WEB_COLLAB_JS = String.raw`  /**
       return;
     }
     if (saved || approved || closed) return;
+    // The frame's own news: a plan this page already renders, or a count it already lists.
+    if (!frameIsNews(frame, { rev: typeof data.rev === "string" ? data.rev : "", count: annotations.length })) return;
     if (draftTextarea(planEl)) {
       setStatus("A change arrived; finish or discard your draft to see it.");
       return;
     }
-    reloadIsland(kind === "plan" ? "The plan changed on disk; showing the new version." : "Updated with a new comment.");
+    reloadIsland(frame.kind === "plan" ? "The plan changed on disk; showing the new version." : "Updated with a new comment.");
   }
 
   /**
