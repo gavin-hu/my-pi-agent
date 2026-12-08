@@ -20,6 +20,26 @@ with nothing to say says `—`; there is never a section per kind of thing.
 |---|---|---|
 | B: <the placement, named> | <the always-on cost, and what it forecloses> | <the fact that would make it wrong> |
 
+## The feature
+<What a person can now do that they could not, in one sentence.>
+
+| Step | Who | Does |
+|---|---|---|
+| 1 | <the actor> | <what a person watches happen> |
+
+| State | What the reader sees | What can be done |
+|---|---|---|
+| empty | | |
+| loading | | |
+| partial | | |
+| error | | |
+| permission-denied | | |
+| long | | |
+
+**Recovery.** <retry · undo · the support path a person is sent down.>
+**Done when.** <3–7 criteria, observable, one per line.>
+**Not in this feature.** <what a person would expect, and will not get.>
+
 ## Problem
 <What is true today, and what is wrong with it.>
 
