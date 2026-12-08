@@ -46,26 +46,24 @@ not create one.
 git worktree add .pi/worktrees/<name> -b worktree-<name>
 ```
 
-The branch is cut from `origin/main`, which lags the local `main` when pushes are
-infrequent; leave it there.
+Cut the branch from `origin/main`, which lags the local `main`; leave it there.
 
 `main` moves while you work. Commit as each step finishes; when it is time to land, merge
 `main` into the branch (or the branch on the `main` checkout), resolve the divergence
 once, and run `bun run check` on that merge. Do not replay the branch with `git rebase`:
 it pays a conflict per commit for a history the `--no-ff` merge gives up anyway.
 
-With the work committed and the merge checked, ask how to reconcile the branch before
-`worktree` exits (commit, merge, keep, or discard). Exiting with
-`remove: true, keepBranch: true` drops the clean worktree, keeps the branch, and reports
-the commits ahead plus the merge command; merge on the main checkout with
-`git merge --no-ff <branch>`, push, and delete the branch. Stage explicit paths; never
-`git add -A`, `git add .`, `git reset --hard`, `git checkout .`, `git clean -fd`,
-`git stash`, or a force-push of `main`.
+With the work committed and the merge checked, ask how to reconcile before `worktree`
+exits (commit, merge, keep, discard): `remove: true, keepBranch: true` drops the clean
+worktree, keeps the branch, and prints the merge command. Merge on the main checkout
+with `git merge --no-ff <branch>`, push, and delete the branch — the delete is the
+landing's last step, and `card land` owes it: `-d` refuses a branch whose commits are
+not in `origin/main`, so only a landing that pushed can drop one, and `-D` stays
+single-branch. Stage explicit paths; never `git add -A`, `git add .`, `git reset
+--hard`, `git checkout .`, `git clean -fd`, `git stash`, or a force-push of `main`.
 
-A file-mutating edit and the `git add` that stages it are never issued in one parallel
-tool block: the edit truncates first, so the commit records a whole file deleted while
-the checkout holds it — [`docs/troubleshooting.md`](./docs/troubleshooting.md) names the
-symptom, and `test/changelog-growth.test.ts` fails a shrunken changelog.
+A file edit and the `git add` staging it never share a parallel tool block: the edit
+truncates first, and [`docs/troubleshooting.md`](./docs/troubleshooting.md) names the symptom.
 
 ## Commit format
 
