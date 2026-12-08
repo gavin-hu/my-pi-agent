@@ -67,13 +67,13 @@ export interface BusStoreOptions {
 	 */
 	openMailStore?: () => Promise<typeof import("./mail-store.ts")>;
 	/**
-	 * The ages the mail is swept at, as a start read them from `bytefly.json`.
+	 * The section a start read: the two ages the mail is swept at, and whether a read ends what it told.
 	 *
-	 * The store is what holds them because it is what sweeps: a caller may override either per call
-	 * (a suite's short age), and the constants are the last fallback — so a bus started outside this
-	 * package's entry still ends its mail on the same clock as one that was not.
+	 * The store is what holds it because it is what sweeps and what clears: a caller may override an age
+	 * per call (a suite's short one), and the constants are the last fallback — so a bus started outside
+	 * this package's entry still ends its mail on the same clock as one that was not.
 	 */
-	config?: { messageTtlMs: number; unheldGraceMs: number };
+	config?: { messageTtlMs: number; unheldGraceMs: number; clearOnRead?: boolean };
 }
 
 export interface BusStore {
@@ -164,10 +164,9 @@ export interface BusStore {
 		seams?: ClaimSeams,
 	): Promise<{ moved: string[]; notHeld: string[] }>;
 	/**
-	 * Remove the records the TTL has taken and the temp files a crashed writer left, and answer
-	 * the claims it took so a caller can say so. Cheap by design — two small directory reads —
-	 * because an action runs it: a peer that died must lose the paths it held at the moment a
-	 * claimant looks, without the claimant paying for every message on the bus first.
+	 * Remove the records the TTL has taken and the temp files a crashed writer left, and answer the claims
+	 * it took. Cheap by design — two small directory reads — because an action runs it; the mail a death
+	 * leaves behind is the sweep's.
 	 */
 	pruneRecords(input: {
 		now: number;
@@ -183,23 +182,19 @@ export interface BusStore {
 	/**
 	 * Remove the mail past its TTL from this session's inbox and from every inbox no record holds.
 	 *
-	 * The one call here whose cost grows with the mail on the bus, so it is spent on a clock rather than
-	 * on every action: the heartbeat calls it every ten seconds with its own inbox — a day-old message
-	 * reading as one for another ten seconds costs nobody — and {@link sweepStanding} calls it a minute
-	 * apart with no `own` at all. Either way an inbox a live record holds is that session's to sweep,
-	 * which is the rule the ledger states as "unheld": no session walks a peer's mail, and mail nobody
-	 * owns still finds its way out.
-	 *
-	 * `own` is this session's inbox, absent for a caller that never joined: such a pane has nothing of
-	 * its own to keep, so the copies no record holds are the whole of what its walk may end.
+	 * The one call here whose cost grows with the mail on the bus, so it is spent on a clock: the heartbeat
+	 * calls it every ten seconds with its own inbox, {@link sweepStanding} a minute apart with no `own` at
+	 * all, and an inbox a live record holds is that session's to sweep — the ledger's "unheld" rule, so no
+	 * session walks a peer's mail while mail nobody owns finds its way out.
 	 */
 	pruneMail(input: { now: number; ttl?: MailTtl; own?: string }): Promise<void>;
 	/**
-	 * The standing walk: {@link pruneMail} with no `own`, at most once a minute — the door a pane that never
-	 * joined passes, so mail whose reader is gone ages out on a bus nobody is beating while a live peer's
-	 * inbox stays that peer's. The window keeps the walk off every call.
+	 * The standing walk: {@link pruneMail} with no `own`, at most once a minute, from the door a pane that
+	 * never joined passes: mail whose reader is gone ages out on a bus nobody is beating.
 	 */
 	sweepStanding(input: { now: number; ttl?: MailTtl }): Promise<void>;
+	/** End the notes a read told, when the section clears on read: `mail-store.ts` decides which kinds. */
+	clearTold(input: { ids: readonly string[]; own: string }): Promise<readonly string[]>;
 }
 
 /**
@@ -594,6 +589,11 @@ export function createBusStore(options: BusStoreOptions): BusStore {
 			sweptAt = at;
 			// Maintenance, not the read's to fail: the door that pruned still answers.
 			await pruneMailAt({ now: at, ttl }).catch(() => {});
+		},
+
+		async clearTold({ ids, own }) {
+			if (options.config?.clearOnRead !== true) return [];
+			return (await mailStore()).clear({ ids, own });
 		},
 	};
 }

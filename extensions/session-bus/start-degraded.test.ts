@@ -143,14 +143,19 @@ describe("a start that cannot have its optional steps", () => {
 });
 
 /**
- * The one section a start reads, and the only statement of the mail's two ages.
+ * The one section a start reads: the mail's two ages, and the switch beside them that ends the notes a
+ * read told.
  *
  * Here rather than in a suite of its own because `runtime.test.ts` and `extension.test.ts` are named
  * in `LONG_SUITES` at heights that may only fall, and this file is the start's spare room.
  */
-describe("the mail's two ages", () => {
+describe("the section a start reads", () => {
 	test("states the protocol's constants as its defaults, in minutes", () => {
-		expect(DEFAULT_SESSION_BUS_CONFIG).toEqual({ messageTtlMinutes: 1_440, unheldGraceMinutes: 60 });
+		expect(DEFAULT_SESSION_BUS_CONFIG).toEqual({
+			messageTtlMinutes: 1_440,
+			unheldGraceMinutes: 60,
+			clearOnRead: false,
+		});
 	});
 
 	test("clamps a stated age, and keeps the default when the value is not a number", () => {
@@ -158,13 +163,22 @@ describe("the mail's two ages", () => {
 		expect(normalizeSessionBusConfig({ messageTtlMinutes: 30, unheldGraceMinutes: 0 }, base)).toEqual({
 			messageTtlMinutes: 30,
 			unheldGraceMinutes: 0,
+			clearOnRead: false,
 		});
 		// A message must live some time, a week is the most either age may be, and a grace of 0 is legal.
 		expect(normalizeSessionBusConfig({ messageTtlMinutes: 0, unheldGraceMinutes: 99_999 }, base)).toEqual({
 			messageTtlMinutes: 1,
 			unheldGraceMinutes: 10_080,
+			clearOnRead: false,
 		});
 		expect(normalizeSessionBusConfig({ messageTtlMinutes: "a day", unheldGraceMinutes: null }, base)).toEqual(base);
+	});
+
+	test("turns clearing on for the literal true, and keeps the mail for anything else", () => {
+		const base = DEFAULT_SESSION_BUS_CONFIG;
+		expect(normalizeSessionBusConfig({ clearOnRead: true }, base).clearOnRead).toBe(true);
+		// A switch whose typo keeps the mail: the safe end, and the one the page promises.
+		expect(normalizeSessionBusConfig({ clearOnRead: "yes" }, base).clearOnRead).toBe(false);
 	});
 
 	test("reads the project's document over the defaults and answers in milliseconds", async () => {
@@ -175,7 +189,11 @@ describe("the mail's two ages", () => {
 				join(cwd, CONFIG_DIR_NAME, "bytefly.json"),
 				JSON.stringify({ "session-bus": { messageTtlMinutes: 90 } }),
 			);
-			expect(loadSessionBusConfig(cwd)).toEqual({ messageTtlMs: 90 * 60_000, unheldGraceMs: 60 * 60_000 });
+			expect(loadSessionBusConfig(cwd)).toEqual({
+				messageTtlMs: 90 * 60_000,
+				unheldGraceMs: 60 * 60_000,
+				clearOnRead: false,
+			});
 			// The agent directory the write above did not touch is the global layer: absent, defaults.
 			expect(agentDir).not.toBe(cwd);
 		});
