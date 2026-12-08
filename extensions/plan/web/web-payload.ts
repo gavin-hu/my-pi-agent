@@ -24,7 +24,7 @@ import {
 } from "../feedback.ts";
 import type { PlanComment } from "../ledger.ts";
 import { planTitle } from "../plans.ts";
-import { type Primitive, primitiveFor, rowOf } from "../render/primitives.ts";
+import { FILE_GROUPS, type Primitive, groupOf, primitiveFor, rowOf } from "../render/primitives.ts";
 import { type ReviewSection, reviewModel } from "../review/model.ts";
 
 import type { ReviewCaller, ReviewRole } from "../types.ts";
@@ -51,6 +51,13 @@ export interface PageBlock extends PlanBlock {
 	primitive?: Primitive;
 	/** The cells a single-line block already spells — a claim and its proof, a mark and its path. */
 	rowCells?: readonly [string, string];
+	/**
+	 * The head this row opens, when it is the first of a `## File changes` group.
+	 *
+	 * The count is the whole group's, read here rather than counted by the browser: the page draws the
+	 * number it is handed, so a filtered view cannot make the head disagree with itself.
+	 */
+	group?: { mark: string; label: string; count: number };
 	/**
 	 * The blocks this one replaced, as the last review drew them.
 	 *
@@ -210,6 +217,10 @@ export function reviewPageData(input: ReviewPayloadInput): ReviewPageData {
 		const row = rows && block.lines.length === 1 ? rowOf(block.lines[0] ?? "") : undefined;
 		return { ...block, ...replacedField, primitive: rule.kind, ...(row === undefined ? {} : { rowCells: row.cells }) };
 	});
+	// The file section as an index: its rows are a set, not a sequence, so they are ordered by the mark
+	// they carry and each group's first row names the group and how many rows it holds. Every row keeps
+	// its own line and its own block, so a comment on a path still lands on that path.
+	const ordered = fileGroups(pageBlocks, spans);
 	// Highlight code blocks once, at the boundary: the client copies only the tok-*
 	// spans out of the server-escaped HTML.
 	const code: Record<string, string[]> = {};
@@ -224,7 +235,7 @@ export function reviewPageData(input: ReviewPayloadInput): ReviewPageData {
 		// still the fallback for a plan that starts with something else.
 		title: heading?.title || planTitle(basename(input.path)),
 		path: input.path,
-		blocks: pageBlocks,
+		blocks: ordered,
 		...(blockMarks.starts.length === 0 ? {} : { changed: blockMarks.starts }),
 		...(blockMarks.compared ? { blockMarks: true } : {}),
 		annotations: read.annotations,
@@ -247,6 +258,60 @@ export function reviewPageData(input: ReviewPayloadInput): ReviewPageData {
 /** The section that names the page: the document's H1, when it has one. */
 function titleSection(sections: readonly ReviewSection[]): ReviewSection | undefined {
 	return sections.find((section) => section.level === 1);
+}
+
+/** One heading's span: the title a block sits under, and the line it starts at. */
+interface Span {
+	title: string;
+	line: number;
+}
+
+/**
+ * The page's blocks with `## File changes` read as an index.
+ *
+ * A file row is a member of a set rather than a step in a sequence, and plans write their marks as they
+ * come — this store's own plans interleave them — so the section's rows are ordered by the mark they
+ * carry, stably, keeping the plan's order inside each group. Each group's first row then names the group
+ * and its count; nothing else on the page moves, and no row leaves its own block, its line or the anchor
+ * a comment on that path is stored against.
+ */
+function fileGroups(blocks: readonly PageBlock[], spans: readonly Span[]): PageBlock[] {
+	const at = spans.findIndex((span) => span.title === "File changes");
+	if (at < 0) return [...blocks];
+	const from = (spans[at] as Span).line;
+	const until = spans[at + 1]?.line ?? Number.POSITIVE_INFINITY;
+	// A row is a line that spells a mark and a path: the section's heading carries the same primitive and
+	// is not one, and neither is the prose a hand-written section may keep above its list.
+	const isRow = (block: PageBlock): boolean =>
+		block.primitive === "by-mark" && block.rowCells !== undefined && block.start >= from && block.start < until;
+	const slots = blocks.flatMap((block, index) => (isRow(block) ? [index] : []));
+	const rankOf = (block: PageBlock | undefined): number => {
+		const mark = block?.rowCells?.[0];
+		const group = mark === undefined ? undefined : groupOf(mark);
+		return group === undefined ? FILE_GROUPS.length : FILE_GROUPS.findIndex((entry) => entry.mark === group.mark);
+	};
+	// Stable: two rows of one mark keep the order the file wrote, and a mark with no group sorts last.
+	const ranked = [...slots].sort((left, right) => rankOf(blocks[left]) - rankOf(blocks[right]) || left - right);
+	const ordered = [...blocks];
+	slots.forEach((slot, index) => {
+		ordered[slot] = blocks[ranked[index] as number] as PageBlock;
+	});
+	const counts = new Map<string, number>();
+	for (const slot of ranked) {
+		const mark = (ordered[slot] as PageBlock).rowCells?.[0];
+		const group = mark === undefined ? undefined : groupOf(mark);
+		if (group !== undefined) counts.set(group.mark, (counts.get(group.mark) ?? 0) + 1);
+	}
+	let opened: string | undefined;
+	for (const slot of slots) {
+		const block = ordered[slot] as PageBlock;
+		const mark = block.rowCells?.[0];
+		const group = mark === undefined ? undefined : groupOf(mark);
+		if (group === undefined || group.mark === opened) continue;
+		opened = group.mark;
+		ordered[slot] = { ...block, group: { mark: group.mark, label: group.label, count: counts.get(group.mark) ?? 1 } };
+	}
+	return ordered;
 }
 
 /** One outline row: what a reader jumps to, and what the rail says about it. */
