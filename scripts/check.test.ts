@@ -67,7 +67,7 @@ function testLines(facts: Facts): string[] {
 
 describe("the ordinary gate", () => {
 	test("is format, types, this branch's suites, and the tree's sweeps, and nothing else", () => {
-		const plan = planFor(LEAF);
+		const plan = planFor({ ...BOX, ...LEAF });
 		expect(plan.commands).toHaveLength(4);
 		expect(display(plan.commands[0] ?? [])).toBe("bun run check:format");
 		expect(display(plan.commands[1] ?? [])).toBe("bun run check:types");
@@ -168,7 +168,7 @@ describe("a declaration change", () => {
 	test("adding a row for a suite this branch names keeps the ordinary chain", () => {
 		// The branch's own diff carries the suite the row declares, so `--changed=main` runs it: the
 		// declaration adds nothing the gate is not already paying for.
-		const plan = planFor({ changed: [DECLARATION, ADDED_SUITE] });
+		const plan = planFor({ ...BOX, changed: [DECLARATION, ADDED_SUITE] });
 		expect(plan.commands).toHaveLength(4);
 		expect(display(plan.commands[2] ?? [])).toBe(`bun test --timeout ${CASE_BUDGET_MS} --parallel=4 --changed=main`);
 		expect(display(plan.commands[3] ?? [])).toBe(`bun test --timeout ${CASE_BUDGET_MS} --parallel=4 test/`);
@@ -178,7 +178,7 @@ describe("a declaration change", () => {
 	test("removing or moving a row runs the layer it declares, under the one budget", () => {
 		// A removal changes coverage, not just the diff: the suites the declaration still names are the
 		// honest set, and they ride the fourth command as the paths the law reads.
-		const plan = planFor({ changed: [DECLARATION], selectionRemoved: true });
+		const plan = planFor({ ...BOX, changed: [DECLARATION], selectionRemoved: true });
 		expect(plan.commands).toHaveLength(5);
 		expect((plan.commands[3] ?? []).filter((entry) => entry.endsWith(".test.ts"))).toEqual([...BROWSER_SUITES].sort());
 		for (const line of plan.commands.slice(2).map((command) => display(command))) {
