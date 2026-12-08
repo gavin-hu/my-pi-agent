@@ -58,8 +58,30 @@ describe("the whole-file route", () => {
 		const { handler } = stage(root);
 		const response = await reply(handler, request("GET", "/file?scope=staged&path=a.ts"));
 		expect(response.status).toBe(200);
-		// The way back names the comparison the page is on, not the one a stale link carried.
-		expect(String(response.body)).toContain('href="/review/new?scope=branch"');
+		// The way back names the comparison the page is on, not the one a stale link carried — and the
+		// section a link with no provenance falls back to.
+		expect(String(response.body)).toContain('href="/review/new?scope=branch#rv-file-0"');
+	});
+
+	test("lands where the address says, and returns to the page it came from", async () => {
+		const { handler } = stage(root);
+		const at = async (query: string) => String((await reply(handler, request("GET", `/file?path=a.ts${query}`))).body);
+
+		// `a.ts` is listed with no lines, so a line is only real up to what the file drew: the reader's
+		// row is kept when the route drew it, and dropped — not clamped to the last row — when it did not.
+		expect(await at("&line=1")).toContain("#rv-file-0:1");
+		expect(await at("&line=99")).toContain('href="/review/new?scope=branch#rv-file-0"');
+		expect(await at("&line=abc")).toContain('href="/review/new?scope=branch#rv-file-0"');
+		expect(await at("&line=0")).toContain('href="/review/new?scope=branch#rv-file-0"');
+
+		// A section index the review still draws is kept; a stale one falls back to the first section,
+		// which is where the view returned before it carried a way back at all.
+		expect(await at("&back=1")).toContain('href="/review/new?scope=branch#rv-file-1"');
+		expect(await at("&back=99")).toContain('href="/review/new?scope=branch#rv-file-0"');
+		expect(await at("&back=abc")).toContain('href="/review/new?scope=branch#rv-file-0"');
+
+		// The focused page is one section, so its way back names it rather than a section of the full one.
+		expect(await at("&back=focus&line=1")).toContain('href="/review/new?scope=branch&amp;file=a.ts#rv-file-0:1"');
 	});
 
 	test("serves the file view's own script, and loads it from the page", async () => {

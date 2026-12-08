@@ -278,6 +278,7 @@ export const EXTENSION_SUITES: Record<string, readonly string[]> = {
 		"transport/write",
 		"view/file",
 		"view/file-chrome",
+		"view/file-place",
 		"view/page",
 		"view/client",
 		"view/face",

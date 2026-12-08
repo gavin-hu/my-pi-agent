@@ -1,6 +1,5 @@
 import { describe, expect, test } from "bun:test";
 import type { ReviewSnapshot } from "../git/diff.ts";
-import { fileHref } from "../links.ts";
 import type { Review } from "../review/store.ts";
 import { comparisonOf } from "../../../test/helpers/review-scope.ts";
 import { REVIEW_PRESETS } from "../scope.ts";
@@ -356,9 +355,17 @@ describe("the review page", () => {
 		expect(url.searchParams.get("scope")).toBe("branch");
 		// The page's own token rides along, so the view it opens can hold the page's stream.
 		expect(url.searchParams.get("token")).toBe("tok-123");
-		expect(href).toBe(
-			fileHref("lib/surface/http/mount.ts", comparisonOf("branch", "origin/main"), "branch", "tok-123"),
-		);
+		// The link names where it opens and where it returns: the fixture's first changed row, and this
+		// page's own first section — the least the page can promise, since the client sharpens the line.
+		// Every field is read back above, so the href is fully named by these two and the four before them.
+		expect([url.searchParams.get("line"), url.searchParams.get("back")]).toEqual(["2", "0"]);
+		// A focused page draws one section, so its link must return to that page, not section 0.
+		const only = (
+			/class="bf-btn" href="([^"]*\/review\/file\?[^"]*)"/.exec(
+				renderReviewPage({ ...input(), file: "lib/surface/http/mount.ts" }),
+			)?.[1] ?? ""
+		).replaceAll("&amp;", "&");
+		expect(new URL(only, "http://127.0.0.1").searchParams.get("back")).toBe("focus");
 		expect(html).not.toContain('href="/files');
 		expect(html).not.toContain(" download");
 	});
