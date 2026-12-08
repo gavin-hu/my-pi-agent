@@ -27,6 +27,8 @@ export interface OutlineEntry {
 	changed?: boolean;
 	/** Content blocks this section no longer holds, when the baseline can say so. */
 	removed?: number;
+	/** The section's size, as the island counted it: the rail draws this as the row's height. */
+	size?: number;
 }
 
 /** Where a heading sits in the viewport, as the scroll pass reads it. */
@@ -96,6 +98,12 @@ export function renderOutline(
 	list.replaceChildren();
 	for (const item of entries) {
 		const li = el("li", "lvl-" + item.level);
+		// The row carries its section's size, and the sheet turns that into a height. The number is set
+		// rather than the pixels, so the floor and the ceiling are stated once, in the stylesheet.
+		if (item.size !== undefined) {
+			li.setAttribute("data-size", "1");
+			li.setAttribute("style", "--size:" + String(item.size));
+		}
 		const link = el("a");
 		link.href = "#" + item.id;
 		link.setAttribute("data-id", item.id);
@@ -125,6 +133,13 @@ export function renderOutline(
 			removed.title = sentence;
 			removed.textContent = "\u2212" + item.removed;
 			link.appendChild(removed);
+		}
+		// The size, beside the name: the spine's height already says it, and the number is what a reader
+		// can compare without comparing bands — and the only form the fact takes in the folded band.
+		if (item.size !== undefined) {
+			const size = el("span", "review-nav__size");
+			size.textContent = String(item.size);
+			link.appendChild(size);
 		}
 		const count = el("span", "review-nav__count");
 		count.hidden = true;

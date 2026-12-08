@@ -19,13 +19,16 @@ import { islandOf, reviewPage } from "../../../test/helpers/fixtures/plan-web.ts
 import {
 	launchReviewBrowser,
 	mountReview,
+	openPlanTab,
 	openReview,
 	REVIEW_CHROME,
+	REVIEW_MOUNT_BASE,
 	REVIEW_PAGE,
 	REVIEW_PAINT_MS,
 } from "../../../test/helpers/plan-browser.ts";
 import { WEB_COMPONENTS_CSS } from "../../../lib/surface/web/components.ts";
 import { REVIEW_CSS } from "./web-page.ts";
+import { reviewPageData } from "./web-payload.ts";
 
 /** Where a rail part starts in the page, which is the whole of what its order is. */
 const at = (html: string, part: string): number => {
@@ -111,13 +114,22 @@ describe("the rail's markup and rules", () => {
 		expect(badge, "never the accent").not.toContain("color:var(--accent)");
 	});
 
-	test("draws a seam the rail can see between the switch and the outline", () => {
-		// --border on the rail measures 1.05:1, so the heading under the tab row sat flush against
-		// it at gap 0 and read as a fourth segment; the seam is the stronger line plus the rail's
-		// own space either side.
+	test("draws a section's size as its row's height, over a 24px floor", () => {
+		// The floor is the judgement this card owes: 24px is the row's own 4px padding either side of a 16px
+		// line box, and a lower one leaves the smallest section's label touching its neighbour — the ratio
+		// drawn at the text's expense. The ceiling keeps one long section off the rest of the rail.
+		// One declaration each, read as text: the sheet is the only place the floor and the ceiling exist.
+		expect(REVIEW_CSS).toContain(".review-nav{--spine-floor:24px;--spine-ceiling:120px;--size:0}");
 		expect(REVIEW_CSS).toContain(
-			".review-panel--head{padding-bottom:var(--space-3);border-bottom:1px solid var(--border-strong)}",
+			".review-nav li[data-size]{height:clamp(var(--spine-floor),calc(6px + var(--size) * 6px),var(--spine-ceiling))}",
 		);
+	});
+
+	test("closes the head with air, not a rule under the finish block", () => {
+		// A rule under the finish block read as a box drawn around it rather than as the seam between
+		// the rail's two parts; the head's own padding parts them, and the panel below keeps its air.
+		expect(REVIEW_CSS).toContain(".review-panel--head{padding-bottom:var(--space-3)}");
+		expect(REVIEW_CSS).not.toContain("border-bottom:1px solid var(--border-strong)");
 		expect(REVIEW_CSS).toContain(
 			".review-outline .review-sections>.review-panel+.review-panel{padding-top:var(--space-3)}",
 		);
@@ -152,7 +164,7 @@ describe.skipIf(REVIEW_CHROME === undefined)("the rail's geometry and colours", 
 		await browser?.close();
 	}, 30_000);
 
-	test("leads with the state, on one geometry, over a visible bar and a visible seam", async () => {
+	test("leads with the state, on one geometry, over a visible bar and a parted head", async () => {
 		// The fixture is the owner's page: one step of three ticked, one stored comment. Ratios are
 		// floors — 4.5 for a label, 3 for a graphic — which hold in either theme; the light theme
 		// measures 5.19 for the pressed label and 4.69 for an empty pip.
@@ -240,10 +252,10 @@ describe.skipIf(REVIEW_CHROME === undefined)("the rail's geometry and colours", 
 			expect(pipRatio, `an empty pip draws at ${pipRatio}:1, not the 1.08 accent wash`).toBeGreaterThanOrEqual(3);
 			const pressedRatio = contrastOf(rail.pressedColour, rail.pressedBackground);
 			expect(pressedRatio, `the pressed label draws at ${pressedRatio}:1`).toBeGreaterThanOrEqual(4.5);
-			// A seam a reader can see: a hairline with the rail's own space either side of it.
-			expect(rail.seamWidth, "the head is closed by a 1px rule").toBe(1);
-			expect(rail.head.bottom - rail.finish.bottom, "the help ends above the seam").toBeGreaterThanOrEqual(12);
-			expect(rail.navTitle.top - rail.head.bottom, "the outline starts below the seam").toBeGreaterThanOrEqual(12);
+			// No rule between the parts: the rail parts its head from its list with air alone.
+			expect(rail.seamWidth, "the head is closed by air, not a rule").toBe(0);
+			expect(rail.head.bottom - rail.finish.bottom, "the help ends above the gap").toBeGreaterThanOrEqual(12);
+			expect(rail.navTitle.top - rail.head.bottom, "the outline starts below the head").toBeGreaterThanOrEqual(8);
 		} finally {
 			await review.close();
 		}
@@ -303,5 +315,83 @@ describe.skipIf(REVIEW_CHROME === undefined)("the rail's geometry and colours", 
 				await review.close();
 			}
 		}
+	});
+});
+
+/** Two sections of different length, so a height can be compared with a height. */
+const SPINE_PLAN = ["# Plan", "", "## Short", "", "One.", "", "## Long", "", "One.", "", "Two.", "", "Three.", ""].join(
+	"\n",
+);
+
+/** Every outline row as the page draws it: the box's height, the size printed, and the mark. */
+function spineRows(): Array<{ height: number; size: string; current: boolean }> {
+	const doc = globalThis as unknown as {
+		document: { querySelectorAll(selector: string): { length: number } & Record<number, Shape | undefined> };
+	};
+	interface Shape {
+		textContent: string | null;
+		getBoundingClientRect(): { height: number };
+		getAttribute(name: string): string | null;
+		querySelector(selector: string): Shape | null;
+	}
+	const nodes = doc.document.querySelectorAll("#outline-list li");
+	const out: Array<{ height: number; size: string; current: boolean }> = [];
+	for (let index = 0; index < nodes.length; index += 1) {
+		const node = nodes[index];
+		if (node === undefined) continue;
+		const link = node.querySelector("a");
+		out.push({
+			// The box, not the declared height: the floor is only real if the row is drawn that tall.
+			height: Math.round(node.getBoundingClientRect().height),
+			size: link?.querySelector(".review-nav__size")?.textContent ?? "",
+			current: link?.getAttribute("aria-current") === "true",
+		});
+	}
+	return out;
+}
+
+describe.skipIf(REVIEW_CHROME === undefined)("the rail's spine", () => {
+	let spineBrowser: TestBrowser;
+	let spine: Awaited<ReturnType<typeof mountReview>>;
+
+	beforeAll(async () => {
+		spineBrowser = await launchReviewBrowser();
+		spine = await mountReview(
+			reviewPageData({
+				base: REVIEW_MOUNT_BASE,
+				path: "~/.pi/agent/plans/probe/spine.md",
+				content: SPINE_PLAN,
+				caller: { role: "owner" },
+				token: "tok",
+				canApprove: true,
+			}),
+		);
+	}, 30_000);
+
+	afterAll(async () => {
+		await spineBrowser?.close();
+		await spine?.close();
+	}, 30_000);
+
+	test("draws each row as tall as its section, never under the floor", async () => {
+		const page = await openPlanTab(spineBrowser, spine.url, { width: 1440, height: 900 });
+		const drawn = await page.evaluate(spineRows);
+		// The island counts the heading and the body: Short 2 blocks, Long 4.
+		expect(drawn.map((row) => row.size)).toEqual(["2", "4"]);
+		for (const row of drawn) expect(row.height, "a row is never under the floor").toBeGreaterThanOrEqual(24);
+		expect(drawn[1]?.height ?? 0, "the longer section draws taller").toBeGreaterThan(drawn[0]?.height ?? 0);
+		expect(drawn.filter((row) => row.current)).toHaveLength(1);
+		await page.close();
+	});
+
+	test("drops the heights in the folded band, and keeps the number", async () => {
+		// 1180 is where the rail becomes a band: proportional rows there would be a 50vh fold of geometry, so
+		// the reading keeps its other half — the size, printed — and the rows go back to one height.
+		const page = await openPlanTab(spineBrowser, spine.url, { width: 1100, height: 900 });
+		await page.locator("#review-sections > summary").click();
+		const drawn = await page.evaluate(spineRows);
+		expect(drawn.map((row) => row.size)).toEqual(["2", "4"]);
+		expect(drawn[0]?.height).toBe(drawn[1]?.height);
+		await page.close();
 	});
 });
