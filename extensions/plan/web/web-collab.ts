@@ -1,5 +1,6 @@
 /**
- * The review's stream half: what another writer's change does to this page.
+ * The review's stream half: what another writer's change does to this page, and what a
+ * stream that came back owes it.
  *
  * A fragment of the same IIFE `web-client.ts` ships (`WEB_COLLAB_JS` is
  * interpolated into `REVIEW_CLIENT_JS`), kept apart so the stream-driven refetch is
@@ -33,6 +34,16 @@ export const WEB_COLLAB_JS = String.raw`  /**
       setStatus("A change arrived; finish or discard your draft to see it.");
       return;
     }
+    reloadIsland(kind === "plan" ? "The plan changed on disk; showing the new version." : "Updated with a new comment.");
+  }
+
+  /**
+   * Re-read the island and repaint it, saying why.
+   *
+   * One fetch for every reason a page re-reads itself — a frame, and the re-open after a
+   * dropped stream — so the one repaint and the one sentence cannot drift apart.
+   */
+  function reloadIsland(say) {
     fetch(window.location.pathname + window.location.search)
       .then(function (response) { return response.text(); })
       .then(function (html) {
@@ -47,8 +58,24 @@ export const WEB_COLLAB_JS = String.raw`  /**
         // The whole repaint: the frame paints the facts and the header chip itself, so
         // the one thing this page still owes the reader is why the plan changed.
         renderAll();
-        setStatus(kind === "plan" ? "The plan changed on disk; showing the new version." : "Updated with a new comment.");
+        setStatus(say);
       })
       .catch(function () {});
+  }
+
+  /**
+   * The stream came back after a drop, so whatever the server sent while this page was
+   * away landed nowhere: re-read the island once.
+   *
+   * The chip said live for the whole outage, which is a claim about a socket and not
+   * about the document, so the page is the only thing that can make them agree again.
+   */
+  function catchUp() {
+    if (saved || approved || closed) return;
+    if (draftTextarea(planEl)) {
+      setStatus("A change arrived; finish or discard your draft to see it.");
+      return;
+    }
+    reloadIsland("Reconnected; showing the current plan.");
   }
 `;
