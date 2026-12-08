@@ -54,10 +54,13 @@ describe("review client", () => {
 		expect(REVIEW_CLIENT_JS).not.toContain("/events?token=");
 	});
 
-	test("an owner's save settles the page, and so does an approve", () => {
+	test("an owner's save parks the page, and an approve settles it", () => {
+		// A save hands the comments to the model and leaves the tab standing for the revision; only
+		// the two decisions — approve and cancel — end the review.
 		const save = String(saveReview);
 		expect(save).toContain('deps.base() + "/api/feedback"');
-		expect(save).toContain('deps.markSettled("saved")');
+		expect(save).toContain("deps.markParked()");
+		expect(save).not.toContain("deps.settleStream()");
 		expect(String(approveReview)).toContain('deps.markSettled("approved")');
 	});
 

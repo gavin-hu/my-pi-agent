@@ -370,9 +370,9 @@ function approveDialog(): string {
 function confirmDialog(): string {
 	return `<div class="bf-dialog" id="confirm-dialog" hidden>
 <div class="bf-dialog__panel" role="dialog" aria-modal="true" aria-labelledby="confirm-title">
-<div class="bf-dialog__head"><h2 id="confirm-title">Save and return?</h2></div>
+<div class="bf-dialog__head"><h2 id="confirm-title">Save and send?</h2></div>
 <div class="bf-dialog__body"><p id="confirm-body"></p></div>
-<div class="bf-dialog__actions"><button type="button" class="bf-btn" id="confirm-cancel">Keep reviewing</button><button type="button" class="bf-btn bf-btn--primary" id="confirm-accept">Save and return</button></div>
+<div class="bf-dialog__actions"><button type="button" class="bf-btn" id="confirm-cancel">Keep reviewing</button><button type="button" class="bf-btn bf-btn--primary" id="confirm-accept">Save and send</button></div>
 </div>
 </div>`;
 }

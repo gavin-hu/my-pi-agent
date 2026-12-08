@@ -12,6 +12,10 @@ export const WEB_CHROME_JS = String.raw`  // Set once the page has been told it 
   // gone — so a later frame cannot hide the one control that still helps.
   var needsReload = false;
 
+  // Whether the page answered a save and is standing between rounds: the model has the comments and
+  // is writing the revision this tab will read. Not settled — the stream is still the point.
+  var parked = false;
+
   // The state the shared stream client last reported. The states themselves are its, so this
   // page cannot disagree with the board about what a dropped stream is; the words are here.
   var liveState = "connecting";
@@ -40,6 +44,9 @@ export const WEB_CHROME_JS = String.raw`  // Set once the page has been told it 
     var count = annotations.length;
     var suffix = " \u00b7 " + count + (count === 1 ? " comment" : " comments");
     if (dirty && !saved && !approved && !closed) suffix += " \u00b7 unsaved";
+    // Parked is not settled: the review is still this page's, and who has it is the one fact the
+    // chip owes a reader who just pressed Save.
+    if (parked && !saved && !approved && !closed) suffix += " \u00b7 with Pi";
     // A settled review says so whatever the connection is doing: settling ends the stream, and
     // none of these three is a stream state.
     var settled = approved || saved || closed;
@@ -52,6 +59,29 @@ export const WEB_CHROME_JS = String.raw`  // Set once the page has been told it 
     // keeps offering it too.
     if (!settled && liveState === "dead") offerReload();
     else if (reloadEl && !needsReload) reloadEl.hidden = true;
+  }
+
+  /**
+   * The page answered its ask and is waiting for the revision.
+   *
+   * The review is not over, so the chip stops saying "unsaved" and says who has it; the writes go
+   * off because the plan they would land on is about to be replaced.
+   */
+  function markParked() {
+    parked = true;
+    dirty = false;
+    clearDraft();
+    lockActions();
+    updateState();
+  }
+
+  /** The revision arrived: this is a review again, and the reader can save or approve it. */
+  function unpark() {
+    parked = false;
+    if (approveButton) approveButton.disabled = false;
+    if (saveButton) saveButton.disabled = false;
+    if (cancelButton) cancelButton.disabled = false;
+    updateState();
   }
 
   function lockActions() {
