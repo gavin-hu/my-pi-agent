@@ -20,6 +20,7 @@ import { boardCard, numberedCard, boardResultText } from "../../test/helpers/fix
 import { makeTempTracker } from "../../test/helpers/git.ts";
 import { sweepFinished, sweepText } from "./domain/archive.ts";
 import { formatBoard, formatCard } from "./domain/row.ts";
+import { promiseEvidence } from "../../lib/shared/board/sign.ts";
 import { registerTools } from "./tools.ts";
 import { BOARD_TOOL, CARD_TOOL } from "../../lib/kernel/host/tool-names.ts";
 import type { BoardDetails } from "./domain/answer.ts";
@@ -96,23 +97,17 @@ describe("dropped history", () => {
 
 	test("a live sign nobody heard says so, and a finished card's sign is history", () => {
 		// The record is the retry's fact: an untold approval on an open card is the state a reader has
-		// to catch, and every sign written before the field existed has no record of its message.
+		// to catch, and every sign written before the field existed has no record of its message. The
+		// evidence is the promise the sign covers, which is what makes it speak for the lines beside it.
+		const lines = { goal: "g", acceptance: "a", scopeOut: "s", verify: "bun run check" };
+		const evidence = promiseEvidence({ contract: lines });
 		const live = numberedCard("7", {
 			lane: "plan",
-			contract: {
-				goal: "g",
-				acceptance: "a",
-				scopeOut: "s",
-				verify: "bun run check",
-				approved: { by: "lead", at: NOW },
-			},
+			contract: { ...lines, approved: { by: "lead", at: NOW, evidence } },
 		});
 		const told = {
-			goal: "g",
-			acceptance: "a",
-			scopeOut: "s",
-			verify: "bun run check",
-			approved: { by: "lead", at: NOW, told: { at: NOW } },
+			...lines,
+			approved: { by: "lead", at: NOW, told: { at: NOW }, evidence },
 		};
 		expect(formatCard(live, undefined, NOW)).toContain("approved: lead · not told");
 		expect(formatCard({ ...live, contract: told }, undefined, NOW)).toContain("approved: lead");

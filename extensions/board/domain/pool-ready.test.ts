@@ -17,6 +17,7 @@ import { boardCard as pool } from "../../../test/helpers/fixtures/board-cards.ts
 import type { Card } from "../../../lib/shared/board/card.ts";
 import type { Contract } from "../../../lib/shared/board/contract.ts";
 import { buildRound } from "./round.ts";
+import { promiseEvidence } from "../../../lib/shared/board/sign.ts";
 import { formatRound, roundTally } from "./round-text.ts";
 
 const NOW = 1_000_000;
@@ -32,7 +33,12 @@ const SIGNED: Contract = {
 
 /** The card `release` leaves behind: signed, planned, and back in the pool. */
 function signed(id: string, overrides: Partial<Card> = {}): Card {
-	return pool(id, { contract: SIGNED, planPath: `plans/${id}.md`, ...overrides });
+	const base = pool(id, { contract: SIGNED, planPath: `plans/${id}.md`, ...overrides });
+	// The plan path this helper adds is part of the promise the signature covers, so the sign is stamped
+	// here as `readCard` stamps one: evidence naming no path reads stale against the card it sits on.
+	const contract = base.contract;
+	if (contract?.approved === undefined) return base;
+	return { ...base, contract: { ...contract, approved: { ...contract.approved, evidence: promiseEvidence(base) } } };
 }
 
 /** The ids of a group, which is what every case asserts on. */
