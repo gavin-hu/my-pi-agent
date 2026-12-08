@@ -25,8 +25,11 @@ export const MARKDOWN_SHAPE = {
 		wrap: "md-table-wrap",
 		align: { left: "md-left", center: "md-center", right: "md-right" },
 	},
-	/** A fence: the per-line span the review's highlighter copies into, and a language tag's prefix. */
-	fence: { line: "bf-code__line", languagePrefix: "language-" },
+	/**
+	 * A fence: the per-line span the review's highlighter copies into, a language tag's prefix, and the
+	 * caption above a fence that declared one — the language, written by both hosts.
+	 */
+	fence: { line: "bf-code__line", languagePrefix: "language-", label: "md-fence-label" },
 	/** A task list's item — one class for both states, because the drawn checkbox carries which — and its box. */
 	task: { item: "task", check: "md-check" },
 	/** A heading's anchor id, so a document's outline and its sections cannot disagree. */

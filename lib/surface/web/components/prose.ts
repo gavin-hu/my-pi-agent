@@ -59,6 +59,10 @@ export const WEB_PROSE_CSS = `/* The document is prose in the UI face: sans head
    same reason every other block is: the padding it sits inside belongs to the page. */
 .bf-md pre{border:0;border-left:2px solid var(--border);padding:var(--space-3) var(--space-4);overflow:auto;overflow-wrap:normal;white-space:pre-wrap;background:var(--md-code);font:var(--fs-code)/1.55 var(--font-mono);tab-size:4}
 .bf-md pre code{background:none;padding:0}
+/* A fence that declared a language says which one, above the box and on the box's own left edge: the
+   2px rule plus the padding is where its ink starts, so the caption starts there too. A fence with no
+   language draws none — the label is the block's own fact, not this sheet's guess. */
+.bf-md .md-fence-label{margin:0;padding:0 0 0 calc(var(--space-4) + 2px);font:var(--fw-medium) var(--fs-xs)/1.7 var(--font-ui);color:var(--muted);letter-spacing:.02em}
 .bf-md blockquote{margin-left:0;padding-left:1em;border-left:2px solid var(--dim);color:var(--muted)}
 .bf-md a{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:2px;text-decoration-color:var(--border-strong)}
 .bf-md a:hover{text-decoration-color:var(--accent)}
