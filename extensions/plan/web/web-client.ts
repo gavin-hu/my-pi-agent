@@ -22,26 +22,28 @@
  */
 
 import { INLINE_MODULE_JS } from "../../../lib/shared/markdown/inline.ts";
-import { MARKDOWN_SHAPE_MODULE_JS } from "../../../lib/surface/web/markdown.ts";
-import { RUNTIME_MODULE_JS } from "../../../lib/surface/page/client-script.ts";
 import { BASE_MODULE_JS } from "../../../lib/surface/page/client/base.ts";
-import { WEB_STATE_JS } from "./web-state.ts";
+import { RUNTIME_MODULE_JS } from "../../../lib/surface/page/client-script.ts";
+import { MARKDOWN_VIEW_JS } from "../../../lib/surface/page/markdown-view.ts";
+import { MARKDOWN_SHAPE_MODULE_JS } from "../../../lib/surface/web/markdown.ts";
+import { WEB_BAND_JS } from "./web-band.ts";
+import { WEB_BLOCKS_JS } from "./web-blocks.ts";
 import { WEB_BOOT_JS } from "./web-boot.ts";
 import { WEB_CHROME_JS } from "./web-chrome.ts";
-import { WEB_COMMENTS_JS } from "./web-comments.ts";
 import { WEB_COLLAB_JS } from "./web-collab.ts";
-import { WEB_MARKDOWN_JS } from "./web-markdown.ts";
-import { WEB_BLOCKS_JS } from "./web-blocks.ts";
-import { WEB_NOTE_JS } from "./web-note.ts";
+import { WEB_COMMENTS_JS } from "./web-comments.ts";
 import { WEB_COMPOSER_JS } from "./web-composer.ts";
 import { WEB_DRAFT_JS } from "./web-draft.ts";
-import { WEB_BAND_JS } from "./web-band.ts";
 import { WEB_JUMP_JS } from "./web-jump.ts";
-import { WEB_VIEWS_JS } from "./web-views.ts";
-import { WEB_OUTLINE_JS } from "./web-outline.ts";
 import { WEB_KEYS_JS } from "./web-keys.ts";
+import { WEB_NOTE_JS } from "./web-note.ts";
+import { WEB_OUTLINE_JS } from "./web-outline.ts";
+import { WEB_FRAMES_JS } from "./web-payload.ts";
 import { WEB_PLAN_JS } from "./web-plan.ts";
+import { WEB_ROW_JS } from "./web-row.ts";
 import { WEB_SETTLE_JS } from "./web-settle.ts";
+import { WEB_STATE_JS } from "./web-state.ts";
+import { WEB_VIEWS_JS } from "./web-views.ts";
 
 /** The prefix the kit is served under, beside the page's own script. */
 export const KIT_JS_PREFIX = "/kit/";
@@ -104,9 +106,17 @@ ${WEB_CHROME_JS}
 
 ${WEB_COMMENTS_JS}
 
+${WEB_FRAMES_JS}
+
 ${WEB_COLLAB_JS}
 
-${WEB_MARKDOWN_JS}
+${MARKDOWN_VIEW_JS}
+
+${WEB_ROW_JS}
+
+  // The page's own block primitive and the walk's only policy: a block the plan spells as two cells
+  // is drawn here, and everything else is the document's.
+  var REVIEW_POLICY = { block: function (wrap, block) { return drawRow(wrap, block); } };
 
   // Review facts: the plan's step progress, and the comments per section.
   function facts() {
@@ -170,7 +180,10 @@ ${WEB_MARKDOWN_JS}
       // A viewer's page has nothing to write, so no rail button is drawn at all: a control
       // that opened a composer whose note could never be saved is not omitted, it is absent.
       canComment: function () { return role !== "viewer"; },
-      renderBlock: renderBlockContent,
+      // The walk is the kit's, not this page's, so a frame hands it the island it draws from: a
+      // block's wrapper stays this page's (its rail and its data-line live on it), and the source
+      // is the island itself, which is where the server's tok-* fence HTML arrives.
+      renderBlock: function (wrap, block) { renderBlock(wrap, block, data, REVIEW_POLICY); },
       renderComments: renderComments,
       renderCommentCards: renderCommentCards,
       fieldNotes: function () { return fieldNotes; },
@@ -311,10 +324,12 @@ ${WEB_MARKDOWN_JS}
       rev: function () { return typeof data.rev === "string" ? data.rev : ""; },
       settled: function () { return saved || approved || closed; },
       setStatus: setStatus,
-      buttons: function () { return { approve: approveButton, save: saveButton }; },
+      // Both islands are in this page's hands, so a conflict is answered by re-reading and carrying
+      // the draft onto the revision that landed, not by disabling the writes.
+      reload: function (say) { reloadIsland(say); },
       clearDraft: clearDraft,
       markClean: function () { dirty = false; },
-      offerReload: offerReload,
+      markParked: markParked,
       markSettled: function (kind) {
         if (kind === "saved") saved = true;
         else if (kind === "approved") approved = true;

@@ -60,11 +60,13 @@ tool marks a step completed — the plan file is not rewritten for it.
 
 `w` opens the review page on `127.0.0.1`. Hover a block and press the `+` in its
 margin, or select text first to quote it; **Save feedback** writes the comments
-into the plan file and returns them to the model as review notes. A selection
-locates the note in this tab: the plan stores the comment beside its block, not
-the quoted text, so another reader sees the note without it. The `+` is
-announced by its block — *Comment on “Approach”* — and it is drawn only while the
-review can still take a comment — a settled review has none.
+into the plan file and returns them to the model as review notes. The page then
+stays where it is: Pi revises from what you sent and the same tab shows the
+revision, so a round costs no new tab, and the plan that arrives is the one you
+save or approve. A selection locates the note in this tab: the plan stores the
+comment beside its block, not the quoted text, so another reader sees the note
+without it. The `+` is announced by its block — *Comment on “Approach”* — and it
+is drawn only while the review can still take a comment — a settled review has none.
 
 <img src="../../assets/screens/plan-review.png" alt="The review page in a browser, showing the pack's own sample plan: a title bar naming the plan with the live chip, the comment count, the shortcut key and the theme toggle; the page's own actions — Approve and run, Save feedback, Back to Pi — in a second header row under it; a rail holding the step progress as pips beside 4/8 ticked, the comment total at 3, the Show in the plan caption over the All, Changed and Comments switch, the note saying there is no earlier review of this plan to compare against, a box naming what Approve and run and Save feedback do, a seam, the sections list with Context at 1 and Risks at 2, and the shortcut hints; and the plan body — Goal and Context as prose and bullets, Approach with its rejected line and an open comment, the `pi doctor` fence, the step list with four ticked, Risks with a thread of two open comments, and Verification's two commands — over a footer naming the file" width="1280" height="2204">
 
@@ -80,9 +82,12 @@ Pi** ask first while comments are unsaved.
 On the owner's page a teammate's note carries Resolve too. Settling it flips the
 note's flag and leaves her words as she wrote them; Edit and Delete stay hers.
 
-A change that arrives from the model while a draft is open is held back with "A
-change arrived; finish or discard your draft to see it." rather than repainted
-under your cursor; it lands on the next frame, or on a reload.
+A change that arrives from the model while you are typing does not cost you the
+sentence: the comment and the open composer come with you to the block whose words
+they were written on, and a note whose block was reworded is marked *moved* rather
+than quietly slid elsewhere. An edit inside a card still waits, with "finish or
+discard the comment you are editing"; a dropped connection re-reads the plan once
+when the stream comes back.
 
 The `?` in the corner opens the keys sheet, whose switch turns the single keys
 off for this browser — the buttons, `Esc` and `?` still answer, and a reload
@@ -91,7 +96,8 @@ and its count go, and every block returns.
 
 The page is this machine's alone: its link carries a token minted when the review
 opened, and only the page that token served draws **Approve & run**. To read a plan
-later without writing to it, `/plans` and `Enter` open the same document as a view.
+later without writing to it, `/plans` and `Enter` open the same document on the terminal,
+read-only; `w` inside that read is this page.
 
 ## Read only what changed
 
@@ -115,7 +121,8 @@ approved.
 ```
 
 The list shows every saved plan with its file name, title, when it last changed, and
-its step progress, newest first; `Enter` opens one in the browser to read. Plans live under
+its step progress, newest first; `Enter` reads one on the review screen with the signing
+keys gone, and `w` opens it in the browser to comment. Plans live under
 `~/.pi/agent/repos/<repo-id>/plans/`, so every worktree of a repository shares the same
 store.
 

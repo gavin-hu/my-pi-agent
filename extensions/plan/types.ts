@@ -48,11 +48,19 @@ export interface ReviewCaller {
 }
 
 /**
- * One frame on the review's event stream. `comment` and `plan` say a page should
- * re-read the island; `closed` ends the review for everyone. The frame carries no
- * state of its own, so the island stays the one contract.
+ * One frame on the review's event stream: a page re-reads the island, or the review is over.
+ *
+ * The payload carries the fact that decides whether there is anything to fetch — `rev` for a
+ * plan frame, `count` for a comment frame — so a page that already holds it does nothing. The
+ * frame never carries plan text: the island stays the one contract (`web-payload.ts`).
  */
-export type ReviewFrame = "comment" | "plan" | "closed";
+export interface ReviewFrame {
+	kind: "comment" | "plan" | "closed";
+	/** The revision the page should now render: a plan frame's news. */
+	rev?: string;
+	/** How many comments the plan now carries: a comment frame's news. */
+	count?: number;
+}
 
 /**
  * Persisted (custom entry) grant: the person allowed the model's `enter` for this session.

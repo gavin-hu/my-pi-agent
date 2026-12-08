@@ -54,10 +54,13 @@ describe("review client", () => {
 		expect(REVIEW_CLIENT_JS).not.toContain("/events?token=");
 	});
 
-	test("an owner's save settles the page, and so does an approve", () => {
+	test("an owner's save parks the page, and an approve settles it", () => {
+		// A save hands the comments to the model and leaves the tab standing for the revision; only
+		// the two decisions — approve and cancel — end the review.
 		const save = String(saveReview);
 		expect(save).toContain('deps.base() + "/api/feedback"');
-		expect(save).toContain('deps.markSettled("saved")');
+		expect(save).toContain("deps.markParked()");
+		expect(save).not.toContain("deps.settleStream()");
 		expect(String(approveReview)).toContain('deps.markSettled("approved")');
 	});
 
@@ -69,7 +72,9 @@ describe("review client", () => {
 		// The parsed body carries the server's sentence, so a conflict says which of the two
 		// it was rather than always the plan-changed one.
 		expect(submit).toContain("body.error");
-		expect(submit).toContain("deps.offerReload()");
+		// A conflict is a revision this page can still recover from, so it re-reads and carries the
+		// draft rather than disabling the writes and sending the reader to a reload.
+		expect(submit).toContain("deps.reload(");
 		expect(submit).toContain("deps.planMoved");
 		// The plan-changed sentence is the fallback now, not the only thing said.
 		expect(submit).not.toContain('setStatus("The plan changed');
@@ -162,8 +167,8 @@ describe("review client", () => {
 		// with its caret at the end after a reload. The line comes off the thread box the
 		// composer is drawn in, because the block itself is that box's sibling: this pin
 		// said `.bf-block` for as long as nothing drove it, and the browser suite now does.
-		expect(clientFunction("typingOf")).toContain('area.closest(".bf-comments")');
-		expect(clientFunction("typingOf")).toContain('box.getAttribute("data-line")');
+		expect(clientFunction("captureComposer")).toContain('area.closest(".bf-comments")');
+		expect(REVIEW_CLIENT_JS).toContain('box.getAttribute("data-line")');
 		expect(clientFunction("saveDraft")).toContain("record.typing = typing");
 		expect(clientFunction("openComposer")).toContain('area.addEventListener("input"');
 		expect(clientFunction("reopenComposer")).toContain("blockAtLine(deps.planEl, blocks, typing.anchor)");
@@ -179,7 +184,7 @@ describe("review client", () => {
 		// The text alone restores a different note: the quote is what the comment is
 		// about, so the chip's value travels with the draft and comes back on reopen.
 		expect(clientFunction("openComposer")).toContain('composer.setAttribute("data-quote", quote)');
-		expect(clientFunction("typingOf")).toContain('composer.getAttribute("data-quote")');
+		expect(clientFunction("captureComposer")).toContain('composer.getAttribute("data-quote")');
 		expect(clientFunction("restoreDraft")).toContain('quote: typeof stored.quote === "string"');
 		expect(clientFunction("reopenComposer")).toContain('typing.quote || ""');
 	});

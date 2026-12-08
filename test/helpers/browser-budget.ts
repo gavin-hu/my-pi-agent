@@ -22,6 +22,10 @@
  * 93.47 s, 103.99 s and 101.24 s — with a different file over its own ceiling each time, which is a
  * loaded machine rather than one suite getting slower: the ceilings are read as the layer's cost on
  * a quiet one, and a further raise is a card, not an edit here.
+ *
+ * #1520 added two cases to `plan/web/web-live` — a frame over an open composer, and a note carried
+ * onto a reworded block — and the file read 2.26 s on a loaded box, so the ceiling is that at about
+ * half again, the same arithmetic as every entry above.
  */
 
 /** Each file's ceiling in seconds. A file with no entry fails the bench. */
@@ -68,7 +72,7 @@ export const BROWSER_FILE_BUDGET_S: Readonly<Record<string, number>> = {
 	"extensions/plan/web/web-drafts.test.ts": 3.3,
 	"extensions/plan/web/web-field-note.test.ts": 1.6,
 	"extensions/plan/web/web-jump.test.ts": 2.0,
-	"extensions/plan/web/web-live.test.ts": 2.2,
+	"extensions/plan/web/web-live.test.ts": 3.4,
 	"extensions/plan/web/web-narrow.test.ts": 3.8,
 	"extensions/plan/web/web-outline-live.test.ts": 14.2,
 	"extensions/plan/web/web-rail.test.ts": 1.9,
