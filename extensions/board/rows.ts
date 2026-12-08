@@ -14,21 +14,18 @@
 
 import type { Theme } from "@earendil-works/pi-coding-agent";
 import { visibleWidth } from "@earendil-works/pi-tui";
-import { type Card, holds } from "../../lib/shared/board/card.ts";
-import { isUntold } from "./domain/answer.ts";
-import { cardRef } from "../../lib/shared/board/card.ts";
-import { DEFAULT_PRIORITY, priorityOf } from "../../lib/shared/board/mark.ts";
-import { gateOf } from "./domain/round.ts";
-import { DECISION_TONE, GATE_WORD } from "./domain/tone.ts";
-import { LANE_WORDS } from "./domain/tone.ts";
-import type { Actor } from "../../lib/shared/board/contract.ts";
-import { type BoardTone, REASON_TONE } from "./domain/tone.ts";
 import { sanitizeLine } from "../../lib/kernel/core/text.ts";
-import { blockText } from "./domain/row.ts";
-import { cells, clip, usableWidth } from "../../lib/surface/tui/fit.ts";
+import { type Card, cardRef, holds } from "../../lib/shared/board/card.ts";
+import type { Actor } from "../../lib/shared/board/contract.ts";
+import { DEFAULT_PRIORITY, priorityOf } from "../../lib/shared/board/mark.ts";
+import { cells, clip, ROW_HOLD, usableWidth } from "../../lib/surface/tui/fit.ts";
 import { SEPARATORS } from "../../lib/surface/tui/glyphs.ts";
 import { paint } from "../../lib/surface/tui/tokens.ts";
 import type { TailRowLine } from "../../lib/surface/tui/tool.ts";
+import { isUntold } from "./domain/answer.ts";
+import { gateOf } from "./domain/round.ts";
+import { blockText } from "./domain/row.ts";
+import { type BoardTone, DECISION_TONE, GATE_WORD, LANE_WORDS, REASON_TONE } from "./domain/tone.ts";
 import { TONE_ROLE } from "./tone.ts";
 
 /** One fact the row states about a card, and the tone it wears. */
@@ -79,16 +76,6 @@ function factsOf(card: Card): Fact[] {
 	return facts;
 }
 
-/**
- * The narrowest a card's number and title may become before its facts move down.
- *
- * The head is the row's identity and the facts are its suffix, so a row that spent its last
- * columns on the facts stopped saying which card it was. That is worst exactly where a row is
- * most needed: in a rollup section the heading already says what the card owes, and only the row
- * can say which card owes it.
- */
-const MIN_HEAD = 24;
-
 /** One card: the id and title, with its facts trailing. */
 function cardRowText(card: Card, width: number, theme: Theme, self: boolean): string | readonly string[] {
 	const head = paint(theme, self ? "accent" : "label", `${cardRef(card.id)} ${sanitizeLine(card.title)}`);
@@ -102,10 +89,12 @@ function cardRowText(card: Card, width: number, theme: Theme, self: boolean): st
 /**
  * The row, folded when the facts would leave the head below its floor.
  *
- * Two cells that fit, or a head that keeps `MIN_HEAD` columns, draw the row the way it has always
- * been drawn: `cells`' right anchor still wins for a head with room to spare. Past that the
- * facts move to their own line rather than into the head's last columns, so a narrow terminal
- * keeps the card's number and the start of its title — the two things the row exists to say.
+ * Two cells that fit, or a head that keeps the kit's `ROW_HOLD` columns, draw the row the way it
+ * has always been drawn: `cells`' right anchor still wins for a head with room to spare. Past that
+ * the facts move to their own line rather than into the head's last columns, so a narrow terminal
+ * keeps the card's number and the start of its title — the two things the row exists to say. A
+ * one-line row spends its anchor instead (`lib/surface/tui/rows.ts`); this one folds, because a
+ * rollup is read as a list and a card's number is worth the second line.
  *
  * Not `messageRowLines` (session-bus's fold) and not shared with it: a card row folds two fixed
  * cells, while a message row promotes its meta to a heading and wraps prose under it. The two
@@ -115,7 +104,7 @@ function foldCardRow(head: string, facts: string, width: number): string | reado
 	const w = usableWidth(width);
 	const trailing = clip(facts, w);
 	const headBudget = w - visibleWidth(trailing) - 1;
-	if (visibleWidth(head) <= headBudget || headBudget >= MIN_HEAD) return cells([head, facts], w, { align: "edges" });
+	if (visibleWidth(head) <= headBudget || headBudget >= ROW_HOLD) return cells([head, facts], w, { align: "edges" });
 	// The indent is spent only when it costs no column, the rule `cells` applies to its separator:
 	// otherwise the facts would lose their last character to a gap.
 	const continuation = w - visibleWidth(trailing) >= 2 ? `  ${trailing}` : trailing;

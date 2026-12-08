@@ -246,6 +246,10 @@ Then the rules, in one line each:
 
 - A color comes from a role.
 - A width is in terminal columns, and a line that cannot fit loses a cell to `…`.
+- A row keeps its label: the trailing cell is priced down to leave `ROW_HOLD` columns for
+  the label, and it yields whole parts, its last one first, so a narrow terminal loses a
+  fact rather than half a word (`rows.ts`). A `pair` row is the exception its caller asked
+  for, and `hold: 0` is the escape.
 - A screen never subtracts: it declares its sections and the frame returns the body rows
   it left, so no surface keeps its own count of the chrome around its body. A screen is a
   value (`lib/surface/tui/screen.ts`): a surface hands over its words and its rows, and the
