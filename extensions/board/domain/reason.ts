@@ -127,7 +127,13 @@ export function reasonFor(card: ReasonCard, ago: (at: number) => string): Reason
 		// The next move is the one that would refuse, so the missing plan is read before the name of
 		// whoever signed the contract it was approved with.
 		if (card.planGone === true) return { kind: "contract", text: "contract approved — its plan is gone" };
-		return { kind: "approval", text: "contract approved by " + approved.by };
+		// The sign that speaks for the lines above, from the one body that decides it (`sign.ts`, spliced
+		// in beside this one): a re-planned contract keeps its record and stops speaking, so the line
+		// names the reader's next move rather than a signature the gate would refuse (#1532).
+		const current = speaks(card, "approve");
+		if (current === undefined)
+			return { kind: "approval", text: "approved by " + approved.by + " — the wording changed, approve it again" };
+		return { kind: "approval", text: "contract approved by " + current.by };
 	}
 	if (card.lane === "execute") {
 		// The strongest fact in this lane: a card whose plan is gone cannot land at all, signed or
