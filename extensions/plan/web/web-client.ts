@@ -30,7 +30,7 @@ import { WEB_BOOT_JS } from "./web-boot.ts";
 import { WEB_CHROME_JS } from "./web-chrome.ts";
 import { WEB_COMMENTS_JS } from "./web-comments.ts";
 import { WEB_COLLAB_JS } from "./web-collab.ts";
-import { WEB_FRAMES_JS } from "./web-frames.ts";
+import { WEB_FRAMES_JS } from "./web-payload.ts";
 import { WEB_MARKDOWN_JS } from "./web-markdown.ts";
 import { WEB_BLOCKS_JS } from "./web-blocks.ts";
 import { WEB_NOTE_JS } from "./web-note.ts";

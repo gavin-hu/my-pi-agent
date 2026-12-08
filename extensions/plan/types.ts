@@ -52,7 +52,7 @@ export interface ReviewCaller {
  *
  * The payload carries the fact that decides whether there is anything to fetch — `rev` for a
  * plan frame, `count` for a comment frame — so a page that already holds it does nothing. The
- * frame never carries plan text: the island stays the one contract (`web-frames.ts`).
+ * frame never carries plan text: the island stays the one contract (`web-payload.ts`).
  */
 export interface ReviewFrame {
 	kind: "comment" | "plan" | "closed";

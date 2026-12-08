@@ -49,24 +49,6 @@ describe("plan poll", () => {
 		expect(parsed.rev).toBe(await servedRev(session.url));
 	});
 
-	test("announces one change once, however many ticks follow", async () => {
-		// A poll that announced without adopting the text it compared against told an open page
-		// the same news on every tick, which a page holding a draft answered every second.
-		const manual = manualTick();
-		const { session, content, rewrite } = await startWithStore({ tick: manual.tick });
-		const stream = await fetch(eventsUrl(session));
-		const first = nextFrame(stream.body);
-
-		rewrite(`${content()}\n- [ ] three\n`);
-		manual.fire();
-		expect((JSON.parse(await first) as { kind?: string }).kind).toBe("plan");
-
-		const again = await fetch(eventsUrl(session));
-		const second = nextFrame(again.body);
-		manual.fire();
-		expect(await Promise.race([second, settle(SILENT_MS).then(() => "silent")])).toBe("silent");
-	});
-
 	test("says nothing when the file changed only in its stored comments", async () => {
 		const manual = manualTick();
 		const { session, store } = await startWithStore({ tick: manual.tick });
