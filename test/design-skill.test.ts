@@ -25,6 +25,7 @@
 import { describe, expect, test } from "bun:test";
 import { existsSync, readdirSync } from "node:fs";
 import { join } from "node:path";
+import { WEB_THEME_TOKENS } from "../lib/surface/web/tokens.ts";
 import { posixPath } from "./helpers/files.ts";
 import { descriptionOf, positions, skillTextIn } from "./helpers/skill.ts";
 
@@ -49,7 +50,7 @@ const CAPS: readonly Cap[] = [
 	{ path: "references/shape.md", lines: 64, why: "one decision tree, six media, their checks and their notation" },
 	{ path: "references/money.md", lines: 27, why: "the record rules, opened only when a part writes money" },
 	{ path: "references/options.md", lines: 51, why: "one schema, one bar, one pick, read once" },
-	{ path: "references/doc.html", lines: 182, why: "the template: the style is copied, the body is written" },
+	{ path: "references/doc.html", lines: 189, why: "the template: the style is copied, the body is written" },
 	{
 		path: "references/example.html",
 		lines: 169,
@@ -64,7 +65,7 @@ const CAPS: readonly Cap[] = [
  * it as prompt text would let a design pass pay for colours it never has to understand, and excluding the
  * whole file would let the body grow unbounded behind a pretty sheet.
  */
-const DOC_STYLE_CAP = 60;
+const DOC_STYLE_CAP = 67;
 const DOC_BODY_CAP = 116;
 
 /**
@@ -201,6 +202,41 @@ describe("the design skill's ceilings", () => {
 	});
 });
 
+describe("the template's palette", () => {
+	/** The tokens the document paints with, each held to the palette that owns it. */
+	const WORN = [
+		"--canvas",
+		"--surface",
+		"--text",
+		"--muted",
+		"--dim",
+		"--accent",
+		"--accent-soft",
+		"--success",
+		"--success-soft",
+		"--danger",
+		"--danger-soft",
+		"--warn",
+		"--border",
+		"--border-strong",
+	];
+
+	test("wears the pack's palette as a copy, and holds both appearances to it", () => {
+		const missing = (["dark", "light"] as const).flatMap((appearance) =>
+			WORN.filter((token) => !document.includes(`${token}:${WEB_THEME_TOKENS[appearance][token]}`)).map(
+				(token) => `${appearance} ${token}`,
+			),
+		);
+		expect(missing, "a second palette is the drift the design system exists to prevent").toEqual([]);
+	});
+
+	test("reads the kit's scales rather than its own numbers", () => {
+		const scales = ["--font-ui", "--font-mono", "--fs-xs", "--space-4", "--radius-md", "--md-code"];
+		const missing = scales.filter((token) => !document.includes(`${token}:`));
+		expect(missing, "a document that hard-codes a size or a gap is a page outside the kit").toEqual([]);
+	});
+});
+
 describe("the template's two halves", () => {
 	test("the sheet is a ceiling of its own, because it is copied and never read", () => {
 		const style = between(document, "<style>", "</style>");
@@ -285,7 +321,7 @@ describe("the design document", () => {
 	test("gives every constraint an authority badge, so `assumed` cannot hide", () => {
 		const table = between(document, '<h2 id="constraints">', "</table>").join("\n");
 		for (const badge of ["mandated", "chosen", "assumed"]) {
-			expect(table, `no constraint row can be ${badge}`).toContain(`badge ${badge}`);
+			expect(table, `no constraint row can be ${badge}`).toContain(`doc__tag--${badge}`);
 		}
 	});
 
