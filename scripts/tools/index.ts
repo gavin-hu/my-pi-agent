@@ -444,19 +444,26 @@ async function main(): Promise<void> {
 		const dir = resolve(args[1] ?? "assets/tool-posts");
 		mkdirSync(dir, { recursive: true });
 		const cards = postCards(renderings(), width);
+		const tooTall: string[] = [];
 		for (const card of cards) {
 			const out = join(dir, `${card.name}.png`);
 			await captureHtml(cardHtml(card, width), out, cardWidthPx(width));
-			// The page is drawn at the card's own width and capped at 4:5, so the file is the
-			// check: a number here that is not the geometry's is a page that outgrew its box.
+			// The page is drawn at the card's own width and its height is a row count, so the file
+			// is the check: a picture past 4:5 is one a timeline crops, whatever the split meant.
 			const size = imageSize(out);
 			const drawn = size === undefined ? "unknown size" : `${size.width}x${size.height}`;
+			if (size !== undefined && size.height * 4 > size.width * 5) tooTall.push(`${card.name} (${drawn})`);
 			console.log(`${out}\t${card.items.length} blocks\t${drawn}`);
 		}
 		const oversize = cards.flatMap((card) => card.oversize);
+		// The cards are written before either refusal, so a run that fails still leaves the set it
+		// drew: what it reports is the card to look at, not an absence.
 		if (oversize.length > 0) {
 			const named = oversize.map((block) => `${block.name} (${block.rows} rows of ${cardRows(width)})`);
 			throw new Error(`a block is taller than a card: ${named.join(", ")} — widen --width`);
+		}
+		if (tooTall.length > 0) {
+			throw new Error(`a card passed 4:5: ${tooTall.join(", ")} — the page drew taller than its rows`);
 		}
 		return;
 	}
