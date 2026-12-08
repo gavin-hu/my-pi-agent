@@ -187,9 +187,10 @@ A Markdown block is one of two kinds, and the prose family answers each in one r
 cannot let a table past it — and because the width a document reads at is the page's call, not the
 kit's: `file-browse` centres its prose at the measure inside a column of `--measure-wide`, so a
 fence and the table under it span the column while the paragraph above them stops where a sentence
-is read — a fence reaches the column's edge by hanging its plane into the gutter by its own inset
-(2px of rule and 16px of padding), so its code keeps the inset that starts it inside that plane,
-and a table's cells keep their own inset. The
+is read — and a data block stops on the card's own padding, which is the only edge anything in the
+document crosses: a fence's plane sits there with its code 2px of rule and 16px of padding inside
+it, and a table's cells keep their own inset. Card #1511 retired the gutter hang that used to put
+that plane outside the padding on one side and not the other. The
 measure is a length for the same reason: `ch` is the advance of the font's zero and re-resolves
 against every element's own font, so one token gave a 15px paragraph 737px and an 18.75px heading
 971px — three right edges for one document. The table itself carries the rest:
