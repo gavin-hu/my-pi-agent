@@ -1,42 +1,33 @@
 /**
- * The document: a Markdown body in the UI face, with rule-only structure, one reading measure for
- * prose and a wider column for data.
+ * The document: a Markdown body in the UI face, with rule-only structure and no width of its own.
+ * A block is as wide as the box holding it — a page's column, or a card's dialog — and the number a
+ * page sets for itself is the page's, not the document's.
  *
  * The ladder is six steps and one rule: every level changes size *and* weight, no level reads
  * quieter than the one beneath it, and nothing falls under `--fs-xs`. Before this, h1–h3 were set
  * and h4–h6 returned to the user agent's (1em bold, .83em, .67em), so a README's third heading was
  * louder than its second and its fifth was 10px.
  *
- * Two widths, because a document holds two kinds of thing: a sentence is read at the prose measure,
- * while a table, a fence or a claim/proof row is data a reader compares column to column and may
- * take the whole column the page gives it.
+ * There were two widths here — a reading measure for a sentence and a wide one for a table — and card
+ * 1522 removed both: the kit hands the document the box it was given, and a page that wants a
+ * measure sets one on its own column.
  *
  * The task checkbox is drawn rather than left native: a disabled native checkbox is UA gray in both
  * themes, so the done state could not carry the success colour — and its tick is `--tick`, stroke in
  * the appearance's own canvas, because a literal white on dark's success green is 2.54:1.
  */
 export const WEB_PROSE_CSS = `/* The document is prose in the UI face: sans headings with a weight step instead of a rail glyph
-   and rule-only rows. The measure is on the blocks, not on this box: a box with a max-width centres
-   the text but cannot let a table past it. */
+   and rule-only rows. Nothing here states a width: the box a page puts the document in is the width
+   it has. */
 .bf-md{min-width:0;min-height:0;overflow:auto;padding:6px var(--space-5) var(--space-5);line-height:var(--lh-relaxed);overflow-wrap:anywhere}
 .bf-md>*:first-child{margin-top:0}
-/* Text reads at the prose measure; data may take the wide column. Where a block sits on that width
-   is the page's own choice — the margins here are the kit's default (centred) — and a page that
-   hands its document a column takes the rules below, which centre the prose on the page's own
-   measure and let a fence or a table span the column instead. What the kit must not do is let the
-   margin rules below reset the inline pair, which is why they are written as margin-block. */
-.bf-md>*{max-width:var(--measure-prose);margin-inline:auto}
-/* A page's document column (the frame's) centres its prose and spans it with the data: a paragraph,
-   a bullet's text and a heading share one centred edge at the page's own measure, while a fence, a
-   table or a claim/proof row takes the column's whole width — and stops on the card's own padding,
-   which is the only edge anything in the document crosses (card 1511).
-   The data blocks state their margin because the rule under this one no longer sets one for them.
-   That rule is a written-out list and never :is(): :is() takes its most specific argument, and
-   .md-table-frame is a class, so a :is() here would outrank the data rule below whatever the
-   order. */
-.bf-pane__column .bf-md>:is(p,ul,ol,blockquote,h1,h2,h3,h4,h5,h6,figure,hr,details){margin-inline:auto;max-width:var(--prose-cap,32rem)}
-.bf-pane__column .bf-md>pre,.bf-pane__column .bf-md>.md-table-frame,.bf-pane__column .bf-md>table,.bf-pane__column .bf-md>.bf-row{margin-inline:0;max-width:none}
-.bf-md>.md-table-frame,.bf-md>.bf-row,.bf-md>pre{max-width:var(--measure-wide)}
+/* The document states no width of its own. A block is as wide as the box that holds it, and every
+   width a reader feels is the page's: the column the page gives its document, or a token a page sets
+   on that column. There used to be a pair of caps here — a reading measure for text and a wide one
+   for data — and the corpus in markdown.test.ts holds the two hosts to the same *document*, not to
+   the same width, so nothing replaces them. What keeps an unbounded row readable is the fence's fold
+   below and the table's own container query, neither of which is a width on a block. (Card 1522
+   supersedes card 1510, which had centred the text at a 36rem measure.) */
 .bf-md h1,.bf-md h2,.bf-md h3,.bf-md h4,.bf-md h5,.bf-md h6{margin-block:1.2em .5em;font-family:var(--font-ui);letter-spacing:-.01em;line-height:var(--lh-tight)}
 .bf-md h1{font-size:1.5em;font-weight:var(--fw-semibold)}
 .bf-md h2{font-size:1.25em;font-weight:var(--fw-semibold)}
@@ -45,9 +36,10 @@ export const WEB_PROSE_CSS = `/* The document is prose in the UI face: sans head
 .bf-md h5{font-size:.95em;font-weight:var(--fw-semibold);color:var(--muted)}
 .bf-md h6{font-size:.9em;font-weight:var(--fw-medium);color:var(--muted)}
 .bf-md p,.bf-md ul,.bf-md ol,.bf-md blockquote,.bf-md table,.bf-md pre{margin-block:0 1em}
-/* A bullet hangs in the gutter rather than indenting its text: a list item then starts on the same
-   vertical as the paragraph above it, which is the edge a reader follows down the page. */
-.bf-md ul,.bf-md ol{padding-left:0}
+/* A list indents its items instead of hanging the bullet in the gutter, so a run reads as a step
+   under the paragraph that introduces it: the indent is the kit's own list step (1.4em), the one a
+   nested item moves by, so a list in a document and a nested item in a step share one measure. */
+.bf-md ul,.bf-md ol{padding-left:1.4em}
 /* A paragraph that opens on a code span starts on the prose edge too, not 5px into it. */
 .bf-md p>code:first-child{padding-left:0}
 .bf-md li{margin:.25em 0}

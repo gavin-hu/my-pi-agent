@@ -200,7 +200,7 @@ describe("the page's chrome", () => {
 			expect(REVIEW_CSS, rule).not.toContain(rule);
 		}
 		// What the page keeps is its box: the measure belongs to the blocks, the scroll to the shell.
-		expect(REVIEW_CSS).toContain(".bf-review.bf-md{max-width:none;overflow-x:hidden;overflow-y:auto}");
+		expect(REVIEW_CSS).toContain(".bf-review.bf-md{overflow-x:hidden;overflow-y:auto}");
 	});
 
 	test("drops the page's own layout rules instead of re-declaring the kit's", () => {
