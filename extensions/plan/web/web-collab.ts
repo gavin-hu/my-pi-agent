@@ -16,8 +16,7 @@ export const WEB_COLLAB_JS = String.raw`  /**
    * than growing a second update path. The frame says whether there is anything to
    * read — the revision for a plan, the count for a comment — and a frame this page
    * already holds is answered with nothing, which is what keeps a busy session from
-   * repainting under a reader who is looking at the page. A draft in progress is
-   * never thrown away; the status line says what arrived instead.
+   * repainting under a reader who is looking at the page.
    */
   function refreshFromServer(event) {
     var frame = parseFrame(event && event.data);
@@ -37,8 +36,8 @@ export const WEB_COLLAB_JS = String.raw`  /**
     if (saved || approved || closed) return;
     // The frame's own news: a plan this page already renders, or a count it already lists.
     if (!frameIsNews(frame, { rev: typeof data.rev === "string" ? data.rev : "", count: annotations.length })) return;
-    if (draftTextarea(planEl)) {
-      setStatus("A change arrived; finish or discard your draft to see it.");
+    if (editingCard(planEl)) {
+      setStatus("A change arrived; finish or discard the comment you are editing to see it.");
       return;
     }
     reloadIsland(frame.kind === "plan" ? "The plan changed on disk; showing the new version." : "Updated with a new comment.");
@@ -47,10 +46,23 @@ export const WEB_COLLAB_JS = String.raw`  /**
   /**
    * Re-read the island and repaint it, saying why.
    *
-   * One fetch for every reason a page re-reads itself — a frame, and the re-open after a
+   * One fetch for every reason a page re-reads itself — a frame, a conflict, the re-open after a
    * dropped stream — so the one repaint and the one sentence cannot drift apart.
+   *
+   * What this tab has not saved travels with it. The island it was showing is still in hand when
+   * the next one arrives, so every unsaved note and the open composer are carried onto the block
+   * whose words they were written against, and a note whose block moved is marked. A reader never
+   * trades a sentence they wrote for a newer plan.
    */
   function reloadIsland(say) {
+    // The island as this page shows it, read before anything replaces it: the carry needs the
+    // blocks and the notes as they were, which is the half only this side has.
+    var before = { blocks: blocks(), annotations: annotations };
+    var mineNotes = fieldNotes.filter(isMineNote);
+    var typing = captureComposer(planEl);
+    // The composer's place rides the carry as a note with no words: what the page needs back is
+    // where its anchor went, and the field itself is the one the arriving island draws.
+    var place = typing && typing.anchor !== undefined ? [{ anchor: typing.anchor }] : [];
     fetch(window.location.pathname + window.location.search)
       .then(function (response) { return response.text(); })
       .then(function (html) {
@@ -58,13 +70,32 @@ export const WEB_COLLAB_JS = String.raw`  /**
         var node = parsed.getElementById("review-data");
         if (!node || !node.textContent) return;
         var next = JSON.parse(node.textContent);
+        var arrived = Array.isArray(next.blocks) ? next.blocks : [];
+        var carried = carryNotes(before.blocks, arrived, before.annotations.filter(isMine).concat(place));
+        var mine = carried.slice(0, carried.length - place.length);
         data = next;
         annotations = Array.isArray(next.annotations) ? next.annotations.slice() : [];
-        // This tab's own unsaved comments belong on top of what just arrived.
-        restoreDraft();
-        // The whole repaint: the frame paints the facts and the header chip itself, so
-        // the one thing this page still owes the reader is why the plan changed.
+        // This tab's own unsaved comments sit on top of what just arrived.
+        if (mine.length > 0) {
+          annotations = annotations.filter(function (annotation) { return !isMine(annotation); }).concat(mine);
+          dirty = true;
+        }
+        fieldNotes = (Array.isArray(next.fieldNotes) ? next.fieldNotes : []).filter(function (note) { return !isMineNote(note); }).concat(mineNotes);
+        if (mineNotes.length > 0) dirty = true;
         renderAll();
+        if (typing) {
+          reopenComposer(composer(), {
+            anchor: place.length > 0 ? carried[carried.length - 1].anchor : undefined,
+            field: typing.field,
+            index: typing.index,
+            quote: typing.quote,
+            text: typing.text,
+            caret: typing.caret
+          }, { saved: saved, approved: approved, closed: closed }, blocks());
+        }
+        // The stored draft follows the island, so a reload from here restores the carried notes
+        // rather than dropping the draft because the revision moved under it.
+        saveDraft();
         setStatus(say);
       })
       .catch(function () {});
@@ -79,8 +110,8 @@ export const WEB_COLLAB_JS = String.raw`  /**
    */
   function catchUp() {
     if (saved || approved || closed) return;
-    if (draftTextarea(planEl)) {
-      setStatus("A change arrived; finish or discard your draft to see it.");
+    if (editingCard(planEl)) {
+      setStatus("A change arrived; finish or discard the comment you are editing to see it.");
       return;
     }
     reloadIsland("Reconnected; showing the current plan.");

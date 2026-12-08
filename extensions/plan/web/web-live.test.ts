@@ -133,28 +133,64 @@ describe.skipIf(REVIEW_CHROME === undefined)("the live review", () => {
 		}
 	});
 
-	test("a frame arriving over a half-written comment refuses and keeps the text", async () => {
-		// A repaint closes the composer, so a live change waits for the draft rather than
-		// dropping it: `draftTextarea()` was asked with no arguments, answered `null` every
-		// time, and the refetch repainted the words away.
-		const local = await mountReview(REVIEW_PAGE);
+	test("a frame over a half-written comment keeps the text and shows the change", async () => {
+		// A repaint closes the composer, so a live change used to wait for the draft. Now the page
+		// carries the field onto the block it was written on and reopens it: the reader's sentence
+		// costs no press, and the plan that arrived is the one on screen.
+		const current: ReviewPageData = { ...REVIEW_PAGE };
+		const local = await mountReview(() => current);
 		const page = await openReview(browser, local.url);
 		try {
 			await awaitLive(page);
 			await page.click('#plan .bf-block[data-line="1"] .bf-block__add');
 			await page.fill(".bf-composer textarea", "half a thought");
-			local.push("comment");
-			await awaitStatus(page, "A change arrived; finish or discard your draft to see it.");
+			// The model adds a paragraph below the reader's block, which is a new revision.
+			current.blocks = [...REVIEW_PAGE.blocks, { start: 5, end: 5, kind: "paragraph", lines: ["A new tail."] }];
+			current.rev = "rev-2";
+			local.push("plan");
+			await awaitStatus(page, "The plan changed on disk; showing the new version.");
 			expect(await page.inputValue(".bf-composer textarea")).toBe("half a thought");
+			// The paragraph is on screen, so the change and the draft are both true at once.
+			expect(await page.textContent("#plan")).toContain("A new tail.");
+		} finally {
+			await local.close();
+		}
+	});
+
+	test("a frame that rewords the block under an unsaved comment marks the comment moved", async () => {
+		// The note's own words are the evidence the carry matches on. When they are gone the note is
+		// placed on the nearest block and marked, because a comment that slid onto different text
+		// without a word is worse than one that says where it now sits.
+		const current: ReviewPageData = { ...REVIEW_PAGE };
+		const local = await mountReview(() => current);
+		const page = await openReview(browser, local.url);
+		try {
+			await awaitLive(page);
+			await page.click('#plan .bf-block[data-line="1"] .bf-block__add');
+			await page.fill(".bf-composer textarea", "worth a word");
+			await page.click(".bf-composer__row .bf-btn--primary");
+			// The paragraph the note was written on is rewritten under the page.
+			current.blocks = REVIEW_PAGE.blocks.map((block) =>
+				block.start === 1 ? { ...block, lines: ["Start with the token bucket and a per-user cap."] } : block,
+			);
+			current.rev = "rev-2";
+			local.push("plan");
+			await awaitStatus(page, "The plan changed on disk; showing the new version.");
+			await page.waitForSelector(".bf-comment__moved", { timeout: REVIEW_PAINT_MS });
+			expect(await page.textContent(".bf-comment__moved")).toBe("moved");
+			// The note is still the reader's, still unsaved, and still says what they wrote — under the
+			// block whose words it was written on, which is the one that changed.
+			const thread = '#plan .bf-comments[data-line="1"]';
+			expect(await page.textContent(`${thread} .bf-comment__body`)).toContain("worth a word");
+			expect(await page.textContent("#review-state")).toContain("unsaved");
 		} finally {
 			await local.close();
 		}
 	});
 
 	test("a frame arriving over a comment edit refuses and keeps the text", async () => {
-		// The same guard, reached through the editor a card's Edit opens. A repaint replaces the
-		// card, so a frame has to wait for that text too: the composer was the only field the
-		// guard looked for, and an edit went with the next repaint without a word.
+		// An edit's text is not in the island: the card it replaces is drawn from the annotation, so
+		// a repaint would put the saved words back. That one field waits for the reader.
 		const local = await mountReview({ ...REVIEW_PAGE, annotations: [{ anchor: 1, comment: "mine to edit" }] });
 		const page = await openReview(browser, local.url);
 		try {
@@ -162,7 +198,7 @@ describe.skipIf(REVIEW_CHROME === undefined)("the live review", () => {
 			await page.click(".bf-comment__actions button:nth-of-type(2)");
 			await page.fill(".bf-comment textarea", "edited but not saved");
 			local.push("comment");
-			await awaitStatus(page, "A change arrived; finish or discard your draft to see it.");
+			await awaitStatus(page, "A change arrived; finish or discard the comment you are editing to see it.");
 			expect(await page.inputValue(".bf-comment textarea")).toBe("edited but not saved");
 		} finally {
 			await local.close();
@@ -172,7 +208,7 @@ describe.skipIf(REVIEW_CHROME === undefined)("the live review", () => {
 	test("a reload while editing a comment keeps the text as the writer's unsaved note", async () => {
 		// The editor's text is the annotation's: every keystroke updates the comment and this
 		// tab's draft, so a reload keeps it where the reader left it. It must not come back as a
-		// composer too — `typingOf` reads the composer alone, and the edit already lives in `mine`.
+		// composer too — captureComposer reads the composer alone, and the edit already lives in `mine`.
 		const local = await mountReview({ ...REVIEW_PAGE, annotations: [{ anchor: 1, comment: "before" }] });
 		const page = await openReview(browser, local.url);
 		try {

@@ -36,17 +36,24 @@ export interface SettleDeps {
 	/** Whether the review has already ended, by any of the three routes. */
 	settled(): boolean;
 	setStatus(text: string, kind?: string): void;
-	/** The three buttons a conflict disables, and the fourth a close does. */
-	buttons(): {
-		approve: { disabled: boolean } | null;
-		save: { disabled: boolean } | null;
-	};
+	/**
+	 * Re-read the island that replaced this page's, carrying the draft onto it, and say why.
+	 *
+	 * A conflict is not a dead end any more: the page holds both islands, so the comments and the
+	 * open field follow the revision that landed and the reader presses once more.
+	 */
+	reload(say: string): void;
 	/** The draft this tab's work lives in: cleared once the server has it. */
 	clearDraft(): void;
 	/** The page is no longer dirty: the server has everything this tab wrote. */
 	markClean(): void;
-	/** Put a reload button beside the controls: the page cannot recover on its own. */
-	offerReload(): void;
+	/**
+	 * Re-read the island that replaced this page's, carrying the draft onto it, and say why.
+	 *
+	 * A conflict is not a dead end any more: the page holds both islands, so the comments and the
+	 * open field follow the revision that landed and the reader presses once more.
+	 */
+	reload(say: string): void;
 	/** Record how the review ended, stop following it, and stop offering to change it. */
 	markSettled(kind: "saved" | "approved" | "closed"): void;
 	settleStream(): void;
@@ -71,9 +78,10 @@ export interface SettleResult {
 /**
  * POST the annotations, and read the answer on both branches.
  *
- * A 409 disables the three write buttons and offers a reload, because the page's island is
- * out of date and no retry from here can fix that; anything else surfaces the server's own
- * sentence, which is why the body is parsed on both branches rather than only on success.
+ * A 409 means the plan moved between this page's last frame and this press. The page re-reads the
+ * revision that replaced its own and carries the draft onto it, so the press costs one more press
+ * rather than the comments; anything else surfaces the server's own sentence, which is why the
+ * body is parsed on both branches rather than only on success.
  */
 export function submitAnnotations(
 	deps: SettleDeps,
@@ -99,13 +107,12 @@ export function submitAnnotations(
 				return { outcome: "ok" as const };
 			}
 			if (result.status === 409) {
-				const buttons = deps.buttons();
-				if (buttons.approve) buttons.approve.disabled = true;
-				if (buttons.save) buttons.save.disabled = true;
-				deps.offerReload();
 				const body = result.body as { error?: unknown } | null;
 				const reason = body && typeof body.error === "string" ? body.error : deps.planMoved;
 				deps.setStatus(reason, "error");
+				// The island this page rendered is out of date, and this side is the only one that can
+				// place the comments it holds onto the revision that landed.
+				deps.reload("The plan changed; your comments are kept \u2014 check them, then save again.");
 				return { outcome: "conflict" as const, reason };
 			}
 			const body = result.body as { error?: unknown } | null;
