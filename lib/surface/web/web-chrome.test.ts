@@ -309,7 +309,7 @@ describe("the kit's grammar", () => {
 		// Flush code with one rail, and the one measure the kit owns.
 		expect(WEB_COMPONENTS_CSS).toContain(".bf-md pre{border:0;border-left:2px solid var(--border)");
 		expect(WEB_COMPONENTS_CSS).not.toContain(".bf-md pre{border:1px solid var(--border)");
-		expect(WEB_COMPONENTS_CSS).toContain("max-width:var(--measure-prose)");
+		expect(WEB_COMPONENTS_CSS).not.toContain("max-width:var(--measure-prose)");
 	});
 
 	test("draws the document's code on a wash the page cannot lose", () => {
