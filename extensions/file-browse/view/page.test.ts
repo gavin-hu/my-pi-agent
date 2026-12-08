@@ -187,7 +187,7 @@ describe("page chrome", () => {
 		const prose = filePage("sub/b.md", markdownView(["# hi"]));
 		// `browse-doc` is the column's: the measure the document is capped at, on the page's class.
 		expect(prose).toContain('class="bf-app__main bf-pane browse-page browse-measure browse-doc"');
-		expect(prose).toContain("--pane-column:var(--column)");
+		expect(prose).toContain("max-width:var(--column)");
 		// The document's plane is the record's, which is the one thing this page still says about its
 		// own Markdown: the measure, the wide column, the cell floor and the fade are the kit's.
 		expect(prose).toContain("--md-plane:var(--surface)");
