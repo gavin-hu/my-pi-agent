@@ -1,13 +1,13 @@
 ---
 name: design
-description: "Decide a feature's design before it is planned: what a person can now do and its states, the constraints that must survive and their authority, two to four placements and their costs, one falsifiable pick, the parts with how each fails and is repaired, the rollout, and the proof. Use when the design is not obvious — a service, a screen, a schema, a flow; read-only, writes nothing."
+description: "Decide a feature's design before it is planned: what a person can now do and its states, the constraints that must survive and their authority, two to four placements and their costs, one falsifiable pick, the parts with how each fails and is repaired, the rollout, and the proof. Use when the design is not obvious — a service, a screen, a schema, a flow; it writes one HTML file and opens it."
 ---
 
 # Design a feature before it is planned
 
 Goal: decide the expensive-to-reverse part of a change and write it down as one document — a strip of three
 cells over ten sections — so the person approving it and the person building it read the same decision. It
-reads, argues, and returns one self-contained HTML document in the reply; saving it is the person's own act.
+reads, argues, writes one HTML file, opens it in the browser, and returns the strip with the file's path.
 
 Who does what: `next` and `board-triage` choose what work comes next, this skill decides the design of the
 work chosen, `plan` sequences the result and approves it, `refactor` moves structure while behaviour stands
@@ -70,13 +70,13 @@ reviewer, or read it cold: ask the checks of every medium drawn, and for anythin
 width, the empty state and the light theme first. Fold each finding, or record its disposition — skip the pass
 only when one option survived and nothing is stored.
 
-## 8. Return the document
+## 8. Write the document, and open it
 
-The whole document, as the reply: fill [`references/doc.html`](./references/doc.html) — one self-contained
-file, CSS inline, no script — and leave the section order alone; [`references/example.html`](./references/example.html)
-is the worked example. Fill the sign-off matrix too: one row per discipline, a name or why it is not required.
-Draw a part only where step 6 earned it. Name the project's own headings if it has a template, say the document
-is unsaved, and say the project's own way to keep it.
+Fill [`references/doc.html`](./references/doc.html) — one self-contained file, CSS inline, no script — and
+leave the section order alone; [`references/example.html`](./references/example.html) is the worked example.
+Fill the sign-off matrix — one row per discipline, a name or why it is not required — and draw a part only
+where step 6 earned it. Write `<date>-<slug>.html` beside the plans the host keeps, open that path with the
+opener the session has (`open`, `xdg-open`, `start`, else `/open`), and reply with the strip and the path.
 
 ## Quality gate
 
@@ -87,9 +87,9 @@ is unsaved, and say the project's own way to keep it.
 - Every option row carries all six cells, and the smallest reversible move is one of them.
 - Every constraint is answered by the pick and proved, or named in `Unmet` with who accepted it.
 - Every part answers its five obligations — `—` is an answer — and every sketch is labelled with its medium.
-- Every red-team finding has a disposition, or the absence of the pass is stated; `Evidence` names what was
-  not read.
-- Nothing was written: no file, no plan, no store.
+- Every red-team finding has a disposition, and `Evidence` names what was not read.
+- One file was written and opened, and the reply carries the strip and its path — never a second file, and
+  never a write into the project.
 
 ## Stop conditions
 
@@ -98,4 +98,4 @@ is unsaved, and say the project's own way to keep it.
 - A bug with a known fix is a fix; an improvement to something already built is a review.
 - A fact nobody knows decides it: the first step measures, and the design waits for the number.
 - The design needs an asset recaptured: that is the change that makes it stale, not this pass.
-- Someone asks for the document to be saved: that is the project's way and their call, not a write here.
+- A second document is asked for: one pass, one file — revise it in place, or run a second pass.
