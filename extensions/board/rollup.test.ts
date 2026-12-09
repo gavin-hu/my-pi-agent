@@ -1,7 +1,7 @@
 /**
  * A rollup asked for beside a listing: two answers in one result, in the order they were asked.
  *
- * `tools.test.ts` is named at its height in `test/suite-sizes.test.ts`, so what a narrowed
+ * `tools.test.ts` is named at its height in `test/gates/rules/suite-sizes.ts`, so what a narrowed
  * listing keeps when `round` rides along is proved here — the slice in the text, the whole
  * board's rollup after it, and the details carrying both. How the rows draw the pair is
  * `result.test.ts`.

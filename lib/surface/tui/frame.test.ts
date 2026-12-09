@@ -2,7 +2,7 @@
  * The frame's arithmetic: the rows it spends, the body it leaves, and the table of numbers each
  * docked screen kept for itself before it asked the frame.
  *
- * `test/lib-index.test.ts` holds the module map; this holds the one claim the map cannot: that a
+ * `test/gates/rules/lib-index.ts` holds the module map; this holds the one claim the map cannot: that a
  * screen's shape and the constant it used to hold agree, row for row. Every entry below names the
  * constant it replaces, so a conversion that changes a screen's height fails here rather than in a
  * screenshot nobody diffs.

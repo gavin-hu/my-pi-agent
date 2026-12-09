@@ -31,7 +31,7 @@ function spec(asked = "anyone?") {
 }
 
 /**
- * The bound, captured rather than armed: no test line arms a real timer (`test/conventions.test.ts`),
+ * The bound, captured rather than armed: no test line arms a real timer (`test/gates/rules/conventions.ts`),
  * and the case that matters is what happens *when it fires*, so the suite fires it itself.
  */
 function clock() {

@@ -1,8 +1,9 @@
 # Tests
 
 Testing conventions for this package. Keep this file and the layout in sync;
-`test/layout.test.ts` and `test/conventions.test.ts` enforce the layout and the
-banned-pattern rules below.
+the `layout` and `conventions` laws under `test/gates/rules/` enforce the layout and
+the banned-pattern rules below, and `test/gates/rules/test-docs.ts` fails this file
+when it names a test the tree does not hold.
 
 ## Running
 
@@ -135,7 +136,7 @@ that setup needs longer than bun's five-second hook default: a temp store, a
 seeded board, a loopback socket, and Chromium. Without it the suite is dropped
 whole when it is run as `bun test <path>`, and every case under it goes with it.
 `test/wait-budget.test.ts` reads the browser suites from one list —
-`helpers/browser-suites.ts`, which also feeds `test/browser-budget.test.ts`'s check
+`helpers/browser-suites.ts`, which also feeds `test/gates/rules/browser-budget.ts`'s check
 that every extension suite importing a boot helper is on it, and every entry still
 imports one — and fails a hook that states no budget, or one under ten seconds. It
 holds the clocks too: the watchdog leaves its case room to report, and a case that
@@ -144,7 +145,7 @@ states a budget names a constant rather than writing a number.
 A browser case waits on the page, not on the page's silence. `waitUntil:
 "networkidle"` is Playwright's five-hundred-millisecond idle floor — measured at
 682–745 ms against 184–196 ms for `load` plus the page's own first paint — so
-`test/browser-budget.test.ts` fails it in every suite and every helper, with one
+`test/gates/rules/browser-budget.ts` fails it in every suite and every helper, with one
 stale-checked file exemption while its card lands.
 
 A case that waits for a served page's stream to die is waiting on the browser's own
@@ -294,7 +295,7 @@ the code under test is missing a seam. Add the seam instead of the mock.
 10. **A path is compared through `node:path` or `posixPath`.** A filesystem value
     is matched with `join`/`relative`/`basename`/`dirname`, or spelled once with
     `posixPath` from `lib/path.ts` before a literal tail is compared; a listing
-    whose order is asserted is sorted where it is read. `conventions.test.ts`
+    whose order is asserted is sorted where it is read. `gates/rules/conventions.ts`
     fails a hand-typed separator, and the rest is this rule rather than a scan:
     a literal with a separator in it is only ever compared against a value
     `walkFiles`/`filesIn`/`posixPath` produced.
@@ -333,23 +334,25 @@ suite.
 
 ### Tiers
 
-`test/` may hold **tiers** beside the helpers, and `test/layout.test.ts` keeps a closed list of
+`test/` may hold **tiers** beside the helpers, and `test/gates/rules/layout.ts` keeps a closed list of
 which ones exist — a tier joins it with the first file that lives in it, never in advance,
 because a directory that holds nothing is a promise rather than a place. The rule that decides
 what goes in one is **placement follows ownership**: a tier is for code no extension owns, and
 for the cases about that code; a case about an extension's behaviour stays beside the extension.
 That is why there is no `test/surface/` — `extensions/goal/replay.test.ts` *is* that tier, named
 for the behaviour and filed where the next session looks for it — and no `test/contracts/`: a
-package-wide rule is a flat `test/<rule>.test.ts`, named for the rule it holds.
+package-wide contract is either a flat `test/<rule>.test.ts`, naming the rule it holds, or a law
+under `test/gates/rules/`, whose one export is the rule.
 
-Three tiers exist, and each joined the list in `test/layout.test.ts` with the first file to live in it:
+Three tiers exist, and each joined the list in `test/gates/rules/layout.ts` with the first file to live in it:
 `test/kernel/` (the session double, `session.ts`), `test/property/` (`generators.ts` and the two suites
 that assert its invariants) and `test/acceptance/` — `session.test.ts`, which writes the same state
 through a real `SessionManager` and through `openSession` and asserts that both of `lib/`'s folds answer
 the same over both branches. That last one is what keeps this honest: the double is checked against Pi,
-not only against itself. Beside them sits the one directory that is not a tier: `test/ledger/` holds a
-module per named suite height — data `suite-sizes.test.ts` reads and `bun test` never collects — so a
-split deletes a file there instead of editing the one table every split card contends on (#1247). A real session needs no model, no credential and no network —
+not only against itself. Beside them sit the two directories that are not tiers: `test/ledger/` holds a
+module per named suite height — data `gates/rules/suite-sizes.ts` reads and `bun test` never collects — so a
+split deletes a file there instead of editing the one table every split card contends on (#1247); and
+`test/gates/` holds the laws, one rule per module under `rules/`, with the seam each reads beside it. A real session needs no model, no credential and no network —
 `SessionManager.create(cwd, sessionDir)` is the whole machine — and `ExtensionRunner` is deliberately
 not used, because it wants a `ModelRegistry` and this question does not need one.
 
@@ -429,7 +432,7 @@ each of clock, spawn and http stops at this paragraph (#1238).
 
 ## Banned patterns (enforced)
 
-`test/conventions.test.ts` scans every `*.test.ts` under `extensions/` and `lib/`,
+`test/gates/rules/conventions.ts` scans every `*.test.ts` under `extensions/` and `lib/`,
 and fails on:
 
 - `mock.module(` / `mock.restore(`;
@@ -455,7 +458,7 @@ and fails on:
   with `allow:interface-cast` and its reason on the same line.
 
 Keep the scan total: a new extension is covered automatically. The check has
-one exemption list in `test/conventions.test.ts`. A single line may also opt out
+one exemption list in `test/gates/rules/conventions.ts`. A single line may also opt out
 of one ban with an `allow:<name>` comment on that line or in the comment block
 directly above it, when the match is genuine content (for example a
 whitespace-normalisation assertion) and not layout padding. Add to either only
@@ -465,18 +468,18 @@ with a stated reason; do not silently widen a regex.
 
 There is no lint rule set, and the format step is `biome format`, not `biome check`: Biome 2's assist
 would have rewritten 724 `.ts` files on the day it landed, and every rule that matters
-here is a ban in `conventions.test.ts` with a reason and a case proving it fires. Two surfaces no
-tool reaches: Biome has no handler for Markdown or YAML, so a page's links are `doc-links.test.ts` and
+here is a ban in `gates/rules/conventions.ts` with a reason and a case proving it fires. Two surfaces no
+tool reaches: Biome has no handler for Markdown or YAML, so a page's links are `gates/rules/doc-links.ts` and
 a workflow file is GitHub's to reject, and the served HTML pages are held by their render captures
 rather than by a parser. `@biomejs/biome` is pinned to an exact version because a formatter's minor
 release is its output.
 
 ## Source conventions (enforced)
 
-`test/conventions.test.ts` scans extension, `lib/`, and `scripts/` **source**
+`test/gates/rules/conventions.ts` scans extension, `lib/`, and `scripts/` **source**
 (`.ts`, not `.test.ts`), so the mechanical half of the code-quality rules is a
-failing test rather than a review note. The renderer rules further down are
-`test/tui-conventions.test.ts`, and the line bar is `test/module-sizes.test.ts`.
+failing test rather than a review note. The renderer rules further down are the four
+`test/gates/rules/tui-*.ts` laws, and the line bar is `test/gates/rules/module-sizes.ts`.
 The capture scripts are unshipped dev tooling, so they are in the banned-pattern
 scan and the line bar but not in the renderer and boundary scans. It fails:
 
@@ -570,52 +573,66 @@ test/
                            #   included, and the loopback port probes that name one
     fixtures/<cap>.ts      # one per capability, never one per extension; the stem is its own
     fixtures/files/<name>  # committed binary fixtures (a legacy .doc, etc.)
-  ledger/                  # one module per named suite height, read by suite-sizes.test.ts
-  naming.test.ts           # package-level contract
-  layout.test.ts           # the test tree's shape, the root-test set, and the suite manifest
-  conventions.test.ts      # the line bans: mock.module, real timers, wall clock, TODO, any, local themes
-  fixtures.test.ts         # the fixture directory: reached, read, unshadowed by name, value-only
-  tui-conventions.test.ts  # the focusable flag, context.lastComponent, the expand keybinding
-  module-sizes.test.ts     # the 600-line bar and LONG_MODULES
-  boundaries.test.ts       # no cross-extension imports, and lib/ holds no module state
-  prerequisites.test.ts    # REQUIREMENTS, and the config files each extension declares
-  doc-links.test.ts        # every relative link, anchor, and table cell in the doc tree
-  suite-sizes.test.ts      # the 400-line suite bar: every oversized suite named at its height, and a falling total
-  drift.test.ts            # the doc word budgets, the entry README catalog, and the cited-path floor
-  deferrals.test.ts        # one deferral site per module an entry defers, and the row naming the card that will fix it
-  lib-index.test.ts        # lib/README rows: every module has one, its prose is at most 40 words, and the total falls
-  docs-parity.test.ts      # README.md and README.zh-CN.md: sections, tables, and links
-  doc-counts.test.ts       # every count a doc states, derived from the manifest, skills/, themes/, and the registered tools
-  site-docs.test.ts        # the docs site: the navigation table against the tree, the tutorial walk order and its links, the Pages config, and the copied assets
-  extension-load.test.ts   # the pi manifest and every extension loading through the fake runtime
-  extension-docs.test.ts   # docs/extensions/: the page template's order, its 140-line cap, the registered surface on the page, the surface index against the same set, the index, and a store's location on the page that owns it
-  skill-docs.test.ts       # docs/skills/: one page per packaged skill, the template's order, the 120-line cap, the index, and how the skill starts
-  refactor-skill.test.ts   # the `refactor` skill's inventory script: measures, graph, churn, budget
-  shared-helpers.test.ts   # no re-declared lib or test/helpers export, and no body two files share
-  shared-home.test.ts      # a lib/ module's home, derived from the entries, scripts and suites that reach it
-  prompt-budget.test.ts    # injected-context size ceilings
-  theme.test.ts            # themes/*.json contract, incl. WCAG AA per semantic role
-  config-docs.test.ts      # the configuration reference against the loaders
-  release.test.ts          # package version, newest tag, and the changelog's shape and bullets
-  changelog-notes.test.ts  # the release's derived [Unreleased]: the join, the kept lines, and no card ids
-  scripts-surface.test.ts  # the package scripts, and the docs that name them
-  settings-coverage.test.ts # the settings catalogue, the loaders it shows, and the docs that count it
-  tool-render.test.ts      # every tool's call and result through the shared frame
-  tool-rows.test.ts        # the rows a collapsed block may draw, and the token each must keep
-  wait-budget.test.ts      # no test waits on `waitFor` for a literal budget under a second, and a timeout names its test
-  wait-load.test.ts        # a starved wait's deadline is a ceiling of its budget, and its report names the ceiling and the load
-  browser-budget.test.ts   # no browser case waits on `networkidle`, and every boot helper is in the declaration
+  ledger/                  # one module per named suite height, read by gates/rules/suite-sizes.ts
+  gates/                   # the laws: rules/<id>.ts is one rule, registry.ts the sorted list, and
+                           #   laws.test.ts proves each answers nothing on this tree and something on
+                           #   its own broken one; tree.ts, graph.ts and markdown.ts are the seams
+  kernel/                  # the session double, checked against Pi by acceptance/session
+  property/                # generators.ts, and the two suites that hold lib/base to it
+                           # every contract ROOT_SUITES declares, by its repo-relative path:
+  test/acceptance/session.test.ts      # the session double against Pi itself: one state, both folds
+  test/board-gate-actions.test.ts      # the board's write gate against every tool it can see
+  test/boundaries.test.ts              # what a module may depend on, and what `lib/` may hold
+  test/browser-handle.test.ts          # a browser that dies is reported as a death, not as a lost budget
+  test/card-landed-close.test.ts       # a card's merge closes the plan it records, and nothing else does
+  test/changelog-growth.test.ts        # a changelog only grows: one bullet per card a release landed
+  test/command-doors.test.ts           # a backticked slash-command in the tree's prose is one that exists
+  test/deferrals.test.ts               # one deferral site per module an entry defers, and the row naming its card
+  test/dependencies.test.ts            # a runtime dependency must not load when an extension registers
+  test/docs-parity.test.ts             # README.md and README.zh-CN.md: sections, tables and links
+  test/doctor-skill.test.ts            # the `doctor` skill's structure
+  test/effects.test.ts                 # the effect table against the tools that exist, and each mode against the list it replaced
+  test/extension-docs.test.ts          # docs/extensions/: the template's order, its cap, and the surface on the page
+  test/extension-load.test.ts          # the `pi` manifest and every extension loading through the fake runtime
+  test/fixtures.test.ts                # the fixture directory: reached, read, unshadowed by name, value-only
+  test/gates/graph.test.ts             # the graph seam's own cases: imports, resolution and reach
+  test/gates/laws.test.ts              # the two loops every law answers, and the three facts that keep the list honest
+  test/gates/markdown.test.ts          # the link rule: what a link points at, and the anchors a page answers
+  test/helpers/palette-contrast.test.ts# the contrast maths, and the floors the kit's palette is held to
+  test/helpers/ratchet.test.ts         # the comparison every budget table shares, at its boundaries
+  test/layering.test.ts                # the rings: what each `lib/` module may reach, and which side answers
+  test/lifecycle.test.ts               # a shutdown cannot hold the host
+  test/naming.test.ts                  # the model-facing tool names, and the entry READMEs' tool tables
+  test/pending-seam.test.ts            # real sources' bursts through the real drain, on one turn
+  test/prompt-budget.test.ts           # the per-turn injected context, and every tool surface a request pays for
+  test/property/paths.test.ts          # `lib/base/path.ts`'s invariants, over generated inputs
+  test/property/text.test.ts           # `lib/base/text.ts`'s invariants, over generated inputs
+  test/refactor-inventory.test.ts      # the `refactor` skill's inventory script: measures, graph, churn, budget
+  test/release.test.ts                 # package version, newest tag, and the changelog's shape and bullets
+  test/settings-coverage.test.ts       # the settings catalogue against the config loaders it shows
+  test/shared-helpers.test.ts          # no re-declared `lib/` or helper export, and no body two files share
+  test/site-docs.test.ts               # the docs site: its navigation table, walk order, Pages config and assets
+  test/skill-bank.test.ts              # the `init` skill's two references
+  test/slots.test.ts                   # the machine's capacity, driven through its seams
+  test/spliced-bodies.test.ts          # the bodies a served page receives, and the one way they get there
+  test/theme.test.ts                   # `themes/*.json`, incl. WCAG AA per semantic role
+  test/tool-caps.test.ts               # the shape of the tool surface: every bound in the schema
+  test/tool-render.test.ts             # every tool's call and result through the shared frame
+  test/tool-rows.test.ts               # the rows a collapsed block may draw, and the token each must keep
+  test/wait-budget.test.ts             # no wait on a literal budget under a second, and a timeout names its test
+  test/wait-load.test.ts               # a starved wait's deadline is a ceiling of its budget
+  test/web-classes.test.ts             # the class half of the kit's contract, across every served page
 ```
 
 Rules:
 
 - Every directory under `extensions/` declares at least one capability suite.
 - Every `*.test.ts` file under `extensions/`, `lib/`, and `scripts/` is declared
-  in `test/suite-manifest.ts`; `test/layout.test.ts` fails an undeclared one
+  in `test/suite-manifest.ts`; `test/gates/rules/layout.ts` fails an undeclared one
   and a declared suite that does not exist.
 - A suite groups a capability, not a module: it may cover several modules, and a
   large module may be covered by more than one suite. Keep a suite under roughly
-  400 lines; split it by capability when it grows past that. `test/suite-sizes.test.ts`
+  400 lines; split it by capability when it grows past that. `test/gates/rules/suite-sizes.ts`
   holds the bar for the whole tree: a capability suite and a root contract under
   `test/` are measured by one list (`declaredRootSuites()` joins it in
   `test/suite-manifest.ts`), the suites already past it are named there at their
@@ -627,8 +644,8 @@ Rules:
   table-driven suite hides its count — so the line count stands in for the 40 cases
   this rule used to name.
 - A card's `verify` names the size gate its work moves: a module past
-  `module-sizes.test.ts`'s 600, a suite past `suite-sizes.test.ts`'s 400, a directory past
-  `module-sizes.test.ts`'s 25 source modules. A spot-check
+  `gates/rules/module-sizes.ts`'s 600, a suite past `gates/rules/suite-sizes.ts`'s 400, a directory past
+  `gates/rules/module-sizes.ts`'s 25 source modules. A spot-check
   runs both gates before the card's own line, serially and in the same tree, and refuses
   the sign when either is red, naming the gate and its tail; the sign still records the
   card's own command, so a changed `verify` cannot ride an old result. A tree without
@@ -638,13 +655,11 @@ Rules:
   tells the next reader which bar the work was near — leaving it out costs the
   explanation, never the run.
 - Helper files live only under `test/helpers/`.
-- Root-level `test/*.test.ts` is limited to `naming.test.ts`, `layout.test.ts`,
-  `conventions.test.ts`, `docs-parity.test.ts`,
-  `extension-load.test.ts`, `extension-docs.test.ts`, `shared-helpers.test.ts`,
-  `prompt-budget.test.ts`, `theme.test.ts`, and the other package-level contracts
-  listed above. The exact set is `ROOT_SUITES` in `test/suite-manifest.ts`, which
-  `layout.test.ts` compares the directory against — an undeclared root file and a
-  declared one that is gone are the same failure.
+- A contract under `test/` is declared in `ROOT_SUITES` in `test/suite-manifest.ts`, and that list is
+  the whole set: `test/gates/rules/layout.ts` compares the directory against it, so an undeclared root
+  file and a declared one that is gone are the same failure. A package-wide rule that needs only the
+  tree's text is a law under `test/gates/rules/` instead, and `test/gates/migration.ts` names each
+  contract still not one, with its reason — that list may only fall.
 - A test that asserts platform behaviour pins it through the injectable seam
   (`isWindows: () => false`) rather than the ambient `process.platform`: the
   suite runs on all three OSes and the seam is how the other two are simulated.
