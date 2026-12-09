@@ -32,14 +32,13 @@ function built(content: string, baseline?: readonly ReturnType<typeof sectionDig
 }
 
 describe("the promise a built page carries", () => {
-	test("a plan a previous build wrote reaches the page as its migrated sections", () => {
+	test("a plan a previous build wrote carries no promise it cannot read", () => {
 		const { data } = built(v1File("# Title\n\n## Steps\n- [ ] one\n"));
 
-		// The migration gave the page a document: the sections a v1 promise never had are its gaps, and
-		// no block is left in the body to draw.
-		expect(data.promise.every((line) => line.kind === "gap")).toBe(true);
-		expect(data.promise.some((line) => line.text.includes("`## Context` is required and missing"))).toBe(true);
-		expect(data.blocks.some((block) => block.lines.some((line) => line.includes("plan: 1")))).toBe(false);
+		// A schema-1 block is refused rather than migrated, so the page draws the file's own text and
+		// bands nothing: a promise read out of a dialect this build does not parse would be invented.
+		expect(data.promise).toEqual([]);
+		expect(data.blocks.some((block) => block.lines.some((line) => line.includes("plan: 1")))).toBe(true);
 	});
 
 	test("a plan written before the block has no bands, and still renders", () => {

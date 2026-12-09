@@ -357,7 +357,6 @@ export const EXTENSION_SUITES: Record<string, readonly string[]> = {
 	plan: [
 		"stray-field",
 		"config",
-		"migrate",
 		"ledger",
 		"plan-file",
 		"doc/read",

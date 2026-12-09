@@ -58,31 +58,6 @@ const V2_BODY = [
 	"- **a per-key bucket** over a per-ip one — because the abuse is per key",
 ].join("\n");
 
-/** A schema-1 file with the same promise, so both halves are asked the same questions. */
-const V1 = [
-	"---",
-	"plan: 1",
-	'outcome: "The API answers 429."',
-	"checks:",
-	'  - claim: "Ten pass"',
-	"    run: bun test test/limit.test.ts",
-	"not_doing:",
-	'  - "Not renaming a header"',
-	"alternatives:",
-	'  - chose: "a per-key bucket"',
-	'    over: "a per-ip one"',
-	'    because: "the abuse is per key"',
-	"revision: 1",
-	"deviations:",
-	"  []",
-	"comments:",
-	"  []",
-	"---",
-	"",
-	"## Steps",
-	"",
-	"- [ ] Add the bucket",
-].join("\n");
 
 /** The plan the body makes once a ledger closes it: what the plan tool writes, and this build reads. */
 function composed(body = V2_BODY): string {
@@ -109,13 +84,7 @@ async function storedPlan(): Promise<{
 }
 
 describe("a note on a row", () => {
-	test("lands in the ledger of a plan a previous build wrote, and of one this build wrote", async () => {
-		const schemaOne = withFieldNotes(V1, [{ field: "outcome", author: "lily", text: "say what it answers" }], "lily");
-		const first = readPlanDocument(schemaOne);
-		expect(first.ok).toBe(true);
-		if (!first.ok) return;
-		expect(first.document.comments).toEqual([{ field: "outcome", author: "lily", text: "say what it answers" }]);
-
+	test("lands in the ledger of a plan this build wrote", async () => {
 		const { store, root, relative } = await storedPlan();
 		const file = await store.read(root, relative);
 		expect(file).toBeDefined();

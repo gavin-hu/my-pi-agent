@@ -1,46 +1,15 @@
 /**
- * One document out of two dialects.
+ * One document out of one body.
  *
- * The cases that matter are the two derivations: a schema-2 plan's promise is *read out of its
- * prose* — no second copy in the file — and a `## Considered` line that says only a reason still
- * gives the bands something to draw. A surface asking the document never learns which schema it
- * holds, so a v1 file and a v2 file with the same words must answer the same four things.
+ * The case that matters is the derivation: a plan's promise is *read out of its prose* — no second
+ * copy in the file — and a `## Considered` line that says only a reason still gives the bands
+ * something to draw. A schema-1 block is not a second input any more: it is a refusal that names the
+ * rewrite, so no surface has to answer two dialects.
  */
 
 import { describe, expect, test } from "bun:test";
 import { readPlanDocument } from "./projections.ts";
 import { LEDGER_SCHEMA, renderLedger } from "../ledger.ts";
-import { RECORD_VERSION } from "../migrate.ts";
-
-/** A schema-1 file with the four promise fields and a step list. */
-const V1 = [
-	"---",
-	`plan: ${RECORD_VERSION}`,
-	'outcome: "The API answers 429."',
-	"checks:",
-	'  - claim: "Ten pass"',
-	"    run: bun test test/limit.test.ts",
-	"not_doing:",
-	'  - "Not renaming a header"',
-	"alternatives:",
-	'  - chose: "a per-key bucket"',
-	'    over: "a per-ip one"',
-	'    because: "the abuse is per key"',
-	"revision: 2",
-	'approved: { at: "2026-12-02T10:00:00.000Z", promises: 5daabb2 }',
-	"deviations:",
-	"  []",
-	"comments:",
-	'  - field: "checks"',
-	"    index: 0",
-	'    author: "alice"',
-	'    text: "which burst?"',
-	"---",
-	"",
-	"## Steps",
-	"",
-	"- [ ] Add the bucket",
-].join("\n");
 
 /** A schema-2 file with the same words, in sections. */
 const V2_BODY = [
@@ -82,32 +51,13 @@ function v2WithNotes(): string {
 	})}`;
 }
 
-describe("a schema-1 plan as a document", () => {
-	test("the four fields are the promise, as the block words them", () => {
-		const read = readPlanDocument(V1);
-		expect(read.ok).toBe(true);
-		if (!read.ok) return;
-		expect(read.document.promise).toEqual({
-			outcome: "The API answers 429.",
-			checks: [{ claim: "Ten pass", run: "bun test test/limit.test.ts" }],
-			not_doing: ["Not renaming a header"],
-			alternatives: [{ chose: "a per-key bucket", over: "a per-ip one", because: "the abuse is per key" }],
-		});
-	});
-
-	test("its steps are the `## Steps` list, and its comments ride with it", () => {
-		const read = readPlanDocument(V1);
-		expect(read.ok).toBe(true);
-		if (!read.ok) return;
-		expect(read.document.steps.map((step) => step.content)).toEqual(["Add the bucket"]);
-		expect(read.document.comments[0]?.text).toBe("which burst?");
-	});
-
-	test("the approval it carries does not travel: it named the block, not the sections", () => {
-		const read = readPlanDocument(V1);
-		expect(read.ok).toBe(true);
-		if (!read.ok) return;
-		expect(read.document.approved).toBeUndefined();
+describe("a schema-1 plan as a file", () => {
+	test("is refused, and the refusal names the rewrite rather than a dialect", () => {
+		const read = readPlanDocument('---\nplan: 1\noutcome: "The API answers 429."\n---\n\n## Steps\n- [ ] one\n');
+		expect(read.ok).toBe(false);
+		if (read.ok) return;
+		expect(read.error.message).toContain("schema-1");
+		expect(read.error.message).toContain("write the plan again");
 	});
 });
 
@@ -152,14 +102,6 @@ describe("a schema-2 plan as a document", () => {
 		expect(read.document.comments).toEqual([]);
 	});
 
-	test("the same words in two schemas read as the same document", () => {
-		const one = readPlanDocument(V1);
-		const two = readPlanDocument(v2());
-		expect(one.ok && two.ok).toBe(true);
-		if (!one.ok || !two.ok) return;
-		expect(two.document.promise).toEqual(one.document.promise);
-		expect(two.document.steps).toEqual(one.document.steps);
-	});
 });
 
 describe("what a thin plan answers", () => {

@@ -1,20 +1,17 @@
 /**
  * The one plan file this build reads, and the one reader that says so (pure).
  *
- * A plan is markdown that ends in a ledger. A file a previous build wrote opens with the v1 promise
- * block instead, and it is migrated here — on read, in memory — into the same shape, so nothing above
- * this module ever holds two dialects (#1298). Every caller asks here rather than testing for a fence
- * itself, because a second test for "which shape is this" is a second answer to a question a file
- * answers once.
+ * A plan is markdown that ends in a ledger, and there is one schema of each: a body this build writes
+ * and a `schema: 3` machine half. Every caller asks here rather than testing for a fence itself,
+ * because a second test for "which shape is this" is a second answer to a question a file answers once.
  *
- * A file carrying both a promise block and a ledger is refused instead of resolved. No writer
- * produces one, and reading the ledger while leaving a stale block above it would let two records
- * agree until they disagree.
+ * Two older shapes are refused, by name and with the rewrite in the sentence: the schema-1 promise
+ * block a v1 build opened with, and a `schema: 2` ledger. Neither is migrated. A signature over a
+ * section's heading cannot be made to mean the same thing over its id, so a schema-2 approval would be
+ * a claim nobody could check — the plan is written again, and this reader says so on line 1.
  */
 
 import { hasLedger, type LedgerError, type PlanLedger, type PlanState, readLedger } from "./ledger.ts";
-import { opensPromiseBlock } from "./migrate.ts";
-import { migrateV1 } from "./migrate.ts";
 
 /** A file this build reads: one shape, whichever dialect it was written in. */
 export type PlanFile = { body: string; ledger: PlanLedger };
@@ -30,10 +27,15 @@ export interface PlanStateRead {
 	close?: { merge?: string; unproven: number };
 }
 
-/**
- * A body with the blank lines that border it removed, so a migrated file and a stored one hand a
- * caller one shape.
- */
+/** The schema-1 promise block's opening fence: a `---` that is a file's first line. */
+const BLOCK_OPEN = /^---\s*$/;
+
+/** Whether a file opens with the schema-1 promise block's fence. */
+export function opensPromiseBlock(content: string): boolean {
+	return BLOCK_OPEN.test(content.split("\n")[0] ?? "");
+}
+
+/** A body with the blank lines that border it removed, so every caller gets one shape. */
 function trimBody(text: string): string {
 	return text.replace(/^\n+/, "").replace(/\s+$/, "");
 }
@@ -46,22 +48,20 @@ function bodyBefore(content: string, marker: number): string {
 /**
  * A plan file as this build reads it.
  *
- * The fence is asked first: a v1 file's body may spell the ledger's opener, and only `migrateV1` can
- * say so in the words that lands on the line to fix. A ledger file whose body spells one is a writer's
- * mistake, refused at write rather than read.
+ * The fence is asked first, so the refusal a v1 file earns is the one that names what to do about it,
+ * rather than "this file is neither" from a reader that only knows the shape it writes.
  */
 export function readPlanFile(content: string): PlanFileRead {
-	const v1 = opensPromiseBlock(content);
-	if (v1 && hasLedger(content)) {
+	if (opensPromiseBlock(content)) {
 		return {
 			ok: false,
 			error: {
 				line: 1,
-				message: "this file carries both a promise block and a ledger; a plan is one or the other",
+				message:
+					"a schema-1 promise block is no longer read: this build reads schema 3, so write the plan again with `plan write` — its sections are the document now",
 			},
 		};
 	}
-	if (v1) return migrateV1(content);
 	if (hasLedger(content)) {
 		const read = readLedger(content);
 		if (!read.ok) return { ok: false, error: read.error };
@@ -71,8 +71,7 @@ export function readPlanFile(content: string): PlanFileRead {
 		ok: false,
 		error: {
 			line: 1,
-			message:
-				"a plan is markdown that ends in a ledger, or the schema-1 promise block that opens with `---`; this file is neither",
+			message: "a plan is markdown that ends in a ledger; this file holds none",
 		},
 	};
 }

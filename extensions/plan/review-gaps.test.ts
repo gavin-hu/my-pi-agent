@@ -103,12 +103,13 @@ describe("a schema-2 plan in the review", () => {
 });
 
 describe("a plan a previous build wrote, in the review", () => {
-	test("arrives as sections: the review draws them, and no gap", () => {
+	test("is drawn as the text it is, and invents no section it cannot read", () => {
 		const screen = screenOf(v1File("# Bound the store\n\n## Steps\n\n- [ ] Split the sweep's bound\n"));
-		// The block became sections, so the review draws the document rather than a band list — and the
-		// sections a v1 promise never had are named as gaps, which is the truthful answer.
-		expect(screen).toContain("A store past its bound is reaped in one pass.");
-		expect(screen).toContain("GAPS");
-		expect(screen).toContain("`## Context` is required and missing");
+		// A schema-1 block is refused rather than migrated, so there are no sections to be gaps: the
+		// review shows the file's own words, and the store's lane carries the refusal that says why.
+		expect(screen).toContain("plan: 1");
+		expect(screen).toContain("Bound the store");
+		expect(screen).not.toContain("GAPS");
+		expect(screen).not.toContain("required and missing");
 	});
 });
