@@ -73,4 +73,18 @@ export function readPageColors(file: string): PageColors {
 /** The page the shipped theme draws on. */
 export const pageColors: PageColors = readPageColors(THEME_FILE);
 
+/**
+ * The shipped dark palette's variables, for a dev page that draws its own chrome.
+ *
+ * The tool gallery is a docs picture, so its heading, its rules and its muted text are the shipped
+ * theme's colours rather than a second hand-copied set: a palette change repaints the page it is
+ * photographed on, and no literal can be left behind in the one place a reader compares the two.
+ */
+export const pageVars: Readonly<Record<string, string>> = (() => {
+	const parsed: unknown = JSON.parse(readFileSync(THEME_FILE, "utf-8"));
+	const document = asThemeDocument(parsed);
+	if (document === undefined) throw new Error(`${THEME_FILE}: not a theme file; expected vars, colors, and export maps`);
+	return document.vars;
+})();
+
 export { setThemeInstance };
