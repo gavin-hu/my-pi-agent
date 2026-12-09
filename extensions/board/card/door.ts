@@ -103,7 +103,7 @@ export interface BoardStore {
 	 * The directory this board's write lock lives in: this machine's, outside the store.
 	 *
 	 * Handed out because a second record beside the cards — the seat's lease
-	 * (`workflow/seat-lease.ts`) — takes the same lock rather than inventing one, and a replicated
+	 * (`workflow/seat-text.ts`) — takes the same lock rather than inventing one, and a replicated
 	 * store must not carry a lock a peer on another machine would read as local.
 	 */
 	lockDir(): string;

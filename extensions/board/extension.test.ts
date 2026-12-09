@@ -15,7 +15,7 @@ import type { BoardSession } from "./card/session.ts";
 import { stubSession } from "../../test/helpers/board.ts";
 import { fakeCtx } from "../../test/helpers/context.ts";
 import { tempDir, withEnv } from "../../test/helpers/env.ts";
-import { takeSeat } from "./card/seat-lease.ts";
+import { takeSeat } from "./card/seat-text.ts";
 import { JOIN_DOORS } from "./card/join.ts";
 import { doorContext, MAX_CONTEXT_CHARS } from "./board-context.ts";
 import { createFakePi } from "../../test/helpers/fakes.ts";

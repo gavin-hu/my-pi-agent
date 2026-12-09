@@ -1,7 +1,7 @@
 /**
  * Handing the seat on: one session to another, in one write, with the notice a displacement owes.
  *
- * The seat is a lease in the board's store (`seat-lease.ts`), and `/lead` is its only door since #1133
+ * The seat is a lease in the board's store (`seat-text.ts`), and `/lead` is its only door since #1133
  * — taking it, giving it back, and handing it on. This module is the last of those three, which needs
  * more than a write: a name resolved from the bus's own roster, a refusal for a name no live record
  * holds, and the message the taker is owed that the giver's turn cannot send. The record holds an id,
@@ -27,7 +27,7 @@ import {
 	seatHolderOf,
 	type SeatNamer,
 	type SeatRefusal,
-} from "./seat-lease.ts";
+} from "./seat-text.ts";
 
 /** What one hand did: the line a reader acts on, or why nothing moved. */
 export type HandAnswer = { ok: true; text: string } | { ok: false; error: string };

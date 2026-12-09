@@ -16,7 +16,7 @@ import type { Card } from "../../lib/record/board/card.ts";
 import type { Skip } from "../../lib/record/board/mark.ts";
 import { CARDS_DIR_NAME } from "../../lib/record/board/path.ts";
 import { type BoardStore, plansGone } from "./card/door.ts";
-import type { SeatHolder, SeatPlace, SeatRead } from "./card/seat-lease.ts";
+import type { SeatHolder, SeatPlace, SeatRead } from "./card/seat-text.ts";
 import { type BoardWire, boardWire, buildView, type TeammateRow } from "./card/view.ts";
 
 /** What a snapshot needs, all of it supplied by the page's lifecycle. */
@@ -51,7 +51,7 @@ export interface SnapshotContext {
 	 * Taken rather than imported: the page is one of two files in this entry that read the lease, and a
 	 * second `import()` here would be a second deferred site for a module the record already loads.
 	 */
-	readSeat: (dir: string) => ReturnType<typeof import("./card/seat-lease.ts").readSeat>;
+	readSeat: (dir: string) => ReturnType<typeof import("./card/seat-text.ts").readSeat>;
 	/**
 	 * The seat's one expiry test, from the same module and the same seam.
 	 *

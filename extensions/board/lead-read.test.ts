@@ -7,7 +7,7 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import type { SeatHolder, SeatLease, SeatRead } from "./card/seat-lease.ts";
+import type { SeatHolder, SeatLease, SeatRead } from "./card/seat-text.ts";
 import { seatReport } from "./lead-read.ts";
 
 const NOW = 1_000_000;

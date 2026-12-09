@@ -28,7 +28,7 @@ import { settle, MTIME_MS } from "../../test/helpers/process.ts";
 
 import { createSnapshot, PILE_RESYNC_FRAMES, stampBus } from "./snapshot.ts";
 import { stubDeferred } from "../../test/helpers/board.ts";
-import { seatPlaceOf } from "./card/seat-lease.ts";
+import { seatPlaceOf } from "./card/seat-text.ts";
 
 const temps = makeTempTracker();
 afterAll(() => temps.flush());

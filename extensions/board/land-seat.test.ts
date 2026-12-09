@@ -11,7 +11,7 @@ import { afterAll, describe, expect, test } from "bun:test";
 import type { Card } from "../../lib/record/board/card.ts";
 import type { LandSeat, LandStore } from "./card/land-door.ts";
 import { landCardDoor } from "./card/land-door.ts";
-import { LEASE_MS, SEAT_VERSION, type SeatHolder, type SeatNamer, type SeatRead } from "./card/seat-lease.ts";
+import { LEASE_MS, SEAT_VERSION, type SeatHolder, type SeatNamer, type SeatRead } from "./card/seat-text.ts";
 import { signBus } from "../../test/helpers/board-signs.ts";
 import { createFakePi } from "../../test/helpers/fakes.ts";
 import { boardCard } from "../../test/helpers/fixtures/board-cards.ts";

@@ -39,7 +39,7 @@ import {
 	type SeatRead,
 	seatHolderOf,
 	seatState,
-} from "./seat-lease.ts";
+} from "./seat-text.ts";
 
 /**
  * The store the door asks: the card it reads, and the one write a landing makes — the record of the

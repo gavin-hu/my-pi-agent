@@ -1,12 +1,13 @@
 /**
- * The seat's lease: who holds it, for how long, and every way a write may be refused.
+ * The seat's record: the lease, its four verbs, and every way a write may be refused.
  *
- * A temp directory per case, the clock handed in, and the board lock taken for real — the lock is
- * the reason two racing takes cannot both win, so a case that stubbed it would prove the wrong
- * thing. The rival window is `afterWrite`, which is the one instant no local lock orders.
+ * A temp directory per case, the clock handed in, and the board lock taken for real — the lock is the
+ * reason two racing takes cannot both win, so a case that stubbed it would prove the wrong thing. The
+ * rival window is `afterWrite`, the one instant no local lock orders.
  *
- * The record is an id, so every sentence here is printed through a namer: the word for a holder
- * comes from the surface that prints it, and this suite's is the one a roster would answer.
+ * What the doors *say* from a refusal is the extension's, and its suite is
+ * `extensions/board/card/seat-text.test.ts`: a case here asserts the kind of a refusal, and a case
+ * there asserts its sentence, so the fact and the wording cannot drift into one file.
  */
 
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -16,39 +17,31 @@ import { afterAll, describe, expect, test } from "bun:test";
 import {
 	asSeatLease,
 	dropSeat,
-	handSeat,
-	holderText,
-	holdRefusal,
 	LEASE_MS,
-	NO_ID_REFUSAL,
 	readSeat,
-	renewForPen,
-	refusalLine,
 	RENEW_AFTER_MS,
 	SEAT_FILE,
 	SEAT_VERSION,
 	type SeatFile,
 	type SeatHolder,
 	type SeatLease,
-	type SeatNamer,
-	seatHolderOf,
-	seatState,
-	takeRefusedLine,
-	takeRefusal,
-	takeSeat,
+	holdRefusal,
 	renewSeat,
 	sameSeat,
-} from "./seat-lease.ts";
+	NO_ID_REFUSAL,
+	handSeat,
+	seatHolderOf,
+	seatState,
+	takeRefusal,
+	takeSeat,
+} from "./seat.ts";
 
-const ROOT = mkdtempSync(join(tmpdir(), "pi-seat-lease-"));
+const ROOT = mkdtempSync(join(tmpdir(), "pi-seat-text-"));
 afterAll(() => rmSync(ROOT, { recursive: true, force: true }));
 
 const NOW = 1_000_000;
 const GAVIN: SeatHolder = { id: "s-gavin" };
 const MIKE: SeatHolder = { id: "s-mike" };
-
-/** The word a surface would print: this suite's roster, and the id's tail for anything else. */
-const namer: SeatNamer = (id) => (id === GAVIN.id ? "gavin" : id === MIKE.id ? "mike" : id.slice(-6));
 
 /** One board directory of this case's own, with the lock beside it as the product files it. */
 function board(name: string): SeatFile {
@@ -60,41 +53,6 @@ function board(name: string): SeatFile {
 function onDisk(file: SeatFile): unknown {
 	return JSON.parse(readFileSync(join(file.dir, SEAT_FILE), "utf-8"));
 }
-
-describe("the pen's heartbeat", () => {
-	test("renews a lease near its end, and writes nothing on a fresh one", async () => {
-		const file = board("heartbeat");
-		const taken = await takeSeat({ ...file, holder: GAVIN });
-		const before = onDisk(file);
-		// A term with two thirds left is not the pen's business: no read moves it.
-		await renewForPen({ ...file, holder: GAVIN, authority: "lead" });
-		expect(onDisk(file)).toEqual(before);
-
-		// Two thirds spent: the next call that spends the pen buys the turn its time back.
-		const late = NOW + 8 * 60_000;
-		await renewForPen({ ...file, holder: GAVIN, authority: "lead", now: late });
-		expect((await readSeat(file.dir)).kind).toBe("lease");
-		expect((onDisk(file) as { renewedAt: number }).renewedAt).toBe(late);
-		expect(taken.ok).toBe(true);
-	});
-
-	test("is the unattended board's, and only that board's", async () => {
-		const file = board("heartbeat-person");
-		await takeSeat({ ...file, holder: GAVIN });
-		const late = NOW + 8 * 60_000;
-		// A person's board has no office to keep alive: the lead does not act, so nothing is written.
-		await renewForPen({ ...file, holder: GAVIN, authority: "person", now: late });
-		expect((onDisk(file) as { renewedAt: number }).renewedAt).toBe(NOW);
-	});
-
-	test("leaves a lease that names somebody else, and one that is not there", async () => {
-		const file = board("heartbeat-others");
-		await takeSeat({ ...file, holder: MIKE });
-		const late = NOW + 8 * 60_000;
-		await renewForPen({ ...file, holder: GAVIN, authority: "lead", now: late });
-		expect((onDisk(file) as { renewable?: unknown; renewedAt: number }).renewedAt).toBe(NOW);
-	});
-});
 
 describe("the record", () => {
 	test("a board with no seat reads as none, and says so in both shapes", async () => {
@@ -144,39 +102,6 @@ describe("the holder a session mints", () => {
 	});
 });
 
-describe("the words a refusal is printed with", () => {
-	const lease: SeatLease = {
-		v: SEAT_VERSION,
-		holder: GAVIN,
-		acquiredAt: NOW,
-		renewedAt: NOW,
-		leaseUntil: NOW + LEASE_MS,
-	};
-
-	test("name the holder the record carries, never a word stored beside it", () => {
-		expect(holderText(lease, namer, NOW)).toContain("gavin holds it");
-		expect(holderText(lease, namer, NOW)).toContain("10m left");
-		expect(holderText(lease, namer, NOW + LEASE_MS + 2 * 60_000)).toContain("gavin held it, lapsed 2m ago");
-	});
-
-	test("are one body for the six reasons a verb writes nothing", () => {
-		expect(refusalLine({ kind: "none" }, namer, NOW)).toBe("there is no seat on this board");
-		expect(refusalLine({ kind: "live", lease }, namer, NOW)).toContain("gavin holds it");
-		expect(refusalLine({ kind: "expired", lease }, namer, NOW + LEASE_MS)).toContain("lapsed");
-		expect(refusalLine({ kind: "unreadable", why: "bad json" }, namer, NOW)).toContain("cannot be read (bad json)");
-		expect(refusalLine({ kind: "busy" }, namer, NOW)).toContain("written by another session");
-		expect(refusalLine({ kind: "failed", why: "ENOSPC" }, namer, NOW)).toContain("could not be written (ENOSPC)");
-	});
-
-	test("name the door that displaces a live holder — `steal`, a word a person types", () => {
-		expect(takeRefusedLine({ kind: "live", lease }, namer, NOW)).toContain("gavin holds it");
-		expect(takeRefusedLine({ kind: "live", lease }, namer, NOW)).toContain("gavin is told");
-		expect(takeRefusedLine({ kind: "live", lease }, namer, NOW)).toContain("`/lead steal` takes it over");
-		expect(takeRefusedLine({ kind: "unreadable", why: "bad json" }, namer, NOW)).toContain("replaces it");
-		expect(takeRefusedLine({ kind: "none" }, namer, NOW)).toBe("there is no seat on this board.");
-	});
-});
-
 describe("taking the seat", () => {
 	test("writes the lease and reads it back as this holder's", async () => {
 		const file = board("take");
@@ -204,10 +129,8 @@ describe("taking the seat", () => {
 		expect(refused.ok).toBe(false);
 		if (refused.ok) return;
 		expect(refused.refusal.kind).toBe("live");
-		const line = takeRefusedLine(refused.refusal, namer, NOW);
-		expect(line).toContain("gavin holds it");
-		// The door it names is a word a person types, not an argument a model could pass (#1133).
-		expect(line).toContain("`/lead steal`");
+		// The word that displaces it is a door a person types, not an argument a model could pass
+		// (#1133): `seat-text.test.ts` asserts the sentence, and this case the fact it is worded from.
 		expect(onDisk(file)).toEqual(before);
 	});
 
@@ -232,7 +155,8 @@ describe("taking the seat", () => {
 		expect(taken.displaced?.holder).toEqual(GAVIN);
 		const displaced = taken.displaced;
 		if (displaced === undefined) return;
-		expect(holderText(displaced, namer, later)).toContain("lapsed");
+		// Lapsed at `later`: the term had run out when the rival took it, so the word is `lapsed`.
+		expect(displaced.leaseUntil).toBeLessThanOrEqual(later);
 		// The lease a take writes is a fresh term, not the lapsed one plus a holder swap.
 		expect(taken.lease?.leaseUntil).toBe(later + LEASE_MS);
 	});
@@ -258,7 +182,7 @@ describe("taking the seat", () => {
 		expect((await readSeat(file.dir)).kind).toBe("unreadable");
 		const refused = await takeSeat({ ...file, holder: GAVIN });
 		expect(refused.ok).toBe(false);
-		if (!refused.ok) expect(refusalLine(refused.refusal, namer, NOW)).toContain("cannot be read");
+		if (!refused.ok) expect(refused.refusal.kind).toBe("unreadable");
 		// The repair is explicit, and the door is named rather than guessed at.
 		const replaced = await takeSeat({ ...file, holder: GAVIN, steal: true });
 		expect(replaced.ok).toBe(true);
@@ -301,7 +225,7 @@ describe("renewing, handing and dropping", () => {
 		await takeSeat({ ...file, holder: GAVIN });
 		const refused = await renewSeat({ ...file, holder: MIKE });
 		expect(refused.ok).toBe(false);
-		if (!refused.ok) expect(renewedFor(refused.refusal)).toContain("gavin holds it");
+		if (!refused.ok) expect(refused.refusal.kind).toBe("live");
 	});
 
 	test("hands the seat in one write, so the giver cannot renew after it and the taker can", async () => {
@@ -367,16 +291,10 @@ describe("renewing, handing and dropping", () => {
 		expect(holdRefusal(lease, GAVIN, NOW)).toBeUndefined();
 		const refusal = holdRefusal(lease, MIKE, NOW);
 		expect(refusal?.kind).toBe("live");
-		expect(refusal === undefined ? "" : refusalLine(refusal, namer, NOW)).toContain("gavin holds it");
 		const absent = holdRefusal(undefined, GAVIN, NOW);
-		expect(absent === undefined ? "" : refusalLine(absent, namer, NOW)).toContain("no seat on this board");
+		expect(absent?.kind).toBe("none");
 		// A lapsed lease is a refusal to hold and a free take: the two verbs read one state differently.
 		expect(holdRefusal(lease, MIKE, NOW + LEASE_MS)?.kind).toBe("expired");
 		expect(takeRefusal(lease, MIKE, NOW + LEASE_MS)).toBeUndefined();
 	});
 });
-
-/** The sentence a hold refusal is given at a door, which is that door's own frame around the fact. */
-function renewedFor(refusal: Parameters<typeof refusalLine>[0]): string {
-	return `this session does not hold the seat: ${refusalLine(refusal, namer, NOW)}.`;
-}

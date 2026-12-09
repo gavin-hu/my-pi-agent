@@ -93,7 +93,7 @@ export function createDeferred() {
 		policy: lazy(() => import("../../lib/host/policy.ts")),
 		proof: lazy(() => import("./card/proof.ts")),
 		runtime: lazy(() => import("./runtime.ts")),
-		seatLease: lazy(() => import("./card/seat-lease.ts")),
+		seatLease: lazy(() => import("./card/seat-text.ts")),
 		self: lazy(() => import("../../lib/record/session/self.ts")),
 		staleNote: lazy(() => import("./stale-note.ts")),
 		stateRead: lazy(() => import("./state-read.ts")),
