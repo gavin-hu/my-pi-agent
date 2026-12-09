@@ -334,32 +334,34 @@ const SITE_PALETTES = [
 ] as const;
 
 /**
- * Each colour token the site declares, and the kit token that owns it. A `null` is
- * the site's own step — a mix of two kit colours — so a token is either held to its
- * owner's value or named as the site's, never left unowned.
+ * The colour tokens the site's palette declares, as the site spells them.
+ *
+ * Which kit token owns each copy is the table in `scripts/palette.test.ts`, beside the generator that
+ * writes it; this case asks only that the site states these tokens and no others, so a token added
+ * to the stylesheet without a copy — or a copy without a token — is named here.
  */
-const SITE_TOKENS: ReadonlyArray<readonly [token: string, owner: string | null]> = [
-	["canvas", "--canvas"],
-	["canvas-subtle", "--surface"],
-	["canvas-inset", "--raised"],
-	["text", "--text"],
-	["muted", "--muted"],
-	["dim", "--dim"],
-	["border", "--border"],
-	["border-soft", null],
-	["border-strong", "--border-strong"],
-	["accent", "--accent"],
-	["accent-soft", "--accent-soft"],
-	["success", "--success"],
-	["success-soft", "--success-soft"],
-	["warning", "--warn"],
-	["warning-soft", "--search-soft"],
-	["danger", "--danger"],
-	["danger-soft", "--danger-soft"],
-	["gold", "--accent-alt"],
-	["code-text", "--accent-2"],
-	["selection", null],
-	["scrim", "--scrim"],
+const SITE_TOKENS: readonly string[] = [
+	"canvas",
+	"canvas-subtle",
+	"canvas-inset",
+	"text",
+	"muted",
+	"dim",
+	"border",
+	"border-soft",
+	"border-strong",
+	"accent",
+	"accent-soft",
+	"success",
+	"success-soft",
+	"warning",
+	"warning-soft",
+	"danger",
+	"danger-soft",
+	"gold",
+	"code-text",
+	"selection",
+	"scrim",
 ];
 
 /** A value a palette block declares: a hex, an alpha colour, or a mix of two tokens. */
@@ -380,15 +382,6 @@ function paletteOf(css: string, selector: string): Map<string, string> {
 }
 
 /** A colour as one spelling: a formatter's spacing, or `0.5` against `.5`, cannot fail a copy. */
-function normalize(value: string): string {
-	return value
-		.replace(/\s+/g, " ")
-		.replace(/\(\s+/g, "(")
-		.replace(/\s+\)/g, ")")
-		.replace(/\s*,\s*/g, ",")
-		.replace(/(^|[^\d])0\./g, "$1.")
-		.trim();
-}
 
 /** Each text role, and the ratio it must reach on the two surfaces the site paints it on. */
 const SITE_CONTRAST: ReadonlyArray<readonly [role: string, minimum: number]> = [
@@ -400,68 +393,28 @@ const SITE_CONTRAST: ReadonlyArray<readonly [role: string, minimum: number]> = [
 
 /**
  * The site is a browser surface, so its palette is the kit's: `docs/assets/css/site.css`
- * is a copy rather than a second design, because Pages serves the stylesheet as written.
- * Nothing compared the two, which is how the served pages could move to a new palette and
- * leave the documentation on the terminal's.
+ * is a copy rather than a second design, because Pages serves the stylesheet as written. The values
+ * are `bun run sync:palette`'s, and `scripts/palette.test.ts` holds them; what stays here is what a
+ * copy cannot answer — that the site declares these tokens and no others, that its words are
+ * readable on both planes, and that the address bar is painted the page's own canvas.
  */
 describe("the site palette", () => {
 	const css = readFileSync(SITE_CSS, "utf8");
 	const palettes = SITE_PALETTES.map((palette) => ({
 		...palette,
-		kit: WEB_THEME_TOKENS[palette.appearance],
 		tokens: paletteOf(css, palette.selector),
 	}));
-	const declared = SITE_TOKENS.map(([token]) => token);
-	const shared = SITE_TOKENS.flatMap(([token, owner]) => (owner === null ? [] : [[token, owner] as const]));
-	const own = SITE_TOKENS.flatMap(([token, owner]) => (owner === null ? [token] : []));
 
 	test("declares the site's tokens in both palettes, and no others", () => {
 		const problems = palettes.flatMap(({ selector, tokens }) => {
-			const unknown = [...tokens.keys()].filter((token) => !declared.includes(token));
-			const missing = declared.filter((token) => !tokens.has(token));
+			const unknown = [...tokens.keys()].filter((token) => !SITE_TOKENS.includes(token));
+			const missing = SITE_TOKENS.filter((token) => !tokens.has(token));
 			return [
 				...unknown.map((token) => `${selector}: --${token} has no row in SITE_TOKENS`),
 				...missing.map((token) => `${selector}: SITE_TOKENS lists --${token}, the stylesheet does not`),
 			];
 		});
 		expect(problems).toEqual([]);
-	});
-
-	test("carries each shared token's kit value", () => {
-		const drifted = palettes.flatMap(({ appearance, kit, tokens }) =>
-			shared
-				.filter(([token, owner]) => normalize(tokens.get(token) ?? "") !== normalize(kit[owner]))
-				.map(
-					([token, owner]) => `${appearance}: --${token} is ${tokens.get(token)}, the kit's ${owner} is ${kit[owner]}`,
-				),
-		);
-		expect(drifted, "docs/assets/css/site.css: copy the kit's value, or name the token as the site's own").toEqual([]);
-	});
-
-	test("names the colours the kit does not carry, instead of copying one", () => {
-		const carried = new Set(palettes.flatMap(({ kit }) => Object.values(kit)).map(normalize));
-		const copied = palettes.flatMap(({ appearance, tokens }) =>
-			own.flatMap((token) => {
-				const value = tokens.get(token);
-				return value !== undefined && carried.has(normalize(value))
-					? [`${appearance}: --${token} is ${value}, which the kit carries; name that token as its owner`]
-					: [];
-			}),
-		);
-		expect(copied).toEqual([]);
-	});
-
-	test("derives the site's own tokens from two kit tokens, not from a literal", () => {
-		const MIX = /^color-mix\(in srgb,var\(--[\w-]+\) \d+%,var\(--[\w-]+\)\)$/;
-		const literal = palettes.flatMap(({ appearance, tokens }) =>
-			own.flatMap((token) => {
-				const value = tokens.get(token) ?? "";
-				return MIX.test(normalize(value))
-					? []
-					: [`${appearance}: --${token} is ${value}, which is not a mix of two kit tokens`];
-			}),
-		);
-		expect(literal).toEqual([]);
 	});
 
 	test("keeps the site's words readable on both of its surfaces", () => {
@@ -492,18 +445,5 @@ describe("the site palette", () => {
 				`head.html: theme-color for ${appearance}`,
 			).toContain(want.toLowerCase());
 		}
-	});
-
-	test("elevates with the kit's own shadow", () => {
-		const drifted = palettes.flatMap(({ appearance, selector }) => {
-			const start = css.indexOf(`${selector} {`);
-			const block = css.slice(start, css.indexOf("}", start));
-			const value = block.match(/--shadow:\s*([^;]+);/)?.[1] ?? "";
-			const want = WEB_THEME_TOKENS[appearance]["--shadow-1"];
-			return normalize(value) === normalize(want)
-				? []
-				: [`${appearance}: --shadow is ${value.trim()}, the kit's --shadow-1 is ${want}`];
-		});
-		expect(drifted).toEqual([]);
 	});
 });
