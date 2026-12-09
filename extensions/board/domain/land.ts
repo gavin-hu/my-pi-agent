@@ -340,7 +340,7 @@ interface ArenaClose {
 }
 
 interface PublishOptions {
-	arena: { path: string };
+	arena: { path: string; base: string };
 	run: RunGit;
 	remote: string;
 	branch: string;
@@ -463,15 +463,19 @@ async function closeArena(options: ArenaClose): Promise<void> {
 }
 
 /**
- * Publish the arena's HEAD to `<remote>/<branch>`.
+ * Publish the arena's HEAD to `<remote>/<branch>`, under the lease the landing holds.
  *
- * The remote ref is the compare-and-swap: a peer's landing that moved it rejects the push, and
- * every local byte stays as it was. The sentence quotes git's first line, because "rejected" and
+ * The lease is the compare-and-swap stated rather than inferred: the base the arena was cut from is
+ * the value `<remote>/<branch>` must still have, so a peer's landing that moved it rejects the push
+ * and every local byte stays as it was. A non-fast-forward lease also refuses a remote that rewound
+ * to an ancestor of our base, which an unqualified push would have accepted and quietly shipped over
+ * commits somebody dropped. The sentence quotes git's first line, because "rejected" and
  * "Permission denied" are different repairs and a reader must be able to tell them apart.
  */
 async function publish(options: PublishOptions): Promise<PublishAnswer> {
 	const { arena, run, remote, branch } = options;
-	const answer = await callAt(run, arena.path, ["push", remote, `HEAD:${branch}`]);
+	const lease = `--force-with-lease=${branch}:${arena.base}`;
+	const answer = await callAt(run, arena.path, ["push", lease, remote, `HEAD:${branch}`]);
 	if (answer.ok) return { published: `${remote} ${branch}` };
 	const said = firstLine(answer.out);
 	return {
