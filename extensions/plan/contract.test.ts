@@ -17,6 +17,9 @@ import {
 	MOVED_FIELDS,
 	REQUIRED_SECTIONS,
 	SECTION_RULES,
+	sectionOrderText,
+	sectionRank,
+	sectionTitles,
 	SHAPE_RULES,
 } from "./doc/contract.ts";
 import { planModeContext } from "./index.ts";
@@ -25,10 +28,15 @@ import { readPlanDocument } from "./doc/projections.ts";
 import { signatureMap, signaturesAgree } from "./signature.ts";
 import { DESCRIPTION, PlanParams } from "./tools.ts";
 
-/** Every required section with a body a compose accepts, in the order the contract fixes. */
+/**
+ * Every section the table names, with a body a compose accepts, in the table's order. The optional
+ * row belongs here: holding only the required ones is why no case ever composed one in its own slot
+ * (#1572), and "the contract table" holds this list to the table, so a new row fails there first.
+ */
 const SECTION_BODIES: ReadonlyArray<readonly [string, string]> = [
 	["Goal & Non-Goals", "It still works."],
 	["Context & Reference Patterns", "Why it is needed."],
+	["Domain Rules & State Invariants", "— invariant: a retry reuses the key it was given."],
 	["Data & Interface Contracts", "— none: no interface moves."],
 	["Not doing", "- Nothing else."],
 	["Changes", "### API\n\n— list: one option, defaulted\n\n- `fetch(url, { limit })` — one option, defaulted"],
@@ -41,6 +49,14 @@ const SECTION_BODIES: ReadonlyArray<readonly [string, string]> = [
 /** The required sections as a body a composer accepts, with one of them left out. */
 function bodyWithout(title: string): string {
 	return SECTION_BODIES.filter(([name]) => name !== title)
+		.map(([name, text]) => `## ${name}\n\n${text}`)
+		.join("\n\n");
+}
+
+/** The same body with one section moved to the front: the order the writer refused before #1572. */
+function bodyStartingWith(title: string): string {
+	const head = SECTION_BODIES.filter(([name]) => name === title);
+	return [...head, ...SECTION_BODIES.filter(([name]) => name !== title)]
 		.map(([name, text]) => `## ${name}\n\n${text}`)
 		.join("\n\n");
 }
@@ -89,6 +105,25 @@ describe("the contract table", () => {
 
 	test("gives every row the refusal a missing section earns", () => {
 		for (const rule of SECTION_RULES) expect(rule.refusal.trim()).not.toBe("");
+	});
+
+	test("holds a body for every row the table names, in the table's order", () => {
+		// Derived from both sides: a ninth row fails here until it has a body, and no case counts
+		// sections, so the optional row can be ruled on (#1573) without rewriting a fixture.
+		const named = SECTION_BODIES.map(([title]) => title).filter((title) => sectionRank(title) !== undefined);
+		expect(named).toEqual(sectionTitles());
+	});
+
+	test("ranks the optional row where the table puts it, and a heading it never named nowhere", () => {
+		// Read from the neighbours rather than from a literal: the defect was a lookup answering `-1`
+		// for this one row, so what has to hold is that it sits between the two rows either side.
+		const rules = sectionRank("Domain Rules & State Invariants");
+		expect(rules).toBeDefined();
+		expect(rules ?? 0).toBeGreaterThan(sectionRank("Context & Reference Patterns") ?? 0);
+		expect(rules ?? 0).toBeLessThan(sectionRank("Data & Interface Contracts") ?? 0);
+		// A legacy spelling ranks as the section it names, and a writer's own heading has no rank.
+		expect(sectionRank("Approach")).toBe(sectionRank("Execution Steps"));
+		expect(sectionRank("Appendix")).toBeUndefined();
 	});
 });
 
@@ -230,11 +265,20 @@ describe("the rules a section's own shape earns", () => {
 		).toBe("");
 	});
 
-	test("refuses the wrong order, naming both sections and the order they belong in", () => {
+	test("refuses the wrong order, naming the row it found and the one it must precede", () => {
 		const message = refusal(reordered());
-		expect(message).toContain("`## Context & Reference Patterns` comes after `## Definition of Done`");
 		expect(message).toContain(
-			"## Context & Reference Patterns, ## Data & Interface Contracts, ## Edge Cases & Failure Modes, ## Definition of Done",
+			"`## Context & Reference Patterns` is out of place: found after `## Definition of Done`, expected before it",
+		);
+		// The order it judges against is the table's own sentence, not a second list of titles.
+		expect(message).toContain(sectionOrderText());
+	});
+
+	test("refuses the optional row first, so the order the bug once accepted cannot return", () => {
+		// Before #1572 this composed: the optional row ranked `-1`, so every pair it led was ascending.
+		const message = refusal(bodyStartingWith("Domain Rules & State Invariants"));
+		expect(message).toContain(
+			"`## Goal & Non-Goals` is out of place: found after `## Domain Rules & State Invariants`, expected before it",
 		);
 	});
 
