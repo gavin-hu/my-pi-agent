@@ -20,6 +20,7 @@ import { boundPlanAction } from "../../test/helpers/plan-tool.ts";
 import { makePlanPi, planAct, planCtx, planEnter, planExec, planStoreDir } from "../../test/helpers/fixtures/plan.ts";
 import { useEnv } from "../../test/helpers/env.ts";
 import { readPlanDocument, MAX_STEP_LENGTH, MAX_STEPS } from "./doc/projections.ts";
+import { sectionOrderText } from "./doc/contract.ts";
 import { LEDGER_MARKER, readLedger } from "./ledger.ts";
 import { MAX_PLAN_BYTES } from "./plans.ts";
 import { createPlanPolicy } from "./policy.ts";
@@ -124,16 +125,11 @@ describe("plan write", () => {
 		expect(result.content[0].text).toContain("Not in plan mode");
 	});
 
-	test("names the required sections, and refuses the promise fields by name", () => {
+	test("names every section in the table's own order, and refuses the promise fields by name", () => {
 		const { plan } = harness();
-		for (const section of [
-			"`## Goal & Non-Goals`",
-			"`## Execution Steps`",
-			"`## Definition of Done`",
-			"`## Goal & Non-Goals`",
-		]) {
-			expect(plan.description).toContain(section);
-		}
+		// The description prints `sectionOrderText()` verbatim, so it names every row — the optional one
+		// included — and a section added to the table joins this assertion by existing.
+		expect(plan.description).toContain(sectionOrderText());
 		// The promise is the document: the four fields that used to hold it are refused outright.
 		expect(plan.description).toContain("refused");
 		for (const field of ["`outcome`", "`checks`", "`not_doing`", "`alternatives`"]) {
