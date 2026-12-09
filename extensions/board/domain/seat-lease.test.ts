@@ -324,6 +324,30 @@ describe("renewing, handing and dropping", () => {
 		expect((await dropSeat({ ...file, holder: GAVIN })).ok).toBe(true);
 	});
 
+	test("answers `busy` when its proof refuses, rather than a drop that is still on disk", async () => {
+		// A renewal landed over the copy the drop read: the seat is still somebody's, so the answer says
+		// why rather than reporting a drop the record denies. The rival's record is put back untouched.
+		const file = board("drop-raced");
+		await takeSeat({ ...file, holder: GAVIN });
+		const renewed = JSON.stringify(
+			{ v: SEAT_VERSION, holder: GAVIN, acquiredAt: NOW, renewedAt: NOW + 1, leaseUntil: NOW + LEASE_MS },
+			null,
+			"\t",
+		);
+		const dropped = await dropSeat({
+			...file,
+			holder: GAVIN,
+			afterWrite: async (path) => {
+				writeFileSync(path, `${renewed}\n`);
+			},
+		});
+		expect(dropped.ok).toBe(false);
+		if (!dropped.ok) expect(dropped.refusal.kind).toBe("busy");
+		const kept = (await readSeat(file.dir)) as { kind: string; lease?: SeatLease };
+		expect(kept.kind).toBe("lease");
+		expect(kept.lease?.renewedAt).toBe(NOW + 1);
+	});
+
 	test("leaves a seat it does not hold, so a peer cannot drop it", async () => {
 		const file = board("drop-stranger");
 		await takeSeat({ ...file, holder: GAVIN });

@@ -27,6 +27,19 @@ export const MERGE = "4444444444444444444444444444444444444444";
 /** The tree `REVIEWED` carries, which a sign's own `tree` is compared with (#1320). */
 export const TREE = "5555555555555555555555555555555555555555";
 
+/**
+ * The name one attempt's arena carries, and the path it addresses.
+ *
+ * An arena is named by the attempt, not by the repository: a case hands the token in so the argv it
+ * pins is the argv a reader can check, and the two-attempt case in `domain/land.test.ts` hands two.
+ */
+export const TOKEN = "attempt-one";
+export const ARENA = `/repo/.pi/landing/${TOKEN}`;
+
+/** The push a landing makes: the lease names the base the arena was cut from, which is the value
+ * `<remote>/<branch>` must still hold — the compare-and-swap the verb used to infer. */
+export const PUSH = ["push", `--force-with-lease=main:${BASE}`, "origin", "HEAD:main"];
+
 /** One scripted answer; an array is consumed in call order for a command asked twice. */
 export interface Answer {
 	code?: number;
@@ -118,6 +131,7 @@ export function landingFor(
 			reviewed,
 			run: git.run,
 			verb,
+			token: TOKEN,
 		}),
 	};
 }
