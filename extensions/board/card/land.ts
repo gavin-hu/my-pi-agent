@@ -133,6 +133,13 @@ export type LandAnswer =
 			rows: LandRow[];
 			/** The ref that now carries the merge, as `origin main`. */
 			published: string;
+			/**
+			 * What became of the branch the merge landed: the deletion it made, or the reason it stood.
+			 *
+			 * Always a sentence, and never an error: the merge is on `main` by the time this answers, so a
+			 * ref git would not let go is a fact to say rather than a landing to undo.
+			 */
+			branch: string;
 			/** `true` when this call closed a crash the previous attempt left, rather than merging again. */
 			resumed?: true;
 	  }
@@ -143,7 +150,9 @@ export type LandAnswer =
  *
  * Every refusal before the push leaves the branch and the remote as they were; the arena is
  * removed on every path, so a merge that failed its proof is not left behind. A landing that
- * succeeds has published the merge, and the answer names no push debt because there is none.
+ * succeeds has published the merge and then clears the branch it landed — the ref a worktree
+ * leaves behind once its land is done — and the answer says which of the two happened, because a
+ * branch git will not let go is a sentence and not a failed landing.
  */
 export async function landCard(options: LandOptions): Promise<LandAnswer> {
 	const { card, cwd, reviewed, run, verb } = options;
@@ -172,6 +181,7 @@ export async function landCard(options: LandOptions): Promise<LandAnswer> {
 			subject: resumed.subject,
 			rows: [],
 			published: `${remote} ${branch}`,
+			branch: await dropBranch({ run, cwd, branch: reviewed.branch }),
 			resumed: true,
 		};
 	}
@@ -279,7 +289,10 @@ export async function landCard(options: LandOptions): Promise<LandAnswer> {
 		if (recorded !== undefined) return { error: recorded };
 		const published = await publish({ arena, run, remote, branch, timeoutMs: LAND_TIMEOUT_MS });
 		if ("error" in published) return { error: published.error };
-		return { merge, subject, rows, published: published.published };
+		// After the push, before the close: the branch has served its purpose, and a landing that dies
+		// between the two leaves a merge the card can resolve rather than a ref nobody remembers.
+		const cleared = await dropBranch({ run, cwd, branch: reviewed.branch });
+		return { merge, subject, rows, published: published.published, branch: cleared };
 	} finally {
 		await closeArena({ arena, run, timeoutMs: LAND_TIMEOUT_MS }).catch(() => undefined);
 	}
@@ -481,6 +494,26 @@ async function publish(options: PublishOptions): Promise<PublishAnswer> {
 	return {
 		error: `the push to ${remote} ${branch} was refused${said === "" ? "" : ` (${said})`}: nothing shared changed — the branch and the remote are as they were.`,
 	};
+}
+
+/**
+ * The branch the merge landed, cleared once the push has published it.
+ *
+ * `-d` and never `-D`: the merge just made this branch's tree reachable from the trunk, so git's own
+ * merged-check is the proof that nothing is lost, and a branch it refuses is a branch with work in it
+ * — or one another checkout still has open, which is the ordinary answer when the card is landed from
+ * its own worktree. Either way the landing stands and the sentence says which happened, in git's own
+ * words, because a ref left behind is a fact a reader can act on and a failed landing is not.
+ *
+ * The one branch this never asks about is the trunk itself: `main` is what a landing publishes, and a
+ * `git branch -d main` would be refused by git anyway, which is a sentence nobody needs to read.
+ */
+async function dropBranch(options: { run: RunGit; cwd: string; branch: string }): Promise<string> {
+	const { run, cwd, branch } = options;
+	if (branch === LAND_BRANCH) return `left \`${LAND_BRANCH}\` alone: a landing publishes it`;
+	const answer = await callAt(run, cwd, ["branch", "-d", branch]);
+	if (answer.ok) return `deleted the branch \`${branch}\` it landed`;
+	return `left \`${branch}\` alone (${firstLine(answer.out)})`;
 }
 
 /** The suite a removed declaration left behind: its stem, and the file the merge still has for it. */
