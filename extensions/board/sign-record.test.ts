@@ -13,7 +13,7 @@
 import { afterAll, describe, expect, test } from "bun:test";
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import type { BoardStore } from "./domain/door.ts";
+import type { BoardStore } from "./card/door.ts";
 import { seatedHarness } from "../../test/helpers/board.ts";
 import { bench, claimedWithContract, flushFixture, PEER, type Sent, signBus } from "../../test/helpers/board-signs.ts";
 import { signingBoard } from "../../test/helpers/board-command.ts";

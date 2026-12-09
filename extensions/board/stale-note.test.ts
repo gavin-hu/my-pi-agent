@@ -18,8 +18,8 @@
 import { afterAll, describe, expect, test } from "bun:test";
 import { ENV_DISABLED_EXTENSIONS } from "../../lib/host/env.ts";
 import type { Actor } from "../../lib/record/board/contract.ts";
-import type { BoardSession } from "./domain/session.ts";
-import { digestOf, RULE_SOURCES } from "./domain/stale-rule.ts";
+import type { BoardSession } from "./card/session.ts";
+import { digestOf, RULE_SOURCES } from "./card/stale-rule.ts";
 import { boardHarness } from "../../test/helpers/board.ts";
 import { pageWithNoRecording } from "../../test/helpers/board-command.ts";
 import { withEnv } from "../../test/helpers/env.ts";

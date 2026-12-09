@@ -8,7 +8,7 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import { boardWire, buildView, type BoardWire } from "../domain/view.ts";
+import { boardWire, buildView, type BoardWire } from "../card/view.ts";
 import type { EventSink, HttpMount, LoopbackHandler, MountSource } from "../../../lib/surface/http/index.ts";
 import type { ArmTimer, RepeatTimer } from "../../../lib/host/timer.ts";
 import { settle, waitFor, TICK_MS, STAMP_MS } from "../../../test/helpers/process.ts";

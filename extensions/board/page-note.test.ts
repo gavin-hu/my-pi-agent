@@ -9,7 +9,7 @@
  */
 
 import { afterAll, describe, expect, test } from "bun:test";
-import type { ProbeFetch } from "./domain/page-pointer.ts";
+import type { ProbeFetch } from "./card/page-pointer.ts";
 import { boardHarness } from "../../test/helpers/board.ts";
 import { noteOf, servedPage } from "../../test/helpers/board-page.ts";
 import { tempDir } from "../../test/helpers/env.ts";

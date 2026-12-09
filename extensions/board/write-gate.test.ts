@@ -20,7 +20,7 @@ import { GIT_TOOL, JOB_TOOL, WATCH_TOOL } from "../../lib/host/tool-names.ts";
 import type { Card } from "../../lib/record/board/card.ts";
 import { promiseEvidence } from "../../lib/record/board/sign.ts";
 import { cardFile, guardedBoard } from "../../test/helpers/board.ts";
-import { actorOf } from "./domain/session.ts";
+import { actorOf } from "./card/session.ts";
 import { writeJoinedRecord } from "../../test/helpers/bus.ts";
 import { tempDir, withEnv } from "../../test/helpers/env.ts";
 import { boardCard } from "../../test/helpers/fixtures/board-cards.ts";

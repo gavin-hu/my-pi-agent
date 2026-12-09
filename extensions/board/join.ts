@@ -13,11 +13,11 @@
 
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { busLoaded } from "../../lib/record/session/client.ts";
-import type { TeamState } from "./domain/join.ts";
-import type { BoardSession } from "./domain/session.ts";
-import { teamPhrase } from "./domain/round-text.ts";
+import type { TeamState } from "./card/join.ts";
+import type { BoardSession } from "./card/session.ts";
+import { teamPhrase } from "./card/round-text.ts";
 
-export type { TeamState } from "./domain/join.ts";
+export type { TeamState } from "./card/join.ts";
 export type { Register } from "../../lib/record/session/client.ts";
 
 /**
@@ -49,7 +49,7 @@ export interface BoardTeamClauseInput {
 	 * Taken rather than imported: this function has one caller (`commands.ts`), and a second `import()`
 	 * here would be a second deferred site for a module the record already loads.
 	 */
-	join: typeof import("./domain/join.ts");
+	join: typeof import("./card/join.ts");
 }
 
 /**

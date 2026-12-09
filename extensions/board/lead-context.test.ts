@@ -7,9 +7,9 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import type { BoardSession } from "./domain/session.ts";
-import type { BoardStore } from "./domain/door.ts";
-import { boardConfig } from "./domain/config.ts";
+import type { BoardSession } from "./card/session.ts";
+import type { BoardStore } from "./card/door.ts";
+import { boardConfig } from "./card/config.ts";
 import type { RosterSession } from "../../lib/record/session/roster.ts";
 import { fakeCtx } from "../../test/helpers/context.ts";
 import { numberedCard } from "../../test/helpers/fixtures/board-cards.ts";

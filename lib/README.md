@@ -98,7 +98,7 @@ name, so a module's import direction is its own location rather than a row in a 
 | [`surface/tui/screen-session.ts`](./surface/tui/screen-session.ts) | `withPolledScreen`: mount one `ctx.ui.custom` dock — rails suppressed, a tick through the injected `RepeatTimer`, one teardown — handing it `tui`, `theme`, `requestRender`, `close`, `viewportRows`. Shared by `/jobs`, `/watchers`, `/memory`. |
 | [`surface/tui/verbs.ts`](./surface/tui/verbs.ts) | A key's three surfaces and the footer's line: `Verb`, `VerbPress`, `PressRun`, `verbHints`. |
 | [`surface/tui/compose.ts`](./surface/tui/compose.ts) | The footer's field: `ComposeState`. |
-| [`record/workflow/`](./record/workflow/) | The closed verb table an extension may import; the board's domain moved to `extensions/board/domain/`. |
+| [`record/workflow/`](./record/workflow/) | The closed verb table an extension may import; the board's rules and records moved to `extensions/board/card/`. |
 | [`record/board/card.ts`](./record/board/card.ts) | The card record and its boundary: `Card`, the field caps, the `normalize*` rules, the id's spelling, `isOwner`, priority, `matchesQuery`, `laneSince`, `CLOSE_BY_INSTRUCTION`. |
 | [`record/board/mark.ts`](./record/board/mark.ts) | What kind of work a card is, and whether it breaks an existing user: `CARD_TYPES`, `normalizeType`, `normalizeBreaking`, `breakingOf`, `PRIORITIES`, `normalizePriority`, `priorityOf`, `priorityRank`. |
 | [`record/board/pile.ts`](./record/board/pile.ts) | Reading the pile: `readCard`, `scanPile`. |
