@@ -8,6 +8,7 @@
  */
 
 import { describe, expect, test } from "bun:test";
+import { entryName } from "../helpers/graph.ts";
 import { edgesOf, entriesOf, join, reach, resolveSpecifier } from "./graph.ts";
 import { treeOf, withFiles } from "./tree.ts";
 
@@ -147,6 +148,11 @@ describe("reach", () => {
 			"extensions/b/index.ts": "export const b = 1;\n",
 		});
 		expect(entriesOf(undeclared)).toEqual(["extensions/a/index.ts"]);
+	});
+
+	test("an entry's name is the directory that holds it, at whichever depth the package sits", () => {
+		expect(entryName("extensions/board/index.ts")).toBe("board");
+		expect(entryName("packages/bytefly/extensions/board/index.ts")).toBe("board");
 	});
 
 	test("a tree with no manifest, or one that does not parse, answers no entries rather than throwing", () => {
