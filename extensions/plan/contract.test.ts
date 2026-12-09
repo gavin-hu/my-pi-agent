@@ -29,6 +29,7 @@ import { DESCRIPTION, PlanParams } from "./tools.ts";
 const SECTION_BODIES: ReadonlyArray<readonly [string, string]> = [
 	["Goal & Non-Goals", "It still works."],
 	["Context & Reference Patterns", "Why it is needed."],
+	["Data & Interface Contracts", "— none: no interface moves."],
 	["Not doing", "- Nothing else."],
 	["Changes", "### API\n\n— list: one option, defaulted\n\n- `fetch(url, { limit })` — one option, defaulted"],
 	["Edge Cases & Failure Modes", "- A bucket per host could leak — the suite shows it"],
@@ -74,10 +75,11 @@ function ascending(positions: readonly number[]): boolean {
 
 describe("the contract table", () => {
 	test("derives the required list from its own rows, in the order a reviewer reads", () => {
-		expect(REQUIRED_SECTIONS).toEqual(SECTION_RULES.map((rule) => rule.title));
+		expect(REQUIRED_SECTIONS).toEqual(SECTION_RULES.filter((rule) => rule.optional !== true).map((rule) => rule.title));
 		expect(REQUIRED_SECTIONS).toEqual([
 			"Goal & Non-Goals",
 			"Context & Reference Patterns",
+			"Data & Interface Contracts",
 			"Not doing",
 			"Changes",
 			"Edge Cases & Failure Modes",
@@ -194,6 +196,7 @@ describe("the rules a section's own shape earns", () => {
 			"Goal & Non-Goals",
 			"Definition of Done",
 			"Context & Reference Patterns",
+			"Data & Interface Contracts",
 			"Not doing",
 			"Changes",
 			"Edge Cases & Failure Modes",

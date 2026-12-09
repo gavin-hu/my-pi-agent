@@ -260,6 +260,25 @@ function changesProblems(body: string, reader: ShapeReader): string[] {
 	return surfaces.flatMap((surface) => surfaceProblem(surface, reader));
 }
 
+/**
+ * `## Data & Interface Contracts`: the boundary this change settles, as bullets, or the line that says
+ * nothing at it moves.
+ *
+ * No further grammar: a contract is prose a reviewer judges, and the only fault a parser can find is a
+ * paragraph that reads as a contract and holds nothing to compare. A table is refused for the same
+ * reason every projection is a list — no reader sees a row.
+ */
+function contractsProblems(body: string): string[] {
+	const contracts = sectionText(body, sectionTitle("contracts"));
+	if (contracts === undefined) return [];
+	if (!holdsStructure(contracts)) {
+		return [
+			`\`## ${sectionTitle("contracts")}\` settles nothing: a bullet each, or \`— none: why\` nothing at the boundary moves`,
+		];
+	}
+	return tableProblem(body, sectionTitle("contracts"));
+}
+
 /** `## Risks` is a risk or the line that says there is none, and never a paragraph saying nothing. */
 function risksProblems(body: string): string[] {
 	const risks = sectionText(body, sectionTitle("risks"));
@@ -377,6 +396,17 @@ export const SHAPE_RULES: readonly ShapeRule[] = [
 	{
 		id: "context",
 		teaches: "why now, what exists, and what else was on the table",
+	},
+	{
+		// The optional row: a plan with no invariants says so in one line, and a plan with them
+		// says which — `INV-*`, `A -> B`, the role that may trigger it, the key a retry reuses.
+		id: "rules",
+		teaches: "a bullet each — invariant, `A -> B`, role, key — or `— none: why`",
+	},
+	{
+		id: "contracts",
+		teaches: "a bullet each: type, payload, event or schema; or `— none: why`",
+		check: (body) => contractsProblems(body),
 	},
 	{
 		id: "not-doing",
