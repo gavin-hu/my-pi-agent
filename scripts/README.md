@@ -112,6 +112,11 @@ is the place for that, not the capture loop.
   rails, and the footer — padded to the window a session fills.
 - A capture needs a real Terminal.app window, which is why CI cannot produce one
   and the release step names it.
+- Every committed picture is dark, and none of the page shots is guaranteed light: a terminal frame is
+  drawn with `themes/bytefly-dark.json`, and a page capture that leaves `--theme` unset follows the
+  capturing machine's preference, so the committed shots are whatever that machine was. A palette
+  change is therefore caught by `test/theme.test.ts` and `test/gates/rules/palette-copies.ts`, never by
+  a picture; a light shot is a person's run, not a suite's.
 
 ## A script a doc names
 
