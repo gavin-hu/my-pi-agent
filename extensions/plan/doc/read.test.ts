@@ -101,7 +101,6 @@ describe("a schema-2 plan as a document", () => {
 		if (!read.ok) return;
 		expect(read.document.comments).toEqual([]);
 	});
-
 });
 
 describe("what a thin plan answers", () => {

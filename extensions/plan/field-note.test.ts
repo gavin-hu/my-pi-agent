@@ -58,7 +58,6 @@ const V2_BODY = [
 	"- **a per-key bucket** over a per-ip one — because the abuse is per key",
 ].join("\n");
 
-
 /** The plan the body makes once a ledger closes it: what the plan tool writes, and this build reads. */
 function composed(body = V2_BODY): string {
 	return `${body}\n\n${renderLedger({ schema: LEDGER_SCHEMA, revision: 1, sections: {}, deviations: [] })}`;

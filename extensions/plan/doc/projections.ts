@@ -17,7 +17,6 @@ import { claimDigest } from "./digest.ts";
 import {
 	attributeOf,
 	consideredOf,
-
 	itemsOf,
 	normalizeHeadingText,
 	scanDoc,
