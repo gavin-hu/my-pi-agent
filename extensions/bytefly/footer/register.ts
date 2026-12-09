@@ -15,7 +15,6 @@
  * announcing it.
  */
 
-import { homedir } from "node:os";
 import { type ExtensionAPI, type ExtensionContext, getAgentDir } from "@earendil-works/pi-coding-agent";
 import { SUBAGENT_FINISHED_CHANNEL, TEAMMATE_CHANNEL } from "../../../lib/host/events.ts";
 import { createSnapshotReader, type SnapshotReader } from "./collect/snapshot.ts";
@@ -175,13 +174,7 @@ export function registerFooter(pi: ExtensionAPI, deps: FooterDeps = {}): void {
 			// The one host handle a changed name needs: the bar is already up, so the repaint is what
 			// draws it rather than a frame nobody asks the observer for.
 			liveTui = tui;
-			return createFooter(
-				tui,
-				footerData,
-				() => read(ctx, footerData),
-				() => ctx.ui.theme,
-				homedir(),
-			);
+			return createFooter(tui, footerData, () => read(ctx, footerData), () => ctx.ui.theme);
 		});
 		stopTick = interval(NAME_TICK_MS, () => {
 			void refreshName();
