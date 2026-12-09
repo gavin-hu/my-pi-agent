@@ -3,7 +3,7 @@
  * the write left behind — and the name that write leaves when the bus holds no record, which is
  * the first free name the project's team lists before the id-derived one.
  *
- * `tools.test.ts` is named at its height in `test/suite-sizes.test.ts`, so what a `list` says
+ * `tools.test.ts` is named at its height in `test/gates/rules/suite-sizes.ts`, so what a `list` says
  * about a holder after that session renamed is proved here. The rule itself — and the page's
  * half of it — is `lib/record/workflow/round-text.test.ts`; these cases are the tool's reads and the one
  * fact a read must not quietly write.

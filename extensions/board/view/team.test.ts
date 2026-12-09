@@ -1,7 +1,7 @@
 /**
  * The Team tab's own contracts, held apart from `pages.test.ts`.
  *
- * `pages.test.ts` is named at its height in `test/suite-sizes.test.ts`, so what the tab's
+ * `pages.test.ts` is named at its height in `test/gates/rules/suite-sizes.ts`, so what the tab's
  * fragment must be true of lives here: the shapes it builds from a session's label, and how
  * much line it draws to separate one row from the next — a sentence a stylesheet can promise and
  * only a browser can confirm, because it is a computed border on a drawn element.

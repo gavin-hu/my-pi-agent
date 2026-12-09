@@ -2,7 +2,7 @@
  * A markdown link: the target inside its parentheses, the anchor after the `#`, and the path that
  * anchor names on the page it is rendered from.
  *
- * One rule, read by two surfaces that must not hold it twice. `test/doc-links.test.ts` holds every
+ * One rule, read by two surfaces that must not hold it twice. `test/gates/rules/doc-links.ts` holds every
  * doc's link to a target that exists; the landing door (`lib/record/workflow/land.ts`) tolerates the rewrite
  * of a link whose target a module move left behind. The second is honest only while it is the first's
  * judgement — "this target does not resolve" — so both read this module rather than a copy of it.

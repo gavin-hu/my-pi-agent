@@ -5,7 +5,7 @@
  * wiring a model sees — that `text` reaches `approve` and `review` at all, that the note is
  * on the card the result returns, and that a signer's caveat does not stand in the way of the
  * move the sign unlocked. It is its own suite because `tools.test.ts` is named at its height
- * in `test/suite-sizes.test.ts`, and a named suite may not gain a line.
+ * in `test/gates/rules/suite-sizes.ts`, and a named suite may not gain a line.
  */
 
 import { afterAll, describe, expect, test } from "bun:test";

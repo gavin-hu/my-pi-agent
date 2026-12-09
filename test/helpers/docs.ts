@@ -1,7 +1,7 @@
 /**
  * Markdown readers for the doc pages.
  *
- * `test/extension-docs.test.ts` and `test/skill-docs.test.ts` hold the page
+ * `test/extension-docs.test.ts` and `test/gates/rules/skill-docs.ts` hold the page
  * contracts; these are the readers they need, so the rules about fences, escaped
  * pipes, heading ranges, and reading a page by its name are written once and any
  * later guard shares them.
