@@ -2,14 +2,13 @@
  * The section table and the row splitter: one primitive per required section, and the cells a line
  * already spells.
  *
- * The case worth keeping is the set equality. The titles are `string`s at the type level, because
- * `SECTION_RULES` is a plain array rather than a const tuple, so nothing stops a ninth section
- * arriving with no row in `primitives.ts` — or a row outliving the section it names. This suite is
- * where that compile-time check would have been.
+ * The case worth keeping is the set equality. The ids are `string`s at the type level, so nothing in
+ * the compiler stops a ninth section arriving with no row in `primitives.ts` — or a row outliving the
+ * section it names. This suite is where that compile-time check would have been.
  */
 
 import { describe, expect, test } from "bun:test";
-import { SECTION_RULES } from "../doc/contract.ts";
+import { PLAN_SECTIONS } from "../doc/sections.ts";
 import {
 	type Primitive,
 	primitiveFor,
@@ -35,16 +34,16 @@ const KINDS: readonly Primitive[] = [
 describe("the section table", () => {
 	test("gives every required section exactly one primitive, and names no other section", () => {
 		expect(Object.keys(SECTION_PRIMITIVES).sort()).toEqual(
-			SECTION_RULES.map((rule) => rule.title)
+			PLAN_SECTIONS.map((rule) => rule.id)
 				.slice()
 				.sort(),
 		);
 	});
 
 	test("names a real primitive and a real narrow form for each", () => {
-		for (const [title, rule] of Object.entries(SECTION_PRIMITIVES)) {
-			expect(KINDS, title).toContain(rule.kind);
-			expect(["stack", "inline"], title).toContain(rule.narrow);
+		for (const [id, rule] of Object.entries(SECTION_PRIMITIVES)) {
+			expect(KINDS, id).toContain(rule.kind);
+			expect(["stack", "inline"], id).toContain(rule.narrow);
 		}
 	});
 

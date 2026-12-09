@@ -17,10 +17,9 @@
  *   readers the rest of the extension uses, so a claim's `— run:` and a file's `- ~ path` cannot be
  *   spelled one way here and another way in the close.
  *
- * Value-only and dependency-light: the two section tables and two readers, nothing else.
+ * Value-only and dependency-light: the section table and two readers, nothing else.
  */
 
-import { SECTION_RULES } from "../doc/contract.ts";
 import { isFileLine } from "../doc/files.ts";
 import { attributeOf, lineAttributeOf } from "../doc/scan.ts";
 
@@ -52,34 +51,44 @@ export interface PrimitiveRule {
 	readonly narrow: Narrow;
 }
 
+import { sectionIdOf } from "../doc/sections.ts";
+import { PLAN_SECTIONS } from "../doc/sections.ts";
+import type { SectionId } from "../doc/sections.ts";
+
 /**
- * The table, keyed by `SECTION_RULES`' titles.
+ * The table, keyed by `PLAN_SECTIONS`' ids.
  *
- * A record rather than a list so a reader asks by the title the plan uses, and `primitives.test.ts`
- * asserts the two directions — every section has a row, every row names a section — because the
- * titles are strings at the type level and the exhaustiveness a const tuple would give is not
- * available here.
+ * A record rather than a list so a reader asks by the identity a section keeps across a rename, and
+ * `primitives.test.ts` asserts the two directions — every section has a row, every row names a
+ * section. `primitiveFor` still takes the heading a surface was given, so a caller that walks a
+ * document asks with the words it has.
  */
-export const SECTION_PRIMITIVES: Readonly<Record<string, PrimitiveRule>> = {
-	Outcome: { kind: "standfirst", narrow: "inline" },
-	Context: { kind: "decision-list", narrow: "stack" },
-	"Not doing": { kind: "register", narrow: "stack" },
-	Changes: { kind: "diagram", narrow: "inline" },
-	Risks: { kind: "falsifier", narrow: "stack" },
-	Verification: { kind: "claim-rows", narrow: "stack" },
-	Steps: { kind: "rail", narrow: "stack" },
+export const SECTION_PRIMITIVES: Readonly<Record<SectionId, PrimitiveRule>> = {
+	outcome: { kind: "standfirst", narrow: "inline" },
+	context: { kind: "decision-list", narrow: "stack" },
+	"not-doing": { kind: "register", narrow: "stack" },
+	changes: { kind: "diagram", narrow: "inline" },
+	risks: { kind: "falsifier", narrow: "stack" },
+	verification: { kind: "claim-rows", narrow: "stack" },
+	steps: { kind: "rail", narrow: "stack" },
 	// A mark and its path are one fact on one line — `+ path` is how the close reads it — so this
 	// section never splits into columns, whatever the width.
-	"File changes": { kind: "by-mark", narrow: "inline" },
+	files: { kind: "by-mark", narrow: "inline" },
 };
 
-/** One section's rule, or nothing for a title that is not a required section. */
+/** One section's rule by identity, or nothing for an id the table does not hold. */
+export function primitiveForId(id: SectionId): PrimitiveRule | undefined {
+	return SECTION_PRIMITIVES[id];
+}
+
+/** One section's rule, asked with the heading a plan uses, or nothing for a heading it does not hold. */
 export function primitiveFor(title: string): PrimitiveRule | undefined {
-	return SECTION_PRIMITIVES[title];
+	const id = sectionIdOf(title);
+	return id === undefined ? undefined : SECTION_PRIMITIVES[id];
 }
 
 /** The sections that carry rows, in the document's own order. */
-export const ROW_SECTIONS: readonly string[] = SECTION_RULES.map((rule) => rule.title).filter(
+export const ROW_SECTIONS: readonly string[] = PLAN_SECTIONS.map((rule) => rule.title).filter(
 	(title) => primitiveFor(title)?.kind === "claim-rows" || primitiveFor(title)?.kind === "by-mark",
 );
 
