@@ -50,7 +50,7 @@ the sections that changed.
 seeds into `todo` — and `y` or `Enter` confirms. Your task list gains the plan's
 steps in order, appended after anything already on it and with the verification
 item last; on an empty list they are the whole list. Approving also sets the
-session goal from the plan's `## Outcome`, replacing whatever objective the
+session goal from the plan's `## Goal & Non-Goals`, replacing whatever objective the
 session had.
 
 From here the model executes the plan it wrote; progress lives in your todo list, and the `todo`
