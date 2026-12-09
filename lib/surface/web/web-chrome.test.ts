@@ -28,7 +28,7 @@ describe("the chrome's atoms", () => {
 		expect(mark).toContain("position:absolute");
 		expect(mark).toContain("width:18px;height:2px");
 		expect(mark).toContain("var(--accent)");
-		expect(mark).toContain("var(--warn)");
+		expect(mark).toContain("var(--accent-alt)");
 	});
 
 	test("renders the live line with its state word, glyph, hooks, and start state", () => {

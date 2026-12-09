@@ -294,7 +294,7 @@ export async function landCardDoor(options: LandDoorOptions): Promise<LandDoorAn
 	});
 	return {
 		kind: "landed",
-		text: `${lead}: merge ${answer.merge.slice(0, 8)} — ${answer.subject}${proof}\npublished: ${answer.published}${closeLine}${claimsLine}${told}`,
+		text: `${lead}: merge ${answer.merge.slice(0, 8)} — ${answer.subject}${proof}\npublished: ${answer.published}\nbranch: ${answer.branch}${closeLine}${claimsLine}${told}`,
 		card: held,
 	};
 }

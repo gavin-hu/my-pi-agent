@@ -152,10 +152,10 @@ function markSvg(fills: { top: string; bottom: string }): string {
  */
 export function markIcon(): Html {
 	const dark = encodeURIComponent(
-		markSvg({ top: WEB_THEME_TOKENS.dark["--accent"], bottom: WEB_THEME_TOKENS.dark["--warn"] }),
+		markSvg({ top: WEB_THEME_TOKENS.dark["--accent"], bottom: WEB_THEME_TOKENS.dark["--accent-alt"] }),
 	);
 	const light = encodeURIComponent(
-		markSvg({ top: WEB_THEME_TOKENS.light["--accent"], bottom: WEB_THEME_TOKENS.light["--warn"] }),
+		markSvg({ top: WEB_THEME_TOKENS.light["--accent"], bottom: WEB_THEME_TOKENS.light["--accent-alt"] }),
 	);
 	return raw(`<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,${dark}">
 <link rel="icon" type="image/svg+xml" media="(prefers-color-scheme: light)" href="data:image/svg+xml,${light}">`);

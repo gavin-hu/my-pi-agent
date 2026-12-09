@@ -407,7 +407,7 @@ const SITE_TOKENS: ReadonlyArray<readonly [token: string, owner: string | null]>
 	["warning-soft", "--search-soft"],
 	["danger", "--danger"],
 	["danger-soft", "--danger-soft"],
-	["purple", "--accent-alt"],
+	["gold", "--accent-alt"],
 	["code-text", "--accent-2"],
 	["selection", null],
 	["scrim", "--scrim"],
