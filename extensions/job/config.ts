@@ -10,7 +10,7 @@
  * initialization" (card #1193). `test/deferrals.test.ts` fails a second site.
  */
 
-import { clampInteger, cleanString } from "../../lib/kernel/core/value.ts";
+import { clampInteger, cleanString } from "../../lib/base/value.ts";
 
 export interface JobsConfig {
 	/** Track jobs at all. Default: true. */
@@ -87,7 +87,7 @@ export function normalizeConfig(raw: Record<string, unknown> | undefined, base: 
 
 /** What a half needs of the shared document: the one section reader it calls. */
 export interface ConfigModule {
-	/** The layered read itself, as `lib/kernel/host/config.ts` exports it. */
+	/** The layered read itself, as `lib/host/config.ts` exports it. */
 	loadConfigSection: <T>(
 		cwd: string,
 		section: string,
@@ -103,7 +103,7 @@ export type ConfigLoader = () => Promise<ConfigModule>;
  * A load run at most once: the entry's deferral, and why a second caller is not a second import.
  *
  * A failed load is not remembered — the next caller tries again — because one bad read of a
- * module should not be permanent for the process. `lib/kernel/core/lazy.ts` holds this rule for a
+ * module should not be permanent for the process. `lib/host/lazy.ts` holds this rule for a
  * *value* a command opens; the memo is here rather than there because importing that module
  * would cost the entry a static module it has no room for (card #1193).
  */
@@ -119,7 +119,7 @@ export function deferredLoad(load: () => Promise<ConfigModule>): ConfigLoader {
 }
 
 /** The shared document, deferred once for the whole entry: both halves await this promise. */
-export const loadConfigModule: ConfigLoader = deferredLoad(() => import("../../lib/kernel/host/config.ts"));
+export const loadConfigModule: ConfigLoader = deferredLoad(() => import("../../lib/host/config.ts"));
 
 /** One section of the shared document, from the module `load` answers. */
 export async function loadSection<T>(

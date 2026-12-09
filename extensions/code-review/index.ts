@@ -12,9 +12,9 @@
 
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 import type { Launch } from "../../lib/surface/browser.ts";
-import { isExtensionEnabled } from "../../lib/kernel/host/env.ts";
-import { lazy, type Lazy } from "../../lib/kernel/core/lazy.ts";
-import { registerPendingChannel } from "../../lib/kernel/host/pending-source.ts";
+import { isExtensionEnabled } from "../../lib/host/env.ts";
+import { lazy, type Lazy } from "../../lib/host/lazy.ts";
+import { registerPendingChannel } from "../../lib/host/pending-source.ts";
 import { registerReviewCommand } from "./command.ts";
 import { REVIEW_EXPAND, reviewBurst, type ReviewSend } from "./report.ts";
 import type { ReviewSession } from "./review/session.ts";

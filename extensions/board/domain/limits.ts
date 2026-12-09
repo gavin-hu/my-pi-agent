@@ -13,11 +13,11 @@
  * of the setting supplies the number, and this module is only the arithmetic and the sentence.
  */
 
-import { type Card, holds } from "../../../lib/shared/board/card.ts";
-import { cardRef } from "../../../lib/shared/board/card.ts";
-import type { Lane } from "../../../lib/shared/board/lane.ts";
-import { DEFAULT_WIP, type LimitedLane, type WipLimits } from "../../../lib/shared/board/settings.ts";
-import { pulled } from "../../../lib/shared/board/lane.ts";
+import { type Card, holds } from "../../../lib/record/board/card.ts";
+import { cardRef } from "../../../lib/record/board/card.ts";
+import type { Lane } from "../../../lib/record/board/lane.ts";
+import { DEFAULT_WIP, type LimitedLane, type WipLimits } from "../../../lib/record/board/settings.ts";
+import { pulled } from "../../../lib/record/board/lane.ts";
 
 /** The limit a lane is held to, or `undefined` when the lane is not pulled. */
 export function limitOf(lane: Lane, limits: WipLimits): number | undefined {

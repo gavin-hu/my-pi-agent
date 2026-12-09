@@ -11,9 +11,9 @@
 
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { type Launch, openPageInBrowser, urlLauncher } from "../../../lib/surface/browser.ts";
-import { isRemoteTurn } from "../../../lib/kernel/host/interaction.ts";
+import { isRemoteTurn } from "../../../lib/host/interaction.ts";
 import type { MountOutcome, MountSpec } from "../../../lib/surface/http/mount.ts";
-import { loadServeConfig } from "../../../lib/kernel/host/serve-config.ts";
+import { loadServeConfig } from "../../../lib/host/serve-config.ts";
 import { loadReviewConfig } from "../config/config.ts";
 import { NO_BASE } from "../git/diff.ts";
 import {

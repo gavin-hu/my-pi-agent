@@ -7,7 +7,7 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import type { Card } from "../../../lib/shared/board/card.ts";
+import type { Card } from "../../../lib/record/board/card.ts";
 import { buildRound } from "./round.ts";
 import { minuteOldCards } from "../../../test/helpers/fixtures/board-cards.ts";
 import {

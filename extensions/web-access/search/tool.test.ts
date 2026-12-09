@@ -4,14 +4,14 @@
  * The sentence is built at the tool, not in `runSearch`, so neither neighbour can see it:
  * `search.test.ts` holds the tool's wire and its renderers but sits at its named suite height,
  * and `budget.test.ts` builds its budgets through a fixture that passes no `message`, so it
- * exercises `lib/kernel/core/budget.ts`'s default wording instead of this one. The sentence is
+ * exercises `lib/host/budget.ts`'s default wording instead of this one. The sentence is
  * therefore pinned whole — a test is its only reader, so the exact string is the contract.
  */
 
 import { describe, expect, test } from "bun:test";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { BudgetExpired } from "../../../lib/kernel/core/budget.ts";
+import { BudgetExpired } from "../../../lib/host/budget.ts";
 import { tempDir, useEnv } from "../../../test/helpers/env.ts";
 import { createFakePi } from "../../../test/helpers/fakes.ts";
 import type { Throttle } from "./search.ts";

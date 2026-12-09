@@ -21,11 +21,11 @@
 
 import { existsSync, rmSync } from "node:fs";
 import { dirname, join } from "node:path";
-import type { Card } from "../../../lib/shared/board/card.ts";
-import { messageOf } from "../../../lib/kernel/core/errors.ts";
-import { posixPath } from "../../../lib/kernel/core/path.ts";
-import { gitCommonDir } from "../../../lib/shared/git/read.ts";
-import type { RunGit } from "../../../lib/shared/git/runner.ts";
+import type { Card } from "../../../lib/record/board/card.ts";
+import { messageOf } from "../../../lib/base/errors.ts";
+import { posixPath } from "../../../lib/base/path.ts";
+import { gitCommonDir } from "../../../lib/host/git/read.ts";
+import type { RunGit } from "../../../lib/host/git/runner.ts";
 import { type Call, firstLine, short } from "./git-call.ts";
 import type { DeclaredSuite } from "./suite-declarations.ts";
 import type { LandingVerb } from "./verb.ts";

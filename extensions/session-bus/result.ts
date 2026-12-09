@@ -7,7 +7,7 @@
  */
 
 import type { Theme } from "@earendil-works/pi-coding-agent";
-import { plural, sanitizeLine } from "../../lib/kernel/core/text.ts";
+import { plural, sanitizeLine } from "../../lib/base/text.ts";
 import { cells as fitCells } from "../../lib/surface/tui/fit.ts";
 import { SEPARATORS } from "../../lib/surface/tui/glyphs.ts";
 import { paint } from "../../lib/surface/tui/tokens.ts";

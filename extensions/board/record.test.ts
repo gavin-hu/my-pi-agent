@@ -9,8 +9,8 @@
  */
 
 import { afterAll, describe, expect, test } from "bun:test";
-import type { Card } from "../../lib/shared/board/card.ts";
-import type { Actor } from "../../lib/shared/board/contract.ts";
+import type { Card } from "../../lib/record/board/card.ts";
+import type { Actor } from "../../lib/record/board/contract.ts";
 import { buildRound } from "./domain/round.ts";
 import { formatRound } from "./domain/round-text.ts";
 import type { BoardSession } from "./domain/session.ts";
@@ -20,9 +20,9 @@ import { boardCard, numberedCard, boardResultText } from "../../test/helpers/fix
 import { makeTempTracker } from "../../test/helpers/git.ts";
 import { sweepFinished, sweepText } from "./domain/archive.ts";
 import { formatBoard, formatCard } from "./domain/row.ts";
-import { promiseEvidence } from "../../lib/shared/board/sign.ts";
+import { promiseEvidence } from "../../lib/record/board/sign.ts";
 import { registerTools } from "./tools.ts";
-import { BOARD_TOOL, CARD_TOOL } from "../../lib/kernel/host/tool-names.ts";
+import { BOARD_TOOL, CARD_TOOL } from "../../lib/host/tool-names.ts";
 import type { BoardDetails } from "./domain/answer.ts";
 import { stubDeferred } from "../../test/helpers/board.ts";
 

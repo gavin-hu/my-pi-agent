@@ -12,9 +12,9 @@
  * the same shape.
  */
 
-import { type Card, CARD_VERSION } from "../../../lib/shared/board/card.ts";
-import { promiseEvidence } from "../../../lib/shared/board/sign.ts";
-import type { Actor } from "../../../lib/shared/board/contract.ts";
+import { type Card, CARD_VERSION } from "../../../lib/record/board/card.ts";
+import { promiseEvidence } from "../../../lib/record/board/sign.ts";
+import type { Actor } from "../../../lib/record/board/contract.ts";
 import { TUI_TOKENS, type TuiRole } from "../../../lib/surface/tui/tokens.ts";
 import type { RoundSummary } from "../../../extensions/board/domain/round.ts";
 import type { BoardView } from "../../../extensions/board/domain/view.ts";

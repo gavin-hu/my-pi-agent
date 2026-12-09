@@ -4,8 +4,8 @@
  */
 
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
-import type { HostIdentity } from "../../lib/shared/session/hosts.ts";
-import { messageId, type ShownAsk } from "../../lib/shared/session/mail.ts";
+import type { HostIdentity } from "../../lib/record/session/hosts.ts";
+import { messageId, type ShownAsk } from "../../lib/record/session/mail.ts";
 import {
 	peerRowOf,
 	type RosterSeams,
@@ -13,9 +13,9 @@ import {
 	recordFacts,
 	rosterStateOf,
 	SESSION_TTL_MS,
-} from "../../lib/shared/session/roster.ts";
-import { isPidAlive, startTokenOf } from "../../lib/kernel/host/spawn.ts";
-import { defaultInterval } from "../../lib/kernel/core/timer.ts";
+} from "../../lib/record/session/roster.ts";
+import { isPidAlive, startTokenOf } from "../../lib/host/spawn.ts";
+import { defaultInterval } from "../../lib/host/timer.ts";
 import type { SessionBus, SessionBusOptions, Unregistration } from "./api.ts";
 import type { MailDoors } from "./mail-doors.ts";
 import { createMailWatch, recordWatch, storedWatchMode, type WatchingState } from "./mail-watch.ts";
@@ -442,7 +442,7 @@ export function createSessionBus(pi: ExtensionAPI, options: SessionBusOptions = 
 			// on the bus on its way to being told.
 			// Deferred: a block is merged on the first register, and the entry pays nothing for it at load.
 			const { withDetails } =
-				input.details === undefined ? { withDetails: undefined } : await import("../../lib/shared/session/details.ts");
+				input.details === undefined ? { withDetails: undefined } : await import("../../lib/record/session/details.ts");
 			const merged =
 				input.details === undefined || withDetails === undefined
 					? undefined
@@ -454,7 +454,7 @@ export function createSessionBus(pi: ExtensionAPI, options: SessionBusOptions = 
 			// #1099 — and the module that owns a key answers it, so the bus interprets nothing.
 			if (merged !== undefined) {
 				target.details = merged.details;
-				const { labelOf } = await import("../../lib/shared/team/teammate.ts");
+				const { labelOf } = await import("../../lib/record/team/teammate.ts");
 				target.label = labelOf(target);
 			}
 			// The row exists from here, and it is this pane's: this write mints it, and the watch follows in

@@ -15,9 +15,9 @@
 
 import { createPageCache, type PageCache } from "./cache.ts";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
-import type { Budget } from "../../../lib/kernel/core/budget.ts";
-import { formatTokens } from "../../../lib/kernel/core/text.ts";
-import { WEB_FETCH_TOOL } from "../../../lib/kernel/host/tool-names.ts";
+import type { Budget } from "../../../lib/host/budget.ts";
+import { formatTokens } from "../../../lib/base/text.ts";
+import { WEB_FETCH_TOOL } from "../../../lib/host/tool-names.ts";
 import { reuseText } from "../../../lib/surface/tui/tool.ts";
 import {
 	errorLine,
@@ -42,7 +42,7 @@ import { loadFetchConfig } from "../config.ts";
 export const TOOL_NAME = WEB_FETCH_TOOL;
 
 /** The budget module's shape, named once: the entry defers it, so this is a type read of it. */
-type BudgetModule = typeof import("../../../lib/kernel/core/budget.ts");
+type BudgetModule = typeof import("../../../lib/host/budget.ts");
 
 /**
  * The call budget, the entry's one deferral of it.
@@ -52,7 +52,7 @@ type BudgetModule = typeof import("../../../lib/kernel/core/budget.ts");
  * half pays no second load, and no memo sits beside this one.
  */
 export function loadBudget(): Promise<BudgetModule> {
-	return import("../../../lib/kernel/core/budget.ts");
+	return import("../../../lib/host/budget.ts");
 }
 
 /** The host shown while a fetch is in flight, or `page` for an unparseable URL. */

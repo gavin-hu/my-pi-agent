@@ -17,8 +17,8 @@
  */
 
 import type { Theme } from "@earendil-works/pi-coding-agent";
-import { messageOf } from "../../../lib/kernel/core/errors.ts";
-import { sanitizeLine } from "../../../lib/kernel/core/text.ts";
+import { messageOf } from "../../../lib/base/errors.ts";
+import { sanitizeLine } from "../../../lib/base/text.ts";
 import { ageText, messageMeta, messagePaths } from "../format.ts";
 import { type ScreenHint, type ViewportRowsSource } from "../../../lib/surface/tui/frame.ts";
 import { placeLabel, stepPlace, TAB_HINT, type TabPlace } from "../../../lib/surface/tui/strip.ts";

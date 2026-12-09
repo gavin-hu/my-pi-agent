@@ -16,14 +16,14 @@
  * starts last, after every `board.*` handler it wires exists.
  */
 
-import { AGE_WORDS_JS, FORMAT_AGE_JS, PLURAL_JS, pageSource, SHORTEN_PATH_JS } from "../../../lib/kernel/core/text.ts";
-import { MATCH_RANK_JS } from "../../../lib/shared/board/card.ts";
-import { HAND_WORDS_JS } from "../../../lib/shared/board/contract.ts";
-import { LANES } from "../../../lib/shared/board/lane.ts";
-import { PEN_HAND_JS, SPEAKS_JS } from "../../../lib/shared/board/sign.ts";
-import { INLINE_MARKDOWN_JS } from "../../../lib/shared/markdown/inline.ts";
-import { unreadableText } from "../../../lib/shared/session/mail.ts";
-import { LABEL_KEY_JS, SAME_WHO_JS } from "../../../lib/shared/session/who.ts";
+import { AGE_WORDS_JS, FORMAT_AGE_JS, PLURAL_JS, pageSource, SHORTEN_PATH_JS } from "../../../lib/base/text.ts";
+import { MATCH_RANK_JS } from "../../../lib/record/board/card.ts";
+import { HAND_WORDS_JS } from "../../../lib/record/board/contract.ts";
+import { LANES } from "../../../lib/record/board/lane.ts";
+import { PEN_HAND_JS, SPEAKS_JS } from "../../../lib/record/board/sign.ts";
+import { INLINE_MARKDOWN_JS } from "../../../lib/base/markdown/inline.ts";
+import { unreadableText } from "../../../lib/record/session/mail.ts";
+import { LABEL_KEY_JS, SAME_WHO_JS } from "../../../lib/record/session/who.ts";
 import { TAB_TITLE_JS } from "../../../lib/surface/page/atoms.ts";
 import { bundle, type Fragment } from "../../../lib/surface/page/bundle.ts";
 import { CLIENT_BASE_JS } from "../../../lib/surface/page/client/base.ts";

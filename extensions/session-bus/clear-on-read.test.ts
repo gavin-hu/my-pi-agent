@@ -15,7 +15,7 @@ import { afterAll, describe, expect, test } from "bun:test";
 import { mkdir, readdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
-import { storedName } from "../../lib/shared/session/layout.ts";
+import { storedName } from "../../lib/record/session/layout.ts";
 import { busMessage, writeBusRecord } from "../../test/helpers/bus.ts";
 import { fakeCtx } from "../../test/helpers/context.ts";
 import { tempDir } from "../../test/helpers/env.ts";

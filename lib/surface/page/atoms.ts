@@ -6,9 +6,9 @@
  * attribute key) are code-authored constants, never model or file text.
  */
 
-import { escapeHtml } from "../../kernel/core/escape.ts";
-import { type Html, raw } from "../../kernel/core/html.ts";
-import { pageSource } from "../../kernel/core/text.ts";
+import { escapeHtml } from "../../base/escape.ts";
+import { type Html, raw } from "../../base/html.ts";
+import { pageSource } from "../../base/text.ts";
 import { THEME_JS_PATH } from "./theme.ts";
 import { SIDEBAR_COLLAPSE_MAX } from "../web/shell.ts";
 import { WEB_THEME_TOKENS } from "../web/tokens.ts";

@@ -37,7 +37,7 @@
 
 import type { Theme } from "@earendil-works/pi-coding-agent";
 import { type Component, stripTerminalSequences } from "@earendil-works/pi-tui";
-import { displayPath, sanitizeLine } from "../../../lib/kernel/core/text.ts";
+import { displayPath, sanitizeLine } from "../../../lib/base/text.ts";
 import { BODY_INDENT, indentBlockLines, isBlank } from "../../../lib/surface/tui/fit.ts";
 import { bodyLines } from "../../../lib/surface/tui/frame.ts";
 import { RenderCache } from "../../../lib/surface/tui/render-cache.ts";

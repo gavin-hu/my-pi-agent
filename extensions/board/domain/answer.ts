@@ -10,14 +10,14 @@
  * stated here too, so a surface and a rule meet in one module rather than in the rule's own.
  */
 
-import { type Card, type CardOwner, owesHandoff } from "../../../lib/shared/board/card.ts";
-import type { Actor, NoticeField } from "../../../lib/shared/board/contract.ts";
-import type { Lane } from "../../../lib/shared/board/lane.ts";
-import { signRecord } from "../../../lib/shared/board/sign.ts";
-import { toolError } from "../../../lib/kernel/host/tool-result.ts";
-import type { DeliveryFailure } from "../../../lib/shared/session/client.ts";
-import type { SessionPresence } from "../../../lib/shared/session/roster.ts";
-import type { AnyVerb } from "../../../lib/shared/workflow/actions.ts";
+import { type Card, type CardOwner, owesHandoff } from "../../../lib/record/board/card.ts";
+import type { Actor, NoticeField } from "../../../lib/record/board/contract.ts";
+import type { Lane } from "../../../lib/record/board/lane.ts";
+import { signRecord } from "../../../lib/record/board/sign.ts";
+import { toolError } from "../../../lib/host/tool-result.ts";
+import type { DeliveryFailure } from "../../../lib/record/session/client.ts";
+import type { SessionPresence } from "../../../lib/record/session/roster.ts";
+import type { AnyVerb } from "../../../lib/record/workflow/actions.ts";
 import type { NoticeKind } from "./notice.ts";
 import type { RoundSummary } from "./round.ts";
 

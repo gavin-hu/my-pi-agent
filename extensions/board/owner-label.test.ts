@@ -5,12 +5,12 @@
  *
  * `tools.test.ts` is named at its height in `test/suite-sizes.test.ts`, so what a `list` says
  * about a holder after that session renamed is proved here. The rule itself — and the page's
- * half of it — is `lib/shared/workflow/round-text.test.ts`; these cases are the tool's reads and the one
+ * half of it — is `lib/record/workflow/round-text.test.ts`; these cases are the tool's reads and the one
  * fact a read must not quietly write.
  */
 
 import { afterAll, describe, expect, test } from "bun:test";
-import { shortId } from "../../lib/shared/session/who.ts";
+import { shortId } from "../../lib/record/session/who.ts";
 import { boardTool } from "../../test/helpers/board.ts";
 import { advance } from "../../test/helpers/board-flow.ts";
 import { writeBusRecord } from "../../test/helpers/bus.ts";

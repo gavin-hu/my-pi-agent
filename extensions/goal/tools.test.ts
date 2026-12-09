@@ -9,7 +9,7 @@ import { MAX_OBJECTIVE } from "./schema.ts";
 import { TOOL_NAME, registerTools } from "./tools.ts";
 import { WIDGET_KEY } from "./tui.ts";
 import type { Goal } from "./types.ts";
-import { overLimit } from "../../lib/kernel/core/copy.ts";
+import { overLimit } from "../../lib/base/copy.ts";
 
 const theme = fakeTheme;
 

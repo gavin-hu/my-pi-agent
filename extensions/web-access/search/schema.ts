@@ -6,10 +6,10 @@
  */
 
 import { Type, type Static } from "typebox";
-import { StringEnum } from "../../../lib/kernel/host/tool-schema.ts";
+import { StringEnum } from "../../../lib/host/tool-schema.ts";
 import { MAX_RESULTS, type WebSearchConfig } from "./config.ts";
 import { SEARCH_PROVIDER_NAMES, type SearchRequest } from "./types.ts";
-import { overLimit } from "../../../lib/kernel/core/copy.ts";
+import { overLimit } from "../../../lib/base/copy.ts";
 
 /** A search query, published so a query past it is refused by the host rather than by the provider. */
 export const MAX_QUERY_LENGTH = 400;

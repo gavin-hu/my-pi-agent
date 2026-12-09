@@ -14,7 +14,7 @@
 
 import { changeDirs } from "../../../lib/surface/diff/status.ts";
 import type { EventSink } from "../../../lib/surface/http/index.ts";
-import { defaultInterval, type RepeatTimer } from "../../../lib/kernel/core/timer.ts";
+import { defaultInterval, type RepeatTimer } from "../../../lib/host/timer.ts";
 import { eventFrame } from "../../../lib/surface/stream/server.ts";
 import { LIVE_MAX_CLIENTS } from "../config/config.ts";
 import type { DiffList, GitDiffProvider, GitStatus, GitStatusProvider } from "../git/git.ts";

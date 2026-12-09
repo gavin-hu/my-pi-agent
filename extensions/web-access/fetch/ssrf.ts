@@ -9,13 +9,13 @@
  * It is defense-in-depth, not a sandbox: DNS can change between this check and
  * the request (rebinding). Redirect hops are re-validated by `page.ts`, which
  * uses manual redirects, so only the DNS window remains. Whatever the resolver does,
- * the lookup runs under the call's budget (`lib/kernel/core/budget.ts`), so a resolver that
+ * the lookup runs under the call's budget (`lib/host/budget.ts`), so a resolver that
  * never answers fails the call instead of parking it.
  */
 
 import { lookup } from "node:dns/promises";
 import { isIP } from "node:net";
-import type { Budget } from "../../../lib/kernel/core/budget.ts";
+import type { Budget } from "../../../lib/host/budget.ts";
 
 export class SsrfError extends Error {
 	constructor(message: string) {

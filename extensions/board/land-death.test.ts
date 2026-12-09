@@ -15,13 +15,13 @@
 import { afterAll, describe, expect, test } from "bun:test";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import type { Card } from "../../lib/shared/board/card.ts";
-import { fileNameFor } from "../../lib/shared/board/path.ts";
-import { shortId } from "../../lib/shared/session/who.ts";
+import type { Card } from "../../lib/record/board/card.ts";
+import { fileNameFor } from "../../lib/record/board/path.ts";
+import { shortId } from "../../lib/record/session/who.ts";
 import type { BoardStore } from "./domain/door.ts";
 import type { LandSeat } from "./domain/land-door.ts";
 import { landCardDoor } from "./domain/land-door.ts";
-import { promiseEvidence } from "../../lib/shared/board/sign.ts";
+import { promiseEvidence } from "../../lib/record/board/sign.ts";
 import { SEAT_VERSION, type SeatNamer, type SeatRead } from "./domain/seat-lease.ts";
 import { bench, claimedWithContract, type Session, seal } from "../../test/helpers/board-signs.ts";
 import { createFakePi } from "../../test/helpers/fakes.ts";

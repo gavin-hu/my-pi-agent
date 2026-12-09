@@ -8,7 +8,7 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import { GIT_TOOL, SUBAGENT_READ_ONLY_PARAM } from "../../lib/kernel/host/tool-names.ts";
+import { GIT_TOOL, SUBAGENT_READ_ONLY_PARAM } from "../../lib/host/tool-names.ts";
 import { emitCollect as emit } from "../../test/helpers/fakes.ts";
 import { enabledPlanPi, makePlanPi, planCtx, stateEntry } from "../../test/helpers/fixtures/plan.ts";
 import planMode from "./index.ts";

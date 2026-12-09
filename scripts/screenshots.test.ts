@@ -34,8 +34,8 @@ import { pageColors, readPageColors, repo, setThemeInstance, theme } from "./the
 import { FIXTURES } from "./tools/fixtures/index.ts";
 import { galleryHtml, registeredToolNames, renderingFor, renderings } from "./tools/index.ts";
 import { planForContract } from "../extensions/board/domain/artifact.ts";
-import { isInside } from "../lib/kernel/core/path.ts";
-import { resolvePlanArg } from "../lib/shared/plans/paths.ts";
+import { isInside } from "../lib/base/path.ts";
+import { resolvePlanArg } from "../lib/record/plans/paths.ts";
 import { GLYPHS, SEPARATORS } from "../lib/surface/tui/glyphs.ts";
 import { paint } from "../lib/surface/tui/tokens.ts";
 

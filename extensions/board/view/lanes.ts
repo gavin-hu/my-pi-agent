@@ -12,10 +12,10 @@
  */
 export const LANES_JS = String.raw`  /** What a query names, and how strongly: the module's one rank, which each lane reads as its filter. */
   var rank = __MATCH_RANK__;
-  /** The spot-check rule reasonFor asks below, and the bodies it calls: lib/shared/workflow/lead.ts's own. */
+  /** The spot-check rule reasonFor asks below, and the bodies it calls: lib/record/workflow/lead.ts's own. */
   __SPEAKS__
 
-  /** Why a card sits where it does: one body, spliced in from lib/shared/workflow/reason.ts. */
+  /** Why a card sits where it does: one body, spliced in from lib/record/workflow/reason.ts. */
   var reasonFor = __REASON__;
 
   /** What a blocked card waits on: the round's own words, which reasonFor above asks for one park. */

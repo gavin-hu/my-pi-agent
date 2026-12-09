@@ -11,8 +11,8 @@
  */
 
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
-import { onRailsSuppressed, onUpperRailChanged } from "../../lib/kernel/host/rails.ts";
-import { hasOpen } from "../../lib/shared/todo/list.ts";
+import { onRailsSuppressed, onUpperRailChanged } from "../../lib/host/rails.ts";
+import { hasOpen } from "../../lib/record/todo/list.ts";
 import { DEFAULT_TODO_CONFIG, type TodoConfig } from "./config.ts";
 import { shouldNudge } from "./nudge.ts";
 import { TodoWidget, WIDGET_KEY } from "./widget.ts";
@@ -117,7 +117,7 @@ export function createTodoRuntime(pi?: Pick<ExtensionAPI, "events">): TodoRuntim
 		reconstruct: async (ctx) => {
 			// The branch fold is a start path, not a registration path: a session pays it when
 			// it reads the branch, and an entry does not pay a module for it.
-			const { lastList } = await import("../../lib/shared/todo/replay.ts");
+			const { lastList } = await import("../../lib/record/todo/replay.ts");
 			todos = lastList(ctx.sessionManager.getBranch());
 			mutations = 0;
 			writes = 0;

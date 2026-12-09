@@ -34,7 +34,7 @@ interface Ban {
 }
 
 /**
- * A native path converted to the POSIX spelling by hand, where `lib/kernel/core/path.ts`'s
+ * A native path converted to the POSIX spelling by hand, where `lib/base/path.ts`'s
  * `posixPath` owns that conversion for the whole package.
  *
  * A character class holding both separators (`[\\/]`) is deliberately not matched: it is the "either
@@ -43,7 +43,7 @@ interface Ban {
 const TYPED_SEPARATOR: Ban = {
 	name: "hand-typed separator",
 	matches: (line) => TYPED_PAIR.test(line),
-	reason: "use posixPath() from lib/kernel/core/path.ts, or join() the segments",
+	reason: "use posixPath() from lib/base/path.ts, or join() the segments",
 };
 
 /**

@@ -15,10 +15,10 @@
  * does not" with the same caller.
  */
 
-import { type RosterSession } from "../../lib/shared/session/roster.ts";
-import type { MembershipSeams } from "../../lib/shared/session/membership.ts";
-import { readRoster } from "../../lib/shared/session/roster-read.ts";
-import { type Register, type RegisterInput } from "../../lib/shared/session/client.ts";
+import { type RosterSession } from "../../lib/record/session/roster.ts";
+import type { MembershipSeams } from "../../lib/record/session/membership.ts";
+import { readRoster } from "../../lib/record/session/roster-read.ts";
+import { type Register, type RegisterInput } from "../../lib/record/session/client.ts";
 import type { JoinSession } from "../../extensions/board/domain/join.ts";
 import type { TeamStanding, TeamState } from "../../extensions/board/domain/session.ts";
 import { registeredRecord, writeBusRecord } from "./bus.ts";

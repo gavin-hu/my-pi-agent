@@ -10,7 +10,7 @@
 
 import type { Theme } from "@earendil-works/pi-coding-agent";
 import { visibleWidth } from "@earendil-works/pi-tui";
-import { formatDuration, formatToolCount } from "../../../lib/kernel/core/text.ts";
+import { formatDuration, formatToolCount } from "../../../lib/base/text.ts";
 import { SEPARATORS } from "../../../lib/surface/tui/glyphs.ts";
 import { centeredRule } from "../../../lib/surface/tui/rules.ts";
 import type { TuiRole } from "../../../lib/surface/tui/tokens.ts";

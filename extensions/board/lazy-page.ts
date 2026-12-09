@@ -11,7 +11,7 @@
  */
 
 import type { BoardSession } from "./domain/session.ts";
-import { lazy } from "../../lib/kernel/core/lazy.ts";
+import { lazy } from "../../lib/host/lazy.ts";
 import type { BoardPage, BoardPageDeps } from "./page.ts";
 
 /** The page module, as the proxy loads it. */

@@ -8,7 +8,7 @@
 import { afterAll, describe, expect, test } from "bun:test";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { shortId } from "../../lib/shared/session/who.ts";
+import { shortId } from "../../lib/record/session/who.ts";
 import { boardHarness, seatedHarness, signAsPerson } from "../../test/helpers/board.ts";
 import { tempDir } from "../../test/helpers/env.ts";
 import { boardResultText } from "../../test/helpers/fixtures/board-cards.ts";

@@ -16,7 +16,8 @@
  */
 
 import { join, relative, sep } from "node:path";
-import { isInside, realPathOfNearest } from "../../lib/kernel/core/path.ts";
+import { isInside } from "../../lib/base/path.ts";
+import { realPathOfNearest } from "../../lib/host/real-path.ts";
 import { normalizePaths } from "./protocol.ts";
 
 /** A path this module declined, with the reason a caller can print. */

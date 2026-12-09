@@ -15,7 +15,7 @@
  * page loads only same-origin scripts.
  */
 
-import { raw } from "../../../lib/kernel/core/html.ts";
+import { raw } from "../../../lib/base/html.ts";
 import { type KeyHint, keysSheet, liveChip, reloadChip, tabStrip, tabTitle } from "../../../lib/surface/page/atoms.ts";
 import { pageFrame } from "../../../lib/surface/page/frame.ts";
 import { coarsePointer, hoverless, motionAllowed } from "../../../lib/surface/web/media.ts";

@@ -13,8 +13,8 @@
 
 import type { Theme } from "@earendil-works/pi-coding-agent";
 import { visibleWidth, wrapTextWithAnsi } from "@earendil-works/pi-tui";
-import { clipText, formatAge, plural, sanitizeLine } from "../../lib/kernel/core/text.ts";
-import { peerMark, type RosterState } from "../../lib/shared/session/roster.ts";
+import { clipText, formatAge, plural, sanitizeLine } from "../../lib/base/text.ts";
+import { peerMark, type RosterState } from "../../lib/record/session/roster.ts";
 import { clip, usableWidth } from "../../lib/surface/tui/fit.ts";
 import { GLYPH_GAP, GLYPHS, SEPARATORS } from "../../lib/surface/tui/glyphs.ts";
 import { listRow, statusRow } from "../../lib/surface/tui/rows.ts";

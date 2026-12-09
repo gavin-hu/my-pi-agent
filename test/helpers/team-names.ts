@@ -5,7 +5,7 @@
  * `named(...)` where it used to write a slot or a title. One body, because a dozen suites seed one.
  */
 
-import type { RosterSession } from "../../lib/shared/session/roster.ts";
+import type { RosterSession } from "../../lib/record/session/roster.ts";
 
 /** The details block that names a session, as a team door writes it. */
 export function named(name: string): { team: { name: string } } {

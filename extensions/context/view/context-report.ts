@@ -14,8 +14,8 @@
 
 import type { CompactionResult, Theme } from "@earendil-works/pi-coding-agent";
 import { truncateToWidth, visibleWidth, type Component } from "@earendil-works/pi-tui";
-import { messageOf } from "../../../lib/kernel/core/errors.ts";
-import { formatTokens } from "../../../lib/kernel/core/text.ts";
+import { messageOf } from "../../../lib/base/errors.ts";
+import { formatTokens } from "../../../lib/base/text.ts";
 import { screenHint, type ViewportRowsSource } from "../../../lib/surface/tui/frame.ts";
 import { placeScreen } from "../../../lib/surface/tui/screen.ts";
 import { ConfirmState } from "../../../lib/surface/tui/confirm.ts";

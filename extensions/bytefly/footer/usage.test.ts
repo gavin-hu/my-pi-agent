@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { zeroUsage } from "../../../lib/kernel/host/usage.ts";
+import { zeroUsage } from "../../../lib/host/usage.ts";
 import { usageEntry } from "../../../test/helpers/fixtures/footer.ts";
 import { usageRecords } from "./collect/entries.ts";
 

@@ -19,7 +19,7 @@ import { ACTION_JUDGED, POWERSHELL_TOOL, TOOL_LANES } from "../extensions/board/
 import { JOB_ACTIONS } from "../extensions/job/types.ts";
 import { WATCH_ACTIONS } from "../extensions/job/watch/types.ts";
 import { ROOT_TOOL_NAMES } from "../extensions/worktree/root-tools.ts";
-import { JOB_TOOL, WATCH_TOOL } from "../lib/kernel/host/tool-names.ts";
+import { JOB_TOOL, WATCH_TOOL } from "../lib/host/tool-names.ts";
 import { registeredTools } from "./helpers/registered.ts";
 
 /**

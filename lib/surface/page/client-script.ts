@@ -7,7 +7,7 @@
  * so a page that splices the runtime under `bundle()` declares the bodies it actually binds.
  */
 
-import { moduleSource, pageSource } from "../../kernel/core/text.ts";
+import { moduleSource, pageSource } from "../../base/text.ts";
 import { liveStream, next } from "../stream/client.ts";
 import { chipNode, drawKeyed, el, tabItemNode } from "./client/dom.ts";
 import { typing } from "./client/keys.ts";

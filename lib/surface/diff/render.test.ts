@@ -6,7 +6,7 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import { HIGHLIGHT_PLAIN_NOTE } from "../../kernel/core/highlight-scan.ts";
+import { HIGHLIGHT_PLAIN_NOTE } from "../../base/highlight-scan.ts";
 import { renderDiffLines } from "./render.ts";
 
 describe("diff rendering", () => {

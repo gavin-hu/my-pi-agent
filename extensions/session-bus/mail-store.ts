@@ -1,13 +1,13 @@
 /**
  * The bus's mail, as files: paging an inbox, discarding what a person clears, ending the notes a read
  * told when the section says so, and ending what the message TTL has taken. Counting is not here —
- * `lib/shared/session/mail.ts`'s ledger is the one reader of "written and not told", so a number and the
+ * `lib/record/session/mail.ts`'s ledger is the one reader of "written and not told", so a number and the
  * queue it describes agree.
  *
  * Split out of `store.ts` when that module reached the line bar, and reached through a deferred
  * import rather than a static one — that entry has exactly the static module budget it is allowed,
  * and one more evaluation fails `test/dependencies.test.ts`. Nothing here imports a module of this
- * extension: the layout and the writes come from `lib/shared/session/layout.ts` and `lib/kernel/core/files.ts`, which
+ * extension: the layout and the writes come from `lib/record/session/layout.ts` and `lib/host/files.ts`, which
  * the entry loads anyway, so this file is loaded only when the first read needs it.
  *
  * Pure I/O over one directory, as the store is: no state of its own, and no clock but the one a
@@ -16,20 +16,20 @@
 
 import { readdir, rm, stat } from "node:fs/promises";
 import { join } from "node:path";
-import { sanitizeLine } from "../../lib/kernel/core/text.ts";
-import { asRecord } from "../../lib/kernel/core/value.ts";
-import { busPaths, storedName } from "../../lib/shared/session/layout.ts";
-import { dropIfEmpty, JSON_SUFFIX, listJson, readJsonAs } from "../../lib/kernel/core/files.ts";
-import { type BusMessage, isBusMessage, listMessages } from "../../lib/shared/session/mail.ts";
+import { sanitizeLine } from "../../lib/base/text.ts";
+import { asRecord } from "../../lib/base/value.ts";
+import { busPaths, storedName } from "../../lib/record/session/layout.ts";
+import { dropIfEmpty, JSON_SUFFIX, listJson, readJsonAs } from "../../lib/host/files.ts";
+import { type BusMessage, isBusMessage, listMessages } from "../../lib/record/session/mail.ts";
 import type { BusStore } from "./store.ts";
 import type { CursorSource, Direction, DiscardResult, KeptMail, PeekOptions } from "./types.ts";
 
 /**
  * The message id a file name holds.
  *
- * It lives here, beside its only caller, rather than with the readers in `lib/shared/session/mail.ts`
+ * It lives here, beside its only caller, rather than with the readers in `lib/record/session/mail.ts`
  * where it started: this is the one use of the bus's suffix that is synchronous, so a static
- * import of `lib/shared/session/layout.ts` would keep the whole file layer in the registration graph of
+ * import of `lib/record/session/layout.ts` would keep the whole file layer in the registration graph of
  * every entry that loads the mail readers — which is the edge that module's deferral removes.
  * Do not move it back for tidiness: the module it would return to cannot defer the constant.
  */
@@ -87,7 +87,7 @@ export type MailStore = Pick<BusStore, "peek"> & {
 
 /** The sweep that clears the temp files a crashed writer leaves, which the store owns the one
  * `import()` of: this file defers no module of its own, so the entry has one literal per target (#1211). */
-export type TempSweep = () => Promise<typeof import("../../lib/shared/session/temps.ts")>;
+export type TempSweep = () => Promise<typeof import("../../lib/record/session/temps.ts")>;
 
 /** Create the mail family over one repository's bus directory. */
 export function createMailStore(dir: string, tempSweep: TempSweep): MailStore {

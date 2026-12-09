@@ -2,7 +2,7 @@
  * The page's snapshot: the one shape the browser is allowed to know, assembled from
  * what this session can read.
  *
- * `lib/shared/workflow/view.ts` builds the shape; this module is the wiring that feeds it — the
+ * `lib/record/workflow/view.ts` builds the shape; this module is the wiring that feeds it — the
  * cards, the bus's records when they are there, the store's size, and the clock. The
  * bus is read as data in its own directory, so the page lists teammates when the bus
  * has recorded them and draws exactly what it drew before when it has not.
@@ -10,11 +10,11 @@
 
 import { readdir, stat } from "node:fs/promises";
 import { join } from "node:path";
-import type { RosterSession } from "../../lib/shared/session/roster.ts";
-import type { TeamRead } from "../../lib/shared/session/roster-read.ts";
-import type { Card } from "../../lib/shared/board/card.ts";
-import type { Skip } from "../../lib/shared/board/mark.ts";
-import { CARDS_DIR_NAME } from "../../lib/shared/board/path.ts";
+import type { RosterSession } from "../../lib/record/session/roster.ts";
+import type { TeamRead } from "../../lib/record/session/roster-read.ts";
+import type { Card } from "../../lib/record/board/card.ts";
+import type { Skip } from "../../lib/record/board/mark.ts";
+import { CARDS_DIR_NAME } from "../../lib/record/board/path.ts";
 import { type BoardStore, plansGone } from "./domain/door.ts";
 import type { SeatHolder, SeatPlace, SeatRead } from "./domain/seat-lease.ts";
 import { type BoardWire, boardWire, buildView, type TeammateRow } from "./domain/view.ts";
@@ -209,7 +209,7 @@ export function createSnapshot(context: SnapshotContext): Snapshot {
  * cadence still builds its frame.
  */
 export async function stampBus(dir: string): Promise<string> {
-	const { busPaths } = await import("../../lib/shared/session/layout.ts");
+	const { busPaths } = await import("../../lib/record/session/layout.ts");
 	const paths = busPaths(dir);
 	const parts: string[] = [
 		await stampOfDir(paths.dir),

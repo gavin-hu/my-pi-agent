@@ -127,7 +127,7 @@ describe("a minimal install", () => {
 		);
 		const path = (saved.details as { path: string }).path;
 
-		// A card records a plan by name, and `lib/shared/workflow/artifact.ts` only asks for a markdown
+		// A card records a plan by name, and `lib/record/workflow/artifact.ts` only asks for a markdown
 		// file in the store: both hold while the record is the document plus its ledger.
 		expect(path.endsWith(".md")).toBe(true);
 		const text = readFileSync(path, "utf-8");

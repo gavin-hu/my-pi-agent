@@ -9,7 +9,7 @@
 
 import type { Theme } from "@earendil-works/pi-coding-agent";
 import { stripTerminalSequences } from "@earendil-works/pi-tui";
-import { formatTokens, sanitize, sanitizeLine } from "../../../../lib/kernel/core/text.ts";
+import { formatTokens, sanitize, sanitizeLine } from "../../../../lib/base/text.ts";
 import { gaugeBar } from "../../../../lib/surface/tui/gauge.ts";
 import { GLYPHS } from "../../../../lib/surface/tui/glyphs.ts";
 import { chip, separatorInk } from "../../../../lib/surface/tui/rows.ts";

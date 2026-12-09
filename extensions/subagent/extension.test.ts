@@ -9,8 +9,8 @@ import { aggregateUsage, clip, clipPath, formatToolCall, formatUsageStats } from
 import type { RunOptions } from "./run.ts";
 import { emptyUsage } from "./stream.ts";
 import type { SingleResult } from "./types.ts";
-import { ENV_DISABLED_EXTENSIONS } from "../../lib/kernel/host/env.ts";
-import { SUBAGENT_FINISHED_CHANNEL } from "../../lib/kernel/host/events.ts";
+import { ENV_DISABLED_EXTENSIONS } from "../../lib/host/env.ts";
+import { SUBAGENT_FINISHED_CHANNEL } from "../../lib/host/events.ts";
 import { tempDir, useEnv, withEnv } from "../../test/helpers/env.ts";
 import { fakeTheme, emit, makeFakePi } from "../../test/helpers/fakes.ts";
 import {

@@ -4,7 +4,7 @@
  * Two panes, because they answer two different questions. **Waiting** is a debt ledger — what one
  * side still owes another, oldest first — and it is the only pane on this page whose fact lives
  * outside the board. **Recent** is history, derived from the cards' own records
- * (`lib/shared/workflow/activity.ts`), and it is what says a board is moving when nobody is writing to
+ * (`lib/record/workflow/activity.ts`), and it is what says a board is moving when nobody is writing to
  * it.
  *
  * Three rules the panes keep:

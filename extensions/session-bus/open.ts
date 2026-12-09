@@ -20,14 +20,14 @@
 
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { getAgentDir } from "@earendil-works/pi-coding-agent";
-import { messageOf } from "../../lib/kernel/core/errors.ts";
-import { realPathOfNearest } from "../../lib/kernel/core/path.ts";
-import { clampInteger } from "../../lib/kernel/core/value.ts";
-import { loadConfigSection } from "../../lib/kernel/host/config.ts";
-import { startTokenOf } from "../../lib/kernel/host/spawn.ts";
-import type { HostIdentity } from "../../lib/shared/session/hosts.ts";
-import { BUS_DIR_NAME, legacyBusDir } from "../../lib/shared/session/layout.ts";
-import type { RosterSeams } from "../../lib/shared/session/roster.ts";
+import { messageOf } from "../../lib/base/errors.ts";
+import { realPathOfNearest } from "../../lib/host/real-path.ts";
+import { clampInteger } from "../../lib/base/value.ts";
+import { loadConfigSection } from "../../lib/host/config.ts";
+import { startTokenOf } from "../../lib/host/spawn.ts";
+import type { HostIdentity } from "../../lib/record/session/hosts.ts";
+import { BUS_DIR_NAME, legacyBusDir } from "../../lib/record/session/layout.ts";
+import type { RosterSeams } from "../../lib/record/session/roster.ts";
 import type { SessionBusOptions } from "./api.ts";
 import { type PaneFacts, rowOfPane } from "./own-record.ts";
 import { MESSAGE_TTL_MS, sessionMode, UNHELD_GRACE_MS } from "./protocol.ts";
@@ -189,7 +189,7 @@ export async function openBus(input: OpenInput): Promise<BusOpening> {
 	// Filed beside the board, under the identity two machines agree on, with a bus an older build wrote
 	// at the flat spelling taken across once.
 	const agentDir = getAgentDir();
-	const { repoStoreDirFor } = await import("../../lib/shared/store-paths.ts");
+	const { repoStoreDirFor } = await import("../../lib/record/store/store-paths.ts");
 	const located =
 		options.dir === undefined
 			? await repoStoreDirFor(input.pi, cwd, agentDir, BUS_DIR_NAME, legacyBusDir(agentDir), {

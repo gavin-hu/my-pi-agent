@@ -7,9 +7,9 @@
  */
 
 import { Type, type Static } from "typebox";
-import { sanitizeLine } from "../../lib/kernel/core/text.ts";
-import { overLimit } from "../../lib/kernel/core/copy.ts";
-import { StringEnum } from "../../lib/kernel/host/tool-schema.ts";
+import { sanitizeLine } from "../../lib/base/text.ts";
+import { overLimit } from "../../lib/base/copy.ts";
+import { StringEnum } from "../../lib/host/tool-schema.ts";
 import { slugKey, MAX_KEY_CHARS } from "./record.ts";
 import {
 	MEMORY_ACTIONS,

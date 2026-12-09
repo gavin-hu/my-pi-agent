@@ -6,9 +6,9 @@
  */
 
 import { isAbsolute, relative, resolve, sep } from "node:path";
-import { sanitizeLine } from "../../lib/kernel/core/text.ts";
-import { EMPTY_PATH, outsideRepository, overLimit, tooManyPaths } from "../../lib/kernel/core/copy.ts";
-import { memberOf } from "../../lib/kernel/core/value.ts";
+import { sanitizeLine } from "../../lib/base/text.ts";
+import { EMPTY_PATH, outsideRepository, overLimit, tooManyPaths } from "../../lib/base/copy.ts";
+import { memberOf } from "../../lib/base/value.ts";
 import {
 	inboxAsk,
 	shownAsk,
@@ -17,8 +17,8 @@ import {
 	MESSAGE_KINDS,
 	type MessageKind,
 	type ShownAsk,
-} from "../../lib/shared/session/mail.ts";
-import { SESSION_TOOL } from "../../lib/kernel/host/tool-names.ts";
+} from "../../lib/record/session/mail.ts";
+import { SESSION_TOOL } from "../../lib/host/tool-names.ts";
 import type { ClaimRecord } from "./types.ts";
 
 /**
@@ -27,16 +27,16 @@ import type { ClaimRecord } from "./types.ts";
  * protocol's modules still read are re-exported here; the rest a module imports where it needs it
  * (card #1059).
  */
-export { MAX_LABEL, shortId } from "../../lib/shared/session/who.ts";
+export { MAX_LABEL, shortId } from "../../lib/record/session/who.ts";
 
-import { labelKey } from "../../lib/shared/session/who.ts";
-import { addressable, ambiguousLabel, lookupPeer, type PeerRow } from "../../lib/shared/session/roster.ts";
+import { labelKey } from "../../lib/record/session/who.ts";
+import { addressable, ambiguousLabel, lookupPeer, type PeerRow } from "../../lib/record/session/roster.ts";
 
 export const TOOL_NAME = SESSION_TOOL;
 export const COMMAND_NAME = "sessions";
 /**
  * The caps and the default this protocol settles for itself — the text cap is not one: it is the
- * envelope's own `MAX_MESSAGE_TEXT`, in `lib/shared/session/mail.ts`.
+ * envelope's own `MAX_MESSAGE_TEXT`, in `lib/record/session/mail.ts`.
  *
  * `MAX_PATHS` is exported because the tool's schema publishes it: the host refuses a longer list
  * before `execute`, while the request path a command takes still reads it here. `MIN_PATHS` is the
@@ -77,10 +77,10 @@ export const MESSAGE_TTL_MS = 24 * 60 * 60_000;
  */
 export const UNHELD_GRACE_MS = 60 * 60_000;
 
-import type { SessionMode } from "../../lib/shared/session/record.ts";
+import type { SessionMode } from "../../lib/record/session/record.ts";
 
 /**
- * The mode a record says its session was started in. `lib/shared/session/layout.ts` owns the word, because
+ * The mode a record says its session was started in. `lib/record/session/layout.ts` owns the word, because
  * the record's shape and the guard that accepts it live together there; re-exported so this
  * extension keeps importing its protocol's vocabulary from its protocol.
  */
@@ -91,11 +91,11 @@ export const NOT_ON_BUS = "this session is not on the bus — `/team join` puts 
 type SessionAction = "status" | "send" | "read" | "withdraw" | "discard";
 
 /**
- * The mail's kinds, and the field they are written in, are `lib/shared/session/mail.ts`'s — the one
+ * The mail's kinds, and the field they are written in, are `lib/record/session/mail.ts`'s — the one
  * reader and writer of a message file. Re-exported so this extension keeps importing its
  * protocol's vocabulary from its protocol.
  */
-export type { MessageKind } from "../../lib/shared/session/mail.ts";
+export type { MessageKind } from "../../lib/record/session/mail.ts";
 
 const ACTIONS: readonly SessionAction[] = ["status", "send", "read", "withdraw", "discard"];
 
@@ -264,7 +264,7 @@ export function owedBy(fields: SendFields): string | undefined {
  *
  * The inbox is asked because a reply is answered by the mail it answers, and the record a `read`
  * keeps because the file may be gone — a person's `x` or the TTL — while the session was still
- * shown the ask. Both lookups live in `lib/shared/session/mail.ts` so that this sentence and the two
+ * shown the ask. Both lookups live in `lib/record/session/mail.ts` so that this sentence and the two
  * words cannot disagree about which id was looked for (card #1047).
  */
 export function unaskedReply(
@@ -414,7 +414,7 @@ export function normalizePaths(repoRoot: string, cwd: string, raw: unknown): { p
 /**
  * Resolve `to` to active sessions; `*` is broadcast and excludes the sender.
  *
- * Which record a name reaches is `lib/shared/session/roster.ts`'s rule; this function only words its
+ * Which record a name reaches is `lib/record/session/roster.ts`'s rule; this function only words its
  * answers, and refuses a stopped record rather than confirming mail nobody will read.
  */
 export function resolveRecipients(

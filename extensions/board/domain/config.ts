@@ -29,8 +29,8 @@ import {
 	type BoardWaiver,
 	type TeamConfig,
 	type WipLimits,
-} from "../../../lib/shared/board/settings.ts";
-import { configStamp, sameConfigStamp, type ConfigStamp } from "../../../lib/kernel/host/config.ts";
+} from "../../../lib/record/board/settings.ts";
+import { configStamp, sameConfigStamp, type ConfigStamp } from "../../../lib/host/config.ts";
 
 /** What one board's `board` and `team` sections say together. */
 export interface BoardConfig extends TeamConfig {

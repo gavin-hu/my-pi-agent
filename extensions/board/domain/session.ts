@@ -24,19 +24,19 @@
 import { dirname, join } from "node:path";
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { getAgentDir } from "@earendil-works/pi-coding-agent";
-import { resolveEffectiveCwd } from "../../../lib/kernel/host/env.ts";
-import { PLANS_DIR_NAME } from "../../../lib/shared/plans/paths.ts";
-import type { HostIdentity } from "../../../lib/shared/session/hosts.ts";
-import type { SessionRecord } from "../../../lib/shared/session/record.ts";
-import { presenceOf, type RosterSession, sessionRow } from "../../../lib/shared/session/roster.ts";
-import type { TeamRead } from "../../../lib/shared/session/roster-read.ts";
-import { shortId } from "../../../lib/shared/session/who.ts";
+import { resolveEffectiveCwd } from "../../../lib/host/env.ts";
+import { PLANS_DIR_NAME } from "../../../lib/record/plans/paths.ts";
+import type { HostIdentity } from "../../../lib/record/session/hosts.ts";
+import type { SessionRecord } from "../../../lib/record/session/record.ts";
+import { presenceOf, type RosterSession, sessionRow } from "../../../lib/record/session/roster.ts";
+import type { TeamRead } from "../../../lib/record/session/roster-read.ts";
+import { shortId } from "../../../lib/record/session/who.ts";
 import type { BoardDeferred } from "../index.ts";
-import { type Card } from "../../../lib/shared/board/card.ts";
-import { normalizeCardId } from "../../../lib/shared/board/card.ts";
+import { type Card } from "../../../lib/record/board/card.ts";
+import { normalizeCardId } from "../../../lib/record/board/card.ts";
 import type { Claims } from "./claims.ts";
 import { liveLabelOf } from "./round-text.ts";
-import type { Actor, SeatStanding } from "../../../lib/shared/board/contract.ts";
+import type { Actor, SeatStanding } from "../../../lib/record/board/contract.ts";
 import type { HolderFact } from "./answer.ts";
 import { type BoardStore, type MutateResult, openBoard, primeRuleGuard, staleRuleOn } from "./door.ts";
 
@@ -49,7 +49,7 @@ import { type BoardStore, type MutateResult, openBoard, primeRuleGuard, staleRul
  * the caller should do next: the bus's reason is a fact about what happened, and the door a reader
  * reaches for is `/team join`, which cannot help with no bus at all.
  *
- * Here rather than in the module that words it (`lib/shared/workflow/join.ts`) because this is where the
+ * Here rather than in the module that words it (`lib/record/workflow/join.ts`) because this is where the
  * standing is kept: the answer a door records and the line a surface prints are one shape, and a
  * second one is the mirror drifting from what it mirrors (#1098).
  */
@@ -58,7 +58,7 @@ export type TeamState = { name?: string; listening?: boolean } | { error: string
 /**
  * What a register answered, as a line reads it: the word its peers resolve, and the watch it states.
  *
- * One body, because two doors record the same answer — `lib/shared/workflow/join.ts` after it asks, and
+ * One body, because two doors record the same answer — `lib/record/workflow/join.ts` after it asks, and
  * `/team join` after it asks the same seam — and a second copy is how the mirror and the line it
  * mirrors drift apart (#1098).
  */
@@ -76,7 +76,7 @@ export function stateOfRecord(record: SessionRecord, name: string | undefined): 
  * `/team join`. It is a standing rather than a flag because both need to *say* what
  * happened — the page's line names the label and whether mail is listened for — and
  * because the next ask reads more than the last answer: a failure is asked again, and so
- * is a success the bus no longer holds, which is the roster half in `lib/shared/workflow/join.ts`.
+ * is a success the bus no longer holds, which is the roster half in `lib/record/workflow/join.ts`.
  * The answer is a `TeamState`, not the request that produced it: the bus answers with the record,
  * and the words a line carries are this side's (#1098).
  */
@@ -323,7 +323,7 @@ export interface BoardSessionOptions {
 /**
  * Where this repository's session bus files its records.
  *
- * Answered by `lib/shared/store-paths.ts`'s `busDirForCwd`, which is the one body that asks the identity:
+ * Answered by `lib/record/store/store-paths.ts`'s `busDirForCwd`, which is the one body that asks the identity:
  * the bus is a sibling of `board/` under `repos/<id>/`, and a second derivation here would make the
  * board's directory layout load-bearing for the roster. The wrapper that lived here took the board
  * store's directory for the same answer, which is why a footer could not read a roster without
@@ -456,15 +456,15 @@ export function openBoardSession(pi: ExtensionAPI, options: BoardSessionOptions)
 		async roster(cwd) {
 			// Loaded where it is read, like every other read here: a static import of the record
 			// reader put the bus's file layer in this entry's registration graph (#1286).
-			const { readRoster } = await import("../../../lib/shared/session/roster-read.ts");
+			const { readRoster } = await import("../../../lib/record/session/roster-read.ts");
 			return readRoster(await session.busDir(cwd));
 		},
 		async ownRoster(cwd) {
-			const { readRoster } = await import("../../../lib/shared/session/roster-read.ts");
+			const { readRoster } = await import("../../../lib/record/session/roster-read.ts");
 			return readRoster(await session.busDir(cwd), { host: await session.host() });
 		},
 		async bus(cwd) {
-			const { readTeam } = await import("../../../lib/shared/session/roster-read.ts");
+			const { readTeam } = await import("../../../lib/record/session/roster-read.ts");
 			return readTeam(await session.busDir(cwd), { host: await session.host() });
 		},
 		async holder(cwd, card) {
@@ -488,7 +488,7 @@ export function openBoardSession(pi: ExtensionAPI, options: BoardSessionOptions)
 			return label === "" ? undefined : label;
 		},
 		async host() {
-			const found = await (identity ??= import("../../../lib/shared/session/hosts.ts").then((module) =>
+			const found = await (identity ??= import("../../../lib/record/session/hosts.ts").then((module) =>
 				module.readHostIdentity(agentDir ?? getAgentDir()),
 			));
 			if (found === undefined) identity = undefined;

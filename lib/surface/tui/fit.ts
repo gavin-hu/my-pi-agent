@@ -6,7 +6,7 @@
  * clip, a wrap, and an indent are one job, because a line is fitted the same way
  * whether it is a row, a label, or the body of a block.
  *
- * Named `fit.ts`, not `text.ts`, because `lib/kernel/core/text.ts` already owns the
+ * Named `fit.ts`, not `text.ts`, because `lib/base/text.ts` already owns the
  * sanitizers this module chooses between for a kind of text; the name says what
  * this module does to a line, not what a line is made of.
  *
@@ -14,7 +14,7 @@
  */
 
 import { sliceByColumn, stripTerminalSequences, truncateToWidth, visibleWidth } from "@earendil-works/pi-tui";
-import { sanitizeLine, sanitizeUntrustedLine } from "../../kernel/core/text.ts";
+import { sanitizeLine, sanitizeUntrustedLine } from "../../base/text.ts";
 
 /** The columns a label gets before it stops reading as a label. */
 export const LABEL_WIDTH = 48;

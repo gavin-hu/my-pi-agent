@@ -13,7 +13,7 @@
  */
 
 import type { Theme } from "@earendil-works/pi-coding-agent";
-import { boundedTail, formatDuration, sanitizeUntrustedLine } from "../../lib/kernel/core/text.ts";
+import { boundedTail, formatDuration, sanitizeUntrustedLine } from "../../lib/base/text.ts";
 import { label } from "../../lib/surface/tui/fit.ts";
 import { GLYPHS, SEPARATORS } from "../../lib/surface/tui/glyphs.ts";
 import { statusRow, statusRowLines, paintCell, type StatusRow } from "../../lib/surface/tui/rows.ts";

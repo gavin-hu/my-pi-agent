@@ -8,7 +8,7 @@
  * the footer prints and the press the handler runs are one decision.
  */
 
-import { sanitizeLine } from "../../../../lib/kernel/core/text.ts";
+import { sanitizeLine } from "../../../../lib/base/text.ts";
 import type { Verb } from "../../../../lib/surface/tui/verbs.ts";
 import { shortLabel } from "../format.ts";
 import type { WatchRecord } from "../types.ts";

@@ -23,7 +23,7 @@
  */
 
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
-import { isExtensionEnabled } from "../../lib/kernel/host/env.ts";
+import { isExtensionEnabled } from "../../lib/host/env.ts";
 import { registerToolBlocks } from "./block/register.ts";
 import { registerChrome } from "./chrome.ts";
 import { registerFooter } from "./footer/register.ts";

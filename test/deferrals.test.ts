@@ -3,7 +3,7 @@
  *
  * Every extension defers most of what it does: a screen, a store, a parser, a page. What must not
  * happen is two modules of one entry each writing their own `import()` of the same target, and
- * #1193 is the proof — the job entry's two halves each loaded `lib/kernel/host/config.ts`, both started
+ * #1193 is the proof — the job entry's two halves each loaded `lib/host/config.ts`, both started
  * that load at the same session start (the pending drain calls `load` without awaiting it), and
  * under Pi's loader (one jiti per extension, `moduleCache: false`) the second caller was handed the
  * in-progress module object. `loadConfigSection` is hoisted, so it answered while the module's own
@@ -17,7 +17,7 @@
  *
  * The mechanism is free. The rule counts literals, so a factory record of `lazy` loaders, a plain
  * `() => import(...)` thunk and a collapsed single site all pass — an entry whose graph does not
- * carry `lib/kernel/core/lazy.ts` pays nothing for the rule. And a `typeof import("…")` in type position
+ * carry `lib/host/lazy.ts` pays nothing for the rule. And a `typeof import("…")` in type position
  * is not a site at all, because `importEdges` reports no node for an `ImportTypeNode`: that is what
  * leaves #1208's `Lazy<typeof import(...)>` record and #1212's session alias correct.
  *
@@ -29,7 +29,7 @@
  * table was the rule abdicating, which is why a pair is a row per entry and never a table.
  *
  * The walk is the extension's whole directory rather than its static graph, because the two sites of
- * a race are exactly what the graph does not hold. `lib/kernel/host/config.ts` keeps a case of its own
+ * a race are exactly what the graph does not hold. `lib/host/config.ts` keeps a case of its own
  * below: it is this rule's first instance, and the sentence a person reads when its second site
  * comes back.
  */
@@ -43,7 +43,7 @@ import { importEdges, resolveFile } from "./helpers/graph.ts";
 import { dirsOf, extensionsDir, repo, sourceFiles } from "./helpers/scan.ts";
 
 /** The one document every extension reads, a section of its own apiece. */
-const SHARED_DOCUMENT = join(repo, "lib", "kernel/host", "config.ts");
+const SHARED_DOCUMENT = join(repo, "lib", "host", "config.ts");
 
 /**
  * Every extension on disk, by name: the tree's shape rather than the manifest's claim.
@@ -167,13 +167,13 @@ describe("the shared config document", () => {
 	test("every extension defers it from one module", () => {
 		const all = ENTRIES.flatMap((name) => deferralSites(sourceFiles(join(extensionsDir, name)), SHARED_DOCUMENT));
 		// A reader that stopped resolving `import()` would make every case below vacuous.
-		expect(all.length, "no extension defers lib/kernel/host/config.ts at all").toBeGreaterThan(0);
+		expect(all.length, "no extension defers lib/host/config.ts at all").toBeGreaterThan(0);
 
 		const offenders = ENTRIES.flatMap((name) => {
 			const sites = deferralSites(sourceFiles(join(extensionsDir, name)), SHARED_DOCUMENT);
 			if (sites.length <= 1) return [];
 			return [
-				`extensions/${name}: ${sites.join(", ")} each defer lib/kernel/host/config.ts; one module loads it and the other awaits that load`,
+				`extensions/${name}: ${sites.join(", ")} each defer lib/host/config.ts; one module loads it and the other awaits that load`,
 			];
 		});
 		expect(offenders, "two `import()`s of one module in one tick can read a half-initialised namespace").toEqual([]);

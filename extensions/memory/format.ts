@@ -8,7 +8,7 @@
  */
 
 import { ARROW, SEPARATORS } from "../../lib/surface/tui/glyphs.ts";
-import { sanitizeLine } from "../../lib/kernel/core/text.ts";
+import { sanitizeLine } from "../../lib/base/text.ts";
 import { ageOf, daysUntil, isExpired, kindOf, noteHandle, type NoteProblem } from "./record.ts";
 import {
 	MEMORY_KINDS,

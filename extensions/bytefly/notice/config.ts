@@ -12,7 +12,7 @@
  * notice reporting one success and one failure stays readable as a list.
  */
 
-import type { NoticeSeverity } from "../../../lib/kernel/host/notice.ts";
+import type { NoticeSeverity } from "../../../lib/host/notice.ts";
 import { GLYPHS } from "../../../lib/surface/tui/glyphs.ts";
 import type { TuiRole } from "../../../lib/surface/tui/tokens.ts";
 import { RAIL_ROLES } from "../chrome.ts";

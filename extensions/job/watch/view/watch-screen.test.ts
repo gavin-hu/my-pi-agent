@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, test } from "bun:test";
-import { ENV_DISABLED_EXTENSIONS } from "../../../../lib/kernel/host/env.ts";
-import { WATCH_MATCH_CHANNEL } from "../../../../lib/kernel/host/events.ts";
-import { NOTICE_TYPE } from "../../../../lib/kernel/host/notice.ts";
+import { ENV_DISABLED_EXTENSIONS } from "../../../../lib/host/env.ts";
+import { WATCH_MATCH_CHANNEL } from "../../../../lib/host/events.ts";
+import { NOTICE_TYPE } from "../../../../lib/host/notice.ts";
 import { GLYPHS, STATUS_KEYS } from "../../../../lib/surface/tui/glyphs.ts";
 import { createFakePi, emit, emitFirst, fakeTheme } from "../../../../test/helpers/fakes.ts";
 import { withEnv } from "../../../../test/helpers/env.ts";

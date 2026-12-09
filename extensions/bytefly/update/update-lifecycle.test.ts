@@ -5,7 +5,7 @@
 
 import { describe, expect, test } from "bun:test";
 import pkg from "../../../package.json";
-import { NOTICE_TYPE } from "../../../lib/kernel/host/notice.ts";
+import { NOTICE_TYPE } from "../../../lib/host/notice.ts";
 import {
 	bootUpdate,
 	keyFor,

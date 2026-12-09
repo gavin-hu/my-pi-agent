@@ -12,13 +12,13 @@
 
 import type { Static } from "typebox";
 import { Type } from "typebox";
-import { LANES, MAX_WAITING } from "../../../lib/shared/board/lane.ts";
-import { MAX_DEPENDS, MAX_NOTE, MAX_PATH, MAX_PATHS, MAX_PLAN, MAX_TITLE } from "../../../lib/shared/board/card.ts";
-import { CARD_TYPES, PRIORITIES } from "../../../lib/shared/board/mark.ts";
-import { MAX_CONTRACT } from "../../../lib/shared/board/contract.ts";
-import { MAX_LABEL } from "../../../lib/shared/session/who.ts";
-import { StringEnum } from "../../../lib/kernel/host/tool-schema.ts";
-import { BOARD_ACTIONS, CARD_ACTIONS } from "../../../lib/shared/workflow/actions.ts";
+import { LANES, MAX_WAITING } from "../../../lib/record/board/lane.ts";
+import { MAX_DEPENDS, MAX_NOTE, MAX_PATH, MAX_PATHS, MAX_PLAN, MAX_TITLE } from "../../../lib/record/board/card.ts";
+import { CARD_TYPES, PRIORITIES } from "../../../lib/record/board/mark.ts";
+import { MAX_CONTRACT } from "../../../lib/record/board/contract.ts";
+import { MAX_LABEL } from "../../../lib/record/session/who.ts";
+import { StringEnum } from "../../../lib/host/tool-schema.ts";
+import { BOARD_ACTIONS, CARD_ACTIONS } from "../../../lib/record/workflow/actions.ts";
 
 /** The `board` parameters: the collection. */
 export const BoardParams = Type.Object({

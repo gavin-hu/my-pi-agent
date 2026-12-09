@@ -13,15 +13,15 @@
  */
 
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
-import type { Card } from "../../../lib/shared/board/card.ts";
-import { cardRef, normalizeCardId } from "../../../lib/shared/board/card.ts";
-import { messageOf } from "../../../lib/kernel/core/errors.ts";
-import { CARD_LANDED_CHANNEL, type CardLandedEvent } from "../../../lib/kernel/host/events.ts";
-import type { Actor } from "../../../lib/shared/board/contract.ts";
-import { speaks } from "../../../lib/shared/board/sign.ts";
-import { createExecRunner } from "../../../lib/shared/git/runner.ts";
-import { resolveEffectiveCwd } from "../../../lib/kernel/host/env.ts";
-import { createDeliver, type Deliver } from "../../../lib/shared/session/client.ts";
+import type { Card } from "../../../lib/record/board/card.ts";
+import { cardRef, normalizeCardId } from "../../../lib/record/board/card.ts";
+import { messageOf } from "../../../lib/base/errors.ts";
+import { CARD_LANDED_CHANNEL, type CardLandedEvent } from "../../../lib/host/events.ts";
+import type { Actor } from "../../../lib/record/board/contract.ts";
+import { speaks } from "../../../lib/record/board/sign.ts";
+import { createExecRunner } from "../../../lib/host/git/runner.ts";
+import { resolveEffectiveCwd } from "../../../lib/host/env.ts";
+import { createDeliver, type Deliver } from "../../../lib/record/session/client.ts";
 import type { CardOp } from "./answer.ts";
 import type { MutateResult } from "./door.ts";
 import { LAND_BRANCH, LAND_REMOTE, type LandRow } from "./land.ts";
@@ -71,10 +71,10 @@ export interface LandDoorOptions {
 	runtime: {
 		store(cwd: string): Promise<LandStore>;
 		/**
-		 * The bus seam every other lane crossing asks (`lib/shared/workflow/session.ts`'s `cross`).
+		 * The bus seam every other lane crossing asks (`lib/record/workflow/session.ts`'s `cross`).
 		 *
 		 * Carried here rather than handed in as its own option because a landing's close is a crossing
-		 * by the rule `lib/shared/workflow/claims.ts` states — `execute` to `done` — and a seam a caller could
+		 * by the rule `lib/record/workflow/claims.ts` states — `execute` to `done` — and a seam a caller could
 		 * leave out is the defect this card closes: the door mutated the store itself, so the release
 		 * never ran and a landed card kept the claims of a working one.
 		 */
@@ -100,7 +100,7 @@ export type LandDoorAnswer =
 	| { kind: "landed"; text: string; card: Card }
 	| { kind: "refused"; error: string; card?: Card };
 
-/** What one landing's proof reads like: `lead.ts 41/1 · lib/shared/workflow/land.ts 30/9`. */
+/** What one landing's proof reads like: `lead.ts 41/1 · lib/record/workflow/land.ts 30/9`. */
 export function proofText(rows: readonly LandRow[]): string {
 	return rows.map((row) => `${row.path} ${row.added}/${row.deleted}`).join(" · ");
 }

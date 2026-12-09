@@ -1,12 +1,12 @@
 /**
  * The search call's budget: the throttle's wait and the provider's request are its stages.
  *
- * The budget's own cases are `lib/kernel/core/budget.test.ts`; these are the two waits `web_search`
+ * The budget's own cases are `lib/base/budget.test.ts`; these are the two waits `web_search`
  * puts inside one, and what a provider that never answers looks like from here.
  */
 
 import { describe, expect, test } from "bun:test";
-import { BudgetExpired } from "../../../lib/kernel/core/budget.ts";
+import { BudgetExpired } from "../../../lib/host/budget.ts";
 import { budgetFor } from "../../../test/helpers/fixtures/web-access.ts";
 import type { HttpRunner } from "../http.ts";
 import { DEFAULT_SEARCH_CONFIG } from "./config.ts";

@@ -1,0 +1,423 @@
+/**
+ * Who is on this repository's session bus, read as data.
+ *
+ * The Team tab lists teammates, and `session-bus` owns those records. Neither extension may import the
+ * other, and the board must keep working when the bus is not loaded — so the records are read where
+ * the bus already put them, `<agent-dir>/repos/<repo-id>/session-bus/`, as files rather than through
+ * its code. The directory names, the record fields this reader trusts, and the liveness rule live here
+ * once, and `session-bus` imports them, so a layout change cannot land in one copy and not the other.
+ * The layout is loaded by the read that spells a path rather than at import: `board`, `team` and `job`
+ * each pay this module's static imports, and none of them needs a path before a call.
+ *
+ * The rule answers three things, not two: a record whose process is gone is `gone` at once, rather than
+ * aging into `quiet` while the paths it claimed stay held. It is this *machine's* rule, though: a bus
+ * directory can be replicated, so a record names the host that wrote it, and `recordFacts` settles whether
+ * this machine may judge its pid at all before the rule sees it — a stranger's pid is a local process by
+ * coincidence, and its heartbeat is the only evidence there is. `readTeam` draws those machines from
+ * `hosts/` beside the records, so one pass answers who is here and which machines they are on.
+ *
+ * A missing directory is an answer, not an error: no session ever joined, which reads differently from an
+ * empty bus.
+ *
+ * Two questions are asked of these records, and both are answered here because they are one rule over one
+ * file. `presenceOf` reports what an owner is — live, quiet, gone, or absent from a bus that has pruned it
+ * — which is what a card's lane depends on. `peerOf` addresses a name: which record a message goes to, and
+ * what it says about reading it; `lookupPeer` adds the fact a refusal needs, the several live records a
+ * label is shared by — a question answered three times, three different ways, before it lived here.
+ *
+ * Pure I/O, no state: one read answers one caller, nothing is cached — a heartbeat is ten seconds old at
+ * most — and the caller polls on its own clock.
+ */
+
+import { recordOf, sameWord, type Who } from "./who.ts";
+import type { SessionDetails } from "./details.ts";
+import { isPidAlive, type LivenessFn, type StartTokenFn, startTokenOf } from "../../host/spawn.ts";
+
+/** How long a record's heartbeat stays believable: the rule the bus prunes by. */
+export const SESSION_TTL_MS = 10 * 60_000;
+
+/** One session as the page shows it. The rest of the record stays on disk. */
+export interface RosterSession {
+	id: string;
+	label: string;
+	mode: string;
+	/** When it first registered: the clock two claims on one name are settled by (`team-name.ts`). */
+	startedAt?: number;
+	/** When the session last proved it was alive. */
+	lastSeen: number;
+	/**
+	 * The machine that wrote the record, when the record named one.
+	 *
+	 * A record with no host was written by a build that had one notion of "here", so this machine
+	 * wrote it; every record this build writes carries {@link host}, which is what lets a replicated
+	 * store tell its own sessions from the other machine's.
+	 */
+	host?: string;
+	/**
+	 * Whether that machine is a different one, decided by the read that knows its own.
+	 *
+	 * `true` is a record this machine must not judge by pid: a stranger's pid names a local process
+	 * that has nothing to do with the session, so the heartbeat is the only evidence there is.
+	 * Absent is this machine's record — which is also every record an older build wrote.
+	 */
+	foreign?: true;
+	/** Messages waiting in its inbox that the record does not say it was told about. */
+	mail: number;
+	/**
+	 * The asks in that inbox past the bound that nothing on the bus answers: a count, and the oldest
+	 * one's age worded here, where the clock that reads it is. `gone` is the part whose asker holds no
+	 * record any more — nobody can read the answer — so it is named rather than owed. Absent when there
+	 * are none, and absent from `gone` when every ask could still be answered.
+	 */
+	overdue?: { count: number; age: string; gone?: number };
+	/** Message files in its inbox this build cannot parse; absent when there are none. Not part of
+	 * `mail`, since nobody can open one, but carried because silence about it is what made the page
+	 * disagree with `session status`. */
+	refused?: readonly string[];
+	/**
+	 * The process that owns the record, when the record names one.
+	 *
+	 * Absent is "cannot tell": a record written before this existed, or by a mode that
+	 * is not a local process, is judged by its heartbeat alone rather than being called
+	 * dead on no evidence.
+	 */
+	pid?: number;
+	/** That process's start time, as the bus wrote it, when the record carries it. */
+	startToken?: string;
+	/**
+	 * When the session began the turn it is in, absent outside one.
+	 *
+	 * Only a stamp beside a fresh heartbeat is a session at work: the field is what the bus
+	 * wrote on `agent_start`, and a process that died mid-turn left it behind.
+	 */
+	turnAt?: number;
+	/**
+	 * Whether the session is listening for mail, when its record says.
+	 *
+	 * `armed: false` is a session on the bus that no wake will reach; absent is only a record
+	 * written before the field existed, so a reader never claims a peer will be reached.
+	 */
+	watching?: { armed: boolean; wake: boolean };
+	/** The extensions' half, opaque here: each key's owner is its only reader (#1098, #1099). */
+	details?: SessionDetails;
+}
+
+/** What a record's heartbeat and its process say together. */
+export type RosterState = "live" | "quiet" | "gone";
+
+/**
+ * What a record's heartbeat and its process say together.
+ *
+ * The fields the rule reads, rather than the whole roster row: `session-bus` judges its
+ * own records by the same rule without carrying a `mail` count it never shows.
+ */
+export type RosterFacts = Pick<RosterSession, "lastSeen" | "pid" | "startToken" | "foreign">;
+
+/**
+ * The host facts {@link rosterStateOf} reads, injectable so every branch is testable.
+ *
+ * The token spawns a process, so it is asked for only where liveness cannot decide.
+ */
+export interface RosterSeams {
+	alive?: LivenessFn;
+	token?: StartTokenFn;
+}
+
+/**
+ * What one record says about its session: alive, aged out, or attached to nothing.
+ *
+ * Three answers, in the order they are decided:
+ *
+ * - `gone` — the record names a process and that process is not running. A heartbeat
+ *   written ten seconds before a crash is not evidence the process exists, so death
+ *   outranks a fresh one.
+ * - `live` — the heartbeat is fresh. When the pid is alive too, the start token has not
+ *   been asked for yet: a session that wrote ten seconds ago is not the interesting
+ *   case for pid reuse, and `ps` costs a process.
+ * - `quiet` — the heartbeat has aged. If the pid is alive but its start time is not the
+ *   one the record wrote, the process is somebody else's and the session is `gone`
+ *   after all; a platform that cannot answer the start time leaves it at `quiet`.
+ *
+ * Both process branches are skipped on a record another machine wrote ({@link RosterFacts.foreign}):
+ * its pid is a local process by coincidence, and its start time is another machine's clock. The
+ * heartbeat is then the whole rule, which is why a foreign session reads `quiet` and never `gone`
+ * — "cannot tell" is not a death.
+ */
+export function rosterStateOf(
+	session: RosterFacts,
+	now: number,
+	ttlMs = SESSION_TTL_MS,
+	seams: RosterSeams = {},
+): RosterState {
+	const alive = seams.alive ?? isPidAlive;
+	// The one gate both pid branches pass: a stranger's process is not this record's evidence.
+	const own = session.foreign !== true;
+	if (own && session.pid !== undefined && !alive(session.pid)) return "gone";
+	if (now - session.lastSeen <= ttlMs) return "live";
+	if (own && session.pid !== undefined && session.startToken !== undefined) {
+		const current = (seams.token ?? startTokenOf)(session.pid);
+		if (current !== undefined && current !== session.startToken) return "gone";
+	}
+	return "quiet";
+}
+
+/**
+ * One record's facts, with the one decision its reader is the only one able to make.
+ *
+ * A record names the machine that wrote it; whether that machine is *this* one is a fact only a
+ * caller with its own identity can settle. Deciding it at the read is what keeps
+ * {@link rosterStateOf} from judging a stranger's pid: the seam it applies is `foreign`, so a
+ * caller that never asked cannot accidentally skip it.
+ *
+ * `host` is this machine's id, or `undefined` when the caller cannot name itself — and then a
+ * record that names a host is not one it can vouch for, which is why "cannot tell" falls to the
+ * heartbeat rather than to a local `ps`.
+ */
+export function recordFacts<T extends RosterFacts & { host?: string }>(
+	facts: T,
+	host: string | undefined,
+): T & Pick<RosterFacts, "foreign"> {
+	return facts.host === undefined || facts.host === host ? facts : { ...facts, foreign: true as const };
+}
+
+/** One record as addressing reads it: the identity, the name, and the two facts a result prints. */
+export interface PeerRow {
+	/** What mail is addressed with, and what a card records as the holder. */
+	id: string;
+	/** The name a person, a result, and a card's owner all use. */
+	label: string;
+	/**
+	 * What its heartbeat and process say; absent when the caller cannot tell, which is not a death.
+	 *
+	 * `session-bus` answers it over its own records; `lib/session-tool.ts` reads the bus's own answer
+	 * out of the status payload, where it has already been judged.
+	 */
+	state?: RosterState;
+	/**
+	 * Whether its watch will report mail at its next turn; absent when the record does not say.
+	 *
+	 * The bus's field is `watching.armed`, and `listening` is the word a result prints: the one
+	 * bridge from the one to the other is {@link peerRowOf}, so a caller never flattens it itself.
+	 */
+	listening?: boolean;
+}
+
+/**
+ * What {@link peerRowOf} reads — the narrowing {@link RosterFacts} gives {@link rosterStateOf}, since
+ * the bus addresses with records that count mail differently.
+ */
+export type PeerSource = RosterFacts & Pick<RosterSession, "id" | "label" | "watching">;
+
+/**
+ * One record as addressing reads it: its liveness at `now` and the watch it carries, judged by the
+ * caller's seams — so a recipient is read the way the caller reads its own row. */
+export function peerRowOf(session: PeerSource, now: number, seams: RosterSeams = {}): PeerRow {
+	return {
+		id: session.id,
+		label: session.label,
+		state: rosterStateOf(session, now, SESSION_TTL_MS, seams),
+		...(session.watching === undefined ? {} : { listening: session.watching.armed }),
+	};
+}
+
+/**
+ * The rows a name may reach: gone is not an addressee, and `self` — the asking session — is one
+ * whatever its record says, because a session is its own recipient. Absent state and quiet remain.
+ */
+export function addressable(rows: readonly PeerRow[], self?: string): PeerRow[] {
+	return rows.filter((row) => row.state !== "gone" || row.id === self);
+}
+
+/** What a name reached, with the one fact {@link peerOf} drops: the ids of the live records the
+ * label is shared by, which a caller words itself rather than guessing between them. */
+export interface PeerLookup {
+	/** The record the name reaches, by {@link peerOf}'s three steps. */
+	peer?: PeerRow;
+	/** The ids of the live records sharing the label, when more than one holds it. */
+	ambiguous?: readonly string[];
+}
+
+/**
+ * The record a name reaches, by the one rule both extensions address mail with.
+ *
+ * Three steps, because an id is an identity and a label is a role:
+ *
+ * 1. the record with this id, when it is live — a live session named by its id is that session;
+ * 2. the one live record whose label matches — exactly one, because a caller that guessed would
+ *    address one session's mail under another's name;
+ * 3. the record with this id whatever its state, so a session that has stopped can be reported as
+ *    stopped rather than as nobody. A caller that writes mail must read `state`: the bus writes no
+ *    file for a record it calls gone.
+ *
+ * Nothing answers for a label no record holds, nor for a roster that cannot be read — which is not
+ * "nobody is here"; each caller words its own fallback.
+ *
+ * `self` is the asking session, kept addressable whatever its record says.
+ */
+export function lookupPeer(rows: readonly PeerRow[] | undefined, name: Who, self?: string): PeerLookup {
+	if (rows === undefined) return {};
+	const live = addressable(rows, self);
+	const byId = name.id === undefined ? undefined : live.find((row) => row.id === name.id);
+	if (byId !== undefined) return { peer: byId };
+	const spelled = name.label;
+	const matches = spelled === undefined ? [] : live.filter((row) => sameWord(row.label, spelled));
+	if (matches.length === 1) return { peer: matches[0] };
+	const ambiguous = matches.length > 1 ? matches.map((row) => row.id) : undefined;
+	const stopped = name.id === undefined ? undefined : rows.find((row) => row.id === name.id);
+	return {
+		...(ambiguous === undefined ? {} : { ambiguous }),
+		...(stopped === undefined ? {} : { peer: stopped }),
+	};
+}
+
+/**
+ * Why a name two live records answer to reaches neither, in the words every surface prints.
+ *
+ * Beside the rule that finds the two ({@link lookupPeer}'s `ambiguous`, card #925), because which
+ * store a caller read them from is not what the sentence is about: the bus refuses a label here, and
+ * so does the board's name resolution, and one of the two would otherwise end up spelling it its own
+ * way — or guessing between the records instead.
+ */
+export function ambiguousLabel(label: string, ids: readonly string[]): string {
+	return `the label "${label}" is ambiguous: ${ids.join(", ")}; use a session id.`;
+}
+
+/** The record a name reaches, or nothing: {@link lookupPeer} with the ambiguity dropped, because a
+ * caller that only addresses does not word one. The stopped record and the nothing are what a card
+ * and a handoff fall back on. */
+export function peerOf(rows: readonly PeerRow[] | undefined, name: Who): PeerRow | undefined {
+	return lookupPeer(rows, name).peer;
+}
+
+/**
+ * A name a caller typed, which may be an id or a label and is not the caller's to decide.
+ *
+ * `team`'s verbs take one string from a person, and the bus tries it as an id and then as a label;
+ * so does {@link peerOf} when both fields are handed the same spelling.
+ */
+export function peerNamed(rows: readonly PeerRow[] | undefined, name: string): PeerRow | undefined {
+	const target = name.trim();
+	return peerOf(rows, { id: target, label: target });
+}
+
+/** The one fact that keeps a peer from reading its mail now. */
+export type PeerAlarm = "quiet" | "not-listening";
+
+/**
+ * What a peer's record says about reading mail now, or nothing when it says nothing is wrong.
+ *
+ * Two answers, decided in this order: a heartbeat past the bus's window says nothing is known to be
+ * there, and that outranks the watch the record still carries, because a watch on a record that may
+ * be dead is the weaker fact. An absent `listening` is not an accusation — a record written before
+ * the field existed is not a session ignoring its mail. A record that stopped answers nothing: both
+ * sentences promise the mail will be read later, and a process that is gone promises nothing, which
+ * is why a caller that writes mail refuses `gone` outright instead of wording it.
+ */
+export function peerAlarm(peer: Pick<PeerRow, "state" | "listening">): PeerAlarm | undefined {
+	if (peer.state === "quiet") return "quiet";
+	if (peer.state === "gone") return undefined;
+	return peer.listening === false ? "not-listening" : undefined;
+}
+
+/**
+ * Why a peer with an alarm will not read this now, in the words every surface prints.
+ *
+ * Beside the rule that decides which alarm it is, because the two surfaces that print it — a sign's
+ * line and the round's result — would otherwise be two copies of one sentence, and one of them
+ * would end up telling a peer it is asleep.
+ */
+export const ALARM_REASON: Readonly<Record<PeerAlarm, string>> = {
+	quiet: "nothing says it is still there",
+	"not-listening": "it reads this at its next turn",
+};
+
+/** What a listing marks on a peer's row: the facts a call acts on, and nothing else. */
+export type PeerMark = "gone" | "not listening";
+
+/**
+ * The mark a listing prints on a peer's row, when its record says something the next call will act on.
+ *
+ * The other half of {@link peerAlarm}, from the same fields by the same rule: a listing cannot say
+ * what a send result says, because it names the peer *before* anyone writes to it. `gone` comes
+ * first and alone — a stopped session is refused rather than delivered to, so its watch is not a
+ * second fact — and `quiet` is deliberately unmarked: it changes no outcome, every idle peer is
+ * quiet, and a mark on every row would say nothing. The words are the ones the alarm and the refusal
+ * print, so no surface spells a peer's state its own way.
+ */
+export function peerMark(peer: Pick<PeerRow, "state" | "listening">): PeerMark | undefined {
+	if (peer.state === "gone") return "gone";
+	return peerAlarm(peer) === "not-listening" ? "not listening" : undefined;
+}
+
+/**
+ * What a reader knows about one session, where a label the bus never recorded is also an answer.
+ *
+ * `absent` is not a fourth liveness state: a record the bus has pruned, or a session that never
+ * joined, says nothing about whether its process is running. It is the answer a caller needs to
+ * tell "the bus holds no record of this label" from "this machine has no bus" (`undefined`).
+ */
+export type SessionPresence = RosterState | "absent";
+
+/**
+ * The labels among `labels` whose record carries `alarm`.
+ *
+ * A label the bus cannot answer for is left out — "the record does not say" is not "nobody will
+ * read it" — and a quiet peer is left to its own alarm, because the louder fact outranks a watch
+ * that is off. One body, so a result and the round cannot word one peer twice.
+ */
+export function peersWithAlarm(
+	peers: readonly PeerRow[] | undefined,
+	labels: readonly string[],
+	alarm: PeerAlarm,
+): string[] {
+	if (peers === undefined) return [];
+	return labels.filter((label) => {
+		const peer = peerNamed(peers, label);
+		return peer !== undefined && peerAlarm(peer) === alarm;
+	});
+}
+
+/**
+ * What the bus says about one owner, and the two absences kept apart.
+ *
+ * `undefined` is "this repository has no bus to ask": a machine that has recorded nobody cannot be
+ * read as "that session is gone", and the answer has to stay a question. A roster that simply holds
+ * no record of the owner is `absent` — the row a page draws for an owner nothing answers to — and an
+ * owner that carries an id is answered by that record alone, so a reused label cannot stand in.
+ *
+ * `ttlMs` is how long a heartbeat stays believable, and one caller asks with more than the bus's own:
+ * the turn-start sweep waits three of them before it treats a quiet owner as one that stopped.
+ */
+export function presenceOf(
+	roster: readonly RosterSession[] | undefined,
+	owner: { id?: string; label: string },
+	now: number,
+	ttlMs = SESSION_TTL_MS,
+): SessionPresence | undefined {
+	if (roster === undefined) return undefined;
+	const record = recordOf(roster, owner);
+	return record === undefined ? "absent" : rosterStateOf(record, now, ttlMs);
+}
+
+/**
+ * The roster row this session is: the row this process serves, else the one its id names.
+ *
+ * Two rows can be one session's. A `/new` replaces the transcript inside the process and keeps the
+ * record — a peer addresses it and a card is owned by it — so the row outlives the id it was minted
+ * under (#915); an id can also name a dead process's row, which answers only when this process serves
+ * it, else the row it does serve, else the id's row — never a stranger's.
+ *
+ * `pid` is this process's, and `foreign` is the read's own fact (`recordFacts`): a stranger's number
+ * may coincide, so a reader without its own machine has every hosted row foreign — no pid matches.
+ */
+export function sessionRow(
+	roster: readonly RosterSession[] | undefined,
+	session: { id?: string; pid?: number },
+): RosterSession | undefined {
+	if (roster === undefined) return undefined;
+	const pid = session.pid;
+	const named = session.id === undefined ? undefined : roster.find((entry) => entry.id === session.id);
+	const mine = (entry: RosterSession): boolean => pid !== undefined && entry.pid === pid && entry.foreign !== true;
+	if (named !== undefined && mine(named)) return named;
+	return roster.find(mine) ?? named;
+}

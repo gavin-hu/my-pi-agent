@@ -10,8 +10,8 @@
  */
 
 import { basename } from "node:path";
-import { pageSource } from "../../../lib/kernel/core/text.ts";
-import { fenceLanguage, highlightLines } from "../../../lib/kernel/core/highlight.ts";
+import { pageSource } from "../../../lib/base/text.ts";
+import { fenceLanguage, highlightLines } from "../../../lib/base/highlight.ts";
 import { codeBody, fenceInfo, type PlanBlock } from "../blocks.ts";
 import { beforeByBlock } from "../doc/diff.ts";
 import { type BandLine } from "../doc/contract.ts";

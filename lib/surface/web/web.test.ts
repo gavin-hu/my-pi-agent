@@ -13,13 +13,13 @@ import { markIcon, TAB_TITLE_JS, tabTitle, themeToggle } from "../page/atoms.ts"
 import { dialogScript, keysDialogScript } from "../page/keys.ts";
 import { THEME_JS, THEME_JS_PATH, THEME_TOGGLE_JS, WEB_THEME_STORAGE_KEY } from "../page/theme.ts";
 import { KEBAB, namesScript } from "../page/names.ts";
-import { INLINE_MARKDOWN_JS } from "../../shared/markdown/inline.ts";
+import { INLINE_MARKDOWN_JS } from "../../base/markdown/inline.ts";
 import { CLIENT_RUNTIME_JS } from "../page/client-script.ts";
 import { chipNode, el } from "../page/client/dom.ts";
 import { postJson } from "../page/client/http.ts";
 import { typing } from "../page/client/keys.ts";
 import { paintStatus } from "../page/client/status.ts";
-import { raw } from "../../kernel/core/html.ts";
+import { raw } from "../../base/html.ts";
 import { WEB_THEME_CSS, WEB_THEME_TOKENS } from "./tokens.ts";
 
 /** Every custom property the theme layer defines. */

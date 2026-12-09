@@ -13,7 +13,7 @@
 import type { FooterData } from "../../../extensions/bytefly/footer/types.ts";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { SUBAGENT_FINISHED_CHANNEL } from "../../../lib/kernel/host/events.ts";
+import { SUBAGENT_FINISHED_CHANNEL } from "../../../lib/host/events.ts";
 import { GLYPHS, STATUS_KEYS } from "../../../lib/surface/tui/glyphs.ts";
 import type { PricedUsage, StatusSnapshot } from "../../../extensions/bytefly/footer/types.ts";
 import { registerFooter } from "../../../extensions/bytefly/footer/register.ts";

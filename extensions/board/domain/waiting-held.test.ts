@@ -11,9 +11,9 @@
 import { afterAll, describe, expect, test } from "bun:test";
 import { makeTempTracker } from "../../../test/helpers/git.ts";
 import { landMessage, mailBusDir } from "../../../test/helpers/session-mail.ts";
-import { storedName } from "../../../lib/shared/session/layout.ts";
-import { type MailRecord, mailOf, readMailLedger, type WaitingMail } from "../../../lib/shared/session/ledger.ts";
-import type { RosterSession } from "../../../lib/shared/session/roster.ts";
+import { storedName } from "../../../lib/record/session/layout.ts";
+import { type MailRecord, mailOf, readMailLedger, type WaitingMail } from "../../../lib/record/session/ledger.ts";
+import type { RosterSession } from "../../../lib/record/session/roster.ts";
 import { buildView } from "./view.ts";
 
 const temps = makeTempTracker();

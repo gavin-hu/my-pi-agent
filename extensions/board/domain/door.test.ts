@@ -11,9 +11,9 @@ import { basename, dirname, join } from "node:path";
 import { tempDir } from "../../../test/helpers/env.ts";
 import { stubDeferred } from "../../../test/helpers/board.ts";
 import { makeTempTracker } from "../../../test/helpers/git.ts";
-import { type Card, signatureOf } from "../../../lib/shared/board/card.ts";
+import { type Card, signatureOf } from "../../../lib/record/board/card.ts";
 import { createCard } from "./rules.ts";
-import type { Actor } from "../../../lib/shared/board/contract.ts";
+import type { Actor } from "../../../lib/record/board/contract.ts";
 import { advance, permissiveStore } from "../../../test/helpers/board-flow.ts";
 import { createStore, openBoard } from "./door.ts";
 

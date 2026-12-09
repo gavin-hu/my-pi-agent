@@ -1,7 +1,7 @@
 import { afterAll, describe, expect, test } from "bun:test";
 import { mkdir, readdir, utimes, writeFile } from "node:fs/promises";
 import { join } from "node:path";
-import { storedName } from "../../lib/shared/session/layout.ts";
+import { storedName } from "../../lib/record/session/layout.ts";
 import { busMessage, busStoreFixture, sessionRecord, stampArrival, untoldOf } from "../../test/helpers/bus.ts";
 import { makeTempTracker } from "../../test/helpers/git.ts";
 import { createBusStore } from "./store.ts";
@@ -26,7 +26,7 @@ describe("the mail family's load", () => {
 		});
 		await store.ensure();
 		await expect(store.peek("s1", { limit: 10 })).rejects.toThrow("the mail family could not be loaded");
-		// The rule `lib/kernel/core/lazy.ts` states, one entry over: a failure is a moment, not the process's,
+		// The rule `lib/host/lazy.ts` states, one entry over: a failure is a moment, not the process's,
 		// so this call asks a second time and answers — where a `??=` alone replays the rejection.
 		expect((await store.peek("s1", { limit: 10 })).mail).toEqual([]);
 		expect(attempts).toBe(2);

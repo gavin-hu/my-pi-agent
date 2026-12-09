@@ -12,7 +12,7 @@
  */
 
 import type { PlanSummary } from "../../../extensions/plan/plans.ts";
-import { repoStoreDir } from "../../../lib/shared/repo-key.ts";
+import { repoStoreDir } from "../../../lib/record/store/repo-key.ts";
 import { now } from "./shared.ts";
 
 /**

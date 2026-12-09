@@ -29,8 +29,8 @@
  * The dialog as a fragment: its three holes are bodies the assembler splices into it, and
  * `bundle()` refuses a hole nothing fills, the failure `pages.test` used to hold alone.
  *
- * The source crosses the boundary as text, because `lib/shared/markdown/inline.ts` and
- * `lib/shared/workflow/round-text.ts` are not importable from a page's bundle; `__INLINE_MARKDOWN__`,
+ * The source crosses the boundary as text, because `lib/base/markdown/inline.ts` and
+ * `lib/record/workflow/round-text.ts` are not importable from a page's bundle; `__INLINE_MARKDOWN__`,
  * `__SHORTEN_PATH__` and `__RAN_CLAUSE__` are rules a served script must never carry twice, and
  * `__MARKDOWN_SHAPE__`, `__MARKDOWN_VIEW__` and `__NOTE_POLICY__` are the document's walk, whose own
  * three holes are filled the same way.
@@ -72,7 +72,7 @@ __SHORTEN_PATH__
 
   /**
    * What the sign's run was, as the clause under the rung: the command, the tree, the exit, and the
-   * commit. Spliced from lib/shared/workflow/round-text.ts, so the transcript's card and this dialog print one
+   * commit. Spliced from lib/record/workflow/round-text.ts, so the transcript's card and this dialog print one
    * sentence about one record: a commit says when the run was taken, the tree says where.
    */
 __RAN_CLAUSE__

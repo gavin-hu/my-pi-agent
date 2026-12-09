@@ -12,16 +12,16 @@
  */
 
 import type { ExtensionContext } from "@earendil-works/pi-coding-agent";
-import { attempt } from "../../lib/kernel/core/errors.ts";
-import { SESSION_TTL_MS } from "../../lib/shared/session/roster.ts";
-import { type Card } from "../../lib/shared/board/card.ts";
-import { cardRef } from "../../lib/shared/board/card.ts";
+import { attempt } from "../../lib/base/errors.ts";
+import { SESSION_TTL_MS } from "../../lib/record/session/roster.ts";
+import { type Card } from "../../lib/record/board/card.ts";
+import { cardRef } from "../../lib/record/board/card.ts";
 import { reasonFor } from "./domain/reason.ts";
 import { buildRound } from "./domain/round.ts";
 import { readSeat, termText } from "./domain/seat-lease.ts";
-import type { BoardAuthority } from "../../lib/shared/board/settings.ts";
+import type { BoardAuthority } from "../../lib/record/board/settings.ts";
 import type { BoardSession } from "./domain/session.ts";
-import { namedRows, wordFor } from "../../lib/shared/team/teammate.ts";
+import { namedRows, wordFor } from "../../lib/record/team/teammate.ts";
 import { fitLine } from "./board-context.ts";
 
 /**

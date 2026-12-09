@@ -17,8 +17,8 @@ import { composeSchemaTwo } from "./plan-compose.ts";
 import { createPlanStore, MAX_PLAN_BYTES, PlanMovedError, PlanTooLargeError } from "./plans.ts";
 import { readFeedback, stripFeedback } from "./feedback.ts";
 import { saveOwnerAnnotations } from "./web/web-write.ts";
-import { repoKeyOf } from "../../lib/shared/repo-key.ts";
-import { shortenPath } from "../../lib/kernel/core/text.ts";
+import { repoKeyOf } from "../../lib/record/store/repo-key.ts";
+import { shortenPath } from "../../lib/base/text.ts";
 import { tempDir, useEnv } from "../../test/helpers/env.ts";
 import { fixedPlanDate, planDeferred, planRepoPi } from "../../test/helpers/fixtures/plan.ts";
 

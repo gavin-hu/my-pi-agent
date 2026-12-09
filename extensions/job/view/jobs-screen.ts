@@ -21,7 +21,7 @@
  */
 
 import type { Theme } from "@earendil-works/pi-coding-agent";
-import { sanitizeUntrustedLine } from "../../../lib/kernel/core/text.ts";
+import { sanitizeUntrustedLine } from "../../../lib/base/text.ts";
 import { type ScreenHint, type ViewportRowsSource } from "../../../lib/surface/tui/frame.ts";
 import type { EmptyState } from "../../../lib/surface/tui/rows.ts";
 import { DockListScreen, type DetailContents } from "../../../lib/surface/tui/dock-screen.ts";
