@@ -340,9 +340,11 @@ describe("the heading a compose leaves", () => {
 	});
 
 	test("an `## Approach` out of place is refused for the order, naming `## Execution Steps`", () => {
-		// The order sentence, not the gap: `requiredTitleOf`'s legacy clause is the rule under test.
+		// The order sentence, not the gap: `sectionRank`'s legacy clause is the rule under test.
 		const message = refusalOf({ content: misplaced() });
-		expect(message).toContain("`## Context & Reference Patterns` comes after `## Execution Steps`");
+		expect(message).toContain(
+			"`## Context & Reference Patterns` is out of place: found after `## Execution Steps`, expected before it",
+		);
 		// Both spellings are fine in their own place, which is the half a refusal alone cannot say.
 		expect(composed(BODY)).toContain("## Execution Steps");
 		expect(composed(BODY.replace("## Execution Steps", "## Approach"))).toContain("## Approach");
