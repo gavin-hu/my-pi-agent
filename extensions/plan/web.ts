@@ -24,7 +24,6 @@ import {
 } from "../../lib/surface/http/index.ts";
 import { type ArmTimer, defaultInterval, defaultTimer, type RepeatTimer } from "../../lib/host/timer.ts";
 import { createTeardown } from "../../lib/host/teardown.ts";
-import { parseFeedback, type PlanAnnotation } from "./feedback.ts";
 import type { PlanNote } from "./ledger.ts";
 import { PlanStore, StoredPlan } from "./plans.ts";
 import { pageRevision, SectionDigest } from "./doc/digest.ts";
@@ -32,7 +31,7 @@ import { ReviewCaller, ReviewFrame } from "./types.ts";
 import { handleReviewRequest, type ReviewContext, type SaveResult } from "./web/web-router.ts";
 import { frameText } from "./web/web-payload.ts";
 import { reviewPageData, type ReviewPageData } from "./web/web-payload.ts";
-import { PLAN_POLL_MS, planWatch, saveOwnerAnnotations } from "./web/web-write.ts";
+import { PLAN_POLL_MS, planWatch, savePlanNotes } from "./web/web-write.ts";
 import { createStreams } from "../../lib/surface/stream/server.ts";
 import { createTokens } from "./web/web-tokens.ts";
 
@@ -42,8 +41,8 @@ import { createTokens } from "./web/web-tokens.ts";
 
 /** How a browser review ended. */
 export type PlanReviewResult =
-	| { status: "saved"; plan: StoredPlan; annotations: PlanAnnotation[] }
-	| { status: "approved"; plan: StoredPlan; annotations: PlanAnnotation[] }
+	| { status: "saved"; plan: StoredPlan; notes: PlanNote[] }
+	| { status: "approved"; plan: StoredPlan; notes: PlanNote[] }
 	| { status: "cancelled" };
 
 /** A running review the caller awaits and then closes. */
@@ -381,23 +380,18 @@ export function createPlanWebReview(store: PlanStore, deps: PlanWebReviewDeps): 
 		/**
 		 * The owner's save decides the review.
 		 *
-		 * It replaces the comments the page carries — the owner's are untagged — so it never
-		 * touches a marker another writer left, and it refuses a plan that changed since the
-		 * page was rendered.
+		 * It makes the page's list the plan's — one writer, one list — and it refuses a plan that
+		 * changed since the page was rendered.
 		 */
-		const save = async (
-			annotations: PlanAnnotation[],
-			notes: readonly PlanNote[],
-			rev: string,
-		): Promise<SaveResult> => {
+		const save = async (notes: readonly PlanNote[], rev: string): Promise<SaveResult> => {
 			// The revision the request named travels with the write, so the store checks it and
 			// writes in one turn instead of trusting a value the session kept for other pages.
-			const saved = await saveOwnerAnnotations({ store, cwd, path: plan.path, rev }, annotations, notes);
+			const saved = await savePlanNotes({ store, cwd, path: plan.path, rev }, notes);
 			if (!saved.ok) return saved;
 			savedPlan = saved.plan;
-			// A comment frame names how many comments the plan now carries: a tab that already
-			// lists that many has nothing to fetch, and one that lists fewer re-reads.
-			announce({ kind: "comment", count: parseFeedback(saved.plan.content).length });
+			// A comment frame names how many notes the plan now carries: a tab that already lists
+			// that many has nothing to fetch, and one that lists fewer re-reads.
+			announce({ kind: "comment", count: notes.length });
 			return { ok: true };
 		};
 
@@ -434,11 +428,11 @@ export function createPlanWebReview(store: PlanStore, deps: PlanWebReviewDeps): 
 			canApprove,
 			page,
 			save,
-			onSaved: (annotations) => {
-				pendingResult = savedPlan ? { status: "saved", plan: savedPlan, annotations } : { status: "cancelled" };
+			onSaved: (notes) => {
+				pendingResult = savedPlan ? { status: "saved", plan: savedPlan, notes } : { status: "cancelled" };
 			},
-			onApprove: (annotations) => {
-				pendingResult = savedPlan ? { status: "approved", plan: savedPlan, annotations } : { status: "cancelled" };
+			onApprove: (notes) => {
+				pendingResult = savedPlan ? { status: "approved", plan: savedPlan, notes } : { status: "cancelled" };
 			},
 			onCancel: () => {
 				pendingResult = { status: "cancelled" };

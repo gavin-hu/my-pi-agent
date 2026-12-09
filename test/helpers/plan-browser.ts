@@ -15,10 +15,11 @@
 import { type Page } from "playwright-core";
 import { findChrome } from "../../scripts/capture/chrome.ts";
 import { launchBrowser, suiteTab, type TestBrowser } from "./browser.ts";
-import type { PlanAnnotation } from "../../extensions/plan/feedback.ts";
+import type { PlacedNote } from "../../extensions/plan/doc/notes.ts";
 import type { ReviewPageData } from "../../extensions/plan/web/web-page.ts";
 import type { ReviewContext, SaveResult } from "../../extensions/plan/web/web-router.ts";
-import { reviewAt } from "./fixtures/plan-web.ts";
+import { reviewNote, reviewAt } from "./fixtures/plan-web.ts";
+export { postedNote, reviewNote } from "./fixtures/plan-web.ts";
 import { testMountSource } from "./serve.ts";
 
 /** The browser this machine has; absent means a browser suite is skipped, naming `PI_CHROME`. */
@@ -40,8 +41,8 @@ export type { Doc } from "./dom.ts";
 /** A frame the page's stream sends: the kind is what the refetch reads. */
 export type ReviewFrame = "plan" | "comment";
 
-/** One stored comment, which is what the rail and the counts exist for. */
-export const REVIEW_ANNOTATION: PlanAnnotation = { anchor: 0, comment: "needs a rollback step", author: "priya" };
+/** The note the fixture page carries: a rollback step the reader asked for, under the rollout heading. */
+export const REVIEW_NOTE: PlacedNote = reviewNote(3, "needs a rollback step");
 
 /** The page both suites serve: two sections, one stored comment, and a step list to count. */
 export const REVIEW_PAGE: ReviewPageData = {
@@ -50,12 +51,12 @@ export const REVIEW_PAGE: ReviewPageData = {
 	path: "~/.pi/agent/plans/probe/add-rate-limiting.md",
 	blocks: [
 		{ start: 0, end: 0, kind: "heading", lines: ["# Add rate limiting"], level: 1, text: "Add rate limiting" },
-		{ start: 1, end: 1, kind: "paragraph", lines: ["Start with the token bucket."] },
-		{ start: 2, end: 2, kind: "blank", lines: [] },
-		{ start: 3, end: 3, kind: "heading", lines: ["## Rollout"], level: 2, text: "Rollout" },
-		{ start: 4, end: 4, kind: "paragraph", lines: ["Ship behind a flag."] },
+		{ start: 1, end: 1, kind: "paragraph", lines: ["Start with the token bucket."], section: "context" },
+		{ start: 2, end: 2, kind: "blank", lines: [], section: "context" },
+		{ start: 3, end: 3, kind: "heading", lines: ["## Rollout"], level: 2, text: "Rollout", section: "context" },
+		{ start: 4, end: 4, kind: "paragraph", lines: ["Ship behind a flag."], section: "context" },
 	],
-	annotations: [REVIEW_ANNOTATION],
+	notes: [REVIEW_NOTE],
 	promise: [],
 	outline: [
 		{ id: "s-0", line: 0, level: 1, text: "Add rate limiting" },
@@ -63,7 +64,7 @@ export const REVIEW_PAGE: ReviewPageData = {
 	],
 	steps: { done: 1, total: 3 },
 	code: {},
-	limits: { comments: 200, comment: 2000, quote: 500 },
+	limits: { notes: 200, note: 2000, quote: 500 },
 	canApprove: true,
 	role: "owner",
 	token: "tok",

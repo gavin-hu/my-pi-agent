@@ -7,6 +7,7 @@
  */
 
 import { describe, expect, test } from "bun:test";
+import { LEDGER_SCHEMA, renderLedger } from "../ledger.ts";
 import type { StoredPlan } from "../plans.ts";
 import { planWatch } from "./web-write.ts";
 
@@ -60,14 +61,22 @@ describe("the plan watch", () => {
 		expect(watch.text()).toBe("# Plan\n\nA paragraph, rewritten.\n");
 	});
 
-	test("compares the words, not the comments written beside them", async () => {
-		// A save writes markers into the file: the review's own write must not read as a plan change,
-		// or every saved comment would repaint the page that sent it.
-		const { watch, announced, rewrite } = harness("# Plan\n\nA paragraph.\n");
-		rewrite("# Plan\n\nA paragraph.\n> [!REVIEW] a note\n");
+	test("compares the words, not the notes filed beside them", async () => {
+		// A save writes the notes into the ledger: the review's own write must not read as a plan
+		// change, or every saved note would repaint the page that sent it.
+		const bare = "# Plan\n\nA paragraph.\n";
+		const ledger = renderLedger({
+			schema: LEDGER_SCHEMA,
+			revision: 1,
+			sections: {},
+			deviations: [],
+			notes: [{ at: "2026-12-09T10:00:00.000Z", section: "context", text: "a note" }],
+		});
+		const { watch, announced, rewrite } = harness(`${bare}\n\n${ledger}`);
+		rewrite(`${bare}\n\n${ledger.replace('"revision": 1', '"revision": 2')}`);
 		await watch.check();
 		expect(announced).toEqual([]);
-		expect(watch.text()).toBe("# Plan\n\nA paragraph.\n");
+		expect(watch.text()).toBe(bare.trimEnd());
 	});
 
 	test("treats a deleted plan as no news, leaving the page what it rendered", async () => {

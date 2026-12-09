@@ -1,24 +1,23 @@
 /**
  * The review's own path to the plan file: the save that writes it, and the poll that notices it moving.
  *
- * An owner's save writes markers through the one codec (`feedback.ts`) and refuses a file that changed
- * under the page, so a save lands only against the text the person read. The watch is the same question
- * from the other side — has the file moved since this session last announced it — which is why the two
- * live together: one module owns what the review knows about the file it is reviewing.
+ * An owner's save files the notes the page holds into the plan's ledger, and refuses a file that
+ * changed under the page, so a save lands only against the text the person read. The watch is the same
+ * question from the other side — has the file moved since this session last announced it — which is why
+ * the two live together: one module owns what the review knows about the file it is reviewing.
  *
  * Splitting them out of `web.ts` is what leaves that module the session and its sockets, so a change to
- * the marker grammar, the refusal wording or the poll has one file to land in.
+ * the note record, the refusal wording or the poll has one file to land in.
  */
 
-import { type PlanAnnotation, stripFeedback } from "../feedback.ts";
-import { NoteRefused } from "../plan-note.ts";
 import type { PlanNote } from "../ledger.ts";
-import { pageRevision } from "../doc/digest.ts";
+import { NoteRefused } from "../plan-note.ts";
+import { pageRevision, reviewText } from "../doc/digest.ts";
 import { PlanMovedError, PlanTooLargeError, type PlanStore, type StoredPlan } from "../plans.ts";
 
 /** What a write path reads: the store, and the anchor a save is validated against. */
 export interface WriteDeps {
-	/** The plan store the markers are written through. */
+	/** The plan store the notes are written through. */
 	store: PlanStore;
 	/** The directory the store resolves its paths against. */
 	cwd: string;
@@ -75,25 +74,18 @@ async function verified(
 }
 
 /**
- * Save the owner's comments and report the plan they were written into.
+ * Make these notes the plan's, and report the plan they were written into.
  *
  * The caller decides what a save means (it ends the review); this path only writes, so
  * the decision and the write cannot disagree about which file was saved.
  */
-export async function saveOwnerAnnotations(
-	deps: WriteDeps,
-	annotations: readonly PlanAnnotation[],
-	notes: readonly PlanNote[] = [],
-): Promise<OwnerWrite> {
+export async function savePlanNotes(deps: WriteDeps, notes: readonly PlanNote[]): Promise<OwnerWrite> {
 	const check = await verified(deps);
 	if (!check.ok) return check;
 	try {
 		// The store re-checks the same revision inside its own turn, so a `steps` tick cannot
 		// land between the read above and the write below.
-		const plan = await deps.store.saveFeedback(deps.cwd, deps.path, [...annotations], {
-			expect: deps.rev,
-			...(notes.length === 0 ? {} : { notes }),
-		});
+		const plan = await deps.store.saveFeedback(deps.cwd, deps.path, notes, { expect: deps.rev });
 		return { ok: true, plan };
 	} catch (error) {
 		return refused(error);
@@ -111,7 +103,7 @@ export const PLAN_POLL_MS = 1000;
 
 /** What a session knows about the file its page is showing. */
 export interface PlanWatch {
-	/** The stripped text this session last announced: what the page renders, if it is current. */
+	/** The body this session last announced: what the page renders, if it is current. */
 	text(): string;
 	/** Adopt the text of a page load, saying nothing: a load is not news. */
 	adopt(content: string): void;
@@ -127,14 +119,14 @@ export interface PlanWatchDeps {
 	read(): Promise<StoredPlan | undefined>;
 	/** Tell every open page the revision that replaced the one it rendered. */
 	announce(rev: string): void;
-	/** The text the review was opened with, markers and all. */
+	/** The file the review was opened with, its ledger and all. */
 	text: string;
 }
 
 export function planWatch(deps: PlanWatchDeps): PlanWatch {
-	let current = stripFeedback(deps.text);
+	let current = reviewText(deps.text);
 	const notice = (content: string): void => {
-		const next = stripFeedback(content);
+		const next = reviewText(content);
 		if (next === current) return;
 		current = next;
 		deps.announce(pageRevision(next));
@@ -142,7 +134,7 @@ export function planWatch(deps: PlanWatchDeps): PlanWatch {
 	return {
 		text: () => current,
 		adopt: (content) => {
-			current = stripFeedback(content);
+			current = reviewText(content);
 		},
 		notice,
 		check: async () => {

@@ -7,7 +7,7 @@
  * nothing about what a plan says.
  *
  * The facts already had owners — `bands` and `gapBands` in `doc/contract.ts`, `changedFlags`,
- * `planDisplayText` and `reviewText` in `doc/digest.ts`, `extractPlanSteps` and
+ * `reviewText` in `doc/digest.ts`, `extractPlanSteps` and
  * `readPlanDocument` in `doc/projections.ts` — so this module composes them rather than spelling
  * a fourth grammar. It is width-free and theme-free on purpose: a model that knew a column would
  * be a renderer.
@@ -16,7 +16,7 @@
  */
 
 import { bands, gapBands, type BandLine } from "../doc/contract.ts";
-import { blockChangeMarks, changedSections, planDisplayText, reviewText, type SectionDigest } from "../doc/digest.ts";
+import { blockChangeMarks, changedSections, reviewText, type SectionDigest } from "../doc/digest.ts";
 import { extractPlanSteps, readPlanDocument, type PlanStep } from "../doc/projections.ts";
 import { scanDoc } from "../doc/scan.ts";
 import { placeNotes, type PlacedNote } from "../doc/notes.ts";
@@ -94,8 +94,8 @@ export interface ReviewInput {
 /**
  * One plan's review facts.
  *
- * The sections come from the display text (a stored comment reads as the quote it is) and the
- * change marks from the file the baseline was recorded from — the two parses are paired by index
+ * The sections come from the body a surface draws and the change marks from the file the baseline
+ * was recorded from — the two parses are paired by index
  * only when they hold the same count, so a document that changed shape marks nothing rather than
  * the wrong section. The shrinkage a section cannot draw in place comes from the same marks, read
  * off the heading line each one names. Gaps and promise rows come from the document; both are
@@ -103,7 +103,7 @@ export interface ReviewInput {
  */
 export function reviewModel(input: ReviewInput): ReviewModel {
 	const read = readPlanDocument(input.content);
-	const shown = scanDoc(planDisplayText(input.display ?? input.content)).sections;
+	const shown = scanDoc(reviewText(input.display ?? input.content)).sections;
 	// The marks are the file's — the text the baseline was recorded from — and they carry their
 	// sections, so the shrinkage can be read off the heading line each mark names rather than off a
 	// second parse that might have numbered the document differently.

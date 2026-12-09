@@ -53,6 +53,10 @@ export const LEGACY_LEDGER_MARKER = "<!-- plan-ledger: machine-written, do not e
 
 /** Most characters a note's quote keeps: the words it names, never the paragraph they sat in. */
 export const MAX_QUOTE_LENGTH = 500;
+/** Most notes one save may carry: a page can hold more than a plan may carry. */
+export const MAX_NOTES = 200;
+/** Longest note, after collapsing it to one line: a note, not a second plan. */
+export const MAX_NOTE_LENGTH = 2000;
 
 /**
  * One note a person filed against a section of the plan.
@@ -332,6 +336,40 @@ function deviationsOf(value: unknown): LedgerDeviation[] | string | undefined {
 }
 
 /**
+ * The notes a request body carried, or nothing when one of them is malformed.
+ *
+ * A page posts the list it holds on every save, so an absent `notes` key is a page that wrote none.
+ * The bounds are the request's: how many notes one save may carry and how long one may be. An empty
+ * quote is a note on the section rather than on words, so it is dropped rather than stored as a value
+ * nothing draws. Whether the *plan* holds a note's section is the write's question (`plan-note.ts`).
+ */
+export function coerceNotes(value: unknown): PlanNote[] | undefined {
+	if (value === undefined) return [];
+	if (!Array.isArray(value) || value.length > MAX_NOTES) return undefined;
+	const notes: PlanNote[] = [];
+	for (const item of value) {
+		if (typeof item !== "object" || item === null || Array.isArray(item)) return undefined;
+		const held = item as Record<string, unknown>;
+		if (typeof held.at !== "string" || Number.isNaN(Date.parse(held.at))) return undefined;
+		if (typeof held.section !== "string" || held.section === "") return undefined;
+		if (typeof held.text !== "string" || held.text.trim() === "" || held.text.length > MAX_NOTE_LENGTH)
+			return undefined;
+		if (held.quote !== undefined) {
+			if (typeof held.quote !== "string" || held.quote.length > MAX_QUOTE_LENGTH) return undefined;
+		}
+		if (held.resolved !== undefined && typeof held.resolved !== "boolean") return undefined;
+		notes.push({
+			at: held.at,
+			section: held.section,
+			text: held.text,
+			...(typeof held.quote !== "string" || held.quote === "" ? {} : { quote: held.quote }),
+			...(held.resolved === undefined ? {} : { resolved: held.resolved }),
+		});
+	}
+	return notes;
+}
+
+/**
  * The notes, when the file carries ones: what each is about, and what it says.
  *
  * `at` is the instant the note was made and orders it among its section's notes; `section` is an
@@ -348,8 +386,7 @@ function notesOf(value: unknown): PlanNote[] | string | undefined {
 	for (const [at, item] of value.entries()) {
 		if (typeof item !== "object" || item === null || Array.isArray(item)) return `\`notes[${at}]\` must be a map`;
 		const fields = item as Record<string, unknown>;
-		if (typeof fields.at !== "string" || fields.at.trim() === "")
-			return `\`notes[${at}].at\` must be an ISO instant`;
+		if (typeof fields.at !== "string" || fields.at.trim() === "") return `\`notes[${at}].at\` must be an ISO instant`;
 		if (Number.isNaN(Date.parse(fields.at))) return `\`notes[${at}].at\` is not an instant: ${fields.at}`;
 		if (typeof fields.section !== "string" || sectionById(fields.section as SectionId) === undefined)
 			return `\`notes[${at}].section\` is not a section: ${PLAN_SECTIONS.map((row) => row.id).join(", ")}`;

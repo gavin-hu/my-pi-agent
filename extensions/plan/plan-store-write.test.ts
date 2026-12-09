@@ -12,11 +12,11 @@ import { afterAll, afterEach, beforeEach, describe, expect, test } from "bun:tes
 import { readFileSync, readdirSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { pageRevision } from "./doc/digest.ts";
-import { readLedger } from "./ledger.ts";
+import { readLedger, LEDGER_SCHEMA, renderLedger } from "./ledger.ts";
+import { readPlanDocument } from "./doc/projections.ts";
 import { composeSchemaTwo } from "./plan-compose.ts";
 import { createPlanStore, MAX_PLAN_BYTES, PlanMovedError, PlanTooLargeError } from "./plans.ts";
-import { readFeedback, stripFeedback } from "./feedback.ts";
-import { saveOwnerAnnotations } from "./web/web-write.ts";
+import { savePlanNotes } from "./web/web-write.ts";
 import { repoKeyOf } from "../../lib/record/store/repo-key.ts";
 import { shortenPath } from "../../lib/base/text.ts";
 import { tempDir, useEnv } from "../../test/helpers/env.ts";
@@ -98,28 +98,44 @@ describe("plan store — write", () => {
 	});
 });
 
+/** A body with a section a note can be filed under, closed by the schema this build reads. */
+function composed(body: string): string {
+	return `${body.trimEnd()}\n\n${renderLedger({ schema: LEDGER_SCHEMA, revision: 1, sections: {}, deviations: [] })}`;
+}
+
+/** One note the page would post: a section it holds, and the words it says. */
+const note = (text: string) => ({ at: "2026-12-09T10:00:00.000Z", section: "steps", text });
+
 describe("a save that would outgrow its limit", () => {
-	/** Comments a page can hold: the caps the server enforces, at their length. */
-	const flood = Array.from({ length: 200 }, (_, index) => ({ anchor: 1, comment: `note ${index} `.padEnd(2000, "x") }));
+	/** Notes a page can hold: the caps the server enforces, at their length. */
+	const flood = Array.from({ length: 200 }, (_, index) => ({
+		at: "2026-12-09T10:00:00.000Z",
+		section: "steps",
+		text: `note ${index} `.padEnd(2000, "x"),
+	}));
 
 	test("is refused before it writes, and the plan is left as it was", async () => {
 		const root = tempDir("pi-plan-write-");
 		const store = createPlanStore(planRepoPi(root), { now: () => FIXED, deferred: planDeferred() });
-		const file = await store.write(root, { title: "Tight", content: "# Plan\n\nBody.\n" });
+		const content = composed("# Plan\n\n## Execution Steps\n\nBody.\n");
+		const file = await store.write(root, { title: "Tight", content });
 
 		const failure = store.saveFeedback(root, file.path, flood);
 
 		await expect(failure).rejects.toBeInstanceOf(PlanTooLargeError);
-		expect(readFileSync(file.path, "utf-8")).toBe("# Plan\n\nBody.\n");
+		expect(readFileSync(file.path, "utf-8")).toBe(content);
 	});
 
 	test("reaches the page as 413 with the store's own sentence", async () => {
 		const root = tempDir("pi-plan-write-");
 		const store = createPlanStore(planRepoPi(root), { now: () => FIXED, deferred: planDeferred() });
-		const file = await store.write(root, { title: "Tight", content: "# Plan\n\nBody.\n" });
+		const file = await store.write(root, {
+			title: "Tight",
+			content: composed("# Plan\n\n## Execution Steps\n\nBody.\n"),
+		});
 		const rev = pageRevision(file.content);
 
-		const saved = await saveOwnerAnnotations({ store, cwd: root, path: file.path, rev }, flood);
+		const saved = await savePlanNotes({ store, cwd: root, path: file.path, rev }, flood);
 
 		expect(saved).toEqual({
 			ok: false,
@@ -133,54 +149,22 @@ describe("a save anchored to a revision", () => {
 	test("is refused against another revision, and written against its own", async () => {
 		const root = tempDir("pi-plan-write-");
 		const store = createPlanStore(planRepoPi(root), { now: () => FIXED, deferred: planDeferred() });
-		const file = await store.write(root, { title: "Anchored", content: "# Plan\n\nBody.\n" });
+		const content = composed("# Plan\n\n## Execution Steps\n\nBody.\n");
+		const file = await store.write(root, { title: "Anchored", content });
 
 		await expect(
-			store.saveFeedback(root, file.path, [{ anchor: 2, comment: "wrong" }], { expect: "0123456789ab" }),
+			store.saveFeedback(root, file.path, [note("wrong")], { expect: "0123456789ab" }),
 		).rejects.toBeInstanceOf(PlanMovedError);
-		expect(readFileSync(file.path, "utf-8")).toBe("# Plan\n\nBody.\n");
+		expect(readFileSync(file.path, "utf-8")).toBe(content);
 
 		// The revision the page would have posted: the text it rendered.
-		const saved = await store.saveFeedback(root, file.path, [{ anchor: 2, comment: "right" }], {
+		const saved = await store.saveFeedback(root, file.path, [note("right")], {
 			expect: pageRevision(file.content),
 		});
-		expect(saved.content).toContain("> [!REVIEW] right");
-	});
-});
-
-describe("an owner's save of a reviewer's note", () => {
-	test("flips the flag and keeps her words", async () => {
-		const root = tempDir("pi-plan-write-");
-		const store = createPlanStore(planRepoPi(root), { now: () => FIXED, deferred: planDeferred() });
-		const file = await store.write(root, { title: "Settle", content: "# Plan\n\nBody." });
-		// A reviewer posts first: a new plan's own body carries no markers, so the fixture is the
-		// reviewer's write, the same path the page uses.
-		await store.saveFeedback(root, file.path, [{ anchor: 2, author: "priya", comment: "why?" }], { author: "priya" });
-		const posted = readFileSync(file.path, "utf-8");
-		const note = readFeedback(posted).annotations[0];
-		expect(note).toBeDefined();
-
-		// The owner's write carries both lists: their own note and the reviewer's settlement.
-		const saved = await store.saveFeedback(root, file.path, [
-			{ ...note!, resolved: true },
-			{ anchor: 2, comment: "owner note" },
-		]);
-		expect(saved.content).toContain("> [!REVIEW resolved] @priya: why?");
-		expect(saved.content).toContain("> [!REVIEW] owner note");
-		// The body is unchanged: the reviewer's line and the owner's note are both markers.
-		expect(stripFeedback(saved.content)).toBe(stripFeedback(posted));
-	});
-
-	test("never rewrites her note when the payload's text differs", async () => {
-		const root = tempDir("pi-plan-write-");
-		const store = createPlanStore(planRepoPi(root), { now: () => FIXED, deferred: planDeferred() });
-		const file = await store.write(root, { title: "Settle", content: "# Plan\n\nBody." });
-		await store.saveFeedback(root, file.path, [{ anchor: 2, author: "priya", comment: "why?" }], { author: "priya" });
-		const posted = readFileSync(file.path, "utf-8");
-		const note = readFeedback(posted).annotations[0];
-
-		const saved = await store.saveFeedback(root, file.path, [{ ...note!, comment: "rewritten", resolved: true }]);
-		expect(saved.content).toBe(posted);
+		const read = readPlanDocument(saved.content);
+		expect(read.ok).toBe(true);
+		if (!read.ok) return;
+		expect(read.document.notes).toEqual([note("right")]);
 	});
 });
 
@@ -290,7 +274,7 @@ describe("a step tick", () => {
 
 		await Promise.all([
 			store.markSteps(root, file.path, [{ step: 2, expected: "Land the tick" }]),
-			store.saveFeedback(root, file.path, [{ anchor: 2, comment: "a note" }]),
+			store.saveFeedback(root, file.path, [note("a note")]),
 		]);
 
 		const text = readFileSync(file.path, "utf-8");

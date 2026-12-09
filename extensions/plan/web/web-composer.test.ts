@@ -213,11 +213,11 @@ describe("review plan renderer", () => {
 			outlineList: null,
 			focused: null,
 			blocks: () => [
-				{ start: 1, kind: "heading" },
-				{ start: 2, kind: "blank" },
-				{ start: 3, kind: "para" },
+				{ start: 1, kind: "heading", section: "outcome" },
+				{ start: 2, kind: "blank", section: "outcome" },
+				{ start: 3, kind: "para", section: "outcome" },
 			],
-			annotations: () => [{ anchor: 3 }, { anchor: 99 }],
+			notes: () => [{ line: 3 }, { line: 99 }],
 			activeIndex: () => 1,
 			setActiveIndex: (index: number) => calls.active.push(index),
 			pendingQuote: () => ({ wrap: null as never, quote: "the plan" }),
@@ -227,7 +227,7 @@ describe("review plan renderer", () => {
 				calls.blocks.push(String(block.kind ?? ""));
 			},
 			renderComments: () => {},
-			renderCommentCards: () => {
+			renderUnplaced: () => {
 				calls.cards += 1;
 			},
 			selectionIn: () => "selected text",
@@ -271,7 +271,7 @@ describe("review plan renderer", () => {
 		expect(calls.closed).toBe(1);
 		expect(calls.facts).toBe(1);
 		expect(calls.state).toBe(1);
-		// The orphaned anchor is the only card set the frame had to draw separately.
+		// The note the plan can no longer place is the only card set the frame draws separately.
 		expect(calls.cards).toBe(1);
 	});
 
@@ -310,6 +310,31 @@ describe("review plan renderer", () => {
 		for (const listener of adds[1]?.listeners.click ?? []) listener();
 		expect(calls.opened).toEqual(["selected text", "the plan"]);
 		expect(pending).toBeNull();
+	});
+
+	test("a block above the first section offers no control, because a note names a section", () => {
+		// The plan's H1 and its preamble have no section to file a note under, so the composer is
+		// absent rather than drawn and refused by the store.
+		const { deps, dom } = plan();
+		const runtime = new Function("el", "blockElements", "setActive", `${WEB_PLAN_JS}\nreturn renderPlanFrame;`)(
+			dom.build,
+			blockElements,
+			setActive,
+		) as typeof renderPlanFrame;
+		const preamble = {
+			...deps,
+			blocks: () => [
+				{ start: 0, kind: "heading" },
+				{ start: 2, kind: "para" },
+			],
+		} as Parameters<typeof renderPlanFrame>[0];
+		runtime(
+			preamble,
+			() => {},
+			() => null,
+			null,
+		);
+		expect(dom.made.filter((node) => node.className === "bf-block__add")).toHaveLength(0);
 	});
 
 	test("a settled review draws no control to add a comment", () => {

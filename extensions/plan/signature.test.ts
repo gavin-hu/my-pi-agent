@@ -52,11 +52,6 @@ describe("what a signature does not see", () => {
 	test("trailing whitespace is not an edit", () => {
 		expect(digest("One sentence.   \n\nAnother.  \n")).toBe(digest("One sentence.\n\nAnother.\n"));
 	});
-
-	test("a reviewer's annotation is not the author's words", () => {
-		const annotated = "One sentence.\n\n> [!REVIEW] alice: which case?\n\nAnother.\n";
-		expect(digest(annotated)).toBe(digest("One sentence.\n\nAnother.\n"));
-	});
 });
 
 describe("what a signature does see", () => {

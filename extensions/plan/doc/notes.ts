@@ -23,6 +23,7 @@
 import { planBlocks, type PlanBlock } from "../blocks.ts";
 import type { PlanNote } from "../ledger.ts";
 import { scanDoc } from "./scan.ts";
+import { PLAN_SECTIONS } from "./sections.ts";
 import { sectionIdOf, type SectionId } from "./sections.ts";
 
 /**
@@ -103,4 +104,28 @@ export function placeNotes(body: string, notes: readonly PlanNote[]): PlacedNote
 		const opening = blockHolding(blocks, section, quote.slice(0, OPENING));
 		return { note, line: (opening ?? { start: section.line }).start };
 	});
+}
+
+/**
+ * The notes as the one paragraph a model reads: numbered, in the plan's own section order, each naming
+ * the words it quotes, and marked when the writer settled it.
+ *
+ * Grouped by section rather than listed in the order they were made, because what the model is asked
+ * for is a revision: a section's notes are the change that section needs. A settled note stays in the
+ * record and is marked, so the model reads what is closed without treating it as new.
+ */
+export function notesSummary(notes: readonly PlanNote[]): string {
+	const lines: string[] = [];
+	let at = 0;
+	for (const rule of PLAN_SECTIONS) {
+		const under = notes.filter((note) => note.section === rule.id);
+		if (under.length === 0) continue;
+		lines.push(`## ${rule.title}`);
+		for (const note of under) {
+			at += 1;
+			const quote = note.quote === undefined ? "" : `\u201c${note.quote}\u201d \u2014 `;
+			lines.push(`${at}. ${quote}${note.text}${note.resolved === true ? " (resolved)" : ""}`);
+		}
+	}
+	return lines.join("\n");
 }
