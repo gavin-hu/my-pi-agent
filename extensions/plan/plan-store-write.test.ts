@@ -199,7 +199,6 @@ describe("a step tick", () => {
 		"",
 		"— none: no interface moves in this plan",
 		"",
-		"## Not doing",
 		"",
 		"- Not touching the claims",
 		"",

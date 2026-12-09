@@ -18,6 +18,8 @@ const BODY = [
 	"## Goal & Non-Goals",
 	"The review reads one model.",
 	"",
+	"— not-doing: Nothing else",
+	"",
 	"## Context & Reference Patterns",
 	"Why one reading is worth it.",
 	"",
@@ -25,8 +27,6 @@ const BODY = [
 	"",
 	"— none: no interface moves in this plan",
 	"",
-	"## Not doing",
-	"- Nothing else",
 	"",
 	"## Changes",
 	"",
@@ -68,7 +68,6 @@ describe("reviewModel", () => {
 			"Goal & Non-Goals",
 			"Context & Reference Patterns",
 			"Data & Interface Contracts",
-			"Not doing",
 			"Changes",
 			"Model",
 			"Edge Cases & Failure Modes",
@@ -110,7 +109,7 @@ describe("reviewModel", () => {
 				.sort((a, b) => a - b),
 		);
 		expect(model.sections[0]?.line).toBe(0);
-		expect(model.sections.map((section) => section.level)).toEqual([1, 2, 2, 2, 2, 2, 3, 2, 2, 2, 2]);
+		expect(model.sections.map((section) => section.level)).toEqual([1, 2, 2, 2, 2, 3, 2, 2, 2, 2]);
 		expect(model.sections.find((section) => section.title === "Goal & Non-Goals")?.line).toBe(
 			model.body.split("\n").indexOf("## Goal & Non-Goals"),
 		);

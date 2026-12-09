@@ -56,9 +56,10 @@ describe("plan tool: a stray field", () => {
 			const text = refused.content[0]?.text ?? "";
 			expect(text).toContain(`\`${field.name}\` is \`${field.section}\` now`);
 			// A sentence that listed every heading would name nothing to do next: it is this
-			// field's own section, so no other one may appear.
-			for (const other of MOVED_FIELDS) {
-				if (other.name !== field.name) expect(text).not.toContain(other.section);
+			// field's own section, so no other one may appear. Two fields can share a section —
+			// the goal holds the claim and the boundary — and sharing one is not naming another.
+			for (const other of new Set(MOVED_FIELDS.map((moved) => moved.section))) {
+				if (other !== field.section) expect(text).not.toContain(other);
 			}
 		}
 	});

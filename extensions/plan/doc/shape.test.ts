@@ -20,6 +20,8 @@ const BODY = [
 	"## Goal & Non-Goals",
 	"It still works.",
 	"",
+	"— not-doing: Nothing else.",
+	"",
 	"## Context & Reference Patterns",
 	"Why it is needed.",
 	"",
@@ -27,8 +29,6 @@ const BODY = [
 	"",
 	"— none: no interface moves in this plan",
 	"",
-	"## Not doing",
-	"- Nothing else.",
 	"",
 	"## Changes",
 	"",
@@ -57,7 +57,7 @@ function refusalOf(content: string): string {
 
 /** A body with three faults at once: no claim, a risk that states none, and a list with no item. */
 function threeFaults(): string {
-	return BODY.replace("## Goal & Non-Goals\nIt still works.", "## Goal & Non-Goals")
+	return BODY.replace("## Goal & Non-Goals\nIt still works.\n\n— not-doing: Nothing else.", "## Goal & Non-Goals")
 		.replace("- A bucket per host could leak — the suite shows it", "Nothing much.")
 		.replace("- `fetch(url, { limit })` — one option, defaulted", "The API takes one more option.");
 }

@@ -68,7 +68,6 @@ export const SECTION_PRIMITIVES: Readonly<Record<SectionId, PrimitiveRule>> = {
 	context: { kind: "decision-list", narrow: "stack" },
 	rules: { kind: "register", narrow: "stack" },
 	contracts: { kind: "register", narrow: "stack" },
-	"not-doing": { kind: "register", narrow: "stack" },
 	changes: { kind: "diagram", narrow: "inline" },
 	risks: { kind: "falsifier", narrow: "stack" },
 	verification: { kind: "claim-rows", narrow: "stack" },

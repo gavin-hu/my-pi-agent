@@ -16,6 +16,7 @@ import { readPlanFile } from "../plan-file.ts";
 import { claimDigest } from "./digest.ts";
 import {
 	attributeOf,
+	lineAttributeOf,
 	consideredOf,
 	itemsOf,
 	normalizeHeadingText,
@@ -134,6 +135,23 @@ function bulletsOf(body: string, title: string): string[] {
 }
 
 /**
+ * The `— not-doing:` lines under the goal, in the order the plan states them.
+ *
+ * The boundary is not a section: it is a line each under the claim, which is where the brief puts it
+ * and one line shorter than a heading with a list under it. A line that leaves the value out is the
+ * declared absence of a boundary, and a boundary is never absent — so it is dropped rather than read
+ * as an empty exclusion.
+ */
+function exclusionsOf(body: string): string[] {
+	return (sectionText(body, sectionTitle("outcome")) ?? "")
+		.split("\n")
+		.map((line) => lineAttributeOf(line.trim()))
+		.filter((attribute) => attribute?.key === "not-doing")
+		.map((attribute) => attribute?.value ?? "")
+		.filter((value) => value !== "");
+}
+
+/**
  * One `## Considered` line as the bands draw it.
  *
  * `because` is a string in the record because a band is drawn as three parts; a line that gives
@@ -180,7 +198,7 @@ function promiseOf(body: string): { promise: PlanPromise; checks: PromiseCheck[]
 			checks: checks.map((check) =>
 				check.run === undefined ? { claim: check.claim } : { claim: check.claim, run: check.run },
 			),
-			not_doing: bulletsOf(body, sectionTitle("not-doing")),
+			not_doing: exclusionsOf(body),
 			alternatives: bulletsOf(body, "Considered").map(alternativeOf),
 		},
 		checks,

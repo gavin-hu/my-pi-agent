@@ -74,7 +74,6 @@ function planBody(content: string): string {
 		"",
 		"— none: no interface moves in this plan",
 		"",
-		"## Not doing",
 		"",
 		"- Not renaming anything",
 		"",

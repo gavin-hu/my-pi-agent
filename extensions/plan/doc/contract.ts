@@ -93,7 +93,7 @@ export interface MovedField {
 export const MOVED_FIELDS: readonly MovedField[] = [
 	{ name: "outcome", section: `## ${sectionTitle("outcome")}` },
 	{ name: "checks", section: `## ${sectionTitle("verification")}` },
-	{ name: "not_doing", section: `## ${sectionTitle("not-doing")}` },
+	{ name: "not_doing", section: `## ${sectionTitle("outcome")}` },
 	{ name: "alternatives", section: `## ${sectionTitle("context")}` },
 ];
 

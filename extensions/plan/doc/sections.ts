@@ -23,7 +23,6 @@ export type SectionId =
 	| "context"
 	| "rules"
 	| "contracts"
-	| "not-doing"
 	| "changes"
 	| "risks"
 	| "verification"
@@ -57,6 +56,9 @@ export interface SectionRule {
  * one twice: the claim, the constraint, the boundary, the delta, the risks, the proof, the steps, the
  * tree. What each section's body owes is `SHAPE_RULES`' row for the same id.
  *
+ * `## Not doing` is not a section any more: the boundary is `— not-doing:` lines under the goal, where
+ * the brief puts it, so the plan states one thing where it used to state two.
+ *
  * The headings are the team brief's own words — `## Goal & Non-Goals`, `## Edge Cases & Failure
  * Modes`, `## Definition of Done` — because a plan written for another tool has to read the same as
  * one written here. The ids are shorter on purpose: they are keys, and a key that reads as prose is a
@@ -86,7 +88,6 @@ export const PLAN_SECTIONS: readonly SectionRule[] = [
 		refusal:
 			"the types, payloads, events or schema this change settles, one bullet each — or `— none: why` nothing at the boundary moves",
 	},
-	{ id: "not-doing", title: "Not doing", refusal: "what this deliberately leaves out" },
 	{
 		id: "changes",
 		title: "Changes",

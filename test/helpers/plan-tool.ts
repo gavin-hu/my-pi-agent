@@ -221,7 +221,6 @@ export function planStepsFixture(content: string): string {
 		"",
 		"— none: the frame's own rows settle nothing at the boundary",
 		"",
-		"## Not doing",
 		"",
 		"- Not renaming anything",
 		"",

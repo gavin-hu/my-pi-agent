@@ -10,6 +10,7 @@ import { describe, expect, test } from "bun:test";
 import { sectionProblems } from "./doc/contract.ts";
 import { LEGACY_LEDGER_MARKER, LEDGER_MARKER, LEDGER_SCHEMA, readLedger } from "./ledger.ts";
 import { composeSchemaTwo, type ComposeInput } from "./plan-compose.ts";
+import { readPlanDocument } from "./doc/projections.ts";
 import { signatureMap } from "./signature.ts";
 
 /** A body holding every required section, so a case can remove exactly one. */
@@ -26,7 +27,6 @@ const BODY = [
 	"",
 	"— none: no interface moves in this plan",
 	"",
-	"## Not doing",
 	"",
 	"- Not renaming a header",
 	"",
@@ -93,8 +93,16 @@ describe("a plan a review cannot be held to", () => {
 		expect(missing("## Definition of Done")).toContain("`## Definition of Done`");
 	});
 
-	test("no `## Not doing`", () => {
-		expect(missing("## Not doing")).toContain("`## Not doing`");
+	test("a plan with no `— not-doing:` line composes, and answers an empty boundary", () => {
+		// The boundary is a line under the goal, not a section: its absence is not a gap, and the
+		// promise answers an empty list rather than inventing one.
+		const composed = composeSchemaTwo({ content: BODY.replace("— not-doing: Not renaming a header\n", "") });
+		expect(composed.ok).toBe(true);
+		if (!composed.ok) return;
+		const read = readPlanDocument(composed.text);
+		expect(read.ok).toBe(true);
+		if (!read.ok) return;
+		expect(read.document.promise.not_doing).toEqual([]);
 	});
 
 	test("`## Execution Steps` holding no step is refused for the list, not the heading", () => {
