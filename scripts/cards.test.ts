@@ -124,6 +124,17 @@ describe("posting card palette", () => {
 		});
 		expect(drifted).toEqual([]);
 	});
+
+	test("is one palette, dark by construction, with none hidden behind a preference", () => {
+		// A page opened from `file://` carries the palette its own `:root` states: there is no served
+		// stylesheet to switch it, and a card is a fixed box rather than a page that follows a
+		// reader's preference. So the values above are the kit's *dark* tokens and the only palette
+		// this sheet has — a `prefers-color-scheme` block or a `[data-theme]` override would be a
+		// second palette no table here reads, because every value above comes from one block.
+		const css = stylesheet();
+		expect(css).not.toContain("prefers-color-scheme");
+		expect(css).not.toContain("[data-theme");
+	});
 });
 
 describe("posting card pages", () => {

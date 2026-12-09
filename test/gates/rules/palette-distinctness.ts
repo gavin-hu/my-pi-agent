@@ -18,6 +18,12 @@
  *    (`--on-accent`) or its glyph (`--tick`). A status is ink plus a glyph; a background behind words is a
  *    hue carrying a meaning on its own, which the two rules above just spent themselves forbidding.
  *
+ * Two rosters, one question: the five brand roles, and the five categorical hues (`hue1`…`hue5`, the inks
+ * a list separates its kinds with). Separation is asked of both, because two categories a reader cannot
+ * tell apart are one category; survival is asked of the brand roles only, because a category's label still
+ * sits beside its ink, so a projection may collapse two hues without a meaning lost — and because
+ * `hue4`/`hue5` *are* `ok`/`warn` by Pi's closed token set, the pair `MARKED` already holds apart by glyph.
+ *
  * The arithmetic is this file's own, like `theme-ramp.ts`'s and for the same reason: a law that imported
  * `lib/base/colour.ts` could be broken by editing the tree it judges, and a metric that reads the tree it
  * measures proves nothing. The floors are the law's too, and `palette.test.ts` imports them from here, so
@@ -40,6 +46,20 @@ export const ROLES: ReadonlyArray<{ role: string; variable: string; meaning: str
 	{ role: "ok", variable: "success", meaning: "done" },
 	{ role: "warn", variable: "warning", meaning: "caution" },
 	{ role: "stop", variable: "danger", meaning: "refusal" },
+];
+
+/**
+ * The five categorical hues, and the theme colour each is painted by.
+ *
+ * `lib/surface/tui/tokens.ts`'s `TUI_TOKENS` mapping restated, so a theme's inks are judged here while a
+ * remap still collides in `test/theme.test.ts`, which reads the mapping itself.
+ */
+export const HUES: ReadonlyArray<{ role: string; token: string }> = [
+	{ role: "hue1", token: "accent" },
+	{ role: "hue2", token: "mdListBullet" },
+	{ role: "hue3", token: "mdCode" },
+	{ role: "hue4", token: "success" },
+	{ role: "hue5", token: "warning" },
 ];
 
 /** Two roles with different meanings owe this many degrees of hue, or else the luminance step below. */
@@ -194,6 +214,33 @@ function inksOf(theme: Theme): Map<string, string> {
 	return inks;
 }
 
+/** A theme colour token's ink: the hex it names, or the variable it points at when that is a colour. */
+function inkOf(theme: Theme, token: string): string | undefined {
+	const value = theme.colors[token];
+	if (typeof value !== "string" || value === "") return undefined;
+	return value.startsWith("#") ? value : theme.vars[value];
+}
+
+/** One palette's categorical inks, by role, in `HUES`' order. */
+function huesOf(theme: Theme): Map<string, string> {
+	const inks = new Map<string, string>();
+	for (const { role, token } of HUES) {
+		const ink = inkOf(theme, token);
+		if (ink !== undefined) inks.set(role, ink);
+	}
+	return inks;
+}
+
+/** The pairs of one roster a reader cannot tell apart, in the words a reader can act on. */
+function separationProblems(page: string, inks: Map<string, string>): string[] {
+	return pairsOf(inks)
+		.filter(({ gap, step }) => gap < SEPARATION && step < LUMEN_STEP)
+		.map(
+			({ one, other, gap, step }) =>
+				`${page}: ${one} → ${other} is ${gap.toFixed(1)}° of hue and ${step.toFixed(2)}:1 apart, under ${SEPARATION}° and ${LUMEN_STEP}:1`,
+		);
+}
+
 /** Every pair of roles that means different things, with the numbers a reader can be held to. */
 function pairsOf(inks: Map<string, string>): { one: string; other: string; gap: number; step: number }[] {
 	const pairs: { one: string; other: string; gap: number; step: number }[] = [];
@@ -225,12 +272,8 @@ function themeProblems(name: string, theme: Theme): string[] {
 		problems.push(`${page}: ${missing.map(({ role }) => role).join(", ")} is painted by the terminal, not the theme`);
 		return problems;
 	}
-	for (const { one, other, gap, step } of pairsOf(inks)) {
-		if (gap < SEPARATION && step < LUMEN_STEP) {
-			problems.push(
-				`${page}: ${one} → ${other} is ${gap.toFixed(1)}° of hue and ${step.toFixed(2)}:1 apart, under ${SEPARATION}° and ${LUMEN_STEP}:1`,
-			);
-		}
+	problems.push(...separationProblems(page, inks));
+	for (const { one, other } of pairsOf(inks)) {
 		const [a, b] = [inks.get(one) ?? "", inks.get(other) ?? ""];
 		for (const kind of ["deutan", "protan"] as const) {
 			const apart = distance(simulate(a, kind), simulate(b, kind));
@@ -242,6 +285,17 @@ function themeProblems(name: string, theme: Theme): string[] {
 		}
 	}
 	return problems;
+}
+
+/** One palette's categorical problems: two hues a reader cannot tell apart are one category. */
+function hueProblems(name: string, theme: Theme): string[] {
+	const page = `themes/${name}.json`;
+	const inks = huesOf(theme);
+	const missing = HUES.filter(({ role }) => !inks.has(role));
+	if (missing.length > 0) {
+		return [`${page}: ${missing.map(({ role }) => role).join(", ")} is not a colour this theme names`];
+	}
+	return separationProblems(page, inks);
 }
 
 /** A status ink painted as a background with neither its own ink nor its glyph in the same block. */
@@ -259,7 +313,7 @@ function fillProblems(path: string, css: string): string[] {
 
 export const paletteDistinctness: Law = {
 	id: "palette-distinctness",
-	why: "five roles that mean different things stay apart in hue or luminance, survive a colour-vision projection or say which glyph separates them, and never fill without their own ink",
+	why: "five roles that mean different things stay apart in hue or luminance, survive a colour-vision projection or say which glyph separates them, and never fill without their own ink; the five categorical hues stay apart too",
 	check(tree: Tree): string[] {
 		const problems: string[] = [];
 		for (const name of THEMES) {
@@ -269,6 +323,7 @@ export const paletteDistinctness: Law = {
 				continue;
 			}
 			problems.push(...themeProblems(name, JSON.parse(raw) as Theme));
+			problems.push(...hueProblems(name, JSON.parse(raw) as Theme));
 		}
 		for (const path of tree.paths()) {
 			if (!path.startsWith(COMPONENTS) || !path.endsWith(".ts") || path.endsWith(".test.ts")) continue;
