@@ -32,7 +32,6 @@ class StatusBar implements Component {
 	constructor(
 		private readonly read: () => StatusSnapshot,
 		private readonly getTheme: () => Theme,
-		private readonly home: string | undefined,
 	) {}
 
 	invalidate(): void {
@@ -46,7 +45,7 @@ class StatusBar implements Component {
 		const theme = this.getTheme();
 		const target = Math.max(1, width);
 		return this.cache.keyed([target, theme, snapshotKey(snapshot)], () =>
-			buildLines(snapshot, theme, this.home).map((line) => renderLine(line, target, theme)),
+			buildLines(snapshot, theme).map((line) => renderLine(line, target, theme)),
 		);
 	}
 }
@@ -57,9 +56,8 @@ export function createFooter(
 	footerData: FooterData,
 	read: () => StatusSnapshot,
 	getTheme: () => Theme,
-	home: string | undefined,
 ): Component & { dispose?(): void } {
-	const bar = new StatusBar(read, getTheme, home);
+	const bar = new StatusBar(read, getTheme);
 	bar.dispose = footerData.onBranchChange(() => tui.requestRender());
 	return bar;
 }

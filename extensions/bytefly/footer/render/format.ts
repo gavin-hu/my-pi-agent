@@ -1,13 +1,13 @@
 /**
  * Pure formatting helpers for the status bar.
  *
- * These never touch the terminal; they turn numbers and paths into the short
- * strings the bar shows. Styling happens in `lines.ts`.
+ * These never touch the terminal; they turn numbers into the short strings the bar shows.
+ * Styling happens in `lines.ts`; a path's ladder is `lib/base/text.ts`'s `formatCwd`, because
+ * the footer and the rail above the editor draw the same directory in the same three forms.
  */
 
 import type { ThinkingLevel } from "@earendil-works/pi-agent-core";
 import { stripTerminalSequences, truncateToWidth } from "@earendil-works/pi-tui";
-import { shortenPath } from "../../../../lib/base/text.ts";
 import { gaugeRole } from "../../../../lib/surface/tui/gauge.ts";
 import type { TuiRole } from "../../../../lib/surface/tui/tokens.ts";
 import { CONFIG } from "../config.ts";
@@ -42,29 +42,6 @@ export function formatCost(cost: number, currency: Currency = DEFAULT_CURRENCY):
 /** Rounded percentage, or `?` when the value is unknown. */
 export function formatPercent(percent: number | null): string {
 	return percent === null ? "?" : `${Math.round(percent)}%`;
-}
-
-/** The final path segment. */
-function basename(path: string): string {
-	const parts = path.split("/").filter(Boolean);
-	return parts.at(-1) ?? path;
-}
-
-/**
- * Shorten a working directory.
- * `0` = full (`~/repo/project`), `1` = `~/project`, `2` = `project`.
- */
-export function formatCwd(cwd: string, home: string | undefined, level: 0 | 1 | 2): string {
-	// `shortenPath` normalizes separators and replaces the home prefix, so the
-	// level-1/2 logic below only splits an already-normalized path.
-	const shortened = shortenPath(cwd, home);
-	if (level === 0) return shortened;
-	const base = basename(shortened);
-	if (level === 2) return base;
-	if (shortened === "~") return "~";
-	if (shortened.startsWith("~/")) return `~/${base}`;
-	const parts = shortened.split("/").filter(Boolean);
-	return parts.length <= 2 ? shortened : `…/${parts.slice(-2).join("/")}`;
 }
 
 /** The design role a context percentage is drawn in. Neutral until it crosses a threshold. */
