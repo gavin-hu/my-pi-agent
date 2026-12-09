@@ -8,10 +8,14 @@
  * pair owes. A suite reads the table instead of restating a floor, so retuning a token cannot slip
  * past a number nobody updated.
  *
- * The floors are WCAG's except {@link STEP} and {@link QUIET}, which are the kit's own: a raised
- * plane has to be *visible* above the one below it, and the faintest text colour has to stay a
- * distinct step under the next one rather than a hundredth away from a second name for one colour.
+ * The ratio is the floor's — `lib/base/colour.ts` — and this module keeps only what is the kit's: the
+ * opaque projection of a tint, and the floors. The floors are WCAG's except {@link STEP} and
+ * {@link QUIET}, which are the kit's own: a raised plane has to be *visible* above the one below it,
+ * and the faintest text colour has to stay a distinct step under the next one rather than a hundredth
+ * away from a second name for one colour.
  */
+
+import { ratio } from "../../lib/base/colour.ts";
 
 /** Body text: WCAG AA for normal-size text, 4.5:1. */
 export const AA = 4.5;
@@ -87,6 +91,15 @@ function channels(colour: string): { rgb: [number, number, number]; alpha: numbe
 	};
 }
 
+/**
+ * The contrast ratio between two colours, 1..21: the floor's own.
+ *
+ * Read here rather than written again, so a floor and the palette held to it cannot measure in two
+ * arithmetics. Every value this is handed is hex: a translucent token is composited by {@link over}
+ * first, which is why the alpha parsing below never reaches the ratio.
+ */
+export { ratio };
+
 /** One colour laid over an opaque one: what a lane's tinted paper is. */
 export function over(top: string, bottom: string): string {
 	const { rgb, alpha } = channels(top);
@@ -98,19 +111,4 @@ export function over(top: string, bottom: string): string {
 				.padStart(2, "0"),
 		)
 		.join("")}`;
-}
-
-/** WCAG relative luminance. */
-function luminance(colour: string): number {
-	const [r, g, b] = channels(colour).rgb.map((channel) => {
-		const value = channel / 255;
-		return value <= 0.03928 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
-	}) as [number, number, number];
-	return 0.2126 * r + 0.7152 * g + 0.0722 * b;
-}
-
-/** The contrast ratio between two colours, 1..21. */
-export function ratio(a: string, b: string): number {
-	const [lighter, darker] = [luminance(a), luminance(b)].sort((left, right) => right - left);
-	return (lighter + 0.05) / (darker + 0.05);
 }
