@@ -23,7 +23,6 @@ import { type Tree, withFiles } from "../tree.ts";
  */
 const OWED: Readonly<Record<string, readonly string[]>> = {
 	board: ["lib/surface/web/contrast.ts"],
-	test: ["lib/kernel/core/storage.ts"],
 };
 
 /** Where a module belongs, once its roots are known. */

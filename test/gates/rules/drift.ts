@@ -7,7 +7,7 @@
  * index is compared against the tree and the word budgets only ever fall.
  */
 
-import { RESERVED_PATHS, type StorageHome } from "../../../lib/kernel/core/storage.ts";
+import { RESERVED_PATHS, type StorageHome } from "../storage.ts";
 import { drifted, type Row, total } from "../../helpers/ratchet.ts";
 import type { Law } from "../law.ts";
 import { type Tree, withFiles } from "../tree.ts";
