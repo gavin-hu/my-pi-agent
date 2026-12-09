@@ -65,6 +65,16 @@ describe("a presentation", () => {
 		expect(presented.review).toBeUndefined();
 	});
 
+	test("an edit that moves the merge subject ends the ask the run was made for", () => {
+		// The run is evidence for one sentence, and a retitle derives another: the ask goes with the words it
+		// signed rather than waiting for a pen the landing door would then refuse (#1540).
+		const card = verifying();
+		const presented = stepOf(card, { kind: "present", sign: "review", verified: run() }, CORE);
+		const retitled = stepOf(presented, { kind: "edit", title: "another outcome" }, CORE);
+		expect(liveRequest(retitled)).toBeUndefined();
+		expect(requestRefusal(retitled)).toContain("has nothing presented");
+	});
+
 	test("refuses a session that is neither the holder nor the lead, because a queue is not a postbox", () => {
 		const card = written();
 		expect(refusal(applyOp(card, presentOf(card), OTHER, NOW, boardOf(card)))).toContain(

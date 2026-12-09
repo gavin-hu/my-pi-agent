@@ -16,6 +16,8 @@ import type { Contract } from "../../../lib/record/board/contract.ts";
 import { promiseEvidence, speaks } from "../../../lib/record/board/sign.ts";
 import { laneOf } from "../../../lib/record/board/lane.ts";
 import { gateOf } from "./round.ts";
+import { reasonFor } from "./reason.ts";
+import { droppedLine, presentGate } from "./signs.ts";
 
 /** The contract every case signs, so a changed line is a changed promise. */
 const CONTRACT = {
@@ -84,6 +86,20 @@ describe("speaks", () => {
 });
 
 describe("the gate agrees with the rule", () => {
+	test("a reworded contract keeps the approval and shows the wording moved", () => {
+		// #1540's own demonstration: this card's contract was reworded twice while the pen's approval stood,
+		// because a promise's digest never moves for a title. The record keeps the sign and the line says it
+		// stopped speaking, which is the whole of what lets the pen read the words before re-signing.
+		const signed = approvedOn({ lane: "plan" });
+		const reworded: Card = {
+			...signed,
+			contract: { ...signed.contract, goal: "the webhook accepts refunds" } as Card["contract"],
+		};
+		expect(speaks(reworded, "approve")).toBeUndefined();
+		expect(reworded.contract?.approved).toBeDefined();
+		expect(reasonFor(reworded, () => "1m")?.text).toContain("the wording changed");
+	});
+
 	test("a re-worded contract is back in plan owing its approval, and asks for the same through the gate", () => {
 		// #1532: the record survived the re-record and the sign stopped, so the lane derivation and the
 		// gate every count inherits are the two readers a printed name contradicted.
@@ -111,19 +127,41 @@ describe("the review sign under the same rule", () => {
 		expect(speaks(changed, "review")).toBeUndefined();
 	});
 
-	test("a card-shaped edit leaves the spot-check speaking", () => {
-		// #1049's shape: presented green, then the holder cleared a dead `dependsOn` and a title.
-		// None of these can change what the contract's command read, so the sign still speaks.
+	test("a card-shaped edit that leaves the merge subject alone keeps the spot-check speaking", () => {
+		// #1049's shape: presented green, then the holder cleared a dead `dependsOn` and raised the priority.
+		// Neither reaches the words the merge will carry, so the sign still speaks and the reply says nothing.
 		const signed = stepOf(
 			presentedReview(verifying(), { cmd: "bun run check", exit: 0, at: NOW }),
 			{ kind: "review" },
 			PERSON,
 		);
-		const edited = stepOf(
-			signed,
-			{ kind: "edit", dependsOn: [], title: "a different outcome", paths: ["lib/record/workflow/"], priority: "high" },
-			CORE,
-		);
+		const edited = stepOf(signed, { kind: "edit", dependsOn: [], type: "bug", priority: "high" }, CORE);
 		expect(speaks(edited, "review")).toMatchObject({ by: signed.review?.by });
+		expect(droppedLine(signed, edited)).toBeUndefined();
+	});
+
+	test("an edit that derives a different subject drops the spot-check and says so", () => {
+		// #1535's shape: a spot-check signed one sentence, and a retitle — or a rescoping — leaves the merge
+		// about to carry another. The sign goes with it, the approval it was executed under stays, and the
+		// reply names the drop instead of leaving the holder to meet it at the next refusal.
+		const signed = stepOf(
+			presentedReview(verifying(), { cmd: "bun run check", exit: 0, at: NOW }),
+			{ kind: "review" },
+			PERSON,
+		);
+		const retitled = stepOf(signed, { kind: "edit", title: "a different outcome" }, CORE);
+		expect(speaks(retitled, "review")).toBeUndefined();
+		expect(speaks(retitled, "approve")).toBeDefined();
+		// The drop hands the signature back to `present` rather than to nothing.
+		expect(presentGate(retitled, "review", CORE)).toBeUndefined();
+		expect(droppedLine(signed, retitled)).toContain("merge subject moved");
+		// The paths half of the derivation moves the subject just as a title does.
+		const rescoped = stepOf(signed, { kind: "edit", paths: ["extensions/board/card/"] }, CORE);
+		expect(speaks(rescoped, "review")).toBeUndefined();
+		// A parked card is named the door its lane opens: `present` refuses until the park is answered.
+		const parked = stepOf(signed, { kind: "move", lane: "blocked", why: "waiting on the owner" }, CORE);
+		const parkedEdit = stepOf(parked, { kind: "edit", title: "a different outcome" }, CORE);
+		expect(speaks(parkedEdit, "review")).toBeUndefined();
+		expect(droppedLine(parked, parkedEdit)).toContain(`\`card resume #${parkedEdit.id}\` first, then \`card present`);
 	});
 });

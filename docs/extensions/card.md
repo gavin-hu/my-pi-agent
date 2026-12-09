@@ -111,8 +111,8 @@ every write, so it converges rather than serializing ([two machines, one store](
 - `done` is terminal: a card finished by mistake is dropped and re-added at a new number. Nothing prunes itself.
 - Ownership is a session id, not a lock. A card whose owner's record reads `gone` is pooled by the next start's
   sweep, whatever the card calls that owner; no record is not a session that stopped, and that waits for a person.
-- A note, and an edit naming only `title`, `paths`, `priority`, or `dependsOn`, leave a sign speaking; a write that
-  could change what the spot-check covered — a contract, a sign, a release, a `resign` — stops it, and a park does not.
+- A note, or an edit that leaves the merge subject alone, keeps a sign speaking; an edit that derives another subject
+  drops the spot-check and any presented ask in the same write and says so — as a contract, a sign, a release or a `resign` does; a park does not.
 - The seat is not the pen, and the pen is not the holder's: a session signs only a card it does not hold, and only
   after that card's session presented it.
 - A contract is one card's: a plan file another card already records is refused, naming that card, because a
