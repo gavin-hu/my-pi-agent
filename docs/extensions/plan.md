@@ -2,9 +2,9 @@
 
 Plan mode keeps the session read-only, then hands you a plan to approve.
 
-<img src="../../assets/screens/plan.png" alt="The terminal plan review on a plan from this repository's own store: a Plan Review title rule naming the plan file, the plan's title, its Outcome and Context as prose, its Not doing as three decisions, a scroll gauge naming the section and the visible line range, and the Esc/a/r/w, scroll, and section-jump hints" width="2000" height="1620">
+<img src="../../assets/screens/plan.png" alt="The terminal plan review on a plan from this repository's own store: a Plan Review title rule naming the plan file, the plan's title, its claim and context as prose, its not-doing lines, a scroll gauge naming the section and the visible line range, and the Esc/a/r/w, scroll, and section-jump hints" width="2000" height="1620">
 
-On that screen `◼` is a done step, `◻` a pending one, a dot marks what changed — and a `?` row above the body is a required section a hand edit removed.
+On that screen `◼` is a done step, `◻` a pending one, a dot marks what changed — and a `?` row above the body is a required section a hand edit removed. The picture above predates this contract and is owed a re-shoot.
 
 - **Nothing in your tree is written** until you approve — no file, no command, no commit, the plan
   file aside. A card still in `plan` refuses a write until `card advance <id>`, so approval and the move are two steps.
@@ -57,35 +57,33 @@ under the same name: a contract write would point the card at a new file and dro
 
 <img src="../../assets/screens/plans.png" alt="The /plans board: a header rule naming the Unsigned lane with that lane's 16 kB at its right edge; a strip of four lane counts — Unsigned 4, Approved 2, Closed 1, Unrecorded 1; four plan rows with the focused one accented, each carrying its step progress and age; the focused file's stem and size; and the hint row of Esc, Enter, d, s, S, r, Tab and scroll keys" width="1680" height="496">
 
-**The plan file.** Its title, then eight sections in this order, then one HTML comment: the ledger, which no
-renderer draws and no person edits.
+**The plan file.** Its title, then the eight sections below in this order, then one HTML comment: the ledger,
+which no renderer draws and no person edits. The headings are a team brief's own words, so a plan written
+elsewhere reads the same here.
 
 ```text
-# <title>          composed from the title you give `write`; the body never types it
-## Outcome         the claim; becomes the session goal
-## Context         why now, what exists, what else was on the table
-## Not doing       the boundary of the buy
-## Changes         one ### per surface, each `— medium:` drawn in a text fence, or
-                   `— list: why`, or `— none: why`, and its `— files: ~ a.ts · + b.ts`
-## Risks           a bullet each, or `— none: why`
-## Verification    claims ending `— run: cmd` or `— judged`, and the kind first:
-                     — reproduces: <case> · <command> · <before> → <after>   a fix
-                     — keeps: <invariant> · <command> · <before> → <after>  a refactor
-## Steps           the steps, one outcome per top-level item; your todo list
-## File changes    composed from those marks: + added, ~ changed, − removed, then the path — grouped in the page
+# <title>                        composed from the title you give `write`; the body never types it
+## Goal & Non-Goals              the claim; becomes the session goal — then `— not-doing:` a line each
+## Context & Reference Patterns  why now, what exists, what to mirror, and `— files: ~ a.ts · + b.ts`
+## Domain Rules & State…         optional: invariant, `A -> B`, role, idempotency key
+## Data & Interface Contracts    type, payload, event, schema — or `— none: why`
+## Edge Cases & Failure Modes    a bullet each, ending `— guard: <what stops it>`, or `— none: why`
+## Definition of Done            `— keeps:`/`— reproduces:` with its two readings, then claims
+## Execution Steps               one outcome per top-level item, each ending `— gate: cmd | judged`
+## File Changes                   composed from the `— files:` marks: + added, ~ changed, − removed
 ```
 
-The two readings on `## Verification` are the before-and-after a reviewer compares, and they are signed with
-their section like every other word. Any other heading is yours.
+The two readings on `## Definition of Done` are the before-and-after a reviewer compares, signed with their
+section like every other word. `## Domain Rules & State Invariants` is the one a plan may leave out; any other
+heading is yours.
 
 Approval signs every section: one digest each, computed from the parser's words. A checkbox state, a
 `[DONE:n]` marker and a paragraph's soft wrap are not words, so a tick or a re-wrap keeps the signature
 while one edited sentence names the section that moved. The ledger also records `closed`: the checks a
 landing left unproven, each by the digest of its words, and the merge that answered them. Your card's
 landing writes it — the board announces the merge, and a session that starts without having heard the
-announcement stamps the same close from that record. Where the plan declared its files, that close compares
-them with the merge's own list, records any difference as a deviation naming the surface that promised the
-file, and a plan no card records is never closed, nor one closed by instruction.
+announcement stamps the same close from that record. Where the plan declared its files, that close compares them
+with the merge's own list and records any difference as a deviation; a plan no card records is never closed.
 **Progress.** The todo list is what is next; a completed row ticks its step in the plan file, and a box is not a word.
 
 **Review screen keys.** `a` approve (`y`/`Enter` confirms), `r` refine inline, `Esc` keep planning, `x` exit
@@ -107,15 +105,17 @@ tools and refuses every call that is not on it.
 ## Limits
 
 - Read-only is a guard rail against accidents, not a sandbox — extensions share Pi's permissions.
-- A plan holds at most 50 steps and 256 KiB. Steps are the list under `## Steps`, or the `## Approach` a stored plan
-  kept — read as one section, never rewritten. A missing or out-of-order section is refused before writing, as is a
-  schema-1 promise field (`outcome`, `checks`, `not_doing`, `alternatives`), naming the section that holds it — and a
-  body spelling the ledger's opener, naming its line. Every shape fault is named at once and counted, never one per
-  write. A `###` under `## Changes` states its medium and draws it, or why a list carries the change; `— none:` names
-  its reason. A `## Verification` claim ending `— run:` ticks itself when that command runs, and names the area's
-  command — `bun test extensions/plan/`, not a file's, since a moved case strands it. A card's `verify` is one of
-  those claims, named at the present. An empty `## Outcome` is refused too: the goal is read from it. The board's
-  seat cannot enter plan mode; `/lead drop` first.
+- A plan holds at most 50 steps and 256 KiB. Steps are the list under `## Execution Steps`, or the `## Approach` a
+  stored plan kept — read as one section, never rewritten. A missing or out-of-order section is refused before
+  writing, as is a schema-1 promise field (`outcome`, `checks`, `not_doing`, `alternatives`), naming the section that
+  holds it — and a body spelling the ledger's opener, naming its line. Every shape fault is named at once and
+  counted, never one per write. `— none:` names its reason, on the sections that take it. A `## Definition of Done`
+  claim ending `— run:` ticks itself when that command runs, and names the area's command —
+  `bun test extensions/plan/`, not a file's, since a moved case strands it. A card's `verify` is one of those
+  claims, named at the present. An empty `## Goal & Non-Goals` is refused too: the goal is read from it. The
+  board's seat cannot enter plan mode; `/lead drop` first.
+- **Two shapes are refused, by name**: a schema-1 promise block and a `schema: 2` ledger. A signature over a
+  heading cannot mean the same over an id, so an older plan is rewritten with `plan write`
 - The board refuses the model's `plan` `enter` while the session holds no card of its own: claim one first, so
   the plan has a card to record it against, or the refusal names the way out. `/plan` and Shift+Tab are the
   person's doors and are not gated.
