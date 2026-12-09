@@ -31,7 +31,8 @@ import {
 } from "../../../lib/surface/http/index.ts";
 import { THEME_JS, THEME_JS_PATH } from "../../../lib/surface/page/theme.ts";
 import { coerceAnnotations, type PlanAnnotation } from "../feedback.ts";
-import { coerceFieldNotes, type FieldNote } from "../field-note.ts";
+import type { PlanNote } from "../ledger.ts";
+import { coercePageNotes } from "../plan-note.ts";
 import type { ReviewCaller, ReviewRole } from "../types.ts";
 import { REVIEW_CLIENT_JS, REVIEW_MODULE_FILES } from "./web-client.ts";
 import { renderReviewPage, type ReviewPageData } from "./web-page.ts";
@@ -64,7 +65,7 @@ export interface ReviewContext {
 	 * `notes` are the field notes the same page wrote, and they ride the same write: one save,
 	 * one revision guard, one byte cap, and neither channel can land without the other.
 	 */
-	save: (annotations: PlanAnnotation[], notes: readonly FieldNote[], rev: string) => Promise<SaveResult>;
+	save: (annotations: PlanAnnotation[], notes: readonly PlanNote[], rev: string) => Promise<SaveResult>;
 	/** Called after the owner's save; the server resolves the session once the response has flushed. */
 	onSaved: (annotations: PlanAnnotation[]) => void;
 	/** Called after a successful approve; the server resolves the session once the response has flushed. */
@@ -76,7 +77,7 @@ export interface ReviewContext {
 /** The annotations a body held and the write's own report, or the refusal to send instead. */
 export type Settled =
 	| { response: ServeResponse }
-	| { annotations: PlanAnnotation[]; notes: FieldNote[]; result: Extract<SaveResult, { ok: true }> };
+	| { annotations: PlanAnnotation[]; notes: PlanNote[]; result: Extract<SaveResult, { ok: true }> };
 
 /** One request a route may act on, after the dispatcher's guards and body read. */
 export interface RouteRequest {
@@ -142,7 +143,7 @@ async function settleAnnotations(ctx: ReviewContext, body: string): Promise<Sett
 	const record = parsed as { annotations?: unknown; notes?: unknown; rev?: unknown } | null;
 	const annotations = coerceAnnotations(record?.annotations);
 	if (!annotations) return { response: jsonError(400, "The annotations are malformed.") };
-	const notes = coerceFieldNotes(record?.notes);
+	const notes = coercePageNotes(record?.notes);
 	if (!notes) return { response: jsonError(400, "The field notes are malformed.") };
 	const rev = typeof record?.rev === "string" && REVISION.test(record.rev) ? record.rev : undefined;
 	if (rev === undefined) {

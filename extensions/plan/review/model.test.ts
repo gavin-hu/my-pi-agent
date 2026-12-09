@@ -10,6 +10,7 @@
 import { describe, expect, test } from "bun:test";
 import { sectionDigests } from "../doc/digest.ts";
 import { composeSchemaTwo } from "../plan-compose.ts";
+import { withPlanNotes } from "../plan-note.ts";
 import { reviewModel } from "./model.ts";
 
 const BODY = [
@@ -75,7 +76,7 @@ describe("reviewModel", () => {
 			"Approach",
 			"File Changes",
 		]);
-		expect(model.counts).toEqual({ steps: 2, done: 0, comments: 0 });
+		expect(model.counts).toEqual({ steps: 2, done: 0, notes: 0 });
 		expect(model.steps.map((step) => step.content)).toEqual(["Read the file", "Draw the model"]);
 		expect(model.empty).toBe(false);
 	});
@@ -85,6 +86,21 @@ describe("reviewModel", () => {
 		expect(model.gaps).toEqual([]);
 		expect(model.promise).toContainEqual({ kind: "outcome", text: "The review reads one model." });
 		expect(model.promise).toContainEqual({ kind: "check", text: "The gate passes", index: 0 });
+	});
+
+	test("carries each note under the line its quote names, and counts it", () => {
+		const noted = withPlanNotes(plan(BODY), [
+			{
+				at: "2026-12-09T10:00:00.000Z",
+				section: "outcome",
+				quote: "The review reads one model.",
+				text: "say which model",
+			},
+		]);
+		const model = reviewModel({ content: noted });
+		expect(model.counts.notes).toBe(1);
+		expect(model.notes[0]?.note.text).toBe("say which model");
+		expect(model.notes[0]?.line).toBe(noted.split("\n").indexOf("The review reads one model."));
 	});
 
 	test("marks a section only when the baseline it is compared against says it moved", () => {

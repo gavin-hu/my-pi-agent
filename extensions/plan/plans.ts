@@ -42,7 +42,7 @@ import { scanDoc } from "./doc/scan.ts";
 import { extractChecks, extractPlanSteps, setCheckStatuses, stepMarks, type StepMark } from "./doc/projections.ts";
 import type { PlanState } from "./ledger.ts";
 
-import type { FieldNote } from "./field-note.ts";
+import type { PlanNote } from "./ledger.ts";
 import type { PlanDeferred } from "./types.ts";
 
 /** Largest plan accepted, in UTF-8 bytes. */
@@ -189,7 +189,7 @@ export interface PlanStore {
 		cwd: string,
 		planPath: string,
 		annotations: PlanAnnotation[],
-		options?: { author?: string; expect?: string; notes?: readonly FieldNote[] },
+		options?: { author?: string; expect?: string; notes?: readonly PlanNote[] },
 	): Promise<StoredPlan>;
 	/**
 	 * The line a one-time migration wants reported, or undefined.
@@ -466,7 +466,7 @@ export function createPlanStore(pi: ExtensionAPI, options: { now?: () => Date; d
 		cwd: string,
 		planPath: string,
 		annotations: PlanAnnotation[],
-		options: { author?: string; expect?: string; notes?: readonly FieldNote[] } = {},
+		options: { author?: string; expect?: string; notes?: readonly PlanNote[] } = {},
 	): Promise<StoredPlan> =>
 		writeBody(cwd, planPath, async (plan) => {
 			// The anchor, taken in the same turn as the write it guards: a save names the revision
@@ -490,7 +490,7 @@ export function createPlanStore(pi: ExtensionAPI, options: { now?: () => Date; d
 			const content =
 				options.notes === undefined
 					? annotated
-					: (await import("./field-note.ts")).withFieldNotes(annotated, options.notes, author);
+					: (await import("./plan-note.ts")).withPlanNotes(annotated, options.notes);
 			// The same cap `write` keeps: a page can hold more comments than a plan may carry, and
 			// a file past this limit is one `write` then refuses to refine — the plan would be
 			// stuck behind its own comments. Checked here, inside the queue and before the write.

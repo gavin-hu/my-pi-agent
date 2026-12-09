@@ -42,14 +42,21 @@ function v2(body = V2_BODY): string {
 	return `${body}\n\n${renderLedger({ schema: LEDGER_SCHEMA, revision: 2, sections: {}, deviations: [] })}`;
 }
 
-/** The same file, carrying the field notes a review page wrote into its ledger. */
+/** The same file, carrying the notes a review filed against its sections. */
 function v2WithNotes(): string {
 	return `${V2_BODY}\n\n${renderLedger({
 		schema: LEDGER_SCHEMA,
 		revision: 2,
 		sections: {},
 		deviations: [],
-		comments: [{ field: "outcome", author: "lily", text: "say what the 429 answers" }],
+		notes: [
+			{
+				at: "2026-12-09T10:00:00.000Z",
+				section: "outcome",
+				quote: "The API answers 429.",
+				text: "say what the 429 answers",
+			},
+		],
 	})}`;
 }
 
@@ -70,14 +77,21 @@ describe("a schema-2 plan as a document", () => {
 		const read = readPlanDocument(v2WithNotes());
 		expect(read.ok).toBe(true);
 		if (!read.ok) return;
-		expect(read.document.comments).toEqual([{ field: "outcome", author: "lily", text: "say what the 429 answers" }]);
+		expect(read.document.notes).toEqual([
+			{
+				at: "2026-12-09T10:00:00.000Z",
+				section: "outcome",
+				quote: "The API answers 429.",
+				text: "say what the 429 answers",
+			},
+		]);
 	});
 
 	test("a plan with no notes answers an empty list, not a missing one", () => {
 		const read = readPlanDocument(v2());
 		expect(read.ok).toBe(true);
 		if (!read.ok) return;
-		expect(read.document.comments).toEqual([]);
+		expect(read.document.notes).toEqual([]);
 	});
 
 	test("the promise is read out of the sections, not kept beside them", () => {
@@ -99,11 +113,12 @@ describe("a schema-2 plan as a document", () => {
 		expect(read.document.steps.map((step) => step.content)).toEqual(["Add the bucket"]);
 	});
 
-	test("no block comments: a schema-2 comment is a quote in the body", () => {
+	test("the body carries no note: a comment a reader writes is a record, not a quote in the prose", () => {
 		const read = readPlanDocument(v2());
 		expect(read.ok).toBe(true);
 		if (!read.ok) return;
-		expect(read.document.comments).toEqual([]);
+		expect(read.document.body).not.toContain("[!REVIEW]");
+		expect(read.document.notes).toEqual([]);
 	});
 });
 

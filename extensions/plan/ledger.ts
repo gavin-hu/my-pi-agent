@@ -1,18 +1,20 @@
 /**
  * A plan's ledger (pure): the machine's half of the file, and only that.
  *
- * A schema-2 plan is markdown a person reads, then one HTML comment a machine writes. The
- * comment is where a digest, a revision, an approval and a close can live without a renderer
- * showing them and without a reviewer reading YAML: it sits last, so an edit to the plan's
- * words never rewrites it, and it holds nothing a person reads as prose.
+ * A plan is markdown a person reads, then one HTML comment a machine writes. The comment is where a
+ * digest, a revision, an approval, a close and the notes a review filed can live without a renderer
+ * showing them and without a reviewer reading YAML: it sits last, so an edit to the plan's words never
+ * rewrites it, and it holds nothing a person reads as prose but a note — the one record a person wrote
+ * and a machine keeps.
  *
  * The encoding is plain JSON with a fixed key order rather than the schema-1 YAML subset,
  * because nothing here is hand-edited — every write regenerates the comment whole. So the only
  * reader that matters is `readLedger` and the only writer is `renderLedger`, and `renderLedger`
  * emits only what `readLedger` reads: the round trip is a test, not a hope.
  *
- * This is not a dialect reader. A schema-1 promise block and a schema-2 ledger are both refused by
- * name (`plan-file.ts` and this module's schema check): this build writes schema 3 and reads it.
+ * This is not a dialect reader. A schema-1 promise block and a ledger of any schema but the one below
+ * are refused by name (`plan-file.ts` and this module's schema check): this build writes schema 4 and
+ * reads it.
  *
  * The frame has two openers for one record: the sentinel this build writes, and the one a previous
  * build wrote, which every stored plan still carries. A body may spell neither — the writer refuses
@@ -24,11 +26,14 @@ import { PLAN_SECTIONS, type SectionId, sectionById } from "./doc/sections.ts";
 /**
  * The one schema whose plan file this build writes.
  *
- * 3 keys a section by its id and signs the body alone, where 2 keyed it `"<occurrence>\u0000<Title>"`
- * and folded the heading into the digest. Nothing reads 2: a stored plan written by an older build is
- * refused by name, because a schema-2 signature would have to be re-taken to mean the same thing.
+ * 4 holds a note as the person's own words — `{ at, section, quote?, text, resolved? }` — where 3 keyed
+ * one by a promise row (`field`, `index`) and 2 by `"<occurrence>\u0000<Title>"`, and 4 signs the body
+ * as it reads where 3 signed it with the reviewer's marker lines stripped out. Nothing reads 3 or
+ * below: a signature taken over text somebody else's comments were removed from cannot be re-derived
+ * once a note lives in this block, so a stored plan is written again by `plan write` and the refusal
+ * says so.
  */
-export const LEDGER_SCHEMA = 3;
+export const LEDGER_SCHEMA = 4;
 /** Hex characters a section digest keeps: enough to name a revision's change, small enough to read. */
 export const DIGEST_LENGTH = 7;
 /**
@@ -46,13 +51,25 @@ export const LEDGER_MARKER = `<!-- ${LEDGER_SENTINEL}`;
  */
 export const LEGACY_LEDGER_MARKER = "<!-- plan-ledger: machine-written, do not edit -->";
 
-/** A note on a promise field, which YAML cannot hold as a blockquote. */
-export interface PlanComment {
-	/** The field it is about, e.g. `outcome` or `checks`. */
-	field: string;
-	/** The 0-based item, for a field that holds a list. */
-	index?: number;
-	author: string;
+/** Most characters a note's quote keeps: the words it names, never the paragraph they sat in. */
+export const MAX_QUOTE_LENGTH = 500;
+
+/**
+ * One note a person filed against a section of the plan.
+ *
+ * A note names a section and quotes the words it is about, so it survives every rewrite the plan can
+ * take: a section's id outlives its heading, and a line number and a promise row do not. The quote is
+ * what the reader was looking at, kept so a card can say what it was about after the words changed;
+ * where it is *drawn* is derived on every read (`doc/notes.ts`) and never stored, so a rewrite can
+ * never leave a placement behind that nothing can check.
+ */
+export interface PlanNote {
+	/** ISO instant the note was made: what orders a section's notes, and the page's to stamp. */
+	at: string;
+	/** The section it is filed under, as `PLAN_SECTIONS` names it — the key a signature uses too. */
+	section: string;
+	/** The words the reader had selected, when they had any. */
+	quote?: string;
 	text: string;
 	resolved?: boolean;
 }
@@ -113,13 +130,14 @@ export interface PlanLedger {
 	closed?: LedgerClose;
 	deviations: LedgerDeviation[];
 	/**
-	 * The field notes written from the review page, in the order they were made.
+	 * The notes a review filed against the plan's sections, in the order they were made.
 	 *
 	 * A note is prose a person reads, in a block that holds nothing a person reads as prose: the
-	 * exception is deliberate and it is not the first — a deviation's `did` and `because` are prose
-	 * too. The alternative was the schema-1 record's list, which this build no longer writes.
+	 * exception is deliberate, and a deviation's `did` and `because` are the other one. Both are the
+	 * record of a question rather than the plan's words, which is why neither is in the body — a body
+	 * that carried a comment read as a plan with a comment in it, and every digest had to strip it.
 	 */
-	comments?: PlanComment[];
+	notes?: PlanNote[];
 }
 
 /**
@@ -155,7 +173,7 @@ export const LEDGER_KEYS = [
 	"approved",
 	"closed",
 	"deviations",
-	"comments",
+	"notes",
 ] as const;
 
 /** Whether this text holds a ledger's frame at all, in either opener. */
@@ -314,37 +332,42 @@ function deviationsOf(value: unknown): LedgerDeviation[] | string | undefined {
 }
 
 /**
- * The field notes, when the file carries ones: the record's list, read the same way.
+ * The notes, when the file carries ones: what each is about, and what it says.
  *
- * `field` names a promise band the page draws and `index` names which row of it, so a note sits
- * where a reader saw the row it is about. `author` is who wrote it and is never absent — an empty
- * one is the owner — and `resolved` is the settlement a reviewer can leave, kept as the record
- * keeps it.
+ * `at` is the instant the note was made and orders it among its section's notes; `section` is an
+ * identity a signature and a digest key by, so a value that is not one of the plan's sections is
+ * refused rather than carried — a note nothing can place is a note nothing can draw. `quote` is
+ * optional because a note on a whole section has no words to name. The ledger checks the shape of a
+ * note and nothing about the body: whether the plan still holds that section, and whether the quote
+ * still lands on a block, is each reader's question (`plan-note.ts`, `doc/notes.ts`).
  */
-function commentsOf(value: unknown): PlanComment[] | string | undefined {
+function notesOf(value: unknown): PlanNote[] | string | undefined {
 	if (value === undefined) return undefined;
-	if (!Array.isArray(value)) return "`comments` must be a list";
-	const found: PlanComment[] = [];
+	if (!Array.isArray(value)) return "`notes` must be a list";
+	const found: PlanNote[] = [];
 	for (const [at, item] of value.entries()) {
-		if (typeof item !== "object" || item === null || Array.isArray(item)) return `\`comments[${at}]\` must be a map`;
+		if (typeof item !== "object" || item === null || Array.isArray(item)) return `\`notes[${at}]\` must be a map`;
 		const fields = item as Record<string, unknown>;
-		if (typeof fields.field !== "string" || fields.field.trim() === "")
-			return `\`comments[${at}].field\` must name a field`;
+		if (typeof fields.at !== "string" || fields.at.trim() === "")
+			return `\`notes[${at}].at\` must be an ISO instant`;
+		if (Number.isNaN(Date.parse(fields.at))) return `\`notes[${at}].at\` is not an instant: ${fields.at}`;
+		if (typeof fields.section !== "string" || sectionById(fields.section as SectionId) === undefined)
+			return `\`notes[${at}].section\` is not a section: ${PLAN_SECTIONS.map((row) => row.id).join(", ")}`;
 		if (typeof fields.text !== "string" || fields.text.trim() === "")
-			return `\`comments[${at}].text\` must say what it says`;
-		if (typeof fields.author !== "string") return `\`comments[${at}].author\` must be a name`;
-		if (
-			fields.index !== undefined &&
-			(typeof fields.index !== "number" || !Number.isInteger(fields.index) || fields.index < 0)
-		)
-			return `\`comments[${at}].index\` must be a whole number`;
+			return `\`notes[${at}].text\` must say what it says`;
+		if (fields.quote !== undefined) {
+			if (typeof fields.quote !== "string" || fields.quote.trim() === "")
+				return `\`notes[${at}].quote\` must name the words the reader saw`;
+			if (fields.quote.length > MAX_QUOTE_LENGTH)
+				return `\`notes[${at}].quote\` is past ${MAX_QUOTE_LENGTH} characters`;
+		}
 		if (fields.resolved !== undefined && typeof fields.resolved !== "boolean")
-			return `\`comments[${at}].resolved\` must be true or false`;
+			return `\`notes[${at}].resolved\` must be true or false`;
 		found.push({
-			field: fields.field,
-			...(fields.index === undefined ? {} : { index: fields.index as number }),
-			author: fields.author,
+			at: fields.at,
+			section: fields.section,
 			text: fields.text,
+			...(fields.quote === undefined ? {} : { quote: fields.quote }),
 			...(fields.resolved === undefined ? {} : { resolved: fields.resolved }),
 		});
 	}
@@ -363,7 +386,7 @@ export function readLedger(text: string): LedgerRead {
 	if (frame === undefined) {
 		return {
 			ok: false,
-			error: { line: 1, message: "the plan has no ledger: a schema-2 plan ends in its machine block" },
+			error: { line: 1, message: "the plan has no ledger: a plan ends in its machine block" },
 		};
 	}
 	if ("error" in frame) return { ok: false, error: frame.error };
@@ -374,7 +397,7 @@ export function readLedger(text: string): LedgerRead {
 	if (end < frame.at + frame.open.length) {
 		return {
 			ok: false,
-			error: { line: markerLine, message: "the ledger is not closed: a schema-2 plan ends its block with `-->`" },
+			error: { line: markerLine, message: "the ledger is not closed: a plan ends its block with `-->`" },
 		};
 	}
 	// The JSON is the slice between the opener and the closer. The sentinel opens the comment it
@@ -411,7 +434,7 @@ export function readLedger(text: string): LedgerRead {
 			error: {
 				line: lineOfField(start, json, "schema"),
 				field: "schema",
-				message: `this ledger is schema ${String(fields.schema)}; this build writes and reads schema ${LEDGER_SCHEMA}`,
+				message: `this ledger is schema ${String(fields.schema)}; this build writes and reads schema ${LEDGER_SCHEMA} — write the plan again with \`plan write\` to record it in schema ${LEDGER_SCHEMA}`,
 			},
 		};
 	}
@@ -427,7 +450,7 @@ export function readLedger(text: string): LedgerRead {
 	let approved: LedgerApproval | undefined;
 	let closed: LedgerClose | undefined;
 	let deviations: LedgerDeviation[] | undefined;
-	let comments: PlanComment[] | undefined;
+	let notes: PlanNote[] | undefined;
 	try {
 		const readApproval = approvalOf(fields.approved);
 		if (typeof readApproval === "string") throw new Error(readApproval);
@@ -438,9 +461,9 @@ export function readLedger(text: string): LedgerRead {
 		const readDeviations = deviationsOf(fields.deviations);
 		if (typeof readDeviations === "string") throw new Error(readDeviations);
 		deviations = readDeviations;
-		const readComments = commentsOf(fields.comments);
-		if (typeof readComments === "string") throw new Error(readComments);
-		comments = readComments;
+		const readNotes = notesOf(fields.notes);
+		if (typeof readNotes === "string") throw new Error(readNotes);
+		notes = readNotes;
 	} catch (error) {
 		const message = error instanceof Error ? error.message : String(error);
 		// The field a name in the message starts with is the one to point at, e.g. `approved.by`.
@@ -472,7 +495,7 @@ export function readLedger(text: string): LedgerRead {
 			...(card === undefined ? {} : { card }),
 			...(approved === undefined ? {} : { approved }),
 			...(closed === undefined ? {} : { closed }),
-			...(comments === undefined ? {} : { comments }),
+			...(notes === undefined ? {} : { notes }),
 		},
 	};
 }
@@ -509,16 +532,16 @@ function ordered(ledger: PlanLedger): Record<string, unknown> {
 		deviations: ledger.deviations,
 		// Only when a note exists: a plan without one keeps a key set every build knows, and the
 		// version this build writes is unchanged. A file that carries a note is refused by an older
-		// build *by name* (`unknownKey`), loudly and without stripping it — the cost stated in the card.
-		...(ledger.comments === undefined || ledger.comments.length === 0
+		// build *by name* (`unknownKey`), loudly and without stripping it — the cost this card states.
+		...(ledger.notes === undefined || ledger.notes.length === 0
 			? {}
 			: {
-					comments: ledger.comments.map((comment) => ({
-						field: comment.field,
-						...(comment.index === undefined ? {} : { index: comment.index }),
-						author: comment.author,
-						text: comment.text,
-						...(comment.resolved === undefined ? {} : { resolved: comment.resolved }),
+					notes: ledger.notes.map((note) => ({
+						at: note.at,
+						section: note.section,
+						...(note.quote === undefined ? {} : { quote: note.quote }),
+						text: note.text,
+						...(note.resolved === undefined ? {} : { resolved: note.resolved }),
 					})),
 				}),
 	};
