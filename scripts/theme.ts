@@ -83,7 +83,8 @@ export const pageColors: PageColors = readPageColors(THEME_FILE);
 export const pageVars: Readonly<Record<string, string>> = (() => {
 	const parsed: unknown = JSON.parse(readFileSync(THEME_FILE, "utf-8"));
 	const document = asThemeDocument(parsed);
-	if (document === undefined) throw new Error(`${THEME_FILE}: not a theme file; expected vars, colors, and export maps`);
+	if (document === undefined)
+		throw new Error(`${THEME_FILE}: not a theme file; expected vars, colors, and export maps`);
 	return document.vars;
 })();
 
