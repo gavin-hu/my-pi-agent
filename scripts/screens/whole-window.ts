@@ -33,7 +33,7 @@ import { useDefaultKeybindings } from "../keybindings.ts";
 import { setThemeInstance, theme } from "../theme.ts";
 import { renderingFor } from "../tools/index.ts";
 import { TRANSCRIPT_NOTICE } from "../transcript-fixture.ts";
-import { DEMO_PROJECT, HERO_GOAL, HERO_TODOS, SCREEN_TUI } from "./fixtures/index.ts";
+import { HERO_GOAL, HERO_TODOS, SCREEN_TUI } from "./fixtures/index.ts";
 
 /** The tokens the hero's footer reports, and the dollars the shipped rate table charges for them. */
 export const HERO_TOKENS = { input: 42_000, output: 8_000, cacheRead: 96_000, cacheWrite: 0 } as const;
@@ -74,7 +74,6 @@ function pricedTokens(tokens: { input: number; output: number; cacheRead: number
 
 /** The preview bar's snapshot, every field populated. */
 export const CHROME_SNAPSHOT: StatusSnapshot = {
-	cwd: DEMO_PROJECT,
 	branch: "main",
 	// A lead who is also on the team: the seat is held by a named session, so the bar names it.
 	teammateName: "gavin",
