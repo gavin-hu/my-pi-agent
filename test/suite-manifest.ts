@@ -72,6 +72,8 @@ export const EXTENSION_SUITES: Record<string, readonly string[]> = {
 		"update/update-action",
 		"update/update-patch",
 		"update/update-state",
+		"where/format",
+		"where/runtime",
 		"working/working",
 		"extension",
 	],

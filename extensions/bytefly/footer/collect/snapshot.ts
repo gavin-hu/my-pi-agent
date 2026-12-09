@@ -91,7 +91,6 @@ export function createSnapshotReader(
 			: null;
 
 		return {
-			cwd: ctx.cwd,
 			teammateName,
 			branch: footerData.getGitBranch(),
 			statuses: footerData.getExtensionStatuses(),
