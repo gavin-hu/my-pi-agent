@@ -11,7 +11,7 @@
  */
 
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
-import { onRailsSuppressed, onUpperRailChanged } from "../../lib/host/rails.ts";
+import { announceRailChanged, onRailsSuppressed, onUpperRailChanged } from "../../lib/host/rails.ts";
 import { hasOpen } from "../../lib/record/todo/list.ts";
 import { DEFAULT_TODO_CONFIG, type TodoConfig } from "./config.ts";
 import { shouldNudge } from "./nudge.ts";
@@ -84,11 +84,14 @@ export function createTodoRuntime(pi?: Pick<ExtensionAPI, "events">): TodoRuntim
 		}
 		const snapshot = todos;
 		ctx.ui.setWidget(WIDGET_KEY, (_tui, theme) => new TodoWidget(snapshot, theme));
+		// A rail now sits below this one (`where`), and a re-set widget is appended to the
+		// stack: announcing is what lets that rail re-assert itself back under it.
+		if (pi) announceRailChanged(pi, "todo");
 	};
 
 	// Re-assert the list when the goal above it changes: Pi re-inserts a widget
 	// on every set, so a goal update would otherwise sink the list below it. Todo
-	// is the bottom rail, so it does not announce.
+	// announces in turn, because `where` re-asserts on it.
 	if (pi)
 		onUpperRailChanged(pi, "todo", () => {
 			if (lastTuiCtx) syncWidget(lastTuiCtx);

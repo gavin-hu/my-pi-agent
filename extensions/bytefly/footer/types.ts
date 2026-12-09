@@ -81,7 +81,6 @@ export interface ModelInfo {
 
 /** Everything the bar needs, gathered once per render. */
 export interface StatusSnapshot {
-	cwd: string;
 	/**
 	 * The name the bar draws for this session: the label a join settled for it, resolved against
 	 * the team.

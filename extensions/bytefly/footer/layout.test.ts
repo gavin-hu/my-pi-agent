@@ -32,7 +32,7 @@ describe("the repaint key", () => {
 	]);
 
 	const painted = (snapshot: StatusSnapshot): string =>
-		buildLines(snapshot, fakeTheme, "/home/u")
+		buildLines(snapshot, fakeTheme)
 			.map((line) => renderLine(line, 100, fakeTheme))
 			.join("\n");
 
@@ -141,43 +141,51 @@ describe("the repaint key", () => {
 describe("line layout", () => {
 	const WIDTHS = [100, 80, 60, 40, 24, 16];
 	const render = (width: number, snapshot = fullSnapshot()): string[] =>
-		buildLines(snapshot, fakeTheme, "/home/u").map((line) => renderLine(line, width, fakeTheme));
+		buildLines(snapshot, fakeTheme).map((line) => renderLine(line, width, fakeTheme));
 
 	test("a line that fits keeps its padding and never takes the truncation path", () => {
 		// The fit path returns the assembled line: padded to the width, no ellipsis. It is
 		// the branch that matters — `truncateToWidth` walks the string character by
 		// character, so reaching it on a line that already fits cost a frame's worth of
-		// work on every repaint.
-		const [line1] = buildLines(fullSnapshot(), fakeTheme, "/home/u");
-		const rendered = renderLine(line1, 200, fakeTheme);
+		// work on every repaint. Row 2 is the line that has two zones at every width.
+		const [, line2] = buildLines(fullSnapshot(), fakeTheme);
+		const rendered = renderLine(line2, 200, fakeTheme);
 		expect(visibleWidth(rendered)).toBe(200);
 		expect(rendered).not.toContain("…");
 	});
 
-	test("fills the width and right-aligns the right zone", () => {
-		const [line1] = buildLines(fullSnapshot(), fakeTheme, "/home/u");
+	test("anchors the place at the left and right-aligns the news", () => {
+		// The split is what keeps the bar still: a fact arriving on the right grows the zone
+		// towards the margin, so the place never moves, and the place is anchored at column 0.
+		const statuses = new Map([
+			[STATUS_KEYS.jobsFailure, `${GLYPHS.jobsFailure} 1`],
+			[STATUS_KEYS.worktree, `${GLYPHS.worktree} smoke`],
+		]);
+		const [line1] = buildLines(fullSnapshot({ statuses }), fakeTheme);
 		const rendered = renderLine(line1, 100, fakeTheme);
 
 		expect(visibleWidth(rendered)).toBe(100);
-		expect(rendered).toContain("~/repo/project");
 		expect(rendered).toContain(`${GLYPHS.branch} main`);
-		expect(rendered.endsWith(`${GLYPHS.worktree} smoke`)).toBe(true);
+		expect(rendered).toContain(`${GLYPHS.worktree} smoke`);
+		expect(rendered.endsWith(`${GLYPHS.jobsFailure} 1`)).toBe(true);
+		expect(rendered.trimEnd().endsWith(`${GLYPHS.worktree} smoke`)).toBe(false);
 	});
 
 	test("renders every resource segment at full width", () => {
-		const [line1, line2] = buildLines(fullSnapshot(), fakeTheme, "/home/u");
+		const [line1, line2] = buildLines(fullSnapshot(), fakeTheme);
 		const rendered = renderLine(line2, 100, fakeTheme);
 
 		expect(visibleWidth(rendered)).toBeLessThanOrEqual(100);
 		for (const text of ["62%", "$0.31", "R96k CH 87%", "opus-4.5", "high"]) {
 			expect(rendered).toContain(text);
 		}
-		expect(renderLine(line2, 100, fakeTheme)).toContain(`${GLYPHS.plan} plan`);
-		expect(renderLine(line1, 100, fakeTheme)).not.toContain(`${GLYPHS.plan} plan`);
+		// The mode qualifies the place, not the meters: it leads row 1 and never rides row 2.
+		expect(renderLine(line1, 100, fakeTheme)).toContain(`${GLYPHS.plan} plan`);
+		expect(rendered).not.toContain(`${GLYPHS.plan} plan`);
 	});
 
 	test("gives up the gauge's blocks before any fact on the resource line", () => {
-		const [, line2] = buildLines(fullSnapshot(), fakeTheme, "/home/u");
+		const [, line2] = buildLines(fullSnapshot(), fakeTheme);
 		const cells = (line: string): number =>
 			[...line].filter((cell) => cell === GLYPHS.gaugeFull || cell === GLYPHS.gaugeEmpty).length;
 		const facts = ["62%", "/200k", "$0.31", "R96k CH 87%", "opus-4.5"];
@@ -203,7 +211,7 @@ describe("line layout", () => {
 	});
 
 	test("drops low-priority segments as the width shrinks", () => {
-		const [, line2] = buildLines(fullSnapshot(), fakeTheme, "/home/u");
+		const [, line2] = buildLines(fullSnapshot(), fakeTheme);
 		const narrow = renderLine(line2, 40, fakeTheme);
 
 		expect(visibleWidth(narrow)).toBeLessThanOrEqual(40);
@@ -211,50 +219,52 @@ describe("line layout", () => {
 		expect(narrow).not.toContain("R96k");
 	});
 
-	test("drops the mode slot before clipping the model on a narrow bar", () => {
-		const [line1, line2] = buildLines(fullSnapshot(), fakeTheme, "/home/u");
+	test("keeps the mode's word on the place line while the meter line sheds facts", () => {
+		const [line1, line2] = buildLines(fullSnapshot(), fakeTheme);
 
+		// The mode is the one always-present fact of row 1, so it outlives the chips beside it;
+		// the model closes row 2 and survives the width row 1 has no claim on.
+		expect(renderLine(line1, 24, fakeTheme)).toContain(`${GLYPHS.plan} plan`);
 		expect(renderLine(line2, 24, fakeTheme)).toContain("opus-4.5");
-		expect(renderLine(line1, 24, fakeTheme)).not.toContain(GLYPHS.plan);
 	});
 
 	test("keeps the page up as its glyph once the port stops fitting", () => {
 		const statuses = new Map([[STATUS_KEYS.http, `${GLYPHS.http} 4780`]]);
-		const [line1] = buildLines(fullSnapshot({ statuses }), fakeTheme, "/home/u");
+		const [line1] = buildLines(fullSnapshot({ statuses }), fakeTheme);
 
 		expect(renderLine(line1, 40, fakeTheme)).toContain(`${GLYPHS.http} 4780`);
 		// Narrower than the port fits, but wide enough for the glyph: the bar still says a
 		// page is up, and stops spending columns on the number.
-		const narrow = renderLine(line1, 30, fakeTheme);
+		const narrow = renderLine(line1, 20, fakeTheme);
 		expect(narrow).toContain(GLYPHS.http);
 		expect(narrow).not.toContain("4780");
 	});
 
 	test("drops the page port before the branch it sits beside", () => {
 		const statuses = new Map([[STATUS_KEYS.http, `${GLYPHS.http} 4780`]]);
-		const [line1] = buildLines(fullSnapshot({ statuses }), fakeTheme, "/home/u");
-		const rendered = renderLine(line1, 24, fakeTheme);
+		const [line1] = buildLines(fullSnapshot({ statuses }), fakeTheme);
+		const rendered = renderLine(line1, 16, fakeTheme);
 
 		expect(rendered).toContain(`${GLYPHS.branch} main`);
 		expect(rendered).not.toContain(GLYPHS.http);
 	});
 
 	test("drops tokens before cost", () => {
-		const [, line2] = buildLines(fullSnapshot(), fakeTheme, "/home/u");
-		const rendered = renderLine(line2, 50, fakeTheme);
+		const [, line2] = buildLines(fullSnapshot(), fakeTheme);
+		const rendered = renderLine(line2, 40, fakeTheme);
 
 		expect(rendered).toContain("$0.31");
 		expect(rendered).not.toContain("↑42k");
 	});
 
 	test("never exceeds a very small width", () => {
-		const [line1, line2] = buildLines(fullSnapshot(), fakeTheme, "/home/u");
+		const [line1, line2] = buildLines(fullSnapshot(), fakeTheme);
 		expect(visibleWidth(renderLine(line1, 8, fakeTheme))).toBeLessThanOrEqual(8);
 		expect(visibleWidth(renderLine(line2, 8, fakeTheme))).toBeLessThanOrEqual(8);
 	});
 
 	test("never glues adjacent segments together as the width shrinks", () => {
-		const [line1, line2] = buildLines(fullSnapshot(), fakeTheme, "/home/u");
+		const [line1, line2] = buildLines(fullSnapshot(), fakeTheme);
 		for (let width = 6; width <= 120; width++) {
 			for (const line of [line1, line2]) {
 				const rendered = renderLine(line, width, fakeTheme);
@@ -278,12 +288,12 @@ describe("line layout", () => {
 		expect(rendered.startsWith(" ")).toBe(true);
 	});
 
-	test("reads the resource line as the mode, then the room it qualifies", () => {
-		const [line1, line2] = buildLines(fullSnapshot(), fakeTheme, "/home/u");
-		const rendered = renderLine(line2, 100, fakeTheme);
+	test("reads the place line as the mode, then where the work lands", () => {
+		const [line1, line2] = buildLines(fullSnapshot(), fakeTheme);
+		const rendered = renderLine(line1, 100, fakeTheme);
 
-		expect(rendered).toContain(`${GLYPHS.plan} plan${SEPARATORS.item}`);
-		expect(renderLine(line1, 100, fakeTheme)).not.toContain(`${GLYPHS.plan} plan`);
+		expect(rendered).toContain(`${GLYPHS.plan} plan${SEPARATORS.item}${GLYPHS.branch} main`);
+		expect(renderLine(line2, 100, fakeTheme)).not.toContain(`${GLYPHS.plan} plan`);
 	});
 
 	test("keeps a failed job when the identity line sheds everything else", () => {
@@ -291,20 +301,20 @@ describe("line layout", () => {
 			[STATUS_KEYS.planMode, `${GLYPHS.plan} plan`],
 			[STATUS_KEYS.jobsFailure, `${GLYPHS.jobsFailure} 1`],
 		]);
-		const [line1] = buildLines(fullSnapshot({ statuses }), fakeTheme, "/home/u");
-		const rendered = renderLine(line1, 20, fakeTheme);
+		const [line1] = buildLines(fullSnapshot({ statuses }), fakeTheme);
+		const rendered = renderLine(line1, 12, fakeTheme);
 
-		expect(rendered).toContain(`${GLYPHS.jobsFailure} 1`);
+		expect(rendered).toContain("✗1");
 		expect(rendered).not.toContain("main");
 	});
 
 	test("counts wide characters correctly", () => {
-		const [line1] = buildLines(fullSnapshot({ cwd: "/home/u/項目", branch: null }), fakeTheme, "/home/u");
+		const [line1] = buildLines(fullSnapshot({ branch: "項目" }), fakeTheme);
 		expect(visibleWidth(renderLine(line1, 6, fakeTheme))).toBeLessThanOrEqual(6);
 	});
 
 	test("returns one line with no newline", () => {
-		const [line1] = buildLines(fullSnapshot(), fakeTheme, "/home/u");
+		const [line1] = buildLines(fullSnapshot(), fakeTheme);
 		expect(renderLine(line1, 80, fakeTheme)).not.toContain("\n");
 	});
 
