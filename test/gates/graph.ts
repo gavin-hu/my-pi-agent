@@ -4,7 +4,11 @@
  * `test/helpers/graph.ts` answers the same questions for the suites, but it takes a path and reads the
  * file itself — so a law handed a fixture could not use it, and a law that reached the disk would be
  * exactly the cheat this wave removes. This module is the seam: specifiers from a file's text, a
- * relative specifier resolved against the tree's own paths, and a closure walk from one entry.
+ * specifier resolved against the tree's own paths, and a closure walk from one entry.
+ *
+ * A package specifier resolves through the `package.json` that names it, so nothing here spells a
+ * layout: `@gavin-hu/bytefly/lib/x` is `lib/x` under the package root that declares `@gavin-hu/bytefly`,
+ * which is the repository root today and `packages/bytefly` once the trees move.
  *
  * It answers the *placement* question, which is about who depends on a module rather than when they pay
  * for it: every edge counts, a dynamic `import()` and an `import type` included.
@@ -86,18 +90,88 @@ export function join(base: string, relative: string): string {
 	return folded.join("/");
 }
 
+/** One `package.json` the tree holds: the directory it roots, its name, and the entries it declares. */
+interface Package {
+	/** The directory the manifest sits in, `""` at the repository root. */
+	readonly root: string;
+	/** The name a specifier addresses it by, `""` when the manifest names none. */
+	readonly name: string;
+	/** `pi.extensions` as written, `[]` when the manifest declares none. */
+	readonly entries: readonly string[];
+}
+
+/** One read of the tree's manifests: a closure resolves an edge per edge, and each parse is the same one. */
+const packaged = new WeakMap<Tree, Package[]>();
+
+/** What one manifest says, or `undefined` when the tree holds no manifest there or it does not parse. */
+function manifestOf(text: string | undefined): Omit<Package, "root"> | undefined {
+	if (text === undefined) return undefined;
+	let parsed: unknown;
+	try {
+		parsed = JSON.parse(text);
+	} catch {
+		return undefined;
+	}
+	if (typeof parsed !== "object" || parsed === null) return undefined;
+	const manifest = parsed as { name?: unknown; pi?: { extensions?: unknown } };
+	const declared = manifest.pi?.extensions;
+	return {
+		name: typeof manifest.name === "string" ? manifest.name : "",
+		entries: Array.isArray(declared) ? declared.filter((entry): entry is string => typeof entry === "string") : [],
+	};
+}
+
+/** Every package the tree holds: each manifest it can read, with the directory that roots it. */
+function packagesIn(tree: Tree): Package[] {
+	const cached = packaged.get(tree);
+	if (cached !== undefined) return cached;
+	const found: Package[] = [];
+	for (const path of tree.paths()) {
+		if (path !== "package.json" && !path.endsWith("/package.json")) continue;
+		const manifest = manifestOf(tree.text(path));
+		if (manifest !== undefined) found.push({ root: dirOf(path), ...manifest });
+	}
+	packaged.set(tree, found);
+	return found;
+}
+
+/** The first of a path's three candidates the tree holds: as written, with `.ts`, or a directory's index. */
+function existing(tree: Tree, at: string): string | undefined {
+	return [at, `${at}.ts`, `${at}/index.ts`].find((candidate) => tree.text(candidate) !== undefined);
+}
+
 /**
- * The path a relative specifier names, or `undefined` when the tree holds none.
+ * The tree path a package specifier names under the package root that declares it, or `undefined`.
+ *
+ * `@gavin-hu/bytefly/lib/x` names `lib/x` under whichever root the tree gives that name, so this reader
+ * never spells a layout: the repository root today, `packages/bytefly` once the trees move. A specifier
+ * that names no package the tree holds is not the tree's business, and one that climbs out of its package
+ * answers nothing rather than folding into a path beside it.
+ */
+function packagePath(tree: Tree, specifier: string): string | undefined {
+	const parts = specifier.split("/");
+	const scoped = specifier.startsWith("@");
+	const name = parts.slice(0, scoped ? 2 : 1).join("/");
+	const rest = parts.slice(scoped ? 2 : 1);
+	// A package name alone names a manifest's own entry points, which are the runtime's question; `..`
+	// would fold to a path beside the package, which no specifier may reach.
+	if (rest.length === 0 || rest.includes("..")) return undefined;
+	const pkg = packagesIn(tree).find((candidate) => candidate.name === name);
+	return pkg === undefined ? undefined : join(pkg.root, rest.join("/"));
+}
+
+/**
+ * The path a specifier names, or `undefined` when the tree holds none.
  *
  * A specifier may carry its extension or leave it off — `./x.ts`, `./x`, `./dir` — so the candidates
- * are tried in that order and the first the tree holds wins. A bare package name is not the tree's
- * business and answers `undefined`.
+ * are tried in that order and the first the tree holds wins; a package specifier (`@gavin-hu/x/lib/y`)
+ * gets the same three, rooted at the package that declares the name. A host package, an unknown one or
+ * a bare package name answers `undefined`.
  */
 export function resolveSpecifier(tree: Tree, from: string, specifier: string): string | undefined {
-	if (!specifier.startsWith(".")) return undefined;
-	const at = join(dirOf(from), specifier);
-	const candidates = [at, `${at}.ts`, `${at}/index.ts`];
-	return candidates.find((candidate) => tree.text(candidate) !== undefined);
+	if (specifier.startsWith(".")) return existing(tree, join(dirOf(from), specifier));
+	const at = packagePath(tree, specifier);
+	return at === undefined ? undefined : existing(tree, at);
 }
 
 /**
@@ -122,12 +196,18 @@ export function reach(tree: Tree, entry: string, staticOnly = false): Set<string
 	return seen;
 }
 
-/** The extension `extensions/<name>/index.ts` entries the tree holds, sorted. */
+/**
+ * Every entry the tree's manifests declare, sorted — `pi.extensions` is the authority, not a directory.
+ *
+ * Each declaration is resolved against the package root that wrote it, so `./extensions/board/index.ts`
+ * at the root and at `packages/bytefly` are the same answer to two layouts. A directory holding an
+ * `index.ts` that no manifest declares is not an entry: the manifest is a claim, and this reads the
+ * claim. An entry's name is the directory holding it (`entryName`, in `test/helpers/graph.ts`), which is
+ * why a package root cannot change what an extension is called.
+ */
 export function entriesOf(tree: Tree): string[] {
-	return tree
-		.paths()
-		.filter((path) => path.startsWith("extensions/") && path.endsWith("/index.ts"))
-		.filter((path) => path.split("/").length === 3)
+	return packagesIn(tree)
+		.flatMap((pkg) => pkg.entries.map((entry) => join(pkg.root, entry)))
 		.sort();
 }
 

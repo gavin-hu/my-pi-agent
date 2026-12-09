@@ -222,9 +222,9 @@ describe("landCardDoor — the seat's questions, before any git", () => {
 			kind: "landed",
 			text: `Landed: merge 44444444 — ${SUBJECT}\nproof: extensions/board/lead-gate.test.ts 59/0\npublished: origin main\nclosed: #856 is done\n  told jack`,
 		});
-		// The push is the landing's last shared act; the arena is removed after it.
-		expect(git.argv("push")).toEqual([["push", "origin", "HEAD:main"]]);
-		expect(git.argv("worktree")).toContainEqual(["worktree", "remove", "--force", "/repo/.pi/landing"]);
+		const arena = git.argv("worktree").find((args) => args[1] === "add")?.[3] ?? "";
+		expect(git.argv("push")).toEqual([["push", `--force-with-lease=main:${BASE}`, "origin", "HEAD:main"]]);
+		expect(git.argv("worktree")).toContainEqual(["worktree", "remove", "--force", arena]);
 	});
 
 	test("resumes a crash after the push: the chain names the merge, and the close is the retry", async () => {
