@@ -11,15 +11,15 @@ import type { Theme } from "@earendil-works/pi-coding-agent";
 import { stripTerminalSequences } from "@earendil-works/pi-tui";
 import { formatTokens, sanitize, sanitizeLine } from "../../../../lib/base/text.ts";
 import { gaugeBar } from "../../../../lib/surface/tui/gauge.ts";
-import { GLYPHS } from "../../../../lib/surface/tui/glyphs.ts";
+import { GLYPHS, SEPARATORS } from "../../../../lib/surface/tui/glyphs.ts";
 import { chip, separatorInk } from "../../../../lib/surface/tui/rows.ts";
 import { paint } from "../../../../lib/surface/tui/tokens.ts";
 import { CONFIG } from "../config.ts";
-import { contextRole, formatCost, formatCwd, formatPercent, thinkingColor, truncateLabel } from "./format.ts";
+import { contextRole, formatCost, formatPercent, thinkingColor, truncateLabel } from "./format.ts";
 import { compactStatus } from "./status.ts";
 import type { Segment, StatusSnapshot } from "../types.ts";
 
-/** Tertiary text: paths and de-emphasized meters. */
+/** Tertiary text: de-emphasized meters and the breakdown beside a total. */
 const faint = (theme: Theme, text: string): string => paint(theme, "faint", text);
 
 /**
@@ -32,27 +32,14 @@ function chipLabel(raw: string): string {
 		.trim();
 }
 
-export function pwdSegment(snapshot: StatusSnapshot, theme: Theme, home: string | undefined): Segment {
-	return {
-		id: "pwd",
-		weight: 2,
-		droppable: false,
-		separator: "",
-		forms: [
-			faint(theme, formatCwd(snapshot.cwd, home, 0)),
-			faint(theme, formatCwd(snapshot.cwd, home, 1)),
-			faint(theme, formatCwd(snapshot.cwd, home, 2)),
-		],
-	};
-}
-
 /**
  * The session's teammate name: the one the team knows it by, from the snapshot.
  *
  * The snapshot has already decided — a name the team does not hold arrives as `null` — so an
  * absent segment is the ordinary answer for a session that is not on the team, and the bar
- * names nobody rather than drawing a word the team never agreed to. Brackets and a brighter
- * token keep the name from reading as a trailing path segment.
+ * names nobody rather than drawing a word the team never agreed to. Brackets keep the name from
+ * reading as a status word beside the mode; a brighter token than the location chips says it is
+ * a person rather than a place.
  */
 export function teammateSegment(snapshot: StatusSnapshot, theme: Theme): Segment | null {
 	const name = snapshot.teammateName ? sanitizeLine(snapshot.teammateName) : "";
@@ -300,6 +287,10 @@ export function unpricedSegment(snapshot: StatusSnapshot, theme: Theme): Segment
  * Child-run spend, next to the session's own cost and never inside it: a
  * subagent runs in its own process, so its tokens are not the session's. The
  * roll-up covers the ledger's retained window (the last 500 runs).
+ *
+ * The count binds tight to its glyph (`↳4`), the way every compact count on the bar does
+ * (`↑42k`, `R96k`), while the price keeps a space because it carries a currency of its own
+ * (`↳ $0.008`), the same rule `◉ 4780` and `CH 70%` follow.
  */
 export function delegationSegment(snapshot: StatusSnapshot, theme: Theme): Segment | null {
 	const { runs, usage } = snapshot.delegation;
@@ -310,9 +301,9 @@ export function delegationSegment(snapshot: StatusSnapshot, theme: Theme): Segme
 	// delegation happened" is the part a narrow bar can still say. One ink: the total is the
 	// family's brightest member, and this is the subtraction beside it.
 	const forms = [
-		paint(theme, "faint", `${icon} ${runs} · ${cost}`),
+		paint(theme, "faint", `${icon}${runs}${SEPARATORS.item}${cost}`),
 		paint(theme, "faint", `${icon} ${cost}`),
-		paint(theme, "faint", `${icon} ${runs}`),
+		paint(theme, "faint", `${icon}${runs}`),
 		paint(theme, "faint", icon),
 	];
 	return {

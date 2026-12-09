@@ -33,7 +33,7 @@ import { useDefaultKeybindings } from "../keybindings.ts";
 import { setThemeInstance, theme } from "../theme.ts";
 import { renderingFor } from "../tools/index.ts";
 import { TRANSCRIPT_NOTICE } from "../transcript-fixture.ts";
-import { DEMO_HOME, DEMO_PROJECT, HERO_GOAL, HERO_TODOS, SCREEN_TUI } from "./fixtures/index.ts";
+import { DEMO_PROJECT, HERO_GOAL, HERO_TODOS, SCREEN_TUI } from "./fixtures/index.ts";
 
 /** The tokens the hero's footer reports, and the dollars the shipped rate table charges for them. */
 export const HERO_TOKENS = { input: 42_000, output: 8_000, cacheRead: 96_000, cacheWrite: 0 } as const;
@@ -127,7 +127,7 @@ function editorLines(width: number): string[] {
 
 /** The footer block: the two lines every whole-window frame draws at its bottom. */
 function footerLines(width: number): string[] {
-	return buildLines(CHROME_SNAPSHOT, theme, DEMO_HOME).map((line) => renderLine(line, width, theme));
+	return buildLines(CHROME_SNAPSHOT, theme).map((line) => renderLine(line, width, theme));
 }
 
 /**

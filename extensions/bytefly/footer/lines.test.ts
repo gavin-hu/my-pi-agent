@@ -14,15 +14,17 @@ describe("line composition", () => {
 		// A screen in the dock's slot is the terminal less this bar, so the count is the
 		// panel's budget as much as the bar's own shape: a third row here is a third row the
 		// panel must stop asking for, and `panel/layout.test.ts` reads it the same way.
-		expect(buildLines(fullSnapshot(), fakeTheme, "/home/u")).toHaveLength(FOOTER_ROWS);
+		expect(buildLines(fullSnapshot(), fakeTheme)).toHaveLength(FOOTER_ROWS);
 	});
 
-	test("routes state to the identity line and meters to the resource line", () => {
-		const [line1, line2] = buildLines(fullSnapshot(), fakeTheme, "/home/u");
+	test("routes the place to row 1's left and the meters to row 2", () => {
+		const [line1, line2] = buildLines(fullSnapshot(), fakeTheme);
 
-		expect(ids(line1.left)).toEqual(["pwd"]);
-		expect(ids(line1.right)).toEqual(["branch", "worktree"]);
-		expect(ids(line2.left)).toEqual(["mode", "context", "window", "cost", "tokens", "cache"]);
+		// The place is anchored left, so a chip arriving on the right moves nothing here.
+		expect(ids(line1.left)).toEqual(["mode", "branch", "worktree"]);
+		expect(ids(line1.right)).toEqual([]);
+		// The gauge leads row 2: the mode is off this row, so its column 0 is fixed.
+		expect(ids(line2.left)).toEqual(["context", "window", "cost", "tokens", "cache"]);
 		expect(ids(line2.right)).toEqual(["model", "thinking"]);
 	});
 
@@ -31,44 +33,46 @@ describe("line composition", () => {
 			[STATUS_KEYS.jobs, "▸ 1"],
 			[STATUS_KEYS.jobsFailure, `${GLYPHS.jobsFailure} 1`],
 		]);
-		const [line1] = buildLines(fullSnapshot({ statuses }), fakeTheme, "/home/u");
+		const [line1] = buildLines(fullSnapshot({ statuses }), fakeTheme);
 
-		expect(ids(line1.right)).toEqual(["alert", "statuses", "branch"]);
+		expect(ids(line1.right)).toEqual(["alert", "statuses"]);
 	});
 
-	test("draws the unpriced count beside the alert, above the location chips", () => {
+	test("draws the unpriced count beside the alert, never among the location chips", () => {
 		const usage = usageOf({ cost: 1.23, unpriced: 2, unpricedModels: [{ key: "a/b", records: 2 }] });
-		const [line1, line2] = buildLines(fullSnapshot({ usage }), fakeTheme, "/home/u");
+		const [line1, line2] = buildLines(fullSnapshot({ usage }), fakeTheme);
 
-		// A decision, not a measurement: the count is line 1's, and the price is only a price.
-		expect(ids(line1.right)).toEqual(["unpriced", "branch", "worktree"]);
-		expect(ids(line2.left)).toEqual(["mode", "context", "window", "cost"]);
+		// A decision, not a measurement: the count is line 1's right zone, and the price is only a price.
+		expect(ids(line1.right)).toEqual(["unpriced"]);
+		expect(ids(line1.left)).toEqual(["mode", "branch", "worktree"]);
+		expect(ids(line2.left)).toEqual(["context", "window", "cost"]);
 		expect(line2.left.find((segment) => segment.id === "cost")?.forms).toEqual(["$1.23"]);
 
 		const statuses = new Map([[STATUS_KEYS.jobsFailure, `${GLYPHS.jobsFailure} 1`]]);
-		const [withAlert] = buildLines(fullSnapshot({ usage, statuses }), fakeTheme, "/home/u");
-		expect(ids(withAlert.right)).toEqual(["alert", "unpriced", "branch"]);
+		const [withAlert] = buildLines(fullSnapshot({ usage, statuses }), fakeTheme);
+		expect(ids(withAlert.right)).toEqual(["alert", "unpriced"]);
 	});
 
-	test("routes the page port to line 1 right, as one segment", () => {
+	test("routes the page port to the place line, behind the location chips", () => {
 		const statuses = new Map([[STATUS_KEYS.http, `${GLYPHS.http} 4780`]]);
-		const [line1, line2] = buildLines(fullSnapshot({ statuses }), fakeTheme, "/home/u");
+		const [line1, line2] = buildLines(fullSnapshot({ statuses }), fakeTheme);
 
-		expect(ids(line1.right)).toEqual(["branch", "ports"]);
+		expect(ids(line1.left)).toEqual(["mode", "branch", "ports"]);
 		expect(ids(line2.left)).not.toContain("statuses");
 	});
 
 	test("keeps the worktree chip off the alert slot", () => {
 		const snapshot = fullSnapshot({ statuses: new Map([[STATUS_KEYS.worktree, `${GLYPHS.worktree} smoke`]]) });
-		const [line1, line2] = buildLines(snapshot, fakeTheme, "/home/u");
+		const [line1, line2] = buildLines(snapshot, fakeTheme);
 
-		expect(ids(line1.right)).toEqual(["branch", "worktree"]);
+		expect(ids(line1.left)).toEqual(["mode", "branch", "worktree"]);
 		expect(ids(line2.left)).not.toContain("statuses");
 	});
 
-	test("has no state slot when nothing is published", () => {
-		const [line1] = buildLines(fullSnapshot({ statuses: new Map() }), fakeTheme, "/home/u");
-		expect(ids(line1.right)).toEqual(["branch"]);
+	test("draws the mode with no status published, and nothing on the right", () => {
+		const [line1] = buildLines(fullSnapshot({ statuses: new Map() }), fakeTheme);
+		expect(ids(line1.left)).toEqual(["mode", "branch"]);
+		expect(ids(line1.right)).toEqual([]);
 	});
 
 	test("places the child-run roll-up after the session cost and drops it when empty", () => {
@@ -82,36 +86,34 @@ describe("line composition", () => {
 				delegation: { runs: 3, usage: { ...zero, input: 4000, cost: 0.12 } },
 			}),
 			fakeTheme,
-			"/home/u",
 		);
 
-		expect(ids(line2.left)).toEqual(["mode", "context", "window", "cost", "delegation", "tokens"]);
+		expect(ids(line2.left)).toEqual(["context", "window", "cost", "delegation", "tokens"]);
 		const parent = line2.left.find((segment) => segment.id === "cost");
 		const delegation = line2.left.find((segment) => segment.id === "delegation");
 		expect(parent?.forms[0]).toBe("¥0.37");
-		expect(delegation?.forms[0]).toBe("↳ 3 · ¥0.12");
+		expect(delegation?.forms[0]).toBe("↳3 · ¥0.12");
 
-		const [, fresh] = buildLines(fullSnapshot(), fakeTheme, "/home/u");
+		const [, fresh] = buildLines(fullSnapshot(), fakeTheme);
 		expect(ids(fresh.left)).not.toContain("delegation");
 	});
 
-	test("adds the teammate name to the identity line and omits it when the team does not hold it", () => {
-		const [named] = buildLines(fullSnapshot({ teammateName: "feature-refactor-session" }), fakeTheme, "/home/u");
-		const [unnamed] = buildLines(fullSnapshot(), fakeTheme, "/home/u");
+	test("adds the teammate name to the place line and omits it when the team does not hold it", () => {
+		const [named] = buildLines(fullSnapshot({ teammateName: "feature-refactor-session" }), fakeTheme);
+		const [unnamed] = buildLines(fullSnapshot(), fakeTheme);
 
-		expect(ids(named.left)).toEqual(["pwd", "teammate"]);
+		expect(ids(named.left)).toEqual(["mode", "teammate", "branch", "worktree"]);
 		expect(named.left.find((segment) => segment.id === "teammate")?.forms).toEqual([
 			"[feature-refactor-session]",
 			"[feature-refac…]",
 		]);
-		expect(ids(unnamed.left)).toEqual(["pwd"]);
+		expect(ids(unnamed.left)).toEqual(["mode", "branch", "worktree"]);
 	});
 
 	test("omits the thinking segment for a non-reasoning model", () => {
 		const [, line2] = buildLines(
 			fullSnapshot({ model: { id: "gpt-4o", provider: "openai", reasoning: false } }),
 			fakeTheme,
-			"/home/u",
 		);
 		expect(ids(line2.right)).toEqual(["model"]);
 	});
@@ -144,15 +146,14 @@ describe("footer component", () => {
 			footerData,
 			() => snapshot,
 			() => theme,
-			"/home/u",
 		);
 
 		const first = component.render(80);
 		expect(first).toHaveLength(2);
-		expect(first.join("\n")).toContain("~/repo/project");
+		expect(first[0]).toContain(`${GLYPHS.branch} main`);
 
-		snapshot = fullSnapshot({ cwd: "/home/u/other" });
-		expect(component.render(80).join("\n")).toContain("~/other");
+		snapshot = fullSnapshot({ branch: "feature" });
+		expect(component.render(80)[0]).toContain(`${GLYPHS.branch} feature`);
 
 		theme = fakeTheme;
 		expect(component.render(80).join("\n")).not.toContain("accent");

@@ -144,8 +144,7 @@ export function usageOf(overrides: Partial<PricedUsage> = {}): PricedUsage {
 /** A snapshot with every field populated. */
 export function fullSnapshot(overrides: Partial<StatusSnapshot> = {}): StatusSnapshot {
 	return {
-		cwd: "/home/u/repo/project",
-		teammateName: null,
+			teammateName: null,
 		branch: "main",
 		statuses: new Map([
 			[STATUS_KEYS.planMode, `${GLYPHS.plan} plan`],
