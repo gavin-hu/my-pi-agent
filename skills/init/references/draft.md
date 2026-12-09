@@ -7,7 +7,7 @@ The content rules for the file `init` writes, `D1`–`D20`. They are read before
 ### D1
 Every line prevents a mistake an agent would otherwise make.
 - Bad: "Write clean, maintainable code."
-- Good: "`extensions/board/index.ts` stays under 600 lines; `test/module-sizes.test.ts` fails over it."
+- Good: "`extensions/board/index.ts` stays under 600 lines; `test/gates/rules/module-sizes.ts` fails over it."
 
 ### D2
 One instruction, one job, one imperative line.
@@ -39,7 +39,7 @@ An invariant names the failure it prevents.
 ### D7
 A rule with a gate says where the gate is.
 - Bad: "Keep the instructions short."
-- Good: "`AGENTS.md`'s word ceiling is `CEILING` in `test/drift.test.ts` (967); raise it in the same commit as a trim."
+- Good: "`AGENTS.md`'s word ceiling is `CEILING` in `test/gates/rules/drift.ts` (967); raise it in the same commit as a trim."
 
 ### D8
 Off-limits paths are nouns, from evidence.
@@ -59,7 +59,7 @@ One instruction, one section: no rule twice, no copy of another instruction file
 ### D11
 No volatile facts: no line numbers, counts, or file inventories.
 - Bad: "`round.ts` is 309 lines and `round-text.ts` is 524."
-- Good: "Module and suite ceilings are the tables in `test/module-sizes.test.ts`."
+- Good: "Module and suite ceilings are the tables in `test/gates/rules/module-sizes.ts`."
 
 ### D12
 Size is a budget: the smallest file that still prevents the mistakes.
