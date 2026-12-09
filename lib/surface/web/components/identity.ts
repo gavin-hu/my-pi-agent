@@ -10,10 +10,10 @@
 export const WEB_IDENTITY_CSS = `.bf-brand{position:relative;display:inline-flex;align-items:baseline;gap:var(--space-2);font:var(--fw-semibold) var(--fs-base) var(--font-ui);letter-spacing:-.01em;white-space:nowrap}
 .bf-mark{display:inline-block;width:18px;height:18px;flex:0 0 18px;align-self:center}
 .bf-mark__top{fill:var(--accent)}
-.bf-mark__bottom{fill:var(--warn)}
+.bf-mark__bottom{fill:var(--accent-alt)}
 /* The mark's rule is the signature's first home: out of flow under the mark, so an identity
    row that wraps at 860 cannot stretch it into a bar beside the path. */
-.bf-brand__rule{position:absolute;left:0;top:100%;margin-top:4px;width:18px;height:2px;background:linear-gradient(90deg,var(--accent) 0 12px,var(--warn) 12px 18px)}
+.bf-brand__rule{position:absolute;left:0;top:100%;margin-top:4px;width:18px;height:2px;background:linear-gradient(90deg,var(--accent) 0 12px,var(--accent-alt) 12px 18px)}
 .bf-wordmark{color:var(--text)}
 .bf-title{margin:0;font-weight:var(--fw-semibold);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .bf-context{font-family:var(--font-mono);font-size:var(--fs-sm);color:var(--muted);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
