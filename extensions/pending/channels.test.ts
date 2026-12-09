@@ -10,7 +10,7 @@
 
 import { describe, expect, test } from "bun:test";
 import { isNotice, noticeMessage } from "../../lib/kernel/host/notice.ts";
-import { pendingNotice } from "../../lib/kernel/host/pending.ts";
+import { pendingNotice } from "./pending.ts";
 import {
 	PENDING_COLLECT_CHANNEL,
 	PENDING_SETTLE_CHANNEL,

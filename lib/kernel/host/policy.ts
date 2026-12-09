@@ -235,7 +235,7 @@ export const WORKSPACE_READERS = ["read", "grep", "find", "ls", READ_DOC_TOOL] a
  * The two are asked the same two questions — does this read, did it do work — and both answers come
  * from the table, so the pair of branches that used to name each tool once now names the table.
  */
-export function boardVerbsOf(toolName: string): Verbs<string> | undefined {
+function boardVerbsOf(toolName: string): Verbs<string> | undefined {
 	if (toolName === BOARD_TOOL) return BOARD_VERBS;
 	if (toolName === CARD_TOOL) return CARD_VERBS;
 	return undefined;
@@ -249,7 +249,7 @@ export function boardVerbsOf(toolName: string): Verbs<string> | undefined {
  * first. Two callers: plan mode pins every call while planning, and the board's write gate pins one
  * while the session holds no card in `execute`.
  */
-export function supportsReadOnlyDelegation(pi: Pick<ExtensionAPI, "getAllTools">): boolean {
+function supportsReadOnlyDelegation(pi: Pick<ExtensionAPI, "getAllTools">): boolean {
 	const info = pi.getAllTools().find((tool) => tool.name === SUBAGENT_TOOL);
 	const properties = (info?.parameters as { properties?: Record<string, unknown> } | undefined)?.properties;
 	return properties !== undefined && Object.prototype.hasOwnProperty.call(properties, SUBAGENT_READ_ONLY_PARAM);
@@ -284,7 +284,7 @@ export function pinReadOnlySubagent(pi: Pick<ExtensionAPI, "getAllTools">, input
  * other side, and the review's answer is the result's own `sign`. The answer is the tool's effect
  * table, read from the same place a `tool_execution_end` event carries: the result's `details`.
  */
-export function isBoardWork(verbs: Verbs<string>, call: unknown): boolean {
+function isBoardWork(verbs: Verbs<string>, call: unknown): boolean {
 	if (typeof call !== "object" || call === null) return false;
 	const details = call as { action?: unknown };
 	return isWorkAction(verbs, details.action, details);
@@ -307,7 +307,7 @@ export function isBoardWork(verbs: Verbs<string>, call: unknown): boolean {
  * would otherwise answer for this one. A missing field is not work, the bias the nudge states —
  * a false positive costs a model request, a missed reminder costs nothing.
  */
-export function isSubagentWork(call: unknown): boolean {
+function isSubagentWork(call: unknown): boolean {
 	if (typeof call !== "object" || call === null) return false;
 	return (call as { readOnly?: unknown }).readOnly === false;
 }

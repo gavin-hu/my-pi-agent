@@ -14,9 +14,6 @@
 /** The modes a session can be in; `auto` is the absence of any mode. */
 export type SessionMode = "auto" | "plan";
 
-/** Every mode, in the order a refusal lists them. */
-export const SESSION_MODES = ["auto", "plan"] as const;
-
 /** Custom-entry type plan mode persists. */
 export const PLAN_MODE_ENTRY_TYPE = "plan-mode";
 
@@ -26,11 +23,6 @@ export interface ModeState {
 	mode: SessionMode;
 	/** Tools the mode hid, for its owner to put back when it leaves. */
 	removed?: string[];
-}
-
-/** Whether `value` is one of {@link SESSION_MODES}. */
-export function isSessionMode(value: unknown): value is SessionMode {
-	return typeof value === "string" && (SESSION_MODES as readonly string[]).includes(value);
 }
 
 /** One replayed entry: its flag, and the tool set it hid. */
