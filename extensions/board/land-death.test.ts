@@ -6,10 +6,11 @@
  * merge — or a release that withdrew the sign afterwards — left a card whose reviewed tree no longer
  * existed to sign, and `override` was the only door left.
  *
- * The cases below are the moments of that repair: the door records the reviewed tree *before* the
- * merge, a refusal before that point writes nothing, and a card carrying the record closes by the
- * merge the chain declares with no instruction and no second sign — because after `main` carries the
- * tree there is none to take.
+ * The cases below are the moments of that repair: the door records the reviewed tree after the fence
+ * and *before* the push, so every refusal before that shared mutation writes nothing while a process
+ * that dies after the merge it published still leaves a card the chain can close by the merge it
+ * declares — no instruction and no second sign, because after `main` carries the tree there is none
+ * to take.
  */
 
 import { afterAll, describe, expect, test } from "bun:test";
@@ -114,10 +115,10 @@ async function land(store: BoardStore, script: Record<string, Answer | Answer[]>
 	return { answer, git };
 }
 
-describe("the tree a landing was handed, recorded before the merge", () => {
+describe("the tree a landing was handed, recorded before the push", () => {
 	test("is on the card when the close never lands", async () => {
 		const { store } = await scriptedStore({});
-		// The process died between the merge and the close: the record is what survives, and the answer
+		// The process died between the push and the close: the record is what survives, and the answer
 		// says the close was refused so the holder knows the advance is still theirs.
 		const crashed: BoardStore = {
 			...store,
@@ -139,13 +140,14 @@ describe("the tree a landing was handed, recorded before the merge", () => {
 		expect(card?.landed).toBeUndefined();
 	});
 
-	test("is written before the merge, so a refused merge still leaves it", async () => {
+	test("is not written by a merge that conflicts, so a refusal leaves the card as it was", async () => {
 		const { store } = await scriptedStore({});
 		const { answer } = await land(store, cleanLanding({ merge: { code: 1, stdout: "CONFLICT" } }));
 		expect(answer).toMatchObject({ kind: "refused", error: expect.stringContaining("the branch is untouched") });
-		// The record is a statement about the tree the seat handed over, written before the command that
-		// can fail — which is the whole of what makes it survive the process.
-		expect((await store.read(CARD.id))?.landing?.sha).toBe(REVIEWED);
+		// The record is a claim about a landing, so it is written at the first moment it cannot be taken
+		// back: the merge is behind it and the push — the one mutation anybody shares — is ahead. A merge
+		// that never happened leaves no claim, which is what an unsigned card's `review` need relies on.
+		expect((await store.read(CARD.id))?.landing).toBeUndefined();
 	});
 
 	test("is not written by a refusal that comes before it", async () => {

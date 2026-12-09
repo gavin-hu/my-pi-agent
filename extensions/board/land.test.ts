@@ -10,6 +10,7 @@
 import { describe, expect, test } from "bun:test";
 import { type LandRow, landCard, parseNumstat } from "./domain/land.ts";
 import {
+	ARENA,
 	BASE,
 	BRANCH,
 	CARD,
@@ -20,6 +21,8 @@ import {
 	REAL_VERB,
 	REVIEWED,
 	SUBJECT,
+	PUSH,
+	TOKEN,
 } from "../../test/helpers/land-git.ts";
 
 describe("landCard — every refusal, and what it leaves behind", () => {
@@ -48,7 +51,7 @@ describe("landCard — every refusal, and what it leaves behind", () => {
 		// The signed tree is the branch, not merely an ancestor of it: nothing is merged, and the arena
 		// is removed on the way out.
 		expect(git.argv("merge")).toEqual([]);
-		expect(git.argv("worktree")).toContainEqual(["worktree", "remove", "--force", "/repo/.pi/landing"]);
+		expect(git.argv("worktree")).toContainEqual(["worktree", "remove", "--force", ARENA]);
 	});
 
 	test("aborts a conflicting merge and says the branch is untouched", async () => {
@@ -67,14 +70,14 @@ describe("landCard — every refusal, and what it leaves behind", () => {
 		expect(await answer).toMatchObject({ error: expect.stringContaining("the merge was discarded") });
 		expect(git.argv("reset")).toEqual([]);
 		expect(git.calls.some((args) => args.includes("--hard"))).toBe(false);
-		expect(git.argv("worktree")).toContainEqual(["worktree", "remove", "--force", "/repo/.pi/landing"]);
+		expect(git.argv("worktree")).toContainEqual(["worktree", "remove", "--force", ARENA]);
 	});
 
 	test("discards a merge that does not carry the signed tree", async () => {
 		const { git, answer } = landingWith(cleanLanding({ "merge-base --is-ancestor": { code: 1 } }));
 		expect(await answer).toMatchObject({ error: expect.stringContaining("does not carry the signed tree") });
 		expect(git.argv("reset")).toEqual([]);
-		expect(git.argv("worktree")).toContainEqual(["worktree", "remove", "--force", "/repo/.pi/landing"]);
+		expect(git.argv("worktree")).toContainEqual(["worktree", "remove", "--force", ARENA]);
 	});
 
 	test("lands the merge and publishes it, from a detached arena at the fetched trunk", async () => {
@@ -82,9 +85,9 @@ describe("landCard — every refusal, and what it leaves behind", () => {
 		const landed = await answer;
 		if ("error" in landed) throw new Error(landed.error);
 		expect(landed).toMatchObject({ merge: MERGE, published: "origin main" });
-		expect(git.argv("worktree")).toContainEqual(["worktree", "add", "--detach", "/repo/.pi/landing", "origin/main"]);
-		expect(git.argv("push")).toEqual([["push", "origin", "HEAD:main"]]);
-		expect(git.argv("worktree")).toContainEqual(["worktree", "remove", "--force", "/repo/.pi/landing"]);
+		expect(git.argv("worktree")).toContainEqual(["worktree", "add", "--detach", ARENA, "origin/main"]);
+		expect(git.argv("push")).toEqual([PUSH]);
+		expect(git.argv("worktree")).toContainEqual(["worktree", "remove", "--force", ARENA]);
 	});
 
 	test("a moved remote rejects the push and leaves nothing shared changed", async () => {
@@ -95,10 +98,10 @@ describe("landCard — every refusal, and what it leaves behind", () => {
 		const text = "error" in said ? said.error : "";
 		expect(text).toContain("the push to origin main was refused");
 		expect(text).toContain("nothing shared changed");
-		expect(git.argv("worktree")).toContainEqual(["worktree", "remove", "--force", "/repo/.pi/landing"]);
+		expect(git.argv("worktree")).toContainEqual(["worktree", "remove", "--force", ARENA]);
 	});
 
-	test("records the subject before the merge, so a dead process leaves the words too", async () => {
+	test("records the subject before the push, so a dead process leaves the words and a refusal writes none", async () => {
 		const git = fakeGit(cleanLanding());
 		const subjects: string[] = [];
 		const answer = await landCard({
@@ -107,9 +110,12 @@ describe("landCard — every refusal, and what it leaves behind", () => {
 			reviewed: { sha: REVIEWED, branch: "worktree-one" },
 			run: git.run,
 			verb: REAL_VERB,
+			token: TOKEN,
 			record: async (subject) => {
-				// The record is taken before the command that can outlive the process: nothing is merged yet.
-				expect(git.argv("merge")).toEqual([]);
+				// The record is taken against a merge that is already made and a push nobody has shared yet: the
+				// only instant at which it cannot outlive nothing and cannot precede a refusal.
+				expect(git.argv("merge")).toHaveLength(1);
+				expect(git.argv("push")).toEqual([]);
 				subjects.push(subject);
 				return undefined;
 			},
@@ -126,11 +132,12 @@ describe("landCard — every refusal, and what it leaves behind", () => {
 			reviewed: { sha: REVIEWED, branch: "worktree-one" },
 			run: git.run,
 			verb: REAL_VERB,
+			token: TOKEN,
 			fence: async () => "the seat is somebody else's",
 		});
 		expect(answer).toMatchObject({ error: "the seat is somebody else's" });
 		expect(git.argv("push")).toEqual([]);
-		expect(git.argv("worktree")).toContainEqual(["worktree", "remove", "--force", "/repo/.pi/landing"]);
+		expect(git.argv("worktree")).toContainEqual(["worktree", "remove", "--force", ARENA]);
 	});
 
 	test("resumes a landing already published: no arena, no merge, no push", async () => {
@@ -143,6 +150,7 @@ describe("landCard — every refusal, and what it leaves behind", () => {
 			reviewed: { sha: REVIEWED, branch: "worktree-one" },
 			run: git.run,
 			verb: REAL_VERB,
+			token: TOKEN,
 			resume: async () => ({ merge: MERGE, subject: SUBJECT }),
 		});
 		expect(answer).toMatchObject({ merge: MERGE, subject: SUBJECT, resumed: true, published: "origin main" });
@@ -159,11 +167,12 @@ describe("landCard — every refusal, and what it leaves behind", () => {
 			reviewed: { sha: REVIEWED, branch: "worktree-one" },
 			run: git.run,
 			verb: REAL_VERB,
+			token: TOKEN,
 			resume: async () => undefined,
 		});
 		expect("resumed" in answer).toBe(false);
-		expect(git.argv("worktree")).toContainEqual(["worktree", "add", "--detach", "/repo/.pi/landing", "origin/main"]);
-		expect(git.argv("push")).toEqual([["push", "origin", "HEAD:main"]]);
+		expect(git.argv("worktree")).toContainEqual(["worktree", "add", "--detach", ARENA, "origin/main"]);
+		expect(git.argv("push")).toEqual([PUSH]);
 	});
 
 	test("a resume read that failed refuses without opening an arena", async () => {
@@ -176,6 +185,7 @@ describe("landCard — every refusal, and what it leaves behind", () => {
 			reviewed: { sha: REVIEWED, branch: "worktree-one" },
 			run: git.run,
 			verb: REAL_VERB,
+			token: TOKEN,
 			resume: async () => ({ error: "the landing read failed: the chain could not be read" }),
 		});
 		expect(answer).toMatchObject({ error: "the landing read failed: the chain could not be read" });
