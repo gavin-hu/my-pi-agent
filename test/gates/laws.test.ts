@@ -17,8 +17,11 @@ import { NOT_YET_LAWS } from "./migration.ts";
 import { LAWS } from "./registry.ts";
 import { realTree } from "./tree.ts";
 
-/** The manifest ids this registry declares: the seam's cases, the laws' suite, and the ratchet's cases. */
-const OWN: readonly string[] = ["gates/graph", "gates/laws", "helpers/ratchet"];
+/**
+ * The manifest ids this registry declares: the seam's cases, the laws' suite, the gates' own
+ * support suites, and the ratchet's cases.
+ */
+const OWN: readonly string[] = ["gates/graph", "gates/laws", "gates/markdown", "helpers/ratchet"];
 
 /** Every law module under `rules/`, as the id it must carry: the file's own name without `.ts`. */
 function ruleFiles(): string[] {
