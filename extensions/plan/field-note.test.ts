@@ -37,7 +37,7 @@ afterAll(() => {
 const V2_BODY = [
 	"# Add rate limiting",
 	"",
-	"## Outcome",
+	"## Goal & Non-Goals",
 	"",
 	"The API answers 429.",
 	"",
@@ -45,7 +45,7 @@ const V2_BODY = [
 	"",
 	"- [ ] Add the bucket",
 	"",
-	"## Verification",
+	"## Definition of Done",
 	"",
 	"- [ ] Ten pass — run: `bun test test/limit.test.ts`",
 	"",

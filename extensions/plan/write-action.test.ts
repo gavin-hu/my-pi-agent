@@ -59,10 +59,10 @@ function harness() {
 /** A plan body holding every required section, with `steps` as the `## Approach` list. */
 function planBody(steps: string): string {
 	return [
-		"## Outcome",
+		"## Goal & Non-Goals",
 		"A suite past the bar moves one capability into a file of its own.",
 		"",
-		"## Context",
+		"## Context & Reference Patterns",
 		"The write action's cases grew with the tool.",
 		"",
 		"## Not doing",
@@ -77,18 +77,18 @@ function planBody(steps: string): string {
 		"",
 		"- one suite per capability, and the helpers stay where they are",
 		"",
-		"## Risks",
+		"## Edge Cases & Failure Modes",
 		"",
 		"- A split moves a helper twice — the import sweep shows it",
 		"",
-		"## Verification",
+		"## Definition of Done",
 		"",
 		"- [ ] The write suite passes — run: `bun test extensions/plan/write-action.test.ts`",
 		"",
 		"## Approach",
 		steps,
 		"",
-		"## File changes",
+		"## File Changes",
 		"",
 		"- ~ `extensions/plan/write-action.test.ts` — the cases that moved",
 	].join("\n");
@@ -124,7 +124,12 @@ describe("plan write", () => {
 
 	test("names the required sections, and refuses the promise fields by name", () => {
 		const { plan } = harness();
-		for (const section of ["`## Outcome`", "`## Steps`", "`## Verification`", "`## Not doing`"]) {
+		for (const section of [
+			"`## Goal & Non-Goals`",
+			"`## Execution Steps`",
+			"`## Definition of Done`",
+			"`## Not doing`",
+		]) {
 			expect(plan.description).toContain(section);
 		}
 		// The promise is the document: the four fields that used to hold it are refused outright.
@@ -155,7 +160,7 @@ describe("plan write", () => {
 		expect(read.ok).toBe(true);
 		if (!read.ok) return;
 		// No promise field was passed: the outcome is the section's paragraph and the checks are the
-		// `## Verification` lines, with the ledger counting this as the first write.
+		// `## Definition of Done` lines, with the ledger counting this as the first write.
 		expect(read.document.promise.outcome).toBe("A suite past the bar moves one capability into a file of its own.");
 		expect(read.document.promise.checks).toEqual([
 			{ claim: "The write suite passes", run: "bun test extensions/plan/write-action.test.ts" },
@@ -171,12 +176,12 @@ describe("plan write", () => {
 		const { ctx } = planCtx({ cwd: root });
 		const content = planBody("- [ ] one");
 		const refused: Array<[Record<string, unknown>, string]> = [
-			[{ outcome: "A store past its bound is reaped in one pass." }, "`outcome` is `## Outcome` now"],
-			[{ checks: [{ claim: "the 20 removed are printed", run: "bun test prune.test.ts" }] }, "`## Verification`"],
+			[{ outcome: "A store past its bound is reaped in one pass." }, "`outcome` is `## Goal & Non-Goals` now"],
+			[{ checks: [{ claim: "the 20 removed are printed", run: "bun test prune.test.ts" }] }, "`## Definition of Done`"],
 			[{ not_doing: ["not changing the default"] }, "`## Not doing`"],
 			[
 				{ alternatives: [{ chose: "a count bound", over: "a byte bound", because: "bytes cannot be measured" }] },
-				"`## Context`",
+				"`## Context & Reference Patterns`",
 			],
 		];
 
@@ -201,7 +206,7 @@ describe("plan write", () => {
 		const first = await planAct(plan, "write", { title: "Patch", content: planBody("- [ ] one") }, ctx);
 		const path = (first.details as { path: string }).path;
 
-		// Only `## Outcome` changes: the steps, the checks and the exclusions are the ones the file
+		// Only `## Goal & Non-Goals` changes: the steps, the checks and the exclusions are the ones the file
 		// already held, and the revision moves.
 		const refined = planBody("- [ ] one").replace(
 			"A suite past the bar moves one capability into a file of its own.",

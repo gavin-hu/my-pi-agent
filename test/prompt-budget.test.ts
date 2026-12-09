@@ -45,9 +45,11 @@ describe("injected prompt budget", () => {
 		// 960 -> 1,470 when the plan's shape moved out of the tool description and into the
 		// context injected while planning; 1,360 for #1466, which spends the shape on the rule
 		// table's own lines and gives up the two sentences that restated the tool's guidelines or
-		// the policy's own refusals. The ceiling fell with the text rather than staying above it.
+		// the policy's own refusals. 1,422 because the eight headings are the team brief's own
+		// words now and a longer heading is a longer prompt line: the rows are one line each and
+		// the growth is theirs, not prose.
 		const context = planModeContext();
-		expect(context.length).toBeLessThanOrEqual(1_360);
+		expect(context.length).toBeLessThanOrEqual(1_422);
 		expect(context).toContain(PLAN_MODE_MARKER);
 	});
 
@@ -60,7 +62,7 @@ describe("injected prompt budget", () => {
 		expect(context).toContain("…");
 		// The ceiling already leaves room for this bullet: the goal is clipped to 64 characters,
 		// so one active goal costs the same lines whatever it says.
-		expect(context.length).toBeLessThanOrEqual(1_360);
+		expect(context.length).toBeLessThanOrEqual(1_422);
 	});
 
 	test("a finished goal is not restated", () => {
@@ -214,7 +216,11 @@ const CEILINGS: readonly Ceiling[] = [
 	// prose for inputs a model had to read in order to dismiss. The sentence survives below the schema, at the
 	// stray-field boundary where a field the verb does not read is refused anyway, so the decoys #1441 added are
 	// what this row no longer buys. Guidelines and the longest bullet did not move.
-	{ tool: "plan", max: 2_253, guidelines: 578, longest: 151 },
+	// 2,253 -> 2,384 when the eight headings became the team brief's own words (`## Goal & Non-Goals`,
+	// `## Edge Cases & Failure Modes`, `## Definition of Done`, `## Execution Steps`): the description
+	// names each one, a longer name is a longer sentence, and the titles are the contract a plan written
+	// for another tool has to read the same. Paid where it is bought, and nothing else in the row moved.
+	{ tool: "plan", max: 2_384, guidelines: 578, longest: 151 },
 	{ tool: "subagent", max: 2_757, guidelines: 602, longest: 137 },
 	{ tool: "job", max: 2_670, guidelines: 431, longest: 128 },
 	{ tool: "watch", max: 2_509, guidelines: 382, longest: 116 },

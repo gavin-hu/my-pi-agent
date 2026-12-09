@@ -12,6 +12,7 @@
  */
 
 import { itemsOf, lineAttributeOf, scanDoc, sectionRange, sectionText } from "./scan.ts";
+import { sectionTitle } from "./sections.ts";
 
 /**
  * A `## File changes` line: the marker, then the path — backticked, or the first run of non-space.
@@ -51,7 +52,7 @@ export function isMarkerOnly(item: { raw: string }): boolean {
 /** The `###` subsections of `## Changes`: each heading's title, and the lines under it. */
 function changeSurfaces(body: string): Array<{ title: string; text: string }> {
 	const scan = scanDoc(body);
-	const range = sectionRange(body, "Changes", { throughDeeper: true });
+	const range = sectionRange(body, sectionTitle("changes"), { throughDeeper: true });
 	if (range === undefined) return [];
 	const heads = scan.headings.filter((head) => head.line > range.start && head.line < range.end && head.level === 3);
 	return heads.map((head, at) => {
@@ -114,7 +115,7 @@ export function declaredFiles(body: string): string[] {
 
 /** The paths a written `## File changes` section names, in file order. */
 export function writtenFiles(body: string): string[] {
-	const section = sectionText(body, "File changes");
+	const section = sectionText(body, sectionTitle("files"));
 	if (section === undefined) return [];
 	return itemsOf(section)
 		.map((item) => {
@@ -159,7 +160,7 @@ export function filesDeviation(
 			? ""
 			: `left ${untouched.length} file(s) of the plan untouched: ${untouched.map(named).join(", ")}`,
 	].filter((part) => part !== "");
-	return { section: "File changes", did: parts.join("; "), because: `the diff of merge ${sha.slice(0, 7)}` };
+	return { section: sectionTitle("files"), did: parts.join("; "), because: `the diff of merge ${sha.slice(0, 7)}` };
 }
 
 /**

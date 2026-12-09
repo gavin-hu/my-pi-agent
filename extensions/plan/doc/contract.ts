@@ -27,7 +27,7 @@
 
 import type { PlanDocument, PlanPromise } from "./projections.ts";
 import { hasSection, lineAttributeOf, scanDoc, sectionText } from "./scan.ts";
-import { PLAN_SECTIONS, REQUIRED_SECTIONS, sectionRule } from "./sections.ts";
+import { PLAN_SECTIONS, REQUIRED_SECTIONS, sectionRule, sectionTitle } from "./sections.ts";
 import type { SectionRule } from "./sections.ts";
 import {
 	KIND_KEYS,
@@ -91,10 +91,10 @@ export interface MovedField {
 }
 
 export const MOVED_FIELDS: readonly MovedField[] = [
-	{ name: "outcome", section: "## Outcome" },
-	{ name: "checks", section: "## Verification" },
-	{ name: "not_doing", section: "## Not doing" },
-	{ name: "alternatives", section: "## Context" },
+	{ name: "outcome", section: `## ${sectionTitle("outcome")}` },
+	{ name: "checks", section: `## ${sectionTitle("verification")}` },
+	{ name: "not_doing", section: `## ${sectionTitle("not-doing")}` },
+	{ name: "alternatives", section: `## ${sectionTitle("context")}` },
 ];
 
 /**
@@ -120,7 +120,7 @@ export function contractBullets(): string[] {
 	return [
 		"- The plan is a document, and its promise is its sections: pass `title` and `content`, never `outcome`, `checks`, `not_doing` or `alternatives` — each is refused and names the section to write instead.",
 		"- `content` owes, in this order, refused by name when missing:",
-		...SHAPE_RULES.map((rule) => `- \`## ${rule.section}\` — ${rule.teaches}`),
+		...SHAPE_RULES.map((rule) => `- \`## ${sectionTitle(rule.id)}\` — ${rule.teaches}`),
 	];
 }
 
@@ -180,7 +180,7 @@ function holdsSection(body: string, rule: SectionRule): boolean {
  * plan whose first line is a claim declares nothing, which is the default every stored plan has.
  */
 export function kindOf(body: string): { kind: PlanKind; readings: Readings } | undefined {
-	const first = (sectionText(body, "Verification") ?? "")
+	const first = (sectionText(body, sectionTitle("verification")) ?? "")
 		.split("\n")
 		.map((line) => line.trim())
 		.find((line) => line !== "");
