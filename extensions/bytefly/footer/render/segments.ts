@@ -33,22 +33,34 @@ function chipLabel(raw: string): string {
 }
 
 /**
+ * The word the teammate chip opens with: `⋈ team gavin` says the name beside the project belongs to a
+ * teammate, and the person asked for it after the bar had said it with the mark alone.
+ *
+ * It rides inside the chip's label rather than beside it as its own cell, so the glyph, the word and
+ * the name wear one ink — a separator would paint a second dot into a cell that states one fact — and
+ * the ladder still shortens the name, never the word.
+ */
+const TEAMMATE_LABEL = "team";
+
+/**
  * The session's teammate name: the one the team knows it by, from the snapshot, behind the join mark.
  *
  * The snapshot has already decided — a name the team does not hold arrives as `null` — so an
  * absent segment is the ordinary answer for a session that is not on the team, and the bar
  * names nobody rather than drawing a word the team never agreed to. `⋈` is what says the name is a
- * teammate's rather than a status word beside it: brackets did that job in the same seven columns
- * while telling a new reader nothing they held, and the vocabulary's one mark for a join says what
- * the record did — the label a join settled for this session. The glyph and the name wear one ink,
- * because a cell painted in two reads as two things.
+ * teammate's: brackets did that job in the same seven columns while telling a new reader nothing they
+ * held, and the vocabulary's one mark for a join says what the record did — the label a join settled
+ * for this session. The word beside it is the person's, asked for once the mark alone read as a bare
+ * noun in the row; it is a prefix on the label, so the truncation that follows spends the name and
+ * keeps the word. The glyph, the word and the name wear one ink, because a cell painted in two reads
+ * as two things.
  */
 export function teammateSegment(snapshot: StatusSnapshot, theme: Theme): Segment | null {
 	const name = snapshot.teammateName ? sanitizeLine(snapshot.teammateName) : "";
 	if (!name) return null;
 	const short = truncateLabel(name, CONFIG.teammateLabelMax);
-	const forms = [chip(theme, GLYPHS.joined, name, "meta")];
-	if (short !== name) forms.push(chip(theme, GLYPHS.joined, short, "meta"));
+	const forms = [chip(theme, GLYPHS.joined, `${TEAMMATE_LABEL} ${name}`, "meta")];
+	if (short !== name) forms.push(chip(theme, GLYPHS.joined, `${TEAMMATE_LABEL} ${short}`, "meta"));
 	return {
 		id: "teammate",
 		weight: 3,

@@ -58,14 +58,14 @@ describe("footer segments", () => {
 		const segment = teammateSegment(fullSnapshot({ teammateName: "feature-refactor-session" }), fakeTheme);
 
 		expect(segment?.id).toBe("teammate");
-		expect(segment?.forms).toEqual(["⋈ feature-refactor-session", "⋈ feature-refac…"]);
+		expect(segment?.forms).toEqual(["⋈ team feature-refactor-session", "⋈ team feature-refac…"]);
 		expect(segment?.separator).toBe(SEPARATORS.item);
 
 		// One ink on the mark and the name: two runs, one role, so the cell cannot read as two things.
 		const theme = makeRecordingTheme();
 		teammateSegment(fullSnapshot({ teammateName: "gavin" }), theme);
 		expect(paintedRoles(theme, "⋈")).toEqual(["muted"]);
-		expect(paintedRoles(theme, "gavin")).toEqual(["muted"]);
+		expect(paintedRoles(theme, "team gavin")).toEqual(["muted"]);
 	});
 
 	test("shows the branch chip and marks a detached head as a warning", () => {
