@@ -27,7 +27,7 @@
 
 import type { PlanDocument, PlanPromise } from "./projections.ts";
 import { hasSection, lineAttributeOf, scanDoc, sectionText } from "./scan.ts";
-import { PLAN_SECTIONS, REQUIRED_SECTIONS, sectionRule, sectionTitle } from "./sections.ts";
+import { PLAN_SECTIONS, sectionOrderText, sectionRank, sectionRule, sectionTitle } from "./sections.ts";
 import type { SectionRule } from "./sections.ts";
 import {
 	KIND_KEYS,
@@ -46,6 +46,8 @@ export {
 	REQUIRED_SECTIONS,
 	sectionById,
 	sectionIdOf,
+	sectionOrderText,
+	sectionRank,
 	sectionRule,
 	sectionTitles,
 	sectionTitle,
@@ -129,7 +131,7 @@ export function contractBullets(): string[] {
 export function contractSentence(): string {
 	return (
 		"`write` saves the plan as markdown over a ledger. A plan owes these sections, in this order, refused by name when missing: " +
-		`${SECTION_RULES.map((rule) => `\`## ${rule.title}\``).join(", ")}. ` +
+		`\`${sectionOrderText()}\`. ` +
 		"The files a plan touches are `— files:` marks under the context; `## File Changes` is composed from them — hand-written, a line is `- ~ path`. Each `## Execution Steps` item ends `— gate: <command | judged>`, and each `## Edge Cases & Failure Modes` bullet `— guard:`. " +
 		"The promise is the document, so `outcome`, `checks`, `not_doing` and `alternatives` are refused — write the section."
 	);
@@ -213,26 +215,25 @@ export function sectionProblems(body: string, reader: ShapeReader = "review"): s
  * Only the sections the body holds are compared, so a plan missing one earns the missing-section
  * refusal instead of a second complaint about order. The order is the reviewer's, and it is fixed,
  * which is what lets a reader who has read one plan read the next one the same way.
+ *
+ * A heading ranks by `sectionRank`, which reads every row of the table: an index into the required
+ * filter is not a place, because the optional row is not in that list and would answer `-1` — the
+ * order the table states would then be the order the writer refuses (#1572). The fault names the
+ * heading it found and the one it must precede, then the whole order, from `sectionOrderText()`:
+ * the same string the tool description prints, so the two cannot teach two plans.
  */
-function requiredTitleOf(heading: string): string | undefined {
-	return sectionRule(heading)?.title;
-}
-
 function orderProblem(body: string): string | undefined {
 	const present = scanDoc(body)
 		.headings.filter((heading) => heading.level === 2)
-		.map((heading) => ({
-			title: requiredTitleOf(heading.title),
-			line: heading.line,
-		}))
-		.filter((entry): entry is { title: string; line: number } => entry.title !== undefined);
+		.map((heading) => ({ rank: sectionRank(heading.title), title: sectionRule(heading.title)?.title }))
+		.filter((entry): entry is { rank: number; title: string } => entry.rank !== undefined && entry.title !== undefined);
 
 	for (let at = 1; at < present.length; at += 1) {
 		const earlier = present[at - 1];
 		const here = present[at];
 		if (earlier === undefined || here === undefined) continue;
-		if (REQUIRED_SECTIONS.indexOf(here.title) >= REQUIRED_SECTIONS.indexOf(earlier.title)) continue;
-		return `\`## ${here.title}\` comes after \`## ${earlier.title}\`: a plan reads ${REQUIRED_SECTIONS.map((title) => `## ${title}`).join(", ")}`;
+		if (here.rank >= earlier.rank) continue;
+		return `\`## ${here.title}\` is out of place: found after \`## ${earlier.title}\`, expected before it — a plan reads \`${sectionOrderText()}\``;
 	}
 	return undefined;
 }
