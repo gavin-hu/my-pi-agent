@@ -35,6 +35,20 @@ export interface RuntimeDeps {
 	cwd: string;
 	agentDir: string;
 	onError?: (message: string) => void;
+	/**
+	 * The scope the last invocation left, when the screen has a record of one.
+	 *
+	 * Absent is the ordinary first run, and {@link openingScope} answers the shipped default.
+	 */
+	remembered?: WriteScope;
+	/**
+	 * Record a flip, so the next `/bytefly` opens on it.
+	 *
+	 * The screen supplies this and decides where it lands; the runtime only knows that a
+	 * flip happened, once, after the value changed. Absent for every suite that drives the
+	 * runtime in memory.
+	 */
+	remember?: (scope: WriteScope) => void;
 }
 
 export interface PickerRuntime {
@@ -112,12 +126,24 @@ function copies(items: readonly ResourceItem[]): ResourceItem[] {
 	return items.map((item) => ({ ...item }));
 }
 
+/**
+ * The scope a screen opens on: trust first, then what was remembered, then the shipped default.
+ *
+ * Trust comes first because an untrusted project has no project store to write, so a
+ * remembered `project` can never be honoured there — the record is state, and the trust
+ * decision is not its to make. The default is Project in a trusted project: the layer the
+ * session runs and the one the repository keeps.
+ */
+export function openingScope(remembered: WriteScope | undefined, trusted: boolean): WriteScope {
+	if (!trusted) return "global";
+	return remembered ?? "project";
+}
+
 export function createPickerRuntime(deps: RuntimeDeps): PickerRuntime {
 	const { discovery, cwd, agentDir } = deps;
-	// A trusted project is where a change belongs: it is the layer the session runs and
-	// the one the repository keeps. An untrusted project has no store to write to, so
-	// Global is the only scope there.
-	let scope: WriteScope = discovery.trusted ? "project" : "global";
+	// A trusted project is where a change belongs; an untrusted one has no store to write to,
+	// so Global is the only scope there. What the last invocation left is honoured in between.
+	let scope: WriteScope = openingScope(deps.remembered, discovery.trusted);
 	/** The writes waiting for a reload, oldest first: the set of unapplied changes, not a log. */
 	let pending: PendingWrite[] = [];
 	const listeners = new Set<() => void>();
@@ -204,6 +230,9 @@ export function createPickerRuntime(deps: RuntimeDeps): PickerRuntime {
 			if (next === "project" && !discovery.trusted) return;
 			if (next === scope) return;
 			scope = next;
+			// Remembered here rather than by a caller, so one place knows when a flip happened:
+			// after both refusals, and never for the value the screen already had.
+			deps.remember?.(next);
 			emit();
 		},
 		items: current,
