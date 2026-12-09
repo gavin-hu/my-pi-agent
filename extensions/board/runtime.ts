@@ -38,7 +38,7 @@
 import type { ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { messageOf } from "../../lib/base/errors.ts";
 import type { Membership } from "../../lib/record/session/membership.ts";
-import { causeOf } from "./card/join.ts";
+import { causeOf } from "../../lib/record/team/join.ts";
 import { type TeammateRow, wordFor } from "../../lib/record/team/teammate.ts";
 import { lastModeState } from "../../lib/host/mode-state.ts";
 import { defaultInterval, type RepeatTimer } from "../../lib/host/timer.ts";

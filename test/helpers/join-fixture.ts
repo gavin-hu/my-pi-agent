@@ -19,7 +19,7 @@ import { type RosterSession } from "../../lib/record/session/roster.ts";
 import type { MembershipSeams } from "../../lib/record/session/membership.ts";
 import { readRoster } from "../../lib/record/session/roster-read.ts";
 import { type Register, type RegisterInput } from "../../lib/record/session/client.ts";
-import type { JoinSession } from "../../extensions/board/card/join.ts";
+import type { JoinSession } from "../../lib/record/team/join.ts";
 import type { TeamStanding, TeamState } from "../../extensions/board/card/session.ts";
 import { registeredRecord, writeBusRecord } from "./bus.ts";
 import { stubDeferred } from "./board.ts";

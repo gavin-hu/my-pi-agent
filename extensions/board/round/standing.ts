@@ -40,7 +40,7 @@ export async function joinClause(input: {
 	 * Taken rather than imported: `joinClause`'s only caller is `round/commands.ts`, and a second
 	 * `import()` here would be a second deferred site for two modules the record already loads.
 	 */
-	namePool: typeof import("../card/join.ts").namePool;
+	namePool: typeof import("../../../lib/record/team/join.ts").namePool;
 	freeNames: typeof import("../../../lib/record/team/name.ts").freeNames;
 }): Promise<string> {
 	const { freeNames, namePool } = input;

@@ -15,7 +15,7 @@ import { ID, joinedStanding, joinHarness, LABEL, liveRecord, NOW } from "../../.
 import { type RosterSession, SESSION_TTL_MS } from "../../../lib/record/session/roster.ts";
 import { NO_BUS_ERROR } from "../../../lib/record/session/client.ts";
 import { createMemberTools, joinTeam, onTeam, teamStatus } from "./join.ts";
-import { stateOfRecord } from "./session.ts";
+import { stateOfRecord } from "./who.ts";
 
 const temps = makeTempTracker();
 afterAll(() => temps.flush());
