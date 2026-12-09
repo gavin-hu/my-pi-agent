@@ -19,7 +19,8 @@
  * drives every refusal without a repository and a second landing cannot see the first's memory.
  */
 
-import { existsSync, rmSync } from "node:fs";
+import { randomUUID } from "node:crypto";
+import { existsSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import type { Card } from "../../../lib/shared/board/card.ts";
 import { messageOf } from "../../../lib/kernel/core/errors.ts";
@@ -97,6 +98,15 @@ export interface LandOptions {
 	 * landing from publishing, and its `undefined` is the only answer that lets the push run.
 	 */
 	fence?: () => Promise<string | undefined>;
+	/**
+	 * This attempt's own name under the arena root, and the whole of what keeps two landings apart.
+	 *
+	 * The seat is meant to serialize landings, but a landing is long enough to steal and the fence is
+	 * the code's own admission of it: a second attempt must be able to open its arena without deleting
+	 * the first's. Generated when the caller does not name one, so no caller can land into a shared
+	 * arena by forgetting the argument.
+	 */
+	token?: string;
 }
 
 /** One numstat row, as the proof reports it. */
@@ -162,7 +172,14 @@ export async function landCard(options: LandOptions): Promise<LandAnswer> {
 			resumed: true,
 		};
 	}
-	const opened = await openArena({ cwd, run, remote, branch, timeoutMs: LAND_TIMEOUT_MS });
+	const opened = await openArena({
+		cwd,
+		run,
+		remote,
+		branch,
+		token: options.token ?? randomUUID(),
+		timeoutMs: LAND_TIMEOUT_MS,
+	});
 	if ("error" in opened) return { error: opened.error };
 	const arena = opened.arena;
 	const at = call(arena.path);
@@ -276,14 +293,29 @@ async function callAt(run: RunGit, where: string, args: string[]): Promise<Call>
 	}
 }
 
-/** The arena's home under the main checkout. Named by `.pi/.gitignore`. */
-const ARENA_DIR = ".pi/landing";
+/**
+ * The arena's home under the main checkout. Named by `.pi/.gitignore`, so one attempt's directory
+ * needs no ignore line of its own.
+ */
+const ARENA_ROOT = ".pi/landing";
 
-/** The private checkout a landing merges in. */
+/** The file an attempt writes its own name into, so a close can prove whose tree it is removing. */
+const ARENA_TOKEN = ".pi-landing-token";
+
+/**
+ * How long an arena may lie about before the next attempt sweeps it.
+ *
+ * An hour against a landing that lives seconds: the sweep is what recovers a directory a killed
+ * process left, and it must never be the reason a live attempt loses its tree.
+ */
+const ARENA_STALE_MS = 60 * 60 * 1_000;
+
+/** The private checkout a landing merges in, and the attempt that owns it. */
 interface Arena {
 	path: string;
 	repo: string;
 	base: string;
+	token: string;
 }
 
 type ArenaAnswer = { arena: Arena } | { error: string };
@@ -293,6 +325,8 @@ interface ArenaOpen {
 	run: RunGit;
 	remote: string;
 	branch: string;
+	/** The attempt's own name under the root: two landings cannot address one directory. */
+	token: string;
 	timeoutMs: number;
 }
 
@@ -313,15 +347,18 @@ interface PublishOptions {
 type PublishAnswer = { published: string } | { error: string };
 
 /**
- * Open the arena at `<main checkout>/.pi/landing`, cut from `<remote>/<branch>`.
+ * Open this attempt's arena under `<main checkout>/.pi/landing`, cut from `<remote>/<branch>`.
  *
- * A stale tree is cleared first, because `git worktree add` refuses an existing path: `worktree
- * prune` forgets a registration whose directory is gone, `worktree remove --force` detaches one
- * that is still registered, and `rmSync` clears a plain directory. That order is the whole of the
- * crash recovery the arena owes, and it is why a retry never needs a second convention.
+ * The directory is named by the attempt's token, so two landings in one repository never address the
+ * same tree: a stolen seat makes the second attempt open its own arena instead of deleting the
+ * first's, and each `finally` removes only what it made. Only a directory this root left behind by a
+ * process that died is swept, and only once it is an hour old. `git worktree add` refuses an existing
+ * path, so this attempt's own leftover — a retry of the same token — is cleared first: `worktree
+ * prune` forgets a registration whose directory is gone, `worktree remove --force` detaches one that
+ * is still registered, and `rmSync` clears a plain directory.
  */
 async function openArena(options: ArenaOpen): Promise<ArenaAnswer> {
-	const { cwd, run, remote, branch } = options;
+	const { cwd, run, remote, branch, token } = options;
 	const common = await gitCommonDir(run, cwd).catch(() => undefined);
 	if (common === undefined) {
 		return { error: "could not find the repository's git directory: a landing needs a checkout." };
@@ -330,8 +367,10 @@ async function openArena(options: ArenaOpen): Promise<ArenaAnswer> {
 	// Git printed this path, and git prints `/` on every platform: a `join` here would re-spell the
 	// arena with the platform's separator and hand `worktree add` a path spelled differently from the
 	// one the rest of the tree (and the card's own output) names.
-	const path = posixPath(join(repo, ARENA_DIR));
+	const root = posixPath(join(repo, ARENA_ROOT));
+	const path = posixPath(join(root, token));
 	await callAt(run, repo, ["worktree", "prune"]);
+	await sweepArenas({ root, repo, run, token });
 	await callAt(run, repo, ["worktree", "remove", "--force", path]);
 	if (existsSync(path)) rmSync(path, { recursive: true, force: true });
 	const added = await callAt(run, repo, ["worktree", "add", "--detach", path, `${remote}/${branch}`]);
@@ -340,22 +379,81 @@ async function openArena(options: ArenaOpen): Promise<ArenaAnswer> {
 			error: `could not open the landing arena at ${path} (${firstLine(added.out)}) — the branch is untouched.`,
 		};
 	}
+	writeToken(path, token);
 	const head = await callAt(run, path, ["rev-parse", "HEAD"]);
 	if (!head.ok) {
-		await closeArena({ arena: { path, repo, base: "" }, run, timeoutMs: LAND_TIMEOUT_MS });
+		await closeArena({ arena: { path, repo, base: "", token }, run, timeoutMs: LAND_TIMEOUT_MS });
 		return {
 			error: `could not read the landing arena's commit (${firstLine(head.out)}) — the branch is untouched.`,
 		};
 	}
-	return { arena: { path, repo, base: head.out } };
+	return { arena: { path, repo, base: head.out, token } };
 }
 
 /**
- * Remove the arena. Best effort: the merge is either nowhere (a failure) or already published, so a
- * removal that fails costs a prunable tree rather than a landing.
+ * Sweep the arenas a process that died left, and nothing else.
+ *
+ * The sibling directories under the root are other attempts' trees, or this attempt's own from a run
+ * that was killed — an arena lives seconds, so a directory an hour old has no owner left to remove
+ * it. This is the only code that touches a path another attempt named, and it reads the clock for
+ * exactly that reason: the age is the whole of the proof.
+ */
+async function sweepArenas(options: { root: string; repo: string; run: RunGit; token: string }): Promise<void> {
+	const { root, repo, run, token } = options;
+	let entries: string[];
+	try {
+		entries = readdirSync(root);
+	} catch {
+		// No root yet, which a first landing in this repository is: nothing to sweep.
+		return;
+	}
+	const cutoff = Date.now() - ARENA_STALE_MS;
+	for (const entry of entries) {
+		if (entry === token) continue;
+		const path = join(root, entry);
+		const info = statSync(path, { throwIfNoEntry: false });
+		if (info === undefined || !info.isDirectory() || info.mtimeMs >= cutoff) continue;
+		await callAt(run, repo, ["worktree", "remove", "--force", path]);
+		if (existsSync(path)) rmSync(path, { recursive: true, force: true });
+	}
+}
+
+/**
+ * Write the attempt's name into the tree it just made.
+ *
+ * Best effort on purpose: a tree git could not be given a token is still this attempt's own path, so
+ * a write that fails costs the second half of the proof rather than the landing.
+ */
+function writeToken(path: string, token: string): void {
+	try {
+		writeFileSync(join(path, ARENA_TOKEN), token);
+	} catch {
+		// Nothing to say: the proof is a belt, and the braces are the token in the path.
+	}
+}
+
+/** The token an arena wrote, or nothing when it has none to show. */
+function readToken(path: string): string | undefined {
+	try {
+		return readFileSync(join(path, ARENA_TOKEN), "utf-8").trim();
+	} catch {
+		return undefined;
+	}
+}
+
+/**
+ * Remove this attempt's arena, and never another attempt's.
+ *
+ * The token file is the proof: a directory whose token is not ours belongs to a landing still
+ * running — a seat stolen under this one, or a stale registration pointing at a rival's tree — so it
+ * is left for its owner or for the age sweep. A tree with no token to show is still this attempt's
+ * own path, because nothing else names it. Best effort otherwise: the merge is either nowhere (a
+ * failure) or already published, so a removal that fails costs a prunable tree rather than a landing.
  */
 async function closeArena(options: ArenaClose): Promise<void> {
 	const { arena, run } = options;
+	const token = readToken(arena.path);
+	if (token !== undefined && token !== arena.token) return;
 	await callAt(run, arena.repo, ["worktree", "remove", "--force", arena.path]);
 	if (existsSync(arena.path)) rmSync(arena.path, { recursive: true, force: true });
 	await callAt(run, arena.repo, ["worktree", "prune"]);
