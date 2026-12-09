@@ -52,7 +52,7 @@ const MAX_DIR_MODULES = 25;
 /** Directories past the fan-out bar, each at its own count, which may only fall. */
 const FAN_OUT: Readonly<Record<string, number>> = {
 	"extensions/board/domain": 52,
-	"extensions/plan": 28,
+	"extensions/plan": 27,
 	"extensions/plan/web": 26,
 };
 
