@@ -81,6 +81,9 @@ export function cleanLanding(overrides: Record<string, Answer | Answer[]> = {}) 
 		"merge-base --is-ancestor": { stdout: "" },
 		"diff --numstat": { stdout: "59\t0\textensions/board/lead-gate.test.ts\n" },
 		push: { stdout: "" },
+		// After the push: the branch the merge landed, deleted. A case that needs git to refuse it
+		// scripts its own answer, because the refusal is the reason the clause exists.
+		branch: { stdout: "" },
 		...overrides,
 	};
 }

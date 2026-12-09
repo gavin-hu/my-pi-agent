@@ -38,6 +38,9 @@ describe("the landing's order and its argv", () => {
 		expect(result.merge).toBe(MERGE);
 		// The push is the landing's: the answer names the ref that now carries the merge.
 		expect(result.published).toBe("origin main");
+		// And the branch it landed is gone, with `-d`: git's own merged-check is the proof nothing was lost.
+		expect(result.branch).toBe("deleted the branch `worktree-one` it landed");
+		expect(git.argv("branch")).toEqual([["branch", "-d", "worktree-one"]]);
 		expect(result.rows).toEqual([{ path: "extensions/board/lead-gate.test.ts", added: 59, deleted: 0 }]);
 		expect(git.calls.map((args) => args[0])).toEqual([
 			"fetch",
@@ -52,6 +55,8 @@ describe("the landing's order and its argv", () => {
 			"merge-base",
 			"diff",
 			"push",
+			// The branch the merge landed goes after the push and before the answer the close reads.
+			"branch",
 			"worktree",
 			"worktree",
 		]);

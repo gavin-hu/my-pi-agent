@@ -220,7 +220,7 @@ describe("landCardDoor — the seat's questions, before any git", () => {
 		});
 		expect(answer).toMatchObject({
 			kind: "landed",
-			text: `Landed: merge 44444444 — ${SUBJECT}\nproof: extensions/board/lead-gate.test.ts 59/0\npublished: origin main\nclosed: #856 is done\n  told jack`,
+			text: `Landed: merge 44444444 — ${SUBJECT}\nproof: extensions/board/lead-gate.test.ts 59/0\npublished: origin main\nbranch: deleted the branch \`worktree-one\` it landed\nclosed: #856 is done\n  told jack`,
 		});
 		const arena = git.argv("worktree").find((args) => args[1] === "add")?.[3] ?? "";
 		expect(git.argv("push")).toEqual([["push", `--force-with-lease=main:${BASE}`, "origin", "HEAD:main"]]);
