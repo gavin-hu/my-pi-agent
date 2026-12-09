@@ -11,7 +11,7 @@
 import { describe, expect, test } from "bun:test";
 import { contractBullets, shapeProblems } from "./contract.ts";
 import { SECTION_RULES } from "./contract.ts";
-import { missingMedium, SHAPE_RULES, surfaceProblem } from "./shape.ts";
+import { SHAPE_RULES } from "./shape.ts";
 import { composeSchemaTwo } from "../plan-compose.ts";
 import { DESCRIPTION } from "../tools.ts";
 
@@ -24,6 +24,8 @@ const BODY = [
 	"",
 	"## Context & Reference Patterns",
 	"Why it is needed.",
+	"",
+	"— files: ~ src/fetch.ts",
 	"",
 	"## Data & Interface Contracts",
 	"",
@@ -59,7 +61,7 @@ function refusalOf(content: string): string {
 function threeFaults(): string {
 	return BODY.replace("## Goal & Non-Goals\nIt still works.\n\n— not-doing: Nothing else.", "## Goal & Non-Goals")
 		.replace("- A bucket per host could leak — the suite shows it", "Nothing much.")
-		.replace("- `fetch(url, { limit })` — one option, defaulted", "The API takes one more option.");
+		.replace("- It still shows — run: `bun test`.", "| a | b |");
 }
 
 describe("the shape table", () => {
@@ -75,7 +77,7 @@ describe("the shape table", () => {
 		// The falsifier #1466 was written against: a table that teaches titles and nothing a writer can
 		// type is a grammar reached only after the write.
 		const taught = SHAPE_RULES.map((rule) => rule.teaches).join("\n");
-		for (const mark of ["— medium:", "— files:", "- ~ path"]) {
+		for (const mark of ["— files:", "- ~ path", "— gate:"]) {
 			expect(taught).toContain(mark);
 			expect(contractBullets().join("\n")).toContain(mark);
 			expect(DESCRIPTION).toContain(mark);
@@ -86,10 +88,11 @@ describe("the shape table", () => {
 describe("every fault, not the first", () => {
 	test("names three faults in one refusal, and counts them", () => {
 		const message = refusalOf(threeFaults());
-		expect(message).toContain("3 shape faults");
+		expect(message).toContain("4 shape faults");
 		expect(message).toContain("`## Goal & Non-Goals` is empty");
 		expect(message).toContain("`## Edge Cases & Failure Modes` states no risk");
-		expect(message).toContain("`### API` shows nothing");
+		expect(message).toContain("`## Definition of Done` holds a table");
+		expect(message).toContain("`## Definition of Done` holds no claim");
 	});
 
 	test("still refuses one fault in the one sentence it always used", () => {
@@ -98,54 +101,15 @@ describe("every fault, not the first", () => {
 		expect(message.startsWith("`## Edge Cases & Failure Modes` states no risk")).toBe(true);
 		expect(message).not.toContain("shape faults");
 	});
-
-	test("names every surface that states no how, not the first one reached", () => {
-		// Two undeclared surfaces, one refusal: the walk that answered one surface is how a second fault
-		// survived the first write.
-		const two = BODY.replace(
-			"### API\n— files: ~ src/fetch.ts\n— list: one option, defaulted\n\n- `fetch(url, { limit })` — one option, defaulted",
-			"### API\n\n- one option\n\n### Data\n\n- one column",
-		);
-		expect(missingMedium(two)).toHaveLength(2);
-		expect(missingMedium(BODY)).toEqual([]);
-	});
-});
-
-describe("one predicate per surface", () => {
-	const surface = (text: string): string[] => surfaceProblem({ title: "API", text }, "write");
-
-	test("refuses a `— list:` that carries no item, once", () => {
-		// The seam #1466 closes: the declaration was accepted by one predicate and the missing list
-		// refused by another, so the accepted grammar was never the required one.
-		const problems = surface(["— list: why bullets carry it", "", "The API takes one more option."].join("\n"));
-		expect(problems).toHaveLength(1);
-		expect(problems[0]).toContain("shows nothing");
-	});
-
-	test("takes a `— list:` that carries its items", () => {
-		expect(surface(["— list: why bullets carry it", "", "- one item"].join("\n"))).toEqual([]);
-	});
-
-	test("refuses `— none:` with no reason, and takes the reason", () => {
-		expect(surface("— none:")).toHaveLength(1);
-		expect(surface("— none:")[0]).toContain("names why");
-		expect(surface("— none: nothing a person sees")).toEqual([]);
-	});
-
-	test("refuses a medium that is not one, and a medium that draws nothing", () => {
-		expect(surface("— medium: diagram")[0]).toContain("is not a medium");
-		expect(surface("— medium: sequence")[0]).toContain("draws nothing");
-		expect(surface(["— medium: sequence", "", "```text", "a ──▶ b", "```"].join("\n"))).toEqual([]);
-	});
 });
 
 describe("the two readers", () => {
-	test("asks no medium of a stored plan, and asks it of a plan being written", () => {
-		// Every plan written before the rule says nothing about a medium: only `write` may ask, and the
-		// review drawing it would light up the whole store for a rule it predates.
-		const undeclared = BODY.replace("— list: one option, defaulted\n", "");
-		expect(shapeProblems(undeclared).join("\n")).not.toContain("states how it is shown");
-		expect(shapeProblems(undeclared, "write").join("\n")).toContain("states how it is shown");
+	test("asks the write path for a claim, and asks a stored plan nothing about its count", () => {
+		// A plan being saved owes a claim; a stored one is a document a person approved, and the review
+		// does not re-litigate a count it cannot add to.
+		const noClaim = BODY.replace("- It still shows — run: `bun test`.\n", "");
+		expect(shapeProblems(noClaim, "write").join("\n")).toContain("holds no claim");
+		expect(shapeProblems(noClaim).join("\n")).not.toContain("holds no claim");
 	});
 });
 

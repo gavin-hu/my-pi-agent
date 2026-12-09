@@ -37,19 +37,16 @@ const PLAN = [
 	"",
 ].join("\n");
 
-/** The surface a case marks its files on. */
-const SURFACE = "### The plan reader";
-
 /** A mark line, as a writer types it: a marker, then a bare or backticked path. */
 function marks(...files: string[]): string {
 	return `— files: ${files.join(" · ")}`;
 }
 
 /**
- * A whole plan whose files live on its surface, with no `## File Changes` section at all — the
- * shape the composition exists for.
+ * A whole plan whose files live as marks under its context, with no `## File Changes` section at
+ * all — the shape the composition exists for.
  *
- * `marks` is written outside the surface so a case can also hand a section that disagrees with it.
+ * `marks` is also written as a section in the cases that hand a body where the two disagree.
  */
 function markedBody(marked: string): string {
 	return [
@@ -60,17 +57,12 @@ function markedBody(marked: string): string {
 		"",
 		"## Context & Reference Patterns",
 		"Why it is needed.",
+		marked,
+		"",
 		"## Data & Interface Contracts",
 		"",
 		"— none: no interface moves in this plan",
 		"",
-		"## Changes",
-		SURFACE,
-		"",
-		"— list: one case carries it",
-		marked,
-		"",
-		"- one case",
 		"## Edge Cases & Failure Modes",
 		"- A bucket per host could leak — the suite shows it",
 		"## Definition of Done",
@@ -119,12 +111,12 @@ describe("the call site that spends it", () => {
 	});
 });
 
-describe("the surfaces' marks", () => {
+describe("the plan's file marks", () => {
 	test("are read off a surface's own line, with the markers the section takes", () => {
 		const body = markedBody(marks("+ extensions/plan/doc/contract.ts", "~ `a path/with a space.md`"));
 		expect(markedFiles(body)).toEqual([
-			{ mark: "~", path: "a path/with a space.md", surface: "The plan reader" },
-			{ mark: "+", path: "extensions/plan/doc/contract.ts", surface: "The plan reader" },
+			{ mark: "~", path: "a path/with a space.md", surface: "Context & Reference Patterns" },
+			{ mark: "+", path: "extensions/plan/doc/contract.ts", surface: "Context & Reference Patterns" },
 		]);
 		// Nothing is written as a section yet, so the declared list is the marks' own paths.
 		expect(declaredFiles(body)).toEqual(["a path/with a space.md", "extensions/plan/doc/contract.ts"]);
@@ -161,7 +153,7 @@ describe("the surfaces' marks", () => {
 	test("name the surface a landing promised a file on, or say no surface claimed it", () => {
 		const surfaces = markedFiles(markedBody(marks("~ docs/x.md")));
 		const untouched = filesDeviation(["docs/x.md", "src/gone.ts"], [], SHA, surfaces);
-		expect(untouched?.did).toContain("docs/x.md (promised by ### The plan reader)");
+		expect(untouched?.did).toContain("docs/x.md (promised by ## Context & Reference Patterns)");
 		expect(untouched?.did).toContain("src/gone.ts (no surface claimed it)");
 
 		// Without the marks a caller gets the bare paths, which is what a plan predating them earns.

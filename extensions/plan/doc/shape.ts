@@ -20,7 +20,7 @@
 
 import { isFileLine, isMarkerOnly, markedFiles, writtenFiles } from "./files.ts";
 import { extractChecks, extractPlanSteps } from "./projections.ts";
-import { FENCE, itemsOf, lineAttributeOf, scanDoc, sectionRange, sectionText } from "./scan.ts";
+import { FENCE, itemsOf, lineAttributeOf, sectionText } from "./scan.ts";
 import { type SectionId, sectionTitle } from "./sections.ts";
 
 /** Which reader asks the rows: `write`'s refusal, or the review's gap row above the document. */
@@ -41,29 +41,6 @@ export interface ShapeRule {
 	 */
 	check?(body: string, reader: ShapeReader): string[];
 }
-
-/** A surface: the `###` title the refusal names it by, and the lines under it. */
-export interface Surface {
-	title: string;
-	text: string;
-}
-
-/**
- * The media a surface's change can be drawn in, in the design skill's names.
- *
- * One list, because three readers quote it: the refusal a writer sees, the review's row, and the
- * page. `skills/design/references/shape.md` is the source — a name that changes there changes here
- * in the same commit, or the test that names the list fails.
- */
-export const MEDIA = [
-	"component-graph",
-	"sequence",
-	"frame",
-	"action-table",
-	"protocol-delta",
-	"record",
-	"page-outline",
-] as const;
 
 /** The keys a `## Verification` first line may open with, and what each declares. */
 export const KIND_KEYS = ["keeps", "reproduces"] as const;
@@ -98,32 +75,6 @@ export function readingsOf(value: string | undefined): Readings | undefined {
 	return before === "" || after === "" ? undefined : { before, after };
 }
 
-/** The medium a surface says it is drawn in: its `— medium:` attribute, lowercased, or undefined. */
-export function mediumOf(text: string): string | undefined {
-	for (const line of text.split("\n")) {
-		const attribute = lineAttributeOf(line.trim());
-		if (attribute?.key === "medium") return attribute.value?.toLowerCase();
-	}
-	return undefined;
-}
-
-/** Whether a surface holds a drawing: a fence opened with `text`, which a code quote is not. */
-export function hasDrawing(text: string): boolean {
-	return text.split("\n").some((line) => {
-		const fence = FENCE.exec(line);
-		return fence !== null && line.slice(fence[0].length).trim().toLowerCase() === "text";
-	});
-}
-
-/** The one line a surface declares itself with, by key: its `— medium:`, `— list:` or `— none:`. */
-function declarationOf(text: string, key: string): { value?: string } | undefined {
-	for (const line of text.split("\n")) {
-		const attribute = lineAttributeOf(line.trim());
-		if (attribute?.key === key) return attribute;
-	}
-	return undefined;
-}
-
 /**
  * Whether a text holds something a reviewer can look at: a list, a fenced block, a capture, or the
  * one line that says there is nothing to look at.
@@ -139,50 +90,6 @@ function holdsStructure(text: string): boolean {
 		if (/^\s*!\[/.test(line)) return true;
 		return lineAttributeOf(line)?.key === "none";
 	});
-}
-
-/**
- * Every fault one surface has, from one predicate.
- *
- * Three declarations, three obligations, and a fourth that only `write` asks: a surface that
- * declares nothing at all. The review cannot ask it — every plan written before the rule says
- * nothing about a medium, and a review that asked would light up the whole store for a rule it
- * predates — while `write` must, because a plan being saved now is one the rule reaches.
- */
-export function surfaceProblem(surface: Surface, reader: ShapeReader): string[] {
-	const medium = mediumOf(surface.text);
-	if (medium !== undefined) {
-		if (!(MEDIA as readonly string[]).includes(medium)) {
-			return [`\`### ${surface.title}\`: \`— medium: ${medium}\` is not a medium: ${MEDIA.join(", ")}`];
-		}
-		if (!hasDrawing(surface.text)) {
-			return [
-				`\`### ${surface.title}\` says \`— medium: ${medium}\` and draws nothing: a \`text\` fence is the sketch`,
-			];
-		}
-		return [];
-	}
-	if (declarationOf(surface.text, "list") !== undefined) {
-		// The marker promises a list, so a bullet is what closes it — the half `statesHow` accepted
-		// and `hasStructure` then refused, which is the split this predicate ends.
-		return itemsOf(surface.text).length > 0
-			? []
-			: [`\`### ${surface.title}\` shows nothing: a fenced sketch, a list, or \`— none: why\``];
-	}
-	const none = declarationOf(surface.text, "none");
-	if (none !== undefined) {
-		return none.value === undefined || none.value === ""
-			? [`\`### ${surface.title}\`: \`— none:\` names why the surface is untouched`]
-			: [];
-	}
-	if (reader === "write") {
-		return [
-			`\`### ${surface.title}\` states how it is shown — on a line of its own under the \`###\`, never in the heading: \`— medium: <${MEDIA.join(" | ")}>\` with a \`\`\`text fence under it, or \`— list: why bullets carry the change\`, or \`— none: why\``,
-		];
-	}
-	return holdsStructure(surface.text)
-		? []
-		: [`\`### ${surface.title}\` shows nothing: a fenced sketch, a list, or \`— none: why\``];
 }
 
 /**
@@ -213,23 +120,6 @@ function firstLineOf(body: string, title: string): string | undefined {
 }
 
 /**
- * The `###` subsections of one `##` section: where each starts and what it holds.
- *
- * The step list is the other reader that runs on through a deeper heading; this one is the same
- * question of a text whose subsections are the point rather than a grouping of it.
- */
-function subsectionsOf(body: string, title: string): Surface[] {
-	const scan = scanDoc(body);
-	const range = sectionRange(body, title, { throughDeeper: true });
-	if (range === undefined) return [];
-	const heads = scan.headings.filter((head) => head.line > range.start && head.line < range.end && head.level === 3);
-	return heads.map((head, at) => {
-		const end = heads[at + 1]?.line ?? range.end;
-		return { title: head.title, text: scan.lines.slice(head.line + 1, end).join("\n") };
-	});
-}
-
-/**
  * The claim `## Outcome` owes, and the one section with no `— none` escape.
  *
  * A plan may not honestly claim nothing, and `planObjective` would fall back to the H1, setting the
@@ -247,17 +137,6 @@ function outcomeProblems(body: string): string[] {
 		];
 	}
 	return [];
-}
-
-/** Every surface's fault, and the section's own: an empty `## Changes` earns the shape it lacks. */
-function changesProblems(body: string, reader: ShapeReader): string[] {
-	const surfaces = subsectionsOf(body, sectionTitle("changes"));
-	if (surfaces.length === 0) {
-		return [
-			`\`## ${sectionTitle("changes")}\` holds no \`###\`: one per surface the change has, each stating its medium and drawing it, or \`— list: why bullets carry it\``,
-		];
-	}
-	return surfaces.flatMap((surface) => surfaceProblem(surface, reader));
 }
 
 /**
@@ -395,7 +274,7 @@ export const SHAPE_RULES: readonly ShapeRule[] = [
 	},
 	{
 		id: "context",
-		teaches: "why now, what exists, and what else was on the table",
+		teaches: "why now, what exists, what to mirror; files as `— files: ~ a.ts`",
 	},
 	{
 		// The optional row: a plan with no invariants says so in one line, and a plan with them
@@ -407,12 +286,6 @@ export const SHAPE_RULES: readonly ShapeRule[] = [
 		id: "contracts",
 		teaches: "a bullet each: type, payload, event or schema; or `— none: why`",
 		check: (body) => contractsProblems(body),
-	},
-	{
-		id: "changes",
-		teaches:
-			"one `###` per surface, naming its files (`— files:`) and `— medium:` over a `text` fence, `— list: why`, or `— none: why`",
-		check: changesProblems,
 	},
 	{
 		id: "risks",
@@ -447,15 +320,4 @@ export const SHAPE_RULES: readonly ShapeRule[] = [
  */
 export function shapeProblems(body: string, reader: ShapeReader = "review"): string[] {
 	return SHAPE_RULES.flatMap((rule) => rule.check?.(body, reader) ?? []);
-}
-
-/**
- * Every surface that states neither how it is shown nor why bullets are enough — all of them, not
- * the first one a walk happens to reach.
- *
- * `shapeProblems(body, "write")` is the whole answer; this is the same walk filtered to the
- * surfaces, for a caller that wants those sentences on their own.
- */
-export function missingMedium(body: string): string[] {
-	return subsectionsOf(body, sectionTitle("changes")).flatMap((surface) => surfaceProblem(surface, "write"));
 }
