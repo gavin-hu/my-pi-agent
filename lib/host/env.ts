@@ -5,10 +5,19 @@
  * another, so the variable name and the "is it still on disk?" check live here.
  */
 
-import { existsSync, realpathSync } from "node:fs";
+import { existsSync, readFileSync, realpathSync } from "node:fs";
+import { basename, dirname, join, resolve } from "node:path";
 
 /** Env var holding the active worktree path, set by the worktree extension. */
 export const ENV_ROOT = "PI_WORKTREE_ROOT";
+
+/**
+ * Env var holding the main checkout a worktree session belongs to, set by the worktree extension.
+ *
+ * A child process (a subagent) inherits it, so a borrowed worktree reports the same checkout its
+ * parent does.
+ */
+export const ENV_CHECKOUT = "PI_WORKTREE_MAIN";
 
 /**
  * Env var listing extension names to skip. Entries are separated by commas
@@ -79,6 +88,52 @@ export function worktreeRoot(): string | undefined {
 /** `cwd`, or the active worktree root when this session is isolated. */
 export function resolveEffectiveCwd(cwd: string): string {
 	return worktreeRoot() ?? cwd;
+}
+
+/**
+ * The checkout a worktree session belongs to: the tree this repository's settings live in.
+ *
+ * Two rungs, and neither starts a process — which is what lets a caller on a per-use path, such as
+ * `configStamp` on every board read, ask it. A worktree the `worktree` tool entered publishes its
+ * checkout through {@link ENV_CHECKOUT}, and a child process inherits it. A session *started* inside
+ * a worktree directory has no such binding, so the second rung reads the worktree's own `.git` file,
+ * where git writes `gitdir: <checkout>/.git/worktrees/<name>`.
+ *
+ * `undefined` is the ordinary answer everywhere else — an ordinary checkout, a subdirectory, a bare
+ * store, a submodule — and the caller then uses `cwd`, which is where that tree's settings are.
+ */
+export function checkoutRoot(cwd: string): string | undefined {
+	const named = process.env[ENV_CHECKOUT];
+	if (named && existsSync(named)) return named;
+	return linkedCheckout(cwd);
+}
+
+/**
+ * The checkout a linked worktree at `cwd` belongs to, read from its `.git` pointer.
+ *
+ * A linked worktree's `.git` is a file holding one `gitdir:` line, so this costs one small read. A
+ * `.git` that is a directory is an ordinary checkout, and a `gitdir:` that does not sit under
+ * `worktrees/` in a `.git` (a submodule's store, a separate git dir) is not a linked worktree: both
+ * answer `undefined` rather than a guessed root, and a name whose checkout has gone is no answer.
+ */
+function linkedCheckout(cwd: string): string | undefined {
+	const pointer = join(cwd, ".git");
+	// A directory would throw on the read, and a missing path is the ordinary checkout: one stat.
+	if (!existsSync(pointer)) return undefined;
+	let text: string;
+	try {
+		text = readFileSync(pointer, "utf8");
+	} catch {
+		return undefined;
+	}
+	const target = /^gitdir:[ \t]*(.+?)[ \t]*$/m.exec(text)?.[1];
+	if (target === undefined || target === "") return undefined;
+	const gitDir = resolve(cwd, target);
+	const store = dirname(gitDir);
+	const dotGit = dirname(store);
+	if (basename(store) !== "worktrees" || basename(dotGit) !== ".git") return undefined;
+	const checkout = dirname(dotGit);
+	return existsSync(checkout) ? checkout : undefined;
 }
 
 /**

@@ -46,25 +46,22 @@ A value resolves in three layers, each later one over the previous:
 1. the loader's built-in default;
 2. `<agent-dir>/bytefly.json` — the global document, in Pi's agent directory
    (`PI_CODING_AGENT_DIR`, usually `~/.pi/agent`);
-3. `<cwd>/.pi/bytefly.json` — the project document.
+3. `<checkout>/.pi/bytefly.json` — the project document, in the repository the session
+   belongs to; outside a worktree that is `<cwd>/.pi/bytefly.json`.
 
 A key set in the project file overrides the same key from the global file; a key
-the project file leaves out keeps the global value. `worktree` is the exception:
-it reads its project document from the repository root, not the effective working
-directory, so the setting follows the checkout rather than a worktree inside it. The
-board and `/bytefly settings` resolve Project the same way: both read and write the
-checkout's `.pi/bytefly.json`, so a document hand-written inside a worktree is not
-what the screen shows you and not what the board obeys. The sections whose readers
-take the session's own directory — `chrome`, `price` and `notify` among them — still
-see the worktree's copy, so edit the checkout's file when you mean the repository's
-setting.
+the project file leaves out keeps the global value. The project document is the
+repository's: every reader — the board, `/bytefly settings`, and each extension's own
+config — resolves it at the checkout's root, so inside a worktree it is the checkout's
+`.pi/bytefly.json`, and a copy written in the worktree is read by nobody. Edit the
+checkout's file when you mean the repository's setting.
 The last file that states a value wins, and the settings screen writes a single key
 into whichever file the scope selector names.
 
 | Scope | File | Applies to | Written by |
 |---|---|---|---|
 | Global | `<agent-dir>/bytefly.json` | every session on this machine | the settings screen's **Global** scope, or a hand edit |
-| Project | `<cwd>/.pi/bytefly.json` | this project (for the board, `/bytefly settings` and `worktree`, the repository root) | the settings screen's **Project** scope, or a hand edit |
+| Project | `<checkout>/.pi/bytefly.json` | this project: the repository the session belongs to | the settings screen's **Project** scope, or a hand edit |
 
 Three exceptions are worth knowing:
 
@@ -170,8 +167,6 @@ the keys.
 ## Section index
 
 Each section is named for its owner or the concept it holds.
-`worktree` reads its project document from the repository root rather than the
-active working directory.
 
 | Extension | Section | Covers |
 |---|---|---|
@@ -515,9 +510,7 @@ one port for every session.
 
 ## `worktree` — isolated worktrees
 
-`worktree` reads the project document from the repository root rather than the
-active working directory. The settings screen has no rows for it; every key below
-is a `bytefly.json` edit.
+The settings screen has no rows for it; every key below is a `bytefly.json` edit.
 
 | Key | Type | Default | Values | What it does |
 |---|---|---|---|---|
@@ -588,7 +581,7 @@ the extension and need no attention.
 |---|---|
 | `PI_WORKTREE_ROOT` | The effective working directory while a worktree is active. |
 | `PI_WORKTREE_BRANCH` | The worktree's branch name. |
-| `PI_WORKTREE_MAIN` | The main checkout path, used by exit and prune. |
+| `PI_WORKTREE_MAIN` | The main checkout path: `exit` and `prune` return to it, and a settings read resolves the repository's document there. |
 
 Do not set those by hand: they describe the session to its child processes.
 ## State

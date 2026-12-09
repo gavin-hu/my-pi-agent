@@ -2,9 +2,13 @@
  * The shared `bytefly.json` document, and the config-file loader over it.
  *
  * Most settings live in one shared document, `bytefly.json`, under the agent
- * directory and `<cwd>/.pi`: each extension owns a top-level section (bytefly
- * itself owns `price`, `notify`, and `doctor`), and project values override
- * global ones. A missing or malformed file is ignored.
+ * directory and the repository's `.pi`: each extension owns a top-level section
+ * (bytefly itself owns `price`, `notify`, and `doctor`), and project values
+ * override global ones. A missing or malformed file is ignored.
+ *
+ * The project document is the repository's, not the tree a session happens to sit
+ * in: inside a worktree every reader resolves it at the checkout's root
+ * ({@link projectDocumentRoot}), so a document written in a worktree is one nothing opens.
  *
  * The JSON boundary underneath is `json.ts`: parsing a file, publishing a
  * write, and narrowing an untrusted field. This module is what that document
@@ -15,7 +19,19 @@
 import { join } from "node:path";
 import { CONFIG_DIR_NAME, getAgentDir } from "@earendil-works/pi-coding-agent";
 import { asRecord } from "../base/value.ts";
+import { checkoutRoot } from "./env.ts";
 import { fileStamp, readJson, readJsonResult, sameStamp, type FileStamp, writeJsonFile } from "./files.ts";
+
+/**
+ * Where a session's project document lives: the checkout a worktree belongs to, else `cwd`.
+ *
+ * Settings are the repository's — a worktree is transient and materialises tracked files only — so
+ * a `.pi/bytefly.json` written inside one is read by nobody. The read and the stamp both ask here,
+ * which is what keeps a stamp from watching a file the load did not parse.
+ */
+export function projectDocumentRoot(cwd: string): string {
+	return checkoutRoot(cwd) ?? cwd;
+}
 
 /**
  * Load an effective config: `base`, then the global file, then the project file.
@@ -31,7 +47,7 @@ export function loadConfigFile<T>(
 ): T {
 	let config = base;
 	config = normalize(readJson(join(agentDir, fileName)), config);
-	config = normalize(readJson(join(cwd, CONFIG_DIR_NAME, fileName)), config);
+	config = normalize(readJson(join(projectDocumentRoot(cwd), CONFIG_DIR_NAME, fileName)), config);
 	return config;
 }
 
@@ -109,7 +125,7 @@ export interface ConfigStamp {
 export function configStamp(cwd: string, options: SectionOptions = {}): ConfigStamp {
 	return {
 		global: fileStamp(join(options.agentDir ?? getAgentDir(), SHARED_CONFIG_FILE)),
-		project: fileStamp(join(cwd, CONFIG_DIR_NAME, SHARED_CONFIG_FILE)),
+		project: fileStamp(join(projectDocumentRoot(cwd), CONFIG_DIR_NAME, SHARED_CONFIG_FILE)),
 	};
 }
 
