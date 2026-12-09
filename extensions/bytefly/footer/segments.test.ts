@@ -227,6 +227,17 @@ describe("footer segments", () => {
 		expect(unpriced?.forms).toEqual(["↳ 2 · ¥0.00", "↳ ¥0.00", "↳ 2", "↳"]);
 	});
 
+	test("reads the money family at one ink level", () => {
+		const theme = makeRecordingTheme();
+		const zero = usageOf();
+		delegationSegment(fullSnapshot({ delegation: { runs: 3, usage: { ...zero, input: 4000, cost: 0.12 } } }), theme);
+
+		// The total is the family's brightest member; the breakdown beside it is a step quieter,
+		// including the cache rate, which is the reason the bill is small.
+		expect(theme.calls).toContainEqual(["dim", "↳ 3 · $0.12"]);
+		expect(theme.calls).not.toContainEqual(["muted", "↳ 3 · $0.12"]);
+	});
+
 	test("omits zero token directions and the whole meter when empty", () => {
 		expect(tokensSegment(fullSnapshot({ usage: usageOf() }), fakeTheme)).toBeNull();
 		expect(tokensSegment(fullSnapshot({ usage: usageOf({ input: 42000 }) }), fakeTheme)?.forms).toEqual(["↑42k"]);

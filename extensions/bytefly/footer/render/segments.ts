@@ -247,6 +247,11 @@ export function windowSegment(snapshot: StatusSnapshot, theme: Theme): Segment |
 	};
 }
 
+// The money family has one rule: the session total wears `meta`, every breakdown member — delegated
+// spend, token directions, cache — wears `faint`. A family painted at two unmarked levels reads as
+// two weights of fact, and the dimmest member here was the cache rate, which is the reason the bill
+// is small.
+
 /**
  * What the session spent, as one total.
  *
@@ -300,12 +305,13 @@ export function delegationSegment(snapshot: StatusSnapshot, theme: Theme): Segme
 	const icon = CONFIG.icons.delegation;
 	const cost = formatCost(usage.cost, snapshot.currency);
 	// Detailed first; the run count survives longer than the price, because "some
-	// delegation happened" is the part a narrow bar can still say.
+	// delegation happened" is the part a narrow bar can still say. One ink: the total is the
+	// family's brightest member, and this is the subtraction beside it.
 	const forms = [
-		`${paint(theme, "meta", `${icon} ${runs} · ${cost}`)}`,
-		`${paint(theme, "meta", `${icon} ${cost}`)}`,
-		paint(theme, "meta", `${icon} ${runs}`),
-		paint(theme, "meta", icon),
+		paint(theme, "faint", `${icon} ${runs} · ${cost}`),
+		paint(theme, "faint", `${icon} ${cost}`),
+		paint(theme, "faint", `${icon} ${runs}`),
+		paint(theme, "faint", icon),
 	];
 	return {
 		id: "delegation",
