@@ -56,7 +56,7 @@ const CONFIRM_SOURCES = ["caller", "test", "commit"];
 const DISPOSITIONS = ["promoted", "rejected", "not read"];
 
 /** The skills this one hands to, so no two claim the same job. */
-const NEIGHBOURS = ["`board-triage`", "`design`", "`plan`", "`next`"];
+const NEIGHBOURS = ["`board-triage`", "`plan`", "`next`"];
 
 /** The promotion table's columns, in the order the argument runs. */
 const COLUMNS = ["Signal", "Look for (the measurement)", "Confirm by (the read that would be false)", "Artifact"];

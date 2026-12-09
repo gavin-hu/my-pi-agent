@@ -14,8 +14,8 @@ recorded on the board — the report is the reply.
 It writes nothing. That is the promise a reader has to be able to trust, so a repair is always an
 action for the user, never a step this skill takes.
 
-`next` picks the work, `board-triage` sequences the cards, `refactor` moves structure, `design`
-decides a shape, `plan` approves a change. This one answers the question none of them asks.
+`next` picks the work, `board-triage` sequences the cards, `refactor` moves structure, `plan`
+approves a change. This one answers the question none of them asks.
 
 ## 1. Take the request
 
