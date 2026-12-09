@@ -10,8 +10,8 @@ in, the working line on the composer, and the `/bytefly` control center.
   system's preference.
 - **The control center is the front door**: `/bytefly` lists every extension and
   skill with a checkbox and, at most, one verdict word.
-- **The footer tells you where you are**: location, modes, alerts on one line;
-  context, spend, tokens, and model on the other.
+- **The footer tells you where you are**: location, modes, and anything needing a decision —
+  an alert, a record nothing could price — above the context, spend, tokens, and model.
 - **The `edit` block is the pack's**: its diff is drawn from the tool's own `details.diff`,
   so every row keeps its mark and number, a long row breaks under a trailing `\` instead of
   losing them, and the call line carries the size of the change.
