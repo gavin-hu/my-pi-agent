@@ -6,17 +6,20 @@
  */
 
 import { describe, expect, test } from "bun:test";
+import { landCard } from "./land.ts";
 import {
 	BASE,
 	BRANCH,
 	CARD,
 	cleanLanding,
+	fakeGit,
 	landingFor,
 	landingWith,
 	LIB_CARD,
 	MERGE,
 	REAL_VERB,
 	REVIEWED,
+	SUBJECT,
 	TREE,
 } from "../../../test/helpers/land-git.ts";
 
@@ -107,6 +110,98 @@ describe("the tree a sign names", () => {
 		const unreadable = cleanLanding({ [`rev-parse ${REVIEWED}^{tree}`]: { code: 128 } });
 		const { answer } = landingFor(CARD, unreadable, REAL_VERB, signed(TREE));
 		expect(await answer).toMatchObject({ merge: MERGE });
+	});
+});
+
+describe("the record and the arena an attempt owns", () => {
+	/** The arena one attempt removed, from the argv its own seam recorded. */
+	function arenaRemovedBy(git: ReturnType<typeof fakeGit>): string | undefined {
+		return git.argv("worktree").find((args) => args[1] === "remove")?.[3];
+	}
+
+	test("a fence that refuses after the merge leaves no record on the card", async () => {
+		// The record is a claim about a landing, so it is written at the last moment it can still be
+		// undone: a seat stolen between the merge and the push must leave the card exactly as it was.
+		const git = fakeGit(cleanLanding());
+		const written: string[] = [];
+		const answer = await landCard({
+			card: CARD,
+			cwd: "/checkout",
+			reviewed: { sha: REVIEWED, branch: "worktree-one" },
+			run: git.run,
+			verb: REAL_VERB,
+			token: "attempt-one",
+			record: async (subject) => {
+				written.push(subject);
+				return undefined;
+			},
+			fence: async () => "the seat is somebody else's",
+		});
+		expect(errorOf(answer)).toBe("the seat is somebody else's");
+		expect(written).toEqual([]);
+		expect(git.argv("push")).toEqual([]);
+	});
+
+	test("two attempts keep their own arena, even when the second opens while the first is mid-merge", async () => {
+		// The steal the fence exists for: the first attempt has merged and not yet pushed when the second
+		// runs. One arena path for the repository would let the second's arena destroy the first's, and the
+		// first's `finally` destroy the second's — so each attempt is addressed by its own token.
+		const first = fakeGit(cleanLanding());
+		const second = fakeGit(cleanLanding());
+		let release: (() => void) | undefined;
+		const secondLanded = new Promise<void>((resolve) => {
+			release = resolve;
+		});
+		const firstAnswer = landCard({
+			card: CARD,
+			cwd: "/checkout",
+			reviewed: { sha: REVIEWED, branch: "worktree-one" },
+			run: first.run,
+			verb: REAL_VERB,
+			token: "attempt-one",
+			record: async () => undefined,
+			fence: async () => {
+				await secondLanded;
+				return "the seat is somebody else's";
+			},
+		});
+		const landedSecond = await landCard({
+			card: CARD,
+			cwd: "/checkout",
+			reviewed: { sha: REVIEWED, branch: "worktree-one" },
+			run: second.run,
+			verb: REAL_VERB,
+			token: "attempt-two",
+			record: async () => undefined,
+		});
+		release?.();
+		expect(errorOf(await firstAnswer)).toBe("the seat is somebody else's");
+		expect(landedSecond).toMatchObject({ merge: MERGE });
+		const one = arenaRemovedBy(first);
+		const two = arenaRemovedBy(second);
+		expect(one).toBeDefined();
+		expect(two).toBeDefined();
+		expect(one).not.toBe(two);
+	});
+
+	test("records the subject the merge carries", async () => {
+		// The record is the words and the tree the landing was handed, and the words are the subject the
+		// merge was made with: whatever else moves, the two cannot drift.
+		const written: string[] = [];
+		const answer = await landCard({
+			card: CARD,
+			cwd: "/checkout",
+			reviewed: { sha: REVIEWED, branch: "worktree-one" },
+			run: fakeGit(cleanLanding()).run,
+			verb: REAL_VERB,
+			token: "attempt-one",
+			record: async (subject) => {
+				written.push(subject);
+				return undefined;
+			},
+		});
+		expect(answer).toMatchObject({ merge: MERGE });
+		expect(written).toEqual([SUBJECT]);
 	});
 });
 
