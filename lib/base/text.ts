@@ -392,28 +392,6 @@ export function shortenPath(path: string, home: string = homedir()): string {
 }
 
 /**
- * A working directory as a surface prints it, shortened from the front.
- *
- * `0` = full (`~/repo/project`), `1` = its last two segments (`…/repo/project`), `2` = the
- * last one (`project`). Every level keeps the path's tail, because that is the part naming
- * where the session is: a surface that ran out of columns would otherwise spend them on
- * `~/repo/` and clip the answer.
- *
- * The ladder is the width a renderer spends. The footer drew level 0 and the rail above the
- * editor draws all three now, so the forms live where a renderer that needs one can reach them.
- * `shortenPath` normalizes separators and replaces the home prefix, so the levels below only
- * split an already-normalized path.
- */
-export function formatCwd(cwd: string, home: string | undefined, level: 0 | 1 | 2): string {
-	const shortened = shortenPath(cwd, home);
-	if (level === 0) return shortened;
-	const parts = shortened.split("/").filter(Boolean);
-	if (level === 2) return parts.at(-1) ?? shortened;
-	if (shortened === "~") return "~";
-	return parts.length <= 2 ? shortened : `…/${parts.slice(-2).join("/")}`;
-}
-
-/**
  * {@link shortenPath} as the page's bundle receives it.
  *
  * The page hands its own `home` down from the snapshot ({@link BoardView}), so the default

@@ -12,7 +12,7 @@
 
 import { describe, expect, test } from "bun:test";
 import { posix, win32 } from "node:path";
-import { encodePath, lastSegment, normalizeTarget, posixPath } from "./path.ts";
+import { encodePath, formatCwd, lastSegment, normalizeTarget, posixPath } from "./path.ts";
 
 /** `C:\Users\repo\lib\notice.ts`, built by `node:path`'s Windows `join`. */
 const WINDOWS_FILE = win32.join("C:", "Users", "repo", "lib", "notice.ts");
@@ -91,4 +91,26 @@ describe("encodePath", () => {
 	test("encodes a root-relative POSIX path segment by segment", () => {
 		expect(encodePath(posix.join("a", "b c", "d&e.txt"))).toBe(posix.join("a", "b%20c", "d%26e.txt"));
 	});
+	test("shortens a path under home at each level", () => {
+		expect(formatCwd("/home/u/repo/project", "/home/u", 0)).toBe("~/repo/project");
+		expect(formatCwd("/home/u/repo/project", "/home/u", 1)).toBe("…/repo/project");
+		expect(formatCwd("/home/u/repo/project", "/home/u", 2)).toBe("project");
+		expect(formatCwd("/home/u", "/home/u", 0)).toBe("~");
+		expect(formatCwd("/home/u", "/home/u", 1)).toBe("~");
+	});
+
+	test("shortens a path outside home, or with no home", () => {
+		expect(formatCwd("/var/log/nginx", "/home/u", 0)).toBe("/var/log/nginx");
+		expect(formatCwd("/var/log/nginx", "/home/u", 1)).toBe("…/log/nginx");
+		expect(formatCwd("/var/log/nginx", "/home/u", 2)).toBe("nginx");
+		expect(formatCwd("/tmp/x", undefined, 0)).toBe("/tmp/x");
+	});
+
+	test("handles Windows paths", () => {
+		expect(formatCwd("C:\\Users\\gavin\\repo\\project", "C:\\Users\\gavin", 0)).toBe("~/repo/project");
+		expect(formatCwd("C:\\Users\\gavin\\repo\\project", "C:\\Users\\gavin", 1)).toBe("…/repo/project");
+		expect(formatCwd("C:\\Users\\gavin\\repo\\project", "C:\\Users\\gavin", 2)).toBe("project");
+		expect(formatCwd("D:\\work\\thing", "C:\\Users\\gavin", 1)).toBe("…/work/thing");
+	});
+
 });
