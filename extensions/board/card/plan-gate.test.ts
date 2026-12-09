@@ -2,7 +2,7 @@
  * The plan gate's two questions, held apart from `rules.test.ts` — what a dry run makes of a
  * deferred fact, and what a fact bound to another record is refused with.
  *
- * `rules.test.ts` is named at its height in `test/suite-sizes.test.ts`, and these are the two
+ * `rules.test.ts` is named at its height in `test/gates/rules/suite-sizes.ts`, and these are the two
  * answers the thunk in `artifact.ts` added: a caller hands over the way to find out, and the rule
  * takes it where it asks. The dry run asks the same thing without a lock, which is what makes
  * `team`'s pre-check and the write one answer.

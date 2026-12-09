@@ -3,7 +3,7 @@
  * the line that thread quotes, and the send dialog's list of comments.
  *
  * A suite of its own because the faces are one claim — prose reads as prose, code reads as code —
- * and the interaction suite is already past the size bar; `test/suite-sizes.test.ts` names it as
+ * and the interaction suite is already past the size bar; `test/gates/rules/suite-sizes.ts` names it as
  * debt, which only a split lowers.
  *
  * Every assertion reads the `font-family` the browser computed, because the defect was an
