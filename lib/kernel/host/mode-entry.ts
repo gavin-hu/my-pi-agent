@@ -19,11 +19,7 @@
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { type BusAnswer, requestOverBus } from "./bus-request.ts";
 import { dialogLanguage, isRemoteTurn, type UIContextCarrier } from "./interaction.ts";
-import type { SessionMode } from "./mode-state.ts";
 import { PLAN_TOOL } from "./tool-names.ts";
-
-/** A mode that refuses code: the two a session gates, never `auto`. */
-export type LeashedMode = Exclude<SessionMode, "auto">;
 
 /** EventBus channel on which a caller asks `plan` to flip the mode. */
 export const PLAN_TOGGLE_REQUEST = "my-pi-agent/plan-mode/toggle";
