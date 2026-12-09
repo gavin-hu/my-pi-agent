@@ -12,19 +12,13 @@
 import { basename } from "node:path";
 import { pageSource } from "../../../lib/base/text.ts";
 import { fenceLanguage, highlightLines } from "../../../lib/base/highlight.ts";
-import { codeBody, fenceInfo, type PlanBlock } from "../blocks.ts";
+import { codeBody, fenceInfo, planBlocks, type PlanBlock } from "../blocks.ts";
 import { beforeByBlock } from "../doc/diff.ts";
 import { type BandLine } from "../doc/contract.ts";
 import { sectionIdOf } from "../doc/sections.ts";
 import { blockChangeMarks, pageRevision, planBody, type SectionDigest, sanitizePlanText } from "../doc/digest.ts";
-import {
-	MAX_ANNOTATIONS,
-	MAX_COMMENT_LENGTH,
-	MAX_QUOTE_LENGTH,
-	type PlanAnnotation,
-	readFeedback,
-} from "../feedback.ts";
-import type { PlanComment } from "../ledger.ts";
+import type { PlacedNote } from "../doc/notes.ts";
+import { MAX_NOTE_LENGTH, MAX_NOTES, MAX_QUOTE_LENGTH } from "../ledger.ts";
 import { planTitle } from "../plans.ts";
 import { FILE_GROUPS, type Primitive, groupOf, primitiveFor, rowOf } from "../render/primitives.ts";
 import { type ReviewSection, reviewModel } from "../review/model.ts";
@@ -56,6 +50,14 @@ export interface ReviewOutlineItem {
 
 /** One block as the page is given it: its source range, and the drawing the server decided. */
 export interface PageBlock extends PlanBlock {
+	/**
+	 * The section a note on this block is filed under: the id of the heading above it.
+	 *
+	 * Absent for a block above the first section — the plan's H1 and the preamble — because a note
+	 * names a section, so the page draws no control there. It is the id rather than the heading, so a
+	 * renamed heading moves the note with the section rather than orphaning it.
+	 */
+	section?: string;
 	/** How the block's section is drawn, when it is a required section. */
 	primitive?: Primitive;
 	/** The cells a single-line block already spells — a claim and its proof, a mark and its path. */
@@ -91,10 +93,8 @@ export interface ReviewPageData {
 	changed?: number[];
 	/** Whether the previous review's baseline carried block digests, so `changed` means something. */
 	blockMarks?: boolean;
-	/** Feedback already stored in the file. */
-	annotations: PlanAnnotation[];
-	/** The field notes a reader wrote about a promise row, which the plan already carries. */
-	fieldNotes?: PlanComment[];
+	/** The notes the plan carries, each with the line it is drawn under. */
+	notes: PlacedNote[];
 	/** Section outline, in document order. */
 	outline: ReviewOutlineItem[];
 	/**
@@ -111,10 +111,10 @@ export interface ReviewPageData {
 	/** Highlighted HTML per line, keyed by the code block's 0-based start line. */
 	code: Record<string, string[]>;
 	/**
-	 * The caps the server enforces, so the page does not retype them: comment
-	 * count, comment length, and quote length, from `feedback.ts`.
+	 * The caps the server enforces, so the page does not retype them: how many notes one save may
+	 * carry, how long one may be, and how much of a selection it may quote.
 	 */
-	limits: { comments: number; comment: number; quote: number };
+	limits: { notes: number; note: number; quote: number };
 	/** Whether the review may approve the plan (only the `plan` tool's `present` flow). */
 	canApprove: boolean;
 	/**
@@ -166,21 +166,18 @@ export interface ReviewPayloadInput {
  * One call asks the model for what the plan says — the title, the sections the outline lists, the
  * gaps, the stored notes and the step counts — so the page cannot be a fourth reading of the same
  * document. Everything below that line is what the model is deliberately not: the blocks as the
- * page draws them (with `readFeedback`'s markers intact, because an annotation names one), the
+ * page draws them (with the notes placed on the blocks they name), the
  * highlighted code, the per-block change marks the page paints, and the caps it enforces.
  */
 export function reviewPageData(input: ReviewPayloadInput): ReviewPageData {
 	const { caller } = input;
 	const role = caller.role;
-	// Normalized the way the baseline is, so a block's digest here is the one the baseline
-	// wrote: the page and the baseline must read the plan the same way, or every tabbed plan
-	// would come back marked as changed. Not stripped, because the comments have to survive
-	// for `readFeedback` to parse them.
-	// The body, not the file: the ledger is the page's data, and a
-	// reader never sees YAML in the plan they are reviewing.
-	const read = readFeedback(planBody(sanitizePlanText(input.content)));
-	const current = read.body;
-	const blocks = read.blocks;
+	// Normalized the way the baseline is, so a block's digest here is the one the baseline wrote: the
+	// page and the baseline must read the plan the same way, or every tabbed plan would come back
+	// marked as changed. The body, not the file: the ledger is the page's data, and a reader never sees
+	// YAML in the plan they are reviewing.
+	const current = planBody(sanitizePlanText(input.content));
+	const blocks = planBlocks(current);
 	// One reading for every fact the page states. The display body is what the page draws, so the
 	// model's section lines are the lines the page's blocks are numbered by.
 	const model = reviewModel({
@@ -225,14 +222,23 @@ export function reviewPageData(input: ReviewPayloadInput): ReviewPageData {
 	};
 	const pageBlocks: PageBlock[] = blocks.map((block) => {
 		const rule = primitiveFor(titleAt(block.start));
+		// The section a note written on this block is filed under: the heading above it, by the id the
+		// ledger and a signature key on. A block above the first section files nothing.
+		const section = sectionIdOf(titleAt(block.start));
 		// The text the last review showed, by the block that replaced it: one pairing for the page,
 		// over the body it is already drawing, so the diff and the marks read the same document.
 		const before = replaced.get(block.start);
 		const replacedField = before === undefined ? {} : { before };
-		if (rule === undefined) return { ...block, ...replacedField };
+		if (rule === undefined) return { ...block, ...replacedField, ...(section === undefined ? {} : { section }) };
 		const rows = rule.kind === "claim-rows" || rule.kind === "by-mark";
 		const row = rows && block.lines.length === 1 ? rowOf(block.lines[0] ?? "") : undefined;
-		return { ...block, ...replacedField, primitive: rule.kind, ...(row === undefined ? {} : { rowCells: row.cells }) };
+		return {
+			...block,
+			...replacedField,
+			...(section === undefined ? {} : { section }),
+			primitive: rule.kind,
+			...(row === undefined ? {} : { rowCells: row.cells }),
+		};
 	});
 	// The file section as an index: its rows are a set, not a sequence, so they are ordered by the mark
 	// they carry and each group's first row names the group and how many rows it holds. Every row keeps
@@ -255,14 +261,13 @@ export function reviewPageData(input: ReviewPayloadInput): ReviewPageData {
 		blocks: ordered,
 		...(blockMarks.starts.length === 0 ? {} : { changed: blockMarks.starts }),
 		...(blockMarks.compared ? { blockMarks: true } : {}),
-		annotations: read.annotations,
-		// The plan's own list, so a page opened after a note was written shows it.
-		fieldNotes: model.comments,
+		// The plan's own notes, placed: a page opened after one was written draws it where it belongs.
+		notes: model.notes,
 		outline,
 		promise: model.gaps,
 		steps: { done: model.counts.done, total: model.counts.steps },
 		code,
-		limits: { comments: MAX_ANNOTATIONS, comment: MAX_COMMENT_LENGTH, quote: MAX_QUOTE_LENGTH },
+		limits: { notes: MAX_NOTES, note: MAX_NOTE_LENGTH, quote: MAX_QUOTE_LENGTH },
 		token: input.token,
 		role,
 		// What the page keys this tab's unsaved draft on, and what every save posts back: the

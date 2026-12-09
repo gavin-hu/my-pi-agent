@@ -1,0 +1,258 @@
+/**
+ * Plan notes: the one list a page writes, and the sections it may name.
+ *
+ * The list is the ledger's `notes` key, so what these cases pin beyond the round trip is the rule the
+ * record adds: a note names a section the plan actually holds (in this build's title or one a stored
+ * plan kept), and it names nothing else — no author, no row, no line. The page posts the whole list on
+ * every save, so the save replaces it, which is the case a delete depends on and the one a merge would
+ * get wrong. And the plan's revision and approval do not move: a note is not an edit.
+ */
+
+import { afterAll, afterEach, beforeEach, describe, expect, test } from "bun:test";
+import { readFileSync, rmSync } from "node:fs";
+import { tempDir, useEnv } from "../../test/helpers/env.ts";
+import { planDeferred, planRepoPi, sealedPlan } from "../../test/helpers/fixtures/plan.ts";
+import { pageRevision } from "./doc/digest.ts";
+import { readPlanDocument } from "./doc/projections.ts";
+import { MAX_NOTE_LENGTH, MAX_NOTES, coerceNotes } from "./ledger.ts";
+import { notesSummary } from "./doc/notes.ts";
+import { NoteRefused, carryNotes, withPlanNotes } from "./plan-note.ts";
+import { createPlanStore } from "./plans.ts";
+
+/** One agent directory for this file: plans live outside the project, so a test must not write the real one. */
+const AGENT = tempDir("pi-plan-note-agent-");
+let scoped: { restore: () => void } | undefined;
+beforeEach(() => {
+	scoped = useEnv({ PI_CODING_AGENT_DIR: AGENT });
+});
+afterEach(() => {
+	scoped?.restore();
+	scoped = undefined;
+});
+afterAll(() => {
+	rmSync(AGENT, { recursive: true, force: true });
+});
+
+/** A body holding every section a note can be filed under, in the order a plan reads. */
+const BODY = [
+	"# Add rate limiting",
+	"",
+	"## Goal & Non-Goals",
+	"",
+	"The API answers 429.",
+	"",
+	"## Context & Reference Patterns",
+	"",
+	"— files: ~ src/limit.ts",
+	"",
+	"## Domain Rules & State Invariants",
+	"",
+	"— none: no invariant moves",
+	"",
+	"## Data & Interface Contracts",
+	"",
+	"— none: no interface moves",
+	"",
+	"## Edge Cases & Failure Modes",
+	"",
+	"- a burst — guard: the ten-pass case",
+	"",
+	"## Definition of Done",
+	"",
+	"- Ten pass — run: `bun test test/limit.test.ts`",
+	"",
+	"## Execution Steps",
+	"",
+	"1. Add the bucket — gate: `bun test test/limit.test.ts`",
+	"",
+	"## File Changes",
+	"",
+	"- ~ src/limit.ts",
+].join("\n");
+
+/** The plan the body makes once a ledger closes it: what the plan tool writes, and this build reads. */
+const composed = (body = BODY): string => sealedPlan(body);
+
+/** The notes one page states: one quoting the claim, and one on a section with no words of its own. */
+const NOTES = [
+	{
+		at: "2026-12-09T10:00:00.000Z",
+		section: "outcome",
+		quote: "The API answers 429.",
+		text: "say what it answers with a burst",
+	},
+	{ at: "2026-12-09T10:01:00.000Z", section: "risks", text: "name the ceiling" },
+];
+
+/** A plan written by the store, so the whole path is what is under test. */
+async function storedPlan(): Promise<{
+	root: string;
+	store: ReturnType<typeof createPlanStore>;
+	path: string;
+	relative: string;
+}> {
+	const root = tempDir("pi-plan-note-");
+	const store = createPlanStore(planRepoPi(root), { deferred: planDeferred() });
+	const file = await store.write(root, { title: "Add rate limiting", content: composed() });
+	return { root, store, relative: file.relativePath, path: file.path };
+}
+
+describe("a note on a section", () => {
+	test("lands in the ledger under the section it names, with its quote and its instant", () => {
+		const read = readPlanDocument(withPlanNotes(composed(), NOTES));
+		expect(read.ok).toBe(true);
+		if (!read.ok) return;
+		expect(read.document.notes).toEqual(NOTES);
+	});
+
+	test("a note on the section under the title a stored plan kept is filed too", () => {
+		// The step list was `## Approach` before `## Steps`: a note on `steps` names a section here.
+		const legacy = composed(BODY.replace("## Execution Steps", "## Approach"));
+		const read = readPlanDocument(
+			withPlanNotes(legacy, [{ at: "2026-12-09T10:02:00.000Z", section: "steps", text: "split the second step" }]),
+		);
+		expect(read.ok).toBe(true);
+		if (!read.ok) return;
+		expect(read.document.notes.map((note) => note.section)).toEqual(["steps"]);
+	});
+
+	test("leaves the revision where it was, because a note is not an edit", async () => {
+		const { store, root, relative } = await storedPlan();
+		const file = await store.read(root, relative);
+		expect(file).toBeDefined();
+		if (!file) return;
+		expect(pageRevision(withPlanNotes(file.content, NOTES))).toBe(pageRevision(file.content));
+	});
+
+	test("the list is the page's: a note it stops listing is gone, which is what a delete is", () => {
+		const listed = withPlanNotes(composed(), NOTES);
+		const deleted = readPlanDocument(withPlanNotes(listed, [NOTES[1]]));
+		expect(deleted.ok).toBe(true);
+		if (!deleted.ok) return;
+		expect(deleted.document.notes.map((note) => note.text)).toEqual([NOTES[1]?.text]);
+	});
+
+	test("keeps the settlement a note already carries", () => {
+		const settled = [{ ...NOTES[0], at: "2026-12-09T10:00:00.000Z", resolved: true }];
+		const read = readPlanDocument(withPlanNotes(composed(), settled));
+		expect(read.ok).toBe(true);
+		if (!read.ok) return;
+		expect(read.document.notes[0]?.resolved).toBe(true);
+	});
+});
+
+describe("a note through a rewrite", () => {
+	test("carries a note whose section survives, and drops one whose section the rewrite deleted", () => {
+		const noted = withPlanNotes(composed(), NOTES);
+		const rewritten = composed(
+			BODY.replace("## Edge Cases & Failure Modes\n\n- a burst — guard: the ten-pass case\n\n", ""),
+		);
+		const read = readPlanDocument(carryNotes(noted, rewritten));
+		expect(read.ok).toBe(true);
+		if (!read.ok) return;
+		expect(read.document.notes.map((note) => note.section)).toEqual(["outcome"]);
+	});
+
+	test("a plan with no notes is the rewrite itself, byte for byte", () => {
+		const next = composed(BODY.replace("The API answers 429.", "The API answers 429 with a budget."));
+		expect(carryNotes(composed(), next)).toBe(next);
+	});
+});
+
+describe("a note the plan cannot show", () => {
+	test("a name that is not a section is refused by the ids a note may carry", () => {
+		expect(() => withPlanNotes(composed(), [{ at: "2026-12-09T10:00:00.000Z", section: "design", text: "x" }])).toThrow(
+			NoteRefused,
+		);
+	});
+
+	test("a section the body does not hold is refused, rather than stored where nothing draws it", () => {
+		const missing = composed(BODY.replace("## Edge Cases & Failure Modes", "## Something Else"));
+		expect(() => withPlanNotes(missing, [{ at: "2026-12-09T10:00:00.000Z", section: "risks", text: "x" }])).toThrow(
+			NoteRefused,
+		);
+	});
+
+	test("a note with no words is refused", () => {
+		expect(() =>
+			withPlanNotes(composed(), [{ at: "2026-12-09T10:00:00.000Z", section: "outcome", text: "  " }]),
+		).toThrow(NoteRefused);
+	});
+
+	test("a refused note leaves the file exactly as it was", async () => {
+		const { store, root, relative, path } = await storedPlan();
+		const before = readFileSync(path, "utf-8");
+		await expect(
+			store.saveFeedback(root, relative, [{ at: "2026-12-09T10:00:00.000Z", section: "design", text: "x" }]),
+		).rejects.toBeInstanceOf(NoteRefused);
+		expect(readFileSync(path, "utf-8")).toBe(before);
+	});
+});
+
+describe("what one request may carry", () => {
+	test("an absent key is a page that wrote none", () => {
+		expect(coerceNotes(undefined)).toEqual([]);
+		expect(coerceNotes([])).toEqual([]);
+	});
+
+	test("an empty quote is a note on the section, so it is dropped rather than stored", () => {
+		expect(coerceNotes([{ at: "2026-12-09T10:00:00.000Z", section: "outcome", quote: "", text: "x" }])).toEqual([
+			{ at: "2026-12-09T10:00:00.000Z", section: "outcome", text: "x" },
+		]);
+	});
+
+	test("a list that is not a list, or is past the cap, is malformed", () => {
+		expect(coerceNotes({ notes: [] })).toBeUndefined();
+		const many = Array.from({ length: MAX_NOTES + 1 }, (_, at) => ({
+			at: "2026-12-09T10:00:00.000Z",
+			section: "outcome",
+			text: `n${at}`,
+		}));
+		expect(coerceNotes(many)).toBeUndefined();
+	});
+
+	test("one entry's own faults are malformed: no instant, no section, no words, a quote too long", () => {
+		const base = { at: "2026-12-09T10:00:00.000Z", section: "outcome", text: "x" };
+		expect(coerceNotes([{ ...base, at: "yesterday" }])).toBeUndefined();
+		expect(coerceNotes([{ ...base, section: "" }])).toBeUndefined();
+		expect(coerceNotes([{ ...base, text: "   " }])).toBeUndefined();
+		expect(coerceNotes([{ ...base, text: "x".repeat(MAX_NOTE_LENGTH + 1) }])).toBeUndefined();
+		expect(coerceNotes([{ ...base, quote: "x".repeat(501) }])).toBeUndefined();
+		expect(coerceNotes([{ ...base, resolved: "yes" }])).toBeUndefined();
+	});
+});
+
+describe("the notes a model reads", () => {
+	test("are grouped by the plan's section order, numbered, quoting and marking a settlement", () => {
+		const summary = notesSummary([
+			{ at: "2026-12-09T10:01:00.000Z", section: "risks", text: "name the ceiling" },
+			{ ...NOTES[0], at: "2026-12-09T10:00:00.000Z", resolved: true },
+		]);
+		expect(summary).toBe(
+			[
+				"## Goal & Non-Goals",
+				"1. \u201cThe API answers 429.\u201d \u2014 say what it answers with a burst (resolved)",
+				"## Edge Cases & Failure Modes",
+				"2. name the ceiling",
+			].join("\n"),
+		);
+	});
+
+	test("nothing reads as nothing", () => {
+		expect(notesSummary([])).toBe("");
+	});
+});
+
+describe("a note through the store's save", () => {
+	test("lands in the ledger, and an approval already taken survives it", async () => {
+		const { store, root, relative } = await storedPlan();
+		await store.setApproval(root, relative, "2026-12-03T10:00:00.000Z");
+		const saved = await store.saveFeedback(root, relative, NOTES);
+		const read = readPlanDocument(saved.content);
+		expect(read.ok).toBe(true);
+		if (!read.ok) return;
+		expect(read.document.notes.map((note) => note.text)).toEqual(NOTES.map((note) => note.text));
+		expect(read.document.approved?.at).toBe("2026-12-03T10:00:00.000Z");
+		expect(saved.content).toContain('"approved"');
+	});
+});

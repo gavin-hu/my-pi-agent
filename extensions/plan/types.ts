@@ -3,7 +3,7 @@
  */
 
 import { Lazy } from "../../lib/host/lazy.ts";
-import { PlanAnnotation } from "./feedback.ts";
+import type { PlanNote } from "./ledger.ts";
 import { SectionDigest } from "./doc/digest.ts";
 import { PlanAction } from "./runtime.ts";
 
@@ -182,8 +182,8 @@ export interface PresentDetails {
 	refined?: boolean;
 	/** The refinement the person typed, when `refined` is true. */
 	refinement?: string;
-	/** Comments the review carried when it approved or requested a refinement. */
-	annotations?: PlanAnnotation[];
+	/** Notes the review carried when it approved or requested a refinement. */
+	notes?: PlanNote[];
 	/** True when the answer was an approval, so `plan` action `approve` is what signs it. */
 	signOwed?: boolean;
 	/** True when the person left plan mode without approving the plan. */
@@ -206,8 +206,8 @@ export interface ApproveDetails {
 	planPath?: string;
 	/** How the path is shown: `~`-shortened. */
 	relativePath?: string;
-	/** Comments the review carried when the person approved. */
-	annotations?: PlanAnnotation[];
+	/** Notes the review carried when the person approved. */
+	notes?: PlanNote[];
 }
 
 /** Structured result carried in the `plan` tool's `details` for `action: "cancel"`. */
