@@ -23,6 +23,10 @@ const BODY = [
 	"## Context & Reference Patterns",
 	"Why it is needed.",
 	"",
+	"## Data & Interface Contracts",
+	"",
+	"— none: no interface moves in this plan",
+	"",
 	"## Not doing",
 	"- Nothing else.",
 	"",
@@ -59,12 +63,11 @@ function threeFaults(): string {
 }
 
 describe("the shape table", () => {
-	test("holds a row for every required section, in the reviewer's order", () => {
-		// The other table's reader assigns the gaps; this one's assigns the faults, and a ninth section
-		// arriving with a shape nobody teaches is the drift this case exists for.
-		expect(SHAPE_RULES.map((rule) => rule.id)).toEqual(
-			SECTION_RULES.filter((rule) => rule.optional !== true).map((rule) => rule.id),
-		);
+	test("holds a row for every section, in the reviewer's order", () => {
+		// The other table's reader assigns the gaps; this one's assigns the faults, and a section
+		// arriving with a shape nobody teaches is the drift this case exists for. Every row, the
+		// optional one included: an optional section still owes a shape when it is there.
+		expect(SHAPE_RULES.map((rule) => rule.id)).toEqual(SECTION_RULES.map((rule) => rule.id));
 	});
 
 	test("teaches every row something, and names the three marks a body is built from", () => {

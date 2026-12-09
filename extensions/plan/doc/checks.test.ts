@@ -81,7 +81,9 @@ describe("what is not a check", () => {
 	});
 
 	test("a heading after the list ends it", () => {
-		const checks = extractChecks("## Definition of Done\n\n- [ ] One — judged\n## Not doing\n\n- [ ] not this\n");
+		const checks = extractChecks(
+			"## Definition of Done\n\n- [ ] One — judged\n## Data & Interface Contracts\n\n— none: no interface moves in this plan\n\n## Not doing\n\n- [ ] not this\n",
+		);
 		expect(checks.length).toBe(1);
 	});
 });

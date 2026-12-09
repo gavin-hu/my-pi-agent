@@ -18,7 +18,17 @@
  */
 
 /** The identity of a plan's section, which outlives its heading. */
-export type SectionId = "outcome" | "context" | "not-doing" | "changes" | "risks" | "verification" | "steps" | "files";
+export type SectionId =
+	| "outcome"
+	| "context"
+	| "rules"
+	| "contracts"
+	| "not-doing"
+	| "changes"
+	| "risks"
+	| "verification"
+	| "steps"
+	| "files";
 
 /** One section a plan owes, and what a missing one earns from the writer. */
 export interface SectionRule {
@@ -62,6 +72,19 @@ export const PLAN_SECTIONS: readonly SectionRule[] = [
 		id: "context",
 		title: "Context & Reference Patterns",
 		refusal: "why now, what exists, and what else was on the table",
+	},
+	{
+		id: "rules",
+		title: "Domain Rules & State Invariants",
+		optional: true,
+		refusal:
+			"the rules this change must not break: an invariant, a transition `A -> B`, a role, an idempotency key — or `— none: why` there are none",
+	},
+	{
+		id: "contracts",
+		title: "Data & Interface Contracts",
+		refusal:
+			"the types, payloads, events or schema this change settles, one bullet each — or `— none: why` nothing at the boundary moves",
 	},
 	{ id: "not-doing", title: "Not doing", refusal: "what this deliberately leaves out" },
 	{
