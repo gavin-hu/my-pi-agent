@@ -722,6 +722,7 @@ export const SCRIPT_SUITES: readonly string[] = [
 	"fixture-parity",
 	"gate-lock",
 	"load-bench",
+	"palette",
 	"plan-shot",
 	"profiles",
 	"screenshots",

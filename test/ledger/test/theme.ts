@@ -1,6 +1,6 @@
 /**
- * `test/theme.test.ts`: 509 lines, 3 setups.
+ * `test/theme.test.ts`: 449 lines, 3 setups.
  */
 
 /** The row the suite-size ledger reads; a split deletes this file and edits nothing else. */
-export const row = { file: "test/theme.test.ts", lines: 509, setups: 3 } as const;
+export const row = { file: "test/theme.test.ts", lines: 449, setups: 3 } as const;
