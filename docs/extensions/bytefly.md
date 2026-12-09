@@ -25,7 +25,7 @@ the composer, the nameplate, the turn rule, every tool block's frame, the run li
 | Switch an extension or skill on or off | `Space` on its row |
 | Change a setting | `/bytefly settings`, then `Space` on the value |
 | Pick a theme | the `Theme` row in Settings |
-| Choose where a change is written | the `Where changes are written` row in Settings, `Space` to flip it; Project is the default |
+| Choose where a change is written | the `Where changes are written` row in Settings, `Space` to flip it, or `s` from any section; Project is the default |
 | Drop a project override | `u` on the row |
 | See only what needs a look | `/`, then `off`, `not loaded`, or `hidden` |
 | Find a row | `/`, then type |
@@ -58,7 +58,7 @@ Settings opens on one row above the catalogue: `Where changes are written`, `Pro
 `Global`, flipped with `Space`; Project is the default in a trusted project, an untrusted
 one offers Global only and says so, and every `Writes` and `Stored in` line names its file.
 
-There is no pointer on this screen and no key list: the hint row names the six actions.
+There is no pointer on this screen and no key list: the hint row names the seven actions.
 
 ## Reference
 
@@ -66,17 +66,17 @@ There is no pointer on this screen and no key list: the hint row names the six a
 `/bytefly prices` names anything the session could not price; `/bytefly update` re-runs the
 update check; `/bytefly upgrade` installs what it found, behind a confirmation.
 
-**Keys.** Six, one per action. `Esc` closes — clearing a filter or an editor first,
+**Keys.** Seven, one per action. `Esc` closes — clearing a filter or an editor first,
 and applying what is pending once the screen is gone; in the filter editor it puts back
 the query `/` was pressed with, and on a filtered list the first press widens the list
 instead; `Tab` changes section, wrapping; `Space` acts on the focused row — a resource
-toggles, a setting changes or opens its editor, the scope row flips; `u` resets — a
-setting to its default, a resource row's Project override away, and only where it can
-do something, which is why a list hints it in Project scope alone; `/` filters,
-matching a row's verdict word or a setting's origin as well as its text. Movement is
-the kit's rather than this screen's — `↑/↓ j/k`, PgUp/PgDn, Home/End, `g G` — so it moves
-this list the way it moves every list in the pack and the hint row spends no columns
-saying so.
+toggles, a setting changes or opens its editor, the scope row flips; `s` flips the scope
+from any section, the same flip that row's `Space` makes; `u` resets — a setting to its
+default, a resource row's Project override away, and only where it can do something,
+which is why a list hints it in Project scope alone; `/` filters, matching a row's
+verdict word or a setting's origin as well as its text. Movement is the kit's rather
+than this screen's — `↑/↓ j/k`, PgUp/PgDn, Home/End, `g G` — so it moves this list the
+way it moves every list in the pack and the hint row spends no columns saying so.
 
 **The surfaces.** The header replaces Pi's when `quietStartup` is on. The footer's upper line
 carries the place — `⋈ gavin`, the repository, the branch with its distance from upstream, the worktree,
