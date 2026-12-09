@@ -7,8 +7,8 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import type { Card } from "../../../lib/record/board/card.ts";
-import { buildRound } from "../../../lib/record/board/round.ts";
+import type { Card } from "../board/card.ts";
+import { buildRound } from "../board/round.ts";
 import { minuteOldCards } from "../../../test/helpers/fixtures/board-cards.ts";
 import {
 	formatRound,
@@ -22,7 +22,7 @@ import {
 	roundTally,
 	withLiveOwner,
 } from "./round-text.ts";
-import { buildView } from "./view.ts";
+import { buildView } from "../../../extensions/board/card/view.ts";
 
 const NOW = 1_760_000_000_000;
 const UNTOUCHED_MS = 30 * 60 * 1_000;

@@ -15,7 +15,7 @@ import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-a
 import { busLoaded } from "../../lib/record/session/client.ts";
 import type { TeamState } from "./card/join.ts";
 import type { BoardSession } from "./card/session.ts";
-import { teamPhrase } from "./card/round-text.ts";
+import { teamPhrase } from "../../lib/record/team/round-text.ts";
 
 export type { TeamState } from "./card/join.ts";
 export type { Register } from "../../lib/record/session/client.ts";

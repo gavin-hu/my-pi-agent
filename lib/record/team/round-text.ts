@@ -22,14 +22,13 @@
  * id, so a session that renamed after the write is still one name wherever a card is read.
  */
 
-import { clipText, pageSource, plural } from "../../../lib/base/text.ts";
-import { recordOf } from "../../../lib/record/session/who.ts";
-import { type Card, CLOSE_BY_INSTRUCTION } from "../../../lib/record/board/card.ts";
-import { cardRef } from "../../../lib/record/board/card.ts";
-import type { Verification } from "../../../lib/record/board/contract.ts";
-import type { TeamState } from "./join.ts";
-import type { RoundSummary } from "../../../lib/record/board/round.ts";
-import type { DecisionKind } from "./tone.ts";
+import { clipText, pageSource, plural } from "../../base/text.ts";
+import { recordOf } from "../session/who.ts";
+import { type Card, CLOSE_BY_INSTRUCTION } from "../board/card.ts";
+import { cardRef } from "../board/card.ts";
+import type { Verification } from "../board/contract.ts";
+import type { DecisionKind, RoundSummary } from "../board/round.ts";
+import type { TeamState } from "./who.ts";
 
 /** What the skip needs of a roster row: the page's `ViewTeammate` and the bus's record both answer it. */
 export interface RosterLabel {

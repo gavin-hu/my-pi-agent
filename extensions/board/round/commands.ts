@@ -26,7 +26,7 @@ import {
 	type Registered,
 	type Unregister,
 } from "../../../lib/record/session/client.ts";
-import { LEAD_ROUND } from "../card/round-text.ts";
+import { LEAD_ROUND } from "../../../lib/record/team/round-text.ts";
 import { type BoardSession, stateOfRecord, wordOf } from "../card/session.ts";
 import { formatJoined, formatLeft, formatNotJoined, formatNotLeft, joinNote, unnamedNote } from "./format.ts";
 

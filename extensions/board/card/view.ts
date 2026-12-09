@@ -34,7 +34,7 @@ import {
 } from "../../../lib/record/board/settings.ts";
 import { blockersOf, dependentIndexOf, indexOf, lanesText, openDependentsIn, readiedBy } from "../../../lib/record/board/links.ts";
 import type { DependentIndex } from "../../../lib/record/board/links.ts";
-import { noRecordOf, withLiveOwner } from "./round-text.ts";
+import { noRecordOf, withLiveOwner } from "../../../lib/record/team/round-text.ts";
 import { contractRoute } from "./artifact.ts";
 import { buildRound, type RoundSummary } from "../../../lib/record/board/round.ts";
 import {
