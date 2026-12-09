@@ -5,6 +5,7 @@ import { fakeTheme, makeRecordingTheme } from "../../../test/helpers/fakes.ts";
 import { fullSnapshot, usageOf } from "../../../test/helpers/fixtures/footer.ts";
 import { createFooter } from "./render/footer.ts";
 import type { FooterData } from "./types.ts";
+import { renderLine } from "./render/layout.ts";
 import { buildLines, FOOTER_ROWS } from "./render/lines.ts";
 
 describe("line composition", () => {
@@ -17,14 +18,15 @@ describe("line composition", () => {
 		expect(buildLines(fullSnapshot(), fakeTheme)).toHaveLength(FOOTER_ROWS);
 	});
 
-	test("routes the place to row 1's left and the meters to row 2", () => {
+	test("routes the place to row 1's left and the state and meters to row 2", () => {
 		const [line1, line2] = buildLines(fullSnapshot(), fakeTheme);
 
 		// The place is anchored left, so a chip arriving on the right moves nothing here.
-		expect(ids(line1.left)).toEqual(["mode", "branch", "worktree"]);
+		expect(ids(line1.left)).toEqual(["branch", "worktree"]);
 		expect(ids(line1.right)).toEqual([]);
-		// The gauge leads row 2: the mode is off this row, so its column 0 is fixed.
-		expect(ids(line2.left)).toEqual(["context", "window", "cost", "tokens", "cache"]);
+		// The mode leads row 2, so its five forms keep one width at column 0 and the gauge follows at a
+		// column no mode change can move.
+		expect(ids(line2.left)).toEqual(["mode", "context", "window", "cost", "tokens", "cache"]);
 		expect(ids(line2.right)).toEqual(["model", "thinking"]);
 	});
 
@@ -44,8 +46,8 @@ describe("line composition", () => {
 
 		// A decision, not a measurement: the count is line 1's right zone, and the price is only a price.
 		expect(ids(line1.right)).toEqual(["unpriced"]);
-		expect(ids(line1.left)).toEqual(["mode", "branch", "worktree"]);
-		expect(ids(line2.left)).toEqual(["context", "window", "cost"]);
+		expect(ids(line1.left)).toEqual(["branch", "worktree"]);
+		expect(ids(line2.left)).toEqual(["mode", "context", "window", "cost"]);
 		expect(line2.left.find((segment) => segment.id === "cost")?.forms).toEqual(["$1.23"]);
 
 		const statuses = new Map([[STATUS_KEYS.jobsFailure, `${GLYPHS.jobsFailure} 1`]]);
@@ -57,7 +59,7 @@ describe("line composition", () => {
 		const statuses = new Map([[STATUS_KEYS.http, `${GLYPHS.http} 4780`]]);
 		const [line1, line2] = buildLines(fullSnapshot({ statuses }), fakeTheme);
 
-		expect(ids(line1.left)).toEqual(["mode", "branch", "ports"]);
+		expect(ids(line1.left)).toEqual(["branch", "ports"]);
 		expect(ids(line2.left)).not.toContain("statuses");
 	});
 
@@ -65,14 +67,25 @@ describe("line composition", () => {
 		const snapshot = fullSnapshot({ statuses: new Map([[STATUS_KEYS.worktree, `${GLYPHS.worktree} smoke`]]) });
 		const [line1, line2] = buildLines(snapshot, fakeTheme);
 
-		expect(ids(line1.left)).toEqual(["mode", "branch", "worktree"]);
+		expect(ids(line1.left)).toEqual(["branch", "worktree"]);
 		expect(ids(line2.left)).not.toContain("statuses");
 	});
 
 	test("draws the mode with no status published, and nothing on the right", () => {
-		const [line1] = buildLines(fullSnapshot({ statuses: new Map() }), fakeTheme);
-		expect(ids(line1.left)).toEqual(["mode", "branch"]);
+		const [line1, line2] = buildLines(fullSnapshot({ statuses: new Map() }), fakeTheme);
+		expect(ids(line1.left)).toEqual(["branch"]);
 		expect(ids(line1.right)).toEqual([]);
+		// The resting mode is always drawn, and it is row 2's first cell rather than row 1's last.
+		expect(ids(line2.left)[0]).toBe("mode");
+	});
+
+	test("puts the project between the teammate and the branch, and drops it when unknown", () => {
+		const [named] = buildLines(fullSnapshot({ teammateName: "gavin", project: "my-pi-agent" }), fakeTheme);
+		const [unnamed] = buildLines(fullSnapshot(), fakeTheme);
+
+		// Who, then which repository, then where the work lands: the order the row is read in.
+		expect(ids(named.left)).toEqual(["teammate", "project", "branch", "worktree"]);
+		expect(ids(unnamed.left)).toEqual(["branch", "worktree"]);
 	});
 
 	test("places the child-run roll-up after the session cost and drops it when empty", () => {
@@ -88,7 +101,7 @@ describe("line composition", () => {
 			fakeTheme,
 		);
 
-		expect(ids(line2.left)).toEqual(["context", "window", "cost", "delegation", "tokens"]);
+		expect(ids(line2.left)).toEqual(["mode", "context", "window", "cost", "delegation", "tokens"]);
 		const parent = line2.left.find((segment) => segment.id === "cost");
 		const delegation = line2.left.find((segment) => segment.id === "delegation");
 		expect(parent?.forms[0]).toBe("¥0.37");
@@ -102,12 +115,12 @@ describe("line composition", () => {
 		const [named] = buildLines(fullSnapshot({ teammateName: "feature-refactor-session" }), fakeTheme);
 		const [unnamed] = buildLines(fullSnapshot(), fakeTheme);
 
-		expect(ids(named.left)).toEqual(["mode", "teammate", "branch", "worktree"]);
+		expect(ids(named.left)).toEqual(["teammate", "branch", "worktree"]);
 		expect(named.left.find((segment) => segment.id === "teammate")?.forms).toEqual([
-			"[feature-refactor-session]",
-			"[feature-refac…]",
+			"⋈ feature-refactor-session",
+			"⋈ feature-refac…",
 		]);
-		expect(ids(unnamed.left)).toEqual(["mode", "branch", "worktree"]);
+		expect(ids(unnamed.left)).toEqual(["branch", "worktree"]);
 	});
 
 	test("omits the thinking segment for a non-reasoning model", () => {
@@ -116,6 +129,113 @@ describe("line composition", () => {
 			fakeTheme,
 		);
 		expect(ids(line2.right)).toEqual(["model"]);
+	});
+});
+
+describe("the place's ladder", () => {
+	/**
+	 * The full place: a name, a repository, a branch, a tree and a page.
+	 *
+	 * Two statuses are routed off the news zone, so row 1's right side is empty and the ladder below is
+	 * the left zone's own arithmetic rather than a comparison against a chip that came and went.
+	 */
+	const placeSnapshot = () =>
+		fullSnapshot({
+			teammateName: "gavin",
+			project: "my-pi-agent",
+			// Two commits the upstream has not seen: the chip's widest form, which is what the ladder
+			// below is measured against.
+			tracking: { ahead: 2, behind: 0 },
+			statuses: new Map([
+				[STATUS_KEYS.worktree, `${GLYPHS.worktree} where-rail`],
+				[STATUS_KEYS.http, `${GLYPHS.http} 4780`],
+			]),
+		});
+
+	const place = (width: number, snapshot = placeSnapshot()): string => {
+		const [line1] = buildLines(snapshot, fakeTheme);
+		return line1 === undefined ? "" : renderLine(line1, width, fakeTheme).trimEnd();
+	};
+
+	test("sheds from the tail, and keeps the repository to thirty columns", () => {
+		// Whole cells give up their columns, and the two that have a glyph to fall back on spend it
+		// first: the port, then the tree, then the project, then the name, then the branch.
+		expect(place(80)).toBe("⋈ gavin · my-pi-agent · ⎇ main +2 · ⑂ where-rail · ◉ 4780");
+		expect(place(50)).toBe("⋈ gavin · my-pi-agent · ⎇ main +2 · ⑂ where-rail");
+		expect(place(45)).toBe("⋈ gavin · my-pi-agent · ⎇ main +2 · ⑂");
+		// The counts belong to the branch, whose weight keeps them while every place cell behind it is
+		// still shedding: the project goes first, and the counts outlive it.
+		expect(place(35)).toBe("⋈ gavin · my-pi-agent · ⎇ main +2");
+		expect(place(32)).toBe("⋈ gavin · ⎇ main +2");
+		expect(place(16)).toBe("⎇ main +2");
+	});
+
+	test("keeps the counts while it sheds the project, and drops them before the branch", () => {
+		const both = fullSnapshot({
+			teammateName: "gavin",
+			project: "my-pi-agent",
+			tracking: { ahead: 2, behind: 3 },
+		});
+
+		// Both sides are one form, then the surviving side, then the chip alone — and that rung is only
+		// reached once every place cell has gone, because the branch's weight outlives them all.
+		expect(place(80, both)).toBe("⋈ gavin · my-pi-agent · ⎇ main +2 −3 · ⑂ smoke");
+		expect(place(36, both)).toBe("⋈ gavin · my-pi-agent · ⎇ main +2 −3");
+		expect(place(30, both)).toBe("⋈ gavin · ⎇ main +2 −3");
+		expect(place(11, both)).toBe("⎇ main +2");
+	});
+
+	test("shortens a long repository name before the long name beside it", () => {
+		// The project stands second, so it is the first of the pair to spend its tail — and at 30 the
+		// teammate is the one wearing the ellipsis, because the project has already gone.
+		const long = fullSnapshot({
+			teammateName: "feature-refactor-session",
+			project: "an-extremely-long-repository-name",
+		});
+
+		expect(place(60, long)).toBe("⋈ feature-refactor-session · an-extremely-… · ⎇ main");
+		expect(place(30, long)).toBe("⋈ feature-refac… · ⎇ main");
+	});
+
+	test("keeps the gauge's column whatever mode the session is in", () => {
+		const column = (statuses: Map<string, string>): number => {
+			const [, line2] = buildLines(fullSnapshot({ statuses }), fakeTheme);
+			return renderLine(line2, 100, fakeTheme).indexOf(GLYPHS.gaugeFull);
+		};
+
+		const auto = column(new Map());
+		const plan = column(new Map([[STATUS_KEYS.planMode, `${GLYPHS.plan} plan`]]));
+		const lead = column(new Map([[STATUS_KEYS.leadMode, `${GLYPHS.lead} lead`]]));
+
+		// The three forms are one width, which is the whole reason the mode may lead a row.
+		expect(new Set([auto, plan, lead]).size).toBe(1);
+		expect(auto).toBe("▶ auto · ".length);
+	});
+
+	test("spends row 2's cache rate when the row is tight, and leaves row 1 whole", () => {
+		const tight = fullSnapshot({
+			project: "my-pi-agent",
+			usage: usageOf({ input: 42000, output: 8000, cacheRead: 96000, cost: 0.31 }),
+			delegation: { runs: 4, usage: { ...usageOf(), cost: 0.12 } },
+			providerCount: 2,
+			model: { id: "opus-4.5", provider: "anthropic", reasoning: true },
+			statuses: new Map([[STATUS_KEYS.http, `${GLYPHS.http} 4780`]]),
+		});
+		const [line1, line2] = buildLines(tight, fakeTheme);
+
+		// The mode's nine columns moved onto the tight row, so the cache is what 80 columns cannot hold —
+		// while row 1, which has the spare, keeps every place cell.
+		expect(renderLine(line2, 80, fakeTheme)).not.toContain("CH ");
+		expect(renderLine(line1, 80, fakeTheme)).toContain(`${GLYPHS.http} 4780`);
+	});
+
+	test("draws nothing on row 1 when there is neither a repository nor a branch", () => {
+		const [line1, line2] = buildLines(fullSnapshot({ branch: null, statuses: new Map() }), fakeTheme);
+
+		// The mode used to be row 1's floor; it is row 2's now, and an empty place draws no rows of
+		// padding to say so.
+		expect(renderLine(line1, 80, fakeTheme)).toBe("");
+		expect(renderLine(line2, 80, fakeTheme)).toContain("opus-4.5");
 	});
 });
 

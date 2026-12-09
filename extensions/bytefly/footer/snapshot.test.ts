@@ -50,6 +50,7 @@ describe("snapshot reader", () => {
 		const snapshot = read(makeCtx(), footerData);
 
 		expect(snapshot.teammateName, "no resolver is installed, so the bar names nobody").toBeNull();
+		expect(snapshot.project, "no project resolver either: the cell is absent rather than guessed").toBeNull();
 		expect(snapshot.branch).toBe("main");
 		expect(snapshot.statuses.get("worktree")).toBe("⑂ smoke");
 		expect(snapshot.model).toEqual({ id: "opus-4.5", provider: "anthropic", reasoning: true });
@@ -59,6 +60,24 @@ describe("snapshot reader", () => {
 		expect(snapshot.currency).toEqual({ code: "CNY", decimals: 2 });
 		expect(snapshot.cacheHitRate).toBeCloseTo(50);
 		expect(snapshot.providerCount).toBe(2);
+	});
+
+	test("reads the project from the resolver it was handed, on every frame", () => {
+		// The resolver answers from a held value, so a frame costs a comparison rather than a process.
+		let reads = 0;
+		const read = createSnapshotReader(
+			DEFAULT_BYTEFLY_CONFIG,
+			noDelegation(),
+			() => null,
+			() => {
+				reads += 1;
+				return "my-pi-agent";
+			},
+		);
+
+		expect(read(makeCtx(), footerData).project).toBe("my-pi-agent");
+		expect(read(makeCtx(), footerData).project).toBe("my-pi-agent");
+		expect(reads).toBe(2);
 	});
 
 	test("falls back to the model context window when usage is unknown", () => {

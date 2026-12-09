@@ -63,4 +63,6 @@ export const CONFIG = {
 	worktreeLabelMax: 14,
 	/** Teammate label length before the compact form truncates it. */
 	teammateLabelMax: 14,
+	/** Repository name length before the compact form truncates it. */
+	projectLabelMax: 14,
 } as const;

@@ -75,6 +75,10 @@ function pricedTokens(tokens: { input: number; output: number; cacheRead: number
 /** The preview bar's snapshot, every field populated. */
 export const CHROME_SNAPSHOT: StatusSnapshot = {
 	branch: "main",
+	// The repository the hero works in: the cell row 1 opens with, beside the teammate it belongs to.
+	project: "my-pi-agent",
+	// Two commits ahead of its upstream: the hero is mid-work, and the chip says so.
+	tracking: { ahead: 2, behind: 0 },
 	// A lead who is also on the team: the seat is held by a named session, so the bar names it.
 	teammateName: "gavin",
 	// The seat and nothing else: a worktree chip beside `main` was a pair no session has.
