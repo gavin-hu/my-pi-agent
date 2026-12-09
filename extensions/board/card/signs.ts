@@ -220,14 +220,20 @@ export function reSign(card: Card, op: Extract<CardOp, { kind: "resign" }>, acto
  * The two are one fact at two stages, so the sentence is one body: `#1535` cost a second signature because a
  * holder who retitled a spot-checked card read "edited" and learned the truth at the next refusal. `undefined` is
  * the ordinary answer — a write that ended nothing says nothing.
+ *
+ * The card is named one way throughout, `cardRef`'s, so the sentence greps as itself. What it tells the holder to
+ * type is the next door the lane actually opens: a parked card is resumed before it can present, and naming
+ * `present` there would send it to a refusal.
  */
 export function droppedLine(before: Card, after: Card): string | undefined {
 	const ref = cardRef(after.id);
+	const next =
+		after.lane === "blocked" ? `\`card resume ${ref}\` first, then \`card present ${ref}\`` : `\`card present ${ref}\``;
 	if (before.review !== undefined && after.review === undefined) {
-		return `${ref}'s merge subject moved: the spot-check (and any presented ask) is gone — \`card present ${after.id}\` makes the new run.`;
+		return `${ref}'s merge subject moved: the spot-check (and any presented ask) is gone — ${next} makes the new run.`;
 	}
 	if (before.contract?.request !== undefined && after.contract?.request === undefined) {
-		return `${ref}'s merge subject moved: the presented run is gone — \`card present ${after.id}\` makes the new one.`;
+		return `${ref}'s merge subject moved: the presented run is gone — ${next} makes the new one.`;
 	}
 	return undefined;
 }

@@ -158,5 +158,10 @@ describe("the review sign under the same rule", () => {
 		// The paths half of the derivation moves the subject just as a title does.
 		const rescoped = stepOf(signed, { kind: "edit", paths: ["extensions/board/card/"] }, CORE);
 		expect(speaks(rescoped, "review")).toBeUndefined();
+		// A parked card is named the door its lane opens: `present` refuses until the park is answered.
+		const parked = stepOf(signed, { kind: "move", lane: "blocked", why: "waiting on the owner" }, CORE);
+		const parkedEdit = stepOf(parked, { kind: "edit", title: "a different outcome" }, CORE);
+		expect(speaks(parkedEdit, "review")).toBeUndefined();
+		expect(droppedLine(parked, parkedEdit)).toContain(`\`card resume #${parkedEdit.id}\` first, then \`card present`);
 	});
 });
