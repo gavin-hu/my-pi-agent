@@ -9,10 +9,11 @@
 
 import { describe, expect, test } from "bun:test";
 import { edgesOf, entriesOf, join, reach, resolveSpecifier } from "./graph.ts";
-import { treeOf } from "./tree.ts";
+import { treeOf, withFiles } from "./tree.ts";
 
 /** A tree with one module importing three ways, and a type-only import that must not load. */
 const TREE = treeOf({
+	"package.json": JSON.stringify({ name: "@gavin-hu/bytefly", pi: { extensions: ["./extensions/a/index.ts"] } }),
 	"extensions/a/index.ts": [
 		'import { one } from "./one.ts";',
 		'import type { Shape } from "./shape.ts";',
@@ -68,6 +69,47 @@ describe("resolution", () => {
 	});
 });
 
+describe("package specifiers", () => {
+	// A tree after the move: one package at the root and one under `packages/`, each naming itself and
+	// declaring its own entry, and the facet importing the base by name the way a facet does.
+	const PACKAGED = treeOf({
+		"package.json": JSON.stringify({ name: "@gavin-hu/bytefly", pi: { extensions: ["./extensions/a/index.ts"] } }),
+		"lib/card.ts": "export const card = 1;\n",
+		"lib/dir/index.ts": "export const dir = 1;\n",
+		"packages/bytefly/package.json": JSON.stringify({
+			name: "@gavin-hu/bytefly-board",
+			pi: { extensions: ["./extensions/board/index.ts"] },
+		}),
+		"packages/bytefly/extensions/board/index.ts":
+			'import { card } from "@gavin-hu/bytefly/lib/card.ts";\nexport const board = card;\n',
+	});
+
+	test("resolves under the package root that declares the name, with extension, without, or as an index", () => {
+		expect(resolveSpecifier(PACKAGED, "extensions/a/index.ts", "@gavin-hu/bytefly/lib/card.ts")).toBe("lib/card.ts");
+		expect(resolveSpecifier(PACKAGED, "extensions/a/index.ts", "@gavin-hu/bytefly/lib/card")).toBe("lib/card.ts");
+		expect(resolveSpecifier(PACKAGED, "extensions/a/index.ts", "@gavin-hu/bytefly/lib/dir")).toBe("lib/dir/index.ts");
+	});
+
+	test("follows a package specifier from the entry inside another package", () => {
+		const board = "packages/bytefly/extensions/board/index.ts";
+		expect(resolveSpecifier(PACKAGED, board, "@gavin-hu/bytefly/lib/card")).toBe("lib/card.ts");
+		expect([...reach(PACKAGED, board)].sort()).toEqual(["lib/card.ts", board]);
+	});
+
+	test("a package the tree does not hold, a bare package name and an escaping path all answer nothing", () => {
+		expect(resolveSpecifier(PACKAGED, "lib/card.ts", "@earendil-works/pi-tui")).toBeUndefined();
+		expect(resolveSpecifier(PACKAGED, "lib/card.ts", "typebox")).toBeUndefined();
+		expect(resolveSpecifier(PACKAGED, "lib/card.ts", "@gavin-hu/bytefly")).toBeUndefined();
+		expect(resolveSpecifier(PACKAGED, "lib/card.ts", "@gavin-hu/bytefly/../lib/card.ts")).toBeUndefined();
+	});
+
+	test("one tree's package roots are not another's", () => {
+		const unclaimed = treeOf({ "lib/card.ts": "export const card = 1;\n" });
+		expect(resolveSpecifier(PACKAGED, "lib/card.ts", "@gavin-hu/bytefly/lib/card")).toBe("lib/card.ts");
+		expect(resolveSpecifier(unclaimed, "lib/card.ts", "@gavin-hu/bytefly/lib/card")).toBeUndefined();
+	});
+});
+
 describe("reach", () => {
 	test("counts what loads when the module registers, and both halves when it is placement", () => {
 		// Placement: everything the file depends on, the deferred and type-only edges included.
@@ -86,8 +128,34 @@ describe("reach", () => {
 		]);
 	});
 
-	test("names the entries the tree holds, and only those", () => {
+	test("names the entries the manifests declare, at whichever depth the package sits", () => {
 		expect(entriesOf(TREE)).toEqual(["extensions/a/index.ts"]);
-		expect(entriesOf(treeOf({ "extensions/a/view/face.ts": "export const face = 1;\n" }))).toEqual([]);
+		const moved = withFiles(TREE, {
+			"packages/bytefly/package.json": JSON.stringify({
+				name: "@gavin-hu/bytefly-board",
+				pi: { extensions: ["./extensions/board/index.ts"] },
+			}),
+			"packages/bytefly/extensions/board/index.ts": "export const board = 1;\n",
+		});
+		expect(entriesOf(moved)).toEqual(["extensions/a/index.ts", "packages/bytefly/extensions/board/index.ts"]);
+	});
+
+	test("a directory with an index that no manifest declares is not an entry", () => {
+		const undeclared = treeOf({
+			"package.json": JSON.stringify({ name: "@gavin-hu/bytefly", pi: { extensions: ["./extensions/a/index.ts"] } }),
+			"extensions/a/index.ts": "export const a = 1;\n",
+			"extensions/b/index.ts": "export const b = 1;\n",
+		});
+		expect(entriesOf(undeclared)).toEqual(["extensions/a/index.ts"]);
+	});
+
+	test("a tree with no manifest, or one that does not parse, answers no entries rather than throwing", () => {
+		expect(entriesOf(treeOf({ "extensions/a/index.ts": "export const a = 1;\n" }))).toEqual([]);
+		const halfWritten = treeOf({
+			"package.json": "{",
+			"packages/bytefly/package.json": JSON.stringify({ pi: { extensions: ["./extensions/board/index.ts"] } }),
+			"packages/bytefly/extensions/board/index.ts": "export const board = 1;\n",
+		});
+		expect(entriesOf(halfWritten)).toEqual(["packages/bytefly/extensions/board/index.ts"]);
 	});
 });
