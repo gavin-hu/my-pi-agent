@@ -9,13 +9,13 @@
  */
 
 import { afterAll, describe, expect, test } from "bun:test";
-import type { Unregistered } from "../../../lib/record/session/client.ts";
-import { actorOf } from "../card/session.ts";
-import { advance } from "../../../test/helpers/board-flow.ts";
-import { takeSeatFor } from "../../../test/helpers/board.ts";
-import { registeredRecord } from "../../../test/helpers/bus.ts";
-import { makeTempTracker } from "../../../test/helpers/git.ts";
-import { teamCommandHarness } from "../../../test/helpers/team.ts";
+import type { Unregistered } from "../../lib/record/session/client.ts";
+import { actorOf } from "../../lib/record/team/who.ts";
+import { advance } from "../../test/helpers/board-flow.ts";
+import { takeSeatFor } from "../../test/helpers/board.ts";
+import { registeredRecord } from "../../test/helpers/bus.ts";
+import { makeTempTracker } from "../../test/helpers/git.ts";
+import { teamCommandHarness } from "../../test/helpers/team.ts";
 
 const temps = makeTempTracker();
 afterAll(() => temps.flush());
@@ -68,12 +68,12 @@ describe("leaving the team", () => {
 
 	test("asks who once, so one leave reads the standings once", async () => {
 		const { leave } = leaving({ ok: true, removed: true, record: registeredRecord("billing-lead"), released: [] });
-		const { command, ctx, notifications, board } = mount({ leave });
+		const { command, ctx, notifications, window } = mount({ leave });
 		// The blockers and the name both need this session's own row, and reading it twice pays the roster
 		// twice: `who` is one read, and a leave asks it once.
 		let asked = 0;
-		const who = board.runtime.who;
-		board.runtime.who = (inner, cwd) => ((asked += 1), who(inner, cwd));
+		const who = window.who;
+		window.who = (inner, cwd) => ((asked += 1), who(inner, cwd));
 
 		await command.handler("leave", ctx);
 

@@ -18,7 +18,7 @@ import type { Card } from "./card.ts";
 import type { Contract } from "./contract.ts";
 import { buildRound } from "./round.ts";
 import { promiseEvidence } from "./sign.ts";
-import { formatRound, roundTally } from "../../../extensions/board/card/round-text.ts";
+import { formatRound, roundTally } from "../team/round-text.ts";
 
 const NOW = 1_000_000;
 

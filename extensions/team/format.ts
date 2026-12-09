@@ -6,8 +6,8 @@
  * rather than to the command that no longer reaches one.
  */
 
-import { sanitizeLine } from "../../../lib/base/text.ts";
-import { teamPhrase } from "../../../lib/record/team/round-text.ts";
+import { sanitizeLine } from "../../lib/base/text.ts";
+import { teamPhrase } from "../../lib/record/team/round-text.ts";
 
 /**
  * `/team join` landed: the name this session wears, whether mail will reach it, and what the bar will

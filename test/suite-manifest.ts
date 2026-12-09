@@ -99,6 +99,7 @@ export const EXTENSION_SUITES: Record<string, readonly string[]> = {
 		"card/legacy",
 		"card/limits",
 		"card/machines",
+		"card/notice",
 		"card/one-card",
 		"card/page-pointer",
 		"card/plan-gate",
@@ -188,14 +189,6 @@ export const EXTENSION_SUITES: Record<string, readonly string[]> = {
 		"verify",
 		"write-gate",
 		"switch",
-		"round/commands",
-		"round/exit",
-		"round/extension",
-		"round/join",
-		"round/notice",
-		"round/round",
-		"round/standing",
-		"round/who",
 		"extension",
 		"transport/router",
 		"transport/server",
@@ -565,6 +558,15 @@ export const EXTENSION_SUITES: Record<string, readonly string[]> = {
 		"view/status",
 	],
 	worktree: ["git", "enter", "exit", "flow", "locks", "shell", "status", "tools", "transcript", "ui"],
+	team: [
+		"commands",
+		"exit",
+		"extension",
+		"join",
+		"round",
+		"standing",
+		"who",
+	],
 };
 
 export const LIB_SUITES: readonly string[] = [
