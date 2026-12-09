@@ -61,7 +61,6 @@ const PLAN = [
 	"",
 	"— none: no interface moves in this plan",
 	"",
-	"## Not doing",
 	"",
 	"- Not renaming the channel",
 	"",

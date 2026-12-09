@@ -62,16 +62,14 @@ function planBody(steps: string): string {
 		"## Goal & Non-Goals",
 		"A suite past the bar moves one capability into a file of its own.",
 		"",
+		"— not-doing: Not touching the exit cases",
+		"",
 		"## Context & Reference Patterns",
 		"The write action's cases grew with the tool.",
 		"",
 		"## Data & Interface Contracts",
 		"",
 		"— none: no interface moves in this plan",
-		"",
-		"## Not doing",
-		"",
-		"- Not touching the exit cases",
 		"",
 		"## Changes",
 		"",
@@ -132,7 +130,7 @@ describe("plan write", () => {
 			"`## Goal & Non-Goals`",
 			"`## Execution Steps`",
 			"`## Definition of Done`",
-			"`## Not doing`",
+			"`## Goal & Non-Goals`",
 		]) {
 			expect(plan.description).toContain(section);
 		}
@@ -182,7 +180,7 @@ describe("plan write", () => {
 		const refused: Array<[Record<string, unknown>, string]> = [
 			[{ outcome: "A store past its bound is reaped in one pass." }, "`outcome` is `## Goal & Non-Goals` now"],
 			[{ checks: [{ claim: "the 20 removed are printed", run: "bun test prune.test.ts" }] }, "`## Definition of Done`"],
-			[{ not_doing: ["not changing the default"] }, "`## Not doing`"],
+			[{ not_doing: ["not changing the default"] }, "`## Goal & Non-Goals`"],
 			[
 				{ alternatives: [{ chose: "a count bound", over: "a byte bound", because: "bytes cannot be measured" }] },
 				"`## Context & Reference Patterns`",

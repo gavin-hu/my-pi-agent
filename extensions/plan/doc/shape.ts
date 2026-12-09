@@ -390,7 +390,7 @@ function fileChangesProblems(body: string): string[] {
 export const SHAPE_RULES: readonly ShapeRule[] = [
 	{
 		id: "outcome",
-		teaches: "one paragraph: what lands, and what it does not",
+		teaches: "one paragraph: what lands, then `— not-doing:` a line each for what this leaves out",
 		check: (body) => outcomeProblems(body),
 	},
 	{
@@ -407,10 +407,6 @@ export const SHAPE_RULES: readonly ShapeRule[] = [
 		id: "contracts",
 		teaches: "a bullet each: type, payload, event or schema; or `— none: why`",
 		check: (body) => contractsProblems(body),
-	},
-	{
-		id: "not-doing",
-		teaches: "what this deliberately leaves out",
 	},
 	{
 		id: "changes",

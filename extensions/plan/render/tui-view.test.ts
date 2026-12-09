@@ -33,10 +33,6 @@ draws on one line, so the wrap is the drawing's and not the file's.
 
 A third paragraph, so the body is longer than the twenty rows the floor terminal shows.
 
-## Not doing
-
-- A second renderer.
-- A signing key.
 
 ## Changes
 

@@ -80,7 +80,6 @@ describe("the contract table", () => {
 			"Goal & Non-Goals",
 			"Context & Reference Patterns",
 			"Data & Interface Contracts",
-			"Not doing",
 			"Changes",
 			"Edge Cases & Failure Modes",
 			"Definition of Done",
@@ -197,7 +196,6 @@ describe("the rules a section's own shape earns", () => {
 			"Definition of Done",
 			"Context & Reference Patterns",
 			"Data & Interface Contracts",
-			"Not doing",
 			"Changes",
 			"Edge Cases & Failure Modes",
 			"Execution Steps",
@@ -277,7 +275,9 @@ describe("the rules a section's own shape earns", () => {
 	test("refuses the wrong order, naming both sections and the order they belong in", () => {
 		const message = refusal(reordered());
 		expect(message).toContain("`## Context & Reference Patterns` comes after `## Definition of Done`");
-		expect(message).toContain("## Not doing, ## Changes, ## Edge Cases & Failure Modes, ## Definition of Done");
+		expect(message).toContain(
+			"## Context & Reference Patterns, ## Data & Interface Contracts, ## Changes, ## Edge Cases & Failure Modes, ## Definition of Done",
+		);
 	});
 
 	test("composes the title as the file's H1, keeps a body's own, and refuses a title that disagrees", () => {

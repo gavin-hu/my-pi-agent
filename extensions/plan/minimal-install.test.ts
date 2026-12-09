@@ -36,7 +36,6 @@ const MINIMAL = [
 	"",
 	"— none: no interface moves in this plan",
 	"",
-	"## Not doing",
 	"",
 	"- Not changing the default",
 	"",

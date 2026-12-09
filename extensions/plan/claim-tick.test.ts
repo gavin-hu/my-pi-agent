@@ -46,7 +46,6 @@ const BODY = [
 	"",
 	"— none: no interface moves in this plan",
 	"",
-	"## Not doing",
 	"",
 	"- Nothing else",
 	"## Changes",

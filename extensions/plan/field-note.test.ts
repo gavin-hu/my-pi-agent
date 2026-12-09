@@ -53,7 +53,6 @@ const V2_BODY = [
 	"",
 	"— none: no interface moves in this plan",
 	"",
-	"## Not doing",
 	"",
 	"- Not renaming a header",
 	"",

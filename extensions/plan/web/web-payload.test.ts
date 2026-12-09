@@ -78,7 +78,6 @@ describe("the promise a built page carries", () => {
 			"",
 			"— none: no interface moves in this plan",
 			"",
-			"## Not doing",
 			"",
 			"- Nothing",
 			"",
