@@ -725,6 +725,17 @@ describe("handoff", () => {
 		expect(handoffLines(handoff({ ahead: 0, merged: true, commits: 3 })).join("\n")).toContain("is merged into trunk");
 	});
 
+	test("names the ref the verdict read, and merges into the branch for it", () => {
+		// The trunk is read from the published ref when a remote has one, but a person merges into the
+		// local branch: one sentence, two refs, and the command must not name `origin/trunk`.
+		const lines = handoffLines(handoff({ ahead: 1, ref: "origin/trunk" }));
+		expect(lines[0]).toContain("1 commit ahead of origin/trunk");
+		expect(lines.join("\n")).toContain("git switch trunk && git merge --no-ff worktree-hitl-fix");
+		expect(handoffLines(handoff({ ahead: 0, merged: true, commits: 2, ref: "origin/trunk" }))[0]).toContain(
+			"is merged into origin/trunk",
+		);
+	});
+
 	test("does not invent a merge target or a branch", () => {
 		expect(handoffLines(handoff({ base: null, ahead: 2 })).join("\n")).not.toContain("git switch");
 		expect(handoffLines(handoff({ branch: null }))).toEqual(["Handoff: the worktree had no branch to hand off."]);
