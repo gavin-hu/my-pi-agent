@@ -9,7 +9,7 @@
 
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { setChip, STATUS_KEYS } from "../../lib/surface/tui/glyphs.ts";
-import { ENV_ROOT } from "../../lib/host/env.ts";
+import { ENV_CHECKOUT, ENV_ROOT } from "../../lib/host/env.ts";
 import { WORKTREE_CHANGED_CHANNEL, type WorktreeChangedEvent } from "../../lib/host/events.ts";
 import { loadConfig, type WorktreeConfig } from "./config.ts";
 import { sessionLockReason, type LockSelf } from "./git.ts";
@@ -21,7 +21,7 @@ const STATUS_KEY = STATUS_KEYS.worktree;
 export { ENV_ROOT };
 export const ENV_BRANCH = "PI_WORKTREE_BRANCH";
 /** Main checkout a borrowed worktree forked from, so a child knows its `repoRoot`. */
-export const ENV_MAIN = "PI_WORKTREE_MAIN";
+export const ENV_MAIN = ENV_CHECKOUT;
 
 let active: WorktreeState | null = null;
 /** Directory to use when not isolated (the session cwd at startup). */
