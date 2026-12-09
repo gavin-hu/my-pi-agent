@@ -47,7 +47,8 @@ import { editorTheme, paint } from "../../../lib/surface/tui/tokens.ts";
 import type { BandLine } from "../doc/contract.ts";
 import { taskMarker } from "../doc/digest.ts";
 import { actionHints, endingHints, type PlanViewMode, SCROLL_HINTS, SECTION_HINTS } from "./hints.ts";
-import type { PlanComment } from "../ledger.ts";
+import type { PlacedNote } from "../doc/notes.ts";
+import { sectionIdOf } from "../doc/sections.ts";
 import { planTitle, type StoredPlan } from "../plans.ts";
 import type { ReviewModel } from "../review/model.ts";
 import type { ApprovalEffects } from "../types.ts";
@@ -155,12 +156,7 @@ const PROMISE_SUB_COLUMN = "      ";
  * surfaces cannot word the plan differently, and this function chooses only the columns and marks.
  * It replaces a block that clipped every field to one line, which cut the outcome mid-sentence.
  */
-function promiseLines(
-	theme: Theme,
-	rows: readonly BandLine[],
-	width: number,
-	comments: readonly PlanComment[] = [],
-): string[] {
+function promiseLines(theme: Theme, rows: readonly BandLine[], width: number): string[] {
 	const out: string[] = [];
 	// Wrap the styled text and hang the continuation under the row's own column, so a wrapped
 	// claim reads as one fact rather than as a second row of the block.
@@ -168,18 +164,6 @@ function promiseLines(
 		const room = Math.max(1, width - visibleWidth(prefix));
 		for (const [at, line] of wrapTextWithAnsi(styled, room).entries()) {
 			out.push(at === 0 ? `${prefix}${line}` : `${" ".repeat(visibleWidth(prefix))}${line}`);
-		}
-	};
-	const noteUnder = (kind: BandLine["kind"], index?: number): void => {
-		// A field note prints under the row it is about: the band is where the words were written, so
-		// a reviewer reads the question beside the claim rather than in a list at the bottom.
-		for (const comment of comments) {
-			if (comment.field !== kind || comment.index !== index) continue;
-			const mark = comment.resolved === true ? GLYPHS.check : GLYPHS.plan;
-			add(
-				PROMISE_TEXT_COLUMN,
-				`${paint(theme, "accent", `${mark} ${sanitizeLine(comment.author)}`)} ${paint(theme, "meta", sanitizeLine(comment.text))}`,
-			);
 		}
 	};
 	const groups: ReadonlyArray<{ label: string; kinds: readonly BandLine["kind"][] }> = [
@@ -203,17 +187,14 @@ function promiseLines(
 		for (const line of held) {
 			if (line.kind === "outcome") {
 				add(PROMISE_TEXT_COLUMN, paint(theme, "label", sanitizeLine(line.text)));
-				noteUnder("outcome", line.index);
 			} else if (line.kind === "exclusion" || line.kind === "gap") {
 				// A gap draws where an exclusion does, with `?`: a section expected and not found.
 				add(
 					`${PROMISE_LABEL_COLUMN}${paint(theme, "meta", line.kind === "gap" ? GLYPHS.unknown : GLYPHS.cross)} `,
 					paint(theme, "label", sanitizeLine(line.text)),
 				);
-				noteUnder("exclusion", line.index);
 			} else if (line.kind === "alternative") {
 				add(PROMISE_TEXT_COLUMN, paint(theme, "label", sanitizeLine(line.text)));
-				noteUnder("alternative", line.index);
 				for (const sub of all) {
 					if (sub.index !== line.index || (sub.kind !== "over" && sub.kind !== "because")) continue;
 					add(
@@ -231,7 +212,6 @@ function promiseLines(
 					`${PROMISE_LABEL_COLUMN}${paint(theme, proven ? "ok" : "warn", mark)} ${paint(theme, "meta", `${numbered}.`)} `,
 					paint(theme, "label", sanitizeLine(line.text)),
 				);
-				noteUnder("check", line.index);
 				const command = all.find((entry) => entry.kind === "run" && entry.index === line.index);
 				if (command !== undefined) {
 					const room = Math.max(1, width - visibleWidth(`${PROMISE_RUN_COLUMN}$ `));
@@ -240,6 +220,29 @@ function promiseLines(
 					);
 				}
 			}
+		}
+	}
+	return out.length === 0 ? [] : [...out, ""];
+}
+
+/**
+ * A section's notes, under the lines they are about.
+ *
+ * A note names a section and quotes the words it was written on, and the terminal cannot place it on
+ * a block — a rendered section keeps no source lines (`Markdown` exposes no map) — so it prints at the
+ * end of its section, quoting the words and marked `✓` once settled. Same record as the page draws,
+ * at the precision this surface has.
+ */
+function noteLines(theme: Theme, notes: readonly PlacedNote[], width: number): string[] {
+	const out: string[] = [];
+	for (const placed of notes) {
+		const note = placed.note;
+		const mark = note.resolved === true ? GLYPHS.check : GLYPHS.plan;
+		const quote = note.quote === undefined ? "" : `${paint(theme, "faint", sanitizeLine(note.quote))} — `;
+		const room = Math.max(1, width - visibleWidth(PROMISE_TEXT_COLUMN));
+		const styled = `${paint(theme, "accent", mark)} ${quote}${paint(theme, "meta", sanitizeLine(note.text))}`;
+		for (const [at, line] of wrapTextWithAnsi(styled, room).entries()) {
+			out.push(at === 0 ? `${PROMISE_TEXT_COLUMN}${line}` : `${" ".repeat(visibleWidth(PROMISE_TEXT_COLUMN))}${line}`);
 		}
 	}
 	return out.length === 0 ? [] : [...out, ""];
@@ -339,7 +342,7 @@ export class PlanViewComponent implements Component {
 		const chunks = model.sections;
 		const lines: string[] = [];
 		// What a reader meets first, before the work; the section offsets start below it.
-		if (model.gaps.length > 0) lines.push(...promiseLines(this.theme, model.gaps, width, model.comments));
+		if (model.gaps.length > 0) lines.push(...promiseLines(this.theme, model.gaps, width));
 		const sections: SectionOffset[] = [];
 		chunks.forEach((chunk, index) => {
 			const moved = chunk.changed;
@@ -357,10 +360,34 @@ export class PlanViewComponent implements Component {
 			});
 			if (moved) markChanged(this.theme, rendered, width);
 			lines.push(...rendered);
+			// The notes filed under this section, after its own words: a section is the finest place a
+			// terminal can put one, and the quote says which sentence it was written on.
+			const id = sectionIdOf(chunk.title);
+			if (id !== undefined) {
+				lines.push(
+					...noteLines(
+						this.theme,
+						model.notes.filter((placed) => placed.note.section === id),
+						width,
+					),
+				);
+			}
 			// Sections render independently, so restore the blank line a heading-only
 			// chunk omits before the next section.
 			if (index < chunks.length - 1 && lines.length > 0 && lines[lines.length - 1] !== "") lines.push("");
 		});
+		// A note whose section this plan no longer holds has no section to print under, so it is drawn
+		// once at the end: the record survives the section, which is the whole point of the shape.
+		const loose = model.notes.filter((placed) => placed.line === undefined);
+		if (loose.length > 0) {
+			lines.push(
+				truncateToWidth(
+					`${PROMISE_LABEL_COLUMN}${paint(this.theme, "faint", "NOTES ON A SECTION THIS PLAN LOST")}`,
+					width,
+				),
+			);
+			lines.push(...noteLines(this.theme, loose, width));
+		}
 		this.cache = { width, lines, sections, changedCount: chunks.filter((chunk) => chunk.changed).length };
 		return this.cache;
 	}

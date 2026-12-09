@@ -14,17 +14,21 @@ import {
 	reviewSuite,
 	servedRev,
 } from "../../../test/helpers/fixtures/plan-web.ts";
+import { postedNote } from "../../../test/helpers/fixtures/plan-web.ts";
 const { startWithStore } = reviewSuite();
+
+/** The plan these cases start from: a section a note can be filed under. */
+const PLAN = "# Plan\n\n## Execution Steps\n- [ ] one\n- [ ] two\n";
 
 describe("review stream", () => {
 	test("tells an open page when a comment arrives, and how many the plan now carries", async () => {
-		const { session } = await startWithStore();
+		const { session } = await startWithStore({}, {}, PLAN);
 
 		// The owner's page is open on the loopback stream when the comment lands.
 		const stream = await fetch(eventsUrl(session));
 		const frame = nextFrame(stream.body);
 
-		await pagePost(session, "/api/feedback", { annotations: [{ anchor: 1, comment: "hello" }] });
+		await pagePost(session, "/api/feedback", { notes: [postedNote("steps", "hello")] });
 
 		// The count is the frame's news: a tab that already lists this many has nothing to fetch,
 		// and one whose island is older re-reads. One comment on a plan that had none.
@@ -35,11 +39,11 @@ describe("review stream", () => {
 describe("plan poll", () => {
 	test("reaches an open page when the plan is rewritten on disk", async () => {
 		const manual = manualTick();
-		const { session, content, rewrite } = await startWithStore({ tick: manual.tick });
+		const { session, content, rewrite } = await startWithStore({ tick: manual.tick }, {}, PLAN);
 		const stream = await fetch(eventsUrl(session));
 		const frame = nextFrame(stream.body);
 
-		rewrite(`${content()}\n- [ ] three\n`);
+		rewrite(content().replace("- [ ] two", "- [ ] two\n- [ ] three"));
 		manual.fire();
 
 		// The frame names the revision that replaced what the page renders, so the page can tell
@@ -51,12 +55,12 @@ describe("plan poll", () => {
 
 	test("says nothing when the file changed only in its stored comments", async () => {
 		const manual = manualTick();
-		const { session, store } = await startWithStore({ tick: manual.tick });
+		const { session, store } = await startWithStore({ tick: manual.tick }, {}, PLAN);
 		const stream = await fetch(eventsUrl(session));
 		const frame = nextFrame(stream.body);
 
 		// Another writer's save is a comment, not an edit to the plan text.
-		await store.saveFeedback("/repo", PATH, [{ anchor: 1, comment: "a note", author: "alice" }]);
+		await store.saveFeedback("/repo", PATH, [postedNote("steps", "a note")]);
 		manual.fire();
 
 		expect(await Promise.race([frame, settle(SILENT_MS).then(() => "silent")])).toBe("silent");
