@@ -418,7 +418,7 @@ describe("shortenPath", () => {
 
 	test("shortens a path under home at each level", () => {
 		expect(formatCwd("/home/u/repo/project", "/home/u", 0)).toBe("~/repo/project");
-		expect(formatCwd("/home/u/repo/project", "/home/u", 1)).toBe("~/project");
+		expect(formatCwd("/home/u/repo/project", "/home/u", 1)).toBe("…/repo/project");
 		expect(formatCwd("/home/u/repo/project", "/home/u", 2)).toBe("project");
 		expect(formatCwd("/home/u", "/home/u", 0)).toBe("~");
 		expect(formatCwd("/home/u", "/home/u", 1)).toBe("~");
@@ -433,7 +433,7 @@ describe("shortenPath", () => {
 
 	test("handles Windows paths", () => {
 		expect(formatCwd("C:\\Users\\gavin\\repo\\project", "C:\\Users\\gavin", 0)).toBe("~/repo/project");
-		expect(formatCwd("C:\\Users\\gavin\\repo\\project", "C:\\Users\\gavin", 1)).toBe("~/project");
+		expect(formatCwd("C:\\Users\\gavin\\repo\\project", "C:\\Users\\gavin", 1)).toBe("…/repo/project");
 		expect(formatCwd("C:\\Users\\gavin\\repo\\project", "C:\\Users\\gavin", 2)).toBe("project");
 		expect(formatCwd("D:\\work\\thing", "C:\\Users\\gavin", 1)).toBe("…/work/thing");
 	});

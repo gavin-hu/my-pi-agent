@@ -391,30 +391,25 @@ export function shortenPath(path: string, home: string = homedir()): string {
 	return normalized.startsWith(root + "/") ? "~" + normalized.slice(root.length) : normalized;
 }
 
-/** The final path segment. */
-function basename(path: string): string {
-	const parts = path.split("/").filter(Boolean);
-	return parts.at(-1) ?? path;
-}
-
 /**
  * A working directory as a surface prints it, shortened from the front.
  *
- * `0` = full (`~/repo/project`), `1` = `~/project`, `2` = `project`. The ladder is the width
- * a renderer spends: the footer drew level 0 and the rail above the editor draws it now, so
- * the three forms live where both can reach them rather than in one of the two.
+ * `0` = full (`~/repo/project`), `1` = its last two segments (`…/repo/project`), `2` = the
+ * last one (`project`). Every level keeps the path's tail, because that is the part naming
+ * where the session is: a surface that ran out of columns would otherwise spend them on
+ * `~/repo/` and clip the answer.
  *
- * `shortenPath` normalizes separators and replaces the home prefix, so the level-1 and level-2
- * logic below only splits an already-normalized path.
+ * The ladder is the width a renderer spends. The footer drew level 0 and the rail above the
+ * editor draws all three now, so the forms live where a renderer that needs one can reach them.
+ * `shortenPath` normalizes separators and replaces the home prefix, so the levels below only
+ * split an already-normalized path.
  */
 export function formatCwd(cwd: string, home: string | undefined, level: 0 | 1 | 2): string {
 	const shortened = shortenPath(cwd, home);
 	if (level === 0) return shortened;
-	const base = basename(shortened);
-	if (level === 2) return base;
-	if (shortened === "~") return "~";
-	if (shortened.startsWith("~/")) return `~/${base}`;
 	const parts = shortened.split("/").filter(Boolean);
+	if (level === 2) return parts.at(-1) ?? shortened;
+	if (shortened === "~") return "~";
 	return parts.length <= 2 ? shortened : `…/${parts.slice(-2).join("/")}`;
 }
 
