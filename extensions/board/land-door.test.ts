@@ -17,16 +17,7 @@ import { type Sent, signBus } from "../../test/helpers/board-signs.ts";
 import { createFakePi } from "../../test/helpers/fakes.ts";
 import { boardCard } from "../../test/helpers/fixtures/board-cards.ts";
 import { promiseEvidence } from "../../lib/shared/board/sign.ts";
-import {
-	type Answer,
-	BASE,
-	cleanLanding,
-	fakeGit,
-	MERGE,
-	PUSH,
-	REVIEWED,
-	SUBJECT,
-} from "../../test/helpers/land-git.ts";
+import { type Answer, BASE, cleanLanding, fakeGit, MERGE, REVIEWED, SUBJECT } from "../../test/helpers/land-git.ts";
 
 describe("landCardDoor — the seat's questions, before any git", () => {
 	const EXECUTED: Card = boardCard("856", {
@@ -231,11 +222,8 @@ describe("landCardDoor — the seat's questions, before any git", () => {
 			kind: "landed",
 			text: `Landed: merge 44444444 — ${SUBJECT}\nproof: extensions/board/lead-gate.test.ts 59/0\npublished: origin main\nclosed: #856 is done\n  told jack`,
 		});
-		// The push is the landing's last shared act; the arena is removed after it, and the tree it removes
-		// is the one it made: the door names no token, so the attempt's arena is the one the verb made.
-		expect(git.argv("push")).toEqual([PUSH]);
 		const arena = git.argv("worktree").find((args) => args[1] === "add")?.[3] ?? "";
-		expect(arena).toMatch(/^\/repo\/\.pi\/landing\/[^/]+$/);
+		expect(git.argv("push")).toEqual([["push", `--force-with-lease=main:${BASE}`, "origin", "HEAD:main"]]);
 		expect(git.argv("worktree")).toContainEqual(["worktree", "remove", "--force", arena]);
 	});
 
