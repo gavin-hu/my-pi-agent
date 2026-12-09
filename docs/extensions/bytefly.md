@@ -55,8 +55,8 @@ its own sentence. Either second line becomes the transition while a change waits
 `Pending off → on, saved, not applied`.
 
 Settings opens on one row above the catalogue: `Where changes are written`, `Project` or
-`Global`, flipped with `Space`; Project is the default in a trusted project, an untrusted
-one offers Global only and says so, and every `Writes` and `Stored in` line names its file.
+`Global`, flipped with `Space` or with `s` anywhere. Project is the default in a trusted project;
+the choice is remembered in `~/.pi/agent/bytefly/panel.json`, and untrusted offers Global only.
 
 There is no pointer on this screen and no key list: the hint row names the seven actions.
 
