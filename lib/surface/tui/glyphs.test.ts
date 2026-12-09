@@ -69,6 +69,14 @@ describe("GLYPH_SPECS", () => {
 		expect(new Set(said).size).toBe(said.length);
 	});
 
+	test("declares the second jobs this tree draws", () => {
+		// The tokens segment spells `↑42k ↓8k` and the item separator is `·`; a record that
+		// does not say so is a vocabulary a reader cannot check.
+		expect(GLYPH_SPECS.update.also).toContain("input tokens");
+		expect(GLYPH_SPECS.hintDown.also).toContain("output tokens");
+		expect(GLYPH_SPECS.changed.also).toContain("separator");
+	});
+
 	test("every ink is one of the three classes", () => {
 		const inks = new Set(specs.map(([, facts]) => facts.ink));
 		expect([...inks].every((ink) => ink === "solid" || ink === "outline" || ink === "line")).toBe(true);

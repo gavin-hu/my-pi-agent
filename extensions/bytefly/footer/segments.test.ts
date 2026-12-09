@@ -18,6 +18,7 @@ import {
 	teammateSegment,
 	thinkingSegment,
 	tokensSegment,
+	unpricedSegment,
 	windowSegment,
 	worktreeSegment,
 } from "./render/segments.ts";
@@ -164,6 +165,13 @@ describe("footer segments", () => {
 		expect(theme.calls).toContainEqual(["error", "95%"]);
 	});
 
+	test("gives the meter the one weight above every fact", () => {
+		// The ladder is decoration around a number that never drops: `reduceOnce` spends the
+		// highest weight first, so this is the one weight above `cache`'s 5.
+		expect(contextSegment(fullSnapshot(), fakeTheme).weight).toBe(CONFIG.gaugeShape);
+		expect(CONFIG.gaugeShape).toBeGreaterThan(5);
+	});
+
 	test("shows the context window only when it is known", () => {
 		expect(
 			windowSegment(fullSnapshot({ context: { tokens: null, contextWindow: 0, percent: null } }), fakeTheme),
@@ -175,26 +183,28 @@ describe("footer segments", () => {
 		expect(costSegment(fullSnapshot({ usage: usageOf() }), fakeTheme)).toBeNull();
 		expect(costSegment(fullSnapshot(), fakeTheme)?.forms).toEqual(["$0.31"]);
 		expect(costSegment(fullSnapshot({ currency: { code: "CNY", decimals: 2 } }), fakeTheme)?.forms).toEqual(["¥0.31"]);
-		// What the session spent is a reading, not a warning: only the unpriced count
-		// turns `warn`.
+		// What the session spent is a reading, not a warning: the count of records nothing could
+		// price is a separate segment on the identity line, so this one never wears `warn`.
 		const theme = makeRecordingTheme();
 		costSegment(fullSnapshot(), theme);
 		expect(theme.calls).toContainEqual(["muted", "$0.31"]);
 	});
 
-	test("marks the records the total leaves out, and appears when the total is only short", () => {
+	test("draws the unpriced records as their own segment, never inside the price", () => {
 		const two = usageOf({ cost: 1.23, unpriced: 2, unpricedModels: [{ key: "a/b", records: 2 }] });
-		const segment = costSegment(fullSnapshot({ usage: two, currency: { code: "CNY", decimals: 2 } }), fakeTheme);
-		// Detailed first, and a narrow bar drops the price before the warning.
-		expect(segment?.forms).toEqual(["¥1.23 · 2 unpriced", "2 unpriced", "¥1.23"]);
+		const segment = unpricedSegment(fullSnapshot({ usage: two }), fakeTheme);
 
-		// A session where nothing could be priced has a total of zero; the segment used to
-		// vanish here, which is the silence this exists to end.
-		const silent = costSegment(
-			fullSnapshot({ usage: usageOf({ unpriced: 1, unpricedModels: [{ key: "a/b", records: 1 }] }) }),
-			fakeTheme,
-		);
-		expect(silent?.forms).toEqual(["$0.00 · 1 unpriced", "1 unpriced"]);
+		expect(segment?.id).toBe("unpriced");
+		expect(segment?.forms).toEqual(["2 unpriced", `${GLYPHS.unknown}2`]);
+		// It may shrink to the mark and never to silence.
+		expect(segment?.droppable).toBe(false);
+		expect(costSegment(fullSnapshot({ usage: two }), fakeTheme)?.forms).toEqual(["$1.23"]);
+
+		// A session where nothing could be priced has no price at all; the count is the line's fact.
+		const silent = fullSnapshot({ usage: usageOf({ unpriced: 1, unpricedModels: [{ key: "a/b", records: 1 }] }) });
+		expect(costSegment(silent, fakeTheme)).toBeNull();
+		expect(unpricedSegment(silent, fakeTheme)?.forms[0]).toBe("1 unpriced");
+		expect(unpricedSegment(fullSnapshot(), fakeTheme)).toBeNull();
 	});
 
 	test("rolls up the child runs beside the session cost", () => {
@@ -215,6 +225,17 @@ describe("footer segments", () => {
 			fakeTheme,
 		);
 		expect(unpriced?.forms).toEqual(["↳ 2 · ¥0.00", "↳ ¥0.00", "↳ 2", "↳"]);
+	});
+
+	test("reads the money family at one ink level", () => {
+		const theme = makeRecordingTheme();
+		const zero = usageOf();
+		delegationSegment(fullSnapshot({ delegation: { runs: 3, usage: { ...zero, input: 4000, cost: 0.12 } } }), theme);
+
+		// The total is the family's brightest member; the breakdown beside it is a step quieter,
+		// including the cache rate, which is the reason the bill is small.
+		expect(theme.calls).toContainEqual(["dim", "↳ 3 · $0.12"]);
+		expect(theme.calls).not.toContainEqual(["muted", "↳ 3 · $0.12"]);
 	});
 
 	test("omits zero token directions and the whole meter when empty", () => {

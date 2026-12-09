@@ -207,6 +207,14 @@ export function modesSegment(snapshot: StatusSnapshot, theme: Theme): Segment | 
 	};
 }
 
+/**
+ * The context meter: the share of the window in use, with its gauge stepped down first.
+ *
+ * `weight: 1` used to hold two rules that disagree — the number must never drop, the gauge must
+ * never shrink — and the first won, so ten blocks outlived `/200k`, the price and the token
+ * counts. `CONFIG.gaugeShape` splits them: the ladder is the first thing a short bar spends, and
+ * its floor is the number.
+ */
 export function contextSegment(snapshot: StatusSnapshot, theme: Theme): Segment {
 	const percent = snapshot.context.percent;
 	const role = contextRole(percent);
@@ -219,7 +227,13 @@ export function contextSegment(snapshot: StatusSnapshot, theme: Theme): Segment 
 	);
 	// The mode always leads this segment, so the separator prints on every frame;
 	// the gauge's offset is the mode's width, not whether one is present.
-	return { id: "context", weight: 1, droppable: false, separator: faint(theme, CONFIG.separators.item), forms };
+	return {
+		id: "context",
+		weight: CONFIG.gaugeShape,
+		droppable: false,
+		separator: faint(theme, CONFIG.separators.item),
+		forms,
+	};
 }
 
 export function windowSegment(snapshot: StatusSnapshot, theme: Theme): Segment | null {
@@ -233,38 +247,50 @@ export function windowSegment(snapshot: StatusSnapshot, theme: Theme): Segment |
 	};
 }
 
+// The money family has one rule: the session total wears `meta`, every breakdown member — delegated
+// spend, token directions, cache — wears `faint`. A family painted at two unmarked levels reads as
+// two weights of fact, and the dimmest member here was the cache rate, which is the reason the bill
+// is small.
+
 /**
- * What the session cost, and how many records the total leaves out.
+ * What the session spent, as one total.
  *
- * A session whose every record went unpriced has a total of zero, and a segment that
- * vanished at zero was the loudest version of the silence: nothing on the bar said the
- * work was unpriced rather than free. So the count is its own fact, and the price comes
- * first where there is one — the narrower forms drop the price before the warning.
- *
- * The figure is everything the session spent, its child runs included, so the bar's one
- * total is the same number `↳` breaks down: the session's own cost is the subtraction.
+ * The figure is everything the session cost, its child runs included, so the bar's one total is the
+ * same number `↳` breaks down: the session's own cost is the subtraction. The records the total
+ * leaves out are `unpricedSegment`'s fact on the identity line — the count used to ride here, which
+ * made a price and a warning one segment competing for the same columns, and left a session with
+ * nothing priced showing a `$0.00` nobody should read as free.
  */
 export function costSegment(snapshot: StatusSnapshot, theme: Theme): Segment | null {
-	const { cost, unpriced } = snapshot.usage;
-	const children = snapshot.delegation.usage.cost;
-	const total = cost + children;
-	if (total === 0 && unpriced === 0) return null;
-	const price = paint(theme, "meta", formatCost(total, snapshot.currency));
-	const leftOut = unpriced === 1 ? "1 unpriced" : `${unpriced} unpriced`;
-	// A zero total says nothing a reader can use, so the price form appears only once
-	// there is a spend to show it beside.
-	const priced = total === 0 ? [] : [price];
-	const forms = [
-		`${price}${faint(theme, CONFIG.separators.item)}${paint(theme, "warn", leftOut)}`,
-		paint(theme, "warn", leftOut),
-		...priced,
-	];
+	const total = snapshot.usage.cost + snapshot.delegation.usage.cost;
+	if (total === 0) return null;
 	return {
 		id: "cost",
 		weight: 2,
 		droppable: true,
 		separator: faint(theme, CONFIG.separators.item),
-		forms: unpriced === 0 ? [price] : forms,
+		forms: [paint(theme, "meta", formatCost(total, snapshot.currency))],
+	};
+}
+
+/**
+ * The records nothing could price: the identity line's second decision.
+ *
+ * A total that leaves records out is a reading a reader cannot use, and it is a gap they act on
+ * (`/bytefly prices` names each model's key) rather than a measurement — so it sits in the run that
+ * starts with an alert, not inside the price. `droppable: false` with a compact floor: the count may
+ * shrink to `?3`, never to silence, because a silent bar was the whole reason the count exists.
+ */
+export function unpricedSegment(snapshot: StatusSnapshot, theme: Theme): Segment | null {
+	const { unpriced } = snapshot.usage;
+	if (unpriced === 0) return null;
+	const leftOut = unpriced === 1 ? "1 unpriced" : `${unpriced} unpriced`;
+	return {
+		id: "unpriced",
+		weight: 2,
+		droppable: false,
+		separator: faint(theme, CONFIG.separators.item),
+		forms: [paint(theme, "warn", leftOut), paint(theme, "warn", `${GLYPHS.unknown}${unpriced}`)],
 	};
 }
 
@@ -279,12 +305,13 @@ export function delegationSegment(snapshot: StatusSnapshot, theme: Theme): Segme
 	const icon = CONFIG.icons.delegation;
 	const cost = formatCost(usage.cost, snapshot.currency);
 	// Detailed first; the run count survives longer than the price, because "some
-	// delegation happened" is the part a narrow bar can still say.
+	// delegation happened" is the part a narrow bar can still say. One ink: the total is the
+	// family's brightest member, and this is the subtraction beside it.
 	const forms = [
-		`${paint(theme, "meta", `${icon} ${runs} · ${cost}`)}`,
-		`${paint(theme, "meta", `${icon} ${cost}`)}`,
-		paint(theme, "meta", `${icon} ${runs}`),
-		paint(theme, "meta", icon),
+		paint(theme, "faint", `${icon} ${runs} · ${cost}`),
+		paint(theme, "faint", `${icon} ${cost}`),
+		paint(theme, "faint", `${icon} ${runs}`),
+		paint(theme, "faint", icon),
 	];
 	return {
 		id: "delegation",
