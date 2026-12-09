@@ -298,7 +298,7 @@ describe("line layout", () => {
 		const [line1, line2] = buildLines(snapshot, fakeTheme);
 
 		expect(renderLine(line1, 100, fakeTheme)).toContain(
-			`${GLYPHS.joined} gavin${SEPARATORS.item}my-pi-agent${SEPARATORS.item}${GLYPHS.branch} main`,
+			`${GLYPHS.joined} team gavin${SEPARATORS.item}my-pi-agent${SEPARATORS.item}${GLYPHS.branch} main`,
 		);
 		expect(renderLine(line1, 100, fakeTheme)).not.toContain(`${GLYPHS.plan} plan`);
 		expect(renderLine(line2, 100, fakeTheme)).toContain(`${GLYPHS.plan} plan`);
