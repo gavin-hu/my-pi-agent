@@ -1,7 +1,7 @@
 /**
- * `PanelComponent`'s six keys: the focused row's own action — a toggle, a change, the
- * scope — the section switch, the reset, the filter, and the keys that do nothing
- * while a filter or a refusal is in the way.
+ * `PanelComponent`'s seven keys: the focused row's own action — a toggle, a change, the
+ * scope — the section switch, the scope flip, the reset, the filter, and the keys that do
+ * nothing while a filter or a refusal is in the way.
  *
  * No pointer path to assert: the screen has none, and a case here says so.
  */
@@ -148,8 +148,10 @@ describe("PanelComponent input", () => {
 	test("a retired key does nothing at all", () => {
 		const { component, runtime } = buildPanel({ items: [enabledItem("plan")] });
 
+		// `s` is not in this list: card 1565 bound it to the scope, and `keys.test.ts` carries
+		// the reason it came back.
 		const before = component.render(100).join("\n");
-		for (const retired of ["?", "\r", "s", "h", "l", "[", "]", "\u001b[C", "\u001b[D", "x"]) {
+		for (const retired of ["?", "\r", "h", "l", "[", "]", "\u001b[C", "\u001b[D", "x"]) {
 			component.handleInput(retired);
 			expect({ retired, same: component.render(100).join("\n") === before }).toEqual({ retired, same: true });
 		}
