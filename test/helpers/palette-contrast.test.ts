@@ -9,7 +9,7 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import { AA, AA_LARGE, PAIRS, QUIET, STEP, over, ratio } from "./contrast.ts";
+import { AA, AA_LARGE, PAIRS, QUIET, STEP, over, ratio } from "./palette-contrast.ts";
 
 describe("the contrast maths", () => {
 	test("answers the WCAG ratio between two colours, and is symmetric", () => {

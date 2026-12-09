@@ -21,9 +21,7 @@ import { type Tree, withFiles } from "../tree.ts";
  * The modules that owe a move today, keyed by where they belong: an extension name, `test` for the
  * gates' own library, or `none` for a module nothing reaches. Membership is exact and may only fall.
  */
-const OWED: Readonly<Record<string, readonly string[]>> = {
-	board: ["lib/surface/web/contrast.ts"],
-};
+const OWED: Readonly<Record<string, readonly string[]>> = {};
 
 /** Where a module belongs, once its roots are known. */
 type Home = "shared" | "script" | "sole" | "gate" | "none";
