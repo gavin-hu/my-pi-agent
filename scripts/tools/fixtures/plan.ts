@@ -12,7 +12,7 @@ import type {
 	EnterPlanModeDetails,
 	WritePlanDetails,
 } from "../../../extensions/plan/types.ts";
-import { repoStoreDir } from "../../../lib/shared/repo-key.ts";
+import { repoStoreDir } from "../../../lib/record/store/repo-key.ts";
 import type { ToolFixture } from "./types.ts";
 
 /**

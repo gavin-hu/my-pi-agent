@@ -13,9 +13,9 @@
 
 import { renderDiffLines } from "../../../lib/surface/diff/render.ts";
 import type { DiffLine } from "../../../lib/surface/diff/parse.ts";
-import { detectLanguage } from "../../../lib/kernel/core/highlight.ts";
-import { escapeHtml } from "../../../lib/kernel/core/escape.ts";
-import { plural } from "../../../lib/kernel/core/text.ts";
+import { detectLanguage } from "../../../lib/base/highlight.ts";
+import { escapeHtml } from "../../../lib/base/escape.ts";
+import { plural } from "../../../lib/base/text.ts";
 import { button, keysSheet, liveChip, reloadChip, tabStrip, tabTitle } from "../../../lib/surface/page/atoms.ts";
 import { pageFrame } from "../../../lib/surface/page/frame.ts";
 import { pageSheet } from "../../../lib/surface/web/sheet.ts";
@@ -27,7 +27,7 @@ import { REVIEW_PRESETS, presetTitle, type ReviewPreset, type ReviewScope } from
 import { REVIEW_CSS, REVIEW_NARROW_PX } from "./styles.ts";
 import { FILE_CLIENT_JS_PATH } from "./file-client.ts";
 import { wrapButton } from "./wrap.ts";
-import { raw } from "../../../lib/kernel/core/html.ts";
+import { raw } from "../../../lib/base/html.ts";
 
 /** What the client is told about the page; the island carries it as one value. */
 export interface ReviewData {

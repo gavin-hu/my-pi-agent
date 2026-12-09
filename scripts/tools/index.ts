@@ -61,7 +61,7 @@ import { registerTools as registerWorktreeTools } from "../../extensions/worktre
 import { createFakePi } from "../../test/helpers/fakes.ts";
 import { ALL_EXTENSIONS_ENV, useEnv } from "../../test/helpers/env.ts";
 import { ansiLinesToHtml } from "../ansi-html.ts";
-import { escapeHtml } from "../../lib/kernel/core/escape.ts";
+import { escapeHtml } from "../../lib/base/escape.ts";
 import { captureFullPage } from "../capture/chrome.ts";
 import { numberArg } from "../cli.ts";
 import { useDefaultKeybindings } from "../keybindings.ts";

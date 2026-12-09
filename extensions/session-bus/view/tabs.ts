@@ -19,7 +19,7 @@
  * rows each scope lists and the door its empty line names.
  */
 
-import { plainDoor } from "../../../lib/kernel/core/text.ts";
+import { plainDoor } from "../../../lib/base/text.ts";
 import type { ScreenHint } from "../../../lib/surface/tui/frame.ts";
 import { type PlaceTable, placeEmpty, type TabPlace, tabPlaces } from "../../../lib/surface/tui/strip.ts";
 import { sessionRows, watchWords } from "../rows.ts";

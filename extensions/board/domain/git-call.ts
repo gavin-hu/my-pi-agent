@@ -1,7 +1,7 @@
 /**
  * One git command's answer as a landing folds it, and the two ways a refusal spells one.
  *
- * `lib/shared/git/runner.ts` is the seam a caller *executes* through: it answers stdout, stderr and a code.
+ * `lib/host/git/runner.ts` is the seam a caller *executes* through: it answers stdout, stderr and a code.
  * The landing folds all three into one flag and one string, because a refusal quotes the tool rather
  * than a transcript and a seam that threw is a failed command rather than a pass. The verb and the
  * changelog plan it delegates to quote the same answer, so the shape and its two spellings live here

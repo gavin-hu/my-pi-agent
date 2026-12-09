@@ -26,10 +26,10 @@
 import { join } from "node:path";
 import { describe, expect, test } from "bun:test";
 import { walkFiles } from "./helpers/files.ts";
-import { posixPath } from "../lib/kernel/core/path.ts";
+import { posixPath } from "../lib/base/path.ts";
 import { sectionOf, tablesOf } from "./helpers/docs.ts";
 import { extensionsDir, filesIn, libDir, relative, repo, textOf } from "./helpers/scan.ts";
-import { BOARD_VERBS, CARD_VERBS } from "../lib/shared/workflow/actions.ts";
+import { BOARD_VERBS, CARD_VERBS } from "../lib/record/workflow/actions.ts";
 
 /** A written door: the front of a backticked span, its word, then the span's end or the space its arguments follow. */
 const DOOR = /^\/([a-z][a-z0-9-]*)(?=$| )/;
@@ -206,7 +206,7 @@ describe("a door we print is one that a person can type", () => {
 		const files = scannedFiles();
 		// The walk answers in the tree's spelling, so the expectations are spelled that way too.
 		expect(files).toContain(posixPath(join(repo, "docs", "extensions", "board.md")));
-		expect(files).toContain(posixPath(join(libDir, "kernel/host", "tool-set.ts")));
+		expect(files).toContain(posixPath(join(libDir, "host", "tool-set.ts")));
 		expect(proseFiles()).toContain(posixPath(join(repo, "test", "README.md")));
 	});
 

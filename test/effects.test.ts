@@ -24,7 +24,7 @@ import {
 	type Policy,
 	stack,
 	takesPath,
-} from "../lib/kernel/host/policy.ts";
+} from "../lib/host/policy.ts";
 import {
 	BASH_TOOL,
 	BOARD_TOOL,
@@ -40,8 +40,8 @@ import {
 	TODO_TOOL,
 	WATCH_TOOL,
 	WRITE_TOOL,
-} from "../lib/kernel/host/tool-names.ts";
-import { BOARD_ACTIONS, CARD_ACTIONS } from "../lib/shared/workflow/actions.ts";
+} from "../lib/host/tool-names.ts";
+import { BOARD_ACTIONS, CARD_ACTIONS } from "../lib/record/workflow/actions.ts";
 import { registeredTools } from "./helpers/registered.ts";
 
 /** The built-in tools this package's modes judge, which no extension registers. */

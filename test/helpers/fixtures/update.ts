@@ -8,7 +8,7 @@
 
 import { expect } from "bun:test";
 import pkg from "../../../package.json";
-import type { NoticeDetails } from "../../../lib/kernel/host/notice.ts";
+import type { NoticeDetails } from "../../../lib/host/notice.ts";
 import { type UpdateCacheEntry, updateCacheKey } from "../../../extensions/bytefly/update/cache.ts";
 import type { PackageUpdate } from "../../../extensions/bytefly/update/types.ts";
 import type { UpdateSuppression } from "../../../extensions/bytefly/update/suppress.ts";

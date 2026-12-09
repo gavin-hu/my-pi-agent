@@ -10,17 +10,17 @@
 import { describe, expect, test } from "bun:test";
 import { createFetchRunner, HttpTooLargeError, type HttpResponse, type HttpRunner } from "../http.ts";
 import { budgetFor, concatBytes } from "../../../test/helpers/fixtures/web-access.ts";
-import type { PdfExtractor } from "../../../lib/kernel/host/pdf.ts";
+import type { PdfExtractor } from "../../../lib/host/pdf.ts";
 import { createPageCache, type CachedPage } from "./cache.ts";
 import { DEFAULT_FETCH_CONFIG, normalizeFetchConfig, type WebFetchConfig } from "./config.ts";
 import { findPassages, toCodePointOffset, type FindOptions } from "./find.ts";
 import { formatMatches, formatPage } from "./format.ts";
 import { runFetch } from "./page.ts";
 import { resolveRequest, type WebFetchArgs } from "./schema.ts";
-import { BudgetExpired, createBudget } from "../../../lib/kernel/core/budget.ts";
+import { BudgetExpired, createBudget } from "../../../lib/host/budget.ts";
 import { assertAllowedUrl, isBlockedHostname, isBlockedIp, SsrfError, type LookupImpl } from "./ssrf.ts";
 import type { FetchRequest } from "./types.ts";
-import { overLimit } from "../../../lib/kernel/core/copy.ts";
+import { overLimit } from "../../../lib/base/copy.ts";
 
 function cachePage(url: string, text = "hello", storedAt = 1000): CachedPage {
 	return {

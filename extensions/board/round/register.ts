@@ -20,14 +20,14 @@
  */
 
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
-import { isExtensionEnabled } from "../../../lib/kernel/host/env.ts";
+import { isExtensionEnabled } from "../../../lib/host/env.ts";
 import {
 	createRegister,
 	createUnregister,
 	type Register,
 	type Unregister,
-} from "../../../lib/shared/session/client.ts";
-import { lazy } from "../../../lib/kernel/core/lazy.ts";
+} from "../../../lib/record/session/client.ts";
+import { lazy } from "../../../lib/host/lazy.ts";
 import { type BoardSession, openBoardSession } from "../domain/session.ts";
 import type { BoardDeferred } from "../index.ts";
 import { registerCommands } from "./commands.ts";
@@ -66,7 +66,7 @@ export function registerRound(pi: ExtensionAPI, deps: TeamDeps): void {
 	 * process (#1206). Its own rather than the entry's record: `registerRound` runs before
 	 * `board()`'s closure exists, so the one module this half defers has no record to join.
 	 */
-	const events = lazy(() => import("../../../lib/kernel/host/events.ts"));
+	const events = lazy(() => import("../../../lib/host/events.ts"));
 	/**
 	 * Tell the bar that this session's row changed, and nothing else.
 	 *

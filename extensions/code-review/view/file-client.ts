@@ -18,7 +18,7 @@
  * a page without a token, without a diff or without the button is still safe.
  */
 
-import { pageSource } from "../../../lib/kernel/core/text.ts";
+import { pageSource } from "../../../lib/base/text.ts";
 import { bundle, type Fragment } from "../../../lib/surface/page/bundle.ts";
 import { CLIENT_BASE_JS } from "../../../lib/surface/page/client/base.ts";
 import { liveStream, next } from "../../../lib/surface/stream/client.ts";

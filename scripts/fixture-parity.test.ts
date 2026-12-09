@@ -16,11 +16,11 @@
 import { describe, expect, test } from "bun:test";
 import { readFileSync, readdirSync } from "node:fs";
 import { basename, join } from "node:path";
-import type { Card } from "../lib/shared/board/card.ts";
+import type { Card } from "../lib/record/board/card.ts";
 import type { BoardDetails } from "../extensions/board/domain/answer.ts";
 import { missingSign } from "../extensions/board/domain/lead.ts";
 import { planTitle, slugify } from "../extensions/plan/plans.ts";
-import { repoStoreDir } from "../lib/shared/repo-key.ts";
+import { repoStoreDir } from "../lib/record/store/repo-key.ts";
 import { manifest, registeredSurface } from "../test/helpers/surface.ts";
 import { BUS_BOARD } from "./screens/fixtures/index.ts";
 import { JOBS } from "./screens/fixtures/jobs.ts";

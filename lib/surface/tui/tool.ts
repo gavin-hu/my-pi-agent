@@ -19,7 +19,7 @@
 
 import type { Theme } from "@earendil-works/pi-coding-agent";
 import { type Component, Text, wrapTextWithAnsi } from "@earendil-works/pi-tui";
-import { formatDuration, sanitizeLine, stripControlChars } from "../../kernel/core/text.ts";
+import { formatDuration, sanitizeLine, stripControlChars } from "../../base/text.ts";
 import { asLines, clip, clipLine, type LineClip } from "./fit.ts";
 import { expandHint, SEPARATORS } from "./glyphs.ts";
 import { RenderCache } from "./render-cache.ts";

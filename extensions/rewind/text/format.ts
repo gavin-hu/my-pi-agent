@@ -7,7 +7,7 @@
  */
 
 import { sliceByColumn, truncateToWidth, visibleWidth } from "@earendil-works/pi-tui";
-import { sanitizeLine } from "../../../lib/kernel/core/text.ts";
+import { sanitizeLine } from "../../../lib/base/text.ts";
 import { GLYPHS } from "../../../lib/surface/tui/glyphs.ts";
 import type { RestoreSummary } from "../types.ts";
 

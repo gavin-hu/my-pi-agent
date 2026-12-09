@@ -8,16 +8,16 @@
  * nothing signed reads exactly as it did before the count existed.
  *
  * The cases build the shape `release` leaves — contract, plan file and approval kept, lane
- * back in the pool (`lib/shared/workflow/steps.ts`) — rather than running the verb, because the
+ * back in the pool (`lib/record/workflow/steps.ts`) — rather than running the verb, because the
  * question here is which facts the read counts, not which write produced them.
  */
 
 import { describe, expect, test } from "bun:test";
 import { boardCard as pool } from "../../../test/helpers/fixtures/board-cards.ts";
-import type { Card } from "../../../lib/shared/board/card.ts";
-import type { Contract } from "../../../lib/shared/board/contract.ts";
+import type { Card } from "../../../lib/record/board/card.ts";
+import type { Contract } from "../../../lib/record/board/contract.ts";
 import { buildRound } from "./round.ts";
-import { promiseEvidence } from "../../../lib/shared/board/sign.ts";
+import { promiseEvidence } from "../../../lib/record/board/sign.ts";
 import { formatRound, roundTally } from "./round-text.ts";
 
 const NOW = 1_000_000;

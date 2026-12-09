@@ -204,4 +204,4 @@ export async function joinBus(
 export {
 	BOARD_ACTIONS as BOARD_VERB_NAMES,
 	CARD_ACTIONS as CARD_VERB_NAMES,
-} from "../../lib/shared/workflow/actions.ts";
+} from "../../lib/record/workflow/actions.ts";

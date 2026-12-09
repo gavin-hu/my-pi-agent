@@ -27,12 +27,12 @@
 
 import { statSync } from "node:fs";
 import { isAbsolute, relative } from "node:path";
-import { sanitizeLine, shortenPath } from "../../../lib/kernel/core/text.ts";
+import { sanitizeLine, shortenPath } from "../../../lib/base/text.ts";
 
-import { isInside } from "../../../lib/kernel/core/path.ts";
-import { isContainedPlan, isPlanFileName, legacyPlanStore, resolvePlanArg } from "../../../lib/shared/plans/paths.ts";
-import type { Card } from "../../../lib/shared/board/card.ts";
-import { cardRef } from "../../../lib/shared/board/card.ts";
+import { isInside } from "../../../lib/base/path.ts";
+import { isContainedPlan, isPlanFileName, legacyPlanStore, resolvePlanArg } from "../../../lib/record/plans/paths.ts";
+import type { Card } from "../../../lib/record/board/card.ts";
+import { cardRef } from "../../../lib/record/board/card.ts";
 import type { ArtifactCheck, ArtifactProof } from "./answer.ts";
 
 /**

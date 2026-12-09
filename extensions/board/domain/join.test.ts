@@ -1,7 +1,7 @@
 /**
  * Membership: who is on the team, and the tool list that follows from it.
  *
- * The rule itself is `lib/shared/session/membership.ts`'s, matrix included; these cases are the doors' half — when
+ * The rule itself is `lib/record/session/membership.ts`'s, matrix included; these cases are the doors' half — when
  * a join asks, what a standing keeps, and what the tool list is offered (`join-record.test.ts` takes a
  * record's own watch).
  */
@@ -12,8 +12,8 @@ import { fakeCtx } from "../../../test/helpers/context.ts";
 import { createFakePi } from "../../../test/helpers/fakes.ts";
 import { makeTempTracker } from "../../../test/helpers/git.ts";
 import { ID, joinedStanding, joinHarness, LABEL, liveRecord, NOW } from "../../../test/helpers/join-fixture.ts";
-import { type RosterSession, SESSION_TTL_MS } from "../../../lib/shared/session/roster.ts";
-import { NO_BUS_ERROR } from "../../../lib/shared/session/client.ts";
+import { type RosterSession, SESSION_TTL_MS } from "../../../lib/record/session/roster.ts";
+import { NO_BUS_ERROR } from "../../../lib/record/session/client.ts";
 import { createMemberTools, joinTeam, onTeam, teamStatus } from "./join.ts";
 import { stateOfRecord } from "./session.ts";
 

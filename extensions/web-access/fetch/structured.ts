@@ -19,7 +19,7 @@
  * worse than a blob.
  */
 
-import { asRecord } from "../../../lib/kernel/core/value.ts";
+import { asRecord } from "../../../lib/base/value.ts";
 import { decodeEntities, inlineText } from "../html.ts";
 import { charLength, sliceChars } from "../text.ts";
 

@@ -9,7 +9,7 @@
  * Two facts, two verbs. An approval used to be one call that asked, stamped, seeded and set the
  * goal, and a second call on the same file ran a per-check close instead — a done-gate of its own.
  * The close belongs to the card now: a landing publishes `CARD_LANDED`, and the plan stamps its own
- * ledger from it (`lib/kernel/host/events.ts`). What is left here is the ask, and the sign it owes.
+ * ledger from it (`lib/host/events.ts`). What is left here is the ask, and the sign it owes.
  *
  * The block both verbs draw lives here rather than in two files: the sign shows the same document
  * and the same path, and one drawing is one answer to what a verdict looks like.
@@ -17,8 +17,8 @@
 
 import { basename } from "node:path";
 import type { AgentToolResult, ExtensionAPI, ExtensionToolContext, Theme } from "@earendil-works/pi-coding-agent";
-import { GOAL_TOOL } from "../../../lib/kernel/host/tool-names.ts";
-import { failedResult, textResult } from "../../../lib/kernel/host/tool-result.ts";
+import { GOAL_TOOL } from "../../../lib/host/tool-names.ts";
+import { failedResult, textResult } from "../../../lib/host/tool-result.ts";
 import { expandHint, GLYPHS, SEPARATORS } from "../../../lib/surface/tui/glyphs.ts";
 import { checkbox } from "../../../lib/surface/tui/rows.ts";
 import { paint } from "../../../lib/surface/tui/tokens.ts";

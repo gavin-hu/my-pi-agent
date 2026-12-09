@@ -91,7 +91,7 @@ imperative, add a short why-body for a non-trivial change, and use no emojis.
 4. Add the extension to the catalog table in both entry READMEs — `README.zh-CN.md`
    mirrors `README.md` row by row, and `test/docs-parity.test.ts` compares them — then
    update [`test/naming.test.ts`](./test/naming.test.ts) and the
-   [`lib/kernel/host/tool-names.ts`](./lib/kernel/host/tool-names.ts) contract if it shares a tool name.
+   [`lib/host/tool-names.ts`](./lib/host/tool-names.ts) contract if it shares a tool name.
 
 ## Writing an extension page
 
@@ -178,7 +178,7 @@ Do not duplicate across these:
   Its navigation is `docs/_data/docs.json`, so a new page is a row there, and a page off
   the template fails its test.
 - `CONTRIBUTING.md` — this file: the contributor entry point and the release.
-- `lib/README.md`, `lib/surface/tui/README.md`, `lib/shared/workflow/README.md`, `scripts/README.md`,
+- `lib/README.md`, `lib/surface/tui/README.md`, `lib/record/workflow/README.md`, `scripts/README.md`,
   `test/README.md` — the deep per-area contracts, with no copy beside the code.
 
 ## Release

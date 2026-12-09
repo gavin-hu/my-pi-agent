@@ -17,7 +17,7 @@
  * Value-only: every byte of state is in the returned closure.
  */
 
-import { lazy } from "../../lib/kernel/core/lazy.ts";
+import { lazy } from "../../lib/host/lazy.ts";
 import type { HttpMount, MountOutcome, MountRequest, ServedMount, ServedServer } from "../../lib/surface/http/index.ts";
 
 /** One prefix as this session's server holds it: the mount, and the spec that remounts it. */
@@ -81,7 +81,7 @@ export function createServeRegistry(deps: ServeRegistryDeps): ServeRegistry {
 	/** The served-page kit: one load, on the first bind, shared by every later one. */
 	const http = lazy(deps.loadServe ?? (() => import("../../lib/surface/http/index.ts")));
 	/** The teardown seam, loaded with the first close: a socket close is the only thing it runs. */
-	const teardown = lazy(() => import("../../lib/kernel/host/teardown.ts").then((module) => module.createTeardown()));
+	const teardown = lazy(() => import("../../lib/host/teardown.ts").then((module) => module.createTeardown()));
 
 	/** Bind `session`'s server on the pin when it is this session's to take. */
 	const bind = async (session: string): Promise<Opened> => {

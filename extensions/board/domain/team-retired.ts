@@ -20,12 +20,12 @@
 
 import { randomBytes } from "node:crypto";
 import { readFile, rm, writeFile } from "node:fs/promises";
-import { hasErrorCode, messageOf } from "../../../lib/kernel/core/errors.ts";
-import { ensurePrivateDir, FILE_MODE } from "../../../lib/kernel/core/files.ts";
-import { labelKey } from "../../../lib/shared/session/who.ts";
-import { asTeamNames, TEAM_VERSION, teamFile, type TeamNames } from "../../../lib/shared/team/retirement.ts";
-import { type BoardLock, lockBoard } from "../../../lib/shared/board/lock.ts";
-import { renameInto } from "../../../lib/shared/board/write.ts";
+import { hasErrorCode, messageOf } from "../../../lib/base/errors.ts";
+import { ensurePrivateDir, FILE_MODE } from "../../../lib/host/files.ts";
+import { labelKey } from "../../../lib/record/session/who.ts";
+import { asTeamNames, TEAM_VERSION, teamFile, type TeamNames } from "../../../lib/record/team/retirement.ts";
+import { type BoardLock, lockBoard } from "../../../lib/record/board/lock.ts";
+import { renameInto } from "../../../lib/record/board/write.ts";
 
 /** What a read found: no record at all, one this build understands, or one it cannot use. */
 export type TeamNamesRead =

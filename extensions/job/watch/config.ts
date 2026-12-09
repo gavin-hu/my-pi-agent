@@ -6,7 +6,7 @@
  * deferral of the document: both halves read it at the same session start (card #1193).
  */
 
-import { clampInteger } from "../../../lib/kernel/core/value.ts";
+import { clampInteger } from "../../../lib/base/value.ts";
 import { type ConfigLoader, loadSection } from "../config.ts";
 
 export interface WatchConfig {

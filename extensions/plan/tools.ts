@@ -24,7 +24,7 @@
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { Text } from "@earendil-works/pi-tui";
 import { Type } from "typebox";
-import { StringEnum } from "../../lib/kernel/host/tool-schema.ts";
+import { StringEnum } from "../../lib/host/tool-schema.ts";
 import { paint } from "../../lib/surface/tui/tokens.ts";
 import {
 	callLine,
@@ -121,7 +121,7 @@ export function registerTools(
 			// Before any executor and after the verb is known: a field this verb never reads would
 			// otherwise be dropped in silence. Loaded here so registration pays nothing for a sentence
 			// only a refused call needs.
-			const { strayField } = await import("../../lib/kernel/host/stray-fields.ts");
+			const { strayField } = await import("../../lib/host/stray-fields.ts");
 			const stray = strayField(action, params, PLAN_FIELDS);
 			// A schema-1 promise field is a stray now, and the sentence naming the section that holds it
 			// is the retry — the plan does hold the promise, just not in a field.

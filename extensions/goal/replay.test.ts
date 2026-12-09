@@ -14,8 +14,8 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import { GOAL_ENTRY_TYPE } from "../../lib/shared/goal/record.ts";
-import { GOAL_TOOL } from "../../lib/kernel/host/tool-names.ts";
+import { GOAL_ENTRY_TYPE } from "../../lib/record/goal/record.ts";
+import { GOAL_TOOL } from "../../lib/host/tool-names.ts";
 import { lastWidget } from "../../test/helpers/entries.ts";
 import { fakeTheme, fakeTui, screenText } from "../../test/helpers/fakes.ts";
 import { openSession, type Session } from "../../test/kernel/session.ts";

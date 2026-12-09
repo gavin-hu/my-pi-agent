@@ -14,9 +14,9 @@
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { type ExtensionAPI, getAgentDir } from "@earendil-works/pi-coding-agent";
-import { writeJsonFile } from "../../lib/kernel/core/files.ts";
-import { resolveEffectiveCwd } from "../../lib/kernel/host/env.ts";
-import { realPathOfNearest } from "../../lib/kernel/core/path.ts";
+import { writeJsonFile } from "../../lib/host/files.ts";
+import { resolveEffectiveCwd } from "../../lib/host/env.ts";
+import { realPathOfNearest } from "../../lib/host/real-path.ts";
 import { commitsAhead, commitsBehind, isStaleLock, type ManagedWorktree, statusEntries } from "./git.ts";
 
 const REGISTRY_VERSION = 1;
@@ -87,7 +87,7 @@ export const REGISTRY_FILE_NAME = "worktrees.json";
  */
 export async function registryFileFor(pi: ExtensionAPI, cwd: string): Promise<string> {
 	const agentDir = getAgentDir();
-	const { repoStoreDirFor } = await import("../../lib/shared/store-paths.ts");
+	const { repoStoreDirFor } = await import("../../lib/record/store/store-paths.ts");
 	const { dir } = await repoStoreDirFor(pi, resolveEffectiveCwd(cwd), agentDir, REGISTRY_FILE_NAME, (repo) =>
 		join(repo.root, ".pi", "worktrees", "index.json"),
 	);

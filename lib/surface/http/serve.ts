@@ -27,7 +27,7 @@ import {
 	type Server,
 	type ServerResponse,
 } from "node:http";
-import type { ArmTimer, RepeatTimer } from "../../kernel/core/timer.ts";
+import type { ArmTimer, RepeatTimer } from "../../host/timer.ts";
 import { jsonHeaders } from "./headers.ts";
 import { type ServeResponse, redirectResponse, textResponse } from "./response.ts";
 import { parseRequestUrl } from "./router.ts";

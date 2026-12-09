@@ -42,10 +42,10 @@ import {
 } from "./check.ts";
 
 /** A branch that changed one leaf module. */
-const LEAF: Facts = { changed: ["lib/shared/workflow/verify.ts"] };
+const LEAF: Facts = { changed: ["lib/record/workflow/verify.ts"] };
 
 /** A suite no other suite imports, so the case that runs the runner recurses into nothing. */
-const LEAF_SUITE = "lib/kernel/core/files.test.ts";
+const LEAF_SUITE = "lib/host/files.test.ts";
 
 /**
  * The machine every case measures against.
@@ -91,7 +91,7 @@ describe("the ordinary gate", () => {
 describe("every plan", () => {
 	const plans: Array<[string, Facts]> = [
 		["the ordinary branch", LEAF],
-		["--all", { all: true, changed: ["lib/shared/workflow/verify.ts"] }],
+		["--all", { all: true, changed: ["lib/record/workflow/verify.ts"] }],
 		["no branch diff", { changed: [] }],
 		["a runner change", { changed: ["package.json"] }],
 		["an unreadable diff", { changed: undefined }],
@@ -114,7 +114,7 @@ describe("every plan", () => {
 
 describe("what widens the gate", () => {
 	test("--all runs the full sweep", () => {
-		expect(lines({ all: true, changed: ["lib/shared/workflow/verify.ts"] })).toEqual([
+		expect(lines({ all: true, changed: ["lib/record/workflow/verify.ts"] })).toEqual([
 			"bun run check:format",
 			"bun run check:types",
 			`bun test --timeout ${CASE_BUDGET_MS} --parallel=4`,
@@ -386,7 +386,7 @@ describe("the line a run ends with", () => {
 
 	test("says narrowed only for the plan that did not widen", () => {
 		const widened: Facts[] = [
-			{ all: true, changed: ["lib/shared/workflow/verify.ts"] },
+			{ all: true, changed: ["lib/record/workflow/verify.ts"] },
 			{ changed: [] },
 			{ changed: ["package.json"] },
 			{ changed: undefined },

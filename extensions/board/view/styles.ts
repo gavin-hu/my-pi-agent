@@ -10,7 +10,7 @@
  * with rows under it, and the only box on the page is the record in its dialog.
  */
 
-import { LANES } from "../../../lib/shared/board/lane.ts";
+import { LANES } from "../../../lib/record/board/lane.ts";
 import { BOARD_TONES, LANE_WORDS, type LaneRole } from "../domain/tone.ts";
 import { reducedMotion } from "../../../lib/surface/web/media.ts";
 import { pageSheet } from "../../../lib/surface/web/sheet.ts";

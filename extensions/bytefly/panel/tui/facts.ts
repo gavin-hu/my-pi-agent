@@ -20,7 +20,7 @@
  */
 
 import { join } from "node:path";
-import { sanitizeLine } from "../../../../lib/kernel/core/text.ts";
+import { sanitizeLine } from "../../../../lib/base/text.ts";
 import { BODY_INDENT, clipLine, padTo } from "../../../../lib/surface/tui/fit.ts";
 import type { ScreenHint } from "../../../../lib/surface/tui/frame.ts";
 import { pendingTransition, type PendingWrite } from "../../picker/pending.ts";

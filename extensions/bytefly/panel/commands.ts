@@ -16,7 +16,7 @@
 import type { ExtensionAPI, ExtensionCommandContext } from "@earendil-works/pi-coding-agent";
 import { getAgentDir } from "@earendil-works/pi-coding-agent";
 import pkg from "../../../package.json";
-import { sanitizeLine } from "../../../lib/kernel/core/text.ts";
+import { sanitizeLine } from "../../../lib/base/text.ts";
 import { updateOutcomeText } from "../update/format.ts";
 import type { UpdateHandle } from "../update/register.ts";
 import type { DiscoveryDeps } from "../picker/discovery.ts";
@@ -254,7 +254,7 @@ async function mountPanel(
 	const { ctx, section, name, agentDir, cwd, settingsRoot } = run;
 
 	const { PanelComponent } = await import("./tui.ts");
-	const { withRailsSuppressed } = await import("../../../lib/kernel/host/rails.ts");
+	const { withRailsSuppressed } = await import("../../../lib/host/rails.ts");
 	// The slot, resolved where the screen is mounted: the bar owns this entry's one loader.
 	const { dockSlot } = await loadDock();
 	// The dock screen owns the editor slot; hide the rails for its lifetime.
@@ -355,7 +355,7 @@ export function registerPanel(pi: ExtensionAPI, deps: PanelCommandDeps): void {
 		// The project document is the repository's, not the tree the shell sits in: a worktree's
 		// `.pi/bytefly.json` is not tracked, so a setting written there is one nothing reads. One
 		// resolution, before the screen and before the listing.
-		const { settingsRootFor } = await import("../../../lib/shared/repo-key.ts");
+		const { settingsRootFor } = await import("../../../lib/record/store/repo-key.ts");
 		run.settingsRoot = await settingsRootFor(pi, cwd);
 
 		// Settings, discovery, and the picker are the command's, not registration's: the

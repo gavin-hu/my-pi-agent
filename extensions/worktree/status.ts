@@ -10,8 +10,8 @@
 
 import { basename } from "node:path";
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
-import { mapConcurrent } from "../../lib/kernel/core/pool.ts";
-import { createExecRunner, defaultBranch } from "../../lib/shared/git/index.ts";
+import { mapConcurrent } from "../../lib/base/pool.ts";
+import { createExecRunner, defaultBranch } from "../../lib/host/git/index.ts";
 import { loadConfig } from "./config.ts";
 import { gapLines, type IsolationGap, isolationGaps } from "./gaps.ts";
 import { type CheckoutRefusal, listManagedWorktrees, type ManagedWorktree, repoRoot } from "./git.ts";

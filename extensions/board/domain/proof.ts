@@ -17,9 +17,9 @@
  */
 
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
-import { normalizeCardId } from "../../../lib/shared/board/card.ts";
-import type { Lane } from "../../../lib/shared/board/lane.ts";
-import { messageOf } from "../../../lib/kernel/core/errors.ts";
+import { normalizeCardId } from "../../../lib/record/board/card.ts";
+import type { Lane } from "../../../lib/record/board/lane.ts";
+import { messageOf } from "../../../lib/base/errors.ts";
 import type { ArtifactProof, LandingVerdict } from "./answer.ts";
 import { planForExecute } from "./artifact.ts";
 import type { BoardStore } from "./door.ts";
@@ -104,9 +104,9 @@ export async function landedChain(
 	// The git readers and their runner load here rather than at registration: a board that never
 	// closes a card pays nothing for them, and the entry's static graph stays where it was.
 	const { defaultBranch, firstParentChainOrThrow, carriedBy, resolvedByMerge } = await import(
-		"../../../lib/shared/git/read.ts"
+		"../../../lib/host/git/read.ts"
 	);
-	const { createExecRunner } = await import("../../../lib/shared/git/runner.ts");
+	const { createExecRunner } = await import("../../../lib/host/git/runner.ts");
 	const runGit = createExecRunner(pi);
 	const root = store.root();
 	const branch = ref ?? (await defaultBranch(runGit, root, { fallback: true }).catch(() => undefined)) ?? "main";

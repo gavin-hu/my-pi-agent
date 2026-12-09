@@ -10,7 +10,7 @@
  * Value-only: pure functions, no module state.
  */
 
-import { escapeHtml } from "../lib/kernel/core/escape.ts";
+import { escapeHtml } from "../lib/base/escape.ts";
 import { pageColors } from "./theme.ts";
 
 /** The style a run of text carries; every field is absent when inherited. */

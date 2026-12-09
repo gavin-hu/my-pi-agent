@@ -1,7 +1,7 @@
 /**
  * The seat: a session holds the board's office, and the office is a lease in the store.
  *
- * `<board>/seat.json` (`lib/shared/workflow/seat-lease.ts`) is the whole record, read live by `who()` and by
+ * `<board>/seat.json` (`lib/record/workflow/seat-lease.ts`) is the whole record, read live by `who()` and by
  * every door here — there is no session mode behind it and no branch entry beside it (#1133). That
  * is the difference from the mode this replaces: a `/resume` or a `/tree` cannot revive an office
  * nobody holds, because nothing on the branch can say who leads.
@@ -36,12 +36,12 @@
  */
 
 import type { ExtensionContext } from "@earendil-works/pi-coding-agent";
-import { messageOf } from "../../lib/kernel/core/errors.ts";
-import type { Membership } from "../../lib/shared/session/membership.ts";
+import { messageOf } from "../../lib/base/errors.ts";
+import type { Membership } from "../../lib/record/session/membership.ts";
 import { causeOf } from "./domain/join.ts";
-import { type TeammateRow, wordFor } from "../../lib/shared/team/teammate.ts";
-import { lastModeState } from "../../lib/kernel/host/mode-state.ts";
-import { defaultInterval, type RepeatTimer } from "../../lib/kernel/core/timer.ts";
+import { type TeammateRow, wordFor } from "../../lib/record/team/teammate.ts";
+import { lastModeState } from "../../lib/host/mode-state.ts";
+import { defaultInterval, type RepeatTimer } from "../../lib/host/timer.ts";
 import { GLYPHS, setChip, STATUS_KEYS } from "../../lib/surface/tui/glyphs.ts";
 import {
 	dropSeat,
@@ -131,7 +131,7 @@ export interface LeadDeps {
 	/**
 	 * How the chip's tick is armed, because a lease lapses with no write and a status is a string.
 	 *
-	 * The production default is `lib/kernel/core/timer.ts`'s ticker: cancelled on demand and unref'd,
+	 * The production default is `lib/host/timer.ts`'s ticker: cancelled on demand and unref'd,
 	 * so a session that stops drawing leaves nothing pending. A suite hands in its own, because a
 	 * lapse is one call there and fifteen seconds here.
 	 */

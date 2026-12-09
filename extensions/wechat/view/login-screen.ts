@@ -8,7 +8,7 @@
 
 import type { Theme } from "@earendil-works/pi-coding-agent";
 import { type Component, visibleWidth } from "@earendil-works/pi-tui";
-import { sanitizeLine } from "../../../lib/kernel/core/text.ts";
+import { sanitizeLine } from "../../../lib/base/text.ts";
 import { screenFooter, screenHint } from "../../../lib/surface/tui/frame.ts";
 import { clip } from "../../../lib/surface/tui/fit.ts";
 import { isCloseKey } from "../../../lib/surface/tui/cursor.ts";

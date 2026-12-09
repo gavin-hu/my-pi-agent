@@ -22,8 +22,8 @@ import {
 	type ServeResponse,
 	mintToken,
 } from "../../lib/surface/http/index.ts";
-import { type ArmTimer, defaultInterval, defaultTimer, type RepeatTimer } from "../../lib/kernel/core/timer.ts";
-import { createTeardown } from "../../lib/kernel/host/teardown.ts";
+import { type ArmTimer, defaultInterval, defaultTimer, type RepeatTimer } from "../../lib/host/timer.ts";
+import { createTeardown } from "../../lib/host/teardown.ts";
 import { parseFeedback, type PlanAnnotation } from "./feedback.ts";
 import { FieldNote } from "./field-note.ts";
 import { PlanStore, StoredPlan } from "./plans.ts";

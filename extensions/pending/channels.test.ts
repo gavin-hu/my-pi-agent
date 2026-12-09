@@ -9,16 +9,16 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import { isNotice, noticeMessage } from "../../lib/kernel/host/notice.ts";
+import { isNotice, noticeMessage } from "../../lib/host/notice.ts";
 import { pendingNotice } from "./pending.ts";
 import {
 	PENDING_COLLECT_CHANNEL,
 	PENDING_SETTLE_CHANNEL,
 	type PendingBurst,
 	type PendingCollectEvent,
-} from "../../lib/kernel/host/events.ts";
+} from "../../lib/host/events.ts";
 import { createFakePi, emit, emitFirst } from "../../test/helpers/fakes.ts";
-import { registerPendingChannel } from "../../lib/kernel/host/pending-source.ts";
+import { registerPendingChannel } from "../../lib/host/pending-source.ts";
 import pending from "./index.ts";
 import { askTurn, pendingBurst } from "../../test/helpers/pending.ts";
 import { waitFor } from "../../test/helpers/process.ts";

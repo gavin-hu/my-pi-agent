@@ -8,7 +8,7 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import { HIGHLIGHT_PLAIN_NOTE } from "../../kernel/core/highlight-scan.ts";
+import { HIGHLIGHT_PLAIN_NOTE } from "../../base/highlight-scan.ts";
 import { renderFileBody } from "./file.ts";
 
 /** The rows the panel drew, in order, as the reader sees the text. */

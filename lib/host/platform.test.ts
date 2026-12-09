@@ -1,0 +1,583 @@
+/**
+ * The platform, end to end: the `bytefly.json` document, the worktree environment, the read-only
+ * policy, the rejected-call shape, and the transcript notice.
+ *
+ * Every case runs over a temp directory or an injected seam: no session, no network.
+ */
+
+/**
+ * The shared core: JSON narrowing and the `bytefly.json` document, the worktree
+ * environment, boundary errors and escaping, path containment, the read-only
+ * policy, the rejected-call shape, the transcript notice, and the prompt channel.
+ * Every case runs over a temp directory or an injected seam: no session, host,
+ * or network.
+ */
+
+import { afterAll, describe, expect, test } from "bun:test";
+import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import type { AgentMessage } from "@earendil-works/pi-agent-core";
+import { CONFIG_DIR_NAME } from "@earendil-works/pi-coding-agent";
+import { scratchDir, useEnv, withAgentDir, withEnv, wroteConfig } from "../../test/helpers/env.ts";
+import { makeTempTracker } from "../../test/helpers/git.ts";
+
+import { readJson } from "./files.ts";
+import { clampInteger, cleanString } from "../base/value.ts";
+import {
+	configSection,
+	configValueAt,
+	loadConfigFile,
+	loadConfigSection,
+	SHARED_CONFIG_FILE,
+	unsetConfigValueAt,
+	writeConfigFile,
+	writeConfigSection,
+	writeConfigValue,
+	writeConfigValueAt,
+	writeConfigValuesAt,
+} from "./config.ts";
+import {
+	ENV_DISABLED_EXTENSIONS,
+	ENV_OFFLINE,
+	ENV_ROOT,
+	extensionDisabledReason,
+	extensionEnablement,
+	isExtensionEnabled,
+	isOffline,
+	resolveEffectiveCwd,
+	worktreeRoot,
+} from "./env.ts";
+import { messageOf } from "../base/errors.ts";
+
+import { isNotice, NOTICE_TYPE, noticeMessage, pruneStaleNotices } from "./notice.ts";
+import { errorResult, failedResult, textResult, toolError } from "./tool-result.ts";
+
+const temps = makeTempTracker();
+
+const wrotePlatform = (prefix: string, contents: string): string => wroteConfig(temps, prefix, contents);
+const env = useEnv({
+	[ENV_ROOT]: undefined,
+	[ENV_DISABLED_EXTENSIONS]: undefined,
+	[ENV_OFFLINE]: undefined,
+});
+
+afterAll(() => {
+	env.restore();
+	temps.flush();
+});
+
+/** A temp directory, removed at teardown. */
+
+/** A file the suite may write, without creating it. */
+function documentPath(prefix: string): string {
+	return join(scratchDir(temps, prefix), SHARED_CONFIG_FILE);
+}
+
+// --- Config coercion --------------------------------------------------------
+
+describe("config loading", () => {
+	const normalize = (raw: Record<string, unknown> | undefined, base: { size: number; mode: string }) => ({
+		size: clampInteger(raw?.size, base.size, 100, 10_000),
+		mode: cleanString(raw?.mode, base.mode),
+	});
+	const base = { size: 1000, mode: "base" };
+
+	/** A project config directory under `cwd`, holding `contents`. */
+	function projectConfig(cwd: string, contents: string): void {
+		mkdirSync(join(cwd, CONFIG_DIR_NAME), { recursive: true });
+		writeFileSync(join(cwd, CONFIG_DIR_NAME, SHARED_CONFIG_FILE), contents);
+	}
+
+	test("loadConfigFile layers the base, then the global file, then the project file", async () => {
+		await withAgentDir(async (agentDir) => {
+			const cwd = scratchDir(temps, "pi-config-cwd-");
+			writeFileSync(join(agentDir, SHARED_CONFIG_FILE), '{"size":2000,"mode":"global"}');
+			projectConfig(cwd, '{"mode":"project"}');
+
+			expect(loadConfigFile(cwd, SHARED_CONFIG_FILE, base, normalize)).toEqual({ size: 2000, mode: "project" });
+		});
+	});
+
+	test("ignores a malformed file and keeps the value already in hand", async () => {
+		await withAgentDir(async (agentDir) => {
+			const cwd = scratchDir(temps, "pi-config-cwd-");
+			writeFileSync(join(agentDir, SHARED_CONFIG_FILE), "{ not json");
+			projectConfig(cwd, "{ still not json");
+
+			expect(loadConfigFile(cwd, SHARED_CONFIG_FILE, base, normalize)).toEqual(base);
+		});
+	});
+
+	test("loadConfigSection layers the global section, then the project section", async () => {
+		await withAgentDir(async (agentDir) => {
+			const cwd = scratchDir(temps, "pi-config-section-");
+			writeFileSync(join(agentDir, SHARED_CONFIG_FILE), '{"thing":{"size":2000,"mode":"global"}}');
+			projectConfig(cwd, '{"thing":{"mode":"project"}}');
+
+			expect(loadConfigSection(cwd, "thing", base, normalize)).toEqual({ size: 2000, mode: "project" });
+		});
+	});
+
+	test("loadConfigSection reads a section from an explicit agent directory", () => {
+		const agentDir = scratchDir(temps, "pi-config-agent-");
+		const cwd = scratchDir(temps, "pi-config-cwd-");
+		writeFileSync(join(agentDir, SHARED_CONFIG_FILE), '{"thing":{"size":3000}}');
+
+		expect(loadConfigSection(cwd, "thing", base, normalize, { agentDir })).toEqual({ size: 3000, mode: "base" });
+	});
+
+	test("configSection returns an object, and nothing for any other shape", () => {
+		expect(configSection({ job: { a: 1 } }, "job")).toEqual({ a: 1 });
+		expect(configSection({ job: [1] }, "job")).toBeUndefined();
+		expect(configSection(undefined, "job")).toBeUndefined();
+		expect(configSection({}, "job")).toBeUndefined();
+	});
+
+	test("configValueAt reads a top-level key and a nested path", () => {
+		const document = { price: { currency: { decimals: 3 } }, chrome: { rail: "│" } };
+		expect(configValueAt(document, ["chrome", "rail"])).toBe("│");
+		expect(configValueAt(document, ["price", "currency", "decimals"])).toBe(3);
+	});
+
+	test("configValueAt stops at a step that is absent or not an object", () => {
+		const document = { price: { currency: "yuan" } };
+		expect(configValueAt(document, ["price", "currency", "decimals"])).toBeUndefined();
+		expect(configValueAt(document, ["notify", "enabled"])).toBeUndefined();
+		expect(configValueAt(undefined, ["price"])).toBeUndefined();
+	});
+});
+
+// --- Config writes ----------------------------------------------------------
+
+describe("writeConfigSection", () => {
+	test("writes a new document with two-space JSON and a trailing newline", () => {
+		const path = join(scratchDir(temps, "pi-config-write-"), "nested", SHARED_CONFIG_FILE);
+		writeConfigSection(path, "job", { maxJobs: 5 });
+
+		expect(readJson(path)).toEqual({ job: { maxJobs: 5 } });
+		expect(readFileSync(path, "utf-8")).toBe('{\n  "job": {\n    "maxJobs": 5\n  }\n}\n');
+	});
+
+	test("merges a section and preserves siblings and metadata", () => {
+		const path = documentPath("pi-config-write-");
+		writeConfigFile(path, { version: 1, job: { a: 1 }, memory: { inject: true } });
+		writeConfigSection(path, "job", { b: 2 });
+		expect(readJson(path)).toEqual({ version: 1, job: { b: 2 }, memory: { inject: true } });
+	});
+});
+
+describe("writeConfigValue", () => {
+	test("creates a missing file and section, leaving no temp file behind", () => {
+		const dir = scratchDir(temps, "pi-config-value-");
+		const path = join(dir, "nested", SHARED_CONFIG_FILE);
+
+		writeConfigValue(path, "notify", "enabled", true);
+
+		expect(readJson(path)).toEqual({ notify: { enabled: true } });
+		expect(readFileSync(path, "utf-8").endsWith("\n")).toBe(true);
+		expect(readdirSync(join(dir, "nested"))).toEqual([SHARED_CONFIG_FILE]);
+	});
+
+	test("sets one key while preserving siblings, metadata, and unknown sections", () => {
+		const path = documentPath("pi-config-value-");
+		writeConfigFile(path, {
+			$schema: "https://example.test/meta.json",
+			version: 1,
+			notify: { enabled: false, title: "Pi" },
+			memory: { inject: true },
+		});
+
+		writeConfigValue(path, "notify", "enabled", true);
+
+		expect(readJson(path)).toEqual({
+			$schema: "https://example.test/meta.json",
+			version: 1,
+			notify: { enabled: true, title: "Pi" },
+			memory: { inject: true },
+		});
+	});
+
+	test("refuses a malformed document without rewriting it", () => {
+		const path = wrotePlatform("pi-config-value-", "{ not json");
+
+		expect(() => writeConfigValue(path, "notify", "enabled", true)).toThrow(/Cannot update/);
+		expect(readFileSync(path, "utf-8")).toBe("{ not json");
+	});
+});
+
+describe("writeConfigValueAt", () => {
+	test("creates the intermediate objects it needs", () => {
+		const path = documentPath("pi-config-path-");
+		writeConfigValueAt(path, "price", ["currency", "decimals"], 3);
+		expect(readJson(path)).toEqual({ price: { currency: { decimals: 3 } } });
+	});
+
+	test("sets one leaf while preserving siblings, metadata, and unknown sections", () => {
+		const path = documentPath("pi-config-path-");
+		writeConfigFile(path, {
+			$schema: "https://example.test/meta.json",
+			version: 1,
+			price: { currency: { symbol: "¥", decimals: 2 }, fallbackToRecordedCost: true },
+			notify: { enabled: true },
+		});
+
+		writeConfigValueAt(path, "price", ["currency", "decimals"], 3);
+
+		expect(readJson(path)).toEqual({
+			$schema: "https://example.test/meta.json",
+			version: 1,
+			price: { currency: { symbol: "¥", decimals: 3 }, fallbackToRecordedCost: true },
+			notify: { enabled: true },
+		});
+	});
+
+	test("replaces a non-object in the way instead of refusing", () => {
+		const path = documentPath("pi-config-path-");
+		writeConfigFile(path, { price: { currency: "yuan" } });
+
+		writeConfigValueAt(path, "price", ["currency", "decimals"], 3);
+
+		expect(readJson(path)).toEqual({ price: { currency: { decimals: 3 } } });
+	});
+
+	test("refuses an empty path, and a malformed document unread", () => {
+		const path = wrotePlatform("pi-config-path-", "{ not json");
+
+		expect(() => writeConfigValueAt(path, "price", [], 3)).toThrow(/empty key path/);
+		expect(() => writeConfigValueAt(path, "price", ["currency"], 3)).toThrow(/Cannot update/);
+		expect(readFileSync(path, "utf-8")).toBe("{ not json");
+	});
+});
+
+describe("writeConfigValuesAt", () => {
+	test("sets several leaves in one document pass, keeping every sibling", () => {
+		const path = documentPath("pi-config-multi-");
+		writeConfigFile(path, {
+			$schema: "https://example.test/meta.json",
+			price: { currency: { symbol: "¥", decimals: 2 }, fallbackToRecordedCost: true },
+			notify: { enabled: true },
+		});
+
+		writeConfigValuesAt(path, [
+			{ section: "price", path: ["currency", "code"], value: "USD" },
+			{ section: "price", path: ["currency", "decimals"], value: 3 },
+		]);
+
+		expect(readJson(path)).toEqual({
+			$schema: "https://example.test/meta.json",
+			price: { currency: { symbol: "¥", decimals: 3, code: "USD" }, fallbackToRecordedCost: true },
+			notify: { enabled: true },
+		});
+	});
+
+	test("refuses the whole change when the document cannot be parsed", () => {
+		const path = wrotePlatform("pi-config-multi-", "{ not json");
+
+		expect(() =>
+			writeConfigValuesAt(path, [
+				{ section: "price", path: ["currency", "code"], value: "USD" },
+				{ section: "price", path: ["currency", "decimals"], value: 3 },
+			]),
+		).toThrow(/Cannot update/);
+		expect(readFileSync(path, "utf-8")).toBe("{ not json");
+	});
+
+	test("refuses an empty path before writing anything", () => {
+		const path = documentPath("pi-config-multi-");
+
+		expect(() =>
+			writeConfigValuesAt(path, [
+				{ section: "price", path: ["currency", "code"], value: "USD" },
+				{ section: "price", path: [], value: 3 },
+			]),
+		).toThrow(/empty key path/);
+		expect(existsSync(path)).toBe(false);
+	});
+});
+
+describe("unsetConfigValueAt", () => {
+	test("removes one key and preserves its siblings and other sections", () => {
+		const path = documentPath("pi-config-unset-");
+		writeConfigFile(path, { notify: { enabled: true, title: "Pi" }, memory: { inject: true } });
+
+		unsetConfigValueAt(path, "notify", ["enabled"]);
+
+		expect(readJson(path)).toEqual({ notify: { title: "Pi" }, memory: { inject: true } });
+	});
+
+	test("removes a nested leaf and keeps its parent object", () => {
+		const path = documentPath("pi-config-unset-");
+		writeConfigFile(path, { price: { currency: { code: "USD", decimals: 3 }, peak: {} } });
+
+		unsetConfigValueAt(path, "price", ["currency", "decimals"]);
+
+		expect(readJson(path)).toEqual({ price: { currency: { code: "USD" }, peak: {} } });
+	});
+
+	test("drops parents left empty, the section included, and keeps metadata", () => {
+		const path = documentPath("pi-config-unset-");
+		writeConfigFile(path, { version: 1, price: { currency: { decimals: 3 } }, memory: { inject: true } });
+
+		unsetConfigValueAt(path, "price", ["currency", "decimals"]);
+
+		expect(readJson(path)).toEqual({ version: 1, memory: { inject: true } });
+	});
+
+	test("is a no-op for an absent file, section, leaf, or non-object parent", () => {
+		const absent = documentPath("pi-config-unset-");
+		unsetConfigValueAt(absent, "notify", ["enabled"]);
+		expect(existsSync(absent)).toBe(false);
+
+		const path = documentPath("pi-config-unset-");
+		const before = `${JSON.stringify({ notify: { title: "Pi" }, price: { currency: "yuan" } }, null, 2)}\n`;
+		writeFileSync(path, before);
+		unsetConfigValueAt(path, "notify", ["enabled"]);
+		unsetConfigValueAt(path, "missing", ["enabled"]);
+		unsetConfigValueAt(path, "price", ["currency", "decimals"]);
+		expect(readFileSync(path, "utf-8")).toBe(before);
+	});
+
+	test("refuses a malformed document without rewriting it", () => {
+		const path = wrotePlatform("pi-config-unset-", "{ not json");
+
+		expect(() => unsetConfigValueAt(path, "notify", ["enabled"])).toThrow(/Cannot update/);
+		expect(readFileSync(path, "utf-8")).toBe("{ not json");
+	});
+
+	test("refuses an empty path", () => {
+		const path = documentPath("pi-config-unset-");
+		writeConfigFile(path, { notify: { enabled: true } });
+
+		expect(() => unsetConfigValueAt(path, "notify", [])).toThrow(/empty key path/);
+	});
+});
+
+// --- The worktree environment -----------------------------------------------
+
+describe("worktreeRoot", () => {
+	test("is the env root when that directory is still on disk", async () => {
+		const dir = scratchDir(temps, "pi-worktree-env-");
+		await withEnv({ [ENV_ROOT]: dir }, () => expect(worktreeRoot()).toBe(dir));
+	});
+
+	test("ignores a root that no longer exists", async () => {
+		await withEnv({ [ENV_ROOT]: join(scratchDir(temps, "pi-worktree-env-"), "gone") }, () =>
+			expect(worktreeRoot()).toBeUndefined(),
+		);
+	});
+
+	test("is undefined when the variable is unset or empty", async () => {
+		await withEnv({ [ENV_ROOT]: undefined }, () => expect(worktreeRoot()).toBeUndefined());
+		await withEnv({ [ENV_ROOT]: "" }, () => expect(worktreeRoot()).toBeUndefined());
+	});
+});
+
+describe("resolveEffectiveCwd", () => {
+	test("prefers the active worktree root over the session cwd", async () => {
+		const dir = scratchDir(temps, "pi-worktree-env-");
+		await withEnv({ [ENV_ROOT]: dir }, () => expect(resolveEffectiveCwd("/main/checkout")).toBe(dir));
+	});
+
+	test("falls back to the session cwd with no active worktree, or one that is gone", async () => {
+		await withEnv({ [ENV_ROOT]: undefined }, () =>
+			expect(resolveEffectiveCwd("/main/checkout")).toBe("/main/checkout"),
+		);
+		await withEnv({ [ENV_ROOT]: join(scratchDir(temps, "pi-worktree-env-"), "gone") }, () =>
+			expect(resolveEffectiveCwd("/main/checkout")).toBe("/main/checkout"),
+		);
+	});
+});
+
+describe("isExtensionEnabled", () => {
+	test("is enabled when the disable list is unset or empty", async () => {
+		await withEnv({ [ENV_DISABLED_EXTENSIONS]: undefined }, () => expect(isExtensionEnabled("todo")).toBe(true));
+		await withEnv({ [ENV_DISABLED_EXTENSIONS]: "" }, () => expect(isExtensionEnabled("todo")).toBe(true));
+	});
+
+	test("is disabled when the name appears in a comma-separated list", async () => {
+		await withEnv({ [ENV_DISABLED_EXTENSIONS]: "todo,job" }, () => {
+			expect(isExtensionEnabled("todo")).toBe(false);
+			expect(isExtensionEnabled("job")).toBe(false);
+		});
+	});
+
+	test("is disabled when the name appears in a whitespace-separated list", async () => {
+		await withEnv({ [ENV_DISABLED_EXTENSIONS]: "todo,  job\nplan" }, () => {
+			expect(isExtensionEnabled("todo")).toBe(false);
+			expect(isExtensionEnabled("job")).toBe(false);
+			expect(isExtensionEnabled("plan")).toBe(false);
+		});
+	});
+
+	test("stays enabled for a name the list does not mention", async () => {
+		await withEnv({ [ENV_DISABLED_EXTENSIONS]: "does-not-exist,job" }, () => {
+			expect(isExtensionEnabled("todo")).toBe(true);
+			expect(isExtensionEnabled("does-not-exist")).toBe(false);
+		});
+	});
+
+	test("compares names case-insensitively", async () => {
+		await withEnv({ [ENV_DISABLED_EXTENSIONS]: "TODO" }, () => expect(isExtensionEnabled("todo")).toBe(false));
+	});
+
+	test("loads the board workflow, which is on like every other extension", async () => {
+		await withEnv({ [ENV_DISABLED_EXTENSIONS]: undefined }, () => {
+			expect(isExtensionEnabled("board")).toBe(true);
+			expect(isExtensionEnabled("team")).toBe(true);
+		});
+	});
+});
+
+describe("extensionEnablement", () => {
+	test("answers with the state the report words", async () => {
+		await withEnv({ [ENV_DISABLED_EXTENSIONS]: undefined }, () => {
+			expect(extensionEnablement("todo")).toBe("on");
+			expect(extensionEnablement("board")).toBe("on");
+		});
+		await withEnv({ [ENV_DISABLED_EXTENSIONS]: "todo, board" }, () => {
+			expect(extensionEnablement("todo")).toBe("disabled");
+			expect(extensionEnablement("board")).toBe("disabled");
+		});
+	});
+});
+
+describe("extensionDisabledReason", () => {
+	test("says nothing for an extension that loads", async () => {
+		await withEnv({ [ENV_DISABLED_EXTENSIONS]: undefined }, () =>
+			expect(extensionDisabledReason("todo")).toBeUndefined(),
+		);
+	});
+
+	test("names the disable list for a disabled extension", async () => {
+		await withEnv({ [ENV_DISABLED_EXTENSIONS]: "todo" }, () =>
+			expect(extensionDisabledReason("todo")).toContain("PI_DISABLED_EXTENSIONS"),
+		);
+	});
+});
+
+describe("isOffline", () => {
+	test("is off when the variable is unset, empty, or says off", async () => {
+		for (const value of [undefined, "", "0", "false", "no", "on"]) {
+			await withEnv({ [ENV_OFFLINE]: value }, () => expect(isOffline(), String(value)).toBe(false));
+		}
+	});
+
+	test("accepts the three on values in any case", async () => {
+		for (const value of ["1", "true", "TRUE", "yes", " Yes "]) {
+			await withEnv({ [ENV_OFFLINE]: value }, () => expect(isOffline(), value).toBe(true));
+		}
+	});
+});
+
+// --- Boundary helpers -------------------------------------------------------
+
+describe("messageOf", () => {
+	test("returns an Error's message", () => {
+		expect(messageOf(new Error("boom"))).toBe("boom");
+	});
+
+	test("stringifies anything else", () => {
+		expect(messageOf("plain")).toBe("plain");
+		expect(messageOf(7)).toBe("7");
+		expect(messageOf(undefined)).toBe("undefined");
+	});
+});
+
+describe("the rejected-call shape", () => {
+	test("toolError carries the error content, the caller's details, and the flag", () => {
+		expect(toolError("no such job", { action: "status", error: "no such job" })).toEqual({
+			content: [{ type: "text", text: "Error: no such job" }],
+			details: { action: "status", error: "no such job" },
+			isError: true,
+		});
+	});
+
+	test("errorResult keeps the previous state in details alongside the message", () => {
+		expect(errorResult("stop", "j1 is already stopped")).toEqual({
+			content: [{ type: "text", text: "Error: j1 is already stopped" }],
+			details: { action: "stop", error: "j1 is already stopped" },
+			isError: true,
+		});
+	});
+
+	test("textResult carries the text and the details, and omits an absent mirror", () => {
+		const result = textResult("2 items", { items: 2 });
+		expect(result).toEqual({ content: [{ type: "text", text: "2 items" }], details: { items: 2 } });
+		expect("structuredContent" in result).toBe(false);
+	});
+
+	test("textResult keeps a mirror the tool declares", () => {
+		expect(textResult("2 items", { items: 2 }, { items: 2 })).toEqual({
+			content: [{ type: "text", text: "2 items" }],
+			details: { items: 2 },
+			structuredContent: { items: 2 },
+		});
+	});
+
+	test("failedResult is the same envelope, with the flag and no mirror", () => {
+		const result = failedResult("could not write the plan", undefined);
+		expect(result).toEqual({
+			content: [{ type: "text", text: "could not write the plan" }],
+			details: undefined,
+			isError: true,
+		});
+		expect("structuredContent" in result).toBe(false);
+	});
+
+	test("failedResult keeps the state a retry needs", () => {
+		expect(failedResult("Error: nothing to do", { items: [] }, { items: [] })).toEqual({
+			content: [{ type: "text", text: "Error: nothing to do" }],
+			details: { items: [] },
+			structuredContent: { items: [] },
+			isError: true,
+		});
+	});
+});
+
+describe("the transcript notice", () => {
+	/** A stored notice as the session would hand it back. */
+	const notice = (source: string, content = source): AgentMessage =>
+		({
+			role: "custom",
+			...noticeMessage({ content, details: { source, title: content } }),
+			timestamp: 0,
+		}) as unknown as AgentMessage;
+
+	const user = { role: "user", content: "hi", timestamp: 0 } as unknown as AgentMessage;
+
+	test("noticeMessage stamps the shared type, display true, and both halves", () => {
+		const message = noticeMessage({
+			content: "3 jobs finished",
+			details: { source: "job", title: "3 jobs finished" },
+		});
+		expect(message.customType).toBe(NOTICE_TYPE);
+		expect(message.display).toBe(true);
+		expect(message.content).toBe("3 jobs finished");
+		expect(message.details.source).toBe("job");
+	});
+
+	test("isNotice accepts our notices and rejects everything else", () => {
+		expect(isNotice(notice("job"))).toBe(true);
+		expect(isNotice(user)).toBe(false);
+		expect(
+			isNotice({ role: "custom", customType: "other", content: "x", display: false, timestamp: 0 } as AgentMessage),
+		).toBe(false);
+	});
+
+	test("pruneStaleNotices keeps only the newest notice of the given source", () => {
+		const messages = [user, notice("job", "old"), notice("watch", "seen"), notice("job", "new")];
+		const pruned = pruneStaleNotices(messages, "job");
+		expect(pruned).toHaveLength(3);
+		expect(pruned).toContain(messages[0]);
+		expect(pruned).toContain(messages[2]);
+		expect(pruned?.filter((message) => isNotice(message) && message.details?.source === "job")).toEqual([messages[3]]);
+	});
+
+	test("pruneStaleNotices leaves another source's notices alone", () => {
+		expect(pruneStaleNotices([notice("watch", "a"), notice("watch", "b")], "job")).toBeUndefined();
+	});
+
+	test("pruneStaleNotices answers undefined when nothing is stale", () => {
+		expect(pruneStaleNotices([user, notice("job")], "job")).toBeUndefined();
+	});
+});

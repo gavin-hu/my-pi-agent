@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { MAX_TODOS } from "../../lib/shared/todo/item.ts";
+import { MAX_TODOS } from "../../lib/record/todo/item.ts";
 import { formatNudge, IDLE_LIST_MUTATIONS, type NudgeState, shouldNudge, TODO_NUDGE_MARKER } from "./nudge.ts";
 import { createTodoRuntime } from "./runtime.ts";
 import { TOOL_NAME, registerTools } from "./tools.ts";

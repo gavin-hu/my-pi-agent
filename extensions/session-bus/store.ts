@@ -19,10 +19,10 @@ import {
 	readDocuments,
 	replaceJson,
 	writeJsonAtomic,
-} from "../../lib/kernel/core/files.ts";
-import { busPaths, storedName } from "../../lib/shared/session/layout.ts";
-import { type HostIdentity, type HostRecord } from "../../lib/shared/session/hosts.ts";
-import { type BusMessage, holdsMessage } from "../../lib/shared/session/mail.ts";
+} from "../../lib/host/files.ts";
+import { busPaths, storedName } from "../../lib/record/session/layout.ts";
+import { type HostIdentity, type HostRecord } from "../../lib/record/session/hosts.ts";
+import { type BusMessage, holdsMessage } from "../../lib/record/session/mail.ts";
 import type { ClaimsStore } from "./claims-store.ts";
 import type { MailStore } from "./mail-store.ts";
 import { MESSAGE_TTL_MS, UNHELD_GRACE_MS } from "./protocol.ts";
@@ -45,9 +45,9 @@ const STANDING_SWEEP_MS = 60_000;
  * load. This file is the entry's one statically-loaded module with room for them — `open.ts` and
  * `status.ts` reach the thunks, and the mail family is handed the sweep (#1211).
  */
-export const recordTypes = () => import("../../lib/shared/session/record.ts");
-export const hostTypes = () => import("../../lib/shared/session/hosts.ts");
-export const tempSweep = () => import("../../lib/shared/session/temps.ts");
+export const recordTypes = () => import("../../lib/record/session/record.ts");
+export const hostTypes = () => import("../../lib/record/session/hosts.ts");
+export const tempSweep = () => import("../../lib/record/session/temps.ts");
 
 export interface BusStoreOptions {
 	/** The repository bus directory, e.g. `<agent-dir>/repos/<id>/session-bus`. */

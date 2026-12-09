@@ -15,7 +15,7 @@
  */
 
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
-import { type Mode, type Policy, pinReadOnlySubagent, stack, WORKSPACE_READERS } from "../../lib/kernel/host/policy.ts";
+import { type Mode, type Policy, pinReadOnlySubagent, stack, WORKSPACE_READERS } from "../../lib/host/policy.ts";
 import {
 	EDIT_TOOL,
 	GOAL_TOOL,
@@ -25,7 +25,7 @@ import {
 	WEB_FETCH_TOOL,
 	WEB_SEARCH_TOOL,
 	WRITE_TOOL,
-} from "../../lib/kernel/host/tool-names.ts";
+} from "../../lib/host/tool-names.ts";
 
 /**
  * Tools that may stay active while planning: the readers, the two trackers this mode works with, the

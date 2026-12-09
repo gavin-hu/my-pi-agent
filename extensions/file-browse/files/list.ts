@@ -9,7 +9,7 @@
 import { join } from "node:path";
 import { lstat, readdir, readFile, stat } from "node:fs/promises";
 import type { Stats } from "node:fs";
-import { mapConcurrent } from "../../../lib/kernel/core/pool.ts";
+import { mapConcurrent } from "../../../lib/base/pool.ts";
 import { HttpError } from "./paths.ts";
 import {
 	classifyByName,

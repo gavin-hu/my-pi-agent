@@ -18,7 +18,7 @@
  * still beat it. `reset.ts` owns the rule.
  */
 
-import { type Html, raw } from "../../kernel/core/html.ts";
+import { type Html, raw } from "../../base/html.ts";
 import { WEB_COMPONENTS_CSS } from "./components.ts";
 import { WEB_MEDIA_CSS } from "./media.ts";
 import { WEB_HIDDEN_CSS, WEB_RESET_CSS } from "./reset.ts";

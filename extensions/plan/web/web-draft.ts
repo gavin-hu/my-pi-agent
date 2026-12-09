@@ -13,7 +13,7 @@
  * islands are in the page's hands, so this is a lookup over two block lists and nothing is posted.
  */
 
-import { pageSource } from "../../../lib/kernel/core/text.ts";
+import { pageSource } from "../../../lib/base/text.ts";
 import type { ClientNode } from "../../../lib/surface/page/client/dom.ts";
 import type { IslandBlock } from "./web-blocks.ts";
 

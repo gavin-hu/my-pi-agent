@@ -20,12 +20,12 @@ import { tempDir } from "../../../test/helpers/env.ts";
 import { advance, TEST_CONTRACT } from "../../../test/helpers/board-flow.ts";
 import { makeTempTracker } from "../../../test/helpers/git.ts";
 import { planForExecute } from "./artifact.ts";
-import { personActor } from "../../../lib/shared/board/sign.ts";
+import { personActor } from "../../../lib/record/board/sign.ts";
 import type { MutateResult } from "./door.ts";
-import type { Actor } from "../../../lib/shared/board/contract.ts";
+import type { Actor } from "../../../lib/record/board/contract.ts";
 import { createStore } from "./door.ts";
 import { boardConfig } from "./config.ts";
-import { DEFAULT_WIP, MAX_WIP } from "../../../lib/shared/board/settings.ts";
+import { DEFAULT_WIP, MAX_WIP } from "../../../lib/record/board/settings.ts";
 
 const temps = makeTempTracker();
 afterAll(() => temps.flush());

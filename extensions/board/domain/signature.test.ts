@@ -12,7 +12,7 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import { type Card, signatureOf } from "../../../lib/shared/board/card.ts";
+import { type Card, signatureOf } from "../../../lib/record/board/card.ts";
 import { boardCard as cardFixture } from "../../../test/helpers/fixtures/board-cards.ts";
 import { UNTOUCHED_MS } from "./round.ts";
 import { buildView } from "./view.ts";

@@ -5,16 +5,16 @@
  * `store.ts` and the lifecycle in `runtime.ts`.
  */
 
-import type { ClaimRecord, SessionRecord } from "../../lib/shared/session/record.ts";
+import type { ClaimRecord, SessionRecord } from "../../lib/record/session/record.ts";
 /**
  * The mail shape is the bus's, and two readers outside the bus need it: the message's
- * fields, its guard, and the order a queue is read in live in `lib/shared/session/mail.ts`, so the
+ * fields, its guard, and the order a queue is read in live in `lib/record/session/mail.ts`, so the
  * page and the bus cannot hold two ideas of what a message is.
  */
-import type { BusMessage } from "../../lib/shared/session/mail.ts";
-import type { UnaccountedPage } from "../../lib/shared/session/ledger.ts";
-import type { RosterState } from "../../lib/shared/session/roster.ts";
-import type { ClaimConflict, DeliveryFailure } from "../../lib/shared/session/client.ts";
+import type { BusMessage } from "../../lib/record/session/mail.ts";
+import type { UnaccountedPage } from "../../lib/record/session/ledger.ts";
+import type { RosterState } from "../../lib/record/session/roster.ts";
+import type { ClaimConflict, DeliveryFailure } from "../../lib/record/session/client.ts";
 
 /**
  * The record's own shapes, and the watch it names, come from the file layer.
@@ -23,16 +23,16 @@ import type { ClaimConflict, DeliveryFailure } from "../../lib/shared/session/cl
  * document's shape and the test that accepts it are one idea. This re-export is the same pattern
  * the line above uses for a message.
  */
-export type { ClaimRecord, SessionMode, SessionRecord } from "../../lib/shared/session/record.ts";
-export type { WatchMode } from "../../lib/shared/session/mail.ts";
-export type { BusMessage, MessageKind } from "../../lib/shared/session/mail.ts";
-export type { UnaccountedMessage, UnaccountedPage } from "../../lib/shared/session/ledger.ts";
+export type { ClaimRecord, SessionMode, SessionRecord } from "../../lib/record/session/record.ts";
+export type { WatchMode } from "../../lib/record/session/mail.ts";
+export type { BusMessage, MessageKind } from "../../lib/record/session/mail.ts";
+export type { UnaccountedMessage, UnaccountedPage } from "../../lib/record/session/ledger.ts";
 
 /**
  * The bus's answers are its callers' shapes, and they are declared once, in `lib/`.
  *
  * `ClaimConflict` goes out on `session claim` and `DeliveryFailure` on `session send`, and both are
- * read by a surface that only ever sees the answer — `team`'s result lines, `lib/shared/workflow/claims.ts`'
+ * read by a surface that only ever sees the answer — `team`'s result lines, `lib/record/workflow/claims.ts`'
  * conflict sentence. A second declaration here would typecheck on both sides and disagree only where
  * a caller reads a field, so this re-exports, as the two blocks above do for a record and a message.
  */

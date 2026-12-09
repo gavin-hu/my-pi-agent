@@ -67,9 +67,9 @@ Measured on an 8-core laptop, one file at a time, after a one-line edit — `bun
 |---|---|---|
 | Nothing, already green | 0 | 0.1 s |
 | A leaf module, `extensions/job/watch/format.ts` | 9 | 0.8 s |
-| A mid-size leaf, `lib/shared/workflow/verify.ts` | 31 | 4.2 s |
+| A mid-size leaf, `lib/record/workflow/verify.ts` | 31 | 4.2 s |
 | A document or an asset | 0 | 0.1 s |
-| A hub, `lib/kernel/core/text.ts` | 309 | 77.3 s |
+| A hub, `lib/base/text.ts` | 309 | 77.3 s |
 
 These rows were measured on a 407-suite tree, before #745 split the landing gate from the full
 sweep. They describe `bun test --changed=main`, which is still what a changed selection runs, so
@@ -77,7 +77,7 @@ they are not wrong — but their file counts and the hub's 77 s move with the tr
 its own edit-and-run experiment rather than a subtraction from the sweep's time.
 
 The cost is **fan-out × the cost of one suite**, and the second row against the last is the whole
-story: the same edit is 0.8 s or 77 s depending on how many suites import the file. `lib/kernel/core/text.ts`
+story: the same edit is 0.8 s or 77 s depending on how many suites import the file. `lib/base/text.ts`
 is reached by 298 of the 407 suites, 265 of them through `sanitizeLine` alone — and that is the
 design rather than a misplacement, because every surface sanitizes at its own text boundary: the
 heaviest call sites are each surface's own formatter (`session-bus/format.ts` 30,
@@ -546,7 +546,7 @@ BEFORE  (~300 files, one per module)        AFTER  (~100 declared suites)
 extensions/<name>/<capability>.test.ts
 extensions/<name>/<sub>/<capability>.test.ts
 lib/<area>.test.ts
-lib/shared/git/<area>.test.ts
+lib/host/git/<area>.test.ts
 lib/surface/tui/<area>.test.ts
 scripts/<area>.test.ts
 test/

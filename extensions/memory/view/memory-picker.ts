@@ -18,8 +18,8 @@
 
 import type { Theme } from "@earendil-works/pi-coding-agent";
 import { Editor, type TUI } from "@earendil-works/pi-tui";
-import { sanitizeLine } from "../../../lib/kernel/core/text.ts";
-import { overLimit } from "../../../lib/kernel/core/copy.ts";
+import { sanitizeLine } from "../../../lib/base/text.ts";
+import { overLimit } from "../../../lib/base/copy.ts";
 import { type DetailContents, DockListScreen } from "../../../lib/surface/tui/dock-screen.ts";
 import { screenFrame, screenHint, type ScreenHint, type ViewportRowsSource } from "../../../lib/surface/tui/frame.ts";
 import { clip } from "../../../lib/surface/tui/fit.ts";

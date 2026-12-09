@@ -11,19 +11,19 @@
 import { type KeyHint, keysSheet, tabStrip, tabTitle } from "../../../lib/surface/page/atoms.ts";
 import { renderFileBody } from "../../../lib/surface/page/file.ts";
 import { pageFrame } from "../../../lib/surface/page/frame.ts";
-import { escapeHtml } from "../../../lib/kernel/core/escape.ts";
+import { escapeHtml } from "../../../lib/base/escape.ts";
 import { renderChanges, renderGit, renderLiveChrome, type LivePage } from "./chrome.ts";
 import { type DirEntry, type FileView, type Listing, type TreeNode } from "../files/files.ts";
-import { formatSize } from "../../../lib/kernel/core/text.ts";
-import { lastSegment } from "../../../lib/kernel/core/path.ts";
+import { formatSize } from "../../../lib/base/text.ts";
+import { lastSegment } from "../../../lib/base/path.ts";
 import type { GitStatus } from "../git/git.ts";
 import type { ChangeIndex } from "../live/live.ts";
-import { HIGHLIGHT_PLAIN_NOTE } from "../../../lib/kernel/core/highlight-scan.ts";
+import { HIGHLIGHT_PLAIN_NOTE } from "../../../lib/base/highlight-scan.ts";
 import { FOLDER_ICON, iconHref, languageOf, SPRITE, type IconSpec } from "./icons.ts";
 import { renderMarkdownDocument } from "./markdown.ts";
 import { encodePath } from "../files/paths.ts";
 import { BROWSE_CSS } from "./styles.ts";
-import { raw } from "../../../lib/kernel/core/html.ts";
+import { raw } from "../../../lib/base/html.ts";
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 

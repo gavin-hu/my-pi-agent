@@ -3,7 +3,7 @@
 The trust wall and the atoms, the class table, the dialog scripts, the client runtime and the
 fragment graph that builds a page's script: the assembly, and nothing that decides how it looks.
 The look is [`../web/`](../web/); the wire is [`../stream/`](../stream/); the document is
-[`../markdown/`](../../shared/markdown/). Both loopback pages are assembled here —
+[`../markdown/`](../../base/markdown/). Both loopback pages are assembled here —
 [`../../extensions/plan/web/web-page.ts`](../../../extensions/plan/web/web-page.ts) and
 [`../../extensions/board/page.ts`](../../../extensions/board/page.ts) — and the module-by-module
 inventory is the `page/` row of [`../README.md`](../../README.md).
@@ -41,7 +41,7 @@ the host and token it lands at (`into`).
 
 A page *may* instead be served as an ES module that imports the kit. The plan review is the first
 (#1301): [`client-script.ts`](./client-script.ts), [`client/base.ts`](./client/base.ts) and
-`../../shared/markdown/inline.ts` each export a `*_MODULE_JS` rendering beside their spliced one —
+`../../base/markdown/inline.ts` each export a `*_MODULE_JS` rendering beside their spliced one —
 `moduleSource` is `pageSource` with one `export ` in front — so a page that imports the kit and a
 page that splices it carry the same bodies, made from one list rather than two. A module page's
 router answers its `/kit/*.js` paths beside its own script, before the token guard: a browser
@@ -100,7 +100,7 @@ becomes `(0, _sessionLabel.sameLabel)(a, b)` — so a body written in one module
 reached the page calling a module nothing holds: `_sessionLabel is not defined`, on the first paint,
 with every static check green, because `bun`'s transpiler leaves the call site alone.
 
-`pageSource` ([`../../kernel/core/text.ts`](../../kernel/core/text.ts)) writes the member back to the name it exports, in both
+`pageSource` ([`../../base/text.ts`](../../base/text.ts)) writes the member back to the name it exports, in both
 forms a body can use, so a spliced body may call a helper the page also holds whatever module declares
 it — which is what the class table and the Markdown renderer already assumed. `moduleSource`, beside
 it, is the same strip for a page that imports the kit rather than splicing it. A default import it
@@ -223,7 +223,7 @@ cannot read the page's tokens.
 the page does not have left out rather than drawn empty. The board's count is live, so
 its page repaints the title on every frame and the body crosses into the bundle as
 `TAB_TITLE_JS`, the way `plural` does — one shape for the string, not two. Every dynamic **value** goes through `escapeHtml` from
-[`../../kernel/core/escape.ts`](../../kernel/core/escape.ts); the fields documented as trusted (`css`, an
+[`../../base/escape.ts`](../../base/escape.ts); the fields documented as trusted (`css`, an
 `icon` glyph, an attribute key, a client id) are code-authored constants, never
 model or file text. A page that renders its own document follows the same rule.
 
@@ -233,7 +233,7 @@ markup.
 
 ## Markup is a type
 
-`lib/kernel/core/html.ts` holds the brand a markup slot takes: `Html`, `raw()` for source this repository
+`lib/base/html.ts` holds the brand a markup slot takes: `Html`, `raw()` for source this repository
 wrote, and `escaped()` for a value. Only `Html` reaches `docHead({head, body})`, so a plain string in
 a markup slot is a compile error rather than the forty-fifth string concatenation — the place an
 escape gets forgotten. `test/spliced-bodies.test.ts` keeps the string boundary honest on the other

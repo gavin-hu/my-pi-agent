@@ -6,7 +6,7 @@ that lays them down: the look, and nothing that assembles it. The served pages d
 file browse ([`../../extensions/file-browse/view/styles.ts`](../../../extensions/file-browse/view/styles.ts))
 and the code review ([`../../extensions/code-review/view/styles.ts`](../../../extensions/code-review/view/styles.ts))
 — and the three directories beside this one answer the other three questions: [`../page/`](../page/)
-assembles a document, [`../stream/`](../stream/) keeps it current, and [`../markdown/`](../../shared/markdown/)
+assembles a document, [`../stream/`](../stream/) keeps it current, and [`../markdown/`](../../base/markdown/)
 reads what it says. The module-by-module inventory is the `web/` row of
 [`../README.md`](../../README.md); this file is the conventions those modules exist to make easy.
 

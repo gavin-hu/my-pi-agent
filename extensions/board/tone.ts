@@ -1,7 +1,7 @@
 /**
  * The terminal's word for a board tone.
  *
- * The tone table (`lib/shared/workflow/tone.ts`) says what a lane, a reason, and a decision row mean;
+ * The tone table (`lib/record/workflow/tone.ts`) says what a lane, a reason, and a decision row mean;
  * the page wears those words as CSS properties directly. The terminal has its own vocabulary —
  * `lib/surface/tui/tokens.ts`'s roles are `ok`, `warn`, `bad`, `meta`, `faint`, and deliberately not
  * `success`, `danger`, or `muted` — so this is the one place the two are bridged, in the

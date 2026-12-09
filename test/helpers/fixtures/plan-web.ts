@@ -10,7 +10,7 @@
  */
 
 import { afterEach, expect } from "bun:test";
-import type { RepeatTimer } from "../../../lib/kernel/core/timer.ts";
+import type { RepeatTimer } from "../../../lib/host/timer.ts";
 import { testMountSource } from "../serve.ts";
 import { formatFeedback, type PlanAnnotation } from "../../../extensions/plan/feedback.ts";
 import type { PlanStore, StoredPlan } from "../../../extensions/plan/plans.ts";

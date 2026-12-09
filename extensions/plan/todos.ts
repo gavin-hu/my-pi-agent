@@ -3,14 +3,14 @@
  *
  * `todo` is whole-list replacement, so seeding an approved plan straight over
  * the list would discard whatever the user was already tracking. This module
- * merges the plan's steps into the list `lib/shared/todo/replay.ts` replays from the
+ * merges the plan's steps into the list `lib/record/todo/replay.ts` replays from the
  * session branch: existing items keep their place and status, a step whose text
  * is already present is skipped, and the tool's item cap is respected without
  * dropping anything the user had. Progress after approval is the todo list's: the plan file's boxes
  * are a projection of it, written when a row completes, never the other way round.
  */
 
-import { MAX_TODOS, type PlanStepRef, type TodoItem } from "../../lib/shared/todo/item.ts";
+import { MAX_TODOS, type PlanStepRef, type TodoItem } from "../../lib/record/todo/item.ts";
 import { normalizeStepText, elideStep, type PlanStep } from "./doc/projections.ts";
 
 /**
@@ -197,11 +197,11 @@ export function unmarkedSteps(path: string, steps: readonly PlanStep[], todos: r
 /**
  * The todo list a branch published, through this entry's one deferral of the fold.
  *
- * `lib/shared/todo/replay.ts` is deferred rather than registered: a session that never approves a
+ * `lib/record/todo/replay.ts` is deferred rather than registered: a session that never approves a
  * plan should not pay for it, and a second `import()` of it in another module of this entry could
  * read a half-initialised namespace (`test/deferrals.test.ts`). So every caller awaits this.
  */
 export async function branchTodos(entries: Iterable<unknown>): Promise<TodoItem[]> {
-	const { lastList } = await import("../../lib/shared/todo/replay.ts");
+	const { lastList } = await import("../../lib/record/todo/replay.ts");
 	return lastList(entries);
 }

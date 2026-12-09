@@ -7,17 +7,17 @@
  * tree is how an edited `bytefly.json` is picked up. Nothing watches the file.
  *
  * The teammate chip is a read, not a message. The bar asks the roster for this session's membership
- * — one rule, `lib/shared/session/membership.ts`'s — and draws the name of the row it is, while that row's
+ * — one rule, `lib/record/session/membership.ts`'s — and draws the name of the row it is, while that row's
  * process is still one: a `/new` moves the transcript's id while the row keeps the one it minted
  * (#915), so a bar keyed on the transcript loses the chip and the pane's row read cannot. The channel
- * between extensions carries one fact, "the row changed, look again" (`lib/kernel/host/events.ts`), and a
+ * between extensions carries one fact, "the row changed, look again" (`lib/host/events.ts`), and a
  * two-second tick covers the rest, so a row that goes quiet stops naming a teammate without anything
  * announcing it.
  */
 
 import { homedir } from "node:os";
 import { type ExtensionAPI, type ExtensionContext, getAgentDir } from "@earendil-works/pi-coding-agent";
-import { SUBAGENT_FINISHED_CHANNEL, TEAMMATE_CHANNEL } from "../../../lib/kernel/host/events.ts";
+import { SUBAGENT_FINISHED_CHANNEL, TEAMMATE_CHANNEL } from "../../../lib/host/events.ts";
 import { createSnapshotReader, type SnapshotReader } from "./collect/snapshot.ts";
 import { createDelegationLedger } from "./delegation.ts";
 import { loadByteflyConfig } from "./price/config.ts";
@@ -59,7 +59,7 @@ function rosterName(pi: ExtensionAPI): (ctx: ExtensionContext) => Promise<string
 }
 
 /**
- * The chip's answer: `lib/shared/session/membership.ts`'s, and the row's name only while it is a membership.
+ * The chip's answer: `lib/record/session/membership.ts`'s, and the row's name only while it is a membership.
  *
  * One rule, asked by the bar and by `/lead` alike — which is the point: a name drawn from a record
  * whose process has ended was a chip the gate would refuse, and this reader used to take the row's
@@ -70,12 +70,12 @@ function rosterName(pi: ExtensionAPI): (ctx: ExtensionContext) => Promise<string
 async function createRosterReader(pi: ExtensionAPI): Promise<(ctx: ExtensionContext) => Promise<string | null>> {
 	const [{ busDirForCwd }, { readRoster }, { membershipOf }, { teammateOf }, { sessionIdOf }, { readHostIdentity }] =
 		await Promise.all([
-			import("../../../lib/shared/store-paths.ts"),
-			import("../../../lib/shared/session/roster-read.ts"),
-			import("../../../lib/shared/session/membership.ts"),
-			import("../../../lib/shared/team/teammate.ts"),
-			import("../../../lib/shared/session/self.ts"),
-			import("../../../lib/shared/session/hosts.ts"),
+			import("../../../lib/record/store/store-paths.ts"),
+			import("../../../lib/record/session/roster-read.ts"),
+			import("../../../lib/record/session/membership.ts"),
+			import("../../../lib/record/team/teammate.ts"),
+			import("../../../lib/record/session/self.ts"),
+			import("../../../lib/record/session/hosts.ts"),
 		]);
 	// Asked once and held: the bus's directory is one per working directory, and this machine's
 	// identity is one per installation, while the bar re-reads the roster every two seconds.

@@ -7,8 +7,8 @@ import { truncateToWidth, wrapTextWithAnsi } from "@earendil-works/pi-tui";
 import { ARROW, GLYPH_GAP, GLYPHS } from "../../lib/surface/tui/glyphs.ts";
 import { listRow } from "../../lib/surface/tui/rows.ts";
 import { paint, type TuiRole } from "../../lib/surface/tui/tokens.ts";
-import { labelOf } from "../../lib/shared/todo/item.ts";
-import { currentItem, progressOf } from "../../lib/shared/todo/list.ts";
+import { labelOf } from "../../lib/record/todo/item.ts";
+import { currentItem, progressOf } from "../../lib/record/todo/list.ts";
 import type { Todo, TodoStatus } from "./types.ts";
 
 /** One indented item line, clipped to `width`. */

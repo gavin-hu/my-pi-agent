@@ -20,8 +20,8 @@
  * one, so a beat that was in flight cannot put back a membership the prune ended.
  */
 
-import { messageOf } from "../../lib/kernel/core/errors.ts";
-import type { RepeatTimer } from "../../lib/kernel/core/timer.ts";
+import { messageOf } from "../../lib/base/errors.ts";
+import type { RepeatTimer } from "../../lib/host/timer.ts";
 import type { BusStore } from "./store.ts";
 import type { SessionRecord } from "./types.ts";
 

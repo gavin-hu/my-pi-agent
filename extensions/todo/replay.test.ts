@@ -5,7 +5,7 @@
  * `runtime.test.ts` drives `createTodoRuntime`, `lag-reminder.test.ts` calls the nudge policy.
  * This one crosses the boundary the host crosses: `todo(pi)`, a tool call, the branch row the
  * host appends, and a second session over that branch. That is the only place the invariant can
- * be asserted, because `todo` publishes no custom entry at all — `lib/shared/todo/replay.ts` folds
+ * be asserted, because `todo` publishes no custom entry at all — `lib/record/todo/replay.ts` folds
  * tool-result `details`, so a double whose branch carried only custom entries could not replay
  * this extension in any form.
  *
@@ -24,7 +24,7 @@ import { useAgentDir, tempDir } from "../../test/helpers/env.ts";
 import { lastWidget } from "../../test/helpers/entries.ts";
 import { fakeTheme, fakeTui, screenText } from "../../test/helpers/fakes.ts";
 import { openSession, type Session } from "../../test/kernel/session.ts";
-import { TODO_TOOL } from "../../lib/kernel/host/tool-names.ts";
+import { TODO_TOOL } from "../../lib/host/tool-names.ts";
 import todo, { TODO_NUDGE_CONTEXT_TYPE } from "./index.ts";
 
 const OPEN_LIST = [

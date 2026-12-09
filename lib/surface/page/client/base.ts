@@ -8,7 +8,7 @@
  * visible only to the ones nested inside it — so this splice goes where every fragment reaches.
  */
 
-import { moduleSource, pageSource } from "../../../kernel/core/text.ts";
+import { moduleSource, pageSource } from "../../../base/text.ts";
 
 /**
  * The prefix this page was served under, as the server wrote it on `<html data-base>`.

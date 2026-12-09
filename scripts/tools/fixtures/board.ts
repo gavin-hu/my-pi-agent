@@ -8,13 +8,13 @@
  */
 
 import { join } from "node:path";
-import type { Card } from "../../../lib/shared/board/card.ts";
+import type { Card } from "../../../lib/record/board/card.ts";
 import { buildRound } from "../../../extensions/board/domain/round.ts";
 import { formatRound } from "../../../extensions/board/domain/round-text.ts";
 import { missingSign } from "../../../extensions/board/domain/lead.ts";
 import { CLAIM_NEXT, formatBoard, formatCard } from "../../../extensions/board/domain/row.ts";
 import { slugify } from "../../../extensions/plan/plans.ts";
-import { repoStoreDir } from "../../../lib/shared/repo-key.ts";
+import { repoStoreDir } from "../../../lib/record/store/repo-key.ts";
 import type { BoardDetails } from "../../../extensions/board/domain/answer.ts";
 import type { ToolFixture } from "./types.ts";
 

@@ -9,7 +9,7 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import { type Card, laneSince } from "../../lib/shared/board/card.ts";
+import { type Card, laneSince } from "../../lib/record/board/card.ts";
 import type { BoardStore } from "./domain/door.ts";
 import { billingCard as card } from "../../test/helpers/fixtures/board-cards.ts";
 import { boundOf, cardClosedAt, sweepFinished, sweepText } from "./domain/archive.ts";

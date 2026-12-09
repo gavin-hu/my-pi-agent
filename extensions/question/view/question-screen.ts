@@ -15,7 +15,7 @@ import {
 	type TuiMouseEvent,
 	type TuiMouseEventResult,
 } from "@earendil-works/pi-tui";
-import { sanitizeLine } from "../../../lib/kernel/core/text.ts";
+import { sanitizeLine } from "../../../lib/base/text.ts";
 import { flowCells } from "../../../lib/surface/tui/fit.ts";
 import { clampScroll, formatRange, keepVisible, selectionMarker, wheelDelta } from "../../../lib/surface/tui/cursor.ts";
 import { screenHint, type ScreenHint } from "../../../lib/surface/tui/frame.ts";

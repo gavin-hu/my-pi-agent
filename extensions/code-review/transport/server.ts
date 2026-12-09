@@ -15,7 +15,7 @@
  */
 
 import type { MountOutcome, MountSpec } from "../../../lib/surface/http/index.ts";
-import { type ArmTimer, defaultTimer } from "../../../lib/kernel/core/timer.ts";
+import { type ArmTimer, defaultTimer } from "../../../lib/host/timer.ts";
 import { createStreams } from "../../../lib/surface/stream/server.ts";
 import type { SnapshotOutcome } from "../git/diff.ts";
 import { newHref, REVIEW_BASE } from "../links.ts";

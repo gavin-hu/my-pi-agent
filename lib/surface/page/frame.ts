@@ -20,8 +20,8 @@
  * Value-only, like every `lib/` module: the state is the caller's.
  */
 
-import { escapeHtml } from "../../kernel/core/escape.ts";
-import { type Html, raw } from "../../kernel/core/html.ts";
+import { escapeHtml } from "../../base/escape.ts";
+import { type Html, raw } from "../../base/html.ts";
 import {
 	appHead,
 	type AppHeadOptions,

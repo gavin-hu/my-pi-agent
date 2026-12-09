@@ -8,22 +8,22 @@
  *
  * `board` is optional because a single card's answer sometimes comes without the rest
  * of the board: the ids are still named, and only the lane of each dependency is lost.
- * The rollup's text is `lib/shared/workflow/round-text.ts`, because `team` prints it too.
+ * The rollup's text is `lib/record/workflow/round-text.ts`, because `team` prints it too.
  */
 
-import { type Card, CLOSE_BY_INSTRUCTION, dependsOf } from "../../../lib/shared/board/card.ts";
-import { cardRef } from "../../../lib/shared/board/card.ts";
-import { DEFAULT_PRIORITY, priorityOf } from "../../../lib/shared/board/mark.ts";
-import { LANES, type Lane, type Waiting } from "../../../lib/shared/board/lane.ts";
-import { type SignRecord, speaks } from "../../../lib/shared/board/sign.ts";
-import { CONTRACT_LINE_OWED } from "../../../lib/shared/board/contract.ts";
+import { type Card, CLOSE_BY_INSTRUCTION, dependsOf } from "../../../lib/record/board/card.ts";
+import { cardRef } from "../../../lib/record/board/card.ts";
+import { DEFAULT_PRIORITY, priorityOf } from "../../../lib/record/board/mark.ts";
+import { LANES, type Lane, type Waiting } from "../../../lib/record/board/lane.ts";
+import { type SignRecord, speaks } from "../../../lib/record/board/sign.ts";
+import { CONTRACT_LINE_OWED } from "../../../lib/record/board/contract.ts";
 import { gateOf } from "./round.ts";
-import { terminal } from "../../../lib/shared/board/lane.ts";
+import { terminal } from "../../../lib/record/board/lane.ts";
 import { GATE_WORD, LANE_WORDS } from "./tone.ts";
 import { type BoardIndex, cardRefs, lanesText, openDependentsOf } from "./links.ts";
 import { skippedText } from "./skipped.ts";
-import type { Skip } from "../../../lib/shared/board/mark.ts";
-import { ageWords, formatAge, plural, sanitizeLine, shortenPath } from "../../../lib/kernel/core/text.ts";
+import type { Skip } from "../../../lib/record/board/mark.ts";
+import { ageWords, formatAge, plural, sanitizeLine, shortenPath } from "../../../lib/base/text.ts";
 import { clip } from "../../../lib/surface/tui/fit.ts";
 
 import { ranClause } from "./round-text.ts";

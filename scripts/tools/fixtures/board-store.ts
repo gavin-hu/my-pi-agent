@@ -19,19 +19,19 @@
 import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { Card } from "../../../lib/shared/board/card.ts";
+import type { Card } from "../../../lib/record/board/card.ts";
 import { planForContract } from "../../../extensions/board/domain/artifact.ts";
 import { provedPlan } from "../../../extensions/board/domain/proof.ts";
 import { boardConfig, type BoardConfig } from "../../../extensions/board/domain/config.ts";
-import { DEFAULT_WIP, MAX_WIP } from "../../../lib/shared/board/settings.ts";
-import { personActor } from "../../../lib/shared/board/sign.ts";
+import { DEFAULT_WIP, MAX_WIP } from "../../../lib/record/board/settings.ts";
+import { personActor } from "../../../lib/record/board/sign.ts";
 import type { CardOp } from "../../../extensions/board/domain/answer.ts";
-import type { Actor } from "../../../lib/shared/board/contract.ts";
-import type { CardType, Priority } from "../../../lib/shared/board/mark.ts";
-import type { RosterSession } from "../../../lib/shared/session/roster.ts";
-import type { WaitingMail } from "../../../lib/shared/session/ledger.ts";
+import type { Actor } from "../../../lib/record/board/contract.ts";
+import type { CardType, Priority } from "../../../lib/record/board/mark.ts";
+import type { RosterSession } from "../../../lib/record/session/roster.ts";
+import type { WaitingMail } from "../../../lib/record/session/ledger.ts";
 import { type BoardStore, createStore } from "../../../extensions/board/domain/door.ts";
-import { resolvePlanArg } from "../../../lib/shared/plans/paths.ts";
+import { resolvePlanArg } from "../../../lib/record/plans/paths.ts";
 import { fixturePlanName, fixturePlanPath } from "./board.ts";
 
 /**
@@ -109,7 +109,7 @@ export const FIXTURE_CARDS: readonly CardSpec[] = [
 		title: "session: a sender can withdraw an ask nobody can answer, and cannot take a live peer's mail",
 		paths: [
 			"extensions/session-bus",
-			"lib/shared/session",
+			"lib/record/session",
 			"docs/extensions/session-bus.md",
 			"test/suite-manifest.ts",
 			"test/tool-caps.test.ts",
@@ -184,11 +184,11 @@ export const FIXTURE_CARDS: readonly CardSpec[] = [
 	{
 		title: "session: an ask to a peer that has left counts as overdue for ever, and nothing withdraws it",
 		paths: [
-			"lib/shared/session/ledger.ts",
-			"lib/shared/session/ledger.test.ts",
-			"lib/shared/session/roster.ts",
-			"lib/shared/session/roster.test.ts",
-			"lib/shared/session/roster-read.ts",
+			"lib/record/session/ledger.ts",
+			"lib/record/session/ledger.test.ts",
+			"lib/record/session/roster.ts",
+			"lib/record/session/roster.test.ts",
+			"lib/record/session/roster-read.ts",
 			"extensions/board/lead-context.ts",
 			"extensions/board/lead-context.test.ts",
 			"docs/extensions/session-bus.md",

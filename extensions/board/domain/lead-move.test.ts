@@ -8,7 +8,7 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import { PERSON_SIGN } from "../../../lib/shared/board/sign.ts";
+import { PERSON_SIGN } from "../../../lib/record/board/sign.ts";
 import { type BoardConfig, boardConfig } from "./config.ts";
 import {
 	accepted,

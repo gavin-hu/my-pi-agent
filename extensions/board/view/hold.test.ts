@@ -13,7 +13,7 @@
 
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import type { Page } from "playwright-core";
-import type { RosterSession } from "../../../lib/shared/session/roster.ts";
+import type { RosterSession } from "../../../lib/record/session/roster.ts";
 import { makeClock } from "../../../test/helpers/clock.ts";
 import {
 	BOARD_CHROME,
