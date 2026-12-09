@@ -31,11 +31,11 @@
 	 * channels, so a tint below is one alpha away from the colour it belongs to
 	 * rather than a hand-copied triple that can quietly stop matching it. */
 	--border-rgb: 43, 48, 54;
-	--accent-rgb: 88, 166, 255;
-	--accent-alt-rgb: 188, 140, 255;
-	--success-rgb: 63, 185, 80;
-	--warn-rgb: 210, 153, 34;
-	--danger-rgb: 248, 81, 73;
+	--accent-rgb: 53, 208, 224;
+	--accent-alt-rgb: 255, 200, 87;
+	--success-rgb: 123, 216, 143;
+	--warn-rgb: 227, 179, 65;
+	--danger-rgb: 255, 107, 107;
 	/* The kit's border is a hairline now — a step off the canvas rather than a terminal's 3:1
 	 * cell rule — so the same drawn line needs a higher alpha to keep the weight a poster is
 	 * read at. These are the alphas that land on the line main drew. */
@@ -44,12 +44,12 @@
 	--text: #c9d1d9;
 	--muted: #8b949e;
 	--dim: #868f99;
-	--accent: #58a6ff;
-	--accent-alt: #bc8cff;
-	--accent-2: #f778ba;
-	--success: #3fb950;
-	--warn: #d29922;
-	--danger: #f85149;
+	--accent: #35d0e0;
+	--accent-alt: #ffc857;
+	--accent-2: #f472b6;
+	--success: #7bd88f;
+	--warn: #e3b341;
+	--danger: #ff6b6b;
 	--font-sans:
 		-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, "PingFang SC", "Hiragino Sans GB",
 		"Noto Sans CJK SC", "Microsoft YaHei", sans-serif;
