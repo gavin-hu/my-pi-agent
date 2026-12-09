@@ -16,7 +16,9 @@ import {
 	reviewSuite,
 	servedRev,
 } from "../../../test/helpers/fixtures/plan-web.ts";
-import { MAX_ANNOTATIONS, MAX_COMMENT_LENGTH, MAX_QUOTE_LENGTH } from "../feedback.ts";
+import { MAX_NOTE_LENGTH, MAX_NOTES } from "../ledger.ts";
+import { MAX_QUOTE_LENGTH } from "../ledger.ts";
+import { postedNote } from "../../../test/helpers/fixtures/plan-web.ts";
 import { sectionDigests } from "../doc/digest.ts";
 const { start } = reviewSuite();
 
@@ -136,47 +138,34 @@ describe("review session", () => {
 		expect(response.status).toBe(403);
 	});
 
-	test("resolves saved with the annotations written into the plan", async () => {
-		const session = await start();
-		const response = await pagePost(session, "/api/feedback", {
-			annotations: [{ anchor: 2, comment: "make it concrete" }],
-		});
+	test("resolves saved with the notes written into the plan", async () => {
+		const session = await start("# Plan\n\n## Context & Reference Patterns\n\nA paragraph.\n");
+		const note = postedNote("context", "make it concrete");
+		const response = await pagePost(session, "/api/feedback", { notes: [note] });
 
 		expect(response.status).toBe(200);
 		const result = await session.done;
 		expect(result.status).toBe("saved");
 		if (result.status === "saved") {
-			expect(result.annotations).toEqual([{ anchor: 2, comment: "make it concrete" }]);
-			expect(result.plan.content).toContain("> [!REVIEW] make it concrete");
+			expect(result.notes).toEqual([note]);
+			expect(result.plan.content).toContain("make it concrete");
 		}
-	});
-
-	test("keeps the moved flag on a comment the page posts back", async () => {
-		// A refinement carried the note onto another block, and the page is the only place
-		// that still knows. A save must not rewrite it as though it sat there all along.
-		const session = await start("# Plan\n\nA paragraph.\n");
-		const response = await pagePost(session, "/api/feedback", {
-			annotations: [{ anchor: 2, comment: "check this", moved: true }],
-		});
-
-		expect(response.status).toBe(200);
-		const result = await session.done;
-		expect(result.status).toBe("saved");
-		if (result.status === "saved") expect(result.plan.content).toContain("> [!REVIEW moved] check this");
 	});
 
 	test("keeps the resolved flag on a note the page posts back", async () => {
 		// Settling is the reader's decision, and the page is where it was made: a save that
 		// dropped the flag would hand a closed question back to the model as an open one.
-		const session = await start("# Plan\n\nA paragraph.\n");
-		const response = await pagePost(session, "/api/feedback", {
-			annotations: [{ anchor: 2, comment: "answered", resolved: true }],
-		});
+		const session = await start("# Plan\n\n## Context & Reference Patterns\n\nA paragraph.\n");
+		const note = postedNote("context", "answered", { resolved: true });
+		const response = await pagePost(session, "/api/feedback", { notes: [note] });
 
 		expect(response.status).toBe(200);
 		const result = await session.done;
 		expect(result.status).toBe("saved");
-		if (result.status === "saved") expect(result.plan.content).toContain("> [!REVIEW resolved] answered");
+		if (result.status === "saved") {
+			expect(result.notes).toEqual([note]);
+			expect(result.plan.content).toContain('"resolved": true');
+		}
 	});
 
 	test("resolves cancelled when the user cancels", async () => {
@@ -185,22 +174,23 @@ describe("review session", () => {
 		expect((await session.done).status).toBe("cancelled");
 	});
 
-	test("resolves approved with the saved comments", async () => {
-		const session = await start("# Plan\n\n- [ ] step\n", { canApprove: true });
-		const response = await pagePost(session, "/api/approve", { annotations: [{ anchor: 2, comment: "ship it" }] });
+	test("resolves approved with the saved notes", async () => {
+		const session = await start("# Plan\n\n## Execution Steps\n- [ ] step\n", { canApprove: true });
+		const note = postedNote("steps", "ship it");
+		const response = await pagePost(session, "/api/approve", { notes: [note] });
 
 		expect(response.status).toBe(200);
 		const result = await session.done;
 		expect(result.status).toBe("approved");
 		if (result.status === "approved") {
-			expect(result.annotations).toEqual([{ anchor: 2, comment: "ship it" }]);
-			expect(result.plan.content).toContain("> [!REVIEW] ship it");
+			expect(result.notes).toEqual([note]);
+			expect(result.plan.content).toContain("ship it");
 		}
 	});
 
 	test("refuses approve when the session is comment-only", async () => {
 		const session = await start();
-		const response = await pagePost(session, "/api/approve", { annotations: [] });
+		const response = await pagePost(session, "/api/approve", { notes: [] });
 		expect(response.status).toBe(403);
 
 		await fetch(cancelUrl(session), { method: "POST" });
@@ -220,24 +210,24 @@ describe("review session", () => {
 			{
 				canApprove: false,
 				url: feedbackUrl,
-				annotations: [{ anchor: 0, comment: "note" }],
+				notes: [postedNote("steps", "note")],
 				status: "saved",
 			},
 			{
 				canApprove: true,
 				url: approveUrl,
-				annotations: [{ anchor: 0, comment: "go" }],
+				notes: [postedNote("steps", "go")],
 				status: "approved",
 			},
-			{ canApprove: false, url: cancelUrl, annotations: undefined, status: "cancelled" },
+			{ canApprove: false, url: cancelUrl, notes: undefined, status: "cancelled" },
 		] as const;
 
 		for (const item of cases) {
-			const session = await start("# Plan\n", { canApprove: item.canApprove });
+			const session = await start("# Plan\n\n## Execution Steps\n- [ ] step\n", { canApprove: item.canApprove });
 			const init: RequestInit = { method: "POST" };
-			if (item.annotations) {
+			if (item.notes) {
 				init.headers = { "Content-Type": "application/json" };
-				init.body = JSON.stringify({ annotations: item.annotations, rev: await servedRev(session.url) });
+				init.body = JSON.stringify({ notes: item.notes, rev: await servedRev(session.url) });
 			}
 			const pending = fetch(item.url(session), init);
 			expect((await session.done).status).toBe(item.status);
@@ -298,7 +288,7 @@ describe("review session", () => {
 	test("rejects an oversize body with a JSON 413, not a dropped connection", async () => {
 		const session = await start("# Plan\n", {}, { maxBodyBytes: 64 });
 		const response = await pagePost(session, "/api/feedback", {
-			annotations: [{ anchor: 0, comment: "x".repeat(200) }],
+			notes: [postedNote("steps", "x".repeat(200))],
 		});
 
 		expect(response.status).toBe(413);
@@ -312,8 +302,8 @@ describe("review session", () => {
 		const data = islandOf(await (await fetch(session.url)).text());
 
 		expect(data.limits).toEqual({
-			comments: MAX_ANNOTATIONS,
-			comment: MAX_COMMENT_LENGTH,
+			notes: MAX_NOTES,
+			note: MAX_NOTE_LENGTH,
 			quote: MAX_QUOTE_LENGTH,
 		});
 	});

@@ -12,7 +12,9 @@
 import { afterEach, expect } from "bun:test";
 import type { RepeatTimer } from "../../../lib/host/timer.ts";
 import { testMountSource } from "../serve.ts";
-import { formatFeedback, type PlanAnnotation } from "../../../extensions/plan/feedback.ts";
+import { LEDGER_SCHEMA, type PlanNote, renderLedger } from "../../../extensions/plan/ledger.ts";
+import type { PlacedNote } from "../../../extensions/plan/doc/notes.ts";
+import { withPlanNotes } from "../../../extensions/plan/plan-note.ts";
 import type { PlanStore, StoredPlan } from "../../../extensions/plan/plans.ts";
 import { REVIEW_CLIENT_JS, REVIEW_MODULE_FILES } from "../../../extensions/plan/web/web-client.ts";
 import { WEB_OUTLINE_JS } from "../../../extensions/plan/web/web-outline.ts";
@@ -26,7 +28,28 @@ import {
 	type PlanWebReviewDeps,
 } from "../../../extensions/plan/web.ts";
 
-export const PLAN = "# Title\n\n## Execution Steps\n- [ ] one\n- [ ] two\n";
+/**
+ * One note as the island carries it: the record, and the line the plan places it under.
+ *
+ * The page never invents a placement — `doc/notes.ts` derives it — so a fixture states both halves,
+ * which is also what makes "a note whose words moved" a case a suite can set up by hand.
+ */
+export function reviewNote(line: number, text: string, extra: Partial<PlanNote> = {}): PlacedNote {
+	return {
+		note: { at: "2026-12-09T10:00:00.000Z", section: "context", text, ...extra },
+		line,
+	};
+}
+
+/**
+ * One note as a request carries it: the record alone.
+ *
+ * A placement is the server's to derive, so a page never posts a line — which is also why a case can
+ * post a note about a section the fixture page does not draw.
+ */
+export function postedNote(section: string, text: string, extra: Partial<PlanNote> = {}): PlanNote {
+	return { at: "2026-12-09T10:00:00.000Z", section, text, ...extra };
+}
 export const PATH = "~/.pi/agent/plans/a1f9c02/2026-10-14-1600-demo.md";
 const RELATIVE = "~/.pi/agent/plans/a1f9c02/2026-10-14-1600-demo.md";
 
@@ -37,7 +60,7 @@ interface ReviewIsland {
 	/** Digest of the plan text the page rendered, which keys a tab's draft. */
 	rev: string;
 	canApprove: boolean;
-	annotations: PlanAnnotation[];
+	notes: PlacedNote[];
 	steps: { done: number; total: number };
 	outline: Array<{ id: string; line: number; level: number; text: string; changed?: boolean; removed?: number }>;
 	/** Absolute start lines of the blocks that are new or edited since the previous review. */
@@ -45,7 +68,7 @@ interface ReviewIsland {
 	/** Whether the baseline carried block digests, so `changed` means something. */
 	blockMarks?: boolean;
 	code: Record<string, string[]>;
-	limits: { comments: number; comment: number; quote: number };
+	limits: { notes: number; note: number; quote: number };
 	blocks: Array<{ start: number; lines: string[] }>;
 }
 
@@ -72,12 +95,12 @@ const PAGE_DATA: ReviewPageData = {
 	title: "T",
 	path: PATH,
 	blocks: [{ start: 0, end: 0, kind: "paragraph", lines: ["hello"] }],
-	annotations: [],
+	notes: [],
 	outline: [],
 	promise: [],
 	steps: { done: 0, total: 0 },
 	code: {},
-	limits: { comments: 200, comment: 2000, quote: 500 },
+	limits: { notes: 200, note: 2000, quote: 500 },
 	canApprove: true,
 	role: "owner",
 	token: "tok",
@@ -86,21 +109,21 @@ const PAGE_DATA: ReviewPageData = {
 
 /** A router context that records its callbacks and can fail a save on demand. */
 export function router(overrides: Partial<ReviewContext> = {}) {
-	const saved: PlanAnnotation[][] = [];
-	const approved: PlanAnnotation[][] = [];
-	const ownerSaves: PlanAnnotation[][] = [];
+	const saved: PlanNote[][] = [];
+	const approved: PlanNote[][] = [];
+	const ownerSaves: PlanNote[][] = [];
 	const cancelled: number[] = [];
 	let nextSave: SaveResult = { ok: true };
 	const ctx: ReviewContext = {
 		caller: (token) => (token === "tok" ? { role: "owner" } : undefined),
 		canApprove: true,
 		page: async () => PAGE_DATA,
-		save: async (annotations) => {
-			saved.push(annotations);
+		save: async (notes) => {
+			saved.push([...notes]);
 			return nextSave;
 		},
-		onSaved: (annotations) => ownerSaves.push(annotations),
-		onApprove: (annotations) => approved.push(annotations),
+		onSaved: (notes) => ownerSaves.push(notes),
+		onApprove: (notes) => approved.push(notes),
 		onCancel: () => cancelled.push(1),
 		...overrides,
 	};
@@ -161,11 +184,11 @@ export function reviewPage(overrides: Partial<ReviewPageData> = {}): string {
 		path: "~/.pi/agent/plans/repo-key/add-rate-limiting.md",
 		blocks: [{ start: 0, end: 0, kind: "heading", lines: ["# Add rate limiting"] }],
 		promise: [],
-		annotations: [],
+		notes: [],
 		outline: [{ id: "s-0", line: 0, level: 1, text: "Add rate limiting" }],
 		steps: { done: 0, total: 0 },
 		code: {},
-		limits: { comments: 200, comment: 2000, quote: 500 },
+		limits: { notes: 200, note: 2000, quote: 500 },
 		canApprove: true,
 		role: "owner",
 		token: "secret-token",
@@ -365,23 +388,30 @@ export function manualTick() {
 	};
 }
 
+/**
+ * A plan file with the ledger a real one carries.
+ *
+ * The fixtures below write fragments of markdown, and since #1545 a plan file is a body *and* a ledger:
+ * a save refuses a file with no machine half, because a note is a record rather than a quote in the
+ * prose. Sealing here keeps every case written against a fragment meaningful.
+ */
+function sealed(text: string): string {
+	const bare = text.replace(/\n*<!-- __PLAN_LEDGER__[\s\S]*-->\s*$/, "");
+	return `${bare}\n\n${renderLedger({ schema: LEDGER_SCHEMA, revision: 1, sections: {}, deviations: [] })}`;
+}
+
 function stored(content: string): StoredPlan {
 	return { path: PATH, relativePath: RELATIVE, content, bytes: Buffer.byteLength(content, "utf-8") };
 }
 
 /** An in-memory plan store, so the session tests never touch the filesystem. */
 function fakeStore(initial: string) {
-	let content = initial;
+	let content = sealed(initial);
 	let gone = false;
 	const store = {
 		read: async (): Promise<StoredPlan | undefined> => (gone ? undefined : stored(content)),
-		saveFeedback: async (
-			_cwd: string,
-			_path: string,
-			annotations: PlanAnnotation[],
-			options: { author?: string } = {},
-		): Promise<StoredPlan> => {
-			content = formatFeedback(content, annotations, options);
+		saveFeedback: async (_cwd: string, _path: string, notes: readonly PlanNote[]): Promise<StoredPlan> => {
+			content = withPlanNotes(content, notes);
 			return stored(content);
 		},
 	} as unknown as PlanStore;
@@ -390,7 +420,7 @@ function fakeStore(initial: string) {
 		content: () => content,
 		/** Rewrite the plan as another writer would, without announcing anything. */
 		rewrite: (next: string) => {
-			content = next;
+			content = sealed(next);
 		},
 		/** Treat the plan as deleted, as a reader would see it. */
 		remove: () => {
@@ -427,7 +457,7 @@ export function reviewSuite() {
 			...deps,
 		});
 		reviews.push(review);
-		const started = await review.start("/repo", stored(content), options);
+		const started = await review.start("/repo", stored(sealed(content)), options);
 		// The seam answers a union; this fixture keeps its own contract of a session or a throw, so a
 		// refusal becomes a rejection with serve's own reason rather than a fixed sentence.
 		if (started.kind === "refused") throw new Error(started.reason);
@@ -452,7 +482,7 @@ export function reviewSuite() {
 			...deps,
 		});
 		reviews.push(review);
-		const started = await review.start("/repo", stored(content()), options);
+		const started = await review.start("/repo", stored(sealed(content())), options);
 		if (started.kind === "refused") throw new Error(started.reason);
 		const { session } = started;
 		return { review, session, content, store, rewrite, remove };

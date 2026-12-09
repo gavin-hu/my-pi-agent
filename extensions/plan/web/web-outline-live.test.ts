@@ -57,7 +57,7 @@ function longPlan(): ReviewPageData {
 			line += 1;
 		}
 	}
-	return { ...REVIEW_PAGE, blocks, outline, annotations: [] };
+	return { ...REVIEW_PAGE, blocks, outline, notes: [] };
 }
 
 /** Every section the rail marks as the pane walks to its end, in the order it marked them. */

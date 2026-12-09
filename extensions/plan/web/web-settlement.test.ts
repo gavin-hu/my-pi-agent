@@ -5,7 +5,7 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import { approveReview, cancelReview, saveReview, submitAnnotations, WEB_SETTLE_JS } from "./web-settle.ts";
+import { approveReview, cancelReview, saveReview, submitNotes, WEB_SETTLE_JS } from "./web-settle.ts";
 import { handleKey, rememberSelection, WEB_KEYS_JS } from "./web-keys.ts";
 
 describe("review settlement", () => {
@@ -26,8 +26,7 @@ describe("review settlement", () => {
 			// The fixture's review answers at the origin's root.
 			base: () => "",
 			role: () => "owner",
-			annotations: () => [{ anchor: 1 }, { anchor: 2 }],
-			notes: () => [{ field: "outcome", text: "say more" }],
+			notes: () => [{ at: "2026-12-09T10:00:00.000Z", section: "outcome", text: "say more" }],
 			// The revision this page rendered: every write posts it back.
 			rev: () => "7cfd09448eea",
 			settled: () => false,
@@ -48,12 +47,12 @@ describe("review settlement", () => {
 			send: async (url: string) => calls.sent.push(url),
 			planMoved: "The plan changed on disk \u2014 reload to review again.",
 			...over,
-		} as Parameters<typeof submitAnnotations>[0];
+		} as Parameters<typeof submitNotes>[0];
 		return { deps, painted, calls };
 	};
 
 	test("carries the source, safe to splice into the client bundle", () => {
-		for (const fn of [submitAnnotations, saveReview, approveReview, cancelReview]) {
+		for (const fn of [submitNotes, saveReview, approveReview, cancelReview]) {
 			expect(WEB_SETTLE_JS.split(String(fn)).length, String(fn).slice(0, 40)).toBe(2);
 		}
 	});
@@ -61,7 +60,7 @@ describe("review settlement", () => {
 	test("a success clears the draft, paints the sentence, and reports it once", async () => {
 		const { deps, painted, calls } = harness({ ok: true, status: 200, body: { author: "mei" } });
 		let onOk = 0;
-		const result = await submitAnnotations(deps, "/api/feedback", "Saved.", "Could not save: ", () => (onOk += 1));
+		const result = await submitNotes(deps, "/api/feedback", "Saved.", "Could not save: ", () => (onOk += 1));
 		expect(result.outcome).toBe("ok");
 		expect(calls.clean).toBe(1);
 		expect(calls.draft).toBe(1);
@@ -75,7 +74,7 @@ describe("review settlement", () => {
 			status: 409,
 			body: { error: "a link is bound to @mei" },
 		});
-		const result = await submitAnnotations(deps, "/api/comment", "posted", "failed: ", null);
+		const result = await submitNotes(deps, "/api/comment", "posted", "failed: ", null);
 		expect(result.outcome).toBe("conflict");
 		// The press is not the draft's end: the page re-reads and carries it, so the reader presses
 		// once more against text they can now see.
@@ -85,13 +84,13 @@ describe("review settlement", () => {
 
 	test("a conflict with no sentence of its own falls back to the plan-moved line", async () => {
 		const { deps, painted } = harness({ ok: false, status: 409, body: null });
-		await submitAnnotations(deps, "/api/comment", "posted", "failed: ", null);
+		await submitNotes(deps, "/api/comment", "posted", "failed: ", null);
 		expect(painted).toEqual([{ text: "The plan changed on disk \u2014 reload to review again.", kind: "error" }]);
 	});
 
 	test("a refusal surfaces the server's reason under the caller's prefix", async () => {
 		const { deps, painted } = harness({ ok: false, status: 422, body: { error: "comment is empty" } });
-		const result = await submitAnnotations(deps, "/api/feedback", "saved", "Could not save: ", null);
+		const result = await submitNotes(deps, "/api/feedback", "saved", "Could not save: ", null);
 		expect(result.outcome).toBe("failed");
 		expect(painted).toEqual([{ text: "Could not save: comment is empty", kind: "error" }]);
 	});

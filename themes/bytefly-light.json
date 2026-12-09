@@ -20,9 +20,7 @@
     "selectionBg": "#e0f2f5",
     "successBg": "#e9f6ed",
     "errorBg": "#fcf0f1",
-    "searchBg": "#fff8c5",
-    "ember": "#a8480a",
-    "scarlet": "#a40e26"
+    "searchBg": "#fff8c5"
   },
   "colors": {
     "accent": "accent",
@@ -78,8 +76,8 @@
     "thinkingLow": "accent",
     "thinkingMedium": "keyword",
     "thinkingHigh": "code",
-    "thinkingXhigh": "ember",
-    "thinkingMax": "scarlet",
+    "thinkingXhigh": "warning",
+    "thinkingMax": "danger",
     "bashMode": "success"
   },
   "export": {

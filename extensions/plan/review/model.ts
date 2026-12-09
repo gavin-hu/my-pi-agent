@@ -7,7 +7,7 @@
  * nothing about what a plan says.
  *
  * The facts already had owners — `bands` and `gapBands` in `doc/contract.ts`, `changedFlags`,
- * `planDisplayText` and `reviewText` in `doc/digest.ts`, `extractPlanSteps` and
+ * `reviewText` in `doc/digest.ts`, `extractPlanSteps` and
  * `readPlanDocument` in `doc/projections.ts` — so this module composes them rather than spelling
  * a fourth grammar. It is width-free and theme-free on purpose: a model that knew a column would
  * be a renderer.
@@ -16,10 +16,10 @@
  */
 
 import { bands, gapBands, type BandLine } from "../doc/contract.ts";
-import { blockChangeMarks, changedSections, planDisplayText, reviewText, type SectionDigest } from "../doc/digest.ts";
+import { blockChangeMarks, changedSections, reviewText, type SectionDigest } from "../doc/digest.ts";
 import { extractPlanSteps, readPlanDocument, type PlanStep } from "../doc/projections.ts";
 import { scanDoc } from "../doc/scan.ts";
-import type { PlanComment } from "../ledger.ts";
+import { placeNotes, type PlacedNote } from "../doc/notes.ts";
 import type { ApprovalEffects } from "../types.ts";
 
 /**
@@ -52,8 +52,8 @@ export interface ReviewCounts {
 	steps: number;
 	/** Steps the file itself marks completed (the run's progress is the todo list's). */
 	done: number;
-	/** Comments stored beside the plan's sections. */
-	comments: number;
+	/** Notes stored beside the plan's sections, wherever a surface draws them. */
+	notes: number;
 }
 
 /** Everything a review draws, from one reading of one plan. */
@@ -66,8 +66,8 @@ export interface ReviewModel {
 	gaps: BandLine[];
 	/** The promise's rows, for the surface that draws them (#1301's page today). */
 	promise: BandLine[];
-	/** The comments stored beside the sections, for the field notes under a row. */
-	comments: PlanComment[];
+	/** The notes filed against the sections, each with the line a surface may draw it under. */
+	notes: PlacedNote[];
 	/** The body's sections in document order, each with its change mark. */
 	sections: ReviewSection[];
 	/** The plan's steps, for the compact digest's preview. */
@@ -94,8 +94,8 @@ export interface ReviewInput {
 /**
  * One plan's review facts.
  *
- * The sections come from the display text (a stored comment reads as the quote it is) and the
- * change marks from the file the baseline was recorded from — the two parses are paired by index
+ * The sections come from the body a surface draws and the change marks from the file the baseline
+ * was recorded from — the two parses are paired by index
  * only when they hold the same count, so a document that changed shape marks nothing rather than
  * the wrong section. The shrinkage a section cannot draw in place comes from the same marks, read
  * off the heading line each one names. Gaps and promise rows come from the document; both are
@@ -103,7 +103,7 @@ export interface ReviewInput {
  */
 export function reviewModel(input: ReviewInput): ReviewModel {
 	const read = readPlanDocument(input.content);
-	const shown = scanDoc(planDisplayText(input.display ?? input.content)).sections;
+	const shown = scanDoc(reviewText(input.display ?? input.content)).sections;
 	// The marks are the file's — the text the baseline was recorded from — and they carry their
 	// sections, so the shrinkage can be read off the heading line each mark names rather than off a
 	// second parse that might have numbered the document differently.
@@ -113,14 +113,14 @@ export function reviewModel(input: ReviewInput): ReviewModel {
 	const paired = marks.length === shown.length;
 	const shrunk = paired ? blockChangeMarks(input.baseline, reviewText(input.content)) : undefined;
 	const steps = extractPlanSteps(input.content);
-	const comments = read.ok ? read.document.comments : [];
+	const notes = read.ok ? placeNotes(read.document.body, read.document.notes) : [];
 	const title = /^ {0,3}#\s+(.+)$/m.exec(input.content)?.[1]?.trim() ?? "";
 	return {
 		title,
 		body: input.display ?? input.content,
 		gaps: read.ok ? gapBands(read.document) : [],
 		promise: read.ok ? bands(read.document.promise) : [],
-		comments,
+		notes,
 		sections: shown.map((section, at) => {
 			const line = marks[at]?.section.line;
 			const removed = line === undefined ? undefined : shrunk?.removed[line];
@@ -137,7 +137,7 @@ export function reviewModel(input: ReviewInput): ReviewModel {
 		counts: {
 			steps: steps.length,
 			done: steps.filter((step) => step.status === "completed").length,
-			comments: comments.length,
+			notes: notes.length,
 		},
 		...(input.approval === undefined ? {} : { approval: input.approval }),
 		empty: input.content.trim() === "",
