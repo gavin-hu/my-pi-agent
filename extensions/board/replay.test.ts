@@ -17,8 +17,8 @@ import { signAsPerson, stubDeferred } from "../../test/helpers/board.ts";
 import { tempDir } from "../../test/helpers/env.ts";
 import { makeTempTracker } from "../../test/helpers/git.ts";
 import { type Session, openSession } from "../../test/kernel/session.ts";
-import type { BoardDetails } from "./domain/answer.ts";
-import { type BoardSession, openBoardSession } from "./domain/session.ts";
+import type { BoardDetails } from "./card/answer.ts";
+import { type BoardSession, openBoardSession } from "./card/session.ts";
 import board from "./index.ts";
 
 const temps = makeTempTracker();

@@ -10,7 +10,7 @@
 import { describe, expect, test } from "bun:test";
 import type { RosterSession } from "../session/roster.ts";
 import { SESSION_TTL_MS } from "../session/roster.ts";
-import { buildView } from "../../../extensions/board/domain/view.ts";
+import { buildView } from "../../../extensions/board/card/view.ts";
 
 const NOW = 5_000;
 const WHERE = "~/.pi/agent/board/8872d3adda0e";

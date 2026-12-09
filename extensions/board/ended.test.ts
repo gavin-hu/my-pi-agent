@@ -13,7 +13,7 @@ import type { ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { ENV_DISABLED_EXTENSIONS } from "../../lib/host/env.ts";
 import { shortId } from "../../lib/record/session/who.ts";
 import { ensureHostIdentity } from "../../lib/record/session/hosts.ts";
-import type { BoardSession } from "./domain/session.ts";
+import type { BoardSession } from "./card/session.ts";
 import { boardTool, cardFile } from "../../test/helpers/board.ts";
 import { writeBusRecord } from "../../test/helpers/bus.ts";
 import { tempDir, withEnv } from "../../test/helpers/env.ts";

@@ -32,9 +32,9 @@ import {
 	readPointer,
 	settlePointer,
 	urlOf,
-} from "./domain/page-pointer.ts";
-import { type BoardStore } from "./domain/door.ts";
-import type { BoardSession } from "./domain/session.ts";
+} from "./card/page-pointer.ts";
+import { type BoardStore } from "./card/door.ts";
+import type { BoardSession } from "./card/session.ts";
 import { CARDS_DIR_NAME } from "../../lib/record/board/path.ts";
 import { createSnapshot, stampBus } from "./snapshot.ts";
 import type { BoardDeferred } from "./index.ts";

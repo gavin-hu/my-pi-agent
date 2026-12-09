@@ -16,18 +16,18 @@ import { join } from "node:path";
 import { CONFIG_DIR_NAME } from "@earendil-works/pi-coding-agent";
 import board, { type BoardDeferred } from "../../extensions/board/index.ts";
 import { registerTools } from "../../extensions/board/tools.ts";
-import type { BoardDetails } from "../../extensions/board/domain/answer.ts";
+import type { BoardDetails } from "../../extensions/board/card/answer.ts";
 import { SHARED_CONFIG_FILE } from "../../lib/host/config.ts";
 import { ENV_DISABLED_EXTENSIONS } from "../../lib/host/env.ts";
 import { shortId } from "../../lib/record/session/who.ts";
-import type { Claims } from "../../extensions/board/domain/claims.ts";
-import { DEFAULT_BOARD_CONFIG } from "../../extensions/board/domain/config.ts";
+import type { Claims } from "../../extensions/board/card/claims.ts";
+import { DEFAULT_BOARD_CONFIG } from "../../extensions/board/card/config.ts";
 import { MAX_WIP } from "../../lib/record/board/settings.ts";
-import { NO_ID_REFUSAL, refusalLine, seatHolderOf, takeSeat } from "../../extensions/board/domain/seat-lease.ts";
-import { actorOf, type BoardSession, openBoardSession, wordOf } from "../../extensions/board/domain/session.ts";
+import { NO_ID_REFUSAL, refusalLine, seatHolderOf, takeSeat } from "../../extensions/board/card/seat-lease.ts";
+import { actorOf, type BoardSession, openBoardSession, wordOf } from "../../extensions/board/card/session.ts";
 import { personActor } from "../../lib/record/board/sign.ts";
-import type { BoardStore } from "../../extensions/board/domain/door.ts";
-import type { VerifyRun } from "../../extensions/board/domain/answer.ts";
+import type { BoardStore } from "../../extensions/board/card/door.ts";
+import type { VerifyRun } from "../../extensions/board/card/answer.ts";
 import { fakeCtx } from "./context.ts";
 import { tempDir, withEnv } from "./env.ts";
 import { writeJoinedRecord } from "./bus.ts";
@@ -447,31 +447,31 @@ export function stubSession(options: { board?: { dir: string; lockDir: string };
  */
 export function stubDeferred(): BoardDeferred {
 	return {
-		archive: lazy(() => import("../../extensions/board/domain/archive.ts")),
+		archive: lazy(() => import("../../extensions/board/card/archive.ts")),
 		boardContext: lazy(() => import("../../extensions/board/board-context.ts")),
-		claims: lazy(() => import("../../extensions/board/domain/claims.ts")),
-		dispatch: lazy(() => import("../../extensions/board/domain/dispatch.ts")),
+		claims: lazy(() => import("../../extensions/board/card/claims.ts")),
+		dispatch: lazy(() => import("../../extensions/board/card/dispatch.ts")),
 		ended: lazy(() => import("../../extensions/board/ended.ts")),
 		enterGate: lazy(() => import("../../extensions/board/enter-gate.ts")),
-		join: lazy(() => import("../../extensions/board/domain/join.ts")),
-		landing: lazy(() => import("../../extensions/board/domain/landing.ts")),
+		join: lazy(() => import("../../extensions/board/card/join.ts")),
+		landing: lazy(() => import("../../extensions/board/card/landing.ts")),
 		leadContext: lazy(() => import("../../extensions/board/lead-context.ts")),
-		listing: lazy(() => import("../../extensions/board/domain/listing.ts")),
+		listing: lazy(() => import("../../extensions/board/card/listing.ts")),
 		modeState: lazy(() => import("../../lib/host/mode-state.ts")),
 		name: lazy(() => import("../../lib/record/team/name.ts")),
 		notice: lazy(() => import("../../lib/host/notice.ts")),
-		notices: lazy(() => import("../../extensions/board/domain/notices.ts")),
+		notices: lazy(() => import("../../extensions/board/card/notices.ts")),
 		policy: lazy(() => import("../../lib/host/policy.ts")),
-		proof: lazy(() => import("../../extensions/board/domain/proof.ts")),
+		proof: lazy(() => import("../../extensions/board/card/proof.ts")),
 		runtime: lazy(() => import("../../extensions/board/runtime.ts")),
-		seatLease: lazy(() => import("../../extensions/board/domain/seat-lease.ts")),
+		seatLease: lazy(() => import("../../extensions/board/card/seat-lease.ts")),
 		self: lazy(() => import("../../lib/record/session/self.ts")),
 		staleNote: lazy(() => import("../../extensions/board/stale-note.ts")),
 		stateRead: lazy(() => import("../../extensions/board/state-read.ts")),
 		storePaths: lazy(() => import("../../lib/record/store/store-paths.ts")),
 		teammate: lazy(() => import("../../lib/record/team/teammate.ts")),
 		writeGate: lazy(() => import("../../extensions/board/write-gate.ts")),
-		writes: lazy(() => import("../../extensions/board/domain/writes.ts")),
+		writes: lazy(() => import("../../extensions/board/card/writes.ts")),
 	};
 }
 

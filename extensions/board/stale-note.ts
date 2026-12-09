@@ -23,7 +23,7 @@
  * budget — does not move, and one failed load is not every later turn's.
  */
 
-import type { BoardSession } from "./domain/session.ts";
+import type { BoardSession } from "./card/session.ts";
 
 /** The clause a turn start carries: the fact, the consequence, and the one door — a restart. */
 export const STALE_RULE_NOTE =

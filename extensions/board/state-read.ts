@@ -13,11 +13,11 @@
 
 import type { ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { textResult } from "../../lib/host/tool-result.ts";
-import type { BoardSession } from "./domain/session.ts";
+import type { BoardSession } from "./card/session.ts";
 import type { BoardDeferred } from "./index.ts";
 import type { LeadFacts, LeadRead } from "./lead-context.ts";
-import { refusal } from "./domain/answer.ts";
-import type { BoardDetails } from "./domain/answer.ts";
+import { refusal } from "./card/answer.ts";
+import type { BoardDetails } from "./card/answer.ts";
 
 /**
  * What `state` says when the seat's read raised: the step it was in, and the error it got.

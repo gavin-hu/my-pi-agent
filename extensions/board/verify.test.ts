@@ -29,8 +29,8 @@ import { tempDir, withEnv } from "../../test/helpers/env.ts";
 import { makeTempTracker } from "../../test/helpers/git.ts";
 import { ENV_ROOT } from "../../lib/host/env.ts";
 import { speaks } from "../../lib/record/board/sign.ts";
-import { actorOf } from "./domain/session.ts";
-import { noSizeGatesSentence, SIZE_GATES, SIZE_GATE_FILES } from "./domain/verify.ts";
+import { actorOf } from "./card/session.ts";
+import { noSizeGatesSentence, SIZE_GATES, SIZE_GATE_FILES } from "./card/verify.ts";
 
 afterAll(flushFixture);
 

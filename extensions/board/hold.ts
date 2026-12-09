@@ -18,7 +18,7 @@ import { MAX_WAITING } from "../../lib/record/board/lane.ts";
 import { personActor } from "../../lib/record/board/sign.ts";
 import { messageOf } from "../../lib/base/errors.ts";
 import { sanitizeLine } from "../../lib/base/text.ts";
-import type { BoardStore, MutateResult } from "./domain/door.ts";
+import type { BoardStore, MutateResult } from "./card/door.ts";
 import { type Door, HOLD_FLAG, type Line, type WordParse } from "./commands.ts";
 
 /** What the word says when it took a card off the board's work.

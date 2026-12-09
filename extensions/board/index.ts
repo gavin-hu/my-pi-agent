@@ -19,9 +19,9 @@ import { plainDoor } from "../../lib/base/text.ts";
 import { busLoaded, createDeliver } from "../../lib/record/session/client.ts";
 import { BOARD_TOOL, CARD_TOOL, GIT_TOOL, PLAN_TOOL, SESSION_TOOL } from "../../lib/host/tool-names.ts";
 import type { Card } from "../../lib/record/board/card.ts";
-import type { Claims } from "./domain/claims.ts";
-import type { MemberTools } from "./domain/join.ts";
-import { type BoardSession, actorOf, openBoardSession } from "./domain/session.ts";
+import type { Claims } from "./card/claims.ts";
+import type { MemberTools } from "./card/join.ts";
+import { type BoardSession, actorOf, openBoardSession } from "./card/session.ts";
 import { lazy } from "../../lib/host/lazy.ts";
 import { LEAD_COMMAND, leadCompletions, registerCommands } from "./commands.ts";
 import type { LeadDoor } from "./lead-command.ts";
@@ -76,31 +76,31 @@ export const MEMBER_TOOLS: readonly string[] = [BOARD_TOOL, CARD_TOOL, GIT_TOOL,
  */
 export function createDeferred() {
 	return {
-		archive: lazy(() => import("./domain/archive.ts")),
+		archive: lazy(() => import("./card/archive.ts")),
 		boardContext: lazy(() => import("./board-context.ts")),
-		claims: lazy(() => import("./domain/claims.ts")),
-		dispatch: lazy(() => import("./domain/dispatch.ts")),
+		claims: lazy(() => import("./card/claims.ts")),
+		dispatch: lazy(() => import("./card/dispatch.ts")),
 		ended: lazy(() => import("./ended.ts")),
 		enterGate: lazy(() => import("./enter-gate.ts")),
-		join: lazy(() => import("./domain/join.ts")),
-		landing: lazy(() => import("./domain/landing.ts")),
+		join: lazy(() => import("./card/join.ts")),
+		landing: lazy(() => import("./card/landing.ts")),
 		leadContext: lazy(() => import("./lead-context.ts")),
-		listing: lazy(() => import("./domain/listing.ts")),
+		listing: lazy(() => import("./card/listing.ts")),
 		modeState: lazy(() => import("../../lib/host/mode-state.ts")),
 		name: lazy(() => import("../../lib/record/team/name.ts")),
 		notice: lazy(() => import("../../lib/host/notice.ts")),
-		notices: lazy(() => import("./domain/notices.ts")),
+		notices: lazy(() => import("./card/notices.ts")),
 		policy: lazy(() => import("../../lib/host/policy.ts")),
-		proof: lazy(() => import("./domain/proof.ts")),
+		proof: lazy(() => import("./card/proof.ts")),
 		runtime: lazy(() => import("./runtime.ts")),
-		seatLease: lazy(() => import("./domain/seat-lease.ts")),
+		seatLease: lazy(() => import("./card/seat-lease.ts")),
 		self: lazy(() => import("../../lib/record/session/self.ts")),
 		staleNote: lazy(() => import("./stale-note.ts")),
 		stateRead: lazy(() => import("./state-read.ts")),
 		storePaths: lazy(() => import("../../lib/record/store/store-paths.ts")),
 		teammate: lazy(() => import("../../lib/record/team/teammate.ts")),
 		writeGate: lazy(() => import("./write-gate.ts")),
-		writes: lazy(() => import("./domain/writes.ts")),
+		writes: lazy(() => import("./card/writes.ts")),
 	};
 }
 
@@ -281,7 +281,7 @@ export default function board(pi: ExtensionAPI, deps: BoardDeps = {}): void {
 			// One write and one notice: the lease, the roster it resolves the name from, and the bus the
 			// taker is told on. The runtime reads the new holder at its next reconcile.
 			const store = await session.store(ctx.cwd);
-			const { handAnswer } = await import("./domain/seat-answer.ts");
+			const { handAnswer } = await import("./card/seat-answer.ts");
 			return handAnswer({
 				session,
 				store,

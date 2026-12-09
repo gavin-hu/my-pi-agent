@@ -15,9 +15,9 @@
 
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { actorOf } from "../../extensions/board/domain/session.ts";
-import type { BoardDetails } from "../../extensions/board/domain/answer.ts";
-import type { MutateResult } from "../../extensions/board/domain/door.ts";
+import { actorOf } from "../../extensions/board/card/session.ts";
+import type { BoardDetails } from "../../extensions/board/card/answer.ts";
+import type { MutateResult } from "../../extensions/board/card/door.ts";
 import { advance } from "./board-flow.ts";
 import { boardHarness, signAsPerson } from "./board.ts";
 import { writeJoinedRecord } from "./bus.ts";

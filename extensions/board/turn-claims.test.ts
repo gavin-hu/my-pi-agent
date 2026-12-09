@@ -18,7 +18,7 @@ import { busPaths } from "../../lib/record/session/layout.ts";
 import type { Card } from "../../lib/record/board/card.ts";
 import { ENV_DISABLED_EXTENSIONS } from "../../lib/host/env.ts";
 import type { ClaimPathsResult, ReleasePathsResult } from "../../lib/record/session/client.ts";
-import type { Claims } from "./domain/claims.ts";
+import type { Claims } from "./card/claims.ts";
 import { boardHarness, cardFile } from "../../test/helpers/board.ts";
 import { pageWithNoRecording } from "../../test/helpers/board-command.ts";
 import { withEnv } from "../../test/helpers/env.ts";

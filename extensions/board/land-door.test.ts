@@ -10,9 +10,9 @@
 import { describe, expect, test } from "bun:test";
 import type { Card } from "../../lib/record/board/card.ts";
 import { shortId } from "../../lib/record/session/who.ts";
-import type { LandSeat, LandStore } from "./domain/land-door.ts";
-import { landCardDoor } from "./domain/land-door.ts";
-import { SEAT_VERSION, type SeatNamer, type SeatRead } from "./domain/seat-lease.ts";
+import type { LandSeat, LandStore } from "./card/land-door.ts";
+import { landCardDoor } from "./card/land-door.ts";
+import { SEAT_VERSION, type SeatNamer, type SeatRead } from "./card/seat-lease.ts";
 import { type Sent, signBus } from "../../test/helpers/board-signs.ts";
 import { createFakePi } from "../../test/helpers/fakes.ts";
 import { boardCard } from "../../test/helpers/fixtures/board-cards.ts";
