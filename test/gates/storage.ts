@@ -12,7 +12,7 @@
  * evaluated at every start (`test/dependencies.test.ts`).
  *
  * Data only: no module-level state, and no I/O. `test/boundaries.test.ts` holds the first half and
- * the drift case in `test/drift.test.ts` holds this table against the docs in both directions, so a
+ * the drift case in `test/gates/rules/drift.ts` holds this table against the docs in both directions, so a
  * path named in one and not the other cannot ship.
  */
 

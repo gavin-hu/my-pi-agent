@@ -4,7 +4,7 @@
  * `EXTENSION_SUITES`, `LIB_SUITES`, `SCRIPT_SUITES`, and `ROOT_SUITES` are the complete
  * layout: a suite stem is relative to its owner directory and omits `.test.ts`. Every
  * test file under `extensions/`, `lib/`, and `scripts/` must be declared here, and so must
- * every contract directly under `test/`; `test/layout.test.ts` enforces both and requires
+ * every contract directly under `test/`; `test/gates/rules/layout.ts` enforces both and requires
  * each declared suite. `declaredSuiteFiles` and `declaredRootSuites` are the same layout as
  * repo-relative paths, so the layout guard and the size bar read one list rather than
  * composing it twice — which is how a root contract sat outside the 400-line bar until #746.

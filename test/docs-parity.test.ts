@@ -14,7 +14,7 @@
  *
  * Policy: the two entry READMEs stay in sync; deep docs (`docs/`,
  * `docs/extensions/<name>.md`, `lib/`, `test/`) stay English until a
- * translation owner exists. `test/config-docs.test.ts` pins the configuration
+ * translation owner exists. `test/gates/rules/config-docs.ts` pins the configuration
  * reference against the loaders, `test/naming.test.ts` pins the tool names, and
  * this file pins the translation against its original.
  *
@@ -25,7 +25,7 @@
  * content such as version markers.
  *
  * The catalog's counts are not compared here: they are numbers, and
- * `test/doc-counts.test.ts` derives every count either README states from the tree,
+ * `test/gates/rules/doc-counts.ts` derives every count either README states from the tree,
  * so the two cannot disagree with it or with each other.
  */
 

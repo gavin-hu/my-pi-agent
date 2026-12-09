@@ -14,7 +14,7 @@ loadable extension entrypoint, and every module is a contract shared *between*
 extensions rather than private to one. A helper used by only one extension
 belongs in that extension instead — see `extensions/web-access/http.ts` and
 `extensions/plan/plan-files.ts` — and that is a gate, not a convention:
-`test/shared-home.test.ts` derives each module's home from the roots that reach
+`test/gates/rules/shared-home.ts` derives each module's home from the roots that reach
 it and fails a module with one owner, naming the ones that still owe a move.
 
 Here the modules divide by layer, and the layer is the path. `base/` is the floor — values, text,
