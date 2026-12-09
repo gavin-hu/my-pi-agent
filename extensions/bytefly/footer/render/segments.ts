@@ -248,37 +248,44 @@ export function windowSegment(snapshot: StatusSnapshot, theme: Theme): Segment |
 }
 
 /**
- * What the session cost, and how many records the total leaves out.
+ * What the session spent, as one total.
  *
- * A session whose every record went unpriced has a total of zero, and a segment that
- * vanished at zero was the loudest version of the silence: nothing on the bar said the
- * work was unpriced rather than free. So the count is its own fact, and the price comes
- * first where there is one — the narrower forms drop the price before the warning.
- *
- * The figure is everything the session spent, its child runs included, so the bar's one
- * total is the same number `↳` breaks down: the session's own cost is the subtraction.
+ * The figure is everything the session cost, its child runs included, so the bar's one total is the
+ * same number `↳` breaks down: the session's own cost is the subtraction. The records the total
+ * leaves out are `unpricedSegment`'s fact on the identity line — the count used to ride here, which
+ * made a price and a warning one segment competing for the same columns, and left a session with
+ * nothing priced showing a `$0.00` nobody should read as free.
  */
 export function costSegment(snapshot: StatusSnapshot, theme: Theme): Segment | null {
-	const { cost, unpriced } = snapshot.usage;
-	const children = snapshot.delegation.usage.cost;
-	const total = cost + children;
-	if (total === 0 && unpriced === 0) return null;
-	const price = paint(theme, "meta", formatCost(total, snapshot.currency));
-	const leftOut = unpriced === 1 ? "1 unpriced" : `${unpriced} unpriced`;
-	// A zero total says nothing a reader can use, so the price form appears only once
-	// there is a spend to show it beside.
-	const priced = total === 0 ? [] : [price];
-	const forms = [
-		`${price}${faint(theme, CONFIG.separators.item)}${paint(theme, "warn", leftOut)}`,
-		paint(theme, "warn", leftOut),
-		...priced,
-	];
+	const total = snapshot.usage.cost + snapshot.delegation.usage.cost;
+	if (total === 0) return null;
 	return {
 		id: "cost",
 		weight: 2,
 		droppable: true,
 		separator: faint(theme, CONFIG.separators.item),
-		forms: unpriced === 0 ? [price] : forms,
+		forms: [paint(theme, "meta", formatCost(total, snapshot.currency))],
+	};
+}
+
+/**
+ * The records nothing could price: the identity line's second decision.
+ *
+ * A total that leaves records out is a reading a reader cannot use, and it is a gap they act on
+ * (`/bytefly prices` names each model's key) rather than a measurement — so it sits in the run that
+ * starts with an alert, not inside the price. `droppable: false` with a compact floor: the count may
+ * shrink to `?3`, never to silence, because a silent bar was the whole reason the count exists.
+ */
+export function unpricedSegment(snapshot: StatusSnapshot, theme: Theme): Segment | null {
+	const { unpriced } = snapshot.usage;
+	if (unpriced === 0) return null;
+	const leftOut = unpriced === 1 ? "1 unpriced" : `${unpriced} unpriced`;
+	return {
+		id: "unpriced",
+		weight: 2,
+		droppable: false,
+		separator: faint(theme, CONFIG.separators.item),
+		forms: [paint(theme, "warn", leftOut), paint(theme, "warn", `${GLYPHS.unknown}${unpriced}`)],
 	};
 }
 

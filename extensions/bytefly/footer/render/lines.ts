@@ -1,9 +1,10 @@
 /**
  * Turn a `StatusSnapshot` into the two footer lines.
  *
- * Line 1 — state: left `pwd` and the session name, right the alert, the remaining
- * status chips, then `⎇ branch · ⑂ worktree · ◉ 4780`. Line 2 — meters: left the
- * mode, the context gauge, and the usage; right the model and thinking level.
+ * Line 1 — state: left `pwd` and the session name, right the alert and the records nothing could
+ * price — the two facts a reader has to act on — then the remaining status chips and
+ * `⎇ branch · ⑂ worktree · ◉ 4780`. Line 2 — meters: left the mode, the context gauge, and the
+ * usage; right the model and thinking level.
  *
  * The split is one job per row. The state chips change while a session runs, so
  * they ride the line with slack; the meters are the dense row, and a fact that
@@ -30,6 +31,7 @@ import {
 	teammateSegment,
 	thinkingSegment,
 	tokensSegment,
+	unpricedSegment,
 	windowSegment,
 	worktreeSegment,
 } from "./segments.ts";
@@ -54,9 +56,11 @@ export function buildLines(snapshot: StatusSnapshot, theme: Theme, home: string 
 		left: defined([pwdSegment(snapshot, theme, home), teammateSegment(snapshot, theme)]),
 		// The state chips lead the right zone: it is right-aligned, so a chip that
 		// appears at its start leaves the location chips where they were, the same
-		// stability the gauge gets by sitting at column 0.
+		// stability the gauge gets by sitting at column 0. The decisions lead the
+		// decisions: an alert first, then the records no rate could price.
 		right: defined([
 			alertSegment(snapshot, theme),
+			unpricedSegment(snapshot, theme),
 			modesSegment(snapshot, theme),
 			branchSegment(snapshot, theme),
 			worktreeSegment(snapshot, theme),
