@@ -47,10 +47,10 @@ export type TuiRole =
 	/**
 	 * A category hue: identity, never a verdict.
 	 *
-	 * Blue, purple, pink, green, and amber are the shipped palette's five colourful
-	 * tokens, so a categorical surface reads as a chart. Green and amber are the same
-	 * tokens `ok` and `warn` resolve to — that is the cost of Pi's closed token set —
-	 * which is why a hue never appears in a slot that also carries a judgement.
+	 * Cyan, gold, pink, mint and amber are the shipped palette's five colourful tokens,
+	 * so a categorical surface reads as a chart. Mint and amber are the same tokens `ok`
+	 * and `warn` resolve to — that is the cost of Pi's closed token set — which is why a
+	 * hue never appears in a slot that also carries a judgement.
 	 */
 	| "hue1"
 	| "hue2"

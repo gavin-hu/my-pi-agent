@@ -4,7 +4,7 @@
  * Pi merges nothing — every `before_agent_start` handler that returns a message
  * adds one — so the only way four sources report as one entry is for one of them to
  * speak for all. This is that one: it asks every source what it still owes, merges
- * the answers with `lib/kernel/host/pending.ts`, and settles the ids it reported.
+ * the answers with this extension's own `pending.ts`, and settles the ids it reported.
  *
  * The three traps are one machine's now, written here once instead of four times,
  * and they are the whole reason this is a machine rather than a handler:
@@ -30,7 +30,7 @@ import type { AgentMessage } from "@earendil-works/pi-agent-core";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { pruneStaleNotices, type NoticeMessage } from "../../lib/kernel/host/notice.ts";
 import { PENDING_COLLECT_CHANNEL, PENDING_SETTLE_CHANNEL, type PendingBurst } from "../../lib/kernel/host/events.ts";
-import { pendingNotice } from "../../lib/kernel/host/pending.ts";
+import { pendingNotice } from "./pending.ts";
 
 /** The host seam a suite drives: the bus it asks on, and the one way it sends. */
 export type DrainHost = Pick<ExtensionAPI, "events" | "sendMessage">;

@@ -7,7 +7,7 @@
  * configuration is `bytefly.json`, read by `../price/config.ts`.
  */
 
-import { GLYPHS, MODE_STATUS_KEYS, SEPARATORS, STATUS_KEYS } from "../../../lib/surface/tui/glyphs.ts";
+import { GLYPHS, MODE_STATUS_KEYS, STATUS_KEYS } from "../../../lib/surface/tui/glyphs.ts";
 
 /**
  * Status keys that are alerts rather than modes, and so are never dropped.
@@ -22,8 +22,15 @@ export const CONFIG = {
 	thresholds: { warn: 70, danger: 90 },
 	/** The block counts the context gauge steps down through. */
 	gauge: { widths: [10, 5, 3, 0] as const },
-	/** Separator printed before every segment but the first in its zone. */
-	separators: { item: SEPARATORS.item },
+	/**
+	 * The one weight above every fact: `context` alone may take it.
+	 *
+	 * `reduceOnce` shrinks and drops the highest weight first, so a segment wearing this spends
+	 * its forms before any other segment gives up a fact. The context meter is the one segment
+	 * whose forms are decoration — ten blocks are a picture of the number printed beside them —
+	 * and the number never drops, because `droppable: false` stops the ladder there.
+	 */
+	gaugeShape: 6,
 	icons: {
 		branch: GLYPHS.branch,
 		detached: GLYPHS.detached,

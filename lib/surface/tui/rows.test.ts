@@ -10,9 +10,9 @@
 
 import { describe, expect, test } from "bun:test";
 import { stripTerminalSequences, visibleWidth } from "@earendil-works/pi-tui";
-import { fakeTheme } from "../../../test/helpers/fakes.ts";
+import { fakeTheme, makeRecordingTheme, paintedRoles } from "../../../test/helpers/fakes.ts";
 import { ROW_HOLD } from "./fit.ts";
-import { listRow } from "./rows.ts";
+import { listRow, separatorInk } from "./rows.ts";
 
 /** The job row the sheets in the design round were shot from, as a `ListRow`. */
 const verdict = [
@@ -122,5 +122,18 @@ describe("listRow: the label's floor", () => {
 
 	test("the floor is the number the board and the kit share", () => {
 		expect(ROW_HOLD).toBe(24);
+	});
+
+	test("divides a row's parts in the rule's ink, not the text's", () => {
+		// A separator is structure. Painted `faint` it competed with the facts it divides, and the
+		// footer's seven dots read as loudly as the costs between them; `--border`-weight punctuation
+		// measures 3.06:1 on the dark canvas and 3.04:1 on the light one, the floor a non-text mark
+		// owes. So `faint` means quiet words again, and the mark between two parts is the rule's.
+		const theme = makeRecordingTheme();
+
+		separatorInk(theme);
+		listRow(theme, 60, { marker: false, label: "j2", trailing: verdict });
+
+		expect(paintedRoles(theme, " · ")).toEqual(["borderMuted", "borderMuted"]);
 	});
 });

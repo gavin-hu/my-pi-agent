@@ -70,7 +70,7 @@ Pi 通过 [`package.json`](./package.json) 里的 `pi` manifest 发现这些资�
 
 ## 包含内容
 
-22 个扩展、7 个随包技能，以及 2 个主题，按它们所服务的工作分组。
+22 个扩展、6 个随包技能，以及 2 个主题，按它们所服务的工作分组。
 每个扩展在 `docs/extensions/` 下的页面提供完整的工具与命令说明，并以能力表开头。
 
 ### 规划与委派
@@ -122,7 +122,6 @@ Pi 通过 [`package.json`](./package.json) 里的 `pi` manifest 发现这些资�
 | 技能 | 说明 |
 |---|---|
 | [`init`](./skills/init/SKILL.md) | 通过交互式访谈与先审阅的计划，创建或更新 Pi 实际读取的指令文件。 |
-| [`design`](./skills/design/SKILL.md) | 在动手之前把一个功能的设计写成一份 HTML 文档：状态、取舍、选择与反证、上线与证明。 |
 | [`preview`](./skills/preview/SKILL.md) | 用项目自身的组件与样式渲染真实的界面选项，并返回你选定的那一个。 |
 | [`refactor`](./skills/refactor/SKILL.md) | 审计重复代码、过大模块、耦合与结构漂移，并把你选定的重构带到完成。 |
 | [`next`](./skills/next/SKILL.md) | 从本次会话建议接下来做什么；会话为空时则基于代码树。 |

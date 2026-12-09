@@ -18,7 +18,9 @@ import { analyzeBashCommand } from "./guard.ts";
 import {
 	COMMAND_WRAPPERS,
 	expandShellPath,
+	hasShellEscape,
 	isAssignment,
+	isShellEscapable,
 	isUnverifiable,
 	pathEscapes,
 	readShellWord,
@@ -26,6 +28,49 @@ import {
 	splitSegments,
 	tokenize,
 } from "./shell.ts";
+
+describe("isShellEscapable", () => {
+	const escapable = [" ", "\t", "\n", "'", '"', "\\", "$", "`", ";", "&", "|", "<", ">", "(", ")", "{", "}", "[", "]"];
+
+	test("is true for the characters a shell escape reaches", () => {
+		for (const char of escapable) expect(isShellEscapable(char), JSON.stringify(char)).toBe(true);
+	});
+
+	test("is false for a literal, such as the backslash in a Windows path", () => {
+		for (const char of ["a", "p", ":", ".", "0", ""]) {
+			expect(isShellEscapable(char), JSON.stringify(char)).toBe(false);
+		}
+	});
+
+	test("carries no regex state between calls", () => {
+		// A global regex would advance `lastIndex` and answer the second call from
+		// where the first stopped; the alternation below would then be wrong.
+		expect(isShellEscapable(" ")).toBe(true);
+		expect(isShellEscapable("a")).toBe(false);
+		expect(isShellEscapable(" ")).toBe(true);
+		expect(isShellEscapable(";")).toBe(true);
+	});
+});
+
+describe("hasShellEscape", () => {
+	test("is false for a command whose backslashes are literals", () => {
+		for (const command of ["git status", "git diff -- extensions\\plan", "git log --format='%h\\t%s'", "a\\b"]) {
+			expect(hasShellEscape(command), JSON.stringify(command)).toBe(false);
+		}
+	});
+
+	test("is true for an escape of a metacharacter, a quote, or a trailing backslash", () => {
+		const escaped = [
+			"git status \\; rm -rf x",
+			"git status \\& rm",
+			"git status \\| sh",
+			"git diff -- C:\\repo\\\\",
+			"git status \\",
+			"echo \\'quoted\\'",
+		];
+		for (const command of escaped) expect(hasShellEscape(command), JSON.stringify(command)).toBe(true);
+	});
+});
 
 describe("the shell reader", () => {
 	test("splits a line at its operators, and not inside quotes", () => {

@@ -33,7 +33,6 @@ export const NOT_YET_LAWS: readonly Pending[] = [
 		id: "dependencies",
 		why: "the runtime and restated-type halves — the deferral map, the injected-context rule and the bus's file layer; its entry budget is the `entry-budget` law",
 	},
-	{ id: "design-skill", why: "reads the skill's page and its rules" },
 	{ id: "docs-parity", why: "compares the two entry READMEs row by row" },
 	{ id: "doctor-skill", why: "reads the skill's page and its tables" },
 	{ id: "effects", why: "loads every tool through the fake runtime to read its annotations" },

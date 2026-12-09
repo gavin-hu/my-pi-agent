@@ -16,12 +16,12 @@
 const UNPDF_INSTALL = "npm i unpdf";
 
 /** Model-facing guidance when the optional `unpdf` package is absent. */
-export function pdfGuidance(): string {
+function pdfGuidance(): string {
 	return `PDF extraction requires the optional 'unpdf' package (${UNPDF_INSTALL}).`;
 }
 
 /** Raised when `unpdf` is missing or does not expose `extractText`. */
-export class PdfUnavailableError extends Error {
+class PdfUnavailableError extends Error {
 	constructor(message: string) {
 		super(message);
 		this.name = "PdfUnavailableError";
@@ -32,7 +32,7 @@ export class PdfUnavailableError extends Error {
 export type PdfExtractor = (bytes: Uint8Array) => Promise<string>;
 
 /** Pull the merged text out of `unpdf`'s `{ totalPages, text }` result. Pure. */
-export function pdfTextFromResult(result: unknown): string {
+function pdfTextFromResult(result: unknown): string {
 	if (typeof result === "string") return result;
 	const text = (result as { text?: unknown } | undefined)?.text;
 	return typeof text === "string" ? text : "";
@@ -57,7 +57,7 @@ function extractTextOf(module: unknown): ((bytes: Uint8Array, options?: unknown)
  * a build that wraps it. Anything else is a broken install, reported with the
  * same error the missing-package path uses.
  */
-export function pdfExtractorFromModule(module: unknown): PdfExtractor {
+function pdfExtractorFromModule(module: unknown): PdfExtractor {
 	const extractText = extractTextOf(module);
 	if (!extractText) throw new PdfUnavailableError("The installed 'unpdf' package does not export extractText.");
 	return async (bytes) => pdfTextFromResult(await extractText(bytes, { mergePages: true }));

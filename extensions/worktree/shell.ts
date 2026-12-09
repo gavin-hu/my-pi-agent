@@ -1,5 +1,6 @@
 /**
- * Reading a shell command line: its words, its segments, and its redirection targets.
+ * Reading a shell command line: its words, its segments, its redirection targets, and the backslash
+ * rule the guards ask before any of it.
  *
  * The isolation guards in `guard.ts` ask questions about a command through this module and
  * never re-lex it themselves: one reader, so "where does this command go" has one answer.
@@ -10,7 +11,39 @@
 import { homedir } from "node:os";
 import { join, resolve } from "node:path";
 import { isInsideReal } from "../../lib/kernel/core/path.ts";
-import { isShellEscapable } from "../../lib/kernel/core/shell.ts";
+
+// ---------------------------------------------------------------------------
+// The shell escape rule (check 1)
+// ---------------------------------------------------------------------------
+
+/**
+ * What a backslash escapes, and the whole of it: a meaningful character — whitespace, quotes,
+ * another backslash, and the shell metacharacters (`;`, `&`, `|`, `<`, `>`, `(`, `)`, `{`, `}`,
+ * `[`, `]`, `$`, and the backtick). A backslash before anything else is a literal separator, so a
+ * Windows path (`C:\Users\x`) survives; that distinction is the whole point of the rule, and it is
+ * why it is a named function rather than a condition inside the reader.
+ *
+ * Value-only: a constant and pure functions, no module state. The regex is not global, so `.test`
+ * never mutates `lastIndex`.
+ */
+
+/** Characters a backslash escapes in a shell, for guard purposes. */
+const SHELL_ESCAPABLE = /[\s"'\\$`;&|<>(){}[\]]/;
+
+/** Whether a preceding backslash escapes the single character `next`. */
+export function isShellEscapable(next: string): boolean {
+	return SHELL_ESCAPABLE.test(next);
+}
+
+/** Whether `command` contains a backslash escape, including a trailing backslash. */
+export function hasShellEscape(command: string): boolean {
+	for (let i = 0; i < command.length; i++) {
+		if (command[i] !== "\\") continue;
+		const next = command[i + 1];
+		if (next === undefined || isShellEscapable(next)) return true;
+	}
+	return false;
+}
 
 // ---------------------------------------------------------------------------
 // Shell commands (checks 2-4)

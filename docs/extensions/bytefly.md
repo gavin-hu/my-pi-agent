@@ -6,12 +6,12 @@ in, the working line on the composer, and the `/bytefly` control center.
 
 <img src="../../assets/screens/chrome.png" alt="A session wearing bytefly: the startup nameplate, the user message label and rule, a tool block with its result on the rail, and the footer with location, modes, context, spend, and model" width="1678" height="1264">
 
-- **One theme for the whole chrome** — `bytefly-dark` or `bytefly-light`, or the
-  system's preference.
+- **One theme for the whole chrome, and it is the brand's** — `bytefly-dark` or
+  `bytefly-light`, or the system's: a cyan glow on a night canvas, gold above it.
 - **The control center is the front door**: `/bytefly` lists every extension and
   skill with a checkbox and, at most, one verdict word.
-- **The footer tells you where you are**: location, modes, alerts on one line;
-  context, spend, tokens, and model on the other.
+- **The footer tells you where you are**: location, modes, and anything needing a decision —
+  an alert, a record nothing could price — above the context, spend, tokens, and model.
 - **The `edit` block is the pack's**: its diff is drawn from the tool's own `details.diff`,
   so every row keeps its mark and number, a long row breaks under a trailing `\` instead of
   losing them, and the call line carries the size of the change.

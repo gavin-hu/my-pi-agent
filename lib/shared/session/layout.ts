@@ -35,7 +35,7 @@ export const SESSIONS_DIR_NAME = "sessions";
 /** One directory per session, holding its mail. */
 export const INBOX_DIR_NAME = "inbox";
 /** One file per claimed path. */
-export const CLAIMS_DIR_NAME = "claims";
+const CLAIMS_DIR_NAME = "claims";
 /** One file per machine that has written to the bus: the heartbeat a foreign claim lapses on. */
 export const HOSTS_DIR_NAME = "hosts";
 /**
@@ -45,7 +45,7 @@ export const HOSTS_DIR_NAME = "hosts";
  * neither lists it nor lets a reader count it, and the directory's own emptiness still says when the
  * inbox is done.
  */
-export const UNHELD_MARKER_NAME = "unheld";
+const UNHELD_MARKER_NAME = "unheld";
 
 /** Hex characters the bus keeps from the digest: short on every filesystem, unique in practice. */
 const STORED_NAME_LENGTH = 32;
