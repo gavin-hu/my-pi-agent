@@ -14,7 +14,7 @@ import { tempDir } from "../../../test/helpers/env.ts";
 import { makeTempTracker } from "../../../test/helpers/git.ts";
 import { buildPanel, focusPanel, selectedLine } from "../../../test/helpers/fixtures/panel.ts";
 import { makeStore } from "../../../test/helpers/fixtures/picker.ts";
-import { fakeSettingsSurface, settingView, settingsSnapshot } from "../../../test/helpers/fixtures/settings.ts";
+import { fakeSettingsSurface, documentFor, settingDescriptor, settingView, settingsSnapshot } from "../../../test/helpers/fixtures/settings.ts";
 import { settle } from "../../../test/helpers/process.ts";
 import { settingViews } from "./settings.ts";
 import { createSettingsRuntime } from "./settings-runtime.ts";
@@ -115,6 +115,100 @@ describe("the rows only Global writes", () => {
 		// the personal file.
 		expect(existsSync(globalPath) || existsSync(projectPath)).toBe(false);
 		expect(runtime.isDirty()).toBe(false);
+	});
+});
+
+/**
+ * The row that outranks a Global value: both documents state the leaf with different values, so
+ * the edit the reader just made in Global is the one the board keeps ignoring.
+ *
+ * The block is two lines at every width, and the second one has three claimants — a pending write,
+ * this shadow, then the description — so each case below states which one it expects to win.
+ */
+describe("a leaf both documents state", () => {
+	const doc = (id: string, value: unknown): Record<string, unknown> => documentFor(settingDescriptor(id), value);
+	const rows = (
+		id: string,
+		global: Record<string, unknown>,
+		project: Record<string, unknown>,
+		width = 200,
+	): string =>
+		factRows({ width, section: "settings", setting: settingView(settingsSnapshot({ global, project }), "project", id), paths: PATHS })
+			.map((line) => (typeof line === "string" ? line : line.text))
+			.join("\n");
+
+	test("names the file it outranks, under a Stored in that still names the winner", () => {
+		const text = rows("board.wip.plan", doc("board.wip.plan", 4), doc("board.wip.plan", 5));
+
+		expect(text).toContain(`Stored in  Project \u00b7 ${join("/proj", ".pi", "bytefly.json")}`);
+		expect(text).toContain(`Shadowed   Global \u00b7 ${join("/agent", "bytefly.json")}`);
+		// The description is what the fact gives way to, so the row is not three lines by accident.
+		expect(text).not.toContain("About");
+	});
+
+	test("says nothing when the documents agree: one fact written twice", () => {
+		const text = rows("board.wip.plan", doc("board.wip.plan", 4), doc("board.wip.plan", 4));
+
+		expect(text).toContain("About");
+		expect(text).not.toContain("Shadowed");
+	});
+
+	test("says Replaced for a list, which the project states whole", () => {
+		const text = rows("team.teammates", doc("team.teammates", ["gavin"]), doc("team.teammates", []));
+
+		expect(text).toContain(`Replaced   Global \u00b7 ${join("/agent", "bytefly.json")} (whole list)`);
+	});
+
+	test("keeps a Global-only row Global only, even when a project copy states it", () => {
+		const text = rows("price.currency.code", doc("price.currency.code", "CNY"), doc("price.currency.code", "USD"));
+
+		expect(text).toContain("Global only");
+		expect(text).not.toContain("Shadowed");
+	});
+
+	test("keeps the file's own name when the frame narrows", () => {
+		const text = rows("board.wip.plan", doc("board.wip.plan", 4), doc("board.wip.plan", 5), 40);
+
+		expect(text).toContain("Shadowed");
+		expect(text).toContain("bytefly.json");
+	});
+
+	test("lets a write waiting for the reload keep the line it already owned", () => {
+		const snapshot = settingsSnapshot({
+			global: doc("board.wip.plan", 4),
+			project: doc("board.wip.plan", 5),
+		});
+		const text = factRows({
+			width: 200,
+			section: "settings",
+			setting: settingView(snapshot, "project", "board.wip.plan"),
+			pending: {
+				key: "board.wip.plan",
+				section: "settings",
+				label: "Plan limit",
+				scope: "project",
+				file: ".pi/bytefly.json",
+				from: "4",
+				to: "5",
+			},
+			paths: PATHS,
+		})
+			.map((line) => (typeof line === "string" ? line : line.text))
+			.join("\n");
+
+		expect(text).toContain("Pending");
+		expect(text).not.toContain("Shadowed");
+	});
+
+	test("names the winner once the project leaf is gone", () => {
+		const after = settingsSnapshot({ global: doc("board.wip.plan", 4) });
+		const view = settingView(after, "project", "board.wip.plan");
+
+		expect(view.origin).toBe("inherited");
+		expect(view.shadow).toBe(false);
+		expect(rows("board.wip.plan", doc("board.wip.plan", 4), {})).toContain(
+			`Inherited from Global \u00b7 ${join("/agent", "bytefly.json")}`,
+		);
 	});
 });
 
