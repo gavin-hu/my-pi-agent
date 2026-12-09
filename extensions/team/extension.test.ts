@@ -35,6 +35,16 @@ describe("the team extension", () => {
 		});
 	});
 
+	test("registers with the cards' entry switched off, which is the other half of #1182", async () => {
+		await withEnv({ [ENV_DISABLED_EXTENSIONS]: "board" }, () => {
+			const fake = createFakePi();
+			team(fake.pi, { window: stubWindow() });
+			// The round is a read of the cards, not a branch inside them: `board` off must not take
+			// `/team` with it, and this entry reads no switch but its own.
+			expect([...fake.commands.keys()]).toEqual(["team"]);
+		});
+	});
+
 	test("registers nothing when the package disabled it", async () => {
 		await withEnv({ [ENV_DISABLED_EXTENSIONS]: "team" }, () => {
 			const fake = createFakePi();
