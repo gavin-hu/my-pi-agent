@@ -18,16 +18,7 @@
  */
 
 /** The identity of a plan's section, which outlives its heading. */
-export type SectionId =
-	| "outcome"
-	| "context"
-	| "rules"
-	| "contracts"
-	| "changes"
-	| "risks"
-	| "verification"
-	| "steps"
-	| "files";
+export type SectionId = "outcome" | "context" | "rules" | "contracts" | "risks" | "verification" | "steps" | "files";
 
 /** One section a plan owes, and what a missing one earns from the writer. */
 export interface SectionRule {
@@ -87,12 +78,6 @@ export const PLAN_SECTIONS: readonly SectionRule[] = [
 		title: "Data & Interface Contracts",
 		refusal:
 			"the types, payloads, events or schema this change settles, one bullet each — or `— none: why` nothing at the boundary moves",
-	},
-	{
-		id: "changes",
-		title: "Changes",
-		refusal:
-			"one `###` per surface the change has, each naming its files (`— files: ~ a.ts · + b.ts`) and stating its medium in a line of its own, or `— list: why bullets carry it`",
 	},
 	{
 		id: "risks",

@@ -322,10 +322,12 @@ describe("the heading a compose leaves", () => {
 
 	/** The body with its step list moved ahead of `## Changes`, under the stored spelling. */
 	function misplaced(): string {
+		// The legacy spelling, moved above the section it belongs under: the order rule reads both
+		// spellings as the section they are, which is what makes the refusal name the order.
 		const list = "- [ ] Add the bucket\n- [ ] Wire the middleware";
 		return BODY.replace(`## Execution Steps\n\n${list}\n\n`, "").replace(
-			"## Changes",
-			`## Approach\n\n${list}\n\n## Changes`,
+			"## Context & Reference Patterns",
+			`## Approach\n\n${list}\n\n## Context & Reference Patterns`,
 		);
 	}
 
@@ -340,48 +342,9 @@ describe("the heading a compose leaves", () => {
 	test("an `## Approach` out of place is refused for the order, naming `## Execution Steps`", () => {
 		// The order sentence, not the gap: `requiredTitleOf`'s legacy clause is the rule under test.
 		const message = refusalOf({ content: misplaced() });
-		expect(message).toContain("`## Changes` comes after `## Execution Steps`");
+		expect(message).toContain("`## Context & Reference Patterns` comes after `## Execution Steps`");
 		// Both spellings are fine in their own place, which is the half a refusal alone cannot say.
 		expect(composed(BODY)).toContain("## Execution Steps");
 		expect(composed(BODY.replace("## Execution Steps", "## Approach"))).toContain("## Approach");
-	});
-});
-
-describe("how a surface is shown", () => {
-	const surface = (lines: readonly string[]): string =>
-		BODY.replace(
-			"— list: one option added, nothing reordered\n\n",
-			lines.length === 0 ? "" : `${lines.join("\n")}\n\n`,
-		);
-
-	test("a surface saying neither its medium nor why a list is enough is refused, naming both", () => {
-		const message = refusalOf({ content: surface([]) });
-		expect(message).toContain("states how it is shown");
-		expect(message).toContain("— medium:");
-		expect(message).toContain("— list:");
-	});
-
-	test("a medium claimed over bullets is refused for the drawing it does not have", () => {
-		const message = refusalOf({ content: surface(["— medium: sequence"]) });
-		expect(message).toContain("draws nothing");
-		expect(message).toContain("`text` fence");
-	});
-
-	test("a word that is not one of the seven names them", () => {
-		const message = refusalOf({ content: surface(["— medium: diagram"]) });
-		expect(message).toContain("is not a medium");
-		expect(message).toContain("component-graph");
-	});
-
-	test("a drawn medium composes, and so does a list with its reason", () => {
-		const drawing = ["— medium: sequence", "", "```text", "a ──▶ b", "```"];
-		expect(composeSchemaTwo({ content: surface(drawing) }).ok).toBe(true);
-		expect(composeSchemaTwo({ content: surface(["— list: two edits, in order"]) }).ok).toBe(true);
-	});
-
-	test("a stored body that claims no medium earns no row", () => {
-		// Plans written before the rule say nothing about a medium: only a claim can be wrong.
-		const body = BODY.replace("— list: one option added, nothing reordered\n\n", "");
-		expect(sectionProblems(body).filter((problem) => problem.includes("medium"))).toEqual([]);
 	});
 });

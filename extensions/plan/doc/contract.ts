@@ -53,11 +53,7 @@ export {
 	type SectionRule,
 } from "./sections.ts";
 export {
-	hasDrawing,
 	KIND_KEYS,
-	MEDIA,
-	mediumOf,
-	missingMedium,
 	type PlanKind,
 	type Readings,
 	readingsOf,
@@ -65,8 +61,6 @@ export {
 	type ShapeReader,
 	type ShapeRule,
 	shapeProblems,
-	type Surface,
-	surfaceProblem,
 } from "./shape.ts";
 
 /**
@@ -136,7 +130,7 @@ export function contractSentence(): string {
 	return (
 		"`write` saves the plan as markdown over a ledger. A plan owes these sections, in this order, refused by name when missing: " +
 		`${SECTION_RULES.map((rule) => `\`## ${rule.title}\``).join(", ")}. ` +
-		"Under `## Changes` each `###` names its files (`— files:`) and how it is shown: `— medium:` over a `text` fence, `— list: why`, or `— none: why`; `## File changes` is composed from those marks — hand-written, a line is `- ~ path`. " +
+		"The files a plan touches are `— files:` marks under the context; `## File Changes` is composed from them — hand-written, a line is `- ~ path`. Each `## Execution Steps` item ends `— gate: <command | judged>`, and each `## Edge Cases & Failure Modes` bullet `— guard:`. " +
 		"The promise is the document, so `outcome`, `checks`, `not_doing` and `alternatives` are refused — write the section."
 	);
 }

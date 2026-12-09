@@ -80,7 +80,6 @@ describe("the contract table", () => {
 			"Goal & Non-Goals",
 			"Context & Reference Patterns",
 			"Data & Interface Contracts",
-			"Changes",
 			"Edge Cases & Failure Modes",
 			"Definition of Done",
 			"Execution Steps",
@@ -211,47 +210,6 @@ describe("the rules a section's own shape earns", () => {
 		return composed.ok ? "" : composed.message;
 	};
 
-	test("refuses `## Changes` with no surface, and names the two ways to give it one", () => {
-		const message = refusal(
-			bodyWithout("none").replace(
-				"### API\n\n— list: one option, defaulted\n\n- `fetch(url, { limit })` — one option, defaulted",
-				"",
-			),
-		);
-		expect(message).toContain("`## Changes` holds no `###`");
-		expect(message).toContain("— list:");
-	});
-
-	test("refuses a surface that shows nothing, and takes any name a writer gives it", () => {
-		const shown = bodyWithout("none");
-		expect(refusal(shown.replace("### API", "### Glossary"))).toBe("");
-		const prose = shown.replace("- `fetch(url, { limit })` — one option, defaulted", "The API takes one more option.");
-		expect(refusal(prose)).toContain("`### API` shows nothing");
-	});
-
-	test("reads `## Changes` through its subsections, so four of them are one section", () => {
-		const many = bodyWithout("none").replace(
-			"### API",
-			[
-				"### API",
-				"— list: one option, defaulted",
-				"",
-				"- one option",
-				"### Data",
-				"— list: one column",
-				"",
-				"- one column",
-				"### Config",
-				"— list: one flag",
-				"",
-				"- one flag",
-				"### Visual",
-				"— none: nothing a person sees",
-			].join("\n"),
-		);
-		expect(refusal(many)).toBe("");
-	});
-
 	test("refuses a file line with no marker and path, and takes `— none:` as an answer", () => {
 		expect(refusal(bodyWithout("none").replace("- ~ `src/fetch.ts` — a bucket per host", "- src/fetch.ts"))).toContain(
 			"`## File Changes` has a line with no marker and path",
@@ -276,7 +234,7 @@ describe("the rules a section's own shape earns", () => {
 		const message = refusal(reordered());
 		expect(message).toContain("`## Context & Reference Patterns` comes after `## Definition of Done`");
 		expect(message).toContain(
-			"## Context & Reference Patterns, ## Data & Interface Contracts, ## Changes, ## Edge Cases & Failure Modes, ## Definition of Done",
+			"## Context & Reference Patterns, ## Data & Interface Contracts, ## Edge Cases & Failure Modes, ## Definition of Done",
 		);
 	});
 

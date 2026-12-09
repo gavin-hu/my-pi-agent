@@ -11,7 +11,7 @@
  * rules keeps importing it from there.
  */
 
-import { itemsOf, lineAttributeOf, scanDoc, sectionRange, sectionText } from "./scan.ts";
+import { itemsOf, lineAttributeOf, sectionText } from "./scan.ts";
 import { sectionTitle } from "./sections.ts";
 
 /**
@@ -29,13 +29,13 @@ const MARKER_ONLY = /^[-*+]\s+`?([+~−-])`?\s*$/;
 /** One entry of a `— files:` value: a marker, then a bare or backticked path. */
 const FILE_MARK_ITEM = /^([+~−-])\s+(?:`([^`]+)`|(\S+))$/;
 
-/** One file a surface named, and the surface that named it. */
+/** One file a plan named, and the section that named it. */
 export interface MarkedFile {
 	/** `~` changed, `+` added, `−` removed: the markers `## File changes` takes too. */
 	mark: string;
 	/** Root-relative path, as the surface wrote it. */
 	path: string;
-	/** The `###` heading of the surface that named it. */
+	/** The heading of the section that named it. */
 	surface: string;
 }
 
@@ -47,18 +47,6 @@ export function isFileLine(item: { raw: string }): boolean {
 /** Whether an item opens with a marker and names no file after it. */
 export function isMarkerOnly(item: { raw: string }): boolean {
 	return MARKER_ONLY.test(`- ${item.raw}`);
-}
-
-/** The `###` subsections of `## Changes`: each heading's title, and the lines under it. */
-function changeSurfaces(body: string): Array<{ title: string; text: string }> {
-	const scan = scanDoc(body);
-	const range = sectionRange(body, sectionTitle("changes"), { throughDeeper: true });
-	if (range === undefined) return [];
-	const heads = scan.headings.filter((head) => head.line > range.start && head.line < range.end && head.level === 3);
-	return heads.map((head, at) => {
-		const end = heads[at + 1]?.line ?? range.end;
-		return { title: head.title, text: scan.lines.slice(head.line + 1, end).join("\n") };
-	});
 }
 
 /**
@@ -85,18 +73,18 @@ export function filesMarkOf(text: string): Array<{ mark: string; path: string }>
 }
 
 /**
- * Every file the plan's surfaces name, with the surface that named it, in path order.
+ * Every file the plan names, with the section that named it, in path order.
  *
- * Path order rather than surface order, because this is what `## File changes` is composed from:
- * the same marks have to compose the same section however the writer ordered the change, and the
- * close's deviation names one of these by path.
+ * The marks sit under `## Context & Reference Patterns` — the brief's "Target Files" — so the plan
+ * says which files it touches once, beside what exists, rather than a second time in a section of
+ * its own. Path order rather than mark order, because this is what `## File Changes` is composed
+ * from: the same marks have to compose the same section however the writer ordered them.
  */
 export function markedFiles(body: string): MarkedFile[] {
-	const files: MarkedFile[] = [];
-	for (const surface of changeSurfaces(body)) {
-		for (const file of filesMarkOf(surface.text)) files.push({ ...file, surface: surface.title });
-	}
-	return files.sort((a, b) => a.path.localeCompare(b.path));
+	const section = sectionTitle("context");
+	return filesMarkOf(sectionText(body, section) ?? "")
+		.map((file) => ({ ...file, surface: section }))
+		.sort((a, b) => a.path.localeCompare(b.path));
 }
 
 /**
@@ -150,7 +138,7 @@ export function filesDeviation(
 	const named = (path: string): string => {
 		if (surfaces === undefined) return path;
 		const surface = surfaces.find((file) => file.path === path);
-		return `${path} (${surface === undefined ? "no surface claimed it" : `promised by ### ${surface.surface}`})`;
+		return `${path} (${surface === undefined ? "no surface claimed it" : `promised by ## ${surface.surface}`})`;
 	};
 	const parts = [
 		undeclared.length === 0
