@@ -117,8 +117,8 @@ describe("line composition", () => {
 
 		expect(ids(named.left)).toEqual(["teammate", "branch", "worktree"]);
 		expect(named.left.find((segment) => segment.id === "teammate")?.forms).toEqual([
-			"⋈ feature-refactor-session",
-			"⋈ feature-refac…",
+			"⋈ team feature-refactor-session",
+			"⋈ team feature-refac…",
 		]);
 		expect(ids(unnamed.left)).toEqual(["branch", "worktree"]);
 	});
@@ -157,17 +157,18 @@ describe("the place's ladder", () => {
 		return line1 === undefined ? "" : renderLine(line1, width, fakeTheme).trimEnd();
 	};
 
-	test("sheds from the tail, and keeps the repository to thirty columns", () => {
+	test("sheds from the tail: the port, then the tree, then the project, then the name", () => {
 		// Whole cells give up their columns, and the two that have a glyph to fall back on spend it
-		// first: the port, then the tree, then the project, then the name, then the branch.
-		expect(place(80)).toBe("⋈ gavin · my-pi-agent · ⎇ main +2 · ⑂ where-rail · ◉ 4780");
-		expect(place(50)).toBe("⋈ gavin · my-pi-agent · ⎇ main +2 · ⑂ where-rail");
-		expect(place(45)).toBe("⋈ gavin · my-pi-agent · ⎇ main +2 · ⑂");
+		// first: the port, then the tree, then the project, then the name, then the branch. The word
+		// `team` is part of the name cell, so it goes when the name does and never before it.
+		expect(place(80)).toBe("⋈ team gavin · my-pi-agent · ⎇ main +2 · ⑂ where-rail · ◉ 4780");
+		expect(place(55)).toBe("⋈ team gavin · my-pi-agent · ⎇ main +2 · ⑂ where-rail");
+		expect(place(50)).toBe("⋈ team gavin · my-pi-agent · ⎇ main +2 · ⑂");
 		// The counts belong to the branch, whose weight keeps them while every place cell behind it is
 		// still shedding: the project goes first, and the counts outlive it.
-		expect(place(35)).toBe("⋈ gavin · my-pi-agent · ⎇ main +2");
-		expect(place(32)).toBe("⋈ gavin · ⎇ main +2");
-		expect(place(16)).toBe("⎇ main +2");
+		expect(place(40)).toBe("⋈ team gavin · my-pi-agent · ⎇ main +2");
+		expect(place(37)).toBe("⋈ team gavin · ⎇ main +2");
+		expect(place(20)).toBe("⎇ main +2");
 	});
 
 	test("keeps the counts while it sheds the project, and drops them before the branch", () => {
@@ -179,9 +180,11 @@ describe("the place's ladder", () => {
 
 		// Both sides are one form, then the surviving side, then the chip alone — and that rung is only
 		// reached once every place cell has gone, because the branch's weight outlives them all.
-		expect(place(80, both)).toBe("⋈ gavin · my-pi-agent · ⎇ main +2 −3 · ⑂ smoke");
-		expect(place(36, both)).toBe("⋈ gavin · my-pi-agent · ⎇ main +2 −3");
-		expect(place(30, both)).toBe("⋈ gavin · ⎇ main +2 −3");
+		expect(place(80, both)).toBe("⋈ team gavin · my-pi-agent · ⎇ main +2 −3 · ⑂ smoke");
+		expect(place(45, both)).toBe("⋈ team gavin · my-pi-agent · ⎇ main +2 −3 · ⑂");
+		expect(place(41, both)).toBe("⋈ team gavin · my-pi-agent · ⎇ main +2 −3");
+		expect(place(36, both)).toBe("⋈ team gavin · ⎇ main +2 −3");
+		expect(place(30, both)).toBe("⋈ team gavin · ⎇ main +2 −3");
 		expect(place(11, both)).toBe("⎇ main +2");
 	});
 
@@ -193,8 +196,30 @@ describe("the place's ladder", () => {
 			project: "an-extremely-long-repository-name",
 		});
 
-		expect(place(60, long)).toBe("⋈ feature-refactor-session · an-extremely-… · ⎇ main");
-		expect(place(30, long)).toBe("⋈ feature-refac… · ⎇ main");
+		expect(place(60, long)).toBe("⋈ team feature-refactor-session · an-extremely-… · ⎇ main");
+		expect(place(30, long)).toBe("⋈ team feature-refac… · ⎇ main");
+	});
+
+	test("pays for the word `team` with the port and the tree, never with the name", () => {
+		// The person asked for the word knowing the chip is five columns wider, and the chip is the cell
+		// that yields last: at eighty columns a long name and a long repository keep their line, and the
+		// port and the tree behind them are the two that pay.
+		const long = fullSnapshot({
+			teammateName: "feature-refactor-session",
+			project: "an-extremely-long-repository-name",
+			tracking: { ahead: 2, behind: 0 },
+			statuses: new Map([
+				[STATUS_KEYS.worktree, `${GLYPHS.worktree} where-rail`],
+				[STATUS_KEYS.http, `${GLYPHS.http} 4780`],
+			]),
+		});
+
+		expect(place(80, long)).toBe("⋈ team feature-refactor-session · an-extremely-long-repository-name · ⎇ main +2");
+		expect(place(80, long)).not.toContain(GLYPHS.worktree);
+		expect(place(80, long)).not.toContain(GLYPHS.http);
+		// What the word never buys: at thirty columns the name is what wears the ellipsis, and the word
+		// is still in front of it, so the chip cannot outlive its own label.
+		expect(place(40, long)).toBe("⋈ team feature-refac… · ⎇ main +2");
 	});
 
 	test("keeps the gauge's column whatever mode the session is in", () => {
