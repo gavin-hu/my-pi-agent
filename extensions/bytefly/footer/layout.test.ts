@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { visibleWidth } from "@earendil-works/pi-tui";
-import { GLYPHS, STATUS_KEYS } from "../../../lib/surface/tui/glyphs.ts";
+import { GLYPHS, SEPARATORS, STATUS_KEYS } from "../../../lib/surface/tui/glyphs.ts";
 import { fakeTheme } from "../../../test/helpers/fakes.ts";
 import { fullSnapshot, usageOf } from "../../../test/helpers/fixtures/footer.ts";
 import { CONFIG } from "./config.ts";
@@ -283,7 +283,7 @@ describe("line layout", () => {
 		const [line1, line2] = buildLines(fullSnapshot(), fakeTheme, "/home/u");
 		const rendered = renderLine(line2, 100, fakeTheme);
 
-		expect(rendered).toContain(`${GLYPHS.plan} plan${CONFIG.separators.item}`);
+		expect(rendered).toContain(`${GLYPHS.plan} plan${SEPARATORS.item}`);
 		expect(renderLine(line1, 100, fakeTheme)).not.toContain(`${GLYPHS.plan} plan`);
 	});
 
