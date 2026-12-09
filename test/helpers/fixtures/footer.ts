@@ -152,7 +152,9 @@ export function usageOf(overrides: Partial<PricedUsage> = {}): PricedUsage {
 export function fullSnapshot(overrides: Partial<StatusSnapshot> = {}): StatusSnapshot {
 	return {
 		teammateName: null,
-		project: null,
+		cwd: "/home/u/repo/project",
+		home: "/home/u",
+		mail: 0,
 		tracking: null,
 		branch: "main",
 		statuses: new Map([
@@ -219,8 +221,8 @@ interface FooterHarnessOptions {
 	mode?: string;
 	/** The team's word the bar reads; absent is no team at all, so a case supplies what it draws. */
 	readName?: (ctx: any) => Promise<string | null>;
-	/** The main checkout's root the project cell reads; absent is a read that names nothing. */
-	readProject?: (cwd: string) => Promise<string | undefined>;
+	/** The home a path shortens against; absent is a fixture home, so a cell is stable across machines. */
+	home?: string;
 	/** The branch's distance from its upstream; absent is a branch nothing tracks. */
 	readTracking?: (cwd: string) => Promise<{ ahead: number; behind: number } | undefined>;
 	/** The repeat timer the bar arms; absent is recorded, so a case runs it instead of waiting. */
@@ -240,9 +242,8 @@ export async function withRegisteredFooter(
 	options: FooterHarnessOptions = {},
 ): Promise<void> {
 	await withAgentDir(async (agentDir) => {
-		// The bar loads its project and tracking readers by `import()` on the first install, so the
-		// modules are warmed here: the load is then a microtask and `settleRead` is enough to wait.
-		await import("../../../extensions/bytefly/footer/project.ts");
+		// The bar loads its tracking reader by `import()` on the first install, so the module is warmed
+		// here: the load is then a microtask and `settleRead` is enough to wait.
 		await import("../../../extensions/bytefly/footer/tracking.ts");
 		if (price) writeConfig(agentDir, "bytefly.json", { price });
 		const { pi } = makeFakePi();
@@ -271,8 +272,8 @@ export async function withRegisteredFooter(
 			notify: (body) => bodies.push(body),
 			// No roster by default: a suite that draws a chip supplies the word its row carries.
 			readName: options.readName ?? (async () => null),
-			// No repository by default either: the cell is absent unless a case names one.
-			readProject: options.readProject ?? (async () => undefined),
+			// A fixture home, so the path cell's spelling is the same on every machine.
+			readHome: () => options.home ?? "/home/u",
 			// And no upstream: the branch chip draws alone unless a case tracks one.
 			readTracking: options.readTracking ?? (async () => undefined),
 			interval,

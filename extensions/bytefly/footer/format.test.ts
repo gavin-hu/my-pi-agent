@@ -1,7 +1,6 @@
 import { describe, expect, test } from "bun:test";
-import type { ThinkingLevel } from "@earendil-works/pi-agent-core";
 import { GLYPHS } from "../../../lib/surface/tui/glyphs.ts";
-import { contextRole, formatCost, formatPercent, thinkingColor, truncateLabel } from "./render/format.ts";
+import { contextRole, formatCost, formatPercent, truncateLabel } from "./render/format.ts";
 import { compactStatus } from "./render/status.ts";
 
 describe("footer formatting", () => {
@@ -33,17 +32,6 @@ describe("footer formatting", () => {
 		expect(contextRole(71)).toBe("warn");
 		expect(contextRole(90)).toBe("warn");
 		expect(contextRole(91)).toBe("bad");
-	});
-
-	test("maps every thinking level to its theme token", () => {
-		expect(thinkingColor("off")).toBe("thinkingOff");
-		expect(thinkingColor("minimal")).toBe("thinkingMinimal");
-		expect(thinkingColor("low")).toBe("thinkingLow");
-		expect(thinkingColor("medium")).toBe("thinkingMedium");
-		expect(thinkingColor("high")).toBe("thinkingHigh");
-		expect(thinkingColor("xhigh")).toBe("thinkingXhigh");
-		expect(thinkingColor("max")).toBe("thinkingMax");
-		expect(thinkingColor("nonsense" as ThinkingLevel)).toBe("thinkingOff");
 	});
 
 	test("keeps a short label and truncates by display width", () => {

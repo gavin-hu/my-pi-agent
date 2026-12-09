@@ -23,7 +23,6 @@ import { createDelegationLedger } from "./delegation.ts";
 import { loadByteflyConfig } from "./price/config.ts";
 import { createFooter } from "./render/footer.ts";
 import { FOOTER_ROWS } from "./render/lines.ts";
-import type { ProjectReader } from "./project.ts";
 import type { TrackingReader } from "./tracking.ts";
 import type { TuiLike } from "./types.ts";
 import { unpricedBody, unpricedNotice } from "./unpriced.ts";
@@ -44,8 +43,10 @@ export interface FooterDeps {
 	notify?: (body: string) => void;
 	/** The team's word for this session, read for the chip; absent reads the session's own row. */
 	readName?: (ctx: ExtensionContext) => Promise<string | null>;
-	/** The main checkout's root, read for the project cell; absent asks git's `worktree list`. */
-	readProject?: (cwd: string) => Promise<string | undefined>;
+	/** The home a path shortens against; absent is the process's own. */
+	readHome?: () => string | undefined;
+	/** How much mail waits for this session; absent counts the bus's own inbox. */
+	readMail?: (ctx: ExtensionContext) => Promise<number>;
 	/** The branch's distance from its upstream, read for the branch chip; absent asks git. */
 	readTracking?: (cwd: string) => Promise<Tracking | undefined>;
 	/** The repeat timer behind that re-read; absent is the host's own. */
@@ -99,6 +100,38 @@ async function createRosterReader(pi: ExtensionAPI): Promise<(ctx: ExtensionCont
 	};
 }
 
+/**
+ * How many messages this session's inbox holds, read from the bus's own layout.
+ *
+ * A `readdir` on the roster tick, never on a frame — and never a take: the mail module's own rule is
+ * that waiting is a read, so a bar that counted by consuming would eat the mail it described. The
+ * modules arrive by `import()`, and a directory no bus ever wrote simply has no files.
+ */
+function inboxCounter(pi: ExtensionAPI): (ctx: ExtensionContext) => Promise<number> {
+	let modules:
+		| Promise<
+				[
+					typeof import("../../../lib/record/store/store-paths.ts"),
+					typeof import("../../../lib/record/session/self.ts"),
+					typeof import("../../../lib/record/session/layout.ts"),
+					typeof import("../../../lib/record/session/mail.ts"),
+				]
+		  >
+		| undefined;
+	return async (ctx) => {
+		const [store, self, layout, mail] = await (modules ??= Promise.all([
+			import("../../../lib/record/store/store-paths.ts"),
+			import("../../../lib/record/session/self.ts"),
+			import("../../../lib/record/session/layout.ts"),
+			import("../../../lib/record/session/mail.ts"),
+		]));
+		const id = self.sessionIdOf(ctx);
+		if (id === undefined) return 0;
+		const dir = await store.busDirForCwd(pi, ctx.cwd, getAgentDir());
+		return (await mail.listMessages(layout.busPaths(dir).inboxOf(id))).length;
+	};
+}
+
 /** The host's repeat timer, as the factory hands one out. */
 function hostInterval(ms: number, run: () => void): () => void {
 	const timer = setInterval(run, ms);
@@ -123,52 +156,11 @@ export function registerFooter(pi: ExtensionAPI, deps: FooterDeps = {}): void {
 	let liveTui: TuiLike | undefined;
 
 	/**
-	 * The repository's name reader, and the module behind it.
-	 *
-	 * Both land on the first install rather than at registration: the entry pays for what it registers,
-	 * and a bar nobody has installed has no cell to fill. The module is asked for once per process and
-	 * its reader is kept across a tree hop, because its own cache is keyed on the directory.
-	 */
-	let project: ProjectReader | undefined;
-	let projectModule: Promise<typeof import("./project.ts")> | undefined;
-
-	/** The word the project cell draws: the last read's answer, and never a lookup. */
-	const projectName = (): string | null => project?.name() ?? null;
-
-	/**
-	 * Ask the reader to look again, and repaint only when the word it draws moved.
-	 *
-	 * A read costs a process, so this is called where a session can have moved — an install and a turn's
-	 * start — and never from a render. A failed read leaves the cell as it was.
-	 */
-	const refreshProject = async (ctx: ExtensionContext): Promise<void> => {
-		const reader = project;
-		if (reader === undefined) return;
-		let changed: boolean;
-		try {
-			changed = await reader.sync(ctx);
-		} catch {
-			return;
-		}
-		if (changed) liveTui?.requestRender();
-	};
-
-	/** Load the reader once, then ask it for the cell the first read fills. */
-	const attachProject = (ctx: ExtensionContext): void => {
-		void (projectModule ??= import("./project.ts")).then(({ createProjectReader }) => {
-			project ??= createProjectReader(pi, { read: deps.readProject });
-			// A shutdown or a newer session may have landed while the module loaded; its read would fill
-			// a cell the next install is about to draw for another directory.
-			if (installed === ctx) void refreshProject(ctx);
-		});
-	};
-
-	/**
 	 * The branch's tracking reader, and the module behind it.
 	 *
-	 * Loaded and cleared exactly like the project reader, and asked to look again at every settle point
-	 * instead of once per directory: a commit moves the counts in place, so there is no directory key
-	 * they could hide behind.
+	 * Loaded on the first install rather than at registration and cleared on shutdown, and asked to look
+	 * again at every settle point: a commit moves the counts in place, so there is no directory key they
+	 * could hide behind.
 	 */
 	let tracking: TrackingReader | undefined;
 	let trackingModule: Promise<typeof import("./tracking.ts")> | undefined;
@@ -229,6 +221,31 @@ export function registerFooter(pi: ExtensionAPI, deps: FooterDeps = {}): void {
 	/** The name for the render: the last read, and never a lookup. */
 	const nameOf = (): string | null => ownName ?? null;
 
+	/** The count for the render: the last tick's answer, and never a read. */
+	let waiting: number | undefined;
+	const mailOf = (): number => waiting ?? 0;
+	const readMail = deps.readMail ?? inboxCounter(pi);
+
+	/**
+	 * Read the inbox again, and repaint only when the count moved.
+	 *
+	 * A tree that cannot be read is not an error surface: the badge is a nudge, so a failed count
+	 * leaves the last number rather than taking the bar down or clearing it.
+	 */
+	const refreshMail = async (): Promise<void> => {
+		const ctx = installed;
+		if (ctx === undefined) return;
+		let next: number;
+		try {
+			next = await readMail(ctx);
+		} catch {
+			return;
+		}
+		if (next === waiting) return;
+		waiting = next;
+		liveTui?.requestRender();
+	};
+
 	/** The installed reader, while a footer is up: the unpriced notice reads it after a turn. */
 	let installedRead: SnapshotReader | undefined;
 	/** The unpriced notice is once per session, so a re-install must not repeat it. */
@@ -243,10 +260,8 @@ export function registerFooter(pi: ExtensionAPI, deps: FooterDeps = {}): void {
 		stopTick = undefined;
 		installed = ctx;
 		void refreshName();
-		// The repository's cell is read off frame, like the name above it: a render asks the snapshot, and
-		// the snapshot asks the reader for the word it already holds.
-		attachProject(ctx);
-		// The counts beside the branch are read the same way, and re-read at every settle point below.
+		void refreshMail();
+		// The counts beside the branch are read off frame and re-read at every settle point below.
 		attachTracking(ctx);
 		// The bar is chrome under the editor slot, so a docked screen budgets `terminal − these rows`.
 		// Registering on install keeps it true across a tree hop; the owner key means a re-register
@@ -257,7 +272,7 @@ export function registerFooter(pi: ExtensionAPI, deps: FooterDeps = {}): void {
 			clearChromeBelow = registerChromeBelow("bytefly.footer", FOOTER_ROWS);
 		});
 		const config = loadByteflyConfig(ctx.cwd);
-		const read = createSnapshotReader(config, delegation, nameOf, projectName, trackingOf);
+		const read = createSnapshotReader(config, delegation, nameOf, deps.readHome, mailOf, trackingOf);
 		installedRead = read;
 
 		ctx.ui.setFooter((tui, _theme, footerData) => {
@@ -279,6 +294,7 @@ export function registerFooter(pi: ExtensionAPI, deps: FooterDeps = {}): void {
 		});
 		stopTick = interval(NAME_TICK_MS, () => {
 			void refreshName();
+			void refreshMail();
 		});
 	};
 
@@ -291,12 +307,11 @@ export function registerFooter(pi: ExtensionAPI, deps: FooterDeps = {}): void {
 		install(ctx);
 	});
 	pi.on("session_tree", (_event, ctx) => install(ctx));
-	// A session can move inside a run — entering a worktree changes the directory — so the repository is
-	// re-read where a run begins; a frame between the move and that read still draws the old word, which
-	// is the address the session was at rather than a guess.
+	// A session can move inside a run — entering a worktree changes the directory, and the cwd cell
+	// follows it on the next frame because the snapshot reads it from the context. The counts are not
+	// free, so they are re-read where a run begins.
 	pi.on("turn_start", (_event, ctx) => {
 		if (ctx.mode !== "tui") return;
-		void refreshProject(ctx);
 		// A commit lands during a run, so the counts are re-read where the run settles rather than only
 		// where the session moved.
 		void refreshTracking(ctx);
@@ -335,9 +350,9 @@ export function registerFooter(pi: ExtensionAPI, deps: FooterDeps = {}): void {
 		installed = undefined;
 		ownName = undefined;
 		liveTui = undefined;
-		// The next session reads its own repository and its own branch: a word or a count left here
-		// would be drawn before that read, for a directory the session may have left.
-		project?.clear();
+		waiting = undefined;
+		// The next session reads its own branch: a count left here would be drawn before that read, for a
+		// directory the session may have left.
 		tracking?.clear();
 		if (ctx.mode !== "tui") return;
 		ctx.ui.setFooter(undefined);

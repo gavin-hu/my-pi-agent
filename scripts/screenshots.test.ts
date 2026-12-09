@@ -185,20 +185,20 @@ describe("docs screenshots", () => {
 		}
 	});
 
-	test("the mode chip wears the seat's role, and the turn is the seat's", () => {
-		// The seat is a place the session chose rather than a warning, so the chip is painted in
-		// the accent role; the turn it frames is the round and the card its counts point at.
+	test("the seat is drawn on the name it belongs to, and the turn is the seat's", () => {
+		// The seat is a place the session chose, so its flag is accent — and it sits beside the teammate's
+		// name on the place line, not as a mode word on the row below, because one fact is stated once.
 		const size = SCREENS.chrome?.size ?? { width: 0, rows: 0 };
 		const lines = frameLines(SCREENS.chrome, size.width, size.rows);
 		const prose = lines.map((line) => stripTerminalSequences(line)).join("\n");
-		const footer = lines.find((line) => stripTerminalSequences(line).startsWith(`${GLYPHS.lead} lead`));
-		expect(footer?.startsWith(paint(theme, "accent", `${GLYPHS.lead} lead`))).toBe(true);
-		for (const phrase of ["board read round", "card show #", `${GLYPHS.joined} team ${CHROME_SNAPSHOT.teammateName}`]) {
+		const place = lines.find((line) =>
+			stripTerminalSequences(line).startsWith(`${GLYPHS.lead} ${CHROME_SNAPSHOT.teammateName}`),
+		);
+		expect(place?.startsWith(paint(theme, "accent", GLYPHS.lead))).toBe(true);
+		expect(stripTerminalSequences(place ?? "")).toContain(`${CHROME_SNAPSHOT.teammateName}${SEPARATORS.item}`);
+		for (const phrase of ["board read round", "card show #", `${GLYPHS.mail}${CHROME_SNAPSHOT.mail}`]) {
 			expect(prose).toContain(phrase);
 		}
-		expect(stripTerminalSequences(footer ?? "").startsWith(`${GLYPHS.lead} lead${SEPARATORS.item.trimEnd()}`)).toBe(
-			true,
-		);
 	});
 
 	test("every colour a screen draws comes from the shipped palette", () => {
