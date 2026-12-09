@@ -112,6 +112,15 @@ describe("the cover pages", () => {
 		const cards = stylesheet("../cards/cards.css");
 		expect(root(stylesheet("covers.css")), "covers.css: the :root block is not the cards'").toBe(root(cards));
 	});
+
+	test("is dark by construction, because it is the cards' block and no second palette", () => {
+		// A cover is the cards' poster in another box: `file://`, one appearance, the kit's dark tokens.
+		// The block above is the cards' verbatim, so a light palette can only arrive as a media query or
+		// a theme attribute — a palette this file and `cards.test.ts` would both miss.
+		const css = stylesheet("covers.css");
+		expect(css).not.toContain("prefers-color-scheme");
+		expect(css).not.toContain("[data-theme");
+	});
 });
 
 describe("the cover PNGs", () => {
