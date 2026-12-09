@@ -76,12 +76,13 @@ export function readingsOf(value: string | undefined): Readings | undefined {
 }
 
 /**
- * Whether a text holds something a reviewer can look at: a list, a fenced block, a capture, or the
- * one line that says there is nothing to look at.
+ * Whether a text holds something a reviewer can compare: a list, a fenced block, a capture, or the
+ * one line that says there is nothing to compare.
  *
- * The distinction is the frame's whole point — a surface a change touches is *shown* — so a
- * paragraph standing in for a sketch is the one thing `## Changes` refuses. Prose around the
- * structure is free: a subsection may say whatever it likes beside the block that carries it.
+ * Two sections owe it — the contracts and the risks — because both are a list of facts a person
+ * judges one by one, and a paragraph standing in for the list is the shape both refuse. A `— none:`
+ * line is structure too: a declared absence is a sentence a reviewer reads, where silence is one
+ * they have to interpret.
  */
 function holdsStructure(text: string): boolean {
 	if (itemsOf(text).length > 0) return true;
