@@ -10,7 +10,7 @@ import { afterAll, describe, expect, test } from "bun:test";
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { boardDir, boardRoot, dropRoot, FIXTURE_NOW } from "../../../test/helpers/standings-fixture.ts";
-import { readNames, retireName, type TeamFile } from "./team-retired.ts";
+import { readNames, retireName, type TeamFile } from "../../../lib/record/team/team-retired.ts";
 import { TEAM_FILE } from "../../../lib/record/team/retirement.ts";
 
 const ROOT = boardRoot("pi-team-retired-");

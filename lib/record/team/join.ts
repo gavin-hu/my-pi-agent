@@ -36,24 +36,23 @@
  */
 
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
-import { messageOf } from "../../../lib/base/errors.ts";
-import { type Membership, type MembershipSeams, membershipOf } from "../../../lib/record/session/membership.ts";
-import { type RosterSession, rosterStateOf } from "../../../lib/record/session/roster.ts";
-import { teammateOf } from "../../../lib/record/team/teammate.ts";
+import { messageOf } from "../../base/errors.ts";
+import { type Membership, type MembershipSeams, membershipOf } from "../session/membership.ts";
+import { type RosterSession, rosterStateOf } from "../session/roster.ts";
+import { teammateOf } from "./teammate.ts";
 import {
 	busLoaded,
 	NO_BUS_ERROR,
 	type Register,
 	type Registered,
 	type RegisterInput,
-} from "../../../lib/record/session/client.ts";
-import type { BoardSession, TeamState } from "./session.ts";
-import { stateOfRecord } from "./session.ts";
-import type { NamePool, Wearer } from "../../../lib/record/team/name.ts";
-import { type Retirement } from "../../../lib/record/team/retirement.ts";
+} from "../session/client.ts";
+import { stateOfRecord, type TeamState, type TeamStanding } from "./who.ts";
+import type { NamePool, Wearer } from "./name.ts";
+import { type Retirement } from "./retirement.ts";
 import { readNames } from "./team-retired.ts";
 
-export type { TeamState } from "./session.ts";
+export type { TeamState } from "./who.ts";
 
 /**
  * The part of the session a join reads: where it stands, the clock, and this machine's roster.
@@ -63,13 +62,41 @@ export type { TeamState } from "./session.ts";
  * liveness is judged by, and the records are the bus's word for this repository — read with this
  * machine named, so the pid in one of them can be compared with this process at all.
  */
-export type JoinSession = Pick<BoardSession, "team" | "ownRoster" | "now" | "defer"> & {
+export interface JoinSession {
+	/** Where this session stands on the team: the answer the last ask recorded. */
+	team: TeamStanding;
+	/** This machine's roster, so a pid in one of its rows may be compared with this process's. */
+	ownRoster(cwd: string): Promise<RosterSession[] | undefined>;
+	/** The clock a row's liveness is judged by. */
+	now(): number;
+	/**
+	 * The one module a join loads for itself: the host's own answer about this session, deferred for
+	 * the reason `who()` is — a join is the call that needs it, not a start.
+	 */
+	defer: JoinLoads;
 	/**
 	 * Test seam: the roster's process reads, so a case can say a pid was reused where this host
 	 * cannot answer a start time. The product supplies nothing, and `membershipAt` is the only reader.
 	 */
 	seams?: MembershipSeams;
-};
+}
+
+/** What a join defers: a structural face of the record an entry keeps, so both entries fit it. */
+export interface JoinLoads {
+	/** The host's own answer about this session, loaded where a name is asked for. */
+	self: { get(): Promise<{ sessionIdOf(ctx: ExtensionContext): string | undefined }> };
+}
+
+/** The part of the board's store a name read needs: where it is, its lock, and the team's settings. */
+export interface NameStore {
+	dir: string;
+	lockDir(): string;
+	/** The team's stated names, which a take may choose from. */
+	config(): { teammates: readonly string[] };
+}
+
+/** What {@link namePool} reads a session for: this machine's roster, the store, and the clock. */
+export type NameSession = Pick<JoinSession, "ownRoster" | "now"> & { store(cwd: string): Promise<NameStore> };
 
 /**
  * The names a take may choose from, read from this repository in one pass.
@@ -85,7 +112,7 @@ export type JoinSession = Pick<BoardSession, "team" | "ownRoster" | "now" | "def
  * this nor the retired record's file layer.
  */
 export async function namePool(
-	session: Pick<BoardSession, "ownRoster" | "store" | "now">,
+	session: NameSession,
 	cwd: string,
 	mine: string | undefined,
 ): Promise<Omit<NamePool, "id" | "wanted" | "take">> {

@@ -19,7 +19,7 @@ import { fakeCtx } from "../../test/helpers/context.ts";
 import { createFakePi } from "../../test/helpers/fakes.ts";
 import { GLYPHS, STATUS_KEYS } from "../../lib/surface/tui/glyphs.ts";
 import type { Membership } from "../../lib/record/session/membership.ts";
-import { causeOf, JOIN_DOORS, notOnTeam } from "./card/join.ts";
+import { causeOf, JOIN_DOORS, notOnTeam } from "../../lib/record/team/join.ts";
 import { noTeamLine } from "./card/hand-text.ts";
 import { createLeadRuntime, type LeadDeps, noTeamRefusal } from "./runtime.ts";
 
