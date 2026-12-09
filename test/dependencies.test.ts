@@ -39,7 +39,8 @@ import {
 import { tempDir } from "./helpers/env.ts";
 import {
 	cachedSpecifiers,
-	entrypoints,
+	entryName,
+	manifestEntries,
 	packageOf,
 	resolveFile,
 	staticGraph,
@@ -48,14 +49,8 @@ import {
 
 const REPO = join(import.meta.dir, "..");
 
-/** Every extension entry on disk, sorted by name. */
-const ENTRIES = entrypoints(join(REPO, "extensions"));
-
-/** The extension an entry belongs to: `extensions/<name>/index.ts`. */
-function extensionOf(entry: string): string {
-	const parts = entry.split(/[\\/]/);
-	return parts[parts.length - 2] ?? "";
-}
+/** Every entry Pi is handed, from the root manifest: the list a budget or a deferral is counted over. */
+const ENTRIES = manifestEntries(REPO);
 
 interface PackageJson {
 	dependencies?: Record<string, string>;
@@ -472,13 +467,13 @@ describe("registration module budget", () => {
 		// `lib/notice.ts`, while the one that builds it and the one that draws it do (#658).
 		const viaHandler = ["goal", "todo", "plan", "memory", "board"];
 		const notice = join(REPO, "lib/kernel/host", "notice.ts");
-		const paying = ENTRIES.filter((entry) => viaHandler.includes(extensionOf(entry)) && staticGraph(entry).has(notice));
-		expect(paying.map(extensionOf), "load the rule inside the context handler that calls it").toEqual([]);
+		const paying = ENTRIES.filter((entry) => viaHandler.includes(entryName(entry)) && staticGraph(entry).has(notice));
+		expect(paying.map(entryName), "load the rule inside the context handler that calls it").toEqual([]);
 		// The two that pay it are the premise of no row moving: `pending` assembles the notice and
 		// bytefly draws it, and a source no longer builds one.
 		const loaders = ["bytefly", "pending"];
 		const missing = loaders.filter((name) => {
-			const entry = ENTRIES.find((candidate) => extensionOf(candidate) === name);
+			const entry = ENTRIES.find((candidate) => entryName(candidate) === name);
 			return entry === undefined || !staticGraph(entry).has(notice);
 		});
 		expect(missing, "the notice's own loaders are what make the zero-raise shape work").toEqual([]);
@@ -491,10 +486,10 @@ describe("registration module budget", () => {
 		// is a static import somebody put back. `session-bus` is the exception and owns the writer:
 		// its store and mail stores are synchronous factories whose methods close over `busPaths`,
 		// so an async factory would be the price of its row falling.
-		const carriers = ENTRIES.filter((entry) => !["session-bus"].includes(extensionOf(entry)));
+		const carriers = ENTRIES.filter((entry) => !["session-bus"].includes(entryName(entry)));
 		const reached = carriers.filter((entry) => staticGraph(entry).has(join(REPO, "lib/shared/session/layout.ts")));
-		expect(reached.map(extensionOf), "load the layer inside the read that spells a path").toEqual([]);
-		const owner = ENTRIES.find((entry) => extensionOf(entry) === "session-bus");
+		expect(reached.map(entryName), "load the layer inside the read that spells a path").toEqual([]);
+		const owner = ENTRIES.find((entry) => entryName(entry) === "session-bus");
 		expect(owner, "the bus's own entry is the layer's owner").toBeDefined();
 		expect(
 			staticGraph(owner as string).has(join(REPO, "lib/shared/session/layout.ts")),

@@ -15,7 +15,7 @@
  * layer violation is a dependency whether it is deferred or erased by `tsc`.
  */
 
-import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
+import { existsSync, readFileSync, statSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import type { Node } from "typescript";
 import {
@@ -236,25 +236,21 @@ export function staticGraph(entry: string, read: SpecifierReader = staticSpecifi
 	return seen;
 }
 
-/**
- * Every entrypoint on disk, sorted by extension name.
- *
- * This is the tree's shape rather than the package's claim; `manifestEntries`
- * reads the paths Pi is actually handed, which is the difference a reading cares
- * about.
- */
-export function entrypoints(extensionsDir: string): string[] {
-	return readdirSync(extensionsDir, { withFileTypes: true })
-		.filter((entry) => entry.isDirectory() && existsSync(join(extensionsDir, entry.name, "index.ts")))
-		.map((entry) => entry.name)
-		.sort()
-		.map((name) => join(extensionsDir, name, "index.ts"));
-}
-
 /** Every entry `package.json`'s `pi` manifest declares, resolved, in manifest order. */
 export function manifestEntries(packageRoot: string): string[] {
 	const manifest = JSON.parse(readFileSync(join(packageRoot, "package.json"), "utf-8")) as {
 		pi?: { extensions?: string[] };
 	};
 	return (manifest.pi?.extensions ?? []).map((path) => resolve(packageRoot, path));
+}
+
+/**
+ * An entry's name: the directory that holds it.
+ *
+ * `extensions/board/index.ts` and `packages/bytefly/extensions/board/index.ts` are both `board` — the name
+ * a budget row or a home verdict is keyed by, whichever package root the entry sits under. Derived from the
+ * path rather than from a layout, so the two graph readers and the bench agree on what an entry is called.
+ */
+export function entryName(entry: string): string {
+	return entry.split(/[\\/]/).at(-2) ?? "";
 }

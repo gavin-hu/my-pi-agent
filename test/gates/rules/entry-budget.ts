@@ -11,6 +11,7 @@
  * 52 and the rows fell with them.
  */
 
+import { entryName } from "../../helpers/graph.ts";
 import { drifted, type Row } from "../../helpers/ratchet.ts";
 import { entriesOf, reach } from "../graph.ts";
 import type { Law } from "../law.ts";
@@ -54,14 +55,9 @@ const ENTRY_BUDGET: readonly Row[] = [
 	{ key: "file-browse", height: 2, why: "the tool and the page it opens" },
 ];
 
-/** The extension an entry belongs to. */
-function nameOf(entry: string): string {
-	return entry.split("/")[1] ?? "";
-}
-
 /** Every entry's registration graph, as the ratchet reads it: a key and a count. */
 function sizesOf(tree: Tree): Map<string, number> {
-	return new Map(entriesOf(tree).map((entry) => [nameOf(entry), reach(tree, entry, true).size]));
+	return new Map(entriesOf(tree).map((entry) => [entryName(entry), reach(tree, entry, true).size]));
 }
 
 export const entryBudget: Law = {
