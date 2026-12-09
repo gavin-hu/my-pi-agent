@@ -21,7 +21,7 @@ import { type Tree, withFiles } from "../tree.ts";
 const SUITE_BAR = 400;
 
 /** The ceiling above the named heights' sum, which only a split lowers. */
-const LONG_SUITE_TOTAL = 46183;
+const LONG_SUITE_TOTAL = 45648;
 
 /** One named suite: its height in lines, and the worlds it holds. */
 interface NamedSuite {

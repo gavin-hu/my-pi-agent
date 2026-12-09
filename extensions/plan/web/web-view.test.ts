@@ -25,7 +25,7 @@ import {
 	REVIEW_PAGE,
 	REVIEW_PAINT_MS,
 } from "../../../test/helpers/plan-browser.ts";
-import { formatFeedback } from "../feedback.ts";
+import { LEDGER_SCHEMA, renderLedger } from "../ledger.ts";
 import type { ReviewCaller } from "../types.ts";
 import { reviewPageData, type ReviewPageData } from "./web-payload.ts";
 import { handleReviewRequest, REVIEW_ROUTES } from "./web-router.ts";
@@ -43,7 +43,13 @@ const WRITE_MARKUP = ['id="approve"', 'id="save"', 'id="cancel"', 'class="bf-app
 
 describe("a viewer's island", () => {
 	test("names the viewer, and gives it no decision", () => {
-		const content = formatFeedback("# Plan\n\nBody\n", [{ anchor: 2, comment: "why" }]);
+		const content = `# Plan\n\nBody\n\n${renderLedger({
+			schema: LEDGER_SCHEMA,
+			revision: 1,
+			sections: {},
+			deviations: [],
+			notes: [{ at: "2026-12-09T10:00:00.000Z", section: "context", text: "why" }],
+		})}`;
 		const data = reviewPageData({
 			base: "",
 			path: "~/.pi/agent/plans/probe/plan.md",
@@ -57,8 +63,8 @@ describe("a viewer's island", () => {
 
 		expect(data.role).toBe("viewer");
 		expect(data.canApprove).toBe(false);
-		// Reading a plan includes the notes already in it: they are the file's own text.
-		expect(data.annotations.map((annotation) => annotation.comment)).toEqual(["why"]);
+		// Reading a plan includes the notes already in it: they are the file's own record.
+		expect(data.notes.map((placed) => placed.note.text)).toEqual(["why"]);
 	});
 });
 

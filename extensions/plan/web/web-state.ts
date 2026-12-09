@@ -14,7 +14,7 @@
 export const WEB_STATE_JS = String.raw`  var dataNode = document.getElementById("review-data");
   // The caps come from the island, which takes them from the server's own
   // validation; the fallback only guards a page whose island failed to parse.
-  var fallback = { blocks: [], annotations: [], outline: [], steps: { done: 0, total: 0 }, code: {}, limits: { comments: 200, comment: 2000, quote: 500 }, token: "" };
+  var fallback = { blocks: [], notes: [], outline: [], steps: { done: 0, total: 0 }, code: {}, limits: { notes: 200, note: 2000, quote: 500 }, token: "" };
   var data = fallback;
   if (dataNode && dataNode.textContent) {
     try { data = JSON.parse(dataNode.textContent); } catch (error) { data = fallback; }
@@ -29,12 +29,26 @@ export const WEB_STATE_JS = String.raw`  var dataNode = document.getElementById(
   // What a body-less conflict says. A 409 the server explained is reported in its
   // own words: a plan that moved under the page lands here.
   var PLAN_MOVED = "The plan changed on disk \u2014 reload to review again.";
-  var annotations = Array.isArray(data.annotations) ? data.annotations.slice() : [];
   /**
-   * The field notes the plan carries, and the ones this tab added: the same list the page draws
-   * under a promise row, so a repaint reads it instead of the DOM.
+   * The island's notes as the one list this page draws and posts.
+   *
+   * A placed note answers where it sits as well as what it says; the page keeps the line it was
+   * handed and adds the line a note written here was written on, so one shape is drawn, edited,
+   * settled and sent — the record the server stores is the fields { at, section, quote, text,
+   * resolved } and line never leaves the tab.
    */
-  var fieldNotes = Array.isArray(data.fieldNotes) ? data.fieldNotes.slice() : [];
+  function placedNotes(list) {
+    if (!Array.isArray(list)) return [];
+    return list.map(function (placed) {
+      var note = placed && placed.note ? placed.note : placed;
+      var one = { at: note.at, section: note.section, text: note.text };
+      if (typeof note.quote === "string") one.quote = note.quote;
+      if (note.resolved === true) one.resolved = true;
+      if (typeof placed.line === "number") one.line = placed.line;
+      return one;
+    });
+  }
+  var notes = placedNotes(data.notes);
   var saved = false;
   var approved = false;
   var closed = false;

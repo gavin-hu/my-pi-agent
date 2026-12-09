@@ -11,7 +11,7 @@ import { splitModule } from "../../../test/helpers/bundle.ts";
 import { REVIEW_CLIENT_JS } from "./web-client.ts";
 import { WEB_NOTE_JS } from "./web-note.ts";
 import { WEB_VIEWS_JS } from "./web-views.ts";
-import { approveReview, cancelReview, saveReview, submitAnnotations, WEB_SETTLE_JS } from "./web-settle.ts";
+import { approveReview, cancelReview, saveReview, submitNotes, WEB_SETTLE_JS } from "./web-settle.ts";
 import { RUNTIME_PROVIDES } from "../../../lib/surface/page/client-script.ts";
 
 describe("review client", () => {
@@ -67,8 +67,8 @@ describe("review client", () => {
 	test("shows the server's own reason when a write conflicts", () => {
 		// A 409 is the plan having moved on disk, and the server's sentence says so, so the
 		// page must not assume anything else.
-		const submit = String(submitAnnotations);
-		expect(submit).toContain("function submitAnnotations(");
+		const submit = String(submitNotes);
+		expect(submit).toContain("function submitNotes(");
 		// The parsed body carries the server's sentence, so a conflict says which of the two
 		// it was rather than always the plan-changed one.
 		expect(submit).toContain("body.error");
@@ -145,8 +145,8 @@ describe("review client", () => {
 			"const keepFocus = !!(deps.focused && deps.focused !== planEl && planEl.contains(deps.focused));",
 		);
 		expect(REVIEW_CLIENT_JS).toContain('active.querySelector(".bf-block__add")');
-		expect(REVIEW_CLIENT_JS).toContain("Comment added.");
-		expect(REVIEW_CLIENT_JS).toContain("Comment updated.");
+		expect(REVIEW_CLIENT_JS).toContain("Note added.");
+		expect(REVIEW_CLIENT_JS).toContain("Note updated.");
 	});
 
 	test("keys its unsaved draft on the plan revision and this tab", () => {
@@ -155,7 +155,7 @@ describe("review client", () => {
 		expect(REVIEW_CLIENT_JS).toContain('var DRAFT_KEY = "bf-review-draft"');
 		expect(REVIEW_CLIENT_JS).toContain("window.sessionStorage.setItem(DRAFT_KEY");
 		expect(REVIEW_CLIENT_JS).toContain('draft.rev !== String(data.rev || "")');
-		expect(REVIEW_CLIENT_JS).toContain("var mine = annotations.filter(isMine);");
+		expect(REVIEW_CLIENT_JS).toContain("var mine = notes.slice();");
 		// A viewer writes nothing, so it keeps no draft to restore: the reader's page has no
 		// composer for one to belong to.
 		expect(REVIEW_CLIENT_JS).toContain('var restoredTyping = role === "viewer" ? undefined : restoreDraft();');
@@ -222,7 +222,7 @@ describe("review client", () => {
 		expect(REVIEW_CLIENT_JS).toContain("Add or discard the comment you are writing.");
 		expect(REVIEW_CLIENT_JS).toContain('getElementById("step-fact")');
 		expect(REVIEW_CLIENT_JS).toContain('button.id = "undo-delete"');
-		expect(REVIEW_CLIENT_JS).toContain("function removeComment(index)");
+		expect(REVIEW_CLIENT_JS).toContain("function removeNote(note)");
 	});
 
 	test("leaves the shortcut sheet's Esc to the shared dialog runtime", () => {
@@ -285,8 +285,8 @@ describe("review client", () => {
 
 	test("takes its caps from the island instead of retyping them", () => {
 		expect(REVIEW_CLIENT_JS).toContain("var limits = data.limits || fallback.limits;");
-		expect(REVIEW_CLIENT_JS).toContain("area.maxLength = limits.comment;");
-		expect(REVIEW_CLIENT_JS).toContain("annotations.length + fieldNotes.length >= limits.comments");
+		expect(REVIEW_CLIENT_JS).toContain("area.maxLength = limits.note;");
+		expect(REVIEW_CLIENT_JS).toContain("notes.length >= limits.notes");
 		expect(REVIEW_CLIENT_JS).toContain("slice(0, limits.quote)");
 		expect(REVIEW_CLIENT_JS).not.toContain(">= 200");
 	});

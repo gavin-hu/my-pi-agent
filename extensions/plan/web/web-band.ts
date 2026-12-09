@@ -43,12 +43,12 @@ function bandDocument(): BandDocument {
  * The row's two counts. A plan with no Steps section has no progress to show, so that chip is
  * blank rather than `0/0` — the rail hides that row for the same reason.
  */
-export function paintBandCounts(steps: BandSteps, comments: readonly { resolved?: boolean }[]): void {
+export function paintBandCounts(steps: BandSteps, notes: readonly { resolved?: boolean }[]): void {
 	const doc = bandDocument();
 	const counts = doc.getElementById("band-steps");
 	if (counts) counts.textContent = steps.total === 0 ? "" : `${steps.done}/${steps.total}`;
-	const notes = doc.getElementById("band-comments");
-	if (notes) notes.textContent = String(comments.filter((note) => note.resolved !== true).length);
+	const open = doc.getElementById("band-comments");
+	if (open) open.textContent = String(notes.filter((note) => note.resolved !== true).length);
 }
 
 /** The row's view chip, in the words the switch itself uses. */

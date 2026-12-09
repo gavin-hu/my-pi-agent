@@ -14,8 +14,7 @@ import { sectionDigests } from "./doc/digest.ts";
 import { type ReviewBaselines, reviewPlan, runBrowserReview } from "./review.ts";
 import { planCtx, makePlanPi, storedSamplePlan } from "../../test/helpers/fixtures/plan.ts";
 import { fakePlanRuntime, type PlanCommandOptions } from "../../test/helpers/plan-command.ts";
-
-import type { PlanAnnotation } from "./feedback.ts";
+import { postedNote } from "../../test/helpers/fixtures/plan-web.ts";
 
 import type { PlanReviewOptions, PlanReviewResult, PlanWebReview } from "./web.ts";
 
@@ -221,9 +220,9 @@ describe("review gate", () => {
 		expect(starts).toEqual([]);
 	});
 
-	test("an approval carries the comments the page collected", async () => {
-		const annotations: PlanAnnotation[] = [{ anchor: 0, quote: "one", comment: "ship it" }];
-		const { web, closes } = webThatResolves({ status: "approved", plan: storedSamplePlan(), annotations });
+	test("an approval carries the notes the page collected", async () => {
+		const notes = [postedNote("steps", "ship it", { quote: "one" })];
+		const { web, closes } = webThatResolves({ status: "approved", plan: storedSamplePlan(), notes });
 		const { ctx } = tuiCtx([{ action: "browser" }]);
 
 		const decision = await reviewPlan({
@@ -234,14 +233,14 @@ describe("review gate", () => {
 			plan: storedSamplePlan(),
 		});
 
-		expect(decision).toMatchObject({ action: "approve", comments: annotations });
+		expect(decision).toMatchObject({ action: "approve", notes });
 		expect(closes).toEqual([1]);
 	});
 
 	test("a save comes back as a browser refinement, not an approval", async () => {
-		const annotations: PlanAnnotation[] = [{ anchor: 0, quote: "one", comment: "make it concrete" }];
-		const revised = { ...storedSamplePlan(), content: "# Plan\n> [!REVIEW] make it concrete" };
-		const { web } = webThatResolves({ status: "saved", plan: revised, annotations });
+		const notes = [postedNote("steps", "make it concrete", { quote: "one" })];
+		const revised = storedSamplePlan();
+		const { web } = webThatResolves({ status: "saved", plan: revised, notes });
 		const { ctx } = tuiCtx([{ action: "browser" }]);
 
 		const decision = await reviewPlan({
@@ -252,14 +251,16 @@ describe("review gate", () => {
 			plan: storedSamplePlan(),
 		});
 
-		expect(decision).toMatchObject({ action: "refine", fromBrowser: true, comments: annotations });
+		expect(decision).toMatchObject({ action: "refine", fromBrowser: true, notes });
 		if (decision.action !== "refine") throw new Error("expected a refinement");
 		expect(decision.refinement).toContain("make it concrete");
-		expect(decision.plan.content).toContain("[!REVIEW]");
+		// A note is a record in the ledger, not a marker in the body: the plan the model is handed
+		// is the text the page rendered.
+		expect(decision.plan.content).toBe(revised.content);
 	});
 
-	test("a save with no comments returns to the review screen", async () => {
-		const { web } = webThatResolves({ status: "saved", plan: storedSamplePlan(), annotations: [] });
+	test("a save with no notes returns to the review screen", async () => {
+		const { web } = webThatResolves({ status: "saved", plan: storedSamplePlan(), notes: [] });
 		const { ctx } = tuiCtx([{ action: "browser" }, { action: "approve" }]);
 		const seam = baselines();
 
@@ -319,12 +320,12 @@ describe("review gate", () => {
 
 		expect(decision).toMatchObject({ action: "refine", refinement: "add tests", fromBrowser: false });
 		if (decision.action !== "refine") throw new Error("expected a refinement");
-		expect(decision.comments).toEqual([]);
+		expect(decision.notes).toEqual([]);
 	});
 
 	test("the baseline is what the screen showed, not what the page opened", async () => {
 		const current = storedSamplePlan("# New plan");
-		const { web, starts } = webThatResolves({ status: "approved", plan: current, annotations: [] });
+		const { web, starts } = webThatResolves({ status: "approved", plan: current, notes: [] });
 		const { ctx } = tuiCtx([{ action: "browser" }]);
 		const seam = baselines("# Old plan");
 

@@ -17,7 +17,6 @@
  */
 
 import { createHash } from "node:crypto";
-import { stripFeedback } from "./feedback.ts";
 import { type DocSection, scanDoc } from "./doc/scan.ts";
 import { type SectionId, sectionIdOf, sectionTitle } from "./doc/sections.ts";
 import { sectionWords } from "./doc/words.ts";
@@ -27,7 +26,7 @@ import { DIGEST_LENGTH } from "./ledger.ts";
 export function signableText(section: DocSection): string {
 	// The body, never the heading: a heading is presentation, and an id already names the section.
 	// This is what lets a rename keep every stored approval instead of voiding the store.
-	return sectionWords(stripFeedback(section.body));
+	return sectionWords(section.body);
 }
 
 /** One section's digest: {@link DIGEST_LENGTH} hex characters of the text it signs. */
