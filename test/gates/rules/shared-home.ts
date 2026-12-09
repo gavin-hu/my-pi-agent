@@ -13,6 +13,7 @@
  * reaches owes a move to `test/`, not a deletion).
  */
 
+import { entryName } from "../../helpers/graph.ts";
 import { entriesOf, reach } from "../graph.ts";
 import type { Law } from "../law.ts";
 import { type Tree, withFiles } from "../tree.ts";
@@ -79,7 +80,7 @@ function slotFor(map: Map<string, Slot>, path: string): Slot {
 function reaches(tree: Tree): Map<string, Reach> {
 	const map = new Map<string, Slot>();
 	for (const entry of entriesOf(tree)) {
-		const name = entry.split("/")[1] ?? "";
+		const name = entryName(entry);
 		for (const path of reach(tree, entry)) slotFor(map, path).entries.add(name);
 	}
 	const scripts = tree

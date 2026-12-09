@@ -22,7 +22,7 @@
 import { spawnSync } from "node:child_process";
 import { join } from "node:path";
 import { displayPath } from "../lib/kernel/core/text.ts";
-import { manifestEntries, packageOf, staticGraph, staticSpecifiers } from "../test/helpers/graph.ts";
+import { entryName, manifestEntries, packageOf, staticGraph, staticSpecifiers } from "../test/helpers/graph.ts";
 import { printTable } from "./cli.ts";
 
 /** Children per entry. Each pays the entry's graph once, so a repeat is a new process. */
@@ -70,17 +70,11 @@ export interface Reading {
 	shared: SharedModule[];
 }
 
-/** The extension name an entry belongs to: `extensions/<name>/index.ts`. */
-function nameOf(entry: string): string {
-	const parts = entry.split(/[\\/]/);
-	return parts[parts.length - 2] ?? entry;
-}
-
 /** What one entry evaluates, and the `lib/` and duplicated parts of it. */
 function rowOf(entry: string, modules: Set<string>, packageRoot: string, times: ReadonlyMap<string, number>): GraphRow {
 	const libDir = join(packageRoot, "lib");
 	return {
-		name: nameOf(entry),
+		name: entryName(entry),
 		entry,
 		modules: modules.size,
 		lib: [...modules].filter((file) => file.startsWith(libDir)).length,
