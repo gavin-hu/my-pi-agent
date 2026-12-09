@@ -14,7 +14,13 @@ import { tempDir } from "../../../test/helpers/env.ts";
 import { makeTempTracker } from "../../../test/helpers/git.ts";
 import { buildPanel, focusPanel, selectedLine } from "../../../test/helpers/fixtures/panel.ts";
 import { makeStore } from "../../../test/helpers/fixtures/picker.ts";
-import { fakeSettingsSurface, documentFor, settingDescriptor, settingView, settingsSnapshot } from "../../../test/helpers/fixtures/settings.ts";
+import {
+	fakeSettingsSurface,
+	documentFor,
+	settingDescriptor,
+	settingView,
+	settingsSnapshot,
+} from "../../../test/helpers/fixtures/settings.ts";
 import { settle } from "../../../test/helpers/process.ts";
 import { settingViews } from "./settings.ts";
 import { createSettingsRuntime } from "./settings-runtime.ts";
@@ -127,13 +133,13 @@ describe("the rows only Global writes", () => {
  */
 describe("a leaf both documents state", () => {
 	const doc = (id: string, value: unknown): Record<string, unknown> => documentFor(settingDescriptor(id), value);
-	const rows = (
-		id: string,
-		global: Record<string, unknown>,
-		project: Record<string, unknown>,
-		width = 200,
-	): string =>
-		factRows({ width, section: "settings", setting: settingView(settingsSnapshot({ global, project }), "project", id), paths: PATHS })
+	const rows = (id: string, global: Record<string, unknown>, project: Record<string, unknown>, width = 200): string =>
+		factRows({
+			width,
+			section: "settings",
+			setting: settingView(settingsSnapshot({ global, project }), "project", id),
+			paths: PATHS,
+		})
 			.map((line) => (typeof line === "string" ? line : line.text))
 			.join("\n");
 
