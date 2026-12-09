@@ -10,7 +10,7 @@
 
 import { afterAll, describe, expect, test } from "bun:test";
 import type { Unregistered } from "../../../lib/record/session/client.ts";
-import { actorOf } from "../domain/session.ts";
+import { actorOf } from "../card/session.ts";
 import { advance } from "../../../test/helpers/board-flow.ts";
 import { takeSeatFor } from "../../../test/helpers/board.ts";
 import { registeredRecord } from "../../../test/helpers/bus.ts";

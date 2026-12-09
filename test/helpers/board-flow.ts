@@ -16,8 +16,8 @@ import { personActor } from "../../lib/record/board/sign.ts";
 import type { Verification } from "../../lib/record/board/contract.ts";
 import type { Actor } from "../../lib/record/board/contract.ts";
 import type { Lane } from "../../lib/record/board/lane.ts";
-import { type BoardStore, createStore } from "../../extensions/board/domain/door.ts";
-import { boardConfig } from "../../extensions/board/domain/config.ts";
+import { type BoardStore, createStore } from "../../extensions/board/card/door.ts";
+import { boardConfig } from "../../extensions/board/card/config.ts";
 import { DEFAULT_WIP, MAX_WIP } from "../../lib/record/board/settings.ts";
 
 /**

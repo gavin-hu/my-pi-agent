@@ -30,7 +30,7 @@ import { signingBoard } from "../../test/helpers/board-command.ts";
 import { boardResultText } from "../../test/helpers/fixtures/board-cards.ts";
 import { tempDir } from "../../test/helpers/env.ts";
 import { makeTempTracker } from "../../test/helpers/git.ts";
-import type { VerifyRun } from "./domain/answer.ts";
+import type { VerifyRun } from "./card/answer.ts";
 import { MAX_NOTE } from "../../lib/record/board/card.ts";
 
 const temps = makeTempTracker();

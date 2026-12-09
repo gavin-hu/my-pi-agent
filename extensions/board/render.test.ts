@@ -14,7 +14,7 @@ import { fakeTheme } from "../../test/helpers/fakes.ts";
 import { makeTempTracker } from "../../test/helpers/git.ts";
 import { boardHarness } from "../../test/helpers/board.ts";
 import { registerTools } from "./tools.ts";
-import type { BoardDetails } from "./domain/answer.ts";
+import type { BoardDetails } from "./card/answer.ts";
 import { stubDeferred } from "../../test/helpers/board.ts";
 
 const temps = makeTempTracker();

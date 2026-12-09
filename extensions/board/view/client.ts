@@ -33,11 +33,11 @@ import { MARKDOWN_VIEW_JS, NOTE_POLICY_JS } from "../../../lib/surface/page/mark
 import { namesScript } from "../../../lib/surface/page/names.ts";
 import { THEME_TOGGLE_JS } from "../../../lib/surface/page/theme.ts";
 import { MARKDOWN_WALK_SHAPE } from "../../../lib/surface/web/markdown.ts";
-import { ACTIVITY_LABEL_JS } from "../domain/activity.ts";
-import { REASON_FOR_JS } from "../domain/reason.ts";
-import { HELD_SENTENCE_JS, RAN_CLAUSE_JS } from "../domain/round-text.ts";
-import { skippedText } from "../domain/skipped.ts";
-import { DECISION_LABEL_JS, DECISION_RANK_JS, DECISION_TONE_JS, REASON_TONE_JS } from "../domain/tone.ts";
+import { ACTIVITY_LABEL_JS } from "../card/activity.ts";
+import { REASON_FOR_JS } from "../card/reason.ts";
+import { HELD_SENTENCE_JS, RAN_CLAUSE_JS } from "../card/round-text.ts";
+import { skippedText } from "../card/skipped.ts";
+import { DECISION_LABEL_JS, DECISION_RANK_JS, DECISION_TONE_JS, REASON_TONE_JS } from "../card/tone.ts";
 import { activeJs } from "./active.ts";
 import { BOARD_CARD_JS } from "./card.ts";
 import { dialogFragment } from "./dialog.ts";

@@ -33,11 +33,11 @@ import {
 	type TailSection,
 	toolDetails,
 } from "../../lib/surface/tui/tool.ts";
-import type { ArchiveOutcome, BoardDetails } from "./domain/answer.ts";
-import { BoardParams, CardParams } from "./domain/params.ts";
-import type { RoundSummary } from "./domain/round.ts";
-import { type RoundTally as BoardTally, roundTally } from "./domain/round-text.ts";
-import { DECISION_TONE, type DecisionKind, LANE_WORDS } from "./domain/tone.ts";
+import type { ArchiveOutcome, BoardDetails } from "./card/answer.ts";
+import { BoardParams, CardParams } from "./card/params.ts";
+import type { RoundSummary } from "./card/round.ts";
+import { type RoundTally as BoardTally, roundTally } from "./card/round-text.ts";
+import { DECISION_TONE, type DecisionKind, LANE_WORDS } from "./card/tone.ts";
 import { boardRowLineFor } from "./rows.ts";
 import { TONE_ROLE } from "./tone.ts";
 

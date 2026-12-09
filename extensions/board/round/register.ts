@@ -28,7 +28,7 @@ import {
 	type Unregister,
 } from "../../../lib/record/session/client.ts";
 import { lazy } from "../../../lib/host/lazy.ts";
-import { type BoardSession, openBoardSession } from "../domain/session.ts";
+import { type BoardSession, openBoardSession } from "../card/session.ts";
 import type { BoardDeferred } from "../index.ts";
 import { registerCommands } from "./commands.ts";
 

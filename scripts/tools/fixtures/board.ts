@@ -9,13 +9,13 @@
 
 import { join } from "node:path";
 import type { Card } from "../../../lib/record/board/card.ts";
-import { buildRound } from "../../../extensions/board/domain/round.ts";
-import { formatRound } from "../../../extensions/board/domain/round-text.ts";
-import { missingSign } from "../../../extensions/board/domain/lead.ts";
-import { CLAIM_NEXT, formatBoard, formatCard } from "../../../extensions/board/domain/row.ts";
+import { buildRound } from "../../../extensions/board/card/round.ts";
+import { formatRound } from "../../../extensions/board/card/round-text.ts";
+import { missingSign } from "../../../extensions/board/card/lead.ts";
+import { CLAIM_NEXT, formatBoard, formatCard } from "../../../extensions/board/card/row.ts";
 import { slugify } from "../../../extensions/plan/plans.ts";
 import { repoStoreDir } from "../../../lib/record/store/repo-key.ts";
-import type { BoardDetails } from "../../../extensions/board/domain/answer.ts";
+import type { BoardDetails } from "../../../extensions/board/card/answer.ts";
 import type { ToolFixture } from "./types.ts";
 
 const NOW = 1_760_000_000_000;

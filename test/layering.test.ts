@@ -138,7 +138,7 @@ function ringEdges(): Edge[] {
  * The one `lib/record/workflow/` module an extension may import: the closed verb table, because a
  * tool registers the actions it offers and a refusal names the verb it refused.
  *
- * It is the whole list now. The board's domain left `lib/` for `extensions/board/domain/`, so every
+ * It is the whole list now. The board's rules left `lib/` for `extensions/board/card/`, so every
  * other module an extension might have wanted is another extension's internals, and
  * `test/boundaries.test.ts` refuses those — the stronger rule, and the shorter table.
  */
@@ -320,8 +320,8 @@ describe("the rings", () => {
 		]);
 	});
 
-	test("the round, the entry's second half (#1182), reaches the cards through lib and never their modules", () => {
-		expect(offenders(join("board", "round"), ["extensions/board/card/", "extensions/board/seat/"])).toEqual([]);
+	test("the round, the entry's second half (#1182), reaches no other extension — the cards' clause is the team entry's", () => {
+		expect(offenders(join("board", "round"), ["extensions/team/", "extensions/session-bus/"])).toEqual([]);
 	});
 
 	test("board reaches the other two by request, not by import", () => {

@@ -16,7 +16,7 @@ import { WEB_SHELL_CSS } from "../../../lib/surface/web/shell.ts";
 import { WEB_THEME_CSS } from "../../../lib/surface/web/tokens.ts";
 import { ownRules, boardDocument as pageOf } from "../../../test/helpers/board-document.ts";
 import { duplicateDeclarations, unfilledPlaceholders, unreadPublications } from "../../../test/helpers/bundle.ts";
-import { DECISION_KINDS, DECISION_TONE } from "../domain/tone.ts";
+import { DECISION_KINDS, DECISION_TONE } from "../card/tone.ts";
 import { BOARD_CLIENT_JS } from "./client.ts";
 import { BOARD_CLASS } from "./names.ts";
 import { BOARD_CSS, PICKER_MQ } from "./styles.ts";
