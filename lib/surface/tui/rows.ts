@@ -237,7 +237,7 @@ export interface StatusRow {
 }
 
 /** One row of a live status list, as the kit's row grammar rather than a line yet. */
-export function statusRowOf(row: StatusRow): ListRow {
+function statusRowOf(row: StatusRow): ListRow {
 	return {
 		selected: row.selected === true,
 		marker: row.marker !== false,

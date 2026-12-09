@@ -63,9 +63,10 @@ What a theme cannot state, the kit derives, so no appearance can hand-pick it an
   the dark one.
 - `--tick` — the check mark a done task wears, as an image stroked in the appearance's own
   `--canvas`: a data URI cannot read a token, and the literal white it replaced measured 2.54:1 on
-  dark's `--success`. `contrast.ts` states the pair it is made of, `canvas on success`, at the 3:1 a
-  drawn control owes; print carries the light image because the print block re-declares every light
-  token, and forced colours drop it with the `background` shorthand.
+  dark's `--success`. The pair table in `test/helpers/palette-contrast.ts` states the pair it is
+  made of, `canvas on success`, at the 3:1 a drawn control owes; print carries the light image
+  because the print block re-declares every light token, and forced colours drop it with the
+  `background` shorthand.
 - `--dim` — `--muted` mixed 4% (dark) or 8% (light) toward `--canvas`. The theme's own `dim` is a
   terminal's 3:1 grey and reaches 4.08:1 on a raised plane, so this row is a step rather than a
   copy; the test holds the step to its inputs, because dark clears the floor by 0.14:1.
@@ -90,7 +91,8 @@ reader recognises those by their even spacing. A monospace button reads as a ter
 an uppercased mono label reads as one twice.
 
 Components read tokens only: no literal hex or `rgba()` in the kit, and a test fails one. Contrast
-is asserted, not assumed, and the table is the kit's own: [`contrast.ts`](./contrast.ts) states
+is asserted, not assumed, and the table lives beside the suites that read it:
+[`test/helpers/palette-contrast.ts`](../../../test/helpers/palette-contrast.ts) states
 `AA`, `AA_LARGE`, `STEP` and `QUIET` and names every pair the kit paints in `PAIRS`, which
 `palette.test.ts` reads so no suite restates a floor — text, muted, accent and dim at 4.5:1 on
 every plane, the primary label at 4.5:1 on the accent fill, the status colours at 3:1, and `--dim`
@@ -285,8 +287,9 @@ preference that two pages spell two ways is two behaviours for one reader.
 ## Tests
 
 [`web.test.ts`](./web.test.ts) pins the token anchors, each emitted block, and the layer order;
-[`palette.test.ts`](./palette.test.ts) reads [`contrast.ts`](./contrast.ts)'s pair table against
-both appearances; [`media.test.ts`](./media.test.ts), [`shell.test.ts`](./shell.test.ts),
+[`palette.test.ts`](./palette.test.ts) reads the pair table in
+[`test/helpers/palette-contrast.ts`](../../../test/helpers/palette-contrast.ts) against both
+appearances; [`media.test.ts`](./media.test.ts), [`shell.test.ts`](./shell.test.ts),
 [`sheet.test.ts`](./sheet.test.ts), [`tone.test.ts`](./tone.test.ts),
 [`vocabulary.test.ts`](./vocabulary.test.ts) and [`app-head.test.ts`](./app-head.test.ts) hold the
 rest. A page's suite adds its own: the stylesheet is shipped once, and the ids its client greps for

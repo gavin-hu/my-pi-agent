@@ -1,11 +1,12 @@
 /**
- * The floor's process seams: the shell-escape rule, the bounded-concurrency pool, and the one-shot
- * timer. No process is started here; every platform decision is taken from its argument.
+ * The floor's process seams: the bounded-concurrency pool and the one-shot timer. No process is
+ * started here; every platform decision is taken from its argument. The shell escape rule lives
+ * with the reader it belongs to, in `extensions/worktree/shell.ts`.
  */
 
 /**
- * The process capability: the shell-escape rule, the spawn and kill seams, the
- * bounded-concurrency pool, and the one-shot timer.
+ * The process capability: the spawn and kill seams, the bounded-concurrency pool, and the one-shot
+ * timer.
  *
  * No process is started here: every platform decision is taken from its argument
  * and every command runs through an injected seam. The one production default
@@ -14,54 +15,8 @@
 
 import { describe, expect, test } from "bun:test";
 import { mapConcurrent } from "./pool.ts";
-import { hasShellEscape, isShellEscapable } from "./shell.ts";
 import { defaultTimer } from "./timer.ts";
 import { settle } from "../../../test/helpers/process.ts";
-
-// --- The shell-escape rule --------------------------------------------------
-
-describe("isShellEscapable", () => {
-	const escapable = [" ", "\t", "\n", "'", '"', "\\", "$", "`", ";", "&", "|", "<", ">", "(", ")", "{", "}", "[", "]"];
-
-	test("is true for the characters a shell escape reaches", () => {
-		for (const char of escapable) expect(isShellEscapable(char), JSON.stringify(char)).toBe(true);
-	});
-
-	test("is false for a literal, such as the backslash in a Windows path", () => {
-		for (const char of ["a", "p", ":", ".", "0", ""]) {
-			expect(isShellEscapable(char), JSON.stringify(char)).toBe(false);
-		}
-	});
-
-	test("carries no regex state between calls", () => {
-		// A global regex would advance `lastIndex` and answer the second call from
-		// where the first stopped; the alternation below would then be wrong.
-		expect(isShellEscapable(" ")).toBe(true);
-		expect(isShellEscapable("a")).toBe(false);
-		expect(isShellEscapable(" ")).toBe(true);
-		expect(isShellEscapable(";")).toBe(true);
-	});
-});
-
-describe("hasShellEscape", () => {
-	test("is false for a command whose backslashes are literals", () => {
-		for (const command of ["git status", "git diff -- extensions\\plan", "git log --format='%h\\t%s'", "a\\b"]) {
-			expect(hasShellEscape(command), JSON.stringify(command)).toBe(false);
-		}
-	});
-
-	test("is true for an escape of a metacharacter, a quote, or a trailing backslash", () => {
-		const escaped = [
-			"git status \\; rm -rf x",
-			"git status \\& rm",
-			"git status \\| sh",
-			"git diff -- C:\\repo\\\\",
-			"git status \\",
-			"echo \\'quoted\\'",
-		];
-		for (const command of escaped) expect(hasShellEscape(command), JSON.stringify(command)).toBe(true);
-	});
-});
 
 // --- The process seam -------------------------------------------------------
 

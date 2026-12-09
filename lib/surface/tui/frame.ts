@@ -188,7 +188,7 @@ export const FRAME_FOOTER_ROWS = 3;
  * Its own export rather than a corner of {@link frameCost}, because a screen with its own frame —
  * bytefly's panel, which sheds rows on a short terminal — counts the block beside its own chrome.
  */
-export function detailBlockRows(lines: number, blank = true): number {
+function detailBlockRows(lines: number, blank = true): number {
 	if (lines <= 0) return 0;
 	return lines + (blank ? 1 : 0);
 }
