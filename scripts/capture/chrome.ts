@@ -180,8 +180,16 @@ export interface ChromeShotOptions {
 	before?: ChromeShotStep[];
 }
 
-/** The rows the capture opens with; the document's own height decides the image. */
-const VIEWPORT_HEIGHT = 900;
+/**
+ * The rows the capture opens with, deliberately shorter than any page it photographs.
+ *
+ * The image is the document, and `scrollHeight` is floored at the window's own height: a window
+ * taller than the page photographs the window, which is how the board came back 900px tall with a
+ * hundred pixels of blank canvas under its footer while the docs pinned 799. So the capture opens
+ * short and grows to what it measures — `settleHeight` is the only thing that sets a real height,
+ * and a document shorter than this floor is not a page any surface here draws.
+ */
+const INITIAL_VIEWPORT_HEIGHT = 320;
 
 /** How long the page gets to reach the requested document and report itself ready. */
 const LOAD_TIMEOUT_MS = 15_000;
@@ -299,7 +307,7 @@ export async function captureFullPage(options: ChromeShotOptions): Promise<void>
 	const browser = await launchChrome(chromeBinary(), ["--hide-scrollbars", "--force-prefers-reduced-motion"]);
 	try {
 		const page = await browser.newPage({
-			viewport: { width: options.width, height: VIEWPORT_HEIGHT },
+			viewport: { width: options.width, height: INITIAL_VIEWPORT_HEIGHT },
 			deviceScaleFactor: options.scale ?? 2,
 			reducedMotion: "reduce",
 		});
@@ -323,7 +331,7 @@ export async function captureFullPage(options: ChromeShotOptions): Promise<void>
 		// measured once the document sits at its own width.
 		const contentWidth = await page.evaluate<number>("Math.ceil(document.documentElement.scrollWidth)");
 		const width = Math.max(options.width, contentWidth);
-		if (width !== options.width) await page.setViewportSize({ width, height: VIEWPORT_HEIGHT });
+		if (width !== options.width) await page.setViewportSize({ width, height: INITIAL_VIEWPORT_HEIGHT });
 		// The height is the document's, and it is read until it stops moving: the resize that sets it is
 		// also what makes the shell's client re-measure, so one read is a measurement of the page mid-step.
 		await settleHeight(page, width);
