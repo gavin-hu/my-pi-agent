@@ -108,12 +108,13 @@ it behind your back.
 - A `bash` write that names its target as an argument — `tee`, `cp`, `mv`, `sed -i`, `dd` —
   is not refused: the fence reads redirects and the paths a tool is handed, not the
   arguments of a command that writes.
-- A shutdown releases the lock behind a 250 ms deadline; a git call that misses it
-  leaves the lock for the next start to reclaim.
-- A start's reconcile caps each git call at 5 s, so a repository that never answers
-  cannot hold the reload; the lock it did not renew waits for the next start.
+- A shutdown releases the lock behind a 250 ms deadline, and a start's reconcile caps each git call
+  at 5 s so a repository that never answers cannot hold the reload; a call either step misses leaves
+  the lock for the next start to reclaim.
 - If another extension owns `bash`, set `skipOverrides` and that tool runs in the
   main checkout, unguarded for relative paths.
+- Its verdict is slow-gated: `extensions/worktree/exit.test.ts` skips without `CI` or `PI_SLOW_TESTS=1`, so a
+  green `bun run check` says nothing about "not merged into `origin/main`"; `PI_SLOW_TESTS=1 bun test extensions/worktree/` does.
 
 ## Settings
 
