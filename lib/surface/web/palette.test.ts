@@ -8,7 +8,9 @@
 
 import { describe, expect, test } from "bun:test";
 import { WEB_COMPONENTS_CSS } from "./components.ts";
-import { WEB_THEME_CSS, WEB_THEME_TOKENS, mix } from "./tokens.ts";
+import { WEB_THEME_CSS, WEB_THEME_TOKENS } from "./tokens.ts";
+import { mix, distance, hueGap, simulate } from "../../base/colour.ts";
+import { CVD_STEP, LUMEN_STEP, MARKED, ROLES, SEPARATION } from "../../../test/gates/rules/palette-distinctness.ts";
 import { AA, PAIRS, QUIET, STEP, over, ratio } from "../../../test/helpers/palette-contrast.ts";
 import darkTheme from "../../../themes/bytefly-dark.json";
 import lightTheme from "../../../themes/bytefly-light.json";
@@ -262,5 +264,83 @@ describe("web tokens", () => {
 		expect(printAt).toBeGreaterThan(WEB_THEME_CSS.lastIndexOf("@media (prefers-color-scheme:light)"));
 		expect(WEB_THEME_CSS.slice(printAt)).toContain(`--canvas:${WEB_THEME_TOKENS.light["--canvas"]}`);
 		expect(WEB_THEME_CSS.slice(printAt)).toContain("color-scheme:light");
+	});
+
+	// The three distinctness rules, read here against the tokens a page actually paints rather than the
+	// theme vars `palette-distinctness` judges: light's `--warn` is a derived step (mix toward the text),
+	// so the law's answer for `vars.warning` and this suite's answer for `--warn` are two different
+	// colours. The floors and the waiver table come from the law, so the gate and the kit agree.
+	const ROLE_TOKENS: ReadonlyArray<readonly [string, string]> = [
+		["brand", "--accent"],
+		["fly", "--accent-alt"],
+		["ok", "--success"],
+		["warn", "--warn"],
+		["stop", "--danger"],
+	];
+
+	test("keeps two roles that mean different things apart, in the tokens a page paints", () => {
+		for (const appearance of ["dark", "light"] as const) {
+			const tokens = WEB_THEME_TOKENS[appearance];
+			const missed: string[] = [];
+			for (let index = 0; index < ROLE_TOKENS.length; index++) {
+				for (let next = index + 1; next < ROLE_TOKENS.length; next++) {
+					const [one, oneToken] = ROLE_TOKENS[index] as readonly [string, string];
+					const [other, otherToken] = ROLE_TOKENS[next] as readonly [string, string];
+					const [a, b] = [tokens[oneToken] as string, tokens[otherToken] as string];
+					const gap = hueGap(a, b);
+					const step = ratio(a, b);
+					if (gap >= SEPARATION || step >= LUMEN_STEP) continue;
+					missed.push(`${one} → ${other}: ${gap.toFixed(1)}° and ${step.toFixed(2)}:1`);
+				}
+			}
+			expect(missed, `${appearance}: two roles a reader must tell apart are one colour`).toEqual([]);
+		}
+	});
+
+	test("declares every pair a colour-vision projection collapses, and names its mark", () => {
+		for (const { pair, mark } of MARKED) expect(mark.trim().length, `MARKED ${pair.join(" → ")}`).toBeGreaterThan(0);
+		for (const appearance of ["dark", "light"] as const) {
+			const tokens = WEB_THEME_TOKENS[appearance];
+			const waived = new Set(MARKED.map(({ pair }) => [...pair].sort().join(" → ")));
+			const silent: string[] = [];
+			for (let index = 0; index < ROLE_TOKENS.length; index++) {
+				for (let next = index + 1; next < ROLE_TOKENS.length; next++) {
+					const [one, oneToken] = ROLE_TOKENS[index] as readonly [string, string];
+					const [other, otherToken] = ROLE_TOKENS[next] as readonly [string, string];
+					const [a, b] = [tokens[oneToken] as string, tokens[otherToken] as string];
+					for (const kind of ["deutan", "protan"] as const) {
+						const apart = distance(simulate(a, kind), simulate(b, kind));
+						if (apart >= CVD_STEP) continue;
+						if (waived.has([one, other].sort().join(" → "))) continue;
+						silent.push(
+							`${one} → ${other}: ${apart.toFixed(1)} to a ${kind === "deutan" ? "deuteranope" : "protanope"}`,
+						);
+					}
+				}
+			}
+			expect(silent, `${appearance}: a pair a projection collapses is not in MARKED`).toEqual([]);
+		}
+	});
+
+	test("never fills with a status colour that carries no ink of its own", () => {
+		// A status is ink plus a glyph. A background behind words would be a hue carrying a meaning alone,
+		// which is what the two rules above spend themselves forbidding; a destructive button and a drawn
+		// checkbox are the two fills allowed, because each brings its own ink or its own tick.
+		const offenders: string[] = [];
+		for (const block of WEB_COMPONENTS_CSS.split("}")) {
+			const painted = /(?:^|[{;])(?:background|background-color|fill):var\(--(success|warn|danger)\)/.exec(block);
+			if (painted === null) continue;
+			if (block.includes("var(--on-accent)") || block.includes("var(--tick)")) continue;
+			offenders.push(`${block.slice(0, block.indexOf("{")).trim()} fills with --${painted[1]}`);
+		}
+		expect(offenders, "a status colour is painted as a background with no ink or glyph of its own").toEqual([]);
+	});
+
+	test("gives the mark the gold, and no status colour", () => {
+		// The brand's second hue is the fly on the byte: the mark's two rows are the accent and the gold,
+		// which is why `--accent-alt` is painted at all in the kit.
+		expect(WEB_COMPONENTS_CSS).toContain(".bf-mark__bottom{fill:var(--accent-alt)}");
+		expect(WEB_COMPONENTS_CSS).not.toContain(".bf-mark__bottom{fill:var(--warn)}");
+		for (const { variable } of ROLES.filter(({ role }) => role === "fly")) expect(variable).toBe("accentAlt");
 	});
 });
