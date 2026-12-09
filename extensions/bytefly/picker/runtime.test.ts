@@ -239,4 +239,45 @@ describe("runtime scope", () => {
 		expect(runtime.scope()).toBe("global");
 		expect(runtime.projectAvailable()).toBe(false);
 	});
+
+	test("honours the scope the last invocation left, in a trusted project", () => {
+		const { discovery } = makeDiscovery({ extensions: [personal("/agent/extensions/a.ts")], trusted: true });
+
+		expect(createPickerRuntime({ discovery, cwd: "/proj", agentDir: "/agent", remembered: "global" }).scope()).toBe(
+			"global",
+		);
+		expect(createPickerRuntime({ discovery, cwd: "/proj", agentDir: "/agent" }).scope()).toBe("project");
+	});
+
+	test("never honours a remembered project in an untrusted one, whatever the record says", () => {
+		const { discovery } = makeDiscovery({ extensions: [personal("/agent/extensions/a.ts")], trusted: false });
+		const runtime = createPickerRuntime({
+			discovery,
+			cwd: "/proj",
+			agentDir: "/agent",
+			remembered: "project",
+		});
+
+		expect(runtime.scope()).toBe("global");
+		runtime.setScope("project");
+		expect(runtime.scope()).toBe("global");
+	});
+
+	test("remembers each flip, and nothing else", () => {
+		const { discovery } = makeDiscovery({ extensions: [personal("/agent/extensions/a.ts")], trusted: true });
+		const remembered: string[] = [];
+		const runtime = createPickerRuntime({
+			discovery,
+			cwd: "/proj",
+			agentDir: "/agent",
+			remember: (scope) => remembered.push(scope),
+		});
+
+		runtime.setScope("global");
+		// Choosing the scope it is already in is not a flip, so it writes no record.
+		runtime.setScope("global");
+		runtime.setScope("project");
+
+		expect(remembered).toEqual(["global", "project"]);
+	});
 });
