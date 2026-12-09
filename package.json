@@ -145,6 +145,7 @@
     "bench:browser": "bun run scripts/browser-bench.ts",
     "render:tools": "bun run scripts/tools/index.ts",
     "capture:screens": "bun run scripts/screenshots.ts",
+    "verify:screens": "bun run scripts/screens-audit.ts",
     "capture:board": "bun run scripts/shots/board.ts",
     "capture:cards": "bun run scripts/shots/cards.ts",
     "capture:covers": "bun run scripts/shots/covers.ts",
