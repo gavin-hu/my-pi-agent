@@ -207,6 +207,14 @@ export function modesSegment(snapshot: StatusSnapshot, theme: Theme): Segment | 
 	};
 }
 
+/**
+ * The context meter: the share of the window in use, with its gauge stepped down first.
+ *
+ * `weight: 1` used to hold two rules that disagree — the number must never drop, the gauge must
+ * never shrink — and the first won, so ten blocks outlived `/200k`, the price and the token
+ * counts. `CONFIG.gaugeShape` splits them: the ladder is the first thing a short bar spends, and
+ * its floor is the number.
+ */
 export function contextSegment(snapshot: StatusSnapshot, theme: Theme): Segment {
 	const percent = snapshot.context.percent;
 	const role = contextRole(percent);
@@ -219,7 +227,13 @@ export function contextSegment(snapshot: StatusSnapshot, theme: Theme): Segment 
 	);
 	// The mode always leads this segment, so the separator prints on every frame;
 	// the gauge's offset is the mode's width, not whether one is present.
-	return { id: "context", weight: 1, droppable: false, separator: faint(theme, CONFIG.separators.item), forms };
+	return {
+		id: "context",
+		weight: CONFIG.gaugeShape,
+		droppable: false,
+		separator: faint(theme, CONFIG.separators.item),
+		forms,
+	};
 }
 
 export function windowSegment(snapshot: StatusSnapshot, theme: Theme): Segment | null {

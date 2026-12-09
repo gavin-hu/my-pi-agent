@@ -164,6 +164,13 @@ describe("footer segments", () => {
 		expect(theme.calls).toContainEqual(["error", "95%"]);
 	});
 
+	test("gives the meter the one weight above every fact", () => {
+		// The ladder is decoration around a number that never drops: `reduceOnce` spends the
+		// highest weight first, so this is the one weight above `cache`'s 5.
+		expect(contextSegment(fullSnapshot(), fakeTheme).weight).toBe(CONFIG.gaugeShape);
+		expect(CONFIG.gaugeShape).toBeGreaterThan(5);
+	});
+
 	test("shows the context window only when it is known", () => {
 		expect(
 			windowSegment(fullSnapshot({ context: { tokens: null, contextWindow: 0, percent: null } }), fakeTheme),
