@@ -12,6 +12,7 @@
  * condition, and nothing else about how a page is prepared.
  */
 
+import type { Appearance } from "../../lib/base/theme.ts";
 import { captureFullPage, readyWhen } from "./chrome.ts";
 
 /** Expression that lets the app shell grow to its content; returns the new height. */
@@ -31,7 +32,7 @@ export const EXPAND_SHELL_EXPRESSION = `(function () {
  * header cannot disagree with the page the way a bare attribute assignment
  * leaves it.
  */
-export function themeExpression(theme: "light" | "dark"): string {
+export function themeExpression(theme: Appearance): string {
 	return `(function () {
 	var want = ${JSON.stringify(theme)};
 	var light = window.matchMedia && window.matchMedia("(prefers-color-scheme: light)").matches;
@@ -53,7 +54,7 @@ export interface PageShotOptions {
 	/** Device pixel ratio for a crisp capture. */
 	scale: number;
 	/** Optional forced theme; the page follows the system when absent. */
-	theme?: "light" | "dark";
+	theme?: Appearance;
 	/** How long to wait for the client to render, in milliseconds. */
 	waitMs: number;
 	/** Expressions run after the theme, readiness, and shell expansion — a shot that opens a dialog. */

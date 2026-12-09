@@ -12,14 +12,9 @@ import { WEB_THEME_CSS, WEB_THEME_TOKENS } from "./tokens.ts";
 import { mix, distance, hueGap, simulate } from "../../base/colour.ts";
 import { CVD_STEP, LUMEN_STEP, MARKED, ROLES, SEPARATION } from "../../../test/gates/rules/palette-distinctness.ts";
 import { AA, PAIRS, QUIET, STEP, over, ratio } from "../../../test/helpers/palette-contrast.ts";
+import type { ThemeDocument } from "../../base/theme.ts";
 import darkTheme from "../../../themes/bytefly-dark.json";
 import lightTheme from "../../../themes/bytefly-light.json";
-
-/** A theme document, as this suite reads it. */
-interface ThemeDocument {
-	vars: Record<string, string>;
-	colors: Record<string, string | number>;
-}
 
 const THEMES: Record<"dark" | "light", ThemeDocument> = {
 	dark: darkTheme as ThemeDocument,
