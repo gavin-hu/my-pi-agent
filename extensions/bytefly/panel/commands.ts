@@ -21,7 +21,7 @@ import { updateOutcomeText } from "../update/format.ts";
 import type { UpdateHandle } from "../update/register.ts";
 import type { DiscoveryDeps } from "../picker/discovery.ts";
 import type { PickerRuntime } from "../picker/runtime.ts";
-import type { Discovery } from "../picker/types.ts";
+import type { Discovery, WriteScope } from "../picker/types.ts";
 import { usageRecords } from "../footer/collect/entries.ts";
 import { loadByteflyConfig } from "../footer/price/config.ts";
 import { createPricer } from "../footer/price/price.ts";
@@ -142,6 +142,8 @@ interface PanelRun {
 	themes: string[];
 	/** Where the project document lives: the repository's checkout, resolved before the screen. */
 	settingsRoot: string;
+	/** The scope this invocation opens on: trust, then the agent dir's record, then the default. */
+	opening: WriteScope;
 	section: PanelSection;
 	name: string | undefined;
 	mode: PanelMode;
@@ -204,9 +206,9 @@ async function settingsText(
 		themes: run.themes,
 		onError: (message) => surfaceNotice(message, "warning"),
 	});
-	// The screen opens on Project when the project is trusted, and text mode names the
-	// scope it read: one rule for both, so a print run and the screen cannot disagree.
-	const scope = run.trusted ? "project" : "global";
+	// The screen opens on the scope this host left, when the project can honour it: one rule,
+	// shared with the picker's own initial value, so a print run and the screen cannot disagree.
+	const scope = run.opening;
 	run.ctx.ui.notify(formatSettingsListing(scope, settings.views(scope)), "info");
 }
 
@@ -334,6 +336,13 @@ export function registerPanel(pi: ExtensionAPI, deps: PanelCommandDeps): void {
 			else ctx.ui.notify(message, kind);
 		};
 		const settingsNotice = (message: string): void => surfaceNotice(message, "warning");
+		// What the last `/bytefly` in this agent dir left, and where this one records its own
+		// flip. The record is the agent dir's, not the document the scope governs: see
+		// `scope-memory.ts`. Loaded here rather than at registration, like the rest of the
+		// panel's modules.
+		const { readScope, writeScope } = await import("./scope-memory.ts");
+		const { openingScope } = await import("../picker/runtime.ts");
+		const remembered = readScope(agentDir);
 		const run: PanelRun = {
 			pi,
 			deps,
@@ -346,6 +355,7 @@ export function registerPanel(pi: ExtensionAPI, deps: PanelCommandDeps): void {
 			name,
 			mode,
 			settingsRoot: cwd,
+			opening: openingScope(remembered, trusted),
 		};
 
 		// `/bytefly update` answers one question and resolves nothing; `upgrade` is the
@@ -399,6 +409,8 @@ export function registerPanel(pi: ExtensionAPI, deps: PanelCommandDeps): void {
 			discovery,
 			cwd,
 			agentDir,
+			remembered: run.opening,
+			remember: (scope) => writeScope(agentDir, scope),
 			onError: (message) => surfaceNotice(message, "error"),
 		});
 
