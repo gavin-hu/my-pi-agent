@@ -17,10 +17,10 @@ import { DEFAULT_PRIORITY, priorityOf } from "../../../lib/record/board/mark.ts"
 import { LANES, type Lane, type Waiting } from "../../../lib/record/board/lane.ts";
 import { type SignRecord, speaks } from "../../../lib/record/board/sign.ts";
 import { CONTRACT_LINE_OWED } from "../../../lib/record/board/contract.ts";
-import { gateOf } from "./round.ts";
+import { gateOf } from "../../../lib/record/board/round.ts";
 import { terminal } from "../../../lib/record/board/lane.ts";
 import { GATE_WORD, LANE_WORDS } from "./tone.ts";
-import { type BoardIndex, cardRefs, lanesText, openDependentsOf } from "./links.ts";
+import { type BoardIndex, cardRefs, lanesText, openDependentsOf } from "../../../lib/record/board/links.ts";
 import { skippedText } from "./skipped.ts";
 import type { Skip } from "../../../lib/record/board/mark.ts";
 import { ageWords, formatAge, plural, sanitizeLine, shortenPath } from "../../../lib/base/text.ts";

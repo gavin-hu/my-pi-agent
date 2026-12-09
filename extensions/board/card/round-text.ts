@@ -28,7 +28,7 @@ import { type Card, CLOSE_BY_INSTRUCTION } from "../../../lib/record/board/card.
 import { cardRef } from "../../../lib/record/board/card.ts";
 import type { Verification } from "../../../lib/record/board/contract.ts";
 import type { TeamState } from "./join.ts";
-import type { RoundSummary } from "./round.ts";
+import type { RoundSummary } from "../../../lib/record/board/round.ts";
 import type { DecisionKind } from "./tone.ts";
 
 /** What the skip needs of a roster row: the page's `ViewTeammate` and the bus's record both answer it. */

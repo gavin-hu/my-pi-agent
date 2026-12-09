@@ -32,11 +32,11 @@ import {
 	type BoardAuthority,
 	type WipLimits,
 } from "../../../lib/record/board/settings.ts";
-import { blockersOf, dependentIndexOf, indexOf, lanesText, openDependentsIn, readiedBy } from "./links.ts";
-import type { DependentIndex } from "./links.ts";
+import { blockersOf, dependentIndexOf, indexOf, lanesText, openDependentsIn, readiedBy } from "../../../lib/record/board/links.ts";
+import type { DependentIndex } from "../../../lib/record/board/links.ts";
 import { noRecordOf, withLiveOwner } from "./round-text.ts";
 import { contractRoute } from "./artifact.ts";
-import { buildRound, type RoundSummary } from "./round.ts";
+import { buildRound, type RoundSummary } from "../../../lib/record/board/round.ts";
 import {
 	refusedSuffix,
 	rosterSignature,

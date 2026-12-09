@@ -17,7 +17,7 @@ import { SESSION_TTL_MS } from "../../lib/record/session/roster.ts";
 import { type Card } from "../../lib/record/board/card.ts";
 import { cardRef } from "../../lib/record/board/card.ts";
 import { reasonFor } from "./card/reason.ts";
-import { buildRound } from "./card/round.ts";
+import { buildRound } from "../../lib/record/board/round.ts";
 import { readSeat, termText } from "./card/seat-lease.ts";
 import type { BoardAuthority } from "../../lib/record/board/settings.ts";
 import type { BoardSession } from "./card/session.ts";

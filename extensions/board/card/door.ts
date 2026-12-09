@@ -43,7 +43,7 @@ import { type Card } from "../../../lib/record/board/card.ts";
 import { cardRef } from "../../../lib/record/board/card.ts";
 import { type CardType, type Priority } from "../../../lib/record/board/mark.ts";
 import type { Skip } from "../../../lib/record/board/mark.ts";
-import { indexOf } from "./links.ts";
+import { indexOf } from "../../../lib/record/board/links.ts";
 import { gonePlans } from "./artifact.ts";
 import { type BoardConfig, boardConfigReader, DEFAULT_BOARD_CONFIG } from "./config.ts";
 import { applyOp, createCard, mayOp } from "./rules.ts";

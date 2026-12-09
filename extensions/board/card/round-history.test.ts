@@ -11,7 +11,7 @@
 
 import { describe, expect, test } from "bun:test";
 import { minuteOldCards } from "../../../test/helpers/fixtures/board-cards.ts";
-import { buildRound } from "./round.ts";
+import { buildRound } from "../../../lib/record/board/round.ts";
 import { formatDecisions, historyLines, SCREEN_REFS } from "./round-text.ts";
 
 const NOW = 1_760_000_000_000;
