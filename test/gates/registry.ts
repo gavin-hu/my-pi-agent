@@ -29,6 +29,7 @@ import { names } from "./rules/names.ts";
 import { nextSkill } from "./rules/next-skill.ts";
 import { noMeasure } from "./rules/no-measure.ts";
 import { pageShell } from "./rules/page-shell.ts";
+import { paletteCopies } from "./rules/palette-copies.ts";
 import { paletteDistinctness } from "./rules/palette-distinctness.ts";
 import { planStart } from "./rules/plan-start.ts";
 import { planVerbs } from "./rules/plan-verbs.ts";
@@ -65,6 +66,7 @@ export const LAWS: readonly Law[] = [
 	nextSkill,
 	noMeasure,
 	pageShell,
+	paletteCopies,
 	paletteDistinctness,
 	planStart,
 	planVerbs,

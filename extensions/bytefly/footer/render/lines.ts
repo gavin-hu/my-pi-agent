@@ -1,15 +1,17 @@
 /**
  * Turn a `StatusSnapshot` into the two footer lines.
  *
- * Line 1 — state: left `pwd` and the session name, right the alert and the records nothing could
- * price — the two facts a reader has to act on — then the remaining status chips and
- * `⎇ branch · ⑂ worktree · ◉ 4780`. Line 2 — meters: left the mode, the context gauge, and the
- * usage; right the model and thinking level.
+ * Line 1 — the place and the news. Left, anchored: what this session is and where its work
+ * lands — the mode, the teammate, `⎇ branch · ⑂ worktree · ◉ port`. Right, right-aligned: the
+ * alert and the records nothing could price — the two facts a reader has to act on — then the
+ * remaining status chips. Line 2 — meters: the context gauge, the window, the
+ * spend, the child-run share, the tokens, the cache; and on the right the model and
+ * thinking level.
  *
- * The split is one job per row. The state chips change while a session runs, so
- * they ride the line with slack; the meters are the dense row, and a fact that
- * moves onto the top row is one the bottom row stops dropping to fit. The mode
- * leads the meters because it qualifies every number after it.
+ * The split is one job per row and one claim per zone. A place does not move because a chip
+ * arrived, so the left zone is anchored and the right zone grows leftwards from the margin;
+ * and the mode leads row 1 because it is the one always-present fact, which leaves the gauge at
+ * column 0 of row 2 — a mode change used to shift every meter on the row by its own width.
  *
  * A bar grows a row here and nowhere else: {@link FOOTER_ROWS} is the count every
  * screen above it leaves to it.
@@ -27,7 +29,6 @@ import {
 	modeSegment,
 	modesSegment,
 	portsSegment,
-	pwdSegment,
 	teammateSegment,
 	thinkingSegment,
 	tokensSegment,
@@ -50,29 +51,28 @@ function defined(segments: Array<Segment | null>): Segment[] {
 	return segments.filter((segment): segment is Segment => segment !== null);
 }
 
-/** Build the state and meter lines for a snapshot. */
-export function buildLines(snapshot: StatusSnapshot, theme: Theme, home: string | undefined): LineSpec[] {
+/** Build the place/news line and the meter line for a snapshot. */
+export function buildLines(snapshot: StatusSnapshot, theme: Theme): LineSpec[] {
 	const line1: LineSpec = {
-		left: defined([pwdSegment(snapshot, theme, home), teammateSegment(snapshot, theme)]),
-		// The state chips lead the right zone: it is right-aligned, so a chip that
-		// appears at its start leaves the location chips where they were, the same
-		// stability the gauge gets by sitting at column 0. The decisions lead the
-		// decisions: an alert first, then the records no rate could price.
-		right: defined([
-			alertSegment(snapshot, theme),
-			unpricedSegment(snapshot, theme),
-			modesSegment(snapshot, theme),
+		// The place: who holds this session and where its work lands. The mode leads because the
+		// three mode forms are all six columns wide, so the edge is fixed and not merely left — a
+		// mode change moves nothing to its right. The port rides last, behind the location chips,
+		// so a page starting or stopping changes the end of the line rather than the
+		// `⎇ branch · ⑂ worktree` pair a reader scans for where the work lands.
+		left: defined([
+			modeSegment(snapshot, theme),
+			teammateSegment(snapshot, theme),
 			branchSegment(snapshot, theme),
 			worktreeSegment(snapshot, theme),
-			// Last, so the page port rides behind the location chips. A page starting or
-			// stopping then changes the end of the line, and `⎇ branch · ⑂ worktree` stays the
-			// adjacent pair a reader scans for where the work lands.
 			portsSegment(snapshot, theme),
 		]),
+		// The news: only what asks for a decision, right-aligned. A chip arriving here grows the
+		// zone towards the margin, so it never moves the place to its left. The decisions lead:
+		// an alert first, then the records no rate could price, then the rest of the statuses.
+		right: defined([alertSegment(snapshot, theme), unpricedSegment(snapshot, theme), modesSegment(snapshot, theme)]),
 	};
 
 	const line2Left = defined([
-		modeSegment(snapshot, theme),
 		contextSegment(snapshot, theme),
 		windowSegment(snapshot, theme),
 		costSegment(snapshot, theme),
