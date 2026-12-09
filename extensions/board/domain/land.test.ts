@@ -8,6 +8,7 @@
 import { describe, expect, test } from "bun:test";
 import { landCard } from "./land.ts";
 import {
+	ARENA,
 	BASE,
 	BRANCH,
 	CARD,
@@ -54,8 +55,8 @@ describe("the landing's order and its argv", () => {
 			"worktree",
 		]);
 		// The arena is a detached worktree at the fetched trunk, and it is removed on the way out.
-		expect(git.argv("worktree")).toContainEqual(["worktree", "add", "--detach", "/repo/.pi/landing", "origin/main"]);
-		expect(git.argv("worktree")).toContainEqual(["worktree", "remove", "--force", "/repo/.pi/landing"]);
+		expect(git.argv("worktree")).toContainEqual(["worktree", "add", "--detach", ARENA, "origin/main"]);
+		expect(git.argv("worktree")).toContainEqual(["worktree", "remove", "--force", ARENA]);
 		// The merge is the card's subject over the tree the review named, and nothing else: no `add`, no
 		// `commit`, and no file written between the two.
 		expect(git.argv("merge")).toEqual([

@@ -222,9 +222,12 @@ describe("landCardDoor — the seat's questions, before any git", () => {
 			kind: "landed",
 			text: `Landed: merge 44444444 — ${SUBJECT}\nproof: extensions/board/lead-gate.test.ts 59/0\npublished: origin main\nclosed: #856 is done\n  told jack`,
 		});
-		// The push is the landing's last shared act; the arena is removed after it.
+		// The push is the landing's last shared act; the arena is removed after it, and the tree it removes
+		// is the one it made: the door names no token, so the attempt's arena is the one the verb made.
 		expect(git.argv("push")).toEqual([["push", "origin", "HEAD:main"]]);
-		expect(git.argv("worktree")).toContainEqual(["worktree", "remove", "--force", "/repo/.pi/landing"]);
+		const arena = git.argv("worktree").find((args) => args[1] === "add")?.[3] ?? "";
+		expect(arena).toMatch(/^\/repo\/\.pi\/landing\/[^/]+$/);
+		expect(git.argv("worktree")).toContainEqual(["worktree", "remove", "--force", arena]);
 	});
 
 	test("resumes a crash after the push: the chain names the merge, and the close is the retry", async () => {
