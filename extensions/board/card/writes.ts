@@ -58,9 +58,9 @@ export async function holderFact(
 /**
  * What a call says besides the card: the four clauses a write may owe, and whose name a row prints.
  *
- * `next` after any successful write, `told` when the result says a sign owes the owner its message,
- * `ready` when it says a completed contract owes the lead one, and `cross` for the verbs whose write
- * can change a lane or an `execute` card's paths. `told` is not gated on the write: a repeat sign that
+ * `next` after any successful write, `told` when the result says a sign owes the owner its message, `ready`
+ * when it says a completed contract owes the lead one, and `cross` for the verbs whose write can change a lane or an
+ * `execute` card's paths. `told` is not gated on the write: a repeat sign that
  * stamped nothing still owes one while the card says the sign was never told.
  *
  * A write owes at most one of the two messages, because the operations that ask are disjoint — a sign
@@ -68,7 +68,13 @@ export async function holderFact(
  * exists, and the body prints it once.
  */
 export interface WriteReport {
-	next?: string;
+	/**
+	 * The line that follows the row: a sentence, or a body that words one from the card the write left.
+	 *
+	 * A door that can only describe its result after the fact — `edit` retires a sign the write itself decides —
+	 * answers with the card the write left rather than a guess made from the arguments.
+	 */
+	next?: string | ((card: Card) => string | undefined);
 	/**
 	 * The clause a write that owes a notice carries: who was told, or why nobody.
 	 *
@@ -123,9 +129,10 @@ export async function mutate(
 		report.ownerLabel === undefined || card.owner === undefined
 			? card
 			: { ...card, owner: { ...card.owner, label: report.ownerLabel } };
+	const next = typeof report.next === "function" ? report.next(card) : report.next;
 	const body = [
 		formatCard(row),
-		report.next,
+		next,
 		// The clause carries the continuation indent its neighbours do, the one `announce` writes
 		// into its own sentence: a flush-left line under an indented card reads as a second card.
 		held === undefined ? undefined : `  ${held}`,
