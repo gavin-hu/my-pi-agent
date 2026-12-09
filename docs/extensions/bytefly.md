@@ -1,17 +1,24 @@
 # bytefly — the terminal, explained
 
 `bytefly` is the visible layer of the pack: the startup header, the two-line footer, the
-user-message nameplate, the rule that closes each turn, the frame every tool block is drawn
-in, the working line on the composer, and the `/bytefly` control center.
+directory rail above the composer, the user-message nameplate, the rule that closes each turn,
+the frame every tool block is drawn in, the working line on the composer, and the `/bytefly`
+control center.
 
-<img src="../../assets/screens/chrome.png" alt="A session wearing bytefly: the startup nameplate, the user message label and rule, a tool block with its result on the rail, and the footer with location, modes, context, spend, and model" width="1678" height="1264">
+<img src="../../assets/screens/chrome.png" alt="A session wearing bytefly: the startup nameplate, the user message label and rule, tool blocks with their results on the rail, the goal and todo rails, and a two-line footer naming the session's mode, teammate, branch, worktree and port over its gauge, spend, tokens, cache, and model" width="1678" height="1264">
 
 - **One theme for the whole chrome, and it is the brand's** — `bytefly-dark` or
   `bytefly-light`, or the system's: a cyan glow on a night canvas, gold above it.
 - **The control center is the front door**: `/bytefly` lists every extension and
   skill with a checkbox and, at most, one verdict word.
-- **The footer tells you where you are**: location, modes, and anything needing a decision —
-  an alert, a record nothing could price — above the context, spend, tokens, and model.
+- **The footer is two rows with one job each**: the upper names what the session is and where
+  its work lands — mode, teammate, branch, worktree, page port — with anything needing a
+  decision (an alert, a record nothing could price) held at the right margin; the lower
+  measures what is left, from the context gauge to the model.
+- **The directory is a rail, not a column**: `Where · ~/repo/project` appears above the
+  composer only when the session is somewhere a reader could get wrong — a worktree, a
+  subdirectory, or outside a repository — and stays away at the checkout's own root, where
+  the footer's branch and worktree chips already say it.
 - **The `edit` block is the pack's**: its diff is drawn from the tool's own `details.diff`,
   so every row keeps its mark and number, a long row breaks under a trailing `\` instead of
   losing them, and the call line carries the size of the change.
@@ -79,9 +86,13 @@ the kit's rather than this screen's — `↑/↓ j/k`, PgUp/PgDn, Home/End, `g G
 this list the way it moves every list in the pack and the hint row spends no columns
 saying so.
 
-**The surfaces.** The header replaces Pi's when `quietStartup` is on. The footer's
-left line carries location, mode, and alerts; the right carries a context gauge,
-session spend, tokens, cache, and the model. The chip beside the location is the name
+**The surfaces.** The header replaces Pi's when `quietStartup` is on. The footer's upper
+line carries the session's place — mode, teammate, branch, worktree, page port — and, at its
+right margin, alerts and anything else asking for a decision; the lower line carries a context
+gauge at column 0, session spend, child-run spend, tokens, cache, and the model. The mode leads
+the upper line, and its three forms are the same width, so a mode change moves nothing beside
+it. The rail above the composer names the working directory when the session is not at its
+checkout's root. The chip beside the branch is the name
 the team knows this session by — the label a join settled for it, the page's seat after
 `/board` — read from the session's own record, so a `/new` or a `/reload` draws it again on
 the next frame instead of losing it. Pi's own session name never stands
