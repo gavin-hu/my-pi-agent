@@ -6,7 +6,7 @@
  * the store's read, which pads the name back up, found the card: two reads by id, two
  * contradictory answers, and nothing written that could self-correct.
  *
- * `tools.test.ts` is named at its height in `test/suite-sizes.test.ts`, so the spelling is
+ * `tools.test.ts` is named at its height in `test/gates/rules/suite-sizes.ts`, so the spelling is
  * proved here. What a card reads as is `result.test.ts`; the rule itself is `card.test.ts`.
  */
 

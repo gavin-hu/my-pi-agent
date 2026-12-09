@@ -8,9 +8,9 @@
  * nobody: the hook rule said "every browser suite" and covered a sixth of the layer.
  *
  * A value module rather than a contract, because two contracts read it — the hook rule in
- * `test/wait-budget.test.ts`, and the declaration check in `test/browser-budget.test.ts`, which
+ * `test/wait-budget.test.ts`, and the declaration check in `test/gates/rules/browser-budget.ts`, which
  * proves the list matches the tree in both directions. A `*.test.ts` cannot hold it: a test file
- * imported by another test file runs its cases twice, and `test/layout.test.ts` allows `test/` to
+ * imported by another test file runs its cases twice, and `test/gates/rules/layout.ts` allows `test/` to
  * hold only helpers and package-level contracts.
  *
  * There is no second list of "the suites a local gate keeps". There was — four smoke suites and an

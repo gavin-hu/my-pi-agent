@@ -3,7 +3,7 @@
  * the two documents layer in.
  *
  * Split out of `extension.test.ts`, which sat at 398 of the 400 lines
- * `test/suite-sizes.test.ts` allows, so the next case that needed room is a
+ * `test/gates/rules/suite-sizes.ts` allows, so the next case that needed room is a
  * split rather than a raised bar. Nothing here builds a harness, starts a
  * process, or touches a registry: every case reads `config.ts` alone.
  *

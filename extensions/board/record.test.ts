@@ -5,7 +5,7 @@
  * which cards lost notes or transitions to a cap — so the sweep, the word that runs it, and
  * the two lines that name it are pinned here. The outcome the sweep reports is here too, for
  * the same reason: `tools.test.ts` and `commands.test.ts` are both named at their height in
- * `test/suite-sizes.test.ts`, which is why this suite exists.
+ * `test/gates/rules/suite-sizes.ts`, which is why this suite exists.
  */
 
 import { afterAll, describe, expect, test } from "bun:test";

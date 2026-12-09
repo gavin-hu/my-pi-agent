@@ -443,7 +443,7 @@ record, or a record without a glyph, does not compile, and one shape that serves
 several jobs declares them with `also`.
 
 `glyphs.test.ts` holds the recorded class against the measured one, and
-`test/conventions.test.ts` fails a literal re-typed in shipped source. A browser
+`test/gates/rules/conventions.ts` fails a literal re-typed in shipped source. A browser
 surface is out of that reach: a mark inside `content:"▸"` is a font glyph with no
 column to spend. Where a line must spell one, it says why — `reasonFor`'s body is
 serialized for the page, where an import would not exist, so its glyph carries

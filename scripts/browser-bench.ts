@@ -4,7 +4,7 @@
  *
  * The layer is forty files and 257 cases that drive a real Chrome, so it is the only part of the
  * suite whose cost a person notices: it was 108.65 s before #899 and is 57 s after. A number like
- * that regrows one case at a time, and no other gate can see it — `test/suite-sizes.test.ts`
+ * that regrows one case at a time, and no other gate can see it — `test/gates/rules/suite-sizes.ts`
  * measures lines, `test/wait-budget.test.ts` measures stated budgets, and neither knows what a
  * case spends.
  *

@@ -69,7 +69,7 @@ const DOCS_ROOT = new Set(["CONTRIBUTING.md", "README.md", "README.zh-CN.md"]);
  * `package.json` and `CHANGELOG.md` name no area on purpose. Both ride another card's work: the
  * manifest is bumped beside the code it describes, and the changelog bullet rides every card, so
  * either one answering would let a rider outvote the work it accompanies. #932 is what the table is
- * for — `CONTRIBUTING.md`'s roster, with `test/drift.test.ts` holding its word ceiling, landed
+ * for — `CONTRIBUTING.md`'s roster, with `test/gates/rules/drift.ts` holding its word ceiling, landed
  * `merge(test)` because the one test file was the only path with a directory to name.
  */
 function areaOf(path: string): string | undefined {
