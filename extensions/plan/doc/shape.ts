@@ -380,27 +380,29 @@ export const SHAPE_RULES: readonly ShapeRule[] = [
 	{
 		section: "Changes",
 		teaches:
-			"one `###` per surface, each naming its files (`— files:`) and how it is shown: `— medium:` + a `text` fence, `— list: why`, or `— none: why`",
+			"one `###` per surface, naming its files (`— files:`) and `— medium:` over a `text` fence, `— list: why`, or `— none: why`",
 		check: changesProblems,
 	},
 	{
 		section: "Risks",
-		teaches: "a bullet each, or `— none: why`",
+		// The guard is taught now and refused with the rename that brings the section's own name:
+		// every stored fixture predates the mark, so the check lands with the sweep, not before it.
+		teaches: "each with `— guard:`, or `— none: why`",
 		check: (body) => risksProblems(body),
 	},
 	{
 		section: "Verification",
-		teaches: "a claim each, ending `— run: <the area's command>` or `— judged`",
+		teaches: "`— keeps:`/`— reproduces:` first, then a claim each, `— run: <the area's command>` or `— judged`",
 		check: verificationProblems,
 	},
 	{
 		section: "Steps",
-		teaches: "one outcome per top-level item",
+		teaches: "one outcome each, `— gate:` each",
 		check: stepsProblems,
 	},
 	{
 		section: "File changes",
-		teaches: "from the `— files:` marks; hand-written, `- ~ path`",
+		teaches: "the marks' union; or `- ~ path`",
 		check: (body) => fileChangesProblems(body),
 	},
 ];
