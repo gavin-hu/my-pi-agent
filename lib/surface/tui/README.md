@@ -201,6 +201,7 @@ The vocabulary a reader meets most:
 | `✕` | Crossed out: cancelled, removed, failed a check. |
 | `⚠` | Attention: detached, or a finding worth reading. |
 | `⚑` | The lead of a team. |
+| `⋈` | A session joined to the team. |
 | `⎇` | A branch. |
 | `⑂` | A worktree. |
 | `↺` | A rewind: the prompt snapshot it returns to. |

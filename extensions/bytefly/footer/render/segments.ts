@@ -33,20 +33,22 @@ function chipLabel(raw: string): string {
 }
 
 /**
- * The session's teammate name: the one the team knows it by, from the snapshot.
+ * The session's teammate name: the one the team knows it by, from the snapshot, behind the join mark.
  *
  * The snapshot has already decided — a name the team does not hold arrives as `null` — so an
  * absent segment is the ordinary answer for a session that is not on the team, and the bar
- * names nobody rather than drawing a word the team never agreed to. Brackets keep the name from
- * reading as a status word beside the mode; a brighter token than the location chips says it is
- * a person rather than a place.
+ * names nobody rather than drawing a word the team never agreed to. `⋈` is what says the name is a
+ * teammate's rather than a status word beside it: brackets did that job in the same seven columns
+ * while telling a new reader nothing they held, and the vocabulary's one mark for a join says what
+ * the record did — the label a join settled for this session. The glyph and the name wear one ink,
+ * because a cell painted in two reads as two things.
  */
 export function teammateSegment(snapshot: StatusSnapshot, theme: Theme): Segment | null {
 	const name = snapshot.teammateName ? sanitizeLine(snapshot.teammateName) : "";
 	if (!name) return null;
 	const short = truncateLabel(name, CONFIG.teammateLabelMax);
-	const forms = [paint(theme, "meta", `[${name}]`)];
-	if (short !== name) forms.push(paint(theme, "meta", `[${short}]`));
+	const forms = [chip(theme, GLYPHS.joined, name, "meta")];
+	if (short !== name) forms.push(chip(theme, GLYPHS.joined, short, "meta"));
 	return {
 		id: "teammate",
 		weight: 3,
@@ -56,17 +58,77 @@ export function teammateSegment(snapshot: StatusSnapshot, theme: Theme): Segment
 	};
 }
 
+/**
+ * The repository this session works in: one bare word, the branch's ink, and no mark of its own.
+ *
+ * A bracket already means a person (`[gavin]`), so the project wears none, and a glyph would spend a
+ * vocabulary entry on a fact stated once per frame and never changing within a session. What keeps it
+ * legible is position: it stands between the name and the branch, so `my-pi-agent · ⎇ main` reads as
+ * one phrase — the repository, then the line inside it.
+ *
+ * `weight: 3` with the teammate, the worktree and the port, and pushed into the row *after* the
+ * teammate, so it sheds before the name it stands beside: the port, the tree and then the project give
+ * up their columns, and a 29-column bar still says which repository it is.
+ */
+export function projectSegment(snapshot: StatusSnapshot, theme: Theme): Segment | null {
+	const name = snapshot.project ? sanitizeLine(snapshot.project) : "";
+	if (!name) return null;
+	const short = truncateLabel(name, CONFIG.projectLabelMax);
+	const forms = [paint(theme, "meta", name)];
+	if (short !== name) forms.push(paint(theme, "meta", short));
+	return {
+		id: "project",
+		weight: 3,
+		droppable: true,
+		separator: separatorInk(theme),
+		forms,
+	};
+}
+
 export function branchSegment(snapshot: StatusSnapshot, theme: Theme): Segment | null {
 	if (!snapshot.branch) return null;
-	const detached = snapshot.branch === CONFIG.labels.detached;
-	const icon = detached ? CONFIG.icons.detached : CONFIG.icons.branch;
+	const separator = separatorInk(theme);
+	if (snapshot.branch === CONFIG.labels.detached) {
+		// A detached head tracks nothing: there is no upstream for a commit nobody is on, so the chip
+		// says only that, and keeps the warning ink it always had.
+		return {
+			id: "branch",
+			weight: 1,
+			droppable: true,
+			separator,
+			forms: [chip(theme, CONFIG.icons.detached, snapshot.branch, "warn")],
+		};
+	}
+	const head = chip(theme, CONFIG.icons.branch, snapshot.branch, "meta");
 	return {
 		id: "branch",
 		weight: 1,
 		droppable: true,
-		separator: separatorInk(theme),
-		forms: [chip(theme, icon, snapshot.branch, detached ? "warn" : "meta")],
+		separator,
+		forms: [...trackingForms(theme, head, snapshot.tracking), head],
 	};
+}
+
+/**
+ * The branch's distance from its upstream, as the chip's wider forms.
+ *
+ * `+2 −3` is one fact about one branch, so it rides inside the chip rather than beside it: a second
+ * segment would need a separator and would say where the work lands twice. Only a non-zero side is
+ * printed — `+2` already says the rest — and the counts are the first rung the chip gives up, so the
+ * branch outlives them at every width.
+ */
+function trackingForms(theme: Theme, head: string, tracking: StatusSnapshot["tracking"]): string[] {
+	if (tracking === null) return [];
+	const ahead = tracking.ahead > 0 ? `+${tracking.ahead}` : "";
+	const behind = tracking.behind > 0 ? `−${tracking.behind}` : "";
+	const sides = [ahead, behind].filter(Boolean);
+	if (sides.length === 0) return [];
+	// Painted on the chip's own role rather than appended raw: a count that skipped `paint` would
+	// fall through to the terminal's colour and read as a fact the bar did not mean to state.
+	const count = (text: string): string => paint(theme, "meta", text);
+	const forms = [`${head} ${count(sides.join(" "))}`];
+	if (sides.length > 1) forms.push(`${head} ${count(ahead || behind)}`);
+	return forms;
 }
 
 export function worktreeSegment(snapshot: StatusSnapshot, theme: Theme): Segment | null {
@@ -214,8 +276,8 @@ export function contextSegment(snapshot: StatusSnapshot, theme: Theme): Segment 
 	const forms = widths.map((blocks) =>
 		blocks > 0 ? `${gaugeBar(theme, { percent, blocks, role, emptyRole: "faint" })} ${percentText}` : percentText,
 	);
-	// The mode always leads this segment, so the separator prints on every frame;
-	// the gauge's offset is the mode's width, not whether one is present.
+	// The mode leads the row, so the separator prints on every frame: the gauge's offset is the
+	// mode's width, not whether one is present.
 	return {
 		id: "context",
 		weight: CONFIG.gaugeShape,

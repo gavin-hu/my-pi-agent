@@ -3,14 +3,15 @@
 `bytefly` is the visible layer of the pack: the startup header, the two-line footer, the rail above
 the composer, the nameplate, the turn rule, every tool block's frame, the run line, and `/bytefly`.
 
-<img src="../../assets/screens/chrome.png" alt="A session wearing bytefly: the startup nameplate, the user message label and rule, tool blocks with their results on the rail, the goal and todo rails, and a two-line footer naming the session's mode, teammate, branch, worktree and port over its gauge, spend, tokens, cache, and model" width="1678" height="1264">
+<img src="../../assets/screens/chrome.png" alt="A session wearing bytefly: the startup nameplate, the user message label and rule, tool blocks with their results on the rail, the goal and todo rails, and a two-line footer naming the session's teammate behind the join mark, the repository, the branch two commits ahead of its upstream, the worktree and the port over its mode, gauge, spend, tokens, cache, and model" width="1678" height="1264">
 
 - **One theme for the whole chrome, and it is the brand's** — `bytefly-dark`, `bytefly-light`, or the system's: a cyan glow on a night canvas, gold above it.
 - **The control center is the front door**: `/bytefly` lists every extension and skill with a checkbox and, at most, one verdict word.
-- **The footer is two rows with one job each**: the upper names the session and where its work
-  lands, with anything needing a decision at the right margin; the lower measures what is left.
-  The directory itself is a `Where · ~/repo/project` rail, drawn only where a reader could get
-  it wrong — a worktree, a subdirectory, outside a repository — not at the checkout's root.
+- **The footer is two rows with one job each**: the upper names who holds the session and where its work
+  lands — `⋈ name`, the repository, the branch with its distance from upstream, the worktree, the port —
+  with decisions at the right margin; the lower leads with the session's mode and measures what is left.
+  A `Where · ~/repo/project` rail draws the directory only where it could be got wrong — a worktree, a
+  subdirectory, outside a repository — not at the checkout's root.
 - **The `edit` block is the pack's**: its diff is drawn from the tool's own `details.diff`,
   so every row keeps its mark and number, a long row breaks under a trailing `\` instead of
   losing them, and the call line carries the size of the change.
@@ -61,10 +62,9 @@ There is no pointer on this screen and no key list: the hint row names the six a
 
 ## Reference
 
-**Commands.** `/bytefly [extension]` opens Extensions; `/bytefly settings`,
-`/bytefly skills`; `/bytefly prices` names anything the session could not price;
-`/bytefly update` re-runs the update check; `/bytefly upgrade` installs what it
-found, behind a confirmation.
+**Commands.** `/bytefly [extension]` opens Extensions; `/bytefly settings`, `/bytefly skills`;
+`/bytefly prices` names anything the session could not price; `/bytefly update` re-runs the
+update check; `/bytefly upgrade` installs what it found, behind a confirmation.
 
 **Keys.** Six, one per action. `Esc` closes — clearing a filter or an editor first,
 and applying what is pending once the screen is gone; in the filter editor it puts back
@@ -79,51 +79,51 @@ this list the way it moves every list in the pack and the hint row spends no col
 saying so.
 
 **The surfaces.** The header replaces Pi's when `quietStartup` is on. The footer's upper line
-carries the place — mode, teammate, branch, worktree, page port — and, at its right margin,
-alerts and whatever else asks for a decision; the lower carries the context gauge at column 0,
-spend, child-run spend, tokens, cache, and the model. The mode leads the upper line and its three
-forms are one width, so a mode change moves nothing beside it. The chip beside the branch is the name
-the team knows this session by — the label a join settled for it, the page's seat after
-`/board` — read from the session's own record, so a `/new` or a `/reload` draws it again on
-the next frame instead of losing it. Pi's own session name never stands
-in, so a session that has not joined draws no chip. A join draws it on the frame the command
-returns and an exit clears it there, without waiting for a turn; a record whose process has ended
-stops naming a teammate within two seconds, one whose heartbeat merely aged does not, because a
-paused pane still runs. A project states its team in `bytefly.json`'s `team` section (the
-**Teammates** row); one that states none gets five names, a `[]` draws no chip. Each turn closes
-with a rule naming its number, duration, tools, and outcome. Every tool block leads with its call
+carries the place — `⋈ gavin`, the repository, the branch with its distance from upstream, the worktree,
+the page port — and, at its right margin, alerts and whatever else asks for a decision; the lower line
+leads with the session's mode and then carries the context gauge, spend, child-run spend, tokens, cache,
+and the model. The mode's three forms are one width, so a mode change moves nothing beside it: the gauge
+starts in the same column on every frame. The branch chip says whether the work has landed as its own
+wide forms — `⎇ main +2 −3`, `−3` alone when only the upstream moved, `+2` alone when it did not — with a
+zero side never printed, no count on a detached head or an untracked branch, and the counts giving up
+their columns before the branch does. `⋈` marks the teammate; the repository is the only bare word, and it
+is the *main checkout's* directory even from a worktree. Both are git reads taken where a run settles — an
+install, a turn's start and its end, a branch change — never on a frame. The name is the label a join
+settled for this session, read from its own record, so a `/new` or a `/reload` draws it again; Pi's own
+session name never stands in, and a record whose process ended stops naming a teammate within two seconds
+while one whose heartbeat merely aged does not, because a paused pane still runs. A project states its team
+in `bytefly.json`'s `team` section (the **Teammates** row); one that states none gets five names, and an
+empty list draws no cell. Each turn closes with a rule naming its number, duration, tools, and outcome. Every tool block leads with its call
 line and hangs its result on the rail, and notices from any extension draw at the transcript
 margin with a severity rail. A hidden thinking run draws no row — `chrome.thinking` puts a label
 back, and `Ctrl+T` shows the content either way.
 The composer's rules carry one role — `warn` while planning, `accent` otherwise — and the working line rides the top rule in that ink.
 
 **Updates.** Once per session a check names the packages that are behind and marks the header with this
-package's marker and Pi's own, replacing Pi's startup update blocks with the one themed notice. The result is
-cached in `~/.pi/agent/bytefly/update.json`. `PI_OFFLINE` skips it, and nothing about the session is sent:
+package's marker and Pi's own, replacing Pi's startup update blocks with the one themed notice. It caches the
+result in `~/.pi/agent/bytefly/update.json`; `PI_OFFLINE` skips it, and nothing about the session is sent —
 [security](../security.md) says what leaves the machine.
 
 ## Limits
 
-- The chrome, the footer, the working line, and the control screen are interactive
-  surfaces: a print, JSON, or RPC run gets the listings and the notices, not the
-  frame.
+- The chrome, the footer, the working line and the control screen are interactive: a print, JSON or RPC
+  run gets the listings and the notices, not the frame.
 - OS notifications need a channel the OS accepts; a TTY is required for the OSC
   methods, so a headless run falls back to an OS-level notification or none.
 - The update check is a suggestion, never an automatic install.
 
 ## Settings
 
-The screen is the catalogue: the sixteen descriptors in screen order. Those are the
-preferences a session changes: sixteen preferences across five headings (Setup,
-Notifications, Session, Board, Team) plus the fourteen `bytefly.json` rows it writes, all
-listed in both scopes. A heading names a job, not a section, so the pen sits under **Team**
-beside the names it draws from — **Who signs**, **Spot-check waiver**, **Teammates** — and
-**Board** holds the three WIP limits. One row above the catalogue is the screen's own —
-**Where changes are written**, the scope every write uses, not a preference any file
-holds. It is capped at sixteen rows so the screen fits a 33-row terminal: nine rows of
-frame, the scope row, sixteen settings under five headings, and the two rows the footer
-under it keeps. A shorter terminal scrolls the list, not the frame. The text listing keeps
-its own headline, `bytefly: Settings · Project · 16 settings`.
+The screen is the catalogue: the sixteen descriptors in screen order. Those are the preferences
+a session changes: sixteen preferences across five headings (Setup, Notifications, Session, Board,
+Team) plus the fourteen `bytefly.json` rows it writes, all listed in both scopes. A heading names a
+job, not a section, so the pen sits under **Team** beside the names it draws from — **Who signs**,
+**Spot-check waiver**, **Teammates** — and **Board** holds the three WIP limits. One row above the
+catalogue is the screen's own — **Where changes are written**, the scope every write uses, not a
+preference any file holds. It is capped at sixteen rows so the screen fits a 33-row terminal: nine
+rows of frame, the scope row, the settings, and the two rows the footer under it keeps. A shorter
+terminal scrolls the list, not the frame. The text listing keeps its own headline,
+`bytefly: Settings · Project · 16 settings`.
 
 To switch the extension off, toggle `bytefly` in `/bytefly`: Pi's own header,
 footer, and tool blocks take over, and every other extension keeps working.

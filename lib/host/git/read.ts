@@ -401,6 +401,31 @@ export async function currentBranch(runGit: RunGit, cwd: string): Promise<string
 	return branch === "HEAD" ? undefined : branch;
 }
 
+/**
+ * How far the branch is from the commit it tracks.
+ *
+ * Two numbers in one call, and either may be zero: `ahead` is what only this branch has, `behind` what
+ * only the upstream has. `undefined` is the answer that draws nothing — no upstream configured (the
+ * ordinary state of a fresh branch), a detached head, or a git call that failed — so a caller never has
+ * to tell "nothing to say" from "zero to say".
+ */
+export interface Tracking {
+	ahead: number;
+	behind: number;
+}
+
+/** The branch's distance from its upstream, or undefined when nothing tracks it. */
+export async function tracking(runGit: RunGit, cwd: string): Promise<Tracking | undefined> {
+	// `--left-right --count` prints `<left>\t<right>`: the left side is the upstream's, so the first
+	// number is what it has that HEAD does not — `behind` — and the second is `ahead`.
+	const counts = await askGit(runGit, cwd, ["rev-list", "--left-right", "--count", "@{upstream}...HEAD"]);
+	if (counts === undefined) return undefined;
+	const [behind = "", ahead = ""] = counts.split(/\s+/);
+	const distance = { ahead: Number(ahead), behind: Number(behind) };
+	// A git that answered with something other than two numbers is a read this build cannot use.
+	return Number.isFinite(distance.ahead) && Number.isFinite(distance.behind) ? distance : undefined;
+}
+
 export interface DefaultBranchOptions {
 	/**
 	 * Fall back to a local `main`/`master` when no remote names a default. Off by default: the
