@@ -69,6 +69,18 @@ export function mix(a: string, b: string, t: number): string {
 	return `#${between(0)}${between(1)}${between(2)}`;
 }
 
+/**
+ * `#rrggbb` (or `#rgb`) at an alpha, as the `rgba(...)` a stylesheet writes.
+ *
+ * A translucent token is one of the theme's colours at a share, not a colour of its own — a selected
+ * row's tint, a card's paper — so the share is the literal and the colour stays the theme's, which is
+ * what keeps a page and its terminal on one palette.
+ */
+export function withAlpha(hex: string, alpha: number): string {
+	const [red, green, blue] = channels(hex);
+	return `rgba(${red},${green},${blue},${alpha})`;
+}
+
 /** HSL hue in degrees, 0..360. Grey has no hue, so it takes 0. */
 export function hue(hex: string): number {
 	const [red, green, blue] = channels(hex);

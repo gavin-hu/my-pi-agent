@@ -8,7 +8,19 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import { channels, distance, hue, hueGap, linear, luminance, mix, oklab, ratio, simulate } from "./colour.ts";
+import {
+	channels,
+	distance,
+	hue,
+	hueGap,
+	linear,
+	luminance,
+	mix,
+	oklab,
+	ratio,
+	simulate,
+	withAlpha,
+} from "./colour.ts";
 
 describe("the colour arithmetic", () => {
 	test("reads a hex as channels, in both spellings", () => {
@@ -99,6 +111,14 @@ describe("the colour arithmetic", () => {
 		expect(simulate("#ff6b6b", "deutan")).not.toBe(simulate("#ff6b6b", "protan"));
 		expect(simulate("#000000", "deutan")).toBe("#000000");
 		expect(simulate("#ffffff", "deutan")).toBe("#ffffff");
+	});
+
+	test("states a translucent colour as the theme's own at a share", () => {
+		// A page's tinted row and a card's paper are both one theme colour at an alpha, so the spelling
+		// is `rgba()` of the same channels — in either hex spelling, and with the share as given.
+		expect(withAlpha("#35d0e0", 0.08)).toBe("rgba(53,208,224,0.08)");
+		expect(withAlpha("#fff", 1)).toBe("rgba(255,255,255,1)");
+		expect(withAlpha("#0d1117", 0)).toBe("rgba(13,17,23,0)");
 	});
 
 	test("collapses the pair a deutan reader loses, and keeps the pair they do not", () => {
