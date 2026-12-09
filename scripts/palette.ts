@@ -140,7 +140,7 @@ function valueOf(copy: Copy, tokens: Tokens): { value: string } | { problem: str
 }
 
 /** A block's body: where it starts and where it ends, or `undefined` when the sheet lost it. */
-function blockOf(css: string, selector: string): { start: number; end: number } | undefined {
+function blockBounds(css: string, selector: string): { start: number; end: number } | undefined {
 	const at = css.indexOf(`${selector} {`);
 	if (at < 0) return undefined;
 	const end = css.indexOf("}", at);
@@ -161,7 +161,7 @@ export function rewrite(
 	const problems: string[] = [];
 	let text = css;
 	for (const [selector, appearance, copies] of sheet.blocks) {
-		const block = blockOf(text, selector);
+		const block = blockBounds(text, selector);
 		if (block === undefined) {
 			problems.push(`${sheet.path}: no \`${selector} {\` block`);
 			continue;
