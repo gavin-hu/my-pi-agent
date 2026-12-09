@@ -43,7 +43,7 @@ import {
 
 /**
  * The store the door asks: the card it reads, and the one write a landing makes — the record of the
- * tree it was handed, which has to land before the merge. A suite answers with the board's own store.
+ * tree it was handed, which has to land before the push. A suite answers with the board's own store.
  */
 export interface LandStore {
 	read(id: string): Promise<Card | undefined>;
@@ -209,9 +209,9 @@ export async function landCardDoor(options: LandDoorOptions): Promise<LandDoorAn
 		reviewed,
 		run: createExecRunner(pi),
 		verb: loaded.verb,
-		// The one board write a landing makes, and `landCard` places it immediately before the merge: a
-		// process that dies after the push leaves the reviewed commit on the card, so the close still
-		// resolves the merge the chain declares instead of asking for an instruction (#1161).
+		// The one board write a landing makes, and `landCard` places it after the fence and immediately before
+		// the push: a process that dies after the push leaves the reviewed commit on the card, so the close
+		// still resolves the merge the chain declares (#1161) — and a refusal before the push leaves nothing.
 		record: async (words) => {
 			const written = await store.mutate(
 				card.id,

@@ -9,9 +9,9 @@
  * The rules are the ones a role needs and a mode cannot state:
  *
  * - **A lease, not a flag.** `leaseUntil` is the whole liveness rule. An active session renews when
- *   half the term is spent (`renewSeat`), and one that stopped stops renewing, so a dead process's
- *   seat falls free at {@link LEASE_MS} without anybody having to prove it dead. No pid is read:
- *   under a TTL a pid is a fact about one machine that nobody acts on.
+ *   two thirds of the term are spent (`renewSeat`), and one that stopped stops renewing, so a dead
+ *   process's seat falls free at {@link LEASE_MS} without anybody having to prove it dead. No pid is
+ *   read: under a TTL a pid is a fact about one machine that nobody acts on.
  * - **An id, not a word.** The record holds the holder's id and nothing else, so a rename cannot
  *   leave it wearing a word nobody answers to. Every sentence that prints the holder takes a
  *   {@link SeatNamer} and resolves the word where it is printed — from the roster, at that moment —
@@ -166,7 +166,8 @@ export interface SeatFile {
 	/** The moment the verb acts at, as epoch milliseconds. */
 	now: number;
 	/**
-	 * A suite's seam: runs after the record is renamed into place and before it is read back.
+	 * A suite's seam: runs after the record is renamed into place and before it is read back — and, for
+	 * a drop, after the copy is taken aside so a case can race it.
 	 *
 	 * That instant is the one a local lock cannot order — the window a sync client delivers the
 	 * other machine's copy in — so a case stands here and writes the rival it means to lose to.
@@ -456,10 +457,14 @@ export async function dropSeat(file: SeatFile & { holder: SeatHolder }): Promise
 		// The copy this pass read is the one that goes: a rival's newer record is put back by the
 		// proof, so a drop a sync client raced does not delete the other machine's lease.
 		const text = `${JSON.stringify(current.lease, null, "\t")}\n`;
-		await removeIfProven(join(file.dir, SEAT_FILE), async (moved) => {
+		await file.afterWrite?.(join(file.dir, SEAT_FILE));
+		const removed = await removeIfProven(join(file.dir, SEAT_FILE), async (moved) => {
 			const found = await readFile(moved, "utf-8").catch(() => undefined);
 			return found === text;
 		});
+		// A drop the proof refused is not a drop: a renewal landed over the copy this pass read, so the
+		// seat is still somebody's and the door says so rather than reporting a seat that is still on disk.
+		if (!removed) return { ok: false, refusal: { kind: "busy" } };
 		return { ok: true, lease: current.lease };
 	});
 }

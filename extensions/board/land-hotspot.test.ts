@@ -25,7 +25,7 @@ import {
 	ROOT_SUITES,
 	SCRIPT_SUITES,
 } from "../../test/suite-manifest.ts";
-import { BASE, cleanLanding, landingWith, MERGE } from "../../test/helpers/land-git.ts";
+import { BASE, cleanLanding, landingWith, MERGE, PUSH } from "../../test/helpers/land-git.ts";
 
 /**
  * A landing that changes the suite manifest: the two texts the proof reads, and the merge's tree.
@@ -78,7 +78,7 @@ describe("the landing proof's suite-manifest hotspot", () => {
 		);
 		expect(await answer).toMatchObject({ merge: MERGE, published: "origin main" });
 		expect(git.argv("reset")).toEqual([]);
-		expect(git.argv("push")).toEqual([["push", "origin", "HEAD:main"]]);
+		expect(git.argv("push")).toEqual([PUSH]);
 	});
 
 	test("discards a dropped declaration whose suite the merge still carries", async () => {
