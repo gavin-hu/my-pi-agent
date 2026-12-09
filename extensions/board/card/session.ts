@@ -27,111 +27,37 @@ import { getAgentDir } from "@earendil-works/pi-coding-agent";
 import { resolveEffectiveCwd } from "../../../lib/host/env.ts";
 import { PLANS_DIR_NAME } from "../../../lib/record/plans/paths.ts";
 import type { HostIdentity } from "../../../lib/record/session/hosts.ts";
-import type { SessionRecord } from "../../../lib/record/session/record.ts";
-import { presenceOf, type RosterSession, sessionRow } from "../../../lib/record/session/roster.ts";
+import { presenceOf, type RosterSession } from "../../../lib/record/session/roster.ts";
 import type { TeamRead } from "../../../lib/record/session/roster-read.ts";
-import { shortId } from "../../../lib/record/session/who.ts";
 import type { BoardDeferred } from "../index.ts";
 import { type Card } from "../../../lib/record/board/card.ts";
 import { normalizeCardId } from "../../../lib/record/board/card.ts";
 import type { Claims } from "./claims.ts";
+import {
+	type SessionName,
+	type TeamStanding,
+	type TeamState,
+	whoAt,
+} from "../../../lib/record/team/who.ts";
 import { liveLabelOf } from "./round-text.ts";
-import type { Actor, SeatStanding } from "../../../lib/record/board/contract.ts";
 import type { HolderFact } from "./answer.ts";
 import { type BoardStore, type MutateResult, openBoard, primeRuleGuard, staleRuleOn } from "./door.ts";
 
 /**
- * What a line says about the team: the name this session wears, and whether mail reaches it.
+ * What a session is called, and how a line says where it stands on the team.
  *
- * Both facts are optional because several answers are honest without them: a record written before
- * the watch field existed, and a session a bus never recorded or a team never named — and a line that
- * guessed would accuse a peer of ignoring mail. A refusal carries `fix` when the door could tell what
- * the caller should do next: the bus's reason is a fact about what happened, and the door a reader
- * reaches for is `/team join`, which cannot help with no bus at all.
- *
- * Here rather than in the module that words it (`lib/record/workflow/join.ts`) because this is where the
- * standing is kept: the answer a door records and the line a surface prints are one shape, and a
- * second one is the mirror drifting from what it mirrors (#1098).
+ * The shapes and the two bodies that read them live in `lib/record/team/who.ts` since #1553, because the
+ * round prints the same words and the two entries may not import each other; they are re-exported here
+ * so every board caller keeps one import site.
  */
-export type TeamState = { name?: string; listening?: boolean } | { error: string; fix?: string };
-
-/**
- * What a register answered, as a line reads it: the word its peers resolve, and the watch it states.
- *
- * One body, because two doors record the same answer — `lib/record/workflow/join.ts` after it asks, and
- * `/team join` after it asks the same seam — and a second copy is how the mirror and the line it
- * mirrors drift apart (#1098).
- */
-export function stateOfRecord(record: SessionRecord, name: string | undefined): TeamState {
-	return {
-		...(name === undefined ? {} : { name }),
-		...(record.watching === undefined ? {} : { listening: record.watching.armed }),
-	};
-}
-
-/**
- * Where this session stands on the team, as the one place that keeps it.
- *
- * Two surfaces ask: `board` when it joins on the page or on a claim, and `team` for
- * `/team join`. It is a standing rather than a flag because both need to *say* what
- * happened — the page's line names the label and whether mail is listened for — and
- * because the next ask reads more than the last answer: a failure is asked again, and so
- * is a success the bus no longer holds, which is the roster half in `lib/record/workflow/join.ts`.
- * The answer is a `TeamState`, not the request that produced it: the bus answers with the record,
- * and the words a line carries are this side's (#1098).
- */
-export interface TeamStanding {
-	/** What the last register did, or `undefined` when this session has not asked. */
-	last(): TeamState | undefined;
-	/** Record what an attempt did; a failed one is kept, and asked again. */
-	record(state: TeamState): void;
-}
-
-/**
- * What this session is called, as its own record answers.
- *
- * One word and one id since #1099: the team's name lives on the session's record
- * (`session-teammate.ts`), so a caller reads it here rather than choosing between two vocabularies —
- * the split #1059 made, and this card closed. `name` is absent when the session has none: it never
- * joined, or it gave the name up. Nothing then resolves it by that word, so a surface prints
- * {@link wordOf} and addresses it by the id.
- */
-export interface SessionName {
-	/** The session's id, when the host reports one. */
-	id?: string;
-	/** The team's name for this session, when its record carries one. */
-	name?: string;
-	/** Which seat this session holds, the one fact a card gate reads: absent for a peer. */
-	seat?: SeatStanding;
-}
-
-/**
- * The word a surface prints for this session: the team's name, else the id's tail.
- *
- * One body, so a chip, a card's owner and a result cannot spell an unnamed session three ways — and
- * so a title Pi holds is never mistaken for a name: a name is taken at a door, and this is what is
- * drawn while nobody has taken one.
- */
-export function wordOf(who: SessionName): string {
-	// The name when a person gave one; else the id's tail, the rule `team/teammate.ts`'s `displayName`
-	// states for a row. The third arm is this function's own: a host that reports no id has no tail,
-	// and a word rather than an empty label is what a line needs.
-	return who.name ?? (who.id === undefined ? "session" : shortId(who.id));
-}
-
-/**
- * The actor a card op is made as: the team's name, and the id the card keeps.
- *
- * One body, so no caller rebuilds the pair by hand and no caller can hand a card op the bus's
- * address as an owner. {@link Actor.seat} rides along: it is a fact about the session, not a name.
- */
-export function actorOf(who: SessionName): Actor {
-	return {
-		...(who.id === undefined ? {} : { id: who.id }),
-		label: wordOf(who),
-		...(who.seat === undefined ? {} : { seat: who.seat }),
-	};
-}
+export {
+	actorOf,
+	type SessionName,
+	stateOfRecord,
+	type TeamStanding,
+	type TeamState,
+	wordOf,
+} from "../../../lib/record/team/who.ts";
 
 /** What a tool, a page, and a round need from the session, without any of them owning it. */
 export interface BoardSession {
@@ -406,38 +332,22 @@ export function openBoardSession(pi: ExtensionAPI, options: BoardSessionOptions)
 			return rememberLoad(stores, resolveEffectiveCwd(cwd), () => open(cwd));
 		},
 		async who(ctx, cwd) {
-			// Deferred: the host's own answer about this session, loaded where a name is asked for rather
-			// than on every entry that opens a board.
-			const { sessionIdOf } = await options.defer.self.get();
-			const id = sessionIdOf(ctx);
-			// The record is this session's name and its id: two rows can be its own — the one its id
-			// names, and the one this process served before a `/new` replaced the transcript, because a
-			// reset keeps the record (#915). The id's row wins, so a session that did not just reset is
-			// named exactly as it was. The host-named read, so a row is only this process's when the pid
-			// in it is a *local* pid.
-			const roster = id === undefined ? undefined : await session.ownRoster(cwd);
-			const pid = options.pid ?? process.pid;
-			const mine = id === undefined ? undefined : sessionRow(roster, { id, pid });
-			const holder = mine?.id ?? id;
-			// The seat is the lease, read here because this is the one place a session's own answer is
-			// built: the doors a lead has without holding a card — opening `execute`, taking a card back —
-			// read it (`leadAuthority`), and a `/resume` onto an old branch cannot revive an office nobody
-			// holds, because the branch says nothing about it (#1133). Deferred and cached in this
-			// closure, so an entry that never asks pays nothing for it.
-			const { seatStanding } = await options.defer.seatLease.get();
-			const seat: SeatStanding | undefined = await seatStanding(
-				(await session.store(cwd)).dir,
-				holder === undefined ? undefined : { id: holder },
+			// The seams this entry already holds: the host's own answer about this session (deferred, so a
+			// session that never asks pays nothing), this machine's roster, the store's directory, and the
+			// two records a name and a seat come from. One body in `lib/` answers for both entries.
+			return whoAt(
+				{
+					sessionId: async (context) => (await options.defer.self.get()).sessionIdOf(context),
+					ownRoster: (dir) => session.ownRoster(dir),
+					storeDir: async (dir) => (await session.store(dir)).dir,
+					seatStanding: async (dir, holder) => (await options.defer.seatLease.get()).seatStanding(dir, holder),
+					teammateName: async (details) =>
+						(await options.defer.teammate.get()).teammateOf(details as Readonly<Record<string, unknown>> | undefined)?.name,
+					...(options.pid === undefined ? {} : { pid: options.pid }),
+				},
+				ctx,
+				cwd,
 			);
-			// The block's own key is not this file's to spell: the module that owns it answers the word, and
-			// it is loaded here rather than at the top so an entry that never asks pays nothing for it.
-			const { teammateOf } = await options.defer.teammate.get();
-			const name = teammateOf(mine?.details)?.name;
-			return {
-				...(holder === undefined ? {} : { id: holder }),
-				...(name === undefined ? {} : { name }),
-				...(seat === undefined ? {} : { seat }),
-			};
 		},
 		now: options.now ?? Date.now,
 		primeRules: async () => {
