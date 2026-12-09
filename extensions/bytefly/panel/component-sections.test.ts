@@ -7,7 +7,14 @@ import { describe, expect, test } from "bun:test";
 import { join } from "node:path";
 import { visibleWidth } from "@earendil-works/pi-tui";
 import { ROLE_SGR, roleSgrTheme } from "../../../test/helpers/fakes.ts";
-import { buildPanel, enabledItem, focusPanel, selectedLine } from "../../../test/helpers/fixtures/panel.ts";
+import {
+	buildPanel,
+	enabledItem,
+	focusPanel,
+	selectedLine,
+	SKILLS_INDEX,
+} from "../../../test/helpers/fixtures/panel.ts";
+import { skillItem } from "../../../test/helpers/fixtures/picker.ts";
 import { fakeSettingsSurface, settingsSnapshot } from "../../../test/helpers/fixtures/settings.ts";
 import { settle, waitFor } from "../../../test/helpers/process.ts";
 import { MAX_SETTING_ROWS, settingViews } from "./settings.ts";
@@ -222,15 +229,79 @@ describe("PanelComponent sections", () => {
 		expect(text).not.toContain(" pending");
 	});
 
-	test("hints the change key and the reset, and never the retired scope key", () => {
+	test("hints the scope key, the change key and the reset", () => {
 		const { component } = buildPanel({ items: [enabledItem("plan")], section: "settings" });
 
 		const hint = component.render(140).at(-2) ?? "";
 		expect(hint).toContain("Tab section");
 		expect(hint).toContain("Space change");
 		expect(hint).toContain("u reset");
-		expect(hint).not.toContain("s scope");
+		expect(hint).toContain("s scope");
 		expect(hint).not.toContain("? keys");
+	});
+
+	test("flips the scope with s from a name-narrowed Extensions list", () => {
+		const { component, runtime } = buildPanel({
+			items: [enabledItem("alpha"), enabledItem("beta")],
+			filter: "alpha",
+		});
+
+		component.render(80);
+		expect(selectedLine(component)).toContain("alpha");
+		expect(runtime.scope()).toBe("project");
+
+		component.handleInput("s");
+
+		expect(runtime.scope()).toBe("global");
+		// The key flips the scope, not the list: the command's narrowing survives it, the
+		// cursor stays on the same row, and the write the fact block names moves with it.
+		const text = component.render(80).join("\n");
+		expect(text).toContain("alpha only");
+		expect(selectedLine(component)).toContain("alpha");
+		expect(text).toContain(join("/agent", "settings.json"));
+	});
+
+	test("flips the scope with s from Skills", () => {
+		const { component, runtime } = buildPanel({
+			items: [],
+			skills: [skillItem("pdf")],
+			skillIndex: SKILLS_INDEX,
+			section: "skills",
+		});
+
+		component.render(80);
+		component.handleInput("s");
+
+		expect(runtime.scope()).toBe("global");
+		expect(selectedLine(component)).toContain("pdf");
+	});
+
+	test("refuses s in an untrusted project from a list section", () => {
+		const { component, runtime } = buildPanel({ items: [enabledItem("plan")], trusted: false });
+
+		component.handleInput("s");
+
+		const refused = component.render(80).join("\n");
+		expect(runtime.scope()).toBe("global");
+		expect(refused).toContain("Project is not trusted; manage extensions in Global scope only.");
+	});
+
+	test("does not flip the scope while an editor owns the s key", () => {
+		const settings = fakeSettingsSurface();
+		const { component, runtime } = buildPanel({
+			items: [enabledItem("plan")],
+			section: "settings",
+			globalDoc: { team: { lead: "gavin" } },
+			settings: settings.surface,
+		});
+
+		focusPanel(component, "Teammates");
+		component.handleInput(" ");
+		component.handleInput("s");
+
+		// The caret claimed the key: it is a letter in a value, not the scope.
+		expect(runtime.scope()).toBe("project");
+		expect(component.render(120).join("\n")).toContain("▏");
 	});
 
 	test("names the file whose value is on screen, whatever the scope", () => {
