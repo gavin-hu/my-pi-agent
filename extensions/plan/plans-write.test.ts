@@ -20,6 +20,8 @@ import {
 import { tmpdir } from "node:os";
 import { basename, join } from "node:path";
 import { planTitle, slugify, stamp } from "./plans.ts";
+import { LEDGER_SCHEMA, renderLedger } from "./ledger.ts";
+import { readPlanDocument } from "./doc/projections.ts";
 import { useEnv } from "../../test/helpers/env.ts";
 import { fixedPlanDate, planAgentRoot, planStoreFor, planTempRoot } from "../../test/helpers/fixtures/plan.ts";
 import { symlinkTest } from "../../test/helpers/platform.ts";
@@ -153,24 +155,37 @@ describe("plan store — containment", () => {
 });
 
 describe("plan store — saveFeedback", () => {
-	test("writes feedback into the plan and returns the updated content", async () => {
+	/** A body with a section a note can be filed under, closed by the schema this build reads. */
+	const BODY = "# Plan\n\n## Execution Steps\n- [ ] step\n";
+	const composed = `${BODY}\n${renderLedger({ schema: LEDGER_SCHEMA, revision: 1, sections: {}, deviations: [] })}`;
+
+	test("writes the notes into the plan and returns the updated content", async () => {
 		const root = planTempRoot();
 		const store = planStoreFor(root);
-		const file = await store.write(root, { title: "Review", content: "# Plan\n- [ ] step" });
+		const file = await store.write(root, { title: "Review", content: composed });
+		const note = { at: "2026-12-09T10:00:00.000Z", section: "steps", text: "too vague" };
 
-		const updated = await store.saveFeedback(root, file.path, [{ anchor: 2, comment: "too vague" }]);
-		expect(updated.content).toBe("# Plan\n- [ ] step\n> [!REVIEW] too vague");
+		const updated = await store.saveFeedback(root, file.path, [note]);
+		const read = readPlanDocument(updated.content);
+		expect(read.ok).toBe(true);
+		if (!read.ok) return;
+		expect(read.document.notes).toEqual([note]);
 		expect(readFileSync(file.path, "utf-8")).toBe(updated.content);
 	});
 
-	test("replaces earlier feedback instead of accumulating", async () => {
+	test("replaces earlier notes instead of accumulating", async () => {
 		const root = planTempRoot();
 		const store = planStoreFor(root);
-		const file = await store.write(root, { title: "Review", content: "- [ ] step" });
+		const file = await store.write(root, { title: "Review", content: composed });
 
-		await store.saveFeedback(root, file.path, [{ anchor: 0, comment: "first" }]);
-		const updated = await store.saveFeedback(root, file.path, [{ anchor: 0, comment: "second" }]);
-		expect(updated.content).toBe("- [ ] step\n> [!REVIEW] second");
+		await store.saveFeedback(root, file.path, [{ at: "2026-12-09T10:00:00.000Z", section: "steps", text: "first" }]);
+		const updated = await store.saveFeedback(root, file.path, [
+			{ at: "2026-12-09T10:01:00.000Z", section: "steps", text: "second" },
+		]);
+		const read = readPlanDocument(updated.content);
+		expect(read.ok).toBe(true);
+		if (!read.ok) return;
+		expect(read.document.notes).toEqual([{ at: "2026-12-09T10:01:00.000Z", section: "steps", text: "second" }]);
 	});
 
 	test("rejects a missing or outside plan", async () => {

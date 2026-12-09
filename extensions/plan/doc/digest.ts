@@ -20,7 +20,6 @@
 
 import { createHash } from "node:crypto";
 import { stripControlChars } from "../../../lib/base/text.ts";
-import { displayFeedback, stripFeedback } from "../feedback.ts";
 import { scanDoc, sectionKeys, type PlanSection } from "./scan.ts";
 import { readPlanDocument } from "./projections.ts";
 import { planBlocks } from "../blocks.ts";
@@ -54,21 +53,14 @@ export function sanitizePlanText(text: string): string {
 }
 
 /**
- * The text a review *shows*: terminal-safe, with stored comments kept in place as
- * readable quotes, so a reviewer sees what a teammate wrote — and without the promise
- * block, which the surfaces draw as bands rather than as YAML.
- */
-export function planDisplayText(content: string): string {
-	return displayFeedback(planBody(sanitizePlanText(content)));
-}
-
-/**
- * The text a review compares: terminal-safe, with tabs expanded, stored feedback
- * removed, and the promise block dropped, because the block is bookkeeping and a
- * revision bump is not an edit to the plan's words.
+ * The text a review draws and compares: terminal-safe, with tabs expanded and the machine half
+ * dropped, because the ledger is bookkeeping and a revision bump is not an edit to the plan's words.
+ *
+ * It is the body now, whole: a note lives in the ledger rather than among the paragraphs, so there is
+ * no second text to strip — which is what makes a digest, a signature and a diff read one document.
  */
 export function reviewText(content: string): string {
-	return stripFeedback(planBody(sanitizePlanText(content)));
+	return planBody(sanitizePlanText(content));
 }
 
 /** Digest one section's text; the heading line is part of it. */
@@ -273,12 +265,11 @@ export function changedSections(baseline: readonly SectionDigest[] | undefined, 
 /**
  * One flag per section, for a surface that renders a different text than it compares.
  *
- * The terminal review draws `planDisplayText` — where a stored comment reads as the quote
- * it is — while the baseline it compares against was recorded from the stripped plan. The
- * two parses see the same sections in the same order (a marker is a blockquote, never a
- * heading), so the flags pair with either list by index. A caller whose two parses
- * disagreed gets no marks rather than a wrong one: a section count that moved means the
- * document changed shape, and a guess there would mark the wrong text.
+ * The terminal review draws a plan's sections and the baseline was recorded from the same body, so
+ * today the two parses are one — but a caller may hand a display text (a plan drawn with its steps'
+ * progress ticked) whose sections pair with the baseline's by index only, which is why the count is
+ * checked below. A caller whose two parses disagree gets no marks rather than a wrong one: a section
+ * count that moved means the document changed shape, and a guess there would mark the wrong text.
  */
 export function changedFlags(baseline: readonly SectionDigest[] | undefined, current: string): boolean[] {
 	const marks = changedSections(baseline, current);

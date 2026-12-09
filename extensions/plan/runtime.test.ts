@@ -9,6 +9,7 @@ import {
 	stateEntry,
 } from "../../test/helpers/fixtures/plan.ts";
 import { changedSections, reviewText, sectionDigests } from "./doc/digest.ts";
+import { LEDGER_SCHEMA, renderLedger } from "./ledger.ts";
 import { createPlanPolicy } from "./policy.ts";
 import { BASELINE_TYPE, createPlanRuntime, PLAN_TOOL, STATE_TYPE } from "./runtime.ts";
 
@@ -276,7 +277,18 @@ describe("plan runtime — review baseline", () => {
 		runtime.markReviewed(path, plan);
 		// The same screen reopened, and a review comment the browser stored in the file.
 		runtime.markReviewed(path, plan);
-		runtime.markReviewed(path, `${plan}\n> [!REVIEW] make it concrete`);
+		// A note filed in the ledger is not an edit to the plan's words either: the baseline is taken
+		// over the body, and the note lives outside it.
+		runtime.markReviewed(
+			path,
+			`${plan}\n\n${renderLedger({
+				schema: LEDGER_SCHEMA,
+				revision: 1,
+				sections: {},
+				deviations: [],
+				notes: [{ at: "2026-12-09T10:00:00.000Z", section: "outcome", text: "make it concrete" }],
+			})}`,
+		);
 		expect(entries).toHaveLength(1);
 	});
 

@@ -20,12 +20,12 @@ import type { AgentToolResult, ExtensionAPI, ExtensionToolContext, Theme } from 
 import { GOAL_TOOL } from "../../../lib/host/tool-names.ts";
 import { failedResult, textResult } from "../../../lib/host/tool-result.ts";
 import { expandHint, GLYPHS, SEPARATORS } from "../../../lib/surface/tui/glyphs.ts";
+import { notesSummary } from "../doc/notes.ts";
 import { checkbox } from "../../../lib/surface/tui/rows.ts";
 import { paint } from "../../../lib/surface/tui/tokens.ts";
 import { callLine, type ToolCallText, type WidthLine } from "../../../lib/surface/tui/tool.ts";
 import { sanitizePlanText, taskMarker } from "../doc/digest.ts";
 import { extractPlanSteps, MAX_STEPS, planStepSummary, setStepStatuses } from "../doc/projections.ts";
-import { feedbackSummary } from "../feedback.ts";
 import { overCap } from "../format.ts";
 import { PLAN_TOOL, type PlanRuntime } from "../runtime.ts";
 import type { ApproveDetails, PlanDetails, PresentDetails } from "../types.ts";
@@ -163,7 +163,7 @@ export async function executePresent(
 				relativePath: decision.plan.relativePath,
 				refined: true,
 				refinement: decision.refinement,
-				annotations: decision.comments.length > 0 ? decision.comments : undefined,
+				notes: decision.notes.length > 0 ? decision.notes : undefined,
 			} satisfies PresentDetails,
 		};
 	}
@@ -229,8 +229,8 @@ export async function executePresent(
 	// section digest, on this branch. `approve` refuses without it, so a session that never showed
 	// the plan cannot sign one — and a plan edited after the answer no longer matches it.
 	runtime.markPresented(decision.plan.path, decision.plan.content);
-	const browserNote = decision.comments.length
-		? `\n\nThe user approved the plan on the review page with these comments:\n${feedbackSummary(decision.comments)}`
+	const browserNote = decision.notes.length
+		? `\n\nThe user approved the plan on the review page with these notes:\n${notesSummary(decision.notes)}`
 		: "";
 	return textResult(
 		`The user approved the plan ${decision.plan.relativePath}. Nothing is written yet: that approval is a fact this session recorded, and \`approve\` is the verb that signs the file, ends plan mode, records the steps and sets the goal. Call \`plan\` action \`approve\` with the same plan_path. If the plan changes first, present it again — a signature covers only the words it was shown.${browserNote}`,
@@ -241,7 +241,7 @@ export async function executePresent(
 			plan: decision.plan.content,
 			planPath: decision.plan.path,
 			relativePath: decision.plan.relativePath,
-			annotations: decision.comments.length > 0 ? decision.comments : undefined,
+			notes: decision.notes.length > 0 ? decision.notes : undefined,
 		} satisfies PresentDetails,
 	);
 }
