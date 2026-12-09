@@ -7,7 +7,7 @@
  * configuration is `bytefly.json`, read by `../price/config.ts`.
  */
 
-import { GLYPHS, MODE_STATUS_KEYS, SEPARATORS, STATUS_KEYS } from "../../../lib/surface/tui/glyphs.ts";
+import { GLYPHS, MODE_STATUS_KEYS, STATUS_KEYS } from "../../../lib/surface/tui/glyphs.ts";
 
 /**
  * Status keys that are alerts rather than modes, and so are never dropped.
@@ -31,8 +31,6 @@ export const CONFIG = {
 	 * and the number never drops, because `droppable: false` stops the ladder there.
 	 */
 	gaugeShape: 6,
-	/** Separator printed before every segment but the first in its zone. */
-	separators: { item: SEPARATORS.item },
 	icons: {
 		branch: GLYPHS.branch,
 		detached: GLYPHS.detached,

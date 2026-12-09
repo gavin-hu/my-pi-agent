@@ -32,7 +32,15 @@ export const NOTICE_CONFIG = {
 	} as Record<NoticeSeverity, TuiRole>,
 	/** Role for each row's label; a row states its severity with its glyph. */
 	rowRole: "label" as TuiRole,
-	/** Role for the `·` separators and each row's trailing detail. */
+	/**
+	 * Role for the `·` between a row's label and its detail.
+	 *
+	 * The rule's ink, like every separator in the pack: a separator is structure, not text, and a
+	 * mark painted `faint` competes with the words it divides (`lib/surface/tui/rows.ts`,
+	 * `separatorInk`). The detail's own text stays `faint` — it is quiet words, not punctuation.
+	 */
+	separatorRole: "rule" as TuiRole,
+	/** Role for each row's trailing detail. */
 	detailRole: "faint" as TuiRole,
 	/** Width-1 glyph per severity, from the shared vocabulary. */
 	glyphs: {

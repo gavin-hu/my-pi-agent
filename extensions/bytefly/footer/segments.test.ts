@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { GLYPHS, STATUS_KEYS } from "../../../lib/surface/tui/glyphs.ts";
+import { GLYPHS, SEPARATORS, STATUS_KEYS } from "../../../lib/surface/tui/glyphs.ts";
 import { fakeTheme, makeRecordingTheme } from "../../../test/helpers/fakes.ts";
 import { fullSnapshot, usageOf } from "../../../test/helpers/fixtures/footer.ts";
 import { CONFIG } from "./config.ts";
@@ -39,7 +39,7 @@ describe("footer segments", () => {
 
 		expect(segment?.id).toBe("teammate");
 		expect(segment?.forms).toEqual(["[feature-refactor-session]", "[feature-refac…]"]);
-		expect(segment?.separator).toBe(CONFIG.separators.item);
+		expect(segment?.separator).toBe(SEPARATORS.item);
 	});
 
 	test("shows the branch chip and marks a detached head as a warning", () => {
@@ -66,20 +66,23 @@ describe("footer segments", () => {
 		const segment = portsSegment(fullSnapshot({ statuses: serving }), fakeTheme);
 
 		expect(segment?.forms).toEqual([`${GLYPHS.http} 4780`, GLYPHS.http]);
-		expect(segment?.separator).toBe(CONFIG.separators.item);
+		expect(segment?.separator).toBe(SEPARATORS.item);
 	});
 
 	test("has no port segment when nothing is serving", () => {
 		expect(portsSegment(fullSnapshot({ statuses: new Map() }), fakeTheme)).toBeNull();
 	});
 
-	test("paints the glyph as success and the port as accent", () => {
+	test("paints the glyph and the port as one ink", () => {
+		// A cell with two colours in it reads as two things, and the port is one: a place the
+		// session is holding, like the seat's `⚑ lead`. Green stays the worktree's.
 		const theme = makeRecordingTheme();
 		const statuses = new Map([[STATUS_KEYS.http, `${GLYPHS.http} 4780`]]);
 		portsSegment(fullSnapshot({ statuses }), theme);
 
-		expect(theme.calls).toContainEqual(["success", GLYPHS.http]);
+		expect(theme.calls).toContainEqual(["accent", GLYPHS.http]);
 		expect(theme.calls).toContainEqual(["accent", "4780"]);
+		expect(theme.calls).not.toContainEqual(["success", GLYPHS.http]);
 	});
 
 	test("keeps the page port out of the mode slot", () => {
