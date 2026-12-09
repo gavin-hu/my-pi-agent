@@ -5,8 +5,8 @@
  * passed. The guards are the dispatcher's, so a route here declares its access, whether it
  * reads a body, and the sentence another role reads — and never composes a check of its own.
  *
- * Three routes: cancel touches no annotations at all, and save and approve settle them —
- * the two ways a review returns to Pi.
+ * Three routes: cancel carries no body at all, and save and approve settle the notes — the two
+ * ways a review returns to Pi.
  */
 
 import { jsonError, jsonResponse, type ServeResponse } from "../../../lib/surface/http/index.ts";
@@ -46,13 +46,13 @@ async function cancelReview({ ctx }: RouteRequest): Promise<ServeResponse> {
 }
 
 /**
- * Returning to the model is the owner's decision; a viewer has no write route at all, so
- * this is the only page route that settles annotations besides approve.
+ * Returning to the model is the owner's decision; a viewer has no write route at all, so this is
+ * the only page route that settles the notes besides approve.
  */
 async function saveFeedback({ ctx, settle }: RouteRequest): Promise<ServeResponse> {
 	const settled = await settle();
 	if ("response" in settled) return settled.response;
-	ctx.onSaved(settled.annotations);
+	ctx.onSaved(settled.notes);
 	return jsonResponse(200, { ok: true });
 }
 
@@ -64,6 +64,6 @@ async function approvePlan({ ctx, settle }: RouteRequest): Promise<ServeResponse
 	if (!ctx.canApprove) return jsonError(403, "This review cannot be approved from the browser.");
 	const settled = await settle();
 	if ("response" in settled) return settled.response;
-	ctx.onApprove(settled.annotations);
+	ctx.onApprove(settled.notes);
 	return jsonResponse(200, { ok: true });
 }

@@ -10,7 +10,7 @@ import { readFileSync, readdirSync, rmSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
 import { blockChangeMarks, changedBlocks, changedSections, type SectionDigest, sectionDigests } from "./doc/digest.ts";
 import { useEnv } from "../../test/helpers/env.ts";
-import { planAgentRoot, planStoreFor, planTempRoot } from "../../test/helpers/fixtures/plan.ts";
+import { planAgentRoot, planStoreFor, planTempRoot, sealedPlan } from "../../test/helpers/fixtures/plan.ts";
 
 /** One agent directory for this file: plans live outside the project, so no case reaches the real one. */
 const AGENT = planAgentRoot();
@@ -43,22 +43,25 @@ describe("plan store — the revision a refinement replaced", () => {
 		expect(first.replaced).toBeUndefined();
 	});
 
-	test("keeps the comments as the reviewer left them, not the carried ones", async () => {
+	test("keeps the notes as the reviewer filed them, not the carried ones", async () => {
 		const root = planTempRoot();
 		const store = planStoreFor(root);
-		const first = await store.write(root, { title: "Refine", content: "# Plan\n\n## Execution Steps\n\n- One\n" });
+		const first = await store.write(root, {
+			title: "Refine",
+			content: sealedPlan("# Plan\n\n## Execution Steps\n\n- One\n"),
+		});
 		await store.saveFeedback(root, first.path, [
-			{ block: "## Execution Steps", text: "split this", author: "reviewer", createdAt: 1 } as never,
+			{ at: "2026-12-09T10:00:00.000Z", section: "steps", text: "split this" },
 		]);
 		const reviewed = readFileSync(first.path, "utf-8");
 		const refined = await store.write(root, {
 			title: "Refine",
-			content: "# Plan\n\n## Execution Steps\n\n- One\n- Two\n",
+			content: sealedPlan("# Plan\n\n## Execution Steps\n\n- One\n- Two\n"),
 			planPath: first.path,
 		});
 
-		// The revision is what the reviewer read — markers and all — so a comment carried
-		// onto a block that moved can be checked against the text it was written on.
+		// The revision is what the reviewer read — its ledger with the note in it — so the plan a
+		// refinement replaced is the file somebody commented on.
 		expect(readFileSync(refined.replaced?.path ?? "", "utf-8")).toBe(reviewed);
 	});
 
@@ -261,11 +264,5 @@ describe("plan text — changed sections", () => {
 	test("a tab and its four spaces are the same content", () => {
 		const tabbed = ["## Execution Steps", "- [ ] one", "- [ ] two"].join("\n").replace("- [ ] ", "-\t");
 		expect(flags(sectionDigests(tabbed), tabbed.replace(/\t/g, "    "))).toEqual([false]);
-	});
-
-	test("a stored review comment is not an edit", () => {
-		const plan = ["# Plan", "## Goal", "Ship it."].join("\n");
-		const commented = ["# Plan", "## Goal", "Ship it.", "> [!REVIEW] make it concrete"].join("\n");
-		expect(flags(sectionDigests(commented), plan)).toEqual([false, false]);
 	});
 });

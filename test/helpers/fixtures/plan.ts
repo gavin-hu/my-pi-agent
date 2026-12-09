@@ -13,6 +13,7 @@ import {
 	planDeferred,
 } from "../../../extensions/plan/runtime.ts";
 export { planDeferred } from "../../../extensions/plan/runtime.ts";
+import { LEDGER_SCHEMA, renderLedger } from "../../../extensions/plan/ledger.ts";
 import { repoKeyOf } from "../../../lib/record/store/repo-key.ts";
 import { toolResultEntry } from "../entries.ts";
 import { createFakePi, emitCollect as emit, type AnyHandler } from "../fakes.ts";
@@ -122,6 +123,16 @@ export function planModeMessage(): unknown {
 }
 
 /** A fixed local date for deterministic plan-stamp and store-clock tests. */
+/**
+ * A plan body as the tool writes one: the words, then the ledger a note has to live in.
+ *
+ * The store's save refuses a file with no machine half — a note is a record, not a quote in the prose —
+ * so a suite that writes a fragment of markdown seals it here rather than repeating the block.
+ */
+export function sealedPlan(body: string): string {
+	return `${body}\n\n${renderLedger({ schema: LEDGER_SCHEMA, revision: 1, sections: {}, deviations: [] })}`;
+}
+
 export function fixedPlanDate(): Date {
 	return new Date(2026, 9, 8, 15, 30); // 2026-10-08 15:30 local
 }

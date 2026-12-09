@@ -16,6 +16,7 @@ import { fixedPlanDate, planDeferred, planRepoPi } from "../../test/helpers/fixt
 import { makeTempTracker } from "../../test/helpers/git.ts";
 import { createAtomic, keepRevision, removePlanFile } from "./plan-files.ts";
 import { createPlanStore } from "./plans.ts";
+import { LEDGER_SCHEMA, renderLedger } from "./ledger.ts";
 
 const temps = makeTempTracker();
 afterAll(() => temps.flush());
@@ -112,14 +113,19 @@ describe("a plan's edits take turns", () => {
 	test("an approval and a comment save fired together both land", async () => {
 		const root = realpathSync.native(scratchDir(temps, "pi-plan-store-"));
 		const store = repoStore(root);
+		const ledger = renderLedger({ schema: LEDGER_SCHEMA, revision: 1, sections: {}, deviations: [] });
 		const plan = await store.write(root, {
 			title: "Two writers",
-			content: "## Execution Steps\n- [ ] One\n- [ ] Two\n\n## Notes\nGreen.\n",
+			content: `## Execution Steps\n- [ ] One\n- [ ] Two\n\n## Notes\nGreen.\n\n${ledger}`,
 		});
 
 		await Promise.all([
-			store.write(root, { title: "Two writers", content: "second\n", planPath: plan.path }),
-			store.saveFeedback(root, plan.path, [{ anchor: 0, comment: "Looks right" }]),
+			store.write(root, {
+				title: "Two writers",
+				content: `second\n\n## Execution Steps\n- [ ] Two\n\n${ledger}`,
+				planPath: plan.path,
+			}),
+			store.saveFeedback(root, plan.path, [{ at: "2026-12-09T10:00:00.000Z", section: "steps", text: "Looks right" }]),
 		]);
 
 		const after = readFileSync(plan.path, "utf-8");

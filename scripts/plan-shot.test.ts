@@ -12,8 +12,7 @@
 
 import { describe, expect, test } from "bun:test";
 import { basename } from "node:path";
-import { stripFeedback } from "../extensions/plan/feedback.ts";
-import { planDigest } from "../extensions/plan/doc/digest.ts";
+import { planDigest, reviewText } from "../extensions/plan/doc/digest.ts";
 import { parseArgs as parsePlanReviewArgs } from "./shots/plan-review.ts";
 import { draftSeed } from "./shots/plan-review-capture.ts";
 
@@ -69,8 +68,15 @@ describe("plan shot arguments", () => {
 		new Function("window", draftSeed(content, "tighten this step"))(fakeWindow);
 
 		expect(JSON.parse(written["bf-review-draft"] ?? "null")).toEqual({
-			rev: planDigest(stripFeedback(content)),
-			mine: [{ anchor: 0, comment: "tighten this step" }],
+			rev: planDigest(reviewText(content)),
+			notes: [
+				{
+					at: "2026-12-09T10:00:00.000Z",
+					section: "outcome",
+					text: "tighten this step",
+					line: 0,
+				},
+			],
 		});
 	});
 

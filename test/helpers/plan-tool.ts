@@ -46,7 +46,7 @@ import type {
 import type { Component } from "@earendil-works/pi-tui";
 import type { Static } from "typebox";
 
-import type { PlanAnnotation } from "../../extensions/plan/feedback.ts";
+import type { PlanNote } from "../../extensions/plan/ledger.ts";
 
 import type { PlanParams } from "../../extensions/plan/tools.ts";
 
@@ -266,8 +266,8 @@ export function planTodoBranch(
 	];
 }
 
-/** A web review controller whose session resolves with `annotations` saved. */
-export function planSavingWeb(annotations: PlanAnnotation[]): PlanWebReview {
+/** A web review controller whose session resolves with `notes` saved. */
+export function planSavingWeb(notes: PlanNote[]): PlanWebReview {
 	return {
 		start: async (_cwd, plan) => ({
 			kind: "open",
@@ -276,8 +276,8 @@ export function planSavingWeb(annotations: PlanAnnotation[]): PlanWebReview {
 				port: 1234,
 				done: Promise.resolve({
 					status: "saved" as const,
-					plan: { ...plan, content: `${plan.content}\n> [!REVIEW] ${annotations[0]?.comment ?? ""}` },
-					annotations,
+					plan,
+					notes,
 				}),
 				close: async () => {},
 			},
@@ -305,7 +305,7 @@ export function planCancellingWeb(): PlanWebReview {
 }
 
 /** A web review controller whose session resolves approved, recording its start options. */
-export function planApprovingWeb(annotations: PlanAnnotation[]): { web: PlanWebReview; starts: PlanReviewOptions[] } {
+export function planApprovingWeb(notes: PlanNote[]): { web: PlanWebReview; starts: PlanReviewOptions[] } {
 	const starts: PlanReviewOptions[] = [];
 	const web: PlanWebReview = {
 		start: async (_cwd, plan, options) => {
@@ -315,7 +315,7 @@ export function planApprovingWeb(annotations: PlanAnnotation[]): { web: PlanWebR
 				session: {
 					url: "http://127.0.0.1:1234/?token=tok",
 					port: 1234,
-					done: Promise.resolve({ status: "approved" as const, plan, annotations }),
+					done: Promise.resolve({ status: "approved" as const, plan, notes }),
 					close: async () => {},
 				},
 			};

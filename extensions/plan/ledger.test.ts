@@ -117,14 +117,29 @@ describe("the notes a review files", () => {
 	test("a note round trips with its instant, section, quote, text and settlement", () => {
 		const written = renderLedger({
 			...LEDGER,
-			notes: [NOTE, { at: "2026-12-09T10:01:00.000Z", section: "risks", quote: "the burst", text: "name the ceiling", resolved: true }],
+			notes: [
+				NOTE,
+				{
+					at: "2026-12-09T10:01:00.000Z",
+					section: "risks",
+					quote: "the burst",
+					text: "name the ceiling",
+					resolved: true,
+				},
+			],
 		});
 		const read = readLedger(written);
 		expect(read.ok).toBe(true);
 		if (!read.ok) return;
 		expect(read.ledger.notes).toEqual([
 			NOTE,
-			{ at: "2026-12-09T10:01:00.000Z", section: "risks", quote: "the burst", text: "name the ceiling", resolved: true },
+			{
+				at: "2026-12-09T10:01:00.000Z",
+				section: "risks",
+				quote: "the burst",
+				text: "name the ceiling",
+				resolved: true,
+			},
 		]);
 	});
 

@@ -36,13 +36,10 @@ import {
 	plansDirFor,
 	resolvePlanArg,
 } from "../../lib/record/plans/paths.ts";
-import { carryFeedback, formatFeedback, normalizeAuthor, type PlanAnnotation } from "./feedback.ts";
 import { pageRevision } from "./doc/digest.ts";
 import { scanDoc } from "./doc/scan.ts";
 import { extractChecks, extractPlanSteps, setCheckStatuses, stepMarks, type StepMark } from "./doc/projections.ts";
-import type { PlanState } from "./ledger.ts";
-
-import type { PlanNote } from "./ledger.ts";
+import type { PlanNote, PlanState } from "./ledger.ts";
 import type { PlanDeferred } from "./types.ts";
 
 /** Largest plan accepted, in UTF-8 bytes. */
@@ -177,19 +174,17 @@ export interface PlanStore {
 	/** Tick the claims a session's command answered, by index: additive, and no digest moves. */
 	markChecks(cwd: string, planPath: string, checks: readonly number[]): Promise<StoredPlan>;
 	/**
-	 * Replace the comments of `options.author` (the owner when absent) and keep every other
-	 * writer's, writing only into the revision `options.expect` names when it is given — the
-	 * check and the write share one turn of the per-plan queue.
+	 * Make these notes the plan's, writing only into the revision `options.expect` names when it
+	 * is given — the check and the write share one turn of the per-plan queue.
 	 *
-	 * `options.notes` are the field notes the same page wrote: they ride this call because they are
-	 * the same save, the same revision guard and the same byte cap, and neither channel may land
-	 * without the other.
+	 * The list replaces the plan's: the page posts what it holds, so a note it dropped is gone.
+	 * That is the one rule a delete needs, and it is why this is not a merge.
 	 */
 	saveFeedback(
 		cwd: string,
 		planPath: string,
-		annotations: PlanAnnotation[],
-		options?: { author?: string; expect?: string; notes?: readonly PlanNote[] },
+		notes: readonly PlanNote[],
+		options?: { expect?: string },
 	): Promise<StoredPlan>;
 	/**
 	 * The line a one-time migration wants reported, or undefined.
@@ -298,7 +293,7 @@ export function createPlanStore(pi: ExtensionAPI, options: { now?: () => Date; d
 		// sessions writing one title in the same minute land on two files instead of the second
 		// replacing the first.
 		if (input.planPath === undefined) {
-			const content = carryFeedback("", input.content);
+			const content = input.content;
 			const nextBytes = Buffer.byteLength(content, "utf-8");
 			if (nextBytes > MAX_PLAN_BYTES) {
 				throw new PlanTooLargeError(nextBytes);
@@ -319,12 +314,13 @@ export function createPlanStore(pi: ExtensionAPI, options: { now?: () => Date; d
 		// or a `steps` tick arriving beside it would otherwise be written back over from the copy
 		// read before the other one landed.
 		return withFileMutationQueue(path, async () => {
-			// A refinement rewrites the body but not the review: every stored comment is
-			// carried onto the block whose text survived, so revising a plan under review
-			// does not silently discard what a teammate wrote.
+			// A refinement rewrites the body but not the review: every note whose section survives is
+			// carried into the new ledger, so revising a plan under review does not discard what the
+			// reader asked. Nothing is re-anchored: a note names a section and quotes its words, so it
+			// moves with the section rather than being guessed at.
 			const previous = existsSync(path) ? readFileSync(path, "utf-8") : undefined;
 			const content =
-				previous === undefined ? carryFeedback("", input.content) : carryFeedback(previous, input.content);
+				previous === undefined ? input.content : (await import("./plan-note.ts")).carryNotes(previous, input.content);
 			const nextBytes = Buffer.byteLength(content, "utf-8");
 			if (nextBytes > MAX_PLAN_BYTES) {
 				throw new PlanTooLargeError(nextBytes);
@@ -465,35 +461,22 @@ export function createPlanStore(pi: ExtensionAPI, options: { now?: () => Date; d
 	const saveFeedback = async (
 		cwd: string,
 		planPath: string,
-		annotations: PlanAnnotation[],
-		options: { author?: string; expect?: string; notes?: readonly PlanNote[] } = {},
+		notes: readonly PlanNote[],
+		options: { expect?: string } = {},
 	): Promise<StoredPlan> =>
 		writeBody(cwd, planPath, async (plan) => {
 			// The anchor, taken in the same turn as the write it guards: a save names the revision
-			// its page rendered, and a file that hashes to anything else is a page that would put
-			// its comments under text nobody read.
+			// its page rendered, and a file that hashes to anything else is a page that would file
+			// its notes under text nobody read.
 			const actual = pageRevision(plan.content);
 			if (options.expect !== undefined && options.expect !== actual) {
 				throw new PlanMovedError();
 			}
-			const author = normalizeAuthor(options.author);
-			// An untagged entry is the writer's own; one tagged with a different name is another
-			// writer's comment, which the owner may settle but never rewrite. It is dropped from the
-			// written list and passed as a settlement, so its words stay as its author wrote them.
-			const own = annotations.filter((annotation) => {
-				const who = normalizeAuthor(annotation.author);
-				return who === "" || who === author;
-			});
-			const settle = author === "" ? annotations.filter((annotation) => normalizeAuthor(annotation.author) !== "") : [];
-			const annotated = formatFeedback(plan.content, own, { author, settle });
-			// A field note is the same save: it lands after the markers, under the same guard and cap.
-			const content =
-				options.notes === undefined
-					? annotated
-					: (await import("./plan-note.ts")).withPlanNotes(annotated, options.notes);
-			// The same cap `write` keeps: a page can hold more comments than a plan may carry, and
-			// a file past this limit is one `write` then refuses to refine — the plan would be
-			// stuck behind its own comments. Checked here, inside the queue and before the write.
+			const { withPlanNotes } = await import("./plan-note.ts");
+			const content = withPlanNotes(plan.content, notes);
+			// The same cap `write` keeps: a page can hold more notes than a plan may carry, and a
+			// file past this limit is one `write` then refuses to refine — the plan would be stuck
+			// behind its own notes. Checked here, inside the queue and before the write.
 			const bytes = Buffer.byteLength(content, "utf-8");
 			if (bytes > MAX_PLAN_BYTES) throw new PlanTooLargeError(bytes);
 			return content;

@@ -21,52 +21,13 @@
 
 import { hasSection } from "./doc/scan.ts";
 import { PLAN_SECTIONS, sectionById, sectionHeadings, type SectionId } from "./doc/sections.ts";
-import { MAX_QUOTE_LENGTH, type PlanNote, renderLedger } from "./ledger.ts";
+import { type PlanNote, renderLedger } from "./ledger.ts";
 import { readPlanFile } from "./plan-file.ts";
-
-/** Most notes one save may carry: a page can hold more than a plan may carry. */
-export const MAX_NOTES = 200;
-/** Longest note, after collapsing it to one line: a note, not a second plan. */
-export const MAX_NOTE_LENGTH = 2000;
 
 /** Why a note was refused: one sentence a caller shows, and the plan untouched. */
 export class NoteRefused extends Error {
 	/** The status a route answers with: a note the plan cannot show is the request's fault. */
 	readonly status = 400;
-}
-
-/**
- * The notes a request body carried, or nothing when one of them is malformed.
- *
- * A page posts the list it holds on every save, so an absent `notes` key is a page that wrote none —
- * the same request a build before this one sends. The bounds here are the request's, not the plan's:
- * how many notes one save may carry and how long one may be. An empty quote is a note on the section
- * rather than on words, so it is dropped rather than stored as a value nothing draws.
- */
-export function coercePageNotes(value: unknown): PlanNote[] | undefined {
-	if (value === undefined) return [];
-	if (!Array.isArray(value) || value.length > MAX_NOTES) return undefined;
-	const notes: PlanNote[] = [];
-	for (const item of value) {
-		if (typeof item !== "object" || item === null || Array.isArray(item)) return undefined;
-		const held = item as Record<string, unknown>;
-		if (typeof held.at !== "string" || Number.isNaN(Date.parse(held.at))) return undefined;
-		if (typeof held.section !== "string" || held.section === "") return undefined;
-		if (typeof held.text !== "string" || held.text.trim() === "" || held.text.length > MAX_NOTE_LENGTH)
-			return undefined;
-		if (held.quote !== undefined) {
-			if (typeof held.quote !== "string" || held.quote.length > MAX_QUOTE_LENGTH) return undefined;
-		}
-		if (held.resolved !== undefined && typeof held.resolved !== "boolean") return undefined;
-		notes.push({
-			at: held.at,
-			section: held.section,
-			text: held.text,
-			...(typeof held.quote !== "string" || held.quote === "" ? {} : { quote: held.quote }),
-			...(held.resolved === undefined ? {} : { resolved: held.resolved }),
-		});
-	}
-	return notes;
 }
 
 /**
@@ -89,15 +50,37 @@ export function withPlanNotes(content: string, notes: readonly PlanNote[]): stri
 		if (note.text.trim() === "") throw new NoteRefused(`note ${at + 1} has no text: a note says what it says`);
 		const rule = sectionById(note.section as SectionId);
 		if (rule === undefined) {
-			throw new NoteRefused(
-				`\`${note.section}\` is not a section: ${PLAN_SECTIONS.map((row) => row.id).join(", ")}`,
-			);
+			throw new NoteRefused(`\`${note.section}\` is not a section: ${PLAN_SECTIONS.map((row) => row.id).join(", ")}`);
 		}
-		if (!holds(file.file.body, rule.id)) {
+		if (!bodyHolds(file.file.body, rule.id)) {
 			throw new NoteRefused(`the plan has no \`## ${rule.title}\`: a note is filed under a section the plan holds`);
 		}
 	}
 	return `${file.file.body}\n\n${renderLedger({ ...file.file.ledger, notes: [...notes] })}`;
+}
+
+/**
+ * The rewritten plan, with the notes the plan it replaces carried.
+ *
+ * A refine rewrites the body, and the reader's notes are the question that rewrite answers: dropping
+ * them would discard what somebody asked for the moment it was acted on. Nothing is re-anchored — a
+ * note names a section, so it survives a rewrite by construction — and a note whose section the new
+ * body no longer holds is dropped, because nothing in that plan could draw it. That is the whole of
+ * what `carryFeedback` did with a word-share alignment and a `moved` flag, and it cannot be wrong.
+ */
+export function carryNotes(previous: string, next: string): string {
+	const before = readPlanFile(previous);
+	const after = readPlanFile(next);
+	if (!before.ok || !after.ok) return next;
+	const kept = [...(after.file.ledger.notes ?? [])];
+	for (const note of before.file.ledger.notes ?? []) {
+		const id = note.section as SectionId;
+		if (sectionById(id) === undefined || !bodyHolds(after.file.body, id)) continue;
+		if (kept.some((held) => held.section === note.section && held.at === note.at)) continue;
+		kept.push(note);
+	}
+	if ((after.file.ledger.notes ?? []).length === kept.length) return next;
+	return `${after.file.body}\n\n${renderLedger({ ...after.file.ledger, notes: kept })}`;
 }
 
 /**
@@ -106,30 +89,6 @@ export function withPlanNotes(content: string, notes: readonly PlanNote[]): stri
  * The one question both the writer and the placement ask, of the same table: a plan whose step list
  * still says `## Approach` holds `steps`, so a note filed there is neither refused nor homeless.
  */
-function holds(body: string, id: SectionId): boolean {
+function bodyHolds(body: string, id: SectionId): boolean {
 	return sectionHeadings(id).some((title) => hasSection(body, title));
-}
-
-/**
- * The notes as the one paragraph a model reads: numbered, in the plan's own section order, each naming
- * the words it quotes, and marked when the writer settled it.
- *
- * Grouped by section rather than listed in the order they were made, because what the model is asked
- * for is a revision: a section's notes are the change that section needs. A settled note stays in the
- * record and is marked, so the model reads what is closed without treating it as new.
- */
-export function notesSummary(notes: readonly PlanNote[]): string {
-	const lines: string[] = [];
-	let at = 0;
-	for (const rule of PLAN_SECTIONS) {
-		const under = notes.filter((note) => note.section === rule.id);
-		if (under.length === 0) continue;
-		lines.push(`## ${rule.title}`);
-		for (const note of under) {
-			at += 1;
-			const quote = note.quote === undefined ? "" : `\u201c${note.quote}\u201d \u2014 `;
-			lines.push(`${at}. ${quote}${note.text}${note.resolved === true ? " (resolved)" : ""}`);
-		}
-	}
-	return lines.join("\n");
 }
