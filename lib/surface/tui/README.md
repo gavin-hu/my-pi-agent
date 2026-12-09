@@ -175,7 +175,7 @@ the word in this pack's footer is an addition the theme cannot count on. So
 `thinkingOff`…`thinkingMax` is the exception to the family rule above: each
 neighbouring pair is held at least eight OKLab steps apart, and the grey tail is ordered
 by contrast instead, because `thinkingOff` is a stage quieter than `thinkingMinimal`, not
-a colour further from it (`test/theme-ramp.test.ts`). A ratio cannot hold this: the pale
+a colour further from it (`test/gates/rules/theme-ramp.ts`). A ratio cannot hold this: the pale
 step that read as the hotter of the two was the louder one on the canvas.
 
 On a key, color means consequence: `accent` for a screen's primary action, `warn` for
