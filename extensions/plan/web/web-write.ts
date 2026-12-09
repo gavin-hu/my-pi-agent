@@ -11,7 +11,8 @@
  */
 
 import { type PlanAnnotation, stripFeedback } from "../feedback.ts";
-import { FieldNoteRefused, type FieldNote } from "../field-note.ts";
+import { NoteRefused } from "../plan-note.ts";
+import type { PlanNote } from "../ledger.ts";
 import { pageRevision } from "../doc/digest.ts";
 import { PlanMovedError, PlanTooLargeError, type PlanStore, type StoredPlan } from "../plans.ts";
 
@@ -51,7 +52,7 @@ function refused(error: unknown): { ok: false; status: number; message: string }
 	if (error instanceof PlanMovedError) return { ok: false, status: 409, message };
 	// A note the plan cannot show is the request's fault, which is why the writer carries its own
 	// status rather than being reported as ours.
-	if (error instanceof FieldNoteRefused) return { ok: false, status: error.status, message };
+	if (error instanceof NoteRefused) return { ok: false, status: error.status, message };
 	return { ok: false, status: error instanceof PlanTooLargeError ? 413 : 500, message };
 }
 
@@ -82,7 +83,7 @@ async function verified(
 export async function saveOwnerAnnotations(
 	deps: WriteDeps,
 	annotations: readonly PlanAnnotation[],
-	notes: readonly FieldNote[] = [],
+	notes: readonly PlanNote[] = [],
 ): Promise<OwnerWrite> {
 	const check = await verified(deps);
 	if (!check.ok) return check;

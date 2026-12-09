@@ -25,7 +25,7 @@ import {
 import { type ArmTimer, defaultInterval, defaultTimer, type RepeatTimer } from "../../lib/host/timer.ts";
 import { createTeardown } from "../../lib/host/teardown.ts";
 import { parseFeedback, type PlanAnnotation } from "./feedback.ts";
-import { FieldNote } from "./field-note.ts";
+import type { PlanNote } from "./ledger.ts";
 import { PlanStore, StoredPlan } from "./plans.ts";
 import { pageRevision, SectionDigest } from "./doc/digest.ts";
 import { ReviewCaller, ReviewFrame } from "./types.ts";
@@ -387,7 +387,7 @@ export function createPlanWebReview(store: PlanStore, deps: PlanWebReviewDeps): 
 		 */
 		const save = async (
 			annotations: PlanAnnotation[],
-			notes: readonly FieldNote[],
+			notes: readonly PlanNote[],
 			rev: string,
 		): Promise<SaveResult> => {
 			// The revision the request named travels with the write, so the store checks it and

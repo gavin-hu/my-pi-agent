@@ -13,8 +13,9 @@ import {
 	hasLedger,
 	LEDGER_MARKER,
 	LEDGER_SCHEMA,
-	type PlanComment,
+	MAX_QUOTE_LENGTH,
 	type PlanLedger,
+	type PlanNote,
 	readLedger,
 	renderLedger,
 } from "./ledger.ts";
@@ -109,28 +110,27 @@ describe("the ledger's round trip", () => {
 	});
 });
 
-/** A field note as the review page writes one. */
-const NOTE: PlanComment = { field: "outcome", author: "lily", text: "say what the 429 answers" };
+/** One note as the review page files one: a section, the words it quotes, and what it says. */
+const NOTE: PlanNote = { at: "2026-12-09T10:00:00.000Z", section: "outcome", text: "say what the 429 answers" };
 
-describe("the notes a review page writes", () => {
-	test("a note round trips with its field, author and text, and its index and settlement", () => {
+describe("the notes a review files", () => {
+	test("a note round trips with its instant, section, quote, text and settlement", () => {
 		const written = renderLedger({
 			...LEDGER,
-			comments: [NOTE, { field: "checks", index: 2, author: "lily", text: "too vague", resolved: true }],
+			notes: [NOTE, { at: "2026-12-09T10:01:00.000Z", section: "risks", quote: "the burst", text: "name the ceiling", resolved: true }],
 		});
 		const read = readLedger(written);
 		expect(read.ok).toBe(true);
 		if (!read.ok) return;
-		expect(read.ledger.comments).toEqual([
+		expect(read.ledger.notes).toEqual([
 			NOTE,
-			{ field: "checks", index: 2, author: "lily", text: "too vague", resolved: true },
+			{ at: "2026-12-09T10:01:00.000Z", section: "risks", quote: "the burst", text: "name the ceiling", resolved: true },
 		]);
 	});
 
 	test("a plan with no notes writes no key, so a build without the key still opens it", () => {
-		// The compat guarantee the card states: only a note-carrying file is refused elsewhere.
-		expect(renderLedger(LEDGER)).not.toContain('"comments"');
-		expect(renderLedger({ ...LEDGER, comments: [] })).not.toContain('"comments"');
+		expect(renderLedger(LEDGER)).not.toContain('"notes"');
+		expect(renderLedger({ ...LEDGER, notes: [] })).not.toContain('"notes"');
 	});
 
 	test("a key this build does not list is refused by its name, and nothing is rewritten", () => {
@@ -143,9 +143,59 @@ describe("the notes a review page writes", () => {
 
 	test("a note with no text is refused at its own index", () => {
 		const error = refusalOf(
-			plan().replace('"deviations": [', '"comments": [{ "field": "outcome", "author": "lily" }],\n  "deviations": ['),
+			plan().replace(
+				'"deviations": [',
+				'"notes": [{ "at": "2026-12-09T10:00:00.000Z", "section": "outcome" }],\n  "deviations": [',
+			),
 		);
-		expect(error.message).toContain("`comments[0].text`");
+		expect(error.message).toContain("`notes[0].text`");
+	});
+
+	test("a note naming something that is not a section is refused by the ids it may name", () => {
+		const error = refusalOf(
+			plan().replace(
+				'"deviations": [',
+				'"notes": [{ "at": "2026-12-09T10:00:00.000Z", "section": "design", "text": "x" }],\n  "deviations": [',
+			),
+		);
+		expect(error.message).toContain("`notes[0].section` is not a section");
+		expect(error.message).toContain("outcome");
+	});
+
+	test("an instant the ledger cannot read is refused, because a note is ordered by it", () => {
+		const error = refusalOf(
+			plan().replace(
+				'"deviations": [',
+				'"notes": [{ "at": "yesterday", "section": "outcome", "text": "x" }],\n  "deviations": [',
+			),
+		);
+		expect(error.message).toBe("`notes[0].at` is not an instant: yesterday");
+	});
+
+	test("a quote past the cap is refused, and one word inside it is not", () => {
+		const long = "x".repeat(MAX_QUOTE_LENGTH + 1);
+		const refused = refusalOf(
+			plan().replace(
+				'"deviations": [',
+				`"notes": [{ "at": "2026-12-09T10:00:00.000Z", "section": "outcome", "quote": "${long}", "text": "x" }],\n  "deviations": [`,
+			),
+		);
+		expect(refused.message).toBe(`\`notes[0].quote\` is past ${MAX_QUOTE_LENGTH} characters`);
+		const kept = readLedger(
+			plan().replace(
+				'"deviations": [',
+				'"notes": [{ "at": "2026-12-09T10:00:00.000Z", "section": "outcome", "quote": "the burst", "text": "x" }],\n  "deviations": [',
+			),
+		);
+		expect(kept.ok).toBe(true);
+	});
+
+	test("a schema-3 ledger is refused, and the refusal names the command that re-writes it", () => {
+		const error = refusalOf(plan().replace('"schema": 4', '"schema": 3'));
+		expect(error.field).toBe("schema");
+		expect(error.message).toContain("schema 3");
+		expect(error.message).toContain("schema 4");
+		expect(error.message).toContain("`plan write`");
 	});
 });
 
