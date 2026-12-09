@@ -60,8 +60,8 @@ fixed viewport, a manifest line per shot, and one cell shot twice before the mat
 option and your report, then — with no renderer at all — the sentence saying what would have to exist. A mock
 is never a rung on that ladder.
 
-**The neighbours.** `design` decides a shape and this takes the capture it names; `plan` sequences the change;
-`next` and `board-triage` decide what is worth a round.
+**The neighbours.** `plan` sequences the change the pick becomes; `next` and `board-triage`
+decide what is worth a round.
 
 ## Limits
 
@@ -70,13 +70,11 @@ is never a rung on that ladder.
 - It is not a design review: no score, no "cleaner", no colour names — the criteria you supplied are the only
   judgement the reply carries.
 - It is not a regression baseline: "does this regress" is the project's browser suite.
-- It does not decide the shape: with nothing framed yet, that is `design`.
 - One option is a demo, not a comparison.
 - A page that cannot be rendered is named as impossible, never replaced by a mock.
 
 ## Learn more
 
-- [design](./design.md) — the pass that decides a screen and names the capture preview takes.
 - [plan](../extensions/plan.md) — the approval the pick's change travels through.
 - [Design system](https://github.com/gavin-hu/my-pi-agent/blob/main/lib/surface/tui/README.md#what-a-screen-must-do) — the roles, marks and blocks a screen is built from.
 - [next](./next.md) — what to do when no UI choice is on the table yet.

@@ -52,7 +52,7 @@ is stated without an action and the report says why.
 the conversation.
 
 **The neighbours.** `next` picks the work, `board-triage` sequences the cards, `refactor` moves
-structure, `design` decides a shape, `plan` approves a change. `doctor` only reports what is wrong.
+structure, `plan` approves a change. `doctor` only reports what is wrong.
 
 ## Limits
 
