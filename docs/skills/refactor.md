@@ -78,7 +78,6 @@ is caught by the characterisation test or not at all.
 ## Learn more
 
 - [`next`](./next.md) — the wider triage; it hands a scoped refactor question here.
-- [`design`](./design.md) — a change that alters behaviour is a design, not this.
 - [`plan`](../extensions/plan.md) — the read-only mode an audit runs in.
 - [`worktree`](../extensions/worktree.md) — where the refactor after the audit lands.
 - [`init`](./init.md) — the project's instructions, which set the thresholds a
