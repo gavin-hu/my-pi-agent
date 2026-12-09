@@ -164,7 +164,9 @@ function siteProblems(css: string | undefined): string[] {
 		for (const [token, floor, read] of SITE_TIERS) {
 			const ink = hexOf(tokens.get(token));
 			if (ink === undefined) {
-				problems.push(`${SITE}: ${appearance} ${token} is ${tokens.get(token) ?? "unstated"}, which no floor can measure`);
+				problems.push(
+					`${SITE}: ${appearance} ${token} is ${tokens.get(token) ?? "unstated"}, which no floor can measure`,
+				);
 				continue;
 			}
 			for (const plane of PLANES) {
