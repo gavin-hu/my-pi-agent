@@ -31,12 +31,16 @@ describe("whether the rail draws", () => {
 
 describe("the rail's line", () => {
 	test("draws the label, a separator, and the path", () => {
-		expect(text(whereLine(WORKTREE, "/home/u", fakeTheme, 120))).toBe(`Where · ~/repo/my-pi-agent/.pi/worktrees/where-rail`);
+		expect(text(whereLine(WORKTREE, "/home/u", fakeTheme, 120))).toBe(
+			`Where · ~/repo/my-pi-agent/.pi/worktrees/where-rail`,
+		);
 	});
 
 	test("steps the path down as the row narrows, keeping its tail", () => {
 		// Wide enough for the whole path, then the two forms `formatCwd` states, then a clip.
-		expect(text(whereLine(WORKTREE, "/home/u", fakeTheme, 120))).toContain("~/repo/my-pi-agent/.pi/worktrees/where-rail");
+		expect(text(whereLine(WORKTREE, "/home/u", fakeTheme, 120))).toContain(
+			"~/repo/my-pi-agent/.pi/worktrees/where-rail",
+		);
 		expect(text(whereLine(WORKTREE, "/home/u", fakeTheme, 46))).toBe("Where · …/worktrees/where-rail");
 		expect(text(whereLine(WORKTREE, "/home/u", fakeTheme, 28))).toBe("Where · where-rail");
 		expect(text(whereLine(WORKTREE, "/home/u", fakeTheme, 16))).toBe("Where · where-r…");
