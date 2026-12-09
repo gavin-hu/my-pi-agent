@@ -260,7 +260,8 @@ them: they skip unless `CI` is set (GitHub Actions sets it) or `PI_SLOW_TESTS=1`
 is exported. A local `bun run check` therefore stays fast while CI keeps the
 coverage. Run them locally with `PI_SLOW_TESTS=1 bun test` (or with a path, for one
 suite); a new slow suite opts in with
-`describe.skipIf(!runSlowSuites)("...", () => { ... })`.
+`describe.skipIf(!runSlowSuites)("...", () => { ... })`. The exit's own cases are
+`extensions/worktree/exit.test.ts`: they prove the trunk read that `bun run check` never runs.
 CI and `publish.yml` run `check:all`; a landing runs `check`. One wrapper, one budget, two widths. A
 `--parallel` worker can drop the subprocess exit notification for its first spawn
 (`oven-sh/bun#41024`, `#39709`) and hang the first git-using test of a file until
