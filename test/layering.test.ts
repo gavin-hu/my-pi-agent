@@ -320,8 +320,8 @@ describe("the rings", () => {
 		]);
 	});
 
-	test("the round, the entry's second half (#1182), reaches no other extension — the cards' clause is the team entry's", () => {
-		expect(offenders(join("board", "round"), ["extensions/team/", "extensions/session-bus/"])).toEqual([]);
+	test("the round, an entry of its own since #1553, reaches neither the cards nor the bus", () => {
+		expect(offenders("team", ["extensions/board/", "extensions/session-bus/"])).toEqual([]);
 	});
 
 	test("board reaches the other two by request, not by import", () => {

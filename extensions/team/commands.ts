@@ -13,10 +13,10 @@
  */
 
 import type { ExtensionAPI, ExtensionCommandContext } from "@earendil-works/pi-coding-agent";
-import type { BoardDeferred } from "../index.ts";
-import { labelKey } from "../../../lib/record/session/who.ts";
-import { plainDoor } from "../../../lib/base/text.ts";
-import { lazy } from "../../../lib/host/lazy.ts";
+import type { TeamDeferred } from "./window.ts";
+import { labelKey } from "../../lib/record/session/who.ts";
+import { plainDoor } from "../../lib/base/text.ts";
+import { lazy } from "../../lib/host/lazy.ts";
 import {
 	createDeliver,
 	createRegister,
@@ -25,9 +25,10 @@ import {
 	type Register,
 	type Registered,
 	type Unregister,
-} from "../../../lib/record/session/client.ts";
-import { LEAD_ROUND } from "../../../lib/record/team/round-text.ts";
-import { type BoardSession, stateOfRecord, wordOf } from "../card/session.ts";
+} from "../../lib/record/session/client.ts";
+import { LEAD_ROUND } from "../../lib/record/team/round-text.ts";
+import { stateOfRecord, wordOf } from "../../lib/record/team/who.ts";
+import type { TeamWindow } from "./window.ts";
 import { formatJoined, formatLeft, formatNotJoined, formatNotLeft, joinNote, unnamedNote } from "./format.ts";
 
 /** The command's name, which is also the word a user types. */
@@ -68,14 +69,14 @@ export const TEAM_DESCRIPTION = [
 
 export function registerCommands(
 	pi: ExtensionAPI,
-	session: BoardSession,
+	session: TeamWindow,
 	deps: {
 		team?: Register;
 		leave?: Unregister;
 		deliver?: Deliver;
 		announce?: Announce;
 		/** The entry's record, so this half's modules load through one memo apiece (#1208). */
-		defer: BoardDeferred;
+		defer: TeamDeferred;
 	},
 ): void {
 	const team = deps.team ?? createRegister(pi);
@@ -258,13 +259,13 @@ export function registerCommands(
  * clear the bar's chip.
  */
 async function leaveWord(
-	session: BoardSession,
+	session: TeamWindow,
 	ctx: ExtensionCommandContext,
 	leave: Unregister,
 ): Promise<{ text: string; level: "info" | "warning"; left: boolean }> {
 	// Loaded from the handler, the way the round and the standing's door are: `/team leave` is not on
 	// the path a session pays for at registration.
-	const { formatReleased, formatStillOn, leaveTeam } = await import("../card/leave.ts");
+	const { formatReleased, formatStillOn, leaveTeam } = await import("./leave.ts");
 	const facts = await leaveTeam({ session, ctx, leave, door: "team" });
 	switch (facts.kind) {
 		case "blocked":

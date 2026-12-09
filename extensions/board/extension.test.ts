@@ -95,14 +95,14 @@ const temps = makeTempTracker();
 afterAll(() => temps.flush());
 
 describe("the board extension", () => {
-	test("registers the two tools and the three commands, and starts nothing", async () => {
+	test("registers the two tools and the two commands, and starts nothing", async () => {
 		await withEnv(ENABLED, () => {
 			const fake = createFakePi();
 			const calls: string[] = [];
 			board(fake.pi, { session: stubSession(), page: stubPage(calls) });
 			expect([...fake.tools.keys()]).toEqual(["board", "card"]);
-			// Three doors onto one record: the page, the mode, and the round over it (#1182).
-			expect([...fake.commands.keys()]).toEqual(["team", "board", "lead"]);
+			// Two doors onto one record: the page and the mode. The round over it is `extensions/team/` (#1553).
+			expect([...fake.commands.keys()]).toEqual(["board", "lead"]);
 			expect(calls).toEqual([]);
 		});
 	});

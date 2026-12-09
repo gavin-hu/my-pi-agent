@@ -24,14 +24,14 @@
  * pays for it.
  */
 
-import { formatAge, plural } from "../../../lib/base/text.ts";
-import { presenceOf, rosterStateOf, type SessionPresence } from "../../../lib/record/session/roster.ts";
-import { labelKey } from "../../../lib/record/session/who.ts";
-import { type TeammateRow, teammateOf } from "../../../lib/record/team/teammate.ts";
-import { type Card } from "../../../lib/record/board/card.ts";
-import { cardRef } from "../../../lib/record/board/card.ts";
-import { buildRound, type RoundSummary } from "../../../lib/record/board/round.ts";
-import { formatDecisions, historyLines, holdingLine, SCREEN_REFS, withLiveOwner } from "../../../lib/record/team/round-text.ts";
+import { formatAge, plural } from "../../lib/base/text.ts";
+import { presenceOf, rosterStateOf, type SessionPresence } from "../../lib/record/session/roster.ts";
+import { labelKey } from "../../lib/record/session/who.ts";
+import { type TeammateRow, teammateOf } from "../../lib/record/team/teammate.ts";
+import { type Card } from "../../lib/record/board/card.ts";
+import { cardRef } from "../../lib/record/board/card.ts";
+import { buildRound, type RoundSummary } from "../../lib/record/board/round.ts";
+import { formatDecisions, historyLines, holdingLine, SCREEN_REFS, withLiveOwner } from "../../lib/record/team/round-text.ts";
 
 /**
  * Lines a reader gets before the rest is one elided count.

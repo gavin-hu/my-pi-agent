@@ -15,11 +15,12 @@
  */
 
 import type { ExtensionContext } from "@earendil-works/pi-coding-agent";
-import { sanitizeLine } from "../../../lib/base/text.ts";
-import type { Unregister } from "../../../lib/record/session/client.ts";
-import { holds } from "../../../lib/record/board/card.ts";
-import { cardRef } from "../../../lib/record/board/card.ts";
-import { actorOf, type BoardSession, type SessionName, wordOf } from "./session.ts";
+import { sanitizeLine } from "../../lib/base/text.ts";
+import type { Unregister } from "../../lib/record/session/client.ts";
+import { holds } from "../../lib/record/board/card.ts";
+import { cardRef } from "../../lib/record/board/card.ts";
+import { actorOf, type SessionName, wordOf } from "../../lib/record/team/who.ts";
+import type { TeamWindow } from "./window.ts";
 
 /**
  * One fact that holds a session on the team, and the verb that frees it.
@@ -28,6 +29,7 @@ import { actorOf, type BoardSession, type SessionName, wordOf } from "./session.
  * prints the doors under it: a reader who leaves twice with the same card is owed the verb, not the
  * reasoning that led to it.
  */
+/** One fact that holds a session on the team, and the verb that frees it. */
 export interface LeaveBlocker {
 	/** The fact, as the head sentence joins it: `#935 execute is yours`. */
 	reason: string;
@@ -73,7 +75,7 @@ export type LeaveDoor = "team" | "lead";
  * is its move rather than a reason to refuse.
  */
 export async function leaveBlockers(input: {
-	session: BoardSession;
+	session: TeamWindow;
 	cwd: string;
 	name: SessionName;
 	door: LeaveDoor;
@@ -117,7 +119,7 @@ export type LeaveFacts =
  * that leaves returns the word to the pool and nothing has to be dropped afterwards.
  */
 export async function leaveTeam(input: {
-	session: BoardSession;
+	session: TeamWindow;
 	ctx: ExtensionContext;
 	leave: Unregister;
 	door: LeaveDoor;

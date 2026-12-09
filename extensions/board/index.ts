@@ -28,7 +28,6 @@ import type { LeadDoor } from "./lead-command.ts";
 import { createLazyBoardPage } from "./lazy-page.ts";
 import type { BoardPage } from "./page.ts";
 import type { LeadDeps, LeadRuntime } from "./runtime.ts";
-import { registerRound } from "./round/register.ts";
 import { registerTools } from "./tools.ts";
 
 export interface BoardDeps {
@@ -116,11 +115,6 @@ export default function board(pi: ExtensionAPI, deps: BoardDeps = {}): void {
 	 * sentence or a silence as the loaded module decides, so a broken tree stays loud every turn.
 	 */
 	const deferred = createDeferred();
-	// The second half, behind its own enable name and before this half's gate: the round is a read of
-	// the cards, so turning the cards off must not take the round with it — and turning the round off
-	// must not take the cards (#1182).
-	registerRound(pi, { defer: deferred });
-
 	if (!isExtensionEnabled("board")) return;
 	const session =
 		deps.session ??
