@@ -77,6 +77,8 @@ export function createWhereRuntime(pi: Pick<ExtensionAPI, "events" | "exec">, de
 	let lastTuiCtx: ExtensionContext | undefined;
 	/** True while a dock screen owns the editor slot. */
 	let suppressed = false;
+	/** The directory the anchor was read for, so a session that has not moved pays no process. */
+	let resolvedFor: string | undefined;
 
 	const sync = (ctx?: ExtensionContext): void => {
 		const target = ctx ?? lastTuiCtx;
@@ -94,11 +96,21 @@ export function createWhereRuntime(pi: Pick<ExtensionAPI, "events" | "exec">, de
 		if (ctx.mode !== "tui") return;
 		// The home a path shortens against is the process's unless a caller stated one.
 		home ??= process.env.HOME || process.env.USERPROFILE;
-		try {
-			mainRoot = await resolve(realPath(ctx.cwd));
-		} catch {
-			// Keep the last answer: a failed read is not a moved session, and a rail that blinked
-			// on every slow `git` would be the loudest thing in the window.
+		// Only a moved session is worth a process: the anchor is a property of the checkout, and
+		// four turns in one directory asking four times is four spawns for one answer.
+		const current = realPath(ctx.cwd);
+		if (resolvedFor !== current) {
+			try {
+				mainRoot = await resolve(current);
+				// Marked only on success, so a failed read is retried at the next turn rather than
+				// leaving the rail believing an answer it never got. Until then the previous anchor
+				// stands and the live directory is compared against it: a moved session with no new
+				// anchor reads as away, which is the loud direction.
+				resolvedFor = current;
+			} catch {
+				// Keep the last answer: a failed read is not a moved session, and a rail that blinked
+				// on every slow `git` would be the loudest thing in the window.
+			}
 		}
 		sync(ctx);
 	};

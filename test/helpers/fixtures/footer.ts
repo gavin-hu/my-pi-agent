@@ -55,6 +55,7 @@ export function fakeFooterCtx(options: FooterCtxOptions = {}): FakeFooterCtx {
 	const headers: any[] = [];
 	const workingMessages: Array<string | undefined> = [];
 	const statuses = new Map<string, string>(options.statuses ?? []);
+	const widgets = new Map<string, unknown>();
 	const cwd = options.cwd ?? "/home/u/repo/project";
 	// Mutable, because a session tree is: a case that checks what a settle does after
 	// the leaf moved has to be able to move it, and the memo prices on that leaf.
@@ -91,6 +92,12 @@ export function fakeFooterCtx(options: FooterCtxOptions = {}): FakeFooterCtx {
 			theme: fakeTheme,
 			setFooter: (factory: any) => footers.push(factory),
 			setHeader: (factory: any) => headers.push(factory),
+			// A session start is a session start whatever a case is watching, so the rails a
+			// start installs land here: nothing in this fixture draws one, and a host without the
+			// slot would be a host Pi does not ship.
+			setWidget: (key: string, content: unknown) => {
+				widgets.set(key, content);
+			},
 			setWorkingMessage: (message?: string) => workingMessages.push(message),
 			notify: () => {},
 		},

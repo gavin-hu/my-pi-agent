@@ -19,7 +19,7 @@
 
 import type { Theme } from "@earendil-works/pi-coding-agent";
 import { truncateToWidth, visibleWidth } from "@earendil-works/pi-tui";
-import { formatCwd } from "../../../lib/base/text.ts";
+import { formatCwd } from "../../../lib/base/path.ts";
 import { SEPARATORS } from "../../../lib/surface/tui/glyphs.ts";
 import { paint } from "../../../lib/surface/tui/tokens.ts";
 

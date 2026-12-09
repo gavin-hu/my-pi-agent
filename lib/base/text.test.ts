@@ -13,7 +13,6 @@ import {
 	displayPath,
 	formatAge,
 	formatCount,
-	formatCwd,
 	formatDuration,
 	FORMAT_AGE_JS,
 	formatSize,
@@ -414,28 +413,6 @@ describe("shortenPath", () => {
 		// A sibling directory whose name merely starts with the home string.
 		expect(shortenPath(`${home}-backup/x`)).toBe(normalize(`${home}-backup/x`));
 		expect(shortenPath(home)).toBe("~");
-	});
-
-	test("shortens a path under home at each level", () => {
-		expect(formatCwd("/home/u/repo/project", "/home/u", 0)).toBe("~/repo/project");
-		expect(formatCwd("/home/u/repo/project", "/home/u", 1)).toBe("…/repo/project");
-		expect(formatCwd("/home/u/repo/project", "/home/u", 2)).toBe("project");
-		expect(formatCwd("/home/u", "/home/u", 0)).toBe("~");
-		expect(formatCwd("/home/u", "/home/u", 1)).toBe("~");
-	});
-
-	test("shortens a path outside home, or with no home", () => {
-		expect(formatCwd("/var/log/nginx", "/home/u", 0)).toBe("/var/log/nginx");
-		expect(formatCwd("/var/log/nginx", "/home/u", 1)).toBe("…/log/nginx");
-		expect(formatCwd("/var/log/nginx", "/home/u", 2)).toBe("nginx");
-		expect(formatCwd("/tmp/x", undefined, 0)).toBe("/tmp/x");
-	});
-
-	test("handles Windows paths", () => {
-		expect(formatCwd("C:\\Users\\gavin\\repo\\project", "C:\\Users\\gavin", 0)).toBe("~/repo/project");
-		expect(formatCwd("C:\\Users\\gavin\\repo\\project", "C:\\Users\\gavin", 1)).toBe("…/repo/project");
-		expect(formatCwd("C:\\Users\\gavin\\repo\\project", "C:\\Users\\gavin", 2)).toBe("project");
-		expect(formatCwd("D:\\work\\thing", "C:\\Users\\gavin", 1)).toBe("…/work/thing");
 	});
 
 	test("accepts an explicit home for a deterministic caller", () => {
