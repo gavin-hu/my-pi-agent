@@ -19,6 +19,9 @@ bun run check            # the landing gate
 bun run check:all        # the full sweep: what CI and a release owe
 ```
 
+A fresh worktree's first gate is cold, so run it twice
+([measurements](./test/README.md#what-a-change-costs)).
+
 | Command | What it does |
 |---|---|
 | `bun run format` | Rewrite formatting with Biome |
@@ -184,16 +187,16 @@ Do not duplicate across these:
 
 ## Release
 
-Distribution is git and npm: `main` is installable as a git Pi package, and every release
-is published to npm. A release is an annotated `vX.Y.Z` tag on `main` plus a matching
-GitHub release whose body is the changelog section.
+`main` is installable as a git Pi package, and every release is published to npm. A
+release is an annotated `vX.Y.Z` tag on `main` plus a matching GitHub release whose body
+is the changelog section.
 
-Publishing runs in CI, in
-[`../.github/workflows/publish.yml`](./.github/workflows/publish.yml): a manual dispatch
-of the tag, an environment review for approval, the same checks CI runs, and
-`npm publish --provenance`. No npm publish token is stored anywhere — the job
+Publishing runs in
+[`../.github/workflows/publish.yml`](./.github/workflows/publish.yml): a dispatch of the
+tag, an environment approval, the same checks CI runs, and `npm publish --provenance`.
+No npm publish token is stored anywhere — the job
 authenticates with npm trusted publishing (OIDC). Read
-[one-time setup](#one-time-publish-setup) before the first release.
+[one-time setup](#one-time-publish-setup) before releasing.
 
 1. Work on a branch in a worktree (see [the branch flow](#branch-flow)).
 2. Land the version:
