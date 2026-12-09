@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import type { ThinkingLevel } from "@earendil-works/pi-agent-core";
 import { GLYPHS } from "../../../lib/surface/tui/glyphs.ts";
-import { contextRole, formatCost, formatCwd, formatPercent, thinkingColor, truncateLabel } from "./render/format.ts";
+import { contextRole, formatCost, formatPercent, thinkingColor, truncateLabel } from "./render/format.ts";
 import { compactStatus } from "./render/status.ts";
 
 describe("footer formatting", () => {
@@ -23,28 +23,6 @@ describe("footer formatting", () => {
 	test("rounds a percentage and marks an unknown one", () => {
 		expect(formatPercent(62.4)).toBe("62%");
 		expect(formatPercent(null)).toBe("?");
-	});
-
-	test("shortens a path under home at each level", () => {
-		expect(formatCwd("/home/u/repo/project", "/home/u", 0)).toBe("~/repo/project");
-		expect(formatCwd("/home/u/repo/project", "/home/u", 1)).toBe("~/project");
-		expect(formatCwd("/home/u/repo/project", "/home/u", 2)).toBe("project");
-		expect(formatCwd("/home/u", "/home/u", 0)).toBe("~");
-		expect(formatCwd("/home/u", "/home/u", 1)).toBe("~");
-	});
-
-	test("shortens a path outside home, or with no home", () => {
-		expect(formatCwd("/var/log/nginx", "/home/u", 0)).toBe("/var/log/nginx");
-		expect(formatCwd("/var/log/nginx", "/home/u", 1)).toBe("…/log/nginx");
-		expect(formatCwd("/var/log/nginx", "/home/u", 2)).toBe("nginx");
-		expect(formatCwd("/tmp/x", undefined, 0)).toBe("/tmp/x");
-	});
-
-	test("handles Windows paths", () => {
-		expect(formatCwd("C:\\Users\\gavin\\repo\\project", "C:\\Users\\gavin", 0)).toBe("~/repo/project");
-		expect(formatCwd("C:\\Users\\gavin\\repo\\project", "C:\\Users\\gavin", 1)).toBe("~/project");
-		expect(formatCwd("C:\\Users\\gavin\\repo\\project", "C:\\Users\\gavin", 2)).toBe("project");
-		expect(formatCwd("D:\\work\\thing", "C:\\Users\\gavin", 1)).toBe("…/work/thing");
 	});
 
 	test("steps the context role at the thresholds", () => {

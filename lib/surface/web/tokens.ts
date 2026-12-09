@@ -12,16 +12,8 @@
 
 import darkTheme from "../../../themes/bytefly-dark.json";
 import lightTheme from "../../../themes/bytefly-light.json";
-import { mix } from "../../base/colour.ts";
-
-/** The two appearances a page draws. */
-export type Appearance = "dark" | "light";
-
-/** A theme document, as far as a palette reads it. */
-interface ThemeDocument {
-	vars: Record<string, string>;
-	colors: Record<string, string | number>;
-}
+import { mix, withAlpha } from "../../base/colour.ts";
+import type { Appearance, ThemeDocument } from "../../base/theme.ts";
 
 const THEMES: Record<Appearance, ThemeDocument> = {
 	dark: darkTheme as ThemeDocument,
@@ -191,22 +183,6 @@ function tickOf(appearance: Appearance): string {
 	return `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3.5 8.5l3 3 6-7' fill='none' stroke='${stroke}' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")`;
 }
 
-/** `#rrggbb` (or `#rgb`) plus alpha -> `rgba(r,g,b,a)`. */
-function rgba(hex: string, alpha: number): string {
-	const raw = hex.replace("#", "");
-	const full =
-		raw.length === 3
-			? raw
-					.split("")
-					.map((char) => char + char)
-					.join("")
-			: raw;
-	const r = Number.parseInt(full.slice(0, 2), 16);
-	const g = Number.parseInt(full.slice(2, 4), 16);
-	const b = Number.parseInt(full.slice(4, 6), 16);
-	return `rgba(${r},${g},${b},${alpha})`;
-}
-
 /**
  * The full custom-property set for one appearance.
  *
@@ -232,7 +208,7 @@ function paletteOf(appearance: Appearance): Record<string, string> {
 	// stepped toward the text per appearance — the one reason this token is derived here instead of
 	// mapped in `ROLES`. Ratios live with the step.
 	tokens["--warn"] = mix(theme.vars.warning ?? "", theme.vars.text ?? "", steps.warnStep);
-	tokens["--accent-soft"] = rgba(theme.vars.accent ?? "", steps.accentAlpha);
+	tokens["--accent-soft"] = withAlpha(theme.vars.accent ?? "", steps.accentAlpha);
 	tokens["--search-soft"] = mix(theme.vars.searchBg ?? "", theme.vars.canvas ?? "", steps.searchStep);
 	// A label on the accent fill is the canvas colour: the light theme's deep cyan takes white,
 	// and the dark theme's pale cyan takes the canvas it sits on.

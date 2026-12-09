@@ -49,7 +49,6 @@ describe("snapshot reader", () => {
 		const read = createSnapshotReader(DEFAULT_BYTEFLY_CONFIG, noDelegation());
 		const snapshot = read(makeCtx(), footerData);
 
-		expect(snapshot.cwd).toBe("/home/u/repo/project");
 		expect(snapshot.teammateName, "no resolver is installed, so the bar names nobody").toBeNull();
 		expect(snapshot.branch).toBe("main");
 		expect(snapshot.statuses.get("worktree")).toBe("⑂ smoke");

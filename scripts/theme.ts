@@ -9,6 +9,8 @@
 import { readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import type { Theme } from "@earendil-works/pi-coding-agent";
+import { SHIPPED_THEMES, asThemeDocument } from "../lib/base/theme.ts";
+import type { ThemeDocument } from "../lib/base/theme.ts";
 import {
 	loadThemeFromPath,
 	setThemeInstance,
@@ -17,8 +19,15 @@ import {
 /** The package root. */
 export const repo = resolve(import.meta.dir, "..");
 
-/** The shipped theme JSON a capture draws with. */
-const THEME_FILE = join(repo, "themes", "bytefly-dark.json");
+/** The appearance every capture draws in: a frame is the documentation for the dark palette. */
+const APPEARANCE = "dark";
+
+/** The shipped theme JSON a capture draws with, named by the palette's own appearance. */
+const THEME_FILE = join(
+	repo,
+	"themes",
+	`${SHIPPED_THEMES.find((entry) => entry.appearance === APPEARANCE)?.name ?? APPEARANCE}.json`,
+);
 
 /** The shipped dark palette, as a capture renders it. */
 export const theme: Theme = loadThemeFromPath(THEME_FILE, "truecolor");
@@ -29,28 +38,17 @@ export interface PageColors {
 	text: string;
 }
 
-/** A theme document's three maps, as far as a capture reads them. */
-interface ThemeDocument {
-	vars: Record<string, string>;
-	colors: Record<string, string>;
-	export: Record<string, string>;
-}
-
-/** `value` as a theme document, or `undefined` when a map is missing. */
-function asThemeDocument(value: unknown): ThemeDocument | undefined {
-	if (typeof value !== "object" || value === null) return undefined;
-	const document = value as Partial<Record<keyof ThemeDocument, unknown>>;
-	for (const key of ["vars", "colors", "export"] as const) {
-		const map = document[key];
-		if (typeof map !== "object" || map === null) return undefined;
-	}
-	return document as ThemeDocument;
-}
-
-/** The `#rrggbb` a theme role names, through the document's own `vars`. */
-function resolveColor(document: ThemeDocument, role: string, where: string): string {
-	const value = document.vars[role];
-	if (value === undefined) throw new Error(`${THEME_FILE}: ${where} names "${role}", which is not a var`);
+/**
+ * The colour a theme role names, through the document's own `vars`.
+ *
+ * A capture's export map names vars rather than colours, so a role with no var behind it is refused
+ * here rather than in a stylesheet: a page drawn on `undefined` is a page nobody designed. The lookup
+ * stays a lookup — unlike `ink`, it does not follow a chain, because a capture reads the shipped file
+ * the palette names and a chain would be a second theme nobody has a picture of.
+ */
+function resolveColor(document: ThemeDocument, role: string | number, where: string, file: string): string {
+	const value = typeof role === "string" ? document.vars[role] : undefined;
+	if (value === undefined) throw new Error(`${file}: ${where} names "${String(role)}", which is not a var`);
 	return value;
 }
 
@@ -65,8 +63,8 @@ export function readPageColors(file: string): PageColors {
 	const document = asThemeDocument(parsed);
 	if (document === undefined) throw new Error(`${file}: not a theme file; expected vars, colors, and export maps`);
 	return {
-		background: resolveColor(document, document.export.pageBg ?? "", "export.pageBg"),
-		text: resolveColor(document, document.colors.text ?? "", "colors.text"),
+		background: resolveColor(document, document.export?.pageBg ?? "", "export.pageBg", file),
+		text: resolveColor(document, document.colors.text ?? "", "colors.text", file),
 	};
 }
 

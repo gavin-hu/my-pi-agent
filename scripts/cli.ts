@@ -8,6 +8,8 @@
  * printer the benches share lives here for the same reason.
  */
 
+import type { Appearance } from "../lib/base/theme.ts";
+
 /** What the shot scripts' shared flags parse to. */
 export interface ShotArgs {
 	/** The output path as given, or the caller's default; each script resolves it. */
@@ -17,7 +19,7 @@ export interface ShotArgs {
 	/** Device pixel ratio. */
 	scale: number;
 	/** Forced page theme; the page follows the system when absent. */
-	theme?: "light" | "dark";
+	theme?: Appearance;
 	/** How long to wait for the page to render, in milliseconds. */
 	waitMs: number;
 	/** Non-flag arguments, in order. */
@@ -50,7 +52,7 @@ export function parseShotArgs(argv: string[], options: ShotArgOptions): ShotArgs
 	let out = options.out;
 	let width = 1280;
 	let scale = options.scale;
-	let theme: "light" | "dark" | undefined;
+	let theme: Appearance | undefined;
 	let waitMs = 8000;
 	const positional: string[] = [];
 	const values: Record<string, string> = {};
