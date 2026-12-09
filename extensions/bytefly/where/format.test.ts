@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { stripTerminalSequences, visibleWidth } from "@earendil-works/pi-tui";
+import { formatCwd } from "../../../lib/base/path.ts";
 import { fakeTheme } from "../../../test/helpers/fakes.ts";
 import { WHERE_LABEL, whereLine, whereVisible } from "./format.ts";
 
@@ -44,6 +45,17 @@ describe("the rail's line", () => {
 		expect(text(whereLine(WORKTREE, "/home/u", fakeTheme, 46))).toBe("Where · …/worktrees/where-rail");
 		expect(text(whereLine(WORKTREE, "/home/u", fakeTheme, 28))).toBe("Where · where-rail");
 		expect(text(whereLine(WORKTREE, "/home/u", fakeTheme, 16))).toBe("Where · where-r…");
+	});
+
+	test("takes its middle form from the shared ladder, so the two cannot drift", () => {
+		// The rail does not spell `…/worktrees/where-rail` itself: it draws whatever
+		// `formatCwd` calls level 1, at the width that form exactly fills. A change to the
+		// ladder then fails here as well as in its own suite, rather than leaving this rail
+		// printing a form the ladder no longer has.
+		const middle = formatCwd(WORKTREE, "/home/u", 1);
+		const width = visibleWidth("Where · ") + visibleWidth(middle);
+		expect(text(whereLine(WORKTREE, "/home/u", fakeTheme, width))).toBe(`Where · ${middle}`);
+		expect(middle).toBe("…/worktrees/where-rail");
 	});
 
 	test("never exceeds the width it was given", () => {
