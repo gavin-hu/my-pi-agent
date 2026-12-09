@@ -16,7 +16,7 @@
 
 import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
-import { declaredSuites, suiteFileOf } from "./domain/suite-declarations.ts";
+import { declaredSuites, suiteFileOf } from "./card/suite-declarations.ts";
 import {
 	declaredRootSuites,
 	declaredSuiteFiles,

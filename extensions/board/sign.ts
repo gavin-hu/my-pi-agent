@@ -13,10 +13,10 @@ import type { ExtensionCommandContext } from "@earendil-works/pi-coding-agent";
 import { cardRef, normalizeCardId } from "../../lib/record/board/card.ts";
 import { createDeliver } from "../../lib/record/session/client.ts";
 import { messageOf } from "../../lib/base/errors.ts";
-import { landedClause, ranClause } from "./domain/round-text.ts";
+import { landedClause, ranClause } from "./card/round-text.ts";
 import { personActor, type SignKind, signMark, signWord } from "../../lib/record/board/sign.ts";
-import type { ArtifactProof, CardOp } from "./domain/answer.ts";
-import type { BoardStore, MutateResult } from "./domain/door.ts";
+import type { ArtifactProof, CardOp } from "./card/answer.ts";
+import type { BoardStore, MutateResult } from "./card/door.ts";
 import { type Door, type Line, WHY_FLAG, type WordParse } from "./commands.ts";
 
 /**

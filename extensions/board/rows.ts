@@ -22,10 +22,10 @@ import { cells, clip, ROW_HOLD, usableWidth } from "../../lib/surface/tui/fit.ts
 import { SEPARATORS } from "../../lib/surface/tui/glyphs.ts";
 import { paint } from "../../lib/surface/tui/tokens.ts";
 import type { TailRowLine } from "../../lib/surface/tui/tool.ts";
-import { isUntold } from "./domain/answer.ts";
-import { gateOf } from "./domain/round.ts";
-import { blockText } from "./domain/row.ts";
-import { type BoardTone, DECISION_TONE, GATE_WORD, LANE_WORDS, REASON_TONE } from "./domain/tone.ts";
+import { isUntold } from "./card/answer.ts";
+import { gateOf } from "./card/round.ts";
+import { blockText } from "./card/row.ts";
+import { type BoardTone, DECISION_TONE, GATE_WORD, LANE_WORDS, REASON_TONE } from "./card/tone.ts";
 import { TONE_ROLE } from "./tone.ts";
 
 /** One fact the row states about a card, and the tone it wears. */

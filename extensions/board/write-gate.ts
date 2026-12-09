@@ -42,7 +42,7 @@ import { isInsideReal } from "../../lib/host/real-path.ts";
 import { type Card } from "../../lib/record/board/card.ts";
 import { cardRef } from "../../lib/record/board/card.ts";
 import { speaks } from "../../lib/record/board/sign.ts";
-import { laneFacts } from "./domain/view.ts";
+import { laneFacts } from "./card/view.ts";
 import {
 	BASH_TOOL,
 	BOARD_TOOL,

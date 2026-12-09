@@ -200,8 +200,9 @@ export interface SignRecord {
  * One promise in the order a contract states it, so a changed line or a re-pointed plan is a
  * different digest and the sign stops speaking by arithmetic instead of by a clock. The plan's
  * digest is the sixth term: without it the seal covered a name, not the text, and a plan edited
- * at the same path kept speaking for words nobody read. A note, a title or a path hint is
- * deliberately not here: none of them is what the signer read.
+ * at the same path kept speaking for words nobody read. A note or a path hint is deliberately not
+ * here: the words a merge will carry are a separate comparison, recorded on the run
+ * (`Verification.subject`) and dropped by `edit` when they move.
  *
  * The parameter is structural and untrusted on purpose: `readCard` stamps a sign on a file it has
  * not yet validated, and every field is read as absent-unless-text, so a hand-edited contract is a
@@ -312,10 +313,12 @@ export function isSignRequest(value: unknown): value is SignRequest {
  * The sign that speaks for the card now, or `undefined` when the card has outgrown it.
  *
  * A sign is a judgement about one promise, so it speaks while the evidence it recorded still equals
- * what the card covers: a note, a title or a path hint leaves the digest alone, and a contract edit
- * or a re-pointed plan changes it. One rule for every reader — the lead's queue (`gateOf`), the
- * card's reason line (`reasonFor`), the `done` gate (`spotCheckRefusal`) and the landing door —
- * because two of them reading a stale sign as current was the failure the three used to drift into.
+ * what the card covers: a note or a path hint leaves the digest alone, and a contract edit or a re-pointed
+ * plan changes it. A title or a hint that moves the merge subject is the one staleness this digest cannot
+ * see, so `edit` drops the sign itself when the subject moves (#1540). One rule for every reader — the
+ * lead's queue (`gateOf`), the card's reason line (`reasonFor`), the `done` gate (`spotCheckRefusal`) and
+ * the landing door — because two of them reading a stale sign as current was the failure the three used to
+ * drift into.
  *
  * Staleness is arithmetic, not a clock: nothing compares `updatedAt`, so a landing note between the
  * spot-check and the close cannot stop the sign speaking for the work (#1078). A sign written by a

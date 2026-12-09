@@ -26,8 +26,8 @@ import {
 	type Registered,
 	type Unregister,
 } from "../../../lib/record/session/client.ts";
-import { LEAD_ROUND } from "../domain/round-text.ts";
-import { type BoardSession, stateOfRecord, wordOf } from "../domain/session.ts";
+import { LEAD_ROUND } from "../card/round-text.ts";
+import { type BoardSession, stateOfRecord, wordOf } from "../card/session.ts";
 import { formatJoined, formatLeft, formatNotJoined, formatNotLeft, joinNote, unnamedNote } from "./format.ts";
 
 /** The command's name, which is also the word a user types. */
@@ -264,7 +264,7 @@ async function leaveWord(
 ): Promise<{ text: string; level: "info" | "warning"; left: boolean }> {
 	// Loaded from the handler, the way the round and the standing's door are: `/team leave` is not on
 	// the path a session pays for at registration.
-	const { formatReleased, formatStillOn, leaveTeam } = await import("../domain/leave.ts");
+	const { formatReleased, formatStillOn, leaveTeam } = await import("../card/leave.ts");
 	const facts = await leaveTeam({ session, ctx, leave, door: "team" });
 	switch (facts.kind) {
 		case "blocked":
