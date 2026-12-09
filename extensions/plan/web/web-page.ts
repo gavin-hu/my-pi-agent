@@ -195,8 +195,6 @@ export const REVIEW_CSS = pageSheet(
 .bf-promise__add{margin-left:auto;border:1px solid var(--border);border-radius:var(--radius-sm);background:transparent;color:var(--muted);font:var(--fs-sm)/1 var(--font-ui);padding:1px 6px;cursor:pointer}
 .bf-promise__add:hover,.bf-promise__add:focus-visible{color:var(--text);border-color:var(--text)}
 /* The thread hangs under the row it is about, indented with the sub-lines it sits beside. */
-.bf-comments--field{margin:2px 0 var(--space-2) calc(1ch + var(--space-2))}
-.bf-comment--note .bf-comment__text{font:var(--fs-sm)/1.5 var(--font-ui);color:var(--text);overflow-wrap:break-word}
 /* The document: the wide column centred, with a comment rail in its left margin, and the text
    inside it stopping at the kit's reading measure — a plan's sentences are read, its tables and
    rows are compared. */
@@ -273,7 +271,6 @@ export const REVIEW_CSS = pageSheet(
    wears, and the quiet plane a settled one takes. */
 .bf-comment__head{display:flex;align-items:center;gap:var(--space-2);margin-bottom:6px}
 /* A note a refinement carried off its own block: muted, because the complaint is the guess, not the text. */
-.bf-comment__moved{font:var(--fw-medium) var(--fs-xs) var(--font-ui);color:var(--muted);border:1px solid var(--border);border-radius:var(--radius-sm);padding:0 6px}
 .bf-comment__spacer{flex:1 1 auto}
 /* A settled note dims its head and quote but keeps its body: the text is the record, and a
    quote is not stored, so fading the whole card would leave a reloaded note unreadable. */
@@ -540,6 +537,6 @@ function reviewFacts(): string {
 	const steps = `
 <div class="review-fact" id="step-fact"><span>Plan steps</span><span class="review-steps"><span class="review-steps__track"><span class="review-steps__fill" id="step-fill"></span></span><span class="review-fact__value" id="step-count">0/0</span></span></div>`;
 	return `<div class="review-facts" id="review-facts">${steps}
-<div class="review-fact"><span>Comments</span><span class="review-fact__value" id="comment-total">0</span></div>
+<div class="review-fact"><span>Notes</span><span class="review-fact__value" id="comment-total">0</span></div>
 </div>`;
 }

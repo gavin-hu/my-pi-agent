@@ -1,9 +1,9 @@
 /**
- * A plan's words, for a digest that must survive progress and feedback.
+ * A plan's words, for a digest that must survive progress.
  *
- * These are the exclusions a signature depends on: the ledger, a schema-1 promise block, stored
- * feedback, a checkbox and a `[DONE:n]` marker, and a soft wrap are none of them the author's
- * words; a paragraph break, a fence's indentation and one changed word are.
+ * These are the exclusions a signature depends on: the ledger, a schema-1 promise block, a checkbox
+ * and a `[DONE:n]` marker, and a soft wrap are none of them the author's words; a paragraph break,
+ * a fence's indentation and one changed word are.
  */
 
 import { describe, expect, test } from "bun:test";
@@ -16,12 +16,6 @@ describe("planWords", () => {
 
 	test("drops a schema-1 promise block before the body", () => {
 		expect(planWords("---\nrevision: 1\n---\n\n# Plan\n\nBody.\n")).toBe("# Plan\n\nBody.");
-	});
-
-	test("drops a reviewer's stored feedback block", () => {
-		expect(planWords("One sentence.\n\n> [!REVIEW] alice: which case?\n\nAnother.\n")).toBe(
-			"One sentence.\n\nAnother.",
-		);
 	});
 
 	test("drops a checkbox and a [DONE:n] marker, the state an older build wrote", () => {

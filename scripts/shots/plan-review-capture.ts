@@ -13,8 +13,9 @@
 
 import { basename } from "node:path";
 import { planBlocks } from "../../extensions/plan/blocks.ts";
-import { formatFeedback, stripFeedback, type PlanAnnotation } from "../../extensions/plan/feedback.ts";
-import { planDigest } from "../../extensions/plan/doc/digest.ts";
+import { planDigest, reviewText } from "../../extensions/plan/doc/digest.ts";
+import type { PlanNote } from "../../extensions/plan/ledger.ts";
+import { withPlanNotes } from "../../extensions/plan/plan-note.ts";
 import { PlanStore, StoredPlan } from "../../extensions/plan/plans.ts";
 
 /** The comment a `--post` capture writes, so the frame names what it shows. */
@@ -56,13 +57,8 @@ export function captureStore(plan: StoredPlan): { store: PlanStore; content: () 
 			read: async () => current(),
 			index: async () => [],
 			takeNotice: () => undefined,
-			saveFeedback: async (
-				_cwd: string,
-				_path: string,
-				annotations: PlanAnnotation[],
-				options: { author?: string } = {},
-			): Promise<StoredPlan> => {
-				content = formatFeedback(content, annotations, options);
+			saveFeedback: async (_cwd: string, _path: string, notes: readonly PlanNote[]): Promise<StoredPlan> => {
+				content = withPlanNotes(content, notes);
 				return current();
 			},
 		},
@@ -82,8 +78,15 @@ export function anchorOf(content: string): number {
  */
 export function draftSeed(content: string, comment: string): string {
 	const record = JSON.stringify({
-		rev: planDigest(stripFeedback(content)),
-		mine: [{ anchor: anchorOf(content), comment }],
+		rev: planDigest(reviewText(content)),
+		notes: [
+			{
+				at: "2026-12-09T10:00:00.000Z",
+				section: "outcome",
+				text: comment,
+				line: anchorOf(content),
+			},
+		],
 	});
 	return `try { window.sessionStorage.setItem(${JSON.stringify(DRAFT_KEY)}, ${JSON.stringify(record)}); } catch (error) {}`;
 }

@@ -59,14 +59,15 @@ tool marks a step completed — the plan file is not rewritten for it.
 ## Comment in the browser
 
 `w` opens the review page on `127.0.0.1`. Hover a block and press the `+` in its
-margin, or select text first to quote it; **Save feedback** writes the comments
-into the plan file and returns them to the model as review notes. The page then
-stays where it is: Pi revises from what you sent and the same tab shows the
+margin, or select text first to quote it; **Save feedback** files the notes in the
+plan's ledger, under the section the block sits in, and returns them to the model as
+a revision request. A note keeps the words it quotes, so it still says what it was
+about after the plan is rewritten, and it carries no line number to lose. The page
+then stays where it is: Pi revises from what you sent and the same tab shows the
 revision, so a round costs no new tab, and the plan that arrives is the one you
-save or approve. A selection locates the note in this tab: the plan stores the
-comment beside its block, not the quoted text, so another reader sees the note
-without it. The `+` is announced by its block — *Comment on “Goal & Non-Goals”* — and it
-is drawn only while the review can still take a comment — a settled review has none.
+save or approve. The `+` is announced by its block — *Note on “Goal & Non-Goals”* — and
+it is drawn only while the review can still take a note, and only on a block under a
+section: a settled review has none, and the plan's title is nobody's section.
 
 <img src="../../assets/screens/plan-review.png" alt="The review page in a browser, showing the pack's own sample plan: a title bar naming the plan with the live chip, the comment count, the shortcut key and the theme toggle; the page's own actions — Approve and run, Save feedback, Back to Pi — in a second header row under it; a rail holding the step progress as pips beside 0/5 ticked, the comment total at 3, the Show in the plan caption over the All, Changed and Comments switch, the note saying there is no earlier review of this plan to compare against, a box naming what Approve and run and Save feedback do, a seam, the sections list naming Goal & Non-Goals, Context & Reference Patterns, Domain Rules & State Invariants, Data & Interface Contracts, Edge Cases & Failure Modes, Definition of Done, Execution Steps and File Changes with their counts, and the shortcut hints; and the plan body — Goal & Non-Goals with its two not-doing lines and an open comment, the context bullets and their files line, the invariants and the contracts, the failure modes with a thread of two open comments, a Definition of Done whose keeps and reproduces line reads over three claim rows and a `pi context` fence, five numbered steps each naming its gate, and File Changes grouped by added and changed — over a footer naming the file" width="1280" height="2975">
 
@@ -79,15 +80,15 @@ and the switch refuse rather than drop the text. `Esc` closes the edit, then the
 composer, then the review, one layer at a time. **Save**, **Post** and **Back to
 Pi** ask first while comments are unsaved.
 
-On the owner's page a teammate's note carries Resolve too. Settling it flips the
-note's flag and leaves her words as she wrote them; Edit and Delete stay hers.
+Settling a note flips its flag and leaves the words as they were written: the note
+is the record of the question, and the terminal marks it `✓` too. Only the page that
+opened the review writes notes, so Edit, Delete and Resolve are all yours there.
 
 A change that arrives from the model while you are typing does not cost you the
-sentence: the comment and the open composer come with you to the block whose words
-they were written on, and a note whose block was reworded is marked *moved* rather
-than quietly slid elsewhere. An edit inside a card still waits, with "finish or
-discard the comment you are editing"; a dropped connection re-reads the plan once
-when the stream comes back.
+sentence: this tab's unsaved notes stay with it, and the arriving plan places each
+one by its section and its quote rather than by a line that moved. An edit inside a
+card still waits, with "finish or discard the comment you are editing"; a dropped
+connection re-reads the plan once when the stream comes back.
 
 The `?` in the corner opens the keys sheet, whose switch turns the single keys
 off for this browser — the buttons, `Esc` and `?` still answer, and a reload

@@ -31,8 +31,6 @@ const DONE_MARKER = /\[DONE:\d+\]/gi;
 const LEDGER = /\n*<!--[\s\S]*-->\s*$/;
 /** A schema-1 plan's promise block: the front matter before the first section. */
 const PROMISE_BLOCK = /^---\n[\s\S]*?\n---[ \t]*\n?/;
-/** A stored feedback line's marker: a quote block carrying one is a reviewer's, not the author's. */
-const FEEDBACK = /\[!REVIEW\b/;
 /** Characters a plan's digest keeps: short enough for a card file, long enough to tell two plans apart. */
 const DIGEST_LENGTH = 12;
 
@@ -73,7 +71,7 @@ function planBlockWords(block: MarkdownBlock): string {
 }
 
 /**
- * A plan's words: the body a signature covers, with progress, feedback and the machine half out.
+ * A plan's words: the body a signature covers, with progress and the machine half out.
  *
  * Takes a whole stored plan or one section of it; both are read the same way, which is what lets
  * `plan` sign a section and `board` hash the file.
@@ -82,7 +80,6 @@ export function planWords(content: string): string {
 	const body = sanitized(content).replace(PROMISE_BLOCK, "").replace(LEDGER, "");
 	return scanBlocks(splitLines(body))
 		.filter((block) => block.kind !== "blank")
-		.filter((block) => !block.lines.some((line) => FEEDBACK.test(line)))
 		.map(planBlockWords)
 		.filter((words) => words !== "")
 		.join("\n\n");

@@ -86,7 +86,7 @@ describe.skipIf(REVIEW_CHROME === undefined)("the review's blocks", () => {
 			},
 			{ start: 5, end: 5, kind: "paragraph", lines: ["After the list."] },
 		],
-		annotations: [],
+		notes: [],
 		outline: [{ id: "s-0", line: 0, level: 1, text: "Execution Steps" }],
 	} satisfies ReviewPageData;
 

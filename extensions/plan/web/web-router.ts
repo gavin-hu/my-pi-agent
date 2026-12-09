@@ -30,8 +30,7 @@ import {
 	type ServeResponse,
 } from "../../../lib/surface/http/index.ts";
 import { THEME_JS, THEME_JS_PATH } from "../../../lib/surface/page/theme.ts";
-import { coerceAnnotations, type PlanAnnotation } from "../feedback.ts";
-import { coerceFieldNotes, type FieldNote } from "../field-note.ts";
+import { coerceNotes, type PlanNote } from "../ledger.ts";
 import type { ReviewCaller, ReviewRole } from "../types.ts";
 import { REVIEW_CLIENT_JS, REVIEW_MODULE_FILES } from "./web-client.ts";
 import { renderReviewPage, type ReviewPageData } from "./web-page.ts";
@@ -54,29 +53,24 @@ export interface ReviewContext {
 	 * echoes its own credential rather than the owner's (recomputed per request).
 	 */
 	page: (caller: ReviewCaller, token: string) => Promise<ReviewPageData>;
-	/** Persist the annotations as the caller and report the outcome. */
 	/**
-	 * Persist the annotations as the caller, into the revision the request named.
+	 * Make these notes the plan's, as the caller, into the revision the request named.
 	 *
 	 * The revision is the page's own (`ReviewPageData.rev`): a save that does not match it is
-	 * a page whose plan moved, and the store answers `409` from inside its write turn.
-	 *
-	 * `notes` are the field notes the same page wrote, and they ride the same write: one save,
-	 * one revision guard, one byte cap, and neither channel can land without the other.
+	 * a page whose plan moved, and the store answers `409` from inside its write turn. One save,
+	 * one guard, one byte cap — the page sends one list and the plan carries it.
 	 */
-	save: (annotations: PlanAnnotation[], notes: readonly FieldNote[], rev: string) => Promise<SaveResult>;
+	save: (notes: readonly PlanNote[], rev: string) => Promise<SaveResult>;
 	/** Called after the owner's save; the server resolves the session once the response has flushed. */
-	onSaved: (annotations: PlanAnnotation[]) => void;
+	onSaved: (notes: PlanNote[]) => void;
 	/** Called after a successful approve; the server resolves the session once the response has flushed. */
-	onApprove: (annotations: PlanAnnotation[]) => void;
+	onApprove: (notes: PlanNote[]) => void;
 	/** Called when the owner cancels; the server resolves the session once the response has flushed. */
 	onCancel: () => void;
 }
 
-/** The annotations a body held and the write's own report, or the refusal to send instead. */
-export type Settled =
-	| { response: ServeResponse }
-	| { annotations: PlanAnnotation[]; notes: FieldNote[]; result: Extract<SaveResult, { ok: true }> };
+/** The notes a body held and the write's own report, or the refusal to send instead. */
+export type Settled = { response: ServeResponse } | { notes: PlanNote[]; result: Extract<SaveResult, { ok: true }> };
 
 /** One request a route may act on, after the dispatcher's guards and body read. */
 export interface RouteRequest {
@@ -87,7 +81,7 @@ export interface RouteRequest {
 	/** The raw body, for a route that reads one. */
 	body: string;
 	/**
-	 * Parse the body as annotations and save them as the caller, or report the refusal.
+	 * Parse the body as the notes it carries and save them as the caller, or report the refusal.
 	 *
 	 * A route must not read a body itself: the order — parse, refuse a malformed one, then
 	 * save — is what keeps a bad request from reaching the store, so it is the dispatcher's
@@ -126,31 +120,29 @@ const REVISION = /^[A-Za-z0-9_-]{1,64}$/;
 /**
  * Parse the body and save it as the caller, or report the refusal to send instead.
  *
- * Three routes persist annotations and differ only in what they do after the write; the
+ * Three routes persist notes and differ only in what they do after the write; the
  * order — parse, refuse a malformed body, then save — is what keeps a bad request from
  * reaching the store, so it lives here once. A body must also name the revision it rendered:
  * a save with no page to check against cannot be anchored, so it is refused rather than
  * written into whatever the file holds now.
  */
-async function settleAnnotations(ctx: ReviewContext, body: string): Promise<Settled> {
+async function settleNotes(ctx: ReviewContext, body: string): Promise<Settled> {
 	let parsed: unknown;
 	try {
 		parsed = JSON.parse(body);
 	} catch {
 		return { response: jsonError(400, "The request body must be JSON.") };
 	}
-	const record = parsed as { annotations?: unknown; notes?: unknown; rev?: unknown } | null;
-	const annotations = coerceAnnotations(record?.annotations);
-	if (!annotations) return { response: jsonError(400, "The annotations are malformed.") };
-	const notes = coerceFieldNotes(record?.notes);
-	if (!notes) return { response: jsonError(400, "The field notes are malformed.") };
+	const record = parsed as { notes?: unknown; rev?: unknown } | null;
+	const notes = coerceNotes(record?.notes);
+	if (!notes) return { response: jsonError(400, "The notes are malformed.") };
 	const rev = typeof record?.rev === "string" && REVISION.test(record.rev) ? record.rev : undefined;
 	if (rev === undefined) {
 		return { response: jsonError(400, "The page did not say which revision it rendered; reload it and review again.") };
 	}
-	const result = await ctx.save(annotations, notes, rev);
+	const result = await ctx.save(notes, rev);
 	if (!result.ok) return { response: jsonError(result.status, result.message) };
-	return { annotations, notes, result };
+	return { notes, result };
 }
 
 /** The 403 for a route the caller's role may not use, or nothing when it may. */
@@ -220,5 +212,5 @@ export async function handleReviewRequest(
 	if (!route) return jsonError(404, "That page does not exist.");
 	const refusal = routeRefusal(route, method, headers["content-type"], caller);
 	if (refusal) return refusal;
-	return route.run({ ctx, caller, body, settle: () => settleAnnotations(ctx, body) });
+	return route.run({ ctx, caller, body, settle: () => settleNotes(ctx, body) });
 }

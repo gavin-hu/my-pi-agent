@@ -95,7 +95,7 @@ describe("review page", () => {
 		expect(data.steps).toEqual({ done: 0, total: 0 });
 		expect(data.outline[0]).toEqual({ id: "s-0", line: 0, level: 1, text: "Add rate limiting" });
 		expect(data.code["2"]?.[0]).toContain("tok-keyword");
-		expect(data.limits).toEqual({ comments: 200, comment: 2000, quote: 500 });
+		expect(data.limits).toEqual({ notes: 200, note: 2000, quote: 500 });
 	});
 
 	test("escapes a plan line that would close the island", () => {

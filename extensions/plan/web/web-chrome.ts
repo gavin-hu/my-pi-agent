@@ -41,8 +41,8 @@ export const WEB_CHROME_JS = String.raw`  // Set once the page has been told it 
   // and their tones are the kit's table, so a reader sees the same ones on every served page.
   function updateState() {
     if (!stateEl) return;
-    var count = annotations.length;
-    var suffix = " \u00b7 " + count + (count === 1 ? " comment" : " comments");
+    var count = notes.filter(function (note) { return note.resolved !== true; }).length;
+    var suffix = " \u00b7 " + count + (count === 1 ? " note" : " notes");
     if (dirty && !saved && !approved && !closed) suffix += " \u00b7 unsaved";
     // Parked is not settled: the review is still this page's, and who has it is the one fact the
     // chip owes a reader who just pressed Save.

@@ -13,16 +13,12 @@ import { pageSource } from "../../../lib/base/text.ts";
 import type { ClientNode } from "../../../lib/surface/page/client/dom.ts";
 import { blockAtLine, blockElements, type IslandBlock, setActive } from "./web-blocks.ts";
 
-/** What opening a composer takes: the anchor, a quote, and any draft. */
+/** What opening a composer takes: the block the note is about, a quote, and any draft. */
 export interface ComposerTarget {
-	/** The element the composer hangs under: a block's wrap, or a promise row. */
+	/** The element the composer hangs under: a block's wrap. */
 	wrap: ClientNode;
-	/** The block it comments on, when it comments on prose. */
-	block?: IslandBlock;
-	/** The promise row it is about, when it is about a field: the kind the band drew. */
-	field?: string;
-	/** The 0-based item within the field, for the kinds that have one. */
-	index?: number;
+	/** The block it is about, which is also the section the note is filed under. */
+	block: IslandBlock;
 }
 
 /** What opening a composer takes: the block, its island entry, a quote, and any draft. */
@@ -39,8 +35,6 @@ export interface ComposerDeps {
 	setStatus(text: string, kind?: string): void;
 	saveDraft(): void;
 	open: OpenComposer;
-	/** Open on a promise row, for a draft this tab was typing when it reloaded. */
-	openField?(row: ClientNode, initial: string): void;
 }
 
 /**
@@ -74,29 +68,19 @@ export function closeComposer(deps: ComposerDeps): void {
  */
 export function reopenComposer(
 	deps: ComposerDeps,
-	typing:
-		| { anchor?: number; field?: string; index?: number; quote?: string; text?: string; caret?: number }
-		| undefined,
+	typing: { anchor?: number; quote?: string; text?: string; caret?: number } | undefined,
 	settled: { saved: boolean; approved: boolean; closed: boolean },
 	blocks: readonly IslandBlock[],
 ): void {
 	if (!typing || settled.saved || settled.approved || settled.closed) return;
-	// The quote a block comment carries, read once for the branch below.
+	// The quote a note carries, read once for the branch below.
 	const quote = typing.quote || "";
-	if (typing.anchor !== undefined) {
-		const target = blockAtLine(deps.planEl, blocks, typing.anchor);
-		if (target) deps.open({ wrap: target.wrap, block: target.block }, quote, typing.text);
-	} else if (typing.field !== undefined) {
-		// A note the tab was typing reopens on its row: the row carries the field and the item, so a
-		// repaint lands the caret back where it was rather than on the block above it.
-		const at = typing.index === undefined ? "" : `[data-index="${typing.index}"]`;
-		const row = deps.planEl ? deps.planEl.querySelector(`[data-field="${typing.field}"]${at}`) : null;
-		if (row) deps.openField?.(row, typing.text || "");
-	} else {
-		return;
-	}
-	// A field reopened at its first character reads as a different sentence, so the caret goes back
-	// where the reader left it — once the field exists again, which is after the open above.
+	if (typing.anchor === undefined) return;
+	const target = blockAtLine(deps.planEl, blocks, typing.anchor);
+	if (!target) return;
+	deps.open({ wrap: target.wrap, block: target.block }, quote, typing.text);
+	// A composer reopened at its first character reads as a different sentence, so the caret goes
+	// back where the reader left it — once the block exists again, which is after the open above.
 	if (typing.caret === undefined) return;
 	const area = deps.planEl
 		? (deps.planEl.querySelector(".bf-composer textarea") as unknown as {
