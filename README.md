@@ -15,7 +15,7 @@ This page is the catalog and the setup instructions. Each feature's own page
 under [`docs/extensions/`](./docs/extensions/) carries the keys, the commands, and
 what you should see.
 
-![A terminal window running the Pi TUI in lead mode: the bytefly header naming Pi and bytefly's versions, three key-hint rows, a nameplated question — what needs my pen? — with its answer naming the card to sign, the card parked on a decision and the card in flight, the board's round reading 6 cards with one awaiting approval and one blocked, the one card that turn read behind the rail, a notice that two background jobs finished, the turn rule counting two tools, the goal and todo rails, the input editor with a half-typed request between its two rules, and the two-line footer — the lead chip, the teammate's name, the branch, and the page port above, the context gauge, the priced cost, and the model below](assets/screens/chrome.png)
+![A terminal window running the Pi TUI in lead mode: the bytefly header naming Pi and bytefly's versions, three key-hint rows, a nameplated question — what needs my pen? — with its answer naming the card to sign, the card parked on a decision and the card in flight, the board's round reading 6 cards with one awaiting approval and one blocked, the one card that turn read behind the rail, a notice that two background jobs finished, the turn rule counting two tools, the goal and todo rails, the input editor with a half-typed request between its two rules, and the two-line footer — the teammate's name behind the join mark, the repository, the branch two commits ahead of its upstream, and the page port above, the session's mode, the context gauge, the priced cost, and the model below](assets/screens/chrome.png)
 
 ## Contents
 
