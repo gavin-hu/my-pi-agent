@@ -63,7 +63,7 @@ export interface Actor {
  * Apart from {@link CONTRACT_LINES} because this list is a *shape*: `isContract` requires each
  * key, and a contract written before `verify` existed has no fourth key to require.
  */
-export const CONTRACT_FIELDS = ["goal", "acceptance", "scopeOut"] as const;
+const CONTRACT_FIELDS = ["goal", "acceptance", "scopeOut"] as const;
 
 /** Every line a complete contract states, in the order a refusal names them. */
 export const CONTRACT_LINES = [...CONTRACT_FIELDS, "verify"] as const;

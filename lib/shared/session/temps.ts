@@ -21,7 +21,7 @@ import { JSON_SUFFIX } from "../../kernel/core/files.ts";
  * is merely slow: a document is written in milliseconds, and the only temp files that reach a minute
  * are the ones whose process is gone.
  */
-export const TEMP_TTL_MS = 60_000;
+const TEMP_TTL_MS = 60_000;
 
 /**
  * Remove the temp files a crashed writer left in one directory.

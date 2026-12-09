@@ -19,7 +19,7 @@
  * `maxFileBytes` 1 MiB, so a real file spends about one step per character — half this. A scanner
  * that stops advancing reaches the limit in a fraction of a second and the page draws plain.
  */
-export const SCAN_STEP_BUDGET = 2_000_000;
+const SCAN_STEP_BUDGET = 2_000_000;
 
 /**
  * What a surface says when its pass went plain: one sentence, so a code page and a diff row cannot

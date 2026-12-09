@@ -9,7 +9,7 @@
 import { describe, expect, test } from "bun:test";
 import { WEB_COMPONENTS_CSS } from "./components.ts";
 import { WEB_THEME_CSS, WEB_THEME_TOKENS, mix } from "./tokens.ts";
-import { AA, PAIRS, QUIET, STEP, over, ratio } from "./contrast.ts";
+import { AA, PAIRS, QUIET, STEP, over, ratio } from "../../../test/helpers/palette-contrast.ts";
 import darkTheme from "../../../themes/bytefly-dark.json";
 import lightTheme from "../../../themes/bytefly-light.json";
 

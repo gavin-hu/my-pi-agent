@@ -34,7 +34,7 @@ import { fileNameFor } from "./path.ts";
 import { readdirSafe } from "./pile.ts";
 
 /** An in-flight temp file older than this was left by a process that died. */
-export const TEMP_STALE_MS = 60 * 60 * 1_000;
+const TEMP_STALE_MS = 60 * 60 * 1_000;
 
 /** One record as the bytes a file holds: tab-indented JSON with a closing newline. */
 export function serialize(record: Card | EndedCard): string {

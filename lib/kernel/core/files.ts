@@ -39,8 +39,8 @@ export interface AtomicWriteOptions {
 	 *
 	 * Absent is the ordinary case, and it leaves the parent exactly as this writer has always
 	 * made it: a config document's project `.pi`, a registry beside a checkout. A *store* passes
-	 * the policy from `storage.ts`, because a board, a mailbox or a plan store is state and the
-	 * shared writer is not the place to decide that.
+	 * the policy from `test/gates/storage.ts`, because a board, a mailbox or a plan store is state and
+	 * the shared writer is not the place to decide that.
 	 */
 	dirMode?: number;
 }

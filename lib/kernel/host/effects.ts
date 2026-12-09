@@ -19,7 +19,7 @@
  * records, in the agent directory; `tree` is a working tree, through a file tool or a child; `remote`
  * is a third party; `process` is a process this session starts.
  */
-export const EFFECT_CLASSES = ["none", "session", "board", "tree", "remote", "process"] as const;
+const EFFECT_CLASSES = ["none", "session", "board", "tree", "remote", "process"] as const;
 
 /** One surface a call can land on. */
 export type EffectClass = (typeof EFFECT_CLASSES)[number];

@@ -165,7 +165,7 @@ export const MAX_TEAMMATES = 20;
  * nothing, and it is how a project clears the default names. Past {@link MAX_TEAMMATES} the rest is
  * not a team a bar can keep.
  */
-export function normalizeTeammates(raw: unknown, base: readonly string[] = []): readonly string[] {
+function normalizeTeammates(raw: unknown, base: readonly string[] = []): readonly string[] {
 	if (!Array.isArray(raw)) return base;
 	const kept: string[] = [];
 	for (const value of raw) {
