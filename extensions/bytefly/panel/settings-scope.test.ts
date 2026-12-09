@@ -8,7 +8,7 @@
  */
 
 import { afterAll, describe, expect, test } from "bun:test";
-import { existsSync } from "node:fs";
+import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { tempDir } from "../../../test/helpers/env.ts";
 import { makeTempTracker } from "../../../test/helpers/git.ts";
@@ -18,7 +18,9 @@ import { fakeSettingsSurface, settingView, settingsSnapshot } from "../../../tes
 import { settle } from "../../../test/helpers/process.ts";
 import { settingViews } from "./settings.ts";
 import { createSettingsRuntime } from "./settings-runtime.ts";
+import { readScope, scopeRecordPath, writeScope } from "./scope-memory.ts";
 import { factRows } from "./tui/facts.ts";
+import { openingScope } from "../picker/runtime.ts";
 
 const temps = makeTempTracker();
 afterAll(() => temps.flush());
@@ -113,5 +115,54 @@ describe("the rows only Global writes", () => {
 		// the personal file.
 		expect(existsSync(globalPath) || existsSync(projectPath)).toBe(false);
 		expect(runtime.isDirty()).toBe(false);
+	});
+});
+
+/**
+ * The record the screen keeps between invocations, and the rule that reads it back.
+ *
+ * Its home is not either `bytefly.json`: both are the documents the scope chooses, so
+ * keeping the choice there would make the flip a variable that changes its own meaning.
+ */
+describe("the scope record", () => {
+	test("round-trips through the agent dir's own file, and names it", () => {
+		const agentDir = temps.track(tempDir("bytefly-scope-record-"));
+
+		expect(readScope(agentDir)).toBeUndefined();
+		writeScope(agentDir, "global");
+		expect(readScope(agentDir)).toBe("global");
+		expect(scopeRecordPath(agentDir)).toBe(join(agentDir, "bytefly", "panel.json"));
+		expect(existsSync(join(agentDir, "bytefly.json"))).toBe(false);
+
+		writeScope(agentDir, "project");
+		expect(readScope(agentDir)).toBe("project");
+	});
+
+	test("answers undefined for a record it did not write", () => {
+		const agentDir = temps.track(tempDir("bytefly-scope-bad-"));
+		const path = scopeRecordPath(agentDir);
+		mkdirSync(join(agentDir, "bytefly"), { recursive: true });
+
+		for (const contents of ["not json", '{"scope":"elsewhere"}', '{"scope":3}', "{}"]) {
+			writeFileSync(path, contents);
+			expect({ contents, scope: readScope(agentDir) }).toEqual({ contents, scope: undefined });
+		}
+	});
+
+	test("does not throw when the agent dir cannot be written", () => {
+		// A file where the folder should be: the write has nowhere to land.
+		const agentDir = temps.track(tempDir("bytefly-scope-readonly-"));
+		writeFileSync(join(agentDir, "bytefly"), "");
+
+		expect(() => writeScope(agentDir, "global")).not.toThrow();
+		expect(readScope(agentDir)).toBeUndefined();
+	});
+
+	test("trust outranks the record, and a first run takes the default", () => {
+		expect(openingScope("global", true)).toBe("global");
+		expect(openingScope("project", true)).toBe("project");
+		expect(openingScope(undefined, true)).toBe("project");
+		expect(openingScope("project", false)).toBe("global");
+		expect(openingScope(undefined, false)).toBe("global");
 	});
 });
