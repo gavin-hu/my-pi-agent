@@ -1,5 +1,5 @@
 /**
- * The key table: six actions, and the hint row that names them.
+ * The key table: seven actions, and the hint row that names them.
  *
  * The point of the table is that these cannot drift — a key with no hint, a hint
  * naming a binding that does not exist, or a retired key that still answers all fail
@@ -19,27 +19,31 @@ import { hintsFor, keyFor, PANEL_KEYS } from "./tui/keys.ts";
 const SECTIONS: readonly PanelSection[] = ["extensions", "skills", "settings"];
 
 describe("the key table", () => {
-	test("binds six actions, each once", () => {
+	test("binds seven actions, each once", () => {
 		const ids = PANEL_KEYS.map((key) => key.id);
 
-		expect(ids).toEqual(["close", "nextSection", "act", "reset", "filter"]);
+		expect(ids).toEqual(["close", "nextSection", "act", "scope", "reset", "filter"]);
 		expect(new Set(ids).size).toBe(ids.length);
 	});
 
-	test("reads the six keys", () => {
+	test("reads the seven keys", () => {
 		expect(keyFor("\u001b")).toBe("close");
 		expect(keyFor("\u0003")).toBe("close");
 		expect(keyFor("\t")).toBe("nextSection");
 		expect(keyFor(" ")).toBe("act");
+		expect(keyFor("s")).toBe("scope");
 		expect(keyFor("u")).toBe("reset");
 		expect(keyFor("/")).toBe("filter");
 	});
 
 	test("leaves every retired key unbound", () => {
-		// `?` and `Enter` had a body and a growth of their own; `s` a scope; `h`/`l` and
-		// `Shift+Tab` were section aliases; `[`/`]` jumped groups; the last four were
-		// retired before them, and stay retired here so none of them creeps back.
-		for (const retired of ["?", "\r", "s", "h", "l", "\u001b[Z", "[", "]", "!", "R", "J", "x", "z"]) {
+		// `?` and `Enter` had a body and a growth of their own; `h`/`l` and `Shift+Tab`
+		// were section aliases; `[`/`]` jumped groups; the last four were retired before
+		// them, and stay retired here so none of them creeps back. `s` came back for a
+		// reason rather than by creep: the picker tells a reader to "switch with s"
+		// (`picker/runtime.ts`), and the scope row lives only in Settings, so the key
+		// is the one door Extensions and Skills have to it (card 1565).
+		for (const retired of ["?", "\r", "h", "l", "\u001b[Z", "[", "]", "!", "R", "J", "x", "z"]) {
 			expect({ retired, key: keyFor(retired) }).toEqual({ retired, key: undefined });
 		}
 	});
@@ -73,13 +77,23 @@ describe("the hint row", () => {
 			.map((hint) => (typeof hint === "string" ? hint : hint.text))
 			.join(" · ");
 
-	test("names the six actions a reader needs first", () => {
+	test("names the seven actions a reader needs first", () => {
 		expect(text("extensions")).toContain("Esc close");
 		expect(text("extensions")).toContain("Space toggle");
 		expect(text("extensions")).toContain("Tab section");
 		expect(text("extensions")).toContain("/ filter");
 		expect(text("settings")).toContain("Space change");
 		expect(text("settings")).toContain("u reset");
+	});
+
+	test("names the scope key on every section, last", () => {
+		// One key, three places: the scope is screen state rather than a row, so no list
+		// needs a control for it — and `s scope` sits last so a narrow frame drops it
+		// before it drops the way out.
+		for (const section of SECTIONS) {
+			expect(text(section), section).toContain("s scope");
+			expect(text(section).endsWith("s scope"), `${section} ends with the scope key`).toBe(true);
+		}
 	});
 
 	test("offers u only where it can do something", () => {
@@ -104,7 +118,7 @@ describe("the hint row", () => {
 
 	test("never spends the row on a key the table does not bind", () => {
 		for (const section of SECTIONS) {
-			for (const retired of ["?", "Enter", "s scope"]) {
+			for (const retired of ["?", "Enter"]) {
 				const shown = text(section).includes(retired);
 
 				expect({ section, retired, shown }).toEqual({ section, retired, shown: false });
@@ -119,6 +133,16 @@ describe("the hint row", () => {
 			expect(visibleWidth(line)).toBeLessThanOrEqual(width);
 			expect(line).toContain("Esc");
 		}
+	});
+
+	test("drops the scope key before the way out", () => {
+		const state = { filtering: false, scope: "global" } as const;
+		const narrow = screenHint(fakeTheme, 24, hintsFor("extensions", state));
+		const wide = screenHint(fakeTheme, 120, hintsFor("extensions", state));
+
+		expect(wide).toContain("s scope");
+		expect(narrow).toContain("Esc");
+		expect(narrow).not.toContain("s scope");
 	});
 
 	test("shows an editor's own keys, and none that cannot work while typing", () => {
