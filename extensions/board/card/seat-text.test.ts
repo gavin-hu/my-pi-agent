@@ -9,17 +9,17 @@
  * comes from the surface that prints it, and this suite's is the one a roster would answer.
  */
 
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, describe, expect, test } from "bun:test";
+import { seatBoardIn, seatOnDisk } from "../../../test/helpers/seat-fixture.ts";
 import {
 	holderText,
 	LEASE_MS,
 	readSeat,
 	renewForPen,
 	refusalLine,
-	SEAT_FILE,
 	SEAT_VERSION,
 	type SeatFile,
 	type SeatHolder,
@@ -39,16 +39,10 @@ const MIKE: SeatHolder = { id: "s-mike" };
 /** The word a surface would print: this suite's roster, and the id's tail for anything else. */
 const namer: SeatNamer = (id) => (id === GAVIN.id ? "gavin" : id === MIKE.id ? "mike" : id.slice(-6));
 
-/** One board directory of this case's own, with the lock beside it as the product files it. */
-function board(name: string): SeatFile {
-	const dir = join(ROOT, name);
-	return { dir, lockDir: join(ROOT, `${name}-presence`), now: NOW };
-}
+/** One board directory of this case's own, filed under this suite's root at its own instant. */
+const board = (name: string): SeatFile => seatBoardIn(ROOT, name, NOW);
 
-/** The record as the file holds it, untrusted, for cases about what is actually on disk. */
-function onDisk(file: SeatFile): unknown {
-	return JSON.parse(readFileSync(join(file.dir, SEAT_FILE), "utf-8"));
-}
+const onDisk = seatOnDisk;
 
 describe("the pen's heartbeat", () => {
 	test("renews a lease near its end, and writes nothing on a fresh one", async () => {
@@ -85,7 +79,6 @@ describe("the pen's heartbeat", () => {
 	});
 });
 
-
 describe("the words a refusal is printed with", () => {
 	const lease: SeatLease = {
 		v: SEAT_VERSION,
@@ -118,4 +111,3 @@ describe("the words a refusal is printed with", () => {
 		expect(takeRefusedLine({ kind: "none" }, namer, NOW)).toBe("there is no seat on this board.");
 	});
 });
-

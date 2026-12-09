@@ -94,7 +94,7 @@ export async function retireName(
 			v: TEAM_VERSION,
 			retired: { ...current.retired, [key]: { why: file.why, ask: file.ask, at: file.now } },
 		};
-		return write(file, names);
+		return writeNames(file, names);
 	});
 }
 
@@ -124,7 +124,7 @@ async function underLock(
 }
 
 /** Publish one record, then prove it is the record that landed. */
-async function write(file: TeamFile, names: TeamNames): Promise<TeamNamesWrite> {
+async function writeNames(file: TeamFile, names: TeamNames): Promise<TeamNamesWrite> {
 	const target = teamFile(file.dir);
 	const temp = `${target}.tmp-${process.pid}-${randomBytes(4).toString("hex")}`;
 	const text = `${JSON.stringify(names, null, "\t")}\n`;

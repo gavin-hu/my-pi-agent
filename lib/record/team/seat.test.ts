@@ -10,10 +10,11 @@
  * there asserts its sentence, so the fact and the wording cannot drift into one file.
  */
 
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, describe, expect, test } from "bun:test";
+import { seatBoardIn, seatOnDisk } from "../../../test/helpers/seat-fixture.ts";
 import {
 	asSeatLease,
 	dropSeat,
@@ -43,16 +44,10 @@ const NOW = 1_000_000;
 const GAVIN: SeatHolder = { id: "s-gavin" };
 const MIKE: SeatHolder = { id: "s-mike" };
 
-/** One board directory of this case's own, with the lock beside it as the product files it. */
-function board(name: string): SeatFile {
-	const dir = join(ROOT, name);
-	return { dir, lockDir: join(ROOT, `${name}-presence`), now: NOW };
-}
+/** One board directory of this case's own, filed under this suite's root at its own instant. */
+const board = (name: string): SeatFile => seatBoardIn(ROOT, name, NOW);
 
-/** The record as the file holds it, untrusted, for cases about what is actually on disk. */
-function onDisk(file: SeatFile): unknown {
-	return JSON.parse(readFileSync(join(file.dir, SEAT_FILE), "utf-8"));
-}
+const onDisk = seatOnDisk;
 
 describe("the record", () => {
 	test("a board with no seat reads as none, and says so in both shapes", async () => {

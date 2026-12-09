@@ -114,9 +114,7 @@ export function openTeamWindow(pi: ExtensionAPI, options: TeamWindowOptions): Te
 		const base = resolveEffectiveCwd(cwd);
 		const repo = await repoKeyFor(pi, base);
 		const { repoStoreDirFor } = await options.defer.storePaths.get();
-		const { BOARD_DIR_NAME, boardPaths, boardDirFor, presenceDirFor } = await import(
-			"../../lib/record/board/path.ts"
-		);
+		const { BOARD_DIR_NAME, boardPaths, boardDirFor, presenceDirFor } = await import("../../lib/record/board/path.ts");
 		const { dir, id } = await repoStoreDirFor(
 			pi,
 			base,

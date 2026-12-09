@@ -33,12 +33,7 @@ import type { BoardDeferred } from "../index.ts";
 import { type Card } from "../../../lib/record/board/card.ts";
 import { normalizeCardId } from "../../../lib/record/board/card.ts";
 import type { Claims } from "./claims.ts";
-import {
-	type SessionName,
-	type TeamStanding,
-	type TeamState,
-	whoAt,
-} from "../../../lib/record/team/who.ts";
+import { type SessionName, type TeamStanding, type TeamState, whoAt } from "../../../lib/record/team/who.ts";
 import { liveLabelOf } from "../../../lib/record/team/round-text.ts";
 import type { HolderFact } from "./answer.ts";
 import { type BoardStore, type MutateResult, openBoard, primeRuleGuard, staleRuleOn } from "./door.ts";
@@ -342,7 +337,8 @@ export function openBoardSession(pi: ExtensionAPI, options: BoardSessionOptions)
 					storeDir: async (dir) => (await session.store(dir)).dir,
 					seatStanding: async (dir, holder) => (await options.defer.seatLease.get()).seatStanding(dir, holder),
 					teammateName: async (details) =>
-						(await options.defer.teammate.get()).teammateOf(details as Readonly<Record<string, unknown>> | undefined)?.name,
+						(await options.defer.teammate.get()).teammateOf(details as Readonly<Record<string, unknown>> | undefined)
+							?.name,
 					...(options.pid === undefined ? {} : { pid: options.pid }),
 				},
 				ctx,
