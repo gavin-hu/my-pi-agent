@@ -16,6 +16,7 @@ import {
 	CARD,
 	cleanLanding,
 	fakeGit,
+	landingFor,
 	landingWith,
 	MERGE,
 	REAL_VERB,
@@ -52,6 +53,52 @@ describe("landCard — every refusal, and what it leaves behind", () => {
 		// is removed on the way out.
 		expect(git.argv("merge")).toEqual([]);
 		expect(git.argv("worktree")).toContainEqual(["worktree", "remove", "--force", ARENA]);
+	});
+
+	test("leaves a branch another checkout still holds, and says so in git's words", async () => {
+		// The ordinary answer when a card is landed from its own worktree: git refuses, the merge is
+		// already published, and the landing is a success with a sentence rather than a failure.
+		const { git, answer } = landingWith(
+			cleanLanding({
+				branch: {
+					code: 1,
+					stderr: "error: cannot delete branch 'worktree-one' checked out at '/repo/.pi/worktrees/one'",
+				},
+			}),
+		);
+		const landed = await answer;
+		if ("error" in landed) throw new Error(landed.error);
+		expect(landed.branch).toBe(
+			"left `worktree-one` alone (error: cannot delete branch 'worktree-one' checked out at '/repo/.pi/worktrees/one')",
+		);
+		expect(git.argv("branch")).toEqual([["branch", "-d", "worktree-one"]]);
+		// `-d` and nothing else: no force reaches a branch ref, in this or any other command.
+		expect(git.argv("branch").some((args) => args.includes("-D") || args.includes("--force"))).toBe(false);
+	});
+
+	test("leaves a branch git cannot see as merged, and still reports the landing", async () => {
+		const { answer } = landingWith(
+			cleanLanding({ branch: { code: 1, stderr: "error: the branch 'worktree-one' is not fully merged" } }),
+		);
+		const landed = await answer;
+		if ("error" in landed) throw new Error(landed.error);
+		expect(landed.branch).toBe("left `worktree-one` alone (error: the branch 'worktree-one' is not fully merged)");
+		expect(landed.published).toBe("origin main");
+	});
+
+	test("never asks git to delete the trunk a landing publishes", async () => {
+		// A card whose spot-check ran on `main` — the hand-landing's shape — must not turn the one ref
+		// every landing publishes into a deletion target.
+		const { git, answer } = landingFor(
+			CARD,
+			cleanLanding({ "rev-parse main": { stdout: `${REVIEWED}\n` } }),
+			REAL_VERB,
+			{ sha: REVIEWED, branch: "main" },
+		);
+		const landed = await answer;
+		if ("error" in landed) throw new Error(landed.error);
+		expect(landed.branch).toBe("left `main` alone: a landing publishes it");
+		expect(git.argv("branch")).toEqual([]);
 	});
 
 	test("aborts a conflicting merge and says the branch is untouched", async () => {
@@ -154,7 +201,10 @@ describe("landCard — every refusal, and what it leaves behind", () => {
 			resume: async () => ({ merge: MERGE, subject: SUBJECT }),
 		});
 		expect(answer).toMatchObject({ merge: MERGE, subject: SUBJECT, resumed: true, published: "origin main" });
-		expect(git.calls.map((args) => args[0])).toEqual(["fetch"]);
+		// The push happened in the process that died, so the branch is still there and is owed the same
+		// clear: the retry is the close, and the ref does not outlive it.
+		expect(answer).toMatchObject({ branch: "deleted the branch `worktree-one` it landed" });
+		expect(git.calls.map((args) => args[0])).toEqual(["fetch", "branch"]);
 	});
 
 	test("a retry before the push re-merges and publishes", async () => {
