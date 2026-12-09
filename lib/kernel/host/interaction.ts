@@ -99,7 +99,7 @@ export function isRemoteTurn(ctx: UIContextCarrier): boolean {
 }
 
 /** The remote channel's prompt language, or undefined for a local turn. */
-export function remoteLanguage(ctx: UIContextCarrier): InteractionLanguage | undefined {
+function remoteLanguage(ctx: UIContextCarrier): InteractionLanguage | undefined {
 	return remoteChannel(ctx)?.language?.();
 }
 
