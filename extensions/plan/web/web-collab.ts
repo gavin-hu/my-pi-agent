@@ -5,7 +5,7 @@
  * A fragment of the same IIFE `web-client.ts` ships (`WEB_COLLAB_JS` is
  * interpolated into `REVIEW_CLIENT_JS`), kept apart so the stream-driven refetch is
  * read on its own. It owns no state of its own: it reads the page's `data`,
- * `annotations` and `role`, and calls the page's own `renderAll` / `setStatus` /
+ * `notes` and `role`, and calls the page's own `renderAll` / `setStatus` /
  * `updateState`.
  */
 
@@ -35,7 +35,7 @@ export const WEB_COLLAB_JS = String.raw`  /**
     }
     if (saved || approved || closed) return;
     // The frame's own news: a plan this page already renders, or a count it already lists.
-    if (!frameIsNews(frame, { rev: typeof data.rev === "string" ? data.rev : "", count: annotations.length })) return;
+    if (!frameIsNews(frame, { rev: typeof data.rev === "string" ? data.rev : "", count: notes.length })) return;
     var say = frame.kind === "plan" ? "The plan changed on disk; showing the new version." : "Updated with a new comment.";
     // A page waiting on its own save has one question left: has the revision it asked for arrived?
     // A comment frame is not it — those are the notes this page just sent.
@@ -57,20 +57,13 @@ export const WEB_COLLAB_JS = String.raw`  /**
    * One fetch for every reason a page re-reads itself — a frame, a conflict, the re-open after a
    * dropped stream — so the one repaint and the one sentence cannot drift apart.
    *
-   * What this tab has not saved travels with it. The island it was showing is still in hand when
-   * the next one arrives, so every unsaved note and the open composer are carried onto the block
-   * whose words they were written against, and a note whose block moved is marked. A reader never
-   * trades a sentence they wrote for a newer plan.
+   * What this tab has not saved travels with it, and it needs no carrying: a note names a section
+   * and quotes its words, so the arriving island places it exactly as the old one did. Only the
+   * composer's block has to be looked up again, because a line is the one thing a rewrite moves.
    */
   function reloadIsland(say) {
-    // The island as this page shows it, read before anything replaces it: the carry needs the
-    // blocks and the notes as they were, which is the half only this side has.
-    var before = { blocks: blocks(), annotations: annotations };
-    var mineNotes = fieldNotes.filter(isMineNote);
     var typing = captureComposer(planEl);
-    // The composer's place rides the carry as a note with no words: what the page needs back is
-    // where its anchor went, and the field itself is the one the arriving island draws.
-    var place = typing && typing.anchor !== undefined ? [{ anchor: typing.anchor }] : [];
+    var mine = notes.slice();
     fetch(window.location.pathname + window.location.search)
       .then(function (response) { return response.text(); })
       .then(function (html) {
@@ -78,30 +71,16 @@ export const WEB_COLLAB_JS = String.raw`  /**
         var node = parsed.getElementById("review-data");
         if (!node || !node.textContent) return;
         var next = JSON.parse(node.textContent);
-        var arrived = Array.isArray(next.blocks) ? next.blocks : [];
-        var carried = carryNotes(before.blocks, arrived, before.annotations.filter(isMine).concat(place));
-        var mine = carried.slice(0, carried.length - place.length);
         data = next;
-        annotations = Array.isArray(next.annotations) ? next.annotations.slice() : [];
-        // This tab's own unsaved comments sit on top of what just arrived.
-        if (mine.length > 0) {
-          annotations = annotations.filter(function (annotation) { return !isMine(annotation); }).concat(mine);
-          dirty = true;
-        }
-        fieldNotes = (Array.isArray(next.fieldNotes) ? next.fieldNotes : []).filter(function (note) { return !isMineNote(note); }).concat(mineNotes);
-        if (mineNotes.length > 0) dirty = true;
+        // The island's list is the plan's; this tab's holds what it has not saved. When the two
+        // disagree it is because this tab wrote, so its list is the one the reader is looking at.
+        notes = placedNotes(next.notes);
+        if (dirty && mine.length > 0) notes = mine;
         renderAll();
-        if (typing) {
-          reopenComposer(composer(), {
-            anchor: place.length > 0 ? carried[carried.length - 1].anchor : undefined,
-            field: typing.field,
-            index: typing.index,
-            quote: typing.quote,
-            text: typing.text,
-            caret: typing.caret
-          }, { saved: saved, approved: approved, closed: closed }, blocks());
+        if (typing && typing.anchor !== undefined) {
+          reopenComposer(composer(), typing, { saved: saved, approved: approved, closed: closed }, blocks());
         }
-        // The stored draft follows the island, so a reload from here restores the carried notes
+        // The stored draft follows the island, so a reload from here restores this tab's notes
         // rather than dropping the draft because the revision moved under it.
         saveDraft();
         setStatus(say);

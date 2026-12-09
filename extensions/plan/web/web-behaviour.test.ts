@@ -24,8 +24,8 @@ import {
 	REVIEW_PAGE,
 	REVIEW_PAINT_MS,
 	launchReviewBrowser,
+	reviewNote,
 } from "../../../test/helpers/plan-browser.ts";
-import type { ReviewPageData } from "./web-page.ts";
 
 let browser: TestBrowser;
 /** The page's own address, prefix included, and how a case gives the mount back. */
@@ -61,7 +61,7 @@ describe.skipIf(REVIEW_CHROME === undefined)("the served review", () => {
 		// is not a heading.
 		const local = await mountReview({
 			...REVIEW_PAGE,
-			annotations: [{ anchor: 1, comment: "needs a rollback step", author: "priya" }],
+			notes: [reviewNote(1, "needs a rollback step")],
 		});
 		const errors: string[] = [];
 		const page = await openPlanTab(browser, local.url, { width: 1280, height: 900 });
@@ -109,7 +109,7 @@ describe.skipIf(REVIEW_CHROME === undefined)("the served review", () => {
 			...REVIEW_PAGE,
 			changed: [1],
 			blockMarks: true,
-			annotations: [{ anchor: 4, comment: "needs a rollback step", author: "priya" }],
+			notes: [reviewNote(4, "needs a rollback step")],
 		});
 		const page = await openPlanTab(browser, local.url, { width: 1280, height: 900 });
 		try {
@@ -210,11 +210,7 @@ describe.skipIf(REVIEW_CHROME === undefined)("the served review", () => {
 			...REVIEW_PAGE,
 			changed: [1],
 			blockMarks: true,
-			annotations: [
-				{ anchor: 0, comment: "on the title" },
-				{ anchor: 1, comment: "on the change" },
-				{ anchor: 4, comment: "on the roll-out" },
-			],
+			notes: [reviewNote(0, "on the title"), reviewNote(1, "on the change"), reviewNote(4, "on the roll-out")],
 		});
 		const page = await openPlanTab(browser, local.url, { width: 1280, height: 900 });
 		const active = async (): Promise<string | null> =>
@@ -238,20 +234,17 @@ describe.skipIf(REVIEW_CHROME === undefined)("the served review", () => {
 		}
 	});
 
-	test("Resolve settles the writer's own note, and the counts say so", async () => {
+	test("Resolve settles a note, and the counts say so", async () => {
 		const local = await mountReview({
 			...REVIEW_PAGE,
-			annotations: [
-				{ anchor: 1, comment: "mine to settle" },
-				{ anchor: 4, comment: "hers", author: "priya" },
-			],
+			notes: [reviewNote(1, "mine to settle"), reviewNote(4, "the other one")],
 		});
 		const page = await openPlanTab(browser, local.url, { width: 1280, height: 900 });
 		try {
 			await page.waitForSelector("#plan .bf-comment", { timeout: REVIEW_PAINT_MS });
 			expect(await page.textContent("#comment-total")).toBe("2");
-			// Only the writer's own note carries an action: a note signed through a link is read-only.
-			expect(await page.$$eval(".bf-comment__actions", (nodes) => nodes.length)).toBe(1);
+			// The owner writes every note, so each carries its own actions.
+			expect(await page.$$eval(".bf-comment__actions", (nodes) => nodes.length)).toBe(2);
 
 			await page.click(".bf-comment__actions .bf-btn");
 			expect(await page.$eval(".bf-comment", (node) => node.className)).toContain("bf-comment--resolved");
@@ -287,38 +280,34 @@ describe.skipIf(REVIEW_CHROME === undefined)("the served review", () => {
 		expect(await page.$eval("#plan", (node) => node.isConnected)).toBe(true);
 	});
 
-	test("shows a stored comment in its block's rail, and counts it", async () => {
+	test("shows a stored note under its block, and counts it", async () => {
 		const page = await openReview(browser, reviewUrl);
-		expect(await page.textContent("#plan .bf-comment__label")).toContain("priya");
 		expect(await page.textContent(".bf-comment")).toContain("needs a rollback step");
-		// The block that carries it says so, and the header's count agrees.
-		expect(await page.$eval('#plan .bf-block[data-line="0"]', (node) => node.className)).toContain(
+		// The block the note is placed under says so, and the header's count agrees.
+		expect(await page.$eval('#plan .bf-block[data-line="3"]', (node) => node.className)).toContain(
 			"bf-block--commented",
 		);
 		expect(await page.textContent("#comment-total")).toBe("1");
-		// Nothing was carried, so nothing claims to be.
-		expect(await page.$$eval(".bf-comment__moved", (nodes) => nodes.length)).toBe(0);
+		// The owner writes every note, and the page says so rather than naming a stranger.
+		expect(await page.textContent("#plan .bf-comment__label")).toBe("You");
 	});
 
-	test("marks a comment a refinement carried off the text it was written on", async () => {
-		const carried: ReviewPageData = {
+	test("draws a note whose words moved under its section, with the quote it was written on", async () => {
+		// The record names a section and quotes the words; the plan the reader is looking at no
+		// longer holds them where it did, so the note falls to the section's heading and the quote
+		// says what it was about. Nothing claims a guess: there is no `moved` flag to claim.
+		const local = await mountReview({
 			...REVIEW_PAGE,
-			annotations: [{ anchor: 1, comment: "needs a rollback step", author: "priya", moved: true }],
-		};
-		const local = await mountReview(carried);
+			notes: [reviewNote(3, "needs a rollback step", { quote: "Ship behind a flag." })],
+		});
 		const page = await openPlanTab(browser, local.url, { width: 1280, height: 900 });
 		try {
-			await page.waitForSelector(".bf-comment__moved", { timeout: REVIEW_PAINT_MS });
-			const chip = page.locator(".bf-comment__moved");
-			expect(await chip.textContent()).toBe("moved");
-			// The refusal is in the tooltip as well as the chip: a reader who hovers learns
-			// that the placement is a guess rather than the reviewer's own anchor.
-			expect(await chip.getAttribute("title")).toContain("Written on an earlier revision");
-			// Still her comment, in the rail of the block it was carried to.
-			expect(await page.$eval('#plan .bf-block[data-line="1"]', (node) => node.className)).toContain(
+			await page.waitForSelector(".bf-comment", { timeout: REVIEW_PAINT_MS });
+			expect(await page.$eval('#plan .bf-block[data-line="3"]', (node) => node.className)).toContain(
 				"bf-block--commented",
 			);
-			expect(await page.textContent("#plan .bf-comment__body")).toBe("needs a rollback step");
+			expect(await page.textContent(".bf-comment__quote")).toBe("\u201cShip behind a flag.\u201d");
+			expect(await page.textContent(".bf-comment__body")).toBe("needs a rollback step");
 		} finally {
 			// The tab outlives this case's mount: park it before the server goes.
 			await page.goto("about:blank");

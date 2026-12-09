@@ -1,0 +1,145 @@
+/**
+ * The review page's notes: the one list it draws, writes and saves.
+ *
+ * What these cases hold, now that a note is a record rather than a marker in the prose: the `+` files a
+ * note under the section the block sits in, with the words the reader selected as its quote; the note
+ * comes back after a repaint because it is drawn from the page's list and not from the DOM; a note the
+ * plan can no longer place falls to its section's heading and keeps its quote, and one whose section
+ * the plan lost is drawn in the box for notes nobody can place; and a delete is a delete, because a
+ * save replaces the plan's list with the page's.
+ */
+
+import { afterAll, beforeAll, describe, expect, test } from "bun:test";
+import {
+	launchReviewBrowser,
+	mountReview,
+	openReview,
+	postedNote,
+	reviewNote,
+	REVIEW_CHROME,
+	REVIEW_PAGE,
+	REVIEW_PAINT_MS,
+} from "../../../test/helpers/plan-browser.ts";
+import type { TestBrowser } from "../../../test/helpers/browser.ts";
+import { pagePost, reviewSuite } from "../../../test/helpers/fixtures/plan-web.ts";
+
+let browser: TestBrowser;
+const { start } = reviewSuite();
+
+beforeAll(async () => {
+	browser = await launchReviewBrowser();
+}, 30_000);
+afterAll(async () => {
+	await browser?.close();
+}, 30_000);
+
+describe.skipIf(REVIEW_CHROME === undefined)("a note written on the page", () => {
+	test("files under the block's section, quoting the selection, and redraws after a repaint", async () => {
+		const local = await mountReview(REVIEW_PAGE);
+		const page = await openReview(browser, local.url);
+		try {
+			// The composer takes the quote the reader had selected when they pressed `+`.
+			await page.click('#plan .bf-block[data-line="4"] .bf-block__add');
+			await page.waitForSelector(".bf-composer textarea", { timeout: REVIEW_PAINT_MS });
+			await page.fill(".bf-composer textarea", "say which flag");
+			await page.click(".bf-composer__row .bf-btn--primary");
+			const card = '#plan .bf-comments[data-line="4"] .bf-comment__body';
+			await page.waitForSelector(card, { timeout: REVIEW_PAINT_MS });
+			expect(await page.textContent(card)).toBe("say which flag");
+
+			// A repaint keeps it: the frame draws the page's list, so a note cannot be lost to one.
+			await page.keyboard.press("v");
+			await page.waitForSelector(card, { timeout: REVIEW_PAINT_MS });
+			expect(await page.textContent(card)).toBe("say which flag");
+			expect(await page.textContent("#review-state")).toContain("unsaved");
+		} finally {
+			await local.close();
+		}
+	});
+
+	test("posts the record a save stores, with the section and the quote", async () => {
+		const session = await start("# Plan\n\n## Context & Reference Patterns\n\nA paragraph.\n");
+		const posted = postedNote("context", "say which flag", { quote: "Ship behind a flag." });
+		const response = await pagePost(session, "/api/feedback", { notes: [posted] });
+		expect(response.status).toBe(200);
+		const result = await session.done;
+		expect(result.status).toBe("saved");
+		if (result.status !== "saved") return;
+		expect(result.notes).toEqual([posted]);
+		// The plan carries the record, and the body carries no comment.
+		expect(result.plan.content).toContain("say which flag");
+		expect(result.plan.content).not.toContain("[!REVIEW]");
+	});
+
+	test("draws a note under the heading its section opens on, quote and all", async () => {
+		// The plan no longer holds the words where the reader saw them: the island places the note on
+		// the section's heading, and the card still says what it was about.
+		const local = await mountReview({
+			...REVIEW_PAGE,
+			notes: [reviewNote(3, "needs a rollback step", { quote: "Ship behind a flag." })],
+		});
+		const page = await openReview(browser, local.url);
+		try {
+			const body = '#plan .bf-comments[data-line="3"] .bf-comment__body';
+			await page.waitForSelector(body, { timeout: REVIEW_PAINT_MS });
+			expect(await page.textContent(body)).toBe("needs a rollback step");
+			expect(await page.textContent(".bf-comment__quote")).toBe("\u201cShip behind a flag.\u201d");
+		} finally {
+			await local.close();
+		}
+	});
+
+	test("draws a note whose section the plan lost in the box for notes nobody can place", async () => {
+		const local = await mountReview({
+			...REVIEW_PAGE,
+			notes: [{ note: { at: "2026-12-09T10:00:00.000Z", section: "verification", text: "ten pass?" } }],
+		});
+		const page = await openReview(browser, local.url);
+		try {
+			const box = ".bf-comments--orphans .bf-comment__body";
+			await page.waitForSelector(box, { timeout: REVIEW_PAINT_MS });
+			expect(await page.textContent(box)).toBe("ten pass?");
+			expect(await page.textContent(".bf-comments--orphans > p")).toContain("no longer has");
+		} finally {
+			await local.close();
+		}
+	});
+
+	test("offers no control on a block above the first section, because a note names one", async () => {
+		const local = await mountReview(REVIEW_PAGE);
+		const page = await openReview(browser, local.url);
+		try {
+			// The plan's own H1 carries no section, so it carries no `+`.
+			expect(await page.$$eval('#plan .bf-block[data-line="0"] .bf-block__add', (nodes) => nodes.length)).toBe(0);
+			expect(await page.$$eval('#plan .bf-block[data-line="1"] .bf-block__add', (nodes) => nodes.length)).toBe(1);
+		} finally {
+			await local.close();
+		}
+	});
+
+	test("saves the list it holds, so the plan's notes are that list and no other", async () => {
+		// One save, one list: the store replaces what the plan carries with what the page posted, which
+		// is what makes a delete a delete. The replacement itself is `plan-note.test.ts`'s case; here it
+		// is the wire — a note the page names and one it does not are both decided by the same list.
+		const session = await start("# Plan\n\n## Context & Reference Patterns\n\nA paragraph.\n");
+		const kept = postedNote("context", "keep this");
+		const response = await pagePost(session, "/api/feedback", { notes: [kept] });
+		expect(response.status).toBe(200);
+		const result = await session.done;
+		expect(result.status).toBe("saved");
+		if (result.status !== "saved") return;
+		expect(result.notes).toEqual([kept]);
+		expect(result.plan.content).toContain("keep this");
+	});
+
+	test("settles a note, and the settlement is what a save stores", async () => {
+		const session = await start("# Plan\n\n## Context & Reference Patterns\n\nA paragraph.\n");
+		const settled = postedNote("context", "answered", { resolved: true });
+		await pagePost(session, "/api/feedback", { notes: [settled] });
+		const result = await session.done;
+		expect(result.status).toBe("saved");
+		if (result.status !== "saved") return;
+		expect(result.notes[0]?.resolved).toBe(true);
+		expect(result.plan.content).toContain('"resolved": true');
+	});
+});

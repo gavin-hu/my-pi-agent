@@ -121,8 +121,8 @@ ${WEB_ROW_JS}
   // Review facts: the plan's step progress, and the comments per section.
   function facts() {
     // The server counts the same steps approval seeds, so this never disagrees with the todo list.
-    renderFacts(data.steps || { done: 0, total: 0 }, annotations, outlineItems, outlineEntries());
-    paintBandCounts(data.steps || { done: 0, total: 0 }, annotations);
+    renderFacts(data.steps || { done: 0, total: 0 }, notes, outlineItems, outlineEntries());
+    paintBandCounts(data.steps || { done: 0, total: 0 }, notes);
     updateState();
   }
 
@@ -141,7 +141,6 @@ ${WEB_ROW_JS}
       setStatus: setStatus,
       saveDraft: saveDraft,
       open: openComposer,
-      openField: openFieldComposer,
     };
   }
 
@@ -168,7 +167,7 @@ ${WEB_ROW_JS}
       blocks: blocks,
       promise: promiseBands,
       changed: function (line) { return changedBlocks().indexOf(line) >= 0; },
-      annotations: function () { return annotations; },
+      notes: function () { return notes; },
       activeIndex: function () { return activeIndex; },
       setActiveIndex: function (index) { activeIndex = index; },
       pendingQuote: function () { return pendingQuote; },
@@ -186,9 +185,7 @@ ${WEB_ROW_JS}
       renderBlock: function (wrap, block) { renderBlock(wrap, block, data, REVIEW_POLICY); },
       renderComments: renderComments,
       renderCommentCards: renderCommentCards,
-      fieldNotes: function () { return fieldNotes; },
-      renderFieldNotes: renderFieldNotes,
-      openField: openFieldComposer,
+      renderUnplaced: renderUnplaced,
       selectionIn: selectionIn,
       // The composer takes one anchor object, so a frame can hand it either kind.
       open: function (wrap, block, quote) { openComposer({ wrap: wrap, block: block }, quote); },
@@ -317,9 +314,9 @@ ${WEB_ROW_JS}
       token: function () { return token; },
       base: pageBase,
       role: function () { return role; },
-      annotations: function () { return annotations; },
-      // The plan's notes plus this tab's: a save replaces this writer's at the rows it names.
-      notes: function () { return fieldNotes; },
+      // The whole list the page holds: a save makes the plan's notes exactly this, so a note the
+      // reader deleted here is deleted there.
+      notes: function () { return notes; },
       // The island's own revision: the server writes only into the plan this page read.
       rev: function () { return typeof data.rev === "string" ? data.rev : ""; },
       settled: function () { return saved || approved || closed; },

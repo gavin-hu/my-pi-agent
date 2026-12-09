@@ -18,9 +18,14 @@ import {
 	PATH,
 	reviewSuite,
 } from "../../../test/helpers/fixtures/plan-web.ts";
+import { postedNote } from "../../../test/helpers/fixtures/plan-web.ts";
+import { LEDGER_SCHEMA, renderLedger } from "../ledger.ts";
 import type { StoredPlan } from "../plans.ts";
 
 const { startWithStore } = reviewSuite();
+
+/** The plan these cases start from: a section a note can be filed under. */
+const PLAN = "# Plan\n\n## Execution Steps\n- [ ] one\n- [ ] two\n";
 
 /** The plan as the store hands it back: what a second ask about the same file is opened with. */
 const revised = (content: string): StoredPlan => ({
@@ -32,11 +37,11 @@ const revised = (content: string): StoredPlan => ({
 
 describe("a review's rounds", () => {
 	test("a save parks the page, and the next ask about the plan answers through it", async () => {
-		const { review, session, rewrite, content } = await startWithStore();
+		const { review, session, rewrite } = await startWithStore({}, {}, PLAN);
 
-		// The reader saves: the comments go into the plan, and the tab stays where it is.
+		// The reader saves: the notes go into the plan, and the tab stays where it is.
 		const saved = await pagePost(session, "/api/feedback", {
-			annotations: [{ anchor: 1, comment: "say how" }],
+			notes: [postedNote("steps", "say how")],
 		});
 		expect(saved.status).toBe(200);
 		expect((await session.done).status).toBe("saved");
@@ -45,8 +50,9 @@ describe("a review's rounds", () => {
 		// The model revises the plan and asks again: the same page, told the revision to read.
 		const events = await fetch(eventsUrl(session));
 		const frame = nextFrame(events.body);
-		rewrite(`${content()}\n- [ ] three\n`);
-		const again = await review.start("/repo", revised(content()));
+		const next = `${PLAN}\n${renderLedger({ schema: LEDGER_SCHEMA, revision: 2, sections: {}, deviations: [] })}`;
+		rewrite(next);
+		const again = await review.start("/repo", revised(next));
 		expect(again.kind).toBe("open");
 		if (again.kind !== "open") return;
 		expect(again.session).toBe(session);
@@ -69,10 +75,10 @@ describe("a review's rounds", () => {
 				if (armed === fn) armed = undefined;
 			};
 		};
-		const { review, session } = await startWithStore({ schedule });
+		const { review, session } = await startWithStore({ schedule }, {}, PLAN);
 		const tab = new AbortController();
 		await fetch(eventsUrl(session), { signal: tab.signal });
-		await pagePost(session, "/api/feedback", { annotations: [{ anchor: 1, comment: "x" }] });
+		await pagePost(session, "/api/feedback", { notes: [postedNote("steps", "x")] });
 		expect((await session.done).status).toBe("saved");
 		expect(session.parked).toBe(true);
 
@@ -86,8 +92,8 @@ describe("a review's rounds", () => {
 	test("a shutdown closes a parked page, and tells the page why", async () => {
 		// The session's last door: a parked page has no round in flight, so shutdown is the only
 		// thing left to release its mount — and the page is told, rather than reading "Offline".
-		const { review, session } = await startWithStore();
-		await pagePost(session, "/api/feedback", { annotations: [{ anchor: 1, comment: "x" }] });
+		const { review, session } = await startWithStore({}, {}, PLAN);
+		await pagePost(session, "/api/feedback", { notes: [postedNote("steps", "x")] });
 		expect((await session.done).status).toBe("saved");
 
 		// The page is still on its stream after the save, which is the point — so it hears the end.
@@ -101,8 +107,8 @@ describe("a review's rounds", () => {
 	test("closeFor ends the page a plan's review kept open", async () => {
 		// A decision made at the screen instead of the page is that review's end: the parked tab goes
 		// rather than sitting on "Pi is revising" over a plan nobody is asking about.
-		const { review, session } = await startWithStore();
-		await pagePost(session, "/api/feedback", { annotations: [{ anchor: 1, comment: "x" }] });
+		const { review, session } = await startWithStore({}, {}, PLAN);
+		await pagePost(session, "/api/feedback", { notes: [postedNote("steps", "x")] });
 		expect((await session.done).status).toBe("saved");
 		expect(review.current()).toBe(session);
 
