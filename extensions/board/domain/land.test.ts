@@ -18,6 +18,7 @@ import {
 	landingWith,
 	LIB_CARD,
 	MERGE,
+	PUSH,
 	REAL_VERB,
 	REVIEWED,
 	SUBJECT,
@@ -66,7 +67,7 @@ describe("the landing's order and its argv", () => {
 		expect(git.argv("commit")).toEqual([]);
 		// The proof reads the merge against the commit it started from, and the push publishes it.
 		expect(git.argv("diff")).toEqual([["diff", "--numstat", BASE, MERGE]]);
-		expect(git.argv("push")).toEqual([["push", "origin", "HEAD:main"]]);
+		expect(git.argv("push")).toEqual([PUSH]);
 	});
 
 	test("a moved branch keeps its own refusal, and nothing is merged", async () => {

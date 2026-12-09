@@ -36,6 +36,10 @@ export const TREE = "5555555555555555555555555555555555555555";
 export const TOKEN = "attempt-one";
 export const ARENA = `/repo/.pi/landing/${TOKEN}`;
 
+/** The push a landing makes: the lease names the base the arena was cut from, which is the value
+ * `<remote>/<branch>` must still hold — the compare-and-swap the verb used to infer. */
+export const PUSH = ["push", `--force-with-lease=main:${BASE}`, "origin", "HEAD:main"];
+
 /** One scripted answer; an array is consumed in call order for a command asked twice. */
 export interface Answer {
 	code?: number;

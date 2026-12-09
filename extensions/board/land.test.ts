@@ -21,6 +21,7 @@ import {
 	REAL_VERB,
 	REVIEWED,
 	SUBJECT,
+	PUSH,
 	TOKEN,
 } from "../../test/helpers/land-git.ts";
 
@@ -85,7 +86,7 @@ describe("landCard — every refusal, and what it leaves behind", () => {
 		if ("error" in landed) throw new Error(landed.error);
 		expect(landed).toMatchObject({ merge: MERGE, published: "origin main" });
 		expect(git.argv("worktree")).toContainEqual(["worktree", "add", "--detach", ARENA, "origin/main"]);
-		expect(git.argv("push")).toEqual([["push", "origin", "HEAD:main"]]);
+		expect(git.argv("push")).toEqual([PUSH]);
 		expect(git.argv("worktree")).toContainEqual(["worktree", "remove", "--force", ARENA]);
 	});
 
@@ -171,7 +172,7 @@ describe("landCard — every refusal, and what it leaves behind", () => {
 		});
 		expect("resumed" in answer).toBe(false);
 		expect(git.argv("worktree")).toContainEqual(["worktree", "add", "--detach", ARENA, "origin/main"]);
-		expect(git.argv("push")).toEqual([["push", "origin", "HEAD:main"]]);
+		expect(git.argv("push")).toEqual([PUSH]);
 	});
 
 	test("a resume read that failed refuses without opening an arena", async () => {
