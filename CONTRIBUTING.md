@@ -56,10 +56,11 @@ it pays a conflict per commit for a history the `--no-ff` merge gives up anyway.
 With the work committed and the merge checked, reconcile before `worktree` exits:
 `remove: true, keepBranch: true` drops the clean worktree, keeps the branch, and prints
 the merge command. Merge on the main checkout with `git merge --no-ff <branch>`, push,
-delete the branch — the delete is the landing's last step, which `card land` owes: today
-it merges, publishes, and leaves the branch, so every land leaks one until a person
-remembers. `-d` refuses a branch whose commits are not in `origin/main`, so only a pushed
-landing can drop one; `-D` stays single. Stage explicit paths; never `git add -A`,
+then delete the branch: `card land` does all three — `branch: deleted the branch
+\`worktree-<name>\` it landed`, or `branch: left … alone (…)` in git's words. It asks with
+`-d`, and a branch goes when its worktree does: until then git refuses, so the debt is the
+ref left after; `-D` stays single.
+Stage explicit paths; never `git add -A`,
 `git add .`, `git reset --hard`, `git checkout .`, `git clean -fd`, `git stash`, or a
 force-push of `main`.
 
