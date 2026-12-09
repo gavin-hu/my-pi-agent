@@ -96,6 +96,9 @@ describe("the repaint key", () => {
 		// `runs: 0` the segment hides, and four of its leaves could not be judged at all.
 		const snapshot = fullSnapshot({
 			delegation: { runs: 2, usage: usageOf({ input: 1000, output: 500, cacheRead: 2000, cost: 0.05 }) },
+			// A tracked branch, so both counts are leaves the walk can perturb: with `null` there is no
+			// number to move, and a field that only ever held nothing would not be judged at all.
+			tracking: { ahead: 1, behind: 0 },
 		});
 		const baselineKey = snapshotKey(snapshot);
 		const baselineLines = painted(snapshot);
@@ -179,9 +182,10 @@ describe("line layout", () => {
 		for (const text of ["62%", "$0.31", "R96k CH 87%", "opus-4.5", "high"]) {
 			expect(rendered).toContain(text);
 		}
-		// The mode qualifies the place, not the meters: it leads row 1 and never rides row 2.
-		expect(renderLine(line1, 100, fakeTheme)).toContain(`${GLYPHS.plan} plan`);
-		expect(rendered).not.toContain(`${GLYPHS.plan} plan`);
+		// The mode leads row 2 and never rides row 1: row 1 is the place, read as who and where rather
+		// than as a state word.
+		expect(rendered).toContain(`${GLYPHS.plan} plan`);
+		expect(renderLine(line1, 100, fakeTheme)).not.toContain(`${GLYPHS.plan} plan`);
 	});
 
 	test("gives up the gauge's blocks before any fact on the resource line", () => {
@@ -219,12 +223,13 @@ describe("line layout", () => {
 		expect(narrow).not.toContain("R96k");
 	});
 
-	test("keeps the mode's word on the place line while the meter line sheds facts", () => {
+	test("keeps the mode's word at the head of row 2 while it sheds facts", () => {
 		const [line1, line2] = buildLines(fullSnapshot(), fakeTheme);
 
-		// The mode is the one always-present fact of row 1, so it outlives the chips beside it;
-		// the model closes row 2 and survives the width row 1 has no claim on.
-		expect(renderLine(line1, 24, fakeTheme)).toContain(`${GLYPHS.plan} plan`);
+		// The mode is the one always-present cell of row 2, so it outlives every meter beside it; the
+		// model closes the row and survives the width row 1 has no claim on.
+		expect(renderLine(line2, 24, fakeTheme)).toContain(`${GLYPHS.plan} plan`);
+		expect(renderLine(line1, 24, fakeTheme)).toContain(`${GLYPHS.branch} main`);
 		expect(renderLine(line2, 24, fakeTheme)).toContain("opus-4.5");
 	});
 
@@ -235,7 +240,7 @@ describe("line layout", () => {
 		expect(renderLine(line1, 40, fakeTheme)).toContain(`${GLYPHS.http} 4780`);
 		// Narrower than the port fits, but wide enough for the glyph: the bar still says a
 		// page is up, and stops spending columns on the number.
-		const narrow = renderLine(line1, 20, fakeTheme);
+		const narrow = renderLine(line1, 12, fakeTheme);
 		expect(narrow).toContain(GLYPHS.http);
 		expect(narrow).not.toContain("4780");
 	});
@@ -243,7 +248,7 @@ describe("line layout", () => {
 	test("drops the page port before the branch it sits beside", () => {
 		const statuses = new Map([[STATUS_KEYS.http, `${GLYPHS.http} 4780`]]);
 		const [line1] = buildLines(fullSnapshot({ statuses }), fakeTheme);
-		const rendered = renderLine(line1, 16, fakeTheme);
+		const rendered = renderLine(line1, 8, fakeTheme);
 
 		expect(rendered).toContain(`${GLYPHS.branch} main`);
 		expect(rendered).not.toContain(GLYPHS.http);
@@ -288,21 +293,24 @@ describe("line layout", () => {
 		expect(rendered.startsWith(" ")).toBe(true);
 	});
 
-	test("reads the place line as the mode, then where the work lands", () => {
-		const [line1, line2] = buildLines(fullSnapshot(), fakeTheme);
-		const rendered = renderLine(line1, 100, fakeTheme);
+	test("reads row 1 as who and where, and row 2 as the state and the meters", () => {
+		const snapshot = fullSnapshot({ teammateName: "gavin", project: "my-pi-agent" });
+		const [line1, line2] = buildLines(snapshot, fakeTheme);
 
-		expect(rendered).toContain(`${GLYPHS.plan} plan${SEPARATORS.item}${GLYPHS.branch} main`);
-		expect(renderLine(line2, 100, fakeTheme)).not.toContain(`${GLYPHS.plan} plan`);
+		expect(renderLine(line1, 100, fakeTheme)).toContain(
+			`${GLYPHS.joined} team gavin${SEPARATORS.item}my-pi-agent${SEPARATORS.item}${GLYPHS.branch} main`,
+		);
+		expect(renderLine(line1, 100, fakeTheme)).not.toContain(`${GLYPHS.plan} plan`);
+		expect(renderLine(line2, 100, fakeTheme)).toContain(`${GLYPHS.plan} plan`);
 	});
 
-	test("keeps a failed job when the identity line sheds everything else", () => {
+	test("keeps a failed job when the place sheds everything else", () => {
 		const statuses = new Map([
 			[STATUS_KEYS.planMode, `${GLYPHS.plan} plan`],
 			[STATUS_KEYS.jobsFailure, `${GLYPHS.jobsFailure} 1`],
 		]);
 		const [line1] = buildLines(fullSnapshot({ statuses }), fakeTheme);
-		const rendered = renderLine(line1, 12, fakeTheme);
+		const rendered = renderLine(line1, 8, fakeTheme);
 
 		expect(rendered).toContain("✗1");
 		expect(rendered).not.toContain("main");

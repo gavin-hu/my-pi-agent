@@ -104,19 +104,11 @@ describe("the cover pages", () => {
 		expect(declaredTwice(selectors(stylesheet("covers.css")))).toEqual([]);
 	});
 
-	test("carries the cards' palette block, so the two copies cannot drift apart", () => {
-		// The kit's values live in one place (`lib/surface/web/tokens.ts`), the cards' sheet
-		// copies them and holds the copy, and this sheet is the cards' block or it is a
-		// second palette nobody checks.
-		const root = (css: string): string => /:root \{[\s\S]*?\n\}/.exec(css)?.[0] ?? "";
-		const cards = stylesheet("../cards/cards.css");
-		expect(root(stylesheet("covers.css")), "covers.css: the :root block is not the cards'").toBe(root(cards));
-	});
-
 	test("is dark by construction, because it is the cards' block and no second palette", () => {
 		// A cover is the cards' poster in another box: `file://`, one appearance, the kit's dark tokens.
-		// The block above is the cards' verbatim, so a light palette can only arrive as a media query or
-		// a theme attribute — a palette this file and `cards.test.ts` would both miss.
+		// `scripts/palette.test.ts` holds both sheets' values and `bun run sync:palette` writes them, so
+		// a light palette can only arrive here as a media query or a theme attribute — a palette that
+		// suite and this one would both miss.
 		const css = stylesheet("covers.css");
 		expect(css).not.toContain("prefers-color-scheme");
 		expect(css).not.toContain("[data-theme");

@@ -96,6 +96,56 @@ One row is a habit rather than a number. A document or an asset reaches no suite
 imports one, so a narrow run says nothing about it: add `bun test test/` (41 files, 19 s serial) for
 the sweeps that read the tree.
 
+#### Where a run's wall clock goes
+
+That table says what a *change* costs, on a 407-suite tree; this one says where a single *run* goes,
+and the two answer different questions — nothing below supersedes those rows. Measured on the tree of
+2026-12-09, 758 files and 10382 tests, on an 8-core laptop at the worker count the gate chooses for
+itself (`workersFor`: the cores less one, capped at four). The load average was 13-39 throughout,
+because two other panes were gating at once; the last paragraph is what that does to a number, and
+it is the reason this table gives a column of readings rather than one.
+
+| Step | What runs | Warm | Cold |
+|---|---|---|---|
+| Format | `bun run check:format` | 2.5 s | 2.5 s |
+| Types | `bun run check:types` | 2.5 s | 10.1 s with `.pi/cache/`'s buildinfo cleared; 28.9 s on the first run in a fresh worktree |
+| The profile sweep, before the chain | `bun scripts/sweep-profiles.ts` | 0.7 s | 0.7 s |
+| This branch's suites | `bun test --changed=main` | 0.2 s — no file, because a document reaches no suite | 0.2 s |
+| The package sweep | `bun test test/` | 10.2 s — 42 files, 670 tests | 28.3 s on the first run in a fresh worktree |
+| The narrowed gate | `bun run check` | 13.8 s | 22.5 s with the buildinfo cleared |
+| The widened gate | `bun run check:all` | 113.8 s — 758 files, 10382 tests | not measured |
+| The full sweep alone | `bun test` over the tree | 146.9 s at load 23, 216.9 s at load 39 | — |
+
+Three things follow, and the first is the one a person does not expect.
+
+**The first gate in a fresh worktree is not the gate.** The type check is 2.5 s warm and 28.9 s on a
+worktree's first run, the package sweep 10.2 s against 28.3 s, so the same `bun run check` on the
+same tree is 13.8 s or about 40 s depending on whether it has run before. That is a cache and not a
+change, and both halves of it — `.pi/cache/`'s buildinfo and Bun's own first parse — are what a new
+worktree pays for every other worktree's history.
+
+**The static lane hides inside the test lane, until it does not.** Format and types run beside the
+tests (`scripts/check.ts` starts the static lane and joins it after the test lane), so a warm
+narrowed gate is 13.8 s where the tests alone are 10.2 s — the gate pays the slower lane rather than
+the sum. With the buildinfo cleared the type check is 10.1 s and the gate is 22.5 s, and on a fresh
+worktree it is the type check that decides the number.
+
+**The widened gate is eight times the narrowed one**, 113.8 s against 13.8 s, and the file counts say
+why: 758 files against 42. It is not the cases but the per-file entry — a `realTree()` walk at 272 ms,
+a browser suite's slot connect and tab at ~270 ms each — which is the same reason that section's
+"structure follows the fixture" rule exists. That cost is `check:all`'s and CI's, not a landing's.
+
+**The box is bigger than any of it.** The same cold narrowed gate measured 22.5 s, 88.1 s and 130.8 s
+within an hour, and the same full sweep 146.9 s and 216.9 s, with nothing in the tree changing
+between any of them. That is the 55 s deadline case read from the other side: a red at 55 s is a
+report about the machine, and a gate that looks slow is usually two panes on one box.
+
+Avoidable, in one line each: the type check has a knob and it is its cache (`.pi/cache/`'s buildinfo,
+worth 26 s on a fresh worktree); the workers are already at their cap on every test command; and the
+rest is by nature — a suite's fixture is what the 400-line bar exists to keep, a browser suite pays
+its connect before its first case, and a hub's fan-out is what `--changed=main` costs by design. The
+lock and the profile sweep are not on this list because they are not costs: 0.7 s between them.
+
 **Structure follows the fixture, not the line count.** A split is not free: the runner charges per
 file — one `realTree()` walk is 272 ms, and a browser file pays its slot's connect and a tab (~270 ms)
 before its first case — so a suite is split when a capability needs a different fixture, and the
@@ -210,7 +260,8 @@ them: they skip unless `CI` is set (GitHub Actions sets it) or `PI_SLOW_TESTS=1`
 is exported. A local `bun run check` therefore stays fast while CI keeps the
 coverage. Run them locally with `PI_SLOW_TESTS=1 bun test` (or with a path, for one
 suite); a new slow suite opts in with
-`describe.skipIf(!runSlowSuites)("...", () => { ... })`.
+`describe.skipIf(!runSlowSuites)("...", () => { ... })`. The exit's own cases are
+`extensions/worktree/exit.test.ts`: they prove the trunk read that `bun run check` never runs.
 CI and `publish.yml` run `check:all`; a landing runs `check`. One wrapper, one budget, two widths. A
 `--parallel` worker can drop the subprocess exit notification for its first spawn
 (`oven-sh/bun#41024`, `#39709`) and hang the first git-using test of a file until

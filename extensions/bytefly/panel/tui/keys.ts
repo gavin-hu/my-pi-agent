@@ -1,5 +1,5 @@
 /**
- * The control center's key table: six actions, and the hint row that names them.
+ * The control center's key table: seven actions, and the hint row that names them.
  *
  * One table, so a hint cannot drift from a binding: the component dispatches
  * through {@link keyFor} and the hint row is {@link hintsFor}. Movement is not
@@ -18,7 +18,7 @@ import type { WriteScope } from "../../picker/types.ts";
 import type { PanelSection } from "../types.ts";
 
 /** One action the screen binds. */
-export type PanelKeyId = "close" | "nextSection" | "act" | "reset" | "filter";
+export type PanelKeyId = "close" | "nextSection" | "act" | "scope" | "reset" | "filter";
 
 /** One binding and the label the hint row prints for it. */
 export interface PanelKey {
@@ -30,9 +30,11 @@ export interface PanelKey {
 }
 
 /**
- * The screen's six actions, in hint order. `act` is one verb rather than two: a
+ * The screen's seven actions, in hint order. `act` is one verb rather than two: a
  * resource row toggles and a setting changes, and the focused row's kind decides
- * which, so the table does not split a key by section.
+ * which, so the table does not split a key by section. `scope` is one action rather
+ * than a control: it flips the same `switchScope()` the Settings row's `Space` calls,
+ * so every section reaches the write scope without a row of its own.
  */
 export const PANEL_KEYS: readonly PanelKey[] = [
 	{
@@ -49,6 +51,11 @@ export const PANEL_KEYS: readonly PanelKey[] = [
 		id: "act",
 		label: "Space",
 		match: (data) => matchesKey(data, Key.space),
+	},
+	{
+		id: "scope",
+		label: "s",
+		match: (data) => data === "s",
 	},
 	{
 		id: "reset",
@@ -99,8 +106,24 @@ export function hintsFor(section: PanelSection, state: HintState): ScreenHint[] 
 	if (state.filtering) return [hint("Esc clear"), hint("/ edit"), hint(TAB_HINT)];
 	const lead = state.commandFilter === undefined ? [] : [hint(`${state.commandFilter} only`)];
 	if (section === "settings") {
-		return [...lead, hint("Esc close"), hint("Space change", true), hint(TAB_HINT), hint("u reset"), hint("/ filter")];
+		return [
+			...lead,
+			hint("Esc close"),
+			hint("Space change", true),
+			hint(TAB_HINT),
+			hint("u reset"),
+			hint("/ filter"),
+			hint("s scope"),
+		];
 	}
 	const reset = state.scope === "project" ? [hint("u reset")] : [];
-	return [...lead, hint("Esc close"), hint("Space toggle", true), hint(TAB_HINT), hint("/ filter"), ...reset];
+	return [
+		...lead,
+		hint("Esc close"),
+		hint("Space toggle", true),
+		hint(TAB_HINT),
+		hint("/ filter"),
+		...reset,
+		hint("s scope"),
+	];
 }

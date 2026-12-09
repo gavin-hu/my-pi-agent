@@ -8,6 +8,7 @@
  */
 
 import type { ThinkingLevel } from "@earendil-works/pi-agent-core";
+import type { Tracking } from "../../../lib/host/git/read.ts";
 import type { Currency } from "./price/types.ts";
 
 /** One usage-bearing session entry, reduced to what pricing needs. */
@@ -91,6 +92,23 @@ export interface StatusSnapshot {
 	 * rather than inventing one.
 	 */
 	teammateName: string | null;
+	/**
+	 * The repository this session works in: the main checkout's directory name, or `null` when nothing
+	 * could name one.
+	 *
+	 * The *main checkout's* name and never `cwd`'s: a session in a worktree would otherwise draw the
+	 * worktree's own directory, which names nothing a reader wants. `null` is "no repository here, or a
+	 * read that never landed", and the bar draws no cell rather than guessing a directory.
+	 */
+	project: string | null;
+	/**
+	 * How far the branch is from the commit it tracks, or `null` when nothing does.
+	 *
+	 * `null` is the ordinary answer for a fresh branch with no upstream, for a detached head, and for a
+	 * read that has not landed yet: the chip draws no counts rather than `+0 −0`. Held off frame like the
+	 * name — a count is a git read, and a render never spawns one.
+	 */
+	tracking: Tracking | null;
 	/** Branch name, `null` when not in a repository, `"detached"` on detached HEAD. */
 	branch: string | null;
 	/** Extension status texts (from `ctx.ui.setStatus`), including `worktree`. */

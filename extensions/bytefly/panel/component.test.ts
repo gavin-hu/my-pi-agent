@@ -82,7 +82,7 @@ describe("PanelComponent rendering", () => {
 		expect(text).not.toContain("todo");
 	});
 
-	test("names the six actions in the hint row, and nothing else", () => {
+	test("names the seven actions in the hint row, and nothing else", () => {
 		const { component } = buildPanel({
 			items: [enabledItem("plan"), enabledItem("todo")],
 		});
@@ -92,6 +92,7 @@ describe("PanelComponent rendering", () => {
 		expect(hint).toContain("Space toggle");
 		expect(hint).toContain("Tab section");
 		expect(hint).toContain("/ filter");
+		expect(hint).toContain("s scope");
 		expect(hint).not.toContain("Enter");
 		expect(hint).not.toContain("?");
 	});
@@ -300,7 +301,7 @@ describe("the pinned frame", () => {
 			"  ◼   plan",
 			"  Path       /pkg/extensions/memory/index.ts",
 			"  Writes     packages[npm:pkg] extensions +memory/index.ts · .pi/settings.json",
-			"  Esc close · Space toggle · Tab section · / filter · u reset",
+			"  Esc close · Space toggle · Tab section · / filter · u reset · s scope",
 			"────────────────────────────────────────────────────────────────────────────────",
 		]);
 	});

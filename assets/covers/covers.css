@@ -6,8 +6,9 @@
  * is a header a reader sees above the article's own title, often in a wider crop,
  * so the block is centred and the edges carry nothing a crop can take. The palette
  * is the browser kit's, copied for the same reason the cards copy it — a page
- * opened from `file://` cannot import TypeScript — and `scripts/covers.test.ts`
- * holds this block to the cards' own, which is held to the kit.
+ * opened from `file://` cannot import TypeScript — and it is the cards' own block
+ * byte for byte: `bun run sync:palette` writes both sheets and `scripts/palette.test.ts`
+ * holds them.
  */
 
 :root {

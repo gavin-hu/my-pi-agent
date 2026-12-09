@@ -193,7 +193,7 @@ describe("docs screenshots", () => {
 		const prose = lines.map((line) => stripTerminalSequences(line)).join("\n");
 		const footer = lines.find((line) => stripTerminalSequences(line).startsWith(`${GLYPHS.lead} lead`));
 		expect(footer?.startsWith(paint(theme, "accent", `${GLYPHS.lead} lead`))).toBe(true);
-		for (const phrase of ["board read round", "card show #", `[${CHROME_SNAPSHOT.teammateName}]`]) {
+		for (const phrase of ["board read round", "card show #", `${GLYPHS.joined} team ${CHROME_SNAPSHOT.teammateName}`]) {
 			expect(prose).toContain(phrase);
 		}
 		expect(stripTerminalSequences(footer ?? "").startsWith(`${GLYPHS.lead} lead${SEPARATORS.item.trimEnd()}`)).toBe(
