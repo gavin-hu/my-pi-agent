@@ -23,6 +23,7 @@ import {
 	REVIEW_PAGE,
 	REVIEW_PAINT_MS,
 	launchReviewBrowser,
+	reviewNote,
 } from "../../../test/helpers/plan-browser.ts";
 import type { ReviewPageData } from "./web-page.ts";
 
@@ -118,7 +119,7 @@ describe.skipIf(REVIEW_CHROME === undefined)("the live review", () => {
 				{ id: "s-3", line: 3, level: 2, text: "Rollout" },
 				{ id: "s-5", line: 5, level: 2, text: "Limits" },
 			];
-			current.annotations = [...REVIEW_PAGE.annotations, { anchor: 6, comment: "why ten?", author: "priya" }];
+			current.notes = [...REVIEW_PAGE.notes, reviewNote(6, "why ten?")];
 			current.rev = "rev-2";
 			local.push("plan");
 			await awaitStatus(page, "The plan changed on disk; showing the new version.");
@@ -157,10 +158,11 @@ describe.skipIf(REVIEW_CHROME === undefined)("the live review", () => {
 		}
 	});
 
-	test("a frame that rewords the block under an unsaved comment marks the comment moved", async () => {
-		// The note's own words are the evidence the carry matches on. When they are gone the note is
-		// placed on the nearest block and marked, because a comment that slid onto different text
-		// without a word is worse than one that says where it now sits.
+	test("a frame that rewords the block under an unsaved note keeps the note, unsaved", async () => {
+		// A note is filed under a section and quotes the words it was written on, so a rewrite
+		// cannot move it: the words on the page change and the record does not. What the page owes
+		// is its own unsaved note back, drawn where the island places it, with no claim to have
+		// guessed anything — there is no "moved" flag left to claim with.
 		const current: ReviewPageData = { ...REVIEW_PAGE };
 		const local = await mountReview(() => current);
 		const page = await openReview(browser, local.url);
@@ -169,20 +171,20 @@ describe.skipIf(REVIEW_CHROME === undefined)("the live review", () => {
 			await page.click('#plan .bf-block[data-line="1"] .bf-block__add');
 			await page.fill(".bf-composer textarea", "worth a word");
 			await page.click(".bf-composer__row .bf-btn--primary");
-			// The paragraph the note was written on is rewritten under the page.
+			// The paragraph the note was written on is rewritten under the page, and the island that
+			// arrives places the plan's own notes; this tab's unsaved one keeps the line it was
+			// written under, because the tab still holds it.
 			current.blocks = REVIEW_PAGE.blocks.map((block) =>
 				block.start === 1 ? { ...block, lines: ["Start with the token bucket and a per-user cap."] } : block,
 			);
 			current.rev = "rev-2";
 			local.push("plan");
 			await awaitStatus(page, "The plan changed on disk; showing the new version.");
-			await page.waitForSelector(".bf-comment__moved", { timeout: REVIEW_PAINT_MS });
-			expect(await page.textContent(".bf-comment__moved")).toBe("moved");
-			// The note is still the reader's, still unsaved, and still says what they wrote — under the
-			// block whose words it was written on, which is the one that changed.
 			const thread = '#plan .bf-comments[data-line="1"]';
+			await page.waitForSelector(`${thread} .bf-comment__body`, { timeout: REVIEW_PAINT_MS });
 			expect(await page.textContent(`${thread} .bf-comment__body`)).toContain("worth a word");
 			expect(await page.textContent("#review-state")).toContain("unsaved");
+			expect(await page.$$eval(".bf-comment__moved", (nodes) => nodes.length)).toBe(0);
 		} finally {
 			await local.close();
 		}
@@ -191,7 +193,7 @@ describe.skipIf(REVIEW_CHROME === undefined)("the live review", () => {
 	test("a frame arriving over a comment edit refuses and keeps the text", async () => {
 		// An edit's text is not in the island: the card it replaces is drawn from the annotation, so
 		// a repaint would put the saved words back. That one field waits for the reader.
-		const local = await mountReview({ ...REVIEW_PAGE, annotations: [{ anchor: 1, comment: "mine to edit" }] });
+		const local = await mountReview({ ...REVIEW_PAGE, notes: [reviewNote(1, "mine to edit")] });
 		const page = await openReview(browser, local.url);
 		try {
 			await awaitLive(page);
@@ -209,7 +211,7 @@ describe.skipIf(REVIEW_CHROME === undefined)("the live review", () => {
 		// The editor's text is the annotation's: every keystroke updates the comment and this
 		// tab's draft, so a reload keeps it where the reader left it. It must not come back as a
 		// composer too — captureComposer reads the composer alone, and the edit already lives in `mine`.
-		const local = await mountReview({ ...REVIEW_PAGE, annotations: [{ anchor: 1, comment: "before" }] });
+		const local = await mountReview({ ...REVIEW_PAGE, notes: [reviewNote(1, "before")] });
 		const page = await openReview(browser, local.url);
 		try {
 			await page.click(".bf-comment__actions button:nth-of-type(2)");

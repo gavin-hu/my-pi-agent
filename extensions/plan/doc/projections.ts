@@ -11,7 +11,7 @@
  * job is to say what it holds.
  */
 
-import type { LedgerError, PlanComment, PlanLedger } from "../ledger.ts";
+import type { LedgerError, PlanLedger, PlanNote } from "../ledger.ts";
 import { readPlanFile } from "../plan-file.ts";
 import { claimDigest } from "./digest.ts";
 import {
@@ -94,12 +94,12 @@ export interface PlanDocument {
 	/** The steps a plan asks a reader to take, in order. */
 	steps: PlanStep[];
 	/**
-	 * The notes a review drew under a promise row.
+	 * The notes a review filed against the plan's sections, in the order they were made.
 	 *
-	 * Schema 1 keeps them in the block; schema 2 keeps a comment in the body, beside the words it
-	 * is about, so this is empty there and the document carries them as quotes instead.
+	 * The body carries none: a note lives in the ledger (`plan-note.ts` writes it) and names the
+	 * section it is about, so a reader places it (`doc/notes.ts`) rather than finding it in the prose.
 	 */
-	comments: PlanComment[];
+	notes: PlanNote[];
 	approved?: DocumentApproval;
 	deviations: DocumentDeviation[];
 	/** The ledger this file was written with: the only machine half there is now. */
@@ -417,7 +417,7 @@ export function readPlanDocument(content: string): DocumentRead {
 			body,
 			promise: promiseOf(body).promise,
 			steps: extractPlanSteps(content),
-			comments: ledger.comments ?? [],
+			notes: ledger.notes ?? [],
 			...(ledger.approved === undefined ? {} : { approved: ledger.approved }),
 			deviations: ledger.deviations,
 			ledger,

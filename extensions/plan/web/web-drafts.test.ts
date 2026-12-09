@@ -23,6 +23,7 @@ import {
 	REVIEW_PAGE,
 	REVIEW_PAINT_MS,
 	launchReviewBrowser,
+	reviewNote,
 } from "../../../test/helpers/plan-browser.ts";
 
 let browser: TestBrowser;
@@ -40,7 +41,7 @@ describe.skipIf(REVIEW_CHROME === undefined)("the review's comment drafts", () =
 		// The editor writes through on every keystroke so a reload cannot lose the text; Cancel is
 		// the way back, so it restores the body the editor opened on rather than leaving the
 		// draft with a half-edited note.
-		const local = await mountReview({ ...REVIEW_PAGE, annotations: [{ anchor: 1, comment: "before" }] });
+		const local = await mountReview({ ...REVIEW_PAGE, notes: [reviewNote(1, "before")] });
 		const page = await openPlanTab(browser, local.url, { width: 1280, height: 900 });
 		try {
 			await page.waitForSelector(".bf-comment", { timeout: REVIEW_PAINT_MS });
@@ -59,7 +60,7 @@ describe.skipIf(REVIEW_CHROME === undefined)("the review's comment drafts", () =
 	test("a card action over a half-written comment refuses and leaves it alone", async () => {
 		// Resolve and Delete repaint the thread they sit in, which would take the composer with
 		// it: both refuse while the draft exists rather than resolving over a note nobody sent.
-		const local = await mountReview({ ...REVIEW_PAGE, annotations: [{ anchor: 1, comment: "mine" }] });
+		const local = await mountReview({ ...REVIEW_PAGE, notes: [reviewNote(1, "mine")] });
 		const page = await openPlanTab(browser, local.url, { width: 1280, height: 900 });
 		try {
 			await page.waitForSelector(".bf-comment", { timeout: REVIEW_PAINT_MS });
@@ -82,7 +83,7 @@ describe.skipIf(REVIEW_CHROME === undefined)("the review's comment drafts", () =
 	test("one draft at a time: an editor and a composer refuse each other", async () => {
 		// Edit replaces a card, so it is a repaint too; and the composer refuses over an edit, which
 		// is the same guard read from the other side once both fields count as a draft.
-		const local = await mountReview({ ...REVIEW_PAGE, annotations: [{ anchor: 1, comment: "mine" }] });
+		const local = await mountReview({ ...REVIEW_PAGE, notes: [reviewNote(1, "mine")] });
 		const page = await openPlanTab(browser, local.url, { width: 1280, height: 900 });
 		try {
 			await page.waitForSelector(".bf-comment", { timeout: REVIEW_PAINT_MS });
@@ -111,7 +112,7 @@ describe.skipIf(REVIEW_CHROME === undefined)("the review's comment drafts", () =
 	test("Escape cancels an edit before the composer and the review", async () => {
 		// The old order asked only whether a composer was open, so Escape in an editor fell through
 		// to the review's close and took the edit with it. One Escape now restores the note.
-		const local = await mountReview({ ...REVIEW_PAGE, annotations: [{ anchor: 1, comment: "before" }] });
+		const local = await mountReview({ ...REVIEW_PAGE, notes: [reviewNote(1, "before")] });
 		const page = await openPlanTab(browser, local.url, { width: 1280, height: 900 });
 		try {
 			await page.waitForSelector(".bf-comment", { timeout: REVIEW_PAINT_MS });

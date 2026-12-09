@@ -2,9 +2,9 @@
  * The review page's settlement: the three ways a review ends, and the one POST they share.
  *
  * The eighth capability out of the review client's template literal. Every write has the
- * same shape — POST the annotations, read the answer, report it in the status line — and
- * what differs is what the answer means: approve and cancel end the review, while a save
- * hands the comments to the model and leaves the page standing for the revision it asked for.
+ * same shape — POST the notes, read the answer, report it in the status line — and what
+ * differs is what the answer means: approve and cancel end the review, while a save hands
+ * the notes to the model and leaves the page standing for the revision it asked for.
  *
  * The page owns its flags, its buttons, and its stream; this module owns the rules about
  * them, so it reads through getters and reports changes through the callbacks it is given.
@@ -19,12 +19,11 @@ export interface SettleDeps {
 	/** The review's mount on the session's server, e.g. `/plan/3f9c21aa`. */
 	base(): string;
 	role(): string;
-	annotations(): readonly { author?: string }[];
 	/**
-	 * The field notes the page holds: the plan's own plus this tab's, sent with every save so the
-	 * store replaces this writer's notes at the rows they name rather than appending twice.
+	 * Every note the page holds, sent with every save: the store makes the plan's list this one, so
+	 * what the reader deleted here is deleted there.
 	 */
-	notes(): readonly { field: string; index?: number; text: string; author?: string }[];
+	notes(): readonly { at: string; section: string; quote?: string; text: string; resolved?: boolean }[];
 	/**
 	 * The revision this page rendered, which every write posts back.
 	 *
@@ -83,24 +82,22 @@ export interface SettleResult {
 }
 
 /**
- * POST the annotations, and read the answer on both branches.
+ * POST the notes, and read the answer on both branches.
  *
  * A 409 means the plan moved between this page's last frame and this press. The page re-reads the
  * revision that replaced its own and carries the draft onto it, so the press costs one more press
  * rather than the comments; anything else surfaces the server's own sentence, which is why the
  * body is parsed on both branches rather than only on success.
  */
-export function submitAnnotations(
+export function submitNotes(
 	deps: SettleDeps,
 	url: string,
 	okText: string,
 	failText: string,
 	onOk: (() => void) | null,
 ): Promise<SettleResult> {
-	const payload = deps.annotations();
 	return deps
 		.post(url + "?token=" + encodeURIComponent(deps.token()), {
-			annotations: payload,
 			notes: deps.notes(),
 			rev: deps.rev(),
 		})
@@ -133,7 +130,7 @@ export function submitAnnotations(
 }
 
 /**
- * Save the annotations and park the page: the model has the comments, and the tab waits.
+ * Save the notes and park the page: the model has them, and the tab waits.
  *
  * A save is a round, not an ending. The plan is about to be rewritten from what the reader just
  * sent, and the page is the place to read it, so nothing closes here: the writes go off, the stream
@@ -143,7 +140,7 @@ export function saveReview(deps: SettleDeps): Promise<SettleResult> | null {
 	if (deps.settled()) return null;
 	if (deps.confirmNoDraft()) return null;
 	deps.setStatus("Saving\u2026");
-	return submitAnnotations(
+	return submitNotes(
 		deps,
 		deps.base() + "/api/feedback",
 		"Saved \u2014 Pi is revising; this page follows it.",
@@ -159,7 +156,7 @@ export function saveReview(deps: SettleDeps): Promise<SettleResult> | null {
 export function approveReview(deps: SettleDeps): Promise<SettleResult> | null {
 	if (deps.settled()) return null;
 	deps.setStatus("Approving\u2026");
-	return submitAnnotations(
+	return submitNotes(
 		deps,
 		deps.base() + "/api/approve",
 		"Approved \u2014 return to Pi to continue.",
@@ -175,8 +172,8 @@ export function approveReview(deps: SettleDeps): Promise<SettleResult> | null {
 /**
  * Close the review without saving: only the owner may, and the page says so while it asks.
  *
- * The close carries no body, so it is the one write that does not go through
- * `submitAnnotations`; its answer is a status line either way, because a tab that closed the
+ * The close carries no body, so it is the one write that does not go through `submitNotes`; its
+ * answer is a status line either way, because a tab that closed the
  * review has nothing left to do with a failure.
  */
 export function cancelReview(deps: SettleDeps): Promise<void> | null {
@@ -200,4 +197,4 @@ export function cancelReview(deps: SettleDeps): Promise<void> | null {
 }
 
 /** The settlement rules as source, for the client bundle. */
-export const WEB_SETTLE_JS = [submitAnnotations, saveReview, approveReview, cancelReview].map(pageSource).join("\n\n");
+export const WEB_SETTLE_JS = [submitNotes, saveReview, approveReview, cancelReview].map(pageSource).join("\n\n");
