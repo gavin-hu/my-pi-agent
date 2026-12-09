@@ -59,7 +59,7 @@ const STEPS = [
 const COLUMNS = ["Check", "Probe", "Finding when", "Action"];
 
 /** The skills this one hands to, so no two claim the same job. */
-const NEIGHBOURS = ["`next`", "`board-triage`", "`refactor`", "`design`", "`plan`"];
+const NEIGHBOURS = ["`next`", "`board-triage`", "`refactor`", "`plan`"];
 
 /** The report's marks, which the procedure defines and the table's conditions fill. */
 const MARKS = ["`✓`", "`✕`", "`!`", "`?`"];

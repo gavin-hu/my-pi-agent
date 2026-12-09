@@ -22,12 +22,12 @@ how to switch one off.
 
 ## What you get
 
-22 extensions, 7 packaged skills, and 2 themes, grouped by the work they serve: plan and
+22 extensions, 6 packaged skills, and 2 themes, grouped by the work they serve: plan and
 delegate, keep your work safe, reach the world, and the chrome around it. The
 [extension index](./extensions/README.md) lists every one with its tools and commands, and
 the [README](https://github.com/gavin-hu/my-pi-agent#what-you-get) carries the same catalog.
 
-The skills (`init`, `design`, `preview`, `refactor`, `next`, `board-triage`, `doctor`) load
+The skills (`init`, `preview`, `refactor`, `next`, `board-triage`, `doctor`) load
 on demand, and the themes (`bytefly-dark`, `bytefly-light`) are picked in `/bytefly` or in
 Pi's own settings.
 

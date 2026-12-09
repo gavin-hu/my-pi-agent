@@ -10,7 +10,7 @@ Goal: a ranked shortlist a reader can act on — evidence at `path:line`, a veri
 per candidate, and the reasoning a reviewer can argue with. A refactor changes structure without
 changing behaviour. The project's own instructions and thresholds win over anything here.
 
-`board-triage` sequences the cards, `design` decides a shape, `plan` approves it, `next` picks
+`board-triage` sequences the cards, `plan` approves it, `next` picks
 the work. This is the one that moves structure while behaviour stands still.
 
 ## First: which of these is it?
