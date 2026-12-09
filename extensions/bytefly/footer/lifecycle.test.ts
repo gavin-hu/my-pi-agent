@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { NOTICE_TYPE } from "../../../lib/host/notice.ts";
-import { usdPrice, withRegisteredFooter } from "../../../test/helpers/fixtures/footer.ts";
+import { emit } from "../../../test/helpers/fakes.ts";
+import { settleRead, usdPrice, withRegisteredFooter } from "../../../test/helpers/fixtures/footer.ts";
 import { createDelegationLedger, MAX_DELEGATION_RECORDS } from "./delegation.ts";
 import { NAMED_MODELS, unpricedBody, unpricedNotice } from "./unpriced.ts";
 

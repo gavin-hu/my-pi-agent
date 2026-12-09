@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { GLYPHS, SEPARATORS, STATUS_KEYS } from "../../../lib/surface/tui/glyphs.ts";
-import { fakeTheme, makeRecordingTheme } from "../../../test/helpers/fakes.ts";
+import { fakeTheme, makeRecordingTheme, paintedRoles } from "../../../test/helpers/fakes.ts";
 import { fullSnapshot, usageOf } from "../../../test/helpers/fixtures/footer.ts";
 import { CONFIG } from "./config.ts";
 import {
@@ -14,6 +14,7 @@ import {
 	modeSegment,
 	modesSegment,
 	portsSegment,
+	projectSegment,
 	teammateSegment,
 	thinkingSegment,
 	tokensSegment,
@@ -23,13 +24,48 @@ import {
 } from "./render/segments.ts";
 
 describe("footer segments", () => {
-	test("brackets a teammate name and truncates it to the label limit", () => {
+	test("names the repository as one bare word, cut to the label limit", () => {
+		expect(projectSegment(fullSnapshot(), fakeTheme)).toBeNull();
+		expect(projectSegment(fullSnapshot({ project: "my-pi-agent" }), fakeTheme)?.forms).toEqual(["my-pi-agent"]);
+
+		const long = projectSegment(fullSnapshot({ project: "an-extremely-long-repository-name" }), fakeTheme);
+		expect(long?.forms).toEqual(["an-extremely-long-repository-name", "an-extremely-…"]);
+		expect(long?.separator).toBe(SEPARATORS.item);
+		expect(long?.weight).toBe(3);
+		expect(long?.droppable).toBe(true);
+	});
+
+	test("paints both forms in the branch's ink, and never in a bracket", () => {
+		// A bracket is a person's mark on this bar, so the project wears none: what says it is a place is
+		// its position, beside the branch, and its one quiet ink.
+		const theme = makeRecordingTheme();
+		const segment = projectSegment(fullSnapshot({ project: "an-extremely-long-repository-name" }), theme);
+
+		// `meta` is the token the kit paints `muted`, the branch's own ink.
+		expect(paintedRoles(theme, "an-extremely-long-repository-name")).toEqual(["muted"]);
+		expect(paintedRoles(theme, "an-extremely-…")).toEqual(["muted"]);
+		for (const form of segment?.forms ?? []) expect(form.includes("[") || form.includes("]")).toBe(false);
+	});
+
+	test("sanitizes a name it did not choose", () => {
+		// The name is a directory's, so it is text this bar did not write: escape sequences and newlines
+		// are collapsed before it can reach the terminal.
+		expect(projectSegment(fullSnapshot({ project: "a\u001b[31mb\nc" }), fakeTheme)?.forms).toEqual(["a [31mb c"]);
+	});
+
+	test("marks a teammate as a join, and truncates the name and not the mark", () => {
 		expect(teammateSegment(fullSnapshot(), fakeTheme)).toBeNull();
 		const segment = teammateSegment(fullSnapshot({ teammateName: "feature-refactor-session" }), fakeTheme);
 
 		expect(segment?.id).toBe("teammate");
-		expect(segment?.forms).toEqual(["[feature-refactor-session]", "[feature-refac…]"]);
+		expect(segment?.forms).toEqual(["⋈ feature-refactor-session", "⋈ feature-refac…"]);
 		expect(segment?.separator).toBe(SEPARATORS.item);
+
+		// One ink on the mark and the name: two runs, one role, so the cell cannot read as two things.
+		const theme = makeRecordingTheme();
+		teammateSegment(fullSnapshot({ teammateName: "gavin" }), theme);
+		expect(paintedRoles(theme, "⋈")).toEqual(["muted"]);
+		expect(paintedRoles(theme, "gavin")).toEqual(["muted"]);
 	});
 
 	test("shows the branch chip and marks a detached head as a warning", () => {
@@ -41,6 +77,40 @@ describe("footer segments", () => {
 		expect(detached?.forms).toEqual([`${GLYPHS.detached} detached`]);
 		expect(theme.calls).toContainEqual(["warning", GLYPHS.detached]);
 		expect(theme.calls).toContainEqual(["warning", "detached"]);
+	});
+
+	test("carries the branch's counts in its own forms, and only a non-zero side", () => {
+		const ahead = branchSegment(fullSnapshot({ tracking: { ahead: 2, behind: 0 } }), fakeTheme);
+		// `+2` already says the upstream is level, so a `−0` would only spend columns on a zero.
+		expect(ahead?.forms).toEqual([`${GLYPHS.branch} main +2`, `${GLYPHS.branch} main`]);
+
+		const both = branchSegment(fullSnapshot({ tracking: { ahead: 2, behind: 3 } }), fakeTheme);
+		// Both sides, then the one that survives alone, then the branch: the counts are the first rung
+		// the chip gives up, so the place outlives them at every width.
+		expect(both?.forms).toEqual([`${GLYPHS.branch} main +2 −3`, `${GLYPHS.branch} main +2`, `${GLYPHS.branch} main`]);
+
+		const behind = branchSegment(fullSnapshot({ tracking: { ahead: 0, behind: 4 } }), fakeTheme);
+		expect(behind?.forms).toEqual([`${GLYPHS.branch} main −4`, `${GLYPHS.branch} main`]);
+
+		const level = branchSegment(fullSnapshot({ tracking: { ahead: 0, behind: 0 } }), fakeTheme);
+		expect(level?.forms).toEqual([`${GLYPHS.branch} main`]);
+	});
+
+	test("draws no counts for a detached head, a branch with no upstream or an untracked read", () => {
+		const detached = branchSegment(fullSnapshot({ branch: "detached", tracking: { ahead: 2, behind: 0 } }), fakeTheme);
+		expect(detached?.forms).toEqual([`${GLYPHS.detached} detached`]);
+
+		expect(branchSegment(fullSnapshot({ tracking: null }), fakeTheme)?.forms).toEqual([`${GLYPHS.branch} main`]);
+	});
+
+	test("paints the counts in the branch's own ink", () => {
+		const theme = makeRecordingTheme();
+		branchSegment(fullSnapshot({ tracking: { ahead: 2, behind: 0 } }), theme);
+
+		// One role across the chip and its count: a count in another ink would read as a second fact.
+		expect(paintedRoles(theme, `${GLYPHS.branch} main +2`)).toEqual([]);
+		expect(paintedRoles(theme, `+2`)).toEqual(["muted"]);
+		expect(paintedRoles(theme, `${GLYPHS.branch}`)).toEqual(["muted"]);
 	});
 
 	test("shrinks the worktree chip to its label, then its icon", () => {

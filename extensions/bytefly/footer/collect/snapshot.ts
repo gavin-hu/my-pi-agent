@@ -46,6 +46,8 @@ export function createSnapshotReader(
 	config: ByteflyConfig,
 	delegation: DelegationLedger,
 	resolveName: () => string | null = () => null,
+	resolveProject: () => string | null = () => null,
+	resolveTracking: () => StatusSnapshot["tracking"] = () => null,
 ): SnapshotReader {
 	const price = createPricer(config);
 	let key: string | null = null;
@@ -92,6 +94,12 @@ export function createSnapshotReader(
 
 		return {
 			teammateName,
+			// Read from a held value for the same reason the name is: the read behind it is a process, and a
+			// frame asks the resolver rather than git.
+			project: resolveProject(),
+			// The counts are held for the same reason: the read behind them is a process, and a frame asks
+			// the resolver rather than git.
+			tracking: resolveTracking(),
 			branch: footerData.getGitBranch(),
 			statuses: footerData.getExtensionStatuses(),
 			model,
