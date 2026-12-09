@@ -48,6 +48,14 @@ export interface Pair {
  * {@link AA} there; `success`, `danger` and `warn` are status colours read as UI, so they owe
  * {@link AA_LARGE} against the page's own plane; and a label on the accent fill is the one pairing
  * that must clear {@link AA} rather than {@link AA_LARGE}.
+ *
+ * `--border` and `--border-strong` are deliberately not rows. A page's hairline is a step off the
+ * canvas rather than the 3:1 a control's boundary owes — a terminal draws its borders on a cell grid,
+ * and a page reads that weight as a frame — so the pair is held where it is derived, in
+ * `lib/surface/web/palette.test.ts`: to the two colours it mixes and to the band its ratio lands in
+ * (1.3–1.6 dark, 1.1–1.4 light), with the strong rule a step above the hairline. A row here at
+ * {@link AA_LARGE} would be a red the kit does not owe; a row at {@link STEP} would be the band's
+ * weaker second name.
  */
 export const PAIRS: readonly Pair[] = [
 	...["--canvas", "--surface", "--raised"].flatMap((plane) => [
