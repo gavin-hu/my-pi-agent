@@ -11,7 +11,7 @@ import { writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
 import { BOARD_ACTIONS, BOARD_VERBS } from "../../lib/record/workflow/actions.ts";
-import { buildRound } from "./card/round.ts";
+import { buildRound } from "../../lib/record/board/round.ts";
 import { actorOf } from "./card/session.ts";
 import { advance, TEST_CONTRACT } from "../../test/helpers/board-flow.ts";
 import { boardResultText } from "../../test/helpers/fixtures/board-cards.ts";

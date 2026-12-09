@@ -23,14 +23,11 @@
  * Pure: no I/O and no clock of its own.
  */
 
-import { type Card, dependsOf } from "../../../lib/record/board/card.ts";
-import { missingContractFields } from "../../../lib/record/board/contract.ts";
+import { type Card, dependsOf } from "./card.ts";
+import { missingContractFields } from "./contract.ts";
 import { type BoardIndex, blockersOf, indexOf } from "./links.ts";
-import { speaks } from "../../../lib/record/board/sign.ts";
-import { isUntold } from "./answer.ts";
-import { liveRequest } from "./signs.ts";
-import { labelKey } from "../../../lib/record/session/who.ts";
-import { type Gate } from "./tone.ts";
+import { isUntold, liveRequest, speaks } from "./sign.ts";
+import { labelKey } from "../session/who.ts";
 
 /** How long an `execute` card may go without a write before the rollup calls it `untouched`. */
 export const UNTOUCHED_MS = 30 * 60 * 1_000;
@@ -311,3 +308,92 @@ export function archivableOf<T extends Card = Card>(cards: readonly T[], done: r
 	}
 	return done.filter((card) => !waited.has(card.id));
 }
+
+/**
+ * The route gates a card can owe, in the order a card meets them.
+ *
+ * A card in flight owes at most one: the contract of a `plan` card, that contract's approval, or
+ * the spot-check that lets an execution close. {@link gateOf} is the rule that answers which — this is
+ * the closed list and the words, so the transcript's row, `board read`'s line and the Team queue cannot
+ * spell one state two ways. Here since #1553, because the round groups by it and the board prints it.
+ */
+export const GATES = ["contract", "approval", "review"] as const;
+
+/** One gate a card still owes. */
+export type Gate = (typeof GATES)[number];
+
+/**
+ * Every kind of reason a card can wait on the lead, in the order a lead reads them.
+ *
+ * One list for every fact a row needs: the position is the rank (a `gone` owner outranks a card
+ * merely sitting still), and the tone beside it — in the extension that draws it — is the colour. They
+ * were two lists — a `KIND_RANK` object in the bundle and a hand-written set of `[data-kind]` rules in
+ * the stylesheet — which is how `gone` came to be ranked second and drawn quietest.
+ *
+ * The page's queue files four of these — `gone`, `untold`, `requested`, `untouched` — because a
+ * row is a move only the seat can finish; the others are what a card owes its own holder, and
+ * the transcript's rollup is the surface that counts them. The table stays whole: the rank is one
+ * order whichever subset a surface draws, and a kind that files again needs no new word.
+ *
+ * Here since #1553: the groups {@link buildRound} fills and the queue's rows are one vocabulary, and
+ * both entries read it.
+ */
+export const DECISION_KINDS = [
+	"blocked",
+	"gone",
+	"untold",
+	"requested",
+	"approval",
+	"review",
+	"waiting",
+	"untouched",
+	"unplanned",
+	"unassigned",
+] as const;
+
+/** One reason a card can wait on the lead. */
+export type DecisionKind = (typeof DECISION_KINDS)[number];
+
+/**
+ * The pill a decision wears, one phrase per kind, beside the rank and the tone it already has.
+ *
+ * The row's sentence says why in full and is one hover away; this is what a reader scans by.
+ * A label that repeats its kind ("blocked" for `blocked`) is the right answer rather than a
+ * wasted entry: the pill is the shape, and the word is what a colour alone cannot say.
+ *
+ * A kind's own name is not always the pill's word: `gone` reads `owner gone` and `requested` reads
+ * `presented`, because a pill is what a reader scans and the row's sentence says why. `untouched` keeps
+ * its own name, and no pill borrows the roster's words for a session — `quiet`, `gone` — because one
+ * word for two facts is what a pill must not do.
+ */
+export const DECISION_LABEL: Record<DecisionKind, string> = {
+	blocked: "blocked",
+	gone: "owner gone",
+	untold: "not told",
+	requested: "presented",
+	approval: "needs approval",
+	review: "needs review",
+	waiting: "waits",
+	untouched: "untouched",
+	unplanned: "no contract",
+	unassigned: "unassigned",
+};
+
+/** The word a gate wears, taken from the table the queue's pills read. */
+export const GATE_WORD: Record<Gate, string> = {
+	contract: DECISION_LABEL.unplanned,
+	approval: DECISION_LABEL.approval,
+	review: DECISION_LABEL.review,
+};
+
+/** {@link DECISION_LABEL} as the browser bundle's own source, spliced in like the rank. */
+export const DECISION_LABEL_JS = JSON.stringify(DECISION_LABEL);
+
+/**
+ * {@link DECISION_KINDS} as the browser bundle's own source.
+ *
+ * The page ranks its queue by this list, and the bundle is a string, so the order travels as
+ * data the way `reasonFor` and `matchesQuery` do: one list in `lib/`, spliced in, never a
+ * second copy in the browser. `test` parses it back to the tuple.
+ */
+export const DECISION_RANK_JS = JSON.stringify(DECISION_KINDS);

@@ -15,7 +15,7 @@
 import { textResult } from "../../../lib/host/tool-result.ts";
 import { type Card, laneSince } from "../../../lib/record/board/card.ts";
 import { cardArg, cardRef } from "../../../lib/record/board/card.ts";
-import { archivableOf } from "./round.ts";
+import { archivableOf } from "../../../lib/record/board/round.ts";
 import { parseAge, plural } from "../../../lib/base/text.ts";
 import type { Actor } from "../../../lib/record/board/contract.ts";
 import type { BoardStore } from "./door.ts";

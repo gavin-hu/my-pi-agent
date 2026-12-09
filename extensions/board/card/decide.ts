@@ -16,7 +16,7 @@ import { sanitizeLine } from "../../../lib/base/text.ts";
 import type { Actor } from "../../../lib/record/board/contract.ts";
 import { speaks } from "../../../lib/record/board/sign.ts";
 import type { CardOp, Prepared } from "./answer.ts";
-import type { BoardIndex } from "./links.ts";
+import type { BoardIndex } from "../../../lib/record/board/links.ts";
 import type { BoardConfig } from "./config.ts";
 import { appendNote } from "./signs.ts";
 import { move } from "./steps.ts";

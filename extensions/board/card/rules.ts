@@ -37,7 +37,7 @@ import type { CardOp, Prepared } from "./answer.ts";
 import { type BoardConfig, DEFAULT_BOARD_CONFIG } from "./config.ts";
 import { decide } from "./decide.ts";
 import { reclaim, review } from "./lead.ts";
-import type { BoardIndex } from "./links.ts";
+import type { BoardIndex } from "../../../lib/record/board/links.ts";
 import type { NoticeKind } from "./notice.ts";
 import { announced, presentSign, reSign } from "./signs.ts";
 import {

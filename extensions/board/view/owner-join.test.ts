@@ -13,7 +13,7 @@
  */
 
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
-import { UNTOUCHED_MS } from "../card/round.ts";
+import { UNTOUCHED_MS } from "../../../lib/record/board/round.ts";
 import type { ElementLike } from "../../../test/helpers/board-dom.ts";
 import { untouchedExecution } from "../../../test/helpers/board-execution.ts";
 import { LEAD } from "../../../test/helpers/board-fixture.ts";

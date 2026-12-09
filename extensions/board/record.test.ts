@@ -11,7 +11,7 @@
 import { afterAll, describe, expect, test } from "bun:test";
 import type { Card } from "../../lib/record/board/card.ts";
 import type { Actor } from "../../lib/record/board/contract.ts";
-import { buildRound } from "./card/round.ts";
+import { buildRound } from "../../lib/record/board/round.ts";
 import { formatRound } from "./card/round-text.ts";
 import type { BoardSession } from "./card/session.ts";
 import { boardHarness } from "../../test/helpers/board.ts";

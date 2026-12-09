@@ -11,13 +11,13 @@
 import { describe, expect, test } from "bun:test";
 import { CORE, NOW, PERSON, presentedReview, stepOf, verifying } from "../../../test/helpers/fixtures/board-rules.ts";
 import { numberedCard } from "../../../test/helpers/fixtures/board-cards.ts";
-import { type Card } from "../../../lib/record/board/card.ts";
-import type { Contract } from "../../../lib/record/board/contract.ts";
-import { promiseEvidence, speaks } from "../../../lib/record/board/sign.ts";
-import { laneOf } from "../../../lib/record/board/lane.ts";
+import { type Card } from "./card.ts";
+import type { Contract } from "./contract.ts";
+import { promiseEvidence, speaks } from "./sign.ts";
+import { laneOf } from "./lane.ts";
 import { gateOf } from "./round.ts";
-import { reasonFor } from "./reason.ts";
-import { droppedLine, presentGate } from "./signs.ts";
+import { reasonFor } from "../../../extensions/board/card/reason.ts";
+import { droppedLine, presentGate } from "../../../extensions/board/card/signs.ts";
 
 /** The contract every case signs, so a changed line is a changed promise. */
 const CONTRACT = {
