@@ -124,7 +124,7 @@ plus its row in both entry READMEs' skill tables. It ships the reader's page too
 `docs/skills/<name>.md`, on the template above — a skill registers no tool, so its page
 names `/skill:<name>` and how the skill starts instead of a tool table — listed in
 [`docs/skills/README.md`](./docs/skills/README.md) and in `docs/_data/docs.json`.
-`test/skill-docs.test.ts` holds the page set, the template's order, and the 120-line cap.
+`test/gates/rules/skill-docs.ts` holds the page set, the template's order, and the 120-line cap.
 
 ## Conventions
 

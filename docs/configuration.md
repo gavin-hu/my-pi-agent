@@ -157,7 +157,7 @@ The sections, by what they are for:
 | Chrome and upkeep | [`price`](#price--cost-calculation), [`notify`](#notify--os-notifications), [`chrome`](#chrome--transcript-chrome) |
 
 Every table is checked against the defaults its loader exports by
-`test/config-docs.test.ts`, so a renamed key or a changed default fails the
+`test/gates/rules/config-docs.ts`, so a renamed key or a changed default fails the
 suite. Each extension's own `README.md` remains the place for behaviour beyond
 the keys.
 
