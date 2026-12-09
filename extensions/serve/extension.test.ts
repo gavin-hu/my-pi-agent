@@ -22,7 +22,7 @@ import {
 	requestMount,
 	textResponse,
 } from "../../lib/surface/http/index.ts";
-import { repoKeyOf } from "../../lib/shared/repo-key.ts";
+import { repoKeyOf } from "../../lib/record/store/repo-key.ts";
 import { GLYPHS, STATUS_KEYS } from "../../lib/surface/tui/glyphs.ts";
 import serveExtension from "./index.ts";
 

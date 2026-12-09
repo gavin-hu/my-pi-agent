@@ -7,7 +7,7 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import { raw } from "../../kernel/core/html.ts";
+import { raw } from "../../base/html.ts";
 import { WIDTH_WARNING_TEXT } from "./atoms.ts";
 import { pageFrame, type PageFrameOptions, type PageFrameRail } from "./frame.ts";
 

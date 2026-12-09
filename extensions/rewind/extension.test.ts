@@ -2,8 +2,8 @@ import { afterAll, describe, expect, test } from "bun:test";
 import { existsSync, mkdirSync, mkdtempSync, utimesSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { ENV_DISABLED_EXTENSIONS } from "../../lib/kernel/host/env.ts";
-import { onRailsSuppressed } from "../../lib/kernel/host/rails.ts";
+import { ENV_DISABLED_EXTENSIONS } from "../../lib/host/env.ts";
+import { onRailsSuppressed } from "../../lib/host/rails.ts";
 import { withEnv } from "../../test/helpers/env.ts";
 import { createFakePi, emit } from "../../test/helpers/fakes.ts";
 import {

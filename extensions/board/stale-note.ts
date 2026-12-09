@@ -1,7 +1,7 @@
 /**
  * The board's rules against the ones this process holds, said where a session can hear it.
  *
- * `lib/shared/workflow/stale-rule.ts` answers this for a write, and its timing was the defect (#1172): a peer
+ * `lib/record/workflow/stale-rule.ts` answers this for a write, and its timing was the defect (#1172): a peer
  * landed main while a pane was mid-card, and the sentence arrived at `card take` — twenty turns of
  * design after the tree moved. Two things put it earlier. A session takes the baseline at
  * `session_start` ({@link prime}) rather than at its first write, where a tree that had already moved
@@ -17,7 +17,7 @@
  * the thing a prime call is supposed to do, and deleting the call would fail nothing. What a case can
  * pin, and `stale-note.test.ts` does, is that the start *asks* — a session wrapper's `primeRules` is a
  * call a case can count. Nor can a suite make a module load fail, so "a rejected preload is not
- * remembered" is `lib/kernel/core/lazy.ts`'s rule (tested there) rather than a case here.
+ * remembered" is `lib/host/lazy.ts`'s rule (tested there) rather than a case here.
  *
  * `index.ts` loads this module with `lazy()`, so the entry's static graph — `test/dependencies.test.ts`'s
  * budget — does not move, and one failed load is not every later turn's.

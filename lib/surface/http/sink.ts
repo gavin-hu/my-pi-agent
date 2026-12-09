@@ -25,7 +25,7 @@
  */
 
 import type { ServerResponse } from "node:http";
-import { type ArmTimer, defaultInterval, defaultTimer, type RepeatTimer } from "../../kernel/core/timer.ts";
+import { type ArmTimer, defaultInterval, defaultTimer, type RepeatTimer } from "../../host/timer.ts";
 import type { ServeResponse } from "./response.ts";
 import { openEventStream } from "./server.ts";
 

@@ -5,7 +5,7 @@
  * (1237 lines), which may only fall — and the argument's own boundary is one capability: the tool
  * reads it, refuses a word that is not a sha, refuses it on a move that is not a close, and no
  * other action takes the field at all. The chain's three checks are the rule's
- * (`lib/shared/workflow/landing-declared.test.ts`), and what a close writes is proved there too.
+ * (`lib/record/workflow/landing-declared.test.ts`), and what a close writes is proved there too.
  *
  * A card whose merge the chain declares but which records no spot-check closes by `override` (#1070),
  * and that door is real git: the last two cases build a repository and read it.
@@ -14,7 +14,7 @@
 import { afterAll, describe, expect, test } from "bun:test";
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
-import type { Card } from "../../lib/shared/board/card.ts";
+import type { Card } from "../../lib/record/board/card.ts";
 import { bench, claimedWithContract, seal, type Session } from "../../test/helpers/board-signs.ts";
 import { toolsFactory } from "../../test/helpers/board-tools.ts";
 import { makeClock } from "../../test/helpers/clock.ts";

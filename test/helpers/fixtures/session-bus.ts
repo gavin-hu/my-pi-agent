@@ -6,7 +6,7 @@
  * same in each. Value-only: every call returns a fresh record.
  */
 
-import type { RosterState } from "../../../lib/shared/session/roster.ts";
+import type { RosterState } from "../../../lib/record/session/roster.ts";
 import type { BusMessage, ClaimRecord, SessionRecord, SessionStatus } from "../../../extensions/session-bus/types.ts";
 import type { Verb } from "../../../lib/surface/tui/verbs.ts";
 import { BOARD_VERBS, type BoardRow, type VerbContext } from "../../../extensions/session-bus/view/verbs.ts";

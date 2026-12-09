@@ -20,7 +20,7 @@ import type {
 	SpawnedProcess,
 	SpawnOptions as HostSpawnOptions,
 	StartTokenFn,
-} from "../../lib/kernel/host/spawn.ts";
+} from "../../lib/host/spawn.ts";
 import type { SpawnFn as SubagentSpawnFn } from "../../extensions/subagent/types.ts";
 
 /** A recording stand-in for a job's stdin pipe. */

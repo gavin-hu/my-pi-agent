@@ -14,7 +14,7 @@ import { createHash } from "node:crypto";
 import { join, resolve } from "node:path";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { getAgentDir } from "@earendil-works/pi-coding-agent";
-import { resolveEffectiveCwd } from "../../lib/kernel/host/env.ts";
+import { resolveEffectiveCwd } from "../../lib/host/env.ts";
 
 /** The store's name inside a repository's directory: `<agent-dir>/repos/<id>/jobs`. */
 export const JOBS_DIR_NAME = "jobs";
@@ -50,10 +50,10 @@ export async function jobsDir(cwd: string, override?: string, pi?: Pick<Extensio
 	const agentDir = getAgentDir();
 	const base = resolveEffectiveCwd(cwd);
 	if (pi === undefined) {
-		const { repoKeyOf, repoStoreDir, storeIdOf } = await import("../../lib/shared/repo-key.ts");
+		const { repoKeyOf, repoStoreDir, storeIdOf } = await import("../../lib/record/store/repo-key.ts");
 		return repoStoreDir(agentDir, storeIdOf({}, repoKeyOf(base)), JOBS_DIR_NAME);
 	}
-	const { repoStoreDirFor } = await import("../../lib/shared/store-paths.ts");
+	const { repoStoreDirFor } = await import("../../lib/record/store/store-paths.ts");
 	return (await repoStoreDirFor(pi, base, agentDir, JOBS_DIR_NAME, () => registryDirFor(cwd))).dir;
 }
 

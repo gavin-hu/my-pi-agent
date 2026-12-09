@@ -13,7 +13,7 @@
  */
 
 import { pruneMedia } from "../transport/media.ts";
-import { defaultInterval, type RepeatTimer } from "../../../lib/kernel/core/timer.ts";
+import { defaultInterval, type RepeatTimer } from "../../../lib/host/timer.ts";
 
 /** How often a running bridge looks again: often enough that a day of photos cannot pile up. */
 export const MEDIA_SWEEP_MS = 6 * 60 * 60 * 1000;

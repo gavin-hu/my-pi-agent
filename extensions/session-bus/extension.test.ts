@@ -1,8 +1,8 @@
 import { afterAll, describe, expect, test } from "bun:test";
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
-import { ENV_DISABLED_EXTENSIONS } from "../../lib/kernel/host/env.ts";
-import { onRailsSuppressed } from "../../lib/kernel/host/rails.ts";
-import { type Registered, SESSION_REGISTER_REQUEST } from "../../lib/shared/session/client.ts";
+import { ENV_DISABLED_EXTENSIONS } from "../../lib/host/env.ts";
+import { onRailsSuppressed } from "../../lib/host/rails.ts";
+import { type Registered, SESSION_REGISTER_REQUEST } from "../../lib/record/session/client.ts";
 import { fakePane } from "../../test/helpers/bus.ts";
 import { fakeCtx, mountCustom } from "../../test/helpers/context.ts";
 import { scratchDir, withEnv } from "../../test/helpers/env.ts";

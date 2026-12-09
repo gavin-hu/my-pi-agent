@@ -1,7 +1,7 @@
 /**
  * A spot-check's gate decides before its command runs.
  *
- * `lib/shared/workflow/verify.test.ts` proves what a run records; what this suite proves is the order — that
+ * `lib/record/workflow/verify.test.ts` proves what a run records; what this suite proves is the order — that
  * the lane, the holder, the signer and the note the sign carries are asked *before* the shell a
  * contract names is started, so a sign that will be refused spends no process getting there, and that
  * an override on a card whose contract names a command signs with nothing executed. Both doors are driven, because the tool's
@@ -31,7 +31,7 @@ import { boardResultText } from "../../test/helpers/fixtures/board-cards.ts";
 import { tempDir } from "../../test/helpers/env.ts";
 import { makeTempTracker } from "../../test/helpers/git.ts";
 import type { VerifyRun } from "./domain/answer.ts";
-import { MAX_NOTE } from "../../lib/shared/board/card.ts";
+import { MAX_NOTE } from "../../lib/record/board/card.ts";
 
 const temps = makeTempTracker();
 afterAll(() => temps.flush());

@@ -9,15 +9,15 @@
 
 import type { AgentToolResult } from "@earendil-works/pi-agent-core";
 import type { Theme, ToolDefinition } from "@earendil-works/pi-coding-agent";
-import { plural, sanitizeLine } from "../../lib/kernel/core/text.ts";
-import { BOARD_TOOL, CARD_TOOL } from "../../lib/kernel/host/tool-names.ts";
-import { type Card, cardRef, cardRefOf } from "../../lib/shared/board/card.ts";
+import { plural, sanitizeLine } from "../../lib/base/text.ts";
+import { BOARD_TOOL, CARD_TOOL } from "../../lib/host/tool-names.ts";
+import { type Card, cardRef, cardRefOf } from "../../lib/record/board/card.ts";
 import {
 	type BoardAction,
 	type CardAction,
 	normalizeBoardAction,
 	normalizeCardAction,
-} from "../../lib/shared/workflow/actions.ts";
+} from "../../lib/record/workflow/actions.ts";
 import { cells, padTo } from "../../lib/surface/tui/fit.ts";
 import { SEPARATORS } from "../../lib/surface/tui/glyphs.ts";
 import { paint } from "../../lib/surface/tui/tokens.ts";

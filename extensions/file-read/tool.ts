@@ -13,9 +13,9 @@
 import { stat } from "node:fs/promises";
 import { isAbsolute, join } from "node:path";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
-import { resolveEffectiveCwd } from "../../lib/kernel/host/env.ts";
-import { sanitizeLine } from "../../lib/kernel/core/text.ts";
-import { realPathOfNearest } from "../../lib/kernel/core/path.ts";
+import { resolveEffectiveCwd } from "../../lib/host/env.ts";
+import { sanitizeLine } from "../../lib/base/text.ts";
+import { realPathOfNearest } from "../../lib/host/real-path.ts";
 import { reuseText } from "../../lib/surface/tui/tool.ts";
 import { elapsedSuffix, reuseCallText, startToolProgress, syncElapsedTimer } from "../../lib/surface/tui/tool.ts";
 import { isFormatEnabled, loadConfig } from "./config.ts";
@@ -103,7 +103,7 @@ export function registerReadTool(pi: ExtensionAPI, deps: ReadToolDeps = {}): voi
 			const extractor = deps.extractors?.[format.id] ?? format.extract;
 			const timeoutMs = deps.timeoutMs ?? config.extractTimeoutMs;
 			startToolProgress(onUpdate);
-			const { withDeadline } = await import("../../lib/kernel/core/budget.ts");
+			const { withDeadline } = await import("../../lib/host/budget.ts");
 			const text = await withDeadline(() => extractor({ path: abs, signal }), {
 				timeoutMs,
 				signal,

@@ -10,7 +10,7 @@
  */
 
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
-import { WEB_SEARCH_TOOL } from "../../../lib/kernel/host/tool-names.ts";
+import { WEB_SEARCH_TOOL } from "../../../lib/host/tool-names.ts";
 import { loadSearchConfig } from "../config.ts";
 import { loadBudget } from "../fetch/tool.ts";
 import { oneLine } from "../transcript.ts";

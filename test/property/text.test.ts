@@ -1,5 +1,5 @@
 /**
- * The text invariants `lib/kernel/core/text.ts` promises, over generated inputs.
+ * The text invariants `lib/base/text.ts` promises, over generated inputs.
  *
  * `sanitizeLine` is the boundary every surface sanitizes at, and it is defined as
  * `sanitize(stripControlChars(text))` — which is why its two properties are provable rather than
@@ -11,7 +11,7 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import { clipText, sanitizeLine, stripControlChars } from "../../lib/kernel/core/text.ts";
+import { clipText, sanitizeLine, stripControlChars } from "../../lib/base/text.ts";
 import { rng, SEEDS, text } from "./generators.ts";
 
 /** Printable text beside everything a model, a page title or a log line can carry that no surface may draw. */

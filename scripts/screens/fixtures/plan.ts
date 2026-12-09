@@ -17,7 +17,7 @@ import { renderLedger } from "../../../extensions/plan/ledger.ts";
 import { sectionDigests } from "../../../extensions/plan/doc/digest.ts";
 import { StoredPlan } from "../../../extensions/plan/plans.ts";
 import { signatureMap } from "../../../extensions/plan/signature.ts";
-import { repoStoreDir } from "../../../lib/shared/repo-key.ts";
+import { repoStoreDir } from "../../../lib/record/store/repo-key.ts";
 
 /**
  * The plan the review screen shows, in the store the tool writes it to.

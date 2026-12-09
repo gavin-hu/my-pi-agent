@@ -17,7 +17,7 @@ export const VOCABULARY_JS = String.raw`  "use strict";
   /**
    * The page holds no lane table: a lane's words, colour, limit, and count arrive with it
    * from the snapshot, so a head, a picker button, and the transcript cannot name one lane
-   * two ways — the words are decided once, in lib/shared/workflow/tone.ts.
+   * two ways — the words are decided once, in lib/record/workflow/tone.ts.
    */
   /** How many placeholder trays the skeleton paints: the lane table's own length, spliced in. */
   var LANE_COUNT = __LANE_COUNT__;
@@ -58,7 +58,7 @@ __RUNTIME__
 
   /**
    * The queue's order, its colours, and the tone a reason line wears — spliced in from
-   * lib/shared/workflow/tone.ts, which the terminal reads through extensions/board/tone.ts. One
+   * lib/record/workflow/tone.ts, which the terminal reads through extensions/board/tone.ts. One
    * table, so a row cannot be the second-strongest reason and the quietest colour.
    */
   var DECISION_RANK = __DECISION_RANK__;

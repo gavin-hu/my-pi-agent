@@ -8,7 +8,7 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import { raw } from "../../../lib/kernel/core/html.ts";
+import { raw } from "../../../lib/base/html.ts";
 import { appHead, button, chip, keysSheet, themeToggle } from "../../../lib/surface/page/atoms.ts";
 import { WEB_COMPONENTS_CSS } from "../../../lib/surface/web/components.ts";
 import { WEB_RESET_CSS } from "../../../lib/surface/web/reset.ts";
@@ -338,7 +338,7 @@ describe("the client bundle", () => {
 
 	test("says what a block waits on", () => {
 		// The reason slot carries the recorded reason rather than the last note somebody
-		// happened to write. One body answers it, spliced in from lib/shared/workflow/reason.ts.
+		// happened to write. One body answers it, spliced in from lib/record/workflow/reason.ts.
 		expect(BOARD_CLIENT_JS).toContain('"blocked, with nothing recorded"');
 		// The park is one record now, and the line is its own sentence: there is no kind to invent.
 		expect(BOARD_CLIENT_JS).toContain("card.waiting.why");
@@ -413,7 +413,7 @@ describe("the client bundle", () => {
 	});
 
 	test("keeps no permission table, no request, and no dialog but the card's", () => {
-		// One rule lives in `lib/shared/workflow/rules.ts`, and the page asks it nothing because the
+		// One rule lives in `lib/record/workflow/rules.ts`, and the page asks it nothing because the
 		// page asks for nothing: a second table here is how the two drifted apart.
 		for (const gone of ["board.may =", "canWrite", "function request(", "bfConfirm", "bfNew", "board.banner"]) {
 			expect(BOARD_CLIENT_JS, gone).not.toContain(gone);

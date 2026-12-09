@@ -10,7 +10,7 @@
 import { describe, expect, test } from "bun:test";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { basename, join } from "node:path";
-import { shortenPath } from "../../../lib/kernel/core/text.ts";
+import { shortenPath } from "../../../lib/base/text.ts";
 import { fakeTheme } from "../../../test/helpers/fakes.ts";
 import { planCtx } from "../../../test/helpers/fixtures/plan.ts";
 import {

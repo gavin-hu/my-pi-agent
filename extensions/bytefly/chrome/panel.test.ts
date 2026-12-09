@@ -5,8 +5,8 @@
  */
 import { describe, expect, test } from "bun:test";
 import { stripTerminalSequences, visibleWidth } from "@earendil-works/pi-tui";
-import type { NoticeDetails, NoticeSeverity } from "../../../lib/kernel/host/notice.ts";
-import { NOTICE_TYPE } from "../../../lib/kernel/host/notice.ts";
+import type { NoticeDetails, NoticeSeverity } from "../../../lib/host/notice.ts";
+import { NOTICE_TYPE } from "../../../lib/host/notice.ts";
 import { coloringTheme, createFakePi, fakeTheme } from "../../../test/helpers/fakes.ts";
 import { NoticeComponent, noticeLines } from "../notice/component.ts";
 import { registerNotice } from "../notice/register.ts";

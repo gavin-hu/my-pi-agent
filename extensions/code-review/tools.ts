@@ -9,8 +9,8 @@
  */
 
 import type { ExtensionAPI, ExtensionContext, Theme } from "@earendil-works/pi-coding-agent";
-import { pathRef, sanitizeLine } from "../../lib/kernel/core/text.ts";
-import { failedResult, textResult } from "../../lib/kernel/host/tool-result.ts";
+import { pathRef, sanitizeLine } from "../../lib/base/text.ts";
+import { failedResult, textResult } from "../../lib/host/tool-result.ts";
 import { paint } from "../../lib/surface/tui/tokens.ts";
 import {
 	callLine,
@@ -170,7 +170,7 @@ export function registerReviewTool(pi: Pick<ExtensionAPI, "registerTool">, ensur
 			}
 			// Before any action runs: a refused call has served no page, read no comment and closed
 			// nothing, and the status it answers with is what the page actually holds.
-			const { strayField } = await import("../../lib/kernel/host/stray-fields.ts");
+			const { strayField } = await import("../../lib/host/stray-fields.ts");
 			const stray = strayField(action, args, ACTION_FIELDS);
 			if (stray !== undefined) return failedResult(`review: ${stray}`, resultOf(await session.status()));
 			if (action === "open") {

@@ -13,7 +13,7 @@
  * removing a row hands its mail to the door that already ends single messages.
  */
 
-import type { RosterState } from "../../lib/shared/session/roster.ts";
+import type { RosterState } from "../../lib/record/session/roster.ts";
 import type { DiscardResult } from "./types.ts";
 import type { BusStore } from "./store.ts";
 import type { SessionRecord } from "./types.ts";

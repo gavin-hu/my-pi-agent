@@ -21,8 +21,8 @@
  * in, which is the load order a page's top-level statements rely on.
  */
 
-/** The hole pattern is `lib/kernel/core/text.ts`'s: a body is refused for one where it crosses, above. */
-import { holeIn } from "../../kernel/core/text.ts";
+/** The hole pattern is `lib/base/text.ts`'s: a body is refused for one where it crosses, above. */
+import { holeIn } from "../../base/text.ts";
 
 /** One piece of a page's client script. */
 export interface Fragment {

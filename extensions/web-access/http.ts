@@ -4,7 +4,7 @@
  * No `curl`, no dependencies: one `fetch` call per request (with optional
  * manual redirect handling), the caller's signal, optional request body, and a
  * size cap enforced while the body is read. The transport owns no time: the
- * deadline is the calling budget's (`lib/kernel/core/budget.ts`), which passes its
+ * deadline is the calling budget's (`lib/host/budget.ts`), which passes its
  * composed signal in and settles the call even when `fetch` or a body ignores
  * it. `HttpRunner` is the seam tests use to avoid the network.
  */

@@ -17,125 +17,126 @@ belongs in that extension instead — see `extensions/web-access/http.ts` and
 `test/shared-home.test.ts` derives each module's home from the roots that reach
 it and fails a module with one owner, naming the ones that still owe a move.
 
-Here the modules divide by ring, and the ring is the path. `kernel/core/` is the floor —
-values, text, files, paths, and no Pi — with `kernel/host/` above it for the host's own
-contract. `shared/` is everything the record is made of, ordered inside itself: from
-`shared/session/`, the bus's floor (records, reads and the caller contract), through
-`shared/board/`, the record (the card, its contract, its signature and the files it is
-written to) and `shared/team/`, the vocabulary above both (the key a record carries, the
-take, the retirement, the team's section), to `shared/workflow/`, the domain. The shared
-floor beside `session/` — `plans/`, `git/`, `goal/`, `todo/`, and the document scan in
-`markdown/`, which sits here rather than among the surfaces because the domain renders
-markdown through it — is what every one of them may read. `surface/` is what renders,
-serves or launches: `tui/`, `web/`, `page/`, `http/`, `stream/`, `diff/`, `browser.ts` and
-`qr.ts`. `test/layering.test.ts` is one comparison over those paths plus the two upward
-reads the tree keeps by name, so a module's import direction is its own location rather
-than a row in a table.
+Here the modules divide by layer, and the layer is the path. `base/` is the floor — values, text,
+paths and the escape-first tokenizers — and it is *pure*: no Pi and no I/O, so it is the one part of
+this library that could be lifted out of the package whole. `host/` is above it, and it holds the
+machine as well as the runtime: tool names and results, the event bus, modes, config, files, timers,
+child processes and git. `record/` is what the record is made of, ordered inside itself one rung per
+subject: `session/`, the bus's floor (records, reads and the caller contract), then `store/`, the disk
+those records are written to, then the session's own `goal/`, `todo/` and `plans/` together, then
+`board/`, the record (the card, its contract, its signature and the files it is written to), `team/`,
+the vocabulary above it (the key a record carries, the take, the retirement), and `workflow/`, the
+domain. `record/` itself has no rung: every module sits in one, so a file left directly there is in no
+layer at all — the failure a reader should see. `surface/` is what renders, serves or launches: `tui/`,
+`web/`, `page/`, `http/`, `stream/`, `diff/`, `markdown/`, `browser.ts` and `qr.ts`.
+`test/layering.test.ts` is one comparison over those paths plus the two upward reads the tree keeps by
+name, so a module's import direction is its own location rather than a row in a table.
 
 | Module | Responsibility |
 |---|---|
 | [`surface/browser.ts`](./surface/browser.ts) | Opening a page in the default browser: `browserCommand`, `openPageInBrowser`, `urlLauncher`, `launchDetached`, `$BROWSER`. |
-| [`kernel/core/`](./kernel/core/) | The floor: values, text, files and paths. No Pi, no domain word, no surface; `test/layering.test.ts` holds the rungs. |
-| [`kernel/core/copy.ts`](./kernel/core/copy.ts) | Refusal sentences: `overLimit`, `tooManyPaths`, `EMPTY_PATH`, `outsideRepository`. |
-| [`kernel/core/errors.ts`](./kernel/core/errors.ts) | The unknown-throw boundary: `messageOf`, `hasErrorCode`, `attempt`. |
-| [`kernel/core/html.ts`](./kernel/core/html.ts) | `Html`, `raw`, `escaped`. |
-| [`kernel/core/escape.ts`](./kernel/core/escape.ts) | `escapeHtml`: the one HTML text/attribute escape, plus `decodeCodePoint`, one numeric character reference as text. |
-| [`kernel/core/files.ts`](./kernel/core/files.ts) | Documents on disk: `readJson`, `readJsonResult`, `readJsonAs`, `readDocuments`, `listJson`, `writeJsonFile`, `writeJsonAtomic`, `publishNew`, `replaceJson`, `writeTextAtomic`, `tempPathFor`, `ensureDir`, `dropIfEmpty`, `ensurePrivateDir`, `tightenMode`, `fileStamp`, `sameStamp`, `FileStamp`, `DIR_MODE`, `FILE_MODE`. |
-| [`kernel/core/highlight.ts`](./kernel/core/highlight.ts), [`kernel/core/highlight-scan.ts`](./kernel/core/highlight-scan.ts), [`kernel/core/highlight/`](./kernel/core/highlight/) | The escape-first tokenizer: the entry is `highlightLines`' dispatch, `detectLanguage`/`fenceLanguage` answer for a file or a fence, `createBudget`/`spendStep` are the scan budget, and one module per language scans. |
-| [`kernel/core/highlight/markup.ts`](./kernel/core/highlight/markup.ts) | The token vocabulary and the emitter five scans share: `TokenClass`, `ScanState`, `createState`, `span`. |
-| [`kernel/core/highlight/languages.ts`](./kernel/core/highlight/languages.ts) | Which tokenizer a file or a fence asks for: `HighlightLanguage`, `EXTENSIONS`, `detectLanguage`, `FENCE_ALIASES`, `fenceLanguage`. |
-| [`kernel/core/highlight/clike.ts`](./kernel/core/highlight/clike.ts) | The C-like scan, `scanCLike`, and the `js`/`ts`/`json`/`java` tables it reads. |
-| [`kernel/core/highlight/css.ts`](./kernel/core/highlight/css.ts) | The `css`/`scss`/`sass`/`less` scan, `scanCss`, which reads brace depth across lines. |
-| [`kernel/core/highlight/html.ts`](./kernel/core/highlight/html.ts) | The `html`/`xml`/`vue`/`svelte` scan: `isTagName`, `isAttrName`, `scanTagTail`, `scanHtml`. |
-| [`kernel/core/highlight/shell.ts`](./kernel/core/highlight/shell.ts) | The `sh`/`bash`/`zsh` scan, `scanShell`: quotes are per line, heredocs are not parsed. |
-| [`kernel/core/highlight/python.ts`](./kernel/core/highlight/python.ts) | The Python scan, `scanPython`: a triple-quoted string carries across lines. |
-| [`kernel/core/highlight/yaml.ts`](./kernel/core/highlight/yaml.ts) | The YAML scan, `scanYaml`: a key before `:` is a property, and no block scalar is carried. |
-| [`kernel/core/highlight/sql.ts`](./kernel/core/highlight/sql.ts) | The SQL scan, `scanSql`: case-insensitive keywords, `--` and block comments. |
-| [`kernel/core/lazy.ts`](./kernel/core/lazy.ts) | Deferred module loading and its freshness: `lazy`, `digestOfFiles` (a list of paths, in order), `keyedSpecifier` (the relative `./x.ts?v=<digest>` a second evaluation is imported under), `assertDeferredPresent`, `deferredSpecifiers`. |
-| [`kernel/core/lines.ts`](./kernel/core/lines.ts) | `LineSplitter`: a byte-safe splitter for program output, capping an over-long line. Shared by `job`, `watch`, `subagent`. |
-| [`kernel/core/path.ts`](./kernel/core/path.ts) | Path arithmetic and containment: `normalizeTarget`, `posixPath`, `isInside`, `realPathOfNearest`, `isInsideReal`, `lastSegment`, `encodePath`. |
-| [`kernel/core/pool.ts`](./kernel/core/pool.ts) | `mapConcurrent`: one async read per entry, at most `limit` in flight, results in input order. |
-| [`kernel/core/text.ts`](./kernel/core/text.ts) | Text, numbers and the page boundary: `formatTokens`, `formatCount`, `formatDuration`, `formatSize`, `formatAge`, `ageWords`, `parseAge`, `formatToolCount`, `plural`, `namesOf`, `listOf`, `clipText`, `boundedTail`, `stripControlChars`, `sanitize`, `sanitizeLine`, `lineOf`, `MAX_OUTPUT_LINE`, `sanitizeUntrustedLine`, `sanitizeUntrustedText`, `pageSource`, `holeIn`, `pathRef`, `shortenPath`. |
-| [`kernel/core/timer.ts`](./kernel/core/timer.ts), [`kernel/core/budget.ts`](./kernel/core/budget.ts) | Cancellable timer seams, and one call's own clock: `ArmTimer`, `defaultTimer`, `RepeatTimer`, `defaultInterval`, `abortableSleep`, `createBudget`, `Budget`, `BudgetOptions`, `BudgetExpired`, `withDeadline`, `DeadlineOptions`. |
-| [`kernel/core/value.ts`](./kernel/core/value.ts) | An untrusted value, narrowed: `clampInteger`, `clampNumber`, `cleanString`, `optionalString`, `asBoolean`, `stringList`, `asRecord`, `asNumber`, `memberOf`. |
-| [`kernel/host/`](./kernel/host/) | The Pi contract: tool names and results, the event bus, modes, config, and child processes. |
-| [`kernel/host/bus-request.ts`](./kernel/host/bus-request.ts) | The one-shot request/response over `pi.events`: `BusAnswer`, `BusRequest`, `requestOverBus`, `answerOn`, `ANSWER_BOUND_MS`. |
-| [`kernel/host/child.ts`](./kernel/host/child.ts) | One supervised child: `ChildSlot`, `ChildSink`, `createChildSupervisor`, `KILL_GRACE_MS`. |
-| [`kernel/host/config.ts`](./kernel/host/config.ts) | The `bytefly.json` document and its atomic writers: `loadConfigFile`, `SHARED_CONFIG_FILE`, `configSection`, `configValueAt`, `loadConfigSection`, `configStamp`, `sameConfigStamp`, `ConfigStamp`, `writeConfigFile`, `writeConfigSection`, `writeConfigValue`, `writeConfigValueAt`, `writeConfigValuesAt`, `unsetConfigValueAt`. |
-| [`kernel/host/effects.ts`](./kernel/host/effects.ts) | The surfaces a call can land on, as a vocabulary: `EffectClass`. |
-| [`kernel/host/env.ts`](./kernel/host/env.ts) | Env-var contracts: `ENV_ROOT`, `worktreeRoot`, `resolveEffectiveCwd`, `effectiveRealCwd`, `extensionEnablement`, `ENV_DISABLED_EXTENSIONS`. |
-| [`kernel/host/events.ts`](./kernel/host/events.ts) | The inter-extension `pi.events` channels and payloads: `JOB_FINISHED_CHANNEL`, `SUBAGENT_FINISHED_CHANNEL`, `WORKTREE_CHANGED_CHANNEL`, and their event types. |
-| [`kernel/host/interaction.ts`](./kernel/host/interaction.ts) | The remote-interaction channel: `INTERACTION_TURN_KEY`, `markRemoteTurn`, `InteractionChannel`, `setPromptTimeout`, `isRemoteTurn`, `dialogLanguage`, `supportsCustomUI`, `askHuman`, `timeoutMs`. |
-| [`kernel/host/mode-entry.ts`](./kernel/host/mode-entry.ts) | A mode's entry and its refusals: `READ_ONLY_SUMMARY`, `PLAN_CONSENT`, `planConsent`, `PLAN_ENTER_REQUEST`, `PLAN_TOGGLE_REQUEST`, `PLAN_LEAVE_REQUEST`, `PlanModeRequest`, `isPlanExtensionLoaded`, `requestPlanMode`, `requestPlanToggle`, `requestPlanLeave`, `modeRefusal`. |
-| [`kernel/host/mode-state.ts`](./kernel/host/mode-state.ts) | Plan mode as the branch carries it: `SessionMode`, `PLAN_MODE_ENTRY_TYPE`, `lastModeState`, `modeOf`, `isPlanModeEnabled`. |
-| [`kernel/host/notice.ts`](./kernel/host/notice.ts) | The shared transcript notice: `NOTICE_TYPE`, `NoticeDetails`, `NoticeItem`, `noticeMessage`, `isNotice`, `pruneStaleNotices`, `retainNewest`. |
-| [`kernel/host/pdf.ts`](./kernel/host/pdf.ts) | The optional `unpdf` seam shared by `web-access` and `file-read`: the lazy `extractPdfText`. |
-| [`kernel/host/teardown.ts`](./kernel/host/teardown.ts) | A shutdown that hands the host nothing: `createTeardown`, `TEARDOWN_MS`, `StartHandle`, `CloseOptions`, `Teardown`. |
-| [`kernel/host/pi-invocation.ts`](./kernel/host/pi-invocation.ts) | `getPiInvocation`: how to launch a nested `pi` process, shared by `subagent`. |
-| [`kernel/host/policy.ts`](./kernel/host/policy.ts) | A call's effect: `EFFECTS`, `effectOf`, `classOfTool`, `isClassified`, `WORKSPACE_READERS`, `takesPath`, `isWork`, `isFileWrite`, `stack`, `Mode`, `Judge`, `Policy`. |
-| [`kernel/host/rails.ts`](./kernel/host/rails.ts) | Above-editor widget ordering (`goal` → `todo`) and dock-screen suppression, carried on `pi.events`. |
-| [`kernel/host/pending-source.ts`](./kernel/host/pending-source.ts) | The drain's source half: `registerPendingChannel`, `PendingSourceOptions`, `PendingSource` — arm, answer, settle. |
-| [`kernel/host/serve-config.ts`](./kernel/host/serve-config.ts) | The `serve` section of `bytefly.json`: `ServeConfig`, `DEFAULT_SERVE_CONFIG`, `normalizeServeConfig`, `loadServeConfig`. |
-| [`kernel/host/spawn.ts`](./kernel/host/spawn.ts) | Spawning and killing a process tree: `SpawnedProcess`, `SpawnFn`, `KillTreeFn`, `spawnOptions`, `killPlan`, `applyKillPlan`, `killChildTree`, `isPidAlive`, `startTokenOf`, `defaultSpawn`, `defaultKillTree`. |
-| [`kernel/host/stray-fields.ts`](./kernel/host/stray-fields.ts) | Stray-field refusal: `ActionFields` and `strayField`. |
-| [`kernel/host/tool-names.ts`](./kernel/host/tool-names.ts) | Tool names two extensions must agree on, so a rename breaks the build. |
-| [`kernel/host/tool-result.ts`](./kernel/host/tool-result.ts) | Tool results and their details: `textResult`, `details`, `structuredContent`, `failedResult`, `isError`, `toolError`, `errorResult`, `toolResultDetails`. |
-| [`kernel/host/tool-schema.ts`](./kernel/host/tool-schema.ts) | The tool-schema helpers: `StringEnum`, `TUnsafe`. |
-| [`kernel/host/tool-set.ts`](./kernel/host/tool-set.ts) | The active tool set and the mode narrowing it: `createToolSetNarrowings`, `Narrowing`, `ToolSetNarrowings`, `ToolSetHost`. |
-| [`kernel/host/usage.ts`](./kernel/host/usage.ts) | Usage counters: `USAGE_COUNTERS`, `UsageCounter`, `UsageCounts`, `zeroUsage`. |
+| [`base/`](./base/) | The floor: values, text and paths. No Pi, no I/O, no domain word, no surface; `test/layering.test.ts` holds the rungs. |
+| [`base/copy.ts`](./base/copy.ts) | Refusal sentences: `overLimit`, `tooManyPaths`, `EMPTY_PATH`, `outsideRepository`. |
+| [`base/errors.ts`](./base/errors.ts) | The unknown-throw boundary: `messageOf`, `hasErrorCode`, `attempt`. |
+| [`base/html.ts`](./base/html.ts) | `Html`, `raw`, `escaped`. |
+| [`base/escape.ts`](./base/escape.ts) | `escapeHtml`: the one HTML text/attribute escape, plus `decodeCodePoint`, one numeric character reference as text. |
+| [`host/files.ts`](./host/files.ts) | Documents on disk: `readJson`, `readJsonResult`, `readJsonAs`, `readDocuments`, `listJson`, `writeJsonFile`, `writeJsonAtomic`, `publishNew`, `replaceJson`, `writeTextAtomic`, `tempPathFor`, `ensureDir`, `dropIfEmpty`, `ensurePrivateDir`, `tightenMode`, `fileStamp`, `sameStamp`, `FileStamp`, `DIR_MODE`, `FILE_MODE`. |
+| [`base/highlight.ts`](./base/highlight.ts), [`base/highlight-scan.ts`](./base/highlight-scan.ts), [`base/highlight/`](./base/highlight/) | The escape-first tokenizer: the entry is `highlightLines`' dispatch, `detectLanguage`/`fenceLanguage` answer for a file or a fence, `createBudget`/`spendStep` are the scan budget, and one module per language scans. |
+| [`base/highlight/markup.ts`](./base/highlight/markup.ts) | The token vocabulary and the emitter five scans share: `TokenClass`, `ScanState`, `createState`, `span`. |
+| [`base/highlight/languages.ts`](./base/highlight/languages.ts) | Which tokenizer a file or a fence asks for: `HighlightLanguage`, `EXTENSIONS`, `detectLanguage`, `FENCE_ALIASES`, `fenceLanguage`. |
+| [`base/highlight/clike.ts`](./base/highlight/clike.ts) | The C-like scan, `scanCLike`, and the `js`/`ts`/`json`/`java` tables it reads. |
+| [`base/highlight/css.ts`](./base/highlight/css.ts) | The `css`/`scss`/`sass`/`less` scan, `scanCss`, which reads brace depth across lines. |
+| [`base/highlight/html.ts`](./base/highlight/html.ts) | The `html`/`xml`/`vue`/`svelte` scan: `isTagName`, `isAttrName`, `scanTagTail`, `scanHtml`. |
+| [`base/highlight/shell.ts`](./base/highlight/shell.ts) | The `sh`/`bash`/`zsh` scan, `scanShell`: quotes are per line, heredocs are not parsed. |
+| [`base/highlight/python.ts`](./base/highlight/python.ts) | The Python scan, `scanPython`: a triple-quoted string carries across lines. |
+| [`base/highlight/yaml.ts`](./base/highlight/yaml.ts) | The YAML scan, `scanYaml`: a key before `:` is a property, and no block scalar is carried. |
+| [`base/highlight/sql.ts`](./base/highlight/sql.ts) | The SQL scan, `scanSql`: case-insensitive keywords, `--` and block comments. |
+| [`host/lazy.ts`](./host/lazy.ts) | Deferred module loading and its freshness: `lazy`, `digestOfFiles` (a list of paths, in order), `keyedSpecifier` (the relative `./x.ts?v=<digest>` a second evaluation is imported under), `assertDeferredPresent`, `deferredSpecifiers`. |
+| [`base/lines.ts`](./base/lines.ts) | `LineSplitter`: a byte-safe splitter for program output, capping an over-long line. Shared by `job`, `watch`, `subagent`. |
+| [`base/path.ts`](./base/path.ts) | Path arithmetic and containment: `normalizeTarget`, `posixPath`, `isInside`, `realPathOfNearest`, `isInsideReal`, `lastSegment`, `encodePath`. |
+| [`base/pool.ts`](./base/pool.ts) | `mapConcurrent`: one async read per entry, at most `limit` in flight, results in input order. |
+| [`base/text.ts`](./base/text.ts) | Text, numbers and the page boundary: `formatTokens`, `formatCount`, `formatDuration`, `formatSize`, `formatAge`, `ageWords`, `parseAge`, `formatToolCount`, `plural`, `namesOf`, `listOf`, `clipText`, `boundedTail`, `stripControlChars`, `sanitize`, `sanitizeLine`, `lineOf`, `MAX_OUTPUT_LINE`, `sanitizeUntrustedLine`, `sanitizeUntrustedText`, `pageSource`, `holeIn`, `pathRef`, `shortenPath`. |
+| [`host/timer.ts`](./host/timer.ts), [`host/budget.ts`](./host/budget.ts) | Cancellable timer seams, and one call's own clock: `ArmTimer`, `defaultTimer`, `RepeatTimer`, `defaultInterval`, `abortableSleep`, `createBudget`, `Budget`, `BudgetOptions`, `BudgetExpired`, `withDeadline`, `DeadlineOptions`. |
+| [`base/value.ts`](./base/value.ts) | An untrusted value, narrowed: `clampInteger`, `clampNumber`, `cleanString`, `optionalString`, `asBoolean`, `stringList`, `asRecord`, `asNumber`, `memberOf`. |
+| [`host/`](./host/) | The Pi contract and the machine: tool names and results, the event bus, modes, config, child processes, files, timers and git. |
+| [`host/real-path.ts`](./host/real-path.ts) | The symlink-resolving answers the guards share: `realPathOfNearest`, `isInsideReal`. |
+| [`host/bus-request.ts`](./host/bus-request.ts) | The one-shot request/response over `pi.events`: `BusAnswer`, `BusRequest`, `requestOverBus`, `answerOn`, `ANSWER_BOUND_MS`. |
+| [`host/child.ts`](./host/child.ts) | One supervised child: `ChildSlot`, `ChildSink`, `createChildSupervisor`, `KILL_GRACE_MS`. |
+| [`host/config.ts`](./host/config.ts) | The `bytefly.json` document and its atomic writers: `loadConfigFile`, `SHARED_CONFIG_FILE`, `configSection`, `configValueAt`, `loadConfigSection`, `configStamp`, `sameConfigStamp`, `ConfigStamp`, `writeConfigFile`, `writeConfigSection`, `writeConfigValue`, `writeConfigValueAt`, `writeConfigValuesAt`, `unsetConfigValueAt`. |
+| [`host/effects.ts`](./host/effects.ts) | The surfaces a call can land on, as a vocabulary: `EffectClass`. |
+| [`host/env.ts`](./host/env.ts) | Env-var contracts: `ENV_ROOT`, `worktreeRoot`, `resolveEffectiveCwd`, `effectiveRealCwd`, `extensionEnablement`, `ENV_DISABLED_EXTENSIONS`. |
+| [`host/events.ts`](./host/events.ts) | The inter-extension `pi.events` channels and payloads: `JOB_FINISHED_CHANNEL`, `SUBAGENT_FINISHED_CHANNEL`, `WORKTREE_CHANGED_CHANNEL`, and their event types. |
+| [`host/interaction.ts`](./host/interaction.ts) | The remote-interaction channel: `INTERACTION_TURN_KEY`, `markRemoteTurn`, `InteractionChannel`, `setPromptTimeout`, `isRemoteTurn`, `dialogLanguage`, `supportsCustomUI`, `askHuman`, `timeoutMs`. |
+| [`host/mode-entry.ts`](./host/mode-entry.ts) | A mode's entry and its refusals: `READ_ONLY_SUMMARY`, `PLAN_CONSENT`, `planConsent`, `PLAN_ENTER_REQUEST`, `PLAN_TOGGLE_REQUEST`, `PLAN_LEAVE_REQUEST`, `PlanModeRequest`, `isPlanExtensionLoaded`, `requestPlanMode`, `requestPlanToggle`, `requestPlanLeave`, `modeRefusal`. |
+| [`host/mode-state.ts`](./host/mode-state.ts) | Plan mode as the branch carries it: `SessionMode`, `PLAN_MODE_ENTRY_TYPE`, `lastModeState`, `modeOf`, `isPlanModeEnabled`. |
+| [`host/notice.ts`](./host/notice.ts) | The shared transcript notice: `NOTICE_TYPE`, `NoticeDetails`, `NoticeItem`, `noticeMessage`, `isNotice`, `pruneStaleNotices`, `retainNewest`. |
+| [`host/pdf.ts`](./host/pdf.ts) | The optional `unpdf` seam shared by `web-access` and `file-read`: the lazy `extractPdfText`. |
+| [`host/teardown.ts`](./host/teardown.ts) | A shutdown that hands the host nothing: `createTeardown`, `TEARDOWN_MS`, `StartHandle`, `CloseOptions`, `Teardown`. |
+| [`host/pi-invocation.ts`](./host/pi-invocation.ts) | `getPiInvocation`: how to launch a nested `pi` process, shared by `subagent`. |
+| [`host/policy.ts`](./host/policy.ts) | A call's effect: `EFFECTS`, `effectOf`, `classOfTool`, `isClassified`, `WORKSPACE_READERS`, `takesPath`, `isWork`, `isFileWrite`, `stack`, `Mode`, `Judge`, `Policy`. |
+| [`host/rails.ts`](./host/rails.ts) | Above-editor widget ordering (`goal` → `todo`) and dock-screen suppression, carried on `pi.events`. |
+| [`host/pending-source.ts`](./host/pending-source.ts) | The drain's source half: `registerPendingChannel`, `PendingSourceOptions`, `PendingSource` — arm, answer, settle. |
+| [`host/serve-config.ts`](./host/serve-config.ts) | The `serve` section of `bytefly.json`: `ServeConfig`, `DEFAULT_SERVE_CONFIG`, `normalizeServeConfig`, `loadServeConfig`. |
+| [`host/spawn.ts`](./host/spawn.ts) | Spawning and killing a process tree: `SpawnedProcess`, `SpawnFn`, `KillTreeFn`, `spawnOptions`, `killPlan`, `applyKillPlan`, `killChildTree`, `isPidAlive`, `startTokenOf`, `defaultSpawn`, `defaultKillTree`. |
+| [`host/stray-fields.ts`](./host/stray-fields.ts) | Stray-field refusal: `ActionFields` and `strayField`. |
+| [`host/tool-names.ts`](./host/tool-names.ts) | Tool names two extensions must agree on, so a rename breaks the build. |
+| [`host/tool-result.ts`](./host/tool-result.ts) | Tool results and their details: `textResult`, `details`, `structuredContent`, `failedResult`, `isError`, `toolError`, `errorResult`, `toolResultDetails`. |
+| [`host/tool-schema.ts`](./host/tool-schema.ts) | The tool-schema helpers: `StringEnum`, `TUnsafe`. |
+| [`host/tool-set.ts`](./host/tool-set.ts) | The active tool set and the mode narrowing it: `createToolSetNarrowings`, `Narrowing`, `ToolSetNarrowings`, `ToolSetHost`. |
+| [`host/usage.ts`](./host/usage.ts) | Usage counters: `USAGE_COUNTERS`, `UsageCounter`, `UsageCounts`, `zeroUsage`. |
 | [`surface/qr.ts`](./surface/qr.ts) | The QR seam shared by `wechat`'s login and `plan`'s review link: `qrMatrix`, `qrLines`. |
-| [`surface/diff/`](./surface/diff/) | The change vocabulary a diff page reads, in four modules: [`surface/diff/modes.ts`](./surface/diff/modes.ts), [`surface/diff/parse.ts`](./surface/diff/parse.ts), [`surface/diff/status.ts`](./surface/diff/status.ts), [`surface/diff/render.ts`](./surface/diff/render.ts), [`kernel/core/highlight.ts`](./kernel/core/highlight.ts) |
-| [`shared/git/`](./shared/git/) | Shared git plumbing: [`shared/git/runner.ts`](./shared/git/runner.ts), [`shared/git/read.ts`](./shared/git/read.ts), [`shared/git/index.ts`](./shared/git/index.ts) |
+| [`surface/diff/`](./surface/diff/) | The change vocabulary a diff page reads, in four modules: [`surface/diff/modes.ts`](./surface/diff/modes.ts), [`surface/diff/parse.ts`](./surface/diff/parse.ts), [`surface/diff/status.ts`](./surface/diff/status.ts), [`surface/diff/render.ts`](./surface/diff/render.ts), [`base/highlight.ts`](./base/highlight.ts) |
+| [`host/git/`](./host/git/) | Shared git plumbing: [`host/git/runner.ts`](./host/git/runner.ts), [`host/git/read.ts`](./host/git/read.ts), [`host/git/index.ts`](./host/git/index.ts) |
 | [`surface/http/`](./surface/http/) | The loopback HTTP layer shared by `file-browse`, `plan` and `board`: [`surface/http/serve.ts`](./surface/http/serve.ts), [`surface/http/mount.ts`](./surface/http/mount.ts), [`surface/http/sink.ts`](./surface/http/sink.ts), [`surface/http/headers.ts`](./surface/http/headers.ts), [`surface/http/response.ts`](./surface/http/response.ts), [`surface/http/compress.ts`](./surface/http/compress.ts), [`surface/http/router.ts`](./surface/http/router.ts), [`surface/http/guard.ts`](./surface/http/guard.ts), [`surface/http/token.ts`](./surface/http/token.ts), [`surface/http/port.ts`](./surface/http/port.ts), [`surface/http/server.ts`](./surface/http/server.ts), [`surface/http/index.ts`](./surface/http/index.ts), [`surface/http/mount.ts`](./surface/http/mount.ts) |
 | [`surface/tui/`](./surface/tui/) | The terminal design system shared by every interactive surface, documented in `tui/README.md`: [`surface/tui/README.md`](./surface/tui/README.md), [`surface/tui/tokens.ts`](./surface/tui/tokens.ts), [`surface/tui/glyphs.ts`](./surface/tui/glyphs.ts), [`surface/tui/screen.ts`](./surface/tui/screen.ts), [`surface/tui/frame.ts`](./surface/tui/frame.ts), [`surface/tui/dock.ts`](./surface/tui/dock.ts), [`surface/tui/strip.ts`](./surface/tui/strip.ts), [`surface/tui/field.ts`](./surface/tui/field.ts), [`surface/tui/rules.ts`](./surface/tui/rules.ts), [`surface/tui/rows.ts`](./surface/tui/rows.ts), [`surface/tui/gauge.ts`](./surface/tui/gauge.ts), [`surface/tui/line-pane.ts`](./surface/tui/line-pane.ts), [`surface/tui/status-controller.ts`](./surface/tui/status-controller.ts), [`surface/tui/dock-screen.ts`](./surface/tui/dock-screen.ts), [`surface/tui/confirm.ts`](./surface/tui/confirm.ts), [`surface/tui/tool.ts`](./surface/tui/tool.ts), [`surface/tui/render-cache.ts`](./surface/tui/render-cache.ts), [`surface/tui/cursor.ts`](./surface/tui/cursor.ts) |
-| [`shared/repo-key.ts`](./shared/repo-key.ts) | The per-repository key and its stores: `reposRoot`, `repoStoreDir`, `storeIdOf`, `worktreeRootFor`, `repoKeyOf`, `REPO_KEY_LENGTH`, `repoKeyFor`, `repoIdFor`. |
-| [`shared/plans/paths.ts`](./shared/plans/paths.ts) | Where a plan lives and which paths are one: `PLANS_DIR_NAME`, `plansDir`, `isPlanFileName`, `isContainedPlan`, `resolvePlanArg`. |
-| [`shared/plans/text.ts`](./shared/plans/text.ts) | A plan's words for a signature: `planWords`, `planTextDigest`, `plainInline` — the ledger, stored feedback, ticks and soft wraps left out. |
+| [`record/store/repo-key.ts`](./record/store/repo-key.ts) | The per-repository key and its stores: `reposRoot`, `repoStoreDir`, `storeIdOf`, `worktreeRootFor`, `repoKeyOf`, `REPO_KEY_LENGTH`, `repoKeyFor`, `repoIdFor`. |
+| [`record/plans/paths.ts`](./record/plans/paths.ts) | Where a plan lives and which paths are one: `PLANS_DIR_NAME`, `plansDir`, `isPlanFileName`, `isContainedPlan`, `resolvePlanArg`. |
+| [`record/plans/text.ts`](./record/plans/text.ts) | A plan's words for a signature: `planWords`, `planTextDigest`, `plainInline` — the ledger, stored feedback, ticks and soft wraps left out. |
 | [`surface/tui/screen.ts`](./surface/tui/screen.ts) | The kit's entry: a `Screen` value a surface describes — title, attention run, strip, lead rows, a body and its hint row — and `placeScreen` / `screenComponent`, the one walk that prices the body by the lines its rows draw and paints the chrome around it. |
 | [`surface/tui/detail-pane.ts`](./surface/tui/detail-pane.ts) | What a detail pane is: `DetailContents`, `DetailSource`, `paneText` — prose wrapped to the width the pane renders at — and `paneTextWidth`. |
 | [`surface/tui/fit.ts`](./surface/tui/fit.ts) | `usableWidth`, `clip`, `clipLine`, `LineClip`, `padTo`, `cells`, `CellsOptions`, `flowCells`, `label`, `Kind`, `TEXT_POLICY`, `sanitizeFor`, `LABEL_WIDTH`, `BODY_INDENT`, `IndentOptions`, `indentBlockLines`, `bodyLines`, `isBlank`. |
 | [`surface/tui/screen-session.ts`](./surface/tui/screen-session.ts) | `withPolledScreen`: mount one `ctx.ui.custom` dock — rails suppressed, a tick through the injected `RepeatTimer`, one teardown — handing it `tui`, `theme`, `requestRender`, `close`, `viewportRows`. Shared by `/jobs`, `/watchers`, `/memory`. |
 | [`surface/tui/verbs.ts`](./surface/tui/verbs.ts) | A key's three surfaces and the footer's line: `Verb`, `VerbPress`, `PressRun`, `verbHints`. |
 | [`surface/tui/compose.ts`](./surface/tui/compose.ts) | The footer's field: `ComposeState`. |
-| [`shared/workflow/`](./shared/workflow/) | The closed verb table an extension may import; the board's domain moved to `extensions/board/domain/`. |
-| [`shared/board/card.ts`](./shared/board/card.ts) | The card record and its boundary: `Card`, the field caps, the `normalize*` rules, the id's spelling, `isOwner`, priority, `matchesQuery`, `laneSince`, `CLOSE_BY_INSTRUCTION`. |
-| [`shared/board/mark.ts`](./shared/board/mark.ts) | What kind of work a card is, and whether it breaks an existing user: `CARD_TYPES`, `normalizeType`, `normalizeBreaking`, `breakingOf`, `PRIORITIES`, `normalizePriority`, `priorityOf`, `priorityRank`. |
-| [`shared/board/pile.ts`](./shared/board/pile.ts) | Reading the pile: `readCard`, `scanPile`. |
-| [`shared/board/live-plans.ts`](./shared/board/live-plans.ts) | `livePlanPaths`, `boardBesidePlanStore`. |
-| [`shared/board/settings.ts`](./shared/board/settings.ts) | The `board` and `team` sections of `bytefly.json`: `MAX_WIP`, `WipLimits`, `DEFAULT_WIP`, `normalizeWip`, `readWipSettings`, `TeamConfig`, `DEFAULT_TEAM_CONFIG`, `MAX_TEAMMATES`, `normalizeTeamConfig`, `readTeamConfig`, `BoardWaiver`, `DEFAULT_WAIVER`, `normalizeWaiver`, `readWaiverSetting`. |
-| [`shared/board/lane.ts`](./shared/board/lane.ts) | The lanes, and the one park: `LANES`, `Lane`, `isLane`, `laneOf`, `Waiting`/`isWaiting`/`normalizeWaiting`, `MAX_WAITING`, `OWNERLESS_LANES`, `terminal`, `pulled`, `laneIndex`. |
-| [`shared/board/contract.ts`](./shared/board/contract.ts) | What a card promises: the three fields, the completeness gate, the sign an edit drops. |
-| [`shared/board/sign.ts`](./shared/board/sign.ts) | The signature's record — `SignRecord`, `SignKind`, `isSign`, `SignRequest`/`isSignRequest`, `PERSON_LABEL`/`PERSON_SIGN`, `personActor`/`isPerson`, `signWord`, `signMark`/`penMark`, `signedAs`, `PenHand`/`penHand`, and `speaks`/`promiseOf` for which one still speaks. |
-| [`shared/workflow/actions.ts`](./shared/workflow/actions.ts) | The action list, and which of them can change a working tree. |
-| [`shared/store-paths.ts`](./shared/store-paths.ts) | Moving a store to its repository key: `migrateStoreDir` and its answers. |
-| [`shared/board/id.ts`](./shared/board/id.ts) | Card numbering and spelling: `nextCardId`, `canonicalCardId`, `normalizeCardId`, `cardRef`, `cardArg`, `cardRefOf`. |
-| [`shared/board/path.ts`](./shared/board/path.ts) | Every name in a board's directory: the three piles, `NEXT_ID_FILE`, `boardPaths`, `boardDirFor`, `presenceDirFor` and a card's `fileNameFor`. |
-| [`shared/board/lock.ts`](./shared/board/lock.ts) | The board's write lock: `lockBoard`, `.lock-board`. |
-| [`shared/board/write.ts`](./shared/board/write.ts) | Publishing one file, and removing one only when proved: `serialize`, `writeCardFile`, `publishCard`, `writeEnded`, `moveCard`, `renameInto`, `sweepTemps`, `removeIfProven`. |
-| [`shared/team/name.ts`](./shared/team/name.ts) | The take: which name a session answers to, and the pool it draws from (`takeName`, `wearerOf`, `freeNames`, `takenNotice`). |
-| [`shared/team/retirement.ts`](./shared/team/retirement.ts) | The retirement document: `TEAM_FILE`, `TeamNames`, `Retirement`, `asTeamNames`, `teamFile`. |
-| [`shared/team/tab.ts`](./shared/team/tab.ts) | The Team tab's rows: `ViewTeammate`, `teammatesOf`, `rosterSignature`, `refusedSuffix`. |
-| [`shared/session/layout.ts`](./shared/session/layout.ts) | The bus's layout: `busPaths`, `BusPaths`, `storedName`. |
-| [`shared/session/hosts.ts`](./shared/session/hosts.ts) | Machine records: `HostRecord`, `HostIdentity`, `readHosts`, `readHostIdentity`, `ensureHostIdentity`. |
-| [`shared/session/record.ts`](./shared/session/record.ts) | A document's shape: `SessionRecord`, `ClaimRecord`, `SessionMode`, the parsers, `claimsWithLiveLabels`, `seenOf`. |
-| [`shared/session/details.ts`](./shared/session/details.ts) | The extensions' half of a record, stored and never read: `SessionDetails`, `MAX_DETAIL_CHARS`, `MAX_DETAIL_KEYS`, `withDetails`. |
-| [`shared/session/temps.ts`](./shared/session/temps.ts) | The debris a crashed writer leaves: `dropStaleTemps`. |
-| [`shared/team/teammate.ts`](./shared/team/teammate.ts) | The team's key on a session: `TEAM_KEY`, `Teammate`, `TeammateRow`, `teammateOf`, `teamPatch`, `namedRows`, `displayName`, `labelOf`. |
-| [`shared/session/roster.ts`](./shared/session/roster.ts) | The bus as rows: `RosterSession`, `recordFacts`, `rosterStateOf`, `SESSION_TTL_MS`, `sessionRow`, `PeerRow`, `peerRowOf`, `peerOf`, `lookupPeer`, `addressable`, `peerNamed`, `peerAlarm`, `ALARM_REASON`. |
-| [`shared/session/roster-read.ts`](./shared/session/roster-read.ts) | The disk: `readRoster`, `readTeam`, `TeamRead`, `TeamReadOptions`. |
-| [`shared/session/membership.ts`](./shared/session/membership.ts) | Membership: `Me`, `Membership`, `MembershipSeams`, `membershipOf`. |
-| [`shared/session/mail.ts`](./shared/session/mail.ts) | The mailbox: `BusMessage`, `MessageKind`, `MAX_MESSAGE_TEXT`, `isBusMessage`, `listArrivals`, `listMessages`, `inboxAsk`, `MAX_SHOWN_ASKS`, `rememberAsks`, `shownAsk`, `ShownAsk`, `WatchMode`, `isWatchMode`, `watchingOf`. |
-| [`shared/session/ledger.ts`](./shared/session/ledger.ts) | Mail counted: `MailLedger`, `readMailLedger`, `untoldIn`, `mailOf`, `refusedIn`, `unaccountedOf`. |
-| [`shared/session/client.ts`](./shared/session/client.ts) | The `session` tool as callers use it: `register`, `unregister`, `peers`, `send`, `claimPaths`, `releasePaths`, `sendOutcome`, `notDeliveredLine`. |
-| [`shared/session/who.ts`](./shared/session/who.ts) | The one identity: `Who`, `sameWho`, `sameWord`, `recordOf`, `labelKey`, `shortId`, `normalizeLabel`, `MAX_LABEL`. |
-| [`shared/session/self.ts`](./shared/session/self.ts) | This process's own session, from the host: `sessionNameOf`, `sessionIdOf`. |
-| [`shared/goal/record.ts`](./shared/goal/record.ts) | Row: `Goal`, `GoalStatus`, `GOAL_STATUSES`, `MAX_OBJECTIVE`, `readGoal`, `isGoal`, `isPursued`, `resolveGoal`. |
-| [`shared/goal/replay.ts`](./shared/goal/replay.ts) | Branch fold: `GOAL_ENTRY_TYPE`, `entryOf`, `lastGoal`. |
-| [`shared/todo/item.ts`](./shared/todo/item.ts) | Row: `TodoItem`, `TodoStatus`, `TODO_STATUSES`, `MAX_TODOS`, `MAX_CONTENT`, `readStatus`, `itemKey`, `isOpen`, `labelOf`. |
-| [`shared/todo/read.ts`](./shared/todo/read.ts) | Boundary: `ListRefusal`, `ListRead`, `readList`, `refusalText`. |
-| [`shared/todo/replay.ts`](./shared/todo/replay.ts) | Fold: `lastList`. |
-| [`shared/todo/list.ts`](./shared/todo/list.ts) | Facts: `Progress`, `progressOf`, `currentItem`, `hasOpen`. |
-| [`shared/markdown/`](./shared/markdown/) | Document: [`shared/markdown/README.md`](./shared/markdown/README.md), [`shared/markdown/scan.ts`](./shared/markdown/scan.ts), [`shared/markdown/inline.ts`](./shared/markdown/inline.ts). |
+| [`record/workflow/`](./record/workflow/) | The closed verb table an extension may import; the board's domain moved to `extensions/board/domain/`. |
+| [`record/board/card.ts`](./record/board/card.ts) | The card record and its boundary: `Card`, the field caps, the `normalize*` rules, the id's spelling, `isOwner`, priority, `matchesQuery`, `laneSince`, `CLOSE_BY_INSTRUCTION`. |
+| [`record/board/mark.ts`](./record/board/mark.ts) | What kind of work a card is, and whether it breaks an existing user: `CARD_TYPES`, `normalizeType`, `normalizeBreaking`, `breakingOf`, `PRIORITIES`, `normalizePriority`, `priorityOf`, `priorityRank`. |
+| [`record/board/pile.ts`](./record/board/pile.ts) | Reading the pile: `readCard`, `scanPile`. |
+| [`record/board/live-plans.ts`](./record/board/live-plans.ts) | `livePlanPaths`, `boardBesidePlanStore`. |
+| [`record/board/settings.ts`](./record/board/settings.ts) | The `board` and `team` sections of `bytefly.json`: `MAX_WIP`, `WipLimits`, `DEFAULT_WIP`, `normalizeWip`, `readWipSettings`, `TeamConfig`, `DEFAULT_TEAM_CONFIG`, `MAX_TEAMMATES`, `normalizeTeamConfig`, `readTeamConfig`, `BoardWaiver`, `DEFAULT_WAIVER`, `normalizeWaiver`, `readWaiverSetting`. |
+| [`record/board/lane.ts`](./record/board/lane.ts) | The lanes, and the one park: `LANES`, `Lane`, `isLane`, `laneOf`, `Waiting`/`isWaiting`/`normalizeWaiting`, `MAX_WAITING`, `OWNERLESS_LANES`, `terminal`, `pulled`, `laneIndex`. |
+| [`record/board/contract.ts`](./record/board/contract.ts) | What a card promises: the three fields, the completeness gate, the sign an edit drops. |
+| [`record/board/sign.ts`](./record/board/sign.ts) | The signature's record — `SignRecord`, `SignKind`, `isSign`, `SignRequest`/`isSignRequest`, `PERSON_LABEL`/`PERSON_SIGN`, `personActor`/`isPerson`, `signWord`, `signMark`/`penMark`, `signedAs`, `PenHand`/`penHand`, and `speaks`/`promiseOf` for which one still speaks. |
+| [`record/workflow/actions.ts`](./record/workflow/actions.ts) | The action list, and which of them can change a working tree. |
+| [`record/store/store-paths.ts`](./record/store/store-paths.ts) | Moving a store to its repository key: `migrateStoreDir` and its answers. |
+| [`record/board/id.ts`](./record/board/id.ts) | Card numbering and spelling: `nextCardId`, `canonicalCardId`, `normalizeCardId`, `cardRef`, `cardArg`, `cardRefOf`. |
+| [`record/board/path.ts`](./record/board/path.ts) | Every name in a board's directory: the three piles, `NEXT_ID_FILE`, `boardPaths`, `boardDirFor`, `presenceDirFor` and a card's `fileNameFor`. |
+| [`record/board/lock.ts`](./record/board/lock.ts) | The board's write lock: `lockBoard`, `.lock-board`. |
+| [`record/board/write.ts`](./record/board/write.ts) | Publishing one file, and removing one only when proved: `serialize`, `writeCardFile`, `publishCard`, `writeEnded`, `moveCard`, `renameInto`, `sweepTemps`, `removeIfProven`. |
+| [`record/team/name.ts`](./record/team/name.ts) | The take: which name a session answers to, and the pool it draws from (`takeName`, `wearerOf`, `freeNames`, `takenNotice`). |
+| [`record/team/retirement.ts`](./record/team/retirement.ts) | The retirement document: `TEAM_FILE`, `TeamNames`, `Retirement`, `asTeamNames`, `teamFile`. |
+| [`record/team/tab.ts`](./record/team/tab.ts) | The Team tab's rows: `ViewTeammate`, `teammatesOf`, `rosterSignature`, `refusedSuffix`. |
+| [`record/session/layout.ts`](./record/session/layout.ts) | The bus's layout: `busPaths`, `BusPaths`, `storedName`. |
+| [`record/session/hosts.ts`](./record/session/hosts.ts) | Machine records: `HostRecord`, `HostIdentity`, `readHosts`, `readHostIdentity`, `ensureHostIdentity`. |
+| [`record/session/record.ts`](./record/session/record.ts) | A document's shape: `SessionRecord`, `ClaimRecord`, `SessionMode`, the parsers, `claimsWithLiveLabels`, `seenOf`. |
+| [`record/session/details.ts`](./record/session/details.ts) | The extensions' half of a record, stored and never read: `SessionDetails`, `MAX_DETAIL_CHARS`, `MAX_DETAIL_KEYS`, `withDetails`. |
+| [`record/session/temps.ts`](./record/session/temps.ts) | The debris a crashed writer leaves: `dropStaleTemps`. |
+| [`record/team/teammate.ts`](./record/team/teammate.ts) | The team's key on a session: `TEAM_KEY`, `Teammate`, `TeammateRow`, `teammateOf`, `teamPatch`, `namedRows`, `displayName`, `labelOf`. |
+| [`record/session/roster.ts`](./record/session/roster.ts) | The bus as rows: `RosterSession`, `recordFacts`, `rosterStateOf`, `SESSION_TTL_MS`, `sessionRow`, `PeerRow`, `peerRowOf`, `peerOf`, `lookupPeer`, `addressable`, `peerNamed`, `peerAlarm`, `ALARM_REASON`. |
+| [`record/session/roster-read.ts`](./record/session/roster-read.ts) | The disk: `readRoster`, `readTeam`, `TeamRead`, `TeamReadOptions`. |
+| [`record/session/membership.ts`](./record/session/membership.ts) | Membership: `Me`, `Membership`, `MembershipSeams`, `membershipOf`. |
+| [`record/session/mail.ts`](./record/session/mail.ts) | The mailbox: `BusMessage`, `MessageKind`, `MAX_MESSAGE_TEXT`, `isBusMessage`, `listArrivals`, `listMessages`, `inboxAsk`, `MAX_SHOWN_ASKS`, `rememberAsks`, `shownAsk`, `ShownAsk`, `WatchMode`, `isWatchMode`, `watchingOf`. |
+| [`record/session/ledger.ts`](./record/session/ledger.ts) | Mail counted: `MailLedger`, `readMailLedger`, `untoldIn`, `mailOf`, `refusedIn`, `unaccountedOf`. |
+| [`record/session/client.ts`](./record/session/client.ts) | The `session` tool as callers use it: `register`, `unregister`, `peers`, `send`, `claimPaths`, `releasePaths`, `sendOutcome`, `notDeliveredLine`. |
+| [`record/session/who.ts`](./record/session/who.ts) | The one identity: `Who`, `sameWho`, `sameWord`, `recordOf`, `labelKey`, `shortId`, `normalizeLabel`, `MAX_LABEL`. |
+| [`record/session/self.ts`](./record/session/self.ts) | This process's own session, from the host: `sessionNameOf`, `sessionIdOf`. |
+| [`record/goal/record.ts`](./record/goal/record.ts) | Row: `Goal`, `GoalStatus`, `GOAL_STATUSES`, `MAX_OBJECTIVE`, `readGoal`, `isGoal`, `isPursued`, `resolveGoal`. |
+| [`record/goal/replay.ts`](./record/goal/replay.ts) | Branch fold: `GOAL_ENTRY_TYPE`, `entryOf`, `lastGoal`. |
+| [`record/todo/item.ts`](./record/todo/item.ts) | Row: `TodoItem`, `TodoStatus`, `TODO_STATUSES`, `MAX_TODOS`, `MAX_CONTENT`, `readStatus`, `itemKey`, `isOpen`, `labelOf`. |
+| [`record/todo/read.ts`](./record/todo/read.ts) | Boundary: `ListRefusal`, `ListRead`, `readList`, `refusalText`. |
+| [`record/todo/replay.ts`](./record/todo/replay.ts) | Fold: `lastList`. |
+| [`record/todo/list.ts`](./record/todo/list.ts) | Facts: `Progress`, `progressOf`, `currentItem`, `hasOpen`. |
+| [`base/markdown/`](./base/markdown/) | Document: [`base/markdown/README.md`](./base/markdown/README.md), [`base/markdown/scan.ts`](./base/markdown/scan.ts), [`base/markdown/inline.ts`](./base/markdown/inline.ts). |
 | [`surface/page/`](./surface/page/) | Assembly: [`surface/page/README.md`](./surface/page/README.md), [`surface/page/atoms.ts`](./surface/page/atoms.ts), [`surface/page/file.ts`](./surface/page/file.ts), [`surface/page/frame.ts`](./surface/page/frame.ts), [`surface/page/names.ts`](./surface/page/names.ts), [`surface/page/theme.ts`](./surface/page/theme.ts), [`surface/page/keys.ts`](./surface/page/keys.ts), [`surface/page/bundle.ts`](./surface/page/bundle.ts), [`surface/page/client-script.ts`](./surface/page/client-script.ts), [`surface/page/markdown-view.ts`](./surface/page/markdown-view.ts), [`surface/page/client/dom.ts`](./surface/page/client/dom.ts), [`surface/page/client/keys.ts`](./surface/page/client/keys.ts), [`surface/page/client/status.ts`](./surface/page/client/status.ts), [`surface/page/client/http.ts`](./surface/page/client/http.ts), [`surface/page/client/base.ts`](./surface/page/client/base.ts). |
 | [`surface/stream/`](./surface/stream/) | Wire: [`surface/stream/README.md`](./surface/stream/README.md), [`surface/stream/server.ts`](./surface/stream/server.ts), [`surface/stream/client.ts`](./surface/stream/client.ts). |
 | [`surface/web/`](./surface/web/) | The web brand system shared by the browser surfaces: [`surface/web/README.md`](./surface/web/README.md), [`surface/web/tokens.ts`](./surface/web/tokens.ts), [`surface/web/reset.ts`](./surface/web/reset.ts), [`surface/web/media.ts`](./surface/web/media.ts), [`surface/web/components.ts`](./surface/web/components.ts), [`surface/web/components/identity.ts`](./surface/web/components/identity.ts), [`surface/web/components/control.ts`](./surface/web/components/control.ts), [`surface/web/components/panel.ts`](./surface/web/components/panel.ts), [`surface/web/components/outline.ts`](./surface/web/components/outline.ts), [`surface/web/components/listing.ts`](./surface/web/components/listing.ts), [`surface/web/components/code.ts`](./surface/web/components/code.ts), [`surface/web/components/prose.ts`](./surface/web/components/prose.ts), [`surface/web/components/comment.ts`](./surface/web/components/comment.ts), [`surface/web/shell.ts`](./surface/web/shell.ts), [`surface/web/sheet.ts`](./surface/web/sheet.ts), [`surface/web/markdown.ts`](./surface/web/markdown.ts) |

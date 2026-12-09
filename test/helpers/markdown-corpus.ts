@@ -8,7 +8,7 @@
  * line too long to fold. A construct only one host draws is not silent here: it is a row of
  * {@link EXPECTED_DIFFS}, with the reason it is allowed to differ.
  *
- * Inline stays inside `lib/shared/markdown/inline.ts`'s grammar on purpose. Browse's own inline
+ * Inline stays inside `lib/base/markdown/inline.ts`'s grammar on purpose. Browse's own inline
  * reader knows references, images, `~~del~~` and character references; the shared body does not, and
  * that parity is a card of its own — so a source that used one would report a difference this corpus
  * is not the place to decide. When that card lands, its constructs move here and its row in

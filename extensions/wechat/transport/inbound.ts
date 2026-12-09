@@ -13,8 +13,8 @@ import type { FileRef, ImageRef, InboundItem, MediaRef } from "../types.ts";
 import type { WechatClient } from "./client.ts";
 import type { ChatItem } from "../conversation/turn.ts";
 import type { PeerLanguage } from "../text/format.ts";
-import { messageOf } from "../../../lib/kernel/core/errors.ts";
-import { formatSize } from "../../../lib/kernel/core/text.ts";
+import { messageOf } from "../../../lib/base/errors.ts";
+import { formatSize } from "../../../lib/base/text.ts";
 import {
 	decodeMediaKey,
 	decryptEcb,

@@ -28,7 +28,7 @@ import {
 	scriptHeaders,
 } from "../../../lib/surface/http/index.ts";
 import { tokenMatches } from "../../../lib/surface/http/token.ts";
-import { isInsideReal } from "../../../lib/kernel/core/path.ts";
+import { isInsideReal } from "../../../lib/host/real-path.ts";
 import { THEME_JS, THEME_JS_PATH } from "../../../lib/surface/page/theme.ts";
 import type { StreamRegistry } from "../../../lib/surface/stream/server.ts";
 import type { ReviewSnapshot } from "../git/diff.ts";

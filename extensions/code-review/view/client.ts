@@ -22,7 +22,7 @@
  * the same reason: it is the first thing that reads what the fragments declare.
  */
 
-import { PATH_REF_JS, PLURAL_JS } from "../../../lib/kernel/core/text.ts";
+import { PATH_REF_JS, PLURAL_JS } from "../../../lib/base/text.ts";
 import { bundle, type Fragment } from "../../../lib/surface/page/bundle.ts";
 import { CLIENT_RUNTIME_JS, RUNTIME_PROVIDES } from "../../../lib/surface/page/client-script.ts";
 import { CLIENT_BASE_JS } from "../../../lib/surface/page/client/base.ts";

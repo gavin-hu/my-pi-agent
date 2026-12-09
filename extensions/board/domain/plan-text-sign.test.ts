@@ -2,14 +2,14 @@
  * One rule decides whether an approval still speaks.
  *
  * The card this suite proves (#1326): today two rules answer the question — the evidence digest
- * (`lib/shared/board/sign.ts`) and the re-record that wipes the sign (`lib/shared/board/contract.ts`). The
+ * (`lib/record/board/sign.ts`) and the re-record that wipes the sign (`lib/record/board/contract.ts`). The
  * rule is the digest alone, and the digest covers the plan's words as well as the promise.
  */
 
 import { describe, expect, test } from "bun:test";
-import { type Contract, mergedContract } from "../../../lib/shared/board/contract.ts";
-import { promiseEvidence, speaks } from "../../../lib/shared/board/sign.ts";
-import { planTextDigest } from "../../../lib/shared/plans/text.ts";
+import { type Contract, mergedContract } from "../../../lib/record/board/contract.ts";
+import { promiseEvidence, speaks } from "../../../lib/record/board/sign.ts";
+import { planTextDigest } from "../../../lib/record/plans/text.ts";
 
 /** The four lines a case records, unchanged across every case. */
 const LINES = { goal: "g", acceptance: "a", scopeOut: "s", verify: "bun run check" };

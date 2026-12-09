@@ -21,7 +21,7 @@
  * saved back to the server.
  */
 
-import { INLINE_MODULE_JS } from "../../../lib/shared/markdown/inline.ts";
+import { INLINE_MODULE_JS } from "../../../lib/base/markdown/inline.ts";
 import { BASE_MODULE_JS } from "../../../lib/surface/page/client/base.ts";
 import { RUNTIME_MODULE_JS } from "../../../lib/surface/page/client-script.ts";
 import { MARKDOWN_VIEW_JS } from "../../../lib/surface/page/markdown-view.ts";

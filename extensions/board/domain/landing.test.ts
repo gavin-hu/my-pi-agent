@@ -7,7 +7,7 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import { CLOSE_BY_INSTRUCTION } from "../../../lib/shared/board/card.ts";
+import { CLOSE_BY_INSTRUCTION } from "../../../lib/record/board/card.ts";
 import {
 	applyOp,
 	boardOf,
@@ -257,18 +257,18 @@ describe("resolveLanding", () => {
 
 	test("refuses a merge that moved the tree the review proved, naming the merge", () => {
 		const refused = resolveLanding(
-			proof(LANE.chain, REVIEWED, { moved: ["lib/shared/workflow/steps.ts"] }),
+			proof(LANE.chain, REVIEWED, { moved: ["lib/record/workflow/steps.ts"] }),
 			REVIEWED,
 			ID,
 		);
 		expect(refused).toEqual({
-			error: movedTree("main", REVIEWED, CARRIED, ["lib/shared/workflow/steps.ts"], ID),
+			error: movedTree("main", REVIEWED, CARRIED, ["lib/record/workflow/steps.ts"], ID),
 			shape: "moved",
 		});
 		// The distinction the sentence carries: the merge, not the review, is the unchecked tree.
 		if ("error" in refused) {
 			expect(refused.error).toContain(
-				"the merge that carried it on `main`, `9a7d2e0`, moved lib/shared/workflow/steps.ts",
+				"the merge that carried it on `main`, `9a7d2e0`, moved lib/record/workflow/steps.ts",
 			);
 			expect(refused.error).toContain("the merge is what nobody ran the gate on");
 		}

@@ -3,7 +3,7 @@
  *
  * Two halves, because the tab is built in two places. The snapshot's four new facts — a
  * waiting queue with each recipient's state, a derived activity rail, a turn, and the
- * configured lead — are decided server-side in `lib/shared/workflow/view.ts`, and `buildView` is what
+ * configured lead — are decided server-side in `lib/record/workflow/view.ts`, and `buildView` is what
  * these cases call. The tab itself is a string of client source no compiler sees, so its
  * contracts are held against `BOARD_CLIENT_JS` and `BOARD_CSS` the way `pages.test.ts` holds
  * the document: a fact the design promises has a line that draws it, and a fact it refuses

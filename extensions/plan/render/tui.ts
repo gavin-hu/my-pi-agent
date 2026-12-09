@@ -34,7 +34,7 @@ import {
 	visibleWidth,
 	wrapTextWithAnsi,
 } from "@earendil-works/pi-tui";
-import { sanitizeLine } from "../../../lib/kernel/core/text.ts";
+import { sanitizeLine } from "../../../lib/base/text.ts";
 import { ConfirmState } from "../../../lib/surface/tui/confirm.ts";
 import { isCloseKey, isInterruptKey } from "../../../lib/surface/tui/cursor.ts";
 import { clipLine } from "../../../lib/surface/tui/fit.ts";

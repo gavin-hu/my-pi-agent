@@ -15,15 +15,15 @@
  */
 
 import { homedir } from "node:os";
-import type { HostRecord } from "../../../lib/shared/session/hosts.ts";
-import { presenceOf, SESSION_TTL_MS, type SessionPresence } from "../../../lib/shared/session/roster.ts";
-import type { WaitingPage, WaitingRecipient } from "../../../lib/shared/session/ledger.ts";
-import { type MailDebt, owedOf } from "../../../lib/shared/session/ledger.ts";
+import type { HostRecord } from "../../../lib/record/session/hosts.ts";
+import { presenceOf, SESSION_TTL_MS, type SessionPresence } from "../../../lib/record/session/roster.ts";
+import type { WaitingPage, WaitingRecipient } from "../../../lib/record/session/ledger.ts";
+import { type MailDebt, owedOf } from "../../../lib/record/session/ledger.ts";
 import { type ActivityFeed, activityOf } from "./activity.ts";
-import { type Card, laneSince, signatureOf } from "../../../lib/shared/board/card.ts";
-import { priorityOf, type Priority } from "../../../lib/shared/board/mark.ts";
-import type { Skip } from "../../../lib/shared/board/mark.ts";
-import { LANES, type Lane, laneIndex, OWNERLESS_LANES, pulled, terminal } from "../../../lib/shared/board/lane.ts";
+import { type Card, laneSince, signatureOf } from "../../../lib/record/board/card.ts";
+import { priorityOf, type Priority } from "../../../lib/record/board/mark.ts";
+import type { Skip } from "../../../lib/record/board/mark.ts";
+import { LANES, type Lane, laneIndex, OWNERLESS_LANES, pulled, terminal } from "../../../lib/record/board/lane.ts";
 import { LANE_WORDS, type LaneRole } from "./tone.ts";
 import { limitOf } from "./limits.ts";
 import {
@@ -31,7 +31,7 @@ import {
 	DEFAULT_WIP,
 	type BoardAuthority,
 	type WipLimits,
-} from "../../../lib/shared/board/settings.ts";
+} from "../../../lib/record/board/settings.ts";
 import { blockersOf, dependentIndexOf, indexOf, lanesText, openDependentsIn, readiedBy } from "./links.ts";
 import type { DependentIndex } from "./links.ts";
 import { noRecordOf, withLiveOwner } from "./round-text.ts";
@@ -43,7 +43,7 @@ import {
 	type TeammateRow,
 	teammatesOf,
 	type ViewTeammate,
-} from "../../../lib/shared/team/tab.ts";
+} from "../../../lib/record/team/tab.ts";
 
 export type { TeammateRow, ViewTeammate };
 

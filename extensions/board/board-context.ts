@@ -7,7 +7,7 @@
  * cards this session holds, and what each owes next — and nothing after it, because every
  * later turn already has the claim, the move, or the sign in its own transcript.
  *
- * The sentences come from `lib/shared/workflow/reason.ts`, the page's own "what happens next" rule, so
+ * The sentences come from `lib/record/workflow/reason.ts`, the page's own "what happens next" rule, so
  * the line a session reads and the line a lead reads on a card face cannot disagree. The cap
  * is a context budget, not a screen: three cards and one "more" line, which
  * `test/prompt-budget.test.ts` holds.
@@ -21,9 +21,9 @@
  */
 
 import type { ExtensionContext } from "@earendil-works/pi-coding-agent";
-import { plural } from "../../lib/kernel/core/text.ts";
-import { type Card, holds } from "../../lib/shared/board/card.ts";
-import { cardRef } from "../../lib/shared/board/card.ts";
+import { plural } from "../../lib/base/text.ts";
+import { type Card, holds } from "../../lib/record/board/card.ts";
+import { cardRef } from "../../lib/record/board/card.ts";
 import { JOIN_DOORS } from "./domain/join.ts";
 import { laneFacts } from "./domain/view.ts";
 import { reasonFor } from "./domain/reason.ts";

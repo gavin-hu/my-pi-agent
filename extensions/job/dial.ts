@@ -21,8 +21,8 @@
 import { unlinkSync } from "node:fs";
 import { connect as connectToAddress, type Socket } from "node:net";
 import { fileURLToPath } from "node:url";
-import { hasErrorCode, messageOf } from "../../lib/kernel/core/errors.ts";
-import { abortableSleep, defaultTimer } from "../../lib/kernel/core/timer.ts";
+import { hasErrorCode, messageOf } from "../../lib/base/errors.ts";
+import { abortableSleep, defaultTimer } from "../../lib/host/timer.ts";
 import { daemonLaunch, readPidFile, spawnDaemon, type DaemonSpawn } from "./launch.ts";
 import { jobdPidPath, jobdSocketPath } from "./paths.ts";
 import {
@@ -227,7 +227,7 @@ export function createDialer(options: DialOptions): Dialer {
 		if ("refusal" in launch) throw new Error(launch.refusal);
 		// The cwd is the store, which the daemon's own bind creates: a fresh store is made here
 		// first, privately, because a spawn into a directory that is not there never starts.
-		const { ensurePrivateDir } = await import("../../lib/kernel/core/files.ts");
+		const { ensurePrivateDir } = await import("../../lib/host/files.ts");
 		ensurePrivateDir(storeDir());
 		spawnError = undefined;
 		const child = spawnJobDaemon(launch.command, launch.args, {

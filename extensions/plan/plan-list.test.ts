@@ -8,7 +8,7 @@
 import { describe, expect, test } from "bun:test";
 import { visibleWidth } from "@earendil-works/pi-tui";
 import { formatPlanIndex, PlanIndexComponent, relativeAge } from "./plan-index.ts";
-import { formatSize } from "../../lib/kernel/core/text.ts";
+import { formatSize } from "../../lib/base/text.ts";
 import { type PlanSummary } from "./plans.ts";
 import { fakeTheme as theme } from "../../test/helpers/fakes.ts";
 import { fixedPlanDate } from "../../test/helpers/fixtures/plan.ts";

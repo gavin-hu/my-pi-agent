@@ -24,8 +24,8 @@ import {
 	repoRoot,
 	revParse,
 	type RunGit,
-} from "../../../lib/shared/git/index.ts";
-import { mapConcurrent } from "../../../lib/kernel/core/pool.ts";
+} from "../../../lib/host/git/index.ts";
+import { mapConcurrent } from "../../../lib/base/pool.ts";
 import { comparesNothing, MAX_BASE_LENGTH, NO_COMPARISON, type ReviewScope, scopeLabel, wireSide } from "../scope.ts";
 
 /** The header git prints for a combined diff, which has three columns and no two sides. */

@@ -24,7 +24,7 @@
 import { describe, expect, test } from "bun:test";
 import { existsSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { join, relative } from "node:path";
-import { posixPath } from "../lib/kernel/core/path.ts";
+import { posixPath } from "../lib/base/path.ts";
 import {
 	createSourceFile,
 	forEachChild,
@@ -309,8 +309,8 @@ const DEFERRED_FROM_REGISTRATION: Readonly<Record<string, string>> = {
  * asserts is a fact with nothing holding it: the rows are the fact.
  *
  * `board` 62 -> 63, `team` 52 -> 53, `job` 45 -> 46 and `session-bus` 44 -> 45 for
- * `lib/shared/session/layout.ts`: the bus's layout, its one stored-name rule and its two publishes are the
- * file layer every bus reader shares, and they are reached through `lib/shared/session/roster.ts`, which
+ * `lib/record/session/layout.ts`: the bus's layout, its one stored-name rule and its two publishes are the
+ * file layer every bus reader shares, and they are reached through `lib/record/session/roster.ts`, which
  * each of those entries already loads — so the cost is one pure module in four graphs, not a new
  * graph. It cannot defer: a record, an inbox name and a claim are spelled by it before the first
  * read, and the board's tab counts a repository's mail through it with no bus running.
@@ -337,7 +337,7 @@ const DEFERRED_FROM_REGISTRATION: Readonly<Record<string, string>> = {
  * both went up is the reason they are one surface: a send, a claim and a join all have to be
  * answerable before any tool or session start, so a listener cannot defer behind a first call — and
  * they are one `answerOn` registration each either way. The sixth answer, the roster, costs no
- * module at all: `lib/bus-request.ts` is already in this graph, and `lib/shared/session/client.ts` lost the
+ * module at all: `lib/bus-request.ts` is already in this graph, and `lib/record/session/client.ts` lost the
  * nested `session` call and the deferred `session/layout.ts` read it needed to answer one.
  *
  * `subagent` went 33 -> 34: an aborted or timed-out run signals the process tree, so
@@ -345,7 +345,7 @@ const DEFERRED_FROM_REGISTRATION: Readonly<Record<string, string>> = {
  * rule `job` and `watch` already share, instead of a second copy of `kill(-pid)` and
  * `taskkill /T` in the runner.
  *
- * `board` went 59 -> 60 and `team` 49 -> 50 for `lib/shared/board/lock.ts`: the window a
+ * `board` went 59 -> 60 and `team` 49 -> 50 for `lib/record/board/lock.ts`: the window a
  * card's write is checked and renamed in is one responsibility, and the module bar
  * keeps it out of `board/store.ts` — nor can it be deferred, because it is the path
  * every write takes rather than a surface a session may never open.
@@ -385,7 +385,7 @@ const DEFERRED_FROM_REGISTRATION: Readonly<Record<string, string>> = {
  * `wechat`'s 30 already held one of slack over its 29, so the total went 704 -> 718. That
  * is what the seam costs. What it buys is `session-bus`: the one entry that needs the
  * boundary and no document, which swaps `config.ts` for `json.ts` at the same count.
- * `board`'s and `team`'s rows go up one for `lib/shared/board/kind.ts` and one for `lib/shared/workflow/signs.ts`: the card's kind, its two
+ * `board`'s and `team`'s rows go up one for `lib/record/board/kind.ts` and one for `lib/record/workflow/signs.ts`: the card's kind, its two
  * normalizers and the sign rules are read by the record's parser, by every write, and by `config.ts` before any surface draws,
  * so they cannot defer behind the call that needs them, and moving them out is what keeps `card.ts` and `lead.ts` under the bar.
  *
@@ -453,12 +453,12 @@ describe("registration module budget", () => {
 		// deferral with the row left lowered is exactly the drift a row alone cannot see. Each
 		// path is named with the call that owns it now.
 		const deferred: readonly (readonly [string, string])[] = [
-			["lib/shared/repo-key.ts", "`plans.ts`'s resolve, when a plan path is first needed"],
-			["lib/shared/git/index.ts", "the cluster repo-key loads with it"],
-			["lib/shared/git/runner.ts", "the cluster repo-key loads with it"],
-			["lib/shared/git/read.ts", "the cluster repo-key loads with it"],
+			["lib/record/store/repo-key.ts", "`plans.ts`'s resolve, when a plan path is first needed"],
+			["lib/host/git/index.ts", "the cluster repo-key loads with it"],
+			["lib/host/git/runner.ts", "the cluster repo-key loads with it"],
+			["lib/host/git/read.ts", "the cluster repo-key loads with it"],
 			["extensions/plan/plan-files.ts", "the write and saveFeedback calls"],
-			["lib/kernel/core/files.ts", "the temp name plan-files keeps"],
+			["lib/host/files.ts", "the temp name plan-files keeps"],
 			["lib/rails.ts", "the index command, which loads it with the dock"],
 			["extensions/plan/review-lazy.ts", "the review screen, on exit"],
 		];
@@ -471,7 +471,7 @@ describe("registration module budget", () => {
 		// The property, not a row: the five that only prune their own message must not pay
 		// `lib/notice.ts`, while the one that builds it and the one that draws it do (#658).
 		const viaHandler = ["goal", "todo", "plan", "memory", "board"];
-		const notice = join(REPO, "lib/kernel/host", "notice.ts");
+		const notice = join(REPO, "lib/host", "notice.ts");
 		const paying = ENTRIES.filter((entry) => viaHandler.includes(extensionOf(entry)) && staticGraph(entry).has(notice));
 		expect(paying.map(extensionOf), "load the rule inside the context handler that calls it").toEqual([]);
 		// The two that pay it are the premise of no row moving: `pending` assembles the notice and
@@ -485,19 +485,19 @@ describe("registration module budget", () => {
 	});
 
 	test("the bus's file layer reaches only the entry that owns it", () => {
-		// The rows above say `board`, `team` and `job` no longer pay `lib/shared/session/layout.ts`; this
+		// The rows above say `board`, `team` and `job` no longer pay `lib/record/session/layout.ts`; this
 		// says why that is a property rather than a number. Every read of the bus happens inside
 		// an async body, so the layer loads where a read needs it — a graph that still reaches it
 		// is a static import somebody put back. `session-bus` is the exception and owns the writer:
 		// its store and mail stores are synchronous factories whose methods close over `busPaths`,
 		// so an async factory would be the price of its row falling.
 		const carriers = ENTRIES.filter((entry) => !["session-bus"].includes(extensionOf(entry)));
-		const reached = carriers.filter((entry) => staticGraph(entry).has(join(REPO, "lib/shared/session/layout.ts")));
+		const reached = carriers.filter((entry) => staticGraph(entry).has(join(REPO, "lib/record/session/layout.ts")));
 		expect(reached.map(extensionOf), "load the layer inside the read that spells a path").toEqual([]);
 		const owner = ENTRIES.find((entry) => extensionOf(entry) === "session-bus");
 		expect(owner, "the bus's own entry is the layer's owner").toBeDefined();
 		expect(
-			staticGraph(owner as string).has(join(REPO, "lib/shared/session/layout.ts")),
+			staticGraph(owner as string).has(join(REPO, "lib/record/session/layout.ts")),
 			"session-bus keeps the layer: its factories are synchronous",
 		).toBe(true);
 	});

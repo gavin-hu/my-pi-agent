@@ -1,8 +1,8 @@
 import { mkdtempSync, realpathSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { PLAN_TOOL } from "../../../lib/kernel/host/tool-names.ts";
-import { PLAN_ENTER_ONCE } from "../../../lib/kernel/host/mode-entry.ts";
+import { PLAN_TOOL } from "../../../lib/host/tool-names.ts";
+import { PLAN_ENTER_ONCE } from "../../../lib/host/mode-entry.ts";
 import { createPlanPolicy } from "../../../extensions/plan/policy.ts";
 import { type StoredPlan, createPlanStore } from "../../../extensions/plan/plans.ts";
 import planMode from "../../../extensions/plan/index.ts";
@@ -13,7 +13,7 @@ import {
 	planDeferred,
 } from "../../../extensions/plan/runtime.ts";
 export { planDeferred } from "../../../extensions/plan/runtime.ts";
-import { repoKeyOf } from "../../../lib/shared/repo-key.ts";
+import { repoKeyOf } from "../../../lib/record/store/repo-key.ts";
 import { toolResultEntry } from "../entries.ts";
 import { createFakePi, emitCollect as emit, type AnyHandler } from "../fakes.ts";
 import { callTool } from "../tools.ts";

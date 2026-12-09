@@ -21,7 +21,7 @@
 
 import { readdirSync, statSync } from "node:fs";
 import { join, resolve, sep } from "node:path";
-import { isInside } from "../../lib/kernel/core/path.ts";
+import { isInside } from "../../lib/base/path.ts";
 
 /** One row of the argument list Pi draws under the editor. */
 export interface PathCompletion {

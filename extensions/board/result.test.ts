@@ -18,7 +18,7 @@ import {
 	paintedRole as colour,
 	resultCard as card,
 } from "../../test/helpers/fixtures/board-cards.ts";
-import { promiseEvidence } from "../../lib/shared/board/sign.ts";
+import { promiseEvidence } from "../../lib/record/board/sign.ts";
 import { GATES, GATE_WORD, LANE_WORDS, REASON_TONE } from "./domain/tone.ts";
 import { collapsedLine, resultInput } from "./render.ts";
 import { boardRowLineFor } from "./rows.ts";

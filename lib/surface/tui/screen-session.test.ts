@@ -8,9 +8,9 @@
 
 import { describe, expect, test } from "bun:test";
 import type { Component, TUI } from "@earendil-works/pi-tui";
-import { onRailsSuppressed } from "../../kernel/host/rails.ts";
+import { onRailsSuppressed } from "../../host/rails.ts";
 import { withPolledScreen, type PolledScreen } from "./screen-session.ts";
-import type { RepeatTimer } from "../../kernel/core/timer.ts";
+import type { RepeatTimer } from "../../host/timer.ts";
 import { fakeCtx } from "../../../test/helpers/context.ts";
 import { fakeTheme, makeFakePi } from "../../../test/helpers/fakes.ts";
 import { dockSlot } from "./dock.ts";

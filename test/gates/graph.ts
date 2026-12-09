@@ -130,3 +130,31 @@ export function entriesOf(tree: Tree): string[] {
 		.filter((path) => path.split("/").length === 3)
 		.sort();
 }
+
+/** The machine's own roots: a floor that reads a file, spawns a process or opens a socket is not a
+ * floor — it is `host/`, which owns the machine, or a surface above it. */
+const IO_ROOTS: readonly string[] = [
+	"node:fs",
+	"node:child_process",
+	"node:net",
+	"node:http",
+	"node:https",
+	"node:tls",
+	"node:dgram",
+];
+
+/** One import as a floor rule reads it. */
+export interface FloorEdge {
+	readonly file: string;
+	readonly line: number;
+	readonly specifier: string;
+}
+
+/** The specifiers that reach the machine from the floor. */
+export function ioOffenders(specs: readonly FloorEdge[]): string[] {
+	return specs.flatMap((spec) => {
+		if (!spec.file.startsWith("lib/base/") || spec.file.endsWith(".test.ts")) return [];
+		if (!IO_ROOTS.some((root) => spec.specifier === root || spec.specifier.startsWith(`${root}/`))) return [];
+		return [`${spec.file}:${spec.line}: names ${spec.specifier} — the floor holds no I/O; put it in host/`];
+	});
+}

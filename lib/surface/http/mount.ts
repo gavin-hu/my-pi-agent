@@ -16,9 +16,9 @@
  */
 
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
-import type { BusAnswer } from "../../kernel/host/bus-request.ts";
-import { messageOf } from "../../kernel/core/errors.ts";
-import type { ArmTimer } from "../../kernel/core/timer.ts";
+import type { BusAnswer } from "../../host/bus-request.ts";
+import { messageOf } from "../../base/errors.ts";
+import type { ArmTimer } from "../../host/timer.ts";
 import type { IdleGrace } from "./sink.ts";
 import type { LoopbackHandler } from "./serve.ts";
 
@@ -97,7 +97,7 @@ export type MountSource = (spec: MountSpec) => Promise<MountOutcome>;
  * hanging or binding a rival socket.
  */
 export async function requestMount(pi: Pick<ExtensionAPI, "events">, spec: MountSpec): Promise<MountOutcome> {
-	const { requestOverBus } = await import("../../kernel/host/bus-request.ts");
+	const { requestOverBus } = await import("../../host/bus-request.ts");
 	return requestOverBus<MountOutcome, MountRequest>(pi, {
 		channel: HTTP_MOUNT_CHANNEL,
 		payload: (respond) => ({ spec, respond }),

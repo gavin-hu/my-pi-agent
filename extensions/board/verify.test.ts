@@ -2,8 +2,8 @@
  * The run a spot-check makes, over the tool: the command its card's contract names, and what the
  * sign records when it passes or refuses it.
  *
- * The state machine's answer is `lib/shared/workflow/signs.test.ts`, and the seam's is
- * `lib/shared/workflow/verify.test.ts`; what this suite proves is the wiring a model sees — that `review`
+ * The state machine's answer is `lib/record/workflow/signs.test.ts`, and the seam's is
+ * `lib/record/workflow/verify.test.ts`; what this suite proves is the wiring a model sees — that `review`
  * reads the contract's command, runs it before anything is written, and hands the store a result
  * (or refuses with a sentence that names the command). It is its own suite because
  * `extensions/board/signs.test.ts` is at the 400-line bar and a suite that is named in
@@ -27,8 +27,8 @@ import {
 import { boardResultText } from "../../test/helpers/fixtures/board-cards.ts";
 import { tempDir, withEnv } from "../../test/helpers/env.ts";
 import { makeTempTracker } from "../../test/helpers/git.ts";
-import { ENV_ROOT } from "../../lib/kernel/host/env.ts";
-import { speaks } from "../../lib/shared/board/sign.ts";
+import { ENV_ROOT } from "../../lib/host/env.ts";
+import { speaks } from "../../lib/record/board/sign.ts";
 import { actorOf } from "./domain/session.ts";
 import { noSizeGatesSentence, SIZE_GATES, SIZE_GATE_FILES } from "./domain/verify.ts";
 

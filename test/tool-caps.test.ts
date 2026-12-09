@@ -27,7 +27,7 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import { LANES, MAX_WAITING } from "../lib/shared/board/lane.ts";
+import { LANES, MAX_WAITING } from "../lib/record/board/lane.ts";
 import { MAX_BASE_LENGTH } from "../extensions/code-review/scope.ts";
 import { MAX_GIT_OUTPUT, MAX_PATH as GIT_PATH, MAX_REF as GIT_REF } from "../extensions/git/tool.ts";
 import { MAX_STEP_LENGTH } from "../extensions/plan/doc/projections.ts";
@@ -35,8 +35,8 @@ import { MAX_MEDIA_PATH, MAX_TEXT } from "../extensions/wechat/tools.ts";
 import { MAX_PATH_LENGTH as OPEN_PATH } from "../extensions/file-open/schema.ts";
 import { MAX_PATH_LENGTH as READ_PATH } from "../extensions/file-read/schema.ts";
 import { MAX_QUERY_LENGTH } from "../extensions/web-access/search/schema.ts";
-import { MAX_DEPENDS, MAX_NOTE, MAX_PATH, MAX_PATHS, MAX_PLAN, MAX_TITLE } from "../lib/shared/board/card.ts";
-import { MAX_CONTRACT } from "../lib/shared/board/contract.ts";
+import { MAX_DEPENDS, MAX_NOTE, MAX_PATH, MAX_PATHS, MAX_PLAN, MAX_TITLE } from "../lib/record/board/card.ts";
+import { MAX_CONTRACT } from "../lib/record/board/contract.ts";
 import { HEADER_MAX_WIDTH } from "../extensions/question/schema.ts";
 import { MESSAGE_FIELDS } from "../extensions/wechat/tools.ts";
 import { MAX_ENTRY_CHARS } from "../extensions/memory/schema.ts";
@@ -50,7 +50,7 @@ import {
 	MAX_PATTERN,
 	MAX_SOURCE,
 } from "../extensions/job/watch/schema.ts";
-import { MAX_LABEL } from "../lib/shared/session/who.ts";
+import { MAX_LABEL } from "../lib/record/session/who.ts";
 import {
 	MAX_CURSOR,
 	MAX_DISCARD,
@@ -58,10 +58,10 @@ import {
 	MAX_REFERENCE,
 	MIN_PATHS,
 } from "../extensions/session-bus/protocol.ts";
-import { MAX_CONTENT, MAX_PLAN_PATH } from "../lib/shared/todo/item.ts";
-import { type Verbs, verbsOf } from "../lib/shared/workflow/actions.ts";
+import { MAX_CONTENT, MAX_PLAN_PATH } from "../lib/record/todo/item.ts";
+import { type Verbs, verbsOf } from "../lib/record/workflow/actions.ts";
 import { MAX_OBJECTIVE } from "../extensions/goal/schema.ts";
-import { MAX_MESSAGE_TEXT } from "../lib/shared/session/mail.ts";
+import { MAX_MESSAGE_TEXT } from "../lib/record/session/mail.ts";
 import { MAX_BODY_CHARS } from "../extensions/web-access/fetch/config.ts";
 import { MAX_HEADERS, MAX_HEADER_VALUE, MAX_URL_LENGTH } from "../extensions/web-access/fetch/schema.ts";
 import { registeredTools, type SchemaNode } from "./helpers/registered.ts";

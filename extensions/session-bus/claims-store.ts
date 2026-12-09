@@ -5,7 +5,7 @@
  * Split out of `store.ts` when that module reached the line bar, and reached through a deferred import
  * rather than a static one — that entry has exactly the static module budget it is allowed, and one
  * more evaluation fails `test/dependencies.test.ts`. Nothing here is a module the entry does not
- * already hold: the layout comes from `lib/shared/session/layout.ts`, and the record layer arrives as
+ * already hold: the layout comes from `lib/record/session/layout.ts`, and the record layer arrives as
  * the store's own thunk, so the entry keeps one `import()` per target (#1211).
  *
  * Pure I/O over one directory, as the store is: the machine's own id is what a claim is stamped with
@@ -13,13 +13,13 @@
  */
 
 import { rm, stat } from "node:fs/promises";
-import { publishNew, readDocument, readDocuments } from "../../lib/kernel/core/files.ts";
-import { busPaths } from "../../lib/shared/session/layout.ts";
+import { publishNew, readDocument, readDocuments } from "../../lib/host/files.ts";
+import { busPaths } from "../../lib/record/session/layout.ts";
 import type { ClaimSeams } from "./store.ts";
 import type { ClaimConflict, ClaimRecord } from "./types.ts";
 
 /** The record layer's one thunk, which `store.ts` owns: this file defers no module of its own. */
-export type RecordTypes = () => Promise<typeof import("../../lib/shared/session/record.ts")>;
+export type RecordTypes = () => Promise<typeof import("../../lib/record/session/record.ts")>;
 
 /** The half of the store that owns the claims. */
 export interface ClaimsStore {

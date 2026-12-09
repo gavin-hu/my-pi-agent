@@ -13,22 +13,22 @@
  * Pure throughout: an id compare and a string, no clock and no file.
  */
 
-import { sameWord } from "../../../lib/shared/session/who.ts";
-import type { SessionPresence } from "../../../lib/shared/session/roster.ts";
-import { type Card, holds, normalizeNote } from "../../../lib/shared/board/card.ts";
-import { cardRef } from "../../../lib/shared/board/card.ts";
+import { sameWord } from "../../../lib/record/session/who.ts";
+import type { SessionPresence } from "../../../lib/record/session/roster.ts";
+import { type Card, holds, normalizeNote } from "../../../lib/record/board/card.ts";
+import { cardRef } from "../../../lib/record/board/card.ts";
 import {
 	isVerification,
 	normalizeInstruction,
 	SIGN_WORDS,
 	type Verification,
-} from "../../../lib/shared/board/contract.ts";
-import type { Lane } from "../../../lib/shared/board/lane.ts";
-import { terminal } from "../../../lib/shared/board/lane.ts";
+} from "../../../lib/record/board/contract.ts";
+import type { Lane } from "../../../lib/record/board/lane.ts";
+import { terminal } from "../../../lib/record/board/lane.ts";
 import { contractRoute } from "./artifact.ts";
 import { type Prepared, seatCannot } from "./answer.ts";
-import type { Actor } from "../../../lib/shared/board/contract.ts";
-import type { BoardAuthority, BoardWaiver } from "../../../lib/shared/board/settings.ts";
+import type { Actor } from "../../../lib/record/board/contract.ts";
+import type { BoardAuthority, BoardWaiver } from "../../../lib/record/board/settings.ts";
 import {
 	isPerson,
 	penHand,
@@ -37,7 +37,7 @@ import {
 	signedAs,
 	type SignKind,
 	speaks,
-} from "../../../lib/shared/board/sign.ts";
+} from "../../../lib/record/board/sign.ts";
 import type { HolderFact } from "./answer.ts";
 import { withoutRequest, owesAnnouncement, requestRefusal, signNote } from "./signs.ts";
 
