@@ -14,10 +14,10 @@
 
 import { boardCard } from "./fixtures/board-cards.ts";
 import type { Card } from "../../lib/record/board/card.ts";
-import { landCard } from "../../extensions/board/domain/land.ts";
-import { landScopeProblem, landSubject } from "../../extensions/board/domain/land-subject.ts";
-import { declaredSuites, suiteFileOf } from "../../extensions/board/domain/suite-declarations.ts";
-import type { LandingVerb } from "../../extensions/board/domain/verb.ts";
+import { landCard } from "../../extensions/board/card/land.ts";
+import { landScopeProblem, landSubject } from "../../extensions/board/card/land-subject.ts";
+import { declaredSuites, suiteFileOf } from "../../extensions/board/card/suite-declarations.ts";
+import type { LandingVerb } from "../../extensions/board/card/verb.ts";
 import type { RunGit } from "../../lib/host/git/runner.ts";
 
 export const BASE = "1111111111111111111111111111111111111111";

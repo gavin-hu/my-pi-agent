@@ -16,11 +16,11 @@ import { attempt } from "../../lib/base/errors.ts";
 import { SESSION_TTL_MS } from "../../lib/record/session/roster.ts";
 import { type Card } from "../../lib/record/board/card.ts";
 import { cardRef } from "../../lib/record/board/card.ts";
-import { reasonFor } from "./domain/reason.ts";
-import { buildRound } from "./domain/round.ts";
-import { readSeat, termText } from "./domain/seat-lease.ts";
+import { reasonFor } from "./card/reason.ts";
+import { buildRound } from "./card/round.ts";
+import { readSeat, termText } from "./card/seat-lease.ts";
 import type { BoardAuthority } from "../../lib/record/board/settings.ts";
-import type { BoardSession } from "./domain/session.ts";
+import type { BoardSession } from "./card/session.ts";
 import { namedRows, wordFor } from "../../lib/record/team/teammate.ts";
 import { fitLine } from "./board-context.ts";
 

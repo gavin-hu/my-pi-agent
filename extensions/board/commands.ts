@@ -22,9 +22,9 @@ import type { ExtensionAPI, ExtensionCommandContext } from "@earendil-works/pi-c
 import { cardRef, type Card } from "../../lib/record/board/card.ts";
 import { plainDoor } from "../../lib/base/text.ts";
 import { type Deliver } from "../../lib/record/session/client.ts";
-import type { BoardSession } from "./domain/session.ts";
+import type { BoardSession } from "./card/session.ts";
 import type { BoardDeferred } from "./index.ts";
-import type { VerifyRun } from "./domain/answer.ts";
+import type { VerifyRun } from "./card/answer.ts";
 import { boardTeamClause } from "./join.ts";
 import type { BoardPage, BoardPageStatus, StaleDrop } from "./page.ts";
 

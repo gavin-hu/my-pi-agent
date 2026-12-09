@@ -11,11 +11,11 @@
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import type { Deliver } from "../../lib/record/session/client.ts";
 import { BOARD_TOOL, CARD_TOOL } from "../../lib/host/tool-names.ts";
-import type { BoardSession } from "./domain/session.ts";
+import type { BoardSession } from "./card/session.ts";
 import type { BoardDeferred } from "./index.ts";
-import type { VerifyRun } from "./domain/answer.ts";
+import type { VerifyRun } from "./card/answer.ts";
 import { BOARD_VERBS, CARD_VERBS, verbHelp } from "../../lib/record/workflow/actions.ts";
-import { type BoardArgs, BoardParams, type CardArgs, CardParams } from "./domain/params.ts";
+import { type BoardArgs, BoardParams, type CardArgs, CardParams } from "./card/params.ts";
 import { renderBoardCall, renderBoardResult, renderCardCall, renderCardResult } from "./render.ts";
 
 /**
@@ -114,7 +114,7 @@ export function registerTools(
 		async execute(_toolCallId, params, _signal, _onUpdate, ctx) {
 			// The dispatch loads per call, as the board's does: the tool exists before any call does, so
 			// nothing about a verb's run is worth paying at registration.
-			const { runCard } = await import("./domain/card-dispatch.ts");
+			const { runCard } = await import("./card/card-dispatch.ts");
 			return runCard({ pi, runtime, ctx, deps, args: params as CardArgs });
 		},
 		renderCall: renderCardCall,

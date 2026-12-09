@@ -30,8 +30,8 @@ import { labelKey } from "../../../lib/record/session/who.ts";
 import { type TeammateRow, teammateOf } from "../../../lib/record/team/teammate.ts";
 import { type Card } from "../../../lib/record/board/card.ts";
 import { cardRef } from "../../../lib/record/board/card.ts";
-import { buildRound, type RoundSummary } from "../domain/round.ts";
-import { formatDecisions, historyLines, holdingLine, SCREEN_REFS, withLiveOwner } from "../domain/round-text.ts";
+import { buildRound, type RoundSummary } from "../card/round.ts";
+import { formatDecisions, historyLines, holdingLine, SCREEN_REFS, withLiveOwner } from "../card/round-text.ts";
 
 /**
  * Lines a reader gets before the rest is one elided count.

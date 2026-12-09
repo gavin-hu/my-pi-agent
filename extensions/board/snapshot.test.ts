@@ -16,8 +16,8 @@ import { mkdirSync, rmSync, statSync, utimesSync, writeFileSync } from "node:fs"
 import { join } from "node:path";
 import { BUS_DIR_NAME, INBOX_DIR_NAME, SESSIONS_DIR_NAME } from "../../lib/record/session/layout.ts";
 import type { RosterSession } from "../../lib/record/session/roster.ts";
-import { UNTOUCHED_MS } from "./domain/round.ts";
-import type { BoardStore } from "./domain/door.ts";
+import { UNTOUCHED_MS } from "./card/round.ts";
+import type { BoardStore } from "./card/door.ts";
 import { boardHarness } from "../../test/helpers/board.ts";
 import { advance } from "../../test/helpers/board-flow.ts";
 import { writeBusRecord } from "../../test/helpers/bus.ts";
@@ -28,7 +28,7 @@ import { settle, MTIME_MS } from "../../test/helpers/process.ts";
 
 import { createSnapshot, PILE_RESYNC_FRAMES, stampBus } from "./snapshot.ts";
 import { stubDeferred } from "../../test/helpers/board.ts";
-import { seatPlaceOf } from "./domain/seat-lease.ts";
+import { seatPlaceOf } from "./card/seat-lease.ts";
 
 const temps = makeTempTracker();
 afterAll(() => temps.flush());
