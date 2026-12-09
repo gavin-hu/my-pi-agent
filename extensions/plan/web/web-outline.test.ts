@@ -137,12 +137,7 @@ describe("review outline", () => {
 				{ id: "s-1", level: 1, line: 1, text: "Goal" },
 				{ id: "s-8", level: 2, line: 8, text: "Execution Steps" },
 			];
-			renderFacts(
-				{ done: 2, total: 5 },
-				[{ anchor: 0 }, { anchor: 4 }, { anchor: 9 }, { anchor: 12 }],
-				counters,
-				entries,
-			);
+			renderFacts({ done: 2, total: 5 }, [{ line: 0 }, { line: 4 }, { line: 9 }, { line: 12 }], counters, entries);
 			expect(nodes["step-fact"]?.hidden).toBe(false);
 			expect(nodes["step-fill"]?.style.width).toBe("40%");
 			expect(nodes["step-count"]?.textContent).toBe("2/5 ticked");

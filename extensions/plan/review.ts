@@ -17,7 +17,8 @@ import { ExtensionToolContext } from "@earendil-works/pi-coding-agent";
 import { messageOf } from "../../lib/base/errors.ts";
 import { askHuman, dialogLanguage, type InteractionLanguage, isRemoteTurn } from "../../lib/host/interaction.ts";
 import { FULL_SCREEN_OVERLAY } from "../../lib/surface/tui/frame.ts";
-import { feedbackSummary, type PlanAnnotation } from "./feedback.ts";
+import type { PlanNote } from "./ledger.ts";
+import { notesSummary } from "./doc/notes.ts";
 import { PlanStore, StoredPlan } from "./plans.ts";
 import { SectionDigest } from "./doc/digest.ts";
 import { ApprovalEffects } from "./types.ts";
@@ -40,13 +41,13 @@ interface PlanReviewChoice {
 
 /** What a review decided, and the plan state it decided on. */
 export type ReviewDecision =
-	| { action: "approve"; plan: StoredPlan; comments: PlanAnnotation[] }
+	| { action: "approve"; plan: StoredPlan; notes: PlanNote[] }
 	| {
 			action: "refine";
 			plan: StoredPlan;
 			/** The refinement request: the saved comments, or what the user typed. */
 			refinement: string;
-			comments: PlanAnnotation[];
+			notes: PlanNote[];
 			/** True when the request came from the browser, which is reported differently. */
 			fromBrowser: boolean;
 	  }
@@ -262,7 +263,7 @@ export async function reviewPlan(options: ReviewPlanOptions): Promise<ReviewDeci
 		const choice = await askPlanReview(ctx, plan, model);
 		baselines.markReviewed(plan.path, plan.content);
 
-		if (choice.action === "approve") return leave({ action: "approve", plan, comments: [] });
+		if (choice.action === "approve") return leave({ action: "approve", plan, notes: [] });
 		if (choice.action === "keep") return leave({ action: "keep", plan });
 		if (choice.action === "cancel") return leave({ action: "cancel", plan });
 		// An interrupt ends the turn, so it settles nothing: plan mode stays on and
@@ -273,7 +274,7 @@ export async function reviewPlan(options: ReviewPlanOptions): Promise<ReviewDeci
 			// An empty or cancelled editor returns to the review screen instead of
 			// being reported as "not approved".
 			if (!refinement) continue;
-			return { action: "refine", plan, refinement, comments: [], fromBrowser: false };
+			return { action: "refine", plan, refinement, notes: [], fromBrowser: false };
 		}
 		// An unrecognized action keeps planning rather than opening a server.
 		if (choice.action !== "browser") return { action: "keep", plan };
@@ -296,18 +297,18 @@ export async function reviewPlan(options: ReviewPlanOptions): Promise<ReviewDeci
 		}
 		const result = run.result;
 		if (result.status === "approved") {
-			return leave({ action: "approve", plan: result.plan, comments: result.annotations });
+			return leave({ action: "approve", plan: result.plan, notes: result.notes });
 		}
 		if (result.status === "saved") {
 			// A save with no comments asks for nothing, so it returns to the screen the
 			// way an empty refine editor does, instead of reporting a refinement nobody
 			// wrote.
-			const refinement = feedbackSummary(result.annotations);
+			const refinement = notesSummary(result.notes);
 			if (!refinement) {
 				plan = result.plan;
 				continue;
 			}
-			return { action: "refine", plan: result.plan, refinement, comments: result.annotations, fromBrowser: true };
+			return { action: "refine", plan: result.plan, refinement, notes: result.notes, fromBrowser: true };
 		}
 		// Cancelled or the tab closed: the file may have been rewritten underneath,
 		// so re-read it before showing the screen again, and end any page left for it.

@@ -33,12 +33,6 @@ describe("plan text — sanitizing and review comparison", () => {
 		expect(sectionDigests(["## **Goal**", "Ship it."].join("\n")).map((section) => section.title)).toEqual(["Goal"]);
 	});
 
-	test("digests the plan with its stored review comments removed", () => {
-		const plain = ["# Plan", "## Goal", "Ship it."].join("\n");
-		const withComment = ["# Plan", "## Goal", "Ship it.", "> [!REVIEW] make it concrete"].join("\n");
-		expect(sectionDigests(withComment)).toEqual(sectionDigests(plain));
-	});
-
 	test("sameSections reports an identical baseline as unchanged", () => {
 		const plan = ["# Plan", "## Goal", "Ship it."].join("\n");
 		expect(sameSections(sectionDigests(plan), sectionDigests(plan))).toBe(true);

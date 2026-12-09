@@ -23,6 +23,7 @@ import {
 	REVIEW_PAGE,
 	REVIEW_PAINT_MS,
 	launchReviewBrowser,
+	reviewNote,
 } from "../../../test/helpers/plan-browser.ts";
 
 let browser: TestBrowser;
@@ -48,25 +49,25 @@ describe.skipIf(REVIEW_CHROME === undefined)("the review's controls", () => {
 			const labels = await page.$$eval(".bf-block__add", (nodes) =>
 				nodes.map((node) => node.getAttribute("aria-label")),
 			);
+			// The H1 carries no control: a note is filed under a section, and the title has none.
 			expect(labels).toEqual([
-				"Comment on \u201cAdd rate limiting\u201d",
-				"Comment on \u201cStart with the token bucket.\u201d",
-				"Comment on \u201cRollout\u201d",
-				"Comment on \u201cShip behind a flag.\u201d",
+				"Note on \u201cStart with the token bucket.\u201d",
+				"Note on \u201cRollout\u201d",
+				"Note on \u201cShip behind a flag.\u201d",
 			]);
 			const badge = await page.$eval(".bf-block__count", (node) => ({
 				role: node.getAttribute("role"),
 				label: node.getAttribute("aria-label"),
 				text: node.textContent,
 			}));
-			expect(badge).toEqual({ role: "img", label: "1 review comment", text: "1" });
+			expect(badge).toEqual({ role: "img", label: "1 note", text: "1" });
 		} finally {
 			await local.close();
 		}
 	});
 
 	test("meets 24px on the rail and the card actions", async () => {
-		const local = await mountReview({ ...REVIEW_PAGE, annotations: [{ anchor: 1, comment: "mine" }] });
+		const local = await mountReview({ ...REVIEW_PAGE, notes: [reviewNote(1, "mine")] });
 		const page = await openReview(browser, local.url);
 		try {
 			const add = await page.$eval(".bf-block__add", (node) => {
@@ -105,10 +106,7 @@ describe.skipIf(REVIEW_CHROME === undefined)("the review's controls", () => {
 	test("reads a thread as a list of its cards", async () => {
 		const local = await mountReview({
 			...REVIEW_PAGE,
-			annotations: [
-				{ anchor: 1, comment: "first" },
-				{ anchor: 1, comment: "second" },
-			],
+			notes: [reviewNote(1, "first"), reviewNote(1, "second")],
 		});
 		const page = await openReview(browser, local.url);
 		try {
@@ -118,7 +116,7 @@ describe.skipIf(REVIEW_CHROME === undefined)("the review's controls", () => {
 			}));
 			expect(thread).toEqual({
 				role: "list",
-				label: "2 comments on \u201cStart with the token bucket.\u201d",
+				label: "2 notes on \u201cStart with the token bucket.\u201d",
 			});
 			const cards = await page.$$eval('.bf-comments[data-line="1"] .bf-comment', (nodes) =>
 				nodes.map((node) => ({ role: node.getAttribute("role"), tabindex: node.getAttribute("tabindex") })),
@@ -155,7 +153,7 @@ describe.skipIf(REVIEW_CHROME === undefined)("the review's controls", () => {
 			...REVIEW_PAGE,
 			role: "viewer",
 			canApprove: false,
-			annotations: [{ anchor: 1, comment: "hers", author: "priya" }],
+			notes: [reviewNote(1, "hers")],
 		});
 		const page = await openReview(browser, local.url);
 		try {
@@ -166,7 +164,7 @@ describe.skipIf(REVIEW_CHROME === undefined)("the review's controls", () => {
 	});
 
 	test("keeps focus on the card after Resolve and after an edit", async () => {
-		const local = await mountReview({ ...REVIEW_PAGE, annotations: [{ anchor: 1, comment: "mine to settle" }] });
+		const local = await mountReview({ ...REVIEW_PAGE, notes: [reviewNote(1, "mine to settle")] });
 		const page = await openReview(browser, local.url);
 		try {
 			await page.click(".bf-comment__actions button:nth-of-type(1)");
@@ -186,10 +184,7 @@ describe.skipIf(REVIEW_CHROME === undefined)("the review's controls", () => {
 	test("focuses the next card after a delete, and the block's control when the thread empties", async () => {
 		const local = await mountReview({
 			...REVIEW_PAGE,
-			annotations: [
-				{ anchor: 1, comment: "first" },
-				{ anchor: 1, comment: "second" },
-			],
+			notes: [reviewNote(1, "first"), reviewNote(1, "second")],
 		});
 		const page = await openReview(browser, local.url);
 		try {

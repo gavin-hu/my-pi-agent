@@ -241,9 +241,9 @@ export function watchSections(
 	};
 }
 
-/** One review comment, as the facts need it: the line it is anchored to. */
+/** One note, as the facts need it: the line it is drawn under, when the plan can place it. */
 export interface AnchoredComment {
-	anchor: number;
+	line?: number;
 	/** A settled note counts in the section's thread but not among the open ones. */
 	resolved?: true;
 }
@@ -264,7 +264,7 @@ export interface StepProgress {
  */
 export function renderFacts(
 	steps: StepProgress,
-	comments: readonly AnchoredComment[],
+	notes: readonly AnchoredComment[],
 	counters: Record<number, ClientNode>,
 	entries: readonly OutlineEntry[],
 ): void {
@@ -286,16 +286,16 @@ export function renderFacts(
 	if (total) {
 		// Open first, because a settled note is history: "3 open · 2 resolved" says what is
 		// left to answer, and the resolved half stays because the file keeps it.
-		const settled = comments.filter((comment) => comment.resolved === true).length;
-		const open = comments.length - settled;
+		const settled = notes.filter((note) => note.resolved === true).length;
+		const open = notes.length - settled;
 		total.textContent = settled === 0 ? String(open) : open + " open · " + settled + " resolved";
 	}
 	for (const line of Object.keys(counters)) {
 		const node = counters[Number(line)];
 		if (node) node.hidden = true;
 	}
-	for (const comment of comments) {
-		const section = sectionFor(entries, comment.anchor);
+	for (const note of notes) {
+		const section = sectionFor(entries, note.line ?? -1);
 		if (!section) continue;
 		const node = counters[section.line];
 		if (!node) continue;

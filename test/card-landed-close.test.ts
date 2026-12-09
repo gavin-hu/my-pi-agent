@@ -186,7 +186,7 @@ describe("a card's landing closes the plan it records", () => {
 		// A close written before digests named positions. Rewriting the stored block is the only way
 		// to hold one: nothing in this build writes a number any more.
 		const legacy = readFileSync(path, "utf-8").replace(
-			/("schema": 3)/,
+			/("schema": \d+)/,
 			`$1,\n  "closed": { "at": "2026-10-01T09:00:00.000Z", "unproven": [1] }`,
 		);
 		writeFileSync(path, legacy);

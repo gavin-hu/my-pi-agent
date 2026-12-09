@@ -43,7 +43,8 @@ export interface PlanRenderDeps {
 	blocks(): readonly IslandBlock[];
 	/** Whether this block is new or edited since the previous review; absent means no marks. */
 	changed?(line: number): boolean;
-	annotations(): readonly { anchor: number }[];
+	/** The notes this page holds, each with the line it is drawn under. */
+	notes(): readonly { line?: number }[];
 	activeIndex(): number;
 	setActiveIndex(index: number): void;
 	pendingQuote(): PendingQuote | null;
@@ -60,19 +61,15 @@ export interface PlanRenderDeps {
 	/** The block's content, from the Markdown half. */
 	renderBlock(wrap: ClientNode, block: IslandBlock): void;
 	/**
-	 * The promise, as the bands drawn above the plan: the island's `bands()` lines, the same ones
-	 * the terminal review renders, so the two surfaces cannot word it differently.
+	 * The gaps a review names, as the band drawn above the plan: the same lines the terminal review
+	 * renders, so the two surfaces cannot word them differently. Nothing is written there — a note
+	 * is filed under a section, so it hangs on a block like every other one.
 	 */
 	promise?(): readonly BandLine[];
-	/** The field notes the plan carries, so the band draws them after every repaint. */
-	fieldNotes?(): readonly unknown[];
-	/** Draw each row's notes and its "+" control, on the band this frame just built. */
-	renderFieldNotes?(band: ClientNode): void;
-	/** Open the composer on a promise row: the pointer's way into a field note. */
-	openField?(from: ClientNode): void;
-	/** The cards under one block, and the loose ones that lost their anchor. */
+	/** The notes under one block's line, drawn from the page's list rather than kept in the DOM. */
 	renderComments(scope: ClientNode, line: number, label: string): void;
-	renderCommentCards(scope: ClientNode, list: readonly unknown[]): void;
+	/** The notes this plan can no longer place, drawn in one box at the end. */
+	renderUnplaced(scope: ClientNode, list: readonly unknown[]): void;
 	/** The text a reader selected inside a block, used as the next comment's quote. */
 	selectionIn(wrap: ClientNode): string;
 	open(wrap: ClientNode, block: IslandBlock, quote: string): void;
@@ -123,18 +120,12 @@ export function promiseBand(lines: readonly BandLine[]): ClientNode {
 		if (line.kind === "run") {
 			const run = el("div", "bf-promise__run");
 			run.textContent = `$ ${line.text}`;
-			// Every row a reader can see is a row a note can name: the page anchors a composer here,
-			// and the store refuses a field or an item the plan draws no line for.
-			run.setAttribute("data-field", line.kind);
-			if (line.index !== undefined) run.setAttribute("data-index", String(line.index));
 			band.appendChild(run);
 			continue;
 		}
 		if (line.kind === "over" || line.kind === "because") {
 			const sub = el("div", "bf-promise__sub");
 			sub.textContent = `${line.kind}: ${line.text}`;
-			sub.setAttribute("data-field", line.kind);
-			if (line.index !== undefined) sub.setAttribute("data-index", String(line.index));
 			band.appendChild(sub);
 			continue;
 		}
@@ -147,10 +138,6 @@ export function promiseBand(lines: readonly BandLine[]): ClientNode {
 		}
 		const row = el("div", "bf-promise__row");
 		row.setAttribute("data-kind", line.kind);
-		// The field a note names, and the item within it: the same pair the store checks a note
-		// against, so the page cannot offer a row the plan would refuse.
-		row.setAttribute("data-field", line.kind);
-		if (line.index !== undefined) row.setAttribute("data-index", String(line.index));
 		// The first row of each kind is where the rail's entry lands: a group of checks is one
 		// place to jump to, not four.
 		const anchor = groupIds[line.kind];
@@ -224,13 +211,7 @@ export function renderPlanFrame(
 	// not a block, so it carries no comment anchor and no `data-line` — a reader meets it before the
 	// work, which is the order the decision is made in.
 	const promise = deps.promise?.() ?? [];
-	if (promise.length > 0) {
-		const band = promiseBand(promise);
-		planEl.appendChild(band);
-		// The notes on those rows, and the control that writes one: drawn from the page's list, so
-		// this frame and the next agree about what a reader has already written.
-		deps.renderFieldNotes?.(band);
-	}
+	if (promise.length > 0) planEl.appendChild(promiseBand(promise));
 	for (let index = 0; index < blocks.length; index++) {
 		const block = blocks[index];
 		if (block === undefined || block.kind === "blank") continue;
@@ -273,17 +254,19 @@ export function renderPlanFrame(
 			wrap.appendChild(half);
 		}
 		deps.renderBlock(wrap, block);
-		const mine = deps.annotations().filter((annotation) => annotation.anchor === block.start);
+		const mine = deps.notes().filter((note) => note.line === block.start);
 		if (mine.length > 0) wrap.classList.add("bf-block--commented");
 		const rail = el("div", "bf-block__rail");
 		// A settled review takes no new comment, and neither does a page that cannot write one:
 		// this control would open a composer whose note could never be saved, so it is not drawn
 		// rather than drawn and refused.
-		if (deps.settled?.() !== true && deps.canComment?.() !== false) {
+		// A note is filed under a section, so a block above the first one — the plan's H1 and its
+		// preamble — offers no control at all: the composer would have nothing to file it under.
+		if (deps.settled?.() !== true && deps.canComment?.() !== false && block.section !== undefined) {
 			const add = el("button", "bf-block__add");
 			add.type = "button";
 			add.textContent = "+";
-			add.setAttribute("aria-label", "Comment on \u201c" + label + "\u201d");
+			add.setAttribute("aria-label", "Note on \u201c" + label + "\u201d");
 			add.addEventListener("click", function () {
 				// Read at click time, not at render time: a selection made after this frame is
 				// the quote the reader means.
@@ -297,7 +280,7 @@ export function renderPlanFrame(
 		if (mine.length > 0) {
 			const badge = el("span", "bf-block__count");
 			badge.textContent = String(mine.length);
-			badge.title = mine.length === 1 ? "1 review comment" : mine.length + " review comments";
+			badge.title = mine.length === 1 ? "1 note" : mine.length + " notes";
 			badge.setAttribute("role", "img");
 			// A fact beside the thread, not a status: aria-live would announce the count on every
 			// frame and talk over the comment being written.
@@ -312,17 +295,12 @@ export function renderPlanFrame(
 		planEl.appendChild(wrap);
 		deps.renderComments(planEl, block.start, label);
 	}
-	const orphans = deps.annotations().filter((annotation) => !anchored[annotation.anchor]);
-	if (orphans.length > 0) {
-		const box = el("div", "bf-comments bf-comments--orphans");
-		box.setAttribute("role", "list");
-		box.setAttribute("aria-label", "Comments not attached to a current block");
-		const note = el("p");
-		note.textContent = "Comments not attached to a current block";
-		box.appendChild(note);
-		deps.renderCommentCards(box, orphans);
-		planEl.appendChild(box);
-	}
+	// A note whose section the plan no longer holds has no line to hang on, so it is drawn once,
+	// at the end, rather than dropped: the record is the reader's, and only its place is gone.
+	deps.renderUnplaced(
+		planEl,
+		deps.notes().filter((note) => note.line === undefined || anchored[note.line] !== true),
+	);
 	planEl.scrollTop = scrollTop;
 	// The DOM was rebuilt, so the active block's class is gone; restore it in place rather
 	// than scrolling, so the keyboard resumes where the reviewer was.
