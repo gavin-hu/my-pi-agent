@@ -23,7 +23,7 @@ import type { BoardStore } from "./card/door.ts";
 import type { LandSeat } from "./card/land-door.ts";
 import { landCardDoor } from "./card/land-door.ts";
 import { promiseEvidence } from "../../lib/record/board/sign.ts";
-import { SEAT_VERSION, type SeatNamer, type SeatRead } from "./card/seat-lease.ts";
+import { SEAT_VERSION, type SeatNamer, type SeatRead } from "./card/seat-text.ts";
 import { bench, claimedWithContract, type Session, seal } from "../../test/helpers/board-signs.ts";
 import { createFakePi } from "../../test/helpers/fakes.ts";
 import { boardResultText } from "../../test/helpers/fixtures/board-cards.ts";

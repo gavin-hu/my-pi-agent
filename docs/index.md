@@ -22,7 +22,7 @@ how to switch one off.
 
 ## What you get
 
-22 extensions, 6 packaged skills, and 2 themes, grouped by the work they serve: plan and
+23 extensions, 6 packaged skills, and 2 themes, grouped by the work they serve: plan and
 delegate, keep your work safe, reach the world, and the chrome around it. The
 [extension index](./extensions/README.md) lists every one with its tools and commands, and
 the [README](https://github.com/gavin-hu/my-pi-agent#what-you-get) carries the same catalog.

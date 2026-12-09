@@ -11,12 +11,29 @@
  * bus: a suite that means a leave or a join records it instead.
  */
 
-import { registerCommands, TEAM_COMMAND, type Announce } from "../../extensions/board/round/commands.ts";
+import { registerCommands, TEAM_COMMAND, type Announce } from "../../extensions/team/commands.ts";
 import type { Register, Unregister } from "../../lib/record/session/client.ts";
 import { boardHarness, type BoardHarnessOptions } from "./board.ts";
 import { fakeCtx } from "./context.ts";
 import { createFakePi } from "./fakes.ts";
 import { stubDeferred } from "./board.ts";
+import { lazy } from "../../lib/host/lazy.ts";
+import type { TeamDeferred, TeamWindow } from "../../extensions/team/window.ts";
+import type { BoardSession } from "../../extensions/board/card/session.ts";
+import { stubSession } from "./board.ts";
+
+/** The board's stub record plus the two modules only the round's own doors load. */
+export function teamDeferred(): TeamDeferred {
+	return {
+		...stubDeferred(),
+		seat: lazy(() => import("../../lib/record/team/seat.ts")),
+	};
+}
+
+/** A window over a stub board session: the reads a round makes, and nothing opened. */
+export function stubWindow(session: BoardSession = stubSession()): TeamWindow {
+	return { ...session, defer: teamDeferred() };
+}
 
 /** What a suite may vary beyond the board: the two doors that leave this session's box. */
 export interface TeamCommandOptions extends BoardHarnessOptions {
@@ -37,7 +54,8 @@ export function teamCommandHarness(now: number, track: NonNullable<BoardHarnessO
 			...(leave === undefined ? {} : { leave }),
 			...(announce === undefined ? {} : { announce }),
 		};
-		registerCommands(fake.pi, board.runtime, { ...deps, defer: stubDeferred() });
+		const window = { ...board.runtime, defer: teamDeferred() };
+		registerCommands(fake.pi, window, { ...deps, defer: teamDeferred() });
 		const command = fake.commands.get(TEAM_COMMAND);
 		if (!command) throw new Error("the team command was not registered");
 		const { ctx, notifications } = fakeCtx({
@@ -47,6 +65,6 @@ export function teamCommandHarness(now: number, track: NonNullable<BoardHarnessO
 			// the seat is an entry on it, and a case about a seated session needs both to see it.
 			...(boardOptions.branch === undefined ? {} : { branch: boardOptions.branch }),
 		});
-		return { fake, command, ctx, notifications, board };
+		return { fake, command, ctx, notifications, board, window };
 	};
 }

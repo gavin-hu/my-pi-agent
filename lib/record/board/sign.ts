@@ -17,7 +17,7 @@
  */
 
 import { pageSource } from "../../base/text.ts";
-import type { Card } from "./card.ts";
+import { type Card, owesHandoff } from "./card.ts";
 import type { Actor, Verification } from "./contract.ts";
 import { isTold, isVerification, normalizeInstruction } from "./contract.ts";
 import type { BoardAuthority } from "./settings.ts";
@@ -360,8 +360,8 @@ export function signRecord(card: Card, sign: SignKind): SignRecord | undefined {
  * One rule for every reader, because the person types one word: `requestRefusal` names the call that
  * asks for this sign, and `/board sign` hands the same word to the state machine. A `done` card owes
  * one too — that is how a hand-closed card gets its sign — so a lane that owes nothing gets the gate
- * whose own refusal says so. `workflow/signs.ts` keeps the narrower `signOfLane`, which names a
- * *presentation* and so answers none in a lane the work has left.
+ * whose own refusal says so. {@link signOfLane} keeps the narrower word, which names a *presentation*
+ * and so answers none in a lane the work has left.
  */
 export function signWord(card: Card): "approve" | "review" {
 	// The lane no longer separates the two signs once an approval opens `execute`: a presented ask, or a
@@ -370,4 +370,46 @@ export function signWord(card: Card): "approve" | "review" {
 	if (card.lane === "done") return "review";
 	if (card.contract?.request !== undefined || card.review !== undefined) return "review";
 	return "approve";
+}
+
+/**
+ * The word a lane's *presentation* is named by, or `undefined` in a lane that cannot make one: narrower
+ * than {@link signWord} on purpose, since a `done` card takes a spot-check by instruction and nobody
+ * presents work in a lane the work has left.
+ *
+ * Here rather than beside the writes that use it (#1553): the round counts a live request and the board
+ * prints it, so two entries ask it, and this is the floor's own vocabulary.
+ */
+export function signOfLane(card: Card): "approve" | "review" | undefined {
+	if (card.lane === "plan") return "approve";
+	if (card.lane === "execute") return "review";
+	return undefined;
+}
+
+/** The presentation a card owes a sign for, while the lane it is in can still write one. */
+export function liveRequest(card: Card): SignRequest | undefined {
+	// The ask belongs to the lane that can answer it (#1332): `signOfLane` is that lane's own rule, so a
+	// card in the pool, a park or the history carries no live request even though its record keeps one.
+	// That is what stops a released card advertising a keystroke the lane refuses, and what makes a
+	// parked card's ask go quiet until it resumes. The request itself is left to the write that ends it —
+	// a sign that answered it (`withoutRequest`), or a release that took the card out of its lane.
+	return signOfLane(card) === undefined ? undefined : card.contract?.request;
+}
+
+/**
+ * Whether the card's ledger is missing the record of a notice somebody owed it.
+ *
+ * A state about the card, not a decision about a write: `notices.ts` asks whether *this* call owes one,
+ * and this asks whether the card still reads as never told. Two notices make that true: a handoff the bus
+ * never took, wherever the card sits, and the sign that opens the move the card is on — `approve` in
+ * `plan`, `review` in `execute`. The rollup groups these cards and the transcript's row says so on the
+ * card, so the rule is stated here once for both of them.
+ *
+ * Here since #1553, because the round asks it too and two entries may not import each other.
+ */
+export function isUntold(card: Card): boolean {
+	if (owesHandoff(card)) return true;
+	if (card.lane !== "plan" && card.lane !== "execute") return false;
+	const record = signRecord(card, card.lane === "plan" ? "approve" : "review");
+	return record !== undefined && record.told === undefined;
 }

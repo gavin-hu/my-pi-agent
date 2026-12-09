@@ -90,25 +90,13 @@ export function announced(card: Card, op: Extract<CardOp, { kind: "announced" }>
 // --- The presentation -------------------------------------------------------
 
 /**
- * The word a lane's *presentation* is named by, or `undefined` in a lane that cannot make one: narrower
- * than `signWord` on purpose, since a `done` card takes a spot-check by instruction and nobody presents
- * work in a lane the work has left.
+ * The request a card owes a sign for, and the lane's own word for it.
+ *
+ * The bodies live in `lib/record/board/sign.ts` (#1553), because the round asks them too; they are
+ * re-exported here so every board caller keeps one import site. What a sign *writes*, and the refusals
+ * that guard it, stay below.
  */
-export function signOfLane(card: Card): "approve" | "review" | undefined {
-	if (card.lane === "plan") return "approve";
-	if (card.lane === "execute") return "review";
-	return undefined;
-}
-
-/** The presentation a card owes a sign for, while the lane it is in can still write one. */
-export function liveRequest(card: Card): SignRequest | undefined {
-	// The ask belongs to the lane that can answer it (#1332): `signOfLane` is that lane's own rule, so a
-	// card in the pool, a park or the history carries no live request even though its record keeps one.
-	// That is what stops a released card advertising a keystroke the lane refuses, and what makes a
-	// parked card's ask go quiet until it resumes. The request itself is left to the write that ends it —
-	// a sign that answered it (`withoutRequest`), or a release that took the card out of its lane.
-	return signOfLane(card) === undefined ? undefined : card.contract?.request;
-}
+export { liveRequest, signOfLane } from "../../../lib/record/board/sign.ts";
 
 /**
  * Why the person's word may not sign this card yet, or `undefined` when it may.

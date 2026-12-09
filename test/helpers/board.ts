@@ -23,7 +23,7 @@ import { shortId } from "../../lib/record/session/who.ts";
 import type { Claims } from "../../extensions/board/card/claims.ts";
 import { DEFAULT_BOARD_CONFIG } from "../../extensions/board/card/config.ts";
 import { MAX_WIP } from "../../lib/record/board/settings.ts";
-import { NO_ID_REFUSAL, refusalLine, seatHolderOf, takeSeat } from "../../extensions/board/card/seat-lease.ts";
+import { NO_ID_REFUSAL, refusalLine, seatHolderOf, takeSeat } from "../../extensions/board/card/seat-text.ts";
 import { actorOf, type BoardSession, openBoardSession, wordOf } from "../../extensions/board/card/session.ts";
 import { personActor } from "../../lib/record/board/sign.ts";
 import type { BoardStore } from "../../extensions/board/card/door.ts";
@@ -453,7 +453,7 @@ export function stubDeferred(): BoardDeferred {
 		dispatch: lazy(() => import("../../extensions/board/card/dispatch.ts")),
 		ended: lazy(() => import("../../extensions/board/ended.ts")),
 		enterGate: lazy(() => import("../../extensions/board/enter-gate.ts")),
-		join: lazy(() => import("../../extensions/board/card/join.ts")),
+		join: lazy(() => import("../../lib/record/team/join.ts")),
 		landing: lazy(() => import("../../extensions/board/card/landing.ts")),
 		leadContext: lazy(() => import("../../extensions/board/lead-context.ts")),
 		listing: lazy(() => import("../../extensions/board/card/listing.ts")),
@@ -464,7 +464,7 @@ export function stubDeferred(): BoardDeferred {
 		policy: lazy(() => import("../../lib/host/policy.ts")),
 		proof: lazy(() => import("../../extensions/board/card/proof.ts")),
 		runtime: lazy(() => import("../../extensions/board/runtime.ts")),
-		seatLease: lazy(() => import("../../extensions/board/card/seat-lease.ts")),
+		seatLease: lazy(() => import("../../extensions/board/card/seat-text.ts")),
 		self: lazy(() => import("../../lib/record/session/self.ts")),
 		staleNote: lazy(() => import("../../extensions/board/stale-note.ts")),
 		stateRead: lazy(() => import("../../extensions/board/state-read.ts")),

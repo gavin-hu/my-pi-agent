@@ -15,6 +15,7 @@ commands, the keys, the limits, and the settings worth changing.
 - [`session-bus`](./session-bus.md) — coordinate parallel Pi sessions on one repository.
 - [`serve`](./serve.md) — the session's one loopback server, shared by every browser surface.
 - [`board`](./board.md) — one shared feature board per repository, with the two signs a card needs.
+- [`team`](./team.md) — the round over that board: who is here, and the name a session answers to.
 - [`git`](./git.md) — read-only git inspection with no shell: ten verbs, and nothing that writes.
 - [`context`](./context.md) — see where the context window goes, and compact from the report.
 - [`worktree`](./worktree.md) — work in an isolated git worktree on its own branch.
@@ -79,7 +80,7 @@ built-in tools are not repeated here.
 | `/review` | [code-review](./code-review.md) | Serve a diff as a review page and open it; `status` and `stop` drive it. |
 | `/rewind` | [rewind](./rewind.md) | Pick an earlier prompt and restore the code, the conversation, or both. |
 | `/sessions` | [session-bus](./session-bus.md) | Who is working in this repository, what each session holds, and the mail waiting on it. |
-| `/team` | [board](./board.md) | The round: who is live, what each holds, and what waits on a signature; `join` and `leave` put you on it. |
+| `/team` | [team](./team.md) | The round: who is live, what each holds, and what waits on a signature; `join` and `leave` put you on it. |
 | `/todos` | [todo](./todo.md) | The whole task list, scrollable, when the rail's one line is not enough. |
 | `/watchers` | [job](./job.md) | List watchers, read their matches, and stop or clear them. |
 | `/wechat` | [wechat](./wechat.md) | The bridge's control screen; `login` pairs an account, `start` answers it. |

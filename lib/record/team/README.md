@@ -6,15 +6,21 @@ take that decides a name, the retirement that outlives a row, the `team` section
 and the rows a page draws.
 
 The direction is one way and it is a gate (`test/layering.test.ts`): nothing here reaches
-`workflow/`, an extension, or a surface. The one thing that needs the board is the retirement's
-locked write ([`../../../extensions/board/card/team-retired.ts`](../../../extensions/board/card/team-retired.ts)) — it stays above, because
-a lock is board state, not a team's.
+`workflow/`, an extension, or a surface. The board's records are below this rung and are reached
+freely — a card, a contract, a signature — so the seat's lease, the round's words and the membership
+table sit here rather than in either extension that prints them (#1553).
 
 | Module | Responsibility |
 |---|---|
 | [`teammate.ts`](./teammate.ts) | The team's key on a session record, and the row projection it makes. |
 | [`name.ts`](./name.ts) | The take: which name a session answers to, and the pool it draws from. |
 | [`retirement.ts`](./retirement.ts) | The retirement document: its shape, its parser, its path. |
+| [`team-retired.ts`](./team-retired.ts) | The retirement a build before `retirement.ts` wrote, read so a name it barred stays barred. |
+| [`standings-legacy.ts`](./standings-legacy.ts) | The old store's `standings` upgrade, run by the one door that names a session. |
+| [`join.ts`](./join.ts) | Membership: `onTeam`, `joinTeam`, `namePool`, `membershipAt`, and the tool offer that spends the same fact. |
+| [`seat.ts`](./seat.ts) | The seat's lease: its record, its four verbs under the board's lock, and the refusals they answer with. |
+| [`who.ts`](./who.ts) | What a session is called: `SessionName`, `wordOf`, `actorOf`, and `whoAt` over its seams. |
+| [`round-text.ts`](./round-text.ts) | What the round and a card's row print: the round's lines, its tallies, its history. |
 | [`tab.ts`](./tab.ts) | The Team tab's rows and the part of a frame's signature they own. |
 
 ### teammate.ts

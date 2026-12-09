@@ -9,8 +9,8 @@
 
 import { join } from "node:path";
 import type { Card } from "../../../lib/record/board/card.ts";
-import { buildRound } from "../../../extensions/board/card/round.ts";
-import { formatRound } from "../../../extensions/board/card/round-text.ts";
+import { buildRound } from "../../../lib/record/board/round.ts";
+import { formatRound } from "../../../lib/record/team/round-text.ts";
 import { missingSign } from "../../../extensions/board/card/lead.ts";
 import { CLAIM_NEXT, formatBoard, formatCard } from "../../../extensions/board/card/row.ts";
 import { slugify } from "../../../extensions/plan/plans.ts";

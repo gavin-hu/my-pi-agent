@@ -19,7 +19,7 @@ import {
 	type SeatNamer,
 	type SeatRead,
 	termText,
-} from "./card/seat-lease.ts";
+} from "./card/seat-text.ts";
 import type { LeadAnswer } from "./lead-command.ts";
 
 /** What one report was given: the record, this session's standing, and the words for both. */

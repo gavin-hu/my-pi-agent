@@ -32,7 +32,7 @@ import {
 } from "../../../lib/record/session/roster.ts";
 import { shortId } from "../../../lib/record/session/who.ts";
 import type { CardOwner } from "../../../lib/record/board/card.ts";
-import type { SeatHolder } from "./seat-lease.ts";
+import type { SeatHolder } from "./seat-text.ts";
 
 /** One addressee: what to send to, what to call it, and whether it is listening. */
 export interface Recipient {
