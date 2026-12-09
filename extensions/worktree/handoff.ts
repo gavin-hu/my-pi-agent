@@ -20,7 +20,12 @@ export interface Handoff {
 	/** The branch a merge would target, when it could be resolved. */
 	base: string | null;
 	/**
-	 * Commits on the branch that the base does not contain. Undefined when git could not
+	 * The ref the count and the verdict were read against — `main`, or `origin/main` for the published
+	 * trunk a landing moves. Absent when nothing resolved, and then `base` is all there is to name.
+	 */
+	ref?: string;
+	/**
+	 * Commits on the branch that the ref does not contain. Undefined when git could not
 	 * count them, which is not the same answer as zero: nothing is claimed from it.
 	 */
 	ahead: number | undefined;
@@ -46,6 +51,10 @@ function commits(count: number | undefined): string {
  */
 export function handoffLines(handoff: Handoff): string[] {
 	if (!handoff.branch) return ["Handoff: the worktree had no branch to hand off."];
+	// The trunk is named as the ref the verdict read, so a reader can tell an unpublished branch from
+	// an unfetched one: `origin/main` says the answer is about the published trunk, which is the ref a
+	// landing moves and a checkout's own `main` is not (#1571).
+	const trunk = handoff.ref ?? handoff.base;
 
 	if (handoff.base === null) {
 		return [
@@ -55,18 +64,18 @@ export function handoffLines(handoff: Handoff): string[] {
 	if (handoff.ahead === undefined) {
 		// A count git refused is not a branch with nothing on it: printing an empty handoff
 		// would invite the merge this cannot promise is safe.
-		return [`Handoff: ${handoff.branch} could not be counted against ${handoff.base} — check it before merging.`];
+		return [`Handoff: ${handoff.branch} could not be counted against ${trunk} — check it before merging.`];
 	}
 	if (handoff.merged || handoff.ahead === 0) {
 		// "Merged" is a claim that work landed; a branch with no commits of its own never had
 		// any to land, and saying so is what stops an empty worktree reading as finished.
 		const landed = handoff.merged && handoff.commits !== 0;
-		const state = landed ? `is merged into ${handoff.base}` : `has no commits beyond ${handoff.base}`;
+		const state = landed ? `is merged into ${trunk}` : `has no commits beyond ${trunk}`;
 		return [`Handoff: ${handoff.branch} ${state} — nothing to merge.`];
 	}
 
 	return [
-		`Handoff: ${handoff.branch} is ${commits(handoff.ahead)} ahead of ${handoff.base}.`,
+		`Handoff: ${handoff.branch} is ${commits(handoff.ahead)} ahead of ${trunk}.`,
 		`  merge:  git switch ${handoff.base} && git merge --no-ff ${handoff.branch}`,
 		`  or PR:  gh pr create --head ${handoff.branch} --fill`,
 	];
