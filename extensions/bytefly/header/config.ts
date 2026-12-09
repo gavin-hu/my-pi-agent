@@ -37,7 +37,14 @@ export interface HeaderConfig {
 	readonly showVersion: boolean;
 	/** Role for the mark's top line. */
 	readonly markRole: TuiRole;
-	/** Role for the mark's bottom line. */
+	/**
+	 * Role for the mark's bottom line.
+	 *
+	 * The second brand hue rather than a verdict: the mark judges nothing, and `warn` here was the
+	 * pack's one decorative use of an alarm colour — it read as "something is wrong" in the two rows
+	 * a session opens with, in the same amber a plan chip and an unpriced cost use. `hue2` resolves
+	 * through `mdListBullet`, so the mark is the brand's two hues and nothing else.
+	 */
 	readonly markAccentRole: TuiRole;
 	/** Role for the agent name. */
 	readonly nameRole: TuiRole;
@@ -71,7 +78,7 @@ export const HEADER_CONFIG: HeaderConfig = {
 	appName: "Pi",
 	showVersion: true,
 	markRole: "accent",
-	markAccentRole: "warn",
+	markAccentRole: "hue2",
 	nameRole: "label",
 	chromeRole: "meta",
 	detailRole: "faint",

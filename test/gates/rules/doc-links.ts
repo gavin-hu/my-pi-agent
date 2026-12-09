@@ -3,12 +3,11 @@
  *
  * A contributor follows every one of these links and renders every one of these anchors on GitHub,
  * and no compiler reads them: a renamed heading, a moved file, or an escape above the root is
- * invisible until a reader hits it. The rule itself is
- * `lib/kernel/core/markdown.ts`'s `resolveDocLink`, which the landing door reads too — one rule, not
- * a second copy here.
+ * invisible until a reader hits it. The rule itself is `test/gates/markdown.ts`'s `resolveDocLink`,
+ * which the landing door reads too — one rule, not a second copy here.
  */
 
-import { anchorsIn, linksIn, resolveDocLink } from "../../../lib/kernel/core/markdown.ts";
+import { anchorsIn, linksIn, resolveDocLink } from "../markdown.ts";
 import type { Law } from "../law.ts";
 import { type Tree, withFiles } from "../tree.ts";
 

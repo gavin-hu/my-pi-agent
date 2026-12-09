@@ -1,9 +1,8 @@
 import { describe, expect, test } from "bun:test";
 import { visibleWidth } from "@earendil-works/pi-tui";
-import { GLYPHS, STATUS_KEYS } from "../../../lib/surface/tui/glyphs.ts";
+import { GLYPHS, SEPARATORS, STATUS_KEYS } from "../../../lib/surface/tui/glyphs.ts";
 import { fakeTheme } from "../../../test/helpers/fakes.ts";
 import { fullSnapshot, usageOf } from "../../../test/helpers/fixtures/footer.ts";
-import { CONFIG } from "./config.ts";
 import { RenderCache } from "../../../lib/surface/tui/render-cache.ts";
 import type { StatusSnapshot } from "./types.ts";
 import { snapshotKey } from "./render/key.ts";
@@ -177,6 +176,32 @@ describe("line layout", () => {
 		expect(renderLine(line1, 100, fakeTheme)).not.toContain(`${GLYPHS.plan} plan`);
 	});
 
+	test("gives up the gauge's blocks before any fact on the resource line", () => {
+		const [, line2] = buildLines(fullSnapshot(), fakeTheme, "/home/u");
+		const cells = (line: string): number =>
+			[...line].filter((cell) => cell === GLYPHS.gaugeFull || cell === GLYPHS.gaugeEmpty).length;
+		const facts = ["62%", "/200k", "$0.31", "R96k CH 87%", "opus-4.5"];
+		const kept = (width: number): { cells: number; missing: number } => {
+			const line = renderLine(line2, width, fakeTheme);
+			return { cells: cells(line), missing: facts.filter((fact) => !line.includes(fact)).length };
+		};
+
+		// At a width nothing can squeeze, the meter draws all ten blocks.
+		expect(kept(400)).toEqual({ cells: 10, missing: 0 });
+
+		// No width may lose a fact while the ladder is still full: the blocks are the picture of
+		// the number beside them, so they are what a short bar spends first.
+		for (let width = 12; width <= 120; width++) {
+			if (kept(width).missing > 0) expect(kept(width).cells, `width ${String(width)}`).toBeLessThanOrEqual(5);
+		}
+
+		// And the ladder does step while every fact survives, which is the point of the order.
+		const stepped = [...Array(109).keys()].map((offset) => 120 - offset).filter((width) => kept(width).missing === 0);
+		expect(stepped.length).toBeGreaterThan(0);
+		expect(Math.max(...stepped.map((width) => kept(width).cells))).toBe(10);
+		expect(Math.min(...stepped.map((width) => kept(width).cells))).toBeLessThanOrEqual(5);
+	});
+
 	test("drops low-priority segments as the width shrinks", () => {
 		const [, line2] = buildLines(fullSnapshot(), fakeTheme, "/home/u");
 		const narrow = renderLine(line2, 40, fakeTheme);
@@ -257,7 +282,7 @@ describe("line layout", () => {
 		const [line1, line2] = buildLines(fullSnapshot(), fakeTheme, "/home/u");
 		const rendered = renderLine(line2, 100, fakeTheme);
 
-		expect(rendered).toContain(`${GLYPHS.plan} plan${CONFIG.separators.item}`);
+		expect(rendered).toContain(`${GLYPHS.plan} plan${SEPARATORS.item}`);
 		expect(renderLine(line1, 100, fakeTheme)).not.toContain(`${GLYPHS.plan} plan`);
 	});
 

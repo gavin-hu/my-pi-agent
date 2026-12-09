@@ -19,11 +19,7 @@
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { type BusAnswer, requestOverBus } from "./bus-request.ts";
 import { dialogLanguage, isRemoteTurn, type UIContextCarrier } from "./interaction.ts";
-import type { SessionMode } from "./mode-state.ts";
 import { PLAN_TOOL } from "./tool-names.ts";
-
-/** A mode that refuses code: the two a session gates, never `auto`. */
-export type LeashedMode = Exclude<SessionMode, "auto">;
 
 /** EventBus channel on which a caller asks `plan` to flip the mode. */
 export const PLAN_TOGGLE_REQUEST = "my-pi-agent/plan-mode/toggle";
@@ -54,14 +50,14 @@ export const PLAN_CONSENT =
 /** The short remote consent; the full read-only summary stays in the tool docs. */
 export const PLAN_CONSENT_SHORT =
 	"Enter read-only plan mode? Writes and mutating tools are disabled until you approve a plan.";
-export const PLAN_CONSENT_SHORT_ZH = "进入只读 plan 模式？批准计划前会禁用写入和修改。";
+const PLAN_CONSENT_SHORT_ZH = "进入只读 plan 模式？批准计划前会禁用写入和修改。";
 
 /** The one-entry answer to the ask; the entry is not remembered. */
 export const PLAN_ENTER_ONCE = "Allow once";
 /** The answer that stops the ask for the rest of the session. */
 export const PLAN_ENTER_SESSION = "Allow for this session";
-export const PLAN_ENTER_ONCE_ZH = "仅本次";
-export const PLAN_ENTER_SESSION_ZH = "本会话内允许";
+const PLAN_ENTER_ONCE_ZH = "仅本次";
+const PLAN_ENTER_SESSION_ZH = "本会话内允许";
 
 /**
  * The ask's two answers, in the language the turn is answered in, so a phone reads

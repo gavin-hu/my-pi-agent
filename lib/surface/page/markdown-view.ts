@@ -29,20 +29,6 @@
  * each block's primitive and its text.
  */
 
-/** What a page may differ on. Every field is optional, and an absent one is the document's default. */
-export interface MarkdownPolicy {
-	/**
-	 * A block a page draws itself, returning `true` when it did — a plan's claim/proof row is that
-	 * page's primitive and no other page has a notation for it. Absent, the walk draws every block.
-	 */
-	block?(container: unknown, block: unknown, source: MarkdownSource): boolean;
-	/** The tag a heading is drawn as, or `null` for a page that refuses a heading ladder (a note). */
-	heading?(level: number): string | null;
-	/** The inline renderer, when a page needs its own link policy. Absent, the shared one is used. */
-	/** The container the atoms are appended to: an element, whatever the page calls one. */
-	inline?(into: unknown, text: string): void;
-}
-
 /** What a caller passes: the scan's blocks, and the fence HTML a server may have highlighted. */
 export interface MarkdownSource {
 	/** The blocks, in document order — the caller scanned them; this walk never splits text. */
@@ -311,15 +297,6 @@ export const MARKDOWN_VIEW_JS = String.raw`  // Copy only text and tok-* spans o
     var value = text === undefined || text === null ? "" : String(text);
     renderLines(container, value.split("\n"), policy);
   }`;
-
-/**
- * {@link MARKDOWN_VIEW_JS} as a served module, for a page that imports its kit.
- *
- * The same three reads the fragment has in a page's scope: `el` from the runtime beside it, and
- * `renderInline` and `shape` from the kit modules a page already loads. `copyTokens`, `isFence` and
- * `text` stay private — they are the walk's own decisions, not a page's tools.
- */
-export const MARKDOWN_VIEW_MODULE_JS = `import { el } from "./runtime.js";\nimport { renderInline } from "./inline.js";\nimport { shape } from "./shape.js";\n\n${MARKDOWN_VIEW_JS}\n\nexport { renderBlock, renderMarkdown, renderProse };\n`;
 
 /**
  * The policy a card's note draws with: a note is prose in a card, so it takes no heading ladder and

@@ -37,11 +37,11 @@ const ROLES: ReadonlyArray<readonly [token: string, variable: string]> = [
 	["--surface", "canvasSubtle"],
 	["--text", "text"],
 	["--muted", "muted"],
-	["--accent", "blue"],
-	["--accent-alt", "purple"],
-	["--accent-2", "pink"],
-	["--success", "green"],
-	["--danger", "red"],
+	["--accent", "accent"],
+	["--accent-alt", "accentAlt"],
+	["--accent-2", "code"],
+	["--success", "success"],
+	["--danger", "danger"],
 	["--success-soft", "successBg"],
 	["--danger-soft", "errorBg"],
 ];
@@ -126,9 +126,6 @@ const DERIVED: Record<
 		shadow2: "0 8px 24px rgba(16,24,40,.12),0 1px 3px rgba(16,24,40,.08)",
 	},
 };
-
-/** The per-appearance steps above, for tests that hold a derivation to its inputs. */
-export const WEB_DERIVATION = DERIVED;
 
 /** Theme-independent scales: fonts, sizes, spacing, radius, motion, focus. */
 const SCALES =
@@ -245,14 +242,14 @@ function paletteOf(appearance: Appearance): Record<string, string> {
 	tokens["--border-strong"] = mix(theme.vars.canvas ?? "", theme.vars.text ?? "", steps.borderStrongStep);
 	// One step above `--surface`, for a block that must read as a plane rather than an outline.
 	tokens["--raised"] = mix(theme.vars.canvasSubtle ?? "", theme.vars.text ?? "", steps.raisedStep);
-	// Small warn text is a page's need rather than a terminal's, so the colour is the theme's yellow
+	// Small warn text is a page's need rather than a terminal's, so the colour is the theme's warning
 	// stepped toward the text per appearance — the one reason this token is derived here instead of
 	// mapped in `ROLES`. Ratios live with the step.
-	tokens["--warn"] = mix(theme.vars.yellow ?? "", theme.vars.text ?? "", steps.warnStep);
-	tokens["--accent-soft"] = rgba(theme.vars.blue ?? "", steps.accentAlpha);
+	tokens["--warn"] = mix(theme.vars.warning ?? "", theme.vars.text ?? "", steps.warnStep);
+	tokens["--accent-soft"] = rgba(theme.vars.accent ?? "", steps.accentAlpha);
 	tokens["--search-soft"] = mix(theme.vars.searchBg ?? "", theme.vars.canvas ?? "", steps.searchStep);
-	// A label on the accent fill is the canvas colour: the light theme's dark blue takes white,
-	// and the dark theme's light blue takes the canvas it sits on.
+	// A label on the accent fill is the canvas colour: the light theme's deep cyan takes white,
+	// and the dark theme's pale cyan takes the canvas it sits on.
 	tokens["--on-accent"] = theme.vars.canvas ?? "";
 	// The one token whose value is an image: a drawn control's tick, stroked in the canvas above.
 	tokens["--tick"] = tickOf(appearance);

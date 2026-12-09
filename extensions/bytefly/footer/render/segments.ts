@@ -12,7 +12,7 @@ import { stripTerminalSequences } from "@earendil-works/pi-tui";
 import { formatTokens, sanitize, sanitizeLine } from "../../../../lib/kernel/core/text.ts";
 import { gaugeBar } from "../../../../lib/surface/tui/gauge.ts";
 import { GLYPHS } from "../../../../lib/surface/tui/glyphs.ts";
-import { chip } from "../../../../lib/surface/tui/rows.ts";
+import { chip, separatorInk } from "../../../../lib/surface/tui/rows.ts";
 import { paint } from "../../../../lib/surface/tui/tokens.ts";
 import { CONFIG } from "../config.ts";
 import { contextRole, formatCost, formatCwd, formatPercent, thinkingColor, truncateLabel } from "./format.ts";
@@ -64,7 +64,7 @@ export function teammateSegment(snapshot: StatusSnapshot, theme: Theme): Segment
 		id: "teammate",
 		weight: 3,
 		droppable: true,
-		separator: faint(theme, CONFIG.separators.item),
+		separator: separatorInk(theme),
 		forms,
 	};
 }
@@ -77,7 +77,7 @@ export function branchSegment(snapshot: StatusSnapshot, theme: Theme): Segment |
 		id: "branch",
 		weight: 1,
 		droppable: true,
-		separator: faint(theme, CONFIG.separators.item),
+		separator: separatorInk(theme),
 		forms: [chip(theme, icon, snapshot.branch, detached ? "warn" : "meta")],
 	};
 }
@@ -86,7 +86,7 @@ export function worktreeSegment(snapshot: StatusSnapshot, theme: Theme): Segment
 	const raw = snapshot.statuses.get(CONFIG.worktreeStatusKey);
 	if (!raw) return null;
 	const icon = CONFIG.icons.worktree;
-	const separator = faint(theme, CONFIG.separators.item);
+	const separator = separatorInk(theme);
 	const label = chipLabel(raw);
 	if (!label) {
 		return { id: "worktree", weight: 3, droppable: true, separator, forms: [paint(theme, "ok", icon)] };
@@ -103,18 +103,20 @@ export function worktreeSegment(snapshot: StatusSnapshot, theme: Theme): Segment
  *
  * One server serves every page of a session, so there is one number to draw: the chip
  * the `serve` extension publishes, with the glyph alone as the form that survives a bar
- * too narrow for a port.
+ * too narrow for a port. One ink, because a cell painted in two colours reads as two things:
+ * the port is a place the session is holding, like the seat's `⚑ lead`, so both halves wear
+ * the accent — green stays the worktree's.
  */
 export function portsSegment(snapshot: StatusSnapshot, theme: Theme): Segment | null {
-	const chip = snapshot.statuses.get(CONFIG.httpStatusKey);
-	if (chip === undefined) return null;
-	const icon = paint(theme, "ok", CONFIG.icons.http);
-	const port = chipLabel(chip);
+	const published = snapshot.statuses.get(CONFIG.httpStatusKey);
+	if (published === undefined) return null;
+	const icon = paint(theme, "accent", CONFIG.icons.http);
+	const port = chipLabel(published);
 	return {
 		id: "ports",
 		weight: 3,
 		droppable: true,
-		separator: faint(theme, CONFIG.separators.item),
+		separator: separatorInk(theme),
 		forms: [...new Set([port ? `${icon} ${paint(theme, "accent", port)}` : icon, icon])],
 	};
 }
@@ -139,7 +141,7 @@ export function alertSegment(snapshot: StatusSnapshot, theme: Theme): Segment | 
 		.map(([, value]) => sanitize(value))
 		.filter(Boolean);
 	if (alerts.length === 0) return null;
-	const separator = faint(theme, CONFIG.separators.item);
+	const separator = separatorInk(theme);
 	return {
 		id: "alert",
 		weight: 1,
@@ -191,7 +193,7 @@ export function modesSegment(snapshot: StatusSnapshot, theme: Theme): Segment | 
 		.map(([, value]) => sanitize(value))
 		.filter(Boolean);
 	if (others.length === 0) return null;
-	const full = others.join(faint(theme, CONFIG.separators.item));
+	const full = others.join(separatorInk(theme));
 	// The compact form keeps each status's own colour (see `compactStatus`); a
 	// two-token badge keeps its count (`↺ 2` -> `↺2`) instead of collapsing to a
 	// bare icon.
@@ -202,11 +204,19 @@ export function modesSegment(snapshot: StatusSnapshot, theme: Theme): Segment | 
 		// `⎇` is the only thing on the bar that says where the work will land.
 		weight: 2,
 		droppable: true,
-		separator: faint(theme, CONFIG.separators.item),
+		separator: separatorInk(theme),
 		forms: [full, icons],
 	};
 }
 
+/**
+ * The context meter: the share of the window in use, with its gauge stepped down first.
+ *
+ * `weight: 1` used to hold two rules that disagree — the number must never drop, the gauge must
+ * never shrink — and the first won, so ten blocks outlived `/200k`, the price and the token
+ * counts. `CONFIG.gaugeShape` splits them: the ladder is the first thing a short bar spends, and
+ * its floor is the number.
+ */
 export function contextSegment(snapshot: StatusSnapshot, theme: Theme): Segment {
 	const percent = snapshot.context.percent;
 	const role = contextRole(percent);
@@ -219,7 +229,13 @@ export function contextSegment(snapshot: StatusSnapshot, theme: Theme): Segment 
 	);
 	// The mode always leads this segment, so the separator prints on every frame;
 	// the gauge's offset is the mode's width, not whether one is present.
-	return { id: "context", weight: 1, droppable: false, separator: faint(theme, CONFIG.separators.item), forms };
+	return {
+		id: "context",
+		weight: CONFIG.gaugeShape,
+		droppable: false,
+		separator: separatorInk(theme),
+		forms,
+	};
 }
 
 export function windowSegment(snapshot: StatusSnapshot, theme: Theme): Segment | null {
@@ -233,38 +249,50 @@ export function windowSegment(snapshot: StatusSnapshot, theme: Theme): Segment |
 	};
 }
 
+// The money family has one rule: the session total wears `meta`, every breakdown member — delegated
+// spend, token directions, cache — wears `faint`. A family painted at two unmarked levels reads as
+// two weights of fact, and the dimmest member here was the cache rate, which is the reason the bill
+// is small.
+
 /**
- * What the session cost, and how many records the total leaves out.
+ * What the session spent, as one total.
  *
- * A session whose every record went unpriced has a total of zero, and a segment that
- * vanished at zero was the loudest version of the silence: nothing on the bar said the
- * work was unpriced rather than free. So the count is its own fact, and the price comes
- * first where there is one — the narrower forms drop the price before the warning.
- *
- * The figure is everything the session spent, its child runs included, so the bar's one
- * total is the same number `↳` breaks down: the session's own cost is the subtraction.
+ * The figure is everything the session cost, its child runs included, so the bar's one total is the
+ * same number `↳` breaks down: the session's own cost is the subtraction. The records the total
+ * leaves out are `unpricedSegment`'s fact on the identity line — the count used to ride here, which
+ * made a price and a warning one segment competing for the same columns, and left a session with
+ * nothing priced showing a `$0.00` nobody should read as free.
  */
 export function costSegment(snapshot: StatusSnapshot, theme: Theme): Segment | null {
-	const { cost, unpriced } = snapshot.usage;
-	const children = snapshot.delegation.usage.cost;
-	const total = cost + children;
-	if (total === 0 && unpriced === 0) return null;
-	const price = paint(theme, "meta", formatCost(total, snapshot.currency));
-	const leftOut = unpriced === 1 ? "1 unpriced" : `${unpriced} unpriced`;
-	// A zero total says nothing a reader can use, so the price form appears only once
-	// there is a spend to show it beside.
-	const priced = total === 0 ? [] : [price];
-	const forms = [
-		`${price}${faint(theme, CONFIG.separators.item)}${paint(theme, "warn", leftOut)}`,
-		paint(theme, "warn", leftOut),
-		...priced,
-	];
+	const total = snapshot.usage.cost + snapshot.delegation.usage.cost;
+	if (total === 0) return null;
 	return {
 		id: "cost",
 		weight: 2,
 		droppable: true,
-		separator: faint(theme, CONFIG.separators.item),
-		forms: unpriced === 0 ? [price] : forms,
+		separator: separatorInk(theme),
+		forms: [paint(theme, "meta", formatCost(total, snapshot.currency))],
+	};
+}
+
+/**
+ * The records nothing could price: the identity line's second decision.
+ *
+ * A total that leaves records out is a reading a reader cannot use, and it is a gap they act on
+ * (`/bytefly prices` names each model's key) rather than a measurement — so it sits in the run that
+ * starts with an alert, not inside the price. `droppable: false` with a compact floor: the count may
+ * shrink to `?3`, never to silence, because a silent bar was the whole reason the count exists.
+ */
+export function unpricedSegment(snapshot: StatusSnapshot, theme: Theme): Segment | null {
+	const { unpriced } = snapshot.usage;
+	if (unpriced === 0) return null;
+	const leftOut = unpriced === 1 ? "1 unpriced" : `${unpriced} unpriced`;
+	return {
+		id: "unpriced",
+		weight: 2,
+		droppable: false,
+		separator: separatorInk(theme),
+		forms: [paint(theme, "warn", leftOut), paint(theme, "warn", `${GLYPHS.unknown}${unpriced}`)],
 	};
 }
 
@@ -279,18 +307,19 @@ export function delegationSegment(snapshot: StatusSnapshot, theme: Theme): Segme
 	const icon = CONFIG.icons.delegation;
 	const cost = formatCost(usage.cost, snapshot.currency);
 	// Detailed first; the run count survives longer than the price, because "some
-	// delegation happened" is the part a narrow bar can still say.
+	// delegation happened" is the part a narrow bar can still say. One ink: the total is the
+	// family's brightest member, and this is the subtraction beside it.
 	const forms = [
-		`${paint(theme, "meta", `${icon} ${runs} · ${cost}`)}`,
-		`${paint(theme, "meta", `${icon} ${cost}`)}`,
-		paint(theme, "meta", `${icon} ${runs}`),
-		paint(theme, "meta", icon),
+		paint(theme, "faint", `${icon} ${runs} · ${cost}`),
+		paint(theme, "faint", `${icon} ${cost}`),
+		paint(theme, "faint", `${icon} ${runs}`),
+		paint(theme, "faint", icon),
 	];
 	return {
 		id: "delegation",
 		weight: 4,
 		droppable: true,
-		separator: faint(theme, CONFIG.separators.item),
+		separator: separatorInk(theme),
 		forms,
 	};
 }
@@ -305,7 +334,7 @@ export function tokensSegment(snapshot: StatusSnapshot, theme: Theme): Segment |
 		id: "tokens",
 		weight: 4,
 		droppable: true,
-		separator: faint(theme, CONFIG.separators.item),
+		separator: separatorInk(theme),
 		forms: [faint(theme, parts.join(" "))],
 	};
 }
@@ -325,7 +354,7 @@ export function cacheSegment(snapshot: StatusSnapshot, theme: Theme): Segment | 
 		id: "cache",
 		weight: 5,
 		droppable: true,
-		separator: faint(theme, CONFIG.separators.item),
+		separator: separatorInk(theme),
 		forms: [faint(theme, parts.join(" "))],
 	};
 }
@@ -365,7 +394,7 @@ export function thinkingSegment(snapshot: StatusSnapshot, theme: Theme): Segment
 		id: "thinking",
 		weight: 2,
 		droppable: true,
-		separator: faint(theme, CONFIG.separators.item),
+		separator: separatorInk(theme),
 		forms: [theme.fg(color, level)],
 	};
 }

@@ -36,6 +36,20 @@ describe("line composition", () => {
 		expect(ids(line1.right)).toEqual(["alert", "statuses", "branch"]);
 	});
 
+	test("draws the unpriced count beside the alert, above the location chips", () => {
+		const usage = usageOf({ cost: 1.23, unpriced: 2, unpricedModels: [{ key: "a/b", records: 2 }] });
+		const [line1, line2] = buildLines(fullSnapshot({ usage }), fakeTheme, "/home/u");
+
+		// A decision, not a measurement: the count is line 1's, and the price is only a price.
+		expect(ids(line1.right)).toEqual(["unpriced", "branch", "worktree"]);
+		expect(ids(line2.left)).toEqual(["mode", "context", "window", "cost"]);
+		expect(line2.left.find((segment) => segment.id === "cost")?.forms).toEqual(["$1.23"]);
+
+		const statuses = new Map([[STATUS_KEYS.jobsFailure, `${GLYPHS.jobsFailure} 1`]]);
+		const [withAlert] = buildLines(fullSnapshot({ usage, statuses }), fakeTheme, "/home/u");
+		expect(ids(withAlert.right)).toEqual(["alert", "unpriced", "branch"]);
+	});
+
 	test("routes the page port to line 1 right, as one segment", () => {
 		const statuses = new Map([[STATUS_KEYS.http, `${GLYPHS.http} 4780`]]);
 		const [line1, line2] = buildLines(fullSnapshot({ statuses }), fakeTheme, "/home/u");

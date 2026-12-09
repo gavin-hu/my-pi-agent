@@ -12,7 +12,7 @@
 
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { WEB_THEME_TOKENS } from "../../../lib/surface/web/tokens.ts";
-import { over, ratio } from "../../../lib/surface/web/contrast.ts";
+import { over, ratio } from "../../../test/helpers/palette-contrast.ts";
 import { makeClock } from "../../../test/helpers/clock.ts";
 import { seedWorkingBoard } from "../../../test/helpers/board-fixture.ts";
 import {

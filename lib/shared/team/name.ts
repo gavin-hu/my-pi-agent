@@ -149,9 +149,3 @@ export function freeNames(pool: Pick<NamePool, "teammates" | "worn" | "retired">
 export function takenNotice(name: string, taker: string): string {
 	return `${taker} took the label "${name}" — \`/team join ${name}\` takes it back.`;
 }
-
-/** Whether `name` is one of the team's, compared without case the way a label is addressed. */
-export function isTeammate(name: string | null | undefined, team: readonly string[]): boolean {
-	if (name === null || name === undefined) return false;
-	return team.some((member) => sameWord(member, name));
-}
