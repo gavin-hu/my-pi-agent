@@ -3,8 +3,8 @@
 The board is one list of features for a repository, worked by every session on it. This tool is the
 **collection**: it reads the list, puts a card on it, moves the seat, and sweeps finished work away. One
 card's own life — taking it, designing it, contracting it, signing it, closing it — is [`card`](card.md)'s.
-`/team` is the round over the same list: who is here, what each holds, and what waits on a signature.
-Two signatures are needed before a card ships, and the lane records which one is owed.
+The round over that list — who is here, what each holds, and the name a session answers to — is
+[`team`](team.md)'s. Two signatures are needed before a card ships, and the lane records which one is owed.
 
 <img src="../../assets/screens/team.png" alt="The Team tab as three columns: AGENTS with the lead pinned first and one card per session carrying a monogram, its state and how long it has been so, its mail and its missions; NEEDS YOU as one list of the moves only the seat can finish, over The board label and the BLOCKED, EXECUTE, PLAN and BACKLOG swimlanes; ACTIVITY with the debts WAITING and a RECENT rail" width="1280" height="1114">
 
@@ -22,10 +22,9 @@ Two signatures are needed before a card ships, and the lane records which one is
 | Read the board | `board read` — the open lanes, the card's owner, and what each card owes |
 | Narrow the read | `board read lane: "plan"`, `mine: true`, or `query: "billing"`; `archived: true` opens the pile behind it |
 | Jump to a card on the page | `/` or `Ctrl/Cmd+K` in the quick open — or the bar's line — then type, `↑`/`↓`, `Enter` |
-| Read the lead's round | `board read round: true`, or `/team` |
+| Read the lead's round | `board read round: true` — the one line `/team` prints as a screen |
 | Read this session's seat | `board state` — the four lines of the lead's turn block unfitted: standing, owed, decide, more |
-| Take or pass the seat | `/lead` reports it; `/lead take`, `/lead drop`, `/lead hand kate` move it, and only the person may displace a live holder (`/lead steal`); before `/team join`, every word but `drop` is refused |
-| Join or leave the team | `/team join <label>`, `/team leave`; `/team kate` answers for one member |
+| Take or pass the seat | `/lead` reports it; `/lead take`, `/lead drop`, `/lead hand kate` move it, and only the person may displace a live holder (`/lead steal`); before [`/team join`](team.md), every word but `drop` is refused |
 | Put a feature on it | `board add title: "…" paths: ["src/billing"]` — a call, because `add` takes a title rather than a card id |
 | Say what kind of work it is | `type` on `add` — `feature`, `bug`, `refactor`, `docs`, `test`, `chore`; `breaking: true` flags a user-facing change |
 | Sweep finished work | `board archive` — every finished card nothing open waits on; `olderThan: "30d"` bounds it |
@@ -58,22 +57,8 @@ it is with its age and history. A card's notes read as the Markdown they were ty
 a fence in one drawn as a fence — through the same walk the plan review draws its document with. A read that names no lane leaves `done` out and says how many it hid;
 `round` answers the whole board after it as one line, and `archived` reads the pile the sweep made.
 
-**The round.** `/team` prints who is here and what waits: one row per member with its name and holding
-and the state on the row — `quiet 20m` after ten minutes and for how long, `gone 1h` once its process
-stopped, `not listening` for a live peer whose mail waits, `not on the bus` for an owner no record
-answers — then one blank row, then one line per queue, ids capped at eight with `+N more`, the history
-as one count with one capped dropped-history line, and one line per owner whose record has stopped,
-naming the cards and the verb that takes them back (`card release 1, 2 from kate`), folded at thirteen
-with `… N lines more`. No headline — `/team <label>`
-answers for one member, and the Team tab is that same round as a page: three columns that scroll as one.
-
-**Joining and leaving.** `/team join <label>` names this session; a bare join draws the first free
-`team.teammates` name, and `--take` replaces a live peer wearing one. One live record keeps a name — the
-older start wins — so a session nobody named is drawn by the tail of its id and addresses nothing. A
-join asks for `wake`, so a message, an ask or a sign starts an idle teammate's turn. `/team leave` drops
-the record, its name and its claims, refusing while a card or the seat is yours and naming the door that
-frees it (`card release 4`, `/lead drop`). A name an earlier release retired stays retired in
-`<board>/team.json`.
+**The round.** `board read round: true` answers the whole board after the read as one line —
+the round itself, its queues and its members, is [`team`](team.md)'s page.
 
 **A debt that waits, and the mail nobody holds.** An ask nobody answers is a debt once an hour has passed (`ASK_BOUND_MS`), and the lead's line counts it — `1 overdue (2h)` — in place of the mail it arrived in; a `replyTo` naming its id or the key its asker minted settles it, and nothing is stored. ACTIVITY · WAITING draws only mail in an inbox a session record holds — a stopped session's row waits for the resume that can read it — and a copy whose record the bus pruned is one grey line under the queue naming `/sessions · Unheld`, where `x` ends it.
 
@@ -114,10 +99,8 @@ serializing — [two machines, one store](../multi-session.md#two-machines-one-s
 - `wip.plan` and `wip.execute` cap the two pulled lanes, and `wip.perOwner` caps what one session holds.
 - The lead is the seat, not a name, and holds no card: outside the landing it publishes (which closes it), a
   lead owns three moves — park, resume one it parked, and close a signed card whose holder is gone.
-- `/team leave` refuses while the seat is served, and a record that goes without a leave takes all four
-  of `board`, `card`, `git` and `session` at the next turn — whose seat line carries the door with it.
 - The round is a read: a peer's work moves through `card`'s verbs, the seat's through `card land`, and an
-  offer is advice — a card offered to `*` stays offered indefinitely.
+  offer is advice — a card offered to `*` stays offered indefinitely ([`team`](team.md)).
 - Plan mode admits `board read`, `card show` and `state`; every write waits for the approval.
 
 ## Settings
@@ -126,14 +109,15 @@ serializing — [two machines, one store](../multi-session.md#two-machines-one-s
 |---|---|---|
 | `wip.plan` | `3` | Cards a repository may hold in `plan` at once (1–20). |
 | `wip.execute` | `5` | Cards a repository may hold in `execute` at once (1–20). |
-| `team.teammates` | `["gavin","tom","jack","mike","sam"]` | Who is on the team: names a bare join draws from, at most 20. |
+| `team.teammates` | `["gavin","tom","jack","mike","sam"]` | Who is on the team: names a bare join draws from, at most 20 ([`team`](team.md)). |
 
-The limits live in `board` and the names in `team`, both edited by `/bytefly settings` ([configuration](../configuration.md#team--the-projects-own-team)); toggle either half off.
+The limits live in `board` and the names in `team`, both edited by `/bytefly settings` ([configuration](../configuration.md#team--the-projects-own-team)); each half has its own switch.
 
 ## Learn more
 
 - [Your first board](../tutorials/first-board.md) — one feature through both gates.
 - [`card`](card.md) — one card by id: its verbs, its lanes, and the two signatures.
+- [`team`](team.md) — the round over these cards, and the name a session answers to.
 - [Several sessions](../multi-session.md) — the round the cards, the bus, and the lead make together.
 - [`session-bus`](session-bus.md) — the bus the signs travel on.
 - [`plan`](plan.md) — the plan a contract points at.

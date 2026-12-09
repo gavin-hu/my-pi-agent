@@ -558,15 +558,7 @@ export const EXTENSION_SUITES: Record<string, readonly string[]> = {
 		"view/status",
 	],
 	worktree: ["git", "enter", "exit", "flow", "locks", "shell", "status", "tools", "transcript", "ui"],
-	team: [
-		"commands",
-		"exit",
-		"extension",
-		"join",
-		"round",
-		"standing",
-		"who",
-	],
+	team: ["commands", "exit", "extension", "join", "round", "standing", "who"],
 };
 
 export const LIB_SUITES: readonly string[] = [

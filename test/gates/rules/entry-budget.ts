@@ -25,7 +25,11 @@ const ENTRY_BUDGET: readonly Row[] = [
 		height: 60,
 		why: "#1182: `team` moved in beside the cards, so one entry paid the union of two graphs; #1553: the round left for `extensions/team/`, so this row falls from 62 to 60 — what stays shared is the rollup (`lib/record/board/round.ts`) and a session's word (`lib/record/team/who.ts`), one static module each; #1517: a note draws with the kit's one Markdown walk (`lib/surface/page/markdown-view.ts`) and the vocabulary it writes (`lib/surface/web/markdown.ts`), both static because a page's bundle is fragments and a fragment cannot import a TypeScript module",
 	},
-	{ key: "team", height: 23, why: "#1553: the round's own entry — its window, its one command and the deferred reads they load; the cards and the roster it prints are `lib/`'s" },
+	{
+		key: "team",
+		height: 23,
+		why: "#1553: the round's own entry — its window, its one command and the deferred reads they load; the cards and the roster it prints are `lib/`'s",
+	},
 	{ key: "git", height: 5, why: "#1144: the tool, its schema, the shared names, the cwd reader and the result type" },
 	{
 		key: "plan",

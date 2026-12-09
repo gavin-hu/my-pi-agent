@@ -40,13 +40,7 @@ import { messageOf } from "../../base/errors.ts";
 import { type Membership, type MembershipSeams, membershipOf } from "../session/membership.ts";
 import { type RosterSession, rosterStateOf } from "../session/roster.ts";
 import { teammateOf } from "./teammate.ts";
-import {
-	busLoaded,
-	NO_BUS_ERROR,
-	type Register,
-	type Registered,
-	type RegisterInput,
-} from "../session/client.ts";
+import { busLoaded, NO_BUS_ERROR, type Register, type Registered, type RegisterInput } from "../session/client.ts";
 import { stateOfRecord, type TeamState, type TeamStanding } from "./who.ts";
 import type { NamePool, Wearer } from "./name.ts";
 import { type Retirement } from "./retirement.ts";

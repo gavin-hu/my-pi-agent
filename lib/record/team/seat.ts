@@ -217,7 +217,6 @@ export function seatState(lease: SeatLease | undefined, holder: SeatHolder, now:
 	return place === "live" ? "live" : "expired";
 }
 
-
 /** Why this holder may not take the seat, or undefined when it may. */
 export function takeRefusal(lease: SeatLease | undefined, holder: SeatHolder, now: number): SeatRefusal | undefined {
 	if (lease === undefined || sameSeat(lease.holder, holder)) return undefined;

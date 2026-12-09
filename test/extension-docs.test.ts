@@ -310,6 +310,10 @@ const READS_AGENT_DIR = new Map<string, string>([
 		"extensions/board/card/session.ts",
 		"derives the bus directory a card's owner is read from, and the plan store a plan is proved against",
 	],
+	[
+		"extensions/team/window.ts",
+		"derives the board directory the round reads, and the bus directory its roster comes from",
+	],
 ]);
 
 /** Every non-test module under `directory`, relative to the repository root. */
