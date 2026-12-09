@@ -35,7 +35,7 @@ import { THEME_TOGGLE_JS } from "../../../lib/surface/page/theme.ts";
 import { MARKDOWN_WALK_SHAPE } from "../../../lib/surface/web/markdown.ts";
 import { ACTIVITY_LABEL_JS } from "../card/activity.ts";
 import { REASON_FOR_JS } from "../card/reason.ts";
-import { HELD_SENTENCE_JS, RAN_CLAUSE_JS } from "../card/round-text.ts";
+import { HELD_SENTENCE_JS, RAN_CLAUSE_JS } from "../../../lib/record/team/round-text.ts";
 import { skippedText } from "../card/skipped.ts";
 import { DECISION_LABEL_JS, DECISION_RANK_JS, DECISION_TONE_JS, REASON_TONE_JS } from "../card/tone.ts";
 import { activeJs } from "./active.ts";

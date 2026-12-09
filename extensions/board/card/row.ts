@@ -26,7 +26,7 @@ import type { Skip } from "../../../lib/record/board/mark.ts";
 import { ageWords, formatAge, plural, sanitizeLine, shortenPath } from "../../../lib/base/text.ts";
 import { clip } from "../../../lib/surface/tui/fit.ts";
 
-import { ranClause } from "./round-text.ts";
+import { ranClause } from "../../../lib/record/team/round-text.ts";
 
 /**
  * What a claim adds to the card: the next step, in the order the board enforces.

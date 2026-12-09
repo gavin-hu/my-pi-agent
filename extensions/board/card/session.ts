@@ -39,7 +39,7 @@ import {
 	type TeamState,
 	whoAt,
 } from "../../../lib/record/team/who.ts";
-import { liveLabelOf } from "./round-text.ts";
+import { liveLabelOf } from "../../../lib/record/team/round-text.ts";
 import type { HolderFact } from "./answer.ts";
 import { type BoardStore, type MutateResult, openBoard, primeRuleGuard, staleRuleOn } from "./door.ts";
 
