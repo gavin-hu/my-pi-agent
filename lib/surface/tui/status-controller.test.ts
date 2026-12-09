@@ -4,7 +4,7 @@
  *
  * Split from `interaction.test.ts` when a case there needed a line and the suite was at
  * its named height: one module's lifecycle, one suite, which is what the ratchet in
- * `test/suite-sizes.test.ts` asks for rather than a raised number.
+ * `test/gates/rules/suite-sizes.ts` asks for rather than a raised number.
  */
 
 import { describe, expect, test } from "bun:test";

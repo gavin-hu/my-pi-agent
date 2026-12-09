@@ -5,7 +5,7 @@
  * gate (`spotCheckRefusal`) and the landing door — ask this one rule, and the sign that re-makes a
  * stamp asks it too, so these are the rule's own cases: what a sign covers, when a note leaves it
  * speaking, and when a changed promise stops it. A suite of its own because that question is what the
- * readers used to disagree about, and `lead.test.ts` is at its height in `test/suite-sizes.test.ts`.
+ * readers used to disagree about, and `lead.test.ts` is at its height in `test/gates/rules/suite-sizes.ts`.
  */
 
 import { describe, expect, test } from "bun:test";

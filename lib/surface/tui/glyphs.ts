@@ -9,7 +9,7 @@
  * The rules — one column with its class recorded, one meaning, one ink per family,
  * one shape allowed to serve several jobs — are [`README.md`](./README.md#a-glyph-is-one-column-and-one-meaning),
  * and each is a gate here rather than a wish: `glyphs.test.ts` holds the recorded
- * class and the meaning, `test/conventions.test.ts` fails a re-typed literal.
+ * class and the meaning, `test/gates/rules/conventions.ts` fails a re-typed literal.
  *
  * `GLYPHS` owns each literal; {@link GLYPH_SPECS} the facts about it, and its
  * mapped type holds the two together — a glyph without a record, or a record
