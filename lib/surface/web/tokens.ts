@@ -12,6 +12,7 @@
 
 import darkTheme from "../../../themes/bytefly-dark.json";
 import lightTheme from "../../../themes/bytefly-light.json";
+import { mix } from "../../base/colour.ts";
 
 /** The two appearances a page draws. */
 export type Appearance = "dark" | "light";
@@ -175,21 +176,6 @@ const SCALES =
 function resolve(theme: ThemeDocument, value: string | number): string {
 	if (typeof value === "number") return String(value);
 	return value.startsWith("#") ? value : (theme.vars[value] ?? value);
-}
-
-/**
- * `#rrggbb` mixed toward another colour: `t` of the way from `a` to `b`.
- *
- * Exported so a test can hold a derivation to its inputs — a value that clears a floor by a
- * hundredth has to be checked as a relation, not as the hex it happens to produce today.
- */
-export function mix(a: string, b: string, t: number): string {
-	const channel = (hex: string, at: number): number => Number.parseInt(hex.replace("#", "").slice(at, at + 2), 16);
-	const between = (x: number, y: number): number => Math.round(x + (y - x) * t);
-	const r = between(channel(a, 0), channel(b, 0));
-	const g = between(channel(a, 2), channel(b, 2));
-	const bl = between(channel(a, 4), channel(b, 4));
-	return `#${[r, g, bl].map((value) => value.toString(16).padStart(2, "0")).join("")}`;
 }
 
 /**

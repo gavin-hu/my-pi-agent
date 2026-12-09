@@ -28,11 +28,9 @@ const MAX_MODULE_LINES = 600;
  * stale, so the list cannot quietly grow.
  */
 const LONG_MODULES: Readonly<Record<string, { lines: number; why: string }>> = {
-	// 804 -> 803 with #1144: the `git` extension's row is one new line, and the docblock it shares
-	// with #1178's trim paid the other.
-	"extensions/plan/feedback.ts": {
-		lines: 616,
-		why: "one codec: the marker grammar and its escapes",
+	"extensions/plan/render/tui.ts": {
+		lines: 607,
+		why: "one screen: the frame, the body cache and the notes block share its offsets and its scroll",
 	},
 };
 
@@ -44,7 +42,7 @@ const LONG_ROWS: readonly Row[] = Object.entries(LONG_MODULES).map(([key, entry]
 }));
 
 /** The named modules' total, written down so raising one height has to lower another. */
-const LONG_MODULE_TOTAL = 616;
+const LONG_MODULE_TOTAL = 607;
 
 /** The fan-out bar: how many source modules one directory holds, at its first level. */
 const MAX_DIR_MODULES = 25;
@@ -53,7 +51,6 @@ const MAX_DIR_MODULES = 25;
 const FAN_OUT: Readonly<Record<string, number>> = {
 	"extensions/board/card": 52,
 	"lib/host": 29,
-	"extensions/plan": 27,
 	"extensions/plan/web": 26,
 };
 

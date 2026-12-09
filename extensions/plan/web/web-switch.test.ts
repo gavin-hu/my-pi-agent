@@ -23,8 +23,9 @@ import {
 	openReview,
 	REVIEW_CHROME,
 	REVIEW_PAGE,
+	reviewNote,
 } from "../../../test/helpers/plan-browser.ts";
-import { reviewNote, VIEW_NOTES } from "./web-note.ts";
+import { reviewNote as viewNote, VIEW_NOTES } from "./web-note.ts";
 
 describe("the switch's sentences", () => {
 	test("one per view and per nothing, none sharing another's words", () => {
@@ -36,9 +37,9 @@ describe("the switch's sentences", () => {
 	});
 
 	test("counts what a view hid, and says nothing for the whole plan", () => {
-		expect(reviewNote("all", { shown: 4, hidden: 0 })).toBe("");
-		expect(reviewNote("changed", { shown: 3, hidden: 1 })).toBe("Showing 3 of 4 blocks — 1 hidden");
-		expect(reviewNote("comments", { shown: 4, hidden: 0, empty: "headings" })).toBe(VIEW_NOTES.comments.headings);
+		expect(viewNote("all", { shown: 4, hidden: 0 })).toBe("");
+		expect(viewNote("changed", { shown: 3, hidden: 1 })).toBe("Showing 3 of 4 blocks — 1 hidden");
+		expect(viewNote("comments", { shown: 4, hidden: 0, empty: "headings" })).toBe(VIEW_NOTES.comments.headings);
 	});
 });
 
@@ -119,7 +120,7 @@ describe.skipIf(REVIEW_CHROME === undefined)("the review's view switch", () => {
 	});
 
 	test("says so when the plan has no comments", async () => {
-		await withReview({ annotations: [] }, async (page) => {
+		await withReview({ notes: [] }, async (page) => {
 			await page.click('[data-value="comments"]');
 			expect(await note(page)).toBe("No comments on this plan yet");
 			expect(await shownBlocks(page)).toBe(4);
@@ -139,7 +140,7 @@ describe.skipIf(REVIEW_CHROME === undefined)("the review's view switch", () => {
 
 	test("says the only comments are on headings, over a document kept whole", async () => {
 		// The same state from the other filter: a note sitting under the heading it was written on.
-		await withReview({ annotations: [{ anchor: 3, comment: "on the rollout heading" }] }, async (page) => {
+		await withReview({ notes: [reviewNote(3, "on the rollout heading")] }, async (page) => {
 			await page.click('[data-value="comments"]');
 			expect(await note(page)).toBe("The only comments are on headings");
 			expect(await shownBlocks(page)).toBe(4);

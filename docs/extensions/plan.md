@@ -58,8 +58,8 @@ under the same name: a contract write would point the card at a new file and dro
 <img src="../../assets/screens/plans.png" alt="The /plans board: a header rule naming the Unsigned lane with that lane's 16 kB at its right edge; a strip of four lane counts — Unsigned 4, Approved 2, Closed 1, Unrecorded 1; four plan rows with the focused one accented, each carrying its step progress and age; the focused file's stem and size; and the hint row of Esc, Enter, d, s, S, r, Tab and scroll keys" width="1680" height="496">
 
 **The plan file.** Its title, then the eight sections below in this order, then one HTML comment: the ledger,
-which no renderer draws and no person edits. The headings are a team brief's own words, so a plan written
-elsewhere reads the same here.
+which no renderer draws and no person edits. It holds the digest, the approval, the close and the notes a
+review filed — each naming the section it is about, so the body stays the plan's words.
 
 ```text
 # <title>                        composed from the title you give `write`; the body never types it
@@ -89,11 +89,11 @@ with the merge's own list and records any difference as a deviation; a plan no c
 **Review screen keys.** `a` approve (`y`/`Enter` confirms), `r` refine inline, `Esc` keep planning, `x` exit
 without approving, `w` the browser review, `n`/`p` jump sections; `Ctrl+C` interrupts and approves nothing.
 
-**Browser review.** `w` opens the plan as a page: comment in the margin, or on a promise row with the `+`
-beside it, then send. Pi revises from it and the same tab shows the revision, so a round costs no new page, and
-a comment you were typing when the plan changed comes with you, marked `moved` if its block's words did. Only
-that page approves, cancels, or saves; the tab is the step, so `serve.autoOpen` does not gate it. A section jump
-moves the keyboard with the scroll, and `Changed` draws what a moved block replaced, struck above it.
+**Browser review.** `w` opens the plan as a page: press the `+` beside the paragraph you are reading, or
+select the words first to quote them, then send. A note is filed under the block's section and keeps its quote,
+so it survives the revision that answers it — Pi revises from what you sent and the same tab shows the new text.
+Only that page approves, cancels, or saves; the tab is the step, so `serve.autoOpen` does not gate it. A section
+jump moves the keyboard with the scroll, and `Changed` draws what a moved block replaced, struck above it.
 
 **Read-only means:** the model keeps what reads and loses what writes. It can still look at the
 repository's git status and history through the [`git`](./git.md) tool, which plan mode activates because a

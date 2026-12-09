@@ -284,12 +284,12 @@ describe("web markup", () => {
 		}
 	});
 
-	test("paints each icon with its own appearance's accent and warning", () => {
+	test("paints each icon with its own appearance's accent and gold", () => {
 		const [dark = "", light = ""] = iconSvgs(markIcon());
 		expect(dark).toContain(WEB_THEME_TOKENS.dark["--accent"]);
-		expect(dark).toContain(WEB_THEME_TOKENS.dark["--warn"]);
+		expect(dark).toContain(WEB_THEME_TOKENS.dark["--accent-alt"]);
 		expect(light).toContain(WEB_THEME_TOKENS.light["--accent"]);
-		expect(light).toContain(WEB_THEME_TOKENS.light["--warn"]);
+		expect(light).toContain(WEB_THEME_TOKENS.light["--accent-alt"]);
 		expect(dark).not.toBe(light);
 	});
 

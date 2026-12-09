@@ -27,8 +27,6 @@ import {
 	signPlan,
 } from "../../../test/helpers/plan-tool.ts";
 
-import type { PlanAnnotation } from "../feedback.ts";
-
 /** The agent-dir scope is registered by the helper, so this suite holds one home for its plans. */
 planAgentScope("pi-plan-present-review-agent-");
 
@@ -130,8 +128,8 @@ describe("plan present through a review surface", () => {
 	});
 
 	test("a browser save returns the comments as a refinement", async () => {
-		const annotations: PlanAnnotation[] = [{ anchor: 0, quote: "one", comment: "make it concrete" }];
-		const { enter, present, write, runtime, root } = planToolWorld(planSavingWeb(annotations));
+		const note = { at: "2026-12-09T10:00:00.000Z", section: "outcome", quote: "one", text: "make it concrete" };
+		const { enter, present, write, runtime, root } = planToolWorld(planSavingWeb([note]));
 		await enterPlanThroughTool(enter, runtime, root);
 		const planPath = await savePlanThroughTool(write, planCtx({ cwd: root }).ctx, planStepsFixture("- one"));
 
@@ -166,8 +164,8 @@ describe("plan present through a review surface", () => {
 	});
 
 	test("a browser approve leaves plan mode and seeds the todo list", async () => {
-		const annotations: PlanAnnotation[] = [{ anchor: 0, quote: "one", comment: "ship it" }];
-		const { web, starts } = planApprovingWeb(annotations);
+		const note = { at: "2026-12-09T10:00:00.000Z", section: "outcome", quote: "one", text: "ship it" };
+		const { web, starts } = planApprovingWeb([note]);
 		const { enter, present, approve, write, runtime, root, activeTools } = planToolWorld(web);
 		await enterPlanThroughTool(enter, runtime, root);
 		const planPath = await savePlanThroughTool(
@@ -183,7 +181,7 @@ describe("plan present through a review surface", () => {
 		expect(starts[0]).toMatchObject({ canApprove: true });
 		expect(signed.details.approved).toBe(true);
 		// The comments the ask carried travel with its result; the sign rejects nothing they name.
-		expect(shown.details.annotations).toEqual(annotations);
+		expect(shown.details.notes).toEqual([note]);
 		expect(shown.content[0].text).toContain("ship it");
 		expect(runtime.isEnabled()).toBe(false);
 		expect(activeTools()).toContain("write");

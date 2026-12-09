@@ -15,14 +15,12 @@
     "code": "#f472b6",
     "keyword": "#c0a3ff",
     "success": "#7bd88f",
-    "warning": "#e3b341",
+    "warning": "#ea7f28",
     "danger": "#ff6b6b",
     "selectionBg": "#10262b",
     "successBg": "#12271a",
     "errorBg": "#3d1a21",
-    "searchBg": "#3d331a",
-    "ember": "#ffa657",
-    "scarlet": "#ff3b30"
+    "searchBg": "#3d331a"
   },
   "colors": {
     "accent": "accent",
@@ -78,8 +76,8 @@
     "thinkingLow": "accent",
     "thinkingMedium": "keyword",
     "thinkingHigh": "code",
-    "thinkingXhigh": "ember",
-    "thinkingMax": "scarlet",
+    "thinkingXhigh": "warning",
+    "thinkingMax": "danger",
     "bashMode": "success"
   },
   "export": {
