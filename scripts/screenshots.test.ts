@@ -28,6 +28,7 @@ import { FIXTURE_CARDS } from "./tools/fixtures/board-store.ts";
 import { fixturePlanDir, fixturePlanName, fixturePlanPath } from "./tools/fixtures/board.ts";
 import { JOB_RECORDS } from "./tools/fixtures/index.ts";
 import { HERO_GOAL, HERO_TODOS } from "./screens/fixtures/index.ts";
+import type { ThemeDocument, ThemeFile } from "../lib/base/theme.ts";
 import { GoalWidget } from "../extensions/goal/tui.ts";
 import { TodoWidget } from "../extensions/todo/widget.ts";
 import { pageColors, readPageColors, repo, setThemeInstance, theme } from "./theme.ts";
@@ -203,9 +204,7 @@ describe("docs screenshots", () => {
 	test("every colour a screen draws comes from the shipped palette", () => {
 		// A frame is the documentation for the theme, so a colour outside `themes/bytefly-dark.json`
 		// is either a hardcoded hex or a token that left the palette — both invisible in a review.
-		const document = JSON.parse(readFileSync(join(repo, "themes", "bytefly-dark.json"), "utf8")) as {
-			vars: Record<string, string>;
-		};
+		const document = JSON.parse(readFileSync(join(repo, "themes", "bytefly-dark.json"), "utf8")) as ThemeDocument;
 		const palette = new Set(Object.values(document.vars).map((hex) => hex.toLowerCase()));
 		expect(palette.size).toBeGreaterThan(5);
 
@@ -640,10 +639,7 @@ describe("page palette", () => {
 	test("resolves the shipped theme's own page and text colours", () => {
 		// Read the JSON raw, not through the resolver: the two exports are a chain of
 		// maps, and a hardcoded role would pass a comparison against itself.
-		const document = JSON.parse(readFileSync(join(repo, "themes", "bytefly-dark.json"), "utf-8")) as {
-			vars: Record<string, string>;
-			export: Record<string, string>;
-		};
+		const document = JSON.parse(readFileSync(join(repo, "themes", "bytefly-dark.json"), "utf-8")) as ThemeFile;
 		expect(pageColors).toEqual({
 			background: document.vars[document.export.pageBg],
 			text: document.vars.text,

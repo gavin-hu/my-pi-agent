@@ -31,6 +31,14 @@ describe("the contrast maths", () => {
 		expect(over("rgba(255,255,255,0.5)", "#000000")).toBe("#808080");
 	});
 
+	test("hands the floor only hex, because a tint is composited before it is measured", () => {
+		// `ratio` is the floor's and reads hex; the kit's translucent tokens never reach it directly,
+		// which is what `over` is for — a lane's paper is measured as the opaque colour it reads as.
+		for (const translucent of ["rgba(53,208,224,0.08)", "rgba(0,0,0,0)", "rgba(255,255,255,1)"]) {
+			expect(over(translucent, "#0d1117")).toMatch(/^#[0-9a-f]{6}$/);
+		}
+	});
+
 	test("states floors that a pair can be held to", () => {
 		// A floor under 1 asks nothing, a pair with no floor is a promise nobody checks, and a quiet
 		// step at or above one is not quieter than what it sits under.

@@ -37,7 +37,8 @@ name, so a module's import direction is its own location rather than a row in a 
 | [`surface/browser.ts`](./surface/browser.ts) | Opening a page in the default browser: `browserCommand`, `openPageInBrowser`, `urlLauncher`, `launchDetached`, `$BROWSER`. |
 | [`base/`](./base/) | The floor: values, text and paths. No Pi, no I/O, no domain word, no surface; `test/layering.test.ts` holds the rungs. |
 | [`base/copy.ts`](./base/copy.ts) | Refusal sentences: `overLimit`, `tooManyPaths`, `EMPTY_PATH`, `outsideRepository`. |
-| [`base/colour.ts`](./base/colour.ts) | Colour arithmetic: `mix`, `ratio`, `hue`/`hueGap`, `oklab`/`distance`, and `simulate` for a deuteranope or protanope reader. |
+| [`base/colour.ts`](./base/colour.ts) | Colour arithmetic: `mix`, `withAlpha`, `ratio`, `hue`/`hueGap`, `oklab`/`distance`, and `simulate` for a deuteranope or protanope reader. |
+| [`base/theme.ts`](./base/theme.ts) | A theme document and its resolution: `Appearance`, `SHIPPED_THEMES`, `ThemeDocument`/`ThemeFile`, `asThemeDocument`, `resolve`, `ink`, `inkOn`, `isHex`. |
 | [`base/errors.ts`](./base/errors.ts) | The unknown-throw boundary: `messageOf`, `hasErrorCode`, `attempt`. |
 | [`base/html.ts`](./base/html.ts) | `Html`, `raw`, `escaped`. |
 | [`base/escape.ts`](./base/escape.ts) | `escapeHtml`: the one HTML text/attribute escape, plus `decodeCodePoint`, one numeric character reference as text. |

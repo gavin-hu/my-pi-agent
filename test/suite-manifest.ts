@@ -596,6 +596,7 @@ export const LIB_SUITES: readonly string[] = [
 	"host/budget",
 	"base/errors",
 	"base/colour",
+	"base/theme",
 	"base/copy",
 	"base/text",
 	"base/plain-door",
