@@ -1,6 +1,8 @@
 import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
+import { luminance, ratio } from "../lib/base/colour.ts";
+import { type ThemeFile, ink, inkOn, isHex, resolve } from "../lib/base/theme.ts";
 import { TUI_TOKENS, type TuiRole } from "../lib/surface/tui/tokens.ts";
 import { WEB_THEME_TOKENS } from "../lib/surface/web/tokens.ts";
 
@@ -70,18 +72,9 @@ const OPTIONAL_COLORS = [
 ] as const;
 const ALL_COLORS = new Set<string>([...REQUIRED_COLORS, ...OPTIONAL_COLORS]);
 
-interface Theme {
-	$schema?: string;
-	name: string;
-	appearance: string;
-	vars: Record<string, string | number>;
-	colors: Record<string, string | number>;
-	export?: Record<string, string | number>;
-}
-
 /** A theme file, parsed: the pair's loader, and the site palette's. */
-function loadTheme(file: string): Theme {
-	return JSON.parse(readFileSync(fileURLToPath(new URL(`../themes/${file}`, import.meta.url)), "utf8")) as Theme;
+function loadTheme(file: string): ThemeFile {
+	return JSON.parse(readFileSync(fileURLToPath(new URL(`../themes/${file}`, import.meta.url)), "utf8")) as ThemeFile;
 }
 
 /** The variable that names the terminal canvas, which no color token stands for. */
@@ -164,52 +157,9 @@ const THEMES = [
 	{ file: "bytefly-light.json", name: "bytefly-light", appearance: "light" },
 ] as const;
 
-const isHex = (value: string) => /^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/.test(value);
-
-/** Resolve a color value to its terminal-usable form, following var refs. */
-function resolve(theme: Theme, value: string | number, seen: readonly string[] = []): string | number {
-	if (typeof value === "number") return value;
-	if (value === "" || isHex(value)) return value;
-	if (/^oklch\(/i.test(value) || /^okhsl\(/i.test(value)) return value;
-	if (!(value in theme.vars)) throw new Error(`unknown color value or var: ${value}`);
-	if (seen.includes(value)) throw new Error(`circular var reference: ${[...seen, value].join(" -> ")}`);
-	return resolve(theme, theme.vars[value], [...seen, value]);
-}
-
-/** A color token's color as six-digit hex, or undefined for the terminal default. */
-function hexOf(theme: Theme, value: string | number | undefined): string | undefined {
-	if (value === undefined) return undefined;
-	const resolved = resolve(theme, value);
-	if (resolved === "") return undefined;
-	if (typeof resolved !== "string")
-		throw new Error(`theme uses 256-color index ${resolved}, which has no fixed luminance`);
-	if (resolved.length !== 4) return resolved;
-	return `#${[...resolved.slice(1)].map((digit) => digit.repeat(2)).join("")}`;
-}
-
-/** The hex a role is painted on: the canvas variable, or the color of the named token. */
-function surfaceOf(theme: Theme, name: string): string | undefined {
-	return hexOf(theme, name === CANVAS ? theme.vars[CANVAS] : theme.colors[name]);
-}
-
-/** WCAG 2 relative luminance of a hex color. */
-function relativeLuminance(hex: string): number {
-	const [red, green, blue] = [1, 3, 5]
-		.map((offset) => parseInt(hex.slice(offset, offset + 2), 16) / 255)
-		.map((channel) => (channel <= 0.03928 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4));
-	return 0.2126 * red + 0.7152 * green + 0.0722 * blue;
-}
-
-/** WCAG 2 contrast ratio, 1-21. */
-function contrastRatio(one: string, other: string): number {
-	const lighter = Math.max(relativeLuminance(one), relativeLuminance(other));
-	const darker = Math.min(relativeLuminance(one), relativeLuminance(other));
-	return (lighter + 0.05) / (darker + 0.05);
-}
-
 for (const expected of THEMES) {
 	const themePath = fileURLToPath(new URL(`../themes/${expected.file}`, import.meta.url));
-	const theme = JSON.parse(readFileSync(themePath, "utf8")) as Theme;
+	const theme = JSON.parse(readFileSync(themePath, "utf8")) as ThemeFile;
 
 	describe(`theme ${expected.name}`, () => {
 		test("declares the expected identity", () => {
@@ -224,9 +174,9 @@ for (const expected of THEMES) {
 		});
 
 		test("declares the appearance its canvas is designed for", () => {
-			const canvas = hexOf(theme, theme.vars[CANVAS]);
+			const canvas = ink(theme, theme.vars[CANVAS]);
 			expect(canvas, `vars.${CANVAS}`).toBeDefined();
-			const designed = relativeLuminance(canvas as string) < 0.5 ? "dark" : "light";
+			const designed = luminance(canvas as string) < 0.5 ? "dark" : "light";
 			expect(designed).toBe(theme.appearance);
 		});
 
@@ -290,16 +240,16 @@ for (const expected of THEMES) {
 		});
 
 		test("keeps every semantic role above its WCAG floor on the canvas", () => {
-			const canvas = hexOf(theme, theme.vars[CANVAS]) as string;
+			const canvas = ink(theme, theme.vars[CANVAS]) as string;
 			for (const role of TEXT_ROLES) {
 				expect(
-					contrastRatio(hexOf(theme, theme.colors[TUI_TOKENS[role]]) as string, canvas),
+					ratio(ink(theme, theme.colors[TUI_TOKENS[role]]) as string, canvas),
 					`role ${role} (${TUI_TOKENS[role]}) on canvas`,
 				).toBeGreaterThanOrEqual(TEXT_MINIMUM);
 			}
 			for (const role of LINE_ROLES) {
 				expect(
-					contrastRatio(hexOf(theme, theme.colors[TUI_TOKENS[role]]) as string, canvas),
+					ratio(ink(theme, theme.colors[TUI_TOKENS[role]]) as string, canvas),
 					`role ${role} (${TUI_TOKENS[role]}) on canvas`,
 				).toBeGreaterThanOrEqual(LINE_MINIMUM);
 			}
@@ -309,18 +259,18 @@ for (const expected of THEMES) {
 			// A screen separates its categories by hue alone once the labels are scanned
 			// past, so a palette that collapses two of them has to fail here rather than
 			// in a picture nobody re-reads.
-			const drawn = HUE_ROLES.map((role) => hexOf(theme, theme.colors[TUI_TOKENS[role]]));
+			const drawn = HUE_ROLES.map((role) => ink(theme, theme.colors[TUI_TOKENS[role]]));
 			expect(drawn.every((hex) => hex !== undefined)).toBe(true);
 			expect(new Set(drawn).size).toBe(HUE_ROLES.length);
 		});
 
 		test("keeps the selected row readable", () => {
-			const selected = surfaceOf(theme, "selectedBg");
+			const selected = inkOn(theme, "selectedBg");
 			// A theme that leaves the selection to the terminal has nothing to measure.
 			if (selected === undefined) return;
 			for (const role of SELECTED_ROW_ROLES) {
 				expect(
-					contrastRatio(hexOf(theme, theme.colors[TUI_TOKENS[role]]) as string, selected),
+					ratio(ink(theme, theme.colors[TUI_TOKENS[role]]) as string, selected),
 					`role ${role} on selectedBg`,
 				).toBeGreaterThanOrEqual(TEXT_MINIMUM);
 			}
@@ -328,16 +278,15 @@ for (const expected of THEMES) {
 
 		test("keeps every role readable on the surfaces it is painted on", () => {
 			for (const [token, surfaces, minimum] of CONTRAST_RULES) {
-				const foreground = hexOf(theme, theme.colors[token]);
+				const foreground = ink(theme, theme.colors[token]);
 				expect(foreground, `colors.${token}`).toBeDefined();
 				for (const surface of surfaces) {
-					const background = surfaceOf(theme, surface);
+					const background = inkOn(theme, surface);
 					// The terminal default background has no fixed color to measure against.
 					if (background === undefined) continue;
-					expect(
-						contrastRatio(foreground as string, background),
-						`colors.${token} on ${surface}`,
-					).toBeGreaterThanOrEqual(minimum);
+					expect(ratio(foreground as string, background), `colors.${token} on ${surface}`).toBeGreaterThanOrEqual(
+						minimum,
+					);
 				}
 			}
 		});
@@ -351,13 +300,13 @@ for (const expected of THEMES) {
  */
 describe("contrast metric", () => {
 	test("spans 1 to 21 and lands on the AA boundary", () => {
-		expect(contrastRatio("#ffffff", "#ffffff")).toBeCloseTo(1, 5);
-		expect(contrastRatio("#000000", "#ffffff")).toBeCloseTo(21, 1);
-		expect(contrastRatio("#767676", "#ffffff")).toBeCloseTo(4.54, 2);
+		expect(ratio("#ffffff", "#ffffff")).toBeCloseTo(1, 5);
+		expect(ratio("#000000", "#ffffff")).toBeCloseTo(21, 1);
+		expect(ratio("#767676", "#ffffff")).toBeCloseTo(4.54, 2);
 	});
 
 	test("is symmetric, so the argument order never matters", () => {
-		expect(contrastRatio("#0d1117", "#c9d1d9")).toBeCloseTo(contrastRatio("#c9d1d9", "#0d1117"), 5);
+		expect(ratio("#0d1117", "#c9d1d9")).toBeCloseTo(ratio("#c9d1d9", "#0d1117"), 5);
 	});
 });
 
@@ -521,7 +470,7 @@ describe("the site palette", () => {
 				const foreground = tokens.get(role) ?? "";
 				for (const surface of ["canvas", "canvas-subtle"]) {
 					expect(
-						contrastRatio(foreground, tokens.get(surface) ?? ""),
+						ratio(foreground, tokens.get(surface) ?? ""),
 						`${appearance}: --${role} on --${surface}`,
 					).toBeGreaterThanOrEqual(minimum);
 				}
