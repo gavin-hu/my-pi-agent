@@ -29,7 +29,7 @@ describe("browser comment codec", () => {
 
 	test("writes a comment after the whole block it anchors to", () => {
 		expect(formatFeedback(PLAN, [{ anchor: 3, comment: "too vague" }])).toBe(
-			"# Title\n\n## Steps\n- [ ] one\n> [!REVIEW] too vague\n- [ ] two\n",
+			"# Title\n\n## Execution Steps\n- [ ] one\n> [!REVIEW] too vague\n- [ ] two\n",
 		);
 
 		const fenced = "```ts\nconst x = 1;\n```\nafter\n";

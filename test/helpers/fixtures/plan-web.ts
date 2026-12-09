@@ -26,7 +26,7 @@ import {
 	type PlanWebReviewDeps,
 } from "../../../extensions/plan/web.ts";
 
-export const PLAN = "# Title\n\n## Steps\n- [ ] one\n- [ ] two\n";
+export const PLAN = "# Title\n\n## Execution Steps\n- [ ] one\n- [ ] two\n";
 export const PATH = "~/.pi/agent/plans/a1f9c02/2026-10-14-1600-demo.md";
 const RELATIVE = "~/.pi/agent/plans/a1f9c02/2026-10-14-1600-demo.md";
 

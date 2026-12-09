@@ -15,14 +15,14 @@ import { LEDGER_SCHEMA, renderLedger } from "../ledger.ts";
 const V2_BODY = [
 	"# Add rate limiting",
 	"",
-	"## Outcome",
+	"## Goal & Non-Goals",
 	"The API answers 429.",
 	"",
 	"## Approach",
 	"",
 	"- [ ] Add the bucket",
 	"",
-	"## Verification",
+	"## Definition of Done",
 	"",
 	"- [ ] Ten pass — run: `bun test test/limit.test.ts`",
 	"",
@@ -53,7 +53,9 @@ function v2WithNotes(): string {
 
 describe("a schema-1 plan as a file", () => {
 	test("is refused, and the refusal names the rewrite rather than a dialect", () => {
-		const read = readPlanDocument('---\nplan: 1\noutcome: "The API answers 429."\n---\n\n## Steps\n- [ ] one\n');
+		const read = readPlanDocument(
+			'---\nplan: 1\noutcome: "The API answers 429."\n---\n\n## Execution Steps\n- [ ] one\n',
+		);
 		expect(read.ok).toBe(false);
 		if (read.ok) return;
 		expect(read.error.message).toContain("schema-1");
@@ -115,8 +117,8 @@ describe("what a thin plan answers", () => {
 		expect(read.document.promise.alternatives).toEqual([{ chose: "a queue", because: "a queue moves the pain later" }]);
 	});
 
-	test("a missing `## Outcome` is an empty promise, not a failed read", () => {
-		const body = V2_BODY.replace("## Outcome\nThe API answers 429.\n", "");
+	test("a missing `## Goal & Non-Goals` is an empty promise, not a failed read", () => {
+		const body = V2_BODY.replace("## Goal & Non-Goals\nThe API answers 429.\n", "");
 		const read = readPlanDocument(v2(body));
 		expect(read.ok).toBe(true);
 		if (!read.ok) return;

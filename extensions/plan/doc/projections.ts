@@ -25,6 +25,7 @@ import {
 	topLevel,
 	type DocItem,
 } from "./scan.ts";
+import { sectionHeadings, sectionTitle } from "./sections.ts";
 
 /** Who approved a plan, and what that approval covered: one digest per signed section. */
 export interface DocumentApproval {
@@ -157,7 +158,7 @@ function alternativeOf(line: string): PlanAlternative {
  * ledger's `unproven` names.
  */
 export function extractChecks(body: string): PlanCheck[] {
-	return itemsOf(sectionText(body, "Verification") ?? "").map((item, at) => {
+	return itemsOf(sectionText(body, sectionTitle("verification")) ?? "").map((item, at) => {
 		const attribute = attributeOf(item.text);
 		const suffix =
 			attribute !== undefined && (attribute.key === "run" || attribute.key === "judged") ? attribute : undefined;
@@ -175,11 +176,11 @@ function promiseOf(body: string): { promise: PlanPromise; checks: PromiseCheck[]
 	const checks = extractChecks(body);
 	return {
 		promise: {
-			outcome: firstParagraph(sectionText(body, "Outcome")),
+			outcome: firstParagraph(sectionText(body, sectionTitle("outcome"))),
 			checks: checks.map((check) =>
 				check.run === undefined ? { claim: check.claim } : { claim: check.claim, run: check.run },
 			),
-			not_doing: bulletsOf(body, "Not doing"),
+			not_doing: bulletsOf(body, sectionTitle("not-doing")),
 			alternatives: bulletsOf(body, "Considered").map(alternativeOf),
 		},
 		checks,
@@ -197,10 +198,9 @@ function promiseOf(body: string): { promise: PlanPromise; checks: PromiseCheck[]
  * under `###`, and a group heading does not end the list.
  */
 function stepsSection(markdown: string): { start: number; end: number } | undefined {
-	return (
-		sectionRange(markdown, "Steps", { throughDeeper: true }) ??
-		sectionRange(markdown, "Approach", { throughDeeper: true })
-	);
+	return sectionHeadings("steps")
+		.map((title) => sectionRange(markdown, title, { throughDeeper: true }))
+		.find((range) => range !== undefined);
 }
 
 /** The plan's top-level steps in order: the shallowest list level of the step-list section, capped. */
@@ -318,7 +318,7 @@ export function checkMarks(content: string, command: string): number[] {
 
 /** The `## Verification` items, in order: the region a claim's tick edits. */
 function checkItems(content: string): DocItem[] {
-	const range = sectionRange(content, "Verification");
+	const range = sectionRange(content, sectionTitle("verification"));
 	if (range === undefined) return [];
 	return topLevel(scanDoc(content).items.filter((item) => item.line > range.start && item.line < range.end));
 }

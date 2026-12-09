@@ -9,17 +9,18 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import { contractBullets, REQUIRED_SECTIONS, shapeProblems } from "./contract.ts";
+import { contractBullets, shapeProblems } from "./contract.ts";
+import { SECTION_RULES } from "./contract.ts";
 import { missingMedium, SHAPE_RULES, surfaceProblem } from "./shape.ts";
 import { composeSchemaTwo } from "../plan-compose.ts";
 import { DESCRIPTION } from "../tools.ts";
 
 /** A body every case below edits: the eight sections, with the files named on the surface. */
 const BODY = [
-	"## Outcome",
+	"## Goal & Non-Goals",
 	"It still works.",
 	"",
-	"## Context",
+	"## Context & Reference Patterns",
 	"Why it is needed.",
 	"",
 	"## Not doing",
@@ -33,13 +34,13 @@ const BODY = [
 	"",
 	"- `fetch(url, { limit })` — one option, defaulted",
 	"",
-	"## Risks",
+	"## Edge Cases & Failure Modes",
 	"- A bucket per host could leak — the suite shows it",
 	"",
-	"## Verification",
+	"## Definition of Done",
 	"- It still shows — run: `bun test`.",
 	"",
-	"## Steps",
+	"## Execution Steps",
 	"- One move.",
 ].join("\n");
 
@@ -52,7 +53,7 @@ function refusalOf(content: string): string {
 
 /** A body with three faults at once: no claim, a risk that states none, and a list with no item. */
 function threeFaults(): string {
-	return BODY.replace("## Outcome\nIt still works.", "## Outcome")
+	return BODY.replace("## Goal & Non-Goals\nIt still works.", "## Goal & Non-Goals")
 		.replace("- A bucket per host could leak — the suite shows it", "Nothing much.")
 		.replace("- `fetch(url, { limit })` — one option, defaulted", "The API takes one more option.");
 }
@@ -61,11 +62,13 @@ describe("the shape table", () => {
 	test("holds a row for every required section, in the reviewer's order", () => {
 		// The other table's reader assigns the gaps; this one's assigns the faults, and a ninth section
 		// arriving with a shape nobody teaches is the drift this case exists for.
-		expect(SHAPE_RULES.map((rule) => rule.section)).toEqual([...REQUIRED_SECTIONS]);
+		expect(SHAPE_RULES.map((rule) => rule.id)).toEqual(
+			SECTION_RULES.filter((rule) => rule.optional !== true).map((rule) => rule.id),
+		);
 	});
 
 	test("teaches every row something, and names the three marks a body is built from", () => {
-		for (const rule of SHAPE_RULES) expect(rule.teaches.trim(), rule.section).not.toBe("");
+		for (const rule of SHAPE_RULES) expect(rule.teaches.trim(), rule.id).not.toBe("");
 		// The falsifier #1466 was written against: a table that teaches titles and nothing a writer can
 		// type is a grammar reached only after the write.
 		const taught = SHAPE_RULES.map((rule) => rule.teaches).join("\n");
@@ -81,15 +84,15 @@ describe("every fault, not the first", () => {
 	test("names three faults in one refusal, and counts them", () => {
 		const message = refusalOf(threeFaults());
 		expect(message).toContain("3 shape faults");
-		expect(message).toContain("`## Outcome` is empty");
-		expect(message).toContain("`## Risks` states no risk");
+		expect(message).toContain("`## Goal & Non-Goals` is empty");
+		expect(message).toContain("`## Edge Cases & Failure Modes` states no risk");
 		expect(message).toContain("`### API` shows nothing");
 	});
 
 	test("still refuses one fault in the one sentence it always used", () => {
 		// A single-fault body is the ordinary retry, and its words are the writer's whole instruction.
 		const message = refusalOf(BODY.replace("- A bucket per host could leak — the suite shows it", "Nothing much."));
-		expect(message.startsWith("`## Risks` states no risk")).toBe(true);
+		expect(message.startsWith("`## Edge Cases & Failure Modes` states no risk")).toBe(true);
 		expect(message).not.toContain("shape faults");
 	});
 
@@ -151,27 +154,27 @@ describe("the section composed from the marks", () => {
 		});
 		expect(composed.ok).toBe(true);
 		if (!composed.ok) return;
-		expect(composed.body).toContain("## File changes");
+		expect(composed.body).toContain("## File Changes");
 		expect(composed.body).toContain("- + `src/bucket.ts`");
 		expect(composed.body).toContain("- ~ `src/fetch.ts`");
-		const section = composed.body.slice(composed.body.indexOf("## File changes"));
+		const section = composed.body.slice(composed.body.indexOf("## File Changes"));
 		expect(section.indexOf("src/bucket.ts")).toBeLessThan(section.indexOf("src/fetch.ts"));
 	});
 
 	test("keeps a hand-written section rather than replacing it", () => {
 		// The fallback, and the half that must not be lost: a hand edit or a refine keeps its own words,
 		// so the section is composed only when the body has none.
-		const written = `${BODY}\n\n## File changes\n\n- ~ \`src/fetch.ts\` — a bucket per host`;
+		const written = `${BODY}\n\n## File Changes\n\n- ~ \`src/fetch.ts\` — a bucket per host`;
 		const composed = composeSchemaTwo({ content: written });
 		expect(composed.ok).toBe(true);
 		if (!composed.ok) return;
-		expect(composed.body.split("## File changes")).toHaveLength(2);
+		expect(composed.body.split("## File Changes")).toHaveLength(2);
 		expect(composed.body).toContain("a bucket per host");
 	});
 
 	test("refuses two spellings that disagree, naming each side", () => {
 		// The review's row, not a silent correction: the only reader who can settle it is the writer.
-		const written = `${BODY}\n\n## File changes\n\n- ~ \`src/hand.ts\``;
+		const written = `${BODY}\n\n## File Changes\n\n- ~ \`src/hand.ts\``;
 		expect(refusalOf(written)).toContain("disagree");
 	});
 });

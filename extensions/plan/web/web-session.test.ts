@@ -41,12 +41,12 @@ describe("review session", () => {
 	test("reports the Steps section progress, not every checkbox", async () => {
 		const plan = [
 			"# Plan",
-			"## Context",
+			"## Context & Reference Patterns",
 			"- [ ] not a step",
-			"## Steps",
+			"## Execution Steps",
 			"- [x] Done one",
 			"- [ ] Pending one",
-			"## Verification",
+			"## Definition of Done",
 			"- [ ] not a step either",
 		].join("\n");
 		const session = await start(plan);

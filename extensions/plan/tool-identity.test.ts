@@ -77,7 +77,7 @@ describe("a plan approve result at a width", () => {
 		const tool = planTool();
 		const options = { expanded: true };
 		const component = tool.renderResult(
-			result("approve", { approved: true, relativePath: PATH, plan: "# A plan\n\n## Steps\n- [ ] one\n" }),
+			result("approve", { approved: true, relativePath: PATH, plan: "# A plan\n\n## Execution Steps\n- [ ] one\n" }),
 			options,
 			fakeTheme,
 			toolRenderContext(options),

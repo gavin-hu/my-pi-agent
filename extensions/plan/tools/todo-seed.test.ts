@@ -29,7 +29,7 @@ planAgentScope("pi-plan-seed-agent-");
 
 describe("what an approval leaves behind", () => {
 	/**
-	 * A plan aimed at `objective`: the title and `## Outcome` name the same thing, so a case pins
+	 * A plan aimed at `objective`: the title and `## Goal & Non-Goals` name the same thing, so a case pins
 	 * the objective the plan names rather than which of the two a surface reads for it.
 	 */
 	function aimedAt(objective: string, steps: string): string {
@@ -92,8 +92,8 @@ describe("what an approval leaves behind", () => {
 		await enterPlanThroughTool(enter, runtime, root);
 		// Prose bullets sit in the sections around the step list, and none of them is a step.
 		const plan = planStepsFixture("- [ ] Add the cache\n- [ ] Wire it").replace(
-			"## Context\n\nWhy now.",
-			"## Context\n\n- the repo is large\n- the write path is hot",
+			"## Context & Reference Patterns\n\nWhy now.",
+			"## Context & Reference Patterns\n\n- the repo is large\n- the write path is hot",
 		);
 		const planPath = await savePlanThroughTool(write, planCtx({ cwd: root }).ctx, plan);
 

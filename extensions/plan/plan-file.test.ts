@@ -10,7 +10,7 @@ import { describe, expect, test } from "bun:test";
 import { LEDGER_MARKER, LEDGER_SCHEMA, type PlanLedger, renderLedger } from "./ledger.ts";
 import { readPlanFile } from "./plan-file.ts";
 
-const BODY = "# Add rate limiting\n\n## Outcome\nThe API answers 429.\n";
+const BODY = "# Add rate limiting\n\n## Goal & Non-Goals\nThe API answers 429.\n";
 
 const LEDGER: PlanLedger = {
 	schema: LEDGER_SCHEMA,
@@ -34,7 +34,7 @@ const V1 = [
 	"  []",
 	"---",
 	"",
-	"## Steps",
+	"## Execution Steps",
 	"- [ ] Bound the store",
 ].join("\n");
 

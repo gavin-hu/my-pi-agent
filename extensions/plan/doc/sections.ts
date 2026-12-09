@@ -46,14 +46,23 @@ export interface SectionRule {
  * The order is the reviewer's, not the writer's, and it is fixed, so the same reader meets the same
  * one twice: the claim, the constraint, the boundary, the delta, the risks, the proof, the steps, the
  * tree. What each section's body owes is `SHAPE_RULES`' row for the same id.
+ *
+ * The headings are the team brief's own words — `## Goal & Non-Goals`, `## Edge Cases & Failure
+ * Modes`, `## Definition of Done` — because a plan written for another tool has to read the same as
+ * one written here. The ids are shorter on purpose: they are keys, and a key that reads as prose is a
+ * key someone renames.
  */
 export const PLAN_SECTIONS: readonly SectionRule[] = [
 	{
 		id: "outcome",
-		title: "Outcome",
+		title: "Goal & Non-Goals",
 		refusal: "one paragraph: what lands, and what this deliberately does not",
 	},
-	{ id: "context", title: "Context", refusal: "why now, what exists, and what else was on the table" },
+	{
+		id: "context",
+		title: "Context & Reference Patterns",
+		refusal: "why now, what exists, and what else was on the table",
+	},
 	{ id: "not-doing", title: "Not doing", refusal: "what this deliberately leaves out" },
 	{
 		id: "changes",
@@ -61,16 +70,20 @@ export const PLAN_SECTIONS: readonly SectionRule[] = [
 		refusal:
 			"one `###` per surface the change has, each naming its files (`— files: ~ a.ts · + b.ts`) and stating its medium in a line of its own, or `— list: why bullets carry it`",
 	},
-	{ id: "risks", title: "Risks", refusal: "how it could go wrong and what would show it, or `— none: why`" },
+	{
+		id: "risks",
+		title: "Edge Cases & Failure Modes",
+		refusal: "how it could go wrong and what would show it, or `— none: why`",
+	},
 	{
 		id: "verification",
-		title: "Verification",
+		title: "Definition of Done",
 		refusal: "the claims that show it is done, each `— run: `command`` or `— judged`",
 	},
-	{ id: "steps", title: "Steps", legacy: ["Approach"], refusal: "the steps, one outcome per top-level item" },
+	{ id: "steps", title: "Execution Steps", legacy: ["Approach"], refusal: "the steps, one outcome per top-level item" },
 	{
 		id: "files",
-		title: "File changes",
+		title: "File Changes",
 		refusal: "a marked line per file — `+` added, `~` changed, `−` removed — then the path",
 	},
 ];
@@ -101,6 +114,12 @@ export function sectionIdOf(heading: string): SectionId | undefined {
 /** The heading this build writes for an id: what a `###`-free body and a refusal both name. */
 export function sectionTitle(id: SectionId): string {
 	return sectionById(id)?.title ?? id;
+}
+
+/** The headings a section may be written under: this build's title, then any spelling a stored plan kept. */
+export function sectionHeadings(id: SectionId): string[] {
+	const row = sectionById(id);
+	return row === undefined ? [] : [row.title, ...(row.legacy ?? [])];
 }
 
 /** Every title, in the order a plan reads. */

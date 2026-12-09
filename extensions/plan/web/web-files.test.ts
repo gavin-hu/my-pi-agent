@@ -1,5 +1,5 @@
 /**
- * `## File changes` read as an index: the island's order and the heads the page draws.
+ * `## File Changes` read as an index: the island's order and the heads the page draws.
  *
  * The section's rows are a set — a plan writes them in whatever order the model reached for, and this
  * repository's own plans interleave the marks — so the island orders them by mark and names each group.
@@ -25,7 +25,7 @@ import { reviewPageData, type PageBlock } from "./web-payload.ts";
 const INTERLEAVED = [
 	"# Curate the fixtures",
 	"",
-	"## File changes",
+	"## File Changes",
 	"",
 	"- + `test/fixtures.test.ts`",
 	"- ~ `test/helpers/graph.ts`",
@@ -89,7 +89,7 @@ describe("the file section's island", () => {
 		const grouped = [
 			"# Curate the fixtures",
 			"",
-			"## File changes",
+			"## File Changes",
 			"",
 			"- + `a.ts`",
 			"- + `b.ts`",
@@ -109,7 +109,7 @@ describe("the file section's island", () => {
 	});
 
 	test("gives a mark its own group even when the plan writes the ASCII hyphen", () => {
-		const ascii = ["# Curate the fixtures", "", "## File changes", "", "- - `gone.ts`", "- + `here.ts`", ""].join("\n");
+		const ascii = ["# Curate the fixtures", "", "## File Changes", "", "- - `gone.ts`", "- + `here.ts`", ""].join("\n");
 		const ordered = rows(built(ascii).blocks);
 		expect(ordered.map(markOf)).toEqual(["+", "-"]);
 		// Both spellings answer with the one group, so the head says what the mark means.

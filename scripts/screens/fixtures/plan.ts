@@ -4,7 +4,7 @@
  * A real plan from this repository's store — the 0.33.0 release plan — carried line for line,
  * because the screen a reader meets here should be the frame a person actually writes: eight
  * ordered sections, a `## Changes` with its surfaces, an `## Approach` checklist, and a
- * `## Verification` whose first line states what the release keeps. Its ledger is the plan's own
+ * `## Definition of Done` whose first line states what the release keeps. Its ledger is the plan's own
  * revision and digests, and the baseline is what its approval stamped, so the review draws a
  * plan signed as it stands rather than an invented section marked changed.
  *
@@ -33,14 +33,14 @@ export const PLAN_PATH = `${PLAN_STORE}/${PLAN_FILE}`;
 const PLAN_BODY = [
 	"# Release 0.33.0: merge main, tag, release, dispatch",
 	"",
-	"## Outcome",
+	"## Goal & Non-Goals",
 	"",
 	"`v0.33.0` is tagged on `main`, its GitHub release carries the 0.33.0 changelog section,",
 	"and the publish dispatch has run \u2014 with `origin/main`'s six new landings merged into the",
 	"release branch first, every picture recaptured on that merge, and `bun run check:all`",
 	"green on the tree the tag names.",
 	"",
-	"## Context",
+	"## Context & Reference Patterns",
 	"",
 	"- The branch `worktree-release-0.33.0` holds seven commits: the cut (`version` 0.33.0,",
 	"  the six-theme section, the four pins, the hero at v0.33.0), the version poster, the hero",
@@ -105,7 +105,7 @@ const PLAN_BODY = [
 	"  approval for that run, then `gh run watch`.",
 	"- `card advance 1352` to `done`, naming the merge the chain cannot name.",
 	"",
-	"## Risks",
+	"## Edge Cases & Failure Modes",
 	"",
 	"- **A hand-resolved fixture can photograph a board the tools refuse**: the seed goes through",
 	"  the shipped doors and throws, so a bad resolution fails the capture instead of drawing a",
@@ -122,7 +122,7 @@ const PLAN_BODY = [
 	"- **A stale hero is a lie about the version**: the hero prints the package version, so it",
 	"  is recaptured after the merge and before the tag.",
 	"",
-	"## Verification",
+	"## Definition of Done",
 	"",
 	"\u2014 keeps/reproduces: `main`'s newest tag `v0.32.0` with no 0.33.0 section in a release \u2192 `v0.33.0` newest and its release body the 0.33.0 section.",
 	"",
@@ -163,7 +163,7 @@ const PLAN_BODY = [
 	'    `gh release edit v0.33.0 --latest` if GitHub\'s "Latest" mark lands elsewhere.',
 	"12. `card advance 1352` to `done`, naming the merge.",
 	"",
-	"## File changes",
+	"## File Changes",
 	"",
 	"- ~ `scripts/tools/fixtures/board-store.ts`",
 	"- ~ `scripts/tools/fixtures/board.ts`",

@@ -22,6 +22,7 @@ import { HEADING, normalizeHeadingText, sectionText } from "./doc/scan.ts";
 import { markedFiles } from "./doc/files.ts";
 import { sectionGaps, sectionProblems, sectionRule } from "./doc/contract.ts";
 import { signatureMap, signaturesAgree } from "./signature.ts";
+import { sectionTitle } from "./doc/sections.ts";
 
 /** What `write` was given, and what it found on disk. */
 export interface ComposeInput {
@@ -115,7 +116,9 @@ function openerLineOf(text: string): number | undefined {
 function bodyOf(input: ComposeInput, previousBody: string | undefined): { body: string } | { message: string } {
 	if (input.content.trim() === "") {
 		if (previousBody === undefined) {
-			return { message: "`write` needs content: the plan's body, `## Outcome` through `## File changes`." };
+			return {
+				message: `\`write\` needs content: the plan's body, \`## ${sectionTitle("outcome")}\` through \`## ${sectionTitle("files")}\`.`,
+			};
 		}
 		return { body: previousBody };
 	}
@@ -141,11 +144,11 @@ function bodyOf(input: ComposeInput, previousBody: string | undefined): { body: 
  * review's row rather than a silent correction here.
  */
 function withFileChanges(body: string): string {
-	if (sectionText(body, "File changes") !== undefined) return body;
+	if (sectionText(body, sectionTitle("files")) !== undefined) return body;
 	const marked = markedFiles(body);
 	if (marked.length === 0) return body;
 	const lines = marked.map((file) => `- ${file.mark} \`${file.path}\``);
-	return `${body.trimEnd()}\n\n## File changes\n\n${lines.join("\n")}`;
+	return `${body.trimEnd()}\n\n## ${sectionTitle("files")}\n\n${lines.join("\n")}`;
 }
 
 /**

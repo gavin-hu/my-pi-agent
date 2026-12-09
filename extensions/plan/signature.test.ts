@@ -80,7 +80,14 @@ describe("what a signature does see", () => {
 });
 
 describe("the map a file is signed by", () => {
-	const BODY = ["## Outcome", "The API answers 429.", "", "## Context", "Why now.", ""].join("\n");
+	const BODY = [
+		"## Goal & Non-Goals",
+		"The API answers 429.",
+		"",
+		"## Context & Reference Patterns",
+		"Why now.",
+		"",
+	].join("\n");
 
 	test("one key per section, by the id it keeps across a rename", () => {
 		expect(Object.keys(signatureMap(BODY))).toEqual(["outcome", "context"]);
@@ -92,7 +99,7 @@ describe("the map a file is signed by", () => {
 	});
 
 	test("a section signed under its legacy spelling is the same section", () => {
-		const steps = "## Steps\n- [ ] one\n";
+		const steps = "## Execution Steps\n- [ ] one\n";
 		const legacy = "## Approach\n- [ ] one\n";
 		expect(signaturesAgree(signatureMap(steps), signatureMap(legacy))).toBe(true);
 	});
@@ -109,14 +116,14 @@ describe("the map a file is signed by", () => {
 	});
 
 	test("a label reads a key as the heading it stands for", () => {
-		expect(sectionLabel("context")).toBe("Context");
+		expect(sectionLabel("context")).toBe("Context & Reference Patterns");
 		expect(sectionLabel("0\u0000Context")).toBe("Context");
 		expect(sectionLabel("1\u0000Notes")).toBe("Notes (2)");
 	});
 
 	test("sections are the headings, in file order", () => {
 		const titles = sectionsOf(BODY).map((entry) => entry.title);
-		expect(titles).toEqual(["Outcome", "Context"]);
+		expect(titles).toEqual(["Goal & Non-Goals", "Context & Reference Patterns"]);
 	});
 });
 

@@ -19,8 +19,8 @@ import { taskMarker } from "../doc/digest.ts";
 import { textOf } from "../tools/present.ts";
 
 /** A plan before and after a refinement touched both of its sections. */
-const before = ["# Plan", "## Goal", "Ship it.", "## Steps", "- [ ] One"].join("\n");
-const after = ["# Plan", "## Goal", "Ship it well.", "## Steps", "- [ ] One", "- [ ] Two"].join("\n");
+const before = ["# Plan", "## Goal", "Ship it.", "## Execution Steps", "- [ ] One"].join("\n");
+const after = ["# Plan", "## Goal", "Ship it well.", "## Execution Steps", "- [ ] One", "- [ ] Two"].join("\n");
 
 /** The body line carrying `text`, or "" when the frame shows none. */
 function lineWith(lines: string[], text: string): string {
@@ -69,7 +69,7 @@ describe("plan review changed sections", () => {
 		// The body renders the comment as the quote it is (`> Review: …`), while the baseline
 		// digests the plan without it: comparing the two texts marked a commented section
 		// changed on every review, forever.
-		const plan = ["# Plan", "## Goal", "Ship it.", "## Steps", "- [ ] One"].join("\n");
+		const plan = ["# Plan", "## Goal", "Ship it.", "## Execution Steps", "- [ ] One"].join("\n");
 		const commented = formatFeedback(plan, [{ anchor: 3, comment: "make it concrete" }]);
 		const { component } = planReview(commented, { baseline: commented });
 
@@ -81,7 +81,7 @@ describe("plan review changed sections", () => {
 	test("a plan with a tab is unchanged after being shown once", () => {
 		// The digest is computed over the same normalization the body is rendered
 		// with, so a tab the reader saw is not reported as a change.
-		const tabbed = ["# Plan", "## Goal", "\tTabbed body", "## Steps", "- [ ] One"].join("\n");
+		const tabbed = ["# Plan", "## Goal", "\tTabbed body", "## Execution Steps", "- [ ] One"].join("\n");
 		const { component } = planReview(tabbed, { baseline: tabbed });
 		expect(renderReview(component, 100).join("\n")).not.toContain("changed since your last review");
 	});
@@ -89,16 +89,16 @@ describe("plan review changed sections", () => {
 
 describe("the changed mark in the body", () => {
 	/** One section changed, so a frame with a mark can still show an unmarked one. */
-	const current = ["# Plan", "## Goal", "Ship it.", "## Steps", "- [ ] One", "- [ ] Two"].join("\n");
-	const baseline = ["# Plan", "## Goal", "Ship it.", "## Steps", "- [ ] One"].join("\n");
+	const current = ["# Plan", "## Goal", "Ship it.", "## Execution Steps", "- [ ] One", "- [ ] Two"].join("\n");
+	const baseline = ["# Plan", "## Goal", "Ship it.", "## Execution Steps", "- [ ] One"].join("\n");
 
 	test("sits in the margin of the section that changed", () => {
 		const lines = renderReview(planReview(current, { baseline }).component, 80);
 		// The mark replaces the body's first padding column, so the heading keeps its
 		// own column and an unchanged one reads at the same indent with no mark.
-		expect(lineWith(lines, "Steps").startsWith(GLYPHS.changed)).toBe(true);
+		expect(lineWith(lines, "Execution Steps").startsWith(GLYPHS.changed)).toBe(true);
 		expect(lineWith(lines, "Goal").startsWith(GLYPHS.changed)).toBe(false);
-		expect(lineWith(lines, "Goal").indexOf("Goal")).toBe(lineWith(lines, "Steps").indexOf("Steps"));
+		expect(lineWith(lines, "Goal").indexOf("Goal")).toBe(lineWith(lines, "Execution Steps").indexOf("Execution Steps"));
 	});
 
 	test("leaves a first review and an unchanged plan unmarked", () => {
@@ -164,7 +164,7 @@ describe("a task item's marker", () => {
 	test("the transcript's preview draws the review screen's box", () => {
 		// The two surfaces share the split and nothing else: one draws through a Markdown
 		// theme, the other paints plain lines.
-		const plan = ["# Plan", "## Steps", "- [ ] One", "- [x] Two"].join("\n");
+		const plan = ["# Plan", "## Execution Steps", "- [ ] One", "- [x] Two"].join("\n");
 		const text = textOf({ action: "approve", approved: true, plan, planPath: "/x/p.md" }, true, fakeTheme);
 		expect(text).toContain(GLYPHS.boxOff);
 		expect(text).toContain(GLYPHS.boxOn);
