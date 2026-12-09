@@ -18,7 +18,7 @@ import { type Card } from "../../lib/record/board/card.ts";
 import { cardRef } from "../../lib/record/board/card.ts";
 import { reasonFor } from "./card/reason.ts";
 import { buildRound } from "../../lib/record/board/round.ts";
-import { readSeat, termText } from "./card/seat-lease.ts";
+import { readSeat, termText } from "./card/seat-text.ts";
 import type { BoardAuthority } from "../../lib/record/board/settings.ts";
 import type { BoardSession } from "./card/session.ts";
 import { namedRows, wordFor } from "../../lib/record/team/teammate.ts";

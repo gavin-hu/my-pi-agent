@@ -1,64 +1,29 @@
 /**
- * The seat's lease: the one record that says who is the lead, and for how long.
+ * The seat's record: who holds it, for how long, and every way a write may be refused.
  *
- * The seat used to be a property of the page — a branch entry reconciled against whether this
- * process serves one (`extensions/board/index.ts`) — so the role died with the browser tab and a
- * takeover cost a restart. Here it is a file: `<board>/seat.json`, beside the cards and the page's
- * own note, written by four verbs and read by every door that asks who the lead is.
+ * The lease is one file in the board's directory, and this module is the whole of it: the shape, the
+ * one expiry test, the four verbs that write it under the board's lock, and the refusals they answer
+ * with. No card is named here — the office is a session's, and what a *card* says about taking it is
+ * the extension's (`lead.ts`).
  *
- * The rules are the ones a role needs and a mode cannot state:
+ * Here since #1553: the round asks who holds the seat, and `/team leave` refuses a seated session, so
+ * two entries read it and neither may import the other.
  *
- * - **A lease, not a flag.** `leaseUntil` is the whole liveness rule. An active session renews when
- *   two thirds of the term are spent (`renewSeat`), and one that stopped stops renewing, so a dead
- *   process's seat falls free at {@link LEASE_MS} without anybody having to prove it dead. No pid is
- *   read: under a TTL a pid is a fact about one machine that nobody acts on.
- * - **An id, not a word.** The record holds the holder's id and nothing else, so a rename cannot
- *   leave it wearing a word nobody answers to. Every sentence that prints the holder takes a
- *   {@link SeatNamer} and resolves the word where it is printed — from the roster, at that moment —
- *   which is what moves a renamed holder's word with no write and lets a session that stopped read
- *   as its id's tail. A version-1 record still reads: its holder's `label` is dropped, and one with
- *   no id is debris rather than a seat.
- * - **One writer.** Every verb runs under the board's own lock (`lock.ts`), writes a temp file and
- *   renames it, then reads the bytes back. A rival that renamed over the name — another pane, or a
- *   sync client delivering the other machine's copy — is refused rather than forced, which is the
- *   rule `store.mutate` already holds for a card.
- * - **A hand is one write.** `handSeat` replaces the holder; there is no instant in which both
- *   names are the seat, so the giver cannot sign after it and the taker can.
- * - **One role.** The record says who holds the seat and nothing else about what they may do: the
- *   grant that once let a holder keep a card is gone (#1133), because a seat that works the card it
- *   approved is exactly the four eyes that card's gate exists for.
- * - **Fail closed.** A record this build cannot read is `unreadable`, which is *no seat* — the
- *   caller stands the mode down — and a take refuses to overwrite it without `steal`, so debris is
- *   a person's decision rather than a silent repair.
- *
- * The verbs answer why they wrote nothing as data — a {@link SeatRefusal} — and {@link refusalLine}
- * is the one body that words it. What a door adds after it is the door's own: that `/lead steal`
- * displaces a live holder is a fact about the way out, not about the seat.
- *
- * What this deliberately is not: a permission system. The lease says who acts as the lead; what a
- * lead may call is the runtime's closed tool set, and what a lead may decide is the card's gates.
- * Nothing here reads a card or writes one.
- *
- * Value-only, and no state: one call answers one caller, the clock is handed in, and the paths are
- * the caller's own. It imports no roster and no session — the word for an id is handed in as a
+ * Value-only, and no state: one call answers one caller, the clock is handed in, and the paths are the
+ * caller's own. It imports no roster and no session — the word for an id is handed in as a
  * {@link SeatNamer}, so this module states the record and the door states where names come from.
  */
 
 import { randomBytes } from "node:crypto";
 import { readFile, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
-import { hasErrorCode, messageOf } from "../../../lib/base/errors.ts";
-import { ensurePrivateDir, FILE_MODE } from "../../../lib/host/files.ts";
-import { sameWho } from "../../../lib/record/session/who.ts";
-import { cardRef, holds } from "../../../lib/record/board/card.ts";
-import type { Actor, SeatStanding } from "../../../lib/record/board/contract.ts";
-import type { BoardAuthority } from "../../../lib/record/board/settings.ts";
-import type { BoardStore } from "./door.ts";
-import { type BoardLock, lockBoard } from "../../../lib/record/board/lock.ts";
-import { removeIfProven, renameInto } from "../../../lib/record/board/write.ts";
-import { notToldLine } from "./lead.ts";
+import { hasErrorCode, messageOf } from "../../base/errors.ts";
+import { ensurePrivateDir, FILE_MODE } from "../../host/files.ts";
+import type { SeatStanding } from "../board/contract.ts";
+import { type BoardLock, lockBoard } from "../board/lock.ts";
+import { removeIfProven, renameInto } from "../board/write.ts";
+import { sameWho } from "../session/who.ts";
 
-/** The record's file, beside the board's `cards/` directory and the page's `page.json`. */
 export const SEAT_FILE = "seat.json";
 
 /** The shape this build writes, so a reader can tell its own record from a later build's. */
@@ -252,102 +217,6 @@ export function seatState(lease: SeatLease | undefined, holder: SeatHolder, now:
 	return place === "live" ? "live" : "expired";
 }
 
-/**
- * How the record reads in a sentence: `gavin holds it, 14m left` or `gavin held it, lapsed 2m ago`.
- *
- * The remaining term is what a reader decides on — a seat with four minutes left is one to renew
- * before a sign, and a lapsed one is a take — so it rides the same clause as the word.
- */
-export function holderText(lease: SeatLease, namer: SeatNamer, now: number): string {
-	const term = lease.leaseUntil - now;
-	const word = namer(lease.holder.id);
-	return term > 0 ? `${word} holds it, ${termText(term)} left` : `${word} held it, lapsed ${termText(-term)} ago`;
-}
-
-/** A term as a reader says it: `30m`, and nothing finer than a minute. */
-export function termText(term: number): string {
-	return `${Math.max(1, Math.round(term / 60_000))}m`;
-}
-
-/**
- * The line a take answers with: who holds it, the term left, and the one word that gives it back.
- *
- * One line for a take and for a renewal, because they are the same news to the person who typed `take` —
- * the seat is theirs for another term. What differs, who was displaced and told, is a clause the caller
- * appends rather than a second vocabulary for the same office.
- */
-export function seatLine(lease: SeatLease, namer: SeatNamer, now: number): string {
-	return `seat: ${namer(lease.holder.id)} · ${termText(lease.leaseUntil - now)} left · \`/lead drop\` gives it back`;
-}
-
-/**
- * The one sentence a refusal is worded as: the fact, with no advice after it.
- *
- * The advice is the answering door's — a live holder is displaced by `/lead steal`, which only a
- * person can type, and a landing adds what it was trying to do — so a caller appends its own and the
- * fact cannot drift between them.
- */
-export function refusalLine(refusal: SeatRefusal, namer: SeatNamer, now: number): string {
-	switch (refusal.kind) {
-		case "none":
-			return "there is no seat on this board";
-		case "live":
-		case "expired":
-			return holderText(refusal.lease, namer, now);
-		case "unreadable":
-			return `the seat record cannot be read (${refusal.why})`;
-		case "busy":
-			return "the seat is being written by another session; ask again";
-		case "failed":
-			return `the seat could not be written (${refusal.why}) — ask again`;
-	}
-}
-
-/**
- * The sentence a take answers a refusal with: the fact, then the one door that gets past it.
- *
- * `steal` is a word only a person types (#1133), so the advice names `/lead steal` and not the
- * argument a tool used to carry: a model told to pass `steal: true` would be told to do what it may
- * not, and the refusal is where that rule is read. Only the landing's verdict, which answers with its
- * own frame, words its own.
- */
-export function takeRefusedLine(refusal: SeatRefusal, namer: SeatNamer, now: number): string {
-	const fact = refusalLine(refusal, namer, now);
-	if (refusal.kind === "live")
-		return `${fact} — \`/lead steal\` takes it over, and ${namer(refusal.lease.holder.id)} is told.`;
-	if (refusal.kind === "unreadable") return `${fact} — \`/lead steal\` replaces it.`;
-	return `${fact}.`;
-}
-
-/** What a displaced holder is told, when another session takes the seat it had. */
-export function displacedNotice(taker: string): string {
-	return `${taker} has taken the board's seat — \`/lead take\` if you mean to hold it again.`;
-}
-
-/** What the peer a seat is handed to is told. */
-export function handedNotice(from: string): string {
-	return `${from} handed you the board's seat — present, dispatch, and \`/lead drop\` when you are done.`;
-}
-
-/**
- * The clause a displacement owes, or nothing when nobody was displaced.
- *
- * The send is the caller's: a hand is written by `/lead hand`, and every line that displaces names the taker —
- * and each has its own bus seam, so they hand one in rather than this module reaching for a
- * transport it would have to keep. `was told` and `notToldLine` are the two facts `land`
- * reports, so a bus that refused reads the same way at every door.
- */
-export async function tellDisplaced(
-	send: (to: string, text: string) => Promise<string | undefined>,
-	displaced: SeatLease | undefined,
-	taker: string,
-	namer: SeatNamer,
-): Promise<string> {
-	if (displaced === undefined) return "";
-	const word = namer(displaced.holder.id);
-	const reason = await send(displaced.holder.id, displacedNotice(taker)).catch(() => "the bus refused");
-	return reason === undefined ? ` · ${word} was told` : ` · ${notToldLine(word, reason)}`;
-}
 
 /** Why this holder may not take the seat, or undefined when it may. */
 export function takeRefusal(lease: SeatLease | undefined, holder: SeatHolder, now: number): SeatRefusal | undefined {
@@ -528,41 +397,4 @@ export async function seatStanding(dir: string, holder: SeatHolder | undefined):
 	if (holder === undefined) return undefined;
 	const read = await readSeat(dir);
 	return read.kind === "lease" && sameSeat(read.lease.holder, holder) ? "held" : undefined;
-}
-
-/**
- * Why this session may not take the seat it means to, or `undefined` when it may.
- *
- * The seat narrows the tool set to coordination and refuses `edit`, and the stand-down that would
- * give the tools back is the leave a card in `execute` refuses — so a session working a card cannot
- * hold the office as well, and the card is what it gives back first (#1133: four eyes, and the seat
- * is one pair of them). One door asks — `/lead` — so the card read is handed in and the sentence
- * lives here once.
- */
-export async function seatTakeRefusal(input: { store: BoardStore; me: Actor }): Promise<string | undefined> {
-	const working = (await input.store.list()).find((card) => card.lane === "execute" && holds(card, input.me));
-	if (working === undefined) return undefined;
-	return `the seat cannot \`edit\`, and ${cardRef(working.id)} execute is yours — \`card release ${working.id}\` frees it before taking the seat.`;
-}
-
-/**
- * Renew an unattended board's office before a call spends its pen.
- *
- * A turn is one stretch of work and the term is ten minutes, so a session that signs and lands at the
- * end of a long turn would otherwise be spending a lease that lapsed while it worked — and a lapsed
- * lease is one another `/lead` may take (`takeRefusal` lets an expired record go). The renewal is the
- * pen's own heartbeat, and it is only the unattended board's: on a `person` board the lead does not
- * act, so there is nothing to keep alive. Costless when the term is fresh — a read and no write.
- */
-export async function renewForPen(
-	file: SeatFile & { holder: SeatHolder | undefined; authority: BoardAuthority },
-): Promise<void> {
-	if (file.authority !== "lead" || file.holder === undefined) return;
-	const read = await readSeat(file.dir).catch(() => undefined);
-	if (read?.kind !== "lease" || !sameSeat(read.lease.holder, file.holder)) return;
-	// The same threshold the turn's reconcile uses, so a call at the top of a term moves nothing.
-	if (read.lease.leaseUntil - file.now >= RENEW_AFTER_MS) return;
-	// A refusal is the store's answer and not this call's business: the gate has already decided
-	// whether the pen may be spent, and a heartbeat that could refuse the call would be a second gate.
-	await renewSeat({ dir: file.dir, lockDir: file.lockDir, now: file.now, holder: file.holder }).catch(() => undefined);
 }

@@ -3,7 +3,7 @@
  *
  * The document — its shape, its parser, its path — is [`../team/retirement.ts`](../team/retirement.ts);
  * this module is the rules a write owes it, because a retirement is a person's decision and both files
- * that carry one (`seat-lease.ts`) are written the same way:
+ * that carry one (`seat-text.ts`) are written the same way:
  *
  * - **One writer.** Every verb runs under the board's lock, writes a temp file, renames it and reads
  *   the bytes back. A rival that renamed over the name is refused rather than forced.

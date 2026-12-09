@@ -33,7 +33,7 @@ import { verbFingerprint as digestOf } from "./verb.ts";
  * `landing.ts` decides a close and the chain it reads, `steps.ts` a plan's progress, `rules.ts` every
  * operation's preconditions, `board/lane.ts` the record's lanes and its parks, and `board/sign.ts`
  * which sign still speaks, so a guard holding fewer of them would pass a stale rule. `signs.ts` and
- * `seat-lease.ts` are out on purpose: they decide who may ask, and a stale close is about the chain
+ * `seat-text.ts` are out on purpose: they decide who may ask, and a stale close is about the chain
  * rather than the asker.
  */
 export const RULE_SOURCES: readonly string[] = [

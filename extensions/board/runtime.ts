@@ -1,7 +1,7 @@
 /**
  * The seat: a session holds the board's office, and the office is a lease in the store.
  *
- * `<board>/seat.json` (`lib/record/workflow/seat-lease.ts`) is the whole record, read live by `who()` and by
+ * `<board>/seat.json` (`lib/record/workflow/seat-text.ts`) is the whole record, read live by `who()` and by
  * every door here — there is no session mode behind it and no branch entry beside it (#1133). That
  * is the difference from the mode this replaces: a `/resume` or a `/tree` cannot revive an office
  * nobody holds, because nothing on the branch can say who leads.
@@ -62,7 +62,7 @@ import {
 	takeSeat,
 	tellDisplaced,
 	termText,
-} from "./card/seat-lease.ts";
+} from "./card/seat-text.ts";
 
 /**
  * Why the seat needs a team, and a bus under it, in the words a model acts on (#1133, #1252).
