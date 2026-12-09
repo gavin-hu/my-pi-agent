@@ -474,7 +474,7 @@ export const EXTENSION_SUITES: Record<string, readonly string[]> = {
 		"refusal",
 	],
 	todo: ["lag-reminder", "replay", "runtime", "tools", "view/todo-screen"],
-	pending: ["channels", "drain", "extension"],
+	pending: ["channels", "drain", "extension", "pending"],
 	serve: ["registry", "extension"],
 	"session-bus": [
 		"door",
@@ -612,7 +612,6 @@ export const LIB_SUITES: readonly string[] = [
 	"kernel/core/lazy",
 	"kernel/core/lines",
 	"kernel/host/notice",
-	"kernel/host/pending",
 	"kernel/core/path",
 	"shared/plans/paths",
 	"shared/plans/text",
