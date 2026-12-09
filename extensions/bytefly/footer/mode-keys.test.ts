@@ -21,12 +21,11 @@ describe("the bar's mode slot", () => {
 		expect(theme.calls).toContainEqual(["muted", `${GLYPHS.autoMode} auto`]);
 	});
 
-	test("draws the lead mode in accent, and never beside the plan chip", () => {
+	test("leaves the seat to the teammate cell, never to this row", () => {
+		// The seat used to lead this row; it is drawn beside the name of the session that holds it, so a
+		// bar carrying only that chip reads its resting mode here.
 		const seat = fullSnapshot({ statuses: new Map([[STATUS_KEYS.leadMode, "lead"]]) });
-		expect(modeSegment(seat, fakeTheme)?.forms).toEqual([`${GLYPHS.lead} lead`, GLYPHS.lead]);
-		const theme = makeRecordingTheme();
-		modeSegment(seat, theme);
-		expect(theme.calls).toContainEqual(["accent", `${GLYPHS.lead} lead`]);
+		expect(modeSegment(seat, fakeTheme)?.forms).toEqual([`${GLYPHS.autoMode} auto`]);
 
 		// Plan's guarantee is the stronger one, so a bar carrying both reads plan.
 		const both = fullSnapshot({

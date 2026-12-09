@@ -45,6 +45,8 @@ export const GLYPHS = {
 	stopped: "⊘",
 	http: "◉",
 	delegation: "↳",
+	/** Mail is waiting in this session's inbox. */
+	mail: "✉",
 	wechat: "✆",
 	gaugeFull: "▰",
 	gaugeEmpty: "▱",
@@ -133,6 +135,7 @@ export const GLYPH_SPECS: { readonly [K in GlyphName]: GlyphFacts } = {
 	stopped: { ink: "outline", width: "neutral", says: "stopped, not failed" },
 	http: { ink: "outline", width: "neutral", says: "a served page's port", also: ["live"] },
 	delegation: { ink: "line", width: "neutral", says: "work handed to another agent" },
+	mail: { ink: "line", width: "neutral", says: "mail is waiting" },
 	wechat: { ink: "solid", width: "neutral", says: "the WeChat bridge" },
 	gaugeFull: { ink: "solid", width: "neutral", says: "a filled gauge block" },
 	gaugeEmpty: { ink: "outline", width: "neutral", says: "an empty gauge block" },

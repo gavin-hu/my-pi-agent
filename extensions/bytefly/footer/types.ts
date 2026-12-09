@@ -93,14 +93,31 @@ export interface StatusSnapshot {
 	 */
 	teammateName: string | null;
 	/**
-	 * The repository this session works in: the main checkout's directory name, or `null` when nothing
-	 * could name one.
+	 * The directory the session works in, exactly as `ctx.cwd` reports it; the empty string draws no cell.
 	 *
-	 * The *main checkout's* name and never `cwd`'s: a session in a worktree would otherwise draw the
-	 * worktree's own directory, which names nothing a reader wants. `null` is "no repository here, or a
-	 * read that never landed", and the bar draws no cell rather than guessing a directory.
+	 * The live directory, never a repository's name: a session in a worktree or a subdirectory is the
+	 * case the cell exists for, and the value is a field of the context rather than a read — so a frame
+	 * asks for it and pays nothing, and a directory that moves inside a run is right on the next frame.
+	 *
+	 * It is drawn as it arrived, without resolving symlinks: resolving is `node:fs`, and the bar's rule
+	 * is that a render touches no file. A cwd Pi handed over unresolved therefore takes the `..`
+	 * spelling rather than the `~` one, which is true of the path it is, just less short.
 	 */
-	project: string | null;
+	cwd: string;
+	/**
+	 * The home directory a path shortens against, or `undefined` when none is known.
+	 *
+	 * Resolved once when the reader is built, never per frame: `os.homedir()` may read the password
+	 * database when the environment states no `HOME`, and a render must not.
+	 */
+	home: string | undefined;
+	/**
+	 * How many messages wait in this session's inbox, or `0` when none do or nothing could be read.
+	 *
+	 * A count, not a read on the frame: the number is a held value the bar asks for, refreshed on the
+	 * roster tick beside the teammate's name, and the mail it describes is never consumed.
+	 */
+	mail: number;
 	/**
 	 * How far the branch is from the commit it tracks, or `null` when nothing does.
 	 *

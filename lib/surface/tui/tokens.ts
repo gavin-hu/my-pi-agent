@@ -45,6 +45,13 @@ export type TuiRole =
 	/** Neutral notice. */
 	| "info"
 	/**
+	 * Someone is waiting on you: a reply owed, a question asked.
+	 *
+	 * A decision rather than a warning — `warn` already says "something is wrong" — and it paints
+	 * `mdListBullet`, a token no verdict uses, so the two cannot be confused on a bar that draws both.
+	 */
+	| "wait"
+	/**
 	 * A category hue: identity, never a verdict.
 	 *
 	 * Cyan, gold, pink, mint and amber are the shipped palette's five colourful tokens,
@@ -75,6 +82,7 @@ export const TUI_TOKENS: Readonly<Record<TuiRole, ThemeColor>> = {
 	warn: "warning",
 	bad: "error",
 	info: "muted",
+	wait: "mdListBullet",
 	hue1: "accent",
 	hue2: "mdListBullet",
 	hue3: "mdCode",

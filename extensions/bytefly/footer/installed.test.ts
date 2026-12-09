@@ -1,11 +1,10 @@
 /**
- * The footer's off-frame reads, as the installed bar wires them.
+ * The footer's reads, as the installed bar wires them.
  *
- * One suite per capability rather than one per reader: what these cases check is the bar — the cell the
- * repository fills on the first frame, the counts the branch chip carries after a settle, and the frame
- * that costs neither a process — while the readers' own units live beside their modules
- * (`project.test.ts`, `tracking.test.ts`). Split out of `lifecycle.test.ts` when that suite passed its
- * size bar.
+ * One suite per capability rather than one per reader: what these cases check is the bar — the cwd cell
+ * a frame derives from the context with nothing behind it, the counts the branch chip carries after a
+ * settle, and the frame that costs neither a process — while the reader's own unit lives beside its
+ * module (`tracking.test.ts`). Split out of `lifecycle.test.ts` when that suite passed its size bar.
  */
 
 import { describe, expect, test } from "bun:test";
@@ -13,47 +12,34 @@ import { emit } from "../../../test/helpers/fakes.ts";
 import { settleRead, withRegisteredFooter } from "../../../test/helpers/fixtures/footer.ts";
 
 describe("the installed bar's off-frame reads", () => {
-	test("names the repository row 1 opens with, and asks for it once rather than per frame", async () => {
-		let reads = 0;
-		await withRegisteredFooter(
-			undefined,
-			async (h) => {
-				await h.start();
-				expect(h.render()[0]).toContain("my-pi-agent");
+	test("draws the session's own directory, on a frame that reads nothing", async () => {
+		await withRegisteredFooter(undefined, async (h) => {
+			await h.start();
+			// A fixture home, so the spelling is the same on every machine: `~/repo/project`.
+			expect(h.render()[0]).toContain("~/repo/project");
 
-				// A bar redraws on every keystroke, so what a frame does is read the word the session already
-				// resolved: two more frames cost nothing.
-				h.render();
-				h.render();
-				expect(reads).toBe(1);
-			},
-			{
-				readProject: async () => {
-					reads += 1;
-					return "/Users/u/repo/my-pi-agent";
-				},
-			},
-		);
+			// The cwd is a field of the context, not a read: no seam, no process, no repaint asked for.
+			const before = h.frames();
+			h.render();
+			h.render();
+			expect(h.frames()).toBe(before);
+		});
 	});
 
-	test("reads the repository again when the session moves inside a run, and repaints once", async () => {
-		const roots = ["/repo/alpha", "/repo/beta"];
-		await withRegisteredFooter(
-			undefined,
-			async (h) => {
-				await h.start();
-				expect(h.render()[0]).toContain("alpha");
-				const before = h.frames();
+	test("follows a session that moves inside a run, with no read and no repaint request", async () => {
+		await withRegisteredFooter(undefined, async (h) => {
+			await h.start();
+			const before = h.frames();
 
-				h.ctx.cwd = "/repo/alpha/.pi/worktrees/fix";
-				await emit(h.pi, "turn_start", {}, h.ctx);
-				await settleRead();
+			// Entering a worktree changes the directory inside a run; the next frame draws it.
+			h.ctx.cwd = "/home/u/repo/project/.pi/worktrees/fix";
+			await emit(h.pi, "turn_start", {}, h.ctx);
+			await settleRead();
 
-				expect(h.render()[0]).toContain("beta");
-				expect(h.frames()).toBeGreaterThan(before);
-			},
-			{ readProject: async () => roots.shift() },
-		);
+			expect(h.render()[0]).toContain("~/repo/project/.pi/worktrees/fix");
+			// Nothing was held, so nothing had to be re-read: the move costs no frame of its own.
+			expect(h.frames()).toBe(before);
+		});
 	});
 
 	test("carries the upstream distance into the branch chip, and asks for it once", async () => {
@@ -119,20 +105,16 @@ describe("the installed bar's off-frame reads", () => {
 		);
 	});
 
-	test("forgets the repository at shutdown, so the next session reads its own", async () => {
-		const roots = ["/repo/alpha", "/repo/beta"];
-		await withRegisteredFooter(
-			undefined,
-			async (h) => {
-				await h.start();
-				expect(h.render()[0]).toContain("alpha");
+	test("draws the next session's directory, because the previous one held nothing", async () => {
+		await withRegisteredFooter(undefined, async (h) => {
+			await h.start();
+			expect(h.render()[0]).toContain("~/repo/project");
 
-				await h.stop();
-				await h.start();
-				await settleRead();
-				expect(h.render()[0]).toContain("beta");
-			},
-			{ readProject: async () => roots.shift() },
-		);
+			await h.stop();
+			h.ctx.cwd = "/home/u/repo/other";
+			await h.start();
+			await settleRead();
+			expect(h.render()[0]).toContain("~/repo/other");
+		});
 	});
 });

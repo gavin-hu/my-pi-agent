@@ -235,7 +235,8 @@ describe("line layout", () => {
 
 	test("keeps the page up as its glyph once the port stops fitting", () => {
 		const statuses = new Map([[STATUS_KEYS.http, `${GLYPHS.http} 4780`]]);
-		const [line1] = buildLines(fullSnapshot({ statuses }), fakeTheme);
+		// No directory to name, so the port is the cell the narrow bar is actually deciding about.
+		const [line1] = buildLines(fullSnapshot({ statuses, cwd: "" }), fakeTheme);
 
 		expect(renderLine(line1, 40, fakeTheme)).toContain(`${GLYPHS.http} 4780`);
 		// Narrower than the port fits, but wide enough for the glyph: the bar still says a
@@ -294,11 +295,11 @@ describe("line layout", () => {
 	});
 
 	test("reads row 1 as who and where, and row 2 as the state and the meters", () => {
-		const snapshot = fullSnapshot({ teammateName: "gavin", project: "my-pi-agent" });
+		const snapshot = fullSnapshot({ teammateName: "gavin" });
 		const [line1, line2] = buildLines(snapshot, fakeTheme);
 
 		expect(renderLine(line1, 100, fakeTheme)).toContain(
-			`${GLYPHS.joined} team gavin${SEPARATORS.item}my-pi-agent${SEPARATORS.item}${GLYPHS.branch} main`,
+			`${GLYPHS.joined} gavin${SEPARATORS.item}~/repo/project${SEPARATORS.item}${GLYPHS.branch} main`,
 		);
 		expect(renderLine(line1, 100, fakeTheme)).not.toContain(`${GLYPHS.plan} plan`);
 		expect(renderLine(line2, 100, fakeTheme)).toContain(`${GLYPHS.plan} plan`);

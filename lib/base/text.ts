@@ -392,6 +392,60 @@ export function shortenPath(path: string, home: string = homedir()): string {
 }
 
 /**
+ * The separators a path may arrive with, taken from `node:path` rather than typed.
+ *
+ * `base/path.ts` owns the package's spelling rule; this module cannot import it — it is the floor that
+ * module stands on — so the two characters come from the same place, spelled the same way.
+ */
+const PATH_SEPARATORS = [win32.sep, posix.sep] as const;
+
+/** `value` in the POSIX spelling this package prints, without leaving the floor. */
+function posixSpelling(value: string): string {
+	return PATH_SEPARATORS.reduce((out, separator) => out.split(separator).join(posix.sep), value);
+}
+
+/**
+ * A working directory as the bar prints it: `~` under home, `..` outside it.
+ *
+ * The prefix is an anchor, not a walk: `~` says the tail is below the home this session shortens
+ * against, and `..` says it is somewhere else and the whole path follows. Nothing counts levels, so a
+ * path above home never prints a chain of `..` a reader has to add up, and a tail that loses a leading
+ * segment loses exactly that segment — the prefix keeps meaning the same thing at every width.
+ *
+ * `shortenPath` owns the home match (boundary-correct, separators normalized) and the spelling is the
+ * one `base/path.ts` prints, so both platforms answer the same string. `home` is a parameter rather than the process's
+ * own: a renderer is handed the home it draws against.
+ */
+export function placePath(cwd: string, home: string | undefined): string {
+	if (cwd === "") return "";
+	const path = home === undefined ? posixSpelling(cwd) : posixSpelling(shortenPath(cwd, home));
+	if (path === "~" || path.startsWith("~/")) return path;
+	const tail = path.replace(/^\/+/, "");
+	return tail === "" ? ".." : `../${tail}`;
+}
+
+/**
+ * The same place as forms, widest first: one leading segment dropped per step, tail kept.
+ *
+ * A path's informative end is its tail — the directory the session is actually in — so a bar that runs
+ * out of columns spends the head, and these forms are exactly the ladder `Segment.forms` already
+ * understands. The prefix never changes between forms, which is what makes a narrow bar still read as
+ * one place rather than a clipped string.
+ *
+ * `[]` is "nothing to draw": an empty cwd has no cell.
+ */
+export function placeForms(cwd: string, home: string | undefined): string[] {
+	const place = placePath(cwd, home);
+	if (place === "") return [];
+	if (place === "~" || place === "..") return [place];
+	const underHome = place.startsWith("~/");
+	const head = underHome ? "~" : "..";
+	const segments = (underHome ? place.slice(2) : place.slice(3)).split(posix.sep).filter(Boolean);
+	if (segments.length === 0) return [head];
+	return segments.map((_, at) => `${head}/${segments.slice(at).join("/")}`);
+}
+
+/**
  * {@link shortenPath} as the page's bundle receives it.
  *
  * The page hands its own `home` down from the snapshot ({@link BoardView}), so the default

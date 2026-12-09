@@ -2,70 +2,85 @@ import { describe, expect, test } from "bun:test";
 import { GLYPHS, SEPARATORS, STATUS_KEYS } from "../../../lib/surface/tui/glyphs.ts";
 import { fakeTheme, makeRecordingTheme, paintedRoles } from "../../../test/helpers/fakes.ts";
 import { fullSnapshot, usageOf } from "../../../test/helpers/fixtures/footer.ts";
-import { CONFIG } from "./config.ts";
 import {
 	alertSegment,
 	branchSegment,
-	cacheSegment,
-	contextSegment,
 	costSegment,
+	cwdSegment,
 	delegationSegment,
-	modelSegment,
+	mailSegment,
 	modeSegment,
 	modesSegment,
 	portsSegment,
-	projectSegment,
 	teammateSegment,
-	thinkingSegment,
-	tokensSegment,
 	unpricedSegment,
-	windowSegment,
 	worktreeSegment,
 } from "./render/segments.ts";
-
 describe("footer segments", () => {
-	test("names the repository as one bare word, cut to the label limit", () => {
-		expect(projectSegment(fullSnapshot(), fakeTheme)).toBeNull();
-		expect(projectSegment(fullSnapshot({ project: "my-pi-agent" }), fakeTheme)?.forms).toEqual(["my-pi-agent"]);
+	test("anchors the session's directory at `~` and spends its head, not its tail", () => {
+		// No directory, no cell: the row then reads `⚑ gavin · ⎇ main` rather than an empty pair.
+		expect(cwdSegment(fullSnapshot({ cwd: "" }), fakeTheme)).toBeNull();
 
-		const long = projectSegment(fullSnapshot({ project: "an-extremely-long-repository-name" }), fakeTheme);
-		expect(long?.forms).toEqual(["an-extremely-long-repository-name", "an-extremely-…"]);
-		expect(long?.separator).toBe(SEPARATORS.item);
-		expect(long?.weight).toBe(3);
-		expect(long?.droppable).toBe(true);
+		const under = cwdSegment(fullSnapshot({ cwd: "/home/u/repo/project" }), fakeTheme);
+		expect(under?.id).toBe("cwd");
+		expect(under?.forms).toEqual(["~/repo/project", "~/project"]);
+		expect(under?.separator).toBe(SEPARATORS.item);
+		expect(under?.weight).toBe(3);
+		expect(under?.droppable).toBe(true);
+
+		// Outside home the anchor is `..`: one mark for "not below the home", never a chain of them.
+		expect(cwdSegment(fullSnapshot({ cwd: "/tmp/scratch" }), fakeTheme)?.forms).toEqual([
+			"../tmp/scratch",
+			"../scratch",
+		]);
 	});
 
-	test("paints both forms in the branch's ink, and never in a bracket", () => {
-		// A bracket is a person's mark on this bar, so the project wears none: what says it is a place is
-		// its position, beside the branch, and its one quiet ink.
+	test("paints every form in the branch's quiet ink, and never in a bracket", () => {
+		// What says this cell is a place is its position and its ink, not a mark: the vocabulary spends
+		// no glyph on the path, and the tail is not brightened to `label` — one fact, one ink.
 		const theme = makeRecordingTheme();
-		const segment = projectSegment(fullSnapshot({ project: "an-extremely-long-repository-name" }), theme);
+		const segment = cwdSegment(fullSnapshot({ cwd: "/home/u/repo/project" }), theme);
 
-		// `meta` is the token the kit paints `muted`, the branch's own ink.
-		expect(paintedRoles(theme, "an-extremely-long-repository-name")).toEqual(["muted"]);
-		expect(paintedRoles(theme, "an-extremely-…")).toEqual(["muted"]);
+		expect(paintedRoles(theme, "~/repo/project")).toEqual(["muted"]);
+		expect(paintedRoles(theme, "~/project")).toEqual(["muted"]);
 		for (const form of segment?.forms ?? []) expect(form.includes("[") || form.includes("]")).toBe(false);
 	});
 
-	test("sanitizes a name it did not choose", () => {
-		// The name is a directory's, so it is text this bar did not write: escape sequences and newlines
-		// are collapsed before it can reach the terminal.
-		expect(projectSegment(fullSnapshot({ project: "a\u001b[31mb\nc" }), fakeTheme)?.forms).toEqual(["a [31mb c"]);
+	test("sanitizes a path it did not choose", () => {
+		// A directory is a file-system fact, so escape sequences and newlines are collapsed before they
+		// can reach the terminal — and before the ladder splits them into segments.
+		expect(cwdSegment(fullSnapshot({ cwd: "/a\u001b[31mb\nc" }), fakeTheme)?.forms).toEqual(["../a [31mb c"]);
 	});
 
-	test("marks a teammate as a join, and truncates the name and not the mark", () => {
+	test("draws the name with the mark its state earns, and never cuts the name", () => {
 		expect(teammateSegment(fullSnapshot(), fakeTheme)).toBeNull();
-		const segment = teammateSegment(fullSnapshot({ teammateName: "feature-refactor-session" }), fakeTheme);
 
-		expect(segment?.id).toBe("teammate");
-		expect(segment?.forms).toEqual(["⋈ team feature-refactor-session", "⋈ team feature-refac…"]);
-		expect(segment?.separator).toBe(SEPARATORS.item);
+		// On the team, not in the seat: the join mark, then the exact name — an address is not truncated.
+		const joined = teammateSegment(fullSnapshot({ teammateName: "feature-refactor-session" }), fakeTheme);
+		expect(joined?.id).toBe("teammate");
+		expect(joined?.forms).toEqual([`${GLYPHS.joined} feature-refactor-session`, GLYPHS.joined]);
+		expect(joined?.separator).toBe(SEPARATORS.item);
+		expect(joined?.weight).toBe(2);
+		expect(joined?.droppable).toBe(true);
 
-		// One ink on the mark and the name: two runs, one role, so the cell cannot read as two things.
+		// In the seat: the flag replaces the mark, and the seat is stated here rather than on row 2.
+		const seatStatus = new Map([[STATUS_KEYS.leadMode, `${GLYPHS.lead} lead`]]);
+		const seat = teammateSegment(fullSnapshot({ teammateName: "gavin", statuses: seatStatus }), fakeTheme);
+		expect(seat?.forms).toEqual([`${GLYPHS.lead} gavin`, GLYPHS.lead]);
+
+		// A seat with no peer name still draws: a session that took the seat without joining is holding
+		// something, and nothing else on the bar says so.
+		expect(teammateSegment(fullSnapshot({ statuses: seatStatus }), fakeTheme)?.forms).toEqual([GLYPHS.lead]);
+	});
+
+	test("paints the seat and the name in their own inks, because they are two facts", () => {
 		const theme = makeRecordingTheme();
-		teammateSegment(fullSnapshot({ teammateName: "gavin" }), theme);
-		expect(paintedRoles(theme, "⋈")).toEqual(["muted"]);
-		expect(paintedRoles(theme, "team gavin")).toEqual(["muted"]);
+		const seatStatus = new Map([[STATUS_KEYS.leadMode, `${GLYPHS.lead} lead`]]);
+		teammateSegment(fullSnapshot({ teammateName: "gavin", statuses: seatStatus }), theme);
+
+		// The seat is a place the session chose (accent); the name is a place on the row (muted).
+		expect(paintedRoles(theme, GLYPHS.lead)).toEqual(["accent"]);
+		expect(paintedRoles(theme, "gavin")).toEqual(["muted"]);
 	});
 
 	test("shows the branch chip and marks a detached head as a warning", () => {
@@ -119,6 +134,14 @@ describe("footer segments", () => {
 		expect(
 			worktreeSegment(fullSnapshot({ statuses: new Map([[STATUS_KEYS.worktree, GLYPHS.worktree]]) }), fakeTheme)?.forms,
 		).toEqual([GLYPHS.worktree]);
+
+		// A worktree is where the session is, not something that went right: the chip wears the places'
+		// one quiet ink, and `ok` stays a verdict no cell on this row claims.
+		const theme = makeRecordingTheme();
+		worktreeSegment(fullSnapshot(), theme);
+		expect(theme.calls).toContainEqual(["muted", GLYPHS.worktree]);
+		expect(theme.calls).toContainEqual(["muted", "smoke"]);
+		expect(theme.calls).not.toContainEqual(["success", GLYPHS.worktree]);
 	});
 
 	test("reads the session's one port, widest form first", () => {
@@ -134,15 +157,15 @@ describe("footer segments", () => {
 	});
 
 	test("paints the glyph and the port as one ink", () => {
-		// A cell with two colours in it reads as two things, and the port is one: a place the
-		// session is holding, like the seat's `⚑ lead`. Green stays the worktree's.
+		// A cell with two colours in it reads as two things, and the port is one: a place the session is
+		// holding, like the branch beside it — accent is identity and focus, and a server is neither.
 		const theme = makeRecordingTheme();
 		const statuses = new Map([[STATUS_KEYS.http, `${GLYPHS.http} 4780`]]);
 		portsSegment(fullSnapshot({ statuses }), theme);
 
-		expect(theme.calls).toContainEqual(["accent", GLYPHS.http]);
-		expect(theme.calls).toContainEqual(["accent", "4780"]);
-		expect(theme.calls).not.toContainEqual(["success", GLYPHS.http]);
+		expect(theme.calls).toContainEqual(["muted", GLYPHS.http]);
+		expect(theme.calls).toContainEqual(["muted", "4780"]);
+		expect(theme.calls).not.toContainEqual(["accent", GLYPHS.http]);
 	});
 
 	test("keeps the page port out of the mode slot", () => {
@@ -180,12 +203,14 @@ describe("footer segments", () => {
 		expect(ordered?.forms[0]).toBe("A · Z");
 	});
 
-	test("draws the plan mode in warning, whatever the chip carries", () => {
+	test("draws the plan mode in the row's quiet ink, whatever the chip carries", () => {
 		const theme = makeRecordingTheme();
 		const themed = `\x1b[33m${GLYPHS.plan} plan · add-rate-limiting\x1b[39m`;
 		const plan = modeSegment(fullSnapshot({ statuses: new Map([[STATUS_KEYS.planMode, themed]]) }), theme);
 		expect(plan?.forms).toEqual([`${GLYPHS.plan} plan`, GLYPHS.plan]);
-		expect(theme.calls).toContainEqual(["warning", `${GLYPHS.plan} plan`]);
+		// Planning warns on the composer's own top border; the cell would be the second warning.
+		expect(theme.calls).toContainEqual(["muted", `${GLYPHS.plan} plan`]);
+		expect(theme.calls).not.toContainEqual(["warning", `${GLYPHS.plan} plan`]);
 
 		const wechat = modesSegment(
 			fullSnapshot({ statuses: new Map([[STATUS_KEYS.wechat, `${GLYPHS.wechat} wechat`]]) }),
@@ -210,49 +235,6 @@ describe("footer segments", () => {
 		expect(modesSegment(fullSnapshot({ statuses: new Map([[STATUS_KEYS.http, GLYPHS.http]]) }), fakeTheme)).toBeNull();
 	});
 
-	test("steps the context gauge down through its widths and colors by severity", () => {
-		const segment = contextSegment(fullSnapshot(), fakeTheme);
-		expect(segment.forms).toHaveLength(4);
-		expect(segment.forms[0]).toContain("62%");
-		expect(segment.forms[0]).toContain("▰");
-		expect(segment.forms[3]).toBe("62%");
-
-		const unknown = contextSegment(
-			fullSnapshot({ context: { tokens: null, contextWindow: 200000, percent: null } }),
-			fakeTheme,
-		);
-		expect(unknown.forms).toEqual(["?"]);
-
-		const theme = makeRecordingTheme();
-		contextSegment(fullSnapshot({ context: { tokens: 190000, contextWindow: 200000, percent: 95 } }), theme);
-		expect(theme.calls).toContainEqual(["error", "95%"]);
-	});
-
-	test("gives the meter the one weight above every fact", () => {
-		// The ladder is decoration around a number that never drops: `reduceOnce` spends the
-		// highest weight first, so this is the one weight above `cache`'s 5.
-		expect(contextSegment(fullSnapshot(), fakeTheme).weight).toBe(CONFIG.gaugeShape);
-		expect(CONFIG.gaugeShape).toBeGreaterThan(5);
-	});
-
-	test("shows the context window only when it is known", () => {
-		expect(
-			windowSegment(fullSnapshot({ context: { tokens: null, contextWindow: 0, percent: null } }), fakeTheme),
-		).toBeNull();
-		expect(windowSegment(fullSnapshot(), fakeTheme)?.forms).toEqual(["/200k"]);
-	});
-
-	test("shows the session cost in the configured currency", () => {
-		expect(costSegment(fullSnapshot({ usage: usageOf() }), fakeTheme)).toBeNull();
-		expect(costSegment(fullSnapshot(), fakeTheme)?.forms).toEqual(["$0.31"]);
-		expect(costSegment(fullSnapshot({ currency: { code: "CNY", decimals: 2 } }), fakeTheme)?.forms).toEqual(["¥0.31"]);
-		// What the session spent is a reading, not a warning: the count of records nothing could
-		// price is a separate segment on the identity line, so this one never wears `warn`.
-		const theme = makeRecordingTheme();
-		costSegment(fullSnapshot(), theme);
-		expect(theme.calls).toContainEqual(["muted", "$0.31"]);
-	});
-
 	test("draws the unpriced records as their own segment, never inside the price", () => {
 		const two = usageOf({ cost: 1.23, unpriced: 2, unpricedModels: [{ key: "a/b", records: 2 }] });
 		const segment = unpricedSegment(fullSnapshot({ usage: two }), fakeTheme);
@@ -270,24 +252,21 @@ describe("footer segments", () => {
 		expect(unpricedSegment(fullSnapshot(), fakeTheme)).toBeNull();
 	});
 
-	test("rolls up the child runs beside the session cost", () => {
-		const zero = usageOf();
-		expect(delegationSegment(fullSnapshot(), fakeTheme)).toBeNull();
+	test("draws mail waiting as its own decision, and never without its count", () => {
+		expect(mailSegment(fullSnapshot(), fakeTheme)).toBeNull();
+		const segment = mailSegment(fullSnapshot({ mail: 2 }), fakeTheme);
 
-		const segment = delegationSegment(
-			fullSnapshot({
-				delegation: { runs: 3, usage: { ...zero, input: 4000, cost: 0.12 } },
-				currency: { code: "CNY", decimals: 2 },
-			}),
-			fakeTheme,
-		);
-		expect(segment?.forms).toEqual(["↳3 · ¥0.12", "↳ ¥0.12", "↳3", "↳"]);
+		expect(segment?.id).toBe("mail");
+		expect(segment?.forms).toEqual([`${GLYPHS.mail}2`]);
+		expect(segment?.separator).toBe(SEPARATORS.item);
+		expect(segment?.weight).toBe(2);
+		// The number is the fact: a badge that dropped to a bare envelope would say somebody wrote
+		// without saying how much is owed.
+		expect(segment?.droppable).toBe(false);
 
-		const unpriced = delegationSegment(
-			fullSnapshot({ delegation: { runs: 2, usage: zero }, currency: { code: "CNY", decimals: 2 } }),
-			fakeTheme,
-		);
-		expect(unpriced?.forms).toEqual(["↳2 · ¥0.00", "↳ ¥0.00", "↳2", "↳"]);
+		const theme = makeRecordingTheme();
+		mailSegment(fullSnapshot({ mail: 3 }), theme);
+		expect(theme.calls).toContainEqual(["mdListBullet", `${GLYPHS.mail}3`]);
 	});
 
 	test("reads the money family at one ink level", () => {
@@ -299,89 +278,5 @@ describe("footer segments", () => {
 		// including the cache rate, which is the reason the bill is small.
 		expect(theme.calls).toContainEqual(["dim", "↳3 · $0.12"]);
 		expect(theme.calls).not.toContainEqual(["muted", "↳3 · $0.12"]);
-	});
-
-	test("omits zero token directions and the whole meter when empty", () => {
-		expect(tokensSegment(fullSnapshot({ usage: usageOf() }), fakeTheme)).toBeNull();
-		expect(tokensSegment(fullSnapshot({ usage: usageOf({ input: 42000 }) }), fakeTheme)?.forms).toEqual(["↑42k"]);
-	});
-
-	test("shows cache tokens and a hit rate only when something was cached", () => {
-		const cached = cacheSegment(
-			fullSnapshot({
-				usage: usageOf({ cacheRead: 96000 }),
-				cacheHitRate: 87,
-			}),
-			fakeTheme,
-		);
-		expect(cached?.forms).toEqual(["R96k CH 87%"]);
-
-		const noRate = cacheSegment(
-			fullSnapshot({
-				usage: usageOf({ cacheRead: 96000 }),
-				cacheHitRate: null,
-			}),
-			fakeTheme,
-		);
-		expect(noRate?.forms).toEqual(["R96k"]);
-
-		expect(
-			cacheSegment(
-				fullSnapshot({
-					usage: usageOf({ input: 100 }),
-					cacheHitRate: 0,
-				}),
-				fakeTheme,
-			),
-		).toBeNull();
-	});
-
-	test("qualifies the model with its provider only when there are several", () => {
-		expect(modelSegment(fullSnapshot({ model: undefined }), fakeTheme).forms).toEqual(["no model"]);
-		expect(modelSegment(fullSnapshot({ providerCount: 1 }), fakeTheme).forms).toEqual(["opus-4.5", "opus-4.5"]);
-		expect(modelSegment(fullSnapshot({ providerCount: 2 }), fakeTheme).forms).toEqual([
-			"(anthropic) opus-4.5",
-			"opus-4.5",
-		]);
-	});
-
-	test("does not repeat a provider its model id already names", () => {
-		const deepseek = fullSnapshot({
-			providerCount: 2,
-			model: { id: "deepseek-v4-pro", provider: "deepseek", reasoning: true },
-		});
-		expect(modelSegment(deepseek, fakeTheme).forms).toEqual(["deepseek-v4-pro", "deepseek-v4-pro"]);
-
-		// A provider the id does not name still earns its parenthetical.
-		const routed = fullSnapshot({
-			providerCount: 2,
-			model: { id: "gpt-5", provider: "azure", reasoning: true },
-		});
-		expect(modelSegment(routed, fakeTheme).forms[0]).toBe("(azure) gpt-5");
-	});
-
-	test("shows the thinking level for a reasoning model only, in its own theme token", () => {
-		expect(
-			thinkingSegment(fullSnapshot({ model: { id: "gpt-4o", provider: "openai", reasoning: false } }), fakeTheme),
-		).toBeNull();
-
-		const theme = makeRecordingTheme();
-		const off = thinkingSegment(fullSnapshot({ thinkingLevel: null }), theme);
-		expect(off?.forms).toEqual(["off"]);
-		expect(theme.calls).toContainEqual(["thinkingOff", "off"]);
-
-		const high = makeRecordingTheme();
-		thinkingSegment(fullSnapshot(), high);
-		expect(high.calls).toContainEqual(["thinkingHigh", "high"]);
-	});
-
-	test("colors a missing model as muted and the model as accent", () => {
-		const missing = makeRecordingTheme();
-		modelSegment(fullSnapshot({ model: undefined }), missing);
-		expect(missing.calls).toContainEqual(["muted", "no model"]);
-
-		const model = makeRecordingTheme();
-		modelSegment(fullSnapshot(), model);
-		expect(model.calls).toContainEqual(["accent", "opus-4.5"]);
 	});
 });

@@ -50,7 +50,10 @@ describe("snapshot reader", () => {
 		const snapshot = read(makeCtx(), footerData);
 
 		expect(snapshot.teammateName, "no resolver is installed, so the bar names nobody").toBeNull();
-		expect(snapshot.project, "no project resolver either: the cell is absent rather than guessed").toBeNull();
+		// The directory and the count are the context's and the resolver's, in that order: neither is a
+		// read the reader performs, so a snapshot built with no seams still carries both.
+		expect(snapshot.cwd).toBe("/home/u/repo/project");
+		expect(snapshot.mail).toBe(0);
 		expect(snapshot.branch).toBe("main");
 		expect(snapshot.statuses.get("worktree")).toBe("⑂ smoke");
 		expect(snapshot.model).toEqual({ id: "opus-4.5", provider: "anthropic", reasoning: true });
@@ -62,21 +65,32 @@ describe("snapshot reader", () => {
 		expect(snapshot.providerCount).toBe(2);
 	});
 
-	test("reads the project from the resolver it was handed, on every frame", () => {
-		// The resolver answers from a held value, so a frame costs a comparison rather than a process.
+	test("asks for the home once per reader and the count once per frame", () => {
+		// The home decides how a path is spelled and cannot move inside a session, so it costs one
+		// question; the count is a held number the tick refreshes, so a frame costs a comparison.
+		let homes = 0;
 		let reads = 0;
 		const read = createSnapshotReader(
 			DEFAULT_BYTEFLY_CONFIG,
 			noDelegation(),
-			() => null,
+			undefined,
+			() => {
+				homes += 1;
+				return "/home/u";
+			},
 			() => {
 				reads += 1;
-				return "my-pi-agent";
+				return 2;
 			},
 		);
 
-		expect(read(makeCtx(), footerData).project).toBe("my-pi-agent");
-		expect(read(makeCtx(), footerData).project).toBe("my-pi-agent");
+		const first = read(makeCtx(), footerData);
+		expect(first.cwd).toBe("/home/u/repo/project");
+		expect(first.home).toBe("/home/u");
+		expect(first.mail).toBe(2);
+		expect(homes).toBe(1);
+		expect(read(makeCtx(), footerData).mail).toBe(2);
+		expect(homes, "the home is asked once, not once per frame").toBe(1);
 		expect(reads).toBe(2);
 	});
 
