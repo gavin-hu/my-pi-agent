@@ -170,7 +170,7 @@ describe("ByteflyHeader", () => {
 		expect(lines[1]).toContain("[accent]█▀█");
 		expect(lines[1]).toContain("[bold][text]Pi");
 		expect(lines[1]).toContain("[dim]v1.2.0");
-		expect(lines[2]).toContain("[warning]█▀ █");
+		expect(lines[2]).toContain("[mdListBullet]█▀ █");
 		expect(lines[2]).toContain("[muted]bytefly");
 		expect(lines[3]).toContain("[accent]");
 		expect(lines[3]).toContain("[borderMuted]");

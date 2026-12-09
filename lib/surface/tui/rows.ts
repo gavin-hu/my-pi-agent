@@ -92,6 +92,22 @@ export interface ListRow {
 }
 
 /**
+ * The separator between two parts of one line: ` · `, in the rule's ink rather than the text's.
+ *
+ * A separator is structure, not words. Painted `faint` it competed with the facts it divides — the
+ * footer's seven dots read as loudly as the costs and counts between them, and `faint` could not
+ * mean "quiet text" while it was also punctuation. The rule ink is the correct weight for it: a
+ * `--border`-weight mark measures 3.06:1 on the dark canvas and 3.04:1 on the light one, exactly
+ * the floor a non-text mark owes, so nothing is drawn that a reader cannot see.
+ *
+ * One function rather than eleven call sites painting the same string: the ink is a decision, and a
+ * decision stated once is the one a theme change cannot leave behind.
+ */
+export function separatorInk(theme: Theme): string {
+	return paint(theme, "rule", SEPARATORS.item);
+}
+
+/**
  * Paint a trailing cell.
  *
  * A whole string takes `role`; parts each take theirs and are joined with the faint
@@ -105,7 +121,7 @@ export function paintCell(theme: Theme, cell: Cell | undefined, role: TuiRole = 
 	return cell
 		.filter((part) => part.text !== "")
 		.map((part) => paint(theme, part.role, part.text))
-		.join(paint(theme, "faint", SEPARATORS.item));
+		.join(separatorInk(theme));
 }
 
 /**

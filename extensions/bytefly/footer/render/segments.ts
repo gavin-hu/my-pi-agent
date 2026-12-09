@@ -12,7 +12,7 @@ import { stripTerminalSequences } from "@earendil-works/pi-tui";
 import { formatTokens, sanitize, sanitizeLine } from "../../../../lib/kernel/core/text.ts";
 import { gaugeBar } from "../../../../lib/surface/tui/gauge.ts";
 import { GLYPHS } from "../../../../lib/surface/tui/glyphs.ts";
-import { chip } from "../../../../lib/surface/tui/rows.ts";
+import { chip, separatorInk } from "../../../../lib/surface/tui/rows.ts";
 import { paint } from "../../../../lib/surface/tui/tokens.ts";
 import { CONFIG } from "../config.ts";
 import { contextRole, formatCost, formatCwd, formatPercent, thinkingColor, truncateLabel } from "./format.ts";
@@ -64,7 +64,7 @@ export function teammateSegment(snapshot: StatusSnapshot, theme: Theme): Segment
 		id: "teammate",
 		weight: 3,
 		droppable: true,
-		separator: faint(theme, CONFIG.separators.item),
+		separator: separatorInk(theme),
 		forms,
 	};
 }
@@ -77,7 +77,7 @@ export function branchSegment(snapshot: StatusSnapshot, theme: Theme): Segment |
 		id: "branch",
 		weight: 1,
 		droppable: true,
-		separator: faint(theme, CONFIG.separators.item),
+		separator: separatorInk(theme),
 		forms: [chip(theme, icon, snapshot.branch, detached ? "warn" : "meta")],
 	};
 }
@@ -86,7 +86,7 @@ export function worktreeSegment(snapshot: StatusSnapshot, theme: Theme): Segment
 	const raw = snapshot.statuses.get(CONFIG.worktreeStatusKey);
 	if (!raw) return null;
 	const icon = CONFIG.icons.worktree;
-	const separator = faint(theme, CONFIG.separators.item);
+	const separator = separatorInk(theme);
 	const label = chipLabel(raw);
 	if (!label) {
 		return { id: "worktree", weight: 3, droppable: true, separator, forms: [paint(theme, "ok", icon)] };
@@ -103,18 +103,20 @@ export function worktreeSegment(snapshot: StatusSnapshot, theme: Theme): Segment
  *
  * One server serves every page of a session, so there is one number to draw: the chip
  * the `serve` extension publishes, with the glyph alone as the form that survives a bar
- * too narrow for a port.
+ * too narrow for a port. One ink, because a cell painted in two colours reads as two things:
+ * the port is a place the session is holding, like the seat's `⚑ lead`, so both halves wear
+ * the accent — green stays the worktree's.
  */
 export function portsSegment(snapshot: StatusSnapshot, theme: Theme): Segment | null {
-	const chip = snapshot.statuses.get(CONFIG.httpStatusKey);
-	if (chip === undefined) return null;
-	const icon = paint(theme, "ok", CONFIG.icons.http);
-	const port = chipLabel(chip);
+	const published = snapshot.statuses.get(CONFIG.httpStatusKey);
+	if (published === undefined) return null;
+	const icon = paint(theme, "accent", CONFIG.icons.http);
+	const port = chipLabel(published);
 	return {
 		id: "ports",
 		weight: 3,
 		droppable: true,
-		separator: faint(theme, CONFIG.separators.item),
+		separator: separatorInk(theme),
 		forms: [...new Set([port ? `${icon} ${paint(theme, "accent", port)}` : icon, icon])],
 	};
 }
@@ -139,7 +141,7 @@ export function alertSegment(snapshot: StatusSnapshot, theme: Theme): Segment | 
 		.map(([, value]) => sanitize(value))
 		.filter(Boolean);
 	if (alerts.length === 0) return null;
-	const separator = faint(theme, CONFIG.separators.item);
+	const separator = separatorInk(theme);
 	return {
 		id: "alert",
 		weight: 1,
@@ -191,7 +193,7 @@ export function modesSegment(snapshot: StatusSnapshot, theme: Theme): Segment | 
 		.map(([, value]) => sanitize(value))
 		.filter(Boolean);
 	if (others.length === 0) return null;
-	const full = others.join(faint(theme, CONFIG.separators.item));
+	const full = others.join(separatorInk(theme));
 	// The compact form keeps each status's own colour (see `compactStatus`); a
 	// two-token badge keeps its count (`↺ 2` -> `↺2`) instead of collapsing to a
 	// bare icon.
@@ -202,7 +204,7 @@ export function modesSegment(snapshot: StatusSnapshot, theme: Theme): Segment | 
 		// `⎇` is the only thing on the bar that says where the work will land.
 		weight: 2,
 		droppable: true,
-		separator: faint(theme, CONFIG.separators.item),
+		separator: separatorInk(theme),
 		forms: [full, icons],
 	};
 }
@@ -231,7 +233,7 @@ export function contextSegment(snapshot: StatusSnapshot, theme: Theme): Segment 
 		id: "context",
 		weight: CONFIG.gaugeShape,
 		droppable: false,
-		separator: faint(theme, CONFIG.separators.item),
+		separator: separatorInk(theme),
 		forms,
 	};
 }
@@ -268,7 +270,7 @@ export function costSegment(snapshot: StatusSnapshot, theme: Theme): Segment | n
 		id: "cost",
 		weight: 2,
 		droppable: true,
-		separator: faint(theme, CONFIG.separators.item),
+		separator: separatorInk(theme),
 		forms: [paint(theme, "meta", formatCost(total, snapshot.currency))],
 	};
 }
@@ -289,7 +291,7 @@ export function unpricedSegment(snapshot: StatusSnapshot, theme: Theme): Segment
 		id: "unpriced",
 		weight: 2,
 		droppable: false,
-		separator: faint(theme, CONFIG.separators.item),
+		separator: separatorInk(theme),
 		forms: [paint(theme, "warn", leftOut), paint(theme, "warn", `${GLYPHS.unknown}${unpriced}`)],
 	};
 }
@@ -317,7 +319,7 @@ export function delegationSegment(snapshot: StatusSnapshot, theme: Theme): Segme
 		id: "delegation",
 		weight: 4,
 		droppable: true,
-		separator: faint(theme, CONFIG.separators.item),
+		separator: separatorInk(theme),
 		forms,
 	};
 }
@@ -332,7 +334,7 @@ export function tokensSegment(snapshot: StatusSnapshot, theme: Theme): Segment |
 		id: "tokens",
 		weight: 4,
 		droppable: true,
-		separator: faint(theme, CONFIG.separators.item),
+		separator: separatorInk(theme),
 		forms: [faint(theme, parts.join(" "))],
 	};
 }
@@ -352,7 +354,7 @@ export function cacheSegment(snapshot: StatusSnapshot, theme: Theme): Segment | 
 		id: "cache",
 		weight: 5,
 		droppable: true,
-		separator: faint(theme, CONFIG.separators.item),
+		separator: separatorInk(theme),
 		forms: [faint(theme, parts.join(" "))],
 	};
 }
@@ -392,7 +394,7 @@ export function thinkingSegment(snapshot: StatusSnapshot, theme: Theme): Segment
 		id: "thinking",
 		weight: 2,
 		droppable: true,
-		separator: faint(theme, CONFIG.separators.item),
+		separator: separatorInk(theme),
 		forms: [theme.fg(color, level)],
 	};
 }

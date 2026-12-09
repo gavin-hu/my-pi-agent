@@ -33,11 +33,11 @@ const MAPPED: ReadonlyArray<readonly [token: string, variable: string]> = [
 	["--surface", "canvasSubtle"],
 	["--text", "text"],
 	["--muted", "muted"],
-	["--accent", "blue"],
-	["--accent-alt", "purple"],
-	["--accent-2", "pink"],
-	["--success", "green"],
-	["--danger", "red"],
+	["--accent", "accent"],
+	["--accent-alt", "accentAlt"],
+	["--accent-2", "code"],
+	["--success", "success"],
+	["--danger", "danger"],
 	["--success-soft", "successBg"],
 	["--danger-soft", "errorBg"],
 ];
@@ -46,9 +46,9 @@ describe("web tokens", () => {
 	test("is the terminal's palette, stated by the two theme files", () => {
 		// A page and the terminal are one product: the colours come from `themes/bytefly-*.json`.
 		expect(WEB_THEME_TOKENS.dark["--canvas"]).toBe(THEMES.dark.vars.canvas);
-		expect(WEB_THEME_TOKENS.dark["--accent"]).toBe(THEMES.dark.vars.blue);
+		expect(WEB_THEME_TOKENS.dark["--accent"]).toBe(THEMES.dark.vars.accent);
 		expect(WEB_THEME_TOKENS.light["--canvas"]).toBe(THEMES.light.vars.canvas);
-		expect(WEB_THEME_TOKENS.light["--accent"]).toBe(THEMES.light.vars.blue);
+		expect(WEB_THEME_TOKENS.light["--accent"]).toBe(THEMES.light.vars.accent);
 		expect(WEB_THEME_TOKENS.dark["--shadow-1"]).toBeTruthy();
 	});
 
@@ -134,7 +134,7 @@ describe("web tokens", () => {
 		for (const appearance of ["dark", "light"] as const) {
 			const vars = THEMES[appearance].vars;
 			const tokens = WEB_THEME_TOKENS[appearance];
-			expect(tokens["--warn"]).toBe(mix(vars.yellow ?? "", vars.text ?? "", STEPS[appearance]));
+			expect(tokens["--warn"]).toBe(mix(vars.warning ?? "", vars.text ?? "", STEPS[appearance]));
 			// The two surfaces a page draws it on: the raised plane it was failing, and the canvas.
 			for (const surface of ["--raised", "--canvas"] as const) {
 				expect(

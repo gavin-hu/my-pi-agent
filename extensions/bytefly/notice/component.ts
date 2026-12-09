@@ -68,7 +68,7 @@ export function noticeLines(
 ): string[] {
 	const w = Math.max(1, width);
 	const fallback = knownSeverity(details.severity, "info");
-	const sep = paint(theme, NOTICE_CONFIG.detailRole, SEPARATORS.item);
+	const sep = paint(theme, NOTICE_CONFIG.separatorRole, SEPARATORS.item);
 	const source = paint(theme, NOTICE_CONFIG.sourceRole, sanitizeLine(details.source));
 	const title = paint(theme, NOTICE_CONFIG.titleRoles[fallback], sanitizeLine(details.title));
 	const items = details.items ?? [];

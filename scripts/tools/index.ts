@@ -65,7 +65,7 @@ import { escapeHtml } from "../../lib/kernel/core/escape.ts";
 import { captureFullPage } from "../capture/chrome.ts";
 import { numberArg } from "../cli.ts";
 import { useDefaultKeybindings } from "../keybindings.ts";
-import { setThemeInstance, pageColors, theme as baseTheme } from "../theme.ts";
+import { setThemeInstance, pageColors, pageVars, theme as baseTheme } from "../theme.ts";
 import { TRANSCRIPT_NOTICE } from "../transcript-fixture.ts";
 import { FIXTURES, GALLERY_GROUPS, type ToolFixture } from "./fixtures/index.ts";
 import { fixtureState } from "./fixtures/state.ts";
@@ -343,14 +343,14 @@ function shell(title: string, width: number, body: string): string {
 	body { margin: 0; background: ${pageColors.background}; color: ${pageColors.text};
 		font: 13px/1.5 ui-monospace, "SF Mono", Menlo, Consolas, monospace; }
 	main { padding: 28px 32px 48px; }
-	h1 { font-size: 15px; margin: 0; color: #58a6ff; }
-	.sub { margin: 4px 0 0; color: #8b949e; font-size: 12px; }
+	h1 { font-size: 15px; margin: 0; color: ${pageVars.accent}; }
+	.sub { margin: 4px 0 0; color: ${pageVars.muted}; font-size: 12px; }
 	section { margin-top: 26px; }
 	h2 { font-size: 12px; letter-spacing: .10em; text-transform: uppercase;
-		color: #8b949e; margin: 0; border-bottom: 1px solid #484f58; padding-bottom: 5px; }
+		color: ${pageVars.muted}; margin: 0; border-bottom: 1px solid ${pageVars.borderMuted}; padding-bottom: 5px; }
 	.block { margin: 14px 0 0; }
-	figcaption { color: #58a6ff; font-size: 12px; }
-	figcaption span { color: #6e7681; margin-left: 8px; }
+	figcaption { color: ${pageVars.accent}; font-size: 12px; }
+	figcaption span { color: ${pageVars.border}; margin-left: 8px; }
 	pre { margin: 5px 0 0; white-space: pre; font: inherit; width: ${width}ch; }
 </style></head>
 <body><main>${body}
