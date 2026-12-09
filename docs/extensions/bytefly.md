@@ -8,7 +8,7 @@ the composer, the nameplate, the turn rule, every tool block's frame, the run li
 - **One theme for the whole chrome, and it is the brand's** — `bytefly-dark`, `bytefly-light`, or the system's: a cyan glow on a night canvas, gold above it.
 - **The control center is the front door**: `/bytefly` lists every extension and skill with a checkbox and, at most, one verdict word.
 - **The footer is two rows with one job each**: the upper names who holds the session and where its work
-  lands — `⋈ name`, the repository, the branch with its distance from upstream, the worktree, the port —
+  lands — `⋈ team <name>`, the repository, the branch with its distance from upstream, the worktree, the port —
   with decisions at the right margin; the lower leads with the session's mode and measures what is left.
   A `Where · ~/repo/project` rail draws the directory only where it could be got wrong — a worktree, a
   subdirectory, outside a repository — not at the checkout's root.
@@ -55,8 +55,8 @@ its own sentence. Either second line becomes the transition while a change waits
 `Pending off → on, saved, not applied`.
 
 Settings opens on one row above the catalogue: `Where changes are written`, `Project` or
-`Global`, flipped with `Space`; Project is the default in a trusted project, an untrusted
-one offers Global only and says so, and every `Writes` and `Stored in` line names its file.
+`Global`, flipped with `Space` or with `s` anywhere. Project is the default in a trusted project;
+the choice is remembered in `~/.pi/agent/bytefly/panel.json`, and untrusted offers Global only.
 
 There is no pointer on this screen and no key list: the hint row names the seven actions.
 
@@ -79,14 +79,14 @@ than this screen's — `↑/↓ j/k`, PgUp/PgDn, Home/End, `g G` — so it moves
 way it moves every list in the pack and the hint row spends no columns saying so.
 
 **The surfaces.** The header replaces Pi's when `quietStartup` is on. The footer's upper line
-carries the place — `⋈ gavin`, the repository, the branch with its distance from upstream, the worktree,
+carries the place — `⋈ team gavin`, the repository, the branch with its distance from upstream, the worktree,
 the page port — and, at its right margin, alerts and whatever else asks for a decision; the lower line
 leads with the session's mode and then carries the context gauge, spend, child-run spend, tokens, cache,
 and the model. The mode's three forms are one width, so a mode change moves nothing beside it: the gauge
 starts in the same column on every frame. The branch chip says whether the work has landed as its own
 wide forms — `⎇ main +2 −3`, `−3` alone when only the upstream moved, `+2` alone when it did not — with a
 zero side never printed, no count on a detached head or an untracked branch, and the counts giving up
-their columns before the branch does. `⋈` marks the teammate; the repository is the only bare word, and it
+their columns before the branch does. `⋈` and `team` mark the teammate; the repository is the only bare word, and it
 is the *main checkout's* directory even from a worktree. Both are git reads taken where a run settles — an
 install, a turn's start and its end, a branch change — never on a frame. The name is the label a join
 settled for this session, read from its own record, so a `/new` or a `/reload` draws it again; Pi's own
