@@ -746,7 +746,6 @@ export const ROOT_SUITES: readonly string[] = [
 	"command-doors",
 	"deferrals",
 	"dependencies",
-	"design-skill",
 	"docs-parity",
 	"doctor-skill",
 	"effects",
