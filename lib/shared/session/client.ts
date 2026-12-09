@@ -221,7 +221,7 @@ export const NO_BUS_ERROR = "the session bus is not loaded";
  * The other half of {@link NO_BUS_ERROR}: that one names an extension to turn on, and this one is
  * reached only when it is already on, so it says what happened rather than what to switch on.
  */
-export const NO_ANSWER_ERROR = "the session bus did not answer.";
+const NO_ANSWER_ERROR = "the session bus did not answer.";
 
 /** The three answers a request makes when no listener can answer it. */
 interface Refusals<T> {

@@ -127,9 +127,6 @@ const DERIVED: Record<
 	},
 };
 
-/** The per-appearance steps above, for tests that hold a derivation to its inputs. */
-export const WEB_DERIVATION = DERIVED;
-
 /** Theme-independent scales: fonts, sizes, spacing, radius, motion, focus. */
 const SCALES =
 	'--font-ui:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;' +

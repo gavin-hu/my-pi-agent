@@ -18,15 +18,13 @@ import type { Law } from "../law.ts";
 import { type Tree, withFiles } from "../tree.ts";
 
 /**
- * The modules that owe a move today, keyed by where they belong: an extension name, `test` for the
- * gates' own library, or `none` for a module nothing reaches. Membership is exact and may only fall.
+ * The modules that owe a move today: none. A row is a debt, keyed by where the module belongs — an
+ * extension name, `test` for the gates' own library, or `none` for a module nothing reaches — and
+ * membership is exact and may only fall, so this table's job now is to stay empty. A new row is a
+ * deliberate decision to keep a private helper at a shared address for a while, and it fails the law
+ * until someone writes it down.
  */
-const OWED: Readonly<Record<string, readonly string[]>> = {
-	board: ["lib/surface/web/contrast.ts"],
-	pending: ["lib/kernel/host/pending.ts"],
-	test: ["lib/kernel/core/markdown.ts", "lib/kernel/core/storage.ts"],
-	worktree: ["lib/kernel/core/shell.ts"],
-};
+const OWED: Readonly<Record<string, readonly string[]>> = {};
 
 /** Where a module belongs, once its roots are known. */
 type Home = "shared" | "script" | "sole" | "gate" | "none";

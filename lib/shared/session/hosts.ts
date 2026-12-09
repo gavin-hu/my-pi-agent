@@ -46,7 +46,7 @@ const HOST_ID = /^[0-9a-f]{16}$/;
 const MAX_HOST_NAME = 60;
 
 /** Whether a string is a host id, which is what a file in `hosts/` must be named. */
-export function isHostId(value: string): boolean {
+function isHostId(value: string): boolean {
 	return HOST_ID.test(value);
 }
 

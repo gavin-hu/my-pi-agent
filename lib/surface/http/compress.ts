@@ -40,7 +40,7 @@ export const MIN_COMPRESS_BYTES = 1024;
  * payload larger. A type is matched by its media type, so the `; charset=utf-8` suffix
  * every builder writes is ignored.
  */
-export const COMPRESSIBLE_TYPES: readonly string[] = ["text/html", "text/javascript", "application/json"];
+const COMPRESSIBLE_TYPES: readonly string[] = ["text/html", "text/javascript", "application/json"];
 
 /** A header value as Node may hand it over: one string, or the few a repeated header makes. */
 type HeaderValue = string | string[] | undefined;
