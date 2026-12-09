@@ -1,5 +1,5 @@
 /**
- * The `## Verification` list: what the close asks, and what it can prove itself.
+ * The `## Definition of Done` list: what the close asks, and what it can prove itself.
  *
  * The case worth keeping is the bare item: a claim with no command and no `judged` reads as
  * judged, because the close asks a person either way — and a claim nobody could run must not
@@ -10,9 +10,9 @@ import { describe, expect, test } from "bun:test";
 import { sectionProblems } from "./contract.ts";
 import { checkMarks, extractChecks } from "./projections.ts";
 
-/** A plan body holding one `## Verification` section. */
+/** A plan body holding one `## Definition of Done` section. */
 function body(list: string): string {
-	return `# A plan\n\n## Verification\n\n${list}\n\n## Context\nwhy\n`;
+	return `# A plan\n\n## Definition of Done\n\n${list}\n\n## Context & Reference Patterns\nwhy\n`;
 }
 
 describe("the checks a plan lists", () => {
@@ -69,24 +69,28 @@ describe("what is not a check", () => {
 		expect(checks).toEqual([]);
 	});
 
-	test("a plan with no `## Verification` section has no checks", () => {
-		expect(extractChecks("# A plan\n\n## Context\nwhy\n")).toEqual([]);
+	test("a plan with no `## Definition of Done` section has no checks", () => {
+		expect(extractChecks("# A plan\n\n## Context & Reference Patterns\nwhy\n")).toEqual([]);
 	});
 
 	test("the section is matched by its heading, not by its position", () => {
-		const checks = extractChecks("## Verification\n\n- [ ] One — judged\n\n## Risks\n\n- not a check\n");
+		const checks = extractChecks(
+			"## Definition of Done\n\n- [ ] One — judged\n\n## Edge Cases & Failure Modes\n\n- not a check\n",
+		);
 		expect(checks.map((check) => check.claim)).toEqual(["One"]);
 	});
 
 	test("a heading after the list ends it", () => {
-		const checks = extractChecks("## Verification\n\n- [ ] One — judged\n## Not doing\n\n- [ ] not this\n");
+		const checks = extractChecks(
+			"## Definition of Done\n\n- [ ] One — judged\n## Data & Interface Contracts\n\n— none: no interface moves in this plan\n\n## Not doing\n\n- [ ] not this\n",
+		);
 		expect(checks.length).toBe(1);
 	});
 });
 
 describe("the command a claim names", () => {
-	/** A body whose `## Verification` holds `list`. */
-	const body = (list: string): string => `# A plan\n\n## Verification\n\n${list}\n`;
+	/** A body whose `## Definition of Done` holds `list`. */
+	const body = (list: string): string => `# A plan\n\n## Definition of Done\n\n${list}\n`;
 
 	test("matches a claim's own command, after trimming and backtick-stripping", () => {
 		const plan = body("- [ ] The area is green — run: `bun test extensions/plan/`\n- [ ] A person reads it — judged\n");
@@ -112,25 +116,25 @@ describe("the command a claim names", () => {
 
 describe("the shape a table cannot take", () => {
 	const withSection = (title: string, list: string): string =>
-		`# A plan\n\n## Outcome\nlands\n\n## ${title}\n\n${list}\n`;
+		`# A plan\n\n## Goal & Non-Goals\nlands\n\n## ${title}\n\n${list}\n`;
 
 	test("refuses a table where a reader parses items, and names the section", () => {
 		// The renderers draw a GFM table; no projection sees one — `extractChecks`, `extractPlanSteps`
 		// and `writtenFiles` all read `itemsOf` — so a table closes as "every check proven" over rows
 		// nobody read. That asymmetry is the whole reason this rule exists.
-		for (const title of ["Verification", "Steps", "File changes"]) {
+		for (const title of ["Definition of Done", "Execution Steps", "File Changes"]) {
 			const problems = sectionProblems(withSection(title, "| one | two |\n| --- | --- |\n| claim | proof |"));
 			expect(problems.join("\n")).toContain(`\`## ${title}\` holds a table`);
 		}
 	});
 
 	test("a fenced row is a sketch, not a table", () => {
-		const problems = sectionProblems(withSection("Verification", "- one — judged\n\n```text\n| a | b |\n```"));
+		const problems = sectionProblems(withSection("Definition of Done", "- one — judged\n\n```text\n| a | b |\n```"));
 		expect(problems.join("\n")).not.toContain("holds a table");
 	});
 
 	test("a bullet list is untouched", () => {
-		const problems = sectionProblems(withSection("Verification", "- the area is green — run: `bun run check`"));
+		const problems = sectionProblems(withSection("Definition of Done", "- the area is green — run: `bun run check`"));
 		expect(problems.join("\n")).not.toContain("holds a table");
 	});
 });

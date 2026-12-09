@@ -18,37 +18,42 @@
 
 import { createHash } from "node:crypto";
 import { stripFeedback } from "./feedback.ts";
-import { type PlanSection, sectionKeys, scanDoc } from "./doc/scan.ts";
+import { type DocSection, scanDoc } from "./doc/scan.ts";
+import { type SectionId, sectionIdOf, sectionTitle } from "./doc/sections.ts";
 import { sectionWords } from "./doc/words.ts";
 import { DIGEST_LENGTH } from "./ledger.ts";
 
 /** One section's text as the signature reads it: its author's words, by the plan's own parser. */
-export function signableText(section: PlanSection): string {
-	return sectionWords(stripFeedback(section.text));
+export function signableText(section: DocSection): string {
+	// The body, never the heading: a heading is presentation, and an id already names the section.
+	// This is what lets a rename keep every stored approval instead of voiding the store.
+	return sectionWords(stripFeedback(section.body));
 }
 
 /** One section's digest: {@link DIGEST_LENGTH} hex characters of the text it signs. */
-export function sectionSignature(section: PlanSection): string {
+export function sectionSignature(section: DocSection): string {
 	return createHash("sha256").update(signableText(section)).digest("hex").slice(0, DIGEST_LENGTH);
 }
 
 /** The sections of a plan body, in document order. */
-export function sectionsOf(body: string): PlanSection[] {
+export function sectionsOf(body: string): DocSection[] {
 	return scanDoc(body).sections;
 }
 
 /**
- * One digest per section, keyed the way an approval and a comparison both name a section:
- * the heading's normalized text and which occurrence of it this is.
+ * One digest per section, keyed by the section's id.
+ *
+ * The id and not the heading, which is the whole point of `doc/sections.ts`: a rename, a re-wrap or
+ * a heading's inline markup cannot move a signature, and an approval taken before a rename still
+ * covers the words it was taken over. A heading that is nobody's section — the writer's own `## Notes`
+ * — is not signed, because an approval covers the sections a plan owes.
  */
 export function signatureMap(body: string): Record<string, string> {
-	const sections = sectionsOf(body);
-	const keys = sectionKeys(sections);
 	const map: Record<string, string> = {};
-	sections.forEach((section, at) => {
-		const key = keys[at];
-		if (key !== undefined) map[key] = sectionSignature(section);
-	});
+	for (const section of sectionsOf(body)) {
+		const id = sectionIdOf(section.title);
+		if (id !== undefined) map[id] = sectionSignature(section);
+	}
 	return map;
 }
 
@@ -85,7 +90,12 @@ export function signaturesAgree(
 /** A section key as a person reads it: its heading, numbered when the plan repeats one. */
 export function sectionLabel(key: string): string {
 	const at = key.indexOf("\u0000");
-	const occurrence = Number(key.slice(0, at === -1 ? 0 : at));
-	const title = at === -1 ? key : key.slice(at + 1);
-	return occurrence === 0 ? title : `${title} (${occurrence + 1})`;
+	// A key written before ids were the identity still names a heading; this build reads it to word a
+	// comparison and never to key one.
+	if (at >= 0) {
+		const occurrence = Number(key.slice(0, at));
+		const title = key.slice(at + 1);
+		return occurrence === 0 ? title : `${title} (${occurrence + 1})`;
+	}
+	return sectionTitle(key as SectionId);
 }

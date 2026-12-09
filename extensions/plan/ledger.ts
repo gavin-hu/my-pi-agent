@@ -11,16 +11,24 @@
  * reader that matters is `readLedger` and the only writer is `renderLedger`, and `renderLedger`
  * emits only what `readLedger` reads: the round trip is a test, not a hope.
  *
- * This is not `migrate.ts`. That module is the v1 block, read only to be migrated; this one is
- * written for every plan a build from here on saves.
+ * This is not a dialect reader. A schema-1 promise block and a schema-2 ledger are both refused by
+ * name (`plan-file.ts` and this module's schema check): this build writes schema 3 and reads it.
  *
  * The frame has two openers for one record: the sentinel this build writes, and the one a previous
  * build wrote, which every stored plan still carries. A body may spell neither — the writer refuses
  * it — so the first opener in a stored file is always the frame's.
  */
 
-/** The one schema whose plan file this build writes. */
-export const LEDGER_SCHEMA = 2;
+import { PLAN_SECTIONS, type SectionId, sectionById } from "./doc/sections.ts";
+
+/**
+ * The one schema whose plan file this build writes.
+ *
+ * 3 keys a section by its id and signs the body alone, where 2 keyed it `"<occurrence>\u0000<Title>"`
+ * and folded the heading into the digest. Nothing reads 2: a stored plan written by an older build is
+ * refused by name, because a schema-2 signature would have to be re-taken to mean the same thing.
+ */
+export const LEDGER_SCHEMA = 3;
 /** Hex characters a section digest keeps: enough to name a revision's change, small enough to read. */
 export const DIGEST_LENGTH = 7;
 /**
@@ -204,12 +212,19 @@ function unknownKey(start: number, json: string, value: object): LedgerError | u
 	return undefined;
 }
 
-/** A map of section key to digest, or the field whose value is not one. */
+/**
+ * A map of section id to digest, or the field whose value is not one.
+ *
+ * A key that is not a section is refused rather than carried: the ids are what an approval and a
+ * comparison both name a section by, so an unknown one would be a signature nothing can compare.
+ */
 function digestsOf(value: unknown): Record<string, string> | string | undefined {
 	if (value === undefined) return undefined;
 	if (typeof value !== "object" || value === null || Array.isArray(value)) return "`sections` must be a map";
 	const found: Record<string, string> = {};
 	for (const [key, digest] of Object.entries(value)) {
+		if (sectionById(key as SectionId) === undefined)
+			return `\`sections.${key}\` is not a section: ${PLAN_SECTIONS.map((row) => row.id).join(", ")}`;
 		if (typeof digest !== "string" || !DIGEST.test(digest))
 			return `\`sections.${key}\` is not a ${DIGEST_LENGTH}-hex digest`;
 		found[key] = digest;

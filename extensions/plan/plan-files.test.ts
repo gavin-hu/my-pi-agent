@@ -114,7 +114,7 @@ describe("a plan's edits take turns", () => {
 		const store = repoStore(root);
 		const plan = await store.write(root, {
 			title: "Two writers",
-			content: "## Steps\n- [ ] One\n- [ ] Two\n\n## Notes\nGreen.\n",
+			content: "## Execution Steps\n- [ ] One\n- [ ] Two\n\n## Notes\nGreen.\n",
 		});
 
 		await Promise.all([
@@ -132,8 +132,8 @@ describe("a plan's edits take turns", () => {
 	test("two plans do not wait on each other", async () => {
 		const root = realpathSync.native(scratchDir(temps, "pi-plan-store-"));
 		const store = repoStore(root);
-		const first = await store.write(root, { title: "First", content: "## Steps\n- [ ] One\n" });
-		const second = await store.write(root, { title: "Second", content: "## Steps\n- [ ] One\n" });
+		const first = await store.write(root, { title: "First", content: "## Execution Steps\n- [ ] One\n" });
+		const second = await store.write(root, { title: "Second", content: "## Execution Steps\n- [ ] One\n" });
 
 		const [a, b] = await Promise.all([
 			store.write(root, { title: "First", content: "first again\n", planPath: first.path }),

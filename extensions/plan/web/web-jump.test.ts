@@ -28,8 +28,8 @@ import { focusSection } from "./web-jump.ts";
 
 const ENTRIES = [
 	{ id: "s-1", level: 1, line: 1, text: "Goal" },
-	{ id: "s-8", level: 2, line: 8, text: "Steps", changed: true },
-	{ id: "s-20", level: 1, line: 20, text: "Risks" },
+	{ id: "s-8", level: 2, line: 8, text: "Execution Steps", changed: true },
+	{ id: "s-20", level: 1, line: 20, text: "Edge Cases & Failure Modes" },
 ];
 
 describe("the outline's arrival hook", () => {

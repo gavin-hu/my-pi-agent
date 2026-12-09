@@ -15,6 +15,7 @@ import { fenceLanguage, highlightLines } from "../../../lib/kernel/core/highligh
 import { codeBody, fenceInfo, type PlanBlock } from "../blocks.ts";
 import { beforeByBlock } from "../doc/diff.ts";
 import { type BandLine } from "../doc/contract.ts";
+import { sectionIdOf } from "../doc/sections.ts";
 import { blockChangeMarks, pageRevision, planBody, type SectionDigest, sanitizePlanText } from "../doc/digest.ts";
 import {
 	MAX_ANNOTATIONS,
@@ -292,7 +293,7 @@ interface Span {
  * a comment on that path is stored against.
  */
 function fileGroups(blocks: readonly PageBlock[], spans: readonly Span[]): PageBlock[] {
-	const at = spans.findIndex((span) => span.title === "File changes");
+	const at = spans.findIndex((span) => sectionIdOf(span.title) === "files");
 	if (at < 0) return [...blocks];
 	const from = (spans[at] as Span).line;
 	const until = spans[at + 1]?.line ?? Number.POSITIVE_INFINITY;

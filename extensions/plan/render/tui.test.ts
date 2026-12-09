@@ -52,7 +52,7 @@ describe("plan review render", () => {
 		// padding, the overflow lands at the body indent as a stray fragment instead
 		// of staying under the item.
 		const step = "Record every resolved step with its owner, the file it touched, and the reason it was accepted";
-		const { component } = planReview(`# Plan\n\n## Steps\n- [ ] ${step}`, {
+		const { component } = planReview(`# Plan\n\n## Execution Steps\n- [ ] ${step}`, {
 			theme: roleSgrTheme,
 			markdownTheme: fakeMarkdownTheme(roleSgrTheme),
 		});

@@ -29,24 +29,24 @@ describe("beforeByBlock", () => {
 	});
 
 	test("pairs a re-wrapped paragraph, which changes no words", () => {
-		const previous = ["## Outcome", "A paragraph that fits on one line."].join("\n");
-		const current = ["## Outcome", "A paragraph that fits", "on one line."].join("\n");
+		const previous = ["## Goal & Non-Goals", "A paragraph that fits on one line."].join("\n");
+		const current = ["## Goal & Non-Goals", "A paragraph that fits", "on one line."].join("\n");
 
 		expect(before(previous, current, 1)).toEqual(["A paragraph that fits on one line."]);
 	});
 
 	test("pairs list items one by one, because one item is one block a comment can anchor to", () => {
-		const previous = ["## Steps", "", "1. First", "2. Second"].join("\n");
-		const current = ["## Steps", "", "**Preview** — first", "**Preview** — second"].join("\n");
+		const previous = ["## Execution Steps", "", "1. First", "2. Second"].join("\n");
+		const current = ["## Execution Steps", "", "**Preview** — first", "**Preview** — second"].join("\n");
 
 		// Two items became one paragraph: both old blocks land on the block that replaced them.
 		expect(before(previous, current, 2)).toEqual(["1. First", "2. Second"]);
 	});
 
 	test("pairs a run of edited paragraphs positionally, and says nothing about what it only added", () => {
-		const previous = ["## Steps", "", "First thing.", "", "Second thing."].join("\n");
+		const previous = ["## Execution Steps", "", "First thing.", "", "Second thing."].join("\n");
 		const current = [
-			"## Steps",
+			"## Execution Steps",
 			"",
 			"First thing, rewritten.",
 			"",
@@ -62,21 +62,33 @@ describe("beforeByBlock", () => {
 	});
 
 	test("carries a deletion forward to the block the plan still has after it", () => {
-		const previous = ["## Risks", "", "One risk.", "", "Two risks.", "", "## Steps", "", "1. Go"].join("\n");
-		const current = ["## Risks", "", "One risk.", "", "## Steps", "", "1. Go"].join("\n");
+		const previous = [
+			"## Edge Cases & Failure Modes",
+			"",
+			"One risk.",
+			"",
+			"Two risks.",
+			"",
+			"## Execution Steps",
+			"",
+			"1. Go",
+		].join("\n");
+		const current = ["## Edge Cases & Failure Modes", "", "One risk.", "", "## Execution Steps", "", "1. Go"].join(
+			"\n",
+		);
 
 		// The dropped risk is drawn above the steps heading, the next block the plan still holds.
 		expect(before(previous, current, 4)).toEqual(["Two risks."]);
 	});
 
 	test("finds the old half of a section that moved, and of the text that replaced it", () => {
-		const previous = ["## Changes", "", "The old plan words.", "", "## Steps", "", "1. Go"].join("\n");
-		const current = ["## Changes", "", "New words entirely.", "", "## Steps", "", "1. Go"].join("\n");
+		const previous = ["## Changes", "", "The old plan words.", "", "## Execution Steps", "", "1. Go"].join("\n");
+		const current = ["## Changes", "", "New words entirely.", "", "## Execution Steps", "", "1. Go"].join("\n");
 
 		expect(before(previous, current, 2)).toEqual(["The old plan words."]);
 	});
 	test("says nothing when the two texts are the same", () => {
-		const plan = ["# Title", "## Outcome", "Ship it."].join("\n");
+		const plan = ["# Title", "## Goal & Non-Goals", "Ship it."].join("\n");
 
 		expect(beforeByBlock(plan, plan).size).toBe(0);
 	});
@@ -84,11 +96,11 @@ describe("beforeByBlock", () => {
 	test("says nothing for a plan with no shared block at all", () => {
 		// Every block differs, so the run is one deletion and one insertion: the old text still lands,
 		// on the block that replaced it — a whole-document rewrite is a diff, not a blank.
-		const previous = ["# One", "## Outcome", "First."].join("\n");
-		const current = ["# Two", "## Context", "Second."].join("\n");
+		const previous = ["# One", "## Goal & Non-Goals", "First."].join("\n");
+		const current = ["# Two", "## Context & Reference Patterns", "Second."].join("\n");
 		const map = beforeByBlock(previous, current);
 
-		expect([...map.values()].flat().map((block) => block.lines.join("\n"))).toContain("## Outcome");
+		expect([...map.values()].flat().map((block) => block.lines.join("\n"))).toContain("## Goal & Non-Goals");
 	});
 
 	test("refuses a document past the block ceiling rather than allocating a matrix for it", () => {
@@ -99,8 +111,8 @@ describe("beforeByBlock", () => {
 	});
 
 	test("answers the block keys the page numbers its blocks by", () => {
-		const previous = ["## Outcome", "Old."].join("\n");
-		const current = ["## Outcome", "New."].join("\n");
+		const previous = ["## Goal & Non-Goals", "Old."].join("\n");
+		const current = ["## Goal & Non-Goals", "New."].join("\n");
 		const starts = planBlocks(current).map((block) => block.start);
 
 		for (const line of beforeByBlock(previous, current).keys()) expect(starts).toContain(line);

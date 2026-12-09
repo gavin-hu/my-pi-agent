@@ -9,7 +9,7 @@
  *
  * The close is derived from the plan's *body*, not from the person's answer: a claim the plan shows
  * ticked is proven, and every other claim is named by the digest of its words. So a reordered
- * `## Verification` cannot re-point an old answer at a new check, and a close written before this
+ * `## Definition of Done` cannot re-point an old answer at a new check, and a close written before this
  * format — one that named positions — still reads and survives a re-save.
  *
  * The session double is the real factory: `plan`'s own `session_start` captures the context the
@@ -47,17 +47,20 @@ afterAll(() => {
 	rmSync(ROOT, { recursive: true, force: true });
 });
 
-/** A plan whose `## Verification` holds one proven claim and one that is not. */
+/** A plan whose `## Definition of Done` holds one proven claim and one that is not. */
 const PLAN = [
 	"# Landed",
 	"",
-	"## Outcome",
+	"## Goal & Non-Goals",
 	"The seam closes the plan.",
 	"",
-	"## Context",
+	"## Context & Reference Patterns",
 	"A card's landing is the only close.",
 	"",
-	"## Not doing",
+	"## Data & Interface Contracts",
+	"",
+	"— none: no interface moves in this plan",
+	"",
 	"",
 	"- Not renaming the channel",
 	"",
@@ -69,11 +72,11 @@ const PLAN = [
 	"",
 	"- the landing stamps `closed`, and nothing else writes it",
 	"",
-	"## Risks",
+	"## Edge Cases & Failure Modes",
 	"",
 	"- A card archived before any start closes nothing — the catch-up names it",
 	"",
-	"## Verification",
+	"## Definition of Done",
 	"",
 	"- [x] The suite passes — run: `bun test`",
 	"- [ ] The close names the merge — judged",
@@ -82,7 +85,7 @@ const PLAN = [
 	"",
 	"- [ ] Board announces the merge",
 	"",
-	"## File changes",
+	"## File Changes",
 	"",
 	"- ~ `extensions/plan/index.ts` — the close and its catch-up",
 ].join("\n");
@@ -183,7 +186,7 @@ describe("a card's landing closes the plan it records", () => {
 		// A close written before digests named positions. Rewriting the stored block is the only way
 		// to hold one: nothing in this build writes a number any more.
 		const legacy = readFileSync(path, "utf-8").replace(
-			/("schema": 2)/,
+			/("schema": 3)/,
 			`$1,\n  "closed": { "at": "2026-10-01T09:00:00.000Z", "unproven": [1] }`,
 		);
 		writeFileSync(path, legacy);

@@ -46,14 +46,14 @@ describe("plan store — the revision a refinement replaced", () => {
 	test("keeps the comments as the reviewer left them, not the carried ones", async () => {
 		const root = planTempRoot();
 		const store = planStoreFor(root);
-		const first = await store.write(root, { title: "Refine", content: "# Plan\n\n## Steps\n\n- One\n" });
+		const first = await store.write(root, { title: "Refine", content: "# Plan\n\n## Execution Steps\n\n- One\n" });
 		await store.saveFeedback(root, first.path, [
-			{ block: "## Steps", text: "split this", author: "reviewer", createdAt: 1 } as never,
+			{ block: "## Execution Steps", text: "split this", author: "reviewer", createdAt: 1 } as never,
 		]);
 		const reviewed = readFileSync(first.path, "utf-8");
 		const refined = await store.write(root, {
 			title: "Refine",
-			content: "# Plan\n\n## Steps\n\n- One\n- Two\n",
+			content: "# Plan\n\n## Execution Steps\n\n- One\n- Two\n",
 			planPath: first.path,
 		});
 
@@ -111,21 +111,21 @@ describe("the baseline's block digests", () => {
 	const blocksOf = (plan: string): string[] => sectionDigests(plan)[0]?.blocks ?? [];
 
 	test("carries one digest per content block, and none for a blank separator", () => {
-		const spaced = ["## Steps", "- [ ] One", "", "- [ ] Two"].join("\n");
+		const spaced = ["## Execution Steps", "- [ ] One", "", "- [ ] Two"].join("\n");
 		// A blank line is a separator, not content: adding one has not changed the plan.
 		expect(blocksOf(spaced)).toHaveLength(3);
-		expect(blocksOf(["## Steps", "- [ ] One", "- [ ] Two"].join("\n"))).toHaveLength(3);
+		expect(blocksOf(["## Execution Steps", "- [ ] One", "- [ ] Two"].join("\n"))).toHaveLength(3);
 	});
 
 	test("gives each block a short digest beside the section's own", () => {
-		const [section] = sectionDigests(["## Steps", "- [ ] One"].join("\n"));
+		const [section] = sectionDigests(["## Execution Steps", "- [ ] One"].join("\n"));
 		expect(section?.blocks?.[0]).toMatch(/^[0-9a-f]{8}$/);
 		expect(section?.digest).toMatch(/^[0-9a-f]{64}$/);
 	});
 });
 
 describe("plan text — changed blocks", () => {
-	const plan = ["## Steps", "- [ ] One", "- [ ] Two", "- [ ] Three"].join("\n");
+	const plan = ["## Execution Steps", "- [ ] One", "- [ ] Two", "- [ ] Three"].join("\n");
 	const prior = (): string[] => sectionDigests(plan)[0]?.blocks ?? [];
 	const current = (text: string): string[] => sectionDigests(text)[0]?.blocks ?? [];
 
@@ -157,7 +157,7 @@ describe("plan text — changed blocks", () => {
 });
 
 describe("plan text — block marks for the page", () => {
-	const before = ["# Plan", "## Goal", "Ship it.", "## Steps", "- [ ] One", "- [ ] Two"].join("\n");
+	const before = ["# Plan", "## Goal", "Ship it.", "## Execution Steps", "- [ ] One", "- [ ] Two"].join("\n");
 	const baseline = (): SectionDigest[] => sectionDigests(before);
 
 	test("names the lines the page draws, not the section's own offsets", () => {
@@ -171,20 +171,20 @@ describe("plan text — block marks for the page", () => {
 		// Adding a section is a refinement, not a failed comparison: its blocks are all new,
 		// and the rest of the plan still compares. Treating it as uncomparable disabled the
 		// page's whole Changed view with the wrong reason.
-		const after = `${before}\n## Risks\n\n- stale reads\n`;
+		const after = `${before}\n## Edge Cases & Failure Modes\n\n- stale reads\n`;
 		const marks = blockChangeMarks(baseline(), after);
 		expect(marks.starts).toEqual([6, 8]);
 		expect(marks.compared).toBe(true);
 	});
 
 	test("marks a renamed section, because its heading is new text", () => {
-		const marks = blockChangeMarks(baseline(), before.replace("## Steps", "## Stages"));
+		const marks = blockChangeMarks(baseline(), before.replace("## Execution Steps", "## Stages"));
 		expect(marks.starts).toEqual([3, 4, 5]);
 		expect(marks.compared).toBe(true);
 	});
 
 	test("counts what a section lost, and marks nothing for it", () => {
-		const after = ["# Plan", "## Goal", "Ship it.", "## Steps", "- [ ] One"].join("\n");
+		const after = ["# Plan", "## Goal", "Ship it.", "## Execution Steps", "- [ ] One"].join("\n");
 		const marks = blockChangeMarks(baseline(), after);
 		expect(marks.removed).toEqual({ 3: 1 });
 		expect(marks.starts).toEqual([]);
@@ -199,7 +199,7 @@ describe("plan text — block marks for the page", () => {
 });
 
 describe("plan text — changed sections", () => {
-	const before = ["# Plan", "## Goal", "Ship it.", "## Steps", "- [ ] One"].join("\n");
+	const before = ["# Plan", "## Goal", "Ship it.", "## Execution Steps", "- [ ] One"].join("\n");
 	/** Just the flags, in document order; the section each one belongs to is pinned below. */
 	const flags = (baseline: SectionDigest[] | undefined, current: string): boolean[] =>
 		changedSections(baseline, current).map((mark) => mark.changed);
@@ -209,7 +209,7 @@ describe("plan text — changed sections", () => {
 		expect(marks.map((mark) => [mark.section.title, mark.changed])).toEqual([
 			["Plan", false],
 			["Goal", true],
-			["Steps", false],
+			["Execution Steps", false],
 		]);
 	});
 
@@ -222,18 +222,22 @@ describe("plan text — changed sections", () => {
 	});
 
 	test("marks a new section but not a removed one", () => {
-		expect(flags(sectionDigests(before), `${before}\n## Risks\n- stale reads`)).toEqual([false, false, false, true]);
+		expect(flags(sectionDigests(before), `${before}\n## Edge Cases & Failure Modes\n- stale reads`)).toEqual([
+			false,
+			false,
+			false,
+			true,
+		]);
 		// The array follows the current plan, so a dropped section only shortens it.
 		expect(flags(sectionDigests(before), ["# Plan", "## Goal", "Ship it."].join("\n"))).toEqual([false, false]);
 	});
 
 	test("flags a duplicate title by occurrence, not by title", () => {
-		const previous = ["## Steps", "- One", "## Steps", "- Two"].join("\n");
+		const previous = ["## Execution Steps", "- One", "## Execution Steps", "- Two"].join("\n");
 		// Only the second occurrence changed, so only it is flagged.
-		expect(flags(sectionDigests(previous), ["## Steps", "- One", "## Steps", "- Two more"].join("\n"))).toEqual([
-			false,
-			true,
-		]);
+		expect(
+			flags(sectionDigests(previous), ["## Execution Steps", "- One", "## Execution Steps", "- Two more"].join("\n")),
+		).toEqual([false, true]);
 	});
 
 	test("normalizes an emphasized heading", () => {
@@ -255,7 +259,7 @@ describe("plan text — changed sections", () => {
 	});
 
 	test("a tab and its four spaces are the same content", () => {
-		const tabbed = ["## Steps", "- [ ] one", "- [ ] two"].join("\n").replace("- [ ] ", "-\t");
+		const tabbed = ["## Execution Steps", "- [ ] one", "- [ ] two"].join("\n").replace("- [ ] ", "-\t");
 		expect(flags(sectionDigests(tabbed), tabbed.replace(/\t/g, "    "))).toEqual([false]);
 	});
 

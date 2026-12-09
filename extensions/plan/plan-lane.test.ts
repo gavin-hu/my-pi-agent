@@ -17,12 +17,12 @@ import { tabRow } from "../../lib/surface/tui/strip.ts";
 import type { PlanSummary } from "./plans.ts";
 import { fakeTheme, makeRecordingTheme } from "../../test/helpers/fakes.ts";
 
-const BODY = "# Add rate limiting\n\n## Outcome\nThe API answers 429.\n";
+const BODY = "# Add rate limiting\n\n## Goal & Non-Goals\nThe API answers 429.\n";
 
 const LEDGER: PlanLedger = {
 	schema: LEDGER_SCHEMA,
 	revision: 1,
-	sections: { "0\u0000Outcome": "3f9a1c2" },
+	sections: { outcome: "3f9a1c2" },
 	deviations: [],
 };
 
@@ -31,10 +31,10 @@ function file(over: Partial<PlanLedger> = {}): string {
 	return `${BODY}\n${renderLedger({ ...LEDGER, ...over })}`;
 }
 
-const APPROVAL = { at: "2026-12-05T11:14:00.000Z", by: "gavin", sections: { "0\u0000Outcome": "3f9a1c2" } };
+const APPROVAL = { at: "2026-12-05T11:14:00.000Z", by: "gavin", sections: { outcome: "3f9a1c2" } };
 const CLOSED = { at: "2026-12-05T12:00:00.000Z", unproven: [2] };
 
-/** A schema-1 file: the promise block a previous build wrote, migrated on read. */
+/** A schema-1 file: the promise block a previous build wrote, which this one refuses. */
 const SCHEMA_ONE = [
 	"---",
 	"plan: 1",
@@ -50,7 +50,7 @@ const SCHEMA_ONE = [
 	"  []",
 	"---",
 	"",
-	"## Steps",
+	"## Execution Steps",
 	"- [ ] Bound the store",
 ].join("\n");
 
@@ -71,15 +71,17 @@ describe("the state a plan file is in", () => {
 		});
 	});
 
-	test("a schema-1 file is migrated on read, so its lane comes from the same record", () => {
-		expect(stateOf(SCHEMA_ONE)).toEqual({ state: "unsigned" });
+	test("a schema-1 file is unrecorded, and its lane says which build wrote it", () => {
+		const read = stateOf(SCHEMA_ONE);
+		expect(read.state).toBe("unrecorded");
+		expect(read.record?.message).toContain("schema-1");
 	});
 
-	test("a file that is neither shape is unrecorded, with the line to fix", () => {
+	test("a file with no ledger is unrecorded, with the line to fix", () => {
 		const read = stateOf("# A plan\n\nNo record.");
 		expect(read.state).toBe("unrecorded");
 		expect(read.record?.line).toBe(1);
-		expect(read.record?.message).toContain("neither");
+		expect(read.record?.message).toContain("holds none");
 	});
 
 	test("a record this build cannot read is unrecorded, with its own refusal", () => {

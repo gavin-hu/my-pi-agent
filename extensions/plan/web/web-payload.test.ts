@@ -32,18 +32,17 @@ function built(content: string, baseline?: readonly ReturnType<typeof sectionDig
 }
 
 describe("the promise a built page carries", () => {
-	test("a plan a previous build wrote reaches the page as its migrated sections", () => {
-		const { data } = built(v1File("# Title\n\n## Steps\n- [ ] one\n"));
+	test("a plan a previous build wrote carries no promise it cannot read", () => {
+		const { data } = built(v1File("# Title\n\n## Execution Steps\n- [ ] one\n"));
 
-		// The migration gave the page a document: the sections a v1 promise never had are its gaps, and
-		// no block is left in the body to draw.
-		expect(data.promise.every((line) => line.kind === "gap")).toBe(true);
-		expect(data.promise.some((line) => line.text.includes("`## Context` is required and missing"))).toBe(true);
-		expect(data.blocks.some((block) => block.lines.some((line) => line.includes("plan: 1")))).toBe(false);
+		// A schema-1 block is refused rather than migrated, so the page draws the file's own text and
+		// bands nothing: a promise read out of a dialect this build does not parse would be invented.
+		expect(data.promise).toEqual([]);
+		expect(data.blocks.some((block) => block.lines.some((line) => line.includes("plan: 1")))).toBe(true);
 	});
 
 	test("a plan written before the block has no bands, and still renders", () => {
-		const { data } = built("# Title\n\n## Steps\n- [ ] one\n");
+		const { data } = built("# Title\n\n## Execution Steps\n- [ ] one\n");
 		expect(data.promise).toEqual([]);
 	});
 
@@ -52,7 +51,7 @@ describe("the promise a built page carries", () => {
 		// from the section the block sits under. A claim is the one shape that proves both halves —
 		// its section's primitive and its own two cells.
 		const { data } = built(
-			"# Plan\n\n## Verification\n\n- the hatch names only cancel — run: `bun test policy.test.ts`\n",
+			"# Plan\n\n## Definition of Done\n\n- the hatch names only cancel — run: `bun test policy.test.ts`\n",
 		);
 		const row = data.blocks.find((block) => block.lines.some((line) => line.includes("the hatch")));
 		expect(row?.primitive).toBe("claim-rows");
@@ -69,13 +68,16 @@ describe("the promise a built page carries", () => {
 		const body = [
 			"# Title",
 			"",
-			"## Outcome",
+			"## Goal & Non-Goals",
 			"The store reaps in one pass.",
 			"",
-			"## Context",
+			"## Context & Reference Patterns",
 			"Why now.",
 			"",
-			"## Not doing",
+			"## Data & Interface Contracts",
+			"",
+			"— none: no interface moves in this plan",
+			"",
 			"",
 			"- Nothing",
 			"",
@@ -87,11 +89,11 @@ describe("the promise a built page carries", () => {
 			"",
 			"- the sweep removes what it names and keeps the rest",
 			"",
-			"## Risks",
+			"## Edge Cases & Failure Modes",
 			"",
 			"- A plan at the boundary is kept — the prune suite names it",
 			"",
-			"## Verification",
+			"## Definition of Done",
 			"",
 			"- [ ] It holds — judged",
 			"",
@@ -99,7 +101,7 @@ describe("the promise a built page carries", () => {
 			"",
 			"- [ ] One",
 			"",
-			"## File changes",
+			"## File Changes",
 			"",
 			"- ~ `extensions/plan/prune.ts` — one pass instead of a loop",
 		].join("\n");
@@ -114,9 +116,9 @@ describe("the promise a built page carries", () => {
 
 describe("the outline a built page is framed with", () => {
 	test("lists the plan's sections and not the heading that names the page", () => {
-		const { data } = built("# Title\n\n## Goal\n\nBody\n\n## Steps\n- [ ] one\n");
+		const { data } = built("# Title\n\n## Goal\n\nBody\n\n## Execution Steps\n- [ ] one\n");
 		expect(data.title).toBe("Title");
-		expect(data.outline.map((item) => item.text)).toEqual(["Goal", "Steps"]);
+		expect(data.outline.map((item) => item.text)).toEqual(["Goal", "Execution Steps"]);
 	});
 
 	test("keeps a first-level heading that is a section of its own", () => {
@@ -135,11 +137,11 @@ describe("the outline a built page is framed with", () => {
 	test("states how many blocks a section shrank by, as the model marks it", () => {
 		// The shrinkage is the model's, not a second scan's: `ReviewSection.removed` is the only
 		// source of this badge, so a page whose outline carries one is a page the model fed.
-		const before = "# Title\n\n## Goal\n\nOne\n\nTwo\n\n## Steps\n- [ ] one\n";
-		const after = "# Title\n\n## Goal\n\nOne\n\n## Steps\n- [ ] one\n";
+		const before = "# Title\n\n## Goal\n\nOne\n\nTwo\n\n## Execution Steps\n- [ ] one\n";
+		const after = "# Title\n\n## Goal\n\nOne\n\n## Execution Steps\n- [ ] one\n";
 		const { data } = built(after, sectionDigests(before));
 		expect(data.outline.find((item) => item.text === "Goal")?.removed).toBe(1);
-		expect(data.outline.find((item) => item.text === "Steps")?.removed).toBeUndefined();
+		expect(data.outline.find((item) => item.text === "Execution Steps")?.removed).toBeUndefined();
 	});
 });
 

@@ -17,8 +17,8 @@ import { sectionDigests } from "../doc/digest.ts";
 import { reviewPageData } from "./web-payload.ts";
 
 /** The text the last review showed, and the text this review draws: one paragraph moved. */
-const BEFORE = "# Rate limiting\n\n## Outcome\n\nShip the old bucket.\n";
-const AFTER = "# Rate limiting\n\n## Outcome\n\nShip the new bucket, with a burst allowance.\n";
+const BEFORE = "# Rate limiting\n\n## Goal & Non-Goals\n\nShip the old bucket.\n";
+const AFTER = "# Rate limiting\n\n## Goal & Non-Goals\n\nShip the new bucket, with a burst allowance.\n";
 
 /** The island a review of `AFTER` builds when the branch still holds `BEFORE`. */
 const ISLAND = reviewPageData({
