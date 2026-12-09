@@ -138,6 +138,9 @@ describe.skipIf(!runSlowSuites)("the branch an exit may delete", () => {
 		// repair from unfetched, and a reader has to be able to tell them apart.
 		expect(text).toContain("Kept branch worktree-unpushed (1 commit(s) not merged into origin/main");
 		expect(text).toContain("Handoff: worktree-unpushed is 1 commit ahead of origin/main.");
+		// The sentence names the ref the verdict read; the command names the branch a person merges
+		// into, because `git switch origin/main` is not a branch anyone lands on.
+		expect(text).toContain("git switch main && git merge --no-ff worktree-unpushed");
 		expect((await execP("git", ["branch"], { cwd: repo })).stdout).toContain("worktree-unpushed");
 	});
 
