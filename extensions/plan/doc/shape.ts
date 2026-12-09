@@ -48,11 +48,10 @@ export interface Surface {
 }
 
 /**
- * The media a surface's change can be drawn in, in the design skill's names.
+ * The media a surface's change can be drawn in.
  *
  * One list, because three readers quote it: the refusal a writer sees, the review's row, and the
- * page. `skills/design/references/shape.md` is the source — a name that changes there changes here
- * in the same commit, or the test that names the list fails.
+ * page.
  */
 export const MEDIA = [
 	"component-graph",

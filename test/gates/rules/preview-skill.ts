@@ -52,7 +52,7 @@ const STEPS = [
 
 /** The interface the reply promises, and the neighbours that keep it from claiming their work. */
 const INTERFACE = ["writes", "pick", "markup", "question", "four"];
-const NEIGHBOURS = ["`design`", "`plan`", "`refactor`", "`next`", "`board-triage`"];
+const NEIGHBOURS = ["`plan`", "`refactor`", "`next`", "`board-triage`"];
 
 /** Every rule a shooter owes, by the word that makes the rule checkable. */
 const CONTRACT = ["ready", "fonts", "resize", "rAF", "scale", "reduced motion", "manifest"];

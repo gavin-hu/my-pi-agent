@@ -12,7 +12,7 @@ letter or a markup addressed by a shot id; taste stays with the person.
 It writes, unlike the audit skills: one harness page for the round and its sheets, both disposable. It writes no
 product behaviour and records no decision — that goes to the plan, the commit or the project's own record.
 
-`design` decides a shape and names the capture it cannot take; this takes it. `plan` sequences the change,
+This takes the capture a framed shape asks for. `plan` sequences the change,
 `refactor` moves structure while behaviour stands still, and `next` or `board-triage` decide what is worth a round.
 
 ## 0. Look for an option that already exists
@@ -82,7 +82,7 @@ flag on the card and remove it before the change lands.
 
 ## Stop conditions
 
-- The shape is not chosen yet: that is `design`; preview renders what design or the person already framed.
+- The shape is not chosen yet: preview renders only what the person already framed.
 - One option only: show it, call it a demo, and stop.
 - No renderer at all: name what would have to exist, and stop.
 - The page needs data or auth that cannot be seeded: the seed is the work's first step, not this round.
