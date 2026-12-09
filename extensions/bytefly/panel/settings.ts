@@ -140,6 +140,8 @@ export interface SettingView extends SettingDescriptor {
 	 * than churn.
 	 */
 	readOnly: boolean;
+	/** Whether both documents state the leaf, with different values, so a global edit is ignored. */
+	shadow: boolean;
 }
 
 /** The two config documents and the personal settings a render reads. */
@@ -528,6 +530,18 @@ function rawLeaf(snapshot: SettingsSnapshot, config: SettingConfig, scope: Write
 	return projectLeaf ?? configValueAt(configSection(snapshot.global, config.section), config.path);
 }
 
+/**
+ * Whether the two documents state this row's leaf with different values. Two files that agree are
+ * one fact written twice, and only a disagreement earns the second line: the case where the edit
+ * the reader just made in Global is the one being ignored.
+ */
+function conflicts(config: SettingConfig | undefined, snapshot: SettingsSnapshot, scope: WriteScope): boolean {
+	if (config === undefined || scope !== "project") return false;
+	if (!statesConfig(config, snapshot.global) || !statesConfig(config, snapshot.project)) return false;
+	const at = (document: Record<string, unknown>): unknown => configValueAt(document, [config.section, ...config.path]);
+	return JSON.stringify(at(snapshot.global)) !== JSON.stringify(at(snapshot.project));
+}
+
 /** Read a `bytefly.json` preference: normalized where bytefly owns the section. */
 function byteflyValue(
 	snapshot: SettingsSnapshot,
@@ -554,8 +568,10 @@ export function settingViews(snapshot: SettingsSnapshot, scope: WriteScope): Set
 	return SETTING_ROWS.map((row) => {
 		const options = row.id === "theme" ? themeOptions(snapshot.themes) : row.options;
 		const { value, origin } = row.source === "app" ? appValue(snapshot, row) : byteflyValue(snapshot, row, scope);
-		const view = { ...row, options, value, readOnly: row.globalOnly === true && scope !== "global" };
-		return { ...view, valueLabel: labelFor(view, value), origin };
+		const readOnly = row.globalOnly === true && scope !== "global";
+		const view = { ...row, options, value, readOnly };
+		const shadow = !readOnly && conflicts(row.config, snapshot, scope);
+		return { ...view, valueLabel: labelFor(view, value), origin, shadow };
 	});
 }
 

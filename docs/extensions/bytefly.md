@@ -47,12 +47,12 @@ a row that needs a look — so an enabled row and an off one differ by the box a
 `off`, not by a second mark. When the list scrolls, the range row names the group it is
 showing (`Setup · 4–15 of 17`), and an empty section says where its rows come from.
 
-Under the list, two lines say what the row above cannot. `Path` names the file the
-resource was resolved from and `Writes` names the entry `Space` adds and the file it
-lands in; a skill Pi refused puts its reason in the second line instead. A setting
-answers with `Stored in` — the scope and file its value was read from — and `About`,
-its own sentence. Either second line becomes the transition while a change waits:
-`Pending off → on, saved, not applied`.
+Under the list, two lines say what the row above cannot. `Path` names the file a
+resource was resolved from and `Writes` the entry `Space` adds; a refused skill puts its
+reason there instead. A setting answers with `Stored in` — the scope and file its value was
+read from — and `About`, or, where both documents differ, the file it outranks:
+`Shadowed  Global · <file>`, and `Replaced` for a list. Either line becomes the transition
+while a change waits: `Pending off → on, saved, not applied`.
 
 Settings opens on one row above the catalogue: `Where changes are written`, `Project` or
 `Global`, flipped with `Space` or with `s` anywhere. Project is the default in a trusted project;

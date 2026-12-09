@@ -91,6 +91,16 @@ function projectRoot(deps: SettingsRuntimeDeps): string {
 	return deps.settingsRoot ?? deps.cwd;
 }
 
+/**
+ * The global document, as a notice spells it.
+ *
+ * A refusal that sends the reader to another scope owes them the file they will be editing and the
+ * key that gets there; the row's own fact block says the same path, in the same spelling.
+ */
+function globalFile(deps: SettingsRuntimeDeps): string {
+	return writeFileLabel("global", configPath("global", deps.cwd, deps.agentDir), projectRoot(deps));
+}
+
 /** The file a setting's write landed in: Pi's own settings for an app row, the shared document for the rest. */
 function settingFile(scope: WriteScope, row: SettingDescriptor | undefined, deps: SettingsRuntimeDeps): string {
 	if (row?.source !== "app") return configPath(scope, deps.cwd, deps.agentDir, projectRoot(deps));
@@ -276,7 +286,7 @@ export function createSettingsRuntime(deps: SettingsRuntimeDeps): SettingsRuntim
 					configValueAt(configSection(snapshot.global, config.section), config.path) !== undefined;
 				deps.onError?.(
 					inherited
-						? `${row.label} is inherited from Global; there is nothing to reset in Project.`
+						? `${row.label} is set in Global (${globalFile(deps)}); press s to change or reset it there.`
 						: `${row.label} is already at its default.`,
 				);
 				return false;

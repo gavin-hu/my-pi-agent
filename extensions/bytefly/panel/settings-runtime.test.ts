@@ -342,13 +342,13 @@ describe("settings runtime", () => {
 		expect(runtime.isDirty()).toBe(false);
 	});
 
-	test("says an inherited project value is not a default", async () => {
+	test("says an inherited project value is not a default, naming the file and s", async () => {
 		const { runtime, notices, globalPath } = bootRuntime({ globalDoc: { notify: { enabled: true } } });
 
 		expect(await runtime.reset("project", "notify.enabled")).toBe(false);
 
 		expect(notices.at(-1)).toBe(
-			"Desktop notifications is inherited from Global; there is nothing to reset in Project.",
+			`Desktop notifications is set in Global (${globalPath}); press s to change or reset it there.`,
 		);
 		expect(JSON.parse(readText(globalPath))).toEqual({ notify: { enabled: true } });
 		expect(runtime.isDirty()).toBe(false);
