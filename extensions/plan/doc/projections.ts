@@ -1,15 +1,10 @@
 /**
  * What a plan says: the promise, the steps, the checks, the item statuses (pure).
  *
- * Two dialects hold the same four things — what lands, what proves it, what is out, what else was
- * considered — and every surface (the review, the browser page, the close, the goal) needs those
- * four rather than a block or a ledger. This module is the one place that knows both dialects, so
- * a caller asks the document and never the schema; the shape of the markdown it reads comes from
- * `./scan.ts` and from nowhere else.
- *
- * - schema 1 reads the promise block it has always read;
- * - schema 2 reads the sections, and the promise is *derived* from them — there is no second copy
- *   in the file to disagree with the prose.
+ * A body holds the four things every surface needs — what lands, what proves it, what is out, what
+ * else was considered — and the promise is *derived* from the sections rather than read from a second
+ * copy in the file, so there is nothing for the prose to disagree with. A caller asks the document and
+ * never the schema; the shape of the markdown it reads comes from `./scan.ts` and from nowhere else.
  *
  * Nothing here decides whether a plan is good. A missing section is a gap the review names and a
  * write refuses; a document that reached the review is one the writer accepted, and this reader's
@@ -17,13 +12,12 @@
  */
 
 import type { LedgerError, PlanComment, PlanLedger } from "../ledger.ts";
-import type { PlanRecord } from "../migrate.ts";
 import { readPlanFile } from "../plan-file.ts";
 import { claimDigest } from "./digest.ts";
 import {
 	attributeOf,
+	lineAttributeOf,
 	consideredOf,
-	hasSection,
 	itemsOf,
 	normalizeHeadingText,
 	scanDoc,
@@ -32,6 +26,7 @@ import {
 	topLevel,
 	type DocItem,
 } from "./scan.ts";
+import { sectionHeadings, sectionTitle } from "./sections.ts";
 
 /** Who approved a plan, and what that approval covered: one digest per signed section. */
 export interface DocumentApproval {
@@ -140,6 +135,23 @@ function bulletsOf(body: string, title: string): string[] {
 }
 
 /**
+ * The `— not-doing:` lines under the goal, in the order the plan states them.
+ *
+ * The boundary is not a section: it is a line each under the claim, which is where the brief puts it
+ * and one line shorter than a heading with a list under it. A line that leaves the value out is the
+ * declared absence of a boundary, and a boundary is never absent — so it is dropped rather than read
+ * as an empty exclusion.
+ */
+function exclusionsOf(body: string): string[] {
+	return (sectionText(body, sectionTitle("outcome")) ?? "")
+		.split("\n")
+		.map((line) => lineAttributeOf(line.trim()))
+		.filter((attribute) => attribute?.key === "not-doing")
+		.map((attribute) => attribute?.value ?? "")
+		.filter((value) => value !== "");
+}
+
+/**
  * One `## Considered` line as the bands draw it.
  *
  * `because` is a string in the record because a band is drawn as three parts; a line that gives
@@ -164,7 +176,7 @@ function alternativeOf(line: string): PlanAlternative {
  * ledger's `unproven` names.
  */
 export function extractChecks(body: string): PlanCheck[] {
-	return itemsOf(sectionText(body, "Verification") ?? "").map((item, at) => {
+	return itemsOf(sectionText(body, sectionTitle("verification")) ?? "").map((item, at) => {
 		const attribute = attributeOf(item.text);
 		const suffix =
 			attribute !== undefined && (attribute.key === "run" || attribute.key === "judged") ? attribute : undefined;
@@ -182,11 +194,11 @@ function promiseOf(body: string): { promise: PlanPromise; checks: PromiseCheck[]
 	const checks = extractChecks(body);
 	return {
 		promise: {
-			outcome: firstParagraph(sectionText(body, "Outcome")),
+			outcome: firstParagraph(sectionText(body, sectionTitle("outcome"))),
 			checks: checks.map((check) =>
 				check.run === undefined ? { claim: check.claim } : { claim: check.claim, run: check.run },
 			),
-			not_doing: bulletsOf(body, "Not doing"),
+			not_doing: exclusionsOf(body),
 			alternatives: bulletsOf(body, "Considered").map(alternativeOf),
 		},
 		checks,
@@ -204,10 +216,9 @@ function promiseOf(body: string): { promise: PlanPromise; checks: PromiseCheck[]
  * under `###`, and a group heading does not end the list.
  */
 function stepsSection(markdown: string): { start: number; end: number } | undefined {
-	return (
-		sectionRange(markdown, "Steps", { throughDeeper: true }) ??
-		sectionRange(markdown, "Approach", { throughDeeper: true })
-	);
+	return sectionHeadings("steps")
+		.map((title) => sectionRange(markdown, title, { throughDeeper: true }))
+		.find((range) => range !== undefined);
 }
 
 /** The plan's top-level steps in order: the shallowest list level of the step-list section, capped. */
@@ -325,7 +336,7 @@ export function checkMarks(content: string, command: string): number[] {
 
 /** The `## Verification` items, in order: the region a claim's tick edits. */
 function checkItems(content: string): DocItem[] {
-	const range = sectionRange(content, "Verification");
+	const range = sectionRange(content, sectionTitle("verification"));
 	if (range === undefined) return [];
 	return topLevel(scanDoc(content).items.filter((item) => item.line > range.start && item.line < range.end));
 }
@@ -412,72 +423,6 @@ export function readPlanDocument(content: string): DocumentRead {
 			ledger,
 		},
 	};
-}
-
-/** One section as the file writes it. */
-function sectionOf(title: string, lines: readonly string[]): string {
-	return [`## ${title}`, "", ...lines].join("\n");
-}
-
-/** The sections a v1 promise becomes, for the ones the body does not already hold. */
-function transposed(record: PlanRecord, body: string): string[] {
-	const blocks: string[] = [];
-	if (!hasSection(body, "Outcome")) blocks.push(sectionOf("Outcome", [record.outcome.trim()]));
-	if (!hasSection(body, "Verification") && record.checks.length > 0) {
-		blocks.push(
-			sectionOf(
-				"Verification",
-				record.checks.map((check) =>
-					check.run === undefined ? `- [ ] ${check.claim} — judged` : `- [ ] ${check.claim} — run: \`${check.run}\``,
-				),
-			),
-		);
-	}
-	if (!hasSection(body, "Not doing") && record.not_doing.length > 0) {
-		blocks.push(
-			sectionOf(
-				"Not doing",
-				record.not_doing.map((item) => `- ${item}`),
-			),
-		);
-	}
-	if (!hasSection(body, "Considered") && record.alternatives.length > 0) {
-		blocks.push(
-			sectionOf(
-				"Considered",
-				record.alternatives.map((alternative) =>
-					alternative.over === undefined
-						? `- **${alternative.chose}** — because ${alternative.because}`
-						: `- **${alternative.chose}** over ${alternative.over} — because ${alternative.because}`,
-				),
-			),
-		);
-	}
-	return blocks;
-}
-
-/**
- * A v1 file's promise written into the body it came with: the sections it lacks, added around the
- * body — `## Outcome` under the title, where a reader starts, and the rest at the end.
- */
-export function upgradePromiseSections(record: PlanRecord, body: string): string {
-	return upgrade(record, body);
-}
-
-/** The sections a v1 promise becomes, written into the body it came with. */
-function upgrade(record: PlanRecord, body: string): string {
-	const blocks = transposed(record, body);
-	const [outcome, ...rest] = blocks;
-	let text = body;
-	if (outcome !== undefined) {
-		const title = /^#\s+.+$/m.exec(text);
-		text =
-			title === null
-				? `${outcome}\n\n${text}`
-				: `${text.slice(0, title.index + title[0].length)}\n\n${outcome}\n${text.slice(title.index + title[0].length)}`;
-	}
-	for (const block of rest) text = `${text.trimEnd()}\n\n${block}\n`;
-	return text.trim();
 }
 
 /**

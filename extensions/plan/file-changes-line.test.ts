@@ -1,5 +1,5 @@
 /**
- * The path a `## File changes` line names, in the two forms a writer types.
+ * The path a `## File Changes` line names, in the two forms a writer types.
  *
  * The reader used to require backticks while the refusal, the contract row and the page all said
  * "then the path" (#1434) — the wall the session census found. Both forms are read now, and these
@@ -11,14 +11,17 @@ import { declaredFiles } from "./doc/contract.ts";
 import { composeSchemaTwo } from "./plan-compose.ts";
 import { signatureMap } from "./signature.ts";
 
-/** A body the composer accepts, whose `## File changes` is one line. */
+/** A body the composer accepts, whose `## File Changes` is one line. */
 const BODY = [
 	"# Read a path",
-	"## Outcome",
+	"## Goal & Non-Goals",
 	"The line names its file either way.",
-	"## Context",
+	"## Context & Reference Patterns",
 	"The reader wanted backticks and nothing said so.",
-	"## Not doing",
+	"## Data & Interface Contracts",
+	"",
+	"— none: no interface moves in this plan",
+	"",
 	"",
 	"- Nothing else",
 	"## Changes",
@@ -26,14 +29,14 @@ const BODY = [
 	"— list: one grammar, two forms",
 	"",
 	"- One reader for both",
-	"## Risks",
+	"## Edge Cases & Failure Modes",
 	"- A bare path stops at a space",
-	"## Verification",
+	"## Definition of Done",
 	"- The line composes — judged",
 	"## Approach",
 	"",
 	"- Read it",
-	"## File changes",
+	"## File Changes",
 	"- ~ `server.ts` — a bucket per client key",
 	"",
 ].join("\n");

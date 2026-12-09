@@ -20,15 +20,16 @@
 
 import { isFileLine, isMarkerOnly, markedFiles, writtenFiles } from "./files.ts";
 import { extractChecks, extractPlanSteps } from "./projections.ts";
-import { FENCE, itemsOf, lineAttributeOf, scanDoc, sectionRange, sectionText } from "./scan.ts";
+import { FENCE, itemsOf, lineAttributeOf, sectionText } from "./scan.ts";
+import { type SectionId, sectionTitle } from "./sections.ts";
 
 /** Which reader asks the rows: `write`'s refusal, or the review's gap row above the document. */
 export type ShapeReader = "review" | "write";
 
 /** One section's shape: what a writer is told it owes, and every fault the body earns. */
 export interface ShapeRule {
-	/** The heading the row is about, without its hashes: `## Changes`. */
-	section: string;
+	/** The section the row is about, by the identity every other reader asks for. */
+	id: SectionId;
 	/** The one line a teaching surface prints: what this section's body owes, in the writer's words. */
 	teaches: string;
 	/**
@@ -40,28 +41,6 @@ export interface ShapeRule {
 	 */
 	check?(body: string, reader: ShapeReader): string[];
 }
-
-/** A surface: the `###` title the refusal names it by, and the lines under it. */
-export interface Surface {
-	title: string;
-	text: string;
-}
-
-/**
- * The media a surface's change can be drawn in.
- *
- * One list, because three readers quote it: the refusal a writer sees, the review's row, and the
- * page.
- */
-export const MEDIA = [
-	"component-graph",
-	"sequence",
-	"frame",
-	"action-table",
-	"protocol-delta",
-	"record",
-	"page-outline",
-] as const;
 
 /** The keys a `## Verification` first line may open with, and what each declares. */
 export const KIND_KEYS = ["keeps", "reproduces"] as const;
@@ -96,39 +75,14 @@ export function readingsOf(value: string | undefined): Readings | undefined {
 	return before === "" || after === "" ? undefined : { before, after };
 }
 
-/** The medium a surface says it is drawn in: its `— medium:` attribute, lowercased, or undefined. */
-export function mediumOf(text: string): string | undefined {
-	for (const line of text.split("\n")) {
-		const attribute = lineAttributeOf(line.trim());
-		if (attribute?.key === "medium") return attribute.value?.toLowerCase();
-	}
-	return undefined;
-}
-
-/** Whether a surface holds a drawing: a fence opened with `text`, which a code quote is not. */
-export function hasDrawing(text: string): boolean {
-	return text.split("\n").some((line) => {
-		const fence = FENCE.exec(line);
-		return fence !== null && line.slice(fence[0].length).trim().toLowerCase() === "text";
-	});
-}
-
-/** The one line a surface declares itself with, by key: its `— medium:`, `— list:` or `— none:`. */
-function declarationOf(text: string, key: string): { value?: string } | undefined {
-	for (const line of text.split("\n")) {
-		const attribute = lineAttributeOf(line.trim());
-		if (attribute?.key === key) return attribute;
-	}
-	return undefined;
-}
-
 /**
- * Whether a text holds something a reviewer can look at: a list, a fenced block, a capture, or the
- * one line that says there is nothing to look at.
+ * Whether a text holds something a reviewer can compare: a list, a fenced block, a capture, or the
+ * one line that says there is nothing to compare.
  *
- * The distinction is the frame's whole point — a surface a change touches is *shown* — so a
- * paragraph standing in for a sketch is the one thing `## Changes` refuses. Prose around the
- * structure is free: a subsection may say whatever it likes beside the block that carries it.
+ * Two sections owe it — the contracts and the risks — because both are a list of facts a person
+ * judges one by one, and a paragraph standing in for the list is the shape both refuse. A `— none:`
+ * line is structure too: a declared absence is a sentence a reviewer reads, where silence is one
+ * they have to interpret.
  */
 function holdsStructure(text: string): boolean {
 	if (itemsOf(text).length > 0) return true;
@@ -137,50 +91,6 @@ function holdsStructure(text: string): boolean {
 		if (/^\s*!\[/.test(line)) return true;
 		return lineAttributeOf(line)?.key === "none";
 	});
-}
-
-/**
- * Every fault one surface has, from one predicate.
- *
- * Three declarations, three obligations, and a fourth that only `write` asks: a surface that
- * declares nothing at all. The review cannot ask it — every plan written before the rule says
- * nothing about a medium, and a review that asked would light up the whole store for a rule it
- * predates — while `write` must, because a plan being saved now is one the rule reaches.
- */
-export function surfaceProblem(surface: Surface, reader: ShapeReader): string[] {
-	const medium = mediumOf(surface.text);
-	if (medium !== undefined) {
-		if (!(MEDIA as readonly string[]).includes(medium)) {
-			return [`\`### ${surface.title}\`: \`— medium: ${medium}\` is not a medium: ${MEDIA.join(", ")}`];
-		}
-		if (!hasDrawing(surface.text)) {
-			return [
-				`\`### ${surface.title}\` says \`— medium: ${medium}\` and draws nothing: a \`text\` fence is the sketch`,
-			];
-		}
-		return [];
-	}
-	if (declarationOf(surface.text, "list") !== undefined) {
-		// The marker promises a list, so a bullet is what closes it — the half `statesHow` accepted
-		// and `hasStructure` then refused, which is the split this predicate ends.
-		return itemsOf(surface.text).length > 0
-			? []
-			: [`\`### ${surface.title}\` shows nothing: a fenced sketch, a list, or \`— none: why\``];
-	}
-	const none = declarationOf(surface.text, "none");
-	if (none !== undefined) {
-		return none.value === undefined || none.value === ""
-			? [`\`### ${surface.title}\`: \`— none:\` names why the surface is untouched`]
-			: [];
-	}
-	if (reader === "write") {
-		return [
-			`\`### ${surface.title}\` states how it is shown — on a line of its own under the \`###\`, never in the heading: \`— medium: <${MEDIA.join(" | ")}>\` with a \`\`\`text fence under it, or \`— list: why bullets carry the change\`, or \`— none: why\``,
-		];
-	}
-	return holdsStructure(surface.text)
-		? []
-		: [`\`### ${surface.title}\` shows nothing: a fenced sketch, a list, or \`— none: why\``];
 }
 
 /**
@@ -211,23 +121,6 @@ function firstLineOf(body: string, title: string): string | undefined {
 }
 
 /**
- * The `###` subsections of one `##` section: where each starts and what it holds.
- *
- * The step list is the other reader that runs on through a deeper heading; this one is the same
- * question of a text whose subsections are the point rather than a grouping of it.
- */
-function subsectionsOf(body: string, title: string): Surface[] {
-	const scan = scanDoc(body);
-	const range = sectionRange(body, title, { throughDeeper: true });
-	if (range === undefined) return [];
-	const heads = scan.headings.filter((head) => head.line > range.start && head.line < range.end && head.level === 3);
-	return heads.map((head, at) => {
-		const end = heads[at + 1]?.line ?? range.end;
-		return { title: head.title, text: scan.lines.slice(head.line + 1, end).join("\n") };
-	});
-}
-
-/**
  * The claim `## Outcome` owes, and the one section with no `— none` escape.
  *
  * A plan may not honestly claim nothing, and `planObjective` would fall back to the H1, setting the
@@ -236,31 +129,41 @@ function subsectionsOf(body: string, title: string): Surface[] {
  * that is the escape alone counts.
  */
 function outcomeProblems(body: string): string[] {
-	if (sectionText(body, "Outcome") === undefined) return [];
-	const claim = firstLineOf(body, "Outcome");
+	if (sectionText(body, sectionTitle("outcome")) === undefined) return [];
+	const claim = firstLineOf(body, sectionTitle("outcome"));
 	const escape = claim === undefined ? undefined : lineAttributeOf(claim);
 	if (claim === undefined || (escape?.key === "none" && escape.text === "")) {
-		return ["`## Outcome` is empty: one paragraph — what lands, and what this deliberately does not"];
+		return [
+			`\`## ${sectionTitle("outcome")}\` is empty: one paragraph — what lands, and what this deliberately does not`,
+		];
 	}
 	return [];
 }
 
-/** Every surface's fault, and the section's own: an empty `## Changes` earns the shape it lacks. */
-function changesProblems(body: string, reader: ShapeReader): string[] {
-	const surfaces = subsectionsOf(body, "Changes");
-	if (surfaces.length === 0) {
+/**
+ * `## Data & Interface Contracts`: the boundary this change settles, as bullets, or the line that says
+ * nothing at it moves.
+ *
+ * No further grammar: a contract is prose a reviewer judges, and the only fault a parser can find is a
+ * paragraph that reads as a contract and holds nothing to compare. A table is refused for the same
+ * reason every projection is a list — no reader sees a row.
+ */
+function contractsProblems(body: string): string[] {
+	const contracts = sectionText(body, sectionTitle("contracts"));
+	if (contracts === undefined) return [];
+	if (!holdsStructure(contracts)) {
 		return [
-			"`## Changes` holds no `###`: one per surface the change has, each stating its medium and drawing it, or `— list: why bullets carry it`",
+			`\`## ${sectionTitle("contracts")}\` settles nothing: a bullet each, or \`— none: why\` nothing at the boundary moves`,
 		];
 	}
-	return surfaces.flatMap((surface) => surfaceProblem(surface, reader));
+	return tableProblem(body, sectionTitle("contracts"));
 }
 
 /** `## Risks` is a risk or the line that says there is none, and never a paragraph saying nothing. */
 function risksProblems(body: string): string[] {
-	const risks = sectionText(body, "Risks");
+	const risks = sectionText(body, sectionTitle("risks"));
 	return risks !== undefined && !holdsStructure(risks)
-		? ["`## Risks` states no risk: a bullet each, or `— none: why`"]
+		? [`\`## ${sectionTitle("risks")}\` states no risk: a bullet each, or \`— none: why\``]
 		: [];
 }
 
@@ -275,7 +178,7 @@ function risksProblems(body: string): string[] {
  */
 function verificationProblems(body: string, reader: ShapeReader): string[] {
 	const problems: string[] = [];
-	const first = firstLineOf(body, "Verification");
+	const first = firstLineOf(body, sectionTitle("verification"));
 	const declared = first === undefined ? undefined : lineAttributeOf(first);
 	if (declared !== undefined && (KIND_KEYS as readonly string[]).includes(declared.key)) {
 		if (readingsOf(declared.value) === undefined) {
@@ -286,17 +189,19 @@ function verificationProblems(body: string, reader: ShapeReader): string[] {
 	}
 	if (reader === "write" && extractChecks(body).length === 0) {
 		problems.push(
-			"`## Verification` holds no claim: each top-level item is a claim, ending `— run: `command`` or `— judged`",
+			`\`## ${sectionTitle("verification")}\` holds no claim: each top-level item is a claim, ending \`— run: \`command\`\` or \`— judged\``,
 		);
 	}
-	return [...problems, ...tableProblem(body, "Verification")];
+	return [...problems, ...tableProblem(body, sectionTitle("verification"))];
 }
 
 /** `## Steps` owes a step on the write path, and no table on either: a stored plan's list is the writer's. */
 function stepsProblems(body: string, reader: ShapeReader): string[] {
-	const problems = tableProblem(body, "Steps");
+	const problems = tableProblem(body, sectionTitle("steps"));
 	if (reader === "write" && extractPlanSteps(body).length === 0) {
-		problems.push("`## Steps` holds no step: one outcome per top-level item, nested bullets for detail");
+		problems.push(
+			`\`## ${sectionTitle("steps")}\` holds no step: one outcome per top-level item, nested bullets for detail`,
+		);
 	}
 	return problems;
 }
@@ -319,20 +224,20 @@ function tableProblem(body: string, title: string): string[] {
  */
 function fileChangesProblems(body: string): string[] {
 	const problems: string[] = [];
-	const files = sectionText(body, "File changes");
+	const files = sectionText(body, sectionTitle("files"));
 	const items = files === undefined ? [] : itemsOf(files);
 	for (const item of items) {
 		if (isFileLine(item)) continue;
 		problems.push(
 			isMarkerOnly(item)
-				? "`## File changes` line `—` names no file: the path follows the marker, `- ~ src/a.ts` or with the path backticked"
-				: "`## File changes` has a line with no marker and path: `- ~ src/a.ts` — `+` added, `~` changed, `−` removed, then the path",
+				? `\`## ${sectionTitle("files")}\` line \`—\` names no file: the path follows the marker, \`- ~ src/a.ts\` or with the path backticked`
+				: `\`## ${sectionTitle("files")}\` has a line with no marker and path: \`- ~ src/a.ts\` — \`+\` added, \`~\` changed, \`−\` removed, then the path`,
 		);
 	}
 	if (files !== undefined && items.length === 0 && !holdsStructure(files)) {
-		problems.push("`## File changes` names no file: a marked line each, or `— none: why`");
+		problems.push(`\`## ${sectionTitle("files")}\` names no file: a marked line each, or \`— none: why\``);
 	}
-	problems.push(...tableProblem(body, "File changes"));
+	problems.push(...tableProblem(body, sectionTitle("files")));
 
 	const written = writtenFiles(body);
 	const marked = markedFiles(body);
@@ -341,7 +246,7 @@ function fileChangesProblems(body: string): string[] {
 		const onlyMarked = marked.filter((file) => !written.includes(file.path));
 		if (onlyWritten.length > 0 || onlyMarked.length > 0) {
 			problems.push(
-				`\`## File changes\` and the surfaces' \`— files:\` marks disagree: ${[
+				`\`## ${sectionTitle("files")}\` and the surfaces' \`— files:\` marks disagree: ${[
 					...(onlyWritten.length === 0 ? [] : [`only the section: ${onlyWritten.join(", ")}`]),
 					...(onlyMarked.length === 0 ? [] : [`only the marks: ${onlyMarked.map((file) => file.path).join(", ")}`]),
 				].join("; ")}`,
@@ -364,42 +269,45 @@ function fileChangesProblems(body: string): string[] {
  */
 export const SHAPE_RULES: readonly ShapeRule[] = [
 	{
-		section: "Outcome",
-		teaches: "one paragraph: what lands, and what it does not",
+		id: "outcome",
+		teaches: "one paragraph: what lands, then `— not-doing:` a line each for what this leaves out",
 		check: (body) => outcomeProblems(body),
 	},
 	{
-		section: "Context",
-		teaches: "why now, what exists, and what else was on the table",
+		id: "context",
+		teaches: "why now, what exists, what to mirror; files as `— files: ~ a.ts`",
 	},
 	{
-		section: "Not doing",
-		teaches: "what this deliberately leaves out",
+		// The optional row: a plan with no invariants says so in one line, and a plan with them
+		// says which — `INV-*`, `A -> B`, the role that may trigger it, the key a retry reuses.
+		id: "rules",
+		teaches: "a bullet each — invariant, `A -> B`, role, key — or `— none: why`",
 	},
 	{
-		section: "Changes",
-		teaches:
-			"one `###` per surface, each naming its files (`— files:`) and how it is shown: `— medium:` + a `text` fence, `— list: why`, or `— none: why`",
-		check: changesProblems,
+		id: "contracts",
+		teaches: "a bullet each: type, payload, event or schema; or `— none: why`",
+		check: (body) => contractsProblems(body),
 	},
 	{
-		section: "Risks",
-		teaches: "a bullet each, or `— none: why`",
+		id: "risks",
+		// The guard is taught now and refused with the rename that brings the section's own name:
+		// every stored fixture predates the mark, so the check lands with the sweep, not before it.
+		teaches: "each with `— guard:`, or `— none: why`",
 		check: (body) => risksProblems(body),
 	},
 	{
-		section: "Verification",
-		teaches: "a claim each, ending `— run: <the area's command>` or `— judged`",
+		id: "verification",
+		teaches: "`— keeps:`/`— reproduces:` first, then a claim each, `— run: <the area's command>` or `— judged`",
 		check: verificationProblems,
 	},
 	{
-		section: "Steps",
-		teaches: "one outcome per top-level item",
+		id: "steps",
+		teaches: "one outcome each, `— gate:` each",
 		check: stepsProblems,
 	},
 	{
-		section: "File changes",
-		teaches: "from the `— files:` marks; hand-written, `- ~ path`",
+		id: "files",
+		teaches: "the marks' union; or `- ~ path`",
 		check: (body) => fileChangesProblems(body),
 	},
 ];
@@ -413,15 +321,4 @@ export const SHAPE_RULES: readonly ShapeRule[] = [
  */
 export function shapeProblems(body: string, reader: ShapeReader = "review"): string[] {
 	return SHAPE_RULES.flatMap((rule) => rule.check?.(body, reader) ?? []);
-}
-
-/**
- * Every surface that states neither how it is shown nor why bullets are enough — all of them, not
- * the first one a walk happens to reach.
- *
- * `shapeProblems(body, "write")` is the whole answer; this is the same walk filtered to the
- * surfaces, for a caller that wants those sentences on their own.
- */
-export function missingMedium(body: string): string[] {
-	return subsectionsOf(body, "Changes").flatMap((surface) => surfaceProblem(surface, "write"));
 }

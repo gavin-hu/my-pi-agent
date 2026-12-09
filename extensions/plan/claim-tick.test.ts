@@ -38,11 +38,14 @@ afterAll(() => {
 /** A body the composer accepts, whose one claim names a command. */
 const BODY = [
 	"# Tick a claim",
-	"## Outcome",
+	"## Goal & Non-Goals",
 	"A claim's own command ticks it once it has run.",
-	"## Context",
+	"## Context & Reference Patterns",
 	"Nothing wrote that box before.",
-	"## Not doing",
+	"## Data & Interface Contracts",
+	"",
+	"— none: no interface moves in this plan",
+	"",
 	"",
 	"- Nothing else",
 	"## Changes",
@@ -50,14 +53,14 @@ const BODY = [
 	"— list: one handler, and no other change",
 	"",
 	"- One handler on a successful run",
-	"## Risks",
+	"## Edge Cases & Failure Modes",
 	"- A command that passes while proving nothing still ticks",
-	"## Verification",
+	"## Definition of Done",
 	"- The area is green — run: `bun test extensions/plan/`",
 	"## Approach",
 	"",
 	"- Wire the handler",
-	"## File changes",
+	"## File Changes",
 	"- ~ `extensions/plan/index.ts`",
 	"",
 ].join("\n");
@@ -116,7 +119,7 @@ describe("a claim's own command", () => {
 
 			const text = readFileSync(path, "utf-8");
 			expect(text).toContain("- [x] The area is green");
-			expect(text).toContain("## Outcome");
+			expect(text).toContain("## Goal & Non-Goals");
 		} finally {
 			scoped.restore();
 		}

@@ -38,7 +38,7 @@ describe("a claim and its proof", () => {
 	const claim = row("- a claim line and a marked file line draw as two cells — run: `bun test extensions/plan/`");
 
 	test("sits the proof beside the claim at the review's width", () => {
-		const lines = rowLines(theme, claim, primitive("Verification"), 100, PADDING).map((line) =>
+		const lines = rowLines(theme, claim, primitive("Definition of Done"), 100, PADDING).map((line) =>
 			line.replace(/\u001b\[[0-9;]*m/g, "").trimEnd(),
 		);
 		expect(lines).toHaveLength(1);
@@ -49,7 +49,7 @@ describe("a claim and its proof", () => {
 	});
 
 	test("stacks the proof under a claim too narrow to sit beside it", () => {
-		const lines = rowLines(theme, claim, primitive("Verification"), 30, PADDING).map((line) =>
+		const lines = rowLines(theme, claim, primitive("Definition of Done"), 30, PADDING).map((line) =>
 			line.replace(/\u001b\[[0-9;]*m/g, "").trimEnd(),
 		);
 		expect(lines.length).toBeGreaterThan(1);
@@ -65,7 +65,7 @@ describe("a mark and its path", () => {
 			const lines = rowLines(
 				theme,
 				row("- + extensions/plan/render/rows.ts"),
-				primitive("File changes"),
+				primitive("File Changes"),
 				width,
 				PADDING,
 			);
@@ -80,13 +80,15 @@ describe("a mark and its path", () => {
 });
 
 describe("a row section", () => {
-	const section = ["## Verification", "", "- a claim — run: `bun test a`", "", "- another claim — judged"].join("\n");
+	const section = ["## Definition of Done", "", "- a claim — run: `bun test a`", "", "- another claim — judged"].join(
+		"\n",
+	);
 
 	test("draws the rows and leaves the heading the markdown it was", () => {
-		const lines = sectionLines(theme, markdown, section, 80, PADDING, primitive("Verification")).map((line) =>
+		const lines = sectionLines(theme, markdown, section, 80, PADDING, primitive("Definition of Done")).map((line) =>
 			line.replace(/\u001b\[[0-9;]*m/g, "").trimEnd(),
 		);
-		expect(lines[0]?.trim()).toBe("Verification");
+		expect(lines[0]?.trim()).toBe("Definition of Done");
 		expect(lines.join("\n")).toContain("another claim");
 		expect(lines.join("\n")).toContain("judged");
 		// The blank line between two blocks is Markdown's own spacing, kept because each block is
@@ -95,8 +97,8 @@ describe("a row section", () => {
 	});
 
 	test("keeps a block of two lines a block, so no comment anchor moves", () => {
-		const wrapped = ["## Verification", "", "- a claim that wraps", "  onto its own line — run: `x`"].join("\n");
-		const lines = sectionLines(theme, markdown, wrapped, 80, PADDING, primitive("Verification")).map((line) =>
+		const wrapped = ["## Definition of Done", "", "- a claim that wraps", "  onto its own line — run: `x`"].join("\n");
+		const lines = sectionLines(theme, markdown, wrapped, 80, PADDING, primitive("Definition of Done")).map((line) =>
 			line.replace(/\u001b\[[0-9;]*m/g, "").trimEnd(),
 		);
 		// Two source lines, so no row: the item is drawn as the markdown it was, marker and all.
@@ -104,15 +106,15 @@ describe("a row section", () => {
 	});
 
 	test("answers the two row sections and nothing else", () => {
-		expect(rowRuleFor("Verification")?.kind).toBe("claim-rows");
-		expect(rowRuleFor("File changes")?.kind).toBe("by-mark");
-		expect(rowRuleFor("Outcome")).toBeUndefined();
+		expect(rowRuleFor("Definition of Done")?.kind).toBe("claim-rows");
+		expect(rowRuleFor("File Changes")?.kind).toBe("by-mark");
+		expect(rowRuleFor("Goal & Non-Goals")).toBeUndefined();
 		expect(rowRuleFor("Appendix")).toBeUndefined();
 	});
 
 	test("stays inside the width it is drawn in", () => {
 		for (const width of [100, 60, 40, 20, 8, 3]) {
-			for (const line of sectionLines(theme, markdown, section, width, PADDING, primitive("Verification"))) {
+			for (const line of sectionLines(theme, markdown, section, width, PADDING, primitive("Definition of Done"))) {
 				expect(visibleWidth(line), `${width}: ${line}`).toBeLessThanOrEqual(width);
 			}
 			for (const line of markdownLines(section, width, PADDING, markdown)) {

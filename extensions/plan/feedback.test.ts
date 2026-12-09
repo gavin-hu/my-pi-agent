@@ -15,7 +15,7 @@ import {
 import { planBlocks } from "./blocks.ts";
 
 describe("plan feedback codec", () => {
-	const plan = "# Title\n\n## Steps\n- [ ] one\n- [ ] two\n";
+	const plan = "# Title\n\n## Execution Steps\n- [ ] one\n- [ ] two\n";
 
 	test("strips stored feedback lines and leaves the body", () => {
 		expect(stripFeedback("- one\n> [!REVIEW] a note\n- two")).toBe("- one\n- two");
@@ -29,7 +29,7 @@ describe("plan feedback codec", () => {
 
 	test("places a comment after the block it is anchored to", () => {
 		expect(formatFeedback(plan, [{ anchor: 3, comment: "too vague" }])).toBe(
-			"# Title\n\n## Steps\n- [ ] one\n> [!REVIEW] too vague\n- [ ] two\n",
+			"# Title\n\n## Execution Steps\n- [ ] one\n> [!REVIEW] too vague\n- [ ] two\n",
 		);
 	});
 
@@ -116,8 +116,7 @@ describe("plan feedback codec", () => {
 	});
 
 	test("says which of the notes are settled, so none is answered twice", () => {
-		// A settled note stays in the file and in the summary — it is the record of the
-		// question — and only the flag tells the model it needs no further answer.
+		// A settled note stays in the file and the summary: only the flag says no answer is owed.
 		const summary = feedbackSummary([
 			{ anchor: 0, comment: "burst case?", author: "priya" },
 			{ anchor: 1, comment: "age it by updatedAt", author: "priya", resolved: true },
@@ -133,8 +132,7 @@ describe("plan feedback codec", () => {
 	});
 
 	test("keeps the flag a refinement placed on a carried comment", () => {
-		// The page posts back the annotation it was handed, flag included; dropping it here
-		// would rewrite the writer's own marker as though the placement were her own.
+		// The annotation comes back with its flag: dropping it would rewrite the writer's marker.
 		expect(coerceAnnotations([{ anchor: 1, comment: "c", moved: true }])).toEqual([
 			{ anchor: 1, comment: "c", moved: true },
 		]);
@@ -157,10 +155,12 @@ describe("plan feedback codec", () => {
 });
 
 describe("a settled note", () => {
-	const plan = ["## Steps", "- One", "- Two"].join("\n");
+	const plan = ["## Execution Steps", "- One", "- Two"].join("\n");
 
 	test("round-trips the flag inside the marker tag", () => {
-		const written = formatFeedback("## Steps\n- One\n- Two", [{ anchor: 1, comment: "answered", resolved: true }]);
+		const written = formatFeedback("## Execution Steps\n- One\n- Two", [
+			{ anchor: 1, comment: "answered", resolved: true },
+		]);
 		expect(written).toContain("> [!REVIEW resolved] answered");
 		expect(parseFeedback(written)[0]).toMatchObject({ comment: "answered", resolved: true });
 	});
@@ -168,7 +168,7 @@ describe("a settled note", () => {
 	test("carries both flags in one tag, in a fixed order", () => {
 		// The writer decides the signature, not the payload: a save writes one author's markers.
 		const written = formatFeedback(
-			"## Steps\n- One",
+			"## Execution Steps\n- One",
 			[{ anchor: 0, comment: "moved and settled", moved: true, resolved: true, author: "alice" }],
 			{ author: "alice" },
 		);
@@ -177,13 +177,13 @@ describe("a settled note", () => {
 	});
 
 	test("reads a plan written before the flag as open", () => {
-		const before = parseFeedback("## Steps\n- One\n> [!REVIEW] still open")[0];
+		const before = parseFeedback("## Execution Steps\n- One\n> [!REVIEW] still open")[0];
 		expect(before).toMatchObject({ comment: "still open" });
 		expect(before?.resolved).toBeUndefined();
 	});
 
 	test("a save keeps the flag the note was posted with, and writes one marker", () => {
-		const written = formatFeedback("## Steps\n- One", [{ anchor: 0, comment: "settled", resolved: true }]);
+		const written = formatFeedback("## Execution Steps\n- One", [{ anchor: 0, comment: "settled", resolved: true }]);
 		const resaved = formatFeedback(written, [{ anchor: 0, comment: "settled, reworded", resolved: true }]);
 		expect(resaved).toContain("> [!REVIEW resolved] settled, reworded");
 		expect(resaved.match(/\[!REVIEW/g)?.length).toBe(1);
@@ -204,11 +204,11 @@ describe("a settled note", () => {
 });
 
 describe("authored review comments", () => {
-	const plan = "# Title\n\n## Steps\n- [ ] one\n- [ ] two\n";
+	const plan = "# Title\n\n## Execution Steps\n- [ ] one\n- [ ] two\n";
 
 	test("stores a reviewer's comment with its author", () => {
 		expect(formatFeedback(plan, [{ anchor: 3, comment: "burst case?" }], { author: "alice" })).toBe(
-			"# Title\n\n## Steps\n- [ ] one\n> [!REVIEW] @alice: burst case?\n- [ ] two\n",
+			"# Title\n\n## Execution Steps\n- [ ] one\n> [!REVIEW] @alice: burst case?\n- [ ] two\n",
 		);
 	});
 
@@ -268,8 +268,8 @@ describe("authored review comments", () => {
 	});
 
 	test("carries a comment onto the block that still matches", () => {
-		const previous = "# Title\n\n## Steps\n- [ ] one\n> [!REVIEW] @alice: keep me\n- [ ] two\n";
-		const rewritten = "# Title\n\n## Intro\nA new paragraph.\n\n## Steps\n- [ ] one\n- [ ] two\n";
+		const previous = "# Title\n\n## Execution Steps\n- [ ] one\n> [!REVIEW] @alice: keep me\n- [ ] two\n";
+		const rewritten = "# Title\n\n## Intro\nA new paragraph.\n\n## Execution Steps\n- [ ] one\n- [ ] two\n";
 		expect(carryFeedback(previous, rewritten)).toContain("- [ ] one\n> [!REVIEW] @alice: keep me\n- [ ] two");
 	});
 
@@ -289,31 +289,32 @@ describe("authored review comments", () => {
 	});
 
 	test("keeps a comment in the gap a deleted step left", () => {
-		// The step it was written on is gone: the note goes where that step stood —
-		// between the heading and the step that followed — not at the section's end.
-		const previous = "## Steps\n- [ ] one\n> [!REVIEW] about one\n- [ ] two";
-		expect(carryFeedback(previous, "## Steps\n- [ ] two")).toBe("## Steps\n> [!REVIEW moved] about one\n- [ ] two");
+		// The step is gone: the note goes where it stood, not at the section's end.
+		const previous = "## Execution Steps\n- [ ] one\n> [!REVIEW] about one\n- [ ] two";
+		expect(carryFeedback(previous, "## Execution Steps\n- [ ] two")).toBe(
+			"## Execution Steps\n> [!REVIEW moved] about one\n- [ ] two",
+		);
 	});
 
 	test("keeps a comment in the gap between the steps that survived", () => {
-		const previous = "## Steps\n- [ ] a\n- [ ] b\n> [!REVIEW] on b\n- [ ] c";
-		expect(carryFeedback(previous, "## Steps\n- [ ] a\n- [ ] c")).toBe(
-			"## Steps\n- [ ] a\n> [!REVIEW moved] on b\n- [ ] c",
+		const previous = "## Execution Steps\n- [ ] a\n- [ ] b\n> [!REVIEW] on b\n- [ ] c";
+		expect(carryFeedback(previous, "## Execution Steps\n- [ ] a\n- [ ] c")).toBe(
+			"## Execution Steps\n- [ ] a\n> [!REVIEW moved] on b\n- [ ] c",
 		);
 	});
 
 	test("keeps a reworded step's comment when a step was inserted above it", () => {
 		// A raw position would hand this comment to "- [ ] a" the moment "- [ ] x"
 		// arrived; the alignment follows the step's own words instead.
-		const previous = "## Steps\n- [ ] a\n- [ ] b\n> [!REVIEW] on b\n- [ ] c";
-		const rewritten = "## Steps\n- [ ] x\n- [ ] a\n- [ ] b reworded\n- [ ] c";
+		const previous = "## Execution Steps\n- [ ] a\n- [ ] b\n> [!REVIEW] on b\n- [ ] c";
+		const rewritten = "## Execution Steps\n- [ ] x\n- [ ] a\n- [ ] b reworded\n- [ ] c";
 		expect(carryFeedback(previous, rewritten)).toBe(
-			"## Steps\n- [ ] x\n- [ ] a\n- [ ] b reworded\n> [!REVIEW moved] on b\n- [ ] c",
+			"## Execution Steps\n- [ ] x\n- [ ] a\n- [ ] b reworded\n> [!REVIEW moved] on b\n- [ ] c",
 		);
 	});
 
 	test("falls back to the end of the plan when the section is gone", () => {
-		const previous = "## Steps\n- [ ] one\n> [!REVIEW] @alice: about one";
+		const previous = "## Execution Steps\n- [ ] one\n> [!REVIEW] @alice: about one";
 		const rewritten = "# Plan\n\nBody only";
 		expect(carryFeedback(previous, rewritten)).toBe(`${rewritten}\n> [!REVIEW moved] @alice: about one`);
 	});
@@ -331,38 +332,37 @@ describe("authored review comments", () => {
 	test("keeps a carried comment beside the block, not the blank line after it", () => {
 		// A plan as a refinement reads it: a blank line between sections and a
 		// trailing newline, so a placement at "the section's end" lands on neither.
-		const previous = "# Plan\n\n## Steps\n- [ ] one\n- [ ] two\n> [!REVIEW] about two\n\n## Notes\nGreen.\n";
-		const rewritten = "# Plan\n\n## Steps\n- [ ] one\n\n## Notes\nGreen.\n";
+		const previous = "# Plan\n\n## Execution Steps\n- [ ] one\n- [ ] two\n> [!REVIEW] about two\n\n## Notes\nGreen.\n";
+		const rewritten = "# Plan\n\n## Execution Steps\n- [ ] one\n\n## Notes\nGreen.\n";
 		expect(carryFeedback(previous, rewritten)).toBe(
-			"# Plan\n\n## Steps\n- [ ] one\n> [!REVIEW moved] about two\n\n## Notes\nGreen.\n",
+			"# Plan\n\n## Execution Steps\n- [ ] one\n> [!REVIEW moved] about two\n\n## Notes\nGreen.\n",
 		);
 	});
 
 	test("keeps a carried comment beside the plan's last block when its section is gone", () => {
-		const previous = "# Plan\n\n## Steps\n- [ ] one\n> [!REVIEW] about one\n\n## Notes\nGreen.\n";
+		const previous = "# Plan\n\n## Execution Steps\n- [ ] one\n> [!REVIEW] about one\n\n## Notes\nGreen.\n";
 		expect(carryFeedback(previous, "# Plan\n\nBody only\n")).toBe("# Plan\n\nBody only\n> [!REVIEW moved] about one\n");
 	});
 
 	test("keeps a reworded step's comment when a blank line above it moved", () => {
 		// A blank line is a block too, so counting positions across every block moved
 		// a comment onto the step below it as soon as one was added or removed above.
-		const previous = "## Steps\n- [ ] one\n\n- [ ] two\n> [!REVIEW] about two\n- [ ] three";
-		const rewritten = "## Steps\n- [ ] one\n- [ ] two, restated\n- [ ] three";
+		const previous = "## Execution Steps\n- [ ] one\n\n- [ ] two\n> [!REVIEW] about two\n- [ ] three";
+		const rewritten = "## Execution Steps\n- [ ] one\n- [ ] two, restated\n- [ ] three";
 		expect(carryFeedback(previous, rewritten)).toBe(
-			"## Steps\n- [ ] one\n- [ ] two, restated\n> [!REVIEW moved] about two\n- [ ] three",
+			"## Execution Steps\n- [ ] one\n- [ ] two, restated\n> [!REVIEW moved] about two\n- [ ] three",
 		);
 	});
 
 	test("writes a comment anchored to a blank line beside the block above it", () => {
 		// An anchor can name blank space: an older marker, or a hand-edited file.
 		// Saving places it beside the block, so the page reads it back as a thread.
-		const saved = formatFeedback("## Steps\n- [ ] one\n\n## Notes\nx", [{ anchor: 2, comment: "c" }]);
-		expect(saved).toBe("## Steps\n- [ ] one\n> [!REVIEW] c\n\n## Notes\nx");
+		const saved = formatFeedback("## Execution Steps\n- [ ] one\n\n## Notes\nx", [{ anchor: 2, comment: "c" }]);
+		expect(saved).toBe("## Execution Steps\n- [ ] one\n> [!REVIEW] c\n\n## Notes\nx");
 		expect(parseFeedback(saved)).toEqual([{ anchor: 1, comment: "c" }]);
 	});
 
-	// Two `## Notes` are two sections: a comment belongs to the one it was written in,
-	// which is the occurrence rule the codec and the review's digest comparison share.
+	// Two `## Notes` are two sections: a comment belongs to the one it was written in.
 	test("keeps two same-titled sections' comments apart", () => {
 		const previous = "## Notes\nfirst\n> [!REVIEW] on the first\n\n## Notes\nsecond\n> [!REVIEW] on the second";
 		const rewritten = "## Notes\nfirst, restated\n\n## Notes\nsecond, restated";
@@ -399,7 +399,7 @@ describe("authored review comments", () => {
 	test("saving a moved comment keeps it moved", () => {
 		// Editing the note's text is not an anchor decision: the reviewer changes what she
 		// says, not where the refinement put it.
-		const moved = "# Plan\n> [!REVIEW moved] @alice: burst case?\n\n## Steps\n- [ ] one";
+		const moved = "# Plan\n> [!REVIEW moved] @alice: burst case?\n\n## Execution Steps\n- [ ] one";
 		// The page posts back the annotations it was given, flag and all, so the save keeps
 		// the fact rather than re-deciding an anchor it did not touch.
 		const saved = formatFeedback(moved, [{ anchor: 0, comment: "burst case, still", author: "alice", moved: true }], {
@@ -416,7 +416,7 @@ describe("authored review comments", () => {
 	});
 
 	test("reads a marker that follows a blank line onto the block above it", () => {
-		expect(parseFeedback("## Steps\n- [ ] one\n\n> [!REVIEW] about one\n## Notes\nx")).toEqual([
+		expect(parseFeedback("## Execution Steps\n- [ ] one\n\n> [!REVIEW] about one\n## Notes\nx")).toEqual([
 			{ anchor: 1, comment: "about one" },
 		]);
 	});
@@ -427,7 +427,7 @@ describe("authored review comments", () => {
 
 	test("reads back only anchors the page can attach a thread to", () => {
 		const stored = [
-			"# Plan\n\n## Steps\n- [ ] one\n> [!REVIEW] first\n- [ ] two\n\n> [!REVIEW] second\n\n",
+			"# Plan\n\n## Execution Steps\n- [ ] one\n> [!REVIEW] first\n- [ ] two\n\n> [!REVIEW] second\n\n",
 			"## Notes\nthe end\n\n> [!REVIEW] third\n",
 		].join("");
 		const attachable = planBlocks(stripFeedback(stored))

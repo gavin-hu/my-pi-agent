@@ -3,7 +3,7 @@
  *
  * `Approach` is schema 2 and `Steps` is schema 1, and the store holds both for as long as the
  * migration takes. Every case here is about the seam between them: a plan naming both means the
- * name it moved to, and a `## Steps` written inside an example never means anything.
+ * name it moved to, and a `## Execution Steps` written inside an example never means anything.
  */
 
 import { describe, expect, test } from "bun:test";
@@ -20,12 +20,12 @@ const LEDGER = renderLedger({
 
 describe("the step list's heading", () => {
 	test("`## Approach` is the list in a schema-2 plan", () => {
-		const plan = `# T\n\n## Approach\n\n- [ ] Add the bucket\n- [ ] Wire it\n\n## Context\nwhy\n\n${LEDGER}\n`;
+		const plan = `# T\n\n## Approach\n\n- [ ] Add the bucket\n- [ ] Wire it\n\n## Context & Reference Patterns\nwhy\n\n${LEDGER}\n`;
 		expect(extractPlanSteps(plan).map((step) => step.content)).toEqual(["Add the bucket", "Wire it"]);
 	});
 
-	test("`## Steps` is still read, so a stored plan opens", () => {
-		const plan = "# T\n\n## Steps\n\n- [ ] Add the bucket\n";
+	test("`## Execution Steps` is still read, so a stored plan opens", () => {
+		const plan = "# T\n\n## Execution Steps\n\n- [ ] Add the bucket\n";
 		expect(extractPlanSteps(plan).map((step) => step.content)).toEqual(["Add the bucket"]);
 	});
 
@@ -33,7 +33,7 @@ describe("the step list's heading", () => {
 		const plan = [
 			"# T",
 			"",
-			"## Steps",
+			"## Execution Steps",
 			"- [ ] the old list",
 			"",
 			"## Approach",
@@ -47,14 +47,23 @@ describe("the step list's heading", () => {
 	});
 
 	test("a schema-1 plan naming both keeps `Steps` as its list, so prose bullets never become steps", () => {
-		const plan = ["# T", "", "## Approach", "- use a cache", "", "## Steps", "- [ ] the list", ""].join("\n");
+		const plan = ["# T", "", "## Approach", "- use a cache", "", "## Execution Steps", "- [ ] the list", ""].join("\n");
 		expect(extractPlanSteps(plan).map((step) => step.content)).toEqual(["the list"]);
 	});
 
-	test("a `## Steps` inside a fence is an example", () => {
-		const plan = ["## Approach", "", "- [ ] real", "", "```text", "## Steps", "- [ ] not this", "```", "", LEDGER].join(
-			"\n",
-		);
+	test("a `## Execution Steps` inside a fence is an example", () => {
+		const plan = [
+			"## Approach",
+			"",
+			"- [ ] real",
+			"",
+			"```text",
+			"## Execution Steps",
+			"- [ ] not this",
+			"```",
+			"",
+			LEDGER,
+		].join("\n");
 		expect(extractPlanSteps(plan).map((step) => step.content)).toEqual(["real"]);
 	});
 

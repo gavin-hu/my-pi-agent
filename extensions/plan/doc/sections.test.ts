@@ -10,7 +10,7 @@ const PLAN = `# Title
 
 Intro paragraph.
 
-## Steps
+## Execution Steps
 
 - [ ] one
 
@@ -20,7 +20,7 @@ A note.
 
 - evidence
 
-## Verification
+## Definition of Done
 
     bun run check
 `;
@@ -28,7 +28,12 @@ A note.
 describe("extractSections", () => {
 	test("splits at headings, keeping the preamble", () => {
 		const sections = scanDoc(PLAN).sections;
-		expect(sections.map((section) => section.title)).toEqual(["Title", "Steps", "Appendix", "Verification"]);
+		expect(sections.map((section) => section.title)).toEqual([
+			"Title",
+			"Execution Steps",
+			"Appendix",
+			"Definition of Done",
+		]);
 		expect(sections[0]?.line).toBe(0);
 	});
 
@@ -83,8 +88,8 @@ describe("extractSections", () => {
 
 describe("sectionKeys", () => {
 	test("keys a repeated heading by which occurrence it is", () => {
-		const sections = scanDoc("## Notes\na\n\n## Steps\nb\n\n## Notes\nc").sections;
-		expect(sectionKeys(sections)).toEqual(["0\u0000Notes", "0\u0000Steps", "1\u0000Notes"]);
+		const sections = scanDoc("## Notes\na\n\n## Execution Steps\nb\n\n## Notes\nc").sections;
+		expect(sectionKeys(sections)).toEqual(["0\u0000Notes", "0\u0000Execution Steps", "1\u0000Notes"]);
 	});
 
 	test("counts the preamble's empty title like any other", () => {

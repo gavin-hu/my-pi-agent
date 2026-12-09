@@ -1,15 +1,17 @@
 /**
- * The plan's contract: the sections a plan owes, what a missing one costs, and what each owes.
+ * The plan's contract: the sections a plan owes, in what order, and what a missing one costs.
  *
  * Four surfaces teach it — the always-on tool description, the per-turn planning prompt, the refusal
  * `write` hands back, and the review's gap row above the document — and each reads these rows instead
- * of spelling a copy. A section added, renamed or retired is one line.
+ * of spelling a copy.
  *
- * Two tables, one question each. `SECTION_RULES` here answers *which* sections a plan holds, and what
- * a missing one earns; `SHAPE_RULES` in `./shape.ts` answers *what each body owes*, and holds every
- * fault a body can have. Presence can be read from the headings alone, which is why it stays beside
- * the order and the legacy spellings; the shape needs the parser, so it lives beside the marks and
- * the projections. `shape.test.ts` holds the two to the same titles in the same order.
+ * The rows themselves live in `./sections.ts`, which is the only place a section exists: its `id` is
+ * what a reader asks for and its `title` is what a plan writes. This module answers the questions a
+ * body asks of them — which section a heading is, which are missing, and whether they read in the
+ * order a reviewer settles them — against `SHAPE_RULES` in `./shape.ts`, which answers *what each
+ * body owes* and holds every fault a body can have. Presence can be read from the headings alone,
+ * which is why it lives with the order and the legacy spellings; the shape needs the parser, so it
+ * lives beside the marks and the projections. `shape.test.ts` holds the two tables to the same ids.
  *
  * All eight are required and none is merely "expected": a heading a review only hopes for is a prompt
  * a writer skips and a gap the reader then works through. Where a section may honestly say nothing,
@@ -25,6 +27,8 @@
 
 import type { PlanDocument, PlanPromise } from "./projections.ts";
 import { hasSection, lineAttributeOf, scanDoc, sectionText } from "./scan.ts";
+import { PLAN_SECTIONS, REQUIRED_SECTIONS, sectionRule, sectionTitle } from "./sections.ts";
+import type { SectionRule } from "./sections.ts";
 import {
 	KIND_KEYS,
 	type PlanKind,
@@ -38,11 +42,18 @@ import {
 export type { MarkedFile } from "./files.ts";
 export { declaredFiles, filesDeviation, LANDING_FILES_ARGV } from "./files.ts";
 export {
-	hasDrawing,
+	PLAN_SECTIONS,
+	REQUIRED_SECTIONS,
+	sectionById,
+	sectionIdOf,
+	sectionRule,
+	sectionTitles,
+	sectionTitle,
+	type SectionId,
+	type SectionRule,
+} from "./sections.ts";
+export {
 	KIND_KEYS,
-	MEDIA,
-	mediumOf,
-	missingMedium,
 	type PlanKind,
 	type Readings,
 	readingsOf,
@@ -50,70 +61,15 @@ export {
 	type ShapeReader,
 	type ShapeRule,
 	shapeProblems,
-	type Surface,
-	surfaceProblem,
 } from "./shape.ts";
 
-/** One section a plan owes, and what a missing one earns from the reviewer. */
-export interface SectionRule {
-	/** The heading a plan writes, without its hashes: `## Outcome`. */
-	title: string;
-	/** What the section is for, in the words the refusal a missing one names. */
-	refusal: string;
-	/**
-	 * Another spelling a plan this build did not write may hold, read as this section.
-	 *
-	 * One rename is enough to need it: the step list was `## Approach` before `## Steps`, and the
-	 * stored plans that say so are signed, with their approvals keyed by the old heading. A legacy
-	 * spelling is read and never written — `write` names the title.
-	 */
-	legacy?: readonly string[];
-}
-
 /**
- * The sections a plan owes, in the order a reviewer settles them.
+ * The same rows as `SECTION_RULES`, under the name the renderers and the ledger used first.
  *
- * Eight, all required, and none merely "expected": a heading a review only hopes for is a prompt
- * a writer skips and a gap the reader then works through, which is the boilerplate this table
- * exists to refuse. The order is the reviewer's, not the writer's — the claim, the constraint,
- * the boundary, the delta, the risks, the proof, the steps, the tree — and it is fixed, so the
- * same reader meets the same one twice. What each section's body owes is `SHAPE_RULES`' row for it.
+ * One table, two names: a rename of every import would be churn with no answer in it, and this line
+ * says so rather than leaving two lists to drift.
  */
-export const SECTION_RULES: readonly SectionRule[] = [
-	{
-		title: "Outcome",
-		refusal: "one paragraph: what lands, and what this deliberately does not",
-	},
-	{ title: "Context", refusal: "why now, what exists, and what else was on the table" },
-	{ title: "Not doing", refusal: "what this deliberately leaves out" },
-	{
-		title: "Changes",
-		refusal:
-			"one `###` per surface the change has, each naming its files (`— files: ~ a.ts · + b.ts`) and stating its medium in a line of its own, or `— list: why bullets carry it`",
-	},
-	{ title: "Risks", refusal: "how it could go wrong and what would show it, or `— none: why`" },
-	{
-		title: "Verification",
-		refusal: "the claims that show it is done, each `— run: `command`` or `— judged`",
-	},
-	{
-		title: "Steps",
-		legacy: ["Approach"],
-		refusal: "the steps, one outcome per top-level item",
-	},
-	{
-		title: "File changes",
-		refusal: "a marked line per file — `+` added, `~` changed, `−` removed — then the path",
-	},
-];
-
-/** Sections a review cannot be held without: `write` refuses a plan missing one. */
-export const REQUIRED_SECTIONS: readonly string[] = SECTION_RULES.map((rule) => rule.title);
-
-/** One section's row, by title. */
-export function sectionRule(title: string): SectionRule | undefined {
-	return SECTION_RULES.find((rule) => rule.title === title);
-}
+export const SECTION_RULES = PLAN_SECTIONS;
 
 /**
  * A promise field schema 1 published, and the section a plan spells it in now.
@@ -129,10 +85,10 @@ export interface MovedField {
 }
 
 export const MOVED_FIELDS: readonly MovedField[] = [
-	{ name: "outcome", section: "## Outcome" },
-	{ name: "checks", section: "## Verification" },
-	{ name: "not_doing", section: "## Not doing" },
-	{ name: "alternatives", section: "## Context" },
+	{ name: "outcome", section: `## ${sectionTitle("outcome")}` },
+	{ name: "checks", section: `## ${sectionTitle("verification")}` },
+	{ name: "not_doing", section: `## ${sectionTitle("outcome")}` },
+	{ name: "alternatives", section: `## ${sectionTitle("context")}` },
 ];
 
 /**
@@ -158,7 +114,7 @@ export function contractBullets(): string[] {
 	return [
 		"- The plan is a document, and its promise is its sections: pass `title` and `content`, never `outcome`, `checks`, `not_doing` or `alternatives` — each is refused and names the section to write instead.",
 		"- `content` owes, in this order, refused by name when missing:",
-		...SHAPE_RULES.map((rule) => `- \`## ${rule.section}\` — ${rule.teaches}`),
+		...SHAPE_RULES.map((rule) => `- \`## ${sectionTitle(rule.id)}\` — ${rule.teaches}`),
 	];
 }
 
@@ -174,7 +130,7 @@ export function contractSentence(): string {
 	return (
 		"`write` saves the plan as markdown over a ledger. A plan owes these sections, in this order, refused by name when missing: " +
 		`${SECTION_RULES.map((rule) => `\`## ${rule.title}\``).join(", ")}. ` +
-		"Under `## Changes` each `###` names its files (`— files:`) and how it is shown: `— medium:` over a `text` fence, `— list: why`, or `— none: why`; `## File changes` is composed from those marks — hand-written, a line is `- ~ path`. " +
+		"The files a plan touches are `— files:` marks under the context; `## File Changes` is composed from them — hand-written, a line is `- ~ path`. Each `## Execution Steps` item ends `— gate: <command | judged>`, and each `## Edge Cases & Failure Modes` bullet `— guard:`. " +
 		"The promise is the document, so `outcome`, `checks`, `not_doing` and `alternatives` are refused — write the section."
 	);
 }
@@ -192,7 +148,11 @@ export interface SectionGaps {
  * `## Risks` clears it with no tool write, and a section renamed is a gap again.
  */
 export function sectionGaps(body: string): SectionGaps {
-	return { required: SECTION_RULES.filter((rule) => !holdsSection(body, rule)).map((rule) => rule.title) };
+	return {
+		required: SECTION_RULES.filter((rule) => rule.optional !== true && !holdsSection(body, rule)).map(
+			(rule) => rule.title,
+		),
+	};
 }
 
 /**
@@ -214,7 +174,7 @@ function holdsSection(body: string, rule: SectionRule): boolean {
  * plan whose first line is a claim declares nothing, which is the default every stored plan has.
  */
 export function kindOf(body: string): { kind: PlanKind; readings: Readings } | undefined {
-	const first = (sectionText(body, "Verification") ?? "")
+	const first = (sectionText(body, sectionTitle("verification")) ?? "")
 		.split("\n")
 		.map((line) => line.trim())
 		.find((line) => line !== "");
@@ -255,11 +215,7 @@ export function sectionProblems(body: string, reader: ShapeReader = "review"): s
  * which is what lets a reader who has read one plan read the next one the same way.
  */
 function requiredTitleOf(heading: string): string | undefined {
-	const wanted = heading.toLowerCase();
-	return SECTION_RULES.find(
-		(rule) =>
-			rule.title.toLowerCase() === wanted || (rule.legacy ?? []).some((title) => title.toLowerCase() === wanted),
-	)?.title;
+	return sectionRule(heading)?.title;
 }
 
 function orderProblem(body: string): string | undefined {
