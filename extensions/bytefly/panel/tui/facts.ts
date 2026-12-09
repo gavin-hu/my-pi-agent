@@ -8,7 +8,8 @@
  * the rule that a row which restates the row above it is noise.
  *
  * A write waiting for the reload replaces the second line: the change is the more urgent fact than
- * the explanation it displaces.
+ * the explanation it displaces. So does a shadowed Global leaf, because a reader whose edit in
+ * Global changed nothing needs the file it lost to more than they need the row described.
  *
  * One ink per line, the way every other board's footnote block is drawn: the frame paints the line and
  * this module names only the one role a line earns — `warn` for a problem or a pending write. The
@@ -119,14 +120,32 @@ function resourceRows(input: FactInput): ScreenHint[] {
 	return [pathFact(width, "Path", row.item.path), second];
 }
 
+/**
+ * The second line's shadow claimant: the other document, and what it lost.
+ *
+ * The label carries the kind rather than the sentence doing it in prose: a plain leaf stated in
+ * both documents is `Shadowed`, and a list is `Replaced` because a stated list replaces the other
+ * whole instead of being outranked name by name. The global file is the one path here — the
+ * project file above comes from the same `configPath` the loader reads, so a worktree session
+ * names the checkout's while this one is untouched by it.
+ */
+function shadowFact(width: number, view: SettingView, paths: FactPaths): ScreenHint {
+	const file = configPath("global", paths.cwd, paths.agentDir);
+	const list = view.json === "list";
+	return pathFact(width, list ? "Replaced" : "Shadowed", `Global \u00b7 ${file}${list ? " (whole list)" : ""}`);
+}
+
 /** The focused setting's file and the sentence the row has no room for. */
 function settingRows(input: FactInput): ScreenHint[] {
 	const { width, setting } = input;
 	if (setting === undefined) return [];
-	return [
-		pathFact(width, "Stored in", originLine(setting, input.paths)),
-		input.pending === undefined ? fact("About", setting.description) : pendingFact(input.pending),
-	];
+	const second =
+		input.pending !== undefined
+			? pendingFact(input.pending)
+			: setting.shadow
+				? shadowFact(width, setting, input.paths)
+				: fact("About", setting.description);
+	return [pathFact(width, "Stored in", originLine(setting, input.paths)), second];
 }
 
 /**
