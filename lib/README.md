@@ -53,7 +53,6 @@ than a row in a table.
 | [`kernel/core/highlight/sql.ts`](./kernel/core/highlight/sql.ts) | The SQL scan, `scanSql`: case-insensitive keywords, `--` and block comments. |
 | [`kernel/core/lazy.ts`](./kernel/core/lazy.ts) | Deferred module loading and its freshness: `lazy`, `digestOfFiles` (a list of paths, in order), `keyedSpecifier` (the relative `./x.ts?v=<digest>` a second evaluation is imported under), `assertDeferredPresent`, `deferredSpecifiers`. |
 | [`kernel/core/lines.ts`](./kernel/core/lines.ts) | `LineSplitter`: a byte-safe splitter for program output, capping an over-long line. Shared by `job`, `watch`, `subagent`. |
-| [`kernel/core/markdown.ts`](./kernel/core/markdown.ts) | A markdown link: `linksIn`, `resolveDocLink`, `withoutTargets`, `rewrittenTarget`, `anchorsIn` — the rule the doc gate and the landing door read. |
 | [`kernel/core/path.ts`](./kernel/core/path.ts) | Path arithmetic and containment: `normalizeTarget`, `posixPath`, `isInside`, `realPathOfNearest`, `isInsideReal`, `lastSegment`, `encodePath`. |
 | [`kernel/core/pool.ts`](./kernel/core/pool.ts) | `mapConcurrent`: one async read per entry, at most `limit` in flight, results in input order. |
 | [`kernel/core/storage.ts`](./kernel/core/storage.ts) | Reserved paths: `RESERVED_PATHS`, `ReservedPath`, `StorageHome`, `StorageOwner`. |
