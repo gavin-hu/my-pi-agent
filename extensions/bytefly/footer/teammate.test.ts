@@ -30,7 +30,7 @@ describe("registerFooter teammate name", () => {
 			undefined,
 			async (h) => {
 				await h.start();
-				expect(h.render().join("\n")).toContain("⋈ team billing-core");
+				expect(h.render().join("\n")).toContain("⋈ billing-core");
 			},
 			{ readName: row.readName },
 		);
@@ -42,12 +42,12 @@ describe("registerFooter teammate name", () => {
 			undefined,
 			async (h) => {
 				await h.start();
-				expect(h.render().join("\n")).toContain("⋈ team billing-core");
+				expect(h.render().join("\n")).toContain("⋈ billing-core");
 				// `/new` and `/reload`: the bar goes and a new transcript installs. Nothing is announced —
 				// the id a reset changes is not the id the name lives under.
 				await h.stop();
 				await h.start();
-				expect(h.render().join("\n")).toContain("⋈ team billing-core");
+				expect(h.render().join("\n")).toContain("⋈ billing-core");
 			},
 			{ readName: row.readName },
 		);
@@ -63,7 +63,7 @@ describe("registerFooter teammate name", () => {
 				row.say("billing-core");
 				h.pi.events.emit(TEAMMATE_CHANNEL, undefined);
 				await settleRead();
-				expect(h.render().join("\n")).toContain("⋈ team billing-core");
+				expect(h.render().join("\n")).toContain("⋈ billing-core");
 				row.say(null);
 				h.pi.events.emit(TEAMMATE_CHANNEL, undefined);
 				await settleRead();
@@ -79,7 +79,7 @@ describe("registerFooter teammate name", () => {
 			undefined,
 			async (h) => {
 				await h.start();
-				expect(h.render().join("\n")).toContain("⋈ team billing-core");
+				expect(h.render().join("\n")).toContain("⋈ billing-core");
 				row.say(null);
 				await h.tick();
 				expect(h.render().join("\n")).not.toContain("billing-core");
@@ -114,13 +114,13 @@ describe("registerFooter teammate name", () => {
 			undefined,
 			async (h) => {
 				await h.start();
-				expect(h.render().join("\n")).toContain("⋈ team billing-core");
+				expect(h.render().join("\n")).toContain("⋈ billing-core");
 				await h.stop();
 				// The row moved on between the transcripts: the next start draws what the row says now,
 				// not the word the previous one left behind.
 				row.say("ops-helper");
 				await h.start();
-				expect(h.render().join("\n")).toContain("⋈ team ops-helper");
+				expect(h.render().join("\n")).toContain("⋈ ops-helper");
 				expect(h.render().join("\n")).not.toContain("billing-core");
 			},
 			{ readName: row.readName },

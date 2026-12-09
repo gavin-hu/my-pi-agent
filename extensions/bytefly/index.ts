@@ -1,14 +1,14 @@
 /**
- * bytefly — the package's terminal chrome, composed from twelve
+ * bytefly — the package's terminal chrome, composed from eleven
  * feature folders: `header/` (the themed startup mark and version), `footer/`
  * (the two-line, width-adaptive status bar with its price calculation),
  * `message/` (the user-message nameplate), `notice/` (the shared transcript
  * notice renderer), `block/` (the unified tool-block frame), `separator/` (the
  * transcript turn rule), `working/` (the live run line on the composer's top
- * border), `where/` (the directory rail above the editor), `panel/` (the unified
- * `/bytefly` screen), `notify/` (OS notifications for unattended runs), `mode/`
- * (the editor's Shift+Tab plan-mode toggle and its border), and `update/` (Pi's
- * package list, the host suppression, and the header marker).
+ * border), `panel/` (the unified `/bytefly` screen), `notify/` (OS notifications
+ * for unattended runs), `mode/` (the editor's Shift+Tab plan-mode toggle and its
+ * border), and `update/` (Pi's package list, the host suppression, and the
+ * header marker).
  *
  * The header, footer, turn rule, and working line are installed
  * only in interactive (`tui`) sessions, and are always on; the user-message
@@ -38,7 +38,6 @@ import { registerPiRelease, type ReleaseDeps } from "./update/release.ts";
 import { registerUpdate, type UpdateDeps } from "./update/register.ts";
 import { createUpdateState } from "./update/state.ts";
 import { registerWorkingTimer } from "./working/register.ts";
-import type { WhereRuntime } from "./where/runtime.ts";
 
 /** Host seams, injected by tests. */
 export interface ByteflyDeps {
@@ -95,35 +94,6 @@ export default function bytefly(pi: ExtensionAPI, deps: ByteflyDeps = {}): void 
 	// the one repaint hook rather than installing a header of its own.
 	registerPiRelease(pi, piUpdates, { ...deps.release, onUpdate: () => header.refresh() });
 	registerPanel(pi, { update, discover: deps.extensions?.discover });
-	// The directory rail is installed on the first interactive session rather than at
-	// registration: it needs the module graph only a session with a widget slot can use, and
-	// the entry pays for what it registers. Its anchor is a git read, so the module — and the
-	// process — stay out of the way until there is a frame to draw it in.
-	let whereRail: WhereRuntime | undefined;
-	const syncWhere = async (ctx: ExtensionContext): Promise<void> => {
-		if (ctx.mode !== "tui") return;
-		const { createWhereRuntime } = await import("./where/runtime.ts");
-		whereRail ??= createWhereRuntime(pi);
-		await whereRail.refresh(ctx);
-	};
-	pi.on("session_start", (_event, ctx) => {
-		void syncWhere(ctx);
-	});
-	pi.on("session_tree", (_event, ctx) => {
-		void syncWhere(ctx);
-	});
-	// A session can move inside a run — entering a worktree changes the directory — so the
-	// anchor is re-read where a run begins and where it settles, never per frame.
-	pi.on("turn_start", (_event, ctx) => {
-		void syncWhere(ctx);
-	});
-	pi.on("agent_end", (_event, ctx) => {
-		void syncWhere(ctx);
-	});
-	pi.on("session_shutdown", (_event, ctx) => {
-		whereRail?.clear(ctx);
-	});
-
 	// Shift+Tab is a chord Pi reserves for the thinking cycle, so the mode key is
 	// an editor rather than a shortcut. It loads on the first TUI session and only
 	// when `plan` is loaded, so a session without it keeps Pi's key and pays for

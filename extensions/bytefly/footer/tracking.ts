@@ -13,12 +13,12 @@
  * would be worse than one that is a commit behind. A branch with no upstream answers with nothing at
  * all — that is the ordinary state of a fresh branch, and it draws no count rather than `+0 −0`.
  *
- * The module loads by `import()` from the footer's install, like the project reader beside it.
+ * The module loads by `import()` from the footer's install, so a bar nobody has drawn pays nothing.
  */
 
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 import type { Tracking } from "../../../lib/host/git/read.ts";
-import { realPath } from "../where/anchor.ts";
+import { realPathOfNearest } from "../../../lib/host/real-path.ts";
 
 /** Host seams, injected by the composition root and by tests. */
 export interface TrackingDeps {
@@ -60,7 +60,7 @@ export function createTrackingReader(pi: Pick<ExtensionAPI, "exec">, deps: Track
 		sync: async (ctx) => {
 			let next: Tracking | undefined;
 			try {
-				next = await read(realPath(ctx.cwd));
+				next = await read(realPathOfNearest(ctx.cwd));
 			} catch {
 				// Keep the last counts: a failed read is not a branch that caught up.
 				return false;

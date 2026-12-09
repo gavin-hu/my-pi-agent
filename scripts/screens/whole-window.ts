@@ -33,7 +33,7 @@ import { useDefaultKeybindings } from "../keybindings.ts";
 import { setThemeInstance, theme } from "../theme.ts";
 import { renderingFor } from "../tools/index.ts";
 import { TRANSCRIPT_NOTICE } from "../transcript-fixture.ts";
-import { HERO_GOAL, HERO_TODOS, SCREEN_TUI } from "./fixtures/index.ts";
+import { DEMO_HOME, DEMO_PROJECT, HERO_GOAL, HERO_TODOS, SCREEN_TUI } from "./fixtures/index.ts";
 
 /** The tokens the hero's footer reports, and the dollars the shipped rate table charges for them. */
 export const HERO_TOKENS = { input: 42_000, output: 8_000, cacheRead: 96_000, cacheWrite: 0 } as const;
@@ -75,8 +75,10 @@ function pricedTokens(tokens: { input: number; output: number; cacheRead: number
 /** The preview bar's snapshot, every field populated. */
 export const CHROME_SNAPSHOT: StatusSnapshot = {
 	branch: "main",
-	// The repository the hero works in: the cell row 1 opens with, beside the teammate it belongs to.
-	project: "my-pi-agent",
+	// The directory the hero works in: the cell row 1 opens with, `~`-anchored under the fixture home.
+	cwd: DEMO_PROJECT,
+	home: DEMO_HOME,
+	mail: 2,
 	// Two commits ahead of its upstream: the hero is mid-work, and the chip says so.
 	tracking: { ahead: 2, behind: 0 },
 	// A lead who is also on the team: the seat is held by a named session, so the bar names it.

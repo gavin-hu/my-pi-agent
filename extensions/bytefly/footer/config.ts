@@ -46,6 +46,13 @@ export const CONFIG = {
 	/** Status key `serve` publishes the session's one page port under. */
 	httpStatusKey: STATUS_KEYS.http,
 	/**
+	 * The status key that says this session holds the board's seat.
+	 *
+	 * Routed to the teammate cell rather than the mode cell: the seat belongs beside the name of the
+	 * session that holds it, so the bar states it once instead of twice.
+	 */
+	seatStatusKey: STATUS_KEYS.leadMode,
+	/**
 	 * Status keys whose chips are the session's mode; the mode segment renders
 	 * them, and the statuses segment never does.
 	 */
@@ -56,13 +63,11 @@ export const CONFIG = {
 	 * once its chip is off the bar.
 	 */
 	alertStatusKeys: ALERT_STATUS_KEYS,
-	labels: { noModel: "no model", detached: "detached", autoMode: "auto", planMode: "plan", leadMode: "lead" },
+	labels: { noModel: "no model", detached: "detached", autoMode: "auto", planMode: "plan" },
 	/** Minimum gap kept between the left and right zones. */
 	minGap: 2,
 	/** Worktree label length before the compact form truncates it. */
 	worktreeLabelMax: 14,
 	/** Teammate label length before the compact form truncates it. */
 	teammateLabelMax: 14,
-	/** Repository name length before the compact form truncates it. */
-	projectLabelMax: 14,
 } as const;

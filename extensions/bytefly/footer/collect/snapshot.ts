@@ -13,6 +13,7 @@
  * without re-pricing every frame.
  */
 
+import { homedir } from "node:os";
 import type { ExtensionContext } from "@earendil-works/pi-coding-agent";
 import type { DelegationLedger } from "../delegation.ts";
 import { createPricer } from "../price/price.ts";
@@ -46,10 +47,14 @@ export function createSnapshotReader(
 	config: ByteflyConfig,
 	delegation: DelegationLedger,
 	resolveName: () => string | null = () => null,
-	resolveProject: () => string | null = () => null,
+	resolveHome: () => string | undefined = homedir,
+	resolveMail: () => number = () => 0,
 	resolveTracking: () => StatusSnapshot["tracking"] = () => null,
 ): SnapshotReader {
 	const price = createPricer(config);
+	// Asked once, when the reader is built: a home directory does not move inside a session, and
+	// `os.homedir()` may reach the password database — which a frame must not do.
+	const home = resolveHome();
 	let key: string | null = null;
 	let usage: PricedUsage = { ...zeroUsage(), unpriced: 0, unpricedModels: [] };
 	let delegationTotals: DelegationTotals = { runs: 0, usage: zeroUsage() };
@@ -94,9 +99,13 @@ export function createSnapshotReader(
 
 		return {
 			teammateName,
-			// Read from a held value for the same reason the name is: the read behind it is a process, and a
-			// frame asks the resolver rather than git.
-			project: resolveProject(),
+			// The live directory, and the home it shortens against: neither is a read, so a frame asks
+			// the context and gets an answer.
+			cwd: ctx.cwd,
+			home,
+			// Held like the name above it: counting an inbox is a `readdir`, so a frame asks the resolver
+			// rather than the file system.
+			mail: resolveMail(),
 			// The counts are held for the same reason: the read behind them is a process, and a frame asks
 			// the resolver rather than git.
 			tracking: resolveTracking(),
