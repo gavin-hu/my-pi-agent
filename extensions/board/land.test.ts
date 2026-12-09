@@ -100,7 +100,7 @@ describe("landCard — every refusal, and what it leaves behind", () => {
 		expect(git.argv("worktree")).toContainEqual(["worktree", "remove", "--force", ARENA]);
 	});
 
-	test("records the subject before the merge, so a dead process leaves the words too", async () => {
+	test("records the subject before the push, so a dead process leaves the words and a refusal writes none", async () => {
 		const git = fakeGit(cleanLanding());
 		const subjects: string[] = [];
 		const answer = await landCard({
@@ -111,8 +111,10 @@ describe("landCard — every refusal, and what it leaves behind", () => {
 			verb: REAL_VERB,
 			token: TOKEN,
 			record: async (subject) => {
-				// The record is taken before the command that can outlive the process: nothing is merged yet.
-				expect(git.argv("merge")).toEqual([]);
+				// The record is taken against a merge that is already made and a push nobody has shared yet: the
+				// only instant at which it cannot outlive nothing and cannot precede a refusal.
+				expect(git.argv("merge")).toHaveLength(1);
+				expect(git.argv("push")).toEqual([]);
 				subjects.push(subject);
 				return undefined;
 			},
