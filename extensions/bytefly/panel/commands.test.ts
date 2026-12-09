@@ -6,10 +6,12 @@
 import { describe, expect, test } from "bun:test";
 import { join } from "node:path";
 import { fakeCtx } from "../../../test/helpers/context.ts";
+import { withAgentDir } from "../../../test/helpers/env.ts";
 import { fakeTheme } from "../../../test/helpers/fakes.ts";
 import { bootPanel, pathRow, skillIndex, userRow } from "../../../test/helpers/fixtures/panel.ts";
 import { fakeSettings } from "../../../test/helpers/fixtures/settings.ts";
 import { makeDiscovery, skillItem } from "../../../test/helpers/fixtures/picker.ts";
+import { writeScope } from "./scope-memory.ts";
 import { SHIPPED_THEMES_DIR } from "./themes.ts";
 import { MAX_SETTING_ROWS } from "./settings.ts";
 import { FOOTER_ROWS } from "../footer/render/lines.ts";
@@ -183,19 +185,35 @@ describe("bytefly panel modes", () => {
 	});
 
 	test("prints the settings listing outside TUI mode without resolving extensions", async () => {
-		const { commands } = bootPanel({
-			discover: async () => {
-				throw new Error("should not resolve extensions");
-			},
+		await withAgentDir(async () => {
+			const { commands } = bootPanel({
+				discover: async () => {
+					throw new Error("should not resolve extensions");
+				},
+			});
+			const { ctx, notifications } = fakeCtx({ mode: "print", extra: { isProjectTrusted: () => true } });
+
+			await commands.get("bytefly").handler("settings", ctx);
+
+			expect(notifications.at(-1)).toContain(`bytefly: Settings · Project · ${MAX_SETTING_ROWS} settings`);
+			expect(notifications.at(-1)).toContain("Startup screen: Off");
+			expect(notifications.at(-1)).toContain("Currency: CNY (¥)");
+			expect(notifications.at(-1)).toContain("Theme: system");
 		});
-		const { ctx, notifications } = fakeCtx({ mode: "print", extra: { isProjectTrusted: () => true } });
+	});
 
-		await commands.get("bytefly").handler("settings", ctx);
+	test("names the scope this agent dir remembers, as the screen would", async () => {
+		// The record lives in the agent dir, so a print run has to read it: a listing that
+		// recomputed trust itself is how a text mode and the screen disagreed before.
+		await withAgentDir(async (agentDir) => {
+			writeScope(agentDir, "global");
+			const { commands } = bootPanel({});
+			const { ctx, notifications } = fakeCtx({ mode: "print", extra: { isProjectTrusted: () => true } });
 
-		expect(notifications.at(-1)).toContain(`bytefly: Settings · Project · ${MAX_SETTING_ROWS} settings`);
-		expect(notifications.at(-1)).toContain("Startup screen: Off");
-		expect(notifications.at(-1)).toContain("Currency: CNY (¥)");
-		expect(notifications.at(-1)).toContain("Theme: system");
+			await commands.get("bytefly").handler("settings", ctx);
+
+			expect(notifications.at(-1)).toContain(`bytefly: Settings · Global · ${MAX_SETTING_ROWS} settings`);
+		});
 	});
 
 	test("offers only this package's themes to the settings runtime", async () => {
