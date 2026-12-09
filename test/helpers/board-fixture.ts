@@ -12,8 +12,8 @@
  */
 
 import type { BoardStore } from "../../extensions/board/domain/door.ts";
-import type { Actor } from "../../lib/shared/board/contract.ts";
-import { personActor } from "../../lib/shared/board/sign.ts";
+import type { Actor } from "../../lib/record/board/contract.ts";
+import { personActor } from "../../lib/record/board/sign.ts";
 import { advance } from "./board-flow.ts";
 import { takeSeat } from "../../extensions/board/domain/seat-lease.ts";
 

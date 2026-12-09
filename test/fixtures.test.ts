@@ -42,7 +42,7 @@ import {
 	getModifiers,
 	type Node,
 } from "typescript";
-import { posixPath } from "../lib/kernel/core/path.ts";
+import { posixPath } from "../lib/base/path.ts";
 import { importBindings, resolveFile } from "./helpers/graph.ts";
 import { extensionsDir, filesIn, libDir, scriptsDir, testDir, textOf } from "./helpers/scan.ts";
 import { tempDir } from "./helpers/env.ts";

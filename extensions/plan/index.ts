@@ -20,15 +20,15 @@
 import type { AgentMessage } from "@earendil-works/pi-agent-core";
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { fileURLToPath } from "node:url";
-import { answerOn } from "../../lib/kernel/host/bus-request.ts";
-import type { CardLandedEvent } from "../../lib/kernel/host/events.ts";
-import { isExtensionEnabled } from "../../lib/kernel/host/env.ts";
-import { assertDeferredPresent } from "../../lib/kernel/core/lazy.ts";
-import { sanitizeLine } from "../../lib/kernel/core/text.ts";
-import { isPursued, type Goal } from "../../lib/shared/goal/record.ts";
-import { PLAN_LEAVE_REQUEST, PLAN_TOGGLE_REQUEST, type PlanModeRequest } from "../../lib/kernel/host/mode-entry.ts";
-import { stack } from "../../lib/kernel/host/policy.ts";
-import { BASH_TOOL, QUESTION_TOOL, TODO_TOOL } from "../../lib/kernel/host/tool-names.ts";
+import { answerOn } from "../../lib/host/bus-request.ts";
+import type { CardLandedEvent } from "../../lib/host/events.ts";
+import { isExtensionEnabled } from "../../lib/host/env.ts";
+import { assertDeferredPresent } from "../../lib/host/lazy.ts";
+import { sanitizeLine } from "../../lib/base/text.ts";
+import { isPursued, type Goal } from "../../lib/record/goal/record.ts";
+import { PLAN_LEAVE_REQUEST, PLAN_TOGGLE_REQUEST, type PlanModeRequest } from "../../lib/host/mode-entry.ts";
+import { stack } from "../../lib/host/policy.ts";
+import { BASH_TOOL, QUESTION_TOOL, TODO_TOOL } from "../../lib/host/tool-names.ts";
 import { clip } from "../../lib/surface/tui/fit.ts";
 import { setChip, STATUS_KEYS } from "../../lib/surface/tui/glyphs.ts";
 import { planModeNotice, registerCommands } from "./commands.ts";
@@ -156,7 +156,7 @@ export async function filesDeviationAt(
 	const declared = declaredFiles(content);
 	if (pi === undefined || declared.length === 0) return undefined;
 	try {
-		const { createExecRunner, runGitOrThrow } = await import("../../lib/shared/git/runner.ts");
+		const { createExecRunner, runGitOrThrow } = await import("../../lib/host/git/runner.ts");
 		const runGit = createExecRunner(pi);
 		const out = await runGitOrThrow(runGit, LANDING_FILES_ARGV(sha), { cwd });
 		const landed = out
@@ -316,7 +316,7 @@ export default function planMode(pi: ExtensionAPI, deps: PlanDeps = {}): void {
 	const runtime = createPlanRuntime(pi, policy, { entryPath: extensionEntryPath() });
 	// The retention rule, loaded by the first request that needs it: a `context`
 	// filter is not a surface a session start should pay for.
-	let retention: Promise<typeof import("../../lib/kernel/host/notice.ts")> | undefined;
+	let retention: Promise<typeof import("../../lib/host/notice.ts")> | undefined;
 	/** The session this review serves as; its prefix lands on that session's one server. */
 	let sessionId = "";
 	/** The context a landing's answer writes through, captured at the session start. */
@@ -349,7 +349,7 @@ export default function planMode(pi: ExtensionAPI, deps: PlanDeps = {}): void {
 		// The channel literal loads with the session rather than at registration: it is one fact
 		// nothing reads before a start, and the bus contract would otherwise be a module the entry
 		// pays for on every launch.
-		const { CARD_LANDED_CHANNEL } = await import("../../lib/kernel/host/events.ts");
+		const { CARD_LANDED_CHANNEL } = await import("../../lib/host/events.ts");
 		for (const unsubscribe of unsubscribes) unsubscribe();
 		unsubscribes.length = 0;
 		// The channel's own fact is the context it answers through; the rest of the guard — an object
@@ -539,7 +539,7 @@ export default function planMode(pi: ExtensionAPI, deps: PlanDeps = {}): void {
 	// be a planning turn.
 	pi.on("before_agent_start", async (_event, ctx) => {
 		if (!runtime.isEnabled()) return undefined;
-		const { lastGoal } = await import("../../lib/shared/goal/replay.ts");
+		const { lastGoal } = await import("../../lib/record/goal/replay.ts");
 		const goal = lastGoal(ctx.sessionManager.getBranch());
 		return { message: { customType: "plan-mode-context", content: planModeContext(goal), display: false } };
 	});
@@ -551,7 +551,7 @@ export default function planMode(pi: ExtensionAPI, deps: PlanDeps = {}): void {
 		// hand back the list unchanged: the host sees the same messages, and the helper's one no-op
 		// rule is what lets the five handlers share one body.
 		const active = runtime.isEnabled();
-		const { retainNewest } = await (retention ??= import("../../lib/kernel/host/notice.ts"));
+		const { retainNewest } = await (retention ??= import("../../lib/host/notice.ts"));
 		const kept = retainNewest(event.messages, isPlanModeContext, { active });
 		return kept ? { messages: kept } : undefined;
 	});

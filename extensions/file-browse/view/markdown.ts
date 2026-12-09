@@ -22,7 +22,7 @@
  * page's own ids draws a duplicate id, and its outline link lands on the chrome.
  *
  * Kept free of the page renderer: it imports only `lib/escape.ts`,
- * `lib/highlight.ts`, `lib/shared/markdown/scan.ts`, and this directory's
+ * `lib/highlight.ts`, `lib/base/markdown/scan.ts`, and this directory's
  * `raw-html.ts`, `markdown-inline.ts` and `urls.ts`, so `html.ts` can compose it
  * without a module cycle. This module owns the document — its definitions, its
  * heading anchors, the raw-HTML sink and the block emitters — while the block
@@ -30,15 +30,15 @@
  * answers one question about a README.
  */
 
-import { escapeHtml } from "../../../lib/kernel/core/escape.ts";
+import { escapeHtml } from "../../../lib/base/escape.ts";
 import {
 	FENCE,
 	type MarkdownAlign,
 	type MarkdownBlock,
 	type MarkdownListItem,
 	scanBlocks,
-} from "../../../lib/shared/markdown/scan.ts";
-import { fenceLanguage, highlightLines } from "../../../lib/kernel/core/highlight.ts";
+} from "../../../lib/base/markdown/scan.ts";
+import { fenceLanguage, highlightLines } from "../../../lib/base/highlight.ts";
 import { MARKDOWN_SHAPE } from "../../../lib/surface/web/markdown.ts";
 import { type InlineContext, type LinkDefinition, referenceLabel, renderInline } from "./markdown-inline.ts";
 import {
@@ -225,7 +225,7 @@ function stripIndent(line: string, columns: number): string {
 /**
  * Walk the kit's scan and emit HTML.
  *
- * The classification is `lib/shared/markdown/scan.ts`'s now: this half answers only what a
+ * The classification is `lib/base/markdown/scan.ts`'s now: this half answers only what a
  * README's page decides — which tags are allowed (the `htmlEnd` hook), the anchor id a
  * heading gets, the `<pre class="md-code">` a fence is highlighted into, and the two rules
  * that are the page's rather than Markdown's: a delimiter row that does not match its header

@@ -22,8 +22,8 @@
 
 import type { ExtensionAPI, ExtensionContext, Theme } from "@earendil-works/pi-coding-agent";
 import { visibleWidth } from "@earendil-works/pi-tui";
-import { cleanString } from "../../lib/kernel/core/value.ts";
-import { loadConfigSection } from "../../lib/kernel/host/config.ts";
+import { cleanString } from "../../lib/base/value.ts";
+import { loadConfigSection } from "../../lib/host/config.ts";
 import { GLYPHS } from "../../lib/surface/tui/glyphs.ts";
 import { paint, type TuiRole } from "../../lib/surface/tui/tokens.ts";
 

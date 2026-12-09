@@ -8,17 +8,17 @@
  * kills every running command.
  */
 
-import { createChildSupervisor, KILL_GRACE_MS } from "../../../lib/kernel/host/child.ts";
+import { createChildSupervisor, KILL_GRACE_MS } from "../../../lib/host/child.ts";
 import { closeSync, openSync, readSync, type Stats, statSync } from "node:fs";
 import { isAbsolute, resolve } from "node:path";
 import type { ExtensionContext } from "@earendil-works/pi-coding-agent";
-import { resolveEffectiveCwd } from "../../../lib/kernel/host/env.ts";
-import { LineSplitter } from "../../../lib/kernel/core/lines.ts";
-import type { KillTreeFn, SpawnFn, SpawnedProcess } from "../../../lib/kernel/host/spawn.ts";
+import { resolveEffectiveCwd } from "../../../lib/host/env.ts";
+import { LineSplitter } from "../../../lib/base/lines.ts";
+import type { KillTreeFn, SpawnFn, SpawnedProcess } from "../../../lib/host/spawn.ts";
 import { DEFAULT_CONFIG, loadConfig, type WatchConfig } from "./config.ts";
 import { createRetention, type Retention } from "./logs.ts";
-import { sanitizeUntrustedLine } from "../../../lib/kernel/core/text.ts";
-import { defaultInterval } from "../../../lib/kernel/core/timer.ts";
+import { sanitizeUntrustedLine } from "../../../lib/base/text.ts";
+import { defaultInterval } from "../../../lib/host/timer.ts";
 import { compileRegex } from "./pattern.ts";
 import { sourceLabel } from "./format.ts";
 import { createUiController, type UiController } from "./ui.ts";

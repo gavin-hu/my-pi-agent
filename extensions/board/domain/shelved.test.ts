@@ -23,9 +23,9 @@ import {
 	reviewed,
 	stepOf,
 } from "../../../test/helpers/fixtures/board-rules.ts";
-import { type Waiting, isWaiting, MAX_WAITING, normalizeWaiting } from "../../../lib/shared/board/lane.ts";
-import { isCard } from "../../../lib/shared/board/card.ts";
-import { sortForLane } from "../../../lib/shared/board/pile.ts";
+import { type Waiting, isWaiting, MAX_WAITING, normalizeWaiting } from "../../../lib/record/board/lane.ts";
+import { isCard } from "../../../lib/record/board/card.ts";
+import { sortForLane } from "../../../lib/record/board/pile.ts";
 
 const PARK: Waiting = { why: "waiting on pi 1.7 to publish", by: "tom", at: 5_000 };
 

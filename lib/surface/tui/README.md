@@ -15,7 +15,7 @@ surfaces are drawn by four layers of their own instead, each deriving from these
 themes: [the look](../web/README.md) (palette, reset, shell, components),
 [the assembly](../page/README.md) (atoms, class table, client fragments),
 [the wire](../stream/README.md) (the event stream both halves), and
-[the document](../../shared/markdown/README.md) (the block scan and the one inline
+[the document](../../base/markdown/README.md) (the block scan and the one inline
 renderer).
 
 ## What a screen must do
@@ -486,7 +486,7 @@ backticked door in the tree against the surface that registers it.
 A terminal line is plain text, so a command in it is spelled bare: `/lead take`. A
 backtick there prints as itself, which is a mark that reads as markup to nobody. The edge
 is where the mark comes off: `plainDoor` in
-[`../../kernel/core/text.ts`](../../kernel/core/text.ts) unmarks a span that opens with
+[`../../base/text.ts`](../../base/text.ts) unmarks a span that opens with
 `/` and leaves every other span alone, so `--why`, `all:true` and a glob keep their
 punctuation. It is called where a line leaves for a person, never inside a row renderer —
 `say()`, a `/lead` answer, `notify()`, and `DockListScreen`'s `say` press, which unmarks a

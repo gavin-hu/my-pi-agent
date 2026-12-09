@@ -11,8 +11,8 @@
  * for, and a failure names the stage it lost to.
  */
 
-import { abortableSleep } from "../../../lib/kernel/core/timer.ts";
-import type { Budget } from "../../../lib/kernel/core/budget.ts";
+import { abortableSleep } from "../../../lib/host/timer.ts";
+import type { Budget } from "../../../lib/host/budget.ts";
 import { createFetchRunner, type HttpRunner } from "../http.ts";
 import { resolveSearchApiKey, type WebSearchConfig } from "./config.ts";
 import { resolveProvider } from "./registry.ts";
@@ -117,7 +117,7 @@ export async function runSearch(
 		// A spent budget is the reason there is no answer, and its own sentence says where.
 		budget.check();
 		if (error instanceof WebSearchError) throw error;
-		const { messageOf } = await import("../../../lib/kernel/core/errors.ts");
+		const { messageOf } = await import("../../../lib/base/errors.ts");
 		throw new WebSearchError(`Search failed: ${messageOf(error)}`);
 	}
 

@@ -3,18 +3,18 @@
  *
  * `board` is the collection and never names a card; `card` is one card, by the id every one of its verbs
  * names. A model picks a tool by whether it has an id, which is the one rule the two surfaces share, and
- * a verb belongs to exactly one of them. What a call *does* lives in `lib/shared/workflow/dispatch.ts` and
- * `lib/shared/workflow/card-dispatch.ts` — so this module is the surface: the names, the schemas, the text the
+ * a verb belongs to exactly one of them. What a call *does* lives in `lib/record/workflow/dispatch.ts` and
+ * `lib/record/workflow/card-dispatch.ts` — so this module is the surface: the names, the schemas, the text the
  * prompt budget measures, and the transcript hooks `render.ts` owns.
  */
 
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
-import type { Deliver } from "../../lib/shared/session/client.ts";
-import { BOARD_TOOL, CARD_TOOL } from "../../lib/kernel/host/tool-names.ts";
+import type { Deliver } from "../../lib/record/session/client.ts";
+import { BOARD_TOOL, CARD_TOOL } from "../../lib/host/tool-names.ts";
 import type { BoardSession } from "./domain/session.ts";
 import type { BoardDeferred } from "./index.ts";
 import type { VerifyRun } from "./domain/answer.ts";
-import { BOARD_VERBS, CARD_VERBS, verbHelp } from "../../lib/shared/workflow/actions.ts";
+import { BOARD_VERBS, CARD_VERBS, verbHelp } from "../../lib/record/workflow/actions.ts";
 import { type BoardArgs, BoardParams, type CardArgs, CardParams } from "./domain/params.ts";
 import { renderBoardCall, renderBoardResult, renderCardCall, renderCardResult } from "./render.ts";
 

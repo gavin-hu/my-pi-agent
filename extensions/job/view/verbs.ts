@@ -12,7 +12,7 @@
  * are one decision: a row this verb would refuse is a row with no hint.
  */
 
-import { sanitizeLine } from "../../../lib/kernel/core/text.ts";
+import { sanitizeLine } from "../../../lib/base/text.ts";
 import type { Verb } from "../../../lib/surface/tui/verbs.ts";
 import { jobOutcome, shortLabel, unreported } from "../format.ts";
 import type { JobRecord } from "../types.ts";

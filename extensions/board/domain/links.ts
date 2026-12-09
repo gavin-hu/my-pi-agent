@@ -17,8 +17,8 @@
  * Pure: no I/O, no clock, and no state.
  */
 
-import { type Card, type FieldError, dependsOf, MAX_DEPENDS } from "../../../lib/shared/board/card.ts";
-import { cardRef, normalizeCardId } from "../../../lib/shared/board/card.ts";
+import { type Card, type FieldError, dependsOf, MAX_DEPENDS } from "../../../lib/record/board/card.ts";
+import { cardRef, normalizeCardId } from "../../../lib/record/board/card.ts";
 
 /** The board as the graph reads it: every card, by its unpadded id. */
 export type BoardIndex = ReadonlyMap<string, Card>;

@@ -10,9 +10,9 @@
  * parenthesises the paths, the screen prefixes them.
  */
 
-import { ageWords, clipText, formatAge, plural, sanitizeLine } from "../../lib/kernel/core/text.ts";
-import { MAX_MESSAGE_TEXT, unreadableText } from "../../lib/shared/session/mail.ts";
-import { type PeerMark, peerMark, type RosterState } from "../../lib/shared/session/roster.ts";
+import { ageWords, clipText, formatAge, plural, sanitizeLine } from "../../lib/base/text.ts";
+import { MAX_MESSAGE_TEXT, unreadableText } from "../../lib/record/session/mail.ts";
+import { type PeerMark, peerMark, type RosterState } from "../../lib/record/session/roster.ts";
 import { SEPARATORS } from "../../lib/surface/tui/glyphs.ts";
 import { shortId } from "./protocol.ts";
 import type { ReadCursor } from "./protocol.ts";
@@ -55,7 +55,7 @@ export function messagePaths(message: BusMessage): string {
  * middle of, because the mark is what a caller acts on. And an idle peer is every peer, so a word on
  * every row would say nothing.
  *
- * Here rather than in `lib/shared/session/roster.ts`, which owns the mark: a module the entry pays for
+ * Here rather than in `lib/record/session/roster.ts`, which owns the mark: a module the entry pays for
  * before its first draw is a budget that may only fall. This is the bus's row vocabulary —
  * `peerMark` is still the roster's — so it costs the registration graph nothing, and a second
  * screen that wants it lifts it then.
@@ -202,7 +202,7 @@ export function formatWatch(watching: { armed: boolean; wake: boolean }): string
 /**
  * The whole read is bounded at one message's maximum body: `inbox` is the surface the
  * prompt tells the model to run, so it is also the largest thing the bus can put in a
- * context. The cap is `lib/shared/session/mail.ts`'s `MAX_MESSAGE_TEXT` — the same number `send`
+ * context. The cap is `lib/record/session/mail.ts`'s `MAX_MESSAGE_TEXT` — the same number `send`
  * refuses a body over, and a read never clips one — so a read costs at most one full-length
  * message: a burst of them is one message per call, where a page that clipped each body
  * would have shown a sliver of every one and deleted the rest.
@@ -237,7 +237,7 @@ function inboxLine(message: BusMessage, index: number): string {
  * The sentence for mail files this build could not read, re-exported from where it is owned.
  *
  * The page prints it too — a roster row's title and the queue's line — and an extension cannot
- * import another's module, so the one body lives in `lib/shared/session/mail.ts`.
+ * import another's module, so the one body lives in `lib/record/session/mail.ts`.
  */
 export { unreadableText };
 

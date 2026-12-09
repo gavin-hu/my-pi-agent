@@ -8,7 +8,7 @@
  */
 
 import type { ExtensionAPI, ExtensionCommandContext } from "@earendil-works/pi-coding-agent";
-import { plainDoor } from "../../lib/kernel/core/text.ts";
+import { plainDoor } from "../../lib/base/text.ts";
 import { formatListing, injectionPlan } from "./format.ts";
 import type { MemoryRuntime } from "./runtime.ts";
 

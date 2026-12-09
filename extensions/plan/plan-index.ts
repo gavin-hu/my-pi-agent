@@ -24,7 +24,7 @@
 
 import { basename } from "node:path";
 import type { Theme } from "@earendil-works/pi-coding-agent";
-import { formatSize, sanitizeLine, shortenPath } from "../../lib/kernel/core/text.ts";
+import { formatSize, sanitizeLine, shortenPath } from "../../lib/base/text.ts";
 import type { DetailContents } from "../../lib/surface/tui/dock-screen.ts";
 import { DockListScreen } from "../../lib/surface/tui/dock-screen.ts";
 import type { ScreenHint, ViewportRowsSource } from "../../lib/surface/tui/frame.ts";

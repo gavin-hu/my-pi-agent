@@ -25,6 +25,7 @@ import { entryBudget } from "./rules/entry-budget.ts";
 import { layout } from "./rules/layout.ts";
 import { libIndex } from "./rules/lib-index.ts";
 import { moduleSizes } from "./rules/module-sizes.ts";
+import { names } from "./rules/names.ts";
 import { nextSkill } from "./rules/next-skill.ts";
 import { noMeasure } from "./rules/no-measure.ts";
 import { pageShell } from "./rules/page-shell.ts";
@@ -59,6 +60,7 @@ export const LAWS: readonly Law[] = [
 	layout,
 	libIndex,
 	moduleSizes,
+	names,
 	nextSkill,
 	noMeasure,
 	pageShell,

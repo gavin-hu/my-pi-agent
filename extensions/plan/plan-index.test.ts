@@ -14,7 +14,7 @@ import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { stripTerminalSequences, visibleWidth } from "@earendil-works/pi-tui";
 import { PlanIndexComponent, type PlanIndexOptions } from "./plan-index.ts";
-import { formatSize } from "../../lib/kernel/core/text.ts";
+import { formatSize } from "../../lib/base/text.ts";
 import { plainRule } from "../../lib/surface/tui/rules.ts";
 import { createPlanStore, type PlanSummary } from "./plans.ts";
 import { tempDir, useEnv } from "../../test/helpers/env.ts";

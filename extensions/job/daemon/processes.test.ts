@@ -1,9 +1,9 @@
 import { afterEach, describe, expect, test } from "bun:test";
 import { closeSync, openSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { FILE_MODE } from "../../../lib/kernel/core/files.ts";
-import { defaultTimer, type ArmTimer } from "../../../lib/kernel/core/timer.ts";
-import { defaultKillTree, defaultSpawn } from "../../../lib/kernel/host/spawn.ts";
+import { FILE_MODE } from "../../../lib/host/files.ts";
+import { defaultTimer, type ArmTimer } from "../../../lib/host/timer.ts";
+import { defaultKillTree, defaultSpawn } from "../../../lib/host/spawn.ts";
 import { makeClock } from "../../../test/helpers/clock.ts";
 import { tempDir } from "../../../test/helpers/env.ts";
 import { makeTempTracker } from "../../../test/helpers/git.ts";

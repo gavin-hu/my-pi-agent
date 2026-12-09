@@ -5,4 +5,4 @@
  * extension-local import path used by the tool, command, and picker.
  */
 
-export { messageOf } from "../../lib/kernel/core/errors.ts";
+export { messageOf } from "../../lib/base/errors.ts";

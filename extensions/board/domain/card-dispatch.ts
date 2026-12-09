@@ -15,13 +15,13 @@
  */
 
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
-import { cardArg } from "../../../lib/shared/board/card.ts";
-import { signNext } from "../../../lib/shared/board/contract.ts";
-import { penHand, signMark, signWord } from "../../../lib/shared/board/sign.ts";
-import { messageOf } from "../../../lib/kernel/core/errors.ts";
-import { busLoaded, createDeliver } from "../../../lib/shared/session/client.ts";
-import { textResult } from "../../../lib/kernel/host/tool-result.ts";
-import { CARD_VERBS, type CardAction } from "../../../lib/shared/workflow/actions.ts";
+import { cardArg } from "../../../lib/record/board/card.ts";
+import { signNext } from "../../../lib/record/board/contract.ts";
+import { penHand, signMark, signWord } from "../../../lib/record/board/sign.ts";
+import { messageOf } from "../../../lib/base/errors.ts";
+import { busLoaded, createDeliver } from "../../../lib/record/session/client.ts";
+import { textResult } from "../../../lib/host/tool-result.ts";
+import { CARD_VERBS, type CardAction } from "../../../lib/record/workflow/actions.ts";
 import { refusal } from "./answer.ts";
 import { type CallResult, type CallSeams, deliverFor, type Opened, openCall } from "./call.ts";
 import { handCard } from "./hand.ts";
@@ -318,7 +318,7 @@ async function contract(call: CardCall, args: CardArgs): Promise<CallResult> {
 	const plan = planDir === undefined || file === undefined ? undefined : () => planForContract(planDir, file);
 	// The peer is the one session that knows its wording is ready, so the same write tells the lead — by
 	// its record, else by the seat's holder, whose label is the address a team name is not.
-	const notice = async (card: import("../../../lib/shared/board/card.ts").Card): Promise<{ line?: string }> => {
+	const notice = async (card: import("../../../lib/record/board/card.ts").Card): Promise<{ line?: string }> => {
 		const { deliverNotice } = await call.runtime.defer.notices.get();
 		const { readSeat } = await call.runtime.defer.seatLease.get();
 		const read = await readSeat(call.store.dir).catch(() => undefined);

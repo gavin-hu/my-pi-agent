@@ -27,8 +27,8 @@ import type {
 } from "../../../extensions/job/types.ts";
 import { createUiController } from "../../../extensions/job/ui.ts";
 import { createWaiters, waitFor } from "../../../extensions/job/waiters.ts";
-import { resolveEffectiveCwd } from "../../../lib/kernel/host/env.ts";
-import { sanitizeUntrustedLine } from "../../../lib/kernel/core/text.ts";
+import { resolveEffectiveCwd } from "../../../lib/host/env.ts";
+import { sanitizeUntrustedLine } from "../../../lib/base/text.ts";
 import { createFakePi } from "../fakes.ts";
 import { makeCtx } from "./job.ts";
 

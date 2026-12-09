@@ -54,7 +54,7 @@
 import type { ExtensionAPI, Theme, ThemeBg } from "@earendil-works/pi-coding-agent";
 import { type Component, Container, Text } from "@earendil-works/pi-tui";
 import { EditBlock, type EditBlockSource } from "./diff.ts";
-import { displayPath } from "../../../lib/kernel/core/text.ts";
+import { displayPath } from "../../../lib/base/text.ts";
 import { ToolCallText } from "../../../lib/surface/tui/tool.ts";
 import { createRailSource, railGlyph, type RailSource } from "../chrome.ts";
 import { createPadStore, type PadSource } from "../pad.ts";

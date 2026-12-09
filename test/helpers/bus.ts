@@ -17,8 +17,8 @@ import { join } from "node:path";
 import { createBusStore } from "../../extensions/session-bus/store.ts";
 import type { SessionBusOptions } from "../../extensions/session-bus/api.ts";
 import type { BusMessage, SessionRecord } from "../../extensions/session-bus/types.ts";
-import { INBOX_DIR_NAME, SESSIONS_DIR_NAME, storedName } from "../../lib/shared/session/layout.ts";
-import { readMailLedger, untoldIn } from "../../lib/shared/session/ledger.ts";
+import { INBOX_DIR_NAME, SESSIONS_DIR_NAME, storedName } from "../../lib/record/session/layout.ts";
+import { readMailLedger, untoldIn } from "../../lib/record/session/ledger.ts";
 import { tempDir } from "./env.ts";
 import type { TempTracker } from "./git.ts";
 

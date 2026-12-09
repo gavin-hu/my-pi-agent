@@ -5,10 +5,10 @@
  * the seam a case answers stops matching the seam the rule calls.
  */
 
-import type { Card } from "../../lib/shared/board/card.ts";
+import type { Card } from "../../lib/record/board/card.ts";
 import type { Claims } from "../../extensions/board/domain/claims.ts";
 import type { MutateResult } from "../../extensions/board/domain/door.ts";
-import type { ClaimPathsResult, ReleasePathsResult } from "../../lib/shared/session/client.ts";
+import type { ClaimPathsResult, ReleasePathsResult } from "../../lib/record/session/client.ts";
 
 /** The context a seam call takes, and none of the cases reads. */
 export const CLAIMS_CTX = {} as never;

@@ -25,9 +25,9 @@
  * Value-only: no state, no page, no stylesheet.
  */
 
-import { escapeHtml } from "../../kernel/core/escape.ts";
-import { detectLanguage, highlightLines, type HighlightLanguage } from "../../kernel/core/highlight.ts";
-import { createBudget } from "../../kernel/core/highlight-scan.ts";
+import { escapeHtml } from "../../base/escape.ts";
+import { detectLanguage, highlightLines, type HighlightLanguage } from "../../base/highlight.ts";
+import { createBudget } from "../../base/highlight-scan.ts";
 
 /** A file as a page hands it over: the path it is addressed by, and its lines. */
 export interface FileBody {

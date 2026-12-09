@@ -30,10 +30,10 @@ import {
 	writeFileSync,
 } from "node:fs";
 import { basename, dirname, join } from "node:path";
-import { tempPathFor } from "../../lib/kernel/core/files.ts";
-import { FILE_MODE, ensurePrivateDir } from "../../lib/kernel/core/files.ts";
-import { hasErrorCode } from "../../lib/kernel/core/errors.ts";
-import { isPlanFileName } from "../../lib/shared/plans/paths.ts";
+import { tempPathFor } from "../../lib/host/files.ts";
+import { FILE_MODE, ensurePrivateDir } from "../../lib/host/files.ts";
+import { hasErrorCode } from "../../lib/base/errors.ts";
+import { isPlanFileName } from "../../lib/record/plans/paths.ts";
 
 /**
  * How many replaced revisions a plan keeps, as dotfiles beside it.

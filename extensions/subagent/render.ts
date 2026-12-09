@@ -22,7 +22,7 @@
 import type { AgentToolResult } from "@earendil-works/pi-agent-core";
 import { getMarkdownTheme, type Theme } from "@earendil-works/pi-coding-agent";
 import { type Component, Container, Markdown, Text, visibleWidth } from "@earendil-works/pi-tui";
-import { formatDuration, sanitizeLine, shortenPath, stripControlChars } from "../../lib/kernel/core/text.ts";
+import { formatDuration, sanitizeLine, shortenPath, stripControlChars } from "../../lib/base/text.ts";
 import { cells } from "../../lib/surface/tui/fit.ts";
 import { ARROW, expandHint, GLYPH_SEQUENCES, GLYPHS, SEPARATORS } from "../../lib/surface/tui/glyphs.ts";
 import { paint, type TuiRole } from "../../lib/surface/tui/tokens.ts";

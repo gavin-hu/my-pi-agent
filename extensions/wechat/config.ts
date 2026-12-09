@@ -7,8 +7,8 @@
  * lifecycle.
  */
 
-import { clampInteger, cleanString } from "../../lib/kernel/core/value.ts";
-import { loadConfigSection } from "../../lib/kernel/host/config.ts";
+import { clampInteger, cleanString } from "../../lib/base/value.ts";
+import { loadConfigSection } from "../../lib/host/config.ts";
 
 export interface WechatConfig {
 	/** Turns allowed in a rolling hour; 0 disables the cap. */

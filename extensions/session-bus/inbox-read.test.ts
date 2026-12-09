@@ -8,8 +8,8 @@
  */
 
 import { afterAll, describe, expect, test } from "bun:test";
-import { busPaths } from "../../lib/shared/session/layout.ts";
-import { listMessages } from "../../lib/shared/session/mail.ts";
+import { busPaths } from "../../lib/record/session/layout.ts";
+import { listMessages } from "../../lib/record/session/mail.ts";
 import { scratchDir } from "../../test/helpers/env.ts";
 import { fakeTheme } from "../../test/helpers/fakes.ts";
 import { joinBusSession as joins, busToolSession as session } from "../../test/helpers/fixtures/session-bus-tool.ts";

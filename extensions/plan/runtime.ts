@@ -20,19 +20,19 @@
 import { basename, resolve } from "node:path";
 import { Buffer } from "node:buffer";
 import { truncateToWidth } from "@earendil-works/pi-tui";
-import { sanitizeLine } from "../../lib/kernel/core/text.ts";
-import { lazy } from "../../lib/kernel/core/lazy.ts";
-import { PLAN_MODE_ENTRY_TYPE } from "../../lib/kernel/host/mode-state.ts";
-import { realPathOfNearest } from "../../lib/kernel/core/path.ts";
-import { toolResultDetails } from "../../lib/kernel/host/tool-result.ts";
-import { GIT_TOOL, PLAN_TOOL as PLAN_TOOL_NAME } from "../../lib/kernel/host/tool-names.ts";
-import { createToolSetNarrowings } from "../../lib/kernel/host/tool-set.ts";
+import { sanitizeLine } from "../../lib/base/text.ts";
+import { lazy } from "../../lib/host/lazy.ts";
+import { PLAN_MODE_ENTRY_TYPE } from "../../lib/host/mode-state.ts";
+import { realPathOfNearest } from "../../lib/host/real-path.ts";
+import { toolResultDetails } from "../../lib/host/tool-result.ts";
+import { GIT_TOOL, PLAN_TOOL as PLAN_TOOL_NAME } from "../../lib/host/tool-names.ts";
+import { createToolSetNarrowings } from "../../lib/host/tool-set.ts";
 import { GLYPHS, setChip, STATUS_KEYS } from "../../lib/surface/tui/glyphs.ts";
 import { createPlanStore, type PlanStore } from "./plans.ts";
 import { sameSections, reviewText, sectionDigests, type SectionDigest } from "./doc/digest.ts";
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 
-import type { Policy } from "../../lib/kernel/host/policy.ts";
+import type { Policy } from "../../lib/host/policy.ts";
 
 import type {
 	PlanDeferred,
@@ -64,7 +64,7 @@ export type PlanAction = (typeof PLAN_ACTIONS)[number];
  * The parameters are one flat object, so every field is published to every action at once and
  * only this table stops one reaching an action that would drop it — a `title` on `enter`, a
  * `plan_path` on `cancel`. It lives beside the action list so a new verb adds its row where the
- * verb is declared; `lib/kernel/host/stray-fields.ts` words the refusal, and `stray-field.test.ts`
+ * verb is declared; `lib/host/stray-fields.ts` words the refusal, and `stray-field.test.ts`
  * holds the other direction, so a published field cannot go unclaimed.
  *
  * The four promise fields schema 1 published are absent, not refused here: the schema does not
@@ -314,7 +314,7 @@ export function planDeferred(): PlanDeferred {
 		planCompose: lazy(() => import("./plan-compose.ts")),
 		planFile: lazy(() => import("./plan-file.ts")),
 		prune: lazy(() => import("./prune.ts")),
-		storePaths: lazy(() => import("../../lib/shared/store-paths.ts")),
+		storePaths: lazy(() => import("../../lib/record/store/store-paths.ts")),
 		planConfig: lazy(() => import("./config.ts")),
 	};
 }

@@ -18,7 +18,7 @@ import {
 	tokenMatches,
 } from "../../../lib/surface/http/index.ts";
 import type { IdleReason } from "../../../lib/surface/http/sink.ts";
-import { type ArmTimer, defaultInterval, type RepeatTimer } from "../../../lib/kernel/core/timer.ts";
+import { type ArmTimer, defaultInterval, type RepeatTimer } from "../../../lib/host/timer.ts";
 import { createStreams, eventFrame } from "../../../lib/surface/stream/server.ts";
 import { BOARD_BASE } from "../domain/page-pointer.ts";
 import type { BoardWire } from "../domain/view.ts";

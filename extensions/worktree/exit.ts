@@ -4,7 +4,7 @@
  */
 
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
-import { createExecRunner, defaultBranch } from "../../lib/shared/git/index.ts";
+import { createExecRunner, defaultBranch } from "../../lib/host/git/index.ts";
 import { loadConfig } from "./config.ts";
 import { WorktreeCancelledError } from "./errors.ts";
 import {

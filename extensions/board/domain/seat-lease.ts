@@ -47,15 +47,15 @@
 import { randomBytes } from "node:crypto";
 import { readFile, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
-import { hasErrorCode, messageOf } from "../../../lib/kernel/core/errors.ts";
-import { ensurePrivateDir, FILE_MODE } from "../../../lib/kernel/core/files.ts";
-import { sameWho } from "../../../lib/shared/session/who.ts";
-import { cardRef, holds } from "../../../lib/shared/board/card.ts";
-import type { Actor, SeatStanding } from "../../../lib/shared/board/contract.ts";
-import type { BoardAuthority } from "../../../lib/shared/board/settings.ts";
+import { hasErrorCode, messageOf } from "../../../lib/base/errors.ts";
+import { ensurePrivateDir, FILE_MODE } from "../../../lib/host/files.ts";
+import { sameWho } from "../../../lib/record/session/who.ts";
+import { cardRef, holds } from "../../../lib/record/board/card.ts";
+import type { Actor, SeatStanding } from "../../../lib/record/board/contract.ts";
+import type { BoardAuthority } from "../../../lib/record/board/settings.ts";
 import type { BoardStore } from "./door.ts";
-import { type BoardLock, lockBoard } from "../../../lib/shared/board/lock.ts";
-import { removeIfProven, renameInto } from "../../../lib/shared/board/write.ts";
+import { type BoardLock, lockBoard } from "../../../lib/record/board/lock.ts";
+import { removeIfProven, renameInto } from "../../../lib/record/board/write.ts";
 import { notToldLine } from "./lead.ts";
 
 /** The record's file, beside the board's `cards/` directory and the page's `page.json`. */

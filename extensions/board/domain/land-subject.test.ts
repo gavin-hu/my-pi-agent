@@ -33,7 +33,7 @@ describe("landSubject", () => {
 	});
 
 	test("names the one extension its paths are in, bare or nested", () => {
-		expect(landScope(boardCard("1", { paths: ["extensions/plan/a.ts", "lib/shared/workflow/b.ts"] }))).toBe("plan");
+		expect(landScope(boardCard("1", { paths: ["extensions/plan/a.ts", "lib/record/workflow/b.ts"] }))).toBe("plan");
 		// A directory hint names its extension as clearly as a file does: #866's paths were two
 		// directories, and the first pattern needed a trailing slash to see either.
 		expect(landScope(boardCard("2", { paths: ["extensions/session-bus"] }))).toBe("session-bus");
@@ -127,7 +127,7 @@ describe("landSubject", () => {
 		expect(landScope(boardCard("6", { paths: ["extensions/x/a.test.ts", "test/a.test.ts", "lib/y.ts"] }))).toBe("test");
 		// #992's shape: the extension's record, two shared helpers, and two ledgers that ride the
 		// change. The ledgers are not the work, so they cannot outvote the extension.
-		const recorded = ["extensions/session-bus", "lib/shared/session/layout.ts", "lib/shared/session/mail.ts"];
+		const recorded = ["extensions/session-bus", "lib/record/session/layout.ts", "lib/record/session/mail.ts"];
 		expect(
 			landScope(
 				boardCard("5", { paths: [...recorded, "test/suite-manifest.ts", "test/dependencies.test.ts", "CHANGELOG.md"] }),
@@ -152,7 +152,7 @@ describe("landSubject", () => {
 			landScope(
 				boardCard("1", {
 					title: "session-bus: a roster read of its own record",
-					paths: ["lib/shared/workflow/join.ts"],
+					paths: ["lib/record/workflow/join.ts"],
 				}),
 			),
 		).toBe("session-bus");
@@ -172,11 +172,11 @@ describe("landSubject", () => {
 		// No extension and no prefix: the area is the scope the commit format gives it, and
 		// `extensions` is a container rather than an area, so two disagreeing extensions still
 		// fall through to board instead of `merge(extensions)`.
-		expect(landScope(boardCard("1", { paths: ["lib/shared/workflow/b.ts", "CHANGELOG.md"] }))).toBe("lib");
+		expect(landScope(boardCard("1", { paths: ["lib/record/workflow/b.ts", "CHANGELOG.md"] }))).toBe("lib");
 		// The manifest answers nothing, so a rider cannot outvote the code it accompanies — and `lib` is
 		// what this rung answers for it, which is the answer `landCard` refuses: the derivation still
 		// names the area so the refusal can say which one, and `landScopeProblem` is the door's half.
-		expect(landScope(boardCard("2", { paths: ["package.json", "lib/shared/workflow/land.ts"] }))).toBe("lib");
+		expect(landScope(boardCard("2", { paths: ["package.json", "lib/record/workflow/land.ts"] }))).toBe("lib");
 		expect(landScope(boardCard("3", { paths: ["extensions/plan/a.ts", "extensions/board/b.ts"] }))).toBe("board");
 		expect(landScope(boardCard("4", { paths: [] }))).toBe("board");
 	});
@@ -215,7 +215,7 @@ describe("landSubject", () => {
 		// could land with a scope no reader opens.
 		const card = boardCard("1", {
 			title: "the landing's words",
-			paths: [".pi/worktrees/x", "lib/shared/workflow/b.ts"],
+			paths: [".pi/worktrees/x", "lib/record/workflow/b.ts"],
 		});
 		expect(landScope(card)).toBe("lib");
 		expect(landScopeProblem(card)).toContain("names no surface");

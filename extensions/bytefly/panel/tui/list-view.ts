@@ -10,7 +10,7 @@
  */
 
 import type { Theme } from "@earendil-works/pi-coding-agent";
-import { sanitizeLine } from "../../../../lib/kernel/core/text.ts";
+import { sanitizeLine } from "../../../../lib/base/text.ts";
 import { visibleWidth } from "@earendil-works/pi-tui";
 import { BODY_INDENT, clip, padTo } from "../../../../lib/surface/tui/fit.ts";
 import { checkbox, listRow } from "../../../../lib/surface/tui/rows.ts";

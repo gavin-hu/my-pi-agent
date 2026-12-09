@@ -13,10 +13,10 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterAll, describe, expect, test } from "bun:test";
-import type { Membership } from "../../lib/shared/session/membership.ts";
+import type { Membership } from "../../lib/record/session/membership.ts";
 import { SEAT_FILE, readSeat, type SeatLease, seatHolderOf, takeSeat } from "./domain/seat-lease.ts";
-import { shortId } from "../../lib/shared/session/who.ts";
-import { namedRows } from "../../lib/shared/team/teammate.ts";
+import { shortId } from "../../lib/record/session/who.ts";
+import { namedRows } from "../../lib/record/team/teammate.ts";
 import { buildLeadContext, leadFacts, LEAD_CONTEXT_MARKER } from "./lead-context.ts";
 import { createLeadRuntime, type LeadDeps } from "./runtime.ts";
 import { boardHarness } from "../../test/helpers/board.ts";

@@ -19,9 +19,9 @@
  */
 
 import type { ExtensionAPI, ExtensionCommandContext } from "@earendil-works/pi-coding-agent";
-import { cardRef, type Card } from "../../lib/shared/board/card.ts";
-import { plainDoor } from "../../lib/kernel/core/text.ts";
-import { type Deliver } from "../../lib/shared/session/client.ts";
+import { cardRef, type Card } from "../../lib/record/board/card.ts";
+import { plainDoor } from "../../lib/base/text.ts";
+import { type Deliver } from "../../lib/record/session/client.ts";
 import type { BoardSession } from "./domain/session.ts";
 import type { BoardDeferred } from "./index.ts";
 import type { VerifyRun } from "./domain/answer.ts";

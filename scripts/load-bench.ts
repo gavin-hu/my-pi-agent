@@ -21,7 +21,7 @@
 
 import { spawnSync } from "node:child_process";
 import { join } from "node:path";
-import { displayPath } from "../lib/kernel/core/text.ts";
+import { displayPath } from "../lib/base/text.ts";
 import { entryName, manifestEntries, packageOf, staticGraph, staticSpecifiers } from "../test/helpers/graph.ts";
 import { printTable } from "./cli.ts";
 

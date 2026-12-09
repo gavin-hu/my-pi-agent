@@ -12,21 +12,21 @@
  * keeps the static graph `test/dependencies.test.ts` measures.
  */
 
-import type { RosterSession } from "../../../lib/shared/session/roster.ts";
+import type { RosterSession } from "../../../lib/record/session/roster.ts";
 import type { BoardDeferred } from "../index.ts";
-import { textResult } from "../../../lib/kernel/host/tool-result.ts";
+import { textResult } from "../../../lib/host/tool-result.ts";
 import { planIsGone } from "./artifact.ts";
-import { holds, matchesQuery } from "../../../lib/shared/board/card.ts";
-import { cardArg, cardRef } from "../../../lib/shared/board/card.ts";
+import { holds, matchesQuery } from "../../../lib/record/board/card.ts";
+import { cardArg, cardRef } from "../../../lib/record/board/card.ts";
 import { indexOf } from "./links.ts";
 import { buildRound } from "./round.ts";
 import { formatRound, withLiveOwner } from "./round-text.ts";
 import type { BoardStore } from "./door.ts";
-import type { TeammateRow } from "../../../lib/shared/team/tab.ts";
+import type { TeammateRow } from "../../../lib/record/team/tab.ts";
 import { formatArchive, formatBoard, formatBoardScreen, formatCard } from "./row.ts";
 import { refusal } from "./answer.ts";
 import type { BoardArgs } from "./params.ts";
-import type { AnyVerb, BoardAction } from "../../../lib/shared/workflow/actions.ts";
+import type { AnyVerb, BoardAction } from "../../../lib/record/workflow/actions.ts";
 import type { BoardDetails } from "./answer.ts";
 
 /**

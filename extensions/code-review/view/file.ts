@@ -11,9 +11,9 @@
  * a page that writes — comments, the place, the stream — and none of that belongs here.
  */
 
-import { HIGHLIGHT_PLAIN_NOTE } from "../../../lib/kernel/core/highlight-scan.ts";
+import { HIGHLIGHT_PLAIN_NOTE } from "../../../lib/base/highlight-scan.ts";
 import type { DiffLine } from "../../../lib/surface/diff/parse.ts";
-import { escapeHtml } from "../../../lib/kernel/core/escape.ts";
+import { escapeHtml } from "../../../lib/base/escape.ts";
 import { renderFileBody } from "../../../lib/surface/page/file.ts";
 import { newHref } from "../links.ts";
 import type { ReviewPreset, ReviewScope } from "../scope.ts";

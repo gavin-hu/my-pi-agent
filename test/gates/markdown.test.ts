@@ -38,7 +38,7 @@ describe("linksIn", () => {
 describe("resolveDocLink", () => {
 	test("answers a repo-relative path for a link that stays inside the repository", () => {
 		expect(resolveDocLink("lib/surface", "./web/README.md")).toBe("lib/surface/web/README.md");
-		expect(resolveDocLink("", "./lib/kernel/host/tool-schema.ts")).toBe("lib/kernel/host/tool-schema.ts");
+		expect(resolveDocLink("", "./lib/host/tool-schema.ts")).toBe("lib/host/tool-schema.ts");
 	});
 
 	test("answers undefined for an escape past the root, and for a path that names no file", () => {
@@ -55,7 +55,7 @@ describe("withoutTargets", () => {
 
 	test("two changelogs that differ only in which file a link names read the same", () => {
 		const before = "- `lib`: a landing runs the verb ([`lib/tool-schema.ts`](./lib/tool-schema.ts))\n";
-		const after = "- `lib`: a landing runs the verb ([`lib/tool-schema.ts`](./lib/kernel/host/tool-schema.ts))\n";
+		const after = "- `lib`: a landing runs the verb ([`lib/tool-schema.ts`](./lib/host/tool-schema.ts))\n";
 		expect(withoutTargets(before)).toBe(withoutTargets(after));
 	});
 

@@ -12,7 +12,7 @@
 import { describe, expect, test } from "bun:test";
 import { graceTimer } from "../../../test/helpers/fixtures/http.ts";
 import type { ServerResponse } from "node:http";
-import type { RepeatTimer } from "../../kernel/core/timer.ts";
+import type { RepeatTimer } from "../../host/timer.ts";
 import { createSinks, KEEPALIVE_MS, MAX_BUFFERED_BYTES, RETRY_MAX_MS, RETRY_MS } from "./sink.ts";
 
 /** The head a case opens a stream with: status and headers the double ignores. */

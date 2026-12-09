@@ -8,8 +8,8 @@
 
 import { join } from "node:path";
 import { afterAll, describe, expect, test } from "bun:test";
-import { ENV_DISABLED_EXTENSIONS } from "../../lib/kernel/host/env.ts";
-import { PLAN_MODE_ENTRY_TYPE } from "../../lib/kernel/host/mode-state.ts";
+import { ENV_DISABLED_EXTENSIONS } from "../../lib/host/env.ts";
+import { PLAN_MODE_ENTRY_TYPE } from "../../lib/host/mode-state.ts";
 import { GLYPHS, STATUS_KEYS } from "../../lib/surface/tui/glyphs.ts";
 import type { BoardSession } from "./domain/session.ts";
 import { stubSession } from "../../test/helpers/board.ts";

@@ -14,11 +14,11 @@
 import { afterAll, describe, expect, test } from "bun:test";
 import { readFileSync, writeFileSync } from "node:fs";
 import { isAbsolute, join } from "node:path";
-import { ENV_DISABLED_EXTENSIONS } from "../../lib/kernel/host/env.ts";
-import { PLAN_MODE_ENTRY_TYPE } from "../../lib/kernel/host/mode-state.ts";
-import { GIT_TOOL, JOB_TOOL, WATCH_TOOL } from "../../lib/kernel/host/tool-names.ts";
-import type { Card } from "../../lib/shared/board/card.ts";
-import { promiseEvidence } from "../../lib/shared/board/sign.ts";
+import { ENV_DISABLED_EXTENSIONS } from "../../lib/host/env.ts";
+import { PLAN_MODE_ENTRY_TYPE } from "../../lib/host/mode-state.ts";
+import { GIT_TOOL, JOB_TOOL, WATCH_TOOL } from "../../lib/host/tool-names.ts";
+import type { Card } from "../../lib/record/board/card.ts";
+import { promiseEvidence } from "../../lib/record/board/sign.ts";
 import { cardFile, guardedBoard } from "../../test/helpers/board.ts";
 import { actorOf } from "./domain/session.ts";
 import { writeJoinedRecord } from "../../test/helpers/bus.ts";
@@ -77,7 +77,7 @@ describe("a session with no card in flight", () => {
 
 	test("is judged by nothing else: readers and the board's own verbs pass", () => {
 		const held = [planned()];
-		expect(gate(held, "read", { path: "lib/shared/board/card.ts" })).toBeUndefined();
+		expect(gate(held, "read", { path: "lib/record/board/card.ts" })).toBeUndefined();
 		expect(gate(held, "grep", { pattern: "lane" })).toBeUndefined();
 		expect(gate(held, "board", { action: "advance", card: "928" })).toBeUndefined();
 		expect(gate(held, "session", { action: "claim", paths: "a.ts" })).toBeUndefined();
@@ -103,7 +103,7 @@ describe("a team member holding nothing", () => {
 		// No grammar admits a read-only one any more: the `git` tool is the reader, and the lane has no
 		// say over it because it writes nothing.
 		expect(member("bash", { command: "git log -1" })).toContain("no card of yours is open");
-		expect(member("read", { path: "lib/shared/board/card.ts" })).toBeUndefined();
+		expect(member("read", { path: "lib/record/board/card.ts" })).toBeUndefined();
 		expect(member("todo", { items: [] })).toBeUndefined();
 	});
 
@@ -231,7 +231,7 @@ describe("an execute card is the boundary", () => {
 
 	test("a card that names no paths refuses the write, and asks for them", () => {
 		const held = [inExecute({ paths: [] })];
-		expect(gate(held, "write", { path: "lib/shared/board/card.ts" })).toBe(
+		expect(gate(held, "write", { path: "lib/record/board/card.ts" })).toBe(
 			"board: #928 in execute names no paths, so every write is outside it — `card edit 928 paths [...]` names the boundary.",
 		);
 		// The worktree's edge is still the first answer, because no hint the author can add reaches past it.

@@ -6,7 +6,7 @@
  */
 
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
-import { isExtensionEnabled } from "../../lib/kernel/host/env.ts";
+import { isExtensionEnabled } from "../../lib/host/env.ts";
 import { registerGitTool } from "./tool.ts";
 
 export default function git(pi: ExtensionAPI): void {

@@ -10,13 +10,13 @@
  * `browse-diff-sign` pair) are the page's stylesheet's, and a page that serves a
  * diff supplies those rules. The gutter is the comparison's alone: a whole file is
  * not a diff, and its body is `lib/surface/page/file.ts` — one counted column, no
- * sign. Loading this module loads `lib/kernel/core/highlight.ts`, which is why a
+ * sign. Loading this module loads `lib/base/highlight.ts`, which is why a
  * registration graph imports `modes.ts` or `status.ts` instead of the barrel.
  */
 
-import { escapeHtml } from "../../kernel/core/escape.ts";
-import { highlightLines, type HighlightLanguage } from "../../kernel/core/highlight.ts";
-import { createBudget, HIGHLIGHT_PLAIN_NOTE, type ScanBudget } from "../../kernel/core/highlight-scan.ts";
+import { escapeHtml } from "../../base/escape.ts";
+import { highlightLines, type HighlightLanguage } from "../../base/highlight.ts";
+import { createBudget, HIGHLIGHT_PLAIN_NOTE, type ScanBudget } from "../../base/highlight-scan.ts";
 import type { DiffLine } from "./parse.ts";
 
 /**

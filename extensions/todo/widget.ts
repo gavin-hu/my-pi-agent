@@ -12,7 +12,7 @@ import type { Theme } from "@earendil-works/pi-coding-agent";
 import { truncateToWidth, type Component } from "@earendil-works/pi-tui";
 import { SEPARATORS } from "../../lib/surface/tui/glyphs.ts";
 import { paint } from "../../lib/surface/tui/tokens.ts";
-import { currentItem } from "../../lib/shared/todo/list.ts";
+import { currentItem } from "../../lib/record/todo/list.ts";
 import { progressCount, todoLabel } from "./format.ts";
 import type { Todo } from "./types.ts";
 

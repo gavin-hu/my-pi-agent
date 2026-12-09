@@ -11,18 +11,18 @@
  */
 
 import { artifactRefusal } from "./artifact.ts";
-import { type Card, holds, MAX_NOTES, normalizeNote } from "../../../lib/shared/board/card.ts";
-import { cardRef } from "../../../lib/shared/board/card.ts";
-import { terminal } from "../../../lib/shared/board/lane.ts";
+import { type Card, holds, MAX_NOTES, normalizeNote } from "../../../lib/record/board/card.ts";
+import { cardRef } from "../../../lib/record/board/card.ts";
+import { terminal } from "../../../lib/record/board/lane.ts";
 import {
 	type Contract,
 	isVerification,
 	missingContractFields,
 	TELL_FIELDS,
-} from "../../../lib/shared/board/contract.ts";
-import { signedAs, type SignKind, signRecord, type SignRequest, speaks } from "../../../lib/shared/board/sign.ts";
+} from "../../../lib/record/board/contract.ts";
+import { signedAs, type SignKind, signRecord, type SignRequest, speaks } from "../../../lib/record/board/sign.ts";
 import type { CardOp, Prepared } from "./answer.ts";
-import type { Actor } from "../../../lib/shared/board/contract.ts";
+import type { Actor } from "../../../lib/record/board/contract.ts";
 
 /**
  * A card's notes after one more, with {@link MAX_NOTES} kept and the rest counted: one body for the two

@@ -14,8 +14,8 @@ import { tempDir, withEnv } from "../../../test/helpers/env.ts";
 import { createFakePi } from "../../../test/helpers/fakes.ts";
 import { billingCard } from "../../../test/helpers/fixtures/board-cards.ts";
 import { makeTempTracker } from "../../../test/helpers/git.ts";
-import { ENV_ROOT } from "../../../lib/kernel/host/env.ts";
-import { ensureHostIdentity } from "../../../lib/shared/session/hosts.ts";
+import { ENV_ROOT } from "../../../lib/host/env.ts";
+import { ensureHostIdentity } from "../../../lib/record/session/hosts.ts";
 import { openBoardSession } from "./session.ts";
 import { openBoard } from "./door.ts";
 

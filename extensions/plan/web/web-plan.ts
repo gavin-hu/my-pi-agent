@@ -17,7 +17,7 @@
  *   keys resume where they were instead of jumping to the top.
  */
 
-import { pageSource } from "../../../lib/kernel/core/text.ts";
+import { pageSource } from "../../../lib/base/text.ts";
 import type { ClientNode } from "../../../lib/surface/page/client/dom.ts";
 import type { ComposerDeps } from "./web-composer.ts";
 import type { BandLine } from "../doc/contract.ts";

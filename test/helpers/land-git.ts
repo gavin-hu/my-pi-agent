@@ -13,12 +13,12 @@
  */
 
 import { boardCard } from "./fixtures/board-cards.ts";
-import type { Card } from "../../lib/shared/board/card.ts";
+import type { Card } from "../../lib/record/board/card.ts";
 import { landCard } from "../../extensions/board/domain/land.ts";
 import { landScopeProblem, landSubject } from "../../extensions/board/domain/land-subject.ts";
 import { declaredSuites, suiteFileOf } from "../../extensions/board/domain/suite-declarations.ts";
 import type { LandingVerb } from "../../extensions/board/domain/verb.ts";
-import type { RunGit } from "../../lib/shared/git/runner.ts";
+import type { RunGit } from "../../lib/host/git/runner.ts";
 
 export const BASE = "1111111111111111111111111111111111111111";
 export const BRANCH = "2222222222222222222222222222222222222222";
@@ -87,7 +87,7 @@ export function cleanLanding(overrides: Record<string, Answer | Answer[]> = {}) 
 
 export const CARD: Card = boardCard("856", {
 	title: "board: land is a reviewed card's verb, not a mode exit",
-	paths: ["extensions/board/actions.ts", "lib/shared/workflow/land.ts"],
+	paths: ["extensions/board/actions.ts", "lib/record/workflow/land.ts"],
 });
 
 /** The words {@link CARD} earns from its title: `board:` is the scope, and no path outvotes it. */
@@ -96,7 +96,7 @@ export const SUBJECT = "merge(board): land is a reviewed card's verb, not a mode
 /** A card whose work is all shared helpers and whose title names no surface: the one shape the door refuses. */
 export const LIB_CARD: Card = boardCard("857", {
 	title: "a roster read of its own record",
-	paths: ["lib/shared/session/roster.ts", "lib/shared/workflow/join.ts"],
+	paths: ["lib/record/session/roster.ts", "lib/record/workflow/join.ts"],
 });
 
 /**

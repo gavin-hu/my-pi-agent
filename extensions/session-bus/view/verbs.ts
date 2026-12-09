@@ -15,7 +15,7 @@
  * a message gone now asks for that row, not for the hour that took it.
  */
 
-import { sanitizeLine } from "../../../lib/kernel/core/text.ts";
+import { sanitizeLine } from "../../../lib/base/text.ts";
 import type { Verb, VerbPress } from "../../../lib/surface/tui/verbs.ts";
 import type { SessionRow } from "../rows.ts";
 import type { BusMessage, ClaimRecord, DiscardResult } from "../types.ts";

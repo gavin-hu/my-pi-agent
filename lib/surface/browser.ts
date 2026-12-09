@@ -15,7 +15,7 @@
  */
 
 import { spawn } from "node:child_process";
-import { messageOf } from "../kernel/core/errors.ts";
+import { messageOf } from "../base/errors.ts";
 
 /** A command and its arguments, ready to spawn without a shell. */
 export interface BrowserCommand {

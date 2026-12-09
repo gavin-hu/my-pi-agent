@@ -23,8 +23,8 @@ import { Key, matchesKey, type Component, type TuiMouseEvent, type TuiMouseEvent
 import { screenHint, type ScreenHint, type ViewportRowsSource } from "./frame.ts";
 import { placeScreen, type Screen } from "./screen.ts";
 import type { TabPlace } from "./strip.ts";
-import { messageOf } from "../../kernel/core/errors.ts";
-import { plainDoor } from "../../kernel/core/text.ts";
+import { messageOf } from "../../base/errors.ts";
+import { plainDoor } from "../../base/text.ts";
 import { Field } from "./field.ts";
 import {
 	anchorHeld,

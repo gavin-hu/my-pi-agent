@@ -8,7 +8,7 @@
  * come back as an error result.
  */
 
-import { errorResult, textResult } from "../../lib/kernel/host/tool-result.ts";
+import { errorResult, textResult } from "../../lib/host/tool-result.ts";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { reuseText, toolDetails } from "../../lib/surface/tui/tool.ts";
 import {

@@ -13,11 +13,11 @@
  * answers ends the call with the stage named instead of parking the session.
  */
 
-import type { Budget } from "../../../lib/kernel/core/budget.ts";
+import type { Budget } from "../../../lib/host/budget.ts";
 import type { WebFetchConfig } from "./config.ts";
 import { extractReadable } from "./extract.ts";
 import { renderStructured } from "./structured.ts";
-import { extractPdfText, type PdfExtractor } from "../../../lib/kernel/host/pdf.ts";
+import { extractPdfText, type PdfExtractor } from "../../../lib/host/pdf.ts";
 import { createFetchRunner, type HttpRunner, type HttpResponse } from "../http.ts";
 import { decodeHtml } from "../charset.ts";
 import { assertAllowedUrl, type LookupImpl } from "./ssrf.ts";

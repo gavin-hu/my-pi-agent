@@ -11,7 +11,7 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import type { RosterSession } from "../../../lib/shared/session/roster.ts";
+import type { RosterSession } from "../../../lib/record/session/roster.ts";
 import { minuteOldCards } from "../../../test/helpers/fixtures/board-cards.ts";
 import { MAX_ROUND_LINES, roundText } from "./round.ts";
 

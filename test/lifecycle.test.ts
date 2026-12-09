@@ -12,7 +12,7 @@
 
 import { describe, expect, test } from "bun:test";
 import { join } from "node:path";
-import { createTeardown, TEARDOWN_MS } from "../lib/kernel/host/teardown.ts";
+import { createTeardown, TEARDOWN_MS } from "../lib/host/teardown.ts";
 import { extensionsDir, repo, sourceFiles, textOf } from "./helpers/scan.ts";
 
 /** A timer whose callbacks a case fires by the delay they armed, oldest first. */
@@ -82,7 +82,7 @@ function violations(text: string): string[] {
 }
 
 /** The one module outside `extensions/` that registers a shutdown for the sources it wires. */
-const PENDING_SOURCE = join(repo, "lib", "kernel/host", "pending-source.ts");
+const PENDING_SOURCE = join(repo, "lib", "host", "pending-source.ts");
 
 describe("a shutdown handler hands the host nothing to wait on", () => {
 	test("no handler is async or awaits", () => {

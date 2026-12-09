@@ -1,7 +1,7 @@
 /**
  * `shelve` and `unshelve` through the tool: what a caller sees, and what the round says next.
  *
- * The operation's gates and its clearing are `lib/shared/workflow/shelved.test.ts`; what is here is the
+ * The operation's gates and its clearing are `lib/record/workflow/shelved.test.ts`; what is here is the
  * wiring — the two verbs are published, the bound a person writes reaches the record as a moment,
  * and the board's own read is where the shelf becomes a count a lead acts on. The action lives in
  * its own suite because `tools.test.ts` is named at its height in `test/suite-sizes.test.ts`.
