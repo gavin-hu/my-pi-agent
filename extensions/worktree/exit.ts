@@ -36,44 +36,61 @@ export interface ExitOptions {
 interface BranchStanding {
 	/** The branch a merge would target, when one could be resolved. */
 	base: string | null;
-	/** Commits the branch holds that the base does not; undefined when it could not be counted. */
+	/** The ref the verdict was read against: `origin/<base>` when it answers, else `<base>`. */
+	ref: string | null;
+	/** Every ref that was asked and resolved, in the order they were asked. */
+	refs: readonly string[];
+	/** Commits the branch holds that `ref` does not; 0 when merged, undefined when it could not be counted. */
 	ahead: number | undefined;
-	/** Whether the base already contains the branch. */
+	/** Whether `ref` already contains the branch. */
 	merged: boolean;
 }
 
 /**
- * Read the branch the exit may delete against the branch a merge would land on.
+ * Read the branch the exit may delete against the trunk a merge lands on.
  *
- * Taken before removal, and in the main checkout: the branch ref outlives the
- * worktree directory, and it — not the checkout's `HEAD` — is what a delete takes.
+ * Two refs, asked in this order: the published `origin/<base>` first, then the checkout's own
+ * `<base>`. A landing merges in a detached arena cut from `origin/main` and pushes, so it never
+ * writes a checkout's local `main` — the ref a pane that has not pulled still carries — and reading
+ * the local one first is what called a landed branch unmerged (#1571).
+ *
+ * Each ref answers both questions or neither: a count taken against one ref and an ancestry test
+ * against another would call a branch one commit ahead of the trunk merged because a stale local ref
+ * happened to be level with it. The second ref is the fallback for both, which is what a repository
+ * with no remote needs, and neither ref existing is "cannot tell" rather than a quiet yes.
+ *
+ * Taken before removal, and in the main checkout: the branch ref outlives the worktree directory, and
+ * it — not the checkout's `HEAD` — is what a delete takes.
  */
 async function branchStanding(pi: ExtensionAPI, state: WorktreeState): Promise<BranchStanding> {
-	const unknown: BranchStanding = { base: null, ahead: undefined, merged: false };
+	const unknown: BranchStanding = { base: null, ref: null, refs: [], ahead: undefined, merged: false };
 	if (!state.branch) return unknown;
 	try {
-		// `origin/HEAD` names the merge target when the repository has a remote; a
-		// local-only repository has none, and the main checkout's own branch is the
-		// branch a merge would actually land on.
+		// `origin/HEAD` names the merge target when the repository has a remote; a local-only
+		// repository has none, and the main checkout's own branch is the branch a merge would land on.
 		const base =
 			(await defaultBranch(createExecRunner(pi), state.repoRoot)) ?? (await currentBranch(pi, state.repoRoot)) ?? null;
 		if (!base) return unknown;
-		// Count against the resolved base branch, not the commit recorded at entry: a
-		// worktree branch rebased onto a newer base would otherwise report every commit
-		// the base gained since, as its own, and never look merged.
 		const root = state.repoRoot;
-		const ref = (await refExists(pi, root, base))
-			? base
-			: (await refExists(pi, root, `origin/${base}`))
-				? `origin/${base}`
-				: null;
-		if (!ref) return { base, ahead: undefined, merged: false };
-		const ahead = await commitsAheadOf(pi, root, state.branch, ref);
-		return {
-			base,
-			ahead,
-			merged: ahead === 0 && (await isBranchMerged(pi, root, state.branch, ref)),
-		};
+		const refs: string[] = [];
+		for (const ref of [`origin/${base}`, base]) {
+			if (refs.includes(ref)) continue;
+			if (await refExists(pi, root, ref)) refs.push(ref);
+		}
+		// Nothing resolved is no reading at all: a fresh clone with no remote, or a store whose refs
+		// are gone, is a reason to keep the branch rather than a licence to delete it.
+		if (refs.length === 0) return { base, ref: null, refs, ahead: undefined, merged: false };
+		// The first count that was read, with the ref it was read against, is what the refusal quotes:
+		// a count git refused leaves the branch kept and the number unclaimed.
+		let read: { ref: string; ahead: number | undefined } | undefined;
+		for (const ref of refs) {
+			const ahead = await commitsAheadOf(pi, root, state.branch, ref);
+			if (ahead === 0 && (await isBranchMerged(pi, root, state.branch, ref))) {
+				return { base, ref, refs, ahead: 0, merged: true };
+			}
+			if (read === undefined || (read.ahead === undefined && ahead !== undefined)) read = { ref, ahead };
+		}
+		return { base, ref: read?.ref ?? refs[0] ?? null, refs, ahead: read?.ahead, merged: false };
 	} catch {
 		return unknown;
 	}
@@ -91,6 +108,8 @@ function handoffFrom(state: WorktreeState, standing: BranchStanding, recorded?: 
 	return {
 		branch: state.branch,
 		base: standing.base,
+		// The ref the count and the verdict came from, so the sentence can say which trunk it judged.
+		ref: standing.ref ?? undefined,
 		// A base that could not be resolved leaves the created-at count as the only lead.
 		ahead: standing.base === null ? recorded : standing.ahead,
 		commits,
@@ -199,10 +218,17 @@ export async function exitWorktree(
 	// could not name, and a refused count are each a reason to keep it.
 	if (remove && (dirty?.length ?? 0) > 0) keepBranch = true;
 	const keptFor = (): string => {
-		if (standing.ahead === undefined) return "its commits could not be counted";
+		if (standing.ahead === undefined) {
+			const asked = standing.refs.length > 0 ? ` against ${standing.refs.join(" or ")}` : "";
+			return `its commits could not be counted${asked}`;
+		}
 		if (!state.baseCommit) return "no fork point on record";
-		return `${standing.ahead} commit(s) not merged`;
+		return `${standing.ahead} commit(s) not merged into ${standing.ref ?? standing.base}`;
 	};
+	// The trunk is never a deletion target, and neither is the branch this exit stands on: a worktree
+	// attached to `<base>` reads as "contained in itself" and would otherwise delete the branch a
+	// landing publishes.
+	const trunk = state.branch === "main" || (standing.base !== null && state.branch === standing.base);
 	let removed = false;
 	// Resolved once for this command: the registry is state, and it lives with the rest of the
 	// repository's state rather than beside the checkouts.
@@ -225,6 +251,8 @@ export async function exitWorktree(
 			if (state.branch) {
 				if (keepBranch) {
 					lines.push(`Kept branch ${state.branch}`);
+				} else if (trunk) {
+					lines.push(`Kept branch ${state.branch}: the trunk is never a deletion target`);
 				} else if (standing.ahead !== 0 || !state.baseCommit) {
 					lines.push(`Kept branch ${state.branch} (${keptFor()}; delete it yourself if unwanted)`);
 				} else {
