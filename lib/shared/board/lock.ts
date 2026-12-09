@@ -47,10 +47,10 @@ import { ensurePrivateDir, FILE_MODE } from "../../kernel/core/files.ts";
 const provenance = () => import("./write.ts");
 
 /** How long one acquisition waits for a live holder before answering nothing. */
-export const LOCK_WAIT_MS = 100;
+const LOCK_WAIT_MS = 100;
 
 /** An age past which a lock is abandoned: a board read and a rename never take this long. */
-export const LOCK_STALE_MS = 2_000;
+const LOCK_STALE_MS = 2_000;
 
 /** How long one acquisition sleeps between attempts. */
 const POLL_MS = 2;

@@ -62,17 +62,17 @@ than a row in a table.
 | [`kernel/host/bus-request.ts`](./kernel/host/bus-request.ts) | The one-shot request/response over `pi.events`: `BusAnswer`, `BusRequest`, `requestOverBus`, `answerOn`, `ANSWER_BOUND_MS`. |
 | [`kernel/host/child.ts`](./kernel/host/child.ts) | One supervised child: `ChildSlot`, `ChildSink`, `createChildSupervisor`, `KILL_GRACE_MS`. |
 | [`kernel/host/config.ts`](./kernel/host/config.ts) | The `bytefly.json` document and its atomic writers: `loadConfigFile`, `SHARED_CONFIG_FILE`, `configSection`, `configValueAt`, `loadConfigSection`, `configStamp`, `sameConfigStamp`, `ConfigStamp`, `writeConfigFile`, `writeConfigSection`, `writeConfigValue`, `writeConfigValueAt`, `writeConfigValuesAt`, `unsetConfigValueAt`. |
-| [`kernel/host/effects.ts`](./kernel/host/effects.ts) | The surfaces a call can land on, as a vocabulary: `EFFECT_CLASSES`, `EffectClass`. |
+| [`kernel/host/effects.ts`](./kernel/host/effects.ts) | The surfaces a call can land on, as a vocabulary: `EffectClass`. |
 | [`kernel/host/env.ts`](./kernel/host/env.ts) | Env-var contracts: `ENV_ROOT`, `worktreeRoot`, `resolveEffectiveCwd`, `effectiveRealCwd`, `extensionEnablement`, `ENV_DISABLED_EXTENSIONS`. |
 | [`kernel/host/events.ts`](./kernel/host/events.ts) | The inter-extension `pi.events` channels and payloads: `JOB_FINISHED_CHANNEL`, `SUBAGENT_FINISHED_CHANNEL`, `WORKTREE_CHANGED_CHANNEL`, and their event types. |
-| [`kernel/host/interaction.ts`](./kernel/host/interaction.ts) | The remote-interaction channel: `INTERACTION_TURN_KEY`, `markRemoteTurn`, `InteractionChannel`, `setPromptTimeout`, `isRemoteTurn`, `remoteLanguage`, `dialogLanguage`, `supportsCustomUI`, `askHuman`, `timeoutMs`. |
+| [`kernel/host/interaction.ts`](./kernel/host/interaction.ts) | The remote-interaction channel: `INTERACTION_TURN_KEY`, `markRemoteTurn`, `InteractionChannel`, `setPromptTimeout`, `isRemoteTurn`, `dialogLanguage`, `supportsCustomUI`, `askHuman`, `timeoutMs`. |
 | [`kernel/host/mode-entry.ts`](./kernel/host/mode-entry.ts) | A mode's entry and its refusals: `READ_ONLY_SUMMARY`, `PLAN_CONSENT`, `planConsent`, `PLAN_ENTER_REQUEST`, `PLAN_TOGGLE_REQUEST`, `PLAN_LEAVE_REQUEST`, `PlanModeRequest`, `isPlanExtensionLoaded`, `requestPlanMode`, `requestPlanToggle`, `requestPlanLeave`, `modeRefusal`. |
 | [`kernel/host/mode-state.ts`](./kernel/host/mode-state.ts) | Plan mode as the branch carries it: `SessionMode`, `PLAN_MODE_ENTRY_TYPE`, `lastModeState`, `modeOf`, `isPlanModeEnabled`. |
 | [`kernel/host/notice.ts`](./kernel/host/notice.ts) | The shared transcript notice: `NOTICE_TYPE`, `NoticeDetails`, `NoticeItem`, `noticeMessage`, `isNotice`, `pruneStaleNotices`, `retainNewest`. |
-| [`kernel/host/pdf.ts`](./kernel/host/pdf.ts) | The optional `unpdf` seam shared by `web-access` and `file-read`: `pdfGuidance`, `PdfUnavailableError`, `pdfTextFromResult`, the lazy `extractPdfText`. |
+| [`kernel/host/pdf.ts`](./kernel/host/pdf.ts) | The optional `unpdf` seam shared by `web-access` and `file-read`: the lazy `extractPdfText`. |
 | [`kernel/host/teardown.ts`](./kernel/host/teardown.ts) | A shutdown that hands the host nothing: `createTeardown`, `TEARDOWN_MS`, `StartHandle`, `CloseOptions`, `Teardown`. |
 | [`kernel/host/pi-invocation.ts`](./kernel/host/pi-invocation.ts) | `getPiInvocation`: how to launch a nested `pi` process, shared by `subagent`. |
-| [`kernel/host/policy.ts`](./kernel/host/policy.ts) | A call's effect: `EFFECTS`, `effectOf`, `classOfTool`, `isClassified`, `WORKSPACE_READERS`, `takesPath`, `isBoardWork`, `isSubagentWork`, `isWork`, `isFileWrite`, `stack`, `Mode`, `Judge`, `Policy`. |
+| [`kernel/host/policy.ts`](./kernel/host/policy.ts) | A call's effect: `EFFECTS`, `effectOf`, `classOfTool`, `isClassified`, `WORKSPACE_READERS`, `takesPath`, `isWork`, `isFileWrite`, `stack`, `Mode`, `Judge`, `Policy`. |
 | [`kernel/host/rails.ts`](./kernel/host/rails.ts) | Above-editor widget ordering (`goal` → `todo`) and dock-screen suppression, carried on `pi.events`. |
 | [`kernel/host/pending-source.ts`](./kernel/host/pending-source.ts) | The drain's source half: `registerPendingChannel`, `PendingSourceOptions`, `PendingSource` — arm, answer, settle. |
 | [`kernel/host/serve-config.ts`](./kernel/host/serve-config.ts) | The `serve` section of `bytefly.json`: `ServeConfig`, `DEFAULT_SERVE_CONFIG`, `normalizeServeConfig`, `loadServeConfig`. |
@@ -102,7 +102,7 @@ than a row in a table.
 | [`shared/board/mark.ts`](./shared/board/mark.ts) | What kind of work a card is, and whether it breaks an existing user: `CARD_TYPES`, `normalizeType`, `normalizeBreaking`, `breakingOf`, `PRIORITIES`, `normalizePriority`, `priorityOf`, `priorityRank`. |
 | [`shared/board/pile.ts`](./shared/board/pile.ts) | Reading the pile: `readCard`, `scanPile`. |
 | [`shared/board/live-plans.ts`](./shared/board/live-plans.ts) | `livePlanPaths`, `boardBesidePlanStore`. |
-| [`shared/board/settings.ts`](./shared/board/settings.ts) | The `board` and `team` sections of `bytefly.json`: `MAX_WIP`, `WipLimits`, `DEFAULT_WIP`, `normalizeWip`, `readWipSettings`, `TeamConfig`, `DEFAULT_TEAM_CONFIG`, `MAX_TEAMMATES`, `normalizeTeamConfig`, `normalizeTeammates`, `readTeamConfig`, `BoardWaiver`, `DEFAULT_WAIVER`, `normalizeWaiver`, `readWaiverSetting`. |
+| [`shared/board/settings.ts`](./shared/board/settings.ts) | The `board` and `team` sections of `bytefly.json`: `MAX_WIP`, `WipLimits`, `DEFAULT_WIP`, `normalizeWip`, `readWipSettings`, `TeamConfig`, `DEFAULT_TEAM_CONFIG`, `MAX_TEAMMATES`, `normalizeTeamConfig`, `readTeamConfig`, `BoardWaiver`, `DEFAULT_WAIVER`, `normalizeWaiver`, `readWaiverSetting`. |
 | [`shared/board/lane.ts`](./shared/board/lane.ts) | The lanes, and the one park: `LANES`, `Lane`, `isLane`, `laneOf`, `Waiting`/`isWaiting`/`normalizeWaiting`, `MAX_WAITING`, `OWNERLESS_LANES`, `terminal`, `pulled`, `laneIndex`. |
 | [`shared/board/contract.ts`](./shared/board/contract.ts) | What a card promises: the three fields, the completeness gate, the sign an edit drops. |
 | [`shared/board/sign.ts`](./shared/board/sign.ts) | The signature's record — `SignRecord`, `SignKind`, `isSign`, `SignRequest`/`isSignRequest`, `PERSON_LABEL`/`PERSON_SIGN`, `personActor`/`isPerson`, `signWord`, `signMark`/`penMark`, `signedAs`, `PenHand`/`penHand`, and `speaks`/`promiseOf` for which one still speaks. |
@@ -110,7 +110,7 @@ than a row in a table.
 | [`shared/store-paths.ts`](./shared/store-paths.ts) | Moving a store to its repository key: `migrateStoreDir` and its answers. |
 | [`shared/board/id.ts`](./shared/board/id.ts) | Card numbering and spelling: `nextCardId`, `canonicalCardId`, `normalizeCardId`, `cardRef`, `cardArg`, `cardRefOf`. |
 | [`shared/board/path.ts`](./shared/board/path.ts) | Every name in a board's directory: the three piles, `NEXT_ID_FILE`, `boardPaths`, `boardDirFor`, `presenceDirFor` and a card's `fileNameFor`. |
-| [`shared/board/lock.ts`](./shared/board/lock.ts) | The board's write lock: `lockBoard`, `.lock-board`, `LOCK_WAIT_MS`, `LOCK_STALE_MS`. |
+| [`shared/board/lock.ts`](./shared/board/lock.ts) | The board's write lock: `lockBoard`, `.lock-board`. |
 | [`shared/board/write.ts`](./shared/board/write.ts) | Publishing one file, and removing one only when proved: `serialize`, `writeCardFile`, `publishCard`, `writeEnded`, `moveCard`, `renameInto`, `sweepTemps`, `removeIfProven`. |
 | [`shared/team/name.ts`](./shared/team/name.ts) | The take: which name a session answers to, and the pool it draws from (`takeName`, `wearerOf`, `freeNames`, `takenNotice`). |
 | [`shared/team/retirement.ts`](./shared/team/retirement.ts) | The retirement document: `TEAM_FILE`, `TeamNames`, `Retirement`, `asTeamNames`, `teamFile`. |
@@ -119,7 +119,7 @@ than a row in a table.
 | [`shared/session/hosts.ts`](./shared/session/hosts.ts) | Machine records: `HostRecord`, `HostIdentity`, `readHosts`, `readHostIdentity`, `ensureHostIdentity`. |
 | [`shared/session/record.ts`](./shared/session/record.ts) | A document's shape: `SessionRecord`, `ClaimRecord`, `SessionMode`, the parsers, `claimsWithLiveLabels`, `seenOf`. |
 | [`shared/session/details.ts`](./shared/session/details.ts) | The extensions' half of a record, stored and never read: `SessionDetails`, `MAX_DETAIL_CHARS`, `MAX_DETAIL_KEYS`, `withDetails`. |
-| [`shared/session/temps.ts`](./shared/session/temps.ts) | The debris a crashed writer leaves: `dropStaleTemps`, `TEMP_TTL_MS`. |
+| [`shared/session/temps.ts`](./shared/session/temps.ts) | The debris a crashed writer leaves: `dropStaleTemps`. |
 | [`shared/team/teammate.ts`](./shared/team/teammate.ts) | The team's key on a session: `TEAM_KEY`, `Teammate`, `TeammateRow`, `teammateOf`, `teamPatch`, `namedRows`, `displayName`, `labelOf`. |
 | [`shared/session/roster.ts`](./shared/session/roster.ts) | The bus as rows: `RosterSession`, `recordFacts`, `rosterStateOf`, `SESSION_TTL_MS`, `sessionRow`, `PeerRow`, `peerRowOf`, `peerOf`, `lookupPeer`, `addressable`, `peerNamed`, `peerAlarm`, `ALARM_REASON`. |
 | [`shared/session/roster-read.ts`](./shared/session/roster-read.ts) | The disk: `readRoster`, `readTeam`, `TeamRead`, `TeamReadOptions`. |
