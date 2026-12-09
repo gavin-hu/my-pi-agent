@@ -158,7 +158,7 @@ describe("web components", () => {
 	});
 
 	test("keeps the Bytefly palette out of the component literals", () => {
-		for (const hex of ["#0d1117", "#35d0e0", "#e3b341", "#7bd88f", "#ff6b6b"]) {
+		for (const hex of ["#0d1117", "#35d0e0", "#ea7f28", "#7bd88f", "#ff6b6b"]) {
 			expect(WEB_COMPONENTS_CSS).not.toContain(hex);
 		}
 	});

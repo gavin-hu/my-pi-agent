@@ -8,7 +8,7 @@
  * proves what the numbers then do. The second half proves *when* it reads: a document written while
  * the session runs is obeyed by the next call, so a person who changes a setting does not restart.
  *
- * It is its own suite because `store.test.ts` is named at its height in `test/suite-sizes.test.ts`,
+ * It is its own suite because `store.test.ts` is named at its height in `test/gates/rules/suite-sizes.ts`,
  * and a named suite may not grow.
  */
 

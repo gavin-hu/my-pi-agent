@@ -39,6 +39,7 @@ import { scriptsSurface } from "./rules/scripts-surface.ts";
 import { sharedHome } from "./rules/shared-home.ts";
 import { skillDocs } from "./rules/skill-docs.ts";
 import { suiteSizes } from "./rules/suite-sizes.ts";
+import { testDocs } from "./rules/test-docs.ts";
 import { themeRamp } from "./rules/theme-ramp.ts";
 import { tuiExpandKey } from "./rules/tui-expand-key.ts";
 import { tuiFocusGetter } from "./rules/tui-focus-getter.ts";
@@ -76,6 +77,7 @@ export const LAWS: readonly Law[] = [
 	sharedHome,
 	skillDocs,
 	suiteSizes,
+	testDocs,
 	themeRamp,
 	tuiExpandKey,
 	tuiFocusGetter,

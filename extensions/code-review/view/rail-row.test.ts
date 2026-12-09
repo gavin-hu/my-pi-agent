@@ -2,7 +2,7 @@
  * The rail's row shape, in a browser: no line for the state, no rule on its left edge.
  *
  * A split out of `interaction.test.ts` rather than an addition to it: that suite is at its
- * recorded height in `test/suite-sizes.test.ts`, and a height only falls (#817). What landed
+ * recorded height in `test/gates/rules/suite-sizes.ts`, and a height only falls (#817). What landed
  * here is one subject — how much room a row spends and which marks it wears — while that suite
  * keeps the page's interactions (a draft across a moved diff, the rail following the place).
  *

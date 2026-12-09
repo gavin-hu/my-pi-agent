@@ -14,7 +14,7 @@
  *
  * The caps are measured here, not quoted: a skill is prompt text, and a ceiling that only ever
  * rises is a document nobody edited. The description is the one line paid on every request, so it
- * is held to the budget `test/next-skill.test.ts` set for the same reason.
+ * is held to the budget `test/gates/rules/next-skill.ts` set for the same reason.
  */
 
 import { existsSync, readdirSync } from "node:fs";
