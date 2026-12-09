@@ -7,7 +7,7 @@
  * reads the contract's command, runs it before anything is written, and hands the store a result
  * (or refuses with a sentence that names the command). It is its own suite because
  * `extensions/board/signs.test.ts` is at the 400-line bar and a suite that is named in
- * `test/suite-sizes.test.ts` may not gain a line.
+ * `test/gates/rules/suite-sizes.ts` may not gain a line.
  */
 
 import { afterAll, describe, expect, test } from "bun:test";

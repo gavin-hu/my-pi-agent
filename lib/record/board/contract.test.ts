@@ -308,7 +308,7 @@ describe("isContract and isSign", () => {
 
 describe("a plan file another card records", () => {
 	// The record's suite rather than the step's: `rules.test.ts` holds `describe("the contract")` at a
-	// declared 673 in `test/suite-sizes.test.ts`, where an entry may only fall — so this pair lives beside
+	// declared 673 in `test/gates/rules/suite-sizes.ts`, where an entry may only fall — so this pair lives beside
 	// the record the collision protects instead of costing that file a split. Both cases run through
 	// `applyOp`, because the rule is the state machine's and not a helper's.
 	test("is refused, naming the card that holds it", () => {

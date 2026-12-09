@@ -11,7 +11,7 @@ A name is a verb when the verb is the whole errand (`check`, `format`), or `<ver
 one member of it, so a command says what kind of work it is before it says what it is about.
 `package.json` repeats no name twice and no value is a bare alias of another script: a value names
 the file it runs, or chains the commands it runs (`check` and `check:all` name `scripts/check.ts`,
-which runs the chain itself). `test/scripts-surface.test.ts` holds both halves — the verbs this
+which runs the chain itself). `test/gates/rules/scripts-surface.ts` holds both halves — the verbs this
 surface has, and the rule a value follows.
 
 | Command | What it does |
@@ -123,5 +123,5 @@ is the place for that, not the capture loop.
 A doc may only say `bun run <name>`: give the script a `package.json` entry and a
 row in the [Commands](#commands) table here.
 A `bun run` aimed at a file path rather than a declared script is refused by
-`test/scripts-surface.test.ts`, so a command cannot be documented without being
+`test/gates/rules/scripts-surface.ts`, so a command cannot be documented without being
 discoverable and renameable.

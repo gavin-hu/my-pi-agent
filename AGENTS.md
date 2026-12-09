@@ -41,7 +41,7 @@ breaks first; a rule naming a test is gated by it.
 - `bun test <path>` is one suite, `bun test <dir>/` one area. A document or an asset reaches
   no suite, so add `bun test test/` to a docs or capture change. `PI_SLOW_TESTS=1` turns on
   the gated git suites.
-- There is no linter: `test/conventions.test.ts` bans `any`, `TODO`, a suppression comment
+- There is no linter: `test/gates/rules/conventions.ts` bans `any`, `TODO`, a suppression comment
   and commented-out code in source, and `mock.module`, a real timer and a wall-clock read in
   a test.
 
@@ -70,7 +70,7 @@ A landing is a merge, not a rebase and not a release.
   `host/` (the machine) — a floor that read a file could not be lifted out of this package.
 - A `lib/` module's home is derived from who reaches it: two entries share it, one entry
   owes it to that entry, a script keeps it in `lib/`, and a module only a suite reaches
-  belongs with that suite (`test/shared-home.test.ts`).
+  belongs with that suite (`test/gates/rules/shared-home.ts`).
 - A runtime dependency loads with `import()` inside the function that needs it, never at an
   extension's module scope; host packages (`@earendil-works/pi-*`, `typebox`) stay in
   `peerDependencies` with a `"*"` range (`test/dependencies.test.ts`).
@@ -80,8 +80,8 @@ A landing is a merge, not a rebase and not a release.
 - Past 600 lines a module, past 400 a suite, or past 25 source modules a directory is named
   in the ratchet that owns it, at its exact height or count, which may only fall; a split
   deletes the row. The bar is a ceiling, not a shelf, and it is measured on the tip you
-  present — check it again after merging `main` (`test/module-sizes.test.ts`,
-  `test/suite-sizes.test.ts`).
+  present — check it again after merging `main` (`test/gates/rules/module-sizes.ts`,
+  `test/gates/rules/suite-sizes.ts`).
 
 ## Docs
 
@@ -96,7 +96,7 @@ A landing is a merge, not a rebase and not a release.
   derives it with `bun run sync:changelog`.
 - A test file is declared in `test/suite-manifest.ts`: beside the extension or `lib/`
   subsystem it covers, or a package-level contract under `test/`'s `ROOT_SUITES`
-  (`test/layout.test.ts`).
+  (`test/gates/rules/layout.ts`).
 
 ## Release
 

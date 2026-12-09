@@ -9,7 +9,7 @@
  * sign's message keeps.
  *
  * It is its own suite because `tools.test.ts` is named at its height in
- * `test/suite-sizes.test.ts`, and a named suite may not gain a line.
+ * `test/gates/rules/suite-sizes.ts`, and a named suite may not gain a line.
  */
 
 import { afterAll, describe, expect, test } from "bun:test";
