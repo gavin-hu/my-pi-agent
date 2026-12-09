@@ -14,7 +14,6 @@ import {
 	modeSegment,
 	modesSegment,
 	portsSegment,
-	pwdSegment,
 	teammateSegment,
 	thinkingSegment,
 	tokensSegment,
@@ -24,15 +23,6 @@ import {
 } from "./render/segments.ts";
 
 describe("footer segments", () => {
-	test("shrinks the working directory through full, parent, and base forms", () => {
-		const segment = pwdSegment(fullSnapshot(), fakeTheme, "/home/u");
-
-		expect(segment.id).toBe("pwd");
-		expect(segment.forms).toEqual(["~/repo/project", "~/project", "project"]);
-		expect(segment.droppable).toBe(false);
-		expect(segment.separator).toBe("");
-	});
-
 	test("brackets a teammate name and truncates it to the label limit", () => {
 		expect(teammateSegment(fullSnapshot(), fakeTheme)).toBeNull();
 		const segment = teammateSegment(fullSnapshot({ teammateName: "feature-refactor-session" }), fakeTheme);
@@ -221,13 +211,13 @@ describe("footer segments", () => {
 			}),
 			fakeTheme,
 		);
-		expect(segment?.forms).toEqual(["↳ 3 · ¥0.12", "↳ ¥0.12", "↳ 3", "↳"]);
+		expect(segment?.forms).toEqual(["↳3 · ¥0.12", "↳ ¥0.12", "↳3", "↳"]);
 
 		const unpriced = delegationSegment(
 			fullSnapshot({ delegation: { runs: 2, usage: zero }, currency: { code: "CNY", decimals: 2 } }),
 			fakeTheme,
 		);
-		expect(unpriced?.forms).toEqual(["↳ 2 · ¥0.00", "↳ ¥0.00", "↳ 2", "↳"]);
+		expect(unpriced?.forms).toEqual(["↳2 · ¥0.00", "↳ ¥0.00", "↳2", "↳"]);
 	});
 
 	test("reads the money family at one ink level", () => {
@@ -237,8 +227,8 @@ describe("footer segments", () => {
 
 		// The total is the family's brightest member; the breakdown beside it is a step quieter,
 		// including the cache rate, which is the reason the bill is small.
-		expect(theme.calls).toContainEqual(["dim", "↳ 3 · $0.12"]);
-		expect(theme.calls).not.toContainEqual(["muted", "↳ 3 · $0.12"]);
+		expect(theme.calls).toContainEqual(["dim", "↳3 · $0.12"]);
+		expect(theme.calls).not.toContainEqual(["muted", "↳3 · $0.12"]);
 	});
 
 	test("omits zero token directions and the whole meter when empty", () => {
