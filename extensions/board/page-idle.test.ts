@@ -22,7 +22,7 @@ import { testMountSource } from "../../test/helpers/serve.ts";
 import { makeTempTracker } from "../../test/helpers/git.ts";
 import { createBoardPage, IDLE_FIRST_MS, IDLE_STOP_MS } from "./page.ts";
 import { noteOf, servedPage } from "../../test/helpers/board-page.ts";
-import { readPointer } from "./domain/page-pointer.ts";
+import { readPointer } from "./card/page-pointer.ts";
 import { stubDeferred } from "../../test/helpers/board.ts";
 
 const temps = makeTempTracker();

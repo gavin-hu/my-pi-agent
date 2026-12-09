@@ -8,7 +8,7 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import { type LandRow, landCard, parseNumstat } from "./domain/land.ts";
+import { type LandRow, landCard, parseNumstat } from "./card/land.ts";
 import {
 	ARENA,
 	BASE,

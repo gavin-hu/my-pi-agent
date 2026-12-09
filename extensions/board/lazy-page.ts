@@ -10,7 +10,7 @@
  * The loader is a seam: a test drives the proxy without a socket.
  */
 
-import type { BoardSession } from "./domain/session.ts";
+import type { BoardSession } from "./card/session.ts";
 import { lazy } from "../../lib/host/lazy.ts";
 import type { BoardPage, BoardPageDeps } from "./page.ts";
 

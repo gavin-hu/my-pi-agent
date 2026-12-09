@@ -167,7 +167,7 @@ export interface SeatFile {
 	now: number;
 	/**
 	 * A suite's seam: runs after the record is renamed into place and before it is read back — and, for
-	 * a drop, after the copy is taken aside so a case can race it.
+	 * a drop, after the drop has read its copy and before that copy is taken aside.
 	 *
 	 * That instant is the one a local lock cannot order — the window a sync client delivers the
 	 * other machine's copy in — so a case stands here and writes the rival it means to lose to.

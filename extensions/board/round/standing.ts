@@ -14,7 +14,7 @@ import type { ExtensionCommandContext } from "@earendil-works/pi-coding-agent";
 import { labelKey } from "../../../lib/record/session/who.ts";
 import type { RosterSession } from "../../../lib/record/session/roster.ts";
 import { namesOf } from "../../../lib/base/text.ts";
-import type { BoardSession } from "../domain/session.ts";
+import type { BoardSession } from "../card/session.ts";
 
 /** A session as the roster reads it. */
 export interface StandingActor {
@@ -40,7 +40,7 @@ export async function joinClause(input: {
 	 * Taken rather than imported: `joinClause`'s only caller is `round/commands.ts`, and a second
 	 * `import()` here would be a second deferred site for two modules the record already loads.
 	 */
-	namePool: typeof import("../domain/join.ts").namePool;
+	namePool: typeof import("../card/join.ts").namePool;
 	freeNames: typeof import("../../../lib/record/team/name.ts").freeNames;
 }): Promise<string> {
 	const { freeNames, namePool } = input;

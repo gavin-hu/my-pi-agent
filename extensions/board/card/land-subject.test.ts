@@ -228,8 +228,8 @@ describe("landSubject", () => {
 		const paths = [
 			"lib/session",
 			"lib/README.md",
-			"extensions/board/domain/join.ts",
-			"extensions/board/domain/join.test.ts",
+			"extensions/board/card/join.ts",
+			"extensions/board/card/join.test.ts",
 			"extensions/bytefly/footer",
 			"extensions/board",
 			"docs/extensions/bytefly.md",

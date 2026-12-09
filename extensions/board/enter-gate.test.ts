@@ -11,7 +11,7 @@
 import { afterAll, describe, expect, test } from "bun:test";
 import { PLAN_MODE_ENTRY_TYPE } from "../../lib/host/mode-state.ts";
 import { guardedBoard } from "../../test/helpers/board.ts";
-import { actorOf } from "./domain/session.ts";
+import { actorOf } from "./card/session.ts";
 import { tempDir } from "../../test/helpers/env.ts";
 import { boardCard } from "../../test/helpers/fixtures/board-cards.ts";
 import { makeTempTracker } from "../../test/helpers/git.ts";
