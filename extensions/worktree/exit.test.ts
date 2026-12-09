@@ -10,7 +10,7 @@
 import { afterAll, describe, expect, test } from "bun:test";
 import { existsSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { execP, makeRepo } from "../../test/helpers/git.ts";
+import { execP, gitOk, makeRepo, makeRepoWithRemote } from "../../test/helpers/git.ts";
 import { runSlowSuites } from "../../test/helpers/slow-suite.ts";
 import {
 	bootWorktree,
@@ -92,6 +92,73 @@ describe.skipIf(!runSlowSuites)("the branch an exit may delete", () => {
 		expect(text).toContain("Deleted branch worktree-landed");
 		expect(text).toContain("Handoff: worktree-landed is merged into main — nothing to merge.");
 		expect((await execP("git", ["branch"], { cwd: repo })).stdout).not.toContain("worktree-landed");
+	});
+
+	test("deletes a branch the published trunk took in while the checkout's main is behind", async () => {
+		const { repo, remote } = await makeRepoWithRemote();
+		temps.track(repo);
+		temps.track(remote);
+		const harness = await bootWorktree(repo);
+		await harness.action("enter", { name: "landed" });
+		const dir = managedPath(repo, "landed");
+		await commitIn(dir, "work.txt");
+		// The landing, reproduced as `card land` does it: a `--no-ff` merge made in a detached arena cut
+		// from `origin/main`, pushed. The checkout's own `main` never moves, which is the state that used
+		// to make this branch read as unmerged.
+		await gitOk(["switch", "--detach", "origin/main"], repo);
+		await gitOk(["merge", "--no-ff", "-m", "land the work", "worktree-landed"], repo);
+		await gitOk(["push", "-q", "origin", "HEAD:main"], repo);
+		await gitOk(["switch", "main"], repo);
+
+		const result = await harness.action("exit", { remove: true });
+		const text = result.content[0].text;
+
+		expect(text).toContain("Deleted branch worktree-landed");
+		expect(text).toContain("Handoff: worktree-landed is merged into origin/main — nothing to merge.");
+		expect((await execP("git", ["branch"], { cwd: repo })).stdout).not.toContain("worktree-landed");
+		// The premise, restated: the checkout's own trunk is still behind the landing.
+		expect((await execP("git", ["merge-base", "--is-ancestor", "origin/main", "main"], { cwd: repo })).code).not.toBe(
+			0,
+		);
+	});
+
+	test("names both refs when neither trunk contains the branch", async () => {
+		const { repo, remote } = await makeRepoWithRemote();
+		temps.track(repo);
+		temps.track(remote);
+		const harness = await bootWorktree(repo);
+		await harness.action("enter", { name: "unpushed" });
+		const dir = managedPath(repo, "unpushed");
+		await commitIn(dir, "work.txt");
+
+		const result = await harness.action("exit", { remove: true });
+		const text = result.content[0].text;
+
+		// The count is the published trunk's, and the sentence says so: unpublished is a different
+		// repair from unfetched, and a reader has to be able to tell them apart.
+		expect(text).toContain("Kept branch worktree-unpushed (1 commit(s) not merged into origin/main");
+		expect(text).toContain("Handoff: worktree-unpushed is 1 commit ahead of origin/main.");
+		// The sentence names the ref the verdict read; the command names the branch a person merges
+		// into, because `git switch origin/main` is not a branch anyone lands on.
+		expect(text).toContain("git switch main && git merge --no-ff worktree-unpushed");
+		expect((await execP("git", ["branch"], { cwd: repo })).stdout).toContain("worktree-unpushed");
+	});
+
+	test("never deletes the trunk, even when it reads as contained in itself", async () => {
+		const repo = temps.track(await makeRepo("pi-wt-exit-trunk-"));
+		const harness = await bootWorktree(repo);
+		// The one state where the branch an exit would delete is the trunk: a worktree attached to
+		// `main`, which git only allows while the checkout itself sits on another branch. The count
+		// against `main` is zero because a branch contains itself, so the guard is the whole refusal.
+		await gitOk(["switch", "-c", "elsewhere"], repo);
+		await gitOk(["worktree", "add", managedPath(repo, "trunk"), "main"], repo);
+		await harness.action("enter", { path: managedPath(repo, "trunk") });
+
+		const result = await harness.action("exit", { remove: true });
+		const text = result.content[0].text;
+
+		expect(text).toContain("Kept branch main: the trunk is never a deletion target");
+		expect((await execP("git", ["branch"], { cwd: repo })).stdout).toContain("main");
 	});
 
 	test("keeps a worktree holding uncommitted files instead of discarding them", async () => {

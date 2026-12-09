@@ -51,14 +51,20 @@ A value resolves in three layers, each later one over the previous:
 A key set in the project file overrides the same key from the global file; a key
 the project file leaves out keeps the global value. `worktree` is the exception:
 it reads its project document from the repository root, not the effective working
-directory, so the setting follows the checkout rather than a worktree inside it.
+directory, so the setting follows the checkout rather than a worktree inside it. The
+board and `/bytefly settings` resolve Project the same way: both read and write the
+checkout's `.pi/bytefly.json`, so a document hand-written inside a worktree is not
+what the screen shows you and not what the board obeys. The sections whose readers
+take the session's own directory — `chrome`, `price` and `notify` among them — still
+see the worktree's copy, so edit the checkout's file when you mean the repository's
+setting.
 The last file that states a value wins, and the settings screen writes a single key
 into whichever file the scope selector names.
 
 | Scope | File | Applies to | Written by |
 |---|---|---|---|
 | Global | `<agent-dir>/bytefly.json` | every session on this machine | the settings screen's **Global** scope, or a hand edit |
-| Project | `<cwd>/.pi/bytefly.json` | this project (for `worktree`, the repository root) | the settings screen's **Project** scope, or a hand edit |
+| Project | `<cwd>/.pi/bytefly.json` | this project (for the board, `/bytefly settings` and `worktree`, the repository root) | the settings screen's **Project** scope, or a hand edit |
 
 Three exceptions are worth knowing:
 

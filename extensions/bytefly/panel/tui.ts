@@ -10,7 +10,7 @@
  * The component owns the place, the filter, the pending toggle chain, the settings editor and the
  * merged models. It is derived: every render rebuilds from the picker runtime, the skill index or the
  * settings surface, and the base keeps the cursor on its row by id. There is no pointer path and no
- * help body: six keys, and the hint row names them.
+ * help body: seven keys, and the hint row names them.
  *
  * Two carets are the screen's own and never the field's: the `/` query and the value a setting is
  * being typed into. Both edit **inside** the list — the row stays drawn — so `onKey` claims every key
@@ -374,6 +374,9 @@ export class PanelComponent extends DockListScreen<PanelEntry> {
 				return;
 			case "act":
 				this.activate();
+				return;
+			case "scope":
+				this.switchScope();
 				return;
 			case "reset":
 				this.resetFocused();

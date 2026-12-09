@@ -38,6 +38,8 @@ export const GLYPHS = {
 	arrow: "→",
 	plan: "≡",
 	lead: "⚑",
+	/** Two sessions joined into one team: the mark the footer's first cell wears. */
+	joined: "⋈",
 	jobsRunning: "▸",
 	jobsFailure: "✗",
 	stopped: "⊘",
@@ -125,6 +127,7 @@ export const GLYPH_SPECS: { readonly [K in GlyphName]: GlyphFacts } = {
 	arrow: { ink: "line", width: "ambiguous", says: "one state becomes another", also: ["separator"], prose: true },
 	plan: { ink: "line", width: "ambiguous", says: "the plan, as a written list" },
 	lead: { ink: "solid", width: "neutral", says: "the seat is held" },
+	joined: { ink: "line", width: "neutral", says: "a session joined to a team" },
 	jobsRunning: { ink: "solid", width: "neutral", says: "a job is running", also: ["fold closed"] },
 	jobsFailure: { ink: "line", width: "neutral", says: "a job failed" },
 	stopped: { ink: "outline", width: "neutral", says: "stopped, not failed" },

@@ -1,20 +1,23 @@
 /**
  * Turn a `StatusSnapshot` into the two footer lines.
  *
- * Line 1 — the place and the news. Left, anchored: what this session is and where its work
- * lands — the mode, the teammate, `⎇ branch · ⑂ worktree · ◉ port`. Right, right-aligned: the
- * alert and the records nothing could price — the two facts a reader has to act on — then the
- * remaining status chips. Line 2 — meters: the context gauge, the window, the
- * spend, the child-run share, the tokens, the cache; and on the right the model and
+ * Line 1 — the place: who holds this session and where its work lands. Left, anchored: the teammate's
+ * name, then `my-pi-agent · ⎇ branch · ⑂ worktree · ◉ port`. Right, right-aligned: the alert and the
+ * records nothing could price — the two facts a reader has to act on — then the remaining status chips.
+ * Line 2 — the session's state and its meters: the mode at column 0, then the context gauge, the
+ * window, the spend, the child-run share, the tokens and the cache; and on the right the model and the
  * thinking level.
  *
- * The split is one job per row and one claim per zone. A place does not move because a chip
- * arrived, so the left zone is anchored and the right zone grows leftwards from the margin;
- * and the mode leads row 1 because it is the one always-present fact, which leaves the gauge at
- * column 0 of row 2 — a mode change used to shift every meter on the row by its own width.
+ * The split is one job per row and one claim per zone. Row 1 answers *who and where*, and opens with
+ * the two cells a reader looks for first; its right zone grows leftwards from the margin and never
+ * moves the place. Row 2 answers *how the session is running*: the mode leads it, and because all
+ * three mode forms are six columns wide the gauge starts at the same column on every frame — which is
+ * also the reason a mode may lead a row at all. The gauge used to hold column 0 of that row and now
+ * holds column 9 of it, and the cost is worth stating: the mode's nine columns left a row with spare
+ * for the tight one, so the cache rate is the first cell row 2 gives up.
  *
- * A bar grows a row here and nowhere else: {@link FOOTER_ROWS} is the count every
- * screen above it leaves to it.
+ * A bar grows a row here and nowhere else: {@link FOOTER_ROWS} is the count every screen above it
+ * leaves to it.
  */
 
 import type { Theme } from "@earendil-works/pi-coding-agent";
@@ -29,6 +32,7 @@ import {
 	modeSegment,
 	modesSegment,
 	portsSegment,
+	projectSegment,
 	teammateSegment,
 	thinkingSegment,
 	tokensSegment,
@@ -51,17 +55,16 @@ function defined(segments: Array<Segment | null>): Segment[] {
 	return segments.filter((segment): segment is Segment => segment !== null);
 }
 
-/** Build the place/news line and the meter line for a snapshot. */
+/** Build the place line and the state-and-meters line for a snapshot. */
 export function buildLines(snapshot: StatusSnapshot, theme: Theme): LineSpec[] {
 	const line1: LineSpec = {
-		// The place: who holds this session and where its work lands. The mode leads because the
-		// three mode forms are all six columns wide, so the edge is fixed and not merely left — a
-		// mode change moves nothing to its right. The port rides last, behind the location chips,
-		// so a page starting or stopping changes the end of the line rather than the
-		// `⎇ branch · ⑂ worktree` pair a reader scans for where the work lands.
+		// The place: who holds this session and where its work lands. The teammate leads because it is
+		// how a peer addresses this session; the project follows as the outermost place, then the
+		// branch, and the worktree and port ride behind — the port last, so a page starting or stopping
+		// changes the end of the line rather than the `⎇ branch` a reader scans for where the work lands.
 		left: defined([
-			modeSegment(snapshot, theme),
 			teammateSegment(snapshot, theme),
+			projectSegment(snapshot, theme),
 			branchSegment(snapshot, theme),
 			worktreeSegment(snapshot, theme),
 			portsSegment(snapshot, theme),
@@ -73,6 +76,9 @@ export function buildLines(snapshot: StatusSnapshot, theme: Theme): LineSpec[] {
 	};
 
 	const line2Left = defined([
+		// The mode leads the row and the gauge follows at a fixed column: the three mode forms are one
+		// width, so a mode change moves nothing here either.
+		modeSegment(snapshot, theme),
 		contextSegment(snapshot, theme),
 		windowSegment(snapshot, theme),
 		costSegment(snapshot, theme),

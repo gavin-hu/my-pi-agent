@@ -53,7 +53,7 @@ One tool with four actions, one lifecycle:
 | Action | What it does |
 |---|---|
 | `enter` | create a worktree by `name`, or enter an existing one by `path`, and re-root the session |
-| `exit` | return to the main checkout; removes it when nothing would be lost, asks otherwise, and returns the handoff. `force` discards uncommitted files |
+| `exit` | return to the main checkout; removes it when nothing would be lost, asks otherwise, and returns the handoff. `force` discards uncommitted files. The branch goes when the trunk contains it, and the trunk is never itself a target |
 | `list` | read-only: active root, overrides, isolation gaps, every managed worktree |
 | `prune` | remove clean, unused, old worktrees; reports each one kept and why |
 
@@ -62,6 +62,14 @@ One tool with four actions, one lifecycle:
 enters at session start. On the screen: `j`/`k` or arrows move, `g`/`G` jump to
 the ends, `Enter`/`l` opens the detail, `e` enters, `x` exits, `p` prunes,
 `Esc`/`q` closes.
+
+**Which trunk decides.** An `exit` deletes the branch only when the trunk already contains it, and
+it reads the published `origin/<base>` first and the checkout's own `<base>` second, naming the one
+it judged. A landing publishes its merge to `origin/main` without moving any checkout's local
+`main`, so a session that has not pulled still sees its branch as landed rather than as work to
+merge; a branch neither ref contains is kept, and the handoff says which ref it counted against, so
+"not merged" tells an unpublished branch from an unfetched one. A worktree whose branch *is* the
+trunk is kept whole.
 
 **Root-following.** Relative paths resolve inside the worktree for the built-in
 tools. A write or edit outside it is refused, a symlinked escape is refused, and
@@ -100,12 +108,13 @@ it behind your back.
 - A `bash` write that names its target as an argument — `tee`, `cp`, `mv`, `sed -i`, `dd` —
   is not refused: the fence reads redirects and the paths a tool is handed, not the
   arguments of a command that writes.
-- A shutdown releases the lock behind a 250 ms deadline; a git call that misses it
-  leaves the lock for the next start to reclaim.
-- A start's reconcile caps each git call at 5 s, so a repository that never answers
-  cannot hold the reload; the lock it did not renew waits for the next start.
+- A shutdown releases the lock behind a 250 ms deadline, and a start's reconcile caps each git call
+  at 5 s so a repository that never answers cannot hold the reload; a call either step misses leaves
+  the lock for the next start to reclaim.
 - If another extension owns `bash`, set `skipOverrides` and that tool runs in the
   main checkout, unguarded for relative paths.
+- Its verdict is slow-gated: `extensions/worktree/exit.test.ts` skips without `CI` or `PI_SLOW_TESTS=1`, so a
+  green `bun run check` says nothing about "not merged into `origin/main`"; `PI_SLOW_TESTS=1 bun test extensions/worktree/` does.
 
 ## Settings
 

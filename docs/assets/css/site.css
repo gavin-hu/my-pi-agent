@@ -4,8 +4,10 @@
  * One set of role tokens, two palettes: the values are the browser kit's, from
  * `lib/surface/web/tokens.ts`, so the site and the served pages read as one product — the same
  * slate canvas and indigo accent. A token the kit does not carry is a mix of two that it
- * does, never a hand-picked colour. `test/theme.test.ts` holds both, so this file cannot
- * drift onto a palette of its own. Components reference a role, never a value.
+ * does, never a hand-picked colour. `bun run sync:palette` writes the palette values in place
+ * and `scripts/palette.test.ts` holds them, so this file cannot drift onto a palette of its
+ * own; `test/theme.test.ts` holds what a copy cannot answer — the token set, and that the
+ * words stay readable. Components reference a role, never a value.
  */
 
 :root {

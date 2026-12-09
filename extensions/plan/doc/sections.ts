@@ -97,7 +97,14 @@ export const PLAN_SECTIONS: readonly SectionRule[] = [
 	},
 ];
 
-/** The sections a review cannot be held without: `write` refuses a plan missing one. */
+/**
+ * The sections a review cannot be held without: `write` refuses a plan missing one.
+ *
+ * Presence only, never position. This list is the table with the optional rows taken out, so an index
+ * into it is not a section's place in a plan — `sectionRank` answers that, and it reads every row.
+ * The day a comparison asks this list where a section goes, the optional row answers `-1` and the
+ * documented order is refused; that is #1572, and this sentence is why the list stays a filter.
+ */
 export const REQUIRED_SECTIONS: readonly string[] = PLAN_SECTIONS.filter((row) => row.optional !== true).map(
 	(row) => row.title,
 );
@@ -134,4 +141,31 @@ export function sectionHeadings(id: SectionId): string[] {
 /** Every title, in the order a plan reads. */
 export function sectionTitles(): string[] {
 	return PLAN_SECTIONS.map((row) => row.title);
+}
+
+/**
+ * Where a heading sits in the plan, from the one ordered table.
+ *
+ * Every row ranks — the optional one included: a plan that omits that section is missing a section,
+ * not moving one, so its place is still fixed. A heading the table does not name, a writer's own
+ * `## Appendix`, has no rank at all rather than the first place: an order check skips it instead of
+ * reading it as a section that arrived too early.
+ */
+export function sectionRank(heading: string): number | undefined {
+	const rule = sectionRule(heading);
+	if (rule === undefined) return undefined;
+	const at = PLAN_SECTIONS.indexOf(rule);
+	return at < 0 ? undefined : at;
+}
+
+/**
+ * The order a plan reads, in the words a writer is given: every row's heading, joined.
+ *
+ * One string, because three surfaces print it — the tool description, the refusal an out-of-order
+ * body earns, and the review's gap row — and a second spelling of it is a second order.
+ */
+export function sectionOrderText(): string {
+	return sectionTitles()
+		.map((title) => `## ${title}`)
+		.join(", ");
 }

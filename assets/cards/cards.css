@@ -13,9 +13,9 @@
  * The palette is the browser kit's — `lib/surface/web/tokens.ts`, the one the served pages
  * draw from — copied here because a page opened from `file://` cannot import
  * TypeScript, and a webfont or a build step would make the posted PNG
- * irreproducible. `scripts/cards.test.ts` holds every value to that file, so the
- * posters and the pages cannot drift apart. The hairline alphas are the kit's
- * `border` at reduced opacity.
+ * irreproducible. The values are written by `bun run sync:palette` and held by
+ * `scripts/palette.test.ts`, so the posters and the pages cannot drift apart. The hairline
+ * alphas are the kit's `border` at reduced opacity.
  *
  * Sizes are poster sizes, not UI sizes: a card posts at 1200×675 and is read in
  * a timeline at roughly half width, so body text starts at 16px and the title at
