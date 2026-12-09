@@ -44,6 +44,7 @@ import { listOf } from "../../../lib/base/text.ts";
 import type { ArtifactProof, CardOp, LandingVerdict, Prepared } from "./answer.ts";
 import { artifactRefusal, planCollision, proved } from "./artifact.ts";
 import { type BoardConfig } from "./config.ts";
+import { landSubject } from "./land-subject.ts";
 import { heldBy, holderRefusal, mayMove, missingSign, penRefusal, seatTakes, spotCheckRefusal } from "./lead.ts";
 import { ownerRefusal, wipRefusal } from "./limits.ts";
 import { type BoardIndex, dependedOn, lanesText, normalizeDepends, openDependentsOf, waitingOn } from "./links.ts";
@@ -458,6 +459,15 @@ export function edit(card: Card, op: Extract<CardOp, { kind: "edit" }>, actor: A
 		if (!sameSteps(parsed.dependsOn, dependsOf(card))) fields.dependsOn = parsed.dependsOn;
 	}
 	if (Object.keys(fields).length === 0) return { changed: false, fields: null };
+	// A spot-check signs the words the merge will carry, so an edit that derives a different subject ends the
+	// presentation with it: the signed run and an unanswered ask alike, and `present` makes the new one. A done
+	// card's landing is behind it, so its record is history and its review stays.
+	const subject = landSubject({ ...card, ...fields });
+	const contract = card.contract;
+	if (!terminal(card.lane) && subject !== landSubject(card)) {
+		fields.review = undefined;
+		if (contract?.request?.verified !== undefined) fields.contract = withoutRequest(contract);
+	}
 	return { changed: true, fields };
 }
 

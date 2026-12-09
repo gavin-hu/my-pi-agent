@@ -15,7 +15,7 @@
  */
 
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
-import { cardArg } from "../../../lib/record/board/card.ts";
+import { cardArg, type Card } from "../../../lib/record/board/card.ts";
 import { signNext } from "../../../lib/record/board/contract.ts";
 import { penHand, signMark, signWord } from "../../../lib/record/board/sign.ts";
 import { messageOf } from "../../../lib/base/errors.ts";
@@ -28,6 +28,7 @@ import { handCard } from "./hand.ts";
 import type { CardArgs } from "./params.ts";
 import { CLAIM_NEXT } from "./row.ts";
 import type { BoardSession } from "./session.ts";
+import { droppedLine } from "./signs.ts";
 
 /** What one call hands the card's dispatch: the tool's seams, the session, and the arguments. */
 export interface CardInput {
@@ -79,6 +80,9 @@ export async function runCard(input: CardInput): Promise<CallResult> {
 				) {
 					return refusal(call.action, call.me, "edit needs a title, paths, type, breaking, priority, or dependsOn.");
 				}
+				// The sign this edit may end is read before the write, so the reply names what the write left: a
+				// holder whose retitle retires a spot-check must not learn it at the next refusal (#1535).
+				const before = await call.store.read(raw).catch(() => undefined);
 				return await call.write(
 					{
 						kind: "edit",
@@ -91,7 +95,10 @@ export async function runCard(input: CardInput): Promise<CallResult> {
 					},
 					// An edit that changes an `execute` card's paths changes what it holds: the diff claims what
 					// it added and releases what it removed.
-					{ cross: call.cross },
+					{
+						cross: call.cross,
+						next: (card: Card) => (before === undefined ? undefined : droppedLine(before, card)),
+					},
 				);
 			}
 			case "take": {
