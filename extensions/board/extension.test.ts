@@ -15,8 +15,8 @@ import type { BoardSession } from "./card/session.ts";
 import { stubSession } from "../../test/helpers/board.ts";
 import { fakeCtx } from "../../test/helpers/context.ts";
 import { tempDir, withEnv } from "../../test/helpers/env.ts";
-import { takeSeat } from "./card/seat-lease.ts";
-import { JOIN_DOORS } from "./card/join.ts";
+import { takeSeat } from "./card/seat-text.ts";
+import { JOIN_DOORS } from "../../lib/record/team/join.ts";
 import { doorContext, MAX_CONTEXT_CHARS } from "./board-context.ts";
 import { createFakePi } from "../../test/helpers/fakes.ts";
 import { makeTempTracker } from "../../test/helpers/git.ts";
@@ -95,14 +95,14 @@ const temps = makeTempTracker();
 afterAll(() => temps.flush());
 
 describe("the board extension", () => {
-	test("registers the two tools and the three commands, and starts nothing", async () => {
+	test("registers the two tools and the two commands, and starts nothing", async () => {
 		await withEnv(ENABLED, () => {
 			const fake = createFakePi();
 			const calls: string[] = [];
 			board(fake.pi, { session: stubSession(), page: stubPage(calls) });
 			expect([...fake.tools.keys()]).toEqual(["board", "card"]);
-			// Three doors onto one record: the page, the mode, and the round over it (#1182).
-			expect([...fake.commands.keys()]).toEqual(["team", "board", "lead"]);
+			// Two doors onto one record: the page and the mode. The round over it is `extensions/team/` (#1553).
+			expect([...fake.commands.keys()]).toEqual(["board", "lead"]);
 			expect(calls).toEqual([]);
 		});
 	});

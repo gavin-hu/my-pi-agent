@@ -362,7 +362,7 @@ async function contract(call: CardCall, args: CardArgs): Promise<CallResult> {
 async function presentCard(call: CardCall, raw: string, args: CardArgs): Promise<CallResult> {
 	const card = await call.store.read(raw);
 	if (card === undefined) return refusal(call.action, call.me, `${raw} does not exist.`);
-	const { ranClause } = await import("./round-text.ts");
+	const { ranClause } = await import("../../../lib/record/team/round-text.ts");
 	const { signOfLane } = await import("./signs.ts");
 	const sign = signOfLane(card);
 	if (sign === undefined) {

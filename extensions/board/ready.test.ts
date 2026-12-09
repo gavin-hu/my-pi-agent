@@ -13,7 +13,7 @@
  */
 
 import { afterAll, describe, expect, test } from "bun:test";
-import { takeSeat } from "./card/seat-lease.ts";
+import { takeSeat } from "./card/seat-text.ts";
 import { boardResultText } from "../../test/helpers/fixtures/board-cards.ts";
 import {
 	bench,

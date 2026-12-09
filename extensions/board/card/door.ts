@@ -43,7 +43,7 @@ import { type Card } from "../../../lib/record/board/card.ts";
 import { cardRef } from "../../../lib/record/board/card.ts";
 import { type CardType, type Priority } from "../../../lib/record/board/mark.ts";
 import type { Skip } from "../../../lib/record/board/mark.ts";
-import { indexOf } from "./links.ts";
+import { indexOf } from "../../../lib/record/board/links.ts";
 import { gonePlans } from "./artifact.ts";
 import { type BoardConfig, boardConfigReader, DEFAULT_BOARD_CONFIG } from "./config.ts";
 import { applyOp, createCard, mayOp } from "./rules.ts";
@@ -103,7 +103,7 @@ export interface BoardStore {
 	 * The directory this board's write lock lives in: this machine's, outside the store.
 	 *
 	 * Handed out because a second record beside the cards — the seat's lease
-	 * (`workflow/seat-lease.ts`) — takes the same lock rather than inventing one, and a replicated
+	 * (`workflow/seat-text.ts`) — takes the same lock rather than inventing one, and a replicated
 	 * store must not carry a lock a peer on another machine would read as local.
 	 */
 	lockDir(): string;

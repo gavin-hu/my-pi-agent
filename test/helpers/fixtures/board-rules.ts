@@ -18,7 +18,7 @@ import type { LandingVerdict } from "../../../extensions/board/card/answer.ts";
 import type { LandingCommit, LandingProof } from "../../../extensions/board/card/landing.ts";
 import { promiseEvidence } from "../../../lib/record/board/sign.ts";
 import { DEFAULT_WIP, MAX_WIP } from "../../../lib/record/board/settings.ts";
-import { indexOf } from "../../../extensions/board/card/links.ts";
+import { indexOf } from "../../../lib/record/board/links.ts";
 import { applyOp as apply, createCard, mayOp as dryRun, type OpResult } from "../../../extensions/board/card/rules.ts";
 import type { Actor } from "../../../lib/record/board/contract.ts";
 

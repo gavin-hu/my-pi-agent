@@ -22,7 +22,7 @@ import { notToldLine } from "./lead.ts";
 import { owesAnnouncement } from "./signs.ts";
 import { composeNotice, type NoticeKind, NOTICES } from "./notice.ts";
 import type { Actor } from "../../../lib/record/board/contract.ts";
-import type { SeatHolder } from "./seat-lease.ts";
+import type { SeatHolder } from "./seat-text.ts";
 import type { BoardStore } from "./door.ts";
 import { messageOf } from "../../../lib/base/errors.ts";
 import type { RosterSession } from "../../../lib/record/session/roster.ts";

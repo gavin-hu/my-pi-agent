@@ -15,7 +15,7 @@ import type { ArmTimer, RepeatTimer } from "../../lib/host/timer.ts";
 import { PAGE_FILE, type PagePointer, type ProbeFetch, readPointer } from "./card/page-pointer.ts";
 import type { BoardSession } from "./card/session.ts";
 import { CARDS_DIR_NAME } from "../../lib/record/board/path.ts";
-import { takeSeat } from "./card/seat-lease.ts";
+import { takeSeat } from "./card/seat-text.ts";
 import { boardHarness } from "../../test/helpers/board.ts";
 import { noteOf, servedPage } from "../../test/helpers/board-page.ts";
 import { type BusRecord, writeBusRecord } from "../../test/helpers/bus.ts";

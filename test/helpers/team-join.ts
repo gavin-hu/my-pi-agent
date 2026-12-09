@@ -8,15 +8,15 @@
  * retirement, and no directory of slots.
  */
 
-import { registerCommands, TEAM_COMMAND } from "../../extensions/board/round/commands.ts";
+import { registerCommands, TEAM_COMMAND } from "../../extensions/team/commands.ts";
 import { readRoster } from "../../lib/record/session/roster-read.ts";
 import { teammateOf } from "../../lib/record/team/teammate.ts";
 import { type Deliver, type Register, type Registered, type RegisterInput } from "../../lib/record/session/client.ts";
-import { retireName } from "../../extensions/board/card/team-retired.ts";
+import { retireName } from "../../lib/record/team/team-retired.ts";
 import { boardHarness } from "./board.ts";
 import { registeredRecord, writeBusRecord, writeJoinedRecord } from "./bus.ts";
 import { createFakePi, type FakePiOptions } from "./fakes.ts";
-import { stubDeferred } from "./board.ts";
+import { teamDeferred } from "./team.ts";
 
 /**
  * A team register that records what it was asked, and writes the record a real one would.
@@ -76,7 +76,11 @@ export function joinCommand(
 	deps: { deliver?: Deliver } = {},
 ) {
 	const fake = createFakePi(host);
-	registerCommands(fake.pi, board.runtime, { ...(team === undefined ? {} : { team }), ...deps, defer: stubDeferred() });
+	registerCommands(
+		fake.pi,
+		{ ...board.runtime, defer: teamDeferred() },
+		{ ...(team === undefined ? {} : { team }), ...deps, defer: teamDeferred() },
+	);
 	const command = fake.commands.get(TEAM_COMMAND);
 	if (!command) throw new Error("the team command was not registered");
 	return command;

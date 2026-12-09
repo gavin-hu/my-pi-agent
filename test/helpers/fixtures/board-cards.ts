@@ -16,7 +16,7 @@ import { type Card, CARD_VERSION } from "../../../lib/record/board/card.ts";
 import { promiseEvidence } from "../../../lib/record/board/sign.ts";
 import type { Actor } from "../../../lib/record/board/contract.ts";
 import { TUI_TOKENS, type TuiRole } from "../../../lib/surface/tui/tokens.ts";
-import type { RoundSummary } from "../../../extensions/board/card/round.ts";
+import type { RoundSummary } from "../../../lib/record/board/round.ts";
 import type { BoardView } from "../../../extensions/board/card/view.ts";
 
 /** A card, complete, in the backlog: every field the store writes, at a neutral value. */

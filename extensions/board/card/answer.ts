@@ -10,16 +10,15 @@
  * stated here too, so a surface and a rule meet in one module rather than in the rule's own.
  */
 
-import { type Card, type CardOwner, owesHandoff } from "../../../lib/record/board/card.ts";
+import { type Card, type CardOwner } from "../../../lib/record/board/card.ts";
 import type { Actor, NoticeField } from "../../../lib/record/board/contract.ts";
 import type { Lane } from "../../../lib/record/board/lane.ts";
-import { signRecord } from "../../../lib/record/board/sign.ts";
 import { toolError } from "../../../lib/host/tool-result.ts";
 import type { DeliveryFailure } from "../../../lib/record/session/client.ts";
 import type { SessionPresence } from "../../../lib/record/session/roster.ts";
 import type { AnyVerb } from "../../../lib/record/workflow/actions.ts";
 import type { NoticeKind } from "./notice.ts";
-import type { RoundSummary } from "./round.ts";
+import type { RoundSummary } from "../../../lib/record/board/round.ts";
 
 /**
  * The name the bus shows for a holder's session id, when the caller could read it.
@@ -387,18 +386,10 @@ export interface HolderFact {
 /**
  * Whether the card's ledger is missing the record of a notice somebody owed it.
  *
- * A state about the card, not a decision about a write: `notices.ts` asks whether *this* call owes
- * one, and `isUntold` asks whether the card still reads as never told. Two notices make that true: a
- * handoff the bus never took, wherever the card sits, and the sign that opens the move the card is on
- * — `approve` in `plan`, `review` in `execute`. The lead's rollup groups these cards and the
- * transcript's row says so on the card, so the rule is stated here once for both of them.
+ * The body lives in `lib/record/board/sign.ts` (#1553), because the round asks it too; it is re-exported
+ * here so the board's own callers keep one import site.
  */
-export function isUntold(card: Card): boolean {
-	if (owesHandoff(card)) return true;
-	if (card.lane !== "plan" && card.lane !== "execute") return false;
-	const record = signRecord(card, card.lane === "plan" ? "approve" : "review");
-	return record !== undefined && record.told === undefined;
-}
+export { isUntold } from "../../../lib/record/board/sign.ts";
 
 /**
  * What a session holding the seat is told when it reaches for work the seat cannot do.

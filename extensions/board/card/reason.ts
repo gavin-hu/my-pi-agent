@@ -21,7 +21,7 @@ import { ageWords, pageSource } from "../../../lib/base/text.ts";
 
 import { type Card } from "../../../lib/record/board/card.ts";
 import { speaks } from "../../../lib/record/board/sign.ts";
-import { heldSentence } from "./round-text.ts";
+import { heldSentence } from "../../../lib/record/team/round-text.ts";
 
 /** What a reason is about, which is what a row's edge and a dot are coloured by. */
 export const REASON_KINDS = [

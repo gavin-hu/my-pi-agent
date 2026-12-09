@@ -13,7 +13,7 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { Membership } from "../../lib/record/session/membership.ts";
 import { GLYPHS, STATUS_KEYS } from "../../lib/surface/tui/glyphs.ts";
-import { LEASE_MS, NO_ID_REFUSAL, readSeat, type SeatLease, seatHolderOf, takeSeat } from "./card/seat-lease.ts";
+import { LEASE_MS, NO_ID_REFUSAL, readSeat, type SeatLease, seatHolderOf, takeSeat } from "./card/seat-text.ts";
 import { namedRows } from "../../lib/record/team/teammate.ts";
 import { actorOf, wordOf } from "./card/session.ts";
 import { boardHarness, takeSeatFor } from "../../test/helpers/board.ts";

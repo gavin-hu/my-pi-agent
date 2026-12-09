@@ -23,7 +23,7 @@ import { SEPARATORS } from "../../lib/surface/tui/glyphs.ts";
 import { paint } from "../../lib/surface/tui/tokens.ts";
 import type { TailRowLine } from "../../lib/surface/tui/tool.ts";
 import { isUntold } from "./card/answer.ts";
-import { gateOf } from "./card/round.ts";
+import { gateOf } from "../../lib/record/board/round.ts";
 import { blockText } from "./card/row.ts";
 import { type BoardTone, DECISION_TONE, GATE_WORD, LANE_WORDS, REASON_TONE } from "./card/tone.ts";
 import { TONE_ROLE } from "./tone.ts";

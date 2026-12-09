@@ -20,7 +20,7 @@ import { busLoaded, createDeliver } from "../../lib/record/session/client.ts";
 import { BOARD_TOOL, CARD_TOOL, GIT_TOOL, PLAN_TOOL, SESSION_TOOL } from "../../lib/host/tool-names.ts";
 import type { Card } from "../../lib/record/board/card.ts";
 import type { Claims } from "./card/claims.ts";
-import type { MemberTools } from "./card/join.ts";
+import type { MemberTools } from "../../lib/record/team/join.ts";
 import { type BoardSession, actorOf, openBoardSession } from "./card/session.ts";
 import { lazy } from "../../lib/host/lazy.ts";
 import { LEAD_COMMAND, leadCompletions, registerCommands } from "./commands.ts";
@@ -28,7 +28,6 @@ import type { LeadDoor } from "./lead-command.ts";
 import { createLazyBoardPage } from "./lazy-page.ts";
 import type { BoardPage } from "./page.ts";
 import type { LeadDeps, LeadRuntime } from "./runtime.ts";
-import { registerRound } from "./round/register.ts";
 import { registerTools } from "./tools.ts";
 
 export interface BoardDeps {
@@ -82,7 +81,7 @@ export function createDeferred() {
 		dispatch: lazy(() => import("./card/dispatch.ts")),
 		ended: lazy(() => import("./ended.ts")),
 		enterGate: lazy(() => import("./enter-gate.ts")),
-		join: lazy(() => import("./card/join.ts")),
+		join: lazy(() => import("../../lib/record/team/join.ts")),
 		landing: lazy(() => import("./card/landing.ts")),
 		leadContext: lazy(() => import("./lead-context.ts")),
 		listing: lazy(() => import("./card/listing.ts")),
@@ -93,7 +92,7 @@ export function createDeferred() {
 		policy: lazy(() => import("../../lib/host/policy.ts")),
 		proof: lazy(() => import("./card/proof.ts")),
 		runtime: lazy(() => import("./runtime.ts")),
-		seatLease: lazy(() => import("./card/seat-lease.ts")),
+		seatLease: lazy(() => import("./card/seat-text.ts")),
 		self: lazy(() => import("../../lib/record/session/self.ts")),
 		staleNote: lazy(() => import("./stale-note.ts")),
 		stateRead: lazy(() => import("./state-read.ts")),
@@ -116,11 +115,6 @@ export default function board(pi: ExtensionAPI, deps: BoardDeps = {}): void {
 	 * sentence or a silence as the loaded module decides, so a broken tree stays loud every turn.
 	 */
 	const deferred = createDeferred();
-	// The second half, behind its own enable name and before this half's gate: the round is a read of
-	// the cards, so turning the cards off must not take the round with it — and turning the round off
-	// must not take the cards (#1182).
-	registerRound(pi, { defer: deferred });
-
 	if (!isExtensionEnabled("board")) return;
 	const session =
 		deps.session ??

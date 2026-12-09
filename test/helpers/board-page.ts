@@ -161,7 +161,7 @@ export async function serveBoardPage(options: ServedBoardPageOptions): Promise<S
 		const queue =
 			team?.waiting ?? (waiting === undefined ? undefined : { messages: waiting(), replies: new Set<string>() });
 		// The seat, as the Team tab marks it: the lease's live holder, read the way the page reads it.
-		const { readSeat } = await import("../../extensions/board/card/seat-lease.ts");
+		const { readSeat } = await import("../../extensions/board/card/seat-text.ts");
 		const lease = await readSeat(store.dir).catch(() => undefined);
 		const seat = lease?.kind === "lease" && lease.lease.leaseUntil > at ? lease.lease.holder.id : undefined;
 		// The same compaction `/board` serves: a suite that drove an uncompacted frame would be

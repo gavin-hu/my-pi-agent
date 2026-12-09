@@ -1,9 +1,9 @@
 /**
- * The one entry's two switches (#1182).
+ * The cards' entry, and the switch that is its own.
  *
- * `board` and `team` are one extension with two enable names, because the round is a
- * read of the cards: neither half may take the other with it. The four chips and the
- * two pending sources stay separate for the same reason — a name is a fact.
+ * The round was this entry's second half until #1553; it is `extensions/team/` now, so what is left to
+ * pin here is that the cards never reach for it — no `/team`, whatever the environment says — and that
+ * the cards' own switch still turns them off. The round's switch is `extensions/team/extension.test.ts`.
  */
 
 import { describe, expect, test } from "bun:test";
@@ -13,22 +13,24 @@ import { withEnv } from "../../test/helpers/env.ts";
 import { createFakePi } from "../../test/helpers/fakes.ts";
 import board from "./index.ts";
 
-describe("the board entry's two switches", () => {
-	test("the round survives the cards being switched off", () => {
+describe("the cards' entry and its switch", () => {
+	test("registers no round, whichever extension name is switched off", () => {
+		for (const disabled of ["", "team"]) {
+			withEnv({ [ENV_DISABLED_EXTENSIONS]: disabled }, () => {
+				const fake = createFakePi();
+				board(fake.pi, { session: stubSession() });
+				expect([...fake.tools.keys()]).toEqual(["board", "card"]);
+				expect([...fake.commands.keys()]).toEqual(["board", "lead"]);
+			});
+		}
+	});
+
+	test("registers nothing at all when its own switch is off", () => {
 		withEnv({ [ENV_DISABLED_EXTENSIONS]: "board" }, () => {
 			const fake = createFakePi();
 			board(fake.pi, { session: stubSession() });
 			expect(fake.tools.size).toBe(0);
-			expect([...fake.commands.keys()]).toEqual(["team"]);
-		});
-	});
-
-	test("the cards survive the round being switched off", () => {
-		withEnv({ [ENV_DISABLED_EXTENSIONS]: "team" }, () => {
-			const fake = createFakePi();
-			board(fake.pi, { session: stubSession() });
-			expect([...fake.tools.keys()]).toEqual(["board", "card"]);
-			expect([...fake.commands.keys()]).toEqual(["board", "lead"]);
+			expect(fake.commands.size).toBe(0);
 		});
 	});
 });
