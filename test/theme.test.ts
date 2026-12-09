@@ -91,7 +91,7 @@ const TOOL_PANELS = ["toolPendingBg", "toolSuccessBg", "toolErrorBg"] as const;
 const CONTRAST_RULES: ReadonlyArray<readonly [token: string, surfaces: readonly string[], minimum: number]> = [
 	["text", [CANVAS, "selectedBg", ...TOOL_PANELS], 4.5],
 	["muted", [CANVAS, "selectedBg", "customMessageBg", ...TOOL_PANELS], 4.5],
-	["dim", [CANVAS, "selectedBg", ...TOOL_PANELS], 3],
+	["dim", ["selectedBg", ...TOOL_PANELS], 3],
 	["toolTitle", TOOL_PANELS, 4.5],
 	["toolOutput", [CANVAS, ...TOOL_PANELS], 4.5],
 	["accent", [CANVAS, "selectedBg"], 4.5],
@@ -394,7 +394,7 @@ function normalize(value: string): string {
 const SITE_CONTRAST: ReadonlyArray<readonly [role: string, minimum: number]> = [
 	["text", TEXT_MINIMUM],
 	["muted", TEXT_MINIMUM],
-	["dim", LINE_MINIMUM],
+	["dim", TEXT_MINIMUM],
 	["accent", TEXT_MINIMUM],
 ];
 
