@@ -197,9 +197,7 @@ describe("a body that spells the ledger's frame", () => {
 		expect(composeSchemaTwo({ content: first.text }).ok).toBe(true);
 	});
 
-	test("a v1 file still composes, its promise block migrated above the body", () => {
-		// The reader asks the opener last for a v1 file: `migrateV1` owns that refusal, and a body
-		// with a block above it is the shape the migration exists for.
+	test("a schema-1 file is refused, so a write cannot quietly migrate one", () => {
 		const v1 = [
 			"---",
 			"plan: 1",
@@ -217,10 +215,9 @@ describe("a body that spells the ledger's frame", () => {
 			BODY,
 		].join("\n");
 		const composed = composeSchemaTwo({ content: v1 });
-		expect(composed.ok).toBe(true);
-		if (!composed.ok) return;
-		expect(composed.body.startsWith("# Add rate limiting\n")).toBe(true);
-		expect(composed.body).not.toContain("plan: 1");
+		expect(composed.ok).toBe(false);
+		if (composed.ok) return;
+		expect(composed.message).toContain("schema-1");
 	});
 });
 

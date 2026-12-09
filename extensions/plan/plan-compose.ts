@@ -17,7 +17,7 @@
  */
 
 import { LEDGER_SCHEMA, renderLedger, spellsOpener, type LedgerClose } from "./ledger.ts";
-import { readPlanFile } from "./plan-file.ts";
+import { opensPromiseBlock, readPlanFile } from "./plan-file.ts";
 import { HEADING, normalizeHeadingText, sectionText } from "./doc/scan.ts";
 import { markedFiles } from "./doc/files.ts";
 import { sectionGaps, sectionProblems, sectionRule } from "./doc/contract.ts";
@@ -151,11 +151,18 @@ function withFileChanges(body: string): string {
 /**
  * A composed plan file, or the refusal that stopped it.
  *
- * An approval survives a refinement only while every section it signed still agrees. A v1 approval
- * never arrives here: the migration clears it, because it named four fields of a block the document
- * no longer has, and a stamp over words nobody read in that shape is worse than none.
+ * An approval survives a refinement only while every section it signed still agrees.
+ *
+ * A file a v1 build wrote is not a draft to refine: its block is refused where a plan is read, and a
+ * write that accepted it would put one above a body this build signs. That is the one shape this
+ * composer answers before it parses anything.
  */
 export function composeSchemaTwo(input: ComposeInput): ComposeResult {
+	if (opensPromiseBlock(input.content)) {
+		return refusalOf(
+			"a schema-1 promise block is no longer read: this build reads schema 3, so write the plan again with `plan write` — its sections are the document now",
+		);
+	}
 	// The stored file is the base for a refinement, and reading it is also the check that the
 	// plan being refined is still one this build can read.
 	const stored = input.previous === undefined ? undefined : readPlanFile(input.previous);

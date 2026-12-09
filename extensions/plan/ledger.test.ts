@@ -19,7 +19,7 @@ import {
 	renderLedger,
 } from "./ledger.ts";
 
-const SECTIONS = { "0\u0000Approach": "9e3b7d1", "0\u0000Outcome": "3f9a1c2" };
+const SECTIONS = { steps: "9e3b7d1", outcome: "3f9a1c2" };
 
 const LEDGER: PlanLedger = {
 	schema: LEDGER_SCHEMA,
@@ -31,7 +31,7 @@ const LEDGER: PlanLedger = {
 	closed: { at: "2026-12-03T18:20:00.000Z", by: "gavin", unproven: [3] },
 	deviations: [
 		{
-			section: "0\u0000Approach",
+			section: "steps",
 			step: 3,
 			did: "left the capture to the reviewer",
 			because: "the 429 line prints a timestamp that would always differ",
@@ -71,8 +71,8 @@ describe("the ledger's round trip", () => {
 	});
 
 	test("section keys are sorted, so the same ledger is the same bytes", () => {
-		const text = renderLedger({ ...LEDGER, sections: { "0\u0000Outcome": "3f9a1c2", "0\u0000Approach": "9e3b7d1" } });
-		expect(text.indexOf("Approach")).toBeLessThan(text.indexOf("Outcome"));
+		const text = renderLedger({ ...LEDGER, sections: { outcome: "3f9a1c2", steps: "9e3b7d1" } });
+		expect(text.indexOf('"outcome"')).toBeLessThan(text.indexOf('"steps"'));
 	});
 
 	test("an absent `by` is absent, not null", () => {
@@ -178,14 +178,14 @@ describe("what the ledger refuses", () => {
 	});
 
 	test("a schema this build does not write is refused rather than guessed", () => {
-		const error = refusalOf(plan().replace(`"schema": ${LEDGER_SCHEMA}`, '"schema": 3'));
+		const error = refusalOf(plan().replace(`"schema": ${LEDGER_SCHEMA}`, '"schema": 2'));
 		expect(error.field).toBe("schema");
-		expect(error.message).toContain("this build writes and reads schema 2");
+		expect(error.message).toContain(`this build writes and reads schema ${LEDGER_SCHEMA}`);
 	});
 
 	test("a value that is not a 7-hex digest is named by its section", () => {
-		const error = refusalOf(plan().replace('"0\\u0000Approach": "9e3b7d1"', '"0\\u0000Approach": "not-a-digest"'));
-		expect(error.message).toContain("`sections.0\u0000Approach` is not a 7-hex digest");
+		const error = refusalOf(plan().replace('"steps": "9e3b7d1"', '"steps": "not-a-digest"'));
+		expect(error.message).toContain("`sections.steps` is not a 7-hex digest");
 	});
 
 	test("an approval with no instant is refused at its own field", () => {

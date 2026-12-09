@@ -1,14 +1,13 @@
 /**
  * The one reader a plan file has: which shape it is, and the body that goes with it.
  *
- * A file a previous build wrote is migrated here, so the case worth keeping is that the migration is
- * the reader's — the caller gets one shape either way — and the one that is refused rather than
- * resolved: a file carrying a promise block *and* a ledger.
+ * The cases worth keeping are the two refusals that name a rewrite — a schema-1 promise block and a
+ * ledger whose schema is not this build's — and the body a ledger file answers with, which is every
+ * line above the frame and nothing else.
  */
 
 import { describe, expect, test } from "bun:test";
 import { LEDGER_MARKER, LEDGER_SCHEMA, type PlanLedger, renderLedger } from "./ledger.ts";
-import { parseRecord, RECORD_VERSION } from "./migrate.ts";
 import { readPlanFile } from "./plan-file.ts";
 
 const BODY = "# Add rate limiting\n\n## Outcome\nThe API answers 429.\n";
@@ -16,13 +15,13 @@ const BODY = "# Add rate limiting\n\n## Outcome\nThe API answers 429.\n";
 const LEDGER: PlanLedger = {
 	schema: LEDGER_SCHEMA,
 	revision: 1,
-	sections: { "0\u0000Outcome": "3f9a1c2" },
+	sections: { outcome: "3f9a1c2" },
 	deviations: [],
 };
 
 const V1 = [
 	"---",
-	`plan: ${RECORD_VERSION}`,
+	"plan: 1",
 	'outcome: "The API answers 429."',
 	"checks:",
 	'  - claim: "the eleventh request is refused"',
@@ -48,17 +47,13 @@ describe("the one shape a file is read as", () => {
 		expect(read.file.body).toBe(BODY.trimEnd());
 	});
 
-	test("a promise block is migrated: its promise becomes sections and its list keeps its heading", () => {
+	test("a promise block is refused on line 1, naming the rewrite", () => {
 		const read = readPlanFile(V1);
-		expect(read.ok).toBe(true);
-		if (!read.ok) return;
-		expect(read.file.body).toContain("## Outcome");
-		expect(read.file.body).toContain("The API answers 429.");
-		expect(read.file.body).toContain("## Steps");
-		expect(read.file.body).not.toContain("## Approach");
-		expect(read.file.body).toContain("## Not doing");
-		expect(read.file.ledger.revision).toBe(1);
-		expect(Object.keys(read.file.ledger.sections).length).toBeGreaterThan(0);
+		expect(read.ok).toBe(false);
+		if (read.ok) return;
+		expect(read.error.line).toBe(1);
+		expect(read.error.message).toContain("schema-1");
+		expect(read.error.message).toContain("write the plan again");
 	});
 
 	test("a `---` inside a body is prose, not a second shape", () => {
@@ -71,24 +66,17 @@ describe("the one shape a file is read as", () => {
 });
 
 describe("what the reader refuses", () => {
-	test("a file that is neither a ledger nor a block names both shapes", () => {
-		const read = readPlanFile("# A plan\n\nNo block.");
+	test("a file with no ledger says so on line 1", () => {
+		const read = readPlanFile("# A plan\n\nNo ledger.");
 		expect(read.ok).toBe(false);
 		if (read.ok) return;
 		expect(read.error.line).toBe(1);
-		expect(read.error.message).toContain("neither");
+		expect(read.error.message).toContain("holds none");
 	});
 
 	test("an empty file is not a plan either", () => {
 		const read = readPlanFile("");
 		expect(read.ok).toBe(false);
-	});
-
-	test("a file carrying both is refused rather than resolved", () => {
-		const read = readPlanFile(`${V1}\n${renderLedger(LEDGER)}`);
-		expect(read.ok).toBe(false);
-		if (read.ok) return;
-		expect(read.error.message).toContain("both");
 	});
 
 	test("a broken ledger's own refusal is passed through unchanged", () => {
@@ -97,17 +85,7 @@ describe("what the reader refuses", () => {
 		expect(read.ok).toBe(false);
 		if (read.ok) return;
 		expect(read.error.field).toBe("schema");
-		expect(read.error.message).toContain("schema 2");
-	});
-
-	test("a broken block's own refusal is passed through unchanged", () => {
-		const broken = V1.replace("revision: 1\n", "");
-		const read = readPlanFile(broken);
-		const block = parseRecord(broken);
-		expect(read.ok).toBe(false);
-		expect(block.ok).toBe(false);
-		if (read.ok || block.ok) return;
-		expect(read.error).toEqual(block.error);
+		expect(read.error.message).toContain(`schema ${LEDGER_SCHEMA}`);
 	});
 
 	test("the opener alone, with nothing under it, is a ledger that is not closed", () => {
