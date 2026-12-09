@@ -2,27 +2,16 @@
  * Pure formatting helpers for the status bar.
  *
  * These never touch the terminal; they turn numbers into the short strings the bar shows.
- * Styling happens in `lines.ts`; a path's ladder is `lib/base/text.ts`'s `formatCwd`, because
- * the footer and the rail above the editor draw the same directory in the same three forms.
+ * Styling happens in `segments.ts`; a path's ladder is `lib/base/path.ts`'s `placeForms`, because one
+ * anchor rule now serves every surface that names a directory.
  */
 
-import type { ThinkingLevel } from "@earendil-works/pi-agent-core";
 import { stripTerminalSequences, truncateToWidth } from "@earendil-works/pi-tui";
 import { gaugeRole } from "../../../../lib/surface/tui/gauge.ts";
 import type { TuiRole } from "../../../../lib/surface/tui/tokens.ts";
 import { CONFIG } from "../config.ts";
 import { CURRENCY_SYMBOLS, DEFAULT_CURRENCY } from "../price/config.ts";
 import type { Currency } from "../price/types.ts";
-
-/** Theme tokens for the reasoning-effort indicator. */
-export type ThinkingColor =
-	| "thinkingOff"
-	| "thinkingMinimal"
-	| "thinkingLow"
-	| "thinkingMedium"
-	| "thinkingHigh"
-	| "thinkingXhigh"
-	| "thinkingMax";
 
 /**
  * A cost in the configured currency, at its configured precision.
@@ -49,23 +38,7 @@ export function contextRole(percent: number | null): TuiRole {
 	return gaugeRole(percent, CONFIG.thresholds);
 }
 
-const THINKING_TOKENS: Record<ThinkingLevel, ThinkingColor> = {
-	off: "thinkingOff",
-	minimal: "thinkingMinimal",
-	low: "thinkingLow",
-	medium: "thinkingMedium",
-	high: "thinkingHigh",
-	xhigh: "thinkingXhigh",
-	max: "thinkingMax",
-};
-
 /** Truncate to `max` display columns, counting wide characters correctly. */
 export function truncateLabel(label: string, max: number): string {
 	return stripTerminalSequences(truncateToWidth(label, max, "…"));
-}
-
-/** Theme token for a reasoning-effort level. Mirrors Pi's own mapping; the
- *  `thinkingOff` fallback only guards against an unknown runtime value. */
-export function thinkingColor(level: ThinkingLevel): ThinkingColor {
-	return THINKING_TOKENS[level] ?? "thinkingOff";
 }

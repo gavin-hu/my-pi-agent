@@ -9,13 +9,13 @@
 
 import type { Theme } from "@earendil-works/pi-coding-agent";
 import { stripTerminalSequences } from "@earendil-works/pi-tui";
-import { formatTokens, sanitize, sanitizeLine } from "../../../../lib/base/text.ts";
+import { formatTokens, placeForms, sanitize, sanitizeLine } from "../../../../lib/base/text.ts";
 import { gaugeBar } from "../../../../lib/surface/tui/gauge.ts";
 import { GLYPHS, SEPARATORS } from "../../../../lib/surface/tui/glyphs.ts";
 import { chip, separatorInk } from "../../../../lib/surface/tui/rows.ts";
 import { paint } from "../../../../lib/surface/tui/tokens.ts";
 import { CONFIG } from "../config.ts";
-import { contextRole, formatCost, formatPercent, thinkingColor, truncateLabel } from "./format.ts";
+import { contextRole, formatCost, formatPercent, truncateLabel } from "./format.ts";
 import { compactStatus } from "./status.ts";
 import type { Segment, StatusSnapshot } from "../types.ts";
 
@@ -33,63 +33,61 @@ function chipLabel(raw: string): string {
 }
 
 /**
- * The word the teammate chip opens with: `⋈ team gavin` says the name beside the project belongs to a
- * teammate, and the person asked for it after the bar had said it with the mark alone.
+ * The session's teammate: its mark (the state) and its exact name (the identity).
  *
- * It rides inside the chip's label rather than beside it as its own cell, so the glyph, the word and
- * the name wear one ink — a separator would paint a second dot into a cell that states one fact — and
- * the ladder still shortens the name, never the word.
- */
-const TEAMMATE_LABEL = "team";
-
-/**
- * The session's teammate name: the one the team knows it by, from the snapshot, behind the join mark.
+ * Three facts, one cell, and each wears the ink it means: `⚑` says this session holds the board's seat
+ * and wears `accent` — a place the session chose — while the name wears `meta` like every other place
+ * on the row. A session on the team but not in the seat opens with `⋈`, the vocabulary's join mark, so
+ * the mark itself states which of the two it is and no noun has to. The word `team` is gone: five
+ * columns saying what the mark now says.
  *
- * The snapshot has already decided — a name the team does not hold arrives as `null` — so an
- * absent segment is the ordinary answer for a session that is not on the team, and the bar
- * names nobody rather than drawing a word the team never agreed to. `⋈` is what says the name is a
- * teammate's: brackets did that job in the same seven columns while telling a new reader nothing they
- * held, and the vocabulary's one mark for a join says what the record did — the label a join settled
- * for this session. The word beside it is the person's, asked for once the mark alone read as a bare
- * noun in the row; it is a prefix on the label, so the truncation that follows spends the name and
- * keeps the word. The glyph, the word and the name wear one ink, because a cell painted in two reads
- * as two things.
+ * The name is never truncated. An address a peer types is exact, and `gavin…` is an address that names
+ * somebody else; when the bar cannot hold the name the cell steps to its mark, and only then leaves.
+ *
+ * `weight: 2` puts the cell with the decisions rather than the places: the name is the one thing on
+ * this bar nothing else can re-derive — the branch, the directory and the port are all re-readable —
+ * so it outlives the port and the tree behind it and yields before the branch.
+ *
+ * A seat with no name (a session that took the seat without joining) draws the flag alone: the seat is
+ * a fact, and row 2 no longer states it.
  */
 export function teammateSegment(snapshot: StatusSnapshot, theme: Theme): Segment | null {
 	const name = snapshot.teammateName ? sanitizeLine(snapshot.teammateName) : "";
-	if (!name) return null;
-	const short = truncateLabel(name, CONFIG.teammateLabelMax);
-	const forms = [chip(theme, GLYPHS.joined, `${TEAMMATE_LABEL} ${name}`, "meta")];
-	if (short !== name) forms.push(chip(theme, GLYPHS.joined, `${TEAMMATE_LABEL} ${short}`, "meta"));
-	return {
-		id: "teammate",
-		weight: 3,
-		droppable: true,
-		separator: separatorInk(theme),
-		forms,
-	};
+	const seat = snapshot.statuses.has(CONFIG.seatStatusKey);
+	const separator = separatorInk(theme);
+	if (!name) {
+		if (!seat) return null;
+		return {
+			id: "teammate",
+			weight: 2,
+			droppable: true,
+			separator,
+			forms: [paint(theme, "accent", CONFIG.icons.leadMode)],
+		};
+	}
+	const mark = seat ? paint(theme, "accent", CONFIG.icons.leadMode) : paint(theme, "meta", GLYPHS.joined);
+	const forms = [`${mark} ${paint(theme, "meta", name)}`, mark];
+	return { id: "teammate", weight: 2, droppable: true, separator, forms };
 }
 
 /**
- * The repository this session works in: one bare word, the branch's ink, and no mark of its own.
+ * Where the session actually is: the live directory, anchored at `~` or `..`.
  *
- * A bracket already means a person (`[gavin]`), so the project wears none, and a glyph would spend a
- * vocabulary entry on a fact stated once per frame and never changing within a session. What keeps it
- * legible is position: it stands between the name and the branch, so `my-pi-agent · ⎇ main` reads as
- * one phrase — the repository, then the line inside it.
+ * The cell names `ctx.cwd`, not the repository it belongs to. A session in a worktree or a subdirectory
+ * is the case this cell exists for, and the repository's own name is already the tail of the path — so
+ * one fact, once, in the place a reader looks for it. The value is a field of the context rather than a
+ * read, which is also why nothing here can be stale.
  *
- * `weight: 3` with the teammate, the worktree and the port, and pushed into the row *after* the
- * teammate, so it sheds before the name it stands beside: the port, the tree and then the project give
- * up their columns, and a 29-column bar still says which repository it is.
+ * The ladder is {@link placeForms}': the head is spent first and the tail last, so a narrow bar still
+ * says which directory the session is in. Every form wears `meta` — the branch's own quiet ink —
+ * because a place is context, not news; colour on this bar belongs to the decisions at the right
+ * margin and to the model's name.
  */
-export function projectSegment(snapshot: StatusSnapshot, theme: Theme): Segment | null {
-	const name = snapshot.project ? sanitizeLine(snapshot.project) : "";
-	if (!name) return null;
-	const short = truncateLabel(name, CONFIG.projectLabelMax);
-	const forms = [paint(theme, "meta", name)];
-	if (short !== name) forms.push(paint(theme, "meta", short));
+export function cwdSegment(snapshot: StatusSnapshot, theme: Theme): Segment | null {
+	const forms = placeForms(sanitizeLine(snapshot.cwd), snapshot.home).map((form) => paint(theme, "meta", form));
+	if (forms.length === 0) return null;
 	return {
-		id: "project",
+		id: "cwd",
 		weight: 3,
 		droppable: true,
 		separator: separatorInk(theme),
@@ -150,12 +148,12 @@ export function worktreeSegment(snapshot: StatusSnapshot, theme: Theme): Segment
 	const separator = separatorInk(theme);
 	const label = chipLabel(raw);
 	if (!label) {
-		return { id: "worktree", weight: 3, droppable: true, separator, forms: [paint(theme, "ok", icon)] };
+		return { id: "worktree", weight: 3, droppable: true, separator, forms: [paint(theme, "meta", icon)] };
 	}
 	const short = truncateLabel(label, CONFIG.worktreeLabelMax);
-	const forms = [chip(theme, icon, label, "ok")];
-	if (short !== label) forms.push(chip(theme, icon, short, "ok"));
-	forms.push(paint(theme, "ok", icon));
+	const forms = [chip(theme, icon, label, "meta")];
+	if (short !== label) forms.push(chip(theme, icon, short, "meta"));
+	forms.push(paint(theme, "meta", icon));
 	return { id: "worktree", weight: 3, droppable: true, separator, forms };
 }
 
@@ -171,14 +169,14 @@ export function worktreeSegment(snapshot: StatusSnapshot, theme: Theme): Segment
 export function portsSegment(snapshot: StatusSnapshot, theme: Theme): Segment | null {
 	const published = snapshot.statuses.get(CONFIG.httpStatusKey);
 	if (published === undefined) return null;
-	const icon = paint(theme, "accent", CONFIG.icons.http);
+	const icon = paint(theme, "meta", CONFIG.icons.http);
 	const port = chipLabel(published);
 	return {
 		id: "ports",
 		weight: 3,
 		droppable: true,
 		separator: separatorInk(theme),
-		forms: [...new Set([port ? `${icon} ${paint(theme, "accent", port)}` : icon, icon])],
+		forms: [...new Set([port ? `${icon} ${paint(theme, "meta", port)}` : icon, icon])],
 	};
 }
 
@@ -213,29 +211,22 @@ export function alertSegment(snapshot: StatusSnapshot, theme: Theme): Segment | 
 }
 
 /**
- * The mode: `≡ plan` while planning, `⚑ lead` while a session holds the board's
- * seat, `▶ auto` otherwise.
+ * The mode: `≡ plan` while planning, `▶ auto` otherwise.
  *
- * A mode owns its flag, so the presence of a mode's status key is what the bar
- * reads; the mode's word and colour are the bar's own, so neither the plan file
- * name nor a truncated chip can reach it. Plan wins a bar carrying both keys, the
- * same precedence the branch reader takes, so a stale chip cannot advertise the
- * weaker mode. Planning wears `warn`, the same role the composer's border takes
- * while it is on; the seat wears `accent`, because it is a place the session chose
- * rather than a warning; and `auto` wears `meta`, so a coloured chip on this slot
- * means a mode holds something and the resting default stays quiet. The mode leads
- * the resource line, before the gauge, so it is read before how much room is left.
- * A session without either mode still reads `auto`: that is the mode it is in.
+ * One row states the seat and the seat only — the teammate cell, beside the name of the session that
+ * holds it. The mode cell keeps the two forms that change what the session *does*, and both wear
+ * `meta`: a mode is a state, not a warning, and planning is already drawn by the composer's own top
+ * border in `warn`. A coloured cell here would state a second time the thing the border states once.
+ *
+ * The two forms are one width (six columns), which is the whole reason a mode may lead this row: the
+ * gauge starts in the same column on every frame. A session with no plan chip reads `auto`, which is
+ * the mode it is in.
  */
 export function modeSegment(snapshot: StatusSnapshot, theme: Theme): Segment | null {
-	const [planKey, leadKey] = CONFIG.modeStatusKeys;
-	if (snapshot.statuses.has(planKey)) {
-		const plan = paint(theme, "warn", `${CONFIG.icons.planMode} ${CONFIG.labels.planMode}`);
+	const [planKey] = CONFIG.modeStatusKeys;
+	if (planKey !== undefined && snapshot.statuses.has(planKey)) {
+		const plan = paint(theme, "meta", `${CONFIG.icons.planMode} ${CONFIG.labels.planMode}`);
 		return { id: "mode", weight: 1, droppable: false, separator: "", forms: [plan, compactStatus(plan)] };
-	}
-	if (leadKey !== undefined && snapshot.statuses.has(leadKey)) {
-		const lead = paint(theme, "accent", `${CONFIG.icons.leadMode} ${CONFIG.labels.leadMode}`);
-		return { id: "mode", weight: 1, droppable: false, separator: "", forms: [lead, compactStatus(lead)] };
 	}
 	const auto = paint(theme, "meta", `${CONFIG.icons.autoMode} ${CONFIG.labels.autoMode}`);
 	return { id: "mode", weight: 1, droppable: false, separator: "", forms: [auto] };
@@ -333,6 +324,29 @@ export function costSegment(snapshot: StatusSnapshot, theme: Theme): Segment | n
 		droppable: true,
 		separator: separatorInk(theme),
 		forms: [paint(theme, "meta", formatCost(total, snapshot.currency))],
+	};
+}
+
+/**
+ * The mail waiting in this session's inbox: `✉2`.
+ *
+ * The one teammate fact that is a decision, and the only one drawn on the right margin with the alert
+ * and the unpriced count: a person waiting on a reply is not a place and not a measurement. `wait` is
+ * its own role — `mdListBullet`, a token no verdict owns — because a reply owed and a rate missing are
+ * two different acts, and sharing `warn` made the bar say "something" without saying which.
+ *
+ * The count never leaves. A badge that dropped to a bare envelope would be a glyph a reader has to
+ * count nothing against, so `droppable: false` and one form are the whole ladder: the number is the
+ * fact, and the cell is either there or the session has no mail.
+ */
+export function mailSegment(snapshot: StatusSnapshot, theme: Theme): Segment | null {
+	if (snapshot.mail <= 0) return null;
+	return {
+		id: "mail",
+		weight: 2,
+		droppable: false,
+		separator: separatorInk(theme),
+		forms: [paint(theme, "wait", `${GLYPHS.mail}${snapshot.mail}`)],
 	};
 }
 
@@ -452,14 +466,13 @@ export function modelSegment(snapshot: StatusSnapshot, theme: Theme): Segment {
 export function thinkingSegment(snapshot: StatusSnapshot, theme: Theme): Segment | null {
 	if (!snapshot.model?.reasoning) return null;
 	const level = snapshot.thinkingLevel ?? "off";
-	// The reasoning scale is Pi's own seven-token ramp, not a design role: a
-	// level colors itself from `thinkingColor`.
-	const color = thinkingColor(level);
+	// A setting beside the model's name, not a scale: the word is the fact, and `faint` is what a
+	// subordinate word wears. Seven theme tokens bought nothing a reader could act on.
 	return {
 		id: "thinking",
 		weight: 2,
 		droppable: true,
 		separator: separatorInk(theme),
-		forms: [theme.fg(color, level)],
+		forms: [paint(theme, "faint", level)],
 	};
 }

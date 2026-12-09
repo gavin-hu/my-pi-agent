@@ -1,9 +1,10 @@
 /**
  * Turn a `StatusSnapshot` into the two footer lines.
  *
- * Line 1 — the place: who holds this session and where its work lands. Left, anchored: the teammate's
- * name, then `my-pi-agent · ⎇ branch · ⑂ worktree · ◉ port`. Right, right-aligned: the alert and the
- * records nothing could price — the two facts a reader has to act on — then the remaining status chips.
+ * Line 1 — the place: who holds this session and where its work is. Left, anchored: the teammate's mark
+ * and name, then `~/repo · ⎇ branch · ⑂ worktree · ◉ port`. Right, right-aligned: the alert, the mail
+ * waiting on an answer and the records nothing could price — the three facts a reader has to act on —
+ * then the remaining status chips.
  * Line 2 — the session's state and its meters: the mode at column 0, then the context gauge, the
  * window, the spend, the child-run share, the tokens and the cache; and on the right the model and the
  * thinking level.
@@ -27,12 +28,13 @@ import {
 	cacheSegment,
 	contextSegment,
 	costSegment,
+	mailSegment,
 	delegationSegment,
 	modelSegment,
 	modeSegment,
 	modesSegment,
 	portsSegment,
-	projectSegment,
+	cwdSegment,
 	teammateSegment,
 	thinkingSegment,
 	tokensSegment,
@@ -58,13 +60,13 @@ function defined(segments: Array<Segment | null>): Segment[] {
 /** Build the place line and the state-and-meters line for a snapshot. */
 export function buildLines(snapshot: StatusSnapshot, theme: Theme): LineSpec[] {
 	const line1: LineSpec = {
-		// The place: who holds this session and where its work lands. The teammate leads because it is
-		// how a peer addresses this session; the project follows as the outermost place, then the
-		// branch, and the worktree and port ride behind — the port last, so a page starting or stopping
-		// changes the end of the line rather than the `⎇ branch` a reader scans for where the work lands.
+		// The place: who holds this session and where its work is. The teammate leads because it is how a
+		// peer addresses this session; the cwd follows as the directory itself, then the branch, and the
+		// worktree and port ride behind — the port last, so a page starting or stopping changes the end of
+		// the line rather than the `⎇ branch` a reader scans for where the work lands.
 		left: defined([
 			teammateSegment(snapshot, theme),
-			projectSegment(snapshot, theme),
+			cwdSegment(snapshot, theme),
 			branchSegment(snapshot, theme),
 			worktreeSegment(snapshot, theme),
 			portsSegment(snapshot, theme),
@@ -72,7 +74,12 @@ export function buildLines(snapshot: StatusSnapshot, theme: Theme): LineSpec[] {
 		// The news: only what asks for a decision, right-aligned. A chip arriving here grows the
 		// zone towards the margin, so it never moves the place to its left. The decisions lead:
 		// an alert first, then the records no rate could price, then the rest of the statuses.
-		right: defined([alertSegment(snapshot, theme), unpricedSegment(snapshot, theme), modesSegment(snapshot, theme)]),
+		right: defined([
+			alertSegment(snapshot, theme),
+			mailSegment(snapshot, theme),
+			unpricedSegment(snapshot, theme),
+			modesSegment(snapshot, theme),
+		]),
 	};
 
 	const line2Left = defined([
