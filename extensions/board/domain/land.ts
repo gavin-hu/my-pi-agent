@@ -9,8 +9,11 @@
  * undo because the arena is private and disposable.
  *
  * The order is the safety argument: fetch, the arena at the fetched tip, the signed commit's
- * ancestry, the merge, the proof, the seat fence, the push. The merge's tree is the signed tree's,
- * so the proof is that the merge carries it and that the numstat says nothing else moved.
+ * ancestry, the merge, the proof, the seat fence, the card's record, the push. The merge's tree is the
+ * signed tree's, so the proof is that the merge carries it and that the numstat says nothing else moved.
+ * The record is the last thing before the push because the push is the first mutation anybody shares:
+ * everything that can refuse before it writes nothing at all, and a process that dies after it leaves
+ * a merge the card can resolve.
  *
  * It writes no file and no changelog: the changelog a release ships is derived at release time
  * from the cards this verb landed, not written here.
@@ -85,10 +88,10 @@ export interface LandOptions {
 	 * The card's own record of the tree and words this landing was handed, or the sentence
 	 * refusing it.
 	 *
-	 * Called once every read-only refusal above has passed and immediately before the merge, because
-	 * that position is the whole of the guarantee: a process that dies after the push must leave the
-	 * reviewed tree on the card, and there is no later moment when that tree is still the tip to
-	 * record. A refusal here stops the landing with nothing merged — so no undo is owed.
+	 * Called once every refusal above has passed, after the fence and immediately before the push,
+	 * because that position is the whole of the guarantee: the push is the first shared mutation, so a
+	 * process that dies after it must leave the reviewed tree on the card, and a refusal anywhere
+	 * before it writes nothing at all — no record of a merge that never happened.
 	 */
 	record?: (subject: string) => Promise<string | undefined>;
 	/**
@@ -214,11 +217,6 @@ export async function landCard(options: LandOptions): Promise<LandAnswer> {
 			};
 		}
 		const subject = verb.landSubject(card);
-		// The card's record of the tree and words it was handed, before the merge that can outlive this
-		// process: the last read-only refusal is behind it, and everything after is git's own work in a
-		// private arena.
-		const recorded = options.record === undefined ? undefined : await options.record(subject);
-		if (recorded !== undefined) return { error: recorded };
 		const merged = await at(["merge", "--no-ff", "-m", subject, reviewed.sha]);
 		if (!merged.ok) {
 			// A conflict leaves a half-merge behind: abort it, so the arena is the one it was. The arena is
@@ -274,6 +272,11 @@ export async function landCard(options: LandOptions): Promise<LandAnswer> {
 		// landing that must not publish, and the arena below is removed either way.
 		const fenced = options.fence === undefined ? undefined : await options.fence();
 		if (fenced !== undefined) return { error: fenced };
+		// The card's record of the tree and words it was handed, at the last moment a refusal still leaves
+		// the card exactly as it was and the first moment a process that dies leaves a merge to resolve:
+		// the push is the only shared mutation, and it is the next command.
+		const recorded = options.record === undefined ? undefined : await options.record(subject);
+		if (recorded !== undefined) return { error: recorded };
 		const published = await publish({ arena, run, remote, branch, timeoutMs: LAND_TIMEOUT_MS });
 		if ("error" in published) return { error: published.error };
 		return { merge, subject, rows, published: published.published };
