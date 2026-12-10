@@ -151,6 +151,9 @@ const SCALES =
 	// column instead of on it. A page moves its code panel's numbers by setting this, not by restating
 	// the arithmetic (card 1528).
 	"--code-gutter:64px;" +
+	// A diff's two number columns, and the room a hunk head clears under a sticky bar: the same three
+	// levers a page moves when its reading column is narrower than the kit's (card 1600).
+	"--diff-no:46px;--diff-gutter:108px;--diff-head-h:0px;" +
 	// The plane a document sits on, so the kit's table fades toward the page rather than a guessed
 	// colour. A page that is not the canvas sets it (`file-browse` sets --surface on its record).
 	"--md-plane:var(--canvas);" +

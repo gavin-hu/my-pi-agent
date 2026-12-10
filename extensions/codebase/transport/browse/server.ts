@@ -21,10 +21,11 @@ import {
 	type ServeResponse,
 	textResponse,
 } from "../../../../lib/surface/http/index.ts";
-import { IDLE_STOP_MS, type ServeConfig } from "../../config/browse.ts";
+import { createStreams } from "../../../../lib/surface/stream/server.ts";
+import { LIVE_MAX_CLIENTS, IDLE_STOP_MS, type ServeConfig } from "../../config/browse.ts";
 import { createFileIndex } from "../../tree/files.ts";
 import type { GitDiffProvider, GitStatusProvider } from "../../diff/repo.ts";
-import { createLiveChannel, createLiveStatus, movedFrameOf } from "./live.ts";
+import { createLiveStatus } from "./live.ts";
 import { handleRequest, type ServeContext } from "./router.ts";
 import { BROWSE } from "../../shell/views.ts";
 
@@ -104,7 +105,19 @@ export async function createFileServer(options: FileServerOptions): Promise<File
 				requests: () => requests,
 			})
 		: undefined;
-	const live = status ? createLiveChannel({ status, intervalMs: config.liveIntervalMs }) : undefined;
+	// The page's cadence is the registry's: one status frame per interval, to every attached page,
+	// armed while one is open and parked when the last one goes. Nothing about it is the mount's
+	// but the interval and the key every stream is recorded under.
+	const streams =
+		status === undefined
+			? undefined
+			: createStreams({
+					tick: {
+						intervalMs: config.liveIntervalMs,
+						event: "status",
+						frame: async () => JSON.stringify(await status.snapshot()),
+					},
+				});
 	const context: ServeContext = {
 		root: current.root,
 		base: FILES_BASE,
@@ -130,16 +143,19 @@ export async function createFileServer(options: FileServerOptions): Promise<File
 			} catch {
 				return { result: textResponse(500, "Internal error") };
 			}
-			if (!result.stream || !live) return { result };
+			if (!result.stream || streams === undefined) return { result };
 			// Checked before the head is written: a refusal must not leave a stream the
 			// client would wait on. `204` is the one status an event source does not
 			// reconnect after, so a page beyond the cap goes quiet instead of retrying.
-			if (live.atCapacity()) {
+			if (streams.size() >= LIVE_MAX_CLIENTS) {
 				return { result: { status: 204, headers: { "Cache-Control": "no-store" }, body: "" } };
 			}
 			return {
 				result,
-				openSink: (sink) => live.attach({ write: (frame) => sink.write(frame), end: () => sink.end() }),
+				openSink: (sink) => {
+					streams.add(sink, { key: BROWSE.id });
+					return () => streams.remove(sink);
+				},
 			};
 		},
 	});
@@ -155,16 +171,20 @@ export async function createFileServer(options: FileServerOptions): Promise<File
 			},
 			reroot(next, readers = {}) {
 				// Resolved before anything is swapped: a root that cannot be served (a
-				// removed worktree) leaves the page on the one it has.
+				// removed worktree) leaves the page on the one it has. The page is told with
+				// a `moved` frame rather than a status one: no page renders another tree's
+				// listing into the document it already drew, so it reloads instead.
 				const resolved = realpathSync.native(next);
 				current = { root: resolved, git: readers.git, diff: readers.diff };
 				context.root = resolved;
 				context.index = createFileIndex(resolved, config.maxIndexEntries);
-				live?.announce(movedFrameOf(resolved));
+				streams?.broadcast(JSON.stringify({ root: resolved }), { event: "moved" });
 			},
 			close: async () => {
-				// End the streams first, so a connected page does not hold the mount open.
-				live?.close();
+				// End the streams first, so a connected page does not hold the mount open. A server
+				// shutting down has nobody left to read a last frame, so the end is frameless.
+				streams?.end();
+				streams?.clear();
 				await mount.release();
 			},
 		},

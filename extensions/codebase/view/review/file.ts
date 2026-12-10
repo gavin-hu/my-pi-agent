@@ -18,7 +18,8 @@ import { renderFileBody } from "../../../../lib/surface/page/file.ts";
 import { newHref } from "../../transport/review/links.ts";
 import type { ReviewPreset, ReviewScope } from "../../diff/scope.ts";
 import { renderReviewDocument } from "./page.ts";
-import { wrapButton } from "./wrap.ts";
+import { wrapButton } from "../wrap.ts";
+import { plural } from "../../../../lib/base/text.ts";
 
 /**
  * Where the file view's way back lands: the page the reader left.
@@ -68,7 +69,7 @@ function notesFor(input: ReviewFileView, plain: boolean): string[] {
 	else if (input.truncated) {
 		// A read cut at the byte cap knows how much it showed and not how much there is.
 		if (input.totalLines === undefined) {
-			const shown = `${input.lines.length} line${input.lines.length === 1 ? "" : "s"}`;
+			const shown = plural(input.lines.length, "line");
 			notes.push(`Showing the first ${shown} of a larger file.`);
 		} else {
 			const last = input.totalLines === 1 ? "line" : "lines";
@@ -107,7 +108,9 @@ export function renderReviewFile(input: ReviewFileView): string {
 		footer: input.comparison,
 		// No panel, no control: a binary or empty file draws no rows to wrap, and a pressed button over
 		// nothing is a claim the page cannot keep.
-		...(code === undefined ? {} : { controls: `<div class="bf-app__actions">${wrapButton({ pressed: wrap })}</div>` }),
+		...(code === undefined
+			? {}
+			: { controls: `<div class="bf-app__actions">${wrapButton({ id: "rv-wrap", pressed: wrap })}</div>` }),
 		main: `  <p class="rv-side__back"><a class="bf-btn" id="rv-back" href="${escapeHtml(backHref)}">back to the review</a></p>
 ${note}  ${code?.html ?? ""}`,
 	});

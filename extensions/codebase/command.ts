@@ -12,6 +12,7 @@ import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import type { EnsureSession } from "./tools.ts";
 import { statusLine } from "./tools.ts";
 import { isReviewPreset, REVIEW_PRESETS } from "./diff/scope.ts";
+import { plural } from "../../lib/base/text.ts";
 
 /** The words `/review` completes, in the order it lists them. */
 export const REVIEW_WORDS: readonly string[] = [...REVIEW_PRESETS, "status", "stop"];
@@ -48,7 +49,7 @@ export function registerReviewCommand(pi: Pick<ExtensionAPI, "registerCommand">,
 				ctx.ui.notify(
 					status.url === undefined
 						? "review: not running"
-						: `review: stopped — ${status.sent} comment${status.sent === 1 ? "" : "s"} sent this session`,
+						: `review: stopped — ${plural(status.sent, "comment")} sent this session`,
 					"info",
 				);
 				return;

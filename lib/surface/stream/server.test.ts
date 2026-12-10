@@ -15,6 +15,8 @@
 
 import { describe, expect, test } from "bun:test";
 import { graceTimer } from "../../../test/helpers/fixtures/http.ts";
+import { settle } from "../../../test/helpers/process.ts";
+import type { RepeatTimer } from "../../host/timer.ts";
 import type { EventSink } from "../http/index.ts";
 import { createStreams, eventFrame, type StreamRegistry } from "./server.ts";
 
@@ -51,6 +53,35 @@ function review(): { streams: StreamRegistry; timer: ReturnType<typeof graceTime
 		settled: () => false,
 	});
 	return { streams, timer, abandoned };
+}
+
+/** A ticker that fires only when the case says so, and counts the arms and the parks. */
+function tickTimer(): { timer: RepeatTimer; fire(): Promise<void>; arms: number; stops: number } {
+	let pending: (() => void) | undefined;
+	const state = {
+		arms: 0,
+		stops: 0,
+		timer: ((_ms: number, tick: () => void) => {
+			state.arms += 1;
+			pending = tick;
+			return () => {
+				pending = undefined;
+				state.stops += 1;
+			};
+		}) as RepeatTimer,
+		fire: async () => {
+			pending?.();
+			await settle();
+		},
+	};
+	return state;
+}
+
+/** A registry shaped like the browse page's: a cadence, and nothing else asked of it. */
+function cadence(frame: () => Promise<string>, event?: string) {
+	const timer = tickTimer();
+	const streams = createStreams({ tick: { intervalMs: 3_000, event, frame, timer: timer.timer } });
+	return { streams, timer };
 }
 
 describe("the stream registry", () => {
@@ -210,6 +241,107 @@ describe("the stream registry", () => {
 		expect(streams.pageOpen()).toBe(1);
 		streams.clear();
 		expect(streams.pageOpen()).toBe(0);
+	});
+});
+
+/**
+ * The cadence a page keeps on its own: the one thing the registry is told to say rather than
+ * asked to relay. Its four cases are what the browse page's channel owned before this seam had a
+ * tick — armed on the first page, parked on the last, one snapshot per tick however many pages,
+ * and never two ticks in flight.
+ */
+describe("a registry's own cadence", () => {
+	test("arms with the first page and parks with the last, and a new page arms it again", () => {
+		const { streams, timer } = cadence(async () => "tick");
+		const first = page();
+		const second = page();
+		streams.add(first.sink, { key: "page" });
+		expect(timer.arms).toBe(1);
+		streams.add(second.sink, { key: "page" });
+		expect(timer.arms).toBe(1);
+
+		streams.remove(first.sink);
+		expect(timer.stops).toBe(0);
+		streams.remove(second.sink);
+		expect(timer.stops).toBe(1);
+
+		streams.add(page().sink, { key: "page" });
+		expect(timer.arms).toBe(2);
+	});
+
+	test("asks for one frame per tick, and sends it to every page", async () => {
+		let reads = 0;
+		const { streams, timer } = cadence(async () => {
+			reads += 1;
+			return `{"read":${reads}}`;
+		});
+		const first = page();
+		const second = page();
+		streams.add(first.sink, { key: "page" });
+		streams.add(second.sink, { key: "page" });
+
+		await timer.fire();
+
+		expect(reads).toBe(1);
+		expect(first.frames).toEqual(['data: {"read":1}\n\n']);
+		expect(second.frames).toEqual(first.frames);
+	});
+
+	test("names the frame when the tick carries an event", async () => {
+		const { streams, timer } = cadence(async () => "{}", "status");
+		const only = page();
+		streams.add(only.sink, { key: "page" });
+
+		await timer.fire();
+
+		expect(only.frames).toEqual(["event: status\ndata: {}\n\n"]);
+	});
+
+	test("does not start a second read while one is still in flight", async () => {
+		let reads = 0;
+		let release: (payload: string) => void = () => {};
+		const { streams, timer } = cadence(() => {
+			reads += 1;
+			return new Promise<string>((resolve) => {
+				release = resolve;
+			});
+		});
+		streams.add(page().sink, { key: "page" });
+
+		await timer.fire();
+		await timer.fire();
+		expect(reads).toBe(1);
+
+		release("late");
+		await settle();
+		await timer.fire();
+		expect(reads).toBe(2);
+	});
+
+	test("a tick that cannot read writes nothing, and the next one still runs", async () => {
+		let reads = 0;
+		const { streams, timer } = cadence(async () => {
+			reads += 1;
+			if (reads === 1) throw new Error("git is not here");
+			return "ok";
+		});
+		const only = page();
+		streams.add(only.sink, { key: "page" });
+
+		await timer.fire();
+		expect(only.frames).toEqual([]);
+
+		await timer.fire();
+		expect(only.frames).toEqual(["data: ok\n\n"]);
+	});
+
+	test("clear parks the tick, so a teardown leaves no interval behind", () => {
+		const { streams, timer } = cadence(async () => "tick");
+		streams.add(page().sink, { key: "page" });
+
+		streams.clear();
+
+		expect(timer.stops).toBe(1);
 	});
 });
 
