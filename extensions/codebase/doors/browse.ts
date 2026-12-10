@@ -19,11 +19,13 @@ import { effectiveRealCwd } from "../../../lib/host/env.ts";
 import type { Launch } from "../../../lib/surface/browser.ts";
 import type { Teardown } from "../../../lib/host/teardown.ts";
 import type { ServeConfig } from "../config/browse.ts";
-import type { FileServer, RootReaders } from "../transport/browse/server.ts";
+import type { RootReaders } from "../transport/browse/server.ts";
+import { createPageHolder, type Page, type PageHolder } from "../page.ts";
 
 export interface FileBrowserDeps {
 	/** Override the server factory (tests). */
-	createServer?: typeof import("../transport/browse/server.ts").createFileServer;
+	/** Open the session's page (tests replace it); the real one is the holder's `ensure`. */
+	createServer?: (options: import("../page.ts").PageOptions) => Promise<import("../page.ts").PageOutcome>;
 	/** Record the tab the page asked for, instead of launching one (tests). */
 	open?: (url: string) => void;
 	/** Drive the launcher to a failure, so a case sees the notice (tests). */
@@ -31,7 +33,7 @@ export interface FileBrowserDeps {
 }
 
 interface RunningServer {
-	server: FileServer;
+	server: Page;
 	/** The context of the command that started it, used to clear the chip later. */
 	ctx: ExtensionContext;
 	/** The config the page was opened with; a re-root keeps it. */
@@ -47,7 +49,17 @@ function baseOf(ctx: ExtensionContext): string {
 	return effectiveRealCwd(ctx.cwd);
 }
 
-export function browseDoor(pi: ExtensionAPI, deps: FileBrowserDeps = {}): void {
+/**
+ * The tree's door.
+ *
+ * `pages` is the session's one page, shared with the diff's door; a door opened on its own — a
+ * command in a suite — gets a holder of its own, which is the same guarantee for one session.
+ */
+export function browseDoor(
+	pi: ExtensionAPI,
+	deps: FileBrowserDeps = {},
+	pages: PageHolder = createPageHolder(),
+): void {
 	let running: RunningServer | undefined;
 	/** The close seam, loaded with the first close so a session that never browsed pays nothing. */
 	let teardown: Teardown | undefined;
@@ -60,9 +72,16 @@ export function browseDoor(pi: ExtensionAPI, deps: FileBrowserDeps = {}): void {
 		running = undefined;
 		current.off();
 		teardown ??= (await import("../../../lib/host/teardown.ts")).createTeardown();
-		await teardown.close("codebase", () => current.server.close(), {
-			notify: (line) => current.ctx.ui.notify(line, "warning"),
-		});
+		await teardown.close(
+			"codebase",
+			async () => {
+				await current.server.close();
+				pages.forget(current.server);
+			},
+			{
+				notify: (line) => current.ctx.ui.notify(line, "warning"),
+			},
+		);
 		return true;
 	};
 
@@ -177,7 +196,7 @@ export function browseDoor(pi: ExtensionAPI, deps: FileBrowserDeps = {}): void {
 	/** Open the page's server; the server, git, HTTP, and browser modules live here. */
 	const openServer = async (base: string, resolved: ResolvedPage, ctx: ExtensionContext): Promise<void> => {
 		const { root, file, config, autoOpen } = resolved;
-		const create = deps.createServer ?? (await import("../transport/browse/server.ts")).createFileServer;
+		const create = deps.createServer ?? pages.ensure;
 		const { requestMount } = await import("../../../lib/surface/http/index.ts");
 		const { WORKTREE_CHANGED_CHANNEL } = await import("../../../lib/host/events.ts");
 		try {
@@ -187,13 +206,14 @@ export function browseDoor(pi: ExtensionAPI, deps: FileBrowserDeps = {}): void {
 				mount: (spec) => requestMount(pi, spec),
 				session: sessionId,
 				...(await readersFor(root)),
-				onIdle: () => void stopWhenPageLeft(),
+				// The page ends itself on its last tab, one grace for both views: the tree's own idle stop is gone.
+				onAbandoned: () => void stopWhenPageLeft(),
 			});
 			if (outcome.kind === "refused") {
 				ctx.ui.notify(`browse: ${outcome.reason}`, "error");
 				return;
 			}
-			const server = outcome.server;
+			const server = outcome.page;
 			// The listener lives exactly as long as the page, so a session with no page
 			// open holds no subscription to another extension's channel.
 			running = { server, ctx, config, base, off: pi.events.on(WORKTREE_CHANGED_CHANNEL, () => follow()) };

@@ -15,7 +15,7 @@ import { recordingLaunch } from "../../../test/helpers/launcher.ts";
 import { settle, waitFor, REROOT_MS } from "../../../test/helpers/process.ts";
 
 import { browseDoor } from "./browse.ts";
-import type { FileServer, FileServerOptions, FileServerResult } from "../transport/browse/server.ts";
+import type { Page, PageOptions, PageOutcome } from "../page.ts";
 
 // The opener's switch lives in `serve`, read from the agent directory as well as the project: an isolated one keeps a developer's global `serve.autoOpen` out of the suite.
 const agentDir = tempDir("pi-agent-");
@@ -35,22 +35,29 @@ afterEach(() => {
 	other = undefined;
 });
 
-function fakeServer(root: string): FileServerResult {
+function fakeServer(root: string): PageOutcome {
 	return {
 		kind: "served",
-		server: { url: "http://127.0.0.1:4321/files/", port: 4321, root, reroot: () => {}, close: async () => {} },
+		page: {
+			url: "http://127.0.0.1:4321/codebase/",
+			base: "/codebase",
+			port: 4321,
+			root,
+			reroot: () => {},
+			close: async () => {},
+		},
 	};
 }
 
 /** The page a fake result carries, for a case that only needs one field of it. */
-function servedOf(result: FileServerResult): FileServer {
+function servedOf(result: PageOutcome): Page {
 	if (result.kind !== "served") throw new Error(result.reason);
-	return result.server;
+	return result.page;
 }
 
 /** A fake page whose served root moves with `reroot`, so a follow can be observed. */
 function movableServer(root: string): {
-	result: FileServerResult;
+	result: PageOutcome;
 	reroots: Array<{ root: string; readers: boolean }>;
 } {
 	let served = root;
@@ -59,8 +66,9 @@ function movableServer(root: string): {
 		reroots,
 		result: {
 			kind: "served",
-			server: {
-				url: "http://127.0.0.1:4321/files/",
+			page: {
+				url: "http://127.0.0.1:4321/codebase/",
+				base: "/codebase",
 				port: 4321,
 				get root() {
 					return served;
@@ -122,7 +130,7 @@ describe("browse command", () => {
 				creates += 1;
 				return {
 					kind: "served",
-					server: { ...servedOf(fakeServer(fixture!.root)), close: async () => void closes++ },
+					page: { ...servedOf(fakeServer(fixture!.root)), close: async () => void closes++ },
 				};
 			},
 			open: (url) => {
@@ -135,7 +143,7 @@ describe("browse command", () => {
 		await runCommand(pi, "browse", "", ctx);
 
 		// A second `/browse` shows the page it already serves instead of only naming it.
-		expect(opened).toEqual(["http://127.0.0.1:4321/files/", "http://127.0.0.1:4321/files/"]);
+		expect(opened).toEqual(["http://127.0.0.1:4321/codebase/", "http://127.0.0.1:4321/codebase/"]);
 		expect(notifications.at(-1)?.message).toContain("already running");
 		expect(creates).toBe(1);
 		expect(closes).toBe(0);
@@ -149,7 +157,7 @@ describe("browse command", () => {
 		browseDoor(pi, {
 			createServer: async () => ({
 				kind: "served",
-				server: { ...servedOf(fakeServer(fixture!.root)), close: async () => void closes++ },
+				page: { ...servedOf(fakeServer(fixture!.root)), close: async () => void closes++ },
 			}),
 			open: (url) => {
 				opened.push(url);
@@ -158,7 +166,7 @@ describe("browse command", () => {
 		const { ctx, notifications } = fileBrowseCtx(fixture.root);
 
 		await runCommand(pi, "browse", "", ctx);
-		expect(opened).toEqual(["http://127.0.0.1:4321/files/"]);
+		expect(opened).toEqual(["http://127.0.0.1:4321/codebase/"]);
 		expect(notifications.at(-1)?.message).toContain("4321");
 
 		await runCommand(pi, "browse", "status", ctx);
@@ -182,7 +190,7 @@ describe("browse command", () => {
 		// The page is served and its URL was already printed; what was missing is why no tab came.
 		expect(notifications.at(-1)).toEqual({
 			message:
-				'browse: could not open the browser (Executable not found in $PATH: "xdg-open") — open http://127.0.0.1:4321/files/',
+				'browse: could not open the browser (Executable not found in $PATH: "xdg-open") — open http://127.0.0.1:4321/codebase/',
 			level: "warning",
 		});
 		await runCommand(pi, "browse", "stop", ctx);
@@ -201,7 +209,7 @@ describe("browse command", () => {
 
 		expect(calls).toEqual([]);
 		expect(notifications.map((note) => note.message)).toContain(
-			`browse: ${realpathSync(fixture.root)} at http://127.0.0.1:4321/files/`,
+			`browse: ${realpathSync(fixture.root)} at http://127.0.0.1:4321/codebase/`,
 		);
 		await runCommand(pi, "browse", "stop", ctx);
 	});
@@ -214,7 +222,7 @@ describe("browse command", () => {
 			open: noOpen,
 			createServer: async () => ({
 				kind: "served",
-				server: { ...servedOf(fakeServer(fixture!.root)), close: async () => void closes++ },
+				page: { ...servedOf(fakeServer(fixture!.root)), close: async () => void closes++ },
 			}),
 		});
 		const { ctx } = fileBrowseCtx(fixture.root);
@@ -244,7 +252,7 @@ describe("browse command", () => {
 		let served = "";
 		browseDoor(pi, {
 			open: (url) => void opened.push(url),
-			createServer: async (options: FileServerOptions) => {
+			createServer: async (options: PageOptions) => {
 				served = options.root;
 				return fakeServer(options.root);
 			},
@@ -256,7 +264,7 @@ describe("browse command", () => {
 
 		// The root stays the working directory, so the sidebar is the project the file lives in.
 		expect(served).toBe(realpathSync(fixture.root));
-		expect(opened).toEqual(["http://127.0.0.1:4321/files/view/sub/b.md"]);
+		expect(opened).toEqual(["http://127.0.0.1:4321/codebase/view/sub/b.md"]);
 		await runCommand(pi, "browse", "stop", ctx);
 	});
 
@@ -271,7 +279,7 @@ describe("browse command", () => {
 		// A file in that same tree is a page to show, not a reason to restart the server.
 		await runCommand(pi, "browse", "@a.txt", ctx);
 
-		expect(opened).toEqual(["http://127.0.0.1:4321/files/", "http://127.0.0.1:4321/files/view/a.txt"]);
+		expect(opened).toEqual(["http://127.0.0.1:4321/codebase/", "http://127.0.0.1:4321/codebase/view/a.txt"]);
 		await runCommand(pi, "browse", "stop", ctx);
 	});
 
@@ -300,7 +308,7 @@ describe("browse command", () => {
 		const { pi } = createFakePi();
 		browseDoor(pi, {
 			open: noOpen,
-			createServer: async (options: FileServerOptions) => {
+			createServer: async (options: PageOptions) => {
 				served = options.root;
 				return fakeServer(options.root);
 			},
@@ -329,7 +337,7 @@ describe("browse command", () => {
 		expect(page.reroots).toEqual([{ root: other.root, readers: true }]);
 		expect(notifications.at(-1)).toEqual({
 			level: "info",
-			message: `browse: followed to ${other.root} at http://127.0.0.1:4321/files/`,
+			message: `browse: followed to ${other.root} at http://127.0.0.1:4321/codebase/`,
 		});
 		await runCommand(pi, "browse", "status", ctx);
 		expect(notifications.at(-1)?.message).toContain(other.root);
