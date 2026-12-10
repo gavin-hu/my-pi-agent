@@ -1,0 +1,122 @@
+/**
+ * The page's one rail: a row, a list of them, and the head every rail opens with.
+ *
+ * The two drawings carried two rails with nothing in common but the shell's wrapper — the tree's
+ * row was a `div` inside `ul > li[data-open]` with a twisty and a category glyph, the diff's was an
+ * `a.rv-rail` with a status mark, a name, a directory and a total. A reader moving between them was
+ * reading two vocabularies for one idea: *the things this page is about, in a column*.
+ *
+ * So there is one row, `a.cb-rail-row`, with four cells — mark, name, directory, meta — and two
+ * shapes: the tree's (`kind="dir|file"`, a glyph in the mark, a depth for the indent) and the diff's
+ * (`kind="change"`, the change's own sign in the mark, `+n −m` in the meta). One head over both: a
+ * filter field, an All | Changed | Commented strip, and the count.
+ *
+ * The row is an `<a>` because a rail is a way between places, not a control: the diff's rows go to
+ * an anchor in the same page and the tree's go to a URL, and both are things a reader follows.
+ */
+
+import { raw, type Html } from "../../../lib/base/html.ts";
+import { escapeHtml } from "../../../lib/base/escape.ts";
+import { tabStrip } from "../../../lib/surface/page/atoms.ts";
+
+/** What a row is about. */
+export type RailKind = "dir" | "file" | "change";
+
+/** One row, as the two shapes fill it. */
+export interface RailRow {
+	/** The path a reader would name the row by: the rail's own key. */
+	path: string;
+	/** Which shape drew it. */
+	kind: RailKind;
+	/** The diff's state of the file — `reviewed`, `commented` or `new`; absent on the tree. */
+	state?: string;
+	/** The mark cell: a folder or file glyph on the tree, the change's sign on the diff. */
+	mark: string;
+	/** The name a reader reads. */
+	name: string;
+	/** The directory the name sits in; absent for a top-level entry. */
+	dir?: string;
+	/** The diff's totals; absent on the tree, which has none. */
+	meta?: { add: number; del: number };
+	/** How deep the row sits, for the tree's indent; absent on a flat list. */
+	depth?: number;
+	/** Where the row goes. */
+	href: string;
+	/** The row a reader is on. */
+	current?: boolean;
+	/** The row's own sentence, for a hover or assistive tech. */
+	note?: string;
+	/** A folder's folded state, for its twisty. */
+	open?: boolean;
+}
+
+/**
+ * The row: one anchor, four cells, and the two attributes a shape is read by.
+ *
+ * A folder's caret is drawn by the sheet rather than typed here: the vocabulary's own glyph belongs
+ * to an import, and the two states are a stylesheet's job — `data-open` is the fact, the caret is
+ * how it is painted.
+ */
+export function railRow(row: RailRow): Html {
+	const state = row.state === undefined ? "" : ` data-state="${escapeHtml(row.state)}"`;
+	const depth = row.depth === undefined ? "" : ` data-depth="${row.depth}"`;
+	const current = row.current === true ? ' aria-current="true"' : "";
+	const title = row.note === undefined ? "" : ` title="${escapeHtml(row.note)}"`;
+	const dir =
+		row.dir === undefined || row.dir === ""
+			? ""
+			: `<span class="cb-rail-row__dir" dir="rtl"><bdi>${escapeHtml(row.dir)}</bdi></span>`;
+	const meta =
+		row.meta === undefined
+			? ""
+			: `<span class="cb-rail-row__meta"><span class="cb-rail-row__add">+${row.meta.add}</span><span class="cb-rail-row__del">−${row.meta.del}</span></span>`;
+	const open = row.kind === "dir" ? ` data-open="${row.open === true ? "true" : "false"}"` : "";
+	const twisty = row.kind === "dir" ? '<span class="cb-rail-row__tw" aria-hidden="true"></span>' : "";
+	return raw(
+		`<a class="cb-rail-row" href="${escapeHtml(row.href)}" data-path="${escapeHtml(row.path)}" data-kind="${row.kind}"${open}${state}${depth}${current}${title}><span class="cb-rail-row__mark" aria-hidden="true">${escapeHtml(row.mark)}</span>${twisty}<span class="cb-rail-row__name">${escapeHtml(row.name)}</span>${dir}${meta}</a>`,
+	);
+}
+
+/** The list: the rows, in the order the shape gave them, under one name. */
+export function railList(rows: readonly RailRow[], label: string): Html {
+	return raw(`<nav class="cb-rail-list" aria-label="${escapeHtml(label)}">${rows.map(railRow).join("")}</nav>`);
+}
+
+/** The rail's head: the filter field, the filter's strip, and the count. */
+export interface RailHeadOptions {
+	/** The word the count prints: the diff's "3 of 7 files", the tree's "24 entries". */
+	count: string;
+	/** The selected filter. */
+	selected?: "all" | "changed" | "commented";
+	/** A second fact under the count — the diff's progress; absent on the tree. */
+	progress?: string;
+}
+
+/**
+ * One head for both rails: a field, one strip, and the count every rail states.
+ *
+ * The strip is the kit's filter mode, so All | Changed | Commented is one component rather than two
+ * pairs of buttons; a view that cannot answer a filter hides it rather than drawing a control that
+ * does nothing.
+ */
+export function railHead(options: RailHeadOptions): Html {
+	const strip = tabStrip({
+		mode: "filter",
+		// The field is `#cb-filter`; the strip's items derive from this id, so the two do not collide.
+		id: "cb-filter-mode",
+		label: "Filter",
+		selected: options.selected ?? "all",
+		items: [
+			{ label: "All", value: "all" },
+			{ label: "Changed", value: "changed" },
+			{ label: "Commented", value: "commented" },
+		],
+	});
+	const progress =
+		options.progress === undefined
+			? ""
+			: `<span class="cb-rail-head__progress" id="cb-progress" aria-live="polite">${escapeHtml(options.progress)}</span>`;
+	return raw(
+		`<label class="bf-field bf-field--filter"><span class="bf-field__prompt" aria-hidden="true"></span><span class="sr-only">Filter</span><input class="bf-input" id="cb-filter" type="search" placeholder="filter" autocomplete="off"></label>${strip}${progress}<span class="cb-rail-head__count" id="cb-count" aria-live="polite">${escapeHtml(options.count)}</span>`,
+	);
+}
