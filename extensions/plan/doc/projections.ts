@@ -13,7 +13,7 @@
 
 import type { LedgerError, PlanLedger, PlanNote } from "../ledger.ts";
 import { readPlanFile } from "../plan-file.ts";
-import { claimDigest } from "./digest.ts";
+import { claimDigest } from "./sum.ts";
 import {
 	attributeOf,
 	lineAttributeOf,

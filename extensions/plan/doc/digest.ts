@@ -18,11 +18,20 @@
  * plain text.
  */
 
-import { createHash } from "node:crypto";
 import { stripControlChars } from "../../../lib/base/text.ts";
 import { scanDoc, sectionKeys, type PlanSection } from "./scan.ts";
 import { readPlanDocument } from "./projections.ts";
 import { planBlocks } from "../blocks.ts";
+import { digestOf } from "./sum.ts";
+
+/**
+ * The claim's own digest moved to the floor of this area.
+ *
+ * `projections.ts` cut ledger entries with it while this module read a document through
+ * `readPlanDocument`, so the pair were a static cycle. Both halves now import `sum.ts`, which reads no
+ * document, and this module keeps the export its readers already use.
+ */
+export { CLAIM_DIGEST_LENGTH, claimDigest } from "./sum.ts";
 
 /** Spaces a tab expands to; the terminal's own tab stops are not width-modelled. */
 const TAB_WIDTH = 4;
@@ -63,13 +72,7 @@ export function reviewText(content: string): string {
 	return planBody(sanitizePlanText(content));
 }
 
-/** Digest one section's text; the heading line is part of it. */
-function digestOf(text: string): string {
-	return createHash("sha256").update(text.trim()).digest("hex");
-}
-
-/**
- * A short, stable digest of one block's lines.
+/** A short, stable digest of one block's lines.
  *
  * Short because it is persisted once per content block in a session entry: eight hex
  * characters tell two blocks apart for the length of one review, which is all a change
@@ -312,16 +315,4 @@ export function taskMarker(line: string): TaskMarker | null {
 	return { pre, checked, post: `${BOX_PADDING}${trail}${rest}` };
 }
 
-/** The width a claim digest keeps: the ledger's one width for a value it validates as a digest. */
-export const CLAIM_DIGEST_LENGTH = 7;
 
-/**
- * A short, stable digest of one claim's words.
- *
- * A close records these rather than positions, because a position re-points when the list is
- * reordered or a claim is inserted above it, and a digest that matches nothing names a claim the
- * plan no longer holds — the honest reading.
- */
-export function claimDigest(claim: string): string {
-	return digestOf(claim.trim()).slice(0, CLAIM_DIGEST_LENGTH);
-}
