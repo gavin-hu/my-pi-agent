@@ -176,13 +176,19 @@ describe("file page", () => {
 		expect(binary).toContain('href="/raw/bin.dat"');
 	});
 
-	test("keeps a changed file's head free of a way into the diff", () => {
-		const html = filePage("a.txt", textView(["x"]), {});
-		expect(html).not.toContain('href="/review');
+	test("gives a changed file's head the way into its diff, and an unchanged one none", () => {
+		// The crossing is drawn only where the diff holds the file: the page carries the change index
+		// the tree is marked from, so a file it does not name has no diff to open — and a link to a
+		// page that would refuse it is a link to nothing.
+		const changed = filePage("a.ts", textView(["x"]), { summary: changeSummary([changedFile()]) });
+		expect(changed).toContain('href="/codebase/review/new?file=a.ts"');
+		expect(changed).toContain("view diff");
 		// The change itself is still marked on the row and counted in the header chip.
-		expect(filePage("a.txt", textView(["x"]), { summary: changeSummary([changedFile()]) })).toContain(
-			'class="bf-tag browse-changes"',
-		);
+		expect(changed).toContain('class="bf-tag browse-changes"');
+		// A file the index does not name keeps its head free of a way into the diff.
+		const unchanged = filePage("a.txt", textView(["x"]), { summary: changeSummary([changedFile()]) });
+		expect(unchanged).not.toContain("view diff");
+		expect(filePage("a.txt", textView(["x"]), {})).not.toContain("view diff");
 	});
 
 	test("states the file's path once, on the pane's row, and escapes the footer path", () => {

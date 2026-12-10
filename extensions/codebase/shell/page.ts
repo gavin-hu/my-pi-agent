@@ -159,13 +159,11 @@ export function renderPage<Input>(view: PageView<Input>, input: Input, frame: Pa
 						rail: {
 							label: rail.label,
 							summary: rail.summary,
-							...(rail.head === undefined
-								? {}
-								: { head: raw(`<div class="bf-rail__head">${String(rail.head)}</div>`) }),
+							// The frame owns the boxes around the rail's parts and the pane's row, so a view hands
+							// its markup, not a wrapper: a view that wrapped too drew two `bf-rail__foot`s.
+							...(rail.head === undefined ? {} : { head: rail.head }),
 							list: rail.list,
-							...(rail.foot === undefined
-								? {}
-								: { foot: raw(`<div class="bf-rail__foot">${String(rail.foot)}</div>`) }),
+							...(rail.foot === undefined ? {} : { foot: rail.foot }),
 						},
 					}),
 			pane: {
@@ -173,7 +171,7 @@ export function renderPage<Input>(view: PageView<Input>, input: Input, frame: Pa
 				label: pane.label,
 				...(pane.mainClass === undefined ? {} : { mainClass: pane.mainClass }),
 				...(pane.contentId === undefined ? {} : { contentId: pane.contentId }),
-				...(pane.head === undefined ? {} : { head: raw(`<div class="bf-pane__head">${String(pane.head)}</div>`) }),
+				...(pane.head === undefined ? {} : { head: pane.head }),
 				body: pane.body,
 			},
 		},

@@ -9,7 +9,7 @@
  */
 
 import { type KeyHint, tabStrip, tabTitle } from "../../../../lib/surface/page/atoms.ts";
-import { BROWSE } from "../../shell/views.ts";
+import { BROWSE, diffHref } from "../../shell/views.ts";
 import { renderFileBody } from "../../../../lib/surface/page/file.ts";
 import { renderPage, type PageView } from "../../shell/page.ts";
 import { railRow as railRowOf } from "../../shell/rail.ts";
@@ -376,6 +376,14 @@ function renderFileActions(page: FilePage, download: string, wrap: boolean): str
 		);
 	}
 	items.push(download);
+	// The crossing to the diff, drawn only where the diff holds the file: the page carries the change
+	// index the tree is marked from, so a file it does not name has no diff to open. A link is never
+	// rendered without a target — the whole point of the index is that it knows.
+	if (isChanged(page.summary, page.rel, false)) {
+		items.push(
+			`<a class="bf-btn" href="${escapeHtml(diffHref(page.rel))}" title="Open this file in the review">view diff</a>`,
+		);
+	}
 	return `<span class="browse-head-actions">${row.join("")}${moreActions(items)}</span>`;
 }
 
