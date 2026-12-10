@@ -48,8 +48,9 @@ describe("the header", () => {
 		const off = directoryPage();
 		expect(off).not.toContain("live-state");
 		expect(off).not.toContain("reload-hint");
-		// The footer carries the page's facts and nothing the header already owns.
-		expect(off).toContain('<footer class="bf-app__foot"><span class="bf-footer__facts">served from ');
+		// The footer carries the page's facts and nothing the header already owns; the frame gives it the
+		// one id a client reads.
+		expect(off).toContain('<footer class="bf-app__foot"><span class="bf-footer__facts" id="cb-facts">served from ');
 		expect(off).not.toContain("read-only · ");
 	});
 });

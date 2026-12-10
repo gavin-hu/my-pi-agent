@@ -8,10 +8,11 @@
  * the page-only `browse-*` rules from `styles.ts`.
  */
 
-import { type KeyHint, keysSheet, tabStrip, tabTitle } from "../../../../lib/surface/page/atoms.ts";
+import { type KeyHint, tabStrip, tabTitle } from "../../../../lib/surface/page/atoms.ts";
 import { BROWSE } from "../../shell/views.ts";
 import { renderFileBody } from "../../../../lib/surface/page/file.ts";
-import { pageFrame } from "../../../../lib/surface/page/frame.ts";
+import { renderPage, type PageView } from "../../shell/page.ts";
+import { sheetFor } from "../../shell/keys.ts";
 import { escapeHtml } from "../../../../lib/base/escape.ts";
 import { renderChanges, renderGit, renderLiveChrome, type LivePage } from "../../shell/chrome.ts";
 import { type DirEntry, type FileView, type Listing, type TreeNode } from "../../tree/files.ts";
@@ -97,52 +98,61 @@ interface Layout {
 	live?: LivePage;
 }
 
+/**
+ * The tree's page, as the frame consumes it: what it is about, how it says so, and what it draws.
+ *
+ * The tree used to assemble its own envelope — its head, its rail, its tail — beside a diff that did
+ * the same. It says what it is about now, and `shell/page.ts` says where that goes: one frame, one
+ * switch, one keys sheet for both drawings.
+ */
+const BROWSE_PAGE: PageView<Layout> = {
+	id: BROWSE.id,
+	// The tree's control row keeps its own gutter: the quick open is one control, and the row it rides
+	// is the page's.
+	controlsClass: "browse-bar",
+	heading: (layout) => raw(`<h1 class="sr-only">files — ${escapeHtml(layout.rootLabel)}</h1>`),
+	subject: (layout) => ({ label: layout.rootLabel, title: layout.rootLabel }),
+	facts: (layout) =>
+		raw(`${renderGit(layout.git)}
+    ${renderChanges(layout.summary, layout.live)}
+    ${renderLiveChrome(layout.live)}`),
+	controls: () =>
+		raw(`<div class="bf-app__group">
+    <button type="button" class="bf-field bf-field--button" id="quick-open" aria-haspopup="dialog"><span>quick open</span><kbd class="bf-kbd">/</kbd></button>
+  </div>`),
+	// The icon sprite, the copy status and the no-script rules must precede the shell.
+	before: () =>
+		raw(`<p class="sr-only" id="copy-status" role="status" aria-live="polite"></p>
+<noscript><style>.bf-field{display:none}.browse-bar{display:none}.bf-tree__tw--toggle{visibility:hidden}.bf-btn{display:none}th .bf-sort{pointer-events:none;cursor:default}</style></noscript>
+${SPRITE}`),
+	rail: (layout) => ({
+		summary: raw("Files"),
+		list: raw(
+			`<nav class="bf-tree" aria-label="File tree">${renderTree(layout.tree, layout.currentRel, layout.base, layout.summary)}</nav>`,
+		),
+	}),
+	pane: (layout) => ({
+		mainId: "main",
+		label: "content",
+		...(layout.mainClass === undefined ? {} : { mainClass: layout.mainClass }),
+		...(layout.paneHead === undefined ? {} : { head: raw(layout.paneHead) }),
+		body: raw(layout.main),
+	}),
+	// The footer is text, not markup: the frame escapes it once, so a view that escaped it too would
+	// print `&amp;lt;` where it meant `<`.
+	footer: (layout) => raw(`served from ${layout.rootLabel} · ${layout.footerNote}`),
+	tail: (layout) => raw(`<script src="${escapeHtml(layout.base)}${BROWSE.client}" defer></script>`),
+};
+
 /** A full page: one rail, one pane, and the page's own lead and tail. */
 function renderLayout(layout: Layout): string {
 	return String(
-		pageFrame({
-			doc: { title: layout.title, css: BROWSE_CSS, base: layout.base },
-			head: {
-				product: "browse",
-				subject: { label: layout.rootLabel, title: layout.rootLabel },
-				facts: raw(`${renderGit(layout.git)}
-    ${renderChanges(layout.summary, layout.live)}
-    ${renderLiveChrome(layout.live)}`),
-				// The board's two rows, and the board's prompt line for the same reason: the quick open is the
-				// page's one control, so it rides the header and the tree below it is only rows.
-				controlsClass: "browse-bar",
-				controls: raw(`<div class="bf-app__group">
-    <button type="button" class="bf-field bf-field--button" id="quick-open" aria-haspopup="dialog"><span>quick open</span><kbd class="bf-kbd">/</kbd></button>
-  </div>`),
-			},
-			body: {
-				// The icon sprite, the copy status and the no-script rules must precede the shell.
-				before: raw(`<p class="sr-only" id="copy-status" role="status" aria-live="polite"></p>
-<noscript><style>.bf-field{display:none}.browse-bar{display:none}.bf-tree__tw--toggle{visibility:hidden}.bf-btn{display:none}th .bf-sort{pointer-events:none;cursor:default}</style></noscript>
-${SPRITE}`),
-				rail: {
-					label: "File tree",
-					summary: raw("Files"),
-					list: raw(
-						`<nav class="bf-tree" aria-label="File tree">${renderTree(layout.tree, layout.currentRel, layout.base, layout.summary)}</nav>`,
-					),
-				},
-				pane: {
-					mainId: "main",
-					label: "content",
-					...(layout.mainClass === undefined ? {} : { mainClass: layout.mainClass }),
-					...(layout.paneHead === undefined ? {} : { head: raw(layout.paneHead) }),
-					body: raw(layout.main),
-				},
-			},
-			tail: {
-				footer: { facts: `served from ${layout.rootLabel} · ${layout.footerNote}` },
-				after:
-					layout.keys && layout.keys.length > 0
-						? raw(`${keysSheet(layout.keys)}
-<script src="${escapeHtml(layout.base)}${BROWSE.client}" defer></script>`)
-						: raw(`<script src="${escapeHtml(layout.base)}${BROWSE.client}" defer></script>`),
-			},
+		renderPage(BROWSE_PAGE, layout, {
+			title: layout.title,
+			base: layout.base,
+			css: BROWSE_CSS,
+			keys: layout.keys ?? sheetFor(BROWSE.id),
+			...(layout.summary === undefined ? {} : { changed: layout.summary.count }),
 		}),
 	);
 }
