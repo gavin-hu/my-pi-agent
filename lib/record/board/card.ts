@@ -387,10 +387,13 @@ export function holds(card: Card, actor: { id?: string; label: string }): boolea
 	return owner.handoff?.unresolved !== true && owner.label.toLowerCase() === actor.label.toLowerCase();
 }
 
-/** Whether the owner has not heard the handoff that made it one. */
-export function owesHandoff(card: Card): boolean {
-	return card.owner?.handoff !== undefined && card.owner.handoff.told === undefined;
-}
+/**
+ * Whether the owner has not heard the handoff that made it one.
+ *
+ * The rule lives in `sign.ts`, which is where its only reader asks it; this module keeps the export the
+ * card's own callers already import, so a value edge runs card → sign and never back.
+ */
+export { owesHandoff } from "./sign.ts";
 
 /**
  * Whether `value` is a card this build can trust: its shape, and the invariants a bug could

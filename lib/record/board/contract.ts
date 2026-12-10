@@ -28,7 +28,6 @@
 import { overLimit } from "../../base/copy.ts";
 import { sanitizeLine } from "../../base/text.ts";
 import { optionalText } from "./verification.ts";
-
 /**
  * The run a sign records moved to the floor of the record's modules.
  *
@@ -42,7 +41,27 @@ export { isVerification } from "./verification.ts";
 import type { Card, FieldError, Landing } from "./card.ts";
 
 // The ask and the grant are the card's records, so they are the floor's beside the sign they are about
-import { isSign, isSignRequest, type SignKind, type PenHand, type SignRecord, type SignRequest } from "./sign.ts";
+import {
+	isSign,
+	isSignRequest,
+	isTold,
+	MAX_CONTRACT,
+	type PenHand,
+	type SignKind,
+	type SignRecord,
+	type SignRequest,
+} from "./sign.ts";
+
+/**
+ * The three facts a sign owns, re-exported from where they now live.
+ *
+ * `MAX_CONTRACT` bounds a line of this module's records and `normalizeInstruction` cleans a sign's
+ * override; `isTold` guards a moment both an owner's handoff and a sign carry. They sit in `sign.ts`
+ * — the shape they check — and this module reads them from there, so the two stop guarding each
+ * other's fields in both directions. The re-export keeps every reader outside `lib/record/board` on the
+ * import it already had.
+ */
+export { isTold, MAX_CONTRACT, normalizeInstruction } from "./sign.ts";
 
 /**
  * The seat a session holds, when it holds one: absent is a peer.
@@ -84,12 +103,6 @@ export const CONTRACT_LINES = [...CONTRACT_FIELDS, "verify"] as const;
 export type ContractField = (typeof CONTRACT_LINES)[number];
 
 /**
- * Longest single contract line, in characters: one line, so a promise reads in one breath, and the
- * card dialog's 720px panel wraps it, so this bounds how long it reads rather than a row it must fit.
- */
-export const MAX_CONTRACT = 600;
-
-/**
  * What a printer says for a line the contract still owes.
  *
  * One word, in one place, because two surfaces print a contract and they must not invent a
@@ -124,20 +137,6 @@ export interface Contract {
 	 * drops the approval — and a spot-check's request is cleared by the sign that answers it.
 	 */
 	request?: SignRequest;
-}
-
-/**
- * The reason a sign overrode its gate: one sanitized line, or the reason it cannot be one.
- *
- * The cap is the contract line's, for the same reason it exists there: the line is drawn on a
- * row and in a dialog rung, so a signer's essay would be the thing that broke the card face.
- */
-export function normalizeInstruction(raw: unknown): { text: string } | FieldError {
-	if (typeof raw !== "string") return { error: "override needs the one line saying why." };
-	const text = sanitizeLine(raw).trim();
-	if (text === "") return { error: "override needs the one line saying why." };
-	if (text.length > MAX_CONTRACT) return { error: overLimit("override", text.length, MAX_CONTRACT) };
-	return { text };
 }
 
 /** One contract line as stored: one sanitized line, or the reason it cannot be one. */
@@ -268,18 +267,6 @@ export function isHandoff(value: unknown): value is Handoff {
 		(told === undefined || isTold(told)) &&
 		(unresolved === undefined || unresolved === true)
 	);
-}
-
-/**
- * When a handoff's or a sign's message was settled, as the record stores it.
- *
- * Exported because `card.ts` validates an owner's handoff with it: the two records carry the same
- * fact in the same shape, and a second copy of this check is how they drift.
- */
-export function isTold(value: unknown): value is { at: number } {
-	if (typeof value !== "object" || value === null) return false;
-	const told = value as Record<string, unknown>;
-	return typeof told.at === "number" && Number.isInteger(told.at);
 }
 
 /**
