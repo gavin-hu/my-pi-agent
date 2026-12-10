@@ -16,7 +16,7 @@ import { stubSession } from "../../test/helpers/board.ts";
 import { fakeCtx } from "../../test/helpers/context.ts";
 import { tempDir, withEnv } from "../../test/helpers/env.ts";
 import { takeSeat } from "./card/seat-text.ts";
-import { JOIN_DOORS } from "../../lib/record/team/join.ts";
+import { ROUND_CLOSED } from "../../lib/base/round.ts";
 import { doorContext, MAX_CONTEXT_CHARS } from "./board-context.ts";
 import { createFakePi } from "../../test/helpers/fakes.ts";
 import { makeTempTracker } from "../../test/helpers/git.ts";
@@ -402,11 +402,11 @@ describe("the board extension", () => {
 });
 
 describe("the door sentence", () => {
-	test("names the pair the refusal names, on one line inside the message's ceiling", () => {
+	test("is the rule's own words, on one line inside the message's ceiling", () => {
 		const line = doorContext();
-		// One constant, two sentences: a door the refusal names and the line does not is a reader
-		// sent at a door their build may not have.
-		expect(line).toContain(JOIN_DOORS);
+		// One constant, two readers: the line is the description's sentence, so a session on no team reads
+		// the rule it was told. The refusal is the third, adding the cause and the seat's door.
+		expect(line).toContain(ROUND_CLOSED);
 		expect(line.split("\n")).toHaveLength(1);
 		expect(line.length).toBeLessThanOrEqual(MAX_CONTEXT_CHARS);
 	});

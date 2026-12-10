@@ -244,7 +244,9 @@ describe("the coordination surface", () => {
 		expect(missing, "ROUND_TOOLS holds a tool the board page does not name").toEqual([]);
 	});
 
-	test("says the set is membership's, and that nothing else hides a tool", () => {
-		expect(flat, "the board page no longer states the surface's rule").toContain("nothing else hides a tool");
+	test("says the set is the build's, and that a closed surface says so", () => {
+		expect(flat, "the board page no longer states the surface's rule").toContain(
+			"every session — the build ships them",
+		);
 	});
 });
