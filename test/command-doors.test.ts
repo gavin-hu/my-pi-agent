@@ -5,7 +5,7 @@
  * `/tools` turns it back on, and Pi 1.7.0 registers no such command — `BUILTIN_SLASH_COMMANDS` in
  * the host's `dist/core/slash-commands.js` has no `tools`, and `defaultTools` is the real door. A
  * lead read our own page, passed the dead door on, and a pane spent the hour typing nothing.
- * `extensions/worktree/commands.ts` carried the same class of mistake ("as `/agents` does"), so
+ * `extensions/git/worktree/commands.ts` carried the same class of mistake ("as `/agents` does"), so
  * this is not one sentence to fix but a comparison nobody was making: what we print against what
  * exists.
  *

@@ -57,7 +57,7 @@ import subagent from "../../extensions/subagent/index.ts";
 import todo from "../../extensions/todo/index.ts";
 import webAccess from "../../extensions/web-access/index.ts";
 import wechat from "../../extensions/wechat/index.ts";
-import { registerTools as registerWorktreeTools } from "../../extensions/worktree/tools.ts";
+import { registerTools as registerWorktreeTools } from "../../extensions/git/worktree/tools.ts";
 import { createFakePi } from "../../test/helpers/fakes.ts";
 import { ALL_EXTENSIONS_ENV, useEnv } from "../../test/helpers/env.ts";
 import { ansiLinesToHtml } from "../ansi-html.ts";

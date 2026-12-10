@@ -8,18 +8,18 @@
  * `bun run check` stays fast while CI keeps the coverage.
  */
 
-import { managedPath } from "../../test/helpers/fixtures/worktree.ts";
+import { managedPath } from "../../../test/helpers/fixtures/worktree.ts";
 import { afterAll, describe, expect, test } from "bun:test";
 import { existsSync, mkdirSync, readFileSync, symlinkSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
-import { isInsideReal, realPathOfNearest } from "../../lib/host/real-path.ts";
-import { ENV_DISABLED_EXTENSIONS } from "../../lib/host/env.ts";
-import { runSlowSuites } from "../../test/helpers/slow-suite.ts";
-import { tempDir, withEnv } from "../../test/helpers/env.ts";
-import { canCreateSymlinks } from "../../test/helpers/platform.ts";
-import { createFakePi } from "../../test/helpers/fakes.ts";
-import { fakeCtx as sharedFakeCtx } from "../../test/helpers/context.ts";
-import { execP, makeRepo } from "../../test/helpers/git.ts";
+import { isInsideReal, realPathOfNearest } from "../../../lib/host/real-path.ts";
+import { ENV_DISABLED_EXTENSIONS } from "../../../lib/host/env.ts";
+import { runSlowSuites } from "../../../test/helpers/slow-suite.ts";
+import { tempDir, withEnv } from "../../../test/helpers/env.ts";
+import { canCreateSymlinks } from "../../../test/helpers/platform.ts";
+import { createFakePi } from "../../../test/helpers/fakes.ts";
+import { fakeCtx as sharedFakeCtx } from "../../../test/helpers/context.ts";
+import { execP, makeRepo } from "../../../test/helpers/git.ts";
 import {
 	bootWorktree,
 	emitEvent,
@@ -28,7 +28,7 @@ import {
 	makeWorktreePi,
 	testConfig,
 	type WorktreeHarness,
-} from "../../test/helpers/fixtures/worktree.ts";
+} from "../../../test/helpers/fixtures/worktree.ts";
 import { analyzeBashCommand, guardFileTool, guardPowershellTool, isUnverifiable, resolveUnder } from "./guard.ts";
 import worktreeExtension from "./index.ts";
 import { loadRegistry, registryFileFor } from "./registry.ts";

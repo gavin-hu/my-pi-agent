@@ -64,7 +64,7 @@ import { DEFAULT_SEARCH_CONFIG } from "../extensions/web-access/search/config.ts
 import {
 	DEFAULT_CONFIG as DEFAULT_WORKTREE_CONFIG,
 	normalizeConfig as normalizeWorktreeConfig,
-} from "../extensions/worktree/config.ts";
+} from "../extensions/git/worktree/config.ts";
 
 /** One `bytefly.json` section: its defaults, and a normalizer over them. */
 interface SectionCase {

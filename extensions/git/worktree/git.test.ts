@@ -9,17 +9,17 @@
  * directories and clean up in one `afterAll`.
  */
 
-import { age, keptWorktree, managedPath, prune } from "../../test/helpers/fixtures/worktree.ts";
+import { age, keptWorktree, managedPath, prune } from "../../../test/helpers/fixtures/worktree.ts";
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { existsSync, mkdirSync, realpathSync, symlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { realPathOfNearest } from "../../lib/host/real-path.ts";
-import { createExecRunner, defaultBranch } from "../../lib/host/git/index.ts";
-import { runSlowSuites } from "../../test/helpers/slow-suite.ts";
-import { tempDir, withEnv } from "../../test/helpers/env.ts";
-import { canCreateSymlinks } from "../../test/helpers/platform.ts";
-import { execP, makeRepo, makeRepoWithRemote } from "../../test/helpers/git.ts";
-import { bootWorktree, makeBareWorktreePi, makeTempTracker, testConfig } from "../../test/helpers/fixtures/worktree.ts";
+import { realPathOfNearest } from "../../../lib/host/real-path.ts";
+import { createExecRunner, defaultBranch } from "../../../lib/host/git/index.ts";
+import { runSlowSuites } from "../../../test/helpers/slow-suite.ts";
+import { tempDir, withEnv } from "../../../test/helpers/env.ts";
+import { canCreateSymlinks } from "../../../test/helpers/platform.ts";
+import { execP, makeRepo, makeRepoWithRemote } from "../../../test/helpers/git.ts";
+import { bootWorktree, makeBareWorktreePi, makeTempTracker, testConfig } from "../../../test/helpers/fixtures/worktree.ts";
 import { DEFAULT_CONFIG, loadConfig } from "./config.ts";
 import {
 	branchExists,

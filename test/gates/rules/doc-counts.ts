@@ -15,7 +15,7 @@
  * `package.json`).
  */
 
-import { DEFAULT_CONFIG as DEFAULT_WORKTREE_CONFIG } from "../../../extensions/worktree/config.ts";
+import { DEFAULT_CONFIG as DEFAULT_WORKTREE_CONFIG } from "../../../extensions/git/worktree/config.ts";
 import type { Law } from "../law.ts";
 import { type Tree, withFiles } from "../tree.ts";
 

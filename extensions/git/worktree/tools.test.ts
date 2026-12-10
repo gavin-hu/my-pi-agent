@@ -7,7 +7,7 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import { makeWorktreePi } from "../../test/helpers/fixtures/worktree.ts";
+import { makeWorktreePi } from "../../../test/helpers/fixtures/worktree.ts";
 import { WORKTREE_ACTIONS, WORKTREE_TOOL } from "./tools.ts";
 
 /** The registered tool, from an extension that only had to register. */

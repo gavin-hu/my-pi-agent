@@ -29,7 +29,7 @@ import subagent from "../../extensions/subagent/index.ts";
 import todo from "../../extensions/todo/index.ts";
 import webAccess from "../../extensions/web-access/index.ts";
 import wechat from "../../extensions/wechat/index.ts";
-import { registerTools as registerWorktreeTools } from "../../extensions/worktree/tools.ts";
+import { registerTools as registerWorktreeTools } from "../../extensions/git/worktree/tools.ts";
 import { createFakePi } from "./fakes.ts";
 
 /** Every extension that registers a tool with a renderer, as the gallery does. */

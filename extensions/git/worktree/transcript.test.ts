@@ -15,7 +15,7 @@ import { join } from "node:path";
 import type { ToolDefinition } from "@earendil-works/pi-coding-agent";
 import { visibleWidth } from "@earendil-works/pi-tui";
 import type { TSchema } from "typebox";
-import { createFakePi, fakeTheme as theme, toolRenderContext } from "../../test/helpers/fakes.ts";
+import { createFakePi, fakeTheme as theme, toolRenderContext } from "../../../test/helpers/fakes.ts";
 import { registerTools } from "./tools.ts";
 
 /**

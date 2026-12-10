@@ -23,10 +23,10 @@
 import { existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
-import { isExtensionEnabled } from "../../lib/host/env.ts";
-import { realPathOfNearest } from "../../lib/host/real-path.ts";
-import { GLYPHS } from "../../lib/surface/tui/glyphs.ts";
-import type { Teardown } from "../../lib/host/teardown.ts";
+import { isExtensionEnabled } from "../../../lib/host/env.ts";
+import { realPathOfNearest } from "../../../lib/host/real-path.ts";
+import { GLYPHS } from "../../../lib/surface/tui/glyphs.ts";
+import type { Teardown } from "../../../lib/host/teardown.ts";
 import { checkCheckout, claimLock, liveLockSentence, repoRoot, unlockWorktree } from "./git.ts";
 import { analyzeBashCommand, guardFileTool, guardPowershellTool, isUnverifiable } from "./guard.ts";
 import {
@@ -86,7 +86,7 @@ export function registerWorktree(pi: ExtensionAPI, { entryPath, createBuiltin }:
 	/** The close seam, loaded with the first shutdown that has a lock to release. */
 	let teardown: Teardown | undefined;
 	const teardownOf = async (): Promise<Teardown> =>
-		(teardown ??= (await import("../../lib/host/teardown.ts")).createTeardown());
+		(teardown ??= (await import("../../../lib/host/teardown.ts")).createTeardown());
 
 	pi.registerFlag("worktree", {
 		description: "Create or enter a git worktree at session start",
@@ -99,7 +99,7 @@ export function registerWorktree(pi: ExtensionAPI, { entryPath, createBuiltin }:
 		// The three files of this extension that write an `import(`, checked against the tree
 		// they are sitting in: the guard rides its own import so registration saves nothing for
 		// it, and a module moved under this process fails here instead of in a tool call.
-		const { assertDeferredPresent } = await import("../../lib/host/lazy.ts");
+		const { assertDeferredPresent } = await import("../../../lib/host/lazy.ts");
 		assertDeferredPresent(import.meta.url, ["index.ts", "commands.ts", "registry.ts"]);
 		setBaseCwd(ctx.cwd);
 		setActive(null);
