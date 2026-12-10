@@ -221,34 +221,27 @@ const fleetTemplate = String.raw`(function () {
   }
 
   /**
-   * One machine's row: its name, and how long ago it last beat.
+   * The other machines, as one line under the roster.
    *
-   * A machine is not a session, so its row carries no state pill and no missions: the one fact it
-   * has that a lead can act on is its age, which is what "last seen 3h ago" says. Its data-state
-   * is the age's own reading, so the dot agrees with the sentence beside it.
+   * A machine is not a session: it has no presence, no missions and no name a peer is addressed by,
+   * so a card shaped like a teammate's made the column answer "who is here" with two populations, and
+   * a reader counted a host as a member. It keeps the one fact it has — it was here, and how long ago
+   * — on a line after the last session, and only when no row already names it.
    */
-  function machineRow(machine) {
-    var row = el("li", "bf-row " + N.agent);
-    row.setAttribute("data-state", machine.state);
-    row.setAttribute("data-host", machine.name);
-    var mark = el("span", "bf-row__mark " + N.monogram, monogram(machine.name));
-    mark.setAttribute("aria-hidden", "true");
-    row.appendChild(mark);
-    var body = el("div", N.agentBody);
-    row.appendChild(body);
-    var head = el("div", N.agentHead);
-    head.appendChild(el("span", N.agentName, machine.name));
-    body.appendChild(head);
-    var chips = el("div", N.agentChips);
-    chips.appendChild(chipNode({ label: "another machine" }));
-    body.appendChild(chips);
-    var lines = el("ul", N.missions);
-    var line = el("li", N.agentNone);
-    line.appendChild(document.createTextNode("last seen "));
-    line.appendChild(board.stamp(machine.seen));
-    lines.appendChild(line);
-    body.appendChild(lines);
-    return row;
+  function machineLine(machines) {
+    var line = el("li", "bf-row " + N.elsewhere);
+    line.appendChild(document.createTextNode("elsewhere: "));
+    for (var i = 0; i < machines.length; i++) {
+      if (i > 0) line.appendChild(document.createTextNode(", "));
+      line.appendChild(document.createTextNode(machines[i].name + " "));
+      line.appendChild(board.stamp(machines[i].seen));
+    }
+    // The whole sentence on the hover, because the line clips: a reader owed "which machine" gets every
+    // name here, and the count is what the fold of a column would otherwise hide.
+    line.title =
+      "Not on this machine, and no session row here names them: " +
+      machines.map(function (machine) { return machine.name; }).join(", ");
+    return line;
   }
 
   /**
@@ -384,8 +377,18 @@ const fleetTemplate = String.raw`(function () {
         // office a reader is looking for would have been.
         if (vacant) list.appendChild(seatRow(view));
         for (var k = 0; k < agents.length; k++) list.appendChild(agentCard(agents[k], view, needs));
-        // The machines after the sessions: a reader scans who is here, then where else here is.
-        for (var m2 = 0; m2 < machines.length; m2++) list.appendChild(machineRow(machines[m2]));
+        // One team: a session is a member and a machine is where it is. A machine whose session has a
+        // row is already named by that row's chip, so only a machine nobody here stands on earns a
+        // line of its own — the one fact its sessions' rows cannot carry.
+        var stood = {};
+        for (var r = 0; r < agents.length; r++) {
+          if (agents[r].machine !== undefined) stood[agents[r].machine] = true;
+        }
+        var silent = [];
+        for (var m2 = 0; m2 < machines.length; m2++) {
+          if (stood[machines[m2].name] !== true) silent.push(machines[m2]);
+        }
+        if (silent.length > 0) list.appendChild(machineLine(silent));
         slot.appendChild(list);
       }
     };

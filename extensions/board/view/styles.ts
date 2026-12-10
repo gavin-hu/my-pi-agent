@@ -258,6 +258,10 @@ ${DECISION_WHY_CSS}
    corners, padding, and the gap as the only thing between two of them. */
 .board-team .bf-row:not(.board-row):not(.board-agent){display:flex;flex-wrap:wrap;align-content:center;align-items:center;gap:var(--space-1) var(--space-2);min-width:0;padding:var(--team-pad);background:var(--paper);border:0;border-radius:var(--radius-md);cursor:pointer}
 .board-team .bf-row:not(.board-row):focus-visible{outline:2px solid var(--accent)}
+/* The machines, as one line after the roster: a machine is where a session is, never a member, so it
+   wears no card, no monogram and no pill — the line and its ages are the whole of the fact. It sits
+   under a rule, because a reader has to see the list of sessions end. */
+.board-team__elsewhere{display:block;margin-top:var(--space-2);padding-top:var(--space-2);border-top:1px solid var(--border);color:var(--muted);font:var(--fs-xs) var(--font-ui)}
 /* A person is two columns — the monogram, then everything else — so it keeps its own grid. */
 .board-team .bf-row.board-agent{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:start}
 /* A lane head inside a swimlane is a deck head one level down: the same dot, no rule of its

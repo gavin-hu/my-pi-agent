@@ -233,6 +233,18 @@ describe.skipIf(CHROME === undefined)("the Team tab's ink", () => {
 		await board?.close();
 	}, HOOK_MS);
 
+	test("lists sessions only: a machine is a line under the roster, never a row", async () => {
+		const page = await board.reuse();
+		await page.click("#board-view-team");
+		await page.waitForSelector("#board-team .board-agent", { timeout: PAINT_MS });
+		// A machine used to draw a card shaped like a teammate's — a monogram, a chip, and a "last seen"
+		// mission — so the column answered "who is here" with two populations, and a host counted as a
+		// member. Nothing in the list carries a host now.
+		expect(await page.$$eval("li[data-host]", (nodes) => nodes.length)).toBe(0);
+		// And with no machine that no row names, the line under the roster is not drawn at all.
+		expect(await page.$$eval(".board-team__elsewhere", (nodes) => nodes.length)).toBe(0);
+	});
+
 	test("reads a session by the team's word, and keeps its address as the title", async () => {
 		const page = await board.reuse();
 		await page.click("#board-view-team");
