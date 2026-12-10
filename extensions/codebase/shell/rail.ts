@@ -32,10 +32,14 @@ export interface RailRow {
 	state?: string;
 	/** The mark cell: a folder or file glyph on the tree, the change's sign on the diff. */
 	mark: string;
+	/** The mark cell as markup, when a shape draws it rather than typing it — the tree's sprite icon. */
+	markHtml?: Html;
 	/** The name a reader reads. */
 	name: string;
 	/** A word after the name — the diff's comment count; absent when there is nothing to say. */
 	notes?: string;
+	/** The same cell as markup, when it is a mark rather than a word — the tree's changed dot. */
+	notesHtml?: Html;
 	/** The directory the name sits in; absent for a top-level entry. */
 	dir?: string;
 	/** The diff's totals; absent on the tree, which has none. */
@@ -48,6 +52,8 @@ export interface RailRow {
 	current?: boolean;
 	/** The row's own sentence, for a hover or assistive tech. */
 	note?: string;
+	/** Whether a folder's children are drawn, for the anchor that carries its folding state. */
+	expanded?: boolean;
 	/** A folder's folded state, for its twisty. */
 	open?: boolean;
 }
@@ -63,15 +69,19 @@ export function railRow(row: RailRow): Html {
 	const state = row.state === undefined ? "" : ` data-state="${escapeHtml(row.state)}"`;
 	const depth = row.depth === undefined ? "" : ` data-depth="${row.depth}"`;
 	const current = row.current === true ? ' aria-current="true"' : "";
+	const expanded = row.expanded === undefined ? "" : ` aria-expanded="${row.expanded ? "true" : "false"}"`;
 	const title = row.note === undefined ? "" : ` title="${escapeHtml(row.note)}"`;
 	const dir =
 		row.dir === undefined || row.dir === ""
 			? ""
 			: `<span class="cb-rail-row__dir" dir="rtl"><bdi>${escapeHtml(row.dir)}</bdi></span>`;
 	const notes =
-		row.notes === undefined
-			? ""
-			: `<span class="cb-rail-row__notes"${row.notes === "" ? " hidden" : ""}>${escapeHtml(row.notes)}</span>`;
+		row.notesHtml !== undefined
+			? String(row.notesHtml)
+			: row.notes === undefined
+				? ""
+				: `<span class="cb-rail-row__notes"${row.notes === "" ? " hidden" : ""}>${escapeHtml(row.notes)}</span>`;
+	const mark = row.markHtml === undefined ? escapeHtml(row.mark) : String(row.markHtml);
 	const meta =
 		row.meta === undefined
 			? ""
@@ -79,7 +89,7 @@ export function railRow(row: RailRow): Html {
 	const open = row.kind === "dir" ? ` data-open="${row.open === true ? "true" : "false"}"` : "";
 	const twisty = row.kind === "dir" ? '<span class="cb-rail-row__tw" aria-hidden="true"></span>' : "";
 	return raw(
-		`<a class="cb-rail-row" href="${escapeHtml(row.href)}" data-path="${escapeHtml(row.path)}" data-kind="${row.kind}"${open}${state}${depth}${current}${title}><span class="cb-rail-row__mark" aria-hidden="true">${escapeHtml(row.mark)}</span>${twisty}<span class="cb-rail-row__text"><span class="cb-rail-row__name">${escapeHtml(row.name)}</span>${notes}${dir}</span>${meta}</a>`,
+		`<a class="cb-rail-row" href="${escapeHtml(row.href)}" data-path="${escapeHtml(row.path)}" data-kind="${row.kind}"${open}${state}${depth}${current}${expanded}${title}><span class="cb-rail-row__mark" aria-hidden="true">${mark}</span>${twisty}<span class="cb-rail-row__text"><span class="cb-rail-row__name">${escapeHtml(row.name)}</span>${notes}${dir}</span>${meta}</a>`,
 	);
 }
 

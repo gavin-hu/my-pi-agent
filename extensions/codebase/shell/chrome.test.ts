@@ -148,14 +148,14 @@ describe("the header's control row", () => {
 	test("puts nothing above the tree, and no outline below it", () => {
 		const html = directoryPage();
 		// The rail's head was the path filter's row and its foot the document's outline: both went with
-		// the rows they served, so the rail is the tree and one control.
+		// the rows they served. The foot comes back for the one control that has nowhere else to be,
+		// because a row is a link now and the fold-all cannot live inside one.
 		expect(html).not.toContain('<div class="bf-rail__head">');
-		expect(html).not.toContain('<div class="bf-rail__foot">');
+		expect(html).toContain('<div class="bf-rail__foot"><button type="button" class="bf-btn bf-tree__fold"');
 		expect(BROWSE_CSS).not.toContain(".browse-side__filters{");
 		expect(BROWSE_CSS).not.toContain(".bf-rail__foot .bf-outline");
-		// What the rail keeps is the fold control, and it rides the root row's far end: the row is the
-		// tree's own header, so a head row above the tree would be chrome for one button.
-		expect(BROWSE_CSS).toContain(".bf-tree__fold{margin-left:auto}");
+		// What the rail keeps is the fold control, in the foot's own box.
+		expect(BROWSE_CSS).toContain(".bf-tree__fold{");
 	});
 });
 

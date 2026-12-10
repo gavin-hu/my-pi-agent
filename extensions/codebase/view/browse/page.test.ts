@@ -50,10 +50,10 @@ describe("page chrome", () => {
 		expect(html).toContain('<details class="bf-app__sidebar" open>');
 		// The rail and the pane start at the top of their own boxes: the rail's head row — the path
 		// filter — and the pane's head row — crumbs and facts — both went, so no chrome line stands
-		// above either.
+		// above either. The foot stays, because the fold-all control has nowhere else to be.
 		expect(html).not.toContain('<div class="bf-rail__head">');
 		expect(html).not.toContain('<div class="bf-pane__head">');
-		expect(html).not.toContain('<div class="bf-rail__foot">');
+		expect(html).toContain('<div class="bf-rail__foot"><button type="button" class="bf-btn bf-tree__fold"');
 		expect(html).not.toContain('id="filter"');
 		expect(html).not.toContain('id="tree-empty"');
 		expect(html).not.toContain('<nav class="bf-crumbs" aria-label="Breadcrumb">');
@@ -279,18 +279,18 @@ describe("directory page", () => {
 		expect(html).not.toContain('href="/view/dangling"');
 	});
 
-	test("publishes the fold-all control on the tree's root row, and the quick-open trigger", () => {
+	test("publishes the fold-all control in the rail's foot, and the quick-open trigger", () => {
 		const html = directoryPage();
 		expect(html).toContain('id="fold-all"');
 		expect(html).toContain('title="Fold or expand every folder"');
 		expect(html).toContain("<dd>Fold or expand every folder</dd>");
 		expect(html).toContain('id="quick-open"');
 		expect(html).toContain('aria-haspopup="dialog"');
-		// The control is the root row's and no other's: it sits after the root's own path and before
-		// the first child's, so the tree folds from the row the tree is rooted at.
+		// The control is the rail's foot: it sits below the list it acts on, in the box that does not
+		// scroll away, and not inside a row — a row is one link now.
 		const fold = html.indexOf('id="fold-all"');
-		expect(fold).toBeGreaterThan(html.indexOf('data-path=""'));
-		expect(fold).toBeLessThan(html.indexOf('data-path="sub"'));
+		expect(fold).toBeGreaterThan(html.indexOf("</nav>"));
+		expect(html.slice(fold - 120, fold)).toContain('class="bf-rail__foot"');
 	});
 
 	test("shows the changes chip with its totals, or a hidden shell when live", () => {
