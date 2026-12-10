@@ -43,8 +43,7 @@ const SNAPSHOT_TIMEOUT_MS = 30_000;
  * every git command with its own timeout.
  */
 export function createRewindRunner(pi: ExtensionAPI): RunGit {
-	const exec = createExecRunner(pi);
-	return (args, options) => exec(args, { timeoutMs: SNAPSHOT_TIMEOUT_MS, ...options });
+	return createExecRunner(pi, { timeoutMs: SNAPSHOT_TIMEOUT_MS });
 }
 
 /**

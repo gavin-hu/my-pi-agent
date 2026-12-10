@@ -146,8 +146,7 @@ export function createGitDiff(
 	root: string,
 	options: GitDiffOptions = {},
 ): GitDiffProvider {
-	const exec = createExecRunner(pi);
-	const run: RunGit = (args, opts) => exec(args, { timeoutMs: options.timeoutMs ?? 4000, ...opts });
+	const run: RunGit = createExecRunner(pi, { timeoutMs: options.timeoutMs ?? 4000 });
 
 	async function read(): Promise<RepoState | undefined> {
 		if (!(await repoRoot(run, root))) return undefined;

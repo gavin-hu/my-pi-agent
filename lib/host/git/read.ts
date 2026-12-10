@@ -53,8 +53,7 @@ export async function repoRootFor(
 	cwd: string,
 	timeoutMs?: number,
 ): Promise<string | undefined> {
-	const run = createExecRunner(pi);
-	const runGit: RunGit = timeoutMs === undefined ? run : (args, options) => run(args, { timeoutMs, ...options });
+	const runGit = createExecRunner(pi, { timeoutMs });
 	try {
 		return await repoRoot(runGit, cwd);
 	} catch {

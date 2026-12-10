@@ -450,8 +450,6 @@ export function createReviewReader(
 	root: string,
 	options: ReviewReaderOptions = {},
 ): ReviewReader {
-	const exec = createExecRunner(pi);
-	const timeoutMs = options.timeoutMs ?? 4000;
-	const run: RunGit = (args, callOptions) => exec(args, { timeoutMs, ...callOptions });
+	const run: RunGit = createExecRunner(pi, { timeoutMs: options.timeoutMs ?? 4000 });
 	return createReviewReaderFrom(run, root, options);
 }
