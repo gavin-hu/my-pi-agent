@@ -20,3 +20,7 @@ Desktop.ini
 
 # The preview round's disposable harness (skills/preview): a sheet is evidence for one answer.
 .preview/
+
+# A local code index and a machine's MCP servers: neither is history (AGENTS.md's CodeGraph note).
+.codegraph/
+.pi/mcp.json
