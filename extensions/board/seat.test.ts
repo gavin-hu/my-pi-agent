@@ -160,20 +160,14 @@ describe("the seat and the offer", () => {
 		return harness.fake.pi.getActiveTools();
 	}
 
-	test("a lead on no team is offered no coordination surface, and loses no other tool", async () => {
-		// Membership is what offers the surface (#1173): a board with no team record is somebody's own
-		// list, and the seat is a licence that removes nothing.
-		const active = await factory(false);
-		expect(active).not.toContain("board");
-		expect(active).toContain("bash");
-	});
-
-	test("the board arrives with the team, and no other tool leaves", async () => {
-		// The one rule of the set: it grows by membership. Everything a session could already call is
-		// still there — the defect this replaced was a `bash` that vanished for a member.
-		const active = await factory(true);
-		for (const name of ["board", "card", "git"]) expect(active).toContain(name);
-		expect(active).toContain("bash");
+	test("writes no tool set at all, whether or not a team holds this session", async () => {
+		// The set is the build's (#1621). Nothing in this extension adds a name or takes one away, so a
+		// loadout the host handed over comes back untouched — and what closes the surface is the sentence
+		// `lib/base/round.ts` holds: stated in the description, drawn in the line, answered at the call.
+		// The defect the old rule was written against was a `bash` that vanished for a member.
+		const host = ["read", "bash", "write"];
+		expect(await factory(false)).toEqual(host);
+		expect(await factory(true)).toEqual(host);
 	});
 });
 
