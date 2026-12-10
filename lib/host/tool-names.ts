@@ -65,6 +65,13 @@ export const EDIT_TOOL = "edit";
 export const BASH_TOOL = "bash";
 
 /**
+ * The `powershell` tool, which only Windows has. Its commands are not judged — a shell grammar is a
+ * table, and this pack's is POSIX (`docs/extensions/capability.md`) — but its *results* are read, so a
+ * failure names the install line there as it does here.
+ */
+export const POWERSHELL_TOOL = "powershell";
+
+/**
  * The `git` tool. The `git` extension registers it, `lib/host/policy.ts` classifies it per verb, and two
  * policies admit it — the board's envelope beside `board` and `card`, and plan mode, which admits the ten
  * readers only — so the name lives here rather than in the extension alone.

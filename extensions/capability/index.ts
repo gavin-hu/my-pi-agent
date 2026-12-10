@@ -24,7 +24,7 @@ import { resolve, sep } from "node:path";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { isExtensionEnabled } from "../../lib/host/env.ts";
 import { retainNewest } from "../../lib/host/notice.ts";
-import { BASH_TOOL, JOB_TOOL, WATCH_TOOL } from "../../lib/host/tool-names.ts";
+import { BASH_TOOL, JOB_TOOL, POWERSHELL_TOOL, WATCH_TOOL } from "../../lib/host/tool-names.ts";
 import { type Failure, repair } from "./missing.ts";
 import { refusal } from "./packet.ts";
 import { contractText, hintFor } from "./register.ts";
@@ -57,15 +57,17 @@ export default function capability(pi: ExtensionAPI): void {
 		if (command === undefined) return undefined;
 		const fragment = fragmentOf(command, { exists: existsIn(ctx.cwd) });
 		if (fragment === undefined) return undefined;
-		return { block: true, reason: refusal(fragment, hintFor(command)) };
+		return { block: true, reason: refusal(fragment, hintFor(command), process.platform) };
 	});
 
 	pi.on("tool_result", (event) => {
-		if (event.toolName !== BASH_TOOL) return undefined;
+		// PowerShell's commands are not judged — its grammar is a second table, and this pack's is the
+		// POSIX one — but its results are read, so a failure on Windows is answered like one here.
+		if (event.toolName !== BASH_TOOL && event.toolName !== POWERSHELL_TOOL) return undefined;
 		const text = event.content.map((part) => (part.type === "text" ? part.text : "")).join("\n");
 		const exitCode = exitCodeOf(event.structuredContent);
 		const failure: Failure = { text, isError: event.isError, exitCode };
-		const answer = repair(failure);
+		const answer = repair(failure, process.platform);
 		if (answer === undefined) return undefined;
 		// `structuredContent` is returned unchanged: replaced `content` alone would drop it.
 		return {
@@ -142,12 +144,18 @@ function exitCodeOf(structured: unknown): number | undefined {
  * A script in the tree is a program someone can review, and it is allowed. The same script in the
  * temporary directory is the fragment with a detour: it exists, and it is still the thing this gate
  * exists to refuse, so the temporary directory answers "no".
+ *
+ * The comparison is case-folded on Windows, whose paths are: `C:\USERS\…\Temp\x.py` is the same
+ * directory as `%TEMP%`, and a byte comparison would let its spelling walk out of the rule.
  */
-function existsIn(cwd: string): (path: string) => boolean {
+export function existsIn(cwd: string, platform: NodeJS.Platform = process.platform): (path: string) => boolean {
+	const fold = (value: string): string => (platform === "win32" ? value.toLowerCase() : value);
+	const temp = fold(tmpdir());
 	return (path) => {
 		if (path.startsWith("-")) return false;
 		const full = resolve(cwd, path);
-		if (full === tmpdir() || full.startsWith(`${tmpdir()}${sep}`)) return false;
+		const key = fold(full);
+		if (key === temp || key.startsWith(`${temp}${sep}`)) return false;
 		return existsSync(full);
 	};
 }
