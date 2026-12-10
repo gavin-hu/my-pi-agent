@@ -17,6 +17,7 @@
  */
 
 import type { Command } from "./register.ts";
+import { installLine } from "./register.ts";
 import type { Family, Fragment } from "./shape.ts";
 
 /** What the line says the call was, per family: the first fact a refusal owes. */
@@ -41,16 +42,16 @@ const REPLACEMENT: Record<Family, string> = {
 const DOOR = "if none fits: ask with `question`, or `/capability snippets` to allow fragments this session.";
 
 /** The three lines for one refused call, with the register's install line when it has one. */
-export function refusal(fragment: Fragment, hint?: Command): string {
+export function refusal(fragment: Fragment, hint: Command | undefined, platform: NodeJS.Platform): string {
 	const was = `\`${quoted(fragment.quote)}\` ${OPENING[fragment.family]}`;
-	return [was, replacement(fragment, hint), DOOR].join("\n");
+	return [was, replacement(fragment, hint, platform), DOOR].join("\n");
 }
 
 /** The middle line: the register's install line first, then the family's own. */
-function replacement(fragment: Fragment, hint?: Command): string {
+function replacement(fragment: Fragment, hint: Command | undefined, platform: NodeJS.Platform): string {
 	const family = fragment.family === "unwrapped" && fragment.inside !== undefined ? fragment.inside : fragment.family;
 	if (hint !== undefined && family === "program") {
-		return `\`${hint.name}\` does that: \`${hint.install}\` if it is missing.`;
+		return `\`${hint.name}\` does that: \`${installLine(hint, platform)}\` if it is missing.`;
 	}
 	return REPLACEMENT[family];
 }

@@ -124,8 +124,18 @@ const ARG_FLAGS = new Set([
 	"--type",
 ]);
 
-/** Redirection targets that are not files, so writing to them edits nothing. */
-const DEVICES = new Set(["/dev/null", "/dev/stdout", "/dev/stderr", "1", "2", "&1", "&2"]);
+/**
+ * Redirection targets that are not files, so writing to them edits nothing.
+ *
+ * Both shells' spellings, because the same command reaches this gate whichever one runs it: `nul` is
+ * what cmd writes to for `2>nul`, and a session on Windows writes it that way constantly.
+ */
+const DEVICES = new Set(["/dev/null", "/dev/stdout", "/dev/stderr", "nul", "1", "2", "&1", "&2"]);
+
+/** Whether a target is a device: compared case-blind, because cmd's is. */
+function isDevice(word: string): boolean {
+	return DEVICES.has(word.toLowerCase());
+}
 
 /** How the caller answers "does this script exist", so this module reads no disk. */
 export interface ShapeOptions {
@@ -182,9 +192,9 @@ function isEdit(head: string, words: readonly string[], text: string): boolean {
 		const at = words.indexOf("-i");
 		if (at > 0 && words[at + 1] === "inplace") return true;
 	}
-	if (WRITERS.has(name)) return words.slice(1).some((word) => !word.startsWith("-") && !DEVICES.has(word));
-	if (name === "dd" && words.some((word) => word.startsWith("of=") && !DEVICES.has(word.slice(3)))) return true;
-	return redirectTargets(text).some((target) => !DEVICES.has(target) && !target.startsWith("&"));
+	if (WRITERS.has(name)) return words.slice(1).some((word) => !word.startsWith("-") && !isDevice(word));
+	if (name === "dd" && words.some((word) => word.startsWith("of=") && !isDevice(word.slice(3)))) return true;
+	return redirectTargets(text).some((target) => !isDevice(target) && !target.startsWith("&"));
 }
 
 /** An interpreter given a program: inline code, stdin, a heredoc, or a script that is not on disk. */
@@ -414,9 +424,17 @@ export function stripHeredocs(command: string): string {
 	return kept.join("\n");
 }
 
-/** The command name without its path: `/usr/bin/python3` is `python3`. */
+/**
+ * The command name without its path or its Windows executable suffix.
+ *
+ * `/usr/bin/python3` is `python3`, and so is `C:\Python\python.exe`: the name is what the tables
+ * below are keyed on, and Windows spells the same program with a drive letter and a suffix. Both
+ * separators are accepted on every platform — a POSIX name containing `\` is priced into this, and
+ * it is worth it, because the alternative is a gate that a `.exe` walks around.
+ */
 export function bare(word: string): string {
-	return (word.split("/").pop() ?? word).toLowerCase();
+	const name = word.split(/[\\/]/).pop() ?? word;
+	return name.toLowerCase().replace(/\.(?:exe|com)$/, "");
 }
 
 /** The offending segment as one line, cut to {@link QUOTE_CHARS}. */

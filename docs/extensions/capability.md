@@ -38,7 +38,7 @@ The block every turn starts with:
 Capabilities: use a tool before a shell command.
 
 refused  a program in bash: -c · -e · heredoc · sed -i · curl|sh · npx without a version
-missing  ask with `question`, naming the install: magick · ffmpeg · jq · pandoc · 7z · tesseract
+missing  ask with `question`, naming the install: magick · ffmpeg · jq · pandoc · 7z · tesseract · rg · gh · sqlite3 · gs · shellcheck · dot
 escape   /capability snippets (allow a fragment this session) · /capability off (stop the gate)
 ```
 
@@ -58,19 +58,51 @@ changes nothing:
 | An unpinned package | `npx pkg`, `bunx pkg`, `pnpm dlx pkg` | `bun install pkg@version`, then run it |
 | A wrapped one | the four above behind `env`, `sudo`, `nice`, `time`, `command`, or `sh -c '<code>'` | the same command, written plainly |
 
+The rule is about the program, not its spelling: `python.exe -c …`,
+`C:\Python\python.exe -c …` and a quoted path with a space in it are the same
+refusal as `python3 -c …`, because Windows names the same program with a drive
+letter and a suffix, and the gate reads the name through both.
+
 A read is never refused: `rg`, `ls`, `git log`, `bun test`, `bun run check`,
 `pdftotext in.pdf -`, `pnpm exec tsc` all pass. A script in the checkout passes
 too — `python3 scripts/audit.py` — because a file you can review is a program; the
-same file in the temporary directory is the fragment with a detour.
+same file in the temporary directory is the fragment with a detour, whatever its
+casing.
+
+Writing to a device is not writing to a file, in either shell's spelling:
+`echo hi > /dev/null` and `dir 2>nul` are both reads by this gate's reckoning.
 
 Every refusal is three lines: what the call was, what to use instead, and the door
 out (`question`, or `/capability snippets`).
 
 A failed command whose program is missing comes back with one paragraph appended
 after the shell's own output — never over it — naming the install line when the
-register knows the program, and asking you when it does not. The register's lines
-are Homebrew's, as this page states them; another platform's are yours to
-substitute.
+register knows the program, and asking you when it does not. The line is the one
+your platform's package manager takes: **Homebrew** on macOS, **apt** on Linux —
+and on every platform that is neither, a substitution you make, since the Debian
+family is only the common CI base — and **winget** on Windows, which ships with 10
+and 11.
+
+| Program | macOS | Linux | Windows |
+|---|---|---|---|
+| `magick` | `brew install imagemagick` | `apt install imagemagick` | `winget install ImageMagick.ImageMagick` |
+| `ffmpeg` | `brew install ffmpeg` | `apt install ffmpeg` | `winget install Gyan.FFmpeg` |
+| `jq` | `brew install jq` | `apt install jq` | `winget install jqlang.jq` |
+| `pandoc` | `brew install pandoc` | `apt install pandoc` | `winget install JohnMacFarlane.Pandoc` |
+| `7z` | `brew install p7zip` | `apt install p7zip-full` | `winget install 7zip.7zip` |
+| `tesseract` | `brew install tesseract` | `apt install tesseract-ocr` | `winget install UB-Mannheim.TesseractOCR` |
+| `rg` | `brew install ripgrep` | `apt install ripgrep` | `winget install BurntSushi.ripgrep.MSVC` |
+| `gh` | `brew install gh` | `apt install gh` | `winget install GitHub.cli` |
+| `sqlite3` | `brew install sqlite` | `apt install sqlite3` | `winget install SQLite.SQLite` |
+| `gs` | `brew install ghostscript` | `apt install ghostscript` | `winget install ArtifexSoftware.GhostScript` |
+| `shellcheck` | `brew install shellcheck` | `apt install shellcheck` | `winget install koalaman.shellcheck` |
+| `dot` | `brew install graphviz` | `apt install graphviz` | `winget install Graphviz.Graphviz` |
+
+Six programs are absent on purpose, because a wrong line is worse than the general
+answer: `fd` (Debian ships `fdfind`), `yq` (Debian's package is another
+implementation), `pdftotext` and `qpdf` (no confident Windows id, and `read_doc`
+needs neither), `convert` (ImageMagick 6's name, gone in 7, and `convert.exe` on
+Windows converts disks), and every runtime — never suggest installing `python`.
 
 The command: `/capability` prints the state and the block, `on` and `off` move
 the gate, `snippets` allows a fragment for the rest of the session. Nothing is
@@ -81,16 +113,23 @@ stored: the state is the session's, so a `/resume` starts with the gate on.
 - The tool list is not this extension's, and it names no tool at all — not in
   the contract, not in a refusal. What this session has is Pi's own tool block,
   which cannot drift from the tools it registered.
-- `powershell` is not judged. The grammar is POSIX shells'; a second one is a
-  second table, and it is not here yet.
+- `powershell` commands are not judged. The grammar is POSIX shells'; a second one
+  is a second table, and it is not here yet. Its *results* are read, so a missing
+  program in a PowerShell failure gets the same paragraph a bash failure gets.
 - There is no `command -v` probe: the shell's own `command not found` and exit code
   127 are the answer, which is why the repair runs on the result and not the call.
+  Windows' shells report their own codes — cmd 9009, PowerShell 1 — so their two
+  shapes (cmd's `'x' is not recognized as an internal or external command`,
+  PowerShell's `The term 'x' is not recognized as the name of a cmdlet`) stand on
+  the failure itself, anchored at a line's start and agreeing with the program named
+  before it, which keeps a quoted transcript out.
+- `job start` and `watch add` are judged with the POSIX grammar, and on Windows they
+  run under `cmd`: a cmd-only construct (`for /f`, `@echo`) passes, because the gate
+  reads a program's name wherever it starts, not a second shell's syntax.
 - The register's subject words only choose which install line a refusal names; a
   command about nothing in the table gets the family's general answer.
 - A wrapper is unwrapped only by the prefixes listed above, and to a depth of
   three. `xargs`, a variable holding a program, and a base64 blob are outside it.
-- `job start` and `watch add` are judged with `bash`; other actions are not this
-  gate's question.
 
 ## Learn more
 

@@ -9,7 +9,7 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import { COMMANDS, contractText, hintFor } from "./register.ts";
+import { COMMANDS, contractText, hintFor, installLine } from "./register.ts";
 
 describe("the contract", () => {
 	const text = contractText();
@@ -43,16 +43,59 @@ describe("the contract", () => {
 });
 
 describe("the install lines", () => {
-	test("each names its command and is a Homebrew line, as the page states it", () => {
+	/** Each platform, and the package manager its column must name. */
+	const COLUMNS: readonly (readonly [NodeJS.Platform, string])[] = [
+		["darwin", "brew install "],
+		["linux", "apt install "],
+		["win32", "winget install "],
+	];
+
+	test("give every program one line per package manager", () => {
 		for (const command of COMMANDS) {
-			expect(command.install).toBe(`brew install ${command.install.slice("brew install ".length)}`);
-			expect(command.install.startsWith("brew install ")).toBe(true);
-			expect(command.install.length).toBeGreaterThan(command.name.length);
+			for (const [platform, manager] of COLUMNS) {
+				const line = installLine(command, platform);
+				expect(line).toBe(command.install[platform as "darwin"]);
+				expect(line.startsWith(manager)).toBe(true);
+				expect(line.length).toBeGreaterThan(command.name.length);
+			}
 		}
 	});
 
-	test("non-empty, because a command row with no way to install it is a dead end", () => {
-		expect(COMMANDS.filter((command) => command.install.trim() === "")).toEqual([]);
+	test("are three different lines, so a platform never reads another's manager", () => {
+		for (const command of COMMANDS) {
+			const lines = COLUMNS.map(([platform]) => installLine(command, platform));
+			expect(new Set(lines).size).toBe(lines.length);
+		}
+	});
+
+	test("answer an unlisted platform with the Linux column, never with nothing", () => {
+		for (const command of COMMANDS) {
+			const line = installLine(command, "freebsd");
+			expect(line).toBe(command.install.linux);
+			expect(line.startsWith("apt install ")).toBe(true);
+		}
+	});
+
+	test("keep the six macOS lines the page stated before this card, byte for byte", () => {
+		const before: Record<string, string> = {
+			magick: "brew install imagemagick",
+			ffmpeg: "brew install ffmpeg",
+			jq: "brew install jq",
+			pandoc: "brew install pandoc",
+			"7z": "brew install p7zip",
+			tesseract: "brew install tesseract",
+		};
+		for (const [name, line] of Object.entries(before)) {
+			const row = COMMANDS.find((command) => command.name === name);
+			expect(row).toBeDefined();
+			if (row !== undefined) expect(installLine(row, "darwin")).toBe(line);
+		}
+	});
+
+	test("non-empty on every column, because a row with no way to install it is a dead end", () => {
+		for (const command of COMMANDS) {
+			for (const [platform] of COLUMNS) expect(installLine(command, platform).trim()).not.toBe("");
+		}
 	});
 
 	test("no program is listed twice", () => {
@@ -69,7 +112,19 @@ describe("the install line a refusal carries", () => {
 	test("is found for the program the command was about", () => {
 		const row = hintFor("python3 -c 'resize(\"a.png\", 10, 10)'");
 		expect(row?.name).toBe("magick");
-		expect(row?.install).toBe("brew install imagemagick");
+		expect(row === undefined ? undefined : installLine(row, "darwin")).toBe("brew install imagemagick");
+	});
+
+	test("finds each row this card added by its own subject", () => {
+		const rows: readonly (readonly [string, string])[] = [
+			["python3 -c 'rg through the tree'", "rg"],
+			["python3 -c 'open a pull request'", "gh"],
+			["python3 -c 'query(sqlite, q)'", "sqlite3"],
+			["python3 -c 'to_postscript(f)'", "gs"],
+			["python3 -c 'lint the script'", "shellcheck"],
+			["python3 -c 'draw(graphviz, g)'", "dot"],
+		];
+		for (const [command, name] of rows) expect(hintFor(command)?.name).toBe(name);
 	});
 
 	test("is the only answer the register gives, so a tool subject finds nothing", () => {
