@@ -72,12 +72,14 @@ describe("the shape table", () => {
 		expect(SHAPE_RULES.map((rule) => rule.id)).toEqual(SECTION_RULES.map((rule) => rule.id));
 	});
 
-	test("teaches every row something, and names the three marks a body is built from", () => {
+	test("teaches every row something, and names the marks a body is built from", () => {
 		for (const rule of SHAPE_RULES) expect(rule.teaches.trim(), rule.id).not.toBe("");
 		// The falsifier #1466 was written against: a table that teaches titles and nothing a writer can
-		// type is a grammar reached only after the write.
+		// type is a grammar reached only after the write. `— keeps:` and its `→` are #1584's row: the
+		// arrow is a required token of the value, and a table that printed the key alone sent every
+		// writer to the refusal to learn it.
 		const taught = SHAPE_RULES.map((rule) => rule.teaches).join("\n");
-		for (const mark of ["— files:", "- ~ path", "— gate:"]) {
+		for (const mark of ["— files:", "- ~ path", "— gate:", "— keeps:", "→"]) {
 			expect(taught).toContain(mark);
 			expect(contractBullets().join("\n")).toContain(mark);
 			expect(DESCRIPTION).toContain(mark);
