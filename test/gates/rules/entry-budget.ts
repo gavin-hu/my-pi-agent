@@ -91,13 +91,13 @@ export const entryBudget: Law = {
 	},
 	broken(tree: Tree): Tree {
 		// Three static modules added to the smallest budget's entry: the rise a deferral would have paid for.
-		const entry = "extensions/codebase/browse/door.ts";
+		const entry = "extensions/codebase/doors/browse.ts";
 		const text = tree.text(entry) ?? "";
 		return withFiles(tree, {
 			[entry]: `${text}\nexport { value1 } from "./budget1.ts";\n`,
-			"extensions/codebase/browse/budget1.ts": 'export { value2 } from "./budget2.ts";\nexport const value1 = 1;\n',
-			"extensions/codebase/browse/budget2.ts": 'export { value3 } from "./budget3.ts";\nexport const value2 = 2;\n',
-			"extensions/codebase/browse/budget3.ts": "export const value3 = 3;\n",
+			"extensions/codebase/doors/budget1.ts": 'export { value2 } from "./budget2.ts";\nexport const value1 = 1;\n',
+			"extensions/codebase/doors/budget2.ts": 'export { value3 } from "./budget3.ts";\nexport const value2 = 2;\n',
+			"extensions/codebase/doors/budget3.ts": "export const value3 = 3;\n",
 		});
 	},
 };

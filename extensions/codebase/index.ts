@@ -12,8 +12,8 @@
 
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { isExtensionEnabled } from "../../lib/host/env.ts";
-import { browseDoor, type FileBrowserDeps } from "./browse/door.ts";
-import { reviewDoor, type CodeReviewDeps } from "./review/door.ts";
+import { browseDoor, type FileBrowserDeps } from "./doors/browse.ts";
+import { reviewDoor, type CodeReviewDeps } from "./doors/review.ts";
 
 export interface CodebaseDeps {
 	/** The tree door's seams (tests). */

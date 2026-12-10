@@ -9,13 +9,8 @@ import { afterAll, describe, expect, test } from "bun:test";
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { boardDir, boardRoot, dropRoot, FIXTURE_NOW } from "../../../test/helpers/standings-fixture.ts";
-import {
-	LEGACY_DIR,
-	LEGACY_DONE_DIR,
-	migrateStandings,
-	readLegacy,
-} from "../../../lib/record/team/standings-legacy.ts";
-import { TEAM_FILE } from "../../../lib/record/team/retirement.ts";
+import { LEGACY_DIR, LEGACY_DONE_DIR, migrateStandings, readLegacy } from "./standings-legacy.ts";
+import { TEAM_FILE } from "./retirement.ts";
 
 const ROOT = boardRoot("pi-standings-legacy-");
 afterAll(() => dropRoot(ROOT));

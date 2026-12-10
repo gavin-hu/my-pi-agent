@@ -39,6 +39,7 @@ describe("resolveDocLink", () => {
 	test("answers a repo-relative path for a link that stays inside the repository", () => {
 		expect(resolveDocLink("lib/surface", "./web/README.md")).toBe("lib/surface/web/README.md");
 		expect(resolveDocLink("", "./lib/host/tool-schema.ts")).toBe("lib/host/tool-schema.ts");
+		expect(resolveDocLink("", "./.github/workflows/publish.yml")).toBe(".github/workflows/publish.yml");
 	});
 
 	test("answers undefined for an escape past the root, and for a path that names no file", () => {

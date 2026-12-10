@@ -335,8 +335,8 @@ describe("the rings", () => {
 		// own page is open: a link across them 404s whenever the other page is not serving. One row
 		// per pair — a page that starts naming a third prefix adds its line.
 		const OWNED: ReadonlyArray<{ owner: string; foreign: string }> = [
-			{ owner: "codebase/review", foreign: "/files" },
-			{ owner: "codebase/browse", foreign: "/review" },
+			{ owner: "codebase/transport/review", foreign: "/files" },
+			{ owner: "codebase/transport/browse", foreign: "/review" },
 		];
 		// Source can spell it with either quote or inside a template, so all three count.
 		const spellings = (foreign: string): string[] => [`"${foreign}`, `'${foreign}`, `\`${foreign}`];
