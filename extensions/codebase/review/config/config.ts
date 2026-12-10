@@ -49,8 +49,15 @@ export function normalizeReviewConfig(
 }
 
 /** Load the effective config for a working directory. */
-export function loadReviewConfig(cwd: string): ReviewConfig {
-	const block = codebaseBlock("review", cwd);
-	if (block !== undefined) return normalizeReviewConfig(block);
-	return loadConfigSection(cwd, "code-review", DEFAULT_REVIEW_CONFIG, normalizeReviewConfig);
+export function loadReviewConfig(cwd: string, agentDir?: string): ReviewConfig {
+	const block = codebaseBlock("review", cwd, agentDir);
+	// Key by key: a key the `codebase.review` block names wins, and every key it omits is still
+	// read from the old `code-review` section, then from the defaults.
+	return loadConfigSection(
+		cwd,
+		"code-review",
+		DEFAULT_REVIEW_CONFIG,
+		(raw, base) => normalizeReviewConfig({ ...raw, ...block }, base),
+		{ ...(agentDir === undefined ? {} : { agentDir }) },
+	);
 }

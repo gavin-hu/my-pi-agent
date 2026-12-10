@@ -4,7 +4,19 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import { DEFAULT_CONFIG, LIVE_INTERVAL_MAX, LIVE_INTERVAL_MIN, normalizeConfig, type ServeConfig } from "./config.ts";
+import { mkdirSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { CONFIG_DIR_NAME } from "@earendil-works/pi-coding-agent";
+import { SHARED_CONFIG_FILE } from "../../../../lib/host/config.ts";
+import { tempDir } from "../../../../test/helpers/env.ts";
+import {
+	DEFAULT_CONFIG,
+	LIVE_INTERVAL_MAX,
+	LIVE_INTERVAL_MIN,
+	loadConfig,
+	normalizeConfig,
+	type ServeConfig,
+} from "./config.ts";
 
 interface NumericCase {
 	key: keyof ServeConfig;
@@ -83,5 +95,34 @@ describe("normalizeConfig layering", () => {
 		expect(normalized.thumbnails).toBe(false);
 		expect(normalized.maxTextLines).toBe(4);
 		expect(normalized.markdown).toBe(false);
+	});
+});
+
+describe("the legacy section and the codebase block", () => {
+	test("the block wins its own keys and the old section keeps the rest, key by key", () => {
+		const root = tempDir("codebase-browse-");
+		mkdirSync(join(root, CONFIG_DIR_NAME), { recursive: true });
+		writeFileSync(
+			join(root, CONFIG_DIR_NAME, SHARED_CONFIG_FILE),
+			JSON.stringify({
+				codebase: { browse: { markdown: false } },
+				"file-browse": { maxTextLines: 10, thumbnails: false },
+			}),
+		);
+		const config = loadConfig(root, tempDir("codebase-agent-"));
+		expect(config.markdown).toBe(false);
+		expect(config.maxTextLines).toBe(10);
+		expect(config.thumbnails).toBe(false);
+	});
+
+	test("a document with no codebase block reads the old section whole", () => {
+		const root = tempDir("codebase-browse-legacy-");
+		mkdirSync(join(root, CONFIG_DIR_NAME), { recursive: true });
+		writeFileSync(
+			join(root, CONFIG_DIR_NAME, SHARED_CONFIG_FILE),
+			JSON.stringify({ "file-browse": { maxTextLines: 10 } }),
+		);
+		const config = loadConfig(root, tempDir("codebase-agent-"));
+		expect(config).toEqual({ ...DEFAULT_CONFIG, maxTextLines: 10 });
 	});
 });
