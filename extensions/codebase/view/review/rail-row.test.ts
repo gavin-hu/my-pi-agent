@@ -154,13 +154,13 @@ gated("the rail's row", () => {
 		async () => {
 			await withPage(
 				async (page) => {
-					const facts = await page.locator("#rv-facts").textContent();
+					const facts = await page.locator("#cb-facts").textContent();
 					expect(await page.locator("#rv-progress").textContent()).toContain("0 of ");
 					await page.keyboard.press("j");
 					await page.keyboard.press("m");
 					await page.waitForSelector('.rv-rail[data-state="reviewed"]', { timeout: REVIEW_PAINT_MS });
 					expect(await page.locator("#rv-progress").textContent()).toContain("1 of ");
-					expect(await page.locator("#rv-facts").textContent()).toBe(facts);
+					expect(await page.locator("#cb-facts").textContent()).toBe(facts);
 				},
 				{ start: 17 },
 			);

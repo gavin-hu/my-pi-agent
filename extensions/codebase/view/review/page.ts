@@ -16,8 +16,9 @@ import type { DiffLine } from "../../../../lib/surface/diff/parse.ts";
 import { detectLanguage } from "../../../../lib/base/highlight.ts";
 import { escapeHtml } from "../../../../lib/base/escape.ts";
 import { plural } from "../../../../lib/base/text.ts";
-import { button, keysSheet, liveChip, reloadChip, tabStrip, tabTitle } from "../../../../lib/surface/page/atoms.ts";
-import { pageFrame } from "../../../../lib/surface/page/frame.ts";
+import { button, liveChip, reloadChip, tabStrip, tabTitle } from "../../../../lib/surface/page/atoms.ts";
+import { renderPage, type PageView } from "../../shell/page.ts";
+import { sheetFor } from "../../shell/keys.ts";
 import { pageSheet } from "../../../../lib/surface/web/sheet.ts";
 import type { ReviewSnapshot } from "../../diff/read.ts";
 import type { Review, ReviewComment } from "../../comment/store.ts";
@@ -77,20 +78,6 @@ export interface ReviewPageInput {
 	file?: string;
 	review?: Review;
 }
-
-/** The kit's shortcut rows for this page. */
-const REVIEW_KEYS = [
-	{ keys: "?", label: "This sheet" },
-	{ keys: "/", label: "Focus the file filter" },
-	{ keys: ["j k", "↓ ↑"], label: "Next and previous line" },
-	{ keys: "Shift", label: "Extend the range with a move or a click" },
-	{ keys: "Enter", label: "Comment on the selected lines" },
-	{ keys: "c", label: "Comment on the selected lines" },
-	{ keys: "m", label: "Mark the current file reviewed" },
-	{ keys: ["] [", "n p"], label: "Next and previous hunk — n p stay in this file" },
-	{ keys: "w", label: "Toggle line wrapping" },
-	{ keys: "Esc", label: "Close a composer, a dialog, or the sheet" },
-];
 
 /** The state a file wears in the rail and on its head. */
 function fileState(rel: string, comments: readonly ReviewComment[], reviewed: ReadonlySet<string>): string {
@@ -409,42 +396,35 @@ ${tabStrip({
   </div>
 </div>
 
-${keysSheet(REVIEW_KEYS)}
 <script type="application/json" id="rv-data">${island}</script>
 <script src="${escapeHtml(base)}${REVIEW.client}" defer></script>`;
+	// The diff's page, as the frame consumes it: what it is about, and the regions it fills. The
+	// locals above are built once and read here, so the view costs no second pass over the diff.
+	const view: PageView<ReviewPageInput> = {
+		id: REVIEW.id,
+		heading: () => raw(`<h1 class="sr-only">review — a code review of ${escapeHtml(input.repo)}</h1>`),
+		subject: () => ({ id: "rv-repo", label: input.repo, title: input.root }),
+		facts: () => raw(facts),
+		controls: () => raw(controls),
+		rail: () => ({ label: "Changed files", summary: raw("Files"), head: raw(railHead), list: raw(railList) }),
+		pane: () => ({
+			mainId: "rv-main",
+			label: "diff",
+			mainClass: "rv-main",
+			contentId: "rv-diff",
+			body: raw(paneBody),
+		}),
+		// The footer is text: the frame escapes it once.
+		footer: () => raw(comparisonLine(snapshot)),
+		tail: () => raw(after),
+	};
 	return String(
-		pageFrame({
-			doc: {
-				title: tabTitle(REVIEW.id, input.repo, drafts.length > 0 ? plural(drafts.length, "draft") : undefined),
-				css: pageSheet(REVIEW_CSS),
-				base,
-				heading: raw(`<h1 class="sr-only">review — a code review of ${escapeHtml(input.repo)}</h1>`),
-			},
-			head: {
-				product: "review",
-				subject: { id: "rv-repo", label: input.repo, title: input.root },
-				facts: raw(facts),
-				controls: raw(controls),
-			},
-			body: {
-				rail: {
-					label: "Changed files",
-					summary: raw("Files"),
-					head: raw(railHead),
-					list: raw(railList),
-				},
-				pane: {
-					mainId: "rv-main",
-					label: "diff",
-					mainClass: "rv-main",
-					contentId: "rv-diff",
-					body: raw(paneBody),
-				},
-			},
-			tail: {
-				footer: { facts: comparisonLine(snapshot), factsId: "rv-facts" },
-				after: raw(after),
-			},
+		renderPage(view, input, {
+			title: tabTitle(REVIEW.id, input.repo, drafts.length > 0 ? plural(drafts.length, "draft") : undefined),
+			base,
+			css: pageSheet(REVIEW_CSS),
+			keys: sheetFor(REVIEW.id),
+			changed: snapshot.files.length,
 		}),
 	);
 }
@@ -472,28 +452,31 @@ export function renderReviewDocument(options: {
 	main: string;
 }): string {
 	const { base, subject } = options;
+	// The same frame, with no rail and no sheet: a document is a page of the same site, and only its
+	// regions differ. A view that drew its own envelope here is how the two drawings drifted apart.
+	const view: PageView<typeof options> = {
+		id: REVIEW.id,
+		sheet: false,
+		heading: () => raw(`<h1 class="sr-only">review — ${escapeHtml(subject)}</h1>`),
+		subject: () => ({ label: subject, title: subject }),
+		facts: () => raw(options.facts),
+		controls: () => raw(options.controls ?? ""),
+		pane: () => ({
+			mainId: "rv-main",
+			label: "review",
+			mainClass: "rv-document",
+			body: raw(options.main),
+		}),
+		// Text, because the frame escapes it once.
+		footer: () => raw(options.footer),
+		tail: () => raw(`<script src="${escapeHtml(base)}${FILE_CLIENT_JS_PATH}" defer></script>`),
+	};
 	return String(
-		pageFrame({
-			doc: {
-				title: tabTitle(REVIEW.id, subject),
-				css: pageSheet(REVIEW_CSS),
-				base,
-				heading: raw(`<h1 class="sr-only">review — ${escapeHtml(subject)}</h1>`),
-			},
-			// Neither page serves a key sheet, so the chrome carries no trigger for one.
-			head: {
-				product: "review",
-				subject: { label: subject, title: subject },
-				facts: raw(options.facts),
-				keys: false,
-				...(options.controls === undefined ? {} : { controls: raw(options.controls) }),
-			},
-			// No rail: the frame gives a page without a list one column, and the file view is that page.
-			body: { pane: { mainId: "rv-main", label: "review", mainClass: "rv-document", body: raw(options.main) } },
-			tail: {
-				footer: { facts: options.footer },
-				after: raw(`<script src="${escapeHtml(base)}${FILE_CLIENT_JS_PATH}" defer></script>`),
-			},
+		renderPage(view, options, {
+			title: tabTitle(REVIEW.id, subject),
+			base,
+			css: pageSheet(REVIEW_CSS),
+			keys: [],
 		}),
 	);
 }
