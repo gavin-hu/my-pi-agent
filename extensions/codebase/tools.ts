@@ -9,7 +9,7 @@
  */
 
 import type { ExtensionAPI, ExtensionContext, Theme } from "@earendil-works/pi-coding-agent";
-import { pathRef, sanitizeLine } from "../../lib/base/text.ts";
+import { pathRef, plural, sanitizeLine } from "../../lib/base/text.ts";
 import { failedResult, textResult } from "../../lib/host/tool-result.ts";
 import { paint } from "../../lib/surface/tui/tokens.ts";
 import {
@@ -58,12 +58,12 @@ export function statusLine(status: ReviewStatus): string {
 	if (status.url === undefined) {
 		return status.sent === 0
 			? 'No review page is open — `code_review` action "open" serves one.'
-			: `${status.sent} review comment${status.sent === 1 ? "" : "s"} have been sent; no page is open now.`;
+			: `${plural(status.sent, "review comment")} have been sent; no page is open now.`;
 	}
 	const parts = [
-		`${status.files} file${status.files === 1 ? "" : "s"}`,
+		plural(status.files, "file"),
 		status.label === "" ? "" : `on ${status.label}`,
-		`${status.comments} comment${status.comments === 1 ? "" : "s"} on the page`,
+		`${plural(status.comments, "comment")} on the page`,
 		`${status.sent} sent this session`,
 		`${status.reviewed} reviewed`,
 	].filter((part) => part !== "");
@@ -100,7 +100,6 @@ function commentRow(theme: Theme, comment: NonNullable<ReviewResult["list"]>[num
 
 /** What the page is showing, on one row: the counts the status action exists to answer. */
 function countsRow(theme: Theme, details: ReviewResult): string {
-	const plural = (count: number, noun: string): string => `${count} ${noun}${count === 1 ? "" : "s"}`;
 	const parts = [
 		plural(details.files, "file"),
 		details.label === "" ? "" : `on ${details.label}`,

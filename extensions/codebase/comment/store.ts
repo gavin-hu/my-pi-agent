@@ -12,6 +12,7 @@
  * nothing. Value-only: all state lives in the returned closure.
  */
 
+import { pathRef } from "../../../lib/base/text.ts";
 import { tokenMatches } from "../../../lib/surface/http/token.ts";
 import { mintToken as defaultMint } from "../../../lib/surface/http/token.ts";
 import type { ReviewPreset, ReviewScope } from "../diff/scope.ts";
@@ -261,7 +262,7 @@ export function createReviewStore(options: ReviewStoreOptions = {}): ReviewStore
 						return {
 							ok: false,
 							status: 400,
-							message: `a reply answers a comment on its own line — ${answered.rel}:${answered.line} (${answered.side}) is not ${rel}:${op.line} (${side})`,
+							message: `a reply answers a comment on its own line — ${pathRef(answered.rel, answered.line, undefined, answered.side)} is not ${pathRef(rel, op.line, undefined, side)}`,
 						};
 					}
 					if (answered.parent !== undefined) {

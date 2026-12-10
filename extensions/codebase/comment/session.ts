@@ -30,6 +30,7 @@ import { createReviewPage, type ReviewServer } from "../transport/review/server.
 import { createReviewCurrent } from "../transport/review/current.ts";
 import { scopeRefusal, scopeWork } from "../diff/scope-work.ts";
 import { createReviewStore, type ReviewComment } from "./store.ts";
+import { plural } from "../../../lib/base/text.ts";
 
 /** What a review page is showing, as a tool or a command reports it. */
 export interface ReviewStatus {
@@ -241,7 +242,7 @@ export function createReviewSession(deps: ReviewSessionDeps): ReviewSession {
 			const problem = status.problem;
 			ctx.ui.notify(
 				problem === undefined
-					? `review: ${repo} vs ${status.label} — ${status.files} file${status.files === 1 ? "" : "s"}`
+					? `review: ${repo} vs ${status.label} — ${plural(status.files, "file")}`
 					: `review: ${repo} — ${problem}`,
 				problem === undefined ? "info" : "warning",
 			);
