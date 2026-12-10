@@ -3,8 +3,8 @@
  *
  * The screen is the review's, so the review's suite proves the body, the marks and the actions. What
  * it cannot prove is the one thing `/plans` leans on: that the same drawing holds for a *stored* plan
- * at the widths a person reads it at — the claim rows of `## Definition of Done`, the file rows of
- * `## File Changes`, the gauge, and the section jump, all inside 80 and 100 columns. That is this
+ * at the widths a person reads it at — the claim rows of `## Done`, the file rows of
+ * `## Files`, the gauge, and the section jump, all inside 80 and 100 columns. That is this
  * suite's first case, and it is written before the mode exists because a renderer that cannot hold
  * here is a reason to keep the browser, not a reason to fix the keys.
  */
@@ -20,11 +20,11 @@ import { hintRow, planReview, renderReview, scrollRow } from "../../../test/help
  */
 const WIDE_PLAN = `# Read a plan on the terminal
 
-## Goal & Non-Goals
+## Goal
 
 The store's list reads a plan on the terminal screen, and the browser page stays one key away.
 
-## Context & Reference Patterns
+## Context
 
 A sentence wide enough to wrap at eighty columns, and long enough to keep the body scrolling past the
 terminal it is drawn in — the review draws it the same way it draws every other section, because the
@@ -41,21 +41,21 @@ A third paragraph, so the body is longer than the twenty rows the floor terminal
 — files: \`extensions/plan/render/tui.ts\`
 — list: the rule, the footer and three keys.
 
-## Edge Cases & Failure Modes
+## Risks
 
 - The mode drifts — falsifier: a key acts with no hint → \`bun test extensions/plan/render/\`
 
-## Definition of Done
+## Done
 
 - the row holds at both widths — run: \`bun test extensions/plan/render/tui-view.test.ts\`
 - the gauge is drawn — run: \`bun run check\`
 
-## Execution Steps
+## Steps
 
 1. Draw it.
 2. Read it.
 
-## File Changes
+## Files
 
 - ~ extensions/plan/render/tui.ts
 - + extensions/plan/render/hints.ts
@@ -82,7 +82,7 @@ describe("the plan screen at a reader's width", () => {
 		renderReview(component, 80);
 		for (let press = 0; press < 12; press += 1) component.handleInput("n");
 
-		expect(scrollRow(component)).toContain("File Changes");
+		expect(scrollRow(component)).toContain("Files");
 	});
 });
 

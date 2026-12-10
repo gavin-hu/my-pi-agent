@@ -173,18 +173,8 @@ describe("plan store — index", () => {
 	test("lists plans newest first with their title, steps, and bytes", async () => {
 		const root = planTempRoot();
 		const store = planStoreFor(root);
-		const old = seed(
-			root,
-			"2026-10-01-0900-old.md",
-			"# Old plan\n\n## Execution Steps\n- [x] one\n- [ ] two",
-			1_700_000_000,
-		);
-		const fresh = seed(
-			root,
-			"2026-10-02-0900-fresh.md",
-			"# Fresh plan\n\n## Execution Steps\n- [x] only",
-			1_700_000_500,
-		);
+		const old = seed(root, "2026-10-01-0900-old.md", "# Old plan\n\n## Steps\n- [x] one\n- [ ] two", 1_700_000_000);
+		const fresh = seed(root, "2026-10-02-0900-fresh.md", "# Fresh plan\n\n## Steps\n- [x] only", 1_700_000_500);
 
 		const rows = await store.index(root);
 
@@ -272,10 +262,10 @@ describe("the close a row states", () => {
 		const content = [
 			"# A closed plan",
 			"",
-			"## Goal & Non-Goals",
+			"## Goal",
 			"It landed.",
 			"",
-			"## Definition of Done",
+			"## Done",
 			"",
 			"- One claim — judged",
 			"- Another claim — judged",

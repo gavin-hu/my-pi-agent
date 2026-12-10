@@ -218,10 +218,10 @@ const CEILINGS: readonly Ceiling[] = [
 	// prose for inputs a model had to read in order to dismiss. The sentence survives below the schema, at the
 	// stray-field boundary where a field the verb does not read is refused anyway, so the decoys #1441 added are
 	// what this row no longer buys. Guidelines and the longest bullet did not move.
-	// 2,253 -> 2,384 when the eight headings became the team brief's own words (`## Goal & Non-Goals`,
-	// `## Edge Cases & Failure Modes`, `## Definition of Done`, `## Execution Steps`), and 2,488 with the
-	// two the brief has and this contract did not: `## Domain Rules & State Invariants` (optional) and
-	// `## Data & Interface Contracts`. The description names each section, so a section costs its name
+	// 2,253 -> 2,384 when the eight headings became the team brief's own words (`## Goal`,
+	// `## Risks`, `## Done`, `## Steps`), and 2,488 with the
+	// two the brief has and this contract did not: `## Rules` (optional) and
+	// `## Contracts`. The description names each section, so a section costs its name
 	// and nothing else; the guidelines and the longest bullet did not move.
 	{ tool: "plan", max: 2_488, guidelines: 578, longest: 151 },
 	{ tool: "subagent", max: 2_757, guidelines: 602, longest: 137 },

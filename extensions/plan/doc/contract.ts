@@ -26,7 +26,7 @@
  */
 
 import type { PlanDocument, PlanPromise } from "./projections.ts";
-import { hasSection, lineAttributeOf, scanDoc, sectionText } from "./scan.ts";
+import { hasSection, lineAttributeOf, scanDoc, sectionBodyOf } from "./scan.ts";
 import { PLAN_SECTIONS, sectionOrderText, sectionRank, sectionRule, sectionTitle } from "./sections.ts";
 import type { SectionRule } from "./sections.ts";
 import {
@@ -124,8 +124,8 @@ export function contractBullets(): string[] {
  * The same contract as one sentence, for the always-on tool description.
  *
  * Two jobs, and no third: the eight titles a body is made of, and the grammar a writer gets wrong —
- * the marks a surface is declared with, the kind line a `## Definition of Done` opens with, and the
- * file line a hand-written section takes. The grammar's own wording is the shape rows'; this names
+ * the marks a surface is declared with, the kind line a `## Done` opens with, and the file line a
+ * hand-written section takes. The grammar's own wording is the shape rows'; this names
  * the marks and the pair and leaves the teaching to them, because a description that reprinted eight
  * rows would cost every request a second copy of the prompt. The kind line is here rather than only
  * on the row because its arrow is a token a writer cannot infer from the key's name: a row that
@@ -135,8 +135,8 @@ export function contractSentence(): string {
 	return (
 		"`write` saves the plan as markdown over a ledger. A plan owes these sections, in this order, refused by name when missing: " +
 		`\`${sectionOrderText()}\`. ` +
-		"`## Definition of Done` opens `— keeps: now → after`. " +
-		"Files are `— files:` marks under the context; `## File Changes` is composed from them — hand-written, `- ~ path`. Each `## Execution Steps` item ends `— gate: <command | judged>`, and each `## Edge Cases & Failure Modes` bullet `— guard:`. " +
+		"`## Done` opens `— keeps: now → after`. " +
+		"Files are `— files:` marks under the context; `## Files` is composed from them — hand-written, `- ~ path`. Each `## Steps` item ends `— gate: <command | judged>`, and each `## Risks` bullet `— guard:`. " +
 		"The promise is the document: `outcome`, `checks`, `not_doing`, `alternatives` are refused — write the section."
 	);
 }
@@ -180,7 +180,7 @@ function holdsSection(body: string, rule: SectionRule): boolean {
  * plan whose first line is a claim declares nothing, which is the default every stored plan has.
  */
 export function kindOf(body: string): { kind: PlanKind; readings: Readings } | undefined {
-	const first = (sectionText(body, sectionTitle("verification")) ?? "")
+	const first = (sectionBodyOf(body, "verification") ?? "")
 		.split("\n")
 		.map((line) => line.trim())
 		.find((line) => line !== "");

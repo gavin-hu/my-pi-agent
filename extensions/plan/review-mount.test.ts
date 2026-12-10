@@ -30,7 +30,7 @@ describe("the review's mount", () => {
 			const { ctx, notifications } = planCtx({ cwd: "/repo", sessionId: "sess-review", mode: "tui" });
 			const dir = await createPlanStore(fakePi.pi, { deferred: planDeferred() }).dirFor(ctx.cwd);
 			mkdirSync(dir, { recursive: true });
-			writeFileSync(join(dir, "2026-10-08-1530-demo.md"), "# Plan\n\n## Execution Steps\n- [ ] one\n");
+			writeFileSync(join(dir, "2026-10-08-1530-demo.md"), "# Plan\n\n## Steps\n- [ ] one\n");
 			const specs: MountSpec[] = [];
 			planMode(fakePi.pi, {
 				mount: async (spec) => {
@@ -109,7 +109,7 @@ describe("the review's mount", () => {
 const plan = {
 	path: "/plans/2026-10-08-1530-demo.md",
 	relativePath: "2026-10-08-1530-demo.md",
-	content: "# Plan\n\n## Execution Steps\n- [ ] one\n",
+	content: "# Plan\n\n## Steps\n- [ ] one\n",
 	bytes: 28,
 };
 

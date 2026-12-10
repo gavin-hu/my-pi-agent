@@ -40,42 +40,27 @@ describe("the fence rule", () => {
 });
 
 describe("the sections", () => {
-	const plan = [
-		"# Title",
-		"",
-		"before",
-		"## Goal & Non-Goals",
-		"it lands",
-		"### Details",
-		"deep",
-		"## Context & Reference Patterns",
-		"why",
-	].join("\n");
+	const plan = ["# Title", "", "before", "## Goal", "it lands", "### Details", "deep", "## Context", "why"].join("\n");
 
 	test("splits at any heading, with the preamble first only when it says something", () => {
 		const scan = scanDoc(plan).sections;
 
-		expect(scan.map((section) => section.title)).toEqual([
-			"Title",
-			"Goal & Non-Goals",
-			"Details",
-			"Context & Reference Patterns",
-		]);
+		expect(scan.map((section) => section.title)).toEqual(["Title", "Goal", "Details", "Context"]);
 	});
 
 	test("drops an empty preamble", () => {
-		expect(scanDoc(["# Title", "## Goal & Non-Goals", "it lands"].join("\n")).sections.map((s) => s.title)).toEqual([
+		expect(scanDoc(["# Title", "## Goal", "it lands"].join("\n")).sections.map((s) => s.title)).toEqual([
 			"Title",
-			"Goal & Non-Goals",
+			"Goal",
 		]);
 	});
 
 	test("ends a prose section at the next heading of any level", () => {
-		expect(sectionText(plan, "Goal & Non-Goals")).toBe("it lands");
+		expect(sectionText(plan, "Goal")).toBe("it lands");
 	});
 
 	test("reads through a deeper heading when the caller asks for it, which is the step list's rule", () => {
-		expect(sectionText(plan, "Goal & Non-Goals", { throughDeeper: true })).toBe("it lands\n### Details\ndeep");
+		expect(sectionText(plan, "Goal", { throughDeeper: true })).toBe("it lands\n### Details\ndeep");
 		expect(sectionRange(plan, "Title", { throughDeeper: true })).toEqual({ start: 0, end: plan.split("\n").length });
 	});
 

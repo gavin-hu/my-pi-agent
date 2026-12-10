@@ -58,7 +58,7 @@ describe.skipIf(REVIEW_CHROME === undefined)("a note written on the page", () =>
 	});
 
 	test("posts the record a save stores, with the section and the quote", async () => {
-		const session = await start("# Plan\n\n## Context & Reference Patterns\n\nA paragraph.\n");
+		const session = await start("# Plan\n\n## Context\n\nA paragraph.\n");
 		const posted = postedNote("context", "say which flag", { quote: "Ship behind a flag." });
 		const response = await pagePost(session, "/api/feedback", { notes: [posted] });
 		expect(response.status).toBe(200);
@@ -121,7 +121,7 @@ describe.skipIf(REVIEW_CHROME === undefined)("a note written on the page", () =>
 		// One save, one list: the store replaces what the plan carries with what the page posted, which
 		// is what makes a delete a delete. The replacement itself is `plan-note.test.ts`'s case; here it
 		// is the wire — a note the page names and one it does not are both decided by the same list.
-		const session = await start("# Plan\n\n## Context & Reference Patterns\n\nA paragraph.\n");
+		const session = await start("# Plan\n\n## Context\n\nA paragraph.\n");
 		const kept = postedNote("context", "keep this");
 		const response = await pagePost(session, "/api/feedback", { notes: [kept] });
 		expect(response.status).toBe(200);
@@ -133,7 +133,7 @@ describe.skipIf(REVIEW_CHROME === undefined)("a note written on the page", () =>
 	});
 
 	test("settles a note, and the settlement is what a save stores", async () => {
-		const session = await start("# Plan\n\n## Context & Reference Patterns\n\nA paragraph.\n");
+		const session = await start("# Plan\n\n## Context\n\nA paragraph.\n");
 		const settled = postedNote("context", "answered", { resolved: true });
 		await pagePost(session, "/api/feedback", { notes: [settled] });
 		const result = await session.done;

@@ -60,15 +60,15 @@ function harness() {
 /** A plan body holding every required section, with `steps` as the `## Approach` list. */
 function planBody(steps: string): string {
 	return [
-		"## Goal & Non-Goals",
+		"## Goal",
 		"A suite past the bar moves one capability into a file of its own.",
 		"",
 		"— not-doing: Not touching the exit cases",
 		"",
-		"## Context & Reference Patterns",
+		"## Context",
 		"The write action's cases grew with the tool.",
 		"",
-		"## Data & Interface Contracts",
+		"## Contracts",
 		"",
 		"— none: no interface moves in this plan",
 		"",
@@ -80,18 +80,18 @@ function planBody(steps: string): string {
 		"",
 		"- one suite per capability, and the helpers stay where they are",
 		"",
-		"## Edge Cases & Failure Modes",
+		"## Risks",
 		"",
 		"- A split moves a helper twice — the import sweep shows it",
 		"",
-		"## Definition of Done",
+		"## Done",
 		"",
 		"- [ ] The write suite passes — run: `bun test extensions/plan/write-action.test.ts`",
 		"",
 		"## Approach",
 		steps,
 		"",
-		"## File Changes",
+		"## Files",
 		"",
 		"- ~ `extensions/plan/write-action.test.ts` — the cases that moved",
 	].join("\n");
@@ -158,7 +158,7 @@ describe("plan write", () => {
 		expect(read.ok).toBe(true);
 		if (!read.ok) return;
 		// No promise field was passed: the outcome is the section's paragraph and the checks are the
-		// `## Definition of Done` lines, with the ledger counting this as the first write.
+		// `## Done` lines, with the ledger counting this as the first write.
 		expect(read.document.promise.outcome).toBe("A suite past the bar moves one capability into a file of its own.");
 		expect(read.document.promise.checks).toEqual([
 			{ claim: "The write suite passes", run: "bun test extensions/plan/write-action.test.ts" },
@@ -174,12 +174,12 @@ describe("plan write", () => {
 		const { ctx } = planCtx({ cwd: root });
 		const content = planBody("- [ ] one");
 		const refused: Array<[Record<string, unknown>, string]> = [
-			[{ outcome: "A store past its bound is reaped in one pass." }, "`outcome` is `## Goal & Non-Goals` now"],
-			[{ checks: [{ claim: "the 20 removed are printed", run: "bun test prune.test.ts" }] }, "`## Definition of Done`"],
-			[{ not_doing: ["not changing the default"] }, "`## Goal & Non-Goals`"],
+			[{ outcome: "A store past its bound is reaped in one pass." }, "`outcome` is `## Goal` now"],
+			[{ checks: [{ claim: "the 20 removed are printed", run: "bun test prune.test.ts" }] }, "`## Done`"],
+			[{ not_doing: ["not changing the default"] }, "`## Goal`"],
 			[
 				{ alternatives: [{ chose: "a count bound", over: "a byte bound", because: "bytes cannot be measured" }] },
-				"`## Context & Reference Patterns`",
+				"`## Context`",
 			],
 		];
 
@@ -204,7 +204,7 @@ describe("plan write", () => {
 		const first = await planAct(plan, "write", { title: "Patch", content: planBody("- [ ] one") }, ctx);
 		const path = (first.details as { path: string }).path;
 
-		// Only `## Goal & Non-Goals` changes: the steps, the checks and the exclusions are the ones the file
+		// Only `## Goal` changes: the steps, the checks and the exclusions are the ones the file
 		// already held, and the revision moves.
 		const refined = planBody("- [ ] one").replace(
 			"A suite past the bar moves one capability into a file of its own.",

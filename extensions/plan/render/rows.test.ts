@@ -38,7 +38,7 @@ describe("a claim and its proof", () => {
 	const claim = row("- a claim line and a marked file line draw as two cells — run: `bun test extensions/plan/`");
 
 	test("sits the proof beside the claim at the review's width", () => {
-		const lines = rowLines(theme, claim, primitive("Definition of Done"), 100, PADDING).map((line) =>
+		const lines = rowLines(theme, claim, primitive("Done"), 100, PADDING).map((line) =>
 			line.replace(/\u001b\[[0-9;]*m/g, "").trimEnd(),
 		);
 		expect(lines).toHaveLength(1);
@@ -49,7 +49,7 @@ describe("a claim and its proof", () => {
 	});
 
 	test("stacks the proof under a claim too narrow to sit beside it", () => {
-		const lines = rowLines(theme, claim, primitive("Definition of Done"), 30, PADDING).map((line) =>
+		const lines = rowLines(theme, claim, primitive("Done"), 30, PADDING).map((line) =>
 			line.replace(/\u001b\[[0-9;]*m/g, "").trimEnd(),
 		);
 		expect(lines.length).toBeGreaterThan(1);
@@ -62,13 +62,7 @@ describe("a claim and its proof", () => {
 describe("a mark and its path", () => {
 	test("keeps the mark on the path's line at every width", () => {
 		for (const width of [100, 60, 40, 20]) {
-			const lines = rowLines(
-				theme,
-				row("- + extensions/plan/render/rows.ts"),
-				primitive("File Changes"),
-				width,
-				PADDING,
-			);
+			const lines = rowLines(theme, row("- + extensions/plan/render/rows.ts"), primitive("Files"), width, PADDING);
 			expect(
 				lines[0]
 					?.replace(/\u001b\[[0-9;]*m/g, "")
@@ -80,15 +74,13 @@ describe("a mark and its path", () => {
 });
 
 describe("a row section", () => {
-	const section = ["## Definition of Done", "", "- a claim — run: `bun test a`", "", "- another claim — judged"].join(
-		"\n",
-	);
+	const section = ["## Done", "", "- a claim — run: `bun test a`", "", "- another claim — judged"].join("\n");
 
 	test("draws the rows and leaves the heading the markdown it was", () => {
-		const lines = sectionLines(theme, markdown, section, 80, PADDING, primitive("Definition of Done")).map((line) =>
+		const lines = sectionLines(theme, markdown, section, 80, PADDING, primitive("Done")).map((line) =>
 			line.replace(/\u001b\[[0-9;]*m/g, "").trimEnd(),
 		);
-		expect(lines[0]?.trim()).toBe("Definition of Done");
+		expect(lines[0]?.trim()).toBe("Done");
 		expect(lines.join("\n")).toContain("another claim");
 		expect(lines.join("\n")).toContain("judged");
 		// The blank line between two blocks is Markdown's own spacing, kept because each block is
@@ -97,8 +89,8 @@ describe("a row section", () => {
 	});
 
 	test("keeps a block of two lines a block, so no comment anchor moves", () => {
-		const wrapped = ["## Definition of Done", "", "- a claim that wraps", "  onto its own line — run: `x`"].join("\n");
-		const lines = sectionLines(theme, markdown, wrapped, 80, PADDING, primitive("Definition of Done")).map((line) =>
+		const wrapped = ["## Done", "", "- a claim that wraps", "  onto its own line — run: `x`"].join("\n");
+		const lines = sectionLines(theme, markdown, wrapped, 80, PADDING, primitive("Done")).map((line) =>
 			line.replace(/\u001b\[[0-9;]*m/g, "").trimEnd(),
 		);
 		// Two source lines, so no row: the item is drawn as the markdown it was, marker and all.
@@ -106,15 +98,15 @@ describe("a row section", () => {
 	});
 
 	test("answers the two row sections and nothing else", () => {
-		expect(rowRuleFor("Definition of Done")?.kind).toBe("claim-rows");
-		expect(rowRuleFor("File Changes")?.kind).toBe("by-mark");
-		expect(rowRuleFor("Goal & Non-Goals")).toBeUndefined();
+		expect(rowRuleFor("Done")?.kind).toBe("claim-rows");
+		expect(rowRuleFor("Files")?.kind).toBe("by-mark");
+		expect(rowRuleFor("Goal")).toBeUndefined();
 		expect(rowRuleFor("Appendix")).toBeUndefined();
 	});
 
 	test("stays inside the width it is drawn in", () => {
 		for (const width of [100, 60, 40, 20, 8, 3]) {
-			for (const line of sectionLines(theme, markdown, section, width, PADDING, primitive("Definition of Done"))) {
+			for (const line of sectionLines(theme, markdown, section, width, PADDING, primitive("Done"))) {
 				expect(visibleWidth(line), `${width}: ${line}`).toBeLessThanOrEqual(width);
 			}
 			for (const line of markdownLines(section, width, PADDING, markdown)) {

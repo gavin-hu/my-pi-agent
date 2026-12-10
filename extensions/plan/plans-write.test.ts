@@ -156,7 +156,7 @@ describe("plan store — containment", () => {
 
 describe("plan store — saveFeedback", () => {
 	/** A body with a section a note can be filed under, closed by the schema this build reads. */
-	const BODY = "# Plan\n\n## Execution Steps\n- [ ] step\n";
+	const BODY = "# Plan\n\n## Steps\n- [ ] step\n";
 	const composed = `${BODY}\n${renderLedger({ schema: LEDGER_SCHEMA, revision: 1, sections: {}, deviations: [] })}`;
 
 	test("writes the notes into the plan and returns the updated content", async () => {

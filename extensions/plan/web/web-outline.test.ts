@@ -15,8 +15,8 @@ import { renderFacts, sectionFor, watchSections, WEB_OUTLINE_JS } from "./web-ou
 describe("review outline", () => {
 	const entries = [
 		{ id: "s-1", level: 1, line: 1, text: "Goal" },
-		{ id: "s-8", level: 2, line: 8, text: "Execution Steps", changed: true },
-		{ id: "s-20", level: 1, line: 20, text: "Edge Cases & Failure Modes" },
+		{ id: "s-8", level: 2, line: 8, text: "Steps", changed: true },
+		{ id: "s-20", level: 1, line: 20, text: "Risks" },
 	];
 
 	test("names the section a line belongs to, and none above the first", () => {
@@ -135,7 +135,7 @@ describe("review outline", () => {
 			const counters = { 1: nodes["count-1"]!, 8: nodes["count-8"]! } as unknown as Parameters<typeof renderFacts>[2];
 			const entries = [
 				{ id: "s-1", level: 1, line: 1, text: "Goal" },
-				{ id: "s-8", level: 2, line: 8, text: "Execution Steps" },
+				{ id: "s-8", level: 2, line: 8, text: "Steps" },
 			];
 			renderFacts({ done: 2, total: 5 }, [{ line: 0 }, { line: 4 }, { line: 9 }, { line: 12 }], counters, entries);
 			expect(nodes["step-fact"]?.hidden).toBe(false);
@@ -176,7 +176,7 @@ describe("review outline", () => {
 		const client = list as unknown as ClientNode;
 		renderOutline(client, entries);
 		expect(markedId(list)).toBe("");
-		// The mark a rail click or the scroll pass made, on the link for `## Execution Steps`.
+		// The mark a rail click or the scroll pass made, on the link for `## Steps`.
 		list.children[1]?.children[0]?.setAttribute("aria-current", "true");
 		renderOutline(client, entries);
 		expect(markedId(list)).toBe("s-8");
