@@ -98,6 +98,8 @@ export const BOARD_CLASS = {
 
 	// Left: one row per session, the lead pinned first.
 	agents: "board-team__agents",
+	// The machines, as one line after the last session: a machine is where a session is, not a member.
+	elsewhere: "board-team__elsewhere",
 	// The seat with nobody in it: an office, not a session, so it takes the card's inside and not its
 	// name — the column counts sessions, and this row is the one thing a reader looks for instead.
 	seat: "board-seat",
