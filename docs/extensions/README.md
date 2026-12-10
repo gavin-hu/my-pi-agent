@@ -16,7 +16,7 @@ commands, the keys, the limits, and the settings worth changing.
 - [`serve`](./serve.md) — the session's one loopback server, shared by every browser surface.
 - [`board`](./board.md) — one shared feature board per repository, with the two signs a card needs.
 - [`team`](./team.md) — the round over that board: who is here, and the name a session answers to.
-- [`git`](./git.md) — read-only git inspection with no shell: ten verbs, and nothing that writes.
+- [`git`](./git.md) — git without a shell: ten readers and six writers, admitted by the session's mode.
 - [`context`](./context.md) — see where the context window goes, and compact from the report.
 - [`worktree`](./worktree.md) — work in an isolated git worktree on its own branch.
 - [`rewind`](./rewind.md) — snapshot before each prompt's first change, then restore code or conversation.
@@ -45,7 +45,7 @@ built-in tools are not repeated here.
 | `board` | [board](./board.md) | The shared feature board as a collection: read it, add a card, take the seat, sweep. |
 | `card` | [board](./board.md) | One card by its id — see [`card`](./card.md): take it, contract it, present it, move it, close it. |
 | `code_review` | [code-review](./code-review.md) | Serve a diff as a review page, read what the reviewer sent, and close it. |
-| `git` | [git](./git.md) | Read-only git inspection with no shell: status, diff, log, show, and the object readers. |
+| `git` | [git](./git.md) | Git without a shell: the ten readers and the six writers, admitted by the session's mode. |
 | `goal` | [goal](./goal.md) | The session's one objective, kept in view and restated before each turn. |
 | `job` | [job](./job.md) | Start a long shell command, then read its log, wait on it, or kill it. |
 | `memory` | [memory](./memory.md) | Durable notes for later sessions, as markdown you can edit. |

@@ -99,12 +99,16 @@ describe("a team member holding nothing", () => {
 		expect(member("bash", { command: "bun run check" })).toContain("no card of yours is open");
 	});
 
-	test("still passes the board's own verbs, and is refused every shell", () => {
+	test("still passes the board's own verbs and the git readers, and is refused every shell", () => {
 		// No grammar admits a read-only one any more: the `git` tool is the reader, and the lane has no
-		// say over it because it writes nothing.
+		// say over its readers because they write nothing. Its writers are the lane's business.
 		expect(member("bash", { command: "git log -1" })).toContain("no card of yours is open");
 		expect(member("read", { path: "lib/record/board/card.ts" })).toBeUndefined();
 		expect(member("todo", { items: [] })).toBeUndefined();
+		expect(member(GIT_TOOL, { action: "log" })).toBeUndefined();
+		expect(member(GIT_TOOL, { action: "commit", message: "x", paths: ["a.ts"] })).toContain(
+			"no card of yours is open; a git write needs the card in execute.",
+		);
 	});
 
 	test("pins a delegated child rather than refusing it", () => {
@@ -153,11 +157,18 @@ describe("a card on its way to execute", () => {
 		);
 	});
 
-	test("leaves the git tool alone, and refuses the shell that used to stand in for it", () => {
-		// The reader writes nothing, so the lane has nothing to say about it; the shell it replaced is
-		// the lane's business, and the call is not rewritten because nothing rewrites it.
-		const call = { command: "git log --oneline -3" };
+	test("passes the git readers, refuses the git writers, and refuses the shell either way", () => {
+		// The tool holds both halves, so the lane reads its verb: the ten readers write nothing and pass,
+		// and the six writers are refused in the words this gate hands a shell. The shell the tool replaced
+		// is refused whatever it says, and no call is rewritten because nothing rewrites one.
 		expect(gate([planned()], GIT_TOOL, { action: "log" })).toBeUndefined();
+		expect(gate([planned()], GIT_TOOL, { action: "status" })).toBeUndefined();
+		for (const action of ["commit", "restore", "switch", "branch", "fetch", "push"]) {
+			expect(gate([planned()], GIT_TOOL, { action, paths: ["a.ts"] }), action).toContain(
+				"board: #928 is in plan; a git write needs the card in execute.",
+			);
+		}
+		const call = { command: "git log --oneline -3" };
 		expect(gate([planned()], "bash", call)).toContain("a shell command needs the card in execute");
 		expect(call.command).toBe("git log --oneline -3");
 	});
@@ -213,6 +224,13 @@ describe("a session holding more than one card", () => {
 });
 
 describe("an execute card is the boundary", () => {
+	test("allows the git writers as well as the readers, so the lane costs the tool nothing", () => {
+		// The positive half of the split: a card in execute is not narrowed to the readers.
+		for (const action of ["commit", "restore", "switch", "branch", "fetch", "push"]) {
+			expect(gate([inExecute()], GIT_TOOL, { action, paths: ["extensions/board/a.ts"] }), action).toBeUndefined();
+		}
+		expect(gate([inExecute()], GIT_TOOL, { action: "log" })).toBeUndefined();
+	});
 	test("allows a write to the very file a hint names, which is the ordinary card", () => {
 		const card = inExecute({ paths: ["extensions/board/schema.ts"] });
 		expect(gate([card], "write", { path: "extensions/board/schema.ts" })).toBeUndefined();
