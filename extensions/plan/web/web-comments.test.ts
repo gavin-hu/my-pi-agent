@@ -113,6 +113,46 @@ describe.skipIf(REVIEW_CHROME === undefined)("a note written on the page", () =>
 		}
 	});
 
+	test("the column's own control opens a card at the reading line", async () => {
+		const local = await mountReview(REVIEW_PAGE);
+		const page = await openReview(browser, local.url);
+		try {
+			await page.click("#note-add");
+			await page.waitForSelector(".bf-layer .bf-composer[data-line]", { timeout: REVIEW_PAINT_MS });
+			// A note is filed under a section, so the card never lands on the plan's own H1.
+			const line = Number(await page.getAttribute(".bf-layer .bf-composer", "data-line"));
+			expect(line).toBeGreaterThan(0);
+		} finally {
+			await local.close();
+		}
+	});
+
+	test("c opens on the selected words, with the quote, whatever the keyboard cursor says", async () => {
+		const local = await mountReview(REVIEW_PAGE);
+		const page = await openReview(browser, local.url);
+		try {
+			// Nothing has been focused, so `activeIndex` is -1: the selection is the only target.
+			await page.evaluate(`(() => {
+				const wrap = document.querySelector('#plan .bf-block[data-line="4"]');
+				const walker = document.createTreeWalker(wrap, NodeFilter.SHOW_TEXT, null);
+				const node = walker.nextNode();
+				const range = document.createRange();
+				range.setStart(node, 0);
+				range.setEnd(node, Math.min(8, node.data.length));
+				const selection = window.getSelection();
+				selection.removeAllRanges();
+				selection.addRange(range);
+			})()`);
+			const picked = String((await page.evaluate("window.getSelection().toString()")) ?? "");
+			await page.keyboard.press("c");
+			await page.waitForSelector(".bf-layer .bf-composer", { timeout: REVIEW_PAINT_MS });
+			expect(await page.getAttribute(".bf-layer .bf-composer", "data-line")).toBe("4");
+			expect(await page.textContent(".bf-quote-chip")).toContain(picked);
+		} finally {
+			await local.close();
+		}
+	});
+
 	test("posts the record a save stores, with the section and the quote", async () => {
 		const session = await start("# Plan\n\n## Context\n\nA paragraph.\n");
 		const posted = postedNote("context", "say which flag", { quote: "Ship behind a flag." });
