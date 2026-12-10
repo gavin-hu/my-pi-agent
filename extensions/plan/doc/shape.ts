@@ -308,7 +308,8 @@ export const SHAPE_RULES: readonly ShapeRule[] = [
 	},
 	{
 		id: "verification",
-		teaches: "`— keeps:`/`— reproduces:` first, as `now → after`, then a claim each, `— run: <the area's command>` or `— judged`",
+		teaches:
+			"`— keeps:`/`— reproduces:` first, as `now → after`, then a claim each, `— run: <the area's command>` or `— judged`",
 		check: verificationProblems,
 	},
 	{
