@@ -19,14 +19,28 @@ function run(cmd: string, sha: string, tree: string, at = 900, extra: Partial<Ve
 /** One card carrying a recorded run, in the shape the board writes: a sign, or a presented ask. */
 function cardWith(id: string, verified: Verification, where: "sign" | "request" = "sign"): Card {
 	const card = { id, title: `card ${id}`, lane: "execute" } as unknown as Card;
-	return where === "sign" ? { ...card, review: { by: "ann", at: 900, verified } } : { ...card, contract: { goal: "", acceptance: "", scopeOut: "", verify: verified.cmd, request: { by: "ann", at: 900, verified } } };
+	return where === "sign"
+		? { ...card, review: { by: "ann", at: 900, verified } }
+		: {
+				...card,
+				contract: {
+					goal: "",
+					acceptance: "",
+					scopeOut: "",
+					verify: verified.cmd,
+					request: { by: "ann", at: 900, verified },
+				},
+			};
 }
 
 const TREE = { sha: "38eaf6c7e", tree: "b0a1c2" };
 
 describe("recordedRuns", () => {
 	test("reads both places a run is written, and names the card that made it", () => {
-		const cards = [cardWith("1", run("bun run check", "a", "t1")), cardWith("2", run("bun test x", "b", "t2"), "request")];
+		const cards = [
+			cardWith("1", run("bun run check", "a", "t1")),
+			cardWith("2", run("bun test x", "b", "t2"), "request"),
+		];
 		expect(recordedRuns(cards)).toEqual([
 			{ card: "1", run: run("bun run check", "a", "t1") },
 			{ card: "2", run: run("bun test x", "b", "t2") },
@@ -44,7 +58,12 @@ describe("recordedRuns", () => {
 
 	test("a card with no record, or a record with no run, contributes nothing", () => {
 		const bare = { id: "9", title: "t", lane: "backlog" } as unknown as Card;
-		const waived = { id: "8", title: "t", lane: "done", review: { by: "ann", at: 5, byInstruction: "reason" } } as unknown as Card;
+		const waived = {
+			id: "8",
+			title: "t",
+			lane: "done",
+			review: { by: "ann", at: 5, byInstruction: "reason" },
+		} as unknown as Card;
 		expect(recordedRuns([bare, waived])).toEqual([]);
 	});
 });
