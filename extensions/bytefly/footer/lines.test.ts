@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 import type { Theme } from "@earendil-works/pi-coding-agent";
 import { GLYPHS, STATUS_KEYS } from "../../../lib/surface/tui/glyphs.ts";
 import { fakeTheme, makeRecordingTheme } from "../../../test/helpers/fakes.ts";
-import { fullSnapshot, usageOf } from "../../../test/helpers/fixtures/footer.ts";
+import { formsOf, fullSnapshot, usageOf } from "../../../test/helpers/fixtures/footer.ts";
 import { createFooter } from "./render/footer.ts";
 import type { FooterData } from "./types.ts";
 import { renderLine } from "./render/layout.ts";
@@ -48,7 +48,7 @@ describe("line composition", () => {
 		expect(ids(line1.right)).toEqual(["unpriced"]);
 		expect(ids(line1.left)).toEqual(["cwd", "branch", "worktree"]);
 		expect(ids(line2.left)).toEqual(["mode", "context", "window", "cost"]);
-		expect(line2.left.find((segment) => segment.id === "cost")?.forms).toEqual(["$1.23"]);
+		expect(formsOf(line2.left.find((segment) => segment.id === "cost"))).toEqual(["$1.23"]);
 
 		const statuses = new Map([[STATUS_KEYS.jobsFailure, `${GLYPHS.jobsFailure} 1`]]);
 		const [withAlert] = buildLines(fullSnapshot({ usage, statuses }), fakeTheme);
@@ -104,8 +104,8 @@ describe("line composition", () => {
 		expect(ids(line2.left)).toEqual(["mode", "context", "window", "cost", "delegation", "tokens"]);
 		const parent = line2.left.find((segment) => segment.id === "cost");
 		const delegation = line2.left.find((segment) => segment.id === "delegation");
-		expect(parent?.forms[0]).toBe("¥0.37");
-		expect(delegation?.forms[0]).toBe("↳3 · ¥0.12");
+		expect(formsOf(parent)[0]).toBe("¥0.37");
+		expect(formsOf(delegation)[0]).toBe("↳3 · ¥0.12");
 
 		const [, fresh] = buildLines(fullSnapshot(), fakeTheme);
 		expect(ids(fresh.left)).not.toContain("delegation");
@@ -116,9 +116,9 @@ describe("line composition", () => {
 		const [unnamed] = buildLines(fullSnapshot(), fakeTheme);
 
 		expect(ids(named.left)).toEqual(["teammate", "cwd", "branch", "worktree"]);
-		// The name is exact: an address is what a peer types, so the cell steps to its mark instead of
-		// cutting the name — and the word `team` is gone, because the mark now states the state.
-		expect(named.left.find((segment) => segment.id === "teammate")?.forms).toEqual(["⋈ feature-refactor-session", "⋈"]);
+		// The name is exact and the cell has no second form: an address a peer types is never cut, and a
+		// mark with no name is not a cell, so a row too narrow for the name draws neither.
+		expect(formsOf(named.left.find((segment) => segment.id === "teammate"))).toEqual(["⋈ feature-refactor-session"]);
 		expect(ids(unnamed.left)).toEqual(["cwd", "branch", "worktree"]);
 	});
 
@@ -141,6 +141,8 @@ describe("the place's ladder", () => {
 	const placeSnapshot = () =>
 		fullSnapshot({
 			teammateName: "gavin",
+			// A joined session with one message waiting: the decision that must never be shed.
+			mail: 2,
 			// Two commits the upstream has not seen: the chip's widest form, which is what the ladder
 			// below is measured against.
 			tracking: { ahead: 2, behind: 0 },
@@ -155,46 +157,84 @@ describe("the place's ladder", () => {
 		return line1 === undefined ? "" : renderLine(line1, width, fakeTheme).trimEnd();
 	};
 
-	test("sheds from the tail: the port, then the tree, then the path, then the name", () => {
-		// Whole cells give up their columns, and the two that have a glyph to fall back on spend it
-		// first: the port, then the tree, then the path's head, then the path, then the name.
-		expect(place(80)).toBe("⋈ gavin · ~/repo/project · ⎇ main +2 · ⑂ where-rail · ◉ 4780");
-		expect(place(56)).toBe("⋈ gavin · ~/repo/project · ⎇ main +2 · ⑂ where-rail · ◉");
-		expect(place(48)).toBe("⋈ gavin · ~/repo/project · ⎇ main +2 · ⑂");
-		// The path spends its head: its tail is the directory that names where the session is.
-		expect(place(34)).toBe("⋈ gavin · ~/project · ⎇ main +2");
-		expect(place(30)).toBe("⋈ gavin · ⎇ main +2");
-		// The name steps to its mark rather than being cut, and only then leaves.
-		expect(place(14)).toBe("⋈ · ⎇ main +2");
+	test("sheds in the ladder's order, one rung at a time", () => {
+		// Each row is a width and what it still carries: the table *is* the ladder, read downwards. The
+		// path's head goes first (at 60), then the port's number and the tree's name, then the chip the
+		// path already named, and only then the path, the name and finally the branch's counts.
+		const table: Array<{ width: number; carries: string[]; lost: string[] }> = [
+			{
+				width: 110,
+				carries: ["⋈ gavin", "~/repo/project", "⎇ main +2", "⑂ where-rail", "◉ 4780", "✉2"],
+				lost: [],
+			},
+			{
+				width: 60,
+				carries: ["⋈ gavin", "~/project", "⎇ main +2", "⑂ where-rail", "◉ 4780", "✉2"],
+				lost: ["~/repo/project"],
+			},
+			{ width: 50, carries: ["⋈ gavin", "⑂", "◉", "✉2"], lost: ["where-rail", "◉ 4780"] },
+			{ width: 40, carries: ["⋈ gavin", "~/project", "⎇ main +2", "⑂", "✉2"], lost: ["◉"] },
+			{ width: 30, carries: ["⋈ gavin", "⎇ main +2", "✉2"], lost: ["~/project", "⑂"] },
+			{ width: 20, carries: ["⎇ main +2", "✉2"], lost: ["⋈ gavin"] },
+		];
+
+		for (const row of table) {
+			const rendered = place(row.width);
+			for (const cell of row.carries) expect(rendered, `${row.width}: ${cell}`).toContain(cell);
+			for (const cell of row.lost) expect(rendered, `${row.width}: ${cell}`).not.toContain(cell);
+		}
+
+		// The last row is the invariant: the branch and the decision outlive everything else, because
+		// nothing on the bar states either of them twice.
+		expect(place(10)).toBe(`⎇ main  ${GLYPHS.mail}2`);
+	});
+
+	test("spends the path's head before the chips beside it, which is the bug this ladder fixes", () => {
+		// A session in a worktree: the old per-cell weights let the path's eleven forms outlive both chips,
+		// so `⑂` vanished while the path was untouched.
+		const deep = fullSnapshot({
+			teammateName: "gavin",
+			cwd: "/Users/gavin/Repositories/Github/gavin-hu/my-pi-agent/.pi/worktrees/footer-team-gate",
+			home: "/Users/gavin",
+			statuses: new Map([
+				[STATUS_KEYS.worktree, `${GLYPHS.worktree} footer-team-gate`],
+				[STATUS_KEYS.http, `${GLYPHS.http} 4780`],
+			]),
+		});
+
+		// The head is spent first, and the tree is still whole when it happens.
+		expect(place(120, deep)).toContain("~/Github/gavin-hu/my-pi-agent");
+		expect(place(120, deep)).toContain("⑂ footer-team-gate");
+		// Then the chips lose their words, and only then does the path take its last step.
+		expect(place(100, deep)).toContain("⑂ · ◉");
+		expect(place(80, deep)).toContain("~/gavin-hu/my-pi-agent");
+		// And when nothing but the tail fits, the path leaves rather than the branch.
+		expect(place(70, deep)).toBe("⋈ gavin · ⎇ main");
 	});
 
 	test("keeps the counts while it sheds the path, and drops them before the branch", () => {
-		const both = fullSnapshot({
-			teammateName: "gavin",
-			tracking: { ahead: 2, behind: 3 },
-		});
+		const both = fullSnapshot({ teammateName: "gavin", tracking: { ahead: 2, behind: 3 } });
 
-		// Both sides are one form, then the surviving side, then the chip alone — and that rung is only
-		// reached once every place cell has gone, because the branch's weight outlives them all.
+		// Both sides are one form, then the surviving side, then the chip alone — and the chip is the last
+		// thing the left zone gives up.
 		expect(place(80, both)).toBe("⋈ gavin · ~/repo/project · ⎇ main +2 −3 · ⑂ smoke");
-		expect(place(45, both)).toBe("⋈ gavin · ~/repo/project · ⎇ main +2 −3 · ⑂");
-		expect(place(41, both)).toBe("⋈ gavin · ~/repo/project · ⎇ main +2 −3");
-		expect(place(36, both)).toBe("⋈ gavin · ~/project · ⎇ main +2 −3");
+		expect(place(46, both)).toBe("⋈ gavin · ~/project · ⎇ main +2 −3 · ⑂ smoke");
+		expect(place(41, both)).toBe("⋈ gavin · ~/project · ⎇ main +2 −3 · ⑂");
 		expect(place(30, both)).toBe("⋈ gavin · ⎇ main +2 −3");
-		expect(place(11, both)).toBe("⎇ main +2");
+		expect(place(20, both)).toBe("⎇ main +2 −3");
 	});
 
-	test("spends the path's head before the long name beside it, and never the name's letters", () => {
-		// The path stands second, so it is the first of the pair to spend a segment — and when the tail
-		// alone cannot fit, the path leaves rather than a word losing its end.
+	test("never cuts a word: a name or a path that cannot fit leaves whole", () => {
+		// An address is exact and a directory is a path: neither is truncated to fit. When the tail alone
+		// cannot be held, the cell leaves rather than losing its end.
 		const long = fullSnapshot({
 			teammateName: "feature-refactor-session",
 			cwd: "/home/u/repositories/deep/an-extremely-long-repository-name",
 		});
 
-		expect(place(90, long)).toBe("⋈ feature-refactor-session · ~/deep/an-extremely-long-repository-name · ⎇ main");
-		expect(place(60, long)).toBe("⋈ feature-refactor-session · ⎇ main");
-		expect(place(30, long)).toBe("⋈ · ⎇ main");
+		expect(place(90, long)).toContain("~/deep/an-extremely-long-repository-name");
+		expect(place(70, long)).toBe("⋈ feature-refactor-session · ⎇ main");
+		expect(place(30, long)).toBe("⎇ main");
 	});
 
 	test("keeps the gauge's column whatever mode the session is in", () => {

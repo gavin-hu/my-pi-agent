@@ -14,10 +14,10 @@ import { gaugeBar } from "../../../../lib/surface/tui/gauge.ts";
 import { GLYPHS, SEPARATORS } from "../../../../lib/surface/tui/glyphs.ts";
 import { chip, separatorInk } from "../../../../lib/surface/tui/rows.ts";
 import { paint } from "../../../../lib/surface/tui/tokens.ts";
-import { CONFIG } from "../config.ts";
+import { CONFIG, LADDER } from "../config.ts";
 import { contextRole, formatCost, formatPercent, truncateLabel } from "./format.ts";
 import { compactStatus } from "./status.ts";
-import type { Segment, StatusSnapshot } from "../types.ts";
+import type { Segment, Shift, StatusSnapshot } from "../types.ts";
 
 /** Tertiary text: de-emphasized meters and the breakdown beside a total. */
 const faint = (theme: Theme, text: string): string => paint(theme, "faint", text);
@@ -44,12 +44,12 @@ function chipLabel(raw: string): string {
  * The name is never truncated. An address a peer types is exact, and `gavin…` is an address that names
  * somebody else; when the bar cannot hold the name the cell steps to its mark, and only then leaves.
  *
- * `weight: 2` puts the cell with the decisions rather than the places: the name is the one thing on
- * this bar nothing else can re-derive — the branch, the directory and the port are all re-readable —
- * so it outlives the port and the tree behind it and yields before the branch.
+ * Its cell drops at `LADDER.teammateCell`, the rung that clears the places: the name is the one thing
+ * on this bar nothing else can re-derive, but a bar too narrow to carry it is also too narrow to carry
+ * a mark with no name in it.
  *
- * A seat with no name (a session that took the seat without joining) draws the flag alone: the seat is
- * a fact, and row 2 no longer states it.
+ * A session the roster does not name draws nothing at all: the seat alone would be a mark with no
+ * subject, and a mark is not a cell.
  */
 export function teammateSegment(snapshot: StatusSnapshot, theme: Theme): Segment | null {
 	const name = snapshot.teammateName ? sanitizeLine(snapshot.teammateName) : "";
@@ -59,8 +59,15 @@ export function teammateSegment(snapshot: StatusSnapshot, theme: Theme): Segment
 	const seat = snapshot.statuses.has(CONFIG.seatStatusKey);
 	const separator = separatorInk(theme);
 	const mark = seat ? paint(theme, "accent", CONFIG.icons.leadMode) : paint(theme, "meta", GLYPHS.joined);
-	const forms = [`${mark} ${paint(theme, "meta", name)}`, mark];
-	return { id: "teammate", weight: 2, droppable: true, separator, forms };
+	return {
+		id: "teammate",
+		text: `${mark} ${paint(theme, "meta", name)}`,
+		// It does not step to its mark: `⋈` with no name is the same mark with no subject the gate above
+		// refuses, so the cell leaves whole — before the path, so the name never outlives its places.
+		shifts: [],
+		drop: LADDER.teammateCell,
+		separator,
+	};
 }
 
 /**
@@ -78,14 +85,15 @@ export function teammateSegment(snapshot: StatusSnapshot, theme: Theme): Segment
  */
 export function cwdSegment(snapshot: StatusSnapshot, theme: Theme): Segment | null {
 	const forms = placeForms(sanitizeLine(snapshot.cwd), snapshot.home).map((form) => paint(theme, "meta", form));
-	if (forms.length === 0) return null;
-	return {
-		id: "cwd",
-		weight: 3,
-		droppable: true,
-		separator: separatorInk(theme),
-		forms,
-	};
+	const [text, ...tails] = forms;
+	if (text === undefined) return null;
+	// Two shortenings and no more: the head first, then the last step to the tail. A path that kept
+	// stepping would hold the row's slack while a shallower chip next to it vanished.
+	const [head, tail] = tails;
+	const shifts: Shift[] = [];
+	if (head !== undefined) shifts.push({ text: head, rung: LADDER.pathHead });
+	if (tail !== undefined) shifts.push({ text: tail, rung: LADDER.pathTail });
+	return { id: "cwd", text, shifts, drop: LADDER.path, separator: separatorInk(theme) };
 }
 
 export function branchSegment(snapshot: StatusSnapshot, theme: Theme): Segment | null {
@@ -96,19 +104,22 @@ export function branchSegment(snapshot: StatusSnapshot, theme: Theme): Segment |
 		// says only that, and keeps the warning ink it always had.
 		return {
 			id: "branch",
-			weight: 1,
-			droppable: true,
+			text: chip(theme, CONFIG.icons.detached, snapshot.branch, "warn"),
+			shifts: [],
+			// The branch leaves last of the left zone: see `LADDER.branchCell`.
+			drop: LADDER.branchCell,
 			separator,
-			forms: [chip(theme, CONFIG.icons.detached, snapshot.branch, "warn")],
 		};
 	}
 	const head = chip(theme, CONFIG.icons.branch, snapshot.branch, "meta");
+	const [text, ...counts] = [...trackingForms(theme, head, snapshot.tracking), head];
 	return {
 		id: "branch",
-		weight: 1,
-		droppable: true,
+		text: text ?? head,
+		// The counts give way before the chip, and the chip last of all: see the detached case above.
+		shifts: counts.map((form) => ({ text: form, rung: LADDER.branchCounts })),
+		drop: LADDER.branchCell,
 		separator,
-		forms: [...trackingForms(theme, head, snapshot.tracking), head],
 	};
 }
 
@@ -141,13 +152,28 @@ export function worktreeSegment(snapshot: StatusSnapshot, theme: Theme): Segment
 	const separator = separatorInk(theme);
 	const label = chipLabel(raw);
 	if (!label) {
-		return { id: "worktree", weight: 3, droppable: true, separator, forms: [paint(theme, "meta", icon)] };
+		return {
+			id: "worktree",
+			text: paint(theme, "meta", icon),
+			shifts: [],
+			drop: LADDER.worktreeCell,
+			separator,
+		};
 	}
 	const short = truncateLabel(label, CONFIG.worktreeLabelMax);
 	const forms = [chip(theme, icon, label, "meta")];
 	if (short !== label) forms.push(chip(theme, icon, short, "meta"));
 	forms.push(paint(theme, "meta", icon));
-	return { id: "worktree", weight: 3, droppable: true, separator, forms };
+	const [text, ...steps] = forms;
+	return {
+		id: "worktree",
+		text: text ?? paint(theme, "meta", icon),
+		// The name is the first thing to go — the path's tail already carries it — and the glyph is the
+		// floor before the cell leaves with the price and the other chips.
+		shifts: steps.map((form) => ({ text: form, rung: LADDER.worktreeName })),
+		drop: LADDER.worktreeCell,
+		separator,
+	};
 }
 
 /**
@@ -164,12 +190,14 @@ export function portsSegment(snapshot: StatusSnapshot, theme: Theme): Segment | 
 	if (published === undefined) return null;
 	const icon = paint(theme, "meta", CONFIG.icons.http);
 	const port = chipLabel(published);
+	const text = port ? `${icon} ${paint(theme, "meta", port)}` : icon;
 	return {
 		id: "ports",
-		weight: 3,
-		droppable: true,
+		text,
+		// The number goes, the glyph stays: a page being up is a state, and `◉` says it in one column.
+		shifts: text === icon ? [] : [{ text: icon, rung: LADDER.portNumber }],
+		drop: LADDER.portCell,
 		separator: separatorInk(theme),
-		forms: [...new Set([port ? `${icon} ${paint(theme, "meta", port)}` : icon, icon])],
 	};
 }
 
@@ -196,10 +224,11 @@ export function alertSegment(snapshot: StatusSnapshot, theme: Theme): Segment | 
 	const separator = separatorInk(theme);
 	return {
 		id: "alert",
-		weight: 1,
-		droppable: false,
+		text: alerts.join(separator),
+		// It may compact to `✗1` and never to silence: a failure that left the bar is one nobody sees.
+		shifts: [{ text: alerts.map((status) => compactStatus(status)).join(" "), rung: LADDER.decisionWords }],
+		drop: null,
 		separator,
-		forms: [alerts.join(separator), alerts.map((status) => compactStatus(status)).join(" ")],
 	};
 }
 
@@ -219,10 +248,16 @@ export function modeSegment(snapshot: StatusSnapshot, theme: Theme): Segment | n
 	const [planKey] = CONFIG.modeStatusKeys;
 	if (planKey !== undefined && snapshot.statuses.has(planKey)) {
 		const plan = paint(theme, "meta", `${CONFIG.icons.planMode} ${CONFIG.labels.planMode}`);
-		return { id: "mode", weight: 1, droppable: false, separator: "", forms: [plan, compactStatus(plan)] };
+		return {
+			id: "mode",
+			text: plan,
+			shifts: [{ text: compactStatus(plan), rung: LADDER.decisionWords }],
+			drop: null,
+			separator: "",
+		};
 	}
 	const auto = paint(theme, "meta", `${CONFIG.icons.autoMode} ${CONFIG.labels.autoMode}`);
-	return { id: "mode", weight: 1, droppable: false, separator: "", forms: [auto] };
+	return { id: "mode", text: auto, shifts: [], drop: null, separator: "" };
 }
 
 export function modesSegment(snapshot: StatusSnapshot, theme: Theme): Segment | null {
@@ -245,22 +280,22 @@ export function modesSegment(snapshot: StatusSnapshot, theme: Theme): Segment | 
 	const icons = others.map((status) => compactStatus(status)).join(" ");
 	return {
 		id: "statuses",
-		// Weight 2, ahead of the branch: a status is stated again by the session, while
-		// `⎇` is the only thing on the bar that says where the work will land.
-		weight: 2,
-		droppable: true,
+		text: full,
+		// The words go first, then the chips: a status can be read again from the session it came from,
+		// while `⎇` is the only thing on the bar that says where the work will land.
+		shifts: [{ text: icons, rung: LADDER.statusesWords }],
+		drop: LADDER.statusesCell,
 		separator: separatorInk(theme),
-		forms: [full, icons],
 	};
 }
 
 /**
  * The context meter: the share of the window in use, with its gauge stepped down first.
  *
- * `weight: 1` used to hold two rules that disagree — the number must never drop, the gauge must
- * never shrink — and the first won, so ten blocks outlived `/200k`, the price and the token
- * counts. `CONFIG.gaugeShape` splits them: the ladder is the first thing a short bar spends, and
- * its floor is the number.
+ * Two rules used to disagree here — the number must never drop, the gauge must never shrink — and the
+ * first won, so ten blocks outlived `/200k`, the price and the token counts. `LADDER.gaugeBlocks` splits
+ * them: the picture is the first thing the whole bar spends, and the percent is a floor that never
+ * leaves.
  */
 export function contextSegment(snapshot: StatusSnapshot, theme: Theme): Segment {
 	const percent = snapshot.context.percent;
@@ -274,12 +309,15 @@ export function contextSegment(snapshot: StatusSnapshot, theme: Theme): Segment 
 	);
 	// The mode leads the row, so the separator prints on every frame: the gauge's offset is the
 	// mode's width, not whether one is present.
+	const [text, ...pictures] = forms;
 	return {
 		id: "context",
-		weight: CONFIG.gaugeShape,
-		droppable: false,
+		text: text ?? percentText,
+		// Every block count is the same reduction: a picture of the number beside it. The percent is the
+		// floor, and it never leaves.
+		shifts: pictures.map((form) => ({ text: form, rung: LADDER.gaugeBlocks })),
+		drop: null,
 		separator: separatorInk(theme),
-		forms,
 	};
 }
 
@@ -287,10 +325,10 @@ export function windowSegment(snapshot: StatusSnapshot, theme: Theme): Segment |
 	if (snapshot.context.contextWindow <= 0) return null;
 	return {
 		id: "window",
-		weight: 3,
-		droppable: true,
+		text: faint(theme, `/${formatTokens(snapshot.context.contextWindow)}`),
+		shifts: [],
+		drop: LADDER.windowDenominator,
 		separator: "",
-		forms: [faint(theme, `/${formatTokens(snapshot.context.contextWindow)}`)],
 	};
 }
 
@@ -313,10 +351,10 @@ export function costSegment(snapshot: StatusSnapshot, theme: Theme): Segment | n
 	if (total === 0) return null;
 	return {
 		id: "cost",
-		weight: 2,
-		droppable: true,
+		text: paint(theme, "meta", formatCost(total, snapshot.currency)),
+		shifts: [],
+		drop: LADDER.price,
 		separator: separatorInk(theme),
-		forms: [paint(theme, "meta", formatCost(total, snapshot.currency))],
 	};
 }
 
@@ -329,7 +367,7 @@ export function costSegment(snapshot: StatusSnapshot, theme: Theme): Segment | n
  * two different acts, and sharing `warn` made the bar say "something" without saying which.
  *
  * The count never leaves. A badge that dropped to a bare envelope would be a glyph a reader has to
- * count nothing against, so `droppable: false` and one form are the whole ladder: the number is the
+ * count nothing against, so the badge has no step and no drop: the number is the
  * fact, and the cell is either there or the session has no mail.
  */
 export function mailSegment(snapshot: StatusSnapshot, theme: Theme): Segment | null {
@@ -338,10 +376,10 @@ export function mailSegment(snapshot: StatusSnapshot, theme: Theme): Segment | n
 	if (!snapshot.teammateName || snapshot.mail <= 0) return null;
 	return {
 		id: "mail",
-		weight: 2,
-		droppable: false,
+		text: paint(theme, "wait", `${GLYPHS.mail}${snapshot.mail}`),
+		shifts: [],
+		drop: null,
 		separator: separatorInk(theme),
-		forms: [paint(theme, "wait", `${GLYPHS.mail}${snapshot.mail}`)],
 	};
 }
 
@@ -350,8 +388,8 @@ export function mailSegment(snapshot: StatusSnapshot, theme: Theme): Segment | n
  *
  * A total that leaves records out is a reading a reader cannot use, and it is a gap they act on
  * (`/bytefly prices` names each model's key) rather than a measurement — so it sits in the run that
- * starts with an alert, not inside the price. `droppable: false` with a compact floor: the count may
- * shrink to `?3`, never to silence, because a silent bar was the whole reason the count exists.
+ * starts with an alert, not inside the price. It compacts to `?3` and never leaves, because a silent
+ * bar was the whole reason the count exists.
  */
 export function unpricedSegment(snapshot: StatusSnapshot, theme: Theme): Segment | null {
 	const { unpriced } = snapshot.usage;
@@ -359,10 +397,11 @@ export function unpricedSegment(snapshot: StatusSnapshot, theme: Theme): Segment
 	const leftOut = unpriced === 1 ? "1 unpriced" : `${unpriced} unpriced`;
 	return {
 		id: "unpriced",
-		weight: 2,
-		droppable: false,
+		text: paint(theme, "warn", leftOut),
+		// The words go before the count: `?3` is the reading a reader acts on.
+		shifts: [{ text: paint(theme, "warn", `${GLYPHS.unknown}${unpriced}`), rung: LADDER.decisionWords }],
+		drop: null,
 		separator: separatorInk(theme),
-		forms: [paint(theme, "warn", leftOut), paint(theme, "warn", `${GLYPHS.unknown}${unpriced}`)],
 	};
 }
 
@@ -389,12 +428,14 @@ export function delegationSegment(snapshot: StatusSnapshot, theme: Theme): Segme
 		paint(theme, "faint", `${icon}${runs}`),
 		paint(theme, "faint", icon),
 	];
+	const [text, ...steps] = forms;
 	return {
 		id: "delegation",
-		weight: 4,
-		droppable: true,
+		text: text ?? "",
+		// Three steps down to the glyph, and then the breakdown leaves with the other measurements.
+		shifts: steps.map((form) => ({ text: form, rung: LADDER.delegationDetail })),
+		drop: LADDER.delegationCell,
 		separator: separatorInk(theme),
-		forms,
 	};
 }
 
@@ -406,10 +447,11 @@ export function tokensSegment(snapshot: StatusSnapshot, theme: Theme): Segment |
 	if (output > 0) parts.push(`${GLYPHS.hintDown}${formatTokens(output)}`);
 	return {
 		id: "tokens",
-		weight: 4,
-		droppable: true,
+		text: faint(theme, parts.join(" ")),
+		shifts: [],
+		// The directions leave before the price: a total is a budget, its split is a reading.
+		drop: LADDER.tokenDirections,
 		separator: separatorInk(theme),
-		forms: [faint(theme, parts.join(" "))],
 	};
 }
 
@@ -426,10 +468,11 @@ export function cacheSegment(snapshot: StatusSnapshot, theme: Theme): Segment | 
 	if (parts.length === 0) return null;
 	return {
 		id: "cache",
-		weight: 5,
-		droppable: true,
+		text: faint(theme, parts.join(" ")),
+		shifts: [],
+		// The least actionable reading on the row: it is the first *number* to go.
+		drop: LADDER.cacheRate,
 		separator: separatorInk(theme),
-		forms: [faint(theme, parts.join(" "))],
 	};
 }
 
@@ -439,10 +482,10 @@ export function modelSegment(snapshot: StatusSnapshot, theme: Theme): Segment {
 		// No model selected: a muted note, not an accent-colored pseudo-model.
 		return {
 			id: "model",
-			weight: 1,
-			droppable: false,
+			text: paint(theme, "meta", CONFIG.labels.noModel),
+			shifts: [],
+			drop: null,
 			separator: "",
-			forms: [paint(theme, "meta", CONFIG.labels.noModel)],
 		};
 	}
 	// Only several providers make the name ambiguous, and an id that already carries
@@ -451,10 +494,11 @@ export function modelSegment(snapshot: StatusSnapshot, theme: Theme): Segment {
 	const provider = qualify ? `(${model.provider}) ` : "";
 	return {
 		id: "model",
-		weight: 1,
-		droppable: false,
+		text: paint(theme, "accent", `${provider}${model.id}`),
+		// The provider goes, the model stays: the model is the biggest lever a session has.
+		shifts: provider === "" ? [] : [{ text: paint(theme, "accent", model.id), rung: LADDER.decisionWords }],
+		drop: null,
 		separator: "",
-		forms: [paint(theme, "accent", `${provider}${model.id}`), paint(theme, "accent", model.id)],
 	};
 }
 
@@ -465,9 +509,9 @@ export function thinkingSegment(snapshot: StatusSnapshot, theme: Theme): Segment
 	// subordinate word wears. Seven theme tokens bought nothing a reader could act on.
 	return {
 		id: "thinking",
-		weight: 2,
-		droppable: true,
+		text: paint(theme, "faint", level),
+		shifts: [],
+		drop: LADDER.thinking,
 		separator: separatorInk(theme),
-		forms: [paint(theme, "faint", level)],
 	};
 }

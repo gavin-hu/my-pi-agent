@@ -288,7 +288,7 @@ describe("line layout", () => {
 	test("right-aligns a right-only line", () => {
 		const spec = {
 			left: [],
-			right: [{ id: "model", weight: 1, droppable: false, separator: "", forms: ["opus-4.5"] }],
+			right: [{ id: "model", text: "opus-4.5", shifts: [], drop: null, separator: "" }],
 		};
 		const rendered = renderLine(spec, 20, fakeTheme);
 
