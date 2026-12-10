@@ -78,6 +78,24 @@ export interface ComposerCapture {
 	text: string;
 	/** The caret's offset, so a composer resumes mid-sentence rather than at its end. */
 	caret: number;
+	/** What the reader had chosen: a restore that dropped this would file a refine as a note. */
+	intent?: string;
+	scope?: string;
+}
+
+/**
+ * What the composer's intent row has chosen, as the draft keeps it.
+ *
+ * Exported because `captureComposer` names it and a spliced body may only call what this module's
+ * declaration carries: an unlisted helper throws at boot with nothing red.
+ */
+export function chosenOf(composer: ClientNode): { intent?: string; scope?: string } {
+	const intent = composer.getAttribute("data-intent");
+	const scope = composer.getAttribute("data-scope");
+	return {
+		...(intent === null || intent === "" ? {} : { intent }),
+		...(scope === null || scope === "" ? {} : { scope }),
+	};
 }
 
 /**
@@ -99,11 +117,14 @@ export function captureComposer(planEl: ClientNode | null): ComposerCapture | un
 	const text = area && typeof area.value === "string" ? area.value : "";
 	const caret = area && typeof area.selectionStart === "number" ? area.selectionStart : text.length;
 	const quote = composer.getAttribute("data-quote") ?? "";
+	const chosen = chosenOf(composer);
 	const box = area && area.closest ? area.closest(".bf-comments") : null;
-	if (!box) return { quote, text, caret };
+	if (!box) return { quote, text, caret, ...chosen };
 	const anchor = Number(box.getAttribute("data-line"));
-	return anchor >= 0 ? { anchor, quote, text, caret } : { quote, text, caret };
+	return anchor >= 0 ? { anchor, quote, text, caret, ...chosen } : { quote, text, caret, ...chosen };
 }
 
 /** The draft's rules as source, for the client bundle. */
-export const WEB_DRAFT_JS = [draftTextarea, guardDraft, editingCard, captureComposer].map(pageSource).join("\n\n");
+export const WEB_DRAFT_JS = [draftTextarea, guardDraft, editingCard, chosenOf, captureComposer]
+	.map(pageSource)
+	.join("\n\n");

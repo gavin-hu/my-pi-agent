@@ -77,6 +77,70 @@ describe.skipIf(REVIEW_CHROME === undefined)("a note written on the page", () =>
 		expect(result.plan.content).not.toContain("[!REVIEW]");
 	});
 
+	test("a refine says what it is and how far it reaches, and a decline keeps its reason", async () => {
+		const local = await mountReview({
+			...REVIEW_PAGE,
+			notes: [
+				reviewNote(3, "cut it to a sentence", {
+					intent: "refine",
+					scope: "section",
+					outcome: { state: "declined", rev: "rev-3", reason: "would drop the fallback path" },
+				}),
+			],
+		});
+		const page = await openReview(browser, local.url);
+		try {
+			const chip = '#review-notes .bf-notes__card .bf-note__intent, #review-notes .bf-note__intent';
+			await page.waitForSelector(chip, { timeout: REVIEW_PAINT_MS });
+			expect(await page.textContent(chip)).toBe("REFINE \u00b7 this section");
+			expect(await page.textContent(".bf-note__outcome")).toBe("declined: would drop the fallback path");
+			// The state is on the card as a fact, so a rule can paint it and a reader can find it.
+			expect(
+				await page.$$eval('#review-notes .bf-note[data-outcome="declined"]', (nodes) => nodes.length),
+			).toBe(1);
+		} finally {
+			await local.close();
+		}
+	});
+
+	test("an applied note states the revision it came back in, and a plain note states nothing", async () => {
+		const local = await mountReview({
+			...REVIEW_PAGE,
+			notes: [
+				reviewNote(3, "name the ceiling", { intent: "refine", scope: "block", outcome: { state: "applied", rev: "3" } }),
+				reviewNote(3, "and say what it answers with"),
+			],
+		});
+		const page = await openReview(browser, local.url);
+		try {
+			await page.waitForSelector(".bf-note__outcome", { timeout: REVIEW_PAINT_MS });
+			expect(await page.textContent(".bf-note__outcome")).toBe("applied in rev 3");
+			// The header said who wrote it: a plain note carries no intent chip and no outcome line.
+			expect(
+				await page.$$eval("#review-notes .bf-comment", (nodes) => nodes.length),
+			).toBe(2);
+			expect(await page.$$eval("#review-notes .bf-note__outcome", (nodes) => nodes.length)).toBe(1);
+			expect(await page.$$eval("#review-notes .bf-note__intent", (nodes) => nodes.length)).toBe(1);
+		} finally {
+			await local.close();
+		}
+	});
+
+	test("posts the intent and scope a reader chose, and the outcome a revision left", async () => {
+		const session = await start("# Plan\n\n## Context\n\nA paragraph.\n");
+		const posted = postedNote("context", "cut it to a sentence", {
+			intent: "refine",
+			scope: "plan",
+			outcome: { state: "declined", rev: "rev-3", reason: "would drop the fallback path" },
+		});
+		const response = await pagePost(session, "/api/feedback", { notes: [posted] });
+		expect(response.status).toBe(200);
+		const result = await session.done;
+		expect(result.status).toBe("saved");
+		if (result.status !== "saved") return;
+		expect(result.notes).toEqual([posted]);
+	});
+
 	test("draws a note under the heading its section opens on, quote and all", async () => {
 		// The plan no longer holds the words where the reader saw them: the island places the note on
 		// the section's heading, and the card still says what it was about.
