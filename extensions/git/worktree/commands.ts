@@ -26,6 +26,7 @@ import {
 	worktreeSnapshot,
 } from "./lifecycle.ts";
 import type { WorktreeAction } from "./screen.ts";
+import { withRailsSuppressed } from "../../../lib/host/rails.ts";
 import { dockSlot } from "../../../lib/surface/tui/dock.ts";
 
 interface Completion {
@@ -101,7 +102,6 @@ async function showWorktrees(pi: ExtensionAPI, ctx: ExtensionContext): Promise<v
 	// The screen closes before an enter or exit runs: both change the session
 	// binding, and `exitWorktree` asks through `ctx.ui.select`, which cannot nest
 	// inside a mounted screen. Prune runs in place, so its verb stays on the screen.
-	const { withRailsSuppressed } = await import("../../../lib/host/rails.ts");
 	const { WorktreeListComponent } = await import("./screen.ts");
 	const { modeOf } = await import("../../../lib/host/mode-state.ts");
 	const action = await withRailsSuppressed(pi, () =>
