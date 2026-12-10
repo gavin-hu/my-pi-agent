@@ -479,6 +479,9 @@ ${DIALOG_TONE_CSS}
 /* A mission's lane is the one quiet word in its line: the label is the sentence's own case now,
    so the rule keeps only the colour that sets it back from the mission's text. */
 .board-team__mission-lane{color:var(--dim)}
+/* A park, on the mission's one line: clipped rather than wrapped, because a roster row is a scan and
+   the whole sentence is the line's hover. */
+.board-team__mission-why{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--muted)}
 .board-dialog__state::before{content:"";width:var(--space-2);height:var(--space-2);background:var(--lane-role,var(--muted))}
 /* The age beside the lane word is a duration, not a label: the lane is lowercase, its age is
    a number in the face the rest of the page's ages wear. */

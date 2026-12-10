@@ -15,7 +15,7 @@ import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import type { Page } from "playwright-core";
 import { makeClock } from "../../../test/helpers/clock.ts";
 import { type Doc, type ElementLike } from "../../../test/helpers/board-dom.ts";
-import { seedWorkingBoard } from "../../../test/helpers/board-fixture.ts";
+import { LEAD, seedWorkingBoard } from "../../../test/helpers/board-fixture.ts";
 import type { RosterSession } from "../../../lib/record/session/roster.ts";
 import {
 	BOARD_CHROME as CHROME,
@@ -232,6 +232,26 @@ describe.skipIf(CHROME === undefined)("the Team tab's ink", () => {
 	afterAll(async () => {
 		await board?.close();
 	}, HOOK_MS);
+
+	test("says what a parked card waits on, and says nothing for a card that is only unsigned", async () => {
+		const why = "the schema owner has not answered the retry question";
+		const parked = await board.store.create({ title: "Parked on a decision", paths: [] }, LEAD, clock.now());
+		await board.store.mutate(parked.id, { kind: "claim" }, LEAD, clock.now());
+		await board.store.mutate(parked.id, { kind: "move", lane: "blocked", why }, LEAD, clock.now());
+		const page = await board.reuse();
+		await page.click("#board-view-team");
+		await page.waitForSelector("#board-team .board-agent", { timeout: PAINT_MS });
+		await page.waitForSelector(".board-team__mission-why", { timeout: PAINT_MS });
+		// One mission in the column says a reason, because one card is parked: the park is the only reason
+		// the roster is owed — an unsigned run and a note are the lane's own state, and they stay off a scan.
+		const lines = await page.$$eval(".board-team__mission", (nodes) =>
+			Array.from(nodes as unknown as ArrayLike<ElementLike>, (node) => ({
+				lane: node.getAttribute("data-lane"),
+				why: node.querySelector(".board-team__mission-why")?.textContent ?? "",
+			})),
+		);
+		expect(lines.filter((line) => line.why !== "")).toEqual([{ lane: "blocked", why }]);
+	});
 
 	test("lists sessions only: a machine is a line under the roster, never a row", async () => {
 		const page = await board.reuse();
