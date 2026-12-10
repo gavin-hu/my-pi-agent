@@ -105,6 +105,45 @@ describe("every fault, not the first", () => {
 	});
 });
 
+describe("the kind line's refusal", () => {
+	/** The body above, with a kind line as `## Definition of Done`'s first line. */
+	function withKind(first: string): string {
+		return BODY.replace("## Definition of Done\n", `## Definition of Done\n\n${first}\n`);
+	}
+
+	test("prints the specimen to copy, and the value it refused", () => {
+		// The round trip #1584 paid for: before this, the sentence named the arrow and showed no line, so
+		// a writer whose value carried none had nothing to compare its own words with.
+		const message = refusalOf(withKind("— keeps: the layout is unchanged"));
+		expect(message).toContain("`— keeps: <what it shows now> → <what it must show after>`");
+		expect(message).toContain("this line reads `the layout is unchanged`");
+	});
+
+	test("names the same-reading escape for keeps, and for no other kind", () => {
+		// A design plan often has no second reading: the page it keeps is the page it keeps. Saying so
+		// is the honest write, and only a `keeps` line is owed that sentence.
+		expect(refusalOf(withKind("— keeps: the layout is unchanged"))).toContain("the same reading twice");
+		const reproduces = refusalOf(withKind("— reproduces: the bug shows"));
+		expect(reproduces).toContain("`— reproduces:`");
+		expect(reproduces).not.toContain("the same reading twice");
+	});
+
+	test("still accepts both spellings of the arrow, and refuses a blank side", () => {
+		// The specimen teaches `→`; `->` is what a keyboard produces, and either side blank is a
+		// comparison against nothing.
+		expect(composeSchemaTwo({ content: withKind("— keeps: none -> three columns") }).ok).toBe(true);
+		expect(refusalOf(withKind("— keeps: → three columns"))).toContain("names both readings");
+		expect(refusalOf(withKind("— keeps: three columns →"))).toContain("names both readings");
+	});
+
+	test("keeps a long value to one line", () => {
+		const long = "— keeps: " + "a very long reading ".repeat(6);
+		const message = refusalOf(withKind(long));
+		expect(message).toContain("this line reads `a very long reading ");
+		expect(message).toContain("…");
+	});
+});
+
 describe("the two readers", () => {
 	test("asks the write path for a claim, and asks a stored plan nothing about its count", () => {
 		// A plan being saved owes a claim; a stored one is a document a person approved, and the review
