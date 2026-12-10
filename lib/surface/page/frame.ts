@@ -84,12 +84,42 @@ export interface PageFramePane {
 	body: Html;
 }
 
-/** The body: what must precede the shell, the rail, and the pane. */
+/**
+ * The notes column: the third region, beside the pane, on a page that has one.
+ *
+ * A page with no aside writes the same markup it always did: the region is a slot, not a rule inside
+ * the document, so a page that has nothing to put beside its document pays nothing for the others.
+ * `head` is the only chrome above the fold, `list` is the box that scrolls, and `foot` sits under it
+ * with the notes no block can hold any more.
+ */
+/**
+ * The notes beside the pane: one region of its own, with no row that folds it.
+ *
+ * The rail folds to one row on a narrow window because a reader still needs the document; the notes
+ * never do, because the shell's ladder gives them a column, then a raised column, then a bottom sheet,
+ * each one always drawn. A summary field here would be markup no page supplies and no reader opens.
+ */
+export interface PageFrameAside {
+	/** The client's own handle for the region, e.g. `review-notes`. */
+	id: string;
+	/** The region's accessible name. */
+	label: string;
+	/** The page's own chrome above the scroll box: a count, an action. */
+	head?: Html;
+	/** The page's rows. */
+	list: Html;
+	/** The page's foot: what belongs to no row, drawn once. */
+	foot?: Html;
+}
+
+/** The body: what must precede the shell, the rail, the pane, and the notes beside it. */
 export interface PageFrameBody {
 	/** Markup that must land before the shell: a sprite, a noscript style, a live region. */
 	before?: Html;
 	/** The list beside the pane; absent for a page that is one document. */
 	rail?: PageFrameRail;
+	/** The notes beside the pane; absent for every page but the review. */
+	aside?: PageFrameAside;
 	pane: PageFramePane;
 }
 
@@ -133,6 +163,15 @@ function paneMarkup(pane: PageFramePane): Html {
 </main>`);
 }
 
+/** The notes column's markup: one region, its head, its scroll box and its foot. */
+function asideMarkup(aside: PageFrameAside): Html {
+	const head = aside.head === undefined ? "" : `\n<div class="bf-aside__head">${aside.head}</div>`;
+	const foot = aside.foot === undefined ? "" : `\n<div class="bf-aside__foot">${aside.foot}</div>`;
+	return raw(`<aside class="bf-app__aside" id="${escapeHtml(aside.id)}" aria-label="${escapeHtml(aside.label)}">${head}
+<div class="bf-aside__list">${aside.list}</div>${foot}
+</aside>`);
+}
+
 /**
  * One served page's document.
  *
@@ -142,7 +181,13 @@ function paneMarkup(pane: PageFramePane): Html {
  */
 export function pageFrame(options: PageFrameOptions): Html {
 	const { doc } = options;
-	const bodyClass = options.body.rail === undefined ? "bf-app__body bf-app__body--single" : "bf-app__body";
+	// The aside marks the body it needs; a page without one writes exactly the markup it always did.
+	const bodyClass =
+		options.body.aside !== undefined
+			? "bf-app__body bf-app__body--notes"
+			: options.body.rail === undefined
+				? "bf-app__body bf-app__body--single"
+				: "bf-app__body";
 	return raw(`<!doctype html>
 <html lang="en"${baseAttribute(doc.base)}>
 <head>
@@ -157,6 +202,7 @@ ${appHead(options.head)}
 <div class="${bodyClass}">
 ${options.body.rail === undefined ? "" : railMarkup(options.body.rail)}
 ${paneMarkup(options.body.pane)}
+${options.body.aside === undefined ? "" : asideMarkup(options.body.aside)}
 </div>
 ${pageFooter(options.tail.footer)}
 ${options.tail.after ?? ""}

@@ -120,8 +120,7 @@ ${WEB_ROW_JS}
 
   // Review facts: the plan's step progress, and the comments per section.
   function facts() {
-    // The server counts the same steps approval seeds, so this never disagrees with the todo list.
-    renderFacts(data.steps || { done: 0, total: 0 }, notes, outlineItems, outlineEntries());
+    renderFacts(notes, outlineItems, outlineEntries());
     paintBandCounts(data.steps || { done: 0, total: 0 }, notes);
     updateState();
   }
@@ -162,6 +161,7 @@ ${WEB_ROW_JS}
   function planFrame() {
     return {
       planEl: planEl,
+      threadsEl: notesList,
       outlineList: outlineList,
       focused: document.activeElement,
       blocks: blocks,
@@ -203,7 +203,7 @@ ${WEB_ROW_JS}
    * longer outlive the view that wrote it.
    */
   function syncView() {
-    var counts = applyView(planEl, view);
+    var counts = applyView(planEl, view, notesList);
     var offered = views();
     var reason = offered.indexOf("changed") < 0 ? changedUnavailable() : "";
     // The pressed segment, the one that is off, and the line under them: web-views.ts owns what

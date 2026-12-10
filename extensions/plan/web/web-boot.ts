@@ -124,9 +124,9 @@ ${WEB_CONFIRM_JS}
   function keyActions() {
     return {
       role: role,
-      composerOpen: function () { return !!(planEl && planEl.querySelector(".bf-composer")); },
+      composerOpen: function () { return !!(planEl && (planEl.ownerDocument || planEl).querySelector(".bf-composer")); },
       closeComposer: closeOpenComposer,
-      editOpen: function () { return !!(planEl && planEl.querySelector(".bf-comment textarea")); },
+      editOpen: function () { return editingCard(planEl); },
       closeEdit: closeOpenEdit,
       modalOpen: function () {
         return !!((window.bfApprove && window.bfApprove.isOpen()) ||

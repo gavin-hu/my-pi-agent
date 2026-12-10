@@ -199,7 +199,9 @@ export const WEB_COMMENTS_JS = String.raw`  function selectionIn(wrap) {
   var openEdit = null;
 
   function closeOpenEdit() {
-    var editing = planEl ? planEl.querySelector(".bf-comment textarea") : null;
+    // The document, so a card drawn in the notes column is found as well as one in the pane.
+    var scope = planEl && planEl.ownerDocument ? planEl.ownerDocument : planEl;
+    var editing = scope ? scope.querySelector(".bf-comment textarea") : null;
     var handle = openEdit;
     openEdit = null;
     if (editing && handle) handle();

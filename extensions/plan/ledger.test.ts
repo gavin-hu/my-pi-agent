@@ -40,7 +40,7 @@ const LEDGER: PlanLedger = {
 	],
 };
 
-const BODY = "# Add rate limiting\n\n## Goal & Non-Goals\nThe API answers 429.\n";
+const BODY = "# Add rate limiting\n\n## Goal\nThe API answers 429.\n";
 
 /** A whole schema-2 plan file. */
 function plan(ledger: PlanLedger = LEDGER): string {

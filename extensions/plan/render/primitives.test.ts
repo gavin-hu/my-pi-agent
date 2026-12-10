@@ -50,11 +50,11 @@ describe("the section table", () => {
 	test("marks the two sections whose lines carry rows", () => {
 		// A claim needs its proof beside it and a file needs its mark; the other six are drawings of
 		// prose, a list or a sketch, whose lines are not cells.
-		expect(ROW_SECTIONS).toEqual(["Definition of Done", "File Changes"]);
+		expect(ROW_SECTIONS).toEqual(["Done", "Files"]);
 	});
 
 	test("answers a title it is given, and nothing for a title it is not", () => {
-		expect(primitiveFor("Definition of Done")?.kind).toBe("claim-rows");
+		expect(primitiveFor("Done")?.kind).toBe("claim-rows");
 		expect(primitiveFor("Appendix")).toBeUndefined();
 	});
 });
@@ -85,8 +85,8 @@ describe("the columns a row is drawn in", () => {
 	test("stacks a claim's proof under it, and keeps a mark beside its path", () => {
 		// The two row sections collapse differently on purpose: a proof is a column, so it stacks
 		// under a claim too narrow to sit beside; a file's mark belongs on its path's line.
-		expect(primitiveFor("Definition of Done")?.narrow).toBe("stack");
-		expect(primitiveFor("File Changes")?.narrow).toBe("inline");
+		expect(primitiveFor("Done")?.narrow).toBe("stack");
+		expect(primitiveFor("Files")?.narrow).toBe("inline");
 	});
 });
 
@@ -131,7 +131,7 @@ describe("the cells a line already spells", () => {
 		for (const line of [
 			"",
 			"   ",
-			"## Execution Steps",
+			"## Steps",
 			"```text",
 			"| a | b |",
 			"A paragraph with no attribute.",

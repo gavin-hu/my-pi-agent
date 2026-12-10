@@ -32,6 +32,7 @@
  * Value-only: no host, no store, no theme.
  */
 
+import { sectionHeadings, type SectionId } from "./sections.ts";
 import { plainInline } from "./words.ts";
 
 /** The dash a person types before an attribute: em, en, or the keyboard's hyphen. */
@@ -298,6 +299,25 @@ export function findSection(sections: readonly DocSection[], title: string): Doc
  * verification list stop at the next heading of any level. Both answers are today's, and both
  * come from one scan.
  */
+/**
+ * A section's body, held under the title this build writes or under a spelling a stored plan kept.
+ *
+ * The one read every shape rule makes: a plan another tool wrote is still a plan this build checks,
+ * and a lookup by the current title alone would find nothing there and report nothing — a plan that
+ * silently stops being checked is worse than one that is refused.
+ */
+export function sectionBodyOf(
+	markdown: string,
+	id: SectionId,
+	options: { throughDeeper?: boolean } = {},
+): string | undefined {
+	for (const heading of sectionHeadings(id)) {
+		const body = sectionText(markdown, heading, options);
+		if (body !== undefined) return body;
+	}
+	return undefined;
+}
+
 export function sectionText(
 	markdown: string,
 	title: string,

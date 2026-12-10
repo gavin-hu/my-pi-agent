@@ -18,7 +18,7 @@
 
 import { LEDGER_SCHEMA, renderLedger, spellsOpener, type LedgerClose } from "./ledger.ts";
 import { opensPromiseBlock, readPlanFile } from "./plan-file.ts";
-import { HEADING, normalizeHeadingText, sectionText } from "./doc/scan.ts";
+import { HEADING, normalizeHeadingText, sectionBodyOf } from "./doc/scan.ts";
 import { markedFiles } from "./doc/files.ts";
 import { sectionGaps, sectionProblems, sectionRule } from "./doc/contract.ts";
 import { signatureMap, signaturesAgree } from "./signature.ts";
@@ -144,7 +144,7 @@ function bodyOf(input: ComposeInput, previousBody: string | undefined): { body: 
  * review's row rather than a silent correction here.
  */
 function withFileChanges(body: string): string {
-	if (sectionText(body, sectionTitle("files")) !== undefined) return body;
+	if (sectionBodyOf(body, "files") !== undefined) return body;
 	const marked = markedFiles(body);
 	if (marked.length === 0) return body;
 	const lines = marked.map((file) => `- ${file.mark} \`${file.path}\``);

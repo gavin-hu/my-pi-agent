@@ -123,7 +123,7 @@ describe.skipIf(REVIEW_CHROME === undefined)("the review's narrow band", () => {
 			const shape = await band(page);
 			expect(shape.sectionsOpen, `the fold starts shut at ${width}`).toBe(false);
 			expect(shape.summaryHeight, "the row is a touch target").toBeGreaterThanOrEqual(44);
-			expect(shape.bandHeight, `the shut band is one row, at ${shape.bandHeight}`).toBeLessThanOrEqual(46);
+			expect(shape.bandHeight, `the shut band is one row,`).toBeLessThanOrEqual(46);
 			expect(shape.headVisible, "the head panel is not drawn behind a shut fold").toBe(false);
 			expect(shape.planTop - shape.headerBottom, "nothing but the row sits under the header").toBeLessThanOrEqual(46);
 			expect(shape.docTop, `the document starts above ${bound}, at ${shape.docTop}`).toBeLessThan(bound);

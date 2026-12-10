@@ -24,8 +24,12 @@ import type { ClientNode } from "../../../lib/surface/page/client/dom.ts";
  * one refuses while the other holds text — so the first match is the one that matters.
  */
 export function draftTextarea(planEl: ClientNode | null): { value: string; focus(): void } | null {
-	const area = planEl
-		? (planEl.querySelector(".bf-composer textarea, .bf-comment textarea") as {
+	// The document, not the pane: a note card is drawn in the notes column beside the document, so a
+	// guard that looked only inside `#plan` would find no editor there and let a repaint overwrite
+	// half-written words. A node with no document — a test's stand-in — is its own scope.
+	const scope = planEl ? (planEl.ownerDocument ?? planEl) : null;
+	const area = scope
+		? (scope.querySelector(".bf-composer textarea, .bf-comment textarea") as {
 				value: string;
 				focus(): void;
 			} | null)
@@ -61,7 +65,8 @@ export function guardDraft(
  * and let the reader finish, which is the refusal the draft guard always made.
  */
 export function editingCard(planEl: ClientNode | null): boolean {
-	return planEl ? planEl.querySelector(".bf-comment textarea") !== null : false;
+	const scope = planEl ? (planEl.ownerDocument ?? planEl) : null;
+	return scope ? scope.querySelector(".bf-comment textarea") !== null : false;
 }
 
 /** An open composer, as data a repaint can put back: where it is, what it says, and where the caret is. */
@@ -83,7 +88,8 @@ export interface ComposerCapture {
  * under its block's thread box, so that box is what says which block it is about.
  */
 export function captureComposer(planEl: ClientNode | null): ComposerCapture | undefined {
-	const composer = planEl ? planEl.querySelector(".bf-composer") : null;
+	const scope = planEl ? (planEl.ownerDocument ?? planEl) : null;
+	const composer = scope ? scope.querySelector(".bf-composer") : null;
 	if (!composer) return undefined;
 	const area = composer.querySelector("textarea") as {
 		value?: string;

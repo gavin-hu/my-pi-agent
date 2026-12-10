@@ -48,7 +48,10 @@ export interface ComposerDeps {
  * restored.
  */
 export function closeComposer(deps: ComposerDeps): void {
-	const open = deps.planEl ? deps.planEl.querySelector(".bf-composer") : null;
+	// The document, because the composer's box can be drawn in the notes column as well as in the
+	// pane: a guard that looked only inside `#plan` would leave an open field behind a repaint.
+	const scope = deps.planEl ? (deps.planEl.ownerDocument ?? deps.planEl) : null;
+	const open = scope ? scope.querySelector(".bf-composer") : null;
 	if (open) open.remove();
 	const composing = deps.planEl ? deps.planEl.querySelectorAll(".bf-block--composing") : [];
 	for (let i = 0; i < composing.length; i++) composing[i]?.classList.remove("bf-block--composing");
@@ -82,8 +85,11 @@ export function reopenComposer(
 	// A composer reopened at its first character reads as a different sentence, so the caret goes
 	// back where the reader left it — once the block exists again, which is after the open above.
 	if (typing.caret === undefined) return;
-	const area = deps.planEl
-		? (deps.planEl.querySelector(".bf-composer textarea") as unknown as {
+	// The document, because the composer's box can sit in the notes column: the caret must find it
+	// wherever the page drew it.
+	const scope = deps.planEl ? (deps.planEl.ownerDocument ?? deps.planEl) : null;
+	const area = scope
+		? (scope.querySelector(".bf-composer textarea") as unknown as {
 				setSelectionRange?(start: number, end: number): void;
 			} | null)
 		: null;

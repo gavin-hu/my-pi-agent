@@ -21,7 +21,7 @@
 import { clipText } from "../../../lib/base/text.ts";
 import { isFileLine, isMarkerOnly, markedFiles, writtenFiles } from "./files.ts";
 import { extractChecks, extractPlanSteps } from "./projections.ts";
-import { FENCE, itemsOf, lineAttributeOf, type ItemAttribute, sectionText } from "./scan.ts";
+import { FENCE, type ItemAttribute, itemsOf, lineAttributeOf, sectionBodyOf } from "./scan.ts";
 import { type SectionId, sectionTitle } from "./sections.ts";
 
 /** Which reader asks the rows: `write`'s refusal, or the review's gap row above the document. */
@@ -114,8 +114,8 @@ function holdsTableRow(text: string): boolean {
 }
 
 /** The first non-blank line of a section, trimmed, or undefined when the section is not there. */
-function firstLineOf(body: string, title: string): string | undefined {
-	return (sectionText(body, title) ?? "")
+function firstLineOf(body: string, id: SectionId): string | undefined {
+	return (sectionBodyOf(body, id) ?? "")
 		.split("\n")
 		.map((line) => line.trim())
 		.find((line) => line !== "");
@@ -130,8 +130,8 @@ function firstLineOf(body: string, title: string): string | undefined {
  * that is the escape alone counts.
  */
 function outcomeProblems(body: string): string[] {
-	if (sectionText(body, sectionTitle("outcome")) === undefined) return [];
-	const claim = firstLineOf(body, sectionTitle("outcome"));
+	if (sectionBodyOf(body, "outcome") === undefined) return [];
+	const claim = firstLineOf(body, "outcome");
 	const escape = claim === undefined ? undefined : lineAttributeOf(claim);
 	if (claim === undefined || (escape?.key === "none" && escape.text === "")) {
 		return [
@@ -142,7 +142,7 @@ function outcomeProblems(body: string): string[] {
 }
 
 /**
- * `## Data & Interface Contracts`: the boundary this change settles, as bullets, or the line that says
+ * `## Contracts`: the boundary this change settles, as bullets, or the line that says
  * nothing at it moves.
  *
  * No further grammar: a contract is prose a reviewer judges, and the only fault a parser can find is a
@@ -150,19 +150,19 @@ function outcomeProblems(body: string): string[] {
  * reason every projection is a list — no reader sees a row.
  */
 function contractsProblems(body: string): string[] {
-	const contracts = sectionText(body, sectionTitle("contracts"));
+	const contracts = sectionBodyOf(body, "contracts");
 	if (contracts === undefined) return [];
 	if (!holdsStructure(contracts)) {
 		return [
 			`\`## ${sectionTitle("contracts")}\` settles nothing: a bullet each, or \`— none: why\` nothing at the boundary moves`,
 		];
 	}
-	return tableProblem(body, sectionTitle("contracts"));
+	return tableProblem(body, "contracts");
 }
 
 /** `## Risks` is a risk or the line that says there is none, and never a paragraph saying nothing. */
 function risksProblems(body: string): string[] {
-	const risks = sectionText(body, sectionTitle("risks"));
+	const risks = sectionBodyOf(body, "risks");
 	return risks !== undefined && !holdsStructure(risks)
 		? [`\`## ${sectionTitle("risks")}\` states no risk: a bullet each, or \`— none: why\``]
 		: [];
@@ -193,7 +193,7 @@ function kindRefusal(declared: ItemAttribute): string {
  */
 function verificationProblems(body: string, reader: ShapeReader): string[] {
 	const problems: string[] = [];
-	const first = firstLineOf(body, sectionTitle("verification"));
+	const first = firstLineOf(body, "verification");
 	const declared = first === undefined ? undefined : lineAttributeOf(first);
 	if (declared !== undefined && (KIND_KEYS as readonly string[]).includes(declared.key)) {
 		if (readingsOf(declared.value) === undefined) problems.push(kindRefusal(declared));
@@ -203,12 +203,12 @@ function verificationProblems(body: string, reader: ShapeReader): string[] {
 			`\`## ${sectionTitle("verification")}\` holds no claim: each top-level item is a claim, ending \`— run: \`command\`\` or \`— judged\``,
 		);
 	}
-	return [...problems, ...tableProblem(body, sectionTitle("verification"))];
+	return [...problems, ...tableProblem(body, "verification")];
 }
 
 /** `## Steps` owes a step on the write path, and no table on either: a stored plan's list is the writer's. */
 function stepsProblems(body: string, reader: ShapeReader): string[] {
-	const problems = tableProblem(body, sectionTitle("steps"));
+	const problems = tableProblem(body, "steps");
 	if (reader === "write" && extractPlanSteps(body).length === 0) {
 		problems.push(
 			`\`## ${sectionTitle("steps")}\` holds no step: one outcome per top-level item, nested bullets for detail`,
@@ -218,11 +218,11 @@ function stepsProblems(body: string, reader: ShapeReader): string[] {
 }
 
 /** The three sections a reader parses as items must hold bullets, because no projection reads a row. */
-function tableProblem(body: string, title: string): string[] {
-	const section = sectionText(body, title);
+function tableProblem(body: string, id: SectionId): string[] {
+	const section = sectionBodyOf(body, id);
 	if (section === undefined || !holdsTableRow(section)) return [];
 	return [
-		`\`## ${title}\` holds a table: the readers read bullets, not rows — write one bullet per line, or a row once the projection lands`,
+		`\`## ${sectionTitle(id)}\` holds a table: the readers read bullets, not rows — write one bullet per line, or a row once the projection lands`,
 	];
 }
 
@@ -235,7 +235,7 @@ function tableProblem(body: string, title: string): string[] {
  */
 function fileChangesProblems(body: string): string[] {
 	const problems: string[] = [];
-	const files = sectionText(body, sectionTitle("files"));
+	const files = sectionBodyOf(body, "files");
 	const items = files === undefined ? [] : itemsOf(files);
 	for (const item of items) {
 		if (isFileLine(item)) continue;
@@ -248,7 +248,7 @@ function fileChangesProblems(body: string): string[] {
 	if (files !== undefined && items.length === 0 && !holdsStructure(files)) {
 		problems.push(`\`## ${sectionTitle("files")}\` names no file: a marked line each, or \`— none: why\``);
 	}
-	problems.push(...tableProblem(body, sectionTitle("files")));
+	problems.push(...tableProblem(body, "files"));
 
 	const written = writtenFiles(body);
 	const marked = markedFiles(body);

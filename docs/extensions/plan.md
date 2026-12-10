@@ -63,18 +63,18 @@ review filed — each naming the section it is about, so the body stays the plan
 
 ```text
 # <title>                        composed from the title you give `write`; the body never types it
-## Goal & Non-Goals              the claim; becomes the session goal — then `— not-doing:` a line each
-## Context & Reference Patterns  why now, what exists, what to mirror, and `— files: ~ a.ts · + b.ts`
+## Goal              the claim; becomes the session goal — then `— not-doing:` a line each
+## Context  why now, what exists, what to mirror, and `— files: ~ a.ts · + b.ts`
 ## Domain Rules & State…         optional: invariant, `A -> B`, role, idempotency key
-## Data & Interface Contracts    type, payload, event, schema — or `— none: why`
-## Edge Cases & Failure Modes    a bullet each, ending `— guard: <what stops it>`, or `— none: why`
-## Definition of Done            `— keeps:`/`— reproduces:` as `now → after`, then claims
-## Execution Steps               one outcome per top-level item, each ending `— gate: cmd | judged`
-## File Changes                   composed from the `— files:` marks: + added, ~ changed, − removed
+## Contracts           type, payload, event, schema — or `— none: why`
+## Risks               a bullet each, ending `— guard: <what stops it>`, or `— none: why`
+## Done                `— keeps:`/`— reproduces:` as `now → after`, then claims
+## Steps               one outcome per top-level item, each ending `— gate: cmd | judged`
+## Files               composed from the `— files:` marks: + added, ~ changed, − removed
 ```
 
-The two readings on `## Definition of Done` are the before-and-after a reviewer compares, signed with their
-section like every other word. `## Domain Rules & State Invariants` is the one a plan may leave out; any other
+The two readings on `## Done` are the before-and-after a reviewer compares, signed with their
+section like every other word. `## Rules` is the one a plan may leave out; any other
 heading is yours.
 
 Approval signs every section: one digest each, computed from the parser's words. A checkbox state, a
@@ -90,10 +90,10 @@ with the merge's own list and records any difference as a deviation; a plan no c
 without approving, `w` the browser review, `n`/`p` jump sections; `Ctrl+C` interrupts and approves nothing.
 
 **Browser review.** `w` opens the plan as a page: press the `+` beside the paragraph you are reading, or
-select the words first to quote them, then send. A note is filed under the block's section and keeps its quote,
-so it survives the revision that answers it — Pi revises from what you sent and the same tab shows the new text.
-Only that page approves, cancels, or saves; the tab is the step, so `serve.autoOpen` does not gate it. A section
-jump moves the keyboard with the scroll, and `Changed` draws what a moved block replaced, struck above it.
+select the words first to quote them, then send. The thread is drawn in the notes column beside the plan, filed
+under the block's section and keeping its quote, so it survives the revision that answers it. Only that page
+approves, cancels, or saves; the tab is the step, so `serve.autoOpen` does not gate it. A section jump moves the
+keyboard with the scroll, and `Changed` draws what a moved block replaced, struck above it.
 
 **Read-only means:** the model keeps what reads and loses what writes. It can still look at the
 repository's git status and history through the [`git`](./git.md) tool, which plan mode activates because a
@@ -105,14 +105,14 @@ tools and refuses every call that is not on it.
 ## Limits
 
 - Read-only is a guard rail against accidents, not a sandbox — extensions share Pi's permissions.
-- A plan holds at most 50 steps and 256 KiB. Steps are the list under `## Execution Steps`, or the `## Approach` a
+- A plan holds at most 50 steps and 256 KiB. Steps are the list under `## Steps`, or the `## Approach` a
   stored plan kept — read as one section, never rewritten. A missing or out-of-order section is refused before
   writing, as is a schema-1 promise field (`outcome`, `checks`, `not_doing`, `alternatives`), naming the section that
   holds it — and a body spelling the ledger's opener, naming its line. Every shape fault is named at once and
-  counted, never one per write. `— none:` names its reason, on the sections that take it. A `## Definition of Done`
+  counted, never one per write. `— none:` names its reason, on the sections that take it. A `## Done`
   claim ending `— run:` ticks itself when that command runs, and names the area's command —
   `bun test extensions/plan/`, not a file's, since a moved case strands it. A card's `verify` is one of those
-  claims, named at the present. An empty `## Goal & Non-Goals` is refused too: the goal is read from it. The
+  claims, named at the present. An empty `## Goal` is refused too: the goal is read from it. The
   board's seat cannot enter plan mode; `/lead drop` first.
 - **Two shapes are refused, by name**: a schema-1 promise block and a `schema: 2` ledger. A signature over a
   heading cannot mean the same over an id, so an older plan is rewritten with `plan write`

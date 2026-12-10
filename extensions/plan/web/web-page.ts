@@ -20,7 +20,7 @@ import { type KeyHint, keysSheet, liveChip, reloadChip, tabStrip, tabTitle } fro
 import { pageFrame } from "../../../lib/surface/page/frame.ts";
 import { coarsePointer, hoverless, motionAllowed } from "../../../lib/surface/web/media.ts";
 import { pageSheet } from "../../../lib/surface/web/sheet.ts";
-import { collapsedShell, SIDEBAR_COLLAPSE_MAX } from "../../../lib/surface/web/shell.ts";
+import { collapsedShell, SIDEBAR_COLLAPSE_MAX, WEB_NOTES_CSS } from "../../../lib/surface/web/shell.ts";
 import type { ReviewRole } from "../types.ts";
 import { type KeySurface, keyRows } from "./web-keys.ts";
 import type { ReviewPageData } from "./web-payload.ts";
@@ -50,7 +50,8 @@ export const MORE_ACTIONS_MAX = 640;
 
 /** Page styles: the kit's four layers, then the review's own rules. */
 export const REVIEW_CSS = pageSheet(
-	`/* The document is the kit's Markdown body: text reads at the kit's measure, data may take the wide
+	`${WEB_NOTES_CSS}
+/* The document is the kit's Markdown body: text reads at the kit's measure, data may take the wide
    column, and this page adds the rail's gutter to the one box that carries it. --review-measure is
    this page's name for the kit's wide width, so the promise and the comment threads line up with
    the document without a second number. */
@@ -261,7 +262,8 @@ export const REVIEW_CSS = pageSheet(
 .bf-diff__body pre,.bf-diff__body pre *{text-decoration:none}
 .bf-block:hover,.bf-block--active{background:var(--surface)}
 .bf-block--active{box-shadow:inset 0 0 0 1px var(--border)}
-/* Comment threads sit in the document flow, aligned with the block's text. */
+/* The thread's box, for the one that still sits in the document: the composer's, under the block it
+   was opened on. A thread that belongs to the notes column takes the shell's row rule instead. */
 .bf-comments{display:flex;flex-direction:column;gap:8px;width:100%;max-width:var(--review-measure);margin:0 auto 14px;padding-left:var(--review-gutter)}
 .bf-comments:empty{display:none}
 .bf-comments--orphans{margin-top:26px;padding:var(--space-3) 0 0 var(--review-gutter);border-top:1px dashed var(--border)}
@@ -320,6 +322,7 @@ ${coarsePointer(".review-nav a{min-height:44px;padding-top:0;padding-bottom:0;al
 /* The toolbar keeps the kit's row at every width: the subject takes a row of its own when
    the line cannot hold it, and the page's actions stay in their own bar. */
 ${motionAllowed(".bf-block{transition:background var(--motion-fast) var(--motion-ease)}")}
+
 ${hoverless(".bf-block__add{opacity:1}")}
 /* On paper the document is the whole page: no comment rail to hover, no composer,
    no reading progress, and the comments stay with the blocks they belong to. */
@@ -428,7 +431,7 @@ export function renderReviewPage(data: ReviewPageData): string {
 	// them), the list is the outline, and the foot is the key row. The band's one row is the summary.
 	const railHead = hasOutline
 		? `<div class="bf-panel review-panel review-panel--head">
-${reviewFacts()}
+${reviewFacts(data)}
 ${tabStrip({
 	mode: "filter",
 	id: "review-view",
@@ -521,6 +524,13 @@ ${reloadChip({ title: isViewer ? "Reload to read the plan again" : "Reload to re
 					contentClass: "bf-review bf-md",
 					body: raw(""),
 				},
+				aside: {
+					id: "review-notes",
+					label: "Notes",
+					head: raw(`<p class="review-notes__title">Notes <span id="notes-count">0</span></p>`),
+					list: raw(""),
+					foot: raw(""),
+				},
 			},
 			tail: { footer: { facts: `plan ${data.path}` }, after: raw(tail) },
 		}),
@@ -533,10 +543,19 @@ ${reloadChip({ title: isViewer ? "Reload to read the plan again" : "Reload to re
  * total. Static placeholders; the client fills them from the blocks it rendered and skips a
  * fact the markup does not carry.
  */
-function reviewFacts(): string {
-	const steps = `
-<div class="review-fact" id="step-fact"><span>Plan steps</span><span class="review-steps"><span class="review-steps__track"><span class="review-steps__fill" id="step-fill"></span></span><span class="review-fact__value" id="step-count">0/0</span></span></div>`;
-	return `<div class="review-facts" id="review-facts">${steps}
-<div class="review-fact"><span>Notes</span><span class="review-fact__value" id="comment-total">0</span></div>
+function reviewFacts(data: ReviewPageData): string {
+	// A step has no done state before approval, so the row that said `0/5 ticked` was a meter that
+	// could not move. These three can: how many checks a machine can prove, how long the review is,
+	// and how much has been said. The client keeps them true as notes are added and a revision lands.
+	const checks = data.promise.filter((line) => line.kind === "check").length;
+	const run = new Set(data.promise.filter((line) => line.kind === "run").map((line) => line.index)).size;
+	const judged = Math.max(0, checks - run);
+	const proof = checks === 0 ? "none" : `${run} run \u00b7 ${judged} judged`;
+	const size = `${data.outline.length} sections \u00b7 ${data.blocks.length} blocks`;
+	const notes = data.notes.length;
+	return `<div class="review-facts" id="review-facts">
+<div class="review-fact"><span>Proof</span><span class="review-fact__value" id="fact-proof">${proof}</span></div>
+<div class="review-fact"><span>Size</span><span class="review-fact__value" id="fact-size">${size}</span></div>
+<div class="review-fact"><span>Notes</span><span class="review-fact__value" id="comment-total">${notes}</span></div>
 </div>`;
 }

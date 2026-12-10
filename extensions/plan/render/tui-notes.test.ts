@@ -17,7 +17,7 @@ import { LEDGER_SCHEMA, renderLedger, type PlanNote } from "../ledger.ts";
 const strip = (line: string): string => line.replace(/\u001b\[[0-9;]*m/g, "");
 
 /** A plan file with the ledger a note lives in: the screen reads the record, not the prose. */
-const BODY = "# Plan\n\n## Goal & Non-Goals\n\nThe API answers 429.\n\n## Execution Steps\n\n- [ ] one\n";
+const BODY = "# Plan\n\n## Goal\n\nThe API answers 429.\n\n## Steps\n\n- [ ] one\n";
 
 function noted(notes: readonly PlanNote[]): string {
 	return `${BODY}\n\n${renderLedger({ schema: LEDGER_SCHEMA, revision: 1, sections: {}, deviations: [], notes: [...notes] })}`;
@@ -37,7 +37,7 @@ describe("plan review notes", () => {
 		const lines = renderReview(component, 80).map(strip);
 		const claim = lines.findIndex((line) => line.includes("The API answers 429."));
 		const note = lines.findIndex((line) => line.includes("say what it answers with a burst"));
-		const steps = lines.findIndex((line) => line.includes("Execution Steps"));
+		const steps = lines.findIndex((line) => line.includes("Steps"));
 		expect(note).toBeGreaterThan(claim);
 		expect(note).toBeLessThan(steps);
 		// The quote is the note's own record of the words: the terminal prints it beside the text.

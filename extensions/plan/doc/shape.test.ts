@@ -17,17 +17,17 @@ import { DESCRIPTION } from "../tools.ts";
 
 /** A body every case below edits: the eight sections, with the files named on the surface. */
 const BODY = [
-	"## Goal & Non-Goals",
+	"## Goal",
 	"It still works.",
 	"",
 	"— not-doing: Nothing else.",
 	"",
-	"## Context & Reference Patterns",
+	"## Context",
 	"Why it is needed.",
 	"",
 	"— files: ~ src/fetch.ts",
 	"",
-	"## Data & Interface Contracts",
+	"## Contracts",
 	"",
 	"— none: no interface moves in this plan",
 	"",
@@ -40,13 +40,13 @@ const BODY = [
 	"",
 	"- `fetch(url, { limit })` — one option, defaulted",
 	"",
-	"## Edge Cases & Failure Modes",
+	"## Risks",
 	"- A bucket per host could leak — the suite shows it",
 	"",
-	"## Definition of Done",
+	"## Done",
 	"- It still shows — run: `bun test`.",
 	"",
-	"## Execution Steps",
+	"## Steps",
 	"- One move.",
 ].join("\n");
 
@@ -59,7 +59,7 @@ function refusalOf(content: string): string {
 
 /** A body with three faults at once: no claim, a risk that states none, and a list with no item. */
 function threeFaults(): string {
-	return BODY.replace("## Goal & Non-Goals\nIt still works.\n\n— not-doing: Nothing else.", "## Goal & Non-Goals")
+	return BODY.replace("## Goal\nIt still works.\n\n— not-doing: Nothing else.", "## Goal")
 		.replace("- A bucket per host could leak — the suite shows it", "Nothing much.")
 		.replace("- It still shows — run: `bun test`.", "| a | b |");
 }
@@ -91,24 +91,28 @@ describe("every fault, not the first", () => {
 	test("names three faults in one refusal, and counts them", () => {
 		const message = refusalOf(threeFaults());
 		expect(message).toContain("4 shape faults");
-		expect(message).toContain("`## Goal & Non-Goals` is empty");
-		expect(message).toContain("`## Edge Cases & Failure Modes` states no risk");
-		expect(message).toContain("`## Definition of Done` holds a table");
-		expect(message).toContain("`## Definition of Done` holds no claim");
+		expect(message).toContain("`## Goal` is empty");
+		expect(message).toContain("`## Risks` states no risk");
+		expect(message).toContain("`## Done` holds a table");
+		expect(message).toContain("`## Done` holds no claim");
 	});
 
 	test("still refuses one fault in the one sentence it always used", () => {
 		// A single-fault body is the ordinary retry, and its words are the writer's whole instruction.
 		const message = refusalOf(BODY.replace("- A bucket per host could leak — the suite shows it", "Nothing much."));
-		expect(message.startsWith("`## Edge Cases & Failure Modes` states no risk")).toBe(true);
+		expect(message.startsWith("`## Risks` states no risk")).toBe(true);
 		expect(message).not.toContain("shape faults");
 	});
 });
 
 describe("the kind line's refusal", () => {
-	/** The body above, with a kind line as `## Definition of Done`'s first line. */
+	/** The body above, with a kind line as `## Done`'s first line. */
 	function withKind(first: string): string {
-		return BODY.replace("## Definition of Done\n", `## Definition of Done\n\n${first}\n`);
+		// The heading is looked up rather than typed twice: a rename that reached the fixture but not this
+		// line would leave every case below composing cleanly, and the suite would pass on nothing.
+		const headed = "## Done\n";
+		if (!BODY.includes(headed)) throw new Error("the fixture lost its `## Done` heading");
+		return BODY.replace(headed, `${headed}\n${first}\n`);
 	}
 
 	test("prints the specimen to copy, and the value it refused", () => {
@@ -162,27 +166,51 @@ describe("the section composed from the marks", () => {
 		});
 		expect(composed.ok).toBe(true);
 		if (!composed.ok) return;
-		expect(composed.body).toContain("## File Changes");
+		expect(composed.body).toContain("## Files");
 		expect(composed.body).toContain("- + `src/bucket.ts`");
 		expect(composed.body).toContain("- ~ `src/fetch.ts`");
-		const section = composed.body.slice(composed.body.indexOf("## File Changes"));
+		const section = composed.body.slice(composed.body.indexOf("## Files"));
 		expect(section.indexOf("src/bucket.ts")).toBeLessThan(section.indexOf("src/fetch.ts"));
 	});
 
 	test("keeps a hand-written section rather than replacing it", () => {
 		// The fallback, and the half that must not be lost: a hand edit or a refine keeps its own words,
 		// so the section is composed only when the body has none.
-		const written = `${BODY}\n\n## File Changes\n\n- ~ \`src/fetch.ts\` — a bucket per host`;
+		const written = `${BODY}\n\n## Files\n\n- ~ \`src/fetch.ts\` — a bucket per host`;
 		const composed = composeSchemaTwo({ content: written });
 		expect(composed.ok).toBe(true);
 		if (!composed.ok) return;
-		expect(composed.body.split("## File Changes")).toHaveLength(2);
+		expect(composed.body.split("## Files")).toHaveLength(2);
 		expect(composed.body).toContain("a bucket per host");
 	});
 
 	test("refuses two spellings that disagree, naming each side", () => {
 		// The review's row, not a silent correction: the only reader who can settle it is the writer.
-		const written = `${BODY}\n\n## File Changes\n\n- ~ \`src/hand.ts\``;
+		const written = `${BODY}\n\n## Files\n\n- ~ \`src/hand.ts\``;
 		expect(refusalOf(written)).toContain("disagree");
+	});
+});
+
+describe("a plan another tool wrote", () => {
+	/** The same body, in the spellings this build no longer writes. */
+	const LEGACY = BODY.replace("## Goal", "## Goal & Non-Goals")
+		.replace("## Context", "## Context & Reference Patterns")
+		.replace("## Contracts", "## Data & Interface Contracts")
+		.replace("## Risks", "## Edge Cases & Failure Modes");
+
+	test("is held to the shape its sections owe, not waved through", () => {
+		// The same fault a short-headed body earns: a Contracts section written as a table.
+		const broken = LEGACY.replace(
+			"## Data & Interface Contracts",
+			"## Data & Interface Contracts\n\n| key | value |\n| --- | --- |",
+		);
+		const faults = shapeProblems(broken, "write").join(" ");
+		expect(faults).toContain("`## Contracts`");
+	});
+
+	test("is read without being taught a heading this build stopped writing", () => {
+		const said = shapeProblems(LEGACY, "write").join(" ");
+		expect(said).not.toContain("Goal & Non-Goals");
+		expect(said).not.toContain("Data & Interface Contracts");
 	});
 });

@@ -17,11 +17,7 @@ planAgentScope("pi-plan-render-agent-");
 describe("the verdict block's printer", () => {
 	test("an approval states the step count collapsed, and shows the plan once expanded", async () => {
 		const { approve } = planToolWorld();
-		const plan = [
-			"# Plan",
-			"## Execution Steps",
-			...Array.from({ length: 20 }, (_, index) => `${index + 1}. step`),
-		].join("\n");
+		const plan = ["# Plan", "## Steps", ...Array.from({ length: 20 }, (_, index) => `${index + 1}. step`)].join("\n");
 		const details = {
 			action: "approve",
 			approved: true,

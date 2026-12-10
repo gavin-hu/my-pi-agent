@@ -43,12 +43,12 @@ describe("review session", () => {
 	test("reports the Steps section progress, not every checkbox", async () => {
 		const plan = [
 			"# Plan",
-			"## Context & Reference Patterns",
+			"## Context",
 			"- [ ] not a step",
-			"## Execution Steps",
+			"## Steps",
 			"- [x] Done one",
 			"- [ ] Pending one",
-			"## Definition of Done",
+			"## Done",
 			"- [ ] not a step either",
 		].join("\n");
 		const session = await start(plan);
@@ -139,7 +139,7 @@ describe("review session", () => {
 	});
 
 	test("resolves saved with the notes written into the plan", async () => {
-		const session = await start("# Plan\n\n## Context & Reference Patterns\n\nA paragraph.\n");
+		const session = await start("# Plan\n\n## Context\n\nA paragraph.\n");
 		const note = postedNote("context", "make it concrete");
 		const response = await pagePost(session, "/api/feedback", { notes: [note] });
 
@@ -155,7 +155,7 @@ describe("review session", () => {
 	test("keeps the resolved flag on a note the page posts back", async () => {
 		// Settling is the reader's decision, and the page is where it was made: a save that
 		// dropped the flag would hand a closed question back to the model as an open one.
-		const session = await start("# Plan\n\n## Context & Reference Patterns\n\nA paragraph.\n");
+		const session = await start("# Plan\n\n## Context\n\nA paragraph.\n");
 		const note = postedNote("context", "answered", { resolved: true });
 		const response = await pagePost(session, "/api/feedback", { notes: [note] });
 
@@ -175,7 +175,7 @@ describe("review session", () => {
 	});
 
 	test("resolves approved with the saved notes", async () => {
-		const session = await start("# Plan\n\n## Execution Steps\n- [ ] step\n", { canApprove: true });
+		const session = await start("# Plan\n\n## Steps\n- [ ] step\n", { canApprove: true });
 		const note = postedNote("steps", "ship it");
 		const response = await pagePost(session, "/api/approve", { notes: [note] });
 
@@ -223,7 +223,7 @@ describe("review session", () => {
 		] as const;
 
 		for (const item of cases) {
-			const session = await start("# Plan\n\n## Execution Steps\n- [ ] step\n", { canApprove: item.canApprove });
+			const session = await start("# Plan\n\n## Steps\n- [ ] step\n", { canApprove: item.canApprove });
 			const init: RequestInit = { method: "POST" };
 			if (item.notes) {
 				init.headers = { "Content-Type": "application/json" };

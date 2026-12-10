@@ -25,7 +25,7 @@ import type { StoredPlan } from "../plans.ts";
 const { startWithStore } = reviewSuite();
 
 /** The plan these cases start from: a section a note can be filed under. */
-const PLAN = "# Plan\n\n## Execution Steps\n- [ ] one\n- [ ] two\n";
+const PLAN = "# Plan\n\n## Steps\n- [ ] one\n- [ ] two\n";
 
 /** The plan as the store hands it back: what a second ask about the same file is opened with. */
 const revised = (content: string): StoredPlan => ({
