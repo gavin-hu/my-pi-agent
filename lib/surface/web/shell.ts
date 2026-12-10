@@ -100,6 +100,11 @@ function notesColumn(): string {
 .bf-app__body--notes>.bf-pane{padding-right:330px}
 .bf-app__body--notes>.bf-app__aside{position:absolute;top:0;right:0;bottom:0;width:330px;z-index:2;box-shadow:var(--shadow-2)}
 }
+/* A thread beside its block, not under it: the spacer the page measures once per frame, and the arm
+   that says which block the cards belong to. The arm reaches the column's own edge, so a reader meets
+   the leader before the card rather than after it. */
+.bf-notes__pad{flex:0 0 auto;min-height:0}
+.bf-note__tether{display:block;height:0;margin:2px 0 8px calc(-1 * var(--space-4));border-top:1px dashed var(--border)}
 /* A shut fold contributes its summary row and nothing else, at every width: the rail it holds is
    hidden here rather than left to the browser's own details rule, which the shell's display:block
    outranks, so the important flag is the one place the sheet matches the UA's strength. The cap goes

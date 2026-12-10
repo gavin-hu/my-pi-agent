@@ -231,6 +231,9 @@ describe("the notes column", () => {
 		// so the column restates them: without this the cards would hang indented for a document
 		// they no longer sit in.
 		expect(WEB_NOTES_CSS).toContain(".bf-app__aside .bf-comments{max-width:none;margin:0;");
+		// A thread beside its block needs the spacer the page measures, and the arm that names the block.
+		expect(WEB_NOTES_CSS).toContain(".bf-notes__pad{");
+		expect(WEB_NOTES_CSS).toContain(".bf-note__tether{");
 	});
 
 	test("is a row under the plan on a phone, and not on paper at all", () => {
