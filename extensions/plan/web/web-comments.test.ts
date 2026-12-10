@@ -153,6 +153,39 @@ describe.skipIf(REVIEW_CHROME === undefined)("a note written on the page", () =>
 		}
 	});
 
+	test("a thread in the column is spaced to its block and carries the arm back to it", async () => {
+		const local = await mountReview({ ...REVIEW_PAGE, notes: [reviewNote(4, "name the ceiling")] });
+		const page = await openReview(browser, local.url);
+		try {
+			// The spacer is the match to the block above it: a thread that started at the column's top
+			// would read as a margin note on the first block whatever block it was written on.
+			await page.waitForSelector("#review-notes .bf-notes__pad", { timeout: REVIEW_PAINT_MS });
+			const height = await page.evaluate(
+				'parseFloat(document.querySelector("#review-notes .bf-notes__pad").style.height || "0")',
+			);
+			expect(Number(height)).toBeGreaterThan(0);
+			// The first card of the thread is the one wearing the leader.
+			expect(await page.$$eval("#review-notes .bf-comments[data-line='4'] .bf-note__tether", (nodes) => nodes.length)).toBe(1);
+		} finally {
+			await local.close();
+		}
+	});
+
+	test("print carries the threads inline and takes the copies away afterwards", async () => {
+		const local = await mountReview({ ...REVIEW_PAGE, notes: [reviewNote(4, "name the ceiling")] });
+		const page = await openReview(browser, local.url);
+		try {
+			await page.waitForSelector("#review-notes .bf-comments", { timeout: REVIEW_PAINT_MS });
+			await page.evaluate("window.dispatchEvent(new Event('beforeprint'))");
+			// The column is hidden on paper, so each thread is drawn under its own block for the job.
+			expect(await page.$$eval('#plan [data-printed="1"] .bf-comment__body', (nodes) => nodes.length)).toBe(1);
+			await page.evaluate("window.dispatchEvent(new Event('afterprint'))");
+			expect(await page.$$eval('[data-printed="1"]', (nodes) => nodes.length)).toBe(0);
+		} finally {
+			await local.close();
+		}
+	});
+
 	test("posts the record a save stores, with the section and the quote", async () => {
 		const session = await start("# Plan\n\n## Context\n\nA paragraph.\n");
 		const posted = postedNote("context", "say which flag", { quote: "Ship behind a flag." });

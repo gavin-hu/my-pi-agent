@@ -630,6 +630,13 @@ export const WEB_COMMENTS_JS = String.raw`  /** The reader's selection inside th
   function renderComments(container, line, label) {
     var mine = notes.filter(function (note) { return note.line === line; });
     if (mine.length === 0) return;
+    // In the notes column a thread is drawn beside its block rather than under it, so it needs the
+    // spacer that lines it up: the pad is measured once per frame by alignThreads, never on scroll.
+    if (container === notesList) {
+      var pad = el("div", "bf-notes__pad");
+      pad.setAttribute("aria-hidden", "true");
+      container.appendChild(pad);
+    }
     var box = el("div", "bf-comments");
     // The block this thread hangs under, as a line: the view filter hides the two together.
     box.setAttribute("data-line", String(line));
@@ -639,7 +646,67 @@ export const WEB_COMMENTS_JS = String.raw`  /** The reader's selection inside th
       mine.length + (mine.length === 1 ? " note" : " notes") + " on \u201c" + label + "\u201d"
     );
     renderCommentCards(box, mine);
+    // The arm back to the column's edge: a thread is beside a block, and the leader says which one
+    // without a reader counting rows.
+    var first = box.querySelector ? box.querySelector(".bf-note") : null;
+    if (first && first.insertBefore) {
+      var tether = el("span", "bf-note__tether");
+      tether.setAttribute("aria-hidden", "true");
+      first.insertBefore(tether, first.firstChild);
+    }
     container.appendChild(box);
+  }
+
+  /**
+   * Line each thread up with its block, once per frame.
+   *
+   * The plan and the column scroll on their own boxes, so this is a snapshot rather than a rule: the
+   * spacer before a thread is given the height that puts the thread's top where its block's top sits,
+   * measured from the column's own box. A hidden column measures nothing — a drawer that is shut, a
+   * phone before its sheet opens — and the next frame tries again rather than writing a wrong height.
+   */
+  function alignThreads() {
+    if (!planEl || !notesList || !notesList.clientHeight) return;
+    var columnTop = notesList.getBoundingClientRect().top - (notesList.scrollTop || 0);
+    var boxes = notesList.querySelectorAll(".bf-comments[data-line]");
+    for (var i = 0; i < boxes.length; i += 1) {
+      var box = boxes[i];
+      var pad = box.previousElementSibling;
+      if (!pad || !pad.classList || !pad.classList.contains("bf-notes__pad")) continue;
+      var block = planEl.querySelector('.bf-block[data-line="' + box.getAttribute("data-line") + '"]');
+      if (!block) continue;
+      var want = block.getBoundingClientRect().top - columnTop;
+      var now = box.getBoundingClientRect().top - columnTop;
+      var height = parseFloat(pad.style.height) || 0;
+      pad.style.height = Math.max(0, Math.round(height + (want - now))) + "px";
+    }
+  }
+
+  /**
+   * Print is the whole plan: the column is hidden on paper, so each thread is drawn under its own
+   * block for the print job and taken away when it ends.
+   *
+   * The copy is the drawn card, not a second renderer, and no listener travels with it: paper takes
+   * no clicks. A note whose block the plan has lost has nowhere to go, and the column — hidden on
+   * paper — was the only place it was drawn.
+   */
+  function printThreads() {
+    if (!planEl || !notesList) return;
+    var boxes = notesList.querySelectorAll(".bf-comments[data-line]");
+    for (var i = 0; i < boxes.length; i += 1) {
+      var box = boxes[i];
+      var block = planEl.querySelector('.bf-block[data-line="' + box.getAttribute("data-line") + '"]');
+      if (!block) continue;
+      var copy = box.cloneNode(true);
+      copy.setAttribute("data-printed", "1");
+      block.insertAdjacentElement("afterend", copy);
+    }
+  }
+
+  function unprintThreads() {
+    if (!planEl) return;
+    var copies = planEl.querySelectorAll('[data-printed="1"]');
+    for (var i = 0; i < copies.length; i += 1) copies[i].remove();
   }
 
   // The notes the frame could not place: their section is not in this plan any more. Drawn as one

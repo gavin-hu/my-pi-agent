@@ -321,8 +321,10 @@ ${WEB_ROW_JS}
     });
     sectionWatch = renderPlanFrame(planFrame(), watchSections, sectionWatch);
     // The card is a layer's, not the document's: the frame rebuilt the words it points at, so it is
-    // placed again from the offsets it kept rather than closed and lost.
+    // placed again from the offsets it kept rather than closed and lost. The column's spacers are
+    // measured here too, after the blocks they line up with exist.
     repositionComposer();
+    alignThreads();
     syncView();
   }
 

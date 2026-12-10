@@ -151,6 +151,12 @@ ${WEB_CONFIRM_JS}
     };
   }
 
+  // On paper the plan is the whole document and the column is gone, so each thread is drawn under its
+  // own block for the print job and taken away when it ends. Both are the page's, not the printer's:
+  // the copy is a clone of the drawn card, so nothing is rendered twice.
+  window.addEventListener("beforeprint", printThreads);
+  window.addEventListener("afterprint", unprintThreads);
+
   // A note from the notes column's own control: the reading line decides which block it is about,
   // which is the same door the key takes. A viewer's page is served no button, so nothing is bound.
   var noteAdd = document.getElementById("note-add");
