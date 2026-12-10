@@ -16,6 +16,7 @@
 
 import { spawn } from "node:child_process";
 import { messageOf } from "../base/errors.ts";
+import { isRemoteTurn, type UIContextCarrier } from "../host/interaction.ts";
 
 /** A command and its arguments, ready to spawn without a shell. */
 export interface BrowserCommand {
@@ -124,4 +125,44 @@ export function openPageInBrowser(url: string, options: OpenPageOptions): OpenOu
 		report(messageOf(error));
 	}
 	return "opened";
+}
+
+/** What a page tells `openPageFor`: what to call itself, and where its launcher comes from. */
+export interface OpenPageForOptions {
+	/** The word the notices begin with — the page's own name, so two openers read apart. */
+	label: string;
+	/** The project's `serve.autoOpen`: whether a page opens a tab at all. */
+	autoOpen: boolean;
+	/** The launcher; a test hands one in so nothing is started. */
+	launch?: Launch;
+	/** A caller's own opener: it receives the URL, and nothing spawns. */
+	open?: (url: string) => void;
+}
+
+/** The notice channel, narrowed to the one verb a page opener needs. */
+function notifyOf(ctx: UIContextCarrier): (text: string, level: "warning" | "info") => void {
+	const ui = ctx.ui as { notify?: (text: string, level?: string) => void } | undefined;
+	return (text, level) => ui?.notify?.(text, level);
+}
+
+/**
+ * Open a page for the person who asked for it, and say the one thing the printed URL
+ * cannot: that no tab came, and why.
+ *
+ * This is the whole of what three pages were spelling out — the launcher seam, the
+ * turn's locality, and two notices — so that the wording stays one wording. A caller
+ * that rewrites its address first (a view in a query) rewrites it before it asks.
+ */
+export function openPageFor(ctx: UIContextCarrier, url: string, options: OpenPageForOptions): OpenOutcome {
+	const { label } = options;
+	const notify = notifyOf(ctx);
+	const launch = options.open === undefined ? options.launch : urlLauncher(options.open);
+	const outcome = openPageInBrowser(url, {
+		autoOpen: options.autoOpen,
+		remote: isRemoteTurn(ctx),
+		...(launch === undefined ? {} : { launch }),
+		onFailure: (reason) => notify(`${label}: could not open the browser (${reason}) — open ${url}`, "warning"),
+	});
+	if (outcome === "skipped-remote") notify(`${label}: the browser needs the local machine — open ${url}`, "info");
+	return outcome;
 }

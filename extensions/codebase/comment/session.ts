@@ -10,8 +10,7 @@
  */
 
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
-import { type Launch, openPageInBrowser, urlLauncher } from "../../../lib/surface/browser.ts";
-import { isRemoteTurn } from "../../../lib/host/interaction.ts";
+import { type Launch, openPageFor } from "../../../lib/surface/browser.ts";
 import type { MountOutcome, MountSpec } from "../../../lib/surface/http/mount.ts";
 import { loadServeConfig } from "../../../lib/host/serve-config.ts";
 import { loadReviewConfig } from "../config/review.ts";
@@ -131,16 +130,12 @@ export function createReviewSession(deps: ReviewSessionDeps): ReviewSession {
 	/** Put the page in front of the person, or name the address to paste. */
 	const openTab = async (url: string): Promise<void> => {
 		const { autoOpen } = loadServeConfig(ctx.cwd);
-		const launch = deps.open === undefined ? deps.launch : urlLauncher(deps.open);
-		const outcome = openPageInBrowser(url, {
+		openPageFor(ctx, url, {
+			label: "review",
 			autoOpen,
-			remote: isRemoteTurn(ctx),
-			...(launch === undefined ? {} : { launch }),
-			onFailure: (reason) => ctx.ui.notify(`review: could not open the browser (${reason}) — open ${url}`, "warning"),
+			...(deps.open === undefined ? {} : { open: deps.open }),
+			...(deps.launch === undefined ? {} : { launch: deps.launch }),
 		});
-		if (outcome === "skipped-remote") {
-			ctx.ui.notify(`review: the browser needs the local machine — open ${url}`, "info");
-		}
 	};
 
 	/** End the review: the one close `/review stop`, the session's end and an abandoned page share. */
