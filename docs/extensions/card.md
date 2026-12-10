@@ -76,7 +76,7 @@ a team, since the message goes to a session name a peer resolves, and refuses `t
 
 **The two gates.** `present` is one verb over two gates because the lane already knows which is open: in `plan` it presents the contract and its plan proof, and past `execute` it presents the finished run. The approval gate is the pen's: `/board sign <id>` at a keyboard, or `card sign <id>` when the pen is this session's — `board.authority: lead` and the seat held. The review gate runs the contract's `verify` command first, in the tree
 `root` names, and refuses the ask when the module or suite size gates are red, the command fails, or the tree holds
-uncommitted work, which it names by path: the gate you sign must be the tree that lands (#1320). A `root` that
+uncommitted work, which it names by path: the gate you sign must be the tree that lands (#1320). `verify` is the card's own check, so it names the suites that card touches: the repository's merge gate — `bun run check` in this pack — belongs to `land`, which runs it on the merged tree, so a contract that repeats it pays that sweep twice per card. A `root` that
 names no directory — a branch name where the worktree's own does — is refused before anything starts, naming the path. A session may
 not sign a card it holds — it releases it first — and the pen is a session's only where `board.authority` says
 `lead` and it holds the seat; every refusal names the hand that is missing. `sign` runs nothing: the run it signs is the
@@ -124,7 +124,7 @@ every write, so it converges rather than serializing ([two machines, one store](
 
 ## Settings
 
-`board.wip` — `plan` (3), `execute` (5), `perOwner` (1), each clamped 1–20 — live in `bytefly.json`
+`board.wip` — `plan` (3), `execute` (5), `perOwner` (1), each clamped 1–20 — and `board.gate`, the command a red check is diagnosed against, live in `bytefly.json`
 ([configuration](../configuration.md#board--the-shared-feature-board)).
 Toggle `board` in `/bytefly` to switch the tool off; a session on no team is offered neither it nor `card`.
 
