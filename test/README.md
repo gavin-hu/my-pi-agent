@@ -53,11 +53,18 @@ skips the lease entirely, for a repro that needs its own process — `browser-be
 
 A browser's Playwright profile is created inside the slot that owns the browser, not in the machine's
 temp root: the boot points the temp directory at `slot-<n>/` for the length of one launch
-(`scripts/capture/profile.ts`), and a slot whose record is judged dead has its profile removed with
-the record. A run that died holding a slot leaves a record naming its browser, so the next lease kills that pid
-and sweeps the profile beside it; `bun scripts/sweep-profiles.ts` is the backstop for the profile of a
-machine nobody runs again — by name and age only, never a process, never a `chrom*` glob. The gate runs that sweep before every `check` and prints one line
-when it reclaimed something, so nobody has to remember the command.
+(`scripts/capture/profile.ts`), and the release that ends the file sweeps it — the browser is closed
+first, so nothing is deleted under a running one. A slot whose record is judged dead has the profile
+swept with the record, after the pid the record names is killed. A run killed before it could release
+leaves a record naming its browser, so the next lease kills that pid and sweeps the profile beside it;
+a boot also writes `browsers/browser-<owner>.json`, which the next run collects (`reapBrowsers`), and
+that is the only reach on a browser booted by a run that held no seat — nothing ever revisits a slot
+that was never leased. A reap ends a process only when the pid and its argv both name the directory
+this package created, so a reused pid is inert and a person's own Chrome is never eligible.
+`bun scripts/sweep-profiles.ts` is the backstop for the profile of a machine nobody runs again — by
+name and age only, never a process, never a `chrom*` glob, and it reads `outside/` beside the slots
+for the boot a run made when it could not be seated. The gate runs that sweep before every `check`
+and prints one line when it reclaimed something, so nobody has to remember the command.
 
 ### What a change costs
 
@@ -609,7 +616,7 @@ test/
   helpers/                 # ALL shared doubles and fixtures
     fakes.ts  context.ts  process.ts  env.ts  entries.ts  config.ts
     git.ts    platform.ts  preload.ts  clock.ts  files.ts  comments.ts
-    slots/                 # the machine's capacity: dir.ts, lease.ts, lines.ts
+    slots/                 # the machine's capacity: browsers.ts, dir.ts, lease.ts, lines.ts
     surface.ts             # the catalog and the registered surface, counted from the tree
     docs.ts                # the Markdown readers the page contract shares (headings, sections, tables)
     board-page.ts          # the shipped board page, served over a fixture store
@@ -635,6 +642,7 @@ test/
   test/board-gate-actions.test.ts      # the board's write gate against every tool it can see
   test/boundaries.test.ts              # what a module may depend on, and what `lib/` may hold
   test/browser-handle.test.ts          # a browser that dies is reported as a death, not as a lost budget
+  test/browser-reap.test.ts            # a boot's record, the reap, and the profile its release sweeps
   test/card-landed-close.test.ts       # a card's merge closes the plan it records, and nothing else does
   test/changelog-growth.test.ts        # a changelog only grows: one bullet per card a release landed
   test/command-doors.test.ts           # a backticked slash-command in the tree's prose is one that exists

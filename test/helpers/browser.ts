@@ -29,6 +29,10 @@ import {
 	launchChrome,
 	launchChromeServer,
 } from "../../scripts/capture/chrome.ts";
+import { mkdirSync } from "node:fs";
+import { join } from "node:path";
+import { forgetBrowser, recordBrowser } from "./slots/browsers.ts";
+import { slotsRoot } from "./slots/dir.ts";
 import { leaseSlot, type Purpose, type Slot } from "./slots/lease.ts";
 
 /** One browser a suite drives, and the close that does not wait on Chrome. */
@@ -95,7 +99,7 @@ async function dropContexts(browser: Browser): Promise<void> {
 }
 
 /** A connected browser, reported as alive until its connection or its process goes. */
-function slotHandle(browser: Browser, slot: Slot, server?: ChromeServer): BrowserHandle {
+function slotHandle(browser: Browser, slot: Slot, server?: ChromeServer, forget: () => void = () => {}): BrowserHandle {
 	const browserPid = server?.pid();
 	let closed = false;
 	return {
@@ -104,7 +108,14 @@ function slotHandle(browser: Browser, slot: Slot, server?: ChromeServer): Browse
 			if (closed) return;
 			closed = true;
 			await dropContexts(browser);
+			// End the process before the directory goes: the release below settles the slot's profiles, and
+			// a profile removed under a running browser is one it keeps writing into. `browser.close()`
+			// alone leaves that on Chrome's four-second shutdown, which is why the kill is asked first.
+			server?.kill();
 			await browser.close().catch(() => undefined);
+			await server?.close().catch(() => undefined);
+			// The record is what a later run would reap this by, so a clean close takes it away with it.
+			forget();
 			slot.release();
 		},
 		exited: () => {
@@ -117,6 +128,21 @@ function slotHandle(browser: Browser, slot: Slot, server?: ChromeServer): Browse
 	};
 }
 
+/**
+ * The directory a boot's profile may go in.
+ *
+ * A seat owns one; a run that never got a seat owns none, and boots into `outside/` under the same
+ * root — because a boot that names no directory is a boot nothing can sweep. `profileRoot: ""`
+ * reads as a blank `TMPDIR`, and a blank `TMPDIR` is not an error: `os.tmpdir()` falls back to
+ * `/tmp`, where `sweep-profiles.ts` never looks.
+ */
+function profileDirOf(slot: Slot): string {
+	if (!slot.outside) return slot.dir;
+	const dir = join(slotsRoot(), "outside");
+	mkdirSync(dir, { recursive: true });
+	return dir;
+}
+
 /** Boot or join the browser a slot holds, and record it so the next file can join it too. */
 async function fromSlot(binary: string, slot: Slot): Promise<BrowserHandle> {
 	if (slot.joined !== undefined) {
@@ -126,10 +152,19 @@ async function fromSlot(binary: string, slot: Slot): Promise<BrowserHandle> {
 			return slotHandle(joined, slot);
 		}
 	}
-	const server = await launchChromeServer(binary, [], { profileRoot: slot.dir });
+	const root = slotsRoot();
+	const dir = profileDirOf(slot);
+	const server = await launchChromeServer(binary, [], { profileRoot: dir });
 	const browser = await chromium.connect(server.wsEndpoint);
 	slot.own({ ws: server.wsEndpoint, ...(server.pid() === undefined ? {} : { browserPid: server.pid() }) });
-	return slotHandle(browser, slot, server);
+	// Written by the boot itself, so a run that holds no seat is recorded as well as one that does:
+	// the seat's record dies with the run, and this one is named by the owner so the next run finds it.
+	recordBrowser(root, {
+		ownerPid: process.pid,
+		dir,
+		...(server.pid() === undefined ? {} : { browserPid: server.pid() }),
+	});
+	return slotHandle(browser, slot, server, () => forgetBrowser(root, process.pid));
 }
 
 /**
