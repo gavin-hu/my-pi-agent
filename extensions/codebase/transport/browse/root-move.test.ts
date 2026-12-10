@@ -13,7 +13,7 @@ import { afterEach, describe, expect, test } from "bun:test";
 import { join } from "node:path";
 import { DEFAULT_CONFIG } from "../../config/browse.ts";
 import { CLIENT_JS } from "../../view/browse/client.ts";
-import type { FileServer } from "./server.ts";
+import type { Page as FileServer } from "../../page.ts";
 import { makeFixture, servePage, type Fixture } from "../../../../test/helpers/fixtures/file-browse.ts";
 
 let fixture: Fixture | undefined;

@@ -22,7 +22,7 @@ import { testMountSource } from "../../../../test/helpers/serve.ts";
 import type { ChangedFile } from "../../../../lib/surface/diff/status.ts";
 import { DEFAULT_CONFIG } from "../../config/browse.ts";
 import type { GitDiffProvider } from "../../diff/repo.ts";
-import { createFileServer, type FileServer } from "../../transport/browse/server.ts";
+import { openPage, type Page as FileServer } from "../../page.ts";
 
 /** The browser this machine has; absent means the suite is skipped, naming `PI_CHROME`. */
 const CHROME = findChrome();
@@ -67,7 +67,7 @@ describe.skipIf(CHROME === undefined)("the tree's change marks", () => {
 		writeFileSync(join(base, "sub", "a.txt"), "changed\n");
 		writeFileSync(join(base, "sub", "b.txt"), "untouched\n");
 		writeFileSync(join(base, "plain", "c.txt"), "untouched\n");
-		const outcome = await createFileServer({
+		const outcome = await openPage({
 			root: base,
 			config: DEFAULT_CONFIG,
 			mount: testMountSource(),
@@ -75,7 +75,7 @@ describe.skipIf(CHROME === undefined)("the tree's change marks", () => {
 			diff: DIFF,
 		});
 		if (outcome.kind !== "served") throw new Error(outcome.reason);
-		server = outcome.server;
+		server = outcome.page;
 		browser = await launchBrowser(CHROME);
 	}, CASE_MS);
 

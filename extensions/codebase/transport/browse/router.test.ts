@@ -13,7 +13,7 @@ import { DEFAULT_CONFIG, LIVE_MAX_CLIENTS, type ServeConfig } from "../../config
 import { createGitDiff, type DiffList, type GitDiffProvider } from "../../diff/repo.ts";
 import { changeIndexOf, createLiveStatus } from "./live.ts";
 import { handleRequest, type ServeContext } from "./router.ts";
-import type { FileServer } from "./server.ts";
+import type { Page as FileServer } from "../../page.ts";
 import { BROWSE } from "../../shell/views.ts";
 import type { ServeResponse } from "../../../../lib/surface/http/index.ts";
 import { createFakePi } from "../../../../test/helpers/fakes.ts";
@@ -575,14 +575,14 @@ function connectionRefused(url: string): Promise<boolean> {
 }
 
 describe("loopback server", () => {
-	test("holds the /files namespace, which is what every URL it emits is built from", async () => {
+	test("holds the page namespace, which is what every URL it emits is built from", async () => {
 		fixture = makeFixture();
 		// The page owns a prefix, not the origin: `base` reaches the links, the scripts, and
 		// the Markdown destinations, so the mount and the document agree. This case is that
 		// claim, and it is meant to fail when the prefix moves.
 		server = await servePage(fixture.root, DEFAULT_CONFIG);
-		expect(new URL(server.url).pathname).toBe("/files/");
-		expect(await (await fetch(server.url)).text()).toContain(`<script src="/files${BROWSE.client}"`);
+		expect(new URL(server.url).pathname).toBe("/codebase/");
+		expect(await (await fetch(server.url)).text()).toContain(`<script src="/codebase${BROWSE.client}"`);
 	});
 
 	test("leaves the origin's root to the other pages, and redirects a bare prefix", async () => {

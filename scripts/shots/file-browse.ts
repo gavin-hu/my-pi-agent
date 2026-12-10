@@ -25,7 +25,7 @@ import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { DEFAULT_CONFIG } from "../../extensions/codebase/config/browse.ts";
 import { createGitDiff, createGitStatus } from "../../extensions/codebase/diff/repo.ts";
 import { encodePath } from "../../extensions/codebase/tree/paths.ts";
-import { createFileServer } from "../../extensions/codebase/transport/browse/server.ts";
+import { openPage } from "../../extensions/codebase/page.ts";
 import { testMountSource } from "../../test/helpers/serve.ts";
 import { parseShotArgs, runCli } from "../cli.ts";
 import { type PageShotOptions, capturePage } from "../capture/page.ts";
@@ -221,7 +221,7 @@ async function capture(options: ShotOptions): Promise<void> {
 	const api = execApi();
 	// The page mounts on a server of its own, which is what `serve` gives it at runtime;
 	// the shot does not need a session behind it.
-	const outcome = await createFileServer({
+	const outcome = await openPage({
 		root,
 		config: DEFAULT_CONFIG,
 		mount: testMountSource(),
@@ -230,7 +230,7 @@ async function capture(options: ShotOptions): Promise<void> {
 		diff: createGitDiff(api, root, {}),
 	});
 	if (outcome.kind !== "served") throw new Error(outcome.reason);
-	const server = outcome.server;
+	const server = outcome.page;
 	try {
 		await capturePage({
 			url: new URL(`view/${encodePath(options.file)}`, server.url).toString(),

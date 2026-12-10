@@ -25,7 +25,7 @@ import { rowBox } from "../../../../test/helpers/dom/reads/geometry.ts";
 import { focusedId } from "../../../../test/helpers/dom/reads/state.ts";
 import { testMountSource } from "../../../../test/helpers/serve.ts";
 import { DEFAULT_CONFIG } from "../../config/browse.ts";
-import { createFileServer, type FileServer } from "../../transport/browse/server.ts";
+import { openPage, type Page as FileServer } from "../../page.ts";
 
 /** The browser this machine has; absent means the suite is skipped, naming `PI_CHROME`. */
 const CHROME = findChrome();
@@ -61,14 +61,14 @@ describe.skipIf(CHROME === undefined)("the card head's menu", () => {
 			mkdirSync(dirname(path), { recursive: true });
 			writeFileSync(path, content);
 		}
-		const outcome = await createFileServer({
+		const outcome = await openPage({
 			root: base,
 			config: { ...DEFAULT_CONFIG, live: false },
 			mount: testMountSource(),
 			session: "head-menu",
 		});
 		if (outcome.kind !== "served") throw new Error(outcome.reason);
-		server = outcome.server;
+		server = outcome.page;
 		browser = await launchBrowser(CHROME);
 	}, CASE_MS);
 
