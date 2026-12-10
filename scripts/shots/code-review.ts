@@ -8,10 +8,12 @@
  * describes a real checkout.
  *
  *   bun run capture:code-review [-o out.png] [--width 1280] [--scale 2]
- *     [--theme light|dark] [--wait 8000]
+ *     [--theme light|dark] [--wait 8000] [--page review|file]
  *
- * Output defaults to `code-review.png` in the working directory. `PI_CHROME`
- * selects a Chrome or Chromium other than the macOS default.
+ * Output defaults to `code-review.png` in the working directory, and to
+ * `code-review-file.png` for `--page file`: the same review read as one file's whole
+ * text, which is the page its `view file` link serves. `PI_CHROME` selects a Chrome or
+ * Chromium other than the macOS default.
  */
 
 import { execFileSync } from "node:child_process";
@@ -19,7 +21,7 @@ import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { DEFAULT_REVIEW_CONFIG } from "../../extensions/code-review/config/config.ts";
-import { newHref } from "../../extensions/code-review/links.ts";
+import { fileHref, newHref } from "../../extensions/code-review/links.ts";
 import { createReviewCurrent, type ReviewCurrent } from "../../extensions/code-review/review/current.ts";
 import { createReviewStore } from "../../extensions/code-review/review/store.ts";
 import { createReviewPage } from "../../extensions/code-review/transport/server.ts";
@@ -29,14 +31,35 @@ import { ENV_ROOT } from "../../lib/host/env.ts";
 import { type PageShotOptions, capturePage } from "../capture/page.ts";
 import { parseShotArgs, runCli } from "../cli.ts";
 
+/** Which page of the review a shot photographs: the diff, or one file's whole text. */
+export type ShotPage = "review" | "file";
+
 /** CLI options after parsing. */
-export type ShotOptions = PageShotOptions;
+export interface ShotOptions extends PageShotOptions {
+	page: ShotPage;
+}
+
+/**
+ * The output each page writes by default: the frame beside the one it belongs to.
+ *
+ * A shot is named for the page it draws, because the two sit together in `assets/screens/`
+ * and a reader who has the diff in hand is looking for the file view next to it.
+ */
+const DEFAULT_OUT: Readonly<Record<ShotPage, string>> = {
+	review: "code-review.png",
+	file: "code-review-file.png",
+};
 
 /** Parse the command line; throws a message the caller prints as usage. */
 export function parseArgs(argv: string[]): ShotOptions {
-	const parsed = parseShotArgs(argv, { out: "code-review.png", scale: 2, maxPositional: 0 });
+	const parsed = parseShotArgs(argv, { out: "", scale: 2, maxPositional: 0, extraFlags: ["--page"] });
+	const page = parsed.values["--page"] ?? "review";
+	if (page !== "review" && page !== "file") {
+		throw new Error(`unknown page "${page}": --page takes review or file`);
+	}
 	return {
-		out: resolve(parsed.out || "code-review.png"),
+		page,
+		out: resolve(parsed.out || DEFAULT_OUT[page]),
 		width: parsed.width,
 		scale: parsed.scale,
 		theme: parsed.theme,
@@ -152,19 +175,37 @@ export function fixtureReview(dir: string): { store: ReturnType<typeof createRev
 	return { store, current };
 }
 
+/** The file the file view reads, and the line the second comment names: where the frame lands. */
+const FILE = "gateway.ts";
+const FILE_LINE = 6;
+
 /**
  * The marks a drawn review page carries — the state island, a file rail, a comment thread — as the
  * list of the ones that are missing.
  *
  * A refusal page draws none of them, and `readyWhen` resolving `false` at its timeout cannot fail a
- * capture: `captureFullPage` photographs anyway. So this one expression is what `ready` waits on and
- * what the `before` step throws on, and neither can drift from the other (#1472).
+ * capture: `captureFullPage` photographs anyway. So one expression per page is what `ready` waits on
+ * and what the `before` step throws on, and neither can drift from the other (#1472).
  */
-const MISSING = `(function () {
+const MISSING_REVIEW = `(function () {
 	var missing = [];
 	if (!document.getElementById("rv-data")) missing.push("the state island");
 	if (!document.querySelector(".rv-rail")) missing.push("the file rail");
 	if (!document.querySelector(".rv-thread")) missing.push("the comment thread");
+	return missing;
+})()`;
+
+/**
+ * The file view's marks: the document's own box, and the row the address lands on.
+ *
+ * The landing row is the load-bearing one. A page that lost it still reads as a file view, so a
+ * frame without it would be published carrying an accent row it does not show — and a refusal page,
+ * which draws the same document box with no rows in it, is caught by this and not by the box.
+ */
+const MISSING_FILE = `(function () {
+	var missing = [];
+	if (!document.querySelector(".rv-document")) missing.push("the file document");
+	if (!document.querySelector('[data-at="true"]')) missing.push("the row the address lands on");
 	return missing;
 })()`;
 
@@ -175,7 +216,8 @@ const MISSING = `(function () {
  * client keeps the tail it sized for the viewport it loaded in (`fitTail`/`measureHeads`, re-run
  * from `view/client.ts`'s `resize` listener): the shot would photograph that stale tail as an
  * empty band under the footer — 481px of canvas at 1280 wide. Two frames after the event is the
- * client's own re-measure, and the height measured after it is the document's.
+ * client's own re-measure, and the height measured after it is the document's. The file view
+ * measures nothing on a resize, so it is unaffected.
  */
 const SETTLE = `new Promise(function (resolve) {
 	window.dispatchEvent(new Event("resize"));
@@ -184,29 +226,47 @@ const SETTLE = `new Promise(function (resolve) {
 	});
 })`;
 
+/** What a shot must find in the page it asked for, per page. */
+interface ServedPage {
+	/** How a refusal names the page. */
+	what: string;
+	/** Substrings the served document must carry — the server's own markup, not the client's. */
+	draws: readonly string[];
+	/** Substrings it must not carry: the other page's mark, which a wrong address hands back. */
+	avoids: readonly string[];
+	/** The client-painted marks, which `ready` waits on and `before` throws about. */
+	missing: string;
+}
+
 /**
- * Refuse to photograph a page that is not the review.
+ * The two pages a shot may photograph, and the marks that say it got the one it asked for.
  *
- * The address is read before any browser opens, so a refusal is named as what the page answered
- * rather than as what the picture happened to contain. The two markers checked here are the ones
- * the server's own markup carries (`renderReviewPage` writes `rv-data` and `rv-diff`, and
- * `renderReviewProblem` writes neither); the client-painted rail and thread are the `before` step's.
+ * The server's side is read from the document (`renderReviewPage` writes `rv-data` and `rv-diff`,
+ * `renderReviewFile` writes `rv-document` and the `bf-code` panel, and a refusal writes neither), so
+ * a wrong address is named as what it answered rather than as what the picture happened to contain.
  */
-async function requireReviewPage(address: URL): Promise<void> {
+const SERVED: Readonly<Record<ShotPage, ServedPage>> = {
+	review: { what: "review page", draws: ["rv-data", "rv-diff"], avoids: [], missing: MISSING_REVIEW },
+	file: { what: "file view", draws: ["rv-document", "bf-code"], avoids: ["rv-data"], missing: MISSING_FILE },
+};
+
+/** Refuse to photograph anything but the page the shot asked for, before any browser opens. */
+async function requireServedPage(address: URL, served: ServedPage): Promise<void> {
 	const answer = await fetch(address);
 	const body = await answer.text();
 	if (!answer.ok) {
-		throw new Error(`the review page answered ${answer.status} at ${address.pathname}${address.search}`);
+		throw new Error(`the ${served.what} answered ${answer.status} at ${address.pathname}${address.search}`);
 	}
-	const absent = ["rv-data", "rv-diff"].filter((mark) => !body.includes(mark));
-	if (absent.length > 0) {
-		throw new Error(
-			`the page at ${address.pathname}${address.search} draws no ${absent.join(" or ")}: it is not the review`,
-		);
+	const absent = served.draws.filter((mark) => !body.includes(mark));
+	const present = served.avoids.filter((mark) => body.includes(mark));
+	if (absent.length > 0 || present.length > 0) {
+		const why =
+			absent.length > 0 ? `draws no ${absent.join(" or ")}` : `draws ${present.join(" and ")}, which is the other page`;
+		throw new Error(`the page at ${address.pathname}${address.search} ${why}: it is not the ${served.what}`);
 	}
 }
 
-/** The capture: a repository, the shipped page over it, two comments, one PNG. */
+/** The capture: a repository, the shipped page over it, and one PNG of the page asked for. */
 export async function capture(options: ShotOptions): Promise<void> {
 	const dir = buildFixture();
 	const { store, current } = fixtureReview(dir);
@@ -221,48 +281,57 @@ export async function capture(options: ShotOptions): Promise<void> {
 		throw new Error(outcome.reason);
 	}
 	const page = outcome.page;
+	const served = SERVED[options.page];
 	const scope = presetScope("change", "main");
 	if (scope === undefined) throw new Error("the change preset has no default to resolve");
 	await current.openPage(scope, "change");
-	// The page's own address builder, never the bare mount: `page.url` names no scope, so a browser
-	// opening it asks for the default pair (`baseRef → HEAD`) while this page holds `main → working
-	// tree` — and a review with a draft refuses the difference (#1472). The preset keeps the tab
-	// strip reading `change`, which is the view `/review` opens.
-	const address = new URL(newHref(scope, "change"), page.url);
 	const held = page.store.current();
 	const snapshot = await page.snapshot();
 	if (held === undefined || snapshot.kind !== "snapshot") throw new Error("the fixture has no diff to review");
-	const frame = { token: held.token, rev: snapshot.snapshot.fingerprint };
-	const ready = `${MISSING}.length === 0`;
+	// The pages' own address builders, never the bare mount: `page.url` names no scope, so a browser
+	// opening it asks for the default pair (`baseRef → HEAD`) while this page holds `main → working
+	// tree` — and a review with a draft refuses the difference (#1472). The preset keeps the tab
+	// strip reading `change`, which is the view `/review` opens; the file view carries the page's
+	// token so its own stream holds the review open while it is read.
+	const address =
+		options.page === "file"
+			? new URL(fileHref(FILE, scope, "change", held.token, { line: FILE_LINE }), page.url)
+			: new URL(newHref(scope, "change"), page.url);
+	const ready = `${served.missing}.length === 0`;
 	const drew = `(function () {
-		var missing = ${MISSING};
-		if (missing.length > 0) throw new Error("the review page drew no " + missing.join(", ") + "; this shot would photograph a refusal");
+		var missing = ${served.missing};
+		if (missing.length > 0) throw new Error("the ${served.what} drew no " + missing.join(", ") + "; this shot would photograph a refusal");
 		return true;
 	})()`;
 	try {
-		await post(page, "/api/comment", {
-			...frame,
-			comment: {
-				rel: "gateway.ts",
-				line: 6,
-				side: "new",
-				body: "Name the bound where the caller can read it: `limitOf` returns `0`, which this reads as invalid rather than as a limit.",
-			},
-		});
-		await post(page, "/api/comment", {
-			...frame,
-			comment: {
-				rel: "gateway.ts",
-				line: 7,
-				side: "new",
-				body: "The throw is right, but the sentence should name the port it refused.",
-			},
-		});
-		await post(page, "/api/reviewed", { ...frame, rel: "limits.ts", reviewed: true });
+		// The comments and the mark are the diff page's own fixture: the file view draws no thread, so
+		// posting them there would only hold drafts the frame cannot show.
+		if (options.page === "review") {
+			const frame = { token: held.token, rev: snapshot.snapshot.fingerprint };
+			await post(page, "/api/comment", {
+				...frame,
+				comment: {
+					rel: "gateway.ts",
+					line: 6,
+					side: "new",
+					body: "Name the bound where the caller can read it: `limitOf` returns `0`, which this reads as invalid rather than as a limit.",
+				},
+			});
+			await post(page, "/api/comment", {
+				...frame,
+				comment: {
+					rel: "gateway.ts",
+					line: 7,
+					side: "new",
+					body: "The throw is right, but the sentence should name the port it refused.",
+				},
+			});
+			await post(page, "/api/reviewed", { ...frame, rel: "limits.ts", reviewed: true });
+		}
 		// After the writes, never before them: a GET to a different scope with no work yet re-opens
 		// the page and mints a new token, so a guard that ran first would break the writes it precedes.
 		// Once the review holds a draft and a mark, a wrong scope answers 409 instead.
-		await requireReviewPage(address);
+		await requireServedPage(address, served);
 		await capturePage({
 			url: address.href,
 			out: options.out,
@@ -279,7 +348,7 @@ export async function capture(options: ShotOptions): Promise<void> {
 	}
 }
 
-const USAGE = `usage: bun run capture:code-review [-o out.png] [--width 1280] [--scale 2] [--theme light|dark] [--wait 8000]`;
+const USAGE = `usage: bun run capture:code-review [-o out.png] [--width 1280] [--scale 2] [--theme light|dark] [--wait 8000] [--page review|file]`;
 
 if (import.meta.main) {
 	runCli(USAGE, async () => {
