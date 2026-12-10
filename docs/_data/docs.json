@@ -184,6 +184,12 @@
       "summary": "One notice for what the session owes the model: a count per source, and the command that expands it."
     },
     {
+      "path": "extensions/capability.md",
+      "title": "capability",
+      "group": "Plan and delegate",
+      "summary": "The roster in front of the model each turn, a refusal for a shell program, and a question instead of a script."
+    },
+    {
       "path": "extensions/session-bus.md",
       "title": "session-bus",
       "group": "Plan and delegate",
