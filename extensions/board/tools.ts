@@ -33,12 +33,10 @@ import { renderBoardCall, renderBoardResult, renderCardCall, renderCardResult } 
  * in the tables `actions.ts` owns.
  */
 export const BOARD_DESCRIPTION =
-	`${ROUND_CLOSED} The shared feature list for this repository: one card per feature, which any session ` +
-	`reads and writes. ${verbHelp(BOARD_VERBS)}`;
+	`${ROUND_CLOSED} The shared feature list for this repository, one card per feature. ${verbHelp(BOARD_VERBS)}`;
 
 export const CARD_DESCRIPTION =
-	`${ROUND_CLOSED} One card, by the id every verb names: its lane, owner, contract, notes, and the offer ` +
-	`to a peer. ${verbHelp(CARD_VERBS)}`;
+	`${ROUND_CLOSED} One card by the id every verb names: lane, owner and contract. ${verbHelp(CARD_VERBS)}`;
 
 /**
  * The workflow itself: the order a card moves in, the lane count, and the offer.
@@ -53,16 +51,16 @@ export const CARD_DESCRIPTION =
  * ceiling in `test/prompt-budget.test.ts` is for: one idea per bullet, and none of them already said.
  */
 export const CARD_GUIDELINES = [
-	"`take` a card, design it in plan mode, `contract` it, `present` it, `advance` to `execute`; `present` again before `done`.",
-	"Edit only what you hold, sign only another's: `hand` it on, `release` it, or `release from` a stopped owner's.",
+	"`take`, design in plan mode, `contract`, `present`, `advance` to `execute`; `present` again before `done`.",
+	"Edit only what you hold, sign only another's: `hand` it on or `release` it.",
 	"An offer in your mail is nobody's: `take` it, then plan it.",
 ];
 
 /** The board's three: the round, the lane count, and the role that signs. */
 export const BOARD_GUIDELINES = [
 	"`read round` is the lead's: who is here, and what needs a decision.",
-	"Note each phase, and release a card you stop holding, so the lane count means what it says.",
-	"The seat is the role that presents and lands; `/lead take` holds it.",
+	"Note each phase; release a card you stop holding.",
+	"The seat presents and lands.",
 ];
 
 /** The one line in the system prompt's tool list: the verbs, and nothing they do. */

@@ -13,15 +13,20 @@
  * session's static graph. A constant is what the floor may hold; a read is what it may not.
  */
 
+/** The door a session types: a label of its own. */
+export const JOIN_LABEL = "`/team join <label>`";
+
 /** The two doors that put a session on the round: a label of its own, or the seat. */
-export const JOIN_DOORS = "`/team join <label>`, or `/lead take` to hold the seat";
+export const JOIN_DOORS = `${JOIN_LABEL}, or \`/lead take\` to hold the seat`;
 
 /**
  * What a surface says while this session is on no team: the rule, the consequence, and the door.
  *
  * The consequence is stated because it is checkable — "closed, `read` included" tells a reader what a
  * call would answer before it makes one — and because a bare prohibition leaves a model guessing
- * whether the tool is broken, forbidden, or merely quiet. One text for `board` and `card`, since they
- * are halves of one surface and a reader that met two wordings would have to work out why.
+ * whether the tool is broken, forbidden, or merely quiet. It names the typed door and not the seat's,
+ * which is the refusal's to add: a description is read on every request by every session, and the
+ * short way in is the one a model that has never joined needs. One text for `board` and `card`, since
+ * they are halves of one surface and a reader that met two wordings would have to work out why.
  */
-export const ROUND_CLOSED = `Needs a joined round: with no team the whole surface is closed, \`read\` included — join with ${JOIN_DOORS}.`;
+export const ROUND_CLOSED = `Needs a joined round: with no team this surface is closed, \`read\` included — ${JOIN_LABEL}.`;
