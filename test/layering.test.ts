@@ -135,15 +135,15 @@ function ringEdges(): Edge[] {
 }
 
 /**
- * The one `lib/record/workflow/` module an extension may import: the closed verb table, because a
- * tool registers the actions it offers and a refusal names the verb it refused.
+ * The `lib/record/workflow/` modules an extension may import: the closed verb table (a tool registers
+ * the actions it offers and a refusal names the verb it refused), and the evidence rule a spot-check
+ * asks before it starts a process — a decision a door must be able to prove without a shell.
  *
- * It is the whole list now. The board's rules left `lib/` for `extensions/board/card/`, so every
- * other module an extension might have wanted is another extension's internals, and
- * `test/boundaries.test.ts` refuses those — the stronger rule, and the shorter table.
- */
+ * That is the whole list; every other module there is a rule. The board's own rules left `lib/` for
+ * `extensions/board/card/`, so `test/boundaries.test.ts` refuses the rest — the stronger rule. */
 const WORKFLOW_PUBLIC: readonly { module: string; why: string }[] = [
 	{ module: "actions.ts", why: "the closed action list and the docs a tool registers" },
+	{ module: "evidence.ts", why: "the run-or-reuse decision a spot-check asks before any process" },
 ];
 
 /** The edges an extension has into a workflow module that is not the domain's public surface. */

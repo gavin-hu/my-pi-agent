@@ -32,7 +32,8 @@ import {
 	type RunGit,
 } from "../../../lib/host/git/index.ts";
 import type { Card } from "../../../lib/record/board/card.ts";
-import type { SizeGatesOutcome, Verification } from "../../../lib/record/board/contract.ts";
+import type { Verification } from "../../../lib/record/board/contract.ts";
+import { planEvidence, type RecordedRun, reusedEvidence } from "../../../lib/record/workflow/evidence.ts";
 import { short } from "../../../lib/host/git/read.ts";
 import { landSubject } from "./land-subject.ts";
 import { failedSpotCheck, killedSpotCheck } from "./lead.ts";
@@ -44,49 +45,35 @@ import type { Actor } from "../../../lib/record/board/contract.ts";
 export const VERIFY_TIMEOUT_MS = 10 * 60_000;
 
 /**
- * The repository's size gates, run before every card's own line.
+ * What a red check is diagnosed against, when the repository names one: `board.gate`'s line.
  *
- * A `verify` line can only fail what it names, and two cards proved the gap in one night: #849 grew a
- * module to 638 against a 600 bar, #853 a suite to 449 against a 400, and both were signed green
- * before `bun run check` went red. Running the two gates here is what makes a green sign mean the
- * repository's own bars held on that tree, whatever the card remembered to name.
+ * The board used to run this repository's size gates before every card's own line, so a green sign
+ * meant the repository's bars held whatever the card remembered to name (#849, #853). That pre-run is
+ * gone — a review proves the card, and the landing proves the repository — so the declared gate is
+ * asked only once the card's own check has failed, where its answer decides *whose* failure it is.
+ * Nothing here spells a command: the repository states its own in `bytefly.json`.
+ */
+
+/**
+ * The retired pre-run: the size gates this board used to run before every card's own line.
  *
- * **The gates belong to a repository, so their files decide whether they run** (#481): the command is
- * this repository's shape — `bun`, and the law suite under `test/gates/` — while a sign happens in
- * tree the reviewer names. A repository without them keeps no size gates, and `bun test` answers a
- * filter that matches nothing with exit 1, which read as "red" refused every sign in every other
- * repository. So the files are looked for first, and their absence is a skip that the sign records
- * rather than a silence (#475: silence is the harder one to trace).
+ * Kept, and unused, because the record it wrote still reaches readers — `sizeGates` on a sign, and the
+ * round's `size gates: skipped (…)` clause (`lib/record/team/round-text.ts`) — and two suites outside
+ * this directory build that record from these three names. The decision that replaced it is
+ * `board.gate`'s diagnosis in `lib/record/workflow/evidence.ts`; a card that owns the round's text can
+ * take this away with the field.
  */
 export const SIZE_GATES = "bun test test/gates/";
 
-/**
- * The file that makes {@link SIZE_GATES} mean something: here, the repository keeps it.
- *
- * A path rather than a probe of `bun` or of a script name: the command names these two files, so
- * whether they exist is the same question as whether the command has anything to run.
- */
+/** The file that made {@link SIZE_GATES} mean something: here, the repository keeps it. */
 export const SIZE_GATE_FILES = ["test/gates/laws.test.ts"] as const;
 
-/**
- * Which of the size gates' files a tree lacks: none means the repository keeps them.
- *
- * The seam the suite drives, because the alternative's answer would depend on the checkout the tests
- * happen to run in — a suite that only passes in this repository is the bug being fixed.
- */
-export type MissingSizeGates = (cwd: string) => readonly string[];
-
-/** The files absent under `cwd`, read from the filesystem unless a caller says otherwise. */
+/** Which of the size gates' files a tree lacks: none means the repository keeps them. */
 export function missingSizeGates(cwd: string, exists: (path: string) => boolean = existsSync): string[] {
 	return SIZE_GATE_FILES.filter((file) => !exists(join(cwd, file)));
 }
 
-/**
- * The skip a sign records, in the one line a reader meets it: the files it looked for, by path.
- *
- * Named rather than counted — `no size gates here` would leave the next reader guessing which two
- * files the gate wanted, and a repository that moved them would look identical to one that has none.
- */
+/** The skip a sign recorded, in the one line a reader met it: the files the gate looked for, by path. */
 export function noSizeGatesSentence(missing: readonly string[]): string {
 	return `no ${missing.join(" or ")} in this repo`;
 }
@@ -396,6 +383,10 @@ async function mergeClean(runGit: RunGit, cwd: string, sha: string): Promise<boo
  * the same question of the same field and word a failure the same way, so the read of the
  * contract, the run, and the sentence are one body here rather than two that drift. A card whose
  * contract names no command is `undefined`: nothing ran, and nothing is owed.
+ *
+ * The green path is **one process**: the contract's own line. The repository's gate is a diagnosis
+ * rather than a prerequisite (`evidence.ts`), because the review proves the card and the landing
+ * proves the repository — so a red check buys the gate's sentence, and a green one never pays for it.
  */
 export async function verifySpotCheck(
 	card: Card | undefined,
@@ -403,7 +394,7 @@ export async function verifySpotCheck(
 	run: VerifyRun,
 	now: () => number,
 	tree?: TreeReader,
-	missing: MissingSizeGates = missingSizeGates,
+	context: SpotContext = {},
 ): Promise<{ verified: Verification } | { error: string } | undefined> {
 	const cmd = card?.contract?.verify;
 	if (card === undefined || cmd === undefined) return undefined;
@@ -412,36 +403,47 @@ export async function verifySpotCheck(
 	// the work. A tree git cannot place is no evidence of an empty one, so it signs as it always has.
 	const asked = await tree?.(cwd).catch(() => undefined);
 	if (asked?.carries === false) return { error: noWorkSentence(cwd, asked) };
-	// A tree holding uncommitted work cannot be signed, and refusing here costs the gate run it would have
+	// A tree holding uncommitted work cannot be signed, and refusing here costs the run it would have
 	// started: the gate you sign must be the tree that lands (#1320).
 	if (asked?.dirty !== undefined) return { error: dirtySentence(cwd, asked) };
-	// The gates first, and to their own outcome: two runs on one checkout collide over `.pi/cache` and
-	// the board store (#804), so the card's line does not start until this one has settled. No tree
-	// read for the gate: the facts belong to the run the sign records, and that is the card's line.
-	//
-	// A repository that keeps no size gates is one this rule has nothing to say about (#481): the skip
-	// is read from the files and recorded on the sign, and it is never read from an exit code — a red
-	// gate in the repository that owns them must still refuse the sign.
-	const absent = missing(cwd);
-	const sizeGates: SizeGatesOutcome = absent.length > 0 ? { skipped: noSizeGatesSentence(absent) } : { ran: true };
-	if (absent.length === 0) {
-		const gates = await verifiedCommand(SIZE_GATES, cwd, run, now);
-		if ("failure" in gates) return { error: sizeGatesSentence(gates.failure) };
-	}
-	const answer = await verifiedCommand(cmd, cwd, run, now, tree);
+	// One run per ask, unless this board already made it on this very tree: the record it cites names
+	// the command, the commit and its tree, so a moved tree can never hit.
+	const plan = planEvidence({ cmd, target: asked, recorded: context.recorded ?? [] });
+	if (plan === undefined) return undefined;
+	if (plan.kind === "reuse") return { verified: { ...reusedEvidence(plan.run), subject: landSubject(card) } };
+	const answer = await verifiedCommand(plan.cmd, cwd, run, now, tree);
 	// The merge's words are part of what the pen reads: a landed subject cannot be repaired, so the
 	// review signs the one the landing will use. The landing re-derives it and refuses a drift.
 	if ("verified" in answer) {
 		// The record's own tree, asked again: a command can dirty the tree it was checked on (#1320).
 		if (answer.verified.dirty !== undefined) return { error: dirtySentence(cwd, answer.verified) };
-		return { verified: { ...answer.verified, sizeGates, subject: landSubject(card) } };
+		return { verified: { ...answer.verified, subject: landSubject(card) } };
 	}
-	const tail = outputLine(answer.failure);
-	const sentence = answer.failure.killed
-		? killedSpotCheck(card, cmd, VERIFY_TIMEOUT_MS)
-		: failedSpotCheck(card, cmd, answer.failure.exit);
+	// Red, so the party at fault is worth one more process: the repository's gate, when it named one.
+	// The sentence is the whole of what the diagnosis buys, and it says whose failure this is.
+	const gate = context.gate;
+	if (gate === undefined) return { error: cardFailure(card, plan.cmd, answer.failure) };
+	const diagnosed = await run(gate, cwd).catch(
+		(error: unknown): VerifyOutcome => ({ exit: -1, output: messageOf(error), killed: false }),
+	);
+	if (diagnosed.exit !== 0 || diagnosed.killed) return { error: repositoryGateSentence(gate, diagnosed) };
+	return { error: cardFailure(card, plan.cmd, answer.failure) };
+}
+
+/** What a spot-check is told beyond its own card: the repository's gate, and the runs already recorded. */
+export interface SpotContext {
+	/** The command the repository's own gate runs, absent when it declares none. */
+	gate?: string;
+	/** Every green run this board recorded, so one on this very tree is cited instead of repeated. */
+	recorded?: readonly RecordedRun[];
+}
+
+/** The sentence a red check earns from the card's own command: failed, or outlived its bound. */
+function cardFailure(card: Card, cmd: string, failure: VerifyOutcome): string {
+	const tail = outputLine(failure);
+	const sentence = failure.killed ? killedSpotCheck(card, cmd, VERIFY_TIMEOUT_MS) : failedSpotCheck(card, cmd, failure.exit);
 	// The tail is what says why, and it rides the sentence as one clip rather than a second line.
-	return { error: tail === undefined ? sentence : `${sentence} — ${tail}` };
+	return tail === undefined ? sentence : `${sentence} — ${tail}`;
 }
 
 /**
@@ -529,6 +531,10 @@ export interface SpotCheck {
 	now: () => number;
 	/** How the tree's own facts are read, so the record names the branch and which tree it was. */
 	tree?: TreeReader;
+	/** The command the repository's own gate runs, absent when it declares none. */
+	gate?: string;
+	/** Every green run this board recorded, so one on this very tree is cited instead of repeated. */
+	recorded?: readonly RecordedRun[];
 }
 
 /**
@@ -551,25 +557,29 @@ export async function spotCheck(
 	}
 	// The tree before the run, and after the gate: a root that names no directory is a presentation
 	// that cannot start, not a check that failed, so it costs no git read and no process.
-	const cmd = options.card.contract?.verify;
-	const missing = cmd === undefined ? undefined : noTreeSentence(options.cwd, cmd);
-	if (missing !== undefined) return { error: missing };
-	return verifySpotCheck(options.card, options.cwd, options.run, options.now, options.tree);
+	const missing = options.card.contract?.verify;
+	if (missing === undefined) return undefined;
+	const sentence = noTreeSentence(options.cwd, missing);
+	if (sentence !== undefined) return { error: sentence };
+	return verifySpotCheck(options.card, options.cwd, options.run, options.now, options.tree, {
+		...(options.gate === undefined ? {} : { gate: options.gate }),
+		...(options.recorded === undefined ? {} : { recorded: options.recorded }),
+	});
 }
 
 /**
- * What a red size gate refuses with: the gate's name and its tail, never the card's.
+ * What a red diagnosis refuses with: the repository's gate and its tail, never the card's.
  *
- * The failure is the repository's — a module or a suite past its bar is the state `main` is in, and
- * the card is only the session that noticed — so the sentence must not read as a verdict on the
- * card's work, and it must name the gate a reader can run.
+ * The failure is the repository's — a module or a suite past its bar is the state the trunk is in,
+ * and the card is only the session that noticed — so the sentence must not read as a verdict on the
+ * card's work, and it must name the command a reader can run.
  */
-function sizeGatesSentence(outcome: VerifyOutcome): string {
+function repositoryGateSentence(gate: string, outcome: VerifyOutcome): string {
 	const tail = outputLine(outcome);
 	const said = outcome.killed
-		? `\`${SIZE_GATES}\` did not finish within ${Math.max(1, Math.round(VERIFY_TIMEOUT_MS / 60_000))} minutes`
-		: `\`${SIZE_GATES}\` exited ${outcome.exit}`;
-	const sentence = `the repository's size gates are red: ${said}, so nothing can be signed on this tree`;
+		? `\`${gate}\` did not finish within ${Math.max(1, Math.round(VERIFY_TIMEOUT_MS / 60_000))} minutes`
+		: `\`${gate}\` exited ${outcome.exit}`;
+	const sentence = `the repository's gates are red: ${said}, so nothing can be signed on this tree`;
 	return tail === undefined ? `${sentence}.` : `${sentence} — ${tail}`;
 }
 
