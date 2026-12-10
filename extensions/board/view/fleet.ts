@@ -135,7 +135,7 @@ const fleetTemplate = String.raw`(function () {
   }
 
   /** One agent's card. */
-  function agentCard(agent, view, needs) {
+  function agentCard(agent, view, needs, clashes) {
     var card = el("li", "bf-row " + N.agent);
     card.setAttribute("data-state", agent.state);
     // The turn is a second fact, so it gets its own attribute: presence owns the card's paper, and a
@@ -222,6 +222,21 @@ const fleetTemplate = String.raw`(function () {
       missions.appendChild(rest);
     }
     body.appendChild(missions);
+    // Two sessions in one directory is the collision nobody sees until a write is refused: the row says
+    // it, from the two cards' own hints, and names the peers on the hover.
+    var peers = [];
+    for (var c = 0; c < live.length; c++) {
+      var against = clashes[live[c].id];
+      if (against === undefined) continue;
+      for (var p = 0; p < against.length; p++) {
+        if (peers.indexOf(against[p]) < 0) peers.push(against[p]);
+      }
+    }
+    if (peers.length > 0) {
+      var clash = chipNode({ label: "paths overlap", tone: "warn" });
+      clash.title = "Another session here holds a card that names the same paths: #" + peers.join(", #");
+      chips.appendChild(clash);
+    }
     return card;
   }
 
@@ -381,7 +396,15 @@ const fleetTemplate = String.raw`(function () {
         // The vacancy takes the lead's pinned place: the eye starts top-left, and that is where the
         // office a reader is looking for would have been.
         if (vacant) list.appendChild(seatRow(view));
-        for (var k = 0; k < agents.length; k++) list.appendChild(agentCard(agents[k], view, needs));
+        // The sessions the column stands for, as the clash rule asks it: a label or an id, so a card
+        // whose holder renamed is still the one that row is holding.
+        var live = {};
+        for (var s = 0; s < agents.length; s++) {
+          live[agents[s].label] = true;
+          if (agents[s].id !== undefined) live[agents[s].id] = true;
+        }
+        var clashes = board.pathClashes(view, live);
+        for (var k = 0; k < agents.length; k++) list.appendChild(agentCard(agents[k], view, needs, clashes));
         // One team: a session is a member and a machine is where it is. A machine whose session has a
         // row is already named by that row's chip, so only a machine nobody here stands on earns a
         // line of its own — the one fact its sessions' rows cannot carry.
