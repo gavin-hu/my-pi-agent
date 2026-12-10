@@ -225,6 +225,7 @@ export const EXTENSION_SUITES: Record<string, readonly string[]> = {
 		"seat-holder",
 	],
 	context: ["report", "view/context-report", "extension"],
+	capability: ["shape", "register", "packet", "missing", "extension"],
 	"file-read": ["extract/extract", "tool"],
 	git: [
 		"extension",

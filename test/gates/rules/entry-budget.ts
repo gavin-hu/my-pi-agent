@@ -55,6 +55,11 @@ const ENTRY_BUDGET: readonly Row[] = [
 	{ key: "memory", height: 27, why: "the store, its schema and the recall path" },
 	{ key: "question", height: 18, why: "the questionnaire tool and the interaction channel it asks over" },
 	{ key: "serve", height: 12, why: "one command and the serve config" },
+	{
+		key: "capability",
+		height: 9,
+		why: "the register, the shape reader, the refusal and the repair, with the three host names they share and no surface deferred: every table is static because a gate that loaded its own rule lazily would answer on the second call and not the first",
+	},
 	{ key: "context", height: 8, why: "the context command and its one notice" },
 	{ key: "pending", height: 7, why: "the drain's registration half" },
 	{ key: "file-open", height: 9, why: "the launcher and the tool that calls it" },
