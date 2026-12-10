@@ -211,6 +211,84 @@ export function entriesOf(tree: Tree): string[] {
 		.sort();
 }
 
+/** Whether a path is a module the runtime loads: a source file under `extensions/` or `lib/`. */
+function isValueSource(path: string): boolean {
+	if (!path.endsWith(".ts") || path.endsWith(".test.ts") || path.endsWith(".d.ts")) return false;
+	return path.startsWith("extensions/") || path.startsWith("lib/");
+}
+
+/**
+ * Every set of source modules that load each other's values, largest first.
+ *
+ * The instrument for an init-order failure (#1608). A cycle is the only shape that can hand a module a
+ * binding the runtime has not initialised yet, so its absence is what separates "this tree cannot do
+ * that" from "this pane is stale" — the two panes that threw `Cannot access 'TOOL_LANES' before
+ * initialization` on a sound tree, and the `TOOL_LANES` nobody could place. A module found here is a
+ * module whose order matters.
+ *
+ * Only a *static value* edge counts (`edgesOf(..., true)`): a dynamic `import()` runs after the module
+ * finished initialising, so it cannot read a binding too early, and `import type` is erased. `*.test.ts`
+ * is out — a suite is not loaded by the runtime — and each returned set is sorted, so a failure prints
+ * the same line twice on one tree.
+ */
+export function valueCycles(tree: Tree): string[][] {
+	const paths = tree.paths().filter(isValueSource).sort();
+	const graph = new Map<string, string[]>();
+	for (const path of paths) {
+		const targets: string[] = [];
+		for (const edge of edgesOf(tree, path, true)) {
+			const target = resolveSpecifier(tree, path, edge.specifier);
+			if (target !== undefined) targets.push(target);
+		}
+		graph.set(path, targets);
+	}
+	// Tarjan, iteratively: a repository's modules are a few hundred deep at worst, but a law that blew
+	// the stack on one pathological chain would fail the gate with a stack trace instead of a sentence.
+	const index = new Map<string, number>();
+	const low = new Map<string, number>();
+	const onStack = new Set<string>();
+	const stack: string[] = [];
+	const sets: string[][] = [];
+	let next = 0;
+	for (const root of paths) {
+		if (index.has(root)) continue;
+		const work: { node: string; at: number }[] = [{ node: root, at: 0 }];
+		while (work.length > 0) {
+			const frame = work[work.length - 1];
+			if (frame === undefined) break;
+			const { node } = frame;
+			if (frame.at === 0) {
+				index.set(node, next);
+				low.set(node, next);
+				next += 1;
+				stack.push(node);
+				onStack.add(node);
+			}
+			const targets = (graph.get(node) ?? []).filter((target) => graph.has(target));
+			const target = targets[frame.at];
+			if (target !== undefined) {
+				frame.at += 1;
+				if (!index.has(target)) work.push({ node: target, at: 0 });
+				else if (onStack.has(target)) low.set(node, Math.min(low.get(node) ?? 0, index.get(target) ?? 0));
+				continue;
+			}
+			work.pop();
+			const parent = work[work.length - 1]?.node;
+			if (parent !== undefined) low.set(parent, Math.min(low.get(parent) ?? 0, low.get(node) ?? 0));
+			if (low.get(node) !== index.get(node)) continue;
+			const set: string[] = [];
+			for (let member = stack.pop(); member !== undefined; member = stack.pop()) {
+				onStack.delete(member);
+				set.push(member);
+				if (member === node) break;
+			}
+			const selfEdge = set.length === 1 && (graph.get(node) ?? []).includes(node);
+			if (set.length > 1 || selfEdge) sets.push(set.sort());
+		}
+	}
+	return sets.sort((left, right) => right.length - left.length || (left[0] ?? "").localeCompare(right[0] ?? ""));
+}
+
 /** The machine's own roots: a floor that reads a file, spawns a process or opens a socket is not a
  * floor — it is `host/`, which owns the machine, or a surface above it. */
 const IO_ROOTS: readonly string[] = [
