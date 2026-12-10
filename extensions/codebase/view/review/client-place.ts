@@ -82,7 +82,7 @@ export const REVIEW_PLACE_JS = String.raw`  // ── the cursor ─────
 
   /** The rail's visible files, in the order the rail lists them. */
   function visibleFiles() {
-    return nodeList(".rv-rail")
+    return nodeList(".cb-rail-row")
       .filter(function (row) { return !row.hidden; })
       .map(function (row) { return row.getAttribute("data-path"); });
   }
@@ -171,7 +171,7 @@ export const REVIEW_PLACE_JS = String.raw`  // ── the cursor ─────
 
   /** The rail's current mark, from the file in view; the cursor never moves from here. */
   function paintRail() {
-    nodeList(".rv-rail").forEach(function (row) {
+    nodeList(".cb-rail-row").forEach(function (row) {
       row.setAttribute("aria-current", row.getAttribute("data-path") === currentFile ? "true" : "false");
     });
   }
@@ -421,14 +421,14 @@ export const REVIEW_PLACE_JS = String.raw`  // ── the cursor ─────
     var text = byId("rv-filter").value.trim().toLowerCase();
     var only = byId("rv-view-commented").getAttribute("aria-pressed") === "true";
     var shown = 0;
-    nodeList(".rv-rail").forEach(function (row) {
+    nodeList(".cb-rail-row").forEach(function (row) {
       var path = row.getAttribute("data-path");
       var match = text === "" || path.toLowerCase().indexOf(text) >= 0;
       if (only) match = match && commentsFor(path).length > 0;
       row.hidden = !match;
       if (match) shown += 1;
     });
-    return { text: text, only: only, shown: shown, total: nodeList(".rv-rail").length };
+    return { text: text, only: only, shown: shown, total: nodeList(".cb-rail-row").length };
   }
 
   /**

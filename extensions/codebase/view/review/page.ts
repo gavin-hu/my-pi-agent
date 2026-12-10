@@ -19,6 +19,7 @@ import { plural } from "../../../../lib/base/text.ts";
 import { button, liveChip, reloadChip, tabStrip, tabTitle } from "../../../../lib/surface/page/atoms.ts";
 import { renderPage, type PageView } from "../../shell/page.ts";
 import { sheetFor } from "../../shell/keys.ts";
+import { railRow as railRowOf } from "../../shell/rail.ts";
 import { pageSheet } from "../../../../lib/surface/web/sheet.ts";
 import type { ReviewSnapshot } from "../../diff/read.ts";
 import type { Review, ReviewComment } from "../../comment/store.ts";
@@ -29,7 +30,7 @@ import { REVIEW_CSS, REVIEW_NARROW_PX } from "./styles.ts";
 import { FILE_CLIENT_JS_PATH } from "./file-client.ts";
 import { REVIEW } from "../../shell/views.ts";
 import { wrapButton } from "../wrap.ts";
-import { raw } from "../../../../lib/base/html.ts";
+import { raw, type Html } from "../../../../lib/base/html.ts";
 
 /** What the client is told about the page; the island carries it as one value. */
 export interface ReviewData {
@@ -118,24 +119,37 @@ function splitPath(rel: string): { dir: string; name: string } {
 	return cut < 0 ? { dir: "", name: rel } : { dir: rel.slice(0, cut), name: rel.slice(cut + 1) };
 }
 
-/** One rail row. */
+/**
+ * One rail row: the shared shape, filled with what a changed file knows.
+ *
+ * The row is `shell/rail.ts`'s. The state is the title's rather than a line's (#817), and a file
+ * with no comments leaves the notes cell out rather than emptying it, so no row is taller for
+ * having nothing to say.
+ */
 function railRow(
 	file: ReviewSnapshot["files"][number],
 	index: number,
 	comments: readonly ReviewComment[],
 	reviewed: ReadonlySet<string>,
-): string {
+): Html {
 	const state = fileState(file.rel, comments, reviewed);
 	const count = comments.filter((comment) => comment.rel === file.rel).length;
 	const { dir, name } = splitPath(file.rel);
-	// The state is the title's, not a line's: a row that spends a line on its state is a file fewer
-	// in a rail that is capped and scrolls (#817). A zero count hides its box rather than emptying
-	// it, so no row is taller for having nothing to say.
-	return `<a class="rv-rail" href="#rv-file-${index}" data-path="${escapeHtml(file.rel)}" data-state="${state}"${index === 0 ? ' aria-current="true"' : ""} title="${escapeHtml(file.rel)} — ${escapeHtml(railNote(state, count))}">
-  <span class="rv-rail__mark" aria-hidden="true">${escapeHtml(file.status)}</span>
-  <span><span class="rv-rail__line"><span class="rv-rail__name">${escapeHtml(name)}</span><span class="rv-rail__notes"${count === 0 ? " hidden" : ""}>${count === 0 ? "" : escapeHtml(commentWords(count))}</span></span><span class="rv-rail__dir" dir="rtl"><bdi>${escapeHtml(dir)}</bdi></span></span>
-  <span class="rv-rail__meta"><span class="rv-add">+${file.add}</span><span class="rv-del">−${file.del}</span></span>
-</a>`;
+	return railRowOf({
+		path: file.rel,
+		kind: "change",
+		state,
+		mark: file.status,
+		name,
+		dir,
+		// The cell is always drawn, and hidden when it has nothing to say: a client that sets its text
+		// needs a box to set it on, and an empty one costs no line.
+		notes: count === 0 ? "" : commentWords(count),
+		meta: { add: file.add, del: file.del },
+		href: `#rv-file-${index}`,
+		current: index === 0,
+		note: `${file.rel} — ${railNote(state, count)}`,
+	});
 }
 
 /**

@@ -65,7 +65,7 @@ gated("the review page's chrome", () => {
 				await page.locator("#rv-rail-clear").click();
 				expect(await page.locator("#rv-filter").inputValue()).toBe("");
 				expect(await page.locator("#rv-rail-empty").isHidden()).toBe(true);
-				expect(await page.locator(".rv-rail").first().isVisible()).toBe(true);
+				expect(await page.locator(".cb-rail-row").first().isVisible()).toBe(true);
 				expect(await page.locator("#rv-filter-note").isHidden()).toBe(true);
 			});
 		},
@@ -90,7 +90,7 @@ gated("the review page's chrome", () => {
 					);
 					// The control the sentence names does what it says.
 					await page.locator("#rv-view-all").click();
-					expect(await page.locator(".rv-rail").first().isVisible()).toBe(true);
+					expect(await page.locator(".cb-rail-row").first().isVisible()).toBe(true);
 				},
 				{ second: true },
 				[{ rel: "b.ts", line: 1, side: "new", body: "on the other file" }],

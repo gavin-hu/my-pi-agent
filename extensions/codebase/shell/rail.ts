@@ -34,6 +34,8 @@ export interface RailRow {
 	mark: string;
 	/** The name a reader reads. */
 	name: string;
+	/** A word after the name — the diff's comment count; absent when there is nothing to say. */
+	notes?: string;
 	/** The directory the name sits in; absent for a top-level entry. */
 	dir?: string;
 	/** The diff's totals; absent on the tree, which has none. */
@@ -66,6 +68,10 @@ export function railRow(row: RailRow): Html {
 		row.dir === undefined || row.dir === ""
 			? ""
 			: `<span class="cb-rail-row__dir" dir="rtl"><bdi>${escapeHtml(row.dir)}</bdi></span>`;
+	const notes =
+		row.notes === undefined
+			? ""
+			: `<span class="cb-rail-row__notes"${row.notes === "" ? " hidden" : ""}>${escapeHtml(row.notes)}</span>`;
 	const meta =
 		row.meta === undefined
 			? ""
@@ -73,7 +79,7 @@ export function railRow(row: RailRow): Html {
 	const open = row.kind === "dir" ? ` data-open="${row.open === true ? "true" : "false"}"` : "";
 	const twisty = row.kind === "dir" ? '<span class="cb-rail-row__tw" aria-hidden="true"></span>' : "";
 	return raw(
-		`<a class="cb-rail-row" href="${escapeHtml(row.href)}" data-path="${escapeHtml(row.path)}" data-kind="${row.kind}"${open}${state}${depth}${current}${title}><span class="cb-rail-row__mark" aria-hidden="true">${escapeHtml(row.mark)}</span>${twisty}<span class="cb-rail-row__name">${escapeHtml(row.name)}</span>${dir}${meta}</a>`,
+		`<a class="cb-rail-row" href="${escapeHtml(row.href)}" data-path="${escapeHtml(row.path)}" data-kind="${row.kind}"${open}${state}${depth}${current}${title}><span class="cb-rail-row__mark" aria-hidden="true">${escapeHtml(row.mark)}</span>${twisty}<span class="cb-rail-row__text"><span class="cb-rail-row__name">${escapeHtml(row.name)}</span>${notes}${dir}</span>${meta}</a>`,
 	);
 }
 
@@ -81,6 +87,37 @@ export function railRow(row: RailRow): Html {
 export function railList(rows: readonly RailRow[], label: string): Html {
 	return raw(`<nav class="cb-rail-list" aria-label="${escapeHtml(label)}">${rows.map(railRow).join("")}</nav>`);
 }
+
+/**
+ * The rail's rules, as the page layer of whichever sheet serves it.
+ *
+ * Both drawings read one row and one head, so the rules travel with the components rather than
+ * sitting in a page's own stylesheet: a rule beside the markup it draws cannot be forgotten by the
+ * other page, and a page that wants a wider rail overrides the width, not the row.
+ *
+ * A row wears its state's paper and its mark's colour — the board's rule, in a list. The paper and
+ * the mark are the two marks a state gets; a left rule was a third and is gone (#817).
+ */
+export const RAIL_CSS = `.cb-rail-list{display:flex;flex-direction:column;gap:var(--space-1)}
+.cb-rail-row{--paper:var(--raised);--role:var(--muted);display:grid;grid-template-columns:16px minmax(0,1fr) auto;gap:var(--space-2);align-items:start;padding:var(--space-2) var(--space-3);border:1px solid transparent;border-radius:var(--radius-md);background:var(--paper);color:var(--text);text-decoration:none}.cb-rail-row:hover{border-color:var(--border-strong);text-decoration:none}
+.cb-rail-row[aria-current="true"]{background:var(--accent-soft);border-color:var(--accent)}
+.cb-rail-row[data-state="commented"]{--paper:var(--search-soft);--role:var(--warn)}
+.cb-rail-row[data-state="reviewed"]{--paper:var(--success-soft);--role:var(--success)}
+.cb-rail-row__mark{font:var(--fw-semibold) var(--fs-xs)/1.7 var(--font-mono);color:var(--role)}
+/* The name, its notes and its directory share the middle column: the name takes what is left and
+   ellipsizes, the notes never wrap and never shrink, and the directory takes a line of its own. */
+.cb-rail-row__text{display:flex;flex-wrap:wrap;align-items:baseline;gap:var(--space-2);min-width:0}
+.cb-rail-row__name{flex:1;min-width:0;font:var(--fw-semibold) var(--fs-sm)/1.4 var(--font-mono);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cb-rail-row__notes{flex:none;white-space:nowrap;font:var(--fs-xs)/1.5 var(--font-ui);color:var(--role)}
+/* The directory keeps its leaf in view: an rtl line box puts the ellipsis at the start, and the bdi
+   isolates the path as the LTR text it is, so its own slashes stay where they were. */
+.cb-rail-row__dir{display:block;flex-basis:100%;direction:rtl;text-align:left;font:var(--fs-xs)/1.5 var(--font-mono);color:var(--dim);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cb-rail-row__meta{display:flex;gap:5px;font:var(--fs-xs)/1.5 var(--font-mono);font-variant-numeric:tabular-nums}
+.cb-rail-row__add{color:var(--success)}
+.cb-rail-row__del{color:var(--danger)}
+/* The head's two facts: a count every rail states, and the progress only a diff has. */
+.cb-rail-head__count{align-self:flex-start}
+.cb-rail-head__progress{font-family:var(--font-mono);text-transform:none;letter-spacing:0}`;
 
 /** The rail's head: the filter field, the filter's strip, and the count. */
 export interface RailHeadOptions {

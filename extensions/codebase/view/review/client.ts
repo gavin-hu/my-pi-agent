@@ -112,7 +112,7 @@ __CODE_WRAP__
     return sections().filter(function (section) { return section.getAttribute("data-path") === path; })[0] || null;
   }
   function railFor(path) {
-    var rows = nodeList(".rv-rail");
+    var rows = nodeList(".cb-rail-row");
     return rows.filter(function (row) { return row.getAttribute("data-path") === path; })[0] || null;
   }
   function rowFor(path, line, side) {
@@ -187,8 +187,8 @@ ${REVIEW_LIVE_JS}
 
   // The file the reader is in starts as the one the server marked current.
   var startRail =
-    nodeList(".rv-rail").filter(function (row) { return row.getAttribute("aria-current") === "true"; })[0] ||
-    nodeList(".rv-rail")[0];
+    nodeList(".cb-rail-row").filter(function (row) { return row.getAttribute("aria-current") === "true"; })[0] ||
+    nodeList(".cb-rail-row")[0];
   if (startRail) currentFile = startRail.getAttribute("data-path");
   measureHeads();
   observeHeads();
