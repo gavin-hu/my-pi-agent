@@ -144,6 +144,12 @@ export const BOARD_CSS = pageSheet(`
 .board-lane__toggle::after{content:"▾";margin-left:2px;font-size:var(--fs-sm);color:var(--muted)}
 .board-lane__toggle:hover::after{color:var(--accent)}
 .board-lane__toggle[aria-expanded="false"]::after{content:"▸"}
+/* A pulled lane's count, the pens it waits on, and the cap: three facts in the head's own line. The
+   count leads, so the debt is quiet beside it; a lane at its limit says so in the count's own colour,
+   because "3/3" read exactly like "1/3" until it did. */
+.board-lane__signs{flex:0 0 auto;color:var(--muted);font-variant-numeric:tabular-nums}
+.board-lane__signs[hidden]{display:none}
+.bf-lane__count[data-tone="warn"]{color:var(--warn)}
 
 /* A card is a note: a tinted rectangle with no edge drawn round it, set off from its
    neighbours by the gap alone, so the lane shows paper and space rather than a grid of lines.
