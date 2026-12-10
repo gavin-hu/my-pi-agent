@@ -587,6 +587,7 @@ export const EXTENSION_SUITES: Record<string, readonly string[]> = {
 
 export const LIB_SUITES: readonly string[] = [
 	"record/workflow/actions",
+	"record/workflow/evidence",
 	"record/board/card",
 	"record/board/query",
 	"record/board/card-ended",

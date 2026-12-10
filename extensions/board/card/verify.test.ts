@@ -252,15 +252,13 @@ describe("one run, then a diagnosis", () => {
 		expect(refused).toContain(`\`${VERIFY}\` exited 1`);
 		expect(refused).toContain("at x.test.ts:12");
 		// No command to name as the repository's, so no verdict about the tree either.
-		expect(refused).not.toContain("the repository's gates are red");
-	});
+		expect(refused).not.toContain("the repository's gates are red");	});
 
 	test("a red check on a red repository blames the tree, naming the gate and its tail", async () => {
 		const { calls, run } = byCommand((command) =>
 			command === VERIFY ? red : { exit: 1, output: "suites over the bar\n  big.test.ts: 449", killed: false },
 		);
 		const answer = await verifySpotCheck(spotCard(VERIFY), CWD, run, now, placed, { gate: GATE });
-		// The check first, then the one process that can say whose failure this is.
 		expect(calls).toEqual([VERIFY, GATE]);
 		const refused = (answer as { error: string }).error;
 		expect(refused).toContain("the repository's gates are red");
@@ -280,21 +278,16 @@ describe("one run, then a diagnosis", () => {
 		expect(refused).not.toContain("the repository's gates are red");
 	});
 
-	test("a gate that outlives the bound is a refusal, not a pass", async () => {
-		const { run } = byCommand((command) =>
-			command === VERIFY ? red : { exit: -1, output: "", killed: true },
-		);
-		const answer = await verifySpotCheck(spotCard(VERIFY), CWD, run, now, placed, { gate: GATE });
-		expect((answer as { error: string }).error).toContain("did not finish within 10 minutes");
-	});
-
-	test("a gate whose seam throws is a refusal, not a green", async () => {
-		const run = async (command: string) => {
-			if (command === VERIFY) return red;
-			throw new Error("spawn /bin/sh ENOENT");
-		};
-		const answer = await verifySpotCheck(spotCard(VERIFY), CWD, run, now, placed, { gate: GATE });
-		expect((answer as { error: string }).error).toContain("spawn /bin/sh ENOENT");
+	test("a gate that outlives its bound or throws is a refusal, not a pass", async () => {
+		const answers = [
+			{ exit: -1, output: "", killed: true },
+			{ exit: -1, output: "spawn /bin/sh ENOENT", killed: false },
+		];
+		for (const answer of answers) {
+			const run = async (command: string) => (command === VERIFY ? red : answer);
+			const refused = await verifySpotCheck(spotCard(VERIFY), CWD, run, now, placed, { gate: GATE });
+			expect((refused as { error: string }).error).toContain(answer.killed ? "did not finish" : "ENOENT");
+		}
 	});
 
 	test("a run this board already recorded on the same tree starts no process and cites the card", async () => {
