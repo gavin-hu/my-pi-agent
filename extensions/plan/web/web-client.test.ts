@@ -220,7 +220,9 @@ describe("review client", () => {
 		// line, and hands both to the one guard.
 		expect(REVIEW_CLIENT_JS).toContain("guardDraft(planEl, statusEl, DRAFT_REFUSAL, paintStatus)");
 		expect(REVIEW_CLIENT_JS).toContain("Add or discard the comment you are writing.");
-		expect(REVIEW_CLIENT_JS).toContain('getElementById("step-fact")');
+		// The facts are the plan's own marks now, so the bundle reads no step fact at all.
+		expect(REVIEW_CLIENT_JS).not.toContain('getElementById("step-fact")');
+		expect(REVIEW_CLIENT_JS).toContain('getElementById("fact-proof")');
 		expect(REVIEW_CLIENT_JS).toContain('button.id = "undo-delete"');
 		expect(REVIEW_CLIENT_JS).toContain("function removeNote(note)");
 	});

@@ -120,8 +120,7 @@ ${WEB_ROW_JS}
 
   // Review facts: the plan's step progress, and the comments per section.
   function facts() {
-    // The server counts the same steps approval seeds, so this never disagrees with the todo list.
-    renderFacts(data.steps || { done: 0, total: 0 }, notes, outlineItems, outlineEntries());
+    renderFacts(notes, outlineItems, outlineEntries());
     paintBandCounts(data.steps || { done: 0, total: 0 }, notes);
     updateState();
   }

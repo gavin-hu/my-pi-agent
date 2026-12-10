@@ -124,8 +124,11 @@ describe("review page", () => {
 	test("shows the review facts, the shell's rule, and the keyboard sheet", () => {
 		const html = reviewPage();
 		expect(html).toContain('id="review-facts"');
-		expect(html).toContain('id="step-fact"');
-		expect(html).toContain('id="step-count"');
+		// Three facts the page can measure: what a machine can prove, how long the review is, and how
+		// much has been said. The step meter that read `0/5 ticked` could not move before approval.
+		expect(html).toContain('id="fact-proof"');
+		expect(html).toContain('id="fact-size"');
+		expect(html).toContain('id="comment-total"');
 		// The coloured scroll rule is gone: the shell splits its two rows with a plain line.
 		expect(html).toContain('<div class="bf-app__rule"></div>');
 		expect(html).toContain('id="keys-dialog"');
@@ -230,10 +233,10 @@ describe("the page's chrome", () => {
 });
 
 describe("the panel each role is owed", () => {
-	test("gives the owner the step meter, the finish block, and no name control", () => {
+	test("gives the owner the measurable facts, the finish block, and no name control", () => {
 		const html = reviewPage();
-		expect(html).toContain('id="step-fact"');
-		expect(html).toContain("Plan steps");
+		expect(html).toContain('id="fact-proof"');
+		expect(html).toContain("Proof");
 		expect(html).toContain("<strong>Approve &amp; run</strong>");
 		expect(html).toContain("<strong>Save feedback</strong>");
 	});

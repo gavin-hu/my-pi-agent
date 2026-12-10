@@ -320,6 +320,7 @@ ${coarsePointer(".review-nav a{min-height:44px;padding-top:0;padding-bottom:0;al
 /* The toolbar keeps the kit's row at every width: the subject takes a row of its own when
    the line cannot hold it, and the page's actions stay in their own bar. */
 ${motionAllowed(".bf-block{transition:background var(--motion-fast) var(--motion-ease)}")}
+
 ${hoverless(".bf-block__add{opacity:1}")}
 /* On paper the document is the whole page: no comment rail to hover, no composer,
    no reading progress, and the comments stay with the blocks they belong to. */
@@ -428,7 +429,7 @@ export function renderReviewPage(data: ReviewPageData): string {
 	// them), the list is the outline, and the foot is the key row. The band's one row is the summary.
 	const railHead = hasOutline
 		? `<div class="bf-panel review-panel review-panel--head">
-${reviewFacts()}
+${reviewFacts(data)}
 ${tabStrip({
 	mode: "filter",
 	id: "review-view",
@@ -533,10 +534,19 @@ ${reloadChip({ title: isViewer ? "Reload to read the plan again" : "Reload to re
  * total. Static placeholders; the client fills them from the blocks it rendered and skips a
  * fact the markup does not carry.
  */
-function reviewFacts(): string {
-	const steps = `
-<div class="review-fact" id="step-fact"><span>Plan steps</span><span class="review-steps"><span class="review-steps__track"><span class="review-steps__fill" id="step-fill"></span></span><span class="review-fact__value" id="step-count">0/0</span></span></div>`;
-	return `<div class="review-facts" id="review-facts">${steps}
-<div class="review-fact"><span>Notes</span><span class="review-fact__value" id="comment-total">0</span></div>
+function reviewFacts(data: ReviewPageData): string {
+	// A step has no done state before approval, so the row that said `0/5 ticked` was a meter that
+	// could not move. These three can: how many checks a machine can prove, how long the review is,
+	// and how much has been said. The client keeps them true as notes are added and a revision lands.
+	const checks = data.promise.filter((line) => line.kind === "check").length;
+	const run = new Set(data.promise.filter((line) => line.kind === "run").map((line) => line.index)).size;
+	const judged = Math.max(0, checks - run);
+	const proof = checks === 0 ? "none" : `${run} run \u00b7 ${judged} judged`;
+	const size = `${data.outline.length} sections \u00b7 ${data.blocks.length} blocks`;
+	const notes = data.notes.length;
+	return `<div class="review-facts" id="review-facts">
+<div class="review-fact"><span>Proof</span><span class="review-fact__value" id="fact-proof">${proof}</span></div>
+<div class="review-fact"><span>Size</span><span class="review-fact__value" id="fact-size">${size}</span></div>
+<div class="review-fact"><span>Notes</span><span class="review-fact__value" id="comment-total">${notes}</span></div>
 </div>`;
 }

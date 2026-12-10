@@ -225,7 +225,7 @@ describe("the notes column", () => {
 
 	test("is a row under the plan on a phone, and not on paper at all", () => {
 		const phone = WEB_NOTES_CSS.slice(WEB_NOTES_CSS.indexOf("@media (max-width:640px)"));
-		expect(phone).toContain("grid-template-rows:minmax(0,1fr) auto");
+		expect(phone).toContain("grid-template-rows:min-content minmax(0,1fr) auto");
 		expect(phone).toContain("position:static");
 		expect(phone).toContain("padding-right:0");
 		expect(WEB_NOTES_CSS).toContain("@media print{.bf-app__aside{display:none}}");
