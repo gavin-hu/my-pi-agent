@@ -161,6 +161,7 @@ ${WEB_ROW_JS}
   function planFrame() {
     return {
       planEl: planEl,
+      threadsEl: notesList,
       outlineList: outlineList,
       focused: document.activeElement,
       blocks: blocks,
@@ -202,7 +203,7 @@ ${WEB_ROW_JS}
    * longer outlive the view that wrote it.
    */
   function syncView() {
-    var counts = applyView(planEl, view);
+    var counts = applyView(planEl, view, notesList);
     var offered = views();
     var reason = offered.indexOf("changed") < 0 ? changedUnavailable() : "";
     // The pressed segment, the one that is off, and the line under them: web-views.ts owns what

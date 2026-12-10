@@ -378,9 +378,8 @@ describe("review plan renderer", () => {
 			null,
 		);
 		// No blocks were reachable through the stub's querySelectorAll, so nothing is focused:
-		// the rule is visible in the frame's own source rather than in a focused node.
-		expect(WEB_PLAN_JS).toContain(
-			"const keepFocus = !!(deps.focused && deps.focused !== planEl && planEl.contains(deps.focused));",
-		);
+		// the rule is visible in the frame's own source rather than in a focused node. The notes
+		// column is the second place a reader's tab stop can be, so it is part of the same rule.
+		expect(WEB_PLAN_JS).toContain("threadsEl !== planEl && threadsEl.contains(deps.focused)");
 	});
 });

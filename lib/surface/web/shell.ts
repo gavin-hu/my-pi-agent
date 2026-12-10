@@ -88,6 +88,10 @@ function notesColumn(): string {
 .bf-app__aside{display:flex;flex-direction:column;min-width:0;min-height:0;overflow:hidden;border-left:1px solid var(--border);background:var(--raised)}
 .bf-aside__head{flex:0 0 auto;border-bottom:1px solid var(--border)}
 .bf-aside__list{flex:1 1 auto;min-height:0;overflow:auto}
+/* A thread is a row of this column, not a part of the document: the measure and the gutter it
+   borrowed to line up under a block belong to the pane, so the column's own padding takes over. */
+.bf-app__aside .bf-comments{max-width:none;margin:0;padding:0 var(--space-4) var(--space-3)}
+.bf-app__aside .bf-comments--orphans{margin-top:0;padding-top:var(--space-3)}
 .bf-aside__foot{flex:0 0 auto;max-height:40vh;overflow:auto;border-top:1px solid var(--border)}
 /* A window too narrow for three tracks keeps the column and gives the pane its width up: the
    notes stay readable and the plan narrows, which is what a drawer over the text cannot promise. */

@@ -181,7 +181,7 @@ describe.skipIf(REVIEW_CHROME === undefined)("the live review", () => {
 			current.rev = "rev-2";
 			local.push("plan");
 			await awaitStatus(page, "The plan changed on disk; showing the new version.");
-			const thread = '#plan .bf-comments[data-line="1"]';
+			const thread = '#review-notes .bf-comments[data-line="1"]';
 			await page.waitForSelector(`${thread} .bf-comment__body`, { timeout: REVIEW_PAINT_MS });
 			expect(await page.textContent(`${thread} .bf-comment__body`)).toContain("worth a word");
 			expect(await page.textContent("#review-state")).toContain("unsaved");

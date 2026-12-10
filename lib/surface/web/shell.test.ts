@@ -226,6 +226,13 @@ describe("the notes column", () => {
 		expect(WEB_NOTES_CSS).not.toContain("@media (max-width:860px)");
 	});
 
+	test("keeps a thread a row of the column, not a part of the document", () => {
+		// The measure and the gutter a thread borrowed to line up under its block belong to the pane,
+		// so the column restates them: without this the cards would hang indented for a document
+		// they no longer sit in.
+		expect(WEB_NOTES_CSS).toContain(".bf-app__aside .bf-comments{max-width:none;margin:0;");
+	});
+
 	test("is a row under the plan on a phone, and not on paper at all", () => {
 		const phone = WEB_NOTES_CSS.slice(WEB_NOTES_CSS.indexOf("@media (max-width:640px)"));
 		expect(phone).toContain("position:static");

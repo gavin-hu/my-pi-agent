@@ -140,10 +140,10 @@ describe("review client", () => {
 	test("puts the tab stop back after it rebuilds the block it was in", () => {
 		// Focus is restored only when the reviewer's own action destroyed it, never on
 		// a repaint the stream caused, and the status region says what happened.
-		// The rule is web-plan.ts's now: focus comes back only when it was inside the plan.
-		expect(REVIEW_CLIENT_JS).toContain(
-			"const keepFocus = !!(deps.focused && deps.focused !== planEl && planEl.contains(deps.focused));",
-		);
+		// The rule is web-plan.ts's now: focus comes back only when it was inside the plan — or in the
+		// notes column beside it, where a card's tab stop lives.
+		expect(REVIEW_CLIENT_JS).toContain("threadsEl.contains(deps.focused)");
+		expect(REVIEW_CLIENT_JS).toContain("keepFocus = !!(");
 		expect(REVIEW_CLIENT_JS).toContain('active.querySelector(".bf-block__add")');
 		expect(REVIEW_CLIENT_JS).toContain("Note added.");
 		expect(REVIEW_CLIENT_JS).toContain("Note updated.");
