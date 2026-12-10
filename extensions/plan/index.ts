@@ -27,16 +27,17 @@ import { assertDeferredPresent } from "../../lib/host/lazy.ts";
 import { sanitizeLine } from "../../lib/base/text.ts";
 import { isPursued, type Goal } from "../../lib/record/goal/record.ts";
 import { PLAN_LEAVE_REQUEST, PLAN_TOGGLE_REQUEST, type PlanModeRequest } from "../../lib/host/mode-entry.ts";
-import { stack } from "../../lib/host/policy.ts";
-import { BASH_TOOL, QUESTION_TOOL, TODO_TOOL } from "../../lib/host/tool-names.ts";
+import { notReadOnly, stack } from "../../lib/host/policy.ts";
+import { BASH_TOOL, PLAN_TOOL, QUESTION_TOOL, TODO_TOOL } from "../../lib/host/tool-names.ts";
 import { clip } from "../../lib/surface/tui/fit.ts";
 import { setChip, STATUS_KEYS } from "../../lib/surface/tui/glyphs.ts";
 import { planModeNotice, registerCommands } from "./commands.ts";
+import type { AskGate } from "./ask.ts";
 import { contractBullets } from "./doc/contract.ts";
 import { declaredFiles, filesDeviation, LANDING_FILES_ARGV, markedFiles } from "./doc/files.ts";
 import { checkMarks, unprovenClaims, extractPlanSteps } from "./doc/projections.ts";
 import { registerPlansCommand } from "./plans-command.ts";
-import { createPlanPolicy, planMode as planRecord } from "./policy.ts";
+import { createPlanPolicy, planAskSubject, planMode as planRecord } from "./policy.ts";
 import { createPlanRuntime } from "./runtime.ts";
 import { registerTools } from "./tools.ts";
 import { branchTodos, unmarkedSteps } from "./todos.ts";
@@ -66,7 +67,9 @@ export function planModeContext(goal?: Goal | null): string {
 	const lines = [
 		PLAN_MODE_MARKER,
 		"",
-		"- Do not modify anything except the plan file: writes, edits and shells are refused while planning.",
+		// One line for the whole policy: what is refused, and what asks a human instead. The three tiers
+		// are the record's (`policy.ts`), and this is the turn's reminder of what they mean in practice.
+		"- Nothing changes the tree: writes, edits, shells and git's writers are refused. `git fetch`, a `board`/`card` write and `memory` ask the human first.",
 		"- Read the repository with the `git` tool: it is active here and takes no shell.",
 		// One line, not the 170 the old one spent: `write` → `present` → `approve` is the tool's own
 		// guideline, and the shape below is what a planning turn actually gets wrong.
@@ -307,12 +310,17 @@ export interface PlanDeps {
 export default function planMode(pi: ExtensionAPI, deps: PlanDeps = {}): void {
 	if (!isExtensionEnabled("plan")) return;
 	const policy = createPlanPolicy(pi);
-	// The gate is the record: `stack` runs the mode's judges and appends the mode's hatch, so the
-	// call that is refused and the line the model reads come from one body. Built once, here, rather
-	// than per call — the tool lookup is the annotation door's, which reads the schema beside the hint.
-	const gate = stack([planRecord(pi)], {
+	// The gate is the record: `stack` composes the modes' tiers and appends the hatch a refusal ends with,
+	// so the call that is refused and the line the model reads come from one body. Built once, here, rather
+	// than per call — the door reads the schema beside the hint.
+	const gate = stack([planRecord()], {
 		tools: (name) => pi.getAllTools().find((tool) => tool.name === name),
 	});
+	// The ask tier's own gate: one dialog per call, a no that holds for the turn, and a yes a person may
+	// make outlive it. Loaded on the first call that needs it, so a session that never reaches the ask
+	// tier pays nothing for the dialog and the extension's static graph keeps its budget.
+	let askGate: Promise<AskGate> | undefined;
+	const ask = (): Promise<AskGate> => (askGate ??= import("./ask.ts").then((module) => module.createAskGate(pi)));
 	const runtime = createPlanRuntime(pi, policy, { entryPath: extensionEntryPath() });
 	// The retention rule, loaded by the first request that needs it: a `context`
 	// filter is not a surface a session start should pay for.
@@ -505,31 +513,33 @@ export default function planMode(pi: ExtensionAPI, deps: PlanDeps = {}): void {
 	});
 
 	/**
-	 * Why a tool call is blocked while planning, or undefined when it may proceed. One answer: the
-	 * record's `check` — the classes, the `readOnlyHint` door read beside the tool's own schema, and
-	 * the one judge that pins delegation read-only.
+	 * Why a tool call is blocked while planning, or undefined when it may proceed. One answer: the record's
+	 * tier — the classes, the door read beside the tool's own schema, the rules a class cannot express —
+	 * and, for `ask`, the human's.
 	 */
-	const blockedReason = (toolName: string, input: unknown): string | undefined => {
-		// Plan's own tool is the sanctioned exception: it is the mode's vocabulary —
-		// `write` saves the artifact, `present` shows it, `approve` signs it, `cancel` restores access, and
-		// `enter` answers "already" — so its actions decide for themselves whether they
-		// apply, and each refuses outside its mode. The source-path check keeps a
-		// same-named tool from another extension from borrowing the exemption.
+	const blockedReason = async (
+		toolName: string,
+		input: unknown,
+		ctx: ExtensionContext,
+	): Promise<string | undefined> => {
+		// Plan's own tool stays sanctioned: its actions decide for themselves whether they apply, and each
+		// refuses outside its mode. The record answers `allow` for the name, and this check is the identity
+		// that makes the answer this extension's — a same-named tool from another entry borrows nothing.
 		if (runtime.isOwnTool(toolName)) return undefined;
-		const refusal = gate.check(toolName, input);
-		if (refusal === undefined) return undefined;
-		// One sentence: the mode's name, the record's reason, and the hatch it ends with. No judge
-		// words its own prefix any more, so there is nothing to branch on.
-		return `${REFUSAL_PREFIX}${refusal.reason}`;
+		if (toolName === PLAN_TOOL) return `${REFUSAL_PREFIX}${notReadOnly(toolName)} ${gate.hatch()}`;
+		const verdict = gate.verdict(toolName, input);
+		if (verdict.tier === "allow") return undefined;
+		if (verdict.tier === "deny") return `${REFUSAL_PREFIX}${verdict.why}`;
+		const declined = await (await ask()).allow(ctx, planAskSubject(toolName, input), verdict);
+		return declined === undefined ? undefined : `${REFUSAL_PREFIX}${declined}`;
 	};
 
-	// Block anything that is not read-only while planning. The active-set gating
-	// above hides most of these; this is the second layer for tools already
-	// declared in an in-flight request, and the guard for tools we did not know
-	// about when the extension loaded (MCP servers, future extensions).
-	pi.on("tool_call", async (event) => {
+	// Answer every call by its tier while planning: `allow` runs, `ask` prompts, `deny` is refused with the
+	// hatch. The active-set gating above hides the deny tier; this is the guard for a tool already declared
+	// in an in-flight request, and for the tools nobody knew about when the extension loaded.
+	pi.on("tool_call", async (event, ctx) => {
 		if (!runtime.isEnabled()) return undefined;
-		const reason = blockedReason(event.toolName, event.input);
+		const reason = await blockedReason(event.toolName, event.input, ctx);
 		return reason ? { block: true, reason } : undefined;
 	});
 

@@ -144,8 +144,40 @@ export const READ_DOC_TOOL = "read_doc";
  */
 export const WEB_SEARCH_TOOL = "web_search";
 
-/** The `web_fetch` tool, shared the same way as {@link WEB_SEARCH_TOOL}. */
+/**
+ * The `web_fetch` tool, shared the same way as {@link WEB_SEARCH_TOOL}.
+ */
 export const WEB_FETCH_TOOL = "web_fetch";
+
+/**
+ * The `memory` tool: a durable note the human reads later, so plan mode asks before one is written.
+ * `lib/host/policy.ts` classifies it and plan mode's record names it, so the spelling is here.
+ */
+export const MEMORY_TOOL = "memory";
+
+/**
+ * The `open_path` tool, which opens a file in the human's editor: `session` class with the plan file,
+ * and the one ask plan mode's record lifts to `allow`.
+ */
+export const OPEN_PATH_TOOL = "open_path";
+
+/**
+ * The `code_review` tool. Its `new` and `run` verbs start a review command in a worktree, so plan mode
+ * refuses it by name — the class it lands in is the board's, and a class cannot tell that apart.
+ */
+export const CODE_REVIEW_TOOL = "code_review";
+
+/**
+ * The `send_wechat` tool: the one call that reaches a device the session does not own, so its class is
+ * `remote` and no mode that refuses the tree grants it.
+ */
+export const SEND_WECHAT_TOOL = "send_wechat";
+
+/**
+ * The `worktree` tool. It moves the checkout, which is the `tree` class, and it is classified with the
+ * writers rather than with the readers.
+ */
+export const WORKTREE_TOOL = "worktree";
 
 /**
  * The tools whose payload is text the model chose, sent to a third party: a request body
