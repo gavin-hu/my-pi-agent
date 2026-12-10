@@ -32,7 +32,7 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, test } from "bun:test";
-import { MEMBER_TOOLS } from "../extensions/board/index.ts";
+import { ROUND_TOOLS } from "../lib/host/tool-names.ts";
 
 const root = join(import.meta.dir, "..");
 const english = readFileSync(join(root, "README.md"), "utf-8");
@@ -239,12 +239,14 @@ describe("the coordination surface", () => {
 	/** The page wraps its lines, so a phrase is matched against a flattened copy. */
 	const flat = page.replace(/\s+/g, " ");
 
-	test("names every tool the team offers, so the guide is not a sample", () => {
-		const missing = MEMBER_TOOLS.filter((name) => !page.includes(`\`${name}\``));
-		expect(missing, "MEMBER_TOOLS holds a tool the board page does not name").toEqual([]);
+	test("names every tool the round offers, so the guide is not a sample", () => {
+		const missing = ROUND_TOOLS.filter((name) => !page.includes(`\`${name}\``));
+		expect(missing, "ROUND_TOOLS holds a tool the board page does not name").toEqual([]);
 	});
 
-	test("says the set is membership's, and that nothing else hides a tool", () => {
-		expect(flat, "the board page no longer states the surface's rule").toContain("nothing else hides a tool");
+	test("says the set is the build's, and that a closed surface says so", () => {
+		expect(flat, "the board page no longer states the surface's rule").toContain(
+			"every session — the build ships them",
+		);
 	});
 });

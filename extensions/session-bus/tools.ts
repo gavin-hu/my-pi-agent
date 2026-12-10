@@ -16,6 +16,7 @@
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { type Static, Type } from "typebox";
 import { StringEnum } from "../../lib/host/tool-schema.ts";
+import { JOIN_LABEL } from "../../lib/base/round.ts";
 import { notDeliveredLine, sendOutcome } from "../../lib/record/session/client.ts";
 import { askId, askText, DEFAULT_QUESTION, MAX_MESSAGE_TEXT, MESSAGE_KINDS } from "../../lib/record/session/mail.ts";
 import { SEPARATORS } from "../../lib/surface/tui/glyphs.ts";
@@ -100,17 +101,18 @@ type SessionArgs = Static<typeof SessionParams>;
 
 /** What the tool is and what it guarantees: the verbs, and the door it does not open. */
 export const SESSION_DESCRIPTION =
-	"Sessions: `status`, `send`, `read`, `withdraw`, `discard`. Join is a person's (`/team join`).";
+	"Sessions: `status`, `send`, `read`, `withdraw`, `discard`. Sending needs a joined round; reading does not: " +
+	`${JOIN_LABEL}.`;
 
 /** The one line in the system prompt's tools list, not a copy of the description. */
-export const SESSION_SNIPPET = "Coordinate parallel sessions: status, send, read, discard.";
+export const SESSION_SNIPPET = "Coordinate sessions: status, send, read, discard.";
 
 /** When, in what order, and what never to put on the wire. */
 export const SESSION_GUIDELINES = [
-	"Mail waits for the peer's next turn: a `sleep` holds that turn. End the turn after a send.",
+	"Mail waits for the peer's next turn.",
 	"`event` for a change a peer needs; `ask` when you need an answer.",
 	"Never put credentials or secrets in a session-bus message.",
-	"A discarded message cannot be recovered: read it first.",
+	"A discarded message cannot be recovered.",
 ];
 
 /**

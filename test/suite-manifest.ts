@@ -115,6 +115,7 @@ export const EXTENSION_SUITES: Record<string, readonly string[]> = {
 		"card/rules",
 		"card/seat-text",
 		"card/session",
+		"card/round-rule",
 		"card/settings-root",
 		"card/shelved",
 		"card/signature",

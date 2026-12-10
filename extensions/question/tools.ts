@@ -33,9 +33,8 @@ export function registerTools(pi: ExtensionAPI): void {
 		name: TOOL_NAME,
 		label: "Ask user",
 		description:
-			"Ask the user one or more questions and wait for their answer. Each question offers up to four labelled " +
-			"options plus a free-form 'Other' answer, and `multiSelect` allows several selections; a question with no " +
-			"options asks for free-form text.",
+			"Ask the user one or more questions and wait for their answer. A run with no person reachable — " +
+			"`print`, `json` — answers that instead of asking, so the call still says what happened.",
 		promptSnippet: "Ask the user a structured question and wait for the answer.",
 		promptGuidelines: [
 			"Use question when a decision needs the user's input — a preference, a missing requirement, or a choice between approaches — instead of guessing.",
@@ -44,7 +43,6 @@ export function registerTools(pi: ExtensionAPI): void {
 		],
 		parameters: QuestionParams,
 		exposure: "model-only",
-		defaultActive: false,
 		annotations: { readOnlyHint: true, openWorldHint: false },
 		executionMode: "sequential",
 

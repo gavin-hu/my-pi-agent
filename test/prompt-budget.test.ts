@@ -27,6 +27,7 @@ import { WECHAT_CHANNEL_PROMPT } from "../extensions/wechat/text/channel.ts";
 import { formatWorktreeSection } from "../extensions/git/worktree/index.ts";
 import type { WorktreeState } from "../extensions/git/worktree/state.ts";
 import { CARD_VERBS } from "../lib/record/workflow/actions.ts";
+import { JOIN_LABEL } from "../lib/base/round.ts";
 import { numberedCard } from "./helpers/fixtures/board-cards.ts";
 import { type RegisteredTool, registeredTools } from "./helpers/registered.ts";
 
@@ -161,7 +162,7 @@ const CEILINGS: readonly Ceiling[] = [
 	// 3,136 → 2,588 for #1418: the `action` field stopped printing the verb list a second time — the
 	// description carries it, as `card`'s always has — and three field sentences gained the fact the
 	// boundary enforces, which cost less than the copy did. Guidelines 262 → 228, the longest 102 → 91.
-	{ tool: "board", max: 2_588, guidelines: 228, longest: 91 },
+	{ tool: "board", max: 2_529, guidelines: 146, longest: 67 },
 	// A new row, and the whole of what a card costs: sixteen verbs, one required id, and the workflow
 	// order no single verb doc can state. 4,902 → 4,896 when `hand` gained the clause that says why it
 	// needs a team where `take` does not: the cost was paid by `release`, whose doc restated the `from`
@@ -179,7 +180,7 @@ const CEILINGS: readonly Ceiling[] = [
 	// nothing" — `add`'s fact, and wrong on `edit`, where absent keeps the kind the card already has.
 	// 4,510 → 4,508 for #1426: the five fields a verb refuses when absent say so, paid by `action`'s third
 	// copy of the id rule and by `hand`'s duplicate of `to` — a marker costs less than a restatement.
-	{ tool: "card", max: 4_508, guidelines: 297, longest: 125 },
+	{ tool: "card", max: 4_508, guidelines: 242, longest: 106 },
 	// 2,095 was the reader alone: ten verbs, one path field, and a description that listed them by hand.
 	// The write half measures 3,229, and the raise is what it buys: six verbs with the doc sentence each
 	// one publishes, four bounded fields, and a description generated from the table instead of written
@@ -205,7 +206,7 @@ const CEILINGS: readonly Ceiling[] = [
 	// 1,688 to 1,687 at the one-tool-per-noun landing: `inbox` left the verb list and the `ask` kind
 	// arrived, and the description, the `action` doc and the second bullet were rewritten to pay for
 	// the exchange, so the surface fell by a character rather than keeping the old number.
-	{ tool: "session", max: 1_687, guidelines: 275, longest: 121 },
+	{ tool: "session", max: 1_642, guidelines: 202, longest: 65 },
 	// 5,575 -> 5,132 when the promise became four schema fields and the 39-line example left the
 	// description for the context injected while planning: the shape is read where it is written.
 	// 5,132 -> 3,576 at #1303: `exit` became the ask and the sign, so the paragraph describing its
@@ -234,7 +235,9 @@ const CEILINGS: readonly Ceiling[] = [
 	// 1,889 -> 1,857 when `scope` stopped claiming it is used by four actions: `list` reads it too,
 	// and the sentence that named the four was longer than the one that names what the field does.
 	{ tool: "memory", max: 1_857, guidelines: 474, longest: 108 },
-	{ tool: "question", max: 1_639, guidelines: 380, longest: 144 },
+	// 1,639 → 1,581 for #1621: the description gained the no-UI answer it now keeps in every session,
+	// paid by the paragraph restating what `options`, `multiSelect` and an absent `options` already say.
+	{ tool: "question", max: 1_581, guidelines: 380, longest: 144 },
 	{ tool: "send_wechat", max: 1_232, guidelines: 390, longest: 178 },
 	{ tool: "code_review", max: 1_143, guidelines: 293, longest: 102 },
 	// Measured at the commit that published the caps (#898): the row exists so the sentence naming the
@@ -327,9 +330,10 @@ describe("the session tool surface", () => {
 		for (const action of ["status", "send", "read"]) {
 			expect(tool.description).toContain(`\`${action}\``);
 		}
-		// Neither membership nor a path claim is one of them: the description names the two doors
-		// instead, once, so a model reads where each lives rather than discovering it from a refusal.
-		expect(tool.description).toContain("`/team join`");
+		// Neither membership nor a path claim is one of them: the description names the door instead,
+		// once and from the round's own constant, so a model reads where it lives rather than discovering
+		// it from a refusal.
+		expect(tool.description).toContain(JOIN_LABEL);
 	});
 
 	test("says what the one read does, in the field the verb is chosen in", async () => {

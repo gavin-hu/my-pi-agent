@@ -21,7 +21,7 @@ import type { Verification } from "../../../lib/record/board/contract.ts";
 import type { Lane } from "../../../lib/record/board/lane.ts";
 import { resolveEffectiveCwd } from "../../../lib/host/env.ts";
 import { attempt } from "../../../lib/base/errors.ts";
-import { createDeliver, type Deliver } from "../../../lib/record/session/client.ts";
+import { busLoaded, createDeliver, type Deliver } from "../../../lib/record/session/client.ts";
 import type { ToolFailure, ToolResult } from "../../../lib/host/tool-result.ts";
 import { textResult } from "../../../lib/host/tool-result.ts";
 import { type AnyVerb, normalize, VERBS, type Verbs } from "../../../lib/record/workflow/actions.ts";
@@ -141,6 +141,23 @@ export async function openCall<Verb extends string, Args extends { action?: unkn
 		return { ok: false, result: refusal(action as AnyVerb, { label: verbs.tool }, known.error) };
 	}
 	const me = actorOf(known.value);
+	// The round's rule, answered once for both surfaces and before any argument is read: the tools are
+	// registered in every session (#1621), so a session on no team gets this sentence instead of a
+	// missing tool. It is the same sentence its description opens with — `notOnTeam` is the cause plus
+	// `JOIN_DOORS`, and the description is `ROUND_CLOSED` over the same constant — because a refusal that
+	// only says no leaves a model guessing whether the tool is broken, forbidden, or waiting for a join.
+	//
+	// Keyed on the build, not the session: with no bus loaded there is no round to be on, so a build that
+	// ships the board alone keeps working as the solo work list it is. A roster that cannot be read
+	// allows the call — a board that cannot be read gates nothing, and a filesystem hiccup is the wrong
+	// failure direction for a claim.
+	if (busLoaded(pi)) {
+		const { membershipAt, notOnTeam } = await runtime.defer.join.get();
+		const answer = await membershipAt(runtime, ctx).catch(() => undefined);
+		if (answer !== undefined && answer.kind !== "member") {
+			return { ok: false, result: refusal(action as AnyVerb, me, notOnTeam(answer)) };
+		}
+	}
 	// Before the store and before any card: a refused call has done nothing, so it cannot have read a
 	// card, joined anything, or sent a message on its way to the refusal.
 	const { strayField } = await import("../../../lib/host/stray-fields.ts");
