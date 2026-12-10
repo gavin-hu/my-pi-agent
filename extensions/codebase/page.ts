@@ -17,6 +17,7 @@
 
 import { realpathSync } from "node:fs";
 import { type ArmTimer, defaultTimer } from "../../lib/host/timer.ts";
+import type { PageHolder } from "./doors/browse.ts";
 import {
 	eventHeaders,
 	jsonError,
@@ -92,7 +93,10 @@ export type PageOutcome = { kind: "served"; page: Page } | { kind: "refused"; re
 
 export interface PageOptions {
 	root: string;
-	config: ServeConfig;
+	/** The tree's config; omitted, the holder reads it from `cwd`. */
+	config?: ServeConfig;
+	/** The directory a page with no config reads its one from. */
+	cwd?: string;
 	mount: MountSource;
 	/** The Pi session asking, so the prefixes land on this session's socket. */
 	session: string;
@@ -163,6 +167,7 @@ function aliasFor(view: View): LoopbackHandler {
  * page whose second alias cannot be mounted releases the first rather than serving half of itself.
  */
 export async function openPage(options: PageOptions): Promise<PageOutcome> {
+	if (options.config === undefined) throw new Error("a page needs its config, or the holder must fill it");
 	const { config } = options;
 	let current: { root: string } & PageReaders = {
 		root: realpathSync.native(options.root),
@@ -220,17 +225,17 @@ export async function openPage(options: PageOptions): Promise<PageOutcome> {
 		if (reviewHandler === undefined || builtFor !== part) {
 			builtFor = part;
 			reviewHandler = createReviewHandler({
-					store: part.store,
-					current: part.current,
-					base: href(REVIEW),
-					streams,
-					notify: {
-						review: (review) => streams.broadcast(JSON.stringify({ review }), { event: "review" }),
-						moved: () => streams.broadcast(JSON.stringify({ moved: true }), { event: "moved" }),
-					},
-					...(part.onSent === undefined ? {} : { onSent: part.onSent }),
-				});
-			}
+				store: part.store,
+				current: part.current,
+				base: href(REVIEW),
+				streams,
+				notify: {
+					review: (review) => streams.broadcast(JSON.stringify({ review }), { event: "review" }),
+					moved: () => streams.broadcast(JSON.stringify({ moved: true }), { event: "moved" }),
+				},
+				...(part.onSent === undefined ? {} : { onSent: part.onSent }),
+			});
+		}
 		return reviewHandler(request);
 	};
 	const tree: BrowseRoute =
@@ -350,47 +355,8 @@ export async function openPage(options: PageOptions): Promise<PageOutcome> {
 	};
 }
 
-/** A session's page: one at a time, whichever door asked for it first. */
-export interface PageHolder {
-	/** The page this session is serving, or undefined. */
-	current(): Page | undefined;
-	/**
-	 * The page, opening it when this session has none. Both doors call this, so `/browse` and
-	 * `/review` are one page rather than two mounts that would refuse each other; the second
-	 * caller's options are ignored but for the diff's state, which is late-bound.
-	 */
-	ensure(options: PageOptions): Promise<PageOutcome>;
-	/** End the session's page, if it has one. Idempotent. */
-	release(): Promise<void>;
-	/** Forget `page` without closing it, for a caller that closed its own reference. */
-	forget(page: Page): void;
-}
-
 /**
- * One holder per extension instance, made by the entry.
- *
- * Not module state: two sessions in one process — a card's second pane, a WeChat peer — each serve
- * their own page, and a module-level holder would hand the second one the first one's address. A
- * door opened on its own (a suite, a command) gets one of its own, which is the same guarantee.
+ * A session's page, as both doors name it: the type only, because the entry may not load this
+ * module to register a command. The holder itself is made by the tree's door.
  */
-export function createPageHolder(): PageHolder {
-	let held: Page | undefined;
-	const holder: PageHolder = {
-		current: () => held,
-		async ensure(options) {
-			if (held !== undefined) return { kind: "served", page: held };
-			const outcome = await openPage({ ...options, page: holder });
-			if (outcome.kind === "served") held = outcome.page;
-			return outcome;
-		},
-		async release() {
-			const page = held;
-			held = undefined;
-			await page?.close();
-		},
-		forget(page) {
-			if (held === page) held = undefined;
-		},
-	};
-	return holder;
-}
+export type { PageHolder } from "./doors/browse.ts";

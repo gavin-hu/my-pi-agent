@@ -110,7 +110,7 @@ describe("opening the page", () => {
 		const second = await session.open({}, ctx);
 		expect(second.kind === "open" && second.status.url).toBe(first.status.url);
 		// One page and its two aliases: the address, and the old ones still landing on it.
-	expect(mounted.state.specs.map((spec) => spec.prefix)).toEqual(["/codebase", "/files", "/review"]);
+		expect(mounted.state.specs.map((spec) => spec.prefix)).toEqual(["/codebase", "/files", "/review"]);
 
 		await session.close();
 		expect(mounted.state.released).toBe(3);
@@ -235,7 +235,7 @@ describe("opening the page", () => {
 		// The page is still the reader's, so the refusal names where it still is.
 		expect(refused.reason).toContain(`still open at ${first.status.url}`);
 		// One page and its two aliases: the address, and the old ones still landing on it.
-	expect(mounted.state.specs.map((spec) => spec.prefix)).toEqual(["/codebase", "/files", "/review"]);
+		expect(mounted.state.specs.map((spec) => spec.prefix)).toEqual(["/codebase", "/files", "/review"]);
 		await session.close();
 	});
 

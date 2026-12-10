@@ -22,7 +22,7 @@ import {
 	textResponse,
 } from "../../../../lib/surface/http/index.ts";
 import { createStreams } from "../../../../lib/surface/stream/server.ts";
-import { LIVE_MAX_CLIENTS, IDLE_STOP_MS, type ServeConfig } from "../../config/browse.ts";
+import { LIVE_MAX_CLIENTS, type ServeConfig } from "../../config/browse.ts";
 import { createFileIndex } from "../../tree/files.ts";
 import type { GitDiffProvider, GitStatusProvider } from "../../diff/repo.ts";
 import { createLiveStatus } from "./live.ts";
@@ -72,10 +72,6 @@ export interface FileServerOptions {
 	git?: GitStatusProvider;
 	/** Read-only change list for the chip, the markers and the review link; omitted when unavailable. */
 	diff?: GitDiffProvider;
-	/** Called once the last page has been gone for `idleStopMs`; omitted, the mount waits for `close()`. */
-	onIdle?: () => void;
-	/** Grace before `onIdle`, in ms; defaults to `IDLE_STOP_MS`. */
-	idleStopMs?: number;
 	/** Override the request handler (tests). */
 	handler?: typeof handleRequest;
 }
@@ -132,9 +128,6 @@ export async function createFileServer(options: FileServerOptions): Promise<File
 	const outcome: MountOutcome = await options.mount({
 		session: options.session,
 		prefix: FILES_BASE,
-		...(options.onIdle === undefined
-			? {}
-			: { idle: { ms: options.idleStopMs ?? IDLE_STOP_MS, onIdle: options.onIdle } }),
 		async handler(request) {
 			requests += 1;
 			let result: ServeResponse;

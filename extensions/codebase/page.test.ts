@@ -9,6 +9,7 @@
 import { describe, expect, test } from "bun:test";
 import type { LoopbackHandler, LoopbackRequest, MountSource, MountSpec } from "../../lib/surface/http/index.ts";
 import { makeFixture, type Fixture } from "../../test/helpers/fixtures/file-browse.ts";
+import { graceTimer } from "../../test/helpers/fixtures/http.ts";
 import { afterAll, beforeAll } from "bun:test";
 import { openPage, PAGE_GRACE_MS } from "./page.ts";
 import { DEFAULT_CONFIG } from "./config/browse.ts";
@@ -157,5 +158,36 @@ describe("the codebase page's mounts", () => {
 		});
 		expect(typeof reply.result.status).toBe("number");
 		expect(handleRequest).toBeInstanceOf(Function);
+	});
+
+	test("ends itself when its last tab has gone for the grace, which is the tree's only ending", async () => {
+		const spy = mountSpy();
+		const timer = graceTimer();
+		const abandoned: number[] = [];
+		const outcome = await openPage({
+			...root(),
+			mount: spy.source,
+			session: "s1",
+			schedule: timer.timer,
+			dropGraceMs: 1500,
+			onAbandoned: () => abandoned.push(1),
+			handler: async () => ({ status: 200, headers: {}, body: "tree" }),
+		});
+		if (outcome.kind !== "served") throw new Error(outcome.reason);
+		const page = spy.handlerOf("/codebase");
+		const opening = await page({
+			method: "GET",
+			url: "/events",
+			headers: { host: "127.0.0.1:4780" },
+			body: "",
+		});
+		expect(opening.result.stream).toBe(true);
+		// A tab attaches, then goes: the grace is armed by the last detach and ends the page.
+		const detach = opening.openSink?.({ write: () => {}, end: () => {} });
+		detach?.();
+		expect(timer.armed).toBe(1);
+		expect(abandoned).toEqual([]);
+		timer.fire();
+		expect(abandoned).toEqual([1]);
 	});
 });
