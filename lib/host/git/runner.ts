@@ -23,6 +23,11 @@ export interface RunGitOptions {
 	cwd: string;
 	timeoutMs?: number;
 	/**
+	 * The turn's abort: a call that outlives the turn is stopped with it. `pi.exec` takes it, so a
+	 * caller through this seam keeps the abort the direct call had.
+	 */
+	signal?: AbortSignal;
+	/**
 	 * Extra environment for this call (used for `GIT_INDEX_FILE`). `pi.exec` has
 	 * no env option, so the runner applies these to `process.env` for the
 	 * duration of the call and restores them afterwards. That is process-wide:
@@ -74,6 +79,7 @@ export function createExecRunner(pi: Pick<ExtensionAPI, "exec">): RunGit {
 			const result = await pi.exec("git", args, {
 				cwd: options.cwd,
 				...(options.timeoutMs !== undefined ? { timeout: options.timeoutMs } : {}),
+				...(options.signal === undefined ? {} : { signal: options.signal }),
 			});
 			return { stdout: result.stdout, stderr: result.stderr, code: result.code, killed: result.killed };
 		} finally {
