@@ -81,6 +81,41 @@ export const CODEBASE_KEYS: readonly KeyRow[] = [
 	{ key: "Escape", label: "Esc", what: "Close a composer, a dialog, or the sheet", action: "escape" },
 ];
 
+/**
+ * The map, as the script a client carries.
+ *
+ * A spliced body cannot import, so the rows travel as JSON and the lookup is written once here rather
+ * than twice in two clients: a key that is not in the map is a key the page does not have, and that
+ * is only true if the handler asks the map instead of listing keys of its own.
+ *
+ * The modifier rows are matched separately, because `⌘K` and `k` are two bindings and an unmodified
+ * press must never reach the chord's action. Shift is *not* a modifier here: `⇧R` is its own row with
+ * its own `key`, which is what `event.key` reports for it.
+ */
+export function keysClientJs(view: View["id"]): string {
+	const rows = keysFor(view).map((row) => ({
+		key: row.key,
+		action: row.action,
+		...(row.modifier === undefined ? {} : { modifier: row.modifier }),
+	}));
+	return `\tvar PAGE_KEYS = ${JSON.stringify(rows)};
+
+	// The one lookup: the event's key against the map, chords first, and an unmodified press never
+	// reaching a chord's action.
+	function pageKeyAction(event) {
+		var chord = event.ctrlKey || event.metaKey;
+		for (var i = 0; i < PAGE_KEYS.length; i += 1) {
+			var row = PAGE_KEYS[i];
+			if (row.modifier === "mod") {
+				if (chord && event.key.toLowerCase() === row.key.toLowerCase()) return row.action;
+			} else if (!chord && !event.altKey && event.key === row.key) {
+				return row.action;
+			}
+		}
+		return null;
+	}`;
+}
+
 /** The keys one view answers: its own, then the page's. */
 export function keysFor(view: View["id"]): readonly KeyRow[] {
 	return CODEBASE_KEYS.filter((row) => row.views === undefined || row.views.includes(view));

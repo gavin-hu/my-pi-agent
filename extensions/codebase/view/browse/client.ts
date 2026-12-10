@@ -19,6 +19,8 @@ import { keysDialogScript } from "../../../../lib/surface/page/keys.ts";
 import { THEME_TOGGLE_JS } from "../../../../lib/surface/page/theme.ts";
 import { PATH_REF_JS, PLURAL_JS } from "../../../../lib/base/text.ts";
 import { CODE_WRAP_JS } from "../wrap.ts";
+import { keysClientJs } from "../../shell/keys.ts";
+import { REVIEW, viewHref } from "../../shell/views.ts";
 import { LIVE_CLIENT_JS } from "./live-client.ts";
 import { PALETTE_CLIENT_JS } from "./palette.ts";
 import { TREE_CLIENT_JS } from "./tree.ts";
@@ -284,44 +286,46 @@ ${PALETTE_CLIENT_JS}
 		if (next) window.location.assign(next.getAttribute("href") || next.href);
 	}
 
-	document.addEventListener("keydown", function (event) {
-		if (window.bfPalette && window.bfPalette.isOpen()) {
-			if (event.key === "Escape") {
-				event.preventDefault();
-				window.bfPalette.close();
+		// The map, and where the switch leads: the one vocabulary this handler reads.
+		${keysClientJs("browse")}
+		var REVIEW_HREF = ${JSON.stringify(viewHref(REVIEW))};
+
+		document.addEventListener("keydown", function (event) {
+			if (window.bfPalette && window.bfPalette.isOpen()) {
+				if (event.key === "Escape") {
+					event.preventDefault();
+					window.bfPalette.close();
+				}
+				return;
 			}
-			return;
-		}
-		if (window.bfKeys.isOpen()) return;
-		var target = event.target;
-		var editable = target && (target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.isContentEditable);
-		if (editable) return;
-		if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k") {
-			event.preventDefault();
-			window.bfPalette.open();
-			return;
-		}
-		if (event.metaKey || event.ctrlKey || event.altKey) return;
-		if (event.key === "/") {
-			event.preventDefault();
-			window.bfPalette.open();
-		} else if (event.key === "?") {
-			event.preventDefault();
-			window.bfKeys.toggle();
-		} else if (event.key === "u" && wrapToggle) {
-			event.preventDefault();
-			wrapToggle.click();
-		} else if (event.key === "y" && document.getElementById("copy-reference")) {
-			event.preventDefault();
-			copyReference();
-		} else if (event.key === "r" && document.querySelector(".browse-head-actions .bf-tabs")) {
-			event.preventDefault();
-			toggleRaw();
-		} else if (event.key === "-" && document.getElementById("fold-all")) {
-			event.preventDefault();
-			document.getElementById("fold-all").click();
-		}
-	});
+			if (window.bfKeys.isOpen()) return;
+			var target = event.target;
+			var editable = target && (target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.isContentEditable);
+			if (editable) return;
+			var action = pageKeyAction(event);
+			if (action === "filter") {
+				event.preventDefault();
+				window.bfPalette.open();
+			} else if (action === "sheet") {
+				event.preventDefault();
+				window.bfKeys.toggle();
+			} else if (action === "wrap" && wrapToggle) {
+				event.preventDefault();
+				wrapToggle.click();
+			} else if (action === "copy-ref" && document.getElementById("copy-reference")) {
+				event.preventDefault();
+				copyReference();
+			} else if (action === "fold-all" && document.getElementById("fold-all")) {
+				event.preventDefault();
+				document.getElementById("fold-all").click();
+			} else if (action === "view-review") {
+				event.preventDefault();
+				window.location.assign(REVIEW_HREF);
+			} else if (action === "reload") {
+				event.preventDefault();
+				window.location.reload();
+			}
+		});
 
 ${LIVE_CLIENT_JS}})();
 `;
