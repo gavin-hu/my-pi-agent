@@ -14,6 +14,7 @@
  */
 
 import type { Review } from "../comment/store.ts";
+import { plural } from "../../../lib/base/text.ts";
 
 /** The work a scope change would discard: comments still in draft, and files marked reviewed. */
 export function scopeWork(review: Review): { drafts: number; marks: number } {
@@ -27,8 +28,8 @@ export function scopeWork(review: Review): { drafts: number; marks: number } {
 export function scopeRefusal(review: Review, label: string): string {
 	const { drafts, marks } = scopeWork(review);
 	const has = [
-		drafts > 0 ? `${drafts} draft comment${drafts === 1 ? "" : "s"}` : "",
-		marks > 0 ? `${marks} file${marks === 1 ? "" : "s"} marked reviewed` : "",
+		drafts > 0 ? plural(drafts, "draft comment") : "",
+		marks > 0 ? `${plural(marks, "file")} marked reviewed` : "",
 	].filter((part) => part !== "");
 	// Every action in the sentence is one the reviewer can take from the page itself.
 	const actions = [drafts > 0 ? "send the drafts" : "", marks > 0 ? "clear the marks" : ""].filter(

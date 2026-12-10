@@ -185,7 +185,7 @@ export const PALETTE_CLIENT_JS = `	// Quick open: a fuzzy path palette backed by
 		});
 		if (hint) paletteStatus.textContent = hint;
 		else if (results.length === 0) paletteStatus.textContent = noMatchText();
-		else paletteStatus.textContent = results.length + (results.length === 1 ? " match" : " matches");
+		else paletteStatus.textContent = plural(results.length, "match");
 		updateActive();
 	}
 
@@ -218,7 +218,7 @@ export const PALETTE_CLIENT_JS = `	// Quick open: a fuzzy path palette backed by
 		if (paletteSkipped.length === 0) return "No matches";
 		// A one-file project is a real root, and "1 files" is the kind of detail a reader reads
 		// as a bug in the page rather than in their tree.
-		var counted = paletteTotal === 1 ? "1 file" : paletteTotal + " files";
+		var counted = plural(paletteTotal, "file");
 		return "No matches in " + counted + "; " + joinNames(paletteSkipped) + " not searched.";
 	}
 

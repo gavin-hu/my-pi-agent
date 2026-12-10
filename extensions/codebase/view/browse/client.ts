@@ -17,6 +17,7 @@ import { CLIENT_BASE_JS } from "../../../../lib/surface/page/client/base.ts";
 import { CLIENT_RUNTIME_JS, RUNTIME_PROVIDES } from "../../../../lib/surface/page/client-script.ts";
 import { keysDialogScript } from "../../../../lib/surface/page/keys.ts";
 import { THEME_TOGGLE_JS } from "../../../../lib/surface/page/theme.ts";
+import { PATH_REF_JS, PLURAL_JS } from "../../../../lib/base/text.ts";
 import { CODE_WRAP_JS } from "../wrap.ts";
 import { LIVE_CLIENT_JS } from "./live-client.ts";
 import { PALETTE_CLIENT_JS } from "./palette.ts";
@@ -44,6 +45,8 @@ export function browseFragments(): Fragment[] {
 			source: CODE_WRAP_JS,
 			into: { host: "browse", at: "__CODE_WRAP__" },
 		},
+		{ name: "plural", provides: ["plural"], source: PLURAL_JS, into: { host: "browse", at: "__PLURAL__" } },
+		{ name: "pathRef", provides: ["pathRef"], source: PATH_REF_JS, into: { host: "browse", at: "__PATH_REF__" } },
 		{ name: "theme", provides: [], source: THEME_TOGGLE_JS, into: { host: "browse", at: "__THEME_TOGGLE__" } },
 		{
 			name: "keysDialog",
@@ -51,7 +54,12 @@ export function browseFragments(): Fragment[] {
 			source: keysDialogScript("keys-open"),
 			into: { host: "browse", at: "__KEYS_DIALOG__" },
 		},
-		{ name: "browse", provides: [], needs: ["pageBase", "codeWrap", ...RUNTIME_PROVIDES], source: browseSource },
+		{
+			name: "browse",
+			provides: [],
+			needs: ["pageBase", "codeWrap", "pathRef", "plural", ...RUNTIME_PROVIDES],
+			source: browseSource,
+		},
 	];
 }
 
@@ -61,8 +69,10 @@ const browseSource = `(function () {
 __CLIENT_BASE__
 	/* The kit's browser runtime, which the live chip's painter comes from. */
 __CLIENT_RUNTIME__
-	/* The wrap control both drawings bind. */
+	/* The wrap control both drawings bind, and the two spellings lib already owns. */
 __CODE_WRAP__
+__PATH_REF__
+__PLURAL__
 	var rows = Array.prototype.slice.call(document.querySelectorAll("table.bf-table tbody tr"));
 ${TREE_CLIENT_JS}
 	Array.prototype.forEach.call(document.querySelectorAll("img.bf-table__thumb"), function (img) {
@@ -220,8 +230,7 @@ ${PALETTE_CLIENT_JS}
 
 	function referenceText() {
 		if (!reference || !reference.path) return "";
-		var span = reference.start === reference.end ? String(reference.start) : reference.start + "-" + reference.end;
-		return reference.path + ":" + span;
+		return pathRef(reference.path, reference.start, reference.end);
 	}
 
 	function captureReference() {

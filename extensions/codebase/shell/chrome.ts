@@ -14,6 +14,7 @@ import { chip, liveChip, reloadChip } from "../../../lib/surface/page/atoms.ts";
 import type { GitStatus } from "../diff/repo.ts";
 import type { ChangeIndex } from "../transport/browse/live.ts";
 import { escaped } from "../../../lib/base/html.ts";
+import { plural } from "../../../lib/base/text.ts";
 
 /** The header's git chip: the branch, or the detached head; changes are the changes chip's job. */
 export function renderGit(git: GitStatus | undefined): string {
@@ -75,7 +76,7 @@ export function renderChanges(summary: ChangeIndex | undefined, live: LivePage |
 	if (count <= 0) {
 		return live ? `<span class="bf-tag browse-changes" id="browse-changes" hidden></span>` : "";
 	}
-	const label = `${count} change${count === 1 ? "" : "s"}`;
+	const label = plural(count, "change");
 	const insertions = summary?.insertions ?? 0;
 	const deletions = summary?.deletions ?? 0;
 	const totals =

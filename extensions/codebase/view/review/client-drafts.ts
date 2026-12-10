@@ -181,11 +181,11 @@ export const REVIEW_DRAFTS_JS = String.raw`  // ── drafts ──────
           endLine: kept.endLine,
           quote: kept.quote,
         });
-        back.push(kept.path + ":" + kept.line);
+        back.push(pathRef(kept.path, kept.line));
         return;
       }
       if (at !== null) {
-        var was = kept.path + ":" + kept.line;
+        var was = pathRef(kept.path, kept.line);
         // The record moves with the composer: the anchor is a field now, so the next load starts where
         // the draft lives instead of trying a line this diff no longer draws.
         kept.line = at.line;

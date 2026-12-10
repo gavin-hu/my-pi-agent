@@ -19,6 +19,7 @@ import { newHref } from "../../transport/review/links.ts";
 import type { ReviewPreset, ReviewScope } from "../../diff/scope.ts";
 import { renderReviewDocument } from "./page.ts";
 import { wrapButton } from "../wrap.ts";
+import { plural } from "../../../../lib/base/text.ts";
 
 /**
  * Where the file view's way back lands: the page the reader left.
@@ -68,7 +69,7 @@ function notesFor(input: ReviewFileView, plain: boolean): string[] {
 	else if (input.truncated) {
 		// A read cut at the byte cap knows how much it showed and not how much there is.
 		if (input.totalLines === undefined) {
-			const shown = `${input.lines.length} line${input.lines.length === 1 ? "" : "s"}`;
+			const shown = plural(input.lines.length, "line");
 			notes.push(`Showing the first ${shown} of a larger file.`);
 		} else {
 			const last = input.totalLines === 1 ? "line" : "lines";
