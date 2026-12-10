@@ -27,20 +27,35 @@ breaks first; a rule naming a test is gated by it.
 
 ## Verify
 
+Write the change whole, then verify it once: verification is a run at the end, not a loop
+between edits — the gate selects the branch's suites itself, by Bun's graph, so a hand-picked
+list is either a copy of that selection or a gap in it.
+[`CONTRIBUTING.md#checks`](./CONTRIBUTING.md#checks) holds the commands and
+[`test/README.md#what-a-change-costs`](./test/README.md#what-a-change-costs) the measurements.
+
 - `bun install` once per worktree; Bun is the package manager (`bun.lock`, installed frozen
   in CI).
-- `bun run check` is the landing gate: format, types, this branch's suites and the
-  package-level `test/` sweeps. It widens to the full sweep by itself when the change
-  touches the runner.
-- `bun run check:all` is the full sweep, which CI and a release owe.
+- `bun run check` is the run: format, types, this branch's suites and the `test/` sweeps in two
+  lanes, and it widens to the full sweep by itself when the change touches the runner. Run it
+  once when the branch is coherent, and again only on the merge with `main`
+  ([`#land`](#land)) — a document or an asset owes the same gate, because the `test/` sweeps
+  are the half that reads the tree rather than importing it. The card's `verify` is the run a
+  review and a land see, so it names `bun run check` and not a suite alone.
+- A red names its step and its file, so localise it with `bun test <path>` — the same file at
+  the same budget, seconds — or `bun test <dir>/` for its area. A first red in a fresh worktree
+  can be the type check's cache, which is incremental into `.pi/cache/`. A red the named file
+  passes alone is load, not code: rerun it by itself before believing it, and say so in the
+  handover.
+- `PI_SLOW_TESTS=1` turns on the gated git suites, which the gate leaves off.
+  `bun run check:all` is the full sweep, which CI, `publish.yml` and a release owe — an order
+  of magnitude over the gate, so a local one pays a release's cost for a loop's question.
+- One gate at a time: `bun run check` takes `check.lock`, so a second waits, and that line is
+  a queue rather than a failure.
 - A package-level gate is a law: one export in `test/gates/rules/<id>.ts`, listed in
   `test/gates/registry.ts`, and `test/gates/laws.test.ts` proves it answers nothing on the
   tree and something on its own broken fixture. A gate that needs the runtime, git, the
   TypeScript AST or a browser stays a root contract, named with its reason in
   `test/gates/migration.ts`; that list may only fall.
-- `bun test <path>` is one suite, `bun test <dir>/` one area. A document or an asset reaches
-  no suite, so add `bun test test/` to a docs or capture change. `PI_SLOW_TESTS=1` turns on
-  the gated git suites.
 - There is no linter: `test/gates/rules/conventions.ts` bans `any`, `TODO`, a suppression comment
   and commented-out code in source, and `mock.module`, a real timer and a wall-clock read in
   a test.
