@@ -210,6 +210,43 @@ __RUNTIME__
    * saying a number: the pill is count/total when a cap left something out, and the spoken
    * label spells that ratio out rather than reading a slash aloud.
    */
+  /**
+   * The cards whose path hints overlap another held card's, by id.
+   *
+   * Hints are prefixes, so two cards collide when one names a path the other nests inside -- the
+   * board's own matching, never string equality, because lib/surface and lib/surface/web are the same
+   * directory in the end. Only cards a roster row stands for are counted: a card nobody holds is not a
+   * collision, it is work to pick up.
+   */
+  function pathClashes(view, live) {
+    var all = allCards(view);
+    var clash = {};
+    function held(card) {
+      if (card.owner === undefined || live === undefined) return false;
+      return live[card.owner.label] === true || (card.owner.id !== undefined && live[card.owner.id] === true);
+    }
+    function nests(one, other) {
+      return one === other || one.indexOf(other + "/") === 0 || other.indexOf(one + "/") === 0;
+    }
+    function overlaps(a, b) {
+      for (var i = 0; i < a.length; i++) {
+        for (var j = 0; j < b.length; j++) if (nests(a[i], b[j])) return true;
+      }
+      return false;
+    }
+    for (var i = 0; i < all.length; i++) {
+      if (!held(all[i]) || all[i].paths.length === 0) continue;
+      for (var j = i + 1; j < all.length; j++) {
+        if (!held(all[j]) || all[j].paths.length === 0) continue;
+        if (!overlaps(all[i].paths, all[j].paths)) continue;
+        clash[all[i].id] = (clash[all[i].id] || []).concat(all[j].id);
+        clash[all[j].id] = (clash[all[j].id] || []).concat(all[i].id);
+      }
+    }
+    return clash;
+  }
+  board.pathClashes = pathClashes;
+
   function paneHead(text, count, total, tone) {
     var head = el("h3", "bf-section__cap");
     board.headDot(head);
