@@ -33,6 +33,22 @@ export interface RunGitOptions {
 
 export type RunGit = (args: string[], options: RunGitOptions) => Promise<GitResult>;
 
+/** The environment one call adds, as `RunGitOptions`' own `env` type spells it. */
+export type GitEnv = NonNullable<RunGitOptions["env"]>;
+
+/**
+ * A network call must never wait on a credential prompt: a session has no terminal to answer one, so the
+ * prompt would hang until the timeout and report as a timeout rather than as "no credentials".
+ */
+export const NO_TERMINAL_PROMPT: GitEnv = { GIT_TERMINAL_PROMPT: "0" };
+
+/**
+ * A pathspec must stay a pathspec. A Pi tool shell sets `GIT_LITERAL_PATHSPECS`, and `check-ignore` then
+ * refuses the question outright with "pathspec magic not supported by this command" — a refusal that is
+ * not an answer, which is why the callers that ask it turn the variable back off.
+ */
+export const LITERAL_PATHSPECS: GitEnv = { GIT_LITERAL_PATHSPECS: "0" };
+
 /** A failed git call with a model-readable message. */
 export class GitError extends Error {
 	constructor(
