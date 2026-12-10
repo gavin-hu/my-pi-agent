@@ -21,7 +21,7 @@
 import { existsSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { resolve, sep } from "node:path";
-import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
+import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { isExtensionEnabled } from "../../lib/host/env.ts";
 import { retainNewest } from "../../lib/host/notice.ts";
 import { BASH_TOOL, JOB_TOOL, WATCH_TOOL } from "../../lib/host/tool-names.ts";

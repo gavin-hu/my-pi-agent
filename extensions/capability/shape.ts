@@ -55,9 +55,6 @@ const CODE_FLAGS: Record<string, readonly string[]> = {
 /** Interpreters whose flags bundle, so `perl -ne` carries code the way `-e` does. */
 const BUNDLED = new Set(["perl", "perl5", "ruby"]);
 
-/** Program flags that are questions, not programs: `python --version` runs nothing the model wrote. */
-const HARMLESS = new Set(["--version", "-V", "--help", "-h"]);
-
 /** Reads where the program arrives on stdin. */
 const STDIN = new Set(["-", "/dev/stdin"]);
 
