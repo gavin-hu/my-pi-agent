@@ -10,7 +10,7 @@
  */
 
 import { afterAll, afterEach, describe, expect, test } from "bun:test";
-import { clearChips } from "../../../test/helpers/chips.ts";
+import { clearChips } from "../../../../test/helpers/chips.ts";
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { commitTree, revParse, updateRef, type RunGit } from "./git.ts";
@@ -25,7 +25,7 @@ import {
 	sweepStaleRefs,
 	type RefVerdict,
 } from "./store.ts";
-import { execP, makeRepo, makeTempTracker } from "../../../test/helpers/git.ts";
+import { execP, makeRepo, makeTempTracker } from "../../../../test/helpers/git.ts";
 import {
 	branchWithUser,
 	makeCtx,
@@ -33,8 +33,8 @@ import {
 	runGit,
 	setupRewind,
 	snapshotInput,
-} from "../../../test/helpers/fixtures/rewind.ts";
-import { emit } from "../../../test/helpers/fakes.ts";
+} from "../../../../test/helpers/fixtures/rewind.ts";
+import { emit } from "../../../../test/helpers/fakes.ts";
 
 const NS = "refs/pi/rewind";
 const temps = makeTempTracker();
