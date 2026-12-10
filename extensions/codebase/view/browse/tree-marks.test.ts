@@ -50,14 +50,16 @@ async function expandRow(folder: string, child: string): Promise<Page> {
 	// The chip is hidden until the first frame paints it, so visible is the proof a frame landed:
 	// the mark this suite reads is painted from that frame's change set.
 	await page.waitForSelector("#live-state", { state: "visible" });
-	await page.click(`nav.bf-tree .bf-tree__row[data-path="${folder}"] .bf-tree__tw--toggle`);
-	await page.waitForSelector(`nav.bf-tree .bf-tree__row[data-path="${child}"]`, { state: "attached" });
+	// The list item whose own row is this folder's. `> ` is load-bearing: a folder's descendants live
+	// in a nested list inside its own item, so an unqualified `:has` also matches every ancestor.
+	await page.click(`nav.bf-tree li:has(> .cb-rail-row[data-path="${folder}"]) > .bf-tree__tw--toggle`);
+	await page.waitForSelector(`nav.bf-tree .cb-rail-row[data-path="${child}"]`, { state: "attached" });
 	return page;
 }
 
 /** The tree row for one root-relative path. */
 function treeRow(path: string): string {
-	return `nav.bf-tree .bf-tree__row[data-path="${path}"]`;
+	return `nav.bf-tree .cb-rail-row[data-path="${path}"]`;
 }
 
 describe.skipIf(CHROME === undefined)("the tree's change marks", () => {
