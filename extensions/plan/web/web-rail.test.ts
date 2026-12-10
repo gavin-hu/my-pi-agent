@@ -199,10 +199,9 @@ describe.skipIf(REVIEW_CHROME === undefined)("the rail's geometry and colours", 
 					navTitle: box(".review-nav__title"),
 					sections: box("#review-sections"),
 					hints: box(".review-hints"),
-					step: row("#step-fact"),
+					proof: row("#fact-proof"),
 					comment: row(".review-facts .review-fact:last-child"),
-					track: box(".review-steps__track"),
-					count: box("#step-count"),
+					value: box("#fact-proof"),
 					captionText: caption ? caption.textContent : "",
 					groupName: document.getElementById("review-view").getAttribute("aria-labelledby"),
 					seamWidth: parseFloat(painted(".review-panel--head", "border-bottom-width")),
@@ -220,10 +219,8 @@ describe.skipIf(REVIEW_CHROME === undefined)("the rail's geometry and colours", 
 				navTitle: { top: number };
 				sections: { top: number };
 				hints: { top: number };
-				step: { height: number; overflow: number } | null;
+				proof: { height: number; overflow: number } | null;
 				comment: { height: number; overflow: number } | null;
-				track: { width: number; height: number; top: number };
-				count: { top: number };
 				captionText: string;
 				groupName: string | null;
 				seamWidth: number;
@@ -242,14 +239,10 @@ describe.skipIf(REVIEW_CHROME === undefined)("the rail's geometry and colours", 
 			expect(rail.captionText).toBe("Show in the plan");
 			expect(rail.groupName, "the group is named by the caption a reader can see").toBe("review-view-label");
 			// One geometry: the row that carries the progress is the row that carries the count.
-			expect(rail.step?.height, "the fact rows agree").toBe(rail.comment?.height ?? -1);
-			expect(rail.step?.overflow, "the step row fits its panel").toBeLessThanOrEqual(0);
-			// Eight 6px pips 2px apart, between the label and the count, with the empty half seen.
-			expect(rail.track.width, "8 x 6px + 7 x 2px").toBe(62);
-			expect(rail.track.height).toBe(6);
-			expect(rail.track.top).toBeLessThan(rail.count.top + 20);
-			const pipRatio = contrastOf(rail.pipColour.trim(), rail.railBackground);
-			expect(pipRatio, `an empty pip draws at ${pipRatio}:1, not the 1.08 accent wash`).toBeGreaterThanOrEqual(3);
+			// Every fact row shares one geometry: a whole label and a value flush right, never a second
+			// line. The pip track that used to be the first row is gone with the meter it drew.
+			expect(rail.proof?.height, "the fact rows agree").toBe(rail.comment?.height ?? -1);
+			expect(rail.proof?.overflow, "the proof row fits its panel").toBeLessThanOrEqual(0);
 			const pressedRatio = contrastOf(rail.pressedColour, rail.pressedBackground);
 			expect(pressedRatio, `the pressed label draws at ${pressedRatio}:1`).toBeGreaterThanOrEqual(4.5);
 			// No rule between the parts: the rail parts its head from its list with air alone.

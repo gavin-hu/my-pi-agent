@@ -39,6 +39,8 @@ export const BOARD_CLASS = {
 	lanes: "board-lanes",
 	lane: "board-lane",
 	laneToggle: "board-lane__toggle",
+	// The pens a pulled lane waits on, beside its count: the lane's own fact, so the lane's own name.
+	laneSigns: "board-lane__signs",
 	laneList: "bf-lane__list",
 
 	// One row: the card's body, its facts, and its paths.
@@ -96,6 +98,8 @@ export const BOARD_CLASS = {
 
 	// Left: one row per session, the lead pinned first.
 	agents: "board-team__agents",
+	// The machines, as one line after the last session: a machine is where a session is, not a member.
+	elsewhere: "board-team__elsewhere",
 	// The seat with nobody in it: an office, not a session, so it takes the card's inside and not its
 	// name — the column counts sessions, and this row is the one thing a reader looks for instead.
 	seat: "board-seat",
@@ -112,6 +116,8 @@ export const BOARD_CLASS = {
 	missionRef: "board-team__mission-ref",
 	missionLane: "board-team__mission-lane",
 	missionAge: "board-team__mission-age",
+	// A parked card's own line: the one reason the roster is owed without opening the card.
+	missionWhy: "board-team__mission-why",
 	agentNone: "board-team__none",
 	// Both "there is more" controls and the folded history row: one shape for one fact.
 	fold: "board-fold",

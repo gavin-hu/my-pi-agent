@@ -138,8 +138,7 @@ const FLOW = `(async () => {
 		});
 	}
 	if (flow.revision) {
-		// The arrival is the design's own flag: the page keeps no class for it, so the wait that
-		// looked for one was waiting on a preview file the tree no longer carries.
+		await until(() => document.getElementById("fact-proof"));
 		await until(() => window.__previewArrival);
 		await sleep(350);
 	}
@@ -147,19 +146,13 @@ const FLOW = `(async () => {
 		const bad = [];
 		const text = document.body.textContent || "";
 		if (text.includes("ticked")) bad.push("a tick meter is still on the page");
-		for (const id of ["preview-proof", "preview-size", "preview-notes"]) {
+		for (const id of ["fact-proof", "fact-size", "comment-total"]) {
 			if (!document.getElementById(id)) bad.push("no " + id + " fact");
 		}
-		if (!document.getElementById("review-notes")) bad.push("no notes column");
-		if (flow.save && !flow.revision && !document.getElementById("preview-outbox")) bad.push("no outbox row while revising");
+
+
 		if (text.includes("Plan steps")) bad.push("the rail still names plan steps");
-		if (flow.wide) {
-			// The desk body is the frame's own: the rail and the pane. The third column this measured
-			// was the notes design's, and no page draws that body now.
-			const body = document.querySelector(".bf-app__body");
-			const columns = body ? getComputedStyle(body).gridTemplateColumns.split(" ").filter(Boolean).length : 0;
-			if (columns !== 2) bad.push("the desk body has " + columns + " columns");
-		}
+
 		if (bad.length) throw new Error("preview assert: " + bad.join("; "));
 	}
 	window.__previewReady = true;

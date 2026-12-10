@@ -26,11 +26,12 @@ import { randomUUID } from "node:crypto";
 import { existsSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import type { Card } from "../../../lib/record/board/card.ts";
-import { messageOf } from "../../../lib/base/errors.ts";
 import { posixPath } from "../../../lib/base/path.ts";
 import { gitCommonDir } from "../../../lib/host/git/read.ts";
 import type { RunGit } from "../../../lib/host/git/runner.ts";
-import { type Call, firstLine, short } from "./git-call.ts";
+import { short } from "../../../lib/host/git/read.ts";
+import { askGit, gitTranscript } from "../../../lib/host/git/runner.ts";
+import { type Call, firstLine } from "./git-call.ts";
 import type { DeclaredSuite } from "./suite-declarations.ts";
 import type { LandingVerb } from "./verb.ts";
 
@@ -298,15 +299,10 @@ export async function landCard(options: LandOptions): Promise<LandAnswer> {
 	}
 }
 
-/** One command run in `where`, folded to the landing's answer. */
+/** One command run in `where`, folded to the landing's answer by the shared seam. */
 async function callAt(run: RunGit, where: string, args: string[]): Promise<Call> {
-	try {
-		const result = await run(args, { cwd: where, timeoutMs: LAND_TIMEOUT_MS });
-		return { ok: result.code === 0, out: `${result.stdout}${result.stderr}`.trim() };
-	} catch (error) {
-		// A seam that broke is a failed command, never a pass: the answer quotes it.
-		return { ok: false, out: messageOf(error) };
-	}
+	const answer = await askGit(run, args, { cwd: where, timeoutMs: LAND_TIMEOUT_MS });
+	return { ok: answer.ok, out: gitTranscript(answer) };
 }
 
 /**

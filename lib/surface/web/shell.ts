@@ -74,6 +74,57 @@ export function collapsedShell(maxWidth: number, own = ""): string {
 }
 
 /**
+ * The notes column: a third track for the one page that has one, and the two answers a narrower
+ * window owes it.
+ *
+ * The rules land after the collapses rather than beside the grid, because the collapses own
+ * `.bf-app__body` at their widths and a rule in an earlier layer loses at equal specificity. The
+ * document gives up the column's width instead of being covered by it: a drawer over the text a
+ * reader is commenting on is worse than narrower text.
+ */
+function notesColumn(): string {
+	return `/* The notes column: the page's own head and foot around the one box that scrolls. */
+.bf-app__body--notes{grid-template-columns:232px minmax(0,1fr) 320px}
+.bf-app__aside{display:flex;flex-direction:column;min-width:0;min-height:0;overflow:hidden;border-left:1px solid var(--border);background:var(--raised)}
+.bf-aside__head{flex:0 0 auto;border-bottom:1px solid var(--border)}
+.bf-aside__list{flex:1 1 auto;min-height:0;overflow:auto}
+/* A thread is a row of this column, not a part of the document: the measure and the gutter it
+   borrowed to line up under a block belong to the pane, so the column's own padding takes over. */
+.bf-app__aside .bf-comments{max-width:none;margin:0;padding:0 var(--space-4) var(--space-3)}
+.bf-app__aside .bf-comments--orphans{margin-top:0;padding-top:var(--space-3)}
+.bf-aside__foot{flex:0 0 auto;max-height:40vh;overflow:auto;border-top:1px solid var(--border)}
+/* A window too narrow for three tracks keeps the column and gives the pane its width up: the
+   notes stay readable and the plan narrows, which is what a drawer over the text cannot promise. */
+@media (min-width:${SIDEBAR_COLLAPSE_MAX + 1}px) and (max-width:1359px){
+.bf-app__body--notes{position:relative;grid-template-columns:232px minmax(0,1fr)}
+.bf-app__body--notes>.bf-pane{padding-right:330px}
+.bf-app__body--notes>.bf-app__aside{position:absolute;top:0;right:0;bottom:0;width:330px;z-index:2;box-shadow:var(--shadow-2)}
+}
+/* A thread beside its block, not under it: the spacer the page measures once per frame, and the arm
+   that says which block the cards belong to. The arm reaches the column's own edge, so a reader meets
+   the leader before the card rather than after it. */
+.bf-notes__pad{flex:0 0 auto;min-height:0}
+.bf-note__tether{display:block;height:0;margin:2px 0 8px calc(-1 * var(--space-4));border-top:1px dashed var(--border)}
+/* A shut fold contributes its summary row and nothing else, at every width: the rail it holds is
+   hidden here rather than left to the browser's own details rule, which the shell's display:block
+   outranks, so the important flag is the one place the sheet matches the UA's strength. The cap goes
+   with it — a shut fold is one row, and the 50vh belongs to the open one. */
+.bf-app__body--notes .bf-app__sidebar:not([open]) .bf-rail{display:none!important}
+/* 44px is the summary's own touch target: a shut fold is exactly that row. */
+.bf-app__body--notes .bf-app__sidebar:not([open]){max-height:44px;overflow:hidden}
+/* A phone puts the notes under the plan: one column, a row each, and the head sticky so the count
+   never scrolls away from the cards it counts. */
+@media (max-width:640px){
+/* The rows are the page's at this width: the notes are the third one, after the band. */
+.bf-app__body--notes>.bf-pane{padding-right:0}
+.bf-app__body--notes>.bf-app__aside{position:static;width:auto;max-height:62vh;border-left:0;border-top:1px solid var(--border);box-shadow:none}
+.bf-app__body--notes>.bf-app__aside .bf-aside__head{position:sticky;top:0;z-index:1;background:var(--raised)}
+}
+/* On paper the notes are the blocks they belong to, not a column beside them. */
+@media print{.bf-app__aside{display:none}}`;
+}
+
+/**
  * The narrow header: at this width the identity row gives up its single line.
  *
  * The subject takes a row of its own rather than squeezing the facts beside it — a served root is
@@ -184,4 +235,29 @@ export const WEB_SHELL_CSS = `.bf-app{display:flex;flex-direction:column;height:
 }
 ${collapsedShell(SIDEBAR_COLLAPSE_MAX)}
 ${narrowShell(SIDEBAR_COLLAPSE_MAX)}
-${narrowWarning(SIDEBAR_COLLAPSE_MAX)}`;
+${narrowWarning(SIDEBAR_COLLAPSE_MAX)}
+`;
+
+/** The notes column's rules, in the layer that beats the collapses. */
+export const WEB_NOTES_CSS = notesColumn();
+
+/**
+ * The layer a page floats over its pane.
+ *
+ * One positioned box, transparent to the pointer, whose own children take it back — so a card that
+ * hangs over the document does not steal the clicks aimed at the words under it. A page that anchors
+ * a card to a reader's selection draws it here rather than in the document: a repaint of the pane
+ * rebuilds the document's children, and a card that lived among them would go with them.
+ *
+ * The card is placed by its wrapper and moved by `transform`, so a frame re-places it without
+ * reflowing the document it points at. Print hides the layer: paper has no reader to hover.
+ */
+export const WEB_LAYER_CSS = `.bf-pane{position:relative}
+.bf-layer{position:absolute;inset:0;pointer-events:none;z-index:3}
+.bf-layer>*{pointer-events:auto}
+.bf-anchor-card{position:absolute;width:min(420px,100%);max-width:var(--measure-wide);margin:0;box-shadow:var(--shadow-2)}
+.bf-anchor-card[data-flip="above"]{transform:translateY(-100%)}
+/* The words the open card is about, painted through the Highlight API rather than wrapped in a mark:
+   the page stays inert, and a frame repaints the range from the offsets the card kept. */
+::highlight(review-anchor){background:var(--search-soft);color:var(--text)}
+@media print{.bf-layer{display:none}}`;

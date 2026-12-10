@@ -80,6 +80,13 @@ export const BOARD_CSS = pageSheet(`
    page offer one control, and the × beside it is the only part of the pair that comes and goes —
    a narrowed board has to say so with the palette shut. */
 .board-filter{width:15rem}
+/* The toolbar's two ends: the tabs and the gauge are the page's navigation and its progress, and the
+   quick open is its one action. Both groups packed left, which left the row's right half a hole and put
+   the search where a reader does not look for one. The page's own class only: the shell's zones are the
+   kit's, so the page says where its two groups sit and never how a row is built. */
+.board-bar{justify-content:space-between}
+/* A query is the one thing here that grows: the label elides rather than pushing the tabs off the row. */
+.board-filter > span{max-width:12rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .board-filter-clear{color:var(--muted)}
 .board-filter-clear:hover,.board-filter-clear:focus-visible{color:var(--accent)}
 /* The palette: a prompt line, the ranked list, and the line that counts it. A column narrow
@@ -144,6 +151,12 @@ export const BOARD_CSS = pageSheet(`
 .board-lane__toggle::after{content:"▾";margin-left:2px;font-size:var(--fs-sm);color:var(--muted)}
 .board-lane__toggle:hover::after{color:var(--accent)}
 .board-lane__toggle[aria-expanded="false"]::after{content:"▸"}
+/* A pulled lane's count, the pens it waits on, and the cap: three facts in the head's own line. The
+   count leads, so the debt is quiet beside it; a lane at its limit says so in the count's own colour,
+   because "3/3" read exactly like "1/3" until it did. */
+.board-lane__signs{flex:0 0 auto;color:var(--muted);font-variant-numeric:tabular-nums}
+.board-lane__signs[hidden]{display:none}
+.bf-lane__count[data-tone="warn"]{color:var(--warn)}
 
 /* A card is a note: a tinted rectangle with no edge drawn round it, set off from its
    neighbours by the gap alone, so the lane shows paper and space rather than a grid of lines.
@@ -252,6 +265,10 @@ ${DECISION_WHY_CSS}
    corners, padding, and the gap as the only thing between two of them. */
 .board-team .bf-row:not(.board-row):not(.board-agent){display:flex;flex-wrap:wrap;align-content:center;align-items:center;gap:var(--space-1) var(--space-2);min-width:0;padding:var(--team-pad);background:var(--paper);border:0;border-radius:var(--radius-md);cursor:pointer}
 .board-team .bf-row:not(.board-row):focus-visible{outline:2px solid var(--accent)}
+/* The machines, as one line after the roster: a machine is where a session is, never a member, so it
+   wears no card, no monogram and no pill — the line and its ages are the whole of the fact. It sits
+   under a rule, because a reader has to see the list of sessions end. */
+.board-team__elsewhere{display:block;margin-top:var(--space-2);padding-top:var(--space-2);border-top:1px solid var(--border);color:var(--muted);font:var(--fs-xs) var(--font-ui)}
 /* A person is two columns — the monogram, then everything else — so it keeps its own grid. */
 .board-team .bf-row.board-agent{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:start}
 /* A lane head inside a swimlane is a deck head one level down: the same dot, no rule of its
@@ -469,6 +486,9 @@ ${DIALOG_TONE_CSS}
 /* A mission's lane is the one quiet word in its line: the label is the sentence's own case now,
    so the rule keeps only the colour that sets it back from the mission's text. */
 .board-team__mission-lane{color:var(--dim)}
+/* A park, on the mission's one line: clipped rather than wrapped, because a roster row is a scan and
+   the whole sentence is the line's hover. */
+.board-team__mission-why{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--muted)}
 .board-dialog__state::before{content:"";width:var(--space-2);height:var(--space-2);background:var(--lane-role,var(--muted))}
 /* The age beside the lane word is a duration, not a label: the lane is lowercase, its age is
    a number in the face the rest of the page's ages wear. */

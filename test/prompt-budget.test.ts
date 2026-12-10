@@ -24,8 +24,8 @@ import {
 import { buildGoalContext, GOAL_CONTEXT_MARKER } from "../extensions/goal/index.ts";
 import { PLAN_MODE_MARKER, planModeContext } from "../extensions/plan/index.ts";
 import { WECHAT_CHANNEL_PROMPT } from "../extensions/wechat/text/channel.ts";
-import { formatWorktreeSection } from "../extensions/worktree/index.ts";
-import type { WorktreeState } from "../extensions/worktree/state.ts";
+import { formatWorktreeSection } from "../extensions/git/worktree/index.ts";
+import type { WorktreeState } from "../extensions/git/worktree/state.ts";
 import { CARD_VERBS } from "../lib/record/workflow/actions.ts";
 import { numberedCard } from "./helpers/fixtures/board-cards.ts";
 import { type RegisteredTool, registeredTools } from "./helpers/registered.ts";
@@ -180,9 +180,12 @@ const CEILINGS: readonly Ceiling[] = [
 	// 4,510 → 4,508 for #1426: the five fields a verb refuses when absent say so, paid by `action`'s third
 	// copy of the id rule and by `hand`'s duplicate of `to` — a marker costs less than a restatement.
 	{ tool: "card", max: 4_508, guidelines: 297, longest: 125 },
-	// Measured at the commit that added the seat's reader: the description, snippet, two bullets,
-	// and the whole `GitParams` schema. It may only fall.
-	{ tool: "git", max: 2_095, guidelines: 137, longest: 69 },
+	// 2,095 was the reader alone: ten verbs, one path field, and a description that listed them by hand.
+	// The write half measures 3,229, and the raise is what it buys: six verbs with the doc sentence each
+	// one publishes, four bounded fields, and a description generated from the table instead of written
+	// beside it — so every word of the growth is a fact the model reads nowhere else, and deleting one
+	// here would delete a field's own sentence. Guidelines 194 (three bullets), longest 71.
+	{ tool: "git", max: 3_229, guidelines: 194, longest: 71 },
 	// 3,111 before the verb list stopped being written twice; 2,349 after `claim`/`reclaim` left;
 	// 2,335 when `action` became a string enum and the bus's bounds moved into the schema.
 	// 2,135 before the parameters stopped restating the description; 2,159 after #748's bounds;
@@ -218,10 +221,10 @@ const CEILINGS: readonly Ceiling[] = [
 	// prose for inputs a model had to read in order to dismiss. The sentence survives below the schema, at the
 	// stray-field boundary where a field the verb does not read is refused anyway, so the decoys #1441 added are
 	// what this row no longer buys. Guidelines and the longest bullet did not move.
-	// 2,253 -> 2,384 when the eight headings became the team brief's own words (`## Goal & Non-Goals`,
-	// `## Edge Cases & Failure Modes`, `## Definition of Done`, `## Execution Steps`), and 2,488 with the
-	// two the brief has and this contract did not: `## Domain Rules & State Invariants` (optional) and
-	// `## Data & Interface Contracts`. The description names each section, so a section costs its name
+	// 2,253 -> 2,384 when the eight headings became the team brief's own words (`## Goal`,
+	// `## Risks`, `## Done`, `## Steps`), and 2,488 with the
+	// two the brief has and this contract did not: `## Rules` (optional) and
+	// `## Contracts`. The description names each section, so a section costs its name
 	// and nothing else; the guidelines and the longest bullet did not move.
 	{ tool: "plan", max: 2_488, guidelines: 578, longest: 151 },
 	{ tool: "subagent", max: 2_757, guidelines: 602, longest: 137 },

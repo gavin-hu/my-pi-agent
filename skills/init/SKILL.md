@@ -63,14 +63,14 @@ finding you overrule as a `## Risks` line. Skip the cold read only for `empty`.
 
 ## 6. The plan
 
-`## Goal & Non-Goals` (the claim, then `— not-doing:` lines); `## Context & Reference
+`## Goal` (the claim, then `— not-doing:` lines); `## Context & Reference
 Patterns` (the sheet, the set row it derived, each answer's use, `— files:` the target,
-and the full draft or a fenced before/after diff); `## Data & Interface Contracts` (the
-rules the file must obey, cited by `D` number); `## Execution Steps` (three actions:
+and the full draft or a fenced before/after diff); `## Contracts` (the
+rules the file must obey, cited by `D` number); `## Steps` (three actions:
 write or edit the target, read it back, run its gate — `— gate:` each); `## Definition of
 Done` (a `— keeps:` line, then the claims: every command, path and package traced to
 `path:line` — judged; the `gates` row's test — `run:` it; the read-back equals the draft
-— judged); `## Edge Cases & Failure Modes` (`— guard:` each). Save it, present it, and a
+— judged); `## Risks` (`— guard:` each). Save it, present it, and a
 refinement rewrites the same file and presents again.
 
 ## 7. Apply and report

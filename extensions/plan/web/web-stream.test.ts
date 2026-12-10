@@ -18,7 +18,7 @@ import { postedNote } from "../../../test/helpers/fixtures/plan-web.ts";
 const { startWithStore } = reviewSuite();
 
 /** The plan these cases start from: a section a note can be filed under. */
-const PLAN = "# Plan\n\n## Execution Steps\n- [ ] one\n- [ ] two\n";
+const PLAN = "# Plan\n\n## Steps\n- [ ] one\n- [ ] two\n";
 
 describe("review stream", () => {
 	test("tells an open page when a comment arrives, and how many the plan now carries", async () => {

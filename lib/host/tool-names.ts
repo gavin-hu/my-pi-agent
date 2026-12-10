@@ -65,29 +65,14 @@ export const EDIT_TOOL = "edit";
 export const BASH_TOOL = "bash";
 
 /**
- * The read-only `git` tool. The `git` extension registers it, `lib/policy.ts` classifies it, and two
- * policies activate it — the board's envelope beside `board` and `card`, and plan mode — so the name
- * lives here rather than in the extension alone.
+ * The `git` tool. The `git` extension registers it, `lib/host/policy.ts` classifies it per verb, and two
+ * policies admit it — the board's envelope beside `board` and `card`, and plan mode, which admits the ten
+ * readers only — so the name lives here rather than in the extension alone.
+ *
+ * The verbs are not here: they are `GIT_VERBS` in `lib/record/workflow/actions.ts`, beside the board's two
+ * tables, because the prompts, the effect table, plan mode's judge and the board's gate all read them.
  */
 export const GIT_TOOL = "git";
-
-/**
- * The read-only verbs the `git` tool may run. The schema and the argv builder, both in
- * `extensions/git/tool.ts`, read this one list, so a verb cannot be declared in one place and built
- * in another.
- */
-export const GIT_VERBS = [
-	"show",
-	"log",
-	"diff",
-	"blame",
-	"status",
-	"ls-tree",
-	"cat-file",
-	"rev-parse",
-	"merge-base",
-	"describe",
-] as const;
 
 /**
  * The `job` tool. It runs a background command, so the board's write gate judges it by the action a

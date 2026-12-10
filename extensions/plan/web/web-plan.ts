@@ -19,7 +19,6 @@
 
 import { pageSource } from "../../../lib/base/text.ts";
 import type { ClientNode } from "../../../lib/surface/page/client/dom.ts";
-import type { ComposerDeps } from "./web-composer.ts";
 import type { BandLine } from "../doc/contract.ts";
 import { blockElements, type IslandBlock, setActive } from "./web-blocks.ts";
 import type { SectionWatch } from "./web-outline.ts";
@@ -37,6 +36,11 @@ export interface PendingQuote {
 /** What a repaint reads, and the callbacks it changes the client's state through. */
 export interface PlanRenderDeps {
 	planEl: ClientNode | null;
+	/**
+	 * The notes column's list, where a thread is drawn beside its block instead of under it.
+	 * Absent keeps the thread in the pane, which is what a page with no aside gets.
+	 */
+	threadsEl?: ClientNode | null;
 	outlineList: ClientNode | null;
 	/** The element that had focus before this frame, or null when nothing did. */
 	focused: ClientNode | null;
@@ -56,8 +60,6 @@ export interface PlanRenderDeps {
 	 * composer and no route to send one, so its rail carries the count and no button.
 	 */
 	canComment?(): boolean;
-	/** The composer lifecycle, for the close a repaint begins with. */
-	composer(): ComposerDeps;
 	/** The block's content, from the Markdown half. */
 	renderBlock(wrap: ClientNode, block: IslandBlock): void;
 	/**
@@ -164,17 +166,27 @@ export function promiseBand(lines: readonly BandLine[]): ClientNode {
 
 export function renderPlanFrame(
 	deps: PlanRenderDeps,
-	closePlan: () => void,
 	watch: (planEl: ClientNode | null, list: ClientNode | null, previous: SectionWatch | null) => SectionWatch | null,
 	previousWatch: SectionWatch | null,
 ): SectionWatch | null {
 	const { planEl } = deps;
 	if (!planEl) return previousWatch;
-	// Focus is only put back when it was inside this document to begin with.
-	const keepFocus = !!(deps.focused && deps.focused !== planEl && planEl.contains(deps.focused));
-	closePlan();
+	// The threads are drawn in the notes column when the page has one, and under their block when it
+	// does not. One name, so the frame clears, scrolls and focuses the same list it fills.
+	const threadsEl = deps.threadsEl ?? planEl;
+	// Focus is only put back when it was inside this document to begin with — the document or the
+	// notes beside it, since a card's tab stop lives in the column.
+	const keepFocus = !!(
+		deps.focused &&
+		deps.focused !== planEl &&
+		(planEl.contains(deps.focused) || (threadsEl !== planEl && threadsEl.contains(deps.focused)))
+	);
+	// Nothing is closed here: the composer is a layer beside the document, so a frame replaces the
+	// blocks and leaves the card that is being written in alone. The client re-places it afterwards.
 	const scrollTop = planEl.scrollTop;
+	const threadsScroll = threadsEl === planEl ? scrollTop : threadsEl.scrollTop;
 	planEl.replaceChildren();
+	if (threadsEl !== planEl) threadsEl.replaceChildren();
 	/**
 	 * The block's own words, short enough to name the control beside it: a heading's text, else
 	 * its first line that is not a fence, with list, quote, emphasis and code markers
@@ -293,15 +305,16 @@ export function renderPlanFrame(
 			if (next !== null) deps.setActiveIndex(next);
 		});
 		planEl.appendChild(wrap);
-		deps.renderComments(planEl, block.start, label);
+		deps.renderComments(threadsEl, block.start, label);
 	}
 	// A note whose section the plan no longer holds has no line to hang on, so it is drawn once,
 	// at the end, rather than dropped: the record is the reader's, and only its place is gone.
 	deps.renderUnplaced(
-		planEl,
+		threadsEl,
 		deps.notes().filter((note) => note.line === undefined || anchored[note.line] !== true),
 	);
 	planEl.scrollTop = scrollTop;
+	if (threadsEl !== planEl) threadsEl.scrollTop = threadsScroll;
 	// The DOM was rebuilt, so the active block's class is gone; restore it in place rather
 	// than scrolling, so the keyboard resumes where the reviewer was.
 	const activeIndex = deps.activeIndex();
@@ -312,7 +325,7 @@ export function renderPlanFrame(
 	const hint = deps.focusAfter ? deps.focusAfter() : null;
 	let wanted: ClientNode | null = null;
 	if (hint) {
-		const thread = planEl.querySelector('.bf-comments[data-line="' + hint.line + '"]');
+		const thread = threadsEl.querySelector('.bf-comments[data-line="' + hint.line + '"]');
 		const cards = thread ? thread.querySelectorAll(".bf-comment") : [];
 		wanted = cards[Math.max(0, Math.min(hint.index, cards.length - 1))] ?? null;
 		if (!wanted) {

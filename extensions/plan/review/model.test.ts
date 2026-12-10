@@ -16,15 +16,15 @@ import { reviewModel } from "./model.ts";
 const BODY = [
 	"# The review model",
 	"",
-	"## Goal & Non-Goals",
+	"## Goal",
 	"The review reads one model.",
 	"",
 	"— not-doing: Nothing else",
 	"",
-	"## Context & Reference Patterns",
+	"## Context",
 	"Why one reading is worth it.",
 	"",
-	"## Data & Interface Contracts",
+	"## Contracts",
 	"",
 	"— none: no interface moves in this plan",
 	"",
@@ -37,18 +37,18 @@ const BODY = [
 	"",
 	"- one reading of the file, drawn by every surface",
 	"",
-	"## Edge Cases & Failure Modes",
+	"## Risks",
 	"",
 	"- A reader that keeps its own copy drifts — this suite is the check",
 	"",
-	"## Definition of Done",
+	"## Done",
 	"- The gate passes — run: `bun test extensions/plan/`",
 	"",
 	"## Approach",
 	"1. Read the file",
 	"2. Draw the model",
 	"",
-	"## File Changes",
+	"## Files",
 	"",
 	"- ~ `extensions/plan/review/model.ts` — one reading for every surface",
 ].join("\n");
@@ -66,15 +66,15 @@ describe("reviewModel", () => {
 		expect(model.title).toBe("The review model");
 		expect(model.sections.map((section) => section.title)).toEqual([
 			"The review model",
-			"Goal & Non-Goals",
-			"Context & Reference Patterns",
-			"Data & Interface Contracts",
+			"Goal",
+			"Context",
+			"Contracts",
 			"Changes",
 			"Model",
-			"Edge Cases & Failure Modes",
-			"Definition of Done",
+			"Risks",
+			"Done",
 			"Approach",
-			"File Changes",
+			"Files",
 		]);
 		expect(model.counts).toEqual({ steps: 2, done: 0, notes: 0 });
 		expect(model.steps.map((step) => step.content)).toEqual(["Read the file", "Draw the model"]);
@@ -110,8 +110,8 @@ describe("reviewModel", () => {
 
 		const revised = plan(BODY.replace("The review reads one model.", "The review reads one document."));
 		const changed = reviewModel({ content: revised, baseline: sectionDigests(content) });
-		expect(changed.sections.find((section) => section.title === "Goal & Non-Goals")?.changed).toBe(true);
-		expect(changed.sections.find((section) => section.title === "Context & Reference Patterns")?.changed).toBe(false);
+		expect(changed.sections.find((section) => section.title === "Goal")?.changed).toBe(true);
+		expect(changed.sections.find((section) => section.title === "Context")?.changed).toBe(false);
 	});
 
 	test("names where each section sits, so an outline needs no second scan", () => {
@@ -126,8 +126,8 @@ describe("reviewModel", () => {
 		);
 		expect(model.sections[0]?.line).toBe(0);
 		expect(model.sections.map((section) => section.level)).toEqual([1, 2, 2, 2, 2, 3, 2, 2, 2, 2]);
-		expect(model.sections.find((section) => section.title === "Goal & Non-Goals")?.line).toBe(
-			model.body.split("\n").indexOf("## Goal & Non-Goals"),
+		expect(model.sections.find((section) => section.title === "Goal")?.line).toBe(
+			model.body.split("\n").indexOf("## Goal"),
 		);
 	});
 
@@ -138,7 +138,7 @@ describe("reviewModel", () => {
 		);
 		const model = reviewModel({ content: shorter, baseline: sectionDigests(content) });
 		expect(model.sections.find((section) => section.title === "Approach")?.removed).toBe(1);
-		expect(model.sections.find((section) => section.title === "Goal & Non-Goals")?.removed).toBeUndefined();
+		expect(model.sections.find((section) => section.title === "Goal")?.removed).toBeUndefined();
 		// A first review has no baseline to shrink against.
 		expect(reviewModel({ content: shorter }).sections.every((section) => section.removed === undefined)).toBe(true);
 	});

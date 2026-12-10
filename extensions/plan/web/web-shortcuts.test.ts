@@ -77,7 +77,7 @@ describe.skipIf(REVIEW_CHROME === undefined)("the review's deliberate endings", 
 
 			await page.click("#save");
 			await page.click("#confirm-accept");
-			await awaitStatus(page, /Saved/);
+			await awaitStatus(page, /Filed into rev/);
 			// The page does not leave: it stays for the revision the model writes next.
 			expect(await page.textContent("#review-state")).toContain("with Pi");
 		} finally {
@@ -130,7 +130,7 @@ describe.skipIf(REVIEW_CHROME === undefined)("the review's deliberate endings", 
 		try {
 			await page.click("#save");
 			expect(await page.isVisible("#confirm-dialog")).toBe(false);
-			await awaitStatus(page, /Saved/);
+			await awaitStatus(page, /Filed into rev/);
 			expect(await page.textContent("#review-state")).toContain("with Pi");
 		} finally {
 			await local.close();

@@ -43,9 +43,15 @@ describe.skipIf(REVIEW_CHROME === undefined)("a note written on the page", () =>
 			await page.waitForSelector(".bf-composer textarea", { timeout: REVIEW_PAINT_MS });
 			await page.fill(".bf-composer textarea", "say which flag");
 			await page.click(".bf-composer__row .bf-btn--primary");
-			const card = '#plan .bf-comments[data-line="4"] .bf-comment__body';
+			const card = '#review-notes .bf-comments[data-line="4"] .bf-comment__body';
 			await page.waitForSelector(card, { timeout: REVIEW_PAINT_MS });
 			expect(await page.textContent(card)).toBe("say which flag");
+			// The column owns the thread, and the document keeps no copy of it: the card is drawn
+			// beside its block, not in the flow under it.
+			expect(await page.$$eval('#review-notes .bf-comments[data-line="4"] .bf-comment', (nodes) => nodes.length)).toBe(
+				1,
+			);
+			expect(await page.$$eval("#plan .bf-comment", (nodes) => nodes.length)).toBe(0);
 
 			// A repaint keeps it: the frame draws the page's list, so a note cannot be lost to one.
 			await page.keyboard.press("v");
@@ -57,8 +63,133 @@ describe.skipIf(REVIEW_CHROME === undefined)("a note written on the page", () =>
 		}
 	});
 
+	test("the card is a layer over the words, not a child of the document", async () => {
+		const local = await mountReview(REVIEW_PAGE);
+		const page = await openReview(browser, local.url);
+		try {
+			await page.click('#plan .bf-block[data-line="4"] .bf-block__add');
+			await page.waitForSelector(".bf-layer .bf-composer", { timeout: REVIEW_PAINT_MS });
+			// The document holds no copy of the card: it is the pane's layer, beside the blocks, and
+			// the layer is the only box that floats — a click on a word under it still reaches the word.
+			expect(await page.$$eval("#plan .bf-composer", (nodes) => nodes.length)).toBe(0);
+			expect(await page.$$eval(".bf-layer .bf-composer[data-line][data-flip]", (nodes) => nodes.length)).toBe(1);
+			// The layer takes no clicks of its own, so a word under the card is still the reader's.
+			expect(await page.$$eval(".bf-layer", (nodes) => nodes.map((node) => node.tagName))).toEqual(["DIV"]);
+		} finally {
+			await local.close();
+		}
+	});
+
+	test("a selection anchors the card to its words, and the block does not move", async () => {
+		const local = await mountReview(REVIEW_PAGE);
+		const page = await openReview(browser, local.url);
+		try {
+			// Select the words of the block the note will be about, as a reader dragging across them does.
+			// Written as a string so the browser's own globals stay the browser's: this suite's
+			// TypeScript has no DOM lib, which is why every other case drives the page through selectors.
+			await page.evaluate(`(() => {
+				const wrap = document.querySelector('#plan .bf-block[data-line="4"]');
+				const walker = document.createTreeWalker(wrap, NodeFilter.SHOW_TEXT, null);
+				const node = walker.nextNode();
+				const range = document.createRange();
+				range.setStart(node, 0);
+				range.setEnd(node, Math.min(12, node.data.length));
+				const selection = window.getSelection();
+				selection.removeAllRanges();
+				selection.addRange(range);
+			})()`);
+			const picked = String((await page.evaluate("window.getSelection().toString()")) ?? "");
+			expect(picked.trim()).not.toBe("");
+			const before = (await page.locator('#plan .bf-block[data-line="4"]').boundingBox())?.y ?? 0;
+			await page.click('#plan .bf-block[data-line="4"] .bf-block__add');
+			await page.waitForSelector(".bf-layer .bf-composer[data-offset]", { timeout: REVIEW_PAINT_MS });
+			const after = (await page.locator('#plan .bf-block[data-line="4"]').boundingBox())?.y ?? 0;
+			// The quote is the words the reader picked, and the anchor names them by offsets, not by line.
+			expect(await page.textContent(".bf-quote-chip")).toContain(picked.trim());
+			// A floating card reflows nothing: the document under it keeps its geometry.
+			expect(Math.abs(after - before)).toBeLessThan(1);
+		} finally {
+			await local.close();
+		}
+	});
+
+	test("the column's own control opens a card at the reading line", async () => {
+		const local = await mountReview(REVIEW_PAGE);
+		const page = await openReview(browser, local.url);
+		try {
+			await page.click("#note-add");
+			await page.waitForSelector(".bf-layer .bf-composer[data-line]", { timeout: REVIEW_PAINT_MS });
+			// A note is filed under a section, so the card never lands on the plan's own H1.
+			const line = Number(await page.getAttribute(".bf-layer .bf-composer", "data-line"));
+			expect(line).toBeGreaterThan(0);
+		} finally {
+			await local.close();
+		}
+	});
+
+	test("c opens on the selected words, with the quote, whatever the keyboard cursor says", async () => {
+		const local = await mountReview(REVIEW_PAGE);
+		const page = await openReview(browser, local.url);
+		try {
+			// Nothing has been focused, so `activeIndex` is -1: the selection is the only target.
+			await page.evaluate(`(() => {
+				const wrap = document.querySelector('#plan .bf-block[data-line="4"]');
+				const walker = document.createTreeWalker(wrap, NodeFilter.SHOW_TEXT, null);
+				const node = walker.nextNode();
+				const range = document.createRange();
+				range.setStart(node, 0);
+				range.setEnd(node, Math.min(8, node.data.length));
+				const selection = window.getSelection();
+				selection.removeAllRanges();
+				selection.addRange(range);
+			})()`);
+			const picked = String((await page.evaluate("window.getSelection().toString()")) ?? "");
+			await page.keyboard.press("c");
+			await page.waitForSelector(".bf-layer .bf-composer", { timeout: REVIEW_PAINT_MS });
+			expect(await page.getAttribute(".bf-layer .bf-composer", "data-line")).toBe("4");
+			expect(await page.textContent(".bf-quote-chip")).toContain(picked);
+		} finally {
+			await local.close();
+		}
+	});
+
+	test("a thread in the column is spaced to its block and carries the arm back to it", async () => {
+		const local = await mountReview({ ...REVIEW_PAGE, notes: [reviewNote(4, "name the ceiling")] });
+		const page = await openReview(browser, local.url);
+		try {
+			// The spacer is the match to the block above it: a thread that started at the column's top
+			// would read as a margin note on the first block whatever block it was written on.
+			await page.waitForSelector("#review-notes .bf-notes__pad", { timeout: REVIEW_PAINT_MS });
+			const height = await page.evaluate(
+				'parseFloat(document.querySelector("#review-notes .bf-notes__pad").style.height || "0")',
+			);
+			expect(Number(height)).toBeGreaterThan(0);
+			// The first card of the thread is the one wearing the leader.
+			expect(
+				await page.$$eval("#review-notes .bf-comments[data-line='4'] .bf-note__tether", (nodes) => nodes.length),
+			).toBe(1);
+		} finally {
+			await local.close();
+		}
+	});
+
+	test("print carries the threads inline and takes the copies away afterwards", async () => {
+		const local = await mountReview({ ...REVIEW_PAGE, notes: [reviewNote(4, "name the ceiling")] });
+		const page = await openReview(browser, local.url);
+		try {
+			await page.waitForSelector("#review-notes .bf-comments", { timeout: REVIEW_PAINT_MS });
+			await page.evaluate("window.dispatchEvent(new Event('beforeprint'))");
+			// The column is hidden on paper, so each thread is drawn under its own block for the job.
+			expect(await page.$$eval('#plan [data-printed="1"] .bf-comment__body', (nodes) => nodes.length)).toBe(1);
+			await page.evaluate("window.dispatchEvent(new Event('afterprint'))");
+			expect(await page.$$eval('[data-printed="1"]', (nodes) => nodes.length)).toBe(0);
+		} finally {
+			await local.close();
+		}
+	});
+
 	test("posts the record a save stores, with the section and the quote", async () => {
-		const session = await start("# Plan\n\n## Context & Reference Patterns\n\nA paragraph.\n");
+		const session = await start("# Plan\n\n## Context\n\nA paragraph.\n");
 		const posted = postedNote("context", "say which flag", { quote: "Ship behind a flag." });
 		const response = await pagePost(session, "/api/feedback", { notes: [posted] });
 		expect(response.status).toBe(200);
@@ -71,6 +202,70 @@ describe.skipIf(REVIEW_CHROME === undefined)("a note written on the page", () =>
 		expect(result.plan.content).not.toContain("[!REVIEW]");
 	});
 
+	test("a refine says what it is and how far it reaches, and a decline keeps its reason", async () => {
+		const local = await mountReview({
+			...REVIEW_PAGE,
+			notes: [
+				reviewNote(3, "cut it to a sentence", {
+					intent: "refine",
+					scope: "section",
+					outcome: { state: "declined", rev: "rev-3", reason: "would drop the fallback path" },
+				}),
+			],
+		});
+		const page = await openReview(browser, local.url);
+		try {
+			const chip = "#review-notes .bf-notes__card .bf-note__intent, #review-notes .bf-note__intent";
+			await page.waitForSelector(chip, { timeout: REVIEW_PAINT_MS });
+			expect(await page.textContent(chip)).toBe("REFINE \u00b7 this section");
+			expect(await page.textContent(".bf-note__outcome")).toBe("declined: would drop the fallback path");
+			// The state is on the card as a fact, so a rule can paint it and a reader can find it.
+			expect(await page.$$eval('#review-notes .bf-note[data-outcome="declined"]', (nodes) => nodes.length)).toBe(1);
+		} finally {
+			await local.close();
+		}
+	});
+
+	test("an applied note states the revision it came back in, and a plain note states nothing", async () => {
+		const local = await mountReview({
+			...REVIEW_PAGE,
+			notes: [
+				reviewNote(3, "name the ceiling", {
+					intent: "refine",
+					scope: "block",
+					outcome: { state: "applied", rev: "3" },
+				}),
+				reviewNote(3, "and say what it answers with"),
+			],
+		});
+		const page = await openReview(browser, local.url);
+		try {
+			await page.waitForSelector(".bf-note__outcome", { timeout: REVIEW_PAINT_MS });
+			expect(await page.textContent(".bf-note__outcome")).toBe("applied in rev 3");
+			// The header said who wrote it: a plain note carries no intent chip and no outcome line.
+			expect(await page.$$eval("#review-notes .bf-comment", (nodes) => nodes.length)).toBe(2);
+			expect(await page.$$eval("#review-notes .bf-note__outcome", (nodes) => nodes.length)).toBe(1);
+			expect(await page.$$eval("#review-notes .bf-note__intent", (nodes) => nodes.length)).toBe(1);
+		} finally {
+			await local.close();
+		}
+	});
+
+	test("posts the intent and scope a reader chose, and the outcome a revision left", async () => {
+		const session = await start("# Plan\n\n## Context\n\nA paragraph.\n");
+		const posted = postedNote("context", "cut it to a sentence", {
+			intent: "refine",
+			scope: "plan",
+			outcome: { state: "declined", rev: "rev-3", reason: "would drop the fallback path" },
+		});
+		const response = await pagePost(session, "/api/feedback", { notes: [posted] });
+		expect(response.status).toBe(200);
+		const result = await session.done;
+		expect(result.status).toBe("saved");
+		if (result.status !== "saved") return;
+		expect(result.notes).toEqual([posted]);
+	});
+
 	test("draws a note under the heading its section opens on, quote and all", async () => {
 		// The plan no longer holds the words where the reader saw them: the island places the note on
 		// the section's heading, and the card still says what it was about.
@@ -80,7 +275,7 @@ describe.skipIf(REVIEW_CHROME === undefined)("a note written on the page", () =>
 		});
 		const page = await openReview(browser, local.url);
 		try {
-			const body = '#plan .bf-comments[data-line="3"] .bf-comment__body';
+			const body = '#review-notes .bf-comments[data-line="3"] .bf-comment__body';
 			await page.waitForSelector(body, { timeout: REVIEW_PAINT_MS });
 			expect(await page.textContent(body)).toBe("needs a rollback step");
 			expect(await page.textContent(".bf-comment__quote")).toBe("\u201cShip behind a flag.\u201d");
@@ -121,7 +316,7 @@ describe.skipIf(REVIEW_CHROME === undefined)("a note written on the page", () =>
 		// One save, one list: the store replaces what the plan carries with what the page posted, which
 		// is what makes a delete a delete. The replacement itself is `plan-note.test.ts`'s case; here it
 		// is the wire — a note the page names and one it does not are both decided by the same list.
-		const session = await start("# Plan\n\n## Context & Reference Patterns\n\nA paragraph.\n");
+		const session = await start("# Plan\n\n## Context\n\nA paragraph.\n");
 		const kept = postedNote("context", "keep this");
 		const response = await pagePost(session, "/api/feedback", { notes: [kept] });
 		expect(response.status).toBe(200);
@@ -133,7 +328,7 @@ describe.skipIf(REVIEW_CHROME === undefined)("a note written on the page", () =>
 	});
 
 	test("settles a note, and the settlement is what a save stores", async () => {
-		const session = await start("# Plan\n\n## Context & Reference Patterns\n\nA paragraph.\n");
+		const session = await start("# Plan\n\n## Context\n\nA paragraph.\n");
 		const settled = postedNote("context", "answered", { resolved: true });
 		await pagePost(session, "/api/feedback", { notes: [settled] });
 		const result = await session.done;

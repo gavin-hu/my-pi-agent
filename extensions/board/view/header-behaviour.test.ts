@@ -7,6 +7,9 @@
  * spacer creeping back into the markup, a narrower panel, a meta that grows a field — so the case
  * measures the boxes instead of the stylesheet.
  *
+ * The app head's own row is measured the same way: the toolbar's two ends are arithmetic too, and a
+ * group that both pack left reads as a cluster and a hole.
+ *
  * It needs a browser; where the machine has none it skips, naming `PI_CHROME`.
  */
 
@@ -155,5 +158,21 @@ describe.skipIf(CHROME === undefined)("the card dialog's head", () => {
 		expect(wide.title.clientWidth * 2).toBeGreaterThanOrEqual(wide.content);
 		expect(wide.title.scrollWidth).toBeLessThanOrEqual(wide.title.clientWidth);
 		expect(wide.head.scrollWidth).toBeLessThanOrEqual(wide.head.clientWidth);
+	});
+
+	test("puts the page's navigation at the toolbar's start and its one action at the end", async () => {
+		const page = await openPage();
+		await page.waitForSelector(".board-bar .bf-app__group", { timeout: PAINT_MS });
+		// Two boxes and not a style: a group told to end the row can still be drawn short of it, and the
+		// defect this case exists for was two groups that both packed left.
+		const row = await page.locator(".board-bar").boundingBox();
+		const strip = await page.locator("#board-view").boundingBox();
+		const filter = await page.locator("#board-quick-open").boundingBox();
+		if (row === null || strip === null || filter === null) throw new Error("the toolbar did not draw");
+		// The tab strip opens the row; the quick open closes it, near the row's own edge.
+		expect(strip.x).toBeLessThan(row.x + 40);
+		expect(filter.x + filter.width).toBeGreaterThan(row.x + row.width - 40);
+		// And the two are told apart: navigation on the left, the page's one action on the right.
+		expect(filter.x).toBeGreaterThan(strip.x + strip.width + 100);
 	});
 });

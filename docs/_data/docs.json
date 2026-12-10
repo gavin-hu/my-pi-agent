@@ -211,7 +211,7 @@
       "path": "extensions/git.md",
       "title": "git",
       "group": "Plan and delegate",
-      "summary": "Read-only git inspection with no shell: ten verbs, and nothing that writes."
+      "summary": "Git without a shell: ten readers and six writers, admitted by the session's mode."
     },
     {
       "path": "extensions/card.md",
@@ -224,18 +224,6 @@
       "title": "context",
       "group": "Plan and delegate",
       "summary": "See where the context window goes, and compact from the report."
-    },
-    {
-      "path": "extensions/worktree.md",
-      "title": "worktree",
-      "group": "Keep your work safe",
-      "summary": "Work in an isolated git worktree on its own branch."
-    },
-    {
-      "path": "extensions/rewind.md",
-      "title": "rewind",
-      "group": "Keep your work safe",
-      "summary": "Snapshot before each prompt's first change, then restore code or conversation."
     },
     {
       "path": "extensions/memory.md",

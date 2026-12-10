@@ -277,7 +277,7 @@ const DEFERRED_FROM_REGISTRATION: Readonly<Record<string, string>> = {
 	"extensions/codebase/review/transport/server.ts": "the review server loads on the first /review or code_review open",
 	"extensions/codebase/review/store.ts": "the review's own record loads with the page that holds it",
 	"extensions/codebase/review/session.ts": "the session's page lifecycle loads on its first open",
-	"extensions/worktree/screen.ts": "the worktree screen loads in the TUI branch of /worktree",
+	"extensions/git/worktree/screen.ts": "the worktree screen loads in the TUI branch of /worktree",
 	"extensions/bytefly/panel/tui.ts": "the panel screen loads in the TUI branch of /bytefly",
 	"extensions/bytefly/panel/kit.ts": "the panel's listing, prices, and theme names load when /bytefly opens a surface",
 	"extensions/bytefly/panel/format.ts": "the panel's listing text loads with panel/kit.ts",

@@ -30,7 +30,11 @@ const ENTRY_BUDGET: readonly Row[] = [
 		height: 23,
 		why: "#1553: the round's own entry — its window, its one command and the deferred reads they load; the cards and the roster it prints are `lib/`'s",
 	},
-	{ key: "git", height: 5, why: "#1144: the tool, its schema, the shared names, the cwd reader and the result type" },
+	{
+		key: "git",
+		height: 62,
+		why: "#1144: the tool, its schema, the shared names, the cwd reader and the result type; #1597: the write half reads its verbs at registration — the schema's enum and the description are built from `lib/record/workflow/actions.ts` — and `lib/host/git/read.ts`, which only the two prechecks read, defers to the first write; #1605: the checkout and the undo moved in, so one entry pays the union of three graphs — measured 61 against 8 + 43 + 29, with 19 modules shared — and it replaces the rows that were 45 and 29; 62 when `lib/host/rails.ts` stopped being deferred from two modules of the one entry and became a static node, which is cheaper than parking the pair. It is under `bytefly`'s 77, so no surface defers to the first use",
+	},
 	{
 		key: "plan",
 		height: 57,
@@ -44,12 +48,10 @@ const ENTRY_BUDGET: readonly Row[] = [
 	{ key: "session-bus", height: 42, why: "the bus is the floor: its stores are synchronous factories over `busPaths`" },
 	{ key: "subagent", height: 34, why: "the runner, its schema, the child supervisor and the invocation seam" },
 	{ key: "web-access", height: 41, why: "two tools and the fetch/search configs they validate" },
-	{ key: "worktree", height: 45, why: "the tools, the shell escapability rule and the root tools it re-registers" },
 	{ key: "goal", height: 36, why: "one row, one fold and the tool that draws both" },
 	{ key: "todo", height: 32, why: "one list, one fold and the tool that draws both" },
 	{ key: "wechat", height: 31, why: "the bridge, its login and the QR seam" },
 	{ key: "file-read", height: 30, why: "the reader, its schema and the optional pdf seam's guidance" },
-	{ key: "rewind", height: 29, why: "snapshots, the restore path and the tool" },
 	{ key: "memory", height: 27, why: "the store, its schema and the recall path" },
 	{ key: "question", height: 18, why: "the questionnaire tool and the interaction channel it asks over" },
 	{ key: "serve", height: 12, why: "one command and the serve config" },
@@ -74,7 +76,7 @@ export const entryBudget: Law = {
 	check(tree: Tree): string[] {
 		const sizes = sizesOf(tree);
 		const problems: string[] = [];
-		if (sizes.size <= 20) problems.push(`${sizes.size} entries on disk; the walk stopped resolving`);
+		if (sizes.size <= 19) problems.push(`${sizes.size} entries on disk; the walk stopped resolving`);
 		for (const key of drifted(ENTRY_BUDGET, sizes, "atMost")) {
 			const row = ENTRY_BUDGET.find((entry) => entry.key === key);
 			problems.push(

@@ -20,7 +20,7 @@
 import { existsSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, test } from "bun:test";
-import { ROOT_TOOL_NAMES } from "../extensions/worktree/root-tools.ts";
+import { ROOT_TOOL_NAMES } from "../extensions/git/worktree/root-tools.ts";
 import { posixPath } from "./helpers/files.ts";
 import { registeredTools } from "./helpers/registered.ts";
 import { descriptionOf, positions, skillTextIn } from "./helpers/skill.ts";

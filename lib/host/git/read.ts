@@ -19,8 +19,11 @@ import { createExecRunner, runGitOrThrow, type RunGit } from "./runner.ts";
  * resolve" are answers a caller branches on — so the rule is written once, and a new query cannot
  * forget the non-zero check. {@link runGitOrThrow} is the other door, for the reads a caller must
  * not guess at.
+ *
+ * Named for what it does rather than `askGit`, which is `runner.ts`'s: that one answers *did the call
+ * work*, this one answers *what did it say*, and the difference is the whole reason both exist.
  */
-async function askGit(runGit: RunGit, cwd: string, args: string[]): Promise<string | undefined> {
+async function readQuietly(runGit: RunGit, cwd: string, args: string[]): Promise<string | undefined> {
 	const result = await runGit(args, { cwd });
 	if (result.code !== 0) return undefined;
 	return result.stdout.trim() || undefined;
@@ -28,7 +31,7 @@ async function askGit(runGit: RunGit, cwd: string, args: string[]): Promise<stri
 
 /** Absolute repository root containing `cwd`, or undefined when not a git repo. */
 export async function repoRoot(runGit: RunGit, cwd: string): Promise<string | undefined> {
-	const root = await askGit(runGit, cwd, ["rev-parse", "--show-toplevel"]);
+	const root = await readQuietly(runGit, cwd, ["rev-parse", "--show-toplevel"]);
 	if (root === undefined) return undefined;
 	// git prints forward slashes on Windows even for `--show-toplevel`, so resolve
 	// to the native real path: it then compares equal to fs paths and to a
@@ -61,7 +64,7 @@ export async function repoRootFor(
 
 /** The commit `cwd` is on, or undefined outside a repository and on a failed call. */
 export async function headSha(runGit: RunGit, cwd: string): Promise<string | undefined> {
-	return askGit(runGit, cwd, ["rev-parse", "HEAD"]);
+	return readQuietly(runGit, cwd, ["rev-parse", "HEAD"]);
 }
 
 /**
@@ -187,7 +190,7 @@ export async function carriedBy(
  * the question here is the fork, not the merge: `worktree`'s own `mergeBase` asks a ref against HEAD.
  */
 async function forkPoint(runGit: RunGit, cwd: string, a: string, b: string): Promise<string | undefined> {
-	return askGit(runGit, cwd, ["merge-base", a, b]);
+	return readQuietly(runGit, cwd, ["merge-base", a, b]);
 }
 
 /**
@@ -273,12 +276,12 @@ async function changedLines(
 
 /** Absolute path of the repository's git directory. */
 export async function gitDir(runGit: RunGit, cwd: string): Promise<string | undefined> {
-	return askGit(runGit, cwd, ["rev-parse", "--absolute-git-dir"]);
+	return readQuietly(runGit, cwd, ["rev-parse", "--absolute-git-dir"]);
 }
 
 /** Absolute path of the repository's common git directory, shared by its worktrees. */
 export async function gitCommonDir(runGit: RunGit, cwd: string): Promise<string | undefined> {
-	return askGit(runGit, cwd, ["rev-parse", "--path-format=absolute", "--git-common-dir"]);
+	return readQuietly(runGit, cwd, ["rev-parse", "--path-format=absolute", "--git-common-dir"]);
 }
 
 /**
@@ -289,7 +292,7 @@ export async function gitCommonDir(runGit: RunGit, cwd: string): Promise<string 
  * all. `undefined` is "no answer", which a repository without a remote is rather than a failure.
  */
 export async function remoteUrl(runGit: RunGit, cwd: string): Promise<string | undefined> {
-	return askGit(runGit, cwd, ["config", "--get", "remote.origin.url"]);
+	return readQuietly(runGit, cwd, ["config", "--get", "remote.origin.url"]);
 }
 
 /**
@@ -301,13 +304,13 @@ export async function remoteUrl(runGit: RunGit, cwd: string): Promise<string | u
  * stable order is one; "the only root" is a stronger claim than the answer supports.
  */
 export async function rootCommit(runGit: RunGit, cwd: string): Promise<string | undefined> {
-	const roots = await askGit(runGit, cwd, ["rev-list", "--max-parents=0", "HEAD"]);
+	const roots = await readQuietly(runGit, cwd, ["rev-list", "--max-parents=0", "HEAD"]);
 	return roots?.split("\n")[0];
 }
 
 /** Resolve a revision to a full object id, or undefined when it does not exist. */
 export async function revParse(runGit: RunGit, cwd: string, rev: string): Promise<string | undefined> {
-	return askGit(runGit, cwd, ["rev-parse", "--verify", "--quiet", rev]);
+	return readQuietly(runGit, cwd, ["rev-parse", "--verify", "--quiet", rev]);
 }
 
 /**
@@ -350,6 +353,17 @@ export interface WorktreeEntry {
 const SHORT_ID = 8;
 
 /**
+ * A commit id as a reader spells it.
+ *
+ * Here rather than in each caller because three of them spelled it: this module's own worktree listing,
+ * the board's landing refusals, and the tool's amend precheck. One length, one place, so a sentence a
+ * person reads names the same commit whichever surface printed it.
+ */
+export function short(sha: string): string {
+	return sha.slice(0, SHORT_ID);
+}
+
+/**
  * Every working tree of the repository containing `cwd`, the main checkout first.
  *
  * That order is git's promise, and callers lean on it: the first entry is the
@@ -375,7 +389,7 @@ export async function worktrees(runGit: RunGit, cwd: string): Promise<WorktreeEn
 		}
 		// A line before the first entry describes no tree, so it belongs to none.
 		if (!current) continue;
-		if (line.startsWith("HEAD ")) current.head = line.slice("HEAD ".length).trim().slice(0, SHORT_ID);
+		if (line.startsWith("HEAD ")) current.head = short(line.slice("HEAD ".length).trim());
 		else if (line.startsWith("branch "))
 			current.branch = line
 				.slice("branch ".length)
@@ -397,7 +411,7 @@ export async function hasCommits(runGit: RunGit, cwd: string): Promise<boolean> 
 
 /** Branch checked out at `cwd`, or undefined when HEAD is detached. */
 export async function currentBranch(runGit: RunGit, cwd: string): Promise<string | undefined> {
-	const branch = await askGit(runGit, cwd, ["rev-parse", "--abbrev-ref", "HEAD"]);
+	const branch = await readQuietly(runGit, cwd, ["rev-parse", "--abbrev-ref", "HEAD"]);
 	return branch === "HEAD" ? undefined : branch;
 }
 
@@ -418,7 +432,7 @@ export interface Tracking {
 export async function tracking(runGit: RunGit, cwd: string): Promise<Tracking | undefined> {
 	// `--left-right --count` prints `<left>\t<right>`: the left side is the upstream's, so the first
 	// number is what it has that HEAD does not — `behind` — and the second is `ahead`.
-	const counts = await askGit(runGit, cwd, ["rev-list", "--left-right", "--count", "@{upstream}...HEAD"]);
+	const counts = await readQuietly(runGit, cwd, ["rev-list", "--left-right", "--count", "@{upstream}...HEAD"]);
 	if (counts === undefined) return undefined;
 	const [behind = "", ahead = ""] = counts.split(/\s+/);
 	const distance = { ahead: Number(ahead), behind: Number(behind) };
@@ -446,7 +460,7 @@ export async function defaultBranch(
 	cwd: string,
 	options: DefaultBranchOptions = {},
 ): Promise<string | undefined> {
-	const pointed = await askGit(runGit, cwd, ["symbolic-ref", "--quiet", "--short", "refs/remotes/origin/HEAD"]);
+	const pointed = await readQuietly(runGit, cwd, ["symbolic-ref", "--quiet", "--short", "refs/remotes/origin/HEAD"]);
 	const name = pointed?.replace(/^origin\//, "");
 	if (name !== undefined && name !== "") return name;
 	if (options.fallback !== true) return undefined;

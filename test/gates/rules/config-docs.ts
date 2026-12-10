@@ -23,13 +23,13 @@ import { DEFAULT_CONFIG as DEFAULT_WATCH_CONFIG } from "../../../extensions/job/
 import { DEFAULT_MEMORY_CONFIG } from "../../../extensions/memory/config.ts";
 import { DEFAULT_SESSION_BUS_CONFIG } from "../../../extensions/session-bus/open.ts";
 import { DEFAULT_PLAN_CONFIG } from "../../../extensions/plan/config.ts";
-import { DEFAULT_CONFIG as DEFAULT_REWIND_CONFIG } from "../../../extensions/rewind/config/config.ts";
+import { DEFAULT_CONFIG as DEFAULT_REWIND_CONFIG } from "../../../extensions/git/rewind/config/config.ts";
 import { DEFAULT_SUBAGENT_CONFIG } from "../../../extensions/subagent/config.ts";
 import { DEFAULT_TODO_CONFIG } from "../../../extensions/todo/config.ts";
 import { DEFAULT_FETCH_CONFIG } from "../../../extensions/web-access/fetch/config.ts";
 import { DEFAULT_SEARCH_CONFIG } from "../../../extensions/web-access/search/config.ts";
 import { DEFAULT_CONFIG as DEFAULT_WECHAT_CONFIG } from "../../../extensions/wechat/config.ts";
-import { DEFAULT_CONFIG as DEFAULT_WORKTREE_CONFIG } from "../../../extensions/worktree/config.ts";
+import { DEFAULT_CONFIG as DEFAULT_WORKTREE_CONFIG } from "../../../extensions/git/worktree/config.ts";
 import {
 	DEFAULT_AUTHORITY,
 	DEFAULT_TEAM_CONFIG,

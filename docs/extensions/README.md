@@ -16,10 +16,8 @@ commands, the keys, the limits, and the settings worth changing.
 - [`serve`](./serve.md) — the session's one loopback server, shared by every browser surface.
 - [`board`](./board.md) — one shared feature board per repository, with the two signs a card needs.
 - [`team`](./team.md) — the round over that board: who is here, and the name a session answers to.
-- [`git`](./git.md) — read-only git inspection with no shell: ten verbs, and nothing that writes.
+- [`git`](./git.md) — the repository as one surface: sixteen verbs, an isolated checkout, and the undo.
 - [`context`](./context.md) — see where the context window goes, and compact from the report.
-- [`worktree`](./worktree.md) — work in an isolated git worktree on its own branch.
-- [`rewind`](./rewind.md) — snapshot before each prompt's first change, then restore code or conversation.
 - [`memory`](./memory.md) — durable cross-session notes as human-editable markdown.
 - [`web-access`](./web-access.md) — search the web and fetch a page as readable text.
 - [`codebase`](./codebase.md) — the working directory as a page: the tree at `/browse`, a diff at `/review`, commented line by line.
@@ -44,7 +42,7 @@ built-in tools are not repeated here.
 | `board` | [board](./board.md) | The shared feature board as a collection: read it, add a card, take the seat, sweep. |
 | `card` | [board](./board.md) | One card by its id — see [`card`](./card.md): take it, contract it, present it, move it, close it. |
 | `code_review` | [codebase](./codebase.md) | Serve a diff as a review page, read what the reviewer sent, and close it. |
-| `git` | [git](./git.md) | Read-only git inspection with no shell: status, diff, log, show, and the object readers. |
+| `git` | [git](./git.md) | Git without a shell: the ten readers and the six writers, admitted by the session's mode. |
 | `goal` | [goal](./goal.md) | The session's one objective, kept in view and restated before each turn. |
 | `job` | [job](./job.md) | Start a long shell command, then read its log, wait on it, or kill it. |
 | `memory` | [memory](./memory.md) | Durable notes for later sessions, as markdown you can edit. |
@@ -59,7 +57,7 @@ built-in tools are not repeated here.
 | `watch` | [job](./job.md) | Tail a file or a command and match each new line against patterns. |
 | `web_fetch` | [web-access](./web-access.md) | Fetch a URL as readable text, with paging and passage finding. |
 | `web_search` | [web-access](./web-access.md) | Search the web and return an answer or a list of results. |
-| `worktree` | [worktree](./worktree.md) | An isolated git worktree on its own branch, for one task. |
+| `worktree` | [git](./git.md) | An isolated git worktree on its own branch, for one task. |
 
 ## Commands
 
@@ -77,13 +75,13 @@ built-in tools are not repeated here.
 | `/plan` | [plan](./plan.md) | Take write access away and review the plan before anything is written. |
 | `/plans` | [plan](./plan.md) | The saved plans as a board of four lanes, and the screen that manages them. |
 | `/review` | [codebase](./codebase.md) | Serve a diff as a review page and open it; `status` and `stop` drive it. |
-| `/rewind` | [rewind](./rewind.md) | Pick an earlier prompt and restore the code, the conversation, or both. |
+| `/rewind` | [git](./git.md) | Pick an earlier prompt and restore the code, the conversation, or both. |
 | `/sessions` | [session-bus](./session-bus.md) | Who is working in this repository, what each session holds, and the mail waiting on it. |
 | `/team` | [team](./team.md) | The round: who is live, what each holds, and what waits on a signature; `join` and `leave` put you on it. |
 | `/todos` | [todo](./todo.md) | The whole task list, scrollable, when the rail's one line is not enough. |
 | `/watchers` | [job](./job.md) | List watchers, read their matches, and stop or clear them. |
 | `/wechat` | [wechat](./wechat.md) | The bridge's control screen; `login` pairs an account, `start` answers it. |
-| `/worktree` | [worktree](./worktree.md) | The worktrees screen, plus `enter`, `exit`, and `prune`. |
+| `/worktree` | [git](./git.md) | The worktrees screen, plus `enter`, `exit`, and `prune`. |
 
 Flags (`--plan`, `--worktree`), subcommands (`/board sign`, `/worktree enter`), and the
 keys each screen answers stay on the page that owns them, and a setting is in

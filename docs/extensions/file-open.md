@@ -6,12 +6,12 @@ through the `open_path` tool.
 
 - **`/open <path>`** opens it in the OS handler; **`/open -r <path>`** reveals it
   in the file manager.
-- **Relative to the session**, so under a [worktree](./worktree.md) `/open .` opens
+- **Relative to the session**, so under a [worktree](./git.md) `/open .` opens
   the isolated checkout.
 - **A pasted path works**: the editor's `@` prefix, quotes, and control
   characters are stripped before it is used.
 - **The list is the session's own**: `/open @` lists the directory the call will
-  resolve against, so under a [worktree](./worktree.md) it offers the isolated
+  resolve against, so under a [worktree](./git.md) it offers the isolated
   checkout's files — the editor's own `@` completion still walks the main
   checkout.
 - **It outlives the session** — the handler runs detached.
@@ -69,4 +69,4 @@ silently ignored.
 
 - [`codebase`](./codebase.md) — read it in the browser instead.
 - [`file-read`](./file-read.md) — extract its text instead.
-- [`worktree`](./worktree.md) — why `/open .` shows the worktree.
+- [`worktree`](./git.md) — why `/open .` shows the worktree.

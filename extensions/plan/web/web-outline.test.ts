@@ -15,8 +15,8 @@ import { renderFacts, sectionFor, watchSections, WEB_OUTLINE_JS } from "./web-ou
 describe("review outline", () => {
 	const entries = [
 		{ id: "s-1", level: 1, line: 1, text: "Goal" },
-		{ id: "s-8", level: 2, line: 8, text: "Execution Steps", changed: true },
-		{ id: "s-20", level: 1, line: 20, text: "Edge Cases & Failure Modes" },
+		{ id: "s-8", level: 2, line: 8, text: "Steps", changed: true },
+		{ id: "s-20", level: 1, line: 20, text: "Risks" },
 	];
 
 	test("names the section a line belongs to, and none above the first", () => {
@@ -111,46 +111,47 @@ describe("review outline", () => {
 		}
 	});
 
-	test("paints the facts, and counts each comment under the heading above it", () => {
+	test("paints the facts it can measure, and counts each comment under the heading above it", () => {
 		// The counters are renderOutline's own output, so a comment lands in the section the
 		// list was built with; one anchored above the first heading is counted in no section.
-		const node = (id: string) => ({
-			id,
-			hidden: false,
-			textContent: id === "step-count" || id === "comment-total" || id.startsWith("count-") ? "0" : null,
-			style: { width: "" },
-		});
-		const nodes: Record<string, ReturnType<typeof node>> = {
-			"step-fact": node("step-fact"),
-			"step-fill": node("step-fill"),
-			"step-count": node("step-count"),
+		const node = (id: string): Record<string, unknown> => ({ id, hidden: false, textContent: "0", style: {} });
+		const nodes: Record<string, Record<string, unknown>> = {
+			"fact-proof": node("fact-proof"),
+			"fact-size": node("fact-size"),
 			"comment-total": node("comment-total"),
 			"count-1": node("count-1"),
 			"count-8": node("count-8"),
 		};
-		nodes["step-count"]!.textContent = "0/0";
+		// The band's own marks: one check a run line proves, one a person judges.
+		let checks: unknown[] = [
+			{ querySelector: () => ({ textContent: "\u2713" }) },
+			{ querySelector: () => ({ textContent: "?" }) },
+		];
 		const before = (globalThis as { document?: unknown }).document;
-		(globalThis as { document?: unknown }).document = { getElementById: (id: string) => nodes[id] ?? null };
+		(globalThis as { document?: unknown }).document = {
+			getElementById: (id: string) => nodes[id] ?? null,
+			querySelectorAll: (selector: string) => (selector.includes('data-kind="check"') ? checks : [{}, {}, {}]),
+		};
 		try {
-			const counters = { 1: nodes["count-1"]!, 8: nodes["count-8"]! } as unknown as Parameters<typeof renderFacts>[2];
+			const counters = { 1: nodes["count-1"], 8: nodes["count-8"] } as unknown as Parameters<typeof renderFacts>[1];
 			const entries = [
 				{ id: "s-1", level: 1, line: 1, text: "Goal" },
-				{ id: "s-8", level: 2, line: 8, text: "Execution Steps" },
+				{ id: "s-8", level: 2, line: 8, text: "Steps" },
 			];
-			renderFacts({ done: 2, total: 5 }, [{ line: 0 }, { line: 4 }, { line: 9 }, { line: 12 }], counters, entries);
-			expect(nodes["step-fact"]?.hidden).toBe(false);
-			expect(nodes["step-fill"]?.style.width).toBe("40%");
-			expect(nodes["step-count"]?.textContent).toBe("2/5 ticked");
+			renderFacts([{ line: 0 }, { line: 4 }, { line: 9 }, { line: 12 }], counters, entries);
+			// The plan's own marks: one proved, one judged — a count of facts, never a ratio.
+			expect(nodes["fact-proof"]?.textContent).toBe("1 run \u00b7 1 judged");
+			expect(nodes["fact-size"]?.textContent).toBe("2 sections \u00b7 3 blocks");
 			// Four comments, three of them in a section: the one above the first heading is not.
 			expect(nodes["comment-total"]?.textContent).toBe("4");
 			expect(nodes["count-1"]?.textContent).toBe("1");
-			expect(nodes["count-1"]?.hidden).toBe(false);
 			expect(nodes["count-8"]?.textContent).toBe("2");
 			expect(nodes["count-8"]?.hidden).toBe(false);
 
-			// A plan with no Steps section shows no progress: 0/0 is noise.
-			renderFacts({ done: 0, total: 0 }, [], counters, entries);
-			expect(nodes["step-fact"]?.hidden).toBe(true);
+			// A plan with no promise block says so rather than reading as a plan with nothing to prove.
+			checks = [];
+			renderFacts([], counters, entries);
+			expect(nodes["fact-proof"]?.textContent).toBe("none");
 			expect(nodes["count-1"]?.hidden).toBe(true);
 		} finally {
 			(globalThis as { document?: unknown }).document = before;
@@ -176,7 +177,7 @@ describe("review outline", () => {
 		const client = list as unknown as ClientNode;
 		renderOutline(client, entries);
 		expect(markedId(list)).toBe("");
-		// The mark a rail click or the scroll pass made, on the link for `## Execution Steps`.
+		// The mark a rail click or the scroll pass made, on the link for `## Steps`.
 		list.children[1]?.children[0]?.setAttribute("aria-current", "true");
 		renderOutline(client, entries);
 		expect(markedId(list)).toBe("s-8");

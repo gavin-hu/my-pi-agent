@@ -124,9 +124,9 @@ ${WEB_CONFIRM_JS}
   function keyActions() {
     return {
       role: role,
-      composerOpen: function () { return !!(planEl && planEl.querySelector(".bf-composer")); },
+      composerOpen: function () { return !!(planEl && (planEl.ownerDocument || planEl).querySelector(".bf-composer")); },
       closeComposer: closeOpenComposer,
-      editOpen: function () { return !!(planEl && planEl.querySelector(".bf-comment textarea")); },
+      editOpen: function () { return editingCard(planEl); },
       closeEdit: closeOpenEdit,
       modalOpen: function () {
         return !!((window.bfApprove && window.bfApprove.isOpen()) ||
@@ -149,6 +149,21 @@ ${WEB_CONFIRM_JS}
       hasApproveControl: function () { return !!approveButton; },
       typing: typing,
     };
+  }
+
+  // On paper the plan is the whole document and the column is gone, so each thread is drawn under its
+  // own block for the print job and taken away when it ends. Both are the page's, not the printer's:
+  // the copy is a clone of the drawn card, so nothing is rendered twice.
+  window.addEventListener("beforeprint", printThreads);
+  window.addEventListener("afterprint", unprintThreads);
+
+  // A note from the notes column's own control: the reading line decides which block it is about,
+  // which is the same door the key takes. A viewer's page is served no button, so nothing is bound.
+  var noteAdd = document.getElementById("note-add");
+  if (noteAdd) {
+    noteAdd.addEventListener("click", function () {
+      activeIndex = commentOnActive(composer(), activeIndex, blocks());
+    });
   }
 
   var viewButtons = document.querySelectorAll("[data-value]");

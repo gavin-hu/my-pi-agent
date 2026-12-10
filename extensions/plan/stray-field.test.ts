@@ -75,7 +75,7 @@ describe("plan tool: a stray field", () => {
 		);
 		expect(refused.isError).toBe(true);
 		// The section is the retry, one call away; the second call names what is left.
-		expect(refused.content[0]?.text).toContain("`outcome` is `## Goal & Non-Goals` now");
+		expect(refused.content[0]?.text).toContain("`outcome` is `## Goal` now");
 	});
 
 	test("publishes no field that no action acts on, and invents none", () => {

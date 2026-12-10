@@ -8,6 +8,7 @@
 
 import { describe, expect, test } from "bun:test";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
+import { stack } from "../../lib/host/policy.ts";
 import { createPlanPolicy, PLAN_ALLOWED_TOOLS, planMode } from "./policy.ts";
 
 /** A schema that enumerates its properties and names no path, so a tool's own hint can open its door. */
@@ -44,6 +45,23 @@ describe("plan policy", () => {
 		expect(judges).toContain("subagent");
 		expect(policy.check("subagent")).toBeUndefined();
 		expect(policy.classify("subagent")).toBe("read-only");
+	});
+
+	test("admits git's readers while planning and refuses its write verbs", () => {
+		// The tool is one surface over both halves, so the grant keeps it visible and the mode's own
+		// judge is what stops a write: a `check` by name alone cannot see the verb, and the stack can.
+		const planning = stack([planMode(piWith([]))]);
+		expect(createPlanPolicy(piWith([])).classify("git")).toBe("read-only");
+		expect(planning.check("git", { action: "log" })).toBeUndefined();
+		for (const action of ["commit", "restore", "switch", "branch", "fetch", "push"]) {
+			const refusal = planning.check("git", { action });
+			expect(refusal?.block, action).toBe(true);
+			expect(refusal?.reason, action).toContain(`\`git\` \`${action}\` changes the repository.`);
+		}
+		// A name-level question is not this judge's: `action` is required, so a call without one is the
+		// host's refusal, and the sweep that asks "is this tool admitted at all" must not read the tool
+		// as refused for a verb it does not have.
+		expect(planning.check("git")).toBeUndefined();
 	});
 
 	test("blocks every shell outright, powershell and bash alike", () => {
