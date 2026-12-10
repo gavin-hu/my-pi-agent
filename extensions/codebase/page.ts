@@ -347,8 +347,9 @@ export async function openPage(options: PageOptions): Promise<PageOutcome> {
 				const open = reviewPart()?.store.current();
 				if (open === undefined) return `${origin}${href(BROWSE)}/`;
 				// The comparison rides the address, so a tab opened from it lands on this page rather
-				// than asking for the default pair — which a page reads as a scope change.
-				return `${origin}${newHref(open.scope, open.preset).replace(REVIEW.legacy, href(REVIEW))}`;
+				// than asking for the default pair — which a page reads as a scope change. The link is
+				// already the page's own, because the diff's links are built from `viewHref`.
+				return `${origin}${newHref(open.scope, open.preset)}`;
 			},
 			...(reviewPart() === undefined
 				? {}

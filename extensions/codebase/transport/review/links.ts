@@ -12,10 +12,16 @@
  */
 
 import { type ReviewPreset, type ReviewScope, wireSide } from "../../diff/scope.ts";
-import { REVIEW } from "../../shell/views.ts";
+import { REVIEW, viewHref } from "../../shell/views.ts";
 
-/** The prefix the page claims from the session's server. */
-export const REVIEW_BASE = REVIEW.legacy;
+/**
+ * Where the diff's pages answer: the page's own address, not the prefix it used to be mounted on.
+ *
+ * Every link the diff draws is built from this, so a reader follows one hop — to the page — rather
+ * than being redirected into it. The old prefix lives on as an alias a reader's scrollback reaches,
+ * not as something this file writes.
+ */
+export const REVIEW_BASE = viewHref(REVIEW);
 
 /** The query a comparison rides: its word when one names it, else the two sides it compares. */
 export function scopeQuery(scope: ReviewScope, preset?: ReviewPreset): Record<string, string> {
