@@ -30,7 +30,8 @@ import { messageOf } from "../../../lib/base/errors.ts";
 import { posixPath } from "../../../lib/base/path.ts";
 import { gitCommonDir } from "../../../lib/host/git/read.ts";
 import type { RunGit } from "../../../lib/host/git/runner.ts";
-import { type Call, firstLine, short } from "./git-call.ts";
+import { short } from "../../../lib/host/git/read.ts";
+import { type Call, firstLine } from "./git-call.ts";
 import type { DeclaredSuite } from "./suite-declarations.ts";
 import type { LandingVerb } from "./verb.ts";
 

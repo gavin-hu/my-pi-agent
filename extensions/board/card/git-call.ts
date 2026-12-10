@@ -17,11 +17,6 @@ export interface Call {
 /** The seam a caller hands a reader of its answers: one fixed argv, answered as {@link Call}. */
 export type GitCall = (args: string[]) => Promise<Call>;
 
-/** A sha as a sentence spells it. */
-export function short(sha: string): string {
-	return sha.slice(0, 8);
-}
-
 /** The first line of git's output, for a refusal that quotes the tool rather than the transcript. */
 export function firstLine(text: string): string {
 	const line = text.split("\n").find((entry) => entry.trim() !== "");
