@@ -18,9 +18,9 @@ import { createFakePi, emitFirst } from "../../test/helpers/fakes.ts";
 import capability, { CAPABILITY_CONTEXT_TYPE, commandOf, existsIn, isCapabilityContext } from "./index.ts";
 import { COMMANDS, installLine } from "./register.ts";
 
-/** A session with the gate loaded, its context rooted at this checkout. */
-function session() {
-	const fake = createFakePi();
+/** A session with the gate loaded, its context rooted at this checkout, and the tools it offers. */
+function session(tools: readonly string[] = ["read", "bash", "edit", "write", "grep"]) {
+	const fake = createFakePi({ allTools: tools.map((name) => ({ name })) });
 	capability(fake.pi);
 	const { ctx, notifications } = fakeCtx({ cwd: process.cwd() });
 	return { fake, ctx, notifications };
@@ -60,6 +60,17 @@ describe("the gate", () => {
 		expect(lines.length).toBe(3);
 		expect(lines[1]).toContain("`read`");
 		expect(lines[2]).toContain("`question`");
+	});
+
+	test("names the search tool the session offers, and drops it when it does not", async () => {
+		const wide = session();
+		const offered = await gate(wide.fake, wide.ctx, "bash", { command: "python3 -c '1'" });
+		expect(offered?.reason).toContain("`grep` to search the tree");
+
+		const narrow = session(["read", "bash", "edit", "write"]);
+		const refused = await gate(narrow.fake, narrow.ctx, "bash", { command: "python3 -c '1'" });
+		expect(refused?.reason).toContain("`read` to look at a file");
+		expect(refused?.reason).not.toContain("grep");
 	});
 
 	test("passes a read untouched", async () => {
