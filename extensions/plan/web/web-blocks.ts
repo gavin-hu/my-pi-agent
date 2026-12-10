@@ -157,7 +157,7 @@ export function commented(block: ClientNode): boolean {
  * in `empty`. A comment thread is hidden with the block it hangs under: a note with no
  * text it refers to reads as a comment on whatever happens to be above it.
  */
-export function applyView(planEl: ClientNode | null, view: ReviewView): ViewCounts {
+export function applyView(planEl: ClientNode | null, view: ReviewView, threadsRoot?: ClientNode | null): ViewCounts {
 	if (!planEl) return { shown: 0, hidden: 0 };
 	const blocks = blockElements(planEl);
 	// One walk decides both what is hidden and what the view matched. A heading is kept by
@@ -196,7 +196,7 @@ export function applyView(planEl: ClientNode | null, view: ReviewView): ViewCoun
 		const node = halves[half];
 		if (node !== undefined) node.hidden = !showHalf;
 	}
-	const threads = planEl.querySelectorAll(".bf-comments");
+	const threads = (threadsRoot ?? planEl).querySelectorAll(".bf-comments");
 	for (let i = 0; i < threads.length; i++) {
 		const thread = threads[i];
 		if (!thread) continue;

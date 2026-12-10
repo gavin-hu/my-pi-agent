@@ -43,9 +43,15 @@ describe.skipIf(REVIEW_CHROME === undefined)("a note written on the page", () =>
 			await page.waitForSelector(".bf-composer textarea", { timeout: REVIEW_PAINT_MS });
 			await page.fill(".bf-composer textarea", "say which flag");
 			await page.click(".bf-composer__row .bf-btn--primary");
-			const card = '#plan .bf-comments[data-line="4"] .bf-comment__body';
+			const card = '#review-notes .bf-comments[data-line="4"] .bf-comment__body';
 			await page.waitForSelector(card, { timeout: REVIEW_PAINT_MS });
 			expect(await page.textContent(card)).toBe("say which flag");
+			// The column owns the thread, and the document keeps no copy of it: the card is drawn
+			// beside its block, not in the flow under it.
+			expect(await page.$$eval('#review-notes .bf-comments[data-line="4"] .bf-comment', (nodes) => nodes.length)).toBe(
+				1,
+			);
+			expect(await page.$$eval("#plan .bf-comment", (nodes) => nodes.length)).toBe(0);
 
 			// A repaint keeps it: the frame draws the page's list, so a note cannot be lost to one.
 			await page.keyboard.press("v");
@@ -80,7 +86,7 @@ describe.skipIf(REVIEW_CHROME === undefined)("a note written on the page", () =>
 		});
 		const page = await openReview(browser, local.url);
 		try {
-			const body = '#plan .bf-comments[data-line="3"] .bf-comment__body';
+			const body = '#review-notes .bf-comments[data-line="3"] .bf-comment__body';
 			await page.waitForSelector(body, { timeout: REVIEW_PAINT_MS });
 			expect(await page.textContent(body)).toBe("needs a rollback step");
 			expect(await page.textContent(".bf-comment__quote")).toBe("\u201cShip behind a flag.\u201d");

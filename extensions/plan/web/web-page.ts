@@ -262,7 +262,8 @@ export const REVIEW_CSS = pageSheet(
 .bf-diff__body pre,.bf-diff__body pre *{text-decoration:none}
 .bf-block:hover,.bf-block--active{background:var(--surface)}
 .bf-block--active{box-shadow:inset 0 0 0 1px var(--border)}
-/* Comment threads sit in the document flow, aligned with the block's text. */
+/* The thread's box, for the one that still sits in the document: the composer's, under the block it
+   was opened on. A thread that belongs to the notes column takes the shell's row rule instead. */
 .bf-comments{display:flex;flex-direction:column;gap:8px;width:100%;max-width:var(--review-measure);margin:0 auto 14px;padding-left:var(--review-gutter)}
 .bf-comments:empty{display:none}
 .bf-comments--orphans{margin-top:26px;padding:var(--space-3) 0 0 var(--review-gutter);border-top:1px dashed var(--border)}

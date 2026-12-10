@@ -111,6 +111,9 @@ export const WEB_STATE_JS = String.raw`  var dataNode = document.getElementById(
   var stream = null;
 
   var planEl = document.getElementById("plan");
+  // The notes column, where a thread is drawn beside its block rather than under it. A page that
+  // writes no aside leaves this null, and the threads stay in the pane they always were.
+  var notesList = document.querySelector("#review-notes .bf-aside__list");
   var statusEl = document.getElementById("status");
   // The sentence a screen reader hears: the visible line is painted, never announced.
   var announceEl = document.getElementById("review-announce");
