@@ -89,29 +89,30 @@ describe("plan-mode tool guard", () => {
 		expect(input.readOnly).toBe(true);
 	});
 
-	test("removes the board and the card, and refuses them by class with the exit that works", async () => {
-		// A session that had the board before it started planning: the filter keeps the tools it
-		// may expose, so this is the set the model actually sees. The board and the card are one
-		// mutating tool each — read and write verbs together — so plan mode knows no verb of theirs
-		// and removes them rather than teaching itself the board's vocabulary.
+	test("keeps the board and the card active, and answers them call by call", async () => {
+		// A session that had the board before it started planning: the filter keeps the tools it may
+		// expose, so this is the set the model actually sees. The two tools were removed whole while the
+		// record answered by class; per call, their reads are reads and their writes are the board's.
 		const fakePi = makePlanPi({ active: ["read", "board", "card", "write"] });
 		planMode(fakePi.pi);
 		const { ctx } = planCtx({ branch: [stateEntry(true)] });
 		await emit(fakePi.pi, "session_start", { reason: "startup" }, ctx);
 
-		expect(fakePi.activeTools()).not.toContain("board");
-		expect(fakePi.activeTools()).not.toContain("card");
+		expect(fakePi.activeTools()).toContain("board");
+		expect(fakePi.activeTools()).toContain("card");
+		expect(fakePi.activeTools()).not.toContain("write");
 
-		for (const [toolName, input] of [
-			["board", { action: "read" }],
-			["card", { action: "show", id: "1" }],
-		] as const) {
-			const [refusal] = await emit(fakePi.pi, "tool_call", { toolName, input }, ctx);
-			expect(refusal.block).toBe(true);
-			expect(refusal.reason).toContain(`"${toolName}" is not read-only`);
-			expect(refusal.reason).toContain("action `cancel`");
-			expect(refusal.reason).not.toContain("action `present`");
-		}
+		// A read runs, and says nothing.
+		const [read] = await emit(fakePi.pi, "tool_call", { toolName: "board", input: { action: "read" } }, ctx);
+		expect(read).toBeUndefined();
+
+		// A write asks. This fake context's dialog is dismissed, and a dismissed dialog is a no: the
+		// refusal names the question and tells the model not to retry. The no-UI path is `ask.test.ts`'s.
+		const [write] = await emit(fakePi.pi, "tool_call", { toolName: "card", input: { action: "note", id: "1" } }, ctx);
+		expect(write.block).toBe(true);
+		expect(write.reason).toContain("Plan mode");
+		expect(write.reason).toContain("`card` writes the shared board.");
+		expect(write.reason).toContain("Do not retry");
 	});
 
 	test("refuses a subagent that does not declare readOnly", async () => {
