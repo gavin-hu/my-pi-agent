@@ -233,15 +233,15 @@ describe("one run, then a diagnosis", () => {
 
 	const green = { exit: 0, output: "", killed: false };
 	const red = { exit: 1, output: "", killed: false };
-	/** A tree git placed, committed and clean: the shape every run needs before it starts. */
 	const placed = async () => ({ sha: "38eaf6c7e", tree: "b0a1c2", carries: true });
 
 	test("a green check starts exactly one process: the card's own line", async () => {
 		const { calls, run } = byCommand(() => green);
 		const answer = await verifySpotCheck(spotCard(VERIFY), CWD, run, now, placed, { gate: GATE });
-		// The repository's gate is a diagnosis, not a prerequisite: nothing runs before the card's check.
 		expect(calls).toEqual([VERIFY]);
-		expect(answer).toEqual({ verified: { cmd: VERIFY, exit: 0, at: 900, root: CWD, sha: "38eaf6c7e", tree: "b0a1c2", subject } });
+		expect(answer).toEqual({
+			verified: { cmd: VERIFY, exit: 0, at: 900, root: CWD, sha: "38eaf6c7e", tree: "b0a1c2", subject },
+		});
 	});
 
 	test("a red check with no gate declared refuses with the card's own sentence, and runs nothing else", async () => {
@@ -251,8 +251,8 @@ describe("one run, then a diagnosis", () => {
 		const refused = (answer as { error: string }).error;
 		expect(refused).toContain(`\`${VERIFY}\` exited 1`);
 		expect(refused).toContain("at x.test.ts:12");
-		// No command to name as the repository's, so no verdict about the tree either.
-		expect(refused).not.toContain("the repository's gates are red");	});
+		expect(refused).not.toContain("the repository's gates are red");
+	});
 
 	test("a red check on a red repository blames the tree, naming the gate and its tail", async () => {
 		const { calls, run } = byCommand((command) =>
@@ -265,7 +265,6 @@ describe("one run, then a diagnosis", () => {
 		expect(refused).toContain(GATE);
 		expect(refused).toContain("exited 1");
 		expect(refused).toContain("big.test.ts: 449");
-		// The sentence names the gate, never the card's command: the failure is the tree's.
 		expect(refused).not.toContain(VERIFY);
 	});
 
