@@ -80,6 +80,13 @@ export const BOARD_CSS = pageSheet(`
    page offer one control, and the × beside it is the only part of the pair that comes and goes —
    a narrowed board has to say so with the palette shut. */
 .board-filter{width:15rem}
+/* The toolbar's two ends: the tabs and the gauge are the page's navigation and its progress, and the
+   quick open is its one action. Both groups packed left, which left the row's right half a hole and put
+   the search where a reader does not look for one. The margin rather than justify-content, so a row that
+   wraps on a narrow window keeps its ends on their own lines. */
+.board-bar > .bf-app__group:last-child{margin-left:auto}
+/* A query is the one thing here that grows: the label elides rather than pushing the tabs off the row. */
+.board-filter > span{max-width:12rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .board-filter-clear{color:var(--muted)}
 .board-filter-clear:hover,.board-filter-clear:focus-visible{color:var(--accent)}
 /* The palette: a prompt line, the ranked list, and the line that counts it. A column narrow
