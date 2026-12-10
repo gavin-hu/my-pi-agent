@@ -5,7 +5,7 @@ import {
 	createFileServer,
 	type FileServer,
 	type FileServerOptions,
-} from "../../../extensions/file-browse/transport/server.ts";
+} from "../../../extensions/codebase/browse/transport/server.ts";
 import type { FakePi } from "../fakes.ts";
 import { fakeCtx } from "../context.ts";
 import { testMountSource } from "../serve.ts";

@@ -12,11 +12,11 @@
  * `NO_DEFAULT` lists the documented keys that deliberately have no default.
  */
 
-import { DEFAULT_REVIEW_CONFIG } from "../../../extensions/code-review/config/config.ts";
+import { DEFAULT_REVIEW_CONFIG } from "../../../extensions/codebase/review/config/config.ts";
 import { DEFAULT_CHROME_CONFIG } from "../../../extensions/bytefly/chrome.ts";
 import { DEFAULT_BYTEFLY_CONFIG } from "../../../extensions/bytefly/footer/price/config.ts";
 import { DEFAULT_NOTIFY_CONFIG } from "../../../extensions/bytefly/notify/config.ts";
-import { DEFAULT_CONFIG as DEFAULT_FILE_BROWSE_CONFIG } from "../../../extensions/file-browse/config/config.ts";
+import { DEFAULT_CONFIG as DEFAULT_FILE_BROWSE_CONFIG } from "../../../extensions/codebase/browse/config/config.ts";
 import { DEFAULT_CONFIG as DEFAULT_FILE_READ_CONFIG } from "../../../extensions/file-read/config.ts";
 import { DEFAULT_CONFIG as DEFAULT_JOB_CONFIG } from "../../../extensions/job/config.ts";
 import { DEFAULT_CONFIG as DEFAULT_WATCH_CONFIG } from "../../../extensions/job/watch/config.ts";
@@ -57,8 +57,11 @@ const SECTIONS: Readonly<Record<string, SectionDefaults>> = {
 	notify: DEFAULT_NOTIFY_CONFIG,
 	chrome: DEFAULT_CHROME_CONFIG,
 	"file-read": DEFAULT_FILE_READ_CONFIG,
-	"file-browse": DEFAULT_FILE_BROWSE_CONFIG,
-	"code-review": DEFAULT_REVIEW_CONFIG,
+	// Two blocks, one section: the tree's caps and what a review reads.
+	codebase: [
+		{ prefix: "browse", defaults: DEFAULT_FILE_BROWSE_CONFIG },
+		{ prefix: "review", defaults: DEFAULT_REVIEW_CONFIG },
+	],
 	serve: DEFAULT_SERVE_CONFIG,
 	"session-bus": DEFAULT_SESSION_BUS_CONFIG,
 	job: DEFAULT_JOB_CONFIG,

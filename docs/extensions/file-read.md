@@ -72,5 +72,5 @@ To switch the extension off, toggle `file-read` in `/bytefly`.
 
 ## Learn more
 
-- [`file-browse`](../extensions/file-browse.md) — look at the file first.
+- [`codebase`](../extensions/codebase.md) — look at the file first.
 - [`file-open`](../extensions/file-open.md) — hand it to the OS app instead.

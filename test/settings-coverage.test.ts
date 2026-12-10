@@ -34,11 +34,11 @@ import {
 	DEFAULT_CONFIG as DEFAULT_FILE_READ_CONFIG,
 	normalizeConfig as normalizeFileReadConfig,
 } from "../extensions/file-read/config.ts";
-import { DEFAULT_REVIEW_CONFIG, normalizeReviewConfig } from "../extensions/code-review/config/config.ts";
+import { DEFAULT_REVIEW_CONFIG, normalizeReviewConfig } from "../extensions/codebase/review/config/config.ts";
 import {
 	DEFAULT_CONFIG as DEFAULT_FILE_BROWSE_CONFIG,
 	normalizeConfig as normalizeFileBrowseConfig,
-} from "../extensions/file-browse/config/config.ts";
+} from "../extensions/codebase/browse/config/config.ts";
 import {
 	DEFAULT_CONFIG as DEFAULT_JOB_CONFIG,
 	normalizeConfig as normalizeJobConfig,
@@ -141,32 +141,29 @@ const SECTIONS: readonly SectionCase[] = [
 		},
 	},
 	{
-		section: "file-browse",
-		defaults: DEFAULT_FILE_BROWSE_CONFIG,
-		normalize: (raw) => normalizeFileBrowseConfig(raw, DEFAULT_FILE_BROWSE_CONFIG),
+		// Two doors, one section: the tree's caps under `browse`, what a review reads under `review`.
+		section: "codebase",
+		defaults: { browse: DEFAULT_FILE_BROWSE_CONFIG, review: DEFAULT_REVIEW_CONFIG },
+		normalize: (raw) => ({
+			browse: normalizeFileBrowseConfig(raw.browse as Record<string, unknown> | undefined, DEFAULT_FILE_BROWSE_CONFIG),
+			review: normalizeReviewConfig(raw.review as Record<string, unknown> | undefined, DEFAULT_REVIEW_CONFIG),
+		}),
 		jsonOnly: {
-			maxFileBytes: "a rendering limit, not a preference",
-			maxThumbBytes: "a rendering limit, not a preference",
-			maxTextLines: "a rendering limit, not a preference",
-			maxDirEntries: "a rendering limit, not a preference",
-			thumbnails: "a rendering limit, not a preference",
-			markdown: "a rendering limit, not a preference",
-			markdownHtml: "a rendering limit, not a preference",
-			maxIndexEntries: "a rendering limit, not a preference",
-			gitDiff: "a rendering limit, not a preference",
-			live: "a browser-surface switch, not agent behaviour",
-			liveIntervalMs: "a refresh interval, tuned once",
-		},
-	},
-	{
-		section: "code-review",
-		defaults: DEFAULT_REVIEW_CONFIG,
-		normalize: (raw) => normalizeReviewConfig(raw, DEFAULT_REVIEW_CONFIG),
-		jsonOnly: {
-			base: "one project fact, set once",
-			diffContext: "a rendering limit, not a preference",
-			maxDiffLines: "a rendering limit, not a preference",
-			maxFiles: "a rendering limit, not a preference",
+			"browse.maxFileBytes": "a rendering limit, not a preference",
+			"browse.maxThumbBytes": "a rendering limit, not a preference",
+			"browse.maxTextLines": "a rendering limit, not a preference",
+			"browse.maxDirEntries": "a rendering limit, not a preference",
+			"browse.thumbnails": "a rendering limit, not a preference",
+			"browse.markdown": "a rendering limit, not a preference",
+			"browse.markdownHtml": "a rendering limit, not a preference",
+			"browse.maxIndexEntries": "a rendering limit, not a preference",
+			"browse.gitDiff": "a rendering limit, not a preference",
+			"browse.live": "a browser-surface switch, not agent behaviour",
+			"browse.liveIntervalMs": "a refresh interval, tuned once",
+			"review.base": "one project fact, set once",
+			"review.diffContext": "a rendering limit, not a preference",
+			"review.maxDiffLines": "a rendering limit, not a preference",
+			"review.maxFiles": "a rendering limit, not a preference",
 		},
 	},
 	{

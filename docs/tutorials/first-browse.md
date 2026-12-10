@@ -76,6 +76,6 @@ project's own, so a bookmark still lands here next time.
 
 ## Where to go next
 
-- [`file-browse`](../extensions/file-browse.md) — keys, caps, and every setting.
+- [`codebase`](../extensions/codebase.md) — keys, caps, and every setting.
 - [`serve`](../extensions/serve.md) — the one server behind this page.
 - [`worktree`](../extensions/git.md) — the checkout the page follows.
