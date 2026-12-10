@@ -32,11 +32,9 @@ import { renderBoardCall, renderBoardResult, renderCardCall, renderCardResult } 
  * measures the text that is really registered instead of a second copy of it. The verbs are stated once,
  * in the tables `actions.ts` owns.
  */
-export const BOARD_DESCRIPTION =
-	`${ROUND_CLOSED} The shared feature list for this repository, one card per feature. ${verbHelp(BOARD_VERBS)}`;
+export const BOARD_DESCRIPTION = `${ROUND_CLOSED} The shared feature list for this repository, one card per feature. ${verbHelp(BOARD_VERBS)}`;
 
-export const CARD_DESCRIPTION =
-	`${ROUND_CLOSED} One card by the id every verb names: lane, owner and contract. ${verbHelp(CARD_VERBS)}`;
+export const CARD_DESCRIPTION = `${ROUND_CLOSED} One card by the id every verb names: lane, owner and contract. ${verbHelp(CARD_VERBS)}`;
 
 /**
  * The workflow itself: the order a card moves in, the lane count, and the offer.

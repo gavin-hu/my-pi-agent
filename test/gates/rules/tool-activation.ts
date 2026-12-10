@@ -64,7 +64,7 @@ export const toolActivation: Law = {
 		// A registration that starts inactive, beside the modules that do not: the shape the law is
 		// about, put back on the surface the law was written for.
 		return withFiles(tree, {
-			"extensions/board/closed.ts": "export const hidden = { name: \"hidden\", defaultActive: false };\n",
+			"extensions/board/closed.ts": 'export const hidden = { name: "hidden", defaultActive: false };\n',
 		});
 	},
 };

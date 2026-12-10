@@ -15,8 +15,8 @@
  */
 
 import { afterAll, describe, expect, test } from "bun:test";
-import { JOIN_DOORS, ROUND_CLOSED } from "../../../lib/base/round.ts";
-import { notOnTeam } from "../../../lib/record/team/join.ts";
+import { JOIN_LABEL, ROUND_CLOSED } from "../../../lib/base/round.ts";
+import { JOIN_DOORS, notOnTeam } from "../../../lib/record/team/join.ts";
 import {
 	BOARD_VERB_NAMES,
 	CARD_VERB_NAMES,
@@ -42,7 +42,8 @@ describe("the round's rule", () => {
 		// every turn, and the refusal below.
 		expect(BOARD_DESCRIPTION.startsWith(ROUND_CLOSED)).toBe(true);
 		expect(CARD_DESCRIPTION.startsWith(ROUND_CLOSED)).toBe(true);
-		expect(ROUND_CLOSED).toContain(JOIN_DOORS);
+		expect(ROUND_CLOSED.startsWith("Needs a joined round")).toBe(true);
+		expect(ROUND_CLOSED).toContain(JOIN_LABEL);
 		expect(doorContext()).toContain(ROUND_CLOSED);
 	});
 
@@ -75,10 +76,10 @@ describe("the round's rule", () => {
 	});
 
 	test("registers both tools with no activation rule to override", () => {
-		const { tool, cardTool } = harness();
+		const { fake } = harness();
 		// The build ships them: a person who removed one from their own list keeps it removed, which is
 		// the trap a `defaultActive` override sets.
-		expect(tool.defaultActive).toBeUndefined();
-		expect(cardTool.defaultActive).toBeUndefined();
+		expect(fake.tools.get("board")?.defaultActive).toBeUndefined();
+		expect(fake.tools.get("card")?.defaultActive).toBeUndefined();
 	});
 });
