@@ -216,6 +216,7 @@ export const EXTENSION_SUITES: Record<string, readonly string[]> = {
 		"view/chrome",
 		"view/team",
 		"view/team-mail",
+		"view/team-roster",
 		"view/queue",
 		"view/queue-row-facts",
 		"view/owner-join",

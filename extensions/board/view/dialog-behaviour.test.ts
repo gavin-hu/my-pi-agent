@@ -134,8 +134,9 @@ describe.skipIf(CHROME === undefined)("the card dialog in a browser", () => {
 
 		// Selecting a line to copy ends in a click on the card; that click must not open it. A
 		// button's own text is not selectable, so the drag is over the meta line, which is prose
-		// and is what a reader copies.
-		const line = await page.$('#lane-backlog .bf-row[data-card="1"] .bf-row__meta');
+		// and is what a reader copies — the holder's name, on a card somebody holds: a pool card's line
+		// carries no name, so there is nothing there to drag across.
+		const line = await page.$("#lane-execute .bf-row .bf-row__meta");
 		const box = await line?.boundingBox();
 		if (box === undefined || box === null) throw new Error("the meta line has no box to drag across");
 		await page.mouse.move(box.x + 2, box.y + box.height / 2);
@@ -290,22 +291,24 @@ describe.skipIf(CHROME === undefined)("the card dialog in a browser", () => {
 		}
 	});
 
-	test("says who closed a finished card, on the reason line", async () => {
+	test("says a finished card is closed, and leaves the name to the head", async () => {
 		const page = await openPage();
 		await page.click("#lane-head-done");
 		await page.waitForSelector('#lane-done .bf-row[data-card="6"]', { timeout: PAINT_MS });
 		await page.click('#lane-done .bf-row[data-card="6"] .bf-row__title');
 		await page.waitForSelector("#board-card-dialog:not([hidden])", { timeout: PAINT_MS });
 		// The record has no row of its own for a close, so the line the card face prints is the
-		// only place it appears — and a finished card always draws it.
-		expect(await page.textContent("#card-dialog-reason")).toBe("\u2713 done by billing-core");
+		// only place it appears — and a finished card always draws it. Its holder is the head's,
+		// one line up, so the sentence says the close and not the name.
+		expect(await page.textContent("#card-dialog-reason")).toBe("\u2713 done");
 		expect(await hidden(page, "#card-dialog-reason")).toBe(false);
+		expect(await page.textContent("#card-dialog-owner")).toBe("billing-core");
 
 		await page.keyboard.press("Escape");
 		await page.click('#lane-done .bf-row[data-card="7"] .bf-row__title');
 		await page.waitForSelector("#board-card-dialog:not([hidden])", { timeout: PAINT_MS });
-		// A second finished card says the same thing, because a close is who closed it.
-		expect(await page.textContent("#card-dialog-reason")).toBe("\u2713 done by billing-core");
+		// A second finished card says the same thing, because a close is that it was closed.
+		expect(await page.textContent("#card-dialog-reason")).toBe("\u2713 done");
 	});
 
 	test("says how long the card has held its lane, in the head", async () => {

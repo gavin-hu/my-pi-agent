@@ -146,4 +146,21 @@ describe.skipIf(CHROME === undefined)("the lane head on the served page", () => 
 		expect(read.headFill).not.toBe("transparent");
 		expect(read.headFill).not.toMatch(/rgba\(\d+, \d+, \d+, 0?\.\d+\)/);
 	});
+
+	test("counts the pens a pulled lane waits on, and says when it is at its cap", async () => {
+		// One more card claimed, with no contract yet, fills plan to its own cap of three: the pill has to
+		// say so, or 3/3 reads exactly like 1/3.
+		const filled = await board.store.create({ title: "Filled to the cap", paths: [] }, LEAD, clock.now());
+		await board.store.mutate(filled.id, { kind: "claim" }, LEAD, clock.now());
+		const page = await board.reuse();
+		const plan = '.bf-lane[data-lane="plan"]';
+		await page.waitForSelector(`${plan} .board-lane__signs`, { timeout: 9_000 });
+		// The debt is counted from each card's own sentence — a contract to approve, a run to present, a
+		// spot-check — so the head and the rows cannot disagree about who owes a pen.
+		expect(await page.textContent(`${plan} .board-lane__signs`)).toMatch(/^\u00b7 [1-9]\d* to sign$/);
+		expect(await page.getAttribute(`${plan} .bf-lane__head`, "aria-label")).toMatch(/, \d+ waiting on a signature$/);
+		// At the cap the count wears warn; a lane owing nothing says nothing rather than "0 to sign".
+		expect(await page.getAttribute(`${plan} .bf-lane__count`, "data-tone")).toBe("warn");
+		expect(await page.getAttribute('.bf-lane[data-lane="backlog"] .board-lane__signs', "hidden")).not.toBeNull();
+	});
 });
