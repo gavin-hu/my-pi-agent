@@ -97,6 +97,8 @@ hunks and `[` and `]` the whole review's, each moving the place to the hunk's fi
 changed line, a third down the diff so the lines above it are read too; a deep link
 to a line lands the same way.
 
+<img src="../../assets/screens/code-review-file.png" alt="The file view: the header names the file's path as the page's subject with the repository in its facts corner and only the theme toggle beside it, a control row holding the one wrap button, the file's whole text in the kit's counted panel with the sixth line carrying the accent bar the link landed on, and the footer's comparison alone" width="1280" height="414">
+
 **What a comment anchors to.** A path, a side, and a line the comparison draws — a span's end and the rows
 it quotes — checked against the snapshot, refused once the tree moves; a send, a delete and a mark land
 anyway. A surviving row anchors to its marked new number; a deleted line's ref says `path:5 (old)`.
