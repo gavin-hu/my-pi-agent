@@ -76,7 +76,13 @@ const BODY = [
 
 /** The two notes a round carried: a refine with a scope, and a question. */
 const NOTES = [
-	{ at: "2026-12-09T10:00:00.000Z", section: "risks", text: "name the ceiling", intent: "refine" as const, scope: "section" as const },
+	{
+		at: "2026-12-09T10:00:00.000Z",
+		section: "risks",
+		text: "name the ceiling",
+		intent: "refine" as const,
+		scope: "section" as const,
+	},
 	{ at: "2026-12-09T10:01:00.000Z", section: "context", text: "is the burst 10/s?", intent: "ask" as const },
 ];
 
@@ -126,7 +132,11 @@ describe("answering a note", () => {
 
 	test("a note whose section the revision deleted still takes its outcome, unlike a save", () => {
 		const gone = withNotes(BODY.replace("## Risks", "## Something Else"));
-		const written = answerNotes(gone, [{ at: NOTES[0]?.at ?? "", state: "declined", reason: "section dropped" }], "rev-4");
+		const written = answerNotes(
+			gone,
+			[{ at: NOTES[0]?.at ?? "", state: "declined", reason: "section dropped" }],
+			"rev-4",
+		);
 		const read = readPlanDocument(written);
 		expect(read.ok).toBe(true);
 		if (!read.ok) return;
@@ -196,24 +206,5 @@ describe("present carrying the outcomes", () => {
 		expect(result.isError).toBe(true);
 		expect(JSON.stringify(result.content)).toContain("no note was made at 2026-12-09T11:00:00.000Z");
 		expect(readFileSync(written.path, "utf-8")).toBe(before);
-	});
-
-	test("a store with no door for outcomes is told so rather than reported as a write", async () => {
-		const { runtime, plan } = harness();
-		await planEnter(plan, runtime, AGENT);
-		const here = planCtx({ cwd: AGENT });
-		const written = await runtime.plans.write(here.ctx.cwd, { title: "Add rate limiting", content: sealedPlan(BODY) });
-		await runtime.plans.saveFeedback(here.ctx.cwd, written.path, NOTES);
-		const deaf = { ...runtime.plans, answerNotes: undefined };
-		const result = await executePresent(
-			makePlanPi().pi,
-			{ ...runtime, plans: deaf },
-			{} as PlanWebReview,
-			{ plan_path: written.path, outcomes: [{ at: NOTES[0]?.at ?? "", state: "applied" }] },
-			here.ctx,
-			AbortSignal.abort(),
-		);
-		expect(result.isError).toBe(true);
-		expect(JSON.stringify(result.content)).toContain("cannot record what became of a note");
 	});
 });

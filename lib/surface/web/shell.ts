@@ -257,4 +257,7 @@ export const WEB_LAYER_CSS = `.bf-pane{position:relative}
 .bf-layer>*{pointer-events:auto}
 .bf-anchor-card{position:absolute;width:min(420px,100%);max-width:var(--measure-wide);margin:0;box-shadow:var(--shadow-2)}
 .bf-anchor-card[data-flip="above"]{transform:translateY(-100%)}
+/* The words the open card is about, painted through the Highlight API rather than wrapped in a mark:
+   the page stays inert, and a frame repaints the range from the offsets the card kept. */
+::highlight(review-anchor){background:var(--search-soft);color:var(--text)}
 @media print{.bf-layer{display:none}}`;

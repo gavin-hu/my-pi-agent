@@ -256,6 +256,15 @@ export function applyView(planEl: ClientNode | null, view: ReviewView, threadsRo
  * a name the bundle does not carry is a `ReferenceError` at the first repaint, which
  * aborts the boot before the composer and the progress bar are wired.
  */
-export const WEB_BLOCKS_JS = [blockElements, setActive, moveActive, blockAtLine, blockAtReading, rectOf, commented, applyView]
+export const WEB_BLOCKS_JS = [
+	blockElements,
+	setActive,
+	moveActive,
+	blockAtLine,
+	blockAtReading,
+	rectOf,
+	commented,
+	applyView,
+]
 	.map(pageSource)
 	.join("\n\n");

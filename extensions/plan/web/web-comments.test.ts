@@ -165,7 +165,9 @@ describe.skipIf(REVIEW_CHROME === undefined)("a note written on the page", () =>
 			);
 			expect(Number(height)).toBeGreaterThan(0);
 			// The first card of the thread is the one wearing the leader.
-			expect(await page.$$eval("#review-notes .bf-comments[data-line='4'] .bf-note__tether", (nodes) => nodes.length)).toBe(1);
+			expect(
+				await page.$$eval("#review-notes .bf-comments[data-line='4'] .bf-note__tether", (nodes) => nodes.length),
+			).toBe(1);
 		} finally {
 			await local.close();
 		}
@@ -213,14 +215,12 @@ describe.skipIf(REVIEW_CHROME === undefined)("a note written on the page", () =>
 		});
 		const page = await openReview(browser, local.url);
 		try {
-			const chip = '#review-notes .bf-notes__card .bf-note__intent, #review-notes .bf-note__intent';
+			const chip = "#review-notes .bf-notes__card .bf-note__intent, #review-notes .bf-note__intent";
 			await page.waitForSelector(chip, { timeout: REVIEW_PAINT_MS });
 			expect(await page.textContent(chip)).toBe("REFINE \u00b7 this section");
 			expect(await page.textContent(".bf-note__outcome")).toBe("declined: would drop the fallback path");
 			// The state is on the card as a fact, so a rule can paint it and a reader can find it.
-			expect(
-				await page.$$eval('#review-notes .bf-note[data-outcome="declined"]', (nodes) => nodes.length),
-			).toBe(1);
+			expect(await page.$$eval('#review-notes .bf-note[data-outcome="declined"]', (nodes) => nodes.length)).toBe(1);
 		} finally {
 			await local.close();
 		}
@@ -230,7 +230,11 @@ describe.skipIf(REVIEW_CHROME === undefined)("a note written on the page", () =>
 		const local = await mountReview({
 			...REVIEW_PAGE,
 			notes: [
-				reviewNote(3, "name the ceiling", { intent: "refine", scope: "block", outcome: { state: "applied", rev: "3" } }),
+				reviewNote(3, "name the ceiling", {
+					intent: "refine",
+					scope: "block",
+					outcome: { state: "applied", rev: "3" },
+				}),
 				reviewNote(3, "and say what it answers with"),
 			],
 		});
@@ -239,9 +243,7 @@ describe.skipIf(REVIEW_CHROME === undefined)("a note written on the page", () =>
 			await page.waitForSelector(".bf-note__outcome", { timeout: REVIEW_PAINT_MS });
 			expect(await page.textContent(".bf-note__outcome")).toBe("applied in rev 3");
 			// The header said who wrote it: a plain note carries no intent chip and no outcome line.
-			expect(
-				await page.$$eval("#review-notes .bf-comment", (nodes) => nodes.length),
-			).toBe(2);
+			expect(await page.$$eval("#review-notes .bf-comment", (nodes) => nodes.length)).toBe(2);
 			expect(await page.$$eval("#review-notes .bf-note__outcome", (nodes) => nodes.length)).toBe(1);
 			expect(await page.$$eval("#review-notes .bf-note__intent", (nodes) => nodes.length)).toBe(1);
 		} finally {

@@ -228,8 +228,7 @@ const NOTE_RULES: readonly NoteRule[] = [
 		field: "text",
 		read(value, surface) {
 			if (typeof value !== "string" || value.trim() === "") return { why: "must say what it says" };
-			if (surface === "wire" && value.length > MAX_NOTE_LENGTH)
-				return { why: `is past ${MAX_NOTE_LENGTH} characters` };
+			if (surface === "wire" && value.length > MAX_NOTE_LENGTH) return { why: `is past ${MAX_NOTE_LENGTH} characters` };
 			return { value };
 		},
 	},
@@ -272,8 +271,7 @@ const NOTE_RULES: readonly NoteRule[] = [
 		field: "outcome",
 		optional: true,
 		read(value) {
-			if (typeof value !== "object" || value === null || Array.isArray(value))
-				return { why: "must be a map" };
+			if (typeof value !== "object" || value === null || Array.isArray(value)) return { why: "must be a map" };
 			const held = value as Record<string, unknown>;
 			const state = held.state;
 			if (typeof state !== "string" || !(NOTE_OUTCOMES as readonly string[]).includes(state))

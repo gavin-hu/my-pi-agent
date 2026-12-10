@@ -45,9 +45,7 @@ export const CLIENT_JS_PATH = "/client.js";
  * The revision is the answer, not a courtesy: a page states `Filed into rev 9f8e`, and an id a reader
  * can compare with the header's is what makes "did my note land" a fact rather than a feeling.
  */
-export type SaveResult =
-	| { ok: true; rev: string }
-	| { ok: false; status: number; message: string };
+export type SaveResult = { ok: true; rev: string } | { ok: false; status: number; message: string };
 
 /** Everything the router needs from the running session. */
 export interface ReviewContext {

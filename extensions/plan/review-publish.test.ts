@@ -14,7 +14,12 @@ import type { PlanReviewSession, PlanWebReview } from "./web.ts";
 import { type BrowserReviewOptions, reviewPlan, runBrowserReview } from "./review.ts";
 
 /** A plan as the store hands it back. */
-const PLAN = { path: "/plans/2026-12-10-1500-demo.md", relativePath: "~/.pi/agent/plans/demo.md", content: "# Plan\n", bytes: 8 };
+const PLAN = {
+	path: "/plans/2026-12-10-1500-demo.md",
+	relativePath: "~/.pi/agent/plans/demo.md",
+	content: "# Plan\n",
+	bytes: 8,
+};
 
 /** A session that answers the round it was asked with, once. */
 function session(answer: "approved" | "cancelled"): PlanReviewSession {
