@@ -179,7 +179,12 @@ function initScripts(options: ShotOptions): string[] {
 			{ outcome: "open" },
 		],
 	};
-	const flow = { save: options.save, revision: options.revision !== undefined, assert: options.assert, wide: options.width >= 1360 };
+	const flow = {
+		save: options.save,
+		revision: options.revision !== undefined,
+		assert: options.assert,
+		wide: options.width >= 1360,
+	};
 	return [
 		`window.__previewSelect = ${JSON.stringify(seed.select)};`,
 		`window.__previewIntent = ${JSON.stringify(seed.intent)};`,
@@ -199,7 +204,8 @@ async function capture(options: ShotOptions): Promise<void> {
 	let firstReadAt = 0;
 	// A revision is a content change the store starts serving, so the page hears it on the
 	// same stream a `present` reaches it by: no paint of the arrival, the product's own path.
-	const revised = options.revision === undefined ? undefined : storedPlan(readFileSync(options.revision, "utf-8"), plan.path);
+	const revised =
+		options.revision === undefined ? undefined : storedPlan(readFileSync(options.revision, "utf-8"), plan.path);
 	const store =
 		revised === undefined
 			? capture.store
