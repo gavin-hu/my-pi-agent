@@ -266,17 +266,24 @@ export const BOARD_CARD_JS = String.raw`(function () {
       if (heldBy !== address) owner.title = "Addressed as " + address + " on the bus.";
       meta.appendChild(owner);
     }
-    // The stamp, so the clock can keep the age honest between frames: a board can be
-    // quiet for ten minutes while the page still says "live".
-    meta.appendChild(board.stamp(card.updatedAt, "updated {age}"));
+    // The stamp is the age of the lane, not of the last write. updatedAt moves on every write, so a
+    // card three days into blocked read "5m" the moment somebody filed a note against it -- the one
+    // fact a reader is deciding on, misreported by the one stamp on the face. The record's transition
+    // log answers it (card.since), and a card written before the log existed keeps the write age
+    // rather than have this invent a lane age out of a different fact.
+    var since = card.since;
+    var drawnAt = since === undefined ? card.updatedAt : since;
+    meta.appendChild(
+      since === undefined ? board.stamp(drawnAt, "updated {age}") : board.stamp(drawnAt, "in this lane {age}")
+    );
     // A card with ten notes and a card with none drew the same face, and the notes are the
     // card's history: the count says how much is there. The last note's own age earns a place
-    // only when it reads differently from the stamp beside it — a note is itself a write, so
-    // usually the two are one moment and the meta line printed the same bare number twice.
+    // only when it reads differently from the age beside it — so the comparison is the moment the
+    // stamp draws, and a card noted an hour ago but sitting three days in its lane says both.
     if (card.notes.length > 0) {
       var last = card.notes[card.notes.length - 1];
       var notes = el("span", N.rowNotes, plural(card.notes.length, "note"));
-      if (ago(last.at) !== ago(card.updatedAt)) {
+      if (ago(last.at) !== ago(drawnAt)) {
         notes.appendChild(document.createTextNode(" \u00b7 "));
         notes.appendChild(board.stamp(last.at, "last note {age} by " + last.by));
       }

@@ -21,6 +21,7 @@ import { makeClock } from "../../../test/helpers/clock.ts";
 import { advance } from "../../../test/helpers/board-flow.ts";
 import { type ElementLike } from "../../../test/helpers/board-dom.ts";
 import { LEAD, seedWorkingBoard } from "../../../test/helpers/board-fixture.ts";
+import { laneSince } from "../../../lib/record/board/card.ts";
 import {
 	BOARD_CHROME as CHROME,
 	BOARD_PAINT_MS as PAINT_MS,
@@ -320,6 +321,40 @@ describe.skipIf(CHROME === undefined)("the card face", () => {
 			// every card in it wore the same word. Every other lane holds a card somebody took.
 			expect(await page.$$eval("#lane-backlog .board-row .board-row__owner", (nodes) => nodes.length)).toBe(0);
 			expect(await page.textContent("#lane-execute .board-row .board-row__owner")).toBe("billing-core");
+		},
+		CASE_MS,
+	);
+
+	test(
+		"dates a card from the lane it entered, and dates the last note beside it",
+		async () => {
+			// A card claimed three days ago and noted five minutes ago: the write age reads "5m" and the card
+			// looks freshly touched, which is the lie this stamp exists to stop.
+			const now = clock.now();
+			const aged = await board.store.create({ title: "Sitting in plan", paths: [] }, LEAD, now - 3 * 86_400_000);
+			await board.store.mutate(aged.id, { kind: "claim" }, LEAD, now - 3 * 86_400_000);
+			await board.store.mutate(aged.id, { kind: "note", text: "still waiting on the review" }, LEAD, now - 300_000);
+			const page = await openPage();
+			await page.waitForSelector(`.board-row[data-card="${aged.id}"]`, { timeout: PAINT_MS });
+			const face = await page.$eval(`.board-row[data-card="${aged.id}"]`, (node) => {
+				const stamp = node.querySelector(".bf-row__meta [data-at]");
+				return {
+					at: Number(stamp?.getAttribute("data-at") ?? "0"),
+					wording: stamp?.getAttribute("data-at-title") ?? "",
+					notes: node.querySelector(".board-row__notes")?.textContent ?? "",
+					noteWording: node.querySelector(".board-row__notes [data-at]")?.getAttribute("data-at-title") ?? "",
+				};
+			});
+			const record = await board.store.read(aged.id);
+			// The lane's moment, not the write's: the stamp is the transition this card entered its lane on,
+			// in the dialog's own words, so one fact has one phrase on both surfaces.
+			expect(face.wording).toBe("in this lane {age}");
+			expect(face.at).toBe(laneSince(record as NonNullable<typeof record>));
+			expect(face.at).not.toBe(record?.updatedAt);
+			// And the note is a different fact, so it appears beside it rather than replacing it: the count's own
+			// stamp names the note's age, and its hover says whose note it was.
+			expect(face.notes).toContain("1 note");
+			expect(face.noteWording).toStartWith("last note {age} by ");
 		},
 		CASE_MS,
 	);
