@@ -45,7 +45,14 @@ board's cards, a browse page's tree) passes none of it and arms nothing: what a 
 the page's business, and a registry that required a lifetime would fit one consumer and no other.
 The grace is a race against that reload, so it takes the timer as a seam a test drives by hand.
 
+**The cadence is optional for the same reason.** A page whose content nothing pushes — browse's
+status snapshot — passes `tick`, and the registry asks it once per interval while at least one page
+is attached, writes that one frame to every page, and parks the interval when the last one leaves.
+Review, board and plan all bring their own trigger instead (a comment, a change, a poll), which is
+why the tick is a dep rather than a second registry: the "when" belongs to the page, the "who" to
+the stream.
+
 ## Tests
 
 [`client.test.ts`](./client.test.ts) drives the fold and the shell; [`server.test.ts`](./server.test.ts)
-holds the registry, the framing, and the closed-tab grace.
+holds the registry, the framing, the closed-tab grace, and the cadence.

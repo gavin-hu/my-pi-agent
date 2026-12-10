@@ -119,19 +119,13 @@ export function browseDoor(pi: ExtensionAPI, deps: FileBrowserDeps = {}): void {
 	 * that never appeared is otherwise indistinguishable from a page nobody opened.
 	 */
 	const openPage = async (url: string, autoOpen: boolean, ctx: ExtensionContext): Promise<void> => {
-		const [{ openPageInBrowser, urlLauncher }, { isRemoteTurn }] = await Promise.all([
-			import("../../../lib/surface/browser.ts"),
-			import("../../../lib/host/interaction.ts"),
-		]);
-		const launch = deps.open === undefined ? deps.launch : urlLauncher(deps.open);
-		const outcome = openPageInBrowser(url, {
+		const { openPageFor } = await import("../../../lib/surface/browser.ts");
+		openPageFor(ctx, url, {
+			label: "browse",
 			autoOpen,
-			remote: isRemoteTurn(ctx),
-			...(launch === undefined ? {} : { launch }),
-			onFailure: (reason) => ctx.ui.notify(`browse: could not open the browser (${reason}) — open ${url}`, "warning"),
+			...(deps.open === undefined ? {} : { open: deps.open }),
+			...(deps.launch === undefined ? {} : { launch: deps.launch }),
 		});
-		if (outcome === "skipped-remote")
-			ctx.ui.notify(`browse: the browser needs the local machine — open ${url}`, "info");
 	};
 
 	/** The page's read-only git readers for one root; a re-root rebuilds them. */

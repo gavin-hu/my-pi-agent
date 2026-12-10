@@ -27,7 +27,7 @@ import { REVIEW_PRESETS, presetTitle, type ReviewPreset, type ReviewScope } from
 import { REVIEW_CSS, REVIEW_NARROW_PX } from "./styles.ts";
 import { FILE_CLIENT_JS_PATH } from "./file-client.ts";
 import { REVIEW } from "../../shell/views.ts";
-import { wrapButton } from "./wrap.ts";
+import { wrapButton } from "../wrap.ts";
 import { raw } from "../../../../lib/base/html.ts";
 
 /** What the client is told about the page; the island carries it as one value. */
@@ -108,7 +108,7 @@ function stateWord(state: string): string {
 
 /** A comment count as words: the one number a row shows, and it says what it counts. */
 function commentWords(count: number): string {
-	return `${count} comment${count === 1 ? "" : "s"}`;
+	return plural(count, "comment");
 }
 
 /**
@@ -158,7 +158,7 @@ function railRow(
  * keyed on those, and a link among them that names no file would be counted as one.
  */
 function backToAll(current: { scope: ReviewScope; preset?: ReviewPreset }, total: number): string {
-	return `<p class="rv-side__back"><a class="bf-btn" id="rv-all-files" href="${escapeHtml(newHref(current.scope, current.preset))}">all ${total} file${total === 1 ? "" : "s"}</a></p>`;
+	return `<p class="rv-side__back"><a class="bf-btn" id="rv-all-files" href="${escapeHtml(newHref(current.scope, current.preset))}">all ${plural(total, "file")}</a></p>`;
 }
 
 /** What one file's section needs: the review it is drawn in, and the state it wears. */
@@ -209,7 +209,7 @@ function fileSection(input: FileSectionInput): string {
   <span class="rv-file__stats"><span class="rv-add">+${file.add}</span><span class="rv-del">−${file.del}</span></span>
   <span class="rv-file__acts">
     <a class="bf-btn" href="${escapeHtml(fileHref(file.rel, scope, preset, token, link))}" title="Read this file's whole text">view file</a>
-    <span class="bf-tag" data-count>${count === 0 ? escapeHtml(stateWord(state)) : `${count} comment${count === 1 ? "" : "s"}`}</span>
+    <span class="bf-tag" data-count>${count === 0 ? escapeHtml(stateWord(state)) : plural(count, "comment")}</span>
     <label class="rv-file__check"><input type="checkbox" data-reviewed="${escapeHtml(file.rel)}" aria-label="Mark ${escapeHtml(file.rel)} reviewed"${reviewed.has(file.rel) ? " checked" : ""}> reviewed</label>
   </span>
 </div>`;
@@ -325,7 +325,7 @@ export function renderReviewPage(input: ReviewPageInput): string {
     ${scopeSegments({ scope: snapshot.scope, preset: input.preset })}
   </div>
   <div class="bf-app__actions">
-    ${wrapButton({ pressed: false })}
+    ${wrapButton({ id: "rv-wrap", pressed: false })}
     ${button({ label: "copy all", id: "rv-copy", title: "Copy every comment as Markdown" })}
     ${button({ label: `Send feedback ${drafts.length}`, variant: "primary", id: "rv-send", title: "Send these comments back to the session", attrs: { "data-count": String(drafts.length) } })}
   </div>`;

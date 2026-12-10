@@ -12,7 +12,6 @@
 import { afterEach, describe, expect, test } from "bun:test";
 import { join } from "node:path";
 import { DEFAULT_CONFIG } from "../../config/browse.ts";
-import { movedFrameOf } from "./live.ts";
 import { CLIENT_JS } from "../../view/browse/client.ts";
 import type { FileServer } from "./server.ts";
 import { makeFixture, servePage, type Fixture } from "../../../../test/helpers/fixtures/file-browse.ts";
@@ -55,14 +54,6 @@ afterEach(async () => {
 });
 
 describe("the served root moving", () => {
-	test("names the root in a frame the page can act on", () => {
-		// Not a status frame: the served root is what changed, and no page renders another
-		// tree's listing into the document it already drew.
-		expect(movedFrameOf("/repo/.pi/worktrees/feature")).toBe(
-			'event: moved\ndata: {"root":"/repo/.pi/worktrees/feature"}\n\n',
-		);
-	});
-
 	test("serves the new root from the same URL, and tells every open page", async () => {
 		fixture = makeFixture();
 		const started = await servePage(fixture.root, DEFAULT_CONFIG);
@@ -76,8 +67,13 @@ describe("the served root moving", () => {
 
 		// One announcement reaches every attached page: the channel fans out, the page
 		// reloads, and it is the only page that moves.
+		// Not a status frame: the served root is what changed, and no page renders another
+		// tree's listing into the document it already drew. The bytes are the page's own
+		// contract, so they are spelled out rather than rebuilt from the expression that sends
+		// them.
+		const expected = `event: moved\ndata: {"root":"${join(fixture.root, "sub")}"}\n\n`;
 		for (const reader of readers) {
-			expect(await movedFrame(reader)).toContain(JSON.stringify({ root: join(fixture.root, "sub") }));
+			expect(await movedFrame(reader)).toContain(expected);
 		}
 
 		expect(started.root).toBe(join(fixture.root, "sub"));
@@ -100,7 +96,6 @@ describe("the served root moving", () => {
 	});
 
 	test("the page's own script reloads on that frame, and draws its chips from the status one", () => {
-		expect(movedFrameOf("/x").startsWith("event: moved\n")).toBe(true);
 		// The one stream client names both events a page wants, and the page reloads on the one
 		// it cannot paint rather than drawing a document of the tree it has left.
 		expect(CLIENT_JS).toContain('events: ["status", "moved"]');

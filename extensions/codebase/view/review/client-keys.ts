@@ -7,25 +7,13 @@
  * Nothing here owns state: every handler calls a function one of the two fragments above
  * declares, and the keys only decide which of them a key press means.
  */
-export const REVIEW_KEYS_JS = String.raw`  function setWrap(on) {
-    byId("rv-wrap").setAttribute("aria-pressed", String(on));
-    nodeList(".rv-diff").forEach(function (diff) { diff.setAttribute("data-wrap", String(on)); });
-  }
-
-  // The page wraps below the fold whatever the button said, so the button speaks for the diff and
+export const REVIEW_KEYS_JS = String.raw`  // The page wraps below the fold whatever the button said, so the button speaks for the diff and
   // not for itself (#814): it starts pressed there, and only the reader's own press crosses over.
-  var wrapChosen = false;
-  function toggleWrap() {
-    wrapChosen = true;
-    setWrap(byId("rv-wrap").getAttribute("aria-pressed") !== "true");
-  }
-
-  var narrowQuery = window.matchMedia("(max-width: " + data.narrow + "px)");
-  function followWidth() {
-    if (!wrapChosen) setWrap(narrowQuery.matches);
-  }
-  if (narrowQuery.addEventListener) narrowQuery.addEventListener("change", followWidth);
-  followWidth();
+  codeWrap({
+    button: byId("rv-wrap"),
+    panels: nodeList(".rv-diff"),
+    narrow: window.matchMedia("(max-width: " + data.narrow + "px)"),
+  });
 
   var reloadHint = byId("reload-hint");
   if (reloadHint) reloadHint.addEventListener("click", function () { window.location.reload(); });
@@ -49,7 +37,6 @@ export const REVIEW_KEYS_JS = String.raw`  function setWrap(on) {
   byId("rv-view-commented").addEventListener("click", function () { pressView(true); filtered(); });
   byId("rv-rail-clear").addEventListener("click", clearFilter);
   byId("rv-filter-clear").addEventListener("click", clearFilter);
-  byId("rv-wrap").addEventListener("click", toggleWrap);
   byId("rv-copy").addEventListener("click", function () {
     // The one reference body the bar, a thread and the dialog print, so an old-side line and a span
     // copy the anchor the page itself would name — never a hand-joined rel:line.
@@ -144,7 +131,7 @@ export const REVIEW_KEYS_JS = String.raw`  function setWrap(on) {
     if (event.key === "?") { event.preventDefault(); if (window.bfKeys) window.bfKeys.toggle(); return; }
     if (window.bfKeys && window.bfKeys.isOpen()) return;
     if (event.key === "/") { event.preventDefault(); byId("rv-filter").focus(); return; }
-    if (event.key === "w") { toggleWrap(); return; }
+    if (event.key === "w") { byId("rv-wrap").click(); return; }
     if (event.key === "j" || event.key === "ArrowDown") { event.preventDefault(); moveCursor(1, event.shiftKey); return; }
     if (event.key === "k" || event.key === "ArrowUp") { event.preventDefault(); moveCursor(-1, event.shiftKey); return; }
     if (event.key === "]") { moveHunk(1, false); return; }

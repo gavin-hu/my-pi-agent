@@ -17,6 +17,12 @@
  *
  * The grace is a race against that reload, so it takes the timer as a seam a test drives by hand.
  *
+ * **The cadence is a dep for the same reason: it is one consumer's meaning.** Browse's page shows a
+ * status snapshot nothing pushes, so it passes a `tick`; the registry asks it once per interval
+ * while at least one page is attached, writes one frame however many pages there are, and parks the
+ * interval when the last one leaves. Every other consumer brings its own trigger — a comment, a
+ * card's change, a plan's poll — so a registry that required a tick would fit one page and no other.
+ *
  * **Two files, two halves of one pipe, and the names do not carry the difference.** This is the
  * server's side — who is connected to a page's stream. The client's side is `liveStream` in
  * `lib/surface/stream/client.ts`, the `EventSource` state machine each page's bundle follows; its suite
@@ -26,7 +32,7 @@
  */
 
 import type { EventSink } from "../http/index.ts";
-import type { ArmTimer } from "../../host/timer.ts";
+import { type ArmTimer, defaultInterval, type RepeatTimer } from "../../host/timer.ts";
 
 /** One stream's caller: what kind of page it is, and the token that names it when it has one. */
 export interface StreamRecord {
@@ -54,6 +60,26 @@ export function eventFrame(payload: string, event?: string): string {
 export interface StreamFilter {
 	readonly key?: string;
 	readonly token?: string;
+	/** The frame's own name, for a broadcast that carries a named event. */
+	readonly event?: string;
+}
+
+/**
+ * A cadence a page's stream keeps itself: what it says on its own, and how often.
+ *
+ * The frame is read once per tick, so one snapshot serves every attached page; a frame that
+ * rejects writes nothing and the next tick tries again, because a feed that cannot read must
+ * never be able to fail the page it feeds.
+ */
+export interface StreamTick {
+	/** How far apart the frames are, in ms. */
+	readonly intervalMs: number;
+	/** The frame's event name; absent is an unnamed `data:` frame. */
+	readonly event?: string;
+	/** One tick's payload. */
+	frame(): Promise<string>;
+	/** Timer seam; defaults to an unref'd repeating interval. */
+	readonly timer?: RepeatTimer;
 }
 
 /**
@@ -77,6 +103,8 @@ export interface StreamRegistryDeps {
 	schedule?: ArmTimer;
 	/** A settled session arms nothing, so a stream closing during teardown is silent. */
 	settled?: () => boolean;
+	/** A cadence the registry keeps while at least one page is attached; absent is event-driven only. */
+	tick?: StreamTick;
 }
 
 /** The stream set one running page holds. */
@@ -85,8 +113,8 @@ export interface StreamRegistry {
 	add(sink: EventSink, record: StreamRecord): void;
 	/** Forget a stream, arming the grace when it was the last one of the lifetime's page. */
 	remove(sink: EventSink): void;
-	/** Tell the open pages something changed. */
-	broadcast(kind: string, only?: StreamFilter): void;
+	/** Tell the open pages something changed; a filter's `event` names the frame. */
+	broadcast(payload: string, only?: StreamFilter): void;
 	/**
 	 * End every matching stream: with one last frame when a kind is given, and silently when it is
 	 * absent. A page being told why it is over reads the frame; a server shutting down has nobody
@@ -108,6 +136,37 @@ export function createStreams(deps: StreamRegistryDeps): StreamRegistry {
 	const isLifetime = (record: StreamRecord): boolean => deps.lifetime?.(record) ?? false;
 	let sawPage = false;
 	let cancelDrop: (() => void) | undefined;
+	let stopTick: (() => void) | undefined;
+	let ticking = false;
+
+	/** One frame per tick, whichever page asked, and never two ticks in flight. */
+	const tickOnce = (): void => {
+		const tick = deps.tick;
+		if (tick === undefined || ticking || clients.size === 0) return;
+		ticking = true;
+		void tick
+			.frame()
+			.then((payload) => {
+				for (const client of clients.keys()) client.write(eventFrame(payload, tick.event));
+			})
+			.catch(() => {
+				// A tick that cannot read writes nothing: the pages keep what they last showed.
+			})
+			.finally(() => {
+				ticking = false;
+			});
+	};
+
+	const armTick = (): void => {
+		const tick = deps.tick;
+		if (tick === undefined || stopTick !== undefined) return;
+		stopTick = (tick.timer ?? defaultInterval)(tick.intervalMs, tickOnce);
+	};
+
+	const parkTick = (): void => {
+		stopTick?.();
+		stopTick = undefined;
+	};
 
 	const pageOpen = (): number => {
 		let open = 0;
@@ -140,6 +199,10 @@ export function createStreams(deps: StreamRegistryDeps): StreamRegistry {
 	return {
 		add(sink, record) {
 			clients.set(sink, record);
+			// A page that has just arrived is told at once, then on the cadence: otherwise the
+			// first frame it ever sees is one interval away.
+			if (clients.size === 1) armTick();
+			tickOnce();
 			if (isLifetime(record)) {
 				sawPage = true;
 				cancel();
@@ -148,12 +211,13 @@ export function createStreams(deps: StreamRegistryDeps): StreamRegistry {
 		remove(sink) {
 			const record = clients.get(sink);
 			clients.delete(sink);
+			if (clients.size === 0) parkTick();
 			if (record !== undefined && isLifetime(record)) scheduleDrop();
 		},
-		broadcast(kind, only) {
+		broadcast(payload, only) {
 			for (const [client, record] of clients) {
 				if (!matches(record, only)) continue;
-				client.write(eventFrame(kind));
+				client.write(eventFrame(payload, only?.event));
 			}
 		},
 		end(kind, only) {
@@ -163,7 +227,10 @@ export function createStreams(deps: StreamRegistryDeps): StreamRegistry {
 				else client.end(eventFrame(kind));
 			}
 		},
-		clear: () => clients.clear(),
+		clear: () => {
+			clients.clear();
+			parkTick();
+		},
 		cancelDrop: cancel,
 		size: () => clients.size,
 		pageOpen,

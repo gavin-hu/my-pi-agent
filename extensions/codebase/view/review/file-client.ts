@@ -23,6 +23,7 @@ import { bundle, type Fragment } from "../../../../lib/surface/page/bundle.ts";
 import { CLIENT_BASE_JS } from "../../../../lib/surface/page/client/base.ts";
 import { liveStream, next } from "../../../../lib/surface/stream/client.ts";
 import { THEME_TOGGLE_JS } from "../../../../lib/surface/page/theme.ts";
+import { CODE_WRAP_JS } from "../wrap.ts";
 
 /** Where the file view's script is served, beside the shared theme restore. */
 export const FILE_CLIENT_JS_PATH = "/file.js";
@@ -57,8 +58,14 @@ export function fileFragments(): Fragment[] {
 			source: pageSource(liveStream),
 			into: { host: "file", at: "__LIVE_STREAM__" },
 		},
+		{
+			name: "codeWrap",
+			provides: ["codeWrap"],
+			source: CODE_WRAP_JS,
+			into: { host: "file", at: "__CODE_WRAP__" },
+		},
 		{ name: "theme", provides: [], source: THEME_TOGGLE_JS, into: { host: "file", at: "__THEME_TOGGLE__" } },
-		{ name: "file", provides: [], needs: ["pageBase", "next", "liveStream"], source: fileSource },
+		{ name: "file", provides: [], needs: ["pageBase", "codeWrap", "next", "liveStream"], source: fileSource },
 	];
 }
 
@@ -66,6 +73,7 @@ const fileSource = `(function () {
 __CLIENT_BASE__
 __NEXT__
 __LIVE_STREAM__
+__CODE_WRAP__
   var params = new URLSearchParams(location.search);
   var token = params.get("token") || "";
   if (token !== "") {
@@ -78,25 +86,10 @@ __LIVE_STREAM__
   }
 
   var button = document.getElementById("rv-wrap");
-  var panels = document.querySelectorAll("pre.bf-code");
-  function setWrap(on) {
-    if (button) button.setAttribute("aria-pressed", String(on));
-    for (var index = 0; index < panels.length; index++) {
-      // Off is a class of its own: below a phone's width the kit wraps without being asked, so
-      // dropping a class no longer means "show the line whole" and the button would do nothing.
-      panels[index].classList.toggle("bf-code--wrap", on);
-      panels[index].classList.toggle("bf-code--nowrap", !on);
-    }
-  }
-  if (button && panels.length > 0) {
-    // The server drew the mode the page was rendered in, so the button starts on the panel's own
-    // answer. This page keeps no stored choice: one reader's file route cannot speak for the browse
-    // page, and the browse page's key is its own (browse-wrap).
-    setWrap(panels[0].classList.contains("bf-code--wrap"));
-    button.addEventListener("click", function () {
-      setWrap(button.getAttribute("aria-pressed") !== "true");
-    });
-  }
+  // The server drew the mode the page was rendered in, so the button starts on the panel's own
+  // answer. This page keeps no stored choice: one reader's file route cannot speak for the browse
+  // page, and the browse page's key is its own (browse-wrap).
+  codeWrap({ button: button, panels: document.querySelectorAll("pre.bf-code") });
   /**
    * Land on the line the address named: that row is marked, and brought where the reader can see it.
    *
@@ -124,7 +117,7 @@ __LIVE_STREAM__
   document.addEventListener("keydown", function (event) {
     if (event.metaKey || event.ctrlKey || event.altKey || inField(event.target)) return;
     if (event.key === "w") {
-      if (button && panels.length > 0) setWrap(button.getAttribute("aria-pressed") !== "true");
+      if (button) button.click();
       return;
     }
     if (event.key === "Escape") {

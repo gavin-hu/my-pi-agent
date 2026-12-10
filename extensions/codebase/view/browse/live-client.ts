@@ -152,7 +152,7 @@ export const LIVE_CLIENT_JS = `	// Live status: one event stream feeds the heade
 			if (liveChanges) {
 				liveChanges.hidden = count <= 0;
 				if (count > 0) {
-					var label = count + (count === 1 ? " change" : " changes");
+					var label = plural(count, "change");
 					var totals = (changes.insertions || 0) + (changes.deletions || 0);
 					liveChanges.textContent = "";
 					var dot = document.createElement("span");
@@ -186,8 +186,7 @@ export const LIVE_CLIENT_JS = `	// Live status: one event stream feeds the heade
 		function paintLiveSnapshot(snapshot) {
 			var requests = Number(snapshot.requests) || 0;
 			liveServer =
-				"up " + formatSpan(Number(snapshot.uptimeMs) || 0) + " \u00B7 " + requests +
-				(requests === 1 ? " request" : " requests");
+				"up " + formatSpan(Number(snapshot.uptimeMs) || 0) + " \u00B7 " + plural(requests, "request");
 			// The chip is the kit's table and this page's hover: the snapshot just moved the
 			// server's accounting, so the word is repainted with the figure it now carries.
 			paintLiveState(liveChip, "live", "", liveTitle("live"));

@@ -8,7 +8,8 @@
 
 import { describe, expect, test } from "bun:test";
 import { recordingLaunch } from "../../test/helpers/launcher.ts";
-import { browserCommand, openPageInBrowser, urlLauncher } from "./browser.ts";
+import { INTERACTION_TURN_KEY } from "../host/interaction.ts";
+import { browserCommand, openPageFor, openPageInBrowser, urlLauncher } from "./browser.ts";
 
 const URL = "http://127.0.0.1:4781/board/?token=abc";
 
@@ -127,5 +128,66 @@ describe("openPageInBrowser", () => {
 		const opened: string[] = [];
 		openPageInBrowser(URL, { autoOpen: true, remote: false, launch: urlLauncher((url) => opened.push(url)) });
 		expect(opened).toEqual([URL]);
+	});
+});
+
+/**
+ * The page-shaped half: what a caller with a context and a name adds on top.
+ *
+ * Both notices are asserted in full, because the words are the module's whole reason
+ * for existing — a tab that never came and a page nobody opened read the same without
+ * them — and because three callers used to spell them, which is how they drifted.
+ */
+describe("openPageFor", () => {
+	/** A context that records the notices instead of drawing them. */
+	function contextOf(notices: Array<[string, string | undefined]>) {
+		return {
+			ui: {
+				notify: (text: string, level?: string) => {
+					notices.push([text, level]);
+				},
+			},
+		};
+	}
+
+	test("opens the page through the caller's own opener, and says nothing it did not have to", () => {
+		const notices: Array<[string, string | undefined]> = [];
+		const opened: string[] = [];
+		const outcome = openPageFor(contextOf(notices), URL, {
+			label: "review",
+			autoOpen: true,
+			open: (url) => opened.push(url),
+		});
+		expect(outcome).toBe("opened");
+		expect(opened).toEqual([URL]);
+		expect(notices).toEqual([]);
+	});
+
+	test("names itself in the failure notice, so two pages read apart", () => {
+		const notices: Array<[string, string | undefined]> = [];
+		openPageFor(contextOf(notices), URL, {
+			label: "browse",
+			autoOpen: true,
+			launch: () => {
+				throw new Error("no spawn here");
+			},
+		});
+		expect(notices).toEqual([[`browse: could not open the browser (no spawn here) — open ${URL}`, "warning"]]);
+	});
+
+	test("says where to paste the address when the turn is not local", () => {
+		const notices: Array<[string, string | undefined]> = [];
+		const opened: string[] = [];
+		// The marker a chat turn installs, which is the only thing `isRemoteTurn` reads.
+		const remote = {
+			ui: {
+				[INTERACTION_TURN_KEY]: { isActive: () => true },
+				notify: (text: string, level?: string) => notices.push([text, level]),
+			},
+		};
+		const outcome = openPageFor(remote, URL, { label: "board", autoOpen: true, open: (url) => opened.push(url) });
+		expect(outcome).toBe("skipped-remote");
+		expect(opened).toEqual([]);
+		expect(notices).toEqual([[`board: the browser needs the local machine — open ${URL}`, "info"]]);
 	});
 });

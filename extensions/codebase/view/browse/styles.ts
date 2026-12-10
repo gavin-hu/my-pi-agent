@@ -8,8 +8,8 @@
 
 import { pageSheet } from "../../../../lib/surface/web/sheet.ts";
 
-/** The kit's four layers, then the page-only `browse-*` rules. */
-export const BROWSE_CSS = pageSheet(`.browse-git{font-family:var(--font-mono)}
+/** The page's own rules, apart from the sheet they are placed in, so a reader can hold them alone. */
+export const BROWSE_RULES = `.browse-git{font-family:var(--font-mono)}
 /* The quick-open wears the kit's prompt line and rides the header's control row, as the board's
    filter does: it is the page's one control, and the tree below it is only rows. */
 #quick-open{gap:var(--space-2)}
@@ -112,4 +112,7 @@ body.palette-open{overflow:hidden}
    (components/prose.ts owns the arithmetic; this page only has to leave the gutter wide enough). */
 /* The facts ride the record's own head, beside the title: the pane's row above the document went with
    the breadcrumbs, so a file states what it is once and in one place. */
-}`);
+}`;
+
+/** The kit's four layers, then the page-only `browse-*` rules. */
+export const BROWSE_CSS = pageSheet(BROWSE_RULES);

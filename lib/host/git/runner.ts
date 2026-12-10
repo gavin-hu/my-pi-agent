@@ -66,9 +66,22 @@ export class GitError extends Error {
 	}
 }
 
+/**
+ * What a runner may be built with: a default cap for every call it makes.
+ *
+ * A default rather than a fixed cap, because a call's own `timeoutMs` must still win — a caller
+ * that knows one command is slower says so at the call. Absent means absent: the key is left off
+ * `pi.exec`'s options entirely, which is what a runner with no cap has always done.
+ */
+export interface ExecRunnerOptions {
+	/** The timeout every call starts with, in ms. */
+	readonly timeoutMs?: number;
+}
+
 /** Run git through `pi.exec`, mapping `timeoutMs` to Pi's `timeout` option. */
-export function createExecRunner(pi: Pick<ExtensionAPI, "exec">): RunGit {
+export function createExecRunner(pi: Pick<ExtensionAPI, "exec">, runner: ExecRunnerOptions = {}): RunGit {
 	return async (args, options) => {
+		const timeoutMs = options.timeoutMs ?? runner.timeoutMs;
 		const saved: Array<[string, string | undefined]> = [];
 		if (options.env) {
 			for (const [key, value] of Object.entries(options.env)) {
@@ -79,7 +92,7 @@ export function createExecRunner(pi: Pick<ExtensionAPI, "exec">): RunGit {
 		try {
 			const result = await pi.exec("git", args, {
 				cwd: options.cwd,
-				...(options.timeoutMs !== undefined ? { timeout: options.timeoutMs } : {}),
+				...(timeoutMs !== undefined ? { timeout: timeoutMs } : {}),
 				...(options.signal === undefined ? {} : { signal: options.signal }),
 			});
 			return { stdout: result.stdout, stderr: result.stderr, code: result.code, killed: result.killed };
