@@ -19,7 +19,12 @@ import { runSlowSuites } from "../../../test/helpers/slow-suite.ts";
 import { tempDir, withEnv } from "../../../test/helpers/env.ts";
 import { canCreateSymlinks } from "../../../test/helpers/platform.ts";
 import { execP, makeRepo, makeRepoWithRemote } from "../../../test/helpers/git.ts";
-import { bootWorktree, makeBareWorktreePi, makeTempTracker, testConfig } from "../../../test/helpers/fixtures/worktree.ts";
+import {
+	bootWorktree,
+	makeBareWorktreePi,
+	makeTempTracker,
+	testConfig,
+} from "../../../test/helpers/fixtures/worktree.ts";
 import { DEFAULT_CONFIG, loadConfig } from "./config.ts";
 import {
 	branchExists,
