@@ -767,6 +767,7 @@ export const ROOT_SUITES: readonly string[] = [
 	"board-gate-actions",
 	"boundaries",
 	"browser-handle",
+	"browser-reap",
 	"card-landed-close",
 	"changelog-growth",
 	"command-doors",
