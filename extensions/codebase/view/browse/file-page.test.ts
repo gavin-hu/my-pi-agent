@@ -144,7 +144,10 @@ describe("file page", () => {
 		expect(CLIENT_JS).toContain("function captureReference()");
 		expect(CLIENT_JS).toContain("function copyReference()");
 		expect(CLIENT_JS).toContain('from.closest("pre[data-path]")');
-		expect(CLIENT_JS).toContain('event.key === "y"');
+		// The key is the map's, not a literal the handler typed: `y` is the row whose action is
+		// `copy-ref`, and the map travels into the client as data (a spliced body cannot import).
+		expect(CLIENT_JS).toContain('"key":"y","action":"copy-ref"');
+		expect(CLIENT_JS).toContain('if (action === "copy-ref"');
 		expect(CLIENT_JS).toContain("Select lines in the code to copy a reference.");
 	});
 
