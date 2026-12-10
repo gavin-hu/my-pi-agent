@@ -78,7 +78,7 @@ Then, from inside Pi:
 
 ## What you get
 
-23 extensions, 6 packaged skills, and 2 themes, grouped by the work they serve.
+22 extensions, 6 packaged skills, and 2 themes, grouped by the work they serve.
 Each extension's own page in `docs/extensions/` has the full tool
 and command surface, opening with its capabilities.
 

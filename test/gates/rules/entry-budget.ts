@@ -48,7 +48,6 @@ const ENTRY_BUDGET: readonly Row[] = [
 	{ key: "session-bus", height: 42, why: "the bus is the floor: its stores are synchronous factories over `busPaths`" },
 	{ key: "subagent", height: 34, why: "the runner, its schema, the child supervisor and the invocation seam" },
 	{ key: "web-access", height: 41, why: "two tools and the fetch/search configs they validate" },
-	{ key: "worktree", height: 45, why: "the tools, the shell escapability rule and the root tools it re-registers" },
 	{ key: "goal", height: 36, why: "one row, one fold and the tool that draws both" },
 	{ key: "todo", height: 32, why: "one list, one fold and the tool that draws both" },
 	{ key: "wechat", height: 31, why: "the bridge, its login and the QR seam" },
