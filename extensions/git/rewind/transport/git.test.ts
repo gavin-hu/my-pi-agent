@@ -10,9 +10,9 @@
 import { afterAll, describe, expect, test } from "bun:test";
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { indexFileFor, runGit } from "../../../test/helpers/fixtures/rewind.ts";
-import { execP, makeRepo, makeTempTracker } from "../../../test/helpers/git.ts";
-import { withEnv } from "../../../test/helpers/env.ts";
+import { indexFileFor, runGit } from "../../../../test/helpers/fixtures/rewind.ts";
+import { execP, makeRepo, makeTempTracker } from "../../../../test/helpers/git.ts";
+import { withEnv } from "../../../../test/helpers/env.ts";
 import { nameStatus, restorePaths } from "./git.ts";
 
 const temps = makeTempTracker();

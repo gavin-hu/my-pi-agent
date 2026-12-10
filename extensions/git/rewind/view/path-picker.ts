@@ -13,12 +13,12 @@
  */
 
 import type { Theme } from "@earendil-works/pi-coding-agent";
-import { sanitizeLine } from "../../../lib/base/text.ts";
-import { screenHint, type ViewportRowsSource } from "../../../lib/surface/tui/frame.ts";
-import { clip } from "../../../lib/surface/tui/fit.ts";
-import { SEPARATORS } from "../../../lib/surface/tui/glyphs.ts";
-import { checkbox, listRow } from "../../../lib/surface/tui/rows.ts";
-import { paint } from "../../../lib/surface/tui/tokens.ts";
+import { sanitizeLine } from "../../../../lib/base/text.ts";
+import { screenHint, type ViewportRowsSource } from "../../../../lib/surface/tui/frame.ts";
+import { clip } from "../../../../lib/surface/tui/fit.ts";
+import { SEPARATORS } from "../../../../lib/surface/tui/glyphs.ts";
+import { checkbox, listRow } from "../../../../lib/surface/tui/rows.ts";
+import { paint } from "../../../../lib/surface/tui/tokens.ts";
 import { ChecklistScreen } from "./checklist.ts";
 import { baseName, expandGroup, groupPaths, SELECTION_MARKS, type ChangedPath, type PathGroup } from "../text/paths.ts";
 

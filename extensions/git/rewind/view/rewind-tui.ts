@@ -11,11 +11,11 @@
  */
 
 import type { Theme } from "@earendil-works/pi-coding-agent";
-import { type DetailContents, DockListScreen } from "../../../lib/surface/tui/dock-screen.ts";
-import type { ScreenHint, ViewportRowsSource } from "../../../lib/surface/tui/frame.ts";
-import { GLYPHS } from "../../../lib/surface/tui/glyphs.ts";
-import { listRow } from "../../../lib/surface/tui/rows.ts";
-import { paint } from "../../../lib/surface/tui/tokens.ts";
+import { type DetailContents, DockListScreen } from "../../../../lib/surface/tui/dock-screen.ts";
+import type { ScreenHint, ViewportRowsSource } from "../../../../lib/surface/tui/frame.ts";
+import { GLYPHS } from "../../../../lib/surface/tui/glyphs.ts";
+import { listRow } from "../../../../lib/surface/tui/rows.ts";
+import { paint } from "../../../../lib/surface/tui/tokens.ts";
 import { formatRewindDetail, formatRewindParts } from "../text/format.ts";
 import type { RewindPoint } from "../state/timeline.ts";
 

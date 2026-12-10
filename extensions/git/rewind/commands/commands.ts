@@ -60,7 +60,7 @@ async function openRewind(pi: ExtensionAPI, runtime: RewindRuntime, ctx: Extensi
 		return;
 	}
 
-	const { withRailsSuppressed } = await import("../../../lib/host/rails.ts");
+	const { withRailsSuppressed } = await import("../../../../lib/host/rails.ts");
 	const point = await withRailsSuppressed(pi, () => choosePoint(ctx, points));
 	if (!point) return;
 	// The rewind run loads on the verb that needs it: the listing above and
@@ -73,7 +73,7 @@ async function openRewind(pi: ExtensionAPI, runtime: RewindRuntime, ctx: Extensi
  * The dock leaf, deferred once for this entry: both of its screens mount from a command, and the
  * second (`commands/rewind.ts`) asks this rather than importing the leaf a second time.
  */
-export const loadDockSlot = () => import("../../../lib/surface/tui/dock.ts");
+export const loadDockSlot = () => import("../../../../lib/surface/tui/dock.ts");
 
 export function registerCommands(pi: ExtensionAPI, runtime: RewindRuntime): void {
 	pi.registerCommand("rewind", {

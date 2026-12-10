@@ -9,8 +9,8 @@
 
 import { describe, expect, test } from "bun:test";
 import { stripTerminalSequences, visibleWidth } from "@earendil-works/pi-tui";
-import { fakeTheme } from "../../../test/helpers/fakes.ts";
-import { plainRule } from "../../../lib/surface/tui/rules.ts";
+import { fakeTheme } from "../../../../test/helpers/fakes.ts";
+import { plainRule } from "../../../../lib/surface/tui/rules.ts";
 import type { RewindPoint } from "../state/timeline.ts";
 import { RewindListComponent } from "./rewind-tui.ts";
 

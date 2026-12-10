@@ -49,7 +49,7 @@ import { DEFAULT_SERVE_CONFIG, normalizeServeConfig } from "../lib/host/serve-co
 import {
 	DEFAULT_CONFIG as DEFAULT_REWIND_CONFIG,
 	normalizeConfig as normalizeRewindConfig,
-} from "../extensions/rewind/config/config.ts";
+} from "../extensions/git/rewind/config/config.ts";
 import { DEFAULT_TODO_CONFIG, normalizeTodoConfig } from "../extensions/todo/config.ts";
 import {
 	DEFAULT_CONFIG as DEFAULT_WATCH_CONFIG,

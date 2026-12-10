@@ -14,7 +14,7 @@ import { PlanViewComponent } from "../../extensions/plan/render/tui.ts";
 import { reviewModel } from "../../extensions/plan/review/model.ts";
 import { askViaTui } from "../../extensions/question/view/question-screen.ts";
 import { ContextComponent } from "../../extensions/context/view/context-report.ts";
-import { RewindListComponent } from "../../extensions/rewind/view/rewind-tui.ts";
+import { RewindListComponent } from "../../extensions/git/rewind/view/rewind-tui.ts";
 import { TodoListComponent } from "../../extensions/todo/view/todo-screen.ts";
 import { WatchListComponent } from "../../extensions/job/watch/view/watch-screen.ts";
 import { SessionListComponent } from "../../extensions/session-bus/view/session-list.ts";

@@ -23,11 +23,11 @@ import {
 } from "./store.ts";
 import { createTempIndexStore } from "./temp-index.ts";
 import type { Snapshot } from "../types.ts";
-import { tempDir, withAgentDir } from "../../../test/helpers/env.ts";
-import { createFakePi } from "../../../test/helpers/fakes.ts";
-import { cleanup, makeRepo } from "../../../test/helpers/git.ts";
-import { runSlowSuites } from "../../../test/helpers/slow-suite.ts";
-import { branchWithUser, makeCtx, makeSnapshot, runGit, snapshotInput } from "../../../test/helpers/fixtures/rewind.ts";
+import { tempDir, withAgentDir } from "../../../../test/helpers/env.ts";
+import { createFakePi } from "../../../../test/helpers/fakes.ts";
+import { cleanup, makeRepo } from "../../../../test/helpers/git.ts";
+import { runSlowSuites } from "../../../../test/helpers/slow-suite.ts";
+import { branchWithUser, makeCtx, makeSnapshot, runGit, snapshotInput } from "../../../../test/helpers/fixtures/rewind.ts";
 
 const cleanups: string[] = [];
 afterAll(() => cleanup(...cleanups));

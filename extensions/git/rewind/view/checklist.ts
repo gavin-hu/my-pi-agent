@@ -14,10 +14,10 @@
 
 import type { Theme } from "@earendil-works/pi-coding-agent";
 import { Key, matchesKey, type Component, type TuiMouseEvent, type TuiMouseEventResult } from "@earendil-works/pi-tui";
-import type { ViewportRowsSource } from "../../../lib/surface/tui/frame.ts";
-import { formatRange, isCloseKey, ListCursor, navigateList, scrollList } from "../../../lib/surface/tui/cursor.ts";
-import { paint } from "../../../lib/surface/tui/tokens.ts";
-import { placeScreen } from "../../../lib/surface/tui/screen.ts";
+import type { ViewportRowsSource } from "../../../../lib/surface/tui/frame.ts";
+import { formatRange, isCloseKey, ListCursor, navigateList, scrollList } from "../../../../lib/surface/tui/cursor.ts";
+import { paint } from "../../../../lib/surface/tui/tokens.ts";
+import { placeScreen } from "../../../../lib/surface/tui/screen.ts";
 
 /** Rows the checklist shows when the terminal height is unknown. */
 const SCREEN_DEFAULT_ITEMS = 12;
