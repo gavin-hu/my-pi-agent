@@ -22,10 +22,12 @@ import {
 	DEFAULT_WAIVER,
 	DEFAULT_WIP,
 	readAuthoritySetting,
+	readGateSetting,
 	readTeamConfig,
 	readWaiverSetting,
 	readWipSettings,
 	type BoardAuthority,
+	type BoardGate,
 	type BoardWaiver,
 	type TeamConfig,
 	type WipLimits,
@@ -40,6 +42,8 @@ export interface BoardConfig extends TeamConfig {
 	authority: BoardAuthority;
 	/** Whether that pen may excuse a spot-check, or nobody may: `off` until a file says `lead`. */
 	waiver: BoardWaiver;
+	/** The command the repository's own gate runs, absent until a file states it: a red check's diagnosis. */
+	gate: BoardGate;
 }
 
 /** A board's settings when nobody said otherwise: the default team, the limits, and a person's pen. */
@@ -48,6 +52,7 @@ export const DEFAULT_BOARD_CONFIG: BoardConfig = {
 	wip: DEFAULT_WIP,
 	authority: DEFAULT_AUTHORITY,
 	waiver: DEFAULT_WAIVER,
+	gate: undefined,
 };
 
 /**
@@ -67,6 +72,7 @@ export function boardConfigNow(cwd: string, options: { agentDir?: string } = {})
 		wip: readWipSettings(cwd, options),
 		authority: readAuthoritySetting(cwd, options),
 		waiver: readWaiverSetting(cwd, options),
+		gate: readGateSetting(cwd, options),
 	};
 }
 
