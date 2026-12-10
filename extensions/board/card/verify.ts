@@ -27,8 +27,8 @@ import {
 	currentBranch,
 	defaultBranch,
 	gitCommonDir,
-	headSha,
 	revParse,
+	revParseMany,
 	type RunGit,
 } from "../../../lib/host/git/index.ts";
 import type { Card } from "../../../lib/record/board/card.ts";
@@ -228,7 +228,57 @@ export async function verifiedCommand(
 }
 
 /**
- * The two path answers a tree comparison reads, so a case can hand in the platform it must ask about.
+ * The tree one commit names, as `rev-parse <sha>^{tree}` answers it, bound to the tree the run was made in.
+ *
+ * The pair a sign records is a commit and a tree, so a reader can ask whether the commit is the one that
+ * names that tree — the check a stamp owes, and the one #1623 was missing. A git that will not resolve the
+ * revision answers `undefined`, which refuses nothing: the module's rule for every unproved fact.
+ */
+export function treeOfSha(pi: Pick<ExtensionAPI, "exec">, cwd: string): (sha: string) => Promise<string | undefined> {
+	const runGit = createExecRunner(pi);
+	return (sha) => revParse(runGit, cwd, `${sha}^{tree}`).catch(() => undefined);
+}
+
+/**
+ * Whether the recorded commit actually names the recorded tree, or the sentence saying it does not.
+ *
+ * Both halves are needed to ask: an older record carries one or neither, and a record cannot be blamed for
+ * a field it never had. A read that failed is a silence for the same reason it is everywhere in this file —
+ * a tree nobody can place is not evidence of a wrong one.
+ */
+async function pairRefusal(verified: Verification, read: TreeOfSha | undefined): Promise<string | undefined> {
+	const { sha, tree } = verified;
+	if (sha === undefined || tree === undefined || read === undefined) return undefined;
+	const named = await read(sha);
+	if (named === undefined || named === tree) return undefined;
+	return mismatchSentence(sha, tree, named);
+}
+
+/** How a commit and its tree are named in a refusal: the same length, so the two read as a pair. */
+function twin(sha: string): string {
+	return short(sha.trim());
+}
+
+/**
+ * What a present is refused with when its own record contradicts itself.
+ *
+ * Both trees are named, not only the commit: a reader told "the sha names another tree" cannot say whether
+ * the stamp is stale or the branch moved, and those have different fixes. The sentence ends on the two
+ * things a person can do, because the record is evidence of a defect rather than a mistake to repair —
+ * rewriting it would destroy the proof that the present wrote a pair no commit can satisfy.
+ */
+function mismatchSentence(sha: string, recorded: string, actual: string): string {
+	return (
+		`the run records tree ${twin(recorded)} for commit ${twin(sha)}, but that commit names tree ${twin(actual)} — ` +
+		"a sign on this pair would vouch for a commit carrying none of this work: " +
+		"re-present from the tree the work is in (`root`), and report the stamp if it comes back the same way."
+	);
+}
+
+/** A spot-check's tree facts and the tree each commit names: what a record's pair is checked against. */
+export type TreeOfSha = (sha: string) => Promise<string | undefined>;
+
+/** The two path answers a tree comparison reads, so a case can hand in the platform it must ask about.
  *
  * `node:path` is what production gets. A suite passes `win32` because the install running the
  * suite is not Windows, and a comparison that only fails there has to be answerable from here.
@@ -246,7 +296,20 @@ export interface TreePaths {
 const PLATFORM_PATHS: TreePaths = { dirname, resolve };
 
 /**
- * The tree a door runs in, through the git runner the rest of the board already uses.
+ * The commit this tree is on and that commit's own tree, from **one** `git rev-parse`.
+ *
+ * One call rather than two, because the pair is one fact: two `rev-parse` calls run in parallel let a ref
+ * move between them, and the record then names a commit it took before the move with a tree it took after
+ * it — a pair no commit can satisfy, and the shape #1623 was refused for. `revParseMany` answers nothing
+ * unless every revision resolves, so an unplaceable tree is no evidence rather than half of one.
+ */
+async function commitAndTree(runGit: RunGit, cwd: string): Promise<[string | undefined, string | undefined]> {
+	const ids = await revParseMany(runGit, cwd, ["HEAD", "HEAD^{tree}"]).catch(() => []);
+	return [ids[0], ids[1]];
+}
+
+/**
+ * The tree a tree was on, through the git runner the rest of the board already uses.
  *
  * One call, three questions: the commit, the branch, and the git directory the tree shares with the
  * rest of the repository — whose parent is the checkout, which is how a worktree is told from the
@@ -255,15 +318,18 @@ const PLATFORM_PATHS: TreePaths = { dirname, resolve };
 export function treeOf(pi: Pick<ExtensionAPI, "exec">, paths: TreePaths = PLATFORM_PATHS): TreeReader {
 	const runGit = createExecRunner(pi);
 	return async (cwd) => {
-		const [sha, tree, dirty, branch, common, base] = await Promise.all([
-			headSha(runGit, cwd).catch(() => undefined),
-			// The commit's own tree, and what sits beside it uncommitted: two questions about this tree (#1320).
-			revParse(runGit, cwd, "HEAD^{tree}").catch(() => undefined),
+		const [snapshot, dirty, branch, common, base] = await Promise.all([
+			// The commit and its tree in **one** `rev-parse`, because they are one fact and two calls let a
+			// ref move between them: measured 2026-12-11, a present recorded the trunk's tip with the
+			// branch's tree, which no commit can name (#1623). `revParseMany` is this module's own answer
+			// to that, and its doc states the rule — a snapshot is one call, or it is two instants.
+			commitAndTree(runGit, cwd),
 			dirtyTree(runGit, cwd),
 			currentBranch(runGit, cwd).catch(() => undefined),
 			gitCommonDir(runGit, cwd).catch(() => undefined),
 			defaultBranch(runGit, cwd, { fallback: true }).catch(() => undefined),
 		]);
+		const [sha, tree] = snapshot;
 		// Both ends, or no answer: a tree whose commit git cannot name has nothing to compare, and a
 		// base it cannot name is no evidence either — the same rule as a roster that would not read.
 		const carries = base === undefined || sha === undefined ? undefined : await carriedPast(runGit, cwd, base);
@@ -410,14 +476,23 @@ export async function verifySpotCheck(
 	// the command, the commit and its tree, so a moved tree can never hit.
 	const plan = planEvidence({ cmd, target: asked, recorded: context.recorded ?? [] });
 	if (plan === undefined) return undefined;
-	if (plan.kind === "reuse") return { verified: { ...reusedEvidence(plan.run), subject: landSubject(card) } };
+	if (plan.kind === "reuse") {
+		// A cited run is the stamp a reader trusts without re-reading the tree, so the pair rule is asked of
+		// it too: a record this board reused is evidence, and evidence that contradicts itself is not.
+		const cited = { ...reusedEvidence(plan.run), subject: landSubject(card) };
+		const refused = await pairRefusal(cited, context.treeOfSha);
+		return refused === undefined ? { verified: cited } : { error: refused };
+	}
 	const answer = await verifiedCommand(plan.cmd, cwd, run, now, tree);
 	// The merge's words are part of what the pen reads: a landed subject cannot be repaired, so the
 	// review signs the one the landing will use. The landing re-derives it and refuses a drift.
 	if ("verified" in answer) {
 		// The record's own tree, asked again: a command can dirty the tree it was checked on (#1320).
 		if (answer.verified.dirty !== undefined) return { error: dirtySentence(cwd, answer.verified) };
-		return { verified: { ...answer.verified, subject: landSubject(card) } };
+		const recorded = { ...answer.verified, subject: landSubject(card) };
+		// The pair, before it can become evidence: a commit and a tree that disagree name no commit at all.
+		const refused = await pairRefusal(recorded, context.treeOfSha);
+		return refused === undefined ? { verified: recorded } : { error: refused };
 	}
 	// Red, so the party at fault is worth one more process: the repository's gate, when it named one.
 	// The sentence is the whole of what the diagnosis buys, and it says whose failure this is.
@@ -436,6 +511,13 @@ export interface SpotContext {
 	gate?: string;
 	/** Every green run this board recorded, so one on this very tree is cited instead of repeated. */
 	recorded?: readonly RecordedRun[];
+	/**
+	 * The tree a commit names, so a record's `sha` and `tree` can be held to each other.
+	 *
+	 * Absent is a board that cannot ask — the same silence every unproved fact here keeps — so a sign is
+	 * never refused for a question nobody asked (#1623).
+	 */
+	treeOfSha?: TreeOfSha;
 }
 
 /** The sentence a red check earns from the card's own command: failed, or outlived its bound. */
@@ -537,6 +619,8 @@ export interface SpotCheck {
 	gate?: string;
 	/** Every green run this board recorded, so one on this very tree is cited instead of repeated. */
 	recorded?: readonly RecordedRun[];
+	/** The tree a commit names, so the run's `sha` and `tree` are held to each other (#1623). */
+	treeOfSha?: TreeOfSha;
 }
 
 /**
@@ -566,6 +650,7 @@ export async function spotCheck(
 	return verifySpotCheck(options.card, options.cwd, options.run, options.now, options.tree, {
 		...(options.gate === undefined ? {} : { gate: options.gate }),
 		...(options.recorded === undefined ? {} : { recorded: options.recorded }),
+		...(options.treeOfSha === undefined ? {} : { treeOfSha: options.treeOfSha }),
 	});
 }
 
