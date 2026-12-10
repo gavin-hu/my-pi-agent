@@ -9,10 +9,12 @@ import { existsSync, statSync } from "node:fs";
 import { resolve } from "node:path";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import {
+	askGit,
 	createExecRunner,
 	currentBranch as sharedCurrentBranch,
 	defaultBranch as sharedDefaultBranch,
 	gitCommonDir,
+	gitDetail,
 	hasCommits as sharedHasCommits,
 	LITERAL_PATHSPECS,
 	NO_TERMINAL_PROMPT,
@@ -32,15 +34,6 @@ export type GitCallOptions = Omit<RunGitOptions, "cwd">;
 
 async function git(pi: ExtensionAPI, args: string[], cwd: string, options: GitCallOptions = {}) {
 	return createExecRunner(pi)(args, { cwd, ...options });
-}
-
-type GitOutcome = { ok: true; stdout: string } | { ok: false; code: number; error: string };
-
-/** Run git and classify the outcome, deriving `error` from stderr/stdout. */
-async function gitOutcome(pi: ExtensionAPI, args: string[], cwd: string): Promise<GitOutcome> {
-	const result = await git(pi, args, cwd);
-	if (result.code === 0) return { ok: true, stdout: result.stdout };
-	return { ok: false, code: result.code, error: (result.stderr || result.stdout).trim() };
 }
 
 /** Absolute path of the repository root containing `cwd`, or undefined when not a git repo. */
@@ -231,11 +224,10 @@ export async function worktreeAdd(
 	createBranch = true,
 ): Promise<{ ok: true } | { ok: false; error: string }> {
 	const args = createBranch ? ["worktree", "add", "-b", branch, dir, base] : ["worktree", "add", dir, branch];
-	const outcome = await gitOutcome(pi, args, repoRoot);
-	if (outcome.ok) return { ok: true };
-	return { ok: false, error: outcome.error || `git worktree add exited with code ${outcome.code}` };
+	const answer = await askGit(createExecRunner(pi), args, { cwd: repoRoot });
+	if (answer.ok) return { ok: true };
+	return { ok: false, error: gitDetail(answer, `git worktree add exited with code ${answer.code}`) };
 }
-
 export async function worktreeRemove(
 	pi: ExtensionAPI,
 	repoRoot: string,
@@ -245,9 +237,9 @@ export async function worktreeRemove(
 	const args = ["worktree", "remove"];
 	if (force) args.push("--force");
 	args.push(dir);
-	const outcome = await gitOutcome(pi, args, repoRoot);
-	if (outcome.ok) return { ok: true };
-	return { ok: false, error: outcome.error || "git worktree remove failed" };
+	const answer = await askGit(createExecRunner(pi), args, { cwd: repoRoot });
+	if (answer.ok) return { ok: true };
+	return { ok: false, error: gitDetail(answer, "git worktree remove failed") };
 }
 
 export async function deleteBranch(
@@ -256,9 +248,9 @@ export async function deleteBranch(
 	branch: string,
 	force: boolean,
 ): Promise<{ ok: true } | { ok: false; error: string }> {
-	const outcome = await gitOutcome(pi, ["branch", force ? "-D" : "-d", branch], repoRoot);
-	if (outcome.ok) return { ok: true };
-	return { ok: false, error: outcome.error || `Could not delete branch ${branch}` };
+	const answer = await askGit(createExecRunner(pi), ["branch", force ? "-D" : "-d", branch], { cwd: repoRoot });
+	if (answer.ok) return { ok: true };
+	return { ok: false, error: gitDetail(answer, `Could not delete branch ${branch}`) };
 }
 
 /**
