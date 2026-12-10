@@ -116,6 +116,8 @@ export const BOARD_CLASS = {
 	missionRef: "board-team__mission-ref",
 	missionLane: "board-team__mission-lane",
 	missionAge: "board-team__mission-age",
+	// A parked card's own line: the one reason the roster is owed without opening the card.
+	missionWhy: "board-team__mission-why",
 	agentNone: "board-team__none",
 	// Both "there is more" controls and the folded history row: one shape for one fact.
 	fold: "board-fold",

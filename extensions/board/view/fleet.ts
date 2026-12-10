@@ -108,7 +108,7 @@ const fleetTemplate = String.raw`(function () {
     return pill;
   }
 
-  /** One mission: a lane bar, the id, the lane's word, and one age. */
+  /** One mission: a lane bar, the id, the lane's word, one age — and, when it is parked, why. */
   function mission(card, laneWord) {
     var line = el("li", N.mission);
     line.setAttribute("data-lane", card.lane);
@@ -119,7 +119,12 @@ const fleetTemplate = String.raw`(function () {
     // One age, and the card's own clock: when it last moved. The lane's birthday is the Board
     // tab's answer, and a second age on a three-word line is noise.
     line.appendChild(board.stamp(card.updatedAt, undefined, true));
-    line.title = "#" + card.id + " " + card.title;
+    // A parked card says what it waits on: the lane word says the lane, and the park is somebody else's
+    // decision — the one reason a lead has to know without opening the card. Nothing else earns the line:
+    // an unsigned run, a note or a wait is the lane's own state, and this column is a scan.
+    var parked = card.lane === "blocked" && card.waiting !== undefined ? card.waiting.why : undefined;
+    if (parked !== undefined) line.appendChild(el("span", N.missionWhy, parked));
+    line.title = "#" + card.id + " " + card.title + (parked === undefined ? "" : " \u2014 waiting on " + parked);
     return line;
   }
 
