@@ -92,13 +92,18 @@ export interface PageFramePane {
  * `head` is the only chrome above the fold, `list` is the box that scrolls, and `foot` sits under it
  * with the notes no block can hold any more.
  */
+/**
+ * The notes beside the pane: one region of its own, with no row that folds it.
+ *
+ * The rail folds to one row on a narrow window because a reader still needs the document; the notes
+ * never do, because the shell's ladder gives them a column, then a raised column, then a bottom sheet,
+ * each one always drawn. A summary field here would be markup no page supplies and no reader opens.
+ */
 export interface PageFrameAside {
 	/** The client's own handle for the region, e.g. `review-notes`. */
 	id: string;
 	/** The region's accessible name. */
 	label: string;
-	/** What the row says when the region folds: a count and what the fold is. */
-	summary: Html;
 	/** The page's own chrome above the scroll box: a count, an action. */
 	head?: Html;
 	/** The page's rows. */

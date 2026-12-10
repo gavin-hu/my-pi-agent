@@ -20,7 +20,7 @@ import { type KeyHint, keysSheet, liveChip, reloadChip, tabStrip, tabTitle } fro
 import { pageFrame } from "../../../lib/surface/page/frame.ts";
 import { coarsePointer, hoverless, motionAllowed } from "../../../lib/surface/web/media.ts";
 import { pageSheet } from "../../../lib/surface/web/sheet.ts";
-import { collapsedShell, SIDEBAR_COLLAPSE_MAX } from "../../../lib/surface/web/shell.ts";
+import { collapsedShell, SIDEBAR_COLLAPSE_MAX, WEB_NOTES_CSS } from "../../../lib/surface/web/shell.ts";
 import type { ReviewRole } from "../types.ts";
 import { type KeySurface, keyRows } from "./web-keys.ts";
 import type { ReviewPageData } from "./web-payload.ts";
@@ -50,7 +50,8 @@ export const MORE_ACTIONS_MAX = 640;
 
 /** Page styles: the kit's four layers, then the review's own rules. */
 export const REVIEW_CSS = pageSheet(
-	`/* The document is the kit's Markdown body: text reads at the kit's measure, data may take the wide
+	`${WEB_NOTES_CSS}
+/* The document is the kit's Markdown body: text reads at the kit's measure, data may take the wide
    column, and this page adds the rail's gutter to the one box that carries it. --review-measure is
    this page's name for the kit's wide width, so the promise and the comment threads line up with
    the document without a second number. */
@@ -521,6 +522,13 @@ ${reloadChip({ title: isViewer ? "Reload to read the plan again" : "Reload to re
 					contentId: "plan",
 					contentClass: "bf-review bf-md",
 					body: raw(""),
+				},
+				aside: {
+					id: "review-notes",
+					label: "Notes",
+					head: raw(`<p class="review-notes__title">Notes <span id="notes-count">0</span></p>`),
+					list: raw(""),
+					foot: raw(""),
 				},
 			},
 			tail: { footer: { facts: `plan ${data.path}` }, after: raw(tail) },

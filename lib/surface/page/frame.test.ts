@@ -153,7 +153,6 @@ describe("the notes column", () => {
 				aside: {
 					id: aside.id,
 					label: aside.label,
-					summary: raw("Notes 3"),
 					...(aside.head === true ? { head: raw("HEAD") } : {}),
 					list: raw("CARDS"),
 					...(aside.foot === true ? { foot: raw("DETACHED") } : {}),
