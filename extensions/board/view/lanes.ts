@@ -27,6 +27,14 @@ export const LANES_JS = String.raw`  /** What a query names, and how strongly: t
     return undefined;
   }
 
+  /**
+   * The reason kinds that owe somebody a pen: a contract to approve, a run to present, a sign to give.
+   *
+   * One table, because the head's count and the row's sentence read the same rule: a kind added to the
+   * reason body that asks a hand for something belongs here, and one that only states a fact does not.
+   */
+  var SIGN_KINDS = { approval: true, requested: true, review: true };
+
   /** A lane head's count: n/limit while the lane is pulled, and n otherwise. */
   function headCount(lane) {
     return lane.limit === undefined ? String(lane.count) : lane.count + "/" + lane.limit;
@@ -39,10 +47,11 @@ export const LANES_JS = String.raw`  /** What a query names, and how strongly: t
    * punctuation between two numbers. The heading therefore names itself from the same
    * facts -- "Plan, 1 of 3" -- and the pill keeps the shape.
    */
-  function headLabel(lane, shown) {
-    if (shown !== undefined) return lane.label + ", " + shown + " of " + lane.cards.length;
-    if (lane.limit !== undefined) return lane.label + ", " + lane.count + " of " + lane.limit;
-    return lane.label + ", " + plural(lane.count, "card");
+  function headLabel(lane, shown, owed) {
+    var signs = owed === undefined || owed === 0 ? "" : ", " + owed + " waiting on a signature";
+    if (shown !== undefined) return lane.label + ", " + shown + " of " + lane.cards.length + signs;
+    if (lane.limit !== undefined) return lane.label + ", " + lane.count + " of " + lane.limit + signs;
+    return lane.label + ", " + plural(lane.count, "card") + signs;
   }
 
   /** The lane section for one lane, created once and then reused. */
@@ -62,6 +71,9 @@ export const LANES_JS = String.raw`  /** What a query names, and how strongly: t
     board.headDot(head);
     head.appendChild(toggle);
     head.appendChild(el("span", "bf-lane__count"));
+    // The pens a pulled lane is waiting on, beside its count: a lane can be half full and hold
+    // nothing but signatures, and the pill alone cannot say that.
+    head.appendChild(el("span", N.laneSigns));
     section.appendChild(head);
     var list = el("ol", N.laneList);
     list.id = "lane-" + lane.key;
@@ -114,9 +126,27 @@ export const LANES_JS = String.raw`  /** What a query names, and how strongly: t
       if (count) {
         var filtered = query !== "" && shown.length !== lane.cards.length;
         count.textContent = filtered ? shown.length + "/" + lane.cards.length : headCount(lane);
+        // A lane at its cap says so in the pill's own colour: the number was the only place the limit
+        // showed, and three planned cards of three read exactly like one of three.
+        if (lane.limit !== undefined && lane.count >= lane.limit) count.setAttribute("data-tone", "warn");
+        else count.removeAttribute("data-tone");
+        // The pens owed, from the one rule a card's sentence comes from: a contract to approve, a
+        // presented run, a spot-check. A lane owing nothing keeps its pill alone rather than "0 to sign".
+        var owed = 0;
+        if (lane.limit !== undefined) {
+          for (var k = 0; k < lane.cards.length; k++) {
+            var owing = reasonFor(lane.cards[k], ago);
+            if (owing !== undefined && SIGN_KINDS[owing.kind] === true) owed++;
+          }
+        }
+        var signs = section.querySelector("." + N.laneSigns);
+        if (signs) {
+          signs.textContent = owed === 0 ? "" : "\u00b7 " + owed + " to sign";
+          signs.hidden = owed === 0;
+        }
         // The visible pill and the spoken name come from the same numbers, so a filtered lane
         // says "1 of 2" rather than reading as a board of one card.
-        if (head) head.setAttribute("aria-label", headLabel(lane, filtered ? shown.length : undefined));
+        if (head) head.setAttribute("aria-label", headLabel(lane, filtered ? shown.length : undefined, owed));
       }
       var none = section.querySelector(".bf-lane__empty");
       if (none) {

@@ -163,13 +163,14 @@ export function reasonFor(card: ReasonCard, ago: (at: number) => string): Reason
 		}
 		return { kind: "executing", text: "executing — no spot-check yet" };
 	}
-	const who = card.owner === undefined ? "" : " by " + card.owner.label;
 	// A sign that carries a reason is a close the gate was not asked for, and the difference
 	// between that and a signed one is the whole point of recording it: no helper, because this
 	// body is also the browser's.
 	const how = card.review?.byInstruction === undefined ? "" : " · closed by instruction";
+	// No holder in the sentence: the face prints whose it is on its meta line and the listing prints
+	// the holder as its own column, so naming it here put the same word twice on one closed card.
 	// allow:glyph: this body is serialized for the page, where an import would not exist
-	return { kind: "done", text: "✓ done" + who + how };
+	return { kind: "done", text: "✓ done" + how };
 }
 
 /** The same body, as the browser receives it: one rule for the page and the transcript. */
