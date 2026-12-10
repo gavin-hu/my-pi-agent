@@ -151,14 +151,31 @@ export interface Verification {
 	 */
 	checkout?: true;
 	/**
-	 * What the repository's size gates answered before this run, when the sign got that far (#481).
+	 * What the repository's size gates answered before this run, on the signs that recorded one (#481).
 	 *
-	 * The gates belong to a repository — two suites under `test/`, run with `bun` — so a sign in a
-	 * repository without them records a skip rather than a silence: a reader cannot ask a card why
-	 * nothing ran, and the next person to meet a green sign should be able to tell "they held" from
-	 * "they were not there". Absent on signs written before this was recorded.
+	 * **Retired from new records.** The always-on pre-run it describes was replaced by one run of the
+	 * card's own command plus a `gate` diagnosis on failure, so nothing writes this field any more — and
+	 * it is kept because records written before that change still carry it, the round still prints it
+	 * (`lib/record/team/round-text.ts`), and a reader who meets one deserves the fact rather than a gap.
+	 * A later card that owns the round's text can take it away.
 	 */
 	sizeGates?: SizeGatesOutcome;
+	/**
+	 * The repository's own gate, run only to explain a red check: its command and the exit it gave.
+	 *
+	 * Absent when the check passed (no diagnosis was owed), when the repository declares no gate, and on
+	 * every sign written before the gate moved off the green path. `exit` is what the refusal reads, so a
+	 * zero here is a fact about the tree and not a second verdict on the card.
+	 */
+	gate?: { cmd: string; exit: number };
+	/**
+	 * The card whose recorded run this ask reused instead of repeating, when it reused one.
+	 *
+	 * A run is evidence about a tree and a command, so a second ask about the same pair starts nothing and
+	 * cites the record it read: `at` and `cmd` above are that run's own, and this is the card that made it.
+	 * Absent when the ask made its own run, which is every first ask and every ask on a tree nobody proved.
+	 */
+	reused?: { card: string };
 	/**
 	 * The base branch's tip, when it holds a commit this tree does not — the landing's own warning.
 	 *
@@ -319,6 +336,8 @@ export function isVerification(value: unknown): value is Verification {
 	if (!optionalText(run.tree)) return false;
 	if (run.dirty !== undefined && !isDirtyPaths(run.dirty)) return false;
 	if (run.behind !== undefined && !isBehind(run.behind)) return false;
+	if (run.gate !== undefined && !isGateOutcome(run.gate)) return false;
+	if (run.reused !== undefined && !isCitation(run.reused)) return false;
 	// A clean answer is about the two trees `behind` names: without it the boolean has no subject, so a
 	// record carrying one is this build's own mistake and not an older sign. Absent when git could not
 	// answer, which is why the field itself is optional.
@@ -336,6 +355,25 @@ export function isVerification(value: unknown): value is Verification {
  * for a branch or no `sha` at all is a record this build wrote wrong, not a sign from an older one,
  * so it is refused with the rest of the sign instead of read as an absence.
  */
+/**
+ * The diagnosis a red check earned: the gate's command and an exit code, both whole.
+ *
+ * A file somebody can edit is why this is checked rather than read — a `gate` with no command, or an
+ * exit that is not a number, is a record this build wrote wrong rather than a diagnosis anybody made.
+ */
+function isGateOutcome(value: unknown): boolean {
+	if (typeof value !== "object" || value === null) return false;
+	const gate = value as Record<string, unknown>;
+	return typeof gate.cmd === "string" && gate.cmd.trim() !== "" && typeof gate.exit === "number" && Number.isInteger(gate.exit);
+}
+
+/** The card a reuse cites: an id, non-empty, and nothing else. */
+function isCitation(value: unknown): boolean {
+	if (typeof value !== "object" || value === null) return false;
+	const citation = value as Record<string, unknown>;
+	return typeof citation.card === "string" && citation.card.trim() !== "";
+}
+
 function isBehind(value: unknown): boolean {
 	if (typeof value !== "object" || value === null) return false;
 	const behind = value as Record<string, unknown>;
