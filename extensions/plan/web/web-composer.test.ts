@@ -248,7 +248,7 @@ describe("review plan renderer", () => {
 		expect(WEB_PLAN_JS.split(String(renderPlanFrame)).length).toBe(2);
 		expect(WEB_PLAN_JS.split(String(promiseBand)).length).toBe(2);
 		expect(REVIEW_CLIENT_JS).toContain("bf-promise");
-		expect(REVIEW_CLIENT_JS).toContain("renderPlanFrame(planFrame(), closeOpenComposer, watchSections, sectionWatch)");
+		expect(REVIEW_CLIENT_JS).toContain("renderPlanFrame(planFrame(), watchSections, sectionWatch)");
 	});
 
 	test("draws one block per non-blank line, and nothing for a blank", () => {
@@ -259,16 +259,12 @@ describe("review plan renderer", () => {
 			setActive,
 		) as typeof renderPlanFrame;
 		const watch = { disconnect() {} };
-		const installed = runtime(
-			deps,
-			() => (calls.closed += 1),
-			() => watch,
-			null,
-		);
+		const installed = runtime(deps, () => watch, null);
 		expect(installed).toBe(watch);
 		// Two blocks drawn, in order, each told which island line and kind it stands for.
 		expect(calls.blocks).toEqual(["heading", "para"]);
-		expect(calls.closed).toBe(1);
+		// The frame closes nothing: the composer is a layer's, and a repaint leaves it open.
+		expect(calls.closed).toBe(0);
 		expect(calls.facts).toBe(1);
 		expect(calls.state).toBe(1);
 		// The note the plan can no longer place is the only card set the frame draws separately.
@@ -290,12 +286,7 @@ describe("review plan renderer", () => {
 				pending = null;
 			},
 		} as Parameters<typeof renderPlanFrame>[0];
-		runtime(
-			withPending,
-			() => {},
-			() => null,
-			null,
-		);
+		runtime(withPending, () => null, null);
 		// Every block's "+" control was wired; firing one with no pending quote asks the
 		// page what the reader selected.
 		const adds = dom.made.filter((node) => node.className === "bf-block__add");
@@ -328,12 +319,7 @@ describe("review plan renderer", () => {
 				{ start: 2, kind: "para" },
 			],
 		} as Parameters<typeof renderPlanFrame>[0];
-		runtime(
-			preamble,
-			() => {},
-			() => null,
-			null,
-		);
+		runtime(preamble, () => null, null);
 		expect(dom.made.filter((node) => node.className === "bf-block__add")).toHaveLength(0);
 	});
 
@@ -346,12 +332,7 @@ describe("review plan renderer", () => {
 			blockElements,
 			setActive,
 		) as typeof renderPlanFrame;
-		runtime(
-			deps,
-			() => {},
-			() => null,
-			null,
-		);
+		runtime(deps, () => null, null);
 		expect(dom.made.filter((node) => node.className === "bf-block__add")).toHaveLength(0);
 		// The blocks themselves are still drawn, and still carry their comment cards.
 		expect(dom.made.filter((node) => node.className === "bf-block")).toHaveLength(2);
@@ -371,12 +352,7 @@ describe("review plan renderer", () => {
 			focused: focused,
 			planEl: { ...(deps.planEl as object), contains: () => true, querySelector: () => null } as never,
 		} as Parameters<typeof renderPlanFrame>[0];
-		runtime(
-			inside,
-			() => {},
-			() => null,
-			null,
-		);
+		runtime(inside, () => null, null);
 		// No blocks were reachable through the stub's querySelectorAll, so nothing is focused:
 		// the rule is visible in the frame's own source rather than in a focused node. The notes
 		// column is the second place a reader's tab stop can be, so it is part of the same rule.

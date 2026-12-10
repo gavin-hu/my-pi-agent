@@ -184,6 +184,13 @@ export interface PresentDetails {
 	refinement?: string;
 	/** Notes the review carried when it approved or requested a refinement. */
 	notes?: PlanNote[];
+	/**
+	 * Set when this ask went into a page that was already open, and the revision it published there.
+	 *
+	 * A published revision is not an opened page: the reader never left, the address they were reading
+	 * is the one the model was told about, and the transcript says so in one line.
+	 */
+	published?: { rev: string; url: string };
 	/** True when the answer was an approval, so `plan` action `approve` is what signs it. */
 	signOwed?: boolean;
 	/** True when the person left plan mode without approving the plan. */

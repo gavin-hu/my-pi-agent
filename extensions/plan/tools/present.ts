@@ -2,8 +2,8 @@
  * The `present` action of the `plan` tool: the ask.
  *
  * It reads the saved plan back and shows it — the review screen in the TUI, a dialog or the browser
- * page elsewhere — and writes nothing. Four answers leave the session as they found it or end the
- * mode: refine, keep, interrupt, cancel. The fifth, approve, is the person's answer that the sign is
+ * page elsewhere. Four answers leave the session as they found it or end the mode: refine, keep,
+ * interrupt, cancel. The fifth, approve, is the person's answer that the sign is
  * owed, and this action only *records* that answer — `approve` is the verb that stamps it.
  *
  * Two facts, two verbs. An approval used to be one call that asked, stamped, seeded and set the
@@ -11,6 +11,9 @@
  * The close belongs to the card now: a landing publishes `CARD_LANDED`, and the plan stamps its own
  * ledger from it (`lib/host/events.ts`). What is left here is the ask, and the sign it owes.
  *
+ * The one thing the ask writes is what became of the notes the last review carried: `outcomes` names
+ * each note the revision answered, and it lands in the ledger before any surface shows the plan — so
+ * a page opened later states `applied in rev 3` from the record, not from having watched it arrive.
  * The block both verbs draw lives here rather than in two files: the sign shows the same document
  * and the same path, and one drawing is one answer to what a verdict looks like.
  */
@@ -29,6 +32,8 @@ import { extractPlanSteps, MAX_STEPS, planStepSummary, setStepStatuses } from ".
 import { overCap } from "../format.ts";
 import { PLAN_TOOL, type PlanRuntime } from "../runtime.ts";
 import type { ApproveDetails, PlanDetails, PresentDetails } from "../types.ts";
+import type { NoteOutcomeClaim } from "../plan-note.ts";
+import { messageOf } from "../../../lib/base/errors.ts";
 import type { PlanWebReview } from "../web.ts";
 import type { ApprovePlanArgs } from "./approve.ts";
 import { planRefusal } from "./refusal.ts";
@@ -37,6 +42,14 @@ import { completedSteps, seededCount } from "./todo-seed.ts";
 /** The fields `action: "present"` reads. */
 export interface PresentPlanArgs {
 	plan_path?: string;
+	/**
+	 * What became of the notes the last review carried, by the instant each was made at.
+	 *
+	 * The revision answered every note that asked it something, and this is where the agent says so: an
+	 * outcome is a property of the note, so it is written into the ledger before the plan is shown, and
+	 * a page opened later states `applied in rev 3` without having watched the revision arrive.
+	 */
+	outcomes?: readonly NoteOutcomeClaim[];
 }
 
 /** One of the two verbs' results: one block, drawn for whichever verb answered. */
@@ -64,7 +77,7 @@ export async function executePresent(
 		return planRefusal("present", "`present` needs plan_path: the file `plan` action `write` returned.");
 	}
 
-	const file = await runtime.plans.read(ctx.cwd, planPath);
+	let file = await runtime.plans.read(ctx.cwd, planPath);
 	if (!file && !runtime.isEnabled()) {
 		return planRefusal("present", "Not in plan mode; there is no plan to present.");
 	}
@@ -116,6 +129,20 @@ export async function executePresent(
 		);
 	}
 
+	// What became of the notes the last review carried, written before anything is shown: the page this
+	// ask opens, or publishes into, then states it from the ledger rather than from memory of a revision
+	// arriving. A store with no door for it is a double, and is told so instead of being reported as a
+	// write that never happened.
+	if (args.outcomes !== undefined && args.outcomes.length > 0) {
+		try {
+			// No list: the outcomes answer the plan's own notes, and the store writes the ledger's half.
+			file = await runtime.plans.saveFeedback(ctx.cwd, file.path, [], { claims: args.outcomes });
+		} catch (error) {
+			// A claim that names no note, or two, is the caller's to fix and leaves the plan untouched.
+			return planRefusal("present", messageOf(error));
+		}
+	}
+
 	// What an approval would add, asked before anyone answers: the screen names the steps it seeds,
 	// not the plan's step count, so a plan whose items are already there drops the clause instead of
 	// promising a merge it will not make.
@@ -164,6 +191,7 @@ export async function executePresent(
 				refined: true,
 				refinement: decision.refinement,
 				notes: decision.notes.length > 0 ? decision.notes : undefined,
+				...(decision.published === undefined ? {} : { published: decision.published }),
 			} satisfies PresentDetails,
 		};
 	}
@@ -242,6 +270,7 @@ export async function executePresent(
 			planPath: decision.plan.path,
 			relativePath: decision.plan.relativePath,
 			notes: decision.notes.length > 0 ? decision.notes : undefined,
+			...(decision.published === undefined ? {} : { published: decision.published }),
 		} satisfies PresentDetails,
 	);
 }
@@ -290,6 +319,11 @@ export function verdictText(details: VerdictDetails, expanded: boolean, theme: T
 	if (details.action === "present" && details.approved) {
 		const name = basename(details.relativePath ?? details.planPath ?? "");
 		lines.push({ text: paint(theme, "meta", `${GLYPHS.delegation} plan approve ${name}`) });
+	}
+	if (details.action === "present" && details.published !== undefined) {
+		lines.push({
+			text: paint(theme, "meta", `rev ${details.published.rev} published to ${details.published.url}`),
+		});
 	}
 	if (details.action === "present" && details.refined && details.refinement) {
 		lines.push({ text: paint(theme, "meta", `${GLYPHS.delegation} ${sanitizePlanText(details.refinement)}`) });

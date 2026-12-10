@@ -100,6 +100,11 @@ function notesColumn(): string {
 .bf-app__body--notes>.bf-pane{padding-right:330px}
 .bf-app__body--notes>.bf-app__aside{position:absolute;top:0;right:0;bottom:0;width:330px;z-index:2;box-shadow:var(--shadow-2)}
 }
+/* A thread beside its block, not under it: the spacer the page measures once per frame, and the arm
+   that says which block the cards belong to. The arm reaches the column's own edge, so a reader meets
+   the leader before the card rather than after it. */
+.bf-notes__pad{flex:0 0 auto;min-height:0}
+.bf-note__tether{display:block;height:0;margin:2px 0 8px calc(-1 * var(--space-4));border-top:1px dashed var(--border)}
 /* A shut fold contributes its summary row and nothing else, at every width: the rail it holds is
    hidden here rather than left to the browser's own details rule, which the shell's display:block
    outranks, so the important flag is the one place the sheet matches the UA's strength. The cap goes
@@ -235,3 +240,24 @@ ${narrowWarning(SIDEBAR_COLLAPSE_MAX)}
 
 /** The notes column's rules, in the layer that beats the collapses. */
 export const WEB_NOTES_CSS = notesColumn();
+
+/**
+ * The layer a page floats over its pane.
+ *
+ * One positioned box, transparent to the pointer, whose own children take it back — so a card that
+ * hangs over the document does not steal the clicks aimed at the words under it. A page that anchors
+ * a card to a reader's selection draws it here rather than in the document: a repaint of the pane
+ * rebuilds the document's children, and a card that lived among them would go with them.
+ *
+ * The card is placed by its wrapper and moved by `transform`, so a frame re-places it without
+ * reflowing the document it points at. Print hides the layer: paper has no reader to hover.
+ */
+export const WEB_LAYER_CSS = `.bf-pane{position:relative}
+.bf-layer{position:absolute;inset:0;pointer-events:none;z-index:3}
+.bf-layer>*{pointer-events:auto}
+.bf-anchor-card{position:absolute;width:min(420px,100%);max-width:var(--measure-wide);margin:0;box-shadow:var(--shadow-2)}
+.bf-anchor-card[data-flip="above"]{transform:translateY(-100%)}
+/* The words the open card is about, painted through the Highlight API rather than wrapped in a mark:
+   the page stays inert, and a frame repaints the range from the offsets the card kept. */
+::highlight(review-anchor){background:var(--search-soft);color:var(--text)}
+@media print{.bf-layer{display:none}}`;

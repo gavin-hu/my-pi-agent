@@ -105,7 +105,11 @@ export function submitNotes(
 			if (result.ok) {
 				deps.markClean();
 				deps.clearDraft();
-				deps.setStatus(okText, "saved");
+				// The revision the write landed in, when the server names one: the page prints it, so
+				// "did my note land" is a fact a reader can compare with the header rather than a feeling.
+				const body = result.body as { rev?: unknown } | null;
+				const rev = body && typeof body.rev === "string" ? body.rev : undefined;
+				deps.setStatus(rev === undefined ? okText : okText.replace("{rev}", rev), "saved");
 				if (onOk) onOk();
 				deps.updateState();
 				return { outcome: "ok" as const };
@@ -143,7 +147,7 @@ export function saveReview(deps: SettleDeps): Promise<SettleResult> | null {
 	return submitNotes(
 		deps,
 		deps.base() + "/api/feedback",
-		"Saved \u2014 Pi is revising; this page follows it.",
+		"Filed into rev {rev} \u2014 Pi is revising; this page follows it.",
 		"Could not save: ",
 		function () {
 			deps.markParked();

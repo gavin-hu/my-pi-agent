@@ -20,7 +20,7 @@ import { type KeyHint, keysSheet, liveChip, reloadChip, tabStrip, tabTitle } fro
 import { pageFrame } from "../../../lib/surface/page/frame.ts";
 import { coarsePointer, hoverless, motionAllowed } from "../../../lib/surface/web/media.ts";
 import { pageSheet } from "../../../lib/surface/web/sheet.ts";
-import { collapsedShell, SIDEBAR_COLLAPSE_MAX, WEB_NOTES_CSS } from "../../../lib/surface/web/shell.ts";
+import { collapsedShell, SIDEBAR_COLLAPSE_MAX, WEB_LAYER_CSS, WEB_NOTES_CSS } from "../../../lib/surface/web/shell.ts";
 import type { ReviewRole } from "../types.ts";
 import { type KeySurface, keyRows } from "./web-keys.ts";
 import type { ReviewPageData } from "./web-payload.ts";
@@ -51,6 +51,7 @@ export const MORE_ACTIONS_MAX = 640;
 /** Page styles: the kit's four layers, then the review's own rules. */
 export const REVIEW_CSS = pageSheet(
 	`${WEB_NOTES_CSS}
+${WEB_LAYER_CSS}
 /* The document is the kit's Markdown body: text reads at the kit's measure, data may take the wide
    column, and this page adds the rail's gutter to the one box that carries it. --review-measure is
    this page's name for the kit's wide width, so the promise and the comment threads line up with
@@ -281,6 +282,17 @@ export const REVIEW_CSS = pageSheet(
 .bf-comment--resolved .bf-comment__body{color:var(--muted)}
 .bf-comment__resolved{font:var(--fw-medium) var(--fs-xs) var(--font-ui);color:var(--success)}
 .bf-comment__actions{display:flex;gap:4px}
+/* What the note is, and what became of it: the two facts a refinement adds to a card. The intent is
+   the agent's instruction, so it sits before the author and reads at the same weight as a label. */
+.bf-note__intent{font:var(--fw-medium) var(--fs-xs) var(--font-ui);color:var(--accent);letter-spacing:.02em}
+.bf-note__outcome{margin-top:6px;font:var(--fs-xs) var(--font-ui);color:var(--muted)}
+.bf-note__outcome[data-state="applied"]{color:var(--success)}
+.bf-note__outcome[data-state="declined"]{color:var(--warn)}
+/* The intent row: three answers, and the scope chip a refine widens. The chip is pushed to the far
+   end so the three answers keep one width whatever the scope says. */
+.bf-intents{display:flex;align-items:center;gap:4px;margin:0 0 6px}
+.bf-intent[aria-pressed="true"]{border-color:var(--accent);color:var(--accent)}
+.bf-scope{margin-left:auto;color:var(--muted)}
 /* A quote is read at the record's own line height, not the document's: it is one line of context. */
 .bf-comment__body{line-height:var(--lh-snug)}
 .bf-composer{margin:0}
@@ -527,7 +539,13 @@ ${reloadChip({ title: isViewer ? "Reload to read the plan again" : "Reload to re
 				aside: {
 					id: "review-notes",
 					label: "Notes",
-					head: raw(`<p class="review-notes__title">Notes <span id="notes-count">0</span></p>`),
+					// A writer gets the column's own door: the reading line decides the block, so a note can be
+					// written without hunting for the block's own control. A viewer's page has neither.
+					head: raw(
+						data.role === "viewer"
+							? `<p class="review-notes__title">Notes <span id="notes-count">0</span></p>`
+							: `<p class="review-notes__title">Notes <span id="notes-count">0</span> <button type="button" class="bf-btn" id="note-add">+ note</button></p>`,
+					),
 					list: raw(""),
 					foot: raw(""),
 				},

@@ -140,7 +140,35 @@ ${WEB_ROW_JS}
       setStatus: setStatus,
       saveDraft: saveDraft,
       open: openComposer,
+      // The three facts a keyboard door needs: where the pointer is, and what it has selected. The
+      // page answers them because the geometry and the selection are the document's, not a rule's.
+      selected: selectedTarget,
+      reading: readingTarget,
+      quoteIn: selectionIn,
     };
+  }
+
+  /** The block and island entry for one rendered block, when both halves exist. */
+  function targetOf(wrap) {
+    if (!wrap) return null;
+    return blockAtLine(planEl, blocks(), Number(wrap.getAttribute("data-line")));
+  }
+
+  /** The block the reader's selection starts in, or null when they have not selected any words. */
+  function selectedTarget() {
+    var selection = window.getSelection && window.getSelection();
+    if (!selection || selection.isCollapsed || !selection.rangeCount) return null;
+    var node = selection.getRangeAt(0).startContainer;
+    var wraps = blockElements(planEl);
+    for (var i = 0; i < wraps.length; i += 1) {
+      if (wraps[i].contains && wraps[i].contains(node)) return targetOf(wraps[i]);
+    }
+    return null;
+  }
+
+  /** The block at the reading line: where a note goes when nothing is selected. */
+  function readingTarget() {
+    return targetOf(blockAtReading(planEl, blocks()));
   }
 
   /**
@@ -150,6 +178,9 @@ ${WEB_ROW_JS}
    * four pieces the rule reads, so they name the action and this supplies the state.
    */
   function closeOpenComposer() {
+    // The words the card was about lose their cue with it: a mark left behind would claim a card that
+    // is not on the page. The painter is the comments fragment's, spliced into this one scope.
+    clearAnchorMark();
     closeComposer(composer());
   }
   /**
@@ -288,7 +319,12 @@ ${WEB_ROW_JS}
     outlineItems = renderOutline(outlineList, outlineEntries(), function (id) {
       focusSection(planEl, id);
     });
-    sectionWatch = renderPlanFrame(planFrame(), closeOpenComposer, watchSections, sectionWatch);
+    sectionWatch = renderPlanFrame(planFrame(), watchSections, sectionWatch);
+    // The card is a layer's, not the document's: the frame rebuilt the words it points at, so it is
+    // placed again from the offsets it kept rather than closed and lost. The column's spacers are
+    // measured here too, after the blocks they line up with exist.
+    repositionComposer();
+    alignThreads();
     syncView();
   }
 

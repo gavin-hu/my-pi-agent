@@ -40,6 +40,7 @@ import { pageRevision } from "./doc/digest.ts";
 import { scanDoc } from "./doc/scan.ts";
 import { extractChecks, extractPlanSteps, setCheckStatuses, stepMarks, type StepMark } from "./doc/projections.ts";
 import type { PlanNote, PlanState } from "./ledger.ts";
+import type { NoteOutcomeClaim } from "./plan-note.ts";
 import type { PlanDeferred } from "./types.ts";
 
 /** Largest plan accepted, in UTF-8 bytes. */
@@ -178,13 +179,15 @@ export interface PlanStore {
 	 * is given — the check and the write share one turn of the per-plan queue.
 	 *
 	 * The list replaces the plan's: the page posts what it holds, so a note it dropped is gone.
-	 * That is the one rule a delete needs, and it is why this is not a merge.
+	 * That is the one rule a delete needs, and it is why this is not a merge. `options.claims` is the
+	 * other half of the notebook — what became of the plan's own notes — and rides the same guard and
+	 * cap because it is the same write.
 	 */
 	saveFeedback(
 		cwd: string,
 		planPath: string,
 		notes: readonly PlanNote[],
-		options?: { expect?: string },
+		options?: { expect?: string; claims?: readonly NoteOutcomeClaim[] },
 	): Promise<StoredPlan>;
 	/**
 	 * The line a one-time migration wants reported, or undefined.
@@ -462,7 +465,7 @@ export function createPlanStore(pi: ExtensionAPI, options: { now?: () => Date; d
 		cwd: string,
 		planPath: string,
 		notes: readonly PlanNote[],
-		options: { expect?: string } = {},
+		options: { expect?: string; claims?: readonly NoteOutcomeClaim[] } = {},
 	): Promise<StoredPlan> =>
 		writeBody(cwd, planPath, async (plan) => {
 			// The anchor, taken in the same turn as the write it guards: a save names the revision
@@ -472,8 +475,14 @@ export function createPlanStore(pi: ExtensionAPI, options: { now?: () => Date; d
 			if (options.expect !== undefined && options.expect !== actual) {
 				throw new PlanMovedError();
 			}
-			const { withPlanNotes } = await import("./plan-note.ts");
-			const content = withPlanNotes(plan.content, notes);
+			const { answerNotes, withPlanNotes } = await import("./plan-note.ts");
+			// A claim is the ledger's own note answered, so it is written over the plan's list rather
+			// than replacing it — and it is not held to `withPlanNotes`' rule that a note names a
+			// section the body still holds: a note whose section a revision deleted keeps its outcome.
+			const content =
+				options.claims === undefined
+					? withPlanNotes(plan.content, notes)
+					: answerNotes(plan.content, options.claims, actual);
 			// The same cap `write` keeps: a page can hold more notes than a plan may carry, and a
 			// file past this limit is one `write` then refuses to refine — the plan would be stuck
 			// behind its own notes. Checked here, inside the queue and before the write.
@@ -571,5 +580,17 @@ export function createPlanStore(pi: ExtensionAPI, options: { now?: () => Date; d
 		return summaries;
 	};
 
-	return { dirFor, write, read, remove, index, setApproval, close, saveFeedback, markSteps, markChecks, takeNotice };
+	return {
+		dirFor,
+		write,
+		read,
+		remove,
+		index,
+		setApproval,
+		close,
+		saveFeedback,
+		markSteps,
+		markChecks,
+		takeNotice,
+	};
 }
