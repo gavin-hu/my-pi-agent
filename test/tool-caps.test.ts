@@ -14,16 +14,12 @@
  * value's shape, a number one field shares across two verbs, or a cap a project's config may move,
  * which publishes the widest and names the configured one. A number clamps; a string refuses, so a
  * caller's words are never shortened; a dropped item is counted, and only display text is elided.
- * `board` and `team` published `anyOf`/`const` unions until
- * #748, the form `lib/tool-schema.ts:1-33` documents as the one a provider that supports
- * neither cannot express.
+ * `lib/tool-schema.ts` documents the one form a provider without `anyOf` can express.
  *
  * The walk is the *registered* surface, loaded through the fake runtime the way
- * `extension-load.test.ts` loads it: a schema exported but never wired into
- * `registerTool` is a schema the model never receives, and a hand list of schemas would
- * pass it. It is also the only name list — `naming.test.ts` takes its names from the same
- * walk and holds them to a reviewed snapshot — so a tool that is named and documented
- * cannot go missing here.
+ * `extension-load.test.ts` loads it: a schema exported but never wired into `registerTool`
+ * is one the model never receives, and a hand list would pass it. `naming.test.ts` takes
+ * its names from the same walk, so a named and documented tool cannot go missing here.
  */
 
 import { describe, expect, test } from "bun:test";
@@ -95,12 +91,9 @@ function spans(text: string): string[] {
 }
 
 /**
- * The verbs one field's description claims, from the clause heads it states them in.
- *
- * A description names the verbs that read its field one clause each — "`park`: what it waits on;
- * `resume`: the ruling" — so the head of a clause is the text before its first `:`. A clause with no
- * colon is prose about the same verb (`[]` removes every link) and claims nothing, and a lane is
- * dropped because "`advance` to `done`" names the verb and where it goes.
+ * The verbs one field's description claims: each clause names them before its first `:`, and a
+ * clause with no colon claims nothing. Lanes are dropped, because "`advance` to `done`" names the
+ * verb and where it goes.
  */
 function claimedVerbs(description: string, lanes: readonly string[]): string[] {
 	return description
