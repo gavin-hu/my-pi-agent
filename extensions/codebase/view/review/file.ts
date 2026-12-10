@@ -18,7 +18,7 @@ import { renderFileBody } from "../../../../lib/surface/page/file.ts";
 import { newHref } from "../../transport/review/links.ts";
 import type { ReviewPreset, ReviewScope } from "../../diff/scope.ts";
 import { renderReviewDocument } from "./page.ts";
-import { wrapButton } from "./wrap.ts";
+import { wrapButton } from "../wrap.ts";
 
 /**
  * Where the file view's way back lands: the page the reader left.
@@ -107,7 +107,9 @@ export function renderReviewFile(input: ReviewFileView): string {
 		footer: input.comparison,
 		// No panel, no control: a binary or empty file draws no rows to wrap, and a pressed button over
 		// nothing is a claim the page cannot keep.
-		...(code === undefined ? {} : { controls: `<div class="bf-app__actions">${wrapButton({ pressed: wrap })}</div>` }),
+		...(code === undefined
+			? {}
+			: { controls: `<div class="bf-app__actions">${wrapButton({ id: "rv-wrap", pressed: wrap })}</div>` }),
 		main: `  <p class="rv-side__back"><a class="bf-btn" id="rv-back" href="${escapeHtml(backHref)}">back to the review</a></p>
 ${note}  ${code?.html ?? ""}`,
 	});

@@ -17,6 +17,9 @@ import { renderChanges, renderGit, renderLiveChrome, type LivePage } from "../..
 import { type DirEntry, type FileView, type Listing, type TreeNode } from "../../tree/files.ts";
 import { formatSize } from "../../../../lib/base/text.ts";
 import { lastSegment } from "../../../../lib/base/path.ts";
+
+/** The two words the browse page's own button wears, so its label and its script cannot drift. */
+const WRAP_LABEL = { pressed: "no wrap", idle: "wrap" };
 import type { GitStatus } from "../../diff/repo.ts";
 import type { ChangeIndex } from "../../transport/browse/live.ts";
 import { HIGHLIGHT_PLAIN_NOTE } from "../../../../lib/base/highlight-scan.ts";
@@ -24,6 +27,7 @@ import { FOLDER_ICON, iconHref, languageOf, SPRITE, type IconSpec } from "./icon
 import { renderMarkdownDocument } from "./markdown.ts";
 import { encodePath } from "../../tree/paths.ts";
 import { BROWSE_CSS } from "./styles.ts";
+import { wrapButton } from "../wrap.ts";
 import { raw } from "../../../../lib/base/html.ts";
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
@@ -337,11 +341,7 @@ function renderFileActions(page: FilePage, download: string, wrap: boolean): str
 			}),
 		);
 	}
-	if (numberedLines(page)) {
-		row.push(
-			`<button type="button" class="bf-btn" id="wrap-toggle" aria-pressed="${String(wrap)}" title="Toggle line wrapping">${wrap ? "no wrap" : "wrap"}</button>`,
-		);
-	}
+	if (numberedLines(page)) row.push(wrapButton({ id: "wrap-toggle", pressed: wrap, label: WRAP_LABEL }));
 	if (page.file.kind === "text" || isMarkdown) {
 		items.push(
 			`<button type="button" class="bf-btn" data-copy="content" data-href="${escapeHtml(rawHref)}" title="Copy the file contents">copy contents</button>`,

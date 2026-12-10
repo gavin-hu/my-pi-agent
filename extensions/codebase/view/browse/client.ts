@@ -17,6 +17,7 @@ import { CLIENT_BASE_JS } from "../../../../lib/surface/page/client/base.ts";
 import { CLIENT_RUNTIME_JS, RUNTIME_PROVIDES } from "../../../../lib/surface/page/client-script.ts";
 import { keysDialogScript } from "../../../../lib/surface/page/keys.ts";
 import { THEME_TOGGLE_JS } from "../../../../lib/surface/page/theme.ts";
+import { CODE_WRAP_JS } from "../wrap.ts";
 import { LIVE_CLIENT_JS } from "./live-client.ts";
 import { PALETTE_CLIENT_JS } from "./palette.ts";
 import { TREE_CLIENT_JS } from "./tree.ts";
@@ -37,6 +38,12 @@ export function browseFragments(): Fragment[] {
 			source: CLIENT_RUNTIME_JS,
 			into: { host: "browse", at: "__CLIENT_RUNTIME__" },
 		},
+		{
+			name: "codeWrap",
+			provides: ["codeWrap"],
+			source: CODE_WRAP_JS,
+			into: { host: "browse", at: "__CODE_WRAP__" },
+		},
 		{ name: "theme", provides: [], source: THEME_TOGGLE_JS, into: { host: "browse", at: "__THEME_TOGGLE__" } },
 		{
 			name: "keysDialog",
@@ -44,7 +51,7 @@ export function browseFragments(): Fragment[] {
 			source: keysDialogScript("keys-open"),
 			into: { host: "browse", at: "__KEYS_DIALOG__" },
 		},
-		{ name: "browse", provides: [], needs: ["pageBase", ...RUNTIME_PROVIDES], source: browseSource },
+		{ name: "browse", provides: [], needs: ["pageBase", "codeWrap", ...RUNTIME_PROVIDES], source: browseSource },
 	];
 }
 
@@ -54,6 +61,8 @@ const browseSource = `(function () {
 __CLIENT_BASE__
 	/* The kit's browser runtime, which the live chip's painter comes from. */
 __CLIENT_RUNTIME__
+	/* The wrap control both drawings bind. */
+__CODE_WRAP__
 	var rows = Array.prototype.slice.call(document.querySelectorAll("table.bf-table tbody tr"));
 ${TREE_CLIENT_JS}
 	Array.prototype.forEach.call(document.querySelectorAll("img.bf-table__thumb"), function (img) {
@@ -118,31 +127,14 @@ ${TREE_CLIENT_JS}
 		});
 	}
 
-	var wrapButton = document.getElementById("wrap-toggle");
-	var code = document.querySelector("pre.bf-code");
-	function applyWrap(on) {
-		if (!code) return;
-		// Off is a class of its own: below a phone's width the kit wraps without being asked, so
-		// dropping a class no longer means "show the line whole" and the button would do nothing.
-		code.classList.toggle("bf-code--wrap", on);
-		code.classList.toggle("bf-code--nowrap", !on);
-		if (wrapButton) {
-			wrapButton.setAttribute("aria-pressed", on ? "true" : "false");
-			wrapButton.textContent = on ? "no wrap" : "wrap";
-		}
-	}
-	if (wrapButton && code) {
-		// The server drew the mode the page was rendered in, so with no stored choice the panel is
-		// already the answer and the button starts on it; the reader's own choice still wins.
-		var saved = store.get("browse-wrap");
-		var wrapOn = saved === null ? code.classList.contains("bf-code--wrap") : saved === "1";
-		applyWrap(wrapOn);
-		wrapButton.addEventListener("click", function () {
-			wrapOn = !wrapOn;
-			applyWrap(wrapOn);
-			store.set("browse-wrap", wrapOn ? "1" : "0");
-		});
-	}
+	var wrapToggle = document.getElementById("wrap-toggle");
+	codeWrap({
+		button: wrapToggle,
+		panels: document.querySelectorAll("pre.bf-code"),
+		store: store,
+		key: "browse-wrap",
+		label: { pressed: "no wrap", idle: "wrap" },
+	});
 
 	function copyText(value) {
 		if (navigator.clipboard && navigator.clipboard.writeText) return navigator.clipboard.writeText(value);
@@ -307,9 +299,9 @@ ${PALETTE_CLIENT_JS}
 		} else if (event.key === "?") {
 			event.preventDefault();
 			window.bfKeys.toggle();
-		} else if (event.key === "u" && wrapButton) {
+		} else if (event.key === "u" && wrapToggle) {
 			event.preventDefault();
-			wrapButton.click();
+			wrapToggle.click();
 		} else if (event.key === "y" && document.getElementById("copy-reference")) {
 			event.preventDefault();
 			copyReference();

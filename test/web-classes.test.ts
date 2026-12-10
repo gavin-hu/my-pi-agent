@@ -215,21 +215,27 @@ describe("a served page's kit classes", () => {
 	 * narrow fold that rule must yield to a wrap: a page rule outranks the kit's own narrow media
 	 * rule at equal specificity, so a page that states `pre` and no narrow counterpart runs its
 	 * code off the right edge with no scrollbar. #814 added the other half — the fold's wrap must
-	 * belong to the same attribute the button flips, or the button reports a state the page is not
-	 * in — so the narrow rule now names the one value that unwraps, and the shipped page wraps.
+	 * belong to the same state the button flips, or the button reports a state the page is not
+	 * in — so the narrow rule names the one class that unwraps, and the shipped page wraps. That
+	 * class is the kit's own (`bf-code--nowrap`), because the button is one control for both
+	 * drawings now, rather than use the diff's private attribute.
 	 */
-	test("the review page's line yields to a wrap at the narrow fold, under the button's own attribute", () => {
+	test("the review page's line yields to a wrap at the narrow fold, under the button's own state", () => {
 		const base = rule(CODE_REVIEW_CSS, ".rv-diff .bf-diff-line{");
 		expect(base, "the line's own rule states pre").toContain("white-space:pre");
 		const narrow = mediaBlock(CODE_REVIEW_CSS, REVIEW_NARROW_PX);
 		expect(narrow, `no @media (max-width:${REVIEW_NARROW_PX}px) block`).toBeString();
-		// The fold wraps unless the reader pressed wrap off: `:not([data-wrap="false"])` is the only
+		// The fold wraps unless the reader pressed wrap off: `:not(.bf-code--nowrap)` is the only
 		// selector that unwraps, so no width can hold a state the button does not.
 		expect(narrow, "the page states no narrow rule for the diff line").toContain(
-			'.rv-diff:not([data-wrap="false"]) .bf-diff-line',
+			".rv-diff:not(.bf-code--nowrap) .bf-diff-line",
 		);
 		expect(narrow, "the narrow rule does not wrap").toContain("white-space:pre-wrap");
-		expect(narrow, "the narrow rule overrides a reader's unwrap").not.toContain('.rv-diff[data-wrap="false"]');
+		expect(narrow, "the narrow rule overrides a reader's unwrap").not.toContain(
+			".rv-diff.bf-code--nowrap .bf-diff-line",
+		);
+		// And the explicit wrap is a class too, so the diff has one mechanism rather than two.
+		expect(rule(CODE_REVIEW_CSS, ".rv-diff.bf-code--wrap .bf-diff-line{")).toContain("white-space:pre-wrap");
 	});
 
 	test("has a row for every extension that dresses a page in the kit", () => {

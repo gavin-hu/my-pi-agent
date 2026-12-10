@@ -111,7 +111,7 @@ export const REVIEW_CSS = `
 .rv-diff .bf-diff-line--hunk{color:var(--accent);background:var(--surface);scroll-margin-top:var(--rv-head-h,0px)}
 .rv-diff .bf-diff-line--meta{color:var(--muted)}
 .rv-diff .bf-diff-line--note{color:var(--muted);font-style:italic}
-.rv-diff[data-wrap="true"] .bf-diff-line{white-space:pre-wrap;overflow-wrap:anywhere}
+.rv-diff.bf-code--wrap .bf-diff-line{white-space:pre-wrap;overflow-wrap:anywhere}
 .rv-diff .bf-diff-line[data-picked="true"]{box-shadow:inset 2px 0 0 var(--accent);background:var(--accent-soft);z-index:1}
 /* A thread is the page's width, not the diff's: it ends the row it follows. It names its own face
    because it sits inside that row's <code>, whose browser rule is a generic monospace — prose in a
@@ -155,6 +155,6 @@ ${collapsedShell(
 /* A reply sits one step in from the comment it answers. It is the only mark of depth, because one
    level is all the store holds: a reply to a reply is refused, not drawn deeper. */
 .rv-thread[data-parent]{margin-left:calc(var(--space-4) + var(--space-5))}
-.rv-diff:not([data-wrap="false"]) .bf-diff-line{white-space:pre-wrap;overflow-wrap:anywhere}`,
+.rv-diff:not(.bf-code--nowrap) .bf-diff-line{white-space:pre-wrap;overflow-wrap:anywhere}`,
 )}
 `;
