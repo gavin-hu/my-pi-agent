@@ -314,5 +314,3 @@ export function taskMarker(line: string): TaskMarker | null {
 	const rest = match[5] ?? "";
 	return { pre, checked, post: `${BOX_PADDING}${trail}${rest}` };
 }
-
-

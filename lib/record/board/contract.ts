@@ -194,8 +194,6 @@ export function mergedContract(
 	};
 }
 
-
-
 /**
  * The reviewed tree a landing was handed, recorded on the card before the merge it may not survive.
  *

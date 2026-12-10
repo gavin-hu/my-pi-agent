@@ -22,13 +22,13 @@ const ENTRY_BUDGET: readonly Row[] = [
 	{ key: "bytefly", height: 77, why: "#1388: `block/diff.ts` draws `edit`'s grid, and a tool renderer is synchronous" },
 	{
 		key: "board",
-		height: 60,
-		why: "#1182: `team` moved in beside the cards, so one entry paid the union of two graphs; #1553: the round left for `extensions/team/`, so this row falls from 62 to 60 — what stays shared is the rollup (`lib/record/board/round.ts`) and a session's word (`lib/record/team/who.ts`), one static module each; #1517: a note draws with the kit's one Markdown walk (`lib/surface/page/markdown-view.ts`) and the vocabulary it writes (`lib/surface/web/markdown.ts`), both static because a page's bundle is fragments and a fragment cannot import a TypeScript module",
+		height: 61,
+		why: "#1182: `team` moved in beside the cards, so one entry paid the union of two graphs; #1553: the round left for `extensions/team/`, so this row falls from 62 to 60 — what stays shared is the rollup (`lib/record/board/round.ts`) and a session's word (`lib/record/team/who.ts`), one static module each; #1517: a note draws with the kit's one Markdown walk (`lib/surface/page/markdown-view.ts`) and the vocabulary it writes (`lib/surface/web/markdown.ts`), both static because a page's bundle is fragments and a fragment cannot import a TypeScript module; #1608 raises 60 → 61 for `lib/record/board/verification.ts`, the record's new floor: the run a sign keeps, which `contract.ts` and `sign.ts` guard each other's fields with, and a guard answers synchronously at read time, so it cannot be deferred",
 	},
 	{
 		key: "team",
-		height: 23,
-		why: "#1553: the round's own entry — its window, its one command and the deferred reads they load; the cards and the roster it prints are `lib/`'s",
+		height: 24,
+		why: "#1553: the round's own entry — its window, its one command and the deferred reads they load; the cards and the roster it prints are `lib/`'s; #1608 makes it 24: the record's floor (`lib/record/board/verification.ts`) is shared with `board`, and one module in a shared floor is paid twice",
 	},
 	{
 		key: "git",
