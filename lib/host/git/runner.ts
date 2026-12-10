@@ -23,6 +23,11 @@ export interface RunGitOptions {
 	cwd: string;
 	timeoutMs?: number;
 	/**
+	 * The turn's abort: a call that outlives the turn is stopped with it. `pi.exec` takes it, so a
+	 * caller through this seam keeps the abort the direct call had.
+	 */
+	signal?: AbortSignal;
+	/**
 	 * Extra environment for this call (used for `GIT_INDEX_FILE`). `pi.exec` has
 	 * no env option, so the runner applies these to `process.env` for the
 	 * duration of the call and restores them afterwards. That is process-wide:
@@ -32,6 +37,22 @@ export interface RunGitOptions {
 }
 
 export type RunGit = (args: string[], options: RunGitOptions) => Promise<GitResult>;
+
+/** The environment one call adds, as `RunGitOptions`' own `env` type spells it. */
+export type GitEnv = NonNullable<RunGitOptions["env"]>;
+
+/**
+ * A network call must never wait on a credential prompt: a session has no terminal to answer one, so the
+ * prompt would hang until the timeout and report as a timeout rather than as "no credentials".
+ */
+export const NO_TERMINAL_PROMPT: GitEnv = { GIT_TERMINAL_PROMPT: "0" };
+
+/**
+ * A pathspec must stay a pathspec. A Pi tool shell sets `GIT_LITERAL_PATHSPECS`, and `check-ignore` then
+ * refuses the question outright with "pathspec magic not supported by this command" — a refusal that is
+ * not an answer, which is why the callers that ask it turn the variable back off.
+ */
+export const LITERAL_PATHSPECS: GitEnv = { GIT_LITERAL_PATHSPECS: "0" };
 
 /** A failed git call with a model-readable message. */
 export class GitError extends Error {
@@ -58,6 +79,7 @@ export function createExecRunner(pi: Pick<ExtensionAPI, "exec">): RunGit {
 			const result = await pi.exec("git", args, {
 				cwd: options.cwd,
 				...(options.timeoutMs !== undefined ? { timeout: options.timeoutMs } : {}),
+				...(options.signal === undefined ? {} : { signal: options.signal }),
 			});
 			return { stdout: result.stdout, stderr: result.stderr, code: result.code, killed: result.killed };
 		} finally {

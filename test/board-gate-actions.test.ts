@@ -8,7 +8,7 @@
  * the table is caught here, where the author can still fix it, and not by a session meeting an
  * unjudged tool in the wild.
  *
- * `ACTION_JUDGED` says which action of `job` and `watch` does the work. Their verb lists live in
+ * `ACTION_JUDGED` says which action of `job`, `watch` and `git` does the work. Their verb lists live in
  * their own modules, and `test/boundaries.test.ts` refuses an extension's tests importing another
  * extension's modules — so the walk that holds the two to each other lives here, the one place
  * allowed to read both.
@@ -19,7 +19,8 @@ import { ACTION_JUDGED, POWERSHELL_TOOL, TOOL_LANES } from "../extensions/board/
 import { JOB_ACTIONS } from "../extensions/job/types.ts";
 import { WATCH_ACTIONS } from "../extensions/job/watch/types.ts";
 import { ROOT_TOOL_NAMES } from "../extensions/worktree/root-tools.ts";
-import { JOB_TOOL, WATCH_TOOL } from "../lib/host/tool-names.ts";
+import { GIT_ACTIONS } from "../lib/record/workflow/actions.ts";
+import { GIT_TOOL, JOB_TOOL, WATCH_TOOL } from "../lib/host/tool-names.ts";
 import { registeredTools } from "./helpers/registered.ts";
 
 /**
@@ -70,10 +71,11 @@ describe("the write gate's classification", () => {
 
 describe("the write gate's action table", () => {
 	test("classifies every action the two tools publish, and names nothing they do not", () => {
-		expect(Object.keys(ACTION_JUDGED).sort()).toEqual([JOB_TOOL, WATCH_TOOL].sort());
+		expect(Object.keys(ACTION_JUDGED).sort()).toEqual([GIT_TOOL, JOB_TOOL, WATCH_TOOL].sort());
 		const published: ReadonlyArray<readonly [string, readonly string[]]> = [
 			[JOB_TOOL, JOB_ACTIONS],
 			[WATCH_TOOL, WATCH_ACTIONS],
+			[GIT_TOOL, GIT_ACTIONS],
 		];
 		for (const [tool, actions] of published) {
 			const judged = ACTION_JUDGED[tool];

@@ -11,8 +11,10 @@ import { describe, expect, test } from "bun:test";
 import type { ExtensionToolContext } from "@earendil-works/pi-coding-agent";
 import { GIT_TOOL } from "../../lib/host/tool-names.ts";
 import type { GitResult } from "../../lib/host/git/runner.ts";
+import { ENV_ROOT } from "../../lib/host/env.ts";
 import { createFakePi } from "../../test/helpers/fakes.ts";
 import { fakeCtx } from "../../test/helpers/context.ts";
+import { withEnv } from "../../test/helpers/env.ts";
 import { resultText } from "../../test/helpers/tools.ts";
 import { formatGitResult, gitArgv, MAX_GIT_OUTPUT, registerGitTool, type GitArgs } from "./tool.ts";
 
@@ -111,6 +113,77 @@ describe("gitArgv", () => {
 	});
 });
 
+describe("gitArgv, the write half", () => {
+	test("commit records the named paths, after --", () => {
+		expect(argv({ action: "commit", message: "feat: x", paths: ["a.ts", "lib/b.ts"] })).toEqual([
+			"commit",
+			"-m",
+			"feat: x",
+			"--",
+			"a.ts",
+			"lib/b.ts",
+		]);
+		expect(argv({ action: "commit", message: "fix", paths: ["a"], amend: true })).toEqual([
+			"commit",
+			"--amend",
+			"-m",
+			"fix",
+			"--",
+			"a",
+		]);
+	});
+
+	test("commit refuses a message or a path list it does not have, and never the whole tree", () => {
+		expect(() => argv({ action: "commit", paths: ["a"] })).toThrow("`git commit` needs a `message`.");
+		expect(() => argv({ action: "commit", message: "x" })).toThrow("`git commit` needs the `paths` it writes.");
+		expect(() => argv({ action: "commit", message: "x", paths: ["."] })).toThrow("needs explicit paths");
+		expect(() => argv({ action: "commit", message: "x", paths: [" "] })).toThrow("needs explicit paths");
+	});
+
+	test("restore takes a source, or the index when it is unstaging", () => {
+		expect(argv({ action: "restore", ref: "HEAD~1", paths: ["a"] })).toEqual([
+			"restore",
+			"--source",
+			"HEAD~1",
+			"--",
+			"a",
+		]);
+		expect(argv({ action: "restore", staged: true, paths: ["a"] })).toEqual(["restore", "--staged", "--", "a"]);
+		expect(argv({ action: "restore", staged: true, ref: "main", paths: ["a"] })).toEqual([
+			"restore",
+			"--staged",
+			"--source",
+			"main",
+			"--",
+			"a",
+		]);
+		expect(() => argv({ action: "restore", paths: ["a"] })).toThrow("`git restore` needs a revision");
+	});
+
+	test("switch moves, branch creates and never deletes", () => {
+		expect(argv({ action: "switch", ref: "feat" })).toEqual(["switch", "feat"]);
+		expect(() => argv({ action: "switch" })).toThrow("`git switch` needs a revision");
+		expect(argv({ action: "branch", ref: "feat" })).toEqual(["branch", "feat"]);
+		expect(argv({ action: "branch", ref: "feat", other: "main" })).toEqual(["branch", "feat", "main"]);
+	});
+
+	test("fetch and push name origin, and a push leases on the sha it was given", () => {
+		expect(argv({ action: "fetch" })).toEqual(["fetch", "--no-tags", "origin"]);
+		expect(argv({ action: "fetch", ref: "main" })).toEqual(["fetch", "--no-tags", "origin", "main"]);
+		expect(argv({ action: "push", ref: "feat" })).toEqual(["push", "origin", "feat:feat"]);
+		expect(argv({ action: "push", ref: "feat", expected: "abc123" })).toEqual([
+			"push",
+			"--force-with-lease=feat:abc123",
+			"origin",
+			"feat:feat",
+		]);
+	});
+
+	test("push refuses the landing branch, because trunk is a landing's to publish", () => {
+		expect(() => argv({ action: "push", ref: "main" })).toThrow("`git push` refuses `main`");
+	});
+});
+
 describe("formatGitResult", () => {
 	test("prints the command and the trimmed output", () => {
 		expect(formatGitResult(["status"], run(" M a.ts\n\n"))).toEqual({
@@ -142,12 +215,12 @@ describe("formatGitResult", () => {
 
 describe("the tool", () => {
 	/** Register the tool over a recording `exec`, and answer with the tool it registered. */
-	function install(result: GitResult = run()) {
+	function install(answer: GitResult | ((argv: string[]) => GitResult) = run()) {
 		const calls: Array<{ command: string; argv: string[]; options: unknown }> = [];
 		const { pi, tools } = createFakePi({
 			exec: async (command: string, args: string[], options: unknown) => {
 				calls.push({ command, argv: args, options });
-				return result;
+				return typeof answer === "function" ? answer(args) : answer;
 			},
 		});
 		registerGitTool(pi);
@@ -187,5 +260,60 @@ describe("the tool", () => {
 		const result = await call({ action: "status" });
 		expect(result.isError).toBe(true);
 		expect(resultText(result as never)).toContain("fatal: not a git repository");
+	});
+
+	test("an amend whose tip moved is refused, and no commit runs", async () => {
+		const { calls, call } = install((args) => (args[0] === "rev-parse" ? run("bbbb2222\n") : run()));
+		const result = await call({ action: "commit", message: "x", paths: ["a"], amend: true, expected: "aaaa1111" });
+		expect(result.isError).toBe(true);
+		expect(resultText(result as never)).toContain("HEAD is at bbbb2222, not aaaa1111");
+		expect(calls.filter((entry) => entry.argv[0] === "commit")).toHaveLength(0);
+	});
+
+	test("an amend needs the sha it read, and states the commit it left", async () => {
+		const { calls, call } = install((args) => (args[0] === "rev-parse" ? run("aaaa1111\n") : run("done\n")));
+		const refused = await call({ action: "commit", message: "x", paths: ["a"], amend: true });
+		expect(refused.isError).toBe(true);
+		expect(calls).toHaveLength(0);
+
+		const result = await call({ action: "commit", message: "x", paths: ["a"], amend: true, expected: "aaaa1111" });
+		expect(calls.map((entry) => entry.argv[0])).toEqual(["rev-parse", "commit", "rev-parse"]);
+		expect((result.details as { sha?: string }).sha).toBe("aaaa1111");
+	});
+
+	test("a network verb gets the longer deadline and no credential prompt; a tree verb neither", async () => {
+		const prompts: Record<string, string | undefined> = {};
+		const timeouts: Record<string, unknown> = {};
+		const { pi, tools } = createFakePi({
+			exec: async (_command: string, args: string[], options: { timeout?: number } = {}) => {
+				prompts[args[0] ?? ""] = process.env.GIT_TERMINAL_PROMPT;
+				timeouts[args[0] ?? ""] = options.timeout;
+				return run();
+			},
+		});
+		registerGitTool(pi);
+		const tool = tools.get(GIT_TOOL);
+		if (tool === undefined) throw new Error("the git tool was not registered");
+		const ctx = fakeCtx({ mode: "print" }).ctx as unknown as ExtensionToolContext;
+		const call = (params: Record<string, unknown>) => tool.execute("call-1", params, undefined, undefined, ctx);
+
+		await call({ action: "fetch" });
+		await call({ action: "commit", message: "x", paths: ["a"] });
+		expect(prompts.fetch).toBe("0");
+		expect(prompts.commit).toBeUndefined();
+		expect(timeouts.fetch).toBe(120_000);
+		expect(timeouts.commit).toBe(60_000);
+	});
+
+	test("switch and branch are refused inside a managed worktree, and nothing runs", async () => {
+		await withEnv({ [ENV_ROOT]: "/main/.pi/worktrees/feat" }, async () => {
+			const { calls, call } = install();
+			for (const action of ["switch", "branch"] as const) {
+				const result = await call({ action, ref: "feat" });
+				expect(result.isError, action).toBe(true);
+				expect(resultText(result as never), action).toContain("is refused inside a managed worktree");
+			}
+			expect(calls).toHaveLength(0);
+		});
 	});
 });

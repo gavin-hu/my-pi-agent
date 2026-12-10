@@ -10,7 +10,7 @@
  * **Two questions, deliberately apart.** This table answers *which grant admits a call* — a review
  * lands on the board and a shell lands in a process, so the seat's grants admit the first and judge
  * the second. Whether a call can have changed a working tree is a different question, answered by
- * `isWork` over these classes plus `isBoardWork`/`isSubagentWork` for the two calls a result refines.
+ * `isWork` over these classes plus `isVerbWork`/`isSubagentWork` for the two calls a result refines.
  * It reads the table rather than adding a column to it: `board`'s `review` runs a command in the tree
  * it names and is still `board` class, because the seat's grant is what admits it, so a row cannot
  * hold the answer. Folding the two would make the table claim something its rows cannot say.
@@ -33,7 +33,16 @@
 
 import type { ExtensionAPI, ToolAnnotations } from "@earendil-works/pi-coding-agent";
 import type { EffectClass } from "./effects.ts";
-import { BOARD_VERBS, CARD_VERBS, isReadAction, isWorkAction, type Verbs } from "../record/workflow/actions.ts";
+import {
+	BOARD_VERBS,
+	CARD_VERBS,
+	GIT_VERBS,
+	isReadAction,
+	isWorkAction,
+	normalize,
+	verbsOf,
+	type Verbs,
+} from "../record/workflow/actions.ts";
 import {
 	BASH_TOOL,
 	BOARD_TOOL,
@@ -147,7 +156,7 @@ export interface Effect {
  * Every tool this package can be asked about, one row each.
  *
  * A row is the *surface*, not the emphasis: `review` runs a command and is still `board`, because
- * the seat's board grant is what admits it (see `isBoardWork` for the tree question). A tool from
+ * the seat's board grant is what admits it (see `isVerbWork` for the tree question). A tool from
  * another package has no row and is the gap.
  */
 export const EFFECTS: Readonly<Record<string, Effect>> = {
@@ -157,7 +166,9 @@ export const EFFECTS: Readonly<Record<string, Effect>> = {
 	find: { class: "none" },
 	ls: { class: "none" },
 	[READ_DOC_TOOL]: { class: "none" },
-	[GIT_TOOL]: { class: "none" },
+	// A reader whose verbs are told apart: the ten that read are `none`, `fetch` and `push` reach a
+	// remote, and the other four change the tree.
+	[GIT_TOOL]: { class: "none", byAction: gitVerbClass },
 	[WEB_SEARCH_TOOL]: { class: "none" },
 	[WEB_FETCH_TOOL]: { class: "none" },
 	[TODO_TOOL]: { class: "none" },
@@ -213,6 +224,23 @@ export function effectOf(toolName: string, input?: unknown): EffectClass | undef
 	return effect.byAction((input as { action?: unknown } | undefined)?.action);
 }
 
+const GIT_REMOTE_ACTIONS: ReadonlySet<string> = new Set(["fetch", "push"]);
+
+/**
+ * One `git` call's class, from the verb's own table.
+ *
+ * An absent or unknown action answers `none`, and that is load-bearing rather than lenient: `stack`
+ * asks `effectOf(name)` with no input to decide whether a tool stays in a mode's active set, and the
+ * answer there is what keeps the reader visible while planning. A call the schema does not publish
+ * never reaches `execute`, and the board's gate is the strict reader — it refuses a verb its list
+ * does not name.
+ */
+function gitVerbClass(raw: unknown): EffectClass {
+	const verb = normalize(GIT_VERBS, raw);
+	if (verb === undefined || GIT_VERBS.kind[verb] === "read") return "none";
+	return GIT_REMOTE_ACTIONS.has(verb) ? "remote" : "tree";
+}
+
 /** Whether the table has a row for `toolName`. */
 export function isClassified(toolName: string): boolean {
 	return EFFECTS[toolName] !== undefined;
@@ -228,18 +256,6 @@ export function isClassified(toolName: string): boolean {
  * reader is `none`-class, but so are the trackers, and neither list can be derived from the other.
  */
 export const WORKSPACE_READERS = ["read", "grep", "find", "ls", READ_DOC_TOOL] as const;
-
-/**
- * The table one of the board's two tools owns, or nothing for any other tool.
- *
- * The two are asked the same two questions — does this read, did it do work — and both answers come
- * from the table, so the pair of branches that used to name each tool once now names the table.
- */
-function boardVerbsOf(toolName: string): Verbs<string> | undefined {
-	if (toolName === BOARD_TOOL) return BOARD_VERBS;
-	if (toolName === CARD_TOOL) return CARD_VERBS;
-	return undefined;
-}
 
 /**
  * Whether a `subagent` tool declares the read-only parameter a mode pins. A mode that only reads
@@ -276,15 +292,13 @@ export function pinReadOnlySubagent(pi: Pick<ExtensionAPI, "getAllTools">, input
 }
 
 /**
- * Whether a call to one of the board's two tools can have changed a working tree.
+ * Whether a call to a tool with a verb table can have changed a working tree.
  *
- * Not the complement of {@link isReadAction}: a verb that writes need not have done work, and the
- * todo nudge needs to know whether a call did work — a card write did none, because the board lives
- * in the agent directory. `present` at the review gate and `land` are the two on the
- * other side, and the review's answer is the result's own `sign`. The answer is the tool's effect
- * table, read from the same place a `tool_execution_end` event carries: the result's `details`.
+ * The table answers it, from the `effect` each verb carries: a board write is the agent directory, a
+ * landing runs in a tree, a `git` commit changes the tree while a `git` log changes nothing. The verb
+ * is read from the result’s own `details`, which is the record a `tool_execution_end` event carries.
  */
-function isBoardWork(verbs: Verbs<string>, call: unknown): boolean {
+function isVerbWork(verbs: Verbs<string>, call: unknown): boolean {
 	if (typeof call !== "object" || call === null) return false;
 	const details = call as { action?: unknown };
 	return isWorkAction(verbs, details.action, details);
@@ -328,7 +342,7 @@ const TREE_WORK_CLASSES: ReadonlySet<EffectClass> = new Set(["tree", "process"])
  *
  * The classes answer it for every tool but the two a *result* has to refine, so this reads them
  * first: a board card write is the agent directory while `review` and `land` run in a tree, and a
- * `subagent` child is work only in its writing mode. That is what {@link isBoardWork} and
+ * `subagent` child is work only in its writing mode. That is what {@link isVerbWork} and
  * {@link isSubagentWork} are for, and why the tree question is not a column this table's rows could
  * hold.
  *
@@ -338,10 +352,8 @@ const TREE_WORK_CLASSES: ReadonlySet<EffectClass> = new Set(["tree", "process"])
  * and counted as nothing — so the question lives here, where the names already are.
  */
 export function isWork(toolName: string, annotations?: ToolAnnotations, details?: unknown): boolean {
-	if (toolName === BOARD_TOOL || toolName === CARD_TOOL) {
-		const verbs = boardVerbsOf(toolName);
-		return verbs !== undefined && isBoardWork(verbs, details);
-	}
+	const verbs = verbsOf(toolName);
+	if (verbs !== undefined) return isVerbWork(verbs, details);
 	if (toolName === SUBAGENT_TOOL) return isSubagentWork(details);
 	const kind = classOfTool(toolName);
 	return kind === undefined ? annotations?.readOnlyHint === false : TREE_WORK_CLASSES.has(kind);
