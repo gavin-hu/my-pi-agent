@@ -60,6 +60,7 @@ import wechat from "../../extensions/wechat/index.ts";
 import { registerTools as registerWorktreeTools } from "../../extensions/git/worktree/tools.ts";
 import { createFakePi } from "../../test/helpers/fakes.ts";
 import { ALL_EXTENSIONS_ENV, useEnv } from "../../test/helpers/env.ts";
+import { ENV_DISABLED_EXTENSIONS } from "../../lib/host/env.ts";
 import { ansiLinesToHtml } from "../ansi-html.ts";
 import { escapeHtml } from "../../lib/base/escape.ts";
 import { captureFullPage } from "../capture/chrome.ts";
@@ -155,7 +156,18 @@ function harness(): {
 	// below stands in for a default session, so this installs that session's keys too.
 	useDefaultKeybindings();
 	const fake = createFakePi();
-	for (const extension of EXTENSIONS) (extension as (pi: unknown) => void)(fake.pi);
+	// The gallery draws tool blocks. `git` is one entry over three surfaces, and its checkout and undo
+	// areas register root-tool wrappers and lifecycle handlers nothing here draws — so the entry loads
+	// with those two names off, and the worktree tool's own renderers are registered below by
+	// themselves. The names are the ones `isExtensionAreaEnabled` reads.
+	const saved = process.env[ENV_DISABLED_EXTENSIONS];
+	process.env[ENV_DISABLED_EXTENSIONS] = "worktree,rewind";
+	try {
+		for (const extension of EXTENSIONS) (extension as (pi: unknown) => void)(fake.pi);
+	} finally {
+		if (saved === undefined) delete process.env[ENV_DISABLED_EXTENSIONS];
+		else process.env[ENV_DISABLED_EXTENSIONS] = saved;
+	}
 	const resolver = fake.toolRenderers[0];
 	if (!resolver) throw new Error("bytefly registered no tool-renderer resolver");
 	return { resolve: (name, base) => resolver(name, base), tools: fake.tools };
