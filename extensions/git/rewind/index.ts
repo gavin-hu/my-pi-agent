@@ -15,12 +15,13 @@
  */
 
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
-import { isExtensionEnabled } from "../../../lib/host/env.ts";
+import { isExtensionAreaEnabled } from "../../../lib/host/env.ts";
 import { registerCommands } from "./commands/commands.ts";
 import { createRuntime } from "./state/runtime.ts";
 import { createSnapshotRun } from "./state/snapshot-run.ts";
 
 export function registerRewind(pi: ExtensionAPI): void {
+	if (!isExtensionAreaEnabled("rewind", "git")) return;
 	const runtime = createRuntime(pi);
 	const run = createSnapshotRun(pi, runtime);
 
@@ -53,10 +54,4 @@ export function registerRewind(pi: ExtensionAPI): void {
 	pi.on("tool_call", async (event, ctx) => {
 		await run.onToolCall(event.toolName, ctx);
 	});
-}
-
-/** Pi extension entrypoint. */
-export default function rewindExtension(pi: ExtensionAPI): void {
-	if (!isExtensionEnabled("rewind")) return;
-	registerRewind(pi);
 }
