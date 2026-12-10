@@ -378,4 +378,5 @@ describe.skipIf(CHROME === undefined)("the Team tab's ink", () => {
 			),
 		);
 		expect(labels.filter((text) => text.includes("billing-core-renamed"))).toHaveLength(1);
-	});});
+	});
+});
