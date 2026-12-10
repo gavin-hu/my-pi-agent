@@ -18,13 +18,25 @@
  *    record nobody can place, rather than guessing at a heading.
  *
  * Value-only: the caller brings the body.
+ *
+ * The record itself is this module's too: one table of fields, read by the page's request body and
+ * by the plan file, written by the ledger in one order. The two readers differ in strength rather
+ * than in shape — a request only has to name a section, a file has to name one the plan holds — so
+ * the difference is one rule per field and not a second list to keep in step.
  */
 
 import { planBlocks, type PlanBlock } from "../blocks.ts";
 import type { PlanNote } from "../ledger.ts";
 import { scanDoc } from "./scan.ts";
-import { PLAN_SECTIONS } from "./sections.ts";
+import { PLAN_SECTIONS, sectionById } from "./sections.ts";
 import { sectionIdOf, type SectionId } from "./sections.ts";
+
+/** Longest quote one note may carry: a selection, clipped, and never a second paragraph. */
+export const MAX_QUOTE_LENGTH = 500;
+/** Most notes one save may carry: a page can hold more than a plan may carry. */
+export const MAX_NOTES = 200;
+/** Longest note, after collapsing it to one line: a note, not a second plan. */
+export const MAX_NOTE_LENGTH = 2000;
 
 /**
  * How much of a quote names a block on its own.
@@ -128,4 +140,124 @@ export function notesSummary(notes: readonly PlanNote[]): string {
 		}
 	}
 	return lines.join("\n");
+}
+
+/**
+ * Which reader is asking: a page's request body, or the plan file.
+ *
+ * The wire is the weaker reader on purpose. A request posts the list the page holds on every save, so
+ * it is bounded and forgiving where the file is exact: a section only has to be named (the write
+ * refuses one the body has lost, `plan-note.ts`), and a quote may be empty, which is the same fact as
+ * none to the page that drew it. The file is the record a reader reopens and a signature covers, so
+ * there every field is read to the strongest claim it can make.
+ */
+export type NoteSurface = "wire" | "file";
+
+/** One field's reading: the value the record keeps, or why the field is refused. */
+type FieldRead = { value: unknown } | { why: string };
+
+/** One field of a note, and the one rule that reads it on either surface. */
+interface NoteRule {
+	field: keyof PlanNote;
+	/** Whether a record is well formed with the field left out. */
+	optional?: true;
+	read(value: unknown, surface: NoteSurface): FieldRead;
+}
+
+/** The sentence a section field is refused with, listing what a plan may say instead. */
+function sectionRefusal(): string {
+	return `is not a section: ${PLAN_SECTIONS.map((row) => row.id).join(", ")}`;
+}
+
+const NOTE_RULES: readonly NoteRule[] = [
+	{
+		// The instant orders a section's notes, and is how a new revision names the note it answers.
+		field: "at",
+		read(value) {
+			if (typeof value !== "string" || value.trim() === "") return { why: "must be an ISO instant" };
+			if (Number.isNaN(Date.parse(value))) return { why: `is not an instant: ${value}` };
+			return { value };
+		},
+	},
+	{
+		// A section id, because a signature's digest keys by it and a note nothing can place is a note
+		// nothing can draw.
+		field: "section",
+		read(value, surface) {
+			if (typeof value !== "string") return { why: sectionRefusal() };
+			if (surface === "wire") return value === "" ? { why: "must name a section" } : { value };
+			return sectionById(value as SectionId) === undefined ? { why: sectionRefusal() } : { value };
+		},
+	},
+	{
+		// The words the reader had selected, kept so a card can say what it was about after they moved.
+		field: "quote",
+		optional: true,
+		read(value, surface) {
+			if (typeof value !== "string") return { why: "must name the words the reader saw" };
+			if (value.length > MAX_QUOTE_LENGTH) return { why: `is past ${MAX_QUOTE_LENGTH} characters` };
+			if (value.trim() === "") {
+				// The page posts the list it holds, and a note on a whole section has no quote: an empty
+				// string is that same fact, so the wire drops it and the file refuses to hold it.
+				return surface === "wire" ? { value: undefined } : { why: "must name the words the reader saw" };
+			}
+			return { value };
+		},
+	},
+	{
+		field: "text",
+		read(value, surface) {
+			if (typeof value !== "string" || value.trim() === "") return { why: "must say what it says" };
+			if (surface === "wire" && value.length > MAX_NOTE_LENGTH)
+				return { why: `is past ${MAX_NOTE_LENGTH} characters` };
+			return { value };
+		},
+	},
+	{
+		// The reviewer's own toggle, which is not an outcome: a settled note is one they are done with.
+		field: "resolved",
+		optional: true,
+		read(value) {
+			return typeof value === "boolean" ? { value } : { why: "must be true or false" };
+		},
+	},
+];
+
+/**
+ * One note read from a page's body or from a file: the record, or the field that refused it.
+ *
+ * A field's absence is read by its own rule when it is required, so a note with no `at` is refused by
+ * the sentence that names the instant. An unknown key is dropped rather than refused: a page posts the
+ * list it holds, and a build that predates a field must not fail a save over it.
+ */
+export function readNote(
+	value: unknown,
+	surface: NoteSurface,
+): { note: PlanNote } | { field: keyof PlanNote | ""; why: string } {
+	if (typeof value !== "object" || value === null || Array.isArray(value)) {
+		return { field: "", why: "must be a map" };
+	}
+	const fields = value as Record<string, unknown>;
+	const note: Record<string, unknown> = {};
+	for (const rule of NOTE_RULES) {
+		const held = fields[rule.field];
+		if (held === undefined && rule.optional === true) continue;
+		const read = rule.read(held, surface);
+		if ("why" in read) return { field: rule.field, why: read.why };
+		if (read.value !== undefined) note[rule.field] = read.value;
+	}
+	return { note: note as unknown as PlanNote };
+}
+
+/**
+ * The note as the ledger writes it: every field the record holds, in the order this format declares.
+ *
+ * One writer, so a note's JSON is the same bytes however it reached the file.
+ */
+export function noteRecord(note: PlanNote): Record<string, unknown> {
+	const record: Record<string, unknown> = { at: note.at, section: note.section };
+	if (note.quote !== undefined) record.quote = note.quote;
+	record.text = note.text;
+	if (note.resolved !== undefined) record.resolved = note.resolved;
+	return record;
 }
