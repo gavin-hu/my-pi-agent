@@ -226,7 +226,20 @@ export const EXTENSION_SUITES: Record<string, readonly string[]> = {
 	],
 	context: ["report", "view/context-report", "extension"],
 	"file-read": ["extract/extract", "tool"],
-	git: ["extension", "tool"],
+	git: [
+		"extension",
+		"tool",
+		"worktree/git",
+		"worktree/enter",
+		"worktree/exit",
+		"worktree/flow",
+		"worktree/locks",
+		"worktree/shell",
+		"worktree/status",
+		"worktree/tools",
+		"worktree/transcript",
+		"worktree/ui",
+	],
 	"file-browse": [
 		"view/page",
 		"view/file-page",
@@ -561,7 +574,6 @@ export const EXTENSION_SUITES: Record<string, readonly string[]> = {
 		"view/panel-keys",
 		"view/status",
 	],
-	worktree: ["git", "enter", "exit", "flow", "locks", "shell", "status", "tools", "transcript", "ui"],
 	team: ["commands", "exit", "extension", "join", "round", "standing", "who"],
 };
 
