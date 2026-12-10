@@ -147,16 +147,18 @@ describe("the repair", () => {
 });
 
 describe("the index", () => {
-	test("is one message per session, carrying the roster under its own type", async () => {
+	test("is one message per session, carrying the gate's lines under its own type", async () => {
 		const { fake, ctx } = session();
 		const injected = (await emitFirst(fake.pi, "before_agent_start", { type: "before_agent_start" }, ctx)) as {
 			message: { customType: string; content: string; display: boolean };
 		};
 		expect(injected.message.customType).toBe(CAPABILITY_CONTEXT_TYPE);
 		expect(injected.message.display).toBe(false);
-		expect(injected.message.content).toContain("read_doc");
 		expect(injected.message.content).toContain("ffmpeg");
 		expect(injected.message.content).toContain("/capability snippets");
+		// The injected text is the contract, so the roster's removal has to reach it too: the tools are
+		// the harness's to print, and this message must not name one.
+		expect(injected.message.content).not.toContain("read_doc");
 	});
 
 	test("is not injected once the person has turned the gate off", async () => {

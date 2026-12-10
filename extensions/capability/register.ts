@@ -1,20 +1,17 @@
 /**
- * The capability register: what this session can do, in one table, and the lines the model reads.
+ * The capability register: what a refused call is told, and the lines the model reads.
  *
- * The register answers the question every session asks badly — "can I do this?" — and it has exactly
- * one reason to exist: *one* table feeds both halves of the gate. The contract a turn starts with is
- * printed from it (`contractText`), and the replacement a refusal names is looked up in it
- * (`hintFor`). Written twice they would drift, and a prompt promising `read_doc` while the refusal
- * named `pdftotext` is worse than neither.
+ * The gate answers one question, at the one moment it is asked — a call was just refused, so what
+ * now? — and the answer is three lines (`packet.ts`): the construct, the better one, and the door
+ * out. The better one is looked up here, by the subject the command was about: the tool that owns
+ * that job (`pdf` → `read_doc`), or the program that would, with the line that brings it (`png` →
+ * `magick`, `brew install imagemagick`).
  *
- * It is audited from the extensions that ship here rather than invented: every tool this pack
- * registers owns a verb, and {@link TOOLS} names it. The audit corrected the first draft of this
- * table — `read_doc` extracts in-process, so the document row carries no install line, because
- * `docs/extensions/file-read.md` says outright that there is no `pdftotext` to install.
- *
- * Two tables, and the difference is what the model is told when a call is refused: {@link TOOLS}
- * names a tool, so the verb is already covered and there is nothing to install; {@link COMMANDS}
- * names a program and the line that brings it, so a missing one is a question rather than a script.
+ * It holds no inventory of the session's tools. The harness prints that list itself, before every
+ * turn, from the tools it actually registered, so a copy kept here can only drift — and it did: it
+ * named five tools a session did not have. A copy that can be wrong is worse than no copy, because
+ * a refusal can then name a tool that cannot be called. What is left is a dictionary. It is read
+ * only after a call has been refused, it answers with one sentence, and it is never printed.
  *
  * Value-only: a string in, a string out, no Pi and no I/O.
  */
@@ -38,16 +35,15 @@ export interface Command {
 }
 
 /**
- * Every tool this pack registers, plus the Pi builtins a session always has, by the verb it owns.
+ * The tools a refusal can answer with, by the subject words that point at each.
  *
- * A snapshot rather than a derivation, because a new tool entering here is a decision — the same way
- * `EGRESS_TOOLS` names the tools a read-only child may not have. A tool added to this pack joins this
- * list in the same commit; the suite fails with its name until it does.
+ * Not an inventory: nothing here claims the session has the tool, and a row gone stale costs one
+ * sentence rather than a wrong answer about what a session can do. That is why it is un-exported and
+ * why `contractText` never reads it. The two rows a roster could only print — `read` and `write`,
+ * which own no subject word — went with the roster.
  */
-export const TOOLS: readonly Tool[] = [
-	{ name: "read", verb: "look at a file", words: [] },
+const TOOL_HINTS: readonly Tool[] = [
 	{ name: "edit", verb: "change a file", words: ["rewrite", "replace", "rename"] },
-	{ name: "write", verb: "create a file", words: [] },
 	{ name: "grep", verb: "find text", words: ["grep", "rg"] },
 	{ name: "find", verb: "find files", words: ["glob", "filename"] },
 	{ name: "ls", verb: "list a directory", words: ["directory"] },
@@ -92,12 +88,6 @@ export const COMMANDS: readonly Command[] = [
 	{ name: "tesseract", verb: "text out of an image", words: ["ocr", "tesseract"], install: "brew install tesseract" },
 ];
 
-/** Tools with no tool row, and why: the runner itself, and the shell this gate does not judge. */
-export const EXEMPT: Readonly<Record<string, string>> = {
-	bash: "the runner the gate judges; a row would say the shell covers the shell",
-	powershell: "a second shell, deliberately outside the first version's grammar",
-};
-
 /** The escape the model is told about, and the command that offers it. */
 export const ESCAPE_LINE =
 	"escape   /capability snippets (allow a fragment this session) · /capability off (stop the gate)";
@@ -105,21 +95,19 @@ export const ESCAPE_LINE =
 /** The five refused families in their shortest form, in the order `shape.ts` names them. */
 export const REFUSED_LINE = "refused  a program in bash: -c · -e · heredoc · sed -i · curl|sh · npx without a version";
 
-/** How wide the names wrap, and the indent under a label: a transcript reads without folding. */
-const WRAP = 88;
-const INDENT = "         ";
-
 /**
- * The contract a turn starts with, built from the two tables so it cannot promise a tool the gate
- * would not name, or an install line the page does not have.
+ * The contract a turn starts with: the rule, the forms this gate refuses, the programs worth
+ * installing, and the door out.
+ *
+ * It names no tool. The harness prints its own tool block beside this one, from the tools the session
+ * actually has, so the list here would be a second copy of the same fact — and the copy is the one
+ * that can be wrong.
  */
 export function contractText(): string {
-	const tools = TOOLS.map((tool) => tool.name);
 	const installs = COMMANDS.map((command) => command.name);
 	return [
 		"Capabilities: use a tool before a shell command.",
 		"",
-		`tools    ${wrapList(tools)}`,
 		REFUSED_LINE,
 		`missing  ask with \`question\`, naming the install: ${installs.join(" · ")}`,
 		ESCAPE_LINE,
@@ -129,35 +117,12 @@ export function contractText(): string {
 /** The row a refused command is *about*, by subject word, with a tool preferred over a command. */
 export function hintFor(command: string): Tool | Command | undefined {
 	const text = command.toLowerCase();
-	const inTools = TOOLS.find((tool) => tool.words.some((word) => names(text, word)));
+	const inTools = TOOL_HINTS.find((tool) => tool.words.some((word) => names(text, word)));
 	if (inTools !== undefined) return inTools;
 	return COMMANDS.find((entry) => entry.words.some((word) => names(text, word)));
-}
-
-/** Names with no row and no written reason, so a tool cannot enter the pack unclassified. */
-export function unclaimed(names: readonly string[]): string[] {
-	const claimed = new Set([...TOOLS.map((tool) => tool.name), ...Object.keys(EXEMPT)]);
-	return names.filter((name) => !claimed.has(name));
 }
 
 /** Whether a word appears in the text as a word: `pdf` matches `.pdf`, not `pdfium`. */
 function names(text: string, word: string): boolean {
 	return new RegExp(`(^|[^a-z0-9])${word}($|[^a-z0-9])`).test(text);
-}
-
-/** Names across lines, each line after the first indented under the label it follows. */
-function wrapList(names: readonly string[]): string {
-	const lines: string[] = [];
-	let line = "";
-	for (const name of names) {
-		const next = line === "" ? name : `${line} · ${name}`;
-		if (next.length > WRAP - INDENT.length && line !== "") {
-			lines.push(line);
-			line = name;
-			continue;
-		}
-		line = next;
-	}
-	if (line !== "") lines.push(line);
-	return lines.map((entry, index) => (index === 0 ? entry : `${INDENT}${entry}`)).join("\n");
 }
