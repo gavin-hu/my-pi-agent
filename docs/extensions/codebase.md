@@ -1,0 +1,137 @@
+# codebase — your checkout in a browser: the tree at `/browse`, the diff at `/review`
+
+<img src="../../assets/screens/file-browse.png" alt="The tree beside a rendered Markdown file: a collapsible rail, the document's path, kind, size and date above its card, and the quick open in the header" width="1280" height="1099">
+
+Two views of one working directory on the session's one port: **Browse** reads the tree and its
+files, **Review** reads a branch, the index or the worktree as a diff you comment on line by line.
+Neither writes to your tree — a comment is a draft until you send it, and a send is a transcript
+line. `/browse` serves the tree, `/review` the diff, and `code_review` is the model's side of the
+review: open, read, and close.
+
+## What you can do
+
+| What you want | What to do |
+|---|---|
+| Open the tree at the working directory | `/browse`; `/browse @<file>` for one file; `/browse <path>` for a subdirectory |
+| Jump to a file | `Ctrl+K` (`Cmd+K`), then type part of the path |
+| Read Markdown as a page | click the file; the head's strip switches to the raw view |
+| See what a file is | the row above it: its path, kind, size and date |
+| See how much is uncommitted | the **changes** tag in the header |
+| Copy a line reference | select lines, then the `⋯` menu's copy reference |
+| Sort a folder | the Name / Size / Modified headers |
+| Review everything uncommitted, branch included | `/review`, or `code_review` with `action: "open"` |
+| Review one comparison by name, or any two ends | `/review branch`, `/review last`, `/review staged`, `/review worktree`; any pair with `from`/`to` |
+| Comment on a line or a range | click a gutter number, then **comment** — or `c`; Shift-click for a range |
+| Mark a file read | its **reviewed** box, or `m` |
+| Send the notes to the session | **Send feedback**; read them back with `code_review` action `comments` |
+| Close a page | `/browse stop`, `/review stop`, `code_review` action `close`, or the last tab leaving |
+| Find the address, or every key | `/browse status`; `?` opens the shortcut sheet |
+
+## Try it
+
+```text
+/browse
+review: my-pi-agent vs origin/main — 5 files
+```
+
+`/browse` prints the URL and opens the page on the project's port; `Ctrl+K` finds a file, and the
+`⋯` menu at a file's head copies its path, its contents, or a line reference. Press **Send
+feedback** in the review page and the session's next turn opens with one line from
+[`pending`](./pending.md), the rows under it in the transcript:
+
+```text
+[PENDING]
+- code-review: 1 review comment sent — `code_review` action "comments"
+> code-review: gateway.ts:6-7 · Name the bound where the caller can read it…
+```
+
+## Reference
+
+`code_review` has four actions; `/browse` and `/review` drive the two pages.
+
+| Action | What it does |
+|---|---|
+| `open` | Serve the page and hand back its address; `scope` names a preset, or `from`/`to` spell the two ends |
+| `status` | What the page shows: its address, scope, files, comment counts, and the reason when it has no diff |
+| `comments` | Every comment the reviewer sent, with file, line, and side |
+| `close` | End the page; refused while comments are still drafts |
+
+**Commands.** `/browse` starts at the working directory, `/browse <path>` at a subdirectory (a path
+outside is refused), `/browse @<file>` on that file's page — the `@` and any quotes unwrapped.
+`/browse status` prints the root and URL; `/browse stop` closes it. `/review` takes a preset name,
+or none for the default. Both need `git`, `serve` and a local browser; without `serve` the tool
+says the session has no port.
+
+**The six comparisons.** A scope is two ends — `from → to`, each a revision, the index or the
+working tree. `change` (the default) is the branch's commits and everything uncommitted as one
+change, untracked included; `branch` the commits alone; `last` `HEAD^...HEAD`; `uncommitted` the
+tree against `HEAD`; `staged` the index; `worktree` the tree against the index. Two commits
+compare from the line they share. The base ref is the `base` key, else the default branch —
+`origin/HEAD`'s, else local `main` or `master` through its `origin/` ref — and a ref that does not
+resolve, one over 200 characters, or no default branch is refused by name.
+
+**The review page.** One page per session at `/review/`: its id is minted by the first write, so
+looking costs nothing, and the token rides the query. The files are the shell's sidebar — a
+search, **All** / **Commented**, one row each — beside the diff's column. A comment is a draft
+until **Send feedback** sends it, which also writes the one you are typing; **reply** keeps a
+comment under its comment, one level deep. It follows its own stream, so a write in one tab
+repaints the others, and the last tab leaving ends it 1.5 s later so a reload fits.
+
+**One file at a time.** `?file=<path>` narrows the review page to one file; the head's **view
+file** serves the whole file at `/review/file?…&line=<n>` — only a listed path, under the reviewed
+checkout, in the kit's counted code panel, the same body the browse page draws. A truncated,
+binary or unhighlightable file says so. `n` and `p` step this file's hunks, `[` and `]` the
+review's.
+
+**The browse page.** Under `/files/`: a listing and the tree, a file page (`?raw=1` for source),
+raw bytes, the page's JSON calls, and `/files/events` for live status. Markdown renders with raw
+HTML allowlisted; code is tokenized for JavaScript/TypeScript, JSON, CSS, HTML, shell, Python,
+Java, YAML and SQL, in the one counted panel the review's file view draws too. An open page
+patches its tags and row markers from the stream — branch, change markers, the reload hint.
+
+**What a comment anchors to.** A path, a side, and a line the comparison draws — a span's end and
+the rows it quotes — checked against the snapshot and refused once the tree moves; a send, a
+delete and a mark land anyway. A deleted line's ref says `path:5 (old)`.
+
+<img src="../../assets/screens/code-review.png" alt="The review page: the changed-file rail with its search, All/Commented switch and progress, the diff's full column, two draft comments under the lines they name, the scope switch and Send feedback at the control row's right end" width="1280" height="910">
+
+<img src="../../assets/screens/code-review-file.png" alt="The file view: the header names the file's path as the page's subject, one control row holding the wrap button, the file's whole text in the kit's counted panel with the sixth line carrying the accent bar, and the footer's comparison" width="1280" height="414">
+
+## Limits
+
+- **Read-only.** Neither page writes a file: the browse server answers `GET` and `HEAD`, binds
+  `127.0.0.1`, and never edits; the review's writes are its own comments and marks.
+- The review is the session's, and one page per session: a change of comparison is refused while
+  the page holds a draft or a mark — one rule for `/review`, the tool and the tabs — and sent
+  comments never hold it. An unsent draft stays in the tab, per line.
+- At most 200 comments of 2,000 characters, 200 changed files, and 4,000 diff lines per file —
+  the whole-file view's cap too, and it names the total when the read was whole. A conflicted file
+  is listed and says it is unmerged. A diff past its highlight budget is drawn plain, with a note.
+- With no commits yet, `staged` and `worktree` still render; `change`, `branch`, `last` and
+  `uncommitted` name the commit they are missing. Long listings and diffs are truncated with the
+  cap named, and a file over `maxFileBytes` shows a download card.
+- Loopback only. The browse page carries no token: any process running as you can read what it
+  serves, as it could from the filesystem, and what bounds it is the root, a server answering only
+  `GET` and `HEAD`, and the `Host` allowlist, with no CORS headers.
+- **One switch for both pages.** `/bytefly` toggles `codebase`; with it off neither `/browse` nor
+  `/review` is registered.
+
+## Settings
+
+The `codebase` section of `bytefly.json` holds two blocks — `browse` for the tree's caps and live
+cadence, `review` for what a review compares and the diff's caps. A block it omits is read from
+the old `file-browse` or `code-review` section, then the defaults.
+
+| Block | Keys worth knowing | Defaults |
+|---|---|---|
+| `browse` | `markdown`, `thumbnails`, `gitDiff`, `live`, `maxFileBytes`, `liveIntervalMs` | all on, 1 MiB, 5 s |
+| `review` | `base`, `diffContext`, `maxDiffLines`, `maxFiles` | detect, 3, 4 000, 200 |
+
+Whether a page opens a tab is `serve.autoOpen`, not a key here: one switch governs both.
+
+## Learn more
+
+- [Browse your working directory](../tutorials/first-browse.md) — the walkthrough of that page.
+- [`serve`](./serve.md) — the session's one port, which both pages answer on.
+- [`pending`](./pending.md) — the line a sent comment arrives on.
+- [Configuration](../configuration.md#codebase--the-trees-limits-and-the-diff-a-review-reads).

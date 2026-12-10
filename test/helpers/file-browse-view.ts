@@ -11,8 +11,8 @@
  * needs stays in that suite; one the family shares is here.
  */
 
-import type { DirEntry, Listing, TreeNode } from "../../extensions/file-browse/files/files.ts";
-import type { FileView } from "../../extensions/file-browse/files/files.ts";
+import type { DirEntry, Listing, TreeNode } from "../../extensions/codebase/browse/files/files.ts";
+import type { FileView } from "../../extensions/codebase/browse/files/files.ts";
 import type { ChangedFile } from "../../lib/surface/diff/status.ts";
 import { changeDirs } from "../../lib/surface/diff/status.ts";
 import {
@@ -21,9 +21,9 @@ import {
 	type FilePage,
 	renderDirectoryPage,
 	renderFilePage,
-} from "../../extensions/file-browse/view/html.ts";
-import { closeHtmlSink, createHtmlSink, sanitizeHtmlBlock } from "../../extensions/file-browse/view/raw-html.ts";
-import type { LinkBase } from "../../extensions/file-browse/view/urls.ts";
+} from "../../extensions/codebase/browse/view/html.ts";
+import { closeHtmlSink, createHtmlSink, sanitizeHtmlBlock } from "../../extensions/codebase/browse/view/raw-html.ts";
+import type { LinkBase } from "../../extensions/codebase/browse/view/urls.ts";
 
 /** The served root the pages print in their header and footer. */
 export const ROOT_LABEL = "/srv/aurora";

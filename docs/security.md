@@ -14,7 +14,7 @@ One loopback server per session serves every page, and each page mounts a path o
 ([`serve`](./extensions/serve.md) binds `127.0.0.1` once), so the unit of exposure is the
 mount, not the socket.
 
-- **`/files`** ([`file-browse`](./extensions/file-browse.md)) — read-only, rooted at the
+- **`/files`** ([`codebase`](./extensions/codebase.md)) — read-only, rooted at the
   working directory, and the one mount with no token: it serves a directory its readers
   already own, so the boundary is the root it resolves against and the OS permissions behind
   it.

@@ -20,8 +20,7 @@ key, section by section, with its type, default, and bounds.
 - [`notify` — OS notifications](#notify--os-notifications)
 - [`chrome` — transcript chrome](#chrome--transcript-chrome)
 - [`file-read` — document and spreadsheet extraction](#file-read--document-and-spreadsheet-extraction)
-- [`file-browse` — the local file server](#file-browse--the-local-file-server)
-- [`code-review` — what a review compares](#code-review--what-a-review-compares)
+- [`codebase` — the tree's limits and the diff a review reads](#codebase--the-trees-limits-and-the-diff-a-review-reads)
 - [`job` — background jobs](#job--background-jobs)
 - [`watch` — file and command watchers](#watch--file-and-command-watchers)
 - [`plan` — the store's bound and the entry door](#plan--the-stores-bound-and-the-entry-door)
@@ -156,7 +155,7 @@ The sections, by what they are for:
 |---|---|
 | Plan and delegate | [`board`](#board--the-shared-feature-board), [`todo`](#todo--the-todo-widget), [`job`](#job--background-jobs), [`watch`](#watch--file-and-command-watchers), [`subagent`](#subagent--delegated-runs) |
 | Keep your work safe | [`worktree`](#worktree--isolated-worktrees), [`rewind`](#rewind--snapshots), [`memory`](#memory--durable-notes) |
-| Reach the world | [`web-access`](#web-access--search-and-fetch), [`serve`](#serve--the-sessions-page-server), [`file-browse`](#file-browse--the-local-file-server), [`code-review`](#code-review--what-a-review-compares), [`file-read`](#file-read--document-and-spreadsheet-extraction), [`wechat`](#wechat--the-wechat-bridge) |
+| Reach the world | [`web-access`](#web-access--search-and-fetch), [`serve`](#serve--the-sessions-page-server), [`codebase`](#codebase--the-trees-limits-and-the-diff-a-review-reads), [`file-read`](#file-read--document-and-spreadsheet-extraction), [`wechat`](#wechat--the-wechat-bridge) |
 | Chrome and upkeep | [`price`](#price--cost-calculation), [`notify`](#notify--os-notifications), [`chrome`](#chrome--transcript-chrome) |
 
 Every table is checked against the defaults its loader exports by
@@ -176,8 +175,7 @@ Each section is named for its owner or the concept it holds.
 | [`serve`](extensions/serve.md) | `serve` | The port every page of a session shares. |
 | [`session-bus`](extensions/session-bus.md) | `session-bus` | Mail retention: the message TTL, the grace after a record dies, and whether a read ends a note. |
 | [`file-read`](extensions/file-read.md) | `file-read` | Read limits, enabled formats. |
-| [`file-browse`](extensions/file-browse.md) | `file-browse` | Page limits. |
-| [`code-review`](extensions/code-review.md) | `code-review` | The diff a review reads and the page's limits. |
+| [`codebase`](extensions/codebase.md) | `codebase` | The tree's page limits and the diff a review reads (`browse` and `review` groups). |
 | [`job`](extensions/job.md) | `job` | Log-tail size and other job limits. |
 | [`watch`](extensions/job.md#settings) | `watch` | Watch limits, wake behaviour, and poll interval. |
 | [`plan`](extensions/plan.md) | `plan` | The stored plans' bound, and whether the model's `enter` asks first. |
@@ -316,36 +314,36 @@ preference. [bytefly](extensions/bytefly.md) covers the screen.
 `formats` accepts only the six ids above; an unknown id or a non-boolean value is
 ignored, and an absent id keeps its registry default.
 
-## `file-browse` — the local file server
+## `codebase` — the tree's limits and the diff a review reads
 
-| Key | Type | Default | Values | What it does |
-|---|---|---|---|---|
-| `maxFileBytes` | integer | `1048576` | `0`–`1073741824` | Files larger than this are not rendered inline. |
-| `maxThumbBytes` | integer | `5242880` | `0`–`1073741824` | Images larger than this get an icon instead of a thumbnail. |
-| `maxTextLines` | integer | `5000` | `1`–`1000000` | Lines rendered before a text file is truncated. |
-| `maxDirEntries` | integer | `2000` | `1`–`1000000` | Directory entries listed before the listing is truncated. |
-| `thumbnails` | boolean | `true` | | Render inline image thumbnails in listings. |
-| `markdown` | boolean | `true` | | Render Markdown files as formatted HTML instead of plain text. |
-| `markdownHtml` | boolean | `true` | | Re-emit sanitized raw HTML inside rendered Markdown; `false` escapes it as text. |
-| `maxIndexEntries` | integer | `20000` | `1`–`1000000` | Files collected for the quick-open index before it is truncated. |
-| `gitDiff` | boolean | `true` | | Offer the uncommitted-change tags: the changes tag, the row markers, and the links onto the review page. |
-| `live` | boolean | `true` | | Push live status to open pages over `/events`. |
-| `liveIntervalMs` | integer | `5000` | `250`–`60000` | How often a connected page is sent a status frame. |
-
-## `code-review` — what a review compares
+Two blocks, one section. `browse` holds the tree's caps and its live cadence; `review` holds
+what a review compares and the diff's caps. A document that still names the old `file-browse`
+or `code-review` section keeps working: `codebase.browse` wins over `file-browse` and
+`codebase.review` over `code-review`, key by key, and a block the `codebase` section omits is
+read from its old section, then from the defaults.
 
 `base` is the left end a review opens on when it names none: `change`, `branch`, and
 any pair that gives only a right side. The repository's default branch is detected, so
 a project whose default has no `origin/HEAD` and is not `main` or `master` names it
-once here. `diffContext` and `maxDiffLines` live here too: `file-browse` set them while
-it drew a diff of its own, and a project that moved them here keeps what it had.
+once here.
 
 | Key | Type | Default | Values | What it does |
 |---|---|---|---|---|
-| `base` | string | `""` | a ref, or `""` to detect | The ref a review's left end defaults to: `""` detects the default branch (`origin/HEAD`'s, else a local `main` or `master`) and reads it through its `origin/` ref. A ref that does not resolve, or one longer than 200 characters, is refused by name. |
-| `diffContext` | integer | `3` | `0`–`100` | Unified context lines around each hunk. |
-| `maxDiffLines` | integer | `4000` | `1`–`1000000` | Diff lines per file before a page truncates and says so. The whole-file view reads the same cap and names the total it showed when the file was read whole. |
-| `maxFiles` | integer | `200` | `1`–`10000` | Changed files the page lists; the rest are counted, not drawn. |
+| `browse.maxFileBytes` | integer | `1048576` | `0`–`1073741824` | Files larger than this are not rendered inline. |
+| `browse.maxThumbBytes` | integer | `5242880` | `0`–`1073741824` | Images larger than this get an icon instead of a thumbnail. |
+| `browse.maxTextLines` | integer | `5000` | `1`–`1000000` | Lines rendered before a text file is truncated. |
+| `browse.maxDirEntries` | integer | `2000` | `1`–`1000000` | Directory entries listed before the listing is truncated. |
+| `browse.thumbnails` | boolean | `true` | | Render inline image thumbnails in listings. |
+| `browse.markdown` | boolean | `true` | | Render Markdown files as formatted HTML instead of plain text. |
+| `browse.markdownHtml` | boolean | `true` | | Re-emit sanitized raw HTML inside rendered Markdown; `false` escapes it as text. |
+| `browse.maxIndexEntries` | integer | `20000` | `1`–`1000000` | Files collected for the quick-open index before it is truncated. |
+| `browse.gitDiff` | boolean | `true` | | Offer the uncommitted-change tags: the changes tag and the row markers. |
+| `browse.live` | boolean | `true` | | Push live status to open pages over `/events`. |
+| `browse.liveIntervalMs` | integer | `5000` | `250`–`60000` | How often a connected page is sent a status frame. |
+| `review.base` | string | `""` | a ref, or `""` to detect | The ref a review's left end defaults to: `""` detects the default branch (`origin/HEAD`'s, else a local `main` or `master`) and reads it through its `origin/` ref. A ref that does not resolve, or one longer than 200 characters, is refused by name. |
+| `review.diffContext` | integer | `3` | `0`–`100` | Unified context lines around each hunk. |
+| `review.maxDiffLines` | integer | `4000` | `1`–`1000000` | Diff lines per file before a page truncates and says so. The whole-file view reads the same cap and names the total it showed when the file was read whole. |
+| `review.maxFiles` | integer | `200` | `1`–`10000` | Changed files the page lists; the rest are counted, not drawn. |
 
 ## `job` — background jobs
 

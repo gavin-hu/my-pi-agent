@@ -22,8 +22,7 @@ commands, the keys, the limits, and the settings worth changing.
 - [`rewind`](./rewind.md) — snapshot before each prompt's first change, then restore code or conversation.
 - [`memory`](./memory.md) — durable cross-session notes as human-editable markdown.
 - [`web-access`](./web-access.md) — search the web and fetch a page as readable text.
-- [`file-browse`](./file-browse.md) — a loopback, read-only browser rooted at the working directory.
-- [`code-review`](./code-review.md) — review a diff as a page, comment line by line, and send the notes to the session.
+- [`codebase`](./codebase.md) — the working directory as a page: the tree at `/browse`, a diff at `/review`, commented line by line.
 - [`file-read`](./file-read.md) — extract text from a local PDF, DOCX, DOC, ODT, RTF, or XLSX.
 - [`file-open`](./file-open.md) — open or reveal a file or directory in the OS-native app.
 - [`wechat`](./wechat.md) — bridge one WeChat conversation to the live session.
@@ -44,7 +43,7 @@ built-in tools are not repeated here.
 |---|---|---|
 | `board` | [board](./board.md) | The shared feature board as a collection: read it, add a card, take the seat, sweep. |
 | `card` | [board](./board.md) | One card by its id — see [`card`](./card.md): take it, contract it, present it, move it, close it. |
-| `code_review` | [code-review](./code-review.md) | Serve a diff as a review page, read what the reviewer sent, and close it. |
+| `code_review` | [codebase](./codebase.md) | Serve a diff as a review page, read what the reviewer sent, and close it. |
 | `git` | [git](./git.md) | Read-only git inspection with no shell: status, diff, log, show, and the object readers. |
 | `goal` | [goal](./goal.md) | The session's one objective, kept in view and restated before each turn. |
 | `job` | [job](./job.md) | Start a long shell command, then read its log, wait on it, or kill it. |
@@ -68,7 +67,7 @@ built-in tools are not repeated here.
 |---|---|---|
 | `/board` | [board](./board.md) | Print the board, serve its page, and give a card either signature. |
 | `/lead` | [board](./board.md) | Report the seat; `/lead take` takes or renews it, `/lead drop` gives it back. |
-| `/browse` | [file-browse](./file-browse.md) | Serve the working directory as a loopback page and open it. |
+| `/browse` | [codebase](./codebase.md) | Serve the working directory as a loopback page and open it. |
 | `/bytefly` | [bytefly](./bytefly.md) | The control center: extensions, settings, skills, and update. |
 | `/context` | [context](./context.md) | Show what the context window holds, and compact from the report. |
 | `/goal` | [goal](./goal.md) | Set, finish, or clear the session objective. |
@@ -77,7 +76,7 @@ built-in tools are not repeated here.
 | `/open` | [file-open](./file-open.md) | Open a path in the OS handler, or reveal it in the file manager. |
 | `/plan` | [plan](./plan.md) | Take write access away and review the plan before anything is written. |
 | `/plans` | [plan](./plan.md) | The saved plans as a board of four lanes, and the screen that manages them. |
-| `/review` | [code-review](./code-review.md) | Serve a diff as a review page and open it; `status` and `stop` drive it. |
+| `/review` | [codebase](./codebase.md) | Serve a diff as a review page and open it; `status` and `stop` drive it. |
 | `/rewind` | [rewind](./rewind.md) | Pick an earlier prompt and restore the code, the conversation, or both. |
 | `/sessions` | [session-bus](./session-bus.md) | Who is working in this repository, what each session holds, and the mail waiting on it. |
 | `/team` | [team](./team.md) | The round: who is live, what each holds, and what waits on a signature; `join` and `leave` put you on it. |

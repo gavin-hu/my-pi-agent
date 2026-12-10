@@ -78,7 +78,7 @@ Then, from inside Pi:
 
 ## What you get
 
-23 extensions, 6 packaged skills, and 2 themes, grouped by the work they serve.
+22 extensions, 6 packaged skills, and 2 themes, grouped by the work they serve.
 Each extension's own page in `docs/extensions/` has the full tool
 and command surface, opening with its capabilities.
 
@@ -113,8 +113,7 @@ and command surface, opening with its capabilities.
 | Extension | Tools and commands | What it does |
 |---|---|---|
 | [`web-access`](./docs/extensions/web-access.md) | `web_search`, `web_fetch` | Search the web and fetch pages as text, with paging and `find`. |
-| [`file-browse`](./docs/extensions/file-browse.md) | `/browse` | A loopback, read-only browser for the working directory, with Markdown preview. |
-| [`code-review`](./docs/extensions/code-review.md) | `code_review`, `/review` | A diff review page: comment on a line, send the notes back. |
+| [`codebase`](./docs/extensions/codebase.md) | `/browse`, `code_review`, `/review` | The working directory as a page: the tree, and a diff you comment line by line. |
 | [`file-read`](./docs/extensions/file-read.md) | `read_doc` | Extract text from a PDF, DOCX, DOC, ODT, RTF, or XLSX, paged. |
 | [`file-open`](./docs/extensions/file-open.md) | `/open`, `open_path` | Open or reveal a file or directory in the OS app. |
 | [`wechat`](./docs/extensions/wechat.md) | `/wechat`, `send_wechat` | Bridge a WeChat chat to the session: message in, answer out. |

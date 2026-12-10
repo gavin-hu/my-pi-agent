@@ -30,7 +30,7 @@ const SCANNED_ROOTS = ["extensions/", "lib/", "scripts/", "test/"] as const;
  */
 const NETWORKIDLE_EXCEPTIONS: readonly { path: string; why: string }[] = [
 	{
-		path: "extensions/code-review/view/interaction.test.ts",
+		path: "extensions/codebase/review/view/interaction.test.ts",
 		why: "#885 (sam) holds this file; its five waits convert with that card, and this entry goes then",
 	},
 ];
