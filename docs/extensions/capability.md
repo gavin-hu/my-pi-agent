@@ -3,17 +3,17 @@
 A model that cannot find a tool does not stop: it writes forty lines of Python in
 a shell, in a language your repository does not use, and answers a slightly
 different question. This extension keeps the model on its tools: it refuses a
-shell *program* at the call, and answers with the tool, the install line, or a
-question to you.
+shell *program* at the call, and answers with the install line, or a question to
+you.
 
 It never runs a tool on the model's behalf. It **refuses** what is not one of
-those things, and **names** the one that is.
+those things, and **names** what would be.
 
 ## What you can do
 
 | What you want | What to do |
 |---|---|
-| The model to reach for `read`/`edit`/`git` instead of `cat`/`sed -i`/a script | Nothing: the gate's lines are in front of it each turn, and a program is refused with the tool that owns the job |
+| The model to reach for `read`/`edit`/`git` instead of `cat`/`sed -i`/a script | Nothing: the gate's lines are in front of it each turn, and a program is refused with what to use instead |
 | To see what this session can do | `/capability` |
 | To let one fragment through | `/capability snippets` — until the session ends, or you say it again |
 | To stop the gate entirely | `/capability off`, or `PI_DISABLED_EXTENSIONS=capability` |
@@ -26,8 +26,9 @@ those things, and **names** the one that is.
 ```
 
 Then ask for something a tool owns — "read `docs/report.pdf`" — and then for
-something that is not installed. The first is answered by `read_doc`; the second
-comes back with one `question` naming the install line, not with a script.
+something that is not installed. The first is refused with the advice to use the
+tool that reads it; the second comes back with one `question` naming the install
+line, not with a script.
 
 ## Reference
 
@@ -51,7 +52,7 @@ changes nothing:
 
 | Family | What it is | Instead |
 |---|---|---|
-| A program | `python3 -c …`, `node -e …`, `perl -ne …`, a heredoc into an interpreter | `read`, `edit`, `grep`, or the tool the command was about |
+| A program | `python3 -c …`, `node -e …`, `perl -ne …`, a heredoc into an interpreter | `read`, `edit`, or the tool this session has for the subject |
 | An edit in place | `sed -i`, `perl -pi`, `awk -i inplace`, `tee`, `dd of=`, `> file` | `edit`, or `write` for a new file |
 | A program from the network | `curl … \| sh`, `wget … \| bash` | `web_fetch`, then `write` |
 | An unpinned package | `npx pkg`, `bunx pkg`, `pnpm dlx pkg` | `bun install pkg@version`, then run it |
@@ -77,15 +78,15 @@ stored: the state is the session's, so a `/resume` starts with the gate on.
 
 ## Limits
 
-- The tool list is not this extension's: it prints the rule, the installs and the
-  door, and names tools only inside a refusal. What this session has is Pi's own
-  tool block, which cannot drift from the tools it registered.
+- The tool list is not this extension's, and it names no tool at all — not in
+  the contract, not in a refusal. What this session has is Pi's own tool block,
+  which cannot drift from the tools it registered.
 - `powershell` is not judged. The grammar is POSIX shells'; a second one is a
   second table, and it is not here yet.
 - There is no `command -v` probe: the shell's own `command not found` and exit code
   127 are the answer, which is why the repair runs on the result and not the call.
-- The register's subject words only choose which replacement a refusal names; a
-  command about nothing in the table gets the general answer.
+- The register's subject words only choose which install line a refusal names; a
+  command about nothing in the table gets the family's general answer.
 - A wrapper is unwrapped only by the prefixes listed above, and to a depth of
   three. `xargs`, a variable holding a program, and a base64 blob are outside it.
 - `job start` and `watch add` are judged with `bash`; other actions are not this
