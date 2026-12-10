@@ -9,7 +9,7 @@ The module-by-module inventory is the `base/markdown/` row of [`../../README.md`
 ## One block scan, and the pages that draw it
 
 Two surfaces render a Markdown document — the review page (`extensions/plan`) and the browse file
-view (`extensions/codebase/browse`) — and both need the same answer to "where does a block begin and
+view (`extensions/codebase/view/browse`) — and both need the same answer to "where does a block begin and
 end". The review anchors a comment to a source line, so a block is what a person points at; browse
 renders a README a file holds, so a block is what a reader sees. `scan.ts` is that one answer: it
 splits lines into source-anchored blocks and carries the structure an emitter would otherwise parse

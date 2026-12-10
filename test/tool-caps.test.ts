@@ -24,7 +24,7 @@
 
 import { describe, expect, test } from "bun:test";
 import { LANES, MAX_WAITING } from "../lib/record/board/lane.ts";
-import { MAX_BASE_LENGTH } from "../extensions/codebase/review/scope.ts";
+import { MAX_BASE_LENGTH } from "../extensions/codebase/diff/scope.ts";
 import {
 	MAX_GIT_OUTPUT,
 	MAX_MESSAGE as GIT_MESSAGE,

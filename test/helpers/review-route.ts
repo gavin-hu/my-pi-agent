@@ -8,17 +8,17 @@
  * refusal leaves the state a case can read.
  */
 
-import type { ReviewReader, ReviewSnapshot } from "../../extensions/codebase/review/git/diff.ts";
-import type { ReviewCurrent } from "../../extensions/codebase/review/current.ts";
+import type { ReviewReader, ReviewSnapshot } from "../../extensions/codebase/diff/read.ts";
+import type { ReviewCurrent } from "../../extensions/codebase/transport/review/current.ts";
 import {
 	createReviewStore,
 	NO_PAGE,
 	type ReviewComment,
 	type ReviewStore,
-} from "../../extensions/codebase/review/store.ts";
-import type { ReviewScope } from "../../extensions/codebase/review/scope.ts";
+} from "../../extensions/codebase/comment/store.ts";
+import type { ReviewScope } from "../../extensions/codebase/diff/scope.ts";
 import { comparisonOf } from "./review-scope.ts";
-import { createReviewHandler } from "../../extensions/codebase/review/transport/router.ts";
+import { createReviewHandler } from "../../extensions/codebase/transport/review/router.ts";
 import type { LoopbackHandler, LoopbackReply, LoopbackRequest, ServeResponse } from "../../lib/surface/http/index.ts";
 
 /** The loopback headers every case sends, unless it is testing the envelope. */

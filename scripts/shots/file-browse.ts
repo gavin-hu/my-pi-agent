@@ -22,10 +22,10 @@ import { appendFileSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "n
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
-import { DEFAULT_CONFIG } from "../../extensions/codebase/browse/config/config.ts";
-import { createGitDiff, createGitStatus } from "../../extensions/codebase/browse/git/git.ts";
-import { encodePath } from "../../extensions/codebase/browse/files/paths.ts";
-import { createFileServer } from "../../extensions/codebase/browse/transport/server.ts";
+import { DEFAULT_CONFIG } from "../../extensions/codebase/config/browse.ts";
+import { createGitDiff, createGitStatus } from "../../extensions/codebase/diff/repo.ts";
+import { encodePath } from "../../extensions/codebase/tree/paths.ts";
+import { createFileServer } from "../../extensions/codebase/transport/browse/server.ts";
 import { testMountSource } from "../../test/helpers/serve.ts";
 import { parseShotArgs, runCli } from "../cli.ts";
 import { type PageShotOptions, capturePage } from "../capture/page.ts";

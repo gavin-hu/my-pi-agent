@@ -246,7 +246,7 @@ describe("the document's rules", () => {
 		// Card 1511 retired the -18px hang: the frame's 2px rule and 16px of padding sit inside the
 		// plane, the plane sits on the card's own padding like every other block, and nothing is
 		// pulled outside it. The proof that the box lands there is measured on a served page
-		// (`extensions/codebase/browse/view/breakpoints.test.ts`), because a string cannot say where a
+		// (`extensions/codebase/view/browse/breakpoints.test.ts`), because a string cannot say where a
 		// box landed; what a string can say is that the bleeding rule is gone and the frame's own
 		// declarations are untouched.
 		expect(WEB_COMPONENTS_CSS).toContain(".bf-md pre{border:0;border-left:2px solid var(--border)");
