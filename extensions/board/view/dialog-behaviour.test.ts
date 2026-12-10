@@ -136,7 +136,7 @@ describe.skipIf(CHROME === undefined)("the card dialog in a browser", () => {
 		// button's own text is not selectable, so the drag is over the meta line, which is prose
 		// and is what a reader copies — the holder's name, on a card somebody holds: a pool card's line
 		// carries no name, so there is nothing there to drag across.
-		const line = await page.$('#lane-execute .bf-row .bf-row__meta');
+		const line = await page.$("#lane-execute .bf-row .bf-row__meta");
 		const box = await line?.boundingBox();
 		if (box === undefined || box === null) throw new Error("the meta line has no box to drag across");
 		await page.mouse.move(box.x + 2, box.y + box.height / 2);
