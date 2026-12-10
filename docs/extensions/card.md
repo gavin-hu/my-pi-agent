@@ -65,7 +65,7 @@ card parked out of `execute` resumes there and one parked out of `plan` has to b
 than its holder resumes only for that session or the person, and one a person held (`/board hold 4` at a keyboard)
 resumes for a person alone — autonomy decides around a human decision, never through it.
 
-**Take, release, hand.** `take` pulls a card into `plan` only while the lane has room (`board.wip.plan`, 3 by default), and only while the bus holds a live record of this session; a run with no bus loaded takes as it always has, and a card a session holds counts against `board.wip.perOwner` (1). On a team, what follows the card is admission, not the tool list (#1173): a session holding no card in `execute` is offered every tool and refused the work, in a sentence naming `take` and the move to `execute`; under an `execute` card the work runs, bounded by the paths it claimed. `release` gives it back to `backlog` and
+**Take, release, hand.** `take` pulls a card into `plan` only while the lane has room (`board.wip.plan`, 3 by default), and only while the bus holds a live record of this session; a run with no bus loaded takes as it always has, and a card a session holds counts against `board.wip.perOwner` (1). On a team, what follows the card is admission, not the tool list (#1173): a session holding no card in `execute` is offered every tool and refused the work, in a sentence naming `take` and the move to `execute`; under an `execute` card the work runs, bounded by the paths it claimed. The tools themselves are the build's, so a session on no team holds `card` and is refused every verb of it, with the same sentence its description opens on. `release` gives it back to `backlog` and
 frees only the holder's own claims. A claim dies with the card that earned it: at each turn start a session
 releases every claim it holds that no card of its own still works in, so a card dropped, archived, handed,
 reclaimed or landed by another pane frees its paths then — not when the session stops. `from <owner>` is the reclaim: the holder itself, the seat from anyone, and a peer only
@@ -126,7 +126,7 @@ every write, so it converges rather than serializing ([two machines, one store](
 
 `board.wip` — `plan` (3), `execute` (5), `perOwner` (1), each clamped 1–20 — and `board.gate`, the command a red check is diagnosed against, live in `bytefly.json`
 ([configuration](../configuration.md#board--the-shared-feature-board)).
-Toggle `board` in `/bytefly` to switch the tool off; a session on no team is offered neither it nor `card`.
+Toggle `board` in `/bytefly` to switch both tools off for a build — the only switch there is, since they are registered and active in every session. With no `session-bus` loaded the board is the solo work list it has always been; with the bus loaded and no team, every call is refused with the join door (`/team join <label>`).
 
 ## Learn more
 

@@ -20,6 +20,9 @@ code actually prints.
 | a hand edit to a worktree's `.pi/bytefly.json` changed nothing | Project settings are the repository's, so every reader resolves the document at the checkout's root; the worktree's copy is read by nobody | edit `<checkout>/.pi/bytefly.json`, the file the screen's **Project** scope names | [where a setting lives](./configuration.md#where-a-setting-lives) |
 | `recordTypes is not a function` on `session status`, or on the `send` of an `ask` | the pane loads its extensions from a checkout, and a file imported on the first status read came from a later landing than the one beside it | `/reload`, or restart Pi — the entry then re-imports whole | [`session-bus`](./extensions/session-bus.md#limits) |
 
+| `ENEEDAUTH` on a publish, which reads like a missing credential | npm checks none of the trusted-publishing setup when it is saved: a wrong repository, workflow filename or environment is accepted silently and fails only here | `NPM_CONFIG_LOGLEVEL=verbose` tells the causes apart — `package not found` means no entry matched this run, and a token in `.npmrc` gives the same error, which is why `test/release.test.ts` forbids `registry-url` and `token` on `setup-node` | `CONTRIBUTING.md` § Release |
+| a trusted-publishing entry that cannot be corrected | npm accepts no edit to an entry: only a delete and a create, up to ten per package | delete the entry and create it again — the first publish must then succeed within two days, or it expires | `CONTRIBUTING.md` § Release |
+
 ## If no row fits
 
 An extension's own refusal sentence is the first thing to read when the symptom is not in the

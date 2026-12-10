@@ -131,6 +131,16 @@ export const BOARD_TOOL = "board";
 export const CARD_TOOL = "card";
 
 /**
+ * The four tools the round offers, as a fact about the build rather than about a session.
+ *
+ * They are registered and active in every session (`PI_DISABLED_EXTENSIONS` is the only switch), so
+ * this list is not a set anyone writes: it is what a page must name and what a proof reads when it
+ * asks whether the documentation covers the round. `session` and `git` are in it because a joined
+ * session gets them, and the two board tools because they are the round's own work surface.
+ */
+export const ROUND_TOOLS: readonly string[] = [BOARD_TOOL, CARD_TOOL, GIT_TOOL, SESSION_TOOL];
+
+/**
  * The `read_doc` tool. `file-read` registers it, and the plan, rewind, and
  * subagent reader lists carry the name, so the document reader is one reader
  * everywhere instead of three spellings.

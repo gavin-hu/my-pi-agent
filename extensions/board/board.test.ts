@@ -104,13 +104,17 @@ describe("a field the verb does not act on", () => {
 		expect(lane.isError).toBeFalsy();
 	});
 
-	test("refuses a stray field before it asks anything, so a refused call enlists nobody", async () => {
-		const { call } = harness({ bus: true });
+	test("refuses a stray field before it touches a card, so a refused call writes nothing", async () => {
+		const { call, runtime, ctx } = harness({ bus: true });
+		// A member, because the round's rule answers first for a session that has not joined: this case
+		// is about the argument, so it is asked from a session the surface is open to.
+		await joinBus({ runtime, ctx }, LEAD_ID, LEAD);
 		const refused = await call({ action: "add", title: "x", dependsOn: ["1"] });
-		// The bus is loaded and this session is on no team: a call that reached the board would say
-		// so, and this one says the argument is wrong instead.
 		expect(refused.isError).toBe(true);
 		expect(refused.details.error).toContain("does not act on dependsOn");
+		// And nothing landed: the board still holds no card.
+		const after = await call({ action: "read" });
+		expect(after.details.cards ?? []).toEqual([]);
 	});
 
 	test("publishes no field that no verb acts on, and invents none", () => {
