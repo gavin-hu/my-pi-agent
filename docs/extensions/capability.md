@@ -42,26 +42,26 @@ missing  ask with `question`, naming the install: magick · ffmpeg · jq · pand
 escape   /capability snippets (allow a fragment this session) · /capability off (stop the gate)
 ```
 
-It names no tool, on purpose. The list of what this session can do is Pi's own
-tool block, printed beside this one from the tools the session actually has; a
-copy kept by hand here drifts, and a refusal that names a tool you do not have is
-worse than a refusal that names none.
+It names no tool, on purpose: the list of what a session can do is Pi's own tool
+block, and a copy kept here drifts. A *refusal* names tools because it asks first —
+`pi.getAllTools()` at the call — so the sentence offers only readers the session
+could have reached.
 
 What is refused, as families rather than spellings, so changing interpreter
 changes nothing:
 
 | Family | What it is | Instead |
 |---|---|---|
-| A program | `python3 -c …`, `node -e …`, `perl -ne …`, a heredoc into an interpreter | `read`, `edit`, or the tool this session has for the subject |
+| A program | `python3 -c …`, `node -e …`, `perl -ne …`, a heredoc into an interpreter | the readers this session has — `read` to look, `grep` to search — or `question` |
 | An edit in place | `sed -i`, `perl -pi`, `awk -i inplace`, `tee`, `dd of=`, `> file` | `edit`, or `write` for a new file |
 | A program from the network | `curl … \| sh`, `wget … \| bash` | `web_fetch`, then `write` |
 | An unpinned package | `npx pkg`, `bunx pkg`, `pnpm dlx pkg` | `bun install pkg@version`, then run it |
 | A wrapped one | the four above behind `env`, `sudo`, `nice`, `time`, `command`, or `sh -c '<code>'` | the same command, written plainly |
 
 The rule is about the program, not its spelling: `python.exe -c …`,
-`C:\Python\python.exe -c …` and a quoted path with a space in it are the same
-refusal as `python3 -c …`, because Windows names the same program with a drive
-letter and a suffix, and the gate reads the name through both.
+`C:\Python\python.exe -c …` and a quoted path with a space are the same refusal as
+`python3 -c …`, because Windows names the same program with a drive letter and a
+suffix, and the gate reads the name through both.
 
 A read is never refused: `rg`, `ls`, `git log`, `bun test`, `bun run check`,
 `pdftotext in.pdf -`, `pnpm exec tsc` all pass. A script in the checkout passes
@@ -78,10 +78,8 @@ out (`question`, or `/capability snippets`).
 A failed command whose program is missing comes back with one paragraph appended
 after the shell's own output — never over it — naming the install line when the
 register knows the program, and asking you when it does not. The line is the one
-your platform's package manager takes: **Homebrew** on macOS, **apt** on Linux —
-and on every platform that is neither, a substitution you make, since the Debian
-family is only the common CI base — and **winget** on Windows, which ships with 10
-and 11.
+your platform's manager takes: **Homebrew** on macOS, **apt** on Linux and every
+platform that is neither (substitute your own there), and **winget** on Windows.
 
 | Program | macOS | Linux | Windows |
 |---|---|---|---|
@@ -98,11 +96,10 @@ and 11.
 | `shellcheck` | `brew install shellcheck` | `apt install shellcheck` | `winget install koalaman.shellcheck` |
 | `dot` | `brew install graphviz` | `apt install graphviz` | `winget install Graphviz.Graphviz` |
 
-Six programs are absent on purpose, because a wrong line is worse than the general
-answer: `fd` (Debian ships `fdfind`), `yq` (Debian's package is another
-implementation), `pdftotext` and `qpdf` (no confident Windows id, and `read_doc`
-needs neither), `convert` (ImageMagick 6's name, gone in 7, and `convert.exe` on
-Windows converts disks), and every runtime — never suggest installing `python`.
+Six are absent on purpose, because a wrong line is worse than the general answer:
+`fd` (Debian ships `fdfind`), `yq` (another implementation), `pdftotext`/`qpdf`
+(no confident Windows id, and `read_doc` needs neither), `convert` (ImageMagick 6's
+name, and `convert.exe` on Windows converts disks), and every runtime.
 
 The command: `/capability` prints the state and the block, `on` and `off` move
 the gate, `snippets` allows a fragment for the rest of the session. Nothing is
@@ -110,24 +107,27 @@ stored: the state is the session's, so a `/resume` starts with the gate on.
 
 ## Limits
 
-- The tool list is not this extension's, and it names no tool at all — not in
-  the contract, not in a refusal. What this session has is Pi's own tool block,
-  which cannot drift from the tools it registered.
+- The contract names no tool: this session's set is Pi's own tool block, which
+  cannot drift. A refusal does, and only with tools this call could reach — the
+  table is filtered by `pi.getAllTools()` at the call and capped at three, which is
+  the answer to `#1611`'s lie rather than a shorter sentence.
+- Your sessions have no search tool until you say so: Pi's default set is `read`,
+  `bash`, `edit`, `write`, and `grep`, `find`, `ls` are builtins only offered when
+  named. Add `"defaultTools": ["+grep", "+find", "+ls"]` to
+  `~/.pi/agent/settings.json` and a refusal starts naming them.
 - `powershell` commands are not judged. The grammar is POSIX shells'; a second one
   is a second table, and it is not here yet. Its *results* are read, so a missing
   program in a PowerShell failure gets the same paragraph a bash failure gets.
-- There is no `command -v` probe: the shell's own `command not found` and exit code
-  127 are the answer, which is why the repair runs on the result and not the call.
-  Windows' shells report their own codes — cmd 9009, PowerShell 1 — so their two
-  shapes (cmd's `'x' is not recognized as an internal or external command`,
-  PowerShell's `The term 'x' is not recognized as the name of a cmdlet`) stand on
-  the failure itself, anchored at a line's start and agreeing with the program named
-  before it, which keeps a quoted transcript out.
+- There is no `command -v` probe: the shell's own `command not found` and 127 are
+  the answer, so the repair runs on the result rather than on the call.
+  Windows' shells report their own codes — cmd 9009, PowerShell 1 — so their shapes
+  (cmd's `'x' is not recognized as an internal or external command`, PowerShell's
+  `The term 'x' is not recognized as the name of a cmdlet`) stand on the failure,
+  anchored at a line's start and agreeing with the program named before it.
 - `job start` and `watch add` are judged with the POSIX grammar, and on Windows they
   run under `cmd`: a cmd-only construct (`for /f`, `@echo`) passes, because the gate
-  reads a program's name wherever it starts, not a second shell's syntax.
-- The register's subject words only choose which install line a refusal names; a
-  command about nothing in the table gets the family's general answer.
+  reads a program's name wherever it starts.
+- The register's subject words only choose which install line a refusal names.
 - A wrapper is unwrapped only by the prefixes listed above, and to a depth of
   three. `xargs`, a variable holding a program, and a base64 blob are outside it.
 

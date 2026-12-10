@@ -57,7 +57,10 @@ export default function capability(pi: ExtensionAPI): void {
 		if (command === undefined) return undefined;
 		const fragment = fragmentOf(command, { exists: existsIn(ctx.cwd) });
 		if (fragment === undefined) return undefined;
-		return { block: true, reason: refusal(fragment, hintFor(command), process.platform) };
+		// The tools this call can actually reach, read per call: a refusal names a reader only when the
+		// session offers it, which is what makes the sentence true rather than a promise (`#1611`).
+		const available = pi.getAllTools().map((tool) => tool.name);
+		return { block: true, reason: refusal(fragment, hintFor(command), process.platform, available) };
 	});
 
 	pi.on("tool_result", (event) => {
