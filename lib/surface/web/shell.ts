@@ -91,28 +91,22 @@ function notesColumn(): string {
 .bf-aside__foot{flex:0 0 auto;max-height:40vh;overflow:auto;border-top:1px solid var(--border)}
 /* A window too narrow for three tracks keeps the column and gives the pane its width up: the
    notes stay readable and the plan narrows, which is what a drawer over the text cannot promise. */
-@media (max-width:1359px){
+@media (min-width:${SIDEBAR_COLLAPSE_MAX + 1}px) and (max-width:1359px){
 .bf-app__body--notes{position:relative;grid-template-columns:232px minmax(0,1fr)}
 .bf-app__body--notes>.bf-pane{padding-right:330px}
 .bf-app__body--notes>.bf-app__aside{position:absolute;top:0;right:0;bottom:0;width:330px;z-index:2;box-shadow:var(--shadow-2)}
 }
-@media (max-width:${SIDEBAR_COLLAPSE_MAX}px){
-/* The band is min-content, not auto: with a third region in the body an auto row stretches
-   the shut fold to the cap it carries, which is the height this row exists to save. */
-.bf-app__body--notes{grid-template-columns:minmax(0,1fr);grid-template-rows:min-content minmax(0,1fr)}
-/* A shut fold contributes its summary row and nothing else: the rail it holds is hidden here
-   rather than left to the browser's own details rule, which the shell's display:block outranks. */
-/* !important because the browser's own hidden rule for a shut details is the sheet this must
-   outrank: the shell paints the rail flex, and an author rule beats the UA's display:none. */
+/* A shut fold contributes its summary row and nothing else, at every width: the rail it holds is
+   hidden here rather than left to the browser's own details rule, which the shell's display:block
+   outranks, so the important flag is the one place the sheet matches the UA's strength. The cap goes
+   with it — a shut fold is one row, and the 50vh belongs to the open one. */
 .bf-app__body--notes .bf-app__sidebar:not([open]) .bf-rail{display:none!important}
-/* A shut fold is one row, whatever row the body gave it: the cap belongs to the open fold. */
-.bf-app__body--notes .bf-app__sidebar:not([open]){max-height:46px;overflow:hidden}
-}
+/* 44px is the summary's own touch target: a shut fold is exactly that row. */
+.bf-app__body--notes .bf-app__sidebar:not([open]){max-height:44px;overflow:hidden}
 /* A phone puts the notes under the plan: one column, a row each, and the head sticky so the count
    never scrolls away from the cards it counts. */
 @media (max-width:640px){
-/* The band stays a row of its own: the collapse put it there, and the notes are a third row. */
-.bf-app__body--notes{grid-template-columns:minmax(0,1fr);grid-template-rows:min-content minmax(0,1fr) auto}
+/* The rows are the page's at this width: the notes are the third one, after the band. */
 .bf-app__body--notes>.bf-pane{padding-right:0}
 .bf-app__body--notes>.bf-app__aside{position:static;width:auto;max-height:62vh;border-left:0;border-top:1px solid var(--border);box-shadow:none}
 .bf-app__body--notes>.bf-app__aside .bf-aside__head{position:sticky;top:0;z-index:1;background:var(--raised)}
