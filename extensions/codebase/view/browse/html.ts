@@ -140,8 +140,8 @@ ${SPRITE}`),
 				after:
 					layout.keys && layout.keys.length > 0
 						? raw(`${keysSheet(layout.keys)}
-<script src="${escapeHtml(layout.base)}/app.js" defer></script>`)
-						: raw(`<script src="${escapeHtml(layout.base)}/app.js" defer></script>`),
+<script src="${escapeHtml(layout.base)}${BROWSE.client}" defer></script>`)
+						: raw(`<script src="${escapeHtml(layout.base)}${BROWSE.client}" defer></script>`),
 			},
 		}),
 	);
