@@ -28,6 +28,8 @@ export interface Fragment {
 	quote: string;
 	/** The command inside `sh -c '<code>'` or `eval`, when this fragment was found through one. */
 	inner?: string;
+	/** The family that command is, so a refusal can answer the wrapper with its contents. */
+	inside?: Family;
 }
 
 /** How much of the offending segment a refusal quotes: one line's worth, and no more. */
@@ -156,7 +158,10 @@ function firstFragment(command: string, options: ShapeOptions, depth: number): F
 	const segments = segmentsOf(stripHeredocs(command));
 	for (const segment of segments) {
 		const opened = unwrapped(segment.text, options, depth);
-		if (opened !== undefined) return { family: "unwrapped", quote: quote(segment.text), inner: quote(opened) };
+		if (opened !== undefined) {
+			const inner = firstFragment(opened.text, options, depth + 1);
+			return { family: "unwrapped", quote: quote(segment.text), inner: quote(opened.text), inside: inner?.family };
+		}
 	}
 	for (const [index, segment] of segments.entries()) {
 		const words = wordsOf(segment.text);
@@ -287,7 +292,7 @@ function pinned(spec: string): boolean {
  * The command a wrapper is hiding, when one is: `env A=1 python3 -c …`, `sudo -u x node -e …`,
  * `sh -c '…'`, `eval "…"`. A wrapper that hides nothing is a command like any other.
  */
-function unwrapped(text: string, options: ShapeOptions, depth: number): string | undefined {
+function unwrapped(text: string, options: ShapeOptions, depth: number): { text: string } | undefined {
 	const words = wordsOf(text);
 	let index = 0;
 	while (index < words.length) {
@@ -316,7 +321,7 @@ function unwrapped(text: string, options: ShapeOptions, depth: number): string |
 	if (!opens) return undefined;
 	const body = name === "eval" ? rest.join(" ") : SHELLS.has(name) ? shellBody(rest) : [head, ...rest].join(" ");
 	if (body.trim() === "") return undefined;
-	return firstFragment(body, options, depth + 1) === undefined ? undefined : body;
+	return firstFragment(body, options, depth + 1) === undefined ? undefined : { text: body };
 }
 
 /** What `sh -c` was handed: everything after the flag, quoted or not. */
