@@ -50,7 +50,7 @@ the sections that changed.
 seeds into `todo` — and `y` or `Enter` confirms. Your task list gains the plan's
 steps in order, appended after anything already on it and with the verification
 item last; on an empty list they are the whole list. Approving also sets the
-session goal from the plan's `## Goal & Non-Goals`, replacing whatever objective the
+session goal from the plan's `## Goal`, replacing whatever objective the
 session had.
 
 From here the model executes the plan it wrote; progress lives in your todo list, and the `todo`
@@ -65,11 +65,11 @@ a revision request. A note keeps the words it quotes, so it still says what it w
 about after the plan is rewritten, and it carries no line number to lose. The page
 then stays where it is: Pi revises from what you sent and the same tab shows the
 revision, so a round costs no new tab, and the plan that arrives is the one you
-save or approve. The `+` is announced by its block — *Note on “Goal & Non-Goals”* — and
+save or approve. The `+` is announced by its block — *Note on “Goal”* — and
 it is drawn only while the review can still take a note, and only on a block under a
 section: a settled review has none, and the plan's title is nobody's section.
 
-<img src="../../assets/screens/plan-review.png" alt="The review page in a browser, showing the pack's own sample plan: a title bar naming the plan with the live chip, the comment count, the shortcut key and the theme toggle; the page's own actions — Approve and run, Save feedback, Back to Pi — in a second header row under it; a rail holding the step progress as pips beside 0/5 ticked, the comment total at 3, the Show in the plan caption over the All, Changed and Comments switch, the note saying there is no earlier review of this plan to compare against, a box naming what Approve and run and Save feedback do, a seam, the sections list naming Goal & Non-Goals, Context & Reference Patterns, Domain Rules & State Invariants, Data & Interface Contracts, Edge Cases & Failure Modes, Definition of Done, Execution Steps and File Changes with their counts, and the shortcut hints; and the plan body — Goal & Non-Goals with its two not-doing lines and an open comment, the context bullets and their files line, the invariants and the contracts, the failure modes with a thread of two open comments, a Definition of Done whose keeps and reproduces line reads over three claim rows and a `pi context` fence, five numbered steps each naming its gate, and File Changes grouped by added and changed — over a footer naming the file" width="1280" height="2975">
+<img src="../../assets/screens/plan-review.png" alt="The review page in a browser, showing the pack's own sample plan: a title bar naming the plan with the live chip, the comment count, the shortcut key and the theme toggle; the page's own actions — Approve and run, Save feedback, Back to Pi — in a second header row under it; a rail holding the step progress as pips beside 0/5 ticked, the comment total at 3, the Show in the plan caption over the All, Changed and Comments switch, the note saying there is no earlier review of this plan to compare against, a box naming what Approve and run and Save feedback do, a seam, the sections list naming Goal, Context, Rules, Contracts, Risks, Done, Steps and Files with their counts, and the shortcut hints; and the plan body — Goal with its two not-doing lines and an open comment, the context bullets and their files line, the invariants and the contracts, the failure modes with a thread of two open comments, a Done whose keeps and reproduces line reads over three claim rows and a `pi context` fence, five numbered steps each naming its gate, and Files grouped by added and changed — over a footer naming the file" width="1280" height="2975">
 
 *The review page: the pack's own sample plan — its sections in the rail, the body
 with its surfaces, and the approval at the top.*

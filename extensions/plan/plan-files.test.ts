@@ -116,13 +116,13 @@ describe("a plan's edits take turns", () => {
 		const ledger = renderLedger({ schema: LEDGER_SCHEMA, revision: 1, sections: {}, deviations: [] });
 		const plan = await store.write(root, {
 			title: "Two writers",
-			content: `## Execution Steps\n- [ ] One\n- [ ] Two\n\n## Notes\nGreen.\n\n${ledger}`,
+			content: `## Steps\n- [ ] One\n- [ ] Two\n\n## Notes\nGreen.\n\n${ledger}`,
 		});
 
 		await Promise.all([
 			store.write(root, {
 				title: "Two writers",
-				content: `second\n\n## Execution Steps\n- [ ] Two\n\n${ledger}`,
+				content: `second\n\n## Steps\n- [ ] Two\n\n${ledger}`,
 				planPath: plan.path,
 			}),
 			store.saveFeedback(root, plan.path, [{ at: "2026-12-09T10:00:00.000Z", section: "steps", text: "Looks right" }]),
@@ -138,8 +138,8 @@ describe("a plan's edits take turns", () => {
 	test("two plans do not wait on each other", async () => {
 		const root = realpathSync.native(scratchDir(temps, "pi-plan-store-"));
 		const store = repoStore(root);
-		const first = await store.write(root, { title: "First", content: "## Execution Steps\n- [ ] One\n" });
-		const second = await store.write(root, { title: "Second", content: "## Execution Steps\n- [ ] One\n" });
+		const first = await store.write(root, { title: "First", content: "## Steps\n- [ ] One\n" });
+		const second = await store.write(root, { title: "Second", content: "## Steps\n- [ ] One\n" });
 
 		const [a, b] = await Promise.all([
 			store.write(root, { title: "First", content: "first again\n", planPath: first.path }),

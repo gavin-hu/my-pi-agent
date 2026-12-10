@@ -29,13 +29,7 @@ import { sectionText } from "./scan.ts";
 
 const SHA = "43c49fb48563f828b77c85a513db7879ad57d3bd";
 /** A plan that declared two files, so a landing can touch one and leave one. */
-const PLAN = [
-	"# A plan",
-	"## File Changes",
-	"- ~ `extensions/plan/index.ts`",
-	"- ~ `docs/extensions/plan.md`",
-	"",
-].join("\n");
+const PLAN = ["# A plan", "## Files", "- ~ `extensions/plan/index.ts`", "- ~ `docs/extensions/plan.md`", ""].join("\n");
 
 /** A mark line, as a writer types it: a marker, then a bare or backticked path. */
 function marks(...files: string[]): string {
@@ -43,7 +37,7 @@ function marks(...files: string[]): string {
 }
 
 /**
- * A whole plan whose files live as marks under its context, with no `## File Changes` section at
+ * A whole plan whose files live as marks under its context, with no `## Files` section at
  * all — the shape the composition exists for.
  *
  * `marks` is also written as a section in the cases that hand a body where the two disagree.
@@ -51,23 +45,23 @@ function marks(...files: string[]): string {
 function markedBody(marked: string): string {
 	return [
 		"# A plan",
-		"## Goal & Non-Goals",
+		"## Goal",
 		"It still works.",
 		"— not-doing: Nothing else.",
 		"",
-		"## Context & Reference Patterns",
+		"## Context",
 		"Why it is needed.",
 		marked,
 		"",
-		"## Data & Interface Contracts",
+		"## Contracts",
 		"",
 		"— none: no interface moves in this plan",
 		"",
-		"## Edge Cases & Failure Modes",
+		"## Risks",
 		"- A bucket per host could leak — the suite shows it",
-		"## Definition of Done",
+		"## Done",
 		"- It still shows — run: `bun test`.",
-		"## Execution Steps",
+		"## Steps",
 		"- One move.",
 		"",
 	].join("\n");
@@ -96,7 +90,7 @@ describe("the call site that spends it", () => {
 
 		const deviation = await filesDeviationAt(pi, "/repo", PLAN, SHA);
 
-		expect(deviation?.section).toBe("File Changes");
+		expect(deviation?.section).toBe("Files");
 		expect(deviation?.did).toBe(
 			"left 1 file(s) of the plan untouched: docs/extensions/plan.md (no surface claimed it)",
 		);
@@ -115,8 +109,8 @@ describe("the plan's file marks", () => {
 	test("are read off a surface's own line, with the markers the section takes", () => {
 		const body = markedBody(marks("+ extensions/plan/doc/contract.ts", "~ `a path/with a space.md`"));
 		expect(markedFiles(body)).toEqual([
-			{ mark: "~", path: "a path/with a space.md", surface: "Context & Reference Patterns" },
-			{ mark: "+", path: "extensions/plan/doc/contract.ts", surface: "Context & Reference Patterns" },
+			{ mark: "~", path: "a path/with a space.md", surface: "Context" },
+			{ mark: "+", path: "extensions/plan/doc/contract.ts", surface: "Context" },
 		]);
 		// Nothing is written as a section yet, so the declared list is the marks' own paths.
 		expect(declaredFiles(body)).toEqual(["a path/with a space.md", "extensions/plan/doc/contract.ts"]);
@@ -127,7 +121,7 @@ describe("the plan's file marks", () => {
 		const composed = composeSchemaTwo({ content: body });
 		expect(composed.ok).toBe(true);
 		if (!composed.ok) return;
-		const section = sectionText(composed.body, "File Changes") ?? "";
+		const section = sectionText(composed.body, "Files") ?? "";
 		expect(section).toContain("- + `extensions/plan/doc/contract.ts`");
 		expect(section).toContain("- ~ `extensions/plan/doc/landing-files.test.ts`");
 		// Path order, not the order the writer named them in: the same marks compose one section.
@@ -136,14 +130,14 @@ describe("the plan's file marks", () => {
 	});
 
 	test("leave a written section alone when it agrees, and refuse a body where it disagrees", () => {
-		const agreeing = markedBody(marks("~ docs/x.md")) + "## File Changes\n\n- ~ `docs/x.md` — the page\n";
+		const agreeing = markedBody(marks("~ docs/x.md")) + "## Files\n\n- ~ `docs/x.md` — the page\n";
 		const kept = composeSchemaTwo({ content: agreeing });
 		expect(kept.ok).toBe(true);
-		if (kept.ok) expect(sectionText(kept.body, "File Changes")).toContain("`docs/x.md` — the page");
+		if (kept.ok) expect(sectionText(kept.body, "Files")).toContain("`docs/x.md` — the page");
 
 		// A file the marks name and the section does not is a row a reviewer can act on, not a
 		// preference: `write` refuses it, and a stored plan hand-edited so carries the same row.
-		const disagreeing = markedBody(marks("~ docs/x.md")) + "## File Changes\n\n- ~ `src/other.ts`\n";
+		const disagreeing = markedBody(marks("~ docs/x.md")) + "## Files\n\n- ~ `src/other.ts`\n";
 		const refused = composeSchemaTwo({ content: disagreeing });
 		expect(refused.ok).toBe(false);
 		if (!refused.ok) expect(refused.message).toContain("only the marks: docs/x.md");
@@ -153,7 +147,7 @@ describe("the plan's file marks", () => {
 	test("name the surface a landing promised a file on, or say no surface claimed it", () => {
 		const surfaces = markedFiles(markedBody(marks("~ docs/x.md")));
 		const untouched = filesDeviation(["docs/x.md", "src/gone.ts"], [], SHA, surfaces);
-		expect(untouched?.did).toContain("docs/x.md (promised by ## Context & Reference Patterns)");
+		expect(untouched?.did).toContain("docs/x.md (promised by ## Context)");
 		expect(untouched?.did).toContain("src/gone.ts (no surface claimed it)");
 
 		// Without the marks a caller gets the bare paths, which is what a plan predating them earns.

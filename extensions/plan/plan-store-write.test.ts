@@ -117,7 +117,7 @@ describe("a save that would outgrow its limit", () => {
 	test("is refused before it writes, and the plan is left as it was", async () => {
 		const root = tempDir("pi-plan-write-");
 		const store = createPlanStore(planRepoPi(root), { now: () => FIXED, deferred: planDeferred() });
-		const content = composed("# Plan\n\n## Execution Steps\n\nBody.\n");
+		const content = composed("# Plan\n\n## Steps\n\nBody.\n");
 		const file = await store.write(root, { title: "Tight", content });
 
 		const failure = store.saveFeedback(root, file.path, flood);
@@ -131,7 +131,7 @@ describe("a save that would outgrow its limit", () => {
 		const store = createPlanStore(planRepoPi(root), { now: () => FIXED, deferred: planDeferred() });
 		const file = await store.write(root, {
 			title: "Tight",
-			content: composed("# Plan\n\n## Execution Steps\n\nBody.\n"),
+			content: composed("# Plan\n\n## Steps\n\nBody.\n"),
 		});
 		const rev = pageRevision(file.content);
 
@@ -149,7 +149,7 @@ describe("a save anchored to a revision", () => {
 	test("is refused against another revision, and written against its own", async () => {
 		const root = tempDir("pi-plan-write-");
 		const store = createPlanStore(planRepoPi(root), { now: () => FIXED, deferred: planDeferred() });
-		const content = composed("# Plan\n\n## Execution Steps\n\nBody.\n");
+		const content = composed("# Plan\n\n## Steps\n\nBody.\n");
 		const file = await store.write(root, { title: "Anchored", content });
 
 		await expect(
@@ -173,13 +173,13 @@ describe("a step tick", () => {
 	const BODY = [
 		"# Tick a step",
 		"",
-		"## Goal & Non-Goals",
+		"## Goal",
 		"The plan's steps show which are done.",
 		"",
-		"## Context & Reference Patterns",
+		"## Context",
 		"Steps are read from the todo list and nowhere else.",
 		"",
-		"## Data & Interface Contracts",
+		"## Contracts",
 		"",
 		"— none: no interface moves in this plan",
 		"",
@@ -194,11 +194,11 @@ describe("a step tick", () => {
 		"",
 		"- One body-write seam, a third caller",
 		"",
-		"## Edge Cases & Failure Modes",
+		"## Risks",
 		"",
 		"- A tick could move a digest; it does not",
 		"",
-		"## Definition of Done",
+		"## Done",
 		"",
 		"- A tick leaves the approval byte-identical — run: `bun test extensions/plan/plan-store-write.test.ts`",
 		"",
@@ -207,7 +207,7 @@ describe("a step tick", () => {
 		"- Fold the writers",
 		"- Land the tick",
 		"",
-		"## File Changes",
+		"## Files",
 		"",
 		"- ~ `extensions/plan/plans.ts`",
 		"",

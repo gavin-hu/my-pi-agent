@@ -24,17 +24,17 @@ function note(section: string, quote?: string): PlanNote {
 const BODY = [
 	"# Add rate limiting",
 	"",
-	"## Goal & Non-Goals",
+	"## Goal",
 	"",
 	"The API answers 429 with a retry budget.",
 	"",
 	"- the burst case is not covered",
 	"",
-	"## Edge Cases & Failure Modes",
+	"## Risks",
 	"",
 	"- a burst retries forever",
 	"",
-	"## Execution Steps",
+	"## Steps",
 	"",
 	"1. Add the bucket",
 ].join("\n");
@@ -65,17 +65,17 @@ describe("a note is placed by its section and its quote", () => {
 
 	test("a note with no quote is about the section, so it hangs on its heading", () => {
 		const [placed] = placeNotes(BODY, [note("risks")]);
-		expect(placed?.line).toBe(lineOf("## Edge Cases & Failure Modes"));
+		expect(placed?.line).toBe(lineOf("## Risks"));
 	});
 
 	test("a quote whose words are gone falls to the heading, and the note keeps its quote", () => {
 		const [placed] = placeNotes(BODY, [note("outcome", "a claim this plan no longer makes")]);
-		expect(placed?.line).toBe(lineOf("## Goal & Non-Goals"));
+		expect(placed?.line).toBe(lineOf("## Goal"));
 		expect(placed?.note.quote).toBe("a claim this plan no longer makes");
 	});
 
 	test("the same words in two sections land on the one the note names", () => {
-		const body = BODY.replace("## Execution Steps", "## Execution Steps\n\n- the burst case is covered");
+		const body = BODY.replace("## Steps", "## Steps\n\n- the burst case is covered");
 		const [outcome] = placeNotes(body, [note("outcome", "the burst case")]);
 		const [steps] = placeNotes(body, [note("steps", "the burst case")]);
 		expect(outcome?.line).toBe(lineOf("- the burst case is not covered"));

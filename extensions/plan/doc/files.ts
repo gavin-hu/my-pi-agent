@@ -11,7 +11,7 @@
  * rules keeps importing it from there.
  */
 
-import { itemsOf, lineAttributeOf, sectionText } from "./scan.ts";
+import { itemsOf, lineAttributeOf, sectionBodyOf } from "./scan.ts";
 import { sectionTitle } from "./sections.ts";
 
 /**
@@ -75,15 +75,15 @@ export function filesMarkOf(text: string): Array<{ mark: string; path: string }>
 /**
  * Every file the plan names, with the section that named it, in path order.
  *
- * The marks sit under `## Context & Reference Patterns` — the brief's "Target Files" — so the plan
+ * The marks sit under `## Context` — the brief's "Target Files" — so the plan
  * says which files it touches once, beside what exists, rather than a second time in a section of
- * its own. Path order rather than mark order, because this is what `## File Changes` is composed
+ * its own. Path order rather than mark order, because this is what `## Files` is composed
  * from: the same marks have to compose the same section however the writer ordered them.
  */
 export function markedFiles(body: string): MarkedFile[] {
-	const section = sectionTitle("context");
-	return filesMarkOf(sectionText(body, section) ?? "")
-		.map((file) => ({ ...file, surface: section }))
+	const marks = filesMarkOf(sectionBodyOf(body, "context") ?? "");
+	return marks
+		.map((file) => ({ ...file, surface: sectionTitle("context") }))
 		.sort((a, b) => a.path.localeCompare(b.path));
 }
 
@@ -103,7 +103,7 @@ export function declaredFiles(body: string): string[] {
 
 /** The paths a written `## File changes` section names, in file order. */
 export function writtenFiles(body: string): string[] {
-	const section = sectionText(body, sectionTitle("files"));
+	const section = sectionBodyOf(body, "files");
 	if (section === undefined) return [];
 	return itemsOf(section)
 		.map((item) => {
