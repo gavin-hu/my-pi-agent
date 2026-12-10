@@ -27,6 +27,7 @@ import { randomBytes } from "node:crypto";
 import { linkSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { PROFILE_PREFIX } from "../../../scripts/capture/profile.ts";
+import { reapBrowsers } from "./browsers.ts";
 import { type Budget, DEFAULT_BUDGET, recordPath, readBudget, slotsRoot } from "./dir.ts";
 import { droppedLine, joinedLine, outsideLine, reclaimedLine, runLine, waitingLine } from "./lines.ts";
 
@@ -277,6 +278,12 @@ function slotOf(index: number, path: string, record: LeaseRecord, joined: string
 			released = true;
 			const now = readRecord(path);
 			if (now === undefined || now.fence !== held.fence) return;
+			// The browser this file booted is closed by the time it releases, so the profile beside the
+			// record is debris — and it is this file that leaves it, which is why the settle belongs here.
+			// Measured 2026-12-11: nothing collected a clean close's profile, and eight slots over one
+			// sweep of the package left 763 directories holding 4.9 GB. The fence check above is what keeps
+			// the sweep inside this run's own directory rather than a second pane's, which may boot here next.
+			settleProfiles(dirname(path));
 			rmSync(path, { force: true });
 		},
 	};
@@ -291,16 +298,19 @@ function attempt(root: string, index: number, mine: () => LeaseRecord, budget: B
 		const why = deathOf(held, now, budget, seams);
 		if (why === undefined) return { kind: "busy", held };
 		if (!reclaim(path, held)) return { kind: "busy", held };
-		settleProfiles(dirname(path));
 		seams.log?.(reclaimedLine(index, held.pid, held.tookAt, now, why));
 		const answers = seams.answers ?? (() => true);
 		const joined = held.wsEndpoint !== undefined && answers(held.wsEndpoint) ? held.wsEndpoint : undefined;
+		// Kill before sweeping, and only the browser nobody can reach: one that answers is inherited,
+		// and its profile is the one it is still writing. A profile removed under a running browser is a
+		// directory that browser keeps writing into, which the next boot in this slot inherits.
+		if (joined === undefined) {
+			dropBrowser(index, held.browserPid, seams);
+			settleProfiles(dirname(path));
+		}
 		const record = mine();
 		if (!claim(path, record)) return { kind: "busy", held };
 		if (joined !== undefined) seams.log?.(joinedLine(index, held.pid));
-		// A browser whose run is gone answers on nothing, so it is debris: kill it, then sweep the profile
-		// it was writing to. The join above is the case where the endpoint still answers and is kept.
-		if (joined === undefined) dropBrowser(index, held.browserPid, seams);
 		return { kind: "taken", slot: slotOf(index, path, record, joined) };
 	}
 	const record = mine();
@@ -419,6 +429,11 @@ export function beginRun(options: RunOptions = {}): RunNotice {
 			if (record !== undefined && record.runId !== runId && !alive(record.runId))
 				rmSync(join(dir, name), { force: true });
 		}
+		// A run that begins is the only thing left to collect a killed run's browser. A slot's record dies
+		// with its run and is settled by whoever leases that index next, but a run that held no seat boots
+		// browsers nothing revisits — which is what left 29 mains against a budget of eight. One read of
+		// `browsers/` per run, never one per file.
+		reapBrowsers(root, { alive, log });
 		if (!claimRun(runRecordPath(root, runId), { pid, runId, tookAt: now })) return { announced: undefined };
 		const first = readdirSync(dir)
 			.map((name) => readRun(join(dir, name)))

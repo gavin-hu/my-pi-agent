@@ -79,6 +79,9 @@ describe("the sweep", () => {
 	/**
 	 * A temp root holding stale and fresh profiles both loose and inside the machine's slots, a
 	 * person's Chrome and an experiment.
+	 *
+	 * The `outside/` pair is a run that never got a seat: its profile is as much debris as a slotted
+	 * one, so the same floor governs it and only its directory differs.
 	 */
 	function machine(): { root: string; slots: string; old: string[]; fresh: string[] } {
 		const root = scratch("sweep");
@@ -87,11 +90,15 @@ describe("the sweep", () => {
 		const looseFresh = join(root, `${PROFILE_PREFIX}fresh`);
 		const slottedOld = join(slotDir(slots, 0), `${PROFILE_PREFIX}old`);
 		const slottedFresh = join(slotDir(slots, 1), `${PROFILE_PREFIX}fresh`);
+		const outsideOld = join(slots, "outside", `${PROFILE_PREFIX}old`);
+		const outsideFresh = join(slots, "outside", `${PROFILE_PREFIX}fresh`);
 		const paths = [
 			looseOld,
 			looseFresh,
 			slottedOld,
 			slottedFresh,
+			outsideOld,
+			outsideFresh,
 			join(root, "chromium-profile"),
 			join(root, "measure-run"),
 		];
@@ -100,8 +107,8 @@ describe("the sweep", () => {
 			writeFileSync(join(path, "file"), "x".repeat(10));
 		}
 		const at = new Date(Date.now() - STALE_AFTER_MS - 60_000);
-		for (const path of [looseOld, slottedOld]) utimesSync(path, at, at);
-		return { root, slots, old: [looseOld, slottedOld], fresh: [looseFresh, slottedFresh] };
+		for (const path of [looseOld, slottedOld, outsideOld]) utimesSync(path, at, at);
+		return { root, slots, old: [looseOld, slottedOld, outsideOld], fresh: [looseFresh, slottedFresh, outsideFresh] };
 	}
 
 	test("selects by the profile name and by age, loose or inside a slot, and by nothing else", () => {
@@ -115,7 +122,7 @@ describe("the sweep", () => {
 	test("removes only what it selected: the person's Chrome, the experiment and the fresh profiles survive", () => {
 		const { root, slots, fresh } = machine();
 		const removed = sweep({ root, now: Date.now(), apply: true });
-		expect(removed).toHaveLength(2);
+		expect(removed).toHaveLength(3);
 		expect(readdirSync(root).sort()).toEqual(
 			[basename(slots), "chromium-profile", "measure-run", `${PROFILE_PREFIX}fresh`].sort(),
 		);

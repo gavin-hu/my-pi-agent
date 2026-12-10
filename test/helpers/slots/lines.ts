@@ -52,6 +52,18 @@ export function droppedLine(index: number, pid: number): string {
 }
 
 /**
+ * A browser a dead run left, ended by the next run's reap.
+ *
+ * The owner is named beside the browser because the pair is the identity: the owner says the run is
+ * gone, the browser says what was ended, and the directory says which record asked for it. A browser
+ * the launch could not name is reported as such rather than left silent, since the sweep still happened.
+ */
+export function reapedLine(ownerPid: number, browserPid: number | undefined, dir: string): string {
+	const booted = browserPid === undefined ? "a browser it could not name" : `browser pid ${browserPid}`;
+	return `${SLOT_PREFIX} dropped ${booted} left by pid ${ownerPid}, and swept ${dir}`;
+}
+
+/**
  * A second bare run meeting the first: which run holds the box, for how long, and what that means.
  *
  * It names the pid and the age rather than the load, because a load average is the symptom and the
