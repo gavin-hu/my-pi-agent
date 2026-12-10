@@ -22,6 +22,7 @@ import { docTables } from "./rules/doc-tables.ts";
 import { domReads } from "./rules/dom-reads.ts";
 import { drift } from "./rules/drift.ts";
 import { entryBudget } from "./rules/entry-budget.ts";
+import { importCycles } from "./rules/import-cycles.ts";
 import { layout } from "./rules/layout.ts";
 import { libIndex } from "./rules/lib-index.ts";
 import { moduleSizes } from "./rules/module-sizes.ts";
@@ -60,6 +61,7 @@ export const LAWS: readonly Law[] = [
 	domReads,
 	drift,
 	entryBudget,
+	importCycles,
 	layout,
 	libIndex,
 	moduleSizes,
