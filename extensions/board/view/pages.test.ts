@@ -267,9 +267,9 @@ describe("the client bundle", () => {
 		expect(BOARD_CLIENT_JS).toContain("more.title = beyond.join");
 		expect(BOARD_CLIENT_JS).toContain('el("li", "sr-only", beyond[j])');
 		// The note count and its age, through the same plural the rest of the page counts with;
-		// the age only when it is not the card's own stamp printed twice.
+		// the age only when it is not the moment the stamp beside it already prints.
 		expect(BOARD_CLIENT_JS).toContain('plural(card.notes.length, "note")');
-		expect(BOARD_CLIENT_JS).toContain("ago(last.at) !== ago(card.updatedAt)");
+		expect(BOARD_CLIENT_JS).toContain("ago(last.at) !== ago(drawnAt)");
 		expect(BOARD_CLIENT_JS).toContain('"last note {age} by " + last.by');
 		// What the eye gets on a hover, the keyboard gets described: j/k only ever focuses.
 		expect(BOARD_CLIENT_JS).toContain('title.setAttribute("aria-describedby"');
@@ -279,9 +279,9 @@ describe("the client bundle", () => {
 	});
 
 	test("keeps a stamp's own wording, so two ages on one card read as two facts", () => {
-		// A card now shows when it was written to and when its last note landed; a ticker
-		// that assumed "updated" would relabel the second one within a minute.
-		expect(BOARD_CLIENT_JS).toContain('board.stamp(card.updatedAt, "updated {age}")');
+		// The face's age is the lane's, and a pre-log card keeps the write's own age and wording: two wordings.
+		expect(BOARD_CLIENT_JS).toContain('board.stamp(drawnAt, "in this lane {age}")');
+		expect(BOARD_CLIENT_JS).toContain('board.stamp(drawnAt, "updated {age}")');
 		expect(BOARD_CLIENT_JS).toContain('node.setAttribute("data-at-title", wording)');
 		expect(BOARD_CLIENT_JS).toContain("sentence(wording, age)");
 	});
