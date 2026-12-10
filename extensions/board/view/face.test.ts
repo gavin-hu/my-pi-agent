@@ -348,7 +348,7 @@ describe.skipIf(CHROME === undefined)("the card face", () => {
 			// The lane's moment, not the write's: the stamp is the transition this card entered its lane on,
 			// in the dialog's own words, so one fact has one phrase on both surfaces.
 			expect(face.wording).toBe("in this lane {age}");
-			expect(face.at).toBe(laneSince(record as NonNullable<typeof record>));
+			expect(face.at).toBe(laneSince(record as NonNullable<typeof record>) ?? -1);
 			expect(face.at).not.toBe(record?.updatedAt);
 			// And the note is a different fact, so it appears beside it rather than replacing it: the count's own
 			// stamp names the note's age, and its hover says whose note it was.
