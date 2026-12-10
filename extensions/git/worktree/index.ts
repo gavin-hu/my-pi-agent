@@ -21,9 +21,8 @@
  */
 
 import { existsSync } from "node:fs";
-import { fileURLToPath } from "node:url";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
-import { isExtensionEnabled } from "../../../lib/host/env.ts";
+import { isExtensionAreaEnabled } from "../../../lib/host/env.ts";
 import { realPathOfNearest } from "../../../lib/host/real-path.ts";
 import { GLYPHS } from "../../../lib/surface/tui/glyphs.ts";
 import type { Teardown } from "../../../lib/host/teardown.ts";
@@ -82,6 +81,7 @@ export function formatWorktreeSection(state: WorktreeState): string {
 }
 
 export function registerWorktree(pi: ExtensionAPI, { entryPath, createBuiltin }: WorktreeRegistration): void {
+	if (!isExtensionAreaEnabled("worktree", "git")) return;
 	registerRootTools(pi, { getRoot, getSkipOverrides }, { createBuiltin });
 	/** The close seam, loaded with the first shutdown that has a lock to release. */
 	let teardown: Teardown | undefined;
@@ -272,10 +272,4 @@ export function registerWorktree(pi: ExtensionAPI, { entryPath, createBuiltin }:
 
 	registerTools(pi);
 	registerCommands(pi);
-}
-
-/** Pi extension entrypoint. */
-export default function worktreeExtension(pi: ExtensionAPI): void {
-	if (!isExtensionEnabled("worktree")) return;
-	registerWorktree(pi, { entryPath: realPathOfNearest(fileURLToPath(import.meta.url)) });
 }

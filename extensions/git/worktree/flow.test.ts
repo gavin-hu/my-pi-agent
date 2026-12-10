@@ -30,7 +30,7 @@ import {
 	type WorktreeHarness,
 } from "../../../test/helpers/fixtures/worktree.ts";
 import { analyzeBashCommand, guardFileTool, guardPowershellTool, isUnverifiable, resolveUnder } from "./guard.ts";
-import worktreeExtension from "./index.ts";
+import { registerWorktree } from "./index.ts";
 import { loadRegistry, registryFileFor } from "./registry.ts";
 import { ROOT_TOOL_NAMES } from "./root-tools.ts";
 import { ENV_BRANCH, ENV_MAIN, ENV_ROOT } from "./runtime.ts";
@@ -604,7 +604,7 @@ describe("extension registration", () => {
 	test("registers nothing when disabled through PI_DISABLED_EXTENSIONS", async () => {
 		await withEnv({ [ENV_DISABLED_EXTENSIONS]: "worktree" }, () => {
 			const { pi, tools, commands, flags, handlers } = createFakePi();
-			worktreeExtension(pi);
+			registerWorktree(pi, { entryPath: "/repo/extensions/git/index.ts" });
 			expect(tools.size).toBe(0);
 			expect(commands.size).toBe(0);
 			expect(flags.size).toBe(0);

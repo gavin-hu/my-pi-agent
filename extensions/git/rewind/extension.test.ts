@@ -19,7 +19,7 @@ import {
 	setupRewind as setup,
 } from "../../../test/helpers/fixtures/rewind.ts";
 import { runSlowSuites } from "../../../test/helpers/slow-suite.ts";
-import rewindExtension from "./index.ts";
+import { registerRewind } from "./index.ts";
 import { createSnapshot } from "./transport/snapshot.ts";
 
 const cleanups: string[] = [];
@@ -32,7 +32,7 @@ describe("registration", () => {
 		await withEnv({ [ENV_DISABLED_EXTENSIONS]: "rewind" }, () => {
 			const { pi, commands, handlers } = createFakePi();
 
-			rewindExtension(pi);
+			registerRewind(pi);
 
 			expect(commands.size).toBe(0);
 			expect(handlers.size).toBe(0);
@@ -42,7 +42,7 @@ describe("registration", () => {
 	test("registers the rewind command and the lifecycle events", () => {
 		const { pi, commands, handlers } = createFakePi();
 
-		rewindExtension(pi);
+		registerRewind(pi);
 
 		expect(commands.has("rewind")).toBe(true);
 		expect(commands.has("checkpoint")).toBe(false);
