@@ -55,13 +55,13 @@ the whole turn rather than for the breath that one lasts.
 **Joining.** `/team join <label>` names this session; a bare join draws the first free
 `team.teammates` name, and `--take` replaces a live peer wearing one. One live record keeps a name — the
 older start wins — so a session nobody named is drawn by the tail of its id and addresses nothing. A
-join asks for `wake`, so a message, an ask or a sign starts an idle teammate's turn. A join is what puts
-`board`, `card`, `git` and `session` in the model's tool list: a session the bus holds a record of is
-offered them the turn after it lands.
+join asks for `wake`, so a message, an ask or a sign starts an idle teammate's turn. A join is what
+opens `board`, `card`, `git` and `session` to this session: the tools are registered in every session
+(the build's, not the roster's), and until the join lands every one of their calls answers with the door.
 
 **Leaving.** `/team leave` drops the record, its name and its claims, refusing while a card or the seat
-is yours and naming the door that frees it (`card release 4`, `/lead drop`). A leave is what takes those
-four tools away at the next turn. A name an earlier release retired stays retired in `<board>/team.json`,
+is yours and naming the door that frees it (`card release 4`, `/lead drop`). A leave closes those four
+surfaces again — the tools stay, and each call is refused with the reason. A name an earlier release retired stays retired in `<board>/team.json`,
 so a leave frees a name without freeing a decision.
 
 **A debt that waits.** An ask nobody answers is a debt once an hour has passed (`ASK_BOUND_MS`), and the

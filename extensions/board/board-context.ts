@@ -24,7 +24,7 @@ import type { ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { plural } from "../../lib/base/text.ts";
 import { type Card, holds } from "../../lib/record/board/card.ts";
 import { cardRef } from "../../lib/record/board/card.ts";
-import { JOIN_DOORS } from "../../lib/record/team/join.ts";
+import { ROUND_CLOSED } from "../../lib/base/round.ts";
 import { laneFacts } from "./card/view.ts";
 import { reasonFor } from "./card/reason.ts";
 import { actorOf, type BoardSession } from "./card/session.ts";
@@ -46,17 +46,19 @@ export const MAX_BULLET_CHARS = 200;
 const MORE_RESERVE = "\n- and 99 more".length;
 
 /**
- * What a turn says when this session is offered no `board` tool.
+ * What a turn says while this session is on no team.
  *
- * The tool is absent, so this sentence is the only thing that says a board exists here and how to
- * get one: without it a model reads the gap as "this Pi has no board" and keeps its list in
- * memory, which is the failure the whole gate has to avoid. It names the same two doors the
- * refusal names — one constant, `JOIN_DOORS` — so a reader is never sent to a door their build
- * does not have. One line, inside the message's own ceiling, and the caller pays it only while the
- * tool is withheld.
+ * The tools are registered in every session (#1621), so this line is not what tells a model the
+ * surface exists — the description does, in the same words. What it adds is the fact the description
+ * cannot know: *this* session is on no team, on *this* turn. Without it a model reads a refusal as a
+ * broken tool, and a reader who never looks at `/team` never learns there is a round at all.
+ *
+ * It prints `ROUND_CLOSED` verbatim — the sentence the description opens with and the refusal
+ * answers with — so a closed surface cannot be described one way where a model plans and another
+ * where it is refused. One line, inside the message's own ceiling.
  */
 export function doorContext(): string {
-	return `${BOARD_CONTEXT_MARKER} This board is not yours yet: join with ${JOIN_DOORS}.`;
+	return `${BOARD_CONTEXT_MARKER} ${ROUND_CLOSED}`;
 }
 
 /** The cards this session holds and has not finished, in lane order and then by id. */

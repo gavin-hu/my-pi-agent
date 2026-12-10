@@ -24,8 +24,9 @@ rather than waiting.
 ## A round, in order
 
 1. **Join.** `/team join <label>` puts a session on the team, and `/lead take` then seats it.
-   Its `board` and `card` tools arrive at the next turn — a session on no team is offered
-   neither. A join asks for `wake`, so a handoff or a sign starts an idle teammate's turn.
+   The `board` and `card` tools are in every session's list, open only to a member: until the join,
+   each call answers the door — `/team join <label>` — and a turn on no team says so in its line. A
+   join asks for `wake`, so a handoff or a sign starts an idle teammate's turn.
 2. **Put the work on the board.** `board add` lands a card in `backlog`, where nobody holds it.
 3. **Take one card.** `card take 4` moves it to `plan` for this session, or the lead hands it
    over with `card hand 4 to billing-core`.

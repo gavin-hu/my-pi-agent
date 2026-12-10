@@ -1,5 +1,5 @@
 /**
- * Membership: who is on the team, how a session gets on it, and which tools that offers.
+ * Membership: who is on the team, how a session gets on it, and what a member may reach.
  *
  * Three questions, one fact. `onTeam` reads the bus's own record for this session and answers yes or
  * no — the row its transcript id names, else the row this process serves, because a `/new` replaces
@@ -7,9 +7,13 @@
  * that mean to are the ones that ask it — `/team join` (the one door that renames, because a typed
  * label is a rename) and `/lead`, whose seat joins as the name it writes. `/board` joins nobody: it
  * reads this team and names the door (#1053). Every other door asks
- * `onTeam` first, so a card is claimed inside a team or not at all. `createMemberTools` spends
- * the same fact on the model's tool list: the tool a session is offered exists while it is on
- * the team and is absent while it is not.
+ * `onTeam` first, so a card is claimed inside a team or not at all.
+ *
+ * What membership no longer decides is which tools exist (#1621). It is a fact about *reach* — mail,
+ * claims, the seat, a card's owner — and a tool a session may not use is registered anyway and closed
+ * by a sentence (`lib/base/round.ts`), answered at the call (`extensions/board/card/call.ts`). The
+ * list this module used to write every turn is the build's, so a reload, a resume and a crash cannot
+ * disagree about what the model was told it had.
  *
  * Being on the team is read from the bus's record, never from the standing alone: a standing
  * says a join once answered `ok`, and stays true after the bus stops, after the TTL prunes the
@@ -30,17 +34,17 @@
  * when the label differs: the page serves as the seat, so opening it renames a session that
  * held another name, while a session already seated asks nothing.
  *
- * `lib/` is value-only, so the session and the join arrive as parameters, exactly as the store
- * does for the tools — and `createMemberTools` keeps its per-process memory in its own closure,
- * never in a module variable.
+ * `lib/` is value-only, so the session and the join arrive as parameters, exactly as the store does
+ * for the tools — and nothing here keeps per-process memory in a module variable.
  */
 
-import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
+import type { ExtensionContext } from "@earendil-works/pi-coding-agent";
+import { JOIN_DOORS } from "../../base/round.ts";
 import { messageOf } from "../../base/errors.ts";
 import { type Membership, type MembershipSeams, membershipOf } from "../session/membership.ts";
 import { type RosterSession, rosterStateOf } from "../session/roster.ts";
 import { teammateOf } from "./teammate.ts";
-import { busLoaded, NO_BUS_ERROR, type Register, type Registered, type RegisterInput } from "../session/client.ts";
+import { NO_BUS_ERROR, type Register, type Registered, type RegisterInput } from "../session/client.ts";
 import { stateOfRecord, type TeamState, type TeamStanding } from "./who.ts";
 import type { NamePool, Wearer } from "./name.ts";
 import { type Retirement } from "./retirement.ts";
@@ -273,13 +277,16 @@ export async function onTeam(session: JoinSession, ctx: ExtensionContext): Promi
 }
 
 /**
- * The two doors onto the team, written once.
+ * The two doors onto the team, written once — on the floor, and re-exported here.
  *
- * Two sentences send a reader at them — the refusal a gated door prints, and the line a turn
- * start draws for a session on no team — and a pair that drifted would send half a reader at a
+ * They moved to `lib/base/round.ts` when the tool descriptions became a reader: a description is
+ * registered before any store is opened, so it may import a constant from the floor and may not
+ * import the roster it was first written beside. Two sentences send a reader at these doors — the
+ * refusal a gated door prints, and the line a turn start draws for a session on no team — and the
+ * third is a surface that exists but is closed. A pair that drifted would send half a reader at a
  * door their build does not have (`team` off leaves `/board`; a bus off leaves neither).
  */
-export const JOIN_DOORS = "`/team join <label>`, or `/lead take` to hold the seat";
+export { JOIN_DOORS };
 
 /**
  * What a door says when the gate refuses: the cause, nothing written, and where to go.
@@ -305,69 +312,6 @@ export function causeOf(answer: Membership): string | undefined {
 /** The refusal a gated door prints: the cause, and the two doors, in the order a reader acts on them. */
 export function notOnTeam(answer: Membership): string {
 	return `Not on the team: ${causeOf(answer)}. Join with ${JOIN_DOORS}.`;
-}
-
-/**
- * Put one name in the active set, or take it out, leaving every other name where it is.
- *
- * Idempotent, and silent when the host already agrees: a `setActiveTools` call re-declares the
- * tool list to the model, so a sync that wrote every turn would spend a prompt delta on a state
- * that had not changed. `lib/tool-set.ts` owns the same surgery for a mode's whole set; this is
- * the one name a membership offer moves, kept beside its only caller.
- */
-function setToolActive(host: Pick<ExtensionAPI, "getActiveTools" | "setActiveTools">, name: string, on: boolean): void {
-	const active = host.getActiveTools();
-	if (active.includes(name) === on) return;
-	host.setActiveTools(on ? [...active, name] : active.filter((entry) => entry !== name));
-}
-
-/** What the model's tool list is offered, and how to keep it in step with the team. */
-export interface MemberTools {
-	/**
-	 * Offer the names when this session is on the team, withdraw them when it is not.
-	 *
-	 * Called where a turn starts, and idempotent: it writes only when the state it wants differs
-	 * from the one it last applied, so a user who turns a tool off themselves keeps it removed until
-	 * their membership changes. The answer is whether the names are offered now,
-	 * for a caller that has something to say only while they are not — the board's door line.
-	 */
-	sync(ctx: ExtensionContext): Promise<boolean>;
-}
-
-/** What a surface says about itself: the names it offers, and whether a run with no bus keeps them. */
-export interface MemberToolsOptions {
-	/**
-	 * Offer the names even with no bus loaded: the board is a work list before it is a team, so a
-	 * solo session keeps it. A team verb has no such answer — nothing can be handed over.
-	 */
-	solo: boolean;
-}
-
-/**
- * The tool a session is offered, as the team's own question: on it, or not.
- *
- * The one place the model's tool list is decided for these surfaces. It asks `onTeam` — never the
- * standing, and never a join — so availability is the same fact the doors gate on, and it keeps
- * the last state it applied in its own closure: a level-triggered write every turn would undo a
- * user's own removal, which is the trap the worktree's overrides already warn about.
- */
-export function createMemberTools(
-	pi: Pick<ExtensionAPI, "getActiveTools" | "setActiveTools" | "getAllTools">,
-	session: JoinSession,
-	names: readonly string[],
-	options: MemberToolsOptions,
-): MemberTools {
-	/** The state last written, so a turn that changes nothing writes nothing. */
-	let offered: boolean | undefined;
-	return {
-		async sync(ctx) {
-			const wanted = (options.solo && !busLoaded(pi)) || (await onTeam(session, ctx));
-			if (wanted === offered) return wanted;
-			offered = wanted;
-			for (const name of names) setToolActive(pi, name, wanted);
-			return wanted;
-		},
-	};
 }
 
 /**
