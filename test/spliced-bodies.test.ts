@@ -375,6 +375,29 @@ function takesOwn(text: string, name: string): boolean {
 }
 
 /**
+ * Every `pageSource(x)` call that is not inside an `*_JS` declaration.
+ *
+ * The declaration form is the convention, not the whole truth: four sites splice from inside a
+ * function (`source: pageSource(next)`), and they carry no list at all — so a helper they name has
+ * no way to travel, and the rule for them is simply "the body names nothing private".
+ */
+function inlineSpliced(input: Readonly<Record<string, string>>): { file: string; name: string }[] {
+	const declared = new Map<string, Set<string>>();
+	for (const declaration of spliceDeclarations(input)) {
+		declared.set(declaration.file, new Set([...(declared.get(declaration.file) ?? []), ...declaration.names]));
+	}
+	const sites: { file: string; name: string }[] = [];
+	for (const file of Object.keys(input).sort()) {
+		for (const match of (input[file] ?? "").matchAll(/(?:pageSource|moduleSource)\(\s*([A-Za-z_$][\w$]*)\s*\)/g)) {
+			const name = match[1] ?? "";
+			if (declared.get(file)?.has(name)) continue;
+			sites.push({ file, name });
+		}
+	}
+	return sites;
+}
+
+/**
  * The spliced bodies that resolve a name their page does not hold, as `file: name calls helper`.
  *
  * A body crosses as one function's text (`pageSource` returns `String(fn)`), so a call to a helper
@@ -392,7 +415,11 @@ function uncarried(input: Readonly<Record<string, string>>): string[] {
 	for (const file of Object.keys(input)) privates.set(file, privateNames(input[file] ?? ""));
 	const index = bodiesIn(input);
 	const offenders: string[] = [];
-	for (const splice of spliceDeclarations(input)) {
+	const sites: Carried[] = [
+		...spliceDeclarations(input),
+		...inlineSpliced(input).map((site) => ({ ...site, line: 0, names: [site.name] })),
+	];
+	for (const splice of sites) {
 		const carried = new Set(splice.names);
 		for (const name of splice.names) {
 			for (const body of index.get(name) ?? []) {
@@ -400,7 +427,9 @@ function uncarried(input: Readonly<Record<string, string>>): string[] {
 					if (carried.has(helper) || takesOwn(body.head ?? "", helper) || takesOwn(body.text, helper)) continue;
 					if (!names(body.text, helper)) continue;
 					offenders.push(
-						`${body.file}: ${name} calls \`${helper}\`, which ${splice.file}:${splice.line} does not carry`,
+						splice.line === 0
+							? `${body.file}: ${name} calls \`${helper}\`, and \`${splice.file}\` splices it with no list to carry one`
+							: `${body.file}: ${name} calls \`${helper}\`, which ${splice.file}:${splice.line} does not carry`,
 					);
 				}
 			}
@@ -534,16 +563,37 @@ describe("the bodies a page receives", () => {
 		expect(uncarried(sources()), "a spliced body names a helper its page does not hold").toEqual([]);
 	});
 
-	test("are read by a scan that found the tree's own carried lists", () => {
-		// A guard over an empty list is the failure this suite exists to avoid: if the declaration scan
-		// stops matching, the check above passes on nothing. The three carried sites are the proof it
-		// still reads a splice, and the count is the proof it read the tree.
-		const declarations = spliceDeclarations(sources());
+	test("are read at every call site, not only at the ones this check likes", () => {
+		// A guard over the sites it happens to know is a spot check. Every call is counted: the names
+		// a declaration splices plus the sites spliced from inside a function must equal the tree's
+		// own `pageSource(`/`moduleSource(` occurrences, so a call this scan cannot read — a ternary
+		// argument, a new convention — reds here instead of passing unchecked.
+		const input = sources();
+		const declarations = spliceDeclarations(input);
 		expect(declarations.length).toBeGreaterThan(20);
-		const carried = new Map(declarations.map((declaration) => [declaration.file, declaration.names]));
-		expect(carried.get("lib/record/board/sign.ts")).toContain("promiseDigest");
-		expect(carried.get("extensions/plan/web/web-keys.ts")).toContain("surfaceOf");
-		expect(carried.get("extensions/plan/web/web-band.ts")).toContain("bandDocument");
+		// A call whose argument this scan cannot name is a body nothing here reads: the rule above is
+		// written for identifiers, so a computed one has to red rather than pass as zero.
+		const computed: string[] = [];
+		for (const file of Object.keys(input).sort()) {
+			const text = input[file] ?? "";
+			for (const match of text.matchAll(/(?:pageSource|moduleSource)\(\s*([^)]*)\)/g)) {
+				// The splicer's own declaration is a signature, not a call.
+				const before = text.slice(Math.max(0, (match.index ?? 0) - 24), match.index ?? 0);
+				if (/function\s+$/.test(before)) continue;
+				const argument = (match[1] ?? "").trim();
+				if (!/^[A-Za-z_$][\w$]*$/.test(argument)) computed.push(`${file}: splices \`${argument}\``);
+			}
+		}
+		expect(computed, "a spliced body is named, so this scan can read it").toEqual([]);
+		// And the sites spliced from inside a function are found: they are the four this rule would
+		// otherwise miss, and a tree where that list is empty is a tree whose scan stopped working.
+		expect(inlineSpliced(input).length).toBeGreaterThan(0);
+		// And the three sites that already carry their helpers are read, so the count above is not
+		// satisfied by two empty lists.
+		const lists = new Map(declarations.map((declaration) => [declaration.file, declaration.names]));
+		expect(lists.get("lib/record/board/sign.ts")).toContain("promiseDigest");
+		expect(lists.get("extensions/plan/web/web-keys.ts")).toContain("surfaceOf");
+		expect(lists.get("extensions/plan/web/web-band.ts")).toContain("bandDocument");
 	});
 
 	test("fails a body that calls a helper beside it, and passes one that carries it", () => {
