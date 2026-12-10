@@ -11,6 +11,7 @@
  */
 
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
+import { messageOf } from "../../base/errors.ts";
 
 export interface GitResult {
 	stdout: string;
@@ -91,12 +92,58 @@ export function createExecRunner(pi: Pick<ExtensionAPI, "exec">): RunGit {
 	};
 }
 
+/**
+ * One git call's answer: the exit, both streams as the host gave them, and the one derived fact a caller
+ * branches on.
+ *
+ * `killed` is deliberately not carried. A call that was killed reports a non-zero exit anyway, which is
+ * the answer every caller already handles, and nothing outside a landing's own type reads the flag.
+ */
+export interface GitAnswer {
+	ok: boolean;
+	stdout: string;
+	stderr: string;
+	code: number;
+}
+
+/**
+ * Ask git once, and answer rather than throw.
+ *
+ * Three callers used to fold this differently — one threw, one returned a union and re-derived the fallback
+ * at every call site, one caught the throw into a string — so this is the one seam they read. A runner that
+ * throws is an answer too: the host's failure is `ok: false` with its message in `stderr`, which is what a
+ * caller quoting "what went wrong" prints.
+ */
+export async function askGit(runGit: RunGit, args: string[], options: RunGitOptions): Promise<GitAnswer> {
+	try {
+		const result = await runGit(args, options);
+		return { ok: result.code === 0, stdout: result.stdout, stderr: result.stderr, code: result.code };
+	} catch (error) {
+		return { ok: false, stdout: "", stderr: messageOf(error), code: 1 };
+	}
+}
+
+/**
+ * What went wrong, in the words a caller prints: stderr, then stdout, then the sentence the caller owns.
+ *
+ * The fallback is an argument rather than invented here, because it names the verb the caller ran — and
+ * because the sentence a throw has always used ("git add exited with code 2" for a `git worktree add` that
+ * failed past its first word) is a quirk this seam keeps until a card of its own changes it.
+ */
+export function gitDetail(answer: GitAnswer, fallback: string): string {
+	return (answer.stderr || answer.stdout).trim() || fallback;
+}
+
+/** Everything git said, folded: stdout then stderr, trimmed — which is what a landing quotes. */
+export function gitTranscript(answer: GitAnswer): string {
+	return `${answer.stdout}${answer.stderr}`.trim();
+}
+
 /** Run git and throw {@link GitError} on a non-zero exit. */
 export async function runGitOrThrow(runGit: RunGit, args: string[], options: RunGitOptions): Promise<string> {
-	const result = await runGit(args, options);
-	if (result.code !== 0) {
-		const detail = (result.stderr || result.stdout).trim() || `git ${args[0]} exited with code ${result.code}`;
-		throw new GitError(detail, result.code);
+	const answer = await askGit(runGit, args, options);
+	if (!answer.ok) {
+		throw new GitError(gitDetail(answer, `git ${args[0]} exited with code ${answer.code}`), answer.code);
 	}
-	return result.stdout;
+	return answer.stdout;
 }
