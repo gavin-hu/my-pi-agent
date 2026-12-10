@@ -2,18 +2,18 @@
 
 A model that cannot find a tool does not stop: it writes forty lines of Python in
 a shell, in a language your repository does not use, and answers a slightly
-different question. This extension puts the roster in front of it at the start of
-every turn, refuses a shell *program* at the call, and answers with the tool, the
-install line, or a question to you.
+different question. This extension keeps the model on its tools: it refuses a
+shell *program* at the call, and answers with the tool, the install line, or a
+question to you.
 
-It never runs a tool on the model's behalf. It **declares** what the session can
-do and **refuses** what is not one of those things.
+It never runs a tool on the model's behalf. It **refuses** what is not one of
+those things, and **names** the one that is.
 
 ## What you can do
 
 | What you want | What to do |
 |---|---|
-| The model to reach for `read`/`edit`/`git` instead of `cat`/`sed -i`/a script | Nothing: the roster is in front of it each turn, and a program is refused with the tool that owns the job |
+| The model to reach for `read`/`edit`/`git` instead of `cat`/`sed -i`/a script | Nothing: the gate's lines are in front of it each turn, and a program is refused with the tool that owns the job |
 | To see what this session can do | `/capability` |
 | To let one fragment through | `/capability snippets` — until the session ends, or you say it again |
 | To stop the gate entirely | `/capability off`, or `PI_DISABLED_EXTENSIONS=capability` |
@@ -31,18 +31,20 @@ comes back with one `question` naming the install line, not with a script.
 
 ## Reference
 
-The five lines every turn starts with:
+The block every turn starts with:
 
 ```text
 Capabilities: use a tool before a shell command.
 
-tools    read · edit · write · grep · find · ls · read_doc · open_path · code_review
-         git · worktree · job · watch · web_search · web_fetch · question · subagent
-         plan · todo · goal · board · card · session · memory · send_wechat
 refused  a program in bash: -c · -e · heredoc · sed -i · curl|sh · npx without a version
 missing  ask with `question`, naming the install: magick · ffmpeg · jq · pandoc · 7z · tesseract
 escape   /capability snippets (allow a fragment this session) · /capability off (stop the gate)
 ```
+
+It names no tool, on purpose. The list of what this session can do is Pi's own
+tool block, printed beside this one from the tools the session actually has; a
+copy kept by hand here drifts, and a refusal that names a tool you do not have is
+worse than a refusal that names none.
 
 What is refused, as families rather than spellings, so changing interpreter
 changes nothing:
@@ -69,12 +71,15 @@ register knows the program, and asking you when it does not. The register's line
 are Homebrew's, as this page states them; another platform's are yours to
 substitute.
 
-The command: `/capability` prints the state and the five lines, `on` and `off`
-move the gate, `snippets` allows a fragment for the rest of the session. Nothing
-is stored: the state is the session's, so a `/resume` starts with the gate on.
+The command: `/capability` prints the state and the block, `on` and `off` move
+the gate, `snippets` allows a fragment for the rest of the session. Nothing is
+stored: the state is the session's, so a `/resume` starts with the gate on.
 
 ## Limits
 
+- The tool list is not this extension's: it prints the rule, the installs and the
+  door, and names tools only inside a refusal. What this session has is Pi's own
+  tool block, which cannot drift from the tools it registered.
 - `powershell` is not judged. The grammar is POSIX shells'; a second one is a
   second table, and it is not here yet.
 - There is no `command -v` probe: the shell's own `command not found` and exit code

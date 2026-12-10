@@ -8,7 +8,7 @@
 
 import { describe, expect, test } from "bun:test";
 import { refusal } from "./packet.ts";
-import { COMMANDS, TOOLS } from "./register.ts";
+import { COMMANDS, hintFor } from "./register.ts";
 import type { Family, Fragment } from "./shape.ts";
 
 const fragment = (family: Family, quote = "python3 -c print(1)", extra: Partial<Fragment> = {}): Fragment => ({
@@ -53,7 +53,8 @@ describe("every refusal", () => {
 
 describe("the replacement", () => {
 	test("is the register's tool when the command is about a document", () => {
-		const text = refusal(fragment("program", "python3 -c print(open('report.pdf').read())"), TOOLS[6]);
+		const command = "python3 -c print(open('report.pdf').read())";
+		const text = refusal(fragment("program", command), hintFor(command));
 		expect(text.split("\n")[1]).toBe("use `read_doc` for that.");
 	});
 
