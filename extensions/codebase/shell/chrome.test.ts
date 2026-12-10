@@ -172,11 +172,12 @@ describe("the rail and the column", () => {
 	});
 
 	test("leaves the collapse and its band to the shell", () => {
-		// The shell's collapse owns the summary chrome now, in the shell layer, so the band keeps its
-		// one row at every page's width and this page stops copying a kit rule into its own layer.
-		// One body of that rule in the sheet: the shell's collapse, and no page copy beside it.
-		expect(BROWSE_CSS.match(/\.bf-app__sidebar \.bf-panel__summary/g)?.length).toBe(1);
-		expect(BROWSE_CSS).not.toContain("collapsedShell(");
+		// The shell's collapse owns the summary chrome, in the shell layer, so the band keeps its one row
+		// at every page's width and this page does not copy a kit rule into its own layer. The page does
+		// re-state the collapse itself, at the width the whole page folds at (900, the diff's), which is
+		// the one body a page layer may add: a later layer is the only place that can beat the shell's.
+		expect(BROWSE_CSS.match(/\.bf-app__sidebar \.bf-panel__summary/g)?.length).toBe(2);
+		expect(BROWSE_CSS).toContain("@media (max-width:900px){");
 		expect(WEB_SHELL_CSS).toContain(".bf-app__sidebar .bf-panel__summary{display:flex");
 	});
 
