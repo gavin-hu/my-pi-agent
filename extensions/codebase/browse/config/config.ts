@@ -97,8 +97,15 @@ export function normalizeConfig(
 }
 
 /** Load the effective config for a working directory. */
-export function loadConfig(cwd: string): ServeConfig {
-	const block = codebaseBlock("browse", cwd);
-	if (block !== undefined) return normalizeConfig(block);
-	return loadConfigSection(cwd, "file-browse", DEFAULT_CONFIG, normalizeConfig);
+export function loadConfig(cwd: string, agentDir?: string): ServeConfig {
+	const block = codebaseBlock("browse", cwd, agentDir);
+	// Key by key: a key the `codebase.browse` block names wins, and every key it omits is still
+	// read from the old `file-browse` section, then from the defaults.
+	return loadConfigSection(
+		cwd,
+		"file-browse",
+		DEFAULT_CONFIG,
+		(raw, base) => normalizeConfig({ ...raw, ...block }, base),
+		{ ...(agentDir === undefined ? {} : { agentDir }) },
+	);
 }
