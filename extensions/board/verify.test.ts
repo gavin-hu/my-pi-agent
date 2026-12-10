@@ -11,8 +11,8 @@
  */
 
 import { afterAll, describe, expect, test } from "bun:test";
-import { mkdirSync, realpathSync, writeFileSync } from "node:fs";
-import { dirname, join } from "node:path";
+import { realpathSync } from "node:fs";
+import { join } from "node:path";
 import {
 	agreed,
 	bench,
@@ -30,33 +30,14 @@ import { makeTempTracker } from "../../test/helpers/git.ts";
 import { ENV_ROOT } from "../../lib/host/env.ts";
 import { speaks } from "../../lib/record/board/sign.ts";
 import { actorOf } from "./card/session.ts";
-import { noSizeGatesSentence, SIZE_GATES, SIZE_GATE_FILES } from "./card/verify.ts";
 
 afterAll(flushFixture);
 
 /** The command a card's contract names in these cases, and its one run. */
 const VERIFY = "bun run check";
 
-/**
- * What a bench records about the gate: its temp root keeps no `test/` directory, so the repository's
- * size gates are skipped — named, because the sign owes that fact to whoever reads it later (#481).
- */
-const NO_SIZE_GATES = noSizeGatesSentence([...SIZE_GATE_FILES]);
-
 /** The words the review signs: the fixture's title `One`, no paths, so the door's own name. */
 const SUBJECT = "merge(board): One (#1)";
-
-/** A temp tree that does keep the gates: the two files, empty, are all the rule looks for. */
-function treeWithGates(): string {
-	const root = tempDir("pi-repo-gates-");
-	mkdirSync(join(root, "test"), { recursive: true });
-	for (const file of SIZE_GATE_FILES) {
-		// The gate's file sits under `test/gates/` now, so its directory comes with it.
-		mkdirSync(dirname(join(root, file)), { recursive: true });
-		writeFileSync(join(root, file), "");
-	}
-	return root;
-}
 
 /** A card in `execute` whose contract names `verify`, or one that names no command. */
 async function running(who: { lead: Session; peer: Session }, verify?: string): Promise<void> {
@@ -87,25 +68,24 @@ describe("a spot-check whose contract names a command", () => {
 			exit: 0,
 			at: NOW,
 			root,
-			sizeGates: { skipped: NO_SIZE_GATES },
 			subject: SUBJECT,
 		});
 		// No signature is written: the call is the ask, and the card keeps the run for whoever signs.
 		expect(reviewed.details.card?.review).toBeUndefined();
 	});
 
-	test("runs and records the gate a repository keeps, and says it did", async () => {
-		// The other half of #481: the repository that owns the gates must be signed exactly as before —
-		// the gate first, then the card's line — and the sign now says the gate ran rather than leaving
-		// a reader to infer it from a green record.
+	test("a red check is the only thing that runs a declared gate, and it says whose failure it is", async () => {
+		// The pre-run is gone: a green review starts one process, the card's own line. The repository's
+		// gate is a diagnosis, so it is reached only through a failure — which no bench here can make
+		// without a red command, so what this case holds is the absence: nothing before the card's line.
 		const run = runner();
-		const who = bench({ verify: run }, { cwd: treeWithGates() });
+		const who = bench({ verify: run });
 		await running(who, VERIFY);
 		const reviewed = await who.peer.callCard({ action: "present", id: "1" });
 		expect(reviewed.isError).toBeFalsy();
-		expect(run.ran).toEqual([SIZE_GATES, VERIFY]);
-		expect(reviewed.details.card?.contract?.request?.verified?.sizeGates).toEqual({ ran: true });
-		// No clause for it: the run line names the command, and only a gate that did not run is news.
+		expect(run.ran).toEqual([VERIFY]);
+		// Nothing about a gate rides the record: no pre-run happened, so no field claims one.
+		expect(reviewed.details.card?.contract?.request?.verified?.sizeGates).toBeUndefined();
 		expect(boardResultText(reviewed)).not.toContain("size gates");
 	});
 
@@ -229,8 +209,6 @@ describe("a spot-check whose contract names a command", () => {
 		// The bench has no git, so there is no commit: the tree is still the one it ran in.
 		expect(reviewed.details.card?.contract?.request?.verified?.sha).toBeUndefined();
 		expect(boardResultText(reviewed)).toContain(`ran \`${VERIFY}\` in ${root} (exit 0)`);
-		// The sign says which gate did not run, because nothing else on the card can say it (#481).
-		expect(boardResultText(reviewed)).toContain(`size gates: skipped (${NO_SIZE_GATES})`);
 	});
 
 	test("inside a worktree, the run, the commit, and the record are the worktree's", async () => {
@@ -251,7 +229,6 @@ describe("a spot-check whose contract names a command", () => {
 			root: worktree,
 			sha: WORKTREE_SHA,
 			branch: "worktree-gate",
-			sizeGates: { skipped: NO_SIZE_GATES },
 			subject: SUBJECT,
 		});
 		// The worktree shares the checkout's git directory, and is not where that directory's parent is:
@@ -276,7 +253,6 @@ describe("a spot-check whose contract names a command", () => {
 			sha: CHECKOUT_SHA,
 			branch: "main",
 			checkout: true,
-			sizeGates: { skipped: NO_SIZE_GATES },
 			subject: SUBJECT,
 		});
 	});
