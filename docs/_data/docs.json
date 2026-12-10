@@ -226,18 +226,6 @@
       "summary": "See where the context window goes, and compact from the report."
     },
     {
-      "path": "extensions/worktree.md",
-      "title": "worktree",
-      "group": "Keep your work safe",
-      "summary": "Work in an isolated git worktree on its own branch."
-    },
-    {
-      "path": "extensions/rewind.md",
-      "title": "rewind",
-      "group": "Keep your work safe",
-      "summary": "Snapshot before each prompt's first change, then restore code or conversation."
-    },
-    {
       "path": "extensions/memory.md",
       "title": "memory",
       "group": "Keep your work safe",

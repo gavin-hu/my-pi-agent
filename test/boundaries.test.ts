@@ -1,10 +1,12 @@
 /**
  * What a module may depend on, and what `lib/` may hold.
  *
- * An extension never imports another extension's modules: the shared piece belongs in `lib/`,
- * which is what the one shared helper rule is for. And a `lib/` module carries no module-level
- * state, because Pi loads each extension with its own module cache — a module variable here is
- * one copy per extension, not one shared value.
+ * One extension never imports another's modules: the shared piece belongs in `lib/`, which is what the
+ * one shared helper rule is for. Inside a merged entry the same rule holds one level down — an area
+ * imports `lib/` or its own area, never a sibling and never the entry's own files — so the entry that
+ * wires three surfaces together is the one place that may reach all of them. A `lib/` module carries no
+ * module-level state either, because Pi loads each extension with its own module cache: a module
+ * variable here is one copy per extension, not one shared value.
  *
  * The edges come from `graph.ts`'s `importEdges`, so a specifier inside a comment or a string is
  * not an import: the reader parses, it does not scan.
@@ -18,8 +20,25 @@ import { posixPath } from "./helpers/files.ts";
 import { importEdges, resolveFile, staticSpecifiers } from "./helpers/graph.ts";
 import { dirsOf, extensionsDir, filesIn, libDir, repo, sourceFiles, textOf } from "./helpers/scan.ts";
 
+/** The entry an `extensions/…` path belongs to: `extensions/<name>`, or nothing outside `extensions/`. */
+function entryOf(path: string): string | undefined {
+	const [root, name] = path.split("/");
+	return root === "extensions" && name !== undefined ? `extensions/${name}` : undefined;
+}
+
+/**
+ * The area a path belongs to: `extensions/<name>/<dir>` for a file in a subdirectory, and the entry
+ * itself for a file beside its `index.ts` — a file's own name has a dot, a directory's does not.
+ */
+function areaOf(path: string): string {
+	const [root, name, third] = path.split("/");
+	if (root !== "extensions" || name === undefined) return path;
+	if (third === undefined || third.includes(".")) return `extensions/${name}`;
+	return `extensions/${name}/${third}`;
+}
+
 describe("extension boundaries", () => {
-	test("an extension never imports another extension's modules", () => {
+	test("no extension imports another, and no area imports a sibling", () => {
 		const names = dirsOf(extensionsDir);
 		const offenders: string[] = [];
 		for (const name of names) {
@@ -28,16 +47,25 @@ describe("extension boundaries", () => {
 				const source = file.slice(repo.length + 1);
 				for (const edge of importEdges(file)) {
 					if (!edge.specifier.startsWith(".")) continue;
-					const target = resolveFile(file, edge.specifier);
-					if (target === null) continue;
-					const owner = names.find(
-						(other) => other !== name && posixPath(target).startsWith(`${extensionsDir}/${other}/`),
-					);
-					if (owner !== undefined) {
+					const resolved = resolveFile(file, edge.specifier);
+					if (resolved === null) continue;
+					const target = posixPath(resolved);
+					const owner = entryOf(target);
+					// Outside `extensions/` is `lib/` or the test tree, and both are `lib/`'s to share.
+					if (owner === undefined || owner === entryOf(source)) continue;
+					const sibling = names.find((other) => other !== name && target.startsWith(`${extensionsDir}/${other}/`));
+					if (sibling !== undefined) {
 						offenders.push(
-							`${source}:${edge.line}: imports extensions/${owner} (${edge.specifier}); share it through lib/`,
+							`${source}:${edge.line}: imports extensions/${sibling} (${edge.specifier}); share it through lib/`,
 						);
+						continue;
 					}
+					// Same entry: an area may reach itself, and the entry's own files may reach any area.
+					const from = areaOf(source);
+					if (from === owner || from === areaOf(target)) continue;
+					offenders.push(
+						`${source}:${edge.line}: imports ${target} from a sibling area; an area imports lib/ or its own area`,
+					);
 				}
 			}
 		}

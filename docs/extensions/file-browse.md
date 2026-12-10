@@ -135,4 +135,4 @@ switch governs `/board`, and it is documented with the page server
 
 - [Browse your working directory](../tutorials/first-browse.md) — the walkthrough.
 - [`serve`](../extensions/serve.md) — the server and its port.
-- [`worktree`](../extensions/worktree.md) — the checkout the page follows.
+- [`worktree`](../extensions/git.md) — the checkout the page follows.

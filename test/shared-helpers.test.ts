@@ -46,13 +46,16 @@ const SAME_NAME_EXCEPTIONS: ReadonlyMap<string, string> = new Map([
 		"extensions/web-access/search/json.ts:asRecord",
 		"provider response shaper returns {} and accepts arrays; lib asRecord narrows config files",
 	],
-	["extensions/worktree/git.ts:repoRoot", "canonicalizes the shared repoRootFor result for worktree path comparison"],
+	[
+		"extensions/git/worktree/git.ts:repoRoot",
+		"canonicalizes the shared repoRootFor result for worktree path comparison",
+	],
 	[
 		"extensions/file-browse/view/markdown.ts:isBlank",
 		"the Markdown renderer stays free of TUI imports; its blank test is a local one-liner",
 	],
 	[
-		"extensions/rewind/state/timeline.ts:messageText",
+		"extensions/git/rewind/state/timeline.ts:messageText",
 		"flattens an unknown session content value; lib messageText takes a tool result",
 	],
 	[
@@ -63,10 +66,10 @@ const SAME_NAME_EXCEPTIONS: ReadonlyMap<string, string> = new Map([
 		"extensions/wechat/state/state.ts:emptyState",
 		"returns the extension's state shape, not the TUI empty-state block lib exports",
 	],
-	["extensions/worktree/git.ts:currentBranch", "wraps the shared runner with the extension's ExtensionAPI seam"],
-	["extensions/worktree/git.ts:hasCommits", "wraps the shared runner with the extension's ExtensionAPI seam"],
+	["extensions/git/worktree/git.ts:currentBranch", "wraps the shared runner with the extension's ExtensionAPI seam"],
+	["extensions/git/worktree/git.ts:hasCommits", "wraps the shared runner with the extension's ExtensionAPI seam"],
 	[
-		"extensions/worktree/prune.ts:ageInDays",
+		"extensions/git/worktree/prune.ts:ageInDays",
 		"measures directory mtime plus a registry timestamp; lib ageInDays measures a date string",
 	],
 ]);

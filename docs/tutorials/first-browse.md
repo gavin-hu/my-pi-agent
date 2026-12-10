@@ -78,4 +78,4 @@ project's own, so a bookmark still lands here next time.
 
 - [`file-browse`](../extensions/file-browse.md) — keys, caps, and every setting.
 - [`serve`](../extensions/serve.md) — the one server behind this page.
-- [`worktree`](../extensions/worktree.md) — the checkout the page follows.
+- [`worktree`](../extensions/git.md) — the checkout the page follows.

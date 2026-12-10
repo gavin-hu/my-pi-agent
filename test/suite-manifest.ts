@@ -226,7 +226,26 @@ export const EXTENSION_SUITES: Record<string, readonly string[]> = {
 	],
 	context: ["report", "view/context-report", "extension"],
 	"file-read": ["extract/extract", "tool"],
-	git: ["extension", "tool"],
+	git: [
+		"extension",
+		"tool",
+		"worktree/git",
+		"worktree/enter",
+		"worktree/exit",
+		"worktree/flow",
+		"worktree/locks",
+		"worktree/shell",
+		"worktree/status",
+		"worktree/tools",
+		"worktree/transcript",
+		"worktree/ui",
+		"rewind/state/runtime",
+		"rewind/transport/git",
+		"rewind/transport/sweep",
+		"rewind/transport/store",
+		"rewind/view/rewind-tui",
+		"rewind/extension",
+	],
 	"file-browse": [
 		"view/page",
 		"view/file-page",
@@ -444,7 +463,6 @@ export const EXTENSION_SUITES: Record<string, readonly string[]> = {
 		"gate",
 	],
 	question: ["dialogs", "tools", "view/question-screen", "extension"],
-	rewind: ["state/runtime", "transport/git", "transport/sweep", "transport/store", "view/rewind-tui", "extension"],
 	subagent: [
 		"agents",
 		"run",
@@ -561,7 +579,6 @@ export const EXTENSION_SUITES: Record<string, readonly string[]> = {
 		"view/panel-keys",
 		"view/status",
 	],
-	worktree: ["git", "enter", "exit", "flow", "locks", "shell", "status", "tools", "transcript", "ui"],
 	team: ["commands", "exit", "extension", "join", "round", "standing", "who"],
 };
 
