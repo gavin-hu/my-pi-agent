@@ -22,8 +22,8 @@ import { describe, expect, test } from "bun:test";
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { BOARD_CLIENT_JS } from "../extensions/board/view/client.ts";
-import { REVIEW_CLIENT_JS as CODE_REVIEW_CLIENT_JS } from "../extensions/codebase/review/view/client.ts";
-import { CLIENT_JS as BROWSE_CLIENT_JS } from "../extensions/codebase/browse/view/client.ts";
+import { REVIEW_CLIENT_JS as CODE_REVIEW_CLIENT_JS } from "../extensions/codebase/view/review/client.ts";
+import { CLIENT_JS as BROWSE_CLIENT_JS } from "../extensions/codebase/view/browse/client.ts";
 import { REVIEW_CLIENT_JS } from "../extensions/plan/web/web-client.ts";
 import { boardDocument } from "../test/helpers/board-document.ts";
 
@@ -67,7 +67,7 @@ function source(rel: string): string {
 const PAGES: Readonly<Record<string, () => string>> = {
 	"scripts/shots/board.ts": () => [boardDocument("board"), boardDocument("team"), BOARD_CLIENT_JS].join("\n"),
 	"scripts/shots/file-browse.ts": () =>
-		[source("extensions/codebase/browse/view/html.ts"), BROWSE_CLIENT_JS].join("\n"),
+		[source("extensions/codebase/view/browse/html.ts"), BROWSE_CLIENT_JS].join("\n"),
 	"scripts/shots/plan-review.ts": () =>
 		[
 			source("extensions/plan/web/web-page.ts"),
@@ -76,7 +76,7 @@ const PAGES: Readonly<Record<string, () => string>> = {
 			REVIEW_CLIENT_JS,
 		].join("\n"),
 	"scripts/shots/code-review.ts": () =>
-		[source("extensions/codebase/review/view/page.ts"), CODE_REVIEW_CLIENT_JS].join("\n"),
+		[source("extensions/codebase/view/review/page.ts"), CODE_REVIEW_CLIENT_JS].join("\n"),
 };
 
 describe("the shot scripts' selectors", () => {

@@ -51,7 +51,7 @@ const SAME_NAME_EXCEPTIONS: ReadonlyMap<string, string> = new Map([
 		"canonicalizes the shared repoRootFor result for worktree path comparison",
 	],
 	[
-		"extensions/codebase/browse/view/markdown.ts:isBlank",
+		"extensions/codebase/view/browse/markdown.ts:isBlank",
 		"the Markdown renderer stays free of TUI imports; its blank test is a local one-liner",
 	],
 	[
