@@ -8,7 +8,7 @@ import {
 	refinePrompt,
 } from "./dialog.ts";
 
-const PLAN = ["# Test plan", "", "## Execution Steps", "1. One", "2. Two", "3. Three", "4. Four"].join("\n");
+const PLAN = ["# Test plan", "", "## Steps", "1. One", "2. Two", "3. Three", "4. Four"].join("\n");
 /** The digest is a projection of the model, so the cases build the model the review would. */
 const MODEL = reviewModel({ content: PLAN });
 

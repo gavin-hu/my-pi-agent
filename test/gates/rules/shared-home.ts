@@ -151,7 +151,7 @@ export const sharedHome: Law = {
 		const byModule = verdicts(tree, reaches(tree));
 		if (byModule.size <= 100) problems.push(`${byModule.size} modules under lib/; the walk stopped resolving`);
 		const entries = entriesOf(tree).length;
-		if (entries <= 20) problems.push(`${entries} entries on disk; every entry that reaches a module decides its home`);
+		if (entries <= 19) problems.push(`${entries} entries on disk; every entry that reaches a module decides its home`);
 		const shared = [...byModule.values()].filter((verdict) => verdict.home === "shared").length;
 		if (shared <= 20)
 			problems.push(`${shared} shared modules; the floor and the platform are reached by more than one entry`);

@@ -23,7 +23,7 @@ const pending = (content: string) => ({ content, status: "pending" as const });
 const completed = (content: string) => ({ content, status: "completed" as const });
 describe("step extraction", () => {
 	/** The one list a plan's steps come from: the `Steps` heading and what is under it. */
-	const stepsOf = (...lines: string[]): string => ["## Execution Steps", ...lines].join("\n");
+	const stepsOf = (...lines: string[]): string => ["## Steps", ...lines].join("\n");
 
 	test("reads a numbered plan", () => {
 		const plan = stepsOf("1. Read the parser", "2. Add a tokenizer", "3. Update tests");
@@ -147,15 +147,15 @@ describe("step extraction — the Steps section", () => {
 	test("reads only the Steps section when the plan has one", () => {
 		const plan = [
 			"# Plan",
-			"## Context & Reference Patterns",
+			"## Context",
 			"- the repo is large",
 			"- prior art exists",
 			"## Approach",
 			"- use a cache",
-			"## Execution Steps",
+			"## Steps",
 			"- [ ] Add the cache",
 			"- [ ] Wire it",
-			"## Edge Cases & Failure Modes",
+			"## Risks",
 			"- stale reads",
 		].join("\n");
 		expect(extractPlanSteps(plan)).toEqual([pending("Add the cache"), pending("Wire it")]);
@@ -163,25 +163,23 @@ describe("step extraction — the Steps section", () => {
 
 	test("keeps nested notes inside the section but not as steps", () => {
 		const plan = [
-			"## Execution Steps",
+			"## Steps",
 			"1. Add the cache",
 			"   - a nested note",
 			"### Check the cache",
 			"2. Wire it",
-			"## Edge Cases & Failure Modes",
+			"## Risks",
 			"- stale reads",
 		].join("\n");
 		expect(extractPlanSteps(plan)).toEqual([pending("Add the cache"), pending("Wire it")]);
 	});
 
 	test("an empty Steps section means no steps", () => {
-		expect(
-			extractPlanSteps(["## Execution Steps", "", "## Edge Cases & Failure Modes", "- stale reads"].join("\n")),
-		).toEqual([]);
+		expect(extractPlanSteps(["## Steps", "", "## Risks", "- stale reads"].join("\n"))).toEqual([]);
 	});
 
 	test("ignores a Steps heading inside a fence", () => {
-		const plan = ["```md", "## Execution Steps", "- not a step", "```", "## Execution Steps", "- Real step"].join("\n");
+		const plan = ["```md", "## Steps", "- not a step", "```", "## Steps", "- Real step"].join("\n");
 		expect(extractPlanSteps(plan)).toEqual([pending("Real step")]);
 	});
 
@@ -190,22 +188,20 @@ describe("step extraction — the Steps section", () => {
 		expect(extractPlanSteps(["## Goal", "- first", "## Approach", "- second"].join("\n"))).toEqual([
 			{ content: "second", status: "pending" },
 		]);
-		expect(extractPlanSteps(["## Goal", "- first", "## Edge Cases & Failure Modes", "- two"].join("\n"))).toEqual([]);
+		expect(extractPlanSteps(["## Goal", "- first", "## Risks", "- two"].join("\n"))).toEqual([]);
 	});
 
 	test("matches the heading case-insensitively and through emphasis", () => {
 		// The heading a writer types, in any case and through emphasis: `STEPS` reads as `Execution
 		// Steps` no more than `STEPS` reads as anything else, so this asks the writer's own heading.
-		const plan = ["## **Execution Steps**", "- One", "## Edge Cases & Failure Modes", "- two"].join("\n");
+		const plan = ["## **Steps**", "- One", "## Risks", "- two"].join("\n");
 		expect(extractPlanSteps(plan)).toEqual([pending("One")]);
 	});
 
 	test("setStepStatuses edits the section-scoped steps", () => {
-		const plan = ["## Context & Reference Patterns", "- prose", "## Execution Steps", "- [ ] One", "- [ ] Two"].join(
-			"\n",
-		);
+		const plan = ["## Context", "- prose", "## Steps", "- [ ] One", "- [ ] Two"].join("\n");
 		expect(setStepStatuses(plan, [{ step: 1, status: "completed" }])).toBe(
-			["## Context & Reference Patterns", "- prose", "## Execution Steps", "- [x] One", "- [ ] Two"].join("\n"),
+			["## Context", "- prose", "## Steps", "- [x] One", "- [ ] Two"].join("\n"),
 		);
 	});
 });
@@ -213,22 +209,22 @@ describe("step extraction — the Steps section", () => {
 describe("step summary", () => {
 	test("counts past the cap and counts steps whose text will be shortened", () => {
 		const plan = [
-			"## Execution Steps",
+			"## Steps",
 			...Array.from({ length: MAX_STEPS + 3 }, (_, index) => `${index + 1}. step ${index}`),
 		].join("\n");
 		expect(planStepSummary(plan)).toEqual({ total: MAX_STEPS + 3, elided: 0 });
-		expect(planStepSummary(`## Execution Steps\n1. ${"x".repeat(MAX_STEP_LENGTH + 1)}\n2. Short`)).toEqual({
+		expect(planStepSummary(`## Steps\n1. ${"x".repeat(MAX_STEP_LENGTH + 1)}\n2. Short`)).toEqual({
 			total: 2,
 			elided: 1,
 		});
 	});
 
 	test("scopes the count to the Steps section", () => {
-		const plan = ["## Context & Reference Patterns", "- prose", "## Execution Steps", "- One", "- Two"].join("\n");
+		const plan = ["## Context", "- prose", "## Steps", "- One", "- Two"].join("\n");
 		expect(planStepSummary(plan)).toEqual({ total: 2, elided: 0 });
 		// A list outside the section is prose: `write`'s result and `present`'s refusal count
 		// the section only, so what approval seeds is what the count names.
-		const prose = ["## Context & Reference Patterns", "- prose", "## Edge Cases & Failure Modes", "- risk"].join("\n");
+		const prose = ["## Context", "- prose", "## Risks", "- risk"].join("\n");
 		expect(planStepSummary(prose)).toEqual({ total: 0, elided: 0 });
 		expect(extractPlanSteps(prose)).toEqual([]);
 	});
@@ -236,7 +232,7 @@ describe("step summary", () => {
 
 describe("step status edits", () => {
 	/** A plan whose steps are the list under its `Steps` heading. */
-	const stepsOf = (...lines: string[]): string => ["## Execution Steps", ...lines].join("\n");
+	const stepsOf = (...lines: string[]): string => ["## Steps", ...lines].join("\n");
 
 	test("marks a numbered step done and leaves its text alone", () => {
 		const plan = stepsOf("1. Read the parser", "2. Add a tokenizer");
@@ -323,31 +319,28 @@ describe("the cap counts items, not distinct texts", () => {
 	test("a repeated step is its own item, so 51 items are 51 steps", () => {
 		// A 60-bullet section of 11 repeats used to be counted as 49, and the repeats were
 		// untracked; `write` and `present` refuse on this number.
-		const repeated = [
-			"## Execution Steps",
-			...Array.from({ length: MAX_STEPS + 1 }, (_, i) => `${i + 1}. step ${i % 30}`),
-		].join("\n");
+		const repeated = ["## Steps", ...Array.from({ length: MAX_STEPS + 1 }, (_, i) => `${i + 1}. step ${i % 30}`)].join(
+			"\n",
+		);
 		expect(planStepSummary(repeated).total).toBe(MAX_STEPS + 1);
 		expect(extractPlanSteps(repeated)).toHaveLength(MAX_STEPS);
 	});
 
 	test("both occurrences of a repeated step have a number", () => {
-		const plan = ["## Execution Steps", "1. Same", "2. same", "3. Other"].join("\n");
+		const plan = ["## Steps", "1. Same", "2. same", "3. Other"].join("\n");
 		expect(extractPlanSteps(plan)).toEqual([
 			{ content: "Same", status: "pending" },
 			{ content: "same", status: "pending" },
 			{ content: "Other", status: "pending" },
 		]);
-		expect(setStepStatuses(plan, [{ step: 2, status: "completed" }])).toBe(
-			"## Execution Steps\n1. Same\n2. [x] same\n3. Other",
-		);
+		expect(setStepStatuses(plan, [{ step: 2, status: "completed" }])).toBe("## Steps\n1. Same\n2. [x] same\n3. Other");
 	});
 });
 
 describe("a step longer than the display cap", () => {
 	test("comes out whole, and the elision belongs to the surface that shows one line", () => {
 		const long = "x".repeat(MAX_STEP_LENGTH + 40);
-		const [step] = extractPlanSteps(`## Execution Steps\n- [ ] ${long}`);
+		const [step] = extractPlanSteps(`## Steps\n- [ ] ${long}`);
 		expect(step?.content).toBe(long);
 		expect(elideStep(long).length).toBe(MAX_STEP_LENGTH);
 		expect(elideStep(long).endsWith("…")).toBe(true);

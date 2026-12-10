@@ -57,6 +57,18 @@ export function isExtensionEnabled(name: string): boolean {
 }
 
 /**
+ * Whether one area of a merged entry may run.
+ *
+ * `git` holds three surfaces a person used to switch separately — the tool, the checkout and the undo —
+ * so the switch keeps meaning what it meant: naming `worktree` in `PI_DISABLED_EXTENSIONS` removes the
+ * checkout and leaves the tool. An area runs only when its entry is enabled and the name it answered
+ * to before the merge is not disabled.
+ */
+export function isExtensionAreaEnabled(area: string, entry: string): boolean {
+	return isExtensionEnabled(entry) && isExtensionEnabled(area);
+}
+
+/**
  * What a report says about `name`: why this session is not loading it, or
  * undefined when it is. One call answers both, so the state and the sentence
  * cannot disagree, and the switch it names is the one that would change it.

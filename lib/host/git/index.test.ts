@@ -14,15 +14,19 @@ import { scratchDir, withEnv } from "../../../test/helpers/env.ts";
 import { makeTempTracker, recordingRunner } from "../../../test/helpers/git.ts";
 import { canCreateSymlinks } from "../../../test/helpers/platform.ts";
 import {
+	askGit,
 	createExecRunner,
 	currentBranch,
 	defaultBranch,
 	firstParentChain,
+	gitDetail,
 	gitCommonDir,
 	gitDir,
 	GitError,
+	gitTranscript,
 	headSha,
 	type GitResult,
+	type RunGit,
 	hasCommits,
 	remoteUrl,
 	repoRoot,
@@ -70,6 +74,54 @@ describe("runGitOrThrow", () => {
 		expect(await runGitOrThrow(empty.run, ["b"], { cwd: "/r" }).catch((caught) => caught.message)).toBe(
 			"git b exited with code 7",
 		);
+	});
+});
+
+describe("askGit, and the two readings of its answer", () => {
+	test("answers rather than throws: a clean exit, and a failed one with both streams", async () => {
+		const clean = recordingRunner(new Map([["status", { stdout: "clean\n" }]]));
+		expect(await askGit(clean.run, ["status"], { cwd: "/repo" })).toEqual({
+			ok: true,
+			stdout: "clean\n",
+			stderr: "",
+			code: 0,
+		});
+
+		const failed = recordingRunner(new Map([["log", { stdout: "out", stderr: "boom", code: 7 }]]));
+		expect(await askGit(failed.run, ["log"], { cwd: "/repo" })).toEqual({
+			ok: false,
+			stdout: "out",
+			stderr: "boom",
+			code: 7,
+		});
+	});
+
+	test("turns a runner that threw into an answer, which is what a caller prints", async () => {
+		// The shape a landing's `callAt` caught by hand: a seam that broke is a failed call, never an
+		// exception, so no caller needs a `try` of its own.
+		const broken: RunGit = async () => {
+			throw new Error("timed out");
+		};
+		expect(await askGit(broken, ["push"], { cwd: "/repo" })).toEqual({
+			ok: false,
+			stdout: "",
+			stderr: "timed out",
+			code: 1,
+		});
+	});
+
+	test("gitDetail prefers stderr, then stdout, then the sentence the caller owns", () => {
+		const answer = { ok: false, stdout: " out ", stderr: " err ", code: 2 };
+		expect(gitDetail(answer, "git worktree add exited with code 2")).toBe("err");
+		expect(gitDetail({ ...answer, stderr: "" }, "git worktree add exited with code 2")).toBe("out");
+		expect(gitDetail({ ...answer, stderr: "", stdout: "" }, "git worktree add exited with code 2")).toBe(
+			"git worktree add exited with code 2",
+		);
+	});
+
+	test("gitTranscript is stdout then stderr, folded, which is what a landing quotes", () => {
+		expect(gitTranscript({ ok: false, stdout: " first\n", stderr: "second \n", code: 1 })).toBe("first\nsecond");
+		expect(gitTranscript({ ok: true, stdout: "\n", stderr: "", code: 0 })).toBe("");
 	});
 });
 

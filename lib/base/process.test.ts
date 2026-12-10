@@ -1,7 +1,7 @@
 /**
  * The floor's process seams: the bounded-concurrency pool and the one-shot timer. No process is
  * started here; every platform decision is taken from its argument. The shell escape rule lives
- * with the reader it belongs to, in `extensions/worktree/shell.ts`.
+ * with the reader it belongs to, in `extensions/git/worktree/shell.ts`.
  */
 
 /**

@@ -4,7 +4,7 @@
  * Every surface that teaches the contract is checked against the table: the per-turn planning
  * prompt, the always-on tool description, the `content` field's own description, and the refusal a
  * missing section earns. This is the suite that would have caught what it replaces — `index.ts`
- * injected a promise block and `## Execution Steps` while `plan-compose.ts` refused every one of those fields.
+ * injected a promise block and `## Steps` while `plan-compose.ts` refused every one of those fields.
  */
 
 import { describe, expect, test } from "bun:test";
@@ -34,16 +34,16 @@ import { DESCRIPTION, PlanParams } from "./tools.ts";
  * (#1572), and "the contract table" holds this list to the table, so a new row fails there first.
  */
 const SECTION_BODIES: ReadonlyArray<readonly [string, string]> = [
-	["Goal & Non-Goals", "It still works."],
-	["Context & Reference Patterns", "Why it is needed."],
-	["Domain Rules & State Invariants", "— invariant: a retry reuses the key it was given."],
-	["Data & Interface Contracts", "— none: no interface moves."],
+	["Goal", "It still works."],
+	["Context", "Why it is needed."],
+	["Rules", "— invariant: a retry reuses the key it was given."],
+	["Contracts", "— none: no interface moves."],
 	["Not doing", "- Nothing else."],
 	["Changes", "### API\n\n— list: one option, defaulted\n\n- `fetch(url, { limit })` — one option, defaulted"],
-	["Edge Cases & Failure Modes", "- A bucket per host could leak — the suite shows it"],
-	["Definition of Done", "- It still shows — run: `bun test`."],
-	["Execution Steps", "- One move."],
-	["File Changes", "- ~ `src/fetch.ts` — a bucket per host"],
+	["Risks", "- A bucket per host could leak — the suite shows it"],
+	["Done", "- It still shows — run: `bun test`."],
+	["Steps", "- One move."],
+	["Files", "- ~ `src/fetch.ts` — a bucket per host"],
 ];
 
 /** The required sections as a body a composer accepts, with one of them left out. */
@@ -61,16 +61,16 @@ function bodyStartingWith(title: string): string {
 		.join("\n\n");
 }
 
-/** A refactor's body: the required sections, with a kind line as `## Definition of Done`'s first line. */
+/** A refactor's body: the required sections, with a kind line as `## Done`'s first line. */
 function kindBody(kind: string): string {
 	return SECTION_BODIES.map(([name, text]) =>
-		name === "Definition of Done"
-			? `## Definition of Done\n\n— ${kind}: \`bun test\` · all green → all green\n\n- It still shows — run: \`bun test\`.`
+		name === "Done"
+			? `## Done\n\n— ${kind}: \`bun test\` · all green → all green\n\n- It still shows — run: \`bun test\`.`
 			: `## ${name}\n\n${text}`,
 	).join("\n\n");
 }
 
-/** A composed, approved file whose `## Definition of Done` opens with a kind line. */
+/** A composed, approved file whose `## Done` opens with a kind line. */
 function approvedKindFile(kind: string): string {
 	const composed = composeSchemaTwo({ content: kindBody(kind) });
 	expect(composed.ok).toBe(true);
@@ -92,15 +92,7 @@ function ascending(positions: readonly number[]): boolean {
 describe("the contract table", () => {
 	test("derives the required list from its own rows, in the order a reviewer reads", () => {
 		expect(REQUIRED_SECTIONS).toEqual(SECTION_RULES.filter((rule) => rule.optional !== true).map((rule) => rule.title));
-		expect(REQUIRED_SECTIONS).toEqual([
-			"Goal & Non-Goals",
-			"Context & Reference Patterns",
-			"Data & Interface Contracts",
-			"Edge Cases & Failure Modes",
-			"Definition of Done",
-			"Execution Steps",
-			"File Changes",
-		]);
+		expect(REQUIRED_SECTIONS).toEqual(["Goal", "Context", "Contracts", "Risks", "Done", "Steps", "Files"]);
 	});
 
 	test("gives every row the refusal a missing section earns", () => {
@@ -117,12 +109,12 @@ describe("the contract table", () => {
 	test("ranks the optional row where the table puts it, and a heading it never named nowhere", () => {
 		// Read from the neighbours rather than from a literal: the defect was a lookup answering `-1`
 		// for this one row, so what has to hold is that it sits between the two rows either side.
-		const rules = sectionRank("Domain Rules & State Invariants");
+		const rules = sectionRank("Rules");
 		expect(rules).toBeDefined();
-		expect(rules ?? 0).toBeGreaterThan(sectionRank("Context & Reference Patterns") ?? 0);
-		expect(rules ?? 0).toBeLessThan(sectionRank("Data & Interface Contracts") ?? 0);
+		expect(rules ?? 0).toBeGreaterThan(sectionRank("Context") ?? 0);
+		expect(rules ?? 0).toBeLessThan(sectionRank("Contracts") ?? 0);
 		// A legacy spelling ranks as the section it names, and a writer's own heading has no rank.
-		expect(sectionRank("Approach")).toBe(sectionRank("Execution Steps"));
+		expect(sectionRank("Approach")).toBe(sectionRank("Steps"));
 		expect(sectionRank("Appendix")).toBeUndefined();
 	});
 });
@@ -151,7 +143,7 @@ describe("the planning prompt", () => {
 
 	test("teaches the heading this build writes, and no field it refuses", () => {
 		// The heading moved: the prompt names the one a writer types, never the alias a stored plan kept.
-		expect(prompt).toContain("## Execution Steps");
+		expect(prompt).toContain("## Steps");
 		expect(prompt).not.toContain("## Approach");
 		// Present is not enough: a field named anywhere the prompt is read could be read as a
 		// field to pass. Every line that names one has to forbid it, and `MOVED_FIELDS` says
@@ -193,7 +185,7 @@ describe("the kind a plan declares", () => {
 		const signed = read.document.approved?.sections ?? {};
 		expect(signaturesAgree(signed, signatureMap(read.document.body))).toBe(true);
 
-		// A hand edit, not a write: the words of `## Definition of Done` move and nothing else does.
+		// A hand edit, not a write: the words of `## Done` move and nothing else does.
 		const flipped = file.replace("— keeps:", "— reproduces:");
 		const after = readPlanDocument(flipped);
 		expect(after.ok).toBe(true);
@@ -225,16 +217,7 @@ describe("the kind a plan declares", () => {
 describe("the rules a section's own shape earns", () => {
 	/** The same sections, in an order the contract does not fix. */
 	function reordered(): string {
-		const wanted = [
-			"Goal & Non-Goals",
-			"Definition of Done",
-			"Context & Reference Patterns",
-			"Data & Interface Contracts",
-			"Changes",
-			"Edge Cases & Failure Modes",
-			"Execution Steps",
-			"File Changes",
-		];
+		const wanted = ["Goal", "Done", "Context", "Contracts", "Changes", "Risks", "Steps", "Files"];
 		return wanted
 			.map((title) => `## ${title}\n\n${SECTION_BODIES.find(([name]) => name === title)?.[1] ?? ""}`)
 			.join("\n\n");
@@ -247,17 +230,17 @@ describe("the rules a section's own shape earns", () => {
 
 	test("refuses a file line with no marker and path, and takes `— none:` as an answer", () => {
 		expect(refusal(bodyWithout("none").replace("- ~ `src/fetch.ts` — a bucket per host", "- src/fetch.ts"))).toContain(
-			"`## File Changes` has a line with no marker and path",
+			"`## Files` has a line with no marker and path",
 		);
 		expect(
 			refusal(bodyWithout("none").replace("- ~ `src/fetch.ts` — a bucket per host", "— none: nothing in the tree")),
 		).toBe("");
 	});
 
-	test("refuses a `## Edge Cases & Failure Modes` that states none, and takes the line that says so", () => {
+	test("refuses a `## Risks` that states none, and takes the line that says so", () => {
 		expect(
 			refusal(bodyWithout("none").replace("- A bucket per host could leak — the suite shows it", "Nothing much.")),
-		).toContain("`## Edge Cases & Failure Modes` states no risk");
+		).toContain("`## Risks` states no risk");
 		expect(
 			refusal(
 				bodyWithout("none").replace("- A bucket per host could leak — the suite shows it", "— none: no gate can fail"),
@@ -267,19 +250,15 @@ describe("the rules a section's own shape earns", () => {
 
 	test("refuses the wrong order, naming the row it found and the one it must precede", () => {
 		const message = refusal(reordered());
-		expect(message).toContain(
-			"`## Context & Reference Patterns` is out of place: found after `## Definition of Done`, expected before it",
-		);
+		expect(message).toContain("`## Context` is out of place: found after `## Done`, expected before it");
 		// The order it judges against is the table's own sentence, not a second list of titles.
 		expect(message).toContain(sectionOrderText());
 	});
 
 	test("refuses the optional row first, so the order the bug once accepted cannot return", () => {
 		// Before #1572 this composed: the optional row ranked `-1`, so every pair it led was ascending.
-		const message = refusal(bodyStartingWith("Domain Rules & State Invariants"));
-		expect(message).toContain(
-			"`## Goal & Non-Goals` is out of place: found after `## Domain Rules & State Invariants`, expected before it",
-		);
+		const message = refusal(bodyStartingWith("Rules"));
+		expect(message).toContain("`## Goal` is out of place: found after `## Rules`, expected before it");
 	});
 
 	test("composes the title as the file's H1, keeps a body's own, and refuses a title that disagrees", () => {
@@ -302,12 +281,10 @@ describe("the rules a section's own shape earns", () => {
 });
 
 describe("three plans of three kinds", () => {
-	/** A body whose `## Definition of Done` opens with `first`, and is otherwise the one above. */
+	/** A body whose `## Done` opens with `first`, and is otherwise the one above. */
 	function ofKind(first: string): string {
 		return SECTION_BODIES.map(([name, text]) =>
-			name === "Definition of Done"
-				? `## Definition of Done\n\n${first}\n\n- It still shows — run: \`bun test\`.`
-				: `## ${name}\n\n${text}`,
+			name === "Done" ? `## Done\n\n${first}\n\n- It still shows — run: \`bun test\`.` : `## ${name}\n\n${text}`,
 		).join("\n\n");
 	}
 
@@ -357,7 +334,7 @@ describe("what the close compares", () => {
 		expect(filesDeviation(["a.ts", "b.ts"], ["a.ts", "b.ts"], "0123456789")).toBeUndefined();
 		expect(filesDeviation([], ["a.ts"], "0123456789")).toBeUndefined();
 		const deviation = filesDeviation(["a.ts", "b.ts"], ["a.ts", "c.ts"], "0123456789");
-		expect(deviation?.section).toBe("File Changes");
+		expect(deviation?.section).toBe("Files");
 		expect(deviation?.did).toContain("landed 1 file(s) the plan did not declare: c.ts");
 		expect(deviation?.did).toContain("left 1 file(s) of the plan untouched: b.ts");
 		expect(deviation?.because).toContain("0123456");
@@ -370,7 +347,7 @@ describe("what the close compares", () => {
 		const stamped = stampClose(
 			composed.text,
 			{ at: "2026-12-05T12:00:00.000Z", merge: "0123456789", unproven: [] },
-			{ section: "File Changes", did: "landed a file the plan did not declare", because: "the diff of merge 0123456" },
+			{ section: "Files", did: "landed a file the plan did not declare", because: "the diff of merge 0123456" },
 		);
 		expect(stamped.ok).toBe(true);
 		if (!stamped.ok) return;
@@ -378,7 +355,7 @@ describe("what the close compares", () => {
 		expect(read.ok).toBe(true);
 		if (!read.ok) return;
 		expect(read.document.deviations).toEqual([
-			{ section: "File Changes", did: "landed a file the plan did not declare", because: "the diff of merge 0123456" },
+			{ section: "Files", did: "landed a file the plan did not declare", because: "the diff of merge 0123456" },
 		]);
 		expect(read.document.ledger.closed?.merge).toBe("0123456789");
 	});

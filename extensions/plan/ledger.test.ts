@@ -40,7 +40,7 @@ const LEDGER: PlanLedger = {
 	],
 };
 
-const BODY = "# Add rate limiting\n\n## Goal & Non-Goals\nThe API answers 429.\n";
+const BODY = "# Add rate limiting\n\n## Goal\nThe API answers 429.\n";
 
 /** A whole schema-2 plan file. */
 function plan(ledger: PlanLedger = LEDGER): string {
@@ -203,6 +203,95 @@ describe("the notes a review files", () => {
 			),
 		);
 		expect(kept.ok).toBe(true);
+	});
+
+	test("intent, scope and outcome round trip, and an older note still writes its five fields", () => {
+		const written = renderLedger({
+			...LEDGER,
+			notes: [
+				{
+					at: "2026-12-09T10:02:00.000Z",
+					section: "risks",
+					text: "cut it to a sentence",
+					intent: "refine",
+					scope: "section",
+				},
+				{
+					at: "2026-12-09T10:03:00.000Z",
+					section: "outcome",
+					text: "is the 429 a burst",
+					intent: "ask",
+					outcome: { state: "answered", rev: "rev-3" },
+				},
+				{
+					at: "2026-12-09T10:04:00.000Z",
+					section: "context",
+					text: "name the ceiling",
+					intent: "refine",
+					scope: "plan",
+					outcome: { state: "declined", rev: "rev-3", reason: "would drop the fallback path" },
+				},
+			],
+		});
+		const read = readLedger(written);
+		expect(read.ok).toBe(true);
+		if (!read.ok) return;
+		expect(read.ledger.notes).toEqual([
+			{
+				at: "2026-12-09T10:02:00.000Z",
+				section: "risks",
+				text: "cut it to a sentence",
+				intent: "refine",
+				scope: "section",
+			},
+			{
+				at: "2026-12-09T10:03:00.000Z",
+				section: "outcome",
+				text: "is the 429 a burst",
+				intent: "ask",
+				outcome: { state: "answered", rev: "rev-3" },
+			},
+			{
+				at: "2026-12-09T10:04:00.000Z",
+				section: "context",
+				text: "name the ceiling",
+				intent: "refine",
+				scope: "plan",
+				outcome: { state: "declined", rev: "rev-3", reason: "would drop the fallback path" },
+			},
+		]);
+		// A note from a build that wrote neither: the file it produces is the one this build wrote before.
+		expect(renderLedger({ ...LEDGER, notes: [NOTE] })).toContain('"text": "say what the 429 answers"');
+	});
+
+	test("an intent this build does not know is refused by the three a note may carry", () => {
+		const error = refusalOf(
+			plan().replace(
+				'"deviations": [',
+				'"notes": [{ "at": "2026-12-09T10:00:00.000Z", "section": "outcome", "text": "x", "intent": "demand" }],\n  "deviations": [',
+			),
+		);
+		expect(error.message).toBe("`notes[0].intent` must be one of: note, refine, ask");
+	});
+
+	test("an outcome that names no state is refused by the four a revision may leave", () => {
+		const error = refusalOf(
+			plan().replace(
+				'"deviations": [',
+				'"notes": [{ "at": "2026-12-09T10:00:00.000Z", "section": "outcome", "text": "x", "outcome": { "reason": "no" } }],\n  "deviations": [',
+			),
+		);
+		expect(error.message).toBe("`notes[0].outcome` must name a state: applied, declined, answered, open");
+	});
+
+	test("an outcome naming something that is not a revision is refused, because a card prints it", () => {
+		const error = refusalOf(
+			plan().replace(
+				'"deviations": [',
+				'"notes": [{ "at": "2026-12-09T10:00:00.000Z", "section": "outcome", "text": "x", "outcome": { "state": "applied", "rev": "rev 3" } }],\n  "deviations": [',
+			),
+		);
+		expect(error.message).toBe("`notes[0].outcome` must name the revision it came back in");
 	});
 
 	test("a schema-3 ledger is refused, and the refusal names the command that re-writes it", () => {

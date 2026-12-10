@@ -18,14 +18,14 @@ import { postedNote } from "../../../test/helpers/fixtures/plan-web.ts";
 const { startWithStore } = reviewSuite();
 
 /** The plan these cases start from: a section a note can be filed under. */
-const PLAN = "# Plan\n\n## Execution Steps\n- [ ] one\n- [ ] two\n";
+const PLAN = "# Plan\n\n## Steps\n- [ ] one\n- [ ] two\n";
 
 describe("a save is anchored to its own page", () => {
 	test("refuses a page whose plan moved, even after another tab refreshed the session", async () => {
 		const { session, content, rewrite } = await startWithStore({}, {}, PLAN);
 		// The tab rendered this revision.
 		const stale = await servedRev(session.url);
-		rewrite("# Plan\n\n## Execution Steps\n- [ ] a body the reader never saw.\n");
+		rewrite("# Plan\n\n## Steps\n- [ ] a body the reader never saw.\n");
 		// A second tab (or this one, reloading) re-reads the page: the session's own idea of
 		// "what was rendered" now matches the file, which is exactly what used to repair the
 		// guard for the stale tab.
@@ -40,7 +40,7 @@ describe("a save is anchored to its own page", () => {
 
 	test("writes from a page that is still the plan's own revision", async () => {
 		const { session, content, rewrite } = await startWithStore({}, {}, PLAN);
-		rewrite("# Plan\n\n## Execution Steps\n- [ ] a post the plan already carries.\n");
+		rewrite("# Plan\n\n## Steps\n- [ ] a post the plan already carries.\n");
 		const current = await servedRev(session.url);
 
 		const response = await pagePost(session, "/api/feedback", { notes: [postedNote("steps", "read this")] }, current);

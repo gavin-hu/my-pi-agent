@@ -232,3 +232,20 @@ describe("the scope a card names", () => {
 		expect(await answer).toMatchObject({ subject: `merge(session-bus): a roster read of its own record (#857)` });
 	});
 });
+
+describe("a seam that breaks", () => {
+	test("is a failed command, and its message is the refusal's", async () => {
+		// The `try`/`catch` that used to live in `callAt`, now the shared seam's: a runner that throws
+		// is a failed fetch rather than a landing, and the sentence still quotes what broke.
+		const result = await landCard({
+			card: CARD,
+			cwd: "/checkout",
+			reviewed: { sha: REVIEWED, branch: "worktree-one" },
+			run: async () => {
+				throw new Error("timed out");
+			},
+			verb: REAL_VERB,
+		});
+		expect(errorOf(result)).toBe("could not fetch origin (timed out) — `/lead take` and land by hand.");
+	});
+});

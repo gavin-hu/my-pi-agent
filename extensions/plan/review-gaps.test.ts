@@ -17,13 +17,13 @@ import { LEDGER_SCHEMA, renderLedger } from "./ledger.ts";
 const BODY = [
 	"# Add rate limiting",
 	"",
-	"## Goal & Non-Goals",
+	"## Goal",
 	"The API answers 429 after ten a second per key.",
 	"",
-	"## Context & Reference Patterns",
+	"## Context",
 	"`server.ts` has no per-client bound.",
 	"",
-	"## Data & Interface Contracts",
+	"## Contracts",
 	"",
 	"— none: no interface moves in this plan",
 	"",
@@ -38,11 +38,11 @@ const BODY = [
 	"",
 	"- `GET /items` answers 429 after ten a second",
 	"",
-	"## Edge Cases & Failure Modes",
+	"## Risks",
 	"",
 	"- A burst from one key is refused — the suite names the boundary",
 	"",
-	"## Definition of Done",
+	"## Done",
 	"",
 	"- [ ] Ten pass — run: `bun test test/limit.test.ts`",
 	"",
@@ -50,7 +50,7 @@ const BODY = [
 	"",
 	"- [ ] Add the bucket",
 	"",
-	"## File Changes",
+	"## Files",
 	"",
 	"- ~ `server.ts` — a bucket per client key",
 ].join("\n");
@@ -78,13 +78,13 @@ describe("a schema-2 plan in the review", () => {
 		const screen = screenOf(schemaTwo());
 		expect(screen).not.toContain("GAPS");
 
-		// A hand edit, not a write: `## Edge Cases & Failure Modes` taken out of the file still opens, and the review
+		// A hand edit, not a write: `## Risks` taken out of the file still opens, and the review
 		// says so above the document rather than refusing to draw it.
 		const edited = schemaTwo().replace(
-			"## Edge Cases & Failure Modes\n\n- A burst from one key is refused — the suite names the boundary\n\n",
+			"## Risks\n\n- A burst from one key is refused — the suite names the boundary\n\n",
 			"",
 		);
-		expect(screenOf(edited)).toContain("`## Edge Cases & Failure Modes` is required and missing");
+		expect(screenOf(edited)).toContain("`## Risks` is required and missing");
 	});
 
 	test("draws no gaps block when the plan holds every section", () => {
@@ -107,7 +107,7 @@ describe("a schema-2 plan in the review", () => {
 
 describe("a plan a previous build wrote, in the review", () => {
 	test("is drawn as the text it is, and invents no section it cannot read", () => {
-		const screen = screenOf(v1File("# Bound the store\n\n## Execution Steps\n\n- [ ] Split the sweep's bound\n"));
+		const screen = screenOf(v1File("# Bound the store\n\n## Steps\n\n- [ ] Split the sweep's bound\n"));
 		// A schema-1 block is refused rather than migrated, so there are no sections to be gaps: the
 		// review shows the file's own words, and the store's lane carries the refusal that says why.
 		expect(screen).toContain("plan: 1");

@@ -50,49 +50,62 @@ export interface SectionRule {
  * `## Not doing` is not a section any more: the boundary is `— not-doing:` lines under the goal, where
  * the brief puts it, so the plan states one thing where it used to state two.
  *
- * The headings are the team brief's own words — `## Goal & Non-Goals`, `## Edge Cases & Failure
- * Modes`, `## Definition of Done` — because a plan written for another tool has to read the same as
- * one written here. The ids are shorter on purpose: they are keys, and a key that reads as prose is a
- * key someone renames.
+ * The headings are one word each — `## Goal`, `## Risks`, `## Done` — because a rail 232px wide
+ * reads them and a sentence there is a sentence truncated. The long spellings a plan written for
+ * another tool carries (`## Goal & Non-Goals`, `## Definition of Done`) are accepted input through
+ * `legacy`, and never written again; the ids are the keys, and a key that reads as prose is a key
+ * someone renames.
  */
 export const PLAN_SECTIONS: readonly SectionRule[] = [
 	{
 		id: "outcome",
-		title: "Goal & Non-Goals",
+		title: "Goal",
+		legacy: ["Goal & Non-Goals"],
 		refusal: "one paragraph: what lands, and what this deliberately does not",
 	},
 	{
 		id: "context",
-		title: "Context & Reference Patterns",
+		title: "Context",
+		legacy: ["Context & Reference Patterns"],
 		refusal: "why now, what exists, and what else was on the table",
 	},
 	{
 		id: "rules",
-		title: "Domain Rules & State Invariants",
+		title: "Rules",
+		legacy: ["Domain Rules & State Invariants"],
 		optional: true,
 		refusal:
 			"the rules this change must not break: an invariant, a transition `A -> B`, a role, an idempotency key — or `— none: why` there are none",
 	},
 	{
 		id: "contracts",
-		title: "Data & Interface Contracts",
+		title: "Contracts",
+		legacy: ["Data & Interface Contracts"],
 		refusal:
 			"the types, payloads, events or schema this change settles, one bullet each — or `— none: why` nothing at the boundary moves",
 	},
 	{
 		id: "risks",
-		title: "Edge Cases & Failure Modes",
+		title: "Risks",
+		legacy: ["Edge Cases & Failure Modes"],
 		refusal: "how it could go wrong and what would show it, or `— none: why`",
 	},
 	{
 		id: "verification",
-		title: "Definition of Done",
+		title: "Done",
+		legacy: ["Definition of Done"],
 		refusal: "the claims that show it is done, each `— run: `command`` or `— judged`",
 	},
-	{ id: "steps", title: "Execution Steps", legacy: ["Approach"], refusal: "the steps, one outcome per top-level item" },
+	{
+		id: "steps",
+		title: "Steps",
+		legacy: ["Execution Steps", "Approach"],
+		refusal: "the steps, one outcome per top-level item",
+	},
 	{
 		id: "files",
-		title: "File Changes",
+		title: "Files",
+		legacy: ["File Changes"],
 		refusal: "a marked line per file — `+` added, `~` changed, `−` removed — then the path",
 	},
 ];

@@ -50,8 +50,8 @@ pi install npm:@gavin-hu/my-pi-agent                        # 最新发布版
 pi install git:github.com/gavin-hu/my-pi-agent@v0.34.0      # 固定版本
 ```
 
-`git` 需在 `PATH` 上，供 [`worktree`](./docs/extensions/worktree.md) 与
-[`rewind`](./docs/extensions/rewind.md) 使用；其余部分会优雅降级或禁用，
+`git` 需在 `PATH` 上，供 [`worktree`](./docs/extensions/git.md) 与
+[`rewind`](./docs/extensions/git.md) 使用；其余部分会优雅降级或禁用，
 
 Windows、macOS 和 Linux 均可运行，完整检查套件在每个平台上都会执行。
 
@@ -70,7 +70,7 @@ Pi 通过 [`package.json`](./package.json) 里的 `pi` manifest 发现这些资�
 
 ## 包含内容
 
-22 个扩展、6 个随包技能，以及 2 个主题，按它们所服务的工作分组。
+20 个扩展、6 个随包技能，以及 2 个主题，按它们所服务的工作分组。
 每个扩展在 `docs/extensions/` 下的页面提供完整的工具与命令说明，并以能力表开头。
 
 ### 规划与委派
@@ -88,15 +88,13 @@ Pi 通过 [`package.json`](./package.json) 里的 `pi` manifest 发现这些资�
 | [`serve`](./docs/extensions/serve.md) | — | 本会话唯一的 loopback 服务，`/board`、`/browse` 与 plan review 共用一个端口。 |
 | [`board`](./docs/extensions/board.md) | `board`、`card`、`/board`、`/lead` | 每个仓库一块共享看板：按 id 的卡片，以及签名的 lead。 |
 | [`team`](./docs/extensions/team.md) | `/team` | 轮次：谁在场，各自持有什么。 |
-| [`git`](./docs/extensions/git.md) | `git` | 只读查看仓库状态与历史，不需要 shell。 |
+| [`git`](./docs/extensions/git.md) | `git`, `worktree`, `/worktree` (screen), `/worktree enter\|exit\|prune`, `--worktree`, `/rewind`, `↺ N` 标记 | 仓库即一个界面：十六个动词、隔离的工作区，以及回退。 |
 | [`context`](./docs/extensions/context.md) | `/context` | 显示上下文窗口的去向，并从报告中触发压缩。 |
 
 ### 保护你的工作
 
 | 扩展 | 工具与命令 | 说明 |
 |---|---|---|
-| [`worktree`](./docs/extensions/worktree.md) | `worktree`, `/worktree` (screen), `/worktree enter\|exit\|prune`, `--worktree` | 在隔离的 `git worktree` 里、在独立分支上工作；内置工具会跟随。 |
-| [`rewind`](./docs/extensions/rewind.md) | `/rewind`, `↺ N` 状态标记 | 在每次提示的首次改动前生成快照，可恢复代码、对话或两者。 |
 | [`memory`](./docs/extensions/memory.md) | `memory`, `/memory` | 跨会话的持久笔记，以可读、可改的 Markdown 保存。 |
 
 ### 连通外部世界

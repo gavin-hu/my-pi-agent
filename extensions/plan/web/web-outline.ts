@@ -248,12 +248,6 @@ export interface AnchoredComment {
 	resolved?: true;
 }
 
-/** What a plan's step list says: the numbers the server counted. */
-export interface StepProgress {
-	done: number;
-	total: number;
-}
-
 /**
  * Paint the review facts: the plan's step progress, the comment total, and one count per
  * section in the outline.
@@ -263,32 +257,50 @@ export interface StepProgress {
  * against the first heading, which is what "not attached to a current block" means.
  */
 export function renderFacts(
-	steps: StepProgress,
 	notes: readonly AnchoredComment[],
 	counters: Record<number, ClientNode>,
 	entries: readonly OutlineEntry[],
 ): void {
 	const doc = (
 		globalThis as unknown as {
-			document: { getElementById(id: string): ClientNode | null };
+			document: {
+				getElementById(id: string): ClientNode | null;
+				querySelectorAll(selector: string): ArrayLike<ClientNode>;
+			};
 		}
 	).document;
-	// A plan with no Steps section has no progress to show; 0/0 is noise.
-	const fact = doc.getElementById("step-fact");
-	if (fact) fact.hidden = steps.total === 0;
-	const fill = doc.getElementById("step-fill");
-	if (fill) fill.style.width = (steps.total > 0 ? Math.round((steps.done / steps.total) * 100) : 0) + "%";
-	const count = doc.getElementById("step-count");
-	// Named for what it counts: before approval these ticks are the plan's ambition, not
-	// work done, and after it completion belongs to `todo`.
-	if (count) count.textContent = steps.total === 0 ? "" : steps.done + "/" + steps.total + " ticked";
+	// The plan's own marks, not a meter nobody can move: a check a `run` line proves is counted as
+	// proof, and one a person judges is counted as judged. A plan with no promise block says so.
+	const checks = Array.from(doc.querySelectorAll('.bf-promise__row[data-kind="check"]'));
+	const proven = checks.filter((row) => {
+		const mark = (row.querySelector?.(".bf-promise__mark") as ClientNode | null) ?? null;
+		return (mark?.textContent ?? "").trim() === "\u2713";
+	}).length;
+	let run = proven;
+	let judged = checks.length - proven;
+	if (checks.length === 0) {
+		// A plan with no promise block still names its proof: every step ends `— gate: <command |
+		// judged>`, and a claim a person judges says `judged`. Both are the plan's own marks, read
+		// from the document the page already drew rather than from a second source.
+		const text = doc.getElementById("plan")?.textContent ?? "";
+		const gates = (text.match(/\u2014 gate:/g) ?? []).length;
+		const judgedGates = (text.match(/\u2014 gate:\s*judged/g) ?? []).length;
+		run = Math.max(0, gates - judgedGates);
+		judged = judgedGates;
+	}
+	const proof = doc.getElementById("fact-proof");
+	if (proof) proof.textContent = run + judged === 0 ? "none" : `${run} run \u00b7 ${judged} judged`;
+	// How long the review is: the sections the outline lists and the blocks the document drew.
+	const size = doc.getElementById("fact-size");
+	if (size)
+		size.textContent = `${entries.length} sections \u00b7 ${doc.querySelectorAll("#plan .bf-block").length} blocks`;
 	const total = doc.getElementById("comment-total");
 	if (total) {
 		// Open first, because a settled note is history: "3 open · 2 resolved" says what is
 		// left to answer, and the resolved half stays because the file keeps it.
 		const settled = notes.filter((note) => note.resolved === true).length;
 		const open = notes.length - settled;
-		total.textContent = settled === 0 ? String(open) : open + " open · " + settled + " resolved";
+		total.textContent = settled === 0 ? String(open) : open + " open \u00b7 " + settled + " resolved";
 	}
 	for (const line of Object.keys(counters)) {
 		const node = counters[Number(line)];

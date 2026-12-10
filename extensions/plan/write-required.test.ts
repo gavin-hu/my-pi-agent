@@ -17,13 +17,13 @@ import { signatureMap } from "./signature.ts";
 const BODY = [
 	"# Add rate limiting",
 	"",
-	"## Goal & Non-Goals",
+	"## Goal",
 	"The API answers 429 after ten requests a second per key.",
 	"",
-	"## Context & Reference Patterns",
+	"## Context",
 	"`server.ts` has no per-client bound.",
 	"",
-	"## Data & Interface Contracts",
+	"## Contracts",
 	"",
 	"— none: no interface moves in this plan",
 	"",
@@ -38,20 +38,20 @@ const BODY = [
 	"",
 	"- `GET /items` answers 429 after ten a second",
 	"",
-	"## Edge Cases & Failure Modes",
+	"## Risks",
 	"",
 	"- A burst from one key is refused — the suite names the boundary",
 	"",
-	"## Definition of Done",
+	"## Done",
 	"",
 	"- [ ] Ten pass, the eleventh is refused — run: `bun test test/limit.test.ts`",
 	"",
-	"## Execution Steps",
+	"## Steps",
 	"",
 	"- [ ] Add the bucket",
 	"- [ ] Wire the middleware",
 	"",
-	"## File Changes",
+	"## Files",
 	"",
 	"- ~ `server.ts` — a bucket per client key",
 	"",
@@ -67,30 +67,30 @@ function refusalOf(input: Partial<ComposeInput>): string {
 describe("a plan a review cannot be held to", () => {
 	const missing = (heading: string): string => refusalOf({ content: BODY.replace(heading, "## Something else") });
 
-	test("no `## Goal & Non-Goals`", () => {
-		expect(missing("## Goal & Non-Goals")).toContain("`## Goal & Non-Goals`");
+	test("no `## Goal`", () => {
+		expect(missing("## Goal")).toContain("`## Goal`");
 	});
 
-	test("no `## Context & Reference Patterns`", () => {
-		expect(missing("## Context & Reference Patterns")).toContain("`## Context & Reference Patterns`");
+	test("no `## Context`", () => {
+		expect(missing("## Context")).toContain("`## Context`");
 	});
 
-	test("no `## Execution Steps`", () => {
-		expect(missing("## Execution Steps")).toContain("`## Execution Steps`");
+	test("no `## Steps`", () => {
+		expect(missing("## Steps")).toContain("`## Steps`");
 	});
 
 	test("a body spelling the list `## Approach` composes, and is not renamed", () => {
 		// The alias is read, not rewritten: a stored plan keeps its author's word, and the file a
 		// writer hands back is the file the review shows.
-		const legacy = composeSchemaTwo({ content: BODY.replace("## Execution Steps", "## Approach") });
+		const legacy = composeSchemaTwo({ content: BODY.replace("## Steps", "## Approach") });
 		expect(legacy.ok).toBe(true);
 		if (!legacy.ok) return;
 		expect(legacy.text).toContain("## Approach");
-		expect(legacy.text).not.toContain("## Execution Steps");
+		expect(legacy.text).not.toContain("## Steps");
 	});
 
-	test("no `## Definition of Done`", () => {
-		expect(missing("## Definition of Done")).toContain("`## Definition of Done`");
+	test("no `## Done`", () => {
+		expect(missing("## Done")).toContain("`## Done`");
 	});
 
 	test("a plan with no `— not-doing:` line composes, and answers an empty boundary", () => {
@@ -105,35 +105,35 @@ describe("a plan a review cannot be held to", () => {
 		expect(read.document.promise.not_doing).toEqual([]);
 	});
 
-	test("`## Execution Steps` holding no step is refused for the list, not the heading", () => {
+	test("`## Steps` holding no step is refused for the list, not the heading", () => {
 		const message = refusalOf({ content: BODY.replace("- [ ] Add the bucket\n- [ ] Wire the middleware\n", "") });
-		expect(message).toContain("`## Execution Steps` holds no step");
+		expect(message).toContain("`## Steps` holds no step");
 	});
 
-	test("`## Definition of Done` holding no claim is refused for the same reason", () => {
+	test("`## Done` holding no claim is refused for the same reason", () => {
 		const message = refusalOf({
 			content: BODY.replace("- [ ] Ten pass, the eleventh is refused — run: `bun test test/limit.test.ts`\n", ""),
 		});
-		expect(message).toContain("`## Definition of Done` holds no claim");
+		expect(message).toContain("`## Done` holds no claim");
 	});
 
 	/** The body with its Outcome paragraph removed: the heading alone, which is what a writer leaves. */
 	const withoutOutcome = (): string => BODY.replace("The API answers 429 after ten requests a second per key.\n", "");
 
-	test("`## Goal & Non-Goals` holding no paragraph is refused for the claim, not the heading", () => {
+	test("`## Goal` holding no paragraph is refused for the claim, not the heading", () => {
 		// The heading is there, so the missing-section refusal cannot catch this one: the goal set at
 		// approval would be the plan's own H1 (`tools/approve.ts:147`).
 		const message = refusalOf({ content: withoutOutcome() });
-		expect(message).toContain("`## Goal & Non-Goals` is empty");
+		expect(message).toContain("`## Goal` is empty");
 		expect(message).toContain("Nothing was written");
 	});
 
-	test("`— none: why` is not an answer `## Goal & Non-Goals` takes", () => {
+	test("`— none: why` is not an answer `## Goal` takes", () => {
 		// The escape every other section has is refused here: no plan honestly claims nothing.
 		const message = refusalOf({
 			content: BODY.replace("The API answers 429 after ten requests a second per key.", "— none: nothing to claim"),
 		});
-		expect(message).toContain("`## Goal & Non-Goals` is empty");
+		expect(message).toContain("`## Goal` is empty");
 	});
 
 	test("a claim that mentions `none` is a claim, not the escape", () => {
@@ -154,8 +154,8 @@ describe("a plan a review cannot be held to", () => {
 		const problems = sectionProblems(
 			withoutOutcome().replace("- A burst from one key is refused — the suite names the boundary", "Nothing much."),
 		);
-		expect(problems.some((problem) => problem.includes("`## Goal & Non-Goals` is empty"))).toBe(true);
-		expect(problems.some((problem) => problem.includes("`## Edge Cases & Failure Modes` states no risk"))).toBe(true);
+		expect(problems.some((problem) => problem.includes("`## Goal` is empty"))).toBe(true);
+		expect(problems.some((problem) => problem.includes("`## Risks` states no risk"))).toBe(true);
 	});
 
 	test("an empty write with nothing to refine is refused", () => {
@@ -163,7 +163,7 @@ describe("a plan a review cannot be held to", () => {
 	});
 
 	test("a refusal says nothing was written", () => {
-		expect(missing("## Context & Reference Patterns")).toContain("Nothing was written");
+		expect(missing("## Context")).toContain("Nothing was written");
 	});
 });
 
@@ -325,28 +325,23 @@ describe("the heading a compose leaves", () => {
 		// The legacy spelling, moved above the section it belongs under: the order rule reads both
 		// spellings as the section they are, which is what makes the refusal name the order.
 		const list = "- [ ] Add the bucket\n- [ ] Wire the middleware";
-		return BODY.replace(`## Execution Steps\n\n${list}\n\n`, "").replace(
-			"## Context & Reference Patterns",
-			`## Approach\n\n${list}\n\n## Context & Reference Patterns`,
-		);
+		return BODY.replace(`## Steps\n\n${list}\n\n`, "").replace("## Context", `## Approach\n\n${list}\n\n## Context`);
 	}
 
-	test("a `## Execution Steps` body comes back saying `## Execution Steps`, and nothing renames it", () => {
+	test("a `## Steps` body comes back saying `## Steps`, and nothing renames it", () => {
 		// The rule is that the compose path names nothing: rename a `Steps` heading on the way through
 		// and this is red, where the read and migrate cases cannot see it.
 		const text = composed(BODY);
-		expect(text).toContain("## Execution Steps");
+		expect(text).toContain("## Steps");
 		expect(text).not.toContain("## Approach");
 	});
 
-	test("an `## Approach` out of place is refused for the order, naming `## Execution Steps`", () => {
+	test("an `## Approach` out of place is refused for the order, naming `## Steps`", () => {
 		// The order sentence, not the gap: `sectionRank`'s legacy clause is the rule under test.
 		const message = refusalOf({ content: misplaced() });
-		expect(message).toContain(
-			"`## Context & Reference Patterns` is out of place: found after `## Execution Steps`, expected before it",
-		);
+		expect(message).toContain("`## Context` is out of place: found after `## Steps`, expected before it");
 		// Both spellings are fine in their own place, which is the half a refusal alone cannot say.
-		expect(composed(BODY)).toContain("## Execution Steps");
-		expect(composed(BODY.replace("## Execution Steps", "## Approach"))).toContain("## Approach");
+		expect(composed(BODY)).toContain("## Steps");
+		expect(composed(BODY.replace("## Steps", "## Approach"))).toContain("## Approach");
 	});
 });

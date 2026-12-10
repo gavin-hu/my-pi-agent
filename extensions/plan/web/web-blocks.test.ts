@@ -55,7 +55,7 @@ describe.skipIf(REVIEW_CHROME === undefined)("the review's blocks", () => {
 	const RUN = {
 		...REVIEW_PAGE,
 		blocks: [
-			{ start: 0, end: 0, kind: "heading", lines: ["# Steps"], level: 1, text: "Execution Steps" },
+			{ start: 0, end: 0, kind: "heading", lines: ["# Steps"], level: 1, text: "Steps" },
 			{
 				start: 1,
 				end: 1,
@@ -87,7 +87,7 @@ describe.skipIf(REVIEW_CHROME === undefined)("the review's blocks", () => {
 			{ start: 5, end: 5, kind: "paragraph", lines: ["After the list."] },
 		],
 		notes: [],
-		outline: [{ id: "s-0", line: 0, level: 1, text: "Execution Steps" }],
+		outline: [{ id: "s-0", line: 0, level: 1, text: "Steps" }],
 	} satisfies ReviewPageData;
 
 	test("draws a step as the kit's task item, checked or not", async () => {

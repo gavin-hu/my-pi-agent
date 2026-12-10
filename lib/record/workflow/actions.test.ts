@@ -16,6 +16,8 @@ import {
 	BOARD_VERBS,
 	CARD_ACTIONS,
 	CARD_VERBS,
+	GIT_ACTIONS,
+	GIT_VERBS,
 	isPresentedRun,
 	isReadAction,
 	isWorkAction,
@@ -23,8 +25,8 @@ import {
 	type Verbs,
 } from "./actions.ts";
 
-/** Both tables, so a case over "the verbs" walks both tools' surfaces. */
-const TABLES: readonly Verbs<string>[] = [BOARD_VERBS, CARD_VERBS];
+/** Every table, so a case over "the verbs" walks all three surfaces. */
+const TABLES: readonly Verbs<string>[] = [BOARD_VERBS, CARD_VERBS, GIT_VERBS];
 
 describe("the verb tables", () => {
 	test("classifies every verb it lists, and lists nothing it does not classify", () => {
@@ -55,6 +57,23 @@ describe("the verb tables", () => {
 		expect(isPresentedRun({ sign: "review" })).toBe(true);
 		expect(isPresentedRun({ sign: "approve" })).toBe(false);
 		expect(isPresentedRun(undefined)).toBe(false);
+	});
+
+	test("splits the git table into ten reads and six writes, and calls only the writes work", () => {
+		// The one tool whose reads change nothing at all, and whose writes change the tree or a ref: a log
+		// that counted as work would make the todo nudge lie, and a commit that did not would hide the work.
+		const reads = GIT_ACTIONS.filter((verb) => GIT_VERBS.kind[verb] === "read");
+		const writes = GIT_ACTIONS.filter((verb) => GIT_VERBS.kind[verb] === "write");
+		expect(reads).toHaveLength(10);
+		expect(writes).toEqual(["commit", "restore", "switch", "branch", "fetch", "push"]);
+		for (const verb of reads) {
+			expect(isReadAction(GIT_VERBS, verb), verb).toBe(true);
+			expect(isWorkAction(GIT_VERBS, verb), verb).toBe(false);
+		}
+		for (const verb of writes) {
+			expect(isReadAction(GIT_VERBS, verb), verb).toBe(false);
+			expect(isWorkAction(GIT_VERBS, verb), verb).toBe(true);
+		}
 	});
 
 	test("answers nothing for a value the tool has not normalized", () => {

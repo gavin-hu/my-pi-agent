@@ -103,8 +103,6 @@
   "pi": {
     "extensions": [
       "./extensions/serve/index.ts",
-      "./extensions/worktree/index.ts",
-      "./extensions/rewind/index.ts",
       "./extensions/question/index.ts",
       "./extensions/todo/index.ts",
       "./extensions/goal/index.ts",

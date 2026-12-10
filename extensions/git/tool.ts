@@ -1,17 +1,25 @@
 /**
- * The `git` tool: ten read-only views, built as argv and never handed to a shell.
+ * The `git` tool: sixteen views and writes, built as argv and never handed to a shell.
  *
  * The whole of the surface lives here — the schema, the description and the guidelines the prompt
  * budget measures, the argv builder, and the formatter — because one extension uses them all and
- * `lib/` is for a helper two do. Which verbs exist is `GIT_VERBS`' list in
- * `lib/host/tool-names.ts`, shared with the policies that admit the tool by name.
+ * `lib/` is for a helper two do. Which verbs exist is `GIT_VERBS` in `lib/record/workflow/actions.ts`,
+ * shared with the effect table, plan mode's judge and the board's gate, so the prompt and the four
+ * admissions cannot disagree about what the tool can do.
+ *
+ * Two kinds of verb, and the argv is where the difference is enforced rather than described: a read
+ * builds the same command it built when this tool could only read, and a write builds one whose every
+ * flag is the builder's — no `-A`, no `--hard`, no `--force`, no `--no-verify`. A caller's choice is a
+ * path, a ref, a message or a sha; it is never a flag.
  */
 
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { Type, type Static } from "typebox";
-import { resolveEffectiveCwd } from "../../lib/host/env.ts";
-import type { GitResult } from "../../lib/host/git/runner.ts";
-import { GIT_TOOL, GIT_VERBS } from "../../lib/host/tool-names.ts";
+import { messageOf } from "../../lib/base/errors.ts";
+import { ENV_ROOT, resolveEffectiveCwd } from "../../lib/host/env.ts";
+import { createExecRunner, type GitResult, NO_TERMINAL_PROMPT, type RunGit } from "../../lib/host/git/runner.ts";
+import { GIT_ACTIONS, GIT_VERBS, verbHelp } from "../../lib/record/workflow/actions.ts";
+import { GIT_TOOL } from "../../lib/host/tool-names.ts";
 import { StringEnum } from "../../lib/host/tool-schema.ts";
 
 /** A revision token the schema accepts: no leading `-`, no whitespace, no shell punctuation. */
@@ -35,6 +43,12 @@ export const MAX_REF = 512;
 /** A path git is asked to read or write, published for the same reason {@link MAX_REF} is. */
 export const MAX_PATH = 1024;
 
+/** Most paths one write takes, so a verb cannot be handed a whole tree by accident. */
+export const MAX_PATHS = 20;
+
+/** Longest commit message the schema publishes, counted in characters, not lines. */
+export const MAX_MESSAGE = 2000;
+
 /**
  * The `git` tool's parameters.
  *
@@ -43,24 +57,24 @@ export const MAX_PATH = 1024;
  * `-` again so a direct caller cannot turn a field into a flag either.
  */
 export const GitParams = Type.Object({
-	action: StringEnum(GIT_VERBS, {
-		// The read-only guarantee is a guideline and the verbs are the enum; a field description
-		// that repeated either would be the copy that pays for itself twice.
-		description: "Which read-only view to return.",
+	action: StringEnum(GIT_ACTIONS, {
+		// The prompt and the description carry the verbs; a field description that repeated them
+		// would be the copy that pays for itself twice.
+		description: "Which view or write to run.",
 	}),
 	ref: Type.Optional(
 		Type.String({
 			pattern: GIT_REF_PATTERN,
 			maxLength: MAX_REF,
 			description:
-				"`show`, `log`, `diff`, `blame`, `ls-tree`, `cat-file`, `rev-parse`, `merge-base`, `describe`: a commit, tag, branch, range, or `sha:path`; `HEAD` where the verb has a default; no leading `-`.",
+				"`show`, `log`, `diff`, `blame`, `ls-tree`, `cat-file`, `rev-parse`, `merge-base`, `describe`, `restore`, `switch`, `branch`, `fetch`, `push`: a commit, tag, branch, remote ref, or `sha:path`; no leading `-`.",
 		}),
 	),
 	other: Type.Optional(
 		Type.String({
 			pattern: GIT_REF_PATTERN,
 			maxLength: MAX_REF,
-			description: "`merge-base`: the second revision; no leading `-`.",
+			description: "`merge-base`, `branch`: the second revision, or the branch's start point; no leading `-`.",
 		}),
 	),
 	path: Type.Optional(
@@ -70,10 +84,25 @@ export const GitParams = Type.Object({
 			description: "`status`, `diff`, `log`, `show`, `blame`, `ls-tree`: one path or pathspec, after `--`.",
 		}),
 	),
+	paths: Type.Optional(
+		Type.Array(Type.String({ pattern: GIT_PATH_PATTERN, maxLength: MAX_PATH }), {
+			maxItems: MAX_PATHS,
+			description: "`commit`, `restore`: the paths it writes, after `--`; never `.`.",
+		}),
+	),
+	message: Type.Optional(Type.String({ maxLength: MAX_MESSAGE, description: "`commit`: the message." })),
+	expected: Type.Optional(
+		Type.String({
+			pattern: GIT_REF_PATTERN,
+			maxLength: MAX_REF,
+			description: "`commit`, `push`: the sha you read — `amend` refuses if the tip moved, a push replaces only that.",
+		}),
+	),
+	amend: Type.Optional(Type.Boolean({ description: "`commit`: rewrite the tip instead of adding to it." })),
 	limit: Type.Optional(
 		Type.Integer({ minimum: 1, maximum: MAX_LOG_LIMIT, description: "`log`: most commits (default 20)." }),
 	),
-	staged: Type.Optional(Type.Boolean({ description: "`diff`: compare the index (`--cached`)." })),
+	staged: Type.Optional(Type.Boolean({ description: "`diff`, `restore`: the index, not the working tree." })),
 	stat: Type.Optional(Type.Boolean({ description: "`diff`, `log`, `show`: a diffstat instead of content." })),
 	recursive: Type.Optional(Type.Boolean({ description: "`ls-tree`: recurse (`-r`)." })),
 	tags: Type.Optional(Type.Boolean({ description: "`describe`: use any ref, not only annotated tags." })),
@@ -92,31 +121,52 @@ export interface GitDetails {
 	action: GitArgs["action"];
 	argv: string[];
 	exitCode: number;
+	/** The commit a write left `HEAD` at, so a later reader need not ask again. */
+	sha?: string;
+	/** The branch a `switch` or `branch` names. */
+	branch?: string;
 }
 
 /** Local git calls are fast; cap one so a stuck invocation cannot hang a turn. */
-const GIT_TIMEOUT_MS = 30_000;
+const TREE_TIMEOUT_MS = 60_000;
+
+/** A network verb may wait on a server, so it gets more room than the tree verbs. */
+const NETWORK_TIMEOUT_MS = 120_000;
+
+/** The verbs that reach a remote, and so need a longer deadline and no credential prompt. */
+const NETWORK_ACTIONS: ReadonlySet<string> = new Set(["fetch", "push"]);
+
+/**
+ * The branch a landing publishes, and the one verb this tool refuses to publish.
+ *
+ * `card land` owns trunk: it merges a reviewed tree in a private arena and pushes under a lease. A
+ * generic `push` to the same branch would be the one write no card proved, so the tool names it and
+ * refuses rather than leaving it to a person's memory.
+ */
+const LANDING_BRANCH = "main";
 
 const GIT_DESCRIPTION =
-	"Read-only git inspection with no shell: `status`, `diff`, `log`, `show`, `blame`, `ls-tree`, " +
-	"`cat-file`, `rev-parse`, `merge-base`, `describe`. It builds git's arguments itself and cannot " +
-	"commit, stage, push, checkout, or write a file.";
+	"Git without a shell: every argument is built from a field, never parsed, so a path cannot become a " +
+	`flag. ${verbHelp(GIT_VERBS)}`;
 
-const GIT_SNIPPET = "Inspect repository state and history read-only, with no shell.";
+const GIT_SNIPPET = "Inspect and change the repository without a shell.";
 
 const GIT_GUIDELINES = [
-	"Use `git` for status, diff, log, and show instead of a shell command.",
-	"`git` is read-only: it cannot commit, stage, push, or write a file.",
+	"Read the repository before reaching for a shell command.",
+	"A `commit` takes explicit `paths`; nothing stages the whole tree.",
+	"Write verbs need a card in `execute`; planning admits the readers only.",
 ];
 
 /**
- * Register the read-only `git` tool.
+ * Register the read-only-or-writing `git` tool.
  *
  * Inactive, and activated by a policy rather than by membership: the board's envelope offers it
- * beside `board` and `card` to a narrowed session, and plan mode asks for it so a mode with no
- * shell still reads the repository.
+ * beside `board` and `card` to a narrowed session, and plan mode asks for it so a mode with no shell
+ * still reads the repository. Which of its verbs a session may run is not this tool's question — the
+ * mode's judge and the round's gate answer it per call.
  */
 export function registerGitTool(pi: ExtensionAPI): void {
+	const run = createExecRunner(pi);
 	pi.registerTool({
 		name: GIT_TOOL,
 		label: "Git",
@@ -125,33 +175,93 @@ export function registerGitTool(pi: ExtensionAPI): void {
 		promptSnippet: GIT_SNIPPET,
 		promptGuidelines: GIT_GUIDELINES,
 		parameters: GitParams,
-		annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+		annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: true },
 		executionMode: "sequential",
 		async execute(_toolCallId, params, signal, _onUpdate, ctx) {
 			const args = params as GitArgs;
+			const cwd = resolveEffectiveCwd(ctx.cwd);
+			const blocked = worktreeRefusal(args) ?? (await amendDrift(run, args, cwd));
+			if (blocked !== undefined) return refused(args, blocked);
 			let argv: string[];
 			try {
 				argv = gitArgv(args);
 			} catch (error) {
-				return {
-					content: [{ type: "text", text: error instanceof Error ? error.message : String(error) }],
-					details: { action: args.action, argv: [], exitCode: 1 } satisfies GitDetails,
-					isError: true,
-				};
+				return refused(args, messageOf(error));
 			}
-			const result = await pi.exec("git", argv, {
-				cwd: resolveEffectiveCwd(ctx.cwd),
-				timeout: GIT_TIMEOUT_MS,
-				signal,
+			const network = NETWORK_ACTIONS.has(args.action);
+			const result = await run(argv, {
+				cwd,
+				timeoutMs: network ? NETWORK_TIMEOUT_MS : TREE_TIMEOUT_MS,
+				...(network ? { env: NO_TERMINAL_PROMPT } : {}),
+				...(signal === undefined ? {} : { signal }),
 			});
 			const { text, isError } = formatGitResult(argv, result);
+			const moved = isError ? {} : await movedRef(run, args, cwd);
 			return {
 				content: [{ type: "text", text }],
-				details: { action: args.action, argv, exitCode: result.code } satisfies GitDetails,
+				details: { action: args.action, argv, exitCode: result.code, ...moved } satisfies GitDetails,
 				...(isError ? { isError: true } : {}),
 			};
 		},
 	});
+}
+
+/** One refusal as the tool answers it: no command ran, and the sentence is the whole result. */
+function refused(args: GitArgs, text: string) {
+	return {
+		content: [{ type: "text" as const, text }],
+		details: { action: args.action, argv: [] as string[], exitCode: 1 } satisfies GitDetails,
+		isError: true,
+	};
+}
+
+/**
+ * Why `switch` or `branch` may not run here, or nothing.
+ *
+ * Inside a managed worktree the branch is the task's identity: the lock, the status line and the exit
+ * all read it, so a `switch` would leave a checkout whose recorded branch is not the one it holds. The
+ * variable is the worktree extension's, and reading it is the half this tool does not move.
+ */
+function worktreeRefusal(args: GitArgs): string | undefined {
+	if (args.action !== "switch" && args.action !== "branch") return undefined;
+	const root = process.env[ENV_ROOT];
+	if (root === undefined || root === "") return undefined;
+	return `\`git\` ${args.action} is refused inside a managed worktree (${root}): that branch is the task's identity — \`worktree\` action \`exit\` first.`;
+}
+
+/**
+ * Why an `amend` may not run, or nothing.
+ *
+ * An amend rewrites the commit `HEAD` points at, so it names the one it replaces and the tool reads
+ * `HEAD` before writing: a tip that moved since the caller looked would rewrite a commit nobody read.
+ * This is `land.ts`'s read-then-act, in the one verb small enough to need it here.
+ */
+async function amendDrift(run: RunGit, args: GitArgs, cwd: string): Promise<string | undefined> {
+	if (args.action !== "commit" || args.amend !== true) return undefined;
+	const expected = (args.expected ?? "").trim();
+	if (expected === "") {
+		return "`git commit` with `amend` needs the `expected` sha it read: an amend rewrites a commit, so it names the one it replaces.";
+	}
+	// The read queries defer: a registration graph pays for what it evaluates, and this one is reached
+	// only on the write path, so the module a reader loads once is not a module every entry loads.
+	const { revParse, short } = await import("../../lib/host/git/read.ts");
+	const at = await revParse(run, cwd, "HEAD");
+	if (at === undefined) return "`git commit` with `amend` found no commit to rewrite.";
+	if (at !== expected) {
+		return `HEAD is at ${short(at)}, not ${short(expected)}: the commit moved since you read it, so the amend would rewrite one you never saw.`;
+	}
+	return undefined;
+}
+
+/** What a successful write may state about the ref it moved. */
+async function movedRef(run: RunGit, args: GitArgs, cwd: string): Promise<Pick<GitDetails, "sha" | "branch">> {
+	if (args.action === "commit") {
+		const { revParse } = await import("../../lib/host/git/read.ts");
+		const at = await revParse(run, cwd, "HEAD");
+		return at === undefined ? {} : { sha: at };
+	}
+	if ((args.action === "switch" || args.action === "branch") && args.ref !== undefined) return { branch: args.ref };
+	return {};
 }
 
 /** What every diff-running verb is given, so a repository's own program never runs. */
@@ -182,6 +292,21 @@ function pathOf(path: string | undefined): string[] {
 	return path === undefined || path === "" ? [] : ["--", path];
 }
 
+/**
+ * The paths a write is handed, as git will take them: explicit, after `--`, and never the tree.
+ *
+ * `.` and the empty string are refused rather than trimmed into something git would read as "all of
+ * it", which is the `add -A` this tool does not have a spelling for.
+ */
+function pathList(args: GitArgs, verb: string): string[] {
+	const paths = (args.paths ?? []).map((path) => path.trim());
+	if (paths.length === 0) throw new Error(`\`git ${verb}\` needs the \`paths\` it writes.`);
+	if (paths.some((path) => path === "" || path === ".")) {
+		throw new Error(`\`git ${verb}\` needs explicit paths: \`.\` would write the whole tree.`);
+	}
+	return paths;
+}
+
 /** `cat-file`'s flag for the requested part of the object. */
 function printFlag(print: GitArgs["print"]): string {
 	if (print === "type") return "-t";
@@ -196,6 +321,10 @@ function printFlag(print: GitArgs["print"]): string {
  * runs a diff is given {@link FORCED_DIFF_FLAGS}, a path is passed after `--`, and a revision gets
  * {@link revisionOf}. Throws a model-readable `Error` for a missing revision or path, so the tool
  * can answer with the sentence rather than git's own usage text.
+ *
+ * The write arms are the same rule from the other side: the caller names a path, a branch, a message
+ * or a sha, and the flags are this function's. There is no field that becomes `--force`, `-A`,
+ * `--hard` or `--no-verify`, so the refusals the package states in prose are argv that cannot exist.
  */
 export function gitArgv(args: GitArgs): string[] {
 	switch (args.action) {
@@ -251,6 +380,41 @@ export function gitArgv(args: GitArgs): string[] {
 				...(args.always ? ["--always"] : []),
 				revisionOf(args.ref, "HEAD", "describe"),
 			];
+		case "commit": {
+			const message = (args.message ?? "").trim();
+			if (message === "") throw new Error("`git commit` needs a `message`.");
+			return ["commit", ...(args.amend === true ? ["--amend"] : []), "-m", message, "--", ...pathList(args, "commit")];
+		}
+		case "restore": {
+			const paths = pathList(args, "restore");
+			// `--staged` alone unstages; with a revision it moves the index to that tree.
+			const source =
+				args.staged === true && args.ref === undefined ? [] : ["--source", revisionOf(args.ref, "", "restore")];
+			return ["restore", ...(args.staged === true ? ["--staged"] : []), ...source, "--", ...paths];
+		}
+		case "switch":
+			return ["switch", revisionOf(args.ref, "", "switch")];
+		case "branch":
+			return [
+				"branch",
+				revisionOf(args.ref, "", "branch"),
+				...(args.other === undefined ? [] : [revisionOf(args.other, "HEAD", "branch")]),
+			];
+		case "fetch":
+			return ["fetch", "--no-tags", "origin", ...(args.ref === undefined ? [] : [revisionOf(args.ref, "", "fetch")])];
+		case "push": {
+			const branch = revisionOf(args.ref, "", "push");
+			if (branch === LANDING_BRANCH) {
+				throw new Error(
+					"`git push` refuses `main`: landing is `card land`'s, which merges a reviewed tree in a private arena and publishes it under a lease.",
+				);
+			}
+			// The lease is the compare-and-swap: the remote ref may only be replaced by the caller that
+			// read the sha it holds, so a "force" is never "whatever is there now".
+			const lease =
+				args.expected === undefined ? [] : [`--force-with-lease=${branch}:${revisionOf(args.expected, "", "push")}`];
+			return ["push", ...lease, "origin", `${branch}:${branch}`];
+		}
 		default:
 			throw new Error(`Unknown git verb "${String((args as { action?: unknown }).action)}".`);
 	}

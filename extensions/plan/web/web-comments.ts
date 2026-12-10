@@ -13,15 +13,7 @@
  * twice, and the row no longer exists.
  */
 
-export const WEB_COMMENTS_JS = String.raw`  function selectionIn(wrap) {
-    var selection = window.getSelection && window.getSelection();
-    if (!selection || selection.isCollapsed) return "";
-    var range = selection.rangeCount ? selection.getRangeAt(0) : null;
-    if (!range || !wrap.contains(range.commonAncestorContainer)) return "";
-    return selection.toString().replace(/\s+/g, " ").trim().slice(0, limits.quote);
-  }
-
-  function commentsBoxAfter(wrap) {
+export const WEB_COMMENTS_JS = String.raw`  function commentsBoxAfter(wrap) {
     var next = wrap.nextElementSibling;
     if (next && next.classList && next.classList.contains("bf-comments")) return next;
     var box = el("div", "bf-comments");
@@ -60,6 +52,11 @@ export const WEB_COMMENTS_JS = String.raw`  function selectionIn(wrap) {
   // rendered. It never travels to the server.
   var DRAFT_KEY = "bf-review-draft";
   var DRAFT_LIMIT = 131072;
+  // The record's vocabulary, mirrored here because this fragment is hand-written JS and the table
+  // that owns it (doc/notes.ts) is not in the page: an intent or scope outside these is one the save
+  // would refuse, so a restored draft carries neither.
+  var INTENTS = ["note", "refine", "ask"];
+  var SCOPES = ["block", "section", "plan"];
 
   // The open composer's block line, text, quote and caret are read by captureComposer
   // (web-draft.ts): one reading of an open field, so a reload and a live repaint restore
@@ -106,6 +103,13 @@ export const WEB_COMMENTS_JS = String.raw`  function selectionIn(wrap) {
     var caret = stored && typeof stored.caret === "number" ? stored.caret : undefined;
     if (stored && typeof stored.anchor === "number") {
       typing = { anchor: stored.anchor, text: stored.text, caret: caret, quote: typeof stored.quote === "string" ? stored.quote : "" };
+      // The reader's choice survives too, read against the record's own vocabulary: storage is hand
+      // editable, and an intent the ledger has no name for would make the next save malformed.
+      if (INTENTS.indexOf(stored.intent) >= 0) typing.intent = stored.intent;
+      if (SCOPES.indexOf(stored.scope) >= 0) typing.scope = stored.scope;
+      if (stored.offset && typeof stored.offset[0] === "number" && typeof stored.offset[1] === "number" && stored.offset[1] > stored.offset[0]) {
+        typing.offset = [stored.offset[0], stored.offset[1]];
+      }
     }
     if (!draft || draft.rev !== String(data.rev || "") || (mine.length === 0 && !typing)) {
       clearDraft();
@@ -140,7 +144,7 @@ export const WEB_COMMENTS_JS = String.raw`  function selectionIn(wrap) {
    * an element nobody is looking at, and the section it files the note under is read from the same
    * block — a heading the plan no longer has is the island's to place, not this page's.
    */
-  function openComposer(target, quote, initial) {
+  function openComposer(target, quote, initial, chosen) {
     var wrap = target.wrap;
     var block = target.block;
     // One composer at a time, and the open one holds text the page has not committed:
@@ -149,7 +153,14 @@ export const WEB_COMMENTS_JS = String.raw`  function selectionIn(wrap) {
     if (!initial && refuseOverDraft()) return;
     closeOpenComposer();
     wrap.classList.add("bf-block--composing");
-    var composer = el("div", "bf-composer");
+    // The anchor: the words the reader selected, read before anything moves, and kept as offsets into
+    // the block's own text — a frame rebuilds those nodes, and the card has to find them again.
+    var range = selectionRangeIn(wrap);
+    var offsets = range ? offsetIn(wrap, range) : target.offset || null;
+    if (range) paintAnchorMark(range);
+    var composer = el("div", "bf-composer bf-anchor-card");
+    composer.setAttribute("data-line", String(block.start));
+    if (offsets) composer.setAttribute("data-offset", offsets.start + "-" + offsets.end);
     if (quote) {
       var chip = el("div", "bf-quote-chip");
       chip.textContent = "\u201c" + quote + "\u201d";
@@ -157,6 +168,54 @@ export const WEB_COMMENTS_JS = String.raw`  function selectionIn(wrap) {
       // The chip is the quote's only record; the draft reads it back from here.
       composer.setAttribute("data-quote", quote);
     }
+    // What the reader means by it, and — for a refine — how far it reaches. The three answers a
+    // review can need: a note argues, a refine directs, an ask returns words. The card's own
+    // vocabulary is the ledger's own, so nothing is renamed between here and the record.
+    var intent = chosen && chosen.intent ? chosen.intent : "note";
+    var scope = chosen && chosen.scope ? chosen.scope : "section";
+    var intents = el("div", "bf-intents");
+    intents.setAttribute("role", "group");
+    intents.setAttribute("aria-label", "What this note is");
+    var buttons = [];
+    var scopeChip = el("button");
+    scopeChip.type = "button";
+    scopeChip.className = "bf-btn bf-scope";
+    var showChosen = function () {
+      composer.setAttribute("data-intent", intent);
+      composer.setAttribute("data-scope", scope);
+      buttons.forEach(function (button) {
+        button.setAttribute("aria-pressed", button.getAttribute("data-intent") === intent ? "true" : "false");
+      });
+      // A scope is a refine's only: a note argues with the words it quotes and an ask returns them.
+      scopeChip.hidden = intent !== "refine";
+      scopeChip.textContent = "this " + scope;
+      scopeChip.setAttribute("aria-label", "How far this refine reaches: " + scope);
+    };
+    ["note", "refine", "ask"].forEach(function (name) {
+      var button = el("button");
+      button.type = "button";
+      button.className = "bf-btn bf-intent";
+      button.setAttribute("data-intent", name);
+      button.textContent = name.charAt(0).toUpperCase() + name.slice(1);
+      button.addEventListener("click", function () {
+        intent = name;
+        showChosen();
+        saveDraft();
+      });
+      buttons.push(button);
+      intents.appendChild(button);
+    });
+    // Widenable in one direction, because a wider direction is the reader's whole point and a
+    // control that cycled both ways would need a label to say which way a press went.
+    var reach = ["block", "section", "plan"];
+    scopeChip.addEventListener("click", function () {
+      scope = reach[(reach.indexOf(scope) + 1) % reach.length];
+      showChosen();
+      saveDraft();
+    });
+    intents.appendChild(scopeChip);
+    composer.appendChild(intents);
+    showChosen();
     var area = el("textarea", "bf-textarea");
     area.placeholder = "Leave a note on this part of the plan (Enter to add)";
     area.setAttribute("aria-label", "Note");
@@ -176,10 +235,13 @@ export const WEB_COMMENTS_JS = String.raw`  function selectionIn(wrap) {
       var text = area.value.replace(/\s+/g, " ").trim();
       if (!text) { area.focus(); return; }
       if (notes.length >= limits.notes) { setStatus("Note limit reached (" + limits.notes + ").", "error"); return; }
-      var note = { at: new Date().toISOString(), section: block.section || "", text: text, line: block.start };
+      var note = { at: new Date().toISOString(), section: block.section || "", text: text, line: block.start, intent: intent };
       if (quote) note.quote = quote;
+      if (intent === "refine") note.scope = scope;
       notes.push(note);
       markDirty();
+      // A committed note is not a draft: the card goes, and the draft keeps only what was added.
+      closeOpenComposer();
       setStatus("Note added.");
       requestFocusOn(note);
       renderAll();
@@ -187,7 +249,15 @@ export const WEB_COMMENTS_JS = String.raw`  function selectionIn(wrap) {
     add.addEventListener("click", submit);
     submitOnEnter(area, submit);
     row.appendChild(cancel); row.appendChild(add); composer.appendChild(row);
-    commentsBoxAfter(wrap).appendChild(composer);
+    // The layer, so the frame that rebuilds the block cannot take the open card with it. A page with
+    // no pane keeps the thread box, which is where the form lived before it became a layer.
+    var layer = layerOf();
+    if (layer) {
+      layer.appendChild(composer);
+      placeCard(layer, composer, range ? range.getBoundingClientRect() : anchorRectOf(wrap, offsets));
+    } else {
+      commentsBoxAfter(wrap).appendChild(composer);
+    }
     area.focus();
     // A restored draft resumes where it left off, with the caret at its end.
     if (initial) area.setSelectionRange(area.value.length, area.value.length);
@@ -199,7 +269,9 @@ export const WEB_COMMENTS_JS = String.raw`  function selectionIn(wrap) {
   var openEdit = null;
 
   function closeOpenEdit() {
-    var editing = planEl ? planEl.querySelector(".bf-comment textarea") : null;
+    // The document, so a card drawn in the notes column is found as well as one in the pane.
+    var scope = planEl && planEl.ownerDocument ? planEl.ownerDocument : planEl;
+    var editing = scope ? scope.querySelector(".bf-comment textarea") : null;
     var handle = openEdit;
     openEdit = null;
     if (editing && handle) handle();
@@ -301,13 +373,34 @@ export const WEB_COMMENTS_JS = String.raw`  function selectionIn(wrap) {
     return role === "owner";
   }
 
+  // An outcome is the record's, so a card states it whether or not this tab watched it arrive: a
+  // reopened page reads "applied in rev 3" from the ledger, which is what makes it a property of the
+  // note and not of the session that happened to be looking.
+  function outcomeSentence(outcome) {
+    var rev = typeof outcome.rev === "string" && outcome.rev !== "" ? " in rev " + outcome.rev : "";
+    if (outcome.state !== "declined") return outcome.state + rev;
+    return typeof outcome.reason === "string" && outcome.reason !== "" ? "declined: " + outcome.reason : "declined";
+  }
+
   function renderCommentCards(box, list) {
     list.forEach(function (note) {
-      var card = el("div", note.resolved ? "bf-comment bf-comment--resolved" : "bf-comment");
+      var card = el("div", note.resolved ? "bf-comment bf-note bf-comment--resolved" : "bf-comment bf-note");
       card.setAttribute("role", "listitem");
       // A write's focus lands here; the card joins no tab order of its own.
       card.setAttribute("tabindex", "-1");
+      if (note.outcome && typeof note.outcome.state === "string") {
+        card.setAttribute("data-outcome", note.outcome.state);
+      }
       var head = el("div", "bf-comment__head");
+      // What the note is, before who wrote it: a refine says how far it reaches, because that is
+      // the fact the agent acts on. A plain note says nothing and keeps the space for its author.
+      if (typeof note.intent === "string" && note.intent !== "note") {
+        var intentChip = el("span", "bf-note__intent");
+        intentChip.setAttribute("data-intent", note.intent);
+        intentChip.textContent =
+          note.intent.toUpperCase() + (typeof note.scope === "string" ? " \u00b7 this " + note.scope : "");
+        head.appendChild(intentChip);
+      }
       var label = el("span", "bf-comment__label");
       label.textContent = role === "owner" ? "You" : "The owner";
       head.appendChild(label);
@@ -356,6 +449,12 @@ export const WEB_COMMENTS_JS = String.raw`  function selectionIn(wrap) {
       var body = el("div", "bf-comment__body");
       body.textContent = note.text;
       card.appendChild(body);
+      if (note.outcome && typeof note.outcome.state === "string") {
+        var outcome = el("div", "bf-note__outcome");
+        outcome.setAttribute("data-state", note.outcome.state);
+        outcome.textContent = outcomeSentence(note.outcome);
+        card.appendChild(outcome);
+      }
       box.appendChild(card);
     });
   }
@@ -371,6 +470,13 @@ export const WEB_COMMENTS_JS = String.raw`  function selectionIn(wrap) {
   function renderComments(container, line, label) {
     var mine = notes.filter(function (note) { return note.line === line; });
     if (mine.length === 0) return;
+    // In the notes column a thread is drawn beside its block rather than under it, so it needs the
+    // spacer that lines it up: the pad is measured once per frame by alignThreads, never on scroll.
+    if (container === notesList) {
+      var pad = el("div", "bf-notes__pad");
+      pad.setAttribute("aria-hidden", "true");
+      container.appendChild(pad);
+    }
     var box = el("div", "bf-comments");
     // The block this thread hangs under, as a line: the view filter hides the two together.
     box.setAttribute("data-line", String(line));
@@ -380,7 +486,67 @@ export const WEB_COMMENTS_JS = String.raw`  function selectionIn(wrap) {
       mine.length + (mine.length === 1 ? " note" : " notes") + " on \u201c" + label + "\u201d"
     );
     renderCommentCards(box, mine);
+    // The arm back to the column's edge: a thread is beside a block, and the leader says which one
+    // without a reader counting rows.
+    var first = box.querySelector ? box.querySelector(".bf-note") : null;
+    if (first && first.insertBefore) {
+      var tether = el("span", "bf-note__tether");
+      tether.setAttribute("aria-hidden", "true");
+      first.insertBefore(tether, first.firstChild);
+    }
     container.appendChild(box);
+  }
+
+  /**
+   * Line each thread up with its block, once per frame.
+   *
+   * The plan and the column scroll on their own boxes, so this is a snapshot rather than a rule: the
+   * spacer before a thread is given the height that puts the thread's top where its block's top sits,
+   * measured from the column's own box. A hidden column measures nothing — a drawer that is shut, a
+   * phone before its sheet opens — and the next frame tries again rather than writing a wrong height.
+   */
+  function alignThreads() {
+    if (!planEl || !notesList || !notesList.clientHeight) return;
+    var columnTop = notesList.getBoundingClientRect().top - (notesList.scrollTop || 0);
+    var boxes = notesList.querySelectorAll(".bf-comments[data-line]");
+    for (var i = 0; i < boxes.length; i += 1) {
+      var box = boxes[i];
+      var pad = box.previousElementSibling;
+      if (!pad || !pad.classList || !pad.classList.contains("bf-notes__pad")) continue;
+      var block = planEl.querySelector('.bf-block[data-line="' + box.getAttribute("data-line") + '"]');
+      if (!block) continue;
+      var want = block.getBoundingClientRect().top - columnTop;
+      var now = box.getBoundingClientRect().top - columnTop;
+      var height = parseFloat(pad.style.height) || 0;
+      pad.style.height = Math.max(0, Math.round(height + (want - now))) + "px";
+    }
+  }
+
+  /**
+   * Print is the whole plan: the column is hidden on paper, so each thread is drawn under its own
+   * block for the print job and taken away when it ends.
+   *
+   * The copy is the drawn card, not a second renderer, and no listener travels with it: paper takes
+   * no clicks. A note whose block the plan has lost has nowhere to go, and the column — hidden on
+   * paper — was the only place it was drawn.
+   */
+  function printThreads() {
+    if (!planEl || !notesList) return;
+    var boxes = notesList.querySelectorAll(".bf-comments[data-line]");
+    for (var i = 0; i < boxes.length; i += 1) {
+      var box = boxes[i];
+      var block = planEl.querySelector('.bf-block[data-line="' + box.getAttribute("data-line") + '"]');
+      if (!block) continue;
+      var copy = box.cloneNode(true);
+      copy.setAttribute("data-printed", "1");
+      block.insertAdjacentElement("afterend", copy);
+    }
+  }
+
+  function unprintThreads() {
+    if (!planEl) return;
+    var copies = planEl.querySelectorAll('[data-printed="1"]');
+    for (var i = 0; i < copies.length; i += 1) copies[i].remove();
   }
 
   // The notes the frame could not place: their section is not in this plan any more. Drawn as one

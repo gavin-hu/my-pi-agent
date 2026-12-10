@@ -244,7 +244,7 @@ describe.skipIf(CHROME === undefined)("the served page", () => {
 		expect(await page.getAttribute(head("backlog"), "aria-label")).toBe("Backlog, 2 cards");
 		// A pulled lane says the count it holds and the limit: two planned cards of three.
 		expect(await page.textContent('.bf-lane[data-lane="plan"] .bf-lane__count')).toBe("2/3");
-		expect(await page.getAttribute(head("plan"), "aria-label")).toBe("Plan, 2 of 3");
+		expect(await page.getAttribute(head("plan"), "aria-label")).toStartWith("Plan, 2 of 3");
 
 		// A filtered lane names what it shows against the rows it holds, not the limit.
 		await typeFilter(page, "invoice");
@@ -265,17 +265,15 @@ describe.skipIf(CHROME === undefined)("the served page", () => {
 		expect(captions.some((caption) => /^Activity, \d+ rows?$/.test(caption))).toBe(true);
 	});
 
-	test("says what a card's age is, on the hover, and keeps it honest", async () => {
+	test("says what a card's age is: the lane it entered, not its last write", async () => {
 		const page = await openPage();
 		const age = await page.$eval("#lane-execute .bf-row .bf-row__meta [data-at]", (n) => ({
 			text: n.textContent ?? "",
 			title: n.getAttribute("title") ?? "",
 		}));
-		// The text is the compact age the row needs; the hover is the same fact in a sentence.
 		expect(age.text).toMatch(/^\d+[mhd]$|^now$/);
-		expect(age.title).toMatch(/^updated (just now|\d+[mhd] ago)$/);
+		expect(age.title).toMatch(/^in this lane (just now|\d+[mhd] ago)$/);
 	});
-
 	test("wears its kind, its priority and its paths as fields, not as prose", async () => {
 		const page = await openPage();
 		// The executing card is the seeded one with a priority, so its head is the case: what kind of work it is leads, the order it is in sits beside

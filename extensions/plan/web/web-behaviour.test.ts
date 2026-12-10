@@ -115,7 +115,7 @@ describe.skipIf(REVIEW_CHROME === undefined)("the served review", () => {
 		try {
 			await page.waitForSelector("#plan .bf-block", { timeout: REVIEW_PAINT_MS });
 			await page.click('[data-value="changed"]');
-			expect(await page.$eval("#plan .bf-comments", (node) => node.hidden)).toBe(true);
+			expect(await page.$eval("#review-notes .bf-comments", (node) => node.hidden)).toBe(true);
 
 			const active = "#plan .bf-block--active";
 			await page.keyboard.press("j");
@@ -241,7 +241,7 @@ describe.skipIf(REVIEW_CHROME === undefined)("the served review", () => {
 		});
 		const page = await openPlanTab(browser, local.url, { width: 1280, height: 900 });
 		try {
-			await page.waitForSelector("#plan .bf-comment", { timeout: REVIEW_PAINT_MS });
+			await page.waitForSelector("#review-notes .bf-comment", { timeout: REVIEW_PAINT_MS });
 			expect(await page.textContent("#comment-total")).toBe("2");
 			// The owner writes every note, so each carries its own actions.
 			expect(await page.$$eval(".bf-comment__actions", (nodes) => nodes.length)).toBe(2);
@@ -280,16 +280,19 @@ describe.skipIf(REVIEW_CHROME === undefined)("the served review", () => {
 		expect(await page.$eval("#plan", (node) => node.isConnected)).toBe(true);
 	});
 
-	test("shows a stored note under its block, and counts it", async () => {
+	test("shows a stored note in the notes column, and counts it", async () => {
 		const page = await openReview(browser, reviewUrl);
 		expect(await page.textContent(".bf-comment")).toContain("needs a rollback step");
+		// The thread is a row of the column, not a part of the document's flow.
+		expect(await page.$$eval("#review-notes .bf-aside__list .bf-comment", (nodes) => nodes.length)).toBe(1);
+		expect(await page.$$eval("#plan .bf-comment", (nodes) => nodes.length)).toBe(0);
 		// The block the note is placed under says so, and the header's count agrees.
 		expect(await page.$eval('#plan .bf-block[data-line="3"]', (node) => node.className)).toContain(
 			"bf-block--commented",
 		);
 		expect(await page.textContent("#comment-total")).toBe("1");
 		// The owner writes every note, and the page says so rather than naming a stranger.
-		expect(await page.textContent("#plan .bf-comment__label")).toBe("You");
+		expect(await page.textContent("#review-notes .bf-comment__label")).toBe("You");
 	});
 
 	test("draws a note whose words moved under its section, with the quote it was written on", async () => {

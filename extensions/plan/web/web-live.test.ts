@@ -87,7 +87,8 @@ describe.skipIf(REVIEW_CHROME === undefined)("the live review", () => {
 			local.push("plan");
 			await awaitStatus(page, "The plan changed on disk; showing the new version.");
 			expect(await page.$$eval("#plan .bf-block", (nodes) => nodes.length)).toBe(5);
-			expect(await page.textContent("#step-count")).toBe("2/4 ticked");
+			// The step meter is gone; a frame still repaints the facts the page can measure.
+			expect(await page.textContent("#fact-size")).toContain("blocks");
 		} finally {
 			await local.close();
 		}
@@ -158,6 +159,29 @@ describe.skipIf(REVIEW_CHROME === undefined)("the live review", () => {
 		}
 	});
 
+	test("a frame under an open card leaves the card where it is, in the pane's layer", async () => {
+		// The card is not a child of the document any more, so the repaint that rebuilds every block
+		// cannot take it: it stays open, keeps its text, and keeps the anchor it was placed from.
+		const current: ReviewPageData = { ...REVIEW_PAGE };
+		const local = await mountReview(() => current);
+		const page = await openReview(browser, local.url);
+		try {
+			await awaitLive(page);
+			await page.click('#plan .bf-block[data-line="1"] .bf-block__add');
+			await page.fill(".bf-composer textarea", "half a thought");
+			const offsets = await page.getAttribute(".bf-layer .bf-composer", "data-offset");
+			current.blocks = [...REVIEW_PAGE.blocks, { start: 5, end: 5, kind: "paragraph", lines: ["A new tail."] }];
+			current.rev = "rev-2";
+			local.push("plan");
+			await awaitStatus(page, "The plan changed on disk; showing the new version.");
+			expect(await page.inputValue(".bf-layer .bf-composer textarea")).toBe("half a thought");
+			expect(await page.getAttribute(".bf-layer .bf-composer", "data-offset")).toBe(offsets);
+			expect(await page.$$eval("#plan .bf-composer", (nodes) => nodes.length)).toBe(0);
+		} finally {
+			await local.close();
+		}
+	});
+
 	test("a frame that rewords the block under an unsaved note keeps the note, unsaved", async () => {
 		// A note is filed under a section and quotes the words it was written on, so a rewrite
 		// cannot move it: the words on the page change and the record does not. What the page owes
@@ -180,7 +204,7 @@ describe.skipIf(REVIEW_CHROME === undefined)("the live review", () => {
 			current.rev = "rev-2";
 			local.push("plan");
 			await awaitStatus(page, "The plan changed on disk; showing the new version.");
-			const thread = '#plan .bf-comments[data-line="1"]';
+			const thread = '#review-notes .bf-comments[data-line="1"]';
 			await page.waitForSelector(`${thread} .bf-comment__body`, { timeout: REVIEW_PAINT_MS });
 			expect(await page.textContent(`${thread} .bf-comment__body`)).toContain("worth a word");
 			expect(await page.textContent("#review-state")).toContain("unsaved");

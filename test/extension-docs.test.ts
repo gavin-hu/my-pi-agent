@@ -262,8 +262,8 @@ const STORES: readonly StoreRow[] = [
 	{ location: "<agent-dir>/jobs/<project>/", page: "job.md", module: "extensions/job/store-dir.ts", names: "jobs" },
 	{
 		location: "<agent-dir>/repos/<repo-id>/worktrees.json",
-		page: "worktree.md",
-		module: "extensions/worktree/registry.ts",
+		page: "git.md",
+		module: "extensions/git/worktree/registry.ts",
 		names: "worktrees.json",
 	},
 	{
@@ -305,7 +305,7 @@ const READS_AGENT_DIR = new Map<string, string>([
 	["extensions/wechat/commands/commands.ts", "opens the bridge's own directory for its report"],
 	["extensions/wechat/index.ts", "hands the agent directory to the bridge"],
 	["extensions/plan/prune.ts", "derives the plans directory a sweep reads and the board that protects it"],
-	["extensions/worktree/config.ts", "owns a location in the checkout, not one under the agent directory"],
+	["extensions/git/worktree/config.ts", "owns a location in the checkout, not one under the agent directory"],
 	[
 		"extensions/board/card/session.ts",
 		"derives the bus directory a card's owner is read from, and the plan store a plan is proved against",

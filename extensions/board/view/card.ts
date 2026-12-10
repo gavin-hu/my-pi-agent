@@ -250,34 +250,40 @@ export const BOARD_CARD_JS = String.raw`(function () {
 
     var meta = el("p", "bf-row__meta");
     // The note's last line: whose it is at one end, and when it was last written with the history
-    // beside it at the other. The holder is a name and not a chip — a chip with a leading bar is
-    // the shape a path wears, and who holds a card is not where the work is. The address stays on the
-    // hover when it differs, because that is what a peer sends to.
-    var owner = el("span", N.rowOwner, "");
-    if (card.owner === undefined) {
-      owner.textContent = "unassigned";
-    } else {
+    // beside it at the other. A card nobody holds draws no holder word: the pool is the lane that
+    // says so — the lane is derived from a missing owner — and the word was the same on every card
+    // in it, so the stamp opens the line instead. The holder is a name and not a chip — a chip with
+    // a leading bar is the shape a path wears, and who holds a card is not where the work is. The
+    // address stays on the hover when it differs, because that is what a peer sends to.
+    if (card.owner !== undefined) {
       var heldBy = board.nameOf(board.view, card.owner);
       var address = board.addressOf(board.view, card.owner);
-      owner.textContent = heldBy;
+      var owner = el("span", N.rowOwner, heldBy);
       // The address stays one hover away and never on the line: it is what a peer sends to, and the
       // name is what a reader knows — the shape #1059 gave the Agents column. Both words come from the
       // same row (#1085): the card's own label is the word its write knew, and a session that renamed
       // since would otherwise hover a word nothing answers.
       if (heldBy !== address) owner.title = "Addressed as " + address + " on the bus.";
+      meta.appendChild(owner);
     }
-    meta.appendChild(owner);
-    // The stamp, so the clock can keep the age honest between frames: a board can be
-    // quiet for ten minutes while the page still says "live".
-    meta.appendChild(board.stamp(card.updatedAt, "updated {age}"));
+    // The stamp is the age of the lane, not of the last write. updatedAt moves on every write, so a
+    // card three days into blocked read "5m" the moment somebody filed a note against it -- the one
+    // fact a reader is deciding on, misreported by the one stamp on the face. The record's transition
+    // log answers it (card.since), and a card written before the log existed keeps the write age
+    // rather than have this invent a lane age out of a different fact.
+    var since = card.since;
+    var drawnAt = since === undefined ? card.updatedAt : since;
+    meta.appendChild(
+      since === undefined ? board.stamp(drawnAt, "updated {age}") : board.stamp(drawnAt, "in this lane {age}")
+    );
     // A card with ten notes and a card with none drew the same face, and the notes are the
     // card's history: the count says how much is there. The last note's own age earns a place
-    // only when it reads differently from the stamp beside it — a note is itself a write, so
-    // usually the two are one moment and the meta line printed the same bare number twice.
+    // only when it reads differently from the age beside it — so the comparison is the moment the
+    // stamp draws, and a card noted an hour ago but sitting three days in its lane says both.
     if (card.notes.length > 0) {
       var last = card.notes[card.notes.length - 1];
       var notes = el("span", N.rowNotes, plural(card.notes.length, "note"));
-      if (ago(last.at) !== ago(card.updatedAt)) {
+      if (ago(last.at) !== ago(drawnAt)) {
         notes.appendChild(document.createTextNode(" \u00b7 "));
         notes.appendChild(board.stamp(last.at, "last note {age} by " + last.by));
       }

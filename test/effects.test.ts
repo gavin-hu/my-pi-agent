@@ -86,6 +86,18 @@ describe("the effect table", () => {
 		expect(effectOf(BOARD_TOOL)).toBe("board");
 	});
 
+	test("the git table refines the reader by verb: none, remote, or tree", () => {
+		// One tool over sixteen verbs, so its default class is the reader's: that is the answer a mode's
+		// active-set filter reads, and an absent action has to keep the tool visible while planning.
+		expect(effectOf(GIT_TOOL)).toBe("none");
+		expect(effectOf(GIT_TOOL, { action: "log" })).toBe("none");
+		expect(effectOf(GIT_TOOL, { action: "fetch" })).toBe("remote");
+		expect(effectOf(GIT_TOOL, { action: "push" })).toBe("remote");
+		for (const action of ["commit", "restore", "switch", "branch"])
+			expect(effectOf(GIT_TOOL, { action }), action).toBe("tree");
+		expect(effectOf(GIT_TOOL, { action: "nonesuch" })).toBe("none");
+	});
+
 	test("answers nothing for a tool it does not know — the gap, not a default", () => {
 		expect(effectOf("mcp__fs__read")).toBeUndefined();
 		expect(effectOf("mcp__fs__read", { action: "list" })).toBeUndefined();
@@ -93,8 +105,8 @@ describe("the effect table", () => {
 });
 
 describe("the work question", () => {
-	/** The two tools whose answer a result carries, so no class can give it. */
-	const PER_CALL = [BOARD_TOOL, CARD_TOOL, SUBAGENT_TOOL];
+	/** The tools whose answer a result carries, so no class can give it. */
+	const PER_CALL = [BOARD_TOOL, CARD_TOOL, GIT_TOOL, SUBAGENT_TOOL];
 
 	test("every class answers for its own tools, and the two a result decides are asked of it instead", () => {
 		for (const name of KNOWN) {
@@ -132,6 +144,18 @@ describe("the work question", () => {
 			expect(isWork(name, { readOnlyHint: false })).toBe(false);
 			expect(isWork(name, undefined, { action: "nonesuch" })).toBe(false);
 		}
+	});
+
+	test("a git write is work and a git read is not, read off the verb the result carries", () => {
+		// The classification, not the refusal: this says a commit counts as work for the todo nudge. The
+		// lane that refuses it is `extensions/board/write-gate.test.ts`'s, and plan mode's is its own.
+		// The second half of the tool's split: a commit changes the tree, so the todo nudge owes a
+		// reminder; a status or a log changes nothing, and counting one would spend a model request.
+		for (const action of ["commit", "restore", "switch", "branch", "fetch", "push"])
+			expect(isWork(GIT_TOOL, { readOnlyHint: false }, { action }), action).toBe(true);
+		for (const action of ["status", "diff", "log", "show", "blame", "describe"])
+			expect(isWork(GIT_TOOL, { readOnlyHint: false }, { action }), action).toBe(false);
+		expect(isWork(GIT_TOOL, { readOnlyHint: false })).toBe(false);
 	});
 
 	test("a child is work only in the mode its result publishes", () => {
@@ -316,14 +340,19 @@ describe("the annotation door and the schema", () => {
 		expect(doorOver({ annotations: { readOnlyHint: true }, parameters }).allows("mcp__search")).toBe(true);
 	});
 
-	test("admits git under planning, the grant carrying it rather than the hint its schema closes", async () => {
+	test("keeps git available while planning by its grant, and refuses its writes by its judge", async () => {
 		// The path door is the *hint's* door: `git` takes a path, and is admitted because `none` is a
-		// grant, which is how a reader with a path stays available while a hint with one does not.
+		// grant — which is how one tool can hold both halves while only one of them may run here.
 		const git = (await registeredTools()).find((tool) => tool.name === GIT_TOOL);
-		expect(git?.annotations?.readOnlyHint).toBe(true);
-		expect(takesPath(git?.parameters), "the board's git reader takes a path").toBe(true);
+		expect(takesPath(git?.parameters), "the git tool takes a path").toBe(true);
 		const planning = stack([planMode(piWith([]))], { tools: (name) => (name === GIT_TOOL ? git : undefined) });
 		expect(planning.allows(GIT_TOOL)).toBe(true);
+		expect(planning.check(GIT_TOOL, { action: "log" })).toBeUndefined();
+		const refusal = planning.check(GIT_TOOL, { action: "commit" });
+		expect(refusal?.block).toBe(true);
+		expect(refusal?.reason).toContain("changes the repository");
+		// A name-level question is the grant's, not the judge's: the schema requires `action`, so the
+		// absence of one is refused by the host before this mode is ever asked.
 		expect(planning.check(GIT_TOOL)).toBeUndefined();
 	});
 

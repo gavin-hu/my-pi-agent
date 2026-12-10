@@ -68,6 +68,17 @@ describe("review settlement", () => {
 		expect(painted).toEqual([{ text: "Saved.", kind: "saved" }]);
 	});
 
+	test("a save states the revision it was filed into, from the reply the route sends", async () => {
+		// The revision is what makes "did my note land" a fact: the page prints the one the server
+		// wrote, and a reply that names none leaves the sentence as it was rather than printing a gap.
+		const filed = harness({ ok: true, status: 200, body: { ok: true, rev: "9f8e" } });
+		await submitNotes(filed.deps, "/api/feedback", "Filed into rev {rev} \u2014 revising.", "Could not save: ", null);
+		expect(filed.painted).toEqual([{ text: "Filed into rev 9f8e \u2014 revising.", kind: "saved" }]);
+		const bare = harness({ ok: true, status: 200, body: { ok: true } });
+		await submitNotes(bare.deps, "/api/feedback", "Filed into rev {rev}.", "Could not save: ", null);
+		expect(bare.painted).toEqual([{ text: "Filed into rev {rev}.", kind: "saved" }]);
+	});
+
 	test("a conflict re-reads the revision that landed, carrying the draft, and says the server's reason", async () => {
 		const { deps, calls, painted } = harness({
 			ok: false,

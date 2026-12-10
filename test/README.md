@@ -665,7 +665,7 @@ test/
   test/site-docs.test.ts               # the docs site: its navigation table, walk order, Pages config and assets
   test/skill-bank.test.ts              # the `init` skill's two references
   test/slots.test.ts                   # the machine's capacity, driven through its seams
-  test/spliced-bodies.test.ts          # the bodies a served page receives, and the one way they get there
+  test/spliced-bodies.test.ts          # the bodies a served page receives, how they reach it, and the helpers they carry
   test/theme.test.ts                   # `themes/*.json`, incl. WCAG AA per semantic role
   test/tool-caps.test.ts               # the shape of the tool surface: every bound in the schema
   test/tool-render.test.ts             # every tool's call and result through the shared frame
