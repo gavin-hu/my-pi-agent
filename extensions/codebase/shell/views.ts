@@ -70,3 +70,12 @@ export function viewHref(view: View, rest = ""): string {
 	const tail = rest.replace(/^\/+/, "");
 	return tail === "" ? base : `${base}/${tail}`;
 }
+
+/**
+ * The address of a view's script: the page's prefix and the row's `client`, because a script belongs
+ * to the page that serves it rather than to the view's namespace — the diff's page and its file
+ * view are one drawing, and `/review.js` sits beside `/codebase/review` rather than inside it.
+ */
+export function clientHref(view: View): string {
+	return `${CODEBASE.prefix}${view.client}`;
+}
