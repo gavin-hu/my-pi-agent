@@ -56,8 +56,11 @@ const ENTRY_BUDGET: readonly Row[] = [
 	{ key: "context", height: 8, why: "the context command and its one notice" },
 	{ key: "pending", height: 7, why: "the drain's registration half" },
 	{ key: "file-open", height: 9, why: "the launcher and the tool that calls it" },
-	{ key: "code-review", height: 18, why: "the tool, the review store and the page's own contract" },
-	{ key: "file-browse", height: 2, why: "the tool and the page it opens" },
+	{
+		key: "codebase",
+		height: 20,
+		why: "#1594: two entries became one, so one registration graph pays what two paid: the tool, the review store, the page's own contract and the tree's command",
+	},
 ];
 
 /** Every entry's registration graph, as the ratchet reads it: a key and a count. */
@@ -86,13 +89,13 @@ export const entryBudget: Law = {
 	},
 	broken(tree: Tree): Tree {
 		// Three static modules added to the smallest budget's entry: the rise a deferral would have paid for.
-		const entry = "extensions/file-browse/index.ts";
+		const entry = "extensions/codebase/browse/door.ts";
 		const text = tree.text(entry) ?? "";
 		return withFiles(tree, {
 			[entry]: `${text}\nexport { value1 } from "./budget1.ts";\n`,
-			"extensions/file-browse/budget1.ts": 'export { value2 } from "./budget2.ts";\nexport const value1 = 1;\n',
-			"extensions/file-browse/budget2.ts": 'export { value3 } from "./budget3.ts";\nexport const value2 = 2;\n',
-			"extensions/file-browse/budget3.ts": "export const value3 = 3;\n",
+			"extensions/codebase/browse/budget1.ts": 'export { value2 } from "./budget2.ts";\nexport const value1 = 1;\n',
+			"extensions/codebase/browse/budget2.ts": 'export { value3 } from "./budget3.ts";\nexport const value2 = 2;\n',
+			"extensions/codebase/browse/budget3.ts": "export const value3 = 3;\n",
 		});
 	},
 };

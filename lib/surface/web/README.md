@@ -3,8 +3,8 @@
 The tokens, the reset and the device answers, the app shell, the `bf-*` components and the sheet
 that lays them down: the look, and nothing that assembles it. The served pages draw with it — the plan review
 ([`../../extensions/plan/web/web-page.ts`](../../../extensions/plan/web/web-page.ts)),
-file browse ([`../../extensions/file-browse/view/styles.ts`](../../../extensions/file-browse/view/styles.ts))
-and the code review ([`../../extensions/code-review/view/styles.ts`](../../../extensions/code-review/view/styles.ts))
+file browse ([`../../extensions/codebase/browse/view/styles.ts`](../../../extensions/codebase/browse/view/styles.ts))
+and the code review ([`../../extensions/codebase/review/view/styles.ts`](../../../extensions/codebase/review/view/styles.ts))
 — and the three directories beside this one answer the other three questions: [`../page/`](../page/)
 assembles a document, [`../stream/`](../stream/) keeps it current, and [`../markdown/`](../../base/markdown/)
 reads what it says. The module-by-module inventory is the `web/` row of
@@ -138,7 +138,7 @@ own grid could not sit inside an `@container` keyed on the body; moving only the
 leave the grid on a media query, two mechanisms for one behaviour. The frame is the shape that
 pays for itself: `.browse-measure .bf-md>.md-table-frame{container-type:inline-size}` with
 `@container (width <= 600px)` in
-[`../../extensions/file-browse/view/styles.ts`](../../../extensions/file-browse/view/styles.ts) — a
+[`../../extensions/codebase/browse/view/styles.ts`](../../../extensions/codebase/browse/view/styles.ts) — a
 box that really can be narrower than the window, because that page's sidebar takes the rest, with
 a browse case pinning both strings. Neither number is derived, and saying so beats arithmetic:
 `--measure-prose` is `36rem`, so 860 is a judgement written once in `SIDEBAR_COLLAPSE_MAX`, and
@@ -162,7 +162,7 @@ own query, so a band scrolls as one page and still keeps the head's chrome. The 
 the document's one column.
 
 **The document has one column, the pane's width.** The kit states no measure: a page that wants
-one caps its own content box, and `file-browse` caps none: its pages take the pane.
+one caps its own content box, and `codebase` caps none: its pages take the pane.
 The column is centred in the pane and every block inside starts on its left edge, prose capped on
 its right. That is what keeps a paragraph and the table under it on one vertical: the prose family
 centres each block on its own width, which is right for a document whose blocks are all one width
@@ -208,7 +208,7 @@ wrapper fades both edges from `--md-plane` (a page sets it when its document sit
 than the canvas) using local covers over scroll-attached shadows, so no client watches a scroll box.
 
 `--measure-prose` and `--measure-wide` stay in [`tokens.ts`](./tokens.ts) as a **page's** levers:
-`file-browse`'s column is 1012px because its page says so, and a page that wants its own column to
+`codebase`'s column is 1012px because its page says so, and a page that wants its own column to
 read at a measure takes the 36rem number instead of hard-coding one. A document obeys neither, which
 is why the two rules that used to read them are gone rather than adjusted. Print still un-constrains
 the document, and #1511's gutter rules were retired with the centring they belonged to.

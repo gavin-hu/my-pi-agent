@@ -130,9 +130,9 @@ const WEB_SURFACE: readonly string[] = [
 	"lib/surface/web/",
 	"lib/surface/page/",
 	"extensions/board/view/",
-	"extensions/code-review/view/",
-	"extensions/file-browse/view/html",
-	"extensions/file-browse/view/styles",
+	"extensions/codebase/review/view/",
+	"extensions/codebase/browse/view/html",
+	"extensions/codebase/browse/view/styles",
 	"extensions/plan/web/web-",
 ];
 

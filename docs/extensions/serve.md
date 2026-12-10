@@ -45,10 +45,10 @@ serves it.
 
 | Prefix | Served by |
 |---|---|
-| `/files/` | `file-browse` — the tree, file pages, its script, rewritten Markdown links |
+| `/files/` | `codebase` — the tree, file pages, its script, rewritten Markdown links |
 | `/board/` | `board` — the read-only board page, token in the query |
 | `/plan/<id>/` | `plan` — one review, one id, so two never share a namespace |
-| `/review/` | `code-review` — one review page per session; the review's id is minted by its first write |
+| `/review/` | `codebase` — one review page per session; the review's id is minted by its first write |
 
 Anything else is a plain `404`; a prefix without its trailing slash redirects to
 the slashed form, because a page's own links are relative to its directory.
@@ -63,7 +63,7 @@ two sessions never fight over one address.
 **Security.** Each page keeps its own `Host` allowlist and its own method list,
 so being on one server does not share a policy. `board` and a plan review add a
 128-bit token minted when that page starts, compared in constant time and checked
-on their stream like any other route. `file-browse` mints none: it serves a
+on their stream like any other route. `codebase` mints none: it serves a
 directory you already own and read, `GET` and `HEAD` only, so the root it resolves
 against and the OS permissions behind it are its boundary — any process running as
 you can read what it serves, exactly as it could from the filesystem.
@@ -95,7 +95,7 @@ instead of opening.
 
 ## Learn more
 
-- [`file-browse`](../extensions/file-browse.md) — the page on `/files/`.
+- [`codebase`](../extensions/codebase.md) — the page on `/files/`.
 - [`board`](../extensions/board.md) — the page on `/board/`.
 - [`plan`](../extensions/plan.md) — the review page.
 - [Security](../security.md) — what each page's token guards.

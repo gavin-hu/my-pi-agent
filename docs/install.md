@@ -16,7 +16,7 @@ pack, says what each part costs while it is on, and how to switch one off.
 | Windows, macOS, or Linux | All three are supported and the whole test suite runs on each in CI. |
 
 Everything else is optional and degrades on its own: `web-access` fetches without a
-key, `file-browse` and `board` need only a loopback socket, `wechat` installs nothing
+key, `codebase` and `board` need only a loopback socket, `wechat` installs nothing
 extra (its `/wechat login` scans a QR code, which needs the interactive terminal UI),
 and `notify` falls back to no notification when the OS has no channel.
 
@@ -60,7 +60,7 @@ the check and nothing about the session is sent, and
 
 | Cost | What brings it | Without it |
 |---|---|---|
-| a loopback port, bound while a page is open | `serve`, with `file-browse`, `board`, and a plan review on it | `/browse`, `/board`, and the browser review |
+| a loopback port, bound while a page is open | `serve`, with `codebase`, and `board` and a plan review on it | `/browse`, `/board`, and the browser review |
 | a child `pi` process per delegation | `subagent` | delegation |
 | a branch and a `git` call | `worktree`, `rewind` | isolation and snapshots |
 | a network request | `web-access`, and `bytefly`'s once-a-session update check | search, fetch, and the update notice |
@@ -86,7 +86,7 @@ What a shape needs, for three of them:
 | If you want | Keep | Turn off |
 |---|---|---|
 | plan first, change nothing by accident | `plan`, `todo`, `goal`, `question` | the browser surfaces, `wechat`, `subagent` |
-| one window, hand edits, a safe undo | `plan`, `worktree`, `rewind` | `serve`, `file-browse`, `board`, `team`, `session-bus` |
+| one window, hand edits, a safe undo | `plan`, `worktree`, `rewind` | `serve`, `codebase`, `board`, `team`, `session-bus` |
 | a team on one repository | `session-bus`, `board`, `team`, `serve` | `wechat`, `web-access`, `subagent` |
 
 Three things hold when a part is off:
