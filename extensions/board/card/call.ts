@@ -28,7 +28,8 @@ import { type AnyVerb, normalize, VERBS, type Verbs } from "../../../lib/record/
 import type { BoardDeferred } from "../index.ts";
 import type { BoardDetails, CardOp, VerifyRun } from "./answer.ts";
 import { refusal } from "./answer.ts";
-import type { BoardStore, MutateResult } from "./door.ts";import { actorOf, type BoardSession } from "./session.ts";
+import type { BoardStore, MutateResult } from "./door.ts";
+import { actorOf, type BoardSession } from "./session.ts";
 import type { WriteReport } from "./writes.ts";
 
 /** What either tool needs from the outside, so a suite drives a verb without a bus or a process. */
