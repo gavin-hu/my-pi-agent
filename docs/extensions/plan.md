@@ -90,10 +90,10 @@ with the merge's own list and records any difference as a deviation; a plan no c
 without approving, `w` the browser review, `n`/`p` jump sections; `Ctrl+C` interrupts and approves nothing.
 
 **Browser review.** `w` opens the plan as a page: press the `+` beside the paragraph you are reading, or
-select the words first to quote them, then send. A note is filed under the block's section and keeps its quote,
-so it survives the revision that answers it — Pi revises from what you sent and the same tab shows the new text.
-Only that page approves, cancels, or saves; the tab is the step, so `serve.autoOpen` does not gate it. A section
-jump moves the keyboard with the scroll, and `Changed` draws what a moved block replaced, struck above it.
+select the words first to quote them, then send. The thread is drawn in the notes column beside the plan, filed
+under the block's section and keeping its quote, so it survives the revision that answers it. Only that page
+approves, cancels, or saves; the tab is the step, so `serve.autoOpen` does not gate it. A section jump moves the
+keyboard with the scroll, and `Changed` draws what a moved block replaced, struck above it.
 
 **Read-only means:** the model keeps what reads and loses what writes. It can still look at the
 repository's git status and history through the [`git`](./git.md) tool, which plan mode activates because a
