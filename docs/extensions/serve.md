@@ -45,10 +45,11 @@ serves it.
 
 | Prefix | Served by |
 |---|---|
-| `/files/` | `codebase` — the tree, file pages, its script, rewritten Markdown links |
+| `/codebase/` | `codebase` — one page: the tree at its root, the diff under `review`, one stream |
+| `/files/` | `codebase` — a `302` alias to `/codebase/`, kept so old links land |
 | `/board/` | `board` — the read-only board page, token in the query |
 | `/plan/<id>/` | `plan` — one review, one id, so two never share a namespace |
-| `/review/` | `codebase` — one review page per session; the review's id is minted by its first write |
+| `/review/` | `codebase` — a `302` alias to `/codebase/review/`, token and query kept |
 
 Anything else is a plain `404`; a prefix without its trailing slash redirects to
 the slashed form, because a page's own links are relative to its directory.
@@ -95,7 +96,7 @@ instead of opening.
 
 ## Learn more
 
-- [`codebase`](../extensions/codebase.md) — the page on `/files/`.
+- [`codebase`](../extensions/codebase.md) — the page on `/codebase/`.
 - [`board`](../extensions/board.md) — the page on `/board/`.
 - [`plan`](../extensions/plan.md) — the review page.
 - [Security](../security.md) — what each page's token guards.

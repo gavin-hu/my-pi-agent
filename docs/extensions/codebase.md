@@ -70,7 +70,7 @@ compare from the line they share. The base ref is the `base` key, else the defau
 `origin/HEAD`'s, else local `main` or `master` through its `origin/` ref — and a ref that does not
 resolve, one over 200 characters, or no default branch is refused by name.
 
-**The review page.** One page per session at `/review/`: its id is minted by the first write, so
+**The review page.** One page per session, under `/codebase/review/`: its id is minted by the first write, so
 looking costs nothing, and the token rides the query. The files are the shell's sidebar — a
 search, **All** / **Commented**, one row each — beside the diff's column. A comment is a draft
 until **Send feedback** sends it, which also writes the one you are typing; **reply** keeps a
@@ -78,13 +78,15 @@ comment under its comment, one level deep. It follows its own stream, so a write
 repaints the others, and the last tab leaving ends it 1.5 s later so a reload fits.
 
 **One file at a time.** `?file=<path>` narrows the review page to one file; the head's **view
-file** serves the whole file at `/review/file?…&line=<n>` — only a listed path, under the reviewed
+file** serves the whole file at `/codebase/review/file?…&line=<n>` — only a listed path, under the reviewed
 checkout, in the kit's counted code panel, the same body the browse page draws. A truncated,
 binary or unhighlightable file says so. `n` and `p` step this file's hunks, `[` and `]` the
 review's.
 
-**The browse page.** Under `/files/`: a listing and the tree, a file page (`?raw=1` for source),
-raw bytes, the page's JSON calls, and `/files/events` for live status. Markdown renders with raw
+**The browse page.** Under `/codebase/`: a listing and the tree, a file page (`?raw=1` for source),
+raw bytes, the page's JSON calls, and `/codebase/events` for live status — one stream for both
+drawings. `/files/…` and `/review/…` still land: they answer `302` to the page, keeping the query
+(and so a review's token). Markdown renders with raw
 HTML allowlisted; code is tokenized for JavaScript/TypeScript, JSON, CSS, HTML, shell, Python,
 Java, YAML and SQL, in the one counted panel the review's file view draws too. An open page
 patches its tags and row markers from the stream — branch, change markers, the reload hint.
