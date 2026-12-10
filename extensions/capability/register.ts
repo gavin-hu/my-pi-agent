@@ -11,14 +11,22 @@
  * columns rather than a guess at the reader, and `installLine` is their only reader.
  *
  * It holds no inventory of the session's tools, and no vocabulary of them either. The harness prints
- * the tool block itself, before every turn, from the tools it actually registered, so a list kept
+ * the tool block itself, before every turn, from the tools it actually registered, so a *roster* kept
  * here can only drift — and it did: it named five tools a session did not have. A dictionary of
  * subject words did no better: "use `read_doc` for that" is a promise about a reader the session may
- * not have, and it is wrong in exactly the case it is read in. What is left is the one fact this
- * pack owns — what it cannot ship, and the line that installs it.
+ * not have, and it is wrong in exactly the case it is read in (`#1611`).
+ *
+ * What the second paragraph does not rule out is a *verb table*: a tool and what it is for, filtered
+ * at the call by the names the session actually offers (`readTools`, `READ_TOOLS`). Nothing in the
+ * refused command chooses between the rows — the family says a read is owed, and the filter says which
+ * reads this session can do — so the sentence a refusal prints is a fact about the call rather than a
+ * promise about the pack. A name that is not in the set contributes nothing, which is the property
+ * the roster never had.
  *
  * Value-only: a string in, a string out, no Pi and no I/O.
  */
+
+import { FIND_TOOL, GREP_TOOL, LS_TOOL, READ_TOOL } from "../../lib/host/tool-names.ts";
 
 /** The install line, one per package manager: Homebrew, Debian's apt, and winget. */
 export interface InstallLines {
@@ -160,6 +168,50 @@ export const COMMANDS: readonly Command[] = [
 		},
 	},
 ];
+
+/**
+ * One tool a refusal may name, and the phrase that says what it is for.
+ *
+ * A tool and a verb, never a keyword: nothing in a refused command chooses between these rows, which
+ * is the difference from `#1611`'s dictionary. The command's family says that *some* read is owed,
+ * and this table says which reads the session can do.
+ */
+export interface ReadTool {
+	tool: string;
+	/** What the tool is for, as it reads after the name: "`grep` to search the tree". */
+	phrase: string;
+}
+
+/**
+ * The tools a refusal may name for a program, in the order a reader wants them.
+ *
+ * Ordered rather than sorted: `read` first because it is always offered, then the three pi builtins a
+ * search needs, and last an MCP server's tool that most sessions do not hold. `codegraph_explore` is
+ * a literal rather than a name shared with a guard, because the pack neither ships nor registers it —
+ * the same reason it can only be named when `pi.getAllTools()` lists it.
+ */
+export const READ_TOOLS: readonly ReadTool[] = [
+	{ tool: READ_TOOL, phrase: "to look at a file" },
+	{ tool: GREP_TOOL, phrase: "to search the tree" },
+	{ tool: FIND_TOOL, phrase: "to find a path" },
+	{ tool: LS_TOOL, phrase: "to list a directory" },
+	{ tool: "codegraph_explore", phrase: "to trace a symbol" },
+];
+
+/** How many tools one refusal names: enough to be useful, short enough to stay one line. */
+export const MAX_TOOL_HINTS = 3;
+
+/**
+ * The rows `available` holds, in table order, at most {@link MAX_TOOL_HINTS} of them.
+ *
+ * The one reader, and the reason a name in a refusal is true: a row the session does not offer
+ * contributes nothing, so the sentence degrades to the family's own words instead of promising a
+ * tool the model cannot call.
+ */
+export function readTools(available: readonly string[]): readonly ReadTool[] {
+	const offered = new Set(available);
+	return READ_TOOLS.filter((row) => offered.has(row.tool)).slice(0, MAX_TOOL_HINTS);
+}
 
 /** The escape the model is told about, and the command that offers it. */
 export const ESCAPE_LINE =

@@ -16,8 +16,7 @@
  * Value-only: a fragment and a row in, a string out.
  */
 
-import type { Command } from "./register.ts";
-import { installLine } from "./register.ts";
+import { type Command, installLine, readTools } from "./register.ts";
 import type { Family, Fragment } from "./shape.ts";
 
 /** What the line says the call was, per family: the first fact a refusal owes. */
@@ -31,7 +30,9 @@ const OPENING: Record<Family, string> = {
 
 /** What to do instead, per family, when the register has no install line for the subject. */
 const REPLACEMENT: Record<Family, string> = {
-	program: "use the tool that owns the job — `read` to look, `edit` to change — and ask if there is none.",
+	// The program family is composed from the tools the session offers — see `programLine` — so this
+	// is only what it says when the session offers no read tool at all.
+	program: "use the tool that owns the job — and ask if there is none.",
 	"in-place edit": "use `edit`, or `write` for a new file.",
 	"pipe to shell": "use `web_fetch` to read the page, then `write` what you keep.",
 	"unpinned runner": "install the package first (`bun install <name>@<version>`), then run it.",
@@ -42,18 +43,42 @@ const REPLACEMENT: Record<Family, string> = {
 const DOOR = "if none fits: ask with `question`, or `/capability snippets` to allow fragments this session.";
 
 /** The three lines for one refused call, with the register's install line when it has one. */
-export function refusal(fragment: Fragment, hint: Command | undefined, platform: NodeJS.Platform): string {
+export function refusal(
+	fragment: Fragment,
+	hint: Command | undefined,
+	platform: NodeJS.Platform,
+	available: readonly string[],
+): string {
 	const was = `\`${quoted(fragment.quote)}\` ${OPENING[fragment.family]}`;
-	return [was, replacement(fragment, hint, platform), DOOR].join("\n");
+	return [was, replacement(fragment, hint, platform, available), DOOR].join("\n");
 }
 
 /** The middle line: the register's install line first, then the family's own. */
-function replacement(fragment: Fragment, hint: Command | undefined, platform: NodeJS.Platform): string {
+function replacement(
+	fragment: Fragment,
+	hint: Command | undefined,
+	platform: NodeJS.Platform,
+	available: readonly string[],
+): string {
 	const family = fragment.family === "unwrapped" && fragment.inside !== undefined ? fragment.inside : fragment.family;
 	if (hint !== undefined && family === "program") {
 		return `\`${hint.name}\` does that: \`${installLine(hint, platform)}\` if it is missing.`;
 	}
+	if (family === "program") return programLine(available);
 	return REPLACEMENT[family];
+}
+
+/**
+ * What a program is told instead: the tools this session offers, and the door that is always there.
+ *
+ * Composed rather than stored, so a name is only ever printed for a tool the call could reach: the
+ * rows come from `readTools`, which is the intersection of the register's verb table with
+ * `pi.getAllTools()`. A session that offers none gets {@link REPLACEMENT}'s `program` sentence.
+ */
+function programLine(available: readonly string[]): string {
+	const phrases = readTools(available).map((row) => `\`${row.tool}\` ${row.phrase}`);
+	if (phrases.length === 0) return REPLACEMENT.program;
+	return `use the tool that owns the job — ${phrases.join(", ")} — and ask if there is none.`;
 }
 
 /**
