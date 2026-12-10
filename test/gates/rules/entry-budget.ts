@@ -32,8 +32,8 @@ const ENTRY_BUDGET: readonly Row[] = [
 	},
 	{
 		key: "git",
-		height: 9,
-		why: "#1144: the tool, its schema, the shared names, the cwd reader and the result type; #1597: the write half reads its verbs at registration — the schema's enum and the description are built from `lib/record/workflow/actions.ts` — and `lib/host/git/read.ts`, which only the two prechecks read, defers to the first write rather than being paid here",
+		height: 61,
+		why: "#1144: the tool, its schema, the shared names, the cwd reader and the result type; #1597: the write half reads its verbs at registration — the schema's enum and the description are built from `lib/record/workflow/actions.ts` — and `lib/host/git/read.ts`, which only the two prechecks read, defers to the first write; #1605: the checkout and the undo moved in, so one entry pays the union of three graphs — measured 61 against 8 + 43 + 29, with 25 modules shared — and it replaces the rows that were 45 and 29. It is under `bytefly`'s 77, so no surface defers to the first use",
 	},
 	{
 		key: "plan",
