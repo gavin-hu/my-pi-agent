@@ -221,7 +221,7 @@ describe("a served page's kit classes", () => {
 	 * drawings now, rather than use the diff's private attribute.
 	 */
 	test("the review page's line yields to a wrap at the narrow fold, under the button's own state", () => {
-		const base = rule(CODE_REVIEW_CSS, ".rv-diff .bf-diff-line{");
+		const base = rule(WEB_COMPONENTS_CSS, ".bf-diff-line{");
 		expect(base, "the line's own rule states pre").toContain("white-space:pre");
 		const narrow = mediaBlock(CODE_REVIEW_CSS, REVIEW_NARROW_PX);
 		expect(narrow, `no @media (max-width:${REVIEW_NARROW_PX}px) block`).toBeString();

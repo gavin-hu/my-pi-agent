@@ -87,32 +87,13 @@ export const REVIEW_CSS = `
 .rv-file__acts{display:flex;align-items:center;gap:var(--space-2);margin-left:auto;flex-wrap:wrap}
 .rv-file__check{display:inline-flex;align-items:center;gap:5px;color:var(--muted);font-size:var(--fs-xs);cursor:pointer;white-space:nowrap}
 .rv-file__note{margin:0;padding:var(--space-2) var(--space-5);color:var(--muted);font-size:var(--fs-sm);border-bottom:1px solid var(--border)}
-.bf-diff{display:block;tab-size:4}
 .bf-tag--mono{font-family:var(--font-mono);font-size:var(--fs-xs)}
-.rv-diff{--rv-no:46px;--rv-gutter:108px;margin:0;padding:0;background:var(--canvas)}
-.rv-diff .bf-diff-hunk{display:block}
-/* A line owns the gutter as a positioned column, so its text starts past it and a wrapped line
-   hangs under the code it continues rather than at the left edge. A hunk head, a meta line, and a
-   note have no gutter and take the whole row. */
-.rv-diff .bf-diff-line{position:relative;display:block;white-space:pre;padding:0 var(--space-4) 0 var(--rv-gutter);min-height:1.55em}
-.rv-diff .bf-diff-line--hunk,.rv-diff .bf-diff-line--meta,.rv-diff .bf-diff-line--note{padding-left:var(--space-4)}
-.rv-diff .browse-diff-no{position:absolute;top:0;display:inline-block;width:var(--rv-no);padding-right:var(--space-2);text-align:right;color:var(--dim);user-select:none;cursor:pointer}
-.rv-diff .browse-diff-no:nth-of-type(1){left:0}
-.rv-diff .browse-diff-no:nth-of-type(2){left:var(--rv-no)}
-.rv-diff .browse-diff-no:hover{color:var(--text);background:var(--accent-soft)}
-/* The number the bar names is the one marked: a row that survives anchors to its new number, so a
-   click on the old column still selects the row and the ref names the column the comment will use. */
-.rv-diff .browse-diff-no[data-anchor="true"]{color:var(--accent);font-weight:var(--fw-semibold);background:var(--accent-soft)}
-.rv-diff .browse-diff-sign{position:absolute;top:0;left:calc(var(--rv-no) * 2);display:inline-block;width:16px;text-align:center;color:var(--muted);user-select:none}
-.rv-diff .bf-diff-line--add{background:var(--success-soft)}
-.rv-diff .bf-diff-line--add .browse-diff-sign{color:var(--success)}
-.rv-diff .bf-diff-line--del{background:var(--danger-soft)}
-.rv-diff .bf-diff-line--del .browse-diff-sign{color:var(--danger)}
-.rv-diff .bf-diff-line--hunk{color:var(--accent);background:var(--surface);scroll-margin-top:var(--rv-head-h,0px)}
-.rv-diff .bf-diff-line--meta{color:var(--muted)}
-.rv-diff .bf-diff-line--note{color:var(--muted);font-style:italic}
-.rv-diff.bf-code--wrap .bf-diff-line{white-space:pre-wrap;overflow-wrap:anywhere}
+/* The comparison's box, its fold, and the reader's own selection: three things that are this page's
+   rather than a diff's. Every rule about what a line looks like is the kit's, in
+   lib/surface/web/components/diff.ts, which is where render.ts's classes are ruled. */
+.rv-diff{margin:0;padding:0;background:var(--canvas)}
 .rv-diff .bf-diff-line[data-picked="true"]{box-shadow:inset 2px 0 0 var(--accent);background:var(--accent-soft);z-index:1}
+.rv-diff.bf-code--wrap .bf-diff-line{white-space:pre-wrap;overflow-wrap:anywhere}
 /* A thread is the page's width, not the diff's: it ends the row it follows. It names its own face
    because it sits inside that row's <code>, whose browser rule is a generic monospace — prose in a
    thread has to read like the composer it was typed in. */

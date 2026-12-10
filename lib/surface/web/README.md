@@ -183,12 +183,12 @@ tags and their tones, tabs, field and input (`--button` is the prompt line a con
 wears when it opens one), textarea, panel, gauge, status, note, badge, empty state,
 dialog (head, body, actions, status, input, list, option), shortcut sheet and `bf-kbd`,
 tree, crumbs, table and sort, record, row, lane, section, outline, live state and reload, code,
-media, Markdown body, comment, composer, and quote chip.
+diff (its hunk head and changed line), media, Markdown body, comment, composer, and quote chip.
 
-The kit is eight families, one file each under [`components/`](./components/): identity (the lockup
+The kit is nine families, one file each under [`components/`](./components/): identity (the lockup
 and its states), control (what a reader acts with), panel (what a thing sits in), outline (how a
 document's sections are listed beside it), listing (how a list is drawn), code (how code is read),
-prose (how a document reads) and comment (how a comment is written).
+diff (how a comparison is read), prose (how a document reads) and comment (how a comment is written).
 [`components.ts`](./components.ts) composes them in the sheet's order; a rule that needs
 another family's selector is the drift the split exists to make visible.
 

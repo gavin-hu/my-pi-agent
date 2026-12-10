@@ -29,7 +29,7 @@ import { CLIENT_JS } from "./client.ts";
 import { hrefFor, renderErrorPage } from "./html.ts";
 import { renderMarkdown } from "./markdown.ts";
 import { PALETTE_CLIENT_JS } from "./palette.ts";
-import { BROWSE_CSS } from "./styles.ts";
+import { BROWSE_CSS, BROWSE_RULES } from "./styles.ts";
 import { TREE_CLIENT_JS } from "./tree.ts";
 
 describe("page chrome", () => {
@@ -170,8 +170,9 @@ describe("page chrome", () => {
 		// inner scroller and a pinned hunk header, and neither belongs on paper.
 		expect(BROWSE_CSS).toContain("@media print{");
 		expect(BROWSE_CSS).toContain("overflow:visible!important}");
-		// No diff of this page's owns a rule any more: the review page dresses the one that does.
-		expect(BROWSE_CSS).not.toContain(".bf-diff");
+		// No diff of this page owns a rule any more: the kit dresses the one that does, and the page
+		// it lands on is the review's. The page's own block is what must stay clear of it.
+		expect(BROWSE_RULES).not.toContain(".bf-diff");
 	});
 
 	test("keeps the listing and the Markdown column inside their panes", () => {
