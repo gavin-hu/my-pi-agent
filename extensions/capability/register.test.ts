@@ -9,7 +9,7 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import { COMMANDS, contractText, hintFor, installLine } from "./register.ts";
+import { COMMANDS, contractText, hintFor, installLine, MAX_TOOL_HINTS, READ_TOOLS, readTools } from "./register.ts";
 
 describe("the contract", () => {
 	const text = contractText();
@@ -105,6 +105,40 @@ describe("the install lines", () => {
 
 	test("every verb is one line, because it is read in a refusal", () => {
 		expect(COMMANDS.filter((row) => row.verb.includes("\n"))).toEqual([]);
+	});
+});
+
+describe("the tools a refusal may name", () => {
+	const names = (available: readonly string[]) => readTools(available).map((row) => row.tool);
+
+	test("keeps table order, whatever order the session lists its tools in", () => {
+		expect(names(["grep", "read", "find"])).toEqual(["read", "grep", "find"]);
+	});
+
+	test("drops every row the session does not offer", () => {
+		expect(names(["read"])).toEqual(["read"]);
+		expect(names(["bash", "edit", "write"])).toEqual([]);
+	});
+
+	test("answers at most MAX_TOOL_HINTS, so the line stays one row", () => {
+		const all = READ_TOOLS.map((row) => row.tool);
+		expect(names(all).length).toBe(MAX_TOOL_HINTS);
+		expect(names(all)).toEqual(all.slice(0, MAX_TOOL_HINTS));
+	});
+
+	test("gives every row a phrase, because a row with none prints a bare name", () => {
+		expect(READ_TOOLS.filter((row) => row.phrase.trim() === "" || row.tool.trim() === "")).toEqual([]);
+	});
+
+	test("names no tool twice", () => {
+		const tools = READ_TOOLS.map((row) => row.tool);
+		expect(new Set(tools).size).toBe(tools.length);
+	});
+
+	test("holds a tool and a verb, never a keyword a command could match", () => {
+		// #1611's dictionary matched words in the refused command; a row here is a tool name, which the
+		// filter checks against the session's set and the command's text can never reach.
+		for (const row of READ_TOOLS) expect(row.phrase.startsWith("to ")).toBe(true);
 	});
 });
 

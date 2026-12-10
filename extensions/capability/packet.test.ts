@@ -17,9 +17,16 @@ const fragment = (family: Family, quote = "python3 -c print(1)", extra: Partial<
 	...extra,
 });
 
-/** The refusal as the extension asks for it, on the platform the suite reads unless it says otherwise. */
-const refusedOn = (fragment: Fragment, hint?: Command, platform: NodeJS.Platform = "darwin") =>
-	refusal(fragment, hint, platform);
+/** The tools the suite's session offers unless a case says otherwise. */
+const TOOLS = ["read", "bash", "edit", "write", "grep"] as const;
+
+/** The refusal as the extension asks for it, on the platform and tool set the suite reads by default. */
+const refusedOn = (
+	fragment: Fragment,
+	hint?: Command,
+	platform: NodeJS.Platform = "darwin",
+	available: readonly string[] = TOOLS,
+) => refusal(fragment, hint, platform, available);
 
 const FAMILIES: readonly Family[] = ["program", "in-place edit", "pipe to shell", "unpinned runner", "unwrapped"];
 
@@ -66,10 +73,36 @@ describe("the replacement", () => {
 		expect(text.split("\n")[1]).toBe("`magick` does that: `winget install ImageMagick.ImageMagick` if it is missing.");
 	});
 
-	const familyAnswer = "use the tool that owns the job — `read` to look, `edit` to change — and ask if there is none.";
+	const familyAnswer = "use the tool that owns the job — and ask if there is none.";
 
-	test("is the family's own answer when the register has nothing to offer", () => {
-		expect(refusedOn(fragment("program", "python3 -c 1 + 1")).split("\n")[1]).toBe(familyAnswer);
+	test("is the family's own answer when the session offers no read tool at all", () => {
+		expect(refusedOn(fragment("program", "python3 -c 1 + 1"), undefined, "darwin", []).split("\n")[1]).toBe(
+			familyAnswer,
+		);
+	});
+
+	test("names the read tools this session offers, and only those", () => {
+		const line = (available: readonly string[]) =>
+			refusedOn(fragment("program", "python3 -c 1 + 1"), undefined, "darwin", available).split("\n")[1];
+		expect(line(["read", "grep", "find"])).toBe(
+			"use the tool that owns the job — `read` to look at a file, `grep` to search the tree, `find` to find a path — and ask if there is none.",
+		);
+		expect(line(TOOLS)).toBe(
+			"use the tool that owns the job — `read` to look at a file, `grep` to search the tree — and ask if there is none.",
+		);
+		expect(line(["read"])).toBe(
+			"use the tool that owns the job — `read` to look at a file — and ask if there is none.",
+		);
+		expect(line(["grep"])).toBe(
+			"use the tool that owns the job — `grep` to search the tree — and ask if there is none.",
+		);
+	});
+
+	test("never names a row the session does not hold", () => {
+		// The assertion the old stored sentence could not pass: with `grep` absent, the word is absent.
+		const text = refusedOn(fragment("program", "python3 -c 1 + 1"), undefined, "darwin", ["read"]).split("\n")[1] ?? "";
+		expect(text.includes("grep")).toBe(false);
+		expect(text.includes("codegraph_explore")).toBe(false);
 	});
 
 	test("ignores a hint for an edit, because the edit is the problem, not the subject", () => {
@@ -81,7 +114,9 @@ describe("the replacement", () => {
 		const text = refusedOn(
 			fragment("unwrapped", "bash -c 'python3 -c 1'", { inner: "python3 -c 1", inside: "program" }),
 		);
-		expect(text.split("\n")[1]).toBe(familyAnswer);
+		expect(text.split("\n")[1]).toBe(
+			"use the tool that owns the job — `read` to look at a file, `grep` to search the tree — and ask if there is none.",
+		);
 	});
 
 	test("answers a wrapper that hid an edit with the edit advice", () => {
