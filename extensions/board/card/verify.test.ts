@@ -17,15 +17,11 @@ import { createChildSupervisor } from "../../../lib/host/child.ts";
 import { verifyCard } from "../../../test/helpers/fixtures/board-cards.ts";
 import type { SpawnedProcess, SpawnFn } from "../../../lib/host/spawn.ts";
 import type { Card } from "../../../lib/record/board/card.ts";
-import type { Verification } from "../../../lib/record/board/contract.ts";
 import {
 	defaultVerifyRun,
 	MAX_VERIFY_OUTPUT,
-	missingSizeGates,
 	noTreeSentence,
 	outputLine,
-	SIZE_GATE_FILES,
-	SIZE_GATES,
 	VERIFY_TIMEOUT_MS,
 	verifiedCommand,
 	verifySpotCheck,
@@ -213,9 +209,10 @@ describe("a run in a tree that is not there", () => {
 	});
 });
 
-describe("the size gates before the card's line", () => {
+describe("one run, then a diagnosis", () => {
 	const now = () => 900;
 	const VERIFY = "bun run check";
+	const GATE = "bun test test/gates/";
 
 	/**
 	 * The card a spot-check reads: `contract.verify` is the only field it uses, so the rest of the
@@ -235,84 +232,94 @@ describe("the size gates before the card's line", () => {
 	}
 
 	const green = { exit: 0, output: "", killed: false };
+	const red = { exit: 1, output: "", killed: false };
+	/** A tree git placed, committed and clean: the shape every run needs before it starts. */
+	const placed = async () => ({ sha: "38eaf6c7e", tree: "b0a1c2", carries: true });
 
-	/** The seam the cases below hold open: these repositories keep both files, so the gate runs. */
-	const gatesPresent = () => [];
-
-	test("runs the gates first, then the card's line, and records the card's line", async () => {
+	test("a green check starts exactly one process: the card's own line", async () => {
 		const { calls, run } = byCommand(() => green);
-		const answer = await verifySpotCheck(spotCard(VERIFY), CWD, run, now, undefined, gatesPresent);
-		// The order is the rule: a second process starts only after the first has settled (#804).
-		expect(calls).toEqual([SIZE_GATES, VERIFY]);
-		expect(answer).toEqual({
-			verified: { cmd: VERIFY, exit: 0, at: 900, root: CWD, sizeGates: { ran: true }, subject },
-		});
+		const answer = await verifySpotCheck(spotCard(VERIFY), CWD, run, now, placed, { gate: GATE });
+		// The repository's gate is a diagnosis, not a prerequisite: nothing runs before the card's check.
+		expect(calls).toEqual([VERIFY]);
+		expect(answer).toEqual({ verified: { cmd: VERIFY, exit: 0, at: 900, root: CWD, sha: "38eaf6c7e", tree: "b0a1c2", subject } });
 	});
 
-	test("refuses on a red gate, naming the gate and its tail, before the card's line runs", async () => {
-		const { calls, run } = byCommand((command) =>
-			command === SIZE_GATES ? { exit: 1, output: "suites over the bar\n  big.test.ts: 449", killed: false } : green,
-		);
-		const answer = await verifySpotCheck(spotCard(VERIFY), CWD, run, now, undefined, gatesPresent);
-		expect(calls).toEqual([SIZE_GATES]);
-		expect("error" in (answer ?? {})).toBe(true);
+	test("a red check with no gate declared refuses with the card's own sentence, and runs nothing else", async () => {
+		const { calls, run } = byCommand(() => ({ exit: 1, output: "2 failing\n  at x.test.ts:12", killed: false }));
+		const answer = await verifySpotCheck(spotCard(VERIFY), CWD, run, now, placed, {});
+		expect(calls).toEqual([VERIFY]);
 		const refused = (answer as { error: string }).error;
-		expect(refused).toContain("the repository's size gates are red");
-		expect(refused).toContain(SIZE_GATES);
+		expect(refused).toContain(`\`${VERIFY}\` exited 1`);
+		expect(refused).toContain("at x.test.ts:12");
+		// No command to name as the repository's, so no verdict about the tree either.
+		expect(refused).not.toContain("the repository's gates are red");
+	});
+
+	test("a red check on a red repository blames the tree, naming the gate and its tail", async () => {
+		const { calls, run } = byCommand((command) =>
+			command === VERIFY ? red : { exit: 1, output: "suites over the bar\n  big.test.ts: 449", killed: false },
+		);
+		const answer = await verifySpotCheck(spotCard(VERIFY), CWD, run, now, placed, { gate: GATE });
+		// The check first, then the one process that can say whose failure this is.
+		expect(calls).toEqual([VERIFY, GATE]);
+		const refused = (answer as { error: string }).error;
+		expect(refused).toContain("the repository's gates are red");
+		expect(refused).toContain(GATE);
 		expect(refused).toContain("exited 1");
 		expect(refused).toContain("big.test.ts: 449");
 		// The sentence names the gate, never the card's command: the failure is the tree's.
 		expect(refused).not.toContain(VERIFY);
 	});
 
+	test("a red check on a green repository keeps the card's sentence", async () => {
+		const { calls, run } = byCommand((command) => (command === VERIFY ? red : green));
+		const answer = await verifySpotCheck(spotCard(VERIFY), CWD, run, now, placed, { gate: GATE });
+		expect(calls).toEqual([VERIFY, GATE]);
+		const refused = (answer as { error: string }).error;
+		expect(refused).toContain(`\`${VERIFY}\` exited 1`);
+		expect(refused).not.toContain("the repository's gates are red");
+	});
+
 	test("a gate that outlives the bound is a refusal, not a pass", async () => {
-		const { run } = byCommand(() => ({ exit: -1, output: "", killed: true }));
-		const answer = await verifySpotCheck(spotCard(VERIFY), CWD, run, now, undefined, gatesPresent);
+		const { run } = byCommand((command) =>
+			command === VERIFY ? red : { exit: -1, output: "", killed: true },
+		);
+		const answer = await verifySpotCheck(spotCard(VERIFY), CWD, run, now, placed, { gate: GATE });
 		expect((answer as { error: string }).error).toContain("did not finish within 10 minutes");
 	});
 
 	test("a gate whose seam throws is a refusal, not a green", async () => {
-		const run = async () => {
+		const run = async (command: string) => {
+			if (command === VERIFY) return red;
 			throw new Error("spawn /bin/sh ENOENT");
 		};
-		const answer = await verifySpotCheck(spotCard(VERIFY), CWD, run, now, undefined, gatesPresent);
+		const answer = await verifySpotCheck(spotCard(VERIFY), CWD, run, now, placed, { gate: GATE });
 		expect((answer as { error: string }).error).toContain("spawn /bin/sh ENOENT");
 	});
 
-	test("skips the gate a repository does not keep, and records the skip on the sign", async () => {
+	test("a run this board already recorded on the same tree starts no process and cites the card", async () => {
 		const { calls, run } = byCommand(() => green);
-		const absent = () => [...SIZE_GATE_FILES];
-		const answer = await verifySpotCheck(spotCard(VERIFY), CWD, run, now, undefined, absent);
-		// No gate process at all, and the card's own line still runs: a skip is not a refusal.
-		expect(calls).toEqual([VERIFY]);
+		const recorded = [{ card: "7", run: { cmd: VERIFY, exit: 0, at: 1234, sha: "38eaf6c7e", tree: "b0a1c2" } }];
+		const answer = await verifySpotCheck(spotCard(VERIFY), CWD, run, now, placed, { recorded });
+		expect(calls).toEqual([]);
 		expect(answer).toEqual({
 			verified: {
 				cmd: VERIFY,
 				exit: 0,
-				at: 900,
-				root: CWD,
-				sizeGates: { skipped: "no test/gates/laws.test.ts in this repo" },
+				at: 1234,
+				sha: "38eaf6c7e",
+				tree: "b0a1c2",
+				reused: { card: "7" },
 				subject,
 			},
 		});
 	});
 
-	test("names only the gate file that is missing", async () => {
-		const { run } = byCommand(() => green);
-		const answer = await verifySpotCheck(spotCard(VERIFY), CWD, run, now, undefined, () => ["test/gates/laws.test.ts"]);
-		const verified = (answer as { verified: Verification }).verified;
-		expect(verified.sizeGates).toEqual({ skipped: "no test/gates/laws.test.ts in this repo" });
-	});
-
-	test("reads the files themselves: a directory without them skips, this repository does not", () => {
-		const empty = mkdtempSync(join(tmpdir(), "pi-size-gates-"));
-		try {
-			expect(missingSizeGates(empty)).toEqual([...SIZE_GATE_FILES]);
-		} finally {
-			rmSync(empty, { recursive: true, force: true });
-		}
-		// The repository that owns the gates answers the same question with nothing missing.
-		expect(missingSizeGates(process.cwd())).toEqual([]);
+	test("a recorded run on a tree that moved is no evidence, so the check runs", async () => {
+		const { calls, run } = byCommand(() => green);
+		const recorded = [{ card: "7", run: { cmd: VERIFY, exit: 0, at: 1234, sha: "9f9f9f9", tree: "d4d4d4" } }];
+		await verifySpotCheck(spotCard(VERIFY), CWD, run, now, placed, { recorded });
+		expect(calls).toEqual([VERIFY]);
 	});
 
 	test("runs nothing for a card whose contract names no command", async () => {
@@ -341,7 +348,7 @@ describe("a tree with no work of its own", () => {
 			},
 			now,
 			tree(false),
-			() => [],
+			{},
 		);
 		// Neither the gate nor the card's line starts: a sign that will be refused costs no process.
 		expect(attempted).toEqual([]);
@@ -363,10 +370,10 @@ describe("a tree with no work of its own", () => {
 				},
 				now,
 				answer,
-				() => [],
+				{},
 			);
 			// Both shapes run what they always ran; only a tree git placed on the base is refused.
-			expect(attempted).toEqual([SIZE_GATES, VERIFY]);
+			expect(attempted).toEqual([VERIFY]);
 			expect("verified" in (signed ?? {})).toBe(true);
 		}
 	});

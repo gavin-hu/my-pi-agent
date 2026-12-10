@@ -28,8 +28,7 @@ import { type AnyVerb, normalize, VERBS, type Verbs } from "../../../lib/record/
 import type { BoardDeferred } from "../index.ts";
 import type { BoardDetails, CardOp, VerifyRun } from "./answer.ts";
 import { refusal } from "./answer.ts";
-import type { BoardStore, MutateResult } from "./door.ts";
-import { actorOf, type BoardSession } from "./session.ts";
+import type { BoardStore, MutateResult } from "./door.ts";import { actorOf, type BoardSession } from "./session.ts";
 import type { WriteReport } from "./writes.ts";
 
 /** What either tool needs from the outside, so a suite drives a verb without a bus or a process. */
@@ -245,6 +244,12 @@ async function verifiedFor(
 	// knows. A close by instruction is the person's word, so no `override` is asked for here: a
 	// presentation is a run, and the word that waives the gate is typed at the keyboard.
 	const module = await import("./verify.ts");
+	// The board is the cache: every green run its own records hold, so one made on this very tree and
+	// command is cited instead of repeated. Read here because this is the only caller that runs one —
+	// a board that cannot be listed (a store mid-migration) simply runs, which is the old answer.
+	const listed = await call.store.list().catch(() => []);
+	const recorded = (await import("../../../lib/record/workflow/evidence.ts")).recordedRuns(listed);
+	const gate = call.store.config().gate;
 	return module.spotCheck({
 		card,
 		actor: call.me,
@@ -259,6 +264,8 @@ async function verifiedFor(
 		run: call.deps.verify ?? module.defaultVerifyRun(),
 		now: () => call.runtime.now(),
 		tree: module.treeOf(call.pi),
+		...(gate === undefined ? {} : { gate }),
+		recorded,
 	});
 }
 
