@@ -30,7 +30,11 @@ const ENTRY_BUDGET: readonly Row[] = [
 		height: 23,
 		why: "#1553: the round's own entry — its window, its one command and the deferred reads they load; the cards and the roster it prints are `lib/`'s",
 	},
-	{ key: "git", height: 5, why: "#1144: the tool, its schema, the shared names, the cwd reader and the result type" },
+	{
+		key: "git",
+		height: 9,
+		why: "#1144: the tool, its schema, the shared names, the cwd reader and the result type; #1597: the write half reads its verbs at registration — the schema's enum and the description are built from `lib/record/workflow/actions.ts` — and `lib/host/git/read.ts`, which only the two prechecks read, defers to the first write rather than being paid here",
+	},
 	{
 		key: "plan",
 		height: 57,

@@ -205,8 +205,6 @@ const CARRIED: readonly Carried[] = [
 	{ tool: "git", at: "ref", bound: "maxLength", value: GIT_REF, class: "published" },
 	{ tool: "git", at: "other", bound: "maxLength", value: GIT_REF, class: "published" },
 	{ tool: "git", at: "path", bound: "maxLength", value: GIT_PATH, class: "published" },
-	// The write half's four bounds, each published so the host refuses it for free rather than the
-	// builder answering after a turn: a path list, its items, the message, and the sha a write leases on.
 	{ tool: "git", at: "paths", bound: "maxItems", value: GIT_PATHS, class: "published" },
 	{ tool: "git", at: "paths[items]", bound: "maxLength", value: GIT_PATH, class: "published" },
 	{ tool: "git", at: "message", bound: "maxLength", value: GIT_MESSAGE, class: "published" },
@@ -232,12 +230,8 @@ const CARRIED: readonly Carried[] = [
 /**
  * The one cap a schema cannot state, and the sentence that carries it instead.
  *
- * `job.timeoutMs` is a ceiling for `wait` and a floor of 1 for `start`, so one number cannot be the
- * field's bound, and it stays in its own description naming its verb. `memory`'s note used to be the
- * second — `text` was the note `add` wrote and the selector `update` and `forget` name a stored note
- * by, and a capped selector makes a hand-written note past the cap unreachable by the one string that
- * matches it (`schema.ts`, `normalizeNoteSelector`). The role is split now: `add` writes `note`, which
- * carries the cap, and `text` selects.
+ * `job.timeoutMs` is a ceiling for `wait` and a floor of 1 for `start`, so no single number is the
+ * field's bound; it stays in its own description naming its verb.
  */
 const PROSE_ONLY: readonly Carried[] = [{ tool: "job", at: "timeoutMs", value: MAX_WAIT_MS, class: "prose" }];
 
