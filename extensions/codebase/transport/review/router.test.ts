@@ -8,6 +8,7 @@
 
 import { afterAll, describe, expect, test } from "bun:test";
 import { newHref, REVIEW_BASE } from "./links.ts";
+import { REVIEW } from "../../shell/views.ts";
 import { NO_PAGE } from "../../comment/store.ts";
 import { makeTempTracker } from "../../../../test/helpers/git.ts";
 import {
@@ -278,7 +279,7 @@ describe("the page's GETs", () => {
 
 	test("serves the client and the shared theme without a token", async () => {
 		const harnessed = harness();
-		const script = await reply(harnessed.handler, request("GET", "/client.js"));
+		const script = await reply(harnessed.handler, request("GET", REVIEW.client));
 		expect(script.status).toBe(200);
 		expect(script.body).toContain("pageBase");
 		const theme = await reply(harnessed.handler, request("GET", "/theme.js"));

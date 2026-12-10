@@ -1,11 +1,7 @@
 import { mkdirSync, mkdtempSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import {
-	createFileServer,
-	type FileServer,
-	type FileServerOptions,
-} from "../../../extensions/codebase/transport/browse/server.ts";
+import { openPage, type Page, type PageOptions } from "../../../extensions/codebase/page.ts";
 import type { FakePi } from "../fakes.ts";
 import { fakeCtx } from "../context.ts";
 import { testMountSource } from "../serve.ts";
@@ -52,20 +48,20 @@ export function makeFixture(): Fixture {
 }
 
 /**
- * The shipped page on a real socket: the mount `serve` would have given it.
+ * The shipped page on a real socket: the mounts `serve` would have given it.
  *
  * A suite that drives the page's own HTTP surface asks for this rather than binding a
- * port itself. The page holds `/files`, so `server.url` is the origin with that prefix,
- * and the case owns the close.
+ * port itself. The page holds `/codebase` (and the two aliases beside it), so `page.url`
+ * is the origin with that prefix, and the case owns the close.
  */
 export async function servePage(
 	root: string,
-	config: FileServerOptions["config"],
-	extra: Partial<FileServerOptions> = {},
-): Promise<FileServer> {
-	const outcome = await createFileServer({ root, config, mount: testMountSource(), session: "s1", ...extra });
+	config: PageOptions["config"],
+	extra: Partial<PageOptions> = {},
+): Promise<Page> {
+	const outcome = await openPage({ root, config, mount: testMountSource(), session: "s1", ...extra });
 	if (outcome.kind !== "served") throw new Error(outcome.reason);
-	return outcome.server;
+	return outcome.page;
 }
 
 interface FakeCtx {

@@ -25,7 +25,7 @@ import { launchBrowser, type TestBrowser } from "../../../../test/helpers/browse
 import { boxLeft, contentLeft, rowBox } from "../../../../test/helpers/dom/reads/geometry.ts";
 import { testMountSource } from "../../../../test/helpers/serve.ts";
 import { DEFAULT_CONFIG } from "../../config/browse.ts";
-import { createFileServer, type FileServer } from "../../transport/browse/server.ts";
+import { openPage, type Page as FileServer } from "../../page.ts";
 
 /** The browser this machine has; absent means the suite is skipped, naming `PI_CHROME`. */
 const CHROME = findChrome();
@@ -231,14 +231,14 @@ describe.skipIf(CHROME === undefined)("the frame's breakpoints", () => {
 			mkdirSync(dirname(path), { recursive: true });
 			writeFileSync(path, content);
 		}
-		const outcome = await createFileServer({
+		const outcome = await openPage({
 			root: base,
 			config: { ...DEFAULT_CONFIG, live: false },
 			mount: testMountSource(),
 			session: "breakpoints",
 		});
 		if (outcome.kind !== "served") throw new Error(outcome.reason);
-		server = outcome.server;
+		server = outcome.page;
 		browser = await launchBrowser(CHROME);
 		for (const width of FILE_WIDTHS) await measure("file", width);
 		for (const width of LISTING_WIDTHS) await measure("listing", width);

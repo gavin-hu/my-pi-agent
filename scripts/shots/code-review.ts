@@ -24,7 +24,9 @@ import { DEFAULT_REVIEW_CONFIG } from "../../extensions/codebase/config/review.t
 import { fileHref, newHref } from "../../extensions/codebase/transport/review/links.ts";
 import { createReviewCurrent, type ReviewCurrent } from "../../extensions/codebase/transport/review/current.ts";
 import { createReviewStore } from "../../extensions/codebase/comment/store.ts";
-import { createReviewPage } from "../../extensions/codebase/transport/review/server.ts";
+import { openPage } from "../../extensions/codebase/page.ts";
+import { DEFAULT_CONFIG } from "../../extensions/codebase/config/browse.ts";
+import { REVIEW, viewHref } from "../../extensions/codebase/shell/views.ts";
 import { presetScope } from "../../extensions/codebase/diff/scope.ts";
 import { testMountSource } from "../../test/helpers/serve.ts";
 import { ENV_ROOT } from "../../lib/host/env.ts";
@@ -140,7 +142,7 @@ export function buildFixture(): string {
 
 /** Post one write through the page's real route on the socket it serves. */
 async function post(page: { url: string }, path: string, body: unknown): Promise<void> {
-	const response = await fetch(new URL(`/review${path}`, page.url), {
+	const response = await fetch(new URL(`${viewHref(REVIEW)}${path}`, page.url), {
 		method: "POST",
 		headers: { "content-type": "application/json" },
 		body: JSON.stringify(body),
@@ -270,13 +272,16 @@ async function requireServedPage(address: URL, served: ServedPage): Promise<void
 export async function capture(options: ShotOptions): Promise<void> {
 	const dir = buildFixture();
 	const { store, current } = fixtureReview(dir);
-	const outcome = await createReviewPage({
-		store,
-		current,
+	// The one page: the tree half is a scratch directory the shot never opens, and the diff is the
+	// fixture's own store, so what is captured is what a reviewer's browser would meet.
+	const outcome = await openPage({
+		root: dir,
+		config: DEFAULT_CONFIG,
 		session: "screenshot",
 		mount: testMountSource(),
+		review: () => ({ store, current }),
 	});
-	if (outcome.kind === "refused") {
+	if (outcome.kind !== "served") {
 		rmSync(dir, { recursive: true, force: true });
 		throw new Error(outcome.reason);
 	}
@@ -285,9 +290,11 @@ export async function capture(options: ShotOptions): Promise<void> {
 	const scope = presetScope("change", "main");
 	if (scope === undefined) throw new Error("the change preset has no default to resolve");
 	await current.openPage(scope, "change");
-	const held = page.store.current();
-	const snapshot = await page.snapshot();
-	if (held === undefined || snapshot.kind !== "snapshot") throw new Error("the fixture has no diff to review");
+	const held = page.review?.store.current();
+	const snapshot = await page.review?.snapshot();
+	if (held === undefined || snapshot === undefined || snapshot.kind !== "snapshot") {
+		throw new Error("the fixture has no diff to review");
+	}
 	// The pages' own address builders, never the bare mount: `page.url` names no scope, so a browser
 	// opening it asks for the default pair (`baseRef → HEAD`) while this page holds `main → working
 	// tree` — and a review with a draft refuses the difference (#1472). The preset keeps the tab

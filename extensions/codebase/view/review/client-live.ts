@@ -111,6 +111,10 @@ export const REVIEW_LIVE_JS = String.raw`  // Live frames: the review's state fr
     liveStream({
       url: base + "/events",
       token: token,
+      // The page's stream carries both drawings, so a diff's news is named: the tree's status
+      // frames are a different event, and a listener that took every frame would repaint on them.
+      // The closing word stays unnamed, because it is the one frame that is nobody's view.
+      events: ["review", "moved"],
       words: function (state) {
         // A closed review's word is the page's, not a stream state's, so the kit's table does
         // not get to overwrite it once the server has said the review is over.

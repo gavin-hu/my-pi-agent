@@ -59,14 +59,6 @@ export const LIVE_INTERVAL_MIN = 250;
 export const LIVE_INTERVAL_MAX = 60_000;
 
 /**
- * How long the server keeps listening once the last page has gone. A reload or a
- * navigation detaches the stream and re-attaches within a moment, so the grace has
- * to outlast one; a closed window never re-attaches, and the prefix is given back
- * instead of listening for nobody until the session ends.
- */
-export const IDLE_STOP_MS = 10_000;
-
-/**
  * How many pages may hold the status stream at once. One snapshot serves them
  * all, but every attached page keeps the ticker — and the git read behind each
  * frame — running, so a local page cannot open a thousand streams and pin the

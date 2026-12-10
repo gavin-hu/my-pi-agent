@@ -22,7 +22,7 @@ import { rowBox } from "../../../../test/helpers/dom/reads/geometry.ts";
 import { textOf } from "../../../../test/helpers/dom/reads/text.ts";
 import { testMountSource } from "../../../../test/helpers/serve.ts";
 import { DEFAULT_CONFIG } from "../../config/browse.ts";
-import { createFileServer, type FileServer } from "../../transport/browse/server.ts";
+import { openPage, type Page as FileServer } from "../../page.ts";
 import { CLIENT_JS } from "./client.ts";
 
 /** The browser this machine has; absent means the rendered cases skip, naming `PI_CHROME`. */
@@ -102,15 +102,15 @@ async function serveRoots(): Promise<void> {
 		[dirty, "dirty"],
 		[clean, "clean"],
 	] as const) {
-		const outcome = await createFileServer({
+		const outcome = await openPage({
 			root,
 			config: { ...DEFAULT_CONFIG, live: false },
 			mount: testMountSource(),
 			session: `palette-${name}`,
 		});
 		if (outcome.kind !== "served") throw new Error(outcome.reason);
-		if (name === "dirty") skippedRoot = outcome.server;
-		else cleanRoot = outcome.server;
+		if (name === "dirty") skippedRoot = outcome.page;
+		else cleanRoot = outcome.page;
 	}
 }
 

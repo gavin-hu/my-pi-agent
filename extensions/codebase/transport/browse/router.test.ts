@@ -1,9 +1,8 @@
 /**
  * The transport capability: request routing and its guards, the loopback server and its live
  * stream, and the status snapshot/channel. The `/browse` command's surface is `../command.test.ts`.
- *
- * Routers are driven directly for request shapes; the loopback cases open a real socket.
- * The live channel uses an injected ticker, so no test waits on a wall clock.
+ * Routers are driven directly for request shapes and the loopback cases open a real socket; the
+ * live stream ticks on an injected timer, so no case waits on a wall clock.
  */
 
 import { afterAll, afterEach, describe, expect, test } from "bun:test";
@@ -14,7 +13,8 @@ import { DEFAULT_CONFIG, LIVE_MAX_CLIENTS, type ServeConfig } from "../../config
 import { createGitDiff, type DiffList, type GitDiffProvider } from "../../diff/repo.ts";
 import { changeIndexOf, createLiveStatus } from "./live.ts";
 import { handleRequest, type ServeContext } from "./router.ts";
-import { FILES_BASE, type FileServer } from "./server.ts";
+import type { Page as FileServer } from "../../page.ts";
+import { BROWSE } from "../../shell/views.ts";
 import type { ServeResponse } from "../../../../lib/surface/http/index.ts";
 import { createFakePi } from "../../../../test/helpers/fakes.ts";
 import { makeClock } from "../../../../test/helpers/clock.ts";
@@ -126,8 +126,8 @@ describe("request routing", () => {
 		expect(text(failing)).not.toContain('class="bf-tag browse-git');
 	});
 
-	test("serves /app.js, /theme.js, the tree API, and no favicon", async () => {
-		const app = await handleRequest(context(), "GET", "/app.js", {});
+	test("serves the view script, /theme.js, the tree API, and no favicon", async () => {
+		const app = await handleRequest(context(), "GET", BROWSE.client, {});
 		expect(app.status).toBe(200);
 		expect(app.headers["Content-Type"]).toContain("text/javascript");
 
@@ -212,7 +212,7 @@ describe("request guards", () => {
 		expect(page.headers["Content-Security-Policy"]).toContain("frame-ancestors 'none'");
 		expect(page.headers["X-Frame-Options"]).toBe("DENY");
 
-		for (const route of ["/app.js", "/theme.js"]) {
+		for (const route of [BROWSE.client, "/theme.js"]) {
 			const script = await handleRequest(context(), "GET", route, {});
 			expect(script.headers["Content-Security-Policy"], route).toContain("frame-ancestors 'none'");
 			expect(script.headers["X-Frame-Options"], route).toBe("DENY");
@@ -575,14 +575,14 @@ function connectionRefused(url: string): Promise<boolean> {
 }
 
 describe("loopback server", () => {
-	test("holds the /files namespace, which is what every URL it emits is built from", async () => {
+	test("holds the page namespace, which is what every URL it emits is built from", async () => {
 		fixture = makeFixture();
 		// The page owns a prefix, not the origin: `base` reaches the links, the scripts, and
 		// the Markdown destinations, so the mount and the document agree. This case is that
 		// claim, and it is meant to fail when the prefix moves.
 		server = await servePage(fixture.root, DEFAULT_CONFIG);
-		expect(new URL(server.url).pathname).toBe("/files/");
-		expect(await (await fetch(server.url)).text()).toContain('<script src="/files/app.js"');
+		expect(new URL(server.url).pathname).toBe("/codebase/");
+		expect(await (await fetch(server.url)).text()).toContain(`<script src="/codebase${BROWSE.client}"`);
 	});
 
 	test("leaves the origin's root to the other pages, and redirects a bare prefix", async () => {
@@ -701,31 +701,5 @@ describe("loopback server", () => {
 		await started.close();
 		await started.close();
 		expect(await connectionRefused(url)).toBe(true);
-	});
-
-	test("stops listening once the last page has gone for the grace period", async () => {
-		fixture = makeFixture();
-		let closed: (() => void) | undefined;
-		const done = new Promise<void>((resolve) => {
-			closed = resolve;
-		});
-		let started: FileServer | undefined;
-		started = await servePage(fixture.root, DEFAULT_CONFIG, {
-			idleStopMs: 20,
-			onIdle: () => {
-				void started?.close().then(() => closed?.());
-			},
-		});
-		server = started;
-
-		// A raw socket, so closing it is the page leaving and nothing else.
-		const { hostname, port } = new URL(started.url);
-		const socket = createConnection({ host: hostname, port: Number(port) }, () => {
-			socket.write(`GET ${FILES_BASE}/events HTTP/1.1\r\nHost: 127.0.0.1\r\n\r\n`);
-		});
-		socket.once("data", () => socket.destroy());
-
-		await done;
-		expect(await connectionRefused(started.url)).toBe(true);
 	});
 });
