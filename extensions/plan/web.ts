@@ -85,17 +85,8 @@ export interface PlanReviewSession {
  * the whole answer.
  */
 export type PlanStart =
-	| {
-			kind: "open";
-			session: PlanReviewSession;
-			/**
-			 * Set when a parked page was revived rather than a new one mounted, and the revision it was
-			 * told about: publishing into a page a reader is already in is a different fact from opening
-			 * one, and `present` says which it did.
-			 */
-			revived?: { rev: string };
-	  }
-	| { kind: "refused"; reason: string };
+	/** `revived`: a parked page was told a revision rather than a new one mounted for it. */
+	{ kind: "open"; session: PlanReviewSession; revived?: { rev: string } } | { kind: "refused"; reason: string };
 
 /** Per-session options for {@link PlanWebReview.start}. */
 export interface PlanReviewOptions {
@@ -140,11 +131,8 @@ export interface PlanWebReview {
 	/** The session currently serving a review, if any. */
 	current(): PlanReviewSession | undefined;
 	/**
-	 * Whether a page a save parked is still open on this plan.
-	 *
-	 * The one question a publish asks before it opens anything: a parked page is a reader waiting for a
-	 * revision, and the next `present` for that file goes to it rather than re-asking in the terminal.
-	 * Optional for the doubles that hold no rounds — a page that never parks has nothing to answer.
+	 * Whether a page a save parked is still open: a reader waiting for a revision, which the next
+	 * `present` for that file answers rather than re-asking in the terminal. Optional for a double.
 	 */
 	parkedFor?(path: string): boolean;
 	/**
@@ -411,7 +399,6 @@ export function createPlanWebReview(store: PlanStore, deps: PlanWebReviewDeps): 
 			// A comment frame names how many notes the plan now carries: a tab that already lists
 			// that many has nothing to fetch, and one that lists fewer re-reads.
 			announce({ kind: "comment", count: notes.length });
-			// The revision the write landed in, read from the plan it just wrote: the page prints it.
 			return { ok: true, rev: pageRevision(saved.plan.content) };
 		};
 
@@ -580,17 +567,9 @@ export function createPlanWebReview(store: PlanStore, deps: PlanWebReviewDeps): 
 
 	const current = (): PlanReviewSession | undefined => [...sessions].at(-1);
 
-	/**
-	 * Whether a parked page is still open on this plan.
-	 *
-	 * Read before a `present` decides what to show: a reader who saved feedback and is sitting on
-	 * "Pi is revising" is waiting for this call, and answering it in the terminal would make them find
-	 * the page again by hand.
-	 */
-	const parkedFor = (path: string): boolean => {
-		for (const [session] of revivable) if (session.parked === true && session.path === path) return true;
-		return false;
-	};
+	/** Whether a parked page is still open on this plan, which is what a publish asks first. */
+	const parkedFor = (path: string): boolean =>
+		[...revivable.keys()].some((one) => one.parked === true && one.path === path);
 
 	/**
 	 * End a page this session kept open for a plan.

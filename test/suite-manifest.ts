@@ -382,6 +382,7 @@ export const EXTENSION_SUITES: Record<string, readonly string[]> = {
 		"write-action",
 		"tools/enter",
 		"tools/present",
+		"tools/present-outcomes",
 		"tools/present-render",
 		"tools/present-review",
 		"tools/todo-seed",

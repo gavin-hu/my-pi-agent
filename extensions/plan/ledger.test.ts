@@ -237,7 +237,13 @@ describe("the notes a review files", () => {
 		expect(read.ok).toBe(true);
 		if (!read.ok) return;
 		expect(read.ledger.notes).toEqual([
-			{ at: "2026-12-09T10:02:00.000Z", section: "risks", text: "cut it to a sentence", intent: "refine", scope: "section" },
+			{
+				at: "2026-12-09T10:02:00.000Z",
+				section: "risks",
+				text: "cut it to a sentence",
+				intent: "refine",
+				scope: "section",
+			},
 			{
 				at: "2026-12-09T10:03:00.000Z",
 				section: "outcome",

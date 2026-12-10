@@ -134,15 +134,9 @@ export async function executePresent(
 	// arriving. A store with no door for it is a double, and is told so instead of being reported as a
 	// write that never happened.
 	if (args.outcomes !== undefined && args.outcomes.length > 0) {
-		const write = runtime.plans.answerNotes;
-		if (write === undefined) {
-			return planRefusal(
-				"present",
-				"This store cannot record what became of a note; present the plan without `outcomes`.",
-			);
-		}
 		try {
-			file = await write(ctx.cwd, file.path, args.outcomes);
+			// No list: the outcomes answer the plan's own notes, and the store writes the ledger's half.
+			file = await runtime.plans.saveFeedback(ctx.cwd, file.path, [], { claims: args.outcomes });
 		} catch (error) {
 			// A claim that names no note, or two, is the caller's to fix and leaves the plan untouched.
 			return planRefusal("present", messageOf(error));

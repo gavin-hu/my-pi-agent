@@ -179,30 +179,15 @@ export interface PlanStore {
 	 * is given — the check and the write share one turn of the per-plan queue.
 	 *
 	 * The list replaces the plan's: the page posts what it holds, so a note it dropped is gone.
-	 * That is the one rule a delete needs, and it is why this is not a merge.
+	 * That is the one rule a delete needs, and it is why this is not a merge. `options.claims` is the
+	 * other half of the notebook — what became of the plan's own notes — and rides the same guard and
+	 * cap because it is the same write.
 	 */
 	saveFeedback(
 		cwd: string,
 		planPath: string,
 		notes: readonly PlanNote[],
-		options?: { expect?: string },
-	): Promise<StoredPlan>;
-	/**
-	 * Write what became of these notes, by the instant each was made at, into the revision the caller
-	 * read — the check and the write in one turn of the per-plan queue, like a save.
-	 *
-	 * A note whose section the revision deleted still takes its outcome: the record outlives the
-	 * placement, and a card that lost its line is drawn at the column's foot rather than dropped. That
-	 * is why this is not `saveFeedback` — that door refuses a note the body cannot hold. Optional
-	 * because the doubles that stand in for a store (a capture's read-only plan, a command's) hold no
-	 * ledger to write: `present` refuses a call that names outcomes when the door is absent, rather
-	 * than reporting a write it did not make.
-	 */
-	answerNotes?(
-		cwd: string,
-		planPath: string,
-		claims: readonly NoteOutcomeClaim[],
-		options?: { expect?: string },
+		options?: { expect?: string; claims?: readonly NoteOutcomeClaim[] },
 	): Promise<StoredPlan>;
 	/**
 	 * The line a one-time migration wants reported, or undefined.
@@ -480,7 +465,7 @@ export function createPlanStore(pi: ExtensionAPI, options: { now?: () => Date; d
 		cwd: string,
 		planPath: string,
 		notes: readonly PlanNote[],
-		options: { expect?: string } = {},
+		options: { expect?: string; claims?: readonly NoteOutcomeClaim[] } = {},
 	): Promise<StoredPlan> =>
 		writeBody(cwd, planPath, async (plan) => {
 			// The anchor, taken in the same turn as the write it guards: a save names the revision
@@ -490,27 +475,17 @@ export function createPlanStore(pi: ExtensionAPI, options: { now?: () => Date; d
 			if (options.expect !== undefined && options.expect !== actual) {
 				throw new PlanMovedError();
 			}
-			const { withPlanNotes } = await import("./plan-note.ts");
-			const content = withPlanNotes(plan.content, notes);
+			const { answerNotes, withPlanNotes } = await import("./plan-note.ts");
+			// A claim is the ledger's own note answered, so it is written over the plan's list rather
+			// than replacing it — and it is not held to `withPlanNotes`' rule that a note names a
+			// section the body still holds: a note whose section a revision deleted keeps its outcome.
+			const content =
+				options.claims === undefined
+					? withPlanNotes(plan.content, notes)
+					: answerNotes(plan.content, options.claims, actual);
 			// The same cap `write` keeps: a page can hold more notes than a plan may carry, and a
 			// file past this limit is one `write` then refuses to refine — the plan would be stuck
 			// behind its own notes. Checked here, inside the queue and before the write.
-			const bytes = Buffer.byteLength(content, "utf-8");
-			if (bytes > MAX_PLAN_BYTES) throw new PlanTooLargeError(bytes);
-			return content;
-		});
-
-	const answerNotes = async (
-		cwd: string,
-		planPath: string,
-		claims: readonly NoteOutcomeClaim[],
-		options: { expect?: string } = {},
-	): Promise<StoredPlan> =>
-		writeBody(cwd, planPath, async (plan) => {
-			const actual = pageRevision(plan.content);
-			if (options.expect !== undefined && options.expect !== actual) throw new PlanMovedError();
-			const { answerNotes: write } = await import("./plan-note.ts");
-			const content = write(plan.content, claims, actual);
 			const bytes = Buffer.byteLength(content, "utf-8");
 			if (bytes > MAX_PLAN_BYTES) throw new PlanTooLargeError(bytes);
 			return content;
@@ -605,5 +580,17 @@ export function createPlanStore(pi: ExtensionAPI, options: { now?: () => Date; d
 		return summaries;
 	};
 
-	return { dirFor, write, read, remove, index, setApproval, close, saveFeedback, answerNotes, markSteps, markChecks, takeNotice };
+	return {
+		dirFor,
+		write,
+		read,
+		remove,
+		index,
+		setApproval,
+		close,
+		saveFeedback,
+		markSteps,
+		markChecks,
+		takeNotice,
+	};
 }

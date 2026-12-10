@@ -227,8 +227,7 @@ export async function runBrowserReview(
 	}
 	if (started.kind === "refused") return { kind: "refused", reason: started.reason };
 	const session = started.session;
-	const published =
-		started.revived === undefined ? undefined : { rev: started.revived.rev, url: session.url };
+	const published = started.revived === undefined ? undefined : { rev: started.revived.rev, url: session.url };
 	options.onOpened?.(session, published);
 	try {
 		return {
