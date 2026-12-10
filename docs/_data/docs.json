@@ -211,7 +211,7 @@
       "path": "extensions/git.md",
       "title": "git",
       "group": "Plan and delegate",
-      "summary": "Read-only git inspection with no shell: ten verbs, and nothing that writes."
+      "summary": "Git without a shell: ten readers and six writers, admitted by the session's mode."
     },
     {
       "path": "extensions/card.md",

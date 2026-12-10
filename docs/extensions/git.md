@@ -52,8 +52,8 @@ is refused rather than guessed at. `cat-file` takes `print` — `content` (`-p`)
 
 **The writes.** `commit` takes `message` and `paths`, and `amend` rewrites the tip instead of adding to
 it — which needs `expected`, the sha you read, because an amend that rewrote a moved tip would rewrite
-a commit nobody read. `restore` takes `paths` and either a `source` to put them back from or `staged`
-to unstage them. `switch` changes branch, `branch` creates one, `fetch` updates `origin`'s refs, and
+a commit nobody read. `restore` takes `paths` and either a `source` to put them back from
+or `staged` to unstage them — or both, which moves the index to that tree. `switch` changes branch, `branch` creates one, `fetch` updates `origin`'s refs, and
 `push` publishes a branch to `origin`, replacing the remote ref only with `--force-with-lease` against
 the `expected` sha you just read.
 
