@@ -43,6 +43,7 @@ export const BROWSER_SUITES: readonly string[] = [
 	"extensions/board/view/repaint.test.ts",
 	"extensions/board/view/run-row-behaviour.test.ts",
 	"extensions/board/view/team-mail.test.ts",
+	"extensions/board/view/team-roster.test.ts",
 	"extensions/board/view/team.test.ts",
 	"extensions/code-review/view/chrome.test.ts",
 	"extensions/code-review/view/drafts.test.ts",

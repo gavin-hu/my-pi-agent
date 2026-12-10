@@ -82,9 +82,9 @@ export const BOARD_CSS = pageSheet(`
 .board-filter{width:15rem}
 /* The toolbar's two ends: the tabs and the gauge are the page's navigation and its progress, and the
    quick open is its one action. Both groups packed left, which left the row's right half a hole and put
-   the search where a reader does not look for one. The margin rather than justify-content, so a row that
-   wraps on a narrow window keeps its ends on their own lines. */
-.board-bar > .bf-app__group:last-child{margin-left:auto}
+   the search where a reader does not look for one. The page's own class only: the shell's zones are the
+   kit's, so the page says where its two groups sit and never how a row is built. */
+.board-bar{justify-content:space-between}
 /* A query is the one thing here that grows: the label elides rather than pushing the tabs off the row. */
 .board-filter > span{max-width:12rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .board-filter-clear{color:var(--muted)}

@@ -15,7 +15,7 @@ import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import type { Page } from "playwright-core";
 import { makeClock } from "../../../test/helpers/clock.ts";
 import { type Doc, type ElementLike } from "../../../test/helpers/board-dom.ts";
-import { LEAD, seedWorkingBoard } from "../../../test/helpers/board-fixture.ts";
+import { seedWorkingBoard } from "../../../test/helpers/board-fixture.ts";
 import type { RosterSession } from "../../../lib/record/session/roster.ts";
 import {
 	BOARD_CHROME as CHROME,
@@ -233,18 +233,6 @@ describe.skipIf(CHROME === undefined)("the Team tab's ink", () => {
 		await board?.close();
 	}, HOOK_MS);
 
-	test("lists sessions only: a machine is a line under the roster, never a row", async () => {
-		const page = await board.reuse();
-		await page.click("#board-view-team");
-		await page.waitForSelector("#board-team .board-agent", { timeout: PAINT_MS });
-		// A machine used to draw a card shaped like a teammate's — a monogram, a chip, and a "last seen"
-		// mission — so the column answered "who is here" with two populations, and a host counted as a
-		// member. Nothing in the list carries a host now.
-		expect(await page.$$eval("li[data-host]", (nodes) => nodes.length)).toBe(0);
-		// And with no machine that no row names, the line under the roster is not drawn at all.
-		expect(await page.$$eval(".board-team__elsewhere", (nodes) => nodes.length)).toBe(0);
-	});
-
 	test("reads a session by the team's word, and keeps its address as the title", async () => {
 		const page = await board.reuse();
 		await page.click("#board-view-team");
@@ -390,49 +378,4 @@ describe.skipIf(CHROME === undefined)("the Team tab's ink", () => {
 			),
 		);
 		expect(labels.filter((text) => text.includes("billing-core-renamed"))).toHaveLength(1);
-	});
-	test("names two sessions whose cards walk the same paths, on both rows", async () => {
-		const mine = await board.store.create({ title: "Surface table", paths: ["lib/surface"] }, LEAD, clock.now());
-		await board.store.mutate(mine.id, { kind: "claim" }, LEAD, clock.now());
-		const theirs = await board.store.create({ title: "Web under it", paths: ["lib/surface/web"] }, LEAD, clock.now());
-		await board.store.mutate(theirs.id, { kind: "claim" }, { id: "s-peer", label: "billing-peer" }, clock.now());
-		const page = await board.reuse();
-		await page.click("#board-view-team");
-		await page.waitForSelector("#board-team .board-agent", { timeout: PAINT_MS });
-		await page.waitForSelector("#board-team .bf-tag", { timeout: PAINT_MS });
-		// A hint is a prefix, so lib/surface and lib/surface/web are the same directory in the end: both
-		// rows say so, and each names the peer's card. A card nobody holds is not a collision.
-		const chips = await page.$$eval("#board-team .bf-tag", (nodes) =>
-			nodes
-				.map((node) => node.getAttribute("title") ?? "")
-				.filter((title) => title.indexOf("Another session here holds") === 0),
-		);
-		// Two rows, one mark each, and each mark names the other card: the pair is what a collision is.
-		const named = chips.filter((title) => title.includes("#" + mine.id) || title.includes("#" + theirs.id));
-		expect(named.length).toBe(2);
-		expect(named.some((title) => title.includes("#" + theirs.id))).toBe(true);
-		expect(named.some((title) => title.includes("#" + mine.id))).toBe(true);
-	});
-
-	test("says what a parked card waits on, and says nothing for a card that is only unsigned", async () => {
-		const why = "the schema owner has not answered the retry question";
-		const parked = await board.store.create({ title: "Parked on a decision", paths: [] }, LEAD, clock.now());
-		await board.store.mutate(parked.id, { kind: "claim" }, LEAD, clock.now());
-		await board.store.mutate(parked.id, { kind: "move", lane: "blocked", why }, LEAD, clock.now());
-		const page = await board.reuse();
-		await page.click("#board-view-team");
-		await page.waitForSelector("#board-team .board-agent", { timeout: PAINT_MS });
-		await page.waitForSelector(".board-team__mission-why", { timeout: PAINT_MS });
-		// One mission in the column says a reason, because one card is parked: the park is the only reason
-		// the roster is owed — an unsigned run and a note are the lane's own state, and they stay off a scan.
-		const lines = await page.$$eval(".board-team__mission", (nodes) =>
-			Array.from(nodes as unknown as ArrayLike<ElementLike>, (node) => ({
-				lane: node.getAttribute("data-lane"),
-				why: node.querySelector(".board-team__mission-why")?.textContent ?? "",
-			})),
-		);
-		expect(lines.filter((line) => line.why !== "")).toEqual([{ lane: "blocked", why }]);
-	});
-
-
-});
+	});});
