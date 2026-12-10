@@ -110,6 +110,35 @@ export function readWaiverSetting(cwd: string, options: { agentDir?: string } = 
 	return loadConfigSection(cwd, "board", DEFAULT_WAIVER, (raw, base) => normalizeWaiver(raw?.waiver, base), options);
 }
 
+/**
+ * The command a repository's own gate runs, when it says: the diagnosis a red check earns.
+ *
+ * Absent by default, because it is the repository's fact and not the board's guess — a board that
+ * invented one would run another project's suite. Stated once in `bytefly.json`, it buys the better
+ * sentence on a failure and nothing else: the review runs the card's own check whether this is set or
+ * not, and no pre-run is spelled here.
+ */
+export type BoardGate = string | undefined;
+
+/** Nowhere states its gate until a file does. */
+export const DEFAULT_GATE: BoardGate = undefined;
+
+/** How long one gate command may be: a line, not a script. */
+export const MAX_GATE_COMMAND = 200;
+
+/** The gate a file asks for; anything that is not a line is the default, not an error. */
+export function normalizeGate(raw: unknown, base: BoardGate = DEFAULT_GATE): BoardGate {
+	if (typeof raw !== "string") return base;
+	const text = raw.trim();
+	if (text === "" || text.length > MAX_GATE_COMMAND || text.includes("\n")) return base;
+	return text;
+}
+
+/** One board's declared gate: the `board` section, the project's layer over the global one. */
+export function readGateSetting(cwd: string, options: { agentDir?: string } = {}): BoardGate {
+	return loadConfigSection(cwd, "board", DEFAULT_GATE, (raw, base) => normalizeGate(raw?.gate, base), options);
+}
+
 /** What a project's `team` section says: who is on the team. */
 export interface TeamConfig {
 	/**

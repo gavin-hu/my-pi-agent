@@ -9,7 +9,7 @@
 import { describe, expect, test } from "bun:test";
 import { win32 } from "node:path";
 import { verifyCard } from "../../../test/helpers/fixtures/board-cards.ts";
-import { SIZE_GATES, treeOf, verifySpotCheck } from "./verify.ts";
+import { treeOf, verifySpotCheck } from "./verify.ts";
 
 /** The directory every case reads as: the answers are git's, not a real tree's. */
 const CWD = "/repo/billing";
@@ -189,7 +189,7 @@ describe("the work a tree holds uncommitted", () => {
 });
 
 /** The gate's own answer for the two cases that never reach it: this repository keeps both files. */
-const NO_GATES = () => [];
+const NO_GATES = {};
 
 /** A spot-check's run, as the seam hands it back: green, and with nothing to say. */
 const GREEN = { exit: 0, output: "", killed: false };
@@ -267,7 +267,7 @@ describe("a present on a tree holding uncommitted work", () => {
 			async () => ({ sha: "38eaf6c7e", tree: "7d1b7c0e", carries: true }),
 			NO_GATES,
 		);
-		expect(attempted).toEqual([SIZE_GATES, "bun run check"]);
+		expect(attempted).toEqual(["bun run check"]);
 		// The clean tree is the absence: the record carries the tree and no list, which `isVerification` reads.
 		expect((answer as { verified: { tree?: string; dirty?: string[] } }).verified).toMatchObject({
 			tree: "7d1b7c0e",
