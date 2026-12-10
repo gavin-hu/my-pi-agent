@@ -202,6 +202,7 @@ describe("file page", () => {
 		expect(html).not.toContain("application/octet-stream");
 		// The control row is the header's, so the record's head carries none of the page's controls.
 		expect(html).toContain('<div class="bf-app__ctl browse-bar">');
+		// The footer states the path once, escaped, and the frame wraps it in the one span a client reads.
 		expect(html).toContain("a&lt;b&gt;.txt</span></footer>");
 	});
 

@@ -68,6 +68,13 @@ export interface PageView<Input> {
 	facts(input: Input): Html;
 	/** The view's own actions, after the switch. */
 	controls(input: Input): Html;
+	/**
+	 * Markup that must precede the shell — a sprite, a live region, a no-script rule set. It sits
+	 * where the frame puts the rail, so a page's invisible furniture stays out of its regions.
+	 */
+	before?(input: Input): Html;
+	/** The page's own class on the control row, when it has one. */
+	controlsClass?: string;
 	/** The rail, or nothing when the view has none (the diff's file view). */
 	rail?(input: Input): PageRail;
 	/** The pane. */
@@ -132,11 +139,13 @@ export function renderPage<Input>(view: PageView<Input>, input: Input, frame: Pa
 			product: CODEBASE.label,
 			subject: view.subject(input),
 			facts: view.facts(input),
+			...(view.controlsClass === undefined ? {} : { controlsClass: view.controlsClass }),
 			// The switch first, then the view's own actions: a reader's way between drawings does not
 			// move because one drawing has more buttons than the other.
 			controls: raw(`<div class="bf-app__group">${shown}</div>${String(view.controls(input))}`),
 		},
 		body: {
+			...(view.before === undefined ? {} : { before: view.before(input) }),
 			...(rail === undefined
 				? {}
 				: {
