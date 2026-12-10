@@ -21,6 +21,7 @@
  * it — so the first opener in a stored file is always the frame's.
  */
 
+import { MAX_NOTE_LENGTH, MAX_NOTES, MAX_QUOTE_LENGTH, noteRecord, readNote } from "./doc/notes.ts";
 import { PLAN_SECTIONS, type SectionId, sectionById } from "./doc/sections.ts";
 
 /**
@@ -51,12 +52,12 @@ export const LEDGER_MARKER = `<!-- ${LEDGER_SENTINEL}`;
  */
 export const LEGACY_LEDGER_MARKER = "<!-- plan-ledger: machine-written, do not edit -->";
 
-/** Most characters a note's quote keeps: the words it names, never the paragraph they sat in. */
-export const MAX_QUOTE_LENGTH = 500;
-/** Most notes one save may carry: a page can hold more than a plan may carry. */
-export const MAX_NOTES = 200;
-/** Longest note, after collapsing it to one line: a note, not a second plan. */
-export const MAX_NOTE_LENGTH = 2000;
+/**
+ * A note's bounds, and the record's own reader, live with its placement (`doc/notes.ts`): one table
+ * reads a note from a page's body and from a file, so the limits sit beside the rules that apply them.
+ * Re-exported here because a page's payload and the save route read them as the ledger's.
+ */
+export { MAX_NOTE_LENGTH, MAX_NOTES, MAX_QUOTE_LENGTH };
 
 /**
  * One note a person filed against a section of the plan.
@@ -339,32 +340,19 @@ function deviationsOf(value: unknown): LedgerDeviation[] | string | undefined {
  * The notes a request body carried, or nothing when one of them is malformed.
  *
  * A page posts the list it holds on every save, so an absent `notes` key is a page that wrote none.
- * The bounds are the request's: how many notes one save may carry and how long one may be. An empty
- * quote is a note on the section rather than on words, so it is dropped rather than stored as a value
- * nothing draws. Whether the *plan* holds a note's section is the write's question (`plan-note.ts`).
+ * The bound is the request's: how many notes one save may carry. Each note is read by the one table
+ * (`doc/notes.ts`), on its weaker surface — a quote that is empty is a note on the section rather than
+ * on words, and is dropped there. Whether the *plan* holds a note's section is the write's question
+ * (`plan-note.ts`).
  */
 export function coerceNotes(value: unknown): PlanNote[] | undefined {
 	if (value === undefined) return [];
 	if (!Array.isArray(value) || value.length > MAX_NOTES) return undefined;
 	const notes: PlanNote[] = [];
 	for (const item of value) {
-		if (typeof item !== "object" || item === null || Array.isArray(item)) return undefined;
-		const held = item as Record<string, unknown>;
-		if (typeof held.at !== "string" || Number.isNaN(Date.parse(held.at))) return undefined;
-		if (typeof held.section !== "string" || held.section === "") return undefined;
-		if (typeof held.text !== "string" || held.text.trim() === "" || held.text.length > MAX_NOTE_LENGTH)
-			return undefined;
-		if (held.quote !== undefined) {
-			if (typeof held.quote !== "string" || held.quote.length > MAX_QUOTE_LENGTH) return undefined;
-		}
-		if (held.resolved !== undefined && typeof held.resolved !== "boolean") return undefined;
-		notes.push({
-			at: held.at,
-			section: held.section,
-			text: held.text,
-			...(typeof held.quote !== "string" || held.quote === "" ? {} : { quote: held.quote }),
-			...(held.resolved === undefined ? {} : { resolved: held.resolved }),
-		});
+		const read = readNote(item, "wire");
+		if ("field" in read) return undefined;
+		notes.push(read.note);
 	}
 	return notes;
 }
@@ -383,30 +371,12 @@ function notesOf(value: unknown): PlanNote[] | string | undefined {
 	if (value === undefined) return undefined;
 	if (!Array.isArray(value)) return "`notes` must be a list";
 	const found: PlanNote[] = [];
-	for (const [at, item] of value.entries()) {
-		if (typeof item !== "object" || item === null || Array.isArray(item)) return `\`notes[${at}]\` must be a map`;
-		const fields = item as Record<string, unknown>;
-		if (typeof fields.at !== "string" || fields.at.trim() === "") return `\`notes[${at}].at\` must be an ISO instant`;
-		if (Number.isNaN(Date.parse(fields.at))) return `\`notes[${at}].at\` is not an instant: ${fields.at}`;
-		if (typeof fields.section !== "string" || sectionById(fields.section as SectionId) === undefined)
-			return `\`notes[${at}].section\` is not a section: ${PLAN_SECTIONS.map((row) => row.id).join(", ")}`;
-		if (typeof fields.text !== "string" || fields.text.trim() === "")
-			return `\`notes[${at}].text\` must say what it says`;
-		if (fields.quote !== undefined) {
-			if (typeof fields.quote !== "string" || fields.quote.trim() === "")
-				return `\`notes[${at}].quote\` must name the words the reader saw`;
-			if (fields.quote.length > MAX_QUOTE_LENGTH)
-				return `\`notes[${at}].quote\` is past ${MAX_QUOTE_LENGTH} characters`;
+	for (const [index, item] of value.entries()) {
+		const read = readNote(item, "file");
+		if ("field" in read) {
+			return read.field === "" ? `\`notes[${index}]\` ${read.why}` : `\`notes[${index}].${read.field}\` ${read.why}`;
 		}
-		if (fields.resolved !== undefined && typeof fields.resolved !== "boolean")
-			return `\`notes[${at}].resolved\` must be true or false`;
-		found.push({
-			at: fields.at,
-			section: fields.section,
-			text: fields.text,
-			...(fields.quote === undefined ? {} : { quote: fields.quote }),
-			...(fields.resolved === undefined ? {} : { resolved: fields.resolved }),
-		});
+		found.push(read.note);
 	}
 	return found;
 }
@@ -572,15 +542,7 @@ function ordered(ledger: PlanLedger): Record<string, unknown> {
 		// build *by name* (`unknownKey`), loudly and without stripping it — the cost this card states.
 		...(ledger.notes === undefined || ledger.notes.length === 0
 			? {}
-			: {
-					notes: ledger.notes.map((note) => ({
-						at: note.at,
-						section: note.section,
-						...(note.quote === undefined ? {} : { quote: note.quote }),
-						text: note.text,
-						...(note.resolved === undefined ? {} : { resolved: note.resolved }),
-					})),
-				}),
+			: { notes: ledger.notes.map((note) => noteRecord(note)) }),
 	};
 }
 
