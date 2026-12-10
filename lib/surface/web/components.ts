@@ -22,6 +22,7 @@
 
 import { WEB_COMMENT_CSS } from "./components/comment.ts";
 import { WEB_CODE_CSS } from "./components/code.ts";
+import { WEB_DIFF_CSS } from "./components/diff.ts";
 import { WEB_CONTROL_CSS } from "./components/control.ts";
 import { WEB_IDENTITY_CSS } from "./components/identity.ts";
 import { WEB_LISTING_CSS } from "./components/listing.ts";
@@ -37,6 +38,7 @@ const COMPONENT_FAMILIES = [
 	WEB_OUTLINE_CSS,
 	WEB_LISTING_CSS,
 	WEB_CODE_CSS,
+	WEB_DIFF_CSS,
 	WEB_PROSE_CSS,
 	WEB_COMMENT_CSS,
 ];
