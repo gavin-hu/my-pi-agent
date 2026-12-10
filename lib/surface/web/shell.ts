@@ -74,6 +74,44 @@ export function collapsedShell(maxWidth: number, own = ""): string {
 }
 
 /**
+ * The notes column: a third track for the one page that has one, and the two answers a narrower
+ * window owes it.
+ *
+ * The rules land after the collapses rather than beside the grid, because the collapses own
+ * `.bf-app__body` at their widths and a rule in an earlier layer loses at equal specificity. The
+ * document gives up the column's width instead of being covered by it: a drawer over the text a
+ * reader is commenting on is worse than narrower text.
+ */
+function notesColumn(): string {
+	return `/* The notes column: the page's own head and foot around the one box that scrolls. */
+.bf-app__body--notes{grid-template-columns:232px minmax(0,1fr) 320px}
+.bf-app__aside{display:flex;flex-direction:column;min-width:0;min-height:0;overflow:hidden;border-left:1px solid var(--border);background:var(--raised)}
+.bf-aside__head{flex:0 0 auto;border-bottom:1px solid var(--border)}
+.bf-aside__list{flex:1 1 auto;min-height:0;overflow:auto}
+.bf-aside__foot{flex:0 0 auto;max-height:40vh;overflow:auto;border-top:1px solid var(--border)}
+/* A window too narrow for three tracks keeps the column and gives the pane its width up: the
+   notes stay readable and the plan narrows, which is what a drawer over the text cannot promise. */
+@media (max-width:1359px){
+.bf-app__body--notes{position:relative;grid-template-columns:232px minmax(0,1fr)}
+.bf-app__body--notes>.bf-pane{padding-right:330px}
+.bf-app__body--notes>.bf-app__aside{position:absolute;top:0;right:0;bottom:0;width:330px;z-index:2;box-shadow:var(--shadow-2)}
+}
+@media (max-width:${SIDEBAR_COLLAPSE_MAX}px){
+.bf-app__body--notes{grid-template-columns:minmax(0,1fr)}
+}
+/* A phone puts the notes under the plan: one column, a row each, and the head sticky so the count
+   never scrolls away from the cards it counts. */
+@media (max-width:640px){
+.bf-app__body--notes{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto}
+.bf-app__body--notes>.bf-pane{padding-right:0}
+.bf-app__body--notes>.bf-app__aside{position:static;width:auto;max-height:62vh;border-left:0;border-top:1px solid var(--border);box-shadow:none}
+.bf-app__body--notes>.bf-app__aside .bf-aside__head{position:sticky;top:0;z-index:1;background:var(--raised)}
+}
+/* On paper the notes are the blocks they belong to, not a column beside them. */
+@media print{.bf-app__aside{display:none}}`;
+}
+
+/**
  * The narrow header: at this width the identity row gives up its single line.
  *
  * The subject takes a row of its own rather than squeezing the facts beside it — a served root is
@@ -184,4 +222,8 @@ export const WEB_SHELL_CSS = `.bf-app{display:flex;flex-direction:column;height:
 }
 ${collapsedShell(SIDEBAR_COLLAPSE_MAX)}
 ${narrowShell(SIDEBAR_COLLAPSE_MAX)}
-${narrowWarning(SIDEBAR_COLLAPSE_MAX)}`;
+${narrowWarning(SIDEBAR_COLLAPSE_MAX)}
+`;
+
+/** The notes column's rules, in the layer that beats the collapses. */
+export const WEB_NOTES_CSS = notesColumn();

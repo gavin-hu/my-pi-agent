@@ -10,7 +10,14 @@
 import { describe, expect, test } from "bun:test";
 import { WEB_MEDIA_CSS } from "./media.ts";
 import { WEB_COMPONENTS_CSS } from "./components.ts";
-import { SIDEBAR_COLLAPSE_MAX, collapsedShell, narrowShell, narrowWarning, WEB_SHELL_CSS } from "./shell.ts";
+import {
+	SIDEBAR_COLLAPSE_MAX,
+	WEB_NOTES_CSS,
+	WEB_SHELL_CSS,
+	collapsedShell,
+	narrowShell,
+	narrowWarning,
+} from "./shell.ts";
 import { WEB_THEME_CSS } from "./tokens.ts";
 import { WIDTH_WARNING_TEXT } from "../page/atoms.ts";
 import { rule } from "../../../test/helpers/web-classes.ts";
@@ -203,5 +210,29 @@ describe("the shell's two rows", () => {
 		// One number, on the scale the rest of the kit's sizes live on, so a page reads it rather than
 		// restating a height of its own.
 		expect(WEB_THEME_CSS).toContain("--chrome-row:48px");
+	});
+});
+
+describe("the notes column", () => {
+	test("is a third track at the desk, and gives the pane its width up below it", () => {
+		expect(WEB_NOTES_CSS).toContain(".bf-app__body--notes{grid-template-columns:232px minmax(0,1fr) 320px}");
+		// The narrower answer: two tracks and an absolute column, with the pane padded by its width.
+		const narrow = WEB_NOTES_CSS.slice(WEB_NOTES_CSS.indexOf("@media (max-width:1359px)"));
+		expect(narrow).toContain("grid-template-columns:232px minmax(0,1fr)");
+		expect(narrow).toContain(".bf-app__body--notes>.bf-pane{padding-right:330px}");
+		expect(narrow).toContain("position:absolute");
+	});
+
+	test("is a row under the plan on a phone, and not on paper at all", () => {
+		const phone = WEB_NOTES_CSS.slice(WEB_NOTES_CSS.indexOf("@media (max-width:640px)"));
+		expect(phone).toContain("grid-template-rows:minmax(0,1fr) auto");
+		expect(phone).toContain("position:static");
+		expect(phone).toContain("padding-right:0");
+		expect(WEB_NOTES_CSS).toContain("@media print{.bf-app__aside{display:none}}");
+	});
+
+	test("lands after the collapses, so a rule at their width is not beaten by an earlier layer", () => {
+		// The collapse owns `.bf-app__body` at its widths; the notes rules are the later word.
+		expect(WEB_SHELL_CSS).not.toContain(".bf-app__body--notes");
 	});
 });
