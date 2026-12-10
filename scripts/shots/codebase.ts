@@ -1,40 +1,39 @@
 /**
- * Screenshot the browser code review page with headless Chrome (dev tooling).
+ * Screenshot the codebase page — the tree, the diff, or one file's text — with headless Chrome.
  *
- * Builds a throwaway repository in a temporary directory, serves it through the
- * shipped review page — the same mount, routes, bundle, and stylesheet a
- * `code_review open` serves — posts two comments through the real write route, and
- * writes a full-page PNG. The fixture's names are invented, so the image never
- * describes a real checkout.
+ * One page, three drawings, one fixture: a throwaway repository built in a temporary directory and
+ * served through the shipped page — the same mount, routes, bundle and stylesheet a `/codebase`
+ * serves. The diff and the file view post two comments through the real write route, so the images
+ * show a review rather than an empty page, and the tree is the same repository read as files. The
+ * fixture's names are invented, so no image describes a real checkout.
  *
- *   bun run capture:code-review [-o out.png] [--width 1280] [--scale 2]
- *     [--theme light|dark] [--wait 8000] [--page review|file]
+ *   bun run capture:codebase [-o out.png] [--width 1280] [--scale 2]
+ *     [--theme light|dark] [--wait 8000] [--view browse|review|file]
  *
- * Output defaults to `code-review.png` in the working directory, and to
- * `code-review-file.png` for `--page file`: the same review read as one file's whole
- * text, which is the page its `view file` link serves. `PI_CHROME` selects a Chrome or
- * Chromium other than the macOS default.
+ * Output defaults to `codebase-browse.png` in the working directory, and to `codebase-review.png`
+ * or `codebase-file.png` for the other two views. `PI_CHROME` selects a Chrome or Chromium other
+ * than the macOS default.
  */
 
 import { execFileSync } from "node:child_process";
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join, resolve } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import { DEFAULT_REVIEW_CONFIG } from "../../extensions/codebase/config/review.ts";
 import { fileHref, newHref } from "../../extensions/codebase/transport/review/links.ts";
 import { createReviewCurrent, type ReviewCurrent } from "../../extensions/codebase/transport/review/current.ts";
 import { createReviewStore } from "../../extensions/codebase/comment/store.ts";
 import { openPage } from "../../extensions/codebase/page.ts";
 import { DEFAULT_CONFIG } from "../../extensions/codebase/config/browse.ts";
-import { REVIEW, viewHref } from "../../extensions/codebase/shell/views.ts";
+import { BROWSE, REVIEW, viewHref } from "../../extensions/codebase/shell/views.ts";
 import { presetScope } from "../../extensions/codebase/diff/scope.ts";
 import { testMountSource } from "../../test/helpers/serve.ts";
 import { ENV_ROOT } from "../../lib/host/env.ts";
 import { type PageShotOptions, capturePage } from "../capture/page.ts";
 import { parseShotArgs, runCli } from "../cli.ts";
 
-/** Which page of the review a shot photographs: the diff, or one file's whole text. */
-export type ShotPage = "review" | "file";
+/** Which drawing of the one page a shot photographs: the tree, the diff, or one file's text. */
+export type ShotPage = "browse" | "review" | "file";
 
 /** CLI options after parsing. */
 export interface ShotOptions extends PageShotOptions {
@@ -42,22 +41,23 @@ export interface ShotOptions extends PageShotOptions {
 }
 
 /**
- * The output each page writes by default: the frame beside the one it belongs to.
+ * The output each drawing writes by default: three shots of one page, named for it.
  *
- * A shot is named for the page it draws, because the two sit together in `assets/screens/`
- * and a reader who has the diff in hand is looking for the file view next to it.
+ * A shot is named for the page and the drawing it shows, because the three sit together in
+ * `assets/screens/` and a reader who has the tree in hand is looking for the diff beside it.
  */
 const DEFAULT_OUT: Readonly<Record<ShotPage, string>> = {
-	review: "code-review.png",
-	file: "code-review-file.png",
+	browse: "codebase-browse.png",
+	review: "codebase-review.png",
+	file: "codebase-file.png",
 };
 
 /** Parse the command line; throws a message the caller prints as usage. */
 export function parseArgs(argv: string[]): ShotOptions {
-	const parsed = parseShotArgs(argv, { out: "", scale: 2, maxPositional: 0, extraFlags: ["--page"] });
-	const page = parsed.values["--page"] ?? "review";
-	if (page !== "review" && page !== "file") {
-		throw new Error(`unknown page "${page}": --page takes review or file`);
+	const parsed = parseShotArgs(argv, { out: "", scale: 2, maxPositional: 0, extraFlags: ["--view"] });
+	const page = parsed.values["--view"] ?? "browse";
+	if (page !== "browse" && page !== "review" && page !== "file") {
+		throw new Error(`unknown view "${page}": --view takes browse, review or file`);
 	}
 	return {
 		page,
@@ -122,9 +122,23 @@ export function buildFixture(): string {
 	// through `effectiveRealCwd` — so the run would photograph whatever checkout the session was in, and
 	// die later on a comment the wrong diff cannot anchor (#927).
 	delete process.env[ENV_ROOT];
-	const dir = mkdtempSync(join(tmpdir(), "pi-review-shot-"));
+	const scratch = mkdtempSync(join(tmpdir(), "pi-codebase-shot-"));
+	// The served root is a project inside the scratch directory, not the scratch directory itself: the
+	// page prints the path it serves in its header and its footer, and a screenshot whose subject is
+	// `pi-codebase-shot-WexszX` names the harness rather than the project it is meant to show.
+	const dir = join(scratch, "aurora");
+	mkdirSync(dir, { recursive: true });
 	git(dir, ["init", "-q", "-b", "main"]);
+	// One small project rather than three loose files: the tree drawing is one of the three screens, and
+	// a flat root reads as a scratch directory however good the page around it is.
+	mkdirSync(join(dir, "src"), { recursive: true });
+	mkdirSync(join(dir, "docs"), { recursive: true });
 	writeFileSync(join(dir, "README.md"), "# Aurora Gateway\n\nOne binary, one config file, no plugins.\n");
+	writeFileSync(
+		join(dir, "src", "limits.ts"),
+		"/** The largest request the gateway accepts on a port. */\nexport function limitOf(port: number): number {\n  return port < 1024 ? 0 : 1024;\n}\n",
+	);
+	writeFileSync(join(dir, "docs", "serve.md"), "# Serving\n\nThe port sets the limit.\n");
 	writeFileSync(join(dir, "gateway.ts"), GATEWAY);
 	git(dir, ["add", "."]);
 	git(dir, ["commit", "-qm", "the gateway skeleton"]);
@@ -192,8 +206,21 @@ const FILE_LINE = 6;
 const MISSING_REVIEW = `(function () {
 	var missing = [];
 	if (!document.getElementById("rv-data")) missing.push("the state island");
-	if (!document.querySelector(".rv-rail")) missing.push("the file rail");
+	if (!document.querySelector(".cb-rail-row")) missing.push("the file rail");
 	if (!document.querySelector(".rv-thread")) missing.push("the comment thread");
+	return missing;
+})()`;
+
+/**
+ * The tree's marks: its rows, and the one control the rail's foot carries.
+ *
+ * A page whose client never booted draws neither, and a refusal page draws the shell with no tree
+ * in it — so the rows are the load-bearing mark, not the sidebar's box.
+ */
+const MISSING_BROWSE = `(function () {
+	var missing = [];
+	if (!document.querySelector("nav.bf-tree .cb-rail-row")) missing.push("the tree's rows");
+	if (!document.getElementById("fold-all")) missing.push("the fold control");
 	return missing;
 })()`;
 
@@ -248,6 +275,7 @@ interface ServedPage {
  * a wrong address is named as what it answered rather than as what the picture happened to contain.
  */
 const SERVED: Readonly<Record<ShotPage, ServedPage>> = {
+	browse: { what: "tree page", draws: ["cb-view", "bf-tree"], avoids: ["rv-data"], missing: MISSING_BROWSE },
 	review: { what: "review page", draws: ["rv-data", "rv-diff"], avoids: [], missing: MISSING_REVIEW },
 	file: { what: "file view", draws: ["rv-document", "bf-code"], avoids: ["rv-data"], missing: MISSING_FILE },
 };
@@ -282,7 +310,8 @@ export async function capture(options: ShotOptions): Promise<void> {
 		review: () => ({ store, current }),
 	});
 	if (outcome.kind !== "served") {
-		rmSync(dir, { recursive: true, force: true });
+		// The scratch directory, not the project inside it: the project is one of its children.
+		rmSync(dirname(dir), { recursive: true, force: true });
 		throw new Error(outcome.reason);
 	}
 	const page = outcome.page;
@@ -299,11 +328,14 @@ export async function capture(options: ShotOptions): Promise<void> {
 	// opening it asks for the default pair (`baseRef → HEAD`) while this page holds `main → working
 	// tree` — and a review with a draft refuses the difference (#1472). The preset keeps the tab
 	// strip reading `change`, which is the view `/review` opens; the file view carries the page's
-	// token so its own stream holds the review open while it is read.
+	// token so its own stream holds the review open while it is read. The tree has no scope to name:
+	// its address is the page's own root, and `page.url` is the diff's when one is open.
 	const address =
-		options.page === "file"
-			? new URL(fileHref(FILE, scope, "change", held.token, { line: FILE_LINE }), page.url)
-			: new URL(newHref(scope, "change"), page.url);
+		options.page === "browse"
+			? new URL(viewHref(BROWSE), page.url)
+			: options.page === "file"
+				? new URL(fileHref(FILE, scope, "change", held.token, { line: FILE_LINE }), page.url)
+				: new URL(newHref(scope, "change"), page.url);
 	const ready = `${served.missing}.length === 0`;
 	const drew = `(function () {
 		var missing = ${served.missing};
@@ -351,11 +383,11 @@ export async function capture(options: ShotOptions): Promise<void> {
 		});
 	} finally {
 		await page.close();
-		rmSync(dir, { recursive: true, force: true });
+		rmSync(dirname(dir), { recursive: true, force: true });
 	}
 }
 
-const USAGE = `usage: bun run capture:code-review [-o out.png] [--width 1280] [--scale 2] [--theme light|dark] [--wait 8000] [--page review|file]`;
+const USAGE = `usage: bun run capture:codebase [-o out.png] [--width 1280] [--scale 2] [--theme light|dark] [--wait 8000] [--view browse|review|file]`;
 
 if (import.meta.main) {
 	runCli(USAGE, async () => {
