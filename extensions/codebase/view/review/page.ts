@@ -19,7 +19,7 @@ import { plural } from "../../../../lib/base/text.ts";
 import { button, liveChip, reloadChip, tabStrip, tabTitle } from "../../../../lib/surface/page/atoms.ts";
 import { renderPage, type PageView } from "../../shell/page.ts";
 import { sheetFor } from "../../shell/keys.ts";
-import { railRow as railRowOf } from "../../shell/rail.ts";
+import { railHead, railRow as railRowOf } from "../../shell/rail.ts";
 import { pageSheet } from "../../../../lib/surface/web/sheet.ts";
 import type { ReviewSnapshot } from "../../diff/read.ts";
 import type { Review, ReviewComment } from "../../comment/store.ts";
@@ -355,26 +355,21 @@ export function renderReviewPage(input: ReviewPageInput): string {
 	const banner = stale
 		? `<p class="rv-banner" role="status"><b>The diff moved</b> since this review started — comments stay on the line they named.</p>`
 		: "";
-	// The rail's head: the only chrome above the fold, so the filter and the count survive the fold.
-	const railHead = `<label class="bf-field"><span class="bf-field__prompt" aria-hidden="true"></span><span class="sr-only">Filter files</span><input class="bf-input" id="rv-filter" type="search" placeholder="filter files" autocomplete="off"></label>
-${tabStrip({
-	mode: "filter",
-	id: "rv-view",
-	label: "Show",
-	caption: "Show",
-	selected: "all",
-	items: [
-		{ label: "All", value: "all" },
-		{ label: "Commented", value: "commented" },
-	],
-})}
-<span class="bf-tag bf-tag--mono rv-count" id="rv-file-count" aria-live="polite">${files.length} of ${all.length} files</span>`;
+	// The rail's head is the shell's — one field, one strip, one count above the fold, on both
+	// drawings. The diff answers All and Commented: every file in it is changed, so a Changed segment
+	// would be a control that does nothing.
+	const railHeadHtml = railHead({
+		count: `${files.length} of ${all.length} files`,
+		selected: "all",
+		segments: ["all", "commented"],
+		progress: `${done} of ${all.length} reviewed`,
+	});
 	// The rail's list. `rv-side-scroll` is the page's own padding inside the shell's list, and the box
 	// that scrolls it is the shell's: a client walks up from a row to the ancestor whose overflow made
 	// it a scroller (`railBox`), because the fold moves that box from the list to the sidebar.
 	const railList = `<div class="rv-side-scroll">
         ${focused === undefined ? "" : backToAll({ scope: snapshot.scope, preset: input.preset }, all.length)}
-        <div class="rv-side-head"><span>${focused === undefined ? "changed" : "changed in scope"}</span><span class="rv-progress" id="rv-progress" aria-live="polite">${done} of ${all.length} reviewed</span><span id="rv-totals">+${snapshot.insertions} −${snapshot.deletions}</span></div>
+        <div class="rv-side-head"><span>${focused === undefined ? "changed" : "changed in scope"}</span><span id="rv-totals">+${snapshot.insertions} −${snapshot.deletions}</span></div>
         <nav class="rv-files" id="rv-rail" aria-label="Changed files">${files.map((file, index) => railRow(file, index, comments, reviewed)).join("\n")}</nav>
         <p class="bf-note" id="rv-rail-empty" hidden><span id="rv-rail-empty-text"></span> <button type="button" class="bf-btn bf-btn--sm" id="rv-rail-clear">Clear filter</button></p>
       </div>`;
@@ -420,7 +415,7 @@ ${tabStrip({
 		subject: () => ({ id: "rv-repo", label: input.repo, title: input.root }),
 		facts: () => raw(facts),
 		controls: () => raw(controls),
-		rail: () => ({ label: "Changed files", summary: raw("Files"), head: raw(railHead), list: raw(railList) }),
+		rail: () => ({ label: "Changed files", summary: raw("Files"), head: railHeadHtml, list: raw(railList) }),
 		pane: () => ({
 			mainId: "rv-main",
 			label: "diff",

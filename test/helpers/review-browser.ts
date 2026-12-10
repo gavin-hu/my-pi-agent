@@ -297,7 +297,7 @@ export async function mountReviewPage(
  * nothing else: it is Playwright's idle floor, not the page's condition.
  */
 async function drawn(page: Page): Promise<void> {
-	await page.waitForSelector("#rv-filter", { timeout: REVIEW_PAINT_MS });
+	await page.waitForSelector("#cb-filter", { timeout: REVIEW_PAINT_MS });
 }
 
 /** Open the fixture's page in the suite's tab, and wait for its rail to be drawn. */

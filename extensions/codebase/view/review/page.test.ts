@@ -162,18 +162,18 @@ describe("the review page", () => {
 		expect(html).toContain('<aside class="bf-panel bf-rail" aria-label="Changed files">');
 		expect(html).not.toContain("rv-sidebar");
 		expect(html).not.toContain('class="bf-panel rv-side"');
-		// The search is the kit's plain field: `bf-field--filter` is the control row's variant, and
-		// its auto margin is what pushed the field right and left the blank space beside it. The
-		// sheet still ships that rule (the kit's), so the read is the sidebar's markup alone.
+		// The search is the shell's head field, which is the control row's variant: the kit scopes that
+		// variant's auto margin to `.bf-app__ctl`, so a field in the rail is not pushed and the rule that
+		// used to shove it right cannot reach here.
 		const side = html.slice(html.indexOf('<details class="bf-app__sidebar'), html.indexOf("</details>"));
-		expect(side).toContain('<label class="bf-field"><span class="bf-field__prompt"');
-		expect(side).not.toContain("bf-field--filter");
-		// The narrowing is one switch with two segments, captioned the way the plan page's is, and the
-		// caption names the group it sits above rather than a sentence drawn nowhere on the page.
-		expect(html).toContain('<p class="bf-tabs__label" id="rv-view-label">Show</p>');
-		expect(html).toContain('id="rv-view" role="group" aria-labelledby="rv-view-label"');
-		expect(html).toContain('id="rv-view-all" data-value="all" aria-pressed="true"');
-		expect(html).toContain('id="rv-view-commented" data-value="commented" aria-pressed="false"');
+		expect(side).toContain('<label class="bf-field bf-field--filter"><span class="bf-field__prompt"');
+		// The narrowing is the shell's strip, named from its own id, and the diff offers the two
+		// segments it can answer — every file in it is changed, so Changed would be a control that
+		// does nothing.
+		expect(html).toContain('id="cb-filter-mode" role="group" aria-label="Filter"');
+		expect(html).toContain('id="cb-filter-mode-all" data-value="all" aria-pressed="true"');
+		expect(html).toContain('id="cb-filter-mode-commented" data-value="commented" aria-pressed="false"');
+		expect(html).not.toContain('id="cb-filter-mode-changed"');
 		expect(html).not.toContain("rv-only-commented");
 	});
 
@@ -263,8 +263,8 @@ describe("the review page", () => {
 			expect(html).toContain('id="rv-live"');
 		}
 		// One line of the rail's head, one fact each: shown/total, the progress, the totals.
-		expect(withWork).toContain('id="rv-file-count" aria-live="polite">2 of 2 files');
-		expect(withWork).toContain('id="rv-progress" aria-live="polite">1 of 2 reviewed');
+		expect(withWork).toContain('id="cb-count" aria-live="polite">2 of 2 files');
+		expect(withWork).toContain('id="cb-progress" aria-live="polite">1 of 2 reviewed');
 		expect(withWork).toContain('id="rv-totals"');
 		// The footer keeps the comparison and nothing that belongs to a file.
 		const footer = withWork.slice(withWork.indexOf("<footer"), withWork.indexOf("</footer>"));
@@ -287,7 +287,7 @@ describe("the review page", () => {
 		// the state. It is also the hover a reader gets for a name the rail had to shorten.
 		expect(html).toContain('title="lib/surface/http/mount.ts — no comment"');
 		expect(html).toContain('<span class="cb-rail-row__dir" dir="rtl"><bdi>lib/surface/http</bdi></span>');
-		expect(html).toContain('id="rv-file-count" aria-live="polite"');
+		expect(html).toContain('id="cb-count" aria-live="polite"');
 		expect(html).toContain('aria-label="Mark lib/surface/http/mount.ts reviewed"');
 		expect(html).toContain('id="rv-rail-empty" hidden');
 		expect(html).toContain('id="rv-filter-note" hidden');
