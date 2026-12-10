@@ -11,6 +11,9 @@
  * `describe.skipIf` so `bun run check` stays green there and still says why nothing ran.
  */
 
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import type { Page } from "playwright-core";
 import { findChrome } from "../../scripts/capture/chrome.ts";
 import type { DiffLine } from "../../lib/surface/diff/parse.ts";
@@ -18,8 +21,9 @@ import type { ReviewSnapshot } from "../../extensions/codebase/diff/read.ts";
 import type { ReviewCurrent } from "../../extensions/codebase/transport/review/current.ts";
 import { comparisonOf } from "./review-scope.ts";
 import { createReviewStore } from "../../extensions/codebase/comment/store.ts";
-import { createReviewHandler } from "../../extensions/codebase/transport/review/router.ts";
-import { createReviewPage } from "../../extensions/codebase/transport/review/server.ts";
+import { openPage } from "../../extensions/codebase/page.ts";
+import { DEFAULT_CONFIG } from "../../extensions/codebase/config/browse.ts";
+import { REVIEW, viewHref } from "../../extensions/codebase/shell/views.ts";
 import type { ArmTimer } from "../../lib/host/timer.ts";
 import { suiteTab, type TestBrowser } from "./browser.ts";
 import { testMountSource } from "./serve.ts";
@@ -246,36 +250,29 @@ export async function mountReviewPage(
 			pendingGrace = undefined;
 		};
 	};
-	let url: string;
-	let close: () => Promise<void>;
-	if (lifetime === undefined) {
-		const handler = createReviewHandler({ store, current, base: REVIEW_MOUNT });
-		const mount = await testMountSource()({
-			session: "review-browser",
-			prefix: REVIEW_MOUNT,
-			handler,
-			maxBodyBytes: 256 * 1024,
-		});
-		if (mount.kind !== "mounted") throw new Error("the review page did not mount");
-		url = `${mount.mount.origin}${REVIEW_MOUNT}/new`;
-		close = () => mount.mount.release();
-	} else {
-		// The shipping mount: a real registry, so a page with no stream is a page that left.
-		const page = await createReviewPage({
-			store,
-			current,
-			session: "review-browser",
-			mount: testMountSource(),
-			dropGraceMs: lifetime.graceMs,
-			schedule,
-			onAbandoned: () => {
-				abandoned += 1;
-			},
-		});
-		if (page.kind === "refused") throw new Error(page.reason);
-		url = page.page.url;
-		close = () => page.page.close();
-	}
+	// The shipping page, mounted on the real one: one address, one stream, one grace. The diff is
+	// the fixture's; everything around it is what a person's browser would meet.
+	// The tree half of the page needs a directory that exists, even when the case only ever looks at
+	// the diff: the page resolves its root before anything is served.
+	const tree = mkdtempSync(join(tmpdir(), "pi-review-page-"));
+	const page = await openPage({
+		root: tree,
+		config: { ...DEFAULT_CONFIG, live: false },
+		session: "review-browser",
+		mount: testMountSource(),
+		dropGraceMs: lifetime?.graceMs ?? 1500,
+		schedule,
+		onAbandoned: () => {
+			abandoned += 1;
+		},
+		review: () => ({ store, current }),
+	});
+	if (page.kind === "refused") throw new Error(page.reason);
+	const url = `${page.page.origin}${viewHref(REVIEW)}/new`;
+	const close = async () => {
+		await page.page.close();
+		rmSync(tree, { recursive: true, force: true });
+	};
 	return {
 		url,
 		move: () => {
@@ -461,7 +458,7 @@ export interface FileAddressOptions {
 /** The address of one file's whole text, on the origin the review page was served from. */
 export function fileAddress(pageUrl: string, rel: string, extra: FileAddressOptions = {}): string {
 	const url = new URL(pageUrl);
-	url.pathname = `${REVIEW_MOUNT}/file`;
+	url.pathname = `${viewHref(REVIEW)}/file`;
 	const query = new URLSearchParams({ path: rel });
 	// The app's view-file link carries the page's token, and the view holds the review with it; a
 	// case that wants the real address passes it.

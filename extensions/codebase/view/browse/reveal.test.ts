@@ -22,7 +22,7 @@ import { findChrome } from "../../../../scripts/capture/chrome.ts";
 import { launchBrowser, type TestBrowser } from "../../../../test/helpers/browser.ts";
 import { testMountSource } from "../../../../test/helpers/serve.ts";
 import { DEFAULT_CONFIG } from "../../config/browse.ts";
-import { createFileServer, type FileServer } from "../../transport/browse/server.ts";
+import { openPage, type Page as FileServer } from "../../page.ts";
 
 /** The browser this machine has; absent means the suite is skipped, naming `PI_CHROME`. */
 const CHROME = findChrome();
@@ -132,14 +132,14 @@ describe.skipIf(CHROME === undefined)("the sidebar's reveal", () => {
 		// A root-level file, and a second folder after the first in name order: the guard's case, where
 		// nothing is below the fold and a reveal would be a warp.
 		write("README.txt", "read first\n");
-		const outcome = await createFileServer({
+		const outcome = await openPage({
 			root: base,
 			config: { ...DEFAULT_CONFIG, live: false },
 			mount: testMountSource(),
 			session: "reveal",
 		});
 		if (outcome.kind !== "served") throw new Error(outcome.reason);
-		server = outcome.server;
+		server = outcome.page;
 		browser = await launchBrowser(CHROME);
 	}, CASE_MS);
 

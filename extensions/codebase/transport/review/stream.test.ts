@@ -24,12 +24,16 @@ import { createReviewStore, type ReviewComment, type ReviewStore } from "../../c
 import type { ReviewCurrent } from "./current.ts";
 import type { ReviewReader } from "../../diff/read.ts";
 import type { ReviewSnapshot } from "../../diff/read.ts";
-import { createReviewPage, type ReviewServer } from "./server.ts";
+import { openPage, type Page } from "../../page.ts";
+import { DEFAULT_CONFIG } from "../../config/browse.ts";
 import { request } from "../../../../test/helpers/review-route.ts";
 
 /** One frame's payload: the registry writes `data: …\n\n`, and the page parses what is between. */
+/** A frame's payload: the page names its events now, so the `event:` line comes first. */
 function frameOf(raw: string | undefined): unknown {
-	return JSON.parse((raw ?? "").replace(/^data: /, "").trim());
+	const text = raw ?? "";
+	const at = text.indexOf("data: ");
+	return JSON.parse(text.slice(at < 0 ? 0 : at + "data: ".length).trim());
 }
 
 /** A tab: the frames it was sent, and the frames it was closed with. */
@@ -109,7 +113,8 @@ function fakeMount() {
 	let handler: LoopbackHandler | undefined;
 	let releases = 0;
 	const source = async (spec: MountSpec): Promise<MountOutcome> => {
-		handler = spec.handler;
+		// The page's own mount is the one a case drives; the two old prefixes beside it answer `302`.
+		if (spec.prefix === "/codebase") handler = spec.handler;
 		const mount: HttpMount = {
 			base: spec.prefix,
 			origin: "http://127.0.0.1:9",
@@ -153,17 +158,23 @@ async function harness(options: { schedule?: ArmTimer; onAbandoned?: () => void 
 	};
 	const sent: Array<ReadonlyArray<ReviewComment>> = [];
 	const mount = fakeMount();
-	const started = await createReviewPage({
-		store,
-		current,
+	// The page serving this diff: the store and the reader are the fixture's, the mount is real.
+	const started = await openPage({
+		root: process.cwd(),
+		// The diff's own stream carries the review's frames; a status tick would be a second one.
+		config: { ...DEFAULT_CONFIG, live: false },
 		session: "s1",
 		mount: mount.source,
-		onSent: (comments) => sent.push(comments),
+		review: () => ({
+			store,
+			current,
+			onSent: (comments) => sent.push(comments),
+		}),
 		...(options.schedule === undefined ? {} : { schedule: options.schedule }),
 		...(options.onAbandoned === undefined ? {} : { onAbandoned: options.onAbandoned }),
 	});
-	if (started.kind !== "page") throw new Error(started.reason);
-	const page: ReviewServer = started.page;
+	if (started.kind !== "served") throw new Error(started.reason);
+	const page: Page = started.page;
 	store.open(comparisonOf("branch"), "branch");
 
 	/** Subscribe the way a browser does: the stream route, then `openSink`. */
@@ -296,7 +307,8 @@ describe("the page's stream", () => {
 
 		// The reader is told why the page stopped updating, rather than finding the socket gone.
 		expect(opened.tab.closed).toEqual(["data: closed\n\n"]);
-		expect(page.mount.releases()).toBe(1);
+		// One close gives back every prefix the page holds: its address and the two aliases.
+		expect(page.mount.releases()).toBe(3);
 		// A page already closing settles, so clearing its streams arms no grace and ends no review.
 		expect(clock.armed).toEqual([]);
 	});

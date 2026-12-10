@@ -14,10 +14,12 @@ One loopback server per session serves every page, and each page mounts a path o
 ([`serve`](./extensions/serve.md) binds `127.0.0.1` once), so the unit of exposure is the
 mount, not the socket.
 
-- **`/files`** ([`codebase`](./extensions/codebase.md)) — read-only, rooted at the
-  working directory, and the one mount with no token: it serves a directory its readers
-  already own, so the boundary is the root it resolves against and the OS permissions behind
-  it.
+- **`/codebase`** ([`codebase`](./extensions/codebase.md)) — one page, two drawings: the tree
+  at its root, the diff under `review`. The tree half is read-only and rooted at the working
+  directory; the diff half is tokenized, and every path answers one envelope — a request with no
+  `Host`, or a foreign one, is refused before any route runs, on the tree's paths too.
+  **`/files`** and **`/review`** still answer as `302` aliases to it, keeping the query (and so
+  the diff's token), because a link in someone's scrollback should land.
 - **`/board`** ([`board`](./extensions/board.md)) — a **read view**: `GET` and `HEAD` only,
   so a `POST` is refused before the token is read and no route reaches the board's files. The
   page mints one 128-bit token at start and compares it in constant time; the URL the browser

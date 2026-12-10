@@ -19,7 +19,7 @@ import { useEnv } from "../../../test/helpers/env.ts";
 import { TOOL_NAME } from "../schema.ts";
 import { registerReviewTool } from "../tools.ts";
 import { comparisonOf } from "../../../test/helpers/review-scope.ts";
-import { REVIEW_BASE } from "../transport/review/links.ts";
+import { CODEBASE } from "../shell/views.ts";
 import { createReviewSession } from "./session.ts";
 
 import { scopeRefusal } from "../diff/scope-work.ts";
@@ -102,19 +102,20 @@ describe("opening the page", () => {
 		const first = await session.open({}, ctx);
 		expect(first.kind).toBe("open");
 		if (first.kind !== "open") return;
-		expect(first.status.url).toBe("http://127.0.0.1:4781/review/new?from=main&to=HEAD");
+		expect(first.status.url).toBe("http://127.0.0.1:4781/codebase/review/new?from=main&to=HEAD");
 		expect(first.status.label).toBe("main...HEAD");
 		expect(first.status.files).toBe(1);
-		expect(opened).toEqual(["http://127.0.0.1:4781/review/new?from=main&to=HEAD"]);
+		expect(opened).toEqual(["http://127.0.0.1:4781/codebase/review/new?from=main&to=HEAD"]);
 
 		const second = await session.open({}, ctx);
 		expect(second.kind === "open" && second.status.url).toBe(first.status.url);
-		expect(mounted.state.specs).toHaveLength(1);
+		// One page and its two aliases: the address, and the old ones still landing on it.
+		expect(mounted.state.specs.map((spec) => spec.prefix)).toEqual(["/codebase", "/files", "/review"]);
 
 		await session.close();
-		expect(mounted.state.released).toBe(1);
+		expect(mounted.state.released).toBe(3);
 		await session.close();
-		expect(mounted.state.released).toBe(1);
+		expect(mounted.state.released).toBe(3);
 	});
 
 	test("reports an address naming its comparison, so a tab opened from it lands on this page", async () => {
@@ -136,7 +137,7 @@ describe("opening the page", () => {
 		expect(opened).toEqual([reported]);
 		const handler = mounted.state.specs[0].handler;
 		// The page reports the mounted address; the handler is asked for what follows its prefix.
-		const body = `${address.pathname.slice(REVIEW_BASE.length)}${address.search}`;
+		const body = `${address.pathname.slice(CODEBASE.prefix.length)}${address.search}`;
 		const page = reviewIsland(String((await ask(handler, "GET", body)).body ?? ""));
 		const written = await ask(handler, "POST", "/api/comment", {
 			token: page.token,
@@ -161,7 +162,7 @@ describe("opening the page", () => {
 		expect(staged.kind).toBe("open");
 		if (staged.kind !== "open") return;
 		expect(staged.status.preset).toBe("staged");
-		expect(mounted.state.specs).toHaveLength(2);
+		expect(mounted.state.specs.filter((spec) => spec.prefix === "/codebase")).toHaveLength(2);
 		await session.close();
 	});
 
@@ -174,10 +175,10 @@ describe("opening the page", () => {
 		const session = createReviewSession({ pi: host, ctx, open: () => {}, mount: mounted.mount });
 		await session.open({ scope: "worktree" }, ctx);
 		const handler = mounted.state.specs[0].handler;
-		const before = reviewIsland(String((await ask(handler, "GET", "/new?scope=worktree")).body ?? ""));
+		const before = reviewIsland(String((await ask(handler, "GET", "/review/new?scope=worktree")).body ?? ""));
 		// The tree moves under the page, as `worktree enter` moves the session's root.
 		ctx.cwd = second;
-		const after = await ask(handler, "GET", "/new?scope=worktree");
+		const after = await ask(handler, "GET", "/review/new?scope=worktree");
 		expect(String(after.body)).toContain('data-path="b.ts"');
 		// The write names the tree it rendered, so the page read before the move no longer matches.
 		const stale = await ask(handler, "POST", "/api/comment", {
@@ -196,7 +197,7 @@ describe("opening the page", () => {
 		const session = createReviewSession({ pi: host, ctx, open: () => {}, mount: mounted.mount });
 		await session.open({}, ctx);
 		const handler = mounted.state.specs[0].handler;
-		const page = reviewIsland(String((await ask(handler, "GET", "/new")).body ?? ""));
+		const page = reviewIsland(String((await ask(handler, "GET", "/review/new")).body ?? ""));
 		await ask(handler, "POST", "/api/comment", {
 			token: page.token,
 			rev: page.rev,
@@ -208,7 +209,7 @@ describe("opening the page", () => {
 		// rule counts what a page replacement would lose, not what the page has written.
 		const opened = await session.open({ scope: "staged" }, ctx);
 		expect(opened.kind).toBe("open");
-		expect(mounted.state.specs).toHaveLength(2);
+		expect(mounted.state.specs.filter((spec) => spec.prefix === "/codebase")).toHaveLength(2);
 		await session.close();
 	});
 
@@ -220,7 +221,7 @@ describe("opening the page", () => {
 		const first = await session.open({}, ctx);
 		if (first.kind !== "open") throw new Error("the page did not open");
 		const handler = mounted.state.specs[0].handler;
-		const page = reviewIsland(String((await ask(handler, "GET", "/new")).body ?? ""));
+		const page = reviewIsland(String((await ask(handler, "GET", "/review/new")).body ?? ""));
 		const written = await ask(handler, "POST", "/api/comment", {
 			token: page.token,
 			rev: page.rev,
@@ -233,7 +234,8 @@ describe("opening the page", () => {
 		expect(refused.reason).toContain("Send the drafts before switching scope");
 		// The page is still the reader's, so the refusal names where it still is.
 		expect(refused.reason).toContain(`still open at ${first.status.url}`);
-		expect(mounted.state.specs).toHaveLength(1);
+		// One page and its two aliases: the address, and the old ones still landing on it.
+		expect(mounted.state.specs.map((spec) => spec.prefix)).toEqual(["/codebase", "/files", "/review"]);
 		await session.close();
 	});
 
@@ -244,7 +246,7 @@ describe("opening the page", () => {
 		const session = createReviewSession({ pi: host, ctx, open: () => {}, mount: mounted.mount });
 		await session.open({}, ctx);
 		const handler = mounted.state.specs[0].handler;
-		const page = reviewIsland(String((await ask(handler, "GET", "/new")).body ?? ""));
+		const page = reviewIsland(String((await ask(handler, "GET", "/review/new")).body ?? ""));
 		const marked = await ask(handler, "POST", "/api/reviewed", {
 			token: page.token,
 			rev: page.rev,
@@ -266,7 +268,7 @@ describe("opening the page", () => {
 		const session = createReviewSession({ pi: host, ctx, open: () => {}, mount: mounted.mount });
 		await session.open({}, ctx);
 		const handler = mounted.state.specs[0].handler;
-		const page = reviewIsland(String((await ask(handler, "GET", "/new")).body ?? ""));
+		const page = reviewIsland(String((await ask(handler, "GET", "/review/new")).body ?? ""));
 		const written = await ask(handler, "POST", "/api/comment", {
 			token: page.token,
 			rev: page.rev,

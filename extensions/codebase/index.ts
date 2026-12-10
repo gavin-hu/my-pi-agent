@@ -24,6 +24,8 @@ export interface CodebaseDeps {
 
 export default function codebase(pi: ExtensionAPI, deps: CodebaseDeps = {}): void {
 	if (!isExtensionEnabled("codebase")) return;
-	browseDoor(pi, deps.browse ?? {});
-	reviewDoor(pi, deps.review ?? {});
+	// One page for the session: the tree's door makes the holder (the page itself is loaded lazily,
+	// so registration pays nothing for it) and the diff's door is handed the same one.
+	const pages = browseDoor(pi, deps.browse ?? {});
+	reviewDoor(pi, deps.review ?? {}, pages);
 }
