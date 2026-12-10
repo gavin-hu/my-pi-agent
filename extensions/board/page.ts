@@ -15,11 +15,10 @@
 
 import { join } from "node:path";
 import type { ExtensionContext } from "@earendil-works/pi-coding-agent";
-import { type Launch, openPageInBrowser, urlLauncher } from "../../lib/surface/browser.ts";
+import { type Launch, openPageFor } from "../../lib/surface/browser.ts";
 import { messageOf } from "../../lib/base/errors.ts";
 import { type MountSource, mintToken } from "../../lib/surface/http/index.ts";
 import type { IdleReason } from "../../lib/surface/http/sink.ts";
-import { isRemoteTurn } from "../../lib/host/interaction.ts";
 import { createTeardown } from "../../lib/host/teardown.ts";
 import type { ArmTimer, RepeatTimer } from "../../lib/host/timer.ts";
 import {
@@ -192,17 +191,15 @@ export function createBoardPage(runtime: BoardSession, deps: BoardPageDeps): Boa
 		 * cannot carry — that the tab did not come, and why.
 		 */
 		const openPage = (url: string): void => {
+			// The team view is the board's own query, so the address is rewritten before the
+			// opener sees it — both notices then name the address that would have opened.
 			const target = view === "board" ? url : `${url}&view=team`;
-			const launch = deps.open === undefined ? deps.launch : urlLauncher(deps.open);
-			const outcome = openPageInBrowser(target, {
+			openPageFor(ctx, target, {
+				label: "board",
 				autoOpen,
-				remote: isRemoteTurn(ctx),
-				...(launch === undefined ? {} : { launch }),
-				onFailure: (reason) =>
-					ctx.ui.notify(`board: could not open the browser (${reason}) — open ${target}`, "warning"),
+				...(deps.open === undefined ? {} : { open: deps.open }),
+				...(deps.launch === undefined ? {} : { launch: deps.launch }),
 			});
-			if (outcome === "skipped-remote")
-				ctx.ui.notify(`board: the browser needs the local machine — open ${target}`, "info");
 		};
 		// `/board` is how the page is summoned, and a page whose tab was closed is one
 		// command away from being shown again — the same answer a viewer's `/board` gives.
