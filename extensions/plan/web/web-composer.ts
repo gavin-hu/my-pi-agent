@@ -15,10 +15,12 @@ import { blockAtLine, blockElements, type IslandBlock, setActive } from "./web-b
 
 /** What opening a composer takes: the block the note is about, a quote, and any draft. */
 export interface ComposerTarget {
-	/** The element the composer hangs under: a block's wrap. */
+	/** The block the card is placed over. */
 	wrap: ClientNode;
 	/** The block it is about, which is also the section the note is filed under. */
 	block: IslandBlock;
+	/** Where the draft's selection sat, when a reload is putting the card back. */
+	offset?: { start: number; end: number };
 }
 
 /** What the intent row had chosen, restored with a draft. */
@@ -83,7 +85,16 @@ export function closeComposer(deps: ComposerDeps): void {
 export function reopenComposer(
 	deps: ComposerDeps,
 	typing:
-		| { anchor?: number; quote?: string; text?: string; caret?: number; intent?: string; scope?: string }
+		| {
+				anchor?: number;
+				quote?: string;
+				text?: string;
+				caret?: number;
+				intent?: string;
+				scope?: string;
+				/** The selection's character range in that block, so the card lands on the same words. */
+				offset?: [number, number];
+		  }
 		| undefined,
 	settled: { saved: boolean; approved: boolean; closed: boolean },
 	blocks: readonly IslandBlock[],
@@ -94,10 +105,19 @@ export function reopenComposer(
 	if (typing.anchor === undefined) return;
 	const target = blockAtLine(deps.planEl, blocks, typing.anchor);
 	if (!target) return;
-	deps.open({ wrap: target.wrap, block: target.block }, quote, typing.text, {
-		...(typing.intent === undefined ? {} : { intent: typing.intent }),
-		...(typing.scope === undefined ? {} : { scope: typing.scope }),
-	});
+	deps.open(
+		{
+			wrap: target.wrap,
+			block: target.block,
+			...(typing.offset === undefined ? {} : { offset: { start: typing.offset[0], end: typing.offset[1] } }),
+		},
+		quote,
+		typing.text,
+		{
+			...(typing.intent === undefined ? {} : { intent: typing.intent }),
+			...(typing.scope === undefined ? {} : { scope: typing.scope }),
+		},
+	);
 	// A composer reopened at its first character reads as a different sentence, so the caret goes
 	// back where the reader left it — once the block exists again, which is after the open above.
 	if (typing.caret === undefined) return;

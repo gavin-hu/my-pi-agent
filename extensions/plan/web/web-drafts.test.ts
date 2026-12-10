@@ -134,6 +134,38 @@ describe.skipIf(REVIEW_CHROME === undefined)("the review's comment drafts", () =
 		}
 	});
 
+	test("a reload puts the card back on the same words, not just the same block", async () => {
+		// The draft keeps the selection as offsets into the block's text as well as its line: two
+		// selections on one line are two anchors, and a card that came back under the block would be
+		// pointing at words the reader had not picked.
+		const local = await mountReview(REVIEW_PAGE);
+		const page = await openReview(browser, local.url);
+		try {
+			await page.evaluate(`(() => {
+				const wrap = document.querySelector('#plan .bf-block[data-line="1"]');
+				const walker = document.createTreeWalker(wrap, NodeFilter.SHOW_TEXT, null);
+				const node = walker.nextNode();
+				const range = document.createRange();
+				range.setStart(node, 0);
+				range.setEnd(node, Math.min(10, node.data.length));
+				const selection = window.getSelection();
+				selection.removeAllRanges();
+				selection.addRange(range);
+			})()`);
+			await page.click('#plan .bf-block[data-line="1"] .bf-block__add');
+			await page.waitForSelector(".bf-layer .bf-composer[data-offset]", { timeout: REVIEW_PAINT_MS });
+			const offsets = await page.getAttribute(".bf-layer .bf-composer", "data-offset");
+			await page.fill(".bf-composer textarea", "half a thought");
+			await page.reload();
+			await page.waitForSelector(".bf-layer .bf-composer", { timeout: REVIEW_PAINT_MS });
+			expect(await page.getAttribute(".bf-layer .bf-composer", "data-offset")).toBe(offsets);
+			expect(await page.inputValue(".bf-layer .bf-composer textarea")).toBe("half a thought");
+		} finally {
+			await page.goto("about:blank");
+			await local.close();
+		}
+	});
+
 	test("adding a comment leaves focus on the new comment", async () => {
 		// The composer used to close before the repaint, so the field the reader was in was gone
 		// when the frame read focus and every add dropped the caret to the document. The frame

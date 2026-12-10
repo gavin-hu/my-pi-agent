@@ -235,3 +235,21 @@ ${narrowWarning(SIDEBAR_COLLAPSE_MAX)}
 
 /** The notes column's rules, in the layer that beats the collapses. */
 export const WEB_NOTES_CSS = notesColumn();
+
+/**
+ * The layer a page floats over its pane.
+ *
+ * One positioned box, transparent to the pointer, whose own children take it back — so a card that
+ * hangs over the document does not steal the clicks aimed at the words under it. A page that anchors
+ * a card to a reader's selection draws it here rather than in the document: a repaint of the pane
+ * rebuilds the document's children, and a card that lived among them would go with them.
+ *
+ * The card is placed by its wrapper and moved by `transform`, so a frame re-places it without
+ * reflowing the document it points at. Print hides the layer: paper has no reader to hover.
+ */
+export const WEB_LAYER_CSS = `.bf-pane{position:relative}
+.bf-layer{position:absolute;inset:0;pointer-events:none;z-index:3}
+.bf-layer>*{pointer-events:auto}
+.bf-anchor-card{position:absolute;width:min(420px,100%);max-width:var(--measure-wide);margin:0;box-shadow:var(--shadow-2)}
+.bf-anchor-card[data-flip="above"]{transform:translateY(-100%)}
+@media print{.bf-layer{display:none}}`;

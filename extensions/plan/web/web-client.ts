@@ -150,6 +150,9 @@ ${WEB_ROW_JS}
    * four pieces the rule reads, so they name the action and this supplies the state.
    */
   function closeOpenComposer() {
+    // The words the card was about lose their cue with it: a mark left behind would claim a card that
+    // is not on the page. The painter is the comments fragment's, spliced into this one scope.
+    clearAnchorMark();
     closeComposer(composer());
   }
   /**
@@ -288,7 +291,10 @@ ${WEB_ROW_JS}
     outlineItems = renderOutline(outlineList, outlineEntries(), function (id) {
       focusSection(planEl, id);
     });
-    sectionWatch = renderPlanFrame(planFrame(), closeOpenComposer, watchSections, sectionWatch);
+    sectionWatch = renderPlanFrame(planFrame(), watchSections, sectionWatch);
+    // The card is a layer's, not the document's: the frame rebuilt the words it points at, so it is
+    // placed again from the offsets it kept rather than closed and lost.
+    repositionComposer();
     syncView();
   }
 
