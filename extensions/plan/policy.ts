@@ -15,7 +15,14 @@
  */
 
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
-import { type Judge, type Mode, type Policy, pinReadOnlySubagent, stack, WORKSPACE_READERS } from "../../lib/host/policy.ts";
+import {
+	type Judge,
+	type Mode,
+	type Policy,
+	pinReadOnlySubagent,
+	stack,
+	WORKSPACE_READERS,
+} from "../../lib/host/policy.ts";
 import { GIT_VERBS, isReadAction } from "../../lib/record/workflow/actions.ts";
 import {
 	EDIT_TOOL,

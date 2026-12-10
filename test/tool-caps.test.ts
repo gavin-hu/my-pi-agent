@@ -29,7 +29,13 @@
 import { describe, expect, test } from "bun:test";
 import { LANES, MAX_WAITING } from "../lib/record/board/lane.ts";
 import { MAX_BASE_LENGTH } from "../extensions/code-review/scope.ts";
-import { MAX_GIT_OUTPUT, MAX_MESSAGE as GIT_MESSAGE, MAX_PATH as GIT_PATH, MAX_PATHS as GIT_PATHS, MAX_REF as GIT_REF } from "../extensions/git/tool.ts";
+import {
+	MAX_GIT_OUTPUT,
+	MAX_MESSAGE as GIT_MESSAGE,
+	MAX_PATH as GIT_PATH,
+	MAX_PATHS as GIT_PATHS,
+	MAX_REF as GIT_REF,
+} from "../extensions/git/tool.ts";
 import { MAX_STEP_LENGTH } from "../extensions/plan/doc/projections.ts";
 import { MAX_MEDIA_PATH, MAX_TEXT } from "../extensions/wechat/tools.ts";
 import { MAX_PATH_LENGTH as OPEN_PATH } from "../extensions/file-open/schema.ts";
