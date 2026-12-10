@@ -266,6 +266,7 @@ export const EXTENSION_SUITES: Record<string, readonly string[]> = {
 		"extension",
 		"page",
 		"shell/chrome",
+		"shell/keys",
 		"shell/views",
 		"tools",
 		"transport/browse/api-errors",
