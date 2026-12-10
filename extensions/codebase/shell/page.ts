@@ -1,0 +1,168 @@
+/**
+ * The page: one frame, drawn once, for both drawings.
+ *
+ * `pageFrame` and `appHead` were already the kit's, and both drawings called them — each assembling
+ * its own head, its own facts, its own controls, its own rail and its own tail. Two envelopes over
+ * one idea, which is why the tree's tab read `browse` and the diff's `review`, why only one page had
+ * an `h1`, and why the fold came in two sizes.
+ *
+ * This module is the one caller. A view says what it is *about* — its subject, the facts under it,
+ * the actions it adds, the rows in its rail, the body of its pane, and the overlays it needs — and
+ * the frame says where those go. The switch between the views is the frame's, not a view's: a page
+ * that could draw its own switch could also forget the other one.
+ *
+ * Nothing here knows what a listing or a diff is; the two views do, and they are the only things a
+ * change to a drawing touches.
+ */
+
+import { raw, type Html } from "../../../lib/base/html.ts";
+import { keysSheet, tabStrip, type KeyHint } from "../../../lib/surface/page/atoms.ts";
+import { pageFrame } from "../../../lib/surface/page/frame.ts";
+import { CODEBASE, VIEWS, viewHref, type View } from "./views.ts";
+
+/** What a view names itself by, in the identity row. */
+export interface PageSubject {
+	/** The `id` the identity's own line carries, when a suite or a client reads it. */
+	id?: string;
+	/** The word the subject prints. */
+	label: string;
+	/** The full subject, for a hover and for assistive tech. */
+	title: string;
+}
+
+/** The rail a view asks for: its name, its head, its rows, and the foot only a diff has. */
+export interface PageRail {
+	/** The word on the rail's disclosure. */
+	summary: Html;
+	/** The filter row: the field, the strip and the count. */
+	head?: Html;
+	/** The rows, already drawn by `shell/rail.ts`. */
+	list: Html;
+	/** A foot under the list — the diff's progress lives there. */
+	foot?: Html;
+}
+
+/** The pane a view asks for. */
+export interface PagePane {
+	/** The id the skip link lands on, and the box a client scrolls. */
+	mainId: string;
+	/** The word a screen reader announces for the landmark. */
+	label: string;
+	/** The page's own class on the pane, when it has one. */
+	mainClass?: string;
+	/** A sticky head above the body. */
+	head?: Html;
+	/** The body itself. */
+	body: Html;
+}
+
+/** One view, as the frame consumes it. */
+export interface PageView<Input> {
+	/** Which row of the table this is. */
+	id: View["id"];
+	/** The `h1` a document owes: one per page, and the frame never writes it for a view. */
+	heading(input: Input): Html;
+	/** What the identity row says this page is about. */
+	subject(input: Input): PageSubject;
+	/** The facts under the subject: the branch, the change count, the live state, the reload. */
+	facts(input: Input): Html;
+	/** The view's own actions, after the switch. */
+	controls(input: Input): Html;
+	/** The rail, or nothing when the view has none (the diff's file view). */
+	rail?(input: Input): PageRail;
+	/** The pane. */
+	pane(input: Input): PagePane;
+	/** The footer's line: where the content came from. */
+	footer(input: Input): Html;
+	/** The overlays after the footer — the island, the dialogs, the script. */
+	tail?(input: Input): Html;
+}
+
+/** What every view's input shares, and what the frame owns rather than a view. */
+export interface PageFrameInput {
+	/** The document's title. */
+	title: string;
+	/** The prefix every URL on the page is built from. */
+	base: string;
+	/** The sheet the page ships. */
+	css: Html;
+	/** The keys this view answers, from `shell/keys.ts`. */
+	keys: readonly KeyHint[];
+	/** The change count the switch prints on the review's end; absent when nothing is changed. */
+	changed?: number;
+}
+
+/**
+ * The switch: both views, one of them current, each a link.
+ *
+ * It is the frame's because it is the page's — a view that drew its own switch could forget the
+ * other one, and a reader who is in the tree would have no way back to the diff. The change count
+ * rides the review's end, so the switch also says how much there is to read.
+ */
+function switchStrip(input: PageFrameInput, current: View["id"]): Html {
+	return tabStrip({
+		mode: "links",
+		id: "cb-view",
+		label: "View",
+		selected: current,
+		items: VIEWS.map((view) => ({
+			label: view.label,
+			value: view.id,
+			href: viewHref(view),
+			...(view.id === "review" && input.changed !== undefined && input.changed > 0
+				? { count: String(input.changed) }
+				: {}),
+		})),
+	});
+}
+
+/**
+ * Draw the page.
+ *
+ * One `pageFrame` call, one `appHead` inside it, one `h1`, one footer with the id a client reads, and
+ * the two regions the views fill. The switch leads the controls so every page has the same way out.
+ */
+export function renderPage<Input>(view: PageView<Input>, input: Input, frame: PageFrameInput): Html {
+	const rail = view.rail?.(input);
+	const pane = view.pane(input);
+	const shown = switchStrip(frame, view.id);
+	return pageFrame({
+		doc: { title: frame.title, css: frame.css, base: frame.base, heading: view.heading(input) },
+		head: {
+			product: CODEBASE.label,
+			subject: view.subject(input),
+			facts: view.facts(input),
+			// The switch first, then the view's own actions: a reader's way between drawings does not
+			// move because one drawing has more buttons than the other.
+			controls: raw(`<div class="bf-app__group">${shown}</div>${String(view.controls(input))}`),
+		},
+		body: {
+			...(rail === undefined
+				? {}
+				: {
+						rail: {
+							label: "Rail",
+							summary: rail.summary,
+							...(rail.head === undefined
+								? {}
+								: { head: raw(`<div class="bf-rail__head">${String(rail.head)}</div>`) }),
+							list: rail.list,
+							...(rail.foot === undefined
+								? {}
+								: { foot: raw(`<div class="bf-rail__foot">${String(rail.foot)}</div>`) }),
+						},
+					}),
+			pane: {
+				mainId: pane.mainId,
+				label: pane.label,
+				...(pane.mainClass === undefined ? {} : { mainClass: pane.mainClass }),
+				...(pane.head === undefined ? {} : { head: raw(`<div class="bf-pane__head">${String(pane.head)}</div>`) }),
+				body: pane.body,
+			},
+		},
+		tail: {
+			footer: { facts: view.footer(input), factsId: "cb-facts" },
+			after: raw(`${keysSheet(frame.keys)}${view.tail === undefined ? "" : String(view.tail(input))}`),
+		},
+	});
+}
