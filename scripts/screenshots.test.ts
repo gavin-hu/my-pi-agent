@@ -15,7 +15,7 @@ import { basename, join, resolve } from "node:path";
 import { stripTerminalSequences, visibleWidth } from "@earendil-works/pi-tui";
 import { ansiLinesToHtml, ansiToHtml, cssFor, parseAnsi } from "./ansi-html.ts";
 import { parseArgs as parseBoardArgs } from "./shots/board.ts";
-import { parseArgs as parseFileBrowseArgs } from "./shots/file-browse.ts";
+import { parseArgs as parseCodebaseArgs } from "./shots/codebase.ts";
 import { CARDS, parseArgs as parseCardArgs } from "./shots/cards.ts";
 import { frameFingerprint, frameLines, readFrames } from "./screens/frames.ts";
 import { SCREENS } from "./screens/index.ts";
@@ -291,57 +291,44 @@ describe("board shot arguments", () => {
 	});
 });
 
-describe("file-browse shot arguments", () => {
-	test("defaults to the fixture root, README.md, and file-browse.png", () => {
-		const options = parseFileBrowseArgs([]);
-		expect(options.root).toBeUndefined();
-		expect(options.file).toBe("README.md");
-		expect(basename(options.out)).toBe("file-browse.png");
+describe("codebase shot arguments", () => {
+	test("defaults to the tree, and names each drawing's own screen", () => {
+		const options = parseCodebaseArgs([]);
+		// The page's root is the drawing a reader lands on, so it is the one a bare capture takes.
+		expect(options.page).toBe("browse");
+		expect(basename(options.out)).toBe("codebase-browse.png");
 		expect(options.width).toBe(1280);
-		expect(options.scale).toBe(1);
+		expect(options.scale).toBe(2);
 		expect(options.theme).toBeUndefined();
 		expect(options.waitMs).toBe(8000);
 	});
 
-	test("flags override the defaults", () => {
-		const options = parseFileBrowseArgs([
-			"--root",
-			"docs",
-			"--file",
-			"guide.md",
-			"-o",
-			"shot.png",
-			"--width",
-			"900",
-			"--scale",
-			"2",
-			"--theme",
-			"light",
-			"--wait",
-			"100",
-		]);
-		expect(options.root).toBe(resolve("docs"));
-		expect(options.file).toBe("guide.md");
-		expect(basename(options.out)).toBe("shot.png");
-		expect(options.width).toBe(900);
-		expect(options.scale).toBe(2);
-		expect(options.theme).toBe("light");
-		expect(options.waitMs).toBe(100);
+	test("takes one of the three drawings, and their screens are named for the page", () => {
+		for (const [view, out] of [
+			["browse", "codebase-browse.png"],
+			["review", "codebase-review.png"],
+			["file", "codebase-file.png"],
+		] as const) {
+			expect(basename(parseCodebaseArgs(["--view", view]).out)).toBe(out);
+		}
 	});
 
-	test("rejects a file outside the served root and unusable flags", () => {
+	test("flags override the defaults, and unusable ones are refused", () => {
+		const options = parseCodebaseArgs(["--view", "review", "-o", "shot.png", "--width", "900", "--scale", "1"]);
+		expect(basename(options.out)).toBe("shot.png");
+		expect(options.width).toBe(900);
+		expect(options.scale).toBe(1);
 		const invalid: ReadonlyArray<readonly [argv: string[], message: string]> = [
-			[["--file", "/etc/passwd"], "--file must be root-relative"],
+			[["--view", "graph"], 'unknown view "graph": --view takes browse, review or file'],
 			[["--theme", "sepia"], "--theme must be light or dark"],
 			[["--width", "10"], "--width must be at least 320"],
 			[["--scale", "0"], "--scale must be positive"],
 			[["--wait", "-1"], "--wait must not be negative"],
-			[["--root"], "--root needs a value"],
 			[["--nope"], "unknown option --nope"],
 			[["extra"], "unexpected argument extra"],
 		];
 		for (const [argv, message] of invalid) {
-			expect(() => parseFileBrowseArgs(argv), argv.join(" ")).toThrow(message);
+			expect(() => parseCodebaseArgs(argv), argv.join(" ")).toThrow(message);
 		}
 	});
 });

@@ -1,6 +1,6 @@
 # codebase — your checkout in a browser: one page, two drawings
 
-<img src="../../assets/screens/file-browse.png" alt="The tree beside a rendered Markdown file: a collapsible rail, the document's path, kind, size and date above its card, and the quick open in the header" width="1280" height="1099">
+<img src="../../assets/screens/codebase-browse.png" alt="The tree drawing: the switch with Browse current and Review counting 3, the quick open beside it, the file tree in the rail with fold all at its foot, and the listing — .git, docs, src and the three files — with the footer naming the root" width="1280" height="446">
 
 **Browse** and **Review** are two drawings of one working directory on the session's one port: the
 first reads the tree and its files, the second a branch, the index or the worktree as a diff you
@@ -94,9 +94,9 @@ patches its tags and row markers from the stream — branch, change markers, the
 the rows it quotes — checked against the snapshot and refused once the tree moves; a send, a
 delete and a mark land anyway. A deleted line's ref says `path:5 (old)`.
 
-<img src="../../assets/screens/code-review.png" alt="The review page: the changed-file rail with its search, All/Commented switch and progress, the diff's full column, two draft comments under the lines they name, the scope switch and Send feedback at the control row's right end" width="1280" height="910">
+<img src="../../assets/screens/codebase-review.png" alt="The diff drawing: one filter head over the shared rail — filter, All/Commented, the review's progress and the file count — the three changed files as rows with their totals, the diff's full column with two draft comments under the lines they name, the scope strip and Send feedback at the control row's right end" width="1280" height="910">
 
-<img src="../../assets/screens/code-review-file.png" alt="The file view: the header names the file's path as the page's subject, one control row holding the wrap button, the file's whole text in the kit's counted panel with the sixth line carrying the accent bar, and the footer's comparison" width="1280" height="414">
+<img src="../../assets/screens/codebase-file.png" alt="The file view: the header names the file's path as the page's subject, the switch marks Review, one control row holding the wrap button, the file's whole text in the kit's counted panel with the sixth line carrying the accent bar, and the footer's comparison" width="1280" height="414">
 
 ## Limits
 
