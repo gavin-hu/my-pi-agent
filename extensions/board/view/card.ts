@@ -250,23 +250,22 @@ export const BOARD_CARD_JS = String.raw`(function () {
 
     var meta = el("p", "bf-row__meta");
     // The note's last line: whose it is at one end, and when it was last written with the history
-    // beside it at the other. The holder is a name and not a chip — a chip with a leading bar is
-    // the shape a path wears, and who holds a card is not where the work is. The address stays on the
-    // hover when it differs, because that is what a peer sends to.
-    var owner = el("span", N.rowOwner, "");
-    if (card.owner === undefined) {
-      owner.textContent = "unassigned";
-    } else {
+    // beside it at the other. A card nobody holds draws no holder word: the pool is the lane that
+    // says so — the lane is derived from a missing owner — and the word was the same on every card
+    // in it, so the stamp opens the line instead. The holder is a name and not a chip — a chip with
+    // a leading bar is the shape a path wears, and who holds a card is not where the work is. The
+    // address stays on the hover when it differs, because that is what a peer sends to.
+    if (card.owner !== undefined) {
       var heldBy = board.nameOf(board.view, card.owner);
       var address = board.addressOf(board.view, card.owner);
-      owner.textContent = heldBy;
+      var owner = el("span", N.rowOwner, heldBy);
       // The address stays one hover away and never on the line: it is what a peer sends to, and the
       // name is what a reader knows — the shape #1059 gave the Agents column. Both words come from the
       // same row (#1085): the card's own label is the word its write knew, and a session that renamed
       // since would otherwise hover a word nothing answers.
       if (heldBy !== address) owner.title = "Addressed as " + address + " on the bus.";
+      meta.appendChild(owner);
     }
-    meta.appendChild(owner);
     // The stamp, so the clock can keep the age honest between frames: a board can be
     // quiet for ten minutes while the page still says "live".
     meta.appendChild(board.stamp(card.updatedAt, "updated {age}"));

@@ -302,6 +302,29 @@ describe.skipIf(CHROME === undefined)("the card face", () => {
 	);
 
 	test(
+		"names the holder once on a closed card, and not at all on a pool card",
+		async () => {
+			const page = await openPage();
+			await page.waitForSelector(".board-row", { timeout: PAINT_MS });
+			// A closed card: the meta line carries the name, and the state row above it says only that the
+			// card is done — it used to say "done by <the same name>", two lines apart on one card.
+			await page.click("#lane-head-done");
+			await page.waitForSelector('#lane-done .bf-row[data-card="6"]', { timeout: PAINT_MS });
+			const closed = await page.$eval('#lane-done .bf-row[data-card="6"]', (node) => ({
+				owner: node.querySelector(".board-row__owner")?.textContent ?? "",
+				reason: node.querySelector(".bf-row__reason")?.textContent ?? "",
+			}));
+			expect(closed.owner).toBe("billing-core");
+			expect(closed.reason).toBe("\u2713 done");
+			// The pool: no holder word at all, because the lane is the one that says nobody holds it — and
+			// every card in it wore the same word. Every other lane holds a card somebody took.
+			expect(await page.$$eval("#lane-backlog .board-row .board-row__owner", (nodes) => nodes.length)).toBe(0);
+			expect(await page.textContent("#lane-execute .board-row .board-row__owner")).toBe("billing-core");
+		},
+		CASE_MS,
+	);
+
+	test(
 		"leads with the title, and sets the rank back beside it",
 		async () => {
 			const page = await openPage();
