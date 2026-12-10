@@ -1,130 +1,147 @@
 /**
- * Plan mode as one record: the grants, the one judge a class cannot express, the annotation door, and
- * the hatch a refusal ends with.
+ * Plan mode as one record: three tiers over the shared ladder, the rules a class cannot express, and the
+ * hatch every refusal ends with.
  *
- * The record admits by capability and names no other surface's verbs. A tool is admitted because its
- * class is granted, because it is the one capability pinned read-only (`subagent`), or because it
- * carries the MCP `readOnlyHint` and a schema with no path in it. `board` and `card` are one tool each,
- * carrying both the read and the write verbs, so admitting their read half would mean keeping their
- * verb list here — the coupling this record refuses — and they are refused by class instead.
+ * The record answers per *call*, because a tool name is not one thing here: `git` is ten readers and six
+ * writers, `board` is `read` and `add`, `card` is `show` and `land`. A class default says what most calls
+ * of a tool deserve, and a `Rule` moves the ones that land elsewhere — generated from the verb tables
+ * where they exist, so a verb added tomorrow is answered by the table rather than by a list here.
  *
- * The read-only *filter* is the same record through `stack`: `createPlanPolicy` builds one and answers
- * the tool-set question with its `allows`, so the rule that keeps a tool active and the rule that
- * refuses a call are one body. The allowlist the effect-table suite compares against stays beside the
- * record until that suite reads the stack.
+ * What plan mode refuses is what it cannot undo: a write to the working tree, a process, a landing. What
+ * it *asks* about is a change a person can weigh and that costs little to regret — a `git fetch`, a body
+ * sent to a third party, a board record. The active set is `allow ∪ ask`: a tool hidden while its own verb
+ * is merely `ask` could never be asked about.
+ *
+ * Value-only: one construction answers one caller, the tool lookup is the caller's, and no module here
+ * holds state.
  */
 
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
+import { type Mode, type Policy, type Rule, stack, supportsReadOnlyDelegation } from "../../lib/host/policy.ts";
+import { GIT_VERBS } from "../../lib/record/workflow/actions.ts";
 import {
-	type Judge,
-	type Mode,
-	type Policy,
-	pinReadOnlySubagent,
-	stack,
-	WORKSPACE_READERS,
-} from "../../lib/host/policy.ts";
-import { GIT_VERBS, isReadAction } from "../../lib/record/workflow/actions.ts";
-import {
-	EDIT_TOOL,
+	CODE_REVIEW_TOOL,
 	GIT_TOOL,
-	GOAL_TOOL,
-	QUESTION_TOOL,
+	OPEN_PATH_TOOL,
+	PLAN_TOOL,
+	SUBAGENT_READ_ONLY_PARAM,
 	SUBAGENT_TOOL,
-	TODO_TOOL,
 	WEB_FETCH_TOOL,
-	WEB_SEARCH_TOOL,
-	WRITE_TOOL,
 } from "../../lib/host/tool-names.ts";
 
 /**
- * Tools that may stay active while planning: the readers, the two trackers this mode works with, the
- * ask, the two web readers, and the one delegation it pins. Every one of them is admitted by its class
- * or by the pin beside the record — this list is the effect-table suite's frozen copy of that answer,
- * not a second way to admit a tool. Every shell is deliberately absent, `powershell` as much as `bash`,
- * and the tools no list carries — the git reader, the doctor, and the others every mode admits — are
- * admitted by their `none` class instead.
+ * Shown when a call is refused while planning: the hatch every refusal of this mode ends with.
+ *
+ * Unchanged, byte for byte, because it is the sentence the model has been reading and the one every
+ * refusal test compares.
  */
-export const PLAN_ALLOWED_TOOLS = [
-	...WORKSPACE_READERS,
-	TODO_TOOL,
-	GOAL_TOOL,
-	QUESTION_TOOL,
-	WEB_SEARCH_TOOL,
-	WEB_FETCH_TOOL,
-	SUBAGENT_TOOL,
-];
-
-/**
- * Tools always blocked while planning, even when annotated read-only. The `plan`
- * tool is not one of them: plan mode keeps it active in both modes, because its
- * actions are the mode's own verbs and each one refuses outside its mode.
- */
-export const ALWAYS_BLOCKED_TOOLS = [WRITE_TOOL, EDIT_TOOL];
-
-/** Shown when a tool call is refused while planning: the hatch every refusal of this mode ends with. */
 export const BLOCKED_GUIDANCE =
 	"Reads still work (`read`, `grep`, `ls`, and the `git` tool). Leave the mode with `plan` action `cancel`.";
 
-/**
- * The `git` tool's write half, as the mode's own rule.
- *
- * The tool is one surface over sixteen verbs, so its class cannot separate the reader from the writer:
- * the grant keeps it visible, and this judge is what refuses a write while planning. An absent action is
- * not this judge's question — `action` is required, so the host refuses such a call before `execute` —
- * and the hatch the mode appends is the sentence that says how to leave, so this one does not repeat it.
- */
-const GIT_JUDGE: Judge = {
-	tools: [GIT_TOOL],
-	clause: "`git`: the ten readers only.",
-	admit: (input) => {
-		const action = (input as { action?: unknown } | undefined)?.action;
-		if (action === undefined || isReadAction(GIT_VERBS, action)) return undefined;
-		const verb = typeof action === "string" ? `\`${action}\`` : "that call";
-		return `\`git\` ${verb} changes the repository.`;
-	},
-};
+/** What a plan-mode `ask` reads in the dialog: the tool, and the verb when the call names one. */
+export function planAskSubject(toolName: string, input: unknown): string {
+	const action = (input as { action?: unknown } | undefined)?.action;
+	return typeof action === "string" ? `${toolName} ${action}` : toolName;
+}
+
+/** Why `git fetch` asks rather than refuses: it moves refs, and it cannot lose a commit. */
+const GIT_FETCH_CLAUSE = "`git` `fetch` moves remote-tracking refs; it changes nothing in the working tree.";
+
+/** Why an unpinned delegation is not here: the pin below makes every call read-only, or refuses it. */
+const SUBAGENT_CLAUSE = "delegation, pinned read-only: a child here may read the tree and not write it.";
 
 /**
- * Plan mode as data: `none` and nothing else granted, write and edit denied outright, two judges for the
- * capabilities that can write and can be constrained, the hint door open (this mode is a read-only
- * *tool* gate, and the door reads the published schema beside the hint), and the exit hatch every
- * refusal ends with.
+ * `git`'s writers, one rule each, read off the verb table.
  *
- * Nothing a shell could reach is granted or judged: with the `git` tool active, a mode that reads the
- * repository has no use for one, and the class refusal is the whole answer. Each `admit` answers the
- * bare reason and `stack().check` appends the hatch, so no refusal states the exit twice.
+ * The reader keeps its class's `allow` — `git`'s default class is `none` — so only the six write verbs
+ * need a rule, and each says what it does. A verb added to the table as a write is refused by this the
+ * day it lands, with no second list to remember.
  */
-export function planMode(pi: Pick<ExtensionAPI, "getAllTools">): Mode {
+function gitWriteRules(): Rule[] {
+	return Object.entries(GIT_VERBS.kind)
+		.filter(([, kind]) => kind === "write")
+		.map(([verb]) => ({
+			tool: GIT_TOOL,
+			actions: [verb],
+			tier: "deny" as const,
+			clause: `\`${GIT_TOOL}\` \`${verb}\` changes the repository.`,
+		}));
+}
+
+/** The sentences a `web_fetch` call earns by its method: a GET reads, and a POST sends a body out. */
+const WEB_FETCH_BODY_CLAUSE = "`web_fetch` POST sends a body to a third party; nothing in the tree changes.";
+
+/**
+ * Plan mode as data: readers and trackers allowed, a session or board write asked about, and everything
+ * that writes the tree, starts a process or reaches a remote refused.
+ *
+ * `none` is the readers and the trackers; `session` and `board` are writes a person can weigh (`memory`,
+ * `board add`, `open_path`'s editor); `tree`, `remote` and `process` are the class default this mode
+ * keeps at `deny`. `door` is `ask` rather than `allow`: an MCP tool's own `readOnlyHint` is testimony, so
+ * a person says yes once and the yes is never remembered.
+ */
+export function planMode(): Mode {
 	return {
 		name: "plan",
-		grants: ["none"],
-		deny: ALWAYS_BLOCKED_TOOLS,
-		annotations: true,
+		tiers: { none: "allow", session: "ask", board: "ask", tree: "deny", remote: "deny", process: "deny" },
+		door: "ask",
+		rules: [
+			// The mode's own verbs: each one refuses outside the mode, so asking about them would ask about
+			// saving and signing the plan this mode exists to write.
+			{ tool: PLAN_TOOL, tier: "allow", clause: "the plan's own verbs, each refused outside this mode." },
+			{ tool: GIT_TOOL, actions: ["fetch"], tier: "ask", clause: GIT_FETCH_CLAUSE },
+			...gitWriteRules(),
+			// `open_path` opens a file for the human to read. It is `session` class with the plan file, and
+			// asking before showing a person a file they are reading is the one ask this mode would waste.
+			{ tool: OPEN_PATH_TOOL, tier: "allow", clause: "opens a file for the human to read." },
+			// A review starts the configured command in a worktree, and the board class it lands in cannot say
+			// that. Refused rather than asked, because nothing about running it is cheap to regret.
+			{ tool: CODE_REVIEW_TOOL, tier: "deny", clause: "`code_review` runs a review command in a worktree." },
+			{ tool: SUBAGENT_TOOL, tier: "allow", clause: SUBAGENT_CLAUSE, when: readOnlyDelegation },
+			{
+				tool: WEB_FETCH_TOOL,
+				tier: "ask",
+				clause: WEB_FETCH_BODY_CLAUSE,
+				when: (input) => (input as { method?: unknown } | undefined)?.method === "POST",
+			},
+		],
+		pin: pinDelegation,
 		hatch: BLOCKED_GUIDANCE,
-		judges: [{ tools: [SUBAGENT_TOOL], clause: "", admit: (input) => pinReadOnlySubagent(pi, input) }, GIT_JUDGE],
 	};
 }
 
+/** Whether a `subagent` call was pinned read-only, which is what the rule admits. */
+function readOnlyDelegation(input: unknown): boolean {
+	return (input as { readOnly?: unknown } | undefined)?.readOnly === true;
+}
+
 /**
- * The read-only filter's policy, as the mode's own stack: readers and the trackers are admitted by
- * class, the shells are blocked whatever they claim, and any other tool must carry the MCP
- * `readOnlyHint` to pass — the annotation door this mode keeps because it is a read-only *tool* gate,
- * while the seat's role admission takes no testimony. The door reads the schema with the hint, so a
- * hint cannot admit a tool whose parameters take a file path. `deny` wins over a hint, so an annotated
- * `write` is still refused, and a refusal ends with the mode's hatch.
+ * Pin a `subagent` call read-only, or refuse it when the tool cannot honour the flag.
  *
- * `classify` and `check` are that answer named for the callers that ask by name rather than by call:
- * the filter decides whether a tool stays active, and a judge reads a call this policy is built long
- * before, so `check` here refuses a name the filter refuses and leaves a judged tool alone. The gate
- * that reads a call is the mode's own `stack` in `index.ts`, where the judges run.
+ * The pin is written before the verdict, so the call the model sends is the call that runs: an explicit
+ * `readOnly: false` is overwritten rather than trusted, because a writing child is a shell by proxy and
+ * this mode refuses those outright.
  */
-export function createPlanPolicy(pi: ExtensionAPI): Policy & { classify(toolName: string): "read-only" | "mutating" } {
-	const policy = stack([planMode(pi)], {
+function pinDelegation(
+	toolName: string,
+	input: unknown,
+	tool: { parameters?: unknown } | undefined,
+): string | undefined {
+	if (toolName !== SUBAGENT_TOOL) return undefined;
+	if (!supportsReadOnlyDelegation(tool)) {
+		return `the registered "${SUBAGENT_TOOL}" tool does not support read-only delegation; explore with the structured tools instead.`;
+	}
+	if (typeof input === "object" && input !== null) (input as Record<string, unknown>)[SUBAGENT_READ_ONLY_PARAM] = true;
+	return undefined;
+}
+
+/**
+ * The read-only filter's policy, as the mode's own stack: one record, asked by call (`verdict`) and by
+ * name (`tierOf`). The filter decides whether a tool stays active, and the gate decides whether a call
+ * runs, and both read this one body — which is why they cannot disagree about `git`.
+ */
+export function createPlanPolicy(pi: ExtensionAPI): Policy {
+	return stack([planMode()], {
 		tools: (name) => pi.getAllTools().find((tool) => tool.name === name),
 	});
-	return {
-		...policy,
-		check: (toolName) => (policy.allows(toolName) ? undefined : policy.check(toolName)),
-		classify: (toolName) => (policy.allows(toolName) ? "read-only" : "mutating"),
-	};
 }
