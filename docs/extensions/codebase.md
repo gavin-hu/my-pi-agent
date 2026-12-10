@@ -18,7 +18,6 @@ them, and `/files` and `/review` still land on it.
 | Open a changed file's diff | the `⋯` menu's **view diff** — drawn only for a file the change index names |
 | See how much is uncommitted | the **changes** tag in the header, which the review's end of the switch counts too |
 | Copy a line reference | select lines, then the `⋯` menu's copy reference |
-| Sort a folder | the Name / Size / Modified headers |
 | Review everything uncommitted, branch included | `/review`, or `code_review` with `action: "open"` |
 | Review one comparison by name, or any two ends | `/review branch`, `/review last`, `/review staged`, `/review worktree`; any pair with `from`/`to` |
 | Comment on a line or a range | click a gutter number, then **comment** — or `c`; Shift-click for a range |
