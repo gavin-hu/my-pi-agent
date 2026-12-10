@@ -7,9 +7,11 @@
  */
 
 import { pageSheet } from "../../../../lib/surface/web/sheet.ts";
+import { RAIL_CSS } from "../../shell/rail.ts";
 
 /** The page's own rules, apart from the sheet they are placed in, so a reader can hold them alone. */
-export const BROWSE_RULES = `.browse-git{font-family:var(--font-mono)}
+export const BROWSE_RULES = `${RAIL_CSS}
+.browse-git{font-family:var(--font-mono)}
 /* The quick-open wears the kit's prompt line and rides the header's control row, as the board's
    filter does: it is the page's one control, and the tree below it is only rows. */
 #quick-open{gap:var(--space-2)}

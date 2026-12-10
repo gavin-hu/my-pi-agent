@@ -84,7 +84,7 @@ export const REVIEW_KEYS_JS = String.raw`  // The page wraps below the fold what
       markReviewed(reviewed.getAttribute("data-reviewed"), reviewed.checked);
       return;
     }
-    var rail = event.target.closest ? event.target.closest(".rv-rail") : null;
+    var rail = event.target.closest ? event.target.closest(".cb-rail-row") : null;
     if (rail) {
       // The rail navigates: it says which file the reader is in and drops the line cursor, so
       // no bar opens and no line is invented. The anchor's own jump does the scrolling.

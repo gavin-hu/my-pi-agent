@@ -84,7 +84,7 @@ describe("the review page", () => {
 		const html = renderReviewPage(input());
 		expect(html).toContain('data-path="lib/surface/http/mount.ts"');
 		expect(html).toContain('data-path="docs/serve.md"');
-		expect(html).toContain('class="rv-rail" href="#rv-file-0"');
+		expect(html).toContain('class="cb-rail-row" href="#rv-file-0"');
 		expect(html).toContain("bf-diff-line--del");
 		expect(html).toContain("mount(prefix, grace);");
 		expect(html).toContain("origin/main...HEAD");
@@ -286,7 +286,7 @@ describe("the review page", () => {
 		// The title carries what the row's own line no longer spends a line on: the whole path, then
 		// the state. It is also the hover a reader gets for a name the rail had to shorten.
 		expect(html).toContain('title="lib/surface/http/mount.ts — no comment"');
-		expect(html).toContain('<span class="rv-rail__dir" dir="rtl"><bdi>lib/surface/http</bdi></span>');
+		expect(html).toContain('<span class="cb-rail-row__dir" dir="rtl"><bdi>lib/surface/http</bdi></span>');
 		expect(html).toContain('id="rv-file-count" aria-live="polite"');
 		expect(html).toContain('aria-label="Mark lib/surface/http/mount.ts reviewed"');
 		expect(html).toContain('id="rv-rail-empty" hidden');
@@ -298,10 +298,10 @@ describe("the review page", () => {
 		// The lines a row spends are the path's: name, then directory. The state word is what made
 		// a third one, in a rail that is capped and scrolls (#817) — so it moves into the title,
 		// where it is a sentence the row's own line does not carry.
-		const notes = [...html.matchAll(/<span class="rv-rail__notes">([^<]*)<\/span>/g)].map((match) => match[1]);
+		const notes = [...html.matchAll(/<span class="cb-rail-row__notes">([^<]*)<\/span>/g)].map((match) => match[1]);
 		expect(notes).toEqual(["1 comment"]);
 		// The count stayed: it is a count, and the paper cannot say how many.
-		expect(html).not.toMatch(/rv-rail__notes">(no comment|marked reviewed)/);
+		expect(html).not.toMatch(/cb-rail-row__notes">(no comment|marked reviewed)/);
 		// Each row's title is the whole path and the state a screen reader would otherwise miss: the
 		// count here, and the state where the count leaves it unsaid (the fixture marks serve.md
 		// reviewed, which is the row that used to spend a line saying so).
@@ -312,7 +312,7 @@ describe("the review page", () => {
 	test("draws one file when the address names it, with one rail row and the way back", () => {
 		const html = renderReviewPage({ ...input(), file: "lib/surface/http/mount.ts" });
 		expect(html.match(/class="rv-file"/g)).toHaveLength(1);
-		expect(html.match(/class="rv-rail"/g)).toHaveLength(1);
+		expect(html.match(/class="cb-rail-row"/g)).toHaveLength(1);
 		expect(html).toContain('data-path="lib/surface/http/mount.ts"');
 		expect(html).not.toContain("docs/serve.md");
 		// The way back is the comparison alone: the file is what is being left behind.
