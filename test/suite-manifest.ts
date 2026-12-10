@@ -239,6 +239,12 @@ export const EXTENSION_SUITES: Record<string, readonly string[]> = {
 		"worktree/tools",
 		"worktree/transcript",
 		"worktree/ui",
+		"rewind/state/runtime",
+		"rewind/transport/git",
+		"rewind/transport/sweep",
+		"rewind/transport/store",
+		"rewind/view/rewind-tui",
+		"rewind/extension",
 	],
 	"file-browse": [
 		"view/page",
@@ -457,7 +463,6 @@ export const EXTENSION_SUITES: Record<string, readonly string[]> = {
 		"gate",
 	],
 	question: ["dialogs", "tools", "view/question-screen", "extension"],
-	rewind: ["state/runtime", "transport/git", "transport/sweep", "transport/store", "view/rewind-tui", "extension"],
 	subagent: [
 		"agents",
 		"run",
