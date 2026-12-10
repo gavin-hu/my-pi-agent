@@ -75,5 +75,5 @@ An agent name that resolves to nothing is refused with the roster it did find.
 - [`subagent`](../extensions/subagent.md) — the four built-ins, every parameter,
   the caps, and its setting.
 - [`plan`](../extensions/plan.md) — read-only delegation while you plan.
-- [`worktree`](../extensions/worktree.md) — the checkout a worker's writes land
+- [`worktree`](../extensions/git.md) — the checkout a worker's writes land
   in.

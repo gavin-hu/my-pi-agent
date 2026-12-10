@@ -182,12 +182,12 @@ Each section is named for its owner or the concept it holds.
 | [`watch`](extensions/job.md#settings) | `watch` | Watch limits, wake behaviour, and poll interval. |
 | [`plan`](extensions/plan.md) | `plan` | The stored plans' bound, and whether the model's `enter` asks first. |
 | [`memory`](extensions/memory.md) | `memory` | Note injection limits. |
-| [`rewind`](extensions/rewind.md) | `rewind` | Snapshot scope and retention. |
+| [`git`](extensions/git.md#settings) | `rewind` | Snapshot scope and retention. |
 | [`subagent`](extensions/subagent.md) | `subagent` | Run deadline, transcript retention. |
 | [`todo`](extensions/todo.md) | `todo` | Widget behaviour. |
 | [`web-access`](extensions/web-access.md) | `web-access` | Search provider and fetch limits (`search` and `fetch` groups). |
 | [`wechat`](extensions/wechat.md) | `wechat` | Bridge, media, and peer-feedback settings. |
-| [`worktree`](extensions/worktree.md) | `worktree` | Worktree directory name and behaviour. |
+| [`git`](extensions/git.md#settings) | `worktree` | Worktree directory name and behaviour. |
 
 `context`, `file-open`, and `question` read no configuration.
 
