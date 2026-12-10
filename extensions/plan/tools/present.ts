@@ -197,6 +197,7 @@ export async function executePresent(
 				refined: true,
 				refinement: decision.refinement,
 				notes: decision.notes.length > 0 ? decision.notes : undefined,
+				...(decision.published === undefined ? {} : { published: decision.published }),
 			} satisfies PresentDetails,
 		};
 	}
@@ -275,6 +276,7 @@ export async function executePresent(
 			planPath: decision.plan.path,
 			relativePath: decision.plan.relativePath,
 			notes: decision.notes.length > 0 ? decision.notes : undefined,
+			...(decision.published === undefined ? {} : { published: decision.published }),
 		} satisfies PresentDetails,
 	);
 }
@@ -323,6 +325,11 @@ export function verdictText(details: VerdictDetails, expanded: boolean, theme: T
 	if (details.action === "present" && details.approved) {
 		const name = basename(details.relativePath ?? details.planPath ?? "");
 		lines.push({ text: paint(theme, "meta", `${GLYPHS.delegation} plan approve ${name}`) });
+	}
+	if (details.action === "present" && details.published !== undefined) {
+		lines.push({
+			text: paint(theme, "meta", `rev ${details.published.rev} published to ${details.published.url}`),
+		});
 	}
 	if (details.action === "present" && details.refined && details.refinement) {
 		lines.push({ text: paint(theme, "meta", `${GLYPHS.delegation} ${sanitizePlanText(details.refinement)}`) });
