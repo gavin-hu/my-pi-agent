@@ -147,6 +147,8 @@ describe("the work question", () => {
 	});
 
 	test("a git write is work and a git read is not, read off the verb the result carries", () => {
+		// The classification, not the refusal: this says a commit counts as work for the todo nudge. The
+		// lane that refuses it is `extensions/board/write-gate.test.ts`'s, and plan mode's is its own.
 		// The second half of the tool's split: a commit changes the tree, so the todo nudge owes a
 		// reminder; a status or a log changes nothing, and counting one would spend a model request.
 		for (const action of ["commit", "restore", "switch", "branch", "fetch", "push"])
