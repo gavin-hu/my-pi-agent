@@ -169,7 +169,7 @@ export const CARD_VERBS: Verbs<CardAction> = {
 		edit: "fixes what the card says",
 		take: "pulls it into `plan`, if the lane has room",
 		release: "gives it back to `backlog`, leaving the holder's claims",
-		advance: "moves it to the lane its facts open — `execute`, then `done` — and names the one missing fact",
+		advance: "moves it to the lane its facts derive — never one you choose — and names the one missing fact",
 		park: "sets it aside, out of the lane and the pool count",
 		resume: "answers the park a card waits on: `why` the ruling, and the lane its facts derive",
 		note: "appends to its history",
