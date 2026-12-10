@@ -128,25 +128,31 @@ function href(view: View, rest = ""): string {
 	return viewHref(view, rest);
 }
 
+/** The page's one stream, at the page's own address: an old prefix's `/events` lands here. */
+const PAGE_EVENTS = `${CODEBASE.prefix}${EVENTS_PATH}`;
+
 /**
  * Where an old address lands: the same path translated under the page, and nothing dropped.
  *
- * The translations are the two renames this card makes — the tree's file page and the page's
- * scripts — plus the diff's bare `/new`, which is the page itself. Everything else, the query
+ * Three things move, and each to an address the page **actually answers off**: the tree's file page
+ * stays `/view/` (the page serves it, so the alias keeps the segment), the stream moves to the
+ * page's own `/events`, and a view's script is served from the page that owns it — the diff's from
+ * inside its namespace, because the page is that drawing's base. Everything else, the query
  * included, is carried across verbatim, which is what keeps a review's token working.
+ *
+ * The first cut of this table translated `/view/` to `/file/`, a script to a name nothing served,
+ * and both streams to a bare `/events`; each `Location` was asserted and never followed, so three
+ * aliases shipped landing on a 404. Those cases now assert where each one lands.
  */
 function translated(view: View, rest: string): string {
 	const path = rest.replace(/^\/+/, "").replace(/\/+$/, "");
+	if (path === "events") return PAGE_EVENTS;
 	if (view.id === BROWSE.id) {
 		if (path === "app.js") return clientHref(BROWSE);
-		if (path.startsWith("view/")) return href(BROWSE, `file/${path.slice("view/".length)}`);
-		if (path.startsWith("browse/")) return href(BROWSE, path);
-		if (path === "events") return EVENTS_PATH;
 		return href(BROWSE, path);
 	}
 	if (path === "new" || path === "new/") return href(REVIEW);
-	if (path === "client.js") return clientHref(REVIEW);
-	if (path === "events") return EVENTS_PATH;
+	if (path === "client.js") return `${href(REVIEW)}${REVIEW.client}`;
 	return href(REVIEW, path);
 }
 
