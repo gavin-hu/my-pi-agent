@@ -121,6 +121,7 @@ export const EXTENSION_SUITES: Record<string, readonly string[]> = {
 		"card/signs",
 		"card/plan-text-sign",
 		"card/skipped",
+		"card/spot-check",
 		"card/stale-rule",
 		"card/steps",
 		"card/sync-folder",
