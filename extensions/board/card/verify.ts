@@ -33,7 +33,7 @@ import {
 } from "../../../lib/host/git/index.ts";
 import type { Card } from "../../../lib/record/board/card.ts";
 import type { SizeGatesOutcome, Verification } from "../../../lib/record/board/contract.ts";
-import { short } from "./git-call.ts";
+import { short } from "../../../lib/host/git/read.ts";
 import { landSubject } from "./land-subject.ts";
 import { failedSpotCheck, killedSpotCheck } from "./lead.ts";
 import { presentGate } from "./signs.ts";

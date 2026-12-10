@@ -14,22 +14,24 @@
  * value's shape, a number one field shares across two verbs, or a cap a project's config may move,
  * which publishes the widest and names the configured one. A number clamps; a string refuses, so a
  * caller's words are never shortened; a dropped item is counted, and only display text is elided.
- * `board` and `team` published `anyOf`/`const` unions until
- * #748, the form `lib/tool-schema.ts:1-33` documents as the one a provider that supports
- * neither cannot express.
+ * `lib/tool-schema.ts` documents the one form a provider without `anyOf` can express.
  *
  * The walk is the *registered* surface, loaded through the fake runtime the way
- * `extension-load.test.ts` loads it: a schema exported but never wired into
- * `registerTool` is a schema the model never receives, and a hand list of schemas would
- * pass it. It is also the only name list — `naming.test.ts` takes its names from the same
- * walk and holds them to a reviewed snapshot — so a tool that is named and documented
- * cannot go missing here.
+ * `extension-load.test.ts` loads it: a schema exported but never wired into `registerTool`
+ * is one the model never receives, and a hand list would pass it. `naming.test.ts` takes
+ * its names from the same walk, so a named and documented tool cannot go missing here.
  */
 
 import { describe, expect, test } from "bun:test";
 import { LANES, MAX_WAITING } from "../lib/record/board/lane.ts";
 import { MAX_BASE_LENGTH } from "../extensions/code-review/scope.ts";
-import { MAX_GIT_OUTPUT, MAX_PATH as GIT_PATH, MAX_REF as GIT_REF } from "../extensions/git/tool.ts";
+import {
+	MAX_GIT_OUTPUT,
+	MAX_MESSAGE as GIT_MESSAGE,
+	MAX_PATH as GIT_PATH,
+	MAX_PATHS as GIT_PATHS,
+	MAX_REF as GIT_REF,
+} from "../extensions/git/tool.ts";
 import { MAX_STEP_LENGTH } from "../extensions/plan/doc/projections.ts";
 import { MAX_MEDIA_PATH, MAX_TEXT } from "../extensions/wechat/tools.ts";
 import { MAX_PATH_LENGTH as OPEN_PATH } from "../extensions/file-open/schema.ts";
@@ -89,12 +91,9 @@ function spans(text: string): string[] {
 }
 
 /**
- * The verbs one field's description claims, from the clause heads it states them in.
- *
- * A description names the verbs that read its field one clause each — "`park`: what it waits on;
- * `resume`: the ruling" — so the head of a clause is the text before its first `:`. A clause with no
- * colon is prose about the same verb (`[]` removes every link) and claims nothing, and a lane is
- * dropped because "`advance` to `done`" names the verb and where it goes.
+ * The verbs one field's description claims: each clause names them before its first `:`, and a
+ * clause with no colon claims nothing. Lanes are dropped, because "`advance` to `done`" names the
+ * verb and where it goes.
  */
 function claimedVerbs(description: string, lanes: readonly string[]): string[] {
 	return description
@@ -205,6 +204,10 @@ const CARRIED: readonly Carried[] = [
 	{ tool: "git", at: "ref", bound: "maxLength", value: GIT_REF, class: "published" },
 	{ tool: "git", at: "other", bound: "maxLength", value: GIT_REF, class: "published" },
 	{ tool: "git", at: "path", bound: "maxLength", value: GIT_PATH, class: "published" },
+	{ tool: "git", at: "paths", bound: "maxItems", value: GIT_PATHS, class: "published" },
+	{ tool: "git", at: "paths[items]", bound: "maxLength", value: GIT_PATH, class: "published" },
+	{ tool: "git", at: "message", bound: "maxLength", value: GIT_MESSAGE, class: "published" },
+	{ tool: "git", at: "expected", bound: "maxLength", value: GIT_REF, class: "published" },
 	{ tool: "open_path", at: "path", bound: "maxLength", value: OPEN_PATH, class: "published" },
 	{ tool: "read_doc", at: "path", bound: "maxLength", value: READ_PATH, class: "published" },
 	{ tool: "send_wechat", at: "text", bound: "maxLength", value: MAX_TEXT, class: "published" },
@@ -226,12 +229,8 @@ const CARRIED: readonly Carried[] = [
 /**
  * The one cap a schema cannot state, and the sentence that carries it instead.
  *
- * `job.timeoutMs` is a ceiling for `wait` and a floor of 1 for `start`, so one number cannot be the
- * field's bound, and it stays in its own description naming its verb. `memory`'s note used to be the
- * second — `text` was the note `add` wrote and the selector `update` and `forget` name a stored note
- * by, and a capped selector makes a hand-written note past the cap unreachable by the one string that
- * matches it (`schema.ts`, `normalizeNoteSelector`). The role is split now: `add` writes `note`, which
- * carries the cap, and `text` selects.
+ * `job.timeoutMs` is a ceiling for `wait` and a floor of 1 for `start`, so no single number is the
+ * field's bound; it stays in its own description naming its verb.
  */
 const PROSE_ONLY: readonly Carried[] = [{ tool: "job", at: "timeoutMs", value: MAX_WAIT_MS, class: "prose" }];
 

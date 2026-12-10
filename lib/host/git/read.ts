@@ -350,6 +350,17 @@ export interface WorktreeEntry {
 const SHORT_ID = 8;
 
 /**
+ * A commit id as a reader spells it.
+ *
+ * Here rather than in each caller because three of them spelled it: this module's own worktree listing,
+ * the board's landing refusals, and the tool's amend precheck. One length, one place, so a sentence a
+ * person reads names the same commit whichever surface printed it.
+ */
+export function short(sha: string): string {
+	return sha.slice(0, SHORT_ID);
+}
+
+/**
  * Every working tree of the repository containing `cwd`, the main checkout first.
  *
  * That order is git's promise, and callers lean on it: the first entry is the
@@ -375,7 +386,7 @@ export async function worktrees(runGit: RunGit, cwd: string): Promise<WorktreeEn
 		}
 		// A line before the first entry describes no tree, so it belongs to none.
 		if (!current) continue;
-		if (line.startsWith("HEAD ")) current.head = line.slice("HEAD ".length).trim().slice(0, SHORT_ID);
+		if (line.startsWith("HEAD ")) current.head = short(line.slice("HEAD ".length).trim());
 		else if (line.startsWith("branch "))
 			current.branch = line
 				.slice("branch ".length)

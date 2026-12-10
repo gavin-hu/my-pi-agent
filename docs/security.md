@@ -36,9 +36,10 @@ pages refuse a body a form could send. A remote turn — over WeChat, say — ca
   write, an edit, or an output redirection that resolves outside the checkout. It never
   discards a worktree that still holds work.
 - **[`plan`](./extensions/plan.md)** classifies tools with a default-deny policy: unknown
-  tools are denied, `powershell` is blocked outright, and shell access is limited to
-  read-only git commands. The only permitted write is the plan file, created inside the plans
-  directory and never through a symlink.
+  tools are denied, `powershell` is blocked outright, and every shell is refused. The `git` tool
+  it keeps is admitted for its ten readers; its six writers are refused by the mode's own judge.
+  The only permitted write is the plan file, created inside the plans directory and never through
+  a symlink.
 - **[`subagent`](./extensions/subagent.md)** launches a child `pi` process. Its `readOnly`
   mode grants the workspace readers and `read_doc` — no writing tool and nothing that leaves
   the machine. That narrows what a child may do; it is not a sandbox.

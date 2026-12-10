@@ -180,9 +180,12 @@ const CEILINGS: readonly Ceiling[] = [
 	// 4,510 → 4,508 for #1426: the five fields a verb refuses when absent say so, paid by `action`'s third
 	// copy of the id rule and by `hand`'s duplicate of `to` — a marker costs less than a restatement.
 	{ tool: "card", max: 4_508, guidelines: 297, longest: 125 },
-	// Measured at the commit that added the seat's reader: the description, snippet, two bullets,
-	// and the whole `GitParams` schema. It may only fall.
-	{ tool: "git", max: 2_095, guidelines: 137, longest: 69 },
+	// 2,095 was the reader alone: ten verbs, one path field, and a description that listed them by hand.
+	// The write half measures 3,229, and the raise is what it buys: six verbs with the doc sentence each
+	// one publishes, four bounded fields, and a description generated from the table instead of written
+	// beside it — so every word of the growth is a fact the model reads nowhere else, and deleting one
+	// here would delete a field's own sentence. Guidelines 194 (three bullets), longest 71.
+	{ tool: "git", max: 3_229, guidelines: 194, longest: 71 },
 	// 3,111 before the verb list stopped being written twice; 2,349 after `claim`/`reclaim` left;
 	// 2,335 when `action` became a string enum and the bus's bounds moved into the schema.
 	// 2,135 before the parameters stopped restating the description; 2,159 after #748's bounds;

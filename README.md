@@ -97,7 +97,7 @@ and command surface, opening with its capabilities.
 | [`serve`](./docs/extensions/serve.md) | — | One loopback server for `/board`, `/browse`, and a plan review. |
 | [`board`](./docs/extensions/board.md) | `board`, `card`, `/board`, `/lead` | One board per repository: cards by id and a lead who signs. |
 | [`team`](./docs/extensions/team.md) | `/team` | The round: who is here and what each holds. |
-| [`git`](./docs/extensions/git.md) | `git` | Read-only git inspection, with no shell. |
+| [`git`](./docs/extensions/git.md) | `git` | Git readers and writers, no shell. |
 | [`context`](./docs/extensions/context.md) | `/context` | Show where the context window goes, and compact from it. |
 
 ### Keep your work safe
