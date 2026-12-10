@@ -16,11 +16,22 @@
  * that refuses one (`workflow/lead.ts`) are above it and say their own sentences.
  */
 
-import { pageSource } from "../../base/text.ts";
-import { type Card, owesHandoff } from "./card.ts";
-import type { Actor, Verification } from "./contract.ts";
-import { isTold, isVerification, normalizeInstruction } from "./contract.ts";
+import { overLimit } from "../../base/copy.ts";
+import { pageSource, sanitizeLine } from "../../base/text.ts";
+import type { Card, FieldError } from "./card.ts";
+import type { Actor } from "./contract.ts";
+import { isVerification, type Verification } from "./verification.ts";
 import type { BoardAuthority } from "./settings.ts";
+
+/**
+ * Longest single line a sign records — its override's reason — in characters.
+ *
+ * The cap is the contract line's, and it lives here because the line it bounds is a *sign's* field: the
+ * reason a gate was overridden rides `SignRecord.byInstruction`, and `contract.ts` reads it from here
+ * (re-exported) for its own line. The card dialog's 720px panel wraps it, so this bounds how long the
+ * face reads rather than a row it must fit.
+ */
+export const MAX_CONTRACT = 600;
 
 /**
  * The person at the keyboard, as a write is made.
@@ -412,4 +423,42 @@ export function isUntold(card: Card): boolean {
 	if (card.lane !== "plan" && card.lane !== "execute") return false;
 	const record = signRecord(card, card.lane === "plan" ? "approve" : "review");
 	return record !== undefined && record.told === undefined;
+}
+
+/**
+ * Whether the owner has not heard the handoff that made it one.
+ *
+ * A rule over the card's owner, and here rather than in `card.ts` because its only readers are this
+ * module's: `isUntold` asks it, and the card's own record keeps the shape. It moved down with the rest
+ * of the values the four modules shared, so `card.ts` imports nothing from this module but a guard it
+ * re-exports.
+ */
+export function owesHandoff(card: Card): boolean {
+	return card.owner?.handoff !== undefined && card.owner.handoff.told === undefined;
+}
+
+/**
+ * When a handoff's or a sign's message was settled, as the record stores it.
+ *
+ * Shared with `card.ts`, which validates an owner's handoff with it: the two records carry the same
+ * fact in the same shape, and a second copy of this check is how they drift.
+ */
+export function isTold(value: unknown): value is { at: number } {
+	if (typeof value !== "object" || value === null) return false;
+	const told = value as Record<string, unknown>;
+	return typeof told.at === "number" && Number.isInteger(told.at);
+}
+
+/**
+ * The reason a sign overrode its gate: one sanitized line, or the reason it cannot be one.
+ *
+ * The cap is {@link MAX_CONTRACT}'s, for the same reason it exists there: the line is drawn on a row
+ * and in a dialog rung, so a signer's essay would be the thing that broke the card face.
+ */
+export function normalizeInstruction(raw: unknown): { text: string } | FieldError {
+	if (typeof raw !== "string") return { error: "override needs the one line saying why." };
+	const text = sanitizeLine(raw).trim();
+	if (text === "") return { error: "override needs the one line saying why." };
+	if (text.length > MAX_CONTRACT) return { error: overLimit("override", text.length, MAX_CONTRACT) };
+	return { text };
 }
