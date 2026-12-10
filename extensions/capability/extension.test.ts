@@ -8,10 +8,15 @@
  */
 
 import { describe, expect, test } from "bun:test";
+import { randomUUID } from "node:crypto";
+import { rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { fakeCtx } from "../../test/helpers/context.ts";
 import { withEnv } from "../../test/helpers/env.ts";
 import { createFakePi, emitFirst } from "../../test/helpers/fakes.ts";
-import capability, { CAPABILITY_CONTEXT_TYPE, commandOf, isCapabilityContext } from "./index.ts";
+import capability, { CAPABILITY_CONTEXT_TYPE, commandOf, existsIn, isCapabilityContext } from "./index.ts";
+import { COMMANDS, installLine } from "./register.ts";
 
 /** A session with the gate loaded, its context rooted at this checkout. */
 function session() {
@@ -143,6 +148,43 @@ describe("the repair", () => {
 		const { fake, ctx } = session();
 		const event = { ...result("bash: ffmpeg: command not found"), toolName: "read" };
 		expect(await emitFirst(fake.pi, "tool_result", event, ctx)).toBeUndefined();
+	});
+
+	test("reads a powershell result, whose shell is not bash and whose failure is still this one", async () => {
+		const { fake, ctx } = session();
+		const output = "'ffmpeg' is not recognized as an internal or external command, operable program or batch file.";
+		const event = { ...result(output, { exitCode: 9009 }), toolName: "powershell" };
+		const patch = (await emitFirst(fake.pi, "tool_result", event, ctx)) as
+			| { content?: Array<{ text: string }>; structuredContent?: unknown }
+			| undefined;
+		const row = COMMANDS.find((command) => command.name === "ffmpeg");
+		const line = row === undefined ? "" : installLine(row, process.platform);
+		expect(patch?.content?.[0]?.text).toContain(`\`${line}\``);
+		expect(patch?.structuredContent).toEqual({ exit_code: 9009 });
+	});
+});
+
+describe("the temporary directory", () => {
+	const temp = tmpdir();
+
+	test("answers no for a script there, and no for its spelling in another case", () => {
+		// The file is real, so on a case-insensitive filesystem an unfolded compare would find it: the
+		// rule that answers no here is the temp check, not the filesystem's.
+		const path = join(temp, `capability-gate-${randomUUID()}.py`);
+		writeFileSync(path, "");
+		try {
+			const exists = existsIn("/", "win32");
+			expect(exists(path)).toBe(false);
+			expect(exists(path.toUpperCase())).toBe(false);
+		} finally {
+			rmSync(path, { force: true });
+		}
+	});
+
+	test("still finds a script the checkout holds, and only one it holds", () => {
+		const exists = existsIn(process.cwd(), "win32");
+		expect(exists("package.json")).toBe(true);
+		expect(exists("missing-script.py")).toBe(false);
 	});
 });
 
