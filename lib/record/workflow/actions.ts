@@ -1,10 +1,12 @@
 /**
- * The board's two tools' verbs: what each one is, whether it reads, what it can do to a tree, and the
- * sentence and the fields it publishes.
+ * The tools' verbs: what each one is, whether it reads, what it can do to a tree, and the sentence and
+ * the fields it publishes.
  *
- * Two tables, because there are two tools. `board` is the collection and never names a card; `card` is
- * one card, by the id every one of its verbs names. A verb belongs to exactly one of them, so the model
- * picks a tool by whether it has an id — the one rule the two surfaces share.
+ * Three tables, because there are three tools. `board` is the collection and never names a card; `card`
+ * is one card, by the id every one of its verbs names; `git` is one repository, ten verbs that read it
+ * and six that change it. A verb belongs to exactly one table, so the prompt, the policies and the gates
+ * all read one answer — and `git`'s six writes are why `effect` has a `none`: a log changes nothing while
+ * a commit changes the tree, and the todo nudge asks exactly that.
  *
  * The verbs and their classification are one table because they were once two: a tool registered the
  * verbs, and `lib/` compared a call's action to a bare string, so nothing could prove the two agreed — a
@@ -22,7 +24,7 @@
  * aloud, and a sentence written where it is printed is a second copy of the answer.
  */
 
-import { BOARD_TOOL, CARD_TOOL } from "../../host/tool-names.ts";
+import { BOARD_TOOL, CARD_TOOL, GIT_TOOL } from "../../host/tool-names.ts";
 
 /** The `board` tool's verbs: the collection, and never a card id. */
 export const BOARD_ACTIONS = ["read", "state", "add", "archive"] as const;
@@ -53,18 +55,48 @@ export const CARD_ACTIONS = [
 /** One `card` verb. */
 export type CardAction = (typeof CARD_ACTIONS)[number];
 
+/**
+ * The `git` tool's verbs: the ten that read the repository, then the six that change it.
+ *
+ * One list, read by the schema, the effect table, plan mode's judge and the board's gate — the read half
+ * first, in the order the description states them, so `kind` is a contiguous split and no caller has to
+ * say which side a verb is on twice.
+ */
+export const GIT_ACTIONS = [
+	"status",
+	"diff",
+	"log",
+	"show",
+	"blame",
+	"ls-tree",
+	"cat-file",
+	"rev-parse",
+	"merge-base",
+	"describe",
+	"commit",
+	"restore",
+	"switch",
+	"branch",
+	"fetch",
+	"push",
+] as const;
+
+/** One `git` verb. */
+export type GitAction = (typeof GIT_ACTIONS)[number];
+
 /** Whether a verb reads the board or writes it. */
 export type VerbKind = "read" | "write";
 
 /**
  * What a verb's call can do to the working tree.
  *
- * `state` writes the agent directory — the board's records — and nothing in a checkout; `work` runs a
- * child process in a tree. `depends` is the one answer a verb cannot give alone: a card's `present` runs
- * the contract's command at the review gate and nothing at the approval gate, so the result's own
- * `sign` decides it.
+ * `none` changes nothing anywhere and is what a reader says, so `git`'s first ten verbs and the board's
+ * two readers do not have to borrow a write's word; `state` writes the agent directory — the board's
+ * records — and nothing in a checkout; `work` runs a child process in a tree. `depends` is the one
+ * answer a verb cannot give alone: a card's `present` runs the contract's command at the review gate and
+ * nothing at the approval gate, so the result's own `sign` decides it.
  */
-export type VerbEffect = "state" | "work" | "depends";
+export type VerbEffect = "none" | "state" | "work" | "depends";
 
 /** One tool's verbs, and every answer each of them owes. */
 export interface Verbs<Action extends string> {
@@ -202,8 +234,97 @@ export const CARD_VERBS: Verbs<CardAction> = {
 	},
 };
 
-/** Both tables, so a caller that keeps one list cannot forget the other. */
-export const VERBS: readonly Verbs<string>[] = [BOARD_VERBS, CARD_VERBS];
+/**
+ * The `git` tool: sixteen verbs, ten of them reads.
+ *
+ * The read half is unchanged: the same ten argv the tool built when it was read-only, and `effect: "none"`
+ * where everything else in this file says `state` or `work`. The write half is the six a session needs to
+ * record, undo, move, sync and publish — and each answers `work`, because each changes the tree or a ref.
+ *
+ * No verb here destroys what its argv cannot name: `reset --hard`, `clean`, `stash`, `merge`, `rebase`,
+ * `branch -D` and an unleased force-push are absent on purpose, and `land.ts` or the worktree area owns the
+ * door each of them needs.
+ */
+export const GIT_VERBS: Verbs<GitAction> = {
+	tool: GIT_TOOL,
+	subject: "the repository",
+	actions: GIT_ACTIONS,
+	kind: {
+		status: "read",
+		diff: "read",
+		log: "read",
+		show: "read",
+		blame: "read",
+		"ls-tree": "read",
+		"cat-file": "read",
+		"rev-parse": "read",
+		"merge-base": "read",
+		describe: "read",
+		commit: "write",
+		restore: "write",
+		switch: "write",
+		branch: "write",
+		fetch: "write",
+		push: "write",
+	},
+	effect: {
+		status: "none",
+		diff: "none",
+		log: "none",
+		show: "none",
+		blame: "none",
+		"ls-tree": "none",
+		"cat-file": "none",
+		"rev-parse": "none",
+		"merge-base": "none",
+		describe: "none",
+		commit: "work",
+		restore: "work",
+		switch: "work",
+		branch: "work",
+		fetch: "work",
+		push: "work",
+	},
+	docs: {
+		status: "short status with the branch",
+		diff: "the diff, `staged` for the index",
+		log: "commits, one line each",
+		show: "one commit and its diff",
+		blame: "who wrote each line",
+		"ls-tree": "a directory in a commit",
+		"cat-file": "one object",
+		"rev-parse": "resolve a revision",
+		"merge-base": "where two lines parted",
+		describe: "the nearest tag",
+		commit: "records the named paths as a commit",
+		restore: "puts paths back from a ref",
+		switch: "changes branch",
+		branch: "creates a branch",
+		fetch: "updates origin's refs",
+		push: "publishes a branch to origin",
+	},
+	fields: {
+		status: ["path"],
+		diff: ["ref", "path", "staged", "stat"],
+		log: ["ref", "path", "limit", "stat"],
+		show: ["ref", "path", "stat"],
+		blame: ["ref", "path"],
+		"ls-tree": ["ref", "path", "recursive"],
+		"cat-file": ["ref", "print"],
+		"rev-parse": ["ref", "short"],
+		"merge-base": ["ref", "other"],
+		describe: ["ref", "tags", "always"],
+		commit: ["message", "paths", "amend", "expected"],
+		restore: ["ref", "paths", "staged"],
+		switch: ["ref"],
+		branch: ["ref", "other"],
+		fetch: ["ref"],
+		push: ["ref", "expected"],
+	},
+};
+
+/** All three tables, so a caller that keeps one list cannot forget the others. */
+export const VERBS: readonly Verbs<string>[] = [BOARD_VERBS, CARD_VERBS, GIT_VERBS];
 
 /** One table by the name of the tool it belongs to. */
 export function verbsOf(tool: string): Verbs<string> | undefined {

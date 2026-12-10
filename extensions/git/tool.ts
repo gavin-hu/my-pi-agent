@@ -11,7 +11,8 @@ import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { Type, type Static } from "typebox";
 import { resolveEffectiveCwd } from "../../lib/host/env.ts";
 import type { GitResult } from "../../lib/host/git/runner.ts";
-import { GIT_TOOL, GIT_VERBS } from "../../lib/host/tool-names.ts";
+import { GIT_ACTIONS, GIT_VERBS } from "../../lib/record/workflow/actions.ts";
+import { GIT_TOOL } from "../../lib/host/tool-names.ts";
 import { StringEnum } from "../../lib/host/tool-schema.ts";
 
 /** A revision token the schema accepts: no leading `-`, no whitespace, no shell punctuation. */
@@ -36,6 +37,14 @@ export const MAX_REF = 512;
 export const MAX_PATH = 1024;
 
 /**
+ * The verbs this build can run: the table's read half, until the write arms exist beside them.
+ *
+ * It is derived from `GIT_VERBS` rather than written again, so the moment an arm is built the verb it
+ * answers is already in the schema's order and the split cannot drift.
+ */
+const RUNNABLE_VERBS = GIT_ACTIONS.filter((verb) => GIT_VERBS.kind[verb] === "read");
+
+/**
  * The `git` tool's parameters.
  *
  * A closed verb set and typed fields, so the host refuses an unknown verb or a ref that could be an
@@ -43,7 +52,7 @@ export const MAX_PATH = 1024;
  * `-` again so a direct caller cannot turn a field into a flag either.
  */
 export const GitParams = Type.Object({
-	action: StringEnum(GIT_VERBS, {
+	action: StringEnum(RUNNABLE_VERBS, {
 		// The read-only guarantee is a guideline and the verbs are the enum; a field description
 		// that repeated either would be the copy that pays for itself twice.
 		description: "Which read-only view to return.",
