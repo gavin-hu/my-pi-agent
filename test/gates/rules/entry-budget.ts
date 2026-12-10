@@ -22,8 +22,8 @@ const ENTRY_BUDGET: readonly Row[] = [
 	{ key: "bytefly", height: 77, why: "#1388: `block/diff.ts` draws `edit`'s grid, and a tool renderer is synchronous" },
 	{
 		key: "board",
-		height: 61,
-		why: "#1182: `team` moved in beside the cards, so one entry paid the union of two graphs; #1553: the round left for `extensions/team/`, so this row falls from 62 to 60 — what stays shared is the rollup (`lib/record/board/round.ts`) and a session's word (`lib/record/team/who.ts`), one static module each; #1517: a note draws with the kit's one Markdown walk (`lib/surface/page/markdown-view.ts`) and the vocabulary it writes (`lib/surface/web/markdown.ts`), both static because a page's bundle is fragments and a fragment cannot import a TypeScript module; #1608 raises 60 → 61 for `lib/record/board/verification.ts`, the record's new floor: the run a sign keeps, which `contract.ts` and `sign.ts` guard each other's fields with, and a guard answers synchronously at read time, so it cannot be deferred",
+		height: 62,
+		why: "#1182: `team` moved in beside the cards, so one entry paid the union of two graphs; #1553: the round left for `extensions/team/`, so this row falls from 62 to 60 — what stays shared is the rollup (`lib/record/board/round.ts`) and a session's word (`lib/record/team/who.ts`), one static module each; #1517: a note draws with the kit's one Markdown walk (`lib/surface/page/markdown-view.ts`) and the vocabulary it writes (`lib/surface/web/markdown.ts`), both static because a page's bundle is fragments and a fragment cannot import a TypeScript module; #1608 raises 60 → 61 for `lib/record/board/verification.ts`, the record's new floor: the run a sign keeps, which `contract.ts` and `sign.ts` guard each other's fields with, and a guard answers synchronously at read time, so it cannot be deferred; #1621 raises 61 → 62 for `lib/base/round.ts`: the sentence a closed surface prints, which the tool description carries at registration and so cannot defer, and which the floor owns because the bus needs the same sentence and may not import this record",
 	},
 	{
 		key: "team",
@@ -45,7 +45,11 @@ const ENTRY_BUDGET: readonly Row[] = [
 		height: 49,
 		why: "#1181: `watch` moved in beside the daemon, so one entry pays the union of two graphs",
 	},
-	{ key: "session-bus", height: 42, why: "the bus is the floor: its stores are synchronous factories over `busPaths`" },
+	{
+		key: "session-bus",
+		height: 43,
+		why: "the bus is the floor: its stores are synchronous factories over `busPaths`; #1621 raises 42 → 43 for `lib/base/round.ts`, the door its description prints at registration",
+	},
 	{ key: "subagent", height: 34, why: "the runner, its schema, the child supervisor and the invocation seam" },
 	{ key: "web-access", height: 41, why: "two tools and the fetch/search configs they validate" },
 	{ key: "goal", height: 36, why: "one row, one fold and the tool that draws both" },

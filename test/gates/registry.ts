@@ -42,6 +42,7 @@ import { skillDocs } from "./rules/skill-docs.ts";
 import { suiteSizes } from "./rules/suite-sizes.ts";
 import { testDocs } from "./rules/test-docs.ts";
 import { themeRamp } from "./rules/theme-ramp.ts";
+import { toolActivation } from "./rules/tool-activation.ts";
 import { tuiExpandKey } from "./rules/tui-expand-key.ts";
 import { tuiFocusGetter } from "./rules/tui-focus-getter.ts";
 import { tuiFrameCall } from "./rules/tui-frame-call.ts";
@@ -81,6 +82,7 @@ export const LAWS: readonly Law[] = [
 	suiteSizes,
 	testDocs,
 	themeRamp,
+	toolActivation,
 	tuiExpandKey,
 	tuiFocusGetter,
 	tuiFrameCall,

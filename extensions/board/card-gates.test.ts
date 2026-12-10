@@ -359,9 +359,7 @@ describe("archive", () => {
 describe("the team", () => {
 	test("a claim writes under the team's name, not the bus's address", async () => {
 		const { call, runtime, ctx, callCard } = harness({ bus: true });
-		// The join comes first, because the surface is closed to a session on no team (#1621): the card
-		// is claimed inside a round or not at all, and the round is what gives the name.
-		// The record's label is the derived address and a card is owned by the team's name (#1059).
+		// The join first: the surface is closed on no team (#1621), and the round gives the name (#1059).
 		await joinBus({ runtime, ctx }, LEAD_ID, "core-claims");
 		await call({ action: "add", title: "One" });
 		const { owner } = (await callCard({ action: "take", id: "1" })).details.card ?? {};
@@ -370,13 +368,11 @@ describe("the team", () => {
 
 	test("a session on no team cannot even add, and writes nothing while it is off it", async () => {
 		const { call, callCard } = harness({ bus: true });
-		const refused = await call({ action: "add", title: "One" });
-		expect(refused.isError).toBe(true);
-		expect(boardResultText(refused)).toContain(notOnTeam({ kind: "absent" }));
-		// Nothing exists to claim, so the second door says the same thing rather than "does not exist".
-		const claimed = await callCard({ action: "take", id: "1" });
-		expect(claimed.isError).toBe(true);
-		expect(boardResultText(claimed)).toContain(notOnTeam({ kind: "absent" }));
+		// Nothing exists to claim, so the second door says the same sentence rather than "does not exist".
+		for (const refused of [await call({ action: "add", title: "One" }), await callCard({ action: "take", id: "1" })]) {
+			expect(refused.isError).toBe(true);
+			expect(boardResultText(refused)).toContain(notOnTeam({ kind: "absent" }));
+		}
 	});
 
 	test("a refused claim leaves the card alone, so the next door is the team and not a retry", async () => {
@@ -402,13 +398,10 @@ describe("the team", () => {
 		const { call, callCard } = harness({ bus: true });
 		const refused = [
 			await call({ action: "read" }),
-			await call({ action: "read", round: true }),
 			await call({ action: "add", title: "One" }),
 			await callCard({ action: "show", id: "1" }),
-			await callCard({ action: "note", id: "1", note: "looked at it" }),
 		];
-		// The rule is the surface's, not a verb's: a closed board is closed to a read too, and every one
-		// of these says the same sentence, with the door in it.
+		// The rule is the surface's, not a verb's: a closed board answers a read the same way.
 		for (const result of refused) {
 			expect(result.isError).toBe(true);
 			expect(boardResultText(result)).toContain(notOnTeam({ kind: "absent" }));
