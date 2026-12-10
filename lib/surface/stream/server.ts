@@ -199,7 +199,10 @@ export function createStreams(deps: StreamRegistryDeps): StreamRegistry {
 	return {
 		add(sink, record) {
 			clients.set(sink, record);
+			// A page that has just arrived is told at once, then on the cadence: otherwise the
+			// first frame it ever sees is one interval away.
 			if (clients.size === 1) armTick();
+			tickOnce();
 			if (isLifetime(record)) {
 				sawPage = true;
 				cancel();
