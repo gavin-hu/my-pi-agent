@@ -17,3 +17,6 @@ Desktop.ini
 *.tgz
 *.orig
 *.rej
+
+# The preview round's disposable harness (skills/preview): a sheet is evidence for one answer.
+.preview/
