@@ -52,7 +52,6 @@ const ENTRY_BUDGET: readonly Row[] = [
 	{ key: "todo", height: 32, why: "one list, one fold and the tool that draws both" },
 	{ key: "wechat", height: 31, why: "the bridge, its login and the QR seam" },
 	{ key: "file-read", height: 30, why: "the reader, its schema and the optional pdf seam's guidance" },
-	{ key: "rewind", height: 29, why: "snapshots, the restore path and the tool" },
 	{ key: "memory", height: 27, why: "the store, its schema and the recall path" },
 	{ key: "question", height: 18, why: "the questionnaire tool and the interaction channel it asks over" },
 	{ key: "serve", height: 12, why: "one command and the serve config" },
