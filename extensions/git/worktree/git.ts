@@ -233,7 +233,8 @@ export async function worktreeAdd(
 	const answer = await ask(pi, args, repoRoot);
 	if (answer.ok) return { ok: true };
 	return { ok: false, error: gitDetail(answer, `git worktree add exited with code ${answer.code}`) };
-}export async function worktreeRemove(
+}
+export async function worktreeRemove(
 	pi: ExtensionAPI,
 	repoRoot: string,
 	dir: string,
