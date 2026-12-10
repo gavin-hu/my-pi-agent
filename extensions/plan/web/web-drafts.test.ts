@@ -95,7 +95,7 @@ describe.skipIf(REVIEW_CHROME === undefined)("the review's comment drafts", () =
 			expect(await page.inputValue(".bf-composer textarea")).toBe("half a thought");
 
 			// Close the composer, edit the note, and a second composer is refused the same way.
-			await page.click(".bf-composer .bf-btn");
+			await page.click(".bf-composer__row .bf-btn");
 			await page.click(".bf-comment__actions button:nth-of-type(2)");
 			await page.fill(".bf-comment textarea", "edited");
 			await page.click('#plan .bf-block[data-line="4"] .bf-block__add');

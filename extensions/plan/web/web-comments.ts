@@ -60,6 +60,11 @@ export const WEB_COMMENTS_JS = String.raw`  function selectionIn(wrap) {
   // rendered. It never travels to the server.
   var DRAFT_KEY = "bf-review-draft";
   var DRAFT_LIMIT = 131072;
+  // The record's vocabulary, mirrored here because this fragment is hand-written JS and the table
+  // that owns it (doc/notes.ts) is not in the page: an intent or scope outside these is one the save
+  // would refuse, so a restored draft carries neither.
+  var INTENTS = ["note", "refine", "ask"];
+  var SCOPES = ["block", "section", "plan"];
 
   // The open composer's block line, text, quote and caret are read by captureComposer
   // (web-draft.ts): one reading of an open field, so a reload and a live repaint restore
@@ -106,6 +111,10 @@ export const WEB_COMMENTS_JS = String.raw`  function selectionIn(wrap) {
     var caret = stored && typeof stored.caret === "number" ? stored.caret : undefined;
     if (stored && typeof stored.anchor === "number") {
       typing = { anchor: stored.anchor, text: stored.text, caret: caret, quote: typeof stored.quote === "string" ? stored.quote : "" };
+      // The reader's choice survives too, read against the record's own vocabulary: storage is hand
+      // editable, and an intent the ledger has no name for would make the next save malformed.
+      if (INTENTS.indexOf(stored.intent) >= 0) typing.intent = stored.intent;
+      if (SCOPES.indexOf(stored.scope) >= 0) typing.scope = stored.scope;
     }
     if (!draft || draft.rev !== String(data.rev || "") || (mine.length === 0 && !typing)) {
       clearDraft();
@@ -140,7 +149,7 @@ export const WEB_COMMENTS_JS = String.raw`  function selectionIn(wrap) {
    * an element nobody is looking at, and the section it files the note under is read from the same
    * block — a heading the plan no longer has is the island's to place, not this page's.
    */
-  function openComposer(target, quote, initial) {
+  function openComposer(target, quote, initial, chosen) {
     var wrap = target.wrap;
     var block = target.block;
     // One composer at a time, and the open one holds text the page has not committed:
@@ -157,6 +166,54 @@ export const WEB_COMMENTS_JS = String.raw`  function selectionIn(wrap) {
       // The chip is the quote's only record; the draft reads it back from here.
       composer.setAttribute("data-quote", quote);
     }
+    // What the reader means by it, and — for a refine — how far it reaches. The three answers a
+    // review can need: a note argues, a refine directs, an ask returns words. The card's own
+    // vocabulary is the ledger's own, so nothing is renamed between here and the record.
+    var intent = chosen && chosen.intent ? chosen.intent : "note";
+    var scope = chosen && chosen.scope ? chosen.scope : "section";
+    var intents = el("div", "bf-intents");
+    intents.setAttribute("role", "group");
+    intents.setAttribute("aria-label", "What this note is");
+    var buttons = [];
+    var scopeChip = el("button");
+    scopeChip.type = "button";
+    scopeChip.className = "bf-btn bf-scope";
+    var showChosen = function () {
+      composer.setAttribute("data-intent", intent);
+      composer.setAttribute("data-scope", scope);
+      buttons.forEach(function (button) {
+        button.setAttribute("aria-pressed", button.getAttribute("data-intent") === intent ? "true" : "false");
+      });
+      // A scope is a refine's only: a note argues with the words it quotes and an ask returns them.
+      scopeChip.hidden = intent !== "refine";
+      scopeChip.textContent = "this " + scope;
+      scopeChip.setAttribute("aria-label", "How far this refine reaches: " + scope);
+    };
+    ["note", "refine", "ask"].forEach(function (name) {
+      var button = el("button");
+      button.type = "button";
+      button.className = "bf-btn bf-intent";
+      button.setAttribute("data-intent", name);
+      button.textContent = name.charAt(0).toUpperCase() + name.slice(1);
+      button.addEventListener("click", function () {
+        intent = name;
+        showChosen();
+        saveDraft();
+      });
+      buttons.push(button);
+      intents.appendChild(button);
+    });
+    // Widenable in one direction, because a wider direction is the reader's whole point and a
+    // control that cycled both ways would need a label to say which way a press went.
+    var reach = ["block", "section", "plan"];
+    scopeChip.addEventListener("click", function () {
+      scope = reach[(reach.indexOf(scope) + 1) % reach.length];
+      showChosen();
+      saveDraft();
+    });
+    intents.appendChild(scopeChip);
+    composer.appendChild(intents);
+    showChosen();
     var area = el("textarea", "bf-textarea");
     area.placeholder = "Leave a note on this part of the plan (Enter to add)";
     area.setAttribute("aria-label", "Note");
@@ -176,8 +233,9 @@ export const WEB_COMMENTS_JS = String.raw`  function selectionIn(wrap) {
       var text = area.value.replace(/\s+/g, " ").trim();
       if (!text) { area.focus(); return; }
       if (notes.length >= limits.notes) { setStatus("Note limit reached (" + limits.notes + ").", "error"); return; }
-      var note = { at: new Date().toISOString(), section: block.section || "", text: text, line: block.start };
+      var note = { at: new Date().toISOString(), section: block.section || "", text: text, line: block.start, intent: intent };
       if (quote) note.quote = quote;
+      if (intent === "refine") note.scope = scope;
       notes.push(note);
       markDirty();
       setStatus("Note added.");
@@ -303,13 +361,34 @@ export const WEB_COMMENTS_JS = String.raw`  function selectionIn(wrap) {
     return role === "owner";
   }
 
+  // An outcome is the record's, so a card states it whether or not this tab watched it arrive: a
+  // reopened page reads "applied in rev 3" from the ledger, which is what makes it a property of the
+  // note and not of the session that happened to be looking.
+  function outcomeSentence(outcome) {
+    var rev = typeof outcome.rev === "string" && outcome.rev !== "" ? " in rev " + outcome.rev : "";
+    if (outcome.state !== "declined") return outcome.state + rev;
+    return typeof outcome.reason === "string" && outcome.reason !== "" ? "declined: " + outcome.reason : "declined";
+  }
+
   function renderCommentCards(box, list) {
     list.forEach(function (note) {
-      var card = el("div", note.resolved ? "bf-comment bf-comment--resolved" : "bf-comment");
+      var card = el("div", note.resolved ? "bf-comment bf-note bf-comment--resolved" : "bf-comment bf-note");
       card.setAttribute("role", "listitem");
       // A write's focus lands here; the card joins no tab order of its own.
       card.setAttribute("tabindex", "-1");
+      if (note.outcome && typeof note.outcome.state === "string") {
+        card.setAttribute("data-outcome", note.outcome.state);
+      }
       var head = el("div", "bf-comment__head");
+      // What the note is, before who wrote it: a refine says how far it reaches, because that is
+      // the fact the agent acts on. A plain note says nothing and keeps the space for its author.
+      if (typeof note.intent === "string" && note.intent !== "note") {
+        var intentChip = el("span", "bf-note__intent");
+        intentChip.setAttribute("data-intent", note.intent);
+        intentChip.textContent =
+          note.intent.toUpperCase() + (typeof note.scope === "string" ? " \u00b7 this " + note.scope : "");
+        head.appendChild(intentChip);
+      }
       var label = el("span", "bf-comment__label");
       label.textContent = role === "owner" ? "You" : "The owner";
       head.appendChild(label);
@@ -358,6 +437,12 @@ export const WEB_COMMENTS_JS = String.raw`  function selectionIn(wrap) {
       var body = el("div", "bf-comment__body");
       body.textContent = note.text;
       card.appendChild(body);
+      if (note.outcome && typeof note.outcome.state === "string") {
+        var outcome = el("div", "bf-note__outcome");
+        outcome.setAttribute("data-state", note.outcome.state);
+        outcome.textContent = outcomeSentence(note.outcome);
+        card.appendChild(outcome);
+      }
       box.appendChild(card);
     });
   }

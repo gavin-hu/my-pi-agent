@@ -35,7 +35,8 @@ export const WEB_STATE_JS = String.raw`  var dataNode = document.getElementById(
    * A placed note answers where it sits as well as what it says; the page keeps the line it was
    * handed and adds the line a note written here was written on, so one shape is drawn, edited,
    * settled and sent — the record the server stores is the fields { at, section, quote, text,
-   * resolved } and line never leaves the tab.
+   * resolved } plus the three a refinement needs — intent, scope and outcome — and line never
+   * leaves the tab.
    */
   function placedNotes(list) {
     if (!Array.isArray(list)) return [];
@@ -44,6 +45,16 @@ export const WEB_STATE_JS = String.raw`  var dataNode = document.getElementById(
       var one = { at: note.at, section: note.section, text: note.text };
       if (typeof note.quote === "string") one.quote = note.quote;
       if (note.resolved === true) one.resolved = true;
+      // What the note means and what became of it travel with it: the page posts the whole list on
+      // every save, so a field dropped here would erase an outcome at the next keystroke's save.
+      if (typeof note.intent === "string") one.intent = note.intent;
+      if (typeof note.scope === "string") one.scope = note.scope;
+      if (note.outcome && typeof note.outcome === "object" && typeof note.outcome.state === "string") {
+        var outcome = { state: note.outcome.state };
+        if (typeof note.outcome.rev === "string") outcome.rev = note.outcome.rev;
+        if (typeof note.outcome.reason === "string") outcome.reason = note.outcome.reason;
+        one.outcome = outcome;
+      }
       if (typeof placed.line === "number") one.line = placed.line;
       return one;
     });

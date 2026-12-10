@@ -281,6 +281,17 @@ export const REVIEW_CSS = pageSheet(
 .bf-comment--resolved .bf-comment__body{color:var(--muted)}
 .bf-comment__resolved{font:var(--fw-medium) var(--fs-xs) var(--font-ui);color:var(--success)}
 .bf-comment__actions{display:flex;gap:4px}
+/* What the note is, and what became of it: the two facts a refinement adds to a card. The intent is
+   the agent's instruction, so it sits before the author and reads at the same weight as a label. */
+.bf-note__intent{font:var(--fw-medium) var(--fs-xs) var(--font-ui);color:var(--accent);letter-spacing:.02em}
+.bf-note__outcome{margin-top:6px;font:var(--fs-xs) var(--font-ui);color:var(--muted)}
+.bf-note__outcome[data-state="applied"]{color:var(--success)}
+.bf-note__outcome[data-state="declined"]{color:var(--warn)}
+/* The intent row: three answers, and the scope chip a refine widens. The chip is pushed to the far
+   end so the three answers keep one width whatever the scope says. */
+.bf-intents{display:flex;align-items:center;gap:4px;margin:0 0 6px}
+.bf-intent[aria-pressed="true"]{border-color:var(--accent);color:var(--accent)}
+.bf-scope{margin-left:auto;color:var(--muted)}
 /* A quote is read at the record's own line height, not the document's: it is one line of context. */
 .bf-comment__body{line-height:var(--lh-snug)}
 .bf-composer{margin:0}

@@ -21,8 +21,19 @@ export interface ComposerTarget {
 	block: IslandBlock;
 }
 
+/** What the intent row had chosen, restored with a draft. */
+export interface ComposerChoice {
+	intent?: string;
+	scope?: string;
+}
+
 /** What opening a composer takes: the block, its island entry, a quote, and any draft. */
-export type OpenComposer = (target: ComposerTarget, quote: string, initial?: string) => void;
+export type OpenComposer = (
+	target: ComposerTarget,
+	quote: string,
+	initial?: string,
+	chosen?: ComposerChoice,
+) => void;
 
 /** What the lifecycle reads of the page. Built where the state lives, once per call. */
 export interface ComposerDeps {
@@ -71,7 +82,9 @@ export function closeComposer(deps: ComposerDeps): void {
  */
 export function reopenComposer(
 	deps: ComposerDeps,
-	typing: { anchor?: number; quote?: string; text?: string; caret?: number } | undefined,
+	typing:
+		| { anchor?: number; quote?: string; text?: string; caret?: number; intent?: string; scope?: string }
+		| undefined,
 	settled: { saved: boolean; approved: boolean; closed: boolean },
 	blocks: readonly IslandBlock[],
 ): void {
@@ -81,7 +94,10 @@ export function reopenComposer(
 	if (typing.anchor === undefined) return;
 	const target = blockAtLine(deps.planEl, blocks, typing.anchor);
 	if (!target) return;
-	deps.open({ wrap: target.wrap, block: target.block }, quote, typing.text);
+	deps.open({ wrap: target.wrap, block: target.block }, quote, typing.text, {
+		...(typing.intent === undefined ? {} : { intent: typing.intent }),
+		...(typing.scope === undefined ? {} : { scope: typing.scope }),
+	});
 	// A composer reopened at its first character reads as a different sentence, so the caret goes
 	// back where the reader left it — once the block exists again, which is after the open above.
 	if (typing.caret === undefined) return;
