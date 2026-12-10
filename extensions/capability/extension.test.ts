@@ -47,7 +47,7 @@ function result(text: string, options: { isError?: boolean; exitCode?: number } 
 }
 
 describe("the gate", () => {
-	test("refuses a program, in three lines, and names the tools", async () => {
+	test("refuses a program, in three lines, and names what to use instead", async () => {
 		const { fake, ctx } = session();
 		const answer = await gate(fake, ctx, "bash", { command: "python3 -c 'print(1)'" });
 		expect(answer?.block).toBe(true);

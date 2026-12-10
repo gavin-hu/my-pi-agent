@@ -8,7 +8,7 @@
 
 import { describe, expect, test } from "bun:test";
 import { refusal } from "./packet.ts";
-import { COMMANDS, hintFor } from "./register.ts";
+import { COMMANDS } from "./register.ts";
 import type { Family, Fragment } from "./shape.ts";
 
 const fragment = (family: Family, quote = "python3 -c print(1)", extra: Partial<Fragment> = {}): Fragment => ({
@@ -52,21 +52,15 @@ describe("every refusal", () => {
 });
 
 describe("the replacement", () => {
-	test("is the register's tool when the command is about a document", () => {
-		const command = "python3 -c print(open('report.pdf').read())";
-		const text = refusal(fragment("program", command), hintFor(command));
-		expect(text.split("\n")[1]).toBe("use `read_doc` for that.");
-	});
-
-	test("is the register's command, with the line that brings it, for an image", () => {
+	test("is the install line, for a program whose subject the register knows", () => {
 		const text = refusal(fragment("program", "resize a.png"), COMMANDS[0]);
 		expect(text.split("\n")[1]).toBe("`magick` does that: `brew install imagemagick` if it is missing.");
 	});
 
+	const familyAnswer = "use the tool that owns the job — `read` to look, `edit` to change — and ask if there is none.";
+
 	test("is the family's own answer when the register has nothing to offer", () => {
-		expect(refusal(fragment("program", "python3 -c 1 + 1")).split("\n")[1]).toBe(
-			"use `read` to look at a file, `edit` to change one, `grep` to search.",
-		);
+		expect(refusal(fragment("program", "python3 -c 1 + 1")).split("\n")[1]).toBe(familyAnswer);
 	});
 
 	test("ignores a hint for an edit, because the edit is the problem, not the subject", () => {
@@ -76,7 +70,7 @@ describe("the replacement", () => {
 
 	test("answers a wrapper with the family of what it hid", () => {
 		const text = refusal(fragment("unwrapped", "bash -c 'python3 -c 1'", { inner: "python3 -c 1", inside: "program" }));
-		expect(text.split("\n")[1]).toBe("use `read` to look at a file, `edit` to change one, `grep` to search.");
+		expect(text.split("\n")[1]).toBe(familyAnswer);
 	});
 
 	test("answers a wrapper that hid an edit with the edit advice", () => {
