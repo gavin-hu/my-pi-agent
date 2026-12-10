@@ -68,7 +68,7 @@ review filed — each naming the section it is about, so the body stays the plan
 ## Domain Rules & State…         optional: invariant, `A -> B`, role, idempotency key
 ## Data & Interface Contracts    type, payload, event, schema — or `— none: why`
 ## Edge Cases & Failure Modes    a bullet each, ending `— guard: <what stops it>`, or `— none: why`
-## Definition of Done            `— keeps:`/`— reproduces:` with its two readings, then claims
+## Definition of Done            `— keeps:`/`— reproduces:` as `now → after`, then claims
 ## Execution Steps               one outcome per top-level item, each ending `— gate: cmd | judged`
 ## File Changes                   composed from the `— files:` marks: + added, ~ changed, − removed
 ```
