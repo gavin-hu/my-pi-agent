@@ -84,6 +84,10 @@ export function slottedProfileDirs(root: string): string[] {
 		if (!name.startsWith(SLOT_PREFIX)) continue;
 		found.push(...profileDirs(join(slots, name)));
 	}
+	// A run that never got a seat boots outside the slot indices, into a directory of the machine's
+	// own (`browser.ts`'s `profileDirOf`). Its profile is as much debris as a slotted one, so the same
+	// floor governs it — the difference is only which directory holds it.
+	found.push(...profileDirs(join(slots, "outside")));
 	return found;
 }
 
