@@ -5,8 +5,9 @@
  * gate becomes a coin toss. The three lines are the ones a reader needs, in the order a reader needs
  * them: what the call was, what to use instead, and how to leave the gate if the answer is wrong.
  *
- * The replacement is looked up in the register rather than written here, so the sentence the model is
- * refused with and the contract it was taught name the same tools. A hint only applies to a program,
+ * The replacement is looked up in the register rather than written here, so a refusal names what the
+ * pack actually ships — the tool that owns the subject (`pdf` → `read_doc`) or the install line that
+ * brings the program — instead of a sentence invented per family. A hint only applies to a program,
  * because "use `magick`" is not an answer to `sed -i`: the edit is the problem there, not the subject.
  *
  * Value-only: a fragment and a row in, a string out.

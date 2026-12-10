@@ -1,33 +1,44 @@
 /**
- * The register's own invariants: the roster is covered, the two tables agree, and the contract says
- * exactly what they say.
+ * The register's own invariants: the install lines are usable, the contract is an index rather than an
+ * inventory, and the hint a refusal carries is the register's.
  *
- * The first one matters most. A tool this pack registers with no row is a verb the model is never told
- * about, which is how the scripting starts; the rest keep the contract and the refusal from
- * disagreeing, which is the failure the single table exists to prevent.
+ * The shape pin is the one that matters now. The contract used to print a roster of the session's
+ * tools, and a hand-kept copy of a list the harness owns drifts — it named five tools a session did
+ * not have. So the suite holds the copy gone: five lines, three labels, and no `tools` line for one
+ * to grow back on.
  */
 
 import { describe, expect, test } from "bun:test";
-import { COMMANDS, contractText, EXEMPT, hintFor, TOOLS, unclaimed } from "./register.ts";
+import { COMMANDS, contractText, hintFor } from "./register.ts";
 
-describe("the roster", () => {
-	test("every tool this pack registers has a row or a written reason", () => {
-		const roster = [...TOOLS.map((tool) => tool.name), ...Object.keys(EXEMPT)];
-		expect(unclaimed(roster)).toEqual([]);
+describe("the contract", () => {
+	const text = contractText();
+	const lines = text.split("\n");
+
+	test("opens with the one rule, and stays an index", () => {
+		expect(lines[0]).toBe("Capabilities: use a tool before a shell command.");
+		expect(lines[1]).toBe("");
+		expect(text.length).toBeLessThanOrEqual(1_100);
 	});
 
-	test("no tool is both a row and exempt", () => {
-		const named = new Set(TOOLS.map((tool) => tool.name));
-		expect(Object.keys(EXEMPT).filter((name) => named.has(name))).toEqual([]);
+	test("is the header, the refused families, the installs and the door — and nothing else", () => {
+		expect(lines.length).toBe(5);
+		for (const label of ["refused", "missing", "escape"]) {
+			expect(lines.filter((line) => line.startsWith(label)).length).toBe(1);
+		}
 	});
 
-	test("no name is registered twice", () => {
-		const names = TOOLS.map((tool) => tool.name);
-		expect(new Set(names).size).toBe(names.length);
+	test("names no tool, because the harness prints the session's own tool block", () => {
+		expect(lines.some((line) => line.startsWith("tools"))).toBe(false);
 	});
 
-	test("every verb is one line, because it is read in a refusal", () => {
-		expect([...TOOLS, ...COMMANDS].filter((row) => row.verb.includes("\n"))).toEqual([]);
+	test("names every install line the register carries", () => {
+		for (const command of COMMANDS) expect(text.includes(command.name)).toBe(true);
+	});
+
+	test("names the two escapes the command offers", () => {
+		expect(text.includes("/capability snippets")).toBe(true);
+		expect(text.includes("/capability off")).toBe(true);
 	});
 });
 
@@ -43,32 +54,14 @@ describe("the install lines", () => {
 	test("non-empty, because a command row with no way to install it is a dead end", () => {
 		expect(COMMANDS.filter((command) => command.install.trim() === "")).toEqual([]);
 	});
-});
 
-describe("the contract", () => {
-	const text = contractText();
-
-	test("opens with the one rule and the names, and stays an index", () => {
-		const lines = text.split("\n");
-		expect(lines[0]).toBe("Capabilities: use a tool before a shell command.");
-		expect(lines[1]).toBe("");
-		expect(text.length).toBeLessThanOrEqual(1_100);
+	test("no program is listed twice", () => {
+		const names = COMMANDS.map((command) => command.name);
+		expect(new Set(names).size).toBe(names.length);
 	});
 
-	test("carries the four labels exactly once each", () => {
-		for (const label of ["tools", "refused", "missing", "escape"]) {
-			expect(text.split("\n").filter((line) => line.startsWith(label)).length).toBe(1);
-		}
-	});
-
-	test("names every tool and every install line the register carries", () => {
-		for (const tool of TOOLS) expect(text.includes(tool.name)).toBe(true);
-		for (const command of COMMANDS) expect(text.includes(command.name)).toBe(true);
-	});
-
-	test("names the two escapes the command offers", () => {
-		expect(text.includes("/capability snippets")).toBe(true);
-		expect(text.includes("/capability off")).toBe(true);
+	test("every verb is one line, because it is read in a refusal", () => {
+		expect(COMMANDS.filter((row) => row.verb.includes("\n"))).toEqual([]);
 	});
 });
 
