@@ -18,6 +18,11 @@ import {
 	openBoardBrowser,
 } from "../../../test/helpers/board-browser.ts";
 import type { ElementLike } from "../../../test/helpers/board-dom.ts";
+
+/** A mission, with the one child this suite reads: `ElementLike` reads attributes and text alone. */
+interface Mission extends ElementLike {
+	querySelector(selector: string): ElementLike | null;
+}
 import { seedWorkingBoard } from "../../../test/helpers/board-fixture.ts";
 import type { RosterSession } from "../../../lib/record/session/roster.ts";
 import type { Actor } from "../../../lib/record/board/contract.ts";
@@ -69,7 +74,7 @@ describe.skipIf(CHROME === undefined)("the Agents column's own facts", () => {
 		// One mission in the column says a reason, because one card is parked: the park is the only reason
 		// the roster is owed — an unsigned run and a note are the lane's own state, and they stay off a scan.
 		const lines = await page.$$eval(".board-team__mission", (nodes) =>
-			Array.from(nodes as unknown as ArrayLike<ElementLike>, (node) => ({
+			Array.from(nodes as unknown as ArrayLike<Mission>, (node) => ({
 				lane: node.getAttribute("data-lane"),
 				why: node.querySelector(".board-team__mission-why")?.textContent ?? "",
 			})),
