@@ -441,7 +441,9 @@ export interface SpotContext {
 /** The sentence a red check earns from the card's own command: failed, or outlived its bound. */
 function cardFailure(card: Card, cmd: string, failure: VerifyOutcome): string {
 	const tail = outputLine(failure);
-	const sentence = failure.killed ? killedSpotCheck(card, cmd, VERIFY_TIMEOUT_MS) : failedSpotCheck(card, cmd, failure.exit);
+	const sentence = failure.killed
+		? killedSpotCheck(card, cmd, VERIFY_TIMEOUT_MS)
+		: failedSpotCheck(card, cmd, failure.exit);
 	// The tail is what says why, and it rides the sentence as one clip rather than a second line.
 	return tail === undefined ? sentence : `${sentence} — ${tail}`;
 }
