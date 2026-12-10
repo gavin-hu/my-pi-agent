@@ -10,10 +10,9 @@ import { afterAll, afterEach, describe, expect, test } from "bun:test";
 import { mkdirSync, realpathSync, writeFileSync } from "node:fs";
 import { createConnection } from "node:net";
 import { join } from "node:path";
-import { type RepeatTimer } from "../../../../lib/host/timer.ts";
 import { DEFAULT_CONFIG, LIVE_MAX_CLIENTS, type ServeConfig } from "../../config/browse.ts";
 import { createGitDiff, type DiffList, type GitDiffProvider } from "../../diff/repo.ts";
-import { changeIndexOf, createLiveChannel, createLiveStatus, frameOf, type LiveClient } from "./live.ts";
+import { changeIndexOf, createLiveStatus } from "./live.ts";
 import { handleRequest, type ServeContext } from "./router.ts";
 import { FILES_BASE, type FileServer } from "./server.ts";
 import type { ServeResponse } from "../../../../lib/surface/http/index.ts";
@@ -21,7 +20,6 @@ import { createFakePi } from "../../../../test/helpers/fakes.ts";
 import { makeClock } from "../../../../test/helpers/clock.ts";
 import { useEnv } from "../../../../test/helpers/env.ts";
 import { makeFixture, servePage, type Fixture } from "../../../../test/helpers/fixtures/file-browse.ts";
-import { settle } from "../../../../test/helpers/process.ts";
 
 const env = useEnv({ PI_WORKTREE_ROOT: undefined });
 afterAll(() => env.restore());
@@ -559,123 +557,6 @@ describe("live snapshot", () => {
 	test("never reports a negative uptime", async () => {
 		const status = createLiveStatus({ startedAt: 5_000, requests: () => 0, now: () => 1_000 });
 		expect((await status.snapshot()).uptimeMs).toBe(0);
-	});
-
-	test("frameOf is one named event carrying the snapshot as JSON", () => {
-		const snapshot = { uptimeMs: 5, requests: 1, git: { branch: "main" }, changes: null };
-		const frame = frameOf(snapshot);
-		expect(frame.startsWith("event: status\ndata: {")).toBe(true);
-		expect(frame.endsWith("}\n\n")).toBe(true);
-		expect(JSON.parse(frame.slice(frame.indexOf("{"), frame.lastIndexOf("}") + 1))).toEqual(snapshot);
-	});
-});
-
-/** A connected page that records what it was sent. */
-function liveClient(): LiveClient & { frames: string[]; ends: number } {
-	const record = {
-		frames: [] as string[],
-		ends: 0,
-		write: (frame: string) => {
-			record.frames.push(frame);
-		},
-		end: () => {
-			record.ends += 1;
-		},
-	};
-	return record;
-}
-
-/** A ticker that only fires when the test says so. */
-function fakeTimer(): { timer: RepeatTimer; fire(): Promise<void>; stops: number } {
-	let pending: (() => void) | undefined;
-	const state = {
-		stops: 0,
-		timer: ((_ms: number, tick: () => void) => {
-			pending = tick;
-			return () => {
-				pending = undefined;
-				state.stops += 1;
-			};
-		}) as RepeatTimer,
-		fire: async () => {
-			pending?.();
-			await settle();
-		},
-	};
-	return state;
-}
-
-const idle = { snapshot: async () => ({ uptimeMs: 0, requests: 0, git: null, changes: null }) };
-
-describe("live channel", () => {
-	test("refuses a page beyond its capacity and takes one back after a detach", async () => {
-		const channel = createLiveChannel({
-			status: idle,
-			intervalMs: 3000,
-			timer: fakeTimer().timer,
-			maxClients: 2,
-		});
-		expect(channel.atCapacity()).toBe(false);
-		const first = channel.attach(liveClient());
-		channel.attach(liveClient());
-		expect(channel.atCapacity()).toBe(true);
-		first();
-		expect(channel.atCapacity()).toBe(false);
-		channel.close();
-	});
-
-	test("sends the current status to a page as it attaches", async () => {
-		const status = createLiveStatus({ git: async () => ({ branch: "main" }), startedAt: 0, requests: () => 1 });
-		const channel = createLiveChannel({ status, intervalMs: 3000, timer: fakeTimer().timer });
-		const page = liveClient();
-		const detach = channel.attach(page);
-		await settle();
-		expect(page.frames).toHaveLength(1);
-		expect(page.frames[0]).toContain('"branch":"main"');
-		detach();
-		channel.close();
-	});
-
-	test("publishes one snapshot per tick to every attached page", async () => {
-		let reads = 0;
-		const status = {
-			snapshot: async () => {
-				reads += 1;
-				return { at: reads, uptimeMs: 0, requests: reads, git: null, changes: null };
-			},
-		};
-		const state = fakeTimer();
-		const channel = createLiveChannel({ status, intervalMs: 3000, timer: state.timer });
-		const first = liveClient();
-		const second = liveClient();
-		channel.attach(first);
-		channel.attach(second);
-		await settle();
-		await state.fire();
-		expect(reads).toBe(2);
-		expect(first.frames.length).toBeGreaterThanOrEqual(2);
-		expect(second.frames.length).toBe(first.frames.length);
-		channel.close();
-	});
-
-	test("stops the ticker with the last page and on close", async () => {
-		const state = fakeTimer();
-		const channel = createLiveChannel({ status: idle, intervalMs: 3000, timer: state.timer });
-		const first = liveClient();
-		const second = liveClient();
-		const detachFirst = channel.attach(first);
-		const detachSecond = channel.attach(second);
-		detachFirst();
-		expect(state.stops).toBe(0);
-		detachSecond();
-		expect(state.stops).toBe(1);
-		detachSecond();
-
-		const third = liveClient();
-		channel.attach(third);
-		channel.close();
-		expect(state.stops).toBe(2);
-		expect(third.ends).toBe(1);
 	});
 });
 

@@ -1,22 +1,18 @@
 /**
  * Live status for the browse pages.
  *
- * A page that stays open holds one event stream; this module builds the snapshot
- * it is sent, the frame that carries it, and the channel that fans it out on a
- * tick. A tick costs one `git status` and one `git diff --stat`: the providers'
+ * A page that stays open holds one event stream; this module builds the snapshot it
+ * is sent, and the registry in `lib/surface/stream` sends it on the cadence the mount
+ * asks for. A tick costs one `git status` and one `git diff --stat`: the providers'
  * 2 s memo only coalesces a tick with a page render in the same window, so the
- * cadence is what bounds the reads. Every read failure degrades to `null`: a
- * status feed must never be able to fail a page or the server that serves it.
+ * cadence is what bounds the reads. Every read failure degrades to `null`: a status
+ * feed must never be able to fail a page or the server that serves it.
  *
- * The channel opens no socket of its own — the caller hands it a `write`/`end`
- * pair — so the whole feed is tested without one.
+ * Nothing here opens a socket or keeps a clock: a snapshot is a value, so the whole
+ * feed is tested without either.
  */
 
 import { changeDirs } from "../../../../lib/surface/diff/status.ts";
-import type { EventSink } from "../../../../lib/surface/http/index.ts";
-import { defaultInterval, type RepeatTimer } from "../../../../lib/host/timer.ts";
-import { eventFrame } from "../../../../lib/surface/stream/server.ts";
-import { LIVE_MAX_CLIENTS } from "../../config/browse.ts";
 import type { DiffList, GitDiffProvider, GitStatus, GitStatusProvider } from "../../diff/repo.ts";
 import { changeRevision } from "./rev.ts";
 
@@ -134,116 +130,6 @@ export function createLiveStatus(options: LiveStatusOptions): LiveStatusSource {
 				git,
 				changes: index ? changesOf(index) : null,
 			};
-		},
-	};
-}
-
-/** One server-sent event carrying a snapshot. */
-export function frameOf(snapshot: LiveSnapshot): string {
-	return eventFrame(JSON.stringify(snapshot), "status");
-}
-
-/**
- * The one-off frame that tells an open page its root moved under it.
- *
- * It is not a status frame and carries no status: the served root is what changed,
- * and a page cannot render a tree from a different root without loading it, so the
- * page reloads the document it is already on. The root is in the payload for the
- * log a page (or a test) prints, not because a page needs it to act.
- */
-export function movedFrameOf(root: string): string {
-	return eventFrame(JSON.stringify({ root }), "moved");
-}
-
-/** A connected page, as the channel writes it: the sink's two verbs. */
-export type LiveClient = EventSink;
-
-export interface LiveChannelOptions {
-	/** What each frame carries. */
-	status: LiveStatusSource;
-	/** How far apart the frames are, in ms. */
-	intervalMs: number;
-	/** How many pages may attach at once; defaults to `LIVE_MAX_CLIENTS`. */
-	maxClients?: number;
-	/** Timer seam; defaults to an unref'd interval. */
-	timer?: RepeatTimer;
-}
-
-/** The fan-out for one server: pages attach, ticks publish, close ends them. */
-export interface LiveChannel {
-	/** Add a connected page, send it the current status, and return its detach. */
-	attach(client: LiveClient): () => void;
-	/** End every connected page, and stop the ticker. */
-	close(): void;
-	/**
-	 * Whether another page must be refused. The caller asks before it opens the
-	 * stream, so a refusal never has to take back a head it already wrote.
-	 */
-	atCapacity(): boolean;
-	/**
-	 * Write one frame to every attached page, outside the tick. The server uses it
-	 * for a fact that is not a status snapshot — the root moving under its pages.
-	 */
-	announce(frame: string): void;
-}
-
-/**
- * Build a channel for one server. The ticker runs only while at least one page is
- * attached, so an idle server does no status work at all; the last page leaving
- * parks it and the next page starts it again. What happens to a server nobody is
- * reading — the idle grace and the close it leads to — is the server's policy, so
- * the caller hands it to its own mount instead of configuring it
- * here.
- */
-export function createLiveChannel(options: LiveChannelOptions): LiveChannel {
-	const timer = options.timer ?? defaultInterval;
-	const maxClients = options.maxClients ?? LIVE_MAX_CLIENTS;
-	const clients = new Set<LiveClient>();
-	let cancel: (() => void) | undefined;
-	let inFlight = false;
-
-	const stop = (): void => {
-		cancel?.();
-		cancel = undefined;
-	};
-
-	const send = (frame: string): void => {
-		for (const client of clients) client.write(frame);
-		if (clients.size === 0) stop();
-	};
-
-	// One snapshot serves every attached page, so a tick is one git read and one
-	// serialization however many tabs are open.
-	const publish = async (): Promise<void> => {
-		if (inFlight) return;
-		inFlight = true;
-		try {
-			send(frameOf(await options.status.snapshot()));
-		} finally {
-			inFlight = false;
-		}
-	};
-
-	return {
-		attach(client) {
-			clients.add(client);
-			cancel ??= timer(options.intervalMs, () => void publish());
-			void publish();
-			return () => {
-				if (!clients.delete(client)) return;
-				if (clients.size === 0) stop();
-			};
-		},
-		close() {
-			stop();
-			for (const client of clients) client.end();
-			clients.clear();
-		},
-		atCapacity() {
-			return clients.size >= maxClients;
-		},
-		announce(frame) {
-			send(frame);
 		},
 	};
 }
