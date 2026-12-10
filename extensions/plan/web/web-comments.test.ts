@@ -63,6 +63,56 @@ describe.skipIf(REVIEW_CHROME === undefined)("a note written on the page", () =>
 		}
 	});
 
+	test("the card is a layer over the words, not a child of the document", async () => {
+		const local = await mountReview(REVIEW_PAGE);
+		const page = await openReview(browser, local.url);
+		try {
+			await page.click('#plan .bf-block[data-line="4"] .bf-block__add');
+			await page.waitForSelector(".bf-layer .bf-composer", { timeout: REVIEW_PAINT_MS });
+			// The document holds no copy of the card: it is the pane's layer, beside the blocks, and
+			// the layer is the only box that floats — a click on a word under it still reaches the word.
+			expect(await page.$$eval("#plan .bf-composer", (nodes) => nodes.length)).toBe(0);
+			expect(await page.$$eval(".bf-layer .bf-composer[data-line][data-flip]", (nodes) => nodes.length)).toBe(1);
+			// The layer takes no clicks of its own, so a word under the card is still the reader's.
+			expect(await page.$$eval(".bf-layer", (nodes) => nodes.map((node) => node.tagName))).toEqual(["DIV"]);
+		} finally {
+			await local.close();
+		}
+	});
+
+	test("a selection anchors the card to its words, and the block does not move", async () => {
+		const local = await mountReview(REVIEW_PAGE);
+		const page = await openReview(browser, local.url);
+		try {
+			// Select the words of the block the note will be about, as a reader dragging across them does.
+			// Written as a string so the browser's own globals stay the browser's: this suite's
+			// TypeScript has no DOM lib, which is why every other case drives the page through selectors.
+			await page.evaluate(`(() => {
+				const wrap = document.querySelector('#plan .bf-block[data-line="4"]');
+				const walker = document.createTreeWalker(wrap, NodeFilter.SHOW_TEXT, null);
+				const node = walker.nextNode();
+				const range = document.createRange();
+				range.setStart(node, 0);
+				range.setEnd(node, Math.min(12, node.data.length));
+				const selection = window.getSelection();
+				selection.removeAllRanges();
+				selection.addRange(range);
+			})()`);
+			const picked = String((await page.evaluate("window.getSelection().toString()")) ?? "");
+			expect(picked.trim()).not.toBe("");
+			const before = (await page.locator('#plan .bf-block[data-line="4"]').boundingBox())?.y ?? 0;
+			await page.click('#plan .bf-block[data-line="4"] .bf-block__add');
+			await page.waitForSelector(".bf-layer .bf-composer[data-offset]", { timeout: REVIEW_PAINT_MS });
+			const after = (await page.locator('#plan .bf-block[data-line="4"]').boundingBox())?.y ?? 0;
+			// The quote is the words the reader picked, and the anchor names them by offsets, not by line.
+			expect(await page.textContent(".bf-quote-chip")).toContain(picked.trim());
+			// A floating card reflows nothing: the document under it keeps its geometry.
+			expect(Math.abs(after - before)).toBeLessThan(1);
+		} finally {
+			await local.close();
+		}
+	});
+
 	test("posts the record a save stores, with the section and the quote", async () => {
 		const session = await start("# Plan\n\n## Context\n\nA paragraph.\n");
 		const posted = postedNote("context", "say which flag", { quote: "Ship behind a flag." });

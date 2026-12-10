@@ -20,7 +20,12 @@ import { type KeyHint, keysSheet, liveChip, reloadChip, tabStrip, tabTitle } fro
 import { pageFrame } from "../../../lib/surface/page/frame.ts";
 import { coarsePointer, hoverless, motionAllowed } from "../../../lib/surface/web/media.ts";
 import { pageSheet } from "../../../lib/surface/web/sheet.ts";
-import { collapsedShell, SIDEBAR_COLLAPSE_MAX, WEB_NOTES_CSS } from "../../../lib/surface/web/shell.ts";
+import {
+	collapsedShell,
+	SIDEBAR_COLLAPSE_MAX,
+	WEB_LAYER_CSS,
+	WEB_NOTES_CSS,
+} from "../../../lib/surface/web/shell.ts";
 import type { ReviewRole } from "../types.ts";
 import { type KeySurface, keyRows } from "./web-keys.ts";
 import type { ReviewPageData } from "./web-payload.ts";
@@ -51,6 +56,7 @@ export const MORE_ACTIONS_MAX = 640;
 /** Page styles: the kit's four layers, then the review's own rules. */
 export const REVIEW_CSS = pageSheet(
 	`${WEB_NOTES_CSS}
+${WEB_LAYER_CSS}
 /* The document is the kit's Markdown body: text reads at the kit's measure, data may take the wide
    column, and this page adds the rail's gutter to the one box that carries it. --review-measure is
    this page's name for the kit's wide width, so the promise and the comment threads line up with

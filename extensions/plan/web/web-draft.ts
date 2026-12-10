@@ -81,6 +81,19 @@ export interface ComposerCapture {
 	/** What the reader had chosen: a restore that dropped this would file a refine as a note. */
 	intent?: string;
 	scope?: string;
+	/** The selection's character range in the block, so the card lands on the same words again. */
+	offset?: [number, number];
+}
+
+/** The selection's range in the block, as the card carries it: "start-end", or nothing. */
+export function offsetOf(composer: ClientNode): [number, number] | undefined {
+	const raw = composer.getAttribute("data-offset") ?? "";
+	const pair = raw.split("-");
+	if (pair.length !== 2) return undefined;
+	const start = Number(pair[0]);
+	const end = Number(pair[1]);
+	if (!Number.isFinite(start) || !Number.isFinite(end) || end <= start) return undefined;
+	return [start, end];
 }
 
 /**
@@ -118,13 +131,15 @@ export function captureComposer(planEl: ClientNode | null): ComposerCapture | un
 	const caret = area && typeof area.selectionStart === "number" ? area.selectionStart : text.length;
 	const quote = composer.getAttribute("data-quote") ?? "";
 	const chosen = chosenOf(composer);
+	const offset = offsetOf(composer);
 	const box = area && area.closest ? area.closest(".bf-comments") : null;
-	if (!box) return { quote, text, caret, ...chosen };
-	const anchor = Number(box.getAttribute("data-line"));
-	return anchor >= 0 ? { anchor, quote, text, caret, ...chosen } : { quote, text, caret, ...chosen };
+	const line = box ? Number(box.getAttribute("data-line")) : Number(composer.getAttribute("data-line"));
+	const anchor = Number.isFinite(line) && line >= 0 ? line : undefined;
+	const rest = { quote, text, caret, ...chosen, ...(offset === undefined ? {} : { offset }) };
+	return anchor === undefined ? rest : { anchor, ...rest };
 }
 
 /** The draft's rules as source, for the client bundle. */
-export const WEB_DRAFT_JS = [draftTextarea, guardDraft, editingCard, chosenOf, captureComposer]
+export const WEB_DRAFT_JS = [draftTextarea, guardDraft, editingCard, chosenOf, offsetOf, captureComposer]
 	.map(pageSource)
 	.join("\n\n");

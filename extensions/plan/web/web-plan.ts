@@ -19,7 +19,6 @@
 
 import { pageSource } from "../../../lib/base/text.ts";
 import type { ClientNode } from "../../../lib/surface/page/client/dom.ts";
-import type { ComposerDeps } from "./web-composer.ts";
 import type { BandLine } from "../doc/contract.ts";
 import { blockElements, type IslandBlock, setActive } from "./web-blocks.ts";
 import type { SectionWatch } from "./web-outline.ts";
@@ -61,8 +60,6 @@ export interface PlanRenderDeps {
 	 * composer and no route to send one, so its rail carries the count and no button.
 	 */
 	canComment?(): boolean;
-	/** The composer lifecycle, for the close a repaint begins with. */
-	composer(): ComposerDeps;
 	/** The block's content, from the Markdown half. */
 	renderBlock(wrap: ClientNode, block: IslandBlock): void;
 	/**
@@ -169,7 +166,6 @@ export function promiseBand(lines: readonly BandLine[]): ClientNode {
 
 export function renderPlanFrame(
 	deps: PlanRenderDeps,
-	closePlan: () => void,
 	watch: (planEl: ClientNode | null, list: ClientNode | null, previous: SectionWatch | null) => SectionWatch | null,
 	previousWatch: SectionWatch | null,
 ): SectionWatch | null {
@@ -185,7 +181,8 @@ export function renderPlanFrame(
 		deps.focused !== planEl &&
 		(planEl.contains(deps.focused) || (threadsEl !== planEl && threadsEl.contains(deps.focused)))
 	);
-	closePlan();
+	// Nothing is closed here: the composer is a layer beside the document, so a frame replaces the
+	// blocks and leaves the card that is being written in alone. The client re-places it afterwards.
 	const scrollTop = planEl.scrollTop;
 	const threadsScroll = threadsEl === planEl ? scrollTop : threadsEl.scrollTop;
 	planEl.replaceChildren();
