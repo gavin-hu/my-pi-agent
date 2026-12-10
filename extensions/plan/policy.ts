@@ -15,9 +15,18 @@
  */
 
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
-import { type Mode, type Policy, pinReadOnlySubagent, stack, WORKSPACE_READERS } from "../../lib/host/policy.ts";
+import {
+	type Judge,
+	type Mode,
+	type Policy,
+	pinReadOnlySubagent,
+	stack,
+	WORKSPACE_READERS,
+} from "../../lib/host/policy.ts";
+import { GIT_VERBS, isReadAction } from "../../lib/record/workflow/actions.ts";
 import {
 	EDIT_TOOL,
+	GIT_TOOL,
 	GOAL_TOOL,
 	QUESTION_TOOL,
 	SUBAGENT_TOOL,
@@ -57,8 +66,27 @@ export const BLOCKED_GUIDANCE =
 	"Reads still work (`read`, `grep`, `ls`, and the `git` tool). Leave the mode with `plan` action `cancel`.";
 
 /**
- * Plan mode as data: `none` and nothing else granted, write and edit denied outright, one judge for the
- * only capability that can write and can be constrained, the hint door open (this mode is a read-only
+ * The `git` tool's write half, as the mode's own rule.
+ *
+ * The tool is one surface over sixteen verbs, so its class cannot separate the reader from the writer:
+ * the grant keeps it visible, and this judge is what refuses a write while planning. An absent action is
+ * not this judge's question — `action` is required, so the host refuses such a call before `execute` —
+ * and the hatch the mode appends is the sentence that says how to leave, so this one does not repeat it.
+ */
+const GIT_JUDGE: Judge = {
+	tools: [GIT_TOOL],
+	clause: "`git`: the ten readers only.",
+	admit: (input) => {
+		const action = (input as { action?: unknown } | undefined)?.action;
+		if (action === undefined || isReadAction(GIT_VERBS, action)) return undefined;
+		const verb = typeof action === "string" ? `\`${action}\`` : "that call";
+		return `\`git\` ${verb} changes the repository.`;
+	},
+};
+
+/**
+ * Plan mode as data: `none` and nothing else granted, write and edit denied outright, two judges for the
+ * capabilities that can write and can be constrained, the hint door open (this mode is a read-only
  * *tool* gate, and the door reads the published schema beside the hint), and the exit hatch every
  * refusal ends with.
  *
@@ -73,7 +101,7 @@ export function planMode(pi: Pick<ExtensionAPI, "getAllTools">): Mode {
 		deny: ALWAYS_BLOCKED_TOOLS,
 		annotations: true,
 		hatch: BLOCKED_GUIDANCE,
-		judges: [{ tools: [SUBAGENT_TOOL], clause: "", admit: (input) => pinReadOnlySubagent(pi, input) }],
+		judges: [{ tools: [SUBAGENT_TOOL], clause: "", admit: (input) => pinReadOnlySubagent(pi, input) }, GIT_JUDGE],
 	};
 }
 

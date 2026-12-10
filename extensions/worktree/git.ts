@@ -14,6 +14,8 @@ import {
 	defaultBranch as sharedDefaultBranch,
 	gitCommonDir,
 	hasCommits as sharedHasCommits,
+	LITERAL_PATHSPECS,
+	NO_TERMINAL_PROMPT,
 	repoRootFor,
 	revParse,
 	type RunGitOptions,
@@ -40,12 +42,6 @@ async function gitOutcome(pi: ExtensionAPI, args: string[], cwd: string): Promis
 	if (result.code === 0) return { ok: true, stdout: result.stdout };
 	return { ok: false, code: result.code, error: (result.stderr || result.stdout).trim() };
 }
-
-/**
- * A network fetch: terminal prompting is disabled through the runner's env seam,
- * so a credentials prompt fails fast instead of hanging until its timeout.
- */
-const NO_TERMINAL_PROMPT: GitCallOptions = { env: { GIT_TERMINAL_PROMPT: "0" } };
 
 /** Absolute path of the repository root containing `cwd`, or undefined when not a git repo. */
 export async function repoRoot(pi: ExtensionAPI, cwd: string): Promise<string | undefined> {
@@ -83,7 +79,7 @@ export async function resolveBaseRef(
 		if (config.fetchRemote && (await fetchStale(pi, repoRoot))) {
 			// Never block on credentials: treat an error or timeout as "keep using the cache".
 			await git(pi, ["fetch", "--no-tags", "origin", branch], repoRoot, {
-				...NO_TERMINAL_PROMPT,
+				env: NO_TERMINAL_PROMPT,
 				timeoutMs: config.fetchTimeoutMs,
 			});
 		}
@@ -147,7 +143,7 @@ export async function fetchPrRef(
 			: [`pull/${pr.number}/head`, `merge-requests/${pr.number}/head`];
 	for (const spec of specs) {
 		const result = await git(pi, ["fetch", "--no-tags", "origin", spec], repoRoot, {
-			...NO_TERMINAL_PROMPT,
+			env: NO_TERMINAL_PROMPT,
 			timeoutMs,
 		});
 		if (result.code === 0) return { ok: true };
@@ -266,13 +262,6 @@ export async function deleteBranch(
 }
 
 /**
- * Ask `check-ignore` with literal pathspecs off. Git refuses the question outright — exit 128,
- * "pathspec magic not supported by this command" — when `GIT_LITERAL_PATHSPECS` is set, as it is
- * in a Pi tool shell, and a refusal is not an answer.
- */
-const LITERAL_PATHS_OFF: GitCallOptions = { env: { GIT_LITERAL_PATHSPECS: "0" } };
-
-/**
  * Whether git ignores `path` in `dir`. Asks git rather than matching ignore
  * text, so a directory covered by a wider rule also counts as ignored.
  *
@@ -280,7 +269,7 @@ const LITERAL_PATHS_OFF: GitCallOptions = { env: { GIT_LITERAL_PATHSPECS: "0" } 
  * offering on a guess is how the managed directory came to be appended again every session.
  */
 export async function isIgnored(pi: ExtensionAPI, dir: string, path: string): Promise<boolean | undefined> {
-	const result = await git(pi, ["check-ignore", "-q", "--", path], dir, LITERAL_PATHS_OFF);
+	const result = await git(pi, ["check-ignore", "-q", "--", path], dir, { env: LITERAL_PATHSPECS });
 	if (result.code === 0) return true;
 	if (result.code === 1) return false;
 	return undefined;

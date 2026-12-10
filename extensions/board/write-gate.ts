@@ -39,6 +39,7 @@
 
 import { resolve } from "node:path";
 import { isInsideReal } from "../../lib/host/real-path.ts";
+import { GIT_VERBS } from "../../lib/record/workflow/actions.ts";
 import { type Card } from "../../lib/record/board/card.ts";
 import { cardRef } from "../../lib/record/board/card.ts";
 import { speaks } from "../../lib/record/board/sign.ts";
@@ -77,15 +78,26 @@ interface JudgedAction {
 }
 
 /**
+ * The `git` tool's two halves, read off its verb table rather than listed again here.
+ *
+ * The lane's question is "does this call do work in the tree", and the answer is the same `kind` the
+ * schema and the prompt read — so a verb added to the table lands on the right side of the gate in the
+ * same edit that publishes it.
+ */
+const GIT_WRITES = GIT_VERBS.actions.filter((verb) => GIT_VERBS.kind[verb] === "write");
+const GIT_READS = GIT_VERBS.actions.filter((verb) => GIT_VERBS.kind[verb] === "read");
+
+/**
  * The tools whose action decides whether a call runs a command, and the noun a refusal names.
  *
- * `job` and `watch` are the two ways to run one without `bash`: `job start` spawns a process, `job
- * send` drives its stdin, and `watch add` tails a command. Their other actions read a job already
- * on the books or clean one up — `kill`, `stop`, `clear` — and write no tree, so the lane has
- * nothing to say about them. Both lists are here rather than only the reads because a suite walks
- * them against each tool's own verb table: an action added later has to be classified, and the suite
- * fails until it is. Exported for that walk, which lives under `test/` because an extension's tests
- * may not import another extension's modules (`test/boundaries.test.ts`).
+ * `job`, `watch` and `git` are the three ways to work without `bash`: `job start` spawns a process,
+ * `job send` drives its stdin, `watch add` tails a command, and the six `git` writes change the tree,
+ * a ref or the remote. Their other actions read a job already on the books, clean one up, or read the
+ * repository — `kill`, `clear`, `status`, `log` — and write no tree, so the lane has nothing to say
+ * about them. Both lists are here rather than only the reads because a suite walks them against each
+ * tool's own verb table: an action added later has to be classified, and the suite fails until it is.
+ * Exported for that walk, which lives under `test/` because an extension's tests may not import another
+ * extension's modules (`test/boundaries.test.ts`).
  */
 export const ACTION_JUDGED: Record<string, JudgedAction> = {
 	[JOB_TOOL]: {
@@ -94,6 +106,7 @@ export const ACTION_JUDGED: Record<string, JudgedAction> = {
 		what: "a background command",
 	},
 	[WATCH_TOOL]: { runs: ["add"], reads: ["list", "status", "matches", "logs", "stop", "clear"], what: "a watcher" },
+	[GIT_TOOL]: { runs: GIT_WRITES, reads: GIT_READS, what: "a git write" },
 };
 
 /**
@@ -155,7 +168,7 @@ export const TOOL_LANES: Record<string, Verdict> = {
 	ls: { exempt: "lists a directory and writes nothing" },
 	[READ_DOC_TOOL]: { exempt: "reads a document and writes nothing" },
 	open_path: { exempt: "hands a path to the desktop and writes nothing" },
-	[GIT_TOOL]: { exempt: "a read-only git view — no verb GIT_VERBS names writes" },
+	[GIT_TOOL]: { judge: "action", action: ACTION_JUDGED[GIT_TOOL] },
 
 	[WEB_FETCH_TOOL]: { exempt: "writes the fetch cache, outside the checkout the round governs" },
 	[WEB_SEARCH_TOOL]: { exempt: "reads the network and writes no tree" },

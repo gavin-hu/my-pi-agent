@@ -88,7 +88,7 @@ Pi 通过 [`package.json`](./package.json) 里的 `pi` manifest 发现这些资�
 | [`serve`](./docs/extensions/serve.md) | — | 本会话唯一的 loopback 服务，`/board`、`/browse` 与 plan review 共用一个端口。 |
 | [`board`](./docs/extensions/board.md) | `board`、`card`、`/board`、`/lead` | 每个仓库一块共享看板：按 id 的卡片，以及签名的 lead。 |
 | [`team`](./docs/extensions/team.md) | `/team` | 轮次：谁在场，各自持有什么。 |
-| [`git`](./docs/extensions/git.md) | `git` | 只读查看仓库状态与历史，不需要 shell。 |
+| [`git`](./docs/extensions/git.md) | `git` | 无需 shell 的 git 读写。 |
 | [`context`](./docs/extensions/context.md) | `/context` | 显示上下文窗口的去向，并从报告中触发压缩。 |
 
 ### 保护你的工作
