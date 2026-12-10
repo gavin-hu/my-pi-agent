@@ -101,16 +101,54 @@ function splicedNames(text: string): string[] {
  * board's `skippedText` is imported from another module. A name declared twice is checked twice,
  * which fails loudly rather than passing the wrong body.
  */
-function bodies(): Map<string, { file: string; text: string }[]> {
-	const found = new Map<string, { file: string; text: string }[]>();
+function bodies(): Map<string, Resolved[]> {
+	return bodiesIn(sources());
+}
+
+/**
+ * Every source module a bundle can come from, as path → text.
+ *
+ * The shape `pageSource` works on, and the one the checks below are written against: a synthetic
+ * case is a record of two strings, and the real tree is the same record filled from disk.
+ */
+function sources(): Record<string, string> {
+	const found: Record<string, string> = {};
 	for (const root of [libDir, extensionsDir]) {
-		for (const file of sourceFiles(root)) {
-			const text = textOf(file);
-			for (const match of text.matchAll(/(?:export )?(?:async )?function ([A-Za-z_$][\w$]*)\s*\(/g)) {
-				const name = match[1] ?? "";
-				const body = bodyAfter(text, (match.index ?? 0) + match[0].length);
-				found.set(name, [...(found.get(name) ?? []), { file: relative(file), text: body }]);
-			}
+		for (const file of sourceFiles(root)) found[relative(file)] = textOf(file);
+	}
+	return found;
+}
+
+/**
+ * The index of a function's opening brace, past a return type that opens with one.
+ *
+ * `draftTextarea(planEl): { value: string; focus(): void } | null { … }` has two braces before its
+ * body, and the first one is a type: the check below sent that 24-character type to every rule in
+ * this file as if it were the body. A brace a return type opens is preceded by `:`, `|`, `&` or
+ * `<`; a body's is preceded by the parameter list or the type's last word.
+ */
+function bodyStart(text: string, from: number): number {
+	for (let at = text.indexOf("{", from); at >= 0; at = text.indexOf("{", at + 1)) {
+		let back = at - 1;
+		while (back >= from && /\s/.test(text[back] ?? "")) back--;
+		const before = text[back] ?? "";
+		if (before === ":" || before === "|" || before === "&" || before === "<") continue;
+		return at;
+	}
+	return from;
+}
+
+/** Every function body in a record of sources, by name; the disk's `bodies()` is this over the tree. */
+function bodiesIn(input: Readonly<Record<string, string>>): Map<string, Resolved[]> {
+	const found = new Map<string, Resolved[]>();
+	for (const file of Object.keys(input).sort()) {
+		const text = input[file] ?? "";
+		for (const match of text.matchAll(/(?:export )?(?:async )?function ([A-Za-z_$][\w$]*)\s*\(/g)) {
+			const name = match[1] ?? "";
+			const from = (match.index ?? 0) + match[0].length;
+			const opens = bodyStart(text, from);
+			const body = bodyAfter(text, opens);
+			found.set(name, [...(found.get(name) ?? []), { file, text: body, head: text.slice(match.index ?? 0, opens) }]);
 		}
 	}
 	return found;
@@ -125,7 +163,7 @@ function bodies(): Map<string, { file: string; text: string }[]> {
  * `bun` strips a body's comments out of `String(fn)` and the host keeps them. This reads the
  * source, so a comment counts.
  */
-function holes(found: readonly Splice[], index: ReadonlyMap<string, { file: string; text: string }[]>): string[] {
+function holes(found: readonly Splice[], index: ReadonlyMap<string, readonly Resolved[]>): string[] {
 	const offenders: string[] = [];
 	for (const splice of found) {
 		for (const name of splicedNames(splice.text)) {
@@ -139,10 +177,7 @@ function holes(found: readonly Splice[], index: ReadonlyMap<string, { file: stri
 }
 
 /** The spliced bodies that spell a form the rewrite eats, as `file: name writes form`. */
-function underscoreFields(
-	found: readonly Splice[],
-	index: ReadonlyMap<string, { file: string; text: string }[]>,
-): string[] {
+function underscoreFields(found: readonly Splice[], index: ReadonlyMap<string, readonly Resolved[]>): string[] {
 	const offenders: string[] = [];
 	for (const splice of found) {
 		for (const name of splicedNames(splice.text)) {
@@ -156,10 +191,7 @@ function underscoreFields(
 }
 
 /** The spliced bodies that spell a form `.replace` reads in its replacement, as `file: name spells form`. */
-function replacementForms(
-	found: readonly Splice[],
-	index: ReadonlyMap<string, { file: string; text: string }[]>,
-): string[] {
+function replacementForms(found: readonly Splice[], index: ReadonlyMap<string, readonly Resolved[]>): string[] {
 	const offenders: string[] = [];
 	for (const splice of found) {
 		for (const name of splicedNames(splice.text)) {
@@ -170,6 +202,19 @@ function replacementForms(
 		}
 	}
 	return offenders.sort();
+}
+
+/**
+ * One function as the checks read it: the body, and the signature that precedes it.
+ *
+ * The signature is what says which names the body takes for itself — `render(deps, helper)` binds
+ * `helper` — so a name the body shadows is never mistaken for a helper it calls.
+ */
+interface Resolved {
+	file: string;
+	text: string;
+	/** From the declaration's name to the body's opening brace, so its parameters are read. */
+	head?: string;
 }
 
 /** Every page-bound constant in the tree, in file order. */
@@ -244,6 +289,120 @@ function unrouted(found: readonly Splice[], functions: ReadonlySet<string>): str
 				offenders.push(
 					`${splice.file}:${splice.line}: \`String(${match[1]})\`; a body crosses as \`pageSource(${match[1]})\``,
 				);
+			}
+		}
+	}
+	return offenders.sort();
+}
+
+/** One page-bound declaration, and the names it hands the page. */
+interface Carried {
+	file: string;
+	line: number;
+	names: string[];
+}
+
+/** Every `*_JS` declaration in a record of sources, with the names it splices, in path order. */
+function spliceDeclarations(input: Readonly<Record<string, string>>): Carried[] {
+	const found: Carried[] = [];
+	for (const file of Object.keys(input).sort()) {
+		const lines = (input[file] ?? "").split("\n");
+		lines.forEach((line, index) => {
+			if (!/^export const \w+_JS\s*=/.test(line)) return;
+			const splice = spliceAt(file, lines, index);
+			found.push({ file, line: splice.line, names: splicedNames(splice.text) });
+		});
+	}
+	return found;
+}
+
+/** A module's top-level function or value, and whether the same line exports it. */
+const TOP_LEVEL_DECLARATION = /^((?:export )?)(?:async )?(?:function|const|let|class) ([A-Za-z_$][\w$]*)\s*[<(:=]/;
+
+/** Every top-level binding a module keeps to itself: names a page has no way to resolve. */
+function privateNames(text: string): Set<string> {
+	const names = new Set<string>();
+	for (const line of text.split("\n")) {
+		const match = TOP_LEVEL_DECLARATION.exec(line);
+		if (match?.[1] === "" && match[2] !== undefined) names.add(match[2]);
+	}
+	return names;
+}
+
+/**
+ * A body's code alone: string and template literals and line comments removed.
+ *
+ * A name inside a string is a word, not a call: the refusal this check makes is about a name the
+ * page resolves, and `"scopeOf"` resolves nothing.
+ */
+function code(text: string): string {
+	let out = "";
+	for (let at = 0; at < text.length; at++) {
+		const char = text[at];
+		if (char === "/" && text[at + 1] === "/") {
+			const newline = text.indexOf("\n", at);
+			if (newline < 0) break;
+			at = newline - 1;
+			out += "\n";
+			continue;
+		}
+		if (char === '"' || char === "'" || char === "`") {
+			at += 1;
+			while (at < text.length && text[at] !== char) {
+				if (text[at] === "\\") at += 1;
+				at += 1;
+			}
+			out += " ";
+			continue;
+		}
+		out += char;
+	}
+	return out;
+}
+
+/** Whether a body names `name` as a binding it resolves, rather than as a member it reads. */
+function names(text: string, name: string): boolean {
+	const spelled = name.replace(/\$/g, "\\$");
+	return new RegExp(`(?<![\\w$.])${spelled}(?![\\w$])`).test(code(text));
+}
+
+/** Whether a body declares or takes a `name` of its own, which shadows the module's binding. */
+function takesOwn(text: string, name: string): boolean {
+	const spelled = name.replace(/\$/g, "\\$");
+	return new RegExp(`(?:function|const|let|var|class)\\s+${spelled}(?![\\w$])|[(,]\\s*${spelled}\\s*[,)=]`).test(
+		code(text),
+	);
+}
+
+/**
+ * The spliced bodies that resolve a name their page does not hold, as `file: name calls helper`.
+ *
+ * A body crosses as one function's text (`pageSource` returns `String(fn)`), so a call to a helper
+ * beside it reaches a page that carries neither the module nor its private names. #1586 shipped
+ * exactly that: a spliced body called a private `scopeOf`, the bundle threw `scopeOf is not defined`
+ * at boot, the view switch went silent, and every suite stayed green — no type error, because the
+ * source is well-typed, and no red, because the failure is the page's.
+ *
+ * The repair is the tree's own existing pattern, and the one this rewards: carry the helper in the
+ * same declaration (`[bandDocument, paintBandCounts, paintBandView].map(pageSource)`), or export it,
+ * or define it inside the body. A spliced body is one body: anything it names has to travel with it.
+ */
+function uncarried(input: Readonly<Record<string, string>>): string[] {
+	const privates = new Map<string, Set<string>>();
+	for (const file of Object.keys(input)) privates.set(file, privateNames(input[file] ?? ""));
+	const index = bodiesIn(input);
+	const offenders: string[] = [];
+	for (const splice of spliceDeclarations(input)) {
+		const carried = new Set(splice.names);
+		for (const name of splice.names) {
+			for (const body of index.get(name) ?? []) {
+				for (const helper of privates.get(body.file) ?? []) {
+					if (carried.has(helper) || takesOwn(body.head ?? "", helper) || takesOwn(body.text, helper)) continue;
+					if (!names(body.text, helper)) continue;
+					offenders.push(
+						`${body.file}: ${name} calls \`${helper}\`, which ${splice.file}:${splice.line} does not carry`,
+					);
+				}
 			}
 		}
 	}
@@ -366,6 +525,73 @@ describe("the bodies a page receives", () => {
 			{ file: "lib/x.ts", line: 1, text: "export const B_JS = namesScript({ count: String(PICKER_MQ) });" },
 		];
 		expect(unrouted(coercions, new Set(["isHistoryOwner", "count"]))).toEqual([]);
+	});
+	test("are all carried, on the whole tree", () => {
+		// The rule in one line: a page holds one function's text, so a helper it calls has to travel in
+		// the same declaration. Three sites already do that — `SPEAKS_JS`, `web-keys`, `web-band` — and
+		// #1586 was the case that did not: a spliced body called a private `scopeOf`, the bundle threw at
+		// boot, and nothing red named it.
+		expect(uncarried(sources()), "a spliced body names a helper its page does not hold").toEqual([]);
+	});
+
+	test("are read by a scan that found the tree's own carried lists", () => {
+		// A guard over an empty list is the failure this suite exists to avoid: if the declaration scan
+		// stops matching, the check above passes on nothing. The three carried sites are the proof it
+		// still reads a splice, and the count is the proof it read the tree.
+		const declarations = spliceDeclarations(sources());
+		expect(declarations.length).toBeGreaterThan(20);
+		const carried = new Map(declarations.map((declaration) => [declaration.file, declaration.names]));
+		expect(carried.get("lib/record/board/sign.ts")).toContain("promiseDigest");
+		expect(carried.get("extensions/plan/web/web-keys.ts")).toContain("surfaceOf");
+		expect(carried.get("extensions/plan/web/web-band.ts")).toContain("bandDocument");
+	});
+
+	test("fails a body that calls a helper beside it, and passes one that carries it", () => {
+		// The shape #1586 shipped: a private helper in the same module, one call away, and a page that
+		// receives the caller alone.
+		const biting = {
+			"lib/x.ts": [
+				"function scopeOf(planEl) { return planEl.ownerDocument ?? planEl; }",
+				"export function transition(deps) { return scopeOf(deps.planEl); }",
+				"export const X_JS = pageSource(transition);",
+			].join("\n"),
+		};
+		expect(uncarried(biting)).toEqual(["lib/x.ts: transition calls `scopeOf`, which lib/x.ts:3 does not carry"]);
+		const carrying = {
+			"lib/x.ts": [
+				"function scopeOf(planEl) { return planEl.ownerDocument ?? planEl; }",
+				"export function transition(deps) { return scopeOf(deps.planEl); }",
+				'export const X_JS = [scopeOf, transition].map(pageSource).join("\\n\\n");',
+			].join("\n"),
+		};
+		expect(uncarried(carrying)).toEqual([]);
+	});
+
+	test("leaves a file's other helpers alone, when the spliced body never names them", () => {
+		// `lib/surface/page/atoms.ts` is the shape that made a file-wide rule wrong: twelve private
+		// helpers, one spliced renderer, and the renderer reaches none of them.
+		const scattered = {
+			"lib/y.ts": [
+				"function one() { return 1; }",
+				"function two() { return 2; }",
+				"export function tabTitle(product) { return product; }",
+				"export const Y_JS = pageSource(tabTitle);",
+			].join("\n"),
+		};
+		expect(uncarried(scattered)).toEqual([]);
+	});
+
+	test("is not fooled by a member, a string, or a name the body takes itself", () => {
+		// Three ways a name that is not a call would read as one: `deps.helper()` is a member of an
+		// argument, `"helper"` is a word, and a parameter of that name shadows nothing on the page.
+		const harmless = {
+			"lib/z.ts": [
+				"function helper() { return 1; }",
+				'export function paint(deps, helper) { return deps.helper() === "helper" ? helper : 0; }',
+				"export const Z_JS = pageSource(paint);",
+			].join("\n"),
+		};
+		expect(uncarried(harmless)).toEqual([]);
 	});
 });
 
