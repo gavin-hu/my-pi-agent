@@ -19,7 +19,7 @@ import { messageOf } from "../../lib/base/errors.ts";
 import { ENV_ROOT, resolveEffectiveCwd } from "../../lib/host/env.ts";
 import { createExecRunner, type GitResult, NO_TERMINAL_PROMPT, type RunGit } from "../../lib/host/git/index.ts";
 import { revParse, short } from "../../lib/host/git/read.ts";
-import { GIT_ACTIONS } from "../../lib/record/workflow/actions.ts";
+import { GIT_ACTIONS, GIT_VERBS, verbHelp } from "../../lib/record/workflow/actions.ts";
 import { GIT_TOOL } from "../../lib/host/tool-names.ts";
 import { StringEnum } from "../../lib/host/tool-schema.ts";
 
@@ -150,10 +150,8 @@ const NETWORK_ACTIONS: ReadonlySet<string> = new Set(["fetch", "push"]);
 const LANDING_BRANCH = "main";
 
 const GIT_DESCRIPTION =
-	"Git without a shell: `status`, `diff`, `log`, `show`, `blame`, `ls-tree`, `cat-file`, `rev-parse`, " +
-	"`merge-base`, `describe` read it, and `commit`, `restore`, `switch`, `branch`, `fetch`, `push` change " +
-	"it. Every argument is built, never parsed: a path cannot become a flag. Plan mode admits the readers " +
-	"only, and a write needs a card in `execute`.";
+	"Git without a shell: every argument is built from a field, never parsed, so a path cannot become a " +
+	`flag. ${verbHelp(GIT_VERBS)}`;
 
 const GIT_SNIPPET = "Inspect and change the repository without a shell.";
 
