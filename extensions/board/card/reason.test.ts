@@ -206,10 +206,18 @@ describe("reasonFor", () => {
 		});
 	});
 
-	test("a finished card says who closed it, and whether the gate was asked", () => {
+	test("a finished card says whether the gate was asked, and leaves its holder to the meta line", () => {
+		// The holder is on the face's last line and in the listing's own column, so the sentence does not
+		// name it again: a closed card read the same name twice, two lines apart.
 		expect(reasonFor(card({ lane: "done", owner, review: { by: "lead", at: NOW } }), ago)).toEqual({
 			kind: "done",
-			text: "✓ done by billing-core",
+			text: "✓ done",
+		});
+		// And it says the same for a card closed with nobody to name, which is the shape a release before a
+		// landing leaves: the sentence has no holder clause to lose.
+		expect(reasonFor(card({ lane: "done", review: { by: "lead", at: NOW } }), ago)).toEqual({
+			kind: "done",
+			text: "✓ done",
 		});
 		// A close the gate was not asked for says so: pinned to the sign rather than to the lane,
 		// because every finished card is in the lane and only this one was closed by instruction.
@@ -218,7 +226,7 @@ describe("reasonFor", () => {
 				card({ lane: "done", owner, review: { by: "you", at: NOW, byInstruction: "closed on my instruction" } }),
 				ago,
 			),
-		).toEqual({ kind: "done", text: "✓ done by billing-core · closed by instruction" });
+		).toEqual({ kind: "done", text: "✓ done · closed by instruction" });
 	});
 });
 

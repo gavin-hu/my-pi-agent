@@ -27,6 +27,7 @@ import { BUS_DIR_NAME, HOSTS_DIR_NAME, INBOX_DIR_NAME, SESSIONS_DIR_NAME } from 
 
 const HERE = "aaaaaaaaaaaaaaa1";
 const STUDIO = "bbbbbbbbbbbbbbb2";
+const RIG = "ccccccccccccccc3";
 const HOUR = 60 * 60 * 1_000;
 
 /** A bus directory holding one machine and one session on it, as a client would deliver them. */
@@ -58,6 +59,12 @@ function busWithStudio(now: number): string {
 		join(bus, HOSTS_DIR_NAME, `${STUDIO}.json`),
 		JSON.stringify({ host: STUDIO, name: "studio", lastSeen: now - 3 * HOUR }),
 	);
+	// A machine nobody here stands on: its sessions were pruned, so no row names it and the line
+	// under the roster is where it survives.
+	writeFileSync(
+		join(bus, HOSTS_DIR_NAME, `${RIG}.json`),
+		JSON.stringify({ host: RIG, name: "rig", lastSeen: now - 2 * HOUR }),
+	);
 	return bus;
 }
 
@@ -87,7 +94,7 @@ describe.skipIf(CHROME === undefined)("the Team tab's other machines", () => {
 		);
 	}
 
-	test("says which machine a session is on, and draws that machine with its last-seen age", async () => {
+	test("says which machine a session is on, and keeps the machine off the roster", async () => {
 		const page = await board.reuse();
 		await page.click("#board-view-team");
 		await page.waitForSelector("#board-team .board-agent", { timeout: PAINT_MS });
@@ -95,12 +102,14 @@ describe.skipIf(CHROME === undefined)("the Team tab's other machines", () => {
 		const shown = await rows(page);
 		// The session is elsewhere: its row says so, in a chip a reader can scan.
 		expect(shown.some((text) => text.includes("billing-api") && text.includes("on studio"))).toBe(true);
-		// The machine's own row: named, and how long ago it was here.
-		const machine = shown.find((text) => text.includes("studio") && text.includes("last seen"));
-		expect(machine).toBeDefined();
-		expect(machine).toContain("another machine");
-		// The age is the browser's own stamp, so the case holds that one is drawn rather than pinning
-		// a value the wall clock decides; the wording is the row's.
-		expect(machine).toMatch(/last seen \d/);
+		// And the machine it is on draws no row of its own: a machine is where a session is, not a member,
+		// so a host that a row already names is not a second population in a column that counts sessions.
+		expect(shown.some((text) => text.includes("another machine"))).toBe(false);
+		expect(await page.$$eval("li[data-host]", (nodes) => nodes.length)).toBe(0);
+		// The machine nobody here stands on keeps one line, with how long ago it was here. The age is the
+		// browser's own stamp, so the case holds that one is drawn rather than pinning a wall-clock value.
+		const line = await page.textContent(".board-team__elsewhere");
+		expect(line ?? "").toContain("rig");
+		expect(line ?? "").toMatch(/\d/);
 	});
 });
