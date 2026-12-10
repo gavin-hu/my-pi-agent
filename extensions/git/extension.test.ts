@@ -26,8 +26,9 @@ describe("registration", () => {
 	test("registers the tool, the checkout and the undo, and starts nothing", async () => {
 		const fake = makePi();
 		await withEnv({ [ENV_DISABLED_EXTENSIONS]: "" }, () => git(fake.pi));
-		// The tool invents nothing at start: it is inactive until a mode or the round asks for it.
-		expect(fake.tools.get(GIT_TOOL)?.defaultActive).toBe(false);
+		// The tool invents nothing at start, and hides nothing either: it is registered active, and what a
+		// session may run is the mode's judge and the round's gate, per call (#1621).
+		expect(fake.tools.get(GIT_TOOL)?.defaultActive).toBeUndefined();
 		expect(fake.tools.has(WORKTREE_TOOL)).toBe(true);
 		expect([...fake.commands.keys()].sort()).toEqual(["rewind", "worktree"]);
 		expect([...fake.flags.keys()]).toEqual(["worktree"]);

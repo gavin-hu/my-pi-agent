@@ -160,17 +160,16 @@ const GIT_GUIDELINES = [
 /**
  * Register the read-only-or-writing `git` tool.
  *
- * Inactive, and activated by a policy rather than by membership: the board's envelope offers it
- * beside `board` and `card` to a narrowed session, and plan mode asks for it so a mode with no shell
- * still reads the repository. Which of its verbs a session may run is not this tool's question — the
- * mode's judge and the round's gate answer it per call.
+ * Registered active in every session, like every tool this pack ships (#1621): the list answers
+ * whether the build has the tool, never whether this session may use it. Which verbs a session may
+ * run is not this tool's question — the mode's judge and the round's gate answer it per call — and
+ * a solo session needs git most of all, so there is no rule here to state.
  */
 export function registerGitTool(pi: ExtensionAPI): void {
 	const run = createExecRunner(pi);
 	pi.registerTool({
 		name: GIT_TOOL,
 		label: "Git",
-		defaultActive: false,
 		description: GIT_DESCRIPTION,
 		promptSnippet: GIT_SNIPPET,
 		promptGuidelines: GIT_GUIDELINES,

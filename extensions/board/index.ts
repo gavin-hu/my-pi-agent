@@ -10,6 +10,11 @@
  * page starts when `/board` asks for it, and `session_shutdown` closes it — so a
  * session that never touches the board writes nothing and binds nothing.
  *
+ * The tools are the build's, not a session's (#1621): `board` and `card` are registered active in
+ * every session, and what closes the surface is the sentence `lib/base/round.ts` holds — stated in
+ * each description, drawn in the turn line, and answered at the call (`card/call.ts`). Nothing here
+ * writes the model's tool list, so a reload, a resume and a crash cannot disagree about it.
+ *
  * Load with:  pi --extension ./extensions/board
  */
 
@@ -17,10 +22,9 @@ import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-a
 import { isExtensionEnabled } from "../../lib/host/env.ts";
 import { plainDoor } from "../../lib/base/text.ts";
 import { busLoaded, createDeliver } from "../../lib/record/session/client.ts";
-import { BOARD_TOOL, CARD_TOOL, GIT_TOOL, PLAN_TOOL, SESSION_TOOL } from "../../lib/host/tool-names.ts";
+import { BOARD_TOOL, CARD_TOOL, PLAN_TOOL, SESSION_TOOL } from "../../lib/host/tool-names.ts";
 import type { Card } from "../../lib/record/board/card.ts";
 import type { Claims } from "./card/claims.ts";
-import type { MemberTools } from "../../lib/record/team/join.ts";
 import { type BoardSession, actorOf, openBoardSession } from "./card/session.ts";
 import { lazy } from "../../lib/host/lazy.ts";
 import { LEAD_COMMAND, leadCompletions, registerCommands } from "./commands.ts";
@@ -50,19 +54,6 @@ export interface BoardDeps {
  * `enter-gate.test.ts` pins the disjointness rather than leaving it to a comment.
  */
 export const MOVING_TOOLS: readonly string[] = [BOARD_TOOL, CARD_TOOL, SESSION_TOOL];
-
-/**
- * The coordination surface, and its one rule: offered while this session is on the team (#1173).
- *
- * Membership is the only standing fact that writes the tool set, and it is a fact a turn can re-read
- * from the bus — so a reload, a resume and a crash all land on the same answer without a memory to
- * carry them. Everything else this package can do is never hidden: a card's lane is admission
- * (`write-gate.ts`), and a person's own `defaultTools` is the only other thing that moves the set.
- *
- * `session` is the bus's tool (the board does not register it), and `setActiveTools` ignores a name no
- * extension registered — so a build with the bus off pays nothing for the word.
- */
-export const MEMBER_TOOLS: readonly string[] = [BOARD_TOOL, CARD_TOOL, GIT_TOOL, SESSION_TOOL];
 
 /**
  * Every module this entry defers, behind one `lazy` each: one place, one idiom, and the record is
@@ -304,22 +295,13 @@ export default function board(pi: ExtensionAPI, deps: BoardDeps = {}): void {
 	});
 
 	/**
-	 * The model's tool list, as the team's own question: the coordination surface is offered while
-	 * this session is on the team, and with no bus loaded it is offered anyway — a solo board is still
-	 * a work list, which is what `solo` says. `lib/record/workflow/join.ts` is outside this entry's static
-	 * graph and is loaded on the first turn that asks, because a registration that always offered the
-	 * tools would put them in every session's list, and `test/dependencies.test.ts` holds what this
-	 * entry pays at load. It is the only writer the board has: the seat does not touch the set, and no
-	 * card's lane does (#1173).
+	 * Whether the board is open to this session: a build with no bus loaded is a solo board, and one
+	 * with a bus asks the roster. The fact is read once per part of a turn, beside the cards.
+	 *
+	 * This is the *line's* question, not the call's: the call is refused in `card/call.ts`, and a
+	 * refusal that a turn line also had to predict would be the two stories #1173 removed.
 	 */
-	let memberTools: MemberTools | undefined;
-	const offerTools = async (ctx: ExtensionContext): Promise<boolean> => {
-		const module = await deferred.join.get();
-		memberTools ??= module.createMemberTools(pi, session, MEMBER_TOOLS, { solo: true });
-		// The answer is whether the tool is offered now, which the turn start below needs: it is the
-		// fact that decides whether this turn draws the card line or the door.
-		return await memberTools.sync(ctx);
-	};
+	const surfaceOpen = async (ctx: ExtensionContext): Promise<boolean> => !busLoaded(pi) || (await memberForGate(ctx));
 
 	/** Whether the first turn has read this session's cards, so later turns do not read them again. */
 	let read = false;
@@ -453,9 +435,6 @@ export default function board(pi: ExtensionAPI, deps: BoardDeps = {}): void {
 		// runtime reads it and stands down, and a session that does hold one gets its chip and tool set
 		// without waiting for a turn (#1133 — nothing on the branch can be a stale copy of this).
 		await seatHeld(ctx);
-		// Then the tool list, from the same record the round reads, so a resumed process offers what
-		// the bus says rather than what the last process wrote.
-		await offerTools(ctx);
 	});
 
 	// A tree jump rebuilds the history from the branch it landed on, so the line a jump went back
@@ -498,9 +477,10 @@ export default function board(pi: ExtensionAPI, deps: BoardDeps = {}): void {
 		// cannot be read. It rides the line the turn already pays, so a lapsed seat is a fact the next
 		// `/lead` acts on rather than a silence.
 		const away = holding === undefined ? leadRuntime?.situation() : undefined;
-		// The tool list is membership's, and it is synced after the seat's reconcile so the chip and
-		// the list tell one story: a sync that ran first would be a turn behind the standing.
-		const offered = await offerTools(ctx);
+		// The line is drawn from membership, which is the fact the description's rule and the call's
+		// refusal also read: the tools are in every session's list, so this turn says whether the
+		// surface is open rather than whether a name exists.
+		const open = await surfaceOpen(ctx);
 		if (holding !== undefined) {
 			const [context, lead] = await Promise.all([deferred.boardContext.get(), deferred.leadContext.get()]);
 			const read = await lead.leadFacts(session, ctx);
@@ -513,15 +493,15 @@ export default function board(pi: ExtensionAPI, deps: BoardDeps = {}): void {
 			// the door, and one whose tool is offered owes the door nothing.
 			// One read of the door, since the line decides twice whether it is drawn.
 			const door = context.doorContext();
-			const content = offered ? line : line === undefined ? door : `${line}\n${door}`;
+			const content = open ? line : line === undefined ? door : `${line}\n${door}`;
 			return content === undefined
 				? undefined
 				: { message: { customType: context.BOARD_CONTEXT_TYPE, content, display: false } };
 		}
-		// No tool, so this turn says where the door is: the line that keeps "no board here" from
-		// reading as "no board anywhere". It does not spend `read` — the door is paid every turn
+		// A closed surface, so this turn says where the door is: the line that keeps "no round here"
+		// from reading as "the tool is broken". It does not spend `read` — the door is paid every turn
 		// while the session is on no team, and the turn it joins still gets the card line.
-		if (!offered) {
+		if (!open) {
 			const door = await deferred.boardContext.get();
 			const content = away === undefined ? door.doorContext() : `seat: ${away}\n${door.doorContext()}`;
 			return { message: { customType: door.BOARD_CONTEXT_TYPE, content, display: false } };

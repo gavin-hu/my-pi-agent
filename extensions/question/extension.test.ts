@@ -1,7 +1,7 @@
 /**
  * The question capability's registration and lifecycle: the tool is declared
- * model-only and inactive, then activated at `session_start` only when the
- * session can answer it.
+ * model-only and registered active, like every tool this pack ships (#1621), and the run that has no
+ * person to ask is answered by the call rather than by a tool that silently was not there.
  *
  * Tool execution lives in `tools.test.ts`; the interactive surfaces live in
  * `tui.test.ts`.
@@ -36,38 +36,37 @@ describe("question extension", () => {
 		});
 	});
 
-	test("registers a model-only tool that starts inactive", () => {
+	test("registers a model-only tool with no activation rule of its own", () => {
 		const { pi, tools } = registered();
 		const tool = tools.get(TOOL_NAME);
 
 		expect(tool).toBeDefined();
 		expect(tool.exposure).toBe("model-only");
-		expect(tool.defaultActive).toBe(false);
+		// The build ships it, so there is no `defaultActive` to override: a session that removed it keeps
+		// it removed, which is what the old hide got wrong in both directions.
+		expect(tool.defaultActive).toBeUndefined();
 		expect(tool.executionMode).toBe("sequential");
 		expect(tool.annotations.readOnlyHint).toBe(true);
 		expect(tool.annotations.openWorldHint).toBe(false);
 		expect(pi.getActiveTools()).not.toContain(TOOL_NAME);
 	});
 
-	test("activates the tool when the session has a UI", async () => {
+	test("writes no tool set when a session starts, with a UI or without one", async () => {
 		const { pi } = registered();
-		await emit(pi, "session_start", { reason: "startup" }, uiCtx(true));
-
-		expect(pi.getActiveTools()).toContain(TOOL_NAME);
-	});
-
-	test("leaves the tool inactive when the session has no UI", async () => {
-		const { pi } = registered();
+		// A `print` run answers "no person is reachable" at the call (`tools.ts`), so the lifecycle has
+		// nothing left to decide and the host's loadout comes back untouched.
 		await emit(pi, "session_start", { reason: "startup" }, uiCtx(false));
-
+		expect(pi.getActiveTools()).not.toContain(TOOL_NAME);
+		await emit(pi, "session_start", { reason: "startup" }, uiCtx(true));
 		expect(pi.getActiveTools()).not.toContain(TOOL_NAME);
 	});
 
 	test("keeps a single entry when the session starts again", async () => {
-		const { pi } = registered();
+		const { pi, tools } = registered();
 		await emit(pi, "session_start", { reason: "startup" }, uiCtx(true));
 		await emit(pi, "session_start", { reason: "resume" }, uiCtx(true));
 
-		expect(pi.getActiveTools().filter((name: string) => name === TOOL_NAME)).toHaveLength(1);
+		expect(tools.size).toBe(1);
+		expect(pi.getActiveTools().filter((name: string) => name === TOOL_NAME)).toHaveLength(0);
 	});
 });

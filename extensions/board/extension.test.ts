@@ -281,7 +281,7 @@ describe("the board extension", () => {
 	 * The default double reads no bus, so the solo board is the case these helpers start from; a case
 	 * about membership hands in a roster that holds this session, or one that does not.
 	 */
-	describe("the tool a session is offered", () => {
+	describe("the line a turn draws", () => {
 		/** A session whose roster is the one a case names, with a clock its records are judged by. */
 		function onClock(
 			records: Array<{ id: string; label: string; lastSeen: number }>,
@@ -317,45 +317,6 @@ describe("the board extension", () => {
 			return fake;
 		}
 
-		test("is offered only once a turn finds this session on the team", async () => {
-			await withEnv(ENABLED, async () => {
-				const { ctx } = fakeCtx({ sessionId: "s-lead" });
-				const cold = busBoard(onClock([]));
-				await turn(cold, ctx);
-				expect(cold.pi.getActiveTools()).not.toContain("board");
-
-				const joined = busBoard(onClock([{ id: "s-lead", label: "billing-lead", lastSeen: NOW }]));
-				await turn(joined, ctx);
-				expect(joined.pi.getActiveTools()).toContain("board");
-			});
-		});
-
-		test("is withdrawn the turn after the record goes, and comes back when it does", async () => {
-			await withEnv(ENABLED, async () => {
-				const records: Array<{ id: string; label: string; lastSeen: number }> = [
-					{ id: "s-lead", label: "billing-lead", lastSeen: NOW },
-				];
-				const fake = busBoard(onClock(records));
-				const { ctx } = fakeCtx({ sessionId: "s-lead" });
-				await turn(fake, ctx);
-				expect(fake.pi.getActiveTools()).toContain("board");
-				// A peer's `/team leave` on this id, or a record the heartbeat pruned.
-				records.length = 0;
-				await turn(fake, ctx);
-				expect(fake.pi.getActiveTools()).not.toContain("board");
-			});
-		});
-
-		test("is offered with no bus loaded, because a solo board is still a work list", async () => {
-			await withEnv(ENABLED, async () => {
-				const fake = createFakePi();
-
-				board(fake.pi, { session: stubSession(), page: stubPage([]) });
-				await turn(fake, fakeCtx().ctx);
-				expect(fake.pi.getActiveTools()).toContain("board");
-			});
-		});
-
 		test("draws the door every turn while this session is on no team", async () => {
 			await withEnv(ENABLED, async () => {
 				const fake = busBoard(onClock([]));
@@ -366,12 +327,12 @@ describe("the board extension", () => {
 			});
 		});
 
-		test("draws it nowhere once the session is on the team, or when the bus keeps the tool", async () => {
+		test("draws it nowhere once the session is on the team, or when the build has no bus", async () => {
 			await withEnv(ENABLED, async () => {
 				// A member holds nothing here, so there is no line at all — and no door either.
 				const joined = busBoard(onClock([{ id: "s-lead", label: "billing-lead", lastSeen: NOW }]));
 				expect(await turn(joined, fakeCtx({ sessionId: "s-lead" }).ctx)).toBeUndefined();
-				// No bus: `solo` keeps the tool, so there is no door to draw.
+				// No bus: there is no round to be off, so there is no door to draw.
 				const solo = createFakePi();
 				board(solo.pi, { session: stubSession(), page: stubPage([]) });
 				expect(await turn(solo, fakeCtx().ctx)).toBeUndefined();

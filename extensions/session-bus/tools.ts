@@ -16,6 +16,7 @@
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { type Static, Type } from "typebox";
 import { StringEnum } from "../../lib/host/tool-schema.ts";
+import { JOIN_DOORS } from "../../lib/base/round.ts";
 import { notDeliveredLine, sendOutcome } from "../../lib/record/session/client.ts";
 import { askId, askText, DEFAULT_QUESTION, MAX_MESSAGE_TEXT, MESSAGE_KINDS } from "../../lib/record/session/mail.ts";
 import { SEPARATORS } from "../../lib/surface/tui/glyphs.ts";
@@ -100,7 +101,8 @@ type SessionArgs = Static<typeof SessionParams>;
 
 /** What the tool is and what it guarantees: the verbs, and the door it does not open. */
 export const SESSION_DESCRIPTION =
-	"Sessions: `status`, `send`, `read`, `withdraw`, `discard`. Join is a person's (`/team join`).";
+	"Sessions: `status`, `send`, `read`, `withdraw`, `discard`. Needs a joined round to send: a session the bus " +
+	`does not hold reads but cannot write, and its mail goes nowhere. Join with ${JOIN_DOORS}.`;
 
 /** The one line in the system prompt's tools list, not a copy of the description. */
 export const SESSION_SNIPPET = "Coordinate parallel sessions: status, send, read, discard.";
