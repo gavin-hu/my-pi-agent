@@ -20,7 +20,7 @@ import type { Launch } from "../../../lib/surface/browser.ts";
 import type { Teardown } from "../../../lib/host/teardown.ts";
 import type { ServeConfig } from "../config/browse.ts";
 import type { RootReaders } from "../transport/browse/server.ts";
-import { createPageHolder, type Page, type PageHolder } from "../page.ts";
+import type { Page, PageOptions, PageOutcome } from "../page.ts";
 
 export interface FileBrowserDeps {
 	/** Override the server factory (tests). */
@@ -59,7 +59,7 @@ export function browseDoor(
 	pi: ExtensionAPI,
 	deps: FileBrowserDeps = {},
 	pages: PageHolder = createPageHolder(),
-): void {
+): PageHolder {
 	let running: RunningServer | undefined;
 	/** The close seam, loaded with the first close so a session that never browsed pays nothing. */
 	let teardown: Teardown | undefined;
@@ -279,4 +279,49 @@ export function browseDoor(
 		// The close is bounded and backgrounded; the host gets nothing to await (#1201).
 		void stop().catch(() => {});
 	});
+
+	return pages;
+}
+
+/** A session's page: one at a time, whichever door asked for it first. */
+export interface PageHolder {
+	/** The page this session is serving, or undefined. */
+	current(): Page | undefined;
+	/**
+	 * The page, opening it when this session has none. Both doors call this, so `/browse` and
+	 * `/review` are one page rather than two mounts that would refuse each other; the second
+	 * caller's options are ignored but for the diff's state, which is late-bound.
+	 */
+	ensure(options: PageOptions): Promise<PageOutcome>;
+	/** End the session's page, if it has one. Idempotent. */
+	release(): Promise<void>;
+	/** Forget `page` without closing it, for a caller that closed its own reference. */
+	forget(page: Page): void;
+}
+
+/** One holder, made by the entry and handed to both doors. */
+export function createPageHolder(): PageHolder {
+	let held: Page | undefined;
+	const holder: PageHolder = {
+		current: () => held,
+		async ensure(options) {
+			if (held !== undefined) return { kind: "served", page: held };
+			// The page is the whole surface, so it arrives with the first door that needs it; the tree's
+			// config comes with it, so no second module of this entry defers the loader.
+			const [{ openPage }, { loadConfig }] = await Promise.all([import("../page.ts"), import("../config/browse.ts")]);
+			const filled = options.config === undefined ? { ...options, config: loadConfig(options.cwd ?? "") } : options;
+			const outcome = await openPage({ ...filled, page: holder });
+			if (outcome.kind === "served") held = outcome.page;
+			return outcome;
+		},
+		async release() {
+			const page = held;
+			held = undefined;
+			await page?.close();
+		},
+		forget(page) {
+			if (held === page) held = undefined;
+		},
+	};
+	return holder;
 }

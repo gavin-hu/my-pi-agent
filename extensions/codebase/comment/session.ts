@@ -26,7 +26,8 @@ import {
 	sameScope,
 	scopeLabel,
 } from "../diff/scope.ts";
-import { createPageHolder, type Page, type PageHolder } from "../page.ts";
+import { createPageHolder, type PageHolder } from "../doors/browse.ts";
+import type { Page } from "../page.ts";
 import { createReviewCurrent } from "../transport/review/current.ts";
 import { scopeRefusal, scopeWork } from "../diff/scope-work.ts";
 import { createReviewStore, type ReviewComment } from "./store.ts";
@@ -225,12 +226,11 @@ export function createReviewSession(deps: ReviewSessionDeps): ReviewSession {
 			}
 
 			const { requestMount } = await import("../../../lib/surface/http/mount.ts");
-			const { loadConfig } = await import("../config/browse.ts");
 			// The session's one page: `/browse` may have opened it already, and this opening then joins
 			// it instead of claiming an address the socket has taken.
 			const outcome = await pages.ensure({
 				root: current.place().root,
-				config: loadConfig(ctx.cwd),
+				cwd: ctx.cwd,
 				session: sessionId,
 				mount: deps.mount ?? ((spec) => requestMount(deps.pi, spec)),
 				// The last tab leaving ends the page, through the same close a person's stop runs.

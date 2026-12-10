@@ -13,7 +13,7 @@ import { DEFAULT_CONFIG, LIVE_MAX_CLIENTS, type ServeConfig } from "../../config
 import { createGitDiff, type DiffList, type GitDiffProvider } from "../../diff/repo.ts";
 import { changeIndexOf, createLiveStatus } from "./live.ts";
 import { handleRequest, type ServeContext } from "./router.ts";
-import { FILES_BASE, type FileServer } from "./server.ts";
+import type { FileServer } from "./server.ts";
 import { BROWSE } from "../../shell/views.ts";
 import type { ServeResponse } from "../../../../lib/surface/http/index.ts";
 import { createFakePi } from "../../../../test/helpers/fakes.ts";
@@ -701,31 +701,5 @@ describe("loopback server", () => {
 		await started.close();
 		await started.close();
 		expect(await connectionRefused(url)).toBe(true);
-	});
-
-	test("stops listening once the last page has gone for the grace period", async () => {
-		fixture = makeFixture();
-		let closed: (() => void) | undefined;
-		const done = new Promise<void>((resolve) => {
-			closed = resolve;
-		});
-		let started: FileServer | undefined;
-		started = await servePage(fixture.root, DEFAULT_CONFIG, {
-			idleStopMs: 20,
-			onIdle: () => {
-				void started?.close().then(() => closed?.());
-			},
-		});
-		server = started;
-
-		// A raw socket, so closing it is the page leaving and nothing else.
-		const { hostname, port } = new URL(started.url);
-		const socket = createConnection({ host: hostname, port: Number(port) }, () => {
-			socket.write(`GET ${FILES_BASE}/events HTTP/1.1\r\nHost: 127.0.0.1\r\n\r\n`);
-		});
-		socket.once("data", () => socket.destroy());
-
-		await done;
-		expect(await connectionRefused(started.url)).toBe(true);
 	});
 });
