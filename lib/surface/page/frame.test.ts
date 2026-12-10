@@ -144,3 +144,53 @@ describe("the frame", () => {
 		expect(frame({ body: { rail: extra, pane } })).toBe(frame({ body: { rail, pane } }));
 	});
 });
+
+describe("the notes column", () => {
+	const withNotes = (aside: { id: string; label: string; head?: boolean; foot?: boolean }): string =>
+		frame({
+			body: {
+				rail: { label: "Sections", summary: raw("Sections"), list: raw("ROWS") },
+				aside: {
+					id: aside.id,
+					label: aside.label,
+					summary: raw("Notes 3"),
+					...(aside.head === true ? { head: raw("HEAD") } : {}),
+					list: raw("CARDS"),
+					...(aside.foot === true ? { foot: raw("DETACHED") } : {}),
+				},
+				pane: { mainId: "rv-main", label: "plan", body: raw("DOC") },
+			},
+		});
+
+	test("is a third region of the body, after the pane and before the footer", () => {
+		const page = withNotes({ id: "review-notes", label: "Notes" });
+		expect(page).toContain('<div class="bf-app__body bf-app__body--notes">');
+		expect(page).toContain('<aside class="bf-app__aside" id="review-notes" aria-label="Notes">');
+		expect(page.indexOf("bf-app__aside")).toBeGreaterThan(page.indexOf('<main class="bf-app__main bf-pane"'));
+		expect(page.indexOf("bf-app__aside")).toBeLessThan(page.indexOf('<footer class="bf-app__foot">'));
+	});
+
+	test("draws its head, list and foot in that order, and only what a page passes", () => {
+		const page = withNotes({ id: "review-notes", label: "Notes", head: true, foot: true });
+		const head = page.indexOf('class="bf-aside__head"');
+		const list = page.indexOf('class="bf-aside__list"');
+		const foot = page.indexOf('class="bf-aside__foot"');
+		expect(head).toBeGreaterThan(-1);
+		expect(head).toBeLessThan(list);
+		expect(list).toBeLessThan(foot);
+		const bare = withNotes({ id: "review-notes", label: "Notes" });
+		expect(bare).not.toContain("bf-aside__head");
+		expect(bare).not.toContain("bf-aside__foot");
+	});
+
+	test("leaves a page without one exactly as it was", () => {
+		const railed = frame({
+			body: {
+				rail: { label: "Changed files", summary: raw("Files"), list: raw("ROWS") },
+				pane: { mainId: "rv-main", label: "diff", body: raw("DOC") },
+			},
+		});
+		expect(railed).not.toContain("bf-app__aside");
+		expect(railed).not.toContain("--notes");
+	});
+});
