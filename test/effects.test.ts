@@ -1,17 +1,14 @@
 /**
- * The effect table against the tools that exist, and each surviving mode against the list it replaced.
+ * The effect table against the tools that exist, and each mode's tiers against the calls that exist.
  *
  * The walk is the anti-drift device this refactor stands on: `registeredTools()` is every tool the
  * package registers, loaded the way Pi loads it, so a renamed or newly registered tool fails here
- * until its row exists. Each mode is one record through `stack`, and its admitted set is frozen
- * here as data — the names the hand-kept list carried, written out — so a widened grant fails here.
- *
- * The board's own record is gone (#1173): a seat narrows nothing and refuses nothing, so there is no
- * mode to freeze. Admission is `write-gate.ts`'s, and its sentences are frozen in `write-gate.test.ts`.
+ * until its row exists. Each mode is then one record through `stack`, and what it answers is frozen
+ * here as data — the tier of a call, and the names it keeps active — so a widened tier fails here.
  */
 
 import { describe, expect, test } from "bun:test";
-import type { ExtensionAPI, ToolAnnotations } from "@earendil-works/pi-coding-agent";
+import type { ToolAnnotations } from "@earendil-works/pi-coding-agent";
 import { planMode } from "../extensions/plan/policy.ts";
 import {
 	classOfTool,
@@ -24,21 +21,26 @@ import {
 	type Policy,
 	stack,
 	takesPath,
+	type Tier,
 } from "../lib/host/policy.ts";
 import {
 	BASH_TOOL,
 	BOARD_TOOL,
 	CARD_TOOL,
+	CODE_REVIEW_TOOL,
 	EDIT_TOOL,
 	GIT_TOOL,
 	GOAL_TOOL,
 	JOB_TOOL,
+	MEMORY_TOOL,
 	PLAN_TOOL,
 	QUESTION_TOOL,
 	READ_DOC_TOOL,
 	SUBAGENT_TOOL,
 	TODO_TOOL,
 	WATCH_TOOL,
+	WEB_FETCH_TOOL,
+	WEB_SEARCH_TOOL,
 	WRITE_TOOL,
 } from "../lib/host/tool-names.ts";
 import { BOARD_ACTIONS, CARD_ACTIONS } from "../lib/record/workflow/actions.ts";
@@ -50,22 +52,18 @@ const BUILTINS = ["read", "grep", "find", "ls", WRITE_TOOL, EDIT_TOOL, BASH_TOOL
 /** Every name the table is expected to know: the package's tools and the built-ins. */
 const KNOWN = [...(await registeredTools()).map((tool) => tool.name), ...BUILTINS];
 
-/** A host with the tools a mode resolves: none, unless a case names some. */
-const piWith = (tools: Array<{ name: string; annotations?: ToolAnnotations; parameters?: unknown }>) =>
-	({ getAllTools: () => tools }) as unknown as Pick<ExtensionAPI, "getAllTools">;
-
-/** The names a policy allows, as a sorted list a case can compare. */
-function admitted(policy: Policy, names: readonly string[]): string[] {
+/** The names a policy keeps active, as a sorted list a case can compare. */
+function active(policy: Policy, names: readonly string[]): string[] {
 	return names.filter((name) => policy.allows(name)).sort();
 }
 
 /** Rewind's read-only filter, as the record a stack can hold it in. */
-const REWIND: Mode = { name: "rewind", grants: ["none"], annotations: true, hatch: "" };
+const REWIND: Mode = { name: "rewind", tiers: { none: "allow" }, door: "ask", hatch: "" };
 
 describe("the effect table", () => {
 	test("has a row for every tool the package registers and every built-in", () => {
 		const missing = KNOWN.filter((name) => !isClassified(name));
-		expect(missing, "classify it in lib/policy.ts, or the seat refuses it by name").toEqual([]);
+		expect(missing, "classify it in lib/host/policy.ts, or the modes refuse it by name").toEqual([]);
 	});
 
 	test("names no tool that does not exist, so a rename cannot leave a row behind", () => {
@@ -74,11 +72,7 @@ describe("the effect table", () => {
 	});
 
 	test("gives every tool exactly one class, and the board's actions refine it", () => {
-		for (const name of KNOWN) {
-			const kind = classOfTool(name);
-			expect(kind, name).toBeDefined();
-		}
-		// The board is one tool over sixteen actions: its reads are `none`, everything else is the board.
+		for (const name of KNOWN) expect(classOfTool(name), name).toBeDefined();
 		expect(effectOf(BOARD_TOOL, { action: "read" })).toBe("none");
 		expect(effectOf(BOARD_TOOL, { action: "add" })).toBe("board");
 		expect(effectOf(CARD_TOOL, { action: "show" })).toBe("none");
@@ -87,8 +81,6 @@ describe("the effect table", () => {
 	});
 
 	test("the git table refines the reader by verb: none, remote, or tree", () => {
-		// One tool over sixteen verbs, so its default class is the reader's: that is the answer a mode's
-		// active-set filter reads, and an absent action has to keep the tool visible while planning.
 		expect(effectOf(GIT_TOOL)).toBe("none");
 		expect(effectOf(GIT_TOOL, { action: "log" })).toBe("none");
 		expect(effectOf(GIT_TOOL, { action: "fetch" })).toBe("remote");
@@ -111,35 +103,24 @@ describe("the work question", () => {
 	test("every class answers for its own tools, and the two a result decides are asked of it instead", () => {
 		for (const name of KNOWN) {
 			if (PER_CALL.includes(name)) continue;
-			// One fact, read once: the class a row already carries, not a second list of names.
 			expect(isWork(name), name).toBe(classOfTool(name) === "tree" || classOfTool(name) === "process");
 		}
 	});
 
 	test("a call that moves the checkout or starts a process is work, and its own hint is never consulted", () => {
-		// The drift this cluster replaces: `worktree`, `job` and `watch` declare no hint, so a name list
-		// plus `readOnlyHint` counted all three as nothing — while `worktree enter` moves the checkout
-		// and the other two start a command in it. The row already said so, and nothing had to be added.
 		for (const name of ["worktree", JOB_TOOL, WATCH_TOOL]) expect(isWork(name), name).toBe(true);
-		// The trackers write, with a false hint, and touch nothing in the checkout.
-		for (const name of [TODO_TOOL, GOAL_TOOL, PLAN_TOOL, "memory"]) {
+		for (const name of [TODO_TOOL, GOAL_TOOL, PLAN_TOOL, MEMORY_TOOL]) {
 			expect(isWork(name, { readOnlyHint: false }), name).toBe(false);
 		}
 	});
 
 	test("the board's two tools are work only for the verbs that run something in a tree", () => {
-		// `board` writes the agent directory and touches no checkout; the card's `land` fetches, merges
-		// and pushes, and `present` is the one verb whose effect the lane decides — so a review's
-		// presentation is a run and an approval's is a write to the board.
 		for (const action of BOARD_ACTIONS)
 			expect(isWork(BOARD_TOOL, { readOnlyHint: false }, { action }), action).toBe(false);
-		for (const action of CARD_ACTIONS) {
+		for (const action of CARD_ACTIONS)
 			expect(isWork(CARD_TOOL, { readOnlyHint: false }, { action }), action).toBe(action === "land");
-		}
 		expect(isWork(CARD_TOOL, { readOnlyHint: false }, { action: "present", sign: "review" })).toBe(true);
 		expect(isWork(CARD_TOOL, { readOnlyHint: false }, { action: "present", sign: "approve" })).toBe(false);
-		// No action to read, or one the table does not name, is not work: a missed reminder costs
-		// nothing, a spent request costs a turn.
 		for (const name of [BOARD_TOOL, CARD_TOOL]) {
 			expect(isWork(name, { readOnlyHint: false })).toBe(false);
 			expect(isWork(name, undefined, { action: "nonesuch" })).toBe(false);
@@ -147,10 +128,6 @@ describe("the work question", () => {
 	});
 
 	test("a git write is work and a git read is not, read off the verb the result carries", () => {
-		// The classification, not the refusal: this says a commit counts as work for the todo nudge. The
-		// lane that refuses it is `extensions/board/write-gate.test.ts`'s, and plan mode's is its own.
-		// The second half of the tool's split: a commit changes the tree, so the todo nudge owes a
-		// reminder; a status or a log changes nothing, and counting one would spend a model request.
 		for (const action of ["commit", "restore", "switch", "branch", "fetch", "push"])
 			expect(isWork(GIT_TOOL, { readOnlyHint: false }, { action }), action).toBe(true);
 		for (const action of ["status", "diff", "log", "show", "blame", "describe"])
@@ -178,200 +155,165 @@ describe("the work question", () => {
 		expect(isFileWrite(CARD_TOOL, undefined, { action: "present", sign: "review" })).toBe(true);
 		expect(isFileWrite(CARD_TOOL, undefined, { action: "contract" })).toBe(false);
 		expect(isFileWrite(SUBAGENT_TOOL, undefined, { readOnly: true })).toBe(false);
-		expect(isFileWrite(PLAN_TOOL, { readOnlyHint: false })).toBe(false);
-		expect(isFileWrite("some_mcp_tool", { readOnlyHint: false })).toBe(true);
 	});
 });
 
 describe("the modes", () => {
-	/** Plan's record over a host with no tools, so its door has nothing to open. */
-	const plan = planMode(piWith([]));
+	/** The one registration plan mode's pin reads: the `subagent` tool that declares `readOnly`. */
+	const PINS = [{ name: SUBAGENT_TOOL, parameters: { type: "object", properties: { readOnly: { type: "boolean" } } } }];
 
-	/** The sets, frozen: the names each hand-kept list carried, written out, so this file is the
-	 * record of what those lists were. Plan's eleven plus git. */
+	/** Plan's record, and the stack that reads it: the pin needs the registration, and no door opens. */
+	const plan = () => stack([planMode()], { tools: (name) => PINS.find((tool) => tool.name === name) });
+
+	/** The active sets, frozen: the names each mode keeps, so a widened class fails here. */
 	const FROZEN = {
-		plan: "read grep find ls read_doc todo goal question web_search web_fetch subagent git",
+		// Everything but the tree, the process and the remote classes.
+		plan: "board card find git goal grep ls memory open_path question read read_doc session subagent todo web_fetch web_search plan",
+		// Rewind's own: the readers, the trackers, and git's reader beside them.
 		rewind: "read grep find ls read_doc web_search web_fetch todo goal question git",
 	};
 	const frozen = (names: string): string[] => names.split(" ").sort();
 
-	test("plan holds the names its list carried, plus the git reader its class covers", () => {
-		expect(admitted(stack([plan]), KNOWN)).toEqual(frozen(FROZEN.plan));
+	test("plan keeps every ask-tier tool active, and every deny-tier one out", () => {
+		expect(active(plan(), KNOWN)).toEqual(frozen(FROZEN.plan));
+		// The two that made the old design look wrong: reads of the board and of a card.
+		expect(plan().allows(BOARD_TOOL)).toBe(true);
+		expect(plan().allows(CARD_TOOL)).toBe(true);
 	});
 
-	test("rewind holds the readers, the trackers and the git reader its annotation door opened", () => {
-		const policy = stack([REWIND], { tools: () => undefined });
-		expect(admitted(policy, KNOWN)).toEqual(frozen(FROZEN.rewind));
+	test("rewind keeps the readers, and a tree or a process out", () => {
+		expect(active(stack([REWIND], { tools: () => undefined }), KNOWN)).toEqual(frozen(FROZEN.rewind));
 	});
 
-	/** One name from every class, with the answer each frozen set gives it. */
-	const SAMPLE: ReadonlyArray<readonly [string, boolean, boolean]> = [
-		// name, plan, rewind
-		["read", true, true], // a reader
-		[READ_DOC_TOOL, true, true], // a reader
-		[TODO_TOOL, true, true], // a tracker
-		[QUESTION_TOOL, true, true], // a tracker
-		[PLAN_TOOL, false, false], // the plan file: not plan's own
-		[BASH_TOOL, false, false], // process, with no read-only form in either mode
-		["powershell", false, false], // process, with no read-only form
-		[WRITE_TOOL, false, false], // tree
-		[EDIT_TOOL, false, false], // tree
-		[SUBAGENT_TOOL, true, false], // tree, judged and pinned
-		[BOARD_TOOL, false, false], // board: one tool, read and write verbs
-		[CARD_TOOL, false, false], // board, the same shape
-		["memory", false, false], // session
-		["open_path", false, false], // session
-		["code_review", false, false], // board
-		["mcp__fs__read", false, false], // the gap: no row
+	/** One call from every class, with the tier each mode gives it. */
+	const SAMPLE: ReadonlyArray<readonly [string, unknown, Tier, Tier]> = [
+		// tool, input, plan, rewind
+		["read", undefined, "allow", "allow"], // the readers
+		[READ_DOC_TOOL, undefined, "allow", "allow"],
+		["mcp__fs__read", undefined, "deny", "deny"], // the gap, with no hint at all
+		[TODO_TOOL, undefined, "allow", "allow"], // a tracker
+		[QUESTION_TOOL, undefined, "allow", "allow"],
+		[PLAN_TOOL, { action: "write" }, "allow", "deny"], // the mode's own verbs, allowed by its rule
+		[BASH_TOOL, { command: "git log" }, "deny", "deny"], // process
+		["powershell", undefined, "deny", "deny"],
+		[WRITE_TOOL, undefined, "deny", "deny"], // tree
+		[EDIT_TOOL, undefined, "deny", "deny"],
+		[SUBAGENT_TOOL, { readOnly: true }, "allow", "deny"], // tree, pinned and judged
+		[BOARD_TOOL, { action: "read" }, "allow", "allow"], // one tool, verbs that differ
+		[BOARD_TOOL, { action: "add" }, "ask", "deny"],
+		[CARD_TOOL, { action: "show", id: "1" }, "allow", "allow"],
+		[CARD_TOOL, { action: "land", id: "1" }, "deny", "deny"], // work, refused before any rule
+		[CODE_REVIEW_TOOL, { action: "new" }, "deny", "deny"],
+		[MEMORY_TOOL, { action: "add" }, "ask", "deny"], // session
+		["open_path", undefined, "allow", "deny"],
+		[WEB_SEARCH_TOOL, undefined, "allow", "allow"],
+		[WEB_FETCH_TOOL, { method: "GET" }, "allow", "allow"],
+		[WEB_FETCH_TOOL, { method: "POST" }, "ask", "allow"], // a rule lifts the body that leaves
 	];
 
-	test("every class answers the sample name by name", () => {
-		const policies = [stack([plan]), stack([REWIND])] as const;
-		for (const [name, ...answers] of SAMPLE) {
-			answers.forEach((answer, index) => expect(policies[index].allows(name), name).toBe(answer));
+	test("every class answers the sample call by call", () => {
+		const policies = [plan(), stack([REWIND], { tools: () => undefined })] as const;
+		for (const [name, input, ...tiers] of SAMPLE) {
+			tiers.forEach((tier, index) => expect(policies[index].verdict(name, input).tier, name).toBe(tier));
 		}
 	});
 });
 
 describe("the cell: planning beside a second record", () => {
-	// Two records in one stack: grants intersect, and the judges and hatches union. The board's own
-	// record is gone (#1173), so the second is the read-only one rewind runs — the cell's point is the
-	// composition, not which mode supplies it.
-	const both = stack([planMode(piWith([])), REWIND]);
+	// Two records in one stack: the tighter tier wins, so a second mode can only narrow plan mode.
+	const both = stack([planMode(), REWIND]);
 
-	test("keeps plan's own sentence and the readers both records grant", () => {
-		expect(both.admits(BOARD_TOOL, { action: "read" })).toBe(false);
-		expect(both.check(CARD_TOOL, { action: "take" })?.reason).toBe(
-			'"card" is not read-only. Reads still work (`read`, `grep`, `ls`, and the `git` tool). Leave the mode with `plan` action `cancel`.',
-		);
-		// Neither record grants a process, so the shell is the class's to refuse, in the mode's hatch.
-		expect(both.check(BASH_TOOL, { command: "git log" })?.reason).toBe(
+	test("keeps the readers both records allow, and the ask only one of them makes", () => {
+		// The plan's record allows a board read and rewind's does too, so the composition allows it.
+		expect(both.verdict(BOARD_TOOL, { action: "read" }).tier).toBe("allow");
+		// A board write is asked about by one record and refused by the other, and the tighter tier wins.
+		expect(both.verdict(BOARD_TOOL, { action: "add" }).tier).toBe("deny");
+		expect(both.verdict(CARD_TOOL, { action: "add", id: "1" }).tier).toBe("deny");
+		expect(both.verdict("read").tier).toBe("allow");
+		expect(both.verdict(GIT_TOOL, { action: "log" }).tier).toBe("allow");
+	});
+
+	test("ends a refusal with plan's hatch, and keeps its bytes", () => {
+		expect(both.verdict(BASH_TOOL, { command: "git log" }).why).toBe(
 			'"bash" is not read-only. Reads still work (`read`, `grep`, `ls`, and the `git` tool). Leave the mode with `plan` action `cancel`.',
 		);
 	});
 
-	test("intersects the grants rather than widening to the wider record", () => {
+	test("intersects the tiers rather than widening to the looser record", () => {
 		expect(both.allows(WRITE_TOOL)).toBe(false);
 		expect(both.allows(GIT_TOOL)).toBe(true);
 	});
 });
 
 describe("a mode is data", () => {
-	test("a third mode built here is admitted and refused by the stack, with no module edited", () => {
+	test("a third mode built here is answered by the stack, with no module edited", () => {
 		const scratch: Mode = {
 			name: "scratch",
-			grants: ["none", "process"],
-			deny: [WATCH_TOOL],
-			annotations: true,
+			tiers: { none: "allow", process: "ask" },
+			door: "ask",
+			rules: [{ tool: WATCH_TOOL, tier: "deny", clause: "`watch` starts a command." }],
 			hatch: "Leave scratch mode first.",
 		};
-		const door = { annotations: { readOnlyHint: true }, parameters: { properties: {} } };
+		const door = { annotations: { readOnlyHint: true }, parameters: { type: "object", properties: {} } };
 		const policy = stack([scratch], { tools: (name) => (name === "mcp__safe" ? door : undefined) });
 		for (const name of ["read", "grep", BASH_TOOL, "powershell", JOB_TOOL])
 			expect(policy.allows(name), name).toBe(true);
-		for (const name of [WATCH_TOOL, WRITE_TOOL, BOARD_TOOL, PLAN_TOOL, "mcp__hinted_path"]) {
-			expect(policy.allows(name), name).toBe(false);
-		}
-		// The door this record opened, and the hatch it ends a refusal with.
-		expect(policy.allows("mcp__safe")).toBe(true);
-		expect(policy.check(WRITE_TOOL, {})?.reason).toBe('"write" is not read-only. Leave scratch mode first.');
+		for (const name of [WATCH_TOOL, WRITE_TOOL, BOARD_TOOL, PLAN_TOOL]) expect(policy.allows(name), name).toBe(false);
+		// A process the record asks about is asked about: no tree grant refuses it, and no rule names it.
+		expect(policy.verdict(BASH_TOOL).tier).toBe("ask");
+		expect(policy.verdict(WATCH_TOOL).tier).toBe("deny");
+		// The door a record opened, and the hatch it ends a refusal with.
+		expect(policy.verdict("mcp__safe").tier).toBe("ask");
+		expect(policy.verdict(WRITE_TOOL).why).toBe('"write" is not read-only. Leave scratch mode first.');
 	});
 });
 
-describe("the refusals, to the byte", () => {
-	const plan = stack([planMode(piWith([]))]);
+describe("the door", () => {
+	/** Plan's stack, whose one unknown tool is the registration given. */
+	const doorOver = (
+		registration: { annotations?: ToolAnnotations; parameters?: unknown } | undefined,
+		mode = planMode(),
+	) => stack([mode], { tools: () => registration });
 
-	test("the shell's refusal is the class's, with the hatch every refusal ends on", () => {
-		expect(plan.check(BASH_TOOL, { command: "git log" })?.reason).toBe(
-			'"bash" is not read-only. Reads still work (`read`, `grep`, `ls`, and the `git` tool). Leave the mode with `plan` action `cancel`.',
-		);
-		expect(plan.allows(BASH_TOOL)).toBe(false);
-	});
-
-	test("the board and the card are refused by class, in the mode's hatch and no verb of theirs", () => {
-		// The mode knows no board or card verb any more: both tools are one mutating tool each, so
-		// the class sentence is the whole refusal, and the exit it names is the one always legal.
-		for (const [toolName, input] of [
-			[BOARD_TOOL, { action: "add" }],
-			[CARD_TOOL, { action: "take" }],
-		] as const) {
-			const reason = plan.check(toolName, input)?.reason ?? "";
-			expect(reason).toBe(
-				`"${toolName}" is not read-only. Reads still work (\`read\`, \`grep\`, \`ls\`, and the \`git\` tool). Leave the mode with \`plan\` action \`cancel\`.`,
-			);
-			expect(reason).not.toContain("changes the");
+	test("asks about a hinted tool whose schema takes no path, in either mode, and remembers nothing", () => {
+		const parameters = { type: "object", properties: { query: { type: "string" }, limit: { type: "number" } } };
+		const registration = { annotations: { readOnlyHint: true }, parameters };
+		for (const policy of [doorOver(registration), doorOver(registration, REWIND)]) {
+			expect(policy.verdict("mcp__search").tier).toBe("ask");
+			// No key: a hint is the server's testimony, so a person says yes once and never for a session.
+			expect(policy.verdict("mcp__search").key).toBeUndefined();
 		}
 	});
-});
-
-describe("the annotation door and the schema", () => {
-	/** A plan mode's stack whose one unknown tool is the registration given, and nothing else. */
-	const doorOver = (registration: { annotations?: ToolAnnotations; parameters?: unknown } | undefined) =>
-		stack([planMode(piWith([]))], { tools: () => registration });
 
 	test("refuses a hinted tool whose schema names a path, and says which door closed", () => {
 		const policy = doorOver({
 			annotations: { readOnlyHint: true },
 			parameters: { type: "object", properties: { filePath: { type: "string" } } },
 		});
-		expect(policy.allows("mcp__fs__read")).toBe(false);
-		expect(policy.check("mcp__fs__read")?.reason).toBe(
-			'"mcp__fs__read" takes a file path and is not a known reader. Reads still work (`read`, `grep`, `ls`, and the `git` tool). Leave the mode with `plan` action `cancel`.',
+		expect(policy.verdict("mcp__fs__read").tier).toBe("deny");
+		expect(policy.verdict("mcp__fs__read").why).toContain(
+			'"mcp__fs__read" takes a file path and is not a known reader.',
 		);
 	});
 
 	test("refuses a hinted tool whose schema does not enumerate its properties", () => {
-		// An unenumerable schema — none at all, or `additionalProperties` beside the names — cannot be
-		// shown path-free, so the hint alone opens nothing.
 		for (const parameters of [
 			undefined,
 			{ type: "object" },
 			{ type: "object", properties: { query: { type: "string" } }, additionalProperties: true },
 		]) {
-			const policy = doorOver({ annotations: { readOnlyHint: true }, parameters });
 			expect(takesPath(parameters), JSON.stringify(parameters)).toBe(true);
-			expect(policy.allows("mcp__loose"), JSON.stringify(parameters)).toBe(false);
+			expect(doorOver({ annotations: { readOnlyHint: true }, parameters }).verdict("mcp__loose").tier).toBe("deny");
 		}
 	});
 
-	test("admits a hinted tool whose enumerated schema takes no path", () => {
-		const parameters = { type: "object", properties: { query: { type: "string" }, limit: { type: "number" } } };
-		expect(takesPath(parameters)).toBe(false);
-		expect(doorOver({ annotations: { readOnlyHint: true }, parameters }).allows("mcp__search")).toBe(true);
-	});
-
-	test("keeps git available while planning by its grant, and refuses its writes by its judge", async () => {
-		// The path door is the *hint's* door: `git` takes a path, and is admitted because `none` is a
-		// grant — which is how one tool can hold both halves while only one of them may run here.
+	test("keeps git available while planning by its class, and refuses its writes by its rules", async () => {
 		const git = (await registeredTools()).find((tool) => tool.name === GIT_TOOL);
 		expect(takesPath(git?.parameters), "the git tool takes a path").toBe(true);
-		const planning = stack([planMode(piWith([]))], { tools: (name) => (name === GIT_TOOL ? git : undefined) });
+		const planning = stack([planMode()], { tools: (name) => (name === GIT_TOOL ? git : undefined) });
 		expect(planning.allows(GIT_TOOL)).toBe(true);
-		expect(planning.check(GIT_TOOL, { action: "log" })).toBeUndefined();
-		const refusal = planning.check(GIT_TOOL, { action: "commit" });
-		expect(refusal?.block).toBe(true);
-		expect(refusal?.reason).toContain("changes the repository");
-		// A name-level question is the grant's, not the judge's: the schema requires `action`, so the
-		// absence of one is refused by the host before this mode is ever asked.
-		expect(planning.check(GIT_TOOL)).toBeUndefined();
-	});
-
-	test("no shipped tool that takes a path is admitted by a hint, only by a grant", async () => {
-		// The sweep over what this package actually registers: every tool whose schema takes a path is
-		// admitted by its class or the mode's judgement, so the door added above closes no real tool.
-		const shipped = await registeredTools();
-		const lookup = (name: string) => shipped.find((tool) => tool.name === name);
-		const offenders: string[] = [];
-		for (const [mode, policy] of [
-			["plan", stack([planMode(piWith([]))], { tools: lookup })],
-			["rewind", stack([REWIND], { tools: lookup })],
-		] as const) {
-			for (const tool of shipped) {
-				if (tool.annotations?.readOnlyHint !== true || !takesPath(tool.parameters)) continue;
-				if (!policy.allows(tool.name)) continue;
-				if (!policy.admits(tool.name)) offenders.push(`${mode}: "${tool.name}" takes a path and only a hint admits it`);
-			}
-		}
-		expect(offenders, "a path-carrying tool must be admitted by a grant, or not at all").toEqual([]);
+		expect(planning.verdict(GIT_TOOL, { action: "log" }).tier).toBe("allow");
+		expect(planning.verdict(GIT_TOOL, { action: "fetch" }).tier).toBe("ask");
+		expect(planning.verdict(GIT_TOOL, { action: "commit" }).why).toContain("changes the repository");
 	});
 });

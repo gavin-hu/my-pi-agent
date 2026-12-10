@@ -3,9 +3,10 @@
  *
  * One table, `EFFECTS`, classes every tool this package knows by the surface its call lands on
  * (the classes themselves are the floor's, `effects.ts`) —
- * `none`, `session`, `board`, `tree`, `remote`, `process` — and a mode is a grant list over those
- * classes. The seat, plan mode and rewind all build from it, so a tool added tomorrow is classified
- * once and admitted (or not) by three modes that never name it.
+ * `none`, `session`, `board`, `tree`, `remote`, `process` — and a mode is a tier per class: `allow`
+ * runs the call, `ask` asks the human first, `deny` refuses it. The seat, plan mode and rewind all
+ * build from it, so a tool added tomorrow is classified once and answered by three modes that never
+ * name it.
  *
  * **Two questions, deliberately apart.** This table answers *which grant admits a call* — a review
  * lands on the board and a shell lands in a process, so the seat's grants admit the first and judge
@@ -15,17 +16,22 @@
  * it names and is still `board` class, because the seat's grant is what admits it, so a row cannot
  * hold the answer. Folding the two would make the table claim something its rows cannot say.
  *
- * **The gap.** A tool with no row is refused by name, never admitted by default: a permission
- * decision cannot rest on a name nobody classified. Plan mode may still admit one through its
- * annotation door, because that mode is a read-only *tool* gate — the tool's own `readOnlyHint` is
- * its testimony, read beside the parameter schema it publishes, so a hint cannot admit a tool whose
- * schema names a path — while the seat's mode is an admission over grants and takes no testimony.
+ * **The gap.** A tool with no row is refused, never admitted by default: a permission decision
+ * cannot rest on a name nobody classified. A mode may still open its `door` for one — the tool's own
+ * `readOnlyHint`, read beside the parameter schema it publishes, so a hint cannot admit a tool whose
+ * schema names a path — and what a door opens is `ask`, never `allow`: the hint is the server's
+ * testimony, so a person says yes, and the yes is never remembered under a key.
  *
- * **Why a mode is grants and not lists.** Every admission used to be "is this name on the list, or
+ * **Why a mode is classes and not lists.** Every admission used to be "is this name on the list, or
  * annotated read-only", so a new reader had to be remembered in three files. A class is that answer
- * with the names factored out. The exceptions that remain are the ones a class cannot express: a
- * mode that keeps a tool its grants would hide (`judges`), or declines one its grants would admit
- * (`deny`), and each is written with its reason.
+ * with the names factored out. The exceptions that remain are the ones a class cannot express — a
+ * verb that lands elsewhere than its neighbour's, a published flag, a body that leaves — and each is
+ * a `Rule` with the sentence it applies.
+ *
+ * **One call, one tier.** A tool name is not a call: `git` is ten readers and six writers, `board` is
+ * `read` and `add`. So a mode answers the *call* (`verdict`), and the active-set question
+ * (`tierOf`) answers the easiest call a tool can make — which is the only answer that keeps an `ask`
+ * tier visible long enough to be asked about.
  *
  * Value-only: one construction answers one caller, the tool lookup is the caller's, and no module
  * here holds state.
@@ -47,13 +53,17 @@ import {
 	BASH_TOOL,
 	BOARD_TOOL,
 	CARD_TOOL,
+	CODE_REVIEW_TOOL,
 	EDIT_TOOL,
 	GIT_TOOL,
 	GOAL_TOOL,
 	JOB_TOOL,
+	MEMORY_TOOL,
+	OPEN_PATH_TOOL,
 	PLAN_TOOL,
 	QUESTION_TOOL,
 	READ_DOC_TOOL,
+	SEND_WECHAT_TOOL,
 	SESSION_TOOL,
 	SUBAGENT_READ_ONLY_PARAM,
 	SUBAGENT_TOOL,
@@ -61,22 +71,12 @@ import {
 	WATCH_TOOL,
 	WEB_FETCH_TOOL,
 	WEB_SEARCH_TOOL,
+	WORKTREE_TOOL,
 	WRITE_TOOL,
 } from "./tool-names.ts";
 
 /** The one shell with no read-only form: a process, and judged by lane rather than by grammar. */
 const POWERSHELL_TOOL = "powershell";
-
-/**
- * Five names whose constant lives in the extension that registers it, so `lib/` cannot import one
- * without importing a surface. The registry walk (`test/effects.test.ts`) is what makes a rename of
- * any of them fail here instead of drifting: it asks every registered tool for its row.
- */
-const CODE_REVIEW_TOOL = "code_review";
-const MEMORY_TOOL = "memory";
-const OPEN_PATH_TOOL = "open_path";
-const SEND_WECHAT_TOOL = "send_wechat";
-const WORKTREE_TOOL = "worktree";
 
 /**
  * Words that mark a parameter as path-carrying. A key is split on camelCase and non-alphanumerics,
@@ -265,10 +265,19 @@ export const WORKSPACE_READERS = ["read", "grep", "find", "ls", READ_DOC_TOOL] a
  * first. Two callers: plan mode pins every call while planning, and the board's write gate pins one
  * while the session holds no card in `execute`.
  */
-function supportsReadOnlyDelegation(pi: Pick<ExtensionAPI, "getAllTools">): boolean {
-	const info = pi.getAllTools().find((tool) => tool.name === SUBAGENT_TOOL);
-	const properties = (info?.parameters as { properties?: Record<string, unknown> } | undefined)?.properties;
+/**
+ * Whether a `subagent` registration declares the read-only parameter a mode pins. Exported for the
+ * modes that read it through their own tool lookup (plan mode's `pin`), beside the one that reads it
+ * from the extension API (the board's write gate).
+ */
+export function supportsReadOnlyDelegation(tool: { parameters?: unknown } | undefined): boolean {
+	const properties = (tool?.parameters as { properties?: Record<string, unknown> } | undefined)?.properties;
 	return properties !== undefined && Object.prototype.hasOwnProperty.call(properties, SUBAGENT_READ_ONLY_PARAM);
+}
+
+/** Whether the registered `subagent` tool can honour the pin. */
+function declaresReadOnly(pi: Pick<ExtensionAPI, "getAllTools">): boolean {
+	return supportsReadOnlyDelegation(pi.getAllTools().find((tool) => tool.name === SUBAGENT_TOOL));
 }
 
 /**
@@ -282,7 +291,7 @@ function supportsReadOnlyDelegation(pi: Pick<ExtensionAPI, "getAllTools">): bool
  * `undefined` is the ordinary answer, and the call now runs read-only.
  */
 export function pinReadOnlySubagent(pi: Pick<ExtensionAPI, "getAllTools">, input: unknown): string | undefined {
-	if (!supportsReadOnlyDelegation(pi)) {
+	if (!declaresReadOnly(pi)) {
 		return `the registered "${SUBAGENT_TOOL}" tool does not support read-only delegation; explore with the structured tools instead.`;
 	}
 	if (typeof input === "object" && input !== null) {
@@ -370,97 +379,217 @@ export function isFileWrite(toolName: string, annotations?: ToolAnnotations, det
 	return isWork(toolName, annotations, details);
 }
 
+/** The three answers a mode gives one call. */
+export type Tier = "allow" | "ask" | "deny";
+
+/** The ladder, loosest first: a stack answers the maximum of its modes', so a mode can only tighten. */
+export const TIER_ORDER: Readonly<Record<Tier, number>> = { allow: 0, ask: 1, deny: 2 };
+
 /**
- * One per-call rule with the line the model reads for it: a judge reads the call rather than the tool —
- * `bash`'s grammar, the board's verbs, the child's pin — and `clause` writes the rule it applies, so the
- * sentence told and the rule that refuses cannot disagree. `admit` answers `undefined` or a reason.
+ * What one call answers: the tier, the sentence a dialog or a refusal reads, and the key a remembered
+ * yes is filed under.
  */
-export interface Judge {
-	/** The tool names it speaks for. */
-	tools: readonly string[];
+export interface Verdict {
+	tier: Tier;
+	/** One sentence: what this call would do. A deny's ends with the hatch of the mode that made it. */
+	why: string;
+	/**
+	 * The key a "for this session" answer is filed under — the tool, and the verb when the call names
+	 * one. Absent where nobody has said what the tool is (the annotation door), so its yes is `once`.
+	 */
+	key?: string;
+}
+
+/** The registration a mode's door reads: the hint a tool declares and the schema it publishes. */
+export interface ToolInfo {
+	annotations?: ToolAnnotations;
+	parameters?: unknown;
+}
+
+/** The tools a stack resolves, so the door can read the schema beside the hint. */
+export type ToolLookup = (name: string) => ToolInfo | undefined;
+
+/**
+ * One call a class cannot answer: a verb that lands elsewhere than its neighbour's, a published flag, a
+ * body that leaves for a third party.
+ *
+ * `tier` moves the call off its class default in either direction — `git fetch` up to `ask`, a landing
+ * down to `deny` — and `clause` is the sentence a dialog or a refusal reads for it, so the rule applied
+ * and the words told cannot disagree. A rule names a *call*, which is why it stands as written where a
+ * class default is held to the work guard: a person wrote this line about this verb.
+ */
+export interface Rule {
+	/** The tool it speaks for. */
+	tool: string;
+	/** The verbs of that tool it answers for, from the tool's own table; omitted answers every call. */
+	actions?: readonly string[];
+	tier: Tier;
 	clause: string;
-	admit(input: unknown): string | undefined;
+	/** A further condition, for a call a verb list cannot separate — `method: "POST"`, a pin. */
+	when?: (input: unknown) => boolean;
 }
 
 /**
- * One mode as data: `grants` is a ceiling other modes intersect, `deny` unions across the stack, `judges`
- * carries the rules a class cannot express, `annotations` opens the `readOnlyHint` door on a path-free
- * schema, and `hatch` is the sentence a refusal ends with.
+ * One mode as data.
+ *
+ * `tiers` is a tier per effect class, and an absent class is `deny` — a tool added tomorrow is refused
+ * until a mode names its class. `door` is the tier an unclassified tool earns from its own hint beside a
+ * path-free schema. `rules` carries the calls a class cannot answer. `pin` corrects a call's input before
+ * the verdict is read, and answers the refusal when the tool cannot honour it. `hatch` is the sentence a
+ * refusal ends with.
  */
 export interface Mode {
 	name: string;
-	grants: readonly EffectClass[];
-	deny?: readonly string[];
-	judges?: readonly Judge[];
-	annotations?: boolean;
+	tiers: Partial<Record<EffectClass, Tier>>;
+	door?: Tier;
+	rules?: readonly Rule[];
+	pin?: (toolName: string, input: unknown, tool: ToolInfo | undefined) => string | undefined;
 	hatch: string;
 }
 
-/** What a stack answers: the filter's name, the gate's call, the model's contract and the door. */
+/** What a stack answers: the active-set question, the call's question, and the hatch. */
 export interface Policy {
+	/** The easiest call the tool can make: `allow`, `ask` or `deny`. The active-set question. */
+	tierOf(toolName: string): Tier;
+	/** This call's answer, with the sentence a dialog or a refusal reads. */
+	verdict(toolName: string, input?: unknown): Verdict;
+	/** Whether the tool may stay in the active set: `allow` or `ask`, never `deny`. */
 	allows(toolName: string): boolean;
-	admits(toolName: string, input?: unknown): boolean;
-	check(toolName: string, input?: unknown): { block: true; reason: string } | undefined;
-	contract(): string;
+	/** The sentence a refusal of this stack ends with. */
 	hatch(): string;
 }
 
-type Rule = { mode: Mode; judge: Judge };
+/** One class's sentence, for a tier a mode gave no clause of its own. */
+const CLASS_SENTENCE: Readonly<Record<EffectClass, string>> = {
+	none: "reads",
+	session: "writes this session's own state",
+	board: "writes the shared board",
+	tree: "writes the working tree",
+	remote: "leaves the machine",
+	process: "starts a command",
+};
+
+/** The verb a call names, or undefined for a call with no `action`. */
+function actionOf(input: unknown): string | undefined {
+	const action = (input as { action?: unknown } | undefined)?.action;
+	return typeof action === "string" ? action : undefined;
+}
+
+/** The key a remembered answer is filed under: the tool, and the verb when the call names one. */
+function keyOf(toolName: string, action: string | undefined): string {
+	return action === undefined ? toolName : `${toolName}:${action}`;
+}
+
+/** The sentence a call the record refuses by class earns, before its mode's hatch. */
+export function notReadOnly(toolName: string): string {
+	return `"${toolName}" is not read-only.`;
+}
+
+/** The sentence a work call earns when a rule tried to admit it into a mode that refuses the tree. */
+function workRefusal(toolName: string, action: string | undefined): string {
+	const call = action === undefined ? `\`${toolName}\`` : `\`${toolName}\` \`${action}\``;
+	return `${call} runs a command in the working tree.`;
+}
 
 /**
- * A stack of modes as one policy: a mode is a ceiling — grants intersect, denials and judges union — and a
- * refusal ends with the hatch of the mode that made it, the annotation door the stack's last resort.
+ * A stack of modes as one policy: each answers one call, and the stack takes the tightest — `deny` over
+ * `ask` over `allow` — so a mode can only ever narrow another's. A refusal ends with the hatch of the mode
+ * that made it.
+ *
+ * Two questions and no third. `verdict` answers the call, from the unvalidated `input`, so a verb the
+ * tool's table does not name falls back to its class rather than reading as a read. `tierOf` answers the
+ * *easiest* call a tool can make, which is what the active set asks: a tool hidden while its own verb is
+ * merely `ask` could never be asked about.
  */
-export function stack(
-	modes: readonly Mode[],
-	options: { tools?: (name: string) => { annotations?: ToolAnnotations; parameters?: unknown } | undefined } = {},
-): Policy {
-	const judged: Rule[] = modes.flatMap((mode) => (mode.judges ?? []).map((judge) => ({ mode, judge })));
-	const namedBy = (toolName: string): readonly Rule[] => judged.filter((rule) => rule.judge.tools.includes(toolName));
-	const denied = (toolName: string): boolean => modes.some((mode) => mode.deny?.includes(toolName));
+export function stack(modes: readonly Mode[], options: { tools?: ToolLookup } = {}): Policy {
+	const lookup = options.tools;
+	const toolOf = (toolName: string): ToolInfo | undefined => lookup?.(toolName);
+	const opens = modes.some((mode) => mode.door !== undefined);
 
-	const carries = (mode: Mode, toolName: string): boolean => {
+	const hatched = (mode: Mode, why: string): string => (mode.hatch === "" ? why : `${why} ${mode.hatch}`);
+
+	/** One mode's answer for one call. */
+	const ofMode = (mode: Mode, toolName: string, input: unknown): Verdict => {
+		const action = actionOf(input);
+		const kind = effectOf(toolName, input);
+		// A rule is a person's answer about one call, so it stands as written. What the guard below stops is a
+		// *class* admitting work by default — the shape that let a landing ride in on the board's `ask`.
+		for (const rule of mode.rules ?? []) {
+			if (rule.tool !== toolName) continue;
+			if (rule.actions !== undefined && (action === undefined || !rule.actions.includes(action))) continue;
+			if (rule.when !== undefined && !rule.when(input)) continue;
+			return rule.tier === "ask"
+				? { tier: rule.tier, why: rule.clause, key: keyOf(toolName, action) }
+				: { tier: rule.tier, why: rule.clause };
+		}
+		if (kind !== undefined) {
+			const tier = mode.tiers[kind] ?? "deny";
+			// A call that runs a command in the tree is never merely asked about in a mode that refuses the tree:
+			// this is what makes "an ask never starts a process" true of every class, not of a rule table.
+			if (tier !== "deny" && mode.tiers.tree === "deny" && isWork(toolName, toolOf(toolName)?.annotations, input))
+				return { tier: "deny", why: workRefusal(toolName, action) };
+			if (tier !== "ask")
+				return { tier, why: tier === "deny" ? notReadOnly(toolName) : `\`${toolName}\` ${CLASS_SENTENCE[kind]}.` };
+			return { tier, why: `\`${toolName}\` ${CLASS_SENTENCE[kind]}.`, key: keyOf(toolName, action) };
+		}
+		// The gap: no row anywhere, so only the tool's own testimony answers, and only through a door a
+		// mode opened. It is never remembered — nobody has said what this tool is.
+		const tool = toolOf(toolName);
+		const hinted = tool?.annotations?.readOnlyHint === true;
+		const path = opens && hinted && takesPath(tool?.parameters);
+		if (mode.door !== undefined && hinted && !takesPath(tool?.parameters))
+			return { tier: mode.door, why: `\`${toolName}\` declares itself read-only.` };
+		return {
+			tier: "deny",
+			why: path ? `"${toolName}" takes a file path and is not a known reader.` : notReadOnly(toolName),
+		};
+	};
+
+	/** Every mode's answer, composed: the tightest tier wins, and a deny ends with its mode's hatch. */
+	const verdictOf = (toolName: string, input: unknown): Verdict => {
+		for (const mode of modes) {
+			const refusal = mode.pin?.(toolName, input, toolOf(toolName));
+			if (refusal !== undefined) return { tier: "deny", why: hatched(modes[0] ?? mode, refusal) };
+		}
+		let best: { verdict: Verdict; mode: Mode } | undefined;
+		for (const mode of modes) {
+			const verdict = ofMode(mode, toolName, input);
+			if (best === undefined || TIER_ORDER[verdict.tier] > TIER_ORDER[best.verdict.tier]) best = { verdict, mode };
+		}
+		if (best === undefined) return { tier: "deny", why: notReadOnly(toolName) };
+		if (best.verdict.tier !== "deny") return best.verdict;
+		return {
+			tier: "deny",
+			why: hatched(best.mode, best.verdict.why),
+			...(best.verdict.key ? { key: best.verdict.key } : {}),
+		};
+	};
+
+	/** The easiest call a tool can make, over every mode: the question the active set asks by name. */
+	const tierOf = (toolName: string): Tier => {
+		let best: Tier = "deny";
+		const consider = (tier: Tier): void => {
+			if (TIER_ORDER[tier] < TIER_ORDER[best]) best = tier;
+		};
 		const kind = effectOf(toolName);
-		return kind !== undefined && mode.grants.includes(kind);
+		for (const mode of modes) {
+			const rules = (mode.rules ?? []).filter((rule) => rule.tool === toolName);
+			// A rule that names the tool and no verb speaks for every call it has, so the class is unreachable
+			// and reading it would keep a tool visible that every call of which is refused.
+			const blanket = rules.some((rule) => rule.actions === undefined);
+			if (kind !== undefined && !blanket) consider(mode.tiers[kind] ?? "deny");
+			for (const rule of rules) consider(rule.tier);
+			if (kind !== undefined || blanket || mode.door === undefined) continue;
+			const tool = toolOf(toolName);
+			if (tool?.annotations?.readOnlyHint === true && !takesPath(tool.parameters)) consider(mode.door);
+		}
+		return best;
 	};
-
-	const door = (toolName: string): "admitted" | "path" | "closed" => {
-		if (!modes.some((mode) => mode.annotations === true)) return "closed";
-		const tool = options.tools?.(toolName);
-		if (tool?.annotations?.readOnlyHint !== true) return "closed";
-		return takesPath(tool.parameters) ? "path" : "admitted";
-	};
-
-	const allows = (toolName: string): boolean =>
-		!denied(toolName) &&
-		(modes.every((mode) => carries(mode, toolName)) || namedBy(toolName).length > 0 || door(toolName) === "admitted");
-
-	/** The mode a name-level refusal belongs to: the one denying it, else the first that withholds the class. */
-	const refuserOf = (toolName: string): Mode | undefined =>
-		modes.find((mode) => mode.deny?.includes(toolName)) ?? modes.find((mode) => !carries(mode, toolName));
-
-	const hatched = (mode: Mode | undefined, why: string): string => (mode?.hatch ? `${why} ${mode.hatch}` : why);
 
 	return {
-		allows,
-		admits: (toolName, input) =>
-			allows(toolName) && namedBy(toolName).every((rule) => rule.judge.admit(input) === undefined),
-		check(toolName, input) {
-			if (!allows(toolName)) {
-				// The path sentence is the door's; a denied name keeps the plain one it has always had.
-				const sentence =
-					!denied(toolName) && door(toolName) === "path"
-						? `"${toolName}" takes a file path and is not a known reader.`
-						: `"${toolName}" is not read-only.`;
-				return { block: true, reason: hatched(refuserOf(toolName), sentence) };
-			}
-			for (const rule of namedBy(toolName)) {
-				const reason = rule.judge.admit(input);
-				if (reason !== undefined) return { block: true, reason: hatched(rule.mode, reason) };
-			}
-			return undefined;
-		},
-		contract: () => judged.map((rule) => rule.judge.clause).join("\n"),
+		tierOf,
+		verdict: (toolName, input) => verdictOf(toolName, input),
+		allows: (toolName) => tierOf(toolName) !== "deny",
 		hatch: () => modes[0]?.hatch ?? "",
 	};
 }
