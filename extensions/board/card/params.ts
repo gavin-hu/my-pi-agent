@@ -103,13 +103,13 @@ export const CardParams = Type.Object({
 	override: Type.Optional(
 		Type.String({
 			maxLength: MAX_CONTRACT,
-			description: "`sign`: why the gate was overridden; `advance` to `done`: why, when no merge can be named.",
+			description: "`sign`: why the gate was overridden; `advance` to `done`: why, for an unsigned merge on the chain.",
 		}),
 	),
 	landed: Type.Optional(
 		Type.String({
 			maxLength: 40,
-			description: "`advance` to `done`: the merge the chain cannot name.",
+			description: "`advance` to `done`: a merge no chain names.",
 		}),
 	),
 	note: Type.Optional(
