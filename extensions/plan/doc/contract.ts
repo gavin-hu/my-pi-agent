@@ -124,16 +124,20 @@ export function contractBullets(): string[] {
  * The same contract as one sentence, for the always-on tool description.
  *
  * Two jobs, and no third: the eight titles a body is made of, and the grammar a writer gets wrong —
- * the marks a surface is declared with, and the file line a hand-written section takes. The grammar's
- * own wording is the shape rows'; this names the three marks and leaves the teaching to them, because
- * a description that reprinted eight rows would cost every request a second copy of the prompt.
+ * the marks a surface is declared with, the kind line a `## Definition of Done` opens with, and the
+ * file line a hand-written section takes. The grammar's own wording is the shape rows'; this names
+ * the marks and the pair and leaves the teaching to them, because a description that reprinted eight
+ * rows would cost every request a second copy of the prompt. The kind line is here rather than only
+ * on the row because its arrow is a token a writer cannot infer from the key's name: a row that
+ * taught the shape only from the refusal cost a round trip every time (#1584).
  */
 export function contractSentence(): string {
 	return (
 		"`write` saves the plan as markdown over a ledger. A plan owes these sections, in this order, refused by name when missing: " +
 		`\`${sectionOrderText()}\`. ` +
-		"The files a plan touches are `— files:` marks under the context; `## File Changes` is composed from them — hand-written, a line is `- ~ path`. Each `## Execution Steps` item ends `— gate: <command | judged>`, and each `## Edge Cases & Failure Modes` bullet `— guard:`. " +
-		"The promise is the document, so `outcome`, `checks`, `not_doing` and `alternatives` are refused — write the section."
+		"`## Definition of Done` opens `— keeps: now → after`. " +
+		"Files are `— files:` marks under the context; `## File Changes` is composed from them — hand-written, `- ~ path`. Each `## Execution Steps` item ends `— gate: <command | judged>`, and each `## Edge Cases & Failure Modes` bullet `— guard:`. " +
+		"The promise is the document: `outcome`, `checks`, `not_doing`, `alternatives` are refused — write the section."
 	);
 }
 

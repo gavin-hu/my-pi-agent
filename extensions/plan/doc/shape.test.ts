@@ -72,12 +72,14 @@ describe("the shape table", () => {
 		expect(SHAPE_RULES.map((rule) => rule.id)).toEqual(SECTION_RULES.map((rule) => rule.id));
 	});
 
-	test("teaches every row something, and names the three marks a body is built from", () => {
+	test("teaches every row something, and names the marks a body is built from", () => {
 		for (const rule of SHAPE_RULES) expect(rule.teaches.trim(), rule.id).not.toBe("");
 		// The falsifier #1466 was written against: a table that teaches titles and nothing a writer can
-		// type is a grammar reached only after the write.
+		// type is a grammar reached only after the write. `— keeps:` and its `→` are #1584's row: the
+		// arrow is a required token of the value, and a table that printed the key alone sent every
+		// writer to the refusal to learn it.
 		const taught = SHAPE_RULES.map((rule) => rule.teaches).join("\n");
-		for (const mark of ["— files:", "- ~ path", "— gate:"]) {
+		for (const mark of ["— files:", "- ~ path", "— gate:", "— keeps:", "→"]) {
 			expect(taught).toContain(mark);
 			expect(contractBullets().join("\n")).toContain(mark);
 			expect(DESCRIPTION).toContain(mark);
@@ -100,6 +102,45 @@ describe("every fault, not the first", () => {
 		const message = refusalOf(BODY.replace("- A bucket per host could leak — the suite shows it", "Nothing much."));
 		expect(message.startsWith("`## Edge Cases & Failure Modes` states no risk")).toBe(true);
 		expect(message).not.toContain("shape faults");
+	});
+});
+
+describe("the kind line's refusal", () => {
+	/** The body above, with a kind line as `## Definition of Done`'s first line. */
+	function withKind(first: string): string {
+		return BODY.replace("## Definition of Done\n", `## Definition of Done\n\n${first}\n`);
+	}
+
+	test("prints the specimen to copy, and the value it refused", () => {
+		// The round trip #1584 paid for: before this, the sentence named the arrow and showed no line, so
+		// a writer whose value carried none had nothing to compare its own words with.
+		const message = refusalOf(withKind("— keeps: the layout is unchanged"));
+		expect(message).toContain("`— keeps: <what it shows now> → <what it must show after>`");
+		expect(message).toContain("this line reads `the layout is unchanged`");
+	});
+
+	test("names the same-reading escape for keeps, and for no other kind", () => {
+		// A design plan often has no second reading: the page it keeps is the page it keeps. Saying so
+		// is the honest write, and only a `keeps` line is owed that sentence.
+		expect(refusalOf(withKind("— keeps: the layout is unchanged"))).toContain("the same reading twice");
+		const reproduces = refusalOf(withKind("— reproduces: the bug shows"));
+		expect(reproduces).toContain("`— reproduces:`");
+		expect(reproduces).not.toContain("the same reading twice");
+	});
+
+	test("still accepts both spellings of the arrow, and refuses a blank side", () => {
+		// The specimen teaches `→`; `->` is what a keyboard produces, and either side blank is a
+		// comparison against nothing.
+		expect(composeSchemaTwo({ content: withKind("— keeps: none -> three columns") }).ok).toBe(true);
+		expect(refusalOf(withKind("— keeps: → three columns"))).toContain("names both readings");
+		expect(refusalOf(withKind("— keeps: three columns →"))).toContain("names both readings");
+	});
+
+	test("keeps a long value to one line", () => {
+		const long = "— keeps: " + "a very long reading ".repeat(6);
+		const message = refusalOf(withKind(long));
+		expect(message).toContain("this line reads `a very long reading ");
+		expect(message).toContain("…");
 	});
 });
 
