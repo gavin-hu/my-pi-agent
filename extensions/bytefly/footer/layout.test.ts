@@ -95,6 +95,9 @@ describe("the repaint key", () => {
 		// Delegated work is non-zero here so the segment that reports it is on the bar: with
 		// `runs: 0` the segment hides, and four of its leaves could not be judged at all.
 		const snapshot = fullSnapshot({
+			// Joined, so the mail count is a leaf the walk can judge: without a roster name the badge is
+			// absent by design and `mail` would reach no line.
+			teammateName: "gavin",
 			delegation: { runs: 2, usage: usageOf({ input: 1000, output: 500, cacheRead: 2000, cost: 0.05 }) },
 			// A tracked branch, so both counts are leaves the walk can perturb: with `null` there is no
 			// number to move, and a field that only ever held nothing would not be judged at all.

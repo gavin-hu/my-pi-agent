@@ -53,18 +53,11 @@ function chipLabel(raw: string): string {
  */
 export function teammateSegment(snapshot: StatusSnapshot, theme: Theme): Segment | null {
 	const name = snapshot.teammateName ? sanitizeLine(snapshot.teammateName) : "";
+	// No name, no cell. A session on no team has no teammate to name, and the seat alone would be a mark
+	// with no subject: the bar states the seat only beside the name of the session holding it.
+	if (!name) return null;
 	const seat = snapshot.statuses.has(CONFIG.seatStatusKey);
 	const separator = separatorInk(theme);
-	if (!name) {
-		if (!seat) return null;
-		return {
-			id: "teammate",
-			weight: 2,
-			droppable: true,
-			separator,
-			forms: [paint(theme, "accent", CONFIG.icons.leadMode)],
-		};
-	}
 	const mark = seat ? paint(theme, "accent", CONFIG.icons.leadMode) : paint(theme, "meta", GLYPHS.joined);
 	const forms = [`${mark} ${paint(theme, "meta", name)}`, mark];
 	return { id: "teammate", weight: 2, droppable: true, separator, forms };
@@ -340,7 +333,9 @@ export function costSegment(snapshot: StatusSnapshot, theme: Theme): Segment | n
  * fact, and the cell is either there or the session has no mail.
  */
 export function mailSegment(snapshot: StatusSnapshot, theme: Theme): Segment | null {
-	if (snapshot.mail <= 0) return null;
+	// Mail is a teammate fact: a session on no team has no inbox this bar should speak for, so the badge
+	// asks the same question the teammate cell does rather than counting files nobody was addressed by.
+	if (!snapshot.teammateName || snapshot.mail <= 0) return null;
 	return {
 		id: "mail",
 		weight: 2,

@@ -68,9 +68,9 @@ describe("footer segments", () => {
 		const seat = teammateSegment(fullSnapshot({ teammateName: "gavin", statuses: seatStatus }), fakeTheme);
 		expect(seat?.forms).toEqual([`${GLYPHS.lead} gavin`, GLYPHS.lead]);
 
-		// A seat with no peer name still draws: a session that took the seat without joining is holding
-		// something, and nothing else on the bar says so.
-		expect(teammateSegment(fullSnapshot({ statuses: seatStatus }), fakeTheme)?.forms).toEqual([GLYPHS.lead]);
+		// A seat with no peer name draws nothing at all: a mark with no subject is not a cell, and the bar
+		// speaks for the seat only beside the name of the session holding it.
+		expect(teammateSegment(fullSnapshot({ statuses: seatStatus }), fakeTheme)).toBeNull();
 	});
 
 	test("paints the seat and the name in their own inks, because they are two facts", () => {
@@ -253,8 +253,11 @@ describe("footer segments", () => {
 	});
 
 	test("draws mail waiting as its own decision, and never without its count", () => {
-		expect(mailSegment(fullSnapshot(), fakeTheme)).toBeNull();
-		const segment = mailSegment(fullSnapshot({ mail: 2 }), fakeTheme);
+		expect(mailSegment(fullSnapshot({ teammateName: "gavin" }), fakeTheme)).toBeNull();
+		// Mail is a teammate fact: an unjoined session's inbox is mail to nobody this bar can name, so the
+		// badge asks the same question the cell does.
+		expect(mailSegment(fullSnapshot({ mail: 2 }), fakeTheme)).toBeNull();
+		const segment = mailSegment(fullSnapshot({ teammateName: "gavin", mail: 2 }), fakeTheme);
 
 		expect(segment?.id).toBe("mail");
 		expect(segment?.forms).toEqual([`${GLYPHS.mail}2`]);
@@ -265,7 +268,7 @@ describe("footer segments", () => {
 		expect(segment?.droppable).toBe(false);
 
 		const theme = makeRecordingTheme();
-		mailSegment(fullSnapshot({ mail: 3 }), theme);
+		mailSegment(fullSnapshot({ teammateName: "gavin", mail: 3 }), theme);
 		expect(theme.calls).toContainEqual(["mdListBullet", `${GLYPHS.mail}3`]);
 	});
 
