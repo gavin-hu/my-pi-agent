@@ -90,15 +90,12 @@ export const GitParams = Type.Object({
 			description: "`commit`, `restore`: the paths it writes, after `--`; never `.`.",
 		}),
 	),
-	message: Type.Optional(
-		Type.String({ maxLength: MAX_MESSAGE, description: "`commit`: the message." }),
-	),
+	message: Type.Optional(Type.String({ maxLength: MAX_MESSAGE, description: "`commit`: the message." })),
 	expected: Type.Optional(
 		Type.String({
 			pattern: GIT_REF_PATTERN,
 			maxLength: MAX_REF,
-			description:
-				"`commit`, `push`: the sha you read — `amend` refuses if the tip moved, a push replaces only that.",
+			description: "`commit`, `push`: the sha you read — `amend` refuses if the tip moved, a push replaces only that.",
 		}),
 	),
 	amend: Type.Optional(Type.Boolean({ description: "`commit`: rewrite the tip instead of adding to it." })),
@@ -386,19 +383,13 @@ export function gitArgv(args: GitArgs): string[] {
 		case "commit": {
 			const message = (args.message ?? "").trim();
 			if (message === "") throw new Error("`git commit` needs a `message`.");
-			return [
-				"commit",
-				...(args.amend === true ? ["--amend"] : []),
-				"-m",
-				message,
-				"--",
-				...pathList(args, "commit"),
-			];
+			return ["commit", ...(args.amend === true ? ["--amend"] : []), "-m", message, "--", ...pathList(args, "commit")];
 		}
 		case "restore": {
 			const paths = pathList(args, "restore");
 			// `--staged` alone unstages; with a revision it moves the index to that tree.
-			const source = args.staged === true && args.ref === undefined ? [] : ["--source", revisionOf(args.ref, "", "restore")];
+			const source =
+				args.staged === true && args.ref === undefined ? [] : ["--source", revisionOf(args.ref, "", "restore")];
 			return ["restore", ...(args.staged === true ? ["--staged"] : []), ...source, "--", ...paths];
 		}
 		case "switch":
@@ -421,9 +412,7 @@ export function gitArgv(args: GitArgs): string[] {
 			// The lease is the compare-and-swap: the remote ref may only be replaced by the caller that
 			// read the sha it holds, so a "force" is never "whatever is there now".
 			const lease =
-				args.expected === undefined
-					? []
-					: [`--force-with-lease=${branch}:${revisionOf(args.expected, "", "push")}`];
+				args.expected === undefined ? [] : [`--force-with-lease=${branch}:${revisionOf(args.expected, "", "push")}`];
 			return ["push", ...lease, "origin", `${branch}:${branch}`];
 		}
 		default:
