@@ -44,7 +44,7 @@ import { type Tree, withFiles } from "../tree.ts";
 const REFERENCE = "docs/configuration.md";
 
 /** A documented key whose loader has no default. */
-const NO_DEFAULT = new Set(["pollHoldMs"]);
+const NO_DEFAULT = new Set(["pollHoldMs", "gate"]);
 
 /** One section's defaults, optionally split into named sub-sections. */
 type SectionDefaults = unknown | ReadonlyArray<{ prefix: string; defaults: unknown }>;

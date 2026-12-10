@@ -143,37 +143,28 @@ export interface Verification {
 	/**
 	 * `true` when that tree was the repository's checkout rather than one of its worktrees.
 	 *
-	 * The one fact a path does not say at a glance: work is made in a worktree and lands in the
-	 * checkout, so a run recorded here is evidence a reader weighs — the work may have landed since,
-	 * and may not — and never a verdict, because nothing refuses on this. Absent when git could not
-	 * name the tree, and on signs written before it was recorded; {@link isVerification} takes no
-	 * `false`, so a record states a checkout or says nothing.
+	 * The one fact a path does not say at a glance. A record states a checkout or says nothing, because
+	 * {@link isVerification} takes no `false`.
 	 */
 	checkout?: true;
 	/**
-	 * What the repository's size gates answered before this run, on the signs that recorded one (#481).
+	 * The size gates the retired pre-run answered, on the signs that recorded one (#481).
 	 *
-	 * **Retired from new records.** The always-on pre-run it describes was replaced by one run of the
-	 * card's own command plus a `gate` diagnosis on failure, so nothing writes this field any more — and
-	 * it is kept because records written before that change still carry it, the round still prints it
-	 * (`lib/record/team/round-text.ts`), and a reader who meets one deserves the fact rather than a gap.
-	 * A later card that owns the round's text can take it away.
+	 * Nothing writes this now: the pre-run became a `gate` diagnosis. Kept because old records carry it
+	 * and the round still prints it (`lib/record/team/round-text.ts`), which a review card must not move.
 	 */
 	sizeGates?: SizeGatesOutcome;
 	/**
-	 * The repository's own gate, run only to explain a red check: its command and the exit it gave.
+	 * The repository's gate, run only to explain a red check: its command and the exit it gave.
 	 *
-	 * Absent when the check passed (no diagnosis was owed), when the repository declares no gate, and on
-	 * every sign written before the gate moved off the green path. `exit` is what the refusal reads, so a
-	 * zero here is a fact about the tree and not a second verdict on the card.
+	 * Absent when the check passed, when no gate is declared, and on every older sign.
 	 */
 	gate?: { cmd: string; exit: number };
 	/**
-	 * The card whose recorded run this ask reused instead of repeating, when it reused one.
+	 * The card whose recorded run this ask reused instead of repeating.
 	 *
-	 * A run is evidence about a tree and a command, so a second ask about the same pair starts nothing and
-	 * cites the record it read: `at` and `cmd` above are that run's own, and this is the card that made it.
-	 * Absent when the ask made its own run, which is every first ask and every ask on a tree nobody proved.
+	 * A run is evidence about a tree and a command, so the second ask about one pair cites the first;
+	 * absent when the ask made its own run, which is every first ask and every moved tree.
 	 */
 	reused?: { card: string };
 	/**
@@ -208,12 +199,7 @@ export interface Verification {
 	dirty?: string[];
 }
 
-/**
- * One answer for the repository's own gate: it ran and passed, or it was skipped and why.
- *
- * `skipped` names the files the rule looks for rather than a count, because a repository that moved
- * them is telling the reader something a bare "none here" would hide.
- */
+/** One answer for the repository's own gate: it ran and passed, or it was skipped and why. */
 export type SizeGatesOutcome = { ran: true } | { skipped: string };
 
 /** What a card promises before it may be executed. */
@@ -348,23 +334,18 @@ export function isVerification(value: unknown): value is Verification {
 	return optionalText(run.sha);
 }
 
-/**
- * The base a sign was behind: a ref git named and its tip, both non-empty.
- *
- * A file somebody can edit is the reason this is checked rather than read: a `behind` with a number
- * for a branch or no `sha` at all is a record this build wrote wrong, not a sign from an older one,
- * so it is refused with the rest of the sign instead of read as an absence.
- */
-/**
- * The diagnosis a red check earned: the gate's command and an exit code, both whole.
- *
- * A file somebody can edit is why this is checked rather than read — a `gate` with no command, or an
- * exit that is not a number, is a record this build wrote wrong rather than a diagnosis anybody made.
- */
+/** The base a sign was behind: a ref git named and its tip, both non-empty — or a record this build wrote wrong. */
+function isBehind(value: unknown): boolean {
+	if (typeof value !== "object" || value === null) return false;
+	const behind = value as Record<string, unknown>;
+	return typeof behind.base === "string" && behind.base !== "" && typeof behind.sha === "string" && behind.sha !== "";
+}
+
+/** The diagnosis a red check earned: a command and a whole exit code, or a record this build wrote wrong. */
 function isGateOutcome(value: unknown): boolean {
 	if (typeof value !== "object" || value === null) return false;
 	const gate = value as Record<string, unknown>;
-	return typeof gate.cmd === "string" && gate.cmd.trim() !== "" && typeof gate.exit === "number" && Number.isInteger(gate.exit);
+	return typeof gate.cmd === "string" && gate.cmd.trim() !== "" && Number.isInteger(gate.exit);
 }
 
 /** The card a reuse cites: an id, non-empty, and nothing else. */
@@ -374,18 +355,7 @@ function isCitation(value: unknown): boolean {
 	return typeof citation.card === "string" && citation.card.trim() !== "";
 }
 
-function isBehind(value: unknown): boolean {
-	if (typeof value !== "object" || value === null) return false;
-	const behind = value as Record<string, unknown>;
-	return typeof behind.base === "string" && behind.base !== "" && typeof behind.sha === "string" && behind.sha !== "";
-}
-
-/**
- * The uncommitted paths a sign recorded: at least one, and each a non-empty line.
- *
- * An empty list is not a clean tree — the clean tree is the absence — so a record carrying one is this
- * build's own mistake, refused with the rest of the sign rather than read as "nothing to see".
- */
+/** The uncommitted paths a sign recorded: at least one, each a non-empty line — never an empty list. */
 function isDirtyPaths(value: unknown): boolean {
 	if (!Array.isArray(value) || value.length === 0) return false;
 	return value.every((path) => typeof path === "string" && path.trim() !== "");
