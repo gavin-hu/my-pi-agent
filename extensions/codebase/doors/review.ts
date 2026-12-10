@@ -18,6 +18,7 @@ import { registerReviewCommand } from "../command.ts";
 import { REVIEW_EXPAND, reviewBurst, type ReviewSend } from "../comment/report.ts";
 import type { ReviewSession } from "../comment/session.ts";
 import { registerReviewTool } from "../tools.ts";
+import { createPageHolder, type PageHolder } from "../page.ts";
 
 export interface CodeReviewDeps {
 	/** Record the tab a page asks for, instead of launching one (tests). */
@@ -26,7 +27,17 @@ export interface CodeReviewDeps {
 	launch?: Launch;
 }
 
-export function reviewDoor(pi: ExtensionAPI, deps: CodeReviewDeps = {}): void {
+/**
+ * The diff's door.
+ *
+ * `pages` is the session's one page, shared with the tree's door: `/browse` and `/review` open the
+ * same address, so a door opened on its own gets a holder of its own and the entry passes one.
+ */
+export function reviewDoor(
+	pi: ExtensionAPI,
+	deps: CodeReviewDeps = {},
+	pages: PageHolder = createPageHolder(),
+): void {
 	/** The session the page serves as, set on every `session_start`. */
 	let current: ExtensionContext | undefined;
 	/** The comments waiting for a turn to be read in. */
@@ -49,6 +60,7 @@ export function reviewDoor(pi: ExtensionAPI, deps: CodeReviewDeps = {}): void {
 			return createReviewSession({
 				pi,
 				ctx: context,
+				page: pages,
 				...(deps.open === undefined ? {} : { open: deps.open }),
 				...(deps.launch === undefined ? {} : { launch: deps.launch }),
 				onSent: (comments, id) => {

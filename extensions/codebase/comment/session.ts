@@ -26,7 +26,7 @@ import {
 	sameScope,
 	scopeLabel,
 } from "../diff/scope.ts";
-import { createReviewPage, type ReviewServer } from "../transport/review/server.ts";
+import { createPageHolder, type Page, type PageHolder } from "../page.ts";
 import { createReviewCurrent } from "../transport/review/current.ts";
 import { scopeRefusal, scopeWork } from "../diff/scope-work.ts";
 import { createReviewStore, type ReviewComment } from "./store.ts";
@@ -68,6 +68,8 @@ export interface ReviewSession {
 }
 
 export interface ReviewSessionDeps {
+	/** The session's one page, shared with the tree's door. */
+	page?: PageHolder;
 	pi: Pick<ExtensionAPI, "exec" | "events">;
 	ctx: ExtensionContext;
 	/** A tab opener a case drives instead of the OS launcher. */
@@ -84,11 +86,16 @@ export interface ReviewSessionDeps {
 	now?: () => number;
 }
 
+/** The diff's half of the session's page: what this session reads of it. */
+type ReviewDiff = NonNullable<Page["review"]> & { url: string };
+
 /** The page lifecycle for one session. */
 export function createReviewSession(deps: ReviewSessionDeps): ReviewSession {
 	const { ctx } = deps;
 	const sessionId = ctx.sessionManager.getSessionId();
-	let running: ReviewServer | undefined;
+	/** The session's page: the entry passes one, and a session built alone gets its own. */
+	const pages: PageHolder = deps.page ?? createPageHolder();
+	let running: ReviewDiff | undefined;
 	let sent: ReviewComment[] = [];
 	/** The review's state, which outlives a mount: closing the page drops it, the session ends it. */
 	const store = createReviewStore({
@@ -141,10 +148,11 @@ export function createReviewSession(deps: ReviewSessionDeps): ReviewSession {
 
 	/** End the review: the one close `/review stop`, the session's end and an abandoned page share. */
 	const closePage = async (): Promise<void> => {
-		const page = running;
 		running = undefined;
 		store.close();
-		await page?.close();
+		// One close for the session's page, shared with the tree's door: `/browse stop` and
+		// `/review stop` end the same thing, which is what one address means.
+		await pages.release();
 	};
 
 	/**
@@ -217,23 +225,42 @@ export function createReviewSession(deps: ReviewSessionDeps): ReviewSession {
 			}
 
 			const { requestMount } = await import("../../../lib/surface/http/mount.ts");
-			const outcome = await createReviewPage({
-				store,
-				current,
+			const { loadConfig } = await import("../config/browse.ts");
+			// The session's one page: `/browse` may have opened it already, and this opening then joins
+			// it instead of claiming an address the socket has taken.
+			const outcome = await pages.ensure({
+				root: current.place().root,
+				config: loadConfig(ctx.cwd),
 				session: sessionId,
 				mount: deps.mount ?? ((spec) => requestMount(deps.pi, spec)),
-				// The last tab leaving ends the review, through the same close a person's stop runs.
+				// The last tab leaving ends the page, through the same close a person's stop runs.
 				onAbandoned: () => void closePage(),
-				onSent: (comments, id) => {
-					sent = [...sent, ...comments];
-					deps.onSent?.(comments, id);
-				},
+				review: () => ({
+					store,
+					current,
+					onSent: (comments: ReadonlyArray<ReviewComment>, id: string) => {
+						sent = [...sent, ...comments];
+						deps.onSent?.(comments, id);
+					},
+				}),
 			});
 			if (outcome.kind === "refused") {
 				ctx.ui.notify(`review: ${outcome.reason}`, "error");
 				return { kind: "refused", reason: outcome.reason };
 			}
-			running = outcome.page;
+			if (outcome.page.review === undefined) {
+				ctx.ui.notify("review: the page is open for the tree — stop it before opening a review", "error");
+				return { kind: "refused", reason: "the page serves no review" };
+			}
+			const page = outcome.page;
+			// The address is read from the page, not captured: the comparison this opening names is
+			// minted below, and an address taken before it would name the bare page.
+			running = {
+				...(page.review as ReviewDiff),
+				get url() {
+					return page.url;
+				},
+			};
 			// The mount only routes; the page this opening names is minted by the seam's one rule.
 			await current.openPage(scope.scope, scope.preset);
 			const status = await describe();

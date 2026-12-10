@@ -37,6 +37,7 @@ import type { GitDiffProvider, GitStatusProvider } from "./diff/repo.ts";
 import type { ReviewComment, ReviewStore } from "./comment/store.ts";
 import type { ReviewScope } from "./diff/scope.ts";
 import { createReviewHandler } from "./transport/review/router.ts";
+import { newHref } from "./transport/review/links.ts";
 import type { ReviewCurrent } from "./transport/review/current.ts";
 import { handleRequest, type ServeContext } from "./transport/browse/router.ts";
 import { createLiveStatus } from "./transport/browse/live.ts";
@@ -71,7 +72,13 @@ export interface Page extends PageReaders {
 	port: number;
 	readonly root: string;
 	/** The diff, when this page serves one. */
-	review?: { store: ReviewStore; current: ReviewCurrent; scope(): ReviewScope | undefined };
+	review?: {
+		store: ReviewStore;
+		current: ReviewCurrent;
+		scope(): ReviewScope | undefined;
+		snapshot(): ReturnType<ReviewCurrent["snapshot"]>;
+		close(): Promise<void>;
+	};
 	/**
 	 * Serve `root` from the same address instead, and tell every open page: the tree reloads onto
 	 * it, and the diff's next read follows. Throws when `root` cannot be resolved.
@@ -92,7 +99,11 @@ export interface PageOptions {
 	git?: GitStatusProvider;
 	diff?: GitDiffProvider;
 	/** The diff's state; omitted, the page is the tree alone. */
-	review?: ReviewPart;
+	/**
+	 * The diff's state, read when a request needs it: the page may be opened by `/browse` first and
+	 * serve a review later, and one page serving both is the whole point of the address.
+	 */
+	review?: () => ReviewPart | undefined;
 	/** The page is over because its last tab went; the session ends it through this. */
 	onAbandoned?: () => void;
 	/** The timer the grace is armed on. */
@@ -101,6 +112,8 @@ export interface PageOptions {
 	dropGraceMs?: number;
 	/** Override the tree's router (tests). */
 	handler?: BrowseRoute;
+	/** The holder this page belongs to, so a diff that closes does it through one close. */
+	page?: PageHolder;
 }
 
 /** A view's path inside the page, so no caller joins a prefix by hand. */
@@ -197,11 +210,16 @@ export async function openPage(options: PageOptions): Promise<PageOutcome> {
 		index: createFileIndex(current.root, config.maxIndexEntries),
 		live: status,
 	};
-	const part = options.review;
-	const reviewHandler =
-		part === undefined
-			? undefined
-			: createReviewHandler({
+	const reviewPart = (): ReviewPart | undefined => options.review?.();
+	/** The diff's handler, built once per state: a page that gains a review gains it here. */
+	let reviewHandler: LoopbackHandler | undefined;
+	let builtFor: ReviewPart | undefined;
+	const diff: LoopbackHandler = (request) => {
+		const part = reviewPart();
+		if (part === undefined) return { result: jsonError(404, "This page serves no review yet — run /review.") };
+		if (reviewHandler === undefined || builtFor !== part) {
+			builtFor = part;
+			reviewHandler = createReviewHandler({
 					store: part.store,
 					current: part.current,
 					base: href(REVIEW),
@@ -212,6 +230,9 @@ export async function openPage(options: PageOptions): Promise<PageOutcome> {
 					},
 					...(part.onSent === undefined ? {} : { onSent: part.onSent }),
 				});
+			}
+		return reviewHandler(request);
+	};
 	const tree: BrowseRoute =
 		options.handler ??
 		((method: string, url: string, headers: Record<string, string | string[] | undefined>) =>
@@ -224,14 +245,14 @@ export async function openPage(options: PageOptions): Promise<PageOutcome> {
 		}
 		const parsed = parseRequestUrl(request.url);
 		const token = parsed?.search.get("token") ?? "";
-		const held = part?.store.current();
+		const page = reviewPart()?.store.current();
 		// A page serving a review is the review's: a subscriber without its token learns nothing,
 		// which is the rule the diff's own stream had. Without a review, anybody local may watch
 		// the status frames a tree page draws.
-		if (held !== undefined && !tokenMatches(held.token, token)) {
+		if (page !== undefined && !tokenMatches(page.token, token)) {
 			return { result: jsonError(403, "Invalid or missing token.") };
 		}
-		const record = held === undefined ? { key: BROWSE.id } : { key: REVIEW.id, token: held.token };
+		const record = page === undefined ? { key: BROWSE.id } : { key: REVIEW.id, token: page.token };
 		return {
 			result: { status: 200, headers: eventHeaders(), body: "", stream: true },
 			openSink: (sink) => {
@@ -249,7 +270,7 @@ export async function openPage(options: PageOptions): Promise<PageOutcome> {
 				return { status: 500, headers: {}, body: "Internal error" };
 			}
 		},
-		review: reviewHandler ?? (async () => ({ result: jsonError(404, "This page serves no review.") }) as LoopbackReply),
+		review: diff,
 		events,
 	});
 
@@ -270,6 +291,15 @@ export async function openPage(options: PageOptions): Promise<PageOutcome> {
 		released.push(() => alias.mount.release());
 	}
 	const origin = mounted.mount.origin;
+	/** End every prefix this page holds, once: the one close both views and the session share. */
+	const closeAll = async (): Promise<void> => {
+		if (closed) return;
+		closed = true;
+		streams.cancelDrop();
+		streams.end("closed");
+		streams.clear();
+		for (const release of released) await release();
+	};
 	return {
 		kind: "served",
 		page: {
@@ -279,16 +309,27 @@ export async function openPage(options: PageOptions): Promise<PageOutcome> {
 				return current.root;
 			},
 			get url() {
-				const held = part?.store.current();
-				return held === undefined ? `${origin}${href(BROWSE)}/` : `${origin}${href(REVIEW)}/new`;
+				const open = reviewPart()?.store.current();
+				if (open === undefined) return `${origin}${href(BROWSE)}/`;
+				// The comparison rides the address, so a tab opened from it lands on this page rather
+				// than asking for the default pair — which a page reads as a scope change.
+				return `${origin}${newHref(open.scope, open.preset).replace(REVIEW.legacy, href(REVIEW))}`;
 			},
-			...(part === undefined
+			...(reviewPart() === undefined
 				? {}
 				: {
 						review: {
-							store: part.store,
-							current: part.current,
-							scope: () => part.store.current()?.scope,
+							store: reviewPart()?.store as ReviewStore,
+							current: reviewPart()?.current as ReviewCurrent,
+							scope: () => reviewPart()?.store.current()?.scope,
+							snapshot: () => (reviewPart()?.current as ReviewCurrent).snapshot(),
+							close: async () => {
+								if (options.page === undefined) {
+									await closeAll();
+									return;
+								}
+								await options.page.release();
+							},
 						},
 					}),
 			get git() {
@@ -304,14 +345,52 @@ export async function openPage(options: PageOptions): Promise<PageOutcome> {
 				context.index = createFileIndex(resolved, config.maxIndexEntries);
 				streams.broadcast(JSON.stringify({ root: resolved }), { event: "moved" });
 			},
-			close: async () => {
-				if (closed) return;
-				closed = true;
-				streams.cancelDrop();
-				streams.end("closed");
-				streams.clear();
-				for (const release of released) await release();
-			},
+			close: closeAll,
 		},
 	};
+}
+
+/** A session's page: one at a time, whichever door asked for it first. */
+export interface PageHolder {
+	/** The page this session is serving, or undefined. */
+	current(): Page | undefined;
+	/**
+	 * The page, opening it when this session has none. Both doors call this, so `/browse` and
+	 * `/review` are one page rather than two mounts that would refuse each other; the second
+	 * caller's options are ignored but for the diff's state, which is late-bound.
+	 */
+	ensure(options: PageOptions): Promise<PageOutcome>;
+	/** End the session's page, if it has one. Idempotent. */
+	release(): Promise<void>;
+	/** Forget `page` without closing it, for a caller that closed its own reference. */
+	forget(page: Page): void;
+}
+
+/**
+ * One holder per extension instance, made by the entry.
+ *
+ * Not module state: two sessions in one process — a card's second pane, a WeChat peer — each serve
+ * their own page, and a module-level holder would hand the second one the first one's address. A
+ * door opened on its own (a suite, a command) gets one of its own, which is the same guarantee.
+ */
+export function createPageHolder(): PageHolder {
+	let held: Page | undefined;
+	const holder: PageHolder = {
+		current: () => held,
+		async ensure(options) {
+			if (held !== undefined) return { kind: "served", page: held };
+			const outcome = await openPage({ ...options, page: holder });
+			if (outcome.kind === "served") held = outcome.page;
+			return outcome;
+		},
+		async release() {
+			const page = held;
+			held = undefined;
+			await page?.close();
+		},
+		forget(page) {
+			if (held === page) held = undefined;
+		},
+	};
+	return holder;
 }
