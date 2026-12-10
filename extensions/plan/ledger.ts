@@ -22,6 +22,7 @@
  */
 
 import { MAX_NOTE_LENGTH, MAX_NOTES, MAX_QUOTE_LENGTH, noteRecord, readNote } from "./doc/notes.ts";
+import type { NoteIntent, NoteOutcome, NoteScope } from "./doc/notes.ts";
 import { PLAN_SECTIONS, type SectionId, sectionById } from "./doc/sections.ts";
 
 /**
@@ -76,6 +77,12 @@ export interface PlanNote {
 	/** The words the reader had selected, when they had any. */
 	quote?: string;
 	text: string;
+	/** What the reader means by it: an argument, a direction with a scope, or a question. */
+	intent?: NoteIntent;
+	/** For a refine: how far the direction reaches. */
+	scope?: NoteScope;
+	/** What became of it, as the revision that answered it left it; written by `present`. */
+	outcome?: NoteOutcome;
 	resolved?: boolean;
 }
 

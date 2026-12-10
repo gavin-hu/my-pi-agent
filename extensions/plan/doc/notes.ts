@@ -145,13 +145,48 @@ export function notesSummary(notes: readonly PlanNote[]): string {
 /**
  * Which reader is asking: a page's request body, or the plan file.
  *
- * The wire is the weaker reader on purpose. A request posts the list the page holds on every save, so
- * it is bounded and forgiving where the file is exact: a section only has to be named (the write
- * refuses one the body has lost, `plan-note.ts`), and a quote may be empty, which is the same fact as
+ * The wire is the weaker reader on purpose: a request posts the list the page holds on every save, so
+ * it is bounded and forgiving where the file is exact — a section only has to be named (the write
+ * refuses one the body has lost, `plan-note.ts`) and a quote may be empty, which is the same fact as
  * none to the page that drew it. The file is the record a reader reopens and a signature covers, so
  * there every field is read to the strongest claim it can make.
  */
 export type NoteSurface = "wire" | "file";
+
+/**
+ * What a reader means by a note.
+ *
+ * `note` argues, `refine` directs with a scope, and `ask` returns words: the three answers a review
+ * can need, and the only thing an agent is told about how to act on one.
+ */
+export const NOTE_INTENTS = ["note", "refine", "ask"] as const;
+export type NoteIntent = (typeof NOTE_INTENTS)[number];
+
+/** How far a refine reaches. Absent on a note or an ask, which are about the words they quote. */
+export const NOTE_SCOPES = ["block", "section", "plan"] as const;
+export type NoteScope = (typeof NOTE_SCOPES)[number];
+
+/**
+ * What became of a note, as the revision that answered it left it.
+ *
+ * `applied` and `declined` are the agent's answers to a refine, `answered` is an ask's, and `open` is
+ * every note no revision has come back for — so a note is never silently dropped by a rewrite, and a
+ * page reopened later states the same fact without having watched it arrive.
+ */
+export const NOTE_OUTCOMES = ["applied", "declined", "answered", "open"] as const;
+export type NoteOutcomeState = (typeof NOTE_OUTCOMES)[number];
+
+/** A note's outcome: what became of it, and the revision that said so. */
+export interface NoteOutcome {
+	state: NoteOutcomeState;
+	/** The revision it came back in, as `pageRevision` names one. */
+	rev?: string;
+	/** Why it was declined, in the agent's own words. */
+	reason?: string;
+}
+
+/** The shape a revision's name may take, as the save route reads one. */
+const REVISION = /^[A-Za-z0-9_-]{1,64}$/;
 
 /** One field's reading: the value the record keeps, or why the field is refused. */
 type FieldRead = { value: unknown } | { why: string };
@@ -190,6 +225,15 @@ const NOTE_RULES: readonly NoteRule[] = [
 		},
 	},
 	{
+		field: "text",
+		read(value, surface) {
+			if (typeof value !== "string" || value.trim() === "") return { why: "must say what it says" };
+			if (surface === "wire" && value.length > MAX_NOTE_LENGTH)
+				return { why: `is past ${MAX_NOTE_LENGTH} characters` };
+			return { value };
+		},
+	},
+	{
 		// The words the reader had selected, kept so a card can say what it was about after they moved.
 		field: "quote",
 		optional: true,
@@ -205,12 +249,47 @@ const NOTE_RULES: readonly NoteRule[] = [
 		},
 	},
 	{
-		field: "text",
-		read(value, surface) {
-			if (typeof value !== "string" || value.trim() === "") return { why: "must say what it says" };
-			if (surface === "wire" && value.length > MAX_NOTE_LENGTH)
-				return { why: `is past ${MAX_NOTE_LENGTH} characters` };
-			return { value };
+		// What the reader means by it: the one field an agent reads before it revises anything.
+		field: "intent",
+		optional: true,
+		read(value) {
+			const known = typeof value === "string" && (NOTE_INTENTS as readonly string[]).includes(value);
+			return known ? { value } : { why: `must be one of: ${NOTE_INTENTS.join(", ")}` };
+		},
+	},
+	{
+		// How far a refine reaches. A scope without an intent is a field nothing reads, not a fault:
+		// the composer writes them together, and an older note has neither.
+		field: "scope",
+		optional: true,
+		read(value) {
+			const known = typeof value === "string" && (NOTE_SCOPES as readonly string[]).includes(value);
+			return known ? { value } : { why: `must be one of: ${NOTE_SCOPES.join(", ")}` };
+		},
+	},
+	{
+		// What became of it: written by `present` when the plan comes back, never by the page.
+		field: "outcome",
+		optional: true,
+		read(value) {
+			if (typeof value !== "object" || value === null || Array.isArray(value))
+				return { why: "must be a map" };
+			const held = value as Record<string, unknown>;
+			const state = held.state;
+			if (typeof state !== "string" || !(NOTE_OUTCOMES as readonly string[]).includes(state))
+				return { why: `must name a state: ${NOTE_OUTCOMES.join(", ")}` };
+			const outcome: NoteOutcome = { state: state as NoteOutcomeState };
+			if (held.rev !== undefined) {
+				if (typeof held.rev !== "string" || !REVISION.test(held.rev))
+					return { why: "must name the revision it came back in" };
+				outcome.rev = held.rev;
+			}
+			if (held.reason !== undefined) {
+				if (typeof held.reason !== "string" || held.reason.trim() === "" || held.reason.length > MAX_NOTE_LENGTH)
+					return { why: "must say why, in a sentence" };
+				outcome.reason = held.reason;
+			}
+			return { value: outcome };
 		},
 	},
 	{
@@ -258,6 +337,14 @@ export function noteRecord(note: PlanNote): Record<string, unknown> {
 	const record: Record<string, unknown> = { at: note.at, section: note.section };
 	if (note.quote !== undefined) record.quote = note.quote;
 	record.text = note.text;
+	if (note.intent !== undefined) record.intent = note.intent;
+	if (note.scope !== undefined) record.scope = note.scope;
+	if (note.outcome !== undefined) {
+		const outcome: Record<string, unknown> = { state: note.outcome.state };
+		if (note.outcome.rev !== undefined) outcome.rev = note.outcome.rev;
+		if (note.outcome.reason !== undefined) outcome.reason = note.outcome.reason;
+		record.outcome = outcome;
+	}
 	if (note.resolved !== undefined) record.resolved = note.resolved;
 	return record;
 }

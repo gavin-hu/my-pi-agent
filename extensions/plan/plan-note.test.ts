@@ -218,6 +218,18 @@ describe("what one request may carry", () => {
 		expect(coerceNotes([{ ...base, quote: "x".repeat(501) }])).toBeUndefined();
 		expect(coerceNotes([{ ...base, resolved: "yes" }])).toBeUndefined();
 	});
+
+	test("a page's intent, scope and outcome survive the save, and an unknown one is malformed", () => {
+		const base = { at: "2026-12-09T10:00:00.000Z", section: "outcome", text: "x" };
+		expect(
+			coerceNotes([{ ...base, intent: "refine", scope: "section", outcome: { state: "applied", rev: "rev-3" } }]),
+		).toEqual([{ ...base, intent: "refine", scope: "section", outcome: { state: "applied", rev: "rev-3" } }]);
+		expect(coerceNotes([{ ...base, intent: "demand" }])).toBeUndefined();
+		expect(coerceNotes([{ ...base, scope: "paragraph" }])).toBeUndefined();
+		expect(coerceNotes([{ ...base, outcome: { state: "forgotten" } }])).toBeUndefined();
+		expect(coerceNotes([{ ...base, outcome: "applied" }])).toBeUndefined();
+		expect(coerceNotes([{ ...base, outcome: { state: "declined", rev: "" } }])).toBeUndefined();
+	});
 });
 
 describe("the notes a model reads", () => {
