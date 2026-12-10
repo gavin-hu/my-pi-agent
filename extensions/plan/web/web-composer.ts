@@ -45,6 +45,12 @@ export interface ComposerDeps {
 	refusal: string;
 	/** Whether the review has ended, so a key opens no composer for it. */
 	settled?(): boolean;
+	/** The block a live selection starts in, when the reader has selected something. */
+	selected?(): ComposerTarget | null;
+	/** The block at the reading line, when the page can measure one. */
+	reading?(): ComposerTarget | null;
+	/** The reader's selection inside one block, as the page reads a quote. */
+	quoteIn?(wrap: ClientNode): string;
 	setStatus(text: string, kind?: string): void;
 	saveDraft(): void;
 	open: OpenComposer;
@@ -133,7 +139,13 @@ export function reopenComposer(
 }
 
 /**
- * Open the composer on the block the keyboard is on, starting one if none is active.
+ * Open the composer where the reader is: on the selected words, else at the reading line.
+ *
+ * The keyboard cursor is not a target — `activeIndex` only moves when a block's control takes focus,
+ * so a reader who never touched one has no cursor at all, and the old rule opened the composer on the
+ * plan's H1. The pointer decides: a selection names its block, and with nothing selected the block at a
+ * third of the way down the plan does. `activeIndex` is left as the last resort for a page that can
+ * measure nothing, which is a stand-in rather than a review.
  *
  * The index is returned so the client keeps its one `activeIndex`: opening a composer is a
  * navigation, and the block the reader lands on is the block they are commenting on.
@@ -143,6 +155,12 @@ export function commentOnActive(deps: ComposerDeps, activeIndex: number, blocks:
 	// composer whose note could never be saved.
 	if (deps.settled?.() === true) return activeIndex;
 	if (blockElements(deps.planEl).length === 0) return activeIndex;
+	const chosen = deps.selected?.() ?? deps.reading?.() ?? null;
+	if (chosen) {
+		deps.open(chosen, deps.quoteIn?.(chosen.wrap) ?? "");
+		const at = blockElements(deps.planEl).indexOf(chosen.wrap);
+		return at < 0 ? activeIndex : (setActive(deps.planEl, at) ?? activeIndex);
+	}
 	const index = activeIndex < 0 ? (setActive(deps.planEl, 0) ?? activeIndex) : activeIndex;
 	const wrap = blockElements(deps.planEl)[Math.max(0, index)];
 	if (!wrap) return index;

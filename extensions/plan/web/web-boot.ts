@@ -151,6 +151,15 @@ ${WEB_CONFIRM_JS}
     };
   }
 
+  // A note from the notes column's own control: the reading line decides which block it is about,
+  // which is the same door the key takes. A viewer's page is served no button, so nothing is bound.
+  var noteAdd = document.getElementById("note-add");
+  if (noteAdd) {
+    noteAdd.addEventListener("click", function () {
+      activeIndex = commentOnActive(composer(), activeIndex, blocks());
+    });
+  }
+
   var viewButtons = document.querySelectorAll("[data-value]");
   for (var v = 0; v < viewButtons.length; v++) {
     viewButtons[v].addEventListener("click", function (event) {

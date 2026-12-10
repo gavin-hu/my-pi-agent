@@ -140,7 +140,35 @@ ${WEB_ROW_JS}
       setStatus: setStatus,
       saveDraft: saveDraft,
       open: openComposer,
+      // The three facts a keyboard door needs: where the pointer is, and what it has selected. The
+      // page answers them because the geometry and the selection are the document's, not a rule's.
+      selected: selectedTarget,
+      reading: readingTarget,
+      quoteIn: selectionIn,
     };
+  }
+
+  /** The block and island entry for one rendered block, when both halves exist. */
+  function targetOf(wrap) {
+    if (!wrap) return null;
+    return blockAtLine(planEl, blocks(), Number(wrap.getAttribute("data-line")));
+  }
+
+  /** The block the reader's selection starts in, or null when they have not selected any words. */
+  function selectedTarget() {
+    var selection = window.getSelection && window.getSelection();
+    if (!selection || selection.isCollapsed || !selection.rangeCount) return null;
+    var node = selection.getRangeAt(0).startContainer;
+    var wraps = blockElements(planEl);
+    for (var i = 0; i < wraps.length; i += 1) {
+      if (wraps[i].contains && wraps[i].contains(node)) return targetOf(wraps[i]);
+    }
+    return null;
+  }
+
+  /** The block at the reading line: where a note goes when nothing is selected. */
+  function readingTarget() {
+    return targetOf(blockAtReading(planEl, blocks()));
   }
 
   /**

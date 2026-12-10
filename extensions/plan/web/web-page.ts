@@ -544,7 +544,13 @@ ${reloadChip({ title: isViewer ? "Reload to read the plan again" : "Reload to re
 				aside: {
 					id: "review-notes",
 					label: "Notes",
-					head: raw(`<p class="review-notes__title">Notes <span id="notes-count">0</span></p>`),
+					// A writer gets the column's own door: the reading line decides the block, so a note can be
+					// written without hunting for the block's own control. A viewer's page has neither.
+					head: raw(
+						data.role === "viewer"
+							? `<p class="review-notes__title">Notes <span id="notes-count">0</span></p>`
+							: `<p class="review-notes__title">Notes <span id="notes-count">0</span> <button type="button" class="bf-btn" id="note-add">+ note</button></p>`,
+					),
 					list: raw(""),
 					foot: raw(""),
 				},

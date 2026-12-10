@@ -120,6 +120,48 @@ export function blockAtLine(
 	return wrap && block ? { wrap, block } : null;
 }
 
+/**
+ * The box a node is drawn in: the one piece of geometry these rules read out of the page.
+ *
+ * Exported for the bundle scan: `blockAtReading` is spliced and calls it, and a helper a spliced body
+ * names without the splice declaration is a `ReferenceError` on the page's first paint.
+ */
+export function rectOf(node: ClientNode): { top: number; bottom: number } {
+	return (node as unknown as { getBoundingClientRect(): { top: number; bottom: number } }).getBoundingClientRect();
+}
+
+/**
+ * The block at the reader's reading line, or the nearest one above it.
+ *
+ * The reading line is a third of the way down the plan's own box: the place a reader's eye sits while
+ * the words under it are the ones in hand. It is the target `+ note` and a `c` with nothing selected
+ * use, so the composer opens where the reader is rather than on a cursor they cannot see. A block above
+ * the plan's first section is skipped: a note is filed under a section, and one that names none could
+ * never be saved.
+ */
+export function blockAtReading(planEl: ClientNode | null, blocks: readonly IslandBlock[]): ClientNode | null {
+	if (!planEl) return null;
+	const box = rectOf(planEl);
+	const line = box.top + (box.bottom - box.top) * 0.35;
+	const candidates = blockElements(planEl).filter((wrap) => {
+		const start = Number(wrap.getAttribute("data-line"));
+		return blocks.some((block) => block.start === start && block.section !== undefined);
+	});
+	let best: ClientNode | null = candidates[0] ?? null;
+	let bestGap = Number.POSITIVE_INFINITY;
+	for (const wrap of candidates) {
+		const rect = rectOf(wrap);
+		if (rect.top <= line && rect.bottom >= line) return wrap;
+		// Above the line by preference: a reader reading down has met it already.
+		const gap = Math.min(Math.abs(rect.top - line), Math.abs(rect.bottom - line));
+		if (gap < bestGap) {
+			bestGap = gap;
+			best = wrap;
+		}
+	}
+	return best;
+}
+
 /** What the reader asked the plan to show. */
 export type ReviewView = "all" | "changed" | "comments";
 
@@ -214,6 +256,6 @@ export function applyView(planEl: ClientNode | null, view: ReviewView, threadsRo
  * a name the bundle does not carry is a `ReferenceError` at the first repaint, which
  * aborts the boot before the composer and the progress bar are wired.
  */
-export const WEB_BLOCKS_JS = [blockElements, setActive, moveActive, blockAtLine, commented, applyView]
+export const WEB_BLOCKS_JS = [blockElements, setActive, moveActive, blockAtLine, blockAtReading, rectOf, commented, applyView]
 	.map(pageSource)
 	.join("\n\n");
