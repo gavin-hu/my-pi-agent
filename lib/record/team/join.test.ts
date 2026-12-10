@@ -12,8 +12,8 @@ import { fakeCtx } from "../../../test/helpers/context.ts";
 import { createFakePi } from "../../../test/helpers/fakes.ts";
 import { makeTempTracker } from "../../../test/helpers/git.ts";
 import { ID, joinedStanding, joinHarness, LABEL, liveRecord, NOW } from "../../../test/helpers/join-fixture.ts";
-import { type RosterSession, SESSION_TTL_MS } from "../../../lib/record/session/roster.ts";
-import { NO_BUS_ERROR } from "../../../lib/record/session/client.ts";
+import { type RosterSession, SESSION_TTL_MS } from "../session/roster.ts";
+import { NO_BUS_ERROR } from "../session/client.ts";
 import { createMemberTools, joinTeam, onTeam, teamStatus } from "./join.ts";
 import { stateOfRecord } from "./who.ts";
 

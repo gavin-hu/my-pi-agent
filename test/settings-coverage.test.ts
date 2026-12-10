@@ -34,11 +34,11 @@ import {
 	DEFAULT_CONFIG as DEFAULT_FILE_READ_CONFIG,
 	normalizeConfig as normalizeFileReadConfig,
 } from "../extensions/file-read/config.ts";
-import { DEFAULT_REVIEW_CONFIG, normalizeReviewConfig } from "../extensions/codebase/review/config/config.ts";
+import { DEFAULT_REVIEW_CONFIG, normalizeReviewConfig } from "../extensions/codebase/config/review.ts";
 import {
 	DEFAULT_CONFIG as DEFAULT_FILE_BROWSE_CONFIG,
 	normalizeConfig as normalizeFileBrowseConfig,
-} from "../extensions/codebase/browse/config/config.ts";
+} from "../extensions/codebase/config/browse.ts";
 import {
 	DEFAULT_CONFIG as DEFAULT_JOB_CONFIG,
 	normalizeConfig as normalizeJobConfig,

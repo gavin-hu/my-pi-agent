@@ -14,7 +14,7 @@
 import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { renderMarkdownDocument } from "../../../extensions/codebase/browse/view/markdown.ts";
+import { renderMarkdownDocument } from "../../../extensions/codebase/view/browse/markdown.ts";
 import { REVIEW_CSS } from "../../../extensions/plan/web/web-page.ts";
 import { WEB_ROW_JS } from "../../../extensions/plan/web/web-row.ts";
 import { BY_MARK_ROW, CORPUS, EXPECTED_DIFFS } from "../../../test/helpers/markdown-corpus.ts";
@@ -28,7 +28,7 @@ import { WEB_COMPONENTS_CSS } from "./components.ts";
 import { MARKDOWN_SHAPE, MARKDOWN_SHAPE_MODULE_JS } from "./markdown.ts";
 
 const ROOT = join(import.meta.dir, "../../..");
-const BROWSE = join(ROOT, "extensions/codebase/browse/view/markdown.ts");
+const BROWSE = join(ROOT, "extensions/codebase/view/browse/markdown.ts");
 const PLAN = join(ROOT, "lib/surface/page/markdown-view.ts");
 
 /** Every class name the shape writes, in the order a reader meets them. */

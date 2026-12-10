@@ -14,12 +14,12 @@
 import type { Page } from "playwright-core";
 import { findChrome } from "../../scripts/capture/chrome.ts";
 import type { DiffLine } from "../../lib/surface/diff/parse.ts";
-import type { ReviewSnapshot } from "../../extensions/codebase/review/git/diff.ts";
-import type { ReviewCurrent } from "../../extensions/codebase/review/current.ts";
+import type { ReviewSnapshot } from "../../extensions/codebase/diff/read.ts";
+import type { ReviewCurrent } from "../../extensions/codebase/transport/review/current.ts";
 import { comparisonOf } from "./review-scope.ts";
-import { createReviewStore } from "../../extensions/codebase/review/store.ts";
-import { createReviewHandler } from "../../extensions/codebase/review/transport/router.ts";
-import { createReviewPage } from "../../extensions/codebase/review/transport/server.ts";
+import { createReviewStore } from "../../extensions/codebase/comment/store.ts";
+import { createReviewHandler } from "../../extensions/codebase/transport/review/router.ts";
+import { createReviewPage } from "../../extensions/codebase/transport/review/server.ts";
 import type { ArmTimer } from "../../lib/host/timer.ts";
 import { suiteTab, type TestBrowser } from "./browser.ts";
 import { testMountSource } from "./serve.ts";

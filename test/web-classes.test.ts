@@ -22,8 +22,8 @@ import { WEB_COMPONENTS_CSS } from "../lib/surface/web/components.ts";
 import { WEB_SHELL_CSS } from "../lib/surface/web/shell.ts";
 import { BOARD_CSS } from "../extensions/board/view/styles.ts";
 import { REVIEW_CSS } from "../extensions/plan/web/web-page.ts";
-import { REVIEW_CSS as CODE_REVIEW_CSS, REVIEW_NARROW_PX } from "../extensions/codebase/review/view/styles.ts";
-import { BROWSE_CSS } from "../extensions/codebase/browse/view/styles.ts";
+import { REVIEW_CSS as CODE_REVIEW_CSS, REVIEW_NARROW_PX } from "../extensions/codebase/view/review/styles.ts";
+import { BROWSE_CSS } from "../extensions/codebase/view/browse/styles.ts";
 
 const root = join(import.meta.dir, "..");
 
@@ -110,7 +110,7 @@ const PAGES: readonly ServedPage[] = [
 	},
 	{
 		page: "codebase/review",
-		dir: join(root, "extensions/codebase/review/view"),
+		dir: join(root, "extensions/codebase/view/review"),
 		// The diff body is `lib/surface/diff`'s markup and the file body is `lib/surface/page/file.ts`'s:
 		// the page supplies the diff's rules, so both are read as this page's other writers.
 		extraSources: [join(root, "lib/surface/diff")],
@@ -121,7 +121,7 @@ const PAGES: readonly ServedPage[] = [
 	},
 	{
 		page: "codebase/browse",
-		dir: join(root, "extensions/codebase/browse/view"),
+		dir: join(root, "extensions/codebase/view/browse"),
 		// The file page's body is the same module's markup now, so the guard reads it as this page's
 		// second writer too — the file, not the ring, which also draws the frame and the strip's door.
 		extraFiles: [join(root, "lib/surface/page/file.ts")],

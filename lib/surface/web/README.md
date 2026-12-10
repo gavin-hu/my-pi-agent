@@ -3,8 +3,8 @@
 The tokens, the reset and the device answers, the app shell, the `bf-*` components and the sheet
 that lays them down: the look, and nothing that assembles it. The served pages draw with it — the plan review
 ([`../../extensions/plan/web/web-page.ts`](../../../extensions/plan/web/web-page.ts)),
-file browse ([`../../extensions/codebase/browse/view/styles.ts`](../../../extensions/codebase/browse/view/styles.ts))
-and the code review ([`../../extensions/codebase/review/view/styles.ts`](../../../extensions/codebase/review/view/styles.ts))
+file browse ([`../../extensions/codebase/view/browse/styles.ts`](../../../extensions/codebase/view/browse/styles.ts))
+and the code review ([`../../extensions/codebase/view/review/styles.ts`](../../../extensions/codebase/view/review/styles.ts))
 — and the three directories beside this one answer the other three questions: [`../page/`](../page/)
 assembles a document, [`../stream/`](../stream/) keeps it current, and [`../markdown/`](../../base/markdown/)
 reads what it says. The module-by-module inventory is the `web/` row of
@@ -138,7 +138,7 @@ own grid could not sit inside an `@container` keyed on the body; moving only the
 leave the grid on a media query, two mechanisms for one behaviour. The frame is the shape that
 pays for itself: `.browse-measure .bf-md>.md-table-frame{container-type:inline-size}` with
 `@container (width <= 600px)` in
-[`../../extensions/codebase/browse/view/styles.ts`](../../../extensions/codebase/browse/view/styles.ts) — a
+[`../../extensions/codebase/view/browse/styles.ts`](../../../extensions/codebase/view/browse/styles.ts) — a
 box that really can be narrower than the window, because that page's sidebar takes the rest, with
 a browse case pinning both strings. Neither number is derived, and saying so beats arithmetic:
 `--measure-prose` is `36rem`, so 860 is a judgement written once in `SIDEBAR_COLLAPSE_MAX`, and

@@ -52,7 +52,7 @@ const PENDING: readonly { root: string; why: string }[] = [
 		why: "its 21 suites read through `test/helpers/board-dom.ts`, whose three reads move with them in one change",
 	},
 	{
-		root: "extensions/codebase/review/",
+		root: "extensions/codebase/view/review/",
 		why: "its 10 suites read through `test/helpers/review-browser.ts`, whose `ReviewDom` is a view of globalThis by design and needs its own read shapes",
 	},
 	{
@@ -142,7 +142,7 @@ export const domReads: Law = {
 	broken(tree: Tree): Tree {
 		// One suite reading a box for itself, which is the fork this law exists to refuse.
 		return withFiles(tree, {
-			"extensions/codebase/browse/view/inline-read.test.ts":
+			"extensions/codebase/view/browse/inline-read.test.ts":
 				'const box = await page.$eval(".bf-context--subject", (node) => node.getBoundingClientRect());\n',
 		});
 	},
