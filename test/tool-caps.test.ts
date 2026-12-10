@@ -29,7 +29,7 @@
 import { describe, expect, test } from "bun:test";
 import { LANES, MAX_WAITING } from "../lib/record/board/lane.ts";
 import { MAX_BASE_LENGTH } from "../extensions/code-review/scope.ts";
-import { MAX_GIT_OUTPUT, MAX_PATH as GIT_PATH, MAX_REF as GIT_REF } from "../extensions/git/tool.ts";
+import { MAX_GIT_OUTPUT, MAX_MESSAGE as GIT_MESSAGE, MAX_PATH as GIT_PATH, MAX_PATHS as GIT_PATHS, MAX_REF as GIT_REF } from "../extensions/git/tool.ts";
 import { MAX_STEP_LENGTH } from "../extensions/plan/doc/projections.ts";
 import { MAX_MEDIA_PATH, MAX_TEXT } from "../extensions/wechat/tools.ts";
 import { MAX_PATH_LENGTH as OPEN_PATH } from "../extensions/file-open/schema.ts";
@@ -205,6 +205,12 @@ const CARRIED: readonly Carried[] = [
 	{ tool: "git", at: "ref", bound: "maxLength", value: GIT_REF, class: "published" },
 	{ tool: "git", at: "other", bound: "maxLength", value: GIT_REF, class: "published" },
 	{ tool: "git", at: "path", bound: "maxLength", value: GIT_PATH, class: "published" },
+	// The write half's four bounds, each published so the host refuses it for free rather than the
+	// builder answering after a turn: a path list, its items, the message, and the sha a write leases on.
+	{ tool: "git", at: "paths", bound: "maxItems", value: GIT_PATHS, class: "published" },
+	{ tool: "git", at: "paths[items]", bound: "maxLength", value: GIT_PATH, class: "published" },
+	{ tool: "git", at: "message", bound: "maxLength", value: GIT_MESSAGE, class: "published" },
+	{ tool: "git", at: "expected", bound: "maxLength", value: GIT_REF, class: "published" },
 	{ tool: "open_path", at: "path", bound: "maxLength", value: OPEN_PATH, class: "published" },
 	{ tool: "read_doc", at: "path", bound: "maxLength", value: READ_PATH, class: "published" },
 	{ tool: "send_wechat", at: "text", bound: "maxLength", value: MAX_TEXT, class: "published" },
