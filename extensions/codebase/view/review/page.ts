@@ -27,7 +27,7 @@ import { REVIEW_PRESETS, presetTitle, type ReviewPreset, type ReviewScope } from
 import { REVIEW_CSS, REVIEW_NARROW_PX } from "./styles.ts";
 import { FILE_CLIENT_JS_PATH } from "./file-client.ts";
 import { REVIEW } from "../../shell/views.ts";
-import { wrapButton } from "./wrap.ts";
+import { wrapButton } from "../wrap.ts";
 import { raw } from "../../../../lib/base/html.ts";
 
 /** What the client is told about the page; the island carries it as one value. */
@@ -325,7 +325,7 @@ export function renderReviewPage(input: ReviewPageInput): string {
     ${scopeSegments({ scope: snapshot.scope, preset: input.preset })}
   </div>
   <div class="bf-app__actions">
-    ${wrapButton({ pressed: false })}
+    ${wrapButton({ id: "rv-wrap", pressed: false })}
     ${button({ label: "copy all", id: "rv-copy", title: "Copy every comment as Markdown" })}
     ${button({ label: `Send feedback ${drafts.length}`, variant: "primary", id: "rv-send", title: "Send these comments back to the session", attrs: { "data-count": String(drafts.length) } })}
   </div>`;

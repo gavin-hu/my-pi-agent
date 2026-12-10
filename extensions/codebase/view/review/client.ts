@@ -28,6 +28,7 @@ import { CLIENT_RUNTIME_JS, RUNTIME_PROVIDES } from "../../../../lib/surface/pag
 import { CLIENT_BASE_JS } from "../../../../lib/surface/page/client/base.ts";
 import { dialogScript, keysDialogScript } from "../../../../lib/surface/page/keys.ts";
 import { THEME_TOGGLE_JS } from "../../../../lib/surface/page/theme.ts";
+import { CODE_WRAP_JS } from "../wrap.ts";
 import { REVIEW_COMMENTS_JS } from "./client-comments.ts";
 import { REVIEW_DRAFTS_JS } from "./client-drafts.ts";
 import { REVIEW_KEYS_JS } from "./client-keys.ts";
@@ -53,6 +54,12 @@ export function reviewFragments(): Fragment[] {
 			source: CLIENT_RUNTIME_JS,
 			into: { host: "review", at: "__CLIENT_RUNTIME__" },
 		},
+		{
+			name: "codeWrap",
+			provides: ["codeWrap"],
+			source: CODE_WRAP_JS,
+			into: { host: "review", at: "__CODE_WRAP__" },
+		},
 		{ name: "plural", provides: ["plural"], source: PLURAL_JS, into: { host: "review", at: "__PLURAL__" } },
 		{ name: "pathRef", provides: ["pathRef"], source: PATH_REF_JS, into: { host: "review", at: "__PATH_REF__" } },
 		{ name: "theme", provides: [], source: THEME_TOGGLE_JS, into: { host: "review", at: "__THEME_TOGGLE__" } },
@@ -71,7 +78,7 @@ export function reviewFragments(): Fragment[] {
 		{
 			name: "review",
 			provides: [],
-			needs: ["pageBase", "plural", "pathRef", ...RUNTIME_PROVIDES],
+			needs: ["pageBase", "codeWrap", "plural", "pathRef", ...RUNTIME_PROVIDES],
 			source: reviewSource,
 		},
 	];
@@ -81,6 +88,7 @@ const reviewSource = String.raw`(function () {
   "use strict";
 __CLIENT_BASE__
 __CLIENT_RUNTIME__
+__CODE_WRAP__
 
   var base = pageBase();
   var root = document.getElementById("rv-data");
