@@ -1,0 +1,108 @@
+/**
+ * The browser script served beside the page: what each module says, and the route that
+ * serves one of them.
+ */
+
+import { describe, expect, test } from "bun:test";
+import { THEME_JS, WEB_THEME_STORAGE_KEY } from "../../../../lib/surface/page/theme.ts";
+import { CLIENT_JS } from "./client.ts";
+import { DEFAULT_CONFIG } from "../config/config.ts";
+import { LIVE_CLIENT_JS } from "./live-client.ts";
+import { PALETTE_CLIENT_JS } from "./palette.ts";
+import { TREE_CLIENT_JS } from "./tree.ts";
+import { handleRequest } from "../transport/router.ts";
+
+describe("browser script", () => {
+	test("ships two scripts that parse", () => {
+		expect(() => new Function(CLIENT_JS)).not.toThrow();
+		expect(() => new Function(LIVE_CLIENT_JS)).not.toThrow();
+	});
+
+	test("builds every request URL from the base the page was served under", () => {
+		// The bundle cannot assume it owns the origin: the board and a plan review answer on
+		// the same server, and this page may sit under `/files`. Each route literal names
+		// `pageBase()`, which reads `<html data-base>`; a bare "/api/…" would reach the other
+		// page's root once the prefix moves.
+		expect(CLIENT_JS).toContain('fetch(pageBase() + "/api/tree?path="');
+		expect(CLIENT_JS).toContain('fetch(pageBase() + "/api/files?q="');
+		expect(CLIENT_JS).toContain('getJson(pageBase() + "/api/path-rev?path="');
+		expect(CLIENT_JS).toContain('url: pageBase() + "/events"');
+		expect(CLIENT_JS).toContain('window.location.assign(pageBase() + "/view/"');
+	});
+
+	test("assembles the client from its fragments", () => {
+		expect(() => new Function(TREE_CLIENT_JS)).not.toThrow();
+		expect(() => new Function(PALETTE_CLIENT_JS)).not.toThrow();
+		expect(CLIENT_JS).toContain(TREE_CLIENT_JS);
+		expect(CLIENT_JS).toContain(PALETTE_CLIENT_JS);
+	});
+
+	test("fetches nothing from another origin", () => {
+		const source = CLIENT_JS.replaceAll("http://www.w3.org/2000/svg", "");
+		expect(source).not.toContain("http");
+		expect(source).not.toContain("//cdn");
+	});
+
+	test("paints live status as text, never as markup", () => {
+		expect(LIVE_CLIENT_JS).not.toContain("innerHTML");
+		expect(LIVE_CLIENT_JS).not.toContain("insertAdjacentHTML");
+		expect(LIVE_CLIENT_JS).not.toContain("outerHTML");
+		expect(LIVE_CLIENT_JS).toContain("textContent");
+	});
+
+	test("closes the card head's menu from any of its three doors", () => {
+		// The disclosure opens itself; what a menu owes is its exits — choosing an item, Escape, and
+		// a click elsewhere — and the first two hand focus back to the trigger, which is where a
+		// reader's hand already is. The items keep their ids and attributes, so folding the row
+		// moved them and rebound nothing.
+		expect(CLIENT_JS).toContain('getElementById("file-menu")');
+		expect(CLIENT_JS).toContain("function closeMenu(refocus)");
+		expect(CLIENT_JS).toContain('target.closest(".browse-menu__list")');
+		expect(CLIENT_JS).toContain("!menu.contains(event.target)");
+		expect(CLIENT_JS).toContain('event.key !== "Escape"');
+		expect(CLIENT_JS).toContain("menuTrigger.focus()");
+	});
+
+	test("leaves the shortcut sheet's Esc to the shared dialog runtime", () => {
+		// The kit's capture listener closes the sheet; a second copy in the page
+		// keymap is the drift this shared runtime exists to prevent.
+		expect(CLIENT_JS).not.toContain("window.bfKeys.close()");
+	});
+
+	test("names the live state instead of counting it", () => {
+		// The chip is a state, not a stopwatch: no label carries an elapsed time, and
+		// nothing repaints it between frames. Staleness is one timeout armed per
+		// frame, and the fragment's one interval checks the identity of the path this
+		// page drew — it never paints the chip. The words themselves are the kit's one table.
+		expect(LIVE_CLIENT_JS).toContain("paintLiveState(liveChip, state");
+		expect(LIVE_CLIENT_JS).toContain('paintLive(liveChip, "warn", "stale", STALE_TITLE)');
+		expect(LIVE_CLIENT_JS).not.toMatch(/setInterval\([^)]*paint/);
+	});
+
+	test("asks the server about the one path it drew before offering a reload", () => {
+		// Every page carries what it drew — the file it rendered or the folder it listed — and
+		// a difference is the only thing that reveals the control; the control is what fixes
+		// the page.
+		expect(LIVE_CLIENT_JS).toContain('getAttribute("data-path")');
+		expect(LIVE_CLIENT_JS).toContain('getAttribute("data-rev")');
+		expect(LIVE_CLIENT_JS).toContain("/api/path-rev?path=");
+		expect(LIVE_CLIENT_JS).toContain('getElementById("reload-hint")');
+		expect(LIVE_CLIENT_JS).toContain("window.location.reload()");
+	});
+
+	test("serves the client as a no-store script and the theme bootstrap before paint", async () => {
+		const root = "/srv/aurora";
+		const script = await handleRequest({ root, base: "", config: DEFAULT_CONFIG }, "GET", "/app.js", {});
+		expect(script.status).toBe(200);
+		expect(script.headers["Content-Type"]).toContain("text/javascript");
+		expect(script.headers["Cache-Control"]).toBe("no-store");
+		expect(script.body).toBe(CLIENT_JS);
+
+		const theme = await handleRequest({ root, base: "", config: DEFAULT_CONFIG }, "GET", "/theme.js", {});
+		expect(theme.status).toBe(200);
+		expect(theme.headers["Content-Type"]).toContain("text/javascript");
+		expect(theme.body).toBe(THEME_JS);
+		expect(THEME_JS).toContain(WEB_THEME_STORAGE_KEY);
+		expect(THEME_JS).toContain("data-theme");
+	});
+});

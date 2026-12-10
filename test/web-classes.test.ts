@@ -22,8 +22,8 @@ import { WEB_COMPONENTS_CSS } from "../lib/surface/web/components.ts";
 import { WEB_SHELL_CSS } from "../lib/surface/web/shell.ts";
 import { BOARD_CSS } from "../extensions/board/view/styles.ts";
 import { REVIEW_CSS } from "../extensions/plan/web/web-page.ts";
-import { REVIEW_CSS as CODE_REVIEW_CSS, REVIEW_NARROW_PX } from "../extensions/code-review/view/styles.ts";
-import { BROWSE_CSS } from "../extensions/file-browse/view/styles.ts";
+import { REVIEW_CSS as CODE_REVIEW_CSS, REVIEW_NARROW_PX } from "../extensions/codebase/review/view/styles.ts";
+import { BROWSE_CSS } from "../extensions/codebase/browse/view/styles.ts";
 
 const root = join(import.meta.dir, "..");
 
@@ -109,8 +109,8 @@ const PAGES: readonly ServedPage[] = [
 		],
 	},
 	{
-		page: "code-review",
-		dir: join(root, "extensions/code-review/view"),
+		page: "codebase/review",
+		dir: join(root, "extensions/codebase/review/view"),
 		// The diff body is `lib/surface/diff`'s markup and the file body is `lib/surface/page/file.ts`'s:
 		// the page supplies the diff's rules, so both are read as this page's other writers.
 		extraSources: [join(root, "lib/surface/diff")],
@@ -120,8 +120,8 @@ const PAGES: readonly ServedPage[] = [
 		exceptions: [],
 	},
 	{
-		page: "file-browse",
-		dir: join(root, "extensions/file-browse/view"),
+		page: "codebase/browse",
+		dir: join(root, "extensions/codebase/browse/view"),
 		// The file page's body is the same module's markup now, so the guard reads it as this page's
 		// second writer too — the file, not the ring, which also draws the frame and the strip's door.
 		extraFiles: [join(root, "lib/surface/page/file.ts")],
@@ -234,7 +234,7 @@ describe("a served page's kit classes", () => {
 
 	test("has a row for every extension that dresses a page in the kit", () => {
 		// Discovery, not a list: an extension whose sources import the kit serves a page, so it needs a
-		// row here. A fourth page cannot appear without one.
+		// row here — one per page it dresses, so a fourth page cannot appear without one.
 		const manifest: string[] = JSON.parse(readFileSync(join(root, "package.json"), "utf-8")).pi.extensions;
 		const usesKit = manifest
 			.map((entry: string) => entry.split("/")[2] ?? "")
@@ -246,7 +246,8 @@ describe("a served page's kit classes", () => {
 					.map((file) => readFileSync(join(dir, String(file)), "utf-8"))
 					.some((text) => text.includes("lib/surface/web/"));
 			});
-		expect(usesKit.sort()).toEqual(PAGES.map((page) => page.page).sort());
+		const dressed = [...new Set(PAGES.map((page) => page.page.split("/")[0] ?? ""))];
+		expect(dressed.sort()).toEqual(usesKit.sort());
 	});
 });
 

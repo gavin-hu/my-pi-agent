@@ -1,0 +1,271 @@
+/**
+ * One file's page: the content it prints, the error page that stands in for one, and the
+ * dates it carries.
+ */
+
+import { describe, expect, test } from "bun:test";
+import { localTimeMs } from "../../../../test/helpers/fixtures/file-browse.ts";
+import { CLIENT_JS } from "./client.ts";
+import { formatDate, renderErrorPage } from "./html.ts";
+import { BROWSE_CSS } from "./styles.ts";
+import {
+	MTIME_MS,
+	ROOT_LABEL,
+	TREE,
+	textView,
+	markdownView,
+	filePage,
+	changedFile,
+	changeSummary,
+} from "../../../../test/helpers/file-browse-view.ts";
+
+/**
+ * The card head's boxes: the row that sits beside the file's name, the disclosure that ends it,
+ * and the list that disclosure holds. A case reads them apart because the count on the row is the
+ * point — the actions still exist, one click in. The page carries the rail's own disclosure above
+ * the card, so the menu's close tag is the first one after its open tag.
+ */
+function headParts(html: string): { row: string; menu: string; list: string } {
+	const start = html.indexOf('<details class="browse-menu"');
+	expect(start).toBeGreaterThan(-1);
+	const end = html.indexOf("</details>", start);
+	expect(end).toBeGreaterThan(start);
+	return {
+		row: html.slice(html.indexOf('<span class="browse-head-actions">'), start),
+		menu: html.slice(start, end),
+		list: html.slice(html.indexOf('<div class="browse-menu__list">', start), end),
+	};
+}
+
+describe("file page", () => {
+	test("folds the copies and the download into the head's one menu, in their order", () => {
+		// Six words beside a file's name was the row: the two copies, a reference and the download
+		// are actions a reader asks for once, so they sit behind one trigger and keep their
+		// attributes — the client binds by id and attribute, not by position.
+		const { row, menu, list } = headParts(filePage("sub/b.md", markdownView(["# hi", "", "text"])));
+		expect(menu).toContain('id="file-menu"');
+		expect(menu).toContain('aria-label="More file actions"');
+		expect(row).not.toContain("data-copy=");
+		expect(row).not.toContain("download");
+		expect(list).toMatch(
+			/data-copy="content"[^>]*>copy contents<\/button><button[^>]*data-copy="path"[^>]*>copy path<\/button><a class="bf-btn" href="\/raw\/sub\/b\.md" download>download<\/a><\/div>/,
+		);
+	});
+
+	test("keeps the two mode controls on the row, and the menu to the actions", () => {
+		// The view strip and the wrap toggle change what is drawn, so they are the row; the
+		// disclosure is what a reader acts with.
+		const rendered = headParts(filePage("sub/b.md", markdownView(["# hi"])));
+		expect(rendered.row).toContain('id="browse-view"');
+		expect(rendered.row).not.toContain('id="wrap-toggle"');
+		expect(rendered.list).not.toContain('id="wrap-toggle"');
+
+		const raw = headParts(filePage("sub/b.md", markdownView(["# hi"]), { markdownRaw: true }));
+		expect(raw.row).toContain('id="wrap-toggle"');
+		expect(raw.list).not.toContain('id="wrap-toggle"');
+
+		const text = headParts(filePage("a.txt", textView(["x"])));
+		expect(text.row).toContain('id="wrap-toggle"');
+		expect(text.row).not.toContain('id="browse-view"');
+	});
+
+	test("gives an image the menu's two actions and no copy of contents", () => {
+		const { menu, list } = headParts(
+			filePage("image.png", { kind: "image", size: 68, mtimeMs: MTIME_MS, mime: "image/png" }),
+		);
+		expect(menu).toContain('id="file-menu"');
+		expect(list).not.toContain('data-copy="content"');
+		expect(list).toContain('data-copy="path"');
+		expect(list).toContain('href="/raw/image.png" download');
+	});
+
+	test("renders text lines with line numbers and a download link", () => {
+		const html = filePage("a.txt", textView(["hello", ""]));
+		expect(html).toContain('<span class="bf-code__line">hello</span>');
+		expect(html).toContain('href="/raw/a.txt"');
+		expect(html).toContain("download");
+	});
+
+	test("highlights a code file but leaves plain text alone", () => {
+		const file = textView(["const x = 1;"]);
+		expect(filePage("a.js", file)).toContain('<span class="tok-keyword">const</span>');
+		expect(filePage("a.txt", file)).toContain('<span class="bf-code__line">const x = 1;</span>');
+	});
+
+	test("renders a Markdown page with a raw toggle and copy actions", () => {
+		const html = filePage("sub/b.md", markdownView(["# hi", "", "some **bold** text"]));
+		expect(html).toContain('<article class="bf-md">');
+		expect(html).toContain('<h1 id="hi">hi</h1>');
+		expect(html).toContain("<strong>bold</strong>");
+		expect(html).toContain('href="/view/sub/b.md?raw=1"');
+		expect(html).toContain('data-copy="content"');
+		expect(html).toContain('data-value="sub/b.md"');
+		expect(html).not.toContain('id="wrap-toggle"');
+		expect(html).toContain("Toggle rendered and raw");
+	});
+
+	test("renders raw Markdown with a wrap toggle and a rendered link", () => {
+		const html = filePage("sub/b.md", markdownView(["# hi"]), { markdownRaw: true });
+		expect(html).toContain(
+			'<pre class="bf-code bf-code--numbered bf-code--wrap" data-path="sub/b.md" tabindex="0" aria-label="sub/b.md">',
+		);
+		expect(html).toContain('id="wrap-toggle"');
+		expect(html).toContain('href="/view/sub/b.md"');
+		expect(html).not.toContain('class="bf-md"');
+	});
+
+	test("offers a code reference where lines are numbered", () => {
+		// The button and the key both need the file's path and its line spans, which is
+		// why the numbered pre names the file and the sheet lists `y`. It sits in the menu,
+		// disabled until a selection gives it a range.
+		const text = filePage("a.txt", textView(["hello", "world"]));
+		expect(text).toContain('data-path="a.txt"');
+		expect(headParts(text).list).toContain('id="copy-reference" disabled');
+		expect(text).toContain("Copy a reference to the selected lines");
+
+		const raw = filePage("sub/b.md", markdownView(["# hi"]), { markdownRaw: true });
+		expect(raw).toContain('id="copy-reference"');
+	});
+
+	test("offers no reference where no line is numbered", () => {
+		const rendered = filePage("sub/b.md", markdownView(["# hi", "text"]));
+		expect(rendered).not.toContain('id="copy-reference"');
+		expect(rendered).not.toContain("Copy a reference");
+		// The tree rows carry data-path too, so the absence to assert is the numbered pre.
+		expect(rendered).not.toContain('<pre class="bf-code bf-code--numbered"');
+
+		const image = filePage("image.png", { kind: "image", size: 68, mtimeMs: MTIME_MS, mime: "image/png" });
+		expect(image).not.toContain('id="copy-reference"');
+	});
+
+	test("ships the reference copy as one client function set", () => {
+		// The range is read from the DOM's own line spans, so the client source is the
+		// only place the mapping exists; a broken selector would copy nothing.
+		expect(CLIENT_JS).toContain("function captureReference()");
+		expect(CLIENT_JS).toContain("function copyReference()");
+		expect(CLIENT_JS).toContain('from.closest("pre[data-path]")');
+		expect(CLIENT_JS).toContain('event.key === "y"');
+		expect(CLIENT_JS).toContain("Select lines in the code to copy a reference.");
+	});
+
+	test("renders an image through the raw route", () => {
+		const html = filePage("image.png", { kind: "image", size: 68, mtimeMs: MTIME_MS, mime: "image/png" });
+		expect(html).toContain('<img src="/raw/image.png"');
+	});
+
+	test("renders the too-large and binary states without a code block", () => {
+		const tooLarge = filePage(
+			"big.bin",
+			{ kind: "tooLarge", size: 9_000_000, mtimeMs: MTIME_MS, mime: "" },
+			{
+				maxFileBytes: 4096,
+			},
+		);
+		expect(tooLarge).toContain("Larger than the 4.0 kB inline limit.");
+		expect(tooLarge).toContain('href="/raw/big.bin"');
+		expect(tooLarge).not.toContain('<pre class="bf-code');
+
+		const binary = filePage("bin.dat", {
+			kind: "binary",
+			size: 6,
+			mtimeMs: MTIME_MS,
+			mime: "application/octet-stream",
+		});
+		expect(binary).toContain("Looks like a binary file.");
+		expect(binary).toContain("6 B · application/octet-stream");
+		expect(binary).toContain('href="/raw/bin.dat"');
+	});
+
+	test("keeps a changed file's head free of a way into the diff", () => {
+		const html = filePage("a.txt", textView(["x"]), {});
+		expect(html).not.toContain('href="/review');
+		// The change itself is still marked on the row and counted in the header chip.
+		expect(filePage("a.txt", textView(["x"]), { summary: changeSummary([changedFile()]) })).toContain(
+			'class="bf-tag browse-changes"',
+		);
+	});
+
+	test("states the file's path once, on the pane's row, and escapes the footer path", () => {
+		const html = filePage("a<b>.txt", textView(["x"]));
+		// The row above the card is where a file says what it is: the path it lives at, then its kind,
+		// size and date. The card's own head carries the record — its name and the actions — and none of
+		// the facts, so a reader scrolling to it never reads the same line twice.
+		expect(html).toContain('<div class="bf-pane__head">');
+		expect(html).toContain('<span class="browse-content-head__name">a&lt;b&gt;.txt</span>');
+		expect(html).toContain('<span class="browse-content-head__dir"></span>');
+		expect(html).toContain('<span class="bf-record__meta">Text · ');
+		const headAt = html.indexOf('<div class="bf-record__head">');
+		const record = html.slice(headAt, html.indexOf("</div>", headAt));
+		expect(headAt).toBeGreaterThan(-1);
+		expect(record).not.toContain("bf-record__meta");
+		expect(html).not.toContain("browse-file-facts");
+		expect(html).not.toContain("application/octet-stream");
+		// The control row is the header's, so the record's head carries none of the page's controls.
+		expect(html).toContain('<div class="bf-app__ctl browse-bar">');
+		expect(html).toContain("a&lt;b&gt;.txt</span></footer>");
+	});
+
+	test("links every folder in the path, and never the leaf, and keeps the row one line tall", () => {
+		// Every folder is a page this server answers, so the row is one crumb per level and the hrefs
+		// accumulate: view has to point at src/view, not at view. The leaf is the file, so it is the one
+		// part that stays text — a link to the page the reader is already on is a dead control.
+		const html = filePage("src/view/html.ts", textView(["x"]));
+		expect(html).toContain('<span class="browse-content-head__path" title="src/view/html.ts">');
+		expect(html).toContain(
+			'<a href="/browse/src" title="Browse src/">src/</a><a href="/browse/src/view" title="Browse src/view/">view/</a></span>',
+		);
+		expect(html).not.toContain(">html.ts</a>");
+		// A file at the served root has no folder to link: the row starts with the name.
+		expect(filePage("a.txt", textView(["x"]))).toContain(
+			'<span class="browse-content-head__dir"></span><span class="browse-content-head__name">a.txt</span>',
+		);
+		// The crumbs wear the link colour the reset gives every anchor, not the row's muted ink; the leaf
+		// is the ink the card's title wears. The hover underline is the only decoration either carries.
+		expect(BROWSE_CSS).toContain(".browse-content-head__dir{color:var(--muted)}");
+		expect(BROWSE_CSS).toContain(
+			".browse-content-head__dir a:hover,.browse-content-head__dir a:focus-visible{text-decoration:underline}",
+		);
+		expect(BROWSE_CSS).toContain(".browse-content-head__name{color:var(--text)}");
+		// The row is the kit's pane head, narrowed by this page: its own height rather than a chrome band,
+		// no inset of its own, and no hairline over a card that already draws the frame's edge.
+		expect(BROWSE_CSS).toContain(
+			".browse-file .bf-pane__head{min-height:0;padding:var(--space-3) 0 var(--space-2);border-bottom:0}",
+		);
+		expect(BROWSE_CSS).toContain(".browse-file .bf-pane__content{padding-top:var(--space-3)}");
+	});
+});
+
+describe("error page", () => {
+	test("renders the status, the reason, and a way back", () => {
+		const html = renderErrorPage({
+			base: "",
+			rootLabel: ROOT_LABEL,
+			status: 404,
+			message: "That page does not exist.",
+			tree: TREE,
+		});
+		expect(html).toContain("browse · 404");
+		expect(html).toContain('<div class="bf-empty__code">404</div>');
+		expect(html).toContain("That page does not exist.");
+		expect(html).toContain('<a href="/browse/">back to the served folder</a>');
+	});
+
+	test("escapes the message instead of rendering it", () => {
+		const html = renderErrorPage({
+			base: "",
+			rootLabel: ROOT_LABEL,
+			status: 400,
+			message: '<script>alert("x")</script>',
+			tree: TREE,
+		});
+		expect(html).not.toContain("<script>alert");
+		expect(html).toContain("&lt;script&gt;");
+	});
+});
+
+describe("dates", () => {
+	test("formats a local timestamp and a non-date", () => {
+		expect(formatDate(localTimeMs(2026, 9, 8, 20, 31))).toBe("Oct 8 20:31");
+		expect(formatDate(Number.NaN)).toBe("—");
+	});
+});

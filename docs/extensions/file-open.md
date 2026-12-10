@@ -67,6 +67,6 @@ silently ignored.
 
 ## Learn more
 
-- [`file-browse`](./file-browse.md) — read it in the browser instead.
+- [`codebase`](./codebase.md) — read it in the browser instead.
 - [`file-read`](./file-read.md) — extract its text instead.
 - [`worktree`](./git.md) — why `/open .` shows the worktree.

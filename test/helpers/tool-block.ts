@@ -16,7 +16,7 @@ import { createEditToolDefinition } from "@earendil-works/pi-coding-agent";
 import { stripTerminalSequences, visibleWidth } from "@earendil-works/pi-tui";
 import board from "../../extensions/board/index.ts";
 import bytefly from "../../extensions/bytefly/index.ts";
-import codeReview from "../../extensions/code-review/index.ts";
+import codebase from "../../extensions/codebase/index.ts";
 import fileOpen from "../../extensions/file-open/index.ts";
 import fileRead from "../../extensions/file-read/index.ts";
 import goal from "../../extensions/goal/index.ts";
@@ -37,7 +37,7 @@ export const EXTENSIONS: Array<(pi: any) => void> = [
 	bytefly,
 	fileRead,
 	fileOpen,
-	codeReview,
+	codebase,
 	goal,
 	jobs,
 	memory,
