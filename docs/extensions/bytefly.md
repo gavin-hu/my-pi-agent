@@ -87,17 +87,17 @@ so a mode change moves nothing beside it: the gauge starts in the same column on
 whether the work has landed as its own wide forms — `⎇ main +2 −3`, `−3` alone when only the upstream moved, `+2`
 alone when it did not — with a zero side never printed, no count on a detached head or an untracked branch, and the
 counts giving up their columns before the branch does. `⋈` marks a teammate and `⚑` the seat, each beside the exact
-name of the session holding it: the name is never cut, and the seat is stated once. The branch's counts and the inbox
-count are reads taken where a run settles — an install, a turn's start and its end, a branch change, a two-second tick
-— never on a frame. The name is the label a join settled for this session, read from its own record, so a `/new` or a
-`/reload` draws it again; Pi's own session name never stands in, and a record whose process ended stops naming a
-teammate within two seconds while one whose heartbeat merely aged does not, because a paused pane still runs. A
-project states its team in `bytefly.json`'s `team` section (the **Teammates** row); one that states none gets five
-names, and an empty list draws no cell. Each turn closes with a rule naming its number, duration, tools, and outcome.
-Every tool block leads with its call line and hangs its result on the rail, and notices from any extension draw at the
-transcript margin with a severity rail. A hidden thinking run draws no row — `chrome.thinking` puts a label back, and
-`Ctrl+T` shows the content either way. The composer's rules carry one role — `warn` while planning, `accent` otherwise
-— and the working line rides the top rule in that ink.
+name of the session holding it: the name is never cut, the seat is stated once, and a session on no team draws neither
+that cell nor a mail count. The branch's counts and the inbox count are reads taken where a run settles — an install,
+a turn's start and its end, a branch change, a two-second tick — never on a frame. The name is the label a join
+settled for this session, read from its own record, so a `/new` or a `/reload` draws it again; Pi's own session name
+never stands in, and a record whose process ended stops naming a teammate within two seconds while one whose heartbeat
+merely aged does not, because a paused pane still runs. A project states its team in `bytefly.json`'s `team` section
+(the **Teammates** row); one that states none gets five names, and an empty list draws no cell. Each turn closes with
+a rule naming its number, duration, tools, and outcome. Every tool block leads with its call line and hangs its result
+on the rail, and notices from any extension draw at the transcript margin with a severity rail. A hidden thinking run
+draws no row — `chrome.thinking` puts a label back, and `Ctrl+T` shows the content either way. The composer's rules
+carry one role — `warn` while planning, `accent` otherwise — and the working line rides the top rule in that ink.
 
 **Updates.** Once per session a check names the packages that are behind and marks the header with this
 package's marker and Pi's own, replacing Pi's startup update blocks with the one themed notice. It caches the
