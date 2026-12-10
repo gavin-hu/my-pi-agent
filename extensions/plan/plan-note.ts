@@ -22,6 +22,7 @@
 import { hasSection } from "./doc/scan.ts";
 import { PLAN_SECTIONS, sectionById, sectionHeadings, type SectionId } from "./doc/sections.ts";
 import { type PlanNote, renderLedger } from "./ledger.ts";
+import type { NoteOutcomeState } from "./doc/notes.ts";
 import { readPlanFile } from "./plan-file.ts";
 
 /** Why a note was refused: one sentence a caller shows, and the plan untouched. */
@@ -91,4 +92,54 @@ export function carryNotes(previous: string, next: string): string {
  */
 function bodyHolds(body: string, id: SectionId): boolean {
 	return sectionHeadings(id).some((title) => hasSection(body, title));
+}
+
+/**
+ * What became of one note, as an agent names it when it presents the revised plan.
+ *
+ * The note is named by its instant, which is the one field a page's note always carries and a
+ * revision can read back; the reason is the agent's own sentence and only a decline needs one.
+ */
+export interface NoteOutcomeClaim {
+	/** The instant the note was made: how a revision names the note it answers. */
+	at: string;
+	state: NoteOutcomeState;
+	/** Why it was declined, in the agent's own words. */
+	reason?: string;
+}
+
+/**
+ * The plan with each named note's outcome written, and no other word of it touched.
+ *
+ * An outcome is a property of the note rather than of the session, so it is written here, once, and
+ * read back by whatever page opens the plan next: a card states `applied in rev 3` without having
+ * watched the revision arrive. Two refusals keep it honest — a claim that names no note in the
+ * ledger, and one that names two, because a claim is answered per note and a guess here would land
+ * on the wrong card.
+ *
+ * The revision is the one being presented, which the store reads from the text it holds — the same
+ * digest a page rendered — so a note is answered in the terms the page shows, not a number kept here.
+ */
+export function answerNotes(content: string, claims: readonly NoteOutcomeClaim[], rev: string): string {
+	const file = readPlanFile(content);
+	if (!file.ok) throw new NoteRefused(file.error.message);
+	const notes = file.file.ledger.notes ?? [];
+	for (const claim of claims) {
+		const named = notes.filter((note) => note.at === claim.at);
+		if (named.length === 1) continue;
+		throw new NoteRefused(
+			named.length === 0
+				? `no note was made at ${claim.at}: an outcome names the note it answers`
+				: `two notes were made at ${claim.at}: an outcome cannot say which it answers`,
+		);
+	}
+	const answered = notes.map((note) => {
+		const claim = claims.find((one) => one.at === note.at);
+		if (claim === undefined) return note;
+		return {
+			...note,
+			outcome: { state: claim.state, rev, ...(claim.reason === undefined ? {} : { reason: claim.reason }) },
+		};
+	});
+	return `${file.file.body}\n\n${renderLedger({ ...file.file.ledger, notes: answered })}`;
 }

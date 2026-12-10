@@ -40,6 +40,7 @@ import { pageRevision } from "./doc/digest.ts";
 import { scanDoc } from "./doc/scan.ts";
 import { extractChecks, extractPlanSteps, setCheckStatuses, stepMarks, type StepMark } from "./doc/projections.ts";
 import type { PlanNote, PlanState } from "./ledger.ts";
+import type { NoteOutcomeClaim } from "./plan-note.ts";
 import type { PlanDeferred } from "./types.ts";
 
 /** Largest plan accepted, in UTF-8 bytes. */
@@ -184,6 +185,23 @@ export interface PlanStore {
 		cwd: string,
 		planPath: string,
 		notes: readonly PlanNote[],
+		options?: { expect?: string },
+	): Promise<StoredPlan>;
+	/**
+	 * Write what became of these notes, by the instant each was made at, into the revision the caller
+	 * read — the check and the write in one turn of the per-plan queue, like a save.
+	 *
+	 * A note whose section the revision deleted still takes its outcome: the record outlives the
+	 * placement, and a card that lost its line is drawn at the column's foot rather than dropped. That
+	 * is why this is not `saveFeedback` — that door refuses a note the body cannot hold. Optional
+	 * because the doubles that stand in for a store (a capture's read-only plan, a command's) hold no
+	 * ledger to write: `present` refuses a call that names outcomes when the door is absent, rather
+	 * than reporting a write it did not make.
+	 */
+	answerNotes?(
+		cwd: string,
+		planPath: string,
+		claims: readonly NoteOutcomeClaim[],
 		options?: { expect?: string },
 	): Promise<StoredPlan>;
 	/**
@@ -482,6 +500,22 @@ export function createPlanStore(pi: ExtensionAPI, options: { now?: () => Date; d
 			return content;
 		});
 
+	const answerNotes = async (
+		cwd: string,
+		planPath: string,
+		claims: readonly NoteOutcomeClaim[],
+		options: { expect?: string } = {},
+	): Promise<StoredPlan> =>
+		writeBody(cwd, planPath, async (plan) => {
+			const actual = pageRevision(plan.content);
+			if (options.expect !== undefined && options.expect !== actual) throw new PlanMovedError();
+			const { answerNotes: write } = await import("./plan-note.ts");
+			const content = write(plan.content, claims, actual);
+			const bytes = Buffer.byteLength(content, "utf-8");
+			if (bytes > MAX_PLAN_BYTES) throw new PlanTooLargeError(bytes);
+			return content;
+		});
+
 	/**
 	 * Every plan in the directory, newest first: one `readdir`, one `stat` per entry, and one
 	 * bounded read per plan. A file past {@link MAX_PLAN_BYTES} is listed `oversize` without being
@@ -571,5 +605,5 @@ export function createPlanStore(pi: ExtensionAPI, options: { now?: () => Date; d
 		return summaries;
 	};
 
-	return { dirFor, write, read, remove, index, setApproval, close, saveFeedback, markSteps, markChecks, takeNotice };
+	return { dirFor, write, read, remove, index, setApproval, close, saveFeedback, answerNotes, markSteps, markChecks, takeNotice };
 }
