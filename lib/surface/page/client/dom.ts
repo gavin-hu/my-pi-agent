@@ -31,6 +31,11 @@ export interface ClientNode {
 	replaceChildren(): void;
 	querySelector(selector: string): ClientNode | null;
 	querySelectorAll(selector: string): ArrayLike<ClientNode>;
+	/**
+	 * The document this node belongs to, for a rule that must find a field the page draws outside
+	 * the pane — a note card in the notes column. Absent on a stand-in, which is its own scope.
+	 */
+	ownerDocument?: { querySelector(selector: string): ClientNode | null };
 	scrollIntoView?(options?: { block?: string }): void;
 	addEventListener(type: string, listener: (event: { target?: unknown }) => void): void;
 }

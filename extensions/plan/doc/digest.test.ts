@@ -24,8 +24,8 @@ describe("plan text — sanitizing and review comparison", () => {
 	});
 
 	test("keeps one digest per heading section, in document order", () => {
-		const digests = sectionDigests(["# Plan", "## Goal", "Ship it.", "## Execution Steps", "- [ ] One"].join("\n"));
-		expect(digests.map((section) => section.title)).toEqual(["Plan", "Goal", "Execution Steps"]);
+		const digests = sectionDigests(["# Plan", "## Goal", "Ship it.", "## Steps", "- [ ] One"].join("\n"));
+		expect(digests.map((section) => section.title)).toEqual(["Plan", "Goal", "Steps"]);
 		for (const section of digests) expect(section.digest).toMatch(/^[0-9a-f]{64}$/);
 	});
 
@@ -41,9 +41,7 @@ describe("plan text — sanitizing and review comparison", () => {
 	test("sameSections reports a changed section, and a different section count", () => {
 		const plan = ["# Plan", "## Goal", "Ship it."].join("\n");
 		expect(sameSections(sectionDigests(plan), sectionDigests(plan.replace("Ship it.", "Ship it now.")))).toBe(false);
-		expect(
-			sameSections(sectionDigests(plan), sectionDigests(`${plan}\n## Edge Cases & Failure Modes\n- stale reads`)),
-		).toBe(false);
+		expect(sameSections(sectionDigests(plan), sectionDigests(`${plan}\n## Risks\n- stale reads`))).toBe(false);
 	});
 });
 

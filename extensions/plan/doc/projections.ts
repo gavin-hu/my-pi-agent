@@ -21,8 +21,9 @@ import {
 	itemsOf,
 	normalizeHeadingText,
 	scanDoc,
-	sectionText,
+	sectionBodyOf,
 	sectionRange,
+	sectionText,
 	topLevel,
 	type DocItem,
 } from "./scan.ts";
@@ -129,11 +130,6 @@ function firstParagraph(text: string | undefined): string {
 	return paragraph === undefined ? "" : paragraph.replace(/\s+/g, " ");
 }
 
-/** The bullets of a section, as the file words them. */
-function bulletsOf(body: string, title: string): string[] {
-	return itemsOf(sectionText(body, title) ?? "").map((item) => item.text);
-}
-
 /**
  * The `— not-doing:` lines under the goal, in the order the plan states them.
  *
@@ -143,7 +139,7 @@ function bulletsOf(body: string, title: string): string[] {
  * as an empty exclusion.
  */
 function exclusionsOf(body: string): string[] {
-	return (sectionText(body, sectionTitle("outcome")) ?? "")
+	return (sectionBodyOf(body, "outcome") ?? "")
 		.split("\n")
 		.map((line) => lineAttributeOf(line.trim()))
 		.filter((attribute) => attribute?.key === "not-doing")
@@ -176,7 +172,7 @@ function alternativeOf(line: string): PlanAlternative {
  * ledger's `unproven` names.
  */
 export function extractChecks(body: string): PlanCheck[] {
-	return itemsOf(sectionText(body, sectionTitle("verification")) ?? "").map((item, at) => {
+	return itemsOf(sectionBodyOf(body, "verification") ?? "").map((item, at) => {
 		const attribute = attributeOf(item.text);
 		const suffix =
 			attribute !== undefined && (attribute.key === "run" || attribute.key === "judged") ? attribute : undefined;
@@ -194,12 +190,12 @@ function promiseOf(body: string): { promise: PlanPromise; checks: PromiseCheck[]
 	const checks = extractChecks(body);
 	return {
 		promise: {
-			outcome: firstParagraph(sectionText(body, sectionTitle("outcome"))),
+			outcome: firstParagraph(sectionBodyOf(body, "outcome")),
 			checks: checks.map((check) =>
 				check.run === undefined ? { claim: check.claim } : { claim: check.claim, run: check.run },
 			),
 			not_doing: exclusionsOf(body),
-			alternatives: bulletsOf(body, "Considered").map(alternativeOf),
+			alternatives: itemsOf(sectionText(body, "Considered") ?? "").map((item) => alternativeOf(item.text)),
 		},
 		checks,
 	};

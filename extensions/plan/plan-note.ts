@@ -34,7 +34,7 @@ export class NoteRefused extends Error {
  * The plan with this list as its notes.
  *
  * Every note must name a section the plan holds, in the spelling this build writes or one a stored plan
- * kept (`## Approach` is still `## Execution Steps`). The body is untouched and the machine half is
+ * kept (`## Approach` is still `## Steps`). The body is untouched and the machine half is
  * re-rendered whole, so the revision does not move: a note is not an edit. The list replaces the
  * plan's, so a note the page no longer lists is gone — the rule a delete relies on, and the reason this
  * is a replacement rather than the per-row merge the field notes used.

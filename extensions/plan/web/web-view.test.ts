@@ -81,8 +81,10 @@ describe("a viewer's page", () => {
 		const html = reviewPage(VIEWER_PAGE);
 		expect(html).toContain("plan view");
 		expect(html).toContain("<strong>View only</strong>");
-		// The facts a reader is owed stay: the plan's step progress and its comment count.
-		expect(html).toContain('id="step-fact"');
+		// The facts a reader is owed stay: what a machine can prove, how long the review is, and the
+		// notes. The step meter that read `0/5 ticked` is gone — it could not move before approval.
+		expect(html).toContain('id="fact-proof"');
+		expect(html).toContain('id="fact-size"');
 		expect(html).toContain('id="comment-total"');
 	});
 });
@@ -215,7 +217,7 @@ describe.skipIf(REVIEW_CHROME === undefined)("the served view", () => {
 		// The document is the review's: the same blocks, outline, and facts a reader came for.
 		expect(await page.locator("#plan .bf-block").count()).toBe(4);
 		expect(await page.textContent("#plan-title")).toBe("Add rate limiting");
-		expect(await page.textContent("#step-count")).toContain("1/3");
+		expect(await page.textContent("#fact-size")).toContain("sections");
 		expect(await page.textContent(".review-finish")).toContain("View only");
 
 		// And nothing that writes: no control, no bar to hold one, no dialog behind a key.

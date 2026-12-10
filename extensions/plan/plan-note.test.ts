@@ -37,35 +37,35 @@ afterAll(() => {
 const BODY = [
 	"# Add rate limiting",
 	"",
-	"## Goal & Non-Goals",
+	"## Goal",
 	"",
 	"The API answers 429.",
 	"",
-	"## Context & Reference Patterns",
+	"## Context",
 	"",
 	"— files: ~ src/limit.ts",
 	"",
-	"## Domain Rules & State Invariants",
+	"## Rules",
 	"",
 	"— none: no invariant moves",
 	"",
-	"## Data & Interface Contracts",
+	"## Contracts",
 	"",
 	"— none: no interface moves",
 	"",
-	"## Edge Cases & Failure Modes",
+	"## Risks",
 	"",
 	"- a burst — guard: the ten-pass case",
 	"",
-	"## Definition of Done",
+	"## Done",
 	"",
 	"- Ten pass — run: `bun test test/limit.test.ts`",
 	"",
-	"## Execution Steps",
+	"## Steps",
 	"",
 	"1. Add the bucket — gate: `bun test test/limit.test.ts`",
 	"",
-	"## File Changes",
+	"## Files",
 	"",
 	"- ~ src/limit.ts",
 ].join("\n");
@@ -107,7 +107,7 @@ describe("a note on a section", () => {
 
 	test("a note on the section under the title a stored plan kept is filed too", () => {
 		// The step list was `## Approach` before `## Steps`: a note on `steps` names a section here.
-		const legacy = composed(BODY.replace("## Execution Steps", "## Approach"));
+		const legacy = composed(BODY.replace("## Steps", "## Approach"));
 		const read = readPlanDocument(
 			withPlanNotes(legacy, [{ at: "2026-12-09T10:02:00.000Z", section: "steps", text: "split the second step" }]),
 		);
@@ -144,9 +144,7 @@ describe("a note on a section", () => {
 describe("a note through a rewrite", () => {
 	test("carries a note whose section survives, and drops one whose section the rewrite deleted", () => {
 		const noted = withPlanNotes(composed(), NOTES);
-		const rewritten = composed(
-			BODY.replace("## Edge Cases & Failure Modes\n\n- a burst — guard: the ten-pass case\n\n", ""),
-		);
+		const rewritten = composed(BODY.replace("## Risks\n\n- a burst — guard: the ten-pass case\n\n", ""));
 		const read = readPlanDocument(carryNotes(noted, rewritten));
 		expect(read.ok).toBe(true);
 		if (!read.ok) return;
@@ -167,7 +165,7 @@ describe("a note the plan cannot show", () => {
 	});
 
 	test("a section the body does not hold is refused, rather than stored where nothing draws it", () => {
-		const missing = composed(BODY.replace("## Edge Cases & Failure Modes", "## Something Else"));
+		const missing = composed(BODY.replace("## Risks", "## Something Else"));
 		expect(() => withPlanNotes(missing, [{ at: "2026-12-09T10:00:00.000Z", section: "risks", text: "x" }])).toThrow(
 			NoteRefused,
 		);
@@ -230,9 +228,9 @@ describe("the notes a model reads", () => {
 		]);
 		expect(summary).toBe(
 			[
-				"## Goal & Non-Goals",
+				"## Goal",
 				"1. \u201cThe API answers 429.\u201d \u2014 say what it answers with a burst (resolved)",
-				"## Edge Cases & Failure Modes",
+				"## Risks",
 				"2. name the ceiling",
 			].join("\n"),
 		);

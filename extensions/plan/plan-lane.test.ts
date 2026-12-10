@@ -17,7 +17,7 @@ import { tabRow } from "../../lib/surface/tui/strip.ts";
 import type { PlanSummary } from "./plans.ts";
 import { fakeTheme, makeRecordingTheme } from "../../test/helpers/fakes.ts";
 
-const BODY = "# Add rate limiting\n\n## Goal & Non-Goals\nThe API answers 429.\n";
+const BODY = "# Add rate limiting\n\n## Goal\nThe API answers 429.\n";
 
 const LEDGER: PlanLedger = {
 	schema: LEDGER_SCHEMA,
@@ -50,7 +50,7 @@ const SCHEMA_ONE = [
 	"  []",
 	"---",
 	"",
-	"## Execution Steps",
+	"## Steps",
 	"- [ ] Bound the store",
 ].join("\n");
 
