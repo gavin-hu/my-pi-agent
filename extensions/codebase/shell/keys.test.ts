@@ -11,11 +11,17 @@ import { CODEBASE_KEYS, keysFor, sheetFor } from "./keys.ts";
 import { VIEWS } from "./views.ts";
 
 describe("the page's keys map", () => {
-	test("gives every view the switch and the reload, and only the switch and reload to both", () => {
+	test("gives every view the reload, the switch to the *other* view, and never one that lands on itself", () => {
 		for (const view of VIEWS) {
 			const keys = keysFor(view.id).map((row) => row.key);
-			expect(keys).toContain("b");
-			expect(keys).toContain("r");
+			// The switch is one action each way: the drawing you are in does not offer a way to itself, and
+			// a sheet that printed it would advertise a press that can only reload the page.
+			for (const other of VIEWS) {
+				const action = `view-${other.id}`;
+				const rows = keysFor(view.id).filter((row) => row.action === action);
+				if (other.id === view.id) expect(rows).toEqual([]);
+				else expect(rows.length).toBe(1);
+			}
 			// `r` is Review now, so reload moved: this is the one deliberate key change on the page.
 			expect(keys).toContain("R");
 		}
@@ -35,8 +41,9 @@ describe("the page's keys map", () => {
 			// The wrap key is one line per drawing, whichever letter that drawing binds.
 			const wraps = keysFor(view.id).filter((row) => row.action === "wrap");
 			expect(sheet.length).toBe(keysFor(view.id).length - Math.max(0, wraps.length - 1));
-			expect(sheet.map((row) => row.label)).toContain("Browse: the tree");
-			expect(sheet.map((row) => row.label)).toContain("Review: the diff");
+			expect(sheet.map((row) => row.label)).toContain(
+				`${VIEWS.find((other) => other.id !== view.id)?.label}: ${view.id === "browse" ? "the diff" : "the tree"}`,
+			);
 		}
 	});
 

@@ -31,7 +31,7 @@ import { THEME_TOGGLE_JS } from "../../../../lib/surface/page/theme.ts";
 import { CODE_WRAP_JS } from "../wrap.ts";
 import { REVIEW_COMMENTS_JS } from "./client-comments.ts";
 import { REVIEW_DRAFTS_JS } from "./client-drafts.ts";
-import { REVIEW_KEYS_JS } from "./client-keys.ts";
+import { REVIEW_KEYS_CLIENT_JS } from "./client-keys.ts";
 import { REVIEW_LIVE_JS } from "./client-live.ts";
 import { REVIEW_PLACE_JS } from "./client-place.ts";
 import { REVIEW_REVEAL_JS } from "./client-reveal.ts";
@@ -182,7 +182,7 @@ ${REVIEW_COMMENTS_JS}
 ${REVIEW_REVEAL_JS}
 ${REVIEW_VIEWFILE_JS}
 ${REVIEW_PLACE_JS}
-${REVIEW_KEYS_JS}
+${REVIEW_KEYS_CLIENT_JS}
 ${REVIEW_LIVE_JS}
 
   // The file the reader is in starts as the one the server marked current.

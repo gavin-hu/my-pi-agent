@@ -116,9 +116,11 @@ export function keysClientJs(view: View["id"]): string {
 	}`;
 }
 
-/** The keys one view answers: its own, then the page's. */
+/** The keys one view answers: its own, then the page's — never the one that lands on itself. */
 export function keysFor(view: View["id"]): readonly KeyRow[] {
-	return CODEBASE_KEYS.filter((row) => row.views === undefined || row.views.includes(view));
+	return CODEBASE_KEYS.filter(
+		(row) => row.action !== `view-${view}` && (row.views === undefined || row.views.includes(view)),
+	);
 }
 
 /**
