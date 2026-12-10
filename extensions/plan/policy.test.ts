@@ -1,128 +1,162 @@
 /**
- * Plan mode's policy module: which names stay active, what the shells and the writers get, and the
- * annotation door read beside the schema a tool publishes.
+ * Plan mode's three tiers, one call at a time.
  *
- * `gate.test.ts` proves the same policy as the model meets it, a call at a time; these cases are the
- * construction it hands to that gate, so a list or a door that moves is named here first.
+ * The record answers per call, so every case here names a call and the tier it earns: a reader runs, a
+ * cheap-to-regret write asks once, and a write to the tree is refused. The frozen sentences are the ones
+ * a refusal and a dialog actually read, so a wording change is a failing case rather than a surprise.
  */
 
 import { describe, expect, test } from "bun:test";
-import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
-import { stack } from "../../lib/host/policy.ts";
-import { createPlanPolicy, PLAN_ALLOWED_TOOLS, planMode } from "./policy.ts";
+import type { ExtensionAPI, ToolAnnotations } from "@earendil-works/pi-coding-agent";
+import { BLOCKED_GUIDANCE, createPlanPolicy } from "./policy.ts";
 
-/** A schema that enumerates its properties and names no path, so a tool's own hint can open its door. */
-const PATH_FREE = { properties: {} };
+/** A host with the tools a mode resolves: none, unless a case names some. */
+const piWith = (tools: Array<{ name: string; annotations?: ToolAnnotations; parameters?: unknown }>) =>
+	({ getAllTools: () => tools }) as unknown as ExtensionAPI;
 
-describe("plan policy", () => {
-	const piWith = (tools: Array<{ name: string; annotations?: { readOnlyHint?: boolean }; parameters?: unknown }>) =>
-		({ getAllTools: () => tools }) as unknown as ExtensionAPI;
+/** The `subagent` registration that declares the pin, which is the one plan mode can admit. */
+const SUBAGENT = { name: "subagent", parameters: { type: "object", properties: { readOnly: { type: "boolean" } } } };
 
-	test("allows the structured readers, the trackers, the known web/ask tools, and the git reader", () => {
-		const policy = createPlanPolicy(piWith([]));
-		for (const name of [
-			"read",
-			"grep",
-			"find",
-			"ls",
-			"read_doc",
-			"todo",
-			"goal",
-			"question",
-			"web_search",
-			"web_fetch",
-			"git",
-		]) {
-			expect(policy.classify(name)).toBe("read-only");
+const plan = () => createPlanPolicy(piWith([SUBAGENT]));
+
+/** A schema that enumerates its properties and names no path, so a tool's own hint can open the door. */
+const PATH_FREE = { type: "object", properties: { query: { type: "string" } } };
+
+describe("plan mode's tiers", () => {
+	test("lets the readers, the trackers and the web readers run", () => {
+		const policy = plan();
+		for (const name of ["read", "grep", "find", "ls", "read_doc", "todo", "goal", "question", "web_search"]) {
+			expect(policy.verdict(name).tier, name).toBe("allow");
+		}
+		expect(policy.verdict("web_fetch", { url: "https://example.test" }).tier).toBe("allow");
+	});
+
+	test("answers one tool by its verbs, which is what a tier per tool could not say", () => {
+		const policy = plan();
+		expect(policy.verdict("git", { action: "log" }).tier).toBe("allow");
+		expect(policy.verdict("git", { action: "diff" }).tier).toBe("allow");
+		expect(policy.verdict("git", { action: "fetch" }).tier).toBe("ask");
+		expect(policy.verdict("git", { action: "commit" }).tier).toBe("deny");
+		// The board and the card were refused whole by their class until this: their reads are reads.
+		expect(policy.verdict("board", { action: "read" }).tier).toBe("allow");
+		expect(policy.verdict("board", { action: "state" }).tier).toBe("allow");
+		expect(policy.verdict("board", { action: "add" }).tier).toBe("ask");
+		expect(policy.verdict("card", { action: "show", id: "1" }).tier).toBe("allow");
+		expect(policy.verdict("card", { action: "take", id: "1" }).tier).toBe("ask");
+	});
+
+	test("asks about a session write, and files the answer under the call's key", () => {
+		const verdict = plan().verdict("memory", { action: "add", note: "x" });
+		expect(verdict.tier).toBe("ask");
+		expect(verdict.key).toBe("memory:add");
+		expect(verdict.why).toContain("memory");
+	});
+
+	test("asks about a body leaving for a third party, and lets the read beside it run", () => {
+		const policy = plan();
+		const post = policy.verdict("web_fetch", { url: "https://example.test", method: "POST", body: "{}" });
+		expect(post.tier).toBe("ask");
+		expect(post.key).toBe("web_fetch");
+		expect(policy.verdict("web_fetch", { url: "https://example.test", method: "GET" }).tier).toBe("allow");
+	});
+
+	test("keeps the plan's own verbs, so saving and signing the plan never asks", () => {
+		for (const action of ["write", "present", "approve", "cancel", "enter"]) {
+			expect(plan().verdict("plan", { action }).tier, action).toBe("allow");
 		}
 	});
 
-	test("keeps subagent active but only as a guarded, read-only delegation", () => {
-		const policy = createPlanPolicy(piWith([]));
-		expect(PLAN_ALLOWED_TOOLS).toContain("subagent");
-		// Judged per call rather than admitted by class, so no reader list carries it.
-		const judges = planMode(piWith([])).judges?.flatMap((judge) => judge.tools) ?? [];
-		expect(judges).toContain("subagent");
-		expect(policy.check("subagent")).toBeUndefined();
-		expect(policy.classify("subagent")).toBe("read-only");
+	test("admits a delegation only after pinning it read-only", () => {
+		const policy = plan();
+		const call: Record<string, unknown> = { task: "explore" };
+		expect(policy.verdict("subagent", call).tier).toBe("allow");
+		expect(call.readOnly, "the pin is written into the call that runs").toBe(true);
+		// An explicit writing child is overwritten rather than trusted.
+		expect(policy.verdict("subagent", { readOnly: false }).tier).toBe("allow");
 	});
 
-	test("admits git's readers while planning and refuses its write verbs", () => {
-		// The tool is one surface over both halves, so the grant keeps it visible and the mode's own
-		// judge is what stops a write: a `check` by name alone cannot see the verb, and the stack can.
-		const planning = stack([planMode(piWith([]))]);
-		expect(createPlanPolicy(piWith([])).classify("git")).toBe("read-only");
-		expect(planning.check("git", { action: "log" })).toBeUndefined();
-		for (const action of ["commit", "restore", "switch", "branch", "fetch", "push"]) {
-			const refusal = planning.check("git", { action });
-			expect(refusal?.block, action).toBe(true);
-			expect(refusal?.reason, action).toContain(`\`git\` \`${action}\` changes the repository.`);
-		}
-		// A name-level question is not this judge's: `action` is required, so a call without one is the
-		// host's refusal, and the sweep that asks "is this tool admitted at all" must not read the tool
-		// as refused for a verb it does not have.
-		expect(planning.check("git")).toBeUndefined();
+	test("refuses a delegation whose tool cannot honour the pin", () => {
+		const policy = createPlanPolicy(piWith([{ name: "subagent", parameters: { type: "object", properties: {} } }]));
+		const verdict = policy.verdict("subagent", { task: "explore" });
+		expect(verdict.tier).toBe("deny");
+		expect(verdict.why).toContain("does not support read-only delegation");
 	});
+});
 
-	test("blocks every shell outright, powershell and bash alike", () => {
-		const policy = createPlanPolicy(piWith([]));
-		for (const name of ["powershell", "bash"]) {
-			expect(PLAN_ALLOWED_TOOLS).not.toContain(name);
-			expect(policy.check(name)?.block).toBe(true);
+describe("the records plan mode refuses", () => {
+	test("refuses every shell outright, powershell and bash alike", () => {
+		const policy = plan();
+		for (const name of ["powershell", "bash", "job", "watch"]) {
+			expect(policy.verdict(name).tier, name).toBe("deny");
+			expect(policy.allows(name), name).toBe(false);
 		}
 	});
 
-	test("blocks write and edit", () => {
-		const policy = createPlanPolicy(piWith([]));
-		for (const name of ["write", "edit"]) {
-			expect(policy.check(name)?.block).toBe(true);
+	test("refuses the two tools that write the tree", () => {
+		for (const name of ["write", "edit", "worktree"]) expect(plan().verdict(name).tier, name).toBe("deny");
+	});
+
+	test("refuses a git writer with the verb it names", () => {
+		for (const action of ["commit", "restore", "switch", "branch", "push"]) {
+			const verdict = plan().verdict("git", { action });
+			expect(verdict.tier, action).toBe("deny");
+			expect(verdict.why, action).toContain(`\`git\` \`${action}\` changes the repository.`);
 		}
 	});
 
-	test("blocks unknown tools, the cross-platform hole", () => {
-		expect(createPlanPolicy(piWith([])).check("mcp__danger")?.block).toBe(true);
+	test("refuses a verb that runs a command in a tree, whatever its class says", () => {
+		// The card's `land` is `board` class, and its class would have asked: the work guard refuses it
+		// first, which is what makes "an ask never starts a process" structural rather than a promise.
+		const verdict = plan().verdict("card", { action: "land", id: "1" });
+		expect(verdict.tier).toBe("deny");
+		expect(verdict.why).toContain("`card` `land` runs a command in the working tree.");
+		// The presentation that only writes the board's records is not work, and asks.
+		expect(plan().verdict("card", { action: "present", id: "1", sign: "approve" }).tier).toBe("ask");
 	});
+});
 
-	test("opens a tool that carries the MCP read-only hint and a schema with no path in it", () => {
-		const annotated = createPlanPolicy(
-			piWith([{ name: "web_search", annotations: { readOnlyHint: true }, parameters: PATH_FREE }]),
+describe("the gap and the door", () => {
+	test("asks about a hinted tool whose schema takes no path, and remembers nothing", () => {
+		const policy = createPlanPolicy(
+			piWith([{ name: "mcp__search", annotations: { readOnlyHint: true }, parameters: PATH_FREE }]),
 		);
-		expect(annotated.check("web_search")).toBeUndefined();
+		const verdict = policy.verdict("mcp__search");
+		expect(verdict.tier).toBe("ask");
+		// No key: nobody has said what this tool is, so one yes is all a person gives it.
+		expect(verdict.key).toBeUndefined();
 	});
 
-	test("refuses a hinted tool whose schema takes a path, and says which door closed", () => {
+	test("refuses a hinted tool whose schema names a path, and says which door closed", () => {
 		const policy = createPlanPolicy(
 			piWith([
 				{
-					name: "mcp_fs",
+					name: "mcp__fs",
 					annotations: { readOnlyHint: true },
-					parameters: { properties: { path: { type: "string" } } },
+					parameters: { type: "object", properties: { filePath: { type: "string" } } },
 				},
 			]),
 		);
-		const refusal = policy.check("mcp_fs");
-		expect(refusal?.block).toBe(true);
-		expect(refusal?.reason).toContain('"mcp_fs" takes a file path and is not a known reader.');
+		expect(policy.verdict("mcp__fs").tier).toBe("deny");
+		expect(policy.verdict("mcp__fs").why).toContain('"mcp__fs" takes a file path and is not a known reader.');
 	});
 
-	test("deny wins over a read-only hint on a write tool", () => {
-		const annotated = createPlanPolicy(piWith([{ name: "write", annotations: { readOnlyHint: true } }]));
-		expect(annotated.check("write")?.block).toBe(true);
+	test("refuses an unclassified tool that makes no claim at all", () => {
+		const verdict = plan().verdict("mcp__danger");
+		expect(verdict.tier).toBe("deny");
+		expect(verdict.why).toContain('"mcp__danger" is not read-only.');
 	});
+});
 
-	test("the hatch names the exit that is legal in every state, and no forward door", () => {
-		const reason = createPlanPolicy(piWith([])).check("write")?.reason ?? "";
+describe("the refusals, to the byte", () => {
+	test("a class refusal is one sentence, and the hatch names the exit that is legal", () => {
+		expect(plan().verdict("bash", { command: "git log" }).why).toBe(`"bash" is not read-only. ${BLOCKED_GUIDANCE}`);
+		const reason = plan().verdict("write").why;
 		expect(reason).toContain("action `cancel`");
-		for (const verb of ["enter", "write", "present", "approve"]) {
-			expect(reason).not.toContain(`action \`${verb}\``);
-		}
+		// No forward door: the plan's own verbs are not a way out of a refusal.
+		for (const verb of ["enter", "write", "present", "approve"]) expect(reason).not.toContain(`action \`${verb}\``);
 	});
 
-	test("refuses the board and the card by class, and keeps no verb of theirs", () => {
-		const policy = createPlanPolicy(piWith([]));
-		for (const name of ["board", "card"]) {
-			expect(policy.check(name)?.block).toBe(true);
-			expect(PLAN_ALLOWED_TOOLS).not.toContain(name);
-		}
+	test("names what a failed shell lacked, since that is what the reader acts on", () => {
+		expect(plan().verdict("powershell").why).toContain('"powershell" is not read-only.');
 	});
 });
