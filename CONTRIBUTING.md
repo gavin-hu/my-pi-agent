@@ -284,10 +284,6 @@ the patch its number claims.
 
 ### When a publish fails
 
-None of the setup is checked when saved: a wrong repository, workflow filename, or
-environment is accepted silently and fails at publish time as `ENEEDAUTH`, which reads
-like a missing credential. `NPM_CONFIG_LOGLEVEL=verbose` on a publish tells them apart,
-answering `package not found` when no entry matched this run; a token in `.npmrc` gives
-the same error, which is why `test/release.test.ts` forbids `registry-url` and `token` on
-`setup-node`. An existing entry cannot be edited: delete it and create it again, up to ten
-per package.
+npm checks none of the setup when it is saved: a wrong repository, workflow or environment
+fails here as a credential error. [Troubleshooting](./docs/troubleshooting.md) has the
+causes.
