@@ -18,9 +18,10 @@
  * refusal cost, the review draws the fragment as one gap row.
  */
 
+import { clipText } from "../../../lib/base/text.ts";
 import { isFileLine, isMarkerOnly, markedFiles, writtenFiles } from "./files.ts";
 import { extractChecks, extractPlanSteps } from "./projections.ts";
-import { FENCE, itemsOf, lineAttributeOf, sectionText } from "./scan.ts";
+import { FENCE, itemsOf, lineAttributeOf, type ItemAttribute, sectionText } from "./scan.ts";
 import { type SectionId, sectionTitle } from "./sections.ts";
 
 /** Which reader asks the rows: `write`'s refusal, or the review's gap row above the document. */
@@ -168,6 +169,20 @@ function risksProblems(body: string): string[] {
 }
 
 /**
+ * The refusal a kind line earns when it names one reading: the specimen to copy, the value this body
+ * carried, and — for `keeps` alone — the reading a plan that moves nothing writes twice.
+ *
+ * The specimen is the row's grammar printed back at the writer, because a refusal that named the
+ * arrow and never a line sent every writer to read it twice (#1584). The value is clipped so a
+ * paragraph pasted after the colon stays one line.
+ */
+function kindRefusal(declared: ItemAttribute): string {
+	const said = declared.value === undefined ? "" : `; this line reads \`${clipText(declared.value, 60)}\``;
+	const same = declared.key === "keeps" ? ", and a plan that changes nothing writes the same reading twice" : "";
+	return `\`— ${declared.key}:\` names both readings, \`— ${declared.key}: <what it shows now> → <what it must show after>\`${said}${same}`;
+}
+
+/**
  * The two things `## Verification` can owe: a kind line that names both readings, and — on the write
  * path — at least one claim to prove.
  *
@@ -181,11 +196,7 @@ function verificationProblems(body: string, reader: ShapeReader): string[] {
 	const first = firstLineOf(body, sectionTitle("verification"));
 	const declared = first === undefined ? undefined : lineAttributeOf(first);
 	if (declared !== undefined && (KIND_KEYS as readonly string[]).includes(declared.key)) {
-		if (readingsOf(declared.value) === undefined) {
-			problems.push(
-				`\`— ${declared.key}:\` names both readings: what it shows now, \`→\`, and what it must show after`,
-			);
-		}
+		if (readingsOf(declared.value) === undefined) problems.push(kindRefusal(declared));
 	}
 	if (reader === "write" && extractChecks(body).length === 0) {
 		problems.push(
