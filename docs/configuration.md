@@ -182,12 +182,12 @@ Each section is named for its owner or the concept it holds.
 | [`watch`](extensions/job.md#settings) | `watch` | Watch limits, wake behaviour, and poll interval. |
 | [`plan`](extensions/plan.md) | `plan` | The stored plans' bound, and whether the model's `enter` asks first. |
 | [`memory`](extensions/memory.md) | `memory` | Note injection limits. |
-| [`rewind`](extensions/rewind.md) | `rewind` | Snapshot scope and retention. |
+| [`git`](extensions/git.md#settings) | `rewind` | Snapshot scope and retention. |
 | [`subagent`](extensions/subagent.md) | `subagent` | Run deadline, transcript retention. |
 | [`todo`](extensions/todo.md) | `todo` | Widget behaviour. |
 | [`web-access`](extensions/web-access.md) | `web-access` | Search provider and fetch limits (`search` and `fetch` groups). |
 | [`wechat`](extensions/wechat.md) | `wechat` | Bridge, media, and peer-feedback settings. |
-| [`worktree`](extensions/worktree.md) | `worktree` | Worktree directory name and behaviour. |
+| [`git`](extensions/git.md#settings) | `worktree` | Worktree directory name and behaviour. |
 
 `context`, `file-open`, and `question` read no configuration.
 
@@ -603,7 +603,7 @@ migration: an older `0755` store narrows on its next write.
 | `memory.md` | global notes, injected into every run | [`memory`](./extensions/memory.md) | `0600` |
 | `agents/` | agent definitions a subagent may run | you | `—` |
 | `presence/` | this machine's own state, which a sync client must not replicate: one board's write lock per repository identity, and the host identity its bus records name | [`board`](./extensions/board.md), [`session-bus`](./extensions/session-bus.md) | `0700` |
-| `repos/` | one directory per repository: its board, plans, session-bus, jobs, memory store and worktree registry | [`board`](./extensions/board.md), [`plan`](./extensions/plan.md), [`session-bus`](./extensions/session-bus.md), [`job`](./extensions/job.md), [`memory`](./extensions/memory.md), [`worktree`](./extensions/worktree.md) | `0700` |
+| `repos/` | one directory per repository: its board, plans, session-bus, jobs, memory store and worktree registry | [`board`](./extensions/board.md), [`plan`](./extensions/plan.md), [`session-bus`](./extensions/session-bus.md), [`job`](./extensions/job.md), [`memory`](./extensions/memory.md), [`git`](./extensions/git.md) | `0700` |
 | `wechat/` | the bridge's credentials, cursor and media | [`wechat`](./extensions/wechat.md) | `0700` |
 | `bytefly/` | the update check's cached answer | [`bytefly`](./extensions/bytefly.md) | `—` |
 
@@ -627,7 +627,7 @@ writes, and whether it can be deleted:
 |---|---|---|---|
 | `settings.json` | Pi's project settings, resource paths, and package declarations | `pi install --local`, or the settings screen's **Startup screen** and **Theme** rows | no — the project's packages go with it |
 | `bytefly.json` | this project's overrides, one section per extension | `bytefly`'s settings screen (**Project** scope), or a hand edit | no |
-| `worktrees/` | managed checkouts, each on its own branch | [`worktree`](./extensions/worktree.md) | not while one is live; it prunes its own |
+| `worktrees/` | managed checkouts, each on its own branch | [`git`](./extensions/git.md) | not while one is live; it prunes its own |
 | `agents/` | project agents, read-only | you | no |
 | `cache/` | the typecheck's build info and the gate's lock | `bun run check` | yes — the next run rewrites it |
 | `tmp/` | scratch a one-off probe or script writes | you | yes — it is scratch |

@@ -56,8 +56,8 @@ pi install npm:@gavin-hu/my-pi-agent                        # the latest release
 pi install git:github.com/gavin-hu/my-pi-agent@v0.34.0      # a pinned release
 ```
 
-`git` on `PATH` is needed by [`worktree`](./docs/extensions/worktree.md) and
-[`rewind`](./docs/extensions/rewind.md); everything else degrades or disables
+`git` on `PATH` is needed by [`worktree`](./docs/extensions/git.md) and
+[`rewind`](./docs/extensions/git.md); everything else degrades or disables
 cleanly. Windows, macOS, and Linux all work, and the full check suite runs on each
 in CI.
 
@@ -78,7 +78,7 @@ Then, from inside Pi:
 
 ## What you get
 
-23 extensions, 6 packaged skills, and 2 themes, grouped by the work they serve.
+21 extensions, 6 packaged skills, and 2 themes, grouped by the work they serve.
 Each extension's own page in `docs/extensions/` has the full tool
 and command surface, opening with its capabilities.
 
@@ -97,15 +97,13 @@ and command surface, opening with its capabilities.
 | [`serve`](./docs/extensions/serve.md) | — | One loopback server for `/board`, `/browse`, and a plan review. |
 | [`board`](./docs/extensions/board.md) | `board`, `card`, `/board`, `/lead` | One board per repository: cards by id and a lead who signs. |
 | [`team`](./docs/extensions/team.md) | `/team` | The round: who is here and what each holds. |
-| [`git`](./docs/extensions/git.md) | `git` | Git readers and writers, no shell. |
+| [`git`](./docs/extensions/git.md) | `git`, `worktree`, `/worktree` (screen, `enter\|exit\|prune`), `--worktree`, `/rewind`, `↺ N` chip | The repository as one surface: sixteen verbs, an isolated checkout, and the undo. |
 | [`context`](./docs/extensions/context.md) | `/context` | Show where the context window goes, and compact from it. |
 
 ### Keep your work safe
 
 | Extension | Tools and commands | What it does |
 |---|---|---|
-| [`worktree`](./docs/extensions/worktree.md) | `worktree`, `/worktree` (screen, `enter\|exit\|prune`), `--worktree` | Work in an isolated `git worktree` on its own branch; tools follow. |
-| [`rewind`](./docs/extensions/rewind.md) | `/rewind`, `↺ N` status chip | Snapshot before each prompt's first change; restore code, conversation, both. |
 | [`memory`](./docs/extensions/memory.md) | `memory`, `/memory` | Durable cross-session notes as markdown you can edit. |
 
 ### Reach the world

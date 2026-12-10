@@ -32,7 +32,7 @@ pages refuse a body a form could send. A remote turn — over WeChat, say — ca
 
 ## What runs a process
 
-- **[`worktree`](./extensions/worktree.md)** rebinds the session's working root and refuses a
+- **[`worktree`](./extensions/git.md)** rebinds the session's working root and refuses a
   write, an edit, or an output redirection that resolves outside the checkout. It never
   discards a worktree that still holds work.
 - **[`plan`](./extensions/plan.md)** classifies tools with a default-deny policy: unknown

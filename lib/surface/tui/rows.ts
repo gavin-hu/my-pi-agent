@@ -179,7 +179,7 @@ function writeRow(theme: Theme, width: number, row: ListRow, fold: Fold): string
  * `cells` gives the anchor its columns first, which is right for a value and wrong for a row: at 40
  * columns a job's verdict took half the line and left `bun run che…` where the command was. So the
  * row decides, and the answer is one law rather than a floor per call site — board kept the first
- * of those private, and `extensions/worktree/tools.ts` answered with `pair` — because a row is the
+ * of those private, and `extensions/git/worktree/tools.ts` answered with `pair` — because a row is the
  * only place a label exists: the label keeps `hold` columns, never more than it has (so a short
  * label costs nothing), and the anchor yields as whole parts, its last one first, since a cut
  * between two facts reads as fewer facts while a cut inside one reads as damage. One part is never
@@ -192,7 +192,7 @@ function writeRow(theme: Theme, width: number, row: ListRow, fold: Fold): string
  * parts, which is also where it says which of them matter.
  *
  * A `pair` row is left alone: it spends the gap and then the label on purpose, so its caller has
- * already said which cell is the answer (`extensions/worktree/tools.ts`).
+ * already said which cell is the answer (`extensions/git/worktree/tools.ts`).
  */
 function pricedTrailing(theme: Theme, row: ListRow, parts: RowParts, width: number): string {
 	const cell = row.trailing;

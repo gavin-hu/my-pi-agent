@@ -26,7 +26,7 @@
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
 import { describe, expect, test } from "bun:test";
-import { ROOT_TOOL_NAMES } from "../extensions/worktree/root-tools.ts";
+import { ROOT_TOOL_NAMES } from "../extensions/git/worktree/root-tools.ts";
 import { posixPath, walkFiles } from "./helpers/files.ts";
 import { ALL_EXTENSIONS_ENV, withAgentDir, withEnv } from "./helpers/env.ts";
 import { createFakePi } from "./helpers/fakes.ts";

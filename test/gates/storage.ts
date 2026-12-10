@@ -87,7 +87,7 @@ export const RESERVED_PATHS: readonly ReservedPath[] = [
 		owner: "package",
 		name: "worktrees/",
 		holds: "managed checkouts, each on its own branch",
-		written: ["worktree"],
+		written: ["git"],
 	},
 	{ home: "project", owner: "you", name: "agents/", holds: "project agents, read-only", written: [] },
 	{
@@ -128,7 +128,7 @@ export const RESERVED_PATHS: readonly ReservedPath[] = [
 		owner: "package",
 		name: "repos/",
 		holds: "one directory per repository: its board, plans, session-bus, jobs, memory store and worktree registry",
-		written: ["board", "plan", "session-bus", "job", "memory", "worktree"],
+		written: ["board", "plan", "session-bus", "job", "memory", "git"],
 		mode: DIR_MODE,
 	},
 	{
