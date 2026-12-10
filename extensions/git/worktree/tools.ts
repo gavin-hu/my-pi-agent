@@ -11,13 +11,13 @@
 import type { ExtensionAPI, Theme } from "@earendil-works/pi-coding-agent";
 import { basename, relative } from "node:path";
 import { Type } from "typebox";
-import { messageOf } from "../../lib/base/errors.ts";
-import { shortenPath } from "../../lib/base/text.ts";
-import { StringEnum } from "../../lib/host/tool-schema.ts";
-import { reuseText, toolDetails } from "../../lib/surface/tui/tool.ts";
-import { cells } from "../../lib/surface/tui/fit.ts";
-import { GLYPHS, SEPARATORS } from "../../lib/surface/tui/glyphs.ts";
-import { paint } from "../../lib/surface/tui/tokens.ts";
+import { messageOf } from "../../../lib/base/errors.ts";
+import { shortenPath } from "../../../lib/base/text.ts";
+import { StringEnum } from "../../../lib/host/tool-schema.ts";
+import { reuseText, toolDetails } from "../../../lib/surface/tui/tool.ts";
+import { cells } from "../../../lib/surface/tui/fit.ts";
+import { GLYPHS, SEPARATORS } from "../../../lib/surface/tui/glyphs.ts";
+import { paint } from "../../../lib/surface/tui/tokens.ts";
 import {
 	callLine,
 	detailsOrLine,
@@ -28,7 +28,7 @@ import {
 	TailResult,
 	type TailResultInput,
 	type WidthLine,
-} from "../../lib/surface/tui/tool.ts";
+} from "../../../lib/surface/tui/tool.ts";
 import {
 	enterWorktree,
 	enteredWorktree,

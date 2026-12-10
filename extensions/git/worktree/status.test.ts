@@ -11,7 +11,7 @@ import { describe, expect, test } from "bun:test";
 import { mkdirSync } from "node:fs";
 import { join } from "node:path";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
-import { tempDir } from "../../test/helpers/env.ts";
+import { tempDir } from "../../../test/helpers/env.ts";
 import type { CheckoutStatus } from "./registry.ts";
 import { statusOf } from "./registry.ts";
 import { statusMarks } from "./status.ts";

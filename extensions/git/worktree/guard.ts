@@ -13,9 +13,9 @@
  */
 
 import { isAbsolute, resolve } from "node:path";
-import { isInside } from "../../lib/base/path.ts";
-import { isInsideReal, realPathOfNearest } from "../../lib/host/real-path.ts";
-import { WORKSPACE_READERS } from "../../lib/host/policy.ts";
+import { isInside } from "../../../lib/base/path.ts";
+import { isInsideReal, realPathOfNearest } from "../../../lib/host/real-path.ts";
+import { WORKSPACE_READERS } from "../../../lib/host/policy.ts";
 import type { WorktreeConfig } from "./config.ts";
 import {
 	COMMAND_WRAPPERS,

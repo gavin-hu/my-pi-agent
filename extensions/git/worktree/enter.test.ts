@@ -11,9 +11,9 @@
 import { afterAll, describe, expect, test } from "bun:test";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { basename, join } from "node:path";
-import { messageOf } from "../../lib/base/errors.ts";
-import { isPidAlive } from "../../lib/host/spawn.ts";
-import { execP, makeRepo, makeRepoWithRemote } from "../../test/helpers/git.ts";
+import { messageOf } from "../../../lib/base/errors.ts";
+import { isPidAlive } from "../../../lib/host/spawn.ts";
+import { execP, makeRepo, makeRepoWithRemote } from "../../../test/helpers/git.ts";
 import {
 	age,
 	bootWorktree,
@@ -24,9 +24,9 @@ import {
 	managedPath,
 	prune,
 	testConfig,
-} from "../../test/helpers/fixtures/worktree.ts";
-import { runSlowSuites } from "../../test/helpers/slow-suite.ts";
-import { tempDir, withEnv } from "../../test/helpers/env.ts";
+} from "../../../test/helpers/fixtures/worktree.ts";
+import { runSlowSuites } from "../../../test/helpers/slow-suite.ts";
+import { tempDir, withEnv } from "../../../test/helpers/env.ts";
 import { isIgnored, isStaleLock, listManagedWorktrees, replacedSessionOf } from "./git.ts";
 import { reconcileOwnLocks } from "./locks.ts";
 import { ENV_ROOT } from "./runtime.ts";

@@ -29,7 +29,7 @@ import { DEFAULT_TODO_CONFIG } from "../../../extensions/todo/config.ts";
 import { DEFAULT_FETCH_CONFIG } from "../../../extensions/web-access/fetch/config.ts";
 import { DEFAULT_SEARCH_CONFIG } from "../../../extensions/web-access/search/config.ts";
 import { DEFAULT_CONFIG as DEFAULT_WECHAT_CONFIG } from "../../../extensions/wechat/config.ts";
-import { DEFAULT_CONFIG as DEFAULT_WORKTREE_CONFIG } from "../../../extensions/worktree/config.ts";
+import { DEFAULT_CONFIG as DEFAULT_WORKTREE_CONFIG } from "../../../extensions/git/worktree/config.ts";
 import {
 	DEFAULT_AUTHORITY,
 	DEFAULT_TEAM_CONFIG,

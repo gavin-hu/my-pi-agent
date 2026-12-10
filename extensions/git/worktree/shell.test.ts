@@ -12,8 +12,8 @@ import { describe, expect, test } from "bun:test";
 import { mkdirSync, symlinkSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
-import { tempDir } from "../../test/helpers/env.ts";
-import { testConfig } from "../../test/helpers/fixtures/worktree.ts";
+import { tempDir } from "../../../test/helpers/env.ts";
+import { testConfig } from "../../../test/helpers/fixtures/worktree.ts";
 import { analyzeBashCommand } from "./guard.ts";
 import {
 	COMMAND_WRAPPERS,

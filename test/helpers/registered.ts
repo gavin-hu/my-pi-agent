@@ -16,7 +16,7 @@
 import { readFileSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
 import type { ToolAnnotations } from "@earendil-works/pi-coding-agent";
-import { ROOT_TOOL_NAMES } from "../../extensions/worktree/root-tools.ts";
+import { ROOT_TOOL_NAMES } from "../../extensions/git/worktree/root-tools.ts";
 import { ALL_EXTENSIONS_ENV, withAgentDir, withEnv } from "./env.ts";
 import { createFakePi } from "./fakes.ts";
 

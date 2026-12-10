@@ -10,14 +10,14 @@
 import { afterAll, describe, expect, test } from "bun:test";
 import { existsSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { execP, gitOk, makeRepo, makeRepoWithRemote } from "../../test/helpers/git.ts";
-import { runSlowSuites } from "../../test/helpers/slow-suite.ts";
+import { execP, gitOk, makeRepo, makeRepoWithRemote } from "../../../test/helpers/git.ts";
+import { runSlowSuites } from "../../../test/helpers/slow-suite.ts";
 import {
 	bootWorktree,
 	makeBareWorktreePi,
 	makeTempTracker,
 	managedPath,
-} from "../../test/helpers/fixtures/worktree.ts";
+} from "../../../test/helpers/fixtures/worktree.ts";
 import { commitsAhead, inspectWork } from "./git.ts";
 
 const temps = makeTempTracker();

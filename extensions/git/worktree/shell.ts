@@ -10,7 +10,7 @@
 
 import { homedir } from "node:os";
 import { join, resolve } from "node:path";
-import { isInsideReal } from "../../lib/host/real-path.ts";
+import { isInsideReal } from "../../../lib/host/real-path.ts";
 
 // ---------------------------------------------------------------------------
 // The shell escape rule (check 1)
