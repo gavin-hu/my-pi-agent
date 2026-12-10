@@ -119,12 +119,18 @@ export const RAIL_CSS = `.cb-rail-list{display:flex;flex-direction:column;gap:va
 .cb-rail-head__count{align-self:flex-start}
 .cb-rail-head__progress{font-family:var(--font-mono);text-transform:none;letter-spacing:0}`;
 
+/** A segment a rail's filter offers: every entry, the changed ones, the commented ones. */
+export type RailSegment = "all" | "changed" | "commented";
+
 /** The rail's head: the filter field, the filter's strip, and the count. */
 export interface RailHeadOptions {
 	/** The word the count prints: the diff's "3 of 7 files", the tree's "24 entries". */
 	count: string;
 	/** The selected filter. */
-	selected?: "all" | "changed" | "commented";
+	selected?: RailSegment;
+	/** Which segments this rail can answer; absent means all three. A diff hides `changed`, because
+	 * every file in it is changed, and a control that does nothing is worse than no control. */
+	segments?: readonly RailSegment[];
 	/** A second fact under the count — the diff's progress; absent on the tree. */
 	progress?: string;
 }
@@ -143,11 +149,10 @@ export function railHead(options: RailHeadOptions): Html {
 		id: "cb-filter-mode",
 		label: "Filter",
 		selected: options.selected ?? "all",
-		items: [
-			{ label: "All", value: "all" },
-			{ label: "Changed", value: "changed" },
-			{ label: "Commented", value: "commented" },
-		],
+		items: (options.segments ?? ["all", "changed", "commented"]).map((value) => ({
+			label: value === "all" ? "All" : value === "changed" ? "Changed" : "Commented",
+			value,
+		})),
 	});
 	const progress =
 		options.progress === undefined

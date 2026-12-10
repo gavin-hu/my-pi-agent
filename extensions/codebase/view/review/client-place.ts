@@ -418,8 +418,8 @@ export const REVIEW_PLACE_JS = String.raw`  // ── the cursor ─────
   // ── the rail's filter ────────────────────────────────────────────────────
   /** The rail rows the current filter shows, and what the filter is. */
   function visibleState() {
-    var text = byId("rv-filter").value.trim().toLowerCase();
-    var only = byId("rv-view-commented").getAttribute("aria-pressed") === "true";
+    var text = byId("cb-filter").value.trim().toLowerCase();
+    var only = byId("cb-filter-mode-commented").getAttribute("aria-pressed") === "true";
     var shown = 0;
     nodeList(".cb-rail-row").forEach(function (row) {
       var path = row.getAttribute("data-path");
@@ -438,7 +438,7 @@ export const REVIEW_PLACE_JS = String.raw`  // ── the cursor ─────
    * counts the whole review.
    */
   function paintProgress() {
-    var progress = byId("rv-progress");
+    var progress = byId("cb-progress");
     if (!progress) return;
     progress.textContent = reviewedSet().size + " of " + data.files + " reviewed";
   }
@@ -451,7 +451,7 @@ export const REVIEW_PLACE_JS = String.raw`  // ── the cursor ─────
     var state = visibleState();
     // The count speaks for the scope, the note for the rail: a focused page draws one row of a
     // two-file scope, and both numbers are then true of something the reader can see.
-    byId("rv-file-count").textContent = state.shown + " of " + data.files + " files";
+    byId("cb-count").textContent = state.shown + " of " + data.files + " files";
     var empty = byId("rv-rail-empty");
     if (empty) {
       var none = (data.comments || []).length === 0;
@@ -489,10 +489,10 @@ export const REVIEW_PLACE_JS = String.raw`  // ── the cursor ─────
 
   /** Clear both halves of the filter, then put the cursor back where it was typed. */
   function clearFilter() {
-    byId("rv-filter").value = "";
+    byId("cb-filter").value = "";
     pressView(false);
     filtered();
-    byId("rv-filter").focus();
+    byId("cb-filter").focus();
   }
 
   /** The visible files' hunk heads, in the order the page draws them — the same universe a move crosses. */

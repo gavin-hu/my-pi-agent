@@ -18,23 +18,24 @@ export const REVIEW_KEYS_JS = String.raw`  // The page wraps below the fold what
   var reloadHint = byId("reload-hint");
   if (reloadHint) reloadHint.addEventListener("click", function () { window.location.reload(); });
 
-  byId("rv-filter").addEventListener("input", filtered);
-  byId("rv-filter").addEventListener("keydown", function (event) {
+  byId("cb-filter").addEventListener("input", filtered);
+  byId("cb-filter").addEventListener("keydown", function (event) {
     if (event.key !== "Escape") return;
     // Inside the field, Escape is the field's: clear both halves and leave the field.
     event.stopPropagation();
-    byId("rv-filter").value = "";
+    byId("cb-filter").value = "";
     pressView(false);
     filtered();
-    byId("rv-filter").blur();
+    byId("cb-filter").blur();
   });
-  // The rail's narrowing is one fact with two halves, so one press pair owns both segments.
+  // The rail's narrowing is one fact with two halves, so one press pair owns both segments. The
+  // strip is the shell's, and its items are named from the strip's id.
   function pressView(only) {
-    byId("rv-view-all").setAttribute("aria-pressed", String(!only));
-    byId("rv-view-commented").setAttribute("aria-pressed", String(only));
+    byId("cb-filter-mode-all").setAttribute("aria-pressed", String(!only));
+    byId("cb-filter-mode-commented").setAttribute("aria-pressed", String(only));
   }
-  byId("rv-view-all").addEventListener("click", function () { pressView(false); filtered(); });
-  byId("rv-view-commented").addEventListener("click", function () { pressView(true); filtered(); });
+  byId("cb-filter-mode-all").addEventListener("click", function () { pressView(false); filtered(); });
+  byId("cb-filter-mode-commented").addEventListener("click", function () { pressView(true); filtered(); });
   byId("rv-rail-clear").addEventListener("click", clearFilter);
   byId("rv-filter-clear").addEventListener("click", clearFilter);
   byId("rv-copy").addEventListener("click", function () {
@@ -112,7 +113,7 @@ export const REVIEW_KEYS_JS = String.raw`  // The page wraps below the fold what
       // this branch is the Save and Cancel buttons' own.
       var inComposer = document.activeElement && document.activeElement.closest ? document.activeElement.closest(".rv-compose") : null;
       if (inComposer) { cancelComposer(inComposer); return; }
-      var filter = byId("rv-filter");
+      var filter = byId("cb-filter");
       if (document.activeElement === filter || filter.value !== "") {
         filter.value = "";
         pressView(false);
@@ -130,7 +131,7 @@ export const REVIEW_KEYS_JS = String.raw`  // The page wraps below the fold what
     if (window.rvSend && window.rvSend.isOpen()) return;
     if (event.key === "?") { event.preventDefault(); if (window.bfKeys) window.bfKeys.toggle(); return; }
     if (window.bfKeys && window.bfKeys.isOpen()) return;
-    if (event.key === "/") { event.preventDefault(); byId("rv-filter").focus(); return; }
+    if (event.key === "/") { event.preventDefault(); byId("cb-filter").focus(); return; }
     if (event.key === "w") { byId("rv-wrap").click(); return; }
     if (event.key === "j" || event.key === "ArrowDown") { event.preventDefault(); moveCursor(1, event.shiftKey); return; }
     if (event.key === "k" || event.key === "ArrowUp") { event.preventDefault(); moveCursor(-1, event.shiftKey); return; }

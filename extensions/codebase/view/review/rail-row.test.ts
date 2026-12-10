@@ -155,11 +155,11 @@ gated("the rail's row", () => {
 			await withPage(
 				async (page) => {
 					const facts = await page.locator("#cb-facts").textContent();
-					expect(await page.locator("#rv-progress").textContent()).toContain("0 of ");
+					expect(await page.locator("#cb-progress").textContent()).toContain("0 of ");
 					await page.keyboard.press("j");
 					await page.keyboard.press("m");
 					await page.waitForSelector('.cb-rail-row[data-state="reviewed"]', { timeout: REVIEW_PAINT_MS });
-					expect(await page.locator("#rv-progress").textContent()).toContain("1 of ");
+					expect(await page.locator("#cb-progress").textContent()).toContain("1 of ");
 					expect(await page.locator("#cb-facts").textContent()).toBe(facts);
 				},
 				{ start: 17 },
@@ -182,11 +182,11 @@ gated("the rail's row", () => {
 			await withPage(
 				async (page, fixture) => {
 					await page.goto(`${fixture.url}?file=a.ts`, { waitUntil: "load" });
-					await page.waitForSelector("#rv-filter", { timeout: REVIEW_PAINT_MS });
-					await page.locator("#rv-filter").fill("zzz");
-					expect(await page.locator("#rv-file-count").textContent()).toBe("0 of 2 files");
-					await page.locator("#rv-filter").fill("");
-					expect(await page.locator("#rv-file-count").textContent()).toBe("1 of 2 files");
+					await page.waitForSelector("#cb-filter", { timeout: REVIEW_PAINT_MS });
+					await page.locator("#cb-filter").fill("zzz");
+					expect(await page.locator("#cb-count").textContent()).toBe("0 of 2 files");
+					await page.locator("#cb-filter").fill("");
+					expect(await page.locator("#cb-count").textContent()).toBe("1 of 2 files");
 					// A click takes the focus out of the filter, so the next key is the page's.
 					await page
 						.locator('.rv-file[data-path="a.ts"] .bf-diff-line--add .browse-diff-no')
@@ -195,7 +195,7 @@ gated("the rail's row", () => {
 						.click();
 					await page.keyboard.press("m");
 					await page.waitForSelector('.cb-rail-row[data-state="reviewed"]', { timeout: REVIEW_PAINT_MS });
-					expect(await page.locator("#rv-progress").textContent()).toBe("1 of 2 reviewed");
+					expect(await page.locator("#cb-progress").textContent()).toBe("1 of 2 reviewed");
 				},
 				{ second: true },
 			);

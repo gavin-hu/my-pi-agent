@@ -27,7 +27,8 @@ export const REVIEW_CSS = `${RAIL_CSS}
 .rv-side-head span:last-child{margin-left:auto;font-family:var(--font-mono);text-transform:none;letter-spacing:0}
 /* How far the review has got, beside the totals and before them in the row: the same case the
    totals use, because it is a count and not a label. */
-.rv-side-head #rv-progress{font-family:var(--font-mono);text-transform:none;letter-spacing:0}
+/* The head's count and progress are the shell's; the line under it is the review's own. */
+.rv-side-head #rv-totals{font-family:var(--font-mono);text-transform:none;letter-spacing:0}
 .rv-files{display:flex;flex-direction:column;gap:var(--space-1)}
 /* The rows are shell/rail.ts's — one shape, two fillings — so their rules travel with RAIL_CSS
    and this page keeps only what sits beside them. */
