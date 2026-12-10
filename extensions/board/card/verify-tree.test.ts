@@ -21,8 +21,12 @@ const TIP = "rev-parse origin/main";
 const ANCESTOR = "merge-base --is-ancestor origin/main HEAD";
 /** The trial merge `clean` is read from: the base's tip against this tree, writing nothing. */
 const TRIAL = "merge-tree --write-tree 20fdf9c7 HEAD";
-/** The two facts #1320 adds: the commit's own tree, and the work sitting beside it uncommitted. */
-const TREE = "rev-parse --verify --quiet HEAD^{tree}";
+/**
+ * The two facts #1320 adds, read as **one** answer (#1623): a commit and its own tree come from a single
+ * `rev-parse`, because two calls run in parallel let a ref move between them and the record then names a
+ * commit it took before the move with a tree it took after.
+ */
+const SNAPSHOT = "rev-parse HEAD HEAD^{tree}";
 const STATUS = "-c core.quotePath=false status --porcelain";
 
 /** A `pi` whose git answers are the map: the joined args, then what git says. */
@@ -38,11 +42,11 @@ const piAnswering = (answers: Record<string, { stdout: string; code: number }>) 
 describe("treeOf", () => {
 	test("names the checkout, its branch, and the commit when git answers", async () => {
 		const pi = piAnswering({
-			"rev-parse HEAD": { stdout: "1d3a8ce3\n", code: 0 },
+			[SNAPSHOT]: { stdout: "1d3a8ce3\n7d1b7c0e\n", code: 0 },
 			"rev-parse --abbrev-ref HEAD": { stdout: "main\n", code: 0 },
 			"rev-parse --path-format=absolute --git-common-dir": { stdout: `${CWD}/.git\n`, code: 0 },
 		});
-		expect(await treeOf(pi)(CWD)).toEqual({ sha: "1d3a8ce3", branch: "main", checkout: true });
+		expect(await treeOf(pi)(CWD)).toEqual({ sha: "1d3a8ce3", tree: "7d1b7c0e", branch: "main", checkout: true });
 	});
 
 	test("a forward-slash git path and a backslashed cwd name one tree", async () => {
@@ -50,11 +54,16 @@ describe("treeOf", () => {
 		// `dirname` keeps one separator and `resolve` answers the other: the checkout was never named
 		// there at all. No Windows machine runs this, so the case hands in `win32`'s own two functions.
 		const pi = piAnswering({
-			"rev-parse HEAD": { stdout: "1d3a8ce3\n", code: 0 },
+			[SNAPSHOT]: { stdout: "1d3a8ce3\n7d1b7c0e\n", code: 0 },
 			"rev-parse --abbrev-ref HEAD": { stdout: "main\n", code: 0 },
 			"rev-parse --path-format=absolute --git-common-dir": { stdout: "D:/a/x/.git\n", code: 0 },
 		});
-		expect(await treeOf(pi, win32)("D:\\a\\x")).toEqual({ sha: "1d3a8ce3", branch: "main", checkout: true });
+		expect(await treeOf(pi, win32)("D:\\a\\x")).toEqual({
+			sha: "1d3a8ce3",
+			tree: "7d1b7c0e",
+			branch: "main",
+			checkout: true,
+		});
 	});
 
 	test("a worktree is the same git directory under another root, so it is no checkout", async () => {
@@ -62,17 +71,17 @@ describe("treeOf", () => {
 		// checkout sits where that directory's parent is the root itself.
 		const worktree = `${CWD}/.pi/worktrees/x`;
 		const pi = piAnswering({
-			"rev-parse HEAD": { stdout: "6c1e9a02\n", code: 0 },
+			[SNAPSHOT]: { stdout: "6c1e9a02\n9e9e9e9e\n", code: 0 },
 			"rev-parse --abbrev-ref HEAD": { stdout: "worktree-x\n", code: 0 },
 			"rev-parse --path-format=absolute --git-common-dir": { stdout: `${CWD}/.git\n`, code: 0 },
 		});
-		expect(await treeOf(pi)(worktree)).toEqual({ sha: "6c1e9a02", branch: "worktree-x" });
+		expect(await treeOf(pi)(worktree)).toEqual({ sha: "6c1e9a02", tree: "9e9e9e9e", branch: "worktree-x" });
 	});
 
 	test("asks the base once, and says whether the tree carries anything of its own", async () => {
 		const pi = (code: number) =>
 			piAnswering({
-				"rev-parse HEAD": { stdout: "6c1e9a02\n", code: 0 },
+				[SNAPSHOT]: { stdout: "6c1e9a02\n9e9e9e9e\n", code: 0 },
 				"rev-parse --abbrev-ref HEAD": { stdout: "worktree-x\n", code: 0 },
 				"symbolic-ref --quiet --short refs/remotes/origin/HEAD": { stdout: "origin/main\n", code: 0 },
 				"merge-base --is-ancestor HEAD main": { stdout: "", code },
@@ -143,10 +152,10 @@ describe("treeOf", () => {
 
 	test("a detached HEAD is a commit with no branch, and a repository git cannot name is neither", async () => {
 		const detached = piAnswering({
-			"rev-parse HEAD": { stdout: "1d3a8ce3\n", code: 0 },
+			[SNAPSHOT]: { stdout: "1d3a8ce3\n7d1b7c0e\n", code: 0 },
 			"rev-parse --abbrev-ref HEAD": { stdout: "HEAD\n", code: 0 },
 		});
-		expect(await treeOf(detached)(CWD)).toEqual({ sha: "1d3a8ce3" });
+		expect(await treeOf(detached)(CWD)).toEqual({ sha: "1d3a8ce3", tree: "7d1b7c0e" });
 		// Nothing answers: the record keeps the run and claims no tree, rather than guessing one.
 		expect(await treeOf(piAnswering({}))(CWD)).toEqual({});
 	});
@@ -163,8 +172,7 @@ describe("treeOf", () => {
 describe("the work a tree holds uncommitted", () => {
 	test("names the commit's tree, and records nothing for a clean status", async () => {
 		const pi = piAnswering({
-			"rev-parse HEAD": { stdout: "1d3a8ce3\n", code: 0 },
-			[TREE]: { stdout: "7d1b7c0e\n", code: 0 },
+			[SNAPSHOT]: { stdout: "1d3a8ce3\n7d1b7c0e\n", code: 0 },
 			[STATUS]: { stdout: "", code: 0 },
 		});
 		expect(await treeOf(pi)(CWD)).toEqual({ sha: "1d3a8ce3", tree: "7d1b7c0e" });
@@ -182,7 +190,7 @@ describe("the work a tree holds uncommitted", () => {
 		// The dangerous half of the fix: a failed read and a clean tree both hand back an empty string, so a
 		// reader that trims stdout reads a broken git as clean — and every present then passes silently. The
 		// default answer here is exit 128, so both facts are absences rather than an empty status.
-		const facts = await treeOf(piAnswering({ "rev-parse HEAD": { stdout: "1d3a8ce3\n", code: 0 } }))(CWD);
+		const facts = await treeOf(piAnswering({}))(CWD);
 		expect(facts.dirty).toBeUndefined();
 		expect(facts.tree).toBeUndefined();
 	});

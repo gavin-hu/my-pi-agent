@@ -129,6 +129,7 @@ export const EXTENSION_SUITES: Record<string, readonly string[]> = {
 		"card/tone",
 		"card/verb",
 		"card/verify",
+		"card/verify-pair",
 		"card/verify-tree",
 		"card/view",
 		"card/waiting-held",
