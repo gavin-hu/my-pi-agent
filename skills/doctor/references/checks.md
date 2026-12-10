@@ -20,7 +20,7 @@ because its landing rules are its own.
 | Recall | the `[MEMORY]` block's tail, and `memory({ action: "list" })` | a policy the store holds is absent from the block, or a stored note is neither shown nor named in the tail's counts | `memory` verbs for one note; the store file by hand for the rest · [memory](../../../docs/extensions/memory.md) |
 | Seat | `board({ action: "state" })` | OWED names a signature the pen has not sent | `/board sign <id>` at the keyboard, or `card sign <id>` where the pen is the seat's · [board](../../../docs/extensions/board.md) |
 | Cards | `board({ action: "read" })` | a card reads execute, owes nobody a signature, and its owner has sat quiet past thirty minutes | the card's own verb: `card` advance, `card` release, or `card` note · [board](../../../docs/extensions/board.md) |
-| Isolation | `worktree({ action: "list" })`, `git({ action: "status" })` | the session's checkout is detached, or its HEAD is not the branch its registry row records | `worktree` exit, then re-enter by path · [worktree](../../../docs/extensions/worktree.md) |
+| Isolation | `worktree({ action: "list" })`, `git({ action: "status" })` | the session's checkout is detached, or its HEAD is not the branch its registry row records | `worktree` exit, then re-enter by path · [worktree](../../../docs/extensions/git.md) |
 
 ## Repo
 
@@ -28,7 +28,7 @@ because its landing rules are its own.
 |---|---|---|---|
 | Branch | `git({ action: "status" })`, `git({ action: "log" })` | work sits on the default branch, or the branch is behind the base it must land on | cut a worktree from the base, or merge it in before the gate · [CONTRIBUTING](../../../CONTRIBUTING.md#branch-flow) |
 | Landed | `board({ action: "read" })`, `card({ action: "show" })`, `worktree({ action: "list" })` | a card reads execute though its branch is already on `origin/main`, or the sign it holds does not cover the branch's tip | `card` land from the seat, or `card` resign then `card` present at the new tip · [CONTRIBUTING](../../../CONTRIBUTING.md#branch-flow) |
-| Worktrees | `worktree({ action: "list" })` | a clean, unlocked, commit-free tree is older than `pruneAfterDays` | `worktree` prune; a merged tree with commits: merge the base with `--ff-only`, then enter and exit `remove: true` · [worktree](../../../docs/extensions/worktree.md) |
+| Worktrees | `worktree({ action: "list" })` | a clean, unlocked, commit-free tree is older than `pruneAfterDays` | `worktree` prune; a merged tree with commits: merge the base with `--ff-only`, then enter and exit `remove: true` · [worktree](../../../docs/extensions/git.md) |
 
 ## What a row never does
 

@@ -56,7 +56,7 @@ const CLAIMS: readonly Claim[] = [
 ];
 
 /** The one page that states a loader's own shape, which the catalog cannot describe. */
-const GUARD_PAGE = "docs/extensions/worktree.md";
+const GUARD_PAGE = "docs/extensions/git.md";
 
 /** That page's sentence, whose one capture group holds the count. */
 const GUARD_PATTERN = /(\w+) `guard\.\*` switches/;

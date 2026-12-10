@@ -262,7 +262,7 @@ const STORES: readonly StoreRow[] = [
 	{ location: "<agent-dir>/jobs/<project>/", page: "job.md", module: "extensions/job/store-dir.ts", names: "jobs" },
 	{
 		location: "<agent-dir>/repos/<repo-id>/worktrees.json",
-		page: "worktree.md",
+		page: "git.md",
 		module: "extensions/git/worktree/registry.ts",
 		names: "worktrees.json",
 	},
