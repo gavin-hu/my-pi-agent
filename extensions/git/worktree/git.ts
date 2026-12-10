@@ -13,7 +13,6 @@ import {
 	createExecRunner,
 	currentBranch as sharedCurrentBranch,
 	defaultBranch as sharedDefaultBranch,
-	type GitAnswer,
 	gitCommonDir,
 	gitDetail,
 	hasCommits as sharedHasCommits,
@@ -35,11 +34,6 @@ export type GitCallOptions = Omit<RunGitOptions, "cwd">;
 
 async function git(pi: ExtensionAPI, args: string[], cwd: string, options: GitCallOptions = {}) {
 	return createExecRunner(pi)(args, { cwd, ...options });
-}
-
-/** One call through the shared seam: the answer, rather than a throw. */
-async function ask(pi: ExtensionAPI, args: string[], cwd: string): Promise<GitAnswer> {
-	return askGit(createExecRunner(pi), args, { cwd });
 }
 
 /** Absolute path of the repository root containing `cwd`, or undefined when not a git repo. */
@@ -230,7 +224,7 @@ export async function worktreeAdd(
 	createBranch = true,
 ): Promise<{ ok: true } | { ok: false; error: string }> {
 	const args = createBranch ? ["worktree", "add", "-b", branch, dir, base] : ["worktree", "add", dir, branch];
-	const answer = await ask(pi, args, repoRoot);
+	const answer = await askGit(createExecRunner(pi), args, { cwd: repoRoot });
 	if (answer.ok) return { ok: true };
 	return { ok: false, error: gitDetail(answer, `git worktree add exited with code ${answer.code}`) };
 }
@@ -243,7 +237,7 @@ export async function worktreeRemove(
 	const args = ["worktree", "remove"];
 	if (force) args.push("--force");
 	args.push(dir);
-	const answer = await ask(pi, args, repoRoot);
+	const answer = await askGit(createExecRunner(pi), args, { cwd: repoRoot });
 	if (answer.ok) return { ok: true };
 	return { ok: false, error: gitDetail(answer, "git worktree remove failed") };
 }
@@ -254,7 +248,7 @@ export async function deleteBranch(
 	branch: string,
 	force: boolean,
 ): Promise<{ ok: true } | { ok: false; error: string }> {
-	const answer = await ask(pi, ["branch", force ? "-D" : "-d", branch], repoRoot);
+	const answer = await askGit(createExecRunner(pi), ["branch", force ? "-D" : "-d", branch], { cwd: repoRoot });
 	if (answer.ok) return { ok: true };
 	return { ok: false, error: gitDetail(answer, `Could not delete branch ${branch}`) };
 }
