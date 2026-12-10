@@ -11,6 +11,7 @@
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import type { Deliver } from "../../lib/record/session/client.ts";
 import { BOARD_TOOL, CARD_TOOL } from "../../lib/host/tool-names.ts";
+import { ROUND_CLOSED } from "../../lib/base/round.ts";
 import type { BoardSession } from "./card/session.ts";
 import type { BoardDeferred } from "./index.ts";
 import type { VerifyRun } from "./card/answer.ts";
@@ -21,17 +22,23 @@ import { renderBoardCall, renderBoardResult, renderCardCall, renderCardResult } 
 /**
  * The two tools' descriptions: what the noun is, and the verbs that act on it.
  *
+ * Each opens with the round's rule (`lib/base/round.ts`), because the tools are registered in every
+ * session and the one thing a session on no team must know is that the surface is closed and where
+ * the door is. The rule is stated in the description and answered at the call (`card/call.ts`), from
+ * the same sentence, so a model that plans against the text and a call that arrives without it are
+ * told the same thing twice rather than two different things once.
+ *
  * Exported, with the guidelines and snippets, so the surface budget in `test/prompt-budget.test.ts`
  * measures the text that is really registered instead of a second copy of it. The verbs are stated once,
  * in the tables `actions.ts` owns.
  */
 export const BOARD_DESCRIPTION =
-	"The shared feature list for this repository: one card per feature, which any session reads and writes. " +
-	`${verbHelp(BOARD_VERBS)} A card's own life is the \`card\` tool's.`;
+	`${ROUND_CLOSED} The shared feature list for this repository: one card per feature, which any session ` +
+	`reads and writes. ${verbHelp(BOARD_VERBS)}`;
 
 export const CARD_DESCRIPTION =
-	"One card, by the id every verb names: its lane, owner, contract, notes, and the offer to a peer. " +
-	`${verbHelp(CARD_VERBS)}`;
+	`${ROUND_CLOSED} One card, by the id every verb names: its lane, owner, contract, notes, and the offer ` +
+	`to a peer. ${verbHelp(CARD_VERBS)}`;
 
 /**
  * The workflow itself: the order a card moves in, the lane count, and the offer.
@@ -71,9 +78,9 @@ export function registerTools(
 	pi.registerTool({
 		name: BOARD_TOOL,
 		label: "Board",
-		// Offered only while this session is on the team, or with no bus loaded: the entry's sync
-		// decides, and a registration that activated it would put the tool in every session's list.
-		defaultActive: false,
+		// Registered active, like every tool this pack ships: the list answers whether the build has the
+		// surface, never whether this session may use it. What closes it is the sentence in the
+		// description and the refusal in `card/call.ts`, which share their words.
 		description: BOARD_DESCRIPTION,
 		promptSnippet: BOARD_SNIPPET,
 		promptGuidelines: BOARD_GUIDELINES,
@@ -102,9 +109,7 @@ export function registerTools(
 	pi.registerTool({
 		name: CARD_TOOL,
 		label: "Card",
-		// Offered with the board: one activation rule for the two halves of one surface, so a session that
-		// may not work a card is not offered half of it.
-		defaultActive: false,
+		// Active with the board: one registration rule for the two halves of one surface.
 		description: CARD_DESCRIPTION,
 		promptSnippet: CARD_SNIPPET,
 		promptGuidelines: CARD_GUIDELINES,

@@ -9,12 +9,11 @@
 import { afterAll, describe, expect, test } from "bun:test";
 import { removeBusRecord, sessionRecord, writeBusRecord } from "../../../test/helpers/bus.ts";
 import { fakeCtx } from "../../../test/helpers/context.ts";
-import { createFakePi } from "../../../test/helpers/fakes.ts";
 import { makeTempTracker } from "../../../test/helpers/git.ts";
 import { ID, joinedStanding, joinHarness, LABEL, liveRecord, NOW } from "../../../test/helpers/join-fixture.ts";
 import { type RosterSession, SESSION_TTL_MS } from "../session/roster.ts";
 import { NO_BUS_ERROR } from "../session/client.ts";
-import { createMemberTools, joinTeam, onTeam, teamStatus } from "./join.ts";
+import { joinTeam, onTeam, teamStatus } from "./join.ts";
 import { stateOfRecord } from "./who.ts";
 
 const temps = makeTempTracker();
@@ -266,61 +265,6 @@ describe("onTeam", () => {
 			host: "another-machine",
 		});
 		expect(await onTeam(session, ctx)).toBe(false);
-	});
-});
-
-describe("createMemberTools", () => {
-	/** A host whose bus is loaded or not, and whose active set the case reads back. */
-	function host(bus: boolean): { pi: ReturnType<typeof createFakePi>["pi"]; active: () => string[] } {
-		const fake = createFakePi({ active: ["read"], ...(bus ? { allTools: [{ name: "session" }] } : {}) });
-		return { pi: fake.pi, active: () => fake.pi.getActiveTools() };
-	}
-
-	test("offers the names while this session is on the team, and withdraws them when it is not", async () => {
-		const { session, ctx, busDir } = joinHarness(temps);
-		const { pi, active } = host(true);
-		const tools = createMemberTools(pi, session, ["board"], { solo: false });
-		await tools.sync(ctx);
-		expect(active()).toEqual(["read"]);
-		const file = liveRecord(busDir);
-		await tools.sync(ctx);
-		expect(active()).toEqual(["read", "board"]);
-		removeBusRecord(file);
-		await tools.sync(ctx);
-		expect(active()).toEqual(["read"]);
-	});
-
-	test("offers a solo surface with no bus loaded, and never one that needs the bus", async () => {
-		const { session, ctx } = joinHarness(temps);
-		const solo = host(false);
-		const needsBus = host(false);
-		await createMemberTools(solo.pi, session, ["board"], { solo: true }).sync(ctx);
-		await createMemberTools(needsBus.pi, session, ["board"], { solo: false }).sync(ctx);
-		expect(solo.active()).toEqual(["read", "board"]);
-		expect(needsBus.active()).toEqual(["read"]);
-	});
-
-	test("does not put a tool back that the user removed while the team did not change", async () => {
-		const { session, ctx, busDir } = joinHarness(temps);
-		const { pi, active } = host(true);
-		liveRecord(busDir);
-		const tools = createMemberTools(pi, session, ["board"], { solo: false });
-		await tools.sync(ctx);
-		// A removal by hand is the user's own answer, and a level-triggered sync would spend every turn
-		// undoing it.
-		pi.setActiveTools(["read"]);
-		await tools.sync(ctx);
-		expect(active()).toEqual(["read"]);
-	});
-
-	test("offers `board` to the session whose row a `/new` kept", async () => {
-		// The acceptance in its own words: the tool a reset pane is offered comes from the same answer
-		// the doors gate on, so a served row is not only `onTeam`'s truth but the tool list's.
-		const { session, ctx, busDir } = joinHarness(temps);
-		const { pi, active } = host(true);
-		writeBusRecord(busDir, { id: "before-a-new", label: LABEL, lastSeen: NOW, pid: process.pid });
-		await createMemberTools(pi, session, ["board"], { solo: false }).sync(ctx);
-		expect(active()).toEqual(["read", "board"]);
 	});
 });
 
