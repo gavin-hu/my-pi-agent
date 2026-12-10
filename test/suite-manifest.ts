@@ -389,6 +389,7 @@ export const EXTENSION_SUITES: Record<string, readonly string[]> = {
 		"tool-registration",
 		"review-lazy",
 		"review-mount",
+		"review-publish",
 		"review/model",
 		"render/dialog",
 		"render/primitives",

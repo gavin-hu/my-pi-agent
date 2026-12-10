@@ -84,7 +84,18 @@ export interface PlanReviewSession {
  * it did not take: a `catch` can drop a reason without saying anything, and here the reason is
  * the whole answer.
  */
-export type PlanStart = { kind: "open"; session: PlanReviewSession } | { kind: "refused"; reason: string };
+export type PlanStart =
+	| {
+			kind: "open";
+			session: PlanReviewSession;
+			/**
+			 * Set when a parked page was revived rather than a new one mounted, and the revision it was
+			 * told about: publishing into a page a reader is already in is a different fact from opening
+			 * one, and `present` says which it did.
+			 */
+			revived?: { rev: string };
+	  }
+	| { kind: "refused"; reason: string };
 
 /** Per-session options for {@link PlanWebReview.start}. */
 export interface PlanReviewOptions {
@@ -128,6 +139,14 @@ export interface PlanWebReview {
 	start(cwd: string, plan: StoredPlan, options?: PlanReviewOptions): Promise<PlanStart>;
 	/** The session currently serving a review, if any. */
 	current(): PlanReviewSession | undefined;
+	/**
+	 * Whether a page a save parked is still open on this plan.
+	 *
+	 * The one question a publish asks before it opens anything: a parked page is a reader waiting for a
+	 * revision, and the next `present` for that file goes to it rather than re-asking in the terminal.
+	 * Optional for the doubles that hold no rounds — a page that never parks has nothing to answer.
+	 */
+	parkedFor?(path: string): boolean;
 	/**
 	 * End every page kept open for one plan: a decision that leaves the page behind.
 	 *
@@ -235,7 +254,7 @@ export function createPlanWebReview(store: PlanStore, deps: PlanWebReviewDeps): 
 			for (const [session, revive] of revivable) {
 				if (!session.parked || session.path !== plan.path) continue;
 				revive(plan, options);
-				return { kind: "open", session };
+				return { kind: "open", session, revived: { rev: pageRevision(plan.content) } };
 			}
 		}
 		// The prefix this call took, so a throw after the mount gives it back rather than leaving
@@ -562,6 +581,18 @@ export function createPlanWebReview(store: PlanStore, deps: PlanWebReviewDeps): 
 	const current = (): PlanReviewSession | undefined => [...sessions].at(-1);
 
 	/**
+	 * Whether a parked page is still open on this plan.
+	 *
+	 * Read before a `present` decides what to show: a reader who saved feedback and is sitting on
+	 * "Pi is revising" is waiting for this call, and answering it in the terminal would make them find
+	 * the page again by hand.
+	 */
+	const parkedFor = (path: string): boolean => {
+		for (const [session] of revivable) if (session.parked === true && session.path === path) return true;
+		return false;
+	};
+
+	/**
 	 * End a page this session kept open for a plan.
 	 *
 	 * A parked page outlives the round that parked it, so a decision made afterwards — approving or
@@ -577,6 +608,7 @@ export function createPlanWebReview(store: PlanStore, deps: PlanWebReviewDeps): 
 	return {
 		start,
 		current,
+		parkedFor,
 		closeFor,
 		closeAll: async () => {
 			await teardown.close("plan", () =>
