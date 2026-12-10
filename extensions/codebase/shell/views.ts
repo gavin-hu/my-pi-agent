@@ -61,6 +61,14 @@ export const REVIEW: View = {
 export const VIEWS: readonly View[] = [BROWSE, REVIEW];
 
 /**
+ * The width below which the page folds its rail above the pane.
+ *
+ * One number for both views, and the wider of the two the drawings had: a diff is read across, so
+ * the review's 900 wins over the tree's 860. It is the page's, not a view's — the rail folds once.
+ */
+export const CODEBASE_NARROW_PX = 900;
+
+/**
  * Where a view answers, and one path under it: `/codebase` for the tree, `/codebase/review/<id>`
  * for a review. `rest` is a path already built for the view — this only names the front of it, so
  * a caller never joins a prefix by hand and the aliases translate against the same rule.
@@ -69,6 +77,19 @@ export function viewHref(view: View, rest = ""): string {
 	const base = view.path === "" ? CODEBASE.prefix : `${CODEBASE.prefix}/${view.path}`;
 	const tail = rest.replace(/^\/+/, "");
 	return tail === "" ? base : `${base}/${tail}`;
+}
+
+/**
+ * The address of a file's diff: the crossing from the tree to the drawing that reads it.
+ *
+ * It names the file in the query rather than in the path, because a review's page is one page for
+ * the comparison and `file=` is how that page narrows to one file without minting a second review.
+ * A `line` rides along too, so the crossing lands where the reader was looking.
+ */
+export function diffHref(rel: string, line?: number): string {
+	const query = new URLSearchParams({ file: rel });
+	if (line !== undefined && line > 0) query.set("line", String(line));
+	return `${viewHref(REVIEW, "new")}?${query.toString()}`;
 }
 
 /**
