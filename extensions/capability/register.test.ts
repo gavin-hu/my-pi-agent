@@ -65,15 +65,17 @@ describe("the install lines", () => {
 	});
 });
 
-describe("the hint a refusal carries", () => {
-	test("prefers a tool, and the document reader is that tool", () => {
-		expect(hintFor("python3 -c 'print(open(\"report.pdf\").read())'")?.name).toBe("read_doc");
-	});
-
-	test("falls back to a command, with the install line that brings it", () => {
+describe("the install line a refusal carries", () => {
+	test("is found for the program the command was about", () => {
 		const row = hintFor("python3 -c 'resize(\"a.png\", 10, 10)'");
 		expect(row?.name).toBe("magick");
-		expect(row !== undefined && "install" in row ? row.install : undefined).toBe("brew install imagemagick");
+		expect(row?.install).toBe("brew install imagemagick");
+	});
+
+	test("is the only answer the register gives, so a tool subject finds nothing", () => {
+		// A document is `read_doc`'s job, and this register no longer knows the name: the session's
+		// tools are the harness's to print, and a refusal must not promise one it may not have.
+		expect(hintFor("python3 -c 'print(open(\"report.pdf\").read())'")).toBeUndefined();
 	});
 
 	test("finds nothing in a program that is about nothing in the table", () => {

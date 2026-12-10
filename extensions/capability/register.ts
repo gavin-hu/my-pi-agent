@@ -3,26 +3,18 @@
  *
  * The gate answers one question, at the one moment it is asked — a call was just refused, so what
  * now? — and the answer is three lines (`packet.ts`): the construct, the better one, and the door
- * out. The better one is looked up here, by the subject the command was about: the tool that owns
- * that job (`pdf` → `read_doc`), or the program that would, with the line that brings it (`png` →
- * `magick`, `brew install imagemagick`).
+ * out. One lookup feeds the middle line: the program the command was about, when this pack knows one,
+ * with the line that installs it (`png` → `magick`, `brew install imagemagick`).
  *
- * It holds no inventory of the session's tools. The harness prints that list itself, before every
- * turn, from the tools it actually registered, so a copy kept here can only drift — and it did: it
- * named five tools a session did not have. A copy that can be wrong is worse than no copy, because
- * a refusal can then name a tool that cannot be called. What is left is a dictionary. It is read
- * only after a call has been refused, it answers with one sentence, and it is never printed.
+ * It holds no inventory of the session's tools, and no vocabulary of them either. The harness prints
+ * the tool block itself, before every turn, from the tools it actually registered, so a list kept
+ * here can only drift — and it did: it named five tools a session did not have. A dictionary of
+ * subject words did no better: "use `read_doc` for that" is a promise about a reader the session may
+ * not have, and it is wrong in exactly the case it is read in. What is left is the one fact this
+ * pack owns — what it cannot ship, and the line that installs it.
  *
  * Value-only: a string in, a string out, no Pi and no I/O.
  */
-
-/** One verb a tool owns. A refused command carrying a `word` is answered with the tool. */
-export interface Tool {
-	name: string;
-	verb: string;
-	/** Subject words that hint this tool inside a refused command: "pdf", "diff", "commit". */
-	words: readonly string[];
-}
 
 /** One verb that needs a program, and the line that brings it. */
 export interface Command {
@@ -33,40 +25,6 @@ export interface Command {
 	/** The install line, as the page states it: Homebrew, on macOS. */
 	install: string;
 }
-
-/**
- * The tools a refusal can answer with, by the subject words that point at each.
- *
- * Not an inventory: nothing here claims the session has the tool, and a row gone stale costs one
- * sentence rather than a wrong answer about what a session can do. That is why it is un-exported and
- * why `contractText` never reads it. The two rows a roster could only print — `read` and `write`,
- * which own no subject word — went with the roster.
- */
-const TOOL_HINTS: readonly Tool[] = [
-	{ name: "edit", verb: "change a file", words: ["rewrite", "replace", "rename"] },
-	{ name: "grep", verb: "find text", words: ["grep", "rg"] },
-	{ name: "find", verb: "find files", words: ["glob", "filename"] },
-	{ name: "ls", verb: "list a directory", words: ["directory"] },
-	{ name: "read_doc", verb: "read a document", words: ["pdf", "docx", "xlsx", "odt", "rtf", "spreadsheet"] },
-	{ name: "open_path", verb: "open a file in its app", words: ["reveal", "finder"] },
-	{ name: "code_review", verb: "review a diff", words: ["diff", "patch", "review"] },
-	{ name: "git", verb: "a repository verb", words: ["commit", "branch", "rebase", "merge"] },
-	{ name: "worktree", verb: "an isolated checkout", words: ["worktree"] },
-	{ name: "job", verb: "a long command", words: ["server", "background"] },
-	{ name: "watch", verb: "tail output", words: ["tail", "watch"] },
-	{ name: "web_search", verb: "search the web", words: ["search", "google", "lookup"] },
-	{ name: "web_fetch", verb: "fetch a page", words: ["url", "http", "https", "website"] },
-	{ name: "question", verb: "ask the person", words: ["ask", "confirm", "choose"] },
-	{ name: "subagent", verb: "delegate", words: ["delegate", "parallel"] },
-	{ name: "plan", verb: "plan a task", words: ["plan"] },
-	{ name: "todo", verb: "track steps", words: ["todo", "checklist"] },
-	{ name: "goal", verb: "keep an objective", words: ["objective"] },
-	{ name: "board", verb: "the board", words: ["board", "backlog"] },
-	{ name: "card", verb: "one card", words: ["ticket", "card"] },
-	{ name: "session", verb: "peers and mail", words: ["peer", "mail"] },
-	{ name: "memory", verb: "durable notes", words: ["remember", "memory"] },
-	{ name: "send_wechat", verb: "message the owner", words: ["wechat"] },
-];
 
 /** The verbs no tool owns, and the install line that answers each. */
 export const COMMANDS: readonly Command[] = [
@@ -114,11 +72,9 @@ export function contractText(): string {
 	].join("\n");
 }
 
-/** The row a refused command is *about*, by subject word, with a tool preferred over a command. */
-export function hintFor(command: string): Tool | Command | undefined {
+/** The program a refused command is *about*, by subject word, and the line that installs it. */
+export function hintFor(command: string): Command | undefined {
 	const text = command.toLowerCase();
-	const inTools = TOOL_HINTS.find((tool) => tool.words.some((word) => names(text, word)));
-	if (inTools !== undefined) return inTools;
 	return COMMANDS.find((entry) => entry.words.some((word) => names(text, word)));
 }
 
