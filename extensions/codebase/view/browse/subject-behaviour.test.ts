@@ -25,7 +25,7 @@ import { launchBrowser, type TestBrowser } from "../../../../test/helpers/browse
 import { type Reading, subjectReading } from "../../../../test/helpers/dom/reads/geometry.ts";
 import { testMountSource } from "../../../../test/helpers/serve.ts";
 import { DEFAULT_CONFIG } from "../../config/browse.ts";
-import { createFileServer, type FileServer } from "../../transport/browse/server.ts";
+import { openPage, type Page as FileServer } from "../../page.ts";
 
 /** The browser this machine has; absent means the suite is skipped, naming `PI_CHROME`. */
 const CHROME = findChrome();
@@ -77,14 +77,14 @@ describe.skipIf(CHROME === undefined)("the identity row's subject", () => {
 		root = join(base, "a-served-folder-name-long-enough-to-clip", "second");
 		mkdirSync(root, { recursive: true });
 		writeFileSync(join(root, "README.md"), "# Subject\n");
-		const outcome = await createFileServer({
+		const outcome = await openPage({
 			root,
 			config: { ...DEFAULT_CONFIG, live: false },
 			mount: testMountSource(),
 			session: "subject-behaviour",
 		});
 		if (outcome.kind !== "served") throw new Error(outcome.reason);
-		server = outcome.server;
+		server = outcome.page;
 		browser = await launchBrowser(CHROME);
 	}, CASE_MS);
 

@@ -200,7 +200,7 @@ gated("the file view's place", () => {
 					// Escape loads the review's address, which is the page the way back names.
 					await page.keyboard.press("Escape");
 					await page.waitForSelector("#rv-filter", { timeout: REVIEW_PAINT_MS });
-					expect(new URL(page.url()).pathname).toBe("/review/new");
+					expect(new URL(page.url()).pathname).toBe("/codebase/review");
 				},
 				{ fileText: LONG, line: 2 },
 			);

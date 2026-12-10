@@ -41,6 +41,7 @@ function fakeServer(root: string): PageOutcome {
 		page: {
 			url: "http://127.0.0.1:4321/codebase/",
 			base: "/codebase",
+			origin: "http://127.0.0.1:4321",
 			port: 4321,
 			root,
 			reroot: () => {},
@@ -69,6 +70,7 @@ function movableServer(root: string): {
 			page: {
 				url: "http://127.0.0.1:4321/codebase/",
 				base: "/codebase",
+				origin: "http://127.0.0.1:4321",
 				port: 4321,
 				get root() {
 					return served;

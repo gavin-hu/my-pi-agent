@@ -32,6 +32,7 @@ import {
 } from "../../lib/surface/http/index.ts";
 import { tokenMatches } from "../../lib/surface/http/token.ts";
 import { createStreams, type StreamRegistry } from "../../lib/surface/stream/server.ts";
+import { LIVE_MAX_CLIENTS } from "./config/browse.ts";
 import { BROWSE, clientHref, CODEBASE, REVIEW, viewHref, type View } from "./shell/views.ts";
 import { createFileIndex } from "./tree/files.ts";
 import type { GitDiffProvider, GitStatusProvider } from "./diff/repo.ts";
@@ -71,6 +72,8 @@ export interface Page extends PageReaders {
 	url: string;
 	base: string;
 	port: number;
+	/** `http://127.0.0.1:<port>`, the session's one origin. */
+	origin: string;
 	readonly root: string;
 	/** The diff, when this page serves one. */
 	review?: {
@@ -243,10 +246,23 @@ export async function openPage(options: PageOptions): Promise<PageOutcome> {
 		((method: string, url: string, headers: Record<string, string | string[] | undefined>) =>
 			handleRequest(context, method, url, headers));
 	const events = (request: LoopbackRequest): LoopbackReply => {
-		if (request.method.toUpperCase() !== "GET") {
+		// A HEAD asks for the head alone — the same allowance the pages' other routes make — and a
+		// stream's head is its headers, with no body to hang.
+		const head = request.method.toUpperCase() === "HEAD";
+		if (!head && request.method.toUpperCase() !== "GET") {
 			return {
 				result: { ...jsonError(405, "Use GET to follow this page."), headers: { ...jsonHeaders(), Allow: "GET" } },
 			};
+		}
+		// A page with nothing to say serves no stream: the tree's own route answered that when live
+		// status was off, and a page serving a diff still has the diff's frames to write.
+		if (status === undefined && reviewPart() === undefined) {
+			return { result: jsonError(404, "Live status is not available.") };
+		}
+		// The cap is checked before the head is written: `204` is the one status an event source
+		// does not reconnect after, so a page past it goes quiet instead of retrying.
+		if (streams.size() >= LIVE_MAX_CLIENTS) {
+			return { result: { status: 204, headers: { "Cache-Control": "no-store" }, body: "" } };
 		}
 		const parsed = parseRequestUrl(request.url);
 		const token = parsed?.search.get("token") ?? "";
@@ -258,6 +274,7 @@ export async function openPage(options: PageOptions): Promise<PageOutcome> {
 			return { result: jsonError(403, "Invalid or missing token.") };
 		}
 		const record = page === undefined ? { key: BROWSE.id } : { key: REVIEW.id, token: page.token };
+		if (head) return { result: { status: 200, headers: eventHeaders(), body: "" } };
 		return {
 			result: { status: 200, headers: eventHeaders(), body: "", stream: true },
 			openSink: (sink) => {
@@ -266,9 +283,12 @@ export async function openPage(options: PageOptions): Promise<PageOutcome> {
 			},
 		};
 	};
+	const counted: LoopbackHandler = (request) => {
+		requests += 1;
+		return handler(request);
+	};
 	const handler = createPageHandler({
 		browse: async (method, url, headers) => {
-			requests += 1;
 			try {
 				return await tree(method, url, headers);
 			} catch {
@@ -282,7 +302,7 @@ export async function openPage(options: PageOptions): Promise<PageOutcome> {
 	const mounted: MountOutcome = await options.mount({
 		session: options.session,
 		prefix: CODEBASE.prefix,
-		handler,
+		handler: counted,
 		maxBodyBytes: MAX_BODY_BYTES,
 	});
 	if (mounted.kind === "refused") return { kind: "refused", reason: mounted.reason };
@@ -301,7 +321,10 @@ export async function openPage(options: PageOptions): Promise<PageOutcome> {
 		if (closed) return;
 		closed = true;
 		streams.cancelDrop();
-		streams.end("closed");
+		// A page serving a review is told why it stopped, because its client paints that word; a
+		// tree page has nothing to paint and is simply ended, which is what its own stop always did.
+		if (reviewPart() === undefined) streams.end();
+		else streams.end("closed");
 		streams.clear();
 		for (const release of released) await release();
 	};
@@ -310,6 +333,7 @@ export async function openPage(options: PageOptions): Promise<PageOutcome> {
 		page: {
 			base: CODEBASE.prefix,
 			port: mounted.mount.port,
+			origin,
 			get root() {
 				return current.root;
 			},

@@ -19,7 +19,7 @@ import { effectiveRealCwd } from "../../../lib/host/env.ts";
 import type { Launch } from "../../../lib/surface/browser.ts";
 import type { Teardown } from "../../../lib/host/teardown.ts";
 import type { ServeConfig } from "../config/browse.ts";
-import type { RootReaders } from "../transport/browse/server.ts";
+import type { PageReaders as RootReaders } from "../page.ts";
 import type { Page, PageOptions, PageOutcome } from "../page.ts";
 
 export interface FileBrowserDeps {
