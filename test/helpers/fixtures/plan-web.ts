@@ -113,7 +113,7 @@ export function router(overrides: Partial<ReviewContext> = {}) {
 	const approved: PlanNote[][] = [];
 	const ownerSaves: PlanNote[][] = [];
 	const cancelled: number[] = [];
-	let nextSave: SaveResult = { ok: true };
+	let nextSave: SaveResult = { ok: true, rev: "rev-1" };
 	const ctx: ReviewContext = {
 		caller: (token) => (token === "tok" ? { role: "owner" } : undefined),
 		canApprove: true,

@@ -392,7 +392,8 @@ export function createPlanWebReview(store: PlanStore, deps: PlanWebReviewDeps): 
 			// A comment frame names how many notes the plan now carries: a tab that already lists
 			// that many has nothing to fetch, and one that lists fewer re-reads.
 			announce({ kind: "comment", count: notes.length });
-			return { ok: true };
+			// The revision the write landed in, read from the plan it just wrote: the page prints it.
+			return { ok: true, rev: pageRevision(saved.plan.content) };
 		};
 
 		// One review, one prefix on the session's server: the id is the review's, so two

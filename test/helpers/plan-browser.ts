@@ -87,7 +87,7 @@ function context(page: () => ReviewPageData): ReviewContext {
 		caller: (token) => (token === "tok" ? { role: "owner" } : undefined),
 		canApprove: true,
 		page: async () => page(),
-		save: async (): Promise<SaveResult> => ({ ok: true }),
+		save: async (): Promise<SaveResult> => ({ ok: true, rev: "rev-1" }),
 		onSaved: () => {},
 		onApprove: () => {},
 		onCancel: () => {},

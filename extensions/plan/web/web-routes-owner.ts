@@ -53,7 +53,7 @@ async function saveFeedback({ ctx, settle }: RouteRequest): Promise<ServeRespons
 	const settled = await settle();
 	if ("response" in settled) return settled.response;
 	ctx.onSaved(settled.notes);
-	return jsonResponse(200, { ok: true });
+	return jsonResponse(200, { ok: true, rev: settled.result.rev });
 }
 
 /**
