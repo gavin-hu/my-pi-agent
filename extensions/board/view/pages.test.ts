@@ -279,8 +279,7 @@ describe("the client bundle", () => {
 	});
 
 	test("keeps a stamp's own wording, so two ages on one card read as two facts", () => {
-		// The face's age is the lane's, and a card written before the state log keeps the write's own age
-		// and its own words: two wordings, so a ticker cannot relabel the second stamp with the first.
+		// The face's age is the lane's, and a pre-log card keeps the write's own age and wording: two wordings.
 		expect(BOARD_CLIENT_JS).toContain('board.stamp(drawnAt, "in this lane {age}")');
 		expect(BOARD_CLIENT_JS).toContain('board.stamp(drawnAt, "updated {age}")');
 		expect(BOARD_CLIENT_JS).toContain('node.setAttribute("data-at-title", wording)');

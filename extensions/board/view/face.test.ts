@@ -328,8 +328,7 @@ describe.skipIf(CHROME === undefined)("the card face", () => {
 	test(
 		"dates a card from the lane it entered, and dates the last note beside it",
 		async () => {
-			// A card claimed three days ago and noted five minutes ago: the write age reads "5m" and the card
-			// looks freshly touched, which is the lie this stamp exists to stop.
+			// A card claimed three days ago and noted five minutes ago: the write age reads 5m and looks fresh.
 			const now = clock.now();
 			const aged = await board.store.create({ title: "Sitting in plan", paths: [] }, LEAD, now - 3 * 86_400_000);
 			await board.store.mutate(aged.id, { kind: "claim" }, LEAD, now - 3 * 86_400_000);
