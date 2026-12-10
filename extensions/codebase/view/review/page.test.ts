@@ -268,7 +268,7 @@ describe("the review page", () => {
 		expect(withWork).toContain('id="rv-totals"');
 		// The footer keeps the comparison and nothing that belongs to a file.
 		const footer = withWork.slice(withWork.indexOf("<footer"), withWork.indexOf("</footer>"));
-		expect(footer).toContain('id="rv-facts"');
+		expect(footer).toContain('id="cb-facts"');
 		expect(footer).not.toContain("reviewed");
 		expect(footer).not.toContain("files");
 		expect(footer).not.toContain("draft");

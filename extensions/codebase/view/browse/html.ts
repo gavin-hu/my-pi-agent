@@ -126,6 +126,7 @@ const BROWSE_PAGE: PageView<Layout> = {
 <noscript><style>.bf-field{display:none}.browse-bar{display:none}.bf-tree__tw--toggle{visibility:hidden}.bf-btn{display:none}th .bf-sort{pointer-events:none;cursor:default}</style></noscript>
 ${SPRITE}`),
 	rail: (layout) => ({
+		label: "File tree",
 		summary: raw("Files"),
 		list: raw(
 			`<nav class="bf-tree" aria-label="File tree">${renderTree(layout.tree, layout.currentRel, layout.base, layout.summary)}</nav>`,

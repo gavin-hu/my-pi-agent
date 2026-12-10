@@ -101,9 +101,10 @@ describe("the whole-file route", () => {
 	test("names the repository it read and the comparison the page is on", async () => {
 		const { handler } = stage(root);
 		const response = await reply(handler, request("GET", "/file?path=a.ts"));
-		// The header's facts carry the repo, the footer the comparison — the diff page's split.
+		// The header's facts carry the repo, the footer the comparison — the diff page's split, with the
+		// frame's one footer id on it now.
 		expect(String(response.body)).toContain('<div class="bf-app__facts">repo</div>');
-		expect(String(response.body)).toContain('<span class="bf-footer__facts">main...HEAD</span>');
+		expect(String(response.body)).toContain('<span class="bf-footer__facts" id="cb-facts">main...HEAD</span>');
 	});
 
 	test("answers a session with no page open before it reads anything", async () => {

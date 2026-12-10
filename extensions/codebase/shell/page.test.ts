@@ -68,7 +68,12 @@ describe("the page's one frame", () => {
 		const withRail = String(
 			renderPage(
 				viewOf("browse", {
-					rail: () => ({ summary: raw("Files"), head: raw("<span>filter</span>"), list: raw("<nav>rows</nav>") }),
+					rail: () => ({
+						label: "Files",
+						summary: raw("Files"),
+						head: raw("<span>filter</span>"),
+						list: raw("<nav>rows</nav>"),
+					}),
 				}),
 				"aurora",
 				frame,

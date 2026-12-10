@@ -32,6 +32,8 @@ export interface PageSubject {
 
 /** The rail a view asks for: its name, its head, its rows, and the foot only a diff has. */
 export interface PageRail {
+	/** The word the aside is announced by: the tree's entries, the diff's changed files. */
+	label: string;
 	/** The word on the rail's disclosure. */
 	summary: Html;
 	/** The filter row: the field, the strip and the count. */
@@ -50,6 +52,8 @@ export interface PagePane {
 	label: string;
 	/** The page's own class on the pane, when it has one. */
 	mainClass?: string;
+	/** The id the pane's column carries, when a client scrolls it by name. */
+	contentId?: string;
 	/** A sticky head above the body. */
 	head?: Html;
 	/** The body itself. */
@@ -75,6 +79,8 @@ export interface PageView<Input> {
 	before?(input: Input): Html;
 	/** The page's own class on the control row, when it has one. */
 	controlsClass?: string;
+	/** Whether the page serves the key sheet; absent means it does. A no-rail document does not. */
+	sheet?: boolean;
 	/** The rail, or nothing when the view has none (the diff's file view). */
 	rail?(input: Input): PageRail;
 	/** The pane. */
@@ -140,6 +146,7 @@ export function renderPage<Input>(view: PageView<Input>, input: Input, frame: Pa
 			subject: view.subject(input),
 			facts: view.facts(input),
 			...(view.controlsClass === undefined ? {} : { controlsClass: view.controlsClass }),
+			...(view.sheet === false ? { keys: false } : {}),
 			// The switch first, then the view's own actions: a reader's way between drawings does not
 			// move because one drawing has more buttons than the other.
 			controls: raw(`<div class="bf-app__group">${shown}</div>${String(view.controls(input))}`),
@@ -150,7 +157,7 @@ export function renderPage<Input>(view: PageView<Input>, input: Input, frame: Pa
 				? {}
 				: {
 						rail: {
-							label: "Rail",
+							label: rail.label,
 							summary: rail.summary,
 							...(rail.head === undefined
 								? {}
@@ -165,13 +172,16 @@ export function renderPage<Input>(view: PageView<Input>, input: Input, frame: Pa
 				mainId: pane.mainId,
 				label: pane.label,
 				...(pane.mainClass === undefined ? {} : { mainClass: pane.mainClass }),
+				...(pane.contentId === undefined ? {} : { contentId: pane.contentId }),
 				...(pane.head === undefined ? {} : { head: raw(`<div class="bf-pane__head">${String(pane.head)}</div>`) }),
 				body: pane.body,
 			},
 		},
 		tail: {
-			footer: { facts: view.footer(input), factsId: "cb-facts" },
-			after: raw(`${keysSheet(frame.keys)}${view.tail === undefined ? "" : String(view.tail(input))}`),
+			footer: { facts: String(view.footer(input)), factsId: "cb-facts" },
+			after: raw(
+				`${view.sheet === false ? "" : keysSheet(frame.keys)}${view.tail === undefined ? "" : String(view.tail(input))}`,
+			),
 		},
 	});
 }
