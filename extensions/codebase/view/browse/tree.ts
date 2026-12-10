@@ -7,7 +7,7 @@
  * row the keyboard is on.
  */
 
-import { SIDEBAR_COLLAPSE_MAX } from "../../../../lib/surface/web/shell.ts";
+import { CODEBASE_NARROW_PX } from "../../shell/views.ts";
 
 export const TREE_CLIENT_JS = `	var tree = document.querySelector("nav.bf-tree");
 	var foldAllButton = document.getElementById("fold-all");
@@ -358,7 +358,7 @@ export const TREE_CLIENT_JS = `	var tree = document.querySelector("nav.bf-tree")
 
 	var panel = document.querySelector("details.bf-app__sidebar");
 	if (panel && window.matchMedia) {
-		var mq = window.matchMedia("(max-width: ${SIDEBAR_COLLAPSE_MAX}px)");
+		var mq = window.matchMedia("(max-width: ${CODEBASE_NARROW_PX}px)");
 		var syncSide = function () { panel.open = !mq.matches; };
 		syncSide();
 		if (mq.addEventListener) mq.addEventListener("change", syncSide);

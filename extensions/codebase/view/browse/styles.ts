@@ -7,7 +7,9 @@
  */
 
 import { pageSheet } from "../../../../lib/surface/web/sheet.ts";
+import { collapsedShell } from "../../../../lib/surface/web/shell.ts";
 import { RAIL_CSS } from "../../shell/rail.ts";
+import { CODEBASE_NARROW_PX } from "../../shell/views.ts";
 
 /** The page's own rules, apart from the sheet they are placed in, so a reader can hold them alone. */
 export const BROWSE_RULES = `${RAIL_CSS}
@@ -125,5 +127,12 @@ body.palette-open{overflow:hidden}
    the breadcrumbs, so a file states what it is once and in one place. */
 }`;
 
-/** The kit's four layers, then the page-only `browse-*` rules. */
-export const BROWSE_CSS = pageSheet(BROWSE_RULES);
+/**
+ * The kit's four layers, then the page-only `browse-*` rules.
+ *
+ * The collapse is re-stated at the page's own width: the shell ships it at 860, and the page folds at
+ * 900 because the diff does — one page, one fold, whichever drawing a reader is in. It is emitted in
+ * the page layer, which is the only layer that can beat the shell's.
+ */
+export const BROWSE_CSS = pageSheet(`${BROWSE_RULES}
+${collapsedShell(CODEBASE_NARROW_PX)}`);
