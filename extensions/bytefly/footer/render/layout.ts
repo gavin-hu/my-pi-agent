@@ -1,11 +1,10 @@
 /**
  * Width-aware rendering for one footer line.
  *
- * A line has a left and a right zone. On a wide terminal the right zone is
- * right-aligned; when space runs out it folds next to the left zone, and then
- * segments shrink and drop from the highest weight down. Terminal-width
- * measurement uses `visibleWidth`, so ANSI styling and wide characters count
- * correctly.
+ * A line has a left and a right zone. On a wide terminal the right zone is right-aligned; when space
+ * runs out it folds next to the left zone, and then the row spends its reductions from the highest rung
+ * down ({@link LADDER}): a cell steps to its next form, and only a cell with no steps left may leave.
+ * Terminal-width measurement uses `visibleWidth`, so ANSI styling and wide characters count correctly.
  */
 
 import type { Theme } from "@earendil-works/pi-coding-agent";
@@ -19,7 +18,8 @@ type Zone = "left" | "right";
 interface State {
 	segment: Segment;
 	zone: Zone;
-	form: number;
+	/** `0` is the widest form; `shifts[step - 1]` is the one the row has adopted. */
+	step: number;
 	dropped: boolean;
 	/** Rendered before the segment; shrinks to a single space as a last resort. */
 	separator: string;
@@ -35,7 +35,7 @@ function makeStates(spec: LineSpec): State[] {
 		states.push({
 			segment,
 			zone,
-			form: 0,
+			step: 0,
 			dropped: false,
 			separator: segment.separator,
 			separatorCompact: false,
@@ -47,12 +47,17 @@ function makeStates(spec: LineSpec): State[] {
 	return states;
 }
 
+/** The text a cell shows at the step the row has taken it to. */
+function textOf(state: State): string {
+	return state.step === 0 ? state.segment.text : (state.segment.shifts[state.step - 1]?.text ?? state.segment.text);
+}
+
 function composeZone(states: State[], zone: Zone): string {
 	let out = "";
 	let first = true;
 	for (const state of states) {
 		if (state.zone !== zone || state.dropped) continue;
-		const text = state.segment.forms[Math.min(state.form, state.segment.forms.length - 1)] ?? "";
+		const text = textOf(state);
 		if (!text) continue;
 		out += (first ? "" : state.separator) + text;
 		first = false;
@@ -74,31 +79,55 @@ function assemble(states: State[], width: number): string {
 	return `${left}${" ".repeat(CONFIG.minGap)}${right}`;
 }
 
-/** Advance the form of, or drop, the lowest-priority segment that can change. */
+/** One reduction a cell can make right now: its next step, or its drop once the steps are spent. */
+interface Reduction {
+	state: State;
+	rung: number;
+	drop: boolean;
+}
+
+function reductionOf(state: State): Reduction | null {
+	if (state.dropped) return null;
+	const next = state.segment.shifts[state.step];
+	if (next !== undefined) return { state, rung: next.rung, drop: false };
+	return state.segment.drop === null ? null : { state, rung: state.segment.drop, drop: true };
+}
+
+/**
+ * Take the highest-ranked reduction the row can still make.
+ *
+ * The rung is the whole priority ({@link LADDER}); a tie goes to the later cell in the row, and a cell
+ * always spends its steps before it may leave, because `reductionOf` offers its drop only once they are
+ * gone. A cell that is at its last form with `drop: null` offers nothing and is never touched.
+ */
 function reduceOnce(states: State[]): boolean {
-	let best: State | null = null;
+	let best: Reduction | null = null;
 	for (const state of states) {
-		if (state.dropped) continue;
-		const atFloor = state.form >= state.segment.forms.length - 1;
-		if (atFloor && !state.segment.droppable) continue;
+		const candidate = reductionOf(state);
+		if (candidate === null) continue;
 		if (
-			!best ||
-			state.segment.weight > best.segment.weight ||
-			(state.segment.weight === best.segment.weight && state.order > best.order)
+			best === null ||
+			candidate.rung > best.rung ||
+			(candidate.rung === best.rung && candidate.state.order > best.state.order)
 		) {
-			best = state;
+			best = candidate;
 		}
 	}
 
-	if (!best) return false;
-	if (best.form < best.segment.forms.length - 1) best.form++;
-	else best.dropped = true;
+	if (best === null) return false;
+	if (best.drop) best.state.dropped = true;
+	else best.state.step += 1;
 	return true;
 }
 
-/** Collapse the lowest-priority padded separator to a single space, as a last
- *  resort. A single space is kept so adjacent segments never collide; the
- *  first visible segment in each zone has no separator to collapse. */
+/** The rung a cell is standing on: the reduction it would take next, or `0` when it has none left. */
+function rungOf(state: State): number {
+	return reductionOf(state)?.rung ?? 0;
+}
+
+/** Collapse the padded separator of the cell nearest the top of the ladder to a single space, as a last
+ *  resort. A single space is kept so adjacent segments never collide; the first visible segment in each
+ *  zone has no separator to collapse. */
 function collapseSeparator(states: State[]): boolean {
 	const firstLeft = states.find((state) => state.zone === "left" && !state.dropped);
 	const firstRight = states.find((state) => state.zone === "right" && !state.dropped);
@@ -106,11 +135,7 @@ function collapseSeparator(states: State[]): boolean {
 	for (const state of states) {
 		if (state.dropped || !state.separator || state.separatorCompact) continue;
 		if (state === firstLeft || state === firstRight) continue;
-		if (
-			!best ||
-			state.segment.weight > best.segment.weight ||
-			(state.segment.weight === best.segment.weight && state.order > best.order)
-		) {
+		if (!best || rungOf(state) > rungOf(best) || (rungOf(state) === rungOf(best) && state.order > best.order)) {
 			best = state;
 		}
 	}

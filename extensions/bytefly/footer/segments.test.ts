@@ -1,7 +1,8 @@
 import { describe, expect, test } from "bun:test";
 import { GLYPHS, SEPARATORS, STATUS_KEYS } from "../../../lib/surface/tui/glyphs.ts";
 import { fakeTheme, makeRecordingTheme, paintedRoles } from "../../../test/helpers/fakes.ts";
-import { fullSnapshot, usageOf } from "../../../test/helpers/fixtures/footer.ts";
+import { formsOf, fullSnapshot, usageOf } from "../../../test/helpers/fixtures/footer.ts";
+import { LADDER } from "./config.ts";
 import {
 	alertSegment,
 	branchSegment,
@@ -23,13 +24,15 @@ describe("footer segments", () => {
 
 		const under = cwdSegment(fullSnapshot({ cwd: "/home/u/repo/project" }), fakeTheme);
 		expect(under?.id).toBe("cwd");
-		expect(under?.forms).toEqual(["~/repo/project", "~/project"]);
+		expect(formsOf(under)).toEqual(["~/repo/project", "~/project"]);
 		expect(under?.separator).toBe(SEPARATORS.item);
-		expect(under?.weight).toBe(3);
-		expect(under?.droppable).toBe(true);
+		// One shortening here — the path has two segments — and then the cell: the head is spent, the
+		// tail kept, and the path leaves only once every place beside it has gone.
+		expect(under?.shifts).toEqual([{ text: "~/project", rung: LADDER.pathHead }]);
+		expect(under?.drop).toBe(LADDER.path);
 
 		// Outside home the anchor is `..`: one mark for "not below the home", never a chain of them.
-		expect(cwdSegment(fullSnapshot({ cwd: "/tmp/scratch" }), fakeTheme)?.forms).toEqual([
+		expect(formsOf(cwdSegment(fullSnapshot({ cwd: "/tmp/scratch" }), fakeTheme))).toEqual([
 			"../tmp/scratch",
 			"../scratch",
 		]);
@@ -43,13 +46,13 @@ describe("footer segments", () => {
 
 		expect(paintedRoles(theme, "~/repo/project")).toEqual(["muted"]);
 		expect(paintedRoles(theme, "~/project")).toEqual(["muted"]);
-		for (const form of segment?.forms ?? []) expect(form.includes("[") || form.includes("]")).toBe(false);
+		for (const form of formsOf(segment) ?? []) expect(form.includes("[") || form.includes("]")).toBe(false);
 	});
 
 	test("sanitizes a path it did not choose", () => {
 		// A directory is a file-system fact, so escape sequences and newlines are collapsed before they
 		// can reach the terminal — and before the ladder splits them into segments.
-		expect(cwdSegment(fullSnapshot({ cwd: "/a\u001b[31mb\nc" }), fakeTheme)?.forms).toEqual(["../a [31mb c"]);
+		expect(formsOf(cwdSegment(fullSnapshot({ cwd: "/a\u001b[31mb\nc" }), fakeTheme))).toEqual(["../a [31mb c"]);
 	});
 
 	test("draws the name with the mark its state earns, and never cuts the name", () => {
@@ -58,15 +61,17 @@ describe("footer segments", () => {
 		// On the team, not in the seat: the join mark, then the exact name — an address is not truncated.
 		const joined = teammateSegment(fullSnapshot({ teammateName: "feature-refactor-session" }), fakeTheme);
 		expect(joined?.id).toBe("teammate");
-		expect(joined?.forms).toEqual([`${GLYPHS.joined} feature-refactor-session`, GLYPHS.joined]);
+		// One form only: the name is never cut, and a mark with no name is not a cell.
+		expect(formsOf(joined)).toEqual([`${GLYPHS.joined} feature-refactor-session`]);
 		expect(joined?.separator).toBe(SEPARATORS.item);
-		expect(joined?.weight).toBe(2);
-		expect(joined?.droppable).toBe(true);
+		// No step to the mark: a mark with no name is the subjectless cell the gate above refuses.
+		expect(joined?.shifts).toEqual([]);
+		expect(joined?.drop).toBe(LADDER.teammateCell);
 
 		// In the seat: the flag replaces the mark, and the seat is stated here rather than on row 2.
 		const seatStatus = new Map([[STATUS_KEYS.leadMode, `${GLYPHS.lead} lead`]]);
 		const seat = teammateSegment(fullSnapshot({ teammateName: "gavin", statuses: seatStatus }), fakeTheme);
-		expect(seat?.forms).toEqual([`${GLYPHS.lead} gavin`, GLYPHS.lead]);
+		expect(formsOf(seat)).toEqual([`${GLYPHS.lead} gavin`]);
 
 		// A seat with no peer name draws nothing at all: a mark with no subject is not a cell, and the bar
 		// speaks for the seat only beside the name of the session holding it.
@@ -85,11 +90,11 @@ describe("footer segments", () => {
 
 	test("shows the branch chip and marks a detached head as a warning", () => {
 		expect(branchSegment(fullSnapshot({ branch: null }), fakeTheme)).toBeNull();
-		expect(branchSegment(fullSnapshot(), fakeTheme)?.forms).toEqual([`${GLYPHS.branch} main`]);
+		expect(formsOf(branchSegment(fullSnapshot(), fakeTheme))).toEqual([`${GLYPHS.branch} main`]);
 
 		const theme = makeRecordingTheme();
 		const detached = branchSegment(fullSnapshot({ branch: "detached" }), theme);
-		expect(detached?.forms).toEqual([`${GLYPHS.detached} detached`]);
+		expect(formsOf(detached)).toEqual([`${GLYPHS.detached} detached`]);
 		expect(theme.calls).toContainEqual(["warning", GLYPHS.detached]);
 		expect(theme.calls).toContainEqual(["warning", "detached"]);
 	});
@@ -97,25 +102,25 @@ describe("footer segments", () => {
 	test("carries the branch's counts in its own forms, and only a non-zero side", () => {
 		const ahead = branchSegment(fullSnapshot({ tracking: { ahead: 2, behind: 0 } }), fakeTheme);
 		// `+2` already says the upstream is level, so a `−0` would only spend columns on a zero.
-		expect(ahead?.forms).toEqual([`${GLYPHS.branch} main +2`, `${GLYPHS.branch} main`]);
+		expect(formsOf(ahead)).toEqual([`${GLYPHS.branch} main +2`, `${GLYPHS.branch} main`]);
 
 		const both = branchSegment(fullSnapshot({ tracking: { ahead: 2, behind: 3 } }), fakeTheme);
 		// Both sides, then the one that survives alone, then the branch: the counts are the first rung
 		// the chip gives up, so the place outlives them at every width.
-		expect(both?.forms).toEqual([`${GLYPHS.branch} main +2 −3`, `${GLYPHS.branch} main +2`, `${GLYPHS.branch} main`]);
+		expect(formsOf(both)).toEqual([`${GLYPHS.branch} main +2 −3`, `${GLYPHS.branch} main +2`, `${GLYPHS.branch} main`]);
 
 		const behind = branchSegment(fullSnapshot({ tracking: { ahead: 0, behind: 4 } }), fakeTheme);
-		expect(behind?.forms).toEqual([`${GLYPHS.branch} main −4`, `${GLYPHS.branch} main`]);
+		expect(formsOf(behind)).toEqual([`${GLYPHS.branch} main −4`, `${GLYPHS.branch} main`]);
 
 		const level = branchSegment(fullSnapshot({ tracking: { ahead: 0, behind: 0 } }), fakeTheme);
-		expect(level?.forms).toEqual([`${GLYPHS.branch} main`]);
+		expect(formsOf(level)).toEqual([`${GLYPHS.branch} main`]);
 	});
 
 	test("draws no counts for a detached head, a branch with no upstream or an untracked read", () => {
 		const detached = branchSegment(fullSnapshot({ branch: "detached", tracking: { ahead: 2, behind: 0 } }), fakeTheme);
-		expect(detached?.forms).toEqual([`${GLYPHS.detached} detached`]);
+		expect(formsOf(detached)).toEqual([`${GLYPHS.detached} detached`]);
 
-		expect(branchSegment(fullSnapshot({ tracking: null }), fakeTheme)?.forms).toEqual([`${GLYPHS.branch} main`]);
+		expect(formsOf(branchSegment(fullSnapshot({ tracking: null }), fakeTheme))).toEqual([`${GLYPHS.branch} main`]);
 	});
 
 	test("paints the counts in the branch's own ink", () => {
@@ -130,9 +135,11 @@ describe("footer segments", () => {
 
 	test("shrinks the worktree chip to its label, then its icon", () => {
 		expect(worktreeSegment(fullSnapshot({ statuses: new Map() }), fakeTheme)).toBeNull();
-		expect(worktreeSegment(fullSnapshot(), fakeTheme)?.forms).toEqual([`${GLYPHS.worktree} smoke`, GLYPHS.worktree]);
+		expect(formsOf(worktreeSegment(fullSnapshot(), fakeTheme))).toEqual([`${GLYPHS.worktree} smoke`, GLYPHS.worktree]);
 		expect(
-			worktreeSegment(fullSnapshot({ statuses: new Map([[STATUS_KEYS.worktree, GLYPHS.worktree]]) }), fakeTheme)?.forms,
+			formsOf(
+				worktreeSegment(fullSnapshot({ statuses: new Map([[STATUS_KEYS.worktree, GLYPHS.worktree]]) }), fakeTheme),
+			),
 		).toEqual([GLYPHS.worktree]);
 
 		// A worktree is where the session is, not something that went right: the chip wears the places'
@@ -148,7 +155,7 @@ describe("footer segments", () => {
 		const serving = new Map([[STATUS_KEYS.http, `${GLYPHS.http} 4780`]]);
 		const segment = portsSegment(fullSnapshot({ statuses: serving }), fakeTheme);
 
-		expect(segment?.forms).toEqual([`${GLYPHS.http} 4780`, GLYPHS.http]);
+		expect(formsOf(segment)).toEqual([`${GLYPHS.http} 4780`, GLYPHS.http]);
 		expect(segment?.separator).toBe(SEPARATORS.item);
 	});
 
@@ -174,7 +181,7 @@ describe("footer segments", () => {
 			[STATUS_KEYS.rewind, `${GLYPHS.rewind} 13`],
 		]);
 
-		expect(modesSegment(fullSnapshot({ statuses }), fakeTheme)?.forms).toEqual([
+		expect(formsOf(modesSegment(fullSnapshot({ statuses }), fakeTheme))).toEqual([
 			`${GLYPHS.rewind} 13`,
 			`${GLYPHS.rewind}13`,
 		]);
@@ -186,8 +193,8 @@ describe("footer segments", () => {
 			[STATUS_KEYS.jobsFailure, "✗ 1"],
 		]);
 
-		expect(alertSegment(fullSnapshot({ statuses }), fakeTheme)?.forms).toEqual(["✗ 1", "✗1"]);
-		expect(modesSegment(fullSnapshot({ statuses }), fakeTheme)?.forms).toEqual(["▸ 1", "▸1"]);
+		expect(formsOf(alertSegment(fullSnapshot({ statuses }), fakeTheme))).toEqual(["✗ 1", "✗1"]);
+		expect(formsOf(modesSegment(fullSnapshot({ statuses }), fakeTheme))).toEqual(["▸ 1", "▸1"]);
 	});
 
 	test("orders the mode slot by key", () => {
@@ -200,14 +207,14 @@ describe("footer segments", () => {
 			}),
 			fakeTheme,
 		);
-		expect(ordered?.forms[0]).toBe("A · Z");
+		expect(formsOf(ordered)[0]).toBe("A · Z");
 	});
 
 	test("draws the plan mode in the row's quiet ink, whatever the chip carries", () => {
 		const theme = makeRecordingTheme();
 		const themed = `\x1b[33m${GLYPHS.plan} plan · add-rate-limiting\x1b[39m`;
 		const plan = modeSegment(fullSnapshot({ statuses: new Map([[STATUS_KEYS.planMode, themed]]) }), theme);
-		expect(plan?.forms).toEqual([`${GLYPHS.plan} plan`, GLYPHS.plan]);
+		expect(formsOf(plan)).toEqual([`${GLYPHS.plan} plan`, GLYPHS.plan]);
 		// Planning warns on the composer's own top border; the cell would be the second warning.
 		expect(theme.calls).toContainEqual(["muted", `${GLYPHS.plan} plan`]);
 		expect(theme.calls).not.toContainEqual(["warning", `${GLYPHS.plan} plan`]);
@@ -216,12 +223,12 @@ describe("footer segments", () => {
 			fullSnapshot({ statuses: new Map([[STATUS_KEYS.wechat, `${GLYPHS.wechat} wechat`]]) }),
 			fakeTheme,
 		);
-		expect(wechat?.forms).toEqual([`${GLYPHS.wechat} wechat`, GLYPHS.wechat]);
+		expect(formsOf(wechat)).toEqual([`${GLYPHS.wechat} wechat`, GLYPHS.wechat]);
 	});
 
 	test("names auto in meta when no plan chip is published", () => {
 		const theme = makeRecordingTheme();
-		expect(modeSegment(fullSnapshot({ statuses: new Map() }), fakeTheme)?.forms).toEqual([`${GLYPHS.autoMode} auto`]);
+		expect(formsOf(modeSegment(fullSnapshot({ statuses: new Map() }), fakeTheme))).toEqual([`${GLYPHS.autoMode} auto`]);
 
 		modeSegment(fullSnapshot({ statuses: new Map() }), theme);
 		expect(theme.calls).toContainEqual(["muted", `${GLYPHS.autoMode} auto`]);
@@ -240,15 +247,15 @@ describe("footer segments", () => {
 		const segment = unpricedSegment(fullSnapshot({ usage: two }), fakeTheme);
 
 		expect(segment?.id).toBe("unpriced");
-		expect(segment?.forms).toEqual(["2 unpriced", `${GLYPHS.unknown}2`]);
-		// It may shrink to the mark and never to silence.
-		expect(segment?.droppable).toBe(false);
-		expect(costSegment(fullSnapshot({ usage: two }), fakeTheme)?.forms).toEqual(["$1.23"]);
+		expect(formsOf(segment)).toEqual(["2 unpriced", `${GLYPHS.unknown}2`]);
+		// It may shrink to the mark and never to silence: no drop at all.
+		expect(segment?.drop).toBeNull();
+		expect(formsOf(costSegment(fullSnapshot({ usage: two }), fakeTheme))).toEqual(["$1.23"]);
 
 		// A session where nothing could be priced has no price at all; the count is the line's fact.
 		const silent = fullSnapshot({ usage: usageOf({ unpriced: 1, unpricedModels: [{ key: "a/b", records: 1 }] }) });
 		expect(costSegment(silent, fakeTheme)).toBeNull();
-		expect(unpricedSegment(silent, fakeTheme)?.forms[0]).toBe("1 unpriced");
+		expect(formsOf(unpricedSegment(silent, fakeTheme))[0]).toBe("1 unpriced");
 		expect(unpricedSegment(fullSnapshot(), fakeTheme)).toBeNull();
 	});
 
@@ -260,12 +267,12 @@ describe("footer segments", () => {
 		const segment = mailSegment(fullSnapshot({ teammateName: "gavin", mail: 2 }), fakeTheme);
 
 		expect(segment?.id).toBe("mail");
-		expect(segment?.forms).toEqual([`${GLYPHS.mail}2`]);
+		expect(formsOf(segment)).toEqual([`${GLYPHS.mail}2`]);
 		expect(segment?.separator).toBe(SEPARATORS.item);
-		expect(segment?.weight).toBe(2);
 		// The number is the fact: a badge that dropped to a bare envelope would say somebody wrote
-		// without saying how much is owed.
-		expect(segment?.droppable).toBe(false);
+		// without saying how much is owed, so the badge has no step and no drop.
+		expect(segment?.shifts).toEqual([]);
+		expect(segment?.drop).toBeNull();
 
 		const theme = makeRecordingTheme();
 		mailSegment(fullSnapshot({ teammateName: "gavin", mail: 3 }), theme);

@@ -148,6 +148,17 @@ export function usageOf(overrides: Partial<PricedUsage> = {}): PricedUsage {
 	return { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, cost: 0, unpriced: 0, unpricedModels: [], ...overrides };
 }
 
+/**
+ * Every form a segment can take, widest first.
+ *
+ * A segment carries its widest form and the steps below it; a case that reads the ladder reads this
+ * rather than reaching into `shifts` at each call site, so one shape change is one edit here.
+ */
+export function formsOf(segment: { text: string; shifts: readonly { text: string }[] } | null | undefined): string[] {
+	if (!segment) return [];
+	return [segment.text, ...segment.shifts.map((shift) => shift.text)];
+}
+
 /** A snapshot with every field populated. */
 export function fullSnapshot(overrides: Partial<StatusSnapshot> = {}): StatusSnapshot {
 	return {
