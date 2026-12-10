@@ -338,14 +338,19 @@ describe("the annotation door and the schema", () => {
 		expect(doorOver({ annotations: { readOnlyHint: true }, parameters }).allows("mcp__search")).toBe(true);
 	});
 
-	test("admits git under planning, the grant carrying it rather than the hint its schema closes", async () => {
+	test("keeps git available while planning by its grant, and refuses its writes by its judge", async () => {
 		// The path door is the *hint's* door: `git` takes a path, and is admitted because `none` is a
-		// grant, which is how a reader with a path stays available while a hint with one does not.
+		// grant — which is how one tool can hold both halves while only one of them may run here.
 		const git = (await registeredTools()).find((tool) => tool.name === GIT_TOOL);
-		expect(git?.annotations?.readOnlyHint).toBe(true);
-		expect(takesPath(git?.parameters), "the board's git reader takes a path").toBe(true);
+		expect(takesPath(git?.parameters), "the git tool takes a path").toBe(true);
 		const planning = stack([planMode(piWith([]))], { tools: (name) => (name === GIT_TOOL ? git : undefined) });
 		expect(planning.allows(GIT_TOOL)).toBe(true);
+		expect(planning.check(GIT_TOOL, { action: "log" })).toBeUndefined();
+		const refusal = planning.check(GIT_TOOL, { action: "commit" });
+		expect(refusal?.block).toBe(true);
+		expect(refusal?.reason).toContain("changes the repository");
+		// A name-level question is the grant's, not the judge's: the schema requires `action`, so the
+		// absence of one is refused by the host before this mode is ever asked.
 		expect(planning.check(GIT_TOOL)).toBeUndefined();
 	});
 
