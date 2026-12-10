@@ -7,7 +7,7 @@ Plan mode keeps the session read-only, then hands you a plan to approve.
 On that screen `◼` is a done step, `◻` a pending one, a dot marks what changed — and a `?` row above the body is a required section a hand edit removed.
 
 - **Nothing in your tree is written** until you approve — no file, no command, no commit, the plan file
-  aside. A card still in `plan` refuses a write until `card advance <id>`, so approval and the move are two steps.
+  aside. A `board`/`card` write, a `memory` note or a `git fetch` asks once; what changes the tree is refused.
 ## What you can do
 
 | What you want | What to do |
@@ -20,8 +20,7 @@ On that screen `◼` is a done step, `◻` a pending one, a dot marks what chang
 | Ask for a change | `r` to refine, or comment in the browser |
 | Leave without approving | `Esc` sends it back for a round; `x` leaves plan mode — the file stays either way |
 | Move between the store's lanes | `/plans`, then `Tab`/`Shift+Tab` — `Unsigned`, `Approved`, `Closed`, `Unrecorded`, each with its count — and `Enter` to read one on the terminal screen, read-only: no `a`/`r`/`x`, and `w` inside it is the page. A lane is a view, never a selection: `d` and `s` still reach the plan under the cursor and the store |
-| Keep the store small | `/plans`, then `s` — this store — or `S` for every store; each asks with the counts it would take |
-| Remove one plan | `/plans`, then `d` on the row |
+| Keep the store small, or prune it | `/plans`: `s` sweeps this store, `S` every store, `d` removes the row under the cursor |
 
 ## Try it
 
@@ -35,8 +34,7 @@ plan approve 2026-10-09-1809-add-rate-limiting
 ```
 
 `present` asks and writes nothing; `approve` signs the only answer. Approving ends plan mode, hands write
-access back, and puts the plan's steps into `/todos`, after any items already there. Refining, commenting,
-sharing: [Your first plan](../tutorials/first-plan.md).
+access back, and puts the plan's steps into `/todos`, after any items already there.
 
 ## Reference
 
@@ -50,9 +48,9 @@ sharing: [Your first plan](../tutorials/first-plan.md).
 
 **The store.** `~/.pi/agent/repos/<repo-id>/plans/<YYYY-MM-DD-HHmm>-<slug>.md` — one store per repository,
 shared by its worktrees, each replaced revision kept beside it, five deep. `/plans` shows it in four lanes,
-newest first. Two things keep a plan: a card in `cards/` that still names it — an archived or ended card
-protects nothing — and a review tab open in this session; another Pi's is not spared. Re-save under the same
-name: a contract write would point the card at a new file and drop its approval.
+newest first. Two things keep a plan: a card that still names it — an archived or ended card protects nothing —
+and a review tab open in this session; another Pi's is not spared. Re-save under the same name: a contract
+write would point the card at a new file and drop its approval.
 
 <img src="../../assets/screens/plans.png" alt="The /plans board: a header rule naming the Unsigned lane with that lane's 16 kB at its right edge; a strip of four lane counts — Unsigned 4, Approved 2, Closed 1, Unrecorded 1; four plan rows with the focused one accented, each carrying its step progress and age; the focused file's stem and size; and the hint row of Esc, Enter, d, s, S, r, Tab and scroll keys" width="1680" height="496">
 
@@ -81,8 +79,7 @@ one edited sentence names the section that moved. The ledger also records `close
 unproven, each by the digest of its words, and the merge that answered them. Your card's landing writes it —
 the board announces the merge, and a session that starts without having heard it stamps the same close from
 that record. Where the plan declared its files, that close compares them with the merge's own list and records
-any difference as a deviation; a plan no card records is never closed.
-**Progress.** The todo list is what is next; a completed row ticks its step in the file, and a box is not a word.
+any difference as a deviation; a plan no card records is never closed. **Progress.** The todo list is what is next; a completed row ticks its step in the file, and a box is not a word.
 
 **Review screen keys.** `a` approve (`y`/`Enter` confirms), `r` refine inline, `Esc` keep planning, `x` exit
 without approving, `w` the page, `n`/`p` jump sections; `Ctrl+C` interrupts and approves nothing.
@@ -93,14 +90,20 @@ without approving, `w` the page, `n`/`p` jump sections; `Ctrl+C` interrupts and 
 the section and keeping its quote, so it survives the revision that answers it — and each note comes back
 `applied`, `declined` with the reason, or `answered`, naming the revision it came back in. Only that page
 approves, cancels, or saves; the tab is the step, so `serve.autoOpen` does not gate it, and a save parks it so
-the next `present` publishes there — one line in the terminal, not a second screen. A section jump moves the
-keyboard with the scroll, and `Changed` draws what a moved block replaced, struck above it.
+the next `present` publishes there. A section jump moves the keyboard with the scroll, and `Changed` draws
+what a moved block replaced, struck above it.
 
-**Read-only means:** the model keeps what reads and loses what writes. It can still read the repository's
-git status and history through the [`git`](./git.md) tool, which plan mode activates because a shell is refused
-outright here, redirects included. Reads are not confined — the readers reach whatever the process can, as the
-Limits say — and a worktree's `guard.blockReadEscapes` is where that changes. A delegated agent runs with
-writing forced off. The mode is one record in a stack: it keeps a list of tools and refuses every call not on it.
+**Read-only means:** the record answers one *call* — not one tool — with `allow`, `ask` or `deny`. `allow` runs
+the readers (`read`, `grep`, `find`, `ls`, `read_doc`), the trackers, `git`'s ten reading verbs, and
+`board read`/`card show`. `ask` puts one dialog in front — `Allow once`, `Allow for this session`, `No` — of a
+`git fetch` (it moves remote-tracking refs), a `web_fetch` POST (a body leaves for a third party), a
+`board`/`card` write, a `memory` note, and an MCP tool whose `readOnlyHint` sits beside a schema with no path.
+`deny` refuses with the sentence that says why: `write`, `edit`, every shell, `worktree`, `send_wechat`, `git`'s
+six writing verbs, `card land`, and any verb that runs a command in a tree whatever its class says. A session
+with no UI answers `No`, so nothing runs unanswered; a turn's answers are its own, and a remembered yes is one
+entry on the branch, per call. Reads are not confined — the readers reach whatever the process can, as the
+Limits say — and a worktree's `guard.blockReadEscapes` is where that changes. A delegated agent runs pinned
+read-only. The mode is one record in a stack, and a second mode can only tighten it.
 
 ## Limits
 
@@ -114,11 +117,9 @@ writing forced off. The mode is one record in a stack: it keeps a list of tools 
   `bun test extensions/plan/`, not a file's, since a moved case strands it. A card's `verify` is one of those
   claims, named at the present. An empty `## Goal` is refused too: the goal is read from it. The
   board's seat cannot enter plan mode; `/lead drop` first.
-- **Two shapes are refused, by name**: a schema-1 promise block and a `schema: 2` ledger. A signature over a
-  heading cannot mean the same over an id, so an older plan is rewritten with `plan write`
+- **Two shapes are refused, by name**: a schema-1 promise block and a `schema: 2` ledger, since a signature over a heading cannot mean the same over an id — rewrite with `plan write`.
 - The board refuses the model's `plan` `enter` while the session holds no card of its own: claim one first, so
-  the plan has a card to record it against, or the refusal names the way out. `/plan` and Shift+Tab are the
-  person's doors and are not gated.
+  the plan has a card to record it against. `/plan` and Shift+Tab are the person's doors and are not gated.
 - Plan mode has no shell on any platform: `bash` and PowerShell are both refused, and the `git` tool is how the mode reads the repository; read files with `read`, `grep`, `find`, and `ls`.
 - The browser review needs `serve` and a local browser, and a start it refused says why — serve's own
   reason, or the error a deferred module threw. Below 1180px the sections list folds above the document;
@@ -126,11 +127,10 @@ writing forced off. The mode is one record in a stack: it keeps a list of tools 
 
 ## Settings
 
-**The store's bound** is `bytefly.json`'s `plan` section: `keep` (the newest 100 per repository) and
-`maxAgeDays` (180), both over the plans no card waits on. It counts plans, not bytes: the report names what
-a sweep cannot remove, by kind, beside the store's size — the keys are in the
-[reference](../configuration.md#plan--the-stores-bound-and-the-entry-door), which also carries `enter`: whether the
-model's `enter` asks, and how long your answer lasts. `enabled: false` leaves `s`/`S` the only door.
+**The store's bound** is `bytefly.json`'s `plan` section: `keep` (the newest 100 per repository) and `maxAgeDays`
+(180), both over the plans no card waits on. It counts plans, not bytes: the report names what a sweep cannot
+remove, by kind, beside the store's size — the keys, and `enter`, are in the
+[reference](../configuration.md#plan--the-stores-bound-and-the-entry-door), and `enabled: false` leaves `s`/`S` the only door.
 
 ## Learn more
 
