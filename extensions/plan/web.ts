@@ -84,7 +84,9 @@ export interface PlanReviewSession {
  * it did not take: a `catch` can drop a reason without saying anything, and here the reason is
  * the whole answer.
  */
-export type PlanStart = { kind: "open"; session: PlanReviewSession } | { kind: "refused"; reason: string };
+export type PlanStart =
+	/** `revived`: a parked page was told a revision rather than a new one mounted for it. */
+	{ kind: "open"; session: PlanReviewSession; revived?: { rev: string } } | { kind: "refused"; reason: string };
 
 /** Per-session options for {@link PlanWebReview.start}. */
 export interface PlanReviewOptions {
@@ -128,6 +130,11 @@ export interface PlanWebReview {
 	start(cwd: string, plan: StoredPlan, options?: PlanReviewOptions): Promise<PlanStart>;
 	/** The session currently serving a review, if any. */
 	current(): PlanReviewSession | undefined;
+	/**
+	 * Whether a page a save parked is still open: a reader waiting for a revision, which the next
+	 * `present` for that file answers rather than re-asking in the terminal. Optional for a double.
+	 */
+	parkedFor?(path: string): boolean;
 	/**
 	 * End every page kept open for one plan: a decision that leaves the page behind.
 	 *
@@ -235,7 +242,7 @@ export function createPlanWebReview(store: PlanStore, deps: PlanWebReviewDeps): 
 			for (const [session, revive] of revivable) {
 				if (!session.parked || session.path !== plan.path) continue;
 				revive(plan, options);
-				return { kind: "open", session };
+				return { kind: "open", session, revived: { rev: pageRevision(plan.content) } };
 			}
 		}
 		// The prefix this call took, so a throw after the mount gives it back rather than leaving
@@ -392,7 +399,7 @@ export function createPlanWebReview(store: PlanStore, deps: PlanWebReviewDeps): 
 			// A comment frame names how many notes the plan now carries: a tab that already lists
 			// that many has nothing to fetch, and one that lists fewer re-reads.
 			announce({ kind: "comment", count: notes.length });
-			return { ok: true };
+			return { ok: true, rev: pageRevision(saved.plan.content) };
 		};
 
 		// One review, one prefix on the session's server: the id is the review's, so two
@@ -560,6 +567,10 @@ export function createPlanWebReview(store: PlanStore, deps: PlanWebReviewDeps): 
 
 	const current = (): PlanReviewSession | undefined => [...sessions].at(-1);
 
+	/** Whether a parked page is still open on this plan, which is what a publish asks first. */
+	const parkedFor = (path: string): boolean =>
+		[...revivable.keys()].some((one) => one.parked === true && one.path === path);
+
 	/**
 	 * End a page this session kept open for a plan.
 	 *
@@ -576,6 +587,7 @@ export function createPlanWebReview(store: PlanStore, deps: PlanWebReviewDeps): 
 	return {
 		start,
 		current,
+		parkedFor,
 		closeFor,
 		closeAll: async () => {
 			await teardown.close("plan", () =>

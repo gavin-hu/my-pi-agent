@@ -47,6 +47,10 @@ describe("a review's rounds", () => {
 		expect((await session.done).status).toBe("saved");
 		expect(session.parked).toBe(true);
 
+		// A parked page is the one a publish asks for, and only for its own plan.
+		expect(review.parkedFor?.(PATH)).toBe(true);
+		expect(review.parkedFor?.("/plans/another.md")).toBe(false);
+
 		// The model revises the plan and asks again: the same page, told the revision to read.
 		const events = await fetch(eventsUrl(session));
 		const frame = nextFrame(events.body);
@@ -57,6 +61,9 @@ describe("a review's rounds", () => {
 		if (again.kind !== "open") return;
 		expect(again.session).toBe(session);
 		expect(again.session.parked).toBe(false);
+		// The ask says it revived a page rather than opening one, and which revision it published:
+		// `present` reports the publish from this, not from a second probe of the same state.
+		expect(again.revived).toEqual({ rev: expect.any(String) });
 		expect(JSON.parse(await frame)).toEqual({ kind: "plan", rev: expect.any(String) });
 
 		// The round that follows ends the review like any other: one tab, two asks.

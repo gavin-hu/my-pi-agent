@@ -40,8 +40,16 @@ interface PlanReviewChoice {
 }
 
 /** What a review decided, and the plan state it decided on. */
+/** The revision a browser round published into a page that was already open. */
+export interface PublishedRevision {
+	/** The revision the page was told about, as `pageRevision` names one. */
+	rev: string;
+	/** The tab a reader is already in. */
+	url: string;
+}
+
 export type ReviewDecision =
-	| { action: "approve"; plan: StoredPlan; notes: PlanNote[] }
+	| { action: "approve"; plan: StoredPlan; notes: PlanNote[]; published?: PublishedRevision }
 	| {
 			action: "refine";
 			plan: StoredPlan;
@@ -50,6 +58,8 @@ export type ReviewDecision =
 			notes: PlanNote[];
 			/** True when the request came from the browser, which is reported differently. */
 			fromBrowser: boolean;
+			/** Set when the round published into a page that was already open. */
+			published?: PublishedRevision;
 	  }
 	| { action: "keep"; plan: StoredPlan }
 	/** Leave plan mode without approving; the plan file stays for a later review. */
@@ -178,13 +188,15 @@ export interface BrowserReviewOptions {
 	/** Whether this turn is answered from outside the terminal: no tab is opened for one. */
 	remote?: boolean;
 	/** Called once the server is listening and the browser was opened. */
-	onOpened?: (session: PlanReviewSession) => void;
+	onOpened?: (session: PlanReviewSession, published?: PublishedRevision) => void;
 	/** Called once when the page is up but no tab opened, with the launcher's reason and the URL. */
 	onOpenFailure?: (reason: string, url: string) => void;
 }
 
 /** What a browser review answered: its decision, or why no page started to make one. */
-export type BrowserReviewRun = { kind: "reviewed"; result: PlanReviewResult } | { kind: "refused"; reason: string };
+export type BrowserReviewRun =
+	| { kind: "reviewed"; result: PlanReviewResult; published?: PublishedRevision }
+	| { kind: "refused"; reason: string };
 
 /**
  * Open a browser review and wait for its outcome. A refusal carries the reason the page did not
@@ -215,9 +227,14 @@ export async function runBrowserReview(
 	}
 	if (started.kind === "refused") return { kind: "refused", reason: started.reason };
 	const session = started.session;
-	options.onOpened?.(session);
+	const published = started.revived === undefined ? undefined : { rev: started.revived.rev, url: session.url };
+	options.onOpened?.(session, published);
 	try {
-		return { kind: "reviewed", result: await session.done };
+		return {
+			kind: "reviewed",
+			result: await session.done,
+			...(published === undefined ? {} : { published }),
+		};
 	} finally {
 		// A save parks the page: the comments are the model's to work from, the tab stays where the
 		// reader left it, and the next `present` answers through it. Closing here would strand a
@@ -260,7 +277,10 @@ export async function reviewPlan(options: ReviewPlanOptions): Promise<ReviewDeci
 			...(baseline === undefined ? {} : { baseline }),
 			...(options.approval === undefined ? {} : { approval: options.approval }),
 		});
-		const choice = await askPlanReview(ctx, plan, model);
+		// A page a save parked is a reader waiting for this revision: the ask publishes into it instead
+		// of opening a screen they would have to leave to get back to the page they were reading.
+		const follows = web.parkedFor?.(plan.path) === true;
+		const choice = follows ? { action: "browser" as const } : await askPlanReview(ctx, plan, model);
 		baselines.markReviewed(plan.path, plan.content);
 
 		if (choice.action === "approve") return leave({ action: "approve", plan, notes: [] });
@@ -285,7 +305,13 @@ export async function reviewPlan(options: ReviewPlanOptions): Promise<ReviewDeci
 			...(baselineText === undefined ? {} : { baselineText }),
 			signal,
 			remote: isRemoteTurn(ctx),
-			onOpened: (session) => ctx.ui.notify(`Plan review: opened ${session.url}`, "info"),
+			onOpened: (session, published) =>
+				ctx.ui.notify(
+					published === undefined
+						? `Plan review: opened ${session.url}`
+						: `Plan review: rev ${published.rev} published to ${published.url}`,
+					"info",
+				),
 			// The tab is the step: if it did not come, the review waits on nobody, so the reason
 			// and the address go to the terminal the person is actually at.
 			onOpenFailure: (reason, url) =>
@@ -297,7 +323,12 @@ export async function reviewPlan(options: ReviewPlanOptions): Promise<ReviewDeci
 		}
 		const result = run.result;
 		if (result.status === "approved") {
-			return leave({ action: "approve", plan: result.plan, notes: result.notes });
+			return leave({
+				action: "approve",
+				plan: result.plan,
+				notes: result.notes,
+				...(run.published === undefined ? {} : { published: run.published }),
+			});
 		}
 		if (result.status === "saved") {
 			// A save with no comments asks for nothing, so it returns to the screen the
@@ -308,7 +339,14 @@ export async function reviewPlan(options: ReviewPlanOptions): Promise<ReviewDeci
 				plan = result.plan;
 				continue;
 			}
-			return { action: "refine", plan: result.plan, refinement, notes: result.notes, fromBrowser: true };
+			return {
+				action: "refine",
+				plan: result.plan,
+				refinement,
+				notes: result.notes,
+				fromBrowser: true,
+				...(run.published === undefined ? {} : { published: run.published }),
+			};
 		}
 		// Cancelled or the tab closed: the file may have been rewritten underneath,
 		// so re-read it before showing the screen again, and end any page left for it.

@@ -95,7 +95,7 @@ describe.skipIf(REVIEW_CHROME === undefined)("the review's comment drafts", () =
 			expect(await page.inputValue(".bf-composer textarea")).toBe("half a thought");
 
 			// Close the composer, edit the note, and a second composer is refused the same way.
-			await page.click(".bf-composer .bf-btn");
+			await page.click(".bf-composer__row .bf-btn");
 			await page.click(".bf-comment__actions button:nth-of-type(2)");
 			await page.fill(".bf-comment textarea", "edited");
 			await page.click('#plan .bf-block[data-line="4"] .bf-block__add');
@@ -129,6 +129,38 @@ describe.skipIf(REVIEW_CHROME === undefined)("the review's comment drafts", () =
 			expect(await page.$eval("#save", (node) => (node as unknown as { disabled: boolean }).disabled)).toBe(false);
 		} finally {
 			// The tab outlives this case's mount: park it before the server goes.
+			await page.goto("about:blank");
+			await local.close();
+		}
+	});
+
+	test("a reload puts the card back on the same words, not just the same block", async () => {
+		// The draft keeps the selection as offsets into the block's text as well as its line: two
+		// selections on one line are two anchors, and a card that came back under the block would be
+		// pointing at words the reader had not picked.
+		const local = await mountReview(REVIEW_PAGE);
+		const page = await openReview(browser, local.url);
+		try {
+			await page.evaluate(`(() => {
+				const wrap = document.querySelector('#plan .bf-block[data-line="1"]');
+				const walker = document.createTreeWalker(wrap, NodeFilter.SHOW_TEXT, null);
+				const node = walker.nextNode();
+				const range = document.createRange();
+				range.setStart(node, 0);
+				range.setEnd(node, Math.min(10, node.data.length));
+				const selection = window.getSelection();
+				selection.removeAllRanges();
+				selection.addRange(range);
+			})()`);
+			await page.click('#plan .bf-block[data-line="1"] .bf-block__add');
+			await page.waitForSelector(".bf-layer .bf-composer[data-offset]", { timeout: REVIEW_PAINT_MS });
+			const offsets = await page.getAttribute(".bf-layer .bf-composer", "data-offset");
+			await page.fill(".bf-composer textarea", "half a thought");
+			await page.reload();
+			await page.waitForSelector(".bf-layer .bf-composer", { timeout: REVIEW_PAINT_MS });
+			expect(await page.getAttribute(".bf-layer .bf-composer", "data-offset")).toBe(offsets);
+			expect(await page.inputValue(".bf-layer .bf-composer textarea")).toBe("half a thought");
+		} finally {
 			await page.goto("about:blank");
 			await local.close();
 		}
