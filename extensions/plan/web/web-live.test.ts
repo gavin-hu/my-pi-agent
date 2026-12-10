@@ -87,7 +87,8 @@ describe.skipIf(REVIEW_CHROME === undefined)("the live review", () => {
 			local.push("plan");
 			await awaitStatus(page, "The plan changed on disk; showing the new version.");
 			expect(await page.$$eval("#plan .bf-block", (nodes) => nodes.length)).toBe(5);
-			expect(await page.textContent("#step-count")).toBe("2/4 ticked");
+			// The step meter is gone; a frame still repaints the facts the page can measure.
+			expect(await page.textContent("#fact-size")).toContain("blocks");
 		} finally {
 			await local.close();
 		}
