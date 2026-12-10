@@ -195,6 +195,22 @@ describe("readBoardConfig", () => {
 			DEFAULT_BOARD_CONFIG,
 		);
 	});
+
+	test("reads board.gate as the repository's own gate, and states none until a file does", async () => {
+		const agentDir = temps.track(tempDir("pi-board-agent-"));
+		expect((await readBoardConfig(projectWith({}), { agentDir })).gate).toBeUndefined();
+		const declared = projectWith({ board: { gate: "  bun run check  " } });
+		// Trimmed, because a command a person wrote arrives with the spaces they typed.
+		expect((await readBoardConfig(declared, { agentDir })).gate).toBe("bun run check");
+	});
+
+	test("a gate that is not one line is no gate at all", async () => {
+		const agentDir = temps.track(tempDir("pi-board-agent-"));
+		for (const gate of ["", "   ", "make test\nrm -rf /", 42, ["bun", "test"]]) {
+			const cwd = projectWith({ board: { gate } });
+			expect((await readBoardConfig(cwd, { agentDir })).gate).toBeUndefined();
+		}
+	});
 });
 
 describe("boardConfigReader", () => {
