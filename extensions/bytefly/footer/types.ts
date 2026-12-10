@@ -154,14 +154,35 @@ export interface DelegationTotals {
 }
 
 /** One renderable piece of a line. */
+/**
+ * One reduction a cell can still make: the form it takes, and the rung the row adopts it at.
+ *
+ * A rung is a fact about the *reduction*, not about the cell — "the port loses its number" and "the
+ * cache rate goes" may share one, but a shallow chip and a deep path may not, which is what keeps a
+ * cell with eleven forms from spending the whole bar's slack before a cell with three takes its first
+ * step. `LADDER` in `config.ts` is the one table the rungs are read from.
+ */
+export interface Shift {
+	text: string;
+	rung: number;
+}
+
 export interface Segment {
 	id: string;
-	/** Higher numbers shrink and drop first. `1` is kept longest. */
-	weight: number;
-	/** Detailed to minimal forms; the last form is the floor. */
-	forms: string[];
-	/** Whether the segment may disappear once its last form is reached. */
-	droppable: boolean;
+	/** The cell as it starts: its widest form. */
+	text: string;
+	/**
+	 * Every reduction it may still make, in the order it makes them, and at most two on most cells: a
+	 * cell that shortened for ever would hoard the ladder while a shallower one vanished.
+	 */
+	shifts: readonly Shift[];
+	/**
+	 * The rung at which the cell leaves the row, or `null` to keep it at its last form for ever.
+	 *
+	 * `null` is a promise, not a default: the mode, the branch, the model, the gauge's percent and the
+	 * bar's three decisions cannot leave it, because nothing else states them.
+	 */
+	drop: number | null;
 	/** Styled separator printed before this segment when it is not first. */
 	separator: string;
 }
