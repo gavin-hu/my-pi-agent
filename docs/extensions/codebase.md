@@ -1,12 +1,12 @@
-# codebase — your checkout in a browser: the tree at `/browse`, the diff at `/review`
+# codebase — your checkout in a browser: one page, two drawings
 
 <img src="../../assets/screens/file-browse.png" alt="The tree beside a rendered Markdown file: a collapsible rail, the document's path, kind, size and date above its card, and the quick open in the header" width="1280" height="1099">
 
-Two views of one working directory on the session's one port: **Browse** reads the tree and its
-files, **Review** reads a branch, the index or the worktree as a diff you comment on line by line.
-Neither writes to your tree — a comment is a draft until you send it, and a send is a transcript
-line. `/browse` serves the tree, `/review` the diff, and `code_review` is the model's side of the
-review: open, read, and close.
+**Browse** and **Review** are two drawings of one working directory on the session's one port: the
+first reads the tree and its files, the second a branch, the index or the worktree as a diff you
+comment on line by line. Neither writes to your tree — a comment is a draft until you send it, and a
+send is a transcript line. Both answer at `/codebase`, with a switch in the control row between
+them, and `/files` and `/review` still land on it.
 
 ## What you can do
 
@@ -15,8 +15,8 @@ review: open, read, and close.
 | Open the tree at the working directory | `/browse`; `/browse @<file>` for one file; `/browse <path>` for a subdirectory |
 | Jump to a file | `Ctrl+K` (`Cmd+K`), then type part of the path |
 | Read Markdown as a page | click the file; the head's strip switches to the raw view |
-| See what a file is | the row above it: its path, kind, size and date |
-| See how much is uncommitted | the **changes** tag in the header |
+| Open a changed file's diff | the `⋯` menu's **view diff** — drawn only for a file the change index names |
+| See how much is uncommitted | the **changes** tag in the header, which the review's end of the switch counts too |
 | Copy a line reference | select lines, then the `⋯` menu's copy reference |
 | Sort a folder | the Name / Size / Modified headers |
 | Review everything uncommitted, branch included | `/review`, or `code_review` with `action: "open"` |
@@ -76,7 +76,6 @@ search, **All** / **Commented**, one row each — beside the diff's column. A co
 until **Send feedback** sends it, which also writes the one you are typing; **reply** keeps a
 comment under its comment, one level deep. It follows its own stream, so a write in one tab
 repaints the others, and the last tab leaving ends it 1.5 s later so a reload fits.
-
 **One file at a time.** `?file=<path>` narrows the review page to one file; the head's **view
 file** serves the whole file at `/codebase/review/file?…&line=<n>` — only a listed path, under the reviewed
 checkout, in the kit's counted code panel, the same body the browse page draws. A truncated,
@@ -86,7 +85,8 @@ review's.
 **The browse page.** Under `/codebase/`: a listing and the tree, a file page (`?raw=1` for source),
 raw bytes, the page's JSON calls, and `/codebase/events` for live status — one stream for both
 drawings. `/files/…` and `/review/…` still land: they answer `302` to the page, keeping the query
-(and so a review's token). Markdown renders with raw
+(and so a review's token). A changed file's `⋯` menu crosses to its diff, and only a file the
+change index names gets that link. Markdown renders with raw
 HTML allowlisted; code is tokenized for JavaScript/TypeScript, JSON, CSS, HTML, shell, Python,
 Java, YAML and SQL, in the one counted panel the review's file view draws too. An open page
 patches its tags and row markers from the stream — branch, change markers, the reload hint.
@@ -115,7 +115,7 @@ delete and a mark land anyway. A deleted line's ref says `path:5 (old)`.
 - Loopback only. The browse page carries no token: any process running as you can read what it
   serves, as it could from the filesystem, and what bounds it is the root, a server answering only
   `GET` and `HEAD`, and the `Host` allowlist, with no CORS headers.
-- **One switch for both pages.** `/bytefly` toggles `codebase`; with it off neither `/browse` nor
+- **One switch for both drawings.** `/bytefly` toggles `codebase`; with it off neither `/browse` nor
   `/review` is registered.
 
 ## Settings
