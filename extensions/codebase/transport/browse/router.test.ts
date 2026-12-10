@@ -1,9 +1,8 @@
 /**
  * The transport capability: request routing and its guards, the loopback server and its live
  * stream, and the status snapshot/channel. The `/browse` command's surface is `../command.test.ts`.
- *
- * Routers are driven directly for request shapes; the loopback cases open a real socket.
- * The live channel uses an injected ticker, so no test waits on a wall clock.
+ * Routers are driven directly for request shapes and the loopback cases open a real socket; the
+ * live stream ticks on an injected timer, so no case waits on a wall clock.
  */
 
 import { afterAll, afterEach, describe, expect, test } from "bun:test";
@@ -15,6 +14,7 @@ import { createGitDiff, type DiffList, type GitDiffProvider } from "../../diff/r
 import { changeIndexOf, createLiveStatus } from "./live.ts";
 import { handleRequest, type ServeContext } from "./router.ts";
 import { FILES_BASE, type FileServer } from "./server.ts";
+import { BROWSE } from "../../shell/views.ts";
 import type { ServeResponse } from "../../../../lib/surface/http/index.ts";
 import { createFakePi } from "../../../../test/helpers/fakes.ts";
 import { makeClock } from "../../../../test/helpers/clock.ts";
@@ -126,8 +126,8 @@ describe("request routing", () => {
 		expect(text(failing)).not.toContain('class="bf-tag browse-git');
 	});
 
-	test("serves /app.js, /theme.js, the tree API, and no favicon", async () => {
-		const app = await handleRequest(context(), "GET", "/app.js", {});
+	test("serves the view script, /theme.js, the tree API, and no favicon", async () => {
+		const app = await handleRequest(context(), "GET", BROWSE.client, {});
 		expect(app.status).toBe(200);
 		expect(app.headers["Content-Type"]).toContain("text/javascript");
 
@@ -212,7 +212,7 @@ describe("request guards", () => {
 		expect(page.headers["Content-Security-Policy"]).toContain("frame-ancestors 'none'");
 		expect(page.headers["X-Frame-Options"]).toBe("DENY");
 
-		for (const route of ["/app.js", "/theme.js"]) {
+		for (const route of [BROWSE.client, "/theme.js"]) {
 			const script = await handleRequest(context(), "GET", route, {});
 			expect(script.headers["Content-Security-Policy"], route).toContain("frame-ancestors 'none'");
 			expect(script.headers["X-Frame-Options"], route).toBe("DENY");
@@ -582,7 +582,7 @@ describe("loopback server", () => {
 		// claim, and it is meant to fail when the prefix moves.
 		server = await servePage(fixture.root, DEFAULT_CONFIG);
 		expect(new URL(server.url).pathname).toBe("/files/");
-		expect(await (await fetch(server.url)).text()).toContain('<script src="/files/app.js"');
+		expect(await (await fetch(server.url)).text()).toContain(`<script src="/files${BROWSE.client}"`);
 	});
 
 	test("leaves the origin's root to the other pages, and redirects a bare prefix", async () => {

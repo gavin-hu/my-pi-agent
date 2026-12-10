@@ -30,7 +30,7 @@ import { handleRequest, type ServeContext } from "./router.ts";
 import { BROWSE } from "../../shell/views.ts";
 
 /** The prefix this page claims from the session's server, and every URL it emits uses. */
-export const FILES_BASE = BROWSE.prefix;
+export const FILES_BASE = BROWSE.legacy;
 
 /** The readers built for one root: the header's git context, and the change list's. */
 export interface RootReaders {

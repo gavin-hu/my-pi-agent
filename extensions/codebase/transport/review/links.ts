@@ -15,7 +15,7 @@ import { type ReviewPreset, type ReviewScope, wireSide } from "../../diff/scope.
 import { REVIEW } from "../../shell/views.ts";
 
 /** The prefix the page claims from the session's server. */
-export const REVIEW_BASE = REVIEW.prefix;
+export const REVIEW_BASE = REVIEW.legacy;
 
 /** The query a comparison rides: its word when one names it, else the two sides it compares. */
 export function scopeQuery(scope: ReviewScope, preset?: ReviewPreset): Record<string, string> {

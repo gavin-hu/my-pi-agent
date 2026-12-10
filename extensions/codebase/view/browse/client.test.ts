@@ -11,6 +11,7 @@ import { LIVE_CLIENT_JS } from "./live-client.ts";
 import { PALETTE_CLIENT_JS } from "./palette.ts";
 import { TREE_CLIENT_JS } from "./tree.ts";
 import { handleRequest } from "../../transport/browse/router.ts";
+import { BROWSE } from "../../shell/views.ts";
 
 describe("browser script", () => {
 	test("ships two scripts that parse", () => {
@@ -92,7 +93,7 @@ describe("browser script", () => {
 
 	test("serves the client as a no-store script and the theme bootstrap before paint", async () => {
 		const root = "/srv/aurora";
-		const script = await handleRequest({ root, base: "", config: DEFAULT_CONFIG }, "GET", "/app.js", {});
+		const script = await handleRequest({ root, base: "", config: DEFAULT_CONFIG }, "GET", BROWSE.client, {});
 		expect(script.status).toBe(200);
 		expect(script.headers["Content-Type"]).toContain("text/javascript");
 		expect(script.headers["Cache-Control"]).toBe("no-store");

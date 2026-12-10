@@ -25,6 +25,7 @@ import {
 	UNDER_FILES,
 } from "../../../../test/helpers/file-browse-view.ts";
 import { renderChanges } from "../../shell/chrome.ts";
+import { BROWSE } from "../../shell/views.ts";
 import { CLIENT_JS } from "./client.ts";
 import { hrefFor, renderErrorPage } from "./html.ts";
 import { renderMarkdown } from "./markdown.ts";
@@ -336,7 +337,7 @@ describe("a page served under a prefix", () => {
 		const html = filePage("sub/b.md", textView(["x"]), { base: "/files" });
 		expect(html).toContain('<html lang="en" data-base="/files">');
 		expect(html).toContain('<script src="/files/theme.js"></script>');
-		expect(html).toContain('<script src="/files/app.js" defer></script>');
+		expect(html).toContain(`<script src="/files${BROWSE.client}" defer></script>`);
 	});
 
 	test("writes the tree, the thumbnails, and the breadcrumbs under it", () => {

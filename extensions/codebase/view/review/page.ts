@@ -411,7 +411,7 @@ ${tabStrip({
 
 ${keysSheet(REVIEW_KEYS)}
 <script type="application/json" id="rv-data">${island}</script>
-<script src="${escapeHtml(base)}/client.js" defer></script>`;
+<script src="${escapeHtml(base)}${REVIEW.client}" defer></script>`;
 	return String(
 		pageFrame({
 			doc: {
