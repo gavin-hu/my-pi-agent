@@ -217,16 +217,25 @@ describe("the notes column", () => {
 	test("is a third track at the desk, and gives the pane its width up below it", () => {
 		expect(WEB_NOTES_CSS).toContain(".bf-app__body--notes{grid-template-columns:232px minmax(0,1fr) 320px}");
 		// The narrower answer: two tracks and an absolute column, with the pane padded by its width.
-		const narrow = WEB_NOTES_CSS.slice(WEB_NOTES_CSS.indexOf("@media (max-width:1359px)"));
+		// Between the collapse and the desk the rail keeps its column and the notes are raised; below
+		// the collapse the rows belong to the page, which is the one that has a third region.
+		const narrow = WEB_NOTES_CSS.slice(WEB_NOTES_CSS.indexOf("@media (min-width:861px) and (max-width:1359px)"));
 		expect(narrow).toContain("grid-template-columns:232px minmax(0,1fr)");
 		expect(narrow).toContain(".bf-app__body--notes>.bf-pane{padding-right:330px}");
 		expect(narrow).toContain("position:absolute");
+		expect(WEB_NOTES_CSS).not.toContain("@media (max-width:860px)");
 	});
 
 	test("is a row under the plan on a phone, and not on paper at all", () => {
 		const phone = WEB_NOTES_CSS.slice(WEB_NOTES_CSS.indexOf("@media (max-width:640px)"));
-		expect(phone).toContain("grid-template-rows:min-content minmax(0,1fr) auto");
 		expect(phone).toContain("position:static");
+		// A shut fold is one row at every width, and the rail inside it is not laid out at all.
+		expect(WEB_NOTES_CSS).toContain(
+			".bf-app__body--notes .bf-app__sidebar:not([open]){max-height:44px;overflow:hidden}",
+		);
+		expect(WEB_NOTES_CSS).toContain(
+			".bf-app__body--notes .bf-app__sidebar:not([open]) .bf-rail{display:none!important}",
+		);
 		expect(phone).toContain("padding-right:0");
 		expect(WEB_NOTES_CSS).toContain("@media print{.bf-app__aside{display:none}}");
 	});
