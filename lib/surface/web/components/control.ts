@@ -22,6 +22,11 @@ export const WEB_CONTROL_CSS = `/* A button is the only boxed element on a page:
 .bf-btn--danger:hover{border-color:var(--danger);background:var(--danger);color:var(--on-accent)}
 .bf-btn--ghost{border-color:transparent;border-bottom-width:0;background:none;padding:0;font:inherit;letter-spacing:normal;text-transform:none;color:inherit}
 .bf-btn--ghost:hover{color:var(--accent);background:none}
+/* The theme toggle is the design page's one control that is a shape as well as a word: a pill in a
+   rounded track, not a boxed button. One glyph, so the pill is the button's own ends rather than a
+   segment of two — the ids and the pressed state the shared script reads are untouched. */
+.bf-theme-toggle{border-radius:var(--radius-pill);padding:0 10px;background:var(--surface)}
+.bf-theme-toggle:hover{background:var(--accent-soft);border-color:var(--border)}
 .bf-btn--icon{min-width:30px;text-align:center;line-height:1}
 /* The inline action: a row's Copy, Resolve or Delete sits inside the row's own line height, so
    it is the button at the size of the text it acts on rather than the page's control size. */

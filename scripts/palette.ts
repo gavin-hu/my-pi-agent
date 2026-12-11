@@ -93,7 +93,7 @@ const SITE: readonly Copy[] = [
 	["--warning-soft", "--search-soft"],
 	["--danger", "--danger"],
 	["--danger-soft", "--danger-soft"],
-	["--gold", "--accent-alt"],
+	["--mark", "--accent-alt"],
 	["--code-text", "--accent-2"],
 	["--scrim", "--scrim"],
 	["--shadow", "--shadow-1"],

@@ -12,9 +12,13 @@ export const WEB_IDENTITY_CSS = `.bf-brand{position:relative;display:inline-flex
 .bf-mark__top{fill:var(--accent)}
 .bf-mark__bottom{fill:var(--accent-alt)}
 /* The mark's rule is the signature's first home: out of flow under the mark, so an identity
-   row that wraps at 860 cannot stretch it into a bar beside the path. */
-.bf-brand__rule{position:absolute;left:0;top:100%;margin-top:4px;width:18px;height:2px;background:linear-gradient(90deg,var(--accent) 0 12px,var(--accent-alt) 12px 18px)}
-.bf-wordmark{color:var(--text)}
+   row that wraps at 860 cannot stretch it into a bar beside the path. It is the brand gradient at
+   the mark's own width, which is the same two ink families the rule used to draw as two hard stops. */
+.bf-brand__rule{position:absolute;left:0;top:100%;margin-top:4px;width:18px;height:2px;background:var(--gradient-brand)}
+/* The wordmark is the gradient clipped to the glyphs, in the design page's own order, and its
+   colour is the fallback: a reader whose browser cannot clip text — or whose media dropped the
+   gradient in media.ts — reads --text on the page's plane, never an empty rectangle. */
+.bf-wordmark{color:var(--text);background:var(--gradient-brand);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
 .bf-title{margin:0;font-weight:var(--fw-semibold);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .bf-context{font-family:var(--font-mono);font-size:var(--fs-sm);color:var(--muted);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 /* The page's subject: the identity row's splitter, and the one label it truncates. RTL keeps the

@@ -127,7 +127,7 @@ describe("web components", () => {
 			".bf-md table{margin:0;border-collapse:collapse;table-layout:auto;width:100%;",
 		);
 		expect(WEB_COMPONENTS_CSS).toContain(".md-table-frame{position:relative");
-		expect(WEB_COMPONENTS_CSS).toContain(".bf-md .md-table-wrap{overflow-x:auto;");
+		expect(WEB_COMPONENTS_CSS).toContain(".bf-md .md-table-wrap{border:1px solid var(--border)");
 	});
 
 	test("draws the task checkbox so a done item can be green", () => {
@@ -278,7 +278,7 @@ describe("web markup", () => {
 		}
 	});
 
-	test("paints each icon with its own appearance's accent and gold", () => {
+	test("paints each icon with its own appearance's accent and mark", () => {
 		const [dark = "", light = ""] = iconSvgs(markIcon());
 		expect(dark).toContain(WEB_THEME_TOKENS.dark["--accent"]);
 		expect(dark).toContain(WEB_THEME_TOKENS.dark["--accent-alt"]);

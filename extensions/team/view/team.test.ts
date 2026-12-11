@@ -266,7 +266,9 @@ describe.skipIf(CHROME === undefined)("the Team tab's ink", () => {
 			expect(rows[family] ?? 0, family).toBeGreaterThan(0);
 		}
 		expect(bottoms.filter((name) => name.includes(".bf-row"))).toEqual([]);
-		// A tag is a chip in a sentence here, not a path in a list: no bar, no rule.
+		// A tag is a chip in a sentence here, not a path in a list: no bar, no rule — on a caption either.
+		// A rail beside a head was tried and dropped: it drew the lane's role as a margin and made the
+		// board read as a stack of tabs, so the tone is the rule under the word and nothing else.
 		expect(lefts).toEqual([]);
 	});
 

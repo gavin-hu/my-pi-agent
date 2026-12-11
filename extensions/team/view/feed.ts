@@ -97,6 +97,9 @@ const feedTemplate = String.raw`(function () {
   /** One message whose debt the pane draws. */
   function mailRow(message) {
     var row = el("li", "bf-row " + N.mail);
+    // A mail row is its own sheet, so it takes the design page's brand rule the way a plan card does:
+    // one attribute on the card that asked for it, and the lane's notes keep their paper alone.
+    row.setAttribute("data-rule", "brand");
     // The paper is the accent and the kind is a word on the line: a glyph would be the third
     // time this card said what it is.
     var body = el("div", N.mailBody);
