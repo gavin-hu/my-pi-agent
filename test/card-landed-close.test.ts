@@ -181,18 +181,18 @@ describe("a card's landing closes the plan it records", () => {
 		expect(ledgerAt(path).closed).toBeUndefined();
 	});
 
-	test("a legacy numbered close still reads, and a re-save carries it through", async () => {
+	test("a close rides through a re-save, and a numbered one is no longer read", async () => {
 		const { tool, ctx } = await planSession();
 		const path = await savedPlan(tool, ctx);
 
-		// A close written before digests named positions. Rewriting the stored block is the only way
-		// to hold one: nothing in this build writes a number any more.
-		const legacy = readFileSync(path, "utf-8").replace(
+		// The close the build writes: a claim named by the digest of its words. Rewriting the stored
+		// block is the only way to hold one here, because nothing in the build closes a plan.
+		const closed = readFileSync(path, "utf-8").replace(
 			/("schema": \d+)/,
-			`$1,\n  "closed": { "at": "2026-10-01T09:00:00.000Z", "unproven": [1] }`,
+			`$1,\n  "closed": { "at": "2026-10-01T09:00:00.000Z", "unproven": ["a1b2c3d"] }`,
 		);
-		writeFileSync(path, legacy);
-		expect(ledgerAt(path).closed).toEqual({ at: "2026-10-01T09:00:00.000Z", unproven: [1] });
+		writeFileSync(path, closed);
+		expect(ledgerAt(path).closed).toEqual({ at: "2026-10-01T09:00:00.000Z", unproven: ["a1b2c3d"] });
 
 		// The sign rewrites the ledger around the close: an approval is not a close answered differently.
 		const shown = await callTool(
@@ -203,7 +203,13 @@ describe("a card's landing closes the plan it records", () => {
 		expect(shown.isError).toBeUndefined();
 		const signed = await callTool(tool, { action: "approve", plan_path: path }, ctx);
 		expect(signed.isError).toBeUndefined();
-		expect(ledgerAt(path).closed).toEqual({ at: "2026-10-01T09:00:00.000Z", unproven: [1] });
+		expect(ledgerAt(path).closed).toEqual({ at: "2026-10-01T09:00:00.000Z", unproven: ["a1b2c3d"] });
+
+		// A number named a position, and schema 5 does not read one: the file is refused by the
+		// entry, which is how a stored plan learns the format rather than being guessed at.
+		const numbered = readFileSync(path, "utf-8").replace(/"unproven":\s*\[[^\]]*\]/, '"unproven": [1]');
+		writeFileSync(path, numbered);
+		expect(() => ledgerAt(path)).toThrow(/not a 7-hex digest/);
 	});
 });
 
