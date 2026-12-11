@@ -426,6 +426,7 @@ export const EXTENSION_SUITES: Record<string, readonly string[]> = {
 		"review-publish",
 		"review/model",
 		"render/dialog",
+		"render/note-composer",
 		"render/primitives",
 		"render/rows",
 		"render/tui",
