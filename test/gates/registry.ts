@@ -16,6 +16,7 @@ import { caseBudget } from "./rules/case-budget.ts";
 import { changelogNotes } from "./rules/changelog-notes.ts";
 import { configDocs } from "./rules/config-docs.ts";
 import { conventions } from "./rules/conventions.ts";
+import { deferrals } from "./rules/deferrals.ts";
 import { docCounts } from "./rules/doc-counts.ts";
 import { docLinks } from "./rules/doc-links.ts";
 import { docTables } from "./rules/doc-tables.ts";
@@ -60,6 +61,7 @@ export const LAWS: readonly Law[] = [
 	changelogNotes,
 	configDocs,
 	conventions,
+	deferrals,
 	docCounts,
 	docLinks,
 	docTables,

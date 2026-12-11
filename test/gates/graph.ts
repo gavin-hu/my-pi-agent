@@ -24,6 +24,13 @@ export interface Edge {
 	readonly specifier: string;
 	/** Whether this edge loads a value: false for a type-only form, which costs nothing at register. */
 	readonly loadsValue: boolean;
+	/**
+	 * Whether the edge is a dynamic `import()`: the one form that loads after the module initialises.
+	 *
+	 * `loadsValue: false` covers two unlike things — a type-only form, which `tsc` erases, and this — so
+	 * a rule asking "is this a deferral" asks here rather than inferring it from `loadsValue`.
+	 */
+	readonly deferred: boolean;
 }
 
 /** One parse per file per tree: a closure walks the same module many times. */
@@ -48,9 +55,9 @@ function parseEdges(tree: Tree, path: string, staticOnly: boolean): Edge[] {
 	const file = ts.createSourceFile(path, text, ts.ScriptTarget.Latest, true, ts.ScriptKind.TS);
 	const found: Edge[] = [];
 	const lineOf = (node: ts.Node): number => file.getLineAndCharacterOfPosition(node.getStart(file)).line + 1;
-	const record = (node: ts.Node, literal: ts.Node | undefined, loadsValue = true): void => {
+	const record = (node: ts.Node, literal: ts.Node | undefined, loadsValue = true, deferred = false): void => {
 		if (literal !== undefined && ts.isStringLiteralLike(literal)) {
-			found.push({ line: lineOf(node), specifier: literal.text, loadsValue });
+			found.push({ line: lineOf(node), specifier: literal.text, loadsValue, deferred });
 		}
 	};
 	const visit = (node: ts.Node): void => {
@@ -62,7 +69,7 @@ function parseEdges(tree: Tree, path: string, staticOnly: boolean): Edge[] {
 				callee.kind === ts.SyntaxKind.ImportKeyword ||
 				(ts.isIdentifier(callee) && callee.text === "require") ||
 				(ts.isPropertyAccessExpression(callee) && callee.name.text === "require");
-			if (dynamic) record(node, node.arguments[0]);
+			if (dynamic) record(node, node.arguments[0], true, true);
 		}
 		ts.forEachChild(node, visit);
 	};

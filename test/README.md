@@ -666,7 +666,6 @@ test/
   test/card-landed-close.test.ts       # a card's merge closes the plan it records, and nothing else does
   test/changelog-growth.test.ts        # a changelog only grows: one bullet per card a release landed
   test/command-doors.test.ts           # a backticked slash-command in the tree's prose is one that exists
-  test/deferrals.test.ts               # one deferral site per module an entry defers, and the row naming its card
   test/dependencies.test.ts            # a runtime dependency must not load when an extension registers
   test/doctor-skill.test.ts            # the `doctor` skill's structure
   test/effects.test.ts                 # the effect table against the tools that exist, and each mode against the list it replaced

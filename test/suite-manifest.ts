@@ -801,7 +801,6 @@ export const ROOT_SUITES: readonly string[] = [
 	"card-landed-close",
 	"changelog-growth",
 	"command-doors",
-	"deferrals",
 	"dependencies",
 	"doctor-skill",
 	"effects",

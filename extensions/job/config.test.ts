@@ -155,7 +155,7 @@ describe("job config bounds", () => {
  * `job` and `watch` read two sections of one file and both start their load at the same session
  * start, so the module is imported once and every half awaits that one promise: a second
  * `import()` in the same tick is how a half-initialised namespace gets read (#1193). The site
- * count is `test/deferrals.test.ts`'s; these are the promise and the seam.
+ * count is the `deferrals` law's; these are the promise and the seam.
  */
 describe("the shared document load", () => {
 	test("one load answers every caller", async () => {

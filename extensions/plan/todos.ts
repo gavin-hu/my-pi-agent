@@ -199,7 +199,7 @@ export function unmarkedSteps(path: string, steps: readonly PlanStep[], todos: r
  *
  * `lib/record/todo/replay.ts` is deferred rather than registered: a session that never approves a
  * plan should not pay for it, and a second `import()` of it in another module of this entry could
- * read a half-initialised namespace (`test/deferrals.test.ts`). So every caller awaits this.
+ * read a half-initialised namespace (`test/gates/rules/deferrals.ts`). So every caller awaits this.
  */
 export async function branchTodos(entries: Iterable<unknown>): Promise<TodoItem[]> {
 	const { lastList } = await import("../../lib/record/todo/replay.ts");

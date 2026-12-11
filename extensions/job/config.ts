@@ -7,7 +7,7 @@
  * Two `import()`s of one module in one tick are how a half-initialised namespace gets read:
  * `loadConfigSection` is hoisted and answers while the module's own `const`s are still
  * uninitialised, so `/jobs` died with "Cannot access 'SHARED_CONFIG_FILE' before
- * initialization" (card #1193). `test/deferrals.test.ts` fails a second site.
+ * initialization" (card #1193). The `deferrals` law fails a second site.
  */
 
 import { clampInteger, cleanString } from "../../lib/base/value.ts";
