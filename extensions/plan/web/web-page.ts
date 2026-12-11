@@ -80,7 +80,7 @@ ${WEB_LAYER_CSS}
 .review-finish strong{color:var(--text);font-weight:var(--fw-semibold)}
 /* Review panel: the facts that role is owed, the view switch with its caption and count, the
    reader's finish block, the section outline, then the keys. */
-.review-panel{display:flex;flex-direction:column;gap:var(--space-3);padding:var(--space-4) var(--space-4) var(--space-2)}
+.review-panel{display:flex;flex-direction:column;gap:var(--space-3);padding:var(--space-4) 0 var(--space-2)}
 /* The rail is two parts: what a reader can still reach with the outline shut — the facts, the
    switch and its count, the finish block — and then the sections list they fold away. The shell
    collapses the sidebar into a band at 1180, so while the list owned the switch a folded list
@@ -92,6 +92,10 @@ ${WEB_LAYER_CSS}
 /* The shell closes a rail's head with a rule; here the finish block is a card of its own, and a rule
    under it read as that card's second edge. The air parts the rail's two parts instead (card 1515). */
 .bf-rail__head:has(.review-panel--head){border-bottom:0}
+/* One inset for the rail's three parts: the shell's 12 is the whole inset, so the head panel carries
+   no inline padding of its own (it would be a second 16 inside the head's 12), and the list joins the
+   head and the foot on that same edge. */
+#review-sections .bf-rail__list{padding:var(--space-2) var(--space-3)}
 .review-outline .review-sections{display:flex;flex-direction:column;min-height:0}
 .review-outline .review-sections>.review-panel+.review-panel{padding-top:var(--space-3)}
 /* The kit's open glyph reads the sidebar's own open attribute; here the disclosure is the nested
@@ -117,29 +121,20 @@ ${WEB_LAYER_CSS}
 .review-note{margin:0;color:var(--muted);font-size:var(--fs-xs);line-height:var(--lh-relaxed)}
 .review-note[hidden]{display:none}
 .review-nav{min-width:0}
-.review-nav__title{margin:0;font:var(--fw-semibold) var(--fs-sm) var(--font-ui);color:var(--muted)}
+/* The caption is the list's first row: the same 32px rhythm, a token line height. */
+.review-nav__title{display:flex;align-items:center;min-height:32px;margin:0;font:var(--fw-semibold) var(--fs-sm)/var(--lh-snug) var(--font-ui);color:var(--muted)}
 .review-nav ul{list-style:none;margin:0;padding:0}
-.review-nav a{display:flex;align-items:baseline;gap:var(--space-2);padding:4px 8px;border-radius:var(--radius-sm);color:var(--muted);font-size:var(--fs-sm);line-height:var(--lh-snug)}
+.review-nav a{display:flex;align-items:center;gap:var(--space-2);min-height:32px;padding:0 8px;border-radius:var(--radius-sm);color:var(--muted);font-size:var(--fs-sm);line-height:var(--lh-snug)}
 /* A hover is a wash beside the current row, not the current row's own paper: the accent wash marks
    what is selected, and the accent on it was the same 4.27:1 the pressed segment wore. */
 .review-nav a:hover{background:var(--surface);color:var(--text);text-decoration:none}
 .review-nav a[aria-current="true"]{background:var(--accent-soft);color:var(--text);font-weight:var(--fw-semibold)}
 .review-nav__link{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-/* The spine (card 1515): a section's row is as tall as the section is long, so the rail answers both
-   of a reader's questions at once — how long is this, and where am I. The floor is 24px, the row's own
-   4px padding either side of a 16px line box: a lower floor leaves the smallest section's label touching the
-   row below it, which draws the ratio at the text's expense. The ceiling is 120px, five floors, so one
-   long section cannot push the list past the rail. The rule down the left is what makes the heights
-   read as one bar rather than as gaps. */
-.review-nav{--spine-floor:24px;--spine-ceiling:120px;--size:0}
+/* One row height, not a spine (card 1631 reverses 1515): the outline is a list to navigate and the
+   size is the number beside the name, so every row keeps one rhythm instead of drawing each
+   section's length as its height. */
 .review-nav__size{flex:0 0 auto;margin-left:auto;font:var(--fs-xs) var(--font-ui);color:var(--muted);font-variant-numeric:tabular-nums}
 .review-nav a[aria-current="true"] .review-nav__size{color:var(--text)}
-@media (min-width:1181px){
-.review-nav ul{border-left:2px solid var(--border)}
-.review-nav li[data-size]{height:clamp(var(--spine-floor),calc(6px + var(--size) * 6px),var(--spine-ceiling))}
-.review-nav li[data-size]>a{align-items:flex-start;height:100%;padding-top:4px;border-radius:0}
-.review-nav li[data-size]>a:hover{background:transparent}
-}
 .review-nav__count{flex:0 0 auto;min-width:18px;padding:0 5px;border-radius:var(--radius-badge);background:var(--accent-soft);color:var(--text);font:var(--fs-xs)/18px var(--font-ui);text-align:center}
 /* A section that shrank since the last review: how many blocks it no longer holds. Same badge
    as the comment count, quieter, because it is a fact about the document rather than something
