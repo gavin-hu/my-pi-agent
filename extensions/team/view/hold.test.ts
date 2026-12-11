@@ -182,15 +182,20 @@ describe.skipIf(BOARD_CHROME === undefined)("what a frame leaves alone", () => {
 			await selectTitle(page, "2");
 			const before = await selectedText(page);
 			expect(before.length).toBeGreaterThan(0);
+			// The card's face is read before the write, because the fixture seeds card 1 with a note: an
+			// absolute "1 note" is a count no write can reach, and waiting for it passed only while the read
+			// raced ahead of the frame and saw the document as it was before the write — vacuous alone, a
+			// permanent miss once the frame landed first (2026-12-11: 25s twice under `bun run check`).
+			const notesBefore = await page.textContent('[data-card="1"] .board-row__notes');
 			await board.store.mutate("1", { kind: "note", text: "read by a peer" }, LEAD, clock.now() + 2_000);
-			// The written card's own face says the frame landed: its note count is one now.
+			// The written card's own face says the frame landed: its note count moved.
 			await page.waitForFunction(
-				(card) => {
+				({ card, was }) => {
 					const doc = globalThis as unknown as { document: HoldDoc };
 					const notes = doc.document.querySelector(`[data-card="${card}"] .board-row__notes`);
-					return notes?.textContent === "1 note";
+					return notes?.textContent !== was;
 				},
-				"1",
+				{ card: "1", was: notesBefore },
 				{ timeout: PAINT_MS },
 			);
 			// The neighbour is the node it was, and the reader's selection is still on it.
