@@ -36,7 +36,7 @@ import type { Claims } from "./claims.ts";
 import { type SessionName, type TeamStanding, type TeamState, whoAt } from "../../../lib/record/team/who.ts";
 import { liveLabelOf } from "../../../lib/record/team/round-text.ts";
 import type { HolderFact } from "./answer.ts";
-import { type BoardStore, type MutateResult, openBoard, primeRuleGuard, staleRuleOn } from "./door.ts";
+import { type BoardStore, type MutateResult, openBoard, openRound, primeRuleGuard, staleRuleOn } from "./door.ts";
 
 /**
  * What a session is called, and how a line says where it stands on the team.
@@ -351,13 +351,11 @@ export function openBoardSession(pi: ExtensionAPI, options: BoardSessionOptions)
 		},
 		rules: () => staleRuleOn(options.fingerprint),
 		busDir(cwd) {
-			// The bus's location is the platform's answer, not this session's — and it is asked with
-			// `import()` for the reason this module defers every read: a static import of it put the
-			// whole store-topology leaf, and the bus's file layer behind it, in this entry's graph.
-			return rememberLoad(busDirs, cwd, async () => {
-				const { openTeamStore } = await import("../../../lib/record/team/open.ts");
-				return (await openTeamStore(pi, cwd, agentDir ?? getAgentDir())).dir;
-			});
+			// The bus's location is the round's root, which is the store's — asked through the one module of
+			// this entry that defers the open, so two `import()`s cannot read a half-initialised namespace
+			// (#1193). It is not the store itself: a store that cannot open must not cost a session its
+			// roster.
+			return rememberLoad(busDirs, cwd, async () => (await openRound(pi, cwd, agentDir ?? getAgentDir())).dir);
 		},
 		async roster(cwd) {
 			// Loaded where it is read, like every other read here: a static import of the record

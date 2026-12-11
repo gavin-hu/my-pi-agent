@@ -29,7 +29,7 @@
  * its question.
  */
 
-import { dirname, join, relative } from "node:path";
+import { relative } from "node:path";
 import { isContainedPlan, resolvePlanArg } from "../plans/paths.ts";
 import { boardPaths } from "./path.ts";
 import { scanPile } from "./pile.ts";
@@ -111,16 +111,4 @@ export async function landedPlanPaths(boardDir: string, planDir: string): Promis
 		if (previous === undefined || found.at >= previous.at) landed.set(name, found);
 	}
 	return [...landed.values()].sort((left, right) => left.name.localeCompare(right.name));
-}
-
-/**
- * The board that belongs to a plan store, from the store's own directory.
- *
- * Every per-repository store is filed as `<agent-dir>/repos/<id>/<concept>`, so a plan store's board
- * is the sibling `board/` — one directory up and across, which is arithmetic rather than an
- * identity: a machine-wide sweep has no working directory to ask git about, and the store's own id
- * is the only thing it and the board are guaranteed to share.
- */
-export function boardBesidePlanStore(planDir: string): string {
-	return join(dirname(planDir), "board");
 }

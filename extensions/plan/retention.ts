@@ -192,6 +192,25 @@ export interface SweepResult extends RetentionAnswer {
 	bytes: number;
 	/** What the store held when the sweep read it — the same entries the decision was made from. */
 	summary: StoreSummary;
+	/**
+	 * Why this pass took nothing it had decided to take, when the reachability question could not be
+	 * answered: the round cannot be found, and an unreadable round spares nothing if it is read as empty.
+	 */
+	refused?: string;
+}
+
+/**
+ * What the reachability question answered.
+ *
+ * A set is the ordinary answer. A refusal is the one a pass must be able to tell apart: an empty set
+ * means "no card names a plan", and it would let every plan go — a store whose round cannot be found
+ * is a store whose cards cannot be read, which is the opposite of nothing waiting.
+ */
+export type HeldAnswer = ReadonlySet<string> | { readonly refused: string };
+
+/** Whether an answer is a refusal rather than the names a pass may not take. */
+function isHeldRefusal(answer: HeldAnswer): answer is { readonly refused: string } {
+	return !(answer instanceof Set);
 }
 
 /** What a sweep is asked for: the same decision, plus whether to act on it. */
@@ -206,7 +225,7 @@ export interface SweepOptions extends Omit<RetentionInput, "entries" | "spare"> 
 	 * So the decision is made first, and the reachability set is asked for only when its answer had
 	 * a removal in it — which is also when the second decision can change anything.
 	 */
-	held?: () => Promise<ReadonlySet<string>>;
+	held?: () => Promise<HeldAnswer>;
 }
 
 /**
@@ -219,9 +238,17 @@ export interface SweepOptions extends Omit<RetentionInput, "entries" | "spare"> 
 export async function sweepPlanStore(dir: string, options: SweepOptions): Promise<SweepResult> {
 	const entries = await readPlanStore(dir);
 	let answer = planRemovals({ ...options, entries });
+	let refused: string | undefined;
 	if (answer.remove.length > 0 && options.held !== undefined) {
-		const spare = await options.held();
-		if (spare.size > 0) answer = planRemovals({ ...options, entries, spare });
+		const held = await options.held();
+		if (isHeldRefusal(held)) {
+			// Nothing is taken, and the reason travels back: a round that cannot be read is not a round
+			// with nothing in it, and sparing nothing is the one direction a sweep may not guess.
+			refused = held.refused;
+			answer = { ...answer, remove: [], removedPlans: 0, kept: entries.length };
+		} else if (held.size > 0) {
+			answer = planRemovals({ ...options, entries, spare: held });
+		}
 	}
 	const summary = storeSummary(entries);
 	let bytes = 0;
@@ -231,5 +258,5 @@ export async function sweepPlanStore(dir: string, options: SweepOptions): Promis
 		bytes += info.size;
 		if (options.dryRun !== true) await rm(join(dir, name), { force: true }).catch(() => undefined);
 	}
-	return { ...answer, bytes, summary };
+	return { ...answer, bytes, summary, ...(refused === undefined ? {} : { refused }) };
 }

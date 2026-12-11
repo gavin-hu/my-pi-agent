@@ -29,8 +29,9 @@
  * registration graph may not grow for an upgrade path.
  */
 
-import { access, cp, mkdir, rename, rm, rmdir } from "node:fs/promises";
+import { cp, mkdir, rename, rm, rmdir } from "node:fs/promises";
 import { dirname, join } from "node:path";
+import { present } from "../../host/files.ts";
 
 /** What one pass did, in the four answers a caller may report. */
 export type AdoptStatus =
@@ -66,16 +67,6 @@ export interface AdoptOutcome {
 	kept: readonly string[];
 	/** The entries that could not be carried, in the order the pass reached them. */
 	failed: readonly string[];
-}
-
-/** Whether a path is there at all, which is the only question this module asks of one. */
-async function present(path: string): Promise<boolean> {
-	try {
-		await access(path);
-		return true;
-	} catch {
-		return false;
-	}
 }
 
 /**

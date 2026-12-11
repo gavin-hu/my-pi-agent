@@ -13,9 +13,10 @@
  * pays nothing for this file.
  */
 
-import { access, cp, mkdir, rename, rm } from "node:fs/promises";
+import { cp, mkdir, rename, rm } from "node:fs/promises";
 import { dirname } from "node:path";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
+import { present } from "../../host/files.ts";
 import { type RepoKey, repoIdFor, repoKeyFor, repoStoreDir, storeIdOf } from "./repo-key.ts";
 
 /**
@@ -36,16 +37,6 @@ export type MigrationOutcome =
 	| "nothing-to-move"
 	/** The move failed; the old directory is still there and still readable. */
 	| "failed";
-
-/** Whether a path is there at all, which is the only question this module asks of one. */
-async function present(path: string): Promise<boolean> {
-	try {
-		await access(path);
-		return true;
-	} catch {
-		return false;
-	}
-}
 
 /**
  * Take the old store across, once.

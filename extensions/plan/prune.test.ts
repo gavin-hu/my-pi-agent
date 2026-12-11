@@ -1,41 +1,16 @@
 import { describe, expect, test } from "bun:test";
 import { mkdirSync, utimesSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { CONFIG_DIR_NAME } from "@earendil-works/pi-coding-agent";
 import { tempDir, withAgentDir } from "../../test/helpers/env.ts";
-import { writeConfig } from "../../test/helpers/fixtures/footer.ts";
 import { planDeferred } from "../../test/helpers/fixtures/plan.ts";
 import { createFakePi } from "../../test/helpers/fakes.ts";
 import { billingCard } from "../../test/helpers/fixtures/board-cards.ts";
-import { repoKeyOf } from "../../lib/record/store/repo-key.ts";
+import { namesIn, storeIdOf, planStoreOf, writeAgedPlan, writeBound } from "../../test/helpers/plan-store.ts";
 import { loadPlanConfig } from "./config.ts";
 import { pruneAll, type PruneReport, pruneText, sweepOne, sweepQuestion, sweepQuietly } from "./prune.ts";
 
 const DAY = 24 * 60 * 60 * 1000;
 const NOW = Date.parse("2026-11-22T12:00:00.000Z");
-
-/**
- * The id one directory's state is filed under, computed from the identity rules rather than asked
- * of the resolver: a sweep that names the wrong store must fail here, not follow the code it tests.
- */
-function storeIdOf(cwd: string): string {
-	return `local-${repoKeyOf(cwd)}`;
-}
-
-/** The plan store the `plan` tool writes: one repository's state, one directory. */
-function storeOf(agentDir: string, cwd: string): string {
-	return join(agentDir, "repos", storeIdOf(cwd), "plans");
-}
-
-/** A plan file `days` old, written by hand so the suite needs no store. */
-function writeAgedPlan(dir: string, name: string, days: number): void {
-	mkdirSync(dir, { recursive: true });
-	const path = join(dir, name);
-	writeFileSync(path, `# ${name}\n`);
-	// Seconds, not a `Date`: the age bound reads an mtime, and a test that builds a clock
-	// would be the clock it is trying to be independent of.
-	utimesSync(path, (NOW - days * DAY) / 1_000, (NOW - days * DAY) / 1_000);
-}
 
 /** A file in the store that is not a plan: the screenshots the bound can never reach. */
 function writeArtefact(dir: string, name: string, bytes: number): void {
@@ -45,44 +20,23 @@ function writeArtefact(dir: string, name: string, bytes: number): void {
 	utimesSync(path, (NOW - 400 * DAY) / 1_000, (NOW - 400 * DAY) / 1_000);
 }
 
-/** One card that records `plan` as its plan, in the board beside the store. */
+/** A card that records `plan` as its plan, in the round beside the store. */
 function writeCard(agentDir: string, cwd: string, plan: string): void {
 	writeCardIn(agentDir, cwd, plan, "cards");
 }
 
-/** The same card in one of the board's three piles: the round, or the two a finished card leaves. */
+/** The same card in one of the round's three piles: the round, or the two a finished card leaves. */
 function writeCardIn(agentDir: string, cwd: string, plan: string, pile: "cards" | "ended" | "archive"): void {
-	const dir = join(agentDir, "repos", storeIdOf(cwd), "board", pile);
+	const dir = join(agentDir, "repos", storeIdOf(cwd), "team", pile);
 	mkdirSync(dir, { recursive: true });
 	const card = billingCard({ planPath: plan });
 	// The fixture carries the version the reader gates on, so the file is written as it says.
 	writeFileSync(join(dir, "0004.json"), JSON.stringify(card));
 }
 
-/** A board a session could not read: the file the old protection set would have declined on. */
-function writeBrokenBoard(agentDir: string, cwd: string): void {
-	const pile = join(agentDir, "repos", storeIdOf(cwd), "board", "cards");
-	mkdirSync(pile, { recursive: true });
-	writeFileSync(join(pile, "0004.json"), "{ not a card");
-}
-
-/** A project document that states the bound a case is about. */
-function writeBound(cwd: string, plan: Record<string, unknown>): void {
-	writeConfig(join(cwd, CONFIG_DIR_NAME), "bytefly.json", { plan });
-}
-
-/** The plan names one store holds now, by name. */
-async function namesIn(dir: string): Promise<string[]> {
-	const { readPlanStore } = await import("./retention.ts");
-	// The sort is the assertion's, not the store's: `readPlanStore` hands back `readdir` order,
-	// which is the filesystem's. The compat job read this array in a different order on the same
-	// code — `gone.md`, `newest.md`, `recorded.md` — so a machine whose `readdir` happens to be
-	// sorted (this one, five runs without the sort) cannot show the defect the sort fixes.
-	return (await readPlanStore(dir)).map((entry) => entry.name).sort();
-}
-
-/** A report as a run builds it: the numbers a reader already knows, and the held clause. */
-function report(overrides: Partial<PruneReport> = {}): PruneReport {
+/** A report as a run builds it: the numbers a reader already knows, and the held clause. */ function report(
+	overrides: Partial<PruneReport> = {},
+): PruneReport {
 	return {
 		stores: 146,
 		removed: 36_912,
@@ -104,9 +58,9 @@ describe("pruneAll", () => {
 		await withAgentDir(async (agentDir) => {
 			const cwd = tempDir("plan-prune-cwd-");
 			writeBound(cwd, { keep: 1, maxAgeDays: 180 });
-			const store = storeOf(agentDir, cwd);
-			writeAgedPlan(store, "newest.md", 1);
-			writeAgedPlan(store, "gone.md", 400);
+			const store = planStoreOf(agentDir, cwd);
+			writeAgedPlan(store, "newest.md", 1, NOW);
+			writeAgedPlan(store, "gone.md", 400, NOW);
 			const result = await pruneAll(createFakePi().pi, cwd, { nowMs: NOW });
 			// Both directions in one pass, because either half alone passes on an inert sweep: a pass
 			// that read the flat tree the mover emptied would take neither, and one that read no bound
@@ -130,9 +84,9 @@ describe("pruneAll", () => {
 		await withAgentDir(async (agentDir) => {
 			const cwd = tempDir("plan-prune-cwd-");
 			writeBound(cwd, { keep: 1, maxAgeDays: 180 });
-			const store = storeOf(agentDir, cwd);
-			writeAgedPlan(store, "newest.md", 1);
-			writeAgedPlan(store, "recorded.md", 400);
+			const store = planStoreOf(agentDir, cwd);
+			writeAgedPlan(store, "newest.md", 1, NOW);
+			writeAgedPlan(store, "recorded.md", 400, NOW);
 			writeCard(agentDir, cwd, "recorded.md");
 			// Both triggers would take it — outside `keep: 1` and 400 days old — and a card that
 			// still names it is the one thing that outranks either: the card would point at a file
@@ -150,10 +104,10 @@ describe("pruneAll", () => {
 		await withAgentDir(async (agentDir) => {
 			const cwd = tempDir("plan-prune-cwd-");
 			writeBound(cwd, { keep: 1, maxAgeDays: 180 });
-			const store = storeOf(agentDir, cwd);
-			writeAgedPlan(store, "newest.md", 1);
-			writeAgedPlan(store, "ended.md", 400);
-			writeAgedPlan(store, "archived.md", 400);
+			const store = planStoreOf(agentDir, cwd);
+			writeAgedPlan(store, "newest.md", 1, NOW);
+			writeAgedPlan(store, "ended.md", 400, NOW);
+			writeAgedPlan(store, "archived.md", 400, NOW);
 			writeCardIn(agentDir, cwd, "ended.md", "ended");
 			writeCardIn(agentDir, cwd, "archived.md", "archive");
 			// The piles a finished card is set aside in are not the round: a board nobody ever closed
@@ -167,9 +121,9 @@ describe("pruneAll", () => {
 		await withAgentDir(async (agentDir) => {
 			const cwd = tempDir("plan-prune-cwd-");
 			writeBound(cwd, { keep: 1, maxAgeDays: 180 });
-			const store = storeOf(agentDir, cwd);
-			writeAgedPlan(store, "newest.md", 1);
-			writeAgedPlan(store, "open.md", 400);
+			const store = planStoreOf(agentDir, cwd);
+			writeAgedPlan(store, "newest.md", 1, NOW);
+			writeAgedPlan(store, "open.md", 400, NOW);
 			// `s` and `S` take the same reachability set a delete owes: a tab reading a plan is the
 			// one live thing a sweep could strand, and it is named by the path the session holds.
 			const result = await sweepOne(store, {
@@ -183,31 +137,13 @@ describe("pruneAll", () => {
 		});
 	});
 
-	test("sweeps past a board it could not read, because an unreadable card names nothing", async () => {
-		await withAgentDir(async (agentDir) => {
-			const cwd = tempDir("plan-prune-cwd-");
-			writeBound(cwd, { keep: 1, maxAgeDays: 180 });
-			const store = storeOf(agentDir, cwd);
-			writeAgedPlan(store, "newest.md", 1);
-			writeAgedPlan(store, "gone.md", 400);
-			writeBrokenBoard(agentDir, cwd);
-			// A card this build cannot parse is no card: it cannot spare a plan it never named, and
-			// it must not stop a pass either — the second half is what keeps a corrupt file from
-			// pinning a store for ever.
-			const result = await pruneAll(createFakePi().pi, cwd, { nowMs: NOW });
-			expect(result.stores).toBe(1);
-			expect(result.spared).toBe(0);
-			expect(await namesIn(store)).toEqual(["newest.md"]);
-		});
-	});
-
 	test("spares in the quiet pass too, because it is the pass nobody asked for", async () => {
 		await withAgentDir(async (agentDir) => {
 			const cwd = tempDir("plan-prune-cwd-");
 			writeBound(cwd, { keep: 1, maxAgeDays: 180 });
-			const store = storeOf(agentDir, cwd);
-			writeAgedPlan(store, "newest.md", 1);
-			writeAgedPlan(store, "recorded.md", 400);
+			const store = planStoreOf(agentDir, cwd);
+			writeAgedPlan(store, "newest.md", 1, NOW);
+			writeAgedPlan(store, "recorded.md", 400, NOW);
 			writeCard(agentDir, cwd, "recorded.md");
 			// `session_start` and every write run this one, so a card that only protected a plan from
 			// the person's pass would still lose it the moment the session next started.
@@ -221,9 +157,9 @@ describe("pruneAll", () => {
 		await withAgentDir(async (agentDir) => {
 			const cwd = tempDir("plan-prune-cwd-");
 			writeBound(cwd, { keep: 1, maxAgeDays: 180 });
-			const store = storeOf(agentDir, cwd);
-			writeAgedPlan(store, "newest.md", 1);
-			writeAgedPlan(store, "gone.md", 400);
+			const store = planStoreOf(agentDir, cwd);
+			writeAgedPlan(store, "newest.md", 1, NOW);
+			writeAgedPlan(store, "gone.md", 400, NOW);
 			const planned = await pruneAll(createFakePi().pi, cwd, { nowMs: NOW, dryRun: true });
 			expect(planned.removed).toBe(1);
 			// The same decision, one door: the file a dry run names is still there.
@@ -238,9 +174,9 @@ describe("pruneAll", () => {
 		await withAgentDir(async (agentDir) => {
 			const cwd = tempDir("plan-prune-cwd-");
 			writeBound(cwd, { enabled: false, keep: 1, maxAgeDays: 180 });
-			const store = storeOf(agentDir, cwd);
-			writeAgedPlan(store, "newest.md", 1);
-			writeAgedPlan(store, "gone.md", 400);
+			const store = planStoreOf(agentDir, cwd);
+			writeAgedPlan(store, "newest.md", 1, NOW);
+			writeAgedPlan(store, "gone.md", 400, NOW);
 			expect((await pruneAll(createFakePi().pi, cwd, { nowMs: NOW })).removed).toBe(1);
 		});
 	});
@@ -251,9 +187,9 @@ describe("sweepOne", () => {
 		await withAgentDir(async (agentDir) => {
 			const cwd = tempDir("plan-one-cwd-");
 			writeBound(cwd, { keep: 1, maxAgeDays: 180 });
-			const store = storeOf(agentDir, cwd);
-			writeAgedPlan(store, "newest.md", 1);
-			writeAgedPlan(store, "gone.md", 400);
+			const store = planStoreOf(agentDir, cwd);
+			writeAgedPlan(store, "newest.md", 1, NOW);
+			writeAgedPlan(store, "gone.md", 400, NOW);
 			const result = await sweepOne(store, { config: loadPlanConfig(cwd), nowMs: NOW });
 			expect([result.stores, result.removed, result.kept]).toEqual([1, 1, 1]);
 			expect(await namesIn(store)).toEqual(["newest.md"]);
@@ -264,9 +200,9 @@ describe("sweepOne", () => {
 		await withAgentDir(async (agentDir) => {
 			const cwd = tempDir("plan-one-cwd-");
 			writeBound(cwd, { enabled: false, keep: 1, maxAgeDays: 180 });
-			const store = storeOf(agentDir, cwd);
-			writeAgedPlan(store, "newest.md", 1);
-			writeAgedPlan(store, "gone.md", 400);
+			const store = planStoreOf(agentDir, cwd);
+			writeAgedPlan(store, "newest.md", 1, NOW);
+			writeAgedPlan(store, "gone.md", 400, NOW);
 			const planned = await sweepOne(store, { config: loadPlanConfig(cwd), nowMs: NOW, dryRun: true });
 			expect(planned.removed).toBe(1);
 			expect(await namesIn(store)).toEqual(["gone.md", "newest.md"]);
@@ -284,9 +220,9 @@ describe("sweepQuietly", () => {
 			writeBound(cwd, { keep: 100, maxAgeDays: 180 });
 			// The store the tool resolved for this directory; both plans are young and inside
 			// `keep: 100`, so neither trigger fires.
-			const store = storeOf(agentDir, cwd);
-			writeAgedPlan(store, "one.md", 1);
-			writeAgedPlan(store, "two.md", 2);
+			const store = planStoreOf(agentDir, cwd);
+			writeAgedPlan(store, "one.md", 1, NOW);
+			writeAgedPlan(store, "two.md", 2, NOW);
 			await sweepQuietly(createFakePi().pi, cwd, { nowMs: NOW, deferred: planDeferred() });
 			expect(await namesIn(store)).toEqual(["one.md", "two.md"]);
 		});
@@ -296,9 +232,9 @@ describe("sweepQuietly", () => {
 		await withAgentDir(async (agentDir) => {
 			const cwd = tempDir("plan-quiet-cwd-");
 			writeBound(cwd, { keep: 100, maxAgeDays: 180 });
-			const store = storeOf(agentDir, cwd);
-			writeAgedPlan(store, "fresh.md", 1);
-			writeAgedPlan(store, "stale.md", 400);
+			const store = planStoreOf(agentDir, cwd);
+			writeAgedPlan(store, "fresh.md", 1, NOW);
+			writeAgedPlan(store, "stale.md", 400, NOW);
 			await sweepQuietly(createFakePi().pi, cwd, { nowMs: NOW, deferred: planDeferred() });
 			// The automatic pass reads a short store too, because the age trigger is its own reason.
 			expect(await namesIn(store)).toEqual(["fresh.md"]);
@@ -308,9 +244,9 @@ describe("sweepQuietly", () => {
 	test("does nothing when retention is off, and sweeps when it is on", async () => {
 		await withAgentDir(async (agentDir) => {
 			const cwd = tempDir("plan-quiet-cwd-");
-			const store = storeOf(agentDir, cwd);
-			writeAgedPlan(store, "newest.md", 1);
-			writeAgedPlan(store, "gone.md", 400);
+			const store = planStoreOf(agentDir, cwd);
+			writeAgedPlan(store, "newest.md", 1, NOW);
+			writeAgedPlan(store, "gone.md", 400, NOW);
 			writeBound(cwd, { enabled: false, keep: 1, maxAgeDays: 180 });
 			await sweepQuietly(createFakePi().pi, cwd, { nowMs: NOW, deferred: planDeferred() });
 			expect(await namesIn(store)).toEqual(["gone.md", "newest.md"]);
@@ -341,8 +277,8 @@ describe("what a sweep cannot touch", () => {
 		await withAgentDir(async (agentDir) => {
 			const cwd = tempDir("plan-prune-cwd-");
 			writeBound(cwd, { keep: 1, maxAgeDays: 180 });
-			const store = storeOf(agentDir, cwd);
-			writeAgedPlan(store, "stale.md", 400);
+			const store = planStoreOf(agentDir, cwd);
+			writeAgedPlan(store, "stale.md", 400, NOW);
 			writeArtefact(store, "team-page.png", 3_000);
 			writeArtefact(store, "width-1280.png", 1_000);
 			writeArtefact(store, "notes.txt", 10);
@@ -368,9 +304,9 @@ describe("what a sweep cannot touch", () => {
 		await withAgentDir(async (agentDir) => {
 			const cwd = tempDir("plan-prune-cwd-");
 			writeBound(cwd, { keep: 1, maxAgeDays: 180 });
-			const store = storeOf(agentDir, cwd);
-			writeAgedPlan(store, "newest.md", 1);
-			writeAgedPlan(store, "stale.md", 400);
+			const store = planStoreOf(agentDir, cwd);
+			writeAgedPlan(store, "newest.md", 1, NOW);
+			writeAgedPlan(store, "stale.md", 400, NOW);
 			writeArtefact(store, "shot.png", 200);
 			const { sweepPlanStore, readPlanStore, storeSummary } = await import("./retention.ts");
 			const entries = await readPlanStore(store);

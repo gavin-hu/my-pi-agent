@@ -30,7 +30,8 @@ import { join } from "node:path";
 import type { CardType } from "../lib/record/board/mark.ts";
 import { scanPile } from "../lib/record/board/pile.ts";
 import { boardPaths } from "../lib/record/board/path.ts";
-import { repoIdOf, repoKeyOf, repoStoreDir, rootCommitIdOf, storeIdOf } from "../lib/record/store/repo-key.ts";
+import { teamDirFor } from "../lib/record/team/root.ts";
+import { repoIdOf, repoKeyOf, rootCommitIdOf, storeIdOf } from "../lib/record/store/repo-key.ts";
 import { declaredCard } from "../extensions/board/card/landing.ts";
 import { landScope, landTitle } from "../extensions/board/card/land-subject.ts";
 
@@ -357,7 +358,8 @@ export function cardsDir(root: string = ROOT): string | undefined {
 	const fromRemote = remote === "" ? undefined : repoIdOf(remote);
 	const rootCommit = git(["rev-list", "--max-parents=0", "HEAD"]);
 	const id = fromRemote ?? (rootCommit === undefined || rootCommit === "" ? undefined : rootCommitIdOf(rootCommit));
-	return boardPaths(repoStoreDir(agentDir, storeIdOf({ id }, repoKeyOf(common)), "board")).cards;
+	const round = teamDirFor(agentDir, storeIdOf({ id }, repoKeyOf(common)));
+	return boardPaths(round).cards;
 }
 
 /** The whole release step: the file's new text, what was added, and the commits it could not describe. */
