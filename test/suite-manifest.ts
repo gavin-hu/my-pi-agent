@@ -212,6 +212,7 @@ export const EXTENSION_SUITES: Record<string, readonly string[]> = {
 		"view/mission",
 		"view/agent-age",
 		"view/named-owners",
+		"view/path-holds",
 		"view/plan-row-behaviour",
 		"view/run-row-behaviour",
 		"view/repaint",
