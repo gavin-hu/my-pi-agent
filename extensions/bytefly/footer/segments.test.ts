@@ -17,6 +17,8 @@ import {
 	unpricedSegment,
 	worktreeSegment,
 } from "./render/segments.ts";
+import { spacedStatus, tightenStatus } from "./render/status.ts";
+
 describe("footer segments", () => {
 	test("anchors the session's directory at `~` and spends its head, not its tail", () => {
 		// No directory, no cell: the row then reads `⚑ gavin · ⎇ main` rather than an empty pair.
@@ -267,16 +269,43 @@ describe("footer segments", () => {
 		const segment = mailSegment(fullSnapshot({ teammateName: "gavin", mail: 2 }), fakeTheme);
 
 		expect(segment?.id).toBe("mail");
-		expect(formsOf(segment)).toEqual([`${GLYPHS.mail}2`]);
+		// The bar's one badge shape, at rest and tight: mail used to arrive tight and stay tight, which is
+		// what put `✉2` beside a spaced `✗ 1` on the live bar.
+		expect(formsOf(segment)).toEqual([`${GLYPHS.mail} 2`, `${GLYPHS.mail}2`]);
 		expect(segment?.separator).toBe(SEPARATORS.item);
 		// The number is the fact: a badge that dropped to a bare envelope would say somebody wrote
-		// without saying how much is owed, so the badge has no step and no drop.
-		expect(segment?.shifts).toEqual([]);
+		// without saying how much is owed, so the badge has one step and no drop.
+		expect(segment?.shifts).toEqual([{ text: `${GLYPHS.mail}2`, rung: LADDER.badgeSpace, together: true }]);
 		expect(segment?.drop).toBeNull();
 
 		const theme = makeRecordingTheme();
 		mailSegment(fullSnapshot({ teammateName: "gavin", mail: 3 }), theme);
-		expect(theme.calls).toContainEqual(["mdListBullet", `${GLYPHS.mail}3`]);
+		expect(theme.calls).toContainEqual(["mdListBullet", `${GLYPHS.mail} 3`]);
+	});
+
+	test("draws a count an extension published tight in the bar's one badge shape", () => {
+		// An extension writes `ctx.ui.setStatus` as it likes, so the chip arrives in either shape. The bar
+		// draws the rest one and tightens it with every other count, rather than accepting a second
+		// convention from whoever set the status.
+		const tight = new Map([
+			[STATUS_KEYS.jobs, "⏳3"],
+			[STATUS_KEYS.jobsFailure, `${GLYPHS.jobsFailure}2`],
+		]);
+		expect(formsOf(modesSegment(fullSnapshot({ statuses: tight }), fakeTheme))).toEqual(["⏳ 3", "⏳3"]);
+		expect(formsOf(alertSegment(fullSnapshot({ statuses: tight }), fakeTheme))).toEqual(["✗ 2", "✗2"]);
+
+		// A measurement that names its unit keeps binding tight, a chip that already carries its space is
+		// left alone, and a bare number has no glyph to bind to: the shape is the bar's, not a rewrite of
+		// what an extension said.
+		expect(spacedStatus("↑42k")).toBe("↑42k");
+		expect(spacedStatus("R96k")).toBe("R96k");
+		expect(spacedStatus("◉ 4780")).toBe("◉ 4780");
+		expect(spacedStatus("2024")).toBe("2024");
+		// The colour a chip carries comes through both shapes, which is why they parse the escapes.
+		expect(spacedStatus("\x1b[33m✉2\x1b[39m")).toBe("\x1b[33m✉ 2\x1b[39m");
+		expect(tightenStatus("\x1b[33m✉ 2\x1b[39m")).toBe("\x1b[33m✉2\x1b[39m");
+		// A word chip is not a count: it keeps its word until `compactStatus` takes it.
+		expect(tightenStatus("≡ plan")).toBe("≡ plan");
 	});
 
 	test("reads the money family at one ink level", () => {
@@ -286,7 +315,7 @@ describe("footer segments", () => {
 
 		// The total is the family's brightest member; the breakdown beside it is a step quieter,
 		// including the cache rate, which is the reason the bill is small.
-		expect(theme.calls).toContainEqual(["dim", "↳3 · $0.12"]);
-		expect(theme.calls).not.toContainEqual(["muted", "↳3 · $0.12"]);
+		expect(theme.calls).toContainEqual(["dim", "↳ 3 · $0.12"]);
+		expect(theme.calls).not.toContainEqual(["muted", "↳ 3 · $0.12"]);
 	});
 });

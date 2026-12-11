@@ -16,8 +16,26 @@ import { chip, separatorInk } from "../../../../lib/surface/tui/rows.ts";
 import { paint } from "../../../../lib/surface/tui/tokens.ts";
 import { CONFIG, LADDER } from "../config.ts";
 import { contextRole, formatCost, formatPercent, truncateLabel } from "./format.ts";
-import { compactStatus } from "./status.ts";
+import { compactStatus, spacedStatus, tightenStatus } from "./status.ts";
 import type { Segment, Shift, StatusSnapshot } from "../types.ts";
+
+/**
+ * The steps a cell may take, with every form that changes nothing dropped.
+ *
+ * A form equal to the one above it frees no column, so a rung spent on it is a pass the row pays for
+ * and a place in the ladder that says nothing. Dropping it also keeps `formsOf` honest: the forms a
+ * case reads are the forms the bar can draw.
+ */
+function steps(previous: string, forms: readonly Shift[]): Shift[] {
+	const kept: Shift[] = [];
+	let last = previous;
+	for (const form of forms) {
+		if (form.text === last) continue;
+		kept.push(form);
+		last = form.text;
+	}
+	return kept;
+}
 
 /** Tertiary text: de-emphasized meters and the breakdown beside a total. */
 const faint = (theme: Theme, text: string): string => paint(theme, "faint", text);
@@ -212,7 +230,9 @@ function isAlert(key: string): boolean {
  * Not droppable, because every other fact on the bar can be read again from
  * somewhere — the branch from git, the mode from the session — and a failure
  * that scrolled off the bar is a failure nobody is looking at. It gives up its
- * text last, keeping the count (`✗1`) instead of collapsing to a bare glyph.
+ * space and never its count: `✗ 1` becomes `✗1`, which is the badge's own step,
+ * so the alert tightens with every other count on the line instead of a column
+ * apart from one.
  */
 export function alertSegment(snapshot: StatusSnapshot, theme: Theme): Segment | null {
 	const alerts = [...snapshot.statuses.entries()]
@@ -222,11 +242,20 @@ export function alertSegment(snapshot: StatusSnapshot, theme: Theme): Segment | 
 		.filter(Boolean);
 	if (alerts.length === 0) return null;
 	const separator = separatorInk(theme);
+	const text = alerts.map((status) => spacedStatus(status)).join(separator);
 	return {
 		id: "alert",
-		text: alerts.join(separator),
+		// The chip as it arrives is a count in whichever shape it was written, and the bar draws the
+		// rest one: an extension that publishes `✗1` is read as `✗ 1` until the line tightens.
+		text,
 		// It may compact to `✗1` and never to silence: a failure that left the bar is one nobody sees.
-		shifts: [{ text: alerts.map((status) => compactStatus(status)).join(" "), rung: LADDER.decisionWords }],
+		shifts: steps(text, [
+			{
+				text: alerts.map((status) => tightenStatus(status)).join(separator),
+				rung: LADDER.badgeSpace,
+				together: true,
+			},
+		]),
 		drop: null,
 		separator,
 	};
@@ -273,17 +302,21 @@ export function modesSegment(snapshot: StatusSnapshot, theme: Theme): Segment | 
 		.map(([, value]) => sanitize(value))
 		.filter(Boolean);
 	if (others.length === 0) return null;
-	const full = others.join(separatorInk(theme));
-	// The compact form keeps each status's own colour (see `compactStatus`); a
-	// two-token badge keeps its count (`↺ 2` -> `↺2`) instead of collapsing to a
-	// bare icon.
+	const full = others.map((status) => spacedStatus(status)).join(separatorInk(theme));
+	// A badge keeps its count and drops its space first — the step every count on the bar takes
+	// together (see `Shift.together`); an icon plus a label then gives up the label, since a status
+	// can be read again from the session it came from.
+	const badges = others.map((status) => tightenStatus(status)).join(separatorInk(theme));
 	const icons = others.map((status) => compactStatus(status)).join(" ");
 	return {
 		id: "statuses",
 		text: full,
-		// The words go first, then the chips: a status can be read again from the session it came from,
+		// The words go before the chips: a status can be read again from the session it came from,
 		// while `⎇` is the only thing on the bar that says where the work will land.
-		shifts: [{ text: icons, rung: LADDER.statusesWords }],
+		shifts: steps(full, [
+			{ text: badges, rung: LADDER.badgeSpace, together: true },
+			{ text: icons, rung: LADDER.statusesWords },
+		]),
 		drop: LADDER.statusesCell,
 		separator: separatorInk(theme),
 	};
@@ -359,7 +392,7 @@ export function costSegment(snapshot: StatusSnapshot, theme: Theme): Segment | n
 }
 
 /**
- * The mail waiting in this session's inbox: `✉2`.
+ * The mail waiting in this session's inbox: `✉ 2`.
  *
  * The one teammate fact that is a decision, and the only one drawn on the right margin with the alert
  * and the unpriced count: a person waiting on a reply is not a place and not a measurement. `wait` is
@@ -367,17 +400,22 @@ export function costSegment(snapshot: StatusSnapshot, theme: Theme): Segment | n
  * two different acts, and sharing `warn` made the bar say "something" without saying which.
  *
  * The count never leaves. A badge that dropped to a bare envelope would be a glyph a reader has to
- * count nothing against, so the badge has no step and no drop: the number is the
- * fact, and the cell is either there or the session has no mail.
+ * count nothing against, so the badge has no drop: the number is the fact, and the cell is either there
+ * or the session has no mail. Its one step is the badge's own — the space, taken with every other count
+ * on the line — so mail arrives in the shape the bar draws counts in instead of the tight one
+ * `✉2` that used to sit beside a spaced `✗ 1`.
  */
 export function mailSegment(snapshot: StatusSnapshot, theme: Theme): Segment | null {
 	// Mail is a teammate fact: a session on no team has no inbox this bar should speak for, so the badge
 	// asks the same question the teammate cell does rather than counting files nobody was addressed by.
 	if (!snapshot.teammateName || snapshot.mail <= 0) return null;
+	const badge = `${GLYPHS.mail} ${snapshot.mail}`;
+	const text = paint(theme, "wait", badge);
+	const tight = paint(theme, "wait", tightenStatus(badge));
 	return {
 		id: "mail",
-		text: paint(theme, "wait", `${GLYPHS.mail}${snapshot.mail}`),
-		shifts: [],
+		text,
+		shifts: steps(text, [{ text: tight, rung: LADDER.badgeSpace, together: true }]),
 		drop: null,
 		separator: separatorInk(theme),
 	};
@@ -410,30 +448,31 @@ export function unpricedSegment(snapshot: StatusSnapshot, theme: Theme): Segment
  * subagent runs in its own process, so its tokens are not the session's. The
  * roll-up covers the ledger's retained window (the last 500 runs).
  *
- * The count binds tight to its glyph (`↳4`), the way every compact count on the bar does
- * (`↑42k`, `R96k`), while the price keeps a space because it carries a currency of its own
- * (`↳ $0.008`), the same rule `◉ 4780` and `CH 70%` follow.
+ * `↳ 4` is the same badge as `✉ 1` and `✗ 1`: glyph, one space, the count, and the space gone when the
+ * line tightens (`↳4`). A price keeps its space (`↳ $0.008`) because it carries a currency of its own,
+ * and a measurement that names its unit binds tight always (`↑42k`, `R96k`) — a quantity is not a count
+ * of things, and those two rules do not meet on this line.
  */
 export function delegationSegment(snapshot: StatusSnapshot, theme: Theme): Segment | null {
 	const { runs, usage } = snapshot.delegation;
 	if (runs === 0) return null;
 	const icon = CONFIG.icons.delegation;
 	const cost = formatCost(usage.cost, snapshot.currency);
-	// Detailed first; the run count survives longer than the price, because "some
-	// delegation happened" is the part a narrow bar can still say. One ink: the total is the
-	// family's brightest member, and this is the subtraction beside it.
-	const forms = [
-		paint(theme, "faint", `${icon}${runs}${SEPARATORS.item}${cost}`),
-		paint(theme, "faint", `${icon} ${cost}`),
-		paint(theme, "faint", `${icon}${runs}`),
-		paint(theme, "faint", icon),
+	// Detailed first, and the space on the count goes with the price: the run count survives longer than
+	// the price, because "some delegation happened" is the part a narrow bar can still say. One ink: the
+	// total is the family's brightest member, and this is the subtraction beside it.
+	const shifts: Shift[] = [
+		{ text: faint(theme, `${icon}${runs}${SEPARATORS.item}${cost}`), rung: LADDER.badgeSpace, together: true },
+		{ text: faint(theme, `${icon} ${cost}`), rung: LADDER.delegationDetail },
+		{ text: faint(theme, `${icon}${runs}`), rung: LADDER.delegationDetail },
+		{ text: faint(theme, icon), rung: LADDER.delegationDetail },
 	];
-	const [text, ...steps] = forms;
+	const text = faint(theme, `${icon} ${runs}${SEPARATORS.item}${cost}`);
 	return {
 		id: "delegation",
-		text: text ?? "",
-		// Three steps down to the glyph, and then the breakdown leaves with the other measurements.
-		shifts: steps.map((form) => ({ text: form, rung: LADDER.delegationDetail })),
+		text,
+		// Four steps down to the glyph, then the breakdown leaves with the other measurements.
+		shifts: steps(text, shifts),
 		drop: LADDER.delegationCell,
 		separator: separatorInk(theme),
 	};
