@@ -2,9 +2,11 @@
  * Screenshot the board page with headless Chrome (dev tooling).
  *
  * Starts the shipped `createBoardServer` over a fixture board — the same router,
- * snapshot, client bundle, and stylesheet `/board` serves — and writes full-page
- * PNGs of both tabs, so the design can be reviewed as an image instead of a
- * description. Nothing here names a real checkout: the store is a temporary
+ * snapshot, client bundle, and stylesheet `/team` serves — and writes full-page
+ * PNGs of each of the three tabs, so the design can be reviewed as an image instead
+ * of a description. Each tab is opened through its own address (`?view=`), which is
+ * what a capture and a peer's link have in common, and a run whose pictures are not
+ * three distinct files fails rather than writing one tab three times. Nothing here names a real checkout: the store is a temporary
  * directory and the paths are this repository's own directories.
  *
  *   bun run capture:board [--width 1280] [--scale 1] [--theme light|dark]
@@ -15,8 +17,8 @@
  * until a click is reviewed as a picture.
  */
 
-import { mkdirSync } from "node:fs";
-import { dirname, resolve } from "node:path";
+import { mkdirSync, readFileSync } from "node:fs";
+import { basename, dirname, resolve } from "node:path";
 import { parseShotArgs, runCli } from "../cli.ts";
 import { type PageShotOptions, capturePage } from "../capture/page.ts";
 import { serveBoardPage } from "../../test/helpers/board-page.ts";
@@ -25,14 +27,18 @@ import { LEAD } from "../tools/fixtures/board-store.ts";
 import { fixtureBoard, fixtureRoster, fixtureWaiting } from "../tools/fixtures/board-store.ts";
 
 /**
- * The readiness expression, per tab: Cards is ready when a card face is painted, Roster when its
- * rows are, and Mail when a queue row is — a hidden column holds faces too, and a shot must wait on
- * the one it photographs.
+ * The readiness expression, per tab: a row *in that tab's own panel*, which is the fact a shot needs.
+ *
+ * A selector that matches inside a hidden panel is not readiness: `#board-team` is one root the client
+ * moves into the tab that shows it, so its rows exist while Cards is drawn, and a capture waiting on
+ * them wrote the cards three times and called the files Mail and Roster (#1655). Every expression here
+ * names the panel and asks it to be showing, so a capture that photographed the wrong tab times out
+ * instead of writing a file.
  */
 const READY: Record<"cards" | "roster" | "mail", string> = {
-	cards: "!!document.querySelector('.board-row')",
-	roster: "!!document.querySelector('#board-team .board-agent')",
-	mail: "!!document.querySelector('#board-team .board-queue__row')",
+	cards: "!!document.querySelector('#board-view-panel-cards:not([hidden]) .board-row')",
+	roster: "!!document.querySelector('#board-view-panel-roster:not([hidden]) .board-agent')",
+	mail: "!!document.querySelector('#board-view-panel-mail:not([hidden]) .board-mail')",
 };
 
 /** The dialog a shot can open before it captures, so a modal is reviewed as a picture. */
@@ -83,6 +89,25 @@ function tabUrl(url: string, view: "cards" | "roster" | "mail"): string {
 	return view === "cards" ? url : `${url}&view=${view}`;
 }
 
+/**
+ * Refuse a run that photographed one tab twice.
+ *
+ * The three tab pictures shipped as one picture for a release because each file was written and looked
+ * at on its own: the bytes are the cheapest answer, and a shot of a different tab cannot be a copy of
+ * the one beside it.
+ */
+function distinct(paths: readonly string[]): void {
+	const seen = new Map<string, string>();
+	for (const path of paths) {
+		const bytes = readFileSync(path).toString("base64");
+		const twin = seen.get(bytes);
+		if (twin !== undefined) {
+			throw new Error(`${basename(path)} is byte-identical to ${basename(twin)}: one tab was photographed twice`);
+		}
+		seen.set(bytes, path);
+	}
+}
+
 export async function main(argv: string[] = process.argv.slice(2)): Promise<void> {
 	const options = parseArgs(argv);
 	const fixture = await fixtureBoard();
@@ -102,7 +127,7 @@ export async function main(argv: string[] = process.argv.slice(2)): Promise<void
 		display: {
 			repo: "my-pi-agent",
 			root: "/Users/someone/my-pi-agent",
-			where: "~/.pi/agent/repos/8872d3adda0e/board",
+			where: "~/.pi/agent/repos/8872d3adda0e/team",
 		},
 		roster: fixtureRoster,
 		waiting: () => fixtureWaiting(Date.now()),
@@ -138,6 +163,8 @@ export async function main(argv: string[] = process.argv.slice(2)): Promise<void
 			});
 			console.log(`${shot.name}: ${out}`);
 		}
+		// Only a run of the tabs can be one tab twice; a dialog shot is one document by design.
+		if (shots.length > 1) distinct(shots.map((shot) => resolve(options.outDir, `${shot.name}.png`)));
 	} finally {
 		await page.close();
 		fixture.close();

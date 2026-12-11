@@ -292,6 +292,17 @@ ${DECISION_WHY_CSS}
    own, because the deck above it already carries the line. */
 .board-team .bf-lane__head{border-bottom:0;margin:0;font:var(--fw-semibold) var(--fs-xs) var(--font-ui);color:var(--muted)}
 .board-team__grid{display:grid;grid-template-columns:minmax(0,18rem) minmax(0,1fr) minmax(0,20rem);gap:var(--space-5);align-items:start;min-width:0}
+/* The Mails tab draws one column, so it takes the grid's whole width: with the agents and the queue hidden,
+   grid auto-placement puts the activity column in the first 18rem track and leaves the rest of a desktop
+   window empty - the tab was never seen at a desk wide enough to show it (card 1655). Stated here, against the
+   grid's own tracks, and keyed off the document's data-view attribute, which live.ts writes and page.ts
+   renders: two attributes and a class against the queries' one class, so one rule holds at every width
+   instead of a second query that the next tab would have to be added to. */
+html[data-view="mail"] .board-team__grid{grid-template-columns:minmax(0,1fr)}
+/* The Members tab draws two columns, so the third track is a rail nothing stands in: the queue would stop
+   20rem short of the window's edge with a blank band beside it. The width the queue gets is the whole of
+   what is left, which is what the column asks for anyway - it is the queue's measure, not a cap. */
+html[data-view="roster"] .board-team__grid{grid-template-columns:minmax(0,18rem) minmax(0,1fr)}
 /* A column's first child is its caption, and a caption is a head: it owns the 8px under its rule,
    the step a lane head gives its rows. Every box under it is a section at the tab's own 12px, and
    the first one sits on the caption's margin rather than on a step of its own. */
@@ -531,6 +542,9 @@ ${DIALOG_TONE_CSS}
 }
 @media (max-width:860px){
   .board-team__grid{grid-template-columns:minmax(0,1fr)}
+  /* One column is the whole ladder's answer at this width, whatever tab is showing: the two rules under
+     the grid above are the wide layout, and a view's own tracks are the last thing a phone needs. */
+  html[data-view="mail"] .board-team__grid,html[data-view="roster"] .board-team__grid{grid-template-columns:minmax(0,1fr)}
   .board-team__column[data-column="activity"]{grid-column:auto}
   /* A state can no longer sit on the row's line on a phone, so it wraps under the name. */
   .board-agent__head{flex-wrap:wrap}

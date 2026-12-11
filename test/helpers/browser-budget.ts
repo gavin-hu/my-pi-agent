@@ -56,6 +56,9 @@ export const BROWSER_FILE_BUDGET_S: Readonly<Record<string, number>> = {
 	"extensions/team/view/queue-row-facts.test.ts": 2.1,
 	"extensions/team/view/repaint.test.ts": 12.9,
 	"extensions/team/view/run-row-behaviour.test.ts": 1.7,
+	// #1655: six cases over one tab opening four documents — three addresses and a click — plus the two
+	// width cases. 1.89 s alone on this machine, so the ceiling is that at 1.5x.
+	"extensions/team/view/tabs.test.ts": 2.9,
 	"extensions/team/view/team-mail.test.ts": 1.6,
 	"extensions/team/view/team.test.ts": 2.5,
 	"extensions/codebase/view/review/chrome.test.ts": 3.5,
