@@ -86,6 +86,8 @@ function planBody(steps: string): string {
 		"",
 		"## Done",
 		"",
+		"— keeps: the write suite passes → still passes",
+		"",
 		"- [ ] The write suite passes — run: `bun test extensions/plan/write-action.test.ts`",
 		"",
 		"## Approach",

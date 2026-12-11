@@ -110,6 +110,42 @@ describe("the promise a built page carries", () => {
 		expect(data.promise.map((line) => line.kind)).toEqual([]);
 		expect(data.promise).toEqual([]);
 	});
+
+	test("carries the delta an opener declares, for the band the page draws", () => {
+		// The one row a schema-2 plan puts above the document: both surfaces read it from `bandRows`, so
+		// a page that lost it would draw a plan whose before-and-after a reader never sees.
+		const body = [
+			"# A plan",
+			"",
+			"## Goal",
+			"It lands.",
+			"",
+			"## Context",
+			"Why now.",
+			"",
+			"## Contracts",
+			"— none: no interface moves",
+			"",
+			"## Risks",
+			"— none: nothing to break",
+			"",
+			"## Done",
+			"",
+			"— keeps: a → b",
+			"",
+			"- [ ] It holds — judged",
+			"",
+			"## Steps",
+			"- One move — gate: judged",
+			"",
+			"## Files",
+			"- ~ `a.ts`",
+		].join("\n");
+		const plan = `${body}\n\n${renderLedger({ schema: LEDGER_SCHEMA, revision: 1, sections: {}, deviations: [] })}`;
+		const { data } = built(plan);
+		expect(data.promise.map((line) => line.kind)).toEqual(["readings"]);
+		expect(data.promise[0]?.text).toBe("keeps: a → b");
+	});
 });
 
 describe("the outline a built page is framed with", () => {
