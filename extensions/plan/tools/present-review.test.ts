@@ -137,9 +137,32 @@ describe("plan present through a review surface", () => {
 		const result = await callTool(present, { plan_path: planPath }, ctx);
 		expect(result.details.refined).toBe(true);
 		expect(result.details.refinement).toContain("make it concrete");
-		expect(result.content[0].text).toContain("browser");
+		// A round of notes with no direction still asks for a revision: the model is told which shape it
+		// was handed rather than left to read a bug report with no ask in it.
+		expect(result.content[0].text).toContain("left notes on the plan and asks for the revision they describe");
 		expect(runtime.isEnabled()).toBe(true);
 		expect(notifications.some((message) => message.includes("Plan review:"))).toBe(true);
+	});
+
+	test("a browser save carrying a direction is reported as an instruction to rewrite", async () => {
+		const note = {
+			at: "2026-12-09T10:00:00.000Z",
+			section: "outcome",
+			text: "lead with the guarantee",
+			intent: "refine" as const,
+			scope: "plan" as const,
+		};
+		const { enter, present, write, runtime, root } = planToolWorld(planSavingWeb([note]));
+		await enterPlanThroughTool(enter, runtime, root);
+		const planPath = await savePlanThroughTool(write, planCtx({ cwd: root }).ctx, planStepsFixture("- one"));
+
+		const { ctx } = planCtx({ mode: "tui", custom: { action: "browser" }, cwd: root });
+		const result = await callTool(present, { plan_path: planPath }, ctx);
+
+		expect(result.details.refined).toBe(true);
+		expect(result.content[0].text).toContain("asked to refine the plan");
+		expect(result.content[0].text).toContain("[refine \u00b7 plan]");
+		expect(runtime.isEnabled()).toBe(true);
 	});
 
 	test("a second review compares against what the first one showed", async () => {
