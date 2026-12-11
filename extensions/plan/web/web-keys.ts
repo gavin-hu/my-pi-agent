@@ -51,6 +51,13 @@ export interface KeyDeps {
 	cycleView?(): void;
 	/** Comment on the block the keyboard is on. */
 	commentOnActive(): void;
+	/**
+	 * Refine the whole plan: a direction that reaches as far as the document.
+	 *
+	 * The same composer a note uses, opened on the reading line with the refine kind and the plan
+	 * reach already chosen — a direction is a note, filed where the reader was, that reaches further.
+	 */
+	askRefine(): void;
 	/** Approve, through its confirmation; and the two writes `s` can stand for. */
 	askApprove(): void;
 	save(): void;
@@ -94,7 +101,7 @@ export interface KeySurface {
  */
 export interface WebKey {
 	/** Stable id: the sheet's order, and what a test names. */
-	id: "approve" | "blocks" | "comments" | "comment" | "add" | "view" | "settle" | "close" | "sheet";
+	id: "approve" | "blocks" | "comments" | "comment" | "refine" | "add" | "view" | "settle" | "close" | "sheet";
 	/** The keys as the sheet prints them; the same strings the handler matches. */
 	keys: readonly string[];
 	/** The sheet's sentence on this page. */
@@ -152,6 +159,15 @@ export function webKeys(): readonly WebKey[] {
 			label: () => "Comment on the current block",
 			hint: () => "to comment",
 			run: (deps) => deps.commentOnActive(),
+		},
+		{
+			id: "refine",
+			keys: ["r"],
+			// The whole plan, rather than the block the composer would open on: the same vocabulary the
+			// terminal's `r` speaks, so a direction is one thing on every surface.
+			offered: (surface) => surface.role !== "viewer",
+			label: () => "Refine the whole plan",
+			run: (deps) => deps.askRefine(),
 		},
 		{
 			id: "add",
