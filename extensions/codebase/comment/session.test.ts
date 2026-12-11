@@ -102,20 +102,20 @@ describe("opening the page", () => {
 		const first = await session.open({}, ctx);
 		expect(first.kind).toBe("open");
 		if (first.kind !== "open") return;
-		expect(first.status.url).toBe("http://127.0.0.1:4781/codebase/review/new?from=main&to=HEAD");
+		expect(first.status.url).toBe("http://127.0.0.1:4781/code/review/new?from=main&to=HEAD");
 		expect(first.status.label).toBe("main...HEAD");
 		expect(first.status.files).toBe(1);
-		expect(opened).toEqual(["http://127.0.0.1:4781/codebase/review/new?from=main&to=HEAD"]);
+		expect(opened).toEqual(["http://127.0.0.1:4781/code/review/new?from=main&to=HEAD"]);
 
 		const second = await session.open({}, ctx);
 		expect(second.kind === "open" && second.status.url).toBe(first.status.url);
-		// One page and its two aliases: the address, and the old ones still landing on it.
-		expect(mounted.state.specs.map((spec) => spec.prefix)).toEqual(["/codebase", "/files", "/review"]);
+		// One page, one address: the page claims its prefix once and nothing beside it.
+		expect(mounted.state.specs.map((spec) => spec.prefix)).toEqual(["/code"]);
 
 		await session.close();
-		expect(mounted.state.released).toBe(3);
+		expect(mounted.state.released).toBe(1);
 		await session.close();
-		expect(mounted.state.released).toBe(3);
+		expect(mounted.state.released).toBe(1);
 	});
 
 	test("reports an address naming its comparison, so a tab opened from it lands on this page", async () => {
@@ -162,7 +162,7 @@ describe("opening the page", () => {
 		expect(staged.kind).toBe("open");
 		if (staged.kind !== "open") return;
 		expect(staged.status.preset).toBe("staged");
-		expect(mounted.state.specs.filter((spec) => spec.prefix === "/codebase")).toHaveLength(2);
+		expect(mounted.state.specs.filter((spec) => spec.prefix === "/code")).toHaveLength(2);
 		await session.close();
 	});
 
@@ -209,7 +209,7 @@ describe("opening the page", () => {
 		// rule counts what a page replacement would lose, not what the page has written.
 		const opened = await session.open({ scope: "staged" }, ctx);
 		expect(opened.kind).toBe("open");
-		expect(mounted.state.specs.filter((spec) => spec.prefix === "/codebase")).toHaveLength(2);
+		expect(mounted.state.specs.filter((spec) => spec.prefix === "/code")).toHaveLength(2);
 		await session.close();
 	});
 
@@ -234,8 +234,8 @@ describe("opening the page", () => {
 		expect(refused.reason).toContain("Send the drafts before switching scope");
 		// The page is still the reader's, so the refusal names where it still is.
 		expect(refused.reason).toContain(`still open at ${first.status.url}`);
-		// One page and its two aliases: the address, and the old ones still landing on it.
-		expect(mounted.state.specs.map((spec) => spec.prefix)).toEqual(["/codebase", "/files", "/review"]);
+		// One page, one address, mounted once per opening.
+		expect(mounted.state.specs.map((spec) => spec.prefix)).toEqual(["/code"]);
 		await session.close();
 	});
 

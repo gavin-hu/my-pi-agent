@@ -48,7 +48,7 @@ import { pathRevision } from "./rev.ts";
 
 export interface ServeContext {
 	root: string;
-	/** The prefix this page answers under, e.g. `/files`; `""` for the origin's root. */
+	/** The prefix this page answers under, `/code`; `""` for the origin's root. */
 	base: string;
 	config: ServeConfig;
 	/** Read-only git context for the page header; omitted when unavailable. */

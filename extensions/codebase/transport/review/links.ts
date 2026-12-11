@@ -18,8 +18,8 @@ import { REVIEW, viewHref } from "../../shell/views.ts";
  * Where the diff's pages answer: the page's own address, not the prefix it used to be mounted on.
  *
  * Every link the diff draws is built from this, so a reader follows one hop — to the page — rather
- * than being redirected into it. The old prefix lives on as an alias a reader's scrollback reaches,
- * not as something this file writes.
+ * than being redirected into it. There is no other prefix to reach: the page mounts one address
+ * and keeps no alias, so this is where a review is read.
  */
 export const REVIEW_BASE = viewHref(REVIEW);
 

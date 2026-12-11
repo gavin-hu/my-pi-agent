@@ -47,7 +47,7 @@ describe("the header", () => {
 		// (the switch's own link to the same drawing is the frame's, and is always there).
 		expect(live).not.toMatch(/<a class="bf-tag browse-changes"[^>]*href=/);
 		const changed = directoryPage({ summary: changeSummary([changedFile({ rel: "a.ts" })]) });
-		expect(changed).toMatch(/<a class="bf-tag browse-changes" id="browse-changes" href="\/codebase\/review"/);
+		expect(changed).toMatch(/<a class="bf-tag browse-changes" id="browse-changes" href="\/code\/review"/);
 
 		const off = directoryPage();
 		expect(off).not.toContain("live-state");
