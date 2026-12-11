@@ -276,15 +276,27 @@ interface ServedPage {
 /**
  * The two pages a shot may photograph, and the marks that say it got the one it asked for.
  *
- * The server's side is read from the document (`renderReviewPage` writes `rv-data`, and `rv-diff`
- * only when the pane draws the diff; the whole-file mode writes `rv-data` and the `bf-code` panel
- * instead, and a refusal writes neither), so a wrong address is named as what it answered rather than
- * as what the picture happened to contain.
+ * The marks are **markup**, not class names: the page inlines its whole stylesheet, so a bare
+ * `rv-diff` is true of a page that draws no diff at all — the pre-flight would pass on the rules
+ * that describe the body instead of the body. A tag fragment can only be there if something drew it.
+ * The server's side is read the same way (`renderReviewPage` writes `rv-data`, and the pane writes
+ * one of the two `<pre>` bodies; a refusal writes neither), so a wrong address is named as what it
+ * answered rather than as what the picture happened to contain.
  */
 const SERVED: Readonly<Record<ShotPage, ServedPage>> = {
 	browse: { what: "tree page", draws: ["cb-view", "bf-tree"], avoids: ["rv-data"], missing: MISSING_BROWSE },
-	review: { what: "review page", draws: ["rv-data", "rv-diff"], avoids: [], missing: MISSING_REVIEW },
-	file: { what: "whole-file mode", draws: ["rv-data", "bf-code"], avoids: ["rv-diff"], missing: MISSING_FILE },
+	review: {
+		what: "review page",
+		draws: ["rv-data", 'class="bf-code bf-diff'],
+		avoids: ['class="bf-code bf-code--numbered'],
+		missing: MISSING_REVIEW,
+	},
+	file: {
+		what: "whole-file mode",
+		draws: ["rv-data", 'class="bf-code bf-code--numbered'],
+		avoids: ['class="bf-code bf-diff'],
+		missing: MISSING_FILE,
+	},
 };
 
 /** Refuse to photograph anything but the page the shot asked for, before any browser opens. */
