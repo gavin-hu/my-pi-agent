@@ -102,9 +102,11 @@ jobs:
 
       # The gate: the same checks CI runs, on the exact tree being published. `check:all`
       # because a release owes the full sweep — the narrow `check` is a landing's, and a
-      # publish is not a landing.
+      # publish is not a landing — and `--parallel=1` because CI's is serial too: a run
+      # that parks is a release that waits on the queue, which `ci.yml` reasons out at
+      # length. A release owes the whole sweep, not the machine's worker count.
       - name: Run checks
-        run: bun run check:all
+        run: bun run check:all --parallel=1
 
       # The registry is named by the publish step and nothing else is needed here:
       # no `registry-url`, which makes setup-node write an `.npmrc` with a
