@@ -25,13 +25,14 @@ import { LEAD } from "../tools/fixtures/board-store.ts";
 import { fixtureBoard, fixtureRoster, fixtureWaiting } from "../tools/fixtures/board-store.ts";
 
 /**
- * The readiness expression, per tab: the Board tab is ready when a card face is painted, and
- * the Team tab when its three columns are — the board's own faces are in a hidden panel there
- * and would say nothing about the tab being photographed.
+ * The readiness expression, per tab: Cards is ready when a card face is painted, Roster when its
+ * rows are, and Mail when a queue row is — a hidden column holds faces too, and a shot must wait on
+ * the one it photographs.
  */
-const READY: Record<"board" | "team", string> = {
-	board: "!!document.querySelector('.board-row')",
-	team: "!!document.querySelector('#board-team .board-agent')",
+const READY: Record<"cards" | "roster" | "mail", string> = {
+	cards: "!!document.querySelector('.board-row')",
+	roster: "!!document.querySelector('#board-team .board-agent')",
+	mail: "!!document.querySelector('#board-team .board-queue__row')",
 };
 
 /** The dialog a shot can open before it captures, so a modal is reviewed as a picture. */
@@ -78,8 +79,8 @@ const DIALOG_OPEN: Record<ShotDialog, string> = {
 };
 
 /** The URL for one tab: the server's own URL already carries the token. */
-function tabUrl(url: string, view: "board" | "team"): string {
-	return view === "board" ? url : `${url}&view=team`;
+function tabUrl(url: string, view: "cards" | "roster" | "mail"): string {
+	return view === "cards" ? url : `${url}&view=${view}`;
 }
 
 export async function main(argv: string[] = process.argv.slice(2)): Promise<void> {
@@ -109,14 +110,15 @@ export async function main(argv: string[] = process.argv.slice(2)): Promise<void
 	const shots: Array<{ url: string; name: string; ready: string; before?: string[] }> =
 		options.dialog === undefined
 			? [
-					{ url: tabUrl(page.url, "board"), name: "board", ready: READY.board },
-					{ url: tabUrl(page.url, "team"), name: "team", ready: READY.team },
+					{ url: tabUrl(page.url, "cards"), name: "board", ready: READY.cards },
+					{ url: tabUrl(page.url, "roster"), name: "team", ready: READY.roster },
+					{ url: tabUrl(page.url, "mail"), name: "mail", ready: READY.mail },
 				]
 			: [
 					{
-						url: tabUrl(page.url, "board"),
+						url: tabUrl(page.url, "cards"),
 						name: `${options.dialog}-dialog`,
-						ready: READY.board,
+						ready: READY.cards,
 						before: [DIALOG_OPEN[options.dialog]],
 					},
 				];
