@@ -81,7 +81,7 @@ export const REVIEW_CSS = `${RAIL_CSS}
 .rv-file[data-state="commented"] .rv-file__head{--paper:var(--search-soft);--role:var(--warn)}
 .rv-file[data-state="reviewed"] .rv-file__head{--paper:var(--success-soft);--role:var(--success)}
 .rv-file__mark{font:var(--fw-semibold) var(--fs-xs)/1.6 var(--font-mono);color:var(--role,var(--accent));border:1px solid currentColor;border-radius:var(--radius-sm);padding:0 4px}
-.rv-file__path{font:var(--fw-semibold) var(--fs-sm)/1.5 var(--font-mono);min-width:0;overflow:hidden;text-overflow:ellipsis}
+.rv-file__path{margin:0;font:var(--fw-semibold) var(--fs-sm)/1.5 var(--font-mono);min-width:0;overflow:hidden;text-overflow:ellipsis}
 .rv-file__dir{color:var(--dim);font-weight:var(--fw-normal)}
 .rv-file__stats{display:flex;gap:6px;font:var(--fs-xs)/1.5 var(--font-mono);font-variant-numeric:tabular-nums}
 .rv-file__acts{display:flex;align-items:center;gap:var(--space-2);margin-left:auto;flex-wrap:wrap}

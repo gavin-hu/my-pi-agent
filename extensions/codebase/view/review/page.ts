@@ -222,11 +222,10 @@ function fileSection(input: FileSectionInput): string {
 	const link = { back: focused ? "focus" : String(index), ...(openAt === undefined ? {} : { line: openAt }) };
 	const head = `<div class="rv-file__head">
   <span class="rv-file__mark" aria-hidden="true">${escapeHtml(file.status)}</span>
-  <span class="rv-file__path"><span class="rv-file__dir">${escapeHtml(dir ? `${dir}/` : "")}</span>${escapeHtml(name)}</span>
-  <span class="rv-file__stats"><span class="rv-add">+${file.add}</span><span class="rv-del">−${file.del}</span></span>
-  <span class="rv-file__acts">
+  <h2 class="rv-file__path"><span class="rv-file__dir">${escapeHtml(dir ? `${dir}/` : "")}</span>${escapeHtml(name)}</h2>
+  <span class="rv-file__stats"><span class="rv-add">+${file.add}</span><span class="rv-del">−${file.del}</span></span>  <span class="rv-file__acts">
     <a class="bf-btn" href="${escapeHtml(fileHref(file.rel, scope, preset, token, link))}" title="Read this file's whole text">view file</a>
-    <span class="bf-tag" data-count>${count === 0 ? escapeHtml(stateWord(state)) : plural(count, "comment")}</span>
+    <span class="bf-tag" data-count>${count === 0 ? "" : plural(count, "comment")}</span>
     <label class="rv-file__check"><input type="checkbox" data-reviewed="${escapeHtml(file.rel)}" aria-label="Mark ${escapeHtml(file.rel)} reviewed"${reviewed.has(file.rel) ? " checked" : ""}> reviewed</label>
   </span>
 </div>`;
