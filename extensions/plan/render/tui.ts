@@ -276,7 +276,14 @@ export class PlanViewComponent implements Component {
 		});
 		// One block for every note, after the plan's own words: a note whose section this plan lost is a
 		// `§ —` row here rather than a drawer of its own, and the plan itself reads uninterrupted.
-		lines.push(...notesBlock(this.theme, [...this.drafts.values()], model.notes.map((placed) => placed.note), width));
+		lines.push(
+			...notesBlock(
+				this.theme,
+				[...this.drafts.values()],
+				model.notes.map((placed) => placed.note),
+				width,
+			),
+		);
 		this.cache = { width, lines, sections, changedCount: chunks.filter((chunk) => chunk.changed).length };
 		return this.cache;
 	}
