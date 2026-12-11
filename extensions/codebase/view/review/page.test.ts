@@ -302,8 +302,9 @@ describe("the review page", () => {
 		// where it is a sentence the row's own line does not carry.
 		const notes = [...html.matchAll(/<span class="cb-rail-row__notes">([^<]*)<\/span>/g)].map((match) => match[1]);
 		expect(notes).toEqual(["1 comment"]);
-		// The count stayed: it is a count, and the paper cannot say how many.
-		expect(html).not.toMatch(/cb-rail-row__notes">(no comment|marked reviewed)/);
+		// The head says a count, never a verdict: a file with nothing said about it says nothing, and the
+		// paper's colour carries its state (#1640).
+		expect(html).toContain('<span class="bf-tag" data-count></span>');
 		// Each row's title is the whole path and the state a screen reader would otherwise miss: the
 		// count here, and the state where the count leaves it unsaid (the fixture marks serve.md
 		// reviewed, which is the row that used to spend a line saying so).

@@ -124,7 +124,9 @@ const BROWSE_PAGE: PageView<Layout> = {
 	// The tree's control row keeps its own gutter: the quick open is one control, and the row it rides
 	// is the page's.
 	controlsClass: "browse-bar",
-	heading: (layout) => raw(`<h1 class="sr-only">files — ${escapeHtml(layout.rootLabel)}</h1>`),
+	// One heading a page, naming what is on screen: the pane draws it (the folder, or the file), so the
+	// frame writes none — a second `h1` above the shell named the root instead (#1640).
+	heading: () => raw(""),
 	subject: (layout) => ({ label: layout.rootLabel, title: layout.rootLabel }),
 	facts: (layout) =>
 		raw(`${renderGit(layout.git)}
@@ -504,7 +506,7 @@ export function renderErrorPage(page: ErrorPage): string {
 		tree: page.tree,
 		currentRel: "",
 		mainClass: "browse-page",
-		main: `    <div class="bf-empty"><div class="bf-empty__code">${page.status}</div><p class="bf-empty__title">${escapeHtml(page.message)}</p><p class="bf-empty__sub"><a href="${page.base}/browse/">back to the served folder</a></p></div>`,
+		main: `    <div class="bf-empty"><div class="bf-empty__code">${page.status}</div><h1 class="bf-empty__title">${escapeHtml(page.message)}</h1><p class="bf-empty__sub"><a href="${page.base}/browse/">back to the served folder</a></p></div>`,
 		footerNote: "error",
 		git: page.git,
 		live: page.live,
