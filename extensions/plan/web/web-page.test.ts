@@ -9,6 +9,7 @@ import { argumentlessCalls, declaredFunctions, missingBundleBodies } from "../..
 import { islandOf, reviewPage } from "../../../test/helpers/fixtures/plan-web.ts";
 import { REVIEW_CLIENT_JS } from "./web-client.ts";
 import { REVIEW_CSS, PLAN_COLLAPSE_MAX } from "./web-page.ts";
+import { approvalFacts } from "../review/approval.ts";
 import { kitNamesIn } from "../../../test/helpers/web-classes.ts";
 describe("the review's tab", () => {
 	test("names the plan in the document head, before a script runs", () => {
@@ -113,6 +114,26 @@ describe("review page", () => {
 		expect(html).toContain('id="approve-cancel"');
 		expect(html).toContain('id="approve-confirm"');
 		expect(reviewPage({ canApprove: false })).not.toContain('id="approve-dialog"');
+	});
+
+	test("quotes the consequences the screen quotes, from the one function that words them", () => {
+		// The terminal's `y/N` and this dialog are one decision: the words are `approvalFacts`', and the
+		// page draws them rather than restating them, so the two cannot name different prices.
+		const facts = approvalFacts({ steps: 2, setsGoal: true });
+		const html = reviewPage({ approval: { steps: 2, setsGoal: true }, notes: [] });
+
+		expect(html).toContain(facts);
+		expect(facts).toBe("plan mode off \u00b7 2 steps to todo \u00b7 goal set");
+	});
+
+	test("counts the notes an approval would carry, leaving drafts out", () => {
+		const sent = { at: "2026-12-09T10:00:00.000Z", section: "steps", text: "a note" };
+		const html = reviewPage({ approval: { steps: 0, setsGoal: false }, notes: [{ note: sent }] });
+		expect(html).toContain("1 note carried");
+
+		// A draft is the reader's until they send it, so it is not one of the notes an approval carries.
+		const draft = reviewPage({ approval: { steps: 0, setsGoal: false }, notes: [{ note: { ...sent, draft: true } }] });
+		expect(draft).not.toContain("note carried");
 	});
 
 	test("keeps plan text out of the markup outside the island", () => {

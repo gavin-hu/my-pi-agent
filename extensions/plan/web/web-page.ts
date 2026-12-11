@@ -27,7 +27,8 @@ import {
 	WEB_NOTES_CSS,
 	WEB_NOTES_ROWS_CSS,
 } from "../../../lib/surface/web/shell.ts";
-import type { ReviewRole } from "../types.ts";
+import type { ApprovalEffects, ReviewRole } from "../types.ts";
+import { approvalFacts } from "../review/approval.ts";
 import { reviewHints, reviewKeys } from "./web-keys.ts";
 import type { ReviewPageData } from "./web-payload.ts";
 
@@ -378,11 +379,13 @@ ${hoverless(".bf-block__add{opacity:1}")}
  * header button's single click. The shared `bf-dialog` styles and the shared
  * dialog runtime supply the backdrop, the Tab trap, and `Esc`.
  */
-function approveDialog(): string {
+function approveDialog(approval: ApprovalEffects, notes: number): string {
+	// The consequences are the screen's sentence, from the screen's function (`approvalFacts`): the page
+	// frames it as a dialog and the footer as an inline question, and a reader is quoted one price.
 	return `<div class="bf-dialog" id="approve-dialog" hidden>
 <div class="bf-dialog__panel" role="dialog" aria-modal="true" aria-labelledby="approve-title">
 <div class="bf-dialog__head"><h2 id="approve-title">Approve and run the plan?</h2></div>
-<div class="bf-dialog__body"><p>Pi leaves plan mode and starts the work. The comments you added are saved with the plan.</p><p class="bf-dialog__hint">Choose <strong>Approve &amp; run</strong> to go ahead, or <strong>Cancel</strong> to keep reviewing.</p></div>
+<div class="bf-dialog__body"><p>${approvalFacts(approval, notes)}</p><p>Pi leaves plan mode and starts the work. The comments you added are saved with the plan.</p><p class="bf-dialog__hint">Choose <strong>Approve &amp; run</strong> to go ahead, or <strong>Cancel</strong> to keep reviewing.</p></div>
 <div class="bf-dialog__actions"><button type="button" class="bf-btn" id="approve-cancel">Cancel</button><button type="button" class="bf-btn bf-btn--primary" id="approve-confirm">Approve &amp; run</button></div>
 </div>
 </div>`;
@@ -504,7 +507,7 @@ ${finishBlock(data.role, data.canApprove)}
 	const pageName = isViewer ? "plan view" : "plan review";
 	const tail = `${keysSheet(reviewKeys(data.role, data.canApprove))}
 ${isViewer ? "" : confirmDialog()}
-${data.canApprove ? approveDialog() : ""}
+${data.canApprove ? approveDialog(data.approval, data.notes.filter((placed) => placed.note.draft !== true).length) : ""}
 <script type="application/json" id="review-data">${island}</script>
 <script type="module" src="${data.base}/client.js"></script>`;
 	return String(

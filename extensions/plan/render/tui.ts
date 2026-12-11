@@ -48,6 +48,7 @@ import { sectionIdOf } from "../doc/sections.ts";
 import { planTitle, type StoredPlan } from "../plans.ts";
 import type { ReviewModel } from "../review/model.ts";
 import type { ApprovalEffects } from "../types.ts";
+import { approvalFacts } from "../review/approval.ts";
 import { NoteComposer, type NoteComposerResult, type NoteDraft } from "./note-composer.ts";
 import { notesBlock } from "./notes.ts";
 import { promiseLines } from "./promise.ts";
@@ -192,15 +193,12 @@ const UNKNOWN_APPROVAL: ApprovalEffects = { steps: 0, setsGoal: false };
 /**
  * The approval question, with what `y` does written after its answer.
  *
- * The question and its `y/N` lead, so a narrow footer cuts the consequences rather
- * than the answer, the way the hints are dropped whole. A clause the approval will
- * not carry out — no steps to seed, a goal that is already final — is left out
- * rather than promised.
+ * The question and its `y/N` lead, so a narrow footer cuts the consequences rather than the answer,
+ * the way the hints are dropped whole. The consequences themselves are `approvalFacts`' — the same
+ * words the page's dialog draws — because the two surfaces ask one question.
  */
-function approvalQuestion(approval: ApprovalEffects = UNKNOWN_APPROVAL): string {
-	const steps = approval.steps === 0 ? "" : `, ${approval.steps} step${approval.steps === 1 ? "" : "s"} to todo`;
-	const goal = approval.setsGoal ? ", goal set" : "";
-	return `Approve & run the plan? y/N — plan mode off${steps}${goal}`;
+function approvalQuestion(approval: ApprovalEffects = UNKNOWN_APPROVAL, notes = 0): string {
+	return `Approve & run the plan? y/N \u2014 ${approvalFacts(approval, notes)}`;
 }
 
 /** Scrollable plan review screen opened by the `present` action. */
@@ -492,7 +490,10 @@ export class PlanViewComponent implements Component {
 		else if (data === "n") this.jumpSection(1);
 		else if (data === "p") this.jumpSection(-1);
 		else if (!this.viewing && data === "a") {
-			this.confirm.ask(approvalQuestion(this.options.model.approval), () => this.options.onClose("approve"));
+			this.confirm.ask(
+				approvalQuestion(this.options.model.approval, this.options.model.notes.length + this.drafts.size),
+				() => this.options.onClose("approve"),
+			);
 			this.options.requestRender();
 		} else if (!this.viewing && data === "r") this.startRefine();
 		else if (!this.viewing && data === "c") this.startNote();

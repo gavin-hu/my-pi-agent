@@ -30,6 +30,7 @@ import { pageRevision, SectionDigest } from "./doc/digest.ts";
 import { readPlanDocument } from "./doc/projections.ts";
 import { withDraftNote } from "./plan-note.ts";
 import { ReviewCaller, ReviewFrame } from "./types.ts";
+import type { ApprovalEffects } from "./types.ts";
 import { handleReviewRequest, type ReviewContext, type SaveResult } from "./web/web-router.ts";
 import { frameText } from "./web/web-payload.ts";
 import { reviewPageData, type ReviewPageData } from "./web/web-payload.ts";
@@ -96,6 +97,13 @@ export interface PlanReviewOptions {
 	signal?: AbortSignal;
 	/** Whether the browser may approve the plan (only the `plan` tool's `present` flow). */
 	canApprove?: boolean;
+	/**
+	 * What approving would do, so the page's dialog names the same consequences the screen's `y/N` does.
+	 *
+	 * `approvalFacts` words it; the page only draws what it is handed, and a review that cannot approve
+	 * has no dialog to put it in.
+	 */
+	approval?: ApprovalEffects;
 	/**
 	 * What the page is for: a review, whose page decides something, or a view, which only
 	 * reads. A view mints a `viewer` token, so the router refuses it every write route, and
@@ -277,6 +285,9 @@ export function createPlanWebReview(store: PlanStore, deps: PlanWebReviewDeps): 
 		// mark what moved. A later round replaces both — it is a new ask about a new revision.
 		let baseline = options.baseline;
 		let baselineText = options.baselineText;
+		// What approving would do this round: the flow that can approve hands it the effects, and a
+		// later round replaces them with the popover's own facts, because the todo list may have moved.
+		let approval = options.approval;
 		const bodyLimit = deps.maxBodyBytes ?? MAX_BODY_BYTES;
 		// One token per holder: the page's own is minted here. The table owns the collision
 		// rule. A view's token is a viewer's, which is the whole of its write policy.
@@ -383,6 +394,7 @@ export function createPlanWebReview(store: PlanStore, deps: PlanWebReviewDeps): 
 				caller,
 				token: pageToken,
 				canApprove,
+				...(approval === undefined ? {} : { approval }),
 			});
 		};
 
@@ -562,6 +574,7 @@ export function createPlanWebReview(store: PlanStore, deps: PlanWebReviewDeps): 
 			if (signal !== undefined && abortHandler !== undefined) signal.removeEventListener("abort", abortHandler);
 			plan = next;
 			canApprove = !viewing && options_.canApprove === true;
+			approval = options_.approval;
 			baseline = options_.baseline;
 			baselineText = options_.baselineText;
 			watch.adopt(next.content);
