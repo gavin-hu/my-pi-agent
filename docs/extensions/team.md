@@ -65,10 +65,9 @@ it answers (`replyTo`), which is how a debt is settled without a store of its ow
 board the seat also holds the pen for signs and landings; on `any` it is a licence, not a filter.
 
 **Joining and leaving.** A join asks for `wake`, so a message, an ask or a sign starts an idle teammate's
-turn, and it is what opens `board`, `card`, `git` and `session` to this session — the tools are
-registered in every session (the build's, not the roster's), and until the join lands every call answers
-with the door. A leave drops the record, its name and its claims, refusing while a card or the seat is
-yours.
+turn, and it is what opens `board`, `card`, `git` and `session` to this session — the tools are offered
+in every session — the build ships them — and until the join lands every call answers with the door. A
+leave drops the record, its name and its claims, refusing while a card or the seat is yours.
 
 **One store.** The round keeps `~/.pi/agent/repos/<repo-id>/team/` — `cards/` and its two piles, the
 id counter, `seat.json`, `members/`, `mail/`, `claims/`, `hosts/` — with one write lock in

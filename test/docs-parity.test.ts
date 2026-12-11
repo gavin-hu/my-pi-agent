@@ -235,17 +235,17 @@ describe("site front door parity", () => {
  * fails until the page names it, and the rule itself cannot be dropped without a red gate.
  */
 describe("the coordination surface", () => {
-	const page = readFileSync(join(root, "docs", "extensions", "board.md"), "utf-8");
+	const page = readFileSync(join(root, "docs", "extensions", "team.md"), "utf-8");
 	/** The page wraps its lines, so a phrase is matched against a flattened copy. */
 	const flat = page.replace(/\s+/g, " ");
 
 	test("names every tool the round offers, so the guide is not a sample", () => {
 		const missing = ROUND_TOOLS.filter((name) => !page.includes(`\`${name}\``));
-		expect(missing, "ROUND_TOOLS holds a tool the board page does not name").toEqual([]);
+		expect(missing, "ROUND_TOOLS holds a tool the round's page does not name").toEqual([]);
 	});
 
 	test("says the set is the build's, and that a closed surface says so", () => {
-		expect(flat, "the board page no longer states the surface's rule").toContain(
+		expect(flat, "the round's page no longer states the surface's rule").toContain(
 			"every session — the build ships them",
 		);
 	});
