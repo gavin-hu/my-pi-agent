@@ -20,7 +20,13 @@ import { type KeyHint, keysSheet, liveChip, reloadChip, tabStrip, tabTitle } fro
 import { pageFrame } from "../../../lib/surface/page/frame.ts";
 import { coarsePointer, hoverless, motionAllowed } from "../../../lib/surface/web/media.ts";
 import { pageSheet } from "../../../lib/surface/web/sheet.ts";
-import { collapsedShell, SIDEBAR_COLLAPSE_MAX, WEB_LAYER_CSS, WEB_NOTES_CSS } from "../../../lib/surface/web/shell.ts";
+import {
+	collapsedShell,
+	SIDEBAR_COLLAPSE_MAX,
+	WEB_LAYER_CSS,
+	WEB_NOTES_CSS,
+	WEB_NOTES_ROWS_CSS,
+} from "../../../lib/surface/web/shell.ts";
 import type { ReviewRole } from "../types.ts";
 import { type KeySurface, keyRows } from "./web-keys.ts";
 import type { ReviewPageData } from "./web-payload.ts";
@@ -80,20 +86,20 @@ ${WEB_LAYER_CSS}
 .review-finish strong{color:var(--text);font-weight:var(--fw-semibold)}
 /* Review panel: the facts that role is owed, the view switch with its caption and count, the
    reader's finish block, the section outline, then the keys. */
-.review-panel{display:flex;flex-direction:column;gap:var(--space-3);padding:var(--space-4) var(--space-4) var(--space-2)}
+.review-panel{display:flex;flex-direction:column;gap:var(--space-3);padding:var(--space-4) 0 var(--space-2)}
 /* The rail is two parts: what a reader can still reach with the outline shut — the facts, the
    switch and its count, the finish block — and then the sections list they fold away. The shell
    collapses the sidebar into a band at 1180, so while the list owned the switch a folded list
    took the filter with it: the count then read as a shorter plan rather than a filtered one.
    The parts are parted by air and nothing else: the head closes on its own padding, because a
    rule under the finish block read as a box drawn around it rather than as a seam. */
-.review-outline{display:flex;flex-direction:column;min-width:0}
 .review-panel--head{padding-bottom:var(--space-3)}
 /* The shell closes a rail's head with a rule; here the finish block is a card of its own, and a rule
    under it read as that card's second edge. The air parts the rail's two parts instead (card 1515). */
 .bf-rail__head:has(.review-panel--head){border-bottom:0}
-.review-outline .review-sections{display:flex;flex-direction:column;min-height:0}
-.review-outline .review-sections>.review-panel+.review-panel{padding-top:var(--space-3)}
+/* One 12px inset for the rail's three parts: the page sets it on its own rail, and the shell's
+   head, list, foot and band summary read it. */
+#review-sections{--rail-inset:var(--space-3)}
 /* The kit's open glyph reads the sidebar's own open attribute; here the disclosure is the nested
    list, and above the collapse the summary is hidden either way. */
 /* The facts are the rail's state, so they lead it: the progress a reader is here to read is the
@@ -105,52 +111,50 @@ ${WEB_LAYER_CSS}
 /* The label is one word or two, never a column: squeezed by the value beside it, it broke
    "Plan steps" over two lines. It holds its line, and the value stays beside it. */
 .review-fact>span:first-child{flex:0 0 auto;white-space:nowrap}
-.review-steps{display:inline-flex;flex:0 0 auto;align-items:center;gap:var(--space-2);color:var(--text)}
-/* Eight 6px pips, 2px apart (8 × 6 + 7 × 2 = 62px), instead of one 96px trough: the empty half is
-   the part a reader could not see, so an unearned pip is drawn in --dim (4.69:1 on the rail) where
-   the accent wash it replaced measured 1.08:1. The fill crosses a pip at the count's own width. */
-.review-steps__track{display:inline-block;flex:0 0 auto;width:62px;height:6px;border-radius:var(--radius-badge);background-image:repeating-linear-gradient(90deg,var(--dim) 0 6px,transparent 6px 8px);overflow:hidden}
-.review-steps__fill{display:block;height:100%;width:0;background-image:repeating-linear-gradient(90deg,var(--accent) 0 6px,transparent 6px 8px);transition:width var(--motion-fast) linear}
 .review-fact__value{color:var(--text);font-family:var(--font-ui);font-variant-numeric:tabular-nums}
 /* The count of what the view hid, beside the switch that hid it: a filtered plan that reads
    as a short one is the defect, and this is the fact that undoes it. */
 .review-note{margin:0;color:var(--muted);font-size:var(--fs-xs);line-height:var(--lh-relaxed)}
 .review-note[hidden]{display:none}
+/* The rail leaves the switch 208px, and three segments at 12px a side need 260: one row instead of a
+   second line for "Comments", at 8px a side. */
+#review-view{flex-wrap:nowrap}
+#review-view .bf-tabs__item{padding-left:8px;padding-right:8px}
 .review-nav{min-width:0}
-.review-nav__title{margin:0;font:var(--fw-semibold) var(--fs-sm) var(--font-ui);color:var(--muted)}
+/* The caption is the list's first row: the same 32px rhythm, a token line height. */
+.review-nav__title{display:flex;align-items:center;min-height:32px;margin:0;font:var(--fw-semibold) var(--fs-sm)/var(--lh-snug) var(--font-ui);color:var(--muted)}
 .review-nav ul{list-style:none;margin:0;padding:0}
-.review-nav a{display:flex;align-items:baseline;gap:var(--space-2);padding:4px 8px;border-radius:var(--radius-sm);color:var(--muted);font-size:var(--fs-sm);line-height:var(--lh-snug)}
+.review-nav a{display:flex;align-items:center;gap:var(--space-2);min-height:32px;padding:0 8px;border-radius:var(--radius-sm);color:var(--muted);font-size:var(--fs-sm);line-height:var(--lh-snug)}
 /* A hover is a wash beside the current row, not the current row's own paper: the accent wash marks
    what is selected, and the accent on it was the same 4.27:1 the pressed segment wore. */
 .review-nav a:hover{background:var(--surface);color:var(--text);text-decoration:none}
 .review-nav a[aria-current="true"]{background:var(--accent-soft);color:var(--text);font-weight:var(--fw-semibold)}
 .review-nav__link{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-/* The spine (card 1515): a section's row is as tall as the section is long, so the rail answers both
-   of a reader's questions at once — how long is this, and where am I. The floor is 24px, the row's own
-   4px padding either side of a 16px line box: a lower floor leaves the smallest section's label touching the
-   row below it, which draws the ratio at the text's expense. The ceiling is 120px, five floors, so one
-   long section cannot push the list past the rail. The rule down the left is what makes the heights
-   read as one bar rather than as gaps. */
-.review-nav{--spine-floor:24px;--spine-ceiling:120px;--size:0}
+/* One row height, not a spine (card 1631 reverses 1515): the outline is a list to navigate and the
+   size is the number beside the name, so every row keeps one rhythm instead of drawing each
+   section's length as its height. */
 .review-nav__size{flex:0 0 auto;margin-left:auto;font:var(--fs-xs) var(--font-ui);color:var(--muted);font-variant-numeric:tabular-nums}
 .review-nav a[aria-current="true"] .review-nav__size{color:var(--text)}
-@media (min-width:1181px){
-.review-nav ul{border-left:2px solid var(--border)}
-.review-nav li[data-size]{height:clamp(var(--spine-floor),calc(6px + var(--size) * 6px),var(--spine-ceiling))}
-.review-nav li[data-size]>a{align-items:flex-start;height:100%;padding-top:4px;border-radius:0}
-.review-nav li[data-size]>a:hover{background:transparent}
-}
 .review-nav__count{flex:0 0 auto;min-width:18px;padding:0 5px;border-radius:var(--radius-badge);background:var(--accent-soft);color:var(--text);font:var(--fs-xs)/18px var(--font-ui);text-align:center}
-/* A section that shrank since the last review: how many blocks it no longer holds. Same badge
-   as the comment count, quieter, because it is a fact about the document rather than something
-   to read. */
-.review-nav__removed{flex:0 0 auto;min-width:18px;padding:0 5px;border-radius:var(--radius-badge);background:var(--accent-soft);color:var(--muted);font:var(--fs-xs)/18px var(--font-ui);text-align:center}
+/* A section that shrank since the last review: how many blocks it no longer holds. A quiet fact
+   like the size number — no plane of its own, --muted on the row and --text when the row is
+   current — because "--muted on --accent-soft" measured 4.20:1 on the rail in dark. */
+.review-nav__removed{flex:0 0 auto;min-width:18px;padding:0 5px;color:var(--muted);font:var(--fs-xs)/18px var(--font-ui);text-align:center}
+.review-nav a[aria-current="true"] .review-nav__removed{color:var(--text)}
 .review-changed{flex:0 0 auto;width:6px;height:6px;border-radius:50%;background:var(--accent)}
 .review-nav .lvl-2 a{padding-left:18px}
 .review-nav .lvl-3 a{padding-left:30px}
 .review-nav .lvl-4 a,.review-nav .lvl-5 a,.review-nav .lvl-6 a{padding-left:42px}
 .review-hints{margin:auto 0 0;padding-top:var(--space-3);color:var(--muted);font-size:var(--fs-xs);line-height:var(--lh-relaxed)}
 .review-hints .bf-kbd{margin:0 1px}
+/* The notes column's head is a row, not a paragraph: the band's 44px, the cards' 12px edge, a label
+   like the rail's caption, the live count in the accent badge, and the door at its end. The row is
+   the page's own title: the shell's head has no padding, so this is the whole inset. */
+.review-notes__title{display:flex;align-items:center;gap:var(--space-2);width:100%;min-height:44px;padding:0 var(--space-3);margin:0;font:var(--fw-semibold) var(--fs-sm)/var(--lh-snug) var(--font-ui);color:var(--muted)}
+.review-notes__title #note-add{margin-left:auto}
+#notes-count{min-width:18px;padding:0 5px;border-radius:var(--radius-badge);background:var(--accent-soft);color:var(--text);font:var(--fs-xs)/18px var(--font-ui);text-align:center}
+/* A thread's cards take the head's edge, not the shell's 16: one axis for the column. */
+#review-notes .bf-comments{padding-left:var(--space-3);padding-right:var(--space-3)}
 /* A comment field under 16px makes iOS zoom the whole page on focus. The kit's textarea inherits
    the document's body size, so this page names the one size a field on a phone needs. */
 .bf-composer .bf-textarea,.bf-comment .bf-textarea{font-size:16px}
@@ -192,10 +196,6 @@ ${WEB_LAYER_CSS}
 .bf-promise__row[data-kind="exclusion"] .bf-promise__mark,.bf-promise__row[data-kind="alternative"] .bf-promise__mark{color:var(--muted)}
 .bf-promise__text{overflow-wrap:break-word}
 .bf-promise__run{margin-left:calc(1ch + var(--space-2));color:var(--muted);font:var(--fs-sm)/1.4 var(--font-ui)}
-/* A note about a promise row: the control on the row the reader is looking at, and the card the
-   note draws under it. The control sits at the row's end, quiet until it is pointed at. */
-.bf-promise__add{margin-left:auto;border:1px solid var(--border);border-radius:var(--radius-sm);background:transparent;color:var(--muted);font:var(--fs-sm)/1 var(--font-ui);padding:1px 6px;cursor:pointer}
-.bf-promise__add:hover,.bf-promise__add:focus-visible{color:var(--text);border-color:var(--text)}
 /* The thread hangs under the row it is about, indented with the sub-lines it sits beside. */
 /* The document: the wide column centred, with a comment rail in its left margin, and the text
    inside it stopping at the kit's reading measure — a plan's sentences are read, its tables and
@@ -275,10 +275,8 @@ ${WEB_LAYER_CSS}
 .bf-comment__head{display:flex;align-items:center;gap:var(--space-2);margin-bottom:6px}
 /* A note a refinement carried off its own block: muted, because the complaint is the guess, not the text. */
 .bf-comment__spacer{flex:1 1 auto}
-/* A settled note dims its head and quote but keeps its body: the text is the record, and a
-   quote is not stored, so fading the whole card would leave a reloaded note unreadable. */
-.bf-comment--resolved .bf-comment__label,
-.bf-comment--resolved .bf-comment__quote{opacity:.72}
+/* A settled note keeps its ink: the success left border, the "settled" word and the muted body
+   carry the state, and dimming the 12px label to 72% put it at 3.12:1 (2.81:1 in light). */
 .bf-comment--resolved .bf-comment__body{color:var(--muted)}
 .bf-comment__resolved{font:var(--fw-medium) var(--fs-xs) var(--font-ui);color:var(--success)}
 .bf-comment__actions{display:flex;gap:4px}
@@ -311,7 +309,11 @@ ${collapsedShell(
 /* The view is the one chip that is a state rather than a count, so it wears the selected row's
    own paper: --text on --accent-soft, the pairing #731 moved the rail's labels onto. */
 .review-band__chip--view{background:var(--accent-soft);font-weight:var(--fw-semibold)}
-.review-panel{padding:var(--space-2) var(--space-4) var(--space-3)}
+.review-panel{padding:var(--space-2) var(--space-1) var(--space-3)}
+/* The band's summary is the shell's 16, so the head's panel takes 4 inside the head's 12: the two
+   parts of the band share one edge. */
+/* The band's head is a picker, not a page: the switch keeps a rail's width instead of stretching. */
+.review-panel--head #review-view{max-width:26rem}
 .review-facts{flex-direction:row;flex-wrap:wrap;gap:var(--space-3) var(--space-5)}
 /* The disclosure names the outline, so the panel's own title would be the same word twice. */
 .review-nav__title{display:none}
@@ -324,9 +326,12 @@ ${collapsedShell(
 .review-nav a{min-height:44px;padding-top:0;padding-bottom:0;align-items:center}
 .review-hints{display:none}`,
 )}
+/* The notes' rows come after the collapse, which states two of them at its own width: a later word
+   is what gives the pane its 45% and the notes their 55%. */
+${WEB_NOTES_ROWS_CSS}
 /* A tablet in landscape keeps the column at 1024 but not the mouse: the rows are the target a
-   thumb needs whether the shell has collapsed or not. One rule, written where the desk's 26px
-   rhythm is not — the base link row sets no min-height, so this only raises. */
+   thumb needs whether the shell has collapsed or not. One rule, outside the desk's own rhythm —
+   the base row is 32, so this only raises it to 44. */
 ${coarsePointer(".review-nav a{min-height:44px;padding-top:0;padding-bottom:0;align-items:center}")}
 @media (max-width:${SIDEBAR_COLLAPSE_MAX}px){
 .bf-review{padding:var(--space-4) 18px 80px}
@@ -504,6 +509,9 @@ ${data.canApprove ? approveDialog() : ""}
 	return String(
 		pageFrame({
 			doc: { title: tabTitle(pageName, data.title), css: REVIEW_CSS, base: data.base },
+			// The review's own widths are below the shell's 860: its band, its notes row and its More
+			// menu are a phone's layout, so the shell's "needs a wider window" sentence would be false.
+			widthWarning: false,
 			head: {
 				product: pageName,
 				subject: { id: "plan-title", label: data.title, title: data.path },

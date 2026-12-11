@@ -130,12 +130,18 @@ export interface PageFrameTail {
 	after?: Html;
 }
 
-/** What a page hands the frame: four slots, and no envelope. */
+/** What a page hands the frame: four slots, no envelope, and one shell rule it may not want. */
 export interface PageFrameOptions {
 	doc: PageFrameDoc;
 	head: AppHeadOptions;
 	body: PageFrameBody;
 	tail: PageFrameTail;
+	/**
+	 * Whether the shell's narrow-width sentence is drawn. A page that takes its own narrow layout —
+	 * the review, whose band and notes row are built for a phone — says no: the sentence names a
+	 * width the page does not need.
+	 */
+	widthWarning?: boolean;
 }
 
 /** The rail's markup: the shell's sidebar, the kit's panel, and the page's three parts. */
@@ -194,7 +200,7 @@ export function pageFrame(options: PageFrameOptions): Html {
 ${docHead({ title: doc.title, css: doc.css, base: doc.base })}
 </head>
 <body class="bf-app">
-${widthWarning()}
+${options.widthWarning === false ? "" : widthWarning()}
 <a class="skip" href="#${escapeHtml(options.body.pane.mainId)}">Skip to ${escapeHtml(options.body.pane.label)}</a>
 ${doc.heading ?? ""}
 ${options.body.before ?? ""}

@@ -86,7 +86,7 @@ without approving, `w` the page, `n`/`p` jump sections; `Ctrl+C` interrupts and 
 
 **Browser review.** `w` opens the plan as a page. Select words and press `c` — or `+` beside a paragraph, or
 `+ note` in the column — and the card opens under that text: `Note` argues, `Refine` directs with a scope
-(block, section, plan), `Ask` returns words. The thread is drawn in the column beside its block, filed under
+(block, section, plan), `Ask` returns words; a saved note keeps the three in `Edit`, and `Cancel` puts it back. The thread is drawn in the column beside its block, filed under
 the section and keeping its quote, so it survives the revision that answers it — and each note comes back
 `applied`, `declined` with the reason, or `answered`, naming the revision it came back in. Only that page
 approves, cancels, or saves; the tab is the step, so `serve.autoOpen` does not gate it, and a save parks it so

@@ -33,7 +33,6 @@ const ROLES: ReadonlyArray<readonly [token: string, variable: string]> = [
 	["--accent", "accent"],
 	["--accent-alt", "accentAlt"],
 	["--accent-2", "code"],
-	["--success", "success"],
 	["--danger", "danger"],
 	["--success-soft", "successBg"],
 	["--danger-soft", "errorBg"],
@@ -72,6 +71,7 @@ const DERIVED: Record<
 		accentAlpha: number;
 		searchStep: number;
 		warnStep: number;
+		successStep: number;
 		scrim: string;
 		shadow1: string;
 		shadow2: string;
@@ -94,6 +94,8 @@ const DERIVED: Record<
 		// Nothing to step: the theme's yellow on the raised plane already reaches 6.03:1, past the
 		// 4.5 a page asks of 13px text, so the dark page keeps the colour the terminal states.
 		warnStep: 0,
+		// Nothing to step either: the theme's green reaches 8.74:1 on the raised plane.
+		successStep: 0,
 		scrim: "rgba(3,6,12,.62)",
 		shadow1: "0 1px 2px rgba(0,0,0,.45),0 2px 8px rgba(0,0,0,.35)",
 		shadow2: "0 8px 24px rgba(0,0,0,.55),0 1px 3px rgba(0,0,0,.4)",
@@ -114,6 +116,9 @@ const DERIVED: Record<
 		// raised plane, where the theme's own value reaches 4.34:1. A tenth of the way toward the text
 		// is 4.89:1 — margin rather than the 0.05 that would pass at 4.58.
 		warnStep: 0.1,
+		// Green's own value reaches 4.48:1 on the raised plane, a hair under the 4.5 a page asks of the
+		// 12px "applied"/"settled" words. Eight hundredths of the way toward the text is 4.89:1.
+		successStep: 0.08,
 		scrim: "rgba(15,23,42,.32)",
 		shadow1: "0 1px 2px rgba(16,24,40,.06),0 2px 8px rgba(16,24,40,.08)",
 		shadow2: "0 8px 24px rgba(16,24,40,.12),0 1px 3px rgba(16,24,40,.08)",
@@ -211,6 +216,7 @@ function paletteOf(appearance: Appearance): Record<string, string> {
 	// stepped toward the text per appearance — the one reason this token is derived here instead of
 	// mapped in `ROLES`. Ratios live with the step.
 	tokens["--warn"] = mix(theme.vars.warning ?? "", theme.vars.text ?? "", steps.warnStep);
+	tokens["--success"] = mix(theme.vars.success ?? "", theme.vars.text ?? "", steps.successStep);
 	tokens["--accent-soft"] = withAlpha(theme.vars.accent ?? "", steps.accentAlpha);
 	tokens["--search-soft"] = mix(theme.vars.searchBg ?? "", theme.vars.canvas ?? "", steps.searchStep);
 	// A label on the accent fill is the canvas colour: the light theme's deep cyan takes white,

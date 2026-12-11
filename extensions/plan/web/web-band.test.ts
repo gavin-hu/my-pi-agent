@@ -21,6 +21,7 @@ import {
 	launchReviewBrowser,
 	mountReview,
 	openPlanTab,
+	reviewNote,
 	REVIEW_CHROME,
 	REVIEW_PAGE,
 	REVIEW_PAINT_MS,
@@ -200,13 +201,122 @@ describe.skipIf(REVIEW_CHROME === undefined)("the review's narrow band", () => {
 	test("leaves the desk's rail exactly as it was, at 1280", async () => {
 		// The desk keeps the row's own markup hidden and the fold open, so #731's rail — the state,
 		// the captioned switch, the help, the seam, then the outline — is what a desk draws, and its
-		// rows keep the 26px rhythm no thumb needs.
+		// rows keep the list's own rhythm no thumb needs.
 		const page = await open(1280);
 		const shape = await band(page);
 		expect(shape.sectionsOpen, "a desk keeps the outline open").toBe(true);
 		expect(shape.summaryHeight, "the band's row is the kit's hidden element").toBe(0);
 		expect(shape.headVisible, "the head panel is the rail's first block").toBe(true);
 		expect(shape.planTop, "the document sits beside the rail").toBeLessThan(200);
-		expect(shape.linkHeights[0], `a desk row keeps its rhythm, at ${shape.linkHeights[0]}`).toBeLessThan(30);
+		expect(shape.linkHeights[0], `a desk row keeps its 32px rhythm, at ${shape.linkHeights[0]}`).toBe(32);
+	});
+
+	test("draws the view switch on one row at the desk and in the band", async () => {
+		// The rail's 208px fits All, Changed and Comments only at 8px a side; the band's head is a
+		// picker, so the strip keeps a rail's width instead of stretching over the document.
+		for (const [width, folded] of [
+			[1280, false],
+			[1000, true],
+		] as const) {
+			const page = await open(width);
+			if (folded) await page.click("#review-sections > summary");
+			const strip = (await page.evaluate(`(function () {
+				var items = Array.prototype.slice.call(document.querySelectorAll("#review-view .bf-tabs__item"));
+				var group = document.getElementById("review-view");
+				return {
+					tops: items.map(function (node) { return Math.round(node.getBoundingClientRect().top); }),
+					width: Math.round(group.getBoundingClientRect().width)
+				};
+			})()`)) as { tops: number[]; width: number };
+			expect(new Set(strip.tops).size, `the switch is one row at ${width}`).toBe(1);
+			if (folded) expect(strip.width, "the band's switch keeps a rail's width").toBeLessThanOrEqual(416);
+			await page.close();
+		}
+	});
+
+	test("puts the band above the drawer, so its chips and switch are reachable", async () => {
+		// At 1000 the drawer painted from the body's top over the band's row, so the chips were hidden
+		// and untappable; with the fold open it cut the Comments segment to its last 34px.
+		const page = await open(1000);
+		const shut = (await page.evaluate(`(function () {
+			var chip = document.getElementById("band-view");
+			var rect = chip.getBoundingClientRect();
+			var hit = document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2);
+			var aside = document.getElementById("review-notes").getBoundingClientRect();
+			var summary = document.querySelector("#review-sections > summary").getBoundingClientRect();
+			return { hit: hit.id, asideTop: Math.round(aside.top), summaryBottom: Math.round(summary.bottom) };
+		})()`)) as { hit: string; asideTop: number; summaryBottom: number };
+		expect(shut.hit, "the chip is the reader's").toBe("band-view");
+		expect(shut.asideTop, "the drawer starts under the band's row").toBeGreaterThanOrEqual(shut.summaryBottom);
+		await page.click("#review-sections > summary");
+		const unfolded = (await page.evaluate(`(function () {
+			var item = document.querySelector('#review-view [data-value="comments"]');
+			var rect = item.getBoundingClientRect();
+			var hit = document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2);
+			return { hit: hit.getAttribute("data-value"), drawer: getComputedStyle(document.getElementById("review-notes")).display };
+		})()`)) as { hit: string | null; drawer: string };
+		expect(unfolded.drawer, "the drawer steps aside while the fold is open").toBe("none");
+		expect(unfolded.hit, "the Comments segment is reachable").toBe("comments");
+		await page.close();
+	});
+
+	test("puts the header above the band, so More reaches Back to Pi on a phone", async () => {
+		// The band's summary is a later sibling at the same z-index, so it painted over the menu.
+		const page = await open(600, 500);
+		await page.click("#review-more > summary");
+		const hit = (await page.evaluate(`(function () {
+			var rect = document.getElementById("cancel").getBoundingClientRect();
+			var node = document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2);
+			return node.id || node.className;
+		})()`)) as string;
+		expect(hit).toBe("cancel");
+		await page.close();
+	});
+
+	test("puts the band's head on the summary's edge", async () => {
+		// The summary is the shell's 16px row and the head panel added its own 16 inside the shell's
+		// 12; both are the rail's 12 now, so the head starts on the summary's content edge — where its
+		// caret sits, and where the rows below start.
+		const page = await open(1000);
+		await page.click("#review-sections > summary");
+		const shape = (await page.evaluate(`(function () {
+			var summary = document.querySelector("#review-sections > summary");
+			var pad = parseFloat(getComputedStyle(summary).paddingLeft);
+			var facts = document.getElementById("review-facts").getBoundingClientRect();
+			return { edge: Math.round(summary.getBoundingClientRect().left + pad), facts: Math.round(facts.left) };
+		})()`)) as { edge: number; facts: number };
+		expect(shape.facts).toBe(shape.edge);
+		await page.close();
+	});
+
+	test("keeps the plan above 45% with notes, and gives an empty column its head", async () => {
+		// Six notes used to take the whole body: the notes row was an uncapped auto row, so the pane
+		// collapsed to 0px between 641 and 860. The rows are shares now, and an empty column is one row.
+		const notes = Array.from({ length: 6 }, (_, index) => reviewNote(3, `note ${index + 1}`));
+		const many = await mountReview({ ...REVIEW_PAGE, notes });
+		try {
+			const page = await openPlanTab(browser, many.url, { width: 700, height: 700 });
+			const rows = (await page.evaluate(`(function () {
+				var tracks = getComputedStyle(document.querySelector(".bf-app__body")).gridTemplateRows.split(" ").map(parseFloat);
+				return { tracks: tracks, total: tracks.reduce(function (sum, value) { return sum + value; }, 0) };
+			})()`)) as { tracks: number[]; total: number };
+			expect(rows.tracks.length, "three rows: band, pane, notes").toBe(3);
+			expect(rows.tracks[1] ?? 0, "the pane keeps its 45%").toBeGreaterThanOrEqual(0.44 * rows.total);
+			expect(rows.tracks[2] ?? 0, "the notes take at most 55%").toBeLessThanOrEqual(0.56 * rows.total);
+			await page.close();
+		} finally {
+			await many.close();
+		}
+		const empty = await mountReview({ ...REVIEW_PAGE, notes: [] });
+		try {
+			const page = await openPlanTab(browser, empty.url, { width: 380, height: 700 });
+			const aside = (await page.evaluate(`(function () {
+				return Math.round(document.getElementById("review-notes").getBoundingClientRect().height);
+			})()`)) as number;
+			expect(aside, "an empty column is its head row").toBeLessThanOrEqual(48);
+			await page.close();
+		} finally {
+			await empty.close();
+		}
 	});
 });
