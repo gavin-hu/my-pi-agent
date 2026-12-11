@@ -33,6 +33,7 @@ import { WEB_CHROME_JS } from "./web-chrome.ts";
 import { WEB_COLLAB_JS } from "./web-collab.ts";
 import { WEB_COMMENTS_JS } from "./web-comments.ts";
 import { WEB_COMPOSER_JS } from "./web-composer.ts";
+import { WEB_INTENTS_JS } from "./web-intents.ts";
 import { WEB_DRAFT_JS } from "./web-draft.ts";
 import { WEB_JUMP_JS } from "./web-jump.ts";
 import { WEB_KEYS_JS } from "./web-keys.ts";
@@ -99,6 +100,8 @@ ${WEB_SETTLE_JS}
 ${WEB_PLAN_JS}
 
 ${WEB_COMPOSER_JS}
+
+${WEB_INTENTS_JS}
 
 ${WEB_DRAFT_JS}
 
