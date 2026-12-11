@@ -38,6 +38,8 @@ export interface SchemaNode {
 	/** The names a caller must send, which the required-field cases read. */
 	required?: string[];
 	const?: unknown;
+	/** The values a string schema publishes, which the guideline case reads as names too. */
+	enum?: unknown[];
 	properties?: Record<string, SchemaNode>;
 	items?: SchemaNode;
 	additionalProperties?: SchemaNode | boolean;

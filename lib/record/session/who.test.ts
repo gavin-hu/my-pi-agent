@@ -47,7 +47,7 @@ describe("shortId", () => {
 describe("sameWord", () => {
 	test("reads one name in either case, because a label is a send target", () => {
 		// `/team join Billing-Core` and a record's `billing-core` are one peer; a comparison that
-		// said otherwise would record an owner no `session send` resolves.
+		// said otherwise would record an owner no `team send` resolves.
 		expect(sameWord("billing-core", "Billing-Core")).toBe(true);
 		expect(sameWord("billing-core", "billing-core")).toBe(true);
 	});

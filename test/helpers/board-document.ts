@@ -12,8 +12,8 @@
  */
 
 import { WEB_COMPONENTS_CSS } from "../../lib/surface/web/components.ts";
-import { type PageView, renderBoardPage } from "../../extensions/board/view/page.ts";
-import { BOARD_CSS } from "../../extensions/board/view/styles.ts";
+import { type PageView, renderBoardPage } from "../../extensions/team/view/page.ts";
+import { BOARD_CSS } from "../../extensions/team/view/styles.ts";
 
 /** The repository the document's tests are a board of. */
 export const REPO = "my-pi-agent";

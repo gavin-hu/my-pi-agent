@@ -18,19 +18,26 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { type Page } from "playwright-core";
 import { findChrome } from "../../scripts/capture/chrome.ts";
-import type { BoardPeriods } from "../../extensions/board/view/client.ts";
-import { boardConfig } from "../../extensions/board/card/config.ts";
+import type { BoardPeriods } from "../../extensions/team/view/client.ts";
+import { boardConfig } from "../../extensions/team/card/config.ts";
 import { MAX_WIP } from "../../lib/record/board/settings.ts";
 import type { RosterSession } from "../../lib/record/session/roster.ts";
-import { type BoardStore, createStore } from "../../extensions/board/card/door.ts";
+import { type BoardStore, createStore } from "../../extensions/team/card/door.ts";
 import { guarded, launchBrowser, SUITE_VIEWPORT } from "./browser.ts";
 import { type PageDisplay, serveBoardPage } from "./board-page.ts";
 
 /** The browser this machine has; absent means a browser suite is skipped, naming `PI_CHROME`. */
 export const BOARD_CHROME = findChrome();
 
-/** How long a page gets to show what its fixture holds. */
-export const BOARD_PAINT_MS = 10_000;
+/**
+ * How long a page gets to show what its fixture holds.
+ *
+ * Twenty-five seconds, up from ten: this budget detects a page that never painted, and the gate runs
+ * four browsers at once, so ten reported the machine's load as a defect — `view/hold.test.ts`'s focus
+ * case spent the whole of it waiting for a frame while three other Chrome instances painted. A case
+ * that never paints still fails, and it fails with the sentence this number is in.
+ */
+export const BOARD_PAINT_MS = 25_000;
 
 /**
  * The periods a fixture drives the page on: a mark that clears in half a second, and a tick ten

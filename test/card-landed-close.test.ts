@@ -207,9 +207,9 @@ describe("a card's landing closes the plan it records", () => {
 	});
 });
 
-/** A card in this suite's board, in the pile a card lives in until — or after — it is archived. */
+/** A card in this suite's round, in the pile a card lives in until — or after — it is archived. */
 function writeCard(storeDir: string, card: { id: string }, pile = "cards"): void {
-	const dir = join(dirname(storeDir), "board", pile);
+	const dir = join(dirname(storeDir), "team", pile);
 	mkdirSync(dir, { recursive: true });
 	writeFileSync(join(dir, `${card.id.padStart(4, "0")}.json`), JSON.stringify(card, null, 2));
 }

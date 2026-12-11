@@ -106,7 +106,7 @@ export function wordFor(id: string, rows: readonly TeammateRow[]): string {
  * The word a record is filed under: the team's name it carries, else the tail of its id.
  *
  * The bus's own label, written by the one code that may read the block — a name and the bus's word for
- * a session are the same word since #1099, so `/sessions` prints the name and a peer's older build
+ * a session are the same word since #1099, so `/mails` prints the name and a peer's older build
  * still has an address to send to.
  */
 export function labelOf(record: { id: string; details?: SessionDetails }): string {

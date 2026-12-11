@@ -6,7 +6,7 @@
  * rival window is `afterWrite`, the one instant no local lock orders.
  *
  * What the doors *say* from a refusal is the extension's, and its suite is
- * `extensions/board/card/seat-text.test.ts`: a case here asserts the kind of a refusal, and a case
+ * `extensions/team/card/seat-text.test.ts`: a case here asserts the kind of a refusal, and a case
  * there asserts its sentence, so the fact and the wording cannot drift into one file.
  */
 

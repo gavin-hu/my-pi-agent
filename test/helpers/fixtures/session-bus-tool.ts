@@ -9,8 +9,8 @@
  */
 
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
-import { createSessionBus, type SessionBus } from "../../../extensions/session-bus/runtime.ts";
-import { registerTools } from "../../../extensions/session-bus/tools.ts";
+import { createSessionBus, type SessionBus } from "../../../extensions/team/mail/runtime.ts";
+import { registerTools } from "../../../extensions/team/mail/tools.ts";
 import { fakePane } from "../bus.ts";
 import { fakeCtx } from "../context.ts";
 import { createFakePi } from "../fakes.ts";
@@ -67,8 +67,8 @@ export function busToolSession(
 	const fake = createFakePi();
 	fake.pi.setSessionName(name);
 	registerTools(fake.pi, bus);
-	const tool = fake.tools.get("session");
-	if (!tool) throw new Error("session tool not registered");
+	const tool = fake.tools.get("team");
+	if (!tool) throw new Error("team tool not registered");
 	const ctx = fakeCtx({ cwd: root, sessionId: id, sessionName: name, branch: entries as never })
 		.ctx as ExtensionContext;
 	return { bus, ctx, tool: tool as SessionTool, pi: fake.pi };

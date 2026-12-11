@@ -10,7 +10,7 @@
 import { describe, expect, test } from "bun:test";
 import type { RosterSession } from "../session/roster.ts";
 import { SESSION_TTL_MS } from "../session/roster.ts";
-import { buildView } from "../../../extensions/board/card/view.ts";
+import { buildView } from "../../../extensions/team/card/view.ts";
 
 const NOW = 5_000;
 const WHERE = "~/.pi/agent/board/8872d3adda0e";
@@ -40,7 +40,7 @@ describe("the name a session's row carries", () => {
 	test("draws the team's word and keeps the address beside it", () => {
 		const view = viewOf([{ ...record(), name: "sam" }]);
 		// Both, because they answer different questions: the row is read by the name, and the address
-		// is what a peer copies into `session send` and what a card owner joins on.
+		// is what a peer copies into `team send` and what a card owner joins on.
 		expect(view.teammates?.map((mate) => [mate.name, mate.label])).toEqual([["sam", "my-pi-agent-51d173"]]);
 	});
 

@@ -72,7 +72,7 @@ export interface RosterSession {
 	overdue?: { count: number; age: string; gone?: number };
 	/** Message files in its inbox this build cannot parse; absent when there are none. Not part of
 	 * `mail`, since nobody can open one, but carried because silence about it is what made the page
-	 * disagree with `session status`. */
+	 * disagree with `team status`. */
 	refused?: readonly string[];
 	/**
 	 * The process that owns the record, when the record names one.
