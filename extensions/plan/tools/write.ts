@@ -7,6 +7,7 @@
 
 import type { AgentToolResult, ExtensionAPI, ExtensionToolContext, Theme } from "@earendil-works/pi-coding-agent";
 import { sanitizeLine } from "../../../lib/base/text.ts";
+import { messageOf } from "../../../lib/base/errors.ts";
 import { textResult } from "../../../lib/host/tool-result.ts";
 import { GLYPHS } from "../../../lib/surface/tui/glyphs.ts";
 import { paint } from "../../../lib/surface/tui/tokens.ts";
@@ -15,6 +16,7 @@ import { MAX_STEPS, planStepSummary } from "../doc/projections.ts";
 import { overCap, stepElisionNote } from "../format.ts";
 import { PLAN_TOOL, type PlanRuntime } from "../runtime.ts";
 import type { PlanDetails, WritePlanDetails } from "../types.ts";
+import type { NoteOutcomeClaim } from "../plan-note.ts";
 import { executeEnter } from "./enter.ts";
 import { planRefusal } from "./refusal.ts";
 
@@ -23,6 +25,15 @@ export interface WritePlanArgs {
 	title?: string;
 	content?: string;
 	plan_path?: string;
+	/**
+	 * What became of the notes the last review carried, by the instant each was made at.
+	 *
+	 * The revision answered every note that asked it something, and this is where the agent says so:
+	 * an outcome is a property of the note, so it is written into the ledger by the write that
+	 * produced the text, and a page opened later states `applied in rev 3` without having watched the
+	 * revision arrive. It is not `present`'s: a verb that only shows the plan states nothing about it.
+	 */
+	answers?: readonly NoteOutcomeClaim[];
 }
 
 export async function executeWrite(
@@ -75,6 +86,18 @@ export async function executeWrite(
 		}
 		const file = await runtime.plans.write(ctx.cwd, { title, content: composed.text, planPath: args.plan_path });
 		runtime.setLastPlan(ctx, file.path);
+		// The notes the last review carried are answered by the revision that answered them, so the
+		// ledger's half is written here rather than by `present`: a claim naming no note is named
+		// back with the instants the plan holds, and the plan itself is already saved and sound.
+		let answered = "";
+		if (args.answers !== undefined && args.answers.length > 0) {
+			try {
+				await runtime.plans.saveFeedback(ctx.cwd, file.path, [], { claims: args.answers });
+				answered = ` Answered ${args.answers.length} note${args.answers.length === 1 ? "" : "s"}.`;
+			} catch (error) {
+				answered = ` The plan was saved, but the notes were not answered: ${messageOf(error)}`;
+			}
+		}
 		// A store an older version kept in the checkout was moved in by this
 		// write; say so once, where the user is looking.
 		const moved = runtime.plans.takeNotice();
@@ -94,7 +117,7 @@ export async function executeWrite(
 				? ""
 				: " This plan was approved before: its todo items are the ones that approval seeded, and approving it again replaces the steps that changed (an item you started or finished is left alone and named), and the plan is presented and signed again — a signature covers only the words it was shown.";
 		return textResult(
-			`Wrote the plan to ${file.relativePath}${kept}. Call \`plan\` action \`present\` with plan_path: ${file.path}${stepElisionNote(summary.elided)}${reseed}`,
+			`Wrote the plan to ${file.relativePath}${kept}. Call \`plan\` action \`present\` with plan_path: ${file.path}${answered}${stepElisionNote(summary.elided)}${reseed}`,
 			{
 				action: "write",
 				path: file.path,

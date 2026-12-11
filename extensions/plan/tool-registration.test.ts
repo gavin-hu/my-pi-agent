@@ -68,9 +68,9 @@ describe("plan tool registration", () => {
 		// Every other field is optional and says which action reads it, so one schema
 		// covers five verbs without an `anyOf` a provider would have to cope with.
 		// Four of them, because the plan *is* the body: a promise field schema 1 published
-		// is refused by name, never offered as an input. `outcomes` is `present`'s only: the one
-		// answer a re-presentation carries, written into the ledger before the plan is shown.
-		expect(Object.keys(schemas)).toEqual(["action", "title", "content", "plan_path", "outcomes"]);
+		// is refused by name, never offered as an input. `answers` is `write`'s only: the one
+		// thing a revision carries besides the text, written into the ledger by that write.
+		expect(Object.keys(schemas)).toEqual(["action", "title", "content", "plan_path", "answers"]);
 	});
 
 	test("is active in both modes: the plan-mode verbs live inside it", () => {

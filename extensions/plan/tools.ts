@@ -8,8 +8,8 @@
  * without approving, so a phone user is never trapped in read-only mode.
  *
  * `present` shows the plan through `review.ts` (a scrollable review screen in the
- * TUI, a select dialog elsewhere) and writes nothing but the outcomes it is handed — what
- * became of the notes the last review carried; the person's approving answer is
+ * TUI, a select dialog elsewhere) and writes nothing: what became of the notes the last review
+ * carried is `write`'s to record. The person's approving answer is
  * recorded on the branch, and `approve` is the only verb that signs it — stamping the
  * ledger, seeding the `todo` tool through `ctx.executeTool` and setting the goal. The
  * file is the source of truth: the model executes from it.
@@ -69,18 +69,17 @@ export const PlanParams = Type.Object({
 	),
 	plan_path: Type.Optional(
 		Type.String({
-			description:
-				"The plan file, as `write` returned it. `write`: refine that file instead of creating a new one. `present` and `approve`: required.",
+			description: "The plan file, as `write` returned it: `write` refines it. `present` and `approve`: required.",
 		}),
 	),
-	outcomes: Type.Optional(
+	answers: Type.Optional(
 		Type.Array(
 			Type.Object({
 				at: Type.String(),
 				state: StringEnum(NOTE_OUTCOMES),
 				reason: Type.Optional(Type.String()),
 			}),
-			{ description: "`present`: what became of each carried note, by its `at`." },
+			{ description: "`write`: what became of each note the review carried, by its printed instant." },
 		),
 	),
 });

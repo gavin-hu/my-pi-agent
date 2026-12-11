@@ -37,8 +37,8 @@ access back, and puts the plan's steps into `/todos`, after any items already th
 | Action | What it does |
 |---|---|
 | `enter` | take write access away, asking once per session unless `plan.enter` is `auto` |
-| `write` | save the plan as sections; pass the file it returned to refine it |
-| `present` | show the plan for review and record the answer; `outcomes` states what became of each note |
+| `write` | save the plan as sections; pass the file it returned to refine it, and `answers` to record what became of each note the review carried |
+| `present` | show the plan for review and take the answer; it writes nothing |
 | `approve` | sign the plan the person approved: stamp the ledger, seed the steps, end plan mode |
 | `cancel` | leave plan mode, keeping any saved plan |
 
