@@ -26,7 +26,7 @@ export const LABEL_WIDTH = 48;
  * value at the end of a line, wrong for a label, which is what the row exists to say. So the row
  * keeps this floor for its label and spends the anchor instead. It lives here, beside
  * `LABEL_WIDTH`, because both are a floor for text rather than a row's own taste: the kit reads it
- * (`rows.ts`), and so does the board's fold (`extensions/board/rows.ts`), so the two cannot disagree.
+ * (`rows.ts`), and so does the board's fold (`extensions/team/rows.ts`), so the two cannot disagree.
  */
 export const ROW_HOLD = 24;
 

@@ -21,7 +21,7 @@ import { DEFAULT_CONFIG as DEFAULT_FILE_READ_CONFIG } from "../../../extensions/
 import { DEFAULT_CONFIG as DEFAULT_JOB_CONFIG } from "../../../extensions/job/config.ts";
 import { DEFAULT_CONFIG as DEFAULT_WATCH_CONFIG } from "../../../extensions/job/watch/config.ts";
 import { DEFAULT_MEMORY_CONFIG } from "../../../extensions/memory/config.ts";
-import { DEFAULT_SESSION_BUS_CONFIG } from "../../../extensions/session-bus/open.ts";
+import { DEFAULT_SESSION_BUS_CONFIG } from "../../../extensions/team/mail/open.ts";
 import { DEFAULT_PLAN_CONFIG } from "../../../extensions/plan/config.ts";
 import { DEFAULT_CONFIG as DEFAULT_REWIND_CONFIG } from "../../../extensions/git/rewind/config/config.ts";
 import { DEFAULT_SUBAGENT_CONFIG } from "../../../extensions/subagent/config.ts";

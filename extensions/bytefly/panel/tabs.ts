@@ -10,7 +10,7 @@
  *
  * Drop keeps the leading run, so the place on screen can be the one whose cell went off
  * the edge. That is why the title rule carries the place's word as well
- * ({@link panelTitle}), the way `/sessions` settled it (#1353, #1359): the accent says
+ * ({@link panelTitle}), the way `/mails` settled it (#1353, #1359): the accent says
  * which tab is live, and the rule says it in words.
  *
  * A count is what its place lists, not what a filter left — narrowing one list must not

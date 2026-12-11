@@ -20,7 +20,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { DEFAULT_REVIEW_CONFIG } from "../../extensions/codebase/config/review.ts";
-import { fileHref, newHref } from "../../extensions/codebase/transport/review/links.ts";
+import { newHref, wholeHref } from "../../extensions/codebase/transport/review/links.ts";
 import { createReviewCurrent, type ReviewCurrent } from "../../extensions/codebase/transport/review/current.ts";
 import { createReviewStore } from "../../extensions/codebase/comment/store.ts";
 import { heldReview, openPage } from "../../extensions/codebase/page.ts";
@@ -70,7 +70,7 @@ export function parseArgs(argv: string[]): ShotOptions {
 }
 
 /** The base every capture starts from: one file, committed. */
-const GATEWAY = `import { serve } from "./server.ts";
+const GATEWAY = `import { serve } from "../../extensions/team/transport/server.ts";
 
 /** Start the gateway on the configured port. */
 export function start(port: number): void {
@@ -79,8 +79,8 @@ export function start(port: number): void {
 `;
 
 /** The branch the review reads: a guard added to `start`, and a new module. */
-const GATEWAY_AFTER = `import { serve } from "./server.ts";
-import { limitOf } from "./limits.ts";
+const GATEWAY_AFTER = `import { serve } from "../../extensions/team/transport/server.ts";
+import { limitOf } from "../../extensions/team/card/limits.ts";
 
 /** Start the gateway on the configured port. */
 export function start(port: number): void {
@@ -231,9 +231,15 @@ const MISSING_BROWSE = `(function () {
  * frame without it would be published carrying an accent row it does not show — and a refusal page,
  * which draws the same document box with no rows in it, is caught by this and not by the box.
  */
+/**
+ * The marks that say the third shot photographed the whole-file mode: the page's island (so the page
+ * is the review page, not a document beside it), the counted panel, and the row the address landed on
+ * — marked by the client from `?line=`, which is the one thing a server-drawn page cannot promise.
+ */
 const MISSING_FILE = `(function () {
 	var missing = [];
-	if (!document.querySelector(".rv-document")) missing.push("the file document");
+	if (!document.getElementById("rv-data")) missing.push("the state island");
+	if (!document.querySelector("pre.bf-code--numbered")) missing.push("the whole file's panel");
 	if (!document.querySelector('[data-at="true"]')) missing.push("the row the address lands on");
 	return missing;
 })()`;
@@ -270,14 +276,27 @@ interface ServedPage {
 /**
  * The two pages a shot may photograph, and the marks that say it got the one it asked for.
  *
- * The server's side is read from the document (`renderReviewPage` writes `rv-data` and `rv-diff`,
- * `renderReviewFile` writes `rv-document` and the `bf-code` panel, and a refusal writes neither), so
- * a wrong address is named as what it answered rather than as what the picture happened to contain.
+ * The marks are **markup**, not class names: the page inlines its whole stylesheet, so a bare
+ * `rv-diff` is true of a page that draws no diff at all — the pre-flight would pass on the rules
+ * that describe the body instead of the body. A tag fragment can only be there if something drew it.
+ * The server's side is read the same way (`renderReviewPage` writes `rv-data`, and the pane writes
+ * one of the two `<pre>` bodies; a refusal writes neither), so a wrong address is named as what it
+ * answered rather than as what the picture happened to contain.
  */
 const SERVED: Readonly<Record<ShotPage, ServedPage>> = {
 	browse: { what: "tree page", draws: ["cb-view", "bf-tree"], avoids: ["rv-data"], missing: MISSING_BROWSE },
-	review: { what: "review page", draws: ["rv-data", "rv-diff"], avoids: [], missing: MISSING_REVIEW },
-	file: { what: "file view", draws: ["rv-document", "bf-code"], avoids: ["rv-data"], missing: MISSING_FILE },
+	review: {
+		what: "review page",
+		draws: ["rv-data", 'class="bf-code bf-diff'],
+		avoids: ['class="bf-code bf-code--numbered'],
+		missing: MISSING_REVIEW,
+	},
+	file: {
+		what: "whole-file mode",
+		draws: ["rv-data", 'class="bf-code bf-code--numbered'],
+		avoids: ['class="bf-code bf-diff'],
+		missing: MISSING_FILE,
+	},
 };
 
 /** Refuse to photograph anything but the page the shot asked for, before any browser opens. */
@@ -334,7 +353,7 @@ export async function capture(options: ShotOptions): Promise<void> {
 		options.page === "browse"
 			? new URL(viewHref(BROWSE), page.url)
 			: options.page === "file"
-				? new URL(fileHref(FILE, scope, "change", held.token, { line: FILE_LINE }), page.url)
+				? new URL(wholeHref(FILE, scope, "change", { line: FILE_LINE }), page.url)
 				: new URL(newHref(scope, "change"), page.url);
 	const ready = `${served.missing}.length === 0`;
 	const drew = `(function () {

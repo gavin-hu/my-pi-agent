@@ -1,7 +1,7 @@
 /**
- * The `session` tool, as the extensions that are not `session-bus` call it.
+ * The round's tool, as the extensions outside `extensions/team` call it — `team` since #1607.
  *
- * `board` and `team` are the user's surface for the team; the bus is the transport
+ * `team` and `card` are the user's surface for the round; the bus is the transport
  * underneath, and neither may import it (`test/boundaries.test.ts`). So the one place
  * that turns a call into a typed answer lives here, next to the tool's name in
  * `lib/tool-names.ts` — two copies would be two copies of the details-shape
@@ -35,7 +35,7 @@ import type { MessageKind } from "./mail.ts";
 import type { SessionDetails } from "./details.ts";
 import type { SessionRecord } from "./record.ts";
 import type { PeerRow } from "./roster.ts";
-import { SESSION_TOOL } from "../../host/tool-names.ts";
+import { TEAM_TOOL } from "../../host/tool-names.ts";
 
 /** Whether a session is listening for mail, and whether it raises a turn. */
 export interface Watching {
@@ -49,7 +49,7 @@ export interface Watching {
  * `lib/session-roster.ts`'s row rather than a shape of its own: the rule that resolves a name lives
  * there, and a second opinion about what a peer is would be a second answer to the one question.
  * The difference is only where the fields are read from — the roster opens the bus's files, this
- * module asks the `session` tool — so the two have to agree field for field, which one type says.
+ * module asks the `team` tool — so the two have to agree field for field, which one type says.
  * `state` is the bus's own judgement here: the status payload carries it (`session-bus/types.ts`),
  * and a caller that reports what a send reached needs it, because a message file written for a
  * record whose heartbeat aged out was not handed to anybody known to be there.
@@ -79,7 +79,7 @@ export interface DeliveryFailure {
 /**
  * The one sentence for the peers a message did not reach.
  *
- * `session send` and the three `team` verbs print it, so it lives here: two copies are how
+ * `team send` and the three `team` verbs print it, so it lives here: two copies are how
  * a label one of them forgot to sanitize reaches a rendered frame.
  */
 export function notDeliveredLine(failed: readonly DeliveryFailure[]): string | undefined {
@@ -132,7 +132,7 @@ export type SendResult = { ok: true; delivered: string[]; failed: DeliveryFailur
  *
  * Nothing delivered is a failure, because no recipient can be told a message landed, and a
  * fan-out that missed some peers is a success carrying them. One body, because two doors
- * report one send — the `session` tool's own action and the request a command makes — and a
+ * report one send — the `team` tool's own action and the request a command makes — and a
  * caller must read the same answer whichever it asked through.
  */
 export function sendOutcome(sent: { delivered: readonly string[]; failed: readonly DeliveryFailure[] }): SendResult {
@@ -255,14 +255,14 @@ function silence(): Refusals<Peer[] | undefined> {
 }
 
 /**
- * Whether the `session` tool is loaded at all.
+ * Whether the round's tool is loaded at all — `team`, since #1607.
  *
  * The difference a caller acts on: no bus is a sentence a board still works through, while a
  * bus that refused is a failure worth reporting. One probe, so the three callers that ask it
  * cannot disagree about what "not loaded" means.
  */
 export function busLoaded(pi: Pick<ExtensionAPI, "getAllTools">): boolean {
-	return pi.getAllTools().some((tool) => tool.name === SESSION_TOOL);
+	return pi.getAllTools().some((tool) => tool.name === TEAM_TOOL);
 }
 
 /**
@@ -273,7 +273,7 @@ export function busLoaded(pi: Pick<ExtensionAPI, "getAllTools">): boolean {
  * answers it.
  *
  * With no bus loaded there is no listener, so the answer is the sentence the caller reports rather
- * than a promise that never settles: the `session` tool's presence is checked here, and the shared
+ * than a promise that never settles: the `team` tool's presence is checked here, and the shared
  * handshake refuses the same way if a bus is loaded but listening for nothing.
  */
 export async function register(

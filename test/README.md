@@ -12,7 +12,7 @@ bun run check               # the landing gate: format, types, this branch's sui
 bun run check --parallel=4  # the same gate at four workers, for a change that reaches a hub
 bun run check:all           # the full sweep: CI, publish.yml, and a release
 bun test                    # the tests alone, one file at a time
-bun test extensions/board/  # one extension's suites; any directory is a slice
+bun test extensions/team/  # one extension's suites; any directory is a slice
 bun test test/              # the package-level contracts
 bun test --changed=main     # what this branch changes, by Bun's own graph
 PI_SLOW_TESTS=1 bun test    # with the gated git suites turned on

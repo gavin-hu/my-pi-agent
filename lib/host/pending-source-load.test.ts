@@ -17,7 +17,7 @@ import { waitFor } from "../../test/helpers/process.ts";
 const ctx = {} as ExtensionContext;
 
 /** The commands these sources register; the load ordering is what these cases are about. */
-const BUS_EXPAND = "`session read`";
+const BUS_EXPAND = "`team read`";
 const JOB_EXPAND = "`job logs <id>`";
 const WATCH_EXPAND = "`watch matches <id>`";
 

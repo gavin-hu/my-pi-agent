@@ -1,9 +1,10 @@
-# card — one card, by the id every verb names
+# card — the board, and one card by the id most verbs name
 
-A card is one feature on the board: its lane, its owner, what it waits on, the contract it promises,
-and the notes that explain it. `board` is the list and never names a card; `card` is one card, and
-every one of its sixteen verbs takes an `id` — `4` or `#4`. That is the one rule the two tools share,
-so a call with an id is this page and a call without one is [`board`](board.md)'s.
+A card is one feature on the round: its lane, its owner, what it waits on, the contract it promises,
+and the notes that explain it. `card` is both tools the work needs since #1607: three verbs name no
+card — `list` reads the board, `add` opens one, `sweep` sets finished cards aside — and the other
+sixteen each take an `id`, `4` or `#4`. A call with an id is a card's verb; a call without one is the
+collection's, and the tool tells them apart by the verb rather than by the fields.
 
 
 - **One card, one file**, and one lane at a time — `backlog`, `plan`, `execute`, `blocked`, `done` — with one
@@ -41,7 +42,7 @@ so a call with an id is this page and a call without one is [`board`](board.md)'
 Put the billing webhook's order acceptance on the board, under src/billing.
 ```
 
-The model calls `board({ action: "add", … })` — the list's verb, because there is no id yet — and the
+The model calls `card({ action: "add", … })` — the collection's verb, because there is no id yet — and the
 result carries `#1`. Then:
 
 ```text
@@ -126,13 +127,11 @@ every write, so it converges rather than serializing ([two machines, one store](
 
 `board.wip` — `plan` (3), `execute` (5), `perOwner` (1), each clamped 1–20 — and `board.gate`, the command a red check is diagnosed against, live in `bytefly.json`
 ([configuration](../configuration.md#board--the-shared-feature-board)).
-Toggle `board` in `/bytefly` to switch both tools off for a build — the only switch there is, since they are registered and active in every session. With no `session-bus` loaded the board is the solo work list it has always been; with the bus loaded and no team, every call is refused with the join door (`/team join <label>`).
+Toggle `team` in `/bytefly` to close the round — the cards, the mail and the page are one entry since #1607, so `board` and `session-bus` are one-release aliases that still close the half each one owned. With no bus loaded the cards are the solo work list they have always been; with the bus loaded and no team, every call is refused with the join door (`/team join <label>`).
 
 ## Learn more
 
 - [Work a board](../tutorials/first-board.md) — one card through both signatures.
-- [`board`](board.md) — the collection, the round, and the page.
-- [`board`](board.md) — the `/team` round that names a stopped owner's card.
-- [`session-bus`](session-bus.md) — the bus the offers and claims travel on.
+- [`team`](team.md) — the round, its window and its mail.
 - [`plan`](plan.md) — the plan a contract points at.
 - [Troubleshooting](../troubleshooting.md) — when a gate refuses the session that holds the card.

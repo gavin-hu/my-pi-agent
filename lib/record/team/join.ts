@@ -11,7 +11,7 @@
  *
  * What membership no longer decides is which tools exist (#1621). It is a fact about *reach* — mail,
  * claims, the seat, a card's owner — and a tool a session may not use is registered anyway and closed
- * by a sentence (`lib/base/round.ts`), answered at the call (`extensions/board/card/call.ts`). The
+ * by a sentence (`lib/base/round.ts`), answered at the call (`extensions/team/card/call.ts`). The
  * list this module used to write every turn is the build's, so a reload, a resume and a crash cannot
  * disagree about what the model was told it had.
  *
@@ -210,7 +210,7 @@ export async function joinTeam(session: JoinSession, team: Register, ctx: Extens
 		// extension off, `/team join` refuses in the very same words, so the advice is the switch.
 		const refusal: TeamState = {
 			error: joined.error,
-			...(joined.error === NO_BUS_ERROR ? { fix: "Turn the `session-bus` extension on in `/bytefly`." } : {}),
+			...(joined.error === NO_BUS_ERROR ? { fix: "Turn the `team` extension on in `/bytefly`." } : {}),
 		};
 		session.team.record(refusal);
 		return refusal;

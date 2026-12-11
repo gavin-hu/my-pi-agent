@@ -1,0 +1,94 @@
+/**
+ * The round's two tools: one per noun.
+ *
+ * `card` is the board and one card by id — the collection's three verbs (`list`, `add`, `sweep`) and a
+ * card's sixteen — and `team` is the round's people, its mail and the seat (`mail/tools.ts`). They were
+ * three tools across three entries until #1607: a model picked by whether it had an id, which is
+ * mechanical rather than a difference anyone has to learn, and the mail's `session` was a third name for
+ * the same subject.
+ *
+ * What a call *does* lives in `card/dispatch.ts`, `card/card-dispatch.ts` and `mail/tools.ts` — so this
+ * module is the surface: the name, the schema, the text the prompt budget measures, and the transcript
+ * hooks `render.ts` owns.
+ */
+
+import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
+import type { Deliver } from "../../lib/record/session/client.ts";
+import { CARD_TOOL } from "../../lib/host/tool-names.ts";
+import { ROUND_CLOSED } from "../../lib/base/round.ts";
+import type { BoardSession } from "./card/session.ts";
+import type { BoardDeferred } from "./round.ts";
+import type { VerifyRun } from "./card/answer.ts";
+import { CARD_VERBS, verbHelp } from "../../lib/record/workflow/actions.ts";
+import { type CardArgs, CardParams } from "./card/params.ts";
+import { renderCardCall, renderCardResult } from "./render.ts";
+
+/**
+ * The card's description: what the noun is, and the verbs that act on it.
+ *
+ * It opens with the round's rule (`lib/base/round.ts`), because the tools are registered in every session
+ * and the one thing a session on no team must know is that the surface is closed and where the door is.
+ * The rule is stated in the description and answered at the call (`card/call.ts`), from the same
+ * sentence, so a model that plans against the text and a call that arrives without it are told the same
+ * thing twice rather than two different things once.
+ *
+ * Exported, with the guidelines and snippet, so the surface budget in `test/prompt-budget.test.ts`
+ * measures the text that is really registered instead of a second copy of it. The verbs are stated once,
+ * in the table `actions.ts` owns.
+ */
+export const CARD_DESCRIPTION = `${ROUND_CLOSED} The board and one card: the collection's verbs name no id, a card's name one. ${verbHelp(CARD_VERBS)}`;
+
+/**
+ * The workflow itself: the order a card moves in, the lane count, and the offer.
+ *
+ * No verb doc can say the order, because each one owns a single verb — the gates are what a session gets
+ * wrong on its own, and a checklist that stops at `execute` leaves the review to a paragraph a model
+ * reads only when it reaches `done`. Everything else a bullet used to say is stated once by the field or
+ * the verb it is about — a `blocked` card's resume is the `blocker` parameter's sentence, `dependsOn`'s
+ * refusal is its own parameter's, and "in `execute` they are the write boundary" closes `paths`.
+ */
+export const CARD_GUIDELINES = [
+	"`list` for the board, `add` for a new card; a card's own life starts at `take`.",
+	"`take`, design in plan mode, `contract`, `present`, `advance` to `execute`; `present` again before `done`.",
+	"Edit only what you hold, sign only another's: `hand` it on or `release` it.",
+	"An offer in your mail is nobody's: `take` it, then plan it.",
+];
+
+/** The one line in the system prompt's tool list: the nouns, and nothing they do. */
+export const CARD_SNIPPET = "The board and one card by id: list, add, sweep, then a card's own verbs.";
+
+export function registerTools(
+	pi: ExtensionAPI,
+	runtime: BoardSession,
+	deps: { notify?: Deliver; verify?: VerifyRun; defer: BoardDeferred },
+): void {
+	pi.registerTool({
+		name: CARD_TOOL,
+		label: "Card",
+		// Registered active, like every tool this pack ships: the list answers whether the build has the
+		// surface, never whether this session may use it. What closes it is the sentence in the
+		// description and the refusal in `card/call.ts`, which share their words.
+		description: CARD_DESCRIPTION,
+		promptSnippet: CARD_SNIPPET,
+		promptGuidelines: CARD_GUIDELINES,
+		parameters: CardParams,
+		annotations: { readOnlyHint: false, destructiveHint: true, openWorldHint: false },
+		executionMode: "sequential",
+		async execute(_toolCallId, params, _signal, _onUpdate, ctx) {
+			// The dispatch loads per call, as the collection's does: the tool exists before any call does,
+			// so nothing about a verb's run is worth paying at registration.
+			const { runCard } = await import("./card/card-dispatch.ts");
+			// The collection's dispatch is the record's own site, so both halves of one `card` call are one
+			// load (#1193): the call awaits the entry's load rather than starting a second.
+			return runCard({
+				pi,
+				runtime,
+				ctx,
+				deps: { ...deps, dispatch: deps.defer.dispatch.get },
+				args: params as CardArgs,
+			});
+		},
+		renderCall: renderCardCall,
+		renderResult: renderCardResult,
+	});
+}

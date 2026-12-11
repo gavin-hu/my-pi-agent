@@ -13,11 +13,11 @@
  * pays nothing for this file.
  */
 
-import { access, cp, mkdir, rename, rm } from "node:fs/promises";
+import { cp, mkdir, rename, rm } from "node:fs/promises";
 import { dirname } from "node:path";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
+import { present } from "../../host/files.ts";
 import { type RepoKey, repoIdFor, repoKeyFor, repoStoreDir, storeIdOf } from "./repo-key.ts";
-import { BUS_DIR_NAME, legacyBusDir } from "../session/layout.ts";
 
 /**
  * The repository shape a store needs: where it is, its key, and whether git answered.
@@ -37,16 +37,6 @@ export type MigrationOutcome =
 	| "nothing-to-move"
 	/** The move failed; the old directory is still there and still readable. */
 	| "failed";
-
-/** Whether a path is there at all, which is the only question this module asks of one. */
-async function present(path: string): Promise<boolean> {
-	try {
-		await access(path);
-		return true;
-	} catch {
-		return false;
-	}
-}
 
 /**
  * Take the old store across, once.
@@ -90,24 +80,6 @@ export interface StoreLocation {
 	id: string;
 	/** The repository the directory resolved to. */
 	repo: StoreRepo;
-}
-
-/**
- * Where one repository's session bus lives, asked from a working directory.
- *
- * The bus is filed beside the board under the same identity — `repos/<id>/session-bus` — so this is
- * {@link repoStoreDirFor} with the bus's concept and the bus's legacy spelling, and it takes an old
- * flat directory across once on the way.
- *
- * It exists so a caller that is **not** a board session can ask: `bytefly`'s footer renders a roster
- * label and used to open a whole board session for the answer, which held 30 of the 51 modules the
- * board's domain wants to reclaim. The floor (`lib/record/session/`) may not take `pi` and `lib/` may not
- * import an extension, so the platform half of that answer belongs here, beside the one body that
- * already asks a store's identity.
- */
-export async function busDirForCwd(pi: Pick<ExtensionAPI, "exec">, cwd: string, agentDir: string): Promise<string> {
-	const { dir } = await repoStoreDirFor(pi, cwd, agentDir, BUS_DIR_NAME, legacyBusDir(agentDir));
-	return dir;
 }
 
 /**

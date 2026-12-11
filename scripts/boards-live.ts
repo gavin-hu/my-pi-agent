@@ -9,7 +9,7 @@
  * either, because its fixtures place a frame and no dock. So this drives the built package in tmux:
  * one board per capture, every place via `Tab`, and four assertions per capture:
  *
- *   1. the title rule names the place (`Sessions · Mail`), so the accent is not the only mark;
+ *   1. the title rule names the place (`Mails · Mail`), so the accent is not the only mark;
  *   2. the hint row is the line above the closing rule;
  *   3. the closing rule is the last line the frame draws;
  *   4. exactly `bar` lines follow it — bytefly's two — or, with `--no-chrome`, exactly the host's
@@ -52,7 +52,7 @@ interface Board {
 const BOARDS: readonly Board[] = [
 	{ name: "plans", command: "/plans", places: 4, title: "Plans · " },
 	{ name: "jobs", command: "/jobs", places: 4, title: "Jobs · " },
-	{ name: "sessions", command: "/sessions", places: 3, title: "Sessions · " },
+	{ name: "sessions", command: "/mails", places: 3, title: "Mails · " },
 	{ name: "memory", command: "/memory", places: 3, title: "Memory · " },
 	{ name: "worktree", command: "/worktree", places: 1, title: "Worktrees" },
 	{ name: "bytefly", command: "/bytefly", places: 3, title: "Bytefly · " },

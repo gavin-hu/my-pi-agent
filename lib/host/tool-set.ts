@@ -17,7 +17,7 @@
  *     hidden'    = candidates it refuses
  *
  * Only a name this registry hid can come back, which is what keeps it a filter rather than a
- * snapshot: `question` activating itself at start, `memberTools` offering `board` with the team, and
+ * snapshot: `question` activating itself at start, `memberTools` offering `card` with the team, and
  * a person's own tool selection all write the set from outside, and the next derive respects what
  * they did
  * instead of replaying a list captured before it. A derive that changes nothing writes nothing,

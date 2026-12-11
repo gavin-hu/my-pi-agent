@@ -22,7 +22,7 @@ export function requestHost<R>(answer?: (request: R) => void, options: { loaded?
 					if (answer) answer(data as R);
 				},
 			},
-			getAllTools: () => (options.loaded === false ? [] : [{ name: "session" }]),
+			getAllTools: () => (options.loaded === false ? [] : [{ name: "team" }]),
 		},
 	};
 }

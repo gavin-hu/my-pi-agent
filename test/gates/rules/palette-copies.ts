@@ -9,8 +9,8 @@
  *
  * Two things a copy can get wrong and no suite could see:
  *  - **Whose ink it is.** A hex that no palette states is a second design wearing the brand's shape.
- *    The plate is the *dark* canvas rather than undrawn, and that is deliberate: the brand cyan reads
- *    11.3:1 on it and 1.68:1 bare on white, so one asset serves both a light and a dark tab.
+ *    The plate is the *dark* canvas rather than undrawn, and that is deliberate: the brand periwinkle
+ *    reads 7.61:1 on it and 2.26:1 bare on white, so one asset serves both a light and a dark tab.
  *  - **Whether it can be read at all**, which a copied value can lose when the theme moves under it.
  *    The same holds for the site's five tiers that no role owns a floor for — a status ink read as UI,
  *    and a code span read as words.
@@ -141,7 +141,7 @@ function iconProblems(svg: string | undefined, theme: Theme): string[] {
 		}
 	}
 	// The plate exists so the bright inks stay readable wherever a tab is drawn: bare on paper, the
-	// brand cyan reads 1.68:1.
+	// brand periwinkle reads 2.26:1.
 	if (plate !== undefined) {
 		for (const [name, ink] of wanted) {
 			const got = contrast(ink, plate);

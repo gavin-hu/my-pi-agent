@@ -11,11 +11,11 @@
  * card dialog's suite read the same board, and a second copy of it is how the two drift.
  */
 
-import type { BoardStore } from "../../extensions/board/card/door.ts";
+import type { BoardStore } from "../../extensions/team/card/door.ts";
 import type { Actor } from "../../lib/record/board/contract.ts";
 import { personActor } from "../../lib/record/board/sign.ts";
 import { advance } from "./board-flow.ts";
-import { takeSeat } from "../../extensions/board/card/seat-text.ts";
+import { takeSeat } from "../../extensions/team/card/seat-text.ts";
 
 /** The two sessions the fixture's cards belong to. */
 export const LEAD: Actor = { id: "s-lead", label: "billing-lead" };

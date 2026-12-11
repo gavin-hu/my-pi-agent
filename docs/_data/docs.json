@@ -190,28 +190,16 @@
       "summary": "The roster in front of the model each turn, a refusal for a shell program, and a question instead of a script."
     },
     {
-      "path": "extensions/session-bus.md",
-      "title": "session-bus",
-      "group": "Plan and delegate",
-      "summary": "Coordinate parallel Pi sessions on one repository."
-    },
-    {
       "path": "extensions/serve.md",
       "title": "serve",
       "group": "Plan and delegate",
       "summary": "The session's one loopback server, shared by every browser surface."
     },
     {
-      "path": "extensions/board.md",
-      "title": "board",
-      "group": "Plan and delegate",
-      "summary": "One shared feature board per repository, with the two signs a card needs."
-    },
-    {
       "path": "extensions/team.md",
       "title": "team",
       "group": "Plan and delegate",
-      "summary": "The round over that board: who is here, what each holds, and the name a session answers to."
+      "summary": "The round: who is here, what is on the board, and what it says to its peers."
     },
     {
       "path": "extensions/git.md",

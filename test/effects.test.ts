@@ -25,7 +25,6 @@ import {
 } from "../lib/host/policy.ts";
 import {
 	BASH_TOOL,
-	BOARD_TOOL,
 	CARD_TOOL,
 	CODE_REVIEW_TOOL,
 	EDIT_TOOL,
@@ -37,13 +36,14 @@ import {
 	QUESTION_TOOL,
 	READ_DOC_TOOL,
 	SUBAGENT_TOOL,
+	TEAM_TOOL,
 	TODO_TOOL,
 	WATCH_TOOL,
 	WEB_FETCH_TOOL,
 	WEB_SEARCH_TOOL,
 	WRITE_TOOL,
 } from "../lib/host/tool-names.ts";
-import { BOARD_ACTIONS, CARD_ACTIONS } from "../lib/record/workflow/actions.ts";
+import { CARD_ACTIONS, TEAM_ACTIONS } from "../lib/record/workflow/actions.ts";
 import { registeredTools } from "./helpers/registered.ts";
 
 /** The built-in tools this package's modes judge, which no extension registers. */
@@ -71,13 +71,16 @@ describe("the effect table", () => {
 		expect(stale, "the tool this row named is gone; rename the row with it").toEqual([]);
 	});
 
-	test("gives every tool exactly one class, and the board's actions refine it", () => {
+	test("gives every tool exactly one class, and the collection's actions refine it", () => {
 		for (const name of KNOWN) expect(classOfTool(name), name).toBeDefined();
-		expect(effectOf(BOARD_TOOL, { action: "read" })).toBe("none");
-		expect(effectOf(BOARD_TOOL, { action: "add" })).toBe("board");
+		expect(effectOf(CARD_TOOL, { action: "list" })).toBe("none");
+		expect(effectOf(CARD_TOOL, { action: "add" })).toBe("board");
 		expect(effectOf(CARD_TOOL, { action: "show" })).toBe("none");
 		expect(effectOf(CARD_TOOL, { action: "take" })).toBe("board");
-		expect(effectOf(BOARD_TOOL)).toBe("board");
+		// The round's own tool: a send writes the bus, and `status` reads it.
+		expect(effectOf(TEAM_TOOL, { action: "status" })).toBe("none");
+		expect(effectOf(TEAM_TOOL, { action: "send" })).toBe("board");
+		expect(effectOf(TEAM_TOOL)).toBe("board");
 	});
 
 	test("the git table refines the reader by verb: none, remote, or tree", () => {
@@ -98,7 +101,7 @@ describe("the effect table", () => {
 
 describe("the work question", () => {
 	/** The tools whose answer a result carries, so no class can give it. */
-	const PER_CALL = [BOARD_TOOL, CARD_TOOL, GIT_TOOL, SUBAGENT_TOOL];
+	const PER_CALL = [TEAM_TOOL, CARD_TOOL, GIT_TOOL, SUBAGENT_TOOL];
 
 	test("every class answers for its own tools, and the two a result decides are asked of it instead", () => {
 		for (const name of KNOWN) {
@@ -115,13 +118,13 @@ describe("the work question", () => {
 	});
 
 	test("the board's two tools are work only for the verbs that run something in a tree", () => {
-		for (const action of BOARD_ACTIONS)
-			expect(isWork(BOARD_TOOL, { readOnlyHint: false }, { action }), action).toBe(false);
+		for (const action of TEAM_ACTIONS)
+			expect(isWork(TEAM_TOOL, { readOnlyHint: false }, { action }), action).toBe(false);
 		for (const action of CARD_ACTIONS)
 			expect(isWork(CARD_TOOL, { readOnlyHint: false }, { action }), action).toBe(action === "land");
 		expect(isWork(CARD_TOOL, { readOnlyHint: false }, { action: "present", sign: "review" })).toBe(true);
 		expect(isWork(CARD_TOOL, { readOnlyHint: false }, { action: "present", sign: "approve" })).toBe(false);
-		for (const name of [BOARD_TOOL, CARD_TOOL]) {
+		for (const name of [TEAM_TOOL, CARD_TOOL]) {
 			expect(isWork(name, { readOnlyHint: false })).toBe(false);
 			expect(isWork(name, undefined, { action: "nonesuch" })).toBe(false);
 		}
@@ -168,7 +171,7 @@ describe("the modes", () => {
 	/** The active sets, frozen: the names each mode keeps, so a widened class fails here. */
 	const FROZEN = {
 		// Everything but the tree, the process and the remote classes.
-		plan: "board card find git goal grep ls memory open_path question read read_doc session subagent todo web_fetch web_search plan",
+		plan: "card find git goal grep ls memory open_path question read read_doc team subagent todo web_fetch web_search plan",
 		// Rewind's own: the readers, the trackers, and git's reader beside them.
 		rewind: "read grep find ls read_doc web_search web_fetch todo goal question git",
 	};
@@ -176,8 +179,8 @@ describe("the modes", () => {
 
 	test("plan keeps every ask-tier tool active, and every deny-tier one out", () => {
 		expect(active(plan(), KNOWN)).toEqual(frozen(FROZEN.plan));
-		// The two that made the old design look wrong: reads of the board and of a card.
-		expect(plan().allows(BOARD_TOOL)).toBe(true);
+		// The two that made the old design look wrong: reads of the round and of a card.
+		expect(plan().allows(TEAM_TOOL)).toBe(true);
 		expect(plan().allows(CARD_TOOL)).toBe(true);
 	});
 
@@ -199,8 +202,10 @@ describe("the modes", () => {
 		[WRITE_TOOL, undefined, "deny", "deny"], // tree
 		[EDIT_TOOL, undefined, "deny", "deny"],
 		[SUBAGENT_TOOL, { readOnly: true }, "allow", "deny"], // tree, pinned and judged
-		[BOARD_TOOL, { action: "read" }, "allow", "allow"], // one tool, verbs that differ
-		[BOARD_TOOL, { action: "add" }, "ask", "deny"],
+		[CARD_TOOL, { action: "list" }, "allow", "allow"], // one tool, verbs that differ
+		[CARD_TOOL, { action: "add" }, "ask", "deny"],
+		[TEAM_TOOL, { action: "status" }, "allow", "allow"], // the round's read
+		[TEAM_TOOL, { action: "send" }, "ask", "deny"],
 		[CARD_TOOL, { action: "show", id: "1" }, "allow", "allow"],
 		[CARD_TOOL, { action: "land", id: "1" }, "deny", "deny"], // work, refused before any rule
 		[CODE_REVIEW_TOOL, { action: "new" }, "deny", "deny"],
@@ -225,9 +230,10 @@ describe("the cell: planning beside a second record", () => {
 
 	test("keeps the readers both records allow, and the ask only one of them makes", () => {
 		// The plan's record allows a board read and rewind's does too, so the composition allows it.
-		expect(both.verdict(BOARD_TOOL, { action: "read" }).tier).toBe("allow");
+		expect(both.verdict(CARD_TOOL, { action: "list" }).tier).toBe("allow");
 		// A board write is asked about by one record and refused by the other, and the tighter tier wins.
-		expect(both.verdict(BOARD_TOOL, { action: "add" }).tier).toBe("deny");
+		expect(both.verdict(CARD_TOOL, { action: "add" }).tier).toBe("deny");
+		expect(both.verdict(TEAM_TOOL, { action: "send" }).tier).toBe("deny");
 		expect(both.verdict(CARD_TOOL, { action: "add", id: "1" }).tier).toBe("deny");
 		expect(both.verdict("read").tier).toBe("allow");
 		expect(both.verdict(GIT_TOOL, { action: "log" }).tier).toBe("allow");
@@ -258,7 +264,7 @@ describe("a mode is data", () => {
 		const policy = stack([scratch], { tools: (name) => (name === "mcp__safe" ? door : undefined) });
 		for (const name of ["read", "grep", BASH_TOOL, "powershell", JOB_TOOL])
 			expect(policy.allows(name), name).toBe(true);
-		for (const name of [WATCH_TOOL, WRITE_TOOL, BOARD_TOOL, PLAN_TOOL]) expect(policy.allows(name), name).toBe(false);
+		for (const name of [WATCH_TOOL, WRITE_TOOL, TEAM_TOOL, PLAN_TOOL]) expect(policy.allows(name), name).toBe(false);
 		// A process the record asks about is asked about: no tree grant refuses it, and no rule names it.
 		expect(policy.verdict(BASH_TOOL).tier).toBe("ask");
 		expect(policy.verdict(WATCH_TOOL).tier).toBe("deny");
