@@ -82,8 +82,7 @@ export interface ReviewPageInput {
 	file?: string;
 	/**
 	 * The pane's third mode: the selected file's whole text on one side, when the address asked for
-	 * `whole` and named a file the comparison lists. Absent is the diff — the page's ordinary reading of
-	 * a file, not a fallback: a mode nothing asked for draws nothing different.
+	 * `whole` and named a file the comparison lists. Absent draws the diff this page always drew.
 	 */
 	whole?: WholeBody;
 	/**
@@ -95,11 +94,8 @@ export interface ReviewPageInput {
 }
 
 /**
- * One file's whole text as the pane draws it: the side it was read on, and its rows.
- *
- * The side is data rather than decoration — the head names it and offers the other — because which
- * end of a comparison a reader is looking at changes what the lines mean, and the `from` side of a
- * deleted file is the only place its text still is.
+ * One file's whole text as the pane draws it: the side it was read on, and its rows. The side is data —
+ * the head names it and offers the other — because the `from` side of a deleted file is where its text is.
  */
 export interface WholeBody {
 	side: DiffSide;
@@ -125,35 +121,22 @@ function otherSide(scope: ReviewScope, side: DiffSide): DiffSide {
 	return wireSide(side) === wireSide(scope.from) ? scope.to : scope.from;
 }
 
-/**
- * The side the head offers: the same file on the other end of the comparison.
- *
- * A row of words rather than a control of its own — the mode is one line of the head, and the side is
- * the second half of it, so `whole · new` and `whole · main` are the same place twice.
- */
+/** The same file on the other end of the comparison: `whole · main` beside `whole · HEAD`, the same place twice. */
 function sideLink(scope: ReviewScope, preset: ReviewPreset | undefined, rel: string, side: DiffSide): string {
 	const other = otherSide(scope, side);
 	const href = wholeHref(rel, scope, preset, { side: other });
 	return ` · <a class="rv-file__side-link" href="${escapeHtml(href)}" title="Read this file on the other side">${escapeHtml(sideWord(other))}</a>`;
 }
 
-/**
- * The whole file in the kit's one numbered panel, drawn as the browse page draws a file.
- *
- * A file reads across the pane, so the mode draws it wrapped; the panel is absent when there are no
- * rows to draw, which is what a binary, an empty or a refused side leaves behind.
- */
+/** The whole file in the kit's one numbered panel, wrapped because a file reads across the pane; absent when no rows are drawn. */
 function wholePanel(rel: string, whole: WholeBody): { html: string; plain: boolean } | undefined {
 	if (whole.refusal !== undefined || whole.binary || whole.lines.length === 0) return undefined;
 	return renderFileBody({ rel, lines: whole.lines.map((line) => line.text ?? "") }, { wrap: true });
 }
 
 /**
- * The sentences a whole file's state owes, in the order they are read.
- *
- * Binary, refused, truncated and empty are exclusive — a binary file has no lines, and an empty one is
- * never cut — so the four are one switch. A file that was drawn may add one more: the sentence a
- * highlight pass that ran out of steps earns.
+ * The sentences a whole file's state owes, in the order they are read: refused, binary, cut, empty —
+ * exclusive states, so one switch — and then the note a highlight pass that ran out of steps earns.
  */
 function wholeNotes(whole: WholeBody, plain: boolean): string[] {
 	const notes: string[] = [];
@@ -161,12 +144,10 @@ function wholeNotes(whole: WholeBody, plain: boolean): string[] {
 	else if (whole.binary) notes.push("A binary file; there is no text to show.");
 	else if (whole.truncated) {
 		// A read cut at the byte cap knows how much it showed and not how much there is.
-		if (whole.totalLines === undefined)
-			notes.push(`Showing the first ${plural(whole.lines.length, "line")} of a larger file.`);
-		else {
-			const last = whole.totalLines === 1 ? "line" : "lines";
-			notes.push(`Showing the first ${whole.lines.length} of ${whole.totalLines} ${last}.`);
-		}
+		const last =
+			whole.totalLines === undefined ? "" : ` of ${whole.totalLines} ${whole.totalLines === 1 ? "line" : "lines"}`;
+		const shown = whole.totalLines === undefined ? plural(whole.lines.length, "line") : String(whole.lines.length);
+		notes.push(`Showing the first ${shown}${last || " of a larger file"}.`);
 	} else if (whole.lines.length === 0) notes.push("This file is empty.");
 	if (plain) notes.push(HIGHLIGHT_PLAIN_NOTE);
 	return notes;
@@ -303,14 +284,13 @@ function fileSection(input: FileSectionInput): string {
 	// Where the whole file opens: the file's first changed row is the least the link can promise, and
 	// the client sharpens it to the cursor as it moves (`syncViewFile`).
 	const openAt = firstChangedLine(file);
-	// The head's one act is the mode, and both directions keep the selection: a diff offers its file
-	// whole, a whole file offers the diff back, and neither moves the reader to another file.
+	// The head's one act is the mode, and both directions keep the selection: a diff offers its file whole,
+	// a whole file offers the diff back, and neither moves the reader to another file.
 	const act =
 		whole === undefined
 			? `<a class="bf-btn" href="${escapeHtml(wholeHref(file.rel, scope, preset, openAt === undefined ? {} : { line: openAt }))}" title="Read this file's whole text">whole file</a>`
 			: `<a class="bf-btn" href="${escapeHtml(newHref(scope, preset, file.rel))}" title="Back to this file's diff">diff</a>`;
-	// The mode names itself and the side it is drawn on, and offers the other side beside it — the same
-	// file twice, never another file.
+	// The mode names itself and the side it is drawn on, and offers the other side beside it — never another file.
 	const mode =
 		whole === undefined
 			? ""

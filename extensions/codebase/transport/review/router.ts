@@ -182,7 +182,7 @@ interface PageMode {
  * pane draws a side the snapshot holds and the head can offer the other one. A word the comparison does
  * not carry is a refusal with both ends in it, which is the one sentence that says what was asked for.
  */
-function modeOf(search: URLSearchParams, scope: ReviewScope): PageMode | { reason: string } {
+function pageMode(search: URLSearchParams, scope: ReviewScope): PageMode | { reason: string } {
 	const file = search.get("file") ?? undefined;
 	const whole = file !== undefined && search.get("whole") !== null;
 	const mode: PageMode = { ...(file === undefined ? {} : { file }), ...(whole ? { whole } : {}) };
@@ -477,7 +477,7 @@ export function createReviewHandler(deps: ReviewHandlerDeps): LoopbackHandler {
 		// changes the comparison.
 		if (pathname === "/" || pathname === "/new" || pathname === "/new/" || pathname === "/index.html") {
 			if ("reason" in asked) return { result: problem(400, "No comparison to show", asked.reason) };
-			const mode = modeOf(search, asked.scope);
+			const mode = pageMode(search, asked.scope);
 			if ("reason" in mode) return { result: problem(400, "No such side", mode.reason) };
 			return { result: await pageFor(asked, mode) };
 		}
@@ -498,7 +498,7 @@ export function createReviewHandler(deps: ReviewHandlerDeps): LoopbackHandler {
 		const { repo, root } = current.place();
 		// The id page is the same page read again, so it takes the same mode — resolved against the
 		// comparison this page holds, which is the one its sides and its snapshot are drawn from.
-		const heldMode = modeOf(search, held.scope);
+		const heldMode = pageMode(search, held.scope);
 		if ("reason" in heldMode) return { result: problem(400, "No such side", heldMode.reason) };
 		const heldWhole = heldMode.whole === true ? await wholeBody(outcome.snapshot, heldMode) : undefined;
 		return {
