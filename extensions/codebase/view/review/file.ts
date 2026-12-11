@@ -32,7 +32,7 @@ export type ReviewBack = { to: "focus" } | { to: "section"; index: number };
 
 /** What the file view knows: the path, the text, and the comparison it came from. */
 export interface ReviewFileView {
-	/** The mount prefix, `/review`. */
+	/** The view's base inside the page, `/code/review`. */
 	base: string;
 	/** The comparison the review is showing, for the way back. */
 	scope: ReviewScope;

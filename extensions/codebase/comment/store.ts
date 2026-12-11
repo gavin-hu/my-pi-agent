@@ -4,7 +4,7 @@
  * A page is opened for a scope and mints a write token at once, because a write
  * cannot carry a credential the server has never handed out. The review itself —
  * the id, the comments, the marks — is minted by the first write, so opening a
- * page to look at a diff costs no identity; `/review/new` may be opened by a
+ * page to look at a diff costs no identity; `/code/review/new` may be opened by a
  * hundred readers and only the one that comments creates a record.
  *
  * Every mutation is one call that reads the token and the snapshot the page

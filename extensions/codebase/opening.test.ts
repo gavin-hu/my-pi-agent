@@ -1,7 +1,7 @@
 /**
  * The bare landing, and the view a reader left the page in.
  *
- * One page, two drawings: `/codebase` is the root, and a reader who works in the diff should not be
+ * One page, two drawings: `/code` is the root, and a reader who works in the diff should not be
  * handed the tree every time they come back. The frame loads one script before paint, and that script
  * reads the view this reader last took. So this suite drives a real browser and reads where it ended
  * up — never the script's text, which is green on a navigation into a refusal.
@@ -95,8 +95,8 @@ describe.skipIf(CHROME === undefined)("the bare landing", () => {
 			const body = await answer.text();
 			// The two facts the page would otherwise have had to write into a tag: every view's
 			// address, and the one address that is a landing.
-			expect(body).toContain('"review":"/codebase/review"');
-			expect(body).toContain('"/codebase"');
+			expect(body).toContain('"review":"/code/review"');
+			expect(body).toContain('"/code"');
 			expect(body).toContain("localStorage.getItem");
 		},
 		CASE_MS,
@@ -107,7 +107,7 @@ describe.skipIf(CHROME === undefined)("the bare landing", () => {
 		async () => {
 			if (server === undefined) throw new Error("the suite's page was not served");
 			const at = await open(`${server.url}?opening=none`, undefined);
-			expect(at.path).toBe("/codebase/");
+			expect(at.path).toBe("/code/");
 			expect(at.tree).toBe(1);
 		},
 		CASE_MS,
@@ -118,7 +118,7 @@ describe.skipIf(CHROME === undefined)("the bare landing", () => {
 		async () => {
 			if (server === undefined) throw new Error("the suite's page was not served");
 			const at = await open(`${server.url}?opening=stored`, "review");
-			expect(at.path).toBe("/codebase/review");
+			expect(at.path).toBe("/code/review");
 			expect(at.tree).toBe(0);
 		},
 		CASE_MS,
@@ -131,7 +131,7 @@ describe.skipIf(CHROME === undefined)("the bare landing", () => {
 			// The tree's view stored, at the diff's address: the stored view must not pull a reader
 			// off a page they asked for by name.
 			const at = await open(new URL("review?opening=asked", server.url).toString(), "browse");
-			expect(at.path).toBe("/codebase/review");
+			expect(at.path).toBe("/code/review");
 			expect(at.tree).toBe(0);
 		},
 		CASE_MS,

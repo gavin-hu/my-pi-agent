@@ -18,7 +18,7 @@ describe("the page's one rail row", () => {
 				mark: "▸",
 				name: "deep/",
 				depth: 2,
-				href: "/codebase/browse/src/deep",
+				href: "/code/browse/src/deep",
 				open: true,
 			}),
 		);
@@ -67,7 +67,7 @@ describe("the page's one rail row", () => {
 				kind: "file",
 				mark: "·",
 				name: 'a"b<c>.ts',
-				href: "/codebase/view/a%22b%3Cc%3E.ts",
+				href: "/code/view/a%22b%3Cc%3E.ts",
 			}),
 		);
 		expect(html).toContain("a&quot;b&lt;c&gt;.ts");

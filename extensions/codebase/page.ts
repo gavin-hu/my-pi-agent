@@ -2,7 +2,7 @@
  * The codebase page: one mount, one stream, one lifetime.
  *
  * The tree and the diff used to be two pages on the session's socket — two prefixes, two stream
- * registries, two ways to end. They are one page now: `/codebase` is the address, the tree owns the
+ * registries, two ways to end. They are one page now: `/code` is the address, the tree owns the
  * root and the diff owns `review`, and a single registry carries both views' frames on one stream.
  *
  * **The lifetime is the page's, not a view's.** A static page had no abandonment signal, which is
@@ -10,9 +10,9 @@
  * grace is that signal, and it is the one the diff already used. A reload fits inside it and a
  * closed tab ends the page.
  *
- * **The old prefixes still land.** `/files` and `/review` are mounted as translators that answer
- * `302` to the one page, keeping the query — and so the review's token — because moving a URL means
- * the old one keeps working, not that a person's scrollback rots. They are released with the page.
+ * **One address, and no alias.** The page mounts `CODEBASE.prefix` and nothing else, so the prefixes
+ * it used to answer on — `/codebase`, `/files`, `/review` — are unclaimed paths now, answered by
+ * nobody. A URL is not kept alive by the code that moved it; the page states where it is.
  */
 
 import { realpathSync } from "node:fs";
@@ -28,12 +28,11 @@ import {
 	type MountOutcome,
 	type MountSource,
 	parseRequestUrl,
-	redirectResponse,
 } from "../../lib/surface/http/index.ts";
 import { tokenMatches } from "../../lib/surface/http/token.ts";
 import { createStreams, type StreamRegistry } from "../../lib/surface/stream/server.ts";
 import { LIVE_MAX_CLIENTS } from "./config/browse.ts";
-import { BROWSE, clientHref, CODEBASE, REVIEW, viewHref, type View } from "./shell/views.ts";
+import { BROWSE, CODEBASE, REVIEW, viewHref, type View } from "./shell/views.ts";
 import { createFileIndex } from "./tree/files.ts";
 import type { GitDiffProvider, GitStatusProvider } from "./diff/repo.ts";
 import type { ReviewComment, ReviewStore } from "./comment/store.ts";
@@ -43,7 +42,7 @@ import { newHref } from "./transport/review/links.ts";
 import type { ReviewCurrent } from "./transport/review/current.ts";
 import { handleRequest, type ServeContext } from "./transport/browse/router.ts";
 import { createLiveStatus } from "./transport/browse/live.ts";
-import { createPageHandler, EVENTS_PATH, type BrowseRoute } from "./transport/router.ts";
+import { createPageHandler, type BrowseRoute } from "./transport/router.ts";
 import type { ServeConfig } from "./config/browse.ts";
 
 /** How long the page may be gone before it ends; the diff's grace, which the tree now shares. */
@@ -128,52 +127,11 @@ function href(view: View, rest = ""): string {
 	return viewHref(view, rest);
 }
 
-/** The page's one stream, at the page's own address: an old prefix's `/events` lands here. */
-const PAGE_EVENTS = `${CODEBASE.prefix}${EVENTS_PATH}`;
-
-/**
- * Where an old address lands: the same path translated under the page, and nothing dropped.
- *
- * Three things move, and each to an address the page **actually answers off**: the tree's file page
- * stays `/view/` (the page serves it, so the alias keeps the segment), the stream moves to the
- * page's own `/events`, and a view's script is served from the page that owns it — the diff's from
- * inside its namespace, because the page is that drawing's base. Everything else, the query
- * included, is carried across verbatim, which is what keeps a review's token working.
- *
- * The first cut of this table translated `/view/` to `/file/`, a script to a name nothing served,
- * and both streams to a bare `/events`; each `Location` was asserted and never followed, so three
- * aliases shipped landing on a 404. Those cases now assert where each one lands.
- */
-function translated(view: View, rest: string): string {
-	const path = rest.replace(/^\/+/, "").replace(/\/+$/, "");
-	if (path === "events") return PAGE_EVENTS;
-	if (view.id === BROWSE.id) {
-		if (path === "app.js") return clientHref(BROWSE);
-		return href(BROWSE, path);
-	}
-	if (path === "new" || path === "new/") return href(REVIEW);
-	if (path === "client.js") return `${href(REVIEW)}${REVIEW.client}`;
-	return href(REVIEW, path);
-}
-
-/** The handler an old prefix mounts: translate the path, then say where it went. */
-function aliasFor(view: View): LoopbackHandler {
-	return (request: LoopbackRequest): LoopbackReply => {
-		const parsed = parseRequestUrl(request.url);
-		if (parsed === undefined) return { result: jsonError(400, "Malformed request URL.") };
-		// `serve` has already stripped the mount prefix: the path here is the old address's own.
-		const rest = parsed.pathname;
-		const query = parsed.search.toString();
-		const target = `${translated(view, rest)}${query === "" ? "" : `?${query}`}`;
-		return { result: redirectResponse(302, target) };
-	};
-}
-
 /**
  * Open the page, or say why the session's server has no place for it.
  *
- * Refusals are honest all the way down: a prefix the socket already serves refuses the page, and a
- * page whose second alias cannot be mounted releases the first rather than serving half of itself.
+ * Refusals are honest: a prefix the socket already serves refuses the page, and the one mount a
+ * page makes is the one thing it can be refused for.
  */
 export async function openPage(options: PageOptions): Promise<PageOutcome> {
 	if (options.config === undefined) throw new Error("a page needs its config, or the holder must fill it");
@@ -312,17 +270,8 @@ export async function openPage(options: PageOptions): Promise<PageOutcome> {
 		maxBodyBytes: MAX_BODY_BYTES,
 	});
 	if (mounted.kind === "refused") return { kind: "refused", reason: mounted.reason };
-	const released: Array<() => Promise<void>> = [() => mounted.mount.release()];
-	for (const view of [BROWSE, REVIEW]) {
-		const alias = await options.mount({ session: options.session, prefix: view.legacy, handler: aliasFor(view) });
-		if (alias.kind === "refused") {
-			for (const release of released) await release();
-			return { kind: "refused", reason: alias.reason };
-		}
-		released.push(() => alias.mount.release());
-	}
 	const origin = mounted.mount.origin;
-	/** End every prefix this page holds, once: the one close both views and the session share. */
+	/** End the prefix this page holds, once: the one close both views and the session share. */
 	const closeAll = async (): Promise<void> => {
 		if (closed) return;
 		closed = true;
@@ -332,7 +281,7 @@ export async function openPage(options: PageOptions): Promise<PageOutcome> {
 		if (reviewPart() === undefined) streams.end();
 		else streams.end("closed");
 		streams.clear();
-		for (const release of released) await release();
+		await mounted.mount.release();
 	};
 	return {
 		kind: "served",

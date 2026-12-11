@@ -34,7 +34,7 @@ import { raw, type Html } from "../../../../lib/base/html.ts";
 
 /** What the client is told about the page; the island carries it as one value. */
 export interface ReviewData {
-	/** The mount prefix, `/review`, as the page's own script reads it. */
+	/** The view's base inside the page, `/code/review`, as the page's own script reads it. */
 	base: string;
 	/** The page's write credential. */
 	token: string;
@@ -61,7 +61,7 @@ export interface ReviewData {
 
 /** One page render's inputs. */
 export interface ReviewPageInput {
-	/** The mount prefix, `/review`. */
+	/** The view's base inside the page, `/code/review`. */
 	base: string;
 	/** The repository's name, which the header shows. */
 	repo: string;

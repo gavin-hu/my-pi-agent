@@ -4,8 +4,8 @@
  * The tree at `/browse` and the diff at `/review` are one extension: this file is
  * the only entry and the only place the session's enable switch is asked, so one
  * toggle governs both doors. Neither door registers anything long-lived at load —
- * each owns its own `session_start`/`session_shutdown`, and both servers mount on
- * the `serve` extension's one port, under their own prefix.
+ * each owns its own `session_start`/`session_shutdown` — and both share one page
+ * mounted under `CODEBASE.prefix` on the `serve` extension's one port.
  *
  * Load with:  pi --extension ./extensions/codebase
  */
