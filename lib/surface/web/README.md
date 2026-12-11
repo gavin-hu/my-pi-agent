@@ -79,10 +79,9 @@ What a theme cannot state, the kit derives, so no appearance can hand-pick it an
   made of, `canvas on success`, at the 3:1 a drawn control owes; print carries the light image
   because the print block re-declares every light token, and forced colours drop it with the
   `background` shorthand.
-- `--dim` — `--muted` mixed 4% (dark) or 8% (light) toward `--canvas`. The theme's own `dim` is a
-  terminal's quiet grey and reaches 4.08:1 on a raised plane, so this row is a step rather than a
-  copy; the test holds the step to its inputs, because dark clears the floor by a margin the shipped
-  palette sets rather than by the derivation.
+- `--dim` — the theme's own faint tier. Both media now ask one thing of it: a terminal wants 3:1 on a
+  selected row, and the theme's value reaches 6.05:1 (light) and 6.08:1 (dark) on a page's raised
+  plane, so there is nothing to step. `QUIET` in the floor table still holds it under `--muted`.
 - `--border`/`--border-strong` — `--canvas` mixed 16%/26% (dark) or 11%/20% (light) toward
   `--text`. A terminal draws two line weights on a cell grid — a panel outline at 2:1 and a row
   divider at 1.4:1 — because a cell's line is a glyph rather than a hairline. A page reads the old
@@ -95,10 +94,21 @@ What a theme cannot state, the kit derives, so no appearance can hand-pick it an
 paper), `--scrim` and `--shadow-1`/`--shadow-2` (elevation) are stated per appearance. No component
 here takes `--shadow-1`: it is the docs site's overlay step, its search results and the drawer a
 phone opens its nav in, and `test/theme.test.ts` pins the site's one `--shadow` to it because Pages
-serves that stylesheet as written. A dialog takes `--shadow-2`. A card takes neither: it is a tint
-and a hairline on the page's own plane, so nothing floats under a sheet that is part of the page. A
-component may name one of the two shadows and nothing else; a literal blur fails the same test a
-literal hex does.
+serves that stylesheet as written. A dialog takes `--shadow-2` and the brand's `--shadow-glow`; a
+board card takes `--shadow-1` only where it lifts toward a pointer, and only under
+`prefers-reduced-motion:no-preference`. A card at rest takes neither: it is a tint and a hairline on
+the page's own plane, so nothing floats under a sheet that is part of the page. A component may name
+one of the three shadows and nothing else; a literal blur fails the same test a literal hex does.
+
+**Three ornaments, and the shape they come from.** `themes/bytefly-design.html` states the product's
+shape, and it arrives here as tokens rather than as spellings: `--radius-pill` for the ends of a pill
+(the theme toggle's track, a count), the ladder's `--radius-sm|md|lg` at the page's own 8/12/20 for
+everything else, `--gradient-brand` for the brand's line — the wordmark's clip, the rule above a
+record that asked for one, a document's `hr` — and `--shadow-glow` for a float that is the product's.
+The gradient is three `var()` stops and no literal, so a theme that moves a brand ink moves every
+ornament that wears it; paper and `forced-colors` fall each one back to a token, in `media.ts`.
+A record's 2px brand rule is opt-in (`[data-rule="brand"]`), because a stripe above a sheet in a
+dense list reads as a state rather than as a brand.
 
 **The face is part of the role.** `--font-ui` carries every label, control and heading, and
 `--font-mono` is kept for what *is* code — a command, a card id, a file path, a key — because a

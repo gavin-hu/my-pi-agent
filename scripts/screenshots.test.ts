@@ -599,7 +599,7 @@ describe("ANSI to HTML", () => {
 
 	test("draws reverse video as a swapped background", () => {
 		expect(ansiToHtml("\u001b[38;2;63;185;80m+a \u001b[7mb\u001b[27m c")).toBe(
-			'<span style="color:#3fb950">+a </span><span style="color:#0d1117;background-color:#3fb950">b</span><span style="color:#3fb950"> c</span>',
+			`<span style="color:#3fb950">+a </span><span style="color:${pageColors.background};background-color:#3fb950">b</span><span style="color:#3fb950"> c</span>`,
 		);
 	});
 });
