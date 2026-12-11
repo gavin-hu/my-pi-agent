@@ -19,6 +19,7 @@ import { conventions } from "./rules/conventions.ts";
 import { docCounts } from "./rules/doc-counts.ts";
 import { docLinks } from "./rules/doc-links.ts";
 import { docTables } from "./rules/doc-tables.ts";
+import { docsParity } from "./rules/docs-parity.ts";
 import { domReads } from "./rules/dom-reads.ts";
 import { drift } from "./rules/drift.ts";
 import { entryBudget } from "./rules/entry-budget.ts";
@@ -39,6 +40,7 @@ import { previewSkill } from "./rules/preview-skill.ts";
 import { refactorSkill } from "./rules/refactor-skill.ts";
 import { scriptsSurface } from "./rules/scripts-surface.ts";
 import { sharedHome } from "./rules/shared-home.ts";
+import { skillBank } from "./rules/skill-bank.ts";
 import { skillDocs } from "./rules/skill-docs.ts";
 import { suiteSizes } from "./rules/suite-sizes.ts";
 import { testDocs } from "./rules/test-docs.ts";
@@ -61,6 +63,7 @@ export const LAWS: readonly Law[] = [
 	docCounts,
 	docLinks,
 	docTables,
+	docsParity,
 	domReads,
 	drift,
 	entryBudget,
@@ -81,6 +84,7 @@ export const LAWS: readonly Law[] = [
 	refactorSkill,
 	scriptsSurface,
 	sharedHome,
+	skillBank,
 	skillDocs,
 	suiteSizes,
 	testDocs,

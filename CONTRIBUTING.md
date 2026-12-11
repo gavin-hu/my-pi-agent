@@ -97,7 +97,7 @@ imperative, add a short why-body for a non-trivial change, and use no emojis.
 3. Write `docs/extensions/<name>.md` on the page template below, and list it in
    `docs/extensions/README.md`. Nothing is written beside the code.
 4. Add the extension to the catalog table in both entry READMEs — `README.zh-CN.md`
-   mirrors `README.md` row by row, and `test/docs-parity.test.ts` compares them — then
+   mirrors `README.md` row by row, and `docs-parity` compares them — then
    update [`test/naming.test.ts`](./test/naming.test.ts) and the
    [`lib/host/tool-names.ts`](./lib/host/tool-names.ts) contract if it shares a tool name.
 

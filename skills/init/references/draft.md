@@ -27,7 +27,7 @@ No invented command, and no language's usual tooling.
 ### D5
 A command carries its directory and its narrow form.
 - Bad: "`bun test`"
-- Good: "`bun test test/skill-bank.test.ts` for one suite; `bun test --changed=main` for the branch."
+- Good: "`bun test test/slots.test.ts` for one suite; `bun test --changed=main` for the branch."
 
 ## The rule
 
