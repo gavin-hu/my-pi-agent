@@ -334,7 +334,7 @@ ${PALETTE_CLIENT_JS}
 			var editable = target && (target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.isContentEditable);
 			if (editable) return;
 			var action = pageKeyAction(event);
-			if (action === "filter") {
+			if (action === "quick-open") {
 				event.preventDefault();
 				window.bfPalette.open();
 			} else if (action === "sheet") {
