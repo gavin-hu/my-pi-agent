@@ -125,6 +125,19 @@ describe.skipIf(CHROME === undefined)("the bare landing", () => {
 	);
 
 	test(
+		"a reader whose last view was the tree lands on the tree's own door",
+		async () => {
+			if (server === undefined) throw new Error("the suite's page was not served");
+			// The stored view is a switch, so the landing sends the reader where the switch would: the
+			// tree's door, not the landing itself — an address that would decide again and could undo it.
+			const at = await open(`${server.url}?opening=browse`, "browse");
+			expect(at.path).toBe("/code/browse");
+			expect(at.tree).toBe(1);
+		},
+		CASE_MS,
+	);
+
+	test(
 		"an address that already names a view is left alone",
 		async () => {
 			if (server === undefined) throw new Error("the suite's page was not served");

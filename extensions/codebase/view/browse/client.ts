@@ -20,7 +20,7 @@ import { THEME_TOGGLE_JS } from "../../../../lib/surface/page/theme.ts";
 import { PATH_REF_JS, PLURAL_JS } from "../../../../lib/base/text.ts";
 import { CODE_WRAP_JS } from "../wrap.ts";
 import { keysClientJs } from "../../shell/keys.ts";
-import { REVIEW, viewHref } from "../../shell/views.ts";
+import { REVIEW, switchHref } from "../../shell/views.ts";
 import { LIVE_CLIENT_JS } from "./live-client.ts";
 import { PALETTE_CLIENT_JS } from "./palette.ts";
 import { TREE_CLIENT_JS } from "./tree.ts";
@@ -288,7 +288,7 @@ ${PALETTE_CLIENT_JS}
 
 		// The map, and where the switch leads: the one vocabulary this handler reads.
 		${keysClientJs("browse")}
-		var REVIEW_HREF = ${JSON.stringify(viewHref(REVIEW))};
+		var REVIEW_HREF = ${JSON.stringify(switchHref(REVIEW))};
 
 		document.addEventListener("keydown", function (event) {
 			if (window.bfPalette && window.bfPalette.isOpen()) {
