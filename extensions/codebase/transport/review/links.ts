@@ -77,36 +77,4 @@ export function wholeHref(rel: string, scope: ReviewScope, preset?: ReviewPreset
 	return `${REVIEW_BASE}/new?${query.toString()}`;
 }
 
-/**
- * What a view-file link carries beyond the path: the line it lands on, and where the reader left.
- *
- * `back` is one field naming the page to return to — `"focus"` for a focused page, else that
- * section's index — rather than two flags restating what the linking page looked like.
- */
-export interface FileLink {
-	/** The line the view lands on. */
-	line?: number;
-	/** Where the reader left: `"focus"` or a section index. */
-	back?: string;
-}
-
-/**
- * One listed file's whole text, as the document that draws it.
- *
- * Still served while the pane's own mode arrives: the two doors are one behaviour apart, and this one is
- * the head's until the mode takes it over, which is what the card's last step does. The token is the
- * page's, so a document that attaches nothing looks to the mount like a tab that left.
- */
-export function fileHref(
-	rel: string,
-	scope: ReviewScope,
-	preset?: ReviewPreset,
-	token?: string,
-	link: FileLink = {},
-): string {
-	const query = new URLSearchParams({ ...scopeQuery(scope, preset), path: rel });
-	if (token !== undefined) query.set("token", token);
-	if (link.back !== undefined) query.set("back", link.back);
-	if (link.line !== undefined) query.set("line", String(link.line));
-	return `${REVIEW_BASE}/file?${query.toString()}`;
-}
+/** The sentence a refused switch leaves on the page it refused to leave. */

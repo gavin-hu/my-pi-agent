@@ -344,30 +344,23 @@ describe("the review page", () => {
 		expect(focused.files).toBe(2);
 	});
 
-	test("each file's head offers the review's own whole-file view, and nothing from another page", () => {
+	test("each file's head offers the review's own whole mode, and nothing from another page", () => {
 		const html = renderReviewPage(input());
 		// The attribute is HTML-escaped for the document; a browser decodes it back before the route
 		// reads it, so the round trip is asserted on the decoded form.
-		const href = (/class="bf-btn" href="([^"]*\/review\/file\?[^"]*)"/.exec(html)?.[1] ?? "").replaceAll("&amp;", "&");
-		// The round trip is the contract: the router reads these two keys back as the path and
-		// the comparison, so the encoding belongs to `fileHref` and not to the caller.
+		const href = (/class="bf-btn" href="([^"]*whole=1[^"]*)"/.exec(html)?.[1] ?? "").replaceAll("&amp;", "&");
+		// The round trip is the contract: the router reads the selection and the mode back off the page's
+		// own address, so the encoding belongs to `wholeHref` and not to the caller — and the mode is a
+		// query on this page rather than a document beside it, which is what keeps one page.
 		const url = new URL(href, "http://127.0.0.1");
-		expect(url.pathname).toBe("/code/review/file");
-		expect(url.searchParams.get("path")).toBe("lib/surface/http/mount.ts");
+		expect(url.pathname).toBe("/code/review/new");
+		expect(url.searchParams.get("file")).toBe("lib/surface/http/mount.ts");
 		expect(url.searchParams.get("scope")).toBe("branch");
-		// The page's own token rides along, so the view it opens can hold the page's stream.
-		expect(url.searchParams.get("token")).toBe("tok-123");
-		// The link names where it opens and where it returns: the fixture's first changed row, and this
-		// page's own first section — the least the page can promise, since the client sharpens the line.
-		// Every field is read back above, so the href is fully named by these two and the four before them.
-		expect([url.searchParams.get("line"), url.searchParams.get("back")]).toEqual(["2", "0"]);
-		// A focused page draws one section, so its link must return to that page, not section 0.
-		const only = (
-			/class="bf-btn" href="([^"]*\/review\/file\?[^"]*)"/.exec(
-				renderReviewPage({ ...input(), file: "lib/surface/http/mount.ts" }),
-			)?.[1] ?? ""
-		).replaceAll("&amp;", "&");
-		expect(new URL(only, "http://127.0.0.1").searchParams.get("back")).toBe("focus");
+		expect(url.searchParams.get("whole")).toBe("1");
+		// The fixture's first changed row, which the client sharpens to the cursor as it moves.
+		expect(url.searchParams.get("line")).toBe("2");
+		// No token: the page is mounted already, so its link is a query on itself, not a credential.
+		expect(url.searchParams.get("token")).toBeNull();
 		expect(html).not.toContain('href="/files');
 		expect(html).not.toContain(" download");
 	});
