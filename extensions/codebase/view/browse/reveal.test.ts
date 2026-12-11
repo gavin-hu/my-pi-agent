@@ -39,7 +39,7 @@ const BAND = 840;
 const ABOVE = 45;
 
 /** The row the page draws as current, and the sidebar's two states. */
-const ROW = "nav.bf-tree .bf-tree__row[aria-current]";
+const ROW = "nav.bf-tree .cb-rail-row[aria-current]";
 const RAIL_BOX = ".bf-rail__list";
 const SIDEBAR = ".bf-app__sidebar";
 const SUMMARY = ".bf-panel__summary";

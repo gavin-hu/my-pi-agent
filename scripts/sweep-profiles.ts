@@ -27,7 +27,7 @@
  * {@link reclaimLine} is the one line it prints, and a quiet run prints nothing.
  */
 
-import { readdirSync, rmSync, statSync } from "node:fs";
+import { type Dirent, readdirSync, rmSync, statSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { SLOT_PREFIX, slotsRoot } from "../test/helpers/slots/dir.ts";
@@ -70,7 +70,41 @@ export function profileDirs(root: string): string[] {
 	return found;
 }
 
-/** Every profile directory the machine's slots hold, one `slot-<n>` at a time. */
+/**
+ * How deep below a slot a profile may sit and still be one: a slot inside a slot, and no further.
+ *
+ * A profile belongs to a boot, and a boot names the directory under the root it was told — so the deepest a
+ * real one can be is the root, a slot, a nested root, a slot, and the profile itself. The cap is the shape
+ * of the bug that put one there (#1626), not a guess at how many tries someone gets.
+ */
+const MAX_NESTING = 4;
+
+/**
+ * Every profile directory under `dir`, to `depth` levels, found by name and never followed through one.
+ *
+ * A profile is a leaf as far as this file is concerned: once one is matched the walk stops there, so a
+ * browser's own cache is never mistaken for another profile. Directories only — a symlink is not a
+ * profile, and a walk that followed one could leave the root entirely.
+ */
+export function profilesBelow(dir: string, depth: number = MAX_NESTING): string[] {
+	if (depth <= 0) return [];
+	let entries: Dirent[];
+	try {
+		entries = readdirSync(dir, { withFileTypes: true });
+	} catch {
+		return [];
+	}
+	const found: string[] = [];
+	for (const entry of entries) {
+		if (!entry.isDirectory()) continue;
+		const path = join(dir, entry.name);
+		if (entry.name.startsWith(PROFILE_PREFIX)) found.push(path);
+		else found.push(...profilesBelow(path, depth - 1));
+	}
+	return found;
+}
+
+/** Every profile directory the machine's slots hold, one `slot-<n>` at a time, at any depth below it. */
 export function slottedProfileDirs(root: string): string[] {
 	const slots = slotsRoot(root);
 	let names: string[];
@@ -82,12 +116,14 @@ export function slottedProfileDirs(root: string): string[] {
 	const found: string[] = [];
 	for (const name of names) {
 		if (!name.startsWith(SLOT_PREFIX)) continue;
-		found.push(...profileDirs(join(slots, name)));
+		// Descended rather than read one level: a boot that resolved the root inside a slot wrote its profile
+		// under `slot-<n>/<root>/slot-<m>/`, and a one-level walk is exactly what let it outlive every gate.
+		found.push(...profilesBelow(join(slots, name)));
 	}
 	// A run that never got a seat boots outside the slot indices, into a directory of the machine's
 	// own (`browser.ts`'s `profileDirOf`). Its profile is as much debris as a slotted one, so the same
 	// floor governs it — the difference is only which directory holds it.
-	found.push(...profileDirs(join(slots, "outside")));
+	found.push(...profilesBelow(join(slots, "outside")));
 	return found;
 }
 

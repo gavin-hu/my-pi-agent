@@ -34,9 +34,6 @@ export const REVIEW_CHROME = findChrome();
 /** How long a page gets to paint, or to answer after an interaction. */
 export const REVIEW_PAINT_MS = 10_000;
 
-/** The prefix the page answers under, as `serve` mounts it. */
-export const REVIEW_MOUNT = "/review";
-
 /**
  * One file: a hunk head, then `lines` context rows and one added line. With `lines` absent it
  * is three numbered rows (two context and an add) — the shape the cursor cases count on. `paired`
@@ -300,7 +297,7 @@ export async function mountReviewPage(
  * nothing else: it is Playwright's idle floor, not the page's condition.
  */
 async function drawn(page: Page): Promise<void> {
-	await page.waitForSelector("#rv-filter", { timeout: REVIEW_PAINT_MS });
+	await page.waitForSelector("#cb-filter", { timeout: REVIEW_PAINT_MS });
 }
 
 /** Open the fixture's page in the suite's tab, and wait for its rail to be drawn. */

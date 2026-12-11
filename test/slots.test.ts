@@ -11,12 +11,20 @@
  * since taken, and a release unlinking a record that is no longer its own.
  */
 
-import { mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, sep } from "node:path";
 import { describe, expect, test } from "bun:test";
 import { PROFILE_PREFIX } from "../scripts/capture/profile.ts";
-import { DEFAULT_BUDGET, readBudget, recordPath, SLOT_SCHEMA, slotDir, slotsRoot } from "./helpers/slots/dir.ts";
+import {
+	DEFAULT_BUDGET,
+	machineRoot,
+	readBudget,
+	recordPath,
+	SLOT_SCHEMA,
+	slotDir,
+	slotsRoot,
+} from "./helpers/slots/dir.ts";
 import { beginRun, runRecordPath, runsRoot } from "./helpers/slots/lease.ts";
 import { type LeaseRecord, leaseSlot, processAlive, readRecord, type Seams } from "./helpers/slots/lease.ts";
 
@@ -315,6 +323,45 @@ describe("the machine's directory", () => {
 		const root = slotsRoot(base);
 		expect(root.startsWith(join(base, "pi-"))).toBe(true);
 		expect(root).toContain(`-slots-v${SLOT_SCHEMA}`);
+	});
+
+	test("keeps the machine's root while a launch holds TMPDIR, where slotsRoot() follows it", () => {
+		// The defect #1626 is about, as one case: a boot runs while another file's launch has pointed
+		// `TMPDIR` at a slot, and a root derived then lands *inside* that slot. The kept answer cannot move,
+		// and the live one demonstrably does — which is the whole reason production asks the kept one.
+		const kept = machineRoot();
+		const saved = process.env.TMPDIR;
+		const slot = join(kept, "slot-1");
+		try {
+			process.env.TMPDIR = slot;
+			expect(machineRoot()).toBe(kept);
+			expect(slotsRoot()).toBe(join(slot, kept.slice(kept.lastIndexOf(sep) + 1)));
+		} finally {
+			if (saved === undefined) delete process.env.TMPDIR;
+			else process.env.TMPDIR = saved;
+		}
+	});
+
+	test("no production caller re-derives the root, which is how this bug survives its fix", () => {
+		// The guard the plan asked for: `machineRoot()` is a decision, and a caller left asking `slotsRoot()`
+		// with no base would take it back silently. Text rather than behaviour because the behaviour is a
+		// browser launch, and what this pins is the wiring — the half that outlives a fix.
+		for (const file of ["helpers/browser.ts", "helpers/slots/lease.ts"]) {
+			const text = readFileSync(join(import.meta.dir, file), "utf-8");
+			expect(text, `${file} asks the kept root`).toContain("machineRoot");
+			// Prose is not a call: a comment naming the hazard is the opposite of the hazard.
+			const code = text
+				.split("\n")
+				.filter((line) => !/^\s*(\/\/|\*|\/\*)/.test(line))
+				.join("\n");
+			expect(code.match(/slotsRoot\(\s*\)/g) ?? [], `${file} re-derives the machine's root`).toEqual([]);
+		}
+	});
+
+	test("still answers for any base a suite names, so a machine of its own stays drivable", () => {
+		// The suites hand in their own root everywhere; only the default argument is a kept fact.
+		const base = join(sep, "somewhere");
+		expect(slotsRoot(base)).toBe(join(base, `pi-${process.getuid?.() ?? 0}-slots-v${SLOT_SCHEMA}`));
 	});
 
 	test("honours a budget file, so a machine states its own slot count", () => {

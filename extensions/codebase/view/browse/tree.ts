@@ -7,24 +7,25 @@
  * row the keyboard is on.
  */
 
-import { SIDEBAR_COLLAPSE_MAX } from "../../../../lib/surface/web/shell.ts";
+import { CODEBASE_NARROW_PX } from "../../shell/views.ts";
 
 export const TREE_CLIENT_JS = `	var tree = document.querySelector("nav.bf-tree");
 	var foldAllButton = document.getElementById("fold-all");
 
-	// A row is found from inside it (an event target) or from its own list item:
-	// closest() only looks upwards, so paint() cannot start from the li.
+	// A row is the shell's cb-rail-row: one anchor, four cells. The fold button is its sibling in the
+	// list item, because a row is one link and a button inside a link is not a row any browser will
+	// activate predictably.
 	function rowOf(node) {
-		var row = node && node.closest ? node.closest(".bf-tree__row") : null;
+		var row = node && node.closest ? node.closest(".cb-rail-row") : null;
 		return row && tree && tree.contains(row) ? row : null;
 	}
 
 	function rowFor(li) {
-		return li ? li.querySelector(":scope > .bf-tree__row") : null;
+		return li ? li.querySelector(":scope > .cb-rail-row") : null;
 	}
 
 	function rowLink(row) {
-		return row ? row.querySelector("a") : null;
+		return row && row.tagName === "A" ? row : null;
 	}
 
 	var SVG_NS = "http://www.w3.org/2000/svg";
@@ -40,15 +41,31 @@ export const TREE_CLIENT_JS = `	var tree = document.querySelector("nav.bf-tree")
 		return svg;
 	}
 
+	// The row the server draws, drawn again: one anchor, a mark, a name. The twisty is the list item's
+	// child beside it, and the folder's state is the anchor's aria-expanded — the same fact the server
+	// writes, so a lazy load and a first paint are the same row.
 	function buildNode(entry) {
 		var li = document.createElement("li");
-		var row = document.createElement("div");
-		row.className = "bf-tree__row";
-		row.setAttribute("data-path", entry.path || "");
 		var twisty = document.createElement(entry.isDir ? "button" : "span");
 		twisty.className = "bf-tree__tw";
-		row.appendChild(twisty);
-		row.appendChild(svgIcon(entry));
+		var row = document.createElement("a");
+		row.className = "cb-rail-row";
+		if (!entry.broken) row.href = entry.href;
+		row.tabIndex = -1;
+		row.setAttribute("data-path", entry.path || "");
+		row.setAttribute("data-kind", entry.isDir ? "dir" : "file");
+		var mark = document.createElement("span");
+		mark.className = "cb-rail-row__mark";
+		mark.setAttribute("aria-hidden", "true");
+		mark.appendChild(svgIcon(entry));
+		row.appendChild(mark);
+		var text = document.createElement("span");
+		text.className = "cb-rail-row__text";
+		var name = document.createElement("span");
+		name.className = "cb-rail-row__name";
+		name.textContent = entry.isDir ? entry.name + "/" : entry.name;
+		text.appendChild(name);
+		row.appendChild(text);
 		if (entry.isDir) {
 			li.dataset.open = "false";
 			twisty.classList.add("bf-tree__tw--toggle");
@@ -56,33 +73,21 @@ export const TREE_CLIENT_JS = `	var tree = document.querySelector("nav.bf-tree")
 			twisty.tabIndex = -1;
 			twisty.setAttribute("aria-hidden", "true");
 			twisty.textContent = "\\u25B8";
-			var dir = document.createElement("a");
-			dir.href = entry.href;
-			dir.tabIndex = -1;
-			dir.setAttribute("aria-expanded", "false");
-			dir.textContent = entry.name + "/";
-			row.appendChild(dir);
+			row.setAttribute("aria-expanded", "false");
 		} else if (entry.broken) {
 			twisty.className = "bf-tree__tw bf-tree__tw--spacer";
 			twisty.setAttribute("aria-hidden", "true");
-			var broken = document.createElement("span");
-			broken.className = "browse-broken";
-			broken.title = "broken symbolic link";
-			broken.textContent = entry.name;
-			row.appendChild(broken);
-			var mark = document.createElement("span");
-			mark.className = "browse-link-mark";
-			mark.textContent = "\\u21A9";
-			row.appendChild(mark);
+			name.className = "cb-rail-row__name browse-broken";
+			name.title = "broken symbolic link";
+			var note = document.createElement("span");
+			note.className = "browse-link-mark";
+			note.textContent = "\\u21A9";
+			text.appendChild(note);
 		} else {
 			twisty.className = "bf-tree__tw bf-tree__tw--spacer";
 			twisty.setAttribute("aria-hidden", "true");
-			var file = document.createElement("a");
-			file.href = entry.href;
-			file.tabIndex = -1;
-			file.textContent = entry.name;
-			row.appendChild(file);
 		}
+		li.appendChild(twisty);
 		li.appendChild(row);
 		return li;
 	}
@@ -98,7 +103,9 @@ export const TREE_CLIENT_JS = `	var tree = document.querySelector("nav.bf-tree")
 
 	function paint(li) {
 		var row = rowFor(li);
-		var twisty = row ? row.querySelector(":scope > .bf-tree__tw") : null;
+		// The twisty is the list item's child, beside the row: a row is one link and the fold button
+		// cannot live inside it.
+		var twisty = li ? li.querySelector(":scope > .bf-tree__tw") : null;
 		if (!twisty || twisty.tagName !== "BUTTON") return;
 		var open = isOpen(li);
 		// A pending load owns the glyph until it lands or fails.
@@ -198,7 +205,7 @@ export const TREE_CLIENT_JS = `	var tree = document.querySelector("nav.bf-tree")
 				repaint();
 				return;
 			}
-			var row = li.querySelector(":scope > .bf-tree__row");
+			var row = li.querySelector(":scope > .cb-rail-row");
 			var path = row ? row.getAttribute("data-path") : null;
 			if (!path) return;
 			loadChildren(li, twisty, path);
@@ -210,7 +217,7 @@ export const TREE_CLIENT_JS = `	var tree = document.querySelector("nav.bf-tree")
 	// Left closes it or steps out to the parent, Space toggles, and Enter follows
 	// the focused link itself — the row is a link, so the browser owns activation.
 	function treeRows() {
-		return tree ? Array.prototype.slice.call(tree.querySelectorAll(".bf-tree__row")) : [];
+		return tree ? Array.prototype.slice.call(tree.querySelectorAll(".cb-rail-row")) : [];
 	}
 
 	function visibleRows() {
@@ -241,14 +248,14 @@ export const TREE_CLIENT_JS = `	var tree = document.querySelector("nav.bf-tree")
 		var li = row.parentNode;
 		var list = li ? li.parentNode : null;
 		var parentLi = list && list.closest ? list.closest("li") : null;
-		return parentLi ? parentLi.querySelector(":scope > .bf-tree__row") : null;
+		return parentLi ? parentLi.querySelector(":scope > .cb-rail-row") : null;
 	}
 
 	// A folder that has never been expanded has no child list yet; opening it is
 	// the same request the twisty makes, so the keyboard reuses it.
 	function openFolder(row) {
 		var li = row.parentNode;
-		var twisty = row.querySelector(".bf-tree__tw--toggle");
+		var twisty = li ? li.querySelector(":scope > .bf-tree__tw--toggle") : null;
 		if (!li || !twisty) return null;
 		var list = li.querySelector(":scope > ul");
 		if (list) return list;
@@ -259,7 +266,7 @@ export const TREE_CLIENT_JS = `	var tree = document.querySelector("nav.bf-tree")
 
 	function expandRow(row) {
 		var li = row.parentNode;
-		if (!li || !row.querySelector(".bf-tree__tw--toggle")) return;
+		if (!li || !li.querySelector(":scope > .bf-tree__tw--toggle")) return;
 		var list = openFolder(row);
 		if (!list) return;
 		if (!isOpen(li)) {
@@ -284,7 +291,7 @@ export const TREE_CLIENT_JS = `	var tree = document.querySelector("nav.bf-tree")
 
 	function toggleRow(row) {
 		var li = row.parentNode;
-		if (!li || !row.querySelector(".bf-tree__tw--toggle")) return;
+		if (!li || !li.querySelector(":scope > .bf-tree__tw--toggle")) return;
 		if (!openFolder(row)) return;
 		setOpen(li, li.dataset.open !== "true");
 		repaint();
@@ -316,7 +323,7 @@ export const TREE_CLIENT_JS = `	var tree = document.querySelector("nav.bf-tree")
 	}
 
 	// The current page's row, else the first one, is the way into the tree.
-	setTabStop(tree && tree.querySelector(".bf-tree__row[aria-current]") || (tree ? treeRows()[0] : null));
+	setTabStop(tree && tree.querySelector(".cb-rail-row[aria-current]") || (tree ? treeRows()[0] : null));
 
 	// The rail's scroll box is whichever ancestor actually scrolls: the list above the fold, the
 	// sidebar itself in the band, where the list stops scrolling. Which one is the shell's rule, so
@@ -339,7 +346,7 @@ export const TREE_CLIENT_JS = `	var tree = document.querySelector("nav.bf-tree")
 	// top-level file does not warp a tree that fits. The box's own offset is written rather than
 	// scrollIntoView called, which would also move every scrollable ancestor the row has.
 	function revealCurrent() {
-		var row = tree && tree.querySelector(".bf-tree__row[aria-current]");
+		var row = tree && tree.querySelector(".cb-rail-row[aria-current]");
 		if (!row) return;
 		var box = railBox(row);
 		if (!box) return;
@@ -351,7 +358,7 @@ export const TREE_CLIENT_JS = `	var tree = document.querySelector("nav.bf-tree")
 
 	var panel = document.querySelector("details.bf-app__sidebar");
 	if (panel && window.matchMedia) {
-		var mq = window.matchMedia("(max-width: ${SIDEBAR_COLLAPSE_MAX}px)");
+		var mq = window.matchMedia("(max-width: ${CODEBASE_NARROW_PX}px)");
 		var syncSide = function () { panel.open = !mq.matches; };
 		syncSide();
 		if (mq.addEventListener) mq.addEventListener("change", syncSide);
