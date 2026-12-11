@@ -41,6 +41,27 @@ surface has, and the rule a value follows.
 | `bun run sync:palette` | Write the palette the three stylesheets copy — `assets/cards/cards.css`, `assets/covers/covers.css` and `docs/assets/css/site.css` — from the kit's own derivation of `themes/bytefly-*.json`. Each value is replaced in place inside its own block, so the site's two `color-mix` tokens, the posters' line alphas and every layout token are left byte for byte: a run on a synced tree writes nothing, and a copy whose declaration a sheet lost is named while the run exits non-zero and writes no file. A recolour in a theme file is carried into all three by that one command; re-drawing the pictures from it is a person's capture. |
 | `bun run migrate:config [--project <dir>]` | Move each per-extension `<name>.json` into the shared `bytefly.json`, once per machine and repository; `--dry-run` previews and `--keep` leaves the old files. How it behaves is in [`docs/configuration.md`](../docs/configuration.md#migrating-from-older-versions). |
 
+### What the gate can say about a picture
+
+A picture's *content* is the one thing no suite here can read: nothing distinguishes a dark PNG shot on
+an old canvas from one shot on the current palette, which is how 124 images went stale under a recolour
+(#1653) while every test stayed green. So the gate holds what a file can be held to —
+`test/pictures.test.ts`, in `bun run check`:
+
+- **the recorded size** — `test/helpers/picture-sizes.json` is the header size of every committed
+  picture under `assets/tools`, `assets/cards`, `assets/covers`, `assets/screens` and the site's copies.
+  It is a record, not a generator: a recapture that lands at another size reddens, and re-recording is
+  the same deliberate act as moving a ratchet;
+- **the orphan** — an image in those groups that no record names, and a screen record `verify:screens`
+  cannot match to a registered screen or a PNG;
+- **the declared pair** — every sized `<img>` in `docs/` and both entry READMEs states its picture's
+  size at the scale the capture shoots it (1× for the screens and posters, 2× for the codebase page);
+- **the site's copies** — a dry run of `sync:docs` says it would copy and remove nothing.
+
+The recapture is the half nothing stands in for: after a palette change, run each group's command
+(`capture:tool-pngs`, `capture:cards`, `capture:covers`, `capture:screens`, `capture:codebase`,
+`capture:plan`, `capture:board`), then `sync:docs`, then re-record the sizes.
+
 ## Layout
 
 | Path | What it is |
@@ -52,7 +73,7 @@ surface has, and the rule a value follows.
 | [`tools/`](./tools/) | The tool-renderings CLI (`list`, `render`, `html`, `gallery`, `tools`) and `fixtures/`, one fixture per registered tool. `fixtures/board-store.ts` is the one module that is not a fixture: it seeds a board in a temp directory, and `test/helpers/board-page.ts` serves the shipped page over it, which is why the gallery, the picture, and the browser suite describe the same cards. |
 | [`examples/`](./examples/) | Sample inputs a documented command takes, such as `plan-review.md` for `capture:plan`. |
 | [`cli.ts`](./cli.ts), [`theme.ts`](./theme.ts), [`keybindings.ts`](./keybindings.ts), [`poll.ts`](./poll.ts), [`ansi-html.ts`](./ansi-html.ts), [`transcript-fixture.ts`](./transcript-fixture.ts) | Shared: flag parsing, the capture theme and page palette, the keybindings a capture installs so a drawn chord is the one a session shows, sleep and polling, the ANSI-to-HTML bridge, the transcript fixture. |
-| `migrate-config.ts`, `release-notes.ts`, `peer-versions.ts`, `render-bench.ts`, `load-bench.ts`, `browser-bench.ts`, `changelog.ts`, `gate-lock.ts`, `boards-live.ts`, `screens-audit.ts`, `sweep-profiles.ts` | One job each, under [Commands](#commands): the config migration, release notes, the peer versions, the three bench readings, the `[Unreleased]` derivation, the gate's machine-wide lock, and the live terminal sweep — and `sweep-profiles.ts`, which reclaims the browser profiles earlier runs left in the temp root, in the machine's slots, in `outside/` where a run that could not be seated boots, and at any depth below a slot — because a boot can resolve the root inside a slot (#1626) — by name and age only, and bounded by what can hold a profile rather than by how much debris the machine has collected: it does not open Playwright's own `playwright-artifacts-*` directories, and the gate reads the temp root itself once a day from a record beside its lock rather than once a run (measured 2026-12-11: 10.8 s per gate before, 30 ms after). Its `sweep` is what the gate calls before every `check` so the reclaim is not only a hand command. It is run as a file rather than through `bun run`, because a sweep is not one of this surface's nine verbs. |
+| `migrate-config.ts`, `release-notes.ts`, `peer-versions.ts`, `render-bench.ts`, `load-bench.ts`, `browser-bench.ts`, `changelog.ts`, `gate-lock.ts`, `boards-live.ts`, `screens-audit.ts`, `sweep-profiles.ts` | One job each, under [Commands](#commands): the config migration, release notes, the peer versions, the three bench readings, the `[Unreleased]` derivation, the gate's machine-wide lock, and the live terminal sweep — and `sweep-profiles.ts`, which reclaims the browser profiles earlier runs left in the temp root, in the machine's slots, in `outside/` where a run that could not be seated boots, and at any depth below a slot — because a boot can resolve the root inside a slot (#1626) — by name and age only — a slot whose record still names a holder is passed over whole, the one fact an mtime cannot see — and bounded by what can hold a profile rather than by how much debris the machine has collected: it reclaims Playwright's own `playwright-artifacts-*` directories, the second name Playwright leaves beside a profile, without ever opening one, and the gate reads the temp root itself once a day from a record beside its lock rather than once a run (measured 2026-12-11: 10.8 s per gate before, 30 ms after). Its `sweep` is what the gate calls before every `check` so the reclaim is not only a hand command. It is run as a file rather than through `bun run`, because a sweep is not one of this surface's nine verbs. |
 | [`docs-assets.ts`](./docs-assets.ts) | The site's copies: `siteImages` reads the image each page references, resolved from the page's URL rather than its file, and `syncDocsAssets` copies what is missing or stale and removes what no page names. `test/site-docs.test.ts` reads the same rule, so the guard and the command cannot disagree. |
 | [`palette.ts`](./palette.ts) | The palette's three copies: `STYLESHEETS` is the token each sheet declares and the kit token that owns it, `rewrite` replaces those values in place inside one block, and `syncPalette` is what `sync:palette` runs. It reads the copies only as the text it edits — every value comes from `lib/surface/web/tokens.ts` — and `palette.test.ts` states the owners again rather than importing them, so a wrong table here is a red there. |
 
