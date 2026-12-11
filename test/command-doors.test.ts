@@ -80,8 +80,7 @@ const HOST_COMMANDS: readonly string[] = [
 const NOT_A_DOOR: ReadonlyMap<string, string> = new Map([
 	["api", "an HTTP mount — a route a page fetches, not a word a person types"],
 	["events", "an HTTP mount — the board page's own stream"],
-	["codebase", "an HTTP mount — the one page both drawings are served from"],
-	["files", "an HTTP mount — the file browser's routes, now an alias of codebase"],
+	["code", "an HTTP mount — the one page both drawings are served from"],
 	["raw", "an HTTP mount — a file served as bytes"],
 	["search", "a path on a SearXNG instance, not a Pi command"],
 	["view", "an HTTP mount — the file browser's viewer"],
