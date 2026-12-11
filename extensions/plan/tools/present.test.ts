@@ -73,10 +73,11 @@ describe("plan present", () => {
 		// approval is not a refusal, and showing it again asks the question rather than closing it.
 		await enterPlanThroughTool(enter, runtime, root);
 		const { ctx: again, toolCalls, confirms, selects } = planCtx({ select: "keep", confirm: true, cwd: root });
-		const result = await callTool(present, { plan_path: planPath }, again);
+		const result = await callTool(present, { file: planPath }, again);
 
 		expect(result.isError).toBeUndefined();
-		expect(result.details).toMatchObject({ action: "present", approved: false });
+		expect(result.details).toMatchObject({ action: "present" });
+		expect(result.details.signed).toBeUndefined();
 		// It asked the review once more: no close confirm, no todo write, no restamp.
 		expect(selects).toHaveLength(1);
 		expect(confirms).toEqual([]);
@@ -88,7 +89,7 @@ describe("plan present", () => {
 	test("rejects when not in plan mode", async () => {
 		const { present, root } = planToolWorld();
 		const { ctx } = planCtx({ select: "approve", cwd: root });
-		const result = await callTool(present, { plan_path: join(plansDir(root), "x.md") }, ctx);
+		const result = await callTool(present, { file: join(plansDir(root), "x.md") }, ctx);
 		expect(result.isError).toBe(true);
 		expect(result.content[0].text).toContain("Not in plan mode");
 	});
@@ -98,12 +99,12 @@ describe("plan present", () => {
 		await enterPlanThroughTool(enter, runtime, root);
 		const { ctx } = planCtx({ cwd: root });
 
-		const missing = await callTool(present, { plan_path: join(plansDir(root), "nope.md") }, ctx);
+		const missing = await callTool(present, { file: join(plansDir(root), "nope.md") }, ctx);
 		expect(missing.isError).toBe(true);
 		expect(missing.content[0].text).toContain("No plan file");
 
 		writeFileSync(join(root, "secret.md"), "s");
-		const outside = await callTool(present, { plan_path: join(root, "secret.md") }, ctx);
+		const outside = await callTool(present, { file: join(root, "secret.md") }, ctx);
 		expect(outside.isError).toBe(true);
 		expect(runtime.isEnabled()).toBe(true);
 	});
@@ -114,14 +115,14 @@ describe("plan present", () => {
 		const planPath = await savePlanThroughTool(write, planCtx({ cwd: root }).ctx, planStepsFixture("1. Do it"));
 
 		const { ctx } = planCtx({ hasUI: false, cwd: root });
-		const result = await callTool(present, { plan_path: planPath }, ctx);
+		const result = await callTool(present, { file: planPath }, ctx);
 		expect(result.isError).toBe(true);
-		expect(result.details.unavailable).toBe(true);
+		expect(result.details.refusal?.reason).toBe("no-ui");
 		expect(runtime.isEnabled()).toBe(true);
 		// No approval can be recorded from a session without a UI, so the result names the exit that
 		// is legal here instead of promising a signature `approve` would refuse.
 		const text = resultText(result);
-		expect(text).toContain("action `cancel`");
+		expect(text).toContain("action `exit`");
 		expect(text).not.toContain("action `approve`");
 		expect(text).not.toContain("ask the user to approve it in their reply");
 	});
@@ -130,7 +131,7 @@ describe("plan present", () => {
 		const { enter, present, runtime, root } = planToolWorld();
 		await enterPlanThroughTool(enter, runtime, root);
 		// A hand-edited (or older-session) file can exceed the cap without the write action; it is
-		// still a schema-2 plan, so the cap is read from its `## Approach` list.
+		// still a schema-2 plan, so the cap is read from its `## Steps` list.
 		const store = plansDir(root);
 		mkdirSync(store, { recursive: true });
 		const planPath = join(store, "big.md");
@@ -139,10 +140,10 @@ describe("plan present", () => {
 		writeFileSync(planPath, composed.text);
 
 		const { ctx } = planCtx({ select: "approve", cwd: root });
-		const result = await callTool(present, { plan_path: planPath }, ctx);
+		const result = await callTool(present, { file: planPath }, ctx);
 
 		expect(result.isError).toBe(true);
-		expect(result.details.approved).toBe(false);
+		expect(result.details.signed).toBeUndefined();
 		expect(result.content[0].text).toContain(`${MAX_STEPS + 1} top-level steps`);
 		expect(result.content[0].text).toContain("`plan` action `write`");
 		// Nothing was approved: the session is still planning.
@@ -155,8 +156,8 @@ describe("plan present", () => {
 		const planPath = await savePlanThroughTool(write, planCtx({ cwd: root }).ctx, planStepsFixture("1. Do it"));
 
 		const { ctx } = planCtx({ select: "keep", cwd: root });
-		const result = await callTool(present, { plan_path: planPath }, ctx);
-		expect(result.details.approved).toBe(false);
+		const result = await callTool(present, { file: planPath }, ctx);
+		expect(result.details.signed).toBeUndefined();
 		expect(result.isError).toBeUndefined();
 		expect(runtime.isEnabled()).toBe(true);
 	});
@@ -168,45 +169,45 @@ describe("plan present", () => {
 		const planPath = await savePlanThroughTool(write, planCtx({ cwd: root }).ctx, planStepsFixture("1. Do it"));
 
 		const { ctx } = planCtx({ select: undefined, cwd: root });
-		const result = await callTool(present, { plan_path: planPath }, ctx);
-		expect(result.details).toMatchObject({ approved: false });
-		expect(result.details.cancelled).toBeUndefined();
+		const result = await callTool(present, { file: planPath }, ctx);
+		expect(result.details.signed).toBeUndefined();
+		expect(result.details.answer).not.toBe("cancelled");
 		expect(result.content[0].text).toContain("Stay in plan mode");
 		expect(runtime.isEnabled()).toBe(true);
 	});
 
-	test("leaves plan mode through the cancel review option, reporting it once", async () => {
+	test("leaves plan mode through the exit review option, reporting it once", async () => {
 		const { enter, present, write, runtime, root } = planToolWorld();
 		await enterPlanThroughTool(enter, runtime, root);
 		const planPath = await savePlanThroughTool(write, planCtx({ cwd: root }).ctx, planStepsFixture("1. Do it"));
 
-		const { ctx, notices } = planCtx({ select: "cancel", cwd: root });
-		const result = await callTool(present, { plan_path: planPath }, ctx);
-		expect(result.details.cancelled).toBe(true);
+		const { ctx, notices } = planCtx({ select: "exit", cwd: root });
+		const result = await callTool(present, { file: planPath }, ctx);
+		expect(result.details.answer).toBe("cancelled");
 		expect(runtime.isEnabled()).toBe(false);
 		expect(notices).toEqual([]);
 		expect(result.content[0].text).toContain("The plan was not approved");
 		expect(existsSync(planPath)).toBe(true);
 	});
 
-	test("accepts a plan_path named relative to the store", async () => {
+	test("accepts a file named relative to the store", async () => {
 		const { enter, present, write, runtime, root } = planToolWorld();
 		await enterPlanThroughTool(enter, runtime, root);
 		const planPath = await savePlanThroughTool(write, planCtx({ cwd: root }).ctx, planStepsFixture("1. Do it"));
 
 		const { ctx } = planCtx({ select: "approve", cwd: root });
-		const result = await callTool(present, { plan_path: basename(planPath) }, ctx);
-		expect(result.details.approved).toBe(true);
+		const result = await callTool(present, { file: basename(planPath) }, ctx);
+		expect(result.details.signed).toBe(true);
 	});
 
-	test("accepts a plan_path spelled the way the tool displays it", async () => {
+	test("accepts a file spelled the way the tool displays it", async () => {
 		const { enter, present, write, runtime, root } = planToolWorld();
 		await enterPlanThroughTool(enter, runtime, root);
 		const planPath = await savePlanThroughTool(write, planCtx({ cwd: root }).ctx, planStepsFixture("1. Do it"));
 
 		const { ctx } = planCtx({ select: "approve", cwd: root });
-		const result = await callTool(present, { plan_path: shortenPath(planPath) }, ctx);
-		expect(result.details.approved).toBe(true);
+		const result = await callTool(present, { file: shortenPath(planPath) }, ctx);
+		expect(result.details.signed).toBe(true);
 	});
 
 	test("writes the approval into the plan, and a refinement that only ticks a step keeps it", async () => {
@@ -231,7 +232,7 @@ describe("plan present", () => {
 		// A refinement that only moves a checkbox keeps the stamp: progress is not the words the
 		// approval covered, so ticking a step is not re-approving the plan.
 		await enterPlanThroughTool(enter, runtime, root);
-		await callTool(write, { title: "Test plan", content: planStepsFixture("- [x] One"), plan_path: planPath }, ctx);
+		await callTool(write, { title: "Test plan", body: planStepsFixture("- [x] One"), file: planPath }, ctx);
 		const replanned = readPlanDocument(readFileSync(planPath, "utf-8"));
 		expect(replanned.ok).toBe(true);
 		if (!replanned.ok) return;
@@ -254,9 +255,9 @@ describe("plan present", () => {
 			]),
 			cwd: root,
 		});
-		const result = await callTool(present, { plan_path: planPath }, ctx);
+		const result = await callTool(present, { file: planPath }, ctx);
 
-		expect(result.details.approved).toBe(false);
+		expect(result.details.signed).toBeUndefined();
 		// The screen was handed the plan with the list's tick laid over it, and the file itself
 		// still has none: the tick exists only on the todo row.
 		expect(handedBody(customCalls[0])).toContain("1. [x] One");
@@ -274,48 +275,12 @@ describe("plan present", () => {
 		// One edited sentence in a signed section is a different promise, so the stamp goes.
 		await enterPlanThroughTool(enter, runtime, root);
 		const refined = planStepsFixture("- [ ] One").replace("The change lands.", "A different promise.");
-		await callTool(write, { title: "Test plan", content: refined, plan_path: planPath }, ctx);
+		await callTool(write, { title: "Test plan", body: refined, file: planPath }, ctx);
 
 		const widened = readPlanDocument(readFileSync(planPath, "utf-8"));
 		expect(widened.ok).toBe(true);
 		if (!widened.ok) return;
 		expect(widened.document.approved).toBeUndefined();
 		expect(widened.document.promise.outcome).toBe("A different promise.");
-	});
-
-	test("refuses to sign a plan this session never presented", async () => {
-		const world = planToolWorld();
-		const { enter, write, runtime, root } = world;
-		await enterPlanThroughTool(enter, runtime, root);
-		const planPath = await savePlanThroughTool(write, planCtx({ cwd: root }).ctx, planStepsFixture("- [ ] One"));
-
-		const result = await callTool(world.approve, { plan_path: planPath }, planCtx({ cwd: root }).ctx);
-		expect(result.isError).toBe(true);
-		expect(result.details.refused).toBe("approve");
-		expect(result.content[0].text).toContain("never presented it");
-		expect(runtime.isEnabled()).toBe(true);
-	});
-
-	test("refuses to sign a plan edited after it was presented", async () => {
-		const world = planToolWorld();
-		const { enter, write, runtime, root } = world;
-		await enterPlanThroughTool(enter, runtime, root);
-		const ctx = planCtx({ cwd: root }).ctx;
-		const planPath = await savePlanThroughTool(write, ctx, planStepsFixture("- [ ] One"));
-
-		const shown = await callTool(world.present, { plan_path: planPath }, planCtx({ select: "approve", cwd: root }).ctx);
-		expect(shown.details).toMatchObject({ action: "present", approved: true, signOwed: true });
-
-		// The words move between the ask and the sign, so the signature would cover a promise
-		// nobody read: `approve` refuses and the file keeps no stamp.
-		await callTool(write, { title: "Test plan", content: planStepsFixture("- [ ] Two"), plan_path: planPath }, ctx);
-		const refused = await callTool(world.approve, { plan_path: planPath }, planCtx({ cwd: root }).ctx);
-
-		expect(refused.isError).toBe(true);
-		expect(refused.details.refused).toBe("approve");
-		expect(refused.content[0].text).toContain("changed since it was presented");
-		expect(runtime.isEnabled()).toBe(true);
-		const stamped = readPlanDocument(readFileSync(planPath, "utf-8"));
-		expect(stamped.ok ? stamped.document.approved : undefined).toBeUndefined();
 	});
 });

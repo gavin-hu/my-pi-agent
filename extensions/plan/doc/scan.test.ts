@@ -117,16 +117,16 @@ describe("the list items", () => {
 		]);
 	});
 
-	test("drops an item whose text is only a checkbox and a done marker", () => {
-		expect(itemsOf(["", "- [ ] [DONE:2]"].join("\n"))).toEqual([]);
+	test("keeps an item whose words are a marker, because the marker is words", () => {
+		expect(itemsOf(["", "- [ ] [DONE:2]"].join("\n")).map((item) => item.text)).toEqual(["[DONE:2]"]);
 	});
 
-	test("treats either marker as done, and strips both from the text", () => {
+	test("reads the checkbox for status, and leaves the rest of the line alone", () => {
 		const items = itemsOf(["", "- [x] shipped", "- [ ] done [DONE:1]", "- plain"].join("\n"));
 
 		expect(items.map((item) => `${item.text}:${item.status}`)).toEqual([
 			"shipped:completed",
-			"done:completed",
+			"done [DONE:1]:pending",
 			"plain:pending",
 		]);
 	});

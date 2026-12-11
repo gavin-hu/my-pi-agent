@@ -57,7 +57,7 @@ const BODY = [
 	"",
 	"- a burst — guard: the ten-pass case",
 	"",
-	"## Done",
+	"## Verification",
 	"",
 	"— keeps: ten pass → ten still pass",
 	"",
@@ -107,15 +107,14 @@ describe("a note on a section", () => {
 		expect(read.document.notes).toEqual(NOTES);
 	});
 
-	test("a note on the section under the title a stored plan kept is filed too", () => {
-		// The step list was `## Approach` before `## Steps`: a note on `steps` names a section here.
-		const legacy = composed(BODY.replace("## Steps", "## Approach"));
-		const read = readPlanDocument(
-			withPlanNotes(legacy, [{ at: "2026-12-09T10:02:00.000Z", section: "steps", text: "split the second step" }]),
-		);
-		expect(read.ok).toBe(true);
-		if (!read.ok) return;
-		expect(read.document.notes.map((note) => note.section)).toEqual(["steps"]);
+	test("a note on a section the body spells the old way is refused, naming the heading to write", () => {
+		// The step list was `## Approach` before `## Steps`, and the table now knows one heading per
+		// section: a stored file that still says the old one does not hold `steps`, so the note is
+		// refused where it is filed rather than hung on a heading no reader ranks.
+		const stored = composed().replace("## Steps", "## Approach");
+		expect(() =>
+			withPlanNotes(stored, [{ at: "2026-12-09T10:02:00.000Z", section: "steps", text: "split the second step" }]),
+		).toThrow(/no `## Steps`/);
 	});
 
 	test("leaves the revision where it was, because a note is not an edit", async () => {
@@ -235,7 +234,7 @@ describe("what one request may carry", () => {
 });
 
 describe("the notes a model reads", () => {
-	test("are grouped by the plan's section order, numbered, quoting and marking a settlement", () => {
+	test("are grouped by the plan's section order, each named by its instant, quoting and marking a settlement", () => {
 		const summary = briefNotes([
 			{ at: "2026-12-09T10:01:00.000Z", section: "risks", text: "name the ceiling" },
 			{ ...NOTES[0], at: "2026-12-09T10:00:00.000Z", resolved: true },
@@ -243,19 +242,18 @@ describe("the notes a model reads", () => {
 		expect(summary).toBe(
 			[
 				"## Goal",
-				"1. \u201cThe API answers 429.\u201d \u2014 say what it answers with a burst (resolved)",
+				"2026-12-09T10:00:00.000Z \u201cThe API answers 429.\u201d \u2014 say what it answers with a burst (resolved)",
 				"## Risks",
-				"2. name the ceiling",
+				"2026-12-09T10:01:00.000Z name the ceiling",
 			].join("\n"),
 		);
 	});
 
-	test("a plain note's line is the paragraph it always was, and a key nothing marks is left out", () => {
-		// The compatibility bar: a note with no intent — every ledger written before the kinds existed —
-		// and an explicit `note` both read character for character as they did, and a review carrying
-		// only those emits no key, because there is nothing marked to explain.
+	test("a plain note's line is its instant and its words, and a key nothing marks is left out", () => {
+		// The instant is the name an answer uses, not a number: `answers` matches on exactly these
+		// characters, so the line a model reads and the claim it writes are the same string.
 		const before = [{ at: "2026-12-09T10:00:00.000Z", section: "outcome", text: "name the ceiling" }];
-		expect(briefNotes(before)).toBe("## Goal\n1. name the ceiling");
+		expect(briefNotes(before)).toBe("## Goal\n2026-12-09T10:00:00.000Z name the ceiling");
 		expect(briefNotes([{ ...before[0], intent: "note" }])).toBe(briefNotes(before));
 	});
 
@@ -281,9 +279,9 @@ describe("the notes a model reads", () => {
 		expect(blank).toBe("");
 		expect(lines).toEqual([
 			"## Goal",
-			"1. [refine \u00b7 plan] \u201cThe API answers 429.\u201d \u2014 say what it answers",
-			"2. [ask] is the 429 a burst",
-			"3. and the cap",
+			"2026-12-09T10:00:00.000Z [refine \u00b7 plan] \u201cThe API answers 429.\u201d \u2014 say what it answers",
+			"2026-12-09T10:01:00.000Z [ask] is the 429 a burst",
+			"2026-12-09T10:02:00.000Z and the cap",
 		]);
 	});
 

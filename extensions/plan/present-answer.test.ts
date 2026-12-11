@@ -56,9 +56,9 @@ function harness() {
 	return { ...fake, runtime, plan: fake.tools.get(PLAN_TOOL) };
 }
 
-/** A schema-2 plan body whose `## Approach` holds `content`. */
+/** A schema-2 plan body whose `## Steps` holds `content`. */
 /**
- * A schema-2 plan file whose `## Approach` holds `content`.
+ * A schema-2 plan file whose `## Steps` holds `content`.
  *
  * It carries a ledger because a plan that has not been saved yet still has to read as schema 2: the
  * step count a review draws comes from the schema's heading, and only the ledger says which.
@@ -90,13 +90,13 @@ function planBody(content: string): string {
 		"",
 		"- Nothing moves that the suite does not read",
 		"",
-		"## Done",
+		"## Verification",
 		"",
 		"— keeps: it passes → it still passes",
 		"",
 		"- [ ] The suites pass — run: `bun test`",
 		"",
-		"## Approach",
+		"## Steps",
 		content,
 		"",
 		"## Files",
@@ -108,7 +108,7 @@ function planBody(content: string): string {
 
 /** Save a plan through the real tool and return its path. */
 async function savePlan(plan: unknown, content: string): Promise<string> {
-	const result = await act(plan, "write", { title: "Test plan", content }, planCtx({ cwd: root }).ctx);
+	const result = await act(plan, "write", { title: "Test plan", body: content }, planCtx({ cwd: root }).ctx);
 	expect(result.isError).toBeUndefined();
 	return (result.details as { path: string }).path;
 }
@@ -178,7 +178,7 @@ describe("the facts present hands the screen", () => {
 		const path = await savePlan(plan, planBody("- [ ] one\n- [ ] two"));
 
 		const { ctx, customCalls } = planCtx({ mode: "tui", custom: { action: "keep" }, cwd: root });
-		await act(plan, "present", { plan_path: path }, ctx);
+		await act(plan, "present", { file: path }, ctx);
 
 		expect(handedApproval(customCalls[0])).toEqual({ steps: 2, setsGoal: true });
 	});
@@ -201,7 +201,7 @@ describe("the facts present hands the screen", () => {
 				]),
 			],
 		});
-		await act(plan, "present", { plan_path: path }, ctx);
+		await act(plan, "present", { file: path }, ctx);
 
 		expect(handedApproval(customCalls[0])).toEqual({ steps: 0, setsGoal: true });
 	});
@@ -217,11 +217,11 @@ describe("the facts present hands the screen", () => {
 			cwd: root,
 			branch: [resultEntry({ objective: "the user's own goal", status: "active" })],
 		});
-		const result = await act(plan, "present", { plan_path: path }, ctx);
+		const result = await act(plan, "present", { file: path }, ctx);
 
 		// Approving the plan sets the goal, so the clause is offered whatever the branch holds.
 		expect(handedApproval(customCalls[0])).toEqual({ steps: 1, setsGoal: true });
-		expect(result.details.approved).toBe(false);
+		expect(result.details.answer).toBe("kept");
 	});
 
 	test("refuses a blank plan before any screen opens", async () => {
@@ -233,12 +233,12 @@ describe("the facts present hands the screen", () => {
 		writeFileSync(path, "");
 
 		const { ctx, customCalls } = planCtx({ mode: "tui", custom: { action: "approve" }, cwd: root });
-		const result = await act(plan, "present", { plan_path: path }, ctx);
+		const result = await act(plan, "present", { file: path }, ctx);
 
 		expect(result.isError).toBe(true);
 		expect(result.details.refused).toBe("present");
 		expect(result.content[0].text).toContain("is empty");
-		expect(result.content[0].text).toContain("`cancel`");
+		expect(result.content[0].text).toContain("`exit`");
 		expect(customCalls).toEqual([]);
 		expect(runtime.isEnabled()).toBe(true);
 	});

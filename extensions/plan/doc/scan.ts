@@ -24,8 +24,9 @@
  *   after it; a deeper, marker-less, non-heading line continues it, folded with one space, so a
  *   wrapped step reads whole. The shallowest level of a text is its top level, and a deeper item
  *   is a note rather than an item.
- * - **A checkbox** (`[ ]`, `[x]`) and a `[DONE:n]` marker set an item's status, and are stripped
- *   from the text a surface shows.
+ * - **A checkbox** (`[ ]`, `[x]`) sets an item's status, and is stripped from the text a surface
+ *   shows. A `[DONE:n]` a build of another age wrote into the words is not a status here: it is the
+ *   line's text, and a writer who wants it gone deletes it.
  * - **An attribute** is a trailing `— key: value` or `— key` on one dash class, so `— run:`,
  *   `— judged` and `— because` are one grammar rather than three regexes.
  *
@@ -50,8 +51,7 @@ const LIST_ITEM = /^([ \t]*)((?:\d+[.)]|[-*+])\s+)(.*\S)\s*$/;
 /** A plan checkbox at the start of an item's text. */
 const CHECKBOX = /^\[([ xX])\]\s*(.*)$/;
 
-/** A completion marker written by a build that ticked steps in the text. */
-const DONE_MARKER = /\[DONE:\d+\]/gi;
+/** The attribute's own reader below: a trailing `— key` or `— key: value` on one line. */
 
 /**
  * An attribute's name: lowercase words, hyphenated. One charset for the two readers below, so a
@@ -108,7 +108,7 @@ export interface DocItem {
 	/**
 	 * 0-based source line of the item's last line, its continuation folded in.
 	 *
-	 * A grammar that walks lines has to know which ones an item owns: `## Done`'s scanner reports
+	 * A grammar that walks lines has to know which ones an item owns: `## Verification`'s scanner reports
 	 * every other line as a fault, and a wrapped claim is one fact rather than the prose it wrapped.
 	 */
 	end: number;
@@ -120,7 +120,7 @@ export interface DocItem {
 	raw: string;
 	/** The item's text with continuation, checkbox and markers removed. */
 	text: string;
-	/** Whether a checkbox or a `[DONE:n]` marker says the item is done. */
+	/** Whether the item's checkbox says it is done. */
 	status: "pending" | "completed";
 }
 
@@ -167,7 +167,7 @@ function leadingSpaces(line: string): number {
 
 /** A label with its inline markers and any done marker removed. */
 function cleanLabel(text: string): string {
-	return normalizeHeadingText(text.replace(DONE_MARKER, ""));
+	return normalizeHeadingText(text);
 }
 
 /** Strip a leading checkbox (and any done marker) and report completion. */
@@ -179,7 +179,6 @@ function statusOf(raw: string): { text: string; status: DocItem["status"] } {
 		done = checkbox[1].toLowerCase() === "x";
 		text = checkbox[2];
 	}
-	if (/\[DONE:\d+\]/i.test(text)) done = true;
 	return { text: cleanLabel(text), status: done ? "completed" : "pending" };
 }
 

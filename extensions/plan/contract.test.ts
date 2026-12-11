@@ -14,7 +14,7 @@ import {
 	declaredFiles,
 	filesDeviation,
 	kindOf,
-	MOVED_FIELDS,
+	PROMISE_FIELDS,
 	REQUIRED_SECTIONS,
 	SECTION_RULES,
 	sectionOrderText,
@@ -41,7 +41,7 @@ const SECTION_BODIES: ReadonlyArray<readonly [string, string]> = [
 	["Not doing", "- Nothing else."],
 	["Changes", "### API\n\n— list: one option, defaulted\n\n- `fetch(url, { limit })` — one option, defaulted"],
 	["Risks", "- A bucket per host could leak — the suite shows it"],
-	["Done", "— keeps: it shows → it still shows\n\n- [ ] It still shows — run: `bun test`."],
+	["Verification", "— keeps: it shows → it still shows\n\n- [ ] It still shows — run: `bun test`."],
 	["Steps", "- One move."],
 	["Files", "- ~ `src/fetch.ts` — a bucket per host"],
 ];
@@ -61,16 +61,16 @@ function bodyStartingWith(title: string): string {
 		.join("\n\n");
 }
 
-/** A refactor's body: the required sections, with a kind line as `## Done`'s first line. */
+/** A refactor's body: the required sections, with a kind line as `## Verification`'s first line. */
 function kindBody(kind: string): string {
 	return SECTION_BODIES.map(([name, text]) =>
-		name === "Done"
-			? `## Done\n\n— ${kind}: \`bun test\` · all green → all green\n\n- [ ] It still shows — run: \`bun test\`.`
+		name === "Verification"
+			? `## Verification\n\n— ${kind}: \`bun test\` · all green → all green\n\n- [ ] It still shows — run: \`bun test\`.`
 			: `## ${name}\n\n${text}`,
 	).join("\n\n");
 }
 
-/** A composed, approved file whose `## Done` opens with a kind line. */
+/** A composed, approved file whose `## Verification` opens with a kind line. */
 function approvedKindFile(kind: string): string {
 	const composed = composeSchemaTwo({ content: kindBody(kind) });
 	expect(composed.ok).toBe(true);
@@ -82,7 +82,7 @@ function approvedKindFile(kind: string): string {
 
 /** The prompt a planning session reads each turn, and one parameter's published description. */
 const prompt = planModeContext();
-const content = (PlanParams.properties.content as { description?: string }).description ?? "";
+const bodyField = (PlanParams.properties.body as { description?: string }).description ?? "";
 
 /** Whether every entry of `positions` is ascending: the order a table reads in. */
 function ascending(positions: readonly number[]): boolean {
@@ -91,8 +91,12 @@ function ascending(positions: readonly number[]): boolean {
 
 describe("the contract table", () => {
 	test("derives the required list from its own rows, in the order a reviewer reads", () => {
-		expect(REQUIRED_SECTIONS).toEqual(SECTION_RULES.filter((rule) => rule.optional !== true).map((rule) => rule.title));
-		expect(REQUIRED_SECTIONS).toEqual(["Goal", "Context", "Contracts", "Risks", "Done", "Steps", "Files"]);
+		// `## Files` is composed from the surfaces' `— files:` marks, so nobody writes it and nobody is
+		// asked to: a required list that named it would refuse a plan the composer was about to finish.
+		expect(REQUIRED_SECTIONS).toEqual(
+			SECTION_RULES.filter((rule) => rule.optional !== true && rule.composed !== true).map((rule) => rule.title),
+		);
+		expect(REQUIRED_SECTIONS).toEqual(["Goal", "Context", "Contracts", "Risks", "Verification", "Steps"]);
 	});
 
 	test("gives every row the refusal a missing section earns", () => {
@@ -113,8 +117,9 @@ describe("the contract table", () => {
 		expect(rules).toBeDefined();
 		expect(rules ?? 0).toBeGreaterThan(sectionRank("Context") ?? 0);
 		expect(rules ?? 0).toBeLessThan(sectionRank("Contracts") ?? 0);
-		// A legacy spelling ranks as the section it names, and a writer's own heading has no rank.
-		expect(sectionRank("Approach")).toBe(sectionRank("Steps"));
+		// A legacy spelling ranks as nothing, and a writer's own heading has no rank either: an order
+		// fault is for a section out of place, and an old spelling is a section that is not there.
+		expect(sectionRank("Approach")).toBeUndefined();
 		expect(sectionRank("Appendix")).toBeUndefined();
 	});
 });
@@ -142,13 +147,14 @@ describe("the planning prompt", () => {
 	});
 
 	test("teaches the heading this build writes, and no field it refuses", () => {
-		// The heading moved: the prompt names the one a writer types, never the alias a stored plan kept.
+		// One heading per section: the prompt names the one a writer types, and a spelling the table no
+		// longer holds is not a second name it may teach.
 		expect(prompt).toContain("## Steps");
 		expect(prompt).not.toContain("## Approach");
 		// Present is not enough: a field named anywhere the prompt is read could be read as a
-		// field to pass. Every line that names one has to forbid it, and `MOVED_FIELDS` says
+		// field to pass. Every line that names one has to forbid it, and `PROMISE_FIELDS` says
 		// which fields those are, so a fifth cannot appear untaught.
-		for (const { name } of MOVED_FIELDS) {
+		for (const name of PROMISE_FIELDS) {
 			const lines = prompt.split("\n").filter((line) => line.includes(`\`${name}\``));
 			expect(lines.length, `the prompt names \`${name}\``).toBeGreaterThan(0);
 			for (const line of lines) expect(line).toContain("never");
@@ -157,8 +163,11 @@ describe("the planning prompt", () => {
 });
 
 describe("the tool's own schema and description", () => {
-	test("names every required section in the `content` field a caller reads", () => {
-		for (const title of REQUIRED_SECTIONS) expect(content).toContain(`## ${title}`);
+	test("points the `body` field at the skeleton instead of listing the sections again", () => {
+		// The list was this table read a second time, in the place a writer reads before the skeleton
+		// exists: `enter` answers the document, so the field names the order it arrives in.
+		expect(bodyField).toContain("skeleton");
+		for (const title of REQUIRED_SECTIONS) expect(bodyField).not.toContain(`## ${title}`);
 	});
 
 	test("names every required and no expected section in the description", () => {
@@ -185,7 +194,7 @@ describe("the kind a plan declares", () => {
 		const signed = read.document.approved?.sections ?? {};
 		expect(signaturesAgree(signed, signatureMap(read.document.body))).toBe(true);
 
-		// A hand edit, not a write: the words of `## Done` move and nothing else does.
+		// A hand edit, not a write: the words of `## Verification` move and nothing else does.
 		const flipped = file.replace("— keeps:", "— reproduces:");
 		const after = readPlanDocument(flipped);
 		expect(after.ok).toBe(true);
@@ -217,7 +226,7 @@ describe("the kind a plan declares", () => {
 describe("the rules a section's own shape earns", () => {
 	/** The same sections, in an order the contract does not fix. */
 	function reordered(): string {
-		const wanted = ["Goal", "Done", "Context", "Contracts", "Changes", "Risks", "Steps", "Files"];
+		const wanted = ["Goal", "Verification", "Context", "Contracts", "Changes", "Risks", "Steps", "Files"];
 		return wanted
 			.map((title) => `## ${title}\n\n${SECTION_BODIES.find(([name]) => name === title)?.[1] ?? ""}`)
 			.join("\n\n");
@@ -250,7 +259,7 @@ describe("the rules a section's own shape earns", () => {
 
 	test("refuses the wrong order, naming the row it found and the one it must precede", () => {
 		const message = refusal(reordered());
-		expect(message).toContain("`## Context` is out of place: found after `## Done`, expected before it");
+		expect(message).toContain("`## Context` is out of place: found after `## Verification`, expected before it");
 		// The order it judges against is the table's own sentence, not a second list of titles.
 		expect(message).toContain(sectionOrderText());
 	});
@@ -281,10 +290,12 @@ describe("the rules a section's own shape earns", () => {
 });
 
 describe("three plans of three kinds", () => {
-	/** A body whose `## Done` opens with `first`, and is otherwise the one above. */
+	/** A body whose `## Verification` opens with `first`, and is otherwise the one above. */
 	function ofKind(first: string): string {
 		return SECTION_BODIES.map(([name, text]) =>
-			name === "Done" ? `## Done\n\n${first}\n\n- [ ] It still shows — run: \`bun test\`.` : `## ${name}\n\n${text}`,
+			name === "Verification"
+				? `## Verification\n\n${first}\n\n- [ ] It still shows — run: \`bun test\`.`
+				: `## ${name}\n\n${text}`,
 		).join("\n\n");
 	}
 

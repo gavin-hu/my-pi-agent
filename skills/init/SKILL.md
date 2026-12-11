@@ -66,11 +66,12 @@ finding you overrule as a `## Risks` line. Skip the cold read only for `empty`.
 `## Goal` (the claim, then `— not-doing:` lines); `## Context` (the sheet, the set row it
 derived, each answer's use, `— files:` the target, and the full draft or a fenced before/after
 diff); `## Rules` (the invariants the file must keep, or `— none: why`); `## Contracts` (the
-rules the file must obey, cited by `D` number); `## Steps` (three actions: write or edit the target,
-read it back, run its gate — `— gate:` each); `## Done` (a `— keeps:` line, then a `- [ ]` claim
-each: every command, path and package traced to `path:line` — judged; the `gates` row's test —
-`run:` it; the read-back equals the draft — judged); `## Risks` (`— guard:` each). Save it, present
-it, and a refinement rewrites the same file and presents again.
+rules the file must obey, cited by `D` number); `## Risks` (`— guard:` each); `## Verification`
+(a `— keeps:` line, then a `- [ ]` claim each: every command, path and package traced to
+`path:line` — judged; the `gates` row's test — `run:` it; the read-back equals the draft —
+judged); `## Steps` (three actions: write or edit the target, read it back, run its gate —
+`— gate:` each). `## Files` is composed from the `— files:` marks. Save it, present it, and a
+refinement rewrites the same file and presents again.
 
 ## 7. Apply and report
 

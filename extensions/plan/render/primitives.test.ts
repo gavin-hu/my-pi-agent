@@ -50,11 +50,11 @@ describe("the section table", () => {
 	test("marks the two sections whose lines carry rows", () => {
 		// A claim needs its proof beside it and a file needs its mark; the other six are drawings of
 		// prose, a list or a sketch, whose lines are not cells.
-		expect(ROW_SECTIONS).toEqual(["Done", "Files"]);
+		expect(ROW_SECTIONS).toEqual(["Verification", "Files"]);
 	});
 
 	test("answers a title it is given, and nothing for a title it is not", () => {
-		expect(primitiveFor("Done")?.kind).toBe("claim-rows");
+		expect(primitiveFor("Verification")?.kind).toBe("claim-rows");
 		expect(primitiveFor("Appendix")).toBeUndefined();
 	});
 });
@@ -85,7 +85,7 @@ describe("the columns a row is drawn in", () => {
 	test("stacks a claim's proof under it, and keeps a mark beside its path", () => {
 		// The two row sections collapse differently on purpose: a proof is a column, so it stacks
 		// under a claim too narrow to sit beside; a file's mark belongs on its path's line.
-		expect(primitiveFor("Done")?.narrow).toBe("stack");
+		expect(primitiveFor("Verification")?.narrow).toBe("stack");
 		expect(primitiveFor("Files")?.narrow).toBe("inline");
 	});
 });

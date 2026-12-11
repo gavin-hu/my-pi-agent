@@ -29,7 +29,7 @@ const LEDGER: PlanLedger = {
 	revision: 2,
 	sections: SECTIONS,
 	approved: { at: "2026-12-03T02:59:50.816Z", by: "gavin", sections: SECTIONS },
-	closed: { at: "2026-12-03T18:20:00.000Z", by: "gavin", unproven: [3] },
+	closed: { at: "2026-12-03T18:20:00.000Z", by: "gavin", unproven: ["a1b2c3d"] },
 	deviations: [
 		{
 			section: "steps",
@@ -80,7 +80,7 @@ describe("the ledger's round trip", () => {
 		const text = renderLedger({
 			...LEDGER,
 			approved: { at: LEDGER.approved?.at ?? "", sections: SECTIONS },
-			closed: { at: "2026-12-03T18:20:00.000Z", unproven: [3] },
+			closed: { at: "2026-12-03T18:20:00.000Z", unproven: ["a1b2c3d"] },
 		});
 		expect(text).not.toContain('"by"');
 		const read = readLedger(text);
@@ -305,11 +305,11 @@ describe("the notes a review files", () => {
 		expect(error.message).toBe("`notes[0].outcome` must name the revision it came back in");
 	});
 
-	test("a schema-3 ledger is refused, and the refusal names the command that re-writes it", () => {
-		const error = refusalOf(plan().replace('"schema": 4', '"schema": 3'));
+	test("a ledger of another schema is refused, and the refusal names the command that re-writes it", () => {
+		const error = refusalOf(plan().replace('"schema": 5', '"schema": 4'));
 		expect(error.field).toBe("schema");
-		expect(error.message).toContain("schema 3");
 		expect(error.message).toContain("schema 4");
+		expect(error.message).toContain("schema 5");
 		expect(error.message).toContain("`plan write`");
 	});
 });
@@ -365,19 +365,19 @@ describe("what the ledger refuses", () => {
 		expect(error.message).toContain("positive integer");
 	});
 
-	test("an unproven check is a claim digest now, and a count written before them still reads", () => {
-		// A legacy close named positions; the format reads one so a stored plan stays readable, and
-		// refuses a count nobody could have meant.
-		const legacy = refusalOf(plan().replace('"unproven": [\n      3\n    ]', '"unproven": [0]'));
-		expect(legacy.message).toContain("`closed.unproven[0]` must be a positive integer");
-		// A digest is what every close writes from here: seven hex characters of the claim's words.
+	test("an unproven check is a claim digest, and a count is no longer read", () => {
+		// A close named a position once; a position is re-pointed by any reorder, so schema 5 keeps
+		// digests only and the refusal names the entry it could not read.
+		const legacy = refusalOf(plan().replace('"unproven": [\n      "a1b2c3d"\n    ]', '"unproven": [\n      3\n    ]'));
+		expect(legacy.message).toContain("`closed.unproven[0]` is not a 7-hex digest");
+		// A digest is what every close writes: seven hex characters of the claim's words.
 		const written = renderLedger({ ...LEDGER, closed: { at: "2026-12-03T18:20:00.000Z", unproven: ["a1b2c3d"] } });
 		const read = readLedger(written);
 		expect(read.ok).toBe(true);
 		if (!read.ok) return;
 		expect(read.ledger.closed?.unproven).toEqual(["a1b2c3d"]);
-		// A word that is neither is refused by the field it sits in, not by the list.
-		const wrong = refusalOf(plan().replace('"unproven": [\n      3\n    ]', '"unproven": ["the-first-one"]'));
+		// A word that is not a digest is refused by the entry it sits in, not by the list.
+		const wrong = refusalOf(plan().replace('"unproven": [\n      "a1b2c3d"\n    ]', '"unproven": ["the-first-one"]'));
 		expect(wrong.message).toContain("`closed.unproven[0]` is not a 7-hex digest");
 	});
 });

@@ -21,7 +21,7 @@
 import { isFileLine, isMarkerOnly, markedFiles, writtenFiles } from "./files.ts";
 import { extractPlanSteps } from "./projections.ts";
 import { FENCE, itemsOf, lineAttributeOf, sectionBodyOf } from "./scan.ts";
-import { type SectionId, sectionTitle } from "./sections.ts";
+import { type SectionId, sectionById, sectionTitle } from "./sections.ts";
 import { scanDone } from "./done.ts";
 
 export { KIND_KEYS, type PlanKind, type Readings, readingsOf } from "./done.ts";
@@ -50,7 +50,34 @@ export interface ShapeRule {
 	 * prose is a context. The reader is passed because two rules are the write path's alone: a plan
 	 * written before a rule must not be corrected by a review that rule postdates.
 	 */
-	check?(body: string, reader: ShapeReader): string[];
+	check?(body: string, reader: ShapeReader): ShapeFault[];
+}
+
+/**
+ * One fault a body earns: the section it is in, the words that fix it, and the line a reader counts to.
+ *
+ * The section and the line are carried rather than printed, because three readers print a fault — the
+ * refusal `write` answers, the review's gap row, and the page — and one sentence was spelled three
+ * ways: `\`## Verification\` line 2 …` here, `\`## Files\` …` there. `faultText` is the one spelling.
+ */
+export interface ShapeFault {
+	/** The section the fault is in, by the identity every other reader asks for. */
+	section: SectionId;
+	/** One sentence naming the shape the line owes — never its section or number. */
+	words: string;
+	/** The 1-based line a reviewer counts to, when the fault is about a line rather than a section. */
+	line?: number;
+}
+
+/** The one sentence a fault prints as: its section, its line when it has one, then its words. */
+export function faultText(fault: ShapeFault): string {
+	const head = `\`## ${sectionTitle(fault.section)}\``;
+	return fault.line === undefined ? `${head} ${fault.words}` : `${head} line ${fault.line}: ${fault.words}`;
+}
+
+/** One section's fault, built in one place so none forgets the section it belongs to. */
+function fault(section: SectionId, words: string, line?: number): ShapeFault {
+	return line === undefined ? { section, words } : { section, line, words };
 }
 
 /** The keys a plan's opener may carry, the kind it declares, and the pair it compares. See `./done.ts`. */
@@ -108,14 +135,12 @@ function firstLineOf(body: string, id: SectionId): string | undefined {
  * missing-section refusal instead, and a claim that merely mentions the word is a claim: only a line
  * that is the escape alone counts.
  */
-function outcomeProblems(body: string): string[] {
+function outcomeProblems(body: string): ShapeFault[] {
 	if (sectionBodyOf(body, "outcome") === undefined) return [];
 	const claim = firstLineOf(body, "outcome");
 	const escape = claim === undefined ? undefined : lineAttributeOf(claim);
 	if (claim === undefined || (escape?.key === "none" && escape.text === "")) {
-		return [
-			`\`## ${sectionTitle("outcome")}\` is empty: one paragraph — what lands, and what this deliberately does not`,
-		];
+		return [fault("outcome", "is empty: one paragraph — what lands, and what this deliberately does not")];
 	}
 	return [];
 }
@@ -128,22 +153,20 @@ function outcomeProblems(body: string): string[] {
  * paragraph that reads as a contract and holds nothing to compare. A table is refused for the same
  * reason every projection is a list — no reader sees a row.
  */
-function contractsProblems(body: string): string[] {
+function contractsProblems(body: string): ShapeFault[] {
 	const contracts = sectionBodyOf(body, "contracts");
 	if (contracts === undefined) return [];
 	if (!holdsStructure(contracts)) {
-		return [
-			`\`## ${sectionTitle("contracts")}\` settles nothing: a bullet each, or \`— none: why\` nothing at the boundary moves`,
-		];
+		return [fault("contracts", "settles nothing: a bullet each, or `— none: why` nothing at the boundary moves")];
 	}
 	return tableProblem(body, "contracts");
 }
 
 /** `## Risks` is a risk or the line that says there is none, and never a paragraph saying nothing. */
-function risksProblems(body: string): string[] {
+function risksProblems(body: string): ShapeFault[] {
 	const risks = sectionBodyOf(body, "risks");
 	return risks !== undefined && !holdsStructure(risks)
-		? [`\`## ${sectionTitle("risks")}\` states no risk: a bullet each, or \`— none: why\``]
+		? [fault("risks", "states no risk: a bullet each, or `— none: why`")]
 		: [];
 }
 
@@ -154,29 +177,30 @@ function risksProblems(body: string): string[] {
  * opener, the claims, and every other line with its number. The count stays the write path's: a
  * stored plan's claim list is not re-litigated by a review that cannot add to it.
  */
-function verificationProblems(body: string, reader: ShapeReader): string[] {
+function verificationProblems(body: string, reader: ShapeReader): ShapeFault[] {
 	return scanDone(body)
-		.faults.filter((fault) => fault.reader === undefined || fault.reader === reader)
-		.map((fault) => fault.why);
+		.faults.filter((each) => each.reader === undefined || each.reader === reader)
+		.map((each) => fault("verification", each.words, each.line === undefined ? undefined : each.line + 1));
 }
 
 /** `## Steps` owes a step on the write path, and no table on either: a stored plan's list is the writer's. */
-function stepsProblems(body: string, reader: ShapeReader): string[] {
+function stepsProblems(body: string, reader: ShapeReader): ShapeFault[] {
 	const problems = tableProblem(body, "steps");
 	if (reader === "write" && extractPlanSteps(body).length === 0) {
-		problems.push(
-			`\`## ${sectionTitle("steps")}\` holds no step: one outcome per top-level item, nested bullets for detail`,
-		);
+		problems.push(fault("steps", "holds no step: one outcome per top-level item, nested bullets for detail"));
 	}
 	return problems;
 }
 
 /** The three sections a reader parses as items must hold bullets, because no projection reads a row. */
-function tableProblem(body: string, id: SectionId): string[] {
+function tableProblem(body: string, id: SectionId): ShapeFault[] {
 	const section = sectionBodyOf(body, id);
 	if (section === undefined || !holdsTableRow(section)) return [];
 	return [
-		`\`## ${sectionTitle(id)}\` holds a table: the readers read bullets, not rows — write one bullet per line, or a row once the projection lands`,
+		fault(
+			id,
+			"holds a table: the readers read bullets, not rows — write one bullet per line, or a row once the projection lands",
+		),
 	];
 }
 
@@ -187,20 +211,23 @@ function tableProblem(body: string, id: SectionId): string[] {
  * a refine or a hand edit keeps its own words, so the comparison below is the only place the two
  * spellings meet. Silent when only one of them says anything, which is the ordinary case.
  */
-function fileChangesProblems(body: string): string[] {
-	const problems: string[] = [];
+function fileChangesProblems(body: string): ShapeFault[] {
+	const problems: ShapeFault[] = [];
 	const files = sectionBodyOf(body, "files");
 	const items = files === undefined ? [] : itemsOf(files);
 	for (const item of items) {
 		if (isFileLine(item)) continue;
 		problems.push(
 			isMarkerOnly(item)
-				? `\`## ${sectionTitle("files")}\` line \`—\` names no file: the path follows the marker, \`- ~ src/a.ts\` or with the path backticked`
-				: `\`## ${sectionTitle("files")}\` has a line with no marker and path: \`- ~ src/a.ts\` — \`+\` added, \`~\` changed, \`−\` removed, then the path`,
+				? fault("files", "names no file: the path follows the marker, `- ~ src/a.ts` or with the path backticked")
+				: fault(
+						"files",
+						"has a line with no marker and path: `- ~ src/a.ts` — `+` added, `~` changed, `−` removed, then the path",
+					),
 		);
 	}
 	if (files !== undefined && items.length === 0 && !holdsStructure(files)) {
-		problems.push(`\`## ${sectionTitle("files")}\` names no file: a marked line each, or \`— none: why\``);
+		problems.push(fault("files", "names no file: a marked line each, or `— none: why`"));
 	}
 	problems.push(...tableProblem(body, "files"));
 
@@ -211,10 +238,13 @@ function fileChangesProblems(body: string): string[] {
 		const onlyMarked = marked.filter((file) => !written.includes(file.path));
 		if (onlyWritten.length > 0 || onlyMarked.length > 0) {
 			problems.push(
-				`\`## ${sectionTitle("files")}\` and the surfaces' \`— files:\` marks disagree: ${[
-					...(onlyWritten.length === 0 ? [] : [`only the section: ${onlyWritten.join(", ")}`]),
-					...(onlyMarked.length === 0 ? [] : [`only the marks: ${onlyMarked.map((file) => file.path).join(", ")}`]),
-				].join("; ")}`,
+				fault(
+					"files",
+					`and the surfaces' \`— files:\` marks disagree: ${[
+						...(onlyWritten.length === 0 ? [] : [`only the section: ${onlyWritten.join(", ")}`]),
+						...(onlyMarked.length === 0 ? [] : [`only the marks: ${onlyMarked.map((file) => file.path).join(", ")}`]),
+					].join("; ")}`,
+				),
 			);
 		}
 	}
@@ -232,58 +262,27 @@ function fileChangesProblems(body: string): string[] {
  * and its surfaces, then the risks, the proof, the steps and the tree — so the same fault is met at
  * the same place twice.
  */
+/**
+ * A row's shape words, from the one table: this file holds only the checks.
+ *
+ * The prose lives in `SECTION_TABLE` so a section is described once — the specimen a writer copies
+ * and the sentence a fault quotes are the same row the refusal and the skeleton read.
+ */
+function taught(id: SectionId): Pick<ShapeRule, "teaches" | "specimen"> {
+	const row = sectionById(id);
+	return { teaches: row?.rule ?? "", specimen: row?.specimen ?? "" };
+}
+
 export const SHAPE_RULES: readonly ShapeRule[] = [
-	{
-		id: "outcome",
-		teaches: "one paragraph: what lands, then `— not-doing:` a line each for what this leaves out",
-		specimen: "It lands, and it says what it leaves out.\n\n— not-doing: nothing else moves",
-		check: (body) => outcomeProblems(body),
-	},
-	{
-		id: "context",
-		teaches: "why now, what exists, what to mirror; files as `— files: ~ a.ts`",
-		specimen: "Why now, what exists, and what to mirror.\n\n— files: ~ `a.ts`",
-	},
-	{
-		// The optional row: a plan with no invariants says so in one line, and a plan with them
-		// says which — `INV-*`, `A -> B`, the role that may trigger it, the key a retry reuses.
-		id: "rules",
-		teaches: "a bullet each — invariant, `A -> B`, role, key — or `— none: why`",
-		specimen: "— none: no rule moves",
-	},
-	{
-		id: "contracts",
-		teaches: "a bullet each: type, payload, event or schema; or `— none: why`",
-		specimen: "— none: no interface moves",
-		check: (body) => contractsProblems(body),
-	},
-	{
-		id: "risks",
-		// The guard is taught now and refused with the rename that brings the section's own name:
-		// every stored fixture predates the mark, so the check lands with the sweep, not before it.
-		teaches: "each with `— guard:`, or `— none: why`",
-		specimen: "— none: nothing to break",
-		check: (body) => risksProblems(body),
-	},
-	{
-		id: "verification",
-		teaches:
-			"`— keeps:`/`— reproduces:` first as `now → after`, then a `- [ ]` claim each, `— run: <the area's command>` or `— judged`",
-		specimen: "— keeps: a → a\n\n- [ ] It shows — run: `bun test`\n- [ ] The page reads — judged",
-		check: verificationProblems,
-	},
-	{
-		id: "steps",
-		teaches: "one outcome each, `— gate:` each",
-		specimen: "- One move — gate: judged",
-		check: stepsProblems,
-	},
-	{
-		id: "files",
-		teaches: "the marks' union; or `- ~ path`",
-		specimen: "- ~ `a.ts`",
-		check: (body) => fileChangesProblems(body),
-	},
+	{ id: "outcome", ...taught("outcome"), check: (body) => outcomeProblems(body) },
+	{ id: "context", ...taught("context") },
+	{ id: "rules", ...taught("rules") },
+	{ id: "contracts", ...taught("contracts"), check: (body) => contractsProblems(body) },
+	// The guard is taught now and refused with the rename that brings the section's own name.
+	{ id: "risks", ...taught("risks"), check: (body) => risksProblems(body) },
+	{ id: "verification", ...taught("verification"), check: verificationProblems },
+	{ id: "steps", ...taught("steps"), check: stepsProblems },
+	{ id: "files", ...taught("files"), check: (body) => fileChangesProblems(body) },
 ];
 
 /**
@@ -293,6 +292,16 @@ export const SHAPE_RULES: readonly ShapeRule[] = [
  * four refusals one plan earned are the reason this walks every row instead of stopping at the
  * first. A row's check is asked once; a row with no check has nothing to answer.
  */
-export function shapeProblems(body: string, reader: ShapeReader = "review"): string[] {
+export function shapeFaults(body: string, reader: ShapeReader = "review"): ShapeFault[] {
 	return SHAPE_RULES.flatMap((rule) => rule.check?.(body, reader) ?? []);
+}
+
+/**
+ * Every fault a body has, as the sentence a caller prints, in the order a reader meets them.
+ *
+ * The records are the door — `shapeFaults` — and this is `faultText` over them, so a surface that
+ * wants the line a fault sits on asks for the record instead of parsing its own sentence back.
+ */
+export function shapeProblems(body: string, reader: ShapeReader = "review"): string[] {
+	return shapeFaults(body, reader).map(faultText);
 }

@@ -37,7 +37,6 @@ const NOUN_FIRST_CARVE_OUTS = new Set(["web_search", "web_fetch", "code_review"]
 
 const LEADING_VERBS = new Set([
 	"ask",
-	"cancel",
 	"enter",
 	"exit",
 	"open",

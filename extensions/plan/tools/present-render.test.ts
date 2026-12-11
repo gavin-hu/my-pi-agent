@@ -16,23 +16,24 @@ planAgentScope("pi-plan-render-agent-");
 
 describe("the verdict block's printer", () => {
 	test("an approval states the step count collapsed, and shows the plan once expanded", async () => {
-		const { approve } = planToolWorld();
+		const { present } = planToolWorld();
 		const plan = ["# Plan", "## Steps", ...Array.from({ length: 20 }, (_, index) => `${index + 1}. step`)].join("\n");
 		const details = {
-			action: "approve",
-			approved: true,
+			action: "present",
+			answer: "approved",
+			signed: true,
 			plan,
 			planPath: "/x/plans/p.md",
 			relativePath: ".pi/plans/p.md",
 		};
 		// The review screen has just drawn the plan: the block names what the session is working
 		// through and says how to see the rest, rather than printing the plan again.
-		const collapsed = approve.renderResult({ details }, { expanded: false }, fakeTheme).render(80).join("\n");
+		const collapsed = present.renderResult({ details }, { expanded: false }, fakeTheme).render(80).join("\n");
 		for (const expected of ["Plan approved", "20 steps", "0/20 done"]) expect(collapsed).toContain(expected);
 		expect(collapsed).not.toContain("20. step");
 		expect(collapsed).toContain(".pi/plans/p.md");
 		expect(collapsed).toMatch(/expand/);
-		const expanded = approve.renderResult({ details }, { expanded: true }, fakeTheme).render(80).join("\n");
+		const expanded = present.renderResult({ details }, { expanded: true }, fakeTheme).render(80).join("\n");
 		expect(expanded).toContain("20. step");
 		expect(expanded).not.toMatch(/to expand/);
 	});
@@ -41,7 +42,8 @@ describe("the verdict block's printer", () => {
 		const { present } = planToolWorld();
 		const details = {
 			action: "present",
-			approved: true,
+			answer: "approved",
+			signed: true,
 			plan: "# P",
 			planPath: "/x/plans/p.md",
 			relativePath: ".pi/plans/p.md",
@@ -59,11 +61,10 @@ describe("the verdict block's printer", () => {
 				{
 					details: {
 						action: "present",
-						approved: false,
+						answer: "refined",
 						plan: "hello\u001b[31mred\u001b[0m\u0007 world",
 						planPath: "/x/plans/p.md",
 						relativePath: ".pi/plans/p.md",
-						refined: true,
 						refinement: "use\u001b[2J x",
 					},
 				},

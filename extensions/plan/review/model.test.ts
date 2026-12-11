@@ -41,12 +41,12 @@ const BODY = [
 	"",
 	"- A reader that keeps its own copy drifts — this suite is the check",
 	"",
-	"## Done",
+	"## Verification",
 	"— keeps: the gate passes → still passes",
 	"",
 	"- [ ] The gate passes — run: `bun test extensions/plan/`",
 	"",
-	"## Approach",
+	"## Steps",
 	"1. Read the file",
 	"2. Draw the model",
 	"",
@@ -74,8 +74,8 @@ describe("reviewModel", () => {
 			"Changes",
 			"Model",
 			"Risks",
-			"Done",
-			"Approach",
+			"Verification",
+			"Steps",
 			"Files",
 		]);
 		expect(model.counts).toEqual({ steps: 2, done: 0, notes: 0 });
@@ -136,10 +136,10 @@ describe("reviewModel", () => {
 	test("states how many blocks a section shrank by, and nothing when it grew or held", () => {
 		const content = plan(BODY);
 		const shorter = plan(
-			BODY.replace("\n## Approach\n1. Read the file\n2. Draw the model", "\n## Approach\n1. Read the file"),
+			BODY.replace("\n## Steps\n1. Read the file\n2. Draw the model", "\n## Steps\n1. Read the file"),
 		);
 		const model = reviewModel({ content: shorter, baseline: sectionDigests(content) });
-		expect(model.sections.find((section) => section.title === "Approach")?.removed).toBe(1);
+		expect(model.sections.find((section) => section.title === "Steps")?.removed).toBe(1);
 		expect(model.sections.find((section) => section.title === "Goal")?.removed).toBeUndefined();
 		// A first review has no baseline to shrink against.
 		expect(reviewModel({ content: shorter }).sections.every((section) => section.removed === undefined)).toBe(true);

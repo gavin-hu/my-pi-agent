@@ -167,27 +167,26 @@ export function planToolWorld(web?: PlanWebReview, options: { allTools?: unknown
 		plan,
 		enter: boundPlanAction(plan, "enter"),
 		present: boundPlanAction(plan, "present"),
-		approve: boundPlanAction(plan, "approve"),
-		cancel: boundPlanAction(plan, "cancel"),
+		exit: boundPlanAction(plan, "exit"),
 		write: boundPlanAction(plan, "write"),
 	};
 }
 
 /**
- * The two calls an approval takes now: show the plan, then sign the answer.
+ * The one call an approval takes: show the plan, and the answer the person gives is the signature.
  *
- * A suite that once drove one `exit` drives this instead, and reads the second call's result — the
- * ask writes nothing, so the stamp, the seeded steps and the goal are all `approve`'s.
+ * A suite that once drove `present` then `approve` drives this once — the ask writes nothing, and the
+ * person's yes stamps the ledger, ends the mode, seeds the steps and sets the goal. `signCtx` is kept
+ * for the suites that gave the sign its own context; the review is where the person answers, so a
+ * separate context can no longer read the plan the review showed.
  */
 export async function signPlan(
-	world: Pick<ReturnType<typeof planToolWorld>, "present" | "approve">,
+	world: Pick<ReturnType<typeof planToolWorld>, "present">,
 	planPath: string,
 	reviewCtx: ExtensionToolContext,
-	signCtx: ExtensionToolContext = reviewCtx,
+	_signCtx: ExtensionToolContext = reviewCtx,
 ): Promise<AgentToolResult<PlanDetails>> {
-	const shown = await callTool(world.present, { plan_path: planPath }, reviewCtx);
-	if (shown.isError === true) return shown;
-	return await callTool(world.approve, { plan_path: planPath }, signCtx);
+	return await callTool(world.present, { file: planPath }, reviewCtx);
 }
 
 /**
@@ -236,13 +235,13 @@ export function planStepsFixture(content: string): string {
 		"",
 		"- A plan written before this frame is refused — the suite reads one",
 		"",
-		"## Done",
+		"## Verification",
 		"",
 		"— keeps: it passes → it still passes",
 		"",
 		"- [ ] The suites pass — run: `bun test`",
 		"",
-		"## Approach",
+		"## Steps",
 		content,
 		"",
 		"## Files",
@@ -350,14 +349,14 @@ export function titleOf(content: string): string {
 
 /** Save a plan file through the real tool and return its path. */
 export async function savePlanThroughTool(write: BoundTool, ctx: ExtensionContext, content: string): Promise<string> {
-	const result = await callTool(write, { title: titleOf(content), content }, ctx);
+	const result = await callTool(write, { title: titleOf(content), body: content }, ctx);
 	expect(result.isError).toBeUndefined();
 	return (result.details as { path: string }).path;
 }
 
 /** Approve a saved plan through the real tool, leaving plan mode. */
 export async function approvePlanThroughTool(exit: BoundTool, planPath: string, cwd: string): Promise<void> {
-	await callTool(exit, { plan_path: planPath }, planCtx({ select: "approve", cwd }).ctx);
+	await callTool(exit, { file: planPath }, planCtx({ select: "approve", cwd }).ctx);
 }
 
 /** A plan whose `Approach` section holds `count` top-level steps. */
